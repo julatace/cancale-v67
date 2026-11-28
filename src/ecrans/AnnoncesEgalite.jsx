@@ -658,6 +658,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
         // annonce (`s:{site}:{id}`, la clé de la feuille) — elle s'ouvrait sans cible. `retour` : fermer ramène ici.
         const v = a.annonces.find((y) => y.site === 'vinted' && y.id != null);
         const cible = v ? 'a:' + String(v.id) : (a.porteur && a.porteur.type === 'site' && a.porteur.cle ? 's:' + a.porteur.cle : '');
+        // (28 nov.) Le 2ᵉ toucher d'un double toucher tombait sur l'écran Achats qui arrive (il ouvrait la fiche d'un achat sous la
+        // feuille) : 500 ms, un voile transparent le prend.
+        try { const d = document.createElement('div'); d.setAttribute('data-relier-bouclier', ''); d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:transparent;touch-action:none';
+          const stop = (e) => { e.preventDefault(); e.stopPropagation(); }; for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) d.addEventListener(t, stop, true);
+          document.body.appendChild(d); setTimeout(() => { try { d.remove(); } catch (_) {} }, 500); } catch (_) {}
         try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
       onPublier={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).

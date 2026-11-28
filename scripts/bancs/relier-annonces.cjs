@@ -118,11 +118,18 @@ const lireLS = (pg, k) => pg.evaluate((c) => { try { return JSON.parse(localStor
 const surAnnonces = (pg) => pg.waitForFunction(() => { const e = document.querySelector('[data-eg-ecran]'); return !!(e && e.getBoundingClientRect().width > 0); }, null, { timeout: 4000 }).then(() => true, () => false);
 
 // Ouvre Annonces et attend la rangée de l'article.
-async function allerAnnonces(pg, cleArt) {
+async function allerAnnonces(pg, cleArt, titre = '') {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   await pg.locator('[data-eg-ecran]').first().waitFor({ timeout: 40000 }).catch(() => {});
   await pg.locator(`[data-eg-article="${cleArt}"]`).first().waitFor({ timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(500);
+  // Hors des premières rangées (une annonce Leboncoin, sous les comptes Vinted) : la recherche de l'écran, par son titre.
+  if (!(await pg.locator(`[data-eg-article="${cleArt}"]`).count()) && titre) {
+    const champ = pg.locator('input[placeholder]').filter({ visible: true });
+    for (let i = 0; i < await champ.count(); i++) { const ph = (await champ.nth(i).getAttribute('placeholder')) || ''; if (/cherch/i.test(ph)) { await champ.nth(i).fill(titre); break; } }
+    await pg.locator(`[data-eg-article="${cleArt}"]`).first().waitFor({ timeout: 8000 }).catch(() => {});
+    await pg.waitForTimeout(400);
+  }
 }
 // Le bouton « Relier un achat » de CETTE rangée (le ⋯ puis le geste). Rend le locator du geste (ou null).
 async function boutonRelier(pg, cleArt, tel) {
@@ -155,7 +162,7 @@ async function attendreFeuille(pg) {
 }
 const cibleChoisie = (pg) => pg.$$eval('[data-glisser-cible][aria-pressed="true"]', (els) => els.map((e) => e.getAttribute('data-glisser-cible'))).catch(() => []);
 
-async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
+async function chemin(b, nom, { site, cleArt, cleCible, ecrit, titre = '' }) {
   const [w, theme] = nom.split('-'); const W = Number(w), sombre = theme === 'sombre', tel = W < 900;
   const tag = `${nom} · ${site}`;
   const ctx = await b.newContext({ locale: 'fr-FR', viewport: { width: W, height: tel ? 844 : 900 }, ...(tel ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
@@ -165,8 +172,8 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
   const tap = async (l) => { try { if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); } catch (_) {} };
   try {
     // ── A. « Annuler » : ouvrir puis fermer sans rien choisir ──
-    await allerAnnonces(pg, cleArt);
-    if (!dit(await pg.locator(`[data-eg-article="${cleArt}"]`).count() > 0, `${tag} · l'annonce est dans Annonces`)) { await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-ko.png`) }); return; }
+    await allerAnnonces(pg, cleArt, titre);
+    if (!dit(await pg.locator(`[data-eg-article="${cleArt}"]`).count() > 0, `${tag} · l'annonce est dans Annonces`, await pg.$$eval('[data-eg-article]', (els) => [els.length, ...els.map((e) => e.getAttribute('data-eg-article')).filter((k) => !/^vinted#/.test(k)).slice(0, 5)]).catch(() => null))) { await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-ko.png`) }); return; }
     const avant = await liensDe(pg);
     let g = await boutonRelier(pg, cleArt, tel);
     if (!dit(!!g, `${tag} · « Relier un achat » est dans le ⋯ de SA rangée`)) { await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-ko.png`) }); return; }
@@ -178,7 +185,7 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
     await pg.waitForTimeout(2200);   // rien ne la remplace ni ne la ferme (l'ouverture différée, la lecture des autres sites)
     dit(await pg.locator('[data-glisser-cibles]').count() > 0, `${tag} · elle reste ouverte 2 s plus tard (rien ne se ferme seul)`);
     const ch = await cibleChoisie(pg);
-    dit(ch.length === 1 && ch[0] === cleCible, `${tag} · elle est ouverte sur CETTE annonce (${cleCible})`, ch);
+    dit(ch.length === 1 && ch[0] === cleCible, `${tag} · elle est ouverte sur CETTE annonce (${cleCible})`, { ch, la: await pg.locator(`[data-glisser-cible="${cleCible}"]`).count(), s: await pg.$$eval('[data-glisser-cible^="s:"]', (els) => els.slice(0, 3).map((e) => e.getAttribute('data-glisser-cible'))).catch(() => []) });
     await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-feuille.png`) });
     if (process.env.SONDE) console.log(await pg.evaluate(([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e; e = e.parentElement) out.push(e.tagName + ' ' + [...e.attributes].filter((a) => a.name !== 'style' && a.name !== 'd').map((a) => a.name + '=' + String(a.value).slice(0, 40)).join(' ')); return out.slice(0, 14).join('\n') + '\nURL ' + location.href; }, [W / 2, (tel ? 844 : 900) - 60]));
     if (process.env.SONDE) console.log('FERMER', await pg.evaluate(() => { const b = document.querySelector('[data-glisser-fermer]'); if (!b) return 'absent'; const r = b.getBoundingClientRect(); const out = []; for (let e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); e; e = e.parentElement) out.push(e.tagName + ' ' + [...e.attributes].filter((a) => a.name !== 'style' && a.name !== 'd').map((a) => a.name + '=' + String(a.value).slice(0, 40)).join(' ')); return JSON.stringify(r) + '\n' + out.slice(0, 8).join('\n') + '\nN feuilles ' + document.querySelectorAll('[data-glisser-cibles]').length; }));
@@ -191,7 +198,7 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
     dit(apresA === avant, `${tag} · fermer sans choisir n'écrit RIEN`, diff);
     dit(await surAnnonces(pg), `${tag} · fermer ramène à Annonces (l'écran d'où il vient)`, await pg.evaluate(() => document.title));
     // ── B. Relier : double toucher sur le geste, un achat reçu, double toucher sur « Oui » ──
-    if (!(await surAnnonces(pg))) await allerAnnonces(pg, cleArt);
+    if (!(await surAnnonces(pg))) await allerAnnonces(pg, cleArt, titre);
     g = await boutonRelier(pg, cleArt, tel);
     if (!g) { dit(false, `${tag} · « Relier un achat » (2ᵉ fois)`); return; }
     await g.dblclick({ timeout: 5000 }).catch(async () => { await tap(g); });
@@ -212,12 +219,16 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
     const oui = pg.locator('[data-glisser-oui]').first();
     await oui.dblclick({ timeout: 5000 }).catch(async () => { await tap(oui); });
     await pg.waitForTimeout(1500);
+    if (process.env.SONDE) await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-apres-oui.png`) });
     const r = await ecrit(pg, tx);
     dit(r.ok, `${tag} · « Oui » ⇒ UNE liaison, sur l'identité de CETTE annonce`, r);
     // La feuille fermée (Fermer), on revient à Annonces et la rangée dit l'achat.
     if (await pg.locator('[data-glisser-fermer]').count()) await tap(pg.locator('[data-glisser-fermer]').first());
     await pg.waitForTimeout(1200);
+    if (process.env.SONDE) await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-apres-fermer.png`) });
     dit(await surAnnonces(pg), `${tag} · après la liaison, fermer ramène à Annonces`, await pg.evaluate(() => document.title));
+    const pousse = await pg.$$eval('.n-poussee[data-n-etat="ouverte"]', (els) => els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => (e.textContent || '').slice(0, 60))).catch(() => []);
+    dit(!pousse.length, `${tag} · aucune page ouverte par un toucher de trop (double toucher)`, pousse);
     if (await surAnnonces(pg)) {
       await pg.locator(`[data-eg-article="${cleArt}"]`).first().scrollIntoViewIfNeeded().catch(() => {});
       await pg.waitForTimeout(600);
@@ -255,7 +266,7 @@ const ecritLbc = async (pg, tx) => {
     for (const p of PASSES) {
       console.log(`\n── ${p}`);
       await chemin(b, p, { site: 'vinted', cleArt: 'vinted#' + CIBLE_V, cleCible: 'a:' + CIBLE_V, ecrit: ecritVinted });
-      if (!process.env.SANS_LBC) await chemin(b, p, { site: 'leboncoin', cleArt: 'leboncoin#' + CIBLE_L, cleCible: 's:Leboncoin:' + CIBLE_L, ecrit: ecritLbc });
+      if (!process.env.SANS_LBC) await chemin(b, p, { site: 'leboncoin', cleArt: 'leboncoin#' + CIBLE_L, cleCible: 's:Leboncoin:' + CIBLE_L, ecrit: ecritLbc, titre: lbcItems[CIBLE_L].subject });
     }
   } finally { await b.close(); srv.close(); }
   console.log(`\n${ok} ✅ · ${ko} ❌   (captures : ${SHOTS})`);

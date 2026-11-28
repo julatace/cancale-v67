@@ -21,6 +21,9 @@ export function Toast({ message, onAnnuler = null, libelleAnnuler = '', onFin = 
   const [tenu, setTenu] = React.useState(false);
   const reste = React.useRef(duree), depuis = React.useRef(0);
   const placeBas = usePlaceBas();
+  // (28 nov., relier-annonces-bug) Le toast naît là où était le bouton qui l'a fait naître (« Oui » de « Relier achats et ventes ») :
+  // le 2ᵉ toucher d'un double toucher tombait sur « Annuler » et défaisait le lien aussitôt. Ses 400 premières ms, « Annuler » ne prend rien.
+  const ne = React.useRef(Date.now());
   React.useEffect(() => {
     if (tenu) return undefined;
     depuis.current = Date.now();
@@ -40,7 +43,7 @@ export function Toast({ message, onAnnuler = null, libelleAnnuler = '', onFin = 
     >
       <span className="n-toast-message">{message}</span>
       {onAnnuler ? (
-        <button type="button" className="n-toast-action" onClick={() => { onAnnuler(); const f = refFin.current; if (f) f(); }}>
+        <button type="button" className="n-toast-action" onClick={() => { if (Date.now() - ne.current < 400) return; onAnnuler(); const f = refFin.current; if (f) f(); }}>
           {libelleAnnuler || tr('natif.annuler')}
         </button>
       ) : null}
