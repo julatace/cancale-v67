@@ -24,7 +24,7 @@ import './designV2/design-v2.css'; // (8 nov.) style de ./composants/SelectionSe
 import './designV2/argent-v2.css'; // (8 nov.) style de ./composants/SelectionSerie.jsx, gardé à sa place (son écran est chargé à la demande)
 import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from './actionsExtension.js';   // (20 nov., décision de Julien) aucun geste de plateforme dans l'app
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
-import { poserFaitsAgir, poserEnvoiAgir } from './agir/porte.js';
+import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir } from './agir/porte.js';
 import { poserSourcesSneakers } from './sneakers/stockage.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande
 import { texteRaison as texteRaisonAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
 // (25 nov.) `requeteConnexions` chargé À LA DEMANDE (src/connexions/connexions.js n'est plus dans le premier JS de chaque écran).
@@ -340,6 +340,7 @@ import { capturerVentes, ecrireInstantaneVentes, lireInstantaneVentes } from './
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
 import { capturerCopie, ecrireCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
+import { AvatarPersonne } from './messages/AvatarPersonne.jsx';   // (28 nov., messages-parfaits) la photo de profil dans l'en-tête du fil
 import { SqLignes, SqBarre } from './Squelette.jsx';
 import { usePreparation, useEnPreparation } from './preparations.js';
 import { souvenir, retenir } from './memoireEcrans.js';
@@ -549,6 +550,9 @@ const FiltreSeulVentes = aLaDemandeDiscret(() => import('./natif/ecrans/VentesTa
 const AchatsTableau = aLaDemande(() => import('./natif/ecrans/AchatsTableau.jsx'));
 const VentesNatif = aLaDemande(() => import('./natif/ecrans/Ventes.jsx'));
 const RetoursVentes = aLaDemande(() => import('./natif/ecrans/RetoursVentes.jsx'));   // (20 nov.) Retours et litiges, une présentation
+// (28 nov., lot ebay-crm) Ventes · eBay → Clients (le CRM eBay) et l'hôte de la fiche acheteur (ouverte d'une vente, d'un message).
+const ClientsEbay = aLaDemande(() => import('./crm/ClientsEbay.jsx'));
+const HoteFicheAcheteur = aLaDemandeDiscret(() => import('./crm/HoteFicheAcheteur.jsx'));
 const AccueilNouveauxCoque = aLaDemandeDiscret(() => import('./accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.AccueilNouveauxCoque })));
 const LangueDetecteeCarte = aLaDemandeDiscret(() => import('./accueilNouveaux/AccueilNouveaux.jsx').then((m) => ({ default: m.LangueDetecteeCarte })));
 // ⟦→ ecrans/Comptabilite.jsx #39⟧
@@ -755,6 +759,8 @@ const TableauEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) =>
 const ArgentEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.ArgentEbay })));
 const TraficEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.TraficEbay })));
 const SanteEbay = aLaDemande(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.SanteEbay })));
+// (28 nov., lot ebay-automatismes) eBay › Automatismes : baisse, offres, paliers, remise en vente, prix ajusté, masse, similaire.
+const AutomatismesEbay = aLaDemande(() => import('./ebay/AutomatismesEbay.jsx'));
 // (25 nov., régressions — captures iPhone de Julien : trois cartes grises sous « Personnaliser », pour toujours) Ce bloc
 // n'existe que s'il y a un versement à dire (le plus souvent : rien). En `aLaDemande`, son attente était le squelette de
 // trois rangées (`MorceauAttente`) : il paraissait puis s'en allait (un saut), et restait pour de bon quand le morceau
@@ -1780,6 +1786,7 @@ import { poserForfaitEmballage } from './beneficePaire.js';   // (22 nov., inté
 import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentabilite ; 22 nov., intégration finale) le forfait de la fiche
 import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
+import { planchersAPublier, memesPlanchers, PLANCHERS_CLE as PLANCHERS_EBAY_CLE } from './ebay/automatismes.js';   // (28 nov., lot ebay-automatismes)
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
@@ -3748,6 +3755,10 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (28 nov., lot ebay-automatismes) Les automatismes eBay : LE PLANCHER de chaque N° (prix mini, achat) et les paires en
+  // vente, PUBLIÉS par l'app pour le serveur (src/ebay/automatismes.js `planchersAPublier`, §11) ; la majoration eBay par
+  // compte (« +x % sur eBay », SON choix) ; et « un automatisme est allumé » (alors seulement l'app publie le plancher).
+  'vrm_planchers_ebay','vrm_ebay_majoration','vrm_ebay_auto_actif',
   // (28 nov., lot sneakers-cote) La référence fabricant, la pointure, la marque et les étiquettes de SES N° (src/sneakers/stockage.js) — SON geste seulement.
   'vrm_sneakers',
   // (22 nov., choix n° 35) « Ce n'est pas un doublon » (Annonces · Photo en double) : { [ids du groupe]: at } — SON toucher, sur tous ses appareils (src/photoEnDouble.js).
@@ -5499,6 +5510,9 @@ const lireComptaPourEcrire = () => {
   return p;
 };
 export { lireComptaPourEcrire };
+// (28 nov., messages-parfaits) le statut vrai de l'extension, dans Messages. Le commentaire reste AU-DESSUS : le test
+// isolation-comptes exécute ce bloc dans une vm et n'en retire que les lignes `export { … };` entières.
+export { reverifierExtension, extensionVerifiee };
 const _failedLocalSaves = new Map();
 // (1er nov.) LA SAUVEGARDE NE RÉÉCRIT PLUS UNE CARTE PÉRIMÉE. Un écran calcule
 // la valeur à garder depuis SON état (`{ ...prev, [n°]: prix }`) ; si cette clé a
@@ -5849,6 +5863,23 @@ const purgerCorbeille = () => {
   return _purgeCorbeilleEnVol;
 };
 onCloudReady(() => { setTimeout(() => { purgerCorbeille().catch(() => {}); }, 5000); });
+// (28 nov., lot ebay-automatismes) LE PLANCHER DE CHAQUE N° POUR LES AUTOMATISMES eBAY : publié (`vrm_planchers_ebay`)
+// quand un automatisme eBay est allumé (`vrm_ebay_auto_actif`), au chargement puis toutes les 6 h ; republié seulement
+// s'il a changé, ou après 12 h (le serveur n'agit plus sur une publication de plus de 72 h). Aucune fiche lue ⇒ rien
+// (« rien lu » ne vaut pas « rien » : une publication vide ne remplace jamais la précédente).
+const publierPlanchersEbay = () => {
+  try {
+    if (load('vrm_ebay_auto_actif', false) !== true || !AUTH.user?.id) return;
+    const fiches = load('vinted_annonce_numeros', null);
+    if (!fiches || typeof fiches !== 'object' || !Object.keys(fiches).length) return;
+    const neuf = planchersAPublier(fiches, load('vinted_buyprice_by_num', {}) || {}, load('vinted_nums_physiques', null));
+    const avant = load(PLANCHERS_EBAY_CLE, null);
+    if (avant && memesPlanchers(avant, neuf) && Date.now() - Number(avant.at || 0) < 12 * 3600000) return;
+    save(PLANCHERS_EBAY_CLE, neuf);
+  } catch (_) { /* une publication ratée : le serveur dit « plancher pas relu », rien ne bouge */ }
+};
+onCloudReady(() => { setTimeout(publierPlanchersEbay, 20000); try { setInterval(publierPlanchersEbay, 6 * 3600000); } catch (_) {} });
+try { window.addEventListener('vrm:planchers-ebay', publierPlanchersEbay); } catch (_) {}
 const lireListeCorbeille = () => listeCorbeille(load(CLE_CORBEILLE, {}));
 const dateCorbeille = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 // Paramètres → Corbeille : la plus récente en haut, la date, « Restaurer ».
@@ -11062,6 +11093,10 @@ function vmrExecUn({ uid, method, endpoint, body, confirme }, timeoutMs = 15000)
 //    deux — `undefined` on vérifie · `null` elle ne répond pas · objet mesuré.
 //    L'état ne coûte AUCUNE requête Vinted (cookie + stockage de l'extension).
 let __vmrEtat = undefined, __vmrRates = 0;
+// (28 nov., messages-parfaits — Julien : le statut de l'extension « parfois faux ») L'HEURE de la dernière réponse du pont
+// (`battementExt`). Avant, l'état gardé n'avait pas de date : onglet caché, battement sauté, extension rechargée… l'app
+// redisait « compte de l'onglet » sur un état de plusieurs minutes. Daté, il se dit vieux (src/messages/statutExtension.js).
+let __vmrEtatAt = 0, __vmrVerifAt = 0;
 // ══ LE CODE QUI TOURNE N'EST PAS CELUI DU MANIFESTE (11 octobre) ═══════════
 // ⚠️⚠️ MESURÉ dans ses journaux, reproduit dans un vrai Chromium : sur 5 des 6
 //    Chrome qui travaillent pour lui, le dossier avait été remplacé par la
@@ -11401,6 +11436,20 @@ function LigneRelais({ quoi }) {
   );
 }
 let __vmrBattementEnVol = false, __vmrRelance = null;
+// (28 nov., messages-parfaits) REVÉRIFIER MAINTENANT : à l'ouverture de Messages et avant chaque geste (src/agir/porte.js),
+// on redemande l'état au pont au lieu de croire le dernier battement. Rend quand la réponse (ou le raté) est rangée ; au
+// plus `ms`. `extensionVerifiee()` : { at: la dernière réponse, essai: le dernier essai } (0 = jamais).
+function extensionVerifiee() { return { at: __vmrEtatAt, essai: __vmrVerifAt }; }
+async function reverifierExtension(ms = 2500) {
+  if (typeof window === 'undefined') return extensionVerifiee();
+  try { sonderPonts(); } catch (_) {}
+  if (!__vmrExtReady) { __vmrVerifAt = Date.now(); __vmrNotifier(); return extensionVerifiee(); }
+  let fini = false;
+  const tour = (async () => { try { if (__vmrBattementEnVol) { const t0 = Date.now(); while (__vmrBattementEnVol && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 80)); } else { __vmrRates = Math.min(__vmrRates, 1); await battementExt(); } } catch (_) {} fini = true; })();
+  await Promise.race([tour, new Promise((r) => setTimeout(r, ms))]);
+  if (!fini) { __vmrVerifAt = Date.now(); __vmrNotifier(); }
+  return extensionVerifiee();
+}
 // ⚠️ Un pont plus ancien que la 5.129 ne sait pas répondre à « état » : le
 //    questionner le faisait passer pour MUET au bout de 15 s, et l'app disait
 //    « recharge la page » à quelqu'un qui devait METTRE À JOUR — recharger ne
@@ -11426,7 +11475,8 @@ async function battementExt() {
     }
     if(!r)r=await vmrEtat(); // read-only fallback, never an action replay
   } finally { __vmrBattementEnVol = false; }
-  if (r && r.ok) { __vmrEtat = r; __vmrRates = 0; if (r.cmds && typeof r.cmds === 'object') Object.assign(__vmrJobs, r.cmds); }
+  __vmrVerifAt = Date.now();
+  if (r && r.ok) { __vmrEtat = r; __vmrRates = 0; __vmrEtatAt = Date.now(); if (r.cmds && typeof r.cmds === 'object') Object.assign(__vmrJobs, r.cmds); }
   else {
     __vmrRates++;
     // ⚠️ UN raté ne vaut pas « muette » : un service worker qui se réveille, un
@@ -16470,7 +16520,8 @@ function TeteFil({ onFermer, photo, nom, sensible = false, titre, compte, title,
       <button type="button" className="vrm-chat-back" aria-label={libelleFermer} onClick={onFermer} style={{color:C.accentTexte}}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
-      {photo?<PhotoVinted src={photo} alt="" style={{width:36,height:36,borderRadius:12,objectFit:'cover',flexShrink:0}}/>:<span className="vrm-chat-head-ph" style={{background:C.card2||C.bg,color:C.muted}}><Icon name="chat" size={17}/></span>}
+      {/* (28 nov., messages-parfaits) La photo de profil de la personne (ronde, 36 px fixes), sinon son initiale — plus la bulle. */}
+      <AvatarPersonne photo={photo} nom={typeof nom === 'string' ? nom : ''} taille={36} Photo={PhotoVinted} sensible={sensible} className="vrm-chat-head-av" attrs={{ 'data-fil-avatar': photo ? 'photo' : 'initiale' }}/>
       <div className="vrm-chat-head-t">
         <div className="vrm-chat-head-n" style={{color:C.text}}>{sensible ? <span className="vrm-sensible" data-stream-type="acheteur">{nom}</span> : nom}</div>
         {/* (revue) Le compte a sa propre place, jamais coupé : sur téléphone le
@@ -17810,6 +17861,11 @@ function DefilementPartout() {
       if (e.defaultPrevented || e.ctrlKey) return;
       const main = document.querySelector('main[data-defile]');
       if (!main) return;
+      // (28 nov., vitesse-fluide) Sous `<main>`, la boucle ci-dessous s'arrête TOUJOURS sans rien faire (elle rend la main au
+      // navigateur à `main` ou avant) — mais elle lisait le style et la hauteur de chaque ancêtre à CHAQUE cran de molette,
+      // une mise en page forcée par événement pendant le défilement (profil, banc iphone-rapide, Achats : 4,9 s au ×4 dans
+      // `peutDefiler` pour 6 balayages). Même décision, sans rien lire.
+      if (e.target instanceof Node && main.contains(e.target)) return;
       for (let el = e.target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
         if (el === main) return;                       // le navigateur s'en charge
         if (peutDefiler(el, e.deltaY, e.deltaX)) return; // un autre conteneur défile
@@ -21816,6 +21872,8 @@ function useComptesEbay() {
 // ═══════════════════════════════════════════════════════════════════════════
 const depAgir = () => ({ base: `${SUPABASE_URL}/rest/v1`, entetes: (x) => sbAuth(x), ligne: (l) => withOwner(l), conflit: SB_CONFLICT });
 const aleaAgir = () => { try { const b = new Uint8Array(6); crypto.getRandomValues(b); return Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 8); } catch (_) { return Math.random().toString(36).slice(2, 10); } };
+// (28 nov., messages-parfaits) Avant chaque geste : l'état du pont revérifié s'il a plus de 10 s (src/agir/porte.js).
+poserReverifAgir(async () => { if (Date.now() - __vmrEtatAt < 10000) return; await reverifierExtension(2500); await new Promise((r) => setTimeout(r, 60)); });
 poserEnvoiAgir({ deposer: async ({ geste, site, compte, args, confirme, num, avant }) => {
   const owner = AUTH.user && AUTH.user.id;
   const c = commandeDistanceAgir({ geste, site, compte, args, owner, confirme, num, avant, alea: aleaAgir() });
@@ -30898,7 +30956,7 @@ export default function App() {
   // vendeur que la base vérifie). Sans invitation acceptée, rien ne change.
   return <>{(MULTI_USER && authState.user)
     ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid;}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
-    : coeur}<VisionneusePdf/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
+    : coeur}<VisionneusePdf/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}{authState.user && authState.user.id ? <HoteFicheAcheteur headers={enTeteSession} confirm={askConfirm}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
 }
 
 // ── Le code Discord (revue de sécurité du 21 octobre) ─────────────────────────
@@ -33026,6 +33084,8 @@ function AppCoeur() {
   SITES_RELIES_COQUE.v = sitesRelies;   // les plateformes de « Plus » (une rangée par site relié)
   // (20 nov.) « Plus › eBay » : ce qu'eBay a en propre — ses comptes et réglages, ses recherches et alertes (sorties d'Achats).
   const [ebayRecherches, setEbayRecherches] = useState(false);
+  const [ebayAuto, setEbayAuto] = useState(false);   // (28 nov., lot ebay-automatismes) la page eBay › Automatismes
+  React.useEffect(() => { const f = () => setEbayAuto(true); window.addEventListener('vrm:ebay-automatismes', f); return () => window.removeEventListener('vrm:ebay-automatismes', f); }, []);
   React.useEffect(() => { const f = () => setEbayRecherches(true); window.addEventListener('vrm:ebay-recherches', f); return () => window.removeEventListener('vrm:ebay-recherches', f); }, []);
   React.useEffect(() => { const f = (e) => { const d = e && e.detail; if (!d || d.tache !== tab || !d.site) return; setPlatSub(d.site); retenirFiltre(d.tache, d.site, true); };
     window.addEventListener('vrm:site-tache', f); return () => window.removeEventListener('vrm:site-tache', f); }, [tab]);
@@ -35359,6 +35419,9 @@ function AppCoeur() {
           {sec==='ventes'&&<EbayVentes baseKO={baseKO} vue={ebayVueEff} comptesEbay={comptesEbay} cible={ebayCible?.section==='ventes'?ebayCible:null} onClearCible={()=>setEbayCible(null)}/>}
           {sec==='messages'&&<div style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><EbayMessagesVolets key={ref} comptesEbay={comptesEbay} owner={AUTH.user?.id || 'installation'} cible={ebayCible?.compte===ref && ebayCible.section==='messages'?ebayCible:null} onClearCible={()=>setEbayCible(null)} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/>}</EbayActionCompte></div>}
           {sec==='agent'&&<div className="vrm-ebay-panneau" style={{padding:16}}><GuidesEbay ids={['vente','retour']}/><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><><EbayRetours key={'rt-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref} onReconnecter={allerComptesEbay}/><EbayAgent key={ref} headers={enTeteSession} theme={C} compte={ref} onReconnecter={allerComptesEbay} onSection={(section,t)=>{setEbayVue(ref);setEbayCible(cibleEbay(ref,{...t,section}));allerSec(section);}}/><EbayEvaluations key={'ev-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/></>}</EbayActionCompte></div>}
+          {/* (28 nov., lot ebay-crm) Le CRM eBay : acheteurs, automatismes, réponses, exclus, avis et litiges (src/crm/ClientsEbay.jsx). */}
+          {sec==='clients'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=>{ const c=(comptesEbay||[]).find((x)=>x.ref===ref); return <ClientsEbay key={'crm-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} domaine={(c&&c.marche&&c.marche.domaine)||'www.ebay.fr'}/>; }}</EbayActionCompte></div>}
+          {sec==='auto'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><AutomatismesEbay key={'ea-'+ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}/>}</EbayActionCompte></div>}
           {sec==='promo'&&<div className="vrm-ebay-panneau" style={{padding:16}}><EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{ref=><><EbayPromotion key={'pr-'+ref} headers={enTeteSession} confirm={askConfirm} theme={C} compte={ref}/><EbayRemises key={'rm-'+ref} compte={ref}/></>}</EbayActionCompte></div>}
           {/* (20 nov., « même squelette ») Achats · eBay : les achats gagnés sous « En route » (la disposition de Vinted) ; les
               recherches et alertes eBay vivent dans « Plus › eBay » (`vrm:ebay-recherches`). */}
@@ -36633,6 +36696,10 @@ function AppCoeur() {
             </>}</GardeEcran>}
         {tab==='messages'&&<GardeEcran nom="messages">{rendreTache('messages')}</GardeEcran>}
         {tab==='achats'&&<GardeEcran nom="achats">{rendreTache('achats')}</GardeEcran>}
+        {ebayAuto ? <GardeEcran nom="ebay-automatismes"><Natif.PagePoussee ouverte titre={tr('eauto.titre')} onRetour={() => setEbayAuto(false)} attrs={{ 'data-ebay-automatismes': '' }}>
+          <EbayActionCompte vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue}>{(ref) => <AutomatismesEbay key={'ea-' + ref} compte={ref} headers={enTeteSession} confirm={askConfirm} load={load} save={save}
+            onBrouillons={() => { setEbayAuto(false); setTab('annonces'); setPlatSub(subDeTache('ebay', 'annonces')); }}/>}</EbayActionCompte>
+        </Natif.PagePoussee></GardeEcran> : null}
         {ebayRecherches ? <GardeEcran nom="ebay-recherches"><Natif.PagePoussee ouverte titre={tr('ebay.recherches.titre')} onRetour={() => setEbayRecherches(false)} attrs={{ 'data-ebay-recherches': '' }}>
           <Natif.Groupe><Natif.Rangee icone={<Icon name="gear" size={22}/>} titre={tr('ebay.recherches.compte')} fin="chevron" onClick={() => { setEbayRecherches(false); DEMANDE_REGLAGE_SOUS.id = 'ebay'; if (tab === 'settings') { try { window.dispatchEvent(new Event('vrm:reglage-sous')); } catch (_) {} } else setTab('settings'); }}/></Natif.Groupe>
           <EbayAchatsOnglet headers={enTeteSession} panelOff={panelOffCoque} vue={ebayVueEff} comptes={comptesEbay} onCompte={setEbayVue} contexte={ctxCalculette} sansGagnes/>
