@@ -56,4 +56,6 @@ export default {
   "fav.bilan.r.fil_non_relu": "Unterhaltung bei Vinted nicht gelesen",
   "fav.bilan.r.offre_prix_inconnu": "Preis nicht gefunden",
   "fav.bilan.r.autre": "andere Ablehnung",
+  "aimesVc.ecrire": "In der Erweiterung schreiben",
+  "aimesVc.ecrireNote": "Eine Nachricht (und ein Angebot, wenn du willst) an jede Person, der es gefällt, aus dem Vestiaire-Tab: du wählst, du bestätigst, eine nach der anderen.",
 };
