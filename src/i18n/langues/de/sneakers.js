@@ -63,7 +63,7 @@ export default {
     "one": "{n} Artikel",
     "other": "{n} Artikel"
   },
-  "snk.stockx": "StockX: nicht ohne Schlüssel, per Entscheidung vom 28. Nov. verworfen.",
+  "snk.stockx": "Wert nur aus deinen eigenen Verkäufen: nichts geht an eine andere Seite.",
   "snk.valeur.titre": "Dein Lager zum VRM-Preis",
   "snk.valeur.estimee": "Geschätzter Wert",
   "snk.valeur.estimation": "Schätzung",
@@ -159,7 +159,7 @@ export default {
   "snk.achat.marge": "Mögliche Marge",
   "snk.achat.avantFrais": "vor Gebühren",
   "snk.achat.prendre": "{prix} als Wiederverkauf nehmen",
-  "snk.achat.estimation": "Eine Schätzung aus deinen früheren Verkäufen, kein garantierter Preis. StockX: nicht ohne Schlüssel, per Entscheidung vom 28. Nov. verworfen.",
+  "snk.achat.estimation": "Eine Schätzung aus deinen früheren Verkäufen, kein garantierter Preis.",
   "snk.action.masse": "Massenänderung",
   "snk.action.massePhrase": "−x %, Preis, Marke oder Größe für die Auswahl, mit Übersicht."
 };

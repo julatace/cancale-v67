@@ -63,7 +63,7 @@ export default {
     "one": "{n} article",
     "other": "{n} articles"
   },
-  "snk.stockx": "StockX : pas sans clé, écarté sur décision du 28 nov.",
+  "snk.stockx": "Cote tirée de tes seules ventes : rien ne part vers un autre site.",
   "snk.valeur.titre": "Ton stock au prix VRM",
   "snk.valeur.estimee": "Valeur estimée",
   "snk.valeur.estimation": "estimation",
@@ -159,7 +159,7 @@ export default {
   "snk.achat.marge": "Marge possible",
   "snk.achat.avantFrais": "avant frais",
   "snk.achat.prendre": "Prendre {prix} comme revente",
-  "snk.achat.estimation": "Une estimation tirée de tes ventes passées, pas un prix garanti. StockX : pas sans clé, écarté sur décision du 28 nov.",
+  "snk.achat.estimation": "Une estimation tirée de tes ventes passées, pas un prix garanti.",
   "snk.action.masse": "Modifier en masse",
   "snk.action.massePhrase": "−x %, prix, marque ou pointure sur la sélection, avec le récapitulatif."
 };
