@@ -18,6 +18,7 @@ export default {
   "snk.sansTitre": "Untitled",
   "snk.fiche.titre": "Model",
   "snk.fiche.pied": "The style code names a model, not this pair: it feeds statistics and the price, never links a sale.",
+  "snk.fiche.pied.art": "The style code names a model, not this item: it feeds statistics and the price, never links a sale.",
   "snk.ref.lue": "Read in the title, tap to set it:",
   "snk.ref.plusieurs": "Several style codes in the title, pick the right one:",
   "snk.ref.illisible": "I can’t read this style code (for example DD1391-100).",
@@ -32,6 +33,7 @@ export default {
     "one": "Counted on {n} numbered pair in stock · {sans} without a tag.",
     "other": "Counted on {n} numbered pairs in stock · {sans} without a tag."
   },
+  "snk.tags.pied.art": {"one": "Counted on {n} numbered item in stock · {sans} without a tag.", "other": "Counted on {n} numbered items in stock · {sans} without a tag."},
   "snk.tags.aucune": "No tags yet: create the first one below.",
   "snk.tags.creerTitre": "New tag",
   "snk.tags.supprimer": "Delete",
@@ -54,11 +56,13 @@ export default {
     "one": "{n} pair",
     "other": "{n} pairs"
   },
-  "snk.stockx": "StockX: not without a key, ruled out by the 28 Nov. decision.",
+  "snk.nPaires.art": {"one": "{n} item", "other": "{n} items"},
+  "snk.stockx": "Value drawn from your own sales only: nothing goes to another site.",
   "snk.valeur.titre": "Your stock at VRM price",
   "snk.valeur.estimee": "Estimated value",
   "snk.valeur.estimation": "estimate",
   "snk.valeur.aucune": "no priced pair yet",
+  "snk.valeur.aucune.art": "no priced item yet",
   "snk.valeur.couverture": "Priced",
   "snk.valeur.nSurM": "{n} of {m}",
   "snk.valeur.detailNiveaux": "{p} by size, {r} all sizes.",
@@ -149,7 +153,7 @@ export default {
   "snk.achat.marge": "Possible margin",
   "snk.achat.avantFrais": "before fees",
   "snk.achat.prendre": "Use {prix} as resale price",
-  "snk.achat.estimation": "An estimate from your past sales, not a guaranteed price. StockX: not without a key, ruled out by the 28 Nov. decision.",
+  "snk.achat.estimation": "An estimate from your past sales, not a guaranteed price.",
   "snk.action.masse": "Bulk edit",
   "snk.action.massePhrase": "−x %, price, brand or size on the selection, with a summary."
 };
