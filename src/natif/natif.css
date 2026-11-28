@@ -478,6 +478,7 @@
 
   /* ── Feuille ────────────────────────────────────────────────────────────── */
   .n-feuille-couche { position: fixed; inset: 0; z-index: 19000; }
+  .n-feuille-couche[data-n-etat="sortie"] { pointer-events: none; }
   .n-voile { position: absolute; inset: 0; background: var(--n-voile); opacity: 0; transition: opacity var(--n-duree-lente) var(--n-courbe); touch-action: none; }
   .n-feuille-couche[data-n-etat="ouverte"] .n-voile { opacity: 1; }
   .n-feuille {
