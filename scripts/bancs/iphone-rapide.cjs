@@ -422,15 +422,26 @@ async function gestes(pg, cdp) {
   const resumer = (nom, l, cpu) => { const d = l.map((e) => e.d).sort((a, b) => a - b); const r = { geste: nom, interactions: d.length, inp: d.length ? d[d.length - 1] : 0, mediane: d.length ? d[Math.floor(d.length / 2)] : 0, traitementMax: l.reduce((m, e) => Math.max(m, e.p), 0), cpu };
     out.push(r); console.log(`  ${nom.padEnd(30)} INP ${String(r.inp).padStart(4)} ms · médiane ${r.mediane} ms · traitement max ${r.traitementMax} ms · ${r.interactions} interaction(s)${cpu != null ? ' · CPU ' + cpu + ' ms' : ''}`); return r; };
   for (const id of ['annonces', 'ventes', 'achats']) {
+    // (28 nov., vitesse-2) Le champ de l'écran d'avant garde le clavier : le toucher de l'onglet ne changeait pas d'écran
+    // (mesuré : « écran montré : annonces » au moment de taper dans Ventes et Achats — ces lignes mesuraient Annonces).
+    // Le champ quitté d'abord ; l'écran encore pas montré ⇒ ouvert par son adresse (`?tab=`), comme le défilement.
+    await pg.evaluate(() => { try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {} }).catch(() => {});
     await TAP(pg.locator(SEL_ONGLET(CLE(id))).first(), { timeout: 30000 }).catch(() => {});
-    await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === x; }, id, { timeout: 60000 }).catch(() => {});
+    const monte = (x) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === x; };
+    if (!(await pg.waitForFunction(monte, id, { timeout: 20000 }).then(() => true, () => false))) {
+      await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await pg.waitForFunction(monte, id, { timeout: 60000 }).catch(() => {});
+      await calme(pg, 3000, 60000);
+    }
     await calme(pg, 2000, 30000);
+    if (process.env.MANQUES) console.log('    (écran montré : ' + (await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : '?'; }).catch(() => '?')) + ' ; champs : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('input[type="search"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') || e.getAttribute('placeholder') || '?', !!e.closest('.vrm-main'), Math.round(r.top), Math.round(r.width)]; })).catch(() => [])) + ')');
     // La recherche de l'écran : le premier champ visible.
     // (jamais celui d'un écran gardé caché, `[data-ecran-cache]` : il garde une boîte, Playwright le dit « visible »)
-    const trouve = await pg.evaluate(() => { for (const x of document.querySelectorAll('[data-banc-champ]')) x.removeAttribute('data-banc-champ'); for (const e of document.querySelectorAll('.vrm-main input[type="search"]')) { if (e.closest('[data-ecran-cache]')) continue; const r = e.getBoundingClientRect(); if (r.width < 20 || r.height < 10 || r.bottom < 0 || r.top > innerHeight) continue; const h = document.elementFromPoint(r.left + Math.min(20, r.width / 2), r.top + r.height / 2); if (!h || !(h === e || e.contains(h) || h.contains(e) || (e.parentElement && e.parentElement.contains(h)))) continue; e.setAttribute('data-banc-champ', ''); return true; } return false; });
+    const trouve = await pg.evaluate(() => { for (const x of document.querySelectorAll('[data-banc-champ]')) x.removeAttribute('data-banc-champ'); for (const e of document.querySelectorAll('.vrm-main input[type="search"]')) { if (e.closest('[data-ecran-cache]')) continue; const r = e.getBoundingClientRect(); if (r.width < 20 || r.height < 10 || r.bottom < 0 || r.top > innerHeight) continue; const h = document.elementFromPoint(r.left + Math.min(20, r.width / 2), r.top + r.height / 2); if (!h || !(h === e || e.contains(h) || h.contains(e) || (e.parentElement && e.parentElement.contains(h)))) continue; e.setAttribute('data-banc-champ', ''); return e.getAttribute('aria-label') || e.getAttribute('placeholder') || '?'; } return false; });
     const champ = pg.locator('[data-banc-champ]').first();
     if (trouve) {
       await TAP(champ, { timeout: 10000 }).catch(() => {}); await attendre(400);
+      if (process.env.MANQUES) console.log('    (champ : « ' + trouve + ' »)');
       const p0 = await pg.evaluate(() => performance.now());
       // (28 nov., vitesse-2) `PROFIL_GESTES=<préfixe>` : profil CPU de la frappe (« nike ») dans la recherche de chaque écran.
       if (process.env.PROFIL_GESTES) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
