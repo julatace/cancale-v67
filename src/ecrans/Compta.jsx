@@ -140,6 +140,8 @@ import { AccAvant, AccEchec } from '../ui/Accompagne.jsx';
 import { CLE_ROLES_COMPTES, comptesHorsTotaux } from '../rolesComptes.js';   // (20 nov., lot bleam-suite) compte personnel hors totaux déclarés
 const FicheFacturation = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FicheFacturation })));
 const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.ListeFacturesPro })));
+const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
+const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesCarte.jsx'));
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
 // ⟦← App.jsx #9⟧
 // Le taux est un RÉGLAGE, pas une constante : il dépend de l'activité et de
@@ -1953,6 +1955,45 @@ function useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ventes, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVcER, excluAutre, decAilleurs, avecDeclarations, regDecl, regDeclPret]);
   return { calc, versements };
+}
+// ── (28 nov., lot banque-factures) RELEVÉ BANCAIRE ET FACTURES REÇUES ─────────
+// Les versements connus = les MÊMES lignes que le CA déclaré (`useDeclarablesCompta`, datées
+// au versement ; Leboncoin, eBay, Vestiaire — une vente Vinted reste dans le porte-monnaie et
+// n'est jamais un virement : ses retraits sont lus par la carte) ; les achats connus = le
+// registre des achats (cette année et la précédente). Aucune règle n'est écrite ici : tout
+// vit dans src/banque/ et src/facturx/. Le CA déclaré n'est NI lu NI changé par le rapprochement.
+const depsBanque = () => ({ base: SUPABASE_URL, entetes: () => sbAuth(), estampille: (o) => withOwner(o), lireTout: (q, o) => lireTout(q, o) });
+function BanqueEtFacturesRecues({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
+  const DEPS_BANQUE = React.useMemo(depsBanque, []);
+  const { calc } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
+  const [achatsLus, setAchatsLus] = React.useState(undefined);
+  const [recus, setRecus] = React.useState(undefined);
+  React.useEffect(() => {
+    let mort = false;
+    lireAchatsRegistre().then((a) => { if (!mort) setAchatsLus(a); }).catch(() => { if (!mort) setAchatsLus(null); });
+    fetchEmailAchats().then((r) => { if (!mort) setRecus(recusAchatDe(r)); }).catch(() => { if (!mort) setRecus(null); });
+    return () => { mort = true; };
+  }, []);
+  const [M, setM] = React.useState(null);
+  React.useEffect(() => { let mort = false; import('../banque/rapprochement.js').then((m) => { if (!mort) setM(m); }).catch(() => {}); return () => { mort = true; }; }, []);
+  const versementsAutres = React.useMemo(() => {
+    if (!M || calc.etat === 'encours') return undefined;
+    if (calc.etat !== 'lu') return null;
+    return M.versementsAutresDe((calc.decl && calc.decl.lignes) || []);
+  }, [M, calc]);
+  const achats = React.useMemo(() => {
+    if (!M || achatsLus === undefined || recus === undefined) return undefined;
+    if (achatsLus === null) return null;
+    const an = new Date().getFullYear();
+    const lignes = [String(an), String(an - 1)].flatMap((p) => { const r = registreAchatsDe({ achats: achatsLus, recus, periode: p, panelOff }); return r ? r.lignes : []; });
+    return M.achatsConnusDe({ lignes });
+  }, [M, achatsLus, recus, panelOff]);
+  return (
+    <>
+      <BanqueCarteL deps={DEPS_BANQUE} versementsAutres={versementsAutres} achats={achats} />
+      <FacturesRecuesCarteL deps={DEPS_BANQUE} achats={achats} />
+    </>
+  );
 }
 // ── (3 nov.) LES REGISTRES : LIVRE DES RECETTES ET REGISTRE DES ACHATS ──────
 // Les règles vivent dans src/registres.js. Les recettes = `useDeclarablesCompta`
@@ -5322,6 +5363,8 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>
           {/* FACTURATION ÉLECTRONIQUE — Factur-X par vente + récap e-reporting du mois. */}
           <FacturationElectroniqueCarte data={data} maj={maj} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
+          {/* (28 nov., lot banque-factures) Relevé bancaire, rapprochement au clic, factures reçues — montés seulement ici. */}
+          {vue === 'factures' ? <BanqueEtFacturesRecues lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} /> : null}
       </div>
     </div>
   );

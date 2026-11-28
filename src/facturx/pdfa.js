@@ -15,8 +15,8 @@
 // La conformité est MESURÉE par veraPDF (scripts/audit-facturx.cjs), jamais
 // supposée.
 
-import { LIBERATION_SANS, LIBERATION_SANS_BOLD } from './policeLiberation.js';
 import { SRGB_ICC } from './srgb.js';
+// Les polices (~370 Ko) ne se chargent qu'au moment de fabriquer un PDF (import à la demande).
 
 export const b64Octets = (b64) => {
   if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(b64, 'base64'));
@@ -130,6 +130,7 @@ export async function terminerFacturX(doc, PL, { polices, xml, niveau, titre, au
   // 3. Les polices : pdf-lib écrit ses polices standard au `flush` ; on remplace ensuite
   //    leur dictionnaire (même référence, même encodage) par Liberation Sans embarquée.
   await doc.flush();
+  const { LIBERATION_SANS, LIBERATION_SANS_BOLD } = await import('./policeLiberation.js');
   const reg = b64Octets(LIBERATION_SANS), gras = b64Octets(LIBERATION_SANS_BOLD);
   if (polices && polices.regulier) doc.context.assign(polices.regulier.ref, policeTrueType(doc, PL, reg, 'LiberationSans').dict);
   if (polices && polices.gras) doc.context.assign(polices.gras.ref, policeTrueType(doc, PL, gras, 'LiberationSans-Bold').dict);
