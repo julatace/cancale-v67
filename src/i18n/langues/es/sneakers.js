@@ -54,7 +54,7 @@ export default {
     "one": "{n} par",
     "other": "{n} pares"
   },
-  "snk.stockx": "StockX: no sin clave, descartado por la decisión del 28 nov.",
+  "snk.stockx": "Cotización sacada solo de tus ventas: nada sale hacia otro sitio.",
   "snk.valeur.titre": "Tu stock al precio VRM",
   "snk.valeur.estimee": "Valor estimado",
   "snk.valeur.estimation": "estimación",
@@ -148,7 +148,7 @@ export default {
   "snk.achat.marge": "Margen posible",
   "snk.achat.avantFrais": "antes de gastos",
   "snk.achat.prendre": "Usar {prix} como reventa",
-  "snk.achat.estimation": "Una estimación sacada de tus ventas pasadas, no un precio garantizado. StockX: no sin clave, descartado por la decisión del 28 nov.",
+  "snk.achat.estimation": "Una estimación sacada de tus ventas pasadas, no un precio garantizado.",
   "snk.action.masse": "Editar en bloque",
   "snk.action.massePhrase": "−x %, precio, marca o talla en la selección, con resumen.",
   "snk.couv.titre": "Ventas leídas:",
