@@ -66,6 +66,12 @@ const PERMIS = [
 const nettoie = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\bcancale[A-Z][A-Za-z]*\b/g, '');
 const ADMIN = /Restart project|VAPID_PRIVATE_KEY|EBAY_RUNAME|docs\/ebay-api\.md|AI_API_KEY|supabase\.com\/dashboard|Environment Variables/;
 const traces = [], consignes = [];
+// (28 nov., main-vert-2) Une consigne TRADUITE vit dans un dictionnaire (src/i18n/langues/…) : la condition « proprio »
+// est alors à l'APPEL. Elle est gardée seulement si sa clé est appelée, et si CHAQUE littéral de la clé dans le code
+// (hors dictionnaires) est sous une condition qui nomme `proprio` — la même garde que pour un texte écrit en place.
+const usagesCles = new Map(), consignesDico = [];
+const estDico = (rel) => /^src[\\/]i18n[\\/]langues[\\/]/.test(rel);
+const FORME_CLE = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$/;
 const contientProprio = (n) => {
   let trouve = false;
   // (5 nov.) + `x.proprietaire` : la réponse du SERVEUR qui dit « tu es le
@@ -89,10 +95,14 @@ for (const f of fichiers) {
       if (MOTIF.test(nettoie(t)) && !PERMIS.some((p) => p.fichier.test(f) && t.trim() === p.texte)) traces.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
       // Un opérande de comparaison (`j.erreur === 'VAPID_PRIVATE_KEY absente'`) n'est pas affiché.
       const compare = pile.length && pile[pile.length - 1].type === 'BinaryExpression';
+      const sousProprio = () => pile.some((a) => (a.type === 'ConditionalExpression' && contientProprio(a.test)) || (a.type === 'LogicalExpression' && contientProprio(a.left)) || (a.type === 'IfStatement' && contientProprio(a.test)));
+      if (n.type === 'StringLiteral' && /^src[\\/]/.test(rel) && !estDico(rel) && FORME_CLE.test(t)) { const u = usagesCles.get(t) || []; u.push(sousProprio()); usagesCles.set(t, u); }
       if (/^src[\\/]/.test(rel) && ADMIN.test(t) && !compare) {
         // Une consigne d'administrateur doit vivre sous une condition qui nomme `proprio`.
-        const garde = pile.some((a) => (a.type === 'ConditionalExpression' && contientProprio(a.test)) || (a.type === 'LogicalExpression' && contientProprio(a.left)) || (a.type === 'IfStatement' && contientProprio(a.test)));
-        if (!garde) consignes.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
+        const ligne = `${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`;
+        const prop = pile[pile.length - 1];
+        if (estDico(rel)) consignesDico.push({ ligne, cle: prop && prop.type === 'ObjectProperty' && prop.value === n ? (prop.key.type === 'StringLiteral' ? prop.key.value : prop.key.name) : null });
+        else if (!sousProprio()) consignes.push(ligne);
       }
     }
     pile.push(n);
@@ -103,6 +113,7 @@ for (const f of fichiers) {
 }
 dit(fichiers.length > 50, `${fichiers.length} fichiers lus dans src/ et api/`);
 dit(traces.length === 0, 'A. aucun texte affiché ne nomme Julien, Cancale ni ses comptes (hors adresses de service de VRM)', traces.slice(0, 12).join(' · ') + (traces.length > 12 ? ` · … (${traces.length})` : ''));
+for (const c of consignesDico) { const u = c.cle ? usagesCles.get(c.cle) : null; if (!u || !u.length || !u.every(Boolean)) consignes.push(c.ligne + (c.cle ? ` (clé ${c.cle})` : '')); }
 dit(consignes.length === 0, "B. chaque consigne d'administrateur (Supabase, Vercel, eBay Developer, VAPID, clé IA) est sous une condition « proprio »", consignes.slice(0, 10).join(' · ') + (consignes.length > 10 ? ` · … (${consignes.length})` : ''));
 
 // ── C à F : les routes, EXÉCUTÉES sur une fausse base à état (§4.10) ───────
