@@ -15564,42 +15564,105 @@ function ToastNumeros() {
   const reste = _toastNumeros && _toastNumeros.vuA != null ? Math.max(1200, 10000 - (Date.now() - _toastNumeros.vuA)) : 10000;
   return <div ref={refToast} data-toast-numeros="" style={dessus ? { '--n-toast-dessus': dessus + 'px' } : undefined}><Natif.Toast key={t.id} message={t.message} onAnnuler={fin} libelleAnnuler={tr('acc.fermer')} onFin={fin} duree={reste}/></div>;
 }
-// (23 nov., style-clarte-4 — « un message qui doit rester n'est pas un toast flottant ») AUJOURD'HUI : les N° neufs à écrire sur
-// les cartons en CARTE en ligne (sous les actions, avant Colis) : la même liste que Stock (`vrm_numeros_a_ecrire`, synchronisée),
-// « Voir les N° » déplie la liste entière, « C'est écrit » la vide (le même geste que Stock). Elle reste jusqu'à ce toucher (§5).
+// (28 nov., boutons-donnees — audit d'accessibilité O3, WCAG 2.4.2) LE TITRE DU DOCUMENT DIT L'ÉCRAN (« Ventes · VRM ») : le lecteur
+// d'écran, l'historique et l'onglet du navigateur le nomment. Le nom est le grand titre (h1) RENDU de l'écran (le même mot que
+// l'écran) ; relu quand l'écran change et quand son titre arrive (écrans chargés à la demande). Le titre d'origine revient au démontage.
+function TitreDocument({ tab }) {
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const origine = document.title;
+    const poser = () => { try { const zone = document.getElementById('vrm-contenu') || document; const h = [...zone.querySelectorAll('h1')].find((x) => x.getClientRects().length && x.textContent.trim());
+      const nom = h ? h.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) : ''; if (nom && document.title !== `${nom} · VRM`) document.title = `${nom} · VRM`; } catch (_) {} };
+    poser();
+    const ts = [150, 600, 1500, 4000].map((d) => setTimeout(poser, d));
+    return () => { ts.forEach(clearTimeout); document.title = origine; };
+  }, [tab]);
+  return null;
+}
+// (28 nov., boutons-donnees — Julien : « la carte des numéros, je ne comprends pas ce qu'il faut faire ») LES CARTONS À (RE)NUMÉROTER.
+// Une carte, la MÊME sur Aujourd'hui et dans Stock : un titre qui dit l'action (« 3 cartons à renuméroter »), UNE RANGÉE PAR
+// ARTICLE (sa photo, son titre, « Écris N° 271 sur le carton », l'ancien N° barré quand il y en a un, la raison en deux mots),
+// « C'est fait » par rangée et « Tout est fait ». Deux sources, aucune règle neuve (§5) :
+//   · les N° NEUFS donnés par VRM (`vrm_numeros_a_ecrire`, synchronisée) — « C'est fait » retire la ligne de cette liste ;
+//   · les N° CHANGÉS (doublon réglé, changé à la main, ancien N° archivé : `reattribueAEcrire` sur la fiche) — « C'est fait »
+//     pose `reattribue.ecrit` + `cartonVerifie` (le geste « C'est écrit » d'Annonces, annulable), jamais le N° lui-même.
+// La liste reste jusqu'à ces touchers ; rien ne change un numéro ici.
+const lignesNumerosAEcrire = (d, fiches) => {
+  const L = []; const vus = new Set();
+  for (const [id, f] of Object.entries(fiches || {})) {
+    if (!reattribueAEcrire(f)) continue;
+    L.push({ cle: 'r:' + id, id: String(id), numero: String(f.numero), ancien: String(f.reattribue.de || ''), raison: f.reattribue.main ? 'main' : f.reattribue.archive ? 'archive' : 'doublon',
+      titre: String(f.title || ''), photo: f.photo || '', sorte: 'change' });
+    vus.add(cleNum(f.numero));
+  }
+  for (const x of (d && Array.isArray(d.items) ? d.items : [])) {
+    if (!x || !String(x.numero || '').trim() || vus.has(cleNum(x.numero))) continue;
+    const f = x.id != null ? (fiches || {})[String(x.id)] || null : null;
+    L.push({ cle: 'n:' + x.numero, id: x.id != null ? String(x.id) : '', numero: String(x.numero), ancien: '', raison: 'neuf', titre: String((f && f.title) || ''), photo: (f && f.photo) || '', sorte: 'neuf' });
+  }
+  return L;
+};
+function useNumerosAEcrire() {
+  const lire = () => ({ d: load(CLE_A_ECRIRE, null), fiches: load('vinted_annonce_numeros', {}) || {} });
+  const [st, setSt] = React.useState(lire);
+  React.useEffect(() => { const f = () => setSt(lire()); window.addEventListener('vrm:save', f); window.addEventListener('storage', f); const off = onCloudReady(f);
+    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', f); if (typeof off === 'function') off(); }; }, []);
+  const lignes = lignesNumerosAEcrire(st.d, st.fiches);
+  const fait = (ls) => {
+    const neufs = new Set(ls.filter((l) => l.sorte === 'neuf').map((l) => cleNum(l.numero)));
+    if (neufs.size) { const d = load(CLE_A_ECRIRE, null); const items = d && Array.isArray(d.items) ? d.items : []; save(CLE_A_ECRIRE, { v: 1, items: items.filter((x) => !neufs.has(cleNum(x && x.numero))) }); }
+    const ch = ls.filter((l) => l.sorte === 'change' && l.id);
+    if (ch.length) {
+      const fiches = load('vinted_annonce_numeros', {}) || {}; const at = new Date().toISOString();
+      const ops = ch.map((l) => { const f = fiches[l.id] || {}; return f.reattribue ? { k: 'vinted_annonce_numeros', type: 'champs', id: l.id, apres: { reattribue: { ...f.reattribue, ecrit: at }, cartonVerifie: at }, avant: { reattribue: f.reattribue, cartonVerifie: f.cartonVerifie } } : null; }).filter(Boolean);
+      if (ops.length) gesteVrm(ops.length === 1 ? tr('bd.ne.faitUn', { n: ch[0].numero }) : tr('bd.ne.faitN', { n: ops.length }), ops, {}, () => { try { window.dispatchEvent(new Event('vrm:save')); } catch (_) {} });
+    }
+    setSt(lire());
+  };
+  return { lignes, fait, pret: isCloudReady() };
+}
+function RangeeNumeroAEcrire({ l, onFait }) {
+  const raison = tr('bd.ne.r.' + l.raison);
+  return (
+    <Natif.Rangee vignette={<Natif.Vignette src={l.photo || ''} taille={48} icone={<Icon name="tag" size={20}/>}/>}
+      titre={<span className="n-ne-geste">{tr('bd.ne.ecris', { n: l.numero })}</span>} lignes={2}
+      sousTitre={<span className="n-ne-sous">{l.ancien ? <><s className="n-ne-ancien" aria-label={tr('bd.ne.ancienAria', { n: l.ancien })}>{'N° ' + l.ancien}</s> · </> : null}<span className="n-ne-article">{l.titre || tr('bd.ne.sansTitre')}</span><span className="n-ne-raison"> · {raison}</span></span>}
+      fin={<Natif.Bouton variante="teinte" taille="compact" ajuste icone={<Icon name="check" size={16}/>} onClick={() => onFait([l])} attrs={{ 'data-numeros-fait': l.numero, 'aria-label': tr('bd.ne.faitAria', { n: l.numero }) }}>{tr('bd.ne.fait')}</Natif.Bouton>}
+      attrs={{ 'data-numero-a-ecrire': l.numero, 'data-numero-ancien': l.ancien || undefined, 'data-numero-raison': l.raison }}/>
+  );
+}
+const MAX_NE = 5;
+function ListeNumerosAEcrire({ lignes, fait, ouvert, setOuvert, ou }) {
+  const montres = ouvert ? lignes : lignes.slice(0, MAX_NE);
+  return (<>
+    {montres.map((l) => <RangeeNumeroAEcrire key={l.cle} l={l} onFait={fait}/>)}
+    {lignes.length > MAX_NE ? <Natif.Rangee titre={ouvert ? tr('bd.ne.moins') : tr('bd.ne.plus', { n: lignes.length - MAX_NE })} fin="chevron" onClick={() => setOuvert(!ouvert)}
+      attrs={{ 'data-numeros-voir': ouvert ? '1' : '0', 'aria-expanded': ouvert ? 'true' : 'false' }}/> : null}
+    {lignes.length > 1 ? <Natif.Actions elements={[{ cle: 'ecrit', icone: <Icon name="check" size={18}/>, libelle: tr('bd.ne.tout'), onClick: () => fait(lignes), attrs: { 'data-numeros-ecrits': ou } }]}/> : null}
+  </>);
+}
+const titreNumerosAEcrire = (lignes) => tr(lignes.every((l) => l.sorte === 'change') ? 'bd.ne.titreRe' : 'bd.ne.titre', { n: lignes.length });
 function CarteNumerosAEcrire() {
-  const [d, setD] = React.useState(() => load(CLE_A_ECRIRE, null));
+  const { lignes, fait, pret } = useNumerosAEcrire();
   const [ouvert, setOuvert] = React.useState(false);
-  React.useEffect(() => { const f = () => setD(load(CLE_A_ECRIRE, null)); window.addEventListener('vrm:save', f); window.addEventListener('storage', f); const off = onCloudReady(f); return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', f); if (typeof off === 'function') off(); }; }, []);
-  const items = d && Array.isArray(d.items) ? d.items : [];
-  // (25 nov., chargement propre — banc chargement-structure : la carte arrivait avec le nuage, ~7 s après l'écran, et poussait
-  // « Porte-monnaie » de 162 px) Tant que le nuage n'est pas lu, la place de la dernière fois est tenue (src/natif/PlaceGardee.jsx).
+  // (25 nov., chargement propre) Tant que le nuage n'est pas lu, la place de la dernière fois est tenue (src/natif/PlaceGardee.jsx).
   const placeCle = 'journee-numeros:' + ((AUTH.user && AUTH.user.id) || '');
-  const nuagePret = isCloudReady();
-  if (!items.length) return <PlaceGardee cle={placeCle} pret={nuagePret}/>;
-  const nums = items.map((x) => x.numero);
-  // (25 nov., « trop de texte ») Le titre dit déjà « N° » : quatre numéros puis « +N », le reste derrière « Voir ».
-  const court = nums.length > 4 ? `${nums.slice(0, 4).join(', ')} +${nums.length - 4}` : listeNumeros(nums);
-  return (<PlaceGardee cle={placeCle} pret={nuagePret}>
-    <Natif.Carte titre={tr('nn.carte.titre', { n: items.length })} attrs={{ 'data-numeros-a-ecrire-journee': String(items.length) }}>
-      <Natif.Rangee icone={<Icon name="tag" size={22}/>} titre={ouvert ? listeNumeros(nums) : court} lignes={ouvert ? 6 : 2}
-        valeur={nums.length > 4 ? tr(ouvert ? 'nn.carte.masquer' : 'nn.carte.voir') : null} onClick={nums.length > 4 ? () => setOuvert(!ouvert) : null} attrs={{ 'data-numeros-voir': ouvert ? '1' : '0', 'aria-expanded': nums.length > 4 ? (ouvert ? 'true' : 'false') : undefined }}/>
-      {/* (23 nov., « pas assez de beaux boutons ») « C'est écrit » : un vrai bouton (icône + verbe), plus de phrase d'instruction. */}
-      <Natif.Actions elements={[{ cle: 'ecrit', icone: <Icon name="check" size={18}/>, libelle: tr('nn.stock.ecrit'), onClick: () => { save(CLE_A_ECRIRE, { v: 1, items: [] }); setD({ v: 1, items: [] }); }, attrs: { 'data-numeros-ecrits': 'journee' } }]}/>
+  if (!lignes.length) return <PlaceGardee cle={placeCle} pret={pret}/>;
+  return (<PlaceGardee cle={placeCle} pret={pret}>
+    <Natif.Carte titre={titreNumerosAEcrire(lignes)} attrs={{ 'data-numeros-a-ecrire-journee': String(lignes.length) }}>
+      <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert={ouvert} setOuvert={setOuvert} ou="journee"/>
     </Natif.Carte>
   </PlaceGardee>);
 }
-// Stock : « À écrire sur tes cartons · N » — la liste reste jusqu'à « C'est écrit » (son toucher).
+// Stock : la même liste, le même geste — elle reste jusqu'à « C'est fait » (son toucher).
 function NumerosAEcrire() {
-  const [d, setD] = React.useState(() => load(CLE_A_ECRIRE, null));
-  React.useEffect(() => { const f = () => setD(load(CLE_A_ECRIRE, null)); window.addEventListener('vrm:save', f); window.addEventListener('storage', f); return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', f); }; }, []);
-  const items = d && Array.isArray(d.items) ? d.items : [];
-  if (!items.length) return null;
+  const { lignes, fait } = useNumerosAEcrire();
+  const [ouvert, setOuvert] = React.useState(false);
+  if (!lignes.length) return null;
   return (
-    <div data-numeros-a-ecrire={items.length} style={{ padding: '8px 0' }}>
-      <Natif.Groupe titre={tr('nn.stock.titre', { n: items.length })} pied={tr('nn.stock.pied')}>
-        <Natif.Rangee titre={listeNumeros(items.map((x) => x.numero))} lignes={2}/>
-        <Natif.Rangee titre={tr('nn.stock.ecrit')} ton="neutre" onClick={() => { save(CLE_A_ECRIRE, { v: 1, items: [] }); setD({ v: 1, items: [] }); }} attrs={{ 'data-numeros-ecrits': '' }}/>
+    <div data-numeros-a-ecrire={lignes.length} style={{ padding: '8px 0' }}>
+      <Natif.Groupe titre={titreNumerosAEcrire(lignes)} pied={tr('bd.ne.pied')}>
+        <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert={ouvert} setOuvert={setOuvert} ou=""/>
       </Natif.Groupe>
     </div>
   );
@@ -18884,7 +18947,7 @@ function BandeauConfirmationAdresse({ onVoir }) {
     <div data-confirmation-adresse={c.etat} role="status" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 12px', padding: '10px 12px', borderRadius: 12,
       background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid ${bon ? C.accent : (c.etat === 'attente' || c.etat === 'encours') ? C.border : C.warn}`, fontSize: 13, lineHeight: 1.45, color: C.text }}>
       <span style={{ flex: 1, minWidth: 0 }}>{texte}</span>
-      {fermable && <button type="button" aria-label="Fermer" onClick={() => poserConfAdr(null)} style={{ border: 'none', background: 'transparent', color: C.muted, cursor: 'pointer', fontSize: 17, lineHeight: 1, padding: '0 2px', minHeight: 0 }}>×</button>}
+      {fermable && <button type="button" aria-label="Fermer" onClick={() => poserConfAdr(null)} style={{ border: 'none', background: 'transparent', color: C.muted, cursor: 'pointer', fontSize: 17, lineHeight: 1, padding: '0 2px', minHeight: 44, minWidth: 44, margin: '-12px -10px -12px 0' }}>×</button>}
     </div>
     </div>
   );
@@ -19097,7 +19160,7 @@ function BandeauLiaison() {
     <div data-liaison={l.etat} data-liaison-bloque={encours && l.bloque ? l.bloque : undefined} data-liaison-reste={reste ? reste.code : undefined} role="status" style={{ display: 'flex', gap: 10, alignItems: 'flex-start', margin: '0 0 12px', padding: '10px 12px', borderRadius: 12,
       background: C.card, border: `1px solid ${C.border}`, borderLeft: `3px solid ${bon && !reste ? C.accent : (encours && !l.bloque) ? C.border : C.warn}`, fontSize: 13, lineHeight: 1.45, color: C.text }}>
       <span style={{ flex: 1, minWidth: 0 }}>{texte}</span>
-      {fermable && <button type="button" aria-label="Fermer" onClick={() => poserLier(null)} style={{ border: 'none', background: 'transparent', color: C.muted, cursor: 'pointer', fontSize: 17, lineHeight: 1, padding: '0 2px', minHeight: 0 }}>×</button>}
+      {fermable && <button type="button" aria-label="Fermer" onClick={() => poserLier(null)} style={{ border: 'none', background: 'transparent', color: C.muted, cursor: 'pointer', fontSize: 17, lineHeight: 1, padding: '0 2px', minHeight: 44, minWidth: 44, margin: '-12px -10px -12px 0' }}>×</button>}
     </div>
     </div>
   );
@@ -36178,6 +36241,7 @@ function AppCoeur() {
   };
   return (
     <LiveStatsCarte.Provider value={liveStatsVus || null}>
+    <TitreDocument tab={tab}/>
     <SansCompteCarte.Provider value={sansAucunCompte}>
     {/* (19 nov., « VRM natif ») La racine est celle de la coque native. ⚠️ Plus AUCUN attribut qui dépend de l'onglet ici
         (`data-espace` reste sur <main>, dont le contenu change de toute façon) : changer d'onglet ne restyle plus la coque. */}

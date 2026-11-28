@@ -122,7 +122,7 @@ import { indexRecusParTransaction, recuDeLAchat, bilanRecusAchat } from '../../a
 import { etatRetrait, estAVerifier, urgenceTri, GARDE_MAX_J, limiteEstimee } from '../../api/_lib/retrait-colis.js';
 import { DELAI_EXPEDITION_J, limiteExpedition, lireDateLimite, echeanceLimite, texteLimiteEnvoi, bordsParTransaction, TEXTE_ESTIMEE_DEPASSEE, heureCourte as heureCourteJ } from '../../api/_lib/limite-envoi.js';
 import { photoArticle, photoCommande, demandesPhotosVentes, photosTransactionsLues, photosVenteVintedCandidates, choisirPhotoDisponible } from '../photosArticles.js';
-import { publierPhotosVentes } from '../ventes/photosVentesPub.js';
+import { publierPhotosVentes, photoVentePubliee } from '../ventes/photosVentesPub.js';
 import { ResponsiveChatPortal, telFil } from '../ChatPortal.jsx';
 import { installerExtensionIci, estAndroid, pageExtensionsIci } from '../navigateurExtension.js';
 import { enregistrerSourceColis, ouvrirRetrouver, EV_RELIER_COLIS } from '../retrouverColis.js';
@@ -142,7 +142,7 @@ import { ordreRecent, nbSansDate, debutSansDate, quandCommandeVinted, quandLebon
 import { venteDuColis, aPhotoCarton, photoCartonDe } from '../photoCarton.js';
 import { beneficeLigneVente, texteBenefice, euros as eurosLigne } from '../beneficeLigne.js';
 import { phraseARelier } from '../relierCompte.js';
-import { raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, valeurChiffre, sansCompteSur } from '../design/carteChiffres.js';
+import { raisonCourte, recuPublieEntre, valeurObjectif, reglageDePage, valeurChiffre, sansCompteSur, publicationColisFraiche } from '../design/carteChiffres.js';
 import Frise from '../design/Frise.jsx';
 import { friseVenteFusion, friseColisFusion } from '../design/friseFusion.js';
 import { joursAttente, texteAttente as texteAttenteVente, titreEnGrand, groupesTournee } from '../colisEnvoi.js';
@@ -21373,7 +21373,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         prix, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, depose: !!posted,
         ligneLot: lotPar.get(String(e.txn || e.key)) || null, coches,
         echeance: ec, limiteEstimee: estimee, presse: avantDemainColis(e), place: ouE, attente: attenteColis(e),
-        notes: [(() => { const f = posted ? null : fraicheurVentesColis(o); return f ? { cle: 'a-confirmer', texte: `${tr('envois.aConfirmer', { compte: f.compte, heures: f.heures == null ? '—' : f.heures })} · ${tr('envois.aConfirmerGeste', { compte: f.compte })}` } : null; })(),
+        notes: [(() => { const f = posted ? null : fraicheurVentesColis(o); return f ? { cle: 'a-confirmer', compte: f.compte, heures: f.heures, texte: `${tr('envois.aConfirmer', { compte: f.compte, heures: f.heures == null ? '—' : f.heures })} · ${tr('envois.aConfirmerGeste', { compte: f.compte })}` } : null; })(),
           lit ? { cle: 'litige', texte: tr('sc.litigeNum', { txn: lit.txn, mail: lit.mail }) }   /* (22 nov., style-clarte) le N° retenu d'abord, le geste à la fin */ : null,
           sansNumC ? { cle: 'sans-num', texte: sansNumC } : (e.venteEmail && !num ? { cle: 'sans-num', texte: MENTION_SANS_NUM } : null)].filter(Boolean),
         fiche: attrsFicheLigne({ contexte: 'colis', site: 'vinted', cle: 'c' + (e.txn || e.key), nums: num ? [num] : [], tx: e.txn || '', photo: typeof photo === 'string' ? photo : '', titre: typeof titre === 'string' ? titre : '', sous: '' }),
@@ -22591,16 +22591,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // ENCORE imprimés (`bordereauxAImprimer` sur `lignesLot`, la même liste), publiés par Colis
           // (`vrm_colis_prets.aImprimer`) — avant : « 5 prêts » ici (imprimés compris, e-mails seuls,
           // sans « au moins ») pour « 4 à imprimer » sur Colis, même base (src/prochainGesteColis.js).
-          const pub = labelsPrets ? null : load('vrm_colis_prets', null);
-          const cImpr = compteAImprimer({ local: cochesParDefaut(lignesLot()).size, complet: labelsPrets, pub: labelsPrets ? load('vrm_colis_prets', null) : pub, totalAPoster: toShip.length });
+          // (28 nov., boutons-donnees — capture de Julien : Aujourd'hui « aucun bordereau prêt » pendant que Ventes disait
+          // « Imprimer 1 bordereau ») UNE SEULE SOURCE : le nombre que le bouton « Imprimer N » de Ventes ferait partir
+          // (`resumeLot(lignesLotTous()).partent`, publié `vrm_colis_prets.lot` par l'écran qui a toutes les sources). Lu ici
+          // quand les bordereaux sont chargés ; sinon la publication fraîche (< 12 h) ; sinon l'ancien compte s'il trouve
+          // au moins un bordereau ; sinon `null` = PAS SU (jamais « aucun bordereau prêt » sur une lecture absente, §5).
+          const pubP = load('vrm_colis_prets', null);
+          let cImpr = null;
+          if (labelsPrets) { try { const r = resumeLot(lignesLotTous()); if (r && Number.isFinite(r.partent)) cImpr = { n: r.partent, exact: true }; } catch (_) {} }
+          if (!cImpr && pubP && Number.isFinite(pubP.lot) && publicationColisFraiche(pubP)) cImpr = { n: pubP.lot, exact: true };
+          if (!cImpr) { const c0 = compteAImprimer({ local: cochesParDefaut(lignesLot()).size, complet: labelsPrets, pub: pubP, totalAPoster: toShip.length }); cImpr = c0.n > 0 || c0.exact ? c0 : { n: null, exact: false }; }
           const exact = cImpr.exact;
-          const pretsImpr = cImpr.n;
+          const pretsImpr = cImpr.n == null ? 0 : cImpr.n;
           const combien = `${exact?'':'au moins '}${pretsImpr} bordereau${pretsImpr>1?'x':''} à imprimer`;
           const sub = late>0 && pretsImpr>0 ? `${late} en retard · ${exact?'':'au moins '}${pretsImpr} à imprimer`
             : late>0 ? `${late} en retard — à poster en priorité`
             : pretsImpr>0 ? `${combien}${exact?' — le reste attend le sien':''}`
             : 'Bordereau + article au stock, coche par colis';
-          tuiles.envoyer = { n: toShip.length, sub, alerte: late>0 };
+          tuiles.envoyer = { n: toShip.length, sub, alerte: late>0, pretsSu: cImpr.n != null };
           // (1er nov.) LE MODE EMBALLAGE, d'ici : il s'ouvre sur Colis, sur les
           // colis de la colonne « Prêts à imprimer », dans son ordre.
           // (20 nov., chasse-bugs-2 — décision « 4 oui ») plus de tâche « Emballer ».
@@ -23008,7 +23016,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const j = jobs[k];
               if (j.id === 'emballer' || (j.id === 'colis-limite' && !j.urgent)) jobs.splice(k, 1);
             }
-          } else if (tuiles.envoyer) tuiles.envoyer = { ...tuiles.envoyer, emballer: null, presses: null };
+          // (28 nov., boutons-donnees) L'écran natif « Aujourd'hui » n'a plus de grille de cases : la tuile « À envoyer » y est
+          // toujours montrée, elle garde ses bordereaux prêts (avant : « aucun bordereau prêt » dès que l'ancienne case manquait).
+          } else if (tuiles.envoyer && !designV2) tuiles.envoyer = { ...tuiles.envoyer, emballer: null, presses: null };
           for (const j of jobs) if (j.id === 'retrait-a-verifier' || j.id === 'retrait-en-verification') {
             if (!retirerVu) { j.court = null; j.title = `${j.title} — ${j.detail}`; j.detail = null; }
             else if (j.detailSansN) j.detail = j.detailSansN;
@@ -24348,7 +24358,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const nE = lu(xE) ? (Number(xE.t.n) || 0) : null;
           const em = lu(xE) && xE.t.emballer ? xE.t.emballer : null;
           const nPrets = em && em.n > 0 ? em.n : 0;
-          const ecart = nE == null ? ((xE && xE.titrePasSu) || tr('v2.pasLu')) : nE === 0 ? tr('v2.rienAEnvoyer')
+          // (28 nov.) Bordereaux pas lus (ni sur cet appareil, ni publiés par Ventes) : on ne dit RIEN des prêts — jamais
+          // « aucun bordereau prêt » pour « pas su » (§5) ; le nombre à envoyer reste dit.
+          const pretsPasSu = lu(xE) && xE.t.pretsSu === false && !nPrets;
+          const ecart = nE == null ? ((xE && xE.titrePasSu) || tr('v2.pasLu')) : nE === 0 ? tr('v2.rienAEnvoyer') : pretsPasSu ? tr('bd.pretsPasSu')
             : nPrets && nE > nPrets ? tr('v2.ecartCourt', { n: nE - nPrets, r: nE - nPrets })
             : nPrets ? (em.exact === false ? tr('v2.pretsAuMoins', { n: nPrets }) : tr('v2.tousPrets')) : tr('v2.aucunPret');
           const nR = lu(xR) ? (Number(xR.t.n) || 0) : null;
@@ -24425,7 +24438,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const num = String((o ? ((bd ? numForBord(bd) : '') || (en && en.numero) || '') : '') || (fiche && fiche.numero) || '');
                 const titreLu = o && !(o._venteEmail && String(o.title || '') === 'Vente Vinted') ? String(o.title || '') : '';
                 const titre = titreLu || String((an && an.title) || (fiche && fiche.title) || '') || (x.plateforme === 'Vinted' ? tr('v2.dv.enLecture') : '');
-                const photo = (o ? orderPhoto(o) : null) || (an ? orderPhoto(an) : null) || (fiche && fiche.photo) || null;
+                // (28 nov., boutons-donnees — « Dernières ventes » en tuiles vides chez Julien) La liste des ventes n'a la photo que d'une
+                // vente sur quatre : les MÊMES sources que la liste de Ventes (`photosVenteVintedCandidates` : l'annonce de CETTE
+                // transaction, la transaction rangée, le coffre, la fiche N° — par identité), puis celle publiée par Ventes.
+                let srcV = null; if (o) { try { srcV = photosVenteVintedCandidates(o, an ? [an] : (listings.items || []), item, photosVentesArchivees, photosVentesTransactions, fiche)[0] || null; } catch (_) { srcV = null; } }
+                const photo = (o ? orderPhoto(o) : null) || (o && o.transaction_id != null ? photoVenteParTx.get(String(o.transaction_id)) : null) || srcV
+                  || (x.plateforme === 'Vinted' && x.tx ? photoVentePubliee(String(x.tx)) : null) || (an ? orderPhoto(an) : null) || (fiche && fiche.photo) || null;
                 return { cle: x.cle, tx: x.tx != null ? String(x.tx) : '', site: x.plateforme, ts: x.ts, prix: montant(x.eur), titre, photo, num,
                   ouvrir: num ? () => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: num })); } catch (_) {} } : () => { if (onNav) onNav('cat_ventes'); } };
               });
