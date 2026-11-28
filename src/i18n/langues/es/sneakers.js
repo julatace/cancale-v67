@@ -71,8 +71,7 @@ export default {
   "snk.valeur.sansRefTitre": "Ninguna referencia conocida",
   "snk.valeur.sansRefTexte": "Pon la referencia en la ficha de un N° (sección Modelo): la cotización sale de tus ventas.",
   "snk.ent.titre": "Vistas → favoritos → ventas",
-  "snk.ent.pied": "Tus anuncios de Vinted agrupados por referencia; una venta cuenta si está vinculada a SU anuncio. Vistas y favoritos no leídos no cuentan.",
-  "snk.ent.ventesPasSues": "No se pudieron leer tus ventas.",
+  "snk.ent.pied": "Tus anuncios de todos los sitios, agrupados por referencia; una venta cuenta si está vinculada a SU anuncio. Vistas y favoritos no leídos no cuentan.",
   "snk.ent.ligne": "{a} anuncios · {v} vistas (leídas en {nv}) · {f} favoritos (leídos en {nf})",
   "snk.ent.ventes": {
     "one": "{n} venta",
@@ -80,8 +79,8 @@ export default {
   },
   "snk.ent.taux": "{t} % de favoritos por vista",
   "snk.ent.sansRef": "Sin referencia",
-  "snk.ent.videTitre": "Ningún anuncio de Vinted leído",
-  "snk.ent.videTexte": "Abre Vinted en tus cuentas: la extensión lee tus anuncios.",
+  "snk.ent.videTitre": "Ningún anuncio leído",
+  "snk.ent.videTexte": "Abre tus sitios en tus cuentas: la extensión lee tus anuncios.",
   "snk.masse.op": "Lo que cambias",
   "snk.masse.pct": "− %",
   "snk.masse.prix": "Precio",
@@ -155,5 +154,21 @@ export default {
   "snk.achat.prendre": "Usar {prix} como reventa",
   "snk.achat.estimation": "Una estimación sacada de tus ventas pasadas, no un precio garantizado.",
   "snk.action.masse": "Editar en bloque",
-  "snk.action.massePhrase": "−x %, precio, marca o talla en la selección, con resumen."
+  "snk.action.massePhrase": "−x %, precio, marca o talla en la selección, con resumen.",
+  "snk.couv.titre": "Ventas leídas:",
+  "snk.couv.pasLu": "no leído",
+  "snk.couv.ecartees": {
+    "one": "({n} descartada: precio o fecha no leídos)",
+    "other": "({n} descartadas: precio o fecha no leídos)"
+  },
+  "snk.cote.parSite": "de ellas {liste}",
+  "snk.ent.siteCourt": "{a} anun. · vistas {v} · fav. {f} · ventas {ve}",
+  "snk.ent.sansVues": "{site} no da las vistas: «—».",
+  "snk.ent.ebayObservateurs": "En eBay, los favoritos son los observadores.",
+  "snk.ent.ventesPasLuesSites": "Ventas no leídas en {sites}: «—».",
+  "prixPartout.ebayAjuste.titre": "+{pct} % en eBay",
+  "prixPartout.ebayAjuste.sous": "Tu ajuste de eBay: {base} → {prix}, solo en eBay",
+  "prixPartout.ebayAjuste.sousVide": "Tu ajuste de eBay, solo en eBay",
+  "prixPartout.ebayAjuste.pied": "Los demás sitios mantienen el precio escrito. El mínimo no cambia: el precio de eBay nunca es más bajo.",
+  "snk.ent.partielles": "Leboncoin y Vestiaire: abre Anuncios para que sus anuncios cuenten aquí."
 };

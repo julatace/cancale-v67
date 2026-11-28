@@ -32969,7 +32969,9 @@ function AppCoeur() {
   // annonces Vinted et eBay quand l'écran Annonces n'a pas publié ses articles (src/sneakers/stockage.js). Aucune clé,
   // aucune lecture de StockX (décision de Julien du 28 nov.). `null` = pas su, jamais [].
   const vaSnk=useRef(vintedAccounts); vaSnk.current=vintedAccounts;
-  useEffect(()=>{ const lecteursSnk={ SUPABASE_URL, sbAuth, lireDressings, uidsLies, comptes:()=>vaSnk.current, lireEbayTous, SEL_EBAY_COMMANDES, SEL_EBAY_ANNONCES, load, dateMiseEnLigneMs, classifyOrderStatus, montantCommandeLu, tsCommande, numDeSkuEbay, lireLignesEnLigne, prixAchatDe, numEbayLu };
+  useEffect(()=>{ const lecteursSnk={ SUPABASE_URL, sbAuth, lireDressings, uidsLies, comptes:()=>vaSnk.current, lireEbayTous, SEL_EBAY_COMMANDES, SEL_EBAY_ANNONCES, load, dateMiseEnLigneMs, classifyOrderStatus, montantCommandeLu, tsCommande, numDeSkuEbay, lireLignesEnLigne, prixAchatDe, numEbayLu,
+    // (28 nov., lot cote-entonnoir-prix) Leboncoin et Vestiaire dans la cote : leurs lectures et LEURS règles d'identité (§5, §11).
+    lireBaseRelue, lbcListingsSession, lireVentesVestiaire, lireDatesLbc, lbcAnnulee, numeroLbcIdentite, ventesVcDe, avecNumerosVc, vcVenteAnnulee, dateVenteVc };
   // (28 nov., main-vert) Les lectures elles-mêmes vivent dans src/sneakers/lectures.js, chargé à la première demande.
   poserSourcesSneakers({
     ventes: async()=>(await import('./sneakers/lectures.js')).ventesSneakers(lecteursSnk),

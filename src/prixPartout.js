@@ -160,14 +160,18 @@ export function prixParSite(site, p, reglage) {
 // États : envoi · fait (relu: true quand le site l'a RELU au prix demandé) ·
 // refuse · incertain · attente (la baisse est rangée, elle part seule : `idCmd`, `compte`) ·
 // hausse (à faire sur le site, « Ouvrir ») · a-faire (ce que VRM ne peut pas faire) · ignore.
-export async function appliquerPrix({ sites, coches, prix, envoyer = {}, surEtat, reglage = null, gardeConfirme = null } = {}) {
+// (28 nov., lot cote-entonnoir-prix) `ajusteEbay(s, cible)` : le prix eBay AJUSTÉ (+x %, src/ebay/automatismes.js
+// `prixEbayAjuste`, SON réglage par compte, proposé dans la feuille et laissé à son choix) — appliqué à la SEULE
+// rangée eBay ; les autres sites gardent leur prix. null rendu ⇒ rien ne part sur cette rangée.
+export async function appliquerPrix({ sites, coches, prix, envoyer = {}, surEtat, reglage = null, gardeConfirme = null, ajusteEbay = null } = {}) {
   const p = prixTape(prix);
   const res = {};
   if (p == null) return { erreur: 'prix', res };
   const dire = (cle, e) => { res[cle] = e; if (surEtat) surEtat(cle, e); };
   for (const s of arr(sites)) {
     if (!coches || !coches.has(s.cle)) { res[s.cle] = { etat: 'ignore', raison: null }; continue; }
-    const cible = prixParSite(s.site, p, reglage);
+    const cible0 = prixParSite(s.site, p, reglage);
+    const cible = s.site === 'ebay' && typeof ajusteEbay === 'function' && cible0 != null ? ajusteEbay(s, cible0) : cible0;
     if (cible == null) { dire(s.cle, { etat: 'refuse', raison: 'ton réglage de prix pour ce site donne 0 € ou moins', prix: null }); continue; }
     const meme = s.prix != null && Math.round(s.prix * 100) === Math.round(cible * 100);
     if (meme) { dire(s.cle, { etat: 'fait', raison: 'déjà à ce prix', inchange: true, prix: cible }); continue; }
