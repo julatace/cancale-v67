@@ -15573,6 +15573,21 @@ function ToastNumeros() {
   const reste = _toastNumeros && _toastNumeros.vuA != null ? Math.max(1200, 10000 - (Date.now() - _toastNumeros.vuA)) : 10000;
   return <div ref={refToast} data-toast-numeros="" style={dessus ? { '--n-toast-dessus': dessus + 'px' } : undefined}><Natif.Toast key={t.id} message={t.message} onAnnuler={fin} libelleAnnuler={tr('acc.fermer')} onFin={fin} duree={reste}/></div>;
 }
+// (28 nov., boutons-donnees — audit d'accessibilité O3, WCAG 2.4.2) LE TITRE DU DOCUMENT DIT L'ÉCRAN (« Ventes · VRM ») : le lecteur
+// d'écran, l'historique et l'onglet du navigateur le nomment. Le nom est le grand titre (h1) RENDU de l'écran (le même mot que
+// l'écran) ; relu quand l'écran change et quand son titre arrive (écrans chargés à la demande). Le titre d'origine revient au démontage.
+function TitreDocument({ tab }) {
+  React.useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const origine = document.title;
+    const poser = () => { try { const zone = document.getElementById('vrm-contenu') || document; const h = [...zone.querySelectorAll('h1')].find((x) => x.getClientRects().length && x.textContent.trim());
+      const nom = h ? h.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) : ''; if (nom && document.title !== `${nom} · VRM`) document.title = `${nom} · VRM`; } catch (_) {} };
+    poser();
+    const ts = [150, 600, 1500, 4000].map((d) => setTimeout(poser, d));
+    return () => { ts.forEach(clearTimeout); document.title = origine; };
+  }, [tab]);
+  return null;
+}
 // (28 nov., boutons-donnees — Julien : « la carte des numéros, je ne comprends pas ce qu'il faut faire ») LES CARTONS À (RE)NUMÉROTER.
 // Une carte, la MÊME sur Aujourd'hui et dans Stock : un titre qui dit l'action (« 3 cartons à renuméroter »), UNE RANGÉE PAR
 // ARTICLE (sa photo, son titre, « Écris N° 271 sur le carton », l'ancien N° barré quand il y en a un, la raison en deux mots),
@@ -36239,6 +36254,7 @@ function AppCoeur() {
   };
   return (
     <LiveStatsCarte.Provider value={liveStatsVus || null}>
+    <TitreDocument tab={tab}/>
     <SansCompteCarte.Provider value={sansAucunCompte}>
     {/* (19 nov., « VRM natif ») La racine est celle de la coque native. ⚠️ Plus AUCUN attribut qui dépend de l'onglet ici
         (`data-espace` reste sur <main>, dont le contenu change de toute façon) : changer d'onglet ne restyle plus la coque. */}

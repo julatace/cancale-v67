@@ -123,10 +123,12 @@ const CONTRASTE = () => {
     // ── F6 volet de vente (1512) ──
     {
       const o = await ouvrir(nav, 1512, false, '/?tab=ventes');
-      const ligne = o.pg.locator('[data-vn="ventes"] [role="row"] button, [data-vn="ventes"] .n-tt-ligne, [data-vn="ventes"] [data-tt-ligne]').first();
+      // (28 nov.) Toucher LA VENTE (sa cellule d'article) : le premier bouton d'une rangée est désormais « Relier » (l'achat),
+      // qui ouvre sa propre feuille — ce n'est pas le volet de la vente.
+      const ligne = o.pg.locator('[data-vn="ventes"] .n-tt-tr').first();
       let r = { entre: false, ferme: false, revient: false };
       if (await ligne.count()) {
-        await ligne.click({ timeout: 4000 }).catch(() => {});
+        await ligne.click({ timeout: 4000, position: { x: 300, y: 30 } }).catch(() => {});
         await o.pg.waitForTimeout(700);
         r.entre = await o.pg.evaluate(() => { const a = document.querySelector('aside[data-vn-detail]'); return !!(a && a.contains(document.activeElement)); });
         await o.pg.screenshot({ path: path.join(SORTIE, 'volet-1512.png') }).catch(() => {});
