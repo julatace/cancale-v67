@@ -158,15 +158,12 @@ export default {
     "other": "({n} ausgelassen: Preis oder Datum nicht gelesen)"
   },
   "snk.cote.parSite": "davon {liste}",
-  "snk.ent.siteCourt": "{a} Anz., {v} Aufrufe, {f} Fav., {ve} Verkäufe",
+  "snk.ent.siteCourt": "{a} Anz. · Aufrufe {v} · Fav. {f} · Verkäufe {ve}",
   "snk.ent.sansVues": "{site} liefert keine Aufrufe: „—“.",
   "snk.ent.ebayObservateurs": "Auf eBay sind die Favoriten die Beobachter.",
   "snk.ent.ventesPasLuesSites": "Verkäufe auf {sites} nicht gelesen: „—“.",
   "prixPartout.ebayAjuste.titre": "+{pct} % auf eBay",
   "prixPartout.ebayAjuste.sous": "Deine eBay-Einstellung: {base} → {prix}, nur auf eBay",
   "prixPartout.ebayAjuste.sousVide": "Deine eBay-Einstellung, nur auf eBay",
-  "prixPartout.ebayAjuste.pied": "Die anderen Seiten behalten den eingegebenen Preis. Die Untergrenze ändert sich nicht: der eBay-Preis ist nie niedriger.",
-  "agent.ebayAjuste.titre": "+{pct} % auf eBay",
-  "agent.ebayAjuste.sous": "Deine eBay-Einstellung (eBay › Automatiken), nur auf dem eBay-Entwurf",
-  "agent.ebayAjuste.pied": "Vinted, Leboncoin und Vestiaire behalten den Preis des Artikels. Die Untergrenze ändert sich nicht."
+  "prixPartout.ebayAjuste.pied": "Die anderen Seiten behalten den eingegebenen Preis. Die Untergrenze ändert sich nicht: der eBay-Preis ist nie niedriger."
 };

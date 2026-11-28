@@ -158,15 +158,12 @@ export default {
     "other": "({n} descartadas: precio o fecha no leídos)"
   },
   "snk.cote.parSite": "de ellas {liste}",
-  "snk.ent.siteCourt": "{a} anun., {v} vistas, {f} fav., {ve} ventas",
+  "snk.ent.siteCourt": "{a} anun. · vistas {v} · fav. {f} · ventas {ve}",
   "snk.ent.sansVues": "{site} no da las vistas: «—».",
   "snk.ent.ebayObservateurs": "En eBay, los favoritos son los observadores.",
   "snk.ent.ventesPasLuesSites": "Ventas no leídas en {sites}: «—».",
   "prixPartout.ebayAjuste.titre": "+{pct} % en eBay",
   "prixPartout.ebayAjuste.sous": "Tu ajuste de eBay: {base} → {prix}, solo en eBay",
   "prixPartout.ebayAjuste.sousVide": "Tu ajuste de eBay, solo en eBay",
-  "prixPartout.ebayAjuste.pied": "Los demás sitios mantienen el precio escrito. El mínimo no cambia: el precio de eBay nunca es más bajo.",
-  "agent.ebayAjuste.titre": "+{pct} % en eBay",
-  "agent.ebayAjuste.sous": "Tu ajuste de eBay (eBay › Automatismos), solo en el borrador de eBay",
-  "agent.ebayAjuste.pied": "Vinted, Leboncoin y Vestiaire mantienen el precio de la ficha. El mínimo no cambia."
+  "prixPartout.ebayAjuste.pied": "Los demás sitios mantienen el precio escrito. El mínimo no cambia: el precio de eBay nunca es más bajo."
 };

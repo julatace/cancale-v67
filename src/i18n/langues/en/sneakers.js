@@ -158,15 +158,12 @@ export default {
     "other": "({n} left out: price or date not read)"
   },
   "snk.cote.parSite": "including {liste}",
-  "snk.ent.siteCourt": "{a} list., {v} views, {f} fav., {ve} sales",
+  "snk.ent.siteCourt": "{a} list. · views {v} · fav. {f} · sales {ve}",
   "snk.ent.sansVues": "{site} doesn’t give views: “—”.",
   "snk.ent.ebayObservateurs": "On eBay, favourites are watchers.",
   "snk.ent.ventesPasLuesSites": "Sales not read on {sites}: “—”.",
   "prixPartout.ebayAjuste.titre": "+{pct}% on eBay",
   "prixPartout.ebayAjuste.sous": "Your eBay setting: {base} → {prix}, on eBay only",
   "prixPartout.ebayAjuste.sousVide": "Your eBay setting, on eBay only",
-  "prixPartout.ebayAjuste.pied": "The other sites keep the price you typed. The floor doesn’t change: the eBay price is never lower.",
-  "agent.ebayAjuste.titre": "+{pct}% on eBay",
-  "agent.ebayAjuste.sous": "Your eBay setting (eBay › Automations), on the eBay draft only",
-  "agent.ebayAjuste.pied": "Vinted, Leboncoin and Vestiaire keep the item’s price. The floor doesn’t change."
+  "prixPartout.ebayAjuste.pied": "The other sites keep the price you typed. The floor doesn’t change: the eBay price is never lower."
 };

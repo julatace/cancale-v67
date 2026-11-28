@@ -158,15 +158,12 @@ export default {
     "other": "({n} escluse: prezzo o data non letti)"
   },
   "snk.cote.parSite": "di cui {liste}",
-  "snk.ent.siteCourt": "{a} ann., {v} visite, {f} pref., {ve} vendite",
+  "snk.ent.siteCourt": "{a} ann. · visite {v} · pref. {f} · vendite {ve}",
   "snk.ent.sansVues": "{site} non fornisce le visite: «—».",
   "snk.ent.ebayObservateurs": "Su eBay, i preferiti sono gli osservatori.",
   "snk.ent.ventesPasLuesSites": "Vendite non lette su {sites}: «—».",
   "prixPartout.ebayAjuste.titre": "+{pct}% su eBay",
   "prixPartout.ebayAjuste.sous": "La tua regolazione eBay: {base} → {prix}, solo su eBay",
   "prixPartout.ebayAjuste.sousVide": "La tua regolazione eBay, solo su eBay",
-  "prixPartout.ebayAjuste.pied": "Gli altri siti mantengono il prezzo digitato. La soglia non cambia: il prezzo eBay non è mai più basso.",
-  "agent.ebayAjuste.titre": "+{pct}% su eBay",
-  "agent.ebayAjuste.sous": "La tua regolazione eBay (eBay › Automatismi), solo sulla bozza eBay",
-  "agent.ebayAjuste.pied": "Vinted, Leboncoin e Vestiaire mantengono il prezzo della scheda. La soglia non cambia."
+  "prixPartout.ebayAjuste.pied": "Gli altri siti mantengono il prezzo digitato. La soglia non cambia: il prezzo eBay non è mai più basso."
 };

@@ -193,7 +193,7 @@ async function construireAgent() {
   const ebay = path.join(D, 'ebay-stub.js');
   fs.writeFileSync(ebay, "export async function preparerBrouillonPartout(p, o) { (window.__banc.brouillons = window.__banc.brouillons || []).push({ p, o }); return { accepte: true, etape: 'brouillon', brouillonId: 'b' + p.num }; }\n");
   await esbuild.build({ entryPoints: [path.join(RACINE, 'outils', 'publier-agent', 'banc.jsx')], bundle: true, outfile: path.join(D, 'banc.js'),
-    loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error',
+    loader: { '.jsx': 'jsx', '.js': 'jsx', '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, alias: { 'vrm-icones-app': gen }, nodePaths: [NM], logLevel: 'error', external: ['/brands/*'],
     plugins: [{ name: 'faux-app', setup(bb) { bb.onResolve({ filter: /(^|\/)App\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'publier-agent', 'app-stub.js') })); bb.onResolve({ filter: /\/Ebay\.jsx$/ }, () => ({ path: ebay })); } }] });
   fs.copyFileSync(path.join(RACINE, 'outils', 'publier-agent', 'index.html'), path.join(D, 'index.html'));
   return D;
@@ -203,7 +203,7 @@ async function scenarioA(b, o, port) {
   const ctx = await b.newContext({ viewport: o.tel ? { width: 390, height: 844 } : { width: 1512, height: 900 }, ...(o.tel ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) });
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(String(e.message || e)));
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
-  await pg.goto(`http://127.0.0.1:${port}/?v=melange&maj=8${o.sombre ? '&theme=dark' : ''}`);
+  await pg.goto(`http://127.0.0.1:${port}/?v=melange&maj=8&ebaycat=1${o.sombre ? '&theme=dark' : ''}`);
   await pg.waitForSelector('[data-pa-ecran]', { timeout: 15000 }).catch(() => {});
   await pg.waitForFunction(() => document.querySelector('[data-pa-n]') || document.querySelector('.n-vide'), null, { timeout: 8000 }).catch(() => {});
   await pg.waitForTimeout(300);
@@ -211,11 +211,28 @@ async function scenarioA(b, o, port) {
   dit(a1 && a1.aj === '1' && a1.pct === '8' && /\+8 % sur eBay/.test(a1.txt.replace(/\u00a0/g, ' ')), `${t} : « +8 % sur eBay » proposé dans Publier sur… (allumé)`, a1);
   await shot(pg, o.nom + '-A-publier-sur');
   await verifQ(pg, t, 'Publier sur…', '[data-pa-ecran]');
-  await toucher(pg, o.tel, '[data-pa-article="vinted#104"]');
-  await pg.waitForSelector('[data-pa-fiche], [data-pa-question]', { timeout: 5000 }).catch(() => {});
+  // Un article SANS question ouvre sa fiche (ce qui est lu, l'état de chaque site) : on prend le premier.
+  const cles = await pg.evaluate(() => [...document.querySelectorAll('[data-pa-article]')].filter((e) => e.getAttribute('data-pa-questions') === '0').map((e) => e.getAttribute('data-pa-article')));
+  for (const c of cles) {
+    await toucher(pg, o.tel, `[data-pa-article="${c}"]`);
+    await pg.waitForSelector('[data-pa-fiche], [data-pa-question]', { timeout: 5000 }).catch(() => {});
+    if (await pg.locator('[data-pa-fiche] [data-pa-plan="ebay"]').count()) break;
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+  }
   const a2 = await pg.evaluate(() => { const e = document.querySelector('[data-pa-plan="ebay"]'); const v = document.querySelector('[data-pa-plan="leboncoin"]'); return { ebay: e && e.getAttribute('data-pa-prix-ebay'), lbc: v && v.getAttribute('data-pa-prix-ebay'), fiche: !!document.querySelector('[data-pa-fiche]') }; });
-  dit(!a2.fiche || (a2.ebay === '87' && a2.lbc == null), `${t} : la fiche dit le prix eBay ajusté (80 € ⇒ 87 €), Leboncoin sans changement`, a2);
+  dit(a2.fiche && a2.ebay === '87' && a2.lbc == null, `${t} : la fiche dit le prix eBay ajusté (80 € ⇒ 87 €), Leboncoin sans changement`, { ...a2, cles });
   if (a2.fiche) await shot(pg, o.nom + '-A-fiche');
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+  // « Publier N » (eBay seul part d'ici) : chaque brouillon eBay au prix AJUSTÉ ; la fiche garde 80 €.
+  if (await pg.locator('[data-pa-publier]').count()) {
+    await toucher(pg, o.tel, '[data-pa-publier]');
+    await pg.waitForFunction(() => !document.querySelector('[data-pa-arreter]'), null, { timeout: 20000 }).catch(() => {});
+    await pg.waitForTimeout(300);
+  }
+  const a3 = await pg.evaluate(() => (window.__banc.brouillons || []).map((x) => ({ num: x.p && x.p.num, prix: x.o && x.o.prix, prixFiche: x.p && x.p.prix })));
+  dit(a3.length > 0 && a3.every((x) => x.prix === 87), `${t} : « Publier » ⇒ chaque brouillon eBay part à 87 € (80 € + 8 %, à l'euro supérieur)`, a3);
+  const autres = await pg.evaluate(() => (window.__banc.cmds || []).map((c) => ({ cmd: c.cmd, prix: c.fiche && c.fiche.prix })));
+  dit(autres.every((c) => c.prix == null || c.prix === 80), `${t} : aucun autre site ne reçoit le prix eBay`, autres);
   dit(!errs.length, `${t} : aucune erreur de page`, errs.slice(0, 2).join(' | '));
   await ctx.close();
 }
@@ -228,10 +245,11 @@ async function scenarioA(b, o, port) {
   const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     for (const o of [{ nom: '390-clair', tel: true, sombre: false }, { nom: '390-sombre', tel: true, sombre: true }, { nom: '1512-clair', tel: false, sombre: false }, { nom: '1512-sombre', tel: false, sombre: true }]) {
-      await essaie(o.nom + ' VE', () => scenarioVE(b, o));
-      await essaie(o.nom + ' K', () => scenarioK(b, o));
-      await essaie(o.nom + ' P', () => scenarioP(b, o));
-      await essaie(o.nom + ' A', () => scenarioA(b, o, PORT + 1));
+      const seul = process.env.SEUL || '';   // SEUL=A : un seul scénario (mise au point)
+      if (!seul || seul === 'VE') await essaie(o.nom + ' VE', () => scenarioVE(b, o));
+      if (!seul || seul === 'K') await essaie(o.nom + ' K', () => scenarioK(b, o));
+      if (!seul || seul === 'P') await essaie(o.nom + ' P', () => scenarioP(b, o));
+      if (!seul || seul === 'A') await essaie(o.nom + ' A', () => scenarioA(b, o, PORT + 1));
     }
   } finally { await b.close(); s1.close(); s2.close(); fs.rmSync(dA, { recursive: true, force: true }); }
   console.log(ko ? `ROUGE : ${ko} contrôle(s)` : 'VERT');

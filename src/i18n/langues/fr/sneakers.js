@@ -158,15 +158,12 @@ export default {
     "other": "({n} écartées : prix ou date pas lus)"
   },
   "snk.cote.parSite": "dont {liste}",
-  "snk.ent.siteCourt": "{a} ann., {v} vues, {f} fav., {ve} ventes",
+  "snk.ent.siteCourt": "{a} ann. · vues {v} · fav. {f} · ventes {ve}",
   "snk.ent.sansVues": "{site} ne donne pas les vues : « — ».",
   "snk.ent.ebayObservateurs": "Sur eBay, les favoris sont les observateurs.",
   "snk.ent.ventesPasLuesSites": "Ventes pas lues sur {sites} : « — ».",
   "prixPartout.ebayAjuste.titre": "+{pct} % sur eBay",
   "prixPartout.ebayAjuste.sous": "Ton réglage eBay : {base} → {prix}, sur eBay seulement",
   "prixPartout.ebayAjuste.sousVide": "Ton réglage eBay, sur eBay seulement",
-  "prixPartout.ebayAjuste.pied": "Les autres sites gardent le prix tapé. Le plancher ne change pas : le prix eBay n’est jamais plus bas.",
-  "agent.ebayAjuste.titre": "+{pct} % sur eBay",
-  "agent.ebayAjuste.sous": "Ton réglage eBay (eBay › Automatismes), sur le brouillon eBay seulement",
-  "agent.ebayAjuste.pied": "Vinted, Leboncoin et Vestiaire gardent le prix de la fiche. Le plancher ne change pas."
+  "prixPartout.ebayAjuste.pied": "Les autres sites gardent le prix tapé. Le plancher ne change pas : le prix eBay n’est jamais plus bas."
 };

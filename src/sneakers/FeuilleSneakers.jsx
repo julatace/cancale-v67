@@ -128,7 +128,7 @@ function VueEntonnoir({ ventes, annonces, etat }) {
   const ventesPasLues = presents.filter((s) => !ventesLues[s] && (!site || site === s));
   const pied = [tr('snk.ent.pied'), ...sansVues.map((s) => tr('snk.ent.sansVues', { site: NOM_SITE[s] })), presents.includes('ebay') && (!site || site === 'ebay') ? tr('snk.ent.ebayObservateurs') : '',
     ventesPasLues.length ? tr('snk.ent.ventesPasLuesSites', { sites: ventesPasLues.map((s) => NOM_SITE[s]).join(', ') }) : ''].filter(Boolean).join(' ');
-  const parSiteTexte = (x) => Object.entries(x.parSite).map(([s, y]) => NOM_SITE[s] + ' ' + tr('snk.ent.siteCourt', { a: y.annonces, v: y.vuesFournies ? nbOuTiret(y.vues) : '—', f: nbOuTiret(y.favoris), ve: nbOuTiret(y.ventes) })).join(' · ');
+  const parSiteTexte = (x) => Object.entries(x.parSite).map(([s, y]) => NOM_SITE[s] + ' ' + tr('snk.ent.siteCourt', { a: y.annonces, v: y.vuesFournies ? nbOuTiret(y.vues) : '—', f: nbOuTiret(y.favoris), ve: nbOuTiret(y.ventes) })).join(' ; ');
   return (
     <>
       {presents.length > 1 ? (
