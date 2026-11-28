@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (28 nov., relier-annonces-bug) « Relier un achat » du ⋯ d'Annonces : une feuille, sur CETTE annonce, et retour à Annonces.
+  { id: 'relier-annonces-bug', date: '2026-11-28', titre: 'Relier un achat depuis Annonces réparé', phrase: 'La feuille s’ouvre sur cette annonce, Leboncoin compris, puis revient.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., cote-entonnoir-prix) src/sneakers/ventesSites.js : la cote avec Leboncoin et Vestiaire, l'entonnoir des quatre sites.
   { id: 'cote-entonnoir-prix', date: '2026-11-28', titre: 'Cote et entonnoir sur tous tes sites', phrase: 'Leboncoin et Vestiaire comptés ; +x % eBay proposé partout.', tab: 'annonces', pour: 'sneakers', mode: 'tous' },
   // (28 nov., sites-soignes) src/sites/SiteSoigne.jsx : la recette de la connexion eBay sur eBay, Leboncoin, Vestiaire.
