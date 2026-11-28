@@ -14,6 +14,8 @@ Branche `claude/ia-sans-cle` (depuis `origin/main` ba443543), PR vers `main`.
 | **« Rédiger une annonce (IA) »** (Annonces) et **« Optimiser le titre avec l'IA »** (eBay) | retirés de l'écran par Julien le 30 sept. (« ça ne va pas servir »), mais leur code restait (feuille `iaOpen` jamais ouverte, bouton `{false && aiPret}`) et lisait `vrm_ai_key` | **code mort supprimé** (dernier lecteur de `vrm_ai_key`) ; PAS remis à l'écran (sa décision du 30 sept. ; `bancs/ia.cjs` et `ebay-form.cjs` vérifient qu'ils ne reviennent pas) |
 | **Clé IA** (`vrm_ai_key`, carte « Ta clé IA (Anthropic) », coffre `api/_lib/ia-cle.js`, `/api/compte?mode=ia-cle`) | saisie dans l'assistant de rangement | **retirés** (0 ligne `ia_cle` en base, mesuré le 28 nov. en lecture seule) |
 
+**Mentions de clé StockX** (Sneakers, `snk.stockx`, `snk.achat.estimation`) : la phrase « StockX : pas sans clé » est retirée des 5 langues ; l'écran dit « Cote tirée de tes seules ventes » (banc `sneakers` K ajusté : ni « clé » ni « StockX » à l'écran).
+
 Hors périmètre, à décider par Julien : **la clé Photoroom** (détourage Vestiaire, écran Vestiaire) — c'est une clé de service photo, pas d'IA de texte ; le détourage local gratuit (U²-Net) existe déjà dans le Studio photo.
 
 ## Le moteur du navigateur (`src/iaNavigateur.js`)
@@ -62,6 +64,8 @@ promise en mode IA.
   `addInitScript`, toute requête /api/ai comptée = 0) : A sans API ⇒ assistant guidé, aucune carte de clé ; B modèle prêt ⇒
   question du modèle, plan dessiné, réponse invalide refusée ⇒ assistant guidé ; C base vide ; D modèle à télécharger ⇒
   proposé, progression, puis l'IA reprend. Captures regardées (jamais commitées).
+
+Reprise (28 nov. soir) : le chargement à la demande de `iaNavigateur.js` dans l'assistant commité, `main` refusionnée (vitesse-fluide, messages-parfaits, ebay-crm, ebay-automatismes), audits et bancs `agent-rangement`, `sneakers` relancés verts, build vert.
 
 ## Reste / gestes
 
