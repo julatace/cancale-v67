@@ -156,7 +156,7 @@ function Rapprochement({ r, versements, achats, geste, ouvert, setOuvert, voirRe
             pied={<Bouton variante="texte" ton="ambre" taille="compact" onClick={() => geste({ delier: ligne.id })}>{tr('banque.delier')}</Bouton>}/>
         )) : null}
         {!R.proposes.length && !R.plusieurs.length && !R.relies.length && versements !== null ? <Rangee titre={tr('banque.rien')} indisponible/> : null}
-        {R.nonReconnus.length ? <Rangee titre={tr('banque.nonReconnus', { n: R.nonReconnus.length })} sousLignes={2} indisponible/> : null}
+        {R.nonReconnus.length ? <Rangee lignes={2} titre={tr('banque.nonReconnus', { n: R.nonReconnus.length })} sousLignes={2} indisponible/> : null}
       </Groupe>
 
       {nVerif ? (

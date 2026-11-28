@@ -110,10 +110,10 @@ export function Reforme() {
   useLangue();
   return (
     <Groupe titre={tr('reforme.titre')} attrs={{ 'data-reforme': '' }}>
-      <Rangee titre={tr('reforme.recevoir')} sousTitre={tr('reforme.recevoirSous')} sousLignes={2}/>
-      <Rangee titre={tr('reforme.emettre')} sousTitre={tr('reforme.emettreSous')} sousLignes={2}/>
-      <Rangee titre={tr('reforme.particuliers')} sousTitre={tr('reforme.particuliersSous')} sousLignes={2}/>
-      <Rangee titre={tr('reforme.faire')} sousTitre={tr('reforme.faireSous')} sousLignes={2} ton="ambre"/>
+      <Rangee lignes={2} titre={tr('reforme.recevoir')} sousTitre={tr('reforme.recevoirSous')} sousLignes={2}/>
+      <Rangee lignes={2} titre={tr('reforme.emettre')} sousTitre={tr('reforme.emettreSous')} sousLignes={2}/>
+      <Rangee lignes={2} titre={tr('reforme.particuliers')} sousTitre={tr('reforme.particuliersSous')} sousLignes={2}/>
+      <Rangee lignes={2} titre={tr('reforme.faire')} sousTitre={tr('reforme.faireSous')} sousLignes={2} ton="ambre"/>
     </Groupe>
   );
 }
