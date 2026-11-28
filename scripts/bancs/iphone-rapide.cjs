@@ -432,7 +432,10 @@ async function gestes(pg, cdp) {
     if (trouve) {
       await TAP(champ, { timeout: 10000 }).catch(() => {}); await attendre(400);
       const p0 = await pg.evaluate(() => performance.now());
+      // (28 nov., vitesse-2) `PROFIL_GESTES=<préfixe>` : profil CPU de la frappe (« nike ») dans la recherche de chaque écran.
+      if (process.env.PROFIL_GESTES) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
       const m = await tracer(pg, cdp, async () => { await pg.keyboard.type('nike', { delay: 180 }); }, () => true);
+      if (process.env.PROFIL_GESTES) { await calme(pg, 1000, 15000); const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL_GESTES + '-' + id + '.json', JSON.stringify(agreger(profile), null, 1)); }
       resumer(`${id} · taper « nike »`, (await evtsDepuis(p0)).filter((e) => /^key|^input|^beforeinput/.test(e.n)), m.cpu);
       await calme(pg, 1500, 20000);
       const p1 = await pg.evaluate(() => performance.now());
