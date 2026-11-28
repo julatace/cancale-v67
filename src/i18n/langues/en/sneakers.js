@@ -54,7 +54,7 @@ export default {
     "one": "{n} pair",
     "other": "{n} pairs"
   },
-  "snk.stockx": "StockX: not without a key, ruled out by the 28 Nov. decision.",
+  "snk.stockx": "Value drawn from your own sales only: nothing goes to another site.",
   "snk.valeur.titre": "Your stock at VRM price",
   "snk.valeur.estimee": "Estimated value",
   "snk.valeur.estimation": "estimate",
@@ -149,7 +149,7 @@ export default {
   "snk.achat.marge": "Possible margin",
   "snk.achat.avantFrais": "before fees",
   "snk.achat.prendre": "Use {prix} as resale price",
-  "snk.achat.estimation": "An estimate from your past sales, not a guaranteed price. StockX: not without a key, ruled out by the 28 Nov. decision.",
+  "snk.achat.estimation": "An estimate from your past sales, not a guaranteed price.",
   "snk.action.masse": "Bulk edit",
   "snk.action.massePhrase": "−x %, price, brand or size on the selection, with a summary."
 };

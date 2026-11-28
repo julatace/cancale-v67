@@ -90,7 +90,7 @@ async function scenarioK(b, port, o) {
   await pg.waitForSelector('[data-snk-cote-achat="pointure"]', { timeout: 10000 }).catch(() => {});
   const c = await pg.evaluate(() => { const e = document.querySelector('[data-snk-cote-achat]'); return e ? { niv: e.getAttribute('data-snk-cote-achat'), med: e.getAttribute('data-snk-cote-mediane'), n: e.getAttribute('data-snk-cote-n'), marge: e.getAttribute('data-snk-marge'), txt: e.textContent } : null; });
   dit(c && c.niv === 'pointure' && c.med === '10000' && c.n === '2' && c.marge === '4000', `${t} : la cote VRM de SES ventes (100 €, 2 ventes à la pointure), marge possible +40 €`, JSON.stringify(c && { ...c, txt: undefined }));
-  dit(c && /dernière/.test(c.txt) && /StockX : pas sans clé/.test(c.txt) && !/ta clé|ajoute.*clé/i.test(c.txt), `${t} : dernière vente datée ; StockX écarté, aucune clé demandée`, c && c.txt.slice(0, 160));
+  dit(c && /dernière/.test(c.txt) && /ventes passées/.test(c.txt) && !/clé|stockx/i.test(c.txt), `${t} : dernière vente datée ; aucune clé ni StockX nommés`, c && c.txt.slice(0, 160));
   await shot(pg, o.nom + '-K-calculette');
   await verifQ(pg, t, 'la calculette');
   await toucher(pg, o.tel, '[data-snk-prendre]');
