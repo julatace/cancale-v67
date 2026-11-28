@@ -22,7 +22,9 @@ import MeubleDessin from '../stockV2/MeubleDessin.jsx';
 import { demarrer, question, repondre, planDe } from './entretien.js';
 import { validerPlan, appliquerPlan, incoherences, capacite, placeDe } from './plan.js';
 import { contexteIA, consigne, premierMessage, SCHEMA_REPONSE, lireReponseIA } from './moteurIA.js';
-import { etatModele, ouvrirSession, demanderJSON, fermerSession } from '../iaNavigateur.js';
+// Le moteur du navigateur est chargé À LA DEMANDE (à l'ouverture de la feuille) : il ne pèse pas sur les autres écrans.
+const nav = () => import('../iaNavigateur.js');
+const fermerSession = (s) => { try { if (s && typeof s.destroy === 'function') s.destroy(); } catch (_) {} };
 import './assistant.css';
 
 // Une photo réduite (1024 px, JPEG) avant tout envoi — jamais l'original.
@@ -115,7 +117,7 @@ export default function AssistantRangement({ ouverte, fermer, meubles, slots, ar
   // qui le propose). Aucune requête réseau.
   const sonder = React.useCallback(() => {
     setMoteur(undefined); fermerSession(session.current); session.current = null;
-    etatModele({ langue }).then((e) => { setModele(e); setMoteur(e === 'disponible' ? 'ia' : 'regles'); }).catch(() => { setModele('absente'); setMoteur('regles'); });
+    nav().then((m) => m.etatModele({ langue })).then((e) => { setModele(e); setMoteur(e === 'disponible' ? 'ia' : 'regles'); }).catch(() => { setModele('absente'); setMoteur('regles'); });
   }, [langue]);
   React.useEffect(() => () => { fermerSession(session.current); session.current = null; }, []);
   // À chaque ouverture : un entretien neuf.
@@ -136,12 +138,12 @@ export default function AssistantRangement({ ouverte, fermer, meubles, slots, ar
     setAttente(true);
     try {
       if (!session.current) {
-        session.current = await ouvrirSession({ systeme: consigne(langue), langue, surProgres: setProgres });
+        session.current = await (await nav()).ouvrirSession({ systeme: consigne(langue), langue, surProgres: setProgres });
         setProgres(null);
         if (!session.current) { versRegles(tr('rgt.ia.panne')); return; }
       }
       const msg = texte == null ? premierMessage(contexteIA({ meubles: ctx.meubles, slots: ctx.slots, articles, methode, langue })) : texte;
-      const j = await demanderJSON(session.current, msg, SCHEMA_REPONSE);
+      const j = await (await nav()).demanderJSON(session.current, msg, SCHEMA_REPONSE);
       if (!j.ok) { versRegles(tr(j.raison === 'forme' ? 'rgt.ia.refusee' : 'rgt.ia.panne')); return; }
       const l = lireReponseIA(j.objet, { existants: ctx.meubles });
       if (!l.ok) { versRegles(tr('rgt.ia.refusee')); return; }
@@ -155,7 +157,7 @@ export default function AssistantRangement({ ouverte, fermer, meubles, slots, ar
   const telecharger = async () => {
     if (progres != null) return;
     setProgres(0);
-    const s = await ouvrirSession({ systeme: consigne(langue), langue, surProgres: setProgres });
+    const s = await nav().then((m) => m.ouvrirSession({ systeme: consigne(langue), langue, surProgres: setProgres })).catch(() => null);
     setProgres(null);
     if (!s) { setModele('absente'); setFil((f) => [...f, { de: 'vrm', texte: tr('rgt.ia.telechargeKo'), note: true }]); return; }
     fermerSession(session.current); session.current = s;
