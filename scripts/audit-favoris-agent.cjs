@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  5.455.8 — « JE VEUX UN VRAI AGENT AUTONOME QUI ENVOIE DES MESSAGES AUX FAVORIS » (Julien, 28 nov.)
+//  5.459.1 — « JE VEUX UN VRAI AGENT AUTONOME QUI ENVOIE DES MESSAGES AUX FAVORIS » (Julien, 28 nov.)
 //  L'interrupteur par compte (« Envoyer automatiquement aux nouveaux favoris », éteint tant qu'IL ne l'allume pas) ; allumé,
 //  chaque NOUVEAU favori part seul par le MÊME chemin que son envoi à la main (conversation → offre jamais sous le plancher →
 //  message), dans les mêmes plafonds, l'écart protégé de l'agent (3 à 12 min au hasard, inchangé), le compte de l'onglet seulement.

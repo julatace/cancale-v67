@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  5.455.8 — « UN ENVOI NE PEUT PAS ÉCHOUER » (Julien, 28 nov., sur la 5.455.7 : « je sélectionne ceux à envoyer et ça
+//  5.459.1 — « UN ENVOI NE PEUT PAS ÉCHOUER » (Julien, 28 nov., sur la 5.455.7 : « je sélectionne ceux à envoyer et ça
 //  m'affiche que les favoris n'ont pas pu être lus » ; « tu ouvres la conversation, tu fais une offre et un message »)
 //
 //  CAUSE MESURÉE (5.455.7) : un envoi resté « à vérifier » (tentative dont le bail a expiré, worker endormi) ou une file restée
@@ -25,14 +25,14 @@
 const path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process');
 const RACINE = process.env.FAV_DIRECT_RACINE ? path.resolve(process.env.FAV_DIRECT_RACINE) : path.join(__dirname, '..');
 const MUTATIONS = {
-  'incertain-bloque': ['api/_lib/favoris-file.js', "  // 5.455.8 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :\n", "  if(g.jobs.some(x=>x.etat==='incertain'))throw new RefusFavoris('Vérifie les envois incertains sur Vinted avant de préparer une nouvelle file.');\n"],
-  'file-active-refuse': ['api/_lib/favoris-file.js', "  // 5.455.8 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :\n", "  if(g.active||g.jobs.some(x=>x.etat==='reserve'))throw new RefusFavoris('Une file est déjà en cours pour ce compte.');\n"],
+  'incertain-bloque': ['api/_lib/favoris-file.js', "  // 5.459.1 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :\n", "  if(g.jobs.some(x=>x.etat==='incertain'))throw new RefusFavoris('Vérifie les envois incertains sur Vinted avant de préparer une nouvelle file.');\n"],
+  'file-active-refuse': ['api/_lib/favoris-file.js', "  // 5.459.1 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :\n", "  if(g.active||g.jobs.some(x=>x.etat==='reserve'))throw new RefusFavoris('Une file est déjà en cours pour ce compte.');\n"],
   'un-refus-arrete-tout': ['api/_lib/favoris-file.js', "  else if(!j.auto&&!['envoye','ignore'].includes(resultat)&&!ARRETS_FILE.includes(raison)&&", "  else if(false&&"],
   // Le refus « incertain » du serveur remis ET la liste effacée par le panneau : c'est la phrase « pas pu être lus » qui doit rougir.
-  'liste-effacee': [['api/_lib/favoris-file.js', "  // 5.455.8 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :\n", "  if(g.jobs.some(x=>x.etat==='incertain'))throw new RefusFavoris('Vérifie les envois incertains sur Vinted avant de préparer une nouvelle file.');\n"],
+  'liste-effacee': [['api/_lib/favoris-file.js', "  // 5.459.1 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ») :\n", "  if(g.jobs.some(x=>x.etat==='incertain'))throw new RefusFavoris('Vérifie les envois incertains sur Vinted avant de préparer une nouvelle file.');\n"],
     ['vinted-sync-extension/vrm-badge.js', "favErreur = TU('f6_incertain_geste'); favFeuille = null; vueFav = null; apercuFavAt = 0;", "favErreur = TU('f6_incertain_geste'); favFeuille = null; vueFav = null; apercuFav = null; favLectureKo = favErreur; apercuFavAt = 0;"], /❌ E2 jamais/],
   // Témoin : le refus « incertain » remis SEUL — le panneau corrigé ne montre jamais « pas pu être lus » (la ligne E2 jamais reste verte).
-  'apercu-cache-file': ['api/_lib/favoris.js', "  // 5.455.8 : une file active ne cache plus la liste", "  if(vue.active)return apercuCarte({vue,maintenant});\n  //"],
+  'apercu-cache-file': ['api/_lib/favoris.js', "  // 5.459.1 : une file active ne cache plus la liste", "  if(vue.active)return apercuCarte({vue,maintenant});\n  //"],
   'offre-sans-age': ['vinted-sync-extension/background.js', "    if (offreExpireeMsg(msg, maintenant, capAt)) continue;", ''],
   'import-remis': ['src/ImportDepart.jsx', "  if (variante === 'journee') return null;", "  if (variante === 'journee') return <button data-import-tout>Tout récupérer</button>;"],
 };

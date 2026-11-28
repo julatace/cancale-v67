@@ -155,7 +155,7 @@ const INCERTAINES=['reponse_inconnue','incertain'];
 // Un job de la file qui BLOQUE un nouvel envoi à ce favori. La file du serveur (`connus`, api/_lib/favoris-file.js) relance
 // un job ANNULÉ, et un job REFUSÉ par le faux anti-robot ou sans rien d'écrit ; ici, un refus dont on ne SAIT pas ce qui est
 // parti (`ecrits` absent, files d'avant la 5.309) reste « pas envoyé » à l'écran — pas su ne vaut pas « à envoyer ».
-// 5.455.8 (revue 2, défaut 4) : un refus où NI l'offre NI le message ne sont partis (`aucunEnvoi`, dit par l'extension, gardé par
+// 5.459.1 (revue 2, défaut 4) : un refus où NI l'offre NI le message ne sont partis (`aucunEnvoi`, dit par l'extension, gardé par
 //    le serveur) ne bloque pas non plus : le favori est à nouveau envoyable, la raison de la dernière tentative dite (`dernier`).
 export const jobBloqueFavori=x=>!!x&&x.etat!=='annule'&&!(x.etat==='refuse'&&(x.raison==='vinted_robot'||x.ecrits===0||x.aucunEnvoi===true));
 export function etatFavori({job=null,journal=[],vendue=false}={}){

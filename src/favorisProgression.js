@@ -37,7 +37,7 @@ export function traduireResultatFavori(r){
   // (élément absent + son nom de code, statut HTTP, garde, onglet…) — jamais une valeur, jamais un texte.
   const etape=ETAPE_ACCUSE.test(String(r?.data?.etape||''))?String(r.data.etape):undefined;
   const cause=CAUSE_ACCUSE.test(String(r?.data?.cause||''))?String(r.data.cause):undefined;
-  // 5.455.8 (revue 2, défaut 4) : l'extension dit que NI l'offre NI le message ne sont partis (la conversation seule ouverte).
+  // 5.459.1 (revue 2, défaut 4) : l'extension dit que NI l'offre NI le message ne sont partis (la conversation seule ouverte).
   const aucunEnvoi=resultat==='refuse'&&r?.data?.aucunEnvoi===true;
   return {resultat,raison,ecrits,...(aucunEnvoi?{aucunEnvoi:true}:{}),...(variante?{variante}:{}),...(apresMs?{apresMs}:{}),...(etape?{etape}:{}),...(cause?{cause}:{})};
 }

@@ -105,7 +105,7 @@ async function notifierDemandeAuto(owner,code){
   });
 }
 export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null}){
-  // 5.455.8 (revue, défaut 4) : chaque tour de l'agent CONSTATE l'expiration d'un bail (un worker mort en plein envoi) — avant,
+  // 5.459.1 (revue, défaut 4) : chaque tour de l'agent CONSTATE l'expiration d'un bail (un worker mort en plein envoi) — avant,
   //    seul `suivant` le faisait, et l'agent restait « occupé » pour toujours.
   const avant=await modifierNeutre(cle,d=>{const dd=initialiserFile(d);const ch=expirerBail(dd,maintenant);return {...(ch?{data:dd}:{}),valeur:{e:etatAuto(dd,owner,maintenant),vue:vueFile(dd,owner)}};});
   if(!avant)return {etat:'lecture',ajoute:false};
@@ -196,7 +196,7 @@ async function apercuPourCarte(req,{owner,uid,cle,maintenant}){
   const lu=await modifierNeutre(cle,d=>({valeur:vueFile(initialiserFile(d),owner)}));
   if(!lu)throw new RefusFavoris('L’état des envois n’a pas pu être relu. Réessaie dans un instant.',503);
   const vue=lu.valeur;
-  // 5.455.8 : une file active ne cache plus la liste (« Des messages partent déjà… » sans favoris, sans fin) : chaque favori est
+  // 5.459.1 : une file active ne cache plus la liste (« Des messages partent déjà… » sans favoris, sans fin) : chaque favori est
   //    montré avec SON état (en attente, en cours, envoyé), les autres restent envoyables.
   const ids=[`harvest_${uid}_notifications`,`harvest_${uid}_wreq_api_v2_conversations`,`vrm_favoris_reglages_${uid}`,`harvest_${uid}_favoris_archive`];
   const rows=await lireLignesFavoris(c=>lireCommeVendeur(req,c),owner,[ids[0],ids[1],ids[3]],ids[2]);
@@ -258,7 +258,7 @@ export async function routeFavoris(req,res){
         const lire=id=>rows.find(x=>x.id===id)?.data;
         const prefs=lire(ids[2]);if(prefs?.version!==1||prefs.envoisActifs!==false)throw new RefusFavoris('Relis et enregistre les réglages de ce compte.');
         const p=validerReglagesFavoris(prefs);
-        // Ce qu'il a vu est ce qui part : des réglages changés ailleurs depuis l'aperçu ⇒ refusé (409) ; 5.455.8 : l'extension relit
+        // Ce qu'il a vu est ce qui part : des réglages changés ailleurs depuis l'aperçu ⇒ refusé (409) ; 5.459.1 : l'extension relit
         //    alors l'aperçu et relance UNE fois d'elle-même avec ses réglages à jour (aucun cul-de-sac).
         if(!c.reglages||JSON.stringify(validerReglagesFavoris(c.reglages))!==JSON.stringify(p))throw new RefusFavoris('Les réglages ont changé dans une autre fenêtre. Actualise et vérifie l’aperçu avant de lancer.');
         const archive=rows.find(x=>x.id===archiveId)?.data,capture=lire(ids[0])||archive;
@@ -343,7 +343,7 @@ export async function routeFavoris(req,res){
     }
     const r=await modifierNeutre(cle,decision);
     if(!r)throw new RefusFavoris('État non confirmé. Actualise la file : aucun nouvel envoi ne doit être lancé.',503);
-    // 5.455.8 (revue 2, défaut 3) : un renouvellement refusé (noté chez VRM) se dit en REFUS : l'extension arrête l'envoi avant sa prochaine écriture.
+    // 5.459.1 (revue 2, défaut 3) : un renouvellement refusé (noté chez VRM) se dit en REFUS : l'extension arrête l'envoi avant sa prochaine écriture.
     if(req.body?.action==='prolonger'&&r.valeur?.prolonge===false)throw new RefusFavoris('La tentative n’est plus en cours.',409);
     // (28 oct., « que ça me prévienne ») La file vient de finir : une notification
     // avec le bilan (catégorie « favoris », activée par défaut). Un échec d'envoi

@@ -14,7 +14,7 @@ test('message figé et aucun effet réseau au lancement ; pas de lancement concu
   const targets=[cible(1),cible(2)],r=lancer(null,targets);targets[0].recipientId='999';
   assert.equal(r.data.groupes[owner].jobs[0].recipientId,'201');assert.equal(r.valeur.active,true);
   assert.ok(r.data.groupes[owner].jobs.every(x=>x.message==='Message identique avec remise de 10 %.'));
-  // 5.455.8 : relancer les MÊMES favoris ne refuse plus — ils remplacent ceux qui attendaient, jamais en double.
+  // 5.459.1 : relancer les MÊMES favoris ne refuse plus — ils remplacent ceux qui attendaient, jamais en double.
   assert.throws(()=>lancer(r.data),/déjà été préparés/);assert.ok(r.data.groupes[owner].jobs.every(x=>x.etat==='attente'));   // (revue) une file en cours n'est jamais annulée : le même favori relancé est refusé, rien ne change
   assert.equal(r.data.groupes[owner].jobs[0].etat,'attente');
 });
@@ -30,7 +30,7 @@ test('une réservation en cours ne repart jamais sur un autre appel, même aprè
   let d=claim(lancer().data).data;
   for(let i=0;i<30;i++)assert.equal(claim(d,T+i*1000).valeur.travail,undefined);
   const r=claim(d,T+121000);assert.equal(r.valeur.travail,undefined);assert.equal(r.data.groupes[owner].jobs[0].etat,'incertain');assert.equal(r.data.groupes[owner].active,false);
-  // 5.455.8 : l'envoi « à vérifier » n'est JAMAIS renvoyé, mais il ne bloque plus les autres favoris.
+  // 5.459.1 : l'envoi « à vérifier » n'est JAMAIS renvoyé, mais il ne bloque plus les autres favoris.
   assert.throws(()=>lancer(r.data,[cible(1)]));assert.ok(lancer(r.data,[cible(2)]).valeur.active);
 });
 test('arrêt avant consommation interdit l’envoi ; arrêt après départ n’invente pas une annulation',()=>{
@@ -47,7 +47,7 @@ test('plus de plafond de dix par heure (29 oct.) : la onzième réservation part
   for(let i=0;i<10;i++){const r=claim(d,T+i*90000,owner,'t'+i);assert.ok(r.valeur.travail);d=regler(r.data,T+i*90000,owner,'t'+i);}
   const r=claim(d,T+10*90000,autre);assert.ok(r.valeur.travail);
   d=terminerFile(r.data,{owner:autre,jeton:'jeton-unique',resultat:'refuse'}).data;
-  // 5.455.8 : un favori refusé n'arrête plus les autres (cible 21 attend toujours).
+  // 5.459.1 : un favori refusé n'arrête plus les autres (cible 21 attend toujours).
   assert.equal(d.tentatives.length,11);assert.equal(d.groupes[autre].active,true);assert.equal(d.groupes[autre].jobs.filter(x=>x.etat==='refuse').length,1);
 });
 test('cadence fixe prioritaire, et pas de rattrapage en rafale après une fermeture',()=>{
@@ -70,7 +70,7 @@ test('dédoublonnage après envoi ; refus relançable seulement par une nouvelle
 });
 test('une nouvelle sélection ne reprend pas le reste interrompu ; les jamais partis annulés peuvent être sélectionnés à nouveau',()=>{
   let d=claim(lancer(null,[cible(1),cible(2)]).data).data;d=terminerFile(d,{owner,jeton:'jeton-unique',resultat:'refuse'}).data;
-  // 5.455.8 (revue, défaut 5) : la file continue après un refus ; un nouveau lancement pendant qu'elle tourne AJOUTE, n'annule rien.
+  // 5.459.1 (revue, défaut 5) : la file continue après un refus ; un nouveau lancement pendant qu'elle tourne AJOUTE, n'annule rien.
   d=lancer(d,[cible(3)]).data;assert.equal(d.groupes[owner].jobs.find(x=>x.id==='102:202').etat,'attente');assert.equal(d.groupes[owner].jobs.find(x=>x.id==='103:203').etat,'attente');
   d=arreterFile(d,owner).data;d=lancer(d,[cible(2)]).data;
   assert.deepEqual(d.groupes[owner].jobs.filter(x=>x.etat==='attente').map(x=>x.notificationId),['favori-2']);
@@ -83,7 +83,7 @@ test('une clôture manuelle ne renvoie rien et conserve le dédoublonnage ; accu
   assert.equal(terminerFile(d,{owner,jeton:'jeton-unique',resultat:'envoye'}).data,undefined);
   assert.deepEqual(vueFile(d,autre).jobs,[]);assert.equal(JSON.stringify(vueFile(d,owner)).includes('recipientId'),false);
 });
-// 5.455.8 (Julien, 28 nov. : « un envoi ne peut pas échouer ») : une réponse incertaine ne bloque plus les AUTRES favoris (ni les
+// 5.459.1 (Julien, 28 nov. : « un envoi ne peut pas échouer ») : une réponse incertaine ne bloque plus les AUTRES favoris (ni les
 //    autres propriétaires du compte) ; elle reste écartée pour SON favori, jamais renvoyée.
 test('une réponse incertaine ne bloque plus les autres favoris ; elle-même n’est jamais renvoyée',()=>{
   let d=lancer(null,[cible(1)]).data;d=lancer(d,[cible(2)],autre).data;

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// BANC : TON HISTORIQUE VINTED (11 nov., lot import-depart, extension 5.344) — 5.455.8 : juge le RETRAIT de l'import (voir plus bas)
+// BANC : TON HISTORIQUE VINTED (11 nov., lot import-depart, extension 5.344) — 5.459.1 : juge le RETRAIT de l'import (voir plus bas)
 //        npm run build && BANC_PORT=$((20000+RANDOM%20000)) node -r ./scripts/bancs/_porte-banc.cjs scripts/bancs/import-depart.cjs
 // ═══════════════════════════════════════════════════════════════════════════
 // Le VRAI écran Paramètres → Mes comptes → Mon historique Vinted, et la VRAIE Ma journée,
@@ -112,7 +112,7 @@ async function page(b, T, { sombre = false, version = '5.344.0', onglet = '222' 
   return { ctx, pg, errs, ecrits };
 }
 
-// ⚠️ 5.455.8 (Julien, 28 nov. : « Import de ton passé : je t'avais demandé de l'enlever ») : plus AUCUNE carte ni bouton
+// ⚠️ 5.459.1 (Julien, 28 nov. : « Import de ton passé : je t'avais demandé de l'enlever ») : plus AUCUNE carte ni bouton
 //    d'import — ni « Tout récupérer », ni barres, ni « Import de ton passé » ; l'extension lit tout l'historique seule. Ce banc
 //    juge désormais ce RETRAIT : Réglages → Mon historique dit UNE ligne sans bouton (« en cours » quand un import tourne) ;
 //    Ma journée ne montre rien, même pendant un import ; aucune commande `importTout` ne part.

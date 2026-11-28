@@ -241,7 +241,7 @@ const lireS = (pg) => pg.evaluate(() => {
       await clic(t.pg, '[data-fav-envoyer]');
       await t.pg.waitForTimeout(800);
       let e = await lireS(t.pg);
-      // 5.455.8 (Julien, 28 nov. : « tout prend du temps ») : « Envoyer » ouvre DIRECTEMENT le récapitulatif (étape 4, « Lancer ») ;
+      // 5.459.1 (Julien, 28 nov. : « tout prend du temps ») : « Envoyer » ouvre DIRECTEMENT le récapitulatif (étape 4, « Lancer ») ;
       //    les étapes 1 à 3 restent atteignables par « Retour » (on y remonte pour les juger comme avant).
       dit(e.f && e.etape === '4' && e.lancer !== null, `${T} E0 — « Envoyer » ouvre directement le récapitulatif et « Lancer »`, JSON.stringify({ et: e.etape, l: e.lancer }));
       for (let k = 0; k < 3; k++) { await clic(t.pg, '[data-fav-etape-retour]'); await t.pg.waitForTimeout(400); }
@@ -332,7 +332,7 @@ const lireS = (pg) => pg.evaluate(() => {
       for (const id of ['f3', 'f5']) await clic(t.pg, `[data-fav-coche="${id}"]`);
       await clic(t.pg, '[data-fav-envoyer]'); await t.pg.waitForTimeout(800);
       e = await lireS(t.pg);
-      dit(e.etape === '4', `${T} E7 — un nouvel envoi s’ouvre sur son récapitulatif (5.455.8)`, e.etape);
+      dit(e.etape === '4', `${T} E7 — un nouvel envoi s’ouvre sur son récapitulatif (5.459.1)`, e.etape);
       for (let k = 0; k < 3; k++) { await clic(t.pg, '[data-fav-etape-retour]'); await t.pg.waitForTimeout(400); }
       e = await lireS(t.pg);
       await clic(t.pg, '[data-fav-etape-suivant]'); await t.pg.waitForTimeout(600);

@@ -144,7 +144,7 @@ export function typeEnTete(l) {
   const t = l[k];
   return t && (chiffreEstime(t) || (t.total !== null && t.total > 0)) ? k : null;
 }
-// 5.455.8 (revue) : la ligne de tête « Import de ton passé · … » n'est plus rendue nulle part : retirée.
+// 5.459.1 (revue) : la ligne de tête « Import de ton passé · … » n'est plus rendue nulle part : retirée.
 // La partie droite d'un type : « 1 240 sur 2 160 », « 3 pages lues · encore… », « 2 160 ✓ ».
 export function texteType(t, { suivant = false } = {}) {
   if (!t) return '—';

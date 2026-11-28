@@ -18,6 +18,7 @@ export default {
   "snk.sansTitre": "Senza titolo",
   "snk.fiche.titre": "Modello",
   "snk.fiche.pied": "Il codice indica un modello, non questo paio: serve a statistiche e quotazione, mai a collegare una vendita.",
+  "snk.fiche.pied.art": "Il codice indica un modello, non questo articolo: serve a statistiche e quotazione, mai a collegare una vendita.",
   "snk.ref.lue": "Letto nel titolo, tocca per impostarlo:",
   "snk.ref.plusieurs": "Più codici nel titolo, scegli quello giusto:",
   "snk.ref.illisible": "Non leggo questo codice (per esempio DD1391-100).",
@@ -32,6 +33,7 @@ export default {
     "one": "Contate su {n} paio numerato presente · {sans} senza etichetta.",
     "other": "Contate su {n} paia numerate presenti · {sans} senza etichetta."
   },
+  "snk.tags.pied.art": {"one": "Contate su {n} articolo numerato presente · {sans} senza etichetta.", "other": "Contate su {n} articoli numerati presenti · {sans} senza etichetta."},
   "snk.tags.aucune": "Ancora nessuna etichetta: crea la prima qui sotto.",
   "snk.tags.creerTitre": "Nuova etichetta",
   "snk.tags.supprimer": "Elimina",
@@ -54,11 +56,13 @@ export default {
     "one": "{n} paio",
     "other": "{n} paia"
   },
-  "snk.stockx": "StockX: non senza chiave, escluso per decisione del 28 nov.",
+  "snk.nPaires.art": {"one": "{n} articolo", "other": "{n} articoli"},
+  "snk.stockx": "Quotazione tratta solo dalle tue vendite: niente va verso un altro sito.",
   "snk.valeur.titre": "Il tuo stock al prezzo VRM",
   "snk.valeur.estimee": "Valore stimato",
   "snk.valeur.estimation": "stima",
   "snk.valeur.aucune": "ancora nessun paio quotato",
+  "snk.valeur.aucune.art": "ancora nessun articolo quotato",
   "snk.valeur.couverture": "Quotate",
   "snk.valeur.nSurM": "{n} su {m}",
   "snk.valeur.detailNiveaux": "{p} per taglia, {r} tutte le taglie.",
@@ -149,7 +153,7 @@ export default {
   "snk.achat.marge": "Margine possibile",
   "snk.achat.avantFrais": "prima delle spese",
   "snk.achat.prendre": "Usa {prix} come rivendita",
-  "snk.achat.estimation": "Una stima dalle tue vendite passate, non un prezzo garantito. StockX: non senza chiave, escluso per decisione del 28 nov.",
+  "snk.achat.estimation": "Una stima dalle tue vendite passate, non un prezzo garantito.",
   "snk.action.masse": "Modifica in blocco",
   "snk.action.massePhrase": "−x %, prezzo, marca o taglia sulla selezione, con riepilogo."
 };

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  5.455.8 — « IRRÉPROCHABLE : SI L'AGENT NE PARVIENT PAS À LE FAIRE, IL DOIT SE DÉBROUILLER, TROUVER LE CHEMIN » (Julien, 28 nov.)
+//  5.459.1 — « IRRÉPROCHABLE : SI L'AGENT NE PARVIENT PAS À LE FAIRE, IL DOIT SE DÉBROUILLER, TROUVER LE CHEMIN » (Julien, 28 nov.)
 //  On EXÉCUTE la vraie route du serveur et le vrai background.js (`executerMessageFavori`, chemin des requêtes de la page) face à
 //  un faux Vinted (scripts/_favoris-monde-reel.cjs), et la vraie couche de repérage (vrm-trouver.js) dans Chromium :
 //   R1 la page pas prête (l'onglet de travail n'est pas sur vinted.fr) ⇒ ramené UNE fois sur vinted.fr, attendu chargé, puis

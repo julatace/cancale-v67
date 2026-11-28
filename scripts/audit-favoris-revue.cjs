@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  5.455.8 — LES DÉFAUTS DE LA REVUE INDÉPENDANTE (28 nov.), CHACUN EN CONTRÔLE PERMANENT
+//  5.459.1 — LES DÉFAUTS DE LA REVUE INDÉPENDANTE (28 nov.), CHACUN EN CONTRÔLE PERMANENT
 //  Vrai serveur + vrai background.js + faux Vinted (scripts/_favoris-monde-reel.cjs), et les fonctions pures du serveur.
 //   V1 mauvaise transaction : la demande sans transaction, la conversation en porte une SANS article (6001, un autre article et une
 //      autre personne à la relecture) ⇒ jamais d'offre dessus, rien de plus ; prouvée (CET article ET CETTE personne) ⇒ prise ;
@@ -319,9 +319,9 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
         m.h.t += 15 * 60000;
         const ap = await m.call('apercu'); await m.call('lancer', { selection: ['jn0', 'jn1'], reglages: ap.body.apercu.reglages });
         const s1 = await m.call('suivant'); const tr = s1.body.travail;
-        await m.call('consommer', { jeton: tr.jeton, version: '5.455.8' });
+        await m.call('consommer', { jeton: tr.jeton, version: '5.459.1' });
         // L'offre partie, le worker meurt : son attente « offre → message » reste dans le stockage (la vraie forme posée par attendreOffreMessage).
-        m.f.store.vrmFavoriAttente = { [tr.jeton]: { uid: '123', convId: m.UUIDS[0], texte: 'Bonjour, je te propose 49,50 € !', variante: 1, itemId: m.ITEMS[0], recipientId: m.ACH[0], requetes: true, jusqua: m.h.t + 5000, s: 5, v: '5.455.8' } };
+        m.f.store.vrmFavoriAttente = { [tr.jeton]: { uid: '123', convId: m.UUIDS[0], texte: 'Bonjour, je te propose 49,50 € !', variante: 1, itemId: m.ITEMS[0], recipientId: m.ACH[0], requetes: true, jusqua: m.h.t + 5000, s: 5, v: '5.459.1' } };
         m.f.store.vrmFavorisFaits = { 123: { [m.ITEMS[0] + ':' + m.ACH[0]]: { o: m.h.t } } };
         if (cas === 'expire') { m.h.t += 150000; await m.call('suivant'); }   // VRM a constaté l'abandon (120 s sans renouvellement)
         let n409 = 0; const f0 = m.f.ctx.fetch;

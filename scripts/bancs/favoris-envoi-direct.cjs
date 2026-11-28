@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════
-//  BANC « ENVOYER AUX FAVORIS, DIRECTEMENT » (28 nov., ext. 5.455.8)
+//  BANC « ENVOYER AUX FAVORIS, DIRECTEMENT » (28 nov., ext. 5.459.1)
 //  Julien : « un envoi ne peut pas échouer […] tu ouvres la conversation, tu fais une offre et un message ». Le VRAI panneau
 //  (vrm-badge.js + vrm-ui.js) branché sur le VRAI background.js et la VRAIE route du serveur (scripts/_favoris-monde-reel.cjs),
 //  à 1512 px et 390 px (tactile), clair et sombre : la liste, le récapitulatif « Envoyer », après l'envoi des deux favoris
@@ -58,7 +58,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
       await cap(P2, o.T + '-4-refus');
       dit(!P.erreurs.length && !P2.erreurs.length, `${o.T} : aucune erreur de page`, JSON.stringify(P.erreurs.concat(P2.erreurs)));
       await P2.ctx.close(); m2.fin();
-      // L'AGENT (5.455.8) : l'interrupteur éteint, SON « Allumer », puis la ligne en direct et le journal après des envois seuls.
+      // L'AGENT (5.459.1) : l'interrupteur éteint, SON « Allumer », puis la ligne en direct et le journal après des envois seuls.
       const MIN = 60000;
       const m3 = await monde(RACINE, { n: 3, notifAt: (i, T0) => T0 - (20 - i) * MIN });
       const P3 = await ouvrirPanneau(nav, m3, RACINE, o);

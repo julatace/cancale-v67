@@ -49,10 +49,10 @@ export function etatAuto(d,owner,maintenant){
   if(!a?.reglages?.actif)return {etat:'eteint'};
   const pause=Number(d.pauseAutoJusqua)||0;
   if(pause>maintenant)return {etat:'pause',jusqua:pause};
-  // 5.455.8 : un envoi « à vérifier » n'arrête plus l'agent (il bloquait tout, sans fin) ; il reste écarté pour SON favori seul.
-  // 5.455.8 (revue, défaut 4) : une tentative ABANDONNÉE (bail expiré, constaté par `expirerBail` à chaque tour de l'agent) ne
+  // 5.459.1 : un envoi « à vérifier » n'arrête plus l'agent (il bloquait tout, sans fin) ; il reste écarté pour SON favori seul.
+  // 5.459.1 (revue, défaut 4) : une tentative ABANDONNÉE (bail expiré, constaté par `expirerBail` à chaque tour de l'agent) ne
   //    rend plus l'agent « occupé » pour toujours : elle le retient seulement pendant sa grâce.
-  // 5.455.8 (revue 2, défaut 1) : une file de CE compte qui ne fait qu'ATTENDRE (un favori automatique en tête, rien en vol, aucun
+  // 5.459.1 (revue 2, défaut 1) : une file de CE compte qui ne fait qu'ATTENDRE (un favori automatique en tête, rien en vol, aucun
   //    autre compte actif) n'est jamais « occupée » : l'agent doit la faire avancer (`a_reserver` ⇒ il demande `suivant`). Avant :
   //    une réservation ratée (réseau, accusé pas rejoué, liste d'exclusion pas lue) laissait l'agent « occupé » pour toujours.
   const enVol=(d.enCours&&!d.enCours.abandonne)||abandonRetient(d.enCours,maintenant);
@@ -94,7 +94,7 @@ function arreterAutoGroupe(g,maintenant){
   if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;
 }
 // Stop immédiat : éteint, et retire le message auto pas encore parti.
-// 5.455.8 (revue) : « Pause » de l'agent, PAR COMPTE, chez VRM (tous les Chrome de ce compte la voient) ; « Reprendre » l'enlève.
+// 5.459.1 (revue) : « Pause » de l'agent, PAR COMPTE, chez VRM (tous les Chrome de ce compte la voient) ; « Reprendre » l'enlève.
 export function pauseAgentAuto(d,{owner,pause,maintenant}){
   d=initialiserFile(d);const g=d.groupes[owner];
   if(!g?.auto)throw new RefusFavoris('L’agent n’est pas allumé sur ce compte.',400);

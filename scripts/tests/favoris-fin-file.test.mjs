@@ -17,7 +17,7 @@ r=un(d,t0+120000,'00000000-0000-4000-8000-000000000002','envoye');d=r.data;
 ok(r.valeur.fin&&r.valeur.fin.total===2&&r.valeur.fin.envoyes===2&&!r.valeur.fin.interrompue,'file finie : bilan 2 sur 2');
 r=terminerFile(d,{owner:'o',jeton:'00000000-0000-4000-8000-000000000002',resultat:'envoye',maintenant:t0+130000});
 ok(!r.valeur.fin,'rejouer l’accusé ne redonne pas de bilan (une seule notification)');
-// 5.455.8 : un envoi « à vérifier » n'interrompt plus la file (les autres partent) ; la vérification de Vinted, si.
+// 5.459.1 : un envoi « à vérifier » n'interrompt plus la file (les autres partent) ; la vérification de Vinted, si.
 d=lancerFile(null,{owner:'o',targets:cibles(3),message:'B',intervalleMinutes:1,maintenant:t0,lot:'L2'}).data;
 r=un(d,t0,'00000000-0000-4000-8000-000000000003','incertain');
 ok(!r.valeur.fin&&r.valeur.active===true,'« à vérifier » : la file continue, pas de bilan');

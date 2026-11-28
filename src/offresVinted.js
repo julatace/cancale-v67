@@ -23,7 +23,7 @@ export function etatOffreVinted(e = {}) {
     return { etat: "refusee", libelle: lisible ? titre : "Offre refusée" };
   return { etat: "inconnu", libelle: lisible ? titre : "Statut à vérifier" };
 }
-// 5.455.8 (Julien, 28 nov. : « l'offre de la XT6 qui est là depuis un mois ») : une offre « en attente » d'une conversation qui
+// 5.459.1 (Julien, 28 nov. : « l'offre de la XT6 qui est là depuis un mois ») : une offre « en attente » d'une conversation qui
 //    n'a pas été relue n'est pas en attente pour toujours. Son âge se lit sur SON message (`created_at_ts`), ou sa fin si Vinted la
 //    donne (`expires_at`) ; au-delà de OFFRE_VIE_MS (7 jours — un plafond : l'expiration de Vinted n'a jamais été mesurée), elle
 //    est EXPIRÉE : jamais montrée comme à trancher, jamais un geste dessus. Sans date : rien n'est deviné ici (l'appelant juge la
@@ -37,7 +37,7 @@ export function offreExpiree(m = {}, maintenant = Date.now(), dateConversation =
   const d = m.created_at_ts ?? e.created_at_ts ?? m.created_at ?? e.created_at, nb = Number(d);
   const t = d == null || d === "" ? NaN : Number.isFinite(nb) ? (nb < 1e12 ? nb * 1000 : nb) : Date.parse(d);
   if (Number.isFinite(t)) return maintenant - t > OFFRE_VIE_MS;
-  // 5.455.8 (revue) : une offre SANS date : la date de la conversation (sa dernière activité) sert de borne ; sans elle, rien conclu.
+  // 5.459.1 (revue) : une offre SANS date : la date de la conversation (sa dernière activité) sert de borne ; sans elle, rien conclu.
   const tc = dateConversation == null || dateConversation === "" ? NaN : Number.isFinite(Number(dateConversation)) ? (Number(dateConversation) < 1e12 ? Number(dateConversation) * 1000 : Number(dateConversation)) : Date.parse(dateConversation);
   return Number.isFinite(tc) && maintenant - tc > OFFRE_VIE_MS;
 }

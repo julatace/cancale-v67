@@ -95,7 +95,7 @@ const AUTO_ON = { version: 1, actif: true, attenteMin: 10, attenteMax: 60, heure
     f2.ctx.attenteAvantFavori = async () => null;   // les gardes de discrétion ont leurs audits ; ici le tour lui-même
     const r2 = await f2.ctx.piloteFavorisTick(Date.now());
     dit(r2 && r2.etat === 'envoye' && actions(f2).join(',') === 'auto,suivant,terminer' && exec2.length === 1 && exec2[0].uid === UID && exec2[0].endpoint === '/vrm/favoris' && exec2[0].body.jeton === 'jeton-1', 'pilote : allumé ⇒ auto → suivant → envoi (compte de l’onglet) → terminer', JSON.stringify({ r2, a: actions(f2), exec2 }));
-    // 5.455.8 (Julien, 28 nov. : « un vrai agent autonome ») : après un envoi, l'agent redemande au serveur QUELQUES secondes
+    // 5.459.1 (Julien, 28 nov. : « un vrai agent autonome ») : après un envoi, l'agent redemande au serveur QUELQUES secondes
     //    après (c'est le SERVEUR qui tire la pause de 20–60 s, `AUTO_ECART_MS`) ; sans rien à envoyer, il repasse dans 2 à 5 min.
     const st = f2.store.vrmPiloteFavoris; const ec = st && Number(st.prochain) - Number(st.dernier && st.dernier.at);
     const r2b = await f2.ctx.piloteFavorisTick(Number(st.dernier.at) + 1000);

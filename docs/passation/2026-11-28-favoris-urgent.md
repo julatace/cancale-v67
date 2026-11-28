@@ -1,6 +1,8 @@
-# 28 nov. — Extension 5.455.8 : « un envoi ne peut pas échouer » et l'agent autonome des favoris
+# 28 nov. — Extension 5.459.1 : « un envoi ne peut pas échouer » et l'agent autonome des favoris
 
 Branche `claude/favoris-urgent` (depuis `origin/main` 8908343b7, 5.455.7). Pas de PR ouverte (consigne du coordinateur).
+
+⚠️ Numérotation : ce travail a été construit sous le nom **5.455.8** (jamais publié). La 5.459.0 (Vestiaire « J'aime », exclusions Leboncoin) ayant été fusionnée sur `main` entre-temps, la fusion de `main` le renumérote **5.459.1** (au-dessus de la 5.459.0, qu'il contient). Dans ce fichier, le code et les audits, « 5.459.1 » désigne ce travail.
 
 ## Les mots de Julien
 « Je sélectionne ceux à envoyer et ça m'affiche que les favoris n'ont pas pu être lus » · « Tu dois simplement ouvrir la
@@ -69,7 +71,7 @@ banc), `audit-favoris-auto` (écart), bancs `panneau-favoris-tableau`, `favoris-
 Rouges d'AVANT cette branche (aussi rouges sur 8908343b7) : bancs `extension-favoris-liste`, `import-passe`, `badge`.
 
 ## Gestes de Julien
-Installer l'extension 5.455.8 (remplacer le dossier, ⟳). S'il veut l'agent : Favoris → l'interrupteur → « Allumer ».
+Installer l'extension 5.459.1 (remplacer le dossier, ⟳). S'il veut l'agent : Favoris → l'interrupteur → « Allumer ».
 
 ## Revue indépendante (28 nov. soir) — 7 défauts confirmés, corrigés
 Contrôle permanent : `scripts/audit-favoris-revue.cjs` (V1–V7 ; sur l'arbre d'avant 9c85efda3 : 16 rouges / 17 ; 12 mutations).

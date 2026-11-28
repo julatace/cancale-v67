@@ -52,7 +52,7 @@ function useImportDepart(uids) {
 
 // 5.375 : `dejaDit` — le chiffre est déjà dans la tête (« 340 / ~1 200 ventes ») : la ligne ne
 // le redit pas (§7, un nombre une fois), elle dit les pages à sa place.
-// 5.455.8 (revue) : les barres et la tête « Import de ton passé » ne sont plus rendues nulle part : retirées (code mort).
+// 5.459.1 (revue) : les barres et la tête « Import de ton passé » ne sont plus rendues nulle part : retirées (code mort).
 
 const nomDe = (comptes, labels, uid) => {
   const a = (comptes || []).find((x) => String(x && x.vinted_user_id) === String(uid));
@@ -79,7 +79,7 @@ export default function ImportDepart({ comptes = [], variante = 'journee' }) {
     if (neuf) save(CLE_IMPORT_VU, neuf);
   }, [cleMontres]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 5.455.8 (Julien, 28 nov. : « Import de ton passé : je t'avais demandé de l'enlever ») : plus aucune carte ni bouton d'import,
+  // 5.459.1 (Julien, 28 nov. : « Import de ton passé : je t'avais demandé de l'enlever ») : plus aucune carte ni bouton d'import,
   //    ni dans Ma journée ni dans Réglages. L'extension lit TOUT l'historique seule (`departImport`) ; Réglages → Mon historique
   //    en dit UNE ligne, sans bouton ni barre.
   void occupe; void setOccupe; void issue; void setIssue; void relire; void montres;

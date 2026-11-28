@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  5.455.8 — LE MONDE RÉEL DES FAVORIS, DE BOUT EN BOUT (audit-favoris-envoi-direct, banc favoris-envoi-direct)
+//  5.459.1 — LE MONDE RÉEL DES FAVORIS, DE BOUT EN BOUT (audit-favoris-envoi-direct, banc favoris-envoi-direct)
 //  · la VRAIE route du serveur (api/compte.js → api/_lib/favoris.js → favoris-file.js / favoris-carte.js) sur la fausse base
 //    à état de audit-favoris-auto.cjs (projection `select=`, filtres, service / vendeur) ;
 //  · le VRAI background.js (scripts/_fond-vm.cjs), ses appels à https://vrm.center/api/compte branchés sur cette route ;

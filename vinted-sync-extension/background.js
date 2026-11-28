@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.455.8';
+const CODE_VERSION = '5.459.1';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4249,7 +4249,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisPerso') { favorisPersoCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reglagesFavoris') { reglagesFavorisCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisAuto') { favorisAutoCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'agentFavoris') { agentFavorisGeste(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.455.8
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'agentFavoris') { agentFavorisGeste(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.459.1
     if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerLbcCarte') { supprimerLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
     // 5.410.3 (`repubformulaire`) : la méthode de republication, le message « lot » et le délai de l'offre (Paramètres
     // du panneau, SON toucher) ; l'onglet qui travaille (nommé dans le panneau, « Voir l'onglet » l'affiche).
@@ -4310,6 +4310,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 5.412 : le FIL d'une conversation Vestiaire et les personnes qui ont aimé (lecture seule, compte de l'onglet).
     if (msg && msg.from === 'vrm-badge' && msg.action === 'filVcCarte') {
       filVcCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // 5.459 : VESTIAIRE · J'AIME — la liste, la cloche relue, les réglages, l'envoi sur SON clic, l'arrêt (compte de l'onglet).
+    if (msg && msg.from === 'vrm-badge' && /^vcFav(Liste|Lire|Reglages|Envoyer|Arreter|Etat)$/.test(String(msg.action || ''))) {
+      vcFavPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'aimesVcCarte') {
@@ -4885,6 +4890,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (msg.action === 'lbcFil') {
             const tabId = sender?.tab?.id;
             if (tabId == null || sender?.frameId > 0 || !/^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\//i.test(sender?.tab?.url || '')) { sendResponse({ ok: false }); return; }
+            if (msg.partenaire) await noterPartenaireLbc(msg.conv, msg.partenaire);   // 5.459 : l'identité de la personne, dans CE navigateur (exclusions)
             sendResponse({ ok: (await rangerLbcFil(msg, await compteLbcCapture(tabId, msg.moi))) === true }); return;
           }
           // 5.416 (21 nov., « on ne fait plus les requêtes ») : une RECETTE de requête (message, prix) n'est plus
@@ -13919,7 +13925,7 @@ function remplirVariablesOffre(t, o) { return String(t).replace(/\{price\}|\{pri
 //    lectures : les conversations captées (`offresEnAttente`) et le fil RELU juste avant le
 //    geste (`relireOffre`). La DERNIÈRE offre de l'acheteur (`opp`) encore courante, au statut
 //    « en attente », jamais acceptée/refusée/expirée/retirée, avec un prix et ses identifiants.
-// 5.455.8 (Julien, 28 nov. : « l'offre de la XT6 qui est là depuis un mois ») : la règle d'âge de src/offresVinted.js
+// 5.459.1 (Julien, 28 nov. : « l'offre de la XT6 qui est là depuis un mois ») : la règle d'âge de src/offresVinted.js
 //    (`offreExpiree`, OFFRE_VIE_MS = 7 jours, la fin donnée par Vinted d'abord) — une offre plus vieille est EXPIRÉE : jamais
 //    listée « à trancher », jamais un geste. Sans date sur le message : la date de la LECTURE de la conversation (`capAt`) sert
 //    de borne (une lecture de plus de 7 jours ne prouve plus rien d'« en attente »).
@@ -14015,7 +14021,7 @@ async function offresEnAttente(uid) {
     const vus = new Set();
     for (const r of rows) {
       const cid = String(r.cid || ''); if (!cid || vus.has(cid)) continue; vus.add(cid);
-      const d = derniereOffreEnAttente(r.msgs, r.opp, Date.parse(r.cap || '') || Date.parse(r.upd || ''));   // 5.455.8 (revue) : sans date de lecture, celle de la conversation
+      const d = derniereOffreEnAttente(r.msgs, r.opp, Date.parse(r.cap || '') || Date.parse(r.upd || ''));   // 5.459.1 (revue) : sans date de lecture, celle de la conversation
       // 5.430 : l'acheteur (son id, l'identité) et la note que la conversation RANGÉE porte (`noteBrute`, datée de sa capture).
       if (d) out.push({ conv: cid, prix: d.prix, tx: d.tx, oid: d.oid, item: String(r.it || ''), titre: String(r.descr || ''), article: r.ti, pseudo: r.login,
         acheteur: /^\d{1,20}$/.test(String(r.opp || '')) ? String(r.opp) : '', noteBrute: { rep: r.rep, rc: r.rc, cap: r.cap } });
@@ -16677,7 +16683,7 @@ async function noterFaitFavori(uid, nid, quoi) {
     const cles = Object.keys(u); if (cles.length > 3000) for (const c of cles.slice(0, cles.length - 3000)) delete u[c];
     await chrome.storage.local.set({ [FAITS_FAVORIS]: m }); } catch (_) {}
 }
-// 5.455.8 (Julien, 28 nov. : « si Vinted refuse, montre son propre message ») : la phrase d'un REFUS de Vinted (`message`, sinon
+// 5.459.1 (Julien, 28 nov. : « si Vinted refuse, montre son propre message ») : la phrase d'un REFUS de Vinted (`message`, sinon
 //    la 1re erreur de champ), texte seul, borné — rangée sur CE favori (`faits`), dite sur sa rangée du panneau.
 function messageRefusVinted(j) {
   if (!j || typeof j !== 'object') return '';
@@ -16731,11 +16737,11 @@ async function prixFavoriVivant(acc, uid, itemId, reponseDemande) {
 function ecritureFavoriPermise(adresse) { const a = String(adresse || ''); return ECRITURES_FAVORI.some((re) => re.test(a)); }
 function adresseMessagerieApi(domaine, suite) { const d = String(domaine || 'www.vinted.fr').toLowerCase().replace(/^www\./, ''); return /^vinted\.(fr|com|it|de)$/.test(d) ? `https://api.${d}/messaging/main/${suite}` : ''; }
 async function vintedPageFavori(acc, adresse, corps, options = {}) {
-  // 5.455.8 (revue 2, défaut 3 ; revue 3) : le bail de la tentative perdu (refusé, trop vieux) ⇒ RIEN ne part — vérifié DANS la
+  // 5.459.1 (revue 2, défaut 3 ; revue 3) : le bail de la tentative perdu (refusé, trop vieux) ⇒ RIEN ne part — vérifié DANS la
   //    file des requêtes, au moment où celle-ci part (plus bas), jamais seulement à l'entrée de la file.
   if (!ecritureFavoriPermise(adresse)) { noterDiag('favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
   return requeteVinted('api', async () => {
-    // 5.455.8 (revue 3) : revérifié AU MOMENT où la requête part (une écriture tenue dans la file une-par-une ne part jamais sur un bail perdu).
+    // 5.459.1 (revue 3) : revérifié AU MOMENT où la requête part (une écriture tenue dans la file une-par-une ne part jamais sur un bail perdu).
     if (!bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'bail', bailPerdu: true }; }
     const pg = await pageVintedPour(acc);
     if (pg.refus) { noterDiag('page_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
@@ -16774,7 +16780,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
   }, acc);
 }
-// ══ 5.455.8 (Julien, 28 nov. : « si l'agent ne parvient pas à le faire, il doit se débrouiller, trouver le chemin ») ══════
+// ══ 5.459.1 (Julien, 28 nov. : « si l'agent ne parvient pas à le faire, il doit se débrouiller, trouver le chemin ») ══════
 //  LA REPRISE D'UN ENVOI AUX FAVORIS, sans cul-de-sac ni doublon :
 //   · la page pas prête (aucun onglet vinted.fr sur ce compte, ou l'onglet de travail parti ailleurs) : l'onglet de travail est
 //     ramené UNE fois sur vinted.fr (`rechargerPageFavori`, il attend son chargement réel, jamais un délai fixe), puis l'étape
@@ -16788,7 +16794,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
 //  Cul-de-sac vrai seulement : refus de Vinted (sa phrase), vérification, 403/429, article vendu, plancher.
 async function rechargerPageFavori(acc) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
-  // 5.455.8 (revue) : SEUL l'onglet de travail que VRM a ouvert lui-même (`vrmOngletTravail`) est ramené ou rechargé — jamais un
+  // 5.459.1 (revue) : SEUL l'onglet de travail que VRM a ouvert lui-même (`vrmOngletTravail`) est ramené ou rechargé — jamais un
   //    onglet où il navigue, jamais un autre compte.
   let id = null;
   const pg = await pageVintedPour(acc);
@@ -16800,7 +16806,7 @@ async function rechargerPageFavori(acc) {
   noterDiag('favori_page_rechargee');
   return !!(await attendreOnglet(id));
 }
-// 5.455.8 (revue, défaut 3) : l'AUTEUR d'un message de la messagerie, par TOUS ses champs connus (user_id, sender_id, author_id, au
+// 5.459.1 (revue, défaut 3) : l'AUTEUR d'un message de la messagerie, par TOUS ses champs connus (user_id, sender_id, author_id, au
 //    niveau du message ou de son `entity`, ou un objet user / sender / author) ; son TEXTE (content, body, text). Jamais deviné.
 function auteurMessageFavori(m) {
   if (!m || typeof m !== 'object') return '';
@@ -16828,7 +16834,7 @@ function txDeConversationFavori(cv, itemId) {
   const it0 = d && Array.isArray(d.items) && d.items[0] && typeof d.items[0] === 'object' ? d.items[0] : null;
   const art = String((tr && (tr.item_id || (tr.item && tr.item.id))) || (cv && cv.item_id) || (it0 && (it0.item_id || it0.id)) || '');
   if (itemId && art && art !== String(itemId)) return { tx: '', autre: true };
-  // 5.455.8 (revue) : un candidat seulement — il n'est PRIS que si sa relecture (GET transaction) dit CET article ET CETTE personne.
+  // 5.459.1 (revue) : un candidat seulement — il n'est PRIS que si sa relecture (GET transaction) dit CET article ET CETTE personne.
   return { tx: /^\d{1,20}$/.test(String(t || '')) ? String(t) : '', autre: false };
 }
 // 5.455 (4ᵉ export de l'Observateur, 26 nov. : tous les 400 de Bleam venaient de là) : quand Vinted exige de vérifier le
@@ -16867,7 +16873,7 @@ function convMessagerieLue(j, uuid) {
   return [c.id, c.uuid, c.conversation_id].some((v) => typeof v === 'string' && v.toLowerCase() === u) ? c : null;
 }
 // 5.455.3 : l'identifiant d'une personne de `opposite_users` (nombre ou chiffres : `id`, `user_id`, `user.id`) ; sinon ''.
-// 5.455.8 (revue 2, défaut 4) : l'ACHETEUR d'une transaction relue, dans TOUTES ses formes connues — `buyer_id`, `buyer.id`,
+// 5.459.1 (revue 2, défaut 4) : l'ACHETEUR d'une transaction relue, dans TOUTES ses formes connues — `buyer_id`, `buyer.id`,
 //    `buyer_user_id`, `opposite_user.id` quand CE compte y est le vendeur (`current_user_side: 'seller'`), et `user_id` de la
 //    demande d'offre (`offer_request`, `offer`). Rien de lu ⇒ '' (pas su : jamais « la bonne personne »).
 function acheteurTransactionFavori(tr, moi = '') {
@@ -16905,7 +16911,7 @@ function raisonChoixFavori(ch) {
 // ou un contenu texte non vide porté par un auteur. Forme inconnue ⇒ compté comme écrit (on n'écrit pas par-dessus).
 function montantMessageOffre(m) {
   const e = m && typeof m === 'object' ? m : {};
-  // 5.455.8 (revue 3) : toutes les formes d'offre vues (bancs, faux Vinted, captures) — `entity.offer.price`, `offer_request.price`…
+  // 5.459.1 (revue 3) : toutes les formes d'offre vues (bancs, faux Vinted, captures) — `entity.offer.price`, `offer_request.price`…
   const en = e.entity && typeof e.entity === 'object' ? e.entity : {};
   const c = [e.price, e.amount, en.price, en.amount, e.data && e.data.price, e.offer && e.offer.price, en.offer && en.offer.price, en.offer && en.offer.amount,
     e.offer_request && e.offer_request.price, en.offer_request && en.offer_request.price, e.data && e.data.offer && e.data.offer.price];
@@ -16925,7 +16931,7 @@ function messagesEcritsMessagerie(liste, moi = '') {
     //    fois (registre), puis le message, comme Vintex. (Formes jamais mesurées : les types vus sont notés à la relecture.)
     // (27 nov. soir) …et une offre de l'ACHETEUR qui porte un TEXTE à lui compte aussi comme contact, même si son montant
     //    n'est pas lu (forme jamais mesurée) : mieux vaut sauter ce favori que d'écrire par-dessus une demande de l'acheteur.
-    // 5.455.8 (revue 3) : une offre de NOUS (`moi`, l'auteur lu dans toutes ses formes) compte TOUJOURS, quel que soit son champ de
+    // 5.459.1 (revue 3) : une offre de NOUS (`moi`, l'auteur lu dans toutes ses formes) compte TOUJOURS, quel que soit son champ de
     //    montant : jamais une 2ᵉ offre par-dessus la nôtre (Vinted a pu la faire en répondant 400).
     if (/offer/.test(t)) { const txt = typeof m.content === 'string' ? m.content : typeof m.body === 'string' ? m.body : ''; if (montantMessageOffre(m) || txt.trim() || (moi && auteurMessageFavori(m) === String(moi))) n++; continue; }
     if (/(status|system|transaction|offer|event|action|notification|info)/.test(t)) continue;
@@ -18928,7 +18934,7 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
   const g = GESTES_INTERFACE[geste];
   const uid = String((acc && acc.vinted_user_id) || '');
   const x = d && typeof d === 'object' ? Object.assign({}, d) : {};
-  // 5.455.8 (revue 2, défaut 3) : un geste d'un FAVORI ne part jamais sur un bail perdu (refusé ou trop vieux chez VRM).
+  // 5.459.1 (revue 2, défaut 3) : un geste d'un FAVORI ne part jamais sur un bail perdu (refusé ou trop vieux chez VRM).
   if (x.favori && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_geste'); return { ok: false, status: 0, rienParti: true, bailPerdu: true, sansPage: 'bail' }; }
   // 5.432 (`gardeprix`) : un PRIX ou une OFFRE ne s'écrit qu'avec le billet de la garde (même site, même prix, récent).
   if (geste === 'prix' || geste === 'offre') {
@@ -22397,7 +22403,7 @@ async function noterChoixFavori(uid, body, conv, version, offreFaite) {
 // 5.414 : la raison (connue du serveur de la file) d'un geste par l'interface qui s'est arrêté AVANT de partir.
 function raisonFavoriInterface(r) {
   if (!r) return 'vinted_refus';
-  if (r.bailPerdu) return 'autorisation_expiree';   // 5.455.8 (revue 2) : le bail perdu, rien n'est parti
+  if (r.bailPerdu) return 'autorisation_expiree';   // 5.459.1 (revue 2) : le bail perdu, rien n'est parti
   if (r.sansPage === 'compte') return 'compte_vinted_different';
   if (r.sansPage === 'identite') return 'identite_non_confirmee';
   if (r.sansPage === 'element') return 'element_introuvable';
@@ -22739,7 +22745,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // ne suffit pas à vérifier le destinataire et l'historique. Sans onglet Vinted
   // ouvert sur ce compte, RIEN ne part.
   let pg=await pageVintedPour(acc);
-  // 5.455.8 : la page pas prête ⇒ l'onglet de travail ramené une fois sur vinted.fr, puis l'étape refaite.
+  // 5.459.1 : la page pas prête ⇒ l'onglet de travail ramené une fois sur vinted.fr, puis l'étape refaite.
   if(pg.refus==='onglet'&&await rechargerPageFavori(acc)){pg=await pageVintedPour(acc);if(!pg.refus)noterDiag('favori_page_rechargee');}
   if(pg.refus)return rep('refuse',0,'onglet_vinted');
   // (5.410, `messagesmalins`) Une version que Vinted accepte, AVANT tout geste : aucune ⇒ rien ne part.
@@ -22812,14 +22818,14 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     {const g=await garde();if(g)return g;}
     // 6a. Le registre : une offre ou un message déjà faits à CET acheteur pour CET article ⇒ rien ne part. Illisible ⇒ rien non plus.
     {const rg=await registreFavori(uid);if(rg===null)return rep('refuse',0,'historique_non_verifie');const deja=rg[cleRegistreFavori(body.itemId,body.recipientId)];if(deja&&deja.m){noterDiag('favori_req_registre_message');return rep('ignore',0,'conversation_deja_contactee');}
-      // 5.455.8 : l'offre partie, le message pas (un envoi coupé) ⇒ REPRISE : la conversation relue décide ; jamais une 2ᵉ offre.
+      // 5.459.1 : l'offre partie, le message pas (un envoi coupé) ⇒ REPRISE : la conversation relue décide ; jamais une 2ᵉ offre.
       if(deja&&deja.o){repriseMoitie=true;noterDiag('favori_req_reprise_moitie');}}
     // 1. La demande.
     etape('conversation');
     const adrQ=adresseMessagerieApi(acc.domain,'inquiries');
     if(!adrQ)return rep('refuse',0,'onglet_vinted');
     let q=await vintedPageFavori(acc,adrQ,{item_ids:[body.itemId],receiver_id:body.recipientId});
-    // 5.455.8 : rien n'est parti (la page n'a pas répondu) ⇒ la page ramenée une fois, la demande refaite (Vinted rend la MÊME conversation).
+    // 5.459.1 : rien n'est parti (la page n'a pas répondu) ⇒ la page ramenée une fois, la demande refaite (Vinted rend la MÊME conversation).
     if(q&&q.rienParti&&q.sansPage==='onglet'&&await rechargerPageFavori(acc)){q=await vintedPageFavori(acc,adrQ,{item_ids:[body.itemId],receiver_id:body.recipientId});if(q&&!q.rienParti)noterDiag('favori_page_rechargee');}
     {const f=fin(q);if(f)return f;}
     if(q.incertain||!q.status)return rep('incertain',0,'creation_non_confirmee');
@@ -22852,11 +22858,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(personnes.length>1||(personnes.length===1&&personnes[0]!==body.recipientId)){noterDiag('favori_req_autre_personne');return rep('refuse',ln.status,'destinataire_different');}
     if(cv.allow_reply===false)return rep('ignore',ln.status,'conversation_refusee');
     etape('historique');
-    // 5.455.8 : REPRISE d'un envoi à moitié fait : SON message déjà dans la conversation ⇒ fait (registre complété, rien ne repart) ;
+    // 5.459.1 : REPRISE d'un envoi à moitié fait : SON message déjà dans la conversation ⇒ fait (registre complété, rien ne repart) ;
     //    sinon seule SON offre y est ⇒ le message part, sans 2ᵉ offre.
     if(repriseMoitie){
       const mm=monMessageFavori(cv.messages,uid);if(mm===true){await noterRegistreFavori(uid,body.itemId,body.recipientId,'m');noterDiag('favori_req_reprise_deja_fait');return rep('envoye',ln.status,'',);}
-      // 5.455.8 (revue, défaut 3) : l'acheteur a répondu entre-temps ⇒ jamais le modèle par-dessus : « l'acheteur a répondu », arrêt (dit).
+      // 5.459.1 (revue, défaut 3) : l'acheteur a répondu entre-temps ⇒ jamais le modèle par-dessus : « l'acheteur a répondu », arrêt (dit).
       if(acheteurAEcritFavori(cv.messages,body.recipientId)===true){await noterFaitFavori(uid,body.notificationId,{repondu:Date.now()});noterDiag('favori_req_reprise_acheteur_a_repondu');return rep('ignore',ln.status,'acheteur_a_repondu');}
     }
     const ecritsAvant=repriseMoitie?0:messagesEcritsMessagerie(cv.messages,uid);
@@ -22868,7 +22874,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(cv.messages.length>0){noterDiag('favori_req_messages_systeme');await noterFormeFavori('conversation','types',[...new Set(cv.messages.slice(0,8).map((m)=>String(m&&typeof m==='object'?(m.entity_type||m.type||m.kind||'sans_type'):typeof m).replace(/[^a-z_]/gi,'').slice(0,24)))].join(','));}
     const oppL=(Array.isArray(cv.opposite_users)?cv.opposite_users:[]).find((x)=>x&&typeof x==='object'&&idPersonneFavori(x)===body.recipientId);
     const login=oppL&&typeof oppL.login==='string'&&/^[\w.\-]{1,80}$/.test(oppL.login)?oppL.login:'';
-    // 5.455.8 : pas de transaction dans la réponse de la demande ⇒ celle de la CONVERSATION relue (la boîte de l'offre).
+    // 5.459.1 : pas de transaction dans la réponse de la demande ⇒ celle de la CONVERSATION relue (la boîte de l'offre).
     let txAutre=false,txDeConv=false;
     if(!tx&&offre&&!repriseMoitie){const t2=txDeConversationFavori(cv,body.itemId);txAutre=t2.autre;if(t2.tx){tx=t2.tx;txDeConv=true;noterDiag('favori_req_tx_conversation');}}
     // 4a. La transaction de la réponse, relue (comme Vintex) : le prix de CET article, maintenant.
@@ -22881,7 +22887,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       if(frein)return rep('refuse',t.status);
       const tr=t.ok?(t.json&&t.json.transaction||t.json):null;
       const artTx=tr&&typeof tr==='object'?String(tr.item_id||(tr.item&&tr.item.id)||(tr.offer&&tr.offer.item_id)||''):'';
-      // 5.455.8 (revue, défaut 1) : celle de la CONVERSATION (repli) n'est prise que PROUVÉE par sa relecture : CET article ET CETTE
+      // 5.459.1 (revue, défaut 1) : celle de la CONVERSATION (repli) n'est prise que PROUVÉE par sa relecture : CET article ET CETTE
       //    personne, tous deux lus. Sinon elle est écartée (une offre demandée ⇒ rien de plus ; sans offre, le message part).
       let txEcartee=false;
       const achTx=acheteurTransactionFavori(tr,uid);
@@ -22911,11 +22917,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(!versionV)return rep('refuse',400);
     // 4b. L'offre décidée (plancher, garde du prix) AVANT d'écrire quoi que ce soit.
     let op=null;
-    // 5.455.8 (revue, défaut 2) : TOUJOURS l'ordre de Vintex — l'offre, puis le message. Pas de transaction prouvée pour CET article
+    // 5.459.1 (revue, défaut 2) : TOUJOURS l'ordre de Vintex — l'offre, puis le message. Pas de transaction prouvée pour CET article
     //    ⇒ rien ne part (« offre_prix_inconnu », dit sur sa rangée, à refaire plus tard) : jamais un message qui annoncerait une offre
     //    jamais faite. Un envoi à moitié fait (l'offre déjà partie) garde SON offre : jamais une 2ᵉ.
     const offreIci=offre&&!repriseMoitie;
-    // 5.455.8 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte) ⇒ `aucunEnvoi` : le favori RESTE
+    // 5.459.1 (revue 2, défaut 4) : ni offre ni message partis (la conversation seule ouverte) ⇒ `aucunEnvoi` : le favori RESTE
     //    envoyable chez VRM (« Pas envoyé · la raison », « Envoyer »). Jamais sur une reprise (l'offre y est déjà partie).
     const repRien=(st,raison,txt)=>{const x=rep('refuse',st,raison);if(!repriseMoitie)x.json.aucunEnvoi=true;return x;};
     if(offreIci&&!tx){noterDiag('favori_offre_sans_transaction');return repRien(0,'offre_prix_inconnu');}
@@ -22928,7 +22934,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       const gpV=await gardePrixEcriture({sorte:'offre',site:'vinted',uid,id:String(body.itemId||''),prixC:Math.round(Number(op.prix)*100),actuelC:Math.round(Number(prixAnnonce)*100),mode:'auto'});
       if(!gpV.ok){noterDiag('favori_offre_garde');return rep('ignore',0,'offre_garde_prix');}
     }
-    // 5.455.8 (revue, défaut 3) : un envoi repris dit le prix de l'offre RÉELLEMENT faite (le registre du geste), jamais le prix affiché.
+    // 5.459.1 (revue, défaut 3) : un envoi repris dit le prix de l'offre RÉELLEMENT faite (le registre du geste), jamais le prix affiché.
     const pxFait=repriseMoitie?Number(((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).px)||null:null;
     const infosV={article:titre,prix:op?Number(op.prix):repriseMoitie?pxFait:prixAnnonce};
     if(prixRequisFavori(versionV.texte)&&!prixTexteFavori(infosV.prix))return rep('refuse',0,'offre_prix_inconnu');
@@ -22948,7 +22954,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
       noterDiag(faite?'favori_offre_ok':'favori_offre_refusee_'+o.status);
       if(faite||o.status>=500)await noterRegistreFavori(uid,body.itemId,body.recipientId,'o');   // 6b. faite (ou peut-être) : jamais une 2ᵉ
       if(faite)await noterFaitFavori(uid,body.notificationId,{o:Date.now(),px:Number(op.prix)});
-      // 5.455.8 : SA phrase de Vinted, sur la rangée — et TOUJOURS une raison, même sans phrase (404) : « l'offre n'a pas pu être faite (Vinted 404) ».
+      // 5.459.1 : SA phrase de Vinted, sur la rangée — et TOUJOURS une raison, même sans phrase (404) : « l'offre n'a pas pu être faite (Vinted 404) ».
       if(!faite&&(o.status>=400&&o.status<500||o.ok))await noterFaitFavori(uid,body.notificationId,{refus:messageRefusVinted(o.json)||'',refusStatut:Number(o.status)||0,refusAt:Date.now()});
       if(!faite)return o.status>=400&&o.status<500||o.ok?repRien(o.status,'offre_refusee'):rep('incertain',o.status,'offre_incertaine');
       attente=jeton;
@@ -22964,7 +22970,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     await noterRegistreFavori(uid,body.itemId,body.recipientId,'m');
     if(attente){await poserAttenteFavori(attente,null);_favorisAttenteIci.delete(attente);attente=null;}
     const r=await vintedPageFavori(acc,adresseMessagerieApi(acc.domain,`conversations/${uuid}/replies`),{content:texteV,is_personal_data_sharing_check_skipped:false,photo_temp_uuids:null});
-    if(r&&r.bailPerdu)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // 5.455.8 (revue 2) : rien n'est parti
+    if(r&&r.bailPerdu)await effacerRegistreFavori(uid,body.itemId,body.recipientId,'m');   // 5.459.1 (revue 2) : rien n'est parti
     {const f=fin(r);if(f)return f;}
     if(r.incertain||!r.status){await noterTexteRecent(uid,texteV);return rep('incertain',0,'reponse_inconnue');}
     if(r.ok){noterDiag('favori_req_envoye');variante=Number.isInteger(versionV.n)&&versionV.n>0?versionV.n:null;await noterFaitFavori(uid,body.notificationId,{m:Date.now(),...(variante?{v:variante}:{}),t:String(texteV||'').slice(0,160)});await noterVarianteDerniere(uid,'favori',variante);await noterChoixFavori(uid,body,uuid,versionV,!!op);await noterTexteRecent(uid,texteV);etape('confirmation');return rep('envoye',r.status);}
@@ -23293,7 +23299,7 @@ async function terminerFavoriServeur(uid, jeton, brut) {
 //    passent plus pour « incertain » ; deux Chrome sur le même compte attendent le bail de l'autre. Worker tué ⇒ plus de
 //    renouvellement ⇒ abandon au bout de 2 min, comme avant (jamais un renvoi).
 const BAIL_FAVORI_MS = 30000;
-// 5.455.8 (revue 2, défaut 3) : le bail est VÉRIFIÉ avant chaque écriture chez Vinted (`bailFavoriVivant`, lu par
+// 5.459.1 (revue 2, défaut 3) : le bail est VÉRIFIÉ avant chaque écriture chez Vinted (`bailFavoriVivant`, lu par
 //    `vintedPageFavori` et `interfaceVinted`) : un renouvellement REFUSÉ par VRM, ou aucun renouvellement réussi depuis 100 s (VRM
 //    abandonne à 120 s), ou 14 min passées (VRM borne à 15) ⇒ la tentative S'ARRÊTE avant sa prochaine écriture, « à vérifier » si
 //    quelque chose est déjà parti. Les bornes d'ici sont TOUJOURS plus courtes que celles de VRM : jamais une écriture après
@@ -23485,7 +23491,7 @@ async function favorisCarte(msg, sender) {
     }
     // 5.407 : seulement des favoris COCHABLES de l'aperçu montré de CE compte (encore en vente,
     // jamais contactés, destinataire prouvé), lu il y a moins de 30 min ; sinon rien ne part.
-    // 5.455.8 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu regardes les derniers favoris et tu envoies ») : une liste
+    // 5.459.1 (Julien, 28 nov. : « un envoi ne peut pas échouer […] tu regardes les derniers favoris et tu envoies ») : une liste
     //    gardée trop ancienne (ou effacée par l'envoi d'avant) ne REFUSE plus rien — elle est relue ICI, chez VRM, tout de suite ;
     //    seuls les favoris qui ne sont VRAIMENT plus à contacter (vendu, réservé, déjà contacté) sont écartés, et dits sur LEUR
     //    rangée (`ecartes`) ; les autres partent.
@@ -23505,7 +23511,7 @@ async function favorisCarte(msg, sender) {
     }
     if (horsLigne()) return refuse('hors-ligne', 'Pas de réseau : rien n’est parti.');
     if ((await toutArreteDepuis(null)) > 0) return refuse('tout-arrete', '« Tout arrêter » est posé : touche « Reprendre » d’abord. Rien n’est parti.');
-    // 5.455.8 : une file déjà en route sur CE compte ne refuse plus : la nouvelle sélection s'y AJOUTE (le serveur garde ce qui est
+    // 5.459.1 : une file déjà en route sur CE compte ne refuse plus : la nouvelle sélection s'y AJOUTE (le serveur garde ce qui est
     //    en vol, jamais deux fois la même personne pour le même article) ; une file d'un AUTRE compte garde son tour.
     const avant = await lireEtatFavorisCarte();
     if (avant && avant.actif && avant.uid !== o.uid) return refuse('deja', 'Des messages partent déjà sur un autre compte Vinted : attends la fin, puis renvoie.');
@@ -23520,7 +23526,7 @@ async function favorisCarte(msg, sender) {
     let plage = null;
     try { const cad = await cadenceCompte(o.uid); if (msg.rythme !== 'prudent' && cad.pauseMax > cad.pauseMin) plage = { min: cad.pauseMin * 1000, max: cad.pauseMax * 1000 }; } catch (_) { plage = null; }
     let r = await apiFavorisCarte(o.uid, 'lancer', { selection: sel, reglages: reglagesL, ...(ajout ? { ajouter: true } : {}), ...(msg.rythme === 'prudent' || msg.rythme === 'normal' ? { rythme: msg.rythme } : {}), ...(plage ? { plage } : {}) });
-    // 5.455.8 (revue, défaut 6) : ses réglages ont changé ailleurs (l'app, une autre fenêtre) ⇒ JAMAIS relancé avec des réglages
+    // 5.459.1 (revue, défaut 6) : ses réglages ont changé ailleurs (l'app, une autre fenêtre) ⇒ JAMAIS relancé avec des réglages
     //    qu'il n'a pas vus : l'aperçu est relu chez VRM et RENDU au panneau, qui montre le nouveau récapitulatif ; « Lancer » à nouveau.
     if (!r.ok && r.json && /réglages ont changé/.test(String(r.json.message || ''))) { const f2 = await apercuCarteFrais(o.uid); noterDiag('favori_lancer_reglages_changes'); if (ot && ot.tabId != null) await marquerOngletTravail(ot.tabId, 'Tes réglages ont changé : vérifie le récapitulatif, puis « Lancer ».'); return { ok: false, code: 'reglages_changes', raison: 'Tes réglages ont changé dans une autre fenêtre : vérifie le nouveau récapitulatif, puis touche « Lancer ». Rien n’est parti.', ...(f2.ok && f2.apercu ? { apercu: f2.apercu } : {}) }; }
     if (!r.ok || !r.json || !r.json.vue) return refuse('serveur', (r.json && r.json.message) || 'VRM n’a pas confirmé le lancement : rien n’est parti.');
@@ -25376,12 +25382,12 @@ function bilanPiloteFavoris(b0, uid, quoi, raison, t) {
 }
 const PILOTE_ECART_MS = [2 * 60000, 5 * 60000], PILOTE_RELECTURE_MS = 30 * 60000;
 let _piloteEnVol = false, _piloteMinuteur = null;
-// 5.455.8 : le prochain tour de l'agent à l'heure dite (≤ 5 min ; au-delà, le réveil de Chrome le porte).
+// 5.459.1 : le prochain tour de l'agent à l'heure dite (≤ 5 min ; au-delà, le réveil de Chrome le porte).
 function planifierPilote(ms) {
   try { if (_piloteMinuteur) clearTimeout(_piloteMinuteur); } catch (_) {}
   _piloteMinuteur = setTimeout(() => { _piloteMinuteur = null; sansRejet(piloteFavorisTick(), 'pilotefavoris'); }, Math.max(1000, Math.min(PILOTE_ECART_MS[1], Number(ms) || 0)));
 }
-// 5.455.8 — L'AGENT DES FAVORIS, VU DU PANNEAU (compte de l'onglet) : allumé (relu chez VRM), en pause (son toucher), envoyés
+// 5.459.1 — L'AGENT DES FAVORIS, VU DU PANNEAU (compte de l'onglet) : allumé (relu chez VRM), en pause (son toucher), envoyés
 //    aujourd'hui, prochain tour, dernier état, le journal. Lecture locale, aucune requête.
 async function agentFavorisPour(uid) {
   let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return null; }
@@ -25395,7 +25401,7 @@ async function agentFavorisGeste(msg, sender) {
   const o = await compteVintedDeLOnglet(sender);
   if (!o) return { ok: false, code: 'site', raison: 'Ouvre Vinted, connecté sur ton compte.' };
   if (!['pause', 'reprendre'].includes(String(msg && msg.quoi))) return { ok: false, code: 'inconnu' };
-  // 5.455.8 (revue) : la pause vit CHEZ VRM, par compte (tous ses Chrome la voient) ; ce navigateur en garde le reflet.
+  // 5.459.1 (revue) : la pause vit CHEZ VRM, par compte (tous ses Chrome la voient) ; ce navigateur en garde le reflet.
   const w = await apiFavorisCarte(o.uid, 'auto_pause', { pause: msg.quoi === 'pause' });
   if (!w.ok) return { ok: false, code: 'serveur', raison: (w.json && w.json.message) || 'VRM n’a pas enregistré la pause : rien n’a changé.' };
   try { const st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; st.pause = Object.assign({}, st.pause || {}); if (msg.quoi === 'pause') st.pause[o.uid] = Date.now(); else { delete st.pause[o.uid]; st.prochain = 0; } if (st.relu && st.relu[o.uid]) st.relu[o.uid].pause = msg.quoi === 'pause'; await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
@@ -25458,7 +25464,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (carte && carte.actif) return fin('occupe');
     const uid = await compteOngletPourAuto();
     if (!uid) return fin('onglet');
-    // 5.455.8 (Julien, 28 nov. : « un vrai agent autonome ») : « Pause » sur le panneau, par compte — rien ne part, l'interrupteur
+    // 5.459.1 (Julien, 28 nov. : « un vrai agent autonome ») : « Pause » sur le panneau, par compte — rien ne part, l'interrupteur
     //    reste allumé ; « Reprendre » le relance. (« Arrêter » éteint l'interrupteur chez VRM : `favorisAuto`.)
     // (revue) la pause est tenue CHEZ VRM (`auto_pause` ⇒ l'état « pause_agent » du tour) ; ce navigateur n'en garde que le reflet.
     st.relu = st.relu && typeof st.relu === 'object' ? st.relu : {};
@@ -25475,9 +25481,9 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     if (av && av.ms > 0) return fin('garde', { uid, quoi: av.quoi });
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
-    // 5.455.8 : l'heure que le SERVEUR donne (espacement 20–60 s, plafond de l'heure, pause de 24 h après un frein) devient le
+    // 5.459.1 : l'heure que le SERVEUR donne (espacement 20–60 s, plafond de l'heure, pause de 24 h après un frein) devient le
     //    prochain tour de l'agent — il repart seul à l'heure dite, sans attendre le réveil suivant de 2 à 5 min.
-    // 5.455.8 (revue 2, défaut 1) : un favori automatique déjà en file, rien en vol (une réservation ratée avant : réseau, accusé pas
+    // 5.459.1 (revue 2, défaut 1) : un favori automatique déjà en file, rien en vol (une réservation ratée avant : réseau, accusé pas
     //    rejoué, liste d'exclusion pas lue) ⇒ « a_reserver » : l'agent redemande `suivant` lui-même — jamais « occupé » pour toujours.
     const aReserver = !t.json.ajoute && t.json.etat === 'a_reserver' && !(Number(t.json.jusqua) > (Number(t.json.serveur) || maintenant));
     if (!t.json.ajoute && !aReserver) {
@@ -25498,12 +25504,12 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const res = x ? ((x.data && typeof x.data === 'object' && (x.data.json || x.data)) || x.json || {}) : {};
     const raison = String(res.raison || (x && x.code) || '').replace(/[^a-z_]/g, '').slice(0, 30);
     const envoye = !!(x && x.ok && res.resultat !== 'ignore');
-    // 5.455.8 : une ATTENTE de l'extension (plafond, discrétion, onglet…), rien d'écrit : le favori repart plus tard (le serveur
+    // 5.459.1 : une ATTENTE de l'extension (plafond, discrétion, onglet…), rien d'écrit : le favori repart plus tard (le serveur
     //    le remet en file) — ni « sauté » au bilan ni au journal ; le prochain tour demande aux gardes le vrai temps.
     if (!envoye && ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'].includes(raison)) { st.prochain = maintenant + 5000; planifierPilote(5000); return fin('attente_garde', { uid, raison }); }
     st.bilan = bilanPiloteFavoris(st.bilan, uid, envoye ? 'envoye' : 'saute', raison, maintenant);
     if (!envoye) { try { await noterJournal(uid, 'favori_auto_saute', { auto: true }); } catch (_) {} }
-    // 5.455.8 : LE JOURNAL de l'agent (par compte, 50 au plus) : l'heure, la personne, l'article, l'offre, le message parti —
+    // 5.459.1 : LE JOURNAL de l'agent (par compte, 50 au plus) : l'heure, la personne, l'article, l'offre, le message parti —
     //    lus de CE qui a été fait (le registre écrit au geste), jamais deviné.
     { const fa = (await faitsFavoris(uid))[String(tr.notificationId || '')] || {};
       st.journal = st.journal && typeof st.journal === 'object' ? st.journal : {};
@@ -25693,7 +25699,7 @@ async function tickFavorisCarte() {
         return;
       }
       const g = await apiFavorisCarte(st.uid, null);
-      // 5.455.8 : VRM injoignable ⇒ la file ATTEND et réessaie seule dans 20 s (rien n'est refusé, rien n'est perdu).
+      // 5.459.1 : VRM injoignable ⇒ la file ATTEND et réessaie seule dans 20 s (rien n'est refusé, rien n'est perdu).
       if (!g.ok || !g.json || !g.json.vue) { planifierFavorisCarte(20000); return attendre('vrm'); }
       if (g.json.carte) st.file = g.json.carte;
       { const jb = jobsDuLot(g.json.vue, st.sel); if (jb) st.jobs = jb; }
@@ -25731,7 +25737,7 @@ async function tickFavorisCarte() {
       if (s.json.carte) st.file = s.json.carte;
       if (s.json.vue) { const jb = jobsDuLot(s.json.vue, st.sel); if (jb) st.jobs = jb; }
       const t = s.json.travail;
-      // 5.455.8 : rien à prendre tout de suite (une tentative d'un autre Chrome se termine, ou son temps n'est pas venu) : la file
+      // 5.459.1 : rien à prendre tout de suite (une tentative d'un autre Chrome se termine, ou son temps n'est pas venu) : la file
       //    réessaie seule (avant : elle restait « en attente » jusqu'au réveil suivant, sans rien dire).
       if (!t || typeof t.jeton !== 'string') { st.attente = null; const r0 = (Number(s.json.vue && s.json.vue.prochain) || 0) - (Number(s.json.serveur) || Date.now()); await poserEtatFavorisCarte(st); if (s.json.vue && s.json.vue.active) planifierFavorisCarte(r0 > 1000 ? Math.min(r0 + 300, 25000) : 5000); return; }
       st.attente = null; st.prochain = null; st.quoi = ''; st.enCours = Date.now();
@@ -25864,7 +25870,7 @@ async function pauseFavori(quoi, uid) {
 //    compte, conversation, texte prêt, fin prévue — jamais dans la base). Si Chrome
 //    endort le service worker pendant l'attente, le réveil `vrm-offres` (1 min) la
 //    REPREND (`reprendreMessagesFavoris`) avec les mêmes vérifications ; trop
-//    tard (3 min après la fin prévue ; 10 min avant la 5.455.8) ⇒ rien ne part, c'est noté. Ce n'est PAS cette borne qui empêche
+//    tard (3 min après la fin prévue ; 10 min avant la 5.459.1) ⇒ rien ne part, c'est noté. Ce n'est PAS cette borne qui empêche
 //    le chevauchement avec le favori suivant (revue 3) : la reprise reprend le BAIL de sa tentative chez VRM avant tout, le tient
 //    jusqu'au bout, et le revérifie au moment de l'écriture — bail refusé ⇒ rien n'est écrit (« à vérifier »).
 const OFFRE_MESSAGE_S = [8, 20];
@@ -25957,7 +25963,7 @@ async function reprendreMessagesFavoris() {
       try {
         const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(e.uid));
         if (!acc) { await finir('refuse', 'compte_vinted_absent'); continue; }
-        // 5.455.8 (revue 3) : la reprise REPREND d'abord le bail de cette tentative chez VRM (`prolonger` avec SON jeton) : VRM ne
+        // 5.459.1 (revue 3) : la reprise REPREND d'abord le bail de cette tentative chez VRM (`prolonger` avec SON jeton) : VRM ne
         //    réserve aucun autre favori de ce compte tant que ce bail vit. Refusé (bail expiré, tentative déjà « à vérifier ») ⇒ RIEN
         //    n'est écrit, le message reste « à vérifier ». Ensuite le bail est tenu (renouvelé) jusqu'au bout, et revérifié au moment
         //    où l'écriture part (`bailFavoriVivant`, dans la file des requêtes) — après le temps d'écriture.
@@ -41838,6 +41844,322 @@ async function reprendreOffresAimesVc() {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// 5.459 (28 nov., Julien : « fais-le toi-même dans l'extension », « fais pareil que pour Vinted ») —
+// VESTIAIRE · J'AIME : UN MESSAGE (ET L'OFFRE FACULTATIVE) AUX PERSONNES QUI ONT AIMÉ, SUR SON CLIC
+// ══════════════════════════════════════════════════════════════════════════
+// Spécification MESURÉE : docs/passation/2026-11-28-vestiaire-favoris-protocole.md ; récit : 2026-11-28-vestiaire-favoris.md.
+// Bloc à part (aucune fonction Vinted modifiée ; il APPELLE les portes communes : discrétion, sécurité, plafonds, journal).
+//  · LIRE (`vcFavLire`) : la cloche relue PAR LA PAGE (vc-inject.js `lireClocheFav`), budget de LECTURE du compte ;
+//    les personnes rangées par `rangerVcAimes` (le registre d'avant, identité `{acheteur}-{produit}`) ; leur pseudo n'est
+//    qu'un libellé, gardé dans CE navigateur (`vrmVcFavPseudos`), jamais en base.
+//  · LA LISTE (`vcFavListe`) : les personnes des articles de CE compte (compte de l'onglet), l'article encore EN VENTE
+//    (`vc_listings`, statut lu), ni exclues (`vrm_crm_exclus`, site vestiaire — liste illisible ⇒ personne n'est cochable),
+//    ni déjà contactées (`vrmVcFavFaits`, `vrmVcAimesEcrits`, et le fil relu par la page avant d'écrire).
+//  · ENVOYER (`vcFavEnvoyer`, SON clic puis SA confirmation) : seulement des cochables de la liste lue il y a < 30 min ;
+//    une personne à la fois, 40–90 s au hasard entre deux (« Plus prudent » 2–4 min), jamais deux fois le même écart ;
+//    avant CHAQUE personne : Tout arrêter, vérification, pause 429/403, onglet sur CE compte, la porte des favoris
+//    (15/h), la sécurité du compte, les 50 actions/h (réserve 5 ; message + offre réservés d'avance), puis l'ordre à la
+//    page. « Une fois » posé AVANT l'envoi. Vérification, défi, 401/403/429 ⇒ arrêt (pause, sécurité). Journal.
+//  · L'OFFRE : % réglé du prix LU, remontée au plancher (prix mini, sinon achat + 10 % : `plancherPourGarde`), plancher
+//    pas su ⇒ pas d'offre ; la page la borne par minOffer/maxOffer de Vestiaire et ne la fait pas si une négociation existe ;
+//    un texte qui annonce l'offre (`annonceOffreFavori`, la règle de Vinted) ⇒ offre AVANT, message seulement si acceptée.
+const VCF_REGLAGES = 'vrmVcFavReglages', VCF_FAITS = 'vrmVcFavFaits', VCF_FILE = 'vrmVcFavFile', VCF_PSEUDOS = 'vrmVcFavPseudos', VCF_APERCU = 'vrmVcFavApercu';
+const VCF_ECART = 'vrmVcFavEcartDernier', VCF_VERSION = 'vrmVcFavVersionDerniere';
+const VCF_ECART_S = { normal: [40, 90], prudent: [120, 240] };
+const VCF_APERCU_MS = 30 * 60000, VCF_MAX_ENVOI = 200, VCF_VERSIONS_MAX = 8, VCF_TEXTE_MAX = 1000;
+const VCF_DEFAUT = { versions: ['Bonjour {pseudo}, merci d’avoir aimé {article} ! Il est toujours disponible, je reste là si tu as une question.'], offrePct: null, rythme: 'normal' };
+let _vcFavIci = false, _vcFavStop = false;
+const vcfLocal = async (cles) => { try { return await chrome.storage.local.get(cles); } catch (_) { return null; } };
+function reglagesVcFavDe(brut) {
+  const r = brut && typeof brut === 'object' ? brut : {};
+  const versions = (Array.isArray(r.versions) ? r.versions : VCF_DEFAUT.versions).map((t) => String(t == null ? '' : t).slice(0, VCF_TEXTE_MAX)).filter((t) => t.trim()).slice(0, VCF_VERSIONS_MAX);
+  const pct = Number(r.offrePct);
+  return { versions: versions.length ? versions : VCF_DEFAUT.versions.slice(), offrePct: Number.isInteger(pct) && pct >= 1 && pct <= 50 ? pct : null, rythme: r.rythme === 'prudent' ? 'prudent' : 'normal' };
+}
+async function reglagesVcFav(compte) {
+  const l = await vcfLocal(VCF_REGLAGES);
+  const c = l && l[VCF_REGLAGES] && typeof l[VCF_REGLAGES] === 'object' ? l[VCF_REGLAGES][String(compte)] : null;
+  return reglagesVcFavDe(c);
+}
+// Ce qui rendrait un message refusable (variable inconnue, {prix_offre} sans offre) : le code, sinon ''.
+function erreurTexteVcFav(t, offre) {
+  const s = String(t || '');
+  if (!s.trim()) return 'vide';
+  if (s.length > VCF_TEXTE_MAX) return 'long';
+  const vars = s.match(/\{[^{}]*\}/g) || [];
+  if (vars.some((v) => !/^\{(pseudo|article|prix|prix_offre)\}$/.test(v))) return 'variable';
+  if (/[{}]/.test(s.replace(/\{(pseudo|article|prix|prix_offre)\}/g, ''))) return 'accolade';
+  if (!offre && (/\{prix_offre\}/.test(s) || annonceOffreFavori(s))) return 'offre';
+  return '';
+}
+async function exclusVcFav() {
+  const r = await sbGet('app_data?id=eq.vrm_crm_exclus&select=l:data->liste');
+  if (r === null) return null;                                           // pas su ⇒ personne n'est cochable
+  const l = Array.isArray(r) && r[0] && Array.isArray(r[0].l) ? r[0].l : [];
+  return new Set(l.filter((e) => e && /^(vestiaire|vc)$/i.test(String(e.site || '')) && /^\d{3,15}$/.test(String(e.id || ''))).map((e) => String(e.id)));
+}
+async function annoncesVcFav() {
+  const rows = await sbGet('app_data?id=eq.vc_listings&select=items:data->items');
+  if (rows === null) return null;
+  return rows && rows[0] && rows[0].items && typeof rows[0].items === 'object' ? rows[0].items : {};
+}
+const ETAT_FAIT_VCF = { envoye: 'envoye', offre: 'envoye', deja: 'deja', bloque: 'bloque', incertain: 'incertain', envoi: 'incertain' };
+async function listeVcFav(compte) {
+  const l = await vcfLocal([VC_AIMES, VCF_FAITS, VCF_PSEUDOS, VC_AIMES_ECRITS, VCF_FILE]);
+  if (!l) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+  const [items, exclus] = await Promise.all([annoncesVcFav(), exclusVcFav()]);
+  if (items === null) return { ok: false, code: 'pas-su', raison: 'La base VRM n’a pas répondu : rien n’est montré (rien ne partira).' };
+  const aimes = l[VC_AIMES] || {}, faits = l[VCF_FAITS] || {}, pseudos = l[VCF_PSEUDOS] || {}, ecrits = l[VC_AIMES_ECRITS] || {};
+  const file = l[VCF_FILE] && typeof l[VCF_FILE] === 'object' ? l[VCF_FILE] : null;
+  const rangees = []; let sansArticle = 0;
+  for (const [p, par] of Object.entries(aimes)) {
+    if (!/^\d{3,15}$/.test(p) || !par || typeof par !== 'object') continue;
+    const it = items[p];
+    if (!it || typeof it !== 'object') { sansArticle += Object.keys(par).length; continue; }
+    if (String(it.compte || '') !== String(compte)) continue;             // l'article d'un autre compte : jamais montré ici
+    const prixC = centsPrixVc(it.prix);
+    const enVente = /^published$/i.test(String(it.statut || ''));
+    for (const k of Object.keys(par)) {
+      if (!/^\d{3,15}$/.test(k) || k === String(compte)) continue;
+      const cle = k + '-' + p, f = faits[cle];
+      let etat = 'nouveau', raison = '';
+      if (f && ETAT_FAIT_VCF[f.etat]) { etat = ETAT_FAIT_VCF[f.etat]; raison = String(f.raison || ''); }
+      else if (ecrits[p + '|' + k]) etat = 'deja';
+      else if (!enVente) etat = 'pas-en-vente';
+      else if (exclus === null) { etat = 'exclus-pas-su'; }
+      else if (exclus.has(k)) etat = 'exclu';
+      else if (prixC == null) etat = 'prix-pas-lu';
+      const ligne = file && file.suivi && file.suivi.lignes && file.suivi.lignes[cle];
+      if (etat === 'nouveau' && ligne && ligne.raison) raison = String(ligne.raison);
+      rangees.push({ cle, produit: p, acheteur: k, pseudo: String(pseudos[k] || '').slice(0, 40), at: Date.parse(par[k] || '') || null, titre: String(it.titre || '').slice(0, 120),
+        photo: /^https:\/\/images\.vestiairecollective\.com\//.test(String(it.photo || '')) ? String(it.photo) : '', prix: prixC == null ? null : prixC / 100, etat, raison, cochable: etat === 'nouveau', offreCents: f && f.offre ? Number(f.offre) || null : null, le: f ? Date.parse(f.at || '') || null : null });
+    }
+  }
+  rangees.sort((a, b) => (b.at || 0) - (a.at || 0));
+  const cochables = rangees.filter((x) => x.cochable).map((x) => x.cle);
+  try { await chrome.storage.local.set({ [VCF_APERCU]: { at: Date.now(), compte: String(compte), cochables: cochables.slice(0, 2000) } }); } catch (_) {}
+  const reglages = await reglagesVcFav(compte);
+  return { ok: true, compte: String(compte), rangees: rangees.slice(0, 1000), total: rangees.length, sansArticle, exclusPasSu: exclus === null, reglages, envoi: file ? suiviVcFav(file) : null, enCours: !!(file && Array.isArray(file.reste) && file.reste.length && !file.suivi.fin) };
+}
+const suiviVcFav = (f) => (f && f.suivi ? { n: f.suivi.n, faits: f.suivi.faits, sautes: f.suivi.sautes, fin: f.suivi.fin, raison: f.suivi.raison, prochain: f.reste && f.reste.length ? f.prochain : null, reste: f.reste ? f.reste.length : 0, enCours: f.suivi.enCours || '', lignes: f.suivi.lignes || {} } : null);
+async function lireFileVcFav() { const l = await vcfLocal(VCF_FILE); if (!l) return undefined; const v = l[VCF_FILE]; return v && typeof v === 'object' && !Array.isArray(v) ? v : null; }
+async function poserFileVcFav(f) { try { if (f) await chrome.storage.local.set({ [VCF_FILE]: f }); else await chrome.storage.local.remove(VCF_FILE); return true; } catch (_) { return false; } }
+async function noterFaitVcFav(cle, e) {
+  try { const o = (await chrome.storage.local.get(VCF_FAITS))[VCF_FAITS] || {}; if (e) o[cle] = Object.assign({ at: new Date().toISOString() }, e); else delete o[cle]; await chrome.storage.local.set({ [VCF_FAITS]: o }); return true; } catch (_) { return false; }
+}
+// Lire la cloche par la page (SON toucher « Relire ») : budget de lecture du compte, une page de 60 à la fois.
+async function lireClocheVcFav(compte) {
+  const ot = await ongletVestiaire(compte);
+  if (!ot.ok) return { ok: false, code: ot.code, raison: ot.raison };
+  { const rb = await secuRobotDit('vestiaire', compte); if (rb) return { ok: false, code: rb.code, raison: rb.error }; }
+  const pz = await pauseVc(); if (pz) return { ok: false, code: 'vc-pause', raison: `Vestiaire a demandé de ralentir (${pz.statut || 'refus'}) — rien n’est relu pour l’instant.` };
+  const lu = await compterLecture('vc:' + compte);
+  if (!lu || !lu.ok) return { ok: false, code: 'lectures', raison: `${LECTURES_MAX_HEURE} lectures sur ce compte Vestiaire cette heure-ci : réessaie plus tard.` };
+  let rep = null;
+  try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcFav', quoi: 'lire', compte: String(compte), pages: 5 }, { frameId: 0 }), 90000, null); } catch (_) { rep = null; }
+  if (!rep || rep.ok !== true) return { ok: false, code: 'muet', raison: 'L’onglet Vestiaire n’a pas répondu : recharge la page, puis réessaie.' };
+  const st = Number(rep.statut) || 0;
+  if (rep.defi || rep.erreur === 'verification') { await secuObserver('vestiaire', compte, { status: st || 403, defi: true, retryAfter: rep.ra || null }); await poserPauseVc(st || 403, rep.ra); return { ok: false, code: 'verification', raison: 'Vestiaire demande une vérification : fais-la sur la page, rien ne repart avant.' }; }
+  if (st === 429 || st === 403) { await poserPauseVc(st, rep.ra); return { ok: false, code: 'vc-pause', raison: `Vestiaire a refusé (${st}) — pause de 30 min.` }; }
+  const aimes = Array.isArray(rep.aimes) ? rep.aimes : [];
+  if (aimes.length) {
+    await rangerVcAimes({ aimes }, String(compte));
+    try { const o = (await chrome.storage.local.get(VCF_PSEUDOS))[VCF_PSEUDOS] || {}; for (const a of aimes) if (a.pseudo) o[a.acheteur] = a.pseudo; const ks = Object.keys(o); for (const k of ks.slice(0, Math.max(0, ks.length - 3000))) delete o[k]; await chrome.storage.local.set({ [VCF_PSEUDOS]: o }); } catch (_) {}
+  }
+  if (rep.etape !== 'fini') return { ok: false, code: rep.erreur || 'refus', raison: rep.erreur === 'entetes' ? 'Recharge une page Vestiaire (elle n’a encore rien demandé à Vestiaire), puis réessaie.' : rep.erreur === 'autre-compte' || rep.erreur === 'compte-pas-su' ? 'L’onglet n’est pas sur ce compte Vestiaire.' : `Vestiaire a répondu ${st || '—'} : la cloche n’est pas lue en entier.`, lus: aimes.length };
+  return { ok: true, lus: aimes.length, cartes: Number(rep.lues) || 0, complet: rep.complet === true };
+}
+async function enregistrerReglagesVcFav(compte, msg) {
+  const r = reglagesVcFavDe(msg && msg.reglages);
+  const err = r.versions.map((t) => erreurTexteVcFav(t, r.offrePct != null)).find(Boolean);
+  if (err) return { ok: false, code: 'texte', erreur: err };
+  try { const o = (await chrome.storage.local.get(VCF_REGLAGES))[VCF_REGLAGES] || {}; o[String(compte)] = r; await chrome.storage.local.set({ [VCF_REGLAGES]: o }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+  return { ok: true, reglages: r };
+}
+async function envoyerVcFav(compte, msg) {
+  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmer', raison: 'Rien n’est parti : confirme d’abord l’envoi.' };
+  const cles = (Array.isArray(msg.cles) ? msg.cles : []).map(String).filter((c) => /^\d{3,15}-\d{3,15}$/.test(c));
+  if (!cles.length || cles.length > VCF_MAX_ENVOI) return { ok: false, code: 'invalide', raison: 'Choisis entre 1 et 200 personnes.' };
+  if (_vcFavIci || _vcAimesIci || VC_REPONSE_EN_VOL) return { ok: false, code: 'en-cours', raison: 'Une autre action Vestiaire part en ce moment — une à la fois.' };
+  const f0 = await lireFileVcFav();
+  if (f0 === undefined) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+  if (f0 && Array.isArray(f0.reste) && f0.reste.length && !f0.suivi.fin) return { ok: false, code: 'en-cours', raison: 'Un envoi aux j’aime est déjà en cours sur Vestiaire.' };
+  const l = await vcfLocal(VCF_APERCU);
+  const ap = l && l[VCF_APERCU];
+  if (!ap || String(ap.compte) !== String(compte) || !(Date.now() - Number(ap.at) < VCF_APERCU_MS) || Date.now() < Number(ap.at)) return { ok: false, code: 'apercu', raison: 'La liste est trop ancienne : relis-la, puis choisis à nouveau.' };
+  const ok = new Set(Array.isArray(ap.cochables) ? ap.cochables : []);
+  if (cles.some((c) => !ok.has(c))) return { ok: false, code: 'apercu', raison: 'Une personne choisie n’est plus à contacter : relis la liste.' };
+  const reg = await reglagesVcFav(compte);
+  const err = reg.versions.map((t) => erreurTexteVcFav(t, reg.offrePct != null)).find(Boolean);
+  if (err) return { ok: false, code: 'texte', erreur: err, raison: 'Un message n’est pas valide : corrige-le dans les réglages.' };
+  const ot = await ongletVestiaire(compte);
+  if (!ot.ok) return { ok: false, code: ot.code, raison: ot.raison };
+  { const rb = await secuRobotDit('vestiaire', compte); if (rb) return { ok: false, code: rb.code, raison: rb.error }; }
+  { const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true }); if (p) return { ok: false, code: p.code, raison: p.error }; }
+  const f = { compte: String(compte), reste: Array.from(new Set(cles)), prochain: Date.now(), rythme: reg.rythme, suivi: { n: new Set(cles).size, faits: 0, sautes: 0, fin: '', raison: '', enCours: '', lignes: {}, at: Date.now() }, v: CODE_VERSION };
+  if (!(await poserFileVcFav(f))) return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE };
+  _vcFavStop = false;
+  deroulerVcFav().catch(() => {});
+  return { ok: true, n: f.suivi.n };
+}
+async function arreterVcFav() {
+  _vcFavStop = true;
+  const f = await lireFileVcFav();
+  if (f && f.suivi && !f.suivi.fin) { f.suivi.fin = 'arret'; f.suivi.raison = 'Arrêté par toi : la suite n’est pas partie.'; f.reste = []; await poserFileVcFav(f); }
+  return { ok: true };
+}
+// L'attente tenue par tranches, en revérifiant tout (Tout arrêter, vérification, pause, onglet, SON « Tout arrêter » ici).
+async function tenirAttenteVcFav(compte, jusqua) {
+  for (;;) {
+    if (_vcFavStop) return { ok: false, raison: 'Arrêté par toi : la suite n’est pas partie.' };
+    const non = await arretAvantOffreAimeVc(compte);
+    if (non) return { ok: false, raison: non };
+    const r = Number(jusqua) - Date.now();
+    if (!(r > 0)) return { ok: true };
+    await attendreVc(Math.min(FAVORI_ATTENTE_TRANCHE_MS, r));
+  }
+}
+const remplirVcFav = (t, x) => String(t).split('{pseudo}').join(x.pseudo || '').split('{article}').join(x.titre || '').split('{prix}').join(x.prix != null ? String(x.prix).replace('.', ',') + ' €' : '').replace(/\s+([,!?.])/g, '$1').replace(/ {2,}/g, ' ').trim();
+async function deroulerVcFav() {
+  if (_vcFavIci) return 0;
+  _vcFavIci = true;
+  let f = null, n = 0;
+  const poser = async () => { await poserFileVcFav(f); };
+  const finir = async (fin, raison) => { if (!f) return; f.suivi.fin = fin; f.suivi.enCours = ''; if (raison) f.suivi.raison = String(raison).slice(0, 300); f.reste = []; await poser(); };
+  const ligne = (cle, etat, raison) => { f.suivi.lignes[cle] = { etat, raison: String(raison || '').slice(0, 200), at: Date.now() }; };
+  try {
+    for (;;) {
+      f = await lireFileVcFav();
+      if (!f || !Array.isArray(f.reste) || !f.suivi || f.suivi.fin || !/^\d{3,15}$/.test(String(f.compte || ''))) { f = null; break; }
+      if (!f.reste.length) { await finir('fini', ''); break; }
+      if (Date.now() > Number(f.prochain) + FAVORI_ATTENTE_TROP_TARD_MS) { await finir('arret', "L'extension s'était arrêtée trop longtemps : la suite n'est pas partie."); break; }
+      const compte = String(f.compte), cle = String(f.reste[0]);
+      const [acheteur, produit] = cle.split('-');
+      const att = await tenirAttenteVcFav(compte, f.prochain);
+      if (!att.ok) { await finir('arret', att.raison); break; }
+      f.suivi.enCours = cle; await poser();
+      const avancer = async (etat, raison, sauter) => { ligne(cle, etat, raison); if (sauter) f.suivi.sautes++; f.reste = f.reste.slice(1); await poser(); };
+      // Une fois : déjà contacté (ce Chrome) ⇒ rien.
+      const lf = await vcfLocal([VCF_FAITS, VC_AIMES_ECRITS, VCF_PSEUDOS]);
+      if (!lf) { await finir('arret', RAISON_STOCKAGE); break; }
+      if ((lf[VCF_FAITS] || {})[cle] || (lf[VC_AIMES_ECRITS] || {})[produit + '|' + acheteur]) { await avancer('deja', 'Déjà contacté : rien n’est reparti.', true); continue; }
+      const [items, exclus] = await Promise.all([annoncesVcFav(), exclusVcFav()]);
+      if (items === null || exclus === null) { await finir('arret', 'La base VRM n’a pas répondu (article ou liste d’exclusion) : rien n’est parti.'); break; }
+      if (exclus.has(acheteur)) { await avancer('exclu', 'Dans ta liste d’exclusion : rien n’est parti.', true); continue; }
+      const it = items[produit];
+      const prixC = it ? centsPrixVc(it.prix) : null;
+      if (!it || String(it.compte || '') !== compte || !/^published$/i.test(String(it.statut || '')) || prixC == null) { await avancer('pas-en-vente', 'L’article n’est plus en vente (ou son prix n’est pas lu) : rien n’est parti.', true); continue; }
+      const reg = await reglagesVcFav(compte);
+      // L'offre : % réglé, remontée au plancher ; plancher pas su ⇒ pas d'offre.
+      let offre = null, sansOffre = '';
+      if (reg.offrePct != null) {
+        const voulue = Math.floor(prixC * (100 - reg.offrePct) / 100);
+        const pl = await plancherPourGarde('vestiaire', produit);
+        if (pl === undefined) sansOffre = 'plancher-pas-su';
+        else if (voulue < 100 || voulue >= prixC) sansOffre = 'offre-au-prix';
+        else {
+          const plC = pl && Number.isInteger(pl.c) ? pl.c : null;
+          if (plC != null && plC >= prixC) sansOffre = 'offre-au-prix';
+          else offre = { prixCents: prixC, voulueCents: voulue, plancherCents: plC };
+        }
+      }
+      // Le texte : une version au hasard, jamais deux fois de suite la même (s'il en a plusieurs).
+      const iv = reg.versions.length > 1 ? await tirerSansRepeter(VCF_VERSION, 0, reg.versions.length - 1) : 0;
+      const pseudo = String((lf[VCF_PSEUDOS] || {})[acheteur] || '');
+      const modele = remplirVcFav(reg.versions[iv] || reg.versions[0], { pseudo, titre: String(it.titre || '').slice(0, 80), prix: prixC / 100 });
+      const annonce = /\{prix_offre\}/.test(modele) || annonceOffreFavori(modele);
+      if (annonce && !offre) { await avancer('sans-offre', 'Ton message annonce une offre, mais l’offre ne peut pas partir (plancher pas su) : rien n’est parti.', true); continue; }
+      if (offre) offre.avant = annonce;
+      const ot = await ongletVestiaire(compte);
+      if (!ot.ok) { await finir('arret', ot.raison); break; }
+      const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true });
+      if (p) { await finir('arret', p.error); break; }
+      const sg = await secuGeste('vestiaire', compte, 'favori', 'serie');
+      if (sg) { await finir('arret', sg.error || 'sécurité du compte'); break; }
+      const nAct = offre ? 2 : 1;
+      const cpt = await compterAction('vc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES, nAct);
+      if (!cpt.ok) { await finir('arret', cpt.code === 'stockage' ? RAISON_STOCKAGE : `Déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci : la suite attend.`); break; }
+      const depuis = Number(cpt.at) || (Date.now() - 5);
+      await noterGesteAuto('vc:' + compte, 'favori');
+      if (!(await noterFaitVcFav(cle, { etat: 'envoi' }))) { await rendreActions('vc:' + compte, depuis, nAct); await finir('arret', RAISON_STOCKAGE); break; }
+      const s = await tirerSansRepeter(VCF_ECART, ...(VCF_ECART_S[f.rythme] || VCF_ECART_S.normal));
+      try { if (Array.isArray(globalThis.__vrmPausesVues)) globalThis.__vrmPausesVues.push(['vcfav:ecart', s * 1000]); } catch (_) {}
+      let rep = null;
+      try { rep = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcFav', quoi: 'envoi', compte, produit, acheteur, texte: modele, offre, delaiMessageMs: tirerEntre(7000, 12000), delaiOffreMs: tirerEntre(3400, 6000) }, { frameId: 0 }), 150000, null); } catch (_) { rep = null; }
+      f = (await lireFileVcFav()) || f;
+      if (f.suivi.fin) { f.reste = []; await poser(); break; }   // SON « Tout arrêter » pendant l'envoi : la suite ne part pas
+      f.prochain = Date.now() + s * 1000;
+      if (!rep || rep.ok !== true) { noterDiag('vc_fav_muet'); await noterFaitVcFav(cle, { etat: 'incertain', raison: 'L’onglet n’a pas répondu' }); await avancer('incertain', 'L’onglet Vestiaire n’a pas répondu : regarde la conversation avant de recommencer.'); await finir('arret', 'L’onglet Vestiaire n’a pas répondu : regarde sur Vestiaire avant de recommencer.'); break; }
+      const st = Number(rep.statut) || 0;
+      const offreFaite = rep.offre && rep.offre.cents ? rep.offre : null;
+      const utilisees = (rep.message === true ? 1 : 0) + (offreFaite ? 1 : 0);
+      if (utilisees < nAct) await rendreActions('vc:' + compte, depuis, nAct - utilisees);
+      noterDiag('vc_fav_' + (rep.etape || 'x') + '_' + st);
+      if (rep.defi || rep.erreur === 'verification' || st === 401 || st === 403 || st === 429 || rep.erreur === 'reseau') {
+        const robot = await secuObserver('vestiaire', compte, { status: st || 403, defi: rep.defi === true || rep.erreur === 'verification', retryAfter: rep.ra || null }) === 'robot';
+        if (robot || st === 403 || st === 429 || rep.defi) await poserPauseVc(st || 403, rep.ra);
+        if (rep.message === true || offreFaite) { await noterFaitVcFav(cle, { etat: rep.message === true ? 'envoye' : 'offre', offre: offreFaite ? offreFaite.cents : null }); }
+        else if (rep.erreur === 'reseau') await noterFaitVcFav(cle, { etat: 'incertain', raison: 'réseau coupé' });
+        else await noterFaitVcFav(cle, null);
+        const r = rep.defi || rep.erreur === 'verification' ? 'Vestiaire demande une vérification : fais-la sur la page, rien ne repart avant.' : st === 401 ? 'Tu n’es plus connecté sur Vestiaire : reconnecte-toi, rien d’autre n’est parti.' : rep.erreur === 'reseau' ? 'Le réseau a coupé : regarde la conversation sur Vestiaire avant de recommencer.' : `Vestiaire a refusé (${st}) — pause de 30 min.`;
+        if (rep.message === true) { n++; f.suivi.faits++; await noterJournal('vc:' + compte, 'favori', {}); }
+        await avancer(rep.message === true ? 'envoye' : 'arret', r); await finir('arret', r); break;
+      }
+      if (rep.saute === 'deja') { await noterFaitVcFav(cle, { etat: 'deja' }); await avancer('deja', 'Tu lui as déjà écrit sur Vestiaire : rien n’est reparti.', true); continue; }
+      if (rep.saute === 'bloque') { await noterFaitVcFav(cle, { etat: 'bloque' }); await avancer('bloque', 'Conversation bloquée sur Vestiaire : rien n’est parti.', true); continue; }
+      if (rep.etape === 'fini' && rep.message === true) {
+        await noterFaitVcFav(cle, { etat: 'envoye', offre: offreFaite && offreFaite.confirme ? offreFaite.cents : null });
+        n++; f.suivi.faits++;
+        await noterJournal('vc:' + compte, 'favori', offreFaite ? { p: offreFaite.cents / 100 } : {});
+        await avancer('envoye', offreFaite ? `Message et offre à ${offreFaite.cents / 100} € envoyés.` : rep.sauteOffre ? `Message envoyé ; offre pas faite (${rep.sauteOffre}).` : sansOffre ? `Message envoyé ; offre pas faite (${sansOffre}).` : '');
+        continue;
+      }
+      if (rep.etape === 'offre' && rep.saute) {
+        // L'offre annoncée n'a pas pu partir : le message ne part pas non plus (rien d'écrit chez elle, sauf une offre pas confirmée).
+        if (offreFaite) await noterFaitVcFav(cle, { etat: 'incertain', raison: 'offre pas confirmée', offre: offreFaite.cents }); else await noterFaitVcFav(cle, null);
+        await avancer(offreFaite ? 'incertain' : 'sans-offre', `Offre pas faite (${rep.saute}) : ton message l’annonce, il n’est pas parti.`, true); continue;
+      }
+      if (rep.etape === 'fini' || rep.etape === 'message') {
+        await noterFaitVcFav(cle, { etat: 'incertain', raison: 'message pas confirmé' });
+        await avancer('incertain', 'Vestiaire n’a pas confirmé le message : regarde la conversation avant de recommencer.');
+        await finir('arret', 'Un message n’a pas été confirmé par Vestiaire : regarde la conversation avant de recommencer.'); break;
+      }
+      // Rien n'est parti (en-têtes, Stream jamais vu, autre compte, conversation inconnue…) : la raison est dite, la série s'arrête.
+      await noterFaitVcFav(cle, null);
+      const R = { entetes: 'Recharge une page Vestiaire, puis réessaie (rien n’est parti).', 'stream-pas-vu': 'Ouvre tes messages Vestiaire dans cet onglet (VRM écrit par la messagerie que la page a ouverte), puis réessaie — rien n’est parti.', 'autre-compte': 'L’onglet Vestiaire n’est plus sur ce compte : rien n’est parti.', 'compte-pas-su': 'Le compte de l’onglet n’est pas reconnu : recharge la page, rien n’est parti.' };
+      const r = R[rep.erreur] || `Rien n’est parti (${rep.erreur || rep.etape || 'refus'}${st ? ' ' + st : ''}).`;
+      await avancer('arret', r); await finir('arret', r); break;
+    }
+  } catch (_) { try { await finir('arret', 'Interrompu : la suite n’est pas partie.'); } catch (_e) {} }
+  finally { _vcFavIci = false; }
+  return n;
+}
+async function reprendreVcFav() {
+  if (_vcFavIci) return 0;
+  const f = await lireFileVcFav();
+  if (!f || !Array.isArray(f.reste) || !f.reste.length || f.suivi.fin) return 0;
+  return deroulerVcFav();
+}
+// Le panneau (onglet vestiairecollective.com) : compte de L'ONGLET seulement.
+async function vcFavPanneau(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre || plateformeDe(o.url) !== 'vestiaire') return { ok: false, code: 'origine', raison: 'Les j’aime Vestiaire se voient depuis l’onglet vestiairecollective.com.' };
+  const oc = await compteOngletCapte(o.url, sender && sender.tab ? sender.tab.id : null);
+  const compte = oc && oc.id ? String(oc.id) : '';
+  if (!/^\d{3,15}$/.test(compte)) return { ok: false, code: 'compte', raison: 'Le compte de cet onglet n’est pas reconnu : recharge la page Vestiaire.' };
+  const a = String((msg && msg.action) || '');
+  if (a === 'vcFavListe') { reprendreVcFav().catch(() => {}); return listeVcFav(compte); }
+  if (a === 'vcFavLire') return lireClocheVcFav(compte);
+  if (a === 'vcFavReglages') return enregistrerReglagesVcFav(compte, msg);
+  if (a === 'vcFavEnvoyer') return envoyerVcFav(compte, msg);
+  if (a === 'vcFavArreter') return arreterVcFav();
+  if (a === 'vcFavEtat') { const f = await lireFileVcFav(); return { ok: true, envoi: f ? suiviVcFav(f) : null }; }
+  return { ok: false, code: 'invalide' };
+}
+// Un worker neuf reprend la file au réveil d'une minute (l'heure prévue dépassée de 10 min ⇒ rien ne part, dit).
+try { chrome.alarms.onAlarm.addListener((al) => { if (al && al.name === 'vrm-offres') reprendreVcFav().catch(() => {}); }); } catch (_) {}
+
+// ══════════════════════════════════════════════════════════════════════════
 // VESTIAIRE : BAISSER UN PRIX, SUR SON CLIC (11 novembre, 5.364)
 // ══════════════════════════════════════════════════════════════════════════
 // Julien : « baisser le prix en série sur Vestiaire, sur mon clic, prix lu avant
@@ -42248,11 +42570,35 @@ async function interessesLbcPanneau(msg, sender) {
   try { const o = await chrome.storage.local.get([LBC_INTERESSES_FAITS, LBC_UI, LBC_INTERESSES_FILE]); faits = o[LBC_INTERESSES_FAITS] || {}; rec = (o[LBC_UI] || {}).message || null; file = o[LBC_INTERESSES_FILE] || null; } catch (_) {}   // 5.416 : l'INTERFACE apprise, plus une recette
   const liste = interessesLbcDe(fils, { compte, annonce: /^\d{6,12}$/.test(String((msg && msg.annonce) || '')) ? String(msg.annonce) : '' })
     .map((x) => Object.assign(x, { dejaEcrit: !!faits[x.annonce + '|' + x.conv] }));
+  { const exL = await exclusLbcInteresses(); for (const x of liste) { const e = exL === null ? 'pas-su' : exclusionLbc(x.conv, exL); if (e) x.exclu = e; } }   // 5.459 : la liste d'exclusion, dite sur la rangée
   const parAnnonce = {};
   for (const x of liste) { const e = parAnnonce[x.annonce] = parAnnonce[x.annonce] || { annonce: x.annonce, n: 0, aEcrire: 0, attendent: 0, dernierAt: '' }; e.n++; if (!x.dejaEcrit) e.aEcrire++; if (x.attendTaReponse) e.attendent++; if (x.dernierAt > e.dernierAt) e.dernierAt = x.dernierAt; }
   const sansAnnonce = fils.filter((f) => Number(f.deLuiN) >= 1 && !/^\d{6,12}$/.test(String(f.annonce || ''))).length;
   return { ok: true, compte, liste, annonces: Object.values(parAnnonce), sansAnnonce, appris: !!(rec && rec.champ && rec.envoi && adresseUiLbc(rec, { conv: 'x1y2z3' })),
     serie: file && file.suivi ? Object.assign({}, file.suivi, { reste: Array.isArray(file.reste) ? file.reste.length : 0 }) : null, parToucher: INTERESSES_PAR_TOUCHER, ecartS: INTERESSES_ECART_S.slice() };
+}
+// 5.459 (28 nov., Julien) — LA LISTE D'EXCLUSION (`vrm_crm_exclus`, site leboncoin) AUSSI POUR « LEUR ÉCRIRE ».
+// Identité : l'identifiant de profil Leboncoin de la personne d'UNE conversation, lu par la page sur les messages du fil
+// (l'auteur unique qui n'est pas toi, lbc-inject.js `partenaireFilLbc`), gardé dans CE navigateur seulement
+// (`vrmLbcPartenaires`, jamais en base). Liste illisible ⇒ rien ne part ; une personne pas identifiée alors que la liste
+// porte des comptes Leboncoin ⇒ pas écrite (pas su ≠ pas exclue). Dit sur la rangée.
+const LBC_PARTENAIRES = 'vrmLbcPartenaires';
+async function noterPartenaireLbc(conv, id) {
+  if (!/^[\w-]{3,64}$/.test(String(conv || '')) || !/^[0-9a-z_-]{6,64}$/i.test(String(id || ''))) return;
+  try { const o = (await chrome.storage.local.get(LBC_PARTENAIRES))[LBC_PARTENAIRES] || {}; if (o[conv] === String(id).toLowerCase()) return; o[conv] = String(id).toLowerCase(); const ks = Object.keys(o); for (const k of ks.slice(0, Math.max(0, ks.length - 5000))) delete o[k]; await chrome.storage.local.set({ [LBC_PARTENAIRES]: o }); } catch (_) {}
+}
+async function exclusLbcInteresses() {
+  const r = await sbGet('app_data?id=eq.vrm_crm_exclus&select=l:data->liste');
+  if (r === null) return null;
+  const l = Array.isArray(r) && r[0] && Array.isArray(r[0].l) ? r[0].l : [];
+  let partenaires = {}; try { partenaires = (await chrome.storage.local.get(LBC_PARTENAIRES))[LBC_PARTENAIRES] || {}; } catch (_) { return null; }
+  return { exclus: new Set(l.filter((e) => e && String(e.site || '') === 'leboncoin' && /^[0-9a-z_-]{1,64}$/i.test(String(e.id || ''))).map((e) => String(e.id).toLowerCase())), partenaires };
+}
+// '' (écrivable) · 'exclu' · 'pas-identifie' (la liste porte des comptes Leboncoin, la personne n'est pas identifiée).
+function exclusionLbc(conv, ex) {
+  if (!ex.exclus.size) return '';
+  const p = ex.partenaires[conv];
+  return !p ? 'pas-identifie' : ex.exclus.has(p) ? 'exclu' : '';
 }
 // Un « non » avant un message de la série : la raison dite, sinon ''.
 async function arretAvantMessageLbc(compte) {
@@ -42311,6 +42657,11 @@ async function ecrireInteressesLbc(msg, sender) {
   if (horsListe.length) return { accepte: false, code: 'pas-interesse', n: horsListe.length, raison: `${horsListe.length === 1 ? 'une personne choisie n’a' : horsListe.length + ' personnes choisies n’ont'} pas écrit pour cette annonce sur ce compte — VRM n’écrit qu’aux personnes qui t’ont écrit ; rien n’est parti` };
   const aEcrire = voulues.filter((c) => !faits[annonce + '|' + c]);
   if (!aEcrire.length) return { accepte: false, code: 'personne', raison: "VRM a déjà écrit à ces personnes pour cette annonce — rien n'est reparti" };
+  // 5.459 : un acheteur exclu (ou pas identifié alors que ta liste porte des comptes Leboncoin) n'est jamais écrit.
+  { const exL = await exclusLbcInteresses();
+    if (exL === null) return { accepte: false, code: 'exclus-pas-su', raison: "ta liste d'exclusion n'a pas pu être lue — rien n'est parti" };
+    const ex = aEcrire.filter((c) => exclusionLbc(c, exL));
+    if (ex.length) return { accepte: false, code: 'exclu', n: ex.length, raison: `${ex.length === 1 ? 'une personne choisie est' : ex.length + ' personnes choisies sont'} dans ta liste d'exclusion (ou pas identifiées) — rien n'est parti` }; }
   { const p = await porteDiscretion('lbc:' + compte, 'favori'); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
   const o = await ongletLbcDuCompte(compte);
   if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "l'onglet leboncoin.fr de ce compte n'est plus là — rien n'est parti" };
@@ -42338,6 +42689,10 @@ async function deroulerInteressesLbc() {
       const fils = await filsLbcDuCompte(compte);
       if (fils === null) { await finir('arret', "la base VRM n'a pas répondu — la suite n'est pas partie"); break; }
       if (!interessesLbcDe(fils, { compte, annonce }).some((x) => x.conv === conv)) { f.reste = f.reste.slice(1); await poserFileInteressesLbc(f); continue; }
+      // 5.459 : la liste d'exclusion relue AVANT chaque message (illisible ⇒ arrêt ; exclu ⇒ sauté, jamais écrit).
+      { const exL = await exclusLbcInteresses();
+        if (exL === null) { await finir('arret', "ta liste d'exclusion n'a pas pu être lue — la suite n'est pas partie"); break; }
+        if (exclusionLbc(conv, exL)) { f.reste = f.reste.slice(1); await poserFileInteressesLbc(f); continue; } }
       const p = await porteDiscretion('lbc:' + compte, 'favori');
       if (p) { await finir('arret', p.error); break; }
       // « Une fois » : posé AVANT l'envoi (un worker tué au milieu ne renverra pas).

@@ -203,7 +203,7 @@ const etapes = async (pg) => {
   const vu = [];
   let e = await lire(); vu.push(e);
   for (let i = 0; i < 4 && e.k != null && e.k < 4 && e.suivant; i++) { await clic(pg, '.fav6-feuille [data-fav-etape-suivant]'); await pg.waitForTimeout(500); e = await lire(); vu.push(e); }
-  // 5.455.8 (Julien, 28 nov.) : « Envoyer » ouvre DIRECTEMENT le récapitulatif (étape 4 : taux, message, rythme, « Lancer ») ;
+  // 5.459.1 (Julien, 28 nov.) : « Envoyer » ouvre DIRECTEMENT le récapitulatif (étape 4 : taux, message, rythme, « Lancer ») ;
   //    le taux et le message se lisent là quand les étapes 2 et 3 ne sont pas traversées.
   return { vu, fin: e, taux: (vu.find((x) => x.k === 2) || vu.find((x) => x.k === 4) || {}).taux, msg: (vu.find((x) => x.k === 3) || vu.find((x) => x.k === 4) || {}).msg || '', partis: Math.max(...vu.map((x) => x.partis)) };
 };
@@ -317,7 +317,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       let a = await lireF(t2.pg);
       dit(a.coches.join(',') === 'f0,f1' && a.bas && a.bas.n === '2', `${T} : cocher la case, puis toucher la rangée entière : 2 cochés`, JSON.stringify({ c: a.coches, b: a.bas }));
       await clic(t2.pg, '[data-fav-envoyer]'); await etapes(t2.pg); await clic(t2.pg, '.fav6-feuille [data-fav-lancer]'); await t2.pg.waitForTimeout(300); a = await lireF(t2.pg);
-      // 5.455.8 : le refus se dit SUR la rangée, qui reste envoyable (« Pas encore contacté » + la raison, « Envoyer »).
+      // 5.459.1 : le refus se dit SUR la rangée, qui reste envoyable (« Pas encore contacté » + la raison, « Envoyer »).
       dit(!a.feuille && /^nouveau\|Pas encore contacté\|Ces destinataires ont déjà été préparés/.test(a.etats.f0) && /^nouveau\|Pas encore contacté\|Ces destinataires/.test(a.etats.f1) && /^nouveau\|/.test(a.etats.f5) && /déjà été préparés/.test(a.erreur), `${T} : refus du serveur ⇒ dit SUR les deux rangées (et en haut), la feuille fermée, les autres intactes`, JSON.stringify({ f0: a.etats.f0, f5: a.etats.f5, e: a.erreur, fe: a.feuille }));
       await cap(t2.pg, N('5-refus'));
       await clic(t2.pg, '[data-fav6-reglages]'); a = await lireF(t2.pg);
@@ -352,7 +352,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       await cap(t.pg, N('2-remplacer'));
       await clic(t.pg, '[data-fav-envoyer]'); await etapes(t.pg); await clic(t.pg, '.fav6-feuille [data-fav-lancer]'); await t.pg.waitForTimeout(300); a = await lireF(t.pg);
       const L = a.envoyes[0] || {};
-      // 5.455.8 : plus de `remplacer` — la sélection s'AJOUTE à la file restée active (jamais deux fois la même personne).
+      // 5.459.1 : plus de `remplacer` — la sélection s'AJOUTE à la file restée active (jamais deux fois la même personne).
       dit(a.envoyes.length === 1 && L.remplacer !== true && L.confirme === true && L.selection.slice().sort().join(',') === 'n0,n31', `${T} : « Confirmer l’envoi » ⇒ \`lancer\` des 2 favoris, sans annuler l’ancienne file (ils s’y ajoutent)`, JSON.stringify(L).slice(0, 240));
     });
     await t.ctx.close();
