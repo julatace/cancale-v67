@@ -31,6 +31,8 @@ const MUTATIONS = {
   ordre: ['src/facturx/cii.js', "        ${adresseXml(av)}\n", "        ${adresseXml(av)}\n        <ram:SpecifiedLegalOrganization><ram:ID>X</ram:ID></ram:SpecifiedLegalOrganization>\n"],
   polices: ['src/facturx/pdfa.js', "  if (polices && polices.regulier) doc.context.assign(polices.regulier.ref, policeTrueType(doc, PL, reg, 'LiberationSans').dict);\n", ''],
   outputIntent: ['src/facturx/pdfa.js', "  doc.catalog.set(PDFName.of('OutputIntents'), doc.context.obj([doc.context.register(oi)]));\n", ''],
+  lectureMontant: ['src/facturx/lire.js', "r.ttc = centimes(valeur(som, 'GrandTotalAmount'));", "r.ttc = centimes(valeur(som, 'LineTotalAmount')) || 0;"],
+  propositionUnique: ['src/facturx/lire.js', "etat: c.length === 1 ? 'unique'", "etat: c.length >= 1 ? 'unique'"],
   pays: ['src/facturx/cii.js', "    else if (L.length >= 3) return { erreur: `pays « ${L[L.length - 1]} » pas reconnu` };\n", ''],
   marge: ['src/facturx/cii.js', "const tva = regime === 'normal' ? Math.abs(T.tva) : 0;", "const tva = regime === 'normal' ? Math.abs(T.tva) : Math.round(Math.abs(T.ht) / 6);"],
 };
@@ -54,7 +56,7 @@ async function charger(tmp, mutation) {
     fs.writeFileSync(p, s.replace(a, b));
   }
   const imp = (f) => import(pathToFileURL(path.join(tmp, f)).href);
-  return { regle: await imp('src/facturePro/regle.js'), pdf: await imp('src/facturePro/pdf.js'), cii: await imp('src/facturx/cii.js'), fe: await imp('src/facturationElectronique.js') };
+  return { regle: await imp('src/facturePro/regle.js'), pdf: await imp('src/facturePro/pdf.js'), cii: await imp('src/facturx/cii.js'), fe: await imp('src/facturationElectronique.js'), lire: await imp('src/facturx/lire.js') };
 }
 
 // Le XML embarqué, relu dans le PDF par pdf-lib (Names → EmbeddedFiles), et /AF.
@@ -102,7 +104,8 @@ async function run(mutation) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-facturx-'));
   const ko = [], nonVerifie = new Set();
   const dit = (ok, m) => { if (!ok) ko.push(m); };
-  const { regle, pdf, cii, fe } = await charger(tmp, mutation);
+  const { regle, pdf, cii, fe, lire } = await charger(tmp, mutation);
+  const pdfsRecus = {};
   const cfg = (r) => ({ nom: 'Jean Exemple', forme: 'EI', siret: '73282932000074', adresse: '1 rue de l’Essai', codePostal: '35000', ville: 'Rennes', tva_regime: r, tva_taux: 20, tva: 'FR44732829320', email: 'vendeur@example.com' });
   const vente = (o = {}) => ({ acheteur: { nom: 'Marie Testeuse', adresse: '2 avenue Imaginaire\n75011 Paris', email: 'acheteuse@example.com' }, designation: 'Baskets inventées taille 42 – état neuf', centimes: 4590, venteLe: '2026-11-20T10:00:00Z', reference: '999000111', plateforme: 'Vinted', ...o });
   const cas = [
@@ -126,7 +129,7 @@ async function run(mutation) {
     const r1 = verifierXsd(fx, 'EN 16931'); if (r1 === null) nonVerifie.add('XSD'); else dit(!r1, `X2 ${nom} : XSD — ${r1}`);
     const r2 = verifierSchematron(fx, tmp); if (r2 === null) nonVerifie.add('schématron'); else dit(!r2, `X3 ${nom} : schématron — ${r2}`);
     const oct = await pdf.pdfFacture(c);
-    const fp = path.join(tmp, nom + '.pdf'); fs.writeFileSync(fp, oct);
+    const fp = path.join(tmp, nom + '.pdf'); fs.writeFileSync(fp, oct); pdfsRecus[nom] = oct;
     const emb = await xmlEmbarque(oct);
     dit(emb && emb.xml === x.xml, `X1 ${nom} : XML embarqué absent ou différent`);
     dit(emb && emb.relation === '/Alternative' && emb.af, `X1 ${nom} : relation Alternative / AF`);
@@ -150,6 +153,26 @@ async function run(mutation) {
   const fxV = path.join(tmp, 'vente.xml'); fs.writeFileSync(fxV, fe.xmlFacturX(f, vend));
   const rv = verifierXsd(fxV, 'BASIC WL'); if (rv === null) nonVerifie.add('XSD'); else dit(!rv, `X2 vente : XSD BASIC WL — ${rv}`);
   const rp = verifierPdfA(fpV); if (rp === null) nonVerifie.add('veraPDF'); else dit(!rp, `X4 vente : PDF/A-3B — ${rp}`);
+  // ── RÉCEPTION (F1–F4) : une facture fournisseur déposée ─────────────────────
+  // F1. un Factur-X (PDF) est relu : numéro, date, fournisseur, SIREN, total, lignes ;
+  const rf = await lire.lireFactureRecue(pdfsRecus.tva20 || new Uint8Array(), 'f.pdf');
+  dit(rf.ok && rf.numero === 'FA-2026-0003' && rf.date === '2026-11-21' && rf.fournisseur.nom === 'Jean Exemple EI' && rf.fournisseur.siren === '732829320' && rf.ttc === 9999 && rf.tva === 1666 && rf.lignes.length === 1 && rf.aVerifier.length === 0, `F1 Factur-X relu : ${JSON.stringify(rf).slice(0, 200)}`);
+  const ra = await lire.lireFactureRecue(pdfsRecus.avoir || new Uint8Array(), 'a.pdf');
+  dit(ra.ok && ra.type === 'avoir', 'F1 un avoir se lit « avoir »');
+  // F2. un UBL inventé ;
+  const ubl = `<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"><cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID><cbc:ID>INV-42</cbc:ID><cbc:IssueDate>2026-11-12</cbc:IssueDate><cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode><cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>Grossiste Fictif</cbc:Name></cac:PartyName><cac:PartyTaxScheme><cbc:CompanyID>FR00123456789</cbc:CompanyID></cac:PartyTaxScheme><cac:PartyLegalEntity><cbc:RegistrationName>Grossiste Fictif SAS</cbc:RegistrationName><cbc:CompanyID>123456789</cbc:CompanyID></cac:PartyLegalEntity></cac:Party></cac:AccountingSupplierParty><cac:AccountingCustomerParty><cac:Party><cac:PartyLegalEntity><cbc:RegistrationName>Jean Exemple EI</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party></cac:AccountingCustomerParty><cac:TaxTotal><cbc:TaxAmount currencyID="EUR">50.00</cbc:TaxAmount></cac:TaxTotal><cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount currencyID="EUR">250.00</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">300.00</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="EUR">300.00</cbc:PayableAmount></cac:LegalMonetaryTotal><cac:InvoiceLine><cbc:ID>1</cbc:ID><cbc:LineExtensionAmount currencyID="EUR">250.00</cbc:LineExtensionAmount><cac:Item><cbc:Name>Lot de 5 paires</cbc:Name></cac:Item></cac:InvoiceLine></Invoice>`;
+  const ru = await lire.lireFactureRecue(new Uint8Array(Buffer.from(ubl)), 'f.xml');
+  dit(ru.ok && ru.syntaxe === 'ubl' && ru.numero === 'INV-42' && ru.date === '2026-11-12' && ru.fournisseur.nom === 'Grossiste Fictif SAS' && ru.fournisseur.siren === '123456789' && ru.ttc === 30000 && ru.tva === 5000 && ru.lignes[0].designation === 'Lot de 5 paires', `F2 UBL relu : ${JSON.stringify(ru).slice(0, 200)}`);
+  // F3. « rien lu » ≠ « rien » : un PDF sans XML, un XML quelconque ⇒ ok:false et la raison ;
+  const simple = await lire.lireFactureRecue(pi, 's.pdf');
+  dit(!simple.ok && /factur-x\.xml/.test(simple.raison), 'F3 PDF sans XML ⇒ refus dit');
+  dit(!(await lire.lireFactureRecue(new Uint8Array(Buffer.from('<root/>')), 'x.xml')).ok, 'F3 XML quelconque ⇒ refus');
+  // F4. l'achat proposé : unique juste ; 50 achats du même montant ⇒ « plusieurs », jamais un lien.
+  const p1 = lire.achatsPourFacture(ru, [{ id: 'gros:1', centimes: 30000, jour: '2026-11-10' }, { id: 'hors:2', centimes: 30000, jour: '2026-10-01' }, { id: 'hors:3', centimes: 29999, jour: '2026-11-10' }]);
+  dit(p1.etat === 'unique' && p1.candidats[0].id === 'gros:1', 'F4 achat proposé : le bon (montant exact, dans la fenêtre)');
+  const p50 = lire.achatsPourFacture(ru, Array.from({ length: 50 }, (_, i) => ({ id: 'hors:' + i, centimes: 30000, jour: '2026-11-11' })));
+  dit(p50.etat === 'plusieurs', 'F4 50 achats identiques ⇒ plusieurs, rien pré-choisi');
+  dit(lire.achatsPourFacture({ ...ru, devise: 'USD' }, [{ id: 'gros:1', centimes: 30000, jour: '2026-11-10' }]).etat === 'aucun', 'F4 autre devise ⇒ jamais proposé');
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {}
   return { ko, nonVerifie: [...nonVerifie] };
 }
