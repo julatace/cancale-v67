@@ -57,7 +57,7 @@ export default {
     "other": "{n} paia"
   },
   "snk.nPaires.art": {"one": "{n} articolo", "other": "{n} articoli"},
-  "snk.stockx": "StockX: non senza chiave, escluso per decisione del 28 nov.",
+  "snk.stockx": "Quotazione tratta solo dalle tue vendite: niente va verso un altro sito.",
   "snk.valeur.titre": "Il tuo stock al prezzo VRM",
   "snk.valeur.estimee": "Valore stimato",
   "snk.valeur.estimation": "stima",
@@ -153,7 +153,7 @@ export default {
   "snk.achat.marge": "Margine possibile",
   "snk.achat.avantFrais": "prima delle spese",
   "snk.achat.prendre": "Usa {prix} come rivendita",
-  "snk.achat.estimation": "Una stima dalle tue vendite passate, non un prezzo garantito. StockX: non senza chiave, escluso per decisione del 28 nov.",
+  "snk.achat.estimation": "Una stima dalle tue vendite passate, non un prezzo garantito.",
   "snk.action.masse": "Modifica in blocco",
   "snk.action.massePhrase": "−x %, prezzo, marca o taglia sulla selezione, con riepilogo."
 };
