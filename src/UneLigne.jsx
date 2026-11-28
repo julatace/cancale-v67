@@ -48,8 +48,18 @@ const largeurTexte = (police, espacement, txt) => {
 };
 const vider = () => {
   prevu = false;
-  const items = [...file.values()];
+  const tous = [...file.values()];
   file.clear();
+  // 0. (28 nov., vitesse-2) Les lignes déjà posées au même texte : leur largeur lue ICI, toutes ensemble, avant toute
+  //    écriture (une seule mise en page) — avant, chacune la lisait dans son propre effet, entre les écritures des autres
+  //    effets (une mise en page forcée par ligne : 0,9 s au profil de l'ouverture au chaud d'Aujourd'hui, ×4).
+  //    Même largeur qu'à la dernière pose ⇒ rien à refaire, comme avant.
+  const items = [];
+  for (const j of tous) {
+    if (!j.el.isConnected) continue;
+    if (j.verifier) { j.verifier = false; const w = j.el.clientWidth; const prec = deja.get(j.el); if (prec && Math.abs(w - prec.w) < 1) { j.w = w; continue; } }
+    items.push(j);
+  }
   for (const j of items) if (j.el.isConnected) j.poser();           // 1. écritures
   const aCouper = [];
   for (const j of items) {                                           // 2. une lecture
@@ -79,6 +89,18 @@ const attendrePolices = () => {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { policesPretes = true; for (const j of vivantes.values()) planifier(j); });
     else policesPretes = true;
   } catch (_) { policesPretes = true; }
+};
+
+let _ro;
+const observateurTaille = () => {
+  if (_ro !== undefined) return _ro;
+  _ro = null;
+  try {
+    if (typeof ResizeObserver !== 'undefined') _ro = new ResizeObserver((entrees) => {
+      for (const e of entrees) { const j = vivantes.get(e.target); if (!j || j.w < 0) continue; const w = e.target.clientWidth; if (Math.abs(w - j.w) < 1) continue; j.w = w; planifier(j); }
+    });
+  } catch (_) { _ro = null; }
+  return _ro;
 };
 
 export function UneLigne({ texte, className = '', lignesTel = 1, ...rest }) {
@@ -136,16 +158,14 @@ export function UneLigne({ texte, className = '', lignesTel = 1, ...rest }) {
     });
     vivantes.set(el, j);
     const prec = deja.get(el);
-    let aJour = false;
-    if (prec && prec.t === t && prec.l === lignesTel) { const w = el.clientWidth; if (Math.abs(w - prec.w) < 1) { j.w = w; aJour = true; } }
-    if (!aJour) planifier(j);
+    // Déjà posée au même texte : la largeur sera relue avec celles des autres lignes (`vider`, étape 0), sans écriture.
+    if (prec && prec.t === t && prec.l === lignesTel) j.verifier = true;
+    planifier(j);
     attendrePolices();
-    let ro = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => { if (j.w < 0 || Math.abs(el.clientWidth - j.w) < 1) return; j.w = el.clientWidth; planifier(j); });
-      ro.observe(el);
-    }
-    return () => { vivantes.delete(el); file.delete(el); if (ro) ro.disconnect(); };
+    // UN observateur de taille pour toutes les lignes (avant : un par ligne).
+    const ro = observateurTaille();
+    if (ro) { ro.observe(el); }
+    return () => { vivantes.delete(el); file.delete(el); if (ro) ro.unobserve(el); };
   }, [t, lignesTel]);
   return <span ref={ref} className={'vrm-une-ligne ' + className} data-lignes="1" {...rest}>{t}</span>;
 }
