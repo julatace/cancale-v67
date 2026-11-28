@@ -123,10 +123,13 @@ async function allerAnnonces(pg, cleArt, titre = '') {
   await pg.locator('[data-eg-ecran]').first().waitFor({ timeout: 40000 }).catch(() => {});
   await pg.locator(`[data-eg-article="${cleArt}"]`).first().waitFor({ timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(500);
+  await assurerRangee(pg, cleArt, titre);
+}
+async function assurerRangee(pg, cleArt, titre) {
   // Hors des premières rangées (une annonce Leboncoin, sous les comptes Vinted) : la recherche de l'écran, par son titre.
   if (!(await pg.locator(`[data-eg-article="${cleArt}"]`).count()) && titre) {
     const champ = pg.locator('input[placeholder]').filter({ visible: true });
-    for (let i = 0; i < await champ.count(); i++) { const ph = (await champ.nth(i).getAttribute('placeholder')) || ''; if (/cherch/i.test(ph)) { await champ.nth(i).fill(titre); break; } }
+    for (let i = 0; i < await champ.count(); i++) { const ph = (await champ.nth(i).getAttribute('placeholder')) || ''; if (/cherch|titre/i.test(ph)) { await champ.nth(i).fill(titre); break; } }
     await pg.locator(`[data-eg-article="${cleArt}"]`).first().waitFor({ timeout: 8000 }).catch(() => {});
     await pg.waitForTimeout(400);
   }
@@ -165,9 +168,9 @@ const cibleChoisie = (pg) => pg.$$eval('[data-glisser-cible][aria-pressed="true"
 async function chemin(b, nom, { site, cleArt, cleCible, ecrit, titre = '' }) {
   const [w, theme] = nom.split('-'); const W = Number(w), sombre = theme === 'sombre', tel = W < 900;
   const tag = `${nom} · ${site}`;
-  const ctx = await b.newContext({ locale: 'fr-FR', viewport: { width: W, height: tel ? 844 : 900 }, ...(tel ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
+  const ctx = await b.newContext({ locale: 'fr-FR', colorScheme: sombre ? 'dark' : 'light', viewport: { width: W, height: tel ? 844 : 900 }, ...(tel ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.addInitScript((sb) => { try { localStorage.setItem('vrm_acces_direct', '1'); if (sb) localStorage.setItem('vinted_dark', 'true'); } catch (_) {} }, sombre);
+  await pg.addInitScript((sb) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', sb ? 'true' : 'false'); } catch (_) {} }, sombre);
   await servir(pg, sombre);
   const tap = async (l) => { try { if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); } catch (_) {} };
   try {
@@ -198,7 +201,7 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit, titre = '' }) {
     dit(apresA === avant, `${tag} · fermer sans choisir n'écrit RIEN`, diff);
     dit(await surAnnonces(pg), `${tag} · fermer ramène à Annonces (l'écran d'où il vient)`, await pg.evaluate(() => document.title));
     // ── B. Relier : double toucher sur le geste, un achat reçu, double toucher sur « Oui » ──
-    if (!(await surAnnonces(pg))) await allerAnnonces(pg, cleArt, titre);
+    if (!(await surAnnonces(pg))) await allerAnnonces(pg, cleArt, titre); else await assurerRangee(pg, cleArt, titre);
     g = await boutonRelier(pg, cleArt, tel);
     if (!g) { dit(false, `${tag} · « Relier un achat » (2ᵉ fois)`); return; }
     await g.dblclick({ timeout: 5000 }).catch(async () => { await tap(g); });
@@ -230,6 +233,7 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit, titre = '' }) {
     const pousse = await pg.$$eval('.n-poussee[data-n-etat="ouverte"]', (els) => els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => (e.textContent || '').slice(0, 60))).catch(() => []);
     dit(!pousse.length, `${tag} · aucune page ouverte par un toucher de trop (double toucher)`, pousse);
     if (await surAnnonces(pg)) {
+      await assurerRangee(pg, cleArt, titre);
       await pg.locator(`[data-eg-article="${cleArt}"]`).first().scrollIntoViewIfNeeded().catch(() => {});
       await pg.waitForTimeout(600);
       if (tel) {
