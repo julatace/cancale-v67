@@ -217,7 +217,7 @@ html body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b-secondaire { background: var
 
 /* ══ 7. LE CONTRÔLE SEGMENTÉ d'iOS : piste grise, pouce blanc et son ombre ════ */
 html body .vrm-seg { background: var(--n-appui) !important; box-shadow: inset 0 0 0 1px var(--n-bord) !important; border-radius: 8px !important; padding: 2px !important; }
-html body .vrm-seg .vrm-seg-btn { color: var(--ap-encre) !important; border-radius: 7px !important; font-weight: 400 !important; background: transparent !important; }
+html body .vrm-seg .vrm-seg-btn { color: var(--ap-encre) !important; border-radius: 8px !important; font-weight: 400 !important; background: transparent !important; }
 html body .vrm-seg .vrm-seg-btn:is([aria-current="page"], [aria-pressed="true"]), html body [data-espace="paires"] .vrm-ann-workbar > .vrm-stock-views.vrm-filtres > button[aria-pressed="true"] { background: #FFFFFF !important; color: var(--n-encre) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgb(16 24 40 / .06), inset 0 0 0 1px var(--n-bord) !important; }   /* (20 nov., NATIF §1 bis) sans ombre */
 html[data-theme="dark"] body .vrm-seg .vrm-seg-btn:is([aria-current="page"], [aria-pressed="true"]), html[data-theme="dark"] body [data-espace="paires"] .vrm-ann-workbar > .vrm-stock-views.vrm-filtres > button[aria-pressed="true"] { background: #636366 !important; color: #FFFFFF !important; }
 

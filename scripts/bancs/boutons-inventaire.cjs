@@ -120,6 +120,20 @@ function mesurer({ tel, mut }) {
   // Le fond EFFECTIF : les fonds empilés du bouton jusqu'à la page ; une image de fond rend le fond inconnu (null).
   const fondDe = (el) => {
     const couches = [];
+    // (28 nov., boutons-donnees-2) Le fond VU : la pile des éléments sous le centre du texte (un curseur de segmenté, une
+    // pastille posée en frère absolu, ne sont pas des ancêtres — le « 7 j » choisi du héros était jugé 1,14:1 sur le héros
+    // sombre alors qu'il est écrit à l'encre sur le curseur blanc).
+    const rr = el.getBoundingClientRect(); const x = rr.left + rr.width / 2, y = rr.top + rr.height / 2;
+    if (x > 0 && y > 0 && x < innerWidth && y < innerHeight && document.elementsFromPoint) {
+      for (const p of document.elementsFromPoint(x, y)) {
+        const cs = getComputedStyle(p);
+        if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;
+        const c = rgba(cs.backgroundColor); if (c && c.a > 0) { const o = parseFloat(cs.opacity); if (o < 1) c.a *= o; couches.push(c); if (c.a >= 1) break; }
+      }
+      let f = { r: 255, g: 255, b: 255, a: 1 };
+      for (let i = couches.length - 1; i >= 0; i--) f = melange(couches[i], f);
+      if (couches.length) return f;
+    }
     for (let p = el; p; p = p.parentElement) {
       const cs = getComputedStyle(p);
       if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;
@@ -154,7 +168,7 @@ function mesurer({ tel, mut }) {
   // (un contrôle) · 600 · 700 ; rayons 5 (case) · 6 (plaque) · 8 (bouton) · 10 (vignette) · 12 (carte) · 14, ou rond.
   // L'ancienne échelle de ce banc (13 · 15 · 17 et 400/600/700, celle du « Verre dépoli » d'avant le 19 nov.) faisait de
   // CHAQUE bouton natif un défaut (14/500 est le libellé d'un contrôle natif) et noyait les vrais écarts.
-  const TAILLES = [10.5, 12, 13, 14, 15, 17, 22, 30];
+  const TAILLES = [10.5, 12, 13, 14, 15, 17, 22, 30, 48];   // 48 : l'affiche d'un prix (vrm-design, « Atelier »)
   const GRAISSES = [400, 500, 600, 700];
   const RAYONS = [5, 6, 8, 10, 12, 14];
   const out = [];
@@ -184,6 +198,8 @@ function mesurer({ tel, mut }) {
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
       const t = n.textContent.trim(); if (!t) continue;
       const pe = n.parentElement; if (!pe || (pe.checkVisibility && !pe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) || pe.closest('.n-lu-seul, .vrm-sr-only, .sr-only, [aria-hidden="true"] svg')) continue;
+      // Un GLYPHE (l'initiale d'un compte, le chiffre d'une pastille, « N° ») n'est pas un texte de l'échelle.
+      if (t.length <= 2 || (/^\d{1,3}\+?$/.test(t) && pe.getBoundingClientRect().height <= 20)) { if (t.length > long) { long = t.length; texteEl = pe; } continue; }
       const q = getComputedStyle(pe); const tq = Math.round(parseFloat(q.fontSize) * 2) / 2, gq = Number(q.fontWeight);
       if (!TAILLES.includes(tq)) horsEchelle.push('t' + tq); if (!GRAISSES.includes(gq)) horsEchelle.push('g' + gq);
       if (t.length > long) { long = t.length; texteEl = pe; }
@@ -199,7 +215,7 @@ function mesurer({ tel, mut }) {
       if (c && f) { const cc = c.a < 1 ? melange(c, f) : c; contraste = Math.round(ratio(cc, f) * 100) / 100; const grand = taille >= 24 || (taille >= 18.66 && graisse >= 700); if (contraste < (grand ? 3 : 4.5)) d.push('D4'); }
     }
     // D5 texte coupé : le bouton ou un descendant qui coupe (ellipsis, overflow) plus large que sa boîte.
-    const coupe = [e, ...e.querySelectorAll('*')].some((x) => { const s = getComputedStyle(x); return (s.overflow !== 'visible' || s.textOverflow === 'ellipsis') && x.scrollWidth > x.clientWidth + 1 && (x.innerText || '').trim().length > 1 && x.clientWidth > 0; });
+    const coupe = [e, ...e.querySelectorAll('*')].some((x) => { const s = getComputedStyle(x); if (x.clientWidth <= 2 || x.closest('.n-lu-seul, .vrm-sr-only, .sr-only') || s.clipPath !== 'none' || s.clip !== 'auto') return false; return (s.overflow !== 'visible' || s.textOverflow === 'ellipsis') && x.scrollWidth > x.clientWidth + 1 && (x.innerText || '').trim().length > 1 && x.clientWidth > 0; });
     if (coupe && !rangee) d.push('D5');
     // D6 icône désalignée : un svg et un texte, centres verticaux à plus de 2 px.
     const svg = e.querySelector('svg');

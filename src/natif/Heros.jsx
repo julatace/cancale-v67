@@ -102,14 +102,16 @@ const attenteCase = (c) => attenteDe(c.enCours, !(c.valeur == null || c.valeur =
 export function CasesChiffres({ cases = [], className = '', attrs = null }) {
   return (
     <div className={cx('n-ccs', className)} {...(attrs || {})}>
-      {cases.map((c) => (
-        <button key={c.cle} type="button" className="n-cc" onClick={c.onClick} disabled={!c.onClick} {...(c.attrs || {})}>
+      {/* (28 nov., boutons-donnees-2) Une case SANS geste n'est plus un bouton grisé (lu « indisponible » sans raison) : c'est
+          un chiffre, posé dans un <div> ; la phrase dessous dit déjà ce qu'il manque. */}
+      {cases.map((c) => { const T = c.onClick ? 'button' : 'div'; return (
+        <T key={c.cle} {...(c.onClick ? { type: 'button', onClick: c.onClick } : { 'data-n-cc-seul': '' })} className="n-cc" {...(c.attrs || {})}>
           <span className="n-cc-tete">{c.icone ? <span className="n-cc-icone" aria-hidden="true">{c.icone}</span> : null}{c.libelle}</span>
           {c.visuel ? <span className="n-cc-visuel">{c.visuel}</span> : null}
           <span className="n-cc-valeur" {...attrsAttente(attenteCase(c), 'valeur')}>{c.valeur == null || c.valeur === '' ? TIRET : c.valeur}</span>
           {c.sous ? <span className="n-cc-sous" data-n-ton={c.tonSous || undefined} {...attrsAttente(attenteCase(c), 'note')}>{c.sous}</span> : null}
-        </button>
-      ))}
+        </T>
+      ); })}
     </div>
   );
 }
