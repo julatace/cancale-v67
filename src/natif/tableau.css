@@ -342,3 +342,4 @@
     font: var(--n-t-legende); line-height: 1.4; box-shadow: inset 3px 0 0 var(--n-ambre); }
   .n-vt-note-ac strong { color: var(--n-encre); font-weight: 600; }
 }
+@layer vrm-natif { .n-vt-note-ac { margin-left: var(--n-marge); margin-right: var(--n-marge); } }
