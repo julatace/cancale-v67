@@ -281,3 +281,10 @@
     .n-actions-rondes .n-action-ronde-disque { box-shadow: 0 0 0 .5px var(--n-bord), 0 1px 2px rgb(29 29 31 / .05); }
   }
 }
+
+/* (28 nov., boutons-donnees) Cartons à (re)numéroter : le geste en encre, l'ancien N° barré, la raison en légende. */
+@layer vrm-natif {
+  .n-ne-geste { color: var(--n-encre); font-weight: 600; }
+  .n-ne-ancien { color: var(--n-encre-2); text-decoration-thickness: 2px; }
+  .n-ne-raison { color: var(--n-encre-2); }
+}
