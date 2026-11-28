@@ -31,6 +31,8 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (28 nov., vitesse-fluide) src/composants/saisieDifferee.jsx, molette sous <main>, Annonces : nombres et liste gardés.
+  // (28 nov., ext. 5.459.0) docs/passation/2026-11-28-vestiaire-favoris.md
+  { id: 'vestiaire-jaime-messages', date: '2026-11-28', titre: 'Vestiaire : écrire à ceux qui aiment', phrase: 'Extension 5.459 : message et offre, comme les favoris Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
   { id: 'vitesse-fluide', date: '2026-11-28', titre: 'Recherche et défilement plus fluides', phrase: 'La lettre tapée s’affiche tout de suite, la molette ne fige plus.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., messages-parfaits) src/ecrans/FilsTous.jsx, src/messages/ : photo de profil, filtre Site + Compte, statut daté.
   { id: 'messages-parfaits', date: '2026-11-28', titre: 'Messages : photos de profil, statut vrai', phrase: 'Filtre Site et Compte, fil tout de suite, contre-offre à ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
