@@ -33,6 +33,12 @@ export const NOUVEAUTES = Object.freeze([
   // (28 nov., ext. 5.459.1 — « un envoi ne peut pas échouer », « un vrai agent autonome ») docs/passation/2026-11-28-favoris-urgent.md
   { id: 'favoris-envoi-direct', date: '2026-11-28', titre: 'Favoris : Envoyer part, toujours', phrase: 'Extension 5.459.1 : refus dit sur la rangée, la liste reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
   { id: 'favoris-agent', date: '2026-11-28', titre: 'Favoris : l’agent qui envoie seul', phrase: 'Un interrupteur par compte, ligne en direct et journal.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (28 nov., cote-entonnoir-prix) src/sneakers/ventesSites.js : la cote avec Leboncoin et Vestiaire, l'entonnoir des quatre sites.
+  { id: 'cote-entonnoir-prix', date: '2026-11-28', titre: 'Cote et entonnoir sur tous tes sites', phrase: 'Leboncoin et Vestiaire comptés ; +x % eBay proposé partout.', tab: 'annonces', pour: 'sneakers', mode: 'tous' },
+  // (28 nov., sites-soignes) src/sites/SiteSoigne.jsx : la recette de la connexion eBay sur eBay, Leboncoin, Vestiaire.
+  { id: 'sites-soignes', date: '2026-11-28', titre: 'eBay, Leboncoin, Vestiaire : pages plus soignées', phrase: 'Comptes, retours et promotion eBay en liste ; chaque état avec ses étapes.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (28 nov., banque-factures) src/banque/ (relevé CSV/OFX/QIF/CAMT.053, rapprochement au clic), src/facturx/ (Factur-X PDF/A-3, factures reçues).
+  { id: 'banque-factures', date: '2026-11-28', titre: 'Relevé bancaire et factures électroniques', phrase: 'Dépose ton relevé : chaque virement proposé, relié par ton clic.', tab: 'invoices', pour: 'tous', mode: 'tous' },
   // (28 nov., ia-sans-cle) src/iaNavigateur.js : l'IA intégrée au navigateur (rangement, « ✦ Proposer »), sinon l'assistant guidé.
   { id: 'ia-sans-cle', date: '2026-11-28', titre: 'L’IA sans aucune clé', phrase: 'Celle de ton navigateur, sur l’appareil ; sinon l’assistant guidé.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (28 nov., vitesse-fluide) src/composants/saisieDifferee.jsx, molette sous <main>, Annonces : nombres et liste gardés.

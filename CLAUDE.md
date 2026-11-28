@@ -129,6 +129,8 @@ Chaque refus a une raison technique ou une décision de Julien. Détail complet 
 | **Agir depuis l'app** | ⚠️ 24 nov. : « tout faire si l’extension est connectée, sinon on voit sans agir ». Porte `peutAgir` (`src/agir/`) : extension connectée à CE compte VRM, CE compte vendeur dans un onglet (ici ou son ordinateur allumé), à jour, ni dépassée ni arrêtée ; « pas su » ⇒ lecture seule. Bouton éteint visible + raison, rien n'envoyé. 28 nov. : accepter (confirmé), contre-offre (plancher sauf SA case + confirmation), envoyer — `src/agir/Agir.jsx` ; sinon le panneau sur CETTE conversation (`audit-actions-app` §M). |
 | **Organisation** | Retirée du menu le 29 oct. (inutilisée) ; l'écran reste joignable par Réglages → Stock et rangement → Organisation. |
 
+**Refusé par Julien le 28 nov.** (rien d'implémenté) : Depop, Grailed, Wallapop, Wethenew ; hausse de prix auto sur favoris ; vente sur StockX.
+
 **Refusé par Julien le 11 octobre (son choix) — ne pas reproposer** : « imprimer la
 journée » triée par emplacement ; étiquettes de carton avec QR ; prix conseillé à la
 mise en ligne ; alerte « achat jamais arrivé » ; alerte « argent bloqué » ; rappel des
@@ -486,19 +488,20 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **28 nov. · FAVORIS 5.459.1** (5.455.8 renumérotée au-dessus de la 5.459.0) : l'envoi ne bloque plus (un incertain = son favori seul), secours, bail vérifié avant chaque écriture, agent auto 3–12 min. `2026-11-28-favoris-urgent.md`. Geste : installer 5.459.1.
-- **28 nov. · Vestiaire · J'aime + exclusions Leboncoin (ext. 5.459.0, vestiaire-favoris)** : message et offre aux « j'aime » dans le panneau ; « Leur écrire » Leboncoin saute les exclus. `2026-11-28-vestiaire-favoris.md`. Geste : installer 5.459, ouvrir ses messages Vestiaire, essayer UNE personne.
+- **28 nov. · FAVORIS 5.459.1** (ex-5.455.8) : envoi jamais bloqué, bail vérifié avant chaque écriture, agent 3–12 min. `2026-11-28-favoris-urgent.md`. Geste : installer 5.459.1.
+- **28 nov. · cote-entonnoir-prix** : cote avec Leboncoin/Vestiaire par identité, couverture par site ; entonnoir 4 sites ; +x % eBay dans Prix partout et Publier sur…. `2026-11-28-cote-entonnoir-prix.md`. Geste : aucun.
+- **28 nov. · eBay, Leboncoin, Vestiaire soignés (sites-soignes)** : `src/sites/SiteSoigne.jsx` ; `2026-11-28-sites-soignes.md`. Geste : aucun.
+- **28 nov. · Banque et Factur-X** : relevé CSV/OFX/QIF/CAMT.053 + rapprochement au clic (`src/banque/`, CA daté au versement) ; « Ma facture » en Factur-X PDF/A-3B, factures reçues (`src/facturx/`). `2026-11-28-banque-factures.md`. Geste : choisir sa plateforme agréée.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.459.1** (28 nov. ; avant 5.459.0, 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis `2026-11-16-passation.md`, `2026-11-10-passation-finale.md` et `2026-11-09-passation-generale.md` (puis, pour l'ancien, `2026-11-07-passation-generale.md` et `2026-11-02-liste.md`). **Production** : https://vrm.center,
+**Extension servie : 5.459.1** (28 nov. ; avant 5.459.0, 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
 - Installer l’extension **5.459.1** (28 nov. : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
-- Les 6 paires renumérotées le 2 oct. (543→266…, historique numéros) : regarder le carton.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
@@ -513,7 +516,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Migration **016** (mode équipe) : pas à pas sans terminal dans `2026-11-11-equipe-pret.md` §4.
 - Repasser sur Vinted connecté sur les comptes dont la lecture est ancienne (la ligne de
   fraîcheur les nomme).
-- Boutiques d'extensions (AMO Firefox, Edge, Opera) : `docs/boutiques-extension.md`.
 - Décider : second cron le dimanche soir ; garder ou non le retrait eBay automatique
   (ALLUMÉ chez lui) ; libellés de la barre du bas à 9 px.
 

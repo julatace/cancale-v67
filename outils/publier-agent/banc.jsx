@@ -19,6 +19,10 @@ const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
 const V = P.get('v') || 'melange';
 const B = window.__banc; if (P.get('ext') === '0') B.ext = 'retard';
+// (28 nov., lot cote-entonnoir-prix) ?maj=8 : SON réglage « +8 % sur eBay » (eBay › Automatismes), compte principal.
+if (P.get('maj')) B.store.vrm_ebay_majoration = { v: 1, comptes: { principal: Number(P.get('maj')) } };
+// ?ebaycat=1 : SA catégorie eBay déjà choisie pour « Baskets homme » (la mémoire de l'agent) — l'eBay de ces articles est prêt.
+if (P.get('ebaycat')) B.store.vrm_agent_publier = { cat: { 'chaussures/baskets/homme': { ebay: { id: '15709', nom: 'Baskets homme', chemin: 'Mode › Chaussures homme › Baskets' } } } };
 const photo = (i) => `https://images1.vinted.net/t/banc-${i}.jpg`;
 const NOW = Date.parse('2026-11-19T12:00:00Z');
 const ann = (site, id, x = {}) => ({ site, id: String(id), compte: site + '-1', pseudo: 'atelier.nord', titre: 'Nike Air Max 90 T42', photo: photo(id), prix: 80, taille: '42', condition: 'Très bon état', marque: 'Nike',

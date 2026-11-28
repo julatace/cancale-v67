@@ -103,6 +103,20 @@ export function prixMajore(prix, pct) {
   return Math.ceil(Math.round(p * (100 + k)) / 100 - 1e-9);
 }
 
+// (28 nov., lot cote-entonnoir-prix) LE PRIX eBAY AJUSTÉ, PROPOSÉ AILLEURS QUE DANS LE FORMULAIRE eBAY (« Prix partout »,
+// « Publier sur… ») : SEULEMENT pour eBay (les autres sites gardent leur prix), sur SON réglage par compte. Rend
+// { prix, base, pct } (euros) — `pct` 0 ⇒ le prix tel quel — ou null (prix illisible). Le prix ajusté n'est jamais
+// SOUS la base (arrondi à l'euro supérieur) : un plancher que la base respecte reste respecté ; la règle du plancher
+// (`plancherBaisse` : prix mini, sinon achat + 10 %) n'est pas touchée.
+export function prixEbayAjuste(base, pct) {
+  const b = Number(String(base == null ? '' : base).replace(',', '.'));
+  if (!(Number.isFinite(b) && b > 0 && b < 100000)) return null;
+  const k = dans(MAJORATION_PCT, pct, 0);
+  const prix = prixMajore(b, k);
+  if (prix == null) return null;
+  return { prix: prix < b ? Math.round(b * 100) / 100 : prix, base: Math.round(b * 100) / 100, pct: k };
+}
+
 // ── LE PLANCHER ────────────────────────────────────────────────────────────
 // Ce que l'app publie : `{ v: 1, at, parNum: { [cleNum]: [miniC|null, achatC|null] }, presents: [cleNum…] | null }`.
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
