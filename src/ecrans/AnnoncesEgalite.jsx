@@ -654,7 +654,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // (« Relier achats et ventes », src/relierGlisser.js) ouverte sur CETTE annonce (son identifiant Vinted, `a:{id}`) : c'est SON
       // toucher puis son « Oui » qui relient, jamais une ressemblance. Une annonce déjà reliée ouvre sa fiche (Délier, Reçu).
       onRelierAchat={(a) => { if (a.achat != null && a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} return; }
-        const v = a.annonces.find((y) => y.site === 'vinted' && y.id != null); try { window.__vrmRelierCible = { cible: v ? 'a:' + String(v.id) : '', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
+        // (28 nov., relier-annonces-bug) Une annonce Leboncoin / eBay / Vestiaire (sans Vinted) : SA carte, par l'identifiant de son
+        // annonce (`s:{site}:{id}`, la clé de la feuille) — elle s'ouvrait sans cible. `retour` : fermer ramène ici.
+        const v = a.annonces.find((y) => y.site === 'vinted' && y.id != null);
+        const cible = v ? 'a:' + String(v.id) : (a.porteur && a.porteur.type === 'site' && a.porteur.cle ? 's:' + a.porteur.cle : '');
+        try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
       onPublier={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}

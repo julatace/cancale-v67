@@ -110,8 +110,12 @@ async function servir(pg, sombre) {
   await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true,"devices":1}' }));
 }
 
+// Les LIENS d'achat seulement (l'app enrichit les fiches en passant — photo, taille… — ce n'est pas une liaison).
+const liensDe = async (pg) => { const pr = (m) => Object.fromEntries(Object.entries(m || {}).filter(([, v]) => v && (v.buyFromId != null || v.buyPrice != null)).map(([k, v]) => [k, [v.buyFromId ?? null, v.buyPrice ?? null]]));
+  return JSON.stringify({ f: pr(await lireLS(pg, 'vinted_annonce_numeros')), s: pr(await lireLS(pg, 'vrm_articles_sites')) }); };
 const lireLS = (pg, k) => pg.evaluate((c) => { try { return JSON.parse(localStorage.getItem(c) || 'null'); } catch (_) { return null; } }, k);
-const surAnnonces = (pg) => pg.evaluate(() => !!document.querySelector('[data-eg-ecran]') && /tab=annonces/.test(location.search));
+// L'écran montré : un écran gardé (src/ecransGardes.jsx) a son DOM DÉTACHÉ — `[data-eg-ecran]` dans la page = Annonces est à l'écran.
+const surAnnonces = (pg) => pg.waitForFunction(() => { const e = document.querySelector('[data-eg-ecran]'); return !!(e && e.getBoundingClientRect().width > 0); }, null, { timeout: 4000 }).then(() => true, () => false);
 
 // Ouvre Annonces et attend la rangée de l'article.
 async function allerAnnonces(pg, cleArt) {
@@ -163,7 +167,7 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
     // ── A. « Annuler » : ouvrir puis fermer sans rien choisir ──
     await allerAnnonces(pg, cleArt);
     if (!dit(await pg.locator(`[data-eg-article="${cleArt}"]`).count() > 0, `${tag} · l'annonce est dans Annonces`)) { await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-ko.png`) }); return; }
-    const avant = JSON.stringify({ f: await lireLS(pg, 'vinted_annonce_numeros'), s: await lireLS(pg, 'vrm_articles_sites') });
+    const avant = await liensDe(pg);
     let g = await boutonRelier(pg, cleArt, tel);
     if (!dit(!!g, `${tag} · « Relier un achat » est dans le ⋯ de SA rangée`)) { await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-ko.png`) }); return; }
     const bx = await g.boundingBox();
@@ -176,13 +180,16 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
     const ch = await cibleChoisie(pg);
     dit(ch.length === 1 && ch[0] === cleCible, `${tag} · elle est ouverte sur CETTE annonce (${cleCible})`, ch);
     await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-feuille.png`) });
+    if (process.env.SONDE) console.log(await pg.evaluate(([x, y]) => { const out = []; for (let e = document.elementFromPoint(x, y); e; e = e.parentElement) out.push(e.tagName + ' ' + [...e.attributes].filter((a) => a.name !== 'style' && a.name !== 'd').map((a) => a.name + '=' + String(a.value).slice(0, 40)).join(' ')); return out.slice(0, 14).join('\n') + '\nURL ' + location.href; }, [W / 2, (tel ? 844 : 900) - 60]));
+    if (process.env.SONDE) console.log('FERMER', await pg.evaluate(() => { const b = document.querySelector('[data-glisser-fermer]'); if (!b) return 'absent'; const r = b.getBoundingClientRect(); const out = []; for (let e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); e; e = e.parentElement) out.push(e.tagName + ' ' + [...e.attributes].filter((a) => a.name !== 'style' && a.name !== 'd').map((a) => a.name + '=' + String(a.value).slice(0, 40)).join(' ')); return JSON.stringify(r) + '\n' + out.slice(0, 8).join('\n') + '\nN feuilles ' + document.querySelectorAll('[data-glisser-cibles]').length; }));
     if (tel) { const bas = await pg.evaluate(() => { const f = document.querySelector('[data-glisser-cibles]'); const o = document.querySelector('.n-barre-onglets, [data-n-onglets]'); if (!f || !o) return null; const zf = Number(getComputedStyle(f.closest('[style*="z-index"]') || f).zIndex) || 0; const zo = Number(getComputedStyle(o).zIndex) || 0; return { zf, zo }; }); dit(!bas || bas.zf >= bas.zo, `${tag} · la feuille passe au-dessus de la barre d'onglets`, bas); }
     await tap(pg.locator('[data-glisser-fermer]').first());
     await pg.waitForTimeout(900);
     dit(await pg.locator('[data-glisser-cibles]').count() === 0, `${tag} · « Fermer » ferme la feuille`);
-    const apresA = JSON.stringify({ f: await lireLS(pg, 'vinted_annonce_numeros'), s: await lireLS(pg, 'vrm_articles_sites') });
-    dit(apresA === avant, `${tag} · fermer sans choisir n'écrit RIEN`);
-    dit(await surAnnonces(pg), `${tag} · fermer ramène à Annonces (l'écran d'où il vient)`, await pg.evaluate(() => location.search));
+    const apresA = await liensDe(pg);
+    const diff = (() => { try { const x = JSON.parse(avant), y = JSON.parse(apresA); const out = []; for (const g of ['f', 's']) { const A = x[g] || {}, B = y[g] || {}; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) out.push(g + ':' + k + ' ' + JSON.stringify(A[k]).slice(0, 80) + ' → ' + JSON.stringify(B[k]).slice(0, 80)); } return out.slice(0, 3); } catch (_) { return '?'; } })();
+    dit(apresA === avant, `${tag} · fermer sans choisir n'écrit RIEN`, diff);
+    dit(await surAnnonces(pg), `${tag} · fermer ramène à Annonces (l'écran d'où il vient)`, await pg.evaluate(() => document.title));
     // ── B. Relier : double toucher sur le geste, un achat reçu, double toucher sur « Oui » ──
     if (!(await surAnnonces(pg))) await allerAnnonces(pg, cleArt);
     g = await boutonRelier(pg, cleArt, tel);
@@ -210,7 +217,7 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit }) {
     // La feuille fermée (Fermer), on revient à Annonces et la rangée dit l'achat.
     if (await pg.locator('[data-glisser-fermer]').count()) await tap(pg.locator('[data-glisser-fermer]').first());
     await pg.waitForTimeout(1200);
-    dit(await surAnnonces(pg), `${tag} · après la liaison, fermer ramène à Annonces`, await pg.evaluate(() => location.search));
+    dit(await surAnnonces(pg), `${tag} · après la liaison, fermer ramène à Annonces`, await pg.evaluate(() => document.title));
     if (await surAnnonces(pg)) {
       await pg.locator(`[data-eg-article="${cleArt}"]`).first().scrollIntoViewIfNeeded().catch(() => {});
       await pg.waitForTimeout(600);
