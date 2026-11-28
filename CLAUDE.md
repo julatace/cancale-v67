@@ -488,9 +488,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 nov. · « Relier un achat » d'Annonces réparé (relier-annonces-bug)** : couche de Feuille morte (écran gelé), 2 feuilles, cible perdue, retour à Annonces, double toucher. `2026-11-28-relier-annonces-bug.md`. Geste : aucun.
 - **28 nov. · cote-entonnoir-prix** : cote avec Leboncoin/Vestiaire par identité, couverture par site ; entonnoir 4 sites ; +x % eBay dans Prix partout et Publier sur…. `2026-11-28-cote-entonnoir-prix.md`. Geste : aucun.
 - **28 nov. · eBay, Leboncoin, Vestiaire soignés (sites-soignes)** : `src/sites/SiteSoigne.jsx` ; `2026-11-28-sites-soignes.md`. Geste : aucun.
-- **28 nov. · Banque et Factur-X** : relevé CSV/OFX/QIF/CAMT.053 + rapprochement au clic (`src/banque/`, CA daté au versement) ; « Ma facture » en Factur-X PDF/A-3B, factures reçues (`src/facturx/`). `2026-11-28-banque-factures.md`. Geste : choisir sa plateforme agréée.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
