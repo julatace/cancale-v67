@@ -46,7 +46,7 @@ export function poserFiches(x, nums, champs, maintenant = new Date().toISOString
 }
 
 // ── LES SOURCES, posées par l'app (aucune lecture ici) ─────────────────────
-//   ventes()   → [{ site, prix|prixC, venduMs, misEnLigneMs, titre, taille, num }] · null (pas su)
+//   ventes()   → [{ site, prix|prixC, venduMs, misEnLigneMs, titre, taille, num, itemId }] · { ventes, sites } · null (pas su)
 //   annonces() → [{ cle, site, id, compte, titre, prix, devise, num, mini, achat, vues, favoris, fermee, enLigne, taille }] · null
 //   ebay(s, euros) → { etat, raison }   (la route `revise`, src/prixPartout.js)
 //   file(geste)    → envoyerGeste (src/agir/porte.js)
@@ -54,15 +54,21 @@ let sources = {};
 export function poserSourcesSneakers(s) { sources = s && typeof s === 'object' ? s : {}; }
 export const sourcesSneakers = () => sources;
 // Les ventes, mémorisées 10 min (une lecture pour toutes les fiches ouvertes de suite).
+// (28 nov., lot cote-entonnoir-prix) La source peut rendre `{ ventes, sites }` (src/sneakers/ventesSites.js `assemblerVentes`) :
+// la couverture PAR SITE est gardée à côté (`sitesVentesCote`), dite par l'écran ; `ventes` null ⇒ pas su.
 let memoVentes = null;
+let memoSites = null;
 export async function ventesPourCote(maintenant = Date.now()) {
   if (memoVentes && maintenant - memoVentes.at < 600000) return memoVentes.v;
   if (typeof sources.ventes !== 'function') return null;
   let v = null; try { v = await sources.ventes(); } catch (_) { v = null; }
-  if (Array.isArray(v)) memoVentes = { at: maintenant, v };
+  let sites = null;
+  if (v && !Array.isArray(v) && typeof v === 'object') { sites = v.sites && typeof v.sites === 'object' ? v.sites : null; v = v.ventes; }
+  if (Array.isArray(v)) { memoVentes = { at: maintenant, v }; memoSites = sites; }
   return Array.isArray(v) ? v : null;
 }
-export const oublierVentesCote = () => { memoVentes = null; };
+export const sitesVentesCote = () => memoSites;
+export const oublierVentesCote = () => { memoVentes = null; memoSites = null; };
 // La référence et la pointure POSÉES d'une vente, par SON N° (connu par identité), sinon rien.
 export function avecFiches(ventes, etat) {
   const e = etatSneakers(etat);

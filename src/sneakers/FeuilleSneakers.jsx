@@ -14,10 +14,11 @@ import { Feuille, Groupe, Rangee, Bouton, Segmente, Tuiles, Tuile, Champ, Puce, 
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { envoyerGeste } from '../agir/porte.js';   // LA FILE que l'extension exécute (geste 'baisser', file 'prix'), par la porte
 import { valeurStockCote } from './cote.js';
-import { entonnoirParModele } from './entonnoir.js';
+import { entonnoirSites, FOURNIT } from './entonnoir.js';   // (28 nov., lot cote-entonnoir-prix) tous les sites
 import { compterTags, filtrerParTag, supprimerTag, tagsDe } from './tags.js';
 import { planMasse, lireOperation, resumePlan, liensPanneau, appliquerEbay, appliquerFile, SITES_MASSE } from './masse.js';
-import { sourcesSneakers, ventesPourCote, annoncesPourSneakers, prendrePreselectionSneakers, avecFiches, poserFiches, cleNumSneakers } from './stockage.js';
+import { sourcesSneakers, ventesPourCote, annoncesPourSneakers, prendrePreselectionSneakers, avecFiches, poserFiches, cleNumSneakers, sitesVentesCote } from './stockage.js';
+import { CouvertureSites, texteParSite } from './Couverture.jsx';
 import { normaliserRef, normaliserPointure } from './reference.js';
 import { useEtatSneakers, PucesTags } from './BlocFiche.jsx';
 import './sneakers.css';
@@ -44,7 +45,8 @@ function TexteCote({ c }) {
   if (!c || c.medianeC == null) return null;
   return tr(c.niveau === 'pointure' ? 'snk.cote.pointure' : 'snk.cote.reference', { n: c.n, mois: Math.round(c.fenetreJours / 30.4) })
     + (c.derniere ? ' · ' + tr('snk.cote.derniere', { prix: eur(c.derniere.prixC), date: dateC(c.derniere.ms) }) : '')
-    + (c.delaiJours != null ? ' · ' + tr('snk.cote.delai', { j: c.delaiJours, n: c.nDelai }) : '');
+    + (c.delaiJours != null ? ' · ' + tr('snk.cote.delai', { j: c.delaiJours, n: c.nDelai }) : '')
+    + (texteParSite(c.parSite) ? ' · ' + texteParSite(c.parSite) : '');
 }
 
 export default function FeuilleSneakers({ ouverte = true, onFermer, vue: vueDepart = 'valeur', load, save, confirmer }) {
@@ -93,6 +95,7 @@ function VueValeur({ ventes, annonces, etat }) {
         <Tuile libelle={tr('snk.valeur.estimee')} valeur={r.valeurC == null ? null : eur(r.valeurC).replace(' €', '')} unite="€" detail={r.valeurC == null ? tr('snk.valeur.aucune') : tr('snk.valeur.estimation')}/>
         <Tuile libelle={tr('snk.valeur.couverture')} valeur={tr('snk.valeur.nSurM', { n: r.cotees, m: r.total })} detail=""/>
       </Tuiles>
+      <div className="snk-marge-h"><CouvertureSites sites={sitesVentesCote()}/></div>
       <p className="snk-note snk-marge-h" data-snk-valeur-pied="">{tr('snk.valeur.detailNiveaux', { p: r.parNiveau.pointure, r: r.parNiveau.reference })} {tr('snk.valeur.pied', { sansRef: r.sansRef, sansVente: r.sansVente })} {tr('snk.stockx')}</p>
       {refs.length ? (
         <Groupe titre={tr('snk.valeur.parRef')} attrs={{ 'data-snk-refs': String(refs.length) }}>
@@ -106,22 +109,46 @@ function VueValeur({ ventes, annonces, etat }) {
   );
 }
 
+// (28 nov., lot cote-entonnoir-prix) L'ENTONNOIR SUR TOUS LES SITES : Vinted, Leboncoin, eBay, Vestiaire, avec ce que chaque
+// site fournit (`FOURNIT`) — une donnée que le site ne donne pas est « — » et c'est DIT en pied, jamais 0. Une vente compte
+// par IDENTITÉ de l'annonce sur SON site (`site:id`) ; un site aux ventes pas lues dit « — ».
+const SITES_ENT = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
+const nbOuTiret = (v) => (v == null ? '—' : String(v));
 function VueEntonnoir({ ventes, annonces, etat }) {
+  const [site, setSite] = React.useState('');
   if (!Array.isArray(annonces)) return <Lecture quoi={annonces}/>;
-  const vinted = annonces.filter((a) => a && a.site === 'vinted');
-  const vendus = new Set((Array.isArray(ventes) ? ventes : []).filter((v) => v && v.site === 'vinted' && v.itemId).map((v) => String(v.itemId)));
-  const l = entonnoirParModele(vinted.map((a) => ({ id: a.id, titre: a.titre, vues: a.vues, favoris: a.favoris, ref: a.num && etat.fiches[cleNumSneakers(a.num)] ? etat.fiches[cleNumSneakers(a.num)].ref : '' })), vendus);
-  if (!l.length) return <Vide phrase={tr('snk.ent.videTitre')} detail={tr('snk.ent.videTexte')}/>;
+  const sitesV = sitesVentesCote();
+  // Les ventes de chaque site sont-elles lues ? (la source par site ; une ancienne source sans détail : lue si la liste l'est)
+  const ventesLues = Object.fromEntries(SITES_ENT.map((s) => [s, Array.isArray(ventes) && (sitesV ? !!(sitesV[s] && sitesV[s].etat === 'lu') : s === 'vinted' || s === 'ebay')]));
+  const vendus = new Set((Array.isArray(ventes) ? ventes : []).filter((v) => v && v.site && v.itemId).map((v) => v.site + ':' + String(v.itemId)));
+  const presents = SITES_ENT.filter((s) => annonces.some((a) => a && a.site === s));
+  const ann = annonces.filter((a) => a && FOURNIT[a.site]).map((a) => ({ site: a.site, id: a.id, titre: a.titre, vues: a.vues, favoris: a.favoris, ref: a.num && etat.fiches[cleNumSneakers(a.num)] ? etat.fiches[cleNumSneakers(a.num)].ref : '' }));
+  const l = entonnoirSites(ann, vendus, ventesLues, { site });
+  const sansVues = presents.filter((s) => !FOURNIT[s].vues && (!site || site === s));
+  const ventesPasLues = presents.filter((s) => !ventesLues[s] && (!site || site === s));
+  const pied = [tr('snk.ent.pied'), ...sansVues.map((s) => tr('snk.ent.sansVues', { site: NOM_SITE[s] })), presents.includes('ebay') && (!site || site === 'ebay') ? tr('snk.ent.ebayObservateurs') : '',
+    ventesPasLues.length ? tr('snk.ent.ventesPasLuesSites', { sites: ventesPasLues.map((s) => NOM_SITE[s]).join(', ') }) : ''].filter(Boolean).join(' ');
+  const parSiteTexte = (x) => Object.entries(x.parSite).map(([s, y]) => NOM_SITE[s] + ' ' + tr('snk.ent.siteCourt', { a: y.annonces, v: y.vuesFournies ? nbOuTiret(y.vues) : '—', f: nbOuTiret(y.favoris), ve: nbOuTiret(y.ventes) })).join(' · ');
   return (
-    <Groupe titre={tr('snk.ent.titre')} pied={tr('snk.ent.pied') + (Array.isArray(ventes) ? '' : ' ' + tr('snk.ent.ventesPasSues'))} attrs={{ 'data-snk-entonnoir': String(l.length) }}>
-      {l.slice(0, 80).map((x) => (
-        <Rangee key={x.ref || '-'} titre={x.ref || tr('snk.ent.sansRef')} lignes={2}
-          sousTitre={tr('snk.ent.ligne', { a: x.annonces, v: x.nVues ? x.vues : '—', nv: x.nVues, f: x.nFavoris ? x.favoris : '—', nf: x.nFavoris })}
-          valeur={Array.isArray(ventes) ? tr('snk.ent.ventes', { n: x.ventes }) : '—'}
-          detailValeur={x.tauxFavoris != null ? tr('snk.ent.taux', { t: (Math.round(x.tauxFavoris * 1000) / 10).toString().replace('.', ',') }) : ''}
-          attrs={{ 'data-snk-ent-ref': x.ref || '-', 'data-snk-ent-vues': String(x.vues), 'data-snk-ent-nvues': String(x.nVues), 'data-snk-ent-ventes': String(x.ventes) }}/>
-      ))}
-    </Groupe>
+    <>
+      {presents.length > 1 ? (
+        <div className="snk-pad snk-filtres snk-marge-h" data-snk-ent-filtres="">
+          {[{ cle: '', libelle: tr('snk.masse.tous') }, ...presents.map((s) => ({ cle: s, libelle: NOM_SITE[s] }))].map((o) => <Puce key={o.cle || 'tous'} presse={site === o.cle} className="snk-tag" onClick={() => setSite(o.cle)} attrs={{ 'data-snk-ent-site': o.cle || 'tous' }}>{o.libelle}</Puce>)}
+        </div>
+      ) : null}
+      {!l.length ? <Vide phrase={tr('snk.ent.videTitre')} detail={tr('snk.ent.videTexte')}/> : (
+        <Groupe titre={tr('snk.ent.titre')} pied={pied} attrs={{ 'data-snk-entonnoir': String(l.length), 'data-snk-ent-filtre': site || 'tous' }}>
+          {l.slice(0, 80).map((x) => (
+            <Rangee key={x.ref || '-'} titre={x.ref || tr('snk.ent.sansRef')} lignes={2} sousLignes={3}
+              sousTitre={tr('snk.ent.ligne', { a: x.annonces, v: nbOuTiret(x.vues), nv: x.nVues, f: nbOuTiret(x.favoris), nf: x.nFavoris }) + (Object.keys(x.parSite).length > 1 || !site ? ' — ' + parSiteTexte(x) : '')}
+              valeur={x.ventes == null ? '—' : tr('snk.ent.ventes', { n: x.ventes })}
+              detailValeur={x.tauxFavoris != null ? tr('snk.ent.taux', { t: (Math.round(x.tauxFavoris * 1000) / 10).toString().replace('.', ',') }) : ''}
+              attrs={{ 'data-snk-ent-ref': x.ref || '-', 'data-snk-ent-vues': x.vues == null ? '' : String(x.vues), 'data-snk-ent-nvues': String(x.nVues), 'data-snk-ent-favoris': x.favoris == null ? '' : String(x.favoris), 'data-snk-ent-ventes': x.ventes == null ? '' : String(x.ventes),
+                'data-snk-ent-sites': Object.keys(x.parSite).join(','), 'data-snk-ent-taux': x.tauxFavoris == null ? '' : String(x.tauxFavoris) }}/>
+          ))}
+        </Groupe>
+      )}
+    </>
   );
 }
 

@@ -26,6 +26,7 @@ import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXT
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
 import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir } from './agir/porte.js';
 import { poserSourcesSneakers } from './sneakers/stockage.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande
+import { ventesLbcCote, ventesVcCote, ventesListeCote, assemblerVentes } from './sneakers/ventesSites.js';   // (28 nov., lot cote-entonnoir-prix) Leboncoin et Vestiaire dans la cote, couverture par site
 import { texteRaison as texteRaisonAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
 // (25 nov.) `requeteConnexions` chargé À LA DEMANDE (src/connexions/connexions.js n'est plus dans le premier JS de chaque écran).
 import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as commandeDistanceAgir, deposerCommandeDistance as deposerDistanceAgir, lireUneCommande as lireUneCommandeAgir } from './aDistance.js';
@@ -32901,24 +32902,33 @@ function AppCoeur() {
   useEffect(()=>{ poserSourcesSneakers({
     ventes: async()=>{
       const sb=async(q)=>{ try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/${q}`,{headers:sbAuth()}); return r.ok?await r.json():null; }catch(_){ return null; } };
-      const [so, dress, eb]=await Promise.all([sb('app_data?id=like.harvest_*_orders_sold&select=mo:data->payload->my_orders'), lireDressings(sb,{uids:uidsLies(vaSnk.current)}), lireEbayTous('ebay_orders',SEL_EBAY_COMMANDES,'orders').catch(()=>null)]);
-      if(so===null) return null;
+      // (28 nov., lot cote-entonnoir-prix) + Leboncoin (`lbc_ventes`, N° par `numeroLbcIdentite`) et Vestiaire (`ventesVcDe`, N° du
+      // produit) — src/sneakers/ventesSites.js ; chaque site lu ou « pas su », dit par site. Une lecture ratée ne met rien à 0.
+      const [so, dress, eb, lv, ls, vc]=await Promise.all([sb('app_data?id=like.harvest_*_orders_sold&select=mo:data->payload->my_orders'), lireDressings(sb,{uids:uidsLies(vaSnk.current)}), lireEbayTous('ebay_orders',SEL_EBAY_COMMANDES,'orders').catch(()=>null),
+        lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`).catch(()=>null), lbcListingsSession().catch(()=>null), lireVentesVestiaire().catch(()=>null)]);
       const fiches=load('vinted_annonce_numeros',{})||{}; const cree={};
       for(const r of (dress||[])){ for(const it of ((r&&r.data&&r.data.payload&&r.data.payload.items)||[])){ if(!it||it.id==null) continue; const c=dateMiseEnLigneMs({ createdTs: Number.isFinite(it.created_at_ts)?it.created_at_ts:(Number.isFinite(it.createdTs)?it.createdTs:null), id: it.id }, null); if(c!=null) cree[String(it.id)]=c; } }
       const out=[]; const vus=new Set();
-      for(const r of so){ for(const o of (Array.isArray(r&&r.mo)?r.mo:[])){
+      for(const r of (Array.isArray(so)?so:[])){ for(const o of (Array.isArray(r&&r.mo)?r.mo:[])){
         const tx=String(o&&(o.transaction_id||o.id)||''); if(tx&&vus.has(tx)) continue; if(tx) vus.add(tx);
         if(!o||classifyOrderStatus(o.status)==='cancelled') continue;
         const eur=montantCommandeLu(o), t=tsCommande(o); if(eur==null||!t) continue;
         const item=o.item_id!=null?String(o.item_id):''; const f=item?fiches[item]:null;
         out.push({ site:'vinted', prix:eur, venduMs:t, misEnLigneMs:item?cree[item]??null:null, titre:o.title||'', taille:o.size||o.size_title||'', num:f&&f.numero!=null?String(f.numero):'', itemId:item }); } }
+      const outEb=[];
       if(eb&&Array.isArray(eb.items)) for(const o of eb.items){
         if(!o||(o.cancelStatus&&/CANCEL/i.test(String(o.cancelStatus.cancelState||'')))) continue;
         const t=Date.parse(o.creationDate||''); if(!t) continue;
         for(const li of (Array.isArray(o.lineItems)?o.lineItems:[])){ const m=li&&li.lineItemCost; if(!m||String(m.currency||'').toUpperCase()!=='EUR') continue;
           const q=Number(li.quantity)||1; const v=Number(m.value); if(!Number.isFinite(v)||v<=0) continue;
-          const n=numDeSkuEbay(li.sku); out.push({ site:'ebay', prix:Math.round(v*100/q)/100, venduMs:t, titre:li.title||'', num:n?String(n):'' }); } }
-      return out;
+          const n=numDeSkuEbay(li.sku); outEb.push({ site:'ebay', prix:Math.round(v*100/q)/100, venduMs:t, titre:li.title||'', num:n?String(n):'', itemId:li.legacyItemId!=null?String(li.legacyItemId):'' }); } }
+      const lbcObj=Array.isArray(lv)?((lv[0]&&lv[0].ventes)||{}):null; const liensL=load('vrm_lbc_liens',{})||{}; const itemsL=ls&&ls.items?ls.items:null;
+      return assemblerVentes({
+        vinted: ventesListeCote('vinted', so===null?null:out),
+        ebay: ventesListeCote('ebay', eb&&Array.isArray(eb.items)?outEb:null),
+        leboncoin: ventesLbcCote(lbcObj, { annulee: lbcAnnulee, dates: lireDatesLbc(), numeroDe: (v)=>numeroLbcIdentite(v, itemsL, liensL) }),
+        vestiaire: ventesVcCote(vc?ventesVcDe(avecNumerosVc(vc)):null, { annulee: vcVenteAnnulee, dateDe: dateVenteVc }),
+      });
     },
     annonces: async()=>{
       const sb=async(q)=>{ try{ const r=await fetch(`${SUPABASE_URL}/rest/v1/${q}`,{headers:sbAuth()}); return r.ok?await r.json():null; }catch(_){ return null; } };
@@ -32931,7 +32941,7 @@ function AppCoeur() {
           vues:Number.isFinite(it.view_count)?it.view_count:null, favoris:Number.isFinite(it.favourite_count)?it.favourite_count:null, enLigne:!it.is_hidden&&!it.is_draft, taille:it.size_title||it.size||'' }); } }
       const eb=await lireEbayTous('ebay_listings',SEL_EBAY_ANNONCES,'items').catch(()=>null);
       if(eb&&Array.isArray(eb.items)) for(const x of eb.items){ if(!x||x.itemId==null) continue; const n=numEbayLu(x.sku,x.itemId,null,x.depuis);
-        out.push({ cle:'ebay:'+x.itemId, site:'ebay', id:String(x.itemId), compte:x._compte||'', titre:x.title||'', prix:x.price!=null?Number(x.price):null, devise:String(x.currency||'EUR').toUpperCase(), num:n?String(n):'', mini:null, achat:n&&buy[n]!=null?Number(String(buy[n]).replace(',','.')):null, vues:null, favoris:null, enLigne:true, taille:x.taille||'' }); }
+        out.push({ cle:'ebay:'+x.itemId, site:'ebay', id:String(x.itemId), compte:x._compte||'', titre:x.title||'', prix:x.price!=null?Number(x.price):null, devise:String(x.currency||'EUR').toUpperCase(), num:n?String(n):'', mini:null, achat:n&&buy[n]!=null?Number(String(buy[n]).replace(',','.')):null, vues:Number.isFinite(x.vues)?x.vues:null, favoris:Number.isFinite(x.observateurs)?x.observateurs:null, enLigne:true, taille:x.taille||'' }); }
       return out;
     },
     ebay: (s,p)=>envoisPrix({ appelEbay:(c)=>appelEbay(c), resultatReviseEbay:(x)=>resultatReviseEbay(x), corpsCompteEbay:(c)=>corpsCompteEbay(c), vmrCmdSuivi:()=>null, deposer:async()=>null }).ebay(s,p),

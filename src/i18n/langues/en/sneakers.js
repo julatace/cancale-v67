@@ -67,8 +67,7 @@ export default {
   "snk.valeur.sansRefTitre": "No known style code",
   "snk.valeur.sansRefTexte": "Set the style code on a number’s sheet (Model section): the price is worked out from your sales.",
   "snk.ent.titre": "Views → favourites → sales",
-  "snk.ent.pied": "Your Vinted listings grouped by style code; a sale counts when it is linked to ITS listing. Unread views and favourites don’t count.",
-  "snk.ent.ventesPasSues": "Your sales couldn’t be read.",
+  "snk.ent.pied": "Your listings on every site, grouped by style code; a sale counts when it is linked to ITS listing. Unread views and favourites don’t count.",
   "snk.ent.ligne": "{a} listings · {v} views (read on {nv}) · {f} favourites (read on {nf})",
   "snk.ent.ventes": {
     "one": "{n} sale",
@@ -76,8 +75,8 @@ export default {
   },
   "snk.ent.taux": "{t} % favourites per view",
   "snk.ent.sansRef": "No style code",
-  "snk.ent.videTitre": "No Vinted listing read",
-  "snk.ent.videTexte": "Open Vinted on your accounts: the extension reads your listings.",
+  "snk.ent.videTitre": "No listing read",
+  "snk.ent.videTexte": "Open your sites on your accounts: the extension reads your listings.",
   "snk.masse.op": "What you change",
   "snk.masse.pct": "− %",
   "snk.masse.prix": "Price",
@@ -151,5 +150,23 @@ export default {
   "snk.achat.prendre": "Use {prix} as resale price",
   "snk.achat.estimation": "An estimate from your past sales, not a guaranteed price. StockX: not without a key, ruled out by the 28 Nov. decision.",
   "snk.action.masse": "Bulk edit",
-  "snk.action.massePhrase": "−x %, price, brand or size on the selection, with a summary."
+  "snk.action.massePhrase": "−x %, price, brand or size on the selection, with a summary.",
+  "snk.couv.titre": "Sales read:",
+  "snk.couv.pasLu": "not read",
+  "snk.couv.ecartees": {
+    "one": "({n} left out: price or date not read)",
+    "other": "({n} left out: price or date not read)"
+  },
+  "snk.cote.parSite": "including {liste}",
+  "snk.ent.siteCourt": "{a} list., {v} views, {f} fav., {ve} sales",
+  "snk.ent.sansVues": "{site} doesn’t give views: “—”.",
+  "snk.ent.ebayObservateurs": "On eBay, favourites are watchers.",
+  "snk.ent.ventesPasLuesSites": "Sales not read on {sites}: “—”.",
+  "prixPartout.ebayAjuste.titre": "+{pct}% on eBay",
+  "prixPartout.ebayAjuste.sous": "Your eBay setting: {base} → {prix}, on eBay only",
+  "prixPartout.ebayAjuste.sousVide": "Your eBay setting, on eBay only",
+  "prixPartout.ebayAjuste.pied": "The other sites keep the price you typed. The floor doesn’t change: the eBay price is never lower.",
+  "agent.ebayAjuste.titre": "+{pct}% on eBay",
+  "agent.ebayAjuste.sous": "Your eBay setting (eBay › Automations), on the eBay draft only",
+  "agent.ebayAjuste.pied": "Vinted, Leboncoin and Vestiaire keep the item’s price. The floor doesn’t change."
 };

@@ -67,8 +67,7 @@ export default {
   "snk.valeur.sansRefTitre": "Keine Artikelnummer bekannt",
   "snk.valeur.sansRefTexte": "Setze die Nummer auf dem Blatt einer N° (Bereich Modell): der Kurs kommt aus deinen Verkäufen.",
   "snk.ent.titre": "Aufrufe → Favoriten → Verkäufe",
-  "snk.ent.pied": "Deine Vinted-Anzeigen nach Nummer gruppiert; ein Verkauf zählt, wenn er mit SEINER Anzeige verknüpft ist. Ungelesene Aufrufe und Favoriten zählen nicht.",
-  "snk.ent.ventesPasSues": "Deine Verkäufe konnten nicht gelesen werden.",
+  "snk.ent.pied": "Deine Anzeigen auf allen Seiten, nach Nummer gruppiert; ein Verkauf zählt, wenn er mit SEINER Anzeige verknüpft ist. Ungelesene Aufrufe und Favoriten zählen nicht.",
   "snk.ent.ligne": "{a} Anzeigen · {v} Aufrufe (gelesen bei {nv}) · {f} Favoriten (gelesen bei {nf})",
   "snk.ent.ventes": {
     "one": "{n} Verkauf",
@@ -76,8 +75,8 @@ export default {
   },
   "snk.ent.taux": "{t} % Favoriten pro Aufruf",
   "snk.ent.sansRef": "Ohne Nummer",
-  "snk.ent.videTitre": "Keine Vinted-Anzeige gelesen",
-  "snk.ent.videTexte": "Öffne Vinted in deinen Konten: die Erweiterung liest deine Anzeigen.",
+  "snk.ent.videTitre": "Keine Anzeige gelesen",
+  "snk.ent.videTexte": "Öffne deine Seiten in deinen Konten: die Erweiterung liest deine Anzeigen.",
   "snk.masse.op": "Was du änderst",
   "snk.masse.pct": "− %",
   "snk.masse.prix": "Preis",
@@ -151,5 +150,23 @@ export default {
   "snk.achat.prendre": "{prix} als Wiederverkauf nehmen",
   "snk.achat.estimation": "Eine Schätzung aus deinen früheren Verkäufen, kein garantierter Preis. StockX: nicht ohne Schlüssel, per Entscheidung vom 28. Nov. verworfen.",
   "snk.action.masse": "Massenänderung",
-  "snk.action.massePhrase": "−x %, Preis, Marke oder Größe für die Auswahl, mit Übersicht."
+  "snk.action.massePhrase": "−x %, Preis, Marke oder Größe für die Auswahl, mit Übersicht.",
+  "snk.couv.titre": "Gelesene Verkäufe:",
+  "snk.couv.pasLu": "nicht gelesen",
+  "snk.couv.ecartees": {
+    "one": "({n} ausgelassen: Preis oder Datum nicht gelesen)",
+    "other": "({n} ausgelassen: Preis oder Datum nicht gelesen)"
+  },
+  "snk.cote.parSite": "davon {liste}",
+  "snk.ent.siteCourt": "{a} Anz., {v} Aufrufe, {f} Fav., {ve} Verkäufe",
+  "snk.ent.sansVues": "{site} liefert keine Aufrufe: „—“.",
+  "snk.ent.ebayObservateurs": "Auf eBay sind die Favoriten die Beobachter.",
+  "snk.ent.ventesPasLuesSites": "Verkäufe auf {sites} nicht gelesen: „—“.",
+  "prixPartout.ebayAjuste.titre": "+{pct} % auf eBay",
+  "prixPartout.ebayAjuste.sous": "Deine eBay-Einstellung: {base} → {prix}, nur auf eBay",
+  "prixPartout.ebayAjuste.sousVide": "Deine eBay-Einstellung, nur auf eBay",
+  "prixPartout.ebayAjuste.pied": "Die anderen Seiten behalten den eingegebenen Preis. Die Untergrenze ändert sich nicht: der eBay-Preis ist nie niedriger.",
+  "agent.ebayAjuste.titre": "+{pct} % auf eBay",
+  "agent.ebayAjuste.sous": "Deine eBay-Einstellung (eBay › Automatiken), nur auf dem eBay-Entwurf",
+  "agent.ebayAjuste.pied": "Vinted, Leboncoin und Vestiaire behalten den Preis des Artikels. Die Untergrenze ändert sich nicht."
 };

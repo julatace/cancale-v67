@@ -8,7 +8,8 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { coteVRM, margePossible } from './cote.js';
 import { normaliserRef, normaliserPointure } from './reference.js';
-import { ventesPourCote, avecFiches, CLE_SNEAKERS } from './stockage.js';
+import { ventesPourCote, avecFiches, CLE_SNEAKERS, sitesVentesCote } from './stockage.js';
+import { CouvertureSites, texteParSite } from './Couverture.jsx';   // (28 nov., lot cote-entonnoir-prix) couverture par site
 import { Puce } from '../natif/Puce.jsx';
 import './sneakers.css';
 
@@ -41,12 +42,13 @@ export default function CoteAchat({ achat = '', onRevente, load }) {
         : (
           <div className="snk-cote-res">
             <div className="snk-cote-tete">{tr('snk.achat.cote')} <b>{eur(c.medianeC)}</b></div>
-            <p className="snk-note">{tr(c.niveau === 'pointure' ? 'snk.cote.pointure' : 'snk.cote.reference', { n: c.n, mois: 12 })}{c.derniere ? ' · ' + tr('snk.cote.derniere', { prix: eur(c.derniere.prixC), date: dateC(c.derniere.ms) }) : ''}{c.delaiJours != null ? ' · ' + tr('snk.cote.delai', { j: c.delaiJours, n: c.nDelai }) : ''}</p>
+            <p className="snk-note">{tr(c.niveau === 'pointure' ? 'snk.cote.pointure' : 'snk.cote.reference', { n: c.n, mois: 12 })}{c.derniere ? ' · ' + tr('snk.cote.derniere', { prix: eur(c.derniere.prixC), date: dateC(c.derniere.ms) }) : ''}{c.delaiJours != null ? ' · ' + tr('snk.cote.delai', { j: c.delaiJours, n: c.nDelai }) : ''}{texteParSite(c.parSite) ? ' · ' + texteParSite(c.parSite) : ''}</p>
             {c.niveau === 'reference' && P ? <p className="snk-note">{tr('snk.achat.autresPointures')}</p> : null}
             {marge != null ? <p className="snk-cote-marge" data-snk-marge-signe={marge < 0 ? '-' : '+'}>{tr('snk.achat.marge')} <b>{marge < 0 ? '−' : '+'}{eur(Math.abs(marge))}</b> <small>{tr('snk.achat.avantFrais')}</small></p> : null}
             {onRevente ? <Puce className="vrm-calc-puce" attrs={{ 'data-snk-prendre': '' }} onClick={() => onRevente(String(c.medianeC / 100).replace('.', ','))}>{tr('snk.achat.prendre', { prix: eur(c.medianeC) })}</Puce> : null}
           </div>
         )}
+      {R && Array.isArray(ventes) ? <CouvertureSites sites={sitesVentesCote()}/> : null}
       <p className="snk-note snk-estimation">{tr('snk.achat.estimation')}</p>
     </section>
   );
