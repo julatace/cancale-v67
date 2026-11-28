@@ -31,7 +31,7 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (28 nov., sites-soignes) src/sites/SiteSoigne.jsx : la recette de la connexion eBay sur eBay, Leboncoin, Vestiaire.
-  { id: 'sites-soignes', date: '2026-11-28', titre: 'eBay, Leboncoin, Vestiaire : pages plus soignées', phrase: 'Comptes eBay en liste, chaque état dit avec ses étapes.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'sites-soignes', date: '2026-11-28', titre: 'eBay, Leboncoin, Vestiaire : pages plus soignées', phrase: 'Comptes, retours et promotion eBay en liste ; chaque état avec ses étapes.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (28 nov., vitesse-fluide) src/composants/saisieDifferee.jsx, molette sous <main>, Annonces : nombres et liste gardés.
   { id: 'vitesse-fluide', date: '2026-11-28', titre: 'Recherche et défilement plus fluides', phrase: 'La lettre tapée s’affiche tout de suite, la molette ne fige plus.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., messages-parfaits) src/ecrans/FilsTous.jsx, src/messages/ : photo de profil, filtre Site + Compte, statut daté.
