@@ -313,3 +313,25 @@
   .n-rlv-compte { margin: 0; padding: 10px var(--n-marge) 2px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-rlv-note { margin: 0; padding: 8px var(--n-marge) 10px; font: var(--n-t-legende); color: var(--n-encre-2); }
 }
+
+/* (28 nov., boutons-donnees — Julien, capture de la prod à 1512 sombre : « la dernière colonne ⋯ est coupée à droite, il faut faire
+   glisser pour la voir ») Le tableau de Ventes TIENT dans sa largeur : la date limite passe sur deux lignes courtes, le transporteur
+   se réduit à son logo (le nom au survol) quand la place manque, l'achat à son geste ; et, dernier recours, la colonne ⋯ reste
+   COLLÉE au bord droit du cadre (jamais hors de vue). Banc : scripts/bancs/ventes-largeur.cjs (1280 · 1440 · 1512, volet ouvert). */
+@layer vrm-natif {
+  .n-vt-limite { display: inline-flex; flex-direction: column; white-space: nowrap; line-height: 1.25; }
+  .n-vt-limite-dans { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-vt-limite[data-vt-ambre="1"] .n-vt-limite-dans { color: inherit; }
+  .n-tt-th-menu, .n-tt-td-menu { position: sticky; right: 0; z-index: 1; background: var(--n-carte); }
+  .n-tt-tr:hover > .n-tt-td-menu, .n-tt-tr[data-tt-choisie="1"] > .n-tt-td-menu { background: var(--n-carte-2); }
+  .n-tt-tr[data-tt-coche="1"] > .n-tt-td-menu { background: linear-gradient(var(--n-teinte), var(--n-teinte)), var(--n-carte); }
+  @container tt (max-width: 1180px) {
+    .n-vt .n-tt-transporteur-nom { display: none; }
+    .n-vt .n-tt-th-article { min-width: 180px; }
+  }
+  @container tt (max-width: 980px) {
+    .n-vt [data-tt-col="achat"] .n-vt-relier-mot, .n-vt [data-tt-col="achat"] .n-vt-plus-prix { display: none; }
+    .n-vt [data-tt-col="site"], .n-vt [data-tt-th="site"] { display: none; }
+    .n-vt .n-tt-th-article { min-width: 160px; }
+  }
+}
