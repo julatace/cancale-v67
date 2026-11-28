@@ -1,5 +1,16 @@
 // en · les pages de Leboncoin, Vestiaire et eBay soignées (28 nov.) — src/sites/SiteSoigne.jsx
 export default {
+  "ss.promo.titre": "Your live listings",
+  "ss.promo.lecture": "Reading your promotion…",
+  "ss.promo.passu": "I couldn’t read your eBay promotion.",
+  "ss.promo.aucune": "No live eBay listing to promote.",
+  "ss.promo.n": "{n} promoted out of {total} live",
+  "ss.ret.titre": "Returns and cancellations",
+  "ss.ret.lecture": "Reading requests…",
+  "ss.ret.annulations": "Cancellations",
+  "ss.ret.retours": "Returns",
+  "ss.ret.passu": "Couldn’t read them: try again in a moment.",
+  "ss.ret.aucune": "No return or cancellation request right now.",
   "ss.tete.auto": "eBay automations",
   "ss.tete.auto.ligne": "Price drops, offers and relists, always above your floor.",
   "ss.tete.clients": "eBay customers",

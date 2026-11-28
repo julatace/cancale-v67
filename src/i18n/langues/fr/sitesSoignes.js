@@ -1,5 +1,16 @@
 // fr · les pages de Leboncoin, Vestiaire et eBay soignées (28 nov.) — src/sites/SiteSoigne.jsx
 export default {
+  "ss.promo.titre": "Tes annonces en ligne",
+  "ss.promo.lecture": "Lecture de la promotion…",
+  "ss.promo.passu": "Je n’ai pas pu lire ta promotion eBay.",
+  "ss.promo.aucune": "Aucune annonce eBay en ligne à promouvoir.",
+  "ss.promo.n": "{n} promue(s) sur {total} en ligne",
+  "ss.ret.titre": "Retours et annulations",
+  "ss.ret.lecture": "Lecture des demandes…",
+  "ss.ret.annulations": "Annulations",
+  "ss.ret.retours": "Retours",
+  "ss.ret.passu": "Pas pu les lire : réessaie dans un moment.",
+  "ss.ret.aucune": "Aucune demande de retour ni d’annulation en cours.",
   "ss.tete.auto": "Automatismes eBay",
   "ss.tete.auto.ligne": "Baisses, offres et remises en vente, au-dessus de ton plancher.",
   "ss.tete.clients": "Clients eBay",

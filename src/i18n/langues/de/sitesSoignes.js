@@ -1,5 +1,16 @@
 // de · les pages de Leboncoin, Vestiaire et eBay soignées (28 nov.) — src/sites/SiteSoigne.jsx
 export default {
+  "ss.promo.titre": "Deine aktiven Angebote",
+  "ss.promo.lecture": "Werbung wird gelesen …",
+  "ss.promo.passu": "Ich konnte deine eBay-Werbung nicht lesen.",
+  "ss.promo.aucune": "Kein aktives eBay-Angebot zum Bewerben.",
+  "ss.promo.n": "{n} beworben von {total} aktiven",
+  "ss.ret.titre": "Rücksendungen und Stornierungen",
+  "ss.ret.lecture": "Anfragen werden gelesen …",
+  "ss.ret.annulations": "Stornierungen",
+  "ss.ret.retours": "Rücksendungen",
+  "ss.ret.passu": "Nicht lesbar: versuche es gleich noch einmal.",
+  "ss.ret.aucune": "Keine Rücksende- oder Stornoanfrage offen.",
   "ss.tete.auto": "eBay-Automatiken",
   "ss.tete.auto.ligne": "Preissenkungen, Angebote und Wiedereinstellungen, immer über deinem Mindestpreis.",
   "ss.tete.clients": "eBay-Kunden",
