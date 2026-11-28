@@ -76,6 +76,10 @@ jobs:
           ls /usr/lib/postgresql/*/bin/initdb >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y postgresql)
           # (11 nov., lot export-comptable) audit-export-zip relit le .xlsx avec openpyxl (python3 -I : paquet système, pas --user).
           python3 -I -c 'import openpyxl' 2>/dev/null || (sudo apt-get update && sudo apt-get install -y python3-openpyxl)
+      - name: Installer les validateurs Factur-X (XSD, schématron, veraPDF)
+        # (28 nov., main-vert-2) scripts/audit-facturx.cjs exige les validateurs officiels ; sans eux il sort en 2
+        # (« NON VÉRIFIÉ ») et la part d'audits qui le porte était rouge sur chaque PR. Mêmes versions que la passation.
+        run: bash scripts/ci-validateurs-facturx.sh
       - name: Lancer les audits
         env:
           AUDITS_PART: ${{ matrix.part }}/3
