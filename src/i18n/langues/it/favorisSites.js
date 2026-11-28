@@ -56,4 +56,6 @@ export default {
   "fav.bilan.r.fil_non_relu": "conversazione non riletta su Vinted",
   "fav.bilan.r.offre_prix_inconnu": "prezzo non trovato",
   "fav.bilan.r.autre": "altro rifiuto",
+  "aimesVc.ecrire": "Scrivi loro nell’estensione",
+  "aimesVc.ecrireNote": "Un messaggio (e un’offerta se vuoi) a ogni persona a cui è piaciuto, dalla scheda Vestiaire: scegli, confermi, una alla volta.",
 };
