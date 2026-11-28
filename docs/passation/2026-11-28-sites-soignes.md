@@ -83,6 +83,15 @@ jamais « livraison gratuite » — aucun texte ni geste touché là). Tous les 
   `selectOption` du compte, écrans Vestiaire par site). Rien de nouveau ; à réécrire par leur propriétaire.
 - Captures avant / après (exemple inventé) : `docs/design/avant-apres/sites-ebay-{comptes,tableau,non-relie}-{avant,apres}.png`.
 
+### Reprise du 28 nov. au soir (session interrompue reprise)
+
+- Banc `sites-soignes` étendu à `ebay.auto` et `ebay.clients` (23 pages) : `SEUIL=1` vert (390/1512, clair/sombre, volume).
+- Bancs existants sur la branche : `ebay-livraison` 25/0, `ebay-automatismes` 41/0, `ebay-crm` 72/0, `leboncoin` 0 KO,
+  `detourage-reglage` vert, `minimaliste --sites` vert. `ebay-apres-vente-ecran` : 2 KO « Achats » (clic du sous-onglet
+  Achats, qui n'existe plus depuis le mélange des sites) — **les mêmes sur le build d'origin/main** (dist de
+  `ia-sans-cle`, fusionnée), rien de ce lot ; ses vérifications Retours/Annulations/Promotion restent vertes après la
+  mise en liste native (`data-pas-su`, gestes, confirmations inchangés).
+
 ## 5 bis. Leboncoin et Vestiaire : ce qui se voit vraiment
 
 Depuis le 20 nov. (« sans sélecteur »), Ventes, Annonces, Messages et Achats MÉLANGENT les sites : Leboncoin et Vestiaire
