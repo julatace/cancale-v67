@@ -139,7 +139,9 @@ const contexte = async (b, vp, sombre) => {
   await pg.route('**/api/ebay', async (r) => {
     const body = r.request().method() === 'POST' ? (r.request().postDataJSON() || {}) : {};
     const a = body.action;
-    if (!['messages', 'message', 'status', 'agent', 'achats'].includes(a)) ebayEcrits.push(body);   // les LECTURES (dont « achats », Achats · eBay) ne sont pas des écritures
+    // (28 nov., ci-vert) + « crmreglages » : la LECTURE des modèles de réponse (lot ebay-crm, api/_lib/ebay-crm.js `reglages`,
+    // aucune écriture) que le fil eBay charge à l'ouverture — comptée comme un envoi, elle faisait croire qu'un message partait.
+    if (!['messages', 'message', 'status', 'agent', 'achats', 'crmreglages'].includes(a)) ebayEcrits.push(body);   // les LECTURES (dont « achats », Achats · eBay) ne sont pas des écritures
     let j = { ok: true, connected: true, ready: true };
     if (a === 'status') j = { ok: true, connected: true, comptes: [{ cle: '', ref: 'principal', principal: true, pseudo: 'Compte de banc', relie: true }] };
     if (a === 'messages') j = { ok: true, messages: EBAY_MESSAGES, page: 1, totalPages: 1 };
