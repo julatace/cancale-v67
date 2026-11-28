@@ -35411,7 +35411,7 @@ function AppCoeur() {
             if (sec === 'tableau' || sec === 'argent' || sec === 'sante' || sec === 'trafic') return null;
             // (28 nov., sites soignés) Ni sous la tête d'À traiter, des Offres, de la Promotion : le montant des ventes y redisait le
             // Tableau et repoussait la page (une chose principale par écran) ; il reste sur le Tableau et dans Argent.
-            if (sec === 'agent' || sec === 'offres' || sec === 'promo') return null;
+            if (sec === 'agent' || sec === 'offres' || sec === 'promo' || sec === 'auto' || sec === 'clients') return null;
             return <PlatResume dark baseKO={baseKO} note={note} cases={[[lib, ca != null ? fmt(ca) : null]]}/>;
           })()}
           {/* Le SÉLECTEUR DE COMPTE : seulement à partir de deux comptes reliés

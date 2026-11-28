@@ -44,6 +44,9 @@ Ce qui manquait encore à la référence elle-même : l'identité du site. Elle 
 | **eBay · Offres illisibles** | « Les offres ne sont pas lisibles. » en texte rouge + bouton isolé « Proposer aux observateurs » | `EtatSite` panne : tuile, titre, phrase, « Réessayer » (le bouton isolé attend que les offres soient lues) |
 | **Leboncoin · Messages jamais relevés** | trois lignes de texte + bouton bleu | `EtatSite` : 3 étapes + « Ouvrir Leboncoin » |
 | **Vestiaire · Messages jamais relevés** | une phrase grise nue | `EtatSite` : 3 étapes + « Ouvrir Vestiaire ↗ » |
+| **eBay · Automatismes, Clients (pages du 28 nov.)** | déjà en liste groupée native, mais sans identité de site : le contenu commençait sans titre de page | tête du site (« Automatismes eBay » / « Clients eBay » + une ligne) ; rien d'autre touché (`ebay-automatismes`, `ebay-crm` en sont propriétaires) |
+| **eBay · À traiter › Retours et annulations** | titre 15 nu, « Actualiser » en touche grise, « Annulations : pas pu les lire. » en texte nu 12 px | `Groupe` natif « Retours et annulations », « Actualiser » en lien dans l'en-tête, chaque état une `Rangee` (ambre si pas lu, « Reconnecter eBay » en rangée à chevron) ; `data-pas-su` gardés |
+| **eBay · Promotion** | titre redit, paragraphe de frais en gris, « Actualiser » gris, états en texte nu | `Groupe` « Tes annonces en ligne » : frais en pied (une phrase, la même que dans la confirmation), état et « N promues sur M » en rangée |
 | **Leboncoin · À envoyer** | « Générer le bordereau » plein sur CHAQUE vente + « Générer tous » plein | « Générer tous » reste le seul plein ; chaque ligne garde son geste en touche à contour |
 
 Rien n'a changé dans les données ni les règles (§3 : détourage Vestiaire seul, eBay : l'acheteur paie le bordereau,
@@ -89,6 +92,8 @@ ne s'affichent que dans les rares chemins qui les montent encore. Le gros du vis
 
 ## 6. Reste à faire
 
-- « À traiter » (retours, annulations, historique) et la Promotion en rangées natives (mêmes lectures, aucune règle).
+- Les CARTES de chaque retour / annulation / annonce à promouvoir (gestes dedans) : encore des `article` à bordure — à passer
+  en `Rangee` avec actions (mêmes gestes, mêmes confirmations) ; l'historique d'À traiter.
 - La carte `BilanSynchronisation` rognée dans Comptes eBay (composant commun).
 - Recherches et alertes eBay (feuille poussée) : déjà natives, une tête de site possible.
+- Livraison eBay (28 nov.) : elle vit dans Ventes › À envoyer (écran commun) et le formulaire de publication — rien de propre au site à soigner ici ; §2.8 inchangé.
