@@ -13,6 +13,7 @@ import { numVcAnnonce, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.
 import { LIENS_BOUTIQUES } from '../navigateurExtension.js';
 import { carteNumerosVc } from '../numerosVestiaire.js';
 import { appliquerPrix, noterJournalPrix, envoisPrix, prixParSite } from '../prixPartout.js';
+import { majorationDe, MAJORATION_CLE } from '../ebay/automatismes.js';   // (28 nov., lot cote-entonnoir-prix) le prix eBay ajusté, proposé dans « Prix partout »
 import { lirePrixAttente, annulerPrixAttente } from '../prixAttente.js';
 import { ouvrirLiaison } from '../liaisonEtat.js';
 import { CLE_NUMERO_ECRIT } from '../numeroEcrit.js';
@@ -267,8 +268,9 @@ function HotePrixPartout({ num, numData, comptes, extra, onFermer, focusPrix = f
   return <PrixPartout key={num} num={rn.cle || num} focusPrix={focusPrix} sites={sitesVus} manques={lecture ? [] : manques} lecture={lecture} regles={comptesRegle} onRegle={onRegle}
     onFermer={onFermer} prixDe={(site, p) => prixParSite(site, p, reglageP)} attentes={att} saitAttendre={sait} compteDe={compteDe} dire={(t, sorte) => toast(t, sorte)}
     onAnnuler={async (v) => { const ok = await annulerPrixAttente(depPrixAttente(), v.id); __prixSuivis.delete(v.id); await relire(); return ok; }}
-    onAppliquer={async ({ coches, prix, surEtat, gardeConfirme }) => {
-      const r = await appliquerPrix({ sites: sitesVus, coches, prix, envoyer: envoisPrixVrm(String(rn.cle || num)), surEtat, reglage: reglageP, gardeConfirme });
+    majorationEbay={(compte) => majorationDe(load(MAJORATION_CLE, null), compte || 'principal')}
+    onAppliquer={async ({ coches, prix, surEtat, gardeConfirme, ajusteEbay }) => {
+      const r = await appliquerPrix({ sites: sitesVus, coches, prix, envoyer: envoisPrixVrm(String(rn.cle || num)), surEtat, reglage: reglageP, gardeConfirme, ajusteEbay });
       if (r.res) save('vrm_prix_journal', noterJournalPrix(load('vrm_prix_journal', {}) || {}, rn.cle, r.prix, sitesVus, r.res));
       relire();
       return r;
