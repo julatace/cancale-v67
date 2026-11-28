@@ -70,6 +70,27 @@ const tailleSeule = (r) => morceauxMarqueTaille({ titre: r.titre, taille: r.tail
 const transporteurDe = (r) => (r && r.transporteurCle ? { cle: r.transporteurCle, nom: r.transporteur || '', logo: logoTr(r, 18) } : null);
 const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="">{r.prix}</span> : null);
 
+// (28 nov., boutons-donnees — capture de Julien : « À confirmer : Vinted pas relu » sous CHAQUE ligne) LA NOTE UNE FOIS : les ventes
+// dont la liste Vinted de LEUR compte a plus de 24 h (règle `fraicheurVentesColis`, inchangée), regroupées par compte, l'âge de la
+// plus vieille lecture, et le geste. Rien n'est retiré de « à envoyer » : la note dit seulement que la liste n'est pas sûre.
+function noteAConfirmer(rangs) {
+  const parCompte = new Map(); let n = 0;
+  for (const r of rangs || []) { const a = r && r.aConfirmer; if (!a) continue; n++; const c = (a && a.compte) || ''; const h = a && Number.isFinite(a.heures) ? a.heures : null;
+    const v = parCompte.get(c); parCompte.set(c, v === undefined ? h : (v == null || h == null ? null : Math.max(v, h))); }
+  if (!n) return null;
+  const comptes = [...parCompte.keys()].filter(Boolean);
+  const hs = [...parCompte.values()]; const jamais = hs.some((h) => h == null); const h = jamais ? null : Math.max(...hs);
+  const depuis = h == null ? '' : h >= 48 ? tr('bd.ac.jours', { n: Math.floor(h / 24) }) : tr('bd.ac.heures', { n: h });
+  const qui = comptes.length === 1 ? comptes[0] : comptes.length ? tr('bd.ac.comptes', { n: comptes.length, noms: comptes.slice(0, 3).join(', ') + (comptes.length > 3 ? '…' : '') }) : '';
+  return { n, comptes, heures: h, titre: tr('bd.ac.titre', { n }), texte: h == null ? tr('bd.ac.texteJamais', { qui: qui || 'Vinted' }) : qui ? tr('bd.ac.texte', { qui, depuis }) : tr('bd.ac.texteSans', { depuis }), geste: h == null ? '' : tr('bd.ac.geste', { n: comptes.length || 1 }) };
+}
+function NoteAConfirmer({ rangs }) {
+  const x = noteAConfirmer(rangs);
+  if (!x) return null;
+  return <p className="n-vt-note-ac" role="note" data-vn-note-a-confirmer={String(x.n)} data-vn-note-comptes={x.comptes.join('|')}>
+    <strong>{x.titre}</strong> {x.texte} {x.geste}</p>;
+}
+
 function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
   const ech = echeanceCourte(r.echeance);
   const achat = useAchatRange(r.achat, r.titre, Icon);
@@ -80,7 +101,9 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
   ].filter(Boolean);
   // « À expédier » est l'onglet lui-même : la rangée ne le répète pas ; elle dit ce qui RESTE à savoir (N° à poser, sans bordereau,
   // la date limite) — chaque morceau entier.
-  const morceauxEnv = [r.aConfirmer ? <span key="a-confirmer" className="n-vt-a-confirmer" data-vn-a-confirmer="">{tr('envois.aConfirmerCourt')}</span> : '',
+  // (28 nov., boutons-donnees) « À confirmer : Vinted pas relu » n'est plus écrit sur CHAQUE rangée : une note en tête de la liste
+  // le dit une fois, par compte, avec le geste (`NoteAConfirmer`) ; la rangée garde `data-vn-a-confirmer`.
+  const morceauxEnv = [
     !r.num && r.numAttendu ? tr('vn.numAttente') : '', sansBordereau(r) ? tr('vt.sansBordMeta') : '',
     ech ? <span key="limite" className="n-vt-limite" data-vt-limite-rangee="" data-vt-ambre={r.echeance && r.echeance.ambre ? '1' : undefined}>{ech}</span> : ''];
   return (
@@ -253,7 +276,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
     const sousR = sousDe(r);
     const sous = sousCommun && nCommun >= 2 && sousR === sousCommun ? '' : sousR;
     return { cle: r.cle, r, titre: r.titre, photo: r.photo || '', image: r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null,
-      sous: joint(surEnvoyer && r.aConfirmer ? tr('envois.aConfirmerCourt') : '', marqueTaille(r), sous), statut: st, statutLibelle: motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
+      sous: joint(marqueTaille(r), sous), statut: st, statutLibelle: motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
       texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
       attrs: surEnvoyer
         ? { 'data-vn-rang': r.cle, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
@@ -314,7 +337,7 @@ function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment, avant, avantR
         onOuvrir={(l) => setChoisie((c) => (c === l.cle ? null : l.cle))} ligneChoisie={ouverte ? ouverte.cle : ''}
         menuLigne={(l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrirVente'), onClick: () => setChoisie(l.cle) },
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
-        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<>{avant}{surEnvoyer ? null : avantRoute}</>} outilsPlus={outilsPlus}
+        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<>{avant}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}
@@ -474,6 +497,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
                 <Rangee icone={<Icon name="printer" size={22}/>} ton="ambre" titre={seulSans ? tr('vt.sansTout') : tr('vt.sansAFaire', { n: nSansP })} fin="chevron"
                   onClick={() => setSeulSans(!seulSans)} attrs={{ 'data-vn-sans-filtre': seulSans ? '1' : '0', 'aria-pressed': seulSans ? 'true' : 'false' }}/>
               </Groupe> : null}
+              <NoteAConfirmer rangs={rangs}/>
               <Groupe titre={teteListe} niveau={teteListe === tr('vv.seg.expedier') ? 2 : 0} action={actionPlateforme} attrs={{ 'data-vn-liste': 'envoyer', 'data-vn-n': String(eRangsP.length), 'data-vn-affiche': nEnvP == null ? '' : String(nEnvP), 'data-fp-filtre': filtreP ? effP : undefined }}>
                 <ParPaquets items={seulSans ? rangs.filter(sansBordereau) : rangs} rendre={(r) => <RangeeColis key={r.cle} r={r} g={g} Icon={Icon} Photo={Photo} choisie={!!ouverte && ouverte.cle === r.cle} onOuvrir={setChoisie}/>}/>
                 {!rangs.length ? <Vide phrase={tr('v2v.vide.recherche', { q: q.trim() })}/> : null}
