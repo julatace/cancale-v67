@@ -63,6 +63,7 @@ if (process.argv.includes('--prouve')) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
   let tous = true;
   for (const [nom, cle, avant, apres] of MUT) {
+    if (process.env.MUT && !new RegExp(process.env.MUT).test(nom)) continue;   // MUT=<regex> : n'en rejouer que quelques-unes
     let txt = fs.readFileSync(F[cle], 'utf8');
     if (!txt.includes(avant)) { console.log(`❌ mutation ${nom} : texte introuvable`); tous = false; continue; }
     txt = txt.replace(avant, apres);
@@ -312,6 +313,12 @@ async function principal() {
   await PP.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); await finEnvoi(PP);
   const opp = PP.ch.appels.find((a) => a.e === 'offre');
   dit(opp && JSON.parse(opp.b).offerInWholeNumber === 224, 'V6 · sans prix mini ni achat connus : l’offre au % réglé (224 €), comme Vinted', JSON.stringify(opp && opp.b));
+  const DB = systeme(); await pret(DB, { personnes: [P1], plancher: null });
+  DB.fond.lignes.main = Object.assign({}, DB.fond.lignes.main || {}, { vrm_vc_liens: { [ART]: { numero: '12' } }, vinted_annonce_numeros: { 900001: { numero: '12', min: '230' }, 900002: { numero: '12', min: '100' } } });
+  await DB.panneau('vcFavLire'); await DB.panneau('vcFavListe');
+  await reglages(DB, { versions: ['Bonjour, {article} est toujours là.'], offrePct: 10 });
+  await DB.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); const edb = await finEnvoi(DB);
+  dit(!DB.ch.appels.some((a) => a.e === 'offre') && DB.ch.appels.some((a) => a.e === 'message') && /plancher-pas-su/.test(JSON.stringify(edb.lignes)), 'V6 · le N° de l’article porté par DEUX fiches : plancher pas su ⇒ AUCUNE offre (rien n’est deviné), dit sur la rangée', JSON.stringify(edb && edb.lignes));
   // ── V7 : le texte annonce l'offre ⇒ offre AVANT ; refusée ⇒ pas de message.
   const A = systeme(); await pret(A, { personnes: [P1, P2] });
   await A.panneau('vcFavLire'); await A.panneau('vcFavListe');
@@ -358,6 +365,21 @@ async function principal() {
   // La page montre maintenant un autre compte que celui que le fond attend.
   const winAutre = await AC.ch.ordre({ from: 'vrm-fond', action: 'vcFav', quoi: 'envoi', compte: '99998888', produit: ART, acheteur: P1, texte: 'Bonjour' });
   dit(winAutre && winAutre.etape === 'compte' && AC.ch.appels.length === 0, 'V8 · la page n’écrit qu’au nom du compte ouvert DANS la page (autre compte ⇒ rien)', JSON.stringify(winAutre));
+  // V8 bis — revérifié AVANT chaque personne (pas seulement au lancement) : exclue, déjà écrite, 15/h.
+  const RX = systeme(); await pret(RX, { personnes: [P1, P2, P3] });
+  await RX.panneau('vcFavLire'); await RX.panneau('vcFavListe');
+  const msgOrig = RX.ch.etat.statutMessage;
+  RX.ch.etat.statutMessage = (c) => { if (c.startsWith(P1)) { RX.fond.lignes.vrm_crm_exclus = { liste: [{ site: 'vestiaire', id: P2 }] }; RX.fond.store.vrmVcAimesEcrits = Object.assign({}, RX.fond.store.vrmVcAimesEcrits, { [`${ART}|${P3}`]: '2026-11-28T10:00:00Z' }); } return msgOrig(c); };
+  await RX.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`, `${P3}-${ART}`], confirme: true });
+  const ex2 = await finEnvoi(RX);
+  const ch2 = RX.ch.appels.filter((a) => a.e === 'channel').map((a) => JSON.parse(a.b).buyerId);
+  dit(JSON.stringify(ch2) === JSON.stringify([P1]) && ex2 && ex2.faits === 1 && ex2.sautes === 2, 'V8 · relu AVANT chaque personne : exclue pendant la série (P2) et déjà écrite depuis (P3) ⇒ ni ouverte ni écrite', JSON.stringify({ ch2, ex2 }));
+  const HX = systeme(); await pret(HX, { personnes: [P1, P2] });
+  await HX.panneau('vcFavLire'); await HX.panneau('vcFavListe');
+  HX.fond.store.vrmSortes = { ['vc:' + MOI]: { favori: Array.from({ length: 14 }, () => Date.now()), at: Date.now() } };
+  await HX.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
+  const hx = await finEnvoi(HX);
+  dit(HX.ch.appels.filter((a) => a.e === 'message').length === 1 && hx && hx.fin === 'arret', 'V8 · 14 dans l’heure : UNE personne part (la 15e), puis la porte des favoris arrête la série', JSON.stringify({ n: HX.ch.appels.filter((a) => a.e === 'message').length, hx }));
   // ── V9 : l'app.
   const app = fs.readFileSync(F.app, 'utf8');
   dit(/vcfavmessages: '5\.459\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.459.0)');
