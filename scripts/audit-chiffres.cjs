@@ -125,12 +125,18 @@ nBenef === 2 ? ok('Rapports mensuel ET annuel : bénéfice sur le coût connu')
 // Dix étiquettes prêtes, annoncées nulle part sur l'écran qu'il ouvre en premier.
 {
   const i = app.indexOf('const pretsImpr');
-  const i0 = app.lastIndexOf('const cImpr', i);
-  const F = i < 0 ? '' : app.slice(i0 > 0 && i - i0 < 400 ? i0 : i, i + 900);
+  // (28 nov., main-vert-28) boutons-donnees : `let cImpr` d'abord sur la source UNIQUE (`resumeLot(lignesLotTous()).partent`,
+  // le nombre que « Imprimer N » de Ventes ferait partir), puis la publication fraîche, puis l'ancien compte : la fenêtre
+  // lue remonte jusqu'à la déclaration, `const` ou `let`, sur 1 200 signes au plus.
+  const i0 = Math.max(app.lastIndexOf('const cImpr', i), app.lastIndexOf('let cImpr', i));
+  const F = i < 0 ? '' : app.slice(i0 > 0 && i - i0 < 1200 ? i0 : i, i + 900);
   F ? ok('« Expédier N colis » compte ce qui est imprimable') : nok('la carte doit compter les bordereaux prêts');
   // (6 nov., audit des chiffres) « à imprimer » = pas encore imprimés, la règle de Colis
   // (`compteAImprimer` sur `bordereauxAImprimer(lignesLot())`), plus « prêts » (imprimés compris).
-  (/compteAImprimer\(\{\s*local:\s*(?:bordereauxAImprimer\(lignesLot\(\)\)|cochesParDefaut\(lignesLot\(\)\)\.size)/.test(F) && /\$\{pretsImpr\}[^`]*à imprimer/.test(F))
+  // (28 nov.) La source unique du lot (`resumeLot(lignesLotTous())`) compte aussi, quand elle est lue ; le repli reste la règle de Colis.
+  (/compteAImprimer\(\{\s*local:\s*(?:bordereauxAImprimer\(lignesLot\(\)\)|cochesParDefaut\(lignesLot\(\)\)\.size)/.test(F)
+    && (!/let cImpr/.test(F) || /resumeLot\(lignesLotTous\(\)\)[^\n]*\.partent/.test(F))
+    && /\$\{pretsImpr\}[^`]*à imprimer/.test(F))
     ? ok('et le dit dans son sous-titre')
     : nok('le sous-titre doit annoncer les bordereaux prêts à imprimer');
   // ⚠️ « le code arrive par email » laissait croire qu'il n'y a rien à faire.
