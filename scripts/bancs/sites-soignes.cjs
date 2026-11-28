@@ -52,6 +52,8 @@ const PAGES = [
   { cle: 'ebay.annonces', site: 'ebay', tache: 'annonces', url: '?tab=plat_ebay&section=annonces' },
   { cle: 'ebay.trafic', site: 'ebay', tache: 'trafic', url: '?tab=plat_ebay&section=trafic' , tete: true },
   { cle: 'ebay.promo', site: 'ebay', tache: 'promo', url: '?tab=plat_ebay&section=promo' , tete: true },
+  { cle: 'ebay.auto', site: 'ebay', tache: 'auto', url: '?tab=plat_ebay&section=auto' , tete: true },
+  { cle: 'ebay.clients', site: 'ebay', tache: 'clients', url: '?tab=plat_ebay&section=clients' , tete: true },
   { cle: 'ebay.messages', site: 'ebay', tache: 'messages', url: '?tab=messages&site=ebay' },
   { cle: 'ebay.recherches', site: 'ebay', tache: 'recherches', url: '?tab=journee', evt: 'vrm:ebay-recherches' },
   { cle: 'lbc.annonces', site: 'leboncoin', tache: 'annonces', url: '?tab=annonces&site=leboncoin' },

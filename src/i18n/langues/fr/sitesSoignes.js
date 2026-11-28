@@ -1,5 +1,9 @@
 // fr · les pages de Leboncoin, Vestiaire et eBay soignées (28 nov.) — src/sites/SiteSoigne.jsx
 export default {
+  "ss.tete.auto": "Automatismes eBay",
+  "ss.tete.auto.ligne": "Baisses, offres et remises en vente, au-dessus de ton plancher.",
+  "ss.tete.clients": "Clients eBay",
+  "ss.tete.clients.ligne": "Tes acheteurs, tes réponses, les avis et les litiges.",
   "ss.tete.tableau": "Tableau eBay",
   "ss.tete.tableau.ligne": "Ce qui compte d’un coup d’œil ; chaque chiffre mène à sa page.",
   "ss.tete.agent": "À traiter sur eBay",
