@@ -165,5 +165,6 @@ export default {
   "prixPartout.ebayAjuste.titre": "+{pct} % auf eBay",
   "prixPartout.ebayAjuste.sous": "Deine eBay-Einstellung: {base} → {prix}, nur auf eBay",
   "prixPartout.ebayAjuste.sousVide": "Deine eBay-Einstellung, nur auf eBay",
-  "prixPartout.ebayAjuste.pied": "Die anderen Seiten behalten den eingegebenen Preis. Die Untergrenze ändert sich nicht: der eBay-Preis ist nie niedriger."
+  "prixPartout.ebayAjuste.pied": "Die anderen Seiten behalten den eingegebenen Preis. Die Untergrenze ändert sich nicht: der eBay-Preis ist nie niedriger.",
+  "snk.ent.partielles": "Leboncoin und Vestiaire: öffne Anzeigen, damit ihre Anzeigen hier zählen."
 };

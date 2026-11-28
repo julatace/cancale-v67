@@ -92,10 +92,14 @@ export function annoncesDesArticles(articles) {
   }
   return out;
 }
+// (28 nov., lot cote-entonnoir-prix) Sans les articles de l'écran Annonces, la source de l'app ne lit que Vinted et eBay :
+// `annoncesPartielles()` le dit (l'entonnoir l'écrit en pied — jamais « Leboncoin : 0 annonce »).
+let partielles = false;
+export const annoncesPartielles = () => partielles;
 export async function annoncesPourSneakers() {
-  if (articlesPublies && Date.now() - articlesPublies.at < 30 * 60000) return annoncesDesArticles(articlesPublies.articles);
+  if (articlesPublies && Date.now() - articlesPublies.at < 30 * 60000) { partielles = false; return annoncesDesArticles(articlesPublies.articles); }
   if (typeof sources.annonces !== 'function') return null;
-  try { const a = await sources.annonces(); return Array.isArray(a) ? a : null; } catch (_) { return null; }
+  try { const a = await sources.annonces(); partielles = Array.isArray(a); return Array.isArray(a) ? a : null; } catch (_) { return null; }
 }
 
 // La sélection faite dans Annonces (« Modifier en masse ») : lue UNE fois par la feuille, puis oubliée.

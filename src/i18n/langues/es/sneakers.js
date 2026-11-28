@@ -165,5 +165,6 @@ export default {
   "prixPartout.ebayAjuste.titre": "+{pct} % en eBay",
   "prixPartout.ebayAjuste.sous": "Tu ajuste de eBay: {base} → {prix}, solo en eBay",
   "prixPartout.ebayAjuste.sousVide": "Tu ajuste de eBay, solo en eBay",
-  "prixPartout.ebayAjuste.pied": "Los demás sitios mantienen el precio escrito. El mínimo no cambia: el precio de eBay nunca es más bajo."
+  "prixPartout.ebayAjuste.pied": "Los demás sitios mantienen el precio escrito. El mínimo no cambia: el precio de eBay nunca es más bajo.",
+  "snk.ent.partielles": "Leboncoin y Vestiaire: abre Anuncios para que sus anuncios cuenten aquí."
 };

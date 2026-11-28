@@ -17,7 +17,7 @@ import { valeurStockCote } from './cote.js';
 import { entonnoirSites, FOURNIT } from './entonnoir.js';   // (28 nov., lot cote-entonnoir-prix) tous les sites
 import { compterTags, filtrerParTag, supprimerTag, tagsDe } from './tags.js';
 import { planMasse, lireOperation, resumePlan, liensPanneau, appliquerEbay, appliquerFile, SITES_MASSE } from './masse.js';
-import { sourcesSneakers, ventesPourCote, annoncesPourSneakers, prendrePreselectionSneakers, avecFiches, poserFiches, cleNumSneakers, sitesVentesCote } from './stockage.js';
+import { sourcesSneakers, ventesPourCote, annoncesPourSneakers, prendrePreselectionSneakers, avecFiches, poserFiches, cleNumSneakers, sitesVentesCote, annoncesPartielles } from './stockage.js';
 import { CouvertureSites, texteParSite } from './Couverture.jsx';
 import { normaliserRef, normaliserPointure } from './reference.js';
 import { useEtatSneakers, PucesTags } from './BlocFiche.jsx';
@@ -127,7 +127,8 @@ function VueEntonnoir({ ventes, annonces, etat }) {
   const sansVues = presents.filter((s) => !FOURNIT[s].vues && (!site || site === s));
   const ventesPasLues = presents.filter((s) => !ventesLues[s] && (!site || site === s));
   const pied = [tr('snk.ent.pied'), ...sansVues.map((s) => tr('snk.ent.sansVues', { site: NOM_SITE[s] })), presents.includes('ebay') && (!site || site === 'ebay') ? tr('snk.ent.ebayObservateurs') : '',
-    ventesPasLues.length ? tr('snk.ent.ventesPasLuesSites', { sites: ventesPasLues.map((s) => NOM_SITE[s]).join(', ') }) : ''].filter(Boolean).join(' ');
+    ventesPasLues.length ? tr('snk.ent.ventesPasLuesSites', { sites: ventesPasLues.map((s) => NOM_SITE[s]).join(', ') }) : '',
+    annoncesPartielles() ? tr('snk.ent.partielles') : ''].filter(Boolean).join(' ');
   const parSiteTexte = (x) => Object.entries(x.parSite).map(([s, y]) => NOM_SITE[s] + ' ' + tr('snk.ent.siteCourt', { a: y.annonces, v: y.vuesFournies ? nbOuTiret(y.vues) : '—', f: nbOuTiret(y.favoris), ve: nbOuTiret(y.ventes) })).join(' ; ');
   return (
     <>
@@ -139,7 +140,7 @@ function VueEntonnoir({ ventes, annonces, etat }) {
       {!l.length ? <Vide phrase={tr('snk.ent.videTitre')} detail={tr('snk.ent.videTexte')}/> : (
         <Groupe titre={tr('snk.ent.titre')} pied={pied} attrs={{ 'data-snk-entonnoir': String(l.length), 'data-snk-ent-filtre': site || 'tous' }}>
           {l.slice(0, 80).map((x) => (
-            <Rangee key={x.ref || '-'} titre={x.ref || tr('snk.ent.sansRef')} lignes={2} sousLignes={3}
+            <Rangee key={x.ref || '-'} titre={x.ref || tr('snk.ent.sansRef')} lignes={2} sousLignes={2}
               sousTitre={tr('snk.ent.ligne', { a: x.annonces, v: nbOuTiret(x.vues), nv: x.nVues, f: nbOuTiret(x.favoris), nf: x.nFavoris }) + (Object.keys(x.parSite).length > 1 || !site ? ' — ' + parSiteTexte(x) : '')}
               valeur={x.ventes == null ? '—' : tr('snk.ent.ventes', { n: x.ventes })}
               detailValeur={x.tauxFavoris != null ? tr('snk.ent.taux', { t: (Math.round(x.tauxFavoris * 1000) / 10).toString().replace('.', ',') }) : ''}

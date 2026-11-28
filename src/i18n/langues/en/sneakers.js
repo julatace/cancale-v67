@@ -165,5 +165,6 @@ export default {
   "prixPartout.ebayAjuste.titre": "+{pct}% on eBay",
   "prixPartout.ebayAjuste.sous": "Your eBay setting: {base} → {prix}, on eBay only",
   "prixPartout.ebayAjuste.sousVide": "Your eBay setting, on eBay only",
-  "prixPartout.ebayAjuste.pied": "The other sites keep the price you typed. The floor doesn’t change: the eBay price is never lower."
+  "prixPartout.ebayAjuste.pied": "The other sites keep the price you typed. The floor doesn’t change: the eBay price is never lower.",
+  "snk.ent.partielles": "Leboncoin and Vestiaire: open Listings so their listings count here."
 };

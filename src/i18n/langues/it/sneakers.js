@@ -165,5 +165,6 @@ export default {
   "prixPartout.ebayAjuste.titre": "+{pct}% su eBay",
   "prixPartout.ebayAjuste.sous": "La tua regolazione eBay: {base} → {prix}, solo su eBay",
   "prixPartout.ebayAjuste.sousVide": "La tua regolazione eBay, solo su eBay",
-  "prixPartout.ebayAjuste.pied": "Gli altri siti mantengono il prezzo digitato. La soglia non cambia: il prezzo eBay non è mai più basso."
+  "prixPartout.ebayAjuste.pied": "Gli altri siti mantengono il prezzo digitato. La soglia non cambia: il prezzo eBay non è mai più basso.",
+  "snk.ent.partielles": "Leboncoin e Vestiaire: apri Annunci perché i loro annunci contino qui."
 };

@@ -134,8 +134,15 @@ async function scenarioVE(b, o) {
   dit(de('vinted') === 'vinted:lu:2' && de('leboncoin') === 'leboncoin:lu:1' && de('vestiaire') === 'vestiaire:lu:1' && /^ebay:(lu:0|passu:)$/.test(de('ebay')), `${t} : V « Ventes lues » par site — Vinted 2, Leboncoin 1 (l'achat écarté), Vestiaire 1 ; eBay lu 0 ou « pas lu »`, c);
   await shot(pg, o.nom + '-V-valeur');
   await verifQ(pg, t, 'la valeur', '[data-snk-feuille]');
-  await toucher(pg, o.tel, '[data-snk-feuille] [role="radio"]:nth-of-type(2)');
-  await pg.waitForSelector('[data-snk-entonnoir]', { timeout: 8000 }).catch(() => {});
+  // Les articles de l'écran Annonces (tous sites) arrivent après son premier rendu : la feuille rouverte les prend.
+  for (let i = 0; i < 4; i++) {
+    await toucher(pg, o.tel, '[data-snk-feuille] [role="radio"]:nth-of-type(2)');
+    await pg.waitForSelector('[data-snk-entonnoir]', { timeout: 8000 }).catch(() => {});
+    if (await pg.locator('[data-snk-ent-site="vestiaire"]').count()) break;
+    const partiel = await pg.evaluate(() => /ouvre Annonces/.test((document.querySelector('[data-snk-feuille]') || {}).textContent || ''));
+    dit(partiel, `${t} : E avant les articles d'Annonces, le pied DIT que Leboncoin et Vestiaire manquent (jamais 0)`, '');
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(2500); await ouvrirSneakers(pg, 'valeur');
+  }
   const e = await pg.evaluate(() => { const g = document.querySelector('[data-snk-entonnoir]'); const l = (ref) => { const x = document.querySelector(`[data-snk-ent-ref="${ref}"]`); return x ? { sites: x.getAttribute('data-snk-ent-sites'), vues: x.getAttribute('data-snk-ent-vues'), nv: x.getAttribute('data-snk-ent-nvues'), fav: x.getAttribute('data-snk-ent-favoris'), ventes: x.getAttribute('data-snk-ent-ventes'), taux: x.getAttribute('data-snk-ent-taux'), txt: x.textContent } : null; };
     return { pied: g ? g.closest('section, .n-groupe, [data-snk-entonnoir]').parentElement.textContent : '', dd: l('DD1391-100'), jo: l('554724-092'), filtres: [...document.querySelectorAll('[data-snk-ent-site]')].map((x) => x.getAttribute('data-snk-ent-site')) }; });
   dit(e.dd && /vinted/.test(e.dd.sites) && /leboncoin/.test(e.dd.sites) && /ebay/.test(e.dd.sites) && e.dd.vues === String(40 + 25 + 30) && e.dd.fav === String(4 + 2 + 3), `${t} : E DD1391-100 sur Vinted, Leboncoin et eBay — vues 95, favoris 9 (observateurs eBay compris)`, e.dd && { ...e.dd, txt: undefined });
