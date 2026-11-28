@@ -144,7 +144,7 @@ function Rapprochement({ r, versements, achats, geste, ouvert, setOuvert, voirRe
             </div>}/>
         ))}
         {R.plusieurs.map(({ ligne, candidats, n }) => (
-          <Rangee key={ligne.id} titre={ligneTitre(ligne)} sousTitre={ligne.libelle} note={tr('banque.plusieurs', { n })} attrs={{ 'data-banque-plusieurs-ligne': ligne.id }}
+          <Rangee key={ligne.id} titre={ligneTitre(ligne)} sousTitre={ligne.libelle} attrs={{ 'data-banque-plusieurs-ligne': ligne.id }}
             pied={ouvert === ligne.id ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {candidats.map((v) => <Bouton key={v.id} taille="compact" onClick={() => geste({ relier: ligne.id, versement: v.id })}>{tr('banque.relierA', { jour: jourFr(v.jour) })}{v.compte ? ` · ${v.compte}` : ''}</Bouton>)}
               <Bouton variante="texte" taille="compact" onClick={() => geste({ ignorer: ligne.id })}>{tr('banque.pasCa')}</Bouton>
@@ -178,7 +178,7 @@ function Rapprochement({ r, versements, achats, geste, ouvert, setOuvert, voirRe
             </div>}/>
         ))}
         {D.plusieurs.map(({ ligne, candidats, n }) => (
-          <Rangee key={ligne.id} titre={ligneTitre(ligne)} sousTitre={ligne.libelle} note={tr('banque.achatsPlusieurs', { n })}
+          <Rangee key={ligne.id} titre={ligneTitre(ligne)} sousTitre={ligne.libelle}
             pied={ouvert === ligne.id ? <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {candidats.map((a) => <Bouton key={a.id} taille="compact" onClick={() => geste({ relier: ligne.id, achat: a.id })}>{tr('banque.relierAchat', { jour: jourFr(a.jour) })}{a.titre ? ` · ${a.titre.slice(0, 24)}` : ''}</Bouton>)}
             </div> : <Bouton variante="texte" taille="compact" onClick={() => setOuvert(ligne.id)}>{tr('banque.achatsPlusieurs', { n })}</Bouton>}/>

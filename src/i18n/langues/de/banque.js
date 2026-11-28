@@ -45,7 +45,7 @@ export default {
   "banque.sansVersement": "{plateforme}-Überweisung ohne bekannte Auszahlung gleichen Betrags",
   "banque.versementSansVirement": "{plateforme}-Auszahlung vom {jour} ohne Überweisung in diesem Auszug",
   "banque.lienOrphelin": "Mit einer Auszahlung verknüpft, die VRM nicht mehr kennt: zu prüfen",
-  "banque.nonReconnus": "{n} Eingänge nennen keine Plattform (Gehalt, Erstattung…): nicht vorgeschlagen.",
+  "banque.nonReconnus": "Eingänge ohne Plattform im Text (Gehalt, Erstattung…): {n}, nicht vorgeschlagen.",
   "banque.rien": "Im Moment nichts abzugleichen.",
   "banque.depenses": "Ausgaben und Einkäufe",
   "banque.achatPropose": "Einkauf {fournisseur} vom {jour} · gleicher Betrag",

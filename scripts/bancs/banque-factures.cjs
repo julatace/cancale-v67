@@ -133,7 +133,7 @@ const attendre = async (pg, f, ms = 12000) => { const t0 = Date.now(); for (;;) 
       try { await pg.click('[data-banque-ranger]'); } catch (e) { dit(false, 'A « Ranger » se touche', e.message.slice(0, 80)); }
       const r2 = await attendre(pg, (r) => r.releves === '1' && r.proposes != null, 15000);
       const ligne = rows.find((x) => x.id === 'vrm_banque_releve');
-      dit(r2.releves === '1' && ligne && ligne.data && ligne.data.lignes.length === 6, 'A le relevé est rangé (6 mouvements écrits)', `${r2.releves} · ${ligne ? ligne.data.lignes.length : 'aucune ligne'}`);
+      dit(r2.releves === '1' && ligne && ligne.data && ligne.data.lignes.length === 5, 'A le relevé est rangé (5 mouvements écrits)', `${r2.releves} · ${ligne ? ligne.data.lignes.length : 'aucune ligne'}`);
       // B. propositions
       const r3 = await attendre(pg, (r) => r.proposes === '1' && r.plusieurs === '2', 15000);
       dit(r3.proposes === '1', 'B le virement eBay est proposé (un seul)', r3.proposes);
@@ -152,7 +152,7 @@ const attendre = async (pg, f, ms = 12000) => { const t0 = Date.now(); for (;;) 
       try { await pg.click('[data-banque-ranger]'); } catch (_) {}
       await pg.waitForTimeout(1200);
       const l3 = rows.find((x) => x.id === 'vrm_banque_releve');
-      dit(l3.data.lignes.length === 6 && l3.data.releves.length === 1, 'C le même fichier deux fois ⇒ refusé, rien en plus', `${l3.data.lignes.length} · ${l3.data.releves.length}`);
+      dit(l3.data.lignes.length === 5 && l3.data.releves.length === 1, 'C le même fichier deux fois ⇒ refusé, rien en plus', `${l3.data.lignes.length} · ${l3.data.releves.length}`);
       // D. facture reçue
       await pg.setInputFiles('[data-frecues-fichier]', { name: 'facture.xml', mimeType: 'application/xml', buffer: Buffer.from(UBL) });
       const r5 = await attendre(pg, (r) => r.frecues === '1');

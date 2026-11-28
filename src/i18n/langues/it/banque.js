@@ -45,7 +45,7 @@ export default {
   "banque.sansVersement": "Bonifico {plateforme} senza versamento noto dello stesso importo",
   "banque.versementSansVirement": "Versamento {plateforme} del {jour} senza bonifico in questo estratto",
   "banque.lienOrphelin": "Collegato a un versamento che VRM non conosce più: da verificare",
-  "banque.nonReconnus": "{n} entrate non nominano alcuna piattaforma (stipendio, rimborso…): non proposte.",
+  "banque.nonReconnus": "Entrate che non nominano alcuna piattaforma (stipendio, rimborso…): {n}, non proposte.",
   "banque.rien": "Niente da riconciliare per ora.",
   "banque.depenses": "Spese e acquisti",
   "banque.achatPropose": "Acquisto {fournisseur} del {jour} · stesso importo",

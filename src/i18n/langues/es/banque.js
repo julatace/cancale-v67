@@ -45,7 +45,7 @@ export default {
   "banque.sansVersement": "Transferencia de {plateforme} sin pago conocido del mismo importe",
   "banque.versementSansVirement": "Pago de {plateforme} del {jour} sin transferencia en este extracto",
   "banque.lienOrphelin": "Vinculado a un pago que VRM ya no conoce: por revisar",
-  "banque.nonReconnus": "{n} entradas no nombran ninguna plataforma (nómina, reembolso…): no se proponen.",
+  "banque.nonReconnus": "Entradas que no nombran ninguna plataforma (nómina, reembolso…): {n}, no se proponen.",
   "banque.rien": "Nada que conciliar por ahora.",
   "banque.depenses": "Gastos y compras",
   "banque.achatPropose": "Compra {fournisseur} del {jour} · mismo importe",

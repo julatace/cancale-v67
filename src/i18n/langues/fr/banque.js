@@ -45,7 +45,7 @@ export default {
   "banque.sansVersement": "Virement {plateforme} sans versement connu du même montant",
   "banque.versementSansVirement": "Versement {plateforme} du {jour} sans virement dans ce relevé",
   "banque.lienOrphelin": "Relié à un versement que VRM ne connaît plus : à vérifier",
-  "banque.nonReconnus": "{n} entrées ne nomment aucune plateforme (salaire, remboursement…) : non proposées.",
+  "banque.nonReconnus": "Entrées qui ne nomment aucune plateforme (salaire, remboursement…) : {n}, non proposées.",
   "banque.rien": "Rien à rapprocher pour l’instant.",
   "banque.depenses": "Dépenses et achats",
   "banque.achatPropose": "Achat {fournisseur} du {jour} · même montant",

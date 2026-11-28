@@ -83,7 +83,7 @@ export default function FacturesRecuesCarte({ deps, achats }) {
           return (
             <Rangee key={f.id} titre={f.fournisseur && f.fournisseur.nom ? f.fournisseur.nom : '—'} sousTitre={tr('frecues.sous', { numero: f.numero || '—', date: jourFr(f.date), total: eurC(f.ttc) })}
               ton={f.aVerifier && f.aVerifier.length ? 'ambre' : undefined}
-              note={f.aVerifier && f.aVerifier.length ? tr('frecues.aVerifier', { quoi: f.aVerifier.join(', ') }) : f.achat ? tr('frecues.reliee', { jour: jourFr(lie ? lie.jour : '') }) : p && p.etat === 'unique' ? tr('frecues.proposeAchat', { jour: jourFr(p.candidats[0].jour) }) : p && p.etat === 'plusieurs' ? tr('frecues.plusieurs', { n: p.candidats.length }) : ''}
+              note={f.aVerifier && f.aVerifier.length ? tr('frecues.aVerifier', { quoi: f.aVerifier.join(', ') }) : f.achat ? tr('frecues.reliee', { jour: jourFr(lie ? lie.jour : '') }) : p && p.etat === 'unique' ? tr('frecues.proposeAchat', { jour: jourFr(p.candidats[0].jour) }) : ''}
               attrs={{ 'data-frecue': f.id, 'data-frecue-etat': f.achat ? 'reliee' : p ? p.etat : '' }}
               pied={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {f.achat ? <Bouton variante="texte" ton="ambre" taille="compact" onClick={() => relier(f.id, null)}>{tr('banque.delier')}</Bouton> : null}

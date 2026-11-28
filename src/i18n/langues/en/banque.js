@@ -45,7 +45,7 @@ export default {
   "banque.sansVersement": "{plateforme} transfer with no known payout of the same amount",
   "banque.versementSansVirement": "{plateforme} payout of {jour} with no transfer in this statement",
   "banque.lienOrphelin": "Linked to a payout VRM no longer knows: to check",
-  "banque.nonReconnus": "{n} credits name no platform (salary, refund…): not suggested.",
+  "banque.nonReconnus": "Credits naming no platform (salary, refund…): {n}, not suggested.",
   "banque.rien": "Nothing to reconcile for now.",
   "banque.depenses": "Spending and purchases",
   "banque.achatPropose": "{fournisseur} purchase of {jour} · same amount",
