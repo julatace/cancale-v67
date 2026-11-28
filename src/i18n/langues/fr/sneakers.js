@@ -18,6 +18,7 @@ export default {
   "snk.sansTitre": "Sans titre",
   "snk.fiche.titre": "Modèle",
   "snk.fiche.pied": "La référence désigne un modèle, pas cette paire : elle sert aux statistiques et à la cote, jamais à relier une vente.",
+  "snk.fiche.pied.art": "La référence désigne un modèle, pas cet article : elle sert aux statistiques et à la cote, jamais à relier une vente.",
   "snk.ref.lue": "Lue dans le titre, touche pour la poser :",
   "snk.ref.plusieurs": "Plusieurs références dans le titre, choisis la bonne :",
   "snk.ref.illisible": "Je ne lis pas cette référence (par exemple DD1391-100).",
@@ -31,6 +32,10 @@ export default {
   "snk.tags.pied": {
     "one": "Comptées sur {n} paire présente numérotée · {sans} sans étiquette.",
     "other": "Comptées sur {n} paires présentes numérotées · {sans} sans étiquette."
+  },
+  "snk.tags.pied.art": {
+    "one": "Comptées sur {n} article présent numéroté · {sans} sans étiquette.",
+    "other": "Comptées sur {n} articles présents numérotés · {sans} sans étiquette."
   },
   "snk.tags.aucune": "Aucune étiquette pour l’instant : crée la première ci-dessous.",
   "snk.tags.creerTitre": "Nouvelle étiquette",
@@ -54,11 +59,16 @@ export default {
     "one": "{n} paire",
     "other": "{n} paires"
   },
+  "snk.nPaires.art": {
+    "one": "{n} article",
+    "other": "{n} articles"
+  },
   "snk.stockx": "StockX : pas sans clé, écarté sur décision du 28 nov.",
   "snk.valeur.titre": "Ton stock au prix VRM",
   "snk.valeur.estimee": "Valeur estimée",
   "snk.valeur.estimation": "estimation",
   "snk.valeur.aucune": "aucune paire cotée pour l’instant",
+  "snk.valeur.aucune.art": "aucun article coté pour l’instant",
   "snk.valeur.couverture": "Cotées",
   "snk.valeur.nSurM": "{n} sur {m}",
   "snk.valeur.detailNiveaux": "{p} à la pointure, {r} toutes pointures.",
