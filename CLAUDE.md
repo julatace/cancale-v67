@@ -488,7 +488,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **28 nov. · L'IA sans aucune clé (ia-sans-cle)** : rangement sur l'IA du navigateur (`LanguageModel`, téléchargée sur son toucher) sinon assistant guidé ; « ✦ Proposer » ; clé IA et IA serveur retirées. `2026-11-28-ia-sans-cle.md`. Geste : aucun.
+- **28 nov. · Banque et Factur-X** : relevé CSV/OFX/QIF/CAMT.053 + rapprochement au clic (`src/banque/`, CA daté au versement) ; « Ma facture » en Factur-X PDF/A-3B, factures reçues (`src/facturx/`). `2026-11-28-banque-factures.md`. Geste : choisir sa plateforme agréée.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

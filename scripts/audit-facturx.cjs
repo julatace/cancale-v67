@@ -33,6 +33,7 @@ const MUTATIONS = {
   outputIntent: ['src/facturx/pdfa.js', "  doc.catalog.set(PDFName.of('OutputIntents'), doc.context.obj([doc.context.register(oi)]));\n", ''],
   lectureMontant: ['src/facturx/lire.js', "r.ttc = centimes(valeur(som, 'GrandTotalAmount'));", "r.ttc = centimes(valeur(som, 'LineTotalAmount')) || 0;"],
   propositionUnique: ['src/facturx/lire.js', "etat: c.length === 1 ? 'unique'", "etat: c.length >= 1 ? 'unique'"],
+  motif: ['src/facturx/cii.js', '${motif ? `<ram:ExemptionReason>', '${false ? `<ram:ExemptionReason>'],
   pays: ['src/facturx/cii.js', "    else if (L.length >= 3) return { erreur: `pays « ${L[L.length - 1]} » pas reconnu` };\n", ''],
   marge: ['src/facturx/cii.js', "const tva = regime === 'normal' ? Math.abs(T.tva) : 0;", "const tva = regime === 'normal' ? Math.abs(T.tva) : Math.round(Math.abs(T.ht) / 6);"],
 };
@@ -178,9 +179,10 @@ async function run(mutation) {
 }
 
 (async () => {
-  if (process.argv.includes('--prouve')) {
+  if (process.argv.some((x) => x === '--prouve' || x.startsWith('--prouve='))) {
     let bon = true;
-    for (const m of Object.keys(MUTATIONS)) {
+    const seules = (process.argv.find((x) => x.startsWith('--prouve=')) || '').split('=')[1];
+    for (const m of Object.keys(MUTATIONS).filter((k) => !seules || seules.split(',').includes(k))) {
       let r; try { r = await run(m); } catch (e) { r = { ko: ['erreur ' + e.message], nonVerifie: [] }; }
       console.log(`${r.ko.length ? 'ROUGE' : 'VERT (mauvais)'}  --mutation=${m}${r.ko.length ? '  · ' + r.ko[0].slice(0, 160) : ''}`);
       if (!r.ko.length) bon = false;
