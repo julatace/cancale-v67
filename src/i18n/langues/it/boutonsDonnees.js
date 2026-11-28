@@ -33,4 +33,5 @@ export default {
   "bd.ne.pied": "Barra il vecchio N° se c’è. Un numero non viene mai ridato.",
   "bd.ne.faitUn": "N° {n}: scritto",
   "bd.ne.faitN": "{n} numeri: scritti",
+  "bd.supprimerLigne": "Elimina questa riga",
 };

@@ -76,7 +76,7 @@ function mesurer({ tel, mut }) {
   const contenu0 = document.querySelector('#vrm-contenu, .vrm-main') || document.body;
   const racines = dialogues.length ? dialogues : [contenu0];
   const SEL = 'button, [role="button"], a:not([href]), a[href="#"], a[href^="javascript"], summary';
-  const vus = new Set(); const els = [];
+  const vus = new Set(); let els = []; const horsVue = [];
   for (const r of racines) for (const e of r.querySelectorAll(SEL)) {
     if (vus.has(e)) continue; vus.add(e);
     if (e.closest(COQUE) && !e.closest('.n-feuille, .n-poussee, [role="dialog"]')) continue;
@@ -89,8 +89,23 @@ function mesurer({ tel, mut }) {
     // (28 nov., boutons-donnees-2) RECOUVERT : une cible dans la fenêtre dont le centre appartient à un AUTRE élément (les
     // actions de balayage d'Annonces, rangées SOUS la rangée tant qu'on n'a pas glissé) n'est pas une cible du moment.
     const cx = rr.left + rr.width / 2, cy = rr.top + rr.height / 2;
-    if (cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight) { const t = document.elementFromPoint(cx, cy); if (t && !e.contains(t) && !t.contains(e) && !(t.closest && t.closest('label') && t.closest('label').contains(e))) continue; }
+    const recouvert = (x, y) => { const t = document.elementFromPoint(x, y); return t && !e.contains(t) && !t.contains(e) && !(t.closest && t.closest('label') && t.closest('label').contains(e)); };
+    if (cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight) { if (recouvert(cx, cy)) continue; }
+    else horsVue.push(e);
     els.push(e);
+  }
+  // Hors de la fenêtre (plus bas dans la liste) : on l'amène au centre le temps de regarder ce qui est posé dessus, puis
+  // chaque défilement revient où il était (les actions de balayage d'Annonces sont SOUS leur rangée, ligne après ligne).
+  if (horsVue.length) {
+    const defileurs = [...new Set([document.scrollingElement, ...document.querySelectorAll('#vrm-contenu, .vrm-main, .n-page, [data-n-defile]')].filter(Boolean))].map((x) => [x, x.scrollTop]);
+    const caches = new Set();
+    for (const e of horsVue.slice(0, 120)) {
+      try { e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); } catch (_) { continue; }
+      const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (x > 0 && x < innerWidth && y > 0 && y < innerHeight) { const t = document.elementFromPoint(x, y); if (t && !e.contains(t) && !t.contains(e)) caches.add(e); }
+    }
+    for (const [x, top] of defileurs) x.scrollTop = top;
+    els = els.filter((e) => !caches.has(e));
   }
   if (mut === 'cible') { const n = els.find((e) => e.classList.contains('n-bouton')); if (n) { n.style.minHeight = '20px'; n.style.height = '20px'; n.style.minWidth = '20px'; n.style.padding = '0'; } }
   if (mut === 'focus') for (const e of els) { e.style.setProperty('outline', 'none', 'important'); e.style.setProperty('box-shadow', 'none', 'important'); e.style.setProperty('background-color', getComputedStyle(e).backgroundColor, 'important'); e.style.setProperty('border-color', getComputedStyle(e).borderColor, 'important'); }

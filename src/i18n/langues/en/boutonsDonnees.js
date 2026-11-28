@@ -33,4 +33,5 @@ export default {
   "bd.ne.pied": "Cross out the old No. if there is one. A number is never given again.",
   "bd.ne.faitUn": "No. {n}: written",
   "bd.ne.faitN": "{n} numbers: written",
+  "bd.supprimerLigne": "Delete this line",
 };

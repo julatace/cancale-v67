@@ -80,7 +80,7 @@
 
   .n-tb-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 1360px; box-sizing: border-box; padding: 6px calc(var(--n-marge) + 8px) 18px 8px; }
   .n-tb-gauche { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .n-tb-titre { margin: 0; font: 750 28px/34px var(--n-police); letter-spacing: -.025em; color: var(--n-encre); }
+  .n-tb-titre { margin: 0; font: 700 28px/34px var(--n-police); letter-spacing: -.025em; color: var(--n-encre); }
   .n-tb-date { font: var(--n-t-second); color: var(--n-encre-2); }
   .n-tb-droite { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .n-tb-lu { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 6px; font: var(--n-t-second); color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -117,7 +117,7 @@
   .n-heros-action .n-segmente-curseur { background: rgb(255 255 255 / .94); box-shadow: none; }
   .n-heros-action .n-segmente-choix { color: var(--n-sur-heros-2); }
   .n-heros-action .n-segmente-choix[aria-checked="true"] { color: var(--n-heros); }
-  .n-heros-valeur { margin: 6px 0 0; display: flex; align-items: baseline; gap: 2px; font: 750 40px/44px var(--n-police); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--n-sur-heros); }
+  .n-heros-valeur { margin: 6px 0 0; display: flex; align-items: baseline; gap: 2px; font: 700 40px/44px var(--n-police); letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--n-sur-heros); }
   .n-heros-valeur[data-n-vide] { color: var(--n-sur-heros-2); }
   .n-heros-unite { font: 650 22px/28px var(--n-police); color: var(--n-sur-heros-2); letter-spacing: 0; margin-inline-start: 2px; }
   .n-heros-sous { margin: 4px 0 0; font: var(--n-t-second); color: var(--n-sur-heros-2); font-variant-numeric: tabular-nums; }
@@ -132,7 +132,7 @@
   .n-heros-trio-case { min-width: 0; margin: 0; }
   .n-heros-trio-case + .n-heros-trio-case { border-inline-start: 1px solid var(--n-heros-trait); padding-inline-start: 12px; }
   .n-heros-trio dt { font: var(--n-t-legende); color: var(--n-sur-heros-2); }
-  .n-heros-trio dd { margin: 2px 0 0; font: 700 16px/22px var(--n-police); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-heros-trio dd { margin: 2px 0 0; font: 700 15px/22px var(--n-police); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .n-heros .n-rangee, .n-heros .n-rangee-corps { background: transparent; }
   .n-heros-porte { margin: 6px -8px -4px; }
   .n-heros-porte .n-bouton { color: var(--n-sur-heros); }
@@ -151,7 +151,7 @@
   .n-action-ronde:focus-visible { outline: none; }
   .n-action-ronde:focus-visible .n-action-ronde-disque { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-action-ronde-n { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--n-ambre); color: var(--n-sur-ambre);
-    font: 700 10px/18px var(--n-police); text-align: center; box-shadow: 0 0 0 2px var(--n-fond); }
+    font: 700 10.5px/18px var(--n-police); text-align: center; box-shadow: 0 0 0 2px var(--n-fond); }
   .n-action-ronde-libelle { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (min-width: 1024px) { .n-actions-rondes { justify-content: flex-start; gap: 18px; margin-inline: 8px; padding: 14px 16px; border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord); } }
 
@@ -166,7 +166,7 @@
   .n-cc:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; border-radius: var(--n-r-carte); }
   .n-cc-tete { display: inline-flex; align-items: center; gap: 6px; font: var(--n-t-second-fort); color: var(--n-encre-2); }
   .n-cc-icone { display: inline-flex; color: var(--n-encre-2); }
-  .n-cc-valeur { font: 750 30px/36px var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .n-cc-valeur { font: 700 30px/36px var(--n-police); letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-cc-sous { max-width: 100%; min-height: calc(2 * 18px); font: var(--n-t-second); line-height: 18px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .n-cc-sous[data-n-ton="ambre"] { color: var(--n-ambre-texte, var(--n-ambre)); font-weight: 600; }
   .n-cc-sous[data-n-ton="lieu"] { color: var(--n-teal); font-weight: 600; }
@@ -187,7 +187,7 @@
   @media (max-width: 1023px) {
     .n-actions-rondes { gap: 2px; padding: 0; }
     .n-action-ronde { flex: 1 1 0; min-width: 0; }
-    .n-action-ronde-libelle { max-width: 100%; font-size: 11.5px; letter-spacing: -.01em; }
+    .n-action-ronde-libelle { max-width: 100%; font-size: 12px; letter-spacing: -.01em; }   /* (28 nov.) 11,5 ⇒ 12 : l'échelle (12 · 13 · 14 · 15) */
     /* (27 nov., capture iPhone de Julien) Les gestes d'Aujourd'hui tombaient juste sur le bord du premier écran : les disques
        se voyaient, leurs libellés (« Imprimer », « Scanner »…) passaient SOUS la barre d'onglets. Tant que la place de la
        rangée est plus bas que le haut des onglets, elle se pose juste au-dessus d'eux (`data-n-colle`, posé par
@@ -207,8 +207,12 @@
   }
 
   /* (23 nov., style-clarte-5) Le « — » du pied du héros qui dit pourquoi et ouvre la saisie ; le geste du héros en vrai bouton clair. */
-  .n-heros-trio-porte { appearance: none; display: inline-flex; align-items: baseline; gap: 6px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: start; max-width: 100%; }
-  .n-heros-trio-pourquoi { font: var(--n-t-legende); color: var(--n-sur-heros-2); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-heros-trio-porte { position: relative; appearance: none; display: inline-flex; align-items: baseline; gap: 6px; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: start; max-width: 100%; }
+  .n-heros-trio-pourquoi { font: var(--n-t-legende-fort); color: var(--n-sur-heros-2); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* (28 nov., boutons-donnees-2) « — 14 prix manquants » : une vraie cible (≥ 32 à la souris, 44 au doigt plus bas) et plus de
+     lien souligné (NATIF.md §1 bis) — le chevron dit qu'il s'ouvre. */
+  .n-heros-trio-porte::after { content: ''; position: absolute; inset: -6px -4px; }
+  .n-heros-trio-pourquoi::after { content: ' ›'; }
   .n-heros-porte { margin: 10px 0 0; }
   .n-heros-porte .n-bouton { background: rgb(255 255 255 / .12); color: var(--n-sur-heros); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); border-radius: 10px; padding-inline: 14px; }
   .n-tb-direct { display: flex; align-items: center; min-width: 0; margin-left: auto; }
@@ -272,8 +276,8 @@
     .n-action-ronde-disque { width: 46px; height: 46px; }
     .n-action-ronde-disque svg { width: 20px; height: 20px; }
     .n-cc { min-height: 0; padding: 10px 14px 12px; }
-    .n-cc-tete { font-size: 12.5px; }
-    .n-cc-valeur { font-size: 26px; line-height: 32px; }
+    .n-cc-tete { font-size: 12px; }   /* (28 nov., boutons-donnees-2) l'échelle : 12,5 ⇒ 12, 26 ⇒ 22 (le « grand » natif) */
+    .n-cc-valeur { font-size: 22px; line-height: 28px; }
     /* (24 nov., livrable-2) Deux lignes au plus, jamais coupé : « Ouvre ton porte-monnai… » se lisait rogné au téléphone. */
     .n-cc-sous { min-height: 0; font-size: 12px; line-height: 16px; -webkit-line-clamp: 2; }
     /* (24 nov., livrable-2) Le porte-monnaie réserve ses deux lignes (« Ouvre ton porte-monnaie Vinted » en prend deux) : la carte

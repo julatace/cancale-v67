@@ -467,7 +467,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
             placeholder={tr('compta.numeroPuisEntree')}
             style={{flex:1,minWidth:120}}/>
           <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-          {search&&<Btn small onClick={clearSearch} color={C.border}>✕</Btn>}
+          {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
         </div>
         {['all','stock','vendu'].map(f=>(
           <Btn key={f} small onClick={()=>setFilter(f)} aria-pressed={filter===f} color={C.border} style={{color:filter===f?C.text:C.muted,fontWeight:filter===f?700:500,boxShadow:filter===f?`inset 0 0 0 2px ${C.accent}`:'none'}}>
@@ -505,7 +505,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
                   {p.status==='stock'&&(()=>{const parts=(p.addedAt||'').split('/');if(parts.length!==3) return null;const d=new Date(+parts[2],+parts[1]-1,+parts[0]);const days=Math.floor((new Date()-d)/86400000);if(days>30) return <span style={{fontSize:11,color:C.muted,fontWeight:400,marginLeft:3}}>{days}j</span>;return null;})()}
                 </td>
                 <td style={{padding:'2px 12px'}}>
-                  <Btn small danger onClick={()=>remove(p.id)}>✕</Btn>
+                  <Btn small danger onClick={()=>remove(p.id)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
                 </td>
               </tr>
             ))}
@@ -730,7 +730,7 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
           placeholder={tr('compta.articleDatePuis')}
           style={{maxWidth:280,flex:1,minWidth:160}}/>
         <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-        {search&&<Btn small onClick={clearSearch} color={C.border}>✕</Btn>}
+        {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
       </div>
       <Card style={{padding:0,overflow:'hidden'}}>
         <div className={selectMode?'sales-select-mode':''} style={{overflowX:'auto',position:'relative'}}>
@@ -801,7 +801,7 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
                       })()}
                     </td>
                     <td style={{padding:'2px 10px'}}>
-                      <Btn small danger onClick={()=>del(v.id,v.productId)}>✕</Btn>
+                      <Btn small danger onClick={()=>del(v.id,v.productId)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
                     </td>
                   </tr>
                 );
