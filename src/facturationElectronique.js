@@ -154,28 +154,6 @@ export const xmlFacturX = (f, v) => {
 </rsm:CrossIndustryInvoice>`;
 };
 
-const xmpFacturX = (titre) => `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
-<x:xmpmeta xmlns:x="adobe:ns:meta/">
- <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-  <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>3</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>
-  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${xmlEchappe(titre)}</rdf:li></rdf:Alt></dc:title></rdf:Description>
-  <rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">
-   <pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource">
-    <pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema>
-    <pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI>
-    <pdfaSchema:prefix>fx</pdfaSchema:prefix>
-    <pdfaSchema:property><rdf:Seq>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>DocumentFileName</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>Name of the embedded XML invoice file</pdfaProperty:description></rdf:li>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>DocumentType</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>INVOICE</pdfaProperty:description></rdf:li>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>Version</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The version of the Factur-X standard</pdfaProperty:description></rdf:li>
-     <rdf:li rdf:parseType="Resource"><pdfaProperty:name>ConformanceLevel</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>The conformance level of the embedded XML</pdfaProperty:description></rdf:li>
-    </rdf:Seq></pdfaSchema:property>
-   </rdf:li></rdf:Bag></pdfaExtension:schemas>
-  </rdf:Description>
-  <rdf:Description rdf:about="" xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"><fx:DocumentType>INVOICE</fx:DocumentType><fx:DocumentFileName>factur-x.xml</fx:DocumentFileName><fx:Version>1.0</fx:Version><fx:ConformanceLevel>${PROFIL_FX}</fx:ConformanceLevel></rdf:Description>
- </rdf:RDF>
-</x:xmpmeta>
-<?xpacket end="w"?>`;
 
 // La police standard du PDF (Helvetica, WinAnsi) ne dessine pas tout : un emoji
 // ou un caractère asiatique dans un nom d'acheteur FAISAIT LEVER pdf-lib. On le
@@ -189,10 +167,10 @@ export const nomFichierFacture = (numero) => `facture-${String(numero || 'factur
 
 // Les octets du PDF Factur-X : la facture lisible + `factur-x.xml` embarqué
 // (relation « Alternative ») + le XMP d'identification.
-// ⚠️ La conformité PDF/A-3 stricte (polices embarquées, profil ICC) n'est PAS
-// certifiée : aucun validateur officiel n'a tourné ici.
+// (28 nov.) PDF/A-3B : vérifié par veraPDF (scripts/audit-facturx.cjs), XML BASIC WL
+// contre le XSD officiel Factur-X 1.07.
 export const pdfFacturX = async (f, v) => {
-  const { PDFDocument, StandardFonts, rgb, PDFName, AFRelationship } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const pdf = await PDFDocument.create();
   const page = pdf.addPage([595.28, 841.89]);
   const font = await pdf.embedFont(StandardFonts.Helvetica);
@@ -232,11 +210,12 @@ export const pdfFacturX = async (f, v) => {
   T('Reste à payer', W - M - 160, y, { s: 9, b: true }); T('0,00\u00a0€', W - M - 8, y, { s: 9, b: true, droite: true }); y -= 26;
   T(v.mention, M, y, { s: 9.5, b: true });
   T('Facture électronique Factur-X (profil BASIC WL) — données lisibles par machine dans le fichier joint factur-x.xml.', M, 44, { s: 7.5, c: gris });
+  // (28 nov., lot banque-factures) PDF/A-3B mesuré par veraPDF : polices embarquées
+  // (Liberation Sans, mêmes métriques), profil sRGB, XMP, /ID — src/facturx/pdfa.js.
   const xml = xmlFacturX(f, v);
-  await pdf.attach(new TextEncoder().encode(xml), 'factur-x.xml', { mimeType: 'text/xml', description: 'Factur-X', creationDate: new Date(f.emiseLe), modificationDate: new Date(f.emiseLe), afRelationship: AFRelationship.Alternative });
-  pdf.setTitle('Facture ' + f.numero); pdf.setAuthor(textePdf(v.nom)); pdf.setSubject('Facture'); pdf.setProducer('VRM'); pdf.setCreator('VRM');
-  try { const st = pdf.context.stream(xmpFacturX('Facture ' + f.numero), { Type: 'Metadata', Subtype: 'XML' }); pdf.catalog.set(PDFName.of('Metadata'), pdf.context.register(st)); } catch (_) {}
-  return await pdf.save({ useObjectStreams: false });
+  const { terminerFacturX } = await import('./facturx/pdfa.js');
+  const PL = await import('pdf-lib');
+  return terminerFacturX(pdf, PL, { polices: { regulier: font, gras: bold }, xml, niveau: PROFIL_FX, titre: 'Facture ' + f.numero, auteur: textePdf(v.nom), sujet: 'Facture', date: f.emiseLe, producteur: 'VRM' });
 };
 
 // ── LE RÉCAPITULATIF E-REPORTING DU MOIS ────────────────────────────────────
