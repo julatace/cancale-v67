@@ -135,7 +135,8 @@ import ecran_offres_photos from './de/offresPhotos.js';   // (22 nov.) offres sa
 import ecran_actions_ext from './de/actionsExt.js';
 import ecran_ebay_series from './de/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './de/parrainage.js';   // (25 nov.) le parrainage à 20 %
-import ecran_ameliorations27 from './de/ameliorations27.js';
+import ecran_ameliorations27 from './de/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
+import ecran_sites_soignes from './de/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './de/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_messages_parfaits from './de/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
 import ecran_extension from './de/extension.js';   // (19 nov., demande H) la page « Extension »   // (19 nov.) « VRM natif » : les composants de src/natif/
@@ -2496,6 +2497,7 @@ export default {
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_ameliorations27,
+  ...ecran_sites_soignes,
   ...ecran_compta_finitions,
   ...ecran_messages_parfaits,
   ...ecran_export_compta,

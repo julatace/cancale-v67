@@ -486,6 +486,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **28 nov. · eBay, Leboncoin, Vestiaire soignés (sites-soignes)** : `src/sites/SiteSoigne.jsx` ; `2026-11-28-sites-soignes.md`. Geste : aucun.
 - **28 nov. · Banque et Factur-X** : relevé CSV/OFX/QIF/CAMT.053 + rapprochement au clic (`src/banque/`, CA daté au versement) ; « Ma facture » en Factur-X PDF/A-3B, factures reçues (`src/facturx/`). `2026-11-28-banque-factures.md`. Geste : choisir sa plateforme agréée.
 - **28 nov. · Vestiaire · J'aime + exclusions Leboncoin (ext. 5.459.0, vestiaire-favoris)** : message et offre aux « j'aime » dans le panneau ; « Leur écrire » Leboncoin saute les exclus. `2026-11-28-vestiaire-favoris.md`. Geste : installer 5.459, ouvrir ses messages Vestiaire, essayer UNE personne.
 
@@ -498,7 +499,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
 - Installer l’extension **5.455.7** (27 nov. nuit : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
-- Les 6 paires renumérotées le 2 oct. (543→266…, historique numéros) : regarder le carton.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
@@ -513,7 +513,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Migration **016** (mode équipe) : pas à pas sans terminal dans `2026-11-11-equipe-pret.md` §4.
 - Repasser sur Vinted connecté sur les comptes dont la lecture est ancienne (la ligne de
   fraîcheur les nomme).
-- Boutiques d'extensions (AMO Firefox, Edge, Opera) : `docs/boutiques-extension.md`.
 - Décider : second cron le dimanche soir ; garder ou non le retrait eBay automatique
   (ALLUMÉ chez lui) ; libellés de la barre du bas à 9 px.
 
