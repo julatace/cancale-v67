@@ -50,9 +50,9 @@ export function poserFiches(x, nums, champs, maintenant = new Date().toISOString
 //   annonces() → [{ cle, site, id, compte, titre, prix, devise, num, mini, achat, vues, favoris, fermee, enLigne, taille }] · null
 //   ebay(s, euros) → { etat, raison }   (la route `revise`, src/prixPartout.js)
 //   file(geste)    → envoyerGeste (src/agir/porte.js)
-let sources = {};
-export function poserSourcesSneakers(s) { sources = s && typeof s === 'object' ? s : {}; }
-export const sourcesSneakers = () => sources;
+// (28 nov., main-vert) Le registre des lectures vit dans ./sources.js (léger, au démarrage) ; il est relu ici à chaque appel.
+import { poserSourcesSneakers, sourcesSneakers } from './sources.js';
+export { poserSourcesSneakers, sourcesSneakers };
 // Les ventes, mémorisées 10 min (une lecture pour toutes les fiches ouvertes de suite).
 // (28 nov., lot cote-entonnoir-prix) La source peut rendre `{ ventes, sites }` (src/sneakers/ventesSites.js `assemblerVentes`) :
 // la couverture PAR SITE est gardée à côté (`sitesVentesCote`), dite par l'écran ; `ventes` null ⇒ pas su.
@@ -60,6 +60,7 @@ let memoVentes = null;
 let memoSites = null;
 export async function ventesPourCote(maintenant = Date.now()) {
   if (memoVentes && maintenant - memoVentes.at < 600000) return memoVentes.v;
+  const sources = sourcesSneakers();
   if (typeof sources.ventes !== 'function') return null;
   let v = null; try { v = await sources.ventes(); } catch (_) { v = null; }
   let sites = null;
@@ -98,6 +99,7 @@ let partielles = false;
 export const annoncesPartielles = () => partielles;
 export async function annoncesPourSneakers() {
   if (articlesPublies && Date.now() - articlesPublies.at < 30 * 60000) { partielles = false; return annoncesDesArticles(articlesPublies.articles); }
+  const sources = sourcesSneakers();
   if (typeof sources.annonces !== 'function') return null;
   try { const a = await sources.annonces(); partielles = Array.isArray(a); return Array.isArray(a) ? a : null; } catch (_) { return null; }
 }
