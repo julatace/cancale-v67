@@ -119,7 +119,7 @@ const surAnnonces = (pg) => pg.waitForFunction(() => { const e = document.queryS
 
 // Ouvre Annonces et attend la rangée de l'article.
 async function allerAnnonces(pg, cleArt, titre = '') {
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+  for (let i = 0; i < 3; i++) { try { await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); break; } catch (e) { if (i === 2) console.log('⚠️  ' + String(e.message).split('\n')[0]); await pg.waitForTimeout(1000); } }
   await pg.locator('[data-eg-ecran]').first().waitFor({ timeout: 40000 }).catch(() => {});
   await pg.locator(`[data-eg-article="${cleArt}"]`).first().waitFor({ timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(500);
@@ -187,6 +187,9 @@ async function chemin(b, nom, { site, cleArt, cleCible, ecrit, titre = '' }) {
     dit(await pg.locator('[data-glisser-cibles]').count() > 0, `${tag} · la feuille « Relier achats et ventes » s'ouvre`);
     await pg.waitForTimeout(2200);   // rien ne la remplace ni ne la ferme (l'ouverture différée, la lecture des autres sites)
     dit(await pg.locator('[data-glisser-cibles]').count() > 0, `${tag} · elle reste ouverte 2 s plus tard (rien ne se ferme seul)`);
+    // Rien n'est posé par-dessus : le point au milieu de la feuille lui appartient (une couche morte prenait chaque toucher).
+    const dessus = await pg.evaluate(() => { const f = document.querySelector('[data-relier-glisser]'); if (!f) return 'absente'; const r = f.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && f.contains(e) ? '' : (e ? e.className || e.tagName : 'rien'); });
+    dit(dessus === '', `${tag} · rien ne recouvre la feuille (le milieu lui répond)`, dessus);
     const ch = await cibleChoisie(pg);
     dit(ch.length === 1 && ch[0] === cleCible, `${tag} · elle est ouverte sur CETTE annonce (${cleCible})`, { ch, la: await pg.locator(`[data-glisser-cible="${cleCible}"]`).count(), s: await pg.$$eval('[data-glisser-cible^="s:"]', (els) => els.slice(0, 3).map((e) => e.getAttribute('data-glisser-cible'))).catch(() => []) });
     await pg.screenshot({ path: path.join(SHOTS, `relier-annonces-${nom}-${site}-feuille.png`) });
