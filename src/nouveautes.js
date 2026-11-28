@@ -32,9 +32,13 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (28 nov., sites-soignes) src/sites/SiteSoigne.jsx : la recette de la connexion eBay sur eBay, Leboncoin, Vestiaire.
   { id: 'sites-soignes', date: '2026-11-28', titre: 'eBay, Leboncoin, Vestiaire : pages plus soignées', phrase: 'Comptes, retours et promotion eBay en liste ; chaque état avec ses étapes.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (28 nov., banque-factures) src/banque/ (relevé CSV/OFX/QIF/CAMT.053, rapprochement au clic), src/facturx/ (Factur-X PDF/A-3, factures reçues).
+  { id: 'banque-factures', date: '2026-11-28', titre: 'Relevé bancaire et factures électroniques', phrase: 'Dépose ton relevé : chaque virement proposé, relié par ton clic.', tab: 'invoices', pour: 'tous', mode: 'tous' },
   // (28 nov., ia-sans-cle) src/iaNavigateur.js : l'IA intégrée au navigateur (rangement, « ✦ Proposer »), sinon l'assistant guidé.
   { id: 'ia-sans-cle', date: '2026-11-28', titre: 'L’IA sans aucune clé', phrase: 'Celle de ton navigateur, sur l’appareil ; sinon l’assistant guidé.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (28 nov., vitesse-fluide) src/composants/saisieDifferee.jsx, molette sous <main>, Annonces : nombres et liste gardés.
+  // (28 nov., ext. 5.459.0) docs/passation/2026-11-28-vestiaire-favoris.md
+  { id: 'vestiaire-jaime-messages', date: '2026-11-28', titre: 'Vestiaire : écrire à ceux qui aiment', phrase: 'Extension 5.459 : message et offre, comme les favoris Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
   { id: 'vitesse-fluide', date: '2026-11-28', titre: 'Recherche et défilement plus fluides', phrase: 'La lettre tapée s’affiche tout de suite, la molette ne fige plus.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., messages-parfaits) src/ecrans/FilsTous.jsx, src/messages/ : photo de profil, filtre Site + Compte, statut daté.
   { id: 'messages-parfaits', date: '2026-11-28', titre: 'Messages : photos de profil, statut vrai', phrase: 'Filtre Site et Compte, fil tout de suite, contre-offre à ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },

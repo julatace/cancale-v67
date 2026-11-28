@@ -1949,6 +1949,232 @@
     } finally { prixVcEnCours = false; }
   }); } catch (_) {}
 
+  // ══ 5.459 (28 nov., Julien : « fais-le toi-même dans l'extension ») — J'AIME VESTIAIRE : LA CLOCHE, LE MESSAGE, L'OFFRE ══
+  // La spécification : docs/passation/2026-11-28-vestiaire-favoris-protocole.md (MESURÉE sur son compte). Tout part de CETTE
+  // page (fetch de la page, cookies de la page, en-têtes que la page vient d'envoyer), une requête à la fois, au nom du compte
+  // OUVERT ici (`moiId`), sur l'ordre du fond (SON clic dans le panneau) ; rien n'est inventé ni maquillé :
+  //  · lire la cloche : `GET apiv2…/notification-feed/v2?offset=…&limit=60&category=updates` (pages de 60) — une carte
+  //    `custom_community` « … vient d'aimer votre pièce » = { produit, acheteur } par l'identifiant de conversation
+  //    `{acheteur}-{produit}` (jamais le pseudo pour relier ; le pseudo n'est qu'un libellé, gardé dans CE navigateur) ;
+  //  · écrire à UNE personne : `POST /chat/channel/` (bloqué ⇒ rien) → `GET /chat/user/token` → Stream `query` (watch) →
+  //    `query` (messages : un message du vendeur ⇒ « déjà contacté », rien) → `read` → ≥ 7 s → `POST …/message` ;
+  //  · l'offre (facultative) : `GET …/negotiation-initial-conditions-view` (bornes `minOffer`/`maxOffer`) → `GET
+  //    …/active-negotiation` (une négociation existe ⇒ pas d'offre) → ≥ 3,4 s → `POST /products/{p}/negotiations` ;
+  //    prix entier, remonté au plancher, borné par Vestiaire ; si le texte annonce l'offre, l'offre part AVANT et le
+  //    message seulement si Vestiaire l'a acceptée ;
+  //  · vérification anti-robot visible, 401/403/429, défi ⇒ arrêt, la raison rendue au fond.
+  // Stream : la clé (`api_key`), la connexion (`connection_id`) et le client (`x-stream-client`) sont ceux que la PAGE
+  // vient d'utiliser (lus sur SES requêtes) ; jamais vus ⇒ rien ne part (« ouvre tes messages Vestiaire dans cet onglet »).
+  let streamPage = null;
+  function noteStreamPage(url, h) {
+    try {
+      if (!DE_STREAM(url)) return;
+      const u = new URL(url, location.origin);
+      const k = u.searchParams.get('api_key') || '', c = u.searchParams.get('connection_id') || '', us = u.searchParams.get('user_id') || '';
+      if (!/^[\w-]{4,60}$/.test(k)) return;
+      const e = nomsEntetes(h);
+      const cl = /^[\w .\/=+:-]{1,120}$/.test(String(e['x-stream-client'] || '')) ? String(e['x-stream-client']) : '';
+      streamPage = { hote: u.hostname, apiKey: k, conn: /^[\w-]{4,120}$/.test(c) ? c : ((streamPage && streamPage.apiKey === k && streamPage.conn) || ''), user: /^\d{3,15}$/.test(us) ? us : '', client: cl || ((streamPage && streamPage.client) || ''), at: Date.now() };
+    } catch (_) {}
+  }
+  const SEL_VERIF_VC = 'iframe[src*="captcha-delivery"], iframe[src*="datadome"], #datadome-captcha, iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]';
+  function verifVisibleVc() {
+    try { for (const el of document.querySelectorAll(SEL_VERIF_VC)) { const r = el.getBoundingClientRect(); if (r && r.width > 20 && r.height > 20) return true; } } catch (_) {}
+    return false;
+  }
+  const API_FAV = 'https://apiv2.vestiairecollective.com';
+  const Q_FAV = 'isoCountry=FR&x-siteid=1&x-language=fr&x-currency=EUR';
+  const ID_FAV = /^\d{3,15}$/;
+  const entetesFav = () => {
+    if (!entetesApi) return null;
+    const h = {};
+    for (const k of Object.keys(entetesApi)) if (!ENTETES_INTERDITS.test(k) && !/^(authorization)$/i.test(k)) h[k] = entetesApi[k];
+    h.accept = h.accept || 'application/json';
+    return h;
+  };
+  const attendreFav = (ms) => new Promise((r) => setTimeout(r, Math.max(0, Number(ms) || 0)));
+  const idRequete = () => { try { if (self.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (_) {} return Date.now().toString(16) + '-' + Math.random().toString(16).slice(2, 10); };
+  // UNE requête de la page ; une vérification visible ⇒ rien ne part.
+  async function requeteFav(adresse, methode, corps, h) {
+    if (verifVisibleVc()) return { statut: 0, json: null, erreur: 'verification', defi: true, ra: '' };
+    let statut = 0, texte = '', erreur = '', defi = false, ra = '';
+    try {
+      const res = await origFetch.call(window, adresse, Object.assign({ method: methode, credentials: DE_STREAM(adresse) ? 'omit' : 'include', headers: h }, corps != null ? { body: JSON.stringify(corps) } : {}));
+      statut = Number(res.status) || 0;
+      try { texte = String(await res.text()).slice(0, 400000); } catch (_) {}
+      defi = defiDe(res, texte); ra = raDe(res);
+    } catch (e) { erreur = 'reseau'; }
+    let json = null; try { json = texte ? JSON.parse(texte) : null; } catch (_) { json = null; }
+    return { statut, json, erreur, defi, ra };
+  }
+  const reussie = (r) => r.statut >= 200 && r.statut < 300;
+  // Un refus qui ARRÊTE tout (le fond pose la pause, la sécurité du compte) : défi, vérification, 401/403/429, réseau.
+  const arretFav = (r) => r.defi || r.erreur === 'verification' || r.erreur === 'reseau' || r.statut === 401 || r.statut === 403 || r.statut === 429;
+  // Une carte « j'aime » de la cloche : { produit, acheteur, at, pseudo, photo } — ou null.
+  function aimeDeCarte(e) {
+    if (!e || e.eventType !== 'custom_community') return null;
+    const lien = e.productLink && e.productLink.meta;
+    if (!lien || lien.type !== 'chat' || !lien.data) return null;
+    const m = /^(\d{3,15})-(\d{3,15})$/.exec(String(lien.data.id == null ? '' : lien.data.id));
+    if (!m) return null;
+    const dl = String((e.productLink && e.productLink.deeplink) || '');
+    if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) return null;
+    if (moiId && m[1] === moiId) return null;
+    const ps = /^\s*([^\s<>"'&]{1,40})\s/.exec(String(e.textBody || ''));
+    const pp = String((e.productPicture && e.productPicture.path) || '');
+    return { produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: ps ? ps[1] : '', photo: /^\/produit\/[\w.-]{1,80}$/.test(pp) ? 'https://images.vestiairecollective.com' + pp : '' };
+  }
+  async function lireClocheFav(d, fin) {
+    if (!moiId || String(d.compte || '') !== moiId) return fin({ etape: 'compte', statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
+    const h = entetesFav(); if (!h) return fin({ etape: 'cloche', statut: 0, erreur: 'entetes' });
+    const pages = Math.min(10, Math.max(1, Math.floor(Number(d.pages) || 5)));
+    const aimes = [], vus = new Set(); let lues = 0, complet = false, statut = 0;
+    for (let i = 0; i < pages; i++) {
+      const r = await requeteFav(`${API_FAV}/notification-feed/v2?offset=${i * 60}&limit=60&category=updates&${Q_FAV}`, 'GET', null, h);
+      statut = r.statut;
+      if (!reussie(r)) return fin({ etape: 'cloche', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi, ra: r.ra, aimes, lues });
+      const data = r.json && Array.isArray(r.json.data) ? r.json.data : null;
+      if (!data) return fin({ etape: 'cloche', statut: r.statut, erreur: 'forme', aimes, lues });
+      lues += data.length;
+      for (const e of data.slice(0, 200)) { const a = aimeDeCarte(e); if (a && !vus.has(a.acheteur + '-' + a.produit)) { vus.add(a.acheteur + '-' + a.produit); aimes.push(a); } }
+      if (data.length < 60) { complet = true; break; }
+      if (i < pages - 1) await attendreFav(1200 + Math.floor(Math.random() * 1800));
+    }
+    fin({ etape: 'fini', statut, aimes: aimes.slice(0, 600), lues, complet });
+  }
+  // Les bornes d'une offre lues chez Vestiaire (centimes) — ou null (rien d'inventé : une forme inconnue ⇒ pas d'offre).
+  function bornesOffreFav(json, prixC) {
+    const cents = (v) => {
+      if (v && typeof v === 'object') {
+        if (Number.isInteger(v.cents) && v.cents > 0) return v.cents;
+        const a = v.amount != null ? v.amount : v.value;
+        if (typeof a === 'number' && isFinite(a) && a > 0) return Math.round(a * 100);
+        return null;
+      }
+      if (typeof v === 'number' && isFinite(v) && v > 0 && (!prixC || v * 100 <= prixC)) return Math.round(v * 100);   // un nombre nu : des euros (offre en euros entiers), jamais au-dessus du prix
+      return null;
+    };
+    let min = null, max = null;
+    const marche = (o, p) => {
+      if (!o || typeof o !== 'object' || p > 3) return;
+      for (const k of Object.keys(o).slice(0, 60)) {
+        if (/^min(imum)?Offer$/i.test(k) && min == null) min = cents(o[k]);
+        else if (/^max(imum)?Offer$/i.test(k) && max == null) max = cents(o[k]);
+        else if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) marche(o[k], p + 1);
+      }
+    };
+    marche(json && json.data && typeof json.data === 'object' ? json.data : json, 0);
+    return min != null && max != null && min <= max ? { min, max } : null;
+  }
+  let favEnCours = false;
+  async function envoyerAUnAime(d, fin) {
+    const produit = String(d.produit || ''), acheteur = String(d.acheteur || ''), vendeur = String(d.compte || '');
+    const modele = typeof d.texte === 'string' ? d.texte.slice(0, 2000) : '';
+    const o = d.offre && typeof d.offre === 'object' ? d.offre : null;
+    const trace = [];
+    const finir = (x) => fin(Object.assign({ trace }, x));
+    if (!ID_FAV.test(produit) || !ID_FAV.test(acheteur) || !modele.trim()) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
+    if (o && !(Number.isInteger(o.prixCents) && o.prixCents >= 100 && Number.isInteger(o.voulueCents) && o.voulueCents >= 100 && o.voulueCents < o.prixCents && (o.plancherCents == null || Number.isInteger(o.plancherCents)))) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
+    if (!o && /\{prix_offre\}/.test(modele)) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
+    if (!moiId || vendeur !== moiId) return finir({ etape: 'compte', statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
+    if (acheteur === moiId) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
+    if (favEnCours || offreEnCours) return finir({ etape: 'invalide', statut: 0, erreur: 'en-cours' });
+    const h = entetesFav(); if (!h) return finir({ etape: 'channel', statut: 0, erreur: 'entetes' });
+    const conv = acheteur + '-' + produit;
+    const hj = Object.assign({}, h, { 'content-type': 'application/json' });
+    const stop = (etape, r) => finir({ etape, statut: r.statut, erreur: r.erreur || (r.statut === 404 ? 'introuvable' : 'refus'), defi: r.defi === true, ra: r.ra || '' });
+    favEnCours = true;
+    try {
+      // 1. la conversation (ce que fait la page au clic sur la notification) ; bloquée ⇒ rien.
+      let r = await requeteFav(`${API_FAV}/chat/channel/`, 'POST', { buyerId: acheteur, sellerId: vendeur, productId: produit }, hj); trace.push('channel');
+      if (!reussie(r)) return stop('channel', r);
+      const ch = r.json && r.json.data;
+      if (!ch || ch.type !== 'chat_channel' || String(ch.id) !== conv) return finir({ etape: 'channel', statut: r.statut, erreur: 'canal-inconnu' });
+      const bloque = ch.globalBlock === true || ch.channelBlock === true || [ch.buyer, ch.seller].some((p) => p && typeof p === 'object' && (p.globalBlock === true || p.channelBlock === true));
+      if (bloque) return finir({ etape: 'bloque', statut: r.statut, saute: 'bloque' });
+      // 2. le jeton de la messagerie (Stream), demandé par la page à chaque ouverture.
+      r = await requeteFav(`${API_FAV}/chat/user/token`, 'GET', null, h); trace.push('token');
+      if (!reussie(r)) return stop('token', r);
+      const jeton = r.json && r.json.data && r.json.data.userToken;
+      if (typeof jeton !== 'string' || jeton.length < 20 || jeton.length > 4000) return finir({ etape: 'token', statut: r.statut, erreur: 'jeton' });
+      const sp = streamPage;
+      if (!sp || !sp.apiKey || !sp.conn) return finir({ etape: 'stream', statut: 0, erreur: 'stream-pas-vu' });
+      if (sp.user && sp.user !== vendeur) return finir({ etape: 'stream', statut: 0, erreur: 'autre-compte' });
+      const base = `https://${sp.hote}/channels/messaging/${encodeURIComponent(conv)}`;
+      const qs = `?user_id=${encodeURIComponent(vendeur)}&connection_id=${encodeURIComponent(sp.conn)}&api_key=${encodeURIComponent(sp.apiKey)}`;
+      const hs = () => Object.assign({ authorization: jeton, 'stream-auth-type': 'jwt', 'content-type': 'application/json', 'x-client-request-id': idRequete() }, sp.client ? { 'x-stream-client': sp.client } : {});
+      // 3. le fil : déjà un message du vendeur ⇒ « déjà contacté », rien n'est écrit.
+      r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, watch: true, presence: false }, hs()); trace.push('watch');
+      if (!reussie(r)) return stop('watch', r);
+      r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, messages: { limit: 25, id_lt: null } }, hs()); trace.push('messages');
+      if (!reussie(r)) return stop('messages', r);
+      const msgs = r.json && Array.isArray(r.json.messages) ? r.json.messages : null;
+      if (!msgs) return finir({ etape: 'messages', statut: r.statut, erreur: 'fil-illisible' });
+      if (msgs.some((m) => m && m.type !== 'deleted' && !m.deleted_at && ((m.user && String(m.user.id) === vendeur) || String(m.user_id || '') === vendeur))) return finir({ etape: 'deja', statut: r.statut, saute: 'deja' });
+      r = await requeteFav(base + '/read' + qs, 'POST', {}, hs()); trace.push('read');
+      if (arretFav(r)) return stop('read', r);
+      // 4. l'offre (facultative) : bornes lues, aucune négociation en cours, prix entier remonté au plancher et borné.
+      const faireOffre = async () => {
+        await attendreFav(Math.max(3400, Number(d.delaiOffreMs) || 0));
+        if (verifVisibleVc()) return { stop: { statut: 0, erreur: 'verification', defi: true }, etape: 'offre' };
+        let x = await requeteFav(`${API_FAV}/products/${produit}/negotiation-initial-conditions-view?${Q_FAV}`, 'GET', null, h); trace.push('conditions');
+        if (arretFav(x)) return { stop: x, etape: 'conditions' };
+        const bornes = reussie(x) ? bornesOffreFav(x.json, o.prixCents) : null;
+        if (!bornes) return { saute: 'bornes-pas-lues' };
+        x = await requeteFav(`${API_FAV}/products/${produit}/active-negotiation?${Q_FAV}`, 'GET', null, h); trace.push('active');
+        if (arretFav(x)) return { stop: x, etape: 'active' };
+        if (reussie(x) && x.json && x.json.data && typeof x.json.data === 'object') return { saute: 'negociation-en-cours' };
+        if (x.statut !== 404 && !reussie(x)) return { saute: 'negociation-pas-su' };
+        let e = Math.floor(o.voulueCents / 100);
+        if (o.plancherCents != null && e * 100 < o.plancherCents) e = Math.ceil(o.plancherCents / 100);
+        const minE = Math.ceil(bornes.min / 100), maxE = Math.floor(bornes.max / 100);
+        if (e < minE) e = minE;
+        if (e > maxE) e = maxE;
+        if (o.plancherCents != null && e * 100 < o.plancherCents) return { saute: 'bornes-sous-plancher' };
+        if (!(e >= 1) || e * 100 >= o.prixCents) return { saute: 'offre-au-prix' };
+        x = await requeteFav(`${API_FAV}/products/${produit}/negotiations?${Q_FAV}`, 'POST', { offerInWholeNumber: e, buyerId: acheteur, sellerCurrency: 'EUR' }, hj); trace.push('offre');
+        if (!reussie(x)) return arretFav(x) ? { stop: x, etape: 'offre' } : { saute: 'offre-refusee', statut: x.statut };
+        const n = x.json && x.json.data;
+        const pc = n && n.price && Number.isInteger(n.price.cents) ? n.price.cents : null;
+        const ok = !!(n && n.type === 'negotiation' && n.lastEvent && n.lastEvent.action === 'offer' && n.isClosed !== true && (pc == null || pc === e * 100));
+        return ok ? { ok: true, cents: e * 100 } : { saute: 'offre-pas-confirmee', incertaine: true, cents: e * 100 };
+      };
+      let offre = null;
+      if (o && o.avant === true) {
+        const of = await faireOffre();
+        if (of.stop) return stop(of.etape, of.stop);
+        if (!of.ok) return finir({ etape: 'offre', statut: of.statut || 0, saute: of.saute, offre: of.incertaine ? { cents: of.cents, confirme: false } : null });
+        offre = { cents: of.cents, confirme: true };
+      }
+      // 5. le message (≥ 7 s après l'ouverture du fil, comme sa frappe mesurée).
+      await attendreFav(Math.max(7000, Number(d.delaiMessageMs) || 0));
+      if (verifVisibleVc()) return finir({ etape: 'message', statut: 0, erreur: 'verification', defi: true, offre });
+      const texte = offre ? modele.split('{prix_offre}').join(String(offre.cents / 100) + ' €') : modele;
+      r = await requeteFav(base + '/message' + qs, 'POST', { message: { text: texte } }, hs()); trace.push('message');
+      if (!reussie(r)) return finir({ etape: 'message', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true, ra: r.ra || '', offre });
+      const mm = r.json && r.json.message;
+      const message = !!(mm && mm.text === texte && mm.user && String(mm.user.id) === vendeur);
+      if (o && o.avant !== true) {
+        const of = await faireOffre();
+        if (of.stop) return finir({ etape: of.etape, statut: of.stop.statut, erreur: of.stop.erreur || 'refus', defi: of.stop.defi === true, ra: of.stop.ra || '', message });
+        offre = of.ok ? { cents: of.cents, confirme: true } : (of.incertaine ? { cents: of.cents, confirme: false } : null);
+        return finir({ etape: 'fini', statut: r.statut, message, offre, sauteOffre: of.ok ? '' : of.saute });
+      }
+      finir({ etape: 'fini', statut: r.statut, message, offre });
+    } finally { favEnCours = false; }
+  }
+  try { window.addEventListener('message', (event) => {
+    const d = event && event.data;
+    if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'vcfav') return;
+    const jeton = String(d.jeton || '');
+    if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
+    const fin = (o) => post(Object.assign({ kind: 'vcfavresultat', jeton }, o));
+    if (window.top !== window || !/(^|\.)vestiairecollective\.com$/i.test(location.hostname)) return fin({ etape: 'invalide', statut: 0, erreur: 'pas-vestiaire' });
+    if (d.quoi === 'lire') lireClocheFav(d, fin).catch(() => fin({ etape: 'cloche', statut: 0, erreur: 'interrompu' }));
+    else if (d.quoi === 'envoi') envoyerAUnAime(d, fin).catch(() => fin({ etape: 'invalide', statut: 0, erreur: 'interrompu' }));
+    else fin({ etape: 'invalide', statut: 0, erreur: 'invalide' });
+  }); } catch (_) {}
+
   // ⛔ 5.323 (6 nov., Julien : « coupe la capture Vestiaire ») — LA CAPTURE BRUTE
   //    DE LA 5.315 EST RETIRÉE. Elle envoyait au fond la réponse JSON ENTIÈRE de
   //    chaque appel Vestiaire, les données de page (`__NEXT_DATA__`) et tout PDF
@@ -1981,7 +2207,7 @@
         ent = (init && init.headers) || (typeof input === 'object' && input && input.headers) || null;
         corpsEnvoye = init && typeof init.body === 'string' ? init.body : null;
       } catch (_) {}
-      try { noterEntetesPage(url, ent); noteMoiStream(url); } catch (_) {}
+      try { noterEntetesPage(url, ent); noteMoiStream(url); noteStreamPage(url, ent); } catch (_) {}
       const p = origFetch.apply(this, arguments);
       try {
         p.then((res) => {
@@ -2006,7 +2232,7 @@
     OX.prototype.open = commeNatif(function (method, url) { try { this.__vcUrl = url; this.__vcMeth = method; this.__vcH = null; } catch (_) {} return origOpen.apply(this, arguments); }, origOpen);
     if (origSetH) OX.prototype.setRequestHeader = commeNatif(function (k, v) { try { (this.__vcH = this.__vcH || {})[String(k)] = String(v); } catch (_) {} return origSetH.apply(this, arguments); }, origSetH);
     OX.prototype.send = commeNatif(function (corpsXhr) {
-      try { noterEntetesPage(this.__vcUrl || '', this.__vcH); noteMoiStream(String(this.__vcUrl || '')); this.__vcCorps = typeof corpsXhr === 'string' ? corpsXhr : null; } catch (_) {}
+      try { noterEntetesPage(this.__vcUrl || '', this.__vcH); noteMoiStream(String(this.__vcUrl || '')); noteStreamPage(String(this.__vcUrl || ''), this.__vcH); this.__vcCorps = typeof corpsXhr === 'string' ? corpsXhr : null; } catch (_) {}
       try {
         this.addEventListener('load', function () {
           try {

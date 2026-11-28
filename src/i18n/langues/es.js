@@ -144,6 +144,7 @@ import ecran_accompagnement_demarrage from './es/accompagnementDemarrage.js';   
 import ecran_litiges_tous from './es/litigesTous.js';   // (23 nov.) Litiges et retours, tous les sites
 import ecran_achats_hors_vinted from './es/achatsHorsVinted.js';   // (23 nov.) Nouvel achat : ticket à plusieurs articles
 import ecran_loupe_num from './es/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
+import ecran_banque_factures from './es/banque.js';   // (28 nov., lot banque-factures)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -2502,4 +2503,5 @@ export default {
   ...ecran_export_compta,
   ...ecran_paires_dorment,
   ...ecran_sneakers,
+  ...ecran_banque_factures,
 };
