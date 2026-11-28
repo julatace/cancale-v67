@@ -1,0 +1,369 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  VESTIAIRE · J'AIME : MESSAGES ET OFFRE AUX PERSONNES QUI ONT AIMÉ (28 nov., ext. 5.459)
+//
+//  Julien : « fais-le toi-même dans l'extension ». Spécification MESURÉE sur son compte :
+//  docs/passation/2026-11-28-vestiaire-favoris-protocole.md. Les FORMES ci-dessous la suivent ;
+//  toutes les VALEURS sont inventées (le dépôt est public).
+//
+//  VRAI vc-inject.js + VRAI vc.js + VRAI background.js (`_fond-vm.cjs`), reliés comme dans Chrome,
+//  devant une FAUSSE Vestiaire (apiv2) et un FAUX Stream (chat.stream-chat.com). Ce qu'il exige :
+//   V1  la cloche relue PAR LA PAGE (pages de 60) ; les personnes par l'identité `{acheteur}-{produit}` ;
+//       le pseudo reste dans CE navigateur, la base ne reçoit aucun identifiant de personne ;
+//   V2  la liste du panneau : compte de l'onglet, article en vente, exclu (`vrm_crm_exclus`) écarté,
+//       liste d'exclusion illisible ⇒ personne de cochable ;
+//   V3  rien sans SON clic : sans confirmation, hors de la liste lue, rien ne part (aucune écriture) ;
+//   V4  la séquence EXACTE et dans l'ordre : channel → token → query(watch) → query(messages) → read →
+//       ≥ 7 s → message ; jeton de la page, Stream de la page (api_key, connection_id, user_id = vendeur) ;
+//       40–90 s au hasard entre deux personnes ; journal ; une personne une seule fois ;
+//   V5  déjà contacté (message du vendeur dans le fil) ⇒ sauté ; bloqué (globalBlock/channelBlock) ⇒ sauté ;
+//   V6  l'offre après le message : % réglé, remontée au plancher, BORNÉE par minOffer/maxOffer, entière,
+//       ≥ 3,4 s ; négociation en cours ⇒ pas d'offre ; maxOffer sous le plancher ⇒ pas d'offre ;
+//   V7  le texte annonce l'offre ⇒ offre AVANT le message, message seulement si l'offre est acceptée ;
+//   V8  arrêts : 429 ⇒ pause, la suite ne part pas ; vérification visible ⇒ rien ne part ; 15/h ⇒ arrêt ;
+//       « Tout arrêter » ⇒ la suite ne part pas ;
+//   V9  l'app : capacité `vcfavmessages` (5.459.0) et lien vers le panneau.
+//  `--prouve` : chaque règle réaffaiblie doit faire rougir l'audit.
+// ════════════════════════════════════════════════════════════════════════════
+require('./_source-app.cjs').brancher();
+const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os');
+const { spawnSync } = require('child_process');
+const { faireFond } = require('./_fond-vm.cjs');
+const racine = path.join(__dirname, '..');
+const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : d; };
+const F = {
+  src: arg('--src', path.join(racine, 'vinted-sync-extension/background.js')),
+  inject: arg('--inject', path.join(racine, 'vinted-sync-extension/vc-inject.js')),
+  relais: arg('--relais', path.join(racine, 'vinted-sync-extension/vc.js')),
+  app: arg('--app', path.join(racine, 'src/App.jsx')),
+};
+
+if (process.argv.includes('--prouve')) {
+  const MUT = [
+    ['bloqueIgnore', 'inject', "      if (bloque) return finir({ etape: 'bloque', statut: r.statut, saute: 'bloque' });\n", ''],
+    ['dejaIgnore', 'inject', "      if (msgs.some((m) => m && m.type !== 'deleted' && !m.deleted_at && ((m.user && String(m.user.id) === vendeur) || String(m.user_id || '') === vendeur))) return finir({ etape: 'deja', statut: r.statut, saute: 'deja' });\n", ''],
+    ['bornesIgnorees', 'inject', "        if (e < minE) e = minE;\n        if (e > maxE) e = maxE;\n", ''],
+    ['plancherIgnore', 'inject', "        if (o.plancherCents != null && e * 100 < o.plancherCents) e = Math.ceil(o.plancherCents / 100);\n", ''],
+    ['negoIgnoree', 'inject', "        if (reussie(x) && x.json && x.json.data && typeof x.json.data === 'object') return { saute: 'negociation-en-cours' };\n", ''],
+    ['offreToujoursApres', 'inject', "      if (o && o.avant === true) {\n        const of = await faireOffre();", "      if (false) {\n        const of = await faireOffre();"],
+    ['messageSansAttente', 'inject', "      await attendreFav(Math.max(7000, Number(d.delaiMessageMs) || 0));", '      await attendreFav(0);'],
+    ['captchaIgnore', 'inject', "    if (verifVisibleVc()) return { statut: 0, json: null, erreur: 'verification', defi: true, ra: '' };\n", ''],
+    ['autreCompteIgnore', 'inject', "    if (!moiId || vendeur !== moiId) return finir({ etape: 'compte', statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });\n", ''],
+    ['sansConfirmation', 'src', "  if (!msg || msg.confirme !== true) return { ok: false, code: 'confirmer', raison: 'Rien n’est parti : confirme d’abord l’envoi.' };\n", ''],
+    ['horsApercu', 'src', "  if (cles.some((c) => !ok.has(c))) return { ok: false, code: 'apercu', raison: 'Une personne choisie n’est plus à contacter : relis la liste.' };\n", ''],
+    ['exclusIgnores', 'src', "      if (exclus.has(acheteur)) { await avancer('exclu', 'Dans ta liste d’exclusion : rien n’est parti.', true); continue; }\n", ''],
+    ['exclusPasSuCochable', 'src', "      else if (exclus === null) { etat = 'exclus-pas-su'; }\n", ''],
+    ['unSeulFois', 'src', "      if ((lf[VCF_FAITS] || {})[cle] || (lf[VC_AIMES_ECRITS] || {})[produit + '|' + acheteur]) { await avancer('deja', 'Déjà contacté : rien n’est reparti.', true); continue; }\n", ''],
+    ['pause429Ignoree', 'src', "        if (robot || st === 403 || st === 429 || rep.defi) await poserPauseVc(st || 403, rep.ra);\n", ''],
+    ['ecartFixe', 'src', "      const s = await tirerSansRepeter(VCF_ECART, ...(VCF_ECART_S[f.rythme] || VCF_ECART_S.normal));", '      const s = 5;'],
+    ['porteFavorisIgnoree', 'src', "      const p = await porteDiscretion('vc:' + compte, 'favori', { manuel: true });\n      if (p) { await finir('arret', p.error); break; }", "      const p = null;\n      if (p) { await finir('arret', p.error); break; }"],
+    ['plafondActionsIgnore', 'src', "      const cpt = await compterAction('vc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES, nAct);", '      const cpt = { ok: true, at: Date.now() };'],
+    ['journalAbsent', 'src', "        await noterJournal('vc:' + compte, 'favori', offreFaite ? { p: offreFaite.cents / 100 } : {});\n", ''],
+    ['plancherPasSuOffre', 'src', "        if (pl === undefined) sansOffre = 'plancher-pas-su';\n        else if", '        if'],
+  ];
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-vc-favoris-messages-'));
+  let tous = true;
+  for (const [nom, cle, avant, apres] of MUT) {
+    let txt = fs.readFileSync(F[cle], 'utf8');
+    if (!txt.includes(avant)) { console.log(`❌ mutation ${nom} : texte introuvable`); tous = false; continue; }
+    txt = txt.replace(avant, apres);
+    fs.mkdirSync(path.join(tmp, nom), { recursive: true });
+    const fichier = path.join(tmp, nom, path.basename(F[cle]));
+    fs.writeFileSync(fichier, txt);
+    const args = [__filename, '--' + cle, fichier];
+    for (const k of Object.keys(F)) if (k !== cle) args.push('--' + k, F[k]);
+    const r = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 300000 });
+    const rouges = ((r.stdout || '').match(/^❌/gm) || []).length;
+    const ok = r.status !== 0 && rouges > 0;
+    if (!ok) tous = false;
+    console.log(`${ok ? '✅' : '❌'} mutation « ${nom} » ⇒ ${rouges} contrôle(s) rouge(s)${ok ? '' : ' — LA RÈGLE N’EST PAS PROTÉGÉE'}`);
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log(tous ? '\n✅ chaque règle réaffaiblie fait rougir l’audit' : '\n❌ une mutation passe inaperçue');
+  process.exit(tous ? 0 : 1);
+}
+
+let ko = 0;
+const dit = (ok, nom, det) => { if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${nom}${ok || !det ? '' : ' — ' + String(det).slice(0, 600)}`); };
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const copie = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+const API = 'https://apiv2.vestiairecollective.com';
+const STREAM = 'https://chat.stream-chat.com';
+const ORIGINE = 'https://fr.vestiairecollective.com';
+const Q = '?isoCountry=FR&x-siteid=1&x-language=fr&x-currency=EUR';
+const MOI = '11112222', ART = '66668888', ART2 = '77770000';
+const P1 = '30000001', P2 = '30000002', P3 = '30000003', P4 = '30000004';
+const SECRET = 'secret-entete-xyz', CLE = 'cleStreamInventee', CONN = 'connexion-inventee-42', JETON = 'jeton.stream.invente.' + 'x'.repeat(40), CLIENT = 'stream-chat-js-v0.0.0-banc';
+const PSEUDO = 'meme_pseudo_zz';                         // le MÊME pseudo pour plusieurs personnes : l'identité ne s'y fie jamais
+const URL_LISTE = `${API}/users/me/product-listings${Q}&offset=0&limit=48`;
+const carteAime = (personne, article, jour = '2026-11-27T10:00:00') => ({ id: 'n' + personne + article, date: jour, type: 'notificationFeed', status: 'seen', category: 'updates',
+  textBody: `${PSEUDO} vient d’aimer votre pièce, envoyez lui un message !`, eventType: 'custom_community',
+  productLink: { url: '', meta: { data: { id: `${personne}-${article}` }, type: 'chat' }, path: '/chat/', deeplink: `com.vestiairecollective.vestiaire://action?type=buyerSellerChat&productId=${article}&channelId=${personne}-${article}&utm_campaign=Community_like_item_NC_NEW` },
+  profileLink: { url: '', path: '/chat/' }, productPicture: { path: `/produit/${article}-1_2.jpg` } });
+const autreCarte = { id: 'nx', date: '2026-11-27T09:00:00', eventType: 'custom_activity', textBody: 'Votre article est en vente', productLink: { url: '', meta: null } };
+const annonce = (id, cents, type = 'published') => ({ type, [type]: { product: { id, headline: 'Nike', subHeadline: 'Dunk Low', price: { cents, currency: 'EUR', formatted: `${cents / 100} €` }, picturePath: `${id}-1_2.jpg`, path: `/x-${id}.shtml` }, listingDate: '2026-11-01T10:00:00Z' } });
+
+// La FAUSSE Vestiaire + le FAUX Stream : chaque requête notée (étape, méthode, adresse, en-têtes, corps).
+function chrome2(bus, opts = {}) {
+  const INJ = fs.readFileSync(F.inject, 'utf8'), REL = fs.readFileSync(F.relais, 'utf8');
+  const posts = [], appels = [], attentesPage = [];
+  const etat = Object.assign({ cloche: [], bloque: {}, deja: {}, nego: {}, bornes: { min: 20000, max: 24000 }, statutMessage: () => 201, statutChannel: () => 200, captcha: false }, opts);
+  const etape = (m, u, b) => {
+    if (/\/notification-feed\/v2/.test(u)) return 'cloche';
+    if (/\/chat\/channel\/$/.test(u)) return 'channel';
+    if (/\/chat\/user\/token$/.test(u)) return 'token';
+    if (/stream-chat\.com\/channels\/messaging\/[\w-]+\/query/.test(u)) return b && /"watch":true/.test(b) ? 'watch' : 'messages';
+    if (/stream-chat\.com\/channels\/messaging\/[\w-]+\/read/.test(u)) return 'read';
+    if (/stream-chat\.com\/channels\/messaging\/[\w-]+\/message/.test(u)) return 'message';
+    if (/negotiation-initial-conditions-view/.test(u)) return 'conditions';
+    if (/active-negotiation/.test(u)) return 'active';
+    if (/\/negotiations\?/.test(u) && m === 'POST') return 'offre';
+    return 'autre';
+  };
+  const routeur = (m, u, b) => {
+    const e = etape(m, u, b);
+    if (e === 'cloche') { const off = Number(new URL(u).searchParams.get('offset')) || 0; return { status: 200, body: { data: etat.cloche.slice(off, off + 60), meta: { count: etat.cloche.length } } }; }
+    if (e === 'channel') { const c = JSON.parse(b || '{}'); const s = etat.statutChannel(c); if (s !== 200) return { status: s, body: {} }; const id = `${c.buyerId}-${c.productId}`; return { status: 200, body: { data: { id, type: 'chat_channel', buyer: { id: c.buyerId, username: PSEUDO, globalBlock: !!etat.bloque[c.buyerId], channelBlock: false }, seller: { id: c.sellerId, globalBlock: false, channelBlock: false }, activity: {} } } }; }
+    if (e === 'token') return { status: 200, body: { data: { userToken: JETON } } };
+    const conv = (/channels\/messaging\/([\w-]+)\//.exec(u) || [])[1] || '';
+    if (e === 'watch') return { status: 201, body: { channel: { id: conv, cid: 'messaging:' + conv }, messages: [], read: [] } };
+    if (e === 'messages') return { status: 201, body: { channel: { id: conv }, messages: etat.deja[conv] ? [{ id: 'm1', text: 'Bonjour', type: 'regular', user: { id: MOI } }] : [{ id: 'm0', text: 'Hello', type: 'regular', user: { id: conv.split('-')[0] } }] } };
+    if (e === 'read') return { status: 201, body: { event: { type: 'message.read' } } };
+    if (e === 'message') { const s = etat.statutMessage(conv); const t = JSON.parse(b || '{}'); return s >= 200 && s < 300 ? { status: s, body: { message: { id: 'mm' + appels.length, text: t.message && t.message.text, type: 'regular', user: { id: MOI } } } } : { status: s, body: { message: 'non' } }; }
+    const p = (/products\/(\d+)\//.exec(u) || [])[1] || '';
+    if (e === 'conditions') return { status: 200, body: { data: { type: 'negotiation-initial-conditions', minOffer: { cents: etat.bornes.min, currency: 'EUR' }, maxOffer: { cents: etat.bornes.max, currency: 'EUR' } } } };
+    if (e === 'active') return etat.nego[p] ? { status: 200, body: { data: { id: '9001', type: 'negotiation' } } } : { status: 404, body: { message: 'Not found' } };
+    if (e === 'offre') { const c = JSON.parse(b || '{}'); return { status: 200, body: { data: { id: '9100' + appels.length, type: 'negotiation', price: { cents: c.offerInWholeNumber * 100, currency: 'EUR' }, minOffer: { cents: etat.bornes.min }, maxOffer: { cents: etat.bornes.max }, isAccepted: false, isClosed: false, lastEvent: { action: 'offer' }, userMessage: 'Votre offre a été envoyée.' } } }; }
+    if (/\/users\/me\?/.test(u)) return { status: 200, body: { data: { id: MOI, type: 'user' } } };
+    if (u === URL_LISTE) return { status: 200, body: { data: [annonce(ART, 24900), annonce(ART2, 15000, 'sold')], meta: { count: 2, offset: 0 } } };
+    if (/stream-chat\.com\/channels\?/.test(u)) return { status: 201, body: { channels: [] } };
+    return { status: 404, body: { message: 'introuvable' } };
+  };
+  const ecoutesPage = [], ecoutesRel = [];
+  const winP = {}, winR = {};
+  const diffuser = (m) => { const d = copie(m); posts.push(d); for (const f of ecoutesPage.slice()) f({ source: winP, data: copie(d) }); for (const f of ecoutesRel.slice()) f({ source: winR, data: copie(d) }); };
+  Object.assign(winP, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesPage.push(f); },
+    fetch: async (u, init) => {
+      const m = String((init && init.method) || 'GET').toUpperCase(), b = init && typeof init.body === 'string' ? init.body : null;
+      const r = routeur(m, String(u), b);
+      appels.push({ e: etape(m, String(u), b), u: String(u), m, h: copie((init && init.headers) || {}), b, cred: init && init.credentials, t: Date.now() });
+      const texte = r.body == null ? '' : JSON.stringify(r.body);
+      const hd = Object.assign({ 'content-type': 'application/json; charset=utf-8' }, r.headers || {});
+      return { status: r.status, ok: r.status >= 200 && r.status < 300, headers: { get: (k) => hd[String(k).toLowerCase()] || null }, clone() { return this; }, text: async () => texte, arrayBuffer: async () => new ArrayBuffer(0) };
+    } });
+  winP.top = winP; winP.self = winP;
+  // Les attentes de la PAGE (≥ 1 s) sont notées puis tenues en 1 ms : l'audit juge leur durée sans l'attendre.
+  const stP = (f, ms) => { if (Number(ms) >= 1000) { attentesPage.push({ ms: Number(ms), apres: appels.length ? appels[appels.length - 1].e : '' }); return setTimeout(f, 1); } return setTimeout(f, ms); };
+  const ctxP = { window: winP, document: { currentScript: {}, createElement: () => ({}), head: { appendChild() {} }, addEventListener() {}, getElementById: () => null, readyState: 'complete',
+      querySelectorAll: () => (etat.captcha ? [{ getBoundingClientRect: () => ({ width: 300, height: 300 }) }] : []) },
+    location: { origin: ORIGINE, hostname: 'fr.vestiairecollective.com', pathname: '/chat/', href: ORIGINE + '/chat/', search: '' }, history: { pushState() {}, replaceState() {} },
+    URL, console: { log() {}, warn() {}, error() {} }, setTimeout: stP, clearTimeout, setInterval: () => 0, clearInterval() {}, JSON, Date, Math, Map, Set, Promise, encodeURIComponent, btoa: (x) => Buffer.from(x, 'latin1').toString('base64'), Uint8Array, ArrayBuffer, String, Number };
+  vm.createContext(ctxP); vm.runInContext(INJ, ctxP, { filename: 'vc-inject.js' });
+  const ecouteOrdre = [];
+  Object.assign(winR, { postMessage: diffuser, addEventListener: (t, f) => { if (t === 'message') ecoutesRel.push(f); } });
+  winR.top = winR;
+  const uuid = () => 'aaaaaaaa-bbbb-cccc-dddd-' + String(Math.floor(Math.random() * 1e12)).padStart(12, '0');
+  const ctxR = { window: winR, self: { crypto: { randomUUID: uuid } }, crypto: { randomUUID: uuid },
+    chrome: { runtime: { id: 'banc', sendMessage: (m, cb) => { if (bus) bus(copie(m)); if (cb) cb(); }, lastError: null, onMessage: { addListener(f) { ecouteOrdre.push(f); } } } },
+    location: { href: ORIGINE + '/chat/', origin: ORIGINE }, URL, console, setTimeout, clearTimeout, JSON, Date, Math, Map, Set, Number, String };
+  vm.createContext(ctxR); vm.runInContext(REL, ctxR, { filename: 'vc.js' });
+  const ordre = (m) => new Promise((res) => {
+    let rendu = false;
+    for (const f of ecouteOrdre) { const r = f(copie(m), { id: 'banc' }, (x) => { rendu = true; res(copie(x)); }); if (r === true) return; }
+    if (!rendu) res(undefined);
+  });
+  // La PAGE elle-même fait une requête (en-têtes de la page, Stream de la page).
+  const page = async (m, u, h) => { await winP.fetch(u, { method: m, headers: h || {} }); await attendre(25); };
+  return { page, posts, appels, ordre, etat, attentesPage };
+}
+
+function systeme(opts) {
+  let fond = null;
+  const ch = chrome2((m) => { if (fond) fond.envoyer(m, { tab: { id: 41, url: ORIGINE + '/chat/' }, frameId: 0 }); }, opts);
+  fond = faireFond({ src: F.src, onglets: [{ id: 41, url: ORIGINE + '/chat/', active: true, status: 'complete' }] });
+  let decal = 0; const RD = Date;
+  class Dv extends RD { constructor(...a) { if (a.length) super(...a); else super(RD.now() + decal); } static now() { return RD.now() + decal; } }
+  fond.ctx.Date = Dv;
+  const st = fond.ctx.setTimeout;
+  fond.ctx.setTimeout = (f, ms) => { const pile = String(new Error().stack); if (Number(ms) > 0 && /attendreVc|secuGeste/.test(pile)) decal += Number(ms); if (/avecDelai/.test(pile)) return setTimeout(f, Math.min(Number(ms) || 0, 20000)); return st(f, ms); };   // la garde d'une réponse de la page : un vrai délai (borné), la page met plusieurs requêtes à répondre
+  fond.ctx.__vrmPausesVues = [];
+  const ecarts = () => fond.ctx.__vrmPausesVues.filter((x) => x[0] === 'vcfav:ecart').map((x) => x[1]);
+  fond.ctx.chrome.tabs.sendMessage = (id, m, o, cb) => {
+    if (m && m.__vmrEvt) { fond.j.evts.push(m.evt); if (typeof cb === 'function') cb(); return Promise.resolve(); }
+    return ch.ordre(m).then((r) => { if (process.env.DBG) console.log('ORDRE', Date.now(), JSON.stringify(m).slice(0,200), '=>', JSON.stringify(r).slice(0, 300)); return r; });
+  };
+  const panneau = (action, extra) => fond.envoyer(Object.assign({ from: 'vrm-badge', action }, extra || {}), { tab: { id: 41, url: ORIGINE + '/chat/' }, frameId: 0 });
+  return { ch, fond, panneau, ecarts };
+}
+const ecritures = (S) => S.ch.appels.filter((a) => a.m === 'POST' && a.e !== 'autre');
+const pret = async (S, { personnes = [P1, P2], exclus = null, plancher = '230' } = {}) => {
+  await S.ch.page('GET', `${API}/users/me${Q}`, { 'x-vc-auth': SECRET }); await attendre(30);
+  await S.ch.page('GET', URL_LISTE, { 'x-vc-auth': SECRET }); await attendre(60);
+  // La page a ouvert SA messagerie : la clé, la connexion et le client de Stream se lisent sur SA requête.
+  await S.ch.page('POST', `${STREAM}/channels?user_id=${MOI}&connection_id=${CONN}&api_key=${CLE}`, { 'x-stream-client': CLIENT, authorization: 'jwt-de-la-page', 'stream-auth-type': 'jwt' });
+  S.ch.etat.cloche = personnes.map((p) => carteAime(p, ART)).concat([autreCarte, carteAime(P4, ART2)]);
+  S.fond.lignes.vrm_crm_exclus = { liste: exclus || [] };
+  if (plancher != null) S.fond.lignes.main = Object.assign({}, S.fond.lignes.main || {}, { vrm_articles_sites: { ['Vestiaire:' + ART]: { min: plancher } } });
+};
+const reglages = (S, r) => S.panneau('vcFavReglages', { reglages: r });
+const finEnvoi = async (S, max = 1500) => { for (let i = 0; i < max; i++) { const f = S.fond.store.vrmVcFavFile; if (f && f.suivi && f.suivi.fin) return f.suivi; await attendre(10); } const f = S.fond.store.vrmVcFavFile; return f && f.suivi; };
+const sequence = (S, conv) => { const a = S.ch.appels.filter((x) => x.e !== 'autre' && x.e !== 'cloche'); const d = a.findIndex((x) => x.e === 'channel' && x.b && JSON.parse(x.b).buyerId === conv.split('-')[0]); if (d < 0) return []; const f = a.findIndex((x, k) => k > d && x.e === 'channel'); return a.slice(d, f < 0 ? a.length : f).map((x) => x.e); };
+
+async function principal() {
+  if (!fs.readFileSync(F.inject, 'utf8').includes("d.kind !== 'vcfav'")) { dit(false, 'V0 · la page sait lire la cloche et écrire aux j’aime (ordre `vcfav`)', 'absent de vc-inject.js'); return; }
+  // ── V1 / V2 : la cloche relue par la page, la liste.
+  const S = systeme();
+  await pret(S, { personnes: Array.from({ length: 61 }, (_, i) => String(31000000 + i)).concat([P1, P2, P3]), exclus: [{ site: 'vestiaire', id: P3 }, { site: 'vinted', id: P2 }] });
+  const r1 = await S.panneau('vcFavLire'); if (process.env.DBG) console.log('R1', JSON.stringify(r1), Date.now());
+  const clo = S.ch.appels.filter((a) => a.e === 'cloche');
+  dit(r1 && r1.ok === true && clo.length === 2 && /offset=0&limit=60&category=updates/.test(clo[0].u) && /offset=60&limit=60/.test(clo[1].u) && clo.every((a) => a.m === 'GET' && a.h['x-vc-auth'] === SECRET && a.cred === 'include'), 'V1 · la cloche relue PAR LA PAGE, pages de 60, en-têtes et cookies de la page', JSON.stringify({ r1, clo: clo.map((a) => a.u) }));
+  const loc = S.fond.store.vrmVcAimes || {};
+  dit(loc[ART] && [P1, P2, P3].every((p) => p in loc[ART]) && loc[ART2] && (P4 in loc[ART2]) && Object.keys(loc[ART]).length === 64, 'V1 · chaque j’aime rangé par l’identité {acheteur}-{produit} (64 + 1), la carte « en vente » ignorée', JSON.stringify(Object.keys(loc[ART] || {}).length));
+  const ps = S.fond.store.vrmVcFavPseudos || {};
+  const base = JSON.stringify(S.fond.lignes.vc_aimes || {});
+  dit(ps[P1] === PSEUDO && !base.includes(P1) && !base.includes(PSEUDO), 'V1 · le pseudo reste dans CE navigateur ; la base ne reçoit ni identifiant de personne ni pseudo', base.slice(0, 200));
+  const L = await S.panneau('vcFavListe');
+  const par = Object.fromEntries(((L && L.rangees) || []).map((x) => [x.cle, x]));
+  dit(L && L.ok && par[`${P1}-${ART}`] && par[`${P1}-${ART}`].etat === 'nouveau' && par[`${P1}-${ART}`].cochable === true && par[`${P1}-${ART}`].titre && par[`${P1}-${ART}`].prix === 249, 'V2 · une rangée par personne, clé {acheteur}-{produit}, article et prix lus', JSON.stringify(par[`${P1}-${ART}`]));
+  dit(par[`${P3}-${ART}`] && par[`${P3}-${ART}`].etat === 'exclu' && !par[`${P3}-${ART}`].cochable && par[`${P2}-${ART}`].etat === 'nouveau', 'V2 · exclu sur Vestiaire ⇒ écarté ; exclu sur un AUTRE site ⇒ pas concerné', JSON.stringify([par[`${P3}-${ART}`], par[`${P2}-${ART}`]]));
+  dit(par[`${P4}-${ART2}`] && par[`${P4}-${ART2}`].etat === 'pas-en-vente' && !par[`${P4}-${ART2}`].cochable, 'V2 · l’article vendu ⇒ pas à contacter', JSON.stringify(par[`${P4}-${ART2}`]));
+  const S2 = systeme(); await pret(S2); delete S2.fond.lignes.vrm_crm_exclus;
+  S2.fond.lectureKO = () => false;
+  await S2.panneau('vcFavLire');
+  const orig = S2.fond.ctx.sbGet;
+  S2.fond.ctx.sbGet = async (q) => (/vrm_crm_exclus/.test(q) ? null : orig(q));
+  const L2 = await S2.panneau('vcFavListe');
+  dit(L2 && L2.ok && L2.exclusPasSu === true && L2.rangees.every((x) => !x.cochable), 'V2 · liste d’exclusion illisible ⇒ personne n’est cochable (pas su ≠ non exclu)', JSON.stringify(L2 && L2.rangees.map((x) => x.etat)));
+  // ── V3 : rien sans SON clic.
+  const n0 = ecritures(S).length;
+  dit(n0 === 0, 'V3 · lire la cloche et la liste n’écrit RIEN chez Vestiaire', JSON.stringify(ecritures(S).map((a) => a.e)));
+  const r3 = await S.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`] });
+  dit(r3 && r3.ok === false && r3.code === 'confirmer' && ecritures(S).length === 0, 'V3 · sans SA confirmation : rien ne part', JSON.stringify(r3));
+  const r3b = await S.panneau('vcFavEnvoyer', { cles: [`${P3}-${ART}`], confirme: true });
+  dit(r3b && r3b.ok === false && r3b.code === 'apercu' && ecritures(S).length === 0, 'V3 · une personne hors des cochables lues (exclue) : rien ne part', JSON.stringify(r3b));
+  // ── V4 : la séquence exacte, deux personnes, sans offre.
+  const r4 = await S.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
+  const e4 = await finEnvoi(S);
+  const s1 = sequence(S, `${P1}-${ART}`);
+  dit(r4 && r4.ok === true && JSON.stringify(s1) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message']), 'V4 · ordre exact : channel → token → query(watch) → query(messages) → read → message', JSON.stringify({ r4, s1 }));
+  const ap = S.ch.appels;
+  const ch1 = ap.find((a) => a.e === 'channel');
+  dit(ch1 && JSON.stringify(JSON.parse(ch1.b)) === JSON.stringify({ buyerId: P1, sellerId: MOI, productId: ART }) && ch1.h['x-vc-auth'] === SECRET && ch1.cred === 'include', 'V4 · POST /chat/channel/ {buyerId, sellerId, productId} avec les en-têtes et cookies de la page', JSON.stringify(ch1 && ch1.b));
+  const st = ap.filter((a) => /stream-chat/.test(a.u) && a.e !== 'autre');
+  dit(st.length === 8 && st.every((a) => a.h.authorization === JETON && a.h['stream-auth-type'] === 'jwt' && a.h['x-stream-client'] === CLIENT && new URL(a.u).searchParams.get('user_id') === MOI && new URL(a.u).searchParams.get('connection_id') === CONN && new URL(a.u).searchParams.get('api_key') === CLE && a.cred === 'omit'), 'V4 · Stream : le jeton de /chat/user/token, la clé, la connexion et le client lus sur la page, user_id = le vendeur', JSON.stringify(st.map((a) => [a.e, a.h.authorization === JETON, a.u.slice(0, 120)])));
+  const w = ap.find((a) => a.e === 'watch'), m = ap.find((a) => a.e === 'messages'), msg = ap.find((a) => a.e === 'message');
+  dit(w && JSON.stringify(JSON.parse(w.b)) === '{"data":{},"state":true,"watch":true,"presence":false}' && m && JSON.stringify(JSON.parse(m.b)) === '{"data":{},"state":true,"messages":{"limit":25,"id_lt":null}}' && msg && Object.keys(JSON.parse(msg.b)).join() === 'message' && Object.keys(JSON.parse(msg.b).message).join() === 'text', 'V4 · les corps mesurés : query(watch), query(messages), message {"message":{"text"}}', JSON.stringify([w && w.b, m && m.b, msg && msg.b]));
+  const texte = msg && JSON.parse(msg.b).message.text;
+  dit(texte && texte.includes(PSEUDO) && texte.includes('Dunk') && !/[{}]/.test(texte), 'V4 · le texte : SA version, variables remplies ({pseudo}, {article})', texte);
+  const avantMsg = S.ch.attentesPage.filter((x) => x.apres === 'read');
+  dit(avantMsg.length === 2 && avantMsg.every((x) => x.ms >= 7000), 'V4 · ≥ 7 s entre l’ouverture du fil et le message', JSON.stringify(S.ch.attentesPage));
+  const ec = S.ecarts();
+  dit(ec.length === 2 && ec.every((x) => x >= 40000 && x <= 90000) && ec[0] !== ec[1], 'V4 · 40 à 90 s au hasard entre deux personnes, jamais deux fois le même écart', JSON.stringify(ec));
+  const i1 = ap.findIndex((a) => a.e === 'message'), i2 = ap.findIndex((a, i) => i > i1 && a.e === 'channel');
+  dit(i2 > i1 && ap[i2].t - ap[i1].t >= 0, 'V4 · une personne APRÈS l’autre (une requête à la fois)', JSON.stringify([i1, i2]));
+  const fa = S.fond.store.vrmVcFavFaits || {};
+  dit(e4 && e4.fin === 'fini' && e4.faits === 2 && fa[`${P1}-${ART}`] && fa[`${P1}-${ART}`].etat === 'envoye' && fa[`${P2}-${ART}`].etat === 'envoye', 'V4 · « 2 envoyés » : Vestiaire a renvoyé chaque message', JSON.stringify(e4));
+  const jr = ((S.fond.store.vrmJournal || {})['vc:' + MOI]) || [];
+  dit(jr.filter((e) => e && e.s === 'favori').length === 2, 'V4 · chaque message au journal (vc:{compte}, « favori »)', JSON.stringify(jr));
+  dit(((S.fond.store.vrmActions || {})['vc:' + MOI] || []).length === 2, 'V4 · une action comptée par message sous le compte Vestiaire', JSON.stringify(S.fond.store.vrmActions));
+  const L4 = await S.panneau('vcFavListe');
+  const nMsg = ap.filter((a) => a.e === 'message').length;
+  const r4b = await S.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true });
+  dit(L4 && L4.rangees.find((x) => x.cle === `${P1}-${ART}`).etat === 'envoye' && r4b && r4b.ok === false && S.ch.appels.filter((a) => a.e === 'message').length === nMsg, 'V4 · une personne UNE seule fois : déjà écrite ⇒ plus cochable, rien ne repart', JSON.stringify(r4b));
+  // ── V5 : déjà contacté, bloqué.
+  const D = systeme({ deja: { [`${P1}-${ART}`]: true }, bloque: { [P2]: true } }); await pret(D, { personnes: [P1, P2, P3] });
+  await D.panneau('vcFavLire'); await D.panneau('vcFavListe');
+  await D.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`, `${P3}-${ART}`], confirme: true });
+  const e5 = await finEnvoi(D);
+  const dm = D.ch.appels.filter((a) => a.e === 'message').map((a) => (/messaging\/([\w-]+)\//.exec(a.u) || [])[1]);
+  const fd = D.fond.store.vrmVcFavFaits || {};
+  dit(JSON.stringify(dm) === JSON.stringify([`${P3}-${ART}`]) && fd[`${P1}-${ART}`].etat === 'deja' && fd[`${P2}-${ART}`].etat === 'bloque' && e5 && e5.faits === 1 && e5.sautes === 2, 'V5 · déjà contacté (message du vendeur dans le fil) et bloqué (globalBlock) : sautés, seul le troisième reçoit le message', JSON.stringify({ dm, fd, e5 }));
+  dit(!D.ch.appels.some((a) => a.e === 'token' && D.ch.appels.indexOf(a) > D.ch.appels.findIndex((x) => x.e === 'channel' && x.b.includes(P2)) && D.ch.appels.indexOf(a) < D.ch.appels.findIndex((x) => x.e === 'channel' && x.b.includes(P3))), 'V5 · bloqué : ni jeton, ni fil, ni message pour cette personne');
+  // ── V6 : l'offre après le message : plancher, bornes, entier, ≥ 3,4 s ; négociation en cours ; bornes sous le plancher.
+  const O = systeme(); await pret(O, { personnes: [P1], plancher: '230' });
+  await O.panneau('vcFavLire'); await O.panneau('vcFavListe');
+  await reglages(O, { versions: ['Bonjour {pseudo}, {article} est toujours là.'], offrePct: 10, rythme: 'normal' });
+  await O.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true });
+  const e6 = await finEnvoi(O);
+  const so = sequence(O, `${P1}-${ART}`);
+  const of = O.ch.appels.find((a) => a.e === 'offre');
+  dit(JSON.stringify(so) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'message', 'conditions', 'active', 'offre']), 'V6 · sans annonce dans le texte : message, PUIS bornes lues, négociation vérifiée, offre', JSON.stringify(so));
+  dit(of && JSON.stringify(JSON.parse(of.b)) === JSON.stringify({ offerInWholeNumber: 230, buyerId: P1, sellerCurrency: 'EUR' }) && /\/products\/66668888\/negotiations\?isoCountry=FR/.test(of.u), 'V6 · −10 % de 249 € = 224,10 € remontée au prix mini (230 €), entière, dans les bornes 200–240 €', JSON.stringify(of && of.b));
+  dit(O.ch.attentesPage.some((x) => x.apres === 'message' && x.ms >= 3400), 'V6 · ≥ 3,4 s avant l’offre', JSON.stringify(O.ch.attentesPage));
+  dit(e6 && e6.faits === 1 && (O.fond.store.vrmVcFavFaits || {})[`${P1}-${ART}`].offre === 23000 && ((O.fond.store.vrmActions || {})['vc:' + MOI] || []).length === 2, 'V6 · message + offre : deux actions comptées, l’offre rangée', JSON.stringify([e6, O.fond.store.vrmActions]));
+  const B = systeme({ bornes: { min: 21000, max: 22000 } }); await pret(B, { personnes: [P1], plancher: '150' });
+  await B.panneau('vcFavLire'); await B.panneau('vcFavListe');
+  await reglages(B, { versions: ['Bonjour, {article} est toujours là.'], offrePct: 30 });
+  await B.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); await finEnvoi(B);
+  const ob = B.ch.appels.find((a) => a.e === 'offre');
+  dit(ob && JSON.parse(ob.b).offerInWholeNumber === 210, 'V6 · −30 % = 174 € sous minOffer (210 €) ⇒ remontée à 210 € (Vestiaire borne)', JSON.stringify(ob && ob.b));
+  const B2 = systeme({ bornes: { min: 15000, max: 20000 } }); await pret(B2, { personnes: [P1], plancher: '230' });
+  await B2.panneau('vcFavLire'); await B2.panneau('vcFavListe');
+  await reglages(B2, { versions: ['Bonjour, {article} est toujours là.'], offrePct: 10 });
+  await B2.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); const eb2 = await finEnvoi(B2);
+  dit(!B2.ch.appels.some((a) => a.e === 'offre') && B2.ch.appels.some((a) => a.e === 'message') && eb2.faits === 1, 'V6 · maxOffer (200 €) sous le plancher (230 €) ⇒ AUCUNE offre ; le message (qui ne l’annonce pas) part', JSON.stringify(B2.ch.appels.map((a) => a.e)));
+  const N = systeme({ nego: { [ART]: true } }); await pret(N, { personnes: [P1] });
+  await N.panneau('vcFavLire'); await N.panneau('vcFavListe');
+  await reglages(N, { versions: ['Bonjour, {article} est toujours là.'], offrePct: 10 });
+  await N.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); await finEnvoi(N);
+  dit(!N.ch.appels.some((a) => a.e === 'offre') && N.ch.appels.some((a) => a.e === 'active'), 'V6 · une négociation existe (active-negotiation 200) ⇒ pas d’offre', JSON.stringify(N.ch.appels.map((a) => a.e)));
+  const PP = systeme(); await pret(PP, { personnes: [P1], plancher: null });
+  await PP.panneau('vcFavLire'); await PP.panneau('vcFavListe');
+  await reglages(PP, { versions: ['Bonjour, {article} est toujours là.'], offrePct: 10 });
+  await PP.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); await finEnvoi(PP);
+  const opp = PP.ch.appels.find((a) => a.e === 'offre');
+  dit(opp && JSON.parse(opp.b).offerInWholeNumber === 224, 'V6 · sans prix mini ni achat connus : l’offre au % réglé (224 €), comme Vinted', JSON.stringify(opp && opp.b));
+  // ── V7 : le texte annonce l'offre ⇒ offre AVANT ; refusée ⇒ pas de message.
+  const A = systeme(); await pret(A, { personnes: [P1, P2] });
+  await A.panneau('vcFavLire'); await A.panneau('vcFavListe');
+  await reglages(A, { versions: ['Bonjour {pseudo}, je te fais une offre à {prix_offre} pour {article} !'], offrePct: 10 });
+  A.ch.etat.nego = {};
+  await A.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); await finEnvoi(A);
+  const sa = sequence(A, `${P1}-${ART}`);
+  const ma = A.ch.appels.find((a) => a.e === 'message');
+  dit(JSON.stringify(sa) === JSON.stringify(['channel', 'token', 'watch', 'messages', 'read', 'conditions', 'active', 'offre', 'message']) && ma && JSON.parse(ma.b).message.text.includes('230 €'), 'V7 · le texte annonce l’offre : offre D’ABORD, puis le message avec son prix (230 €)', JSON.stringify({ sa, t: ma && ma.b }));
+  A.ch.etat.nego = { [ART]: true };
+  await A.panneau('vcFavListe');
+  const nA = A.ch.appels.filter((a) => a.e === 'message').length;
+  await A.panneau('vcFavEnvoyer', { cles: [`${P2}-${ART}`], confirme: true }); await finEnvoi(A);
+  dit(A.ch.appels.filter((a) => a.e === 'message').length === nA && !(A.fond.store.vrmVcFavFaits || {})[`${P2}-${ART}`], 'V7 · l’offre annoncée ne peut pas partir (négociation en cours) ⇒ le message ne part pas, la personne reste à contacter', JSON.stringify(A.fond.store.vrmVcFavFaits));
+  // ── V8 : arrêts.
+  const T = systeme({ statutMessage: (c) => (c.startsWith(P1) ? 429 : 201) }); await pret(T, { personnes: [P1, P2] });
+  await T.panneau('vcFavLire'); await T.panneau('vcFavListe');
+  await T.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
+  const e8 = await finEnvoi(T);
+  const t2 = await T.panneau('vcFavListe');
+  dit(T.fond.store.vrmPauseVc && e8 && e8.fin === 'arret' && !T.ch.appels.some((a) => a.e === 'channel' && a.b.includes(P2)), 'V8 · un 429 : pause posée, la série s’arrête, la personne suivante n’est pas contactée', JSON.stringify({ e8, pause: T.fond.store.vrmPauseVc }));
+  dit(t2 && t2.rangees.find((x) => x.cle === `${P1}-${ART}`).etat === 'nouveau', 'V8 · refusée par Vestiaire (429) : pas comptée « envoyée » (rien d’inventé)', JSON.stringify(t2 && t2.rangees.map((x) => [x.cle, x.etat])));
+  const C = systeme({ captcha: true }); await pret(C, { personnes: [P1] });
+  C.ch.etat.captcha = false; await C.panneau('vcFavLire'); await C.panneau('vcFavListe'); C.ch.etat.captcha = true;
+  await C.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true }); const ec8 = await finEnvoi(C);
+  dit(ecritures(C).length === 0 && ec8 && ec8.fin === 'arret' && /vérification/.test(ec8.raison), 'V8 · une vérification anti-robot VISIBLE sur la page : rien ne part, arrêt dit', JSON.stringify(ec8));
+  const H = systeme(); await pret(H, { personnes: [P1] });
+  await H.panneau('vcFavLire'); await H.panneau('vcFavListe');
+  H.fond.store.vrmSortes = { ['vc:' + MOI]: { favori: Array.from({ length: 15 }, () => Date.now()), at: Date.now() } };
+  const rh = await H.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`], confirme: true });
+  await finEnvoi(H);
+  dit(ecritures(H).length === 0 && ((rh && rh.ok === false) || (H.fond.store.vrmVcFavFile && H.fond.store.vrmVcFavFile.suivi.fin === 'arret')), 'V8 · 15 messages aux j’aime dans l’heure : rien ne part (la porte des favoris)', JSON.stringify(rh));
+  const X = systeme(); await pret(X, { personnes: [P1, P2] });
+  await X.panneau('vcFavLire'); await X.panneau('vcFavListe');
+  await X.panneau('vcFavEnvoyer', { cles: [`${P1}-${ART}`, `${P2}-${ART}`], confirme: true });
+  for (let i = 0; i < 400 && !X.ch.appels.some((a) => a.e === 'message'); i++) await attendre(5);
+  await X.panneau('vcFavArreter');
+  const ex = await finEnvoi(X);
+  dit(ex && ex.fin === 'arret' && !X.ch.appels.some((a) => a.e === 'channel' && a.b.includes(P2)), 'V8 · « Tout arrêter » : la personne suivante n’est pas contactée', JSON.stringify(ex));
+  const AC = systeme(); await pret(AC, { personnes: [P1] });
+  await AC.panneau('vcFavLire'); await AC.panneau('vcFavListe');
+  await AC.ch.page('GET', `${API}/users/me${Q}`, { 'x-vc-auth': SECRET });
+  AC.ch.appels.length = 0;
+  // La page montre maintenant un autre compte que celui que le fond attend.
+  const winAutre = await AC.ch.ordre({ from: 'vrm-fond', action: 'vcFav', quoi: 'envoi', compte: '99998888', produit: ART, acheteur: P1, texte: 'Bonjour' });
+  dit(winAutre && winAutre.etape === 'compte' && AC.ch.appels.length === 0, 'V8 · la page n’écrit qu’au nom du compte ouvert DANS la page (autre compte ⇒ rien)', JSON.stringify(winAutre));
+  // ── V9 : l'app.
+  const app = fs.readFileSync(F.app, 'utf8');
+  dit(/vcfavmessages: '5\.459\.0'/.test(app), 'V9 · l’app connaît la capacité `vcfavmessages` (5.459.0)');
+}
+
+principal().then(() => {
+  console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s)` : '\n✅ messages et offres aux j’aime Vestiaire : protocole, gardes et arrêts tenus');
+  process.exit(ko ? 1 : 0);
+}).catch((e) => { console.log('❌ audit interrompu :', e && e.stack); process.exit(1); });

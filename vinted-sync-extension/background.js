@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.455.7';
+const CODE_VERSION = '5.459.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4889,6 +4889,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           if (msg.action === 'lbcFil') {
             const tabId = sender?.tab?.id;
             if (tabId == null || sender?.frameId > 0 || !/^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\//i.test(sender?.tab?.url || '')) { sendResponse({ ok: false }); return; }
+            if (msg.partenaire) await noterPartenaireLbc(msg.conv, msg.partenaire);   // 5.459 : l'identité de la personne, dans CE navigateur (exclusions)
             sendResponse({ ok: (await rangerLbcFil(msg, await compteLbcCapture(tabId, msg.moi))) === true }); return;
           }
           // 5.416 (21 nov., « on ne fait plus les requêtes ») : une RECETTE de requête (message, prix) n'est plus
@@ -42327,11 +42328,35 @@ async function interessesLbcPanneau(msg, sender) {
   try { const o = await chrome.storage.local.get([LBC_INTERESSES_FAITS, LBC_UI, LBC_INTERESSES_FILE]); faits = o[LBC_INTERESSES_FAITS] || {}; rec = (o[LBC_UI] || {}).message || null; file = o[LBC_INTERESSES_FILE] || null; } catch (_) {}   // 5.416 : l'INTERFACE apprise, plus une recette
   const liste = interessesLbcDe(fils, { compte, annonce: /^\d{6,12}$/.test(String((msg && msg.annonce) || '')) ? String(msg.annonce) : '' })
     .map((x) => Object.assign(x, { dejaEcrit: !!faits[x.annonce + '|' + x.conv] }));
+  { const exL = await exclusLbcInteresses(); for (const x of liste) { const e = exL === null ? 'pas-su' : exclusionLbc(x.conv, exL); if (e) x.exclu = e; } }   // 5.459 : la liste d'exclusion, dite sur la rangée
   const parAnnonce = {};
   for (const x of liste) { const e = parAnnonce[x.annonce] = parAnnonce[x.annonce] || { annonce: x.annonce, n: 0, aEcrire: 0, attendent: 0, dernierAt: '' }; e.n++; if (!x.dejaEcrit) e.aEcrire++; if (x.attendTaReponse) e.attendent++; if (x.dernierAt > e.dernierAt) e.dernierAt = x.dernierAt; }
   const sansAnnonce = fils.filter((f) => Number(f.deLuiN) >= 1 && !/^\d{6,12}$/.test(String(f.annonce || ''))).length;
   return { ok: true, compte, liste, annonces: Object.values(parAnnonce), sansAnnonce, appris: !!(rec && rec.champ && rec.envoi && adresseUiLbc(rec, { conv: 'x1y2z3' })),
     serie: file && file.suivi ? Object.assign({}, file.suivi, { reste: Array.isArray(file.reste) ? file.reste.length : 0 }) : null, parToucher: INTERESSES_PAR_TOUCHER, ecartS: INTERESSES_ECART_S.slice() };
+}
+// 5.459 (28 nov., Julien) — LA LISTE D'EXCLUSION (`vrm_crm_exclus`, site leboncoin) AUSSI POUR « LEUR ÉCRIRE ».
+// Identité : l'identifiant de profil Leboncoin de la personne d'UNE conversation, lu par la page sur les messages du fil
+// (l'auteur unique qui n'est pas toi, lbc-inject.js `partenaireFilLbc`), gardé dans CE navigateur seulement
+// (`vrmLbcPartenaires`, jamais en base). Liste illisible ⇒ rien ne part ; une personne pas identifiée alors que la liste
+// porte des comptes Leboncoin ⇒ pas écrite (pas su ≠ pas exclue). Dit sur la rangée.
+const LBC_PARTENAIRES = 'vrmLbcPartenaires';
+async function noterPartenaireLbc(conv, id) {
+  if (!/^[\w-]{3,64}$/.test(String(conv || '')) || !/^[0-9a-z_-]{6,64}$/i.test(String(id || ''))) return;
+  try { const o = (await chrome.storage.local.get(LBC_PARTENAIRES))[LBC_PARTENAIRES] || {}; if (o[conv] === String(id).toLowerCase()) return; o[conv] = String(id).toLowerCase(); const ks = Object.keys(o); for (const k of ks.slice(0, Math.max(0, ks.length - 5000))) delete o[k]; await chrome.storage.local.set({ [LBC_PARTENAIRES]: o }); } catch (_) {}
+}
+async function exclusLbcInteresses() {
+  const r = await sbGet('app_data?id=eq.vrm_crm_exclus&select=l:data->liste');
+  if (r === null) return null;
+  const l = Array.isArray(r) && r[0] && Array.isArray(r[0].l) ? r[0].l : [];
+  let partenaires = {}; try { partenaires = (await chrome.storage.local.get(LBC_PARTENAIRES))[LBC_PARTENAIRES] || {}; } catch (_) { return null; }
+  return { exclus: new Set(l.filter((e) => e && String(e.site || '') === 'leboncoin' && /^[0-9a-z_-]{1,64}$/i.test(String(e.id || ''))).map((e) => String(e.id).toLowerCase())), partenaires };
+}
+// '' (écrivable) · 'exclu' · 'pas-identifie' (la liste porte des comptes Leboncoin, la personne n'est pas identifiée).
+function exclusionLbc(conv, ex) {
+  if (!ex.exclus.size) return '';
+  const p = ex.partenaires[conv];
+  return !p ? 'pas-identifie' : ex.exclus.has(p) ? 'exclu' : '';
 }
 // Un « non » avant un message de la série : la raison dite, sinon ''.
 async function arretAvantMessageLbc(compte) {
@@ -42390,6 +42415,11 @@ async function ecrireInteressesLbc(msg, sender) {
   if (horsListe.length) return { accepte: false, code: 'pas-interesse', n: horsListe.length, raison: `${horsListe.length === 1 ? 'une personne choisie n’a' : horsListe.length + ' personnes choisies n’ont'} pas écrit pour cette annonce sur ce compte — VRM n’écrit qu’aux personnes qui t’ont écrit ; rien n’est parti` };
   const aEcrire = voulues.filter((c) => !faits[annonce + '|' + c]);
   if (!aEcrire.length) return { accepte: false, code: 'personne', raison: "VRM a déjà écrit à ces personnes pour cette annonce — rien n'est reparti" };
+  // 5.459 : un acheteur exclu (ou pas identifié alors que ta liste porte des comptes Leboncoin) n'est jamais écrit.
+  { const exL = await exclusLbcInteresses();
+    if (exL === null) return { accepte: false, code: 'exclus-pas-su', raison: "ta liste d'exclusion n'a pas pu être lue — rien n'est parti" };
+    const ex = aEcrire.filter((c) => exclusionLbc(c, exL));
+    if (ex.length) return { accepte: false, code: 'exclu', n: ex.length, raison: `${ex.length === 1 ? 'une personne choisie est' : ex.length + ' personnes choisies sont'} dans ta liste d'exclusion (ou pas identifiées) — rien n'est parti` }; }
   { const p = await porteDiscretion('lbc:' + compte, 'favori'); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
   const o = await ongletLbcDuCompte(compte);
   if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "l'onglet leboncoin.fr de ce compte n'est plus là — rien n'est parti" };
@@ -42417,6 +42447,10 @@ async function deroulerInteressesLbc() {
       const fils = await filsLbcDuCompte(compte);
       if (fils === null) { await finir('arret', "la base VRM n'a pas répondu — la suite n'est pas partie"); break; }
       if (!interessesLbcDe(fils, { compte, annonce }).some((x) => x.conv === conv)) { f.reste = f.reste.slice(1); await poserFileInteressesLbc(f); continue; }
+      // 5.459 : la liste d'exclusion relue AVANT chaque message (illisible ⇒ arrêt ; exclu ⇒ sauté, jamais écrit).
+      { const exL = await exclusLbcInteresses();
+        if (exL === null) { await finir('arret', "ta liste d'exclusion n'a pas pu être lue — la suite n'est pas partie"); break; }
+        if (exclusionLbc(conv, exL)) { f.reste = f.reste.slice(1); await poserFileInteressesLbc(f); continue; } }
       const p = await porteDiscretion('lbc:' + compte, 'favori');
       if (p) { await finir('arret', p.error); break; }
       // « Une fois » : posé AVANT l'envoi (un worker tué au milieu ne renverra pas).
