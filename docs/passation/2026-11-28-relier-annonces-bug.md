@@ -43,7 +43,7 @@ est un autre geste (relier une annonce d'un autre site à son article, `liaisonE
 Rien ne relie sans SON toucher puis son « Oui » (§5) ; l'écriture est celle d'avant (`relierGlisse`).
 
 ## Preuves
-- Banc `scripts/bancs/relier-annonces.cjs` : **148 ✅ · 0 ❌** après ; sur `origin/main` 2b68cb03e (même banc, build d'avant)
+- Banc `scripts/bancs/relier-annonces.cjs` : **156 ✅ · 0 ❌** après ; sur `origin/main` 2b68cb03e (même banc, build d'avant)
   ROUGE — 390 : feuille pas sur l'annonce, « ✕ » sans effet, rien relié ; 1512 : deux feuilles, « Fermer » sans effet, pas
   sur l'annonce, pas de retour à Annonces ; Leboncoin : jamais sur sa carte.
 - Mutations (build refait, banc relancé, puis rétabli) : M1 la cible d'ouverture tombe tout de suite ⇒ Leboncoin « ouverte
