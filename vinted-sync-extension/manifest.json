@@ -204,7 +204,8 @@
         "vrm-mots.js",
         "vc-depot.js",
         "vc-ecrire.js",
-        "vrm-depot-aussi.js"
+        "vrm-depot-aussi.js",
+        "vc-favoris-panneau.js"
       ],
       "run_at": "document_idle",
       "all_frames": false

@@ -4559,6 +4559,8 @@ function vrmVerifVisible(sel) {
   // personne à la fois. Aucun envoi automatique, aucun nom affiché.
   let aimesVc = null;
   function aimesVcHtml() {
+    // 5.459 : le tableau « Vestiaire · J'aime » (vc-favoris-panneau.js) : messages et offre, sur SON clic, comme les favoris Vinted.
+    if (globalThis.VRM_VC_FAV) return globalThis.VRM_VC_FAV.html({ rendre, racine: carte });
     if (!aimesVc) { aimesVc = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'aimesVcCarte' }, (r) => { void chrome.runtime.lastError; aimesVc = r && r.ok ? { data: r } : { raison: (r && r.raison) || TU('vc_fil_pas_su') }; rendre(); }); } catch (_) {} }
     if (aimesVc.charge) return `<div class="val gris" role="status" data-vc-aimes="charge">${esc(TU('m_charge'))}</div>`;
     if (!aimesVc.data) return `<div class="val gris" data-vc-aimes="pas-su">${esc(aimesVc.raison)}</div>`;

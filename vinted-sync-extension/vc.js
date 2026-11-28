@@ -306,4 +306,42 @@
       return true;
     });
   } catch (_) {}
+  // ── 5.459 (28 nov.) : J'AIME VESTIAIRE — lire la cloche, écrire à UNE personne (ordre du fond, sur SON clic).
+  //    Le relais ne laisse passer que des mots connus, des identifiants, des nombres et des booléens (liste blanche).
+  try {
+    const favEnAttente = new Map();
+    const ETAPES_FAV = /^(compte|cloche|channel|bloque|token|stream|watch|messages|deja|read|conditions|active|offre|message|fini|invalide)$/;
+    const MOT_FAV = (v) => (/^[a-z-]{1,40}$/.test(String(v || '')) ? String(v) : '');
+    const aimeNet = (x) => ({ produit: /^\d{3,15}$/.test(String((x && x.produit) || '')) ? String(x.produit) : '', acheteur: /^\d{3,15}$/.test(String((x && x.acheteur) || '')) ? String(x.acheteur) : '',
+      at: /^\d{4}-\d{2}-\d{2}T[\d:.]{2,15}(Z|[+-]\d{2}:?\d{2})?$/.test(String((x && x.at) || '')) ? String(x.at) : '', pseudo: /^[^\s<>"'&]{1,40}$/.test(String((x && x.pseudo) || '')) ? String(x.pseudo) : '',
+      photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,80}$/.test(String((x && x.photo) || '')) ? String(x.photo) : '' });
+    const offreNette = (o) => (o && typeof o === 'object' && Number.isInteger(o.cents) && o.cents > 0 ? { cents: o.cents, confirme: o.confirme === true } : null);
+    window.addEventListener('message', (event) => {
+      try {
+        if (event.source !== window) return;
+        const d = event.data;
+        if (!d || d.__tag !== 'CANCALE_VC' || d.kind !== 'vcfavresultat' || !vivant()) return;
+        const f = favEnAttente.get(String(d.jeton || ''));
+        if (!f) return;
+        favEnAttente.delete(String(d.jeton));
+        f({ ok: true, etape: ETAPES_FAV.test(String(d.etape || '')) ? String(d.etape) : 'invalide', statut: Number(d.statut) || 0, erreur: MOT_FAV(d.erreur), saute: MOT_FAV(d.saute), sauteOffre: MOT_FAV(d.sauteOffre),
+          defi: d.defi === true, ra: String(d.ra || '').slice(0, 40), message: d.message === true ? true : d.message === false ? false : null, offre: offreNette(d.offre),
+          trace: (Array.isArray(d.trace) ? d.trace : []).slice(0, 20).filter((x) => ETAPES_FAV.test(String(x)) || x === 'channel'),
+          aimes: Array.isArray(d.aimes) ? d.aimes.slice(0, 600).map(aimeNet).filter((x) => x.produit && x.acheteur) : undefined, lues: Number(d.lues) || 0, complet: d.complet === true });
+      } catch (_) {}
+    });
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.from !== 'vrm-fond' || msg.action !== 'vcFav') return;
+      if (!sender || sender.id !== chrome.runtime.id || window.top !== window) return;
+      if (!(msg.quoi === 'lire' || msg.quoi === 'envoi') || !/^\d{3,15}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
+      const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      const t = setTimeout(() => { if (favEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 120000);
+      favEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
+      const o = msg.offre && typeof msg.offre === 'object' ? { prixCents: Number(msg.offre.prixCents), voulueCents: Number(msg.offre.voulueCents), plancherCents: msg.offre.plancherCents == null ? null : Number(msg.offre.plancherCents), avant: msg.offre.avant === true } : null;
+      window.postMessage(msg.quoi === 'lire'
+        ? { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'lire', jeton, compte: String(msg.compte), pages: Number(msg.pages) || 5 }
+        : { __tag: 'CANCALE_VC_ORDRE', kind: 'vcfav', quoi: 'envoi', jeton, compte: String(msg.compte), produit: String(msg.produit || ''), acheteur: String(msg.acheteur || ''), texte: String(msg.texte || '').slice(0, 2000), offre: o, delaiMessageMs: Number(msg.delaiMessageMs) || 0, delaiOffreMs: Number(msg.delaiOffreMs) || 0 }, location.origin);
+      return true;
+    });
+  } catch (_) {}
 })();
