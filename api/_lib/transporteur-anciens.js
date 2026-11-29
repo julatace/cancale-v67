@@ -30,7 +30,7 @@
 import { transporteurDeTexteBordereau, transporteursNommes, suiviMondialRelayLu } from './transporteur-bordereau.js';
 import { TEXTE_MAX } from './resume-email.js';
 import { transporteurDeForme } from './suivi-colis.js';
-import { transporteurDuPdf, REGLE_PDF } from './transporteur-pdf.js';
+import { transporteurDuPdf, REGLE_PDF, REGLE_PDF_COLISSIMO } from './transporteur-pdf.js';
 
 export const ID_BORD_TRANSPORTEURS = 'vrm_bord_transporteurs';
 export const MAX_PAR_PASSAGE = 20;
@@ -181,7 +181,7 @@ export const avecRelus = (bords, rows) => { const l = ligneRelueDe(rows); return
 //    lu par l'app) et `pdfVus: { tx: { r, at } }` (jamais lu par l'app).
 // ════════════════════════════════════════════════════════════════════════════
 export const MAX_PDF_PAR_PASSAGE = 6;
-export const REQ_BORDS_PDF = 'app_data?id=like.email_bord_*&meta->>_pdf=eq.true&select=id,tx:meta->>transaction,pdfLu:meta->>pdfLu,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt';
+export const REQ_BORDS_PDF = 'app_data?id=like.email_bord_*&meta->>_pdf=eq.true&select=id,tx:meta->>transaction,pdfLu:meta->>pdfLu,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt,tp:meta->>transporteurPdf,sp:meta->>suiviPdf';
 export const REQ_LABELS_PDF = 'app_data?id=like.harvest_*_label_*&meta->>_pdf=eq.true&select=id,tx:meta->>tx,cap:meta->>capturedAt';
 export const reqPdf = (id) => `app_data?id=eq.${encodeURIComponent(id)}&select=pdf:data->>pdfB64`;
 
@@ -192,7 +192,10 @@ export const reqPdf = (id) => `app_data?id=eq.${encodeURIComponent(id)}&select=p
 // marque pour les deux relectures. « aucun » et « plusieurs » décidés sous une règle plus ancienne sont relus une fois.
 export { REGLE_PDF };
 const regleVue = (vu) => Math.max(Number(vu && vu.g) || 0, Number(vu && vu.v) || 0);
-export const decisionARelire = (pdfTx, vuTx) => !!((pdfTx && pdfTx.t === 'inpost') || (!pdfTx && vuTx && (vuTx.r === 'plusieurs' || vuTx.r === 'aucun') && !(regleVue(vuTx) >= REGLE_PDF)));
+// (29 nov., lot achats-plus) Une étiquette Colissimo NOMMÉE sans n° sous la règle d'avant (aucun ID13 lu dans le PDF) :
+// relue UNE fois (`g` ≥ REGLE_PDF_COLISSIMO sur la décision relue).
+const colissimoSansNumero = (pdfTx) => !!(pdfTx && pdfTx.t === 'colissimo' && !pdfTx.s && !(Number(pdfTx.g) >= REGLE_PDF_COLISSIMO));
+export const decisionARelire = (pdfTx, vuTx) => !!((pdfTx && pdfTx.t === 'inpost') || colissimoSansNumero(pdfTx) || (!pdfTx && vuTx && (vuTx.r === 'plusieurs' || vuTx.r === 'aucun') && !(regleVue(vuTx) >= REGLE_PDF)));
 export function candidatsPdf(bords, labels, cur) {
   const pdf = (cur && cur.pdf) || {}, vus = (cur && cur.pdfVus) || {};
   const deja = (tx) => (pdf[tx] || vus[tx]) && !decisionARelire(pdf[tx], vus[tx]);
@@ -202,7 +205,8 @@ export function candidatsPdf(bords, labels, cur) {
     if (!RE_TX.test(tx)) continue;
     avecEmail.add(tx);
     // (11 nov.) « aucun » décidé avant la règle du code « 56… » (REGLE_PDF) : relu UNE fois.
-    if (b.pdfLu != null && b.pdfLu !== 'aucun') continue;            // lu à la réception
+    const coliAvant = b.pdfLu === 'ok' && b.tp === 'colissimo' && !String(b.sp || '').trim() && !String(b.suivi || '').trim() && (!pdf[tx] || colissimoSansNumero(pdf[tx]));
+    if (b.pdfLu != null && b.pdfLu !== 'aucun' && !coliAvant) continue;            // lu à la réception
     if (b.transporteur && String(b.suivi || '').trim()) continue;    // rien à apprendre
     if (deja(tx)) continue;
     out.push({ tx, id: b.id, at: Date.parse(b.recu || '') || 0 });
@@ -285,7 +289,7 @@ export async function passeTransporteursPdf({ lireTout, getRow, ecrire, lirePdf,
     if (!b64) { neufsVus[c.tx] = { r: 'sans-pdf', at }; nVus++; }
     else {
       const d = await transporteurDuPdf(b64);
-      if (d.etat === 'ok') { neufsPdf[c.tx] = { t: d.t, ...(d.s ? { s: d.s } : {}) }; ranges++; }
+      if (d.etat === 'ok') { neufsPdf[c.tx] = { t: d.t, ...(d.s ? { s: d.s } : {}), ...(d.t === 'colissimo' ? { g: REGLE_PDF_COLISSIMO } : {}) }; ranges++; }
       else { neufsVus[c.tx] = { r: d.etat, at, g: REGLE_PDF, v: REGLE_PDF }; nVus++; }
     }
     depuisEcriture++;

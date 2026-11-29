@@ -85,9 +85,9 @@ const sansCommentaires = (f) => fs.readFileSync(path.join(T, f), 'utf8').replace
   dit(L.rangementDuNumero({}, '14', cleNum, { 12: { m: 'm1', i: 3 } }) === false, 'H5c pas de case ⇒ rien');
   console.log('── H6. Le branchement');
   const app = sansCommentaires('src/App.jsx');
-  dit(/fichesNeuves: load\('vrm_fiches_neuves', \{\}\), slots: load\('vrm_slots', \{\}\), cleNum \}\}/.test(app), 'H6 la fiche passe `vrm_fiches_neuves`, `vrm_slots` et `cleNum` à la ligne de temps');
+  dit(/fichesNeuves: load\('vrm_fiches_neuves', \{\}\), slots: load\('vrm_slots', \{\}\), cleNum(?: \}\}|,)/.test(app), 'H6 la fiche passe `vrm_fiches_neuves`, `vrm_slots` et `cleNum` à la ligne de temps');
   const vue = sansCommentaires('src/paireHistoire/LigneDeTemps.jsx');
-  dit(/rangementDuNumero\(extra\.fichesNeuves, cle, extra\.cleNum, extra\.slots\)/.test(vue) && /retours: extra\.retours, rangement \}/.test(vue), 'H6b la vue calcule par la règle et la passe à `ligneDeTemps`');
+  dit(/rangementDuNumero\(extra\.fichesNeuves, cle, extra\.cleNum, extra\.slots\)/.test(vue) && /retours: extra\.retours, rangement(?: \}|,)/.test(vue), 'H6b la vue calcule par la règle et la passe à `ligneDeTemps`');
   const manque = [];
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const t = fs.readFileSync(path.join(T, `src/i18n/langues/${l}/idees.js`), 'utf8'); for (const k of ['lt.quoi.rangee', 'lt.src.rangement', 'lt.pasSu.rangement']) if (!t.includes(JSON.stringify(k))) manque.push(l + ':' + k); }
   dit(manque.length === 0, 'H6c « Rangée dans le Stock », sa preuve et son « pas su » dans les cinq langues', manque);
