@@ -239,6 +239,12 @@ async function auditer() {
     dit(r && r.etape === 'fait' && n(m, 'brouillon') === 1 && n(m, 'publier') === 1, 'E1 — la base n’a pas reçu l’identifiant du brouillon ⇒ la copie du navigateur le garde : aucun second brouillon, mise en ligne une fois', JSON.stringify({ r: r && (r.etape || r.code || r.erreur), raison: r && r.raison, b: n(m, 'brouillon'), p: n(m, 'publier') })); }
 }
 
+// G1 — l'app : un refus « a-reprendre » propose « Reprendre », jamais « Réessayer » (src/repubEtapes.js, la règle pure).
+async function auditerApp() {
+  const src = process.env.REPUB_ETAPES || path.join(RACINE, 'src', 'repubEtapes.js');
+  let g = null; try { const m = await import(require('url').pathToFileURL(src).href); g = m.gesteProbleme({ etat: 'echec', code: 'a-reprendre', raison: 'x' }, null, { reprendre: true, reessayer: true }); } catch (e) { g = { erreur: String(e.message) }; }
+  dit(g && g.geste === 'reprendre', 'G1 — l’app : « la republication d’avant n’est pas allée au bout » ⇒ le geste est « Reprendre » (pas « Réessayer »)', JSON.stringify(g));
+}
 // ── --prouve : rouge sur la branche de départ et par mutation ───────────────
 const MUTATIONS = [
   ['tick-relance-de-zero', "    if (a.paires[id] && a.paires[id].etape === 'cours') {", "    if (false) {"],
@@ -274,7 +280,7 @@ function prouver() {
   process.exit(bien ? 0 : 1);
 }
 (async () => {
-  await auditer();
+  await auditer(); await auditerApp();
   console.log(`\n${ko ? '❌' : '✅'} audit-republier-sans-risque : ${ok} verts, ${ko} rouge(s)`);
   if (process.argv.includes('--prouve')) { if (ko) process.exit(1); return prouver(); }
   process.exit(ko ? 1 : 0);
