@@ -1355,7 +1355,7 @@ export function ListeFacturesPro({ deps }) {
             return <li key={x.id} data-fa-piece={x.id} data-fa-etat={e.cle}><button type="button" disabled={occupe === x.id} onClick={() => ouvrir(x)} data-fp-ligne={x.numero} data-fp-ligne-type={x.avoir ? 'avoir' : 'facture'}>
               <b>{x.numero}</b><span>{x.avoir ? `${tr('fa.avoirDe', { numero: x.origine })} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour} · <span className={AMBRE.has(e.cle) && !x.avoir ? 'is-ambre' : ''} data-fa-etat-phrase="">{x.avoir ? tr('fa.etat.emise') : phraseEtat(e)}</span></span>
               <em>{x.ttc != null ? euros(x.ttc) : '—'}</em>
-            </button>{aRenvoyer ? <BoutonBase variante="secondaire" data-fa-renvoyer={tx} onClick={() => setEnvoyerTx(tx)}>{e.cle === 'echec' ? tr('fa.renvoyer') : tr('fa.envoyerCourt')}</BoutonBase> : null}</li>;
+            </button>{aRenvoyer ? <button type="button" className="vrm-fa-envoyer" data-n-famille="second" data-fa-renvoyer={tx} onClick={() => setEnvoyerTx(tx)}>{e.cle === 'echec' ? tr('fa.renvoyer') : tr('fa.envoyerCourt')}</button> : null}</li>;
           })}
         </ul>
         <div className="vrm-fp-registre-pied">

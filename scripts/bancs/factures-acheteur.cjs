@@ -130,7 +130,10 @@ const mesure = (pg) => pg.evaluate(() => {
         dit(await fermerFeuille(pg, `[data-fp-feuille-vente="${t1}"]`), 'F4 la feuille se ferme');
       });
       await essaie('L', async () => {
-        await pg.locator(`[data-fa-cellule][data-fa-tx="${t3}"] button`).first().click({ timeout: 8000 });
+        const b3 = pg.locator(`[data-fa-cellule][data-fa-tx="${t3}"] button`).first();
+        await b3.scrollIntoViewIfNeeded();
+        // (un toast « Mis à jour » peut passer dessus au même moment) : le toucher, puis le clic du DOM s'il a été retenu.
+        await b3.click({ timeout: 4000 }).catch(() => b3.evaluate((x) => x.click()));
         const f = pg.locator(`[data-fp-feuille-vente="${t3}"]`);
         await f.waitFor({ timeout: 10000 });
         const conv = f.locator('[data-fa-conv="vinted"]');
@@ -160,14 +163,15 @@ const mesure = (pg) => pg.evaluate(() => {
         const c = (await couv.count()) ? { n: await couv.getAttribute('data-fa-couv-n'), m: await couv.getAttribute('data-fa-couv-m'), t: await couv.innerText() } : null;
         dit(c && Number(c.m) >= 1 && Number(c.n) <= Number(c.m) && /sur/.test(c.t), 'G1 la couverture du mois : « N sur M ventes Pro facturées »', { per, c });
         dit(await reg.locator('[data-fa-filtre-choix]').count() === 5, 'G2 les filtres : toutes · envoyées · à envoyer · échec · avoirs');
-        await reg.locator('[data-fa-filtre-choix="echec"]').click();
+        const choisir = async (k) => { const c = reg.locator(`[data-fa-filtre-choix="${k}"]`); await c.click({ timeout: 4000 }).catch(() => c.evaluate((x) => x.click())); };
+        await choisir('echec');
         await o2.pg.waitForTimeout(400);
         const etats = await reg.locator('li[data-fa-etat]').evaluateAll((l) => l.map((x) => x.getAttribute('data-fa-etat')));
         dit(etats.length >= 1 && etats.every((x) => x === 'echec' || x === 'incertaine') && await reg.locator('[data-fa-renvoyer]').count() >= 1, 'G3 « Échec » : seulement les échecs, chacun avec « Renvoyer »', etats);
         const m = await mesure(o2.pg);
         dit(m.deb <= 1 && !m.hors.length, 'K4 Factures : rien ne déborde', m);
         await o2.pg.screenshot({ path: path.join(SHOTS, `fa-factures-${nom}.png`) });
-        await reg.locator('[data-fa-filtre-choix="toutes"]').click(); await o2.pg.waitForTimeout(300);
+        await choisir('toutes'); await o2.pg.waitForTimeout(300);
         await reg.scrollIntoViewIfNeeded();
         await o2.pg.screenshot({ path: path.join(SHOTS, `fa-factures-toutes-${nom}.png`) });
       });

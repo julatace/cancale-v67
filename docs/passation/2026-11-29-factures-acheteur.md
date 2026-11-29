@@ -79,10 +79,10 @@ eBay : aucun message par l'API aujourd'hui (Trading API `AddMemberMessageAAQToPa
 |---|---|
 | `scripts/audit-factures-acheteur.cjs` (règle, numérotation, lien par la VRAIE route, avoir autres, régime absent) | **34 verts** |
 | … `--prouve` : 10 mutations (trous par préfixe, régime deviné, régime accepté au serveur, « envoyée » sans preuve, e-mail non prouvé, lien coupé servi, lien expiré servi, brouillon servi, avoir en doublon, ouverture pas notée) | **10/10 rouges** |
-| … sur `origin/main` (git archive) | rouge (modules absents ; B1 rouge par mutation équivalente) |
+| … sur `origin/main` (git archive) | **rouge** : module absent ; avec la seule règle neuve posée dessus, 12 rouges (B1-B3 faux trous au changement d'année / de préfixe, C1-C2 aucun lien, D1-D6 aucun avoir Leboncoin) |
 | `audit-facture-pro` 102 · `audit-factures-pro-2` · `audit-factures-autres` · `audit-fonctions-api` (12) · `audit-xss-facture` · `audit-config-facture` · `audit-facture-siret` · `audit-facture-mobile` · `audit-facture-en-tva` · `audit-traduction` | verts |
 | `audit-facturx` | « non vérifié » localement (Maven/Saxon : `ci-installer-facturx.sh` en CI) — fichiers Factur-X non touchés |
-| `scripts/bancs/factures-acheteur.cjs` (390 tactile, 1512 ; clair, sombre ; base inventée) | voir le rapport final ; captures regardées |
+| `scripts/bancs/factures-acheteur.cjs` (390 tactile, 1512 ; clair, sombre ; base inventée de design-passe) | **70 verts** ; captures regardées (colonne « Facture », rangée de « Terminées », feuille, « Dans la conversation », registre filtré) — corrigés au vu des captures : bouton sans fond, « Statut » écrasé, segmenté à 5 choix illisible à 390, « Renvoyer » pleine largeur |
 | `npm run build` | vert |
 
 ## 6. Décisions attendues de Julien (rien d'inventé)
