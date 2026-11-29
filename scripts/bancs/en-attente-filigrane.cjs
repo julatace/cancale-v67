@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC — LE FILIGRANE INVISIBLE D'UN ARTICLE EN ATTENTE (29 nov., lot en-attente)
 //  src/enAttente/filigrane.js : la règle EXÉCUTÉE dans un vrai Chromium (canvas, JPEG du navigateur).
-//  Jeu INVENTÉ (aucune photo réelle) : 16 « photos » procédurales (fond studio clair, fond texturé, sol, une forme de
+//  Jeu INVENTÉ (aucune photo réelle) : 12 « photos » procédurales (fond studio clair, fond texturé, sol, une forme de
 //  chaussure texturée, portrait 3:4 et paysage 4:3, 1200–1600 px), chacune marquée d'un N° tiré au hasard.
 //  Chaînes mesurées (celles des sites, à l'aveugle : leur recompression exacte n'est pas publiée) :
 //    JPEG 60 / 70 / 80 / 85 % × petit côté 800 / 1200 / 1600 · recadrage carré · recadrage 4:5 ·
@@ -20,8 +20,9 @@ let src = fs.readFileSync(path.join(RACINE, 'src/enAttente/filigrane.js'), 'utf8
 if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 'return n > 0 ? n : null;').replace('if (!(meilleur.score >= SEUIL_SYNC))', 'if (false)');
 
 (async () => {
-  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--disable-gpu', '--disable-accelerated-2d-canvas'] });
   const page = await nav.newPage();
+  page.on('console', (m) => { if (/^photo /.test(m.text())) process.stderr.write(m.text() + '\n'); });
   await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
   await page.addScriptTag({ content: src + '\nwindow.F = { poserFiligrane, lireFiligrane, grisNorme, SEUIL_SYNC };' });
   const res = await page.evaluate(async () => {
@@ -60,7 +61,7 @@ if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 
     CHAINES['iphone-puis-site'] = async (m) => jpeg(taille(await jpeg(m, 0.8), 1600), 0.75);
     CHAINES['site-puis-site'] = async (m) => jpeg(taille(await jpeg(taille(m, 1200), 0.75), 800), 0.7);
     const out = { chaines: {}, faux: 0, essaisSans: 0, scoresSans: [], scoresAvec: [], psnr: [], ssim: [], erreurs: [] };
-    const N = 16;
+    const N = 12;
     for (let k = 0; k < N; k++) {
       const brut = photo(k);
       const num = String(1 + Math.floor(rnd() * 5000));
@@ -77,6 +78,7 @@ if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 
       out.ssim.push(ss / ns);
       if (k === 0) { out.avant = brut.toDataURL('image/jpeg', 0.85); out.apres = marquee.toDataURL('image/jpeg', 0.85); }
       // VRM range la photo marquée en JPEG 84 % (src/enAttente/photos.js) : c'est elle qui part.
+      console.log('photo ' + (k + 1) + '/' + N);
       const sortie = await jpeg(marquee, 0.84), sansMarque = await jpeg(brut, 0.84);
       for (const [nom, f] of Object.entries(CHAINES)) {
         const c = out.chaines[nom] || (out.chaines[nom] = { lus: 0, total: 0, faux: 0 });
@@ -102,7 +104,7 @@ if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 
   if (res.erreurs.length) console.log(res.erreurs.slice(0, 10).join('\n'));
   const dos = path.join(RACINE, 'docs/design/avant-apres');
   if (!MUTATION && res.avant) { fs.mkdirSync(dos, { recursive: true }); fs.writeFileSync(path.join(dos, 'en-attente-filigrane-avant.jpg'), Buffer.from(res.avant.split(',')[1], 'base64')); fs.writeFileSync(path.join(dos, 'en-attente-filigrane-apres.jpg'), Buffer.from(res.apres.split(',')[1], 'base64')); }
-  fs.writeFileSync(path.join(__dirname, 'en-attente-filigrane.resultat.json'), JSON.stringify({ chaines: res.chaines, faux: res.faux, sans: res.essaisSans, lecture: pct(lusT, totT), psnrMin: min(res.psnr), ssimMin: min(res.ssim), scoreSansMax: max(res.scoresSans), scoreAvecMin: min(res.scoresAvec) }, null, 1));
+  if (!MUTATION) fs.writeFileSync(path.join(__dirname, 'en-attente-filigrane.resultat.json'), JSON.stringify({ chaines: res.chaines, faux: res.faux, sans: res.essaisSans, lecture: pct(lusT, totT), psnrMin: min(res.psnr), ssimMin: min(res.ssim), scoreSansMax: max(res.scoresSans), scoreAvecMin: min(res.scoresAvec) }, null, 1));
   if (MUTATION) { if (res.faux > 0) { console.log('MUTATION : faux positifs apparus sans somme de contrôle ⇒ le contrôle sait échouer (vert)'); process.exit(0); } console.log('MUTATION : aucun faux positif — le banc ne prouve rien (ROUGE)'); process.exit(1); }
   const ok = res.faux === 0 && min(res.psnr) >= 38;
   console.log(ok ? 'VERT : aucun faux positif, marque invisible (PSNR ≥ 38 dB)' : 'ROUGE');

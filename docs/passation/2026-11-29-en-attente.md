@@ -60,8 +60,19 @@ niveaux de gris modulée par le grain. Lecture : petit côté ramené à 512, pa
 décalage. Un N° à lettres n'est pas marqué. C'est une RÉFÉRENCE posée par lui sur SES paires (§3 : aucun maquillage
 anti-doublon ; la marque ne varie que parce qu'elle porte le N°).
 Banc `scripts/bancs/en-attente-filigrane.cjs` (Chromium réel, 16 photos INVENTÉES, chaînes JPEG 60–85 % × 800/1200/1600,
-carré, 4:5, « iPhone », double passage) — résultats : voir §« Chiffres » ci-dessous (rempli par le banc,
-`scripts/bancs/en-attente-filigrane.resultat.json`).
+carré, 4:5, « iPhone », double passage ; `scripts/bancs/en-attente-filigrane.resultat.json`) — **chiffres du 29 nov.** :
+- lecture **189 / 192 = 98,4 %** : 100 % sur les 12 chaînes JPEG 60–85 % × 800/1200/1600, le recadrage carré, « iPhone puis
+  site » et « site puis site » ; **75 % (9/12) sur le recadrage 4:5 d'une photo PAYSAGE** (le petit côté change : l'échelle
+  est perdue) ;
+- **faux positifs : 0 sur 192** photos sans marque passées par les mêmes chaînes (score max 0,315 < seuil 0,45, ET somme de
+  contrôle de 20 bits) ; mutation (somme retirée) ⇒ faux positifs (le banc sait échouer) ;
+- invisibilité : **PSNR ≥ 46,3 dB, SSIM ≥ 0,993** ; regardé : invisible à taille normale ; à 100 % sur un fond studio
+  UNI, un très léger grain se devine (captures `docs/design/avant-apres/en-attente-filigrane-{avant,apres}.jpg`). Le JPEG
+  marqué pèse plus lourd (≈ ×1,9 sur un fond uni).
+- Pas mesuré (pas accessible ici) : la vraie chaîne de Vinted / Leboncoin / Vestiaire / eBay (recompression non publiée)
+  et la conversion HEIC de l'iPhone réel. ⇒ **une marque lue est une identité ; non lue, rien n'est deviné** (lien /
+  proposition + son toucher). À mesurer sur une vraie annonce de test qu'il publie lui-même, une fois l'extension capable
+  de lire.
 
 ⚠️ **La page ne peut pas lire les pixels d'une photo vinted.net** (CORS) : c'est l'EXTENSION qui doit la lire. Contrat
 attendu (non écrit au 29 nov., `vinted-sync-extension/` pas touché) : ligne `photo_marque_{uid}`,

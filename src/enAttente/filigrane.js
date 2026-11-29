@@ -31,8 +31,9 @@ export const BITS_SOMME = 20;
 export const NB_BITS = BITS_NUM + BITS_SOMME;
 export const AMPLITUDE = 2.5;
 export const POIDS_SYNC = 2;
-// Le SYNC replié doit dépasser ce score (corrélation normalisée) pour qu'une lecture soit tentée — mesuré par le banc :
-// photos sans marque ≤ 0,36 ; photos marquées après JPEG 60 % et 800 px ≥ 0,6.
+// La part d'énergie de la tuile repliée expliquée par les 41 motifs doit dépasser ce score pour qu'une lecture soit
+// tentée (la somme de contrôle juge ensuite) — mesuré par scripts/bancs/en-attente-filigrane.cjs (29 nov.) : photos SANS
+// marque ≤ 0,315 sur 192 essais ; photos marquées lues : moyenne 0,84.
 export const SEUIL_SYNC = 0.45;
 const D = GRILLE * GRILLE;
 
