@@ -40,13 +40,14 @@ async function charger(racine) {
     N: await imp('src/numerosNouvelles.js'), R: await imp('src/repriseNumero.js'), E: await imp('src/numeroEcrit.js'),
     C: await imp('src/accueilReste/cartonsNumeros.js'), RT: await imp('src/republieTelephone.js'), AA: await imp('src/annoncesActions.js'),
     EA: await imp('src/enAttente.js'),   // (29 nov., lot en-attente)
+    ER: await imp('src/enAttente/reprise.js'),   // (29 nov., lot en-attente-3) l'annonce d'origine d'une reprise
   };
   return { corps, manque, A: ctxA.__a || null, ...mods, APP };
 }
 
 // Un passage : ce que l'appareil sait + ce que la lecture rend ⇒ ce que la numérotation écrit.
 function passageAvec(L, x) {
-  const { N, R, E, C, RT, A, EA } = L;
+  const { N, R, E, C, RT, A, EA, ER } = L;
   const fiches = JSON.parse(JSON.stringify(x.fiches || {}));
   const pool = x.pool || [];
   const store = { vrm_numero_ecrit: x.moi ? { actif: true, depuis: '2026-11-01T00:00:00.000Z' } : { actif: false, choisi: '2026-11-01T00:00:00.000Z' }, ...(x.store || {}) };
@@ -72,7 +73,8 @@ function passageAvec(L, x) {
     venduesVinted: new Set((x.venduesVinted || []).map(String)), pairsLost: x.pairsLost || {}, changed: false,
     // (29 nov., lot en-attente) les articles en attente (`vrm_fiches_neuves` du store ; aucun par défaut).
     ...(EA ? { fichesOuvertesEA: EA.fichesOuvertes, identiteEnAttente: EA.identiteEnAttente, candidatsEnAttente: EA.candidatsEnAttente, decisionEnAttente: EA.decisionEnAttente,
-      cibleAnnonceEA: EA.cibleAnnonce, CLE_FICHES_EA: EA.CLE_FICHES, CLE_REPONSES_EA: EA.CLE_REPONSES, eaMarques: x.eaMarques || null } : {}),
+      cibleAnnonceEA: EA.cibleAnnonce, CLE_FICHES_EA: EA.CLE_FICHES, CLE_REPONSES_EA: EA.CLE_REPONSES, eaMarques: x.eaMarques || null,
+      originesRepriseEA: ER ? ER.originesReprise : () => ({}) } : {}),
     ...A,
   };
   vm.createContext(ctx);

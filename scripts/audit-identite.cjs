@@ -794,5 +794,77 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     : nok('la marque d\'un paysage recadré en portrait doit rendre SON N° et rien sans marque', JSON.stringify(r));
 }
 
+// ── 21. (29 nov., lot en-attente-3) « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ ─────────────────────────────────────
+//     50 annonces IDENTIQUES (même titre, même photo) sur le compte bloqué, chacune SON N° : chaque article repris garde le N°
+//     de SON annonce (aucun N° neuf), ses photos d'origine EXACTES (mêmes adresses, même ordre, aucune marque) ; une annonce
+//     sans N° n'est pas reprise ; deux fois ⇒ une. La nouvelle annonce n'est reliée que par identité (la référence) ; l'annonce
+//     d'origine ne bloque que SON N°. Débloqué : « en double » seulement par identité, jamais si l'état n'est pas « actif ».
+{
+  const { execFileSync } = require('child_process');
+  const fs = require('fs');
+  const u = (f) => JSON.stringify(require('url').pathToFileURL(path.join(__dirname, '..', 'src', ...f.split('/'))).href);
+  const code = `
+    const R = await import(${u('enAttente/reprise.js')}); const E = await import(${u('enAttente.js')});
+    const T = 'nike air force 1 blanche 43', U = 'https://images1.vinted.net/t/photo-identique.jpeg';
+    const annonces = [], numeros = {}, pages = {};
+    for (let i = 0; i < 50; i++) { const id = String(6100000000 + i); annonces.push({ id, title: T, price: { amount: '55.0' }, photo: U, brand: 'Nike', size: '43' }); numeros[id] = { numero: String(500 + i) }; pages[id] = { description: 'Très bon état', photos: [U, { url: U + '?2' }] }; }
+    annonces.push({ id: '6100009999', title: T, price: { amount: '55.0' }, photo: U });
+    const r = {};
+    const lignes = R.annoncesAReprendre({ annonces, numeros, pages, ouvertes: [] });
+    r.n = lignes.filter((l) => !l.raison).length; r.sans = lignes.filter((l) => l.raison === 'sans-numero').map((l) => l.itemId).join(',');
+    r.memeN = lignes.filter((l) => !l.raison).every((l) => l.numero === numeros[l.itemId].numero);
+    const fiches = R.fichesDeReprise(lignes, { uid: '777', ou: { site: 'vinted', compte: '777' }, idDe: (i) => 'r' + i });
+    r.fiches = fiches.length; r.photosExactes = fiches.every((f) => f.photosOrigine.length === 2 && f.photosOrigine[0] === U && f.photosOrigine[1] === U + '?2');
+    r.sansMarque = fiches.every((f) => !('marquees' in f) && Array.isArray(f.photos) && !f.photos.length);
+    r.pasLeBloque = fiches.every((f) => !f.compte && f.site === 'vinted');
+    r.numeros = fiches.map((f) => f.numero).join(',') === annonces.slice(0, 50).map((a) => numeros[a.id].numero).join(',');
+    r.deux = R.annoncesAReprendre({ annonces, numeros, pages, ouvertes: fiches }).filter((l) => !l.raison).length;
+    // La nouvelle annonce (compte 888) porte la référence « Réf. VRM-507 » : CET article, malgré l'annonce d'origine encore présente.
+    const ouvertes = E.fichesOuvertes(Object.fromEntries(fiches.map((f) => [f.id, f])));
+    const origines = R.originesReprise(ouvertes);
+    const presents = new Set(annonces.slice(0, 50).map((a) => a.id));
+    const dec = (itemId, cleLue, avecExclusion) => { const porte = (k) => [...presents].some((pid) => pid !== itemId && numeros[pid] && numeros[pid].numero === k && (!avecExclusion || origines[pid] !== k));
+      const identite = E.identiteEnAttente({ itemId, lecture: cleLue ? { etat: 'lu', cle: cleLue } : { etat: 'rien' }, ouvertes, porteAilleurs: porte });
+      return E.decisionEnAttente({ identite, candidats: [], ouvertes, porteAilleurs: porte }); };
+    const d1 = dec('6200000001', '507', true); r.ref = d1.action + ':' + (d1.numero || '') + ':' + (d1.fiche && d1.fiche.reprise ? d1.fiche.reprise.itemId : '');
+    r.sansExclusion = dec('6200000001', '507', false).action;
+    r.sansIdentite = Array.from({ length: 50 }, (_, i) => dec(String(6200000100 + i), null, true)).filter((d) => d.action === 'relier').length;
+    // Une AUTRE annonce présente qui porte 507 (pas l'origine) bloque encore : l'exclusion ne vaut que pour l'origine.
+    numeros['6300000000'] = { numero: '507' }; presents.add('6300000000');
+    r.autrePorteur = dec('6200000001', '507', true).action;
+    delete numeros['6300000000']; presents.delete('6300000000');
+    // Débloqué : la paire 507 en ligne ailleurs (annonce 6200000001 porte 507) ⇒ l'origine est « en double ».
+    const num2 = { ...numeros, '6200000001': { numero: '507' } };
+    const tout = Object.fromEntries(fiches.map((f) => [f.id, f]));
+    const enD = (etat, pres, nums = num2) => R.annoncesEnDouble({ uid: '777', etat, presentes: pres, fiches: tout, numeros: nums, lbcLiens: { '2900000003': '503' }, vcLiens: {} });
+    r.doubles = enD({ etat: 'actif' }, annonces).map((x) => x.itemId + ':' + x.numero + ':' + x.ou.join('|')).join(',');
+    r.banni = enD({ etat: 'banni' }, annonces).length; r.pasLu = enD({ etat: 'actif' }, null).length; r.passu = enD(null, annonces).length;
+    const num3 = { ...num2, '6100000007': { numero: '999' } }; r.autreN = enD({ etat: 'actif' }, annonces, num3).filter((x) => x.itemId === '6100000007').length;
+    console.log(JSON.stringify(r));`;
+  let r = null;
+  try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
+  r && r.n === 50 && r.sans === '6100009999' && r.memeN && r.fiches === 50 && r.numeros && r.deux === 0
+    ? ok('50 annonces identiques d\'un compte bloqué : 50 articles repris, chacun le N° de SON annonce (aucun N° neuf) ; sans N° ⇒ pas reprise ; deux fois ⇒ une')
+    : nok('la reprise doit garder le N° de CHAQUE annonce, par identité', JSON.stringify(r));
+  r && r.photosExactes && r.sansMarque && r.pasLeBloque
+    ? ok('photos d\'origine EXACTES (mêmes adresses, même ordre), aucune marque, jamais republiée sur le compte bloqué')
+    : nok('la reprise ne doit ni modifier ni marquer les photos', JSON.stringify(r));
+  r && r.ref === 'relier:507:6100000007' && r.sansExclusion !== 'relier' && r.sansIdentite === 0 && r.autrePorteur !== 'relier'
+    ? ok('la nouvelle annonce n\'est reliée que par identité (la référence) ; l\'annonce d\'origine ne bloque que SON N° ; 50 sans identité ⇒ rien relié')
+    : nok('relier une reprise : identité seulement, origine exclue pour son N° seulement', JSON.stringify(r));
+  r && r.doubles === '6100000003:503:leboncoin:2900000003,6100000007:507:vinted:6200000001' && r.banni === 0 && r.pasLu === 0 && r.passu === 0 && r.autreN === 0
+    ? ok('débloqué : « en double » seulement quand le même N° est en ligne ailleurs par identité ; bloqué, pas lu, pas su ⇒ rien')
+    : nok('« annonces en double » : identité et état « actif » seulement', JSON.stringify(r));
+  // Le chemin de la reprise ne pose JAMAIS de marque ni ne retouche une photo (lu dans le code, commentaires retirés).
+  const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const rep = sansCom(fs.readFileSync(path.join(__dirname, '..', 'src', 'enAttente', 'reprise.js'), 'utf8'));
+  const ui = sansCom(fs.readFileSync(path.join(__dirname, '..', 'src', 'enAttente', 'EnAttente.jsx'), 'utf8'));
+  const bloc = (/function Reprendre\([\s\S]*?\n}\n/.exec(ui) || [''])[0];
+  const interdit = /filigrane|poserFiligrane|marquerPhotos|preparerPhoto|canvas|getImageData|toDataURL|modifierStudio/;
+  bloc && !interdit.test(rep) && !interdit.test(bloc)
+    ? ok('la reprise (règle et écran) ne touche aucun pixel : ni marque, ni recompression, ni ligne studio')
+    : nok('la reprise ne doit jamais modifier une photo (§3)', bloc ? 'mot interdit trouvé' : 'bloc Reprendre introuvable');
+}
+
 console.log(ko ? `\n${ko} règle(s) peuvent se tromper.` : '\nAucune règle ne peut désigner la mauvaise paire.');
 process.exit(ko ? 1 : 0);
