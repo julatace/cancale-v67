@@ -28,8 +28,8 @@ const MUT = process.env.MUTATION === '1';
     function Morceau({ q, i }) { occuper(25); return <span data-m={i}>{q.length}</span>; }
     function Lourd({ q }) { return <p data-ecran-q={q}>{[0, 1, 2, 3, 4, 5].map((i) => <Morceau key={i} q={q} i={i}/>)}</p>; }
     function App() {
-      const [a, setA] = React.useState(''); const [b, setB] = React.useState(''); const [d, setD] = React.useState('');
-      window.setA = setA; window.setB = setB; window.setD = setD;
+      const [a, setA] = React.useState(''); const [b, setB] = React.useState(''); const [d, setD] = React.useState(''); const [e, setE] = React.useState('');
+      window.setA = setA; window.setB = setB; window.setD = setD; window.setE = setE;
       const borne = (v) => setB(String(v).slice(0, 6));
       return <div>
         {MUT ? <input data-champ="a" value={a} onChange={(e) => setA(e.target.value)}/> : <ChampRecherche valeur={a} onChange={setA} label="Chercher A" data-champ-a=""/>}
@@ -39,6 +39,8 @@ const MUT = process.env.MUTATION === '1';
         <InputDiffere data-champ="c" value="fixe"/>
         {MUT ? <input data-champ="d" value={d} onChange={(e) => setD(e.target.value)}/> : <ChampNatif valeur={d} onChange={setD} attrs={{ 'data-champ': 'd' }}/>}
         <Lourd q={'d:' + d}/>
+        {MUT ? <input data-champ="e" value={e} onChange={(ev) => setE(ev.target.value)}/> : <InputDiffere lourd data-champ="e" value={e} onValeur={setE}/>}
+        <Lourd q={'e:' + e}/>
       </div>;
     }
     createRoot(document.getElementById('root')).render(<App/>);
@@ -48,7 +50,7 @@ const MUT = process.env.MUTATION === '1';
   try {
     const p = await nav.newPage({ viewport: { width: 390, height: 700 } });
     await p.setContent('<div id="root"></div>'); await p.addScriptTag({ content: js.outputFiles[0].text });
-    for (const [nom, sel, ecran, attendu] of [['ChampRecherche', MUT ? '[data-champ="a"]' : '[data-champ-a] input', 'a', 'nike air'], ['InputDiffere', '[data-champ="b"]', 'b', 'nike a'], ['ChampRecherche natif (src/natif/Page.jsx)', '[data-champ="d"]', 'd', 'nike air']]) {
+    for (const [nom, sel, ecran, attendu] of [['ChampRecherche', MUT ? '[data-champ="a"]' : '[data-champ-a] input', 'a', 'nike air'], ['InputDiffere', '[data-champ="b"]', 'b', 'nike a'], ['ChampRecherche natif (src/natif/Page.jsx)', '[data-champ="d"]', 'd', 'nike air'], ['InputDiffere lourd (connu lourd : Achats)', '[data-champ="e"]', 'e', 'nike air']]) {
       const champ = p.locator(sel); await champ.click();
       // 1. Chaque lettre : visible dans le champ au plus tard à l'image qui suit la frappe (mesuré DANS la page).
       const retards = [];
@@ -63,14 +65,15 @@ const MUT = process.env.MUTATION === '1';
       const bons = retards.filter((x, i) => (nom === 'InputDiffere' && i >= 6) || x.vu === prefixes[i]).length;
       // Lettre montrée dès l'image suivante : au plus 1 rendu lourd (150 ms) ne la sépare de la frappe.
       const lentes = retards.filter((x) => x.ms > 200).length;   // un rendu lourd entier = 300 ms ; une tranche de transition = 25 ms (machine chargée : marge)
-      ok(lentes <= 1, `${nom} : chaque lettre peinte sans attendre l'écran (la 1re mesure l'écran : lourd ⇒ transition) (${retards.map((x) => x.ms).join('/')} ms par lettre ; > 200 ms : ${lentes})`);
+      const permises = nom.includes('lourd') ? 0 : 1;   // connu lourd : la 1re lettre aussi part en transition
+      ok(lentes <= permises, `${nom} : chaque lettre peinte sans attendre l'écran (la 1re mesure l'écran : lourd ⇒ transition) (${retards.map((x) => x.ms).join('/')} ms par lettre ; > 200 ms : ${lentes})`);
       ok(bons === retards.length, `${nom} : le champ montre ce qui est tapé, lettre après lettre (${retards.map((x) => JSON.stringify(x.vu)).join(' ')})`);
       // 2. Au bout : l'écran a exactement ce qui a été tapé.
       await p.waitForFunction(([e, v]) => { const x = document.querySelector('[data-ecran-q="' + (e === 'a' ? '' : e + ':') + v + '"]'); return !!x; }, [ecran, attendu], { timeout: 10000 }).catch(() => {});
-      const fin = await p.evaluate(([sel, e]) => ({ champ: document.querySelector(sel).value, ecran: [...document.querySelectorAll('[data-ecran-q]')].map((x) => x.getAttribute('data-ecran-q')).filter((x) => (e === 'a' ? !/^[bd]:/.test(x) : x.startsWith(e + ':')))[0] }), [sel, ecran]);
+      const fin = await p.evaluate(([sel, e]) => ({ champ: document.querySelector(sel).value, ecran: [...document.querySelectorAll('[data-ecran-q]')].map((x) => x.getAttribute('data-ecran-q')).filter((x) => (e === 'a' ? !/^[bde]:/.test(x) : x.startsWith(e + ':')))[0] }), [sel, ecran]);
       ok(fin.champ === attendu && fin.ecran === (ecran === 'a' ? '' : ecran + ':') + attendu, `${nom} : au bout, le champ et l'écran disent « ${attendu} » (${JSON.stringify(fin)})`);
       // 3. L'écran change la valeur lui-même (« Effacer » de l'écran) : le champ suit.
-      await p.evaluate((e) => (e === 'b' ? window.setB : e === 'd' ? window.setD : window.setA)(''), ecran);
+      await p.evaluate((e) => (e === 'b' ? window.setB : e === 'd' ? window.setD : e === 'e' ? window.setE : window.setA)(''), ecran);
       await p.waitForFunction((sel) => document.querySelector(sel).value === '', sel, { timeout: 5000 }).catch(() => {});
       ok(await p.locator(sel).inputValue() === '', `${nom} : l'écran vide le champ ⇒ le champ est vide`);
     }
