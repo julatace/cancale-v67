@@ -55,6 +55,9 @@ const normCode = (s) => String(s == null ? '' : s).toUpperCase().replace(/[^A-Z0
 export function achatDuRetraitScan(brut, lu, enregistrements) {
   const L = Array.isArray(enregistrements) ? enregistrements.filter((e) => e && e.cle != null) : [];
   // 1. Le n° de suivi (égalité exacte).
+  // (29 nov., lot achats-plus) Un code d'une forme non nommée ÉGAL, en entier, à un n° de suivi rangé : ce colis (§5).
+  const nb = normCode(brut);
+  if (!(lu && lu.suivi) && nb.length >= 8 && nb.length <= 40 && !/^\d{12,13}$/.test(nb)) lu = { suivi: nb, nom: null, transporteur: null, forme: 'suivi-exact' };
   const parSuivi = lu && lu.suivi ? achatDuScan(lu, L) : { etat: 'pasReconnu' };
   if (parSuivi.etat === 'un' || parSuivi.etat === 'plusieurs') return { ...parSuivi, par: 'suivi' };
   // 2. Le code de retrait : le code ENTIER d'un colis à retirer (un achat, ou un colis sans achat relié).
