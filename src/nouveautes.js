@@ -30,6 +30,12 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., vitesse-2) docs/passation/2026-11-28-vitesse-2.md : ventes de la coque posées sans attendre dressings et boîtes.
+  { id: 'vitesse-2', date: '2026-11-29', titre: 'Aujourd’hui s’ouvre plus vite au retour', phrase: 'Les ventes n’attendent plus les annonces ; chaque lettre tapée s’affiche aussitôt.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (28 nov., boutons-donnees) Ventes tient dans la largeur ; Aujourd'hui = bouton Imprimer ; cartons à (re)numéroter rangée par rangée.
+  { id: 'boutons-donnees', date: '2026-11-28', titre: 'Cartons à numéroter, un par un', phrase: 'Écris le N° montré, touche « C’est fait » : la carte se vide.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (28 nov., relier-annonces-bug) « Relier un achat » du ⋯ d'Annonces : une feuille, sur CETTE annonce, et retour à Annonces.
+  { id: 'relier-annonces-bug', date: '2026-11-28', titre: 'Relier un achat depuis Annonces réparé', phrase: 'La feuille s’ouvre sur cette annonce, Leboncoin compris, puis revient.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., republier-essouffle) src/essoufflement.js, src/republierPriorite.js : courbe plate ⇒ en tête, gain estimé.
   { id: 'republier-essouffle', date: '2026-11-28', titre: 'Annonces essoufflées en tête de « Republier »', phrase: 'Plus de vues depuis des jours : le gain estimé, toi qui lances.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., cote-entonnoir-prix) src/sneakers/ventesSites.js : la cote avec Leboncoin et Vestiaire, l'entonnoir des quatre sites.

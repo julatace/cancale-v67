@@ -282,3 +282,12 @@
   }
   @media (prefers-reduced-motion: reduce) { .n-graphe-barre, .n-action-ronde-disque { transition: none; } }
 }
+
+/* (28 nov., boutons-donnees) La valeur du jour choisi, au-dessus de son point (survol, toucher, flèches). */
+@layer vrm-natif {
+  .n-graphe-bulle { position: absolute; top: -4px; transform: translateX(-50%); z-index: 2; pointer-events: none; white-space: nowrap;
+    padding: 4px 8px; border-radius: 8px; background: var(--n-encre); color: var(--n-fond); font: var(--n-t-legende); font-weight: 600;
+    font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+  .n-graphe-bulle[data-n-bulle-bord="debut"] { transform: none; margin-left: -12px; }
+  .n-graphe-bulle[data-n-bulle-bord="fin"] { transform: translateX(-100%); margin-left: 12px; }
+}

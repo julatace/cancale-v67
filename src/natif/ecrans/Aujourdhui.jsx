@@ -84,7 +84,10 @@ function Chiffres({ chiffres, p, setP, objectif = null, onSaisirPrix = null, onV
   // Comptabilité ») DEUX tuiles, chacune de SA règle (src/aujourdhui/modele.js `statsPeriodes` : `brut`, `net`).
   const Br = S ? S.brut : null, Nt = S ? S.net : null;
   const detailBr = !Br ? '' : Br.valeur == null ? '' : Br.couverture ? tr('v2.stats.surVentes', { c: Br.couverture }) : '';
-  const detailNt = !Nt ? '' : Nt.valeur == null ? '' : Nt.duJour ? tr('v2.stats.netDuJour') : Nt.auMois ? tr('v2.stats.netAuMois') : Nt.avantDepenses ? tr('v2.stats.netAvantDepenses') : tr('v2.stats.netComme');
+  // (28 nov., boutons-donnees) Le net se calcule sur les MÊMES ventes que le brut : brut partiel (« au moins · 1/2 ventes ») ⇒ le
+  // net le dit aussi (avant : « Net 58 € avant tes dépenses » à côté de « Brut 58 € au moins · 1/2 ventes »).
+  const couvNt = Nt && Nt.valeur != null ? (Nt.couverture || (Br && Br.valeur != null ? Br.couverture : '') || '') : '';
+  const detailNt = !Nt ? '' : Nt.valeur == null ? '' : [couvNt ? tr('v2.stats.surVentes', { c: couvNt }) : '', Nt.duJour ? tr('v2.stats.netDuJour') : Nt.auMois ? tr('v2.stats.netAuMois') : Nt.avantDepenses ? tr('v2.stats.netAvantDepenses') : tr('v2.stats.netComme')].filter(Boolean).join(' · ');
   // (21 nov., captures de Julien : « Bénéfice brut — pas calculé ») UNE TUILE SANS VALEUR N'EXISTE PAS (audit du 20 nov.,
   // R5) : un bénéfice pas su devient LA PORTE qui le complète, en accent — « Compléter » (des prix d'achat manquent : la
   // saisie en série) ou « Ouvrir Ventes » (pas encore calculé : l'écran Ventes le calcule). « Aucune vente » reste dit.
@@ -212,7 +215,9 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
       attrs={{ 'data-v2-bloc': 'pilotage', 'data-pil-heros': 'fenetre', 'data-pil-fenetre': String(f), 'data-pil-vendu': W ? cents(W.vendu) : '', 'data-pil-brut-mois': Bm ? cents(Bm.valeur) : '', 'data-pil-jours': L.map((x) => cents(x.v)).join(','), 'data-pil-benef': L.map((x) => cents(x.b)).join(','),
         'data-pil-somme': (() => { const lus = L.filter((x) => x.v != null); return lus.length === L.length ? cents(lus.reduce((t, x) => t + x.v, 0)) : ''; })() }}
       graphe={<>
-        <GrapheJours forme="aire" jours={jours} choisie={k} onChoisir={setJour} libelle={f === 'mois' ? tr('pil.grapheMois') : tr('pil.graphe', { n: f })} moyenneLibelle={tr('pil.moyenne')} attrs={{ 'data-pil-jour': j ? j.cle : '' }}/>
+        <GrapheJours forme="aire" jours={jours} choisie={k} onChoisir={setJour} actif={jour != null} onQuitter={() => setJour(null)}
+          bulle={jour != null && j ? [new Date(j.de).toLocaleDateString(loc, { weekday: 'short', day: 'numeric' }), j.v == null ? tr('pil.pasLu') : (j.partiel ? '≥ ' : '') + montant(j.v)].join(' · ') : null}
+          libelle={f === 'mois' ? tr('pil.grapheMois') : tr('pil.graphe', { n: f })} moyenneLibelle={tr('pil.moyenne')} attrs={{ 'data-pil-jour': j ? j.cle : '' }}/>
         {/* (25 nov., « trop de texte ») Le détail d'un jour n'est dit qu'au toucher de ce jour (sa place est tenue : rien ne saute). */}
         <p className="n-heros-jour" data-pil-detail="" data-pil-touche={jour != null ? '1' : undefined}>{jour != null ? detailJour : '\u00a0'}</p>
         <ul className="n-pilotage-legende" aria-hidden="true">

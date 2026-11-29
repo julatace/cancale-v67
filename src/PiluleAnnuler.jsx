@@ -37,6 +37,11 @@ export function PiluleAnnuler({ gestes, enHaut = false }) {
     return () => document.removeEventListener('visibilitychange', f);
   }, [suspendre]);
   const v = etat.visible;
+  // (28 nov., relier-annonces-bug) La pilule naît là où était le bouton qui l'a fait naître (« Oui » de « Relier achats et ventes ») :
+  // le 2ᵉ toucher d'un double toucher tombait sur « Annuler » et défaisait le lien aussitôt. Ses 400 premières ms, « Annuler » ne prend rien.
+  const nee = React.useRef({ id: null, at: 0 });
+  if (v && nee.current.id !== v.id) nee.current = { id: v.id, at: Date.now() };
+  const tropTot = () => Date.now() - nee.current.at < 400;
   const derniere = React.useRef(null);
   const zone = React.useRef(null);
   // (11 nov., lot DJ4) LE FOCUS ET LE SURVOL RÉELS, relus à chaque changement de la pilule.
@@ -78,7 +83,7 @@ export function PiluleAnnuler({ gestes, enHaut = false }) {
             {t.sous ? <span className="vrm-pil-sous">{t.sous}</span> : null}
           </span>
           {v && v.action ? <button type="button" className="vrm-pil-action" data-pilule-autre={v.action.cle || ''} onClick={() => { try { v.action.faire(); } catch (_) {} }}>{v.action.libelle}</button> : null}
-          {v && v.peutAnnuler ? <button type="button" className="vrm-pil-action" data-pilule-annuler={v.id} aria-label={`Annuler : ${v.texte}`} onClick={() => gestes.annuler(v.id)}>Annuler</button> : null}
+          {v && v.peutAnnuler ? <button type="button" className="vrm-pil-action" data-pilule-annuler={v.id} aria-label={`Annuler : ${v.texte}`} onClick={() => { if (!tropTot()) gestes.annuler(v.id); }}>Annuler</button> : null}
           {v && v.peutReessayer ? <button type="button" className="vrm-pil-action" data-pilule-reessayer={v.id} aria-label={`Réessayer : ${v.texte}`} onClick={() => gestes.reessayer(v.id)}>Réessayer</button> : null}
         </div>
       ) : null}

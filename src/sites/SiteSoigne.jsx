@@ -67,7 +67,7 @@ export function EtatSite({ site, titre, etapes = null, phrase = '', action = nul
       {Array.isArray(etapes) && etapes.length ? (
         <ol className="ss-etapes">
           {etapes.map((e, i) => (
-            <li key={i} className="ss-etape" data-ss-etape={i + 1}>
+            <li key={String(e)} className="ss-etape" data-ss-etape={i + 1}>{/* (28 nov., main-vert-2) la clé : le texte de l'étape (distinct), pas sa place */}
               <span className="ss-etape-n" aria-hidden="true">{i + 1}</span>
               <span className="ss-etape-texte">{e}</span>
             </li>
