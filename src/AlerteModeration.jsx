@@ -140,7 +140,7 @@ export default function AlerteModeration({ comptes = [] }) {
         <span className="vrm-mod-pile" aria-hidden="true" data-moderation-pile={String(photos.length)}>
           {photos.length ? photos.map((ph, i) => <span key={ph + i} className="vrm-mod-pile-ph" style={{ zIndex: 3 - i }}><PhotoVinted src={ph} alt="" loading="lazy" decoding="async" repli={null}/></span>)
             : <span className="vrm-mod-pile-ph vrm-mod-pile-vide"><Icon name="image" size={18}/></span>}
-          <span className="vrm-mod-pile-n" data-moderation-pastille="">{evts.length}</span>
+          {/* (29 nov., aujourdhui-leger) Plus de pastille « 5 » sur la pile : le titre juste à côté dit déjà « 5 annonces disparues » (§7 : le même nombre ne s'écrit pas deux fois). */}
         </span>
         <span className="vrm-mod-disp-texte">
           <span className="vrm-mod-disp-titre" data-moderation-groupe-titre="">{insecable(tr('ru.mod.disparuesCourt', { n: evts.length }))}</span>

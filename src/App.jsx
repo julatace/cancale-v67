@@ -15642,6 +15642,28 @@ function ListeNumerosAEcrire({ lignes, fait, ouvert, setOuvert, ou }) {
   </>);
 }
 const titreNumerosAEcrire = (lignes) => tr(lignes.every((l) => l.sorte === 'change') ? 'bd.ne.titreRe' : 'bd.ne.titre', { n: lignes.length });
+// (29 nov., aujourdhui-leger — §7 « une même phrase sur chaque ligne est UNE phrase », banc aujourdhui-moins-texte) Sur Aujourd'hui,
+// la carte REPLIÉE montre chaque N° comme sur le carton (sa plaque — le chiffre seul, le titre dit déjà « N° à écrire » —, l'ancien N° barré s'il y en a un) avec SON « C'est fait » (✓,
+// nommé au lecteur d'écran), « +N » pour les autres et « Tout est fait ». Toucher une plaque ou « +N » déplie la liste détaillée
+// (photo, « Écris N° 252 à sa place », l'article, la raison, la règle « barre l'ancien N° ») — la même que dans Stock.
+const MAX_PUCES_NE = 4;
+function PucesNumerosAEcrire({ lignes, fait, ouvrir }) {
+  const montres = lignes.slice(0, MAX_PUCES_NE); const reste = lignes.length - montres.length;
+  return (
+    <div className="n-ne-puces" data-numeros-puces={String(montres.length)}>
+      {montres.map((l) => (
+        <span key={l.cle} className="n-ne-puce" data-numero-a-ecrire={l.numero} data-numero-ancien={l.ancien || undefined} data-numero-raison={l.raison}>
+          <button type="button" className="n-ne-puce-n" onClick={ouvrir} aria-expanded="false" aria-label={tr('bd.ne.ecris', { n: l.numero }) + (l.ancien ? ' · ' + tr('bd.ne.ancienAria', { n: l.ancien }) : '')}>
+            <span className="n-plaque n-plaque-grand" aria-hidden="true">{l.numero}</span>
+            {l.ancien ? <s className="n-ne-ancien" aria-hidden="true">{l.ancien}</s> : null}
+          </button>
+          <button type="button" className="n-ne-puce-fait" onClick={() => fait([l])} data-numeros-fait={l.numero} aria-label={tr('bd.ne.faitAria', { n: l.numero })}><Icon name="check" size={18}/></button>
+        </span>
+      ))}
+      {reste > 0 ? <button type="button" className="n-ne-puce-plus" onClick={ouvrir} data-numeros-voir="0" aria-expanded="false" aria-label={tr('bd.ne.plus', { n: reste })}>{'+' + reste}</button> : null}
+    </div>
+  );
+}
 function CarteNumerosAEcrire() {
   const { lignes, fait, pret } = useNumerosAEcrire();
   const [ouvert, setOuvert] = React.useState(false);
@@ -15649,8 +15671,14 @@ function CarteNumerosAEcrire() {
   const placeCle = 'journee-numeros:' + ((AUTH.user && AUTH.user.id) || '');
   if (!lignes.length) return <PlaceGardee cle={placeCle} pret={pret}/>;
   return (<PlaceGardee cle={placeCle} pret={pret}>
-    <Natif.Carte titre={titreNumerosAEcrire(lignes)} attrs={{ 'data-numeros-a-ecrire-journee': String(lignes.length) }}>
-      <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert={ouvert} setOuvert={setOuvert} ou="journee"/>
+    <Natif.Carte titre={titreNumerosAEcrire(lignes)} attrs={{ 'data-numeros-a-ecrire-journee': String(lignes.length), 'data-numeros-deplie': ouvert ? '1' : '0' }}>
+      {ouvert ? <>
+        <ListeNumerosAEcrire lignes={lignes} fait={fait} ouvert setOuvert={setOuvert} ou="journee"/>
+        <p className="n-ne-pied">{tr('bd.ne.pied')}</p>
+      </> : <>
+        <PucesNumerosAEcrire lignes={lignes} fait={fait} ouvrir={() => setOuvert(true)}/>
+        {lignes.length > 1 ? <Natif.Actions elements={[{ cle: 'ecrit', icone: <Icon name="check" size={18}/>, libelle: tr('bd.ne.tout'), onClick: () => fait(lignes), attrs: { 'data-numeros-ecrits': 'journee' } }]}/> : null}
+      </>}
     </Natif.Carte>
   </PlaceGardee>);
 }
