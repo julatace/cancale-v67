@@ -489,18 +489,18 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **29 nov. · En attente 3 (en-attente-3)** : compte bloqué prouvé ⇒ « Reprendre » (N° inchangé, photos d'origine, sans marque) ; débloqué ⇒ « Annonces en double ». `2026-11-29-en-attente.md` §PR 3. Geste : aucun.
+- **29 nov. · Favoris 5.459.3** (Julien : « on envoie juste des messages ») : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête, ce qui est parti reste montré. Geste : installer 5.459.3.
 - **29 nov. · Service worker : réponse de la réserve RECOPIÉE (`copieSure`)** : un ramasse-miettes du SW faisait tomber les modules servis de la réserve (« Mettre à jour VRM » sans version, ouverture bloquée ; offres-objectif rouge au hasard en CI). Banc `sw-reserve-gc`. `2026-11-29-banc-offres-objectif.md`. Geste : aucun.
-- **29 nov. · Achats plus** : scan Colissimo (n° du bordereau lu, DataMatrix) ; une pastille par endroit ; achats livrés à vérifier (+ 48 h) ; justificatifs du mois en PDF ; commandes figées depuis le 23 nov. (extension). `2026-11-29-achats-plus.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.459.2** (29 nov. ; avant 5.459.1, 5.459.0, 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.459.3** (29 nov. ; avant 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.459.2** (29 nov. : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.459.3** (29 nov. : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
