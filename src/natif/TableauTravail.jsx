@@ -27,7 +27,8 @@
 //   menuLigne(l)  [{ cle, libelle, onClick }] — le « ⋯ » d'une ligne (rien ⇒ pas de ⋯)
 //   onOuvrir(l)   toucher une ligne (la fiche)
 //   ligneTel(l)   { sousTitre, valeur, detailValeur, plaque, ton } — la rangée de 72 au téléphone
-//   unite         (n) → « 54 articles » ; placeholder ; plein (le plein de l'écran quand rien n'est sélectionné)
+//   unite         (n) → « 54 articles » ; uniteSur (n, total) → « 246 sur 2 044 achats » quand un filtre cache des lignes (29 nov.,
+//                 Achats ; sans : `unite` seul, comme avant) ; placeholder ; plein (le plein de l'écran quand rien n'est sélectionné)
 //   haut          nœud posé sous la barre d'outils (« À régler », un état de lecture) ; pied (phrase)
 //   vide / videRecherche / pasSu   les phrases d'un tableau vide · grille (vrai ⇒ liste ⇄ grille) · Icon
 //   outilsPlus    nœud posé au bout de la barre d'outils (un lien vers un écran voisin : « Automatisations »)
@@ -136,7 +137,7 @@ function Etiquette({ ton = 'neutre', children }) {
 export function TableauTravail({ id, titre = '', compte = '', majLe = undefined, onRafraichir = null, rafraichit = false,
   lignes, statuts = [], statutsDefaut = null, filtres = [], colonnes = [], triDefaut = null,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
-  unite = (n) => tr('tableau.articles', { n }), placeholder = '', plein = null, haut = null, pied = '',
+  unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0 }) {
   // `iconeVide` : l'icône d'un tableau vide sans filtre (Ventes : le carton) ; `actionPasSu` : le geste d'une lecture ratée (« Réessayer »).
   // `cases={false}` : pas de colonne de cases (une liste sans geste en série : Ventes · En route).
@@ -351,7 +352,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   const nombre = (
     <div className="n-tt-nombre" data-tt-nombre={Array.isArray(lignes) ? String(affichees.length) : undefined}>
       {/* (24 nov., lot visuel-annonces) pendant la lecture de la grille : la ligne est là (rien ne saute), le nombre pas encore su */}
-      {Array.isArray(lignes) ? <span className="n-tt-nombre-texte">{unite(affichees.length)}</span> : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
+      {Array.isArray(lignes) ? <span className="n-tt-nombre-texte" data-tt-nombre-total={uniteSur ? String(liste.length) : undefined}>{uniteSur && affichees.length !== liste.length ? uniteSur(affichees.length, liste.length) : unite(affichees.length)}</span> : <span className="n-os n-tt-nombre-os" aria-hidden="true"/>}
       <span className="n-tt-espace"/>
       {ordinateur && grille ? <span className="n-tt-vues" role="group" aria-label={tr('tableau.vue')}>
         <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => setVue('liste')}>{ic('menu', 18)}</button>

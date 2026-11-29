@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., achats-suivi) Achats : transporteur, n° de suivi, point et code de chaque achat, par identité ; colis à retirer plus lisibles.
+  { id: 'achats-transporteur-point', date: '2026-11-29', titre: 'Achats : transporteur, suivi et point', phrase: 'Chaque achat dit son transporteur, son suivi, son point et son code.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., en-attente) Le dossier « En attente de publication » : N° réservé, photos, « J'ai posté », reconnaissance.
+  { id: 'en-attente', date: '2026-11-29', titre: 'Articles en attente de publication', phrase: 'Crée l’article, poste depuis ton téléphone : VRM le reconnaît.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., achats-plus) Le scan d'un colis Colissimo : DataMatrix et n° du bordereau enfin lus (docs/passation/2026-11-29-achats-plus.md).
   { id: 'scan-colissimo', date: '2026-11-29', titre: 'Le scan reconnaît les colis Colissimo', phrase: 'Code 2D de l’étiquette et n° du bordereau lus, par identité.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., achats-plus) Une pastille par endroit : Messages = l'écran ; la cloche ne recompte ni offres, ni colis.
