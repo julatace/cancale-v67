@@ -17335,7 +17335,7 @@ async function dupliquerNumero(rn, extra, remplace = null) {
 // RELUS en base —, le pool d'abord, append-only : jamais réattribué, jamais un trou) ; la fiche entre dans
 // `vrm_fiches_neuves` (`origine: 'en-attente'`, synchronisée) ; ses photos vont dans SA ligne studio (`studio_photos_{N°}`,
 // comparer-et-échanger, jamais dans la ligne principale). « Je numérote moi-même » : aucun N° donné par VRM (refus dit).
-// `champs` : { titre, marque, description, prixAchat (texte tapé), compte, photos: [dataURL], empreintes: [hex] }.
+// `champs` : { titre, marque, description, prixAchat (texte tapé), prix (prix de vente tapé), compte (uid Vinted), site, photos: [dataURL], empreintes: [hex] }.
 async function creerArticleEnAttente(champs) {
   if (numeroEcritActif()) return { ok: false, raison: 'moi' };
   if (!numerotationPermise() || !isCloudReady()) return { ok: false, raison: 'numeros' };
@@ -17356,6 +17356,10 @@ async function creerArticleEnAttente(champs) {
   const ids = photos.map((_, i) => id + '-' + i);
   const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: str(c.titre).slice(0, 200), marque: str(c.marque).slice(0, 60),
     description: String(c.description == null ? '' : c.description).slice(0, 5000), ...(str(c.compte) ? { compte: str(c.compte) } : {}),
+    // (29 nov., en-attente-2) Le site qu'il a choisi à la création (Vinted, Leboncoin, Vestiaire, eBay — rien = pas encore choisi)
+    // et SON prix de vente tapé (le prix envoyé à eBay, montré avant l'envoi ; jamais deviné).
+    ...(['vinted', 'leboncoin', 'vestiaire', 'ebay'].includes(str(c.site)) ? { site: str(c.site) } : {}),
+    ...((() => { const pv = Number(str(c.prix).replace(',', '.')); return Number.isFinite(pv) && pv > 0 && pv < 100000 ? { prix: Math.round(pv * 100) / 100 } : {}; })()),
     empreintes: (Array.isArray(c.empreintes) ? c.empreintes : []).filter((h) => /^[0-9a-f]{96}$/.test(String(h))).slice(0, 6),
     photos: [], depot: { photos: ids, couverture: ids[0] || '' } };
   save('vrm_fiches_neuves', { ...(load('vrm_fiches_neuves', {}) || {}), [id]: fiche });

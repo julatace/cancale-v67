@@ -488,9 +488,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **29 nov. · En attente 2 (en-attente-2)** : « Où le publier », état par site (logo), Vestiaire (lien, photo proposée), brouillon eBay (SKU VRM-N, prix vu) ; marque lue sur un paysage recadré 4:5. `2026-11-29-en-attente.md` §PR 2. Geste : aucun.
 - **29 nov. · Parrainage : 049 appliquée, réglé jamais repris, virement dès 50 € (affiliation-29b)** : sa décision ; plus abonné ⇒ virement. `2026-11-29-affiliation.md` (suite). Geste : webhook Stripe (`invoice.created` + remboursements), faire relire les CGV.
 - **29 nov. · Achats : transporteur, suivi, point et code (achats-suivi)** : par identité (conversation, n°), raisons dites une fois, statuts « lus il y a N j », retirer plus lisible ; manques côté extension. `2026-11-29-achats-suivi.md`. Geste : aucun.
-- **29 nov. · En attente (en-attente)** : dossier en tête d'Annonces, N° réservé à la création ; reconnu par lien collé, « Réf. VRM-N » ou marque invisible (lecture : extension), sinon « C'est celle-ci ? » (son toucher). `2026-11-29-en-attente.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
