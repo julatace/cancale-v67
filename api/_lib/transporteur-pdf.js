@@ -62,8 +62,13 @@ export function codeMondialRelay(texte) {
 }
 // La version de la règle : une décision « aucun » prise AVANT elle est relue une fois (anciens bordereaux).
 export const REGLE_PDF = 2;
+// (29 nov., lot achats-plus) Une étiquette Colissimo NOMMÉE sans son n° (règle d'avant : aucun n° Colissimo lu dans le PDF)
+// est relue UNE fois sous cette règle (marque `g` posée sur sa décision).
+export const REGLE_PDF_COLISSIMO = 3;
 
 const uniques = (l) => [...new Set(l)];
+// La forme propre de Colissimo (la même que `FORME_COLISSIMO_PROPRE`, api/_lib/transporteurs.js).
+const FORME_COLISSIMO_PDF = /^[5-9][A-Z]\d{11}$/;
 // Le n° de suivi écrit dans le PDF, de la forme propre de `cle`, unique ; sinon ''.
 export function suiviDuPdf(texte, cle) {
   const t = sansAccents(texte).toUpperCase();
@@ -75,6 +80,12 @@ export function suiviDuPdf(texte, cle) {
     cands = uniques([...t.matchAll(/(?:SUIVI|EXPEDITION|COLIS|TRACKING)[^0-9A-Z]{0,4}(?:N\s*[°ºO]?\s*)?(?:DE\s+)?[^0-9A-Z]{0,6}(\d{8})(?!\d)/g)].map((m) => m[1]));
   } else if (cle === 'vinted') {
     cands = uniques([...t.replace(/\s+/g, '').matchAll(/VGS\d{8,20}/g)].map((m) => m[0]));
+  } else if (cle === 'colissimo') {
+    // (29 nov., lot achats-plus) L'ID13 Colissimo imprimé sous le code-barres (« 6B 1234 5678 901 », groupes espacés) :
+    // UN seul dans le texte, ancré sur SA lettre (chiffre de 5 à 9 avant, 11 chiffres après) ; deux ⇒ rien.
+    const colle = t.replace(/[^A-Z0-9]/g, '');
+    cands = uniques([...colle.matchAll(/(?=([5-9][A-Z]\d{11}))/g)].map((m) => m[1]));
+    return cands.length === 1 && FORME_COLISSIMO_PDF.test(cands[0]) ? cands[0] : '';
   }
   if (cands.length !== 1) return '';
   const n = cands[0];

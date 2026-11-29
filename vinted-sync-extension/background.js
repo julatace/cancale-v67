@@ -23669,7 +23669,10 @@ async function favorisCarte(msg, sender) {
       if (!sel.length) return Object.assign(await refuse('selection', 'Ce favori n’est plus à contacter (article vendu ou réservé, ou personne déjà contactée). Rien n’est parti.'), { ids: ecartes });
     }
     if (horsLigne()) return refuse('hors-ligne', 'Pas de réseau : rien n’est parti.');
-    if ((await toutArreteDepuis(null)) > 0) return refuse('tout-arrete', 'Tout est en pause (« Tout arrêter »). Rien n’est parti.');
+    // 5.459.3 (Julien, 29 nov. : « pour les favoris on envoie juste des messages », « reprendre ne sert à rien ») : SON « Confirmer
+    //    l'envoi » vaut reprise — un « Tout arrêter » touché AVANT ne bloque plus ses envois (il est levé, c'est écrit au journal).
+    //    Touché PENDANT l'envoi, il arrête la file (`tickFavorisCarte`) : ce qui est parti reste montré, le reste redevient à envoyer.
+    try { if ((await toutArreteDepuis(null)) > 0) { const lev = await poserToutArrete(false); if (!(lev && lev.ok)) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».'); } } catch (_) { return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); }
     // 5.459.1 : une file déjà en route sur CE compte ne refuse plus : la nouvelle sélection s'y AJOUTE (le serveur garde ce qui est
     //    en vol, jamais deux fois la même personne pour le même article) ; une file d'un AUTRE compte garde son tour.
     const avant = await lireEtatFavorisCarte();
@@ -25839,7 +25842,15 @@ async function tickFavorisCarte() {
       const attendre = async (code) => { if (st.attente !== code) { st.attente = code; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); } };
       // En pause après une vérification de Vinted : rien ne se demande à VRM ni à Vinted tant qu'il n'a pas repris.
       if (st.robot) return attendre('verification');
-      if ((await toutArreteDepuis(null)) > 0) return attendre('tout_arrete');
+      // 5.459.3 : « Tout arrêter » pendant l'envoi ⇒ la file S'ARRÊTE (plus d'attente avec un « Reprendre ») : l'écran montre ce qui
+      //    est parti ; chez VRM la file est arrêtée, les favoris pas encore écrits redeviennent « Pas encore contacté ».
+      if ((await toutArreteDepuis(null)) > 0) {
+        let r = null; try { r = await apiFavorisCarte(st.uid, 'arreter'); } catch (_) { r = null; }
+        st.actif = false; st.attente = null; st.prochain = null; st.enCours = null; st.fin = { at: Date.now(), raison: 'arret' };
+        if (r && r.json && r.json.carte) st.file = r.json.carte;
+        await poserEtatFavorisCarte(st); await finirActionEnCours('arret').catch(() => {});
+        return;
+      }
       if (horsLigne()) return attendre('reseau');
       if (await pauseVinted()) return attendre('pause');
       const actif = await compteConnecte(st.dom || 'www.vinted.fr');
