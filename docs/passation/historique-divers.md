@@ -2628,3 +2628,12 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., factures-acheteur, 5ᵉ fusion de main, pour rester sous 60 Ko)
 - **29 nov. · Connexion dans le panneau seulement, ext. 5.460.1** : menu « Connexion à VRM » retiré ; pas connecté ⇒ le panneau (captcha dedans) ; Google/Discord : l'onglet part et revient, plus de petite fenêtre. `2026-11-29-connexion-panneau.md`. Geste : installer 5.460.1.
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., messages-accepter-offre 5.463.0, pour rester sous 60 Ko)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.463.0 + 5.460.1)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.463.0 + en-attente-design)
+- **29 nov. · En attente : design 2 (en-attente-design)** : photo, N°, geste, état par site, boutons. `2026-11-29-en-attente.md` §Design 2. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion de main)
+- **29 nov. · Facture à l'acheteur** : bouton sur chaque vente Pro, lien en conversation, avoirs. `2026-11-29-factures-acheteur.md` (§6 : ses choix).
