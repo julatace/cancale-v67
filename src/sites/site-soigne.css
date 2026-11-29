@@ -6,11 +6,13 @@
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-natif {
   /* La teinte discrète de chaque site : jamais sur un texte, seulement le fond de la tuile et des pastilles. */
-  [data-ss-site="leboncoin"], .ss-tete[data-site-tete="leboncoin"] { --ss-teinte: rgb(236 90 19 / .05); }
-  [data-ss-site="ebay"], .ss-tete[data-site-tete="ebay"] { --ss-teinte: rgb(0 100 210 / .10); }
+  /* logo-marque : la teinte de la MARQUE derrière son logo (contraste du logo mesuré dessus, 2026-11-28-sites-soignes.md §4),
+     jamais une couleur d'accent ni un texte. */
+  [data-ss-site="leboncoin"], .ss-tete[data-site-tete="leboncoin"] { --ss-teinte: rgb(236 90 19 / .05); } /* logo-marque */
+  [data-ss-site="ebay"], .ss-tete[data-site-tete="ebay"] { --ss-teinte: rgb(0 100 210 / .10); } /* logo-marque */
   [data-ss-site="vestiaire"], .ss-tete[data-site-tete="vestiaire"] { --ss-teinte: rgb(26 26 30 / .07); }
-  :root[data-theme="dark"] [data-ss-site="leboncoin"], :root[data-theme="dark"] .ss-tete[data-site-tete="leboncoin"] { --ss-teinte: rgb(255 122 61 / .18); }
-  :root[data-theme="dark"] [data-ss-site="ebay"], :root[data-theme="dark"] .ss-tete[data-site-tete="ebay"] { --ss-teinte: rgb(77 155 255 / .18); }
+  :root[data-theme="dark"] [data-ss-site="leboncoin"], :root[data-theme="dark"] .ss-tete[data-site-tete="leboncoin"] { --ss-teinte: rgb(255 122 61 / .18); } /* logo-marque */
+  :root[data-theme="dark"] [data-ss-site="ebay"], :root[data-theme="dark"] .ss-tete[data-site-tete="ebay"] { --ss-teinte: rgb(77 155 255 / .18); } /* logo-marque */
   :root[data-theme="dark"] [data-ss-site="vestiaire"], :root[data-theme="dark"] .ss-tete[data-site-tete="vestiaire"] { --ss-teinte: rgb(255 255 255 / .10); }
 
   .ss-tuile { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
