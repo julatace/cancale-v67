@@ -20,9 +20,9 @@
 //   2. LA RÉFÉRENCE « Réf. VRM-217 » qu'il colle à la fin de la description (le texte prêt à copier) : l'extension la
 //      LIT déjà dans le dressing (`numEcrit`, 5.334 — la règle src/numeroEcrit.js), annonces en ligne ET fermées
 //      « vendue ». Un N° de fiche ouverte lu une seule fois ⇒ cette annonce.
-//   3. LA MARQUE SUR LA PHOTO (réglage « Marquer mes photos », éteint par défaut) : un petit QR « VRM1:<id de la
-//      fiche> » posé par VRM sur SES photos, lu localement (jsQR / BarcodeDetector) — une identité quand il est LU,
-//      jamais devinée (src/enAttente/marque.js ; la lecture des photos de vinted.net est celle de l'extension).
+//   3. LA MARQUE SUR LA PHOTO (réglage « Marquer mes photos », éteint par défaut) : un filigrane INVISIBLE qui porte le
+//      N° et sa somme de contrôle (src/enAttente/filigrane.js), lu localement, sans IA — une identité quand il est LU
+//      avec sa somme juste, jamais devinée (la lecture des photos de vinted.net est celle de l'extension).
 //   4. SANS RIEN DE TOUT ÇA : une PROPOSITION « C'est celle-ci ? » — le compte choisi, l'heure de « J'ai posté »,
 //      l'empreinte de photo (src/photoEmpreinte.js, résiste à la recompression) ; une marque différente l'écarte ;
 //      plusieurs candidates ⇒ toutes montrées, aucune pré-choisie ; c'est TOUJOURS SON toucher qui relie. Tant
@@ -79,12 +79,13 @@ export function itemIdDuLien(texte) {
 }
 
 // ── LA MARQUE SUR LA PHOTO ────────────────────────────────────────────────────
-// Ce que le QR contient : « VRM1:<id de la fiche> » (l'id est tiré au hasard à la création : deux fiches identiques
-// n'ont jamais la même marque). Une lecture d'une autre forme ⇒ null (rien lu, jamais deviné).
-export const codeMarque = (fiche) => (fiche && fiche.id ? `VRM1:${str(fiche.id)}` : '');
-export function ficheIdDeMarque(code) {
-  const m = /^VRM1:([a-z0-9]{4,40})$/.exec(str(code));
-  return m ? m[1] : null;
+// Un FILIGRANE INVISIBLE (src/enAttente/filigrane.js) qui porte le N° et sa somme de contrôle : une lecture n'existe que
+// si la somme est juste. Ce qui est rangé / transmis : le N° LU (« 217 »). Il ne désigne qu'une fiche dont les photos
+// ont été marquées par VRM (`marquees`) — une autre forme ⇒ null (rien lu, jamais deviné).
+export const codeMarque = (fiche) => (fiche && fiche.numero ? String(fiche.numero).trim() : '');
+export function numeroDeMarque(code) {
+  const m = /^(\d{1,7})$/.exec(str(code));
+  return m ? String(parseInt(m[1], 10)) : null;
 }
 
 // ── LES FICHES ────────────────────────────────────────────────────────────────
@@ -119,10 +120,10 @@ export function identiteEnAttente({ itemId, lecture, codePhoto, ouvertes = [], e
     if (parLien.length > 1) return { conflit: true };
     if (parLien.length) trouves.push({ fiche: parLien[0], par: 'lien' });
   }
-  const fid = ficheIdDeMarque(codePhoto);
-  if (fid) {
-    const f = ouvertes.find((x) => String(x.id) === fid);
-    if (f) trouves.push({ fiche: f, par: 'marque' });
+  const nm = numeroDeMarque(codePhoto);
+  if (nm) {
+    const parMarque = ouvertes.filter((x) => x.marquees && cle(x.numero) === cle(nm));
+    if (parMarque.length === 1) trouves.push({ fiche: parMarque[0], par: 'marque' });
   }
   if (lecture && lecture.etat === 'lu' && lecture.cle) {
     const k = cle(lecture.cle);

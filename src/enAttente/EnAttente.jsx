@@ -10,7 +10,7 @@
 import React from 'react';
 import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Interrupteur, Champ, ListeOrdonnee, Vide, Toast, useOrdinateur } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
-import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, codeMarque, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER } from '../enAttente.js';
+import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER } from '../enAttente.js';
 import { lireAConfirmer, ecouterAConfirmer } from './store.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import './en-attente.css';
@@ -166,8 +166,8 @@ function Creer({ M, ouverte, onFermer, onCree }) {
   const reserver = async () => {
     setRaison('');
     const imgs = photos.map((p) => p.img);
-    const r = await M.creerArticleEnAttente({ ...v, photos: imgs, empreintes: photos.map((p) => p.empreinte).filter(Boolean), marquees: marquer,
-      photosDe: marquer ? async (f) => (await import('./photos.js')).marquerPhotos(imgs, { code: codeMarque(f), numero: f.numero }) : null });
+    const r = await M.creerArticleEnAttente({ ...v, photos: imgs, empreintes: photos.map((p) => p.empreinte).filter(Boolean),
+      photosDe: marquer ? async (f) => (await import('./photos.js')).marquerPhotos(imgs, { numero: f.numero }) : null });
     if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setRaison(t); return t; }
     onCree(r.fiche);
     return r.photosOk ? tr('ea.cree', { n: r.numero }) : tr('ea.creeSansPhotos', { n: r.numero });
