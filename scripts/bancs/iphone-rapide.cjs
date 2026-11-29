@@ -86,11 +86,23 @@ function jalons() {
     if (J.coque == null && document.querySelector('[data-n-onglets] [data-n-onglet], [data-n-laterale] .n-laterale-entree')) J.coque = t;
     if (J.utile == null && document.querySelector('[data-attente-ecran="journee"][data-attente="pret"], [data-attente-ecran="journee"][data-attente="plafond"]')) J.utile = t;
     if (J.chiffres == null && document.querySelector('[data-v2-chiffres="lu"], [data-vendu-mois]:not([data-vendu-mois=""])')) J.chiffres = t;
+    // (28 nov., vitesse-2) Ce que l'écran d'Aujourd'hui attend encore (`data-attente-manque`), daté : qui retient l'écran
+    // utile ; et, données là mais écran vrai encore caché, les briques d'attente de son premier écran (`MANQUES=1`).
+    if (J.utile == null) {
+      const e = document.querySelector('[data-attente-ecran="journee"]');
+      const m = e ? (e.getAttribute('data-attente') || '') + ':' + (e.getAttribute('data-attente-manque') || '') : '';
+      if (!J.manques) J.manques = [];
+      if (m && (!J.manques.length || J.manques[J.manques.length - 1][1] !== m)) J.manques.push([t, m]);
+      if (e && /^(instantane|attente):$/.test(m) && !J.briques) {
+        const lire = () => { const h = e.querySelector('.vrm-attente-cache'); if (!h) return []; return [...h.querySelectorAll('.n-os, .vrm-sq-barre')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.width > 0 && r.top < innerHeight && r.bottom > 0; }).slice(0, 6).map((b) => { const ch = []; let x = b; for (let i = 0; x && i < 8; i++, x = x.parentElement) { const d = [...x.attributes].filter((a) => a.name.startsWith('data-')).map((a) => a.name).slice(0, 2).join(','); ch.push(x.tagName.toLowerCase() + (typeof x.className === 'string' && x.className ? '.' + x.className.split(' ')[0] : '') + (d ? '[' + d + ']' : '')); } return ch.join(' < '); }); };
+        J.briques = { t, a: lire() }; setTimeout(() => { J.briques.b = lire(); }, 3000);
+      }
+    }
   };
   // Les chiffres d'Aujourd'hui (« Vendu · mois » suivi d'un montant) : lus dans le texte, toutes les 100 ms.
   const iv = setInterval(() => { if (J.chiffres != null || performance.now() > 30000) return clearInterval(iv);   // (28 nov.) 30 s au plus : un `innerText` de tout <main> toutes les 100 ms pesait sur TOUTES les mesures suivantes quand le texte n'est jamais trouvé
     const m = document.querySelector('main') || document.body; if (m && /Vendu\s*·\s*mois\s*[\d\s\u202f\u00a0]+(,\d+)?\s*€/.test(m.innerText || '')) J.chiffres = Math.round(performance.now()); }, 100);
-  document.addEventListener('DOMContentLoaded', () => { voir(); new MutationObserver(voir).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-v2-chiffres'] }); });
+  document.addEventListener('DOMContentLoaded', () => { voir(); new MutationObserver(voir).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-v2-chiffres', 'data-attente-manque'] }); });
 }
 
 async function preparer(ctx) {
@@ -226,6 +238,7 @@ async function ouvrirApp(ctx, quand) {
     await pg.waitForFunction(pretO, null, { timeout: 120000, polling: 100 }).catch(() => {});
   }
   const J = await pg.evaluate(() => window.__vrmIphone);
+  if (process.env.MANQUES) { const dg = await pg.evaluate(() => window.__vrmDiag || null).catch(() => null); if (dg) console.log('    diag ' + quand + ' : ' + JSON.stringify(dg).slice(0, 3000)); }
   if (profiler && !process.env.PROFIL_COQUE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); }
   if (process.env.JALONS) console.log('  (jalons ' + quand + ' : ' + JSON.stringify(await pg.evaluate(() => ({ marques: performance.getEntriesByType('mark').map((m) => m.name + '@' + Math.round(m.startTime)).slice(0, 40), longues: window.__vrmIphone.longues.slice(0, 40), coque: window.__vrmIphone.coque, chiffres: window.__vrmIphone.chiffres, ressources: performance.getEntriesByType('resource').filter((r) => /\.(js|css)$/.test(r.name)).map((r) => r.name.split('/').pop() + '@' + Math.round(r.startTime) + '-' + Math.round(r.responseEnd)).slice(0, 30) }))) + ')');
   if (process.env.DEBUG) console.log('  (états : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-v2-chiffres],[data-attente-ecran]')].map((e) => (e.getAttribute('data-v2-chiffres') || '') + '/' + (e.getAttribute('data-attente-ecran') || '') + ':' + (e.getAttribute('data-attente') || '')))) + ')');
@@ -234,7 +247,7 @@ async function ouvrirApp(ctx, quand) {
   const sw = await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)).catch(() => false);
   const fichiers = servis.filter((x) => /\.(js|css)$/.test(x.f) && !x.sw);
   const r = {
-    quand, fcp: J.fcp, coque: J.coque, utile: J.utile, chiffres: J.chiffres, mur: Date.now() - t0,
+    quand, fcp: J.fcp, coque: J.coque, utile: J.utile, chiffres: J.chiffres, mur: Date.now() - t0, manques: J.manques || [], briques: J.briques || null,
     jsKo: Math.round(fichiers.reduce((a, x) => a + x.o, 0) / 1024), fichiers: fichiers.length,
     longuesAvantUtile: J.longues.filter(([t]) => J.utile == null || t < J.utile).length,
     longuesMsAvantUtile: J.longues.filter(([t]) => J.utile == null || t < J.utile).reduce((a, [, d]) => a + d, 0),
@@ -409,17 +422,31 @@ async function gestes(pg, cdp) {
   const resumer = (nom, l, cpu) => { const d = l.map((e) => e.d).sort((a, b) => a - b); const r = { geste: nom, interactions: d.length, inp: d.length ? d[d.length - 1] : 0, mediane: d.length ? d[Math.floor(d.length / 2)] : 0, traitementMax: l.reduce((m, e) => Math.max(m, e.p), 0), cpu };
     out.push(r); console.log(`  ${nom.padEnd(30)} INP ${String(r.inp).padStart(4)} ms · médiane ${r.mediane} ms · traitement max ${r.traitementMax} ms · ${r.interactions} interaction(s)${cpu != null ? ' · CPU ' + cpu + ' ms' : ''}`); return r; };
   for (const id of ['annonces', 'ventes', 'achats']) {
+    // (28 nov., vitesse-2) Le champ de l'écran d'avant garde le clavier : le toucher de l'onglet ne changeait pas d'écran
+    // (mesuré : « écran montré : annonces » au moment de taper dans Ventes et Achats — ces lignes mesuraient Annonces).
+    // Le champ quitté d'abord ; l'écran encore pas montré ⇒ ouvert par son adresse (`?tab=`), comme le défilement.
+    await pg.evaluate(() => { try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {} }).catch(() => {});
     await TAP(pg.locator(SEL_ONGLET(CLE(id))).first(), { timeout: 30000 }).catch(() => {});
-    await pg.waitForFunction((x) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === x; }, id, { timeout: 60000 }).catch(() => {});
+    const monte = (x) => { const m = document.querySelector('.vrm-main'); return !!m && m.getAttribute('data-ecran') === x; };
+    if (!(await pg.waitForFunction(monte, id, { timeout: 20000 }).then(() => true, () => false))) {
+      await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+      await pg.waitForFunction(monte, id, { timeout: 60000 }).catch(() => {});
+      await calme(pg, 3000, 60000);
+    }
     await calme(pg, 2000, 30000);
+    if (process.env.MANQUES) console.log('    (écran montré : ' + (await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : '?'; }).catch(() => '?')) + ' ; champs : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('input[type="search"]')].map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') || e.getAttribute('placeholder') || '?', !!e.closest('.vrm-main'), Math.round(r.top), Math.round(r.width)]; })).catch(() => [])) + ')');
     // La recherche de l'écran : le premier champ visible.
     // (jamais celui d'un écran gardé caché, `[data-ecran-cache]` : il garde une boîte, Playwright le dit « visible »)
-    const trouve = await pg.evaluate(() => { for (const x of document.querySelectorAll('[data-banc-champ]')) x.removeAttribute('data-banc-champ'); for (const e of document.querySelectorAll('.vrm-main input[type="search"]')) { if (e.closest('[data-ecran-cache]')) continue; const r = e.getBoundingClientRect(); if (r.width < 20 || r.height < 10 || r.bottom < 0 || r.top > innerHeight) continue; const h = document.elementFromPoint(r.left + Math.min(20, r.width / 2), r.top + r.height / 2); if (!h || !(h === e || e.contains(h) || h.contains(e) || (e.parentElement && e.parentElement.contains(h)))) continue; e.setAttribute('data-banc-champ', ''); return true; } return false; });
+    const trouve = await pg.evaluate(() => { for (const x of document.querySelectorAll('[data-banc-champ]')) x.removeAttribute('data-banc-champ'); for (const e of document.querySelectorAll('.vrm-main input[type="search"]')) { if (e.closest('[data-ecran-cache]')) continue; let r = e.getBoundingClientRect(); if (r.width >= 20 && (r.bottom < 0 || r.top > innerHeight)) { try { e.scrollIntoView({ block: 'center' }); } catch (_) {} r = e.getBoundingClientRect(); } if (r.width < 20 || r.height < 10 || r.bottom < 0 || r.top > innerHeight) continue; const h = document.elementFromPoint(r.left + Math.min(20, r.width / 2), r.top + r.height / 2); if (!h || !(h === e || e.contains(h) || h.contains(e) || (e.parentElement && e.parentElement.contains(h)))) continue; e.setAttribute('data-banc-champ', ''); return e.getAttribute('aria-label') || e.getAttribute('placeholder') || '?'; } return false; });
     const champ = pg.locator('[data-banc-champ]').first();
     if (trouve) {
       await TAP(champ, { timeout: 10000 }).catch(() => {}); await attendre(400);
+      if (process.env.MANQUES) console.log('    (champ : « ' + trouve + ' »)');
       const p0 = await pg.evaluate(() => performance.now());
+      // (28 nov., vitesse-2) `PROFIL_GESTES=<préfixe>` : profil CPU de la frappe (« nike ») dans la recherche de chaque écran.
+      if (process.env.PROFIL_GESTES) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
       const m = await tracer(pg, cdp, async () => { await pg.keyboard.type('nike', { delay: 180 }); }, () => true);
+      if (process.env.PROFIL_GESTES) { await calme(pg, 1000, 15000); const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL_GESTES + '-' + id + '.json', JSON.stringify(agreger(profile), null, 1)); }
       resumer(`${id} · taper « nike »`, (await evtsDepuis(p0)).filter((e) => /^key|^input|^beforeinput/.test(e.n)), m.cpu);
       await calme(pg, 1500, 20000);
       const p1 = await pg.evaluate(() => performance.now());
@@ -590,7 +617,7 @@ async function instantane(ctx) {
     console.log(`${ORDI ? 'Ordinateur 1512 × 945 @2' : 'iPhone 390 × 844 @3'} · CPU ×${CPU} · 4G (150 ms, ${DEBIT * 8 / 1e6} Mbit/s) · ${path.relative(process.cwd(), DIST) || DIST}`);
     // 1) à froid
     const froid = await ouvrirApp(ctx, 'froid');
-    const dire = (r) => console.log(`  ${r.quand.padEnd(9)} 1re peinture ${r.fcp} ms · coque ${r.coque} ms · écran utile ${r.utile} ms · chiffres ${r.chiffres} ms · JS+CSS ${r.jsKo} Ko (${r.fichiers}) · ${r.longuesAvantUtile} tâches longues avant l'écran utile (${r.longuesMsAvantUtile} ms, max ${r.plusLongue}) · tas ${r.memoire.tasMo} Mo · ${r.memoire.noeuds} nœuds${r.erreurs.length ? ' · ERREURS ' + r.erreurs.join(' | ') : ''}`);
+    const dire = (r) => console.log(`  ${r.quand.padEnd(9)} 1re peinture ${r.fcp} ms · coque ${r.coque} ms · écran utile ${r.utile} ms · chiffres ${r.chiffres} ms · JS+CSS ${r.jsKo} Ko (${r.fichiers}) · ${r.longuesAvantUtile} tâches longues avant l'écran utile (${r.longuesMsAvantUtile} ms, max ${r.plusLongue}) · tas ${r.memoire.tasMo} Mo · ${r.memoire.noeuds} nœuds${r.erreurs.length ? ' · ERREURS ' + r.erreurs.join(' | ') : ''}`) || (process.env.MANQUES ? console.log('    attente : ' + r.manques.map(([t, m]) => t + ' ' + m).join(' → ') + (r.briques ? '\n    briques à ' + r.briques.t + ' ms : ' + JSON.stringify(r.briques.a) + '\n    3 s après : ' + JSON.stringify(r.briques.b || null) : '')) : 0);
     dire(froid.r);
     // le service worker a-t-il pris la page ? (il range la coquille à la 1re ouverture)
     await froid.pg.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 30000 }).catch(() => {});
