@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **29 nov. · En attente : design 2 (en-attente-design)** : fiche = photo, N°, prochain geste, état court par site, gestes en boutons, « Pourquoi ? ». `2026-11-29-en-attente.md` §Design 2. Geste : aucun.
 - **29 nov. · Finitions (finitions-29)** : 14 bugs prouvés et corrigés, retours eBay natifs, 7 bancs remis au contrat. `2026-11-29-finitions.md`. Geste : aucun.
-- **29 nov. · En attente 3 (en-attente-3)** : compte bloqué prouvé ⇒ « Reprendre » (N° inchangé, photos d'origine, sans marque) ; débloqué ⇒ « Annonces en double ». `2026-11-29-en-attente.md` §PR 3. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
