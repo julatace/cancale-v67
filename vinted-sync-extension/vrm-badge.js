@@ -3854,9 +3854,12 @@ function vrmVerifVisible(sel) {
     const l = l0.filter((x) => x && !dans.has(String(x.id)));
     if (!l.length && !repubAFinirEtat) return '';
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
+    // UN bouton plein à l'écran : la paire arrêtée de l'atelier d'abord ; sinon la première d'ici (la cachée d'abord).
+    const at = listes.atelier && listes.atelier.paires ? Object.values(listes.atelier.paires) : [];
+    const pleinIci = !at.some((p) => p && p.etape === 'arret');
     const lignes = l.map((x, i) => { const y = toutes.find((z) => String(z.id) === String(x.id)) || {}; const num = x.num || y.num || ''; const t = x.titre || y.titre || '#' + x.id;
       const etat = x.derniere && x.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + x.derniere) }) : TU('rs_arretee_avant');
-      return `<div class="rg6" data-repub-afinir="${esc(x.id)}" data-derniere="${esc(x.derniere || '')}"${x.cachee ? ' data-cachee' : ''}><span><b>${num ? plaque(num) + ' ' : ''}${esc(t)}</b>${x.cachee ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : x.enVol ? `<small>${esc(TU('rs_en_vol'))}</small>` : ''}</span><span>${etiquette5('arret', etat, 'ambre')} <button type="button" class="vu-btn${i === 0 ? ' vu-plein' : ''}" data-repub-reprendre="${esc(x.id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button></span></div>`; }).join('');
+      return `<div class="rg6" data-repub-afinir="${esc(x.id)}" data-derniere="${esc(x.derniere || '')}"${x.cachee ? ' data-cachee' : ''}><span><b>${num ? plaque(num) + ' ' : ''}${esc(t)}</b>${x.cachee ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : x.enVol ? `<small>${esc(TU('rs_en_vol'))}</small>` : ''}</span><span>${etiquette5('arret', etat, 'ambre')} <button type="button" class="vu-btn${i === 0 && pleinIci ? ' vu-plein' : ''}" data-repub-reprendre="${esc(x.id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button></span></div>`; }).join('');
     const st = repubAFinirEtat ? `<p class="note5" role="status" data-repub-afinir-etat="${repubAFinirEtat.ok ? 'ok' : 'ko'}">${esc(repubAFinirEtat.texte)}</p>` : '';
     return `<section class="geste6" data-repub-afinir-liste="${l.length}"><h3>${esc(TU('rs_afinir_titre', { n: l.length }))}</h3><p class="note5">${esc(TU('rs_afinir_note'))}</p>${st}${lignes}</section>`;
   }
@@ -3875,7 +3878,7 @@ function vrmVerifVisible(sel) {
       const voir = et === 'fait' && p && /^\d{4,15}$/.test(String(p.nouvelId || '')) ? ` <a class="vu-btn" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
       // 5.461 (`repubsansrisque`) : l'état en clair — à faire · en cours : étape · en ligne ✓ · arrêtée après : étape (la dernière
       //    PROUVÉE, lue dans le coffre) ; « Reprendre » est LE bouton d'une paire arrêtée (le premier, plein).
-      const etatTxt = et === 'fait' ? TU('rs_en_ligne') : et === 'planifiee' ? TU('g6_e_planifiee') : et === 'cours' ? TU('rs_cours', { e: TU('rs_e_' + etapeEnCours6(live && String(live.modif.id) === String(id) ? live.modif.preuves : null)) })
+      const etatTxt = et === 'fait' ? TU('rs_en_ligne') : et === 'planifiee' ? TU('g6_e_planifiee') : et === 'cours' ? (live && String(live.modif.id) === String(id) ? TU('rs_cours', { e: TU('rs_e_' + etapeEnCours6(live.modif.preuves)) }) : TU('g6_e_cours'))
         : et === 'arret' ? (p && ['coffre', 'brouillon', 'supprimee', 'enligne'].includes(p.derniere) && p.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + p.derniere) }) : TU('rs_arretee_avant')) : TU('rs_a_faire');
       const plein = et === 'arret' && !premierArret ? (premierArret = true) : false;
       return `<div class="rg6${fr ? ' rg6-frise' : ''}" data-atelier-etape="${esc(id)}:${esc(et)}"${p && p.derniere ? ` data-derniere="${esc(p.derniere)}"` : ''}${p && p.cachee ? ' data-cachee' : ''}><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${p && p.cachee && et === 'arret' ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : ''}${p && p.raison ? `<small>${esc(p.raison)}</small>` : ''}</span><span>${etiquette5(et, etatTxt, et === 'arret' ? 'ambre' : '')}${et === 'arret' ? ` <button type="button" class="vu-btn${plein ? ' vu-plein' : ''}" data-atelier-reprendre="${esc(id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button>` : ''}${voir}</span>${fr}</div>`; }).join('');
