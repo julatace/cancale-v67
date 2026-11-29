@@ -488,9 +488,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **29 nov. · Achats plus A+B** : scan Colissimo (n° du bordereau lu, DataMatrix) ; une pastille par endroit ; commandes Vinted figées depuis le 23 nov. (extension). `2026-11-29-achats-plus.md`. Geste : aucun.
 - **29 nov. · Parcours, recherche par code, retours par compte (parcours-recherche)** : ligne de temps + dépôt prouvé par le transporteur, journal de l'extension ; coller un suivi/code/transaction/SKU/N° ouvre SON objet (égalité exacte) ; Statistiques : retours et litiges par compte. `2026-11-29-parcours-recherche.md`. Geste : aucun.
-- **29 nov. · Affiliation auditée (affiliation-29)** : parrainage OUVERT en prod sans la 049 ⇒ la facture d'un filleul était acquittée et ses 20 % perdus ; désormais 503 (Stripe la garde 3 j, renvoyable), le geste dit à Julien. `2026-11-29-affiliation.md`. Geste : passer la 049, ajouter `invoice.created` + remboursements au webhook Stripe.
-- **29 nov. · Favoris 5.459.2** : « Tout arrêter » posé ⇒ « Reprendre et envoyer » sur la rangée. Geste : installer 5.459.2.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
