@@ -380,12 +380,12 @@
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:not(:has(.n-tt-ordi)) { display: grid !important; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr) !important; column-gap: 20px !important; row-gap: 0 !important; align-items: start !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] > * { grid-column: 1 / -1 !important; min-width: 0 !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] > .vrm-achats-retirer-repli[data-retirer-repli="ouvert"] { grid-column: 1 !important; grid-row: 4 / 40 !important; }
-  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:has(> .vrm-achats-retirer-repli[data-retirer-repli="ouvert"]) > .vrm-achats-retirer-repli ~ * { grid-column: 2 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"][data-vrm-d52]:not(._) > .vrm-achats-retirer-repli ~ * { grid-column: 2 !important; }
   /* (22 nov., style-clarte — « Achats : en-tête vide à droite ») « À régler » passe AU-DESSUS des deux colonnes (rangée 3) ; les codes
      (gauche) et les achats (droite) commencent ensemble, rangée 4 — avant, « À régler » tombait sous la colonne des codes et
      repoussait les achats 500 px plus bas, laissant le haut droit vide. */
-  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:has(> .vrm-achats-retirer-repli[data-retirer-repli="ouvert"]) > [data-v2-regler] { grid-column: 1 / -1 !important; grid-row: 3 !important; }
-  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:has(> .vrm-achats-retirer-repli[data-retirer-repli="ouvert"]) > .vrm-achats-retirer-repli ~ .vrm-market-space { grid-row: 4 / 40 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"][data-vrm-d52]:not(._) > [data-v2-regler] { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"][data-vrm-d52]:not(._) > .vrm-achats-retirer-repli ~ .vrm-market-space { grid-row: 4 / 40 !important; }
   /* La colonne des codes est étroite : la ligne d'un colis passe sur deux étages (le texte et le code ; puis les gestes). */
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-rang { display: flex !important; flex-wrap: wrap !important; row-gap: 10px !important; column-gap: 10px !important; align-items: center !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-ouvrir { flex: 1 1 100% !important; min-width: 0 !important; }
@@ -394,9 +394,9 @@
   /* (26 nov., zero-rouge-bancs) Sans la colonne étroite — Achats au tableau d'ordinateur (`.n-tt-ordi`) : « À retirer » prend
      toute la largeur (1 180 px) — la ligne reste sur UN étage, « J'ai retiré » à DROITE de la ligne (banc colis-retirer-propre,
      « ouvrir et retrait restent côte à côte » : il tombait dessous, sous une ligne de 1 150 px). */
-  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:has(.n-tt-ordi) .vrm-rpf-rang { flex-wrap: nowrap !important; }
-  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:has(.n-tt-ordi) .vrm-rpf-ouvrir { flex: 1 1 0 !important; }
-  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"]:has(.n-tt-ordi) .vrm-rpf-rang > .vrm-rpf-retire { flex: 0 0 auto !important; }
+  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"][data-vrm-d53] .vrm-rpf-rang { flex-wrap: nowrap !important; }
+  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"][data-vrm-d53] .vrm-rpf-ouvrir { flex: 1 1 0 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"][data-vrm-d53] .vrm-rpf-rang > .vrm-rpf-retire { flex: 0 0 auto !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-code-gros.sb-plaque--grande { display: flex !important; gap: 6px !important; letter-spacing: 0 !important; min-height: 62px !important; margin: 6px 0 4px !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-code-gros .va-c {
     width: 44px !important; height: 62px !important; border-radius: 12px !important; display: grid !important; place-items: center !important; background: #FFFFFF !important;

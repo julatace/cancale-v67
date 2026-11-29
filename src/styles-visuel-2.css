@@ -48,7 +48,7 @@ html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete .vrm-rpf-adr {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete .vrm-rpf-transp .vrm-transporteur { font-size: var(--vrm-t13); }
-html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete:not(:has(.vrm-rpf-transp)) .vrm-rpf-adr { grid-column: 1 / -1; }
+html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete:not([data-vrm-d101]) .vrm-rpf-adr { grid-column: 1 / -1; }
 
 /* Une ligne de colis : la photo plus grande (56 px), le NOM DE L'ARTICLE garde la
    place (deux lignes au plus), les gestes passent dessous, alignés sur le texte.
@@ -273,7 +273,9 @@ html body .vrm-app-shell .vrm-main .vrm-lbc-tete { margin-bottom: 4px !important
 html body .vrm-app-shell .vrm-main .vrm-lbc-tete > button { border: 0 !important; background: transparent !important; color: var(--vrm-muted) !important; font-size: var(--vrm-t13) !important; min-height: 44px; }
 /* « À faire sur Leboncoin » : le groupe de Réglages d'eBay (icône par geste, filets décalés). */
 html body .vrm-app-shell .vrm-main :is([data-lbc-conseils], .vrm-card:has(> [data-lbc-conseil]), div:has(> [data-lbc-conseil])) { border: 0 !important; box-shadow: none !important; border-radius: var(--vrm-r-carte) !important; padding: 14px 16px 6px !important; }
-html body .vrm-app-shell .vrm-main div:has(> [data-lbc-conseil]) > div:first-child { font-size: var(--vrm-t15) !important; font-weight: 600 !important; letter-spacing: -.01em; }
+/* (29 nov., vitesse-3) Sans `:has()` NON-SUJET (scripts/alleger-has.cjs, en-tête) : le même 1er enfant (lui-même [data-lbc-conseil],
+   ou un frère qui le suit l'est), même spécificité. */
+html body .vrm-app-shell .vrm-main div > div:first-child:is([data-lbc-conseil], :has(~ [data-lbc-conseil])) { font-size: var(--vrm-t15) !important; font-weight: 600 !important; letter-spacing: -.01em; }
 html body .vrm-app-shell .vrm-main [data-lbc-conseil] { gap: 12px !important; min-height: 56px; padding: 8px 0 !important; position: relative; border-top: 0 !important; }
 html body .vrm-app-shell .vrm-main [data-lbc-conseil] + [data-lbc-conseil]::before { content: ''; position: absolute; top: 0; left: 42px; right: 0; height: .5px; background: var(--vrm-line); }
 html body .vrm-app-shell .vrm-main [data-lbc-conseil] > span:nth-child(2) { font-size: var(--vrm-t15) !important; }
