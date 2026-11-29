@@ -35257,7 +35257,10 @@ function AppCoeur() {
     // (19 nov., « VRM natif ») Ventes : l'écran natif porte son grand titre, sa recherche, son filtre et ses listes ; la tête,
     // les filtres et les cartes d'avant ne sont plus rendus autour (la liste d'avant ne reste que sous « Terminées »).
     const natifV = VENTES_NATIF && t === 'ventes' && !baseKO && site !== 'leboncoin' && (!sous || sec === 'ventes');
-    const titreDansCoque = ECRANS_NATIFS.has(t) && !ordi;
+    // (29 nov., finitions-29 — vu en capture) La coque pose le grand titre d'un écran natif AUSSI à l'ordinateur
+    // (`TetePage grandTitre={natif || …}`) : Ventes · eBay (À traiter, Offres…) à 1512 écrivait « Ventes » deux fois, la date
+    // entre les deux. Une seule règle, celle de la coque.
+    const titreDansCoque = ECRANS_NATIFS.has(t);
     // (20 nov., « les mêmes dispositions sur toutes les plateformes ») Ventes · Leboncoin : le MÊME segment que Ventes · Vinted
     // (À envoyer · En route · Terminées, `ongletColis`) ; la liste des ventes d'avant n'est que sous « Terminées ».
     const lbcNatif = t === 'ventes' && site === 'leboncoin' && !baseKO;
