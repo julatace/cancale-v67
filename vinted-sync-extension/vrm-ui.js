@@ -211,7 +211,7 @@
     g6_verifie_accepter: { fr: "J’ai vérifié, accepter", en: "I checked, accept", es: "Lo he comprobado, aceptar", it: "Ho verificato, accetta", de: "Geprüft, annehmen" },
     g6_accepte_ok: { fr: "Offre acceptée.", en: "Offer accepted.", es: "Oferta aceptada.", it: "Offerta accettata.", de: "Angebot angenommen." },
     // 5.463 (`accepteroffre`) : la carte d'offre de la Messagerie — « Accepter vend la paire à X € », −N %, prix mini, garde du prix.
-    g6_accepter_vend: { fr: "Accepter vend la paire à {p}.", en: "Accepting sells the item for {p}.", es: "Aceptar vende el artículo por {p}.", it: "Accettare vende l’articolo a {p}.", de: "Annehmen verkauft den Artikel für {p}." },
+    g6_accepter_vend: { fr: "Accepter vend l’article à {p}.", en: "Accepting sells the item for {p}.", es: "Aceptar vende el artículo por {p}.", it: "Accettare vende l’articolo a {p}.", de: "Annehmen verkauft den Artikel für {p}." },
     g6_sous_prix: { fr: "−{n} % sous {p}", en: "−{n}% under {p}", es: "−{n} % bajo {p}", it: "−{n}% sotto {p}", de: "−{n} % unter {p}" },
     g6_mini: { fr: "ton mini {p}", en: "your minimum {p}", es: "tu mínimo {p}", it: "il tuo minimo {p}", de: "dein Minimum {p}" },
     g6_garde_q: { fr: "Sous ton plancher ({pl}) : accepter quand même à {p} ?", en: "Below your floor ({pl}): accept anyway at {p}?", es: "Por debajo de tu mínimo ({pl}): ¿aceptar igualmente a {p}?", it: "Sotto il tuo minimo ({pl}): accettare comunque a {p}?", de: "Unter deinem Minimum ({pl}): trotzdem für {p} annehmen?" },
