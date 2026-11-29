@@ -147,7 +147,10 @@ const FORMES_SEULES = [
   { forme: 'mondialrelay', re: /^\d{8}$/, tr: () => 'mondialrelay' },
   // MESURÉS sans transporteur certain : 12, 14, 15, 16 chiffres (Vinted Go, Chronopost Pickup, DPD,
   // SEUR, BRT).
-  { forme: 'chiffres', re: /^(?:\d{12}|\d{14}|\d{15}|\d{16})$/, tr: () => null },
+  // (29 nov., lot achats-plus) + 11 chiffres (GLS, Colissimo « 11 à 15 chiffres » des étiquettes à l'international) : un
+  // n° tout en chiffres n'est JAMAIS rattaché à un transporteur, il ne répond qu'à un n° rangé ÉGAL (13 chiffres reste
+  // la boîte, EAN-13 : jamais un n° de suivi).
+  { forme: 'chiffres', re: /^(?:\d{11}|\d{12}|\d{14}|\d{15}|\d{16})$/, tr: () => null },
   // MESURÉS chez Chronopost : 14 chiffres + 1 lettre ; 2 lettres + 12 chiffres + 1 lettre (lien Leboncoin).
   { forme: 'chrono-15', re: /^(?:\d{14}[A-Z]|[A-Z]{2}\d{12}[A-Z])$/, tr: () => 'chronopost' },
 ];
@@ -200,26 +203,64 @@ export function lireCodeColis(brut) {
     return null;
   }
   // Au-delà : seulement des lettres et des chiffres (espaces, tirets et points d'une saisie à la main
-  // ôtés). Un autre signe (« % » d'un GeoLabel mal lu, « / », « : »…) ⇒ pas reconnu, jamais « nettoyé ».
+  // ôtés). Un autre signe (« % » d'un GeoLabel mal lu, « / », « : »…) n'est jamais « nettoyé » en un n° : seul un
+  // CODE LONG (2D, plus bas) est fouillé, champ par champ, pour une forme DISTINCTIVE.
   const s = compact.replace(/[-.]/g, '');
-  if (!/^[A-Z0-9]+$/.test(s)) return null;
-  // 4. MONDIAL RELAY (et InPost, Vinted sur son réseau) : Code 128 (ou ITF) de 26 chiffres (spécification
-  //    des étiquettes Mondial Relay v2.4 : 26 caractères, 2 de marque en tête) ; le n° d'expédition imprimé
-  //    = chiffres 3 à 10 (MESURÉ : bordereaux InPost « 56… » et Vinted « 55… », le n° de l'e-mail).
-  //    (17 nov., lot scan-bordereau-vente) MESURÉ sur son bordereau Mondial Relay du 16 nov. : « 55… » aussi
-  //    (l'e-mail et l'étiquette disent Mondial Relay) — « 55 » n'est pas « Vinted Go ». Le n° est celui de Mondial Relay.
-  if (/^\d{26}$/.test(s)) return resultat('mondialrelay', s.slice(2, 10), 'mr26');
-  // 5. LE N° SEUL.
-  const f = formeSeule(s);
-  if (f) return resultat(f.transporteur, s, f.forme);
-  // 6. UN S10 POSÉ DANS UN CODE PLUS LONG (étiquette Chronopost : forme du code pas mesurée) : retenu
-  //    seulement s'il y en a UN, clé de contrôle vérifiée. Deux, ou une clé fausse ⇒ rien.
-  if (s.length > 13 && s.length <= 64) {
-    const trouves = new Set();
-    for (let i = 0; i + 13 <= s.length; i++) { const x = s.slice(i, i + 13); if (/^[A-Z]{2}\d{9}[A-Z]{2}$/.test(x) && s10Valide(x)) trouves.add(x); }
-    if (trouves.size === 1) { const [x] = [...trouves]; return resultat(transporteurS10(x), x, 's10-dans-code'); }
+  if (/^[A-Z0-9]+$/.test(s)) {
+    // 4. MONDIAL RELAY (et InPost, Vinted sur son réseau) : Code 128 (ou ITF) de 26 chiffres (spécification
+    //    des étiquettes Mondial Relay v2.4 : 26 caractères, 2 de marque en tête) ; le n° d'expédition imprimé
+    //    = chiffres 3 à 10 (MESURÉ : bordereaux InPost « 56… » et Vinted « 55… », le n° de l'e-mail).
+    //    (17 nov., lot scan-bordereau-vente) MESURÉ sur son bordereau Mondial Relay du 16 nov. : « 55… » aussi
+    //    (l'e-mail et l'étiquette disent Mondial Relay) — « 55 » n'est pas « Vinted Go ». Le n° est celui de Mondial Relay.
+    if (/^\d{26}$/.test(s)) return resultat('mondialrelay', s.slice(2, 10), 'mr26');
+    // 5. LE N° SEUL.
+    const f = formeSeule(s);
+    if (f) return resultat(f.transporteur, s, f.forme);
   }
-  return null;
+  // 6. (29 nov., lot achats-plus — « le scan n'a pas marché sur un colis Colissimo ») UN CODE LONG : le DataMatrix
+  //    d'une étiquette Colissimo / La Poste, Chronopost, DPD, GLS… porte le n° de suivi AU MILIEU d'une chaîne plus
+  //    longue (adresse, poids, champs séparés par GS, « | », espaces). Avant : un S10 seulement, et seulement dans une
+  //    chaîne de lettres et chiffres SANS séparateur — le DataMatrix Colissimo n'était jamais lu. Maintenant : chaque
+  //    n° d'une forme DISTINCTIVE posé dans le code — S10 à clé juste, ID13 Colissimo (ancré sur SA lettre : un seul
+  //    début possible), UPS « 1Z », Vinted Go « VGS » — est un CANDIDAT ; le code désigne CES n° et rien d'autre
+  //    (`candidats`), chacun ne répond qu'à un n° rangé ÉGAL (`suiviCorrespond`). Un champ de chiffres seuls ne se
+  //    devine jamais (8 chiffres d'un code postal…). UN candidat ⇒ lui ; deux ou plus ⇒ rien.
+  return dansCodeLong(texte);
+}
+
+// Les n° de forme distinctive posés dans un code long (lettres et chiffres, séparateurs quelconques).
+const RE_DANS = [
+  ['colissimo', /(?=([6-9][A-Z]\d{11}))/g, () => 'colissimo'],
+  ['s10', /(?=([A-Z]{2}\d{9}[A-Z]{2}))/g, (n) => transporteurS10(n)],
+  ['ups', /(?=(1Z[0-9A-Z]{16}))/g, () => 'ups'],
+  ['vinted-vgs', /(?=(VGS\d{13}))/g, () => 'vinted'],
+];
+export function candidatsDansCode(texte) {
+  const brut = String(texte == null ? '' : texte).toUpperCase();
+  if (brut.length < 14 || brut.length > 600) return [];
+  // Champ par champ (un séparateur ne colle jamais deux champs en un faux n°), puis le champ entier.
+  const champs = brut.split(/[^A-Z0-9]+/).filter((c) => c.length >= 13);
+  const vus = new Map();
+  for (const c of champs) {
+    for (const [forme, re, tr] of RE_DANS) {
+      re.lastIndex = 0;
+      for (const m of c.matchAll(re)) {
+        const n = m[1];
+        if (forme === 's10' && !s10Valide(n)) continue;
+        // ID13 Colissimo : sa lettre est à une place fixe — un chiffre de 6 à 9 juste avant, 11 chiffres juste après.
+        // La lettre précédée d'une AUTRE lettre (« FR6… ») reste un début valable : le n° commence au chiffre.
+        if (!vus.has(n)) vus.set(n, { forme, transporteur: tr(n) });
+      }
+    }
+  }
+  return [...vus].map(([suivi, v]) => ({ suivi, ...v }));
+}
+function dansCodeLong(texte) {
+  const L = candidatsDansCode(texte);
+  // UN seul n° distinctif dans le code ⇒ lui ; deux ou plus ⇒ rien (jamais « le premier »).
+  if (L.length !== 1) return null;
+  const [p] = L;
+  return resultat(p.transporteur, p.suivi, p.forme === 's10' ? 's10-dans-code' : 'dans-code-' + p.forme);
 }
 
 // Le n° d'un enregistrement porte-t-il CE qui a été lu ? Égalité exacte ; l'ID13 Colissimo

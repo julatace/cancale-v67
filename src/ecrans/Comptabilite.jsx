@@ -20148,7 +20148,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const e = effEntry(o) || {};
     const aFaire = aExpedier(o) && !isShipDone(o);
     const etat = aExpedier(o) ? (isShipDone(o) ? tr('scan.r.etat.colisFait') : b ? tr('scan.r.etat.aExpedierPret') : tr('scan.r.etat.aExpedier')) : ((venteStage(o) || {}).label || '');
-    return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [b && b.suivi, b && b.suiviPdf].filter(Boolean), titre: o.title || '', num: (b ? numForBord(b) : '') || e.numero || '', photo: orderPhoto(o) || null,
+    // (29 nov., lot achats-plus) + le n° lu sur SON étiquette par la règle du PDF (`vrm_bord_transporteurs`, ou l'étiquette
+    // ouverte ici) : un bordereau Colissimo dont l'e-mail ne portait pas le n° (« N° de suivi :* 6B… ») se retrouve au scan.
+    const et = pdfEtiquettesParTx(), sEt = et && et[tx] && et[tx].s ? et[tx].s : '';
+    return { sorte: 'vente', site: 'vinted', cle: 'v:' + tx, suivis: [...new Set([b && b.suivi, b && b.suiviPdf, sEt].filter(Boolean))], titre: o.title || '', num: (b ? numForBord(b) : '') || e.numero || '', photo: orderPhoto(o) || null,
       taille: (e.taille ? String(e.taille) : '') || String(o.size_title || o.size || ''), compte: o && o._acc && typeof o._acc === 'object' ? accName(o._acc) : '', etat, aFaire, lien: `?tab=ventes&site=vinted&cible=vente&tx=${encodeURIComponent(tx)}` };
   };
   // Les étiquettes candidates : d'abord les ventes à expédier, puis les plus récentes (21 jours) ; une étiquette

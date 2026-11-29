@@ -92,7 +92,11 @@ export function reconnaitre(brut, { enregistrements = [], regles = null, camera 
     if (un && !par.includes(sorte)) par.push(sorte);
   };
   // 1. Le n° de suivi (égalité exacte, src/scanColis.js).
+  // (29 nov., lot achats-plus) Un code d'une forme que VRM ne sait pas nommer (Relais Colis, GLS, un réseau
+  // étranger…) ÉGAL, en entier, à un n° de suivi RANGÉ est ce colis : une identité exacte (§5), jamais un début, jamais
+  // un morceau. 8 signes au moins ; une boîte (EAN-13 / UPC-A à clé GS1 juste) n'en est jamais un.
   if (lu0) { const r = retrouverParSuivi(lu0, L.filter((e) => e.sorte !== 'paire')); if (r.etat === 'un') ajoute('suivi', [r.trouve]); else if (r.etat === 'plusieurs') ajoute('suivi', r.trouves); }
+  else if (n.length >= 8 && n.length <= 40 && !estEanBoite(texte)) { const r = retrouverParSuivi({ ...brutLu, forme: 'suivi-exact' }, L.filter((e) => e.sorte !== 'paire')); if (r.etat === 'un') ajoute('suivi', [r.trouve]); else if (r.etat === 'plusieurs') ajoute('suivi', r.trouves); }
   // 2. Le n° de transaction : la clé de SA vente ou de SON achat, à l'égalité.
   if (/^\d{9,13}$/.test(n)) ajoute('transaction', L.filter((e) => (e.sorte === 'vente' && String(e.cle) === 'v:' + n) || (e.sorte === 'achat' && String(e.cle) === 'a:' + n)));
   // 3. Le code de retrait : le code ENTIER d'un colis (un achat ou un colis à retirer), à l'égalité.
