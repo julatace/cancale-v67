@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════
-//  BANC « REPUBLIER SANS RISQUE » (29 nov., ext. 5.461.0, `repubsansrisque`) — le VRAI vrm-badge.js + vrm-ui.js sur une
+//  BANC « REPUBLIER SANS RISQUE » (29 nov., ext. 5.464.0, `repubsansrisque`) — le VRAI vrm-badge.js + vrm-ui.js sur une
 //  fausse page vinted.fr ; le faux `chrome` répond avec les FORMES de background.js (`carteListes` : `atelier`,
 //  `repubAFinir`). Données INVENTÉES. 390 × 844 au doigt (Orion), 390 sombre, 1512. On juge :
 //   A. l'atelier : chaque paire dit son état en clair — « En ligne ✓ », « En cours : brouillon », « Arrêtée après :
@@ -35,7 +35,7 @@ const listes = () => ({ ok: true, plateforme: 'vinted', compte: { id: '111', nom
   annonces: { lu: T0 - 20 * MIN, aConfirmer: false, total: ANN.length, liste: ANN, toutes: ANN, nTous: ANN.length, statuts: { en_vente: 5, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 } },
   automatisations: { cadence: { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60 } }, notifications: { vu: T0, liste: [] }, ventes: { lu: T0 - 10 * MIN, total: 0, liste: [] }, messages: { lu: T0 - 5 * MIN, liste: [] }, autres: null,
   atelier: ATELIER, repubAFinir: [A_FINIR[1], A_FINIR[0]] });
-const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.461.0', code: '5.461.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
+const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.464.0', code: '5.464.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'shop_sophie', choix: 'oui', jauge: { h: 12, maxH: 50, j: 40, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 3 * MIN } };
 // L'action en cours (la paire 7000002 au brouillon) : ce que l'écran plein publie (`modif.preuves`).
 const ACTION = { v: 1, maj: T0, actif: true, enCours: true, sorte: 'republier', uid: '111', item: { id: '7000002' }, modif: { id: '7000002', sorte: 'republier', preuves: { coffre: T0 - MIN } } };

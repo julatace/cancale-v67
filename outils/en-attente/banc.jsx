@@ -28,9 +28,12 @@ const store = {
   vrm_fiches_neuves: V === 'vide' ? {} : Object.fromEntries([
     fiche(0), fiche(1, { posteAt: new Date(T0).toISOString(), prix: 45, empreintes: [EMP] }), fiche(2, { posteAt: new Date(T0).toISOString(), lien: { itemId: '5123456789' } }), fiche(3, { marquees: true }), fiche(4), fiche(5, { posteAt: new Date(T0).toISOString() }),
     // N°220 : en ligne sur Leboncoin et Vestiaire par SES liens collés (dans les listes lues) — reconnu.
+    // (en-attente-3) N°240 : reprise d'une annonce du compte 9100001 (débloqué depuis), déjà en ligne ailleurs (5300000009).
+    fiche(7, { numero: '240', titre: 'Jordan 1 Mid gris T44', reprise: { uid: '9100001', itemId: '5300000001', at: new Date(T0).toISOString() }, photosOrigine: [photo(7)] }),
     fiche(6, { posteAt: new Date(T0).toISOString(), lienLbc: { adId: '2900000001', at: new Date(T0).toISOString() }, lienVc: { productId: '41234567', at: new Date(T0).toISOString() } }),
   ].map((f) => [f.id, f])),
-  vinted_annonce_numeros: V === 'vide' ? {} : { '5100000001': { numero: '217', enAttente: { fiche: 'e3banc', par: 'marque', at: new Date().toISOString() } } },
+  vinted_annonce_numeros: V === 'vide' ? {} : { '5100000001': { numero: '217', enAttente: { fiche: 'e3banc', par: 'marque', at: new Date().toISOString() } },
+    '5300000001': { numero: '240' }, '5300000009': { numero: '240', recreeDe: '5300000001' }, '5400000001': { numero: '230' }, '5400000002': { numero: '231' } },
   vinted_sale_overrides: {}, vrm_lbc_liens: { '2900000001': '220' }, vrm_en_attente_reponses: {}, vrm_marquer_photos: { actif: false },
   vrm_vc_liens: { '41234567': { numero: '220', item: '', de: '', at: new Date(T0).toISOString(), ecrit: null } }, vrm_vc_numeros: { '47777777': { numero: '230' } },
 };
@@ -42,7 +45,15 @@ const deps = {
   // (29 nov., en-attente-2) Les lectures des autres sites et le geste eBay, INVENTÉS : rien ne sort de la page.
   lireSitesEA: async () => ({ leboncoin: { ids: new Set(['2900000001']), titres: {} }, vestiaire: { ids: new Set(['41234567', '47777777']), titres: { '47777777': 'Nike Air Max 90 blanc · Vestiaire' } },
     ebay: new Set(), empreintes: { leboncoin: {}, vestiaire: { '47777777': { p0: EMP } } } }),
-  lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }, { uid: '9100002', nom: 'sneakers-de-la-gare-du-nord-tres-long' }],
+  lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }, { uid: '9100002', nom: 'sneakers-de-la-gare-du-nord-tres-long' }, { uid: '9100003', nom: 'paires.du.sud' }],
+  // (en-attente-3) 9100003 BLOQUÉ (prouvé), 9100001 relu ACTIF ; leurs dressings INVENTÉS.
+  useComptesBloques: () => ({ etats: { '9100003': { etat: 'banni', at: new Date(T0).toISOString() }, '9100001': { etat: 'actif', at: new Date().toISOString() } }, bloques: new Set(['9100003']) }),
+  lireAnnoncesCompteEA: async (uid) => uid === '9100003'
+    ? { presentes: [{ id: '5400000001', title: 'Nike Dunk Low panda T42', price: '65.0', photo: 'https://images1.vinted.net/t/banc-a.jpeg' }, { id: '5400000002', title: 'Salomon XT-6 noir T43', price: '120.0', photo: 'https://images1.vinted.net/t/banc-b.jpeg' }, { id: '5400000003', title: 'Converse Chuck 70 T41', price: '45.0', photo: '' }],
+        pages: { '5400000001': { description: 'Portées deux fois', photos: ['https://images1.vinted.net/t/banc-a.jpeg', 'https://images1.vinted.net/t/banc-a2.jpeg'] } } }
+    : { presentes: [{ id: '5300000001', title: 'Jordan 1 Mid gris T44', price: '90.0', photo: '' }], pages: null },
+  reprendreAnnoncesEnAttente: (fiches) => { window.__reprise = fiches; store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, ...Object.fromEntries(fiches.map((f) => [f.id, f])) }; return { ok: true, n: fiches.length }; },
+  ouvrirPanneau: (o) => { window.__panneau = o; return true; },
   photosDeFiche: async () => [photo(1), photo(2)],
   appelEbay: async (c) => { window.__ebay = [...(window.__ebay || []), c.action]; return { code: 200, j: { ok: true, url: 'https://i.ebayimg.com/images/g/banc' + (window.__ebay.length) + '/s-l1600.jpg' } }; },
   preparerBrouillonEbay: async (p, o) => { window.__brouillon = { p, o }; return { accepte: true, brouillonId: 'b-banc', manque: ['la catégorie'] }; },

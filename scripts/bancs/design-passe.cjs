@@ -8,10 +8,11 @@ require('./_porte-banc.cjs');
 //  `docs/design/DESIGN.md`) est en ligne ; ce banc juge, sur l'app RENDUE, ce qui
 //  restait hors de lui (récit : docs/passation/2026-11-14-design-passe.md) :
 //
-//    A. cibles : tout bouton visible fait 44 px au doigt (390 tactile) et 36 px à la
+//    ⚠️ (29 nov.) Le contrat jugé est « VRM natif » (NATIF.md §1) — voir `mesurer` ; A–E ci-dessous en sont la forme d'avant.
+//    A. cibles : tout bouton visible fait 44 px au doigt (390 tactile) et 32 px à la
 //       souris (1512) — hauteur RENDUE (getBoundingClientRect) ;
-//    B. graisses : 400 · 600 · 700 seulement (graisse CALCULÉE de chaque texte) ;
-//    C. tailles : l'échelle du système (11 · 12 · 13 · 15 · 17 · 20 · 28 · 34 · 40 · 44, et l'affiche 48 · 56 · 64) ;
+//    B. graisses : 400 · 500 · 600 · 700 seulement (graisse CALCULÉE de chaque texte) ;
+//    C. tailles : l'échelle natif (10,5 · 12 · 13 · 14 · 15 · 17 · 22 · 28 · 30 · 48) ;
 //       un texte de 0 px (une phrase repliée derrière son « ? ») ne se voit pas : pas jugé ;
 //    D. gris : un texte gris est LE gris du système (#6E6E73 · #98989D la nuit), jamais
 //       un gris écrit à la main (#8E8E93, #999, rgba(0,0,0,.5)…) — couleur CALCULÉE ;
@@ -151,13 +152,21 @@ const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 25
 
 // ── La mesure, DANS la page : tout ce qui est rendu sous les racines voulues. ──
 function mesurer({ tactile, sombre, racines, ciblesEnPlus = '' }) {
-  const seuil = tactile ? 44 : 36;
-  // (14 nov., §4 Atelier) + l'AFFICHE : le chiffre d'un écran en 48, 56 ou 64 (`--d-t-affiche-*`, styles-systeme.css §4).
-  const ECHELLE = [11, 12, 13, 15, 17, 20, 28, 34, 40, 44, 48, 56, 64];
-  // (14 nov., Studio bleu clair — docs/design/studio-bleu-clair.md §4) L'échelle du STUDIO : libellés 10,5 · 11,5 · 12,5 · 14 ·
-  // 16 · 18 ; l'affiche (Urbanist) 19 · 21 · 22 · 24 · 26 · 27 · 32 · 38 · 42 · 56 · 68 · 72 · 88 · 96 · 104 ; l'euro remonté (0,44 / 0,56 / 0,68 em).
-  const ECHELLE_STUDIO = [10.5, 11.5, 12.5, 14, 16, 18, 19, 21, 22, 24, 26, 27, 32, 38, 42, 68, 72, 88, 96, 104];
-  const studioTexte = (el, cs) => /Urbanist VRM|Inter VRM/.test(cs.fontFamily) || !!el.closest('[class*="sb-"]');
+  // ⚠️ (29 nov., finitions-29) LE CONTRAT JUGÉ EST « VRM NATIF » (docs/design/NATIF.md §1, « le SEUL design » depuis le
+  // 19 nov., CLAUDE.md §3 « Palette »), comme `boutons-inventaire` l'a fait le 28 nov. (passation 2026-11-28-boutons-donnees.md).
+  // Avant : l'échelle du « système » du 14 nov. (11 · 13 · 15 · 17 · 20 · 28 · 34…), 400/600/700, LE gris #6E6E73 / #98989D et
+  // le fond du « Studio bleu clair » — tous remplacés : chaque texte natif (14/500 d'un contrôle, #62676F) était un défaut
+  // (5 225 « défauts » sur origin/main, presque tous des textes CONFORMES au contrat).
+  //   A. cible : 44 au doigt ; 32 à la souris (le bouton `compact` de NATIF.md : « 32 de haut à la SOURIS ») ;
+  //   B. graisses 400 · 500 (un contrôle, un en-tête de groupe, un onglet) · 600 · 700 ;
+  //   C. tailles 10,5 (onglet) · 12 · 13 · 14 · 15 · 17 · 22 · 28 (grand titre au téléphone, 23 nov.) · 30 · 48 (affiche) ;
+  //   D. gris : un texte neutre est une ENCRE du contrat (`--n-encre`, `--n-texte`, `--n-encre-2`, `--n-sur-plein`…),
+  //      lue dans les jetons RENDUS (clair ou sombre), jamais un gris écrit à la main ;
+  //   E. le fond sous tout : `--n-fond`.
+  const seuil = tactile ? 44 : 32;
+  const ECHELLE = [10.5, 12, 13, 14, 15, 17, 22, 28, 30, 48];
+  const ECHELLE_STUDIO = [];
+  const studioTexte = () => false;
   const out = { cibles: [], graisses: [], tailles: [], gris: [], contraste: [], coupes: [], hyphens: [], rognes: [], mfa: [], violet: [], chrono: [], nTextes: 0, nCibles: 0 };
   const roots = [...new Set(racines.flatMap((s) => [...document.querySelectorAll(s)]))].filter((r) => !roots0(r));
   function roots0(r) { return racines.some((s) => r.parentElement && r.parentElement.closest(s)); }
@@ -188,8 +197,12 @@ function mesurer({ tactile, sombre, racines, ciblesEnPlus = '' }) {
   // Les gris PERMIS (un texte) : l'encre, LE gris, le glyphe, le blanc, le noir, le fond (texte sur encre).
   // (14 nov., passe 2) Un texte posé sur une surface SOMBRE (le panneau de marque de la connexion, au jour) se lit
   // avec la palette de la nuit : c'est le fond effectif qui choisit, pas seulement le thème de l'app.
-  const PERMIS_NUIT = new Set(['#F5F5F7', '#98989D', '#5A5A5E', '#FFFFFF', '#000000', '#1C1C1E', '#1D1D1F', '#F2F2F7', '#2C2C2E', '#EAF2FB']);
-  const PERMIS_JOUR = new Set(['#1D1D1F', '#6E6E73', '#AEAEB2', '#FFFFFF', '#000000', '#F2F2F7', '#F5F5F7', '#1C1C1E']);
+  // (29 nov.) Les encres PERMISES = les jetons natifs RENDUS (le thème courant les a déjà résolus) + blanc et noir purs.
+  const jeton = (v) => { const e = document.createElement('span'); e.style.cssText = `position:fixed;left:-99px;color:var(${v})`; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
+  const ENCRES = ['--n-encre', '--n-texte', '--n-encre-2', '--n-encre-3', '--n-sur-plein', '--n-plein', '--n-carte', '--n-fond', '--n-sur-inverse', '--n-sur-heros', '--n-sur-heros-2', '--n-gris', '--n-sur-teinte'];
+  const PERMIS_JOUR = new Set(['#FFFFFF', '#000000']);
+  for (const v of ENCRES) { const c = rgba(jeton(v)); if (c && c.a >= 0.999) PERMIS_JOUR.add('#' + [c.r, c.g, c.b].map((x) => Math.round(x).toString(16).padStart(2, '0')).join('').toUpperCase()); }
+  const PERMIS_NUIT = PERMIS_JOUR;
   const sombreCarte = (el) => {
     for (let x = el; x && x !== document.body; x = x.parentElement) {
       const cs = getComputedStyle(x);
@@ -208,7 +221,7 @@ function mesurer({ tactile, sombre, racines, ciblesEnPlus = '' }) {
     }
     let f = { r: 255, g: 255, b: 255, a: 1 };
     // (14 nov.) Le fond sous tout : l'aplat du Studio bleu clair (#D6E8F5 · nuit #0C1829), la lumière de la coque.
-    if (!couches.length || couches[couches.length - 1].a < 1) f = sombre ? { r: 12, g: 24, b: 41, a: 1 } : { r: 214, g: 232, b: 245, a: 1 };
+    if (!couches.length || couches[couches.length - 1].a < 1) f = rgba(jeton('--n-fond')) || (sombre ? { r: 34, g: 38, b: 43, a: 1 } : { r: 241, g: 243, b: 246, a: 1 });
     for (let i = couches.length - 1; i >= 0; i--) f = melange(couches[i], f);
     return f;
   };
@@ -240,7 +253,7 @@ function mesurer({ tactile, sombre, racines, ciblesEnPlus = '' }) {
         const g = Number(cs.fontWeight), fs_ = Math.round(parseFloat(cs.fontSize) * 2) / 2;
         const lib = () => nom(el);
         // (14 nov., Studio) + l'affiche Urbanist (200 · 300) et la méta Inter du studio (500).
-        if (![400, 600, 700].includes(g) && !(studioTexte(el, cs) && [200, 300, 500].includes(g))) out.graisses.push({ g, quoi: lib() });
+        if (![400, 500, 600, 700].includes(g)) out.graisses.push({ g, quoi: lib() });
         // La barre d'onglets du téléphone garde ses 10 pt (la taille des libellés d'onglet d'iOS ; Julien doit encore
         // trancher « libellés à 9 px », CLAUDE.md §9) : hors de l'échelle exprès.
         // Le chiffre d'une tuile de Ma journée au téléphone se RESSERRE pour tenir (Julien, 10 nov. : « l'euro dépasse » ;
@@ -355,7 +368,7 @@ if (require.main === module) (async () => {
           await o.pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 }).catch(() => {});
           for (let i = 0; i < 40; i++) { const l = await o.pg.evaluate(() => (document.querySelector('[data-fiche-paire]') || { getAttribute: () => '0' }).getAttribute('data-fiche-lecture-en-cours')); if (l === '0') break; await o.pg.waitForTimeout(250); }
           await o.pg.waitForTimeout(1200);
-          racines = ['.vrm-fp'];
+          racines = ['.vrm-fp', '[data-fiche-paire]'];   // (29 nov.) la fiche native (FichePaire.jsx) ; `.vrm-fp` = celle d'avant
         }
         const present = await o.pg.evaluate((r) => r.some((s) => document.querySelector(s)), racines);
         if (!present) { console.log(`✗ ${suf} : rien à mesurer (${racines.join(', ')} absent)`); total.cibles++; continue; }
@@ -392,7 +405,9 @@ if (require.main === module) (async () => {
   }
   fs.writeFileSync(path.join(SHOTS, 'rapport.json'), JSON.stringify(rapport, null, 1));
   console.log('\nTOTAL :', CLES.map((k) => `${k} ${total[k]}`).join(' · '), `· écrans mesurés ${ecransVus} · carte MFA vue ${mfaVue} fois`);
-  if (!ECRANS_VOULUS.length || ECRANS_VOULUS.includes('parametres')) if (!mfaVue) { console.log('✗ la carte « Protège ton compte » n\'a été vue nulle part (le banc ne la mesure pas)'); total.mfa++; }
+  // (29 nov.) La carte « Protège ton compte » n'est plus rendue depuis le 21 nov. (ux-reglages, src/ecrans/Reglages.jsx :
+  // « la rangée Double vérification dit l'état ») : G la juge si elle revient, son absence n'est plus un défaut.
+  if (!mfaVue) console.log('· la carte « Protège ton compte » n’est plus rendue (21 nov., ux-reglages) : G sans objet');
   const rouges = Object.values(total).reduce((a, b) => a + b, 0);
   console.log(rouges ? `✗ ROUGE — ${rouges} défauts` : '✓ VERT — tout est dans le système');
   console.log('captures :', SHOTS);

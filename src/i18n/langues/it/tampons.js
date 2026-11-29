@@ -17,6 +17,7 @@ export default {
   "tampons.statut.type": "Impostazione a parte",
   "tampons.statut.auto": "Posto di VRM",
   "tampons.vignette.aria": "{nom}, {support}: regola i timbri",
+  "tampons.vignette.suite": ", {support}: regola i timbri",
   "tampons.dessin": "Disegno…",
   "tampons.ko": "Anteprima non disponibile",
   "tampons.contenu": "Cosa scrive il timbro",

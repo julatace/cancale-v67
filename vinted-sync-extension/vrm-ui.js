@@ -155,7 +155,7 @@
     g6_e_planifiee: { fr: "Mise en ligne prévue", en: "Going online soon", es: "Publicación prevista", it: "Pubblicazione prevista", de: "Online geplant" },
     g6_e_arret: { fr: "Arrêtée", en: "Stopped", es: "Detenida", it: "Fermata", de: "Gestoppt" },
     g6_reprendre: { fr: "Reprendre", en: "Resume", es: "Reanudar", it: "Riprendi", de: "Fortsetzen" },
-    // 5.461 (`repubsansrisque`) : l'état de chaque paire, en clair — à faire · en cours : étape · en ligne ✓ · arrêtée après : étape.
+    // 5.464 (`repubsansrisque`) : l'état de chaque paire, en clair — à faire · en cours : étape · en ligne ✓ · arrêtée après : étape.
     rs_a_faire: { fr: "À faire", en: "To do", es: "Por hacer", it: "Da fare", de: "Offen" },
     rs_en_ligne: { fr: "En ligne ✓", en: "Online ✓", es: "En línea ✓", it: "Online ✓", de: "Online ✓" },
     rs_cours: { fr: "En cours : {e}", en: "In progress: {e}", es: "En curso: {e}", it: "In corso: {e}", de: "Läuft: {e}" },

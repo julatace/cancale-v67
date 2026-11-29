@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.461.0';
+const CODE_VERSION = '5.464.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4393,7 +4393,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierProgRelancer') { atelierProgRelancer(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierArreter') { atelierArreter().then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'atelierReprendre') { atelierReprendre(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
-    if (msg && msg.from === 'vrm-badge' && msg.action === 'repubReprendre') { repubReprendrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.461
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'repubReprendre') { repubReprendrePanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.464
     if (msg && msg.from === 'vrm-badge' && msg.action === 'offreCarte') { offreCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     // 5.424 — « Publier aussi sur… » (aperçu, lancer, état, arrêt) ; l'onglet de travail (vrm-depot-aussi.js) : ses photos, son arrêt.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'publierAussiApercu') { publierAussiApercu(msg, sender).then((r) => sendResponse(r && r._interne ? Object.assign({}, r, { _interne: undefined }) : r), () => sendResponse({ ok: false, code: 'erreur' })); return true; }
@@ -17563,7 +17563,7 @@ async function miseEnLigneParPage(acc, uid, draftId, voulu, vivant, msg) {
 // rien n'est écrit (jamais un état repartant de vide).
 function majVersBrouillon(uid, id, patch) { return unCoffreALaFois(() => majVersBrouillonMaintenant(uid, id, patch)); }
 async function majVersBrouillonMaintenant(uid, id, patch) {
-  await journalRepubLocal(uid, id, patch);   // 5.461 : la copie de CE navigateur d'abord (une base muette ne perd pas la preuve)
+  await journalRepubLocal(uid, id, patch);   // 5.464 : la copie de CE navigateur d'abord (une base muette ne perd pas la preuve)
   let rows; try { rows = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=data`); } catch (_) { rows = null; }
   if (rows === null) { noterDiag('versbrouillon_etat_lecture_ratee'); return false; }
   const cur = (rows && rows[0] && rows[0].data) || null;
@@ -17599,7 +17599,7 @@ function vbAvecEtapes(vb0, patch) {
   if (p.etat === 'fait' && p.nouvelId && !e.enLigne) e.enLigne = t;
   if (Number(p.du) > 0) e.planifiee = Number(p.du);
   if (Object.keys(e).length) nv.etapes = e;
-  // 5.461 (`repubsansrisque`) : le geste « parti, réponse pas encore lue » (`envoi`) s'efface sur SA preuve, ou quand
+  // 5.464 (`repubsansrisque`) : le geste « parti, réponse pas encore lue » (`envoi`) s'efface sur SA preuve, ou quand
   //    l'appelant dit qu'il n'est plus en vol (`envoi: null`) — jamais sur un simple changement d'état.
   if ('envoi' in p && !p.envoi) { delete nv.envoi; delete nv.envoiAt; }
   else if (p.envoi) nv.envoiAt = t;
@@ -17620,7 +17620,7 @@ async function semerPreuvesRepub(id, vb) {
   if (vb.supprime === true) await poser('supprimee', t(e.supprimee) || t(vb.supprimeLe));
   if (vb.etat === 'fait' && /^\d{4,15}$/.test(String(vb.nouvelId || ''))) await poser('enligne', t(e.enLigne), { nouvelId: String(vb.nouvelId) });
 }
-// ══ 5.461 (`repubsansrisque`, Julien, 29 nov. : « fais pareil avec la publication, je veux pouvoir republier sans risque,
+// ══ 5.464 (`repubsansrisque`, Julien, 29 nov. : « fais pareil avec la publication, je veux pouvoir republier sans risque,
 //    fais ça bien » ; avant : « reprendre c'est pour les repu qui ont pas été jusqu'au bout ») ═══════════════════════════
 // Ce que l'audit du 29 nov. a trouvé (scripts/audit-republier-sans-risque.cjs le rejoue sur le vrai background.js) :
 //   1. un worker tué au milieu d'une paire de l'atelier ⇒ le tick suivant RELANÇAIT la même paire de zéro (second brouillon,
@@ -17890,19 +17890,19 @@ async function reprendreRepub(msg) {
   { const fr = await lireFreinRepub(uid); if (fr) return { accepte: false, code: 'frein-refus', jusqua: fr.jusqua, raison: phraseFreinRepub(fr) }; }
   let rows; try { rows = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=vb:data->versBrouillon`); } catch (_) { rows = null; }
   if (rows === null) return { accepte: false, code: 'lecture', raison: "je n'ai pas pu lire ce qui est enregistré dans VRM — rien n'a été touché, réessaie dans un moment" };
-  // 5.461 : ce que CE navigateur a prouvé et que la base n'a pas reçu (même passage) compte aussi.
+  // 5.464 : ce que CE navigateur a prouvé et que la base n'a pas reçu (même passage) compte aussi.
   const vb = vbAvecJournal(rows && rows[0] && rows[0].vb && typeof rows[0].vb === 'object' ? rows[0].vb : null, await lireJournalRepub(uid, id));
-  // 5.461 : une paire arrêtée AVANT même d'écrire le coffre (onglet, quota, captcha…) : « Reprendre » la relance — seulement
+  // 5.464 : une paire arrêtée AVANT même d'écrire le coffre (onglet, quota, captcha…) : « Reprendre » la relance — seulement
   //    quand l'appelant sait qu'elle a été arrêtée (`relancer` : l'atelier, l'écran plein), jamais sur une annonce inconnue.
   if (!vb) return msg.relancer === true ? relancerRepub(msg, null) : { accepte: false, code: 'rien', raison: "VRM n'a rien enregistré pour cette republication — rien n'a été touché" };
   if (vb.uid && String(vb.uid) !== uid) return { accepte: false, code: 'autre-compte', raison: "cette republication n'est pas sur ce compte — rien n'a été touché" };
   await semerPreuvesRepub(id, vb);   // 5.423 : la frise part de ce qui est DÉJÀ prouvé (daté dans le coffre), rien d'autre
   const er = etatRepub(vb);
-  // 5.461 : arrêtée avant tout geste (« intacte ») ⇒ relancée entière ; un « fait » qui n'est pas une paire en ligne n'est plus « déjà fait ».
+  // 5.464 : arrêtée avant tout geste (« intacte ») ⇒ relancée entière ; un « fait » qui n'est pas une paire en ligne n'est plus « déjà fait ».
   if (er.etat === 'intacte') return relancerRepub(msg, vb);
   if (vb.etat === 'fait' && !er.enVol) return { accepte: true, etape: 'fait', deja: true, draftId: vb.draftId || undefined, nouvelId: vb.nouvelId || undefined, raison: 'déjà fait — rien n’a été renvoyé.' };
   // 5.410.3 : une paire faite par le formulaire se reprend par le formulaire (rien de ce qui est prouvé n'est refait).
-  // 5.461 : UNE reprise à la fois par annonce ; la suite (relancer · refaire depuis le coffre) part APRÈS la file Vinted.
+  // 5.464 : UNE reprise à la fois par annonce ; la suite (relancer · refaire depuis le coffre) part APRÈS la file Vinted.
   if (vb.methode === 'formulaire' || vb.suivi === 2) {
     const cle = `${uid}_${id}`;
     if (_reprisesEnVol.has(cle)) { noterDiag('reprise_double_refusee'); return { accepte: false, code: 'en-cours', raison: '« Reprendre » est déjà en cours pour cette annonce : attends sa fin, rien ne part deux fois.' }; }
@@ -18282,7 +18282,7 @@ async function recreerVinted(msg) {
   const vbEnVol = !!(vb && Number.isFinite(tVb) && Date.now() - tVb < RECREER_VERROU_MS && (vb.etat === 'enregistre' || vb.etat === 'brouillon-range' || vb.etat === 'mise-en-ligne-incertaine' || /incertaine|flou/.test(String(vb.cause || ''))));
   if (!verrou && vbEnVol) return { accepte: false, code: 'recreer-incertaine', raison: `une republication de cette annonce est en cours ou restée sans réponse claire il y a ${Math.max(1, Math.round((Date.now() - tVb) / 60000))} min (peut-être depuis un autre Chrome) — regarde ton dressing et tes brouillons Vinted avant de réessayer. Rien n'a été touché.` };
   if (verrou) return { accepte: false, code: 'recreer-incertaine', raison: `une recréation de cette annonce est partie il y a ${Math.max(1, Math.round((Date.now() - verrou) / 60000))} min sans réponse claire de Vinted — regarde ton dressing avant de réessayer (rien n'a été touché cette fois)` };
-  // 5.461 (`repubsansrisque`) : la republication PRÉCÉDENTE de cette annonce n'est pas allée au bout (brouillon rangé, ancienne
+  // 5.464 (`repubsansrisque`) : la republication PRÉCÉDENTE de cette annonce n'est pas allée au bout (brouillon rangé, ancienne
   //    supprimée, ou un geste parti sans réponse lue) — à n'importe quel âge : une nouvelle ferait un second brouillon, ou
   //    dirait « elle n'existe plus » d'une annonce que VRM a lui-même retirée. Rien ne part : « Reprendre » la finit.
   { const ev = etatRepub(vbAvecJournal(vb, await lireJournalRepub(uid, id)));
@@ -18969,7 +18969,7 @@ async function recreerParFormulaire(c) {
         : { accepte: true, etape: 'echec', raison: `le formulaire de Vinted n'a pas répondu (${o.code || 'onglet'}) — rien n'a été créé ni supprimé, ton annonce est intacte.` });
   // 3. L'annonce ENREGISTRÉE dans VRM avant tout geste (même forme que la méthode directe : « Reprendre » la relit).
   const brouillonV = { ...(item || {}), id: null, title: titre, description, assigned_photos: [] }; delete brouillonV.push_up;
-  // 5.461 : `suivi: 2` — ce passage écrit « parti » avant chaque geste ; `at` est SON identité (la copie locale s'y accroche).
+  // 5.464 : `suivi: 2` — ce passage écrit « parti » avant chaque geste ; `at` est SON identité (la copie locale s'y accroche).
   const run = new Date().toISOString();
   await journalRepubLocal(uid, id, { run, ...(c.dejaSupprimee ? { supprime: true } : {}) });
   const supAvant = (sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee) || '';
@@ -18977,7 +18977,7 @@ async function recreerParFormulaire(c) {
   if (okCoffre !== true) return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" });
   await preuveModif(id, 'coffre');   // 5.423 : l'écriture du coffre est vérifiée (`okCoffre`)
   const marquer = (etat, extra) => majVersBrouillon(uid, id, { etat, ...(extra || {}) });
-  // 5.461 : arrêtée AVANT tout geste ⇒ « intacte » (rien n'a changé chez Vinted ; « Reprendre » la relance) — plus jamais un
+  // 5.464 : arrêtée AVANT tout geste ⇒ « intacte » (rien n'a changé chez Vinted ; « Reprendre » la relance) — plus jamais un
   //    « fait » qui ferait dire « déjà fait » à une paire jamais republiée. Un brouillon refait (l'ancienne est déjà partie)
   //    reste « à refaire » : il lui manque une étape, ce n'est pas « intacte ».
   const intacte = (cause) => (c.dejaSupprimee ? marquer('a-refaire', { cause, envoi: null }) : marquer('fait', { cause, intacte: true, envoi: null }));
@@ -19022,7 +19022,7 @@ async function recreerParFormulaire(c) {
   await pauseFormulaire('champ', uid);
   { const s = await arret(); if (s) { await intacte('arret'); return stopAvant(s); } }
   etapeRepub(id, 'brouillon');
-  // 5.461 : « parti » écrit AVANT le clic (coffre + ce navigateur) — pas écrit ⇒ le brouillon ne part pas.
+  // 5.464 : « parti » écrit AVANT le clic (coffre + ce navigateur) — pas écrit ⇒ le brouillon ne part pas.
   if (!(await noterEnvoi(uid, id, 'brouillon'))) { await intacte('envoi-pas-note'); return stopAvant({ code: 'coffre-ecriture', raison: "VRM n'a pas pu noter l'étape avant le brouillon" }); }
   await poserVerrouRecreer('r' + id);
   o = await etapeFormulaire(acc, tab, 'brouillon', { cle: 'b' + id });
@@ -19031,7 +19031,7 @@ async function recreerParFormulaire(c) {
   if (!rb || !rb.status || rb.status >= 500) {
     // 5.414 : le brouillon est PEUT-ÊTRE créé — 30 min sans nouvelle recréation de CETTE annonce (le verrou que relit
     //    `recreerVinted` ; avant, seul « Refaire » voyait celui du brouillon : un second brouillon pouvait partir).
-    // 5.461 : l'état reste « parti » (`envoi: brouillon`), jamais « fait » : « Reprendre » relit la réponse que la page a
+    // 5.464 : l'état reste « parti » (`envoi: brouillon`), jamais « fait » : « Reprendre » relit la réponse que la page a
     //    rangée, et une nouvelle republication de CETTE annonce ne part pas (jamais un second brouillon à l'aveugle).
     await poserVerrouRecreer(id);
     await marquer(c.dejaSupprimee ? 'a-refaire' : 'enregistre', { cause: 'brouillon-flou', peutExister: true }); envoyes++;
@@ -19089,10 +19089,10 @@ async function recreerParFormulaire(c) {
 }
 // La suppression de l'ancienne par sa page (aussi pour « Reprendre ») : { ok, parti, r }.
 async function supprimerParFormulaire(acc, uid, id, tab, draftId, versB) {
-  // 5.461 : « parti » écrit AVANT le clic ; pas écrit ⇒ rien n'est supprimé (le brouillon attend, « Reprendre » finit).
+  // 5.464 : « parti » écrit AVANT le clic ; pas écrit ⇒ rien n'est supprimé (le brouillon attend, « Reprendre » finit).
   if (!(await noterEnvoi(uid, id, 'suppression'))) return { ok: false, parti: false, r: { accepte: true, etape: 'echec', refaire: true, draftId, raison: "VRM n'a pas pu noter l'étape avant la suppression : l'ancienne annonce n'a PAS été supprimée ; le brouillon attend (« Reprendre »)." } };
   const o = await etapeFormulaire(acc, tab, 'supprimer', { id, cle: 's' + id });
-  // 5.461 : arrêtée avant le clic ⇒ le brouillon attend, toujours « à finir » (jamais « fait » : « Reprendre » dirait « déjà fait »).
+  // 5.464 : arrêtée avant le clic ⇒ le brouillon attend, toujours « à finir » (jamais « fait » : « Reprendre » dirait « déjà fait »).
   const pas = (cause, raison) => majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause, envoi: null }).then(() => ({ ok: false, parti: false, r: { accepte: true, etape: 'echec', draftId, raison } }));
   if (!o.ok && o.code === 'captcha' && !o.parti) return pas('verification', `${PHRASE_CAPTCHA} L'ancienne annonce n'a PAS été supprimée ; le brouillon attend.`);
   if (!o.ok && o.code === 'selecteur') return pas('formulaire-selecteur', `${PHRASE_SELECTEUR(o.manque)} — l'ancienne annonce n'a PAS été supprimée ; le brouillon attend (« Reprendre »).`);
@@ -19123,7 +19123,7 @@ async function publierParFormulaire(acc, uid, id, tab, draftId, j) {
   if (!(await naviguerTravail(tab, `https://${domaine}/items/${draftId}/edit`, new RegExp(`/items/${draftId}/edit`)))) { await majVersBrouillon(uid, id, { etat: 'a-publier', draftId }); return { parti: false, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: "l'onglet de Vinted n'a pas ouvert le brouillon — il n'a pas été mis en ligne : « Reprendre » le fait, sans en créer un autre." } }; }
   { const f = await etapeFormulaire(acc, tab, 'formulairePret'); if (!f.ok) { await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: 'formulaire-' + (f.code || 'ko') }); return { parti: false, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, ...(f.code === 'captcha' ? { code: 'verification' } : {}), raison: f.code === 'captcha' ? `${PHRASE_CAPTCHA} Le brouillon attend.` : `${PHRASE_SELECTEUR(f.manque)} — le brouillon attend (« Reprendre »).` } }; } }
   await pauseFormulaire('champ', uid);
-  // 5.461 : « parti » écrit AVANT « Ajouter » ; pas écrit ⇒ rien ne part (le brouillon attend).
+  // 5.464 : « parti » écrit AVANT « Ajouter » ; pas écrit ⇒ rien ne part (le brouillon attend).
   if (!(await noterEnvoi(uid, id, 'mise-en-ligne'))) return { parti: false, r: { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: "VRM n'a pas pu noter l'étape avant la mise en ligne : rien n'est parti, le brouillon attend (« Reprendre »)." } };
   await poserVerrouRecreer('b' + draftId);
   const o = await etapeFormulaire(acc, tab, 'publier', { draftId, cle: 'p' + draftId });
@@ -19153,7 +19153,7 @@ async function publierParFormulaire(acc, uid, id, tab, draftId, j) {
   noterDiag('formulaire_republier_ok');
   return { parti: true, r: { accepte: true, etape: 'fait', nouvelId, draftId, ancien: j.sauve && Number(j.sauve.price), nouveau: j.prix, nouveauTitre: j.titre, methode: 'formulaire' } };
 }
-// « Reprendre » une paire faite par le formulaire — 5.461 (`repubsansrisque`) : elle CONTINUE depuis la dernière étape
+// « Reprendre » une paire faite par le formulaire — 5.464 (`repubsansrisque`) : elle CONTINUE depuis la dernière étape
 // PROUVÉE, relue chez Vinted à son tour, sans jamais refaire une étape faite :
 //   1. le coffre relu DANS la file (et la copie de ce navigateur) : déjà en ligne ⇒ rien (un second « Reprendre » s'arrête là) ;
 //   2. un brouillon parti sans réponse ⇒ la réponse que la PAGE a rangée (onglet de travail) ; pas retrouvée ⇒ l'ancienne
@@ -24488,7 +24488,7 @@ function finModif(sorte, a, item, r, ap, msg) {
   // « Reprendre » seulement quand il y a quelque chose à finir (un brouillon rangé, ou Vinted l'a dit) ; un brouillon à l'issue
   // INCERTAINE n'est jamais repris (« Ouvrir sur Vinted » : regarder d'abord) ; rien de créé ⇒ l'annonce est intacte.
   const aFinir = !!(r && (r.refaire === true || /^\d{4,15}$/.test(String(r.draftId || '')))) || Number(pr.brouillon) > 0;
-  // 5.461 : une republication arrêtée AVANT tout geste par un arrêt qui passe (« Tout arrêter », vérification, pause, onglet,
+  // 5.464 : une republication arrêtée AVANT tout geste par un arrêt qui passe (« Tout arrêter », vérification, pause, onglet,
   //    plafond…) se reprend aussi — « Reprendre » la relance entière (rien n'avait bougé chez Vinted). « À reprendre » d'avant aussi.
   const relancable = sorte === 'republier' && !!(r && (ARRETS_RELANCABLES.has(String(r.code || '')) || r.code === 'a-reprendre'));
   const geste = reussi ? '' : sorte === 'republier' && (aFinir || relancable) && !(r && r.etape === 'incertain' && r.refaire !== true) ? 'reprendre' : 'vinted';
@@ -24514,7 +24514,7 @@ async function reprendreModif(msg, sender) {
   if (!a || !uid || String(uid) !== String(a.uid) || !b || b.ok === true || b.sorte !== 'republier' || !(b.erreur && b.erreur.geste === 'reprendre')) return { ok: false, code: 'rien', raison: 'Rien à reprendre pour cette annonce sur ce compte.' };
   const at = await atelierEtat();
   if (at && at.uid === String(uid) && at.paires && at.paires[id] && at.paires[id].etape === 'arret') return atelierReprendre({ id }, sender);
-  // 5.461 : la ligne du bilan dit qu'elle s'est arrêtée (geste « reprendre ») : arrêtée avant tout geste, elle se relance.
+  // 5.464 : la ligne du bilan dit qu'elle s'est arrêtée (geste « reprendre ») : arrêtée avant tout geste, elle se relance.
   const r = await executerCommande({ cmd: 'reprendreRepub', uid: String(uid), id, confirme: true, relancer: true, ...(b.num ? { num: String(b.num) } : {}) });
   return { ok: !!(r && r.accepte && r.etape === 'fait'), raison: (r && (r.raison || r.error)) || '' };
 }
@@ -24865,7 +24865,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     { const pv = await atelierVerifAvantSuite(a, maintenant); if (pv) return pv; }   // 5.437 : une paire en vérification chez Vinted
     const id = a.ids[a.i];
     if (!id) { a.etat = 'finie'; a.finLe = maintenant; await chrome.storage.local.set({ [ATELIER_CLE]: a }); return { etat: 'finie' }; }
-    // 5.461 (`repubsansrisque`) : la paire était « en cours » quand le service worker est mort (navigateur fermé, Chrome qui
+    // 5.464 (`repubsansrisque`) : la paire était « en cours » quand le service worker est mort (navigateur fermé, Chrome qui
     //    le tue) — `_atelierEnVol` est neuf. Elle n'est JAMAIS relancée de zéro : la série s'arrête sur elle, son étape
     //    prouvée est dite, et SON « Reprendre » la finit depuis là (rien de fait n'est refait).
     if (a.paires[id] && a.paires[id].etape === 'cours') {
@@ -24887,7 +24887,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}), ...(a.lettre ? { lettre: 'abcdefghijklmnopqrstuvwxyz'[tirerEntre(0, 25)] } : {}) }); } catch (_) { r = null; }
     const a2 = (await atelierEtat()) || a;
     const fait = !!(r && r.accepte && ['fait', 'double', 'attente'].includes(r.etape));
-    // 5.461 : l'étape PROUVÉE où elle s'est arrêtée (le coffre relu), et le code de l'arrêt (« Reprendre » relance ce qui n'a rien touché).
+    // 5.464 : l'étape PROUVÉE où elle s'est arrêtée (le coffre relu), et le code de l'arrêt (« Reprendre » relance ce qui n'a rien touché).
     const ev = fait ? null : await etatRepubDeBase(a.uid, id);
     a2.paires[id] = { etape: fait ? (r.etape === 'attente' ? 'planifiee' : 'fait') : 'arret', at: Date.now(), raison: String((r && (r.raison || r.error)) || (fait ? '' : 'sans réponse')).slice(0, 200), nouvelId: r && r.nouvelId ? String(r.nouvelId) : '', ...(fait ? {} : { code: String((r && r.code) || 'sans-reponse').slice(0, 40), derniere: ev ? ev.derniere : '', ...(ev && ev.cachee ? { cachee: true } : {}) }), ...(await preuvesDuBilan(id)) };
     if (!fait) { a2.etat = 'arretee'; a2.finLe = Date.now(); a2.arret = { id, code: String((r && r.code) || 'sans-reponse'), raison: a2.paires[id].raison }; }
@@ -24910,7 +24910,7 @@ async function atelierReprendre(msg, sender) {
   const a = await atelierEtat();
   const id = String(msg && msg.id || '');
   if (!a || !a.paires[id] || a.paires[id].etape !== 'arret') return { ok: false, code: 'rien', raison: 'Rien à reprendre pour cette annonce.' };
-  // 5.461 : la paire arrêtée se REPREND (relue chez Vinted, depuis son étape prouvée) ; arrêtée avant tout geste, elle se relance
+  // 5.464 : la paire arrêtée se REPREND (relue chez Vinted, depuis son étape prouvée) ; arrêtée avant tout geste, elle se relance
   //    entière avec SES réglages de la série (`relancer`). Un second toucher pendant la première ne change rien à l'état.
   let m = null; try { m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']); } catch (_) { m = null; }
   const fiche = (m && m.vinted_annonce_numeros || {})[id] || {};
@@ -24925,7 +24925,7 @@ async function atelierReprendre(msg, sender) {
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a2 }); } catch (_) {}
   return { ok: fait, atelier: a2, raison: fait ? '' : a2.paires[id].raison };
 }
-// 5.461 (`repubsansrisque`) : « Reprendre » une republication PAS FINIE du panneau (« À finir »), hors de l'atelier : SON toucher,
+// 5.464 (`repubsansrisque`) : « Reprendre » une republication PAS FINIE du panneau (« À finir »), hors de l'atelier : SON toucher,
 //    le compte de l'onglet, une annonce que la liste de CE compte nomme (jamais un identifiant quelconque).
 async function repubReprendrePanneau(msg, sender) {
   const o = ongletCarte(sender);
@@ -29175,7 +29175,7 @@ async function carteListes(msg, sender) {
   const atelierProg = await atelierProgPour(u).catch(() => null);   // 5.422 : la republication programmée de CE compte
   const retraits = await retraitsPourPanneau().catch(() => null);   // 5.426 : « Vendue → retirée sur »
   const progVerif = await progVerifPour(u).catch(() => null);   // 5.438 : la programmation d'avant en pause « en vérification »
-  // 5.461 : les republications PAS FINIES de CE compte (hors celle qui tourne en ce moment), chacune avec SON « Reprendre ».
+  // 5.464 : les republications PAS FINIES de CE compte (hors celle qui tourne en ce moment), chacune avec SON « Reprendre ».
   let repubAFinir = plateforme === 'vinted' ? await repubsAFinir(u).catch(() => null) : null;
   if (Array.isArray(repubAFinir)) { const ac = await lireActionEnCours().catch(() => null); const enCours = ac && ac.actif && ac.sorte === 'republier' && ac.item ? String(ac.item.id || '') : ''; repubAFinir = repubAFinir.filter((x) => x.geste === 'reprendre' && x.id !== enCours); }
   return { ok: true, plateforme, compte: { id: u, nom }, annonces, ventes, messages, automatisations, notifications, offres, atelier, atelierProg, retraits, autres, progVerif, repubAFinir, fenetre: o.fenetre };
