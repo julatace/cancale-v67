@@ -28,8 +28,10 @@
 //  d'authentification VÉRIFIÉE (facteur `totp`), son jeton reste `aal1` jusqu'à POST factors/{id}/challenge puis /verify
 //  avec CE code (⇒ une session `aal2`). `userKo: true` : /user répond 500 (« pas su »). `inscriptionLienSeul: true` :
 //  le modèle « Confirm signup » sans {{ .Token }} — une inscription par code n'envoie qu'un LIEN (aucun code ne marche).
+//  L'utilisateur rendu avec les jetons porte ses facteurs (`factors` omis s'il n'y en a pas, comme GoTrue) ; `sansUser: true` :
+//  une réponse de jetons SANS utilisateur (l'extension lit alors GET /auth/v1/user).
 // ════════════════════════════════════════════════════════════════════════════
-function fauxGoTrue({ maintenant = () => Date.now(), retardMs = 0, comptes = { 'julien@exemple.fr': 'bon-mot-de-passe', 'google@exemple.fr': null }, codeOtp = '482913', captcha = false, jetonsPermis = 'jeton-banc-', formeReelle = false, nonConfirmes = [], mfa = {}, userKo = false, inscriptionLienSeul = false } = {}) {
+function fauxGoTrue({ maintenant = () => Date.now(), retardMs = 0, comptes = { 'julien@exemple.fr': 'bon-mot-de-passe', 'google@exemple.fr': null }, codeOtp = '482913', captcha = false, jetonsPermis = 'jeton-banc-', formeReelle = false, nonConfirmes = [], mfa = {}, userKo = false, inscriptionLienSeul = false, sansUser = false } = {}) {
   const jetonsVus = new Set();
   const refusCaptcha = (corps) => {
     if (!captcha) return null;
@@ -48,7 +50,9 @@ function fauxGoTrue({ maintenant = () => Date.now(), retardMs = 0, comptes = { '
   const pkce = new Map();        // code d'autorisation → { defi, email }
   const neuf = (famille, parent) => { const t = 'rt-' + (++n) + '-' + Math.random().toString(36).slice(2, 8); jetons.set(t, { famille, revoque: false, at: maintenant(), parent }); familles.get(famille).actif = t; return t; };
   const acces = (f, fam) => { const p = { sub: f.uid, email: f.email, exp: Math.floor(maintenant() / 1000) + 3600, aal: fam && aal2.has(fam) ? 'aal2' : 'aal1', fam }; return 'e30.' + Buffer.from(JSON.stringify(p)).toString('base64url') + '.sig'; };
-  const session = (famille, rt) => { const f = familles.get(famille); return { access_token: acces(f, famille), refresh_token: rt, expires_in: 3600, token_type: 'bearer', user: { id: f.uid, email: f.email } }; };
+  // L'utilisateur rendu avec les jetons, comme GoTrue (chargé avec ses facteurs ; `factors` omis s'il n'y en a pas).
+  const userDe = (f) => Object.assign({ id: f.uid, email: f.email }, f.email in mfa ? { factors: [{ id: 'fac-' + f.uid.slice(-4), factor_type: 'totp', status: 'verified', friendly_name: 'Téléphone' }, { id: 'fac-x', factor_type: 'totp', status: 'unverified' }] } : {});
+  const session = (famille, rt) => { const f = familles.get(famille); const o = { access_token: acces(f, famille), refresh_token: rt, expires_in: 3600, token_type: 'bearer' }; if (!sansUser) o.user = userDe(f); return o; };
   const ouvrir = (email) => { const famille = 'fam-' + (familles.size + 1); familles.set(famille, { actif: null, morte: false, uid: '0000000a-0000-4000-8000-00000000000' + (familles.size % 10), email }); const rt = neuf(famille, null); return { famille, rt, corps: session(famille, rt) }; };
   async function token(url, corps) {
     if (retardMs) await new Promise((r) => setTimeout(r, retardMs));
@@ -130,7 +134,7 @@ function fauxGoTrue({ maintenant = () => Date.now(), retardMs = 0, comptes = { '
         if (userKo) return repondre(500, { msg: 'boom' });
         const fam = famDe(); if (!fam) return repondre(401, { msg: 'invalid JWT' });
         const f = familles.get(fam);
-        return repondre(200, { id: f.uid, email: f.email, factors: f.email in mfa ? [{ id: 'fac-' + f.uid.slice(-4), factor_type: 'totp', status: 'verified', friendly_name: 'Téléphone' }, { id: 'fac-x', factor_type: 'totp', status: 'unverified' }] : [] });
+        return repondre(200, userDe(f));
       }
       const mf = /\/auth\/v1\/factors\/([^/]+)\/(challenge|verify)$/.exec(String(url));
       if (mf) {

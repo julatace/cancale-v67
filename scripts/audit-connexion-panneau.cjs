@@ -157,7 +157,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
       const ctx = { location: { search }, document: doc, navigator: { language: 'fr-FR' }, URLSearchParams, setTimeout, setInterval: () => 0, ResizeObserver: function () { this.observe = () => {}; } };
       ctx.window = ctx; ctx.window.parent = parentW; ctx.addEventListener = (t, fn) => ecoutes.push(fn);
       vm.runInNewContext(JS, ctx);
-      return new Promise((res) => setTimeout(() => res({ envois, rendu }), 30));
+      // (29 nov.) Plus de délai fixe de 30 ms (rouge sous charge, suite complète en parallèle) : on attend le jeton,
+      //    au plus 1 s ; un parent refusé ne reçoit jamais rien ⇒ la seconde entière, puis le constat.
+      return new Promise((res) => { const t0 = Date.now(); const tic = () => { if (envois.some((x) => x.d && x.d.__vrmVerif === 'jeton') || Date.now() - t0 > 1000) res({ envois, rendu }); else setTimeout(tic, 5); }; tic(); });
     };
     const bon = await jouer('?parent=' + encodeURIComponent('chrome-extension://abcdefghijklmnop') + '&n=nonce12345678&theme=sombre');
     const jet = bon.envois.find((x) => x.d && x.d.__vrmVerif === 'jeton');

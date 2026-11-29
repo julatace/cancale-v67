@@ -12,8 +12,9 @@
 //   M2  un mauvais code ⇒ redemandé (`mfa`, `faux`), toujours rien rangé, l'attente reste.
 //   M3  le bon code ⇒ challenge puis verify ; SEULE la session `aal2` est rangée ; l'attente est effacée.
 //   M4  le code par e-mail sur un compte à facteur ⇒ la même porte.
-//   M5  /user illisible (500) ⇒ « pas su » : rien rangé, rien en attente, dit.
-//   M6  un compte SANS facteur ⇒ rangé comme avant (pas de 2e étape).
+//   M5  pas d'utilisateur rendu avec les jetons ⇒ GET /auth/v1/user : illisible (500) ⇒ « pas su », rien rangé ; lu ⇒ ses
+//       facteurs décident ; lu SANS champ `factors` (la plupart des comptes) ⇒ aucun facteur.
+//   M6  un compte SANS facteur (utilisateur rendu, `factors` omis comme GoTrue) ⇒ rangé comme avant, sans requête de plus.
 //   M7  Google / Discord (PKCE) sur un compte à facteur ⇒ rien rangé, `vrmOAuthEtat.etat = 'mfa'` ; le code ⇒ `aal2` rangé.
 //   M8  « Annuler » ⇒ l'attente est effacée ; un code ensuite ⇒ « expiré », rien rangé.
 //   M9  le panneau (vrm-badge) ne peut demander la vérification que depuis un onglet.
@@ -76,14 +77,21 @@ const mfaVerif = (f, code) => f.envoyer({ from: 'vrm-badge', action: 'authMfaVer
     dit(bon && bon.ok && rangee(f) && aal(rangee(f).access_token) === 'aal2', 'M4 puis le code de l’application ⇒ aal2 rangé');
   });
   await essaie('M5', async () => {
-    const f = monde({ userKo: true });
+    // Réponse de jetons SANS utilisateur ⇒ l'extension lit GET /auth/v1/user ; lecture ratée ⇒ « pas su ».
+    const f = monde({ userKo: true, sansUser: true });
     const r = await login(f);
-    dit(r && r.ok === false && r.mfaPasSu === true && !rangee(f) && !f.sess.vrmMfaAttente && !f.store.vrmMfaAttente, 'M5 /user illisible ⇒ « pas su » : rien rangé, rien en attente', JSON.stringify(r));
+    dit(r && r.ok === false && r.mfaPasSu === true && !rangee(f) && !f.sess.vrmMfaAttente && !f.store.vrmMfaAttente, 'M5 pas d’utilisateur rendu et /user illisible ⇒ « pas su » : rien rangé, rien en attente', JSON.stringify(r));
+    const g = monde({ sansUser: true });
+    const r2 = await login(g);
+    dit(r2 && r2.mfa === true && !rangee(g) && g.gt.j.user.length === 1, 'M5 pas d’utilisateur rendu, /user lu ⇒ ses facteurs décident (2e étape)', JSON.stringify(r2));
+    const h = monde({ sansUser: true });
+    const r3 = await login(h, 'sans@exemple.fr', 'mdp-sans');
+    dit(r3 && r3.ok === true && rangee(h), 'M5 /user lu SANS champ `factors` (la plupart des comptes) ⇒ aucun facteur, rangé', JSON.stringify(r3));
   });
   await essaie('M6', async () => {
     const f = monde();
     const r = await login(f, 'sans@exemple.fr', 'mdp-sans');
-    dit(r && r.ok === true && rangee(f) && f.gt.j.user.length === 1, 'M6 compte sans application ⇒ rangé comme avant (une lecture de /user)', JSON.stringify(r));
+    dit(r && r.ok === true && rangee(f) && f.gt.j.user.length === 0, 'M6 compte sans application (utilisateur rendu sans `factors`, comme GoTrue) ⇒ rangé comme avant, sans requête de plus', JSON.stringify(r));
   });
   await essaie('M7', async () => {
     const f = monde();

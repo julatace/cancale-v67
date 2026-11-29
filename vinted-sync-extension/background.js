@@ -652,22 +652,29 @@ async function effacerMfaAttente() { try { const st = stockMfa(); if (st) await 
 function aalDuJwt(token) { try { const p = jwtPayload(token); return (p && typeof p.aal === 'string') ? p.aal : ''; } catch (_) { return ''; } }
 const MSG_MFA_PAS_SU = 'VRM n’a pas pu vérifier la double vérification de ce compte : rien n’a été enregistré. Réessaie dans un instant.';
 // Rend { besoin:false } · { besoin:true, facteur } · { pasSu:true }.
-async function facteurMfaRequis(jeton) {
+// La liste des facteurs : celle de l'utilisateur rendu AVEC les jetons (GoTrue charge l'utilisateur avec ses facteurs,
+// `findUser` en `Eager`, et ne sérialise `factors` que s'il y en a : absent = aucun) ; sans utilisateur dans la réponse,
+// GET /auth/v1/user. Une réponse lue qui est un utilisateur (un `id`) ⇒ `factors` absent ou vide = aucun facteur ;
+// SEULE une lecture ratée ou illisible est « pas su ».
+const facteursTotp = (u) => (Array.isArray(u.factors) ? u.factors : []).filter((f) => f && f.factor_type === 'totp' && f.status === 'verified' && typeof f.id === 'string' && f.id);
+async function facteurMfaRequis(jeton, userRendu) {
   if (aalDuJwt(jeton) === 'aal2') return { besoin: false };
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(12000) });
-    if (!r.ok) return { pasSu: true };
-    const u = await r.json().catch(() => null);
-    if (!u || typeof u !== 'object' || typeof u.id !== 'string') return { pasSu: true };
-    const fs = Array.isArray(u.factors) ? u.factors : (u.factors == null ? [] : null);
-    if (!fs) return { pasSu: true };
-    const v = fs.filter((f) => f && f.factor_type === 'totp' && f.status === 'verified' && typeof f.id === 'string' && f.id);
-    return v.length ? { besoin: true, facteur: v[0].id, n: v.length } : { besoin: false };
-  } catch (_) { return { pasSu: true }; }
+  let u = userRendu && typeof userRendu === 'object' && typeof userRendu.id === 'string' && userRendu.id ? userRendu : null;
+  if (!u) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(12000) });
+      if (!r.ok) return { pasSu: true };
+      const x = await r.json().catch(() => null);
+      if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id) return { pasSu: true };
+      u = x;
+    } catch (_) { return { pasSu: true }; }
+  }
+  const v = facteursTotp(u);
+  return v.length ? { besoin: true, facteur: v[0].id, n: v.length } : { besoin: false };
 }
 // Le portail : TOUTE session rendue par un mot de passe, un code e-mail ou Google / Discord (PKCE) passe ici avant d'être rangée.
 async function porteMfa(j, mail, raison) {
-  const m = await facteurMfaRequis(j.access_token);
+  const m = await facteurMfaRequis(j.access_token, j.user);
   if (m.pasSu) return { ok: false, mfaPasSu: true, error: MSG_MFA_PAS_SU };
   if (m.besoin) {
     const st = stockMfa();
@@ -1351,7 +1358,7 @@ async function oauthRetour(msg, sender) {
   const email = String(j.user.email || emailDuJwt(j.access_token) || '');
   // 5.460 : la double vérification d'abord (voir `porteMfa`) : un compte à application d'authentification n'est rangé
   //    qu'en `aal2` ; le panneau demande les 6 chiffres (`authMfaEtat` le retrouve), « pas su » ⇒ rien n'est rangé.
-  const mfa = await facteurMfaRequis(j.access_token);
+  const mfa = await facteurMfaRequis(j.access_token, j.user);
   if (mfa.pasSu) { await noterEtatOAuth(Object.assign({ etat: 'erreur', f: d.f, message: MSG_MFA_PAS_SU }, enPlus)); return rendre({ ok: false, code: 'mfa-pas-su', message: MSG_MFA_PAS_SU }); }
   if (mfa.besoin) {
     const porte = await porteMfa(j, email, 'oauth');

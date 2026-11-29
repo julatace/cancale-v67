@@ -7123,7 +7123,8 @@ function vrmVerifVisible(sel) {
     if (b) { b.disabled = true; b.textContent = TU('cx_verification'); }
     demanderAuFond({ from: 'vrm-badge', action: 'authMfaVerif', code }, (r, muet) => {
       envoiEnVol = false;
-      try { if (c) { c.value = ''; c.dispatchEvent(new Event('blur')); } } catch (_) {}
+      // Le code ne reste nulle part : champ et cases vidés (sans événement simulé — audit-confiance-publique G5).
+      try { if (c) { c.value = ''; if (formulaireEl) formulaireEl.querySelectorAll('[data-cases] .case').forEach((x) => { x.textContent = ''; }); } } catch (_) {}
       if (b) { b.textContent = TU('cx_valider'); b.disabled = true; }
       if (r && r.ok) { justeConnecte = true; changerCompte = false; formulaireDemande = false; modeCx = MODE_DEPART; codeEnvoi = null; rafraichir(); return; }
       if (r && (r.mfaFini || r.mfaPasSu)) { reponseMfa(r); return; }
