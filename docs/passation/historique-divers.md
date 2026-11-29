@@ -2622,8 +2622,13 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., connexion-panneau 5.460.1, pour rester sous 60 Ko)
 - **29 nov. · En attente 3 (en-attente-3)** : compte bloqué prouvé ⇒ « Reprendre » (N° inchangé, photos d'origine, sans marque) ; débloqué ⇒ « Annonces en double ». `2026-11-29-en-attente.md` §PR 3. Geste : aucun.
 - Installer l’extension 5.460.0 : remplacée par 5.460.1 (29 nov.).
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., messages-accepter-offre 5.463.0, pour rester sous 60 Ko)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-design, pour rester sous 60 Ko)
 - **29 nov. · Finitions (finitions-29)** : 14 bugs prouvés et corrigés, retours eBay natifs, 7 bancs remis au contrat. `2026-11-29-finitions.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., messages-accepter-offre 5.463.0, pour rester sous 60 Ko)
 
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.463.0 + 5.460.1)
 - **29 nov. · Connexion dans le panneau seulement, ext. 5.460.1** : menu « Connexion à VRM » retiré ; pas connecté ⇒ le panneau (captcha dedans) ; Google/Discord : l'onglet part et revient, plus de petite fenêtre. `2026-11-29-connexion-panneau.md`. Geste : installer 5.460.1.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.463.0 + en-attente-design)
+- **29 nov. · En attente : design 2 (en-attente-design)** : photo, N°, geste, état par site, boutons. `2026-11-29-en-attente.md` §Design 2. Geste : aucun.
