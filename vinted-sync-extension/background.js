@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.460.0';
+const CODE_VERSION = '5.460.1';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -237,7 +237,12 @@ function majIcone(connecte) {
   try { chrome.action.setPopup({ popup: connecte || !sansMenuIcone() ? '' : 'popup.html' }); } catch (_) {}
 }
 // Le menu du clic droit sur l'icône : la fenêtre d'avant, dans un onglet.
-const MENU_ICONE = [['vrm-connexion', 'Connexion à VRM'], ['vrm-etat', 'État de l’extension']];
+// ⚠️ 5.460.1 (29 nov., Julien : « je veux que tu enlèves cet option de connexion et que lorsque on appuie et que on est pas
+//    co sur l'extension ça ouvre le panneau au lieu d'un petit onglet ») : l'entrée « Connexion à VRM » est RETIRÉE (elle
+//    ouvrait, connecté, la fenêtre d'avant dans un petit onglet). On se connecte DANS le panneau (icône, logo). Reste
+//    « État de l'extension » : pas connecté ⇒ le panneau aussi (jamais le formulaire dans un onglet) ; connecté ⇒ l'état.
+//    `removeAll` (poserMenuIcone) efface l'ancienne entrée à la mise à jour. Ne pas la remettre.
+const MENU_ICONE = [['vrm-etat', 'État de l’extension']];
 function poserMenuIcone() {
   if (sansMenuIcone()) return false;
   try {
@@ -252,18 +257,13 @@ function poserMenuIcone() {
 function surMenuIcone(info, tab) {
   const id = String((info && info.menuItemId) || '');
   if (!MENU_ICONE.some(([m]) => m === id)) return false;
-  // 5.460 : « Connexion à VRM », pas connecté ⇒ le panneau (flouté, la connexion dedans), plus la petite fenêtre.
-  if (id === 'vrm-connexion') {
-    loadSession().then((s) => {
-      if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
-      const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
-      try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet' + depuis }); } catch (_) {}
-      return null;
-    }).catch(() => {});
-    return true;
-  }
   const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
-  try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet' + (id === 'vrm-etat' ? '&vue=etat' : '') + depuis }); } catch (_) {}
+  // 5.460.1 : pas connecté ⇒ LE PANNEAU (la connexion dedans, vérification anti-robot comprise), pas d'onglet.
+  loadSession().then((s) => {
+    if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
+    try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet&vue=etat' + depuis }); } catch (_) {}
+    return null;
+  }).catch(() => {});
   return true;
 }
 try { if (!sansMenuIcone()) { poserMenuIcone(); chrome.contextMenus.onClicked.addListener(surMenuIcone); } } catch (_) {}
@@ -1239,9 +1239,13 @@ async function oauthDepart(fournisseur, ongletDepart, opts) {
   // onglet de plus, jamais `window.open`. La page d'où l'on part est gardée
   // (`retour`, lue sur l'onglet qui écrit — jamais sur le message) et seule une
   // page d'un site que la carte connaît peut l'être.
+  // ⚠️ 5.460.1 (29 nov., Julien : « au lieu d'un petit onglet de merde, directement dans le panneau ») : depuis le panneau,
+  //    PLUS DE PETITE FENÊTRE (`chrome.windows.create` type popup, 5.329) : Google et Discord refusent d'être affichés
+  //    dans un cadre (le panneau en est un), donc l'onglet du site part chez eux et REVIENT sur sa page, où le panneau se
+  //    rouvre et dit le résultat (`oauthRevenu`) — le chemin d'Orion (5.330), maintenant pour tous. Ne pas remettre la fenêtre.
   const carte = !!(opts && opts.carte);
-  const memeOnglet = carte && !oauthFenetrePossible();
-  const fenetre = carte ? !memeOnglet : !!(opts && opts.fenetre);
+  const memeOnglet = carte;
+  const fenetre = !carte && !!(opts && opts.fenetre);
   let retour = '';
   if (memeOnglet) {
     retour = retourOAuthPermis(ongletDepart && ongletDepart.url);
@@ -4264,6 +4268,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
     }
     // 5.453 : « Me connecter » a réussi, ou « Ouvrir le panneau » touché ⇒ le panneau sur son accueil — seulement CONNECTÉE.
+    // 5.460.1 : la fenêtre d'avant ouverte dans un onglet alors qu'on n'est PAS connecté (ancien lien, menu d'une version
+    //    d'avant) ⇒ le panneau, sur l'onglet d'où l'on venait (`depuis`) ; elle se ferme ensuite. Seulement pas connecté.
+    if (msg && msg.from === 'cancale-popup' && msg.action === 'ouvrirPanneauConnexion') {
+      (async () => {
+        // Seulement la page de l'extension elle-même (jamais un script posé sur un site).
+        let page = ''; try { page = chrome.runtime.getURL('popup.html'); } catch (_) {}
+        if (!page || String((sender && sender.url) || '').split('?')[0] !== page) return { ok: false, code: 'origine' };
+        const s = await loadSession(); if (s && !s.mort && s.refresh_token) return { ok: false, code: 'connecte' };
+        let t = null; if (Number.isInteger(msg.tab) && msg.tab >= 0) { try { t = await chrome.tabs.get(msg.tab); } catch (_) { t = null; } }
+        return ouvrirPanneauConnexion(t);
+      })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     if (msg && msg.from === 'cancale-popup' && msg.action === 'ouvrirPanneauAccueil') {
       (async () => { const s = await loadSession(); if (!s || s.mort || !s.refresh_token) return { ok: false, code: 'pas-connecte' }; return ouvrirPanneauAccueil(Number.isInteger(msg.tab) ? msg.tab : null); })().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
@@ -27742,7 +27759,7 @@ async function etatSite(url,tabId) {
   if (plateforme === 'vinted' && site && site.id && vrm && vrm.connecte === true && site.choix !== 'non') site.favoris = await favorisPourCarte(String(site.id), true).catch(() => null);
   // 5.377 : le réglage « Dire ce que l'extension capte » (true · false · null = pas su).
   const capteCoupeEtat = await capteCoupe();
-  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: oauthFenetrePossible(), oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
+  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: false, oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
 }
 // ══ 5.376 — « PLUS SIMPLE POUR TOUT LE MONDE » : CE QUI MANQUE, EN UNE PHRASE ══
 // Julien : « que ce soit beaucoup mieux et beaucoup plus simple pour tout le
