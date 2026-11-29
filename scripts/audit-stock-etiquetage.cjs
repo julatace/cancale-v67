@@ -78,7 +78,7 @@ async function juger(racine) {
   // ── S · les écrans n'écrivent aucun numéro ─────────────────────────────────
   const sv = sansCommentaires(lire('src/stockV2/StockV2.jsx')), md = sansCommentaires(lire('src/stockV2/MeubleDessin.jsx')), er = sansCommentaires(lire('src/etiquetage/EtiquetageReglage.jsx'));
   const ecritsLs = [...(sv + md + er).matchAll(/localStorage\.setItem\(\s*['"]([^'"]+)['"]/g)].map((x) => x[1]);
-  dit(!/\bsave\s*\(/.test(sv + md + er) && ecritsLs.every((k) => k === 'vrm_stock_v2_vue') && !INTERDITES.test(sv + md + er), 'S1 · le Stock, le meuble dessiné et le réglage n’écrivent rien eux-mêmes (sauf la vue choisie de l’appareil)', ecritsLs);
+  dit(!/\bsave\s*\(/.test(sv + md + er) && ecritsLs.every((k) => k === 'vrm_stock_v2_vue' || k === 'vrm_stock_taille') && !INTERDITES.test(sv + md + er), 'S1 · le Stock, le meuble dessiné et le réglage n’écrivent rien eux-mêmes (sauf la vue et la taille choisies de l’appareil — commodités d’affichage)', ecritsLs);
   dit(/await s\.poser\(cle, mid, i, \{ muet: true \}\)/.test(sv) && !/s\.setSlots|ecrireSlots/.test(sv), 'S2 · une pose passe par `s.poser` (le chemin existant : lire-fusionner-réécrire, case prise ⇒ il demande)');
   const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   const m = /const ecrireMethode = \(ecritures\) => Promise\.all\(\(ecritures \|\| \[\]\)\.filter\(\(w\) => CLES_METHODE\.includes\(w\.cle\)\)/.exec(rg);

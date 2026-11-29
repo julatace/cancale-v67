@@ -34,6 +34,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., ext. 5.459.3) background.js : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête.
   { id: 'favoris-sans-reprendre', date: '2026-11-29', titre: 'Favoris : « Envoyer » part, sans « Reprendre »', phrase: 'Ton envoi n’attend plus un ancien « Tout arrêter ».', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (29 nov., idees-29) docs/passation/2026-11-29-idees.md — calculette du prix mini, Stock par taille, « sans photo » dans Compléter.
+  { id: 'prix-mini-calculette', date: '2026-11-29', titre: 'Prix mini : ton coût plus ta marge', phrase: 'Sur la fiche : payé, frais, ta marge ; un toucher le pose.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'stock-par-taille', date: '2026-11-29', titre: 'Stock par taille', phrase: 'Articles : une puce par taille, son nombre ; un toucher filtre.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'completer-photo', date: '2026-11-29', titre: 'À compléter : aussi les photos', phrase: 'N°, prix d’achat, photo manquants, remplis à la suite.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (29 nov., achats-plus C) Livré : 48 h pour signaler un problème, la date en tête d'Achats.
   { id: 'achats-a-verifier', date: '2026-11-29', titre: 'Achats à vérifier avant la date limite', phrase: 'Livré : la date limite pour signaler un problème, et le lien.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., achats-plus D) Un PDF par mois : un reçu par achat, le manque nommé.
