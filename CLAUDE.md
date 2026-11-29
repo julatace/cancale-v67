@@ -488,8 +488,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **29 nov. · En attente de publication (en-attente)** : Annonces → dossier « En attente » : N° réservé à la création (photos, « J'ai posté ») ; reconnu par lien collé, « Réf. VRM-N » ou marque invisible (lue par l'extension : à faire), sinon « C'est celle-ci ? » (son toucher, aucun N° neuf en attendant). `2026-11-29-en-attente.md`. Geste : aucun.
-- **29 nov. · Affiliation auditée (affiliation-29)** : parrainage OUVERT en prod sans la 049 ⇒ la facture d'un filleul était acquittée et ses 20 % perdus ; désormais 503 (Stripe la garde 3 j, renvoyable), le geste dit à Julien. `2026-11-29-affiliation.md`. Geste : passer la 049, ajouter `invoice.created` + remboursements au webhook Stripe.
+- **29 nov. · En attente (en-attente)** : dossier en tête d'Annonces, N° réservé à la création ; reconnu par lien collé, « Réf. VRM-N » ou marque invisible (lecture : extension), sinon « C'est celle-ci ? » (son toucher). `2026-11-29-en-attente.md`. Geste : aucun.
+- **29 nov. · Parcours, recherche par code, retours par compte (parcours-recherche)** : ligne de temps + dépôt prouvé par le transporteur, journal de l'extension ; coller un suivi/code/transaction/SKU/N° ouvre SON objet (égalité exacte) ; Statistiques : retours et litiges par compte. `2026-11-29-parcours-recherche.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

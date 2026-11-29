@@ -148,6 +148,7 @@ import ecran_litiges_tous from './es/litigesTous.js';   // (23 nov.) Litiges et 
 import ecran_achats_hors_vinted from './es/achatsHorsVinted.js';   // (23 nov.) Nouvel achat : ticket à plusieurs articles
 import ecran_loupe_num from './es/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './es/banque.js';   // (28 nov., lot banque-factures)
+import ecran_parcours_recherche from './es/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -2512,4 +2513,5 @@ export default {
   ...ecran_essouffle,
   ...ecran_sneakers,
   ...ecran_banque_factures,
+  ...ecran_parcours_recherche,
 };

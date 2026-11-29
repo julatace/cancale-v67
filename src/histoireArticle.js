@@ -23,7 +23,8 @@
 // Module PUR : l'écran (FichePaire.jsx) et `audit-histoire-article.cjs`.
 import { parcoursPaire } from './fichePaire.js';
 import { seriePrix } from './historiquePrix.js';
-import { etatOffreVinted } from './offresVinted.js';   // (15 nov.) l'état d'une offre : acceptée · refusée · en attente…
+import { etatOffreVinted } from './offresVinted.js';
+import { preuveDeLigne } from '../api/_lib/depart-vente.js';   // (29 nov., lot parcours-recherche) le dépôt PROUVÉ par le transporteur   // (15 nov.) l'état d'une offre : acceptée · refusée · en attente…
 
 export const ORDRE_HISTOIRE = ['achat', 'numero', 'stock', 'annonces', 'prix', 'offres', 'favoris', 'vente', 'colis', 'argent', 'retour', 'benefice'];
 // (9 nov., fiche paire) LA FRISE DU COLIS, prouvée par la transaction de LA vente :
@@ -43,6 +44,7 @@ export const ORDRE_HISTOIRE = ['achat', 'numero', 'stock', 'annonces', 'prix', '
 const str = (v) => String(v == null ? '' : v).trim();
 const t = (iso) => { const x = Date.parse(iso || ''); return Number.isFinite(x) ? x : null; };
 const iso = (v) => (t(v) != null ? new Date(t(v)).toISOString() : null);
+const t0 = (v) => t(v);
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? null : `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')}\u00a0€`);
 const NOM = { vinted: 'Vinted', ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 const parDate = (a, b) => { const ta = t(a.at), tb = t(b.at); if (ta == null && tb == null) return 0; if (ta == null) return 1; if (tb == null) return -1; return ta - tb; };
@@ -117,7 +119,9 @@ export function histoireArticle(rn, d = {}, o = {}) {
       if (etat) ev[ev.length - 1].texte += ` · ${etat}`;
     }
     for (const a of (rn.annoncesEbay || [])) ev.push({ at: iso(a.depuis), texte: `Mise en vente sur eBay${a.price != null ? ' · ' + eur(Number(a.price)) : ''}`, preuve: `SKU ${str(a.sku) || 'VRM-' + p.num}`, lien: `https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`, cle: 'ebay' });
-    for (const a of (d.autresEnLigne || [])) ev.push({ at: null, texte: `En ligne sur ${NOM[a.site] || a.site}${a.prix != null ? ' · ' + eur(a.prix) : ''}`, preuve: a.site === 'leboncoin' ? 'référence VRM' : 'N° du produit', lien: a.lien || null, cle: a.site });
+    // (29 nov., lot parcours-recherche) Leboncoin et Vestiaire : la date de mise en ligne LUE sur CETTE annonce (`publieeLe`,
+    // `misEnLigne` — jamais une première vue), posée par l'écran ; sinon « date inconnue ».
+    for (const a of (d.autresEnLigne || [])) ev.push({ at: iso(a.at), texte: `En ligne sur ${NOM[a.site] || a.site}${a.prix != null ? ' · ' + eur(a.prix) : ''}`, preuve: a.site === 'leboncoin' ? 'référence VRM' : 'N° du produit', lien: a.lien || null, cle: a.site });
     const absentes = (rn.manques || []).filter((m) => m === 'tes annonces en ligne' || m === 'tes annonces eBay');
     if (!ev.length && (absentes.length || d.autresEnLigne == null)) pose('annonces', 'passu', 'Mises en ligne', [], absentes.length ? absentes.join(', ') + ' pas lues' : 'Leboncoin et Vestiaire pas lus');
     else pose('annonces', ev.length ? 'fait' : 'absent', 'Mises en ligne', ev, ev.length ? (passu ? 'dates de mise en ligne Vinted pas lues' : null) : 'aucune annonce ne porte ce N°');
@@ -198,9 +202,13 @@ export function histoireArticle(rn, d = {}, o = {}) {
         if (cv.depose != null && cv.depose !== false) ev.push({ at: dep, texte: 'Déposé · ton clic « Colis fait »', preuve: `transaction ${e.tx}`, cle: 'depose' });
         const suivi = bord && str(bord.suivi) ? str(bord.suivi) : '';
         if (suivi && Array.isArray(cv.suivis)) {
-          const LIB = { available: 'Arrivé au point relais de l’acheteur', delivered: 'Retiré par l’acheteur', retour: 'Reparti (retour à l’expéditeur)' };
+          // (29 nov., lot parcours-recherche) `transit` : le transporteur a PRIS le colis (dépôt prouvé, la règle unique du départ
+          // `preuveDeLigne` : une étiquette seule n'est pas un dépôt) — `depot` sur la ligne, posé par `colisDesVentes`.
+          const LIB = { transit: 'Pris en charge par le transporteur', available: 'Arrivé au point relais de l’acheteur', delivered: 'Retiré par l’acheteur', retour: 'Reparti (retour à l’expéditeur)' };
           const vus = new Set();
-          for (const t of cv.suivis) { if (!t || !LIB[t.status] || vus.has(t.status)) continue; vus.add(t.status); ev.push({ at: iso(t.at), texte: LIB[t.status], preuve: `suivi ${suivi}`, cle: t.status === 'delivered' ? 'livre' : t.status === 'available' ? 'relais' : 'retour-colis' }); }
+          // Le PREMIER e-mail de chaque état (la liste n'est pas triée) : la date la plus ancienne gagne.
+          const tri = cv.suivis.slice().sort((x, y) => (t0(x && x.at) ?? Infinity) - (t0(y && y.at) ?? Infinity));
+          for (const t of tri) { if (!t || !LIB[t.status] || vus.has(t.status) || (t.status === 'transit' && t.depot !== true)) continue; vus.add(t.status); ev.push({ at: iso(t.at), texte: LIB[t.status], preuve: `suivi ${suivi}`, cle: t.status === 'delivered' ? 'livre' : t.status === 'available' ? 'relais' : t.status === 'transit' ? 'depot-transporteur' : 'retour-colis' }); }
         } else if (suivi && cv.suivis === null) detailColis = [detailColis, 'e-mails du transporteur pas lus'].filter(Boolean).join(' · ');
       } else if (cv === null) detailColis = [detailColis, 'bordereau et suivi pas lus'].filter(Boolean).join(' · ');
     }
@@ -273,7 +281,9 @@ export function colisDesVentes({ txs = [], bords = [], track = [], shipDone = {}
   for (const tx of txs) {
     const b = parTx[tx] || null;
     const s = b && k(b.suivi).length >= 6 ? (track === null ? null : (Array.isArray(track) ? track : []).filter((t) => t && k(t.suivi) === k(b.suivi))
-      .map((t) => ({ status: String(t.status || ''), at: t.status === 'delivered' ? (t.retire || t.emailAt || t.at || null) : (t.emailAt || t.at || null) }))) : [];
+      .map((t) => ({ status: String(t.status || ''), at: t.status === 'delivered' ? (t.retire || t.emailAt || t.at || null) : (t.emailAt || t.at || null),
+        // (29 nov.) Un e-mail « en route » ne prouve le DÉPÔT que par la règle unique du départ (une étiquette seule : non).
+        ...(t.status === 'transit' ? { depot: !!preuveDeLigne({ suivi: t.suivi, status: 'transit', subject: t.sujet || '', sens: t.sens, emailAt: t.emailAt, receivedAt: t.at }) } : {}) }))) : [];
     const dep = shipDone ? shipDone[tx] : undefined;
     out[tx] = { bord: b, depose: dep === undefined || dep === null || dep === false ? null : dep, suivis: s };
   }
