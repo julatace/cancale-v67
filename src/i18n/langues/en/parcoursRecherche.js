@@ -13,12 +13,12 @@ export default {
   "prr.pasPublieSous": "Open Sales once: its returns and disputes are counted here",
   "prr.aucun": "No return or dispute in this period",
   "prr.retours": {
-    "one": "{x} return",
-    "other": "{x} returns"
+    "one": "{n} return",
+    "other": "{n} returns"
   },
   "prr.litiges": {
-    "one": "{x} dispute",
-    "other": "{x} disputes"
+    "one": "{n} dispute",
+    "other": "{n} disputes"
   },
   "prr.raison": "reason: {r}",
   "prr.compteInconnu": "Account not read",
@@ -28,8 +28,8 @@ export default {
   "prr.litige.suspendue": "Transaction suspended",
   "prr.auMoins": "At least: Vinted does not keep closed disputes",
   "prr.sansDate": {
-    "one": "{x} case without a date",
-    "other": "{x} cases without a date"
+    "one": "{n} case without a date",
+    "other": "{n} cases without a date"
   },
   "prr.pasLu": "not read: {quoi}"
 };

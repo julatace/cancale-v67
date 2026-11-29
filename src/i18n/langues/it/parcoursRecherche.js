@@ -13,12 +13,12 @@ export default {
   "prr.pasPublieSous": "Apri Vendite una volta: resi e contestazioni si contano qui",
   "prr.aucun": "Nessun reso né contestazione nel periodo",
   "prr.retours": {
-    "one": "{x} reso",
-    "other": "{x} resi"
+    "one": "{n} reso",
+    "other": "{n} resi"
   },
   "prr.litiges": {
-    "one": "{x} contestazione",
-    "other": "{x} contestazioni"
+    "one": "{n} contestazione",
+    "other": "{n} contestazioni"
   },
   "prr.raison": "motivo: {r}",
   "prr.compteInconnu": "Account non letto",
@@ -28,8 +28,8 @@ export default {
   "prr.litige.suspendue": "Transazione sospesa",
   "prr.auMoins": "Almeno: Vinted non conserva le contestazioni chiuse",
   "prr.sansDate": {
-    "one": "{x} caso senza data",
-    "other": "{x} casi senza data"
+    "one": "{n} caso senza data",
+    "other": "{n} casi senza data"
   },
   "prr.pasLu": "non letto: {quoi}"
 };

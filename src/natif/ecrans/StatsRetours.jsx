@@ -18,7 +18,7 @@ export default function StatsRetours({ R, sur = '', onVentes = null }) {
     if (R === null) return <Rangee titre={tr('prr.pasPublie')} sousTitre={tr('prr.pasPublieSous')} fin={onVentes ? 'chevron' : null} onClick={onVentes}/>;
     if (!R.comptes.length) return <Rangee titre={tr('prr.aucun')}/>;
     return R.comptes.map((c) => {
-      const sous = [c.retours ? tr('prr.retours', { n: c.retours, x: nombre(c.retours) }) : '', c.litiges ? tr('prr.litiges', { n: c.litiges, x: nombre(c.litiges) }) : '',
+      const sous = [c.retours ? tr('prr.retours', { n: c.retours }) : '', c.litiges ? tr('prr.litiges', { n: c.litiges }) : '',
         c.raisons.length ? tr('prr.raison', { r: c.raisons[0].texte }) : ''].filter(Boolean).join(' · ');
       const ici = ouvert === c.cle;
       return (
@@ -39,7 +39,7 @@ export default function StatsRetours({ R, sur = '', onVentes = null }) {
     });
   };
   // UNE ligne de couverture (jamais un paragraphe) : ce qui n'est pas compté, nommé.
-  const couverture = R ? [tr('prr.auMoins'), R.sansDate ? tr('prr.sansDate', { n: R.sansDate, x: nombre(R.sansDate) }) : '', R.manques.length ? tr('prr.pasLu', { quoi: R.manques.join(', ') }) : ''].filter(Boolean).join(' · ') : '';
+  const couverture = R ? [tr('prr.auMoins'), R.sansDate ? tr('prr.sansDate', { n: R.sansDate }) : '', R.manques.length ? tr('prr.pasLu', { quoi: R.manques.join(', ') }) : ''].filter(Boolean).join(' · ') : '';
   return (
     <Colonne pleine>
       <Carte titre={tr('prr.titre')} sousTitre={sur} n={R && R.total ? nombre(R.total) : null}

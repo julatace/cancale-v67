@@ -13,12 +13,12 @@ export default {
   "prr.pasPublieSous": "Öffne einmal Verkäufe: dann werden Rücksendungen und Streitfälle hier gezählt",
   "prr.aucun": "Keine Rücksendung und kein Streitfall im Zeitraum",
   "prr.retours": {
-    "one": "{x} Rücksendung",
-    "other": "{x} Rücksendungen"
+    "one": "{n} Rücksendung",
+    "other": "{n} Rücksendungen"
   },
   "prr.litiges": {
-    "one": "{x} Streitfall",
-    "other": "{x} Streitfälle"
+    "one": "{n} Streitfall",
+    "other": "{n} Streitfälle"
   },
   "prr.raison": "Grund: {r}",
   "prr.compteInconnu": "Konto nicht gelesen",
@@ -28,8 +28,8 @@ export default {
   "prr.litige.suspendue": "Transaktion ausgesetzt",
   "prr.auMoins": "Mindestens: Vinted behält abgeschlossene Streitfälle nicht",
   "prr.sansDate": {
-    "one": "{x} Fall ohne Datum",
-    "other": "{x} Fälle ohne Datum"
+    "one": "{n} Fall ohne Datum",
+    "other": "{n} Fälle ohne Datum"
   },
   "prr.pasLu": "nicht gelesen: {quoi}"
 };

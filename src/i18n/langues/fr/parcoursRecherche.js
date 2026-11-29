@@ -13,12 +13,12 @@ export default {
   "prr.pasPublieSous": "Ouvre Ventes une fois : ses retours et litiges se comptent ici",
   "prr.aucun": "Aucun retour ni litige sur la période",
   "prr.retours": {
-    "one": "{x} retour",
-    "other": "{x} retours"
+    "one": "{n} retour",
+    "other": "{n} retours"
   },
   "prr.litiges": {
-    "one": "{x} litige",
-    "other": "{x} litiges"
+    "one": "{n} litige",
+    "other": "{n} litiges"
   },
   "prr.raison": "raison : {r}",
   "prr.compteInconnu": "Compte pas lu",
@@ -28,8 +28,8 @@ export default {
   "prr.litige.suspendue": "Transaction suspendue",
   "prr.auMoins": "Au moins : Vinted ne garde pas les litiges clos",
   "prr.sansDate": {
-    "one": "{x} cas sans date",
-    "other": "{x} cas sans date"
+    "one": "{n} cas sans date",
+    "other": "{n} cas sans date"
   },
   "prr.pasLu": "pas lu : {quoi}"
 };
