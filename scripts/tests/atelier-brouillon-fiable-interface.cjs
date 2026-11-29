@@ -19,7 +19,7 @@ const { build } = require("esbuild"),
     stdin: {
       resolveDir: root,
       loader: "jsx",
-      contents: `import React,{useState,useRef}from'react';import{createRoot}from'react-dom/client';import{createPortal}from'react-dom';import{centimes}from'./src/beneficePaire.js';
+      contents: `import React,{useState,useRef}from'react';import{createRoot}from'react-dom/client';import{createPortal}from'react-dom';import{centimes}from'./src/beneficePaire.js';/* (29 nov., main-vert-2) le voile de l'atelier est une modale accessible (boutons-donnees) : le VRAI crochet */import{useModaleAccessible}from'./src/natif/modaleAccessible.js';
 const AUTH={user:{id:'owner-a'}};window.authTest=AUTH;const C={bg:'#f8faf8',card:'#fff',text:'#203c42',muted:'#617575',border:'#dae4e1',accent:'#42786e',warn:'#a65e20'};const load=(k,f)=>f,save=()=>{},PhotoVinted=()=> <span>Photo</span>,Icon=()=>null,ChipsModeles=()=>null;function FermeAuRetour({fermer}){const f=useRef(fermer);f.current=fermer;React.useEffect(()=>{const cb=e=>{if(e.type==='popstate'||e.key==='Escape')f.current();};document.addEventListener('keydown',cb);window.addEventListener('popstate',cb);return()=>{document.removeEventListener('keydown',cb);window.removeEventListener('popstate',cb);};},[]);return null;}
 ${voile}
 ${composant}
