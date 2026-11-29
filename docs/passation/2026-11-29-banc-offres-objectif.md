@@ -61,8 +61,9 @@ rendu (lecture disque locale, quelques ms ; `App` fait 3 Mo).
   worker n'est pas touché). Rouge sur le `sw.js` d'avant (S1 : 6 pages sur 16 perdent des modules), vert avec la copie,
   rouge sous mutation (`copieSure` qui rend `res` tel quel).
 - `offres-objectif.cjs` lui-même, inchangé, sous le même `gc()` forcé (`--js-flags=--expose-gc`, `gc()` après chaque
-  réponse `/assets/` de la réserve) : avant ⇒ rouge (les mêmes signatures que la CI : « A. objectif —
-  locator.waitFor », « C. questions eBay — locator.waitFor ») ; après ⇒ 5 verts de suite (144 verts).
+  réponse `/assets/` de la réserve) : avant ⇒ 3 rouges sur 5 (les mêmes signatures que la CI : « A. objectif —
+  locator.waitFor » suivi de « Statistiques : le MÊME objectif… », « C. questions eBay — locator.waitFor ») ;
+  après ⇒ 6 verts sur 6, dont 5 de suite (144 verts chacun). Sans `gc()` forcé, sur le nouveau build : vert.
 
 Le banc offres-objectif n'est pas modifié : il attendait déjà l'état réel (les marqueurs de chaque écran).
 
