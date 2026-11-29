@@ -503,14 +503,14 @@
   flex: 0 0 auto !important; flex-wrap: nowrap !important; margin-top: 2px !important; gap: 6px !important; max-width: 45% !important; overflow: hidden !important;
 }
 /* la limite et l'attente : la suite de la ligne 2, coupée à la fin si elle déborde */
-.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2):has(.vrm-acct-tag, .vrm-colis-num) + div {
+.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2)[data-vrm-d104] + div {
   flex: 1 1 0 !important;
   /* (9 nov., banc ventes-colis-premium) Quand le bloc du compte n'est pas affiché, une base de 0
      laissait la limite se loger à LARGEUR NULLE au bout de la ligne du titre : « 5 j pour
      l'envoyer » était invisible au téléphone. Au moins 40 % : sinon elle passe à la ligne. */
   min-width: 40% !important;
 }
-.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2):has(.vrm-acct-tag, .vrm-colis-num) + div::before {
+.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:nth-child(2)[data-vrm-d104] + div::before {
   content: "·" !important; color: var(--p-gris) !important; margin: 0 6px !important; flex: none !important;
 }
 /* (9 nov.) Le bloc du compte qui porte « N° en attente » est caché par la maquette Colis
@@ -521,7 +521,7 @@
   display: block !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; margin-top: 2px !important;
   font: 400 var(--p-t-note)/var(--p-g-ligne-meta) var(--vrm-police) !important; color: var(--p-gris) !important;
 }
-.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div:has([data-colis-dates]) > * { display: inline !important; white-space: nowrap !important; }
+.vrm-main[data-ecran="cat_bord"] .vrm-colis-carte[data-bord-card] > :first-child > div:nth-child(2) > div[data-vrm-d105] > * { display: inline !important; white-space: nowrap !important; }
 :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-carte[data-bord-card] [data-colis-dates] { display: inline !important; margin: 0 !important; font: inherit !important; }
 :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-carte .vrm-acct-tag { margin: 0 !important; font: 400 var(--p-t-note)/var(--p-g-ligne-meta) var(--vrm-police) !important; color: var(--p-gris) !important; white-space: nowrap !important; }
 :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-carte .vrm-acct-tag > span:first-child { display: none !important; }   /* le point de couleur du compte : le nom suffit (une couleur = un sens) */
@@ -885,7 +885,11 @@
 .vrm-atelier-voile > div > .vrm-b-rangee:last-child { background: var(--p-fond) !important; border-top: .5px solid var(--p-filet) !important; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)) !important; }
 .vrm-atelier-voile > div > .vrm-b-rangee:last-child > .vrm-b { min-height: 44px !important; }
 /* Le libellé d'un réglage : 13/600 gris, en casse de phrase (plus de capitales espacées). */
-[data-republier] :is([data-republier-photos], [data-republier-description], [data-republier-brouillon], [data-republier-esp], div:has(> [data-republier-reductions]), div:has(> [data-republier-titre])) > span:first-child {
+/* (29 nov., vitesse-3) Sans `:has()` NON-SUJET (scripts/alleger-has.cjs, en-tête) : les mêmes libellés — le 1er enfant d'un bloc
+   nommé, ou d'un <div> qui porte un enfant [data-republier-reductions] / [data-republier-titre] (le libellé lui-même ou un
+   frère qui le suit : un 1er enfant n'a pas de frère avant lui) — à la même spécificité (0,3,2). */
+[data-republier] :is([data-republier-photos], [data-republier-description], [data-republier-brouillon], [data-republier-esp]) > span:first-child:not(_),
+[data-republier] div > span:first-child:is([data-republier-reductions], [data-republier-titre], :has(~ [data-republier-reductions], ~ [data-republier-titre])) {
   font: 600 var(--p-t-note)/1.3 var(--vrm-police) !important; color: var(--p-gris) !important; text-transform: none !important; letter-spacing: 0 !important; margin: 0 !important;
 }
 /* Les réglages de l'atelier : un GROUPE blanc par réglage, sans cadre. */

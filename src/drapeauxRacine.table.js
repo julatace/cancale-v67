@@ -100,5 +100,9 @@ export const DRAPEAUX = [ { "m": "d1", "a": ".vrm-main", "s": ".vrm-sel-barre" }
  { "m": "d98", "a": ".vrm-colis-section[data-colis-hote=\"achats\"]", "s": ".vrm-rpf" },
  { "m": "d99", "a": ".vrm-cn-cloche", "s": ".vrm-cn-pastille" },
  { "m": "d100", "a": ".vrm-tr-texte", "s": ".vrm-tr-numeros" },
- { "m": "d101", "a": ".vrm-rpf-tete", "s": ".vrm-rpf-transp" }
+ { "m": "d101", "a": ".vrm-rpf-tete", "s": ".vrm-rpf-transp" },
+ { "m": "d102", "a": ".vrm-pickup-card>div", "s": ">.vrm-pickup-code" },
+ { "m": "d103", "a": ".vrm-market-space>div", "s": ">[data-fraicheur-ventes]" },
+ { "m": "d104", "a": ".vrm-colis-carte[data-bord-card]>:first-child>div:nth-child(2)>div:nth-child(2)", "s": ".vrm-acct-tag,.vrm-colis-num" },
+ { "m": "d105", "a": ".vrm-colis-carte[data-bord-card]>:first-child>div:nth-child(2)>div", "s": "[data-colis-dates]" }
 ];

@@ -153,6 +153,26 @@ function ancreNonSujet(compose) {
   const a = motsSeuls(compose).replace(new RegExp('\\[' + ATTR + '-[\\w-]+\\]', 'g'), '').trim();   // jamais un autre drapeau (ordre d'évaluation)
   return /[.#[]/.test(a) ? a : null;
 }
+// Une ancre sans mot (« div:has(…) ») précédée d'un CHEMIN d'enfants (« .carte > :first-child > div:nth-child(2) > div ») :
+// l'ancre est ce chemin, jusqu'au premier composé qui porte un mot. Seulement des rangs (`:first-child`, `:nth-child()`…) :
+// aucun état (`:hover`) dans le chemin.
+const RANGS = /:(?:first-child|last-child|only-child|nth-child\([^)]*\)|nth-last-child\([^)]*\))/g;
+function cheminAncre(out, d, nu) {
+  const parts = [nu.trim()]; let k = d;
+  if (/:/.test(nu.replace(RANGS, ''))) return null;
+  for (let pas = 0; pas < 6; pas++) {
+    let j = k - 1; while (j >= 0 && out[j] === ' ') j--;
+    if (j < 0 || out[j] !== '>') return null;
+    j--; while (j >= 0 && out[j] === ' ') j--;
+    if (j < 0) return null;
+    const d2 = debutCompose(out, j + 1); const c2 = out.slice(d2, j + 1).replace(new RegExp('\\[' + ATTR + '-[\\w-]+\\]', 'g'), '');
+    if (!c2 || /:/.test(c2.replace(RANGS, '').replace(/\[[^\]]*\]/g, '[]'))) return null;
+    parts.unshift(c2);
+    if (/[.#[]/.test(c2)) return parts.join('>');
+    k = d2;
+  }
+  return null;
+}
 function argumentSur(arg) {
   if (/:(?!not\(|is\(|where\()/.test(arg.replace(/\[[^\]]*\]/g, '[]'))) return false;   // une pseudo-classe d'état ou de rang
   for (const branche of decouper(arg, ',')) {
@@ -183,7 +203,8 @@ function reecrire(sel, drapeau, nonSujet = NON_SUJET) {
     if (!ancre && nonSujet && (nie || niveauZero(compose, i - d)) && niveauDe(out, d) === 0) {
       // Non-sujet : quelque chose suit le composé avant la prochaine virgule du niveau 0.
       const suite = decouper(out.slice(e), ',')[0];
-      if (/\S/.test(suite) && argumentSur(arg)) ancre = ancreNonSujet(compose.replace(nie ? out.slice(i - 5, f + 2) : out.slice(i, f + 1), ''));
+      const sansHas = compose.replace(nie ? out.slice(i - 5, f + 2) : out.slice(i, f + 1), '');
+      if (/\S/.test(suite) && argumentSur(arg)) ancre = ancreNonSujet(sansHas) || (/^[a-z]+$/i.test(motsSeuls(sansHas).trim()) ? cheminAncre(out, d, sansHas) : null);
     }
     if (!ancre) { depuis = f + 1; continue; }
     const mot = drapeau(ancre, normaliser(arg));
@@ -261,7 +282,7 @@ function prouver() {
     ['.vrm-finance-page:has([data-statut-carte="question"]) > *', 1, '.vrm-finance-page'], ['.a:has(.b)', 0], ['.a:has(.b), .c', 0],
     ['.vrm-rangee-bord:not(:has(> .vrm-puce-transp:not([data-lu="0"]))) > :not(.vrm-puce-transp)', 1, '.vrm-rangee-bord'],
     ['.x:hover:has(.y) .z', 1, '.x'], ['.f:has(> button:nth-child(5)) > button', 0], ['.f:has(input:checked) .g', 0], ['.f:has(> div) .g', 0], ['div:has(> .a) span', 0],
-    [':is(.a, .b) :has(> .c) > *', 0], [':is(.a:has(.b), .c) .d', 0], ['.p:has(>.q):not(:has(>button.r)) > .s', 2, '.p'], ['.t[data-u="v"]:has(.w [data-x]) > :first-child', 1, '.t[data-u="v"]'],
+    [':is(.a, .b) :has(> .c) > *', 0], [':is(.a:has(.b), .c) .d', 0], ['.p:has(>.q):not(:has(>button.r)) > .s', 2, '.p'], ['.m .k[data-b] > :first-child > div:nth-child(2) > div:has([data-x]) > *', 1, '.k[data-b]>:first-child>div:nth-child(2)>div'], ['.m div:has([data-x]) > *', 0], ['.k > div:hover:has(.y) > *', 0], ['.t[data-u="v"]:has(.w [data-x]) > :first-child', 1, '.t[data-u="v"]'],
   ];
   for (const [sel, n, ancreAttendue] of casNS) {
     const ancres = []; const r = reecrire(sel, (a) => { ancres.push(a); return 'd' + ancres.length; }, true);

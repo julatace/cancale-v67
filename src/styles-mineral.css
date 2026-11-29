@@ -439,7 +439,7 @@
  .vrm-pickup-card > div:first-of-type { flex-basis:calc(100% - 52px) !important; }
  .vrm-pickup-card > .vrm-pickup-code { flex:1 1 110px; }
  .vrm-pickup-card > div:has(>.vrm-pickup-code) { width:100%; display:flex; flex-wrap:wrap; }
- .vrm-pickup-card > div:has(>.vrm-pickup-code) > .vrm-pickup-code { flex:1; min-width:0; }
+ .vrm-pickup-card > div[data-vrm-d102] > .vrm-pickup-code { flex:1; min-width:0; }
  .vrm-pickup-card > button[aria-label="Retiré"] { margin-left:auto; min-height:40px !important; padding:7px 11px !important; }
  .vrm-pickup-help { margin-top:2px; }
 }
@@ -830,7 +830,7 @@
 /* La ligne d'action : le code prend la place, « J'ai retiré » à côté. */
 .vrm-achats .vrm-pickup-card > .vrm-pickup-code, .vrm-achats .vrm-pickup-card > div:has(> .vrm-pickup-code) { flex:1 1 0 !important; min-width:0; margin-left:60px; }
 .vrm-achats .vrm-pickup-card > div:has(> .vrm-pickup-code) { display:flex; gap:8px; }
-.vrm-achats .vrm-pickup-card > div:has(> .vrm-pickup-code) > .vrm-pickup-code { flex:1; min-width:0; }
+.vrm-achats .vrm-pickup-card > div[data-vrm-d102] > .vrm-pickup-code { flex:1; min-width:0; }
 /* Le ticket du code : le libellé et « Copier » sur une ligne, le code dessous,
    en grand, jamais coupé. */
 .vrm-achats .vrm-pickup-code { display:grid !important; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"lab copie" "code code"; align-items:center !important; justify-items:start; gap:2px 12px !important; min-height:56px !important; padding:8px 14px !important; border-radius:12px !important; box-sizing:border-box; text-align:left; }
@@ -853,7 +853,7 @@
   .vrm-seg { max-width:520px; }
   .vrm-achats .vrm-pickup-card > .vrm-pickup-code { flex:0 1 240px !important; }
   .vrm-achats .vrm-pickup-card > div:has(> .vrm-pickup-code) { flex:0 1 auto !important; }
-  .vrm-achats .vrm-pickup-card > div:has(> .vrm-pickup-code) > .vrm-pickup-code { flex:0 1 200px; }
+  .vrm-achats .vrm-pickup-card > div[data-vrm-d102] > .vrm-pickup-code { flex:0 1 200px; }
 }
 @media(min-width:1024px){
   .vrm-achats .vrm-pickup-point > div:last-child { display:grid !important; grid-template-columns:repeat(auto-fill, minmax(min(460px,100%),1fr)); }

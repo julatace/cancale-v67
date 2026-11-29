@@ -173,7 +173,10 @@
 }
 
 /* Cinq sites (Ventes : Tous · Vinted · Leboncoin · eBay · Vestiaire) : 12 px, rien n'est coupé à 390. */
-:root:root body .vrm-app-shell .vrm-filtre-site:has(> button:not(#fu):nth-child(5)) > button:not(#fu) { font-size: 12px !important; letter-spacing: -.02em !important; padding: 0 2px !important; }
+/* (29 nov., vitesse-3) Sans `:has()` NON-SUJET (une seule de ces règles dans la feuille restyle tout l'écran à chaque insertion :
+   scripts/alleger-has.cjs, en-tête) : le MÊME ensemble de boutons — le 5ᵉ enfant, ceux qui le suivent, ceux qui le précèdent
+   (un `:has()` SUJET, sur le bouton lui-même) — et la même spécificité (2,5,3) pour les trois (`:not(#_):not(_)` rend celle du `:has`). */
+:root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):nth-child(5):not(#_):not(_), :root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):nth-child(5) ~ button:not(#fu), :root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):has(~ button:not(#fu):nth-child(5)) { font-size: 12px !important; letter-spacing: -.02em !important; padding: 0 2px !important; }
 
 /* ── 12. LES DÉFAUTS DU NAVIGATEUR portent la palette (craft-floor : « browser surfaces ») ──
    Spécificité nulle (`:where`) : n'importe quelle règle d'un écran l'emporte encore. */

@@ -445,7 +445,7 @@
 @media(max-width:767px){
  .vrm-main .vrm-achats .vrm-pickup-card>.vrm-pickup-code,.vrm-main .vrm-achats .vrm-pickup-card>div:has(>.vrm-pickup-code){flex:1 1 100%!important;width:100%;margin-left:0!important;}
  .vrm-main .vrm-achats .vrm-pickup-card>div:has(>.vrm-pickup-code){flex-wrap:wrap;}
- .vrm-main .vrm-achats .vrm-pickup-card>div:has(>.vrm-pickup-code)>.vrm-pickup-code{flex:1 1 150px!important;}
+ .vrm-main .vrm-achats .vrm-pickup-card>div[data-vrm-d102]>.vrm-pickup-code{flex:1 1 150px!important;}
 }
 
 /* (28 oct.) Stock en photos : halo fluo pulsant sur une paire VENDUE à sortir.

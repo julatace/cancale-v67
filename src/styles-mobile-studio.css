@@ -12,7 +12,7 @@
  .vrm-main .vrm-market-space>.vrm-platform-summary[open]{grid-column:1 / -1;}
  .vrm-main .vrm-market-space>.vrm-platform-summary[open]>div{background:var(--studio-paper);padding:12px!important;border-radius:12px;}
  .vrm-main .vrm-market-space>div:has(>[data-fraicheur-ventes]){grid-column:1;grid-row:1;padding:9px 12px!important;background:var(--vrm-ink);align-self:stretch;}
- .vrm-main .vrm-market-space>div:has(>[data-fraicheur-ventes]) [data-fraicheur-ventes]{font-size:11px!important;color:#D1D1D6!important;white-space:nowrap;}
+ .vrm-main .vrm-market-space>div[data-vrm-d103] [data-fraicheur-ventes]{font-size:11px!important;color:#D1D1D6!important;white-space:nowrap;}
  .vrm-main .vrm-market-space>.vrm-seg-cadre{grid-row:2;background:var(--vrm-ink)!important;border-radius:0 0 20px 20px;box-shadow:0 7px 12px #1D1D1F0c;overflow:hidden;}
  .vrm-main .vrm-market-space .vrm-platform-tabs{padding:0 15px 7px;gap:20px;}
  .vrm-main .vrm-market-space .vrm-platform-tabs>button{font-size:12px!important;min-height:38px!important;}
