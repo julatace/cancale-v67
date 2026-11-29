@@ -130,12 +130,14 @@ async function monter(nav, W, th, b) {
         const tailleCode = (code) => { const li = document.querySelector(`[data-rp-colis][data-rp-code="${code}"]`); const g = li && li.querySelector('.n-rp-code-g, [data-rp-code-grand]'); return g ? Math.round(parseFloat(getComputedStyle(g).fontSize)) : 0; };
         const debord = cartes.some((c) => { const r = c.getBoundingClientRect(); return [...c.querySelectorAll('*')].filter(vis).some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && (q.right > r.right + 1 || q.left < r.left - 1); }); });
         const rouge = cartes.some((c) => [...c.querySelectorAll('*')].filter(vis).some((e) => { const m = getComputedStyle(e).color.match(/\d+/g); return m && +m[0] > 180 && +m[1] < 80 && +m[2] < 80; }));
-        return { n: cartes.length, codes, t1: tailleCode(c1), t2: tailleCode(c2), debord, rouge,
+        const sansNom = cartes.filter((c) => c.querySelector('[data-rp-logo="autre"]') || /^\s*Transporteur\b/.test(((c.querySelector('[data-rp-sous-titre]') || {}).textContent || ''))).length;
+        return { n: cartes.length, codes, t1: tailleCode(c1), t2: tailleCode(c2), debord, rouge, sansNom,
           limites: cartes.map((c) => !!c.querySelector('[data-rp-rebours], [data-rp-limite-colis]')), logos: cartes.map((c) => !!c.querySelector('.n-rp-logo svg, .n-rp-logo img')) };
       }, [CODE_POINT, CODE_CH]);
       dit(vuR && R.codes.includes(CODE_POINT) && R.codes.includes(CODE_CH) && R.codes.filter((c) => c === CODE_POINT).length === 1, `R1 à retirer : un point = une carte, chaque code une fois (${R.n} cartes, ${R.codes.join(',')})`, R);
       dit(R.t1 >= (tel ? 22 : 28) && R.t2 >= (tel ? 22 : 28), `R1 le code en gros (${R.t1} px, ${R.t2} px ; avant : 19)`, R);
       dit(!R.debord && !R.rouge, 'R1 rien ne déborde de sa carte, aucun rouge', R);
+      dit(R.sansNom === 0, `R1 un point dont le transporteur n'est pas nommé (e-mail de Vinted) : l'épingle, jamais « Transporteur » ni un carré vide (${R.sansNom})`, R);
       await pg.screenshot({ path: path.join(SHOTS, `retirer-${W}-${th}.png`) });
       if (!tel) {
         // ── Le tableau
