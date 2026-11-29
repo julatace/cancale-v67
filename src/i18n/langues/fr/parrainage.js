@@ -108,6 +108,7 @@ export default {
   "parrain.admin.fait": "Versement noté",
   "parrain.admin.vide": "Personne à verser.",
   "parrain.admin.nonInstalle": "Migration 049 pas encore passée.",
+  "parrain.admin.nonInstalleGeste": "Passe-la : d’ici là, Stripe garde 3 jours la facture d’un filleul (les 20 % de son parrain) puis l’abandonne ; renvoie-la depuis Stripe → Webhooks.",
   "parrain.admin.ibanManque": "IBAN pas encore donné",
   "parrain.abo.remise": "−{remise} % sur ton 1er mois, offert par {nom}",
   "parrain.potentiel.lib": "Potentiel / mois",
