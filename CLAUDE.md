@@ -489,7 +489,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **29 nov. · Favoris 5.459.3** (Julien : « on envoie juste des messages ») : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête, ce qui est parti reste montré. Geste : installer 5.459.3.
-- **29 nov. · Parcours, recherche par code, retours par compte (parcours-recherche)** : ligne de temps + dépôt prouvé par le transporteur, journal de l'extension ; coller un suivi/code/transaction/SKU/N° ouvre SON objet (égalité exacte) ; Statistiques : retours et litiges par compte. `2026-11-29-parcours-recherche.md`. Geste : aucun.
+- **29 nov. · Achats plus** : scan Colissimo (n° du bordereau lu, DataMatrix) ; une pastille par endroit ; achats livrés à vérifier (+ 48 h) ; justificatifs du mois en PDF ; commandes figées depuis le 23 nov. (extension). `2026-11-29-achats-plus.md`. Geste : aucun.
+- **29 nov. · En attente 2 (en-attente-2)** : « Où le publier », état par site (logo), Vestiaire (lien, photo proposée), brouillon eBay (SKU VRM-N, prix vu) ; marque lue sur un paysage recadré 4:5. `2026-11-29-en-attente.md` §PR 2. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

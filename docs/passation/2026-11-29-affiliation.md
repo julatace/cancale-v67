@@ -96,3 +96,62 @@ pour tout autre ; tables 049/043 en RLS forcée sans droits ; estimations rendue
   double inscription n'arriverait que si l'écriture `credite_le` échouait ET que le parrain avait plus de
   100 opérations (des années) — la clé d'idempotence couvre les 24 premières heures. Non corrigé (aucun
   cas possible aujourd'hui), noté.
+
+---
+
+## Suite du 29 nov. (branche `claude/affiliation-29b`) — les réponses de Julien
+
+### 1. Migration 049 : appliquée en production (« Oui, installe »)
+- **Avant** : les cinq tables `parrainage_gains`, `_annulations`, `_choix`, `_iban`, `_versements` n'existaient pas
+  (0 sur 5) ; la 049 ne contient que des `create … if not exists`, `alter … enable/force row level security`,
+  `revoke`/`grant` — aucun `drop`, `delete`, `update` de données : rien ne pouvait être écrasé (pas d'export
+  nécessaire). Appliquée telle quelle (commentaires retirés) par l'outil de migration de Supabase.
+- **Après (mesuré)** : les 5 tables présentes, RLS activée ET forcée, aucune policy, aucun droit pour `anon` ni
+  `authenticated` ; `service_role` lit et écrit, ne supprime pas. Aucune ligne écrite (0 partout).
+- Le chemin « filleul ⇒ 503 » de la veille ne se déclenche donc plus : banc Q9 (049 passée ⇒ la facture d'un
+  filleul SIMULÉ donne 3,39 €, une fois). Aucune ligne de test en production.
+- **La 043 (partenaires) n'est PAS requise** : sans elle, le code dit « pas installé », le webhook acquitte
+  (aucun partenaire ne peut exister) et un code partenaire est refusé. Pas appliquée (à décider par Julien quand
+  il crée son premier partenaire).
+- « Quoi de neuf » `parrainage-20` passé à `pour: 'tous'`.
+
+### 2. Un gain réglé n'est jamais repris
+Julien, mot pour mot : « quand une personne annule l'abonnement elle le garde jusqu'à la fin du mois mais le
+versement a déjà été fait, juste les prochains mois pas de paiement pas de versement ».
+- Un gain **crédité** (chez Stripe) ou **versé** (couvert par un « Versé » noté) n'est plus annulé ni réduit par un
+  remboursement, un litige, un avoir ou l'anti-abus venus après (`annulerGains`, `reglerGains` :
+  `facturesReglees`, filtres `credite_le=is.null`). Seul ce qui n'est pas encore réglé l'est.
+- « Crédité » à l'écran = le montant réellement crédité chez Stripe (`credit_centimes`, lu désormais), même pour
+  une ligne d'avant crédité-puis-annulée (`etatsGains` : crédité d'abord). Plus d'écart, plus de « trop versé »
+  pour un gain versé puis remboursé.
+
+### 3. Seuil du virement : 50 € ; plus abonné ⇒ virement
+- `SEUIL_VIREMENT_CENTIMES = 5000` (règle, écran, CGV ; les textes prennent `{seuil}`).
+- Un parrain **sans abonnement en cours** (statut autre que `active` / `past_due` / `trialing`, ou aucun) : rien
+  n'est crédité sur un solde qui ne servirait plus ; ses gains passent en virement. Le choix « virement » lui est
+  AJOUTÉ (`basculeVirement`, daté au plus tôt de l'échéance de son plus ancien gain en attente, jamais avant son
+  dernier choix) : réabonné ensuite, un gain passé en virement ne part pas aussi en crédit. « Crédit » est refusé
+  tant qu'il n'est pas abonné (409 `pas-abonne`, dit). L'écran le dit : « Plus d'abonnement en cours : tes gains
+  partent par virement, dès 50,00 € » (sans le choix inutile). Julien le voit dans « Parrains à verser ».
+  Interprétation : vaut aussi pour un parrain qui n'a jamais été abonné (rien ne pourrait lui être crédité).
+- CGV, article 2 « Parrainage » : 50 €, « un gain déjà crédité ou versé reste acquis », « un parrain sans
+  abonnement en cours reçoit ses gains par virement » ; `CGV_VERSION = '2026-11-29'` (à faire relire).
+
+### 4. Coupon −10 % modifié à la main : comportement gardé (Julien le réexplique).
+
+### Preuves
+- `parrainage-20-serveur` Q11 (crédité puis remboursé et contesté ⇒ jamais repris ; « Crédité » = Stripe ; ligne
+  d'avant crédité-annulée ; pas encore réglé ⇒ annulé ; versé puis remboursé ⇒ reste versé ; plus abonné ⇒
+  virement, choix ajouté, crédit refusé, Julien le voit sous 50 € ; réabonné ⇒ jamais deux fois) et Q6 à 50 € :
+  **10 rouges sur `origin/main`**, 95 verts ici ; `--prouve` **33/33** (nouvelles : `seuil-20`, `credite-repris`,
+  `plus-abonne-credite`, `annule-verse`, `bascule-oubliee`, `credit-sans-abonnement`).
+- `parrainage-ecran` : cas « plus abonné » clair + sombre (phrase, aucun choix « crédit »), captures regardées ;
+  98 verts.
+- Audits verts : comptes-sup, plans-solo-pro (CGV du 29 nov.), lancement, mentions-paiement, abonnement-propre,
+  parrainage-lot54, argent-parrainage, export-rgpd, partenaires, ouverture-paiements, robustesse-serveur,
+  fonctions-api, traduction, quoi-de-neuf, tdz, variables.
+
+### Reste pour Julien
+- Stripe → Webhooks : ajouter `invoice.created`, `charge.refunded`, `refund.created`, `charge.refund.updated`,
+  `charge.dispute.created`, `credit_note.created` (absents en mode test ; mode réel pas visible d'ici).
+- CGV (article 2) et politique de confidentialité : à faire relire.
