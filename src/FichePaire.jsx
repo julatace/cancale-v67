@@ -163,6 +163,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
   const [edition, setEdition] = React.useState(null);     // le fait en cours de saisie sur place ('achat' | 'mini')
+  const [margeIci, setMargeIci] = React.useState(null);    // (29 nov., idees-29) SA marge choisie ici (rangée aussi par `calculMini.setMarge`)
   const numCle = p ? p.num : '';
   React.useEffect(() => { setEdition(null); }, [numCle]);
   React.useEffect(() => { if (Icon && !iconePosee()) poserIcone(Icon); }, [Icon]);
@@ -200,14 +201,15 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const calculVue = (() => {
     const fm = faits.find((f) => f.cle === 'mini'); const fa = faits.find((f) => f.cle === 'achat');
     if (!fm || !calculMini || !portes.mini || !calculetteVisible({ miniCents: fm.cents, peutPoser: fm.porte === 'mini' })) return null;
-    const m = margeDe(calculMini.marge);
+    const m = margeDe(margeIci || calculMini.marge);
     const res = calculerMini({ achatCents: fa ? fa.cents : null, fraisCents: calculMini.fraisCents, marge: m.cle });
     if (!res.ok) return null;
     const libM = (x) => (x.sorte === 'pct' ? tr('i29.mini.pct', { v: x.v }) : tr('i29.mini.eur', { v: x.v }));
+    const libNu = (x) => (x.sorte === 'pct' ? tr('i29.mini.pctNu', { v: x.v }) : tr('i29.mini.eurNu', { v: x.v }));
     return { cents: res.cents, marge: m.cle, prix: eur(res.cents), libMarge: tr('i29.mini.marge'), libPoser: tr('i29.mini.poser', { prix: eur(res.cents) }),
-      somme: tr(res.fraisConnus && res.fraisCents ? 'i29.mini.somme' : 'i29.mini.sommeSansFrais', { achat: eur(fa.cents), frais: eur(res.fraisCents), marge: libM(m) }),
+      somme: tr(res.fraisConnus && res.fraisCents ? 'i29.mini.somme' : 'i29.mini.sommeSansFrais', { achat: eur(fa.cents), frais: eur(res.fraisCents), marge: libNu(m) }),
       marges: MARGES.map((x) => ({ cle: x.cle, lib: libM(x), choisi: x.cle === m.cle })),
-      onMarge: (cle) => { if (calculMini.setMarge) calculMini.setMarge(cle); }, onPoser: () => portes.mini(fm, texteAPoser(res.cents)) };
+      onMarge: (cle) => { setMargeIci(cle); if (calculMini.setMarge) calculMini.setMarge(cle); }, onPoser: () => portes.mini(fm, texteAPoser(res.cents)) };
   })();
   // (15 nov., rouges-connus) La paire lue sans titre prend celui de la LIGNE touchée (la même annonce, par identité).
   const titre = A ? (A.titre || (A.p.etat === 'rien' ? 'N° jamais servi' : (depuis && depuis.titre) || 'Sans titre')) : ((depuis && depuis.titre) || tr('fiche.sansTitre'));

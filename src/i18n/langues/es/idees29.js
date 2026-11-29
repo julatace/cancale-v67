@@ -21,4 +21,6 @@ export default {
   "cpl.photo.pasLu": "No se pudo releer el estudio: nada ha cambiado.",
   "cpl.photo.aucune": "Todavía no hay fotos en el estudio para {qui}.",
   "cpl.fait.photo": "{qui}: foto añadida",
+  "i29.mini.pctNu": "{v} %",
+  "i29.mini.eurNu": "{v} €",
 };

@@ -201,14 +201,14 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
             </dl>
             {/* (29 nov., idees-29) LA CALCULETTE DU PRIX MINI (rangée par FichePaire.jsx, sa règle dans src/idees29/) : prix payé (lu)
                 + frais connus + SA marge ⇒ un prix mini proposé, posé sur SON toucher ; absente dès qu'un prix mini est posé. */}
-            {calculMini && edition !== 'mini' ? <div className="i29-calc" data-i29-calc={String(calculMini.cents)} data-i29-marge={calculMini.marge}>
-              <div className="i29-calc-ligne">
-                <span className="i29-calc-somme" data-i29-somme="">{calculMini.somme}{' = '}<b>{calculMini.prix}</b></span>
+            {calculMini && edition !== 'mini' ? <div className="n-i29-calc" data-i29-calc={String(calculMini.cents)} data-i29-marge={calculMini.marge}>
+              <div className="n-i29-calc-ligne">
+                <span className="n-i29-calc-somme" data-i29-somme="">{calculMini.somme}{' = '}<b>{calculMini.prix}</b></span>
                 <Bouton variante="teinte" onClick={calculMini.onPoser} attrs={{ 'data-i29-poser': String(calculMini.cents) }}>{calculMini.libPoser}</Bouton>
               </div>
-              <div className="i29-puces" role="toolbar" aria-label={calculMini.libMarge}>
-                {calculMini.marges.map((x) => <Puce key={x.cle} className="i29-puce" presse={x.choisi} onClick={() => { if (!x.choisi) calculMini.onMarge(x.cle); }} attrs={{ 'data-i29-marge-choix': x.cle, 'aria-label': calculMini.libMarge + ' ' + x.lib }}>
-                  <span className="i29-pilule">{x.lib}</span></Puce>)}
+              <div className="n-i29-puces" role="toolbar" aria-label={calculMini.libMarge}>
+                {calculMini.marges.map((x) => <Puce key={x.cle} className="n-i29-puce" presse={x.choisi} onClick={() => { if (!x.choisi) calculMini.onMarge(x.cle); }} attrs={{ 'data-i29-marge-choix': x.cle, 'aria-label': calculMini.libMarge + ' ' + x.lib }}>
+                  <span className="n-i29-pilule">{x.lib}</span></Puce>)}
               </div>
             </div> : null}
           </section> : null}

@@ -512,12 +512,12 @@ export default function StockV2({ s }) {
   const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
   const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.libelle);
   const pucesPointure = lignes.length && groupesP.length ? (
-    <div className="i29-puces" role="toolbar" aria-label={tr('i29.pt.libelle')} data-i29-pointures={groupesP.length} data-i29-pointure={pointureVue || 'toutes'}>
+    <div className="n-i29-puces" role="toolbar" aria-label={tr('i29.pt.libelle')} data-i29-pointures={groupesP.length} data-i29-pointure={pointureVue || 'toutes'}>
       {[{ cle: '', n: lignes.length }, ...groupesP].map((g) => {
         const choisi = g.cle === pointureVue; const lib = g.cle ? libPointure(g) : tr('i29.pt.toutes');
-        return <Puce key={g.cle || 'toutes'} className="i29-puce" presse={choisi} onClick={() => setPointure(choisi ? '' : g.cle)}
+        return <Puce key={g.cle || 'toutes'} className="n-i29-puce" presse={choisi} onClick={() => setPointure(choisi ? '' : g.cle)}
           attrs={{ 'data-i29-pt': g.cle || 'toutes', 'data-i29-pt-n': String(g.n), 'aria-label': lib + ' · ' + g.n }}>
-          <span className="i29-pilule">{lib}{' '}<span className="i29-n">{nombre(g.n)}</span></span>
+          <span className="n-i29-pilule">{lib}{' '}<span className="n-i29-n">{nombre(g.n)}</span></span>
         </Puce>;
       })}
     </div>) : null;

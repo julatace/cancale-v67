@@ -21,4 +21,6 @@ export default {
   "cpl.photo.pasLu": "Das Studio konnte nicht neu gelesen werden: nichts geändert.",
   "cpl.photo.aucune": "Noch kein Foto im Studio für {qui}.",
   "cpl.fait.photo": "{qui}: Foto hinzugefügt",
+  "i29.mini.pctNu": "{v} %",
+  "i29.mini.eurNu": "{v} €",
 };
