@@ -24861,6 +24861,12 @@ async function offresCarteVisibles(uid, liste) {
   return liste.filter((x) => !(m[cleOffreCarte(uid, x)] && m[cleOffreCarte(uid, x)].etat === 'confirme'))
     .map((x) => (offreCarteBloquee(m, uid, x) ? Object.assign({}, x, { incertaine: true }) : x));
 }
+async function offreCarteChiffres(uid, item, numeros) {
+  if (!/^\d{4,15}$/.test(String(item || ''))) return {};
+  const aC = await prixAnnonceVintedC(uid, item);
+  let miniC = null; try { const n = Number(String(((numeros || {})[String(item)] || {}).min ?? '').replace(',', '.')); if (Number.isFinite(n) && n > 0) miniC = Math.round(n * 100); } catch (_) {}
+  return { ...(aC ? { affiche: aC / 100 } : {}), ...(miniC ? { mini: miniC / 100 } : {}) };
+}
 async function offreCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
@@ -24898,13 +24904,19 @@ async function offreCarte(msg, sender) {
       if (pl && pc < pl.c) return { ok: false, code: 'plancher', plancher: pl.c / 100, raison: `Sous ton plancher (${(pl.c / 100).toFixed(2)} €) : rien n’est parti.` };
       req = { uid: String(uid), method: 'POST', endpoint: `/api/v2/transactions/${off.tx}/offers`, conv: off.conv, body: { offer: { price: (pc / 100).toFixed(2), currency: 'EUR' } } };
     } else {
-      req = { uid: String(uid), method: 'PUT', endpoint: `/api/v2/transactions/${off.tx}/offer_requests/${off.oid}/${quoi}`, conv: off.conv, confirme: true, item: off.item || undefined, ...(msg.avisVu === true ? { avisVu: true } : {}) };
+      // 5.463 (`accepteroffre`) : le prix VU dans le panneau voyage (une offre changée entre-temps ⇒ rien ne part), et SA
+      //    confirmation du chiffre sous la garde du prix (`gardeConfirmeC`, centimes) quand il l'a donnée.
+      req = { uid: String(uid), method: 'PUT', endpoint: `/api/v2/transactions/${off.tx}/offer_requests/${off.oid}/${quoi}`, conv: off.conv, confirme: true, item: off.item || undefined, ...(msg.avisVu === true ? { avisVu: true } : {}),
+        ...(quoi === 'accept' ? { prix: off.prix, ...(Number.isInteger(Number(msg.gardeConfirmeC)) && msg.gardeConfirmeC != null ? { gardeConfirmeC: Number(msg.gardeConfirmeC) } : {}) } : {}) };
     }
     await noterOffreCarte(uid, off, quoi, 'envol');   // AVANT le départ : un worker tué en vol laisse l'offre bloquée
     let r = null; try { r = await executerPourAppCoeur(req); } catch (_) { r = null; }
-    const etat = etatGesteVinted(r);
+    // 5.463 (`accepteroffre`) : Vinted a répondu oui mais la conversation ne MONTRE pas l'offre acceptée (`pasVu`) ⇒ jamais « fait » :
+    //    « peut-être faite », la conversation bloquée 30 min (rien n'est renvoyé), dit.
+    const etat = r && r.ok === true && (r.pasVu || r.incertain) ? 'incertain' : etatGesteVinted(r);
     await noterOffreCarte(uid, off, quoi, etat);
-    if (etat === 'confirme') return { ok: true };
+    if (etat === 'confirme') { if (quoi === 'accept') logActivity(`✅ Offre de ${Number(off.prix).toFixed(2)} € acceptée (ton toucher) — vue acceptée dans la conversation`); return { ok: true, vu: true }; }
+    if (r && r.code === 'garde-confirmer' && r.garde) return { ok: false, code: 'garde-confirmer', garde: r.garde, raison: r.error || r.raison || '' };
     if (etat === 'incertain') return { ok: false, code: 'incertaine', raison: 'Vinted n’a pas répondu clairement : l’action est PEUT-ÊTRE faite. Regarde la conversation sur Vinted avant de réessayer (VRM ne renvoie rien sur cette conversation pendant 30 min).' };
     const natif = r && r.data && typeof r.data.message === 'string' ? r.data.message : '';
     return { ok: false, code: (r && r.code) || 'refus', ...(r && r.avis ? { avis: r.avis } : {}), raison: (r && (r.avis || r.error)) || natif || 'Vinted a refusé : rien n’est parti.' };
@@ -28865,7 +28877,10 @@ async function carteListes(msg, sender) {
   // ── 5.409 : NOTIFICATIONS — le journal capté (`capte_journal_*`, toutes les lignes de ce compte VRM), 7 jours.
   const notifications = await notificationsCarte(u).catch(() => null);
   // ── 5.410 : les OFFRES en attente de CE compte (lues dans ses conversations rangées), pour les trancher ici.
+  let numsOffres = null; try { const m0 = await lireMain(['vinted_annonce_numeros']); numsOffres = (m0 && m0.vinted_annonce_numeros) || null; } catch (_) { numsOffres = null; }
   const offres = await offresEnAttente(u).then((l) => offresCarteVisibles(u, l)).then((l) => Promise.all(l.slice(0, 40).map(async (x) => ({ conv: x.conv, prix: x.prix, tx: x.tx, oid: x.oid, item: x.item, titre: String(x.titre || x.article || '').slice(0, 80), pseudo: String(x.pseudo || '').slice(0, 40), ...(x.incertaine ? { incertaine: true } : {}),
+    // 5.463 (`accepteroffre`) : le prix de l'annonce (dressing capté, par l'item) et SON prix mini — pour « −N % » et le plancher.
+    ...(await offreCarteChiffres(u, x.item, numsOffres).catch(() => ({}))),
     // 5.430 : la note de l'acheteur (ce qui est déjà su : mémo ou conversation rangée ; aucune requête ici).
     note: await noteEtiquetteSue(u, x.acheteur, x.noteBrute).catch(() => null) })))).catch(() => null);
   // ── 5.410 : l'atelier Republier en cours (état local).
