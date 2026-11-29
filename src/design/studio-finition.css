@@ -166,7 +166,10 @@
    · « N colis sans transporteur lu » : le nombre reste, ses raisons dans l'infobulle et au lecteur d'écran ;
    · « À envoyer » : l'échéance au bout de la rangée, alignée à droite d'une rangée à l'autre (elle flottait au milieu). */
 @media (min-width: 1024px) {
-  :root body .vrm-app-shell .vrm-main > .vrm-barre-haut { background: color-mix(in oklab, var(--sb-haut, #F1F2F4) 94%, transparent) !important; box-shadow: 0 -32px 0 0 var(--sb-haut, #F1F2F4), 0 10px 24px -22px rgb(var(--sb-o, 20 40 70) / .45) !important; }
+  /* (29 nov., finitions-29) Plus le masque « 0 -32px 0 0 » au-dessus de la barre : à l'ordinateur, la barre est collée à top:0 de
+     .vrm-main (rien à masquer au-dessus quand elle colle) et, en haut de page, elle est posée SOUS le grand titre natif — le
+     masque peignait 32 px de fond par-dessus et COUPAIT le titre (« Annonces » rogné de moitié à 1512, banc titre-pas-coupe). */
+  :root body .vrm-app-shell .vrm-main > .vrm-barre-haut { background: color-mix(in oklab, var(--sb-haut, #F1F2F4) 94%, transparent) !important; box-shadow: 0 10px 24px -22px rgb(var(--sb-o, 20 40 70) / .45) !important; }
   .vrm-colis-grille .vrm-colis-carte.vrm-colis-envoye:not(:has(> .vrm-colis-actions > *)) > .vrm-colis-frise { grid-column: 2 / -1 !important; }
   .vrm-tache[data-espace="ventes"] .vrm-colis-grille .vrm-colis-carte[data-bord-card]:has(.sb-echeance) { position: relative !important; padding-right: 160px !important; }
   .vrm-tache[data-espace="ventes"] .vrm-colis-grille .vrm-colis-carte[data-bord-card] .sb-echeance { position: absolute !important; right: 24px !important; top: 50% !important; transform: translateY(-50%) !important; min-width: 0 !important; margin: 0 !important; text-align: right !important; justify-content: flex-end !important; }
