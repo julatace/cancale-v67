@@ -52,6 +52,10 @@
   ],
   "rewrites": [
     {
+      "source": "/f/:jeton([A-Za-z0-9_.-]{40,80})",
+      "destination": "/api/compte?mode=facture-lien&j=:jeton"
+    },
+    {
       "source": "/api/ebay-callback",
       "destination": "/api/ebay?mode=callback"
     },
