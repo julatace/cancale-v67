@@ -2586,5 +2586,6 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., achats-plus, fusion de main)
 - **29 nov. · Achats : transporteur, suivi, point et code (achats-suivi)** : par identité (conversation, n°), raisons dites une fois, statuts « lus il y a N j », retirer plus lisible ; manques côté extension. `2026-11-29-achats-suivi.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot finitions-29, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., banc offres-objectif, fusion de main, pour rester sous 60 Ko)
 - **29 nov. · Parrainage : 049 appliquée, réglé jamais repris, virement dès 50 € (affiliation-29b)** : sa décision ; plus abonné ⇒ virement. `2026-11-29-affiliation.md` (suite). Geste : webhook Stripe (`invoice.created` + remboursements), faire relire les CGV.
+- **29 nov. · En attente 2 (en-attente-2)** : « Où le publier », état par site (logo), Vestiaire (lien, photo proposée), brouillon eBay (SKU VRM-N, prix vu) ; marque lue sur un paysage recadré 4:5. `2026-11-29-en-attente.md` §PR 2. Geste : aucun.
