@@ -24,7 +24,7 @@ import { parrainageOuvert, crediter, clientDe, emailDe, nomDe, nomAffichable, ps
 import { paiementsDeFacture, annulationDeLEvenement, remboursementDe } from './partenaires-regle.js';
 import {
   decisionGain, chiffresParrain, vueFilleuls, rangsInscription, gainsACrediter, gainsAAnnulerAntiAbus, modeActuel, aVerserAdmin,
-  gainNet as gainNetDe, ibanPropre, ibanMasque, titulairePropre, MODES_REGLEMENT, COUPON_FILLEUL, POURCENT_PARRAIN,
+  gainNet as gainNetDe, facturesReglees, basculeVirement, estAbonne, ibanPropre, ibanMasque, titulairePropre, MODES_REGLEMENT, COUPON_FILLEUL, POURCENT_PARRAIN,
   REMISE_FILLEUL_POURCENT, JOURS_OFFERTS, SEUIL_VIREMENT_CENTIMES, DELAI_DUE_JOURS,
 } from './parrainage-regle.js';
 
@@ -62,7 +62,24 @@ async function ecrire(methode, chemin, corps, prefer) {
     return { ok: r.ok, status: r.status, texte: t, json: j, absent: r.status === 404 || ABSENT.test(t) };
   } catch (_) { return { ok: false, status: 0, texte: '', json: null, absent: false }; }
 }
-const CHAMPS_GAIN = 'facture,parrain,filleul,montant_centimes,facture_centimes,paye_le,mois,due_le,charge,payment_intent,annulee_le,annulee_raison,rembourse_centimes,credite_le';
+const CHAMPS_GAIN = 'facture,parrain,filleul,montant_centimes,facture_centimes,paye_le,mois,due_le,charge,payment_intent,annulee_le,annulee_raison,rembourse_centimes,credite_le,credit_centimes';
+// (29 nov.) Le parrain a-t-il un abonnement en cours ? true · false (aucun, ou arrêté) · undefined pas su.
+async function abonneDe(owner) {
+  const r = await lireT(`abonnements?owner=eq.${enc(owner)}&select=statut&limit=1`);
+  if (!r.ok) return undefined;
+  return estAbonne(r.lignes[0] ? r.lignes[0].statut : null);
+}
+// (29 nov.) Les factures dont le gain est DÉJÀ réglé (crédité, ou couvert par un versement noté) · null pas su.
+async function regleesDe(parrain) {
+  const [g, c, ve, v, ab] = await Promise.all([
+    lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&annulee_le=is.null&select=${CHAMPS_GAIN}&limit=2000`),
+    lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
+    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes&limit=1000`),
+    verificationsDe(parrain), abonneDe(parrain),
+  ]);
+  if (!g.ok || !c.ok || !ve.ok || !v || ab === undefined) return null;
+  return facturesReglees({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, abonne: ab });
+}
 
 // La ligne de parrainage d'un filleul (avec `refus` si la 037 est passée).
 async function ligneFilleul(owner) {
@@ -137,21 +154,28 @@ export async function annulerGains(type, obj, maintenant = Date.now()) {
   const touches = new Map();
   for (const [col, val] of Object.entries(a.cles)) {
     if (!val) continue;
-    const r = await lireT(`parrainage_gains?${col}=eq.${enc(val)}&annulee_le=is.null&select=facture,facture_centimes,rembourse_centimes,charge,payment_intent`);
+    const r = await lireT(`parrainage_gains?${col}=eq.${enc(val)}&annulee_le=is.null&credite_le=is.null&select=facture,parrain,facture_centimes,rembourse_centimes,charge,payment_intent`);
     if (!r.ok) return { ok: false };
     for (const g of r.lignes) if (g && g.facture) touches.set(g.facture, g);
   }
+  // (29 nov., Julien) Un gain déjà crédité ou versé n'est jamais repris : seul ce qui n'est pas réglé est annulé ou réduit.
+  const reglees = new Map();
+  for (const g of touches.values()) {
+    const k = String(g.parrain);
+    if (!reglees.has(k)) { const r = await regleesDe(k); if (!r) return { ok: false }; reglees.set(k, r); }
+  }
   let annules = 0, reduits = 0;
   for (const g of touches.values()) {
+    if (reglees.get(String(g.parrain)).has(String(g.facture))) continue;
     const sg = await lireSignaux([g.facture, g.charge, g.payment_intent]);
     if (!sg.ok) return { ok: false };
     const rb = remboursementDe(sg.lignes, g.facture_centimes);
     if (rb.total) {
-      const w = await ecrire('PATCH', `parrainage_gains?facture=eq.${enc(g.facture)}&annulee_le=is.null`, { annulee_le: le, annulee_raison: rb.raison }, 'return=representation');
+      const w = await ecrire('PATCH', `parrainage_gains?facture=eq.${enc(g.facture)}&annulee_le=is.null&credite_le=is.null`, { annulee_le: le, annulee_raison: rb.raison }, 'return=representation');
       if (!w.ok) return { ok: false };
       annules += Array.isArray(w.json) ? w.json.length : 0;
     } else if (rb.centimes > (Number(g.rembourse_centimes) || 0)) {
-      const w = await ecrire('PATCH', `parrainage_gains?facture=eq.${enc(g.facture)}&annulee_le=is.null&rembourse_centimes=lt.${rb.centimes}`, { rembourse_centimes: rb.centimes }, 'return=representation');
+      const w = await ecrire('PATCH', `parrainage_gains?facture=eq.${enc(g.facture)}&annulee_le=is.null&credite_le=is.null&rembourse_centimes=lt.${rb.centimes}`, { rembourse_centimes: rb.centimes }, 'return=representation');
       if (!w.ok) return { ok: false };
       reduits += Array.isArray(w.json) ? w.json.length : 0;
     }
@@ -164,21 +188,30 @@ export async function annulerGains(type, obj, maintenant = Date.now()) {
 // plus une clé d'idempotence), puis `credite_le` noté. Jamais deux fois le même gain.
 export async function reglerGains(parrain, maintenant = Date.now()) {
   if (!service() || !UUID.test(String(parrain || ''))) return { ok: true, rien: 'sans-config' };
-  const [g, c, v] = await Promise.all([
+  const [g, c, v, ve, abonne] = await Promise.all([
     lireT(`parrainage_gains?parrain=eq.${enc(parrain)}&annulee_le=is.null&credite_le=is.null&select=${CHAMPS_GAIN}&limit=1000`),
     lireT(`parrainage_choix?parrain=eq.${enc(parrain)}&select=mode,le&order=le.asc&limit=1000`),
     verificationsDe(parrain),
+    lireT(`parrainage_versements?parrain=eq.${enc(parrain)}&select=montant_centimes&limit=1000`),
+    abonneDe(parrain),
   ]);
   if (!g.ok) return g.absent ? { ok: true, rien: 'non-installe' } : { ok: false };
-  if (!c.ok || !v) return { ok: false };
+  if (!c.ok || !v || !ve.ok || abonne === undefined) return { ok: false };
   let annules = 0, credites = 0, ok = true;
-  // La règle anti-abus a refusé ce filleul : ses gains sont annulés (gardés, dits).
-  for (const x of gainsAAnnulerAntiAbus(g.lignes, v.refuses)) {
+  // (29 nov., Julien) Plus abonné, encore en « crédit » : ses gains passent en virement (le choix lui est ajouté, l'écran le dit).
+  const bascule = basculeVirement({ gains: g.lignes, choix: c.lignes, abonne, maintenant });
+  if (bascule) {
+    const w = await ecrire('POST', 'parrainage_choix', [{ parrain, mode: 'virement', le: bascule.le }]);
+    if (w.ok) c.lignes.push({ mode: 'virement', le: bascule.le }); else ok = false;
+  }
+  // La règle anti-abus a refusé ce filleul : ses gains NON réglés sont annulés (gardés, dits) ; un versé reste versé.
+  const reglees = facturesReglees({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, abonne, maintenant });
+  for (const x of gainsAAnnulerAntiAbus(g.lignes, v.refuses, reglees)) {
     const w = await ecrire('PATCH', `parrainage_gains?facture=eq.${enc(x.facture)}&annulee_le=is.null`, { annulee_le: new Date(maintenant).toISOString(), annulee_raison: 'anti-abus' }, 'return=representation');
     if (w.ok) annules++; else ok = false;
   }
   const vivants = g.lignes.filter((x) => !v.refuses.has(String(x.filleul)));
-  const aCrediter = gainsACrediter({ gains: vivants, choix: c.lignes, verifies: v.verifies, maintenant });
+  const aCrediter = gainsACrediter({ gains: vivants, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, maintenant, abonne });
   if (!aCrediter.length || !stripePret()) return { ok, annules, credites };
   const client = await clientDe(parrain);
   if (client === undefined) return { ok: false };
@@ -282,13 +315,14 @@ export async function poserMontrer(owner, montrer, brut, maintenant = Date.now()
 // `identites` (Julien seul) : Map filleul → libellé (son e-mail) à la place du prénom consenti.
 export async function vueGains(owner, maintenant = Date.now(), prix = {}, identites = null) {
   if (!service() || !UUID.test(String(owner || ''))) return undefined;
-  const [g, c, ve, ib, v, lignes] = await Promise.all([
+  const [g, c, ve, ib, v, lignes, abonne] = await Promise.all([
     lireT(`parrainage_gains?parrain=eq.${enc(owner)}&select=${CHAMPS_GAIN}&limit=2000`),
     lireT(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le&order=le.asc&limit=1000`),
     lireT(`parrainage_versements?parrain=eq.${enc(owner)}&select=montant_centimes,verse_le&limit=1000`),
     lireT(`parrainage_iban?parrain=eq.${enc(owner)}&select=iban,titulaire&limit=1`),
     verificationsDe(owner),
     lignesParrain(owner),
+    abonneDe(owner),
   ]);
   if ([g, c, ve, ib].some((x) => !x.ok && x.absent)) return { installe: false };
   if (!g.ok || !c.ok || !ve.ok || !ib.ok || !v || !lignes) return undefined;
@@ -297,10 +331,12 @@ export async function vueGains(owner, maintenant = Date.now(), prix = {}, identi
   const actifs = abos ? new Set([...abos].filter(([, a]) => ['active', 'past_due'].includes(String(a.statut))).map(([o]) => o)) : null;
   const noms = identites instanceof Map ? identites : await nomsMontres(lignes.map((x) => x.filleul));
   const i = ib.lignes[0];
-  const vf = vueFilleuls({ lignes, abonnements: abos, gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, prix, noms, maintenant });
+  const ab = abonne === undefined ? null : abonne;
+  const vf = vueFilleuls({ lignes, abonnements: abos, gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, prix, noms, maintenant, abonne: ab });
   return {
-    installe: true, mode: modeActuel(c.lignes, maintenant), iban: i && i.iban ? ibanMasque(i.iban) : null,
-    chiffres: chiffresParrain({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, actifs, maintenant, rangs: rangsInscription(lignes) }),
+    // (29 nov.) `abonne` : false ⇒ « plus abonné : tes gains passent en virement » (dit par l'écran).
+    installe: true, mode: ab === false ? 'virement' : modeActuel(c.lignes, maintenant), abonne: ab, iban: i && i.iban ? ibanMasque(i.iban) : null,
+    chiffres: chiffresParrain({ gains: g.lignes, choix: c.lignes, verifies: v.verifies, versements: ve.lignes, actifs, maintenant, rangs: rangsInscription(lignes), abonne: ab }),
     filleuls: vf.filleuls,
     // ⚠️ DES ESTIMATIONS, jamais additionnées au gagné (§5) : l'écran les dit « estimé ».
     potentiel: { estimation: true, moisCentimes: vf.potentielMoisCentimes, siTousCentimes: vf.siTousCentimes, nPayants: vf.nPayants, nPossibles: vf.nPossibles },
@@ -325,6 +361,12 @@ export async function poserChoix(owner, mode, maintenant = Date.now()) {
   if (!service() || !UUID.test(String(owner || ''))) return { ok: false, http: 503, raison: 'pas-su' };
   const c = await lireT(`parrainage_choix?parrain=eq.${enc(owner)}&select=mode,le&order=le.asc&limit=1000`);
   if (!c.ok) return c.absent ? { ok: false, http: 409, raison: 'non-installe' } : { ok: false, http: 503, raison: 'pas-su' };
+  // (29 nov.) Sans abonnement en cours, rien ne peut être crédité : le crédit est refusé (dit), le virement reste.
+  if (mode === 'credit') {
+    const ab = await abonneDe(owner);
+    if (ab === undefined) return { ok: false, http: 503, raison: 'pas-su' };
+    if (ab === false) return { ok: false, http: 409, raison: 'pas-abonne', message: 'Sans abonnement en cours, tes gains partent par virement.' };
+  }
   if (modeActuel(c.lignes, maintenant) === mode && c.lignes.length) return { ok: true, http: 200, mode };
   const w = await ecrire('POST', 'parrainage_choix', [{ parrain: owner, mode, le: new Date(maintenant).toISOString() }]);
   return w.ok ? { ok: true, http: 200, mode } : { ok: false, http: w.absent ? 409 : 503, raison: w.absent ? 'non-installe' : 'ecriture' };
@@ -358,6 +400,10 @@ export async function listeAVerser(maintenant = Date.now()) {
   for (const x of c.lignes) de(x.parrain).choix.push(x);
   for (const x of ve.lignes) de(x.parrain).versements.push(x);
   for (const x of pr.lignes) if (x.credit_filleul_le && !x.refus) de(x.parrain).verifies.add(String(x.filleul));
+  // (29 nov.) Un parrain sans abonnement en cours : ses gains « crédit » passent en virement (dès le seuil).
+  const abos = par.size ? await abonnementsDe([...par.keys()]) : new Map();
+  if (!abos) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
+  for (const [k, p] of par) p.abonne = estAbonne(abos.has(k) ? abos.get(k).statut : null);
   const a = aVerserAdmin([...par.values()], maintenant);
   const ibans = new Map(ib.lignes.map((x) => [String(x.parrain), x]));
   const lignes = [];
