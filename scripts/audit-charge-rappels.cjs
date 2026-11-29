@@ -59,14 +59,7 @@ const net = (x) => JSON.parse(JSON.stringify(x, (k, v) => (/^(ms|duree|at|maj|en
       [6.2, 5.5, 3, 0.5].forEach((j, i) => { if (ae[i]) ae[i].date = new Date(Date.now() - j * 86400000).toISOString(); });
     }
   };
-  // (28 nov., main-vert-2) Le DIMANCHE (Paris), le cron du soir envoie AUSSI le bilan de la semaine, qui relit les
-  // ventes : cet audit rougissait tout le dimanche, sur une lecture qui n'est pas celle qu'il juge (le bilan a SON
-  // audit : audit-bilan-semaine). Chaque base dit donc ce bilan déjà parti pour la semaine en cours — le reste du
-  // soir est jugé pareil, quel que soit le jour.
-  const { semaineCourante } = await import(path.join(__dirname, '..', 'api', '_lib', 'bilan-semaine.js'));
-  const { NEUTRE } = require('./charge/_faux-postgrest.cjs');
-  const bilanDejaParti = (B) => { const l = { semaine: semaineCourante(Date.now()).lundi, at: new Date().toISOString() }; for (const o of [...B.owners, NEUTRE]) B.poser(o, 'bilan_semaine_dedup', l); return B; };
-  const base = (resume) => bilanDejaParti(creerBase({ vendeurs: 3, resume, majGabarit: recentes }));
+  const base = (resume) => creerBase({ vendeurs: 3, resume, majGabarit: recentes });
   const Bd = base('dates'), Bt = base('txns');
   // Un seul `fetch` de processus : on le pointe sur la base voulue avant chaque appel.
   let courante = Bd;
@@ -87,6 +80,15 @@ const net = (x) => JSON.parse(JSON.stringify(x, (k, v) => (/^(ms|duree|at|maj|en
   vrai(Ko(wt.octetsSortis) >= 400, `R1 (témoin) la base sans dates fait relire la liste entière (${Ko(wt.octetsSortis)} Ko)`);
 
   // R2 — le rappel du soir (les 3 vendeurs)
+  // (28 nov., main-vert-28) Le DIMANCHE (Paris), le même passage du soir envoie aussi le bilan de la semaine, qui
+  // relit les listes EXPRÈS (calculerBilan ; jugé par audit-bilan-semaine) : R2 rougissait chaque dimanche, vert le
+  // reste de la semaine (CI du 28 nov. après 23 h UTC). R2 juge le RAPPEL : on pose le mémo « bilan de cette semaine
+  // déjà parti » (`bilan_semaine_dedup`, la clé que la route lit), sur les deux bases ; un autre jour il n'est pas lu.
+  {
+    const { semaineCourante } = await import(path.join(R, 'api/_lib/bilan-semaine.js'));
+    const lundi = semaineCourante(Date.now()).lundi;
+    for (const B of [Bd, Bt]) for (const o of B.owners) B.poser(o, 'bilan_semaine_dedup', { semaine: lundi, at: new Date().toISOString() });
+  }
   const cron = { headers: { authorization: 'Bearer secret-cron-banc' } };
   const sd = await appel(Bd, 'ship-reminders', { ...cron, query: { moment: 'soir' } }, 'soir');
   const st = await appel(Bt, 'ship-reminders', { ...cron, query: { moment: 'soir' } }, 'soir');

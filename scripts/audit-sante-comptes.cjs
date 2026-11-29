@@ -161,7 +161,8 @@ const dit = (ok, l, d) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : '❌
   const jsx = sansCommentaires(lire('src/SanteComptes.jsx')), css = lire('src/styles-sante-comptes.css');
   const app = sansCommentaires(lire('src/App.jsx')), reg = sansCommentaires(lire('src/ecrans/Reglages.jsx')), stats = sansCommentaires(lire('src/ecrans/Stats.jsx'));
   dit(/<SanteComptes variante="reglages"/.test(reg) && /id:'santecomptes'/.test(reg), 'placement : Paramètres → Mes comptes');
-  dit(/<SanteComptes variante="stats"(?: [a-zA-Z]+=\{[^}]*\})*\/>/.test(stats), 'placement : une carte dans Statistiques');   // (28 nov., main-vert-2) + ses props (boutons-donnees : `sansCompte`)
+  // (28 nov., main-vert-28) boutons-donnees lui passe `sansCompte` (santé « pas su ») : la carte reste, d'autres props permises.
+  dit(/<SanteComptes variante="stats"(?:\s+[\w-]+=\{[^{}]*\})*\s*\/>/.test(stats), 'placement : une carte dans Statistiques');
   // (16 nov.) Décision du 15 nov. (refonte-journee, récit §5) : la carte quitte la liste pour la feuille « Tout va bien ? »
   // de Ma journée (`tvbCartes`, la même carte, ambre) — toujours seulement quand un compte glisse (`santeSurv`).
   dit((/'sante-comptes': santeSurv\.length \? \[carteSanteComptes\(\)\] : \[\]/.test(app) || /const tvbCartes = \[[\s\S]{0,800}?\.\.\.\(santeSurv\.length \? \[carteSanteComptes\(\)\] : \[\]\),/.test(app)) && /className="vrm-day-task-note is-urgent" data-sous-ligne="sante-comptes"/.test(app), 'placement : Ma journée, seulement quand un compte glisse (ambre `is-urgent`)');
