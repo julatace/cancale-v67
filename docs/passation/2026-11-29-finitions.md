@@ -60,7 +60,16 @@ Captures : `docs/design/avant-apres/finitions-donnees-{avant,apres}.png`.
 Vus et **pas** des bugs : « code 100 000 » (le code de retrait groupé 3+3 pour la lecture, voulu) ; une vente eBay sans
 prix dans les bancs (leurs commandes n'ont pas `priceSubtotal`, la vraie API l'a).
 
-## 6. Reste
+## 6. Audits
+
+Tous les audits passés (`lancer-audits`, 898) : verts sauf `audit-facturx` (validateurs officiels absents ici, la CI les
+installe). Mis à jour avec la décision : `audit-gestes-fluides` V2 (la vente Vinted ouvre toujours SA fiche ; les autres
+sites ont maintenant la leur) ; `audit-boutons-natifs` connaît l'outil « Tout l'écran eBay » de la barre du tableau (même
+dessin que « Publier un article » à côté).
+
+Bancs neufs : `bilan-sync-bord`, `ventes-toutes-toucher`, `titre-pas-coupe` (pixels comparés dans la page), `fiche-titre-annonce`.
+
+## 7. Reste
 
 - `design-passe` : 1 466 écarts d'échelle réels dans les écrans d'avant (surtout Paramètres à l'ordinateur) — un lot.
 - `natif-coque` K8b (vitesse de l'écran gardé) : à remesurer sur une machine calme.
