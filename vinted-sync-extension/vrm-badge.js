@@ -7304,7 +7304,8 @@ function vrmVerifVisible(sel) {
     }
     const actifs = fournisseurs ? ['google', 'discord'].filter((f) => fournisseurs[f] === true) : [];
     box.setAttribute('data-fournisseurs', actifs.join(',') || 'aucun');
-    box.setAttribute('data-oauth', etat && etat.oauthFenetre === true ? 'fenetre' : 'meme-onglet');
+    // 5.460.1 : plus de petite fenêtre — l'onglet du site part chez le fournisseur et revient (background.js `oauthDepart`).
+    box.setAttribute('data-oauth', 'meme-onglet');
     if (!actifs.length) { box.hidden = true; return; }
     if (box.querySelector('[data-fournisseur]')) { box.hidden = false; return; }
     poserHtml(box, `<div class="ou"><span>${esc(TU('cx_ou'))}</span></div>` + actifs.map((f) => `<button type="button" class="b sec fourn" data-fournisseur="${f}">${LOGO_FOURN[f]}<span>${esc(TU('cx_fourn', { f: NOM_FOURN[f] }))}</span></button>`).join(''));
@@ -7314,8 +7315,7 @@ function vrmVerifVisible(sel) {
   const URL_AUTORISE = /^https:\/\/[a-z0-9-]+\.supabase\.co\/auth\/v1\/authorize\?provider=(google|discord)&/;
   function connexionFournisseur(f) {
     if (!NOM_FOURN[f] || envoiEnVol) return;
-    const fenetre = !!(etat && etat.oauthFenetre === true);
-    direErreur(''); direEtat(TU(fenetre ? 'cx_fourn_fenetre' : 'cx_fourn_onglet', { f: NOM_FOURN[f] }));
+    direErreur(''); direEtat(TU('cx_fourn_onglet', { f: NOM_FOURN[f] }));
     demanderAuFond({ from: 'vrm-badge', action: 'oauthDepart', fournisseur: f }, (r, muet) => {
       if (muet || !r) { direEtat(''); direErreur('L’extension n’a pas répondu. Connecte-toi avec un code reçu par e-mail.'); return; }
       if (!r.ok) { direEtat(''); direErreur(r.message || 'La connexion n’a pas pu démarrer.'); return; }
