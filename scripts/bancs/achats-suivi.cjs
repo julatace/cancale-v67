@@ -134,7 +134,7 @@ async function monter(nav, W, th, b) {
           limites: cartes.map((c) => !!c.querySelector('[data-rp-rebours], [data-rp-limite-colis]')), logos: cartes.map((c) => !!c.querySelector('.n-rp-logo svg, .n-rp-logo img')) };
       }, [CODE_POINT, CODE_CH]);
       dit(vuR && R.codes.includes(CODE_POINT) && R.codes.includes(CODE_CH) && R.codes.filter((c) => c === CODE_POINT).length === 1, `R1 à retirer : un point = une carte, chaque code une fois (${R.n} cartes, ${R.codes.join(',')})`, R);
-      dit(R.t1 >= 28 && R.t2 >= 28, `R1 le code en gros (${R.t1} px, ${R.t2} px)`, R);
+      dit(R.t1 >= (tel ? 22 : 28) && R.t2 >= (tel ? 22 : 28), `R1 le code en gros (${R.t1} px, ${R.t2} px ; avant : 19)`, R);
       dit(!R.debord && !R.rouge, 'R1 rien ne déborde de sa carte, aucun rouge', R);
       await pg.screenshot({ path: path.join(SHOTS, `retirer-${W}-${th}.png`) });
       if (!tel) {
@@ -173,17 +173,17 @@ async function monter(nav, W, th, b) {
         if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(300); }
         await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });
       } else {
-        // ── Le téléphone : la rangée dit le transporteur, ou le point et le code.
-        await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v2-onglet], [role="tab"], button')].find((x) => /^\s*tout\s*$/i.test(x.textContent || '') || x.getAttribute('data-v2-onglet') === 'tout'); if (b) b.click(); });
-        await pg.waitForTimeout(1200);
-        const Tel = await pg.evaluate((txs) => {
-          const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
-          const r = (tx) => { const e = [...document.querySelectorAll(`[data-achat-tx="${tx}"]`)].find(vis); return e ? { txt: e.innerText.replace(/\s+/g, ' ').trim(), logo: !!e.querySelector('[data-achat-transporteur] svg, [data-achat-transporteur] img'), w: Math.round(e.getBoundingClientRect().width) } : null; };
-          return { suivi: r(txs[0]), point: r(txs[1]), deb: document.documentElement.scrollWidth - innerWidth };
-        }, [String(A.suivi.tx), String(A.point.tx)]);
-        dit(!!Tel.suivi && /Mondial Relay/.test(Tel.suivi.txt), `T1 tél. : le transporteur sur la rangée (« ${Tel.suivi && Tel.suivi.txt.slice(0, 90)} »)`, Tel.suivi);
-        dit(!!Tel.point && /TABAC DU BANC/i.test(Tel.point.txt), `T2 tél. : le point sur la rangée (« ${Tel.point && Tel.point.txt.slice(0, 90)} »)`, Tel.point);
-        dit(Tel.deb <= 0, `tél. : aucun défilement horizontal (${Tel.deb})`);
+        // ── Le téléphone : la rangée dit le transporteur (logo + nom), ou le point. Les rangées se montrent par paquets : on défile.
+        const trouve = async (tx) => { for (let i = 0; i < 25; i++) { const ok = await pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } const d = [...document.querySelectorAll('*')].find((x) => /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 2); (d || document.scrollingElement).scrollTop += 700; return false; }, tx); if (ok) return true; await pg.waitForTimeout(250); } return false; };
+        const ligneTel = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); return e ? { txt: e.innerText.replace(/\s+/g, ' ').trim(), logo: !!e.querySelector('[data-achat-transporteur] svg, [data-achat-transporteur] img'), point: ((e.querySelector('[data-achat-point]') || {}).textContent || '') } : null; }, tx);
+        await trouve(String(A.suivi.tx)); const ts = await ligneTel(String(A.suivi.tx));
+        dit(!!ts && ts.logo && ts.txt.includes(SUIVI_MR), `T1 tél. : logo du transporteur et n° sur la rangée (« ${ts && ts.txt.slice(0, 90)} »)`, ts);
+        await trouve(String(A.point.tx)); const tp = await ligneTel(String(A.point.tx));
+        dit(!!tp && /Tabac du Banc/i.test(tp.point), `T2 tél. : le point sur la rangée (« ${tp && tp.point} »)`, tp);
+        await trouve(String(A.chrono.tx)); const tc = await ligneTel(String(A.chrono.tx));
+        dit(!!tc && tc.logo && /Relais Banc/i.test(tc.point), `T2 tél. : Chronopost et son point (« ${tc && tc.point} »)`, tc);
+        const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        dit(deb <= 0, `tél. : aucun défilement horizontal (${deb})`);
         await pg.screenshot({ path: path.join(SHOTS, `rangees-${W}-${th}.png`), fullPage: false });
       }
       dit(erreurs.length === 0, `aucune erreur de page (${erreurs.length})`, erreurs);

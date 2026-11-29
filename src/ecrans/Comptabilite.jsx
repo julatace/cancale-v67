@@ -27206,7 +27206,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <div {...serieAchats.ligne(String(o.transaction_id))} {...flAchat} className="vrm-buy-row" data-cible={attrCible(['achat',String(o.transaction_id)])} data-achat-tx={String(o.transaction_id)} data-ordre-t={tsCommande(o) || ''} style={{opacity:cancelled?0.55:1,...(estFloute(o)?STYLE_FLOU:null),...(achatMenu!=null&&achatMenu===String(o.transaction_id||'')?{zIndex:42}:null)}}>{/* (8 nov.) la ligne dont le menu ⋯ est ouvert passe AU-DESSUS des suivantes : une ligne pressée (:active, scale) ou atténuée (opacité) devient un contexte d'empilement, et la ligne suivante recouvrait son menu (banc recu-achat) */}
               <div className="vrm-buy-ph" style={{background:C.card2||C.bg}}>
                 <CaseSerie serie={serieAchats} cle={String(o.transaction_id)} etiquette={o.title} surPhoto/>
-                {orderPhoto(o)&&!achatPhKo.has(orderPhoto(o))?<PhotoVinted src={orderPhoto(o)} alt="" loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={()=>{ const u=orderPhoto(o); setAchatPhKo(s=>{ if(s.has(u)) return s; const n=new Set(s); n.add(u); return n; }); }}/>:<Icon name="image" size={20} style={{color:C.muted,opacity:.55}}/>}
+                {/* (29 nov., achats-suivi) Sans photo sur la commande : celle de SA transaction (même n°, une identité). */}
+                {(()=>{ const u = orderPhoto(o) || (photosTxAchats[String(o.transaction_id)] && photosTxAchats[String(o.transaction_id)].photo) || ''; return u&&!achatPhKo.has(u)?<PhotoVinted src={u} alt="" loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={()=>{ setAchatPhKo(s=>{ if(s.has(u)) return s; const n=new Set(s); n.add(u); return n; }); }}/>:<Icon name="image" size={20} style={{color:C.muted,opacity:.55}}/>; })()}
               </div>
               <div className="vrm-buy-main">
                 <div className="vrm-buy-title" style={{color:C.text}} title={o.title}>{o.title}</div>
@@ -27229,7 +27230,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       (`arriveLe`, relié par identité) ; pas lue ⇒ rien d'écrit. */}
                   {!cancelled && !st.retour && st.step===3 && (()=>{ const a=Date.parse((tk&&tk.arriveLe)||''); if(!Number.isFinite(a)) return null; const j=Math.max(0,Math.floor((Date.now()-a)/86400000)); return <span data-achat-au-relais={j} style={{fontWeight:400,color:C.muted,whiteSpace:'normal'}}> {tr('achats.relais')} {j===0?tr('achats.depuisAujourdHui'):tr('achats.depuis', { j: String(j) })}</span>; })()}
                   {!cancelled && !st.retour && st.step>=1 && st.step<3 && (()=>{ const t=tsCommande(o); if(!t) return null; const j=Math.floor((Date.now()-t)/86400000); if(j<2) return null; const tard=j>ACHAT_RETARD_J; return <span style={{fontWeight:tard?700:500,color:tard?C.warn:C.muted,whiteSpace:'normal'}}> {tr('achats.depuis2')} {j} j{tard?tr('achats.relanceVendeur'):''}</span>; })()}</span>
-                  {tk && tk.lieu && st.step===3 && <span style={{color:C.text}} title={tk.lieu}>{(cleanLieu(tk.lieu).nom || tk.lieu)}</span>}
+                  {/* (29 nov., achats-suivi) Le point LU (e-mail relié par identité) dès qu'il est en route vers lui, puis où il a été retiré. */}
+                  {tk && tk.lieu && st.step>=2 && !st.retour && !cancelled && <span style={{color:st.step===3?C.text:C.muted}} title={tk.lieu} data-achat-point="">{(nomRelaisPropre(cleanLieu(tk.lieu).nom) || cleanLieu(tk.lieu).nom || tk.lieu)}</span>}
                   {numA!=null && <span title={tr('achats.numeroArticleLien')} style={{fontWeight:600,color:C.text}}>N°{numA}</span>}
                   {o._fromEmail && <span title={tr('achats.reconstitueeDepuisEmail')} style={{fontSize:11,fontWeight:600,color:C.muted,border:`1px solid ${C.border}`,borderRadius:12,padding:'0 6px'}}>{tr('achats.email')}</span>}
                 </div>
@@ -27264,7 +27266,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     n° PROUVÉ (Payé, en route, livré…) : logo 18 px · transporteur · n° copiable ↗ · statut court ·
                     « il y a … » ; la phrase exacte du transporteur (`LigneTransporteur`) en dépliant. Plus de puce grise
                     pleine largeur. L'incohérence prouvée (ambre) seulement en route (au relais ⇒ « À retirer »). */}
-                {!cancelled && (()=>{ const su = suivi || suivisAchat(o, indexSuivisAchats)[0]; if (!su) return null; const e = entreeSuiviAchat(o);
+                {!cancelled && (()=>{ const su = suivi || suivisAchat(o, indexSuivisAchats)[0]; const e = entreeSuiviAchat(o);
+                  // (29 nov., achats-suivi) Sans n° : le transporteur NOMMÉ par une source reliée par identité (jamais « autre », l'e-mail de Vinted).
+                  if (!su) { const c0 = (tk && tk.carrier && tk.carrier !== 'autre' ? tk.carrier : '') || (e && e.transporteur) || ''; const t0 = c0 ? transporteurColis(c0, '') : null;
+                    return t0 && t0.cle && t0.nom ? <div className="vrm-buy-transp" data-achat-transporteur={cleStatTransporteur(t0)} style={{display:'flex',alignItems:'center',gap:6,fontSize:13,color:C.muted}}><LogoTransporteur cle={t0.cle} taille={18}/><span>{t0.nom}</span></div> : null; }
                   const car = (tk && tk.carrier) || (e && e.transporteur) || transporteurDeForme(su) || '';
                   const trA = transporteurColis((tk && tk.carrier) || (e && e.transporteur) || '', su);
                   const enCours = !st.retour && st.step>=1 && st.step<4;
@@ -27290,7 +27295,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 )}
               </div>
               {/* Prix à deux décimales et une virgule (jamais « 21.0 € » brut). */}
-              <div className="vrm-buy-price" style={{color:C.text}}>{montant(montantCommande(o), { devise: o.price?.currency_code || 'EUR' })}</div>
+              <div className="vrm-buy-price" style={{color:C.text}}>{montant(montantCommande(o), { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' })}</div>
               {/* Actions rapides : suivre · code en accès direct ; le reste dans un
                   menu « … » (attestations, étiquette SKU, note interne, masquer). */}
               {(() => {
