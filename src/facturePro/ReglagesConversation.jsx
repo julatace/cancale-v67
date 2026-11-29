@@ -12,6 +12,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { LANGUES_CONV, MESSAGES_CONV_DEFAUT, validerModeleConv, messagePiece, EXEMPLE_CONV, etatCapaciteConv, VARIABLES_CONV } from './messageConversation.js';
 import { jourParis } from './regle.js';
+import { attenteVentesVinted } from './registre.js';
 
 const NOMS_LANGUES = { fr: 'Français', en: 'English', es: 'Español', it: 'Italiano', de: 'Deutsch' };
 
@@ -78,16 +79,6 @@ function ConvAuto({ deps, cfg, updPlusieurs }) {
 // « En attente : tes ventes Vinted ne sont plus relues depuis le … » — seulement quand des factures ATTENDENT leur preuve
 // (journal de l'envoi automatique) ET que la liste des ventes Vinted est ancienne (plus de 24 h). `etat` : la réponse
 // de la route (`auto.essais`, `ventesVinted`). Rien de lu ⇒ rien dit (jamais « tout va bien »).
-export const VENTES_ANCIENNES_MS = 24 * 3600 * 1000;
-export function attenteVentesVinted(etat, maintenant = Date.now()) {
-  if (!etat || !etat.auto || !Array.isArray(etat.auto.essais) || !etat.ventesVinted) return null;
-  const n = etat.auto.essais.filter((e) => e && e.issue === 'pas-prouvee').length;
-  const d = etat.ventesVinted.derniere;
-  const t = Date.parse(d || '');
-  if (!n) return null;
-  if (Number.isFinite(t) && maintenant - t < VENTES_ANCIENNES_MS) return null;
-  return { n, depuis: Number.isFinite(t) ? d : null };
-}
 export function AttenteVentesVinted({ etat }) {
   const a = attenteVentesVinted(etat);
   if (!a) return null;

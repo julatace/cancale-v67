@@ -183,3 +183,18 @@ export function csvRegistre(lignes) {
 }
 export const totauxRegistre = (lignes) => lignes.reduce((t, x) => ({ ht: t.ht + (x.ht || 0), tva: t.tva + (x.tva || 0), ttc: t.ttc + (x.ttc || 0), n: t.n + 1, inconnus: t.inconnus + (x.ttc == null ? 1 : 0) }), { ht: 0, tva: 0, ttc: 0, n: 0, inconnus: 0 });
 export const nomZip = (periode) => `Factures-${periode}.zip`;
+
+// ── (29 nov., lot factures-acheteur-2) « EN ATTENTE : tes ventes Vinted ne sont plus relues depuis le … » ──────────
+// Seulement quand des factures ATTENDENT leur preuve (journal de l'envoi automatique) ET que la liste des ventes Vinted
+// est ancienne (plus de 24 h) ou jamais lue. `etat` : la réponse de la route (`auto.essais`, `ventesVinted`).
+// Rien de lu ⇒ null (rien dit, jamais « tout va bien »).
+export const VENTES_ANCIENNES_MS = 24 * 3600 * 1000;
+export function attenteVentesVinted(etat, maintenant = Date.now()) {
+  if (!etat || !etat.auto || !Array.isArray(etat.auto.essais) || !etat.ventesVinted) return null;
+  const n = etat.auto.essais.filter((e) => e && e.issue === 'pas-prouvee').length;
+  const d = etat.ventesVinted.derniere;
+  const t = Date.parse(d || '');
+  if (!n) return null;
+  if (Number.isFinite(t) && maintenant - t < VENTES_ANCIENNES_MS) return null;
+  return { n, depuis: Number.isFinite(t) ? d : null };
+}
