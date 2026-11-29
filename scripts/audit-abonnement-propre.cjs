@@ -75,6 +75,9 @@ global.fetch = async (url, opts = {}) => {
     if (c) { const cc = c.replace(/^eq\./, ''); const e = Object.entries(codes).find(([, v]) => v === cc); return rep(e ? [{ owner: e[0] }] : []); }
     return rep([]);
   }
+  // (29 nov.) Les tables de la 049 servies, vides : sans elles le webhook refuse (503) la facture d'un
+  // filleul — à raison (l'acquitter perdait les 20 %), mais ce contrôle juge la semaine offerte.
+  if (/\/rest\/v1\/parrainage_(gains|annulations|choix|iban|versements)\b/.test(u)) return m === 'GET' ? rep([]) : rep([], 201);
   if (u.includes('/rest/v1/parrainages')) {
     if (sansStripeTable) return rep({ message: 'relation does not exist' }, 404);
     if (m === 'POST') {

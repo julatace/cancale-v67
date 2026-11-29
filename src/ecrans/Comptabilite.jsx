@@ -581,6 +581,7 @@ import { BoutonTraduire, TraductionAbsente, NoteAcheteurApp, NoteAcheteurAvis } 
 import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.js';   // (22 nov., intégration finale)
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite } from '../achats/nombresAchatsSites.js';
+import { publicationRetours, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche) retours et litiges par compte
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
 // ⟦← App.jsx #6⟧
@@ -12958,6 +12959,27 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sales.items, sales.error, buys.items, buys.error, emailsLitiges, txnItem, numeros, saleOv, retoursEbayLus, accounts]);
+  // (29 nov., lot parcours-recherche) « RETOURS ET LITIGES PAR COMPTE » (Statistiques) : CE groupe-ci est la source unique —
+  // les lignes de `retoursSuivis` et de `litigesSuivis` sont PUBLIÉES sur cet appareil (src/retoursParCompte.js
+  // `publicationRetours`, aucune règle neuve) ; Statistiques les compte par compte et par période. Seulement quand la valeur
+  // CHANGE ; jamais pendant la lecture (`encours`) ; une lecture ratée garde la publication d'avant (« rien lu » ≠ « rien »).
+  const pubRetoursRef = useRef('');
+  useEffect(() => {
+    if (!instancePrincipale || curSub === 'achats') return;
+    try {
+      const owner = AUTH.user?.id; if (!owner) return;
+      const compteDe = (l) => { const c = l && l.compte; if (c && typeof c === 'object' && c.vinted_user_id != null) return { cle: 'vinted:' + c.vinted_user_id, nom: accNameOf(c) };
+        if (l && l.plateforme === 'ebay') return { cle: 'ebay:' + String(c || 'principal'), nom: c ? 'eBay · ' + String(c) : 'eBay' }; return null; };
+      const pub = publicationRetours({ retours: retoursSuivis, litiges: litigesSuivis, compteDe });
+      if (pub.etat === 'encours') return;
+      if (pub.etat === 'passu') { const avant = load(CLE_PUB_RETOURS, null); if (avant && avant.owner === owner) return; }
+      const v = JSON.stringify(pub);
+      if (pubRetoursRef.current === v) return;
+      pubRetoursRef.current = v;
+      save(CLE_PUB_RETOURS, { owner, at: Date.now(), ...pub });
+      try { window.dispatchEvent(new CustomEvent(EVT_PUB_RETOURS)); } catch (_) {}
+    } catch (_) { /* une publication ratée n'écrit rien */ }
+  }, [instancePrincipale, curSub, retoursSuivis, litigesSuivis, accounts]);
   // (16 nov., lot achats-retour) Julien : « j'ai demandé un retour, donc j'ai fait un litige : ne me la propose pas ».
   // Les achats HORS RELIER (src/achatsHorsRelier.js) : retour (bordereau, avis par conversation), remboursement
   // prouvé, litige ouvert, par SON n° ; un litige clos sans retour (commande finalisée) redevient proposable.
