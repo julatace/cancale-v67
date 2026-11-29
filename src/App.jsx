@@ -1,6 +1,5 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
-import { ModaleAccessible } from './natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
@@ -17445,6 +17444,11 @@ const numsDeLAchat = (tx) => { const t = String(tx || ''); if (!t) return []; co
   for (const k in f) { const e = f[k]; if (e && String(e.buyFromId || '') === t && e.numero != null && String(e.numero).trim()) out.push(String(e.numero)); } return out; };
 // L'arrivée d'un achat (20 nov.) : ce qu'il y a dedans, lu dans SA transaction (une ligne projetée).
 const detailsArrivee = (e) => { const uid = String((e && e.uid) || ''); return e && e.tx && uid ? detailsAchatScan(uid, e.tx) : Promise.resolve(null); };
+// (28 nov., boutons-donnees-2 — audit a11y O1) La fenêtre faite main du meuble ouvert (Organisation) passe par
+// `ModaleAccessible` (role=dialog, focus piégé, Échap) — chargée à la demande : le budget de vitesse d'Aujourd'hui (JS au
+// démarrage) ne paie pas pour un écran rarement ouvert.
+const ModaleAccessibleLente = lazySur(() => import('./natif/modaleAccessible.js').then((m) => ({ default: m.ModaleAccessible })));
+const ModaleAccessible = (props) => <React.Suspense fallback={null}><ModaleAccessibleLente {...props}/></React.Suspense>;
 const PlanRangerLazy = lazySur(() => import('./RangerAchat.jsx').then((m) => ({ default: m.Plan })));   // jamais React.lazy nu (chargementSur.js)
 const PlanRanger = (props) => <React.Suspense fallback={null}><PlanRangerLazy {...props}/></React.Suspense>;
 const lireEtatAtelier = () => ({ fiches: load(CLE_FICHES_RANGEES, {}) || {}, couts: load('vinted_buyprice_by_num', {}) || {}, marques: load(CLE_ATELIER, {}) || {}, meubles: load('vrm_meubles', []) || [], slots: load('vrm_slots', {}) || {} });
