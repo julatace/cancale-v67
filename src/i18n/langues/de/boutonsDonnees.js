@@ -18,7 +18,7 @@ export default {
   "pil.pasLu": "nicht gelesen",
   "bd.ne.titre": {"one": "{n} Nr. zu schreiben", "other": "{n} Nr. zu schreiben"},
   "bd.ne.titreRe": {"one": "{n} Nr. neu zu schreiben", "other": "{n} Nr. neu zu schreiben"},
-  "bd.ne.ecris": "Schreib Nr. {n} dorthin, wo es liegt",
+  "bd.ne.ecris": "Schreib Nr. {n} an seinen Platz",
   "bd.ne.ancienAria": "alte Nr. {n}, durchstreichen",
   "bd.ne.r.neuf": "neue Anzeige",
   "bd.ne.r.doublon": "doppelte Nr. behoben",

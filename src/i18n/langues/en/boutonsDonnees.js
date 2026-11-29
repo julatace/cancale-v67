@@ -18,7 +18,7 @@ export default {
   "pil.pasLu": "not read",
   "bd.ne.titre": {"one": "{n} number to write", "other": "{n} numbers to write"},
   "bd.ne.titreRe": {"one": "{n} number to rewrite", "other": "{n} numbers to rewrite"},
-  "bd.ne.ecris": "Write No. {n} where it is stored",
+  "bd.ne.ecris": "Write No. {n} in its spot",
   "bd.ne.ancienAria": "old No. {n}, to cross out",
   "bd.ne.r.neuf": "new listing",
   "bd.ne.r.doublon": "duplicate No. fixed",

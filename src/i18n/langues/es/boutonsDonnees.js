@@ -18,7 +18,7 @@ export default {
   "pil.pasLu": "no leído",
   "bd.ne.titre": {"one": "{n} N.º por escribir", "other": "{n} N.º por escribir"},
   "bd.ne.titreRe": {"one": "{n} N.º por reescribir", "other": "{n} N.º por reescribir"},
-  "bd.ne.ecris": "Escribe el N.º {n} donde está guardado",
+  "bd.ne.ecris": "Escribe el N.º {n} en su sitio",
   "bd.ne.ancienAria": "antiguo N.º {n}, para tachar",
   "bd.ne.r.neuf": "anuncio nuevo",
   "bd.ne.r.doublon": "N.º duplicado resuelto",

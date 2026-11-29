@@ -18,7 +18,7 @@ export default {
   "pil.pasLu": "pas lu",
   "bd.ne.titre": {"one": "{n} N° à écrire", "other": "{n} N° à écrire"},
   "bd.ne.titreRe": {"one": "{n} N° à réécrire", "other": "{n} N° à réécrire"},
-  "bd.ne.ecris": "Écris N° {n} là où il est rangé",
+  "bd.ne.ecris": "Écris N° {n} à sa place",
   "bd.ne.ancienAria": "ancien N° {n}, à barrer",
   "bd.ne.r.neuf": "nouvelle annonce",
   "bd.ne.r.doublon": "N° en double réglé",
