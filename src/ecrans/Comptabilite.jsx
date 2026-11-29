@@ -13,7 +13,9 @@ import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExt
 import { ComposerReponse, GestesOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau } from '../agir/Agir.jsx';
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
 import { republierDansApp, envoyerSerie, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
-import BaisseSerie from '../agir/BaisseSerie.jsx';   // (24 nov., lot agir-tout)
+// (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
+const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
+const BaisseSerie = (props) => <Suspense fallback={null}><BaisseSerieParesseuse {...props}/></Suspense>;
 // (24 nov.) Republier DEPUIS VRM : la file si l'extension a CE compte dans un onglet, sinon le panneau (gardé, il dit pourquoi).
 const confirmerRepubAgir = (n) => askConfirm({ title: n > 1 ? tr('agir.republier') + ' · ' + n : tr('agir.republier'), desc: tr('agir.republier.confirmer'), ok: tr('agir.republier.oui') });
 const numDeAnnonceAgir = (id) => { try { const f = (load('vinted_annonce_numeros', {}) || {})[String(id)]; return f && f.numero ? String(f.numero).slice(0, 12) : ''; } catch (_) { return ''; } };
@@ -384,7 +386,12 @@ import { publicationAgendaEnvoi } from '../agendaEcheances.js';
 import { regrouperRelais, pointsARetirer, lieuCompleteParTransporteur } from "../relaisColis.js";
 import { lieuLePlusComplet, memePoint, completudeLieu } from "../villeRelais.js";
 // ⟦← App.jsx #70⟧
-import CarteRelaisColis, { ColonneRetirer, selecteurVilles } from "../CarteRelais.jsx";
+// (29 nov., aujourdhui-leger — budget-vitesse) La colonne « À retirer » (src/CarteRelais.jsx, ~100 Ko, 1,5 Ko utilisés au démarrage
+// d'Aujourd'hui ou de Ventes, mesuré à la couverture) se charge avec « À retirer » seulement ; ses feuilles de style sont déjà
+// importées par App.jsx (la cascade ne bouge pas). Le sélecteur de villes, lu dans le rendu, vient de src/villesRetrait.js.
+import { selecteurVilles } from "../villesRetrait.js";
+const ColonneRetirerParesseuse = lazySur(() => import('../CarteRelais.jsx').then((m) => ({ default: m.ColonneRetirer })));
+const ColonneRetirer = (props) => <Suspense fallback={null}><ColonneRetirerParesseuse {...props}/></Suspense>;
 // (13 nov., « un colis = une fois ») La carte « N colis changent de point relais » n'est plus rendue : chaque colis
 // redirigé est UNE ligne sous son nouveau point, dans « En route » (src/CarteRelais.jsx, `redirige`).
 import { colisRelaisChange } from "../relaisChange.js";
@@ -411,7 +418,7 @@ import { useSanteComptes, titreJournee, texteRaison } from "../SanteComptes.jsx"
 // (16 nov., intégration de claude/fiabilite-auto) Le contrôle de cette nuit : plus une carte de Ma journée, des points
 // derrière « Tout va bien ? » (la même lecture partagée que Paramètres → Tout va bien ?).
 import { usePointsToutVaBien, ControleNuitLignes, useComptesEnVerification } from '../fiabilite/Fiabilite.jsx';   // (11 nov., lot sante-comptes) les envois et leur date limite lue
-import { contenuDossierLitige, pdfDossierLitige, nomFichierDossier, imageEnOctets, echangesDossier } from "../dossierLitige.js";   // (10 nov., lot BJ) dossier de litige en PDF
+// (10 nov., lot BJ) dossier de litige en PDF — (29 nov., aujourdhui-leger) src/dossierLitige.js chargé au geste (`fabriquerDossierLitige`).
 import { suivisAmbigus } from "../../api/_lib/depart-colis.js";
 // ⟦→ ecrans/Reglages.jsx #15⟧
 import { prochainGesteColis, bordereauxAImprimer, gesteEnvoi, compteAImprimer } from "../prochainGesteColis.js";
@@ -454,7 +461,9 @@ import { beneficeArticle, beneficeListe } from "../beneficeArticle.js";
 import { etatNumeroColis } from "../emballage.js";
 // ⟦← App.jsx #86⟧
 // (10 nov., lots AU/AY) Le mode « dépôt » — pas paresseux : il s'ouvre sans réseau.
-import ModeDepot from "../ModeDepot.jsx";
+// (29 nov., aujourdhui-leger — budget-vitesse) Le mode dépôt (une feuille plein écran ouverte d'un geste, 18 Ko) se charge à l'ouverture.
+const ModeDepotParesseux = lazySur(() => import('../ModeDepot.jsx'));
+const ModeDepot = (props) => <Suspense fallback={null}><ModeDepotParesseux {...props}/></Suspense>;
 // ⟦← App.jsx #88⟧
 // (20 nov. soir, Julien : « tu vas aussi enlever les onglets par plateforme, ça ne marche pas du tout ») Plus de sélecteur de
 // plateforme : tout est mélangé, chaque rangée porte le logo de son site. `vrm_site_courant` n'est plus lu (sa valeur reste rangée).
@@ -562,7 +571,9 @@ import { pistesArticle } from '../liaisonAchat.js';   // (22 nov., intégration 
 import { achatDisponible } from '../suggestionsAchat.js';   // (22 nov., intégration finale)
 import { poserEnLitige } from '../litigesEnCours.js';   // (22 nov., intégration finale)
 import { suiviRetourVente, suiviRetourAutreSite, numerosPartages, retoursEnRoute, RE_LIGNE_RETOUR } from '../../api/_lib/retour-vente-suivi.js';   // (22 nov., intégration finale)
-import ReponsesRapidesAppP from '../ReponsesRapidesApp.jsx';   // (21 nov., ext. 5.421) réponses rapides sans IA, la règle du panneau
+// (21 nov., ext. 5.421) réponses rapides sans IA, la règle du panneau — (29 nov., aujourdhui-leger) chargées avec la conversation ouverte.
+const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
+const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
 import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
 import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';   // (22 nov., intégration finale)
 import { bleamDe } from '../reglagesAutoLigne.js';   // (22 nov., intégration finale)
@@ -19348,6 +19359,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const fabriquerDossierLitige = async (c, { avecBordereau = false } = {}) => {
     try {
+      const { contenuDossierLitige, pdfDossierLitige, nomFichierDossier, imageEnOctets, echangesDossier } = await import('../dossierLitige.js');
       const l = litigesSuivis && Array.isArray(litigesSuivis.lignes) ? litigesSuivis.lignes.find((x) => x && x.cle === c.cle) : null;
       const o = l && l.commande && l.commande.transaction_id != null ? l.commande : null;
       const tx = o ? String(o.transaction_id) : '';
