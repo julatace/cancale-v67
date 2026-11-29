@@ -108,6 +108,7 @@ export default {
   "parrain.admin.fait": "Versamento annotato",
   "parrain.admin.vide": "Nessuno da pagare.",
   "parrain.admin.nonInstalle": "Migrazione 049 non ancora applicata.",
+  "parrain.admin.nonInstalleGeste": "Applicala: fino ad allora Stripe tiene 3 giorni la fattura di un invitato (il 20 % di chi l’ha invitato), poi la abbandona; rinviala da Stripe → Webhooks.",
   "parrain.admin.ibanManque": "IBAN non ancora fornito",
   "parrain.abo.remise": "−{remise} % sul primo mese, offerto da {nom}",
   "parrain.potentiel.lib": "Potenziale / mese",

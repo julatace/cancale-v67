@@ -50,7 +50,10 @@ const MUTATIONS = {
   'gains:credit-double': ['api/_lib/parrainage-gains.js', 'await crediter(client, `gain:${x.facture}`, x.net,', 'await crediter(client, `gain:${x.facture}:${Math.random()}`, x.net,'],
   'gains:annulation-perdue': ['api/_lib/parrainage-gains.js', "      const w = await ecrire('PATCH', `parrainage_gains?facture=eq.${enc(g.facture)}&annulee_le=is.null`, { annulee_le: le, annulee_raison: rb.raison }, 'return=representation');", "      const w = { ok: true, json: [] };"],
   'gains:partiel-perdu': ['api/_lib/parrainage-gains.js', "      const w = await ecrire('PATCH', `parrainage_gains?facture=eq.${enc(g.facture)}&annulee_le=is.null&rembourse_centimes=lt.${rb.centimes}`, { rembourse_centimes: rb.centimes }, 'return=representation');", "      const w = { ok: true, json: [] };"],
-  'gains:panne-acquittee': ['api/_lib/parrainage-gains.js', "  if (w.absent) return { ok: true, rien: 'non-installe' };\n  return { ok: false };\n}", "  return { ok: true };\n}"],
+  'gains:panne-acquittee': ['api/_lib/parrainage-gains.js', "  return { ok: false, raison: w.absent ? 'non-installe' : 'ecriture' };\n}", "  return { ok: true };\n}"],
+  // (29 nov.) 049 pas passée, programme ouvert, client filleul : la facture ne doit pas être acquittée (perdue).
+  'gains:sans049-acquitte': ['api/_lib/parrainage-gains.js', "  if (!ex.ok) return ex.absent ? { ok: false, raison: 'non-installe' } : { ok: false };", "  if (!ex.ok) return ex.absent ? { ok: true, rien: 'non-installe' } : { ok: false };"],
+  'gains:sans049-remboursement-acquitte': ['api/_lib/parrainage-gains.js', "    return { ok: false, raison: 'non-installe' };\n  }", "    return { ok: true, rien: 'non-installe' };\n  }"],
   'gains:iban-en-clair': ['api/_lib/parrainage-gains.js', "    installe: true, mode: modeActuel(c.lignes, maintenant), iban: i && i.iban ? ibanMasque(i.iban) : null,", "    installe: true, mode: modeActuel(c.lignes, maintenant), iban: i && i.iban ? i.iban : null,"],
   'compte:sans-remise': ['api/compte.js', "      if (remise) { params.discounts = [{ coupon: remise }];", "      if (false) { params.discounts = [{ coupon: remise }];"],
   'compte:remise-cumulee': ['api/compte.js', "    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).\n    else {", "    // (25 nov.) LE FILLEUL : −10 % sur son 1er mois payé (jamais cumulé avec un code partenaire).\n    {"],
@@ -122,9 +125,10 @@ const SCH = {
   parrainage_versements: { defauts: { id: () => crypto.randomUUID() } },
 };
 const T049 = ['parrainage_gains', 'parrainage_annulations', 'parrainage_choix', 'parrainage_iban', 'parrainage_versements'];
-let db, stripe, soldes, coupons, cartes, idem;
+let db, stripe, soldes, coupons, cartes, idem, absentes;
 const reset = ({ sans049 = false, ouvert = '1' } = {}) => {
-  db = fauxPostgrest({ schemas: SCH, absentes: new Set(sans049 ? T049 : []), fermees: new Set([...T049, 'parrainages']),
+  absentes = new Set(sans049 ? T049 : []);
+  db = fauxPostgrest({ schemas: SCH, absentes, fermees: new Set([...T049, 'parrainages']),
     estService: (h) => !String(h.Authorization || '').startsWith('Bearer jt.'),
     rlsVendeur: { abonnements: (h) => { const id = String(h.Authorization).slice('Bearer jt.x.'.length); return (l) => l.owner === id; } } });
   db.t.vrm_reglages.push({ cle: 'proprietaire', valeur: JULIEN }, { cle: 'parrainage', valeur: ouvert });
@@ -450,13 +454,28 @@ const facture = (client, o = {}) => {
     await webhook('invoice.paid', facture(F.cf, { id: 'in_f1' }));
     dit(gains((x) => x.facture === 'in_f1').length === 1, 'le rejeu : un seul gain');
     reset({ sans049: true });
+    // (29 nov.) Sans filleul, un remboursement s'acquitte (rien à perdre).
+    const r0 = await webhook('charge.refunded', { id: 'ch_z0', object: 'charge', amount_refunded: 1699, payment_intent: 'pi_z0' });
+    dit(r0.code === 200, 'tables absentes, aucun filleul : un remboursement est acquitté', r0.code);
     const G = await couple();
+    // Un abonné qui n'est PAS filleul : acquitté (rien à ranger pour lui).
+    const seul = nouveauCompte(++n * 10); abonne(seul, 'cus_seul' + n);
+    const w0 = await webhook('invoice.paid', facture('cus_seul' + n, { id: 'in_seul' }));
+    dit(w0.code === 200, 'tables absentes, client pas filleul : acquitté', w0.code);
+    // (29 nov.) La facture d'un FILLEUL, programme ouvert : refusée (503) — l'acquitter perdait les 20 %.
     const w2 = await webhook('invoice.paid', facture(G.cf, { id: 'in_g1' }));
-    dit(w2.code === 200, 'tables absentes : le webhook acquitte', JSON.stringify(w2.corps));
+    dit(w2.code === 503, 'tables absentes, facture d’un filleul : 503 (Stripe la garde et la rejoue)', JSON.stringify(w2.corps));
+    const r1 = await webhook('charge.refunded', { id: 'ch_z1', object: 'charge', amount_refunded: 1699, payment_intent: 'pi_z1' });
+    dit(r1.code === 503, 'tables absentes, un filleul existe : un remboursement est refusé (503)', r1.code);
     const vg = await vue(G.p);
     dit(vg.ok && vg.gains && vg.gains.installe === false, 'l’écran dit « pas installé »', JSON.stringify(vg.gains));
     const l = (await appel({ mode: 'partenaires', headers: session(JULIEN), query: { vue: 'parrains' } })).corps;
     dit(l.ok && l.installe === false, 'la vue de Julien dit « pas installé »');
+    // Julien passe la 049 : Stripe rejoue la facture ⇒ le gain naît, une fois.
+    absentes.clear();
+    const w3 = await webhook('invoice.paid', facture(G.cf, { id: 'in_g1' }));
+    await webhook('invoice.paid', facture(G.cf, { id: 'in_g1' }));
+    dit(w3.code === 200 && gains((x) => x.facture === 'in_g1').length === 1 && gains((x) => x.facture === 'in_g1')[0].montant_centimes === 339, '049 passée, facture rejouée : 3,39 € rangés, une fois', JSON.stringify(gains((x) => x.facture === 'in_g1')));
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s).`);

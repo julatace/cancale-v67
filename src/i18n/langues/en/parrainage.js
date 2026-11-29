@@ -108,6 +108,7 @@ export default {
   "parrain.admin.fait": "Payment noted",
   "parrain.admin.vide": "Nobody to pay.",
   "parrain.admin.nonInstalle": "Migration 049 not applied yet.",
+  "parrain.admin.nonInstalleGeste": "Apply it: until then Stripe keeps a referred customer’s invoice (their referrer’s 20 %) for 3 days, then drops it; resend it from Stripe → Webhooks.",
   "parrain.admin.ibanManque": "No IBAN yet",
   "parrain.abo.remise": "{remise} % off your first month, offered by {nom}",
   "parrain.potentiel.lib": "Potential / month",
