@@ -34499,6 +34499,20 @@ function AppCoeur() {
       // NOTRE base : le garde-fou « une requête à la fois » (§3) porte sur
       // Vinted, pas sur Supabase. `cachedRow` partage déjà une lecture en vol
       // avec les écrans ouverts au même moment.
+      // (29 nov., vitesse-3) LES LECTURES QUI N'ATTENDENT RIEN PARTENT AVEC LES DRESSINGS. Mesuré (banc iphone-rapide,
+      // 1512, ouverture au chaud) : la section « À faire » d'Aujourd'hui (`notifsLus`) attendait, APRÈS les trois
+      // lectures de chaque compte, six lectures faites l'une après l'autre (suivis de colis, annonces Leboncoin
+      // publiées, ventes Leboncoin, ventes Vestiaire, annonces Leboncoin, comptes eBay) — chacune un aller-retour sur un
+      // fil principal occupé, ≈ 1,3 s. Elles ne dépendent d'aucune autre : elles partent ICI, ensemble, et chacune est
+      // attendue À SA PLACE, dans le même `try` qu'avant (même réponse, même repli, même ordre de calcul). Une
+      // lecture lancée puis abandonnée (passage annulé) ne fait que lire.
+      const tot_=(p)=>{ p.catch(()=>{}); return p; };
+      const pSuivis=tot_(Promise.resolve().then(()=>fetchEmailTracking()));
+      const pPostes=tot_(Promise.resolve().then(()=>fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_lbc_posted&select=data`,{headers:sbAuth(),vrmFond:true})));
+      const pVentesLbc=tot_(Promise.resolve().then(()=>fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`,{headers:sbAuth(),vrmFond:true})));   // (22 nov.) projetée
+      const pVentesVc=tot_(Promise.resolve().then(()=>lireVentesVestiaire()));
+      const pAnnoncesLbc=tot_(Promise.resolve().then(()=>lbcListingsSession()));
+      const pComptesEbay=tot_(Promise.resolve().then(()=>lireComptesEbay()));
       const lusParCompte = new Map(await Promise.all(vintedAccounts
         .filter(a=>!offAcc.has(String(a.vinted_user_id)))
         .map(async a=>[String(a.vinted_user_id), await Promise.all([
@@ -34554,7 +34568,7 @@ function AppCoeur() {
       }
       // Colis à retirer (emails transporteurs) : source légère, module-level.
       let colisCount=0;
-      try{ const tr=await fetchEmailTracking(); const col=loadCollected(); const fins=finsColis(tr); colisCount=(tr||[]).filter(t=>{ if(!isColisRetirable(t,col)) return false; return !sortiParSuivi(t,fins); }).length; }catch(_){}
+      try{ const tr=await pSuivis; const col=loadCollected(); const fins=finsColis(tr); colisCount=(tr||[]).filter(t=>{ if(!isColisRetirable(t,col)) return false; return !sortiParSuivi(t,fins); }).length; }catch(_){}
       // Leboncoin : paires publiées sur LBC mais VENDUES sur Vinted → à retirer de
       // Leboncoin pour ne pas les vendre deux fois.
       // ⚠️ « VENDUE » SE PROUVE (§5), elle ne se déduit pas d'une absence : une
@@ -34582,7 +34596,7 @@ function AppCoeur() {
       try{
         // (31 oct.) La cloche est un passage de FOND : elle accepte la réponse
         // partagée d'il y a quelques secondes (`vrmFond`, src/lecturesPartagees.js).
-        const r=await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_lbc_posted&select=data`,{headers:sbAuth(),vrmFond:true});
+        const r=await pPostes;
         if(r.ok){ const rows=await r.json(); const posted=(rows&&rows[0]&&rows[0].data&&rows[0].data.ids)||[]; if(Array.isArray(rows)&&Array.isArray(posted)) postedIds=posted; postedDepuis=(Array.isArray(rows)&&rows[0]&&rows[0].data&&rows[0].data.updatedAt)||''; }
       }catch(_){}
       // ── ET L'AUTRE SENS : VENDUE SUR LEBONCOIN, ENCORE EN VENTE SUR VINTED ──
@@ -34596,7 +34610,7 @@ function AppCoeur() {
       // `undefined` = pas lu · `null` = pas su · objet = lu.
       let ventesLbcLu=null, lbcItemsLu=undefined, lbcLecturesLu=null;
       try{
-        const r=await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`,{headers:sbAuth(),vrmFond:true});   // (22 nov.) projetée
+        const r=await pVentesLbc;   // (22 nov.) projetée — partie plus haut (29 nov.)
         if(r.ok){
           const rows=await r.json();
           const ventesL=(rows&&rows[0]&&rows[0].ventes)||{};
@@ -34614,7 +34628,7 @@ function AppCoeur() {
       // (rien d'inventé). VRM ne retire rien de Vinted (§3) : il le dit.
       let vcDoubles=0;
       try{
-        const lv=ventesVcDe(avecNumerosVc(await lireVentesVestiaire()));
+        const lv=ventesVcDe(avecNumerosVc(await pVentesVc));
         if(Array.isArray(lv) && lv.length){
           const parN=new Map();
           for(const id in nums){ const k=cleNum((nums[id]||{}).numero); if(!k) continue; if(!parN.has(k)) parN.set(k,[]); parN.get(k).push(String(id)); }
@@ -34634,7 +34648,7 @@ function AppCoeur() {
       // main comptent, et rien n'est publié pour le logo (pas su ≠ rien).
       let lbcARetirer=null;
       try{
-        const ls=await lbcListingsSession();
+        const ls=await pAnnoncesLbc;
         const items=ls?ls.items:null;
         if(lbcItemsLu===undefined) lbcItemsLu=items||null;
         lbcLecturesLu=ls?ls.lectures:null;
@@ -34686,7 +34700,7 @@ function AppCoeur() {
         // (9 octobre) Sur TOUS ses comptes eBay (chacun sa ligne) : l'alerte ne
         // dépend pas du compte affiché. Un compte illisible ⇒ cette source vaut
         // « pas su » (aucune alerte inventée, aucune manquée en silence).
-        const cE=await lireComptesEbay();
+        const cE=await pComptesEbay;
         const tousE=async(base,sel,champ)=>{ const r=await lireEbayTous(base,sel,champ,cE||undefined,true); return (!r||r.illisibles.length)?null:r.items; };
         const [ords, annE, progE]=Array.isArray(cE)?await Promise.all([
           tousE('ebay_orders',SEL_EBAY_COMMANDES,'orders'),

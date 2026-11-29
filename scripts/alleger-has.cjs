@@ -27,7 +27,27 @@
 //    node scripts/alleger-has.cjs --verifier <dist avant> <dist après> [--captures <dossier>]
 //                                                 rend les écrans des deux builds (390 et 1512, base de volume) et
 //                                                 compare les captures AU PIXEL : doit dire 0 pixel d'écart
+//    node scripts/alleger-has.cjs --non-sujet …  (29 nov., vitesse-3) AUSSI les `:has()` NON-SUJET portés par une autre
+//                                                 ancre (voir plus bas, `ancreNonSujet`)
 //  Les feuilles RÉSERVÉES (d'autres lots les modifient le 19 nov.) ne sont pas touchées sans `--tout`.
+//
+//  ── (29 nov., vitesse-3) LES `:has()` NON-SUJET DES AUTRES ANCRES ──────────────────────────────────────────────────
+//  MESURÉ (banc iphone-rapide, `XP_HAS=1`, 1512 ×4) : cocher une case d'Achats coûtait ~1,2 s, presque tout en recalcul de
+//  STYLE (UpdateLayoutTree 841 ms au profil ; le JavaScript ~110 ms) : l'insertion de la barre de sélection restylait tout
+//  l'écran. Une insertion d'un <div> au cœur d'Achats : 650 à 1 400 ms ; la même, les règles `:has()` NON-SUJET (une
+//  règle où quelque chose SUIT le `:has(…)` : « .a:has(.b) > * ») retirées de la feuille : 5 à 20 ms (les `:has()` sujets
+//  retirés seuls : rien ne change). Une SEULE de ces règles suffit (bissection : une vingtaine, chacune ~300 ms à elle
+//  seule sur Annonces, Ventes et Achats, même quand son ancre n'est pas dans la page). Le remède est celui des ancres de
+//  racine : le `:has(ARG)` devient le drapeau `data-vrm-<mot>` posé sur l'ANCRE par src/drapeauxRacine.js (le même
+//  `:has(ARG)` évalué par `element.matches`). Seulement quand c'est SÛR :
+//    · l'ancre porte une classe, un identifiant ou un attribut (le drapeau est posé sur ce que désignent ces seuls mots :
+//      un sur-ensemble — le reste du composé, `:hover` compris, reste dans la règle) ;
+//    · l'argument ne dépend que de ce qu'un observateur de mutations voit : chaque composé porte une classe, un
+//      identifiant ou un attribut (un élément qui entre ou sort touche donc un mot observé) ; aucune pseudo-classe
+//      (ni `:checked`, ni `:hover`, ni `:nth-child` : un état ou un rang ne se voient pas par mutation) hors `:not`/`:is`/`:where` ;
+//    · le composé n'est pas DANS des parenthèses (`:is(a:has(b))` reste tel quel) ;
+//    · il ne s'agit QUE des non-sujets (un `:has()` sujet ne coûte rien de mesurable ici).
+//  Un `:has()` qui ne passe pas ces conditions reste tel quel (il reste compté dans la liste).
 //  ⚠️ Tant qu'UNE règle de racine reste (dans une feuille réservée), les ancres restent marquées : le gain ne se
 //  mesure qu'une fois TOUT réécrit (voir docs/passation/2026-11-19-vite-et-sans-bug.md).
 // ════════════════════════════════════════════════════════════════════════════
@@ -126,7 +146,45 @@ function ancreDe(compose) {
 }
 
 // Réécrit un sélecteur (une liste entière) ; `drapeau(ancre, arg)` rend le mot du drapeau.
-function reecrire(sel, drapeau) {
+const NON_SUJET = process.argv.includes('--non-sujet');
+// Le composé sans ses pseudo-classes (fonctionnelles ou non) : classes, identifiants, attributs, balise.
+const motsSeuls = (compose) => compose.replace(/::?[\w-]+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '').replace(/::?[\w-]+/g, '');
+function ancreNonSujet(compose) {
+  const a = motsSeuls(compose).replace(new RegExp('\\[' + ATTR + '-[\\w-]+\\]', 'g'), '').trim();   // jamais un autre drapeau (ordre d'évaluation)
+  return /[.#[]/.test(a) ? a : null;
+}
+// Une ancre sans mot (« div:has(…) ») précédée d'un CHEMIN d'enfants (« .carte > :first-child > div:nth-child(2) > div ») :
+// l'ancre est ce chemin, jusqu'au premier composé qui porte un mot. Seulement des rangs (`:first-child`, `:nth-child()`…) :
+// aucun état (`:hover`) dans le chemin.
+const RANGS = /:(?:first-child|last-child|only-child|nth-child\([^)]*\)|nth-last-child\([^)]*\))/g;
+function cheminAncre(out, d, nu) {
+  const parts = [nu.trim()]; let k = d;
+  if (/:/.test(nu.replace(RANGS, ''))) return null;
+  for (let pas = 0; pas < 6; pas++) {
+    let j = k - 1; while (j >= 0 && out[j] === ' ') j--;
+    if (j < 0 || out[j] !== '>') return null;
+    j--; while (j >= 0 && out[j] === ' ') j--;
+    if (j < 0) return null;
+    const d2 = debutCompose(out, j + 1); const c2 = out.slice(d2, j + 1).replace(new RegExp('\\[' + ATTR + '-[\\w-]+\\]', 'g'), '');
+    if (!c2 || /:/.test(c2.replace(RANGS, '').replace(/\[[^\]]*\]/g, '[]'))) return null;
+    parts.unshift(c2);
+    if (/[.#[]/.test(c2)) return parts.join('>');
+    k = d2;
+  }
+  return null;
+}
+function argumentSur(arg) {
+  if (/:(?!not\(|is\(|where\()/.test(arg.replace(/\[[^\]]*\]/g, '[]'))) return false;   // une pseudo-classe d'état ou de rang
+  for (const branche of decouper(arg, ',')) {
+    for (const c of decouper(branche.trim().replace(/^[>+~]\s*/, ''), ' >+~')) {
+      const nu = c.trim(); if (!nu) continue;
+      if (!/[.#[]/.test(motsSeuls(nu))) return false;          // un composé sans mot observable (div, *, :not(.x) seul)
+    }
+  }
+  return true;
+}
+function niveauDe(s, pos) { let p = 0; for (let k = 0; k < pos; k++) { const c = s[k]; if (c === '\\') { k++; continue; } if (c === '[') { const f = s.indexOf(']', k); k = f < 0 ? s.length : f; continue; } if (c === '(') p++; else if (c === ')') p--; } return p; }
+function reecrire(sel, drapeau, nonSujet = NON_SUJET) {
   let out = sel, n = 0, depuis = 0;
   for (;;) {
     const i = out.indexOf(':has(', depuis);
@@ -141,7 +199,13 @@ function reecrire(sel, drapeau) {
     const arg = out.slice(i + 5, f);
     // « :not(:has(ARG)) » porté par l'ancre : le drapeau NIÉ (la spécificité de l'argument est rendue après le :not).
     const nie = nie0 && niveauZero(compose, i - 5 - d);
-    const ancre = (nie || niveauZero(compose, i - d)) ? ancreDe(compose) : null;
+    let ancre = (nie || niveauZero(compose, i - d)) ? ancreDe(compose) : null;
+    if (!ancre && nonSujet && (nie || niveauZero(compose, i - d)) && niveauDe(out, d) === 0) {
+      // Non-sujet : quelque chose suit le composé avant la prochaine virgule du niveau 0.
+      const suite = decouper(out.slice(e), ',')[0];
+      const sansHas = compose.replace(nie ? out.slice(i - 5, f + 2) : out.slice(i, f + 1), '');
+      if (/\S/.test(suite) && argumentSur(arg)) ancre = ancreNonSujet(sansHas) || (/^[a-z]+$/i.test(motsSeuls(sansHas).trim()) ? cheminAncre(out, d, sansHas) : null);
+    }
     if (!ancre) { depuis = f + 1; continue; }
     const mot = drapeau(ancre, normaliser(arg));
     if (nie) { const neuf = forme(mot, specListe(arg), true); out = out.slice(0, i - 5) + neuf + out.slice(f + 2); depuis = i - 5 + neuf.length; n++; continue; }
@@ -212,6 +276,18 @@ function prouver() {
     dit(eq(specificite(r.sel), specificite(sel)), '   spécificité inchangée', JSON.stringify(specificite(sel)) + ' → ' + JSON.stringify(specificite(r.sel)) + ' · ' + r.sel);
     const deux = reecrire(r.sel, () => 'z');
     dit(deux.n === 0, '   idempotent (un second passage ne réécrit plus ce qui l’a été)', deux.sel);
+  }
+  // (29 nov., vitesse-3) Le mode non-sujet : seulement les non-sujets, ancre et argument observables, hors parenthèses.
+  const casNS = [
+    ['.vrm-finance-page:has([data-statut-carte="question"]) > *', 1, '.vrm-finance-page'], ['.a:has(.b)', 0], ['.a:has(.b), .c', 0],
+    ['.vrm-rangee-bord:not(:has(> .vrm-puce-transp:not([data-lu="0"]))) > :not(.vrm-puce-transp)', 1, '.vrm-rangee-bord'],
+    ['.x:hover:has(.y) .z', 1, '.x'], ['.f:has(> button:nth-child(5)) > button', 0], ['.f:has(input:checked) .g', 0], ['.f:has(> div) .g', 0], ['div:has(> .a) span', 0],
+    [':is(.a, .b) :has(> .c) > *', 0], [':is(.a:has(.b), .c) .d', 0], ['.p:has(>.q):not(:has(>button.r)) > .s', 2, '.p'], ['.m .k[data-b] > :first-child > div:nth-child(2) > div:has([data-x]) > *', 1, '.k[data-b]>:first-child>div:nth-child(2)>div'], ['.m div:has([data-x]) > *', 0], ['.k > div:hover:has(.y) > *', 0], ['.t[data-u="v"]:has(.w [data-x]) > :first-child', 1, '.t[data-u="v"]'],
+  ];
+  for (const [sel, n, ancreAttendue] of casNS) {
+    const ancres = []; const r = reecrire(sel, (a) => { ancres.push(a); return 'd' + ancres.length; }, true);
+    dit(r.n === n && (!ancreAttendue || ancres.every((a) => a === ancreAttendue)), `non-sujet « ${sel} » : ${n} drapeau(x)${ancreAttendue ? ' sur ' + ancreAttendue : ''}`, `${r.n} · ${ancres.join(' | ')} · ${r.sel}`);
+    if (n) dit(eq(specificite(r.sel), specificite(sel)), '   spécificité inchangée', JSON.stringify(specificite(sel)) + ' → ' + JSON.stringify(specificite(r.sel)));
   }
   const pre = preludes('@media (min-width: 900px) { .a:has(.b) { color: red } }\n/* c */ html:has(.x) body, .q { top: 0 }\n@keyframes k { from { top: 0 } }');
   dit(pre.length >= 2 && pre.some((p) => /html:has\(\.x\) body, \.q/.test(p.texte)) && !pre.some((p) => /@media|@keyframes/.test(p.texte)), 'les préludes : les règles, jamais une at-règle', JSON.stringify(pre.map((p) => p.texte.trim())));

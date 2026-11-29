@@ -25,6 +25,8 @@ const MUT = process.env.MUTATION === '1';
   fs.writeFileSync(path.join(d, 'Avant.jsx'), avant);
   let neuf = fs.readFileSync(path.join(root, 'src/UneLigne.jsx'), 'utf8');
   if (MUT) { const m = neuf.replace('if (prec && Math.abs(w - prec.w) < 1) { j.w = w; continue; }', '{ j.w = w; continue; }'); if (m === neuf) throw new Error('mutation introuvable'); neuf = m; }
+  // (29 nov., vitesse-3) Ses imports relatifs (`./drapeauxRacine.js`) pointent vers src/ : la copie vit dans un dossier temporaire.
+  neuf = neuf.replace(/from '\.\/([^']+)'/g, (m, f) => `from '${path.join(root, 'src', f).split(path.sep).join('/')}'`);
   fs.writeFileSync(path.join(d, 'Neuf.jsx'), neuf);
   const js = await build({ stdin: { resolveDir: d, loader: 'jsx', contents: `
     import React from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom';
