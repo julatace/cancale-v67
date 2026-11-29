@@ -36,6 +36,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'boutons-donnees', date: '2026-11-28', titre: 'Cartons à numéroter, un par un', phrase: 'Écris le N° montré, touche « C’est fait » : la carte se vide.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (28 nov., relier-annonces-bug) « Relier un achat » du ⋯ d'Annonces : une feuille, sur CETTE annonce, et retour à Annonces.
   { id: 'relier-annonces-bug', date: '2026-11-28', titre: 'Relier un achat depuis Annonces réparé', phrase: 'La feuille s’ouvre sur cette annonce, Leboncoin compris, puis revient.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (28 nov., republier-essouffle) src/essoufflement.js, src/republierPriorite.js : courbe plate ⇒ en tête, gain estimé.
+  { id: 'republier-essouffle', date: '2026-11-28', titre: 'Annonces essoufflées en tête de « Republier »', phrase: 'Plus de vues depuis des jours : le gain estimé, toi qui lances.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., cote-entonnoir-prix) src/sneakers/ventesSites.js : la cote avec Leboncoin et Vestiaire, l'entonnoir des quatre sites.
   { id: 'cote-entonnoir-prix', date: '2026-11-28', titre: 'Cote et entonnoir sur tous tes sites', phrase: 'Leboncoin et Vestiaire comptés ; +x % eBay proposé partout.', tab: 'annonces', pour: 'sneakers', mode: 'tous' },
   // (28 nov., sites-soignes) src/sites/SiteSoigne.jsx : la recette de la connexion eBay sur eBay, Leboncoin, Vestiaire.
