@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., achats-plus C) Livré : 48 h pour signaler un problème, la date en tête d'Achats.
+  { id: 'achats-a-verifier', date: '2026-11-29', titre: 'Achats à vérifier avant la date limite', phrase: 'Livré : la date limite pour signaler un problème, et le lien.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus D) Un PDF par mois : un reçu par achat, le manque nommé.
+  { id: 'justificatifs-mois', date: '2026-11-29', titre: 'Justificatifs d’achat du mois en PDF', phrase: 'Argent, Pour mon comptable : un reçu par achat, le manque nommé.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (29 nov., achats-suivi) Achats : transporteur, n° de suivi, point et code de chaque achat, par identité ; colis à retirer plus lisibles.
   { id: 'achats-transporteur-point', date: '2026-11-29', titre: 'Achats : transporteur, suivi et point', phrase: 'Chaque achat dit son transporteur, son suivi, son point et son code.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., en-attente) Le dossier « En attente de publication » : N° réservé, photos, « J'ai posté », reconnaissance.

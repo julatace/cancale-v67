@@ -118,7 +118,8 @@ function prouver() {
 
   // ════════ B. branchements ════════
   const cp = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
-  dit(/achatsAVerifier\(\{ achats: buysBase, livraisons/.test(cp) && /data-achats-a-verifier/.test(cp) && /href=\{lienSignaler\(/.test(cp), 'B1 Achats : le groupe « à vérifier avant le … » (règle du module), « Signaler un problème » = un lien Vinted');
+  const comp = sansCommentaires(lire('src/natif/AchatsAVerifier.jsx'));
+  dit(/achatsAVerifier\(\{ achats: buysBase, livraisons/.test(cp) && /<AchatsAVerifier liste=\{aVerifierRes\.liste\}/.test(cp) && /data-achats-a-verifier/.test(comp) && /href=\{lienSignaler\(o\)\}/.test(comp) && /ton="ambre"/.test(comp), 'B1 Achats : le groupe « à vérifier avant le … » (règle du module), « Signaler un problème » = un lien Vinted');
   const ca = sansCommentaires(lire('src/ecrans/Compta.jsx'));
   dit(/justificatifsDuMois\(\{ achats: achats\.filter\(\(o\) => !compteEcarteChoix/.test(ca) && /data-justificatifs-mois/.test(ca) && /type === 'mois' \? <JustificatifsMois /.test(ca), 'B2 Argent : « Justificatifs d’achat » du mois (règle du module)');
   const corpsJ = (/function JustificatifsMois\([\s\S]*?\n\}\n/.exec(ca) || [''])[0];
