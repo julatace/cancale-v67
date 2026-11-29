@@ -2474,6 +2474,89 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Lignes de CLAUDE.md §9 déplacées telles quelles (28 nov., fusion favoris-suite, pour rester sous 60 Ko)
 - **27 nov. nuit · FAVORIS, la suite, ext. 5.455.5** : bail de la tentative (fenêtres d'autorisation, envoi long, un compte à la fois) ; auto au prix lu maintenant ; fenêtre d'offre jamais laissée ouverte. `2026-11-27-favoris-suite.md`. Geste : installer 5.455.5.
 - **27 nov. · « Tout va bien ? » : ce qui tourne** : une rangée par morceau (extension, sites, e-mails, capture, favoris, serveur) — vert, phrase + geste, ou « — » et la raison ; « pas relu » d'Aujourd'hui y mène. Banc `tout-va-bien-sondes`. `historique-interface-stock.md`, fin.
+- **27 nov. · Vrai bénéfice** : Statistiques › Gains « Par mois » (au versement, = l'export comptable, une seule fonction `beneficeReleve`) et « le compte qui vend le mieux » ; relevé [12] (frais confirmés, reçu). `2026-11-27-vrai-benefice.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles (28 nov., compta-finitions, pour rester sous 60 Ko)
+- **27 nov. · « Paires qui dorment », le plan (Julien)** : « Dorment » → > 21 j, par achat connu, vues de la courbe, Republier · Baisser au plancher · Favoris par `peutAgir`. `src/pairesDorment.js`, `historique-interface-stock.md`, fin. Geste : aucun.
+
+- **27 nov. · « Paires qui dorment », le plan (Julien)** : « Dorment » → > 21 j, par achat connu, vues de la courbe, Republier · Baisser au plancher · Favoris par `peutAgir`. `src/pairesDorment.js`, `historique-interface-stock.md`, fin. Geste : aucun.
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion de main dans compta-finitions, pour rester sous 60 Ko)
+- **27 nov. nuit · FAVORIS « acheteur pas confirmé » (jujuf38), ext. 5.455.6** : la notification se prouve SEULE (`offering_id`, lien d'application) ; plus aucun arrêt sur trace, dressing, garde ou boîte anciens. `2026-11-27-favoris-jujuf38.md`. Geste : installer 5.455.6.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., agent-rangement, pour rester sous 60 Ko)
+- **27 nov. 23 h · FAVORIS : « Envoyer » par favori, six états (plus d'« Ignoré »), détail offre/message, messages uniques par compte, « Pourquoi c'est sûr », ext. 5.455.7** : `2026-11-27-favoris-panneau-uniques.md`. Geste : installer 5.455.7.
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., republier-essouffle, pour rester sous 60 Ko)
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., ebay-livraison, pour rester sous 60 Ko)
+- **28 nov. · Vendue expédiée encore « à imprimer » sans l'extension** : départ prouvé aussi par le n° de TRANSACTION d'un e-mail (sujet qui constate) et la vente finalisée ; colis vendus relus toutes les 15 min ; réimprimer un parti demande ; liste > 24 h ⇒ « à confirmer ». `2026-11-28-expedie-sans-extension.md`. Geste : transférer ses e-mails Vinted d'envoi.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion republier-essouffle, pour rester sous 60 Ko)
+- **28 nov. · Compta finitions (Julien : « fais tout le reste parfaitement »)** : « avant tes dépenses » + « Je n'ai pas de dépenses » dans Argent (une fois), base URSSAF sous « Pourquoi ? », un seul « J'ai déclaré », « Rapport comptable » dans Déclarer → Récap, plus AUCUN orange (audit-style-vintex S6, marqueurs `couleur-objet`). Banc `compta-finitions` (écran natif). `2026-11-28-compta-finitions.md`. Geste : aucun.
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., sneakers-cote, pour rester sous 60 Ko)
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., ebay-automatismes, pour rester sous 60 Ko)
+- **28 nov. · Livraison eBay (ebay-livraison)** : À envoyer avec limite eBay lue et transporteur, « Étiquette sur eBay » (`/ship/single/`), étiquette reçue par e-mail rangée par n° de commande et imprimée avec Vinted, suivi lu chez eBay ⇒ En route/Livrée, colis par défaut à la publication, port pour info et retiré du dû ; API Logistics refusée au `fetch`. `2026-11-28-ebay-livraison.md`. Geste : essayer à la 1re vente eBay.
+- **28 nov. · Assistant de rangement (agent-rangement)** : Stock → Meubles, une conversation (boutons, texte, photo) → plan pièces/meubles/étages dessiné, déplacements proposés, aucun N° changé ; IA sur la clé DU VENDEUR (coffre, `api/_lib/ia-cle.js`) sinon sans IA (`src/rangement/`). `2026-11-28-agent-rangement.md`. Geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion de main dans messages-parfaits, pour rester sous 60 Ko)
+- **28 nov. · Sneakers : référence, pointure, cote VRM, étiquettes, en masse (sneakers-cote)** : référence fabricant + pointure sur la fiche (proposées, SON toucher pose ; jamais une identité) ; cote = SES ventes de la même référence à l'ACHAT (calculette) et dans la valeur du stock, jamais à la mise en ligne ; StockX : pas sans clé, écarté sur décision du 28 nov. ; masse par la file `prix` / l'API eBay, plancher mini / achat + 10 %. `2026-11-28-sneakers-cote.md`. Geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion de main dans ebay-crm, pour rester sous 60 Ko)
+- **28 nov. · Automatismes eBay (ebay-automatismes)** : baisse par règle, offre aux observateurs, contre-offre par paliers, remise en vente, prix eBay +x %, modification en masse, « Vendre un similaire » — API officielle, cron GitHub horaire (`?moment=ebayauto`), plancher publié par l'app (`vrm_planchers_ebay`), éteints par défaut. `2026-11-28-ebay-automatismes.md`. Geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., vitesse-fluide, pour rester sous 60 Ko)
+- **28 nov. · Messages parfaits** : photo de profil (sinon l'initiale), filtre Site + Compte natif, fil en deux temps, statut de l'extension daté (3 états, revérifié avant chaque geste), « Autre prix » jamais sous le plancher sans forcer. `2026-11-28-messages-parfaits.md`. Geste : aucun.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles (28 nov. soir, fusion favoris-urgent, pour rester sous 60 Ko)
+- **27 nov. 23 h · FAVORIS : « Envoyer » par favori, six états (plus d'« Ignoré »), détail offre/message, messages uniques par compte, « Pourquoi c'est sûr », ext. 5.455.7** : `2026-11-27-favoris-panneau-uniques.md`. Geste : installer 5.455.7.
+- **27 nov. nuit · FAVORIS « acheteur pas confirmé » (jujuf38), ext. 5.455.6** : la notification se prouve SEULE (`offering_id`, lien d'application) ; plus aucun arrêt sur trace, dressing, garde ou boîte anciens. `2026-11-27-favoris-jujuf38.md`. Geste : installer 5.455.6.
+- **27 nov. · « Paires qui dorment », le plan (Julien)** : « Dorment » → > 21 j, par achat connu, vues de la courbe, Republier · Baisser au plancher · Favoris par `peutAgir`. `src/pairesDorment.js`, `historique-interface-stock.md`, fin. Geste : aucun.
+- **28 nov. · CRM eBay (ebay-crm)** : Ventes · eBay → Clients : fiche par identifiant, messages et avis auto éteints, exclus (favoris Vinted, paliers eBay). `2026-11-28-ebay-crm.md`. Geste : reconnecter eBay si besoin.
+- **28 nov. · FAVORIS 5.455.8 : « un envoi ne peut pas échouer » + agent autonome** : plus aucun refus pour envoi « à vérifier », file restée active ou liste ancienne ; un refus reste sur SA rangée, la liste ne disparaît plus ; offres > 7 j expirées ; plus d'import du passé ; interrupteur de l'agent (Favoris, écart protégé 3–12 min gardé) ; reprise sans cul-de-sac. `2026-11-28-favoris-urgent.md`. Geste : installer la 5.455.8.
+
+### Lignes de CLAUDE.md §9 déplacées telles quelles (28 nov. soir, fusion republier-essouffle, pour rester sous 60 Ko)
+- **28 nov. · Livraison eBay (ebay-livraison)** : À envoyer avec limite eBay lue et transporteur, « Étiquette sur eBay » (`/ship/single/`), étiquette reçue par e-mail rangée par n° de commande et imprimée avec Vinted, suivi lu chez eBay ⇒ En route/Livrée, colis par défaut à la publication, port pour info et retiré du dû ; API Logistics refusée au `fetch`. `2026-11-28-ebay-livraison.md`. Geste : essayer à la 1re vente eBay.
+- **28 nov. · Assistant de rangement (agent-rangement)** : Stock → Meubles, une conversation (boutons, texte, photo) → plan pièces/meubles/étages dessiné, déplacements proposés, aucun N° changé ; IA sur la clé DU VENDEUR (coffre, `api/_lib/ia-cle.js`) sinon sans IA (`src/rangement/`). `2026-11-28-agent-rangement.md`. Geste : aucun.
+### Lignes de CLAUDE.md §9 déplacées telles quelles (28 nov., vestiaire-favoris, pour rester sous 60 Ko)
+- **28 nov. · Vitesse (vitesse-fluide)** : lettre tapée peinte d'abord (`src/composants/saisieDifferee.jsx`), molette sans relecture du style, Annonces garde ses nombres, formateurs Intl gardés ; banc `iphone-rapide` `LARGEUR=1512`, `ETAPES=gestes`. `2026-11-28-vitesse-fluide.md`. Geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion de main dans ia-sans-cle, pour rester sous 60 Ko)
+- **28 nov. · Vitesse (vitesse-fluide)** : lettre tapée peinte d'abord (`src/composants/saisieDifferee.jsx`), molette sans relecture du style, Annonces garde ses nombres, formateurs Intl gardés ; banc `iphone-rapide` `LARGEUR=1512`, `ETAPES=gestes`. `2026-11-28-vitesse-fluide.md`. Geste : aucun.
+
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., lot banque-factures, pour rester sous 60 Ko)
+- **28 nov. · L'IA sans aucune clé (ia-sans-cle)** : rangement sur l'IA du navigateur (`LanguageModel`, téléchargée sur son toucher) sinon assistant guidé ; « ✦ Proposer » ; clé IA et IA serveur retirées. `2026-11-28-ia-sans-cle.md`. Geste : aucun.
+
+### Gestes de CLAUDE.md §9 déplacés tels quels (28 nov., sites-soignes, pour rester sous 60 000 octets)
+- Les 6 paires renumérotées le 2 oct. (543→266…, historique numéros) : regarder le carton.
+- Boutiques d'extensions (AMO Firefox, Edge, Opera) : `docs/boutiques-extension.md`.
+
+### Déplacé tel quel de CLAUDE.md §9 (28 nov., lot cote-entonnoir-prix, pour rester sous 60 Ko)
+- « À lire en premier » (fin de la liste) : puis `2026-11-16-passation.md`, `2026-11-10-passation-finale.md` et `2026-11-09-passation-generale.md` (puis, pour l'ancien, `2026-11-07-passation-generale.md` et `2026-11-02-liste.md`).
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., boutons-donnees, pour rester sous 60 Ko)
+- **28 nov. · Vestiaire · J'aime + exclusions Leboncoin (ext. 5.459.0, vestiaire-favoris)** : message et offre aux « j'aime » dans le panneau ; « Leur écrire » Leboncoin saute les exclus. `2026-11-28-vestiaire-favoris.md`. Geste : installer 5.459, ouvrir ses messages Vestiaire, essayer UNE personne.
+
+### Déplacé tel quel de CLAUDE.md §9 (28 nov., lot relier-annonces-bug, pour rester sous 60 Ko)
+- **28 nov. · Banque et Factur-X** : relevé CSV/OFX/QIF/CAMT.053 + rapprochement au clic (`src/banque/`, CA daté au versement) ; « Ma facture » en Factur-X PDF/A-3B, factures reçues (`src/facturx/`). `2026-11-28-banque-factures.md`. Geste : choisir sa plateforme agréée.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot vitesse-2, pour rester sous 60 Ko)
+- **28 nov. · eBay, Leboncoin, Vestiaire soignés (sites-soignes)** : `src/sites/SiteSoigne.jsx` ; `2026-11-28-sites-soignes.md`. Geste : aucun.
+- **28 nov. · cote-entonnoir-prix** : cote avec Leboncoin/Vestiaire par identité, couverture par site ; entonnoir 4 sites ; +x % eBay dans Prix partout et Publier sur…. `2026-11-28-cote-entonnoir-prix.md`. Geste : aucun.
+
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot republier-essouffle, pour rester sous 60 Ko)
+- **28 nov. · « Relier un achat » d'Annonces réparé (relier-annonces-bug)** : couche de Feuille morte (écran gelé), 2 feuilles, cible perdue, retour à Annonces, double toucher. `2026-11-28-relier-annonces-bug.md`. Geste : aucun.
+
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion de main dans favoris-urgent, pour rester sous 60 Ko)
+- **28 nov. · Boutons et données** : Ventes tient en largeur ; « Imprimer N » = Aujourd'hui ; « À confirmer » une fois ; cartons un par un. `2026-11-28-boutons-donnees.md`. Geste : « Mes ventes » Vinted.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot boutons-donnees-2, pour rester sous 60 Ko)
+- **28 nov. · « S'essouffle »** en tête de « À republier » : `2026-11-28-republier-essouffle.md`.
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion connexion-panneau, pour rester sous 60 Ko)
 - **27 nov. · Vrai bénéfice** : Statistiques › Gains « Par mois » (au versement, = l'export comptable, une seule fonction `beneficeReleve`) et « le compte qui vend le mieux » ; relevé [12] (frais confirmés, reçu). `2026-11-27-vrai-benefice.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion de main dans ext-connexion-panneau, pour rester sous 60 Ko)
+- **28 nov. · FAVORIS 5.459.1** (ex-5.455.8) : envoi jamais bloqué, bail vérifié avant chaque écriture, agent 3–12 min. `2026-11-28-favoris-urgent.md`. Geste : installer 5.459.1.
+- « Extension servie » : versions servies avant la 5.459.0 : 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1.
+- « À lire en premier », après `2026-11-23-passation-generale.md` : puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (puis la liste ci-dessus).

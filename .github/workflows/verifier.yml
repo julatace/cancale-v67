@@ -76,6 +76,10 @@ jobs:
           ls /usr/lib/postgresql/*/bin/initdb >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y postgresql)
           # (11 nov., lot export-comptable) audit-export-zip relit le .xlsx avec openpyxl (python3 -I : paquet système, pas --user).
           python3 -I -c 'import openpyxl' 2>/dev/null || (sudo apt-get update && sudo apt-get install -y python3-openpyxl)
+      - name: Installer les validateurs Factur-X (audit-facturx)
+        # (28 nov., main-vert-28) XSD + schématron (paquet `factur-x`), Saxon-HE, veraPDF, versions épinglées :
+        # sans eux audit-facturx dit « NON VÉRIFIÉ » et sort en 2. Posés dans GITHUB_ENV pour le pas suivant.
+        run: bash scripts/ci-installer-facturx.sh
       - name: Lancer les audits
         env:
           AUDITS_PART: ${{ matrix.part }}/3
@@ -106,12 +110,13 @@ jobs:
           # arrêté à sa durée maximale le 24 nov. : ses derniers écrans n'étaient jamais jugés)
           # par ECRANS. Parts équilibrées à ~15 min (3 ouvriers), durées mesurées en CI le 24 nov.
           # (27 nov., bancs-compta) + les dix bancs compta remis au vert (docs/passation/2026-11-27-bancs-compta.md).
+          # (28 nov., compta-finitions) + compta-finitions : les points « À décider » tranchés, jugés sur l'écran natif.
           - part: 1
             lot: budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees
           - part: 2
             lot: accessibilite@BANC_LARGEUR=1512 ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire
           - part: 3
-            lot: navigation-tache ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur iphone-reprise morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code aujourdhui-portes-27nov registres seuils-prevision statut-fiscal tout-va-bien-sondes vrai-benefice
+            lot: navigation-tache ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur iphone-reprise morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code aujourdhui-portes-27nov registres seuils-prevision statut-fiscal tout-va-bien-sondes vrai-benefice compta-finitions
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

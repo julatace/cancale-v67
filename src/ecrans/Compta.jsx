@@ -29,6 +29,7 @@ import { completerRecettes, completerAchats, facturesParVente, SELECT_FACTURES_R
 import RegistresVue from '../RegistresVue.jsx';
 import { xlsxClasseur } from '../xlsxSimple.js';
 import { tr, localeCourante } from '../i18n/index.js';
+import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
 import LivrePoliceCarte from '../LivrePoliceCarte.jsx';   // (10 nov., lot R) le livre de police
@@ -140,6 +141,8 @@ import { AccAvant, AccEchec } from '../ui/Accompagne.jsx';
 import { CLE_ROLES_COMPTES, comptesHorsTotaux } from '../rolesComptes.js';   // (20 nov., lot bleam-suite) compte personnel hors totaux déclarés
 const FicheFacturation = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FicheFacturation })));
 const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.ListeFacturesPro })));
+const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
+const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesCarte.jsx'));
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
 // ⟦← App.jsx #9⟧
 // Le taux est un RÉGLAGE, pas une constante : il dépend de l'activité et de
@@ -464,7 +467,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
             placeholder={tr('compta.numeroPuisEntree')}
             style={{flex:1,minWidth:120}}/>
           <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-          {search&&<Btn small onClick={clearSearch} color={C.border}>✕</Btn>}
+          {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
         </div>
         {['all','stock','vendu'].map(f=>(
           <Btn key={f} small onClick={()=>setFilter(f)} aria-pressed={filter===f} color={C.border} style={{color:filter===f?C.text:C.muted,fontWeight:filter===f?700:500,boxShadow:filter===f?`inset 0 0 0 2px ${C.accent}`:'none'}}>
@@ -502,7 +505,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
                   {p.status==='stock'&&(()=>{const parts=(p.addedAt||'').split('/');if(parts.length!==3) return null;const d=new Date(+parts[2],+parts[1]-1,+parts[0]);const days=Math.floor((new Date()-d)/86400000);if(days>30) return <span style={{fontSize:11,color:C.muted,fontWeight:400,marginLeft:3}}>{days}j</span>;return null;})()}
                 </td>
                 <td style={{padding:'2px 12px'}}>
-                  <Btn small danger onClick={()=>remove(p.id)}>✕</Btn>
+                  <Btn small danger onClick={()=>remove(p.id)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
                 </td>
               </tr>
             ))}
@@ -727,7 +730,7 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
           placeholder={tr('compta.articleDatePuis')}
           style={{maxWidth:280,flex:1,minWidth:160}}/>
         <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-        {search&&<Btn small onClick={clearSearch} color={C.border}>✕</Btn>}
+        {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
       </div>
       <Card style={{padding:0,overflow:'hidden'}}>
         <div className={selectMode?'sales-select-mode':''} style={{overflowX:'auto',position:'relative'}}>
@@ -798,7 +801,7 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
                       })()}
                     </td>
                     <td style={{padding:'2px 10px'}}>
-                      <Btn small danger onClick={()=>del(v.id,v.productId)}>✕</Btn>
+                      <Btn small danger onClick={()=>del(v.id,v.productId)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
                     </td>
                   </tr>
                 );
@@ -1289,6 +1292,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
 
 // Formulaire de création d'une facture
 function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
+  const refModale = useModaleAccessible(onClose);   // (28 nov., audit a11y O1) role=dialog, focus dedans, Tab piégé, Échap
   const [data,setData]=useState({
     productId:'',itemName:'',sellPrice:'',saleDate:tod(),
     buyerName:'',buyerEmail:'',buyerAddress:'',
@@ -1305,13 +1309,13 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
   };
   
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.nouvelleFacture2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
       onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
           <h3 style={{margin:0,color:C.accentTexte}}>{tr('compta.nouvelleFacture2')}</h3>
-          <button type="button" onClick={onClose} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0}}>×</button>
+          <button type="button" onClick={onClose} aria-label={tr('bd.fermer')} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0,minWidth:44,minHeight:44}}>×</button>
         </div>
         <div style={{fontSize:11,color:C.muted,marginBottom:14}}>{tr('compta.numeroAuto')} <b style={{color:C.accentTexte}}>{nextNumber}</b></div>
         
@@ -1365,6 +1369,7 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
 // seule entité, c'est exactement comme avant. `setSettings` continue de refléter
 // l'entité ACTIVE dans `vinted_invoice_settings` (pour tout code hérité qui le lit).
 function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,activeEnt,setActiveEnt,onClose}) {
+  const refModale = useModaleAccessible(onClose);   // (28 nov., audit a11y O1) role=dialog, focus dedans, Tab piégé, Échap
   const list = (Array.isArray(entreprises)&&entreprises.length) ? entreprises : [{id:'ent_1',...settings}];
   const [sel,setSel]=useState(()=>{ const a=list.find(e=>e.id===activeEnt); return (a&&a.id)||list[0].id; });
   const cur = list.find(e=>e.id===sel)||list[0];
@@ -1378,12 +1383,12 @@ function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,active
   const delEnt=()=>{ if(list.length<=1) return; const next=list.filter(e=>e.id!==sel); const newActive=(activeEnt===sel)?next[0].id:activeEnt; persist(next,newActive); const nsel=next[0].id; setSel(nsel); setData(next[0]); };
   const makeActive=()=>{ const next=list.map(e=>e.id===sel?{...e,...data,id:sel}:e); persist(next,sel); };
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.reglagesFactures2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
           <h3 style={{margin:0,color:C.accentTexte}}>{tr('compta.reglagesFactures2')}</h3>
-          <button type="button" onClick={onClose} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0}}>×</button>
+          <button type="button" onClick={onClose} aria-label={tr('bd.fermer')} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0,minWidth:44,minHeight:44}}>×</button>
         </div>
         {/* Sélecteur de micro-entreprise */}
         <div style={{marginBottom:12}}>
@@ -1723,11 +1728,12 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
           </div>
           {/* (16 oct.) Le contrôle segmenté PARTAGÉ (`.vrm-seg`, celui des
               sous-onglets de plateforme) : plus de segment rempli d'accent. */}
-          <nav role="group" aria-label={tr('stats.periodeChiffreAffaires')} className="vrm-seg" data-segment="" style={{ '--seg-ink': C.text, '--seg-muted': C.muted, '--seg-point': C.accent, flex: '1 1 260px', maxWidth: 360, margin: 0 }}>
+          {/* (28 nov., boutons-donnees — audit a11y R1) un groupe de choix, pas un repère de navigation : <div role=group>. */}
+          <div role="group" aria-label={tr('stats.periodeChiffreAffaires')} className="vrm-seg" data-segment="" style={{ '--seg-ink': C.text, '--seg-muted': C.muted, '--seg-point': C.accent, flex: '1 1 260px', maxWidth: 360, margin: 0 }}>
             {PERIODES_CA.map(([k, l]) => (
               <button key={k} type="button" onClick={() => choisir(k)} aria-pressed={periode === k} aria-current={periode === k ? 'page' : undefined} data-ca-choix={k} className="vrm-seg-btn">{l}</button>
             ))}
-          </nav>
+          </div>
         </div>
         {calc.etat !== 'lu' ? (
           <div style={{ padding: '16px', fontSize: 13, color: C.muted, lineHeight: 1.55 }}>
@@ -1953,6 +1959,45 @@ function useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ventes, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVcER, excluAutre, decAilleurs, avecDeclarations, regDecl, regDeclPret]);
   return { calc, versements };
+}
+// ── (28 nov., lot banque-factures) RELEVÉ BANCAIRE ET FACTURES REÇUES ─────────
+// Les versements connus = les MÊMES lignes que le CA déclaré (`useDeclarablesCompta`, datées
+// au versement ; Leboncoin, eBay, Vestiaire — une vente Vinted reste dans le porte-monnaie et
+// n'est jamais un virement : ses retraits sont lus par la carte) ; les achats connus = le
+// registre des achats (cette année et la précédente). Aucune règle n'est écrite ici : tout
+// vit dans src/banque/ et src/facturx/. Le CA déclaré n'est NI lu NI changé par le rapprochement.
+const depsBanque = () => ({ base: SUPABASE_URL, entetes: () => sbAuth(), estampille: (o) => withOwner(o), lireTout: (q, o) => lireTout(q, o) });
+function BanqueEtFacturesRecues({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
+  const DEPS_BANQUE = React.useMemo(depsBanque, []);
+  const { calc } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
+  const [achatsLus, setAchatsLus] = React.useState(undefined);
+  const [recus, setRecus] = React.useState(undefined);
+  React.useEffect(() => {
+    let mort = false;
+    lireAchatsRegistre().then((a) => { if (!mort) setAchatsLus(a); }).catch(() => { if (!mort) setAchatsLus(null); });
+    fetchEmailAchats().then((r) => { if (!mort) setRecus(recusAchatDe(r)); }).catch(() => { if (!mort) setRecus(null); });
+    return () => { mort = true; };
+  }, []);
+  const [M, setM] = React.useState(null);
+  React.useEffect(() => { let mort = false; import('../banque/rapprochement.js').then((m) => { if (!mort) setM(m); }).catch(() => {}); return () => { mort = true; }; }, []);
+  const versementsAutres = React.useMemo(() => {
+    if (!M || calc.etat === 'encours') return undefined;
+    if (calc.etat !== 'lu') return null;
+    return M.versementsAutresDe((calc.decl && calc.decl.lignes) || []);
+  }, [M, calc]);
+  const achats = React.useMemo(() => {
+    if (!M || achatsLus === undefined || recus === undefined) return undefined;
+    if (achatsLus === null) return null;
+    const an = new Date().getFullYear();
+    const lignes = [String(an), String(an - 1)].flatMap((p) => { const r = registreAchatsDe({ achats: achatsLus, recus, periode: p, panelOff }); return r ? r.lignes : []; });
+    return M.achatsConnusDe({ lignes });
+  }, [M, achatsLus, recus, panelOff]);
+  return (
+    <>
+      <BanqueCarteL deps={DEPS_BANQUE} versementsAutres={versementsAutres} achats={achats} />
+      <FacturesRecuesCarteL deps={DEPS_BANQUE} achats={achats} />
+    </>
+  );
 }
 // ── (3 nov.) LES REGISTRES : LIVRE DES RECETTES ET REGISTRE DES ACHATS ──────
 // Les règles vivent dans src/registres.js. Les recettes = `useDeclarablesCompta`
@@ -3169,7 +3214,7 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
     <summary>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 auto', minWidth: 0 }}>
         <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{tr('compta.microEntreprise')}</span>
-        <span style={{ fontSize: 13, color: besoin ? (C.warn || '#B25000') : C.muted, fontWeight: 400, lineHeight: 1.4 }}>{aConfirmer ? tr('compta.1QuestionConfirmer') : ''}{seuilAlerte ? tr('compta.seuilApproche') : ''}{tr('compta.taux2')} {String(taux).replace('.', ',')}&nbsp;%{prochaine ? ` · ${prochaine.periode} à déclarer avant le ${prochaine.limite.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''} {tr('compta.seuilsImpots')}</span>
+        <span style={{ fontSize: 13, color: besoin ? (C.warn || 'var(--n-ambre)') : C.muted, fontWeight: 400, lineHeight: 1.4 }}>{aConfirmer ? tr('compta.1QuestionConfirmer') : ''}{seuilAlerte ? tr('compta.seuilApproche') : ''}{tr('compta.taux2')} {String(taux).replace('.', ',')}&nbsp;%{prochaine ? ` · ${prochaine.periode} à déclarer avant le ${prochaine.limite.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''} {tr('compta.seuilsImpots')}</span>
       </span>
     </summary>
     <div data-micro-entreprise="" className="vrm-micro-grille" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', gap: 12, alignItems: 'stretch', marginTop: 8 }}>{calendrier}{seuils}{profil}{impots}</div>
@@ -3197,7 +3242,7 @@ function SuiviUrssaf({ onNav, sansTitre = false }) {
   const jour = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
   const nomMois = (ym) => MOIS_NOMS_FR[Number(String(ym).slice(5)) - 1];
   const ETAT = { declaree: 'Notée déclarée', a_declarer: 'À déclarer', en_retard: 'Pas notée', en_cours: 'En cours' };
-  const ambre = C.warn || C.amber || '#B25000';
+  const ambre = C.warn || C.amber || 'var(--n-ambre)';
   // (2 nov.) Dans « Le détail », le repli porte déjà le titre : pas de redite.
   const titre = sansTitre ? null : <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{tr('compta.suiviDeclarationsUrssaf')}</div>;
   if (suivi === undefined) return <Card style={{ padding: '14px 16px', marginTop: sansTitre ? 0 : 12 }}><div data-suivi-urssaf="charge">{titre}<div style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{tr('compta.lectureDeclarations')}</div></div></Card>;
@@ -3307,6 +3352,10 @@ function SuiviUrssaf({ onNav, sansTitre = false }) {
 }
 function CarteUrssafMois({ liveStats, onNav }) {
   const v = useLigneUrssaf();
+  // (28 nov., compta-finitions, point 3) La carte « Déclarer {période} » (`PrevisionUrssafCarte`, en tête de Déclarer) porte DÉJÀ
+  // le montant à recopier, les cotisations, « J'ai déclaré » et « Ouvrir l'URSSAF » de la période ouverte : la même lecture
+  // (`usePrevisionUrssaf`) dit ici si elle est montrée, pour ne pas les redire (§7 : un nombre, un geste, une fois).
+  const { P: Pparcours } = usePrevisionUrssaf();
   const urssafMois = v ? v.mois : null;
   // `declare` : le registre « J'ai déclaré ce mois » était-il lu quand la ligne
   // a été publiée (`lu`) ou pas encore (`pasSu`) ? (revue du 6 octobre)
@@ -3434,6 +3483,8 @@ function CarteUrssafMois({ liveStats, onNav }) {
             const aNoter = registreDecl == null ? ymsDue : ymsDue.filter((ym) => !moisDeclare(registreDecl, ym));
             const faite = registreDecl != null && ymsDue.length > 0 && aNoter.length === 0;
             const nomYm = (ym) => { const [y, m] = ym.split('-'); return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('fr-FR', { month: 'long' }); };
+            const parcoursLa = finie && aNoter.length > 0 && !!Pparcours && (Pparcours.etat === 'lu' || Pparcours.etat === 'passu') && !Pparcours.enCours
+              && Array.isArray(Pparcours.mois) && ymsDue.some((ym) => Pparcours.mois.includes(ym));
             const late=!faite&&urssafDue.daysLeft<0, soon=!faite&&urssafDue.daysLeft>=0&&urssafDue.daysLeft<=14;
             const col=late?C.danger:soon?C.warn:C.text;
             // (29 oct., revue) PÉRIODE DÉJÀ NOTÉE « DÉCLARÉE » : plus de compte à
@@ -3463,6 +3514,16 @@ function CarteUrssafMois({ liveStats, onNav }) {
                 </div>
               );
             }
+            // La période ouverte est déjà dans la carte « Déclarer » du haut : ici, l'échéance et la période seulement.
+            if (parcoursLa) return (
+              <div data-prevision-urssaf={prevIci ? prevIci.etat : 'avant'} data-prevision-label={urssafDue.label} data-prevision-dans-parcours="" style={{background:C.card2||C.bg,borderRadius:12,padding:'12px 14px',fontSize:13,lineHeight:1.5,color:C.muted}}>
+                <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:'2px 10px',flexWrap:'wrap'}}>
+                  <span style={{fontSize:15,fontWeight:700,color:C.text,letterSpacing:-0.2,whiteSpace:'nowrap'}}>{urssafDue.dueDate.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</span>
+                  <span style={{fontSize:13,fontWeight:600,whiteSpace:'nowrap',color:(late||soon)?C.text:C.muted}}>{late?tr('compta.retard', { x: String(-urssafDue.daysLeft) }):urssafDue.daysLeft===0?tr('compta.aujourdHui'):tr('compta.dans2', { daysLeft: String(urssafDue.daysLeft) })}</span>
+                </div>
+                <div style={{marginTop:4}}>{tr('stats.periode')}{tr('commun.deuxPoints')}<b style={{color:C.text,fontWeight:600}}>{urssafDue.label}</b></div>
+              </div>
+            );
             return (
               <div data-prevision-urssaf={prevIci ? prevIci.etat : 'avant'} data-prevision-label={urssafDue.label} data-prevision-ca={prevIci && prevIci.ca != null ? String(prevIci.ca) : ''} data-prevision-partiel={prevIci && prevIci.partiel ? '1' : ''} style={{background:C.card2||C.bg,borderRadius:12,padding:'14px 14px 12px',border:(late||soon)?`1px solid ${col}55`:`1px solid transparent`}}>
                 <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:'2px 10px',flexWrap:'wrap'}}>
@@ -3554,7 +3615,7 @@ const periodeUrssafDuMois = (ym, ligne, declare, taux) => {
   return { label: due.label, date: due.dueDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
     declaree: nDeclares === yms.length, nDeclares, memeQueMois: yms.length === 1, ca, partiel };
 };
-function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accounts }) {
+function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accounts, onNav = null }) {
   const v = useLigneUrssaf();
   const urssafMois = v ? v.mois : null;
   const TAUX_URSSAF = tauxUrssaf() / 100;
@@ -3645,6 +3706,10 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
           <NRangee icone={<Icon name="printer" size={22}/>} titre={recapEnCours==='imprimer'?'…':tr('compta.recapImprimer')} fin="chevron" indisponible={!!recapEnCours || !pretImprimer} onClick={imprimerRecap} attrs={{ 'data-recap-imprimer': '', title: tr('compta.recapImprimerTitre') }}/>
           <NRangee icone={<Icon name="doc" size={22}/>} titre={recapEnCours==='pdf'?'…':tr('compta.telechargerPdf2')} fin="chevron" indisponible={!!recapEnCours} onClick={()=>exporterRecap('pdf')} attrs={{ 'data-recap-pdf': '' }}/>
           <NRangee icone={<Icon name="save" size={22}/>} titre={recapEnCours==='csv'?'…':tr('compta.telechargerTableur2')} fin="chevron" indisponible={!!recapEnCours} onClick={()=>exporterRecap('csv')} attrs={{ 'data-recap-csv': '', title: tr('compta.fichierExcelNumbers') }}/>
+          {/* (28 nov., compta-finitions, point 4) Le RAPPORT COMPTABLE du même mois (ventes, registre d'achats, CSV) : il ne
+              s'ouvrait plus que par « J'ai déclaré » depuis que le menu « Outils » de Ventes n'est plus rendu. Le même chemin,
+              sans le formulaire de déclaration (`demanderDeclaration(…, { rapport: true })`). */}
+          {onNav ? <NRangee icone={<Icon name="receipt" size={22}/>} titre={tr('cf.rapportComptable')} fin="chevron" onClick={()=>demanderDeclaration(ymRecap, onNav, { rapport: true })} attrs={{ 'data-recap-rapport': ymRecap }}/> : null}
         </div>
         <div data-recap-imprimer-note="" style={{margin:'8px 0 0',fontSize:13,color:C.muted,lineHeight:1.5}}><Pourquoi ecrit label={tr('compta.recapImprimerAide')}>{tr('compta.recapImprimerNote')}</Pourquoi></div>
       </div></Card>
@@ -3957,8 +4022,11 @@ function ArgentQuestions({ liveStats, onNav, allerVue }) {
           {cotis != null
             ? <b className="vrm-argent-w-n">{P.partiel ? <small>{tr('journee.moins')} </small> : null}{somme(cotis)}</b>
             : chiffre(qD)}
-          {cotis != null && P.ca != null ? <small className="vg-a-petit vg-a-urssaf-pied">{tr('verre2.argent.tauxDe', { taux: tauxTxt, ca: montant(P.ca) })}</small> : null}
         </button>
+        {/* (28 nov., compta-finitions, point 2 — §7 « un nombre, une fois ») La base de l'URSSAF (« 12,4 % de 60 € reçus ») redisait
+            le « Reçu » écrit juste au-dessus : elle n'est plus écrite sous le montant, elle s'ouvre sous « Pourquoi ? » (la même
+            source, `P.ca`). */}
+        {cotis != null && P.ca != null ? <span className="vg-a-urssaf-pied" data-argent-urssaf-base={String(Math.round(P.ca * 100))}><Pourquoi label={tr('cf.urssafPourquoi')}>{tr('verre2.argent.tauxDe', { taux: tauxTxt, ca: montant(P.ca) })}</Pourquoi></span> : null}
         {aNoter.length ? <Bouton variante="secondaire" className="vg-a-declare" data-urssaf-cest-declare={aNoter[0]} onClick={() => demanderDeclaration(aNoter[0], onNav)}>{tr('compta.aiDeclare')}</Bouton> : null}
       </div>
     </section>
@@ -4034,6 +4102,10 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     { id: 'couts', l: tr('v2.ar.couts'), v: Bn && Bn.n > 0 ? tr('v2.ar.coutsSur', { k: Bn.nCout, n: Bn.n }) : '—', pasSu: !(Bn && Bn.n > 0), cents: Bn && Bn.n > 0 ? `${Bn.nCout}/${Bn.n}` : '',
       onClick: manquent > 0 ? versSaisiePrix : () => ouvrirRepliCompta('compta-benefice'), sous: '' },
   ];
+  // (28 nov., compta-finitions, point 1 — règle du 22 oct.) Rien n'a JAMAIS été noté en dépenses (et il n'a pas répondu
+  // « pas de dépenses ») : le bénéfice affiché n'est qu'un net AVANT ses dépenses — la rangée le dit (`depensesEtat`, la même
+  // règle que « Net avant tes dépenses »). Pas avant l'arrivée du nuage (pas su ≠ jamais noté). Le brut l'est par son nom.
+  { const fb = faits.find((x) => x.id === 'benefice'); if (fb && !fb.brut && !fb.pasSu && Bn && Bn.depenses === 'jamais' && isCloudReady()) fb.avantDepenses = true; }
   // (21 nov., argent-vintex) `sur` : la population des prix (Bn.n) — la phrase « 13 prix d'achat à saisir sur 15 » vient
   // de la MÊME source que la couverture (n − nCout sur n), plus de second chiffre à côté.
   const geste = manquent > 0 ? { id: 'saisir-prix', n: manquent, sur: Bn.n, libelle: tr('v2.ar.saisirPrix', { n: manquent }), onClick: versSaisiePrix } : null;
@@ -4179,7 +4251,7 @@ function PrevisionUrssafCarte({ onNav }) {
       <div className="n-arg-gestes" data-urssaf-etape="3">
         {aNoter.length ? <NBouton variante="plein" onClick={() => demanderDeclaration(aNoter[0], onNav)} attrs={{ 'data-fu-geste': '', 'data-urssaf-cest-declare': aNoter[0] }}>{tr('compta.aiDeclare')}</NBouton>
           : <p className="n-arg-note">{tr('compta.dejaNoteIci')}</p>}
-        <a className="n-arg-lien n-arg-lien-bouton" href="https://www.autoentrepreneur.urssaf.fr" target="_blank" rel="noopener noreferrer" data-fu-declarer-urssaf="" data-urssaf-site="">{tr('compta.ouvrirUrssaf')}</a>
+        <a className="n-arg-lien n-arg-lien-bouton" href="https://www.autoentrepreneur.urssaf.fr" target="_blank" rel="noopener noreferrer" data-fu-declarer-urssaf="" data-declarer-urssaf="" data-urssaf-site="">{tr('compta.ouvrirUrssaf')}</a>
       </div>
     </NCarte>
   );
@@ -4350,6 +4422,9 @@ function BeneficeCompta({ compta, onNav, onSansDepenses, onAjouterDepense, sansC
               {morceaux.map((m, i) => <React.Fragment key={i}>{i ? ' · ' : ''}{m}</React.Fragment>)}
             </p>;
           })()}
+          {/* (28 nov., compta-finitions) « Ton bénéfice » est daté à la VENTE (après dépenses et URSSAF) quand « Reçu » / « Par mois »
+              sont datés au VERSEMENT : deux chiffres, deux noms, et chacun dit sa date sous son « Pourquoi ? ». */}
+          <div className="vrm-compta-pourquoi-date" data-benef-pourquoi-date="vente"><Pourquoi ecrit>{tr('cf.beneficeDate')}</Pourquoi></div>
           {B.depenses === 'jamais' && nuagePret && onSansDepenses ? (
             <div className="vrm-compta-geste"><ChoixDepenses onAucune={onSansDepenses} onAjouter={onAjouterDepense} /></div>
           ) : onAjouterDepense && nuagePret ? (
@@ -4995,7 +5070,8 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
         {designV2 ? <ARegler onglet="argent" Icon={Icon}/> : null}
         {designV2 ? <ArgentMoisV2 liveStats={liveStats} onNav={onNav} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts}/> : null}
         {designV2 ? <DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
-          lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}/> : null}
+          lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
+          jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/> : null}
         {(() => { const anciens = (<>
         {/* Les quatre réponses : vendu, reçu, bénéfice, à déclarer. Toucher = le détail. */}
         <ArgentQuestions liveStats={liveStats} onNav={onNav} allerVue={allerVue} />
@@ -5235,7 +5311,7 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           <div className="vrm-compta-q-tete"><h2 className="vrm-compta-question">{tr('compta.comptable')}</h2></div>
           {!exportDevant && <ExportComptableCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
           {!exportDevant && <RegistresCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />}
-          <RecapComptableMensuel liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} />
+          <RecapComptableMensuel liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} onNav={onNav} />
           {/* (10 nov., lot R) Le livre de police : un bloc isolé, statut pro seulement (src/livrePolice.js). */}
           <LivrePoliceCarte lireAchats={lireAchatsRegistre} registreDe={registreAchatsDe} panelOff={panelOff} />
           {/* ── HÉRO : LE RÉSULTAT ─────────────────────────────────────────────────
@@ -5291,6 +5367,8 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>
           {/* FACTURATION ÉLECTRONIQUE — Factur-X par vente + récap e-reporting du mois. */}
           <FacturationElectroniqueCarte data={data} maj={maj} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
+          {/* (28 nov., lot banque-factures) Relevé bancaire, rapprochement au clic, factures reçues — montés seulement ici. */}
+          {vue === 'factures' ? <BanqueEtFacturesRecues lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} /> : null}
       </div>
     </div>
   );

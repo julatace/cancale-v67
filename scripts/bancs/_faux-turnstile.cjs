@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LA VÉRIFICATION ANTI-ROBOT DES BANCS (5.456, 27 nov.)
+//  LA VÉRIFICATION ANTI-ROBOT DES BANCS (5.460, 27 nov.)
 //  · la VRAIE page public/verif-extension.html / .js, servie sous https://vrm.center ;
 //  · un faux Turnstile (challenges.cloudflare.com) : un cadre « ✓ Réussi », un jeton NEUF (`jeton-banc-…`) à chaque
 //    rendu et à chaque `reset` (usage unique, comme Turnstile) — ce que le faux GoTrue à captcha accepte.

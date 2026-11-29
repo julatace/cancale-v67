@@ -34,14 +34,15 @@
 }
 :root:root:root body :is(.vg-a-vendu, .vg-a-case, .vg-a-case-corps, .vg-a-venir-btn, .vg-av-groupe-tete):active { transform: scale(.985); }
 @media (prefers-reduced-motion: reduce) { :root:root:root body :is(.vg-a-vendu, .vg-a-case, .vg-a-case-corps, .vg-a-venir-btn, .vg-av-groupe-tete):active { transform: none; } }
-/* Les teintes des étapes (maquette) : ambre = à envoyer (un geste), encre = en route, ardoise = livrée, hachuré = versement. */
-:root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-envoyer { background: #B26A00 !important; }
-:root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-route { background: #1C1C20 !important; }
+/* Les teintes des étapes (maquette) : à envoyer (un geste) = l'accent du geste (`--n-ambre`, plus d'orange : 23 nov., 28 nov.), en route =
+   le gris fort des graphes (pour ne pas se confondre avec lui), ardoise = livrée, hachuré = versement. */
+:root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-envoyer { background: var(--n-ambre) !important; }
+:root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-route { background: var(--n-graphe-barre-fort) !important; }
 :root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-livree { background: #5E7A96 !important; }
 :root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille):is(.is-versement, .is-pm) { background: repeating-linear-gradient(45deg, rgb(28 28 32 / .26) 0 4px, rgb(28 28 32 / .08) 4px 8px) !important; }
 :root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-autre { background: #A9B9CB !important; }
-:root:root:root[data-theme="dark"] body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-envoyer { background: #F0A43C !important; }
-:root:root:root[data-theme="dark"] body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-route { background: #F1F2F4 !important; }
+:root:root:root[data-theme="dark"] body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-envoyer { background: var(--n-ambre) !important; }
+:root:root:root[data-theme="dark"] body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-route { background: var(--n-graphe-barre-fort) !important; }
 :root:root:root[data-theme="dark"] body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-livree { background: #7F9BB8 !important; }
 :root:root:root[data-theme="dark"] body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille):is(.is-versement, .is-pm) { background: repeating-linear-gradient(45deg, rgb(241 242 244 / .34) 0 4px, rgb(241 242 244 / .10) 4px 8px) !important; }
 :root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) .vrm-av-pastille { width: 9px !important; height: 9px !important; border-radius: 3px !important; box-shadow: none !important; flex: none; }
@@ -63,7 +64,7 @@
 :root:root:root body .vg-a-case { -webkit-appearance: none; appearance: none; font-family: inherit; text-align: left; cursor: pointer; margin: 0; -webkit-tap-highlight-color: transparent; display: flex !important; flex-direction: column; align-items: flex-start; min-width: 0; padding: 12px 14px !important; }
 :root:root:root body button.vg-a-case.vg-carte { width: 100%; }
 :root:root:root body .vg-a-case-corps { display: flex !important; flex-direction: column; align-items: flex-start; width: 100%; padding: 0 !important; color: var(--sv-encre) !important; }
-:root:root:root body :is(.vg-a-case, .vg-a-urssaf) .vrm-argent-w-n { display: block; margin-top: 3px; font: 750 22px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:root:root body :is(.vg-a-case, .vg-a-urssaf) .vrm-argent-w-n { display: block; margin-top: 3px; font: 700 22px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root:root:root body :is(.vg-a-case, .vg-a-urssaf) .vrm-argent-w-n small { font: 600 12px/1 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: 0 !important; color: var(--sv-encre-2) !important; }
 :root:root:root body .vg-a-petit { display: block; margin-top: 1px; font: 550 12px/1.35 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2) !important; }
 :root:root:root body .vg-a-petit .vrm-argent-w-note { color: inherit !important; font: inherit !important; }
@@ -79,7 +80,7 @@
 :root:root:root body .vg-a-venir-btn { display: flex !important; flex-direction: column; gap: 0; width: 100%; padding: 12px 14px !important; color: var(--sv-encre) !important; }
 :root:root:root body .vg-a-venir-tete { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; width: 100%; align-items: center; }
 :root:root:root body .vg-a-venir-tete .vg-ds { grid-column: 1; }
-:root:root:root body .vg-a-venir-total { grid-column: 1; grid-row: 2; display: block; margin-top: 2px; font: 750 22px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; }
+:root:root:root body .vg-a-venir-total { grid-column: 1; grid-row: 2; display: block; margin-top: 2px; font: 700 22px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; }
 :root:root:root body .vg-a-venir-total small { font: 600 12px/1 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: 0 !important; color: var(--sv-encre-2) !important; }
 :root:root:root body .vg-a-venir-tete .vg-chev { grid-column: 2; grid-row: 1 / span 2; }
 :root:root:root body .vg-a-venir-btn .vg-av-barre { width: 100%; margin-top: 10px !important; }
@@ -134,7 +135,7 @@
 :root:root:root body .vg-av-groupe-tete.is-fixe { cursor: default; }
 :root:root:root body .vg-av-pastille-hote { display: grid; place-items: center; width: 10px; flex: none; }
 :root:root:root body .vg-av-groupe-titre { flex: 1; min-width: 0; font: 700 14px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre) !important; }
-:root:root:root body .vg-av-groupe-eur { flex: none; font: 750 14.5px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; }
+:root:root:root body .vg-av-groupe-eur { flex: none; font: 700 14.5px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; }
 :root:root:root body .vg-av-groupe-eur .sb-prix { font: inherit !important; }
 :root:root:root body .vg-av-groupe-eur .sb-eur { font: inherit !important; vertical-align: baseline !important; }
 :root:root:root body .vg-av-plus { flex: none; font: 600 12.5px/1 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-lien) !important; }
@@ -148,7 +149,7 @@
 :root:root:root body .vg-av-vente .sb-prix .sb-eur { font: inherit !important; vertical-align: baseline !important; }
 :root:root:root body .vg-av-logo { display: inline-flex; align-items: center; color: var(--sv-encre) !important; }
 :root:root:root body .vg-av-plaque { flex: none; min-width: 0 !important; height: 24px !important; padding: 0 8px !important; border-radius: 7px !important; font-size: 13px !important; line-height: 22px !important; align-items: center !important; }
-:root:root:root body .vg-av-plaque small { font-size: 13px !important; font-weight: 750 !important; color: inherit !important; margin: 0 !important; letter-spacing: 0 !important; }
+:root:root:root body .vg-av-plaque small { font-size: 13px !important; font-weight: 700 !important; color: inherit !important; margin: 0 !important; letter-spacing: 0 !important; }
 :root:root:root body .vg-av-plaque.is-vide { width: 0; padding: 0 !important; margin-right: -10px; }
 :root:root:root body .vg-av-pm .vg-av-groupe-tete { cursor: default; }
 :root:root:root body .vg-av-pm { padding-bottom: 4px; }
@@ -159,7 +160,7 @@
 :root:root:root body .vg-av .vg-av-recu-case { flex-direction: row !important; align-items: baseline !important; gap: 8px !important; padding: 12px 14px !important; border-radius: 18px !important;
   background-color: transparent !important; background-image: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; box-shadow: var(--sv-ombre) !important; color: var(--sv-encre) !important; }
 :root:root:root body .vg-av .vg-av-recu-case .vrm-av-trois-l { flex: 1; color: var(--sv-encre) !important; font-weight: 600 !important; }
-:root:root:root body .vg-av .vg-av-recu-case b { order: 3; font-size: 15px !important; font-weight: 750 !important; }
+:root:root:root body .vg-av .vg-av-recu-case b { order: 3; font-size: 15px !important; font-weight: 700 !important; }
 :root:root:root body .vg-av .vg-av-recu-case .vrm-av-trois-aide { order: 2; color: var(--sv-encre-2) !important; }
 :root:root:root body .vg-av :is(.vrm-av-trois-note, .vrm-av-h:not(.vg-sr), .vrm-av-note) { color: var(--sv-clair-2) !important; }
 :root:root:root body .vg-av .vrm-av-h:not(.vg-sr) { color: var(--sv-clair) !important; font-weight: 700 !important; }
@@ -180,26 +181,26 @@
 :root:root:root:root:root:root:root body .vrm-pm .vrm-set-recherche .vrm-champ-recherche-loupe { color: var(--sv-encre-2) !important; }
 /* « Tout va bien ? · N choses à régler » : l'ambre plein de la maquette (fond #FFE7C4, encre #5E3900), une pastille de cœur. */
 :root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte-liste { margin: 0 !important; padding: 0 !important; border-radius: 20px !important; overflow: hidden;
-  background: #FFE7C4 !important; background-image: none !important; border: 1px solid rgb(178 106 0 / .25) !important; box-shadow: 0 14px 30px -18px rgb(27 27 31 / .6) !important; }
-:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vrm-pm-alerte-liste { background: #4D3410 !important; border-color: rgb(240 164 60 / .45) !important; }
+  background: var(--n-ambre-fond) !important; background-image: none !important; border: 1px solid var(--n-ambre-bord) !important; box-shadow: 0 14px 30px -18px rgb(27 27 31 / .6) !important; }
+:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vrm-pm-alerte-liste { background: #4D3410 !important; border-color: var(--n-ambre-bord) !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte { min-height: 64px !important; padding: 10px 14px 10px 10px !important; gap: 12px !important; background: transparent !important; color: #5E3900 !important; }
-:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vrm-pm-alerte { color: #FFD99E !important; }
+:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vrm-pm-alerte { color: var(--n-ambre) !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte :is(b, .vrm-set-desc, .vrm-pm-alerte-geste) { color: inherit !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte b { font: 700 14.5px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte .vrm-set-desc { font: 550 12.5px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; margin-top: 1px !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte-point.vg-pm-alerte-ic { width: 40px !important; height: 40px !important; margin: 0 !important; border-radius: 12px !important; display: grid !important; place-items: center; background: rgb(255 255 255 / .65) !important; box-shadow: none !important; color: #5E3900 !important; }
-:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vrm-pm-alerte-point.vg-pm-alerte-ic { background: rgb(255 255 255 / .10) !important; color: #FFD99E !important; }
+:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vrm-pm-alerte-point.vg-pm-alerte-ic { background: rgb(255 255 255 / .10) !important; color: var(--n-ambre) !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vrm-pm-alerte-geste { padding: 0 !important; display: grid; place-items: center; }
 /* La carte « Mon compte » */
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-racine { margin: 0 0 24px !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-cats { display: flex; flex-direction: column; gap: 10px; margin: 0; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-moi { display: flex !important; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 12px 14px 12px 12px !important; text-align: left; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: #1C1C20; color: #FFFFFF !important; font: 750 17px/1 var(--sb-police-texte, Inter, sans-serif); }
+:root:root:root:root:root:root:root body .vrm-pm .vg-pm-av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: #1C1C20; color: #FFFFFF !important; font: 700 17px/1 var(--sb-police-texte, Inter, sans-serif); }
 :root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vg-pm-av { background: #F1F2F4; color: #1C1C20 !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-moi-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-moi-txt b { font: 700 15.5px/1.25 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-moi-txt span { margin-top: 1px; font: 550 12.5px/1.3 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre-2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-moi-val { flex: none; font: 750 11.5px/1 var(--sb-police-texte, Inter, sans-serif); padding: 4px 9px; border-radius: 8px; background: rgb(28 28 32 / .07); color: var(--sv-encre) !important; }
+:root:root:root:root:root:root:root body .vrm-pm .vg-pm-moi-val { flex: none; font: 700 11.5px/1 var(--sb-police-texte, Inter, sans-serif); padding: 4px 9px; border-radius: 8px; background: rgb(28 28 32 / .07); color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-moi .vrm-set-chev { stroke: var(--sv-encre-2) !important; flex: none; }
 /* Les tuiles */
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -218,7 +219,7 @@
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-retour svg { width: 10px; height: 17px; margin-left: -2px; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav-txt small { font: 600 12.5px/1.25 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-clair) !important; }
-:root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav-txt h2.vrm-set-sous-h { margin: 1px 0 0 !important; padding: 0 !important; font: 750 26px/1.12 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-clair) !important; }
+:root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav-txt h2.vrm-set-sous-h { margin: 1px 0 0 !important; padding: 0 !important; font: 700 26px/1.12 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-clair) !important; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-nav > .vrm-settings-status { flex-basis: 100%; }
 /* Les groupes d'une catégorie (téléphone) */
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-groupe { margin: 0 !important; }
@@ -242,7 +243,7 @@
    12), le pseudo, l'heure (et le point bleu d'un non lu), la plaque N° et le dernier mot — une offre en ambre. */
 :root:root:root:root:root body .vg-ms-vues { margin: 12px 0 2px; }   /* (20 nov.) les vues = le Segmente natif : plus de verre fumé ni de puces faites main */
 :root:root:root:root:root body .vg-ms-groupe { margin: 0; }
-:root:root:root:root:root body .vg-ms-groupe-h { display: flex; align-items: center; gap: 7px; margin: 16px 4px 8px; color: var(--sv-clair) !important; font: 750 15px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:root:root:root:root body .vg-ms-groupe-h { display: flex; align-items: center; gap: 7px; margin: 16px 4px 8px; color: var(--sv-clair) !important; font: 700 15px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: 0 !important; text-transform: none !important; }
 :root:root:root:root:root body .vg-ms-groupe-h b { font: inherit; color: inherit !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root:root:root:root:root body .vg-ms-logo { display: inline-flex; color: var(--sv-clair) !important; flex: none; }
 :root:root:root:root:root body .vg-ms-logo svg, :root:root:root:root:root body .vg-ms-logo img { height: 13px; width: auto; }
@@ -265,7 +266,7 @@
 :root:root:root:root:root body .vg-fil-nl { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--sv-lien); }
 :root:root:root:root:root body .vg-fil-2 { display: flex; align-items: center; gap: 7px; margin-top: 4px; min-width: 0; }
 :root:root:root:root:root body .vg-fil-plaque { flex: none; min-width: 0 !important; height: 18px !important; padding: 0 5px !important; border-radius: 6px !important; font-size: 10.5px !important; line-height: 16px !important; align-items: center !important; }
-:root:root:root:root:root body .vg-fil-plaque small { font-size: 10.5px !important; font-weight: 750 !important; color: inherit !important; margin: 0 !important; letter-spacing: 0 !important; }
+:root:root:root:root:root body .vg-fil-plaque small { font-size: 10.5px !important; font-weight: 700 !important; color: inherit !important; margin: 0 !important; letter-spacing: 0 !important; }
 :root:root:root:root:root body .vg-fil-extrait { flex: 1; min-width: 0; font: 550 13px/1.3 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre-2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root:root:root:root:root body .vg-fil-extrait.is-offre { color: var(--sv-ambre) !important; font-weight: 700; }
 :root:root:root:root:root body .vg-fil-toi { color: var(--sv-encre-2) !important; }
@@ -283,7 +284,7 @@
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp dl > div { display: flex !important; align-items: baseline !important; gap: 4px !important; margin: 0 !important; font: 600 12.5px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2) !important; }
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp dl > div :is(dt, dd) { margin: 0 !important; font: inherit !important; color: inherit !important; }
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp dl > div[data-offre-prix="recue"] { order: -1 !important; flex-basis: 100% !important; justify-content: space-between !important; }
-:root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp dl > div[data-offre-prix="recue"] dd { font: 750 26px/1.1 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; }
+:root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp dl > div[data-offre-prix="recue"] dd { font: 700 26px/1.1 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; }
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp .vrm-offre-repere { margin: 0 !important; font: 700 12.5px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; }
 :root:root:root:root:root body .vrm-offre-comparer.vg-offre-cmp .vrm-offre-repere[data-offre-niveau="sous-minimum"] { color: var(--sv-ambre) !important; }
 
@@ -294,7 +295,7 @@
   background: radial-gradient(120% 60% at 15% 0%, var(--sv-reflet) 0%, transparent 55%), linear-gradient(170deg, var(--sv-haut) 0%, var(--sv-milieu) 45%, var(--sv-bas) 100%) !important;
 }
 :root:root:root:root:root:root body .vrm-chat-panel > .vrm-chat-head { background: transparent !important; border-bottom: 0 !important; box-shadow: none !important; }
-:root:root:root:root:root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-head-n, .vrm-chat-head-n *) { color: var(--sv-clair) !important; font-weight: 750 !important; letter-spacing: -.02em; }
+:root:root:root:root:root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-head-n, .vrm-chat-head-n *) { color: var(--sv-clair) !important; font-weight: 700 !important; letter-spacing: -.02em; }
 :root:root:root:root:root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-head-s, .vrm-chat-head-s *) { color: var(--sv-clair-2) !important; }
 :root:root:root:root:root:root body .vrm-chat-panel > .vrm-chat-head :is(.vrm-chat-back, .vrm-chat-sync, .vrm-chat-retirer) {
   background: rgb(40 40 46 / .24) !important; border: 1px solid rgb(255 255 255 / .32) !important; color: #FFFFFF !important; box-shadow: none !important; }
@@ -308,7 +309,7 @@
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire-numero { grid-area: num; justify-self: start; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire-n { grid-area: nom; min-width: 0; font: 600 14px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire-l { grid-area: ligne; min-width: 0; font: 600 12px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2) !important; }
-:root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire-prix { font-weight: 750; color: var(--sv-encre) !important; }
+:root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire-prix { font-weight: 700; color: var(--sv-encre) !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-history { background: transparent !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-jour { align-self: center; font: 600 12px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; color: #FFFFFF !important; padding: 3px 10px !important; border-radius: 10px !important; background: rgb(30 30 34 / .42) !important; border: 0 !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-bulle { border-radius: 18px !important; padding: 9px 13px 7px !important; font: 500 14.5px/1.35 var(--sb-police-texte, Inter, sans-serif) !important; box-shadow: none !important; }
@@ -320,7 +321,7 @@
 :root:root:root:root:root:root[data-theme="dark"] body .vrm-chat-panel .vrm-bulle .vrm-bulle-h { color: #B9CADD !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-bulle-pied, :root:root:root:root:root:root body .vrm-chat-panel .vrm-bulle-pied * { color: var(--sv-clair-2) !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-offre { border-radius: 22px !important; padding: 14px !important; color: var(--sv-encre) !important;
-  background-color: transparent !important; background-image: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; box-shadow: var(--sv-ombre) !important; border: 1.5px solid rgb(178 106 0 / .5) !important; }
+  background-color: transparent !important; background-image: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; box-shadow: var(--sv-ombre) !important; border: 1.5px solid var(--n-ambre-bord) !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-offre.vrm-chat-offre-info { border-color: var(--sv-bord) !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-foot { background: rgb(249 250 251 / .86) !important; -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); border-top: 1px solid rgb(255 255 255 / .9) !important; }
 :root:root:root:root:root:root[data-theme="dark"] body .vrm-chat-panel .vrm-chat-foot { background: rgb(31 31 35 / .86) !important; border-top-color: rgb(255 255 255 / .14) !important; }
@@ -344,13 +345,13 @@
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-heros-photo { width: 96px !important; height: 96px !important; flex: none; border-radius: 18px !important; overflow: hidden; box-shadow: 0 6px 14px -8px rgb(27 27 31 / .55) !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-heros-photo :is(img, svg) { width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 18px; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-quoi { display: flex !important; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-:root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-quoi .vrm-fp-titre { font: 750 17px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: -.02em; color: var(--sv-encre) !important; }
+:root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-quoi .vrm-fp-titre { font: 700 17px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: -.02em; color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-quoi :is(.vrm-fp-sous, .vrm-fp-heros-ctx) { font: 550 12.5px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2) !important; }
-:root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-heros-prix { font: 750 15px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre) !important; }
+:root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-heros-prix { font: 700 15px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-tuiles { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-tuile { padding: 12px 14px !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-tuile > span { font: 600 12.5px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2) !important; }
-:root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-tuile > b { font: 750 22px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; }
+:root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-tuile > b { font: 700 22px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) .vrm-fp-tuile > small { font: 550 12px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2) !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) :is(.vrm-fp-etat-titre, .vrm-fp-raccourcis, .vrm-fp-note) { color: var(--sv-clair) !important; }
 :root:root:root:root:root:root:root body .vrm-fp:not(.sb-plan) :is(.vrm-fp-etat, .vrm-fp-histo-num, .vrm-fp-actions-carte) .vrm-fp-etat-titre { color: var(--sv-encre-2) !important; }
@@ -368,12 +369,12 @@
 :root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 :root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-txt b { font: 700 14px/1.25 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-txt small { font: 550 12.5px/1.3 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre-2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-prix { flex: none; font: 750 15px/1.2 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; }
+:root:root:root:root:root:root:root body .vrm-fp .vg-fp-site-prix { flex: none; font: 700 15px/1.2 var(--sb-police-texte, Inter, sans-serif); color: var(--sv-encre) !important; }
 
 /* La plaque N° de la paire dans le fil (le fil est un portail, hors de la coque : la plaque claire de la couche n'y arrive pas). */
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire :is(.vrm-num, .sb-plaque) {
   background: linear-gradient(#FFFFFF, #F0F2F4) !important; border: 1px solid rgb(28 28 32 / .18) !important; box-shadow: 0 1px 2px rgb(27 27 31 / .30), inset 0 -1px 0 rgb(28 28 32 / .05) !important;
-  color: #1C1C20 !important; text-shadow: 0 1px 0 #FFFFFF !important; font-weight: 750 !important; }
+  color: #1C1C20 !important; text-shadow: 0 1px 0 #FFFFFF !important; font-weight: 700 !important; }
 :root:root:root:root:root:root body .vrm-chat-panel .vrm-chat-paire :is(.vrm-num, .sb-plaque) * { color: inherit !important; }
 
 @media (min-width: 768px) {
@@ -443,7 +444,7 @@
      mot de passe » sur deux lignes (banc nouveau-vendeur, 1512) — une seule colonne alors. */
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start; }
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat > :not(.vrm-set-groupe) { grid-column: 1 / -1; }
-  :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat-h { margin: 0 !important; font: 750 30px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; }
+  :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat-h { margin: 0 !important; font: 700 30px/1.15 var(--sb-police-affiche, Inter, sans-serif) !important; letter-spacing: -.03em !important; }
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat-h .vrm-pm-cat-ic { display: none !important; }
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat > .vrm-set-groupe { margin: 0 !important; padding: 16px 20px 8px !important; border-radius: 26px !important;
     background-color: transparent !important; background-image: linear-gradient(180deg, var(--sv-verre), var(--sv-verre-2)) !important; box-shadow: var(--sv-ombre) !important; }

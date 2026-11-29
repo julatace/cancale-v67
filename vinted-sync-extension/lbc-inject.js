@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.456.0';
+  const CAPTEUR_VERSION='5.460.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -833,6 +833,28 @@
     }
     return auteur == null ? null : auteur.replace(/^lbc-account:/, '') === moi;
   }
+  // 5.459 (28 nov.) — L'IDENTIFIANT DE LA PERSONNE d'une conversation, pour la liste d'exclusion SEULEMENT : `conversationContext.partnerId`
+  // (mesuré, la conversation de CE fil), sinon l'auteur des messages qui n'est pas toi s'il est UNIQUE (deux auteurs ⇒ '' :
+  // rien n'est deviné). Jamais un nom ni une photo ; le fond le garde dans CE navigateur (`vrmLbcPartenaires`), jamais en base.
+  function partenaireFilLbc(arr, moi, ctxConv, conv) {
+    if (!moi) return '';
+    const pid = ctxConv && (typeof ctxConv.partnerId === 'string' || typeof ctxConv.partnerId === 'number') && String(ctxConv.conversationId) === String(conv) ? String(ctxConv.partnerId).replace(/^lbc-account:/, '') : '';
+    if (/^[0-9a-z_-]{6,64}$/i.test(pid)) return pid.toLowerCase();
+    const vus = new Set();
+    for (const e of (Array.isArray(arr) ? arr : []).slice(0, 200)) {
+      let a = null;
+      for (const k of Object.keys(e || {}).slice(0, 60)) {
+        const v = e[k];
+        if (CLE_AUTEUR_ID_LBC.test(k) && (typeof v === 'string' || typeof v === 'number')) { a = String(v); break; }
+        if (CLE_AUTEUR_LBC.test(k) && v && typeof v === 'object' && (typeof v.id === 'string' || typeof v.id === 'number' || typeof v.user_id === 'string')) { a = String(v.id != null ? v.id : v.user_id); break; }
+      }
+      if (a == null) continue;
+      a = a.replace(/^lbc-account:/, '');
+      if (a !== moi) vus.add(a);
+    }
+    const l = [...vus];
+    return l.length === 1 && /^[0-9a-z_-]{6,64}$/i.test(l[0]) ? l[0].toLowerCase() : '';
+  }
   function dateMsgLbc(e) {
     for (const k of Object.keys(e || {}).slice(0, 60)) {
       if (!CLE_DATE_LBC.test(k)) continue;
@@ -933,7 +955,7 @@
       // chiffres) ; jamais `partnerId`, `partnerName`, ni la photo de la personne (clés de personne écartées).
       const ctxConv = obj.conversationContext && typeof obj.conversationContext === 'object' && !Array.isArray(obj.conversationContext) ? obj.conversationContext : null;
       const annonce = ctxConv && (typeof ctxConv.itemId === 'string' || typeof ctxConv.itemId === 'number') && /^\d{6,12}$/.test(String(ctxConv.itemId)) && (ctxConv.conversationId == null || String(ctxConv.conversationId) === conv) ? String(ctxConv.itemId) : '';
-      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce, offres, formeOffre });
+      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce, offres, formeOffre, partenaire: partenaireFilLbc(arr, moi, ctxConv, conv) });
     } catch (_) {}
   }
   // ── APPRENDRE COMMENT LA PAGE ENVOIE UN MESSAGE ──

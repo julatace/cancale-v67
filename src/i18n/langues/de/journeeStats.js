@@ -4,7 +4,7 @@ export default {
   "v2.ps.auto.titre": "Aktive Automatisierungen",
   "v2.ps.auto.sur": "{n} von {m}",
   "v2.ps.auto.sous": "in der Erweiterung eingestellt",
-  "v2.ps.seg.transporteurs": "Versanddienste",
+  "v2.ps.seg.transporteurs": "Versand",
   "v2.pt.jours": "{j} T",
   "v2.pt.mediane": "Median · {n} von {s} Paketen",
   "v2.pt.moyenne": "Durchschnitt · {n} von {s} Paketen",

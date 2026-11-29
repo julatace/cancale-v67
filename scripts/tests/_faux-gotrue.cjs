@@ -18,7 +18,7 @@
 //  `otp_expired`, comme GoTrue) et `grant_type=pkce` (le code rendu par
 //  `autoriser(défi, email)` ne s'échange qu'avec le BON vérificateur).
 //  Un compte à `null` n'a pas de mot de passe (créé avec Google / Discord).
-//  5.456 (27 nov.) — `captcha: true` : la protection anti-robot ALLUMÉE, comme le vrai Supabase de VRM (MESURÉ le 27 nov. :
+//  5.460 (27 nov.) — `captcha: true` : la protection anti-robot ALLUMÉE, comme le vrai Supabase de VRM (MESURÉ le 27 nov. :
 //  `POST /token?grant_type=password` et `POST /otp` sans jeton ⇒ 400 {"code":400,"error_code":"captcha_failed","msg":
 //  "captcha protection: request disallowed (no captcha_token found)"} ; /verify n'est pas protégé). Un jeton accepté
 //  commence par `jetonsPermis` (le faux Turnstile du banc) et ne sert qu'UNE fois (comme Turnstile). `formeReelle: true` :

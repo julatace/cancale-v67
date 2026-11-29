@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  verif-extension.js — LE JETON ANTI-ROBOT DE LA CONNEXION DE L'EXTENSION (5.456, 27 nov.)
+//  verif-extension.js — LE JETON ANTI-ROBOT DE LA CONNEXION DE L'EXTENSION (5.460, 27 nov.)
 //
 //  Mesuré le 27 nov. sur le vrai Supabase : `POST /auth/v1/token?grant_type=password` et `POST /auth/v1/otp` répondent
 //  400 `captcha_failed` sans jeton Turnstile. L'extension n'en envoyait aucun : ni le mot de passe ni le code ne

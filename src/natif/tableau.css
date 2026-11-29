@@ -93,7 +93,7 @@
   .n-tt-th-article { width: 100%; min-width: 180px; }
   .n-tt-th-menu, .n-tt-td-menu { width: 44px; padding: 0 8px 0 0; }
   .n-tt-tri {
-    appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0 -6px; padding: 0 6px; border: 0;
+    appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; min-width: 32px; margin: 0 -6px; padding: 0 6px; border: 0;
     border-radius: var(--n-r-plaque); background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap;
   }
   .n-tt-tri:hover, .n-tt-tri:focus-visible { background: var(--n-carte-2); color: var(--n-encre); outline: none; }
@@ -313,3 +313,39 @@
   .n-rlv-compte { margin: 0; padding: 10px var(--n-marge) 2px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-rlv-note { margin: 0; padding: 8px var(--n-marge) 10px; font: var(--n-t-legende); color: var(--n-encre-2); }
 }
+
+/* (28 nov., boutons-donnees — Julien, capture de la prod à 1512 sombre : « la dernière colonne ⋯ est coupée à droite, il faut faire
+   glisser pour la voir ») Le tableau de Ventes TIENT dans sa largeur : la date limite passe sur deux lignes courtes, le transporteur
+   se réduit à son logo (le nom au survol) quand la place manque, l'achat à son geste ; et, dernier recours, la colonne ⋯ reste
+   COLLÉE au bord droit du cadre (jamais hors de vue). Banc : scripts/bancs/ventes-largeur.cjs (1280 · 1440 · 1512, volet ouvert). */
+@layer vrm-natif {
+  .n-vt-limite { display: inline-flex; flex-direction: column; white-space: nowrap; line-height: 1.25; }
+  .n-vt-limite-dans { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-vt-limite[data-vt-ambre="1"] .n-vt-limite-dans { color: inherit; }
+  .n-tt-th-menu, .n-tt-td-menu { position: sticky; right: 0; z-index: 1; background: var(--n-carte); }
+  .n-tt-tr:hover > .n-tt-td-menu, .n-tt-tr[data-tt-choisie="1"] > .n-tt-td-menu { background: var(--n-carte-2); }
+  .n-tt-tr[data-tt-coche="1"] > .n-tt-td-menu { background: linear-gradient(var(--n-teinte), var(--n-teinte)), var(--n-carte); }
+  @container tt (max-width: 1180px) {
+    .n-vt .n-tt-transporteur-nom { display: none; }
+    .n-vt .n-tt-th-article { min-width: 180px; }
+  }
+  @container tt (max-width: 980px) {
+    .n-vt [data-tt-col="achat"] .n-vt-relier-mot, .n-vt [data-tt-col="achat"] .n-vt-plus-prix { display: none; }
+    .n-vt [data-tt-col="site"], .n-vt [data-tt-th="site"] { display: none; }
+    .n-vt .n-tt-th-article { min-width: 160px; }
+  }
+}
+
+/* (28 nov., boutons-donnees) « À confirmer » dit UNE fois, en tête de la liste « À envoyer » (Ventes.jsx `NoteAConfirmer`). */
+@layer vrm-natif {
+  .n-vt-note-ac { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--n-r-carte); background: var(--n-carte); color: var(--n-encre-2);
+    font: var(--n-t-legende); line-height: 1.4; box-shadow: inset 3px 0 0 var(--n-ambre); }
+  .n-vt-note-ac strong { color: var(--n-encre); font-weight: 600; }
+}
+@layer vrm-natif { .n-vt-note-ac { margin-left: var(--n-marge); margin-right: var(--n-marge); } }
+
+/* (28 nov., boutons-donnees — banc accessibilite-constats F2/F4) Les finitions (src/natif/finitions.css) et les styles au choix
+   (src/natif/styles-choix.css, hors couche) redessinent le champ de recherche et le choix du segmenté sans leur filet ≥ 3:1 :
+   la LIMITE du contrôle est reposée par-dessus (même relief, filet `--n-bord-controle` / `--n-bord-choix`, WCAG 1.4.11). */
+:root:root .n-recherche.n-recherche { box-shadow: inset 0 1px 2px rgb(29 29 31 / .05), inset 0 0 0 1px var(--n-bord-controle); }
+:root:root .n-segmente .n-segmente-curseur.n-segmente-curseur { box-shadow: 0 1px 2px rgb(0 0 0 / .12), inset 0 0 0 1px var(--n-bord-choix); }

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT « LA CONNEXION DANS LE PANNEAU » (27 nov., ext. 5.456.0, capacité `connexionpanneau`)
+//  AUDIT « LA CONNEXION DANS LE PANNEAU » (27 nov., ext. 5.460.0, capacité `connexionpanneau`)
 //
 //  Julien (27 nov., 23 h) : « je veux pouvoir bien se connecter avec l'adresse mail et le mot de passe, parce que là, ça
 //  ne marche pas très bien. Pareil, avec le code, ça ne marche pas. »

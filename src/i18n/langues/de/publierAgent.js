@@ -134,4 +134,7 @@ export default {
   "agent.refus.lbc-champ-obligatoire": "Leboncoin verlangt „{champ}“ für diese Kategorie und VRM kann es nicht setzen: stelle sie selbst auf Leboncoin ein.",
   "agent.envoi.vinted": "Vinted: Entwurf erstellt — veröffentliche ihn aus deinen Vinted-Entwürfen.",
   "agent.envoi.vintedQuestion": "Vinted fragt nach {champ}: antworte, dann „Veröffentlichen“.",
+  "agent.ebayAjuste.titre": "+{pct} % auf eBay",
+  "agent.ebayAjuste.sous": "Deine eBay-Einstellung (eBay › Automatiken), nur auf dem eBay-Entwurf",
+  "agent.ebayAjuste.pied": "Vinted, Leboncoin und Vestiaire behalten den Preis des Artikels. Die Untergrenze ändert sich nicht."
 };

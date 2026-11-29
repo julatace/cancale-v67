@@ -17,6 +17,7 @@
 //  sinon `vrm_articles_sites` sous l'identifiant de l'annonce de SON site), relus juste avant : carte pas lue ⇒ rien.
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
+import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir } from '../agir/porte.js';   // (24 nov., lot agir-tout)
 import { texteRaison } from '../agir/Agir.jsx';
 import { useComptesBloques } from '../compteBloqueEtat.js';
@@ -24,6 +25,7 @@ import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiais
 import React from 'react';
 import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
+import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/stockage.js';   // (28 nov., lot sneakers-cote)
 import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 // (27 nov., choix de Julien) « Paires qui dorment » : LE plan (src/pairesDorment.js) et sa vue.
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
@@ -57,6 +59,8 @@ import { enLitigeConnus, abonnerLitiges } from '../litigesEnCours.js';
 import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js';
 import { plusVue, joursPlusVue, CLE_PLUS_VUE_JOURS } from '../plusVue.js';   // (22 nov., choix 27) « Plus vue depuis N j »
 import { lireRelevesEnLigne } from '../plusVueLecture.js';
+import { courbesParCompte, jourParis } from '../essoufflement.js';   // (28 nov.) « S'essouffle » : LA règle (courbes plates, gain estimé)
+import { lireCourbesEssoufflement } from '../essoufflementLecture.js';
 import { useFiltrePlateforme, optionTableau } from '../natif/FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet
 import { TOUTES, nombresPlateformes, optionsPlateformes, choixEffectif } from '../filtrePlateforme.js';
 import { lireSupprimes } from '../comptesSupprimes.js';   // (21 nov.) un compte supprimé pour de bon n'est jamais relu   // (20 nov.) la pause Leboncoin : dans l'extension
@@ -332,6 +336,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       meubleDe: (s) => { const m = (load('vrm_meubles', []) || []).find((x) => x && String(x.id) === String(s.m)); return m ? `${m.name || ''} · ${Number(s.i) + 1}` : ''; } });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lu, tic]);
+  // (28 nov., lot sneakers-cote) Les articles construits ici (tous sites, N° par identité) servent la feuille « Sneakers » (en masse, valeur).
+  React.useEffect(() => { if (modele && Array.isArray(modele.articles)) poserArticlesSneakers(modele.articles); }, [modele]);
   const sites = React.useMemo(() => (modele ? [...new Set(modele.articles.flatMap((a) => a.sites))] : []), [modele]);
   // (20 nov., « ce qui manque ») CET écran est le propriétaire (§11) de deux chiffres qu'Aujourd'hui lit :
   //   · les VUES ET FAVORIS de ses annonces en ligne (src/vuesFavoris.js) : un point daté par lecture qui change quelque
@@ -358,7 +364,14 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const d = a.annonces.filter((x) => x.etat === 'enligne' && x.depuis != null).map((x) => x.depuis);
     return d.length ? Math.floor((opts.maintenant - Math.min(...d)) / JOUR) : null;
   };
-  const comptes = modele ? compterArticles(modele.articles, opts) : null;
+  // (28 nov., vitesse-fluide) Les nombres des segments (30 passes de `filtrerArticles` sur tous les articles) et la liste
+  // filtrée étaient refaits à CHAQUE rendu — chaque lettre de la recherche, chaque case. Gardés tant que les articles, le
+  // seuil, le filtre et la recherche sont les mêmes ; l'heure de la règle « Dorment » (`opts.maintenant`) est reprise à la
+  // minute (la même règle : une paire qui passe le seuil y entre à la minute suivante, comme à un rendu suivant).
+  const minuteRendu = Math.floor(opts.maintenant / 60000);
+  const comptes = React.useMemo(() => (modele ? compterArticles(modele.articles, opts) : null),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+    [modele, seuil, minuteRendu]);
   // (25 nov.) Les entrées du filtre de l'onglet : les sites PRÉSENTS (la règle commune, src/filtrePlateforme.js, sur les annonces
   // de chaque article), chacune avec le nombre de SON segment (`compterArticles`, la règle des segments) au téléphone ; le tableau
   // de l'ordinateur compte ses rangées (`nRangeesSite`, plus bas). Un choix retenu sans entrée ⇒ « Toutes » (jamais un filtre vide).
@@ -373,6 +386,24 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // cours ⇒ undefined ; ratée ⇒ null (jamais « rien à republier »). Publié pour Aujourd'hui (cet appareil), jamais sur un doute.
   const [nLitiges, majLitiges] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => abonnerLitiges(majLitiges), []);
+  // ── (28 nov., choix de Julien) « S'ESSOUFFLE » ── les courbes (`courbes_annonces_*`, ext. 5.428) des annonces Vinted EN
+  // LIGNE et de SES republications passées, lues PROJETÉES quand l'écran est calme ; en cours ⇒ undefined (personne n'est
+  // dit essoufflé), ratées ⇒ null (« — », dit au pied). La règle : src/essoufflement.js, consommée par `republierEnPriorite`.
+  const [courbesEss, setCourbesEss] = React.useState(undefined);
+  const sigEss = React.useMemo(() => {
+    if (!modele) return '';
+    const par = {};
+    for (const a of modele.articles) for (const x of a.annonces) if (x.site === 'vinted' && x.etat === 'enligne' && x.compte) (par[x.compte] = par[x.compte] || []).push(String(x.id));
+    return JSON.stringify(par);
+  }, [modele]);
+  React.useEffect(() => {
+    if (!sigEss || sigEss === '{}') return undefined;
+    let mort = false, idle = 0;
+    const lire = () => { if (mort) return; let sig = null; try { sig = JSON.parse(sigEss); } catch (_) { return; }
+      lireCourbesEssoufflement(lireTout, sig).then((r) => { if (!mort) setCourbesEss(r ? courbesParCompte(r.rows, r.lus) : null); }, () => { if (!mort) setCourbesEss(null); }); };
+    const t = setTimeout(() => { try { if (typeof window.requestIdleCallback === 'function') { idle = window.requestIdleCallback(lire, { timeout: 3000 }); return; } } catch (_) {} setTimeout(lire, 900); }, 700);
+    return () => { mort = true; clearTimeout(t); try { if (idle) window.cancelIdleCallback(idle); } catch (_) {} };
+  }, [sigEss]);
   const prio = React.useMemo(() => {
     if (!modele) return modele;
     const roles = load(CLE_ROLES_COMPTES, {}) || {};
@@ -380,10 +411,19 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const jv = load(CLE_VUES_LUES, null);
     return republierEnPriorite(modele.articles, { jours: regPrio.jours, parJour: regPrio.parJour, maintenant: Date.now(), cle: cleNum,
       comptesBloques: new Set([...(pauseCB || []), ...(bannisCB || [])].map(String)), comptesPersonnels: comptesPersonnels(roles), comptesHorsVente: horsVente,
-      enLitige: enLitigeConnus(), journalVues: jv && jv.a && typeof jv.a === 'object' ? jv.a : null });
+      enLitige: enLitigeConnus(), journalVues: jv && jv.a && typeof jv.a === 'object' ? jv.a : null, courbes: courbesEss });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modele, regPrio.jours, regPrio.parJour, cleBloques, nLitiges]);
+  }, [modele, regPrio.jours, regPrio.parJour, cleBloques, nLitiges, courbesEss]);
   React.useEffect(() => { if (prio && lectureUtile(lu) && AUTH.user?.id) publierPriorite(prio, { owner: AUTH.user.id }); }, [prio, lu]);
+  // (28 nov.) La notification « N annonces s'essoufflent » (ÉTEINTE par défaut, Réglages → Notifications) : le NOMBRE seul,
+  // au plus un appel par jour et par appareil ; le serveur décide (allumée ? déjà dite aujourd'hui ?) — api/_lib/essoufflement-notif.js.
+  const nEss = prio && prio.essouffle && prio.essouffle.etat === 'lu' ? prio.essouffle.n : null;
+  React.useEffect(() => {
+    if (!(nEss > 0) || !lectureUtile(lu) || !AUTH.user?.id) return;
+    const jour = jourParis(), cleJ = 'vrm_essouffle_appel';
+    try { if (localStorage.getItem(cleJ) === jour) return; localStorage.setItem(cleJ, jour); } catch (_) { return; }
+    try { fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {}) }, body: JSON.stringify({ action: 'essouffle', n: nEss }) }).catch(() => {}); } catch (_) {}
+  }, [nEss, lu]);
   // ── (22 nov., choix n° 27) « PLUS VUE DEPUIS N J » ── les relevés quotidiens (`vinted_suivi_{uid}`, src/plusVue.js : LA règle)
   // des annonces Vinted EN LIGNE, lus projetés APRÈS la liste ; pas lu ⇒ aucune étiquette (jamais « plus vue » sur un doute).
   const [joursPV, setJoursPV] = React.useState(() => { try { return joursPlusVue(localStorage.getItem(CLE_PLUS_VUE_JOURS)); } catch (_) { return joursPlusVue(null); } });
@@ -424,7 +464,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return out.sort((p, q) => q.jours - p.jours);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, releves, prio, joursPV]);
-  const qPrio = String(q || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  // La recherche tapée s'affiche tout de suite (`q`) ; les listes suivent en arrière-plan (`qListe`, interruptible).
+  const qListe = React.useDeferredValue(q);
+  const qPrio = String(qListe || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const lignesPrio = prio ? (qPrio ? prio.liste.filter((l) => [l.article.titre, l.numero ? 'n' + l.numero + ' ' + l.numero : '', l.annonce.pseudo].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(qPrio)) : prio.liste) : [];
   const selPrio = usePrioSelection(lignesPrio);
   // SON toucher sur « Republier N » : l'atelier Republier du PANNEAU de l'extension, sur vinted.fr, ces annonces cochées. Rien ne part d'ici.
@@ -439,6 +481,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     n: prio ? prio.liste.length : undefined,
     plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio}/> : null,
     contenu: <RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
+      onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })}
       plusVue={{ jours: joursPV, de: (l) => plusVueAnnonce(l.article.annonces.find((x) => x.site === 'vinted' && String(x.id) === String(l.annonce.id)) || null), autres: plusVuesHorsPrio, republier: republierUne }}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/>,
   };
@@ -458,7 +501,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     contenu: <PhotoEnDouble res={photoRes} euros={(n) => fmt(n)} Icon={Icon} onPasDoublon={pasDoublon}
       onAnnonce={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } else if (a.url) { try { window.open(a.url, '_blank', 'noopener'); } catch (_) {} } }}/>,
   };
-  const liste = modele ? trierArticles(filtrerArticles(modele.articles, { ...opts, site: filtre.site, etat: filtre.etat, recherche: q })) : modele;
+  const liste = React.useMemo(() => (modele ? trierArticles(filtrerArticles(modele.articles, { ...opts, site: filtre.site, etat: filtre.etat, recherche: qListe })) : modele),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+    [modele, seuil, minuteRendu, filtre.site, filtre.etat, qListe]);
   const nomSite = (s) => NOM_SITE[s] || s;
   const limites = limitesDe(sites).map((l) => tr('egalite.limite.' + l.quoi, { site: nomSite(l.site) }));
   const manque = lu && lu.manque && lu.manque.length && lu.manque.some((s) => sites.includes(s) || s === 'vinted') ? tr('egalite.pasSu') : '';
@@ -506,6 +551,12 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     { cle: 'pauseLbc', libelle: tr('actionsExt.pause'), icone: 'archive', phrase: tr('actionsExt.phrase', { site: 'Leboncoin' }),
       pour: (a) => lbcEnLigne(a).length > 0,
       juger: (sel) => (!sel.length ? { ok: false, raison: tr('egalite.selection.aucune') } : panneauEnRetard() ? { ok: false, raison: panneauEnRetard() } : { ok: true }) });
+  // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
+  // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
+  // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
+  if (vendCourant() === 'sneakers') actions.push({ cle: 'masse', libelle: tr('snk.action.masse'), icone: 'tag', phrase: tr('snk.action.massePhrase'),
+    pour: (a) => a.annonces.some((x) => x.etat === 'enligne'),
+    juger: (sel) => (sel.length ? { ok: true } : { ok: false, raison: tr('egalite.selection.aucune') }) });
   const pauserLbc = (choisis) => {
     const l = choisis.flatMap((a) => lbcEnLigne(a).map((x) => ({ id: String(x.id), compte: String(x.compte || '').replace(/^lbc-account:/i, ''), numero: a.numero || '' })));
     if (!l.length) return;
@@ -519,6 +570,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const onAction = (k, choisis) => {
     if (k === 'prixSites') { const a = choisis[0]; if (a && a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } return; }
     if (k === 'pauseLbc') { pauserLbc(choisis); return; }
+    if (k === 'masse') { poserPreselectionSneakers(choisis.flatMap((a) => a.annonces.filter((x) => x.etat === 'enligne').map((x) => x.site + ':' + x.id))); try { window.dispatchEvent(new CustomEvent('vrm:sneakers', { detail: 'masse' })); } catch (_) {} return; }
     if (k === 'agent') { setAgent(choisis); return; }
     if (k === 'partout') { const nums = choisis.map((a) => a.numero).filter(Boolean); if (nums.length) { try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} } return; }
     const sel = choisis.map(vintedDe).filter((v) => v && !v.verif).map((v) => ({ uid: v.compte, id: v.id }));
@@ -634,7 +686,16 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // (« Relier achats et ventes », src/relierGlisser.js) ouverte sur CETTE annonce (son identifiant Vinted, `a:{id}`) : c'est SON
       // toucher puis son « Oui » qui relient, jamais une ressemblance. Une annonce déjà reliée ouvre sa fiche (Délier, Reçu).
       onRelierAchat={(a) => { if (a.achat != null && a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} return; }
-        const v = a.annonces.find((y) => y.site === 'vinted' && y.id != null); try { window.__vrmRelierCible = { cible: v ? 'a:' + String(v.id) : '', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
+        // (28 nov., relier-annonces-bug) Une annonce Leboncoin / eBay / Vestiaire (sans Vinted) : SA carte, par l'identifiant de son
+        // annonce (`s:{site}:{id}`, la clé de la feuille) — elle s'ouvrait sans cible. `retour` : fermer ramène ici.
+        const v = a.annonces.find((y) => y.site === 'vinted' && y.id != null);
+        const cible = v ? 'a:' + String(v.id) : (a.porteur && a.porteur.type === 'site' && a.porteur.cle ? 's:' + a.porteur.cle : '');
+        // (28 nov.) Le 2ᵉ toucher d'un double toucher tombait sur l'écran Achats qui arrive (il ouvrait la fiche d'un achat sous la
+        // feuille) : 500 ms, un voile transparent le prend.
+        try { const d = document.createElement('div'); d.setAttribute('data-relier-bouclier', ''); d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:transparent;touch-action:none';
+          const stop = (e) => { e.preventDefault(); e.stopPropagation(); }; for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) d.addEventListener(t, stop, true);
+          document.body.appendChild(d); setTimeout(() => { try { d.remove(); } catch (_) {} }, 500); } catch (_) {}
+        try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
       onPublier={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}

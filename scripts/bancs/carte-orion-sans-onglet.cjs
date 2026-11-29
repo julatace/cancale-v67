@@ -34,14 +34,14 @@ const path = require('path');
 const fs = require('fs');
 const { faireFond } = require('../_fond-vm.cjs');
 const { fauxGoTrue } = require('../tests/_faux-gotrue.cjs');
-const { servirVerif } = require('./_faux-turnstile.cjs');   // 5.456 : la vérification anti-robot (vraie page, faux Turnstile)
+const { servirVerif } = require('./_faux-turnstile.cjs');   // 5.460 : la vérification anti-robot (vraie page, faux Turnstile)
 
 const RACINE = path.join(__dirname, '..', '..');
 const EXT = path.join(RACINE, 'vinted-sync-extension');
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : null; };
 const BADGE = fs.readFileSync(arg('--badge') || path.join(EXT, 'vrm-badge.js'), 'utf8');
-// 5.456 : la feuille et les textes communs (vrm-ui.js, chargé AVANT vrm-badge.js par le manifeste) ; sans eux le banc
-//    voyait des clés de texte et un bouton plein sans style (rouges déjà sur main avant la 5.456).
+// 5.460 : la feuille et les textes communs (vrm-ui.js, chargé AVANT vrm-badge.js par le manifeste) ; sans eux le banc
+//    voyait des clés de texte et un bouton plein sans style (rouges déjà sur main avant la 5.460).
 const UI = (() => { try { return fs.readFileSync(path.join(arg('--badge') ? path.dirname(arg('--badge')) : EXT, 'vrm-ui.js'), 'utf8'); } catch (_) { return ''; } })();
 // 5.332 : les fichiers du cadre (popup.html, popup.js, vrm-badge.js) — `--ext dossier` pour une autre copie.
 const EXT_CADRE = arg('--ext') || (arg('--badge') ? path.dirname(arg('--badge')) : EXT);
@@ -121,7 +121,7 @@ async function onglet(nav, f, { scheme = 'light', mobile = true, autoriser = nul
         getManifest: () => ({ version }),
         sendMessage: (msg, cb) => { window.__fond(msg, location.href).then((r) => { if (typeof cb === 'function') cb(r === null ? undefined : r); }); },
       },
-      storage: { onChanged: { addListener() {} }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },   // 5.456 : comme Chrome (vrm-ui.js le lit)
+      storage: { onChanged: { addListener() {} }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },   // 5.460 : comme Chrome (vrm-ui.js le lit)
     };
     if (location.hostname === 'vrm.center') { (0, eval)(retour); return; }   // document_start, comme le manifeste
     // La page du site : ses propres écouteurs, qui notent tout ce qu'ils entendent.
@@ -157,7 +157,7 @@ const lire = (pg) => pg.evaluate(() => {
     // 5.351 : le détail est replié quand tout va bien — ouvert le temps de lire, puis remis.
     carte: carte ? (() => { const ds = Array.from(carte.querySelectorAll('details[data-detail]')); const av = ds.map((d) => d.open); ds.forEach((d) => { d.open = true; }); const t = carte.innerText; ds.forEach((d, i) => { d.open = av[i]; }); return t; })() : '',
     form: !!form, mode: form ? form.getAttribute('data-mode') : '',
-    iframes: (r ? r.querySelectorAll('iframe:not([data-verif-cadre])').length : 0) + document.querySelectorAll('iframe:not([aria-hidden])').length,   // 5.456 : hors la vérification anti-robot (voulue)
+    iframes: (r ? r.querySelectorAll('iframe:not([data-verif-cadre])').length : 0) + document.querySelectorAll('iframe:not([aria-hidden])').length,   // 5.460 : hors la vérification anti-robot (voulue)
     champsPage: document.querySelectorAll('input').length,
     champsCarte: r ? r.querySelectorAll('input').length : 0,
     mdpVisible: vis(q('#vrm-cx-mdp')),
@@ -243,7 +243,7 @@ async function ongletChrome(nav, f, { scheme = 'light', mobile = true, cadre = '
         getManifest: () => ({ version, manifest_version: 3 }),
         sendMessage: (msg, cb) => { window.__fond(msg, ici).then((r) => { if (typeof cb === 'function') cb(r === null ? undefined : r); }); },
       },
-      storage: { onChanged: { addListener() {} }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },   // 5.456 : comme Chrome (vrm-ui.js le lit)
+      storage: { onChanged: { addListener() {} }, local: { get(k, cb) { if (typeof cb === 'function') cb({}); return Promise.resolve({}); }, set(o, cb) { if (typeof cb === 'function') cb(); return Promise.resolve(); } } },   // 5.460 : comme Chrome (vrm-ui.js le lit)
     };
     const orig = Element.prototype.attachShadow;
     window.__modes = [];
@@ -498,7 +498,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
       dit(l.cadre === 'pret' && l.iframeVisible && /^https:\/\/ext\.test\/popup\.html\?mode=carte/.test(l.iframeSrc) && !l.formTop && l.champsPage === 1, 'pas connecté : le formulaire est dans l’iframe de l’extension (popup.html?mode=carte), aucun champ dans la carte du site ni dans son DOM', JSON.stringify({ cadre: l.cadre, vis: l.iframeVisible, src: l.iframeSrc, formTop: l.formTop, champs: l.champsPage, dt }));
       const fr = cadreFrame(pg);
       const lf = fr ? await lireDansCadre(fr) : null;
-      dit(!!lf && lf.form && lf.mode === 'mdp' && lf.ordreOk && /connecter/i.test(lf.principal), 'dans le cadre (5.456) : e-mail, mot de passe, « Me connecter », puis Google / Discord, puis « Recevoir un code », Google / Discord)', JSON.stringify(lf));
+      dit(!!lf && lf.form && lf.mode === 'mdp' && lf.ordreOk && /connecter/i.test(lf.principal), 'dans le cadre (5.460) : e-mail, mot de passe, « Me connecter », puis Google / Discord, puis « Recevoir un code », Google / Discord)', JSON.stringify(lf));
       dit(l.iframeH >= 150 && l.iframeH <= 640 && !l.deborde, 'le cadre prend la hauteur du formulaire (dit par lui), rien ne déborde', JSON.stringify({ h: l.iframeH, deborde: l.deborde }));
       await pg.screenshot({ path: path.join(SORTIE, `carte-cadre-chrome-${mobile ? '390' : '1512'}.png`) });
       // La frappe : l'e-mail puis le code, DANS le cadre. (Sans cadre — code
@@ -510,7 +510,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
         dit(ent.length === 0, 'la page du site n’a RIEN entendu — même son écouteur posé en capture AVANT la carte', JSON.stringify(ent.slice(0, 4)));
         await o.ctx.close(); continue;
       }
-      // 5.456 : le cadre s'ouvre sur le mot de passe ; « Recevoir un code par e-mail » passe au code.
+      // 5.460 : le cadre s'ouvre sur le mot de passe ; « Recevoir un code par e-mail » passe au code.
       await fr.evaluate(() => window.__racine.querySelector('[data-basculer-mode]').click());
       await fr.waitForFunction(() => !!window.__racine.querySelector('[data-code-demander]'), null, { timeout: 3000 }).catch(() => {});
       await fr.evaluate(() => { const el = window.__racine.querySelector('#vrm-cx-mail'); el.focus(); });
@@ -544,7 +544,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     await pg.waitForFunction(() => { const r = window.__racine; return !!(r && r.querySelector('form[data-connexion-carte]')); }, null, { timeout: 8000 }).catch(() => {});
     const dt = Date.now() - t0;
     const l = await lireCadre(pg);
-    dit(l.formTop && l.cadre === 'repli' && l.iframes === 0 && dt < 4800, `repli en ${dt} ms (< 4,8 s ; 5.456 : le cadre a 4 s pour se dire prêt) : le formulaire dessiné dans la carte, plus d’iframe`, JSON.stringify({ form: l.formTop, cadre: l.cadre, n: l.iframes, dt }));
+    dit(l.formTop && l.cadre === 'repli' && l.iframes === 0 && dt < 4800, `repli en ${dt} ms (< 4,8 s ; 5.460 : le cadre a 4 s pour se dire prêt) : le formulaire dessiné dans la carte, plus d’iframe`, JSON.stringify({ form: l.formTop, cadre: l.cadre, n: l.iframes, dt }));
     dit(aucuneOuverture(f, o, { ouverts: l.ouverts }) && !o.messages.includes('lierAvecVRM'), 'jamais d’onglet, jamais « Se connecter avec VRM »', JSON.stringify(f.ouvertures.tabs));
     const sansMdp = await lire(pg);
     dit(sansMdp.form && !sansMdp.mdpPresent, 'repli dessiné (5.362) : aucun mot de passe proposé, le code seulement', JSON.stringify({ form: sansMdp.form, present: sansMdp.mdpPresent }));
@@ -572,7 +572,7 @@ const lireDansCadre = (fr) => fr.evaluate(() => {
     let l = await lireCadre(pg);
     const vuPendant = l.iframeVisible && /evil/.test(l.iframeDoc || '');
     dit(!l.iframeVisible || l.iframes === 0, 'dès son chargement, la fausse page est CACHÉE (jamais montrée dans la carte)', JSON.stringify({ vis: l.iframeVisible, cadre: l.cadre, vuPendant }));
-    await pg.waitForTimeout(4400);   // 5.456 : le cadre a 4 s pour se dire prêt
+    await pg.waitForTimeout(4400);   // 5.460 : le cadre a 4 s pour se dire prêt
     l = await lireCadre(pg);
     dit(l.formTop && l.cadre === 'repli' && l.iframes === 0, 'puis la carte retombe sur son formulaire dessiné (l’iframe est retiré)', JSON.stringify({ form: l.formTop, cadre: l.cadre, n: l.iframes }));
     await o.ctx.close();

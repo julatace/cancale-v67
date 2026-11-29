@@ -332,7 +332,7 @@ async function ouvrirPanneauPuisFermer() {
   if (r && r.ok) { if (!ONGLET) { try { window.close(); } catch (_) {} } return true; }
   charger(); return false;
 }
-// ══ 5.456 — LA VÉRIFICATION ANTI-ROBOT (mesuré le 27 nov. : sans jeton Turnstile, Supabase refuse TOUT mot de passe,
+// ══ 5.460 — LA VÉRIFICATION ANTI-ROBOT (mesuré le 27 nov. : sans jeton Turnstile, Supabase refuse TOUT mot de passe,
 //    400 `captcha_failed`) : la petite page de VRM (`verif-extension.html`, clé de site de vrm.center) en cadre ; elle rend
 //    le jeton à CETTE page seulement (origine + nonce). Rien d'autre ne va vers ce cadre (ni e-mail ni mot de passe).
 const URL_VERIF = 'https://vrm.center/verif-extension.html';
@@ -403,7 +403,7 @@ function brancherFormulaire(box) {
     };
     // iOS peut suspendre le service worker en route : jamais un bouton figé.
     let attente = null;
-    // 5.456 : le jeton anti-robot d'abord (Supabase refuse le mot de passe sans lui — mesuré le 27 nov.).
+    // 5.460 : le jeton anti-robot d'abord (Supabase refuse le mot de passe sans lui — mesuré le 27 nov.).
     prendreJeton((captcha) => {
       attente = setTimeout(() => finir(null, true), 20000);
       try {

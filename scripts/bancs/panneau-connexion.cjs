@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC « LA CONNEXION DANS LE GRAND PANNEAU FLOUTÉ » (27 nov., ext. 5.456.0)
+//  BANC « LA CONNEXION DANS LE GRAND PANNEAU FLOUTÉ » (27 nov., ext. 5.460.0)
 //
 //  Julien (27 nov., 23 h) : « Je ne veux pas que ce soit un petit module à droite avec connexion à Google dans une autre
 //  page ou avec Discord. Je veux que ce soit le gros panneau directement qui s'affiche avec les données floutées […]. Et

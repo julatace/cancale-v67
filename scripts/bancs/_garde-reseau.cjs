@@ -104,7 +104,7 @@ function surveiller(ctx, cartes) {
     ctx.route((u) => PROD.test(u.hostname) && !carteDe(cartes, u.hostname), (r) => { noter('production', r.request().url()); if (process.env.BANC_GARDE_TRACE) { const q = r.request(); let fr = ''; try { fr = q.frame().url(); } catch (_) { fr = 'sw?'; } console.log('GARDE', q.method(), q.resourceType(), fr, q.url().slice(0, 200)); } return r.abort('blockedbyclient'); }).catch(() => {});
   } catch (_) {}
   try {
-    // (28 nov., ext. 5.456) LA VÉRIFICATION ANTI-ROBOT DE LA CONNEXION DE L'EXTENSION, SERVIE ICI. Le formulaire de
+    // (28 nov., ext. 5.460) LA VÉRIFICATION ANTI-ROBOT DE LA CONNEXION DE L'EXTENSION, SERVIE ICI. Le formulaire de
     // connexion (vrm-badge.js, popup.js) pose en cadre `https://vrm.center/verif-extension.html`, qui charge Turnstile chez
     // Cloudflare. Tout test ou banc qui ouvre le panneau pas connecté demandait donc la production (CI rouge, PR #1461).
     // Pour TOUS (posée sur le contexte, AVANT les routes du banc : une route du banc garde la main) : la VRAIE page du dépôt

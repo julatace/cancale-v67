@@ -46,7 +46,7 @@ import { CompteEmailAVerifier } from './ActionsClaires.jsx';
 import { useSelectionSerie, CaseSerie, BarreSerie } from './composants/SelectionSerie.jsx';   // (11 nov., lot actions-serie)
 import { trierSerie, resumeSerie } from './selectionSerie.js';
 import { Segmente, Bouton, BoutonIcone, Feuille, Groupe, Rangee, Vide, Attente, Plaque, Glyphe, useOrdinateur } from './natif/index.js';
-import { tr } from './i18n/index.js';
+import { tr, nombre } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 import './boite-emails.css';   // le cadre du message d'origine et l'ancienne scène (adresse VRM pas ouverte)
 import './emails-mail.css';
@@ -620,7 +620,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
       {/* LE HAUT, sur toute la largeur : le segmenté, puis la recherche, le compte, « ⋯ ». */}
       <div className="n-mail-haut" data-v2-mail-tete="">
         <Segmente className="n-mail-seg" libelle={tr('emails.trierEMails')} valeur={segActif} onChange={choisirSeg}
-          options={SEGMENTS_EMAILS.map((v) => ({ cle: v, libelle: MOT_SEG[v], n: N[v] != null && (v !== 'atraiter' || N[v] > 0) ? String(N[v]) + (v === 'atraiter' && N.plus ? '+' : '') : '\u00a0',   /* une place gardée : la ligne ne bouge pas quand les nombres arrivent */ attrs: { 'data-boite-rubrique-v2': v, 'data-boite-n': N[v] != null ? String(N[v]) : undefined } }))}/>
+          options={SEGMENTS_EMAILS.map((v) => ({ cle: v, libelle: MOT_SEG[v], n: N[v] != null && (v !== 'atraiter' || N[v] > 0) ? nombre(N[v]) + (v === 'atraiter' && N.plus ? '+' : '') : '\u00a0',   /* une place gardée : la ligne ne bouge pas quand les nombres arrivent */ attrs: { 'data-boite-rubrique-v2': v, 'data-boite-n': N[v] != null ? String(N[v]) : undefined } }))}/>
         <div className="n-mail-outils" data-v2-mail-outils="">
           <label className="n-mail-cherche" data-boite-cherche={cherche ? '1' : '0'}>
             <span className="n-mail-sr">{tr('emails.chercherEMail')}</span>
