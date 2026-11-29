@@ -24,7 +24,7 @@ const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const CAPT = path.join(__dirname, 'captures');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 7941;
 const MAINTENANT = Date.parse('2026-11-11T09:00:00.000Z');
@@ -141,8 +141,17 @@ async function ouvrir(b, vp, sombre) {
 }
 const capt = async (pg, nom) => { try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, `ebay-complet-${nom}.png`) }); } catch (_) {} };
 const action = (a) => envois.filter((e) => e.action === a);
+// (29 nov., finitions-29) Annonces est l'écran natif « à égalité » (19 nov.) : « Vendre sur eBay » vit dans l'écran du SITE,
+// ouvert comme Julien le fait — téléphone : la pastille eBay, puis « ⋯ › Tout l'écran eBay » ; ordinateur : le filtre
+// « Site » du tableau sur eBay, puis « Tout l'écran eBay » dans sa barre (ajouté le 29 nov. : avant, rien n'y menait).
 const ouvrirVendre = async (pg) => {
-  await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+  await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
+  const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
+  const vu = (q) => pg.locator(q).filter({ visible: true }).first();
+  if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); }
+  else { await vu('[data-tt-filtre="site"]').click({ timeout: 15000 }); await vu('[data-tt-filtre-choix="site:ebay"]').click({ timeout: 15000 }); }
+  await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });
   await pg.click('[data-poster="ebay"]');
   await pg.waitForSelector('[data-choix-paire="31"]', { timeout: 15000 });
@@ -151,7 +160,7 @@ const SEUL = (process.env.BANC_SEUL || '').split(',').filter(Boolean);
 let PGC = null, TAGC = '';
 const garde = (q, f) => (SEUL.length && !SEUL.includes(q) ? Promise.resolve() : essaie(q, async () => { try { return await f(); } catch (e) { if (PGC) await capt(PGC, `${q}-echec-${TAGC}`); throw e; } }));
 // « 1 point à vérifier » (src/verifAnnonce.js : une seule photo) : il publie quand même.
-const quandMeme = async (pg) => { try { await pg.getByRole('button', { name: /Publier quand même/ }).last().click({ timeout: 4000 }); } catch (_) {} };
+const quandMeme = async (pg) => { try { await pg.getByRole('button', { name: /Publier quand même/ }).last().click({ timeout: 4000 }); } catch (e) { if (process.env.DBG) console.log('quandMeme', String(e.message).slice(0, 600)); } };
 const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom))) await quandMeme(pg); await pg.getByRole('button', { name: nom }).last().click({ timeout: 8000 }); };
 
 (async () => {
@@ -240,7 +249,11 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await pg2.waitForTimeout(1500);
         const p = action('publish')[0];
         dit(!!p && p.item.aspects.Couleur === 'Noir' && p.item.aspects.Marque === 'Nike', '   la réponse part dans l’annonce (Couleur : Noir)', p ? JSON.stringify(p.item.aspects) : 'aucun publish');
-        dit(!!p && !('parametres' in p.item) && p.item.ebayGere === true, '   sans réglage, l’annonce ne porte PAS `parametres` (comme avant), livraison gérée par eBay', p ? Object.keys(p.item).join(',') : '');
+        // (29 nov.) Depuis le 28 nov. (lot ebay-livraison, src/ebay/parametres.js `DEFAUTS_USINE.colis`), TOUTE annonce porte le
+        // colis par défaut d'une boîte à chaussures (eBay en déduit le tarif de SA livraison gérée, payé par l'acheteur, §2.8) :
+        // sans réglage, `parametres` = ce colis, et RIEN d'autre (aucun port, aucun transporteur, jamais « gratuite »).
+        const COLIS = { poids: 1200, longueur: 35, largeur: 24, hauteur: 13 };
+        dit(!!p && JSON.stringify(p.item.parametres) === JSON.stringify({ colis: COLIS }) && p.item.ebayGere === true && !/port|transporteur|gratuit|shippingCost|freeShipping/i.test(JSON.stringify(p.item.parametres)), '   sans réglage, `parametres` = le colis par défaut seul (28 nov.), livraison gérée par eBay', p ? JSON.stringify(p.item.parametres) : '');
         const vu = await pg2.evaluate(() => localStorage.getItem('vrm_ebay_guide_vu'));
         dit(vu === 'true', '   la fenêtre de 1re publication ne revient pas (rangée)', vu);
       });
@@ -271,7 +284,7 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await ok(pg2);
         await pg2.waitForTimeout(1500);
         const p = action('publish')[0], pr = action('promouvoir')[0];
-        dit(!!p && JSON.stringify(p.item.parametres) === JSON.stringify({ offres: true, retours: { acceptes: true, jours: 30, payePar: 'Buyer' } }), '   `parametres` = ce qui diffère d’avant, exactement', p ? JSON.stringify(p.item.parametres) : 'aucun publish');
+        dit(!!p && JSON.stringify(p.item.parametres) === JSON.stringify({ offres: true, retours: { acceptes: true, jours: 30, payePar: 'Buyer' }, colis: { poids: 1200, longueur: 35, largeur: 24, hauteur: 13 } }), '   `parametres` = ce qui diffère d’avant, exactement (+ le colis par défaut, 28 nov.)', p ? JSON.stringify(p.item.parametres) : 'aucun publish');
         dit(!!pr && pr.taux === '6.0' && pr.listingId === '110000000031' && pr.confirme === true, '   puis `promouvoir` à 6.0 % sur l’annonce créée, confirmé', JSON.stringify(pr));
         await pg2.waitForSelector('[data-publie-sponsor]', { timeout: 5000 });
         await capt(pg2, `E-publiee-${tag}`);
@@ -305,7 +318,9 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         SC.refusCarac = false;
       });
       await garde('H', async () => {
-        await pg2.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=ventes`, { waitUntil: 'domcontentloaded' });
+        // (29 nov.) Les guides « Vendue ? / Un retour ? Comment faire ? » vivent dans eBay › À traiter (App.jsx `sec==='agent'`,
+        // <GuidesEbay ids={['vente','retour']}/>) : « Commandes » est l'écran Ventes natif (toutes plateformes, 20 nov.).
+        await pg2.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=agent`, { waitUntil: 'domcontentloaded' });
         await pg2.waitForSelector('[data-ebay-guide-bouton="vente"]', { timeout: 25000 });
         await pg2.click('[data-ebay-guide-bouton="vente"]');
         await pg2.waitForSelector('[data-ebay-guide="vente"]', { timeout: 8000 });
@@ -354,15 +369,33 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         await capt(pg2, `K-${tag}`);
       });
       await garde('L', async () => {
-        await pg2.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=ventes`, { waitUntil: 'domcontentloaded' });
-        await pg2.waitForSelector('[data-ebay-vente="07-11111-22222"]', { timeout: 25000 });
-        const t = await pg2.$eval('[data-ebay-vente="07-11111-22222"]', (e) => e.innerText);
-        dit(/100,00/.test(t) && !/106,50/.test(t), 'L. Ventes eBay : la ligne dit l’argent REÇU (100,00 €), pas ce que l’acheteur a payé port compris (106,50 €)', t.replace(/\s+/g, ' ').slice(0, 160));
+        // (29 nov.) Les ventes eBay sont dans l'écran Ventes natif (20 nov., « plus de sélecteur de plateforme ») : la rangée de
+        // CETTE commande (`data-vn-rang="e:{compte}:{n°}"`), touchée, ouvre son détail — « Pour toi » = l'argent REÇU.
+        await pg2.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+        const rang = '[data-vn-rang="e:principal:07-11111-22222"]';
+        await pg2.waitForSelector(rang, { timeout: 25000 });
+        await pg2.locator(rang).filter({ visible: true }).first().click({ timeout: 10000 });
+        await pg2.waitForFunction(() => /Pour toi/.test(document.body.innerText), null, { timeout: 10000 });
+        const t = await pg2.evaluate(() => { const x = document.body.innerText.replace(/\s+/g, ' '); const i = x.indexOf('Pour toi'); return { autour: x.slice(i, i + 24), tout: /106,50/.test(x) }; });
+        dit(/^Pour toi 100(,00)?\s?€/.test(t.autour) && !t.tout, 'L. Ventes · eBay : « Pour toi » dit l’argent REÇU (100 €), jamais ce que l’acheteur a payé port compris (106,50 €)', JSON.stringify(t));
         await capt(pg2, `L-${tag}`);
         await pg2.goto(`http://localhost:${PORT}/?tab=plat_ebay&section=compte`, { waitUntil: 'domcontentloaded' });
         await pg2.waitForSelector('[data-ebay-argent-recu]', { state: 'attached', timeout: 25000 });
         const v = await pg2.$eval('[data-ebay-argent-recu]', (e) => e.getAttribute('data-ebay-argent-recu'));
         dit(v === '100.00', '   Comptes eBay → Argent : « reçu » = 100,00 (le port n’est pas une recette, §2.8)', v);
+      });
+      // P (29 nov., finitions-29 — bug mesuré) « Publier ailleurs › Préparer sur eBay » (la fiche, « Publier un article ») mène
+      // au formulaire eBay OUVERT sur CETTE paire. Avant : la feuille se fermait sur Annonces et rien ne s'ouvrait (la demande
+      // `DEMANDE_EBAY_PAIRE` n'était lue que par l'écran eBay, qu'Annonces natif ne monte plus de lui-même).
+      await garde('P', async () => {
+        await pg2.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+        await pg2.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
+        await pg2.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'ebay', num: '31' } })));
+        await pg2.locator('[data-pa-publier="ebay"]').filter({ visible: true }).first().click({ timeout: 15000 });
+        const ouvert = await pg2.waitForSelector('[data-ebay-publier-compte]', { timeout: 15000 }).then(() => true, () => false);
+        const t = ouvert ? await pg2.evaluate(() => document.body.innerText.replace(/\s+/g, ' ')) : '';
+        dit(ouvert && /N°\s?31/.test(t), 'P. « Préparer sur eBay » ouvre le formulaire eBay sur la paire choisie (N°31)', ouvert ? t.slice(0, 120) : 'rien ne s’est ouvert');
+        await capt(pg2, `P-${tag}`);
       });
       const tous = [...errs, ...o2.errs];
       dit(tous.length === 0, `aucune erreur de page (${tag})`, tous.join(' | '));
