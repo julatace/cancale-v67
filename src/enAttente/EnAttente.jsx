@@ -11,7 +11,9 @@ import React from 'react';
 import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Interrupteur, Champ, ListeOrdonnee, Vide, Toast, useOrdinateur } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
-  produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA } from '../enAttente.js';
+  produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes } from '../enAttente.js';
+import { originesReprise, annoncesAReprendre, fichesDeReprise, annoncesEnDouble } from './reprise.js';
+import { useComptesBloques } from '../compteBloqueEtat.js';   // (29 nov., en-attente-3) les comptes bloqués PROUVÉS (src/compteBloque.js)
 import { LogoSite } from '../natif/LogoSite.jsx';   // (29 nov., en-attente-2) le logo de chaque site sur la fiche
 import { lireAConfirmer, ecouterAConfirmer } from './store.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
@@ -30,8 +32,10 @@ export function annonceLbcDuLien(texte) {
 function lireEtat(load) {
   const neuves = load(CLE_FICHES, {}) || {};
   const portes = new Set(), reconnues = {}, portesVinted = new Set();
+  // (29 nov., en-attente-3) L'annonce d'ORIGINE d'une reprise (restée sur le compte bloqué) ne « reconnaît » pas sa fiche.
+  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; });
   const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
-  for (const e of Object.values(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
+  for (const [id, e] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero && origines[id] !== cle(e.numero)) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
   for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente && !reconnues[cle(e.numero)]) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'vente' }; }
   for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cle(n));
   for (const f of Object.values(neuves)) if (f && f.lienLbc && f.lienLbc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: 'lien', at: f.lienLbc.at, ou: 'leboncoin' };
@@ -48,6 +52,7 @@ export default function DossierEnAttente({ deps = null }) {
   const [, maj] = React.useReducer((x) => x + 1, 0);
   const [ouvert, setOuvert] = React.useState(false);
   const [aConf, setAConf] = React.useState(lireAConfirmer());
+  const cbTete = (deps && deps.useComptesBloques ? deps.useComptesBloques : useComptesBloques)();   // (en-attente-3) un compte bloqué se dit sur la rangée
   React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const off = ecouterAConfirmer((e) => setAConf(e));
@@ -65,12 +70,13 @@ export default function DossierEnAttente({ deps = null }) {
   const ficheConf = new Set(enAttenteConf.flatMap((x) => (x.candidats || []).map((c) => String(c.fiche.id))));
   const d = dossierEnAttente(etat.neuves, { portes: etat.portes, aConfirmer: ficheConf, reconnues: etat.reconnues, cle: etat.cle });
   const total = d['a-confirmer'].length + d['a-poster'].length + d['pas-vue'].length;
-  const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length })
+  const nBloques = cbTete && cbTete.bloques instanceof Set ? cbTete.bloques.size : 0;
+  const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
     : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : tr('ea.rangee.vide');
   return (
     <>
       <Groupe attrs={{ 'data-ea-dossier': String(total), 'data-ea-confirmer': String(enAttenteConf.length) }}>
-        <Rangee titre={tr('ea.titre')} sousTitre={sous} ton={enAttenteConf.length ? 'ambre' : 'neutre'} valeur={total ? String(total) : null} fin="chevron"
+        <Rangee titre={tr('ea.titre')} sousTitre={sous} ton={enAttenteConf.length || nBloques ? 'ambre' : 'neutre'} valeur={total ? String(total) : null} fin="chevron"
           onClick={() => setOuvert(true)} attrs={{ 'data-ea-ouvrir': '' }}/>
       </Groupe>
       <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>
@@ -82,6 +88,19 @@ const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.pa
 
 function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   const [creer, setCreer] = React.useState(false);
+  // (29 nov., en-attente-3) Les comptes Vinted BLOQUÉS prouvés (« Reprendre ses annonces ») et ceux relus « actifs » qui ont
+  // des reprises (« Annonces en double »). Pas su ⇒ rien.
+  const cb = (M.useComptesBloques || useComptesBloques)();
+  const [reprise, setReprise] = React.useState('');
+  const [noms, setNoms] = React.useState({});
+  React.useEffect(() => { if (!ouvert) return undefined; let vivant = true;
+    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant && Array.isArray(l)) setNoms(Object.fromEntries(l.map((c) => [String(c.uid), c.nom]))); }, () => {});
+    return () => { vivant = false; }; }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  const labels = M.load('vinted_account_labels', {}) || {};
+  const nomDe = (uid) => labels[uid] || noms[uid] || tr('ea.bloque.compteN', { uid });
+  const bloques = [...(cb && cb.bloques instanceof Set ? cb.bloques : [])].sort();
+  const repris = new Set(Object.values(etat.neuves).filter((f) => f && f.reprise && f.reprise.uid).map((f) => String(f.reprise.uid)));
+  const actifs = Object.entries((cb && cb.etats) || {}).filter(([uid, e]) => e && e.etat === 'actif' && repris.has(String(uid))).map(([uid]) => uid).sort();
   const [fiche, setFiche] = React.useState(null);
   const [vignettes, setVignettes] = React.useState({});
   const [dit, setDit] = React.useState(null);
@@ -100,7 +119,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
     setDit({ id: Date.now(), message: choix === 'oui' ? tr('ea.conf.relie') : tr('ea.conf.aucune') });
     maj();
   };
-  const vig = (f) => vignettes[etat.cle(f.numero)] || '';
+  const vig = (f) => vignettes[etat.cle(f.numero)] || (Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || '';
   const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
     <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
       vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
@@ -109,6 +128,11 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
     <>
       <Feuille ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente="pleine" attrs={{ 'data-ea-feuille': '' }}
         pied={<Bouton variante="plein" large onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton>}>
+        {bloques.length ? <Groupe titre={tr('ea.bloque.titre')} pied={tr('ea.bloque.pied')} attrs={{ 'data-ea-bloques': String(bloques.length) }}>
+          {bloques.map((uid) => <Rangee key={uid} titre={tr('ea.bloque.reprendre', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sous')} ton="ambre" fin="chevron"
+            onClick={() => setReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>)}
+        </Groupe> : null}
+        {ouvert && actifs.length ? <EnDouble M={M} uids={actifs} etats={cb.etats} nomDe={nomDe}/> : null}
         {conf.length ? <Groupe titre={tr('ea.g.aConfirmer')} pied={tr('ea.conf.pied')} attrs={{ 'data-ea-g': 'a-confirmer' }}>
           {conf.map((x) => (
             <div key={x.cible} className="ea-conf" data-ea-cible={x.cible}>
@@ -127,9 +151,10 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
         {d['a-confirmer'].length ? <Groupe titre={tr('ea.g.proposees')} attrs={{ 'data-ea-g': 'proposees' }}>{d['a-confirmer'].map((f) => rangeeFiche({ ...f, _etat: 'a-confirmer' }, tr('ea.etat.aConfirmer'), 'ambre'))}</Groupe> : null}
         {d['pas-vue'].length ? <Groupe titre={tr('ea.g.pasVues')} pied={tr('ea.g.pasVuesPied')} attrs={{ 'data-ea-g': 'pas-vue' }}>{d['pas-vue'].map((f) => rangeeFiche({ ...f, _etat: 'pas-vue' }, f.lien && f.lien.itemId ? tr('ea.etat.lienColle') : tr('ea.etat.pasVue')))}</Groupe> : null}
         {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, f._reconnue && PAR[f._reconnue.par] ? tr(PAR[f._reconnue.par], { n: f.numero }) : tr('ea.etat.reconnue', { n: f.numero })))}</Groupe> : null}
-        {!conf.length && !toutes.length ? <Vide phrase={tr('ea.vide')} detail={tr('ea.videDetail')}/> : null}
+        {!conf.length && !toutes.length && !bloques.length ? <Vide phrase={tr('ea.vide')} detail={tr('ea.videDetail')}/> : null}
       </Feuille>
       <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
+      <Reprendre M={M} uid={reprise} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
       <Article M={M} f={fiche ? (etat.neuves[fiche.id] || fiche) : null} vignette={fiche ? vig(fiche) : ''} etat={etat} onFermer={() => setFiche(null)} maj={maj}
         aConfirmerVinted={!!(fiche && conf.some((x) => (x.candidats || []).some((c) => String(c.fiche.id) === String(fiche.id))))}/>
       {dit ? <Toast key={dit.id} message={dit.message} onFin={() => setDit(null)}/> : null}
@@ -151,6 +176,102 @@ async function lireVignettes(M, numeros) {
   } catch (_) { return null; }
 }
 
+// ── « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ (29 nov., en-attente-3, src/enAttente/reprise.js) ──────────────────
+// Chaque annonce encore présente ⇒ un article « En attente » : N° INCHANGÉ, photos d'origine (adresses, telles quelles,
+// aucune marque), titre, description, prix. Il choisit où republier. Rien n'est écrit avant SON toucher (le plein).
+function Reprendre({ M, uid, nom, onFermer, onFait }) {
+  const [lu, setLu] = React.useState(undefined);
+  const [ou, setOu] = React.useState({ site: '', compte: '' });
+  React.useEffect(() => { if (!uid) return undefined; let vivant = true; setLu(undefined); setOu({ site: '', compte: '' });
+    import('./sites.js').then((m) => m.lireAnnoncesCompteEA(M, uid)).then((x) => { if (vivant) setLu(x || { presentes: null }); }, () => { if (vivant) setLu({ presentes: null }); });
+    return () => { vivant = false; }; }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!uid) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;
+  const lignes = lu && Array.isArray(lu.presentes) ? annoncesAReprendre({ annonces: lu.presentes, numeros: M.load('vinted_annonce_numeros', {}) || {}, pages: lu.pages, ouvertes: fichesOuvertes(M.load(CLE_FICHES, {}) || {}) }) : [];
+  const prets = lignes.filter((l) => !l.raison);
+  const reprendre = () => {
+    const r = M.reprendreAnnoncesEnAttente(fichesDeReprise(prets, { uid, ou }));
+    if (!r || !r.ok) return tr('ea.reprise.refus.' + ((r && r.raison) || 'numeros'));
+    onFait(r.n); return '';
+  };
+  const sous = (l) => l.raison ? tr('ea.reprise.raison.' + l.raison) : [l.prix ? eur(l.prix) : '', (l.photos.length === 1 ? tr('ea.reprise.nPhoto1') : tr('ea.reprise.nPhotos', { n: l.photos.length }))].filter(Boolean).join(' · ');
+  return (
+    <Feuille ouverte onFermer={onFermer} titre={tr('ea.reprise.titre', { nom })} detente="pleine" attrs={{ 'data-ea-reprise': uid }}
+      pied={<Bouton variante="plein" large indisponible={!prets.length} raison={lu === undefined ? tr('ea.site.lecture') : tr('ea.reprise.rien')} onClick={reprendre} attrs={{ 'data-ea-reprise-ok': String(prets.length) }}>{tr('ea.reprise.bouton', { n: prets.length })}</Bouton>}>
+      <p className="ea-note" data-ea-reprise-explique="">{tr('ea.reprise.explique')}</p>
+      <ChoixOu M={M} ou={ou} onChange={setOu} sauf={uid}/>
+      {lu === undefined ? <Groupe><Rangee titre={tr('ea.site.lecture')}/></Groupe>
+        : !Array.isArray(lu.presentes) ? <Vide phrase={tr('ea.reprise.pasLu')} detail={tr('ea.reprise.pasLuDetail')}/>
+        : !lignes.length ? <Vide phrase={tr('ea.reprise.aucune')}/>
+        : <Groupe titre={tr('ea.reprise.annonces', { n: lignes.length })} pied={tr('ea.reprise.photosPied')} attrs={{ 'data-ea-reprise-lignes': String(lignes.length) }}>
+          {lignes.map((l) => <Rangee key={l.itemId} titre={l.titre || tr('ea.sansTitre')} sousTitre={sous(l)} plaque={l.numero ? <Plaque numero={l.numero}/> : null}
+            vignette={<Vignette src={l.photos[0] || ''} taille={44}/>} attrs={{ 'data-ea-reprise-ligne': l.itemId, 'data-ea-reprise-raison': l.raison || 'ok' }}/>)}
+        </Groupe>}
+    </Feuille>
+  );
+}
+
+// ── « ANNONCES EN DOUBLE » : COMPTE DÉBLOQUÉ ENSUITE (29 nov., en-attente-3) ───────────────────────────────────────────
+// Les annonces du compte relu « actif » dont la paire (même N° par identité) est en ligne ailleurs. « Supprimer » : SON
+// toucher, confirmé, ouvre le panneau de l'extension sur CETTE annonce (§3 : jamais de suppression automatique).
+const NOM_SITE_COURT = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
+function EnDouble({ M, uids, etats, nomDe }) {
+  const [lus, setLus] = React.useState({});
+  const [msg, setMsg] = React.useState(null);
+  React.useEffect(() => { let vivant = true;
+    import('./sites.js').then((m) => Promise.all(uids.map((uid) => m.lireAnnoncesCompteEA(M, uid, { pages: false }).then((x) => [uid, x && x.presentes], () => [uid, null]))))
+      .then((l) => { if (vivant) setLus(Object.fromEntries(l)); }, () => {});
+    return () => { vivant = false; }; }, [uids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vcLiens = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
+  const liste = uids.flatMap((uid) => annoncesEnDouble({ uid, etat: etats && etats[uid], presentes: lus[uid], fiches: M.load(CLE_FICHES, {}) || {}, numeros: M.load('vinted_annonce_numeros', {}) || {},
+    lbcLiens: M.load('vrm_lbc_liens', {}) || {}, vcLiens }).map((x) => ({ ...x, uid })));
+  if (!liste.length) return null;
+  const supprimer = async (x) => {
+    const ouvrir = M.ouvrirPanneau || (await import('../ouvrirPanneau.js')).ouvrirPanneau;
+    const ok = ouvrir({ site: 'vinted', page: 'annonces', ids: [x.itemId], action: 'supprimer', compte: x.uid });
+    setMsg({ id: Date.now(), message: ok ? tr('ea.double.ouvert') : tr('ea.double.pasOuvert', { nom: nomDe(x.uid) }) });
+  };
+  const ailleurs = (x) => [...new Set(x.ou.map((o) => NOM_SITE_COURT[o.split(':')[0]]))].join(', ');
+  return (
+    <>
+      <Groupe titre={tr('ea.double.titre')} pied={tr('ea.double.pied')} attrs={{ 'data-ea-doubles': String(liste.length) }}>
+        {liste.map((x) => <div key={x.uid + x.itemId} className="ea-conf" data-ea-double={x.itemId}>
+          <Rangee titre={x.titre || tr('ea.sansTitre')} plaque={<Plaque numero={x.numero}/>} sousTitre={tr('ea.double.sous', { nom: nomDe(x.uid), ou: ailleurs(x) })} ton="ambre"/>
+          <Bouton variante="destructif" ton="ambre" confirmation={tr('ea.double.confirmer', { n: x.numero })} onClick={() => supprimer(x)} attrs={{ 'data-ea-double-supprimer': x.itemId }}>{tr('ea.double.supprimer')}</Bouton>
+        </div>)}
+      </Groupe>
+      {msg ? <Toast key={msg.id} message={msg.message} onFin={() => setMsg(null)}/> : null}
+    </>
+  );
+}
+
+// ── « OÙ LE PUBLIER » (29 nov., en-attente-2) ─────────────────────────────────────────────────────────────────────
+// Un menu replié : « Pas encore choisi », chacun de ses comptes Vinted, Leboncoin, Vestiaire, eBay. `sauf` : un compte à ne
+// pas proposer (le compte BLOQUÉ d'une reprise). Rien n'est écrit ici : le choix part avec la fiche.
+export function ChoixOu({ M, ou, onChange, actif = true, sauf = '' }) {
+  const [ouvert, setOuvert] = React.useState(false);
+  const [comptes, setComptes] = React.useState(undefined);
+  React.useEffect(() => { if (!actif || comptes !== undefined) return undefined; let vivant = true;
+    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant) setComptes(l || null); }, () => { if (vivant) setComptes(null); });
+    return () => { vivant = false; }; }, [actif]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!actif) setOuvert(false); }, [actif]);
+  const lesComptes = (Array.isArray(comptes) ? comptes : []).filter((c) => String(c.uid) !== String(sauf));
+  const options = [{ cle: '', site: '', compte: '', titre: tr('ea.ou.pasChoisi') },
+    ...lesComptes.map((c) => ({ cle: 'v:' + c.uid, site: 'vinted', compte: c.uid, titre: tr('ea.ou.vinted', { nom: c.nom }) })),
+    ...(lesComptes.length ? [] : [{ cle: 'vinted', site: 'vinted', compte: '', titre: 'Vinted' }]),
+    { cle: 'leboncoin', site: 'leboncoin', compte: '', titre: 'Leboncoin' }, { cle: 'vestiaire', site: 'vestiaire', compte: '', titre: 'Vestiaire Collective' }, { cle: 'ebay', site: 'ebay', compte: '', titre: 'eBay' }];
+  const cleOu = ou.compte ? 'v:' + ou.compte : ou.site;
+  const lib = (options.find((o) => o.cle === cleOu) || options[0]).titre;
+  return (
+    <Groupe titre={tr('ea.ou.titre')} pied={tr('ea.ou.pied')} attrs={{ 'data-ea-ou': cleOu || 'aucun' }}>
+      <Rangee titre={lib} icone={ou.site ? <LogoSite site={ou.site} taille={20}/> : null} fin={ouvert ? null : 'chevron'} onClick={() => setOuvert((x) => !x)} attrs={{ 'data-ea-ou-ouvrir': '' }}/>
+      {ouvert ? options.filter((o) => o.cle !== cleOu).map((o) => (
+        <Rangee key={o.cle || 'aucun'} titre={o.titre} icone={o.site ? <LogoSite site={o.site} taille={20}/> : null}
+          onClick={() => { onChange({ site: o.site, compte: o.compte }); setOuvert(false); }} attrs={{ 'data-ea-ou-choix': o.cle || 'aucun' }}/>
+      )) : null}
+    </Groupe>
+  );
+}
+
 // ── NOUVEL ARTICLE ────────────────────────────────────────────────────────────────────────────────────────────────
 function Creer({ M, ouverte, onFermer, onCree }) {
   const [photos, setPhotos] = React.useState([]);   // [{ cle, img, empreinte }]
@@ -158,22 +279,12 @@ function Creer({ M, ouverte, onFermer, onCree }) {
   // (29 nov., en-attente-2) « Où le publier ? » : un compte Vinted, ou Leboncoin / Vestiaire / eBay — rien = pas encore choisi.
   // La proposition « C'est celle-ci ? » ne regarde alors que CE compte / CE site (src/enAttente.js `candidatsEnAttente`).
   const [ou, setOu] = React.useState({ site: '', compte: '' });
-  const [ouOuvert, setOuOuvert] = React.useState(false);
-  const [comptes, setComptes] = React.useState(undefined);
+
   const [lecture, setLecture] = React.useState(false);
   const [raison, setRaison] = React.useState('');
   const marquer = !!((M.load(CLE_MARQUER, null) || {}).actif);
   const refFichier = React.useRef(null);
-  React.useEffect(() => { if (!ouverte) { setPhotos([]); setV({ titre: '', marque: '', prixAchat: '', prix: '', description: '' }); setRaison(''); setOu({ site: '', compte: '' }); setOuOuvert(false); } }, [ouverte]);
-  React.useEffect(() => { if (!ouverte || comptes !== undefined) return undefined; let vivant = true;
-    import('./sites.js').then((m) => m.lireComptesVintedEA(M)).then((l) => { if (vivant) setComptes(l || null); }, () => { if (vivant) setComptes(null); });
-    return () => { vivant = false; }; }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
-  const optionsOu = [{ cle: '', site: '', compte: '', titre: tr('ea.ou.pasChoisi') },
-    ...((Array.isArray(comptes) ? comptes : []).map((c) => ({ cle: 'v:' + c.uid, site: 'vinted', compte: c.uid, titre: tr('ea.ou.vinted', { nom: c.nom }) }))),
-    ...(Array.isArray(comptes) && comptes.length ? [] : [{ cle: 'vinted', site: 'vinted', compte: '', titre: 'Vinted' }]),
-    { cle: 'leboncoin', site: 'leboncoin', compte: '', titre: 'Leboncoin' }, { cle: 'vestiaire', site: 'vestiaire', compte: '', titre: 'Vestiaire Collective' }, { cle: 'ebay', site: 'ebay', compte: '', titre: 'eBay' }];
-  const cleOu = ou.compte ? 'v:' + ou.compte : ou.site;
-  const libOu = (optionsOu.find((o) => o.cle === cleOu) || optionsOu[0]).titre;
+  React.useEffect(() => { if (!ouverte) { setPhotos([]); setV({ titre: '', marque: '', prixAchat: '', prix: '', description: '' }); setRaison(''); setOu({ site: '', compte: '' }); } }, [ouverte]);
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
   const choisir = async (e) => {
     const fichiers = [...((e.target && e.target.files) || [])].filter((f) => /^image\//.test(f.type || '')).slice(0, 12 - photos.length);
@@ -212,13 +323,7 @@ function Creer({ M, ouverte, onFermer, onCree }) {
         <Champ libelle={tr('ea.champ.prixAchat')} valeur={v.prixAchat} onChange={poser('prixAchat')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prixAchat' }}/>
         <Champ libelle={tr('ea.champ.prix')} valeur={v.prix} onChange={poser('prix')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prix' }}/>
       </Groupe>
-      <Groupe titre={tr('ea.ou.titre')} pied={tr('ea.ou.pied')} attrs={{ 'data-ea-ou': cleOu || 'aucun' }}>
-        <Rangee titre={libOu} icone={ou.site ? <LogoSite site={ou.site} taille={20}/> : null} fin={ouOuvert ? null : 'chevron'} onClick={() => setOuOuvert((x) => !x)} attrs={{ 'data-ea-ou-ouvrir': '' }}/>
-        {ouOuvert ? optionsOu.filter((o) => o.cle !== cleOu).map((o) => (
-          <Rangee key={o.cle || 'aucun'} titre={o.titre} icone={o.site ? <LogoSite site={o.site} taille={20}/> : null}
-            onClick={() => { setOu({ site: o.site, compte: o.compte }); setOuOuvert(false); }} attrs={{ 'data-ea-ou-choix': o.cle || 'aucun' }}/>
-        )) : null}
-      </Groupe>
+      <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte}/>
       <Groupe pied={tr('ea.marquerPied')}>
         <Rangee titre={tr('ea.marquer')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non' }}/>
       </Groupe>
@@ -255,7 +360,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const modifier = (champs) => { M.modifierArticleEnAttente(f.id, champs); maj(); };
   const texte = descriptionAvecReference([f.titre, f.description].filter(Boolean).join('\n\n'), f.numero);
   const copier = async () => { try { await navigator.clipboard.writeText(texte); return tr('ea.copie'); } catch (_) { setDit(texte); return tr('ea.copiePasPossible'); } };
-  const photosStudio = async () => { const { lireStudio } = await import('../studioPhoto.js'); const s = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
+  const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
+    const { lireStudio } = await import('../studioPhoto.js'); const s = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
   const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
     const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };

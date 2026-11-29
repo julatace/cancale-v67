@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.459.3';
+const CODE_VERSION = '5.460.1';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -237,7 +237,12 @@ function majIcone(connecte) {
   try { chrome.action.setPopup({ popup: connecte || !sansMenuIcone() ? '' : 'popup.html' }); } catch (_) {}
 }
 // Le menu du clic droit sur l'icône : la fenêtre d'avant, dans un onglet.
-const MENU_ICONE = [['vrm-connexion', 'Connexion à VRM'], ['vrm-etat', 'État de l’extension']];
+// ⚠️ 5.460.1 (29 nov., Julien : « je veux que tu enlèves cet option de connexion et que lorsque on appuie et que on est pas
+//    co sur l'extension ça ouvre le panneau au lieu d'un petit onglet ») : l'entrée « Connexion à VRM » est RETIRÉE (elle
+//    ouvrait, connecté, la fenêtre d'avant dans un petit onglet). On se connecte DANS le panneau (icône, logo). Reste
+//    « État de l'extension » : pas connecté ⇒ le panneau aussi (jamais le formulaire dans un onglet) ; connecté ⇒ l'état.
+//    `removeAll` (poserMenuIcone) efface l'ancienne entrée à la mise à jour. Ne pas la remettre.
+const MENU_ICONE = [['vrm-etat', 'État de l’extension']];
 function poserMenuIcone() {
   if (sansMenuIcone()) return false;
   try {
@@ -253,7 +258,12 @@ function surMenuIcone(info, tab) {
   const id = String((info && info.menuItemId) || '');
   if (!MENU_ICONE.some(([m]) => m === id)) return false;
   const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
-  try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet' + (id === 'vrm-etat' ? '&vue=etat' : '') + depuis }); } catch (_) {}
+  // 5.460.1 : pas connecté ⇒ LE PANNEAU (la connexion dedans, vérification anti-robot comprise), pas d'onglet.
+  loadSession().then((s) => {
+    if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
+    try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet&vue=etat' + depuis }); } catch (_) {}
+    return null;
+  }).catch(() => {});
   return true;
 }
 try { if (!sansMenuIcone()) { poserMenuIcone(); chrome.contextMenus.onClicked.addListener(surMenuIcone); } } catch (_) {}
@@ -306,8 +316,9 @@ async function surClicIcone(tab) {
     majIcone(false);
     // 5.370 : sans menu (Orion iPhone), la fenêtre de connexion ; sinon VRM, page de connexion.
     if (sansMenuIcone()) { try { await chrome.action.openPopup(); return; } catch (_) {} }
-    // 5.415 : la MÊME demande que « Se connecter » de la fenêtre (notée, bornée, retour à l'onglet).
-    await lierAvecVRM(tab && tab.url, '', tab && tab.id, fenetre);
+    // 5.460 (Julien, 27 nov. : « je veux que ce soit le gros panneau directement qui s'affiche avec les données floutées
+    //    […] Et on se connecte ici ») : plus d'onglet vrm.center — LE PANNEAU, flouté, la connexion dedans.
+    await ouvrirPanneauConnexion(tab);
     return;
   }
   ouvrirVRMDepuis(tab && tab.url, { fenetre });
@@ -573,45 +584,145 @@ async function authToken() {
 // ⚠️ Le mot de passe n'est JAMAIS gardé : il part une fois chez Supabase, qui
 // renvoie deux jetons. Seuls les jetons sont stockés (`chrome.storage.local`,
 // zone locale de l'extension — un site web ne peut pas la lire).
-const MSG_MDP_CAPTCHA = 'La connexion par mot de passe n’est plus possible depuis l’extension : utilise « Se connecter avec VRM ».';
+// ══ 5.460 (27 nov., Julien : « avec l'adresse mail et le mot de passe […] ça ne marche pas très bien. Pareil, avec le
+//    code, ça ne marche pas ») — LA CAUSE, MESURÉE sur le vrai Supabase (27 nov., 22 h 55, clé publique, adresse
+//    inventée `nobody@example.invalid`, rien créé) : la protection anti-robot (Turnstile) est ALLUMÉE.
+//      POST /auth/v1/token?grant_type=password ⇒ 400 {"code":400,"error_code":"captcha_failed","msg":"captcha protection:
+//      request disallowed (no captcha_token found)"} ;  POST /auth/v1/otp ⇒ la MÊME réponse ;  /auth/v1/verify ⇒ 403
+//      `otp_expired` (pas protégé). L'extension n'envoyait AUCUN jeton : TOUT mot de passe et TOUTE demande de code étaient
+//      refusés, quel que soit le compte. Les bancs ne le voyaient pas : leur faux GoTrue n'avait pas de captcha.
+//    ⇒ Le jeton vient d'une petite page de VRM (`https://vrm.center/verif-extension.html`, la clé de site de vrm.center),
+//      posée en cadre DANS le formulaire de l'extension ; il part ICI, dans le corps, sous `gotrue_meta_security.
+//      captcha_token` (comme l'app, src/captcha.js). Aucune protection retirée : sans jeton, GoTrue refuse toujours.
+//      Un jeton ne sert qu'une fois (Turnstile) ; il n'est jamais rangé.
+const MSG_MDP_CAPTCHA = 'La vérification anti-robot n’est pas passée. Attends la coche de la vérification au-dessus du bouton, puis réessaie.';
 function estRefusCaptcha(j, brut) {
   return !!((j && /captcha/i.test(String(j.error_code || j.code || ''))) || /captcha/i.test(String(brut || '')));
 }
-async function authLogin(email, password) {
+// Un jeton Turnstile : une chaîne opaque (lettres, chiffres, . _ - :), 20 à 4096 caractères. Autre chose ⇒ aucun jeton.
+function jetonCaptcha(t) { const v = typeof t === 'string' ? t.trim() : ''; return /^[A-Za-z0-9._:-]{20,4096}$/.test(v) ? v : ''; }
+function avecCaptcha(corps, captcha) { const j = jetonCaptcha(captcha); return j ? Object.assign({}, corps, { gotrue_meta_security: { captcha_token: j } }) : corps; }
+function langueCompte() { try { const l = String((navigator && navigator.language) || 'fr').slice(0, 2).toLowerCase(); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; } catch (_) { return 'fr'; } }
+async function authLogin(email, password, captcha) {
   const mail = String(email || '').trim().toLowerCase();
-  if (!mail || !password) return { ok: false, error: 'Email et mot de passe requis.' };
+  if (!mail || !password) return { ok: false, error: 'Tape l’e-mail et le mot de passe de ton compte VRM.' };
   try {
     const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: mail, password }),
+      body: JSON.stringify(avecCaptcha({ email: mail, password }, captcha)),
     });
     const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.access_token) {
-      // On traduit : « invalid_grant » n'aide personne à se connecter.
-      const brut = String(j.error_description || j.msg || j.error || '');
-      let msg = brut || 'Connexion refusée.';
-      // ⚠️ CAPTCHA (21 oct.) : le jour où Julien allume Turnstile dans Supabase,
-      //    GoTrue refuse `grant_type=password` sans jeton captcha (400,
-      //    `captcha_failed`, « captcha protection: request disallowed »). Une page
-      //    d'extension MV3 ne peut pas charger le script distant de Turnstile :
-      //    ce chemin est fermé pour de bon, le geste est « Se connecter avec VRM »
-      //    (session fabriquée par le serveur, exemptée du captcha).
-      if (estRefusCaptcha(j, brut)) {
-        return { ok: false, captcha: true, error: MSG_MDP_CAPTCHA };
-      }
-      if (/invalid login|invalid_grant|credentials/i.test(brut)) msg = 'Email ou mot de passe incorrect.';
-      else if (/not confirmed/i.test(brut)) msg = "Cette adresse n'est pas encore confirmée. Ouvre l'email de confirmation, ou confirme le compte depuis l'app.";
-      else if (/rate limit|too many/i.test(brut)) msg = 'Trop de tentatives. Réessaie dans quelques minutes.';
-      return { ok: false, error: msg };
+    if (!res.ok || !j.access_token || !j.refresh_token) {
+      // On traduit : « invalid_credentials » n'aide personne à se connecter. (GoTrue rend `{code, error_code, msg}`
+      // aujourd'hui, `{error, error_description}` avant : les deux formes sont lues.)
+      const quoi = String(j.error_code || j.error || '');
+      const brut = String(j.msg || j.error_description || j.message || j.error || '');
+      if (estRefusCaptcha(j, brut)) return { ok: false, captcha: true, error: MSG_MDP_CAPTCHA };
+      if (/email_not_confirmed/i.test(quoi) || /not confirmed/i.test(brut)) return { ok: false, nonConfirme: true, error: 'Cette adresse n’est pas encore confirmée. Ouvre l’e-mail de VRM : s’il porte un code, touche « Recevoir un code par e-mail » ; s’il porte seulement un lien, touche le lien, puis « Relier par vrm.center ».' };
+      if (/invalid_credentials|invalid_grant/i.test(quoi) || /invalid login|credentials/i.test(brut)) return { ok: false, faux: true, error: 'E-mail ou mot de passe incorrect. Vérifie le mot de passe de vrm.center (pas celui de Vinted), ou touche « Recevoir un code ».' };
+      if (res.status === 429 || /rate.?limit|too many/i.test(quoi + ' ' + brut)) return { ok: false, error: 'Trop de tentatives. Réessaie dans quelques minutes, ou touche « Recevoir un code ».' };
+      if (res.ok) return { ok: false, error: 'VRM a répondu sans session. Réessaie dans un instant.' };
+      return { ok: false, error: `VRM n’a pas pu te connecter (erreur ${res.status}). Réessaie dans un instant.` };
     }
     return await adopterSessionAuth(j, mail, 'connexion');
-  } catch (e) { return { ok: false, error: 'Réseau indisponible — réessaie.' }; }
+  } catch (e) { return { ok: false, error: 'Réseau indisponible : vérifie ta connexion, puis réessaie.' }; }
 }
 // La session rendue par Supabase (mot de passe OU code reçu par e-mail) : le
 // MÊME rangement (`saveSession` ⇒ `rangerSession`, relu et vérifié), la même
 // relecture de l'onglet Vinted ouvert. Un seul chemin, pas deux copies.
-async function adopterSessionAuth(j, mail, raison) {
+// ══ 5.460 (revue du 29 nov.) : LA DOUBLE VÉRIFICATION (application d'authentification, TOTP) ══════════════════════
+// Le mot de passe et le code par e-mail rendent une session `aal1`. Un compte qui a une application d'authentification
+// VÉRIFIÉE n'entre dans l'app qu'en `aal2` (PorteMfa, `etatMfa` de src/App.jsx) ; la base, elle, ne regarde pas `aal`
+// (RLS) : une session `aal1` rangée ici aurait laissé un mot de passe volé écrire sans le code de son téléphone.
+// ⇒ Avant de RANGER quoi que ce soit : GET /auth/v1/user (les facteurs) ;
+//    · un facteur TOTP vérifié et un jeton pas `aal2` ⇒ RIEN n'est rangé ; le jeton `aal1` attend en mémoire de session
+//      (`chrome.storage.session`, jamais sur le disque, jamais lisible d'une page, 10 min), et le panneau demande les
+//      6 chiffres de l'application : POST factors/{id}/challenge puis /verify ⇒ SEULE la session `aal2` rendue est rangée ;
+//    · /user illisible (réseau, refus, forme inattendue) ⇒ « pas su » ⇒ RIEN n'est rangé, et on le dit ;
+//    · aucun facteur vérifié ⇒ la session est rangée comme avant.
+//    Mauvais code ⇒ on redemande (le jeton attend toujours) ; jamais une session partielle.
+const MFA_STORE = 'vrmMfaAttente';
+const MFA_VIE_MS = 10 * 60000;
+function stockMfa() { try { return (chrome.storage && chrome.storage.session) || chrome.storage.local; } catch (_) { return null; } }
+async function lireMfaAttente() {
+  try { const st = stockMfa(); const a = st ? (await st.get(MFA_STORE))[MFA_STORE] : null; if (!a || typeof a.jeton !== 'string' || typeof a.facteur !== 'string') return null; if (!(Date.now() - Number(a.at) < MFA_VIE_MS && Date.now() >= Number(a.at))) { await effacerMfaAttente(); return null; } return a; } catch (_) { return null; }
+}
+async function effacerMfaAttente() { try { const st = stockMfa(); if (st) await st.remove(MFA_STORE); } catch (_) {} }
+function aalDuJwt(token) { try { const p = jwtPayload(token); return (p && typeof p.aal === 'string') ? p.aal : ''; } catch (_) { return ''; } }
+const MSG_MFA_PAS_SU = 'VRM n’a pas pu vérifier la double vérification de ce compte : rien n’a été enregistré. Réessaie dans un instant.';
+// Rend { besoin:false } · { besoin:true, facteur } · { pasSu:true }.
+// La liste des facteurs : celle de l'utilisateur rendu AVEC les jetons (GoTrue charge l'utilisateur avec ses facteurs,
+// `findUser` en `Eager`, et ne sérialise `factors` que s'il y en a : absent = aucun) ; sans utilisateur dans la réponse,
+// GET /auth/v1/user. Une réponse lue qui est un utilisateur (un `id`) ⇒ `factors` absent ou vide = aucun facteur ;
+// SEULE une lecture ratée ou illisible est « pas su ».
+const facteursTotp = (u) => (Array.isArray(u.factors) ? u.factors : []).filter((f) => f && f.factor_type === 'totp' && f.status === 'verified' && typeof f.id === 'string' && f.id);
+async function facteurMfaRequis(jeton, userRendu) {
+  if (aalDuJwt(jeton) === 'aal2') return { besoin: false };
+  let u = userRendu && typeof userRendu === 'object' && typeof userRendu.id === 'string' && userRendu.id ? userRendu : null;
+  if (!u) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(12000) });
+      if (!r.ok) return { pasSu: true };
+      const x = await r.json().catch(() => null);
+      if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id) return { pasSu: true };
+      u = x;
+    } catch (_) { return { pasSu: true }; }
+  }
+  const v = facteursTotp(u);
+  return v.length ? { besoin: true, facteur: v[0].id, n: v.length } : { besoin: false };
+}
+// Le portail : TOUTE session rendue par un mot de passe, un code e-mail ou Google / Discord (PKCE) passe ici avant d'être rangée.
+async function porteMfa(j, mail, raison) {
+  const m = await facteurMfaRequis(j.access_token, j.user);
+  if (m.pasSu) return { ok: false, mfaPasSu: true, error: MSG_MFA_PAS_SU };
+  if (m.besoin) {
+    const st = stockMfa();
+    try { await st.set({ [MFA_STORE]: { jeton: j.access_token, facteur: m.facteur, email: (j.user && j.user.email) || mail, raison: raison || 'connexion', at: Date.now() } }); } catch (_) { return { ok: false, mfaPasSu: true, error: MSG_MFA_PAS_SU }; }
+    Promise.resolve().then(() => noterDiag('mfa_demande')).catch(() => {});
+    return { ok: false, mfa: true, email: (j.user && j.user.email) || mail };
+  }
+  return rangerSessionAuth(j, mail, raison);
+}
+async function authMfaEtat() {
+  const a = await lireMfaAttente();
+  return a ? { ok: true, enCours: true, email: a.email || '' } : { ok: true, enCours: false };
+}
+async function authMfaVerif(code) {
+  const c = String(code || '').replace(/\s+/g, '');
+  const a = await lireMfaAttente();
+  if (!a) return { ok: false, mfaFini: true, error: 'La demande de code a expiré : reconnecte-toi.' };
+  if (!/^\d{6}$/.test(c)) return { ok: false, mfa: true, error: 'Tape les 6 chiffres de ton application d’authentification.' };
+  const appel = async (chemin, corps) => {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/factors/${encodeURIComponent(a.facteur)}/${chemin}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${a.jeton}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corps), signal: AbortSignal.timeout(15000) });
+    const t = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(t || '{}'); } catch (_) { j = {}; }
+    return { r, j };
+  };
+  let d, v;
+  try { d = await appel('challenge', {}); } catch (_) { return { ok: false, mfa: true, error: 'Réseau indisponible — réessaie.' }; }
+  if (d.r.status === 401 || d.r.status === 403) { await effacerMfaAttente(); return { ok: false, mfaFini: true, error: 'La demande de code a expiré : reconnecte-toi.' }; }
+  if (!d.r.ok || !d.j || typeof d.j.id !== 'string') return { ok: false, mfa: true, error: d.r.status === 429 ? 'Trop d’essais : attends quelques minutes.' : `VRM n’a pas pu préparer la vérification (erreur ${d.r.status}). Réessaie.` };
+  try { v = await appel('verify', { challenge_id: d.j.id, code: c }); } catch (_) { return { ok: false, mfa: true, error: 'Réseau indisponible — réessaie.' }; }
+  if (!v.r.ok || !v.j || typeof v.j.access_token !== 'string' || typeof v.j.refresh_token !== 'string') {
+    if (v.r.status === 429) return { ok: false, mfa: true, error: 'Trop d’essais : attends quelques minutes.' };
+    return { ok: false, mfa: true, faux: true, error: 'Ce code n’est pas le bon. Tape le code affiché MAINTENANT dans ton application d’authentification.' };
+  }
+  if (aalDuJwt(v.j.access_token) !== 'aal2') return { ok: false, mfa: true, error: MSG_MFA_PAS_SU };
+  await effacerMfaAttente();
+  Promise.resolve().then(() => noterDiag('mfa_ok')).catch(() => {});
+  const fin = await rangerSessionAuth(v.j, a.email, a.raison);
+  if (a.raison === 'oauth') { try { await noterEtatOAuth({ etat: 'ok', email: fin.email || a.email }); } catch (_) {} }
+  return fin;
+}
+async function authMfaAnnuler() {
+  const a = await lireMfaAttente();
+  await effacerMfaAttente();
+  // Le jeton `aal1` laissé en route est fermé chez Supabase (au mieux) : il ne sert plus à rien.
+  if (a) { try { await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${a.jeton}` }, signal: AbortSignal.timeout(8000) }); } catch (_) {} }
+  return { ok: true };
+}
+async function adopterSessionAuth(j, mail, raison) { return porteMfa(j, mail, raison); }
+async function rangerSessionAuth(j, mail, raison) {
   await saveSession({
     access_token: j.access_token,
     refresh_token: j.refresh_token,
@@ -652,7 +763,7 @@ async function lireEnvoiCode() {
   try { const c = (await chrome.storage.local.get(CODE_STORE))[CODE_STORE]; return c && typeof c.email === 'string' && Number(c.at) > 0 ? c : null; } catch (_) { return null; }
 }
 function secondesDuMessage(t) { const m = /(\d+)\s*(?:seconds?|secondes?|s\b)/i.exec(String(t || '')); return m ? Math.min(3600, Number(m[1])) : 0; }
-async function authCodeDemande(email) {
+async function authCodeDemande(email, captcha, creer) {
   const mail = String(email || '').trim().toLowerCase();
   if (!mail) return { ok: false, error: 'Tape l’e-mail de ton compte VRM.' };
   if (!MAIL_FORME.test(mail)) return { ok: false, error: 'Cet e-mail n’a pas la bonne forme (exemple : prenom@exemple.fr).' };
@@ -666,7 +777,9 @@ async function authCodeDemande(email) {
     res = await fetch(`${SUPABASE_URL}/auth/v1/otp`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: mail, create_user: false }),
+      // 5.460 : le jeton anti-robot (voir `authLogin`) ; « Créer un compte » (`creer`) : le code CRÉE le compte (la
+      //    langue suit le compte, comme l'inscription de l'app) — jamais sans SON toucher sur « Créer mon compte ».
+      body: JSON.stringify(avecCaptcha(creer === true ? { email: mail, create_user: true, data: { langue: langueCompte() } } : { email: mail, create_user: false }, captcha)),
       signal: AbortSignal.timeout(15000),
     });
     brut = await res.text().catch(() => '');
@@ -675,20 +788,21 @@ async function authCodeDemande(email) {
   if (!res.ok) {
     const quoi = String((j && (j.error_code || j.code || '')) || '');
     const texte = String((j && (j.msg || j.error_description || j.message || j.error)) || brut || '');
-    if (estRefusCaptcha(j, brut)) return { ok: false, captcha: true, error: 'VRM demande une vérification anti-robot que la carte ne sait pas afficher. Touche l’icône VRM dans les réglages de l’extension pour te connecter.' };
+    if (estRefusCaptcha(j, brut)) return { ok: false, captcha: true, error: MSG_MDP_CAPTCHA };
     if (res.status === 429 || /rate.?limit|too many|only request this/i.test(quoi + ' ' + texte)) {
       const s = secondesDuMessage(texte);
       return { ok: false, attendre: s || 60, error: s ? `Trop de demandes de code : réessaie dans ${s} s.` : 'Trop de demandes de code pour l’instant : réessaie dans quelques minutes.' };
     }
     if (/otp_disabled|signups? not allowed|user not found|not.?found/i.test(quoi + ' ' + texte) || res.status === 422) {
-      return { ok: false, inconnu: true, error: 'Aucun compte VRM avec cet e-mail. Vérifie l’adresse (celle de ton compte vrm.center), ou crée ton compte sur vrm.center.' };
+      if (creer === true) return { ok: false, error: 'Les inscriptions sont fermées pour le moment : aucun compte n’a été créé.' };
+      return { ok: false, inconnu: true, error: 'Aucun compte VRM avec cet e-mail. Vérifie l’adresse, ou touche « Créer un compte ».' };
     }
     return { ok: false, error: `VRM n’a pas pu envoyer le code (erreur ${res.status}). Réessaie dans un instant.` };
   }
   const at = Date.now();
   try { await chrome.storage.local.set({ [CODE_STORE]: { email: mail, at } }); } catch (_) {}
   Promise.resolve().then(() => noterDiag('code_demande')).catch(() => {});
-  return { ok: true, email: mail, at, renvoiDans: Math.ceil(CODE_RENVOI_MS / 1000) };
+  return { ok: true, email: mail, at, creer: creer === true, renvoiDans: Math.ceil(CODE_RENVOI_MS / 1000) };
 }
 async function authCodeVerif(email, code) {
   const mail = String(email || '').trim().toLowerCase();
@@ -711,7 +825,7 @@ async function authCodeVerif(email, code) {
     const quoi = String((j && (j.error_code || j.code || '')) || '');
     const texte = String((j && (j.msg || j.error_description || j.message || j.error)) || brut || '');
     if (res.status === 429 || /rate.?limit|too many/i.test(quoi + ' ' + texte)) return { ok: false, error: 'Trop d’essais : attends quelques minutes, puis demande un nouveau code.' };
-    if (estRefusCaptcha(j, brut)) return { ok: false, captcha: true, error: 'VRM demande une vérification anti-robot que la carte ne sait pas afficher.' };
+    if (estRefusCaptcha(j, brut)) return { ok: false, captcha: true, error: MSG_MDP_CAPTCHA };
     // GoTrue ne distingue pas « faux » et « expiré » (`otp_expired` pour les deux) :
     // on ne connaît que l'âge de NOTRE envoi.
     const vieux = envoi && envoi.email === mail && Date.now() - Number(envoi.at) > CODE_VIE_MS;
@@ -950,13 +1064,41 @@ function originePanneau(u) { try { const x = new URL(String(u || '')); return x.
 //  sinon un onglet NEUF. Un onglet qui charge (`status: 'loading'` ou une `pendingUrl`) n'est jamais touché.
 const ongletEnCharge = (x) => !x || x.status !== 'complete' || !!x.pendingUrl;
 const ongletAuRepos = (x) => !!x && !ongletEnCharge(x) && !x.active && !!originePanneau(x.url);
+// ══ 5.460 (Julien, 27 nov., 23 h : « Je ne veux pas que ce soit un petit module à droite avec connexion à Google dans une
+//  autre page ou avec Discord. Je veux que ce soit le gros panneau directement qui s'affiche avec les données floutées […]
+//  Et on se connecte ici. ») — PAS CONNECTÉ : l'icône et « Connexion à VRM » ouvrent LE PANNEAU dans l'onglet du site
+//  (Vinted, Leboncoin, Vestiaire) qu'il regarde, SANS recharger la page (vrm-badge.js l'ouvre : `panneauConnexion`) ;
+//  la page n'a pas encore le script (ouverte avant l'installation) ⇒ le lien du panneau dans CET onglet ; ailleurs, un
+//  onglet vinted.fr neuf sur le panneau. Jamais vrm.center. Un onglet qui charge n'est jamais touché (5.455.2).
+const HOTE_SITE_PANNEAU = /^(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)|leboncoin\.fr|vestiairecollective\.com)$/i;
+function origineSitePanneau(u) { try { const x = new URL(String(u || '')); return x.protocol === 'https:' && HOTE_SITE_PANNEAU.test(x.hostname) ? x.origin : ''; } catch (_) { return ''; } }
+async function ouvrirPanneauConnexion(tab) {
+  const o = tab && Number.isInteger(tab.id) && tab.id >= 0 ? origineSitePanneau(tab.url) : '';
+  if (o && !ongletEnCharge(tab)) {
+    const r = await avecDelai(new Promise((res) => {
+      try { chrome.tabs.sendMessage(tab.id, { from: 'vrm-fond', action: 'panneauConnexion' }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} res(x || null); }); } catch (_) { res(null); }
+    }), 2500, null);
+    if (r && r.ok) { noterDiag('panneau_connexion_ici'); return { ok: true, tab: tab.id, ici: true }; }
+    // 5.460 (revue du 29 nov.) : la page ne répond pas (ouverte avant l'installation) ⇒ un NOUVEL onglet du même site sur
+    //    le panneau. Jamais l'onglet qu'il regarde n'est rechargé : il peut contenir une annonce à moitié remplie.
+    try { const n = await chrome.tabs.create({ url: o + PANNEAU_ACCUEIL, active: true }); noterDiag('panneau_connexion_lien'); return { ok: true, tab: n && n.id, ici: false, nouveau: true }; } catch (_) {}
+  }
+  try { const n = await chrome.tabs.create({ url: 'https://www.vinted.fr' + PANNEAU_ACCUEIL, active: true }); noterDiag('panneau_connexion_nouveau'); return { ok: true, tab: n && n.id, nouveau: true }; } catch (_) { return { ok: false }; }
+}
 async function ouvrirPanneauAccueil(tabId) {
   let t = null, o = '', site = '';
   if (Number.isInteger(tabId) && tabId >= 0) { try { t = await chrome.tabs.get(tabId); site = t ? originePanneau(t.url) : ''; o = t && !ongletEnCharge(t) ? site : ''; } catch (_) { t = null; } }
   if (!o) { t = null; try { const a = (await chrome.tabs.query({})).find(ongletAuRepos); if (a) { t = a; o = originePanneau(a.url); } } catch (_) {} }
   const url = (o || site || 'https://www.vinted.fr') + PANNEAU_ACCUEIL;
+  // 5.460 : l'onglet a déjà le panneau (flouté, pas connecté) ⇒ il s'ouvre et se dé-floute SUR PLACE, la page n'est pas
+  //    rechargée ; sans réponse (page sans le script), le lien du panneau comme avant.
+  if (t && o) {
+    const r = await avecDelai(new Promise((res) => { try { chrome.tabs.sendMessage(t.id, { from: 'vrm-fond', action: 'panneauConnexion' }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} res(x || null); }); } catch (_) { res(null); } }), 2500, null);
+    if (r && r.ok) { try { await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_ici'); return { ok: true, tab: t.id, nouveau: false, ici: true }; }
+  }
   try {
-    if (t && o) { await chrome.tabs.update(t.id, { url, active: true }); try { await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_onglet'); return { ok: true, tab: t.id, nouveau: false }; }
+    // 5.460 (revue) : l'onglet qu'il regarde n'est jamais rechargé (annonce à moitié remplie) ; un onglet au repos, si.
+    if (t && o && !t.active) { await chrome.tabs.update(t.id, { url, active: true }); try { await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_onglet'); return { ok: true, tab: t.id, nouveau: false }; }
     const n = await chrome.tabs.create({ url, active: true }); noterDiag('panneau_apres_connexion_nouveau'); return { ok: true, tab: n && n.id, nouveau: true };
   } catch (_) { return { ok: false }; }
 }
@@ -1097,9 +1239,13 @@ async function oauthDepart(fournisseur, ongletDepart, opts) {
   // onglet de plus, jamais `window.open`. La page d'où l'on part est gardée
   // (`retour`, lue sur l'onglet qui écrit — jamais sur le message) et seule une
   // page d'un site que la carte connaît peut l'être.
+  // ⚠️ 5.460.1 (29 nov., Julien : « au lieu d'un petit onglet de merde, directement dans le panneau ») : depuis le panneau,
+  //    PLUS DE PETITE FENÊTRE (`chrome.windows.create` type popup, 5.329) : Google et Discord refusent d'être affichés
+  //    dans un cadre (le panneau en est un), donc l'onglet du site part chez eux et REVIENT sur sa page, où le panneau se
+  //    rouvre et dit le résultat (`oauthRevenu`) — le chemin d'Orion (5.330), maintenant pour tous. Ne pas remettre la fenêtre.
   const carte = !!(opts && opts.carte);
-  const memeOnglet = carte && !oauthFenetrePossible();
-  const fenetre = carte ? !memeOnglet : !!(opts && opts.fenetre);
+  const memeOnglet = carte;
+  const fenetre = !carte && !!(opts && opts.fenetre);
   let retour = '';
   if (memeOnglet) {
     retour = retourOAuthPermis(ongletDepart && ongletDepart.url);
@@ -1214,6 +1360,16 @@ async function oauthRetour(msg, sender) {
     return rendre({ ok: false, code: 'sans-compte', message });
   }
   const email = String(j.user.email || emailDuJwt(j.access_token) || '');
+  // 5.460 : la double vérification d'abord (voir `porteMfa`) : un compte à application d'authentification n'est rangé
+  //    qu'en `aal2` ; le panneau demande les 6 chiffres (`authMfaEtat` le retrouve), « pas su » ⇒ rien n'est rangé.
+  const mfa = await facteurMfaRequis(j.access_token, j.user);
+  if (mfa.pasSu) { await noterEtatOAuth(Object.assign({ etat: 'erreur', f: d.f, message: MSG_MFA_PAS_SU }, enPlus)); return rendre({ ok: false, code: 'mfa-pas-su', message: MSG_MFA_PAS_SU }); }
+  if (mfa.besoin) {
+    const porte = await porteMfa(j, email, 'oauth');
+    const message = porte.mfa ? 'Encore une étape : tape le code de ton application d’authentification dans le panneau VRM.' : (porte.error || MSG_MFA_PAS_SU);
+    await noterEtatOAuth(Object.assign({ etat: porte.mfa ? 'mfa' : 'erreur', f: d.f, message, email }, enPlus));
+    return rendre({ ok: false, code: porte.mfa ? 'mfa' : 'mfa-pas-su', message, mfa: !!porte.mfa });
+  }
   await saveSession({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + ((Number(j.expires_in) || 3600) * 1000), user_id: j.user.id, email, depuis: Date.now() });
   Promise.resolve().then(() => noterDiag('session_oauth_' + d.f)).catch(() => {});
   await noterEtatOAuth(Object.assign({ etat: 'ok', f: d.f, email, neuf }, enPlus));
@@ -4070,14 +4226,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // extension : `onMessage` n'entend qu'elle). Jamais d'onglet ouvert ensuite.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'authLogin') {
       if (!sender || !sender.tab) { sendResponse({ ok: false, error: 'Connexion refusée.' }); return true; }
-      authLogin(msg.email, msg.password).then(sendResponse, () => sendResponse({ ok: false, error: 'Réseau indisponible — réessaie.' }));
+      authLogin(msg.email, msg.password, msg.captcha).then(sendResponse, () => sendResponse({ ok: false, error: 'Réseau indisponible — réessaie.' }));
       return true;
     }
     // 5.330 : « Me connecter avec un code » (e-mail) dans la carte du logo.
     // Seulement depuis un onglet (un script de contenu de CETTE extension).
+    // 5.460 : la double vérification (TOTP) — le code de l'application, depuis le panneau ou la fenêtre.
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && (msg.action === 'authMfaVerif' || msg.action === 'authMfaEtat' || msg.action === 'authMfaAnnuler')) {
+      if (msg.from === 'vrm-badge' && (!sender || !sender.tab)) { sendResponse({ ok: false, error: 'Connexion refusée.' }); return true; }
+      const p = msg.action === 'authMfaVerif' ? authMfaVerif(msg.code) : msg.action === 'authMfaEtat' ? authMfaEtat() : authMfaAnnuler();
+      p.then(sendResponse, () => sendResponse({ ok: false, mfa: msg.action === 'authMfaVerif', error: 'Réseau indisponible — réessaie.' }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && (msg.action === 'authCodeDemande' || msg.action === 'authCodeVerif' || msg.action === 'authCodeEtat')) {
       if (!sender || !sender.tab) { sendResponse({ ok: false, error: 'Connexion refusée.' }); return true; }
-      const p = msg.action === 'authCodeDemande' ? authCodeDemande(msg.email)
+      const p = msg.action === 'authCodeDemande' ? authCodeDemande(msg.email, msg.captcha, msg.creer === true)
         : msg.action === 'authCodeVerif' ? authCodeVerif(msg.email, msg.code) : authCodeEtat();
       p.then(sendResponse, () => sendResponse({ ok: false, error: 'Réseau indisponible — réessaie.' }));
       return true;
@@ -4087,7 +4250,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // worker qui ouvre VRM après la connexion. La carte se referme dès que la
       // session change, AVANT d'avoir reçu cette réponse : elle n'ouvrait VRM
       // que 45 fois sur 50 (mesuré, 11 octobre).
-      authLogin(msg.email, msg.password).then((r) => {
+      authLogin(msg.email, msg.password, msg.captcha).then((r) => {
         if (r && r.ok && msg.ouvrir && sender && sender.tab) ouvrirVRMDepuis(sender.tab.url || '');
         sendResponse(r);
       });
@@ -4105,6 +4268,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
     }
     // 5.453 : « Me connecter » a réussi, ou « Ouvrir le panneau » touché ⇒ le panneau sur son accueil — seulement CONNECTÉE.
+    // 5.460.1 : la fenêtre d'avant ouverte dans un onglet alors qu'on n'est PAS connecté (ancien lien, menu d'une version
+    //    d'avant) ⇒ le panneau, sur l'onglet d'où l'on venait (`depuis`) ; elle se ferme ensuite. Seulement pas connecté.
+    if (msg && msg.from === 'cancale-popup' && msg.action === 'ouvrirPanneauConnexion') {
+      (async () => {
+        // Seulement la page de l'extension elle-même (jamais un script posé sur un site).
+        let page = ''; try { page = chrome.runtime.getURL('popup.html'); } catch (_) {}
+        if (!page || String((sender && sender.url) || '').split('?')[0] !== page) return { ok: false, code: 'origine' };
+        const s = await loadSession(); if (s && !s.mort && s.refresh_token) return { ok: false, code: 'connecte' };
+        let t = null; if (Number.isInteger(msg.tab) && msg.tab >= 0) { try { t = await chrome.tabs.get(msg.tab); } catch (_) { t = null; } }
+        return ouvrirPanneauConnexion(t);
+      })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     if (msg && msg.from === 'cancale-popup' && msg.action === 'ouvrirPanneauAccueil') {
       (async () => { const s = await loadSession(); if (!s || s.mort || !s.refresh_token) return { ok: false, code: 'pas-connecte' }; return ouvrirPanneauAccueil(Number.isInteger(msg.tab) ? msg.tab : null); })().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
@@ -27583,7 +27759,7 @@ async function etatSite(url,tabId) {
   if (plateforme === 'vinted' && site && site.id && vrm && vrm.connecte === true && site.choix !== 'non') site.favoris = await favorisPourCarte(String(site.id), true).catch(() => null);
   // 5.377 : le réglage « Dire ce que l'extension capte » (true · false · null = pas su).
   const capteCoupeEtat = await capteCoupe();
-  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: oauthFenetrePossible(), oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
+  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: false, oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
 }
 // ══ 5.376 — « PLUS SIMPLE POUR TOUT LE MONDE » : CE QUI MANQUE, EN UNE PHRASE ══
 // Julien : « que ce soit beaucoup mieux et beaucoup plus simple pour tout le
@@ -28702,11 +28878,11 @@ async function carteListes(msg, sender) {
 // et seulement pour l'onglet qui était parti.
 async function oauthRevenuPour(tabId) {
   let o = null; try { o = (await chrome.storage.local.get(OAUTH_ETAT))[OAUTH_ETAT] || null; } catch (_) { return null; }
-  if (!o || !o.memeOnglet || o.vu || (o.etat !== 'ok' && o.etat !== 'erreur')) return null;
+  if (!o || !o.memeOnglet || o.vu || (o.etat !== 'ok' && o.etat !== 'erreur' && o.etat !== 'mfa')) return null;   // 5.460 : « mfa » ⇒ la carte s'ouvre sur les 6 chiffres
   if (!(Date.now() - Number(o.at || 0) < 5 * 60000) || Date.now() < Number(o.at || 0)) return null;
   if (typeof o.tab === 'number' && typeof tabId === 'number' && o.tab !== tabId) return null;
   try { await chrome.storage.local.set({ [OAUTH_ETAT]: Object.assign({}, o, { vu: true }) }); } catch (_) { return null; }
-  return o.etat === 'ok' ? { etat: 'ok', email: String(o.email || ''), f: o.f, neuf: !!o.neuf } : { etat: 'erreur', message: String(o.message || ''), f: o.f };
+  return o.etat === 'ok' ? { etat: 'ok', email: String(o.email || ''), f: o.f, neuf: !!o.neuf } : { etat: 'erreur', message: String(o.message || ''), f: o.f, mfa: o.etat === 'mfa' };
 }
 
 // L'état que l'app interroge toutes les 20 s : ZÉRO requête Vinted (cookie,

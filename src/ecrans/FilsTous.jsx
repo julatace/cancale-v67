@@ -80,7 +80,9 @@ function useAutresSites() {
         envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true, raison: je[0].raison || '' } : { appris: false, raison: '' }) : null };
     }
     let vc = null;
-    if (Array.isArray(vf)) {
+    // (29 nov., finitions-29) La liste des conversations (`vc_messages`) ratée ⇒ Vestiaire « pas su », comme ses fils : avant,
+    // elle valait « {} » et Vestiaire se disait lu en perdant les conversations de la liste (§5 : « rien lu » ne vaut pas « rien »).
+    if (Array.isArray(vf) && Array.isArray(vm)) {
       const convs = Array.isArray(vm) && vm[0] && vm[0].conversations && typeof vm[0].conversations === 'object' ? vm[0].conversations : {};
       const liens = Array.isArray(vl) && vl[0] && vl[0].liens && typeof vl[0].liens === 'object' ? vl[0].liens : {};
       const fils = vf.map((x) => {

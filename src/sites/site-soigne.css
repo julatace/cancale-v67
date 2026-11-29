@@ -69,3 +69,15 @@
 @layer vrm-a11y {
   @media (pointer: coarse) { .vrm-tache[data-tache-site="ebay"] .vrm-tache-sous .vrm-seg-btn { height: 44px !important; min-height: 44px !important; } }
 }
+
+/* (29 nov., finitions-29) eBay · Retours et annulations : les demandes en rangées natives (src/ebayGestion.jsx, EbayRetours).
+   Les gestes en pied, alignés sur le texte, qui passent à la ligne ; le motif d'un refus en champ natif (44 au doigt). */
+@layer vrm-natif {
+  [data-ebay-retour] > .n-rangee-pied, [data-ebay-annulation] > .n-rangee-pied { justify-content: flex-start; }
+  .ss-ret-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .ss-ret-gestes-motif { flex-direction: column; align-items: stretch; flex: 1 1 100%; }
+  .ss-ret-motif { min-width: 0; }
+  .ss-ret-motif .n-champ-saisie { width: 100%; }
+  .ss-ret-issue, .ss-ret-etat { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
+  .ss-ret-issue[data-ss-issue="incertain"] { color: var(--n-ambre); }
+}

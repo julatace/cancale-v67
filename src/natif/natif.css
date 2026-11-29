@@ -1,12 +1,18 @@
 /* ══════════════════════════════════════════════════════════════════════════
    « VRM natif » — LES COMPOSANTS (19 nov. 2026, contrat : docs/design/NATIF.md)
    Classes `n-*`, une couche (`@layer vrm-natif`), que des jetons `--n-*`.
-   Aucun `!important`. Aucun `:has()`. Ombres : la feuille, et l'ombre très douce des cartes (--n-ombre-carte). Flou : la barre
-   de titre et la barre d'onglets seulement. Tailles (21 nov., style Vintex) : 10,5 (onglet) 12 13 14 15 22 30.
+   Aucun `:has()`. `!important` : seulement la liste close du banc natif-galerie (S), là où une règle d'avant hors couche
+   doit être battue (29 nov.). Ombres : des jetons (`--n-ombre*`, la feuille, les cartes très douces du 21 nov.) ou des
+   contours `0 0 0 Npx var(--n-…)`, jamais une valeur en dur. Dégradés : le reflet du squelette et le fond d'une vignette
+   (20 nov.) seulement. Flou : la barre de titre et la barre d'onglets seulement. Tailles (21 nov., style Vintex) : 10,5 (onglet) 12 13 14 15 22 30.
    Graisses : 400 600 700. Rayons : 8 10 12 14 et le rond.
    Les états « enfoncé » et « focus » ont un jumeau `[data-n-force]` : la galerie
    (outils/natif-galerie) les montre sans doigt ni clavier, avec les MÊMES déclarations.
    ══════════════════════════════════════════════════════════════════════════ */
+
+/* (29 nov., finitions-29) Les règles d'écran HORS couche (23 nov.) vivent à côté, telles quelles : même place dans la cascade. */
+@import './natif-hors-couche.css';
+
 @layer vrm-natif {
 
   /* ── outils ─────────────────────────────────────────────────────────────── */
@@ -287,7 +293,7 @@
   .n-rangee-valeur[data-n-forte] { font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-rangee-sous { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-rangee-sous[data-n-seul] { grid-column: 1 / -1; }
-  .n-rangee-sous[data-n-ton="ambre"] { color: var(--n-ambre); }
+  .n-rangee-sous[data-n-ton="ambre"] { color: var(--n-ambre); font-weight: 600; }   /* (29 nov.) « à faire » = l’encre franche + le GRAS (jetons, 23–24 nov.) : sans le gras, la nuit, la date ne se distinguait pas */
   .n-rangee-sous-texte { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-rangee-sous[data-n-raison] .n-rangee-sous-texte { white-space: normal; overflow-wrap: anywhere; }
   .n-rangee-sous-texte[data-n-lignes="2"] { white-space: normal; overflow-wrap: anywhere; }
@@ -311,7 +317,7 @@
   .n-rangee-case { position: relative; z-index: 1; flex: 0 0 48px; display: flex; align-items: center; justify-content: center; min-height: var(--n-cible); padding-inline-start: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .n-rangee-case[data-n-indisponible] { cursor: default; }
   .n-case { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid #C9CCD2; background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
+  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--n-bord-case); background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
   .n-case:checked + .n-case-dessin { background: var(--n-plein); border-color: var(--n-plein); color: var(--n-sur-plein); }
   .n-case:disabled + .n-case-dessin { border-style: dashed; opacity: .5; }
   .n-case:focus-visible + .n-case-dessin { outline: 2px solid var(--n-accent); outline-offset: 2px; }
@@ -339,7 +345,7 @@
   /* (20 nov., « corrige le défaut visuel ») La vignette : un fond NEUTRE doux (jamais un carré gris dur pendant que la photo
      arrive), un filet très fin, et la photo qui apparaît en fondu. */
   .n-vignette { display: block; flex: 0 0 auto; width: 56px; height: 56px; border-radius: var(--n-r-vignette); object-fit: cover;
-    background: linear-gradient(160deg, var(--n-sous, var(--n-carte-2)), var(--n-fond)); box-shadow: 0 0 0 1px rgb(0 0 0 / .04); }
+    background: linear-gradient(160deg, var(--n-sous, var(--n-carte-2)), var(--n-fond)); box-shadow: var(--n-contour-vignette); }
   img.n-vignette, .n-vignette-image > img { animation: n-vignette-fondu .28s ease-out both; }
   @keyframes n-vignette-fondu { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { img.n-vignette, .n-vignette-image > img { animation: none; } }
@@ -361,7 +367,7 @@
   }
   .n-interrupteur::after {
     content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--n-r-rond);
-    background: var(--n-pouce); box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform var(--n-duree) var(--n-courbe);
+    background: var(--n-pouce); box-shadow: var(--n-ombre-pouce); transition: transform var(--n-duree) var(--n-courbe);
   }
   .n-interrupteur::before { content: ""; position: absolute; inset: -12px -4px; }
   .n-interrupteur:checked { background: var(--n-plein); }
@@ -531,7 +537,7 @@
   .n-toast-message { flex: 1 1 auto; min-width: 0; padding: 8px 12px 8px 0; overflow-wrap: anywhere; }
   .n-toast-action {
     appearance: none; -webkit-appearance: none; flex: 0 0 auto; min-width: var(--n-cible); min-height: var(--n-cible); margin: 0; padding: 0 12px; border: 0;
-    border-radius: var(--n-r-bouton); background: rgb(128 128 128 / .22); color: var(--n-sur-inverse);   /* (22 nov.) une touche, plus un lien souligné */
+    border-radius: var(--n-r-bouton); background: var(--n-voile-touche); color: var(--n-sur-inverse);   /* (22 nov.) une touche, plus un lien souligné */
     font: var(--n-t-second-fort); letter-spacing: normal; text-decoration: none; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
@@ -571,7 +577,7 @@
      déjà par sa couleur et le fond de son icône), le libellé garde sa taille (10,5 px) et se serre d'un rien, le bouton
      perd ses 2 px de bord : il tient dans 64 px quelle que soit la police. */
   @media (max-width: 359px) { .n-onglet { padding: 0; } .n-onglet[aria-current="page"] { font-weight: 500; } .n-onglet-libelle { letter-spacing: -.3px; } }
-  .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10px/16px var(--n-police); box-shadow: 0 0 0 2px var(--n-carte); }
+  .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10.5px/16px var(--n-police); /* (29 nov.) 10 ⇒ 10,5 : l’échelle (NATIF.md §1) */ box-shadow: 0 0 0 2px var(--n-carte); }
 
   /* ── Avatar ─────────────────────────────────────────────────────────────── */
   .n-avatar {
@@ -806,18 +812,3 @@
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select { font-size: max(16px, 1em) !important; }
   }
 }
-
-/* (23 nov., robot chaque-bouton) Une section qu'un toucher « montre » alors qu'elle est déjà en vue (Achats · « À retirer »
-   à l'ordinateur) se signale un instant : un contour d'encre qui s'efface — jamais une couleur d'alerte. */
-[data-vrm-signale] { outline: 2px solid var(--n-encre, currentColor); outline-offset: 4px; border-radius: 12px; animation: vrm-signale 1.4s ease-out forwards; }
-@keyframes vrm-signale { 0%, 60% { outline-color: var(--n-encre, currentColor); } 100% { outline-color: transparent; } }
-@media (prefers-reduced-motion: reduce) { [data-vrm-signale] { animation: none; } }
-/* (23 nov.) Achats au téléphone : le menu « ⋯ » d'une rangée en feuille d'actions (rangées 48, icônes alignées). */
-.vrm-buy-menu-feuille { display: flex; flex-direction: column; padding: 0 0 8px; }
-.vrm-buy-menu-feuille > :is(button, a) { min-height: 48px !important; padding: 0 16px !important; font-weight: 500 !important; border-radius: 10px; }
-.vrm-buy-menu-feuille svg { width: 18px; height: 18px; flex: none; }
-/* (23 nov., revue UX #7) Achats au téléphone : des achats attendus à un point, rien à retirer ⇒ une ligne repliée. */
-.n-rp-compact { margin: 0 var(--n-marge, 16px) 8px; border: 1px solid var(--n-trait); border-radius: 12px; background: var(--n-carte); }
-.n-rp-compact-tete { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 14px; font: var(--n-t-corps-fort); color: var(--n-encre); cursor: pointer; }
-.n-rp-compact-tete::-webkit-details-marker { display: none; }
-.n-rp-compact[open] .n-rp-compact-tete { border-bottom: 1px solid var(--n-trait); }

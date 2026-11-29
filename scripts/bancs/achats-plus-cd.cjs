@@ -174,6 +174,13 @@ const verifier = async ({ pg }, shot, L) => {
   const lo = await pg.evaluate(() => { const g = document.querySelector('[data-achats-a-verifier]'); if (!g) return null; const w = window.innerWidth; const hors = [...g.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 1 || r.left < -1); }).length;
     const petits = [...g.querySelectorAll('a,button')].filter((e) => e.getBoundingClientRect().height < 44).length; const y = g.getBoundingClientRect().top; return { hors, petits, y }; });
   dit(!!lo && lo.hors === 0 && lo.petits === 0, `${L} : rien ne déborde, cibles ≥ 44 px`, JSON.stringify(lo));
+  // (29 nov., finitions-29) La date limite est un GESTE À FAIRE (« ambre » : depuis le 23–24 nov., l'encre FRANCHE + le gras, plus
+  // d'orange) : elle se DISTINGUE d'un sous-titre ordinaire — couleur différente du gris secondaire, OU graisse ≥ 600 —, la nuit
+  // comme le jour. Avant : la nuit, `--n-ambre` = l'encre du titre, en 400 : la date ne se voyait pas comme un geste.
+  const amb = await pg.evaluate(() => { const e = document.querySelector('[data-achat-a-verifier] .n-rangee-sous-texte'); const t = document.querySelector('[data-achat-a-verifier] .n-rangee-titre'); if (!e || !t) return null;
+    const p = document.createElement('span'); p.style.color = 'var(--n-encre-2)'; e.parentElement.append(p); const gris = getComputedStyle(p).color; p.remove();
+    const c = getComputedStyle(e); return { couleur: c.color, gris, titre: getComputedStyle(t).color, graisse: Number(c.fontWeight) }; });
+  dit(!!amb && amb.couleur !== amb.gris && (amb.couleur !== amb.titre || amb.graisse >= 600) && amb.graisse >= 600, `${L} : la date limite se voit comme un geste (encre franche ET gras), jour et nuit`, JSON.stringify(amb));
   await pg.evaluate(() => { const e = document.querySelector('[data-achats-a-verifier]'); if (e) e.scrollIntoView({ block: 'center' }); });
   await shot(pg, '1-a-verifier');
 };

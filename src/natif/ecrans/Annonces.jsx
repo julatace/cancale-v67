@@ -221,6 +221,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (21 nov., prio-recherche) « À republier » : un segment de plus quand l'écran donne la liste du jour (src/republierPriorite.js).
   // (22 nov., choix n° 35) « Photo en double » : un segment de plus SEULEMENT quand la règle en signale (ou qu'on y est).
   const avecPhoto = !!photoDouble && (photoDouble.n > 0 || filtre.etat === 'photodouble');
+  // (29 nov., finitions-29) L'écran d'un SITE (mesure, publication, brouillons…) : celui du filtre ; et quand UN SEUL site a des
+  // annonces (le vendeur Vestiaire seul n'a ni pastilles ni filtre à poser : il n'avait AUCUNE porte vers son écran), ce site.
+  const siteEcran = filtre.site !== 'tous' ? filtre.site : (Array.isArray(sites) && sites.length === 1 && sites[0] !== 'vinted' ? sites[0] : null);
   const ETATS_BASE = [...ETATS, ...(priorite ? ['arepublier'] : []), ...(avecPhoto ? ['photodouble'] : [])];
   const ETATS_VUS = nBloque || filtre.etat === 'bloque' ? [...ETATS_BASE, 'bloque'] : ETATS_BASE;
   const enPhoto = !!photoDouble && filtre.etat === 'photodouble';
@@ -318,7 +321,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       <>
         <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte || ''} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
           actions={actionsTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
-          onPublier={onPublier || null}
+          onPublier={onPublier || null} onEcranSite={onEcranSite}
           haut={<>{parMailHaut}{aReglerHaut}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}/>
         <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
         <FicheArticle liaison={liaison} a={articleOuvertT} ouverte={!!articleOuvertT} cote onRetour={() => setOuvert('')} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} onSaisir={saisir}
@@ -429,7 +432,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const barreHaut = (
     <div className="n-eg-recherche">
       <ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('egalite.chercher')} libelle={tr('egalite.chercherNom')}/>
-      {(actions.length || onPublier || (onEcranSite && filtre.site !== 'tous')) && !A && articles !== undefined ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/> : null}
+      {(actions.length || onPublier || (onEcranSite && siteEcran)) && !A && articles !== undefined ? <BoutonIcone libelle={tr('egalite.actions')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setMenuActions(true)} attrs={{ 'data-eg-actions': '' }}/> : null}
     </div>
   );
   // (24 nov., lot visuel-annonces) Le squelette a la FORME finale : l'intertitre d'un compte, puis la grille aux mêmes cases.
@@ -525,8 +528,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {onCompleter && !A ? <Groupe><Rangee icone={Icon ? <Icon name="link" size={22}/> : <Glyphe nom="link" taille={22}/>} titre={tr('la.serie.entreeAnnonces')} fin="chevron"
           onClick={() => { setMenuActions(false); onCompleter('relier-serie'); }} attrs={{ 'data-eg-serie-relier': '' }}/></Groupe> : null}
         {/* (20 nov., « téléphone bâclé ») Les outils propres d'un site vivent ICI, plus en bas de la liste. */}
-        {onEcranSite && filtre.site !== 'tous' ? <Groupe><Rangee titre={tr('egalite.ecranSite', { site: nomSite(filtre.site) })} sousTitre={tr('egalite.ecranSite.sous')} fin="chevron"
-          onClick={() => { setMenuActions(false); onEcranSite(filtre.site); }} attrs={{ 'data-eg-ecran-site': filtre.site }}/></Groupe> : null}
+        {onEcranSite && siteEcran ? <Groupe><Rangee titre={tr('egalite.ecranSite', { site: nomSite(siteEcran) })} sousTitre={tr('egalite.ecranSite.sous')} fin="chevron"
+          onClick={() => { setMenuActions(false); onEcranSite(siteEcran); }} attrs={{ 'data-eg-ecran-site': siteEcran }}/></Groupe> : null}
       </Feuille>
 
       <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
