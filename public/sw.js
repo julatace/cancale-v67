@@ -385,6 +385,23 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 //    et on met en cache au passage. On ne touche JAMAIS aux appels Supabase /
 //    Vinted / proxy (cross-origin) : ils passent directement au réseau, pour ne
 //    pas servir de données périmées.
+// (29 nov., banc offres-objectif) UNE RÉPONSE DE LA RÉSERVE SE REND RECOPIÉE. Mesuré (Chrome 149 et 158) : une réponse
+// tirée de la réserve (`cache.match`) et rendue telle quelle à `respondWith` garde son corps DANS la réserve ; qu'un
+// ramasse-miettes passe dans le service worker avant que la page l'ait lu, et la lecture échoue côté page — toutes
+// celles en vol d'un coup : « Failed to fetch dynamically imported module », l'écran (ou l'app entière, quand c'est
+// App ou la pilule de mise à jour) sur « Mettre à jour VRM » alors qu'aucune version n'est sortie, ou l'écran
+// d'ouverture qui ne part plus (index / react). Le module raté reste raté pour TOUTE la page (Chrome le garde) : la
+// relance de `chargerSur` n'y peut rien. Forcé (`--js-flags=--expose-gc`, un `gc()` après chaque réponse) : 8 pages
+// sur 14 tombaient ; avec la copie : 0 (docs/passation/2026-11-29-banc-offres-objectif.md). D'où : le corps est lu EN
+// ENTIER dans le service worker, puis rendu en mémoire. Une lecture qui échoue ⇒ null : l'appelant passe au réseau.
+async function copieSure(res) {
+  if (!res) return null;
+  try {
+    const corps = await res.arrayBuffer();
+    const h = new Headers(res.headers); h.delete('content-encoding'); h.delete('content-length');
+    return new Response(corps, { status: res.status, statusText: res.statusText, headers: h });
+  } catch (_) { return null; }
+}
 self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
@@ -429,7 +446,7 @@ self.addEventListener('fetch', event => {
         if (req.mode === 'navigate') return new Response('', { status: 404 });
         const c = await caches.open(CACHE_QR);
         const hit = await c.match(req);
-        if (hit) return hit;
+        if (hit) { const copie = await copieSure(hit); if (copie) return copie; }
         const demandeDeVrm = req.destination === 'image' || req.headers.get('x-vrm-hl-qr') === '1';
         const u = url.searchParams.get('u') || '';
         if (demandeDeVrm && /^https:\/\//i.test(u)) {
@@ -475,7 +492,7 @@ self.addEventListener('fetch', event => {
         // (rangée) ou 404. Une IMAGE reçoit la photo elle-même.
         const mise = req.headers.get('x-vrm-hl-photo') === '1';
         const hit = await c.match(cle);
-        if (hit) return mise ? new Response(null, { status: 204 }) : hit;
+        if (hit) { if (mise) return new Response(null, { status: 204 }); const copie = await copieSure(hit); if (copie) return copie; }
         if (mise || req.destination === 'image') {
           const res = await fetch(u, { mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
           let range = false;
@@ -561,10 +578,11 @@ self.addEventListener('fetch', event => {
       // Un rechargement demandé (`location.reload`, « Mettre à jour ») va au réseau.
       const voulueFraiche = req.cache === 'reload' || req.cache === 'no-cache' || req.cache === 'no-store';
       const gardee = voulueFraiche ? null : await coquilleComplete(cache);
-      if (gardee) {
+      const servie = gardee ? await copieSure(gardee.clone()) : null;
+      if (servie) {
         event.waitUntil(relireCoquille(req, cache).then(() => rechaufferPlusTard(cache)).catch(() => {}));
-        event.waitUntil(purgerAncienneVersion(gardee.clone()).catch(() => {}));
-        return gardee;
+        event.waitUntil(purgerAncienneVersion(gardee).catch(() => {}));
+        return servie;
       }
       try {
         const fresh = await fetch(req);
@@ -574,7 +592,7 @@ self.addEventListener('fetch', event => {
         }
         return fresh;
       } catch (_) {
-        const cached = (await cache.match('/')) || (await cache.match(req));
+        const cached = await copieSure((await cache.match('/')) || (await cache.match(req)));
         if (cached) return cached;
         // ⚠️⚠️ JAMAIS `Response.error()` SUR UNE NAVIGATION. Mesuré chez Julien :
         // sur Edge, ça affichait « impossible d'ouvrir cette page » de façon
@@ -609,7 +627,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const hit = await cache.match(url.pathname);
-      if (hit) return hit;
+      if (hit) { const copie = await copieSure(hit); if (copie) return copie; }
       try {
         const res = await fetch(req);
         if (res && res.status === 200 && res.type === 'basic' && !url.search) ranger(cache, url.pathname, res.clone()).catch(() => {});
@@ -630,7 +648,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req);
-    if (hit && immuable) return hit;
+    if (hit && immuable) { const copie = await copieSure(hit.clone()); if (copie) return copie; }
     try {
       const res = await fetch(req);
       // ⚠️ Une adresse AVEC paramètres n'entre pas dans le cache : la vérification
@@ -639,7 +657,7 @@ self.addEventListener('fetch', event => {
       if (res && res.status === 200 && res.type === 'basic' && !url.search) ranger(cache, req, res.clone()).catch(() => {});
       return res;
     } catch (_) {
-      return hit || Response.error();
+      return (await copieSure(hit)) || Response.error();
     }
   })());
 });
