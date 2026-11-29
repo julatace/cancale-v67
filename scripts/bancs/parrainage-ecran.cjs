@@ -26,7 +26,7 @@ const UID = '11111111-2222-3333-4444-555555555555';
 const SESSION_BANC = { access_token: 'jeton-de-banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: UID, email: 'vendeuse@exemple.test' } };
 const CODE = 'K7MQ4RZP', LIEN = 'https://vrm.center/r/' + CODE;
 const ABO = { ok: true, proprietaire: false, configure: true, modeTest: true, obligatoire: true, prix: { montant: 16.99, devise: 'eur', intervalle: 'month' }, prixConforme: true, statut: 'active', finPeriode: new Date(Date.now() + 20 * 864e5).toISOString(), annuleFinPeriode: false, peutGerer: true, actif: true, acces: true, lecture: true, lectureSeule: false, mentionsCompletes: true, essaiDispo: false, essaiJours: 7, prixAbonnement: { montant: 16.99, devise: 'eur', intervalle: 'month', texte: '16,99 € / mois' } };
-const REGLE = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 2000, delaiJours: 14 };
+const REGLE = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 5000, delaiJours: 14 };
 const mois = (k) => { const d = new Date(); const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - k, 15)); return t.toISOString().slice(0, 7); };
 const PAR_MOIS = Array.from({ length: 12 }, (_, i) => { const k = 11 - i; const c = [0, 0, 0, 0, 0, 0, 339, 339, 678, 1017, 1356, 877][i]; return { mois: mois(k), centimes: c, n: Math.round(c / 339) }; });
 const HISTO = [
@@ -36,7 +36,7 @@ const HISTO = [
   { filleul: 1, mois: mois(1), payeLe: mois(1) + '-03', dueLe: mois(1) + '-17', centimes: 399, brutCentimes: 399, reduit: false, etat: 'credite' },
   { filleul: 2, mois: mois(1), payeLe: mois(1) + '-08', dueLe: mois(1) + '-22', centimes: 339, brutCentimes: 339, reduit: false, etat: 'credite' },
 ];
-const CHIFFRES = { filleulsPayants: 3, filleulsAyantPaye: 4, moisCentimes: 877, totalCentimes: 5145, attenteCentimes: 478, crediteCentimes: 4667, aCrediterCentimes: 0, verseCentimes: 0, aVerserCentimes: 0, tropVerseCentimes: 0, seuilCentimes: 2000, virementPret: false, parMois: PAR_MOIS, historique: HISTO };
+const CHIFFRES = { filleulsPayants: 3, filleulsAyantPaye: 4, moisCentimes: 877, totalCentimes: 5145, attenteCentimes: 478, crediteCentimes: 4667, aCrediterCentimes: 0, verseCentimes: 0, aVerserCentimes: 0, tropVerseCentimes: 0, seuilCentimes: 5000, virementPret: false, parMois: PAR_MOIS, historique: HISTO };
 const pay = (le, paye, part, etat) => ({ payeLe: le, dueLe: le, payeCentimes: paye, partCentimes: part, etat, raison: null });
 const FILLEULS = [
   { rang: 1, nom: null, etat: 'paie', plan: 'solo', inscritLe: '2026-09-02', depuis: mois(2), jusquau: null, le: null, moisPayes: 3, gagneCentimes: 1017, prochainCentimes: 339, pourraitCentimes: null,
@@ -57,7 +57,7 @@ const PARRAIN = {
 };
 const VIDE = { ...PARRAIN, nom: null, suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { ...CHIFFRES, filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: PAR_MOIS.map((x) => ({ ...x, centimes: 0, n: 0 })), historique: [] } } };
 const FILLEUL = { ...VIDE, filleul: { parraine: true, moisOffert: false, paye: false, offertPar: 'Marc', attendVinted: false }, montrer: { montrer: false, nom: null } };
-const ADMIN = { ok: true, installe: true, totalCentimes: 4268, seuilCentimes: 2000,
+const ADMIN = { ok: true, installe: true, totalCentimes: 4268, seuilCentimes: 5000,
   tous: [{ parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', filleuls: 6, payants: 2, gagneCentimes: 2154 }, { parrain: 'aaaaaaaa-0000-4000-8000-000000000003', email: 'sam@exemple.test', nom: 'Sam', filleuls: 2, payants: 1, gagneCentimes: 678 }],
   parrains: [
   { parrain: 'aaaaaaaa-0000-4000-8000-000000000001', centimes: 2034, pret: true, depuis: '2026-10-31', gains: 6, email: 'camille@exemple.test', nom: 'Camille', iban: 'FR7630006000011234567890189', titulaire: 'Camille Martin' },
@@ -322,6 +322,16 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const t = vu ? await pg.innerText('[data-parrainage="ferme"]') : '';
         dit(vu && /Bientôt disponible/.test(t) && !/vrm_reglages/.test(t), `fermé (${s}) : « Bientôt disponible », aucun réglage technique montré au vendeur`, t.slice(0, 80));
         await capture(pg, `parrain-ferme-390-${s}`);
+        await ctx.close();
+      });
+      // (29 nov., Julien) Plus abonné : ses gains partent par virement (dès 50 €), dit, sans choix « crédit ».
+      await essaie('plus abonné ' + s, async () => {
+        const { ctx, pg } = await ouvrir(nav, { sombre, parrain: { ...PARRAIN, gains: { ...PARRAIN.gains, mode: 'virement', abonne: false, chiffres: { ...CHIFFRES, aVerserCentimes: 1017 } } } });
+        const vu = await attendre(pg, '[data-parrainage-plus-abonne]');
+        const r = await pg.evaluate(() => ({ t: (document.querySelector('[data-parrainage-plus-abonne]') || {}).innerText || '', seg: document.querySelectorAll('[data-parrainage-choix] [data-choix]').length, mode: (document.querySelector('[data-parrainage-choix]') || {}).getAttribute && document.querySelector('[data-parrainage-choix]').getAttribute('data-parrainage-choix') }));
+        dit(vu && /virement/.test(r.t) && /50,00/.test(r.t.replace(/\s/g, ' ')) && r.seg === 0 && r.mode === 'virement', `plus abonné (${s}) : « tes gains partent par virement, dès 50 € », aucun choix « crédit »`, JSON.stringify(r));
+        await pg.evaluate(() => { const e = document.querySelector('[data-parrainage-choix]'); if (e) e.scrollIntoView({ block: 'center' }); });
+        await capture(pg, `parrain-plus-abonne-390-${s}`, false);
         await ctx.close();
       });
       // (29 nov.) L'état RÉEL de la production : programme ouvert, 049 pas passée. Julien voit le geste ET sa conséquence.

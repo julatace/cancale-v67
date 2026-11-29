@@ -25,7 +25,7 @@ const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
 const jour = (iso) => (iso ? dateLoc(String(iso).slice(0, 10) + 'T12:00:00Z', { day: 'numeric', month: 'short' }) : '');
 const libelleMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'long', year: 'numeric' }) : '');
 const lettreMois = (m) => (/^\d{4}-\d{2}$/.test(String(m || '')) ? dateLoc(new Date(m + '-15T12:00:00Z'), { month: 'narrow' }) : '');
-const REGLE_DEFAUT = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 2000, delaiJours: 14 };
+const REGLE_DEFAUT = { pourcent: 20, remise: 10, joursOfferts: 7, seuilCentimes: 5000, delaiJours: 14 };
 const ETAT_CLE = { attente: 'attente', verification: 'verification', credite: 'credite', 'a-crediter': 'aCrediter', 'a-verser': 'aVerser', verse: 'verse', annule: 'annule' };
 const ETAT_FILLEUL = { inscrit: 'inscrit', paye: 'paye', 'attente-toi': 'paye', plafond: 'paye', offert: 'offert', refuse: 'refuse' };
 
@@ -349,7 +349,7 @@ export default function EcranParrainage({ fetcher = fetch }) {
     if (m === mode) return;
     setP((x) => ({ ...x, gains: { ...x.gains, mode: m } }));
     const j = await poster({ action: 'choix', mode: m });
-    if (j && j.ok) toast(tr('parrain.choix.fait')); else { toast(tr('parrain.erreur.ecriture')); lire(); }
+    if (j && j.ok) toast(tr('parrain.choix.fait')); else { toast(j && j.raison === 'pas-abonne' ? tr('parrain.choix.plusAbonneRefus') : tr('parrain.erreur.ecriture')); lire(); }
   };
   const parMois = c ? c.parMois : [];
   const choisie = moisChoisi >= 0 ? moisChoisi : parMois.length - 1;
@@ -424,9 +424,14 @@ export default function EcranParrainage({ fetcher = fetch }) {
         {g ? (
           <section className="vrm-pr-carte" data-parrainage-choix={mode}>
             <h2 className="vrm-pr-titre">{tr('parrain.choix.titre')}</h2>
-            <Segmente libelle={tr('parrain.choix.libelle')} valeur={mode} onChange={choisir}
-              options={[{ cle: 'credit', libelle: tr('parrain.choix.credit'), attrs: { 'data-choix': 'credit' } }, { cle: 'virement', libelle: tr('parrain.choix.virement'), attrs: { 'data-choix': 'virement' } }]}/>
-            <p className="vrm-pr-phrase">{mode === 'virement' ? tr('parrain.choix.virementPhrase', { seuil: eur(regle.seuilCentimes) }) : tr('parrain.choix.creditPhrase')}</p>
+            {/* (29 nov., Julien) Plus d'abonnement en cours : rien ne peut être crédité, ses gains partent par virement — dit, sans choix inutile. */}
+            {g.abonne === false
+              ? <p className="vrm-pr-phrase" data-parrainage-plus-abonne="">{tr('parrain.choix.plusAbonne', { seuil: eur(regle.seuilCentimes) })}</p>
+              : <>
+                <Segmente libelle={tr('parrain.choix.libelle')} valeur={mode} onChange={choisir}
+                  options={[{ cle: 'credit', libelle: tr('parrain.choix.credit'), attrs: { 'data-choix': 'credit' } }, { cle: 'virement', libelle: tr('parrain.choix.virement'), attrs: { 'data-choix': 'virement' } }]}/>
+                <p className="vrm-pr-phrase">{mode === 'virement' ? tr('parrain.choix.virementPhrase', { seuil: eur(regle.seuilCentimes) }) : tr('parrain.choix.creditPhrase')}</p>
+              </>}
             {mode === 'virement' ? (
               <Groupe>
                 <Rangee titre={tr('parrain.choix.pret')} valeur={eur(c.aVerserCentimes)} valeurForte={c.virementPret} attrs={{ 'data-parrainage-pret': c.virementPret ? '1' : '0' }}/>
