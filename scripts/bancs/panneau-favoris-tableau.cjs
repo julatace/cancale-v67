@@ -189,7 +189,7 @@ const lireF = (pg) => pg.evaluate(() => {
     envoyes: window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'lancer'),
   };
 });
-// ── V (5.462, Julien : « améliore le visuel et le côté pratique des favoris ») : ce que la liste MONTRE, jugé sur le rendu ──
+// ── V (5.465, Julien : « améliore le visuel et le côté pratique des favoris ») : ce que la liste MONTRE, jugé sur le rendu ──
 const lireV = (pg) => pg.evaluate(() => {
   const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
   // checkVisibility : un contenu de <details> fermé (content-visibility: hidden) n'est PAS visible, même s'il a une boîte.

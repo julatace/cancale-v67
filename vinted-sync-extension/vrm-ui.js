@@ -1544,7 +1544,7 @@
     f6_sur_7: { fr: 'Seulement au nom du compte ouvert dans l’onglet', en: 'Only on behalf of the account open in the tab', es: 'Solo en nombre de la cuenta abierta en la pestaña', it: 'Solo a nome dell’account aperto nella scheda', de: 'Nur im Namen des im Tab geöffneten Kontos' },
     f6_sur_8: { fr: 'Jamais deux fois la même personne pour le même article', en: 'Never twice the same person for the same item', es: 'Nunca dos veces la misma persona para el mismo artículo', it: 'Mai due volte la stessa persona per lo stesso articolo', de: 'Nie zweimal dieselbe Person für denselben Artikel' },
     f6_envoyer: { fr: 'Envoyer', en: 'Send', es: 'Enviar', it: 'Invia', de: 'Senden' },
-    // 5.462 — favoris : visuel et côté pratique (une phrase, « Pourquoi ? », offre en %, envoyés aujourd'hui, progression, qui part).
+    // 5.465 — favoris : visuel et côté pratique (une phrase, « Pourquoi ? », offre en %, envoyés aujourd'hui, progression, qui part).
     f6_phrase: { fr: 'Écris à ceux qui aiment tes articles', en: 'Message people who like your items', es: 'Escribe a quien le gustan tus artículos', it: 'Scrivi a chi ama i tuoi articoli', de: 'Schreib denen, die deine Artikel mögen' },
     f6_pourquoi: { fr: 'Pourquoi ?', en: 'Why?', es: '¿Por qué?', it: 'Perché?', de: 'Warum?' },
     f6_au_mini: { fr: 'prix mini', en: 'min. price', es: 'precio mín.', it: 'prezzo min.', de: 'Mindestpreis' },

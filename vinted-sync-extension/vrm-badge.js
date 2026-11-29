@@ -1803,7 +1803,7 @@ function vrmVerifVisible(sel) {
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
   @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion { transition: none; } }
   /* ══ fin 5.460 ══ */
-  /* ══ 5.462 — FAVORIS : le visuel et le côté pratique (Julien : « les boutons sont nuls », « rien de plus simple »,
+  /* ══ 5.465 — FAVORIS : le visuel et le côté pratique (Julien : « les boutons sont nuls », « rien de plus simple »,
      « on doit juste voir ce qui a été envoyé point barre ») ═══════════════════════════════════════════════════════════════
      Une liste : photo, personne, article, prix → offre (−% puis le prix qui part), l'état ; UNE action par rangée, à droite
      (« Envoyer ») ; une phrase en tête, le reste sous « Pourquoi ? » ; « Envoyés aujourd'hui » sous la liste ; la progression
@@ -1905,7 +1905,7 @@ function vrmVerifVisible(sel) {
     .carte[data-grand] .env6 .h6 { grid-row: 1 / span 2; }
     .carte[data-grand] .env6 .vig { grid-row: 1 / span 2; }
   }
-  /* ══ fin 5.462 ══ */
+  /* ══ fin 5.465 ══ */
 </style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
 <div class="question" role="dialog" aria-label="Confirmer le compte Vinted"></div>
@@ -2551,7 +2551,7 @@ function vrmVerifVisible(sel) {
         + `<li data-fav-r="taux" data-taux="${favEnv.taux == null ? '' : favEnv.taux}"><span>${esc(TU('e10_reduction'))}</span><b>${esc(t)}</b></li>`
         + `<li data-fav-r="message"${favEnv.texte != null ? ' data-fav-env-modifie' : ''}><span>${esc(TU('e10_message'))}</span><b>${esc(msgCourt)}</b></li>`
         + `<li data-fav-r="plafond"><span>${esc(TU('e10_r_rythme'))}</span><b>${esc(plus)}</b></li></ul>`
-        // 5.462 (Julien : « une seule confirmation qui dit exactement qui, quoi, quel prix ») : CHAQUE favori qui partira, sa
+        // 5.465 (Julien : « une seule confirmation qui dit exactement qui, quoi, quel prix ») : CHAQUE favori qui partira, sa
         //    photo, la personne, l'article, le prix et l'offre (la même ligne que l'étape Réduction, `envLigneOffre`, rien de neuf).
         + `<ul class="c6-l" data-fav-c6-liste="${n}" aria-label="${esc(TU('f6_qui_part'))}">${choisis.map((x) => { const L = envLigneOffre(x); return `<li data-fav-c6="${esc(x.id)}"${L.offre != null ? ` data-offre="${L.offre}"` : ''}>${photoFav(x.photo)}<span class="c6-m"><b>${esc(x.pseudo || TU('fl_acheteur'))}</b><small>${x.num ? U.etiquette(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</small></span><span class="c6-p">${L.px}</span></li>`; }).join('')}</ul>`
         + `<div class="vu-seg fl-rythme" role="group" aria-label="${esc(TU('f5_rythme'))}" data-fav-rythme="${esc(rythmeDe(m))}">${['normal', 'prudent'].map((r) => `<button type="button" data-fav-rythme-b="${r}" aria-pressed="${rythmeDe(m) === r ? 'true' : 'false'}">${esc(TU(r === 'prudent' ? 'fr_rythme_prudent' : 'fr_rythme_normal'))}</button>`).join('')}</div>`
@@ -2752,7 +2752,7 @@ function vrmVerifVisible(sel) {
   let favFiltre = 'tous', favCherche = '', favTri = { col: 'date', sens: -1 }, favFeuille = null, favRefus = null, favArret6 = false, dernierApercuFav = null;
   const DERNIER_CLE = 'vrmFavDernier';
   const COLS_F6 = ['prix', 'acheteur', 'date', 'etat'];
-  const W6F = { prix: '164px', acheteur: '140px', date: '108px', etat: '200px' };   // 5.462 : l'offre « −10 % offre 49,50 € » tient sur une ligne
+  const W6F = { prix: '164px', acheteur: '140px', date: '108px', etat: '200px' };   // 5.465 : l'offre « −10 % offre 49,50 € » tient sur une ligne
   const mot6 = (k, d) => { const v = TU(k); return v === k ? TU(d) : v; };
   const RAISON_F6 = { annonce_indisponible: 'vendu', article_vendu: 'vendu', conversation_deja_contactee: 'deja', conversation_existante: 'deja', offre_sous_plancher: 'sous_mini',
     conversation_refusee: 'conv', offre_prix_inconnu: 'offre_prix', texte_interdit: 'texte', texte_refuse: 'texte', vinted_robot: 'robot', vinted_frein: 'frein', pause_vinted: 'frein', offre_refusee: 'offre_refusee',
@@ -2846,7 +2846,7 @@ function vrmVerifVisible(sel) {
   function celluleF6(x, c, a, st, et) {
     if (c === 'prix') {
       const o = offreFav6(x, a);
-      // 5.462 (Julien : « améliore le visuel des favoris ») : l'offre se lit d'un coup d'œil — le % RÉEL de la réduction (calculé sur
+      // 5.465 (Julien : « améliore le visuel des favoris ») : l'offre se lit d'un coup d'œil — le % RÉEL de la réduction (calculé sur
       //    le prix montré, jamais deviné) puis le prix qui partira ; remontée au plancher ⇒ « prix mini » à côté. La règle est la même.
       const pc = o && !o.sans && Number(x.prix) > 0 ? Math.round(100 * (1 - Number(o.v) / Number(x.prix))) : null;
       const sous = !o ? '' : o.sans ? `<small class="of6" data-fav-offre6="sans">${esc(TU(o.sans))}</small>` : `<small class="of6" data-fav-offre6="${o.remontee ? 'remontee' : 'oui'}" data-offre="${o.v}"${pc != null ? ` data-pct="${pc}"` : ''}>${pc != null && pc > 0 ? `<span class="pc6">−${pc} %</span> ` : ''}<span class="ov6">${esc(TU('f6_offre', { p: eurosFav(o.v) }))}</span>${o.remontee ? ` <span class="mi6" title="${esc(TU('f6_offre_remontee', { p: eurosFav(o.v) }))}">${esc(TU('f6_au_mini'))}</span>` : ''}</small>`;
@@ -2863,7 +2863,7 @@ function vrmVerifVisible(sel) {
     //    lui seul — le même chemin, les mêmes gardes ; rien ne part sans « Confirmer l'envoi ».
     return `${etiquette5(et.k, et.t, et.ton === 'ambre' ? 'ambre' : et.ton === 'accent' ? 'accent' : '')}${det}${detOffre}${et.dans ? ` <small class="rs6" data-fav-prochain6>${esc(TU('f_prochain', { dans: '\u0000' })).replace('\u0000', `<span data-fav-dans="${Number(et.dans)}">${esc(dansFav(et.dans))}</span>`)}</small>` : ''}${et.raison ? `<small class="rs6${et.refus ? ' ambre6' : ''}" data-fav-raison6="${esc(et.k)}"${et.refus ? ' data-fav-refus6 role="alert"' : ''}>${esc(et.raison)}</small>` : ''}${tranche}`;
   }
-  // 5.462 (Julien : « les boutons sont nuls », « rien de plus simple ») : UNE action par rangée, dans SA colonne, à droite —
+  // 5.465 (Julien : « les boutons sont nuls », « rien de plus simple ») : UNE action par rangée, dans SA colonne, à droite —
   //    « Envoyer » (la même confirmation pour ce favori seul, rien ne part avant « Lancer ») ; « Reprendre et envoyer » après un
   //    « Tout arrêter ». Envoyé : une coche, rien à toucher. Le reste (vendu, en attente, à vérifier) : rien, l'état dit tout.
   //    Les conditions sont celles d'avant (5.459.3) : seule la PLACE du bouton change.
@@ -2880,7 +2880,7 @@ function vrmVerifVisible(sel) {
     stats: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
     reglages: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
   };
-  // 5.462 (Julien : « on doit juste voir ce qui a été envoyé point barre ») : « Envoyés aujourd'hui » — chaque favori dont le
+  // 5.465 (Julien : « on doit juste voir ce qui a été envoyé point barre ») : « Envoyés aujourd'hui » — chaque favori dont le
   //    registre écrit AU GESTE (`faits` du fond : message ou offre, avec l'heure) date d'aujourd'hui, du plus récent au plus
   //    ancien : heure, personne, article, offre. Rien de deviné : un favori sans trace au registre n'y est pas.
   function envoyesAujourdhui6(tous) {
@@ -2896,7 +2896,7 @@ function vrmVerifVisible(sel) {
     }
     return l.sort((y, z) => z.t - y.t);
   }
-  // 5.462 : pendant l'envoi, en une ligne, ce que la FILE du serveur dit (`file.jobs`, copiée par le fond) : ✓ envoyés · en cours ·
+  // 5.465 : pendant l'envoi, en une ligne, ce que la FILE du serveur dit (`file.jobs`, copiée par le fond) : ✓ envoyés · en cours ·
   //    à venir. Lu, jamais calculé autrement ; le prochain (heure au hasard) est dit par la ligne d'envoi au-dessus.
   function progres6(st) {
     if (!st || !st.actif || !Array.isArray(st.jobs) || !st.jobs.length) return '';
@@ -3033,7 +3033,7 @@ function vrmVerifVisible(sel) {
       + `<button type="button" class="vu-btn vu-sec reg6" data-fav6-reglages aria-haspopup="dialog" aria-label="${esc(TU('f6_reglages'))}">${IC6F.reglages}<span class="t6">${esc(TU('f6_reglages'))}</span></button></div>`;
     const total = Number(a.totalTous) || tous.length;
     const ligneN = `<div class="n6"><span data-fav6-n="${vus.length}">${esc(vus.length === 1 ? TU('f6_n1') : TU('f6_n', { n: vus.length.toLocaleString('fr-FR') }))}${total > tous.length ? ' · ' + esc(TU('fl_plus', { n: tous.length, total: total.toLocaleString('fr-FR') })) : ''}</span><span class="n6-d">${filtreAnnonce ? `<button type="button" class="vu-lien" data-fav6-annonce-tout>${esc(TU('fl_toutes'))}</button>` : ''}${cochablesVus.length ? `<button type="button" class="vu-lien tout6" data-fav-tout="${tout ? 'aucun' : 'tous'}">${esc(TU(tout ? 'fl_rien' : 'fl_tout'))}</button>` : ''}</span></div>`;
-    // 5.462 (Julien : « trop de texte », CLAUDE.md §7 : une phrase visible par bloc, le reste sous « Pourquoi ? ») : UNE phrase
+    // 5.465 (Julien : « trop de texte », CLAUDE.md §7 : une phrase visible par bloc, le reste sous « Pourquoi ? ») : UNE phrase
     //    (« Envoie un message à ceux qui aiment tes articles »), et sous « Pourquoi ? » tout ce qui était dit avant, mot pour mot :
     //    messages uniques, les protections, le dressing ancien, les favoris cachés. Le refus et l'erreur restent visibles.
     const pourquoi = `<details class="pq6" data-fav6-pourquoi><summary><span>${esc(TU('f6_phrase'))}</span><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c">`

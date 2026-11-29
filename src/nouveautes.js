@@ -30,7 +30,7 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (29 nov., ext. 5.462.0) docs/passation/2026-11-29-favoris-visuel.md : une action par favori, l'offre en %, envoyés aujourd'hui, qui reçoit quoi.
+  // (29 nov., ext. 5.465.0) docs/passation/2026-11-29-favoris-visuel.md : une action par favori, l'offre en %, envoyés aujourd'hui, qui reçoit quoi.
   { id: 'favoris-visuel', date: '2026-11-29', titre: 'Favoris : une liste claire, un bouton', phrase: 'Offre en %, « Envoyés aujourd’hui », et la confirmation dit qui reçoit quoi.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (29 nov., finitions-29) docs/passation/2026-11-29-finitions.md : « Préparer sur eBay » ouvre le formulaire ; ventes d'autres sites ouvrent leur fiche.
   { id: 'finitions-29', date: '2026-11-29', titre: 'Chaque vente s’ouvre, eBay se prépare', phrase: 'Toucher une vente eBay, Leboncoin ou Vestiaire ouvre sa fiche.', tab: 'ventes', pour: 'tous', mode: 'tous' },

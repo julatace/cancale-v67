@@ -1,4 +1,4 @@
-# 29 nov. — Favoris : le visuel et le côté pratique (ext. 5.462.0)
+# 29 nov. — Favoris : le visuel et le côté pratique (ext. 5.465.0)
 
 Branche `claude/favoris-visuel` (partie de `claude/ext-connexion-panneau`, 5.460.0). Données des bancs INVENTÉES.
 
@@ -57,4 +57,4 @@ l'onglet, « jamais deux fois la même personne pour le même article », « Env
 - Captures : `docs/design/avant-apres/favoris-*-{avant,apres}.png` (liste 1512 et 390 clair/sombre, confirmation 1512 et 390
   sombre, envoi 1512) et `favoris-envoyes-aujourdhui-390-apres.png`, `favoris-pourquoi-1512-sombre-apres.png`.
 
-Geste de Julien : installer **5.462.0**.
+Geste de Julien : installer **5.465.0**.
