@@ -115,11 +115,17 @@
     --n-duree: 250ms;
     --n-duree-lente: 300ms;
     --n-duree-appui: 80ms;
+
+    /* (29 nov., finitions-29) Les quatre couleurs que natif.css écrivait en dur (banc natif-galerie S) : mêmes valeurs. */
+    --n-bord-case: #C9CCD2;                          /* le contour d'une case à cocher vide */
+    --n-ombre-pouce: 0 1px 2px rgb(0 0 0 / .2);      /* le pouce de l'interrupteur */
+    --n-contour-vignette: 0 0 0 1px rgb(0 0 0 / .04);/* le filet très fin d'une vignette */
+    --n-voile-touche: rgb(128 128 128 / .22);        /* la touche « Annuler » du toast (sur l'encre) */
   }
 
   :root[data-theme="dark"] {
     --n-fond: #22262B;   /* (23 nov., Julien : « le gris de l'écran d'accueil ») l'aplat gris-ardoise de vrm.center (src/accueil/accueil.css, nuit) */
-    --n-fond-degrade: linear-gradient(180deg, #22262B 0%, #22262B 100%);
+    --n-fond-degrade: none;   /* (29 nov., finitions-29) l'aplat seul : le « dégradé » d'avant allait de #22262B à #22262B (même rendu) */
     --n-laterale: #2E3339;   /* (24 nov., #1320) la latérale la nuit : la carte, comme avant le gris clair (sinon elle héritait du gris clair, texte blanc illisible) */
     --n-carte: #2E3339;   /* un cran plus clair que le fond */
     --n-carte-2: #383E45;

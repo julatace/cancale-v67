@@ -30280,11 +30280,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // Sans geste visible (eBay, urgence, « Tout générer », lot) : le récapitulatif n'est que lu.
           // (5 nov., revue 2.21) Le réglage d'imprimante est dans Paramètres → Imprimante et bordereaux
           // (il était ici en double) : plus rien d'autre à montrer dans ce bloc.
-          const recapSansGeste = !(nEb>0) && !(uRecap.total && uRecap.total>=aPoster.length) && !(aGenItems.length>0) && !lot;
+          // (29 nov., finitions-29 — bug vu en capture) La ligne eBay de ce bloc est éteinte (`false && nEb>0` plus bas) : une vente
+          // eBay ne rend plus rien de VISIBLE ici. La compter comme un geste dessinait un cadre VIDE (bordure, 36 px) sous « À envoyer ».
+          const recapSansGeste = !(uRecap.total && uRecap.total>=aPoster.length) && !(aGenItems.length>0) && !lot;
           const recapVide = recapSansGeste;
           // (2 nov., colis clair) Le seul geste visible est « Tout générer (N) » : pas de
           // bloc gris autour d'un bouton seul (l'imprimante est cachée au téléphone).
-          const recapSeulBouton = !recapVide && !(nEb>0) && !(uRecap.total && uRecap.total>=aPoster.length) && !lot;
+          const recapSeulBouton = !recapVide && !(uRecap.total && uRecap.total>=aPoster.length) && !lot;
           return (
             <div data-colis-recap={tot} data-colis-recap-au-moins={autresPasLusRecap.length ? '1' : '0'} data-colis-recap-vinted={aPoster.length} data-colis-recap-ebay={colisEb === undefined ? 'encours' : colisEb === null ? 'passu' : String(nEb)} data-colis-recap-vide={recapVide ? '1' : '0'} data-colis-recap-sans-geste={recapSansGeste ? '1' : '0'} data-colis-recap-cadre={recapVide || recapSeulBouton ? '0' : '1'} className={'vrm-colis-recap' + (recapSeulBouton ? ' vrm-colis-recap-nu' : '')} style={recapVide
               // (2 nov.) Le texte du récapitulatif n'est plus que lu à l'écran (1er nov.) :

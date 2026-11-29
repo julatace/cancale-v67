@@ -17,6 +17,7 @@ export default {
   "tampons.statut.type": "Eigene Einstellung",
   "tampons.statut.auto": "Platz von VRM",
   "tampons.vignette.aria": "{nom}, {support}: Stempel einstellen",
+  "tampons.vignette.suite": ", {support}: Stempel einstellen",
   "tampons.dessin": "Wird gezeichnet…",
   "tampons.ko": "Vorschau nicht verfügbar",
   "tampons.contenu": "Was der Stempel schreibt",

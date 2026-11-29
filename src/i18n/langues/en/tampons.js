@@ -17,6 +17,7 @@ export default {
   "tampons.statut.type": "Own setting",
   "tampons.statut.auto": "VRM’s placement",
   "tampons.vignette.aria": "{nom}, {support}: adjust the stamps",
+  "tampons.vignette.suite": ", {support}: adjust the stamps",
   "tampons.dessin": "Drawing…",
   "tampons.ko": "Preview unavailable",
   "tampons.contenu": "What the stamp says",

@@ -44,6 +44,8 @@ const EXCEPTIONS = [
   ['src/natif/ecrans/Annonces.jsx', /className="n-ad-afaire n-ad-aregler"/, '« À régler » : UNE RANGÉE entière qui se touche (point ambre, chevron)'],
   ['src/natif/ecrans/AnnoncesTableau.jsx', /className="n-eg-cellule"/, 'une CELLULE du tableau (prix mini, achat) : elle se change en la touchant'],
   ['src/natif/ecrans/AnnoncesTableau.jsx', /className="n-tt-bouton" data-tt-automatisations/, 'un outil de la barre du TABLEAU DE TRAVAIL : même dessin que ses voisins (.n-tt-bouton, src/natif/tableau.css)'],
+  // (29 nov., finitions-29) « Tout l'écran eBay » à l'ordinateur : le voisin de « Publier un article » dans la même barre.
+  ['src/natif/ecrans/AnnoncesTableau.jsx', /className="n-tt-bouton" data-eg-ecran-site=/, 'un outil de la barre du TABLEAU DE TRAVAIL (l\'écran du site filtré) : même dessin que ses voisins (.n-tt-bouton)'],
   ['src/natif/ecrans/Aujourdhui.jsx', /className="n-ajout-carte"/, 'la CARTE vide « + Ajouter une carte » (mode Modifier) : une carte, pas un bouton'],
   ['src/natif/ecrans/Fiche.jsx', /className="nf-(prix|pastille|val-touche)"/, 'un FAIT de la fiche (prix, pastille, valeur) : il se change en le touchant (NATIF.md §3, `Faits`)'],
   ['src/natif/ecrans/Fiche.jsx', /className="nf-(photo|point|miniature)"/, 'la PHOTO de la fiche, ses points et miniatures : on touche l\'image'],
