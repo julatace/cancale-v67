@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., achats-plus) Le scan d'un colis Colissimo : DataMatrix et n° du bordereau enfin lus (docs/passation/2026-11-29-achats-plus.md).
+  { id: 'scan-colissimo', date: '2026-11-29', titre: 'Le scan reconnaît les colis Colissimo', phrase: 'Code 2D de l’étiquette et n° du bordereau lus, par identité.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus) Une pastille par endroit : Messages = l'écran ; la cloche ne recompte ni offres, ni colis.
+  { id: 'pastilles-sans-double', date: '2026-11-29', titre: 'Messages et cloche ne comptent plus deux fois', phrase: 'La cloche ne redit plus les offres ni les colis.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (29 nov., aujourdhui-leger) La carte des N° à écrire repliée en plaques : ✓ par N°, toucher une plaque déplie le détail.
   { id: 'aujourdhui-leger', date: '2026-11-29', titre: 'N° à écrire en plaques', phrase: 'Touche ✓ quand c’est écrit ; touche un N° pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (29 nov., boutons-donnees-2) Chaque bouton passé au banc (taille, contour, retour au toucher) ; fenêtres au clavier.
