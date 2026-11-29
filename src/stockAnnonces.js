@@ -30,6 +30,7 @@
 //    partie ou état non dit ⇒ nommé, « au moins ».
 
 import { etatAnnonceVcBrut, numVcAnnonce, vcVenteAnnulee } from '../api/_lib/vestiaire-regle.js';
+import { pointureLue } from './idees29/pointures.js';   // (29 nov., idees-29) la pointure LUE d'un champ (jamais du titre) : affichage et filtre seulement
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {
@@ -133,7 +134,8 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
       const id = String(it.id), f = fiches[id] || {};
       const numero = f.numero != null ? String(f.numero).trim() : '';
       parts.push({ id: 'v:' + id, cle: numero ? cle(numero) : '', numero, titre: String(it.title || f.title || ''), photo: it.photo || f.photo || null,
-        plat: 'vinted', compte: String(c.uid || ''), etat, pseudo: pseudoLu(c.pseudo), prix: prixLu(it.price), depuis: dateLue(it.createdTs != null ? it.createdTs : it.created_at_ts) });
+        plat: 'vinted', compte: String(c.uid || ''), etat, pseudo: pseudoLu(c.pseudo), prix: prixLu(it.price), depuis: dateLue(it.createdTs != null ? it.createdTs : it.created_at_ts),
+        taille: pointureLue(it.size) || pointureLue(f.size) || pointureLue(f.taille) });
     };
     arr(c.enLigne).forEach((it) => pousse(it, 'enligne'));
     arr(c.aConfirmer).forEach((it) => pousse(it, 'aconfirmer'));
@@ -213,6 +215,7 @@ export function annoncesActuelles({ vinted, numeros, ebay, lbc, vestiaire, vendu
       comptes: [...new Set(g.map((p) => p.compte).filter(Boolean))],
       etat, aussi: nums.filter((n) => cle(n) !== t.cle),
       sites: sitesDe(g),
+      taille: t.taille || (g.find((p) => p.taille) || {}).taille || '',
     });
     if (!t.cle) sansNumero.vinted += 1;
   }

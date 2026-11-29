@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., idees-29) docs/passation/2026-11-29-idees.md — calculette du prix mini, Stock par pointure, « sans photo » dans Compléter.
+  { id: 'prix-mini-calculette', date: '2026-11-29', titre: 'Prix mini : ton coût plus ta marge', phrase: 'Sur la fiche : payé, frais, ta marge ; un toucher le pose.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'stock-par-pointure', date: '2026-11-29', titre: 'Stock par pointure', phrase: 'Articles : une puce par pointure, son nombre ; un toucher filtre.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
+  { id: 'completer-photo', date: '2026-11-29', titre: 'À compléter : aussi les photos', phrase: 'N°, prix d’achat, photo manquants, remplis à la suite.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (29 nov., en-attente-2) En attente : où le publier, l'état sur chaque site, Vestiaire et le brouillon eBay.
   { id: 'en-attente-sites', date: '2026-11-29', titre: 'En attente : Vestiaire, eBay et chaque site', phrase: 'Choisis où publier ; l’article dit son état sur chaque site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., affiliation-29b, décisions de Julien) docs/passation/2026-11-29-affiliation.md

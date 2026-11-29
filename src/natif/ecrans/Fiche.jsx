@@ -21,7 +21,9 @@ import React from 'react';
 import { PagePoussee, Groupe, Rangee, Plaque, Bouton, Feuille, Photos, Herite, Glyphe, useOrdinateur } from '../index.js';
 import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
-import '../encre-tableaux.css';   // (22 nov. soir) la fiche au prix énorme
+import '../encre-tableaux.css';
+import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
+import '../../idees29/idees29.css';   // (22 nov. soir) la fiche au prix énorme
 
 const HISTOIRE_REPLIEE = 3;
 // (23 nov., revue UX #11) Le prix d'achat et le prix mini ne sont plus des puces noyées à côté du prix : deux VRAIES lignes en tête
@@ -42,7 +44,7 @@ function Champ({ libelle, depart, onValider, onFin }) {
     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); finir(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finir(false); } }}/>;
 }
 
-export default function Fiche({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition,
+export default function Fiche({ article: A, numero = '', sans = null, titreBarre = '', libelleRetour = '', onRetour, attrs = null, textes: T, rendre, portes = {}, edition = null, setEdition, calculMini = null,
   contexteBarre = '', publierSur = null, plein = null, proposition = null, ligneAction = null, gestes = [], rares = [], histoire = null, achatRelie = null, blocs = {}, sansNumero = '', suiteEtat = null }) {
   const ordi = useOrdinateur();
   const [grand, setGrand] = React.useState(null);        // l'indice de la photo montrée en plein écran
@@ -197,6 +199,18 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
                 </div>;
               })}
             </dl>
+            {/* (29 nov., idees-29) LA CALCULETTE DU PRIX MINI (rangée par FichePaire.jsx, sa règle dans src/idees29/) : prix payé (lu)
+                + frais connus + SA marge ⇒ un prix mini proposé, posé sur SON toucher ; absente dès qu'un prix mini est posé. */}
+            {calculMini && edition !== 'mini' ? <div className="i29-calc" data-i29-calc={String(calculMini.cents)} data-i29-marge={calculMini.marge}>
+              <div className="i29-calc-ligne">
+                <span className="i29-calc-somme" data-i29-somme="">{calculMini.somme}{' = '}<b>{calculMini.prix}</b></span>
+                <Bouton variante="teinte" onClick={calculMini.onPoser} attrs={{ 'data-i29-poser': String(calculMini.cents) }}>{calculMini.libPoser}</Bouton>
+              </div>
+              <div className="i29-puces" role="toolbar" aria-label={calculMini.libMarge}>
+                {calculMini.marges.map((x) => <Puce key={x.cle} className="i29-puce" presse={x.choisi} onClick={() => { if (!x.choisi) calculMini.onMarge(x.cle); }} attrs={{ 'data-i29-marge-choix': x.cle, 'aria-label': calculMini.libMarge + ' ' + x.lib }}>
+                  <span className="i29-pilule">{x.lib}</span></Puce>)}
+              </div>
+            </div> : null}
           </section> : null}
           {proposition ? <Groupe titre={T.achatPropose} attrs={{ 'data-fd-action-contexte': '' }}>
             <Rangee vignette={rendre.vignette(proposition.photo)} titre={proposition.titre} lignes={2} sousTitre={proposition.sous} attrs={proposition.attrs}/>
