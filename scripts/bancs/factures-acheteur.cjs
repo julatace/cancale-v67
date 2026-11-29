@@ -193,7 +193,8 @@ const mesure = (pg) => pg.evaluate(() => {
         const pg = o2.pg;
         // « Ma facture » : le menu « … » de l'écran Factures, puis « Ma facture ».
         const plus = pg.locator('[data-fac-plus]:visible');
-        if (await plus.count()) { await plus.first().click({ timeout: 8000 }); await pg.locator('[data-fac-menu-geste="fiche"]').first().click({ timeout: 8000 }); }
+        const toucher = async (l) => { await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 4000 }).catch(() => l.evaluate((x) => x.click())); };
+        if (await plus.count()) { await toucher(plus.first()); await pg.locator('[data-fac-menu-geste="fiche"]').first().waitFor({ timeout: 6000 }); await toucher(pg.locator('[data-fac-menu-geste="fiche"]').first()); await pg.waitForTimeout(600); }
         else { const b = pg.locator('button:visible', { hasText: /^\s*Ma facture\s*$/ }).first(); await b.scrollIntoViewIfNeeded(); await b.click({ timeout: 4000 }).catch(() => b.evaluate((x) => x.click())); }
         const s = pg.locator('[data-fp-champ="messageConv"]').first();
         await s.waitFor({ timeout: 15000 }); await s.scrollIntoViewIfNeeded();
