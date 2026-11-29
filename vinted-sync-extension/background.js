@@ -19292,6 +19292,9 @@ async function reprendreParFormulaire(msg, acc, vb0) {
 async function relancerRepub(msg, vb) {
   const uid = String(msg.uid), id = String(msg.id);
   await leverVerrouRecreer(id); await leverVerrouRecreer('r' + id);
+  // Interrompue AVANT tout geste (« enregistre », rien en vol — prouvé par l'état) : notée « intacte », sinon la garde
+  // « en cours depuis moins de 30 min » de `recreerVinted` la croirait encore en route.
+  { const ev = vb ? etatRepub(vb) : null; if (ev && ev.etat === 'arretee' && !ev.bloque) await majVersBrouillon(uid, id, { etat: 'fait', intacte: true, cause: vb.cause || 'interrompue', envoi: null }); }
   noterDiag('reprise_relance');
   const r = await recreerVinted({ uid, id, confirme: true, num: msg.num || (vb && vb.num) || undefined, reglages: msg.reglages || (vb && vb.reglages) || undefined,
     ...(msg.plancher != null ? { plancher: msg.plancher } : {}), ...(msg.reponses ? { reponses: msg.reponses } : {}), ...(vb && vb.publier === false ? { versBrouillon: true } : {}),
