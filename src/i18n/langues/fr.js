@@ -132,7 +132,8 @@ import ecran_journee_verre from './fr/journee-verre.js';   // (15 nov.) Ma journ
 import ecran_arrivee from './fr/arrivee.js';   // (15 nov.) atelier d'arrivée, historique, taille du texte
 import ecran_stock_rangement from './fr/stockRangement.js';
 import ecran_arrivee_scan from './fr/arriveeScan.js';
-import ecran_ce_matin from './fr/ceMatin.js';   // (27 nov., lot scan-ce-matin)
+import ecran_ce_matin from './fr/ceMatin.js';
+import ecran_achats_plus from './fr/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './fr/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './fr/prioRecherche.js';   // (21 nov., lot prio-recherche)
 import ecran_roles_comptes from './fr/rolesComptes.js';   // (20 nov., lot bleam-suite)   // (20 nov., lot arrivee-scan)
@@ -2499,6 +2500,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,
   ...ecran_roles_comptes,

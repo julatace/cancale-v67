@@ -1,6 +1,8 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
-import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
+import { ModaleAccessible } from '../natif/modaleAccessible.js';
+import AchatsAVerifier from '../natif/AchatsAVerifier.jsx';   // (29 nov., lot achats-plus) « À vérifier avant la date limite »
+import { achatsAVerifier, livraisonsDeLignes, SELECT_SUIVIS_VINTED } from '../achatsAVerifier.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import { signalDelai } from '../compatSafari.js';
 import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
@@ -8681,6 +8683,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const buysBase = useMemo(() => { const l = avecRemboursements((buys.items || []).filter(o => !acctOffOf(o)), { remb: rembAchatsParTx, txn: etatTxn, montantDe: montantCommandeLu }); publierRemboursements(l); return l; },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [buys.items, hiddenAccts, blockedAccts, rembAchatsParTx, vMemTxn]);
+  // (29 nov., lot achats-plus) « À VÉRIFIER AVANT LA DATE LIMITE » : les achats LIVRÉS (prouvé par SON suivi Vinted,
+  // `harvest_{uid}_suivi_{tx}`, étape « delivered ») dont les 48 h pour signaler un problème courent (src/achatsAVerifier.js,
+  // mesuré). Lu une fois sur Achats (scalaires : le nom de la ligne et la dernière étape) ; pas lu ⇒ rien n'est montré.
+  const [livraisonsAchats, setLivraisonsAchats] = useState(undefined);
+  useEffect(() => { if (only !== 'achats') return undefined; let mort = false;
+    lireTout(SELECT_SUIVIS_VINTED, { strict: true }).then((r) => { if (!mort) setLivraisonsAchats(livraisonsDeLignes(r)); }).catch(() => { if (!mort) setLivraisonsAchats(null); });
+    return () => { mort = true; }; }, [only]);
+  const aVerifierRes = useMemo(() => (only === 'achats' && Array.isArray(buys.items) && livraisonsAchats instanceof Map
+    ? achatsAVerifier({ achats: buysBase, livraisons: livraisonsAchats, maintenant: Date.now() }) : null), [only, buys.items, buysBase, livraisonsAchats]);
   // (25 nov., filtre par plateforme d'Achats) La liste des achats Vinted publie SON nombre (src/achats/nombresAchatsSites.js) :
   // lue ⇒ ses achats ; en cours ou ratée ⇒ rien (« pas su » n'est jamais « 0 »).
   const publieAchatsV = only === 'achats' && vueAchats === 'achats';
@@ -27240,6 +27251,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             dans ce menu sur téléphone). Le compte se nomme UNE fois en tête
             quand toute la liste est sur le même (§7) ; sur chaque ligne sinon. */}
         {/* (21 nov., lot fiche-sites) « N achats arrivés sans vente » : la série achat après achat (plusieurs seulement). */}
+        {!modeRetraits && only === 'achats' && aVerifierRes && aVerifierRes.liste.length ? <AchatsAVerifier liste={aVerifierRes.liste} photo={(o) => orderPhoto(o) || ''}/> : null}
         {!modeRetraits && only === 'achats' && Array.isArray(buys.items) && (()=>{ const n = (buysBase || []).filter(achatLibreSerie).length; if (n < 2) return null;
           return <button type="button" className="vrm-achats-serie" data-achats-serie={n} onClick={lancerSerieAchats}
             style={{display:'flex',alignItems:'center',gap:12,width:'100%',minHeight:56,margin:'0 0 10px',padding:'8px 14px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card,color:C.text,textAlign:'left',cursor:'pointer',fontFamily:'inherit',boxSizing:'border-box'}}>

@@ -87,5 +87,45 @@ fusion de `claude/achats-suivi` (tableau Achats, autre agent), pour ne pas se ma
 - Banc `scan-colissimo` H (390 sombre : bulle « 3 », la vieille et la lue écartées) et I (1512 clair, Argent : cloche
   « 2 », sans les 3 offres, ni les colis, ni le bordereau, ni le vieux rappel).
 
+## C. Achats à vérifier avant la date limite (après la fusion d'achats-suivi)
+
+### MESURÉ (lecture seule)
+- La DURÉE : les 95 e-mails « … - Confirmation requise » disent « Tu as jusqu'au JJ mmm HH:MM pour signaler un problème » ;
+  l'heure dite = l'heure de réception de l'e-mail + **48 h** (à 1–3 min près, 95 sur 95). Ces e-mails ne portent AUCUNE
+  identité de l'achat (ni n°, ni lien) : ils ne relient rien.
+- Aucun champ « fin du délai » dans la transaction ni dans le suivi. L'INSTANT de livraison, par identité : le suivi Vinted
+  de l'achat (`harvest_{uid}_suivi_{tx}`, dernière étape `{ code: 'delivered', at }`). 9 achats ont cette étape ; 1 dont le
+  délai court aujourd'hui.
+
+### Ce qui change
+- `src/achatsAVerifier.js` (règle pure) : livré prouvé + 48 h, ni finalisé ni annulé, délai pas passé ; le plus proche
+  d'abord ; « Commande livrée » sans instant lu ⇒ à part, jamais une date inventée (pas montré : la liste des achats est figée
+  depuis le 23 nov., voir A). Aucun achat non livré (« jamais arrivé » refusé le 11 oct.).
+- `src/natif/AchatsAVerifier.jsx` : en tête d'Achats (téléphone et ordinateur), un groupe natif, la date en ambre (ton de la
+  rangée), « Signaler un problème » = un LIEN vers la conversation Vinted de CET achat (aucune écriture). Rien à vérifier ⇒
+  rien. Lecture : `id=like.harvest_%_suivi_%` en scalaires (nom de la ligne, `dernier->>code`, `dernier->>at`).
+
+## D. Justificatifs d'achat du mois
+
+### MESURÉ
+- Les reçus d'achat Vinted sont des e-mails (`email_achat_*`, texte, montant payé, **aucun PDF joint**) ; reçus reliés par
+  leur n° : octobre 78 sur 94 achats, novembre 59 sur 60 ; août–septembre : aucun.
+
+### Ce qui change
+- `src/justificatifsAchat.js` : les achats Vinted du mois (heure de Paris ; remboursés/annulés exclus ; comptes écartés et
+  reçus « déliés » par lui exclus), chacun avec SON reçu par SON n° (`indexRecusParTransaction`) ; couverture « N reçus sur
+  M achats », chaque manque nommé (titre + n°). Le PDF (pdf-lib, à la demande) : une couverture (qui achète, N sur M, total
+  payé « au moins » si incomplet, la liste des manques) puis une page par achat (date, n°, vendeur, compte, montant payé du
+  reçu sinon de la commande, détail du reçu, la source dite) ; chaque page dit QUI achète et que ce n'est PAS la facture de
+  Vinted.
+- Argent → Déclarer → « Pour mon comptable » → période « mois » : « Justificatifs d'achat du mois », bouton secondaire
+  « PDF des justificatifs » (le zip reste le seul bouton plein). Lecture seule ; sans abonnement, l'aperçu arrête le clic.
+
+### Preuves C+D
+- `node scripts/audit-achats-verifier-justificatifs.cjs` : 19 verts ; `origin/main` : 19 rouges ; `--prouve` 7/7.
+- Banc `scripts/bancs/achats-plus-cd.cjs` (BANC_PORT 4743) : J 390 clair / K 1512 sombre « 48 reçus sur 53 achats », manque
+  nommé, PDF de 54 pages relu par pdf-lib ; L 390 sombre / M 1512 clair « À vérifier » = les deux livrés dont le délai court
+  (le plus proche d'abord), lien Vinted de CET achat, cibles ≥ 44 px. 16 verts ; 12 rouges sur le build de main d'avant.
+
 ## Gestes de Julien
 Aucun. (L'extension : voir « MESURÉ, côté EXTENSION » — à reprendre par l'agent qui la tient.)
