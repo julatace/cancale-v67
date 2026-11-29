@@ -14358,9 +14358,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (29 nov., vitesse-4) Ma journée EN LECTURE (des comptes, aucune liste encore : `loading` de Ma journée, la même règle) :
   // derrière sa copie, l'écran vrai ne prend pas sa place dans cet état (src/AttenteEcran.jsx, `useLectureEcran`).
   const chargementJournee = curSub==='journee' && accounts.length>0 && sales.items===null && buys.items===null && listings.items===null && convs.items===null;
-  // « À faire » pas encore rangé par la coque (`alertesLues`) : ses lignes de chargement — la copie reste aussi (la section
-  // vient d'un morceau chargé à part : sa place peut manquer à l'instant où l'écran se croit rempli).
-  useLectureEcran(chargementJournee || (curSub==='journee' && !alertesLues));
+  useLectureEcran(chargementJournee);
   // Colis : les bordereaux (captés et reçus par e-mail) lus, ou leur lecture ratée.
   useEssentiel(curSub==='bordereaux' ? 'bordereaux' : null, ((labelsPrets && (emailBords !== null || emailBordsKO)) || (accountsReady && !accounts.length) || baseKO) ? true : undefined);
   // (6 nov.) Les chiffres que CET écran publie (§11) : tant qu'il les prépare, une carte

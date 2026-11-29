@@ -14,7 +14,8 @@
 //    C. un écran qui se dit EN LECTURE (`useLectureEcran`) ne prend pas la place de sa copie ; sa lecture finie, il la prend ;
 //       sans copie, la lecture ne retient rien ;
 //    D. (source) Ma journée cachée se recalcule quand « À faire » est rangé et quand elle sort de sa lecture (clé du gel),
-//       et se dit en lecture tant que « À faire » ne l'est pas.
+//       et se dit en lecture pendant sa lecture (`chargementJournee`, la règle de son `loading`) ;
+//    E. (source) un morceau d'écran encore en route (`MorceauAttente`, son squelette `.vrm-skeleton`) dit l'écran en lecture.
 //  `node scripts/audit-attente-copie.cjs` · `--mutation` (chaque règle affaiblie doit rougir).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -25,9 +26,11 @@ const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`\\])\/\/[^\n]*/g, (m, a) => a + ' '.repeat(m.length - a.length));
 
 // D. La source de Ma journée (la règle, commentaires retirés).
-function regleSource(compta) {
+function regleSource(compta, app) {
   const s = sansCommentaires(compta);
   const def = [];
+  const morceau = /function MorceauAttente\(\{ feuille = false \}\) \{([\s\S]*?)\n\}/.exec(sansCommentaires(app));
+  if (!morceau || !/useLectureEcran\(!feuille\);/.test(morceau[1])) def.push('E un morceau d\'écran encore en route (MorceauAttente) ne dit pas l\'écran en lecture : derrière sa copie, son squelette prendrait sa place');
   const gel = /if \(!ecranMontre && g && ([^\n]*?)\) return g\.el;/.exec(s);
   if (!gel) def.push('D le gel de Ma journée est introuvable');
   else {
@@ -35,7 +38,7 @@ function regleSource(compta) {
     if (!/g\.chargement === chargementJournee/.test(gel[1])) def.push('D le gel de Ma journée ne se recalcule pas à la fin de sa lecture');
   }
   if (!/gelJournee\.current = ecranMontre \? null : \{[^}]*alertesLues[^}]*chargement: chargementJournee/.test(s)) def.push('D le gel ne retient pas alertesLues / chargement');
-  if (!/useLectureEcran\(chargementJournee \|\| \(curSub==='journee' && !alertesLues\)\)/.test(s)) def.push('D Ma journée ne se dit pas en lecture tant que « À faire » n\'est pas rangé');
+  if (!/useLectureEcran\(chargementJournee\);/.test(s)) def.push('D Ma journée ne se dit pas en lecture pendant sa lecture (`chargementJournee`)');
   if (!/const chargementJournee = curSub==='journee' && accounts\.length>0 && sales\.items===null && buys\.items===null && listings\.items===null && convs\.items===null;/.test(s)) def.push('D `chargementJournee` n\'est plus la règle de `loading` de Ma journée');
   if (!/const loading = accounts\.length>0 && sales\.items===null && buys\.items===null && listings\.items===null && convs\.items===null;/.test(s)) def.push('D `loading` de Ma journée a changé : `chargementJournee` doit suivre');
   return def;
@@ -141,15 +144,16 @@ const MUTATIONS = [
   ['C la lecture ne retient plus', 'src/AttenteEcran.jsx', (s) => s.replace('const retenuParLecture = () => avecInstantaneRef.current && lectures.current.size > 0;', 'const retenuParLecture = () => false;')],
   ['C la lecture retient aussi sans copie', 'src/AttenteEcran.jsx', (s) => s.replace('const retenuParLecture = () => avecInstantaneRef.current && lectures.current.size > 0;', 'const retenuParLecture = () => lectures.current.size > 0;')],
   ['D gel sans alertesLues', 'src/ecrans/Comptabilite.jsx', (s) => s.replace(' && g.alertesLues === alertesLues', '')],
-  ['D Ma journée ne se dit plus en lecture', 'src/ecrans/Comptabilite.jsx', (s) => s.replace("useLectureEcran(chargementJournee || (curSub==='journee' && !alertesLues));", 'useLectureEcran(false);')],
+  ['D Ma journée ne se dit plus en lecture', 'src/ecrans/Comptabilite.jsx', (s) => s.replace('useLectureEcran(chargementJournee);', 'useLectureEcran(false);')],
+  ['E un morceau en route ne se dit plus en lecture', 'src/App.jsx', (s) => s.replace('  useLectureEcran(!feuille);\n', '')],
 ];
 
 async function juger(srcs) {
-  return [...regleSource(srcs['src/ecrans/Comptabilite.jsx']), ...(await executer(srcs['src/AttenteEcran.jsx']))];
+  return [...regleSource(srcs['src/ecrans/Comptabilite.jsx'], srcs['src/App.jsx']), ...(await executer(srcs['src/AttenteEcran.jsx']))];
 }
 
 (async () => {
-  const srcs = { 'src/AttenteEcran.jsx': lire('src/AttenteEcran.jsx'), 'src/ecrans/Comptabilite.jsx': lire('src/ecrans/Comptabilite.jsx') };
+  const srcs = { 'src/AttenteEcran.jsx': lire('src/AttenteEcran.jsx'), 'src/ecrans/Comptabilite.jsx': lire('src/ecrans/Comptabilite.jsx'), 'src/App.jsx': lire('src/App.jsx') };
   if (process.argv.includes('--mutation')) {
     let ok = true;
     for (const [nom, f, m] of MUTATIONS) {
