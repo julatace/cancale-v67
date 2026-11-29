@@ -188,3 +188,39 @@ export function venteFacture(v, acheteur, designation) {
     plateforme: PLATEFORMES[v.plateforme].l,
   };
 }
+
+// ── (29 nov., lot factures-acheteur-2) L'ACHETEUR RECOPIÉ, PLUS SIMPLE ──────────────────────────────────────
+// UN champ « Nom et adresse » : la 1re ligne est le nom, la suite l'adresse (comme sur le bordereau). Mémorisé PAR
+// ACHETEUR, identifié par SON identifiant sur la plateforme — jamais par un nom, un titre ou une ressemblance (§5).
+// Mesuré (29 nov., vraie base, clés seulement) : `lbc_ventes` (16 ventes) et `vc_ventes` (3) ne portent AUCUN
+// identifiant d'acheteur ⇒ rien n'est mémorisé pour eux aujourd'hui (dit à l'écran) ; eBay : `buyer.username` de la
+// commande. Une forme future (`buyerId`, `idClient`) est lue si l'extension la range un jour.
+// ⚠️ Aucune règle fiscale décidée ici : sans nom ET adresse, pas de facture (jamais « Client Leboncoin »).
+export const ID_MEMO_ACHETEURS = 'vrm_facture_acheteurs';
+export const MEMO_ACHETEURS_MAX = 300;
+const RE_ID_ACH = /^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$/;
+export function idAcheteurPlateforme(plateforme, brut) {
+  const b = brut && typeof brut === 'object' ? brut : null;
+  if (!b) return '';
+  let id = '';
+  if (plateforme === 'ebay') id = b.buyer && typeof b.buyer === 'object' ? txt(b.buyer.username) : '';
+  else if (plateforme === 'leboncoin') id = txt(b.buyerId != null ? b.buyerId : b.buyer && typeof b.buyer === 'object' ? b.buyer.id : '');
+  else if (plateforme === 'vestiaire') id = txt(b.idClient != null ? b.idClient : b.buyerId);
+  return id && RE_ID_ACH.test(id) && PLATEFORMES[plateforme] ? `${plateforme}:${id}` : '';
+}
+export function separerNomAdresse(bloc) {
+  const l = String(bloc == null ? '' : bloc).split(/\r?\n/).map(txt).filter(Boolean);
+  return { nom: l[0] || '', adresse: l.slice(1).join('\n') };
+}
+export const joindreNomAdresse = (a) => [txt(a && a.nom), String((a && a.adresse) || '').split(/\r?\n/).map(txt).filter(Boolean).join('\n')].filter(Boolean).join('\n');
+export function memoAcheteur(ligne, cle) {
+  const a = ligne && ligne.a && typeof ligne.a === 'object' ? ligne.a[cle] : null;
+  return cle && a && txt(a.nom) && txt(a.adresse) ? { nom: txt(a.nom), adresse: String(a.adresse) } : null;
+}
+export function avecMemoAcheteur(ligne, cle, { nom, adresse } = {}) {
+  const a = { ...((ligne && ligne.a && typeof ligne.a === 'object') ? ligne.a : {}) };
+  if (cle && txt(nom) && txt(adresse)) a[cle] = { nom: txt(nom).slice(0, 200), adresse: String(adresse).slice(0, 600), at: new Date().toISOString() };
+  const cles = Object.keys(a);
+  if (cles.length > MEMO_ACHETEURS_MAX) cles.sort((x, y) => String(a[x].at || '').localeCompare(String(a[y].at || ''))).slice(0, cles.length - MEMO_ACHETEURS_MAX).forEach((k) => { delete a[k]; });
+  return { ...(ligne && typeof ligne === 'object' ? ligne : {}), v: 1, a };
+}

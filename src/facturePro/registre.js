@@ -79,13 +79,25 @@ export function listeAEnvoyer({ ventesPro, factures, avoirs, commandesParTx, cla
 //   · « pas prouvé » se retente au plus toutes les 2 h, et pas au-delà de 48 h.
 export const AUTO_FENETRE_MS = 48 * 3600 * 1000;
 export const AUTO_REESSAI_MS = 2 * 3600 * 1000;
+export const AUTO_ATTENTE_MAX_MS = 30 * 24 * 3600 * 1000;   // (29 nov.) l'attente d'une preuve, au plus
+// Les ventes qui ATTENDENT leur preuve (journal `vrm_facture_auto`) : n° de transaction, dans les 30 jours.
+export function ventesEnAttente(journal, maintenant = Date.now()) {
+  const e = (journal && journal.essais) || {};
+  return Object.keys(e).filter((tx) => /^\d{4,20}$/.test(tx) && e[tx] && e[tx].issue === 'pas-prouvee' && maintenant - (Date.parse(e[tx].premier || e[tx].at || '') || 0) <= AUTO_ATTENTE_MAX_MS);
+}
 export const autoAllume = (cfg) => !!(cfg && cfg.envoiAuto === true && Number.isFinite(Date.parse(cfg.envoiAutoDepuis || '')));
 export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now() } = {}) {
   if (!autoAllume(cfg) || !it) return false;
   const depuis = Date.parse(cfg.envoiAutoDepuis);
   const vente = Date.parse(it.venteLe || '');
   if (!Number.isFinite(vente) || vente < depuis) return false;
-  if (maintenant - vente > AUTO_FENETRE_MS) return false;
+  // (29 nov., lot factures-acheteur-2) PAS DE VERROU DÉFINITIF : une vente notée « pas prouvée » PENDANT sa fenêtre
+  // (la liste des ventes Vinted n'était pas relue — 8 ventes du 22 au 29 nov.) reste en attente jusqu'à 30 jours, et
+  // part seule dès que la preuve revient. Une vente jamais vue dans sa fenêtre n'entre pas (son clic, « À envoyer »).
+  if (maintenant - vente > AUTO_FENETRE_MS) {
+    const attend = !!(essai && essai.issue === 'pas-prouvee');
+    if (!attend || maintenant - vente > AUTO_ATTENTE_MAX_MS) return false;
+  }
   if (it.envois > 0) return false;
   if (essai && essai.issue !== 'pas-prouvee') return false;
   if (essai && maintenant - (Date.parse(essai.at || '') || 0) < AUTO_REESSAI_MS) return false;
@@ -98,7 +110,7 @@ export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now() } 
 // pièces de VRM (`facture_pro`, `avoir_pro`) entrent.
 const estPiece = (x) => !!(x && (x.type === 'facture_pro' || x.type === 'avoir_pro'));
 // (11 nov.) La lecture PROJETÉE des factures et avoirs (jamais le PDF) : la même pour l'écran Factures et l'export comptable.
-export const SELECT_FACTURES_PRO = 'id,numero:data->>number,status:data->>status,transaction:data->>transaction,emiseLe:data->>emiseLe,envoi:data->envoi,envois:data->envois,retour:data->>retourNom,annuleePar:data->>annuleePar,type:data->>type,buyerEmail:data->>buyerEmail,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,ht:data->contenu->totaux->>ht,tva:data->contenu->totaux->>tva,regime:data->contenu->>regime,emiseJour:data->contenu->>emiseJour,venteJour:data->contenu->>venteJour,designation:data->contenu->lignes->0->>designation,origine:data->>origine,preuve:data->preuve->>tx,plateforme:data->>plateforme,reference:data->>reference,lienExp:data->lien->>exp';
+export const SELECT_FACTURES_PRO = 'id,numero:data->>number,status:data->>status,transaction:data->>transaction,emiseLe:data->>emiseLe,envoi:data->envoi,envois:data->envois,retour:data->>retourNom,annuleePar:data->>annuleePar,type:data->>type,buyerEmail:data->>buyerEmail,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,ht:data->contenu->totaux->>ht,tva:data->contenu->totaux->>tva,regime:data->contenu->>regime,emiseJour:data->contenu->>emiseJour,venteJour:data->contenu->>venteJour,designation:data->contenu->lignes->0->>designation,origine:data->>origine,preuve:data->preuve->>tx,plateforme:data->>plateforme,reference:data->>reference,lienExp:data->lien->>exp,conv:data->conv,ebayMsg:data->ebayMsg';
 export const estAvoir = (x) => !!(x && (x.type === 'avoir_pro' || /^email_invoice_av/.test(String(x.id || ''))));
 const centimes = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? Math.round(n) : null; };
 export function lignesRegistre(rows) {

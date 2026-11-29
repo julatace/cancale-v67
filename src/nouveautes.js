@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., lot factures-acheteur-2) docs/passation/2026-11-29-factures-acheteur.md « Suite ».
+  { id: 'factures-acheteur-2', date: '2026-11-29', titre: 'Ton texte de facture, et eBay', phrase: 'Message réglable en 5 langues, lien par message eBay.', tab: 'compta', pour: 'pro', mode: 'tous' },
   { id: 'factures-acheteur', date: '2026-11-29', titre: 'Envoyer la facture à côté de la vente', phrase: 'E-mail à l’acheteur prouvé, ou lien dans la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
   // (29 nov., en-attente-design, Julien : « l'affichage est moche et c'est pas clair ») docs/passation/2026-11-29-en-attente.md « Design 2 ».
   { id: 'en-attente-design', date: '2026-11-29', titre: 'En attente : plus clair, d’un coup d’œil', phrase: 'Photo, N°, état par site et le prochain geste en évidence.', tab: 'annonces', pour: 'tous', mode: 'tous' },

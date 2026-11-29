@@ -17,7 +17,7 @@ import { SheetShell } from './composants/SheetShell.jsx';
 import { ApercuFacture, MiniatureFacture, apercuEnGrand, useFicheFacturation, FicheFacturation, relireFactures, ecrireChampsFiche } from './FacturePro.jsx';
 import { compteFacturable, avecCompte, compteDeVente } from './facturePro/comptes.js';
 import { verifierSiret, manquantsVendeur, manquantsVente, contenuFacture, euros, jourParis, nomFichier } from './facturePro/regle.js';
-import { PLATEFORMES, venteAutre, idFactureAutre, manquantsAcheteurSaisi, venteFacture, ID_FACTURE_AUTRE_RE } from './facturePro/sources.js';
+import { PLATEFORMES, venteAutre, idFactureAutre, manquantsAcheteurSaisi, venteFacture, ID_FACTURE_AUTRE_RE, idAcheteurPlateforme, separerNomAdresse, joindreNomAdresse, memoAcheteur, avecMemoAcheteur, ID_MEMO_ACHETEURS } from './facturePro/sources.js';
 import { tr } from './i18n/index.js';
 import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiConversation.jsx';   // (29 nov., lot factures-acheteur)
 import { etatEnvoiFacture, bloqueFacture, AMBRE } from './facturePro/envoiAcheteur.js';
@@ -31,7 +31,7 @@ let _f; let _enCours = null; const _ecoutes = new Set();
 export function relireFacturesAutres(deps) {
   if (_enCours) return _enCours;
   // (29 nov., lot factures-acheteur) + les AVOIRS de ces pièces (`email_invoice_av{lbc,ebay,vc}…`), « annulée par », le lien.
-  _enCours = deps.lireTout('or=(id.like.email_invoice_lbc*,id.like.email_invoice_ebay*,id.like.email_invoice_vc*,id.like.email_invoice_avlbc*,id.like.email_invoice_avebay*,id.like.email_invoice_avvc*)&select=id,numero:data->>number,emiseLe:data->>emiseLe,plateforme:data->>plateforme,reference:data->>reference,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,annuleePar:data->>annuleePar,lienExp:data->lien->>exp,envoi:data->envoi', { strict: true })
+  _enCours = deps.lireTout('or=(id.like.email_invoice_lbc*,id.like.email_invoice_ebay*,id.like.email_invoice_vc*,id.like.email_invoice_avlbc*,id.like.email_invoice_avebay*,id.like.email_invoice_avvc*)&select=id,numero:data->>number,emiseLe:data->>emiseLe,plateforme:data->>plateforme,reference:data->>reference,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,annuleePar:data->>annuleePar,lienExp:data->lien->>exp,envoi:data->envoi,conv:data->conv,ebayMsg:data->ebayMsg', { strict: true })
     .catch(() => null)
     .then((r) => {
       _f = Array.isArray(r) ? new Map(r.filter((x) => x && (ID_FACTURE_AUTRE_RE.test(String(x.id)) || RE_AVOIR_AUTRE.test(String(x.id))) && x.emiseLe).map((x) => [String(x.id), x])) : null;
@@ -94,7 +94,7 @@ export function FactureAutreVente({ plateforme, vente, deps }) {
       <BoutonBase variante="secondaire"  disabled={occupe} onClick={() => voir(true)}>Partager</BoutonBase>
       {/* (29 nov., lot factures-acheteur) « Envoyer à l'acheteur », l'avoir : la feuille de la pièce émise. */}
       <BoutonBase variante="secondaire" disabled={occupe} onClick={() => setOuverte(true)} data-fa-ouvrir-emise="">{v.code === 'annulee' && !(f.get(idAvoirAutre(plateforme, ref))) ? tr('fa.avoirOk') : tr('fa.envoyerCourt')}</BoutonBase>
-      {ouverte ? <FeuilleFactureAutre v={{ ...v, plateforme, ref }} cfg={cfg} deps={deps} deja={emise} avoirLu={f.get(idAvoirAutre(plateforme, ref)) || null} annulee={v.code === 'annulee'}
+      {ouverte ? <FeuilleFactureAutre brut={vente} compteEbay={plateforme === 'ebay' ? String(vente._compte || 'principal') : ''} v={{ ...v, plateforme, ref }} cfg={cfg} deps={deps} deja={emise} avoirLu={f.get(idAvoirAutre(plateforme, ref)) || null} annulee={v.code === 'annulee'}
         conversation={String(vente.conversationId || vente.conversation_id || '')} fermer={() => setOuverte(false)}/> : null}
     </div>;
   }
@@ -108,7 +108,7 @@ export function FactureAutreVente({ plateforme, vente, deps }) {
   if (!v.ok) return <p className="vrm-fp-muet vrm-fp-raison" data-fa-plateforme={plateforme} data-fa-ref={ref} data-fa-etat="refus" data-fa-code={v.code}>Facture : {v.raison}.</p>;
   return <div className="vrm-fp-vente vrm-fa" data-fa-plateforme={plateforme} data-fa-ref={ref} data-fa-etat="a-faire">
     <BoutonBase variante="secondaire" plein  data-fa-faire="" onClick={() => setOuverte(true)}>Faire la facture</BoutonBase>
-    {ouverte ? <FeuilleFactureAutre v={v} cfg={cfg} deps={deps} fermer={() => setOuverte(false)}/> : null}
+    {ouverte ? <FeuilleFactureAutre brut={vente} compteEbay={plateforme === 'ebay' ? String(vente._compte || 'principal') : ''} v={v} cfg={cfg} deps={deps} fermer={() => setOuverte(false)}/> : null}
   </div>;
 }
 
@@ -138,7 +138,7 @@ export function FactureAutreCellule({ plateforme, vente, deps }) {
         {e.cle === 'lien-ouvert' ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> : null}
         <span>{e.cle === 'avoir-a-faire' ? tr('fa.avoirOk') : phraseEtat(e)}</span>
       </button>
-      {ouverte ? <FeuilleFactureAutre v={{ ...v, plateforme, ref }} cfg={cfg} deps={deps} deja={emise} avoirLu={av} annulee={annulee} conversation={String(vente.conversationId || vente.conversation_id || '')} fermer={() => setOuverte(false)}/> : null}
+      {ouverte ? <FeuilleFactureAutre brut={vente} compteEbay={plateforme === 'ebay' ? String(vente._compte || 'principal') : ''} v={{ ...v, plateforme, ref }} cfg={cfg} deps={deps} deja={emise} avoirLu={av} annulee={annulee} conversation={String(vente.conversationId || vente.conversation_id || '')} fermer={() => setOuverte(false)}/> : null}
     </span>;
   }
   if (estPro(cfg) !== true) return null;
@@ -149,7 +149,7 @@ export function FactureAutreCellule({ plateforme, vente, deps }) {
   return <span {...attrs}>
     {b && b.code !== 'lecture' ? <button type="button" className="vrm-fa-cel is-ambre" data-fa-etat="bloque" data-fa-bloque={b.code} title={b.texte} onClick={(ev) => { stop(ev); setOuverte(true); }}>{b.code === 'regime' ? tr('fa.choisirRegime') : tr('fa.completerFiche')}</button>
       : <button type="button" className="vrm-fa-envoyer" data-n-famille="second" data-fa-etat="a-faire" onClick={(ev) => { stop(ev); setOuverte(true); }}>{tr('fa.envoyer')}</button>}
-    {ouverte ? <FeuilleFactureAutre v={v} cfg={cfg} deps={deps} fermer={() => setOuverte(false)}/> : null}
+    {ouverte ? <FeuilleFactureAutre brut={vente} compteEbay={plateforme === 'ebay' ? String(vente._compte || 'principal') : ''} v={v} cfg={cfg} deps={deps} fermer={() => setOuverte(false)}/> : null}
   </span>;
 }
 
@@ -173,10 +173,24 @@ function QuestionCompte({ plateforme, compte, nom, deps }) {
   </div>;
 }
 
-function FeuilleFactureAutre({ v, cfg, deps, fermer, deja = null, avoirLu = null, annulee = false, conversation = '', compte = '' }) {
+function FeuilleFactureAutre({ v, cfg, deps, fermer, deja = null, avoirLu = null, annulee = false, conversation = '', compte = '', brut = null, compteEbay = '' }) {
   const p = v.acheteurPropose || {};
-  const [nom, setNom] = React.useState(p.nom || '');
-  const [adresse, setAdresse] = React.useState(p.adresse || '');
+  // (29 nov., lot factures-acheteur-2) UN champ « Nom et adresse » (1re ligne = le nom, la suite = l'adresse), à recopier
+  // du bordereau d'un geste ; mémorisé PAR ACHETEUR identifié par SON identifiant sur la plateforme (jamais par
+  // ressemblance) ; sans identifiant (Leboncoin, Vestiaire aujourd'hui) : rien n'est mémorisé, et c'est dit. Jamais
+  // « Client Leboncoin » : sans nom ni adresse, pas de facture (src/facturePro/sources.js `manquantsAcheteurSaisi`).
+  const cleAch = idAcheteurPlateforme(v.plateforme, brut);
+  const [bloc, setBloc] = React.useState(joindreNomAdresse(p));
+  const [memo, setMemo] = React.useState(undefined);
+  const touche = React.useRef(false);
+  React.useEffect(() => {
+    let mort = false;
+    if (!cleAch || deja) { setMemo(null); return undefined; }
+    Promise.resolve(deps.lireReglage(ID_MEMO_ACHETEURS)).then((d) => { if (mort) return; const m = memoAcheteur(d, cleAch); setMemo(m); if (m && !touche.current && !(p.nom || p.adresse)) setBloc(joindreNomAdresse(m)); }).catch(() => { if (!mort) setMemo(null); });
+    return () => { mort = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cleAch]);
+  const { nom, adresse } = separerNomAdresse(bloc);
   const [designation, setDesignation] = React.useState(v.designation || '');
   const [fiche, setFiche] = React.useState(false);
   const [occupe, setOccupe] = React.useState(false);
@@ -200,6 +214,8 @@ function FeuilleFactureAutre({ v, cfg, deps, fermer, deja = null, avoirLu = null
     if (r.code !== 200) { setRetour(r.j.manquants ? `Il manque ${r.j.manquants.map((m) => m.l).join(', ')}.` : (r.j.message || "La facture n'a pas pu être émise. Réessaie : elle gardera le même numéro.")); return; }
     // Le registre d'Argent → Factures (lot Q) lit toutes les pièces `email_invoice_*` : il la montre aussi.
     setEmise(r.j.facture); relireFacturesAutres(deps); try { relireFactures(deps); } catch (_) {}
+    // Mémoriser cet acheteur (son identifiant de plateforme) : relu juste avant, une lecture ratée n'écrit rien.
+    if (cleAch) { try { const frais = await deps.lireReglage(ID_MEMO_ACHETEURS); if (frais !== null && frais !== undefined) await deps.ecrireReglage(ID_MEMO_ACHETEURS, avecMemoAcheteur(frais, cleAch, { nom, adresse }), frais || {}); } catch (_) {} }
   };
   // (29 nov., lot factures-acheteur) L'AVOIR : une vente annulée ou retournée ne supprime jamais sa facture ; SON clic confirmé
   // émet un avoir numéroté (api/_lib/facture-autres.js `avoir`, la même série que Vinted).
@@ -228,7 +244,8 @@ function FeuilleFactureAutre({ v, cfg, deps, fermer, deja = null, avoirLu = null
           {annulee && !(av && av.numero) ? <div className="vrm-fp-etat is-manque" data-fa-avoir-propose=""><b>{tr('fa.venteAnnulee')}</b><span>{tr('fa.avoirPropose')}</span>
             <BoutonBase variante="primaire" disabled={occupe} onClick={faireAvoir} data-fa-emettre-avoir="">{tr('fa.avoirOk')}</BoutonBase></div> : null}
           {!(av && av.numero) ? <EnvoiConversation deps={deps} site={v.plateforme} conversation={conversation} compte={compte} prenom={emise.acheteur || ''}
-            piece={{ id: idFactureAutre(v.plateforme, v.ref), numero: emise.numero, emiseLe: emise.emiseLe, envoi: emise.envoi || null, annuleePar: emise.annuleePar || '' }}/> : null}
+            ebay={v.plateforme === 'ebay' ? { orderId: v.ref, compte: compteEbay || 'principal' } : null}
+            piece={{ id: idFactureAutre(v.plateforme, v.ref), numero: emise.numero, emiseLe: emise.emiseLe, envoi: emise.envoi || null, annuleePar: emise.annuleePar || '', centimes: emise.ttc != null ? emise.ttc : (emise.contenu && emise.contenu.totaux ? emise.contenu.totaux.ttc : null), conv: emise.conv || null, ebayMsg: emise.ebayMsg || null }}/> : null}
           {!annulee && !(av && av.numero) ? <details className="vrm-fp-plus"><summary>{tr('fa.annuleeQ')}</summary><p className="vrm-fp-muet">{tr('fa.jamaisSupprimee')}</p><BoutonBase variante="discret" disabled={occupe} onClick={faireAvoir} data-fa-annuler="">{tr('fa.avoirOk')}</BoutonBase></details> : null}
         </> : <>
           {mv.length ? <div className="vrm-fp-etat is-manque" data-fa-fiche={mv.length}><b>Ta fiche « Ma facture » n'est pas complète</b><span>Il manque {mv.map((m) => m.l).join(', ')}.</span>
@@ -236,8 +253,10 @@ function FeuilleFactureAutre({ v, cfg, deps, fermer, deja = null, avoirLu = null
           <section className="vrm-fp-section" data-fa-acheteur="">
             <h3>L'acheteur</h3>
             <p className="vrm-fp-muet" data-fa-source={v.acheteurPropose ? 'propose' : 'saisi'}>{v.acheteurPropose ? `Lu dans la commande ${L} : vérifie-le.` : `${L} ne le donne pas : recopie-le du bordereau.`}</p>
-            <label className="vrm-fp-champ is-large" data-fp-manque={ma.some((m) => m.champ === 'acheteurNom') ? '1' : '0'}><span>Nom</span><input className="vrm-sensible" data-stream-type="acheteur" value={nom} autoComplete="off" onChange={(e) => setNom(e.target.value)}/></label>
-            <label className="vrm-fp-champ is-large" data-fp-manque={ma.some((m) => m.champ === 'acheteurAdresse') ? '1' : '0'}><span>Adresse</span><textarea className="vrm-sensible" data-stream-type="acheteur" rows={3} value={adresse} autoComplete="off" onChange={(e) => setAdresse(e.target.value)}/></label>
+            <label className="vrm-fp-champ is-large" data-fa-nom-adresse="" data-fp-manque={ma.length ? '1' : '0'}><span>{tr('fa.ach.champ')}</span>
+              <textarea className="vrm-sensible" data-stream-type="acheteur" rows={4} value={bloc} autoComplete="off" placeholder={tr('fa.ach.exemple')} onChange={(e) => { touche.current = true; setBloc(e.target.value); }}/>
+              <small>{tr('fa.ach.aide')}</small></label>
+            <p className="vrm-fp-muet" data-fa-memo={cleAch ? (memo ? 'repris' : 'memorise') : 'sans-identifiant'}>{cleAch ? (memo ? tr('fa.ach.repris') : tr('fa.ach.memorise')) : tr('fa.ach.sansId', { site: L })}</p>
           </section>
           <section className="vrm-fp-section">
             <h3>L'article</h3>
