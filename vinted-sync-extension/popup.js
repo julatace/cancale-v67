@@ -28,8 +28,8 @@ try { if (globalThis.VRM_UI) { globalThis.VRM_UI.monter(document.head); document
 //
 //  Trois façons d'arriver ici, le MÊME code :
 //    · Orion (iPhone) : l'icône ouvre cette fenêtre (pas de menu) ;
-//    · Chrome : clic droit sur l'icône → « Connexion à VRM » (`?mode=onglet&depuis=<onglet>`) ;
-//      « État de l'extension » (`&vue=etat`) y ajoute la liste des comptes (vrm-badge.js) ;
+//    · Chrome : clic droit sur l'icône → « État de l'extension » (`?mode=onglet&vue=etat&depuis=<onglet>`), connecté
+//      seulement (5.460.1 : « Connexion à VRM » retirée ; pas connecté ⇒ le panneau, `versLePanneauOuCharger`) ;
 //    · la carte du logo (`?mode=carte`, vrm-badge.js dans un cadre) et la
 //      réparation d'un code périmé (`?mode=reparer`) — inchangées.
 // ════════════════════════════════════════════════════════════════════════════
