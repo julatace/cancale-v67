@@ -1,0 +1,180 @@
+require('./_porte-banc.cjs');
+// ═════════════════════════════════════════════════════════════════════════════
+//  « ENVOYER LA FACTURE À L'ACHETEUR » (29 nov. 2026, lot factures-acheteur) — l'écran RENDU, base INVENTÉE.
+//  Julien (29 nov.) : « je veux qu'à côté de la vente on puisse appuyer sur « Envoyer la facture à l'acheteur » ».
+//  Base : celle de design-passe (3 comptes) ; le 1er compte devient PRO (profil `business`), trois de ses ventes portent :
+//    T1 un e-mail de vente Pro PROUVÉ (même n°, 60 s après, même prix) ⇒ « Envoyer la facture » à côté de la vente ;
+//    T2 une facture émise et ENVOYÉE ⇒ « Envoyée le … » (coche), jamais un bouton ;
+//    T3 une facture émise dont l'envoi a été REFUSÉ ⇒ « Échec : la raison » en ambre ;
+//  et le compte 2 (particulier) : AUCUNE cellule.
+//  Mesure, 390 tactile ET 1512, clair ET sombre :
+//    R  ordinateur : la colonne « Facture » du tableau ; téléphone (« Terminées ») : la cellule SOUS la rangée ;
+//    F  toucher « Envoyer la facture » ouvre LA feuille (destinataire prouvé), sans ouvrir la fiche de la vente ;
+//    L  une facture émise : « Dans la conversation » — « Copier et ouvrir la conversation » crée UN lien (la route), le message
+//       prêt porte le n° et le lien https ;
+//    G  Argent → Factures : couverture « N sur M ventes Pro », filtres, l'échec dit avec « Renvoyer » ;
+//    K  rien ne déborde ; cibles 44 au doigt ; aucune erreur d'app ; ≤ 1 bouton plein accent visible.
+//  `BANC_DIST=…` juge un autre build (le code d'avant : rouge attendu). `SHOTS=dossier` garde les captures (DSF 2).
+// ═════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs'), os = require('os');
+const P = require('./design-passe.cjs');
+const { ouvrir, base, srv, PORT, chromium } = P;
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-factures-acheteur');
+fs.mkdirSync(SHOTS, { recursive: true });
+const DSF = process.env.SHOTS ? 2 : 1;
+const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const LARG = liste('VUES', '1512,390').map(Number);
+const THEMES = liste('THEMES', 'clair,sombre');
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 500) : '')); } };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' (planté)', String((e && e.stack) || e).slice(0, 400)); } };
+const luhn = (s) => { let t = 0; for (let i = 0; i < s.length; i++) { let n = +s[s.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } t += n; } return t % 10 === 0; };
+const SIREN = (() => { for (let k = 0; k < 10; k++) if (luhn('90012345' + k)) return '90012345' + k; })();
+const SIRET = (() => { for (let k = 0; k < 100000; k++) { const s = SIREN + String(k).padStart(5, '0'); if (luhn(s)) return s; } })();
+const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue des Essais', codePostal: '75011', ville: 'Paris', tva_regime: 'franchise', prefixe: 'FA', email: 'atelier@exemple.test', envoiPar: 'vrm' };
+
+function baseFactures() {
+  const b = base();
+  const a0 = b.accounts[0], a1 = b.accounts[1];
+  const sold = b.rows.find((r) => r.id === `harvest_${a0.vinted_user_id}_orders_sold`);
+  const ventes = ((sold && sold.data.payload.my_orders) || []).filter((o) => o && o.transaction_id && o.date && o.price);
+  const [v1, v2, v3] = ventes;
+  b.rows.push({ id: `harvest_${a0.vinted_user_id}_profile`, data: { uid: String(a0.vinted_user_id), capturedAt: new Date().toISOString(), payload: { user: { id: Number(a0.vinted_user_id), login: a0.login, business: true, business_account_id: 4242 } } } });
+  b.rows.push({ id: `harvest_${a1.vinted_user_id}_profile`, data: { uid: String(a1.vinted_user_id), capturedAt: new Date().toISOString(), payload: { user: { id: Number(a1.vinted_user_id), login: a1.login, business: false, business_account_id: null } } } });
+  const prix = (o) => Number(typeof o.price === 'object' ? o.price.amount : o.price).toFixed(2);
+  const mail = (o, nom, email) => ({ id: `email_sale_b${o.transaction_id}`, data: { type: 'vente', pro: true, transaction: String(o.transaction_id), pseudo: 'acheteuse_exemple', nomComplet: nom, adresse: 'rue Inventée, 12, Paris, 75011, FR, France', email, prix: prix(o), designation: o.title, receivedAt: new Date(Date.parse(o.date) + 60000).toISOString(), uid: String(a0.vinted_user_id), account: a0.login } });
+  b.rows.push(mail(v1, 'Camille Exemple', 'camille@exemple.test'), mail(v2, 'Lou Exemple', 'lou@exemple.test'), mail(v3, 'Sam Exemple', 'sam@exemple.test'));
+  const contenu = (o, numero, nom) => ({ type: 'facture', numero, emiseLe: new Date(Date.parse(o.date) + 3600e3).toISOString(), emiseJour: '', venteJour: '', regime: 'franchise',
+    vendeur: { nom: 'Atelier Exemple EI', adresse: ['1 rue des Essais', '75011 Paris'], legal: ['SIRET ' + SIRET] }, acheteur: { nom, adresse: ['12 rue Inventée', '75011 Paris'], email: 'x@exemple.test' },
+    lignes: [{ designation: o.title, quantite: 1, unite: Math.round(prix(o) * 100), total: Math.round(prix(o) * 100) }], totaux: { ht: Math.round(prix(o) * 100), tva: null, ttc: Math.round(prix(o) * 100) }, mentions: ['TVA non applicable, art. 293 B du CGI'] });
+  const at2 = new Date(Date.parse(v2.date) + 7200e3).toISOString();
+  b.rows.push({ id: `email_invoice_tx${v2.transaction_id}`, data: { type: 'facture_pro', number: 'FA-2026-0041', status: 'sent', transaction: String(v2.transaction_id), emiseLe: new Date(Date.parse(v2.date) + 3600e3).toISOString(), contenu: contenu(v2, 'FA-2026-0041', 'Lou Exemple'), preuve: { tx: String(v2.transaction_id) }, envoi: { etat: 'envoyee', at: at2, a: 'lou@exemple.test', via: 'vrm' }, envois: [{ etat: 'envoyee', at: at2, a: 'lou@exemple.test', via: 'vrm' }] } });
+  b.rows.push({ id: `email_invoice_tx${v3.transaction_id}`, data: { type: 'facture_pro', number: 'FA-2026-0042', status: 'emise', transaction: String(v3.transaction_id), emiseLe: new Date(Date.parse(v3.date) + 3600e3).toISOString(), contenu: contenu(v3, 'FA-2026-0042', 'Sam Exemple'), preuve: { tx: String(v3.transaction_id) }, envoi: { etat: 'refusee', at: at2, a: 'sam@exemple.test', via: 'vrm', message: 'Le serveur d’envoi a refusé l’adresse (550)' }, envois: [{ etat: 'refusee', at: at2, a: 'sam@exemple.test', via: 'vrm' }] } });
+  b.rows.push({ id: 'vrm_pro_facture', data: CFG });
+  return { b, t1: String(v1.transaction_id), t2: String(v2.transaction_id), t3: String(v3.transaction_id), particulier: String(a1.vinted_user_id) };
+}
+
+const api = (journal) => (u, req) => {
+  if (!/mode=facture-pro/.test(u)) return null;
+  const corps = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : null;
+  journal.push(corps || { get: true });
+  if (!corps) return { ok: true, coffre: true, boite: { etat: 'aucune' }, fournisseurs: {}, prochain: 43, vrm: { pret: true, manque: [], plafond: 50, aujourdhui: 0 }, auto: { at: null, pause: null, essais: [] } };
+  if (corps.action === 'liens-vues') return { ok: true, vues: {} };
+  if (corps.action === 'lien') return { ok: true, lien: { url: 'https://vrm.center/f/' + 'a'.repeat(32) + '.mq3x9k0.' + 'b'.repeat(22), exp: '2027-02-27T10:00:00.000Z', at: new Date().toISOString() }, numero: 'FA-2026-0041' };
+  return { ok: false };
+};
+
+const fermerFeuille = async (pg, sel) => {
+  await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+  if (await pg.locator(sel).count()) { await pg.locator('[data-feuille-croix]').last().click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(500); }
+  return (await pg.locator(sel).count()) === 0;
+};
+const mesure = (pg) => pg.evaluate(() => {
+  const vw = window.innerWidth;
+  const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const hors = [...document.querySelectorAll('[data-fa-cellule] *, [data-fa-cellule], .vrm-fp-registre *')].filter((e) => vis(e) && !e.closest('svg') && e.getBoundingClientRect().right > vw + 1).map((e) => String(e.className || e.tagName).slice(0, 40));
+  const pleins = [...document.querySelectorAll('.n-bouton[data-n-variante="plein"], .sb-btn-plein, .vrm-b-primaire')].filter(vis).length;
+  return { deb: Math.max(0, document.documentElement.scrollWidth - vw), hors: hors.slice(0, 5), pleins };
+});
+
+(async () => {
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] }).catch(() => chromium.launch());
+  await new Promise((r) => srv.listen(PORT, r));
+  try {
+    for (const W of LARG) for (const th of THEMES) {
+      const sombre = th === 'sombre'; const tel = W < 600; const nom = `${W}-${th}`;
+      console.log(`\n— ${nom}`);
+      const { b, t1, t2, t3, particulier } = baseFactures();
+      const journal = [];
+      const { ctx, pg, erreurs } = await ouvrir(nav, { W: tel ? 390 : 1512, sombre, b, url: '/?tab=ventes', dsf: DSF, api: api(journal) });
+      await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
+      await pg.waitForTimeout(2500);
+      await essaie('R', async () => {
+        if (tel) {   // « Terminées » : la liste native du téléphone
+          await pg.locator('[data-vn="ventes"] .n-segmente [role="radio"], [data-vn="ventes"] .n-segmente button, .n-vt-segment .n-segmente [role="radio"], .n-vt-segment .n-segmente button').nth(2).click({ timeout: 8000 }).catch(() => {});
+          await pg.waitForTimeout(1500);
+        } else {
+          await pg.locator('[data-vn="ventes"] .n-segmente [role="radio"], .n-vt-segment .n-segmente [role="radio"], [data-vn="ventes"] .n-segmente button').nth(2).click({ timeout: 8000 }).catch(() => {});
+          await pg.waitForTimeout(1500);
+        }
+        const cel = (tx) => pg.locator(`[data-fa-cellule][data-fa-tx="${tx}"]`).first();
+        await cel(t1).waitFor({ timeout: 20000 }).catch(() => {});
+        await cel(t1).scrollIntoViewIfNeeded().catch(() => {});
+        const e1 = await cel(t1).locator('[data-fa-etat]').first().getAttribute('data-fa-etat').catch(() => null);
+        const txt1 = await cel(t1).innerText().catch(() => '');
+        dit(e1 === 'a-faire' && /Envoyer la facture/.test(txt1), `R1 ${tel ? 'rangée' : 'tableau, colonne « Facture »'} : « Envoyer la facture » à côté de la vente prouvée`, `${e1} ${txt1}`);
+        const e2 = await cel(t2).locator('[data-fa-etat]').first().getAttribute('data-fa-etat').catch(() => null);
+        dit(e2 === 'envoyee' && /Envoyée le/.test(await cel(t2).innerText().catch(() => '')) && await cel(t2).locator('.vrm-fa-envoyer').count() === 0, 'R2 facture envoyée : « Envoyée le … », aucun bouton', e2);
+        const e3 = await cel(t3).locator('[data-fa-etat]').first().getAttribute('data-fa-etat').catch(() => null);
+        dit(e3 === 'echec' && /Échec : Le serveur d’envoi a refusé/.test(await cel(t3).innerText().catch(() => '')), 'R3 envoi refusé : « Échec : la raison » (ambre)', e3);
+        const nPart = await pg.evaluate((u) => [...document.querySelectorAll('[data-fa-cellule]')].filter((c) => { const row = c.closest('tr, .n-rangee'); return row && row.getAttribute('data-toutes-compte') && row.getAttribute('data-toutes-compte') === u; }).length, particulier);
+        dit(nPart === 0, 'R4 compte particulier : aucune cellule de facture');
+        const m = await mesure(pg);
+        dit(m.deb <= 1 && !m.hors.length, 'K1 rien ne déborde', m);
+        if (tel) { const h = await cel(t1).locator('button').first().evaluate((x) => x.getBoundingClientRect().height); dit(h >= 43.5, 'K2 cible au doigt ≥ 44 px', h); }
+        await pg.screenshot({ path: path.join(SHOTS, `fa-ventes-${nom}.png`) });
+      });
+      await essaie('F', async () => {
+        const avant = await pg.evaluate(() => !!document.querySelector('[data-fiche-paire]'));
+        await pg.locator(`[data-fa-cellule][data-fa-tx="${t1}"] .vrm-fa-envoyer`).first().click({ timeout: 8000 });
+        const f = pg.locator(`[data-fp-feuille-vente="${t1}"]`);
+        await f.waitFor({ timeout: 10000 });
+        await pg.waitForTimeout(800);
+        const t = (await f.innerText()).replace(/\s+/g, ' ');
+        const fiche = await pg.evaluate(() => !!document.querySelector('[data-fiche-paire]'));
+        dit(/Camille Exemple/.test(t) && /camille@exemple\.test/.test(t) && !/Lou Exemple/.test(t), 'F1 la feuille : le destinataire PROUVÉ de CETTE vente', t.slice(0, 200));
+        dit(!avant && !fiche, 'F2 le toucher n’ouvre pas la fiche de la vente derrière la feuille', { avant, fiche });
+        dit(journal.filter((x) => x.action === 'emettre' || x.action === 'envoyer').length === 0, 'F3 rien n’est émis ni envoyé sans SON toucher dans la feuille');
+        await pg.screenshot({ path: path.join(SHOTS, `fa-feuille-${nom}.png`) });
+        dit(await fermerFeuille(pg, `[data-fp-feuille-vente="${t1}"]`), 'F4 la feuille se ferme');
+      });
+      await essaie('L', async () => {
+        await pg.locator(`[data-fa-cellule][data-fa-tx="${t3}"] button`).first().click({ timeout: 8000 });
+        const f = pg.locator(`[data-fp-feuille-vente="${t3}"]`);
+        await f.waitFor({ timeout: 10000 });
+        const conv = f.locator('[data-fa-conv="vinted"]');
+        await conv.waitFor({ timeout: 6000 });
+        await pg.evaluate(() => { window.open = () => ({}); try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.__copie = x; } }, configurable: true }); } catch (_) {} });
+        await conv.locator('[data-fa-copier-ouvrir]').click();
+        await conv.locator('[data-fa-texte]').waitFor({ timeout: 6000 });
+        const texte = await conv.locator('[data-fa-texte]').inputValue();
+        dit(/FA-2026-0042/.test(texte) && /https:\/\/vrm\.center\/f\//.test(texte) && journal.filter((x) => x.action === 'lien').length === 1, 'L1 « Copier et ouvrir la conversation » : UN lien créé, le message prêt (n° + lien https)', texte);
+        dit(/Échec : Le serveur d’envoi a refusé/.test(await f.innerText()) || /Pas envoyée|refusé/.test(await f.innerText()), 'L2 la feuille dit l’échec et sa raison');
+        await conv.scrollIntoViewIfNeeded();
+        await pg.screenshot({ path: path.join(SHOTS, `fa-conversation-${nom}.png`) });
+        await fermerFeuille(pg, `[data-fp-feuille-vente="${t3}"]`);
+      });
+      dit(!erreurs.length, 'K3 aucune erreur d’app (Ventes)', erreurs.join(' | '));
+      await ctx.close();
+
+      // Argent → Factures
+      const o2 = await ouvrir(nav, { W: tel ? 390 : 1512, sombre, b, url: '/?tab=invoices', dsf: DSF, api: api([]) });
+      await essaie('G', async () => {
+        const reg = o2.pg.locator('.vrm-fp-registre').first();
+        await reg.waitFor({ timeout: 30000 });
+        await o2.pg.waitForTimeout(1500);
+        await reg.scrollIntoViewIfNeeded();
+        const couv = reg.locator('[data-fa-couv-m]');
+        const per = await reg.getAttribute('data-fp-registre-periode');
+        const c = (await couv.count()) ? { n: await couv.getAttribute('data-fa-couv-n'), m: await couv.getAttribute('data-fa-couv-m'), t: await couv.innerText() } : null;
+        dit(c && Number(c.m) >= 1 && Number(c.n) <= Number(c.m) && /sur/.test(c.t), 'G1 la couverture du mois : « N sur M ventes Pro facturées »', { per, c });
+        dit(await reg.locator('[data-fa-filtre-choix]').count() === 5, 'G2 les filtres : toutes · envoyées · à envoyer · échec · avoirs');
+        await reg.locator('[data-fa-filtre-choix="echec"]').click();
+        await o2.pg.waitForTimeout(400);
+        const etats = await reg.locator('li[data-fa-etat]').evaluateAll((l) => l.map((x) => x.getAttribute('data-fa-etat')));
+        dit(etats.length >= 1 && etats.every((x) => x === 'echec' || x === 'incertaine') && await reg.locator('[data-fa-renvoyer]').count() >= 1, 'G3 « Échec » : seulement les échecs, chacun avec « Renvoyer »', etats);
+        const m = await mesure(o2.pg);
+        dit(m.deb <= 1 && !m.hors.length, 'K4 Factures : rien ne déborde', m);
+        await o2.pg.screenshot({ path: path.join(SHOTS, `fa-factures-${nom}.png`) });
+        await reg.locator('[data-fa-filtre-choix="toutes"]').click(); await o2.pg.waitForTimeout(300);
+        await reg.scrollIntoViewIfNeeded();
+        await o2.pg.screenshot({ path: path.join(SHOTS, `fa-factures-toutes-${nom}.png`) });
+      });
+      dit(!o2.erreurs.length, 'K5 aucune erreur d’app (Factures)', o2.erreurs.join(' | '));
+      await o2.ctx.close();
+    }
+  } finally { await nav.close(); srv.close(); }
+  console.log(`\n${ok} vert(s), ${ko} rouge(s) · captures : ${SHOTS}`);
+  process.exit(ko ? 1 : 0);
+})();

@@ -55,7 +55,7 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_VENTE.indexOf(l.statut) },
     // (29 nov., lot factures-acheteur — Julien : « à côté de la vente, appuyer sur « Envoyer la facture à l'acheteur » ») La cellule
     // vient de l'app (`factureDe`, src/FactureAcheteur.jsx) : un compte Pro seulement ; rien ailleurs. Une VUE : aucune règle ici.
-    ...(factureDe ? [{ cle: 'facture', libelle: tr('fa.col'), tri: false, rendu: (l) => factureDe(l.v) }] : []),
+    ...(factureDe ? [{ cle: 'facture', libelle: tr('fa.col'), tri: false, apresStatut: true, rendu: (l) => factureDe(l.v) }] : []),
   ];
   const statuts = CATEGORIES_VENTE.map((c) => ({ cle: c, libelle: tr('tableau.vente.' + c), ton: TON[c] }));
   const actions = onImprimer ? [{ cle: 'imprimer', libelle: tr('tableau.action.imprimer'), aucune: tr('tableau.action.imprimerAucune'), pour: (l) => imprimable(l.v) }] : [];

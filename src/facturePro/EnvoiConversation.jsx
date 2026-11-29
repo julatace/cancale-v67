@@ -95,7 +95,7 @@ export function EnvoiConversation({ deps, piece, site = 'vinted', conversation =
       <h3>{tr('fa.conv.titre')}</h3>
       <p className="vrm-fp-muet" data-fa-conv-phrase="">{site === 'ebay' ? tr('fa.conv.ebay') : tr('fa.conv.phrase')}</p>
       {e.cle === 'lien-ouvert' ? <p className="vrm-fp-muet" data-fa-lien-ouvert={String(e.n)}>{phraseEtat(e)}</p> : null}
-      {texte ? <textarea className="vrm-fa-texte" readOnly value={texte} rows={3} aria-label={tr('fa.conv.message')} data-fa-texte="" onFocus={(ev) => ev.target.select()}/> : null}
+      {texte ? <textarea className="vrm-fa-texte" readOnly value={texte} rows={5} aria-label={tr('fa.conv.message')} data-fa-texte="" onFocus={(ev) => ev.target.select()}/> : null}
       <div className="vrm-fp-gestes">
         {site !== 'ebay' ? <BoutonBase variante="secondaire" disabled={occupe} onClick={copierOuvrir} data-fa-copier-ouvrir="">{occupe ? tr('fa.unInstant') : tr('fa.copierOuvrir')}</BoutonBase>
           : <BoutonBase variante="secondaire" disabled={occupe} onClick={preparer} data-fa-lien="">{occupe ? tr('fa.unInstant') : tr('fa.creerLien')}</BoutonBase>}

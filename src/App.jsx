@@ -31401,7 +31401,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   React.useEffect(() => { let vivant = true; import('./FacturePro.jsx').then((m) => m.etatFacturePro(DEPS_FACTURE)).then((x) => { if (vivant) setProF(x); }).catch(() => {}); return () => { vivant = false; }; }, []);
   const factureDe = proF && (proF.siret || proF.comptes.size || proF.tx.size) ? (l, forme = 'cellule') => {
     const ok = l.site === 'vinted' ? (proF.comptes.has(String(l.compteCle || '').replace(/^vinted:/, '')) || proF.tx.has(String(l.id))) : proF.siret;
-    return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : null;
+    return ok ? <CelluleFactureVente ligne={l} deps={DEPS_FACTURE} forme={forme}/> : (forme === 'cellule' ? <span data-fa-vide=""/> : null);
   } : null;
   const [choixC, choisirC] = useFiltreCompte('ventes', AUTH.user?.id || '');
   const comptesC = React.useMemo(() => comptesDeLignes(lignesP), [lignesP]);

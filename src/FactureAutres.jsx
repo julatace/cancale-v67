@@ -148,7 +148,7 @@ export function FactureAutreCellule({ plateforme, vente, deps }) {
   const b = bloqueFacture(cfg);
   return <span {...attrs}>
     {b && b.code !== 'lecture' ? <button type="button" className="vrm-fa-cel is-ambre" data-fa-etat="bloque" data-fa-bloque={b.code} title={b.texte} onClick={(ev) => { stop(ev); setOuverte(true); }}>{b.code === 'regime' ? tr('fa.choisirRegime') : tr('fa.completerFiche')}</button>
-      : <button type="button" className="sb-touche vrm-fa-envoyer" data-fa-etat="a-faire" onClick={(ev) => { stop(ev); setOuverte(true); }}>{tr('fa.envoyer')}</button>}
+      : <button type="button" className="vrm-fa-envoyer" data-n-famille="second" data-fa-etat="a-faire" onClick={(ev) => { stop(ev); setOuverte(true); }}>{tr('fa.envoyer')}</button>}
     {ouverte ? <FeuilleFactureAutre v={v} cfg={cfg} deps={deps} fermer={() => setOuverte(false)}/> : null}
   </span>;
 }

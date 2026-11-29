@@ -39,10 +39,9 @@ import { listeAEnvoyer, autoAllume, lignesRegistre, periodesRegistre, dansPeriod
 import { useRechercheEntreprise, CarteVerifEntreprise, CarteMentionsForme } from './RechercheEntreprise.jsx';
 import { comptesConnus, avecCompte } from './facturePro/comptes.js';
 import { comptesProFacture } from './vintedPro.js';   // (11 nov., lot vinted-pro)
-import { AccAvant, AccPendant } from './ui/Accompagne.jsx';
+import { AccAvant, AccPendant } from './ui/Accompagne.jsx';   // (14 nov.) ce qui va se passer, et ce qui ne se passera pas
 import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiConversation.jsx';   // (29 nov., lot factures-acheteur)
 import { etatEnvoiFacture, bloqueFacture, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
-import { Segmente } from './natif/Segmente.jsx';   // (14 nov.) ce qui va se passer, et ce qui ne se passera pas
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
@@ -885,7 +884,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
     const b = bloqueFacture(cfg);
     const preuve = preuveAcheteur({ tx, mails, commandes, brouillon: f, adresseLisible: adresseVintedLisible });
     if (b && b.code !== 'lecture') corps = <button type="button" className="vrm-fa-cel is-ambre" data-fa-etat="bloque" data-fa-bloque={b.code} title={b.texte} onClick={(ev) => { stop(ev); setFiche(b.champ || 'nom'); }}>{b.code === 'regime' ? tr('fa.choisirRegime') : tr('fa.completerFiche')}</button>;
-    else if (preuve.prouve) corps = <button type="button" className="sb-touche vrm-fa-envoyer" data-fa-etat="a-faire" onClick={(ev) => { stop(ev); setOuverte(true); }}>{tr('fa.envoyer')}</button>;
+    else if (preuve.prouve) corps = <button type="button" className="vrm-fa-envoyer" data-n-famille="second" data-fa-etat="a-faire" onClick={(ev) => { stop(ev); setOuverte(true); }}>{tr('fa.envoyer')}</button>;
     else corps = <span className="vrm-fa-cel is-muet" data-fa-etat="pas-prouvee" data-fa-preuve={preuve.code} title={`${tr('fa.pasProuvee')} — ${phraseRefus(preuve)}`}>{tr('fa.pasProuveeCourt')}</span>;
     if (ouverte && preuve.prouve) return <span {...attrs}>{forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}{corps}<FeuilleFactureVente vente={venteF} preuve={preuve} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/></span>;
   }
@@ -1341,8 +1340,12 @@ export function ListeFacturesPro({ deps }) {
         {couv.m ? tr('fa.couv', { n: couv.m, f: couv.n, mois: libelleMois(p) }) : tr('fa.couvAucune', { mois: libelleMois(p) })}
         {couv.m ? ` · ${tr('fa.couvEnvoyees', { n: couv.envoyees })}` : ''}{nAutres ? ` · ${tr('fa.couvAutres', { n: nAutres })}` : ''}</p> : null}
       {!tout.length ? <p className="vrm-fp-muet">{tr('fa.aucune')}</p> : <>
-        <div className="vrm-fa-filtres" data-fa-filtre={filtre}><Segmente libelle={tr('fa.filtre')} valeur={filtre} onChange={setFiltre}
-          options={FILTRES_FACTURES.map((k) => ({ cle: k, libelle: tr('fa.filtre.' + k), n: filtrerPieces(lignesP, k, { vues: vuesM }).length, attrs: { 'data-fa-filtre-choix': k } }))}/></div>
+        {/* Les filtres : de petites capsules qui défilent (cinq choix ne tiennent pas dans un segmenté de 390 px). */}
+        <div className="vrm-fa-filtres" role="group" aria-label={tr('fa.filtre')} data-fa-filtre={filtre}>
+          {FILTRES_FACTURES.map((k) => { const n = filtrerPieces(lignesP, k, { vues: vuesM }).length; return (
+            <button key={k} type="button" className="vrm-fa-chip" aria-pressed={filtre === k ? 'true' : 'false'} data-fa-filtre-choix={k} onClick={() => setFiltre(k)}>
+              {tr('fa.filtre.' + k)}{n ? <span className="vrm-fa-chip-n">{n}</span> : null}</button>); })}
+        </div>
         {!lignes.length ? <p className="vrm-fp-muet" data-fa-filtre-vide="">{tr('fa.filtreVide')}</p> : null}
         <ul className="vrm-fp-liste">
           {lignes.map((x) => {
