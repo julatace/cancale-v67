@@ -55,6 +55,7 @@ Captures : `docs/design/avant-apres/finitions-donnees-{avant,apres}.png`.
 | 9 | Messages : la liste des conversations Vestiaire ratée ⇒ Vestiaire dit « lu » et perd ses conversations (§5) | `vestiaire` (panne) | `FilsTous.jsx` : liste ratée ⇒ « pas su » |
 | 10 | Vignettes des tampons : nom accessible ≠ texte vu (WCAG 2.5.3) | `accessibilite-feuilles` 4 ❌ | `TamponsBordereaux.jsx` |
 | 11 | « Données · Voir le détail » collé au bord | `bilan-sync-bord` | §2 |
+| 12 | Fiche d'un N° numéroté automatiquement (fiche sans titre) : « Sans titre » au-dessus de SON annonce Vinted | banc neuf `fiche-titre-annonce` 6 ❌ ⇒ 14 ✅ | `App.jsx` : le titre lu du dressing (`numData.stats[id].titre`), par identifiant |
 
 Vus et **pas** des bugs : « code 100 000 » (le code de retrait groupé 3+3 pour la lecture, voulu) ; une vente eBay sans
 prix dans les bancs (leurs commandes n'ont pas `priceSubtotal`, la vraie API l'a).
