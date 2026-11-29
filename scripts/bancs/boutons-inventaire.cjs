@@ -330,7 +330,7 @@ async function releve(o, nom, W, th, tel) {
     await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
     const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
     const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-banc-bouton]' });
-    const lire = () => pg.evaluate(() => { const o = {}; for (const e of document.querySelectorAll('[data-banc-bouton]')) { const f = (x) => { if (!x) return ''; const c = getComputedStyle(x); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle].join('|'); };
+    const lire = () => pg.evaluate(() => { const o = {}; for (const e of document.querySelectorAll('[data-banc-bouton]')) { const f = (x) => { if (!x) return ''; const c = getComputedStyle(x), a = getComputedStyle(x, '::after'), b = getComputedStyle(x, '::before'); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle, a.opacity, a.backgroundColor, b.opacity, b.backgroundColor].join('|'); };
       o[e.getAttribute('data-banc-bouton')] = f(e) + '#' + f(e.firstElementChild) + '#' + f(e.firstElementChild && e.firstElementChild.firstElementChild); } return o; });
     const repos = await lire();
     const sansRetour = [];
@@ -338,7 +338,7 @@ async function releve(o, nom, W, th, tel) {
       const idx = (await cdp.send('DOM.getAttributes', { nodeId: id })).attributes; const k = idx[idx.indexOf('data-banc-bouton') + 1];
       const b = m.boutons.find((x) => String(x.idx) === k); if (!b || b.indispo) continue;
       await cdp.send('CSS.forcePseudoState', { nodeId: id, forcedPseudoClasses: ['active', 'hover'] });
-      const appui = await pg.evaluate((k) => { const e = document.querySelector(`[data-banc-bouton="${k}"]`); const f = (x) => { if (!x) return ''; const c = getComputedStyle(x); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle].join('|'); };
+      const appui = await pg.evaluate((k) => { const e = document.querySelector(`[data-banc-bouton="${k}"]`); const f = (x) => { if (!x) return ''; const c = getComputedStyle(x), a = getComputedStyle(x, '::after'), b = getComputedStyle(x, '::before'); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle, a.opacity, a.backgroundColor, b.opacity, b.backgroundColor].join('|'); };
         return f(e) + '#' + f(e.firstElementChild) + '#' + f(e.firstElementChild && e.firstElementChild.firstElementChild); }, k);
       await cdp.send('CSS.forcePseudoState', { nodeId: id, forcedPseudoClasses: [] });
       if (appui === repos[k]) { b.d.push('D16'); sansRetour.push(k); }

@@ -15,6 +15,10 @@
 //   F8 (lecture du code) les anciennes fenêtres de Republier, Compta (factures), Paramètres (suppression), l'éditeur
 //      photo passent par `useModaleAccessible` / `ModaleAccessible` (role=dialog, aria-modal, focus piégé, Échap) ;
 //   F9 la croix « × » d'une ancienne fenêtre a un nom (aria-label) dans les fichiers de F8.
+//   (28 nov., boutons-donnees-2) F10 (lecture de TOUT src/, par l'arbre : scripts/bancs/_voiles-anciens.cjs) aucun voile fait
+//      main sans role=dialog, aucune croix « × » / « ✕ » sans nom ; F11 les <nav> d'Argent (1512) ont chacune un nom, tous
+//      différents ; F12 segmenté au clavier (→ choisit le suivant, y met le focus, un seul arrêt de Tab) ; F13 la limite
+//      des champs de connexion ≥ 3:1 contre la carte (clair et sombre).
 //  `BANC_DIST=…` juge un autre build (avant : origin/main) ; F7–F9 lisent `SRC=<dossier src>` (défaut : src/ du dépôt).
 //  `BANC_PORT`, `SORTIE` (captures). Rouge (sortie 1) au premier constat qui revient.
 // ════════════════════════════════════════════════════════════════════════════
