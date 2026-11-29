@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **27 nov. · Connexion dans le panneau, ext. 5.460.0** : pas connecté = grand panneau flouté, connexion dedans (jeton anti-robot de `vrm.center/verif-extension.html`, captcha Supabase mesuré). `2026-11-27-connexion-panneau.md`. Geste : installer 5.460.0.
+- **29 nov. · Vitesse 3** : `:has()` NON-SUJET (un seul restylait tout l'écran) en drapeaux (`alleger-has.cjs --non-sujet`) ; Achats · cocher 2,0 → 0,66 s (1512) ; `audit-has-non-sujet` ; ouverture ≈. `2026-11-29-vitesse-3.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

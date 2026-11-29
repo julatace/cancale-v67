@@ -2607,3 +2607,6 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.460.0, pour rester sous 60 Ko)
 - **29 nov. · Favoris 5.459.3** (Julien : « on envoie juste des messages ») : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête, ce qui est parti reste montré. Geste : installer 5.459.3.
 - **29 nov. · Service worker : réponse de la réserve RECOPIÉE (`copieSure`)** : un ramasse-miettes du SW faisait tomber les modules servis de la réserve (« Mettre à jour VRM » sans version, ouverture bloquée ; offres-objectif rouge au hasard en CI). Banc `sw-reserve-gc`. `2026-11-29-banc-offres-objectif.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.460.0, seconde fois)
+- **27 nov. · Connexion dans le panneau, ext. 5.460.0** : pas connecté = grand panneau flouté, connexion dedans (jeton anti-robot de `vrm.center/verif-extension.html`, captcha Supabase mesuré). `2026-11-27-connexion-panneau.md`. Geste : installer 5.460.0.

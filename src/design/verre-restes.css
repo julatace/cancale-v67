@@ -33,8 +33,8 @@
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] .vrm-s2d-txt { flex: 1 1 0 !important; min-width: 0 !important; }
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] .vrm-s2d-txt :is(.vrm-ms-titre, .vrm-ms-sous) { white-space: normal !important; overflow: visible !important; }
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] > .vrm-ms-geste { margin-right: 48px !important; }
-  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant]:has(> .vrm-ms-geste) .vrm-s2d-txt { padding-right: 0 !important; }
-  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant]:not(:has(> .vrm-ms-geste)) .vrm-s2d-txt { padding-right: 48px !important; }
+  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant][data-vrm-d61] .vrm-s2d-txt { padding-right: 0 !important; }
+  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant]:not([data-vrm-d61]) .vrm-s2d-txt { padding-right: 48px !important; }
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] > .sb-avant-place { flex: 1 0 100% !important; width: 100% !important; display: block !important; }
 }
 @keyframes vr-monte { from { transform: translateY(8px) scale(.985); } to { transform: none; } }   /* (26 nov.) sans opacité */

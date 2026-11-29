@@ -84,4 +84,4 @@
 /* Ma journée → « Ma semaine › » : à côté de « Semaine du … », la même pilule ; la ligne
    passe à la ligne au téléphone plutôt que de couper le nom du jour. */
 .vrm-main[data-ecran="journee"] .vrm-jv2-quand:has(.vrm-jv2-ma-semaine) { flex-wrap: wrap; row-gap: 0; }
-.vrm-main[data-ecran="journee"] .vrm-jv2-quand:has(.vrm-jv2-ma-semaine) > .vrm-jv2-sem:not(.vrm-jv2-ma-semaine) { margin-left: auto; }
+.vrm-main[data-ecran="journee"] .vrm-jv2-quand[data-vrm-d90] > .vrm-jv2-sem:not(.vrm-jv2-ma-semaine) { margin-left: auto; }
