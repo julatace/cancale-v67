@@ -247,8 +247,9 @@ const MUTATIONS = [
   ['envoi-pas-note', "  if (!(await noterEnvoi(uid, id, 'brouillon'))) {", "  if (false) {"],
   ['intacte-dite-faite', "  const intacte = (cause) => (c.dejaSupprimee ? marquer('a-refaire', { cause, envoi: null }) : marquer('fait', { cause, intacte: true, envoi: null }));", "  const intacte = (cause) => marquer('fait', { cause });"],
   ['nouvelle-sans-blocage', "    if (ev.bloque && msg.dupliquer !== true) {", "    if (false) {"],
-  // Deux défenses contre le double toucher : le verrou de la reprise ET le coffre relu dans la file — les deux retirées ⇒ rouge.
-  ['reprise-double', "    if (_reprisesEnVol.has(cle)) {", "    if (false) {", "    if (e0.etat === 'en-ligne' || e0.etat === 'brouillon' || e0.etat === 'finie') { noterDiag('reprise_deja_faite');", "    if (false) { noterDiag('reprise_deja_faite');"],
+  // TROIS défenses contre le double toucher : le verrou de la reprise, le coffre relu dans la file, le brouillon relu chez
+  // Vinted — chacune seule suffit (mesuré : en retirer deux laisse D1 vert) ; les trois retirées ⇒ rouge.
+  ['reprise-double', "    if (_reprisesEnVol.has(cle)) {", "    if (false) {", "    if (e0.etat === 'en-ligne' || e0.etat === 'brouillon' || e0.etat === 'finie') { noterDiag('reprise_deja_faite');", "    if (false) { noterDiag('reprise_deja_faite');", "    const b = await lireAnnonceRepub(acc, draftId);", "    const b = { etat: 'la', brouillon: true, enLigne: false };"],
   ['coffre-relu-avant-file', "    const lu = await lireCoffreFrais(uid, id);", "    const lu = { vb: vb0, sauve: {} };"],
   ['journal-local-ignore', "function vbAvecJournal(vb, jl) {\n  if (!vb || typeof vb !== 'object') return vb || null;", "function vbAvecJournal(vb, jl) {\n  return vb || null;"],
   ['arret-avant-supp-fait', "{ await marquer('brouillon-range', { draftId, supprime: false, cause: 'suppression-pas-partie', envoi: null });", "{ await marquer('fait', { draftId, supprime: false, cause: 'suppression-pas-partie' });"],
