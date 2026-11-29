@@ -81,7 +81,8 @@ async function ouvrir(b, etat, vp) {
     if (route.request().method() !== 'GET') return j([]);
     if (/select=owner/.test(u)) return j({ m: 1 }, 400);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
-    if (etat === 'panne' && /vc_(recon|achats|messages)/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', headers: h, body: '<html>522</html>' });
+    // « panne » : les achats Vinted ne se lisent pas non plus (la carte « Impossible de charger ces données » d'Achats).
+    if (etat === 'panne' && /vc_(recon|achats|messages)|orders_purchased|orders_\*/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', headers: h, body: '<html>522</html>' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => projette(r, sel);
     const eq = /[?&]id=eq\.([^&]*)/.exec(u); if (eq) return j(rows.filter((r) => r.id === eq[1]).map(forme));
@@ -149,6 +150,12 @@ const texteSansAchats = (pg) => pg.evaluate(() => { const c = document.body.clon
       // 3. LES ACHATS — Achats › pastille Vestiaire (src/achats/AchatsSite.jsx).
       await essaie(`${etat} : les achats`, async () => {
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
+        await pg.waitForTimeout(3500);
+        if (SHOT) await pg.screenshot({ path: path.join(SHOT, `vestiaire-achats-tous-${etat}.png`), fullPage: true });
+        // (29 nov., finitions-29 — vu en capture) La carte d'une lecture ratée est une CARTE (rayon ≤ 24), jamais un ovale :
+        // elle prenait le rayon d'un contrôle (999 px).
+        if (etat === 'panne') { await pg.waitForSelector('.vrm-erreur-chargement, [data-v2-erreur]', { timeout: 15000 }).catch(() => {}); const ov = await pg.evaluate(() => [...document.querySelectorAll('.vrm-erreur-chargement, [data-v2-erreur]')].filter((e) => e.getClientRects().length).map((e) => { const r = e.getBoundingClientRect(); return { rayon: parseFloat(getComputedStyle(e).borderTopLeftRadius), h: Math.round(r.height) }; }));
+          dit(ov.length > 0 && ov.every((x) => x.rayon <= 24), 'la carte « Impossible de charger ces données » garde un rayon de carte (pas un ovale)', JSON.stringify(ov)); }
         await pastilleSiLa(pg, tel, 'achats');
         await pg.waitForTimeout(2500);
         const ac = await pg.evaluate(() => { const e = document.querySelector('[data-achats-site="vestiaire"]'); return e ? { vide: e.getAttribute('data-achats-site-vide') || '', t: e.innerText } : null; });

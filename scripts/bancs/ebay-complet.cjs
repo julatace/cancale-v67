@@ -384,6 +384,19 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
         const v = await pg2.$eval('[data-ebay-argent-recu]', (e) => e.getAttribute('data-ebay-argent-recu'));
         dit(v === '100.00', '   Comptes eBay → Argent : « reçu » = 100,00 (le port n’est pas une recette, §2.8)', v);
       });
+      // R (29 nov., finitions-29 — bug vu en capture) Ventes · À envoyer avec une vente eBay : le récapitulatif des colis ne
+      // dessine plus un CADRE VIDE (bordure et fond, aucun contenu visible — sa ligne eBay est éteinte).
+      await garde('R', async () => {
+        await pg2.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
+        await pg2.waitForSelector('[data-colis-recap]', { state: 'attached', timeout: 25000 });
+        await pg2.waitForTimeout(1500);
+        const v = await pg2.evaluate(() => [...document.querySelectorAll('[data-colis-recap]')].map((e) => {
+          const c = getComputedStyle(e); const r = e.getBoundingClientRect();
+          const cadre = r.height > 4 && (parseFloat(c.borderTopWidth) > 0 || !/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor));
+          const vu = [...e.querySelectorAll('*')].some((x) => { const s = getComputedStyle(x); const b = x.getBoundingClientRect(); return b.width > 2 && b.height > 2 && s.visibility !== 'hidden' && (s.clip === 'auto' || !s.clip) && x.closest('.vrm-lu-seulement') === null && ((x.childElementCount === 0 && (x.textContent || '').trim()) || /^(BUTTON|A|IMG|SVG|INPUT)$/i.test(x.tagName)); });
+          return { cadre, vu, h: Math.round(r.height) }; }));
+        dit(v.length > 0 && v.every((x) => !x.cadre || x.vu), 'R. Ventes · À envoyer : aucun cadre vide au-dessus de la liste (le récapitulatif n’a de cadre que s’il montre quelque chose)', JSON.stringify(v));
+      });
       // P (29 nov., finitions-29 — bug mesuré) « Publier ailleurs › Préparer sur eBay » (la fiche, « Publier un article ») mène
       // au formulaire eBay OUVERT sur CETTE paire. Avant : la feuille se fermait sur Annonces et rien ne s'ouvrait (la demande
       // `DEMANDE_EBAY_PAIRE` n'était lue que par l'écran eBay, qu'Annonces natif ne monte plus de lui-même).

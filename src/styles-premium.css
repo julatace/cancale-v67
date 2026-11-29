@@ -974,7 +974,7 @@
 .vrm-app-shell .vrm-main .vrm-empty-state p { font: 400 var(--p-t-texte)/1.45 var(--vrm-police) !important; color: var(--p-gris) !important; max-width: 36ch !important; margin-left: auto !important; margin-right: auto !important; }
 .vrm-etat-panne:not(.vrm-etat-panne-compact) { background: var(--p-carte) !important; box-shadow: none !important; border-radius: var(--p-r-ctrl) !important; }
 .vrm-etat-panne .vrm-etat-panne-repere { color: var(--p-gris) !important; }
-.vrm-erreur-chargement { background: var(--p-carte) !important; border-radius: var(--p-r-ctrl) !important; box-shadow: none !important; padding: 24px 16px !important; }
+.vrm-erreur-chargement { background: var(--p-carte) !important; border-radius: var(--n-r-carte, 12px) !important; /* (29 nov.) le rayon d’une CARTE : --p-r-ctrl (999 px, celui d’un contrôle) en faisait un ovale */ box-shadow: none !important; padding: 24px 16px !important; }
 .vrm-erreur-chargement > div:nth-child(2) { font: 600 var(--p-t-texte)/1.35 var(--vrm-police) !important; color: var(--p-encre) !important; }
 .vrm-erreur-chargement .vrm-erreur-chargement-bouton { background: var(--p-remplir) !important; color: var(--p-encre) !important; font: 600 var(--p-t-texte)/1 var(--vrm-police) !important; min-height: 44px !important; }
 
