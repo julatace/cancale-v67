@@ -125,8 +125,11 @@ nBenef === 2 ? ok('Rapports mensuel ET annuel : bénéfice sur le coût connu')
 // Dix étiquettes prêtes, annoncées nulle part sur l'écran qu'il ouvre en premier.
 {
   const i = app.indexOf('const pretsImpr');
-  const i0 = app.lastIndexOf('const cImpr', i);
-  const F = i < 0 ? '' : app.slice(i0 > 0 && i - i0 < 400 ? i0 : i, i + 900);
+  // (28 nov., main-vert-2) Depuis boutons-donnees (CLAUDE.md §9, « Imprimer N » = Aujourd'hui), `cImpr` se construit en trois
+  // temps (`let cImpr`) : le compte du bouton « Imprimer N » de Ventes, sinon la publication fraîche, sinon `compteAImprimer`
+  // — toujours exigé ci-dessous. Le bloc lu commence à sa déclaration, qu'elle soit `const` ou `let`.
+  const i0 = Math.max(app.lastIndexOf('const cImpr', i), app.lastIndexOf('let cImpr', i));
+  const F = i < 0 ? '' : app.slice(i0 > 0 && i - i0 < 1200 ? i0 : i, i + 900);
   F ? ok('« Expédier N colis » compte ce qui est imprimable') : nok('la carte doit compter les bordereaux prêts');
   // (6 nov., audit des chiffres) « à imprimer » = pas encore imprimés, la règle de Colis
   // (`compteAImprimer` sur `bordereauxAImprimer(lignesLot())`), plus « prêts » (imprimés compris).
