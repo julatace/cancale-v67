@@ -33,7 +33,10 @@ jars() { # $1 groupId  $2 artifactId  $3 version  $4 dossier de sortie
 <project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>vrm</groupId><artifactId>outils-$2</artifactId><version>1</version><packaging>pom</packaging>
 <dependencies><dependency><groupId>$1</groupId><artifactId>$2</artifactId><version>$3</version></dependency></dependencies></project>
 EOF
-  (cd "$pom" && essayer mvn -q -B dependency:copy-dependencies -DoutputDirectory="$4")
+  # 29 nov. : plugin nommé EN ENTIER (groupe:artefact:version) — le préfixe « dependency: » se résout par les
+  #    métadonnées de groupe de Central ; une lecture ratée y restait en cache dans ~/.m2 et les 3 essais retombaient
+  #    tous sur « No plugin found for prefix 'dependency' ». `-U` force la relecture à chaque essai.
+  (cd "$pom" && essayer mvn -q -B -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$4")
 }
 jars net.sf.saxon Saxon-HE "$SAXON_VERSION" "$DOSSIER/saxon" || { echo "ci-installer-facturx : Saxon-HE introuvable" >&2; exit 1; }
 jars org.verapdf.apps greenfield-apps "$VERAPDF_VERSION" "$DOSSIER/vera" || { echo "ci-installer-facturx : veraPDF introuvable" >&2; exit 1; }
