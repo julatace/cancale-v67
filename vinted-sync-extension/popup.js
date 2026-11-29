@@ -605,6 +605,28 @@ function rendreTranspPermis(t) {
   });
 }
 
+// ── 5.460.1 (29 nov., Julien : « lorsque on appuie et que on est pas co sur l'extension ça ouvre le panneau au lieu d'un
+//    petit onglet ») — CETTE PAGE DANS UN ONGLET, PAS CONNECTÉ ⇒ LE PANNEAU. Le menu de l'icône ne l'ouvre plus qu'une fois
+//    connecté ; un ancien lien (menu d'une version d'avant, onglet rouvert) l'ouvrirait encore sur le formulaire. On demande
+//    au service worker d'ouvrir le panneau (l'onglet `depuis`, sinon un onglet vinted.fr), puis l'onglet se ferme. Le service
+//    worker muet ou un refus ⇒ la page comme avant (jamais un écran vide). Seulement au premier affichage : après « Se
+//    déconnecter » ici, la page reste.
+async function versLePanneauOuCharger() {
+  const e = await lireEtat();
+  if (e && (e.etat === 'deconnecte' || e.etat === 'expiree')) {
+    try { document.body.setAttribute('data-vers-panneau', 'demande'); } catch (_) {}
+    const r = await demander('ouvrirPanneauConnexion', { tab: DEPUIS }, 5000);
+    if (r && r.ok) {
+      try { document.body.setAttribute('data-vers-panneau', 'ouvert'); } catch (_) {}
+      try { chrome.tabs.getCurrent((t) => { try { void chrome.runtime.lastError; } catch (_) {} if (t && Number.isInteger(t.id)) { try { chrome.tabs.remove(t.id, () => { try { void chrome.runtime.lastError; } catch (_) {} }); } catch (_) {} } else { try { window.close(); } catch (_) {} } }); } catch (_) { try { window.close(); } catch (_) {} }
+      return;
+    }
+    try { document.body.setAttribute('data-vers-panneau', 'repli'); } catch (_) {}
+  }
+  if (e && e.etat === 'muet') charger(); else rendre(e);
+  montrerMiseAJour(); if (VUE_ETAT) lancerListes();
+}
+
 // ── LA CARTE DU LOGO ET LA LISTE DES COMPTES : vrm-badge.js, inchangé ────────
 // 5.332 : dans la carte d'un site, cette page charge le formulaire de la carte
 // (vrm-badge.js en mode « cadre ») à l'origine de l'extension.
@@ -672,4 +694,5 @@ function montrerMiseAJour() {
 if ((REPARER || CARTE) && !cadreAutorise()) { try { document.body.setAttribute('data-cadre', 'refuse'); document.body.replaceChildren(); } catch (_) {} }
 else if (REPARER) reparerSiPerime().then((r) => { try { document.body.setAttribute('data-reparation', r); } catch (_) {} });
 else if (CARTE) lancerCadre();
+else if (ONGLET && !globalThis.__vrmOrionCompat) versLePanneauOuCharger();
 else { charger(); montrerMiseAJour(); if (VUE_ETAT) lancerListes(); }
