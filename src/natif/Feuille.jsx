@@ -129,9 +129,12 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   };
 
   if (!monte) return null;
+  // (28 nov., relier-annonces-bug) L'état de sortie se lit des PROPS, au rendu : un geste qui ferme la feuille ET change d'écran
+  // (« Relier un achat » d'Annonces ⇒ Achats) gèle l'écran (src/ecransGardes.jsx) avant que l'effet de sortie ne tourne ; la
+  // couche restait « ouverte », vide, au-dessus de tout (z 19000), et prenait chaque toucher. Une feuille fermée ne prend plus rien.
   const cible = portailNatif(); if (!cible) return null;
   return createPortal(
-    <div className="n-feuille-couche" data-n-etat={etat} data-n-feuille-couche="">
+    <div className="n-feuille-couche" data-n-etat={ouverte ? etat : 'sortie'} data-n-feuille-couche="">
       {ouverte ? <FermeAuRetourUi fermer={fermer}/> : null}
       <div className="n-voile" ref={refVoile} onClick={fermer} aria-hidden="true"/>
       <div
