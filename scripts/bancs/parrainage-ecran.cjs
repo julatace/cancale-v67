@@ -85,7 +85,7 @@ const capture = async (pg, nom, plein = true) => {
   captures.push(f);
 };
 
-async function ouvrir(nav, { chemin = '/?tab=parrainage', largeur = 390, sombre = false, session = true, parrain = PARRAIN, abo = ABO, panne = false, tenir = false, partage = true, apercu = { ok: true, ouvert: true, connu: true, nom: 'Julie' } }) {
+async function ouvrir(nav, { chemin = '/?tab=parrainage', largeur = 390, sombre = false, session = true, parrain = PARRAIN, abo = ABO, panne = false, tenir = false, partage = true, apercu = { ok: true, ouvert: true, connu: true, nom: 'Julie' }, admin = ADMIN }) {
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light' });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }).catch(() => {});
@@ -130,7 +130,7 @@ async function ouvrir(nav, { chemin = '/?tab=parrainage', largeur = 390, sombre 
     if (/mode=factures/.test(u)) return json({ ok: true, carte: null, factures: [] });
     if (/mode=partenaires/.test(u)) {
       appels.push({ m, u, corps });
-      if (/vue=parrains/.test(u)) return json(ADMIN);
+      if (/vue=parrains/.test(u)) return json(admin);
       if (/vue=parrain&/.test(u)) return json({ ok: true, parrain: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'camille@exemple.test', nom: 'Camille', vue: { ...PARRAIN.gains, filleuls: FILLEULS.map((f, i) => ({ ...f, nom: `filleul${i + 1}@exemple.test` })) } });
       if (m === 'POST') return json({ ok: true });
       return json({ ok: true, installe: true, partenaires: [], commissionCentimes: 300, delaiJours: 14, stripe: true, au: new Date().toISOString() });
@@ -322,6 +322,18 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const t = vu ? await pg.innerText('[data-parrainage="ferme"]') : '';
         dit(vu && /Bientôt disponible/.test(t) && !/vrm_reglages/.test(t), `fermé (${s}) : « Bientôt disponible », aucun réglage technique montré au vendeur`, t.slice(0, 80));
         await capture(pg, `parrain-ferme-390-${s}`);
+        await ctx.close();
+      });
+      // (29 nov.) L'état RÉEL de la production : programme ouvert, 049 pas passée. Julien voit le geste ET sa conséquence.
+      await essaie('049 absente ' + s, async () => {
+        const { ctx, pg } = await ouvrir(nav, { sombre, abo: { ...ABO, proprietaire: true }, parrain: { ...VIDE, gains: { installe: false } }, admin: { ok: true, installe: false } });
+        const vu = await attendre(pg, '[data-parrains-verser="non-installe"]');
+        const t = vu ? await pg.innerText('[data-parrains-verser="non-installe"]') : '';
+        dit(vu && /049/.test(t) && /3 jours/.test(t) && /Webhooks/.test(t), `049 absente (${s}) : Julien lit le geste et ce qui se perd sinon`, t.replace(/\s+/g, ' ').slice(0, 200));
+        const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-parrains-verser="non-installe"] .n-rangee-sous-texte')].map((e) => e.scrollWidth > e.clientWidth + 1));
+        dit(coupe.length === 1 && !coupe[0], `  (${s}) la phrase du geste n’est pas coupée par « … »`, JSON.stringify(coupe));
+        await pg.evaluate(() => { const e = document.querySelector('[data-parrains-verser="non-installe"]'); if (e) e.scrollIntoView({ block: 'center' }); });
+        await capture(pg, `admin-049-absente-390-${s}`, false);
         await ctx.close();
       });
       await essaie('lecture ' + s, async () => {

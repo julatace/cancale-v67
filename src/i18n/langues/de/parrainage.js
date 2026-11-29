@@ -108,6 +108,7 @@ export default {
   "parrain.admin.fait": "Zahlung notiert",
   "parrain.admin.vide": "Niemand auszuzahlen.",
   "parrain.admin.nonInstalle": "Migration 049 noch nicht angewendet.",
+  "parrain.admin.nonInstalleGeste": "Wende sie an: bis dahin hält Stripe die Rechnung eines Geworbenen (die 20 % seines Werbers) 3 Tage, dann verwirft sie sie; sende sie erneut über Stripe → Webhooks.",
   "parrain.admin.ibanManque": "Noch keine IBAN",
   "parrain.abo.remise": "−{remise} % im ersten Monat, geschenkt von {nom}",
   "parrain.potentiel.lib": "Potenzial / Monat",
