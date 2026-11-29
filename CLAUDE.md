@@ -488,6 +488,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **29 nov. · En attente (en-attente)** : dossier en tête d'Annonces, N° réservé à la création ; reconnu par lien collé, « Réf. VRM-N » ou marque invisible (lecture : extension), sinon « C'est celle-ci ? » (son toucher). `2026-11-29-en-attente.md`. Geste : aucun.
 - **29 nov. · Achats plus A+B** : scan Colissimo (n° du bordereau lu, DataMatrix) ; une pastille par endroit ; commandes Vinted figées depuis le 23 nov. (extension). `2026-11-29-achats-plus.md`. Geste : aucun.
 - **29 nov. · Parcours, recherche par code, retours par compte (parcours-recherche)** : ligne de temps + dépôt prouvé par le transporteur, journal de l'extension ; coller un suivi/code/transaction/SKU/N° ouvre SON objet (égalité exacte) ; Statistiques : retours et litiges par compte. `2026-11-29-parcours-recherche.md`. Geste : aucun.
 
