@@ -488,19 +488,19 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **29 nov. · Vitesse 3 (vitesse-3)** : les `:has()` NON-SUJET (une seule restylait tout l'écran à chaque insertion) en drapeaux (`alleger-has.cjs --non-sujet`, 39 → 105) ou en `:has()` sujet ; Achats · cocher 2,0 → 0,66 s, taper 1,7 → 0,9 s (1512) ; garde `audit-has-non-sujet` ; ouverture ≈ (objectifs PAS atteints). `2026-11-29-vitesse-3.md`. Geste : aucun.
-- **29 nov. · Aujourd’hui léger** : N° à écrire en plaques ; Ma journée 1 964, Ventes 1 921 Ko. `2026-11-29-aujourdhui-leger.md`. Geste : aucun.
-- **29 nov. · Boutons et données, suite (boutons-donnees-2)** : `boutons-inventaire` aboutit et juge (`STRICT=1`) : 110 ⇒ 0 ; 25 fenêtres ⇒ `ModaleAccessible` ; natif-coque : 11 attentes périmées. `2026-11-28-boutons-donnees.md` (suite). Geste : aucun.
+- **29 nov. · Vitesse 3** : `:has()` NON-SUJET (un seul restylait tout l'écran) en drapeaux (`alleger-has.cjs --non-sujet`) ; Achats · cocher 2,0 → 0,66 s (1512) ; `audit-has-non-sujet` ; ouverture ≈. `2026-11-29-vitesse-3.md`. Geste : aucun.
+- **29 nov. · En attente 2 (en-attente-2)** : « Où le publier », état par site (logo), Vestiaire (lien, photo proposée), brouillon eBay (SKU VRM-N, prix vu) ; marque lue sur un paysage recadré 4:5. `2026-11-29-en-attente.md` §PR 2. Geste : aucun.
+- **29 nov. · Parrainage : 049 appliquée, réglé jamais repris, virement dès 50 € (affiliation-29b)** : sa décision ; plus abonné ⇒ virement. `2026-11-29-affiliation.md` (suite). Geste : webhook Stripe (`invoice.created` + remboursements), faire relire les CGV.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.459.1** (28 nov. ; avant 5.459.0, 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.459.2** (29 nov. ; avant 5.459.1, 5.459.0, 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.459.1** (28 nov. : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.459.2** (29 nov. : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la

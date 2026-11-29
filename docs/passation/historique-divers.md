@@ -2554,5 +2554,32 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 - **28 nov. · « S'essouffle »** en tête de « À republier » : `2026-11-28-republier-essouffle.md`.
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot aujourdhui-leger, pour rester sous 60 Ko)
 - **28 nov. · FAVORIS 5.459.1** (ex-5.455.8) : envoi jamais bloqué, bail vérifié avant chaque écriture, agent 3–12 min. `2026-11-28-favoris-urgent.md`. Geste : installer 5.459.1.
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot vitesse-3, pour rester sous 60 Ko)
+
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., favoris 5.459.2, pour rester sous 60 Ko)
 - **29 nov. · Vitesse 2 (vitesse-2)** : ventes de la coque sans attendre dressings ni boîtes (chaud, données → écran vrai ~5,5 → ~3 s, 390), `UneLigne` d'un bloc, préchargement dans `<head>`, recherches en transition, rangées touchées seules ; banc : gestes dans l'écran montré, `MANQUES=1`. Chaud < 2 s PAS atteint. `2026-11-28-vitesse-2.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot affiliation-29, pour rester sous 60 Ko)
+- **29 nov. · Boutons et données, suite (boutons-donnees-2)** : `boutons-inventaire` aboutit et juge (`STRICT=1`) : 110 ⇒ 0 ; 25 fenêtres ⇒ `ModaleAccessible` ; natif-coque : 11 attentes périmées. `2026-11-28-boutons-donnees.md` (suite). Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot parcours-recherche, pour rester sous 60 Ko)
+- **29 nov. · Aujourd’hui léger** : N° à écrire en plaques ; Ma journée 1 964, Ventes 1 921 Ko. `2026-11-29-aujourdhui-leger.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., achats-plus, pour rester sous 60 Ko)
+- **29 nov. · Boutons et données, suite (boutons-donnees-2)** : `boutons-inventaire` aboutit et juge (`STRICT=1`) : 110 ⇒ 0 ; 25 fenêtres ⇒ `ModaleAccessible` ; natif-coque : 11 attentes périmées. `2026-11-28-boutons-donnees.md` (suite). Geste : aucun.
+
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., achats-plus, second déplacement)
+- **29 nov. · Favoris 5.459.2** : « Tout arrêter » posé ⇒ « Reprendre et envoyer » sur la rangée. Geste : installer 5.459.2.
+- **29 nov. · Affiliation auditée (affiliation-29)** : parrainage OUVERT en prod sans la 049 ⇒ la facture d'un filleul était acquittée et ses 20 % perdus ; désormais 503 (Stripe la garde 3 j, renvoyable), le geste dit à Julien. `2026-11-29-affiliation.md`. Geste : passer la 049, ajouter `invoice.created` + remboursements au webhook Stripe.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot achats-suivi, pour rester sous 60 Ko)
+- **29 nov. · Parcours, recherche par code, retours par compte (parcours-recherche)** : ligne de temps + dépôt prouvé par le transporteur, journal de l'extension ; coller un suivi/code/transaction/SKU/N° ouvre SON objet (égalité exacte) ; Statistiques : retours et litiges par compte. `2026-11-29-parcours-recherche.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot affiliation-29b, pour rester sous 60 Ko)
+- **29 nov. · Achats plus A+B** : scan Colissimo (n° du bordereau lu, DataMatrix) ; une pastille par endroit ; commandes Vinted figées depuis le 23 nov. (extension). `2026-11-29-achats-plus.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-2, pour rester sous 60 Ko)
+- **29 nov. · En attente (en-attente)** : dossier en tête d'Annonces, N° réservé à la création ; reconnu par lien collé, « Réf. VRM-N » ou marque invisible (lecture : extension), sinon « C'est celle-ci ? » (son toucher). `2026-11-29-en-attente.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot vitesse-3, pour rester sous 60 Ko)
+- **29 nov. · Achats : transporteur, suivi, point et code (achats-suivi)** : par identité (conversation, n°), raisons dites une fois, statuts « lus il y a N j », retirer plus lisible ; manques côté extension. `2026-11-29-achats-suivi.md`. Geste : aucun.

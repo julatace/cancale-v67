@@ -28,7 +28,7 @@
 
 // Les sortes d'événement, dans l'ordre du cycle (pour départager deux dates égales).
 export const QUOI = ['achetee', 'recue', 'numerotee', 'renumerotee', 'rangee', 'photographiee', 'publiee', 'vueEnLigne', 'republiee', 'baisse', 'hausse', 'prix',
-  'offreRecue', 'offreFaite', 'offre', 'masquee', 'visible', 'disparue',
+  'offreRecue', 'offreFaite', 'offre', 'messageFavoris', 'masquee', 'masqueeExt', 'visible', 'disparue',
   'vendue', 'bordereau', 'partie', 'relais', 'livree', 'retourColis', 'versement', 'annulee', 'retourRecu', 'remiseStock'];
 
 const str = (v) => String(v == null ? '' : v).trim();
@@ -127,9 +127,12 @@ export function ligneDeTemps(h, x = {}) {
   for (const e of evDe('vente')) pose({ quoi: 'vendue', at: e.at, site: SITE_DE[e.cle] || 'Vinted', montant: montantDuTexte(e.texte), preuve: e.preuve, id: e.tx ? String(e.tx) : '' });
   passu('vente');
   // COLIS — bordereau (son e-mail), déposé (SON clic), relais et livré (le transporteur, par le n° de suivi).
-  const COLIS = { bordereau: 'bordereau', depose: 'partie', relais: 'relais', livre: 'livree', 'retour-colis': 'retourColis' };
+  // (29 nov., lot parcours-recherche) `depot-transporteur` : le DÉPÔT prouvé par le transporteur (le n° de SON bordereau) ;
+  // il passe devant SON ancien clic « Colis fait » (une seule ligne « Colis déposé », la preuve la plus sûre).
+  const COLIS = { bordereau: 'bordereau', depose: 'partie', 'depot-transporteur': 'partie', relais: 'relais', livre: 'livree', 'retour-colis': 'retourColis' };
   const colis = evDe('colis');
-  for (const e of colis) if (COLIS[e.cle]) pose({ quoi: COLIS[e.cle], at: e.at, preuve: e.preuve });
+  const depotProuve = colis.some((e) => e.cle === 'depot-transporteur');
+  for (const e of colis) if (COLIS[e.cle] && !(depotProuve && e.cle === 'depose')) pose({ quoi: COLIS[e.cle], at: e.at, preuve: e.preuve, ...(e.cle === 'depot-transporteur' ? { transporteur: true } : {}) });
   // Une étape du colis PROUVÉE par l'état de la vente, sans e-mail daté : « date inconnue ».
   const ec = etape('colis');
   if (ec && ec.etat === 'fait') {
@@ -149,6 +152,46 @@ export function ligneDeTemps(h, x = {}) {
   if (R) for (const tx of (Array.isArray(x.txs) ? x.txs : []).map(str).filter(Boolean)) {
     const rc = R.recus && R.recus[tx]; if (rc) pose({ quoi: 'retourRecu', at: typeof rc === 'string' ? rc : null, preuve: 'clicRetour', id: tx });
     const rm = R.remis && R.remis[tx]; if (rm) pose({ quoi: 'remiseStock', at: rm && typeof rm === 'object' ? rm.at : null, preuve: 'clicRetour', id: tx });
+  }
+
+  // (29 nov., lot parcours-recherche) LE JOURNAL DES GESTES (`journal_vrm_*`, écrit par l'extension, compte de l'onglet) : ce qui
+  // a été FAIT sur une annonce de CE N° (par SON identifiant, `a` ou la nouvelle `b` d'une republication) — baisse de prix (par
+  // règle ou sur son clic), republication, masquage, message aux favoris, offre acceptée / refusée. `null` ⇒ « pas lu », nommé.
+  //   x.gestes : [{ t (ms), s (sorte), a, b, p, auto }] | null | undefined (pas demandé)
+  // ⚠️ Une ligne sans identifiant d'annonce, ou celui d'une autre annonce, n'entre JAMAIS (jamais par titre).
+  if (x.gestes === null && idsM.size) pasSu.push('gestes');
+  else if (Array.isArray(x.gestes)) {
+    const dejaRepub = new Set(evs.filter((e) => e.quoi === 'republiee' && e.at).map((e) => `${e.id}|${Math.round(Date.parse(e.at) / 60000)}`));
+    const dejaOffre = new Set(evs.filter((e) => /^offre/.test(e.quoi) && e.at).map((e) => `${e.id}|${Math.round(Date.parse(e.at) / 60000)}`));
+    for (const g of x.gestes) {
+      if (!g || !Number.isFinite(Number(g.t)) || Number(g.t) <= 0) continue;
+      const a = str(g.a), b = str(g.b);
+      const id = idsM.has(b) ? b : idsM.has(a) ? a : '';
+      if (!id) continue;
+      const auto = g.auto === true;
+      const nb = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+      // Les prix du journal (src/extension `entreeJournal`) : `de` avant, `vers` après (une baisse), `p` le prix d'une offre.
+      const p = nb(g.vers) != null ? nb(g.vers) : nb(g.p);
+      const pv = nb(g.de);
+      const base = { at: Number(g.t), site: 'Vinted', preuve: 'journal', id, ...(auto ? { auto: true } : {}) };
+      const minute = `${id}|${Math.round(Number(g.t) / 60000)}`;
+      if (g.s === 'baisse_prix') pose({ ...base, quoi: pv != null && p != null && p > pv ? 'hausse' : 'baisse', montant: p, avant: pv });
+      else if (g.s === 'republiee' || g.s === 'modifiee') { if (!dejaRepub.has(minute)) pose({ ...base, quoi: 'republiee', ...(b && a && b !== a ? { memeNumero: true } : {}) }); }
+      else if (g.s === 'masquee') pose({ ...base, quoi: 'masqueeExt' });
+      else if (g.s === 'demasquee') pose({ ...base, quoi: 'visible' });
+      else if (g.s === 'mise_en_ligne') { if (!evs.some((e) => (e.quoi === 'publiee' || e.quoi === 'vueEnLigne') && e.id === id && e.at)) pose({ ...base, quoi: 'publiee' }); }
+      else if (g.s === 'favori' || g.s === 'favori_offre') pose({ ...base, quoi: 'messageFavoris' });
+      else if (g.s === 'offre_acceptee' || g.s === 'offre_refusee') { if (!dejaOffre.has(minute)) pose({ ...base, quoi: 'offreRecue', montant: nb(g.p), statut: g.s === 'offre_acceptee' ? 'acceptee' : 'refusee' }); }
+    }
+  }
+  // (29 nov.) LE JOURNAL DES REPUBLICATIONS de VRM (`vrm_repub_journal`, src/historiqueRepub.js : nouvelle → ancienne, par
+  // identifiants) : une republication d'une annonce de CE N° datée par SON journal, si la fiche ne l'a pas déjà dite.
+  if (x.repubs && typeof x.repubs === 'object') {
+    const dejaR = new Set(evs.filter((e) => e.quoi === 'republiee').map((e) => e.id));
+    for (const [nid, r] of Object.entries(x.repubs)) {
+      if (!idsM.has(str(nid)) || dejaR.has(str(nid)) || !r || !Number.isFinite(Number(r.at))) continue;
+      pose({ quoi: 'republiee', at: Number(r.at), site: 'Vinted', preuve: 'repubJournal', id: str(nid), memeNumero: true });
+    }
   }
 
   const rang = (q) => { const i = QUOI.indexOf(q); return i < 0 ? 99 : i; };

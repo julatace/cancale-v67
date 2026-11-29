@@ -32,6 +32,27 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (29 nov., vitesse-3) docs/passation/2026-11-29-vitesse-3.md : les `:has()` non-sujet en drapeaux (un écran ne se restyle plus en entier).
   { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., en-attente-2) En attente : où le publier, l'état sur chaque site, Vestiaire et le brouillon eBay.
+  { id: 'en-attente-sites', date: '2026-11-29', titre: 'En attente : Vestiaire, eBay et chaque site', phrase: 'Choisis où publier ; l’article dit son état sur chaque site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (29 nov., affiliation-29b, décisions de Julien) docs/passation/2026-11-29-affiliation.md
+  { id: 'parrainage-virement-50', date: '2026-11-29', titre: 'Parrainage : virement dès 50 €', phrase: 'Ce qui est crédité ou versé reste à toi ; sans abonnement, virement.', tab: 'parrainage', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-suivi) Achats : transporteur, n° de suivi, point et code de chaque achat, par identité ; colis à retirer plus lisibles.
+  { id: 'achats-transporteur-point', date: '2026-11-29', titre: 'Achats : transporteur, suivi et point', phrase: 'Chaque achat dit son transporteur, son suivi, son point et son code.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., en-attente) Le dossier « En attente de publication » : N° réservé, photos, « J'ai posté », reconnaissance.
+  { id: 'en-attente', date: '2026-11-29', titre: 'Articles en attente de publication', phrase: 'Crée l’article, poste depuis ton téléphone : VRM le reconnaît.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus) Le scan d'un colis Colissimo : DataMatrix et n° du bordereau enfin lus (docs/passation/2026-11-29-achats-plus.md).
+  { id: 'scan-colissimo', date: '2026-11-29', titre: 'Le scan reconnaît les colis Colissimo', phrase: 'Code 2D de l’étiquette et n° du bordereau lus, par identité.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus) Une pastille par endroit : Messages = l'écran ; la cloche ne recompte ni offres, ni colis.
+  { id: 'pastilles-sans-double', date: '2026-11-29', titre: 'Messages et cloche ne comptent plus deux fois', phrase: 'La cloche ne redit plus les offres ni les colis.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (29 nov., parcours-recherche) Coller un code dans la loupe ouvre SON objet (égalité exacte) ; le parcours de la paire plus complet ;
+  // retours et litiges par compte dans Statistiques.
+  { id: 'parcours-recherche', date: '2026-11-29', titre: 'Coller un code ouvre son article', phrase: 'Suivi, code de retrait, transaction, SKU : il s’ouvre tout seul.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'parcours-paire-complet', date: '2026-11-29', titre: 'Le parcours de la paire, plus complet', titreArt: 'Le parcours de l’article, plus complet', phrase: 'Dépôt prouvé, baisses, republications et messages aux favoris, datés.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'retours-par-compte', date: '2026-11-29', titre: 'Retours et litiges par compte', phrase: 'Dans Statistiques : combien par compte, la raison, chaque cas.', tab: 'dashboard', pour: 'tous', mode: 'complet' },
+  // (29 nov., affiliation-29) docs/passation/2026-11-29-affiliation.md
+  { id: 'parrainage-049-garde', date: '2026-11-29', titre: 'Parrainage : aucun gain perdu sans la 049', phrase: 'La facture d’un filleul attend chez Stripe ; le geste est dit.', tab: 'parrainage', pour: 'proprietaire', mode: 'tous' },
+  // (29 nov., ext. 5.459.2) « Tout arrêter » posé : « Reprendre et envoyer » sur la rangée du favori (vrm-badge.js, data-fav6-reprendre).
+  { id: 'favoris-reprendre', date: '2026-11-29', titre: 'Favoris : « Reprendre et envoyer »', phrase: 'Tout était en pause : un toucher reprend et envoie.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (29 nov., aujourdhui-leger) La carte des N° à écrire repliée en plaques : ✓ par N°, toucher une plaque déplie le détail.
   { id: 'aujourdhui-leger', date: '2026-11-29', titre: 'N° à écrire en plaques', phrase: 'Touche ✓ quand c’est écrit ; touche un N° pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (29 nov., boutons-donnees-2) Chaque bouton passé au banc (taille, contour, retour au toucher) ; fenêtres au clavier.
@@ -148,7 +169,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'clair-gris-moyen', date: '2026-11-25', titre: 'Le clair passe au gris moyen', phrase: 'Entre le clair et le sombre : cartes claires, texte bien noir.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (25 nov., parrainage-20 — Julien : « le parrain touche 20 % … tant que son filleul paye ») docs/passation/2026-11-25-parrainage-20.md
   //   `proprietaire` tant que le programme est éteint (vrm_reglages.parrainage) : passer à 'tous' en l'ouvrant.
-  { id: 'parrainage-20', date: '2026-11-25', titre: 'Parrainage : 20 % chaque mois', phrase: 'Ton filleul a −10 %, toi 20 % de chaque mois payé.', tab: 'parrainage', pour: 'proprietaire', mode: 'tous' },
+  { id: 'parrainage-20', date: '2026-11-25', titre: 'Parrainage : 20 % chaque mois', phrase: 'Ton filleul a −10 %, toi 20 % de chaque mois payé.', tab: 'parrainage', pour: 'tous', mode: 'tous' },
   // (25 nov., style-c3 — Julien : « fait un mélange c3 vintex », « le gris de fond un peu foncé ») docs/passation/2026-11-25-style-c3.md
   { id: 'style-c3-doux', date: '2026-11-25', titre: 'Un douzième style : C3', phrase: 'Gris un peu foncé, cartes blanches, boutons nets : à essayer.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (25 nov., chargement-propre — Julien : « je dois fermer l'app et la rouvrir pour avoir les nouvelles infos ») docs/passation/2026-11-25-chargement-propre.md

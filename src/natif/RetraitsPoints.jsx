@@ -239,7 +239,9 @@ function CartePoint({ p, aides, Photo, Icon, Logo, nouveaux, apple, loc, variant
   const { comptes, verif } = colisDuPoint(p);
   const colis = [...comptes, ...verif];
   const attendus = p.attendus || [];
-  const transp = (p.transporteurs || [])[0] || '';
+  // (29 nov., lot achats-suivi — « Transporteur » écrit à côté d'un carré vide) « autre » n'est PAS un transporteur : c'est l'e-mail
+  // de Vinted (« ton achat t'attend »), qui ne le nomme pas. Le premier transporteur NOMMÉ, sinon l'épingle et rien d'écrit.
+  const transp = (p.transporteurs || []).find((k) => k && k !== 'autre') || '';
   const nomT = transp ? aides.nomTransporteur(transp) : '';
   const rebours = compteARebours(limiteDuPoint(p));
   // (24 nov., retrait-parfait) L'OUVERTURE d'après les horaires LUS : « ouvert maintenant · ferme à 19 h » / « fermé — ouvre à
