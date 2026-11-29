@@ -383,12 +383,19 @@ export async function emettre(owner, corps, res) {
 async function avoir(owner, corps, res) {
   const tx = String(corps.tx || '');
   if (!TX_RE.test(tx) || corps.confirme !== true) return repondre(res, 400, { erreur: 'tx' });
-  const idF = idFacture(tx); const idA = idFacture(tx, true);
+  return avoirPiece(owner, { idF: idFacture(tx), idA: idFacture(tx, true), cle: `av${tx}`, transaction: tx }, res);
+}
+// (29 nov., lot factures-acheteur) L'AVOIR D'UNE PIÈCE, quelle que soit sa plateforme : Vinted (`email_invoice_tx…` →
+// `email_invoice_av…`), Leboncoin et eBay (`email_invoice_lbc…` → `email_invoice_avlbc…`, api/_lib/facture-autres.js).
+// La MÊME série d'avoirs (`vrm_avoir_counter`, clé = l'identité de la pièce), le même instantané inversé ; une facture
+// émise n'est jamais supprimée ni modifiée (seulement marquée « annulée par »).
+export async function avoirPiece(owner, { idF, idA, cle, transaction }, res) {
+  const tx = String(transaction || '');
   const [cfg, f, a] = await Promise.all([lireLigne('vrm_pro_facture', owner), lireLigne(idF, owner), lireLigne(idA, owner)]);
   if (cfg === undefined || f === undefined || a === undefined) return repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu. Réessaie." });
   if (!f || !f.contenu) return repondre(res, 409, { erreur: 'pas-de-facture', message: "Aucune facture émise pour cette vente : il n'y a rien à annuler." });
   if (a && a.contenu) return repondre(res, 200, { ok: true, deja: true, avoir: facturePublique(a, idA) });
-  const p = await prendreNumero(owner, 'vrm_avoir_counter', `av${tx}`);
+  const p = await prendreNumero(owner, 'vrm_avoir_counter', cle);
   if (p.erreur) return repondre(res, 503, { erreur: 'pas-su', message: "Le compteur d'avoirs n'a pas pu être lu. Réessaie." });
   const fc = f.contenu;
   // L'avoir reprend la facture TELLE QU'ELLE A ÉTÉ ÉMISE (son instantané), signe inversé.
@@ -398,7 +405,7 @@ async function avoir(owner, corps, res) {
     totaux: { ht: -Math.abs(fc.totaux.ht), tva: fc.totaux.tva == null ? null : -Math.abs(fc.totaux.tva), ttc: -Math.abs(fc.totaux.ttc) },
     paiement: "Montant remboursé à l'acheteur." };
   contenu.emiseJour = jourParis(contenu.emiseLe);
-  const data = { type: 'avoir_pro', number: contenu.numero, status: 'emise', contenu, emiseLe: contenu.emiseLe, transaction: tx, origine: fc.numero, buyerEmail: fc.acheteur.email, rev: nouveauRev() };
+  const data = { type: 'avoir_pro', number: contenu.numero, status: 'emise', contenu, emiseLe: contenu.emiseLe, transaction: tx, origine: fc.numero, buyerEmail: fc.acheteur.email, ...(f.plateforme ? { plateforme: f.plateforme, reference: f.reference || '' } : {}), rev: nouveauRev() };
   const w = a ? await modifierSi(idA, owner, condRev(a.rev), data) : await creer(idA, owner, data);
   if (w !== 'ok') { const relu = await lireLigne(idA, owner); if (relu && relu.contenu) return repondre(res, 200, { ok: true, deja: true, avoir: facturePublique(relu, idA) }); return repondre(res, 503, { erreur: 'base', message: "L'avoir n'a pas pu être enregistré. Réessaie : il gardera le même numéro." }); }
   // (11 nov., M74) La facture marquée « annulée par » l'avoir : par comparer-et-échanger,
@@ -552,5 +559,13 @@ export async function routeFacturePro(req, res, { vendeur, corps, acces, cloison
   if (action === 'emettre') return emettre(owner, corps, res);
   if (action === 'envoyer') return envoyer(owner, corps, res);
   if (action === 'avoir') return avoir(owner, corps, res);
+  // (29 nov., lot factures-acheteur) Le LIEN signé de la facture pour l'acheteur (api/_lib/facture-lien.js).
+  if (action === 'lien' || action === 'lien-couper' || action === 'liens-vues') {
+    const L = await import('./facture-lien.js');
+    if (action === 'lien') return L.creerLien(owner, corps, res);
+    if (action === 'lien-couper') return L.couperLien(owner, corps, res);
+    const v = await L.lireVues(owner);
+    return v === undefined ? repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu." }) : repondre(res, 200, { ok: true, vues: v });
+  }
   return repondre(res, 400, { erreur: 'action inconnue' });
 }

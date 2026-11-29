@@ -237,7 +237,12 @@ function majIcone(connecte) {
   try { chrome.action.setPopup({ popup: connecte || !sansMenuIcone() ? '' : 'popup.html' }); } catch (_) {}
 }
 // Le menu du clic droit sur l'icône : la fenêtre d'avant, dans un onglet.
-const MENU_ICONE = [['vrm-connexion', 'Connexion à VRM'], ['vrm-etat', 'État de l’extension']];
+// ⚠️ 5.460.1 (29 nov., Julien : « je veux que tu enlèves cet option de connexion et que lorsque on appuie et que on est pas
+//    co sur l'extension ça ouvre le panneau au lieu d'un petit onglet ») : l'entrée « Connexion à VRM » est RETIRÉE (elle
+//    ouvrait, connecté, la fenêtre d'avant dans un petit onglet). On se connecte DANS le panneau (icône, logo). Reste
+//    « État de l'extension » : pas connecté ⇒ le panneau aussi (jamais le formulaire dans un onglet) ; connecté ⇒ l'état.
+//    `removeAll` (poserMenuIcone) efface l'ancienne entrée à la mise à jour. Ne pas la remettre.
+const MENU_ICONE = [['vrm-etat', 'État de l’extension']];
 function poserMenuIcone() {
   if (sansMenuIcone()) return false;
   try {
@@ -252,18 +257,13 @@ function poserMenuIcone() {
 function surMenuIcone(info, tab) {
   const id = String((info && info.menuItemId) || '');
   if (!MENU_ICONE.some(([m]) => m === id)) return false;
-  // 5.460 : « Connexion à VRM », pas connecté ⇒ le panneau (flouté, la connexion dedans), plus la petite fenêtre.
-  if (id === 'vrm-connexion') {
-    loadSession().then((s) => {
-      if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
-      const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
-      try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet' + depuis }); } catch (_) {}
-      return null;
-    }).catch(() => {});
-    return true;
-  }
   const depuis = tab && Number.isInteger(tab.id) && tab.id >= 0 ? '&depuis=' + tab.id : '';
-  try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet' + (id === 'vrm-etat' ? '&vue=etat' : '') + depuis }); } catch (_) {}
+  // 5.460.1 : pas connecté ⇒ LE PANNEAU (la connexion dedans, vérification anti-robot comprise), pas d'onglet.
+  loadSession().then((s) => {
+    if (!s || s.mort || !s.refresh_token) return ouvrirPanneauConnexion(tab);
+    try { chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') + '?mode=onglet&vue=etat' + depuis }); } catch (_) {}
+    return null;
+  }).catch(() => {});
   return true;
 }
 try { if (!sansMenuIcone()) { poserMenuIcone(); chrome.contextMenus.onClicked.addListener(surMenuIcone); } } catch (_) {}
@@ -1239,9 +1239,13 @@ async function oauthDepart(fournisseur, ongletDepart, opts) {
   // onglet de plus, jamais `window.open`. La page d'où l'on part est gardée
   // (`retour`, lue sur l'onglet qui écrit — jamais sur le message) et seule une
   // page d'un site que la carte connaît peut l'être.
+  // ⚠️ 5.460.1 (29 nov., Julien : « au lieu d'un petit onglet de merde, directement dans le panneau ») : depuis le panneau,
+  //    PLUS DE PETITE FENÊTRE (`chrome.windows.create` type popup, 5.329) : Google et Discord refusent d'être affichés
+  //    dans un cadre (le panneau en est un), donc l'onglet du site part chez eux et REVIENT sur sa page, où le panneau se
+  //    rouvre et dit le résultat (`oauthRevenu`) — le chemin d'Orion (5.330), maintenant pour tous. Ne pas remettre la fenêtre.
   const carte = !!(opts && opts.carte);
-  const memeOnglet = carte && !oauthFenetrePossible();
-  const fenetre = carte ? !memeOnglet : !!(opts && opts.fenetre);
+  const memeOnglet = carte;
+  const fenetre = !carte && !!(opts && opts.fenetre);
   let retour = '';
   if (memeOnglet) {
     retour = retourOAuthPermis(ongletDepart && ongletDepart.url);
@@ -4264,6 +4268,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       return true;
     }
     // 5.453 : « Me connecter » a réussi, ou « Ouvrir le panneau » touché ⇒ le panneau sur son accueil — seulement CONNECTÉE.
+    // 5.460.1 : la fenêtre d'avant ouverte dans un onglet alors qu'on n'est PAS connecté (ancien lien, menu d'une version
+    //    d'avant) ⇒ le panneau, sur l'onglet d'où l'on venait (`depuis`) ; elle se ferme ensuite. Seulement pas connecté.
+    if (msg && msg.from === 'cancale-popup' && msg.action === 'ouvrirPanneauConnexion') {
+      (async () => {
+        // Seulement la page de l'extension elle-même (jamais un script posé sur un site).
+        let page = ''; try { page = chrome.runtime.getURL('popup.html'); } catch (_) {}
+        if (!page || String((sender && sender.url) || '').split('?')[0] !== page) return { ok: false, code: 'origine' };
+        const s = await loadSession(); if (s && !s.mort && s.refresh_token) return { ok: false, code: 'connecte' };
+        let t = null; if (Number.isInteger(msg.tab) && msg.tab >= 0) { try { t = await chrome.tabs.get(msg.tab); } catch (_) { t = null; } }
+        return ouvrirPanneauConnexion(t);
+      })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     if (msg && msg.from === 'cancale-popup' && msg.action === 'ouvrirPanneauAccueil') {
       (async () => { const s = await loadSession(); if (!s || s.mort || !s.refresh_token) return { ok: false, code: 'pas-connecte' }; return ouvrirPanneauAccueil(Number.isInteger(msg.tab) ? msg.tab : null); })().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
@@ -19461,7 +19478,23 @@ async function convDeTransaction(uid, tx, acc = null) {
 }
 // Répondre à une offre PAR L'INTERFACE : le fil est d'abord RELU (une lecture) — l'offre en attente qu'il montre doit
 // être CETTE offre (identifiant), et une seule ; sinon rien ne part (le bouton « Accepter » de la page serait un autre).
-async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = false }) {
+// 5.463 (`accepteroffre`, Julien 29 nov. : « dans les messages pouvoir accepter les offres », « c'est à l'extension d'aller appuyer
+//    sur accepter, elle doit tout faire ») — `main` : SON toucher (app, panneau, à distance), jamais un moteur. Le fil relu
+//    donne le prix de l'offre ; la GARDE DU PRIX à la main passe sur CE prix (sous le plancher, chute, frappe ⇒ rien ne part
+//    sans `confirmeC` = le prix exact qu'il a confirmé, en centimes) ; un prix vu par lui (`prixVu`) qui n'est plus celui du
+//    fil ⇒ rien ne part (l'acheteur a changé son offre).
+async function gardeAcceptationMain(acc, conversation, d, main) {
+  const uid = String((acc && acc.vinted_user_id) || '');
+  const prixC = Math.round(Number(d.prix) * 100);
+  const vuC = main && main.prixVu != null && main.prixVu !== '' ? Math.round(Number(main.prixVu) * 100) : null;
+  if (vuC != null && vuC !== prixC) { noterDiag('interface_offre_prix_change'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite', code: 'offre-changee', raison: `l'offre affichée (${(vuC / 100).toFixed(2)} €) n'est plus celle de la conversation (${(prixC / 100).toFixed(2)} €) : rien n'est parti, relis-la.` }; }
+  const tr0 = conversation && conversation.transaction ? conversation.transaction : {};
+  const item = /^\d{4,15}$/.test(String(tr0.item_id || (main && main.item) || '')) ? String(tr0.item_id || main.item) : '';
+  const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: item, prixC, actuelC: item ? await prixAnnonceVintedC(uid, item) : null, mode: 'main', confirmeC: main && Number.isInteger(Number(main.confirmeC)) ? Number(main.confirmeC) : null });
+  if (!gp.ok) { const g = gp.garde || {}; return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', code: gp.code, raison: gp.raison, garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, chutePct: g.chutePct != null ? g.chutePct : null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }; }
+  return null;
+}
+async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = false, main = null }) {
   if (!ID_INTERFACE.test(String(conv || ''))) return { status: 0, ok: false, json: { message: 'conversation inconnue — rien n’est parti' }, rienParti: true, sansPage: 'identite', raison: 'la conversation de cette offre n’est pas connue de VRM : rien n’est parti.' };
   // Le moteur vient de relire CE fil (CETTE offre attend, même n°, même prix, même article) : le geste suit directement ;
   // la page refuse d'elle-même un bouton ambigu, et la réponse lue doit porter CETTE offre (`autre`).
@@ -19483,7 +19516,8 @@ async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = fa
   }
   const c = lu && lu.ok && lu.json && lu.json.conversation;
   const d = c && Array.isArray(c.messages) ? derniereOffreEnAttente(c.messages, c.opposite_user && c.opposite_user.id) : null;
-  if (!c || String(c.id) !== String(conv) || !d || String(d.oid) !== String(oid) || String(d.tx) !== String(tx)) { noterDiag('interface_offre_pas_la_bonne'); return { status: 0, ok: false, json: { message: 'offre plus en attente' }, rienParti: true, sansPage: 'identite', raison: "le fil relu ne montre pas CETTE offre en attente : rien n'est parti." }; }
+  if (!c || String(c.id) !== String(conv) || !d || String(d.oid) !== String(oid) || String(d.tx) !== String(tx)) { noterDiag('interface_offre_pas_la_bonne'); return { status: 0, ok: false, json: { message: 'offre plus en attente' }, rienParti: true, sansPage: 'identite', code: 'offre-plus', raison: "le fil relu ne montre pas CETTE offre en attente (déjà acceptée, refusée ou expirée) : rien n'est parti." }; }
+  if (accepter && main) { const gm = await gardeAcceptationMain(acc, c, d, main); if (gm) return gm; }
   const r = await interfaceVinted(acc, 'repondreOffre', { conv: String(conv), tx: String(tx), oid: String(oid), accepter: !!accepter });
   if (r.ok && r.autre) { noterDiag('interface_offre_autre'); return { ...r, ok: false, incertain: true }; }
   return r;
@@ -22237,7 +22271,7 @@ async function executerPourAppCoeur(msg) {
     //    (« Faire une offre », le prix tapé, « Proposer », vue), accepter / refuser (le fil relu : CETTE offre, puis son
     //    bouton). Plus de repli « sans onglet » par le service worker : sans onglet vinted.fr, RIEN ne part, c'est dit.
     const rp = await gesteAppParInterface(acc, String(msg.uid), methode, String(msg.endpoint || ''), msg);
-    if (rp && rp.rienParti) { rienParti = true; return { status: 0, ok: false, pause: !!rp.pause, ...(rp.robot || rp.captcha ? { robot: true } : {}), ...(rp.sansPage ? { sansPage: rp.sansPage } : {}), ...(rp.travailFerme ? { travailFerme: true } : {}), ...(rp.code ? { code: String(rp.code) } : {}), ...(rp.raison ? { raison: String(rp.raison) } : {}), json: { message: rp.raison || raisonSansPage(rp) || (rp.sansPage === 'compte' ? RAISON_COMPTE_PAGE : "ouvre vinted.fr dans ce Chrome, connecté sur ce compte : rien n'est parti") } }; }
+    if (rp && rp.rienParti) { rienParti = true; return { status: 0, ok: false, pause: !!rp.pause, ...(rp.robot || rp.captcha ? { robot: true } : {}), ...(rp.sansPage ? { sansPage: rp.sansPage } : {}), ...(rp.travailFerme ? { travailFerme: true } : {}), ...(rp.code ? { code: String(rp.code) } : {}), ...(rp.raison ? { raison: String(rp.raison) } : {}), ...(rp.garde ? { garde: rp.garde } : {}), json: { message: rp.raison || raisonSansPage(rp) || (rp.sansPage === 'compte' ? RAISON_COMPTE_PAGE : "ouvre vinted.fr dans ce Chrome, connecté sur ce compte : rien n'est parti") } }; }
     if (rp && rp.incertain) return { status: 0, ok: false, json: { message: "Vinted n'a pas répondu clairement : regarde la conversation sur Vinted avant de réessayer (rien ne sera renvoyé)" } };
     return rp;
   });
@@ -22267,6 +22301,7 @@ async function executerPourAppCoeur(msg) {
   if (r.sansPage) sup.sansPage = String(r.sansPage);
   if (r.travailFerme) sup.travailFerme = true;
   if (r.code && (rienParti || pasParti(r) || r.rienParti)) sup.code = String(r.code);
+  if (r.garde && typeof r.garde === 'object') sup.garde = r.garde;   // 5.463 (`accepteroffre`) : le chiffre de la garde, pour SA confirmation
   let phrase = '';
   const st = Number(r.status) || 0;
   if (freinVinted(st)) { const p = await pauseVinted().catch(() => null); sup.frein = st; if (p) { sup.attendreMs = Math.max(60000, Number(p.resteMs) || 0); phrase = `${raisonPauseVinted(p)} (reprise vers ${heureReprise(sup.attendreMs)}) — rien n'est parti`; } else phrase = `Vinted a refusé (${st}) — rien n'est parti`; }
@@ -22292,7 +22327,8 @@ async function gesteAppParInterface(acc, uid, methode, endpoint, msg) {
   m = /^\/api\/v2\/transactions\/([1-9]\d{0,19})\/offer_requests\/([1-9]\d{0,19})\/(accept|reject)$/.exec(endpoint);
   if (methode === 'PUT' && m) {
     const conv = ID_INTERFACE.test(String((msg && msg.conv) || '')) ? String(msg.conv) : await convDeTransaction(uid, m[1], acc);
-    return repondreOffreInterface(acc, { conv, tx: m[1], oid: m[2], accepter: m[3] === 'accept' });
+    // 5.463 (`accepteroffre`) : ce chemin est SON geste (app, panneau, à distance) — la garde du prix à la main sur l'acceptation.
+    return repondreOffreInterface(acc, { conv, tx: m[1], oid: m[2], accepter: m[3] === 'accept', main: m[3] === 'accept' ? { prixVu: msg && msg.prix != null ? msg.prix : null, confirmeC: msg && msg.gardeConfirmeC, item: msg && msg.item } : null });
   }
   m = /^\/api\/v2\/transactions\/([1-9]\d{0,19})\/offers$/.exec(endpoint);
   if (methode === 'POST' && m) {
@@ -25163,6 +25199,12 @@ async function offresCarteVisibles(uid, liste) {
   return liste.filter((x) => !(m[cleOffreCarte(uid, x)] && m[cleOffreCarte(uid, x)].etat === 'confirme'))
     .map((x) => (offreCarteBloquee(m, uid, x) ? Object.assign({}, x, { incertaine: true }) : x));
 }
+async function offreCarteChiffres(uid, item, numeros) {
+  if (!/^\d{4,15}$/.test(String(item || ''))) return {};
+  const aC = await prixAnnonceVintedC(uid, item);
+  let miniC = null; try { const n = Number(String(((numeros || {})[String(item)] || {}).min ?? '').replace(',', '.')); if (Number.isFinite(n) && n > 0) miniC = Math.round(n * 100); } catch (_) {}
+  return { ...(aC ? { affiche: aC / 100 } : {}), ...(miniC ? { mini: miniC / 100 } : {}) };
+}
 async function offreCarte(msg, sender) {
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
@@ -25200,13 +25242,19 @@ async function offreCarte(msg, sender) {
       if (pl && pc < pl.c) return { ok: false, code: 'plancher', plancher: pl.c / 100, raison: `Sous ton plancher (${(pl.c / 100).toFixed(2)} €) : rien n’est parti.` };
       req = { uid: String(uid), method: 'POST', endpoint: `/api/v2/transactions/${off.tx}/offers`, conv: off.conv, body: { offer: { price: (pc / 100).toFixed(2), currency: 'EUR' } } };
     } else {
-      req = { uid: String(uid), method: 'PUT', endpoint: `/api/v2/transactions/${off.tx}/offer_requests/${off.oid}/${quoi}`, conv: off.conv, confirme: true, item: off.item || undefined, ...(msg.avisVu === true ? { avisVu: true } : {}) };
+      // 5.463 (`accepteroffre`) : le prix VU dans le panneau voyage (une offre changée entre-temps ⇒ rien ne part), et SA
+      //    confirmation du chiffre sous la garde du prix (`gardeConfirmeC`, centimes) quand il l'a donnée.
+      req = { uid: String(uid), method: 'PUT', endpoint: `/api/v2/transactions/${off.tx}/offer_requests/${off.oid}/${quoi}`, conv: off.conv, confirme: true, item: off.item || undefined, ...(msg.avisVu === true ? { avisVu: true } : {}),
+        ...(quoi === 'accept' ? { prix: off.prix, ...(Number.isInteger(Number(msg.gardeConfirmeC)) && msg.gardeConfirmeC != null ? { gardeConfirmeC: Number(msg.gardeConfirmeC) } : {}) } : {}) };
     }
     await noterOffreCarte(uid, off, quoi, 'envol');   // AVANT le départ : un worker tué en vol laisse l'offre bloquée
     let r = null; try { r = await executerPourAppCoeur(req); } catch (_) { r = null; }
-    const etat = etatGesteVinted(r);
+    // 5.463 (`accepteroffre`) : Vinted a répondu oui mais la conversation ne MONTRE pas l'offre acceptée (`pasVu`) ⇒ jamais « fait » :
+    //    « peut-être faite », la conversation bloquée 30 min (rien n'est renvoyé), dit.
+    const etat = r && r.ok === true && (r.pasVu || r.incertain) ? 'incertain' : etatGesteVinted(r);
     await noterOffreCarte(uid, off, quoi, etat);
-    if (etat === 'confirme') return { ok: true };
+    if (etat === 'confirme') { if (quoi === 'accept') logActivity(`✅ Offre de ${Number(off.prix).toFixed(2)} € acceptée (ton toucher) — vue acceptée dans la conversation`); return { ok: true, vu: true }; }
+    if (r && r.code === 'garde-confirmer' && r.garde) return { ok: false, code: 'garde-confirmer', garde: r.garde, raison: r.error || r.raison || '' };
     if (etat === 'incertain') return { ok: false, code: 'incertaine', raison: 'Vinted n’a pas répondu clairement : l’action est PEUT-ÊTRE faite. Regarde la conversation sur Vinted avant de réessayer (VRM ne renvoie rien sur cette conversation pendant 30 min).' };
     const natif = r && r.data && typeof r.data.message === 'string' ? r.data.message : '';
     return { ok: false, code: (r && r.code) || 'refus', ...(r && r.avis ? { avis: r.avis } : {}), raison: (r && (r.avis || r.error)) || natif || 'Vinted a refusé : rien n’est parti.' };
@@ -28063,7 +28111,7 @@ async function etatSite(url,tabId) {
   if (plateforme === 'vinted' && site && site.id && vrm && vrm.connecte === true && site.choix !== 'non') site.favoris = await favorisPourCarte(String(site.id), true).catch(() => null);
   // 5.377 : le réglage « Dire ce que l'extension capte » (true · false · null = pas su).
   const capteCoupeEtat = await capteCoupe();
-  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: oauthFenetrePossible(), oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
+  return { ok: true, plateforme, capte, mesure, version, code: CODE_VERSION, vrm, site, flux, bascule,transport, vcCapte, aRetirer, lbc, mois, oauthFenetre: false, oauthRevenu, toutArrete, maj, aReparer, enAttenteReseau, secu, liens, capture, capteCoupe: capteCoupeEtat };
 }
 // ══ 5.376 — « PLUS SIMPLE POUR TOUT LE MONDE » : CE QUI MANQUE, EN UNE PHRASE ══
 // Julien : « que ce soit beaucoup mieux et beaucoup plus simple pour tout le
@@ -29167,7 +29215,10 @@ async function carteListes(msg, sender) {
   // ── 5.409 : NOTIFICATIONS — le journal capté (`capte_journal_*`, toutes les lignes de ce compte VRM), 7 jours.
   const notifications = await notificationsCarte(u).catch(() => null);
   // ── 5.410 : les OFFRES en attente de CE compte (lues dans ses conversations rangées), pour les trancher ici.
+  let numsOffres = null; try { const m0 = await lireMain(['vinted_annonce_numeros']); numsOffres = (m0 && m0.vinted_annonce_numeros) || null; } catch (_) { numsOffres = null; }
   const offres = await offresEnAttente(u).then((l) => offresCarteVisibles(u, l)).then((l) => Promise.all(l.slice(0, 40).map(async (x) => ({ conv: x.conv, prix: x.prix, tx: x.tx, oid: x.oid, item: x.item, titre: String(x.titre || x.article || '').slice(0, 80), pseudo: String(x.pseudo || '').slice(0, 40), ...(x.incertaine ? { incertaine: true } : {}),
+    // 5.463 (`accepteroffre`) : le prix de l'annonce (dressing capté, par l'item) et SON prix mini — pour « −N % » et le plancher.
+    ...(await offreCarteChiffres(u, x.item, numsOffres).catch(() => ({}))),
     // 5.430 : la note de l'acheteur (ce qui est déjà su : mémo ou conversation rangée ; aucune requête ici).
     note: await noteEtiquetteSue(u, x.acheteur, x.noteBrute).catch(() => null) })))).catch(() => null);
   // ── 5.410 : l'atelier Republier en cours (état local).
@@ -30520,7 +30571,13 @@ function adistCommande(d) {
   if (geste === 'accepter' || geste === 'refuser') {
     if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistNum(a.conv))) return { refus: 'arguments' };
     const prixC = a.prix == null ? null : adistCents(a.prix);
-    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {}), a.tx + ':' + a.oid);
+    // 5.463 (`accepteroffre`) : `confirmeC` — le prix EXACT (centimes) qu'il a confirmé sous la garde du prix (sous son plancher…),
+    //    `item` — l'annonce de l'offre (identité de la transaction). Rien d'autre ne voyage.
+    const cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if (a.confirmeC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
+    if (a.item != null && !/^\d{4,15}$/.test(String(a.item))) return { refus: 'arguments' };
+    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
+      geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}, geste === 'accepter' && a.item != null ? { item: String(a.item) } : {}), a.tx + ':' + a.oid);
   }
   if (geste === 'contreOffre') {
     const c = adistCents(a.prix);
@@ -30776,7 +30833,7 @@ async function distanceExecuter(c, d) {
     if (c.geste === 'repondre') return distSens(await viaApp({ method: 'POST', endpoint: `/api/v2/conversations/${a.conv}/replies`, body: { reply: { body: a.texte } } }));
     if (c.geste === 'accepter' || c.geste === 'refuser') {
       const r = await viaApp(Object.assign({ method: 'PUT', endpoint: `/api/v2/transactions/${a.tx}/offer_requests/${a.oid}/${c.geste === 'accepter' ? 'accept' : 'reject'}` },
-        a.conv ? { conv: a.conv } : {}, c.geste === 'accepter' ? { confirme: true } : {}));
+        a.conv ? { conv: a.conv } : {}, c.geste === 'accepter' ? Object.assign({ confirme: true }, a.prix != null ? { prix: a.prix } : {}, a.confirmeC != null ? { gardeConfirmeC: a.confirmeC } : {}, a.item ? { item: a.item } : {}) : {}));
       return distSens(r, a.prix != null ? { apres: a.prix } : null);
     }
     if (c.geste === 'contreOffre') return distSens(await viaApp(Object.assign({ method: 'POST', endpoint: `/api/v2/transactions/${a.tx}/offers`, body: { offer: { price: a.prix, currency: 'EUR' } } },

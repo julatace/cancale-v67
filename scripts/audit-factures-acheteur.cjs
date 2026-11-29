@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+// ═════════════════════════════════════════════════════════════════════════════
+//  AUDIT — « ENVOYER LA FACTURE À L'ACHETEUR » (29 nov., lot factures-acheteur)
+// ═════════════════════════════════════════════════════════════════════════════
+// Exécute le VRAI code contre une fausse base (forme réelle : app_data owner/id/data, projections `alias:data->…`,
+// PATCH `return=representation` conditionné par `data->>rev`, POST 409, merge-duplicates) :
+//   A  la règle pure src/facturePro/envoiAcheteur.js : régime de TVA absent ⇒ AUCUNE facture (dit) ; e-mail seulement
+//      à une adresse prouvée ; « envoyée » jamais sans preuve ; couverture « N sur M » ; message prêt ;
+//   B  la numérotation : un compteur qui ne repart jamais à 1 ⇒ AUCUN faux trou au changement d'année, un vrai trou dit ;
+//   C  le lien signé (api/_lib/facture-lien.js par la VRAIE route) : un lien par pièce, PDF servi, ouverture notée,
+//      jeton retouché / expiré / coupé ⇒ 404, brouillon et reçu d'achat refusés ;
+//   D  l'avoir Leboncoin / eBay (api/_lib/facture-autres.js) : la même série que Vinted, jamais deux fois, la facture
+//      gardée et marquée ; deux pièces ⇒ deux numéros (jamais un doublon) ;
+//   E  régime absent ⇒ le serveur refuse d'émettre (aucun numéro pris).
+// Aucune donnée réelle : vendeur, acheteurs, SIRET (clé de Luhn calculée) inventés.
+// `--prouve` : chaque mutation doit rendre l'audit ROUGE.
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const os = require('os');
+const { spawnSync } = require('child_process');
+const RACINE_DEPOT = path.resolve(__dirname, '..');
+const racine = process.env.AUDIT_RACINE || RACINE_DEPOT;
+const MUET = !!process.env.AUDIT_RACINE;
+let ok = 0, ko = 0;
+const dit = (c, l, d = '') => { if (c) { ok++; if (!MUET) console.log('✅ ' + l); } else { ko++; console.log('❌ ' + l + (d ? ' — ' + d : '')); } };
+const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' (planté)', String((e && e.stack) || e).slice(0, 400)); } };
+const luhn = (s) => { let t = 0; for (let i = 0; i < s.length; i++) { let n = +s[s.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } t += n; } return t % 10 === 0; };
+const SIREN = (() => { for (let k = 0; k < 10; k++) if (luhn('90012345' + k)) return '90012345' + k; })();
+const SIRET = (() => { for (let k = 0; k < 100000; k++) { const s = SIREN + String(k).padStart(5, '0'); if (luhn(s)) return s; } })();
+
+// ── La fausse base ─────────────────────────────────────────────────────────
+const A = '11111111-1111-4111-8111-111111111111';
+const NEUTRE = '00000000-0000-0000-0000-000000000000';
+let base = new Map();
+const pannes = new Set();
+const requetes = [];
+const cle = (o, i) => `${o}|${i}`;
+const val = (data, chemin) => { let v = { data }; for (const seg of chemin.split(/->>?/)) v = v == null ? undefined : v[seg]; return v; };
+const contient = (a, b) => (Array.isArray(b) ? Array.isArray(a) && b.every((x) => a.some((y) => contient(y, x))) : b && typeof b === 'object' ? a && typeof a === 'object' && Object.entries(b).every(([k, v]) => contient(a[k], v)) : a === b);
+const projeter = (r, selBrut) => {
+  const sel = (selBrut || 'data').split(',');
+  return Object.fromEntries(sel.map((x) => {
+    const [al, src] = x.includes(':') ? x.split(':') : [x.split(/->>?/).pop(), x];
+    if (src === 'id') return [al, r.id]; if (src === 'owner') return [al, r.owner]; if (src === 'data') return [al, r.data];
+    const v = val(r.data, src);
+    return [al, v == null ? null : /->>[A-Za-z_0-9]+$/.test(src) && typeof v !== 'string' ? String(v) : v];
+  }));
+};
+global.fetch = async (u, o = {}) => {
+  const url = new URL(u);
+  const methode = (o.method || 'GET').toUpperCase();
+  requetes.push({ methode, url: decodeURIComponent(url.search), owner: (url.searchParams.get('owner') || '').replace(/^eq\./, '') });
+  const rep = (code, corps) => ({ ok: code >= 200 && code < 300, status: code, json: async () => corps, text: async () => JSON.stringify(corps), headers: { get: () => null } });
+  if (!url.pathname.endsWith('/rest/v1/app_data')) return rep(404, {});
+  const q = url.searchParams;
+  const idq = q.get('id') || '';
+  const owner = (q.get('owner') || '').replace(/^eq\./, '');
+  const autres = [...q.entries()].filter(([k]) => !['id', 'owner', 'select', 'on_conflict', 'order', 'limit'].includes(k)).map(([k, v]) => `${k}=${v}`);
+  if (methode === 'GET') {
+    if (q.get('select') === 'owner' && q.get('limit') === '1') return rep(200, [{ owner: A }]);  // la base sépare les vendeurs
+    if ([...pannes].some((p) => decodeURIComponent(url.search).includes(p))) return rep(522, '<html>');
+    let lignes = [...base.entries()].map(([k, d]) => { const i = k.indexOf('|'); return { owner: k.slice(0, i), id: k.slice(i + 1), data: d }; });
+    if (owner) lignes = lignes.filter((r) => r.owner === owner);
+    if (idq.startsWith('eq.')) lignes = lignes.filter((r) => r.id === idq.slice(3));
+    else if (idq.startsWith('like.')) { const re = new RegExp('^' + idq.slice(5).replace(/[.]/g, '\\.').replace(/\*/g, '.*') + '$'); lignes = lignes.filter((r) => re.test(r.id)); }
+    else if (idq.startsWith('in.(')) { const ids = idq.slice(4, -1).split(','); lignes = lignes.filter((r) => ids.includes(r.id)); }
+    else if (idq) throw new Error('filtre id inconnu du banc : ' + idq);
+    if (!owner && !/vrm_pro_facture/.test(idq)) return rep(400, { message: 'lecture sans vendeur' });
+    for (const f of autres) {
+      const m = /^(data(?:->>?[A-Za-z_]+)+)=(eq|cs|gte|is)\.(.*)$/.exec(f);
+      if (!m) throw new Error('filtre inconnu du banc : ' + f);
+      const [, ch, op, v] = m;
+      lignes = lignes.filter((r) => { const x = val(r.data, ch); return op === 'eq' ? String(x) === v : op === 'gte' ? x != null && String(x) >= v : op === 'is' ? (v === 'null' ? x == null : true) : contient(x, JSON.parse(v)); });
+    }
+    return rep(200, lignes.map((r) => projeter(r, q.get('select'))));
+  }
+  if (methode === 'POST') {
+    const lignes = JSON.parse(o.body);
+    const fusion = /merge-duplicates/.test((o.headers || {}).Prefer || (o.headers || {}).prefer || '');
+    for (const l of lignes) { if (!l.owner) return rep(400, {}); if (base.has(cle(l.owner, l.id)) && !fusion) return rep(409, { message: 'doublon' }); }
+    for (const l of lignes) base.set(cle(l.owner, l.id), JSON.parse(JSON.stringify(l.data)));
+    return rep(201, null);
+  }
+  if (methode === 'PATCH') {
+    const id = idq.replace(/^eq\./, ''); const k = cle(owner, id);
+    if (!owner || !base.has(k)) return rep(200, []);
+    const d = base.get(k);
+    const passe = autres.every((f) => { let m; if ((m = /^data->>rev=eq\.(.*)$/.exec(f))) return d && String(d.rev) === m[1]; if (f === 'data->>rev=is.null') return d && d.rev == null; if ((m = /^data->>n=eq\.(\d+)$/.exec(f))) return String(d.n) === m[1]; if ((m = /^data=eq\.(\d+)$/.exec(f))) return JSON.stringify(d) === m[1]; throw new Error('filtre PATCH inconnu : ' + f); });
+    if (!passe) return rep(200, []);
+    base.set(k, JSON.parse(o.body).data);
+    return rep(200, [{ id }]);
+  }
+  if (methode === 'DELETE') { const id = idq.replace(/^eq\./, ''); base.delete(cle(owner, id)); return rep(204, null); }
+  return rep(405, {});
+};
+
+const faireRes = () => { const r = { code: 0, corps: null, entetes: {}, envoye: null }; r.setHeader = (k, v) => { r.entetes[k.toLowerCase()] = v; }; r.status = (c) => { r.code = c; return { json: (j) => { r.corps = j; return r; }, send: (b) => { r.envoye = b; return r; }, end: () => r }; }; return r; };
+const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue des Essais', codePostal: '75011', ville: 'Paris', tva_regime: 'franchise', prefixe: 'FA', email: 'atelier@exemple.test', comptesFacture: { 'leboncoin:compte-essai': true } };
+
+(async () => {
+  process.env.SUPABASE_SERVICE_KEY = 'sb_secret_banc';
+  delete process.env.FACTURE_LIEN_SECRET;
+  const imp = (p) => import(path.join(racine, p));
+  let R, REG, REGLE;
+  await essaie('A0', async () => { R = await imp('src/facturePro/envoiAcheteur.js'); REG = await imp('src/facturePro/registre.js'); REGLE = await imp('src/facturePro/regle.js'); });
+  if (!R) { console.log(`❌ ${ko} rouge(s)`); process.exit(1); }
+
+  // ══ A : la règle pure ══════════════════════════════════════════════════════
+  await essaie('A', async () => {
+    const b0 = R.bloqueFacture({ ...CFG, tva_regime: '' });
+    dit(b0 && b0.code === 'regime' && b0.champ === 'tva_regime' && /régime de TVA/.test(b0.texte), 'A1 régime de TVA absent ⇒ AUCUNE facture, et c’est dit (jamais deviné)', JSON.stringify(b0));
+    dit(R.bloqueFacture({ ...CFG, tva_regime: 'inventé' }) && R.bloqueFacture({ ...CFG, tva_regime: 'inventé' }).code === 'regime', 'A2 régime inconnu ⇒ pas choisi');
+    dit(R.bloqueFacture(CFG) === null && R.bloqueFacture({ ...CFG, siret: '' }).code === 'fiche', 'A3 fiche complète ⇒ rien ne bloque ; SIRET absent ⇒ le manque nommé');
+    const cV = R.cheminsEnvoi({ site: 'vinted', piece: { emise: true }, emailProuve: 'acheteur@exemple.test', cfg: CFG });
+    const cL = R.cheminsEnvoi({ site: 'leboncoin', piece: { emise: true }, emailProuve: 'devine@exemple.test', cfg: CFG });
+    const cR = R.cheminsEnvoi({ site: 'vinted', piece: { emise: true }, emailProuve: 'a@exemple.test', cfg: { ...CFG, tva_regime: '' } });
+    const ch = (c, k) => c.chemins.find((x) => x.cle === k) || {};
+    dit(ch(cV, 'email').ok === true && ch(cL, 'email').ok === false && ch(cL, 'conversation').ok === true && cR.chemins.length === 0 && cR.bloque.code === 'regime',
+      'A4 e-mail seulement à l’adresse PROUVÉE (Vinted Pro) ; Leboncoin : la conversation ; régime absent : aucun chemin', JSON.stringify({ v: ch(cV, 'email'), l: ch(cL, 'email') }));
+    const E = (f, o) => R.etatEnvoiFacture(f, o || {}).cle;
+    dit(E({ emiseLe: 'x', envoi: { etat: 'refusee', message: 'Le serveur a refusé' } }) === 'echec' && R.etatEnvoiFacture({ emiseLe: 'x', envoi: { etat: 'refusee', message: 'Le serveur a refusé' } }).raison === 'Le serveur a refusé',
+      'A5 un envoi refusé ⇒ « échec » avec SA raison (jamais « envoyée »)');
+    dit(E({ emiseLe: 'x', envoi: { etat: 'en-cours' } }) === 'en-cours' && E({ emiseLe: 'x', envoi: { etat: 'incertaine' } }) === 'incertaine' && E({ emiseLe: 'x' }) === 'emise' && E({ emiseLe: 'x' }, { lien: { exp: 1 } }) === 'lien-pret',
+      'A6 en cours, incertaine, émise, lien prêt : jamais « envoyée » sans preuve');
+    dit(E({ emiseLe: 'x', envoi: { etat: 'envoyee', at: '2026-11-20T10:00:00Z' } }) === 'envoyee' && E({ emiseLe: 'x' }, { vue: { n: 2, premiere: '2026-11-21T10:00:00Z' } }) === 'lien-ouvert' && E({ emiseLe: 'x', annuleePar: 'AV-2026-0001' }) === 'annulee' && E(null) === 'a-faire',
+      'A7 envoyée (réponse du serveur d’envoi), lien ouvert (ouverture notée), annulée par un avoir');
+    const nov = (j) => Date.parse(`2026-11-${String(j).padStart(2, '0')}T12:00:00Z`);
+    const cv = R.couvertureFactures({ mois: '2026-11', ventes: [{ id: 'email_invoice_tx1001', t: nov(3) }, { id: 'email_invoice_tx1002', t: nov(4) }, { id: 'email_invoice_tx1002', t: nov(4) }, { id: 'email_invoice_tx1003', t: nov(5) }, { id: 'email_invoice_tx1004', t: Date.parse('2026-10-31T23:30:00Z') }],
+      pieces: new Map([['email_invoice_tx1001', { emiseLe: 'x', envoi: { etat: 'envoyee' } }], ['email_invoice_tx1003', { emiseLe: 'x' }]]) });
+    dit(cv.m === 4 && cv.n === 2 && cv.envoyees === 1 && cv.manque.map((x) => x.id).join() === 'email_invoice_tx1002,email_invoice_tx1004', 'A8 couverture : 2 facturées sur 4 ventes Pro du mois (heure de Paris), une vente comptée une fois, les manques nommés', JSON.stringify(cv));
+    const t = R.texteConversation({ numero: 'FA-2026-0042', lien: 'https://vrm.center/f/abc', prenom: 'Camille Exemple' });
+    dit(/FA-2026-0042/.test(t) && /https:\/\/vrm\.center\/f\/abc/.test(t) && /Camille/.test(t) && !/Exemple/.test(t) && R.texteConversation({ numero: 'FA-1', lien: 'javascript:alert(1)' }) === '',
+      'A9 le message prêt : le n°, le lien https, le prénom seul ; un lien qui n’est pas https ⇒ rien');
+    dit(R.idPieceVente('vinted', '24068954156') === 'email_invoice_tx24068954156' && R.idPieceVente('leboncoin', '123456789') === 'email_invoice_lbc123456789' && R.idPieceVente('vinted', 'Nike Air') === '',
+      'A10 l’identité d’une pièce = le n° de SA plateforme (jamais un titre)');
+  });
+
+  // ══ B : la numérotation, sur la suite entière ══════════════════════════════
+  await essaie('B', async () => {
+    const rows = [];
+    for (let n = 1; n <= 40; n++) rows.push({ id: 'email_invoice_tx' + (5000 + n), type: 'facture_pro', numero: `FA-2026-${String(n).padStart(4, '0')}`, emiseLe: '2026-12-0' + (1 + (n % 9)) + 'T10:00:00Z' });
+    rows.push({ id: 'email_invoice_tx5041', type: 'facture_pro', numero: 'FA-2027-0041', emiseLe: '2027-01-02T10:00:00Z' });
+    const t = REG.trousNumerotation(rows);
+    dit(t.facture.manquants.length === 0 && t.facture.max === 41, 'B1 1er janvier : FA-2027-0041 suit FA-2026-0040 (compteur continu) ⇒ AUCUN faux trou', JSON.stringify(t.facture.manquants.slice(0, 5)));
+    rows.push({ id: 'email_invoice_tx5043', type: 'facture_pro', numero: 'FA-2027-0043', emiseLe: '2027-01-03T10:00:00Z' });
+    const t2 = REG.trousNumerotation(rows);
+    dit(t2.facture.manquants.join() === '42', 'B2 un vrai numéro pris sans pièce (42) reste dit', JSON.stringify(t2.facture.manquants));
+    const t3 = REG.trousNumerotation([{ id: 'email_invoice_tx1', type: 'facture_pro', numero: 'FA-2026-0001', emiseLe: 'x' }, { id: 'email_invoice_lbc2', type: 'facture_pro', numero: 'VRM-2026-0002', emiseLe: 'y' }]);
+    dit(t3.facture.manquants.length === 0, 'B3 un préfixe changé en cours de route ne crée pas de trou (une seule suite)', JSON.stringify(t3.facture));
+  });
+
+  const L = await imp('api/_lib/facture-lien.js').catch((e) => { dit(false, 'C0 api/_lib/facture-lien.js', String(e)); return null; });
+  const FP = await imp('api/_lib/facture-pro.js');
+  const FA = await imp('api/_lib/facture-autres.js');
+  const appel = async (corps) => { const r = faireRes(); await FP.routeFacturePro({ method: 'POST' }, r, { vendeur: { id: A }, corps, acces: true, cloisonnee: true }); return r; };
+  const appelAutre = async (corps) => { const r = faireRes(); await FA.routeFactureAutre({ method: 'POST' }, r, { vendeur: { id: A }, corps, acces: true, cloisonnee: true }); return r; };
+  const contenu = (numero) => REGLE.contenuFacture(CFG, { acheteur: { nom: 'Camille Exemple', adresse: '8 rue des Exemples\n75011 Paris', email: 'camille@exemple.test' }, designation: 'Paire (exemple)', centimes: 4500, venteLe: '2026-11-20T10:00:00Z', reference: '7300000001', plateforme: 'Vinted' }, { numero, emiseLe: Date.parse('2026-11-20T11:00:00Z') });
+  base.set(`${A}|vrm_pro_facture`, { ...CFG });
+  base.set(`${A}|email_invoice_tx7300000001`, { type: 'facture_pro', number: 'FA-2026-0001', status: 'emise', contenu: contenu('FA-2026-0001'), emiseLe: '2026-11-20T11:00:00.000Z', transaction: '7300000001', rev: 'r1', retourB64: 'QUJD' });
+  base.set(`${A}|email_invoice_tx7300000002`, { type: 'facture_pro', number: 'FA-2026-0002', status: 'draft', transaction: '7300000002', rev: 'r2' });
+  base.set(`${A}|email_invoice_tx7300000003`, { type: 'recu', number: 'VINTED-1', status: 'recu', contenu: { numero: 'x' }, emiseLe: 'x', transaction: '7300000003' });
+
+  // ══ C : le lien signé ═════════════════════════════════════════════════════
+  if (L) await essaie('C', async () => {
+    const r1 = await appel({ action: 'lien', confirme: true, id: 'email_invoice_tx7300000001' });
+    const u1 = r1.corps && r1.corps.lien && r1.corps.lien.url;
+    dit(r1.code === 200 && /^https:\/\/vrm\.center\/f\/[A-Za-z0-9_-]{32}\.[0-9a-z]{6,10}\.[A-Za-z0-9_-]{22}$/.test(u1 || ''), 'C1 un lien signé pour une facture ÉMISE', JSON.stringify(r1.corps));
+    const r2 = await appel({ action: 'lien', confirme: true, id: 'email_invoice_tx7300000001' });
+    dit(r2.corps && r2.corps.lien && r2.corps.lien.url === u1 && r2.corps.deja === true, 'C2 le même lien tant qu’il vit (un lien par pièce)');
+    const j1 = u1.split('/f/')[1];
+    const voir = async (j, maintenant) => { const r = faireRes(); await L.servirLienFacture({ method: 'GET', query: { j } }, r, { env: process.env, ...(maintenant ? { maintenant } : {}) }); return r; };
+    const s1 = await voir(j1);
+    dit(s1.code === 200 && s1.envoye && Buffer.from(s1.envoye).slice(0, 5).toString() === '%PDF-' && /application\/pdf/.test(s1.entetes['content-type'] || '') && /noindex/.test(s1.entetes['x-robots-tag'] || '') && /no-store/.test(s1.entetes['cache-control'] || ''),
+      'C3 le lien sert LE PDF de la pièce (noindex, no-store)', `${s1.code} ${JSON.stringify(s1.entetes)}`);
+    const vues = (base.get(`${A}|vrm_facture_liens`) || {}).v || {};
+    dit(vues.email_invoice_tx7300000001 && vues.email_invoice_tx7300000001.n === 1 && vues.email_invoice_tx7300000001.premiere, 'C4 l’ouverture est NOTÉE (la preuve « lien ouvert le … »), sans adresse IP', JSON.stringify(vues));
+    const relus = requetes.filter((q) => q.methode === 'GET' && /email_invoice_tx7300000001/.test(q.url) && /select=data(&|$)/.test(q.url) && q.owner === A).length;
+    const sert = requetes.filter((q) => q.methode === 'GET' && /select=contenu:data->contenu/.test(q.url)).length;
+    dit(sert >= 1, 'C5 le service lit la pièce PROJETÉE (jamais le formulaire de retour en base64)', String(relus));
+    const faux = j1.slice(0, -2) + (j1.endsWith('AA') ? 'BB' : 'AA');
+    dit((await voir(faux)).code === 404 && (await voir('nimporte-quoi')).code === 404, 'C6 un jeton retouché ou inventé ⇒ 404');
+    dit((await voir(j1, Date.now() + 91 * 86400000)).code === 404, 'C7 un jeton expiré ⇒ 404');
+    const ixAvant = [...base.entries()].filter(([k]) => k.startsWith('00000000-0000-0000-0000-000000000000|jeton_facture_'));
+    const c = await appel({ action: 'lien-couper', confirme: true, id: 'email_invoice_tx7300000001' });
+    dit(c.code === 200 && (await voir(j1)).code === 404, 'C8 coupé ⇒ l’ancien lien rend 404 tout de suite');
+    for (const [k, v] of ixAvant) base.set(k, v);   // un index qui n'a pas pu être retiré (panne) : le jeton est RE-COMPARÉ à la pièce
+    dit((await voir(j1)).code === 404, 'C8b index périmé resté en base ⇒ 404 quand même (jeton re-comparé à la pièce)');
+    const r3 = await appel({ action: 'lien', confirme: true, id: 'email_invoice_tx7300000001' });
+    dit(r3.corps.lien && r3.corps.lien.url !== u1 && (await voir(r3.corps.lien.url.split('/f/')[1])).code === 200, 'C9 un nouveau lien (autre jeton) après la coupure');
+    const d = await appel({ action: 'lien', confirme: true, id: 'email_invoice_tx7300000002' });
+    const rc = await appel({ action: 'lien', confirme: true, id: 'email_invoice_tx7300000003' });
+    const sx = await appel({ action: 'lien', confirme: true, id: 'harvest_1_orders_sold' });
+    dit(d.code === 409 && rc.code === 409 && sx.code === 400, 'C10 brouillon, reçu d’achat, ligne étrangère : aucun lien', `${d.code} ${rc.code} ${sx.code}`);
+    const fac = base.get(`${A}|email_invoice_tx7300000001`);
+    dit(fac && fac.contenu && fac.contenu.numero === 'FA-2026-0001' && fac.number === 'FA-2026-0001' && fac.retourB64 === 'QUJD', 'C11 la pièce émise ne change pas (instantané, numéro, pièce jointe gardés)');
+    const ix = [...base.keys()].filter((k) => k.startsWith('00000000-0000-0000-0000-000000000000|jeton_facture_'));
+    dit(ix.length === 1 && !ix[0].includes(r3.corps.lien.url.split('/f/')[1]), 'C12 l’index neutre : UNE ligne par lien vivant, jamais le jeton en clair');
+  });
+
+  // ══ D : l'avoir Leboncoin / eBay ══════════════════════════════════════════
+  await essaie('D', async () => {
+    const cl = REGLE.contenuFacture(CFG, { acheteur: { nom: 'Lou Exemple', adresse: '2 rue des Essais\n69001 Lyon' }, designation: 'Paire Leboncoin (exemple)', centimes: 3000, venteLe: '2026-11-10T10:00:00Z', reference: '123456789', plateforme: 'Leboncoin' }, { numero: 'FA-2026-0003', emiseLe: Date.parse('2026-11-11T10:00:00Z') });
+    base.set(`${A}|email_invoice_lbc123456789`, { type: 'facture_pro', plateforme: 'leboncoin', reference: '123456789', number: 'FA-2026-0003', status: 'emise', contenu: cl, emiseLe: '2026-11-11T10:00:00.000Z', rev: 'l1' });
+    base.set(`${A}|email_invoice_lbc223456789`, { type: 'facture_pro', plateforme: 'leboncoin', reference: '223456789', number: 'FA-2026-0004', status: 'emise', contenu: { ...cl, numero: 'FA-2026-0004' }, emiseLe: '2026-11-12T10:00:00.000Z', rev: 'l2' });
+    const a1 = await appelAutre({ action: 'avoir', confirme: true, plateforme: 'leboncoin', ref: '123456789' });
+    const a1b = await appelAutre({ action: 'avoir', confirme: true, plateforme: 'leboncoin', ref: '123456789' });
+    const a2 = await appelAutre({ action: 'avoir', confirme: true, plateforme: 'leboncoin', ref: '223456789' });
+    const n1 = a1.corps && a1.corps.avoir && a1.corps.avoir.numero; const n2 = a2.corps && a2.corps.avoir && a2.corps.avoir.numero;
+    dit(a1.code === 200 && /^AV-\d{4}-0001$/.test(n1 || '') && a1b.corps.deja === true && a1b.corps.avoir.numero === n1, 'D1 l’avoir d’une facture Leboncoin : numéroté, jamais deux fois', JSON.stringify([n1, a1b.corps && a1b.corps.avoir && a1b.corps.avoir.numero]));
+    dit(n2 && n2 !== n1 && /-0002$/.test(n2), 'D2 deux pièces ⇒ deux numéros d’avoir (jamais un doublon)', `${n1} ${n2}`);
+    const f = base.get(`${A}|email_invoice_lbc123456789`); const av = base.get(`${A}|email_invoice_avlbc123456789`);
+    dit(f && f.contenu && f.contenu.numero === 'FA-2026-0003' && f.annuleePar === n1 && av && av.type === 'avoir_pro' && av.contenu.totaux.ttc === -3000 && av.origine === 'FA-2026-0003' && av.plateforme === 'leboncoin',
+      'D3 la facture reste, intacte, marquée « annulée par » ; l’avoir reprend son instantané, signe inversé');
+    const aV = await appel({ action: 'avoir', confirme: true, tx: '7300000001' });
+    dit(aV.corps.avoir && /-0003$/.test(aV.corps.avoir.numero), 'D4 la MÊME série d’avoirs que Vinted (AV-…-0003 ensuite)', aV.corps.avoir && aV.corps.avoir.numero);
+    const sans = await appelAutre({ action: 'avoir', confirme: true, plateforme: 'leboncoin', ref: '999999999' });
+    dit(sans.code === 409, 'D5 aucune facture émise ⇒ rien à annuler (409)', String(sans.code));
+    const rows = [...base.entries()].filter(([k]) => k.startsWith(A + '|email_invoice_')).map(([k, x]) => ({ id: k.split('|')[1], numero: x.number, type: x.type, emiseLe: x.emiseLe }));
+    const t = REG.trousNumerotation(rows);
+    dit(t.avoir.manquants.length === 0 && t.avoir.max === 3, 'D6 le registre ne voit aucun trou d’avoir', JSON.stringify(t.avoir));
+  });
+
+  // ══ E : régime absent ⇒ le serveur n'émet rien ════════════════════════════
+  await essaie('E', async () => {
+    base.set(`${A}|lbc_ventes`, { ventes: { '323456789': { txId: '323456789', isSeller: true, price: 2500, dateVente: '2026-11-25T10:00:00Z', title: 'Paire (exemple)', account: 'compte-essai', stepStatus: 'done' } } });
+    base.set(`${A}|vrm_pro_facture`, { ...CFG, tva_regime: '' });
+    const avant = JSON.stringify(base.get(`${A}|vrm_invoice_counter`) || null);
+    const r = await appelAutre({ action: 'emettre', confirme: true, plateforme: 'leboncoin', ref: '323456789', acheteur: { nom: 'Sam Exemple', adresse: '3 rue des Essais\n13001 Marseille' } });
+    const apres = JSON.stringify(base.get(`${A}|vrm_invoice_counter`) || null);
+    dit(r.code === 409 && r.corps.erreur === 'incomplet' && (r.corps.manquants || []).some((m) => m.champ === 'tva_regime') && avant === apres && !base.has(`${A}|email_invoice_lbc323456789`),
+      'E1 régime de TVA absent ⇒ aucune facture, aucun numéro pris, le manque nommé', JSON.stringify(r.corps));
+    base.set(`${A}|vrm_pro_facture`, { ...CFG });
+    const r2 = await appelAutre({ action: 'emettre', confirme: true, plateforme: 'leboncoin', ref: '323456789', acheteur: { nom: 'Sam Exemple', adresse: '3 rue des Essais\n13001 Marseille' } });
+    const r3 = await appelAutre({ action: 'emettre', confirme: true, plateforme: 'leboncoin', ref: '323456789', acheteur: { nom: 'Sam Exemple', adresse: '3 rue des Essais\n13001 Marseille' } });
+    dit(r2.code === 200 && r3.corps.deja === true && r3.corps.facture.numero === r2.corps.facture.numero && /TVA non applicable, art\. 293 B du CGI/.test(JSON.stringify(base.get(`${A}|email_invoice_lbc323456789`).contenu)),
+      'E2 régime choisi ⇒ émise une seule fois pour CETTE vente (même n° au second clic), mention 293 B écrite', JSON.stringify([r2.corps.facture && r2.corps.facture.numero, r3.corps.facture && r3.corps.facture.numero]));
+  });
+
+  console.log(ko ? `❌ ${ko} rouge(s), ${ok} vert(s)` : `✅ ${ok} contrôles verts`);
+  if (!process.argv.includes('--prouve') || ko) process.exit(ko ? 1 : 0);
+
+  const MUTATIONS = [
+    ['src/facturePro/registre.js', 'trous jugés par préfixe (faux trous au 1er janvier)', "out[s] = { ...etatSerie(union),", "out[s] = { ...(prefixes.length ? toutes[prefixes[prefixes.length - 1]] : etatSerie(new Map())),"],
+    ['src/facturePro/envoiAcheteur.js', 'régime de TVA deviné', 'export const regimeChoisi = (cfg) => !!(cfg && REGIMES_TVA.some((r) => r.v === cfg.tva_regime));', 'export const regimeChoisi = (cfg) => !!cfg;'],
+    ['src/facturePro/regle.js', 'régime absent accepté par le serveur', "  if (!REGIMES_TVA.some((r) => r.v === c.tva_regime)) m.push({ champ: 'tva_regime', l: 'ton régime de TVA' });", ''],
+    ['src/facturePro/envoiAcheteur.js', '« envoyée » sans preuve', "  if (e && e.etat === 'envoyee') return", "  if (e) return"],
+    ['src/facturePro/envoiAcheteur.js', 'e-mail à une adresse non prouvée', "  out.push(emailValide(emailProuve) && site === 'vinted'", "  out.push(emailValide(emailProuve)"],
+    ['api/_lib/facture-lien.js', 'lien coupé encore servi', "!memeJeton(jeton, ligne.jeton)) {", "false) {"],
+    ['api/_lib/facture-lien.js', 'lien expiré encore servi', "if (!Number.isFinite(exp) || exp <= maintenant) return", "if (!Number.isFinite(exp)) return"],
+    ['api/_lib/facture-lien.js', 'brouillon servi par un lien', "const estPiece = (d) => !!(d && d.contenu && d.emiseLe && (d.type === 'facture_pro' || d.type === 'avoir_pro'));", 'const estPiece = (d) => !!d;'],
+    ['api/_lib/facture-autres.js', 'avoir en doublon (même clé pour deux pièces)', "cle: `av${cleNumeroAutre(plateforme, ref)}`", "cle: 'avlbc'"],
+    ['api/_lib/facture-lien.js', 'ouverture pas notée', "  await noterVue(String(ix.o), String(ix.i), maintenant);\n", ''],
+  ];
+  let rates = 0;
+  for (const [fichier, nom, avant, apres] of MUTATIONS) {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-fa-'));
+    for (const x of ['src', 'api']) fs.cpSync(path.join(RACINE_DEPOT, x), path.join(d, x), { recursive: true });
+    fs.writeFileSync(path.join(d, 'package.json'), fs.readFileSync(path.join(RACINE_DEPOT, 'package.json')));
+    fs.symlinkSync(path.join(RACINE_DEPOT, 'node_modules'), path.join(d, 'node_modules'));
+    const p = path.join(d, fichier); const brut = fs.readFileSync(p, 'utf8');
+    if (!brut.includes(avant)) { console.log(`KO  mutation introuvable : ${nom}`); rates++; fs.rmSync(d, { recursive: true, force: true }); continue; }
+    fs.writeFileSync(p, brut.replace(avant, apres));
+    const r = spawnSync(process.execPath, [__filename], { env: { ...process.env, AUDIT_RACINE: d }, encoding: 'utf8', timeout: 120000 });
+    const rouge = r.status !== 0;
+    const premier = ((r.stdout || '').split('\n').find((l) => l.startsWith('❌ ')) || '').slice(0, 110);
+    console.log(`${rouge ? 'OK  rouge' : 'KO  VERT'} sous mutation : ${nom}${rouge ? ` (${premier})` : ''}`);
+    if (!rouge) rates++;
+    fs.rmSync(d, { recursive: true, force: true });
+  }
+  console.log(rates ? `❌ ${rates} mutation(s) pas attrapée(s)` : `✅ ${MUTATIONS.length}/${MUTATIONS.length} mutations attrapées`);
+  process.exit(rates ? 1 : 0);
+})().catch((e) => { console.log('❌ audit planté : ' + ((e && e.stack) || e)); process.exit(1); });

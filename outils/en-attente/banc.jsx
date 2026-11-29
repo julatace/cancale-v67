@@ -7,12 +7,13 @@ import { ICON_PATHS } from 'vrm-icones-app';
 import { ajouterSourceApp } from '../../src/i18n/index.js';
 import frNatif from '../../src/i18n/langues/fr/natif.js';
 import frEA from '../../src/i18n/langues/fr/enAttente.js';
+import frClarte from '../../src/i18n/langues/fr/styleClarte.js';   // « Pourquoi ? » (natif.pourquoi), comme dans l'app
 import { poserIcone } from '../../src/natif/index.js';
 import { Groupe, Rangee } from '../../src/natif/index.js';
 import DossierEnAttente from '../../src/enAttente/EnAttente.jsx';
 import { poserAConfirmer } from '../../src/enAttente/store.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
 poserIcone(Icon);
