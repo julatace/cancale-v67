@@ -140,7 +140,57 @@ const CONTRASTE = () => {
       ok('F6', r.entre && r.ferme && r.revient, `volet de vente : focus entré ${r.entre} · Échap ferme ${r.ferme} · focus rendu à la liste ${r.revient}`);
       await o.ctx.close();
     }
+
+    // ── (28 nov., boutons-donnees-2) F11 repères nommés : chaque <nav> de l'écran Argent (1512) a un nom, et deux <nav> n'ont
+    // jamais le même (R1 de l'audit : trois <nav> dont les noms étaient « à vérifier ») ──
+    {
+      const o = await ouvrir(nav, 1512, false, '/?tab=dashboard');
+      const navs = await o.pg.evaluate(() => [...document.querySelectorAll('nav')].filter((n) => n.getClientRects().length).map((n) => {
+        const lb = n.getAttribute('aria-labelledby'); return (n.getAttribute('aria-label') || (lb && document.getElementById(lb) ? document.getElementById(lb).textContent : '') || '').trim(); }));
+      ok('F11', navs.length > 0 && navs.every(Boolean) && new Set(navs).size === navs.length, `(argent) repères <nav> : ${JSON.stringify(navs)}`);
+      await o.ctx.close();
+    }
+    // ── F12 segmenté au clavier (pattern radio) : → choisit le suivant et y met le focus ──
+    {
+      const o = await ouvrir(nav, 1512, false, '/?tab=ventes');
+      const r = await o.pg.evaluate(async () => {
+        const g = [...document.querySelectorAll('[role="radiogroup"]')].find((x) => x.getClientRects().length && x.querySelectorAll('[role="radio"]').length > 1);
+        if (!g) return { trouve: false };
+        const radios = [...g.querySelectorAll('[role="radio"]')]; const i = radios.findIndex((x) => x.getAttribute('aria-checked') === 'true');
+        radios[i].focus();
+        radios[i].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+        await new Promise((ok) => setTimeout(ok, 400));
+        const apres = [...g.querySelectorAll('[role="radio"]')]; const j = apres.findIndex((x) => x.getAttribute('aria-checked') === 'true');
+        return { trouve: true, avant: i, apres: j, focus: apres.indexOf(document.activeElement), n: apres.length, tabindex: apres.map((x) => x.tabIndex) };
+      });
+      ok('F12', r.trouve && r.apres === (r.avant + 1) % r.n && r.focus === r.apres && r.tabindex.filter((t) => t === 0).length === 1, `segmenté au clavier : ${JSON.stringify(r)}`);
+      await o.ctx.close();
+    }
+    // ── F13 champs de connexion (P2) : la limite du champ ≥ 3:1 contre la carte, clair et sombre ──
+    for (const sombre of [false, true]) {
+      const o = await P.ouvrir(nav, { W: 390, sombre, b: E.baseFiches(), url: '/', sansSession: true });
+      await o.pg.waitForSelector('input[type="email"]', { timeout: 20000 }).catch(() => {});
+      await o.pg.evaluate(CONTRASTE);
+      const r = await o.pg.evaluate(() => [...document.querySelectorAll('input[type="email"], input[type="password"]')].filter((x) => x.getClientRects().length).map((x) => {
+        const cs = getComputedStyle(x); const fond = window.__fond(x.parentElement);
+        const bord = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' ? window.__rgba(cs.borderTopColor) : null;
+        const filet = window.__filet(cs.boxShadow); const lim = filet || bord;
+        const champ = window.__rgba(cs.backgroundColor);
+        const rLim = lim ? window.__ratio(lim.a < 1 ? window.__melange(lim, fond) : lim, fond) : 0;
+        const rFond = champ && champ.a > 0 ? window.__ratio(champ.a < 1 ? window.__melange(champ, fond) : champ, fond) : 0;
+        return { type: x.type, r: Math.max(rLim, rFond) };
+      }));
+      ok('F13', r.length >= 1 && r.every((x) => x.r >= 3), `(${sombre ? 'sombre' : 'clair'}) limite des champs de connexion : ${JSON.stringify(r)}`);
+      await o.ctx.close();
+    }
   } finally { await nav.close(); P.srv.close(); }
+
+  // ── F10 (28 nov., boutons-donnees-2) : TOUTES les anciennes fenêtres et TOUTES leurs croix, dans tout src/ ──
+  {
+    const { analyser } = require('./_voiles-anciens.cjs');
+    const r = analyser(SRC);
+    ok('F10', r.voiles.length === 0 && r.croix.length === 0, `voiles faits main sans role=dialog : ${r.voiles.length}${r.voiles.length ? ' (' + r.voiles.slice(0, 6).map((x) => x.f + ':' + x.ligne).join(', ') + ')' : ''} · croix sans nom : ${r.croix.length}${r.croix.length ? ' (' + r.croix.slice(0, 6).map((x) => x.f + ':' + x.ligne).join(', ') + ')' : ''}`);
+  }
 
   // ── F7–F9 : le code ──
   const lire = (f) => { try { return fs.readFileSync(path.join(SRC, f), 'utf8'); } catch (_) { return ''; } };

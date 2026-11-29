@@ -259,9 +259,12 @@
     .n-heros-jour[data-pil-touche] { display: block; }
     .n-heros-trio { margin-top: 8px; padding-top: 8px; }
     .n-heros-trio-case + .n-heros-trio-case { padding-inline-start: 10px; }
-    .n-heros-trio dt { font-size: 11.5px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .n-heros-trio dt { font-size: 12px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .n-heros-trio dd { font-size: 15px; line-height: 20px; }
-    .n-heros-trio-porte { position: relative; flex-wrap: nowrap; }
+    /* (28 nov., boutons-donnees-2) La règle d'avant qui donne 44 px de haut à TOUT bouton de l'écran poussait « 14 prix
+       manquants » (deux lignes) par-dessus « Bénéfice » : le bouton prend la hauteur de son texte, la zone de toucher reste
+       celle de ::after (≥ 44). */
+    .n-heros-trio-porte { position: relative; flex-wrap: nowrap; min-height: 0 !important; }
     .n-heros-trio-porte::after { content: ''; position: absolute; inset: -12px -6px; }
     .n-heros-trio-porte:has(.n-heros-trio-pourquoi) { gap: 0; }
     .n-heros-trio-porte:has(.n-heros-trio-pourquoi) > :not(.n-heros-trio-pourquoi) { display: none; }

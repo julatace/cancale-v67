@@ -25,6 +25,12 @@
 //  `BANC_DIST=…` juge un autre build (avant : le build d'origin/main). `ECRANS=a,b` `LARGEURS=390` `THEMES=clair`.
 //  `SEUIL_ANCIENS=n` : rouge s'il reste plus de n boutons d'avant dans les écrans (défaut : aucun seuil, il rapporte).
 //  `MUTATION=focus` (retire le focus visible) | `cible` (rétrécit un bouton natif) : le défaut correspondant doit monter.
+//  (28 nov., boutons-donnees-2) Il ABOUTIT : navigateur relancé toutes les `RELANCE` ouvertures (12) et dès qu'il tombe, écran
+//  rejoué une fois. L'échelle jugée est celle du contrat natif (NATIF.md §1 : 10,5 · 12 · 13 · 14 · 15 · 17 · 22 · 30 + 48
+//  d'affiche ; 400/500/600/700 ; rayons 5 · 6 · 8 · 10 · 12 · 14, la carte, ou rond). Une cible RECOUVERTE (actions de
+//  balayage sous leur rangée) n'est pas comptée ; le fond d'un texte est la pile VUE sous lui ; un texte rogné pour le lecteur
+//  d'écran n'est pas jugé ; D16 « aucun retour au toucher » (:active forcé ne change rien de visible). `STRICT=1` : rouge au
+//  premier défaut visible. Pour aller vite : `ECRANS=ventes LARGEURS=390 THEMES=clair` (un écran ≈ 10 s), `MAX_SOUS=0`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -171,6 +177,10 @@ function mesurer({ tel, mut }) {
   const TAILLES = [10.5, 12, 13, 14, 15, 17, 22, 30, 48];   // 48 : l'affiche d'un prix (vrm-design, « Atelier »)
   const GRAISSES = [400, 500, 600, 700];
   const RAYONS = [5, 6, 8, 10, 12, 14];
+  // Le rayon d'une CARTE est celui du jeton `--n-r-carte` (16 au téléphone, « cartes arrondies 16 » de la passe iPhone) :
+  // une carte qui se touche en entier (une tuile) garde le rayon des cartes.
+  { const sc = document.createElement('div'); sc.style.cssText = 'position:fixed;left:-999px;top:0;width:40px;height:40px;border-radius:var(--n-r-carte)';
+    (document.querySelector('#vrm-contenu, .vrm-main') || document.body).append(sc); const rc = Math.round(parseFloat(getComputedStyle(sc).borderTopLeftRadius)); sc.remove(); if (rc && !RAYONS.includes(rc)) RAYONS.push(rc); }
   const out = [];
   for (const e of els) {
     const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
@@ -187,7 +197,10 @@ function mesurer({ tel, mut }) {
     if (!enLigne && (Math.round(h) < min || Math.round(w) < min) && e.tagName !== 'SUMMARY') d.push('D1');
     // D2 rayon (le plus petit coin : un bouton rond fait la moitié de sa hauteur ou plus).
     const rayon = Math.min(...['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].map((k) => parseFloat(cs[k]) || 0));
-    const fondPropre = rgba(cs.backgroundColor); const aUnFond = (fondPropre && fondPropre.a > 0.02) || (cs.borderStyle !== 'none' && parseFloat(cs.borderWidth) > 0);
+    const fondPropre = rgba(cs.backgroundColor);
+    // Un contour sur les QUATRE côtés dessine une forme ; un filet d'un seul côté (la case d'une grille, séparée de sa voisine) non.
+    const cadre = ['Top', 'Right', 'Bottom', 'Left'].every((k) => cs['border' + k + 'Style'] !== 'none' && parseFloat(cs['border' + k + 'Width']) > 0);
+    const aUnFond = (fondPropre && fondPropre.a > 0.02) || cadre;
     const rond = rayon >= Math.min(r.height, r.width) / 2 - 1;
     if (!rangee && aUnFond && !rond && !RAYONS.includes(Math.round(rayon)) && !(rayon === 0 && !aUnFond)) d.push('D2');
     // D3 graisse, D12 taille — sur le texte du bouton (le premier nœud de texte visible).
@@ -198,6 +211,8 @@ function mesurer({ tel, mut }) {
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
       const t = n.textContent.trim(); if (!t) continue;
       const pe = n.parentElement; if (!pe || (pe.checkVisibility && !pe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) || pe.closest('.n-lu-seul, .vrm-sr-only, .sr-only, [aria-hidden="true"] svg')) continue;
+      // Un texte pour le lecteur d'écran seulement (rogné à 1 px, `clip`) n'est pas un texte vu.
+      { const rp = pe.getBoundingClientRect(); const sp = getComputedStyle(pe); if (rp.width <= 2 || rp.height <= 2 || (sp.clip && sp.clip !== 'auto') || (sp.clipPath && sp.clipPath !== 'none')) continue; }
       // Un GLYPHE (l'initiale d'un compte, le chiffre d'une pastille, « N° ») n'est pas un texte de l'échelle.
       if (t.length <= 2 || (/^\d{1,3}\+?$/.test(t) && pe.getBoundingClientRect().height <= 20)) { if (t.length > long) { long = t.length; texteEl = pe; } continue; }
       const q = getComputedStyle(pe); const tq = Math.round(parseFloat(q.fontSize) * 2) / 2, gq = Number(q.fontWeight);
@@ -222,7 +237,10 @@ function mesurer({ tel, mut }) {
     if (svg && texteEl && texteEl !== e) {
       const a = svg.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(texteEl); const b = rg.getBoundingClientRect();
       // Côte à côte seulement : une icône posée AU-DESSUS de son libellé (action ronde, onglet) est empilée exprès.
-      const coteACote = a.right <= b.left + 1 || b.right <= a.left + 1;
+      // Un libellé sur DEUX lignes (titre + sous-titre) : l'icône se centre sur le bloc, pas sur une ligne.
+      const rgAll = document.createRange(); rgAll.selectNodeContents(e); const bloc = rgAll.getBoundingClientRect();
+      const uneLigne = bloc.height < (parseFloat(ts.lineHeight) || parseFloat(ts.fontSize) * 1.3) * 1.7;
+      const coteACote = uneLigne && (a.right <= b.left + 1 || b.right <= a.left + 1);
       if (coteACote && a.height && b.height && Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) > 2 && b.height < 30) d.push('D6');
     }
     // D7 gris d'une règle globale : un bouton d'avant dont le fond est EXACTEMENT celui posé sur tout <button>.
@@ -237,7 +255,7 @@ function mesurer({ tel, mut }) {
     if (/underline/.test(ts ? ts.textDecorationLine : cs.textDecorationLine) && !(fondPropre && fondPropre.a > 0.02) && !enLigne) d.push('D10');
     // D13 style en ligne.
     if (e.getAttribute('style') && e.getAttribute('style').trim()) d.push('D13');
-    out.push({ o, txt, tag: e.tagName.toLowerCase(), cls: (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter(Boolean).slice(0, 3).join(' '),
+    out.push({ indispo: !!(e.disabled || e.getAttribute('aria-disabled') === 'true'), o, txt, tag: e.tagName.toLowerCase(), cls: (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter(Boolean).slice(0, 3).join(' '),
       w: Math.round(w), h: Math.round(h), rayon: Math.round(rayon), graisse, taille, contraste, fond: cs.backgroundColor, couleur: ts ? ts.color : cs.color,
       hors: [...new Set(horsEchelle)].join(' '), rangee, plein: e.getAttribute('data-n-variante') === 'plein' || /(^|\s)sb-btn-plein(\s|$)/.test(typeof e.className === 'string' ? e.className : ''), d, idx: out.length });
     e.setAttribute('data-banc-bouton', String(out.length - 1));
@@ -304,6 +322,29 @@ async function releve(o, nom, W, th, tel) {
   await pg.keyboard.press('Tab').catch(() => {});   // la page sait maintenant que l'utilisateur est au clavier (:focus-visible)
   await pg.keyboard.press('Shift+Tab').catch(() => {});
   const m = await pg.evaluate(mesurer, { tel, mut: MUT });
+  // (28 nov., boutons-donnees-2) D16 RETOUR AU TOUCHER : l'état « appuyé » (:active, forcé par le protocole du navigateur)
+  // doit changer QUELQUE CHOSE de visible sur le bouton ou son premier enfant (fond, transformation, filtre, opacité, ombre,
+  // couleur) — sinon le doigt ne sait pas qu'il a touché. Les rangées comptent aussi (une rangée s'éclaire à l'appui).
+  try {
+    const cdp = await pg.context().newCDPSession(pg);
+    await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-banc-bouton]' });
+    const lire = () => pg.evaluate(() => { const o = {}; for (const e of document.querySelectorAll('[data-banc-bouton]')) { const f = (x) => { if (!x) return ''; const c = getComputedStyle(x); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle].join('|'); };
+      o[e.getAttribute('data-banc-bouton')] = f(e) + '#' + f(e.firstElementChild) + '#' + f(e.firstElementChild && e.firstElementChild.firstElementChild); } return o; });
+    const repos = await lire();
+    const sansRetour = [];
+    for (const id of nodeIds.slice(0, 90)) {
+      const idx = (await cdp.send('DOM.getAttributes', { nodeId: id })).attributes; const k = idx[idx.indexOf('data-banc-bouton') + 1];
+      const b = m.boutons.find((x) => String(x.idx) === k); if (!b || b.indispo) continue;
+      await cdp.send('CSS.forcePseudoState', { nodeId: id, forcedPseudoClasses: ['active', 'hover'] });
+      const appui = await pg.evaluate((k) => { const e = document.querySelector(`[data-banc-bouton="${k}"]`); const f = (x) => { if (!x) return ''; const c = getComputedStyle(x); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle].join('|'); };
+        return f(e) + '#' + f(e.firstElementChild) + '#' + f(e.firstElementChild && e.firstElementChild.firstElementChild); }, k);
+      await cdp.send('CSS.forcePseudoState', { nodeId: id, forcedPseudoClasses: [] });
+      if (appui === repos[k]) { b.d.push('D16'); sansRetour.push(k); }
+    }
+    await cdp.detach().catch(() => {});
+  } catch (e) { m.erreurD16 = String(e.message || e).slice(0, 120); }
   const shot = path.join(SORTIE, 'ecrans', `${nom}-${W}-${th}.png`);
   await pg.screenshot({ path: shot }).catch(() => {});
   // Les pires cas, découpés (les 3 plus touchés de l'écran), pour la planche.
@@ -319,7 +360,7 @@ function resumer(r) {
   const parOrigine = {}; const parDefaut = {};
   // Une RANGÉE n'est pas jugée comme un bouton dessiné : seuls comptent pour elle la cible (D1), le contraste (D4), le focus
   // (D8) et l'indisponible muet (D9) — son icône posée sur la 1re ligne, sa taille de titre, son style sont ceux d'une liste.
-  const POUR_RANGEE = new Set(['D1', 'D4', 'D8', 'D9', 'D15']);
+  const POUR_RANGEE = new Set(['D1', 'D4', 'D8', 'D9', 'D15', 'D16']);
   for (const b of r.boutons) { parOrigine[b.o] = (parOrigine[b.o] || 0) + 1; for (const d of b.d) if (!b.rangee || POUR_RANGEE.has(d)) parDefaut[d] = (parDefaut[d] || 0) + 1; }
   if (r.pleins > 1) parDefaut.D11 = r.pleins;
   // Une RANGÉE d'avant (toute la largeur de sa liste : une conversation, un réglage, un achat) est comptée à part : ce n'est
@@ -330,7 +371,7 @@ function resumer(r) {
   return { ecran: r.ecran, W: r.W, theme: r.theme, total: r.boutons.length, natifs: r.boutons.length - anciensTous.length, anciens, rangees, parOrigine, parDefaut, pleins: r.pleins, erreurs: r.erreurs.length, manque: r.manque };
 }
 
-const NOMS_D = { D1: 'cible petite', D2: 'rayon', D3: 'graisse', D4: 'contraste', D5: 'texte coupé', D6: 'icône désalignée', D7: 'gris global', D8: 'focus invisible', D9: 'indisponible muet', D10: 'lien souligné', D11: 'deux pleins', D12: 'taille de texte', D13: 'style en ligne', D14: 'doublon', D15: 'sans nom' };
+const NOMS_D = { D1: 'cible petite', D2: 'rayon', D3: 'graisse', D4: 'contraste', D5: 'texte coupé', D6: 'icône désalignée', D7: 'gris global', D8: 'focus invisible', D9: 'indisponible muet', D10: 'lien souligné', D11: 'deux pleins', D12: 'taille de texte', D13: 'style en ligne', D14: 'doublon', D15: 'sans nom', D16: 'aucun retour au toucher' };
 function tableau(resumes) {
   const lignes = ['| écran | W | thème | touchables | natifs | boutons d\'avant | rangées d\'avant | origines | défauts |', '|---|---|---|---|---|---|---|---|---|'];
   for (const s of resumes) lignes.push(`| ${s.ecran} | ${s.W} | ${s.theme} | ${s.total} | ${s.natifs} | ${s.anciens} | ${s.rangees} | ${Object.entries(s.parOrigine).map(([k, v]) => k + ' ' + v).join(', ')} | ${Object.entries(s.parDefaut).map(([k, v]) => `${k} ${NOMS_D[k]} ${v}`).join(', ') || '—'}${s.manque ? ' · ⚠️ ' + s.manque : ''} |`);
@@ -454,8 +495,24 @@ else if (require.main === module) (async () => {
     console.log('\n' + md);
     console.log(`\nTOTAL : ${tot.total} touchables · ${tot.natifs} natifs · ${tot.anciens} boutons d'avant · ${tot.rangees} rangées d'avant · défauts ${JSON.stringify(tot.d)}`);
     console.log('Sorties : ' + SORTIE);
-    const seuil = process.env.SEUIL_ANCIENS; const rouge = (seuil != null && tot.anciens > Number(seuil)) || resultats.some((r) => r.erreurs.length);
-    if (rouge) { console.log('❌ ' + (resultats.some((r) => r.erreurs.length) ? 'erreurs JS' : `plus de ${seuil} boutons d'avant`)); process.exitCode = 1; }
+    const seuil = process.env.SEUIL_ANCIENS; let rouge = (seuil != null && tot.anciens > Number(seuil)) || resultats.some((r) => r.erreurs.length);
+    if (rouge) console.log('❌ ' + (resultats.some((r) => r.erreurs.length) ? 'erreurs JS' : `plus de ${seuil} boutons d'avant`));
+    // (28 nov., boutons-donnees-2) STRICT=1 : le banc JUGE — rouge s'il reste un seul défaut VISIBLE (tout sauf D7 « gris
+    // global », un diagnostic d'origine, et D13 « style en ligne », une affaire de code) sur les écrans passés. Chaque défaut
+    // rouge sort avec son écran, sa largeur, son thème et son bouton.
+    if (process.env.STRICT === '1') {
+      const JUGES = new Set(['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D8', 'D9', 'D10', 'D11', 'D12', 'D14', 'D15', 'D16']);
+      const POUR_RANGEE = new Set(['D1', 'D4', 'D8', 'D9', 'D15', 'D16']);
+      const fautes = [];
+      for (const r of resultats) {
+        if (r.pleins > 1) fautes.push(`${r.ecran} ${r.W} ${r.theme} : D11 ${r.pleins} boutons pleins`);
+        for (const b of r.boutons) for (const d of b.d) if (JUGES.has(d) && (!b.rangee || POUR_RANGEE.has(d))) fautes.push(`${r.ecran} ${r.W} ${r.theme} : ${d} ${NOMS_D[d]} — ${b.o} .${b.cls} « ${b.txt.slice(0, 30)} » ${b.w}×${b.h} r${b.rayon} ${b.taille}/${b.graisse}${b.hors ? ' (' + b.hors + ')' : ''} ${b.contraste ?? ''}`);
+      }
+      const uniques = [...new Set(fautes)];
+      if (uniques.length) { console.log(`\n❌ STRICT : ${uniques.length} défaut(s) visible(s)\n` + uniques.slice(0, 80).map((x) => '  · ' + x).join('\n')); rouge = true; }
+      else console.log('\n✅ STRICT : aucun défaut visible sur ' + resultats.length + ' écrans mesurés');
+    }
+    if (rouge) process.exitCode = 1;
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
 })();
 

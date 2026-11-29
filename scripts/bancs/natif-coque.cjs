@@ -49,7 +49,8 @@ const CLE_BARRE = (id) => (id === 'annonces' ? 'paires' : id);
 // « Mon profil » sont dans Paramètres (la carte du compte en tête du Menu y mène). L'attente d'avant (9 entrées dont ces
 // trois) était périmée : le banc était rouge sur une décision, pas sur un défaut. Messages se juge par sa bulle (K4, K6).
 const PLUS = ['garage', 'emails', 'notifications', 'settings', 'communaute', 'montants'];
-const LATERALE = [...ONGLETS, 'garage', 'messages', 'emails', 'sante', 'notifications', 'settings', 'communaute'];
+// « Tout va bien ? » est dans Paramètres depuis le 21 nov. (même décision, `groupesMenu` sert aussi la barre latérale).
+const LATERALE = [...ONGLETS, 'garage', 'messages', 'emails', 'notifications', 'settings', 'communaute'];
 
 const CSS_MUT = {
   dessous: 'html body .n-coque > .vrm-main.n-coque-ecran { margin-bottom: -60px !important; }',
