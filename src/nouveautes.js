@@ -30,6 +30,11 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., parcours-recherche) Coller un code dans la loupe ouvre SON objet (égalité exacte) ; le parcours de la paire plus complet ;
+  // retours et litiges par compte dans Statistiques.
+  { id: 'parcours-recherche', date: '2026-11-29', titre: 'Coller un code ouvre son article', phrase: 'Suivi, code de retrait, transaction, SKU : il s’ouvre tout seul.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'parcours-paire-complet', date: '2026-11-29', titre: 'Le parcours de la paire, plus complet', titreArt: 'Le parcours de l’article, plus complet', phrase: 'Dépôt prouvé, baisses, republications et messages aux favoris, datés.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'retours-par-compte', date: '2026-11-29', titre: 'Retours et litiges par compte', phrase: 'Dans Statistiques : combien par compte, la raison, chaque cas.', tab: 'dashboard', pour: 'tous', mode: 'complet' },
   // (29 nov., aujourdhui-leger) La carte des N° à écrire repliée en plaques : ✓ par N°, toucher une plaque déplie le détail.
   { id: 'aujourdhui-leger', date: '2026-11-29', titre: 'N° à écrire en plaques', phrase: 'Touche ✓ quand c’est écrit ; touche un N° pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (29 nov., boutons-donnees-2) Chaque bouton passé au banc (taille, contour, retour au toucher) ; fenêtres au clavier.
