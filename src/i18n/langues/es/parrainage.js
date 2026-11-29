@@ -108,6 +108,7 @@ export default {
   "parrain.admin.fait": "Pago anotado",
   "parrain.admin.vide": "Nadie a quien pagar.",
   "parrain.admin.nonInstalle": "Migración 049 aún no aplicada.",
+  "parrain.admin.nonInstalleGeste": "Aplícala: hasta entonces Stripe guarda 3 días la factura de un ahijado (el 20 % de su padrino) y luego la abandona; reenvíala desde Stripe → Webhooks.",
   "parrain.admin.ibanManque": "Aún sin IBAN",
   "parrain.abo.remise": "−{remise} % en tu primer mes, ofrecido por {nom}",
   "parrain.potentiel.lib": "Potencial / mes",

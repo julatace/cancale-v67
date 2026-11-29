@@ -96,8 +96,11 @@ export async function gainFacturePayee(owner, facture, maintenant = Date.now()) 
   const ouvert = await parrainageOuvert();
   if (ouvert === null) return { ok: false };
   if (!ouvert) return { ok: true, rien: 'ferme' };
+  // (29 nov.) 049 pas passée ALORS QUE ce client est filleul et le programme ouvert : la facture
+  // donne 20 % au parrain et rien ne peut la ranger. L'acquitter la PERDRAIT (Stripe ne rejoue pas
+  // un 200) : on la refuse (503), Stripe la rejoue 3 jours et la garde, renvoyable, dans son tableau.
   const ex = await lireT(`parrainage_gains?filleul=eq.${enc(owner)}&select=facture`);
-  if (!ex.ok) return ex.absent ? { ok: true, rien: 'non-installe' } : { ok: false };
+  if (!ex.ok) return ex.absent ? { ok: false, raison: 'non-installe' } : { ok: false };
   let fac = facture;
   const p0 = paiementsDeFacture(facture);
   if (!p0.charge && !p0.payment_intent && stripePret() && facture && /^in_/.test(String(facture.id || ''))) {
@@ -111,8 +114,7 @@ export async function gainFacturePayee(owner, facture, maintenant = Date.now()) 
   if (!d.creer) return { ok: true, rien: d.rien };
   const w = await ecrire('POST', 'parrainage_gains?on_conflict=facture', [d.creer], 'resolution=ignore-duplicates,return=minimal');
   if (w.ok) return { ok: true, cree: d.creer };
-  if (w.absent) return { ok: true, rien: 'non-installe' };
-  return { ok: false };
+  return { ok: false, raison: w.absent ? 'non-installe' : 'ecriture' };
 }
 
 // ── LE WEBHOOK : REMBOURSEMENT, LITIGE, AVOIR ⇒ ANNULÉ OU RÉDUIT ────────────
@@ -123,7 +125,15 @@ export async function annulerGains(type, obj, maintenant = Date.now()) {
   const le = new Date(maintenant).toISOString();
   const cles = Object.values(a.cles).filter(Boolean);
   const m = await ecrire('POST', 'parrainage_annulations?on_conflict=cle,signal', cles.map((cle) => ({ cle, signal: a.signal, raison: a.raison, centimes: a.centimes, le })), 'resolution=ignore-duplicates,return=minimal');
-  if (!m.ok) return m.absent ? { ok: true, rien: 'non-installe' } : { ok: false };
+  if (!m.ok && !m.absent) return { ok: false };
+  if (!m.ok) {
+    // (29 nov.) 049 pas passée : sans filleul ni programme ouvert, rien à perdre (acquitté). Dès qu'un
+    // filleul existe, ce remboursement peut toucher une facture refusée plus haut et rejouée APRÈS la 049 :
+    // l'acquitter la laisserait naître « due ». Refusé (503) : Stripe le rejoue avec elle.
+    const [ouvert, un] = await Promise.all([parrainageOuvert(), lireT('parrainages?select=filleul&limit=1')]);
+    if (ouvert === false || (un.ok && !un.lignes.length) || (!un.ok && un.absent)) return { ok: true, rien: 'non-installe' };
+    return { ok: false, raison: 'non-installe' };
+  }
   const touches = new Map();
   for (const [col, val] of Object.entries(a.cles)) {
     if (!val) continue;

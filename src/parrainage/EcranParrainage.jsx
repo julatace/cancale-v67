@@ -230,7 +230,7 @@ export function ParrainsAVerser({ fetcher = fetch }) {
   };
   if (l === undefined) return <SqCarte h={120}>{[0, 1].map((i) => <div key={i} className="vrm-pr-sq-ligne"><SqBarre l={40} h={40} r={20}/><SqBarre l="55%" h={14}/></div>)}</SqCarte>;
   if (l === null) return <Groupe titre={tr('parrain.admin.titre')} attrs={{ 'data-parrains-verser': 'pas-su' }}><Rangee titre={tr('parrain.erreur.phrase')} sousTitre={tr('parrain.erreur.detail')} valeur="—"/></Groupe>;
-  if (!l.installe) return <Groupe titre={tr('parrain.admin.titre')} attrs={{ 'data-parrains-verser': 'non-installe' }}><Rangee titre={tr('parrain.admin.nonInstalle')} valeur="—"/></Groupe>;
+  if (!l.installe) return <Groupe titre={tr('parrain.admin.titre')} attrs={{ 'data-parrains-verser': 'non-installe' }}><Rangee titre={tr('parrain.admin.nonInstalle')} sousTitre={tr('parrain.admin.nonInstalleGeste')} sousLignes={2} valeur="—"/></Groupe>;
   return (
     <section className="vrm-pr-admin" data-parrains-verser={l.parrains.length} data-total-centimes={l.totalCentimes}>
       <Heros titre={tr('parrain.admin.titre')} valeur={eur(l.totalCentimes)} sous={tr('parrain.admin.total')} attrs={{ 'data-parrains-total': '' }}/>
