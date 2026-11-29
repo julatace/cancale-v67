@@ -2527,3 +2527,7 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 
 ### Déplacé tel quel de CLAUDE.md §9 (28 nov., lot relier-annonces-bug, pour rester sous 60 Ko)
 - **28 nov. · Banque et Factur-X** : relevé CSV/OFX/QIF/CAMT.053 + rapprochement au clic (`src/banque/`, CA daté au versement) ; « Ma facture » en Factur-X PDF/A-3B, factures reçues (`src/facturx/`). `2026-11-28-banque-factures.md`. Geste : choisir sa plateforme agréée.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot vitesse-2, pour rester sous 60 Ko)
+- **28 nov. · eBay, Leboncoin, Vestiaire soignés (sites-soignes)** : `src/sites/SiteSoigne.jsx` ; `2026-11-28-sites-soignes.md`. Geste : aucun.
+- **28 nov. · cote-entonnoir-prix** : cote avec Leboncoin/Vestiaire par identité, couverture par site ; entonnoir 4 sites ; +x % eBay dans Prix partout et Publier sur…. `2026-11-28-cote-entonnoir-prix.md`. Geste : aucun.
