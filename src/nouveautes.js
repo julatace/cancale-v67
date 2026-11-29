@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., vitesse-3) docs/passation/2026-11-29-vitesse-3.md : les `:has()` non-sujet en drapeaux (un écran ne se restyle plus en entier).
+  { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., aujourdhui-leger) La carte des N° à écrire repliée en plaques : ✓ par N°, toucher une plaque déplie le détail.
   { id: 'aujourdhui-leger', date: '2026-11-29', titre: 'N° à écrire en plaques', phrase: 'Touche ✓ quand c’est écrit ; touche un N° pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (29 nov., boutons-donnees-2) Chaque bouton passé au banc (taille, contour, retour au toucher) ; fenêtres au clavier.
