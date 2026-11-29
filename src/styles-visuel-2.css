@@ -48,7 +48,7 @@ html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete .vrm-rpf-adr {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete .vrm-rpf-transp .vrm-transporteur { font-size: var(--vrm-t13); }
-html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete:not(:has(.vrm-rpf-transp)) .vrm-rpf-adr { grid-column: 1 / -1; }
+html body .vrm-app-shell .vrm-main .vrm-rpf-point > .vrm-rpf-tete:not([data-vrm-d101]) .vrm-rpf-adr { grid-column: 1 / -1; }
 
 /* Une ligne de colis : la photo plus grande (56 px), le NOM DE L'ARTICLE garde la
    place (deux lignes au plus), les gestes passent dessous, alignés sur le texte.

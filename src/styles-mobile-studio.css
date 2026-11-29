@@ -85,7 +85,7 @@
  /* Le résumé développé occupe sa propre rangée : la fraîcheur des données
     ne doit jamais recouvrir ses chiffres ni intercepter les clics. */
  .vrm-main .vrm-market-space>.vrm-platform-summary[open]{grid-row:2;}
- .vrm-main .vrm-market-space:has(>.vrm-platform-summary[open])>.vrm-seg-cadre{grid-row:3;}
+ .vrm-main .vrm-market-space[data-vrm-d93]:not(._)>.vrm-seg-cadre{grid-row:3;}
 }
 /* À densité réelle sur ordinateur, le pied de la carte stock restait juste
    sous la fenêtre de 900 px : réduire les marges conserve tous ses accès. */
@@ -114,7 +114,7 @@
  .vrm-mobile-sales-intro h2{font-size:28px;letter-spacing:-.9px;}
  .vrm-mobile-resultats{background:transparent;border:0;padding:0 0 3px;font-size:11px;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-action{justify-content:flex-start!important;}
- .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-overview:not(:has([data-benef-vente])) .vrm-sale-action{grid-column:2;grid-row:3;margin:2px 0!important;align-self:start;}
+ .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-overview:not([data-vrm-d94]) .vrm-sale-action{grid-column:2;grid-row:3;margin:2px 0!important;align-self:start;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-action button:is(:disabled,[aria-disabled=true]){background:#F2F2F7!important;color:#8E8E93!important;border:1px solid #E5E5EA!important;opacity:1!important;box-shadow:none!important;}
  .vrm-main .vrm-ventes-liste [data-bord-vinted]{color:#386b65!important;text-decoration:underline;text-decoration-color:#AEAEB2;text-underline-offset:3px;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-bas{margin-top:9px;}
@@ -263,7 +263,7 @@
  .vrm-main .vrm-ventes-liste .vrm-sale-price>.vrm-display{grid-column:3;grid-row:1;font-size:17px!important;max-width:78px;text-align:right;justify-self:end;letter-spacing:-.4px;}
  .vrm-main .vrm-ventes-liste .vrm-sale-price>[data-benef-vente]{grid-column:3;grid-row:2;text-align:right;justify-self:end;max-width:78px;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-overview .vrm-sale-action{grid-column:2 / -1!important;grid-row:2!important;margin:0!important;align-self:end;}
- .vrm-main .vrm-ventes-liste .vrm-sale-overview:has([data-benef-vente]) .vrm-sale-action{padding-right:65px;}
+ .vrm-main .vrm-ventes-liste .vrm-sale-overview[data-vrm-d94] .vrm-sale-action{padding-right:65px;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-action button{min-height:28px!important;padding-inline:6px!important;font-size:11px!important;}
  .vrm-app-shell .vrm-main .vrm-ventes-liste .vrm-sale-bas{grid-template-columns:minmax(0,1fr) auto auto;padding-top:0;margin-top:4px;border-top:0;gap:0 5px;}
  .vrm-main .vrm-ventes-liste .vrm-sale-footer>.vrm-sale-invoice{grid-column:2;grid-row:1;background:transparent!important;border:0!important;border-radius:0;margin:0;padding:0!important;}

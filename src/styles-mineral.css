@@ -365,7 +365,7 @@
  .vrm-ann-actions { border:0; border-left:1px solid var(--vrm-line); display:flex; flex-direction:column; justify-content:center; padding:12px !important; }
  .vrm-ann-actions > summary { display:flex; align-items:center; }
  .vrm-ann-actions[open] { display:block; grid-column:1/-1; border-left:0; border-top:1px solid var(--vrm-line); }
- .vrm-ann-card:has(.vrm-ann-actions[open]) .vrm-ann-overview { grid-column:1/-1; }
+ .vrm-ann-card[data-vrm-d91]:not(._) .vrm-ann-overview { grid-column:1/-1; }
  .vrm-sale-overview { display:grid !important; grid-template-columns:72px minmax(0,1fr) minmax(130px,180px); }
  .vrm-sale-price { display:flex; align-items:flex-end; flex-direction:column; gap:6px; }
  .vrm-message-workspace { gap:0; border:1px solid var(--vrm-line); border-radius:12px; background:var(--vrm-surface); overflow:hidden; }
@@ -393,8 +393,8 @@
  .vrm-sales-workbar > .vrm-period > .vrm-rangee > button[aria-label="Effacer la période"] { display:none; }
  .vrm-sales-workbar > .vrm-rangee { grid-column:1/-1; grid-row:2; margin:0 !important; }
  .vrm-sales-workbar:has(.vrm-period-panel) { display:block; }
- .vrm-sales-workbar:has(.vrm-period-panel) > .vrm-period { margin-top:8px; }
- .vrm-sales-workbar:has(.vrm-period-panel) > .vrm-rangee { margin-top:8px !important; }
+ .vrm-sales-workbar[data-vrm-d92] > .vrm-period { margin-top:8px; }
+ .vrm-sales-workbar[data-vrm-d92] > .vrm-rangee { margin-top:8px !important; }
  .vrm-sales-workbar .vrm-filter-recap { flex-wrap:wrap; }
 }
 @media(min-width:768px) {
@@ -404,8 +404,8 @@
  .vrm-sales-workbar > .vrm-rangee { grid-column:1/-1; grid-row:2; margin:0 !important; }
  .vrm-sales-workbar > .vrm-rangee > div:last-child { margin-left:auto; }
  .vrm-sales-workbar:has(.vrm-period-panel) { display:block; }
- .vrm-sales-workbar:has(.vrm-period-panel) > .vrm-rangee { margin-top:10px !important; }
- .vrm-sales-workbar:has(.vrm-period-panel) > .vrm-period { margin-top:10px !important; }
+ .vrm-sales-workbar[data-vrm-d92] > .vrm-rangee { margin-top:10px !important; }
+ .vrm-sales-workbar[data-vrm-d92] > .vrm-period { margin-top:10px !important; }
 }
 
 /* Commandes : cible claire, focus visible et états explicites. */

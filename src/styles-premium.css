@@ -271,13 +271,13 @@
     display: grid !important; grid-template-columns: var(--p-g-vignette) minmax(0, 1fr) auto !important; column-gap: var(--p-g-gout) !important;
     align-items: center !important; padding-left: var(--p-g-bord) !important; padding-right: var(--p-g-bord) !important;
   }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0, 1fr) auto !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0, 1fr) auto !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-photo { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-titre { grid-column: 2 !important; grid-row: 1 !important; align-self: first baseline !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-titre > span:first-child { padding-right: 0 !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-montant { display: contents !important; position: static !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-prix] { grid-column: -2 !important; grid-row: 1 !important; align-self: first baseline !important; justify-self: end !important; font: 600 var(--p-t-rangee)/var(--p-g-ligne-titre) var(--vrm-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-titre { grid-column: 3 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-titre { grid-column: 3 !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-num] { grid-column: 2 !important; grid-row: 1 !important; align-self: first baseline !important; margin: 0 !important; }
 }
 /* Ordinateur : les colonnes se lisent (titre · site et compte sur UNE ligne · date · état · montant). */
@@ -288,15 +288,15 @@
   }
   /* (phase 2) Le N° quitte la colonne du montant : il passe devant le titre, dans une
      colonne de 52 px réservée dès qu'une vente de la liste en porte un. */
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0,1fr) 200px 96px 120px var(--p-g-montant) !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne { grid-template-columns: var(--p-g-vignette) var(--p-g-num) minmax(0,1fr) 200px 96px 120px var(--p-g-montant) !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-montant { display: contents !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-prix] { grid-column: -2 !important; grid-row: 1 !important; justify-self: end !important; font: 600 var(--p-t-rangee)/var(--p-g-ligne-titre) var(--vrm-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
   .vrm-main[data-ecran="ventes"] [data-toutes-num] { grid-column: 2 !important; grid-row: 1 !important; margin: 0 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne > .vrm-toutes-photo { grid-column: 1 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-ligne > .vrm-toutes-titre { grid-column: 3 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-bureau > span:nth-child(1) { grid-column: 4 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-bureau > span:nth-child(2) { grid-column: 5 !important; grid-row: 1 !important; }
-  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste:has([data-toutes-num]) .vrm-toutes-bureau > span:nth-child(3) { grid-column: 6 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne > .vrm-toutes-photo { grid-column: 1 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-ligne > .vrm-toutes-titre { grid-column: 3 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-bureau > span:nth-child(1) { grid-column: 4 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-bureau > span:nth-child(2) { grid-column: 5 !important; grid-row: 1 !important; }
+  .vrm-main[data-ecran="ventes"] .vrm-toutes-liste[data-vrm-d95] .vrm-toutes-bureau > span:nth-child(3) { grid-column: 6 !important; grid-row: 1 !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-bureau > span { font: 400 var(--p-t-note)/1.35 var(--vrm-police) !important; color: var(--p-gris) !important; letter-spacing: 0 !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-bureau > span:first-child { display: flex !important; align-items: center !important; gap: 4px !important; white-space: nowrap !important; overflow: hidden !important; }
   .vrm-main[data-ecran="ventes"] .vrm-toutes-bureau > span:first-child > * { margin: 0 !important; padding: 0 !important; line-height: 18px !important; }
@@ -1020,11 +1020,11 @@ html body .vrm-fs button.vrm-fs-croix:disabled { cursor: not-allowed !important;
    (11 nov., lot suivi-commandes) + la section « À expédier » de Ventes (DJ3) : ces règles ne visaient
    plus que l'ancien écran Colis — « Relier » dépassait de 12 px sous la carte (banc colis-relier-carte). */
 @media (min-width: 1024px) {
-  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):not(:has(> .vrm-colis-frise)) > .vrm-colis-actions > :is([data-geste="relier"], [data-geste="poser-num"]) {
+  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):not([data-vrm-d82]) > .vrm-colis-actions > :is([data-geste="relier"], [data-geste="poser-num"]) {
     position: absolute !important; top: 50% !important; transform: translateY(-50%) !important; margin: 0 !important;
     left: calc(100% - var(--p-g-bord) - var(--p-g-action) - 24px - var(--p-g-etat)) !important;
   }
-  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):has(> .vrm-colis-frise) > .vrm-colis-actions:has(> :is([data-geste="relier"], [data-geste="poser-num"])) {
+  :is(.vrm-main[data-ecran="cat_bord"], .vrm-main .vrm-colis-section) .vrm-colis-grille .vrm-colis-carte[data-bord-card]:not([data-colis-aucun])[data-vrm-d82] > .vrm-colis-actions:has(> :is([data-geste="relier"], [data-geste="poser-num"])) {
     grid-column: 2 / -1 !important; grid-row: 2 !important; height: auto !important; display: flex !important; justify-content: flex-start !important;
   }
 }
