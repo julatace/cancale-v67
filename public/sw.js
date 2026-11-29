@@ -523,6 +523,17 @@ self.addEventListener('fetch', event => {
       let ok = false;
       try {
         const fd = await req.formData();
+        // (29 nov., lot en-attente) LE LIEN D'UNE ANNONCE partagé vers VRM (app Vinted / Leboncoin → Partager → VRM,
+        // Android) : seul l'identifiant d'annonce est repris (aucun autre texte), l'app ouvre « En attente » avec lui
+        // (src/enAttente/EnAttente.jsx) ; c'est SON toucher qui choisit l'article à relier. Rien n'est écrit ici.
+        const partageTexte = ['url', 'text', 'title'].map((k) => String(fd.get(k) || '')).join(' ');
+        const mV = /vinted\.[a-z.]{2,6}\/(?:[a-z]{2}\/)?items\/(\d{5,14})/i.exec(partageTexte);
+        const mL = mV ? null : /leboncoin\.fr\/(?:ad\/[a-z_]+|[a-z_]+)\/(\d{7,12})/i.exec(partageTexte);
+        const aPhoto = fd.getAll('photo').some((x) => x && typeof x === 'object' && x.size > 0);
+        if (!aPhoto && (mV || mL)) {
+          const lien = mV ? `https://www.vinted.fr/items/${mV[1]}` : `https://www.leboncoin.fr/ad/a/${mL[1]}`;
+          return Response.redirect(new URL('/?tab=annonces&enattente=lien&lien=' + encodeURIComponent(lien), self.location.origin).href, 303);
+        }
         const f = fd.getAll('photo').find((x) => x && typeof x === 'object' && /^image\//.test(x.type || '') && x.size > 0 && x.size <= 15 * 1024 * 1024);
         if (f) {
           const c = await caches.open(CACHE_PARTAGE);

@@ -56,7 +56,7 @@ import {
 export const POURCENT_PARRAIN = 20;
 export const REMISE_FILLEUL_POURCENT = 10;
 export const JOURS_OFFERTS = 7;                    // « 1 semaine offerte » (remplace le mois offert)
-export const SEUIL_VIREMENT_CENTIMES = 2000;       // 20 € : en dessous, rien n'est « à verser »
+export const SEUIL_VIREMENT_CENTIMES = 5000;       // 50 € (Julien, 29 nov. : « à partir de 50 euros ») : en dessous, rien n'est « à verser »
 export const MODES_REGLEMENT = ['credit', 'virement'];
 export const MODE_DEFAUT = 'credit';
 export const RAISONS_GAIN_ANNULE = [...RAISONS_ANNULATION, 'anti-abus'];
@@ -101,6 +101,16 @@ export function decisionGain({ facture, parrainage, existantes = [], signaux = [
   return { creer: ligne };
 }
 
+// (29 nov., Julien) « quand une personne annule l'abonnement elle le garde jusqu'à la fin du mois mais le
+// versement a déjà été fait, juste les prochains mois pas de paiement pas de versement » : un gain DÉJÀ
+// crédité ou versé n'est jamais repris (ni annulé, ni réduit) ; seul ce qui n'est pas encore réglé l'est.
+// Un parrain SANS abonnement en cours (`abonne === false`) ne peut rien recevoir en crédit : ses gains
+// passent en virement (dès le seuil) — le choix « virement » est alors ajouté pour lui (`basculeVirement`).
+export const STATUTS_ABONNE = ['active', 'past_due', 'trialing'];
+export const estAbonne = (statut) => (statut === undefined ? undefined : statut === null ? false : STATUTS_ABONNE.includes(String(statut)));
+// Le montant réellement crédité d'un gain (ce que Stripe a reçu), sinon son net.
+export const crediteDe = (g) => (Number(g && g.credit_centimes) > 0 ? Number(g.credit_centimes) : gainNet(g) > 0 ? gainNet(g) : Number(g && g.montant_centimes) || 0);
+
 // Le mode en vigueur à un instant : la dernière ligne de choix posée AVANT lui.
 export function modeAuJour(choix = [], instantMs) {
   let mode = MODE_DEFAUT, le = -Infinity;
@@ -116,10 +126,12 @@ export const modeActuel = (choix, maintenant = Date.now()) => modeAuJour(choix, 
 // L'état d'un gain : 'annule' · 'attente' (pas encore dû) · 'verification' (dû, « pas soi-même »
 // pas encore prouvé) · 'credite' · 'a-crediter' (mode crédit, en attente de son client Stripe)
 // · 'a-verser' · 'verse' (versements de Julien répartis du plus ancien au plus récent).
-export function etatsGains({ gains = [], choix = [], verifies = null, versements = [], maintenant = Date.now() }) {
+export function etatsGains({ gains = [], choix = [], verifies = null, versements = [], maintenant = Date.now(), abonne = null }) {
   const tries = [...gains].filter((g) => g && g.facture).sort((a, b) => String(a.due_le).localeCompare(String(b.due_le)) || String(a.facture).localeCompare(String(b.facture)));
   let verse = (Array.isArray(versements) ? versements : []).reduce((s, v) => s + (Number(v && v.montant_centimes) || 0), 0);
   return tries.map((g) => {
+    // (29 nov.) Crédité = réglé : le montant crédité chez Stripe, jamais repris (une annulation venue après ne le touche pas).
+    if (g.credite_le) return { ...g, net: crediteDe(g), etat: 'credite', mode: 'credit' };
     const net = gainNet(g);
     const due = Date.parse(g.due_le || '');
     let etat, mode = null;
@@ -128,8 +140,8 @@ export function etatsGains({ gains = [], choix = [], verifies = null, versements
     else if (verifies && !verifies.has(String(g.filleul))) etat = 'verification';
     else {
       mode = modeAuJour(choix, due);
-      if (g.credite_le) { etat = 'credite'; mode = 'credit'; }
-      else if (mode === 'credit') etat = 'a-crediter';
+      if (mode === 'credit' && abonne === false) mode = 'virement';   // (29 nov.) plus abonné : rien à créditer, virement
+      if (mode === 'credit') etat = 'a-crediter';
       else if (verse >= net) { etat = 'verse'; verse -= net; }
       else etat = 'a-verser';
     }
@@ -139,8 +151,8 @@ export function etatsGains({ gains = [], choix = [], verifies = null, versements
 
 // ── LES CHIFFRES DU PARRAIN (des nombres, jamais qui) ───────────────────────
 // actifs : Set des filleuls dont l'abonnement vit (null = pas su ⇒ « — »).
-export function chiffresParrain({ gains = [], choix = [], verifies = null, versements = [], actifs = null, maintenant = Date.now(), limite = 120, rangs = null }) {
-  const etats = etatsGains({ gains, choix, verifies, versements, maintenant });
+export function chiffresParrain({ gains = [], choix = [], verifies = null, versements = [], actifs = null, maintenant = Date.now(), limite = 120, rangs = null, abonne = null }) {
+  const etats = etatsGains({ gains, choix, verifies, versements, maintenant, abonne });
   // (25 nov.) Le rang d'un filleul : l'ordre d'INSCRIPTION (`rangs`, stable), sinon celui du premier paiement.
   const rang = rangs instanceof Map ? new Map(rangs) : new Map();
   [...gains].filter(Boolean).sort((a, b) => String(a.paye_le).localeCompare(String(b.paye_le))).forEach((g) => { if (g.filleul && !rang.has(String(g.filleul))) rang.set(String(g.filleul), rang.size + 1); });
@@ -180,7 +192,21 @@ export function chiffresParrain({ gains = [], choix = [], verifies = null, verse
 // Les gains à créditer maintenant (mode crédit, dus, vérifiés, pas encore crédités).
 export const gainsACrediter = (o) => etatsGains(o).filter((g) => g.etat === 'a-crediter');
 // Les gains d'un filleul refusé par la règle anti-abus : à annuler.
-export const gainsAAnnulerAntiAbus = (gains = [], refuses = new Set()) => gains.filter((g) => g && !g.annulee_le && refuses.has(String(g.filleul)));
+export const gainsAAnnulerAntiAbus = (gains = [], refuses = new Set(), regles = new Set()) => gains.filter((g) => g && !g.annulee_le && !g.credite_le && !regles.has(String(g.facture)) && refuses.has(String(g.filleul)));
+// (29 nov.) Les factures dont le gain est DÉJÀ réglé (crédité, ou couvert par un versement noté) : jamais reprises.
+export const facturesReglees = (o) => new Set(etatsGains(o).filter((g) => g.etat === 'credite' || g.etat === 'verse').map((g) => String(g.facture)));
+// (29 nov.) Un parrain sans abonnement en cours, encore en « crédit », avec un gain à régler : le choix « virement »
+// lui est ajouté. Rend { le } (l'instant du choix ajouté) ou null. Daté au plus tôt de l'échéance de son plus ancien gain
+// en attente, jamais avant son dernier choix (l'historique ne se réécrit pas), jamais dans le futur.
+export function basculeVirement({ gains = [], choix = [], abonne = null, maintenant = Date.now() }) {
+  if (abonne !== false || modeAuJour(choix, maintenant) !== 'credit') return null;
+  const ouverts = gains.filter((g) => g && !g.credite_le && !g.annulee_le && gainNet(g) > 0);
+  if (!ouverts.length) return null;
+  const dernier = (Array.isArray(choix) ? choix : []).reduce((m, c) => Math.max(m, Date.parse(c && c.le || '') || -Infinity), -Infinity);
+  const plusTot = Math.min(...ouverts.map((g) => Date.parse(g.due_le || '') || maintenant));
+  const le = Math.min(maintenant, Math.max(plusTot, Number.isFinite(dernier) ? dernier + 1 : -Infinity));
+  return { le: new Date(le).toISOString() };
+}
 
 // ── L'IBAN (mode virement) : contrôle ISO 13616 (mod 97), affiché masqué ────
 export function ibanPropre(brut) {
@@ -197,7 +223,7 @@ export const titulairePropre = (brut) => { const t = String(brut == null ? '' : 
 
 // ── LA VUE DE JULIEN : les parrains à verser ────────────────────────────────
 // parrains : [{ parrain, gains, choix, versements, verifies }] → triés, le plus ancien dû d'abord.
-export function aVerserAdmin(parrains = [], maintenant = Date.now()) {
+export function aVerserAdmin(parrains = [], maintenant = Date.now()) {   // p.abonne : true / false / null
   const out = [];
   for (const p of parrains) {
     const c = chiffresParrain({ ...p, maintenant });
@@ -225,8 +251,8 @@ export { RE_MOIS };
 // Rend { filleuls: [...], potentielMoisCentimes, siTousCentimes, nPayants, nPossibles }.
 export const ETATS_FILLEUL_DETAIL = ['inscrit', 'essai', 'paie', 'arrete', 'rembourse', 'refuse'];
 const VIVANTS = ['active', 'past_due'];
-export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix = [], verifies = null, versements = [], prix = {}, noms = null, maintenant = Date.now() }) {
-  const etats = etatsGains({ gains, choix, verifies, versements, maintenant });
+export function vueFilleuls({ lignes = [], abonnements = null, gains = [], choix = [], verifies = null, versements = [], prix = {}, noms = null, maintenant = Date.now(), abonne = null }) {
+  const etats = etatsGains({ gains, choix, verifies, versements, maintenant, abonne });
   const tries = [...lignes].filter((x) => x && x.filleul).sort((a, b) => String(a.inscrit || '').localeCompare(String(b.inscrit || '')) || String(a.filleul).localeCompare(String(b.filleul)));
   const prixDe = (plan) => { const c = Number(plan === 'pro' ? prix.pro : prix.solo); return Number.isInteger(c) && c > 0 ? c : null; };
   let potentiel = 0, possibles = 0, nPayants = 0, nPossibles = 0;

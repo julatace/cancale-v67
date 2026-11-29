@@ -91,7 +91,9 @@ export function ventesAutresPourRecherche({ ebay = null, lbc = null, vc = null }
     if (!c || !str(c.orderId).trim()) continue;
     const li = (Array.isArray(c.lineItems) ? c.lineItems : [])[0] || {};
     let numero = ''; try { numero = str(numEbay(c, li) || ''); } catch (_) {}
-    out.push({ site: 'ebay', id: str(c.orderId), ref: str(c.orderId), titre: str(li.title), pseudo: str(c.buyer && c.buyer.username), montant: null, date: str(c.creationDate), numero, compte: str(c._compte || '') });
+    // (29 nov., lot parcours-recherche) les SKU de SES lignes : une identité de la commande (cherchée à l'égalité).
+    const skus = (Array.isArray(c.lineItems) ? c.lineItems : []).map((l) => str(l && l.sku).trim()).filter(Boolean);
+    out.push({ site: 'ebay', id: str(c.orderId), ref: str(c.orderId), titre: str(li.title), pseudo: str(c.buyer && c.buyer.username), montant: null, date: str(c.creationDate), numero, compte: str(c._compte || ''), skus });
   }
   for (const v of Array.isArray(lbc) ? lbc : []) {
     if (!v || v.isSeller !== true || !str(v._id).trim()) continue;
@@ -194,6 +196,7 @@ export function motPastille(r) {
     case 'pseudo': return str(r.valeur);
     case 'suivi': return `Suivi ${r.valeur}`;
     case 'code': return `Code ${r.valeur}`;
+    case 'sku': return `SKU ${r.valeur}`;
     case 'transaction': return `Transaction ${r.valeur}`;
     case 'facture': return `Facture ${r.valeur}`;
     case 'commande': return `Commande ${r.valeur}`;
@@ -203,7 +206,7 @@ export function motPastille(r) {
     default: return '';
   }
 }
-export const MOTIFS = { pseudo: 'Pseudo correspondant', suivi: 'Numéro de suivi correspondant', code: 'Code de retrait correspondant', transaction: 'Transaction correspondante', facture: 'Numéro de facture correspondant', montant: 'Montant exact', commande: 'Numéro de commande correspondant', numero: 'Numéro VRM correspondant', titre: 'Titre, marque ou taille correspondants', recent: 'Vente récente', rangement: 'Lieu de rangement correspondant' };
+export const MOTIFS = { pseudo: 'Pseudo correspondant', suivi: 'Numéro de suivi correspondant', code: 'Code de retrait correspondant', transaction: 'Transaction correspondante', facture: 'Numéro de facture correspondant', montant: 'Montant exact', commande: 'Numéro de commande correspondant', sku: 'SKU eBay correspondant', numero: 'Numéro VRM correspondant', titre: 'Titre, marque ou taille correspondants', recent: 'Vente récente', rangement: 'Lieu de rangement correspondant' };
 
 // ── LES RÉCENTS (sur cet appareil) ──────────────────────────────────────────
 export const CLE_RECENTS = 'vrm_recherche_recents';
@@ -306,4 +309,18 @@ export function loupeAFermerAuRetour({ ouverte, cacheeA, maintenant = Date.now()
   const t = Number(cacheeA);
   if (!Number.isFinite(t) || t <= 0) return false;
   return maintenant - t >= LOUPE_RETOUR_MS;
+}
+
+// ── (29 nov., lot parcours-recherche) LES ANNONCES EBAY, chacune par SON itemId et SON SKU ──────────────────────────
+// `annonces` : les annonces eBay lues (`ebay_listings.items`) ; `numDe(a)` : la règle d'identité de l'app (`numEbayLu` :
+// SKU strict, remise à zéro du 11 oct., une seule fiche) — jamais le titre. `null` (pas lu) ⇒ null.
+export function annoncesEbayPourRecherche(annonces, numDe = () => '') {
+  if (!Array.isArray(annonces)) return null;
+  const out = [];
+  for (const a of annonces) {
+    if (!a || a.itemId == null || !str(a.itemId).trim()) continue;
+    let numero = ''; try { numero = str(numDe(a) || ''); } catch (_) { numero = ''; }
+    out.push({ itemId: str(a.itemId), sku: str(a.sku), titre: str(a.title), numero, compte: str(a._compte || ''), photo: str(a.image || a.photo || ''), prix: a.price, depuis: str(a.depuis || '') });
+  }
+  return out;
 }
