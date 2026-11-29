@@ -163,6 +163,7 @@ import { carteNumerosVc } from '../numerosVestiaire.js';
 import { CLE_VENTES_IMPORTEES } from '../importStock.js';
 import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
 // (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
+import { originesReprise as originesRepriseEA } from '../enAttente/reprise.js';   // (29 nov., en-attente-3) l'annonce d'origine d'une reprise
 import { fichesOuvertes as fichesOuvertesEA, identiteEnAttente, candidatsEnAttente, decisionEnAttente, cibleAnnonce as cibleAnnonceEA, cibleVente as cibleVenteEA, estEnAttente as estEnAttenteEA, CLE_FICHES as CLE_FICHES_EA, CLE_REPONSES as CLE_REPONSES_EA, ORIGINE_EN_ATTENTE } from '../enAttente.js';
 import { poserAConfirmer as poserAConfirmerEA, poserReconnues as poserReconnuesEA } from '../enAttente/store.js';
 import { etatFicheVinted } from '../annonceVinted.js';
@@ -14073,6 +14074,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     let changed = false;
     // (29 nov., src/enAttente.js) Les articles en attente, pour une vente sans N° (voir <en-attente-vente>).
     const eaOuvertesV = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {}), eaReponsesV = lireObjet(CLE_REPONSES_EA);
+    const eaOriginesV = originesRepriseEA(eaOuvertesV, cleNum);
     const eaAttenteV = [], eaReconnuesV = [];
     const eaPrisesV = new Set();
     for (const e of Object.values(numeros || {})) if (e && e.enAttente && e.enAttente.fiche) eaPrisesV.add(String(e.enAttente.fiche));
@@ -14084,8 +14086,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const itemId = txnItem[tid] != null ? String(txnItem[tid]) : '';
       const uid = String(o._acc?.vinted_user_id ?? '');
       // Ce N° déjà porté par une AUTRE vente, ou par une annonce encore en ligne qui n'est pas celle de cette vente.
+      // (29 nov., en-attente-3) L'annonce d'origine d'une reprise (restée sur le compte bloqué) ne compte pas pour SON N°.
       const porte = (k) => Object.entries(ov).some(([t, e]) => t !== tid && e && cleNum(e.numero) === k)
-        || Object.entries(numeros || {}).some(([id, e]) => id !== itemId && onlineAnnonceIds.has(id) && e && cleNum(e.numero) === k);
+        || Object.entries(numeros || {}).some(([id, e]) => id !== itemId && onlineAnnonceIds.has(id) && e && cleNum(e.numero) === k && eaOriginesV[id] !== k);
       const identite = identiteEnAttente({ itemId, lecture: eaLecture(itemId), codePhoto: (eaMarques && itemId && eaMarques[itemId]) || '', ouvertes: eaOuvertesV, porteAilleurs: porte, cle: cleNum });
       const libres = eaOuvertesV.filter((f) => !eaPrisesV.has(String(f.id)) && !porte(cleNum(f.numero)));
       const emp = (() => { try { const e = empreintesVinted && empreintesVinted[`vinted:${uid}`]; return itemId && e && e[itemId] ? empreintesDe(e[itemId]) : []; } catch (_) { return []; } })();
@@ -15320,13 +15323,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (29 nov., src/enAttente.js) Les fiches ouvertes, SES réponses, les références écrites deux fois (aucune n'est prise).
     // Hors du bloc <numerotation-passage> (exécuté tel quel par les audits) : le bloc l'appelle s'il existe.
     const eaOuvertes = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {}), eaReponses = lireObjet(CLE_REPONSES_EA);
+    const eaOrigines = originesRepriseEA(eaOuvertes, cleNum);
     const eaEnDouble = clesLuesEnDouble(items.map((x) => lectureEcriteVinted(x)));
     const eaPrises = new Set(Object.values(nextNum).map((e) => e && e.enAttente && e.enAttente.fiche).filter(Boolean).map(String));
     for (const e of Object.values(saleOv || {})) if (e && e.enAttente && e.enAttente.fiche) eaPrises.add(String(e.enAttente.fiche));
     const decisionAnnonceEA = (it, fiches, presents) => {
       if (!eaOuvertes.length) return { action: 'aucune' };
       const uid = String(it._acc?.vinted_user_id ?? '');
-      const porte = (k) => [...presents].some((pid) => pid !== String(it.id) && fiches[pid] && cleNum(fiches[pid].numero) === k);
+      // (29 nov., en-attente-3) L'annonce d'origine d'une reprise (restée sur le compte bloqué) ne compte pas pour SON N°.
+      const porte = (k) => [...presents].some((pid) => pid !== String(it.id) && fiches[pid] && cleNum(fiches[pid].numero) === k && eaOrigines[pid] !== k);
       const identite = identiteEnAttente({ itemId: it.id, lecture: it.numEcritDesc, codePhoto: (eaMarques && eaMarques[String(it.id)]) || '', ouvertes: eaOuvertes, enDouble: eaEnDouble, porteAilleurs: porte, cle: cleNum });
       const libres = eaOuvertes.filter((f) => !eaPrises.has(String(f.id)) && !porte(cleNum(f.numero)));
       const candidats = identite ? [] : candidatsEnAttente({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid, marqueArticle: it.brand || '', empreintes: empreintesDe(empRep(uid, it.id)) }, ouvertes: libres, prises: eaPrises });
@@ -15473,7 +15478,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       if (!num) num = prochainLibre(taken, takenK, prefNum);
       nextNum[it.id] = { ...(cur || {}), numero: String(num), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: (cur && cur.numberedAt) || new Date().toISOString(), auto: true };
-      if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at } }; eaReconnues.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', numero: String(num), par: eaDec.par, titre: it.title || '', at }); }
+      if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at },
+        // (29 nov., en-attente-3) La reprise d'une annonce d'un compte bloqué EST sa recréation (identité de la fiche) : le
+        // même carton, jamais renuméroté (`doublonsAReattribuer` épargne une annonce et sa recréation).
+        ...(eaDec.fiche.reprise && eaDec.fiche.reprise.itemId ? { recreeDe: String(eaDec.fiche.reprise.itemId) } : {}) }; eaReconnues.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', numero: String(num), par: eaDec.par, titre: it.title || '', at }); }
       // Un N° NEUF est « à écrire sur son carton » jusqu'à « C'est écrit » ; l'appareil qui l'a donné le dit.
       if (neuf) { nextNum[it.id] = marquerNouveau(nextNum[it.id]); nouveauxNum.push({ id: String(it.id), numero: String(num), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') }); }
       { const ep = entreePool(num); if (ep != null) nextUsed.add(ep); }

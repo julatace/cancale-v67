@@ -37,6 +37,7 @@ function construire(mutation) {
     b.onResolve({ filter: /^\.\.\/App\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
     // (29 nov., en-attente-2) Le brouillon eBay passe par les dépendances du banc (`preparerBrouillonEbay`) : l'écran eBay n'est pas chargé.
     b.onResolve({ filter: /ecrans[\\/]Ebay\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
+    b.onResolve({ filter: /compteBloqueEtat\.js$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'compte-bloque-banc.js') }));
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
     if (!mutation) return;
     b.onLoad({ filter: /src[\\/]enAttente(\.js|[\\/]EnAttente\.jsx)$/ }, (a) => {
@@ -171,6 +172,36 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const e220 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-ea-article="220"] [data-ea-site]')].map((x) => [x.getAttribute('data-ea-site'), x.getAttribute('data-ea-site-etat')])));
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `article-220-${nom}.png`) });
   dit(e220.leboncoin === 'en-ligne' && e220.vestiaire === 'en-ligne' && e220.vinted === 'poste' && e220.ebay === 'a-publier', `${nom} S. N°220 en ligne reconnu sur Leboncoin et Vestiaire (par ses liens)`, e220);
+  // (29 nov., en-attente-3) COMPTE BLOQUÉ (prouvé) ⇒ « Reprendre » ; compte DÉBLOQUÉ avec une reprise en ligne ailleurs ⇒ « en double ».
+  await fermerHaut(page);
+  await page.waitForSelector('[data-ea-doubles]', { timeout: 6000 }).catch(() => {});
+  const cb = await page.evaluate(() => ({ bloques: (document.querySelector('[data-ea-bloques]') || {}).getAttribute?.('data-ea-bloques'), doubles: (document.querySelector('[data-ea-doubles]') || {}).getAttribute?.('data-ea-doubles') }));
+  dit(cb.bloques === '1' && cb.doubles === '1', `${nom} B. un compte bloqué à reprendre, une annonce en double`, cb);
+  if (!PROUVE) { await page.evaluate(() => { const g = document.querySelector('[data-ea-bloques]'); if (g) g.scrollIntoView({ block: 'start' }); }); await page.screenshot({ path: path.join(SHOTS, `bloque-${nom}.png`) }); }
+  await page.click('[data-ea-double-supprimer="5300000001"]');
+  const avantSup = await page.evaluate(() => !!window.__panneau);
+  await page.click('[data-ea-double-supprimer="5300000001"]');
+  await page.waitForTimeout(300);
+  const pan = await page.evaluate(() => window.__panneau || null);
+  dit(!avantSup && pan && pan.action === 'supprimer' && pan.ids.join() === '5300000001' && pan.compte === '9100001' && pan.site === 'vinted', `${nom} B. « Supprimer » : rien au 1er toucher, le panneau de l'extension sur CETTE annonce au 2e (confirmé)`, { avantSup, pan });
+  await page.click('[data-ea-reprendre="9100003"]');
+  await page.waitForSelector('[data-ea-reprise-lignes]', { timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const rp = await page.evaluate(() => ({ lignes: [...document.querySelectorAll('[data-ea-reprise-ligne]')].map((x) => x.getAttribute('data-ea-reprise-ligne') + ':' + x.getAttribute('data-ea-reprise-raison')).join(','), ok: (document.querySelector('[data-ea-reprise-ok]') || {}).getAttribute?.('data-ea-reprise-ok'), ecrit: !!window.__reprise }));
+  dit(rp.lignes === '5400000001:ok,5400000002:ok,5400000003:sans-numero' && rp.ok === '2' && !rp.ecrit, `${nom} B. reprise : 2 annonces avec leur N°, 1 sans N° (dite, pas reprise), rien écrit avant son toucher`, rp);
+  await page.click('[data-ea-reprise] [data-ea-ou-ouvrir]');
+  const opts3 = await page.evaluate(() => [...document.querySelectorAll('[data-ea-reprise] [data-ea-ou-choix]')].map((x) => x.getAttribute('data-ea-ou-choix')));
+  dit(!opts3.includes('v:9100003') && opts3.includes('v:9100002'), `${nom} B. « Où les republier » ne propose pas le compte bloqué`, opts3);
+  await page.click('[data-ea-reprise] [data-ea-ou-choix="v:9100002"]');
+  const m3 = await page.evaluate(MESURE);
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `reprise-${nom}.png`) });
+  dit(m3.pleins === 1 && m3.rouges === 0 && m3.debord <= 0, `${nom} P. reprise : un seul plein, aucune plaque rouge, aucun débordement`, m3);
+  if (tactile) dit(!m3.cibles.length, `${nom} T. cibles ≥ 44 (reprise)`, m3.cibles);
+  await page.click('[data-ea-reprise-ok]');
+  await page.waitForFunction(() => window.__reprise, null, { timeout: 4000 }).catch(() => {});
+  const fr = await page.evaluate(() => (window.__reprise || []).map((f) => ({ n: f.numero, ph: f.photosOrigine, m: 'marquees' in f, u: f.reprise && f.reprise.uid, c: f.compte, it: f.reprise && f.reprise.itemId })));
+  dit(fr.length === 2 && fr[0].n === '230' && fr[1].n === '231' && fr[0].ph.join() === 'https://images1.vinted.net/t/banc-a.jpeg,https://images1.vinted.net/t/banc-a2.jpeg' && fr[1].ph.join() === 'https://images1.vinted.net/t/banc-b.jpeg'
+    && fr.every((x) => !x.m && x.u === '9100003' && x.c === '9100002'), `${nom} B. 2 articles en attente : N° inchangés (230, 231), photos d'origine exactes, aucune marque, republiés sur le compte choisi`, fr);
   await ctx.close();
   if (erreurs.length) dit(false, `${nom} aucune erreur de page`, erreurs);
 }
