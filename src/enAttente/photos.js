@@ -15,6 +15,23 @@ import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './fili
 
 export const COTE_MAX = 1200;
 export const QUALITE = 0.84;
+const chargerImage = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image')); i.src = src; });
+async function sourceDe(fichier) {
+  if (typeof fichier === 'string') return chargerImage(fichier);
+  if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(fichier); } catch (_) { /* repli Image */ } }
+  const url = URL.createObjectURL(fichier);
+  try { return await chargerImage(url); } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+}
+
+// L'empreinte d'un dessin (canvas), à la taille commune.
+export function empreinteCanvas(cv) {
+  try {
+    const p = document.createElement('canvas'); p.width = COTE_EMPREINTE; p.height = COTE_EMPREINTE;
+    const g = p.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0, COTE_EMPREINTE, COTE_EMPREINTE);
+    return empreinteDepuisPixels(g.getImageData(0, 0, COTE_EMPREINTE, COTE_EMPREINTE).data, COTE_EMPREINTE, COTE_EMPREINTE);
+  } catch (_) { return null; }
+}
+
 // La marque : le filigrane INVISIBLE de src/enAttente/filigrane.js (le N° + sa somme de contrôle), posé sur les pixels.
 export function poserMarque(cv, numero) {
   try {
