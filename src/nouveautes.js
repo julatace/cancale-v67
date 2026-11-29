@@ -30,6 +30,11 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., parcours-recherche) Coller un code dans la loupe ouvre SON objet (égalité exacte) ; le parcours de la paire plus complet ;
+  // retours et litiges par compte dans Statistiques.
+  { id: 'parcours-recherche', date: '2026-11-29', titre: 'Coller un code ouvre son article', phrase: 'Suivi, code de retrait, transaction, SKU : il s’ouvre tout seul.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'parcours-paire-complet', date: '2026-11-29', titre: 'Le parcours de la paire, plus complet', titreArt: 'Le parcours de l’article, plus complet', phrase: 'Dépôt prouvé, baisses, republications et messages aux favoris, datés.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'retours-par-compte', date: '2026-11-29', titre: 'Retours et litiges par compte', phrase: 'Dans Statistiques : combien par compte, la raison, chaque cas.', tab: 'dashboard', pour: 'tous', mode: 'complet' },
   // (29 nov., affiliation-29) docs/passation/2026-11-29-affiliation.md
   { id: 'parrainage-049-garde', date: '2026-11-29', titre: 'Parrainage : aucun gain perdu sans la 049', phrase: 'La facture d’un filleul attend chez Stripe ; le geste est dit.', tab: 'parrainage', pour: 'proprietaire', mode: 'tous' },
   // (29 nov., ext. 5.459.2) « Tout arrêter » posé : « Reprendre et envoyer » sur la rangée du favori (vrm-badge.js, data-fav6-reprendre).
