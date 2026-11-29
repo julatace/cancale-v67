@@ -14,14 +14,15 @@ import { FENETRES, SEGMENTS_STATS } from '../../aujourdhui/pilotage.js';
 import { ilYaCourt } from './Aujourdhui.jsx';
 import StatsTransporteurs from './StatsTransporteurs.jsx';
 import StatsVendsMieux from './StatsVendsMieux.jsx';
-import StatsGains from './StatsGains.jsx';   // (24 nov., lot gains-reels)
+import StatsGains from './StatsGains.jsx';
+import StatsRetours from './StatsRetours.jsx';   // (29 nov., lot parcours-recherche) retours et litiges par compte   // (24 nov., lot gains-reels)
 import './stats.css';
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 
 // `M` : le modèle de `statsFenetre` (ou null tant que rien n'est calculé) ; `etats` : { ventes, journal, releve } ∈
 // 'encours' | 'passu' | 'lu' ; `montant(x)` : « 1 284 € » ; `seg`/`setSeg`, `f`/`setF` : le segment et la fenêtre.
-export default function StatsPilotage({ M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
+export default function StatsPilotage({ retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
   const [jour, setJour] = React.useState(null);
   const lecture = (k) => (etats[k] || 'encours') === 'encours';
   // (22 nov., chasse P1-5) Le « pas su » dit CE qui n'est pas lu : « ventes pas encore lues » se lisait sur le journal de
@@ -115,6 +116,8 @@ export default function StatsPilotage({ M = null, etats = {}, montant = (x) => S
           )) : <Rangee titre={M && M.comptes ? tr('v2.comptes.vide') : raison('ventes')}/>}
         </Carte>
       </Colonne>
+      {/* (29 nov., lot parcours-recherche) À côté de « quel compte vend le mieux » : ses retours et ses litiges, par compte. */}
+      <StatsRetours R={retours} sur={sur} onVentes={ouvrirVentes}/>
     </>
   );
 

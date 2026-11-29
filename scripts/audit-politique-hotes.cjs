@@ -246,6 +246,8 @@ const COUPLES = {
   'src/histoireArticle.js|www.ebay.fr': ['lien', LIEN + ' — l’annonce eBay, dans l’historique d’un article'],
   'src/litiges.js|www.ebay.fr': ['lien', LIEN + ' — « Répondre sur eBay » d’un retour'],
   'src/litiges.js|www.vinted.fr': ['lien', LIEN + ' — la conversation ou la transaction du litige'],
+  'src/retoursParCompte.js|www.ebay.fr': ['lien', LIEN + ' — le retour eBay d’un cas (Statistiques, retours et litiges par compte)'],
+  'src/retoursParCompte.js|www.vinted.fr': ['lien', LIEN + ' — la conversation ou la transaction d’un cas (Statistiques, retours et litiges par compte)'],
   'src/prixPartout.js|www.vinted.fr': ['lien', LIEN + ' — « À faire sur le site » de Changer le prix'],
   'src/prixPartout.js|www.ebay.fr': ['lien', LIEN + ' — l’annonce eBay de Changer le prix'],
   'src/ecrans/FilsTous.jsx|www.ebay.fr': ['lien', LIEN + ' — « Voir sur eBay » d’un message eBay sans réponse possible dans VRM (sur SON clic)'],
