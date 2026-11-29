@@ -127,7 +127,9 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       && /attrs=\{\{[^\n]*\.\.\.attrsDe\(l\) \}\}/.test(corpsTel) && /onClick=\{onOuvrir \? \(\) => onOuvrir\(l\) : null\}/.test(corpsTel));
   dit(def && pose, 'V1 la ligne Vinted porte l’identité de SA vente (`attrsFicheLigne`, contexte vente, n° de transaction) — jamais le titre', `définie ${def} · posée ${pose}`);
   dit(/onClick=\{\(\) => \{ if \(!ficheToutes\(l\)\['data-fiche-ligne'\]\) onOuvrir\(l\); \}\}/.test(corpsV)
-    || (appelsTel.length > 0 && /const ouvrirToutes = \(l\) => \{ const a = ficheToutes\(l\); if \(a\['data-fiche-ligne'\]\) \{[^\n]*ouvrirLigne\(x\); return; \} onOuvrir\(l\); \};/.test(corpsV)), 'V2 le toucher d’une vente Vinted ne redessine plus l’écran Vinted (Leboncoin, Vestiaire, eBay : leur écran, comme avant)');
+    // (29 nov., finitions-29) Leboncoin, eBay et Vestiaire ouvrent maintenant LEUR fiche (`setVenteEbay`, src/App.jsx
+    // `VentesToutes`) : avant, leur toucher ne faisait rien. La règle jugée reste : une vente Vinted ouvre SA fiche et s'arrête là.
+    || (appelsTel.length > 0 && /const ouvrirToutes = \(l\) => \{ const a = ficheToutes\(l\); if \(a\['data-fiche-ligne'\]\) \{[^\n]*ouvrirLigne\(x\); return; \}[\s\S]{0,400}?onOuvrir\(l\); \};/.test(corpsV)), 'V2 le toucher d’une vente Vinted ouvre SA fiche et ne redessine plus l’écran Vinted (Leboncoin, Vestiaire, eBay : leur fiche, 29 nov.)');
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\naudit-gestes-fluides : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

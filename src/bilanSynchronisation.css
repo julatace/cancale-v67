@@ -78,3 +78,10 @@
   outline: 2px solid var(--vrm-accent, #6E6E73);
   outline-offset: 2px;
 }
+
+/* (29 nov., finitions-29) « Données · Voir le détail » était COUPÉ : le résumé est une rangée flex de 44–48 px, mais
+   aucune règle ne centrait son texte (align-items: normal ⇒ collé au bord du haut, la carte semblait rognée, 390 et 1512),
+   et le chevron, remis en `position: static` par une règle d'avant, suivait le texte au lieu du bord droit. Le texte est
+   centré, le chevron poussé au bord (élément flex, quelle que soit sa position). Mesuré : banc `bilan-sync-bord`. */
+:root:root body .vrm-bilan-sync > summary { align-items: center !important; }
+:root:root body .vrm-bilan-sync > summary::after { margin-left: auto !important; flex: 0 0 auto; align-self: center; }

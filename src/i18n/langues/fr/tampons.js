@@ -17,6 +17,7 @@ export default {
   "tampons.statut.type": "Réglage à part",
   "tampons.statut.auto": "Place de VRM",
   "tampons.vignette.aria": "{nom}, {support} : régler les tampons",
+  "tampons.vignette.suite": ", {support} : régler les tampons",
   "tampons.dessin": "Je dessine…",
   "tampons.ko": "Aperçu indisponible",
   "tampons.contenu": "Ce que le tampon écrit",
