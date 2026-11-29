@@ -36,12 +36,14 @@ function lireEtat(load) {
   return { neuves, portes, reconnues, cle };
 }
 
-export default function DossierEnAttente() {
-  const [M, setM] = React.useState(null);           // le module App (load, save, creer…), chargé une fois
+// `deps` : ce que l'app fournit (load, save, emettreClesRelues, cleNum, STUDIO_BASE, creerArticleEnAttente,
+// modifierArticleEnAttente) — par défaut le module App, chargé une fois ; le banc passe les siens (base inventée).
+export default function DossierEnAttente({ deps = null }) {
+  const [M, setM] = React.useState(deps);
   const [, maj] = React.useReducer((x) => x + 1, 0);
   const [ouvert, setOuvert] = React.useState(false);
   const [aConf, setAConf] = React.useState(lireAConfirmer());
-  React.useEffect(() => { let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []);
+  React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const off = ecouterAConfirmer((e) => setAConf(e));
     const f = (e) => { const k = e && e.detail && e.detail.k; if (!k || k === CLE_FICHES || k === CLE_REPONSES || k === 'vinted_annonce_numeros' || k === 'vinted_sale_overrides' || k === 'vrm_lbc_liens') maj(); };
@@ -108,7 +110,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
               <Rangee titre={x.titre || tr('ea.sansTitre')} sousTitre={tr(x.sorte === 'vente' ? 'ea.conf.vente' : 'ea.conf.annonce')} ton="ambre"
                 vignette={<Vignette src={x.photo || ''} taille={56}/>}/>
               {(x.candidats || []).map((c) => (
-                <Rangee key={c.fiche.id} titre={tr('ea.conf.cest', { n: c.fiche.numero })} sousTitre={[c.fiche.titre || '', c.distance != null && c.distance <= 13 ? tr('ea.conf.photoProche') : ''].filter(Boolean).join(' · ')}
+                <Rangee key={c.fiche.id} titre={c.fiche.titre || tr('ea.sansTitre')} sousTitre={[tr('ea.conf.cest'), c.distance != null && c.distance <= 13 ? tr('ea.conf.photoProche') : ''].filter(Boolean).join(' · ')}
                   plaque={<Plaque numero={c.fiche.numero}/>} vignette={<Vignette src={vig(c.fiche)} taille={44}/>} fin="chevron"
                   onClick={() => repondreA(x.cible, 'oui', c.fiche.id)} attrs={{ 'data-ea-oui': c.fiche.numero }}/>
               ))}
@@ -236,7 +238,7 @@ function Article({ M, f, vignette, etat, onFermer, maj }) {
         : <Bouton variante="plein" large onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}>
       <div className="ea-numero" data-ea-numero={f.numero}>
         <Plaque numero={f.numero} grand/>
-        <p>{reconnue ? (r && PAR[r.par] ? tr(PAR[r.par], { n: f.numero }) : tr('ea.etat.reconnue', { n: f.numero })) : tr('ea.ecrisCarton', { n: f.numero })}</p>
+        <p>{reconnue ? (r && PAR[r.par] ? tr(PAR[r.par], { n: f.numero }) : tr('ea.etat.reconnue', { n: f.numero })) : tr('ea.ecrisCarton')}</p>
       </div>
       {vignette ? <img src={vignette} alt="" className="ea-photo"/> : null}
       <Groupe titre={tr('ea.etapes')}>
@@ -255,7 +257,7 @@ function Article({ M, f, vignette, etat, onFermer, maj }) {
         {f.posteAt && !reconnue ? <Rangee titre={tr('ea.pasEncorePoste')} onClick={() => modifier({ posteAt: undefined, lien: undefined })} attrs={{ 'data-ea-depos': '' }}/> : null}
         <Bouton variante="destructif" ton="ambre" confirmation={tr('ea.retirerConfirmer', { n: f.numero })} onClick={retirer} attrs={{ 'data-ea-retirer': f.numero }}>{tr('ea.retirer')}</Bouton>
       </Groupe>
-      <p className="ea-note">{tr('ea.retirerNote', { n: f.numero })}</p>
+      <p className="ea-note">{tr('ea.retirerNote')}</p>
     </Feuille>
   );
 }

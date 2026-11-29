@@ -7,3 +7,6 @@
 .ea-raison, .ea-note { margin: 0 16px 16px; font-size: 13px; color: var(--n-encre-2); }
 .ea-raison[data-ton="ambre"] { color: var(--n-ambre); font-weight: 600; }
 .ea-conf + .ea-conf { border-top: 1px solid var(--n-trait); }
+/* Le N° à écrire sur le carton : la plaque en grand (lisible à bout de bras, le carton à la main). */
+.ea-numero .n-plaque { font-size: 34px; padding: 6px 16px; border-radius: 10px; }
+.ea-numero .n-plaque .n-plaque-numero, .ea-numero .n-plaque .n-plaque-prefixe { font-size: inherit; }
