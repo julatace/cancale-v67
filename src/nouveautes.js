@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (29 nov., finitions-29) docs/passation/2026-11-29-finitions.md : « Préparer sur eBay » ouvre le formulaire ; ventes d'autres sites ouvrent leur fiche.
   { id: 'finitions-29', date: '2026-11-29', titre: 'Chaque vente s’ouvre, eBay se prépare', phrase: 'Toucher une vente eBay, Leboncoin ou Vestiaire ouvre sa fiche.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (29 nov., en-attente-3) Compte Vinted bloqué : reprendre ses annonces (N° inchangé, photos d'origine), annonces en double.
+  { id: 'en-attente-reprise', date: '2026-11-29', titre: 'Compte bloqué : reprendre ses annonces', phrase: 'Même N°, mêmes photos : tu choisis où les republier.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., vitesse-3) docs/passation/2026-11-29-vitesse-3.md : les `:has()` non-sujet en drapeaux (un écran ne se restyle plus en entier).
   { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., ext. 5.459.3) background.js : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête.
@@ -130,6 +132,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ventes-compte-telephone', date: '2026-11-27', titre: 'Ventes : « Toutes », et filtre par compte', phrase: '« Toutes » liste chaque vente ; un compte au choix, retenu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'annulations-compte-alerte', date: '2026-11-27', titre: 'Un compte annule plus : VRM le dit', phrase: 'Dans Statistiques, au-dessus des taux d’annulation par compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
   { id: 'ebay-questions-dabord', date: '2026-11-27', titre: 'Questions eBay sans réponse en premier', phrase: 'Dans Messages, la plus ancienne en tête, « À répondre ».', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (27 nov. 23 h, ext. 5.460.0 — Julien : « le gros panneau directement […] avec les données floutées […] Et on se connecte ici ») docs/passation/2026-11-27-connexion-panneau.md
+  { id: 'connexion-panneau', date: '2026-11-27', titre: 'Extension : on se connecte dans le panneau', phrase: 'Panneau flouté, mot de passe et code qui marchent.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. 23 h, ext. 5.455.7) docs/passation/2026-11-27-favoris-panneau-uniques.md
   { id: 'favoris-envoyer-un', date: '2026-11-27', titre: 'Favoris : Envoyer sur chaque favori', phrase: 'Extension 5.455.7 : six états clairs, messages uniques.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. 22:42, ext. 5.455.6 — jujuf38 : « acheteur pas encore confirmé » ×5) docs/passation/2026-11-27-favoris-jujuf38.md

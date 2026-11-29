@@ -160,3 +160,54 @@ panneau ne prend pas encore les photos de la ligne studio pour une fiche non « 
 4. **Lire la marque sur les photos Leboncoin et Vestiaire** aussi (même contrat que Vinted, `lireFiligraneImage` recopié tel
    quel : il lit maintenant à deux échelles) — une ligne `photo_marque_lbc` / `photo_marque_vc` au même format ; l'app ne la
    lit pas encore pour ces sites (à brancher le jour où l'extension l'écrit).
+
+
+---
+
+## PR 3 (29 nov., lot `en-attente-3`, branche `claude/en-attente-3`)
+
+### Ce qui est livré
+- **« Reprendre ses annonces »** (dossier En attente, groupe « Compte bloqué ») pour chaque compte Vinted BLOQUÉ PROUVÉ
+  (`is_account_banned` lu, `useComptesBloques` de src/compteBloqueEtat.js — pas su ⇒ rien). La feuille lit SA dernière lecture
+  du dressing (`fetchVintedListings` en `harvestOnly` : en ligne + à confirmer + masquées, jamais une vendue ni une supprimée ;
+  aucun appel à Vinted) et les fiches des pages (`lireFichesPage` : description, toutes les photos). Règle :
+  src/enAttente/reprise.js (`presentesDuCompte`, `annoncesAReprendre`, `fichesDeReprise`).
+  Chaque annonce ⇒ un article « En attente » : **N° INCHANGÉ** (celui de `vinted_annonce_numeros[id]`, par identité ; rien au
+  pool, aucun N° réservé) ; **photos ORIGINALES** = leurs adresses (`photosOrigine`), telles quelles — **aucune modification,
+  aucune marque** dans ce chemin (§3 ; l'audit refuse tout appel à filigrane / canvas / studio dans la règle et l'écran) ;
+  titre, description, prix, marque, taille ; `reprise: { uid, itemId, at }`. Une annonce sans N° est DITE et pas reprise ;
+  une déjà reprise (ou un N° déjà en attente) ne l'est pas deux fois. IL choisit où republier (« Où le publier », le compte
+  bloqué n'y est pas). Écrit par `reprendreAnnoncesEnAttente` (src/App.jsx) sur SON toucher (le plein).
+- **La numérotation** (src/ecrans/Comptabilite.jsx) : l'annonce d'ORIGINE (restée sur le compte bloqué) ne compte pas comme
+  « ce N° est déjà porté ailleurs » pour SA fiche, et pour ce N° seulement (`originesReprise`) — la nouvelle annonce est reliée
+  par les identités habituelles (lien collé, « Réf. VRM-N », son toucher), et reçoit `recreeDe` = l'annonce d'origine : la même
+  paire, le même carton, jamais renumérotée par `doublonsAReattribuer`. L'écran En attente ne la dit pas « reconnue » par
+  l'annonce d'origine.
+- **« Annonces en double »** : un compte relu « actif » qui a des reprises ⇒ ses annonces (relues) dont la paire, même N° par
+  identité, est en ligne ailleurs (autre annonce Vinted, lien Leboncoin, lien Vestiaire) — `annoncesEnDouble`. « Supprimer sur
+  Vinted » : bouton destructif (2ᵉ toucher = la confirmation) qui ouvre le panneau de l'extension sur CETTE annonce
+  (`ouvrirPanneau({ site: 'vinted', page: 'annonces', ids: [id], action: 'supprimer', compte })`, la porte « compte de l'onglet »
+  comprise). Jamais automatique.
+- Les photos d'une reprise servent aussi « Enregistrer les photos » (adresses d'origine) et le brouillon eBay (eBay les prend
+  par adresse, comme « Publier partout » ; aucune copie retouchée).
+
+### Preuves
+- `node scripts/audit-identite.cjs` §21 : 50 annonces identiques ⇒ 50 articles, chacun le N° de SON annonce ; photos exactes
+  (adresses, ordre), aucune marque, jamais republiée sur le compte bloqué ; la nouvelle annonce reliée par la référence SEULEMENT,
+  l'origine n'exclut que SON N° (un autre porteur bloque encore) ; 50 sans identité ⇒ rien relié ; « en double » seulement à
+  l'état « actif » et par identité ; lecture du code : aucun pixel touché. Mutations (4) : exclusion d'origine retirée, photos
+  tronquées, état « actif » ignoré, annonce sans N° reprise ⇒ rouges.
+- `BANC_PORT=8961 node scripts/bancs/en-attente.cjs` : 104 verts (390 / 1512, clair / sombre) — un compte bloqué à reprendre,
+  une annonce en double ; « Supprimer » : rien au 1er toucher, le panneau sur CETTE annonce au 2e ; reprise : 2 avec N°, 1 sans
+  N° dite, rien écrit avant son toucher ; le compte bloqué absent de « Où les republier » ; 2 articles aux N° 230 / 231, photos
+  d'origine exactes, sans marque. Captures (inventées) : `docs/design/avant-apres/en-attente-bloque-390-light.png`,
+  `-reprise-390-dark.png`, `-reprise-1512-light.png`.
+
+### Ce qui manque côté extension (PR 3)
+5. **Supprimer UNE annonce Vinted depuis le panneau** : le lien `?vrm=panneau&page=annonces&action=supprimer&ids=<id>` coche
+   l'annonce, mais le menu « Choisir une action » de Vinted n'a pas « supprimer » (`gestes` de vrm-badge.js : seulement
+   Leboncoin). Il faut, pour un compte de l'onglet = le compte de l'annonce, une suppression d'UNE annonce sur SA confirmation
+   (comme `supprimerLbcCarte` : « sans retour » rendu d'abord, rien ne part avant). Tant que ce n'est pas fait : le panneau
+   s'ouvre sur l'annonce, il la supprime sur vinted.fr lui-même.
+6. Rien d'autre : la reprise ne demande aucune écriture de l'extension (la lecture du dressing existe ; les photos d'origine
+   sont déjà captées).
