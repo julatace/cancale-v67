@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., affiliation-29) docs/passation/2026-11-29-affiliation.md
+  { id: 'parrainage-049-garde', date: '2026-11-29', titre: 'Parrainage : aucun gain perdu sans la 049', phrase: 'La facture d’un filleul attend chez Stripe ; le geste est dit.', tab: 'parrainage', pour: 'proprietaire', mode: 'tous' },
   // (29 nov., aujourdhui-leger) La carte des N° à écrire repliée en plaques : ✓ par N°, toucher une plaque déplie le détail.
   { id: 'aujourdhui-leger', date: '2026-11-29', titre: 'N° à écrire en plaques', phrase: 'Touche ✓ quand c’est écrit ; touche un N° pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (29 nov., boutons-donnees-2) Chaque bouton passé au banc (taille, contour, retour au toucher) ; fenêtres au clavier.
