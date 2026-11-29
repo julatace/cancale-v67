@@ -490,7 +490,8 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
   const i = mi ? mi.index : -1;
   const neuf = i >= 0 ? SRC.indexOf('if (!num) num = prochainLibre(', i) : -1;
   // (15 nov.) la borne suit le bloc (la republication dans l'app Vinted s'insère avant le N° neuf) : l'ORDRE est la règle.
-  i >= 0 && neuf > i && neuf - i < 4000
+  // (29 nov., lot en-attente) + l'article en attente (lien, référence, marque, proposition) avant le N° neuf : borne 6000.
+  i >= 0 && neuf > i && neuf - i < 6000
     ? ok('la numérotation réutilise ce numéro AVANT d\'en créer un neuf')
     : nok('la numérotation réutilise ce numéro avant d\'en créer un neuf',
           'la réutilisation par vente ne passe pas avant l\'attribution');
@@ -668,6 +669,62 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
   r && r.n0 === 0 && r.n1 === '3200000003:en-pause,42009:hors-ligne'
     ? ok('50 annonces Leboncoin en pause et 50 Vestiaire hors ligne au même titre : aucune n\'est l\'article ; seule celle qui porte « VRM-12 » a sa rangée')
     : nok('« en pause » / « hors ligne » doivent venir de l\'identité, jamais du titre', JSON.stringify(r));
+}
+
+// ── 19. (29 nov., lot en-attente) LES ARTICLES EN ATTENTE DE PUBLICATION ─────────────────────────────────────────────
+//     50 articles identiques créés dans « En attente » (même titre, même marque, photos de la même prise recompressées),
+//     50 annonces identiques apparues sur Vinted : SANS lien, SANS référence, SANS marque ⇒ aucune n'est reliée seule
+//     (toutes proposées, aucune choisie) — avec ou sans « J'ai posté ». Le lien, la référence « Réf. VRM-N » et la
+//     marque (filigrane porté par le N°) relient CELLE-LÀ et elle seule ; une marque différente écarte.
+{
+  const { execFileSync } = require('child_process');
+  const u = (f) => JSON.stringify(require('url').pathToFileURL(path.join(__dirname, '..', 'src', ...f.split('/'))).href);
+  const code = `
+    const E = await import(${u('enAttente.js')}); const F = await import(${u('enAttente/filigrane.js')});
+    const T = 'adidas spezial noir taille 38', base = 'a'.repeat(96);
+    const flip = (h, n) => { const c = h.split(''); for (let i = 0; i < n; i++) c[(i * 7) % 96] = 'b'; return c.join(''); };
+    const t0 = Date.parse('2026-11-29T10:00:00Z');
+    const fiches = []; for (let i = 0; i < 50; i++) fiches.push({ id: 'e' + i + 'zz', numero: String(300 + i), origine: 'en-attente', titre: T, marque: 'Adidas', creeAt: new Date(t0).toISOString(), posteAt: new Date(t0 + 60e3).toISOString(), empreintes: [flip(base, i % 3)], marquees: true });
+    const sansPoste = fiches.map((f) => ({ ...f, posteAt: undefined }));
+    const dec = (ouvertes, a, extra = {}) => { const identite = E.identiteEnAttente({ itemId: a.id, lecture: a.lecture, codePhoto: a.code, ouvertes, enDouble: extra.enDouble || new Set() });
+      const candidats = identite ? [] : E.candidatsEnAttente({ cible: { creeMs: t0 + 30e3, marqueArticle: a.marque || 'adidas', empreintes: [flip(base, 1)] }, ouvertes, estVente: !!extra.vente });
+      return E.decisionEnAttente({ identite, candidats, reponse: extra.reponse, ouvertes }); };
+    const annonces = []; for (let i = 0; i < 50; i++) annonces.push({ id: String(5000000000 + i), lecture: { etat: 'rien' }, code: '' });
+    const r = {};
+    const d1 = annonces.map((a) => dec(fiches, a)); r.relieesSeules = d1.filter((d) => d.action === 'relier').length; r.attendent = d1.filter((d) => d.action === 'attendre').length; r.candidats = d1[0].candidats.length;
+    const d2 = annonces.map((a) => dec(sansPoste, a)); r.oubliRelie = d2.filter((d) => d.action === 'relier').length; r.oubliAttend = d2.filter((d) => d.action === 'attendre').length;
+    const d2b = dec(sansPoste.slice(0, 2), annonces[0]); r.oubliDeux = d2b.action + ':' + (d2b.candidats || []).length;
+    const ref = dec(fiches, { ...annonces[7], lecture: { etat: 'lu', cle: '307' } }); r.ref = ref.action + ':' + (ref.numero || '') + ':' + (ref.par || '');
+    const lien = fiches.map((f, i) => i === 3 ? { ...f, lien: { itemId: annonces[3].id } } : f);
+    const dl = dec(lien, annonces[3]); r.lien = dl.action + ':' + (dl.numero || '') + ':' + dl.par;
+    const dl2 = dec(lien, annonces[4]); r.lienAilleurs = dl2.action;
+    const dm = dec(sansPoste, { ...annonces[9], code: E.codeMarque(sansPoste[9]) }); r.marque = dm.action + ':' + (dm.numero || '');
+    const dd = dec(fiches, { ...annonces[8], lecture: { etat: 'lu', cle: '308' } }, { enDouble: new Set(['308']) }); r.refDouble = dd.action;
+    const db = dec(fiches, { ...annonces[1], marque: 'Nike' }); r.autreMarque = db.action;
+    const dt = dec(fiches, annonces[2], { reponse: { choix: 'oui', fiche: 'e12zz' } }); r.toucher = dt.action + ':' + (dt.numero || '') + ':' + dt.par;
+    const dv = dec(fiches, { id: annonces[5].id, lecture: { etat: 'lu', cle: '305' } }, { vente: true }); r.vente = dv.action + ':' + (dv.numero || '');
+    // Le filigrane : 50 photos IDENTIQUES marquées chacune de SON N° ⇒ chacune rend son N°, jamais un autre ; sans marque ⇒ rien.
+    const w = 640, h = 853; const photo = () => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, v = 150 + 50 * Math.sin(x / 40) * Math.cos(y / 70) + ((x * 13 + y * 7) % 11); a[i] = v; a[i + 1] = v * 0.95; a[i + 2] = v * 0.9; a[i + 3] = 255; } return a; };
+    let justes = 0, faux = 0; for (let i = 0; i < 50; i += 7) { const p = photo(); F.poserFiligrane(p, w, h, String(300 + i)); const g = F.grisNorme(p, w, h); const l = F.lireFiligrane(g.gris, g.w, g.h); if (l.etat === 'lu' && l.numero === String(300 + i)) justes++; else if (l.etat === 'lu') faux++; }
+    const g0 = F.grisNorme(photo(), w, h); r.fil = justes + ':' + faux + ':' + F.lireFiligrane(g0.gris, g0.w, g0.h).etat;
+    console.log(JSON.stringify(r));`;
+  let r = null;
+  try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
+  r && r.relieesSeules === 0 && r.attendent === 50 && r.candidats === 50
+    ? ok('50 articles en attente identiques × 50 annonces identiques, sans lien ni référence ni marque : aucune reliée seule, toutes proposées (50 candidates, aucune choisie)')
+    : nok('sans identité, un article en attente ne doit JAMAIS être relié seul', JSON.stringify(r));
+  r && r.oubliRelie === 0 && r.oubliAttend === 50 && r.oubliDeux === 'attendre:2'
+    ? ok('« J\'ai posté » oublié, sans marque : rien relié seul ; deux paires identiques ⇒ les deux proposées')
+    : nok('oubli de « J\'ai posté » sans marque : proposition seulement', JSON.stringify(r));
+  r && r.ref === 'relier:307:reference' && r.lien === 'relier:303:lien' && r.lienAilleurs !== 'relier' && r.marque === 'relier:309' && r.vente === 'relier:305'
+    ? ok('la référence « Réf. VRM-307 », le lien collé, la marque lue (même sans « J\'ai posté ») et la vente relient CET article et lui seul')
+    : nok('lien / référence / marque doivent relier l\'article qu\'ils désignent, et lui seul', JSON.stringify(r));
+  r && r.refDouble !== 'relier' && r.autreMarque === 'aucune' && r.toucher === 'relier:312:toucher'
+    ? ok('une référence écrite deux fois ne relie rien ; une marque d\'article différente écarte ; SON toucher relie')
+    : nok('référence en double / autre marque / toucher', JSON.stringify(r));
+  r && /^8:0:rien$/.test(r.fil)
+    ? ok('filigrane : 8 photos identiques marquées de 8 N° différents ⇒ chacune rend SON N° (aucun faux), sans marque ⇒ rien')
+    : nok('le filigrane doit rendre SON N° et rien sur une photo sans marque', JSON.stringify(r));
 }
 
 console.log(ko ? `\n${ko} règle(s) peuvent se tromper.` : '\nAucune règle ne peut désigner la mauvaise paire.');
