@@ -111,3 +111,7 @@ exemption n'est utilisée ici : on ne contourne pas la protection, on lui donne 
 Après la fusion : installer la **5.456.0** (remplacer le dossier, ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`).
 Sur vinted.fr, déconnecté : clic sur l'icône VRM ⇒ le panneau flouté ; e-mail + mot de passe ⇒ connecté sur place. Essayer
 aussi « Recevoir un code par e-mail ».
+
+## 29 nov. — fusion de main (favoris 5.459.1), renumérotée 5.460.0
+- `main` servait 5.459.1 : la branche (5.456.0, jamais servie) passe à **5.460.0** partout (CODE_VERSION, manifeste, `EXT_ATTENDUE`, `extension-version.json`, capteurs Leboncoin, `connexionpanneau` dans `EXT_CAPACITES`) ; paquets régénérés.
+- Défaut trouvé par le banc `carte-orion-sans-onglet` (« cadre détourné », 2 rouges propres à la branche, verts sur main) : le cadre anti-robot posé dans le cadre de connexion retardait son `load` ; le « prête » arrivait avant le premier `load`, et une NAVIGATION du cadre vers une fausse page était prise pour le premier chargement ⇒ fausse page montrée. Correction (`vrm-badge.js`, `poserVerif`) : dans le cadre, le cadre anti-robot n'est posé qu'après le `load` du document ; `verifEl` est déjà là, une demande attend le jeton. Les 13 rouges restants de ce banc sont les mêmes que sur `main` (attentes périmées, hors de ce chantier).

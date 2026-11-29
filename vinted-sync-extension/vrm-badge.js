@@ -7153,7 +7153,15 @@ function vrmVerifVisible(sel) {
     //    l'attend pas (elle part sans jeton, VRM dira s'il le faut).
     verifVu = false; clearTimeout(verifMuet);
     f.addEventListener('load', () => { clearTimeout(verifMuet); verifMuet = setTimeout(() => { if (verifEl === f && !verifVu) { verifEtat = 'erreur'; majVerif(); if (verifSuite) verifSuite(); } }, 3000); });
-    box.appendChild(f); verifEl = f;
+    verifEl = f;
+    // 5.460 : DANS le cadre de connexion, le cadre anti-robot n'est posé qu'une fois CE document chargé. Posé avant, il
+    //    retarde le `load` du cadre de connexion (un sous-cadre retient le chargement de son parent) : le « prête » arrivait
+    //    avant le premier `load`, et la page du site prenait le `load` d'une NAVIGATION du cadre (fausse page) pour le
+    //    premier — la fausse page restait montrée (banc carte-orion-sans-onglet, « cadre détourné »). En attendant,
+    //    `verifEl` est déjà là : une demande attend le jeton (12 s au plus), elle ne part pas sans.
+    const poser = () => { if (verifEl === f && box.isConnected && !f.isConnected) { box.appendChild(f); majVerif(); } };
+    if (CADRE && document.readyState !== 'complete') window.addEventListener('load', () => setTimeout(poser, 0), { once: true });
+    else poser();
     majVerif();
   }
   function remettreVerif() {
