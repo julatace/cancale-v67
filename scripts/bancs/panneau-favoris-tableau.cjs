@@ -258,6 +258,17 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
         const f = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { feuille: !!r.querySelector('.fav6-feuille[data-fav6-feuille="confirmer"]'), n: (r.querySelector('[data-fav-coches]') || {}).getAttribute ? r.querySelector('[data-fav-coches]').getAttribute('data-fav-coches') : null, partis: window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'lancer').length }; });
         dit(f.feuille && f.partis === 0, `${T} : « Envoyer » sur une rangée ⇒ la confirmation de CE favori, rien n'est parti avant « Confirmer »`, JSON.stringify(f));
         await cap(t.pg, N('1b-envoyer-un'));
+        // 5.459.2 (Julien, 29 nov. : « Tout arrêter » posé, « Envoyer » refusé et AUCUN bouton pour reprendre) :
+        //    le refus `tout-arrete` met « Reprendre et envoyer » sur SA rangée ; un toucher lève l'arrêt et rouvre l'envoi de CE favori.
+        await t.pg.evaluate(() => { window.__refusLancer = { ok: false, code: 'tout-arrete', raison: '« Tout arrêter » est posé : touche « Reprendre » d’abord. Rien n’est parti.' }; });
+        await clic(t.pg, '.fav6-feuille [data-fav-lancer]'); await t.pg.waitForTimeout(400);
+        const ra = await t.pg.evaluate((un) => { const r = document.getElementById('vrm-badge').shadowRoot; const b = r.querySelector(`[data-fav6-reprendre="${un}"]`); const box = b && b.getBoundingClientRect(); return { bouton: !!b, texte: b ? b.textContent.trim() : '', h: box ? Math.round(box.height) : 0, general: !!r.querySelector('[data-fav6-reprendre=""]'), envoyerSurLaRangee: !!r.querySelector(`[data-fav6-un="${un}"]`) }; }, un);
+        dit(ra.bouton && /Reprendre/.test(ra.texte) && ra.general && !ra.envoyerSurLaRangee, `${T} : « Tout arrêter » posé ⇒ « Reprendre et envoyer » sur LA rangée refusée (et « Reprendre les gestes » sous la liste), plus un « Envoyer » qui échoue`, JSON.stringify(ra));
+        await cap(t.pg, N('1c-reprendre-envoyer'));
+        await t.pg.evaluate(() => { window.__refusLancer = null; window.__envoyes.length = 0; });
+        await clic(t.pg, `[data-fav6-reprendre="${un}"]`); await t.pg.waitForTimeout(400);
+        const rb = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { reprise: window.__envoyes.filter((m) => m.action === 'toutArreter').map((m) => m.on), feuille: !!r.querySelector('.fav6-feuille[data-fav6-feuille="confirmer"]'), partis: window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'lancer').length, reste: !!r.querySelector('[data-fav6-reprendre]') }; });
+        dit(rb.reprise.length === 1 && rb.reprise[0] === false && rb.feuille && rb.partis === 0 && !rb.reste, `${T} : « Reprendre et envoyer » ⇒ l'arrêt levé (toutArreter on:false), la confirmation de CE favori rouverte, rien parti avant « Confirmer »`, JSON.stringify(rb));
         await t.pg.keyboard.press('Escape'); await t.pg.waitForTimeout(200);
         await clic(t.pg, '.fav6-feuille [data-fav-retour], .fav6-feuille [data-fermer6], .fav6-feuille [data-fav6-fermer]'); await t.pg.waitForTimeout(200); await clic(t.pg, '.fav6-bas [data-fav-tout="aucun"]'); await t.pg.waitForTimeout(200); }
       // T4 : filtres, recherche, tri
