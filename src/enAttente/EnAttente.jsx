@@ -8,7 +8,7 @@
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
 import React from 'react';
-import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Interrupteur, Champ, ListeOrdonnee, Vide, Toast, useOrdinateur } from '../natif/index.js';
+import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, ListeOrdonnee, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
   produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes } from '../enAttente.js';
@@ -85,6 +85,8 @@ export default function DossierEnAttente({ deps = null }) {
 }
 
 const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.par.marque', toucher: 'ea.par.toucher' };
+// (en-attente-design) Les mêmes, sans le N° (la plaque le porte déjà : un nombre ne s'écrit pas deux fois).
+const PAR_COURT = { lien: 'ea.parCourt.lien', reference: 'ea.parCourt.reference', marque: 'ea.parCourt.marque', toucher: 'ea.parCourt.toucher' };
 
 function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   const [creer, setCreer] = React.useState(false);
@@ -104,6 +106,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   const [fiche, setFiche] = React.useState(null);
   const [vignettes, setVignettes] = React.useState({});
   const [dit, setDit] = React.useState(null);
+  React.useEffect(() => { if (!dit) return undefined; const t = setTimeout(() => setDit(null), 5000); return () => clearTimeout(t); }, [dit]);
   const toutes = [...d['a-confirmer'], ...d['a-poster'], ...d['pas-vue'], ...d.reconnue];
   const cleVig = toutes.map((f) => f.numero).join(',');
   React.useEffect(() => {
@@ -120,44 +123,48 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
     maj();
   };
   const vig = (f) => vignettes[etat.cle(f.numero)] || (Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || '';
+  // (29 nov., en-attente-design) Une rangée = la photo, le N°, le titre, UN état court, le prix à droite (d'un coup d'œil).
   const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
     <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
-      vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
+      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
   );
   return (
     <>
       <Feuille ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente="pleine" attrs={{ 'data-ea-feuille': '' }}
-        pied={<Bouton variante="plein" large onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton>}>
-        {bloques.length ? <Groupe titre={tr('ea.bloque.titre')} pied={tr('ea.bloque.pied')} attrs={{ 'data-ea-bloques': String(bloques.length) }}>
-          {bloques.map((uid) => <Rangee key={uid} titre={tr('ea.bloque.reprendre', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sous')} ton="ambre" fin="chevron"
-            onClick={() => setReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>)}
-        </Groupe> : null}
+        pied={<>{dit ? <p className="ea-dit" role="status" key={dit.id} data-ea-dit="">{dit.message}</p> : null}
+          <Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton></>}>
+        {bloques.length ? <>
+          <Groupe titre={tr('ea.bloque.titre')} attrs={{ 'data-ea-bloques': String(bloques.length) }}>
+            {bloques.map((uid) => <Rangee key={uid} icone={<Glyphe nom="lock" taille={22}/>} titre={tr('ea.bloque.reprendreCourt', { nom: nomDe(uid) })} sousTitre={tr('ea.bloque.sousCourt')} ton="ambre" fin="chevron"
+              onClick={() => setReprise(uid)} attrs={{ 'data-ea-reprendre': uid }}/>)}
+          <Pourquoi>{tr('ea.bloque.pied')}</Pourquoi></Groupe>
+        </> : null}
         {ouvert && actifs.length ? <EnDouble M={M} uids={actifs} etats={cb.etats} nomDe={nomDe}/> : null}
-        {conf.length ? <Groupe titre={tr('ea.g.aConfirmer')} pied={tr('ea.conf.pied')} attrs={{ 'data-ea-g': 'a-confirmer' }}>
+        {conf.length ? <Groupe titre={tr('ea.g.aConfirmer')} attrs={{ 'data-ea-g': 'a-confirmer' }}>
           {conf.map((x) => (
             <div key={x.cible} className="ea-conf" data-ea-cible={x.cible}>
-              <Rangee titre={x.titre || tr('ea.sansTitre')} sousTitre={tr(x.sorte === 'vente' ? 'ea.conf.vente' : 'ea.conf.annonce')} ton="ambre"
-                vignette={<Vignette src={x.photo || ''} taille={56}/>}/>
+              <Rangee titre={tr(x.sorte === 'vente' ? 'ea.conf.venteCourt' : 'ea.conf.annonceCourt')} sousTitre={x.titre || tr('ea.sansTitre')} ton="ambre"
+                vignette={<Vignette src={x.photo || ''} taille={56}/>} className="ea-question"/>
               {(x.candidats || []).map((c) => (
-                <Rangee key={c.fiche.id} titre={c.fiche.titre || tr('ea.sansTitre')} sousTitre={[tr('ea.conf.cest'), c.distance != null && c.distance <= 13 ? tr('ea.conf.photoProche') : ''].filter(Boolean).join(' · ')}
-                  plaque={<Plaque numero={c.fiche.numero}/>} vignette={<Vignette src={vig(c.fiche)} taille={44}/>} fin="chevron"
+                <Rangee key={c.fiche.id} titre={tr('ea.conf.cest')} sousTitre={[c.distance != null && c.distance <= 13 ? tr('ea.conf.photoProcheMaj') : '', c.fiche.titre || ''].filter(Boolean).join(' · ')}
+                  plaque={<Plaque numero={c.fiche.numero}/>} vignette={<Vignette src={vig(c.fiche)} taille={56}/>} fin="chevron"
                   onClick={() => repondreA(x.cible, 'oui', c.fiche.id)} attrs={{ 'data-ea-oui': c.fiche.numero }}/>
               ))}
-              <Rangee titre={tr('ea.conf.aucuneBouton')} onClick={() => repondreA(x.cible, 'non')} attrs={{ 'data-ea-non': x.cible }}/>
+              <Rangee titre={tr('ea.conf.aucuneBouton')} sousTitre={tr('ea.conf.aucuneSous')} icone={<Glyphe nom="close" taille={22}/>} onClick={() => repondreA(x.cible, 'non')} attrs={{ 'data-ea-non': x.cible }}/>
             </div>
           ))}
+          <Pourquoi>{tr('ea.conf.pied')}</Pourquoi>
         </Groupe> : null}
         {d['a-poster'].length ? <Groupe titre={tr('ea.g.aPoster')} attrs={{ 'data-ea-g': 'a-poster' }}>{d['a-poster'].map((f) => rangeeFiche({ ...f, _etat: 'a-poster' }, tr('ea.etat.aPoster')))}</Groupe> : null}
-        {d['a-confirmer'].length ? <Groupe titre={tr('ea.g.proposees')} attrs={{ 'data-ea-g': 'proposees' }}>{d['a-confirmer'].map((f) => rangeeFiche({ ...f, _etat: 'a-confirmer' }, tr('ea.etat.aConfirmer'), 'ambre'))}</Groupe> : null}
-        {d['pas-vue'].length ? <Groupe titre={tr('ea.g.pasVues')} pied={tr('ea.g.pasVuesPied')} attrs={{ 'data-ea-g': 'pas-vue' }}>{d['pas-vue'].map((f) => rangeeFiche({ ...f, _etat: 'pas-vue' }, f.lien && f.lien.itemId ? tr('ea.etat.lienColle') : tr('ea.etat.pasVue')))}</Groupe> : null}
-        {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, f._reconnue && PAR[f._reconnue.par] ? tr(PAR[f._reconnue.par], { n: f.numero }) : tr('ea.etat.reconnue', { n: f.numero })))}</Groupe> : null}
-        {!conf.length && !toutes.length && !bloques.length ? <Vide phrase={tr('ea.vide')} detail={tr('ea.videDetail')}/> : null}
+        {d['a-confirmer'].length ? <Groupe titre={tr('ea.g.proposees')} attrs={{ 'data-ea-g': 'proposees' }}>{d['a-confirmer'].map((f) => rangeeFiche({ ...f, _etat: 'a-confirmer' }, tr('ea.etat.aConfirmerCourt'), 'ambre'))}</Groupe> : null}
+        {d['pas-vue'].length ? <Groupe titre={tr('ea.g.pasVues')} attrs={{ 'data-ea-g': 'pas-vue' }}>{d['pas-vue'].map((f) => rangeeFiche({ ...f, _etat: 'pas-vue' }, f.lien && f.lien.itemId ? tr('ea.etat.lienColleCourt') : tr('ea.etat.collerLien'), f.lien && f.lien.itemId ? 'neutre' : 'ambre'))}<Pourquoi>{tr('ea.g.pasVuesPied')}</Pourquoi></Groupe> : null}
+        {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, f._reconnue && PAR_COURT[f._reconnue.par] ? tr(PAR_COURT[f._reconnue.par]) : tr('ea.etat.reconnueCourt')))}</Groupe> : null}
+        {!conf.length && !toutes.length && !bloques.length ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
       </Feuille>
       <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
       <Reprendre M={M} uid={reprise} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
       <Article M={M} f={fiche ? (etat.neuves[fiche.id] || fiche) : null} vignette={fiche ? vig(fiche) : ''} etat={etat} onFermer={() => setFiche(null)} maj={maj}
         aConfirmerVinted={!!(fiche && conf.some((x) => (x.candidats || []).some((c) => String(c.fiche.id) === String(fiche.id))))}/>
-      {dit ? <Toast key={dit.id} message={dit.message} onFin={() => setDit(null)}/> : null}
     </>
   );
 }
@@ -193,19 +200,20 @@ function Reprendre({ M, uid, nom, onFermer, onFait }) {
     if (!r || !r.ok) return tr('ea.reprise.refus.' + ((r && r.raison) || 'numeros'));
     onFait(r.n); return '';
   };
-  const sous = (l) => l.raison ? tr('ea.reprise.raison.' + l.raison) : [l.prix ? eur(l.prix) : '', (l.photos.length === 1 ? tr('ea.reprise.nPhoto1') : tr('ea.reprise.nPhotos', { n: l.photos.length }))].filter(Boolean).join(' · ');
+  const sous = (l) => l.raison ? tr('ea.reprise.raisonCourt.' + l.raison) : (l.photos.length === 1 ? tr('ea.reprise.nPhoto1') : tr('ea.reprise.nPhotos', { n: l.photos.length }));
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('ea.reprise.titre', { nom })} detente="pleine" attrs={{ 'data-ea-reprise': uid }}
       pied={<Bouton variante="plein" large indisponible={!prets.length} raison={lu === undefined ? tr('ea.site.lecture') : tr('ea.reprise.rien')} onClick={reprendre} attrs={{ 'data-ea-reprise-ok': String(prets.length) }}>{tr('ea.reprise.bouton', { n: prets.length })}</Bouton>}>
-      <p className="ea-note" data-ea-reprise-explique="">{tr('ea.reprise.explique')}</p>
-      <ChoixOu M={M} ou={ou} onChange={setOu} sauf={uid}/>
+      <Groupe><Rangee icone={<Glyphe nom="restore" taille={22}/>} titre={tr('ea.reprise.chapo')} lignes={2} attrs={{ 'data-ea-reprise-explique': '' }}/>
+        <Pourquoi>{[tr('ea.reprise.explique'), tr('ea.reprise.photosPied'), tr('ea.ou.pied')].join(' ')}</Pourquoi></Groupe>
+      <ChoixOu M={M} ou={ou} onChange={setOu} sauf={uid} titre={tr('ea.ou.titreReprise')} pourquoi={false}/>
       {lu === undefined ? <Groupe><Rangee titre={tr('ea.site.lecture')}/></Groupe>
         : !Array.isArray(lu.presentes) ? <Vide phrase={tr('ea.reprise.pasLu')} detail={tr('ea.reprise.pasLuDetail')}/>
         : !lignes.length ? <Vide phrase={tr('ea.reprise.aucune')}/>
-        : <Groupe titre={tr('ea.reprise.annonces', { n: lignes.length })} pied={tr('ea.reprise.photosPied')} attrs={{ 'data-ea-reprise-lignes': String(lignes.length) }}>
-          {lignes.map((l) => <Rangee key={l.itemId} titre={l.titre || tr('ea.sansTitre')} sousTitre={sous(l)} plaque={l.numero ? <Plaque numero={l.numero}/> : null}
-            vignette={<Vignette src={l.photos[0] || ''} taille={44}/>} attrs={{ 'data-ea-reprise-ligne': l.itemId, 'data-ea-reprise-raison': l.raison || 'ok' }}/>)}
-        </Groupe>}
+        : <><Groupe titre={tr('ea.reprise.annonces', { n: lignes.length })} attrs={{ 'data-ea-reprise-lignes': String(lignes.length) }}>
+          {lignes.map((l) => <Rangee key={l.itemId} titre={l.titre || tr('ea.sansTitre')} sousTitre={sous(l)} ton={l.raison ? 'ambre' : 'neutre'} plaque={l.numero ? <Plaque numero={l.numero}/> : null}
+            valeur={l.prix && !l.raison ? eur(l.prix) : null} vignette={<Vignette src={l.photos[0] || ''} taille={44}/>} className={l.raison ? 'ea-ecartee' : ''} attrs={{ 'data-ea-reprise-ligne': l.itemId, 'data-ea-reprise-raison': l.raison || 'ok' }}/>)}
+        </Groupe></>}
     </Feuille>
   );
 }
@@ -216,7 +224,6 @@ function Reprendre({ M, uid, nom, onFermer, onFait }) {
 const NOM_SITE_COURT = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
 function EnDouble({ M, uids, etats, nomDe }) {
   const [lus, setLus] = React.useState({});
-  const [msg, setMsg] = React.useState(null);
   React.useEffect(() => { let vivant = true;
     import('./sites.js').then((m) => Promise.all(uids.map((uid) => m.lireAnnoncesCompteEA(M, uid, { pages: false }).then((x) => [uid, x && x.presentes], () => [uid, null]))))
       .then((l) => { if (vivant) setLus(Object.fromEntries(l)); }, () => {});
@@ -228,18 +235,18 @@ function EnDouble({ M, uids, etats, nomDe }) {
   const supprimer = async (x) => {
     const ouvrir = M.ouvrirPanneau || (await import('../ouvrirPanneau.js')).ouvrirPanneau;
     const ok = ouvrir({ site: 'vinted', page: 'annonces', ids: [x.itemId], action: 'supprimer', compte: x.uid });
-    setMsg({ id: Date.now(), message: ok ? tr('ea.double.ouvert') : tr('ea.double.pasOuvert', { nom: nomDe(x.uid) }) });
+    return ok ? tr('ea.double.ouvert') : tr('ea.double.pasOuvert', { nom: nomDe(x.uid) });   // dit sous le bouton (jamais un toast caché derrière le plein)
   };
   const ailleurs = (x) => [...new Set(x.ou.map((o) => NOM_SITE_COURT[o.split(':')[0]]))].join(', ');
   return (
     <>
-      <Groupe titre={tr('ea.double.titre')} pied={tr('ea.double.pied')} attrs={{ 'data-ea-doubles': String(liste.length) }}>
+      <Groupe titre={tr('ea.double.titre')} attrs={{ 'data-ea-doubles': String(liste.length) }}>
         {liste.map((x) => <div key={x.uid + x.itemId} className="ea-conf" data-ea-double={x.itemId}>
-          <Rangee titre={x.titre || tr('ea.sansTitre')} plaque={<Plaque numero={x.numero}/>} sousTitre={tr('ea.double.sous', { nom: nomDe(x.uid), ou: ailleurs(x) })} ton="ambre"/>
-          <Bouton variante="destructif" ton="ambre" confirmation={tr('ea.double.confirmer', { n: x.numero })} onClick={() => supprimer(x)} attrs={{ 'data-ea-double-supprimer': x.itemId }}>{tr('ea.double.supprimer')}</Bouton>
+          <Rangee titre={x.titre || tr('ea.sansTitre')} plaque={<Plaque numero={x.numero}/>} sousTitre={tr('ea.double.sousCourt', { ou: ailleurs(x) })} ton="ambre"
+            note={tr('ea.double.compte', { nom: nomDe(x.uid) })}
+            pied={<Bouton variante="destructif" ton="ambre" taille="compact" icone={<Glyphe nom="trash" taille={18}/>} confirmation={tr('ea.double.confirmer', { n: x.numero })} onClick={() => supprimer(x)} attrs={{ 'data-ea-double-supprimer': x.itemId }}>{tr('ea.double.supprimer')}</Bouton>}/>
         </div>)}
-      </Groupe>
-      {msg ? <Toast key={msg.id} message={msg.message} onFin={() => setMsg(null)}/> : null}
+      <Pourquoi>{tr('ea.double.pied')}</Pourquoi></Groupe>
     </>
   );
 }
@@ -247,7 +254,7 @@ function EnDouble({ M, uids, etats, nomDe }) {
 // ── « OÙ LE PUBLIER » (29 nov., en-attente-2) ─────────────────────────────────────────────────────────────────────
 // Un menu replié : « Pas encore choisi », chacun de ses comptes Vinted, Leboncoin, Vestiaire, eBay. `sauf` : un compte à ne
 // pas proposer (le compte BLOQUÉ d'une reprise). Rien n'est écrit ici : le choix part avec la fiche.
-export function ChoixOu({ M, ou, onChange, actif = true, sauf = '' }) {
+export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', pourquoi = true }) {
   const [ouvert, setOuvert] = React.useState(false);
   const [comptes, setComptes] = React.useState(undefined);
   React.useEffect(() => { if (!actif || comptes !== undefined) return undefined; let vivant = true;
@@ -262,13 +269,13 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '' }) {
   const cleOu = ou.compte ? 'v:' + ou.compte : ou.site;
   const lib = (options.find((o) => o.cle === cleOu) || options[0]).titre;
   return (
-    <Groupe titre={tr('ea.ou.titre')} pied={tr('ea.ou.pied')} attrs={{ 'data-ea-ou': cleOu || 'aucun' }}>
-      <Rangee titre={lib} icone={ou.site ? <LogoSite site={ou.site} taille={20}/> : null} fin={ouvert ? null : 'chevron'} onClick={() => setOuvert((x) => !x)} attrs={{ 'data-ea-ou-ouvrir': '' }}/>
+    <><Groupe titre={titre || tr('ea.ou.titre')} attrs={{ 'data-ea-ou': cleOu || 'aucun' }}>
+      <Rangee titre={lib} icone={ou.site ? <LogoSite site={ou.site} taille={20}/> : <Glyphe nom="shop" taille={22}/>} fin={ouvert ? null : 'chevron'} onClick={() => setOuvert((x) => !x)} attrs={{ 'data-ea-ou-ouvrir': '' }}/>
       {ouvert ? options.filter((o) => o.cle !== cleOu).map((o) => (
         <Rangee key={o.cle || 'aucun'} titre={o.titre} icone={o.site ? <LogoSite site={o.site} taille={20}/> : null}
           onClick={() => { onChange({ site: o.site, compte: o.compte }); setOuvert(false); }} attrs={{ 'data-ea-ou-choix': o.cle || 'aucun' }}/>
       )) : null}
-    </Groupe>
+    {pourquoi ? <Pourquoi>{tr('ea.ou.pied')}</Pourquoi> : null}</Groupe></>
   );
 }
 
@@ -309,24 +316,25 @@ function Creer({ M, ouverte, onFermer, onCree }) {
   return (
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '' }}
       pied={<Bouton variante="plein" large onClick={reserver} attrs={{ 'data-ea-reserver': '' }}>{tr('ea.reserver')}</Bouton>}>
-      <Groupe titre={tr('ea.photos')} pied={photos.length ? tr('ea.photosPied') : ''} attrs={{ 'data-ea-photos': String(photos.length) }}>
+      <Groupe titre={tr('ea.photos')} pied={photos.length ? tr('ea.photosPiedCourt') : ''} attrs={{ 'data-ea-photos': String(photos.length) }}>
         {photos.length ? <ListeOrdonnee mode="montrees" elements={photos.map((p, i) => ({ cle: p.cle, nom: tr('ea.photoN', { n: i + 1 }), apercu: <img src={p.img} alt="" className="ea-apercu"/> }))}
           onBasculer={(cle) => setPhotos((o) => o.filter((p) => p.cle !== cle))}
           onDeplacer={(de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); return l; })}
           libelles={{ retirer: (n) => tr('ea.photoRetirer', { n }), deplacer: (n) => tr('ea.photoDeplacer', { n }) }}/> : null}
-        <Rangee titre={lecture ? tr('ea.photosLecture') : photos.length ? tr('ea.photosAjouter') : tr('ea.photosChoisir')} fin="chevron" onClick={() => refFichier.current && refFichier.current.click()} attrs={{ 'data-ea-choisir': '' }}/>
+        <Rangee icone={<Glyphe nom={photos.length ? 'plus' : 'camera'} taille={22}/>} titre={lecture ? tr('ea.photosLecture') : photos.length ? tr('ea.photosAjouter') : tr('ea.photosChoisir')}
+          sousTitre={photos.length ? '' : tr('ea.photosChoisirSous')} valeur={photos.length ? `${photos.length}/12` : null} fin="chevron" onClick={() => refFichier.current && refFichier.current.click()} attrs={{ 'data-ea-choisir': '' }}/>
         <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
       </Groupe>
-      <Groupe titre={tr('ea.article')}>
-        <Champ libelle={tr('ea.champ.titre')} valeur={v.titre} onChange={poser('titre')} attrs={{ 'data-ea-champ': 'titre' }}/>
-        <Champ libelle={tr('ea.champ.marque')} valeur={v.marque} onChange={poser('marque')} attrs={{ 'data-ea-champ': 'marque' }}/>
-        <Champ libelle={tr('ea.champ.prixAchat')} valeur={v.prixAchat} onChange={poser('prixAchat')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prixAchat' }}/>
-        <Champ libelle={tr('ea.champ.prix')} valeur={v.prix} onChange={poser('prix')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prix' }}/>
+      <Groupe titre={tr('ea.article')} className="ea-champs">
+        <Champ libelle={tr('ea.champ.titre')} placeholder={tr('ea.ph.titre')} valeur={v.titre} onChange={poser('titre')} attrs={{ 'data-ea-champ': 'titre' }}/>
+        <Champ libelle={tr('ea.champ.marque')} placeholder={tr('ea.ph.marque')} valeur={v.marque} onChange={poser('marque')} attrs={{ 'data-ea-champ': 'marque' }}/>
+        <Champ libelle={tr('ea.champ.prixAchat')} placeholder="0" valeur={v.prixAchat} onChange={poser('prixAchat')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prixAchat' }}/>
+        <Champ libelle={tr('ea.champ.prix')} placeholder="0" valeur={v.prix} onChange={poser('prix')} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-champ': 'prix' }}/>
       </Groupe>
       <ChoixOu M={M} ou={ou} onChange={setOu} actif={ouverte}/>
-      <Groupe pied={tr('ea.marquerPied')}>
-        <Rangee titre={tr('ea.marquer')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non' }}/>
-      </Groupe>
+      <Groupe>
+        <Rangee titre={tr('ea.marquer')} sousTitre={tr('ea.marquerSous')} interrupteur={{ actif: marquer, onChange: basculerMarque }} attrs={{ 'data-ea-marquer': marquer ? 'oui' : 'non' }}/>
+      <Pourquoi>{tr('ea.marquerPied')}</Pourquoi></Groupe>
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
     </Feuille>
   );
@@ -334,15 +342,15 @@ function Creer({ M, ouverte, onFermer, onCree }) {
 
 // ── L'ARTICLE ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
-const ETAT_SITE = { 'a-publier': 'ea.site.aPublier', poste: 'ea.site.poste', 'en-ligne': 'ea.site.enLigne', 'a-confirmer': 'ea.site.aConfirmer' };
 const eur = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')} €`;
 function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false }) {
   const ordinateur = useOrdinateur();
   const [lienOuvert, setLienOuvert] = React.useState(false);
   const [lien, setLien] = React.useState('');
   const [dit, setDit] = React.useState('');           // le texte à copier à la main (copie impossible ici)
-  const [msg, setMsg] = React.useState(null);          // ce qu'un geste a fait, dit 3 s (Toast)
+  const [msg, setMsg] = React.useState(null);          // ce qu'un geste a fait, dit 5 s au-dessus du bouton du bas
   const dire = (t) => { if (t) setMsg({ id: Date.now() + Math.random(), message: t }); };
+  React.useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(null), 5000); return () => clearTimeout(t); }, [msg]);
   const [sites, setSites] = React.useState(undefined);     // undefined en cours · lecture (chaque site : null = pas su)
   const [ebayConf, setEbayConf] = React.useState(false);
   const [ebayEnvoi, setEbayEnvoi] = React.useState(false);
@@ -396,13 +404,6 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const props = sites ? propositionsAutresSites({ fiche: f, empreintesSites: lu.empreintes || {}, relies }) : [];
   const etats = etatsSitesFiche(f, { cle: etat.cle, vus: { vinted: etat.portesVinted.has(k), leboncoin: lu.leboncoin ? lu.leboncoin.ids : null, vestiaire: lu.vestiaire ? lu.vestiaire.ids : null, ebay: lu.ebay || null },
     aConfirmer: { vinted: aConfirmerVinted, leboncoin: props.some((x) => x.site === 'leboncoin'), vestiaire: props.some((x) => x.site === 'vestiaire') } });
-  const sousSite = (s) => {
-    const e = etats[s];
-    if (sites === undefined && s !== 'vinted' && e !== 'en-ligne') return tr('ea.site.lecture');
-    if (s === 'ebay' && e === 'poste') return tr('ea.site.ebayBrouillon');
-    if (e === 'poste' && s !== 'vinted' && sites && lu[s] === null) return tr('ea.site.pasSu');
-    return tr(ETAT_SITE[e]);
-  };
   const prixEnr = () => { const n = Number(String(prix).replace(',', '.').trim()); const v = Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined; if (v !== f.prix) modifier({ prix: v }); };
   const envoyerEbay = async () => {
     setEbayEnvoi(true);
@@ -412,53 +413,68 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     modifier({ ebay: { brouillonId: x.brouillonId, at: new Date().toISOString() } });
     dire(x.manque && x.manque.length ? tr('ea.ebay.preteManque', { l: x.manque.join(', ') }) : tr('ea.ebay.prete'));
   };
+  // (29 nov., en-attente-design, Julien : « l'affichage est moche et c'est pas clair ») La fiche se lit de haut en bas :
+  // la paire (photo, N° à écrire, titre, LE prochain geste) · une ligne par site (logo + état court) · les gestes en boutons ·
+  // le prix · la sortie. Les explications sont sous « Pourquoi ? ».
+  const etatSite = (s) => {
+    const e = etats[s];
+    if (sites === undefined && s !== 'vinted' && e !== 'en-ligne') return { v: tr('ea.site.lecture') };
+    if (s === 'ebay' && e === 'poste') return { v: tr('ea.site.ebayCourt') };
+    if (e === 'poste' && s !== 'vinted' && sites && lu[s] === null) return { v: tr('ea.site.posteCourt') + ', ' + tr('ea.site.pasSuCourt') };
+    if (e === 'poste') return { v: tr('ea.site.poste') };
+    if (e === 'en-ligne') return { v: tr('ea.site.enLigneCourt'), fort: true };
+    if (e === 'a-confirmer') return { p: tr('ea.site.aConfirmerCourt') };
+    return { v: tr('ea.site.aPublier') };
+  };
+  const geste = reconnue ? (r && PAR_COURT[r.par] ? tr(PAR_COURT[r.par]) : tr('ea.etat.reconnueCourt'))
+    : f.posteAt ? tr('ea.geste.lien') : tr('ea.geste.carton');
+  const ebayPret = !!(f.ebay && f.ebay.brouillonId);
   return (
-    <Feuille ouverte onFermer={onFermer} titre={f.titre || tr('ea.sansTitre')} detente="pleine" attrs={{ 'data-ea-article': f.numero }}
-      pied={reconnue ? null : f.posteAt
-        ? <Bouton variante="plein" large onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
-        : <Bouton variante="plein" large onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}>
-      <div className="ea-numero" data-ea-numero={f.numero}>
-        <Plaque numero={f.numero} grand/>
-        <p>{reconnue ? (r && PAR[r.par] ? tr(PAR[r.par], { n: f.numero }) : tr('ea.etat.reconnue', { n: f.numero })) : tr('ea.ecrisCarton')}</p>
-      </div>
-      {vignette ? <img src={vignette} alt="" className="ea-photo"/> : null}
+    <Feuille ouverte onFermer={onFermer} titre={tr('ea.fiche.titre')} detente="pleine" attrs={{ 'data-ea-article': f.numero }}
+      pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
+        ? <Bouton variante="plein" large icone={<Glyphe nom="link" taille={20}/>} onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
+        : <Bouton variante="plein" large icone={<Glyphe nom="check" taille={20}/>} onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}</>}>
+      <EnteteArticle photo={vignette ? <img src={vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
+        etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
       <Groupe titre={tr('ea.sites')} attrs={{ 'data-ea-sites': sites === undefined ? 'lecture' : '' }}>
-        {SITES_EA.map((s) => <Rangee key={s} titre={NOM_SITE[s]} sousTitre={sousSite(s)} icone={<LogoSite site={s} taille={20} nom={NOM_SITE[s]}/>} ton={etats[s] === 'a-confirmer' ? 'ambre' : 'neutre'}
-          attrs={{ 'data-ea-site': s, 'data-ea-site-etat': etats[s] }}/>)}
+        {SITES_EA.map((s) => { const x = etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
+          valeur={x.v || null} valeurForte={!!x.fort} pastille={x.p ? <Pastille ton="ambre">{x.p}</Pastille> : null}
+          attrs={{ 'data-ea-site': s, 'data-ea-site-etat': etats[s] }}/>; })}
       </Groupe>
-      {props.length ? <Groupe titre={tr('ea.ailleurs.titre')} pied={tr('ea.ailleurs.pied')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
+      {props.length ? <><Groupe titre={tr('ea.ailleurs.titreCourt')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
         {props.slice(0, 8).map((x) => <Rangee key={x.site + x.id} titre={(lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || tr('ea.ailleurs.annonce', { site: NOM_SITE[x.site], id: x.id })}
-          sousTitre={[NOM_SITE[x.site], x.distance <= 13 ? tr('ea.conf.photoProche') : tr('ea.ailleurs.ressemble')].join(' · ')} icone={<LogoSite site={x.site} taille={20}/>} ton="ambre" fin="chevron"
+          sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"
           onClick={() => { dire(x.site === 'leboncoin' ? relierLbc(x.id) : relierVc(x.id)); setTic((t) => t + 1); }} attrs={{ 'data-ea-ailleurs-oui': x.site + ':' + x.id }}/>)}
-      </Groupe> : null}
+      <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe></> : null}
       <Groupe titre={tr('ea.etapes')}>
-        <Rangee titre={tr('ea.etape.photos')} sousTitre={f.marquees ? tr('ea.etape.photosMarquees') : tr('ea.etape.photosSous')} fin="chevron" onClick={enregistrer} attrs={{ 'data-ea-enregistrer': '' }}/>
-        <Rangee titre={tr('ea.etape.copier')} sousTitre={texteReference(f.numero)} fin="chevron" onClick={copier} attrs={{ 'data-ea-copier': '' }}/>
-        {ordinateur ? <Rangee titre={tr('ea.etape.extension')} sousTitre={tr('ea.etape.extensionSous')} pied={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>}/> : null}
-        {ordinateur ? <Rangee titre={tr('ea.etape.vestiaire')} sousTitre={tr('ea.etape.vestiaireSous')} pied={<BoutonExtension action="publier" site="vestiaire" ids={[String(f.numero)]} attrs={{ 'data-ea-extension-vc': f.numero }}/>}/> : null}
-        <Rangee titre={f.ebay && f.ebay.brouillonId ? tr('ea.ebay.dejaPrete') : tr('ea.ebay.preparer')} sousTitre={f.prix ? tr('ea.ebay.sous', { prix: eur(f.prix), n: f.numero }) : tr('ea.ebay.sansPrix')}
-          fin={f.ebay && f.ebay.brouillonId ? null : 'chevron'} onClick={f.ebay && f.ebay.brouillonId ? undefined : () => { if (!f.prix) { dire(tr('ea.ebay.refus.prix')); return; } setEbayConf(true); }} attrs={{ 'data-ea-ebay': f.ebay && f.ebay.brouillonId ? 'prete' : '' }}/>
-      </Groupe>
-      {ebayConf ? <Groupe titre={tr('ea.ebay.confTitre')} pied={tr('ea.ebay.confPied')} attrs={{ 'data-ea-ebay-conf': '' }}>
-        <Rangee titre={ebayEnvoi ? tr('ea.ebay.envoi') : tr('ea.ebay.confirmer', { prix: eur(f.prix) })} fin={ebayEnvoi ? null : 'chevron'} onClick={ebayEnvoi ? undefined : envoyerEbay} attrs={{ 'data-ea-ebay-confirmer': String(f.prix) }}/>
-        <Rangee titre={tr('ea.ebay.annuler')} onClick={() => setEbayConf(false)} attrs={{ 'data-ea-ebay-annuler': '' }}/>
-      </Groupe> : null}
-      <Groupe titre={tr('ea.prix.titre')} pied={tr('ea.prix.pied')}>
+        <Actions elements={[
+          { cle: 'photos', icone: <Glyphe nom="save" taille={18}/>, libelle: tr('ea.act.photos'), onClick: enregistrer, attrs: { 'data-ea-enregistrer': '' } },
+          { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
+          ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
+            onClick: async () => { if (!f.prix) return tr('ea.ebay.refus.prix'); setEbayConf(true); return ''; }, attrs: { 'data-ea-ebay': '' } },
+        ]}/>
+        {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
+        {ordinateur ? <Rangee titre="Vestiaire Collective" icone={<LogoSite site="vestiaire" taille={22} nom="Vestiaire Collective"/>} fin={<BoutonExtension action="publier" site="vestiaire" ids={[String(f.numero)]} attrs={{ 'data-ea-extension-vc': f.numero }}/>} className="ea-ext"/> : null}
+      <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix')].join(' ')}</Pourquoi></Groupe>
+      {ebayConf ? <><Groupe titre={tr('ea.ebay.confTitre')} attrs={{ 'data-ea-ebay-conf': '' }}>
+        <Rangee icone={<Glyphe nom="send" taille={22}/>} titre={ebayEnvoi ? tr('ea.ebay.envoi') : tr('ea.ebay.confirmer', { prix: eur(f.prix) })} fin={ebayEnvoi ? null : 'chevron'} onClick={ebayEnvoi ? undefined : envoyerEbay} attrs={{ 'data-ea-ebay-confirmer': String(f.prix) }}/>
+        <Rangee icone={<Glyphe nom="close" taille={22}/>} titre={tr('ea.ebay.annuler')} onClick={() => setEbayConf(false)} attrs={{ 'data-ea-ebay-annuler': '' }}/>
+      <Pourquoi>{tr('ea.ebay.confPied')}</Pourquoi></Groupe></> : null}
+      {dit ? <pre className="ea-texte" data-ea-texte="">{dit}</pre> : null}
+      {lienOuvert && !reconnue ? <><Groupe titre={tr('ea.lienTitre')} pied={tr('ea.lienPiedCourt')} attrs={{ 'data-ea-lien': '' }}>
+        <Rangee icone={<Glyphe nom="link" taille={22}/>} titre={tr('ea.collerPressePapiers')} fin="chevron" onClick={async () => dire(await collerLien())} attrs={{ 'data-ea-coller': '' }}/>
+        <Champ libelle={tr('ea.lienChamp')} valeur={lien} onChange={(x) => setLien(typeof x === 'string' ? x : (x && x.target ? x.target.value : ''))} attrs={{ 'data-ea-lien-champ': '' }}/>
+        <Rangee icone={<Glyphe nom="check" taille={22}/>} titre={tr('ea.lienValider')} onClick={() => dire(appliquerLien(lien))} attrs={{ 'data-ea-lien-valider': '' }}/>
+        <Rangee icone={<Glyphe nom="close" taille={22}/>} titre={tr('ea.sansLien')} sousTitre={tr('ea.sansLienSousCourt')} onClick={() => setLienOuvert(false)} attrs={{ 'data-ea-sans-lien': '' }}/>
+      <Pourquoi>{tr('ea.lienPied')}</Pourquoi></Groupe></> : null}
+      <Groupe titre={tr('ea.prix.titre')} className="ea-champs">
         <Champ libelle={tr('ea.champ.prix')} valeur={prix} onChange={(x) => setPrix(typeof x === 'string' ? x : (x && x.target ? x.target.value : ''))} inputMode="decimal" suffixe="€" attrs={{ 'data-ea-prix': '', onBlur: prixEnr }}/>
       </Groupe>
-      {dit ? <pre className="ea-texte" data-ea-texte="">{dit}</pre> : null}
-      {lienOuvert && !reconnue ? <Groupe titre={tr('ea.lienTitre')} pied={tr('ea.lienPied')} attrs={{ 'data-ea-lien': '' }}>
-        <Rangee titre={tr('ea.collerPressePapiers')} fin="chevron" onClick={collerLien} attrs={{ 'data-ea-coller': '' }}/>
-        <Champ libelle={tr('ea.lienChamp')} valeur={lien} onChange={(x) => setLien(typeof x === 'string' ? x : (x && x.target ? x.target.value : ''))} attrs={{ 'data-ea-lien-champ': '' }}/>
-        <Rangee titre={tr('ea.lienValider')} onClick={() => dire(appliquerLien(lien))} attrs={{ 'data-ea-lien-valider': '' }}/>
-        <Rangee titre={tr('ea.sansLien')} sousTitre={tr('ea.sansLienSous')} onClick={() => setLienOuvert(false)} attrs={{ 'data-ea-sans-lien': '' }}/>
-      </Groupe> : null}
-      <Groupe>
-        {f.posteAt && !reconnue ? <Rangee titre={tr('ea.pasEncorePoste')} onClick={() => modifier({ posteAt: undefined, lien: undefined })} attrs={{ 'data-ea-depos': '' }}/> : null}
-        <Bouton variante="destructif" ton="ambre" confirmation={tr('ea.retirerConfirmer', { n: f.numero })} onClick={retirer} attrs={{ 'data-ea-retirer': f.numero }}>{tr('ea.retirer')}</Bouton>
-      </Groupe>
-      <p className="ea-note">{tr('ea.retirerNote')}</p>
-      {msg ? <Toast key={msg.id} message={msg.message} onFin={() => setMsg(null)}/> : null}
+      <div className="ea-bas">
+        {f.posteAt && !reconnue ? <Bouton variante="texte" icone={<Glyphe nom="undo" taille={18}/>} onClick={() => modifier({ posteAt: undefined, lien: undefined })} attrs={{ 'data-ea-depos': '' }}>{tr('ea.pasEncorePoste')}</Bouton> : null}
+        <Bouton variante="destructif" ton="ambre" icone={<Glyphe nom="archive" taille={18}/>} confirmation={tr('ea.retirerConfirmer', { n: f.numero })} onClick={retirer} attrs={{ 'data-ea-retirer': f.numero }}>{tr('ea.retirer')}</Bouton>
+      </div>
+      <Pourquoi>{tr('ea.ecrisCarton') + ' ' + tr('ea.retirerNote')}</Pourquoi>
     </Feuille>
   );
 }
