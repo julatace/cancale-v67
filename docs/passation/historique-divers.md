@@ -2564,3 +2564,4 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot en-attente, pour rester sous 60 Ko)
 - **29 nov. · Aujourd’hui léger** : N° à écrire en plaques ; Ma journée 1 964, Ventes 1 921 Ko. `2026-11-29-aujourdhui-leger.md`. Geste : aucun.
+- **29 nov. · Favoris 5.459.2** : « Tout arrêter » posé ⇒ « Reprendre et envoyer » sur la rangée. Geste : installer 5.459.2.
