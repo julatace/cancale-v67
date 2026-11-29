@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., ext. 5.464.0 — Julien : « je veux pouvoir republier sans risque fait ca bien ») docs/passation/2026-11-29-republier-sans-risque.md
+  { id: 'republier-sans-risque', date: '2026-11-29', titre: 'Republier : interrompue, elle se reprend', phrase: 'Extension 5.464.0 : rien perdu, rien en double.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (29 nov., ext. 5.463.0 `accepteroffre`) docs/passation/2026-11-29-messages-accepter-offre.md : Accepter depuis les messages, l'extension touche « Accepter » de Vinted et le vérifie.
   { id: 'messages-accepter-offre', date: '2026-11-29', titre: 'Accepter une offre depuis les messages', phrase: 'Un toucher : l’extension accepte sur Vinted et le vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   { id: 'factures-acheteur', date: '2026-11-29', titre: 'Envoyer la facture à côté de la vente', phrase: 'E-mail à l’acheteur prouvé, ou lien dans la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
