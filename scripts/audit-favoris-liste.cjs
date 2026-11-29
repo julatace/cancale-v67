@@ -268,7 +268,8 @@ const badge = (quoi, extra) => Object.assign({ from: 'vrm-badge', action: 'favor
     await f.envoyer(badge('apercu'), ONGLET);
     await f.ctx.poserToutArrete(true);
     const r = await f.envoyer(badge('lancer', { selection: [cochables[0]], reglages: PREFS, confirme: true, items: [] }), ONGLET);
-    dit(r && r.ok === false && sv.lancers.length === 0, '« Tout arrêter » posé ⇒ rien ne part', JSON.stringify(r).slice(0, 160));
+    // 5.459.3 (Julien : « pour les favoris on envoie juste des messages ») : SON « Confirmer l'envoi » lève un « Tout arrêter » posé AVANT.
+    dit(r && r.ok === true && sv.lancers.length === 1 && !(f.store.vrmToutArrete && f.store.vrmToutArrete.on === true), '« Tout arrêter » posé AVANT : son « Confirmer l’envoi » le lève et l’envoi part', JSON.stringify({ r: r && r.ok, lancers: sv.lancers.length, ta: f.store.vrmToutArrete }).slice(0, 200));
   }
   // ── B5 : Julien, 17 nov. : « Arrêté : Vinted demande une vérification » — la MÊME file reprend sur SON toucher ──
   console.log('\nB5. Vérification de Vinted : pause, puis « Reprendre » seulement vérification faite');

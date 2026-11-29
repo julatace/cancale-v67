@@ -333,9 +333,11 @@ async function principal() {
     await f.ctx.poserToutArrete(true);
     await f.ctx.tickFavorisCarte();
     const st = await etatCarte(f);
-    dit(f.j.vinted.length === 0 && st && st.attente === 'tout_arrete', '« Tout arrêter » posé : rien ne part, c’est dit', JSON.stringify({ v: f.j.vinted.length, attente: st && st.attente }));
+    // 5.459.3 (Julien : « pour les favoris on envoie juste des messages ») : touché pendant ⇒ rien ne part et la file S'ARRÊTE (fin « arret »).
+    dit(f.j.vinted.length === 0 && st && st.actif === false && st.fin && st.fin.raison === 'arret', '« Tout arrêter » posé : rien ne part, la file s’arrête (c’est dit)', JSON.stringify({ v: f.j.vinted.length, actif: st && st.actif, fin: st && st.fin }));
     const relance = await carte(f, 'lancer', { selection: a.selection, reglages: a.reglages, confirme: true });
-    dit(relance && relance.ok === false, 'et rien ne se relance tant que « Tout arrêter » est posé', JSON.stringify(relance));
+    // … et SON nouveau « Confirmer l'envoi » lève l'arrêt : l'envoi repart (rien ne repart TOUT SEUL : il faut son toucher).
+    dit(relance && relance.ok === true && !(f.store.vrmToutArrete && f.store.vrmToutArrete.on === true), 'son nouveau « Confirmer l’envoi » lève « Tout arrêter » et relance (jamais tout seul)', JSON.stringify(relance).slice(0, 200));
   });
   await essai('C7', async () => {
     const f = monter({ vinted: (e) => (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin) ? { status: 403, body: { message: 'Please complete the captcha', code: 106 } } : { status: 404, body: {} }) });
