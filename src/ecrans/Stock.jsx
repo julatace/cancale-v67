@@ -31,7 +31,7 @@ import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
 import { remettreCase, resteAuStock, etatCase } from '../stockSortie.js';
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
-import { pointureArticle } from '../idees29/pointures.js';   // (29 nov., idees-29) le Stock par pointure
+import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
 import { LIGNE_INVENTAIRE, indexerAttendu } from '../inventaire.js';
 import InventaireTournant from '../InventaireTournant.jsx';   // (14 nov., lot 129) 10 N° par jour à vérifier
 import { CLE_TOURNANT } from '../inventaireTournant.js';

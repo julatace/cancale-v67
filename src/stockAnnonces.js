@@ -30,7 +30,7 @@
 //    partie ou état non dit ⇒ nommé, « au moins ».
 
 import { etatAnnonceVcBrut, numVcAnnonce, vcVenteAnnulee } from '../api/_lib/vestiaire-regle.js';
-import { pointureLue } from './idees29/pointures.js';   // (29 nov., idees-29) la pointure LUE d'un champ (jamais du titre) : affichage et filtre seulement
+import { pointureLue } from './idees29/tailles.js';   // (29 nov., idees-29) la pointure LUE d'un champ (jamais du titre) : affichage et filtre seulement
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {

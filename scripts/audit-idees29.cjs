@@ -6,7 +6,7 @@
 // EXÉCUTE les modules purs :
 //   M  la calculette du prix mini (src/idees29/prixMiniCalcul.js) : payé + frais connus + SA marge, à l'euro du
 //      dessus ; prix payé inconnu ⇒ AUCUN montant ; jamais montrée quand un prix mini existe (jamais écrasé) ;
-//   P  le Stock par pointure (src/idees29/pointures.js) : la pointure d'un CHAMP, jamais du titre ; « inconnue »
+//   P  le Stock par pointure (src/idees29/tailles.js) : la pointure d'un CHAMP, jamais du titre ; « inconnue »
 //      groupée et dite ; l'ordre des pointures ; le filtre ;
 //   S  la pointure portée par `annoncesActuelles` (src/stockAnnonces.js) depuis le champ `size` de l'annonce ;
 //   F  « sans photo » dans Compléter (src/completer/regles.js + src/idees29/photosFiches.js) : seulement quand c'est SU,
@@ -21,7 +21,7 @@ const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..');
 const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8');
 
-const CALC = 'src/idees29/prixMiniCalcul.js', PT = 'src/idees29/pointures.js', PH = 'src/idees29/photosFiches.js', REG = 'src/completer/regles.js';
+const CALC = 'src/idees29/prixMiniCalcul.js', PT = 'src/idees29/tailles.js', PH = 'src/idees29/photosFiches.js', REG = 'src/completer/regles.js';
 const MUTS = {
   'achat-devine': [CALC, "if (!centsOk(achatCents)) return { ok: false, raison: 'achat' };", 'if (!centsOk(achatCents)) achatCents = 0;'],
   'mini-ecrase': [CALC, 'return !!peutPoser && (miniCents == null);', 'return !!peutPoser;'],

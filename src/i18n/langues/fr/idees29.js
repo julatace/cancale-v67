@@ -1,10 +1,10 @@
-// fr · les trois idées du 29 nov. (lot idees-29) : calculette du prix mini, Stock par pointure, « sans photo » dans Compléter — récit : docs/passation/2026-11-29-idees.md. Source : le français.
+// fr · les trois idées du 29 nov. (lot idees-29) : calculette du prix mini, Stock par taille, « sans photo » dans Compléter — récit : docs/passation/2026-11-29-idees.md. Source : le français.
 export default {
-  "i29.pt.libelle": "Filtrer par pointure",
+  "i29.pt.libelle": "Filtrer par taille",
   "i29.pt.toutes": "Toutes",
   "i29.pt.inconnue": "Inconnue",
   "i29.pt.groupe": "En {t} · {n}",
-  "i29.pt.groupeInconnue": "Pointure inconnue · {n}",
+  "i29.pt.groupeInconnue": "Taille inconnue · {n}",
   "i29.pt.inconnueNote": "Aucune taille dans les données de ces articles : elle n’est jamais devinée du titre.",
   "i29.mini.pct": "+{v} %",
   "i29.mini.eur": "+{v} €",

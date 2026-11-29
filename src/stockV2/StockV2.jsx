@@ -39,7 +39,7 @@ import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 n
 import './stock-v2.css';
 import './meubles.css';
 import './pont.css';
-import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/pointures.js';   // (29 nov., idees-29) « J'ai quoi en 42 ? »
+import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';   // (29 nov., idees-29) « J'ai quoi en 42 ? »
 import '../idees29/idees29.css';
 import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 
@@ -448,8 +448,8 @@ export default function StockV2({ s }) {
   const [max, setMax] = React.useState(PAR_PAGE);
   // (29 nov., idees-29) LE STOCK PAR POINTURE (vue Articles) : une puce par pointure LUE d'un champ, son nombre ; un toucher
   // montre toutes les paires de cette pointure (rangées ou pas). Le choix est une commodité de cet appareil.
-  const [pointure, setPointureEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_pointure') || ''; } catch (_) { return ''; } });
-  const setPointure = (v) => { setPointureEtat(v); try { localStorage.setItem('vrm_stock_pointure', v); } catch (_) {} };
+  const [pointure, setPointureEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_taille') || ''; } catch (_) { return ''; } });
+  const setPointure = (v) => { setPointureEtat(v); try { localStorage.setItem('vrm_stock_taille', v); } catch (_) {} };
   const aRangerCles = s.aRanger.map(s.cleDe).filter(Boolean);
   const lancer = (cles, deplacer = false) => { if (cles.length) { fermerLigne(); setSeance({ cles, deplacer, id: Date.now() }); setSeanceOuverte(true); } };
   const rangerA = (k) => lancer([k, ...aRangerCles.filter((x) => x !== k)]);
