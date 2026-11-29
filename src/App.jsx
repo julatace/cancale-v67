@@ -31408,7 +31408,31 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   // et ne montrait même pas la vente touchée. Leboncoin, Vestiaire, eBay : leur écran, comme avant.
   const ficheToutes = (l) => (l.site === 'vinted' && l.id ? attrsFicheLigne({ contexte: 'vente', site: 'vinted', tx: l.id, cle: l.cle, photo: typeof l.photo === 'string' ? l.photo : '', titre: l.titre || '', prix: prix(l), sous: l.etat ? motEtatVente(l.etat) : '' }) : {});
   // Toucher une vente : SA fiche (Vinted), sinon l'écran de son site — le même chemin au téléphone et à l'ordinateur.
-  const ouvrirToutes = (l) => { const a = ficheToutes(l); if (a['data-fiche-ligne']) { const el = document.createElement('div'); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); const x = lireLigne(el); if (x) ouvrirLigne(x); return; } onOuvrir(l); };
+  // (29 nov., finitions-29 — bug mesuré) Toucher une vente eBay de « Toutes » menait à `ebay_ventes` ⇒ Ventes (l'écran
+  // « Commandes » d'eBay est Ventes natif depuis le 20 nov.) : rien ne s'ouvrait, le toucher était sans effet. Elle ouvre
+  // maintenant SA fiche ici : ce qui a été lu (compte, état), Vendu · Pour toi (l'argent REÇU, `montantRecuEbay`, §5),
+  // « Ouvrir la commande sur eBay » et « La fiche de l'article » (son N°). Aucune règle neuve : les mêmes que la fiche d'À envoyer.
+  const [venteEbay, setVenteEbay] = React.useState(null);
+  const ouvrirToutes = (l) => { const a = ficheToutes(l); if (a['data-fiche-ligne']) { const el = document.createElement('div'); for (const [k, v] of Object.entries(a)) el.setAttribute(k, v); const x = lireLigne(el); if (x) ouvrirLigne(x); return; }
+    if (l && l.site === 'ebay' && l.ordre) { setVenteEbay(l); return; } onOuvrir(l); };
+  const feuilleEbay = venteEbay ? (() => {
+    const l = venteEbay; let recu = null; try { recu = montantRecuEbay(l.ordre); } catch (_) { recu = null; }
+    const pourToi = recu && Number.isFinite(recu.eur) ? montant(recu.eur) : '—';
+    let lien = ''; try { lien = lienCommandeMarche(marcheEbayDeRef(l.compteRef), l.id) || ''; } catch (_) { lien = ''; }
+    return (
+      <Natif.Feuille ouverte titre={l.titre || ''} onFermer={() => setVenteEbay(null)} attrs={{ 'data-toutes-fiche-ebay': l.id }}>
+        <Natif.Groupe>
+          <Natif.Rangee titre={l.compte || 'eBay'} sousTitre={[NOM.ebay || 'eBay', l.etat ? motEtatVente(l.etat) : '', l.num ? 'N° ' + l.num : ''].filter(Boolean).join(' · ')}/>
+          <Natif.Rangee titre={tr('vv.fiche.vendu')} valeur={prix(l) || '—'} attrs={{ 'data-toutes-vendu': prix(l) || '' }}/>
+          <Natif.Rangee titre={tr('vv.fiche.pourToi')} valeur={pourToi} valeurForte attrs={{ 'data-toutes-pour-toi': recu && Number.isFinite(recu.eur) ? String(recu.eur) : '' }}/>
+        </Natif.Groupe>
+        <Natif.Groupe>
+          {lien ? <Natif.Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={lien} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
+          {l.num ? <Natif.Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => { setVenteEbay(null); try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(l.num) })); } catch (_) {} }} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}
+        </Natif.Groupe>
+      </Natif.Feuille>
+    );
+  })() : null;
   // (21 nov., ventes-lisibles) L'ACHAT de chaque vente (Relier, prix d'achat), toutes plateformes : les règles de la section des
   // colis de Ventes (`RELIER_VENTES.de`, src/App.jsx Comptabilite) — Vinted par SON n° de transaction, les autres par leur identité.
   const achatToutes = (l) => (l && l.id != null && RELIER_VENTES.de ? RELIER_VENTES.de(l) : null);
@@ -31440,6 +31464,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
           onImprimer={(ls) => { try { window.dispatchEvent(new CustomEvent('vrm:imprimer-choix', { detail: { tx: ls.filter((l) => l.site === 'vinted').map((l) => String(l.id)) } })); } catch (_) {} }}
           onOuvrir={ouvrirToutes}/>
         <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
+        {feuilleEbay}
       </div>
     );
   }
@@ -31492,6 +31517,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
       )}
       {/* (9 nov., Solo par plateforme) Les ventes Leboncoin / eBay / Vestiaire des comptes d'achat, en aperçu. */}
       <VentesAutresHorsPlan lignes={lignesHorsPlan.map((l) => ({ cle: l.cle, site: l.site, compteId: l.hp, compte: l.compte, titre: l.titre, prix: prix(l), aEnvoyer: geste(l) }))} onPro={onPro}/>
+      {feuilleEbay}
     </div>
   );
 }
