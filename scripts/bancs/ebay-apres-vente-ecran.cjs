@@ -14,7 +14,7 @@
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || process.env.PORT) || 6801;
 const auj = new Date();
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_test', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
@@ -123,6 +123,10 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         const tt = await pg.$eval('.vrm-ebay-tasks', (e) => e.innerText);
         dit(/Paire à expédier test/.test(tt) && !/mal désigné|agent eBay est arrêté/i.test(tt), 'Tâches à traiter : la tâche lue s’affiche, aucun refus', tt.replace(/\s+/g, ' ').slice(0, 160));
         if (process.env.SHOT) await pg.screenshot({ path: path.join(process.env.SHOT, 'traiter-' + vp.width + '.png'), fullPage: true });
+        // (29 nov., finitions-29 — vu en capture) UN grand titre « Ventes » : à 1512, la tête de l'écran eBay le réécrivait sous
+        // celui de la coque, la date entre les deux.
+        const titres = await pg.$$eval('h1', (l) => l.filter((e) => e.getClientRects().length && /^Ventes$/.test(e.textContent.trim())).length);
+        dit(titres === 1, 'un seul grand titre « Ventes » sur À traiter (jamais deux)', String(titres));
         const ret = await pg.$eval('[data-ebay-retour="5000123"]', (e) => e.innerText);
         dit(/acheteur_a/.test(ret) && /80,00\s*€/.test(ret) && /taille/.test(ret), 'le retour nomme l’acheteur, le motif et le montant à rembourser', ret.replace(/\s+/g, ' ').slice(0, 160));
         // Annuler dans la confirmation : rien ne part.
@@ -167,7 +171,11 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await sousOnglet(pg, 'Achats');
         // (29 octobre) Les achats GAGNÉS sont repliés sous la recherche eBay :
         // on les ouvre comme lui (ils ne sont lus qu'à l'ouverture).
-        await pg.click('[data-ebay-achats-gagnes] > summary', { timeout: 8000 });
+        // (29 nov., finitions-29) Depuis le 20 nov. (« même squelette », App.jsx `sec==='achats'`), Achats · eBay montre les
+        // achats gagnés DIRECTEMENT sous « En route » (`data-achats-site="ebay"`) : plus de repli à ouvrir. Le repli d'avant
+        // n'existe plus que dans « Plus › eBay » (recherches), sans les achats (`sansGagnes`). S'il revenait, on l'ouvre.
+        await pg.waitForSelector('[data-achats-site="ebay"], [data-ebay-achats-gagnes] > summary', { timeout: 12000 });
+        if (await pg.$('[data-ebay-achats-gagnes] > summary')) await pg.click('[data-ebay-achats-gagnes] > summary', { timeout: 8000 });
         await pg.waitForSelector('[data-ebay-achat="4001"]', { timeout: 10000 });
         dit(/42,00\s*€/.test(await pg.$eval('[data-ebay-achat="4001"]', (e) => e.innerText)), 'achats eBay listés, avec leur prix');
         dit(await pg.$eval('[data-ebay-achat="4001"]', (e) => e.classList.contains('vrm-buy-row')), 'un achat eBay a la même ligne qu’un achat Vinted (vrm-buy-row)');

@@ -35,12 +35,14 @@ const MUTATIONS = [
   ['src/journalNotifs.js', "  if (!Array.isArray(ix)) return null;", "  if (!Array.isArray(ix)) return 0;", 'C : journal d’avant ⇒ 0 inventé'],
   ['api/_lib/journal-notifs.js', "entrees: garde, ix: indexJournal(garde),", "entrees: garde,", 'S : le serveur ne range plus l’index'],
   ['src/App.jsx', "badges={badgesNav} nonLus={nMessagesPastille}", "badges={badgesNav} nonLus={msgNonLus}", 'M : la bulle du haut redit la part Vinted seule'],
+  ['src/CentreNotifs.jsx', "const nonLues = rep.cloche != null ? rep.cloche : nonLuesToutes;", "const nonLues = nonLuesToutes;", 'F : la feuille redit le total, pas le nombre de la pastille'],
+  ['src/journalNotifs.js', "    if (Number(minute) < borne) { anciennes++; continue; }\n", "    if (Number(minute) < borne) continue;\n", 'F : les plus anciennes disparaissent de la feuille (cachées)'],
 ];
 function prouver() {
   let rouges = 0;
   for (const [f, a, b, quoi] of MUTATIONS) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pastilles-mut-'));
-    for (const d of ['src/journalNotifs.js', 'src/App.jsx', 'api/_lib']) fs.cpSync(path.join(RACINE, d), path.join(tmp, d), { recursive: true });
+    for (const d of ['src/journalNotifs.js', 'src/App.jsx', 'src/CentreNotifs.jsx', 'api/_lib']) fs.cpSync(path.join(RACINE, d), path.join(tmp, d), { recursive: true });
     // Les imports de src/journalNotifs.js (api/_lib/notif-belle.js) suivent ; le reste de src n'est lu qu'en texte.
     try { fs.symlinkSync(path.join(RACINE, 'node_modules'), path.join(tmp, 'node_modules')); } catch (_) {}
     try { fs.symlinkSync(path.join(RACINE, 'package.json'), path.join(tmp, 'package.json')); } catch (_) {}
@@ -104,6 +106,19 @@ function prouver() {
   dit(/const nMessagesPastille=typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(app), 'M3 UNE source : `pastilleMessages` (non lues de l’écran + eBay), sinon les non lues Vinted');
   const cpt = /const compterNonLuesNotifs = async \(\) => \{[\s\S]*?\n\};/.exec(app);
   dit(!!cpt && /ix:data->ix/.test(cpt[0]) && /nombreNonLuesCloche\(j\.ligne\.ix, lu\)/.test(cpt[0]) && !/entrees/.test(cpt[0]), 'B1 la cloche lit l’index projeté (jamais la liste) et le compte par la règle');
+
+  // ── F. la FEUILLE de la cloche (29 nov., finitions-29 — §5 : un seul nombre par notion) ──
+  // Son en-tête dit le nombre de la PASTILLE (même règle, même index) ; le reste des non lues est rangé dessous, rien de caché.
+  const R = J.repartitionNonLues;
+  const r0 = typeof R === 'function' ? R(ix, { luJusqua: 0, lus: [] }, { maintenant: MAINTENANT }) : null;
+  dit(!!r0 && r0.cloche === f(ix, { luJusqua: 0, lus: [] }, { maintenant: MAINTENANT }), 'F1 la feuille compte le MÊME nombre que la pastille (3)', r0);
+  dit(!!r0 && r0.ailleurs.messages === 3 && r0.ailleurs.ventes === 2 && r0.ailleurs.achats === 2 && r0.anciennes === 1
+    && r0.cloche + r0.ailleurs.messages + r0.ailleurs.ventes + r0.ailleurs.achats + r0.anciennes === ix.length, 'F2 rien de caché : 3 + Messages 3 + Ventes 2 + Achats 2 + plus de 7 j 1 = les 11 non lues', r0);
+  dit(typeof R === 'function' && R(undefined, {}, { maintenant: MAINTENANT }).cloche === null, 'F3 journal d’avant (pas d’index) ⇒ pas de répartition (la feuille dit l’ancien total, comme la pastille)');
+  const cn = sansCommentaires(lire('src/CentreNotifs.jsx'));
+  dit(/repartitionNonLues\(ix, lu\)/.test(cn) && /const nonLues = rep\.cloche != null \? rep\.cloche : nonLuesToutes;/.test(cn) && /data-centre-cloche=\{String\(nonLues\)\}/.test(cn) && !/data-centre-compte=\{nonLues\}/.test(cn),
+    'F4 la feuille (téléphone et ordinateur) écrit en tête le nombre de la pastille, plus le total des non lues');
+  dit(/r\.journal && Array\.isArray\(r\.journal\.ix\)/.test(cn), 'F5 la feuille lit l’index que le serveur range (le même que la pastille)');
 
   console.log(`\n${ko ? '❌' : '✅'} audit-pastilles-menu : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
