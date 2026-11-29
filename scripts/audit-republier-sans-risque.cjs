@@ -187,7 +187,7 @@ async function auditer() {
   { const m = monde0();
     const f1 = monter(m, { nom: 'f1', page: (e) => (e === 'publier' ? { ok: true, rep: { status: 403, ok: false, json: {} } } : undefined) });
     const r1 = await recreer(f1);
-    const l = await f1.ctx.repubsAFinir(UID);
+    const l = f1.ctx.repubsAFinir ? await f1.ctx.repubsAFinir(UID) : null;
     dit(r1 && n(m, 'publier') === 1 && m.store.vrmPauseVinted && Array.isArray(l) && l.length === 1 && l[0].cachee === true && l[0].derniere === 'supprimee', 'F1 — 403 sur « Ajouter » ⇒ pause de Vinted posée, la paire cachée listée dans « À finir »', JSON.stringify({ r1: r1 && (r1.etape || r1.code), l })); }
 
   // T1 — l'onglet de travail ne s'ouvre plus sur l'ancienne (après le brouillon) : « à finir », et Reprendre finit.
@@ -247,7 +247,8 @@ const MUTATIONS = [
   ['envoi-pas-note', "  if (!(await noterEnvoi(uid, id, 'brouillon'))) {", "  if (false) {"],
   ['intacte-dite-faite', "  const intacte = (cause) => (c.dejaSupprimee ? marquer('a-refaire', { cause, envoi: null }) : marquer('fait', { cause, intacte: true, envoi: null }));", "  const intacte = (cause) => marquer('fait', { cause });"],
   ['nouvelle-sans-blocage', "    if (ev.bloque && msg.dupliquer !== true) {", "    if (false) {"],
-  ['reprise-double', "    if (_reprisesEnVol.has(cle)) {", "    if (false) {"],
+  // Deux défenses contre le double toucher : le verrou de la reprise ET le coffre relu dans la file — les deux retirées ⇒ rouge.
+  ['reprise-double', "    if (_reprisesEnVol.has(cle)) {", "    if (false) {", "    if (e0.etat === 'en-ligne' || e0.etat === 'brouillon' || e0.etat === 'finie') { noterDiag('reprise_deja_faite');", "    if (false) { noterDiag('reprise_deja_faite');"],
   ['coffre-relu-avant-file', "    const lu = await lireCoffreFrais(uid, id);", "    const lu = { vb: vb0, sauve: {} };"],
   ['journal-local-ignore', "function vbAvecJournal(vb, jl) {\n  if (!vb || typeof vb !== 'object') return vb || null;", "function vbAvecJournal(vb, jl) {\n  return vb || null;"],
   ['arret-avant-supp-fait', "{ await marquer('brouillon-range', { draftId, supprime: false, cause: 'suppression-pas-partie', envoi: null });", "{ await marquer('fait', { draftId, supprime: false, cause: 'suppression-pas-partie' });"],
@@ -262,9 +263,11 @@ function prouver() {
     try { fs.writeFileSync(avant, cp.execSync(`git show ${ref}:vinted-sync-extension/background.js`, { cwd: RACINE, maxBuffer: 64 << 20 })); const s = lancerSur(avant); console.log(`${s !== 0 ? '✅' : '❌'} ${ref} ⇒ ${s !== 0 ? 'rouge' : 'VERT (le contrôle ne prouve rien)'}`); if (s === 0) bien = false; } catch (e) { console.log(`⚠️ ${ref} illisible : ${e.message}`); }
   }
   const src = fs.readFileSync(BG, 'utf8');
-  for (const [nom, de, vers] of MUTATIONS) {
-    if (!src.includes(de)) { console.log(`❌ mutation ${nom} : motif introuvable`); bien = false; continue; }
-    const p = path.join(tmp, nom + '.js'); fs.writeFileSync(p, src.replace(de, vers));
+  for (const [nom, ...paires] of MUTATIONS) {
+    let mut = src, manque = false;
+    for (let k = 0; k < paires.length; k += 2) { if (!mut.includes(paires[k])) { manque = true; break; } mut = mut.replace(paires[k], paires[k + 1]); }
+    if (manque) { console.log(`❌ mutation ${nom} : motif introuvable`); bien = false; continue; }
+    const p = path.join(tmp, nom + '.js'); fs.writeFileSync(p, mut);
     const s = lancerSur(p); console.log(`${s !== 0 ? '✅' : '❌'} mutation ${nom} ⇒ ${s !== 0 ? 'rouge' : 'VERT'}`); if (s === 0) bien = false;
   }
   process.exit(bien ? 0 : 1);
