@@ -51,7 +51,7 @@ import { etatEnLigneLbc, lectureCompleteLbc, idCompteLbcPur } from '../enLigneLb
 import { suivreReceptionLeboncoin } from '../rafraichissementLeboncoin.js';
 import { STYLE_FLOU } from '../flouCompte.js';
 import { TeteGroupeCompte, useDepliesComptes } from '../GroupesComptes.jsx';
-import { useEssentiel, useEcranMontre } from '../AttenteEcran.jsx';
+import { useEssentiel, useEcranMontre, useLectureEcran } from '../AttenteEcran.jsx';
 import { SqLignes } from '../Squelette.jsx';
 import { usePreparation, useEnPreparation } from '../preparations.js';
 import { souvenir, retenir } from '../memoireEcrans.js';
@@ -14355,6 +14355,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEssentiel(litAchats ? 'achats' : null, repondu(buys));
   useEssentiel(litAnnonces ? 'annonces' : null, repondu(listings));
   useEssentiel((curSub==='messages'||curSub==='journee') ? 'messages' : null, repondu(convs));
+  // (29 nov., vitesse-4) Ma journée EN LECTURE (des comptes, aucune liste encore : `loading` de Ma journée, la même règle) :
+  // derrière sa copie, l'écran vrai ne prend pas sa place dans cet état (src/AttenteEcran.jsx, `useLectureEcran`).
+  const chargementJournee = curSub==='journee' && accounts.length>0 && sales.items===null && buys.items===null && listings.items===null && convs.items===null;
+  // « À faire » pas encore rangé par la coque (`alertesLues`) : ses lignes de chargement — la copie reste aussi (la section
+  // vient d'un morceau chargé à part : sa place peut manquer à l'instant où l'écran se croit rempli).
+  useLectureEcran(chargementJournee || (curSub==='journee' && !alertesLues));
   // Colis : les bordereaux (captés et reçus par e-mail) lus, ou leur lecture ratée.
   useEssentiel(curSub==='bordereaux' ? 'bordereaux' : null, ((labelsPrets && (emailBords !== null || emailBordsKO)) || (accountsReady && !accounts.length) || baseKO) ? true : undefined);
   // (6 nov.) Les chiffres que CET écran publie (§11) : tant qu'il les prépare, une carte
@@ -22649,13 +22655,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // mois et son `useEssentiel`) continuent seuls. La carte dépend de `liveStats` et de `premierJour` : s'ils
   // changent, l'arbre est recalculé. Dès que l'écran se MONTRE, il est recalculé avec les données du moment —
   // aucun chiffre ne se montre plus vieux que maintenant ; rien d'autre ne change (lectures, publications, règles).
+  // (29 nov., vitesse-4) …ni quand « À faire » est rangé (`alertesLues`) ou que Ma journée sort de sa lecture
+  // (`chargementJournee`) : sinon, cachée derrière sa copie, elle gardait ses lignes de chargement et l'écran vrai ne se
+  // concluait « peint » qu'au plafond (6 s après ses données ; mesuré au banc iphone-rapide, 1512, chaud).
   const ecranMontre = useEcranMontre();
   const gelJournee = useRef(null);
   const journeeGelee = (calculer) => {
     const g = gelJournee.current;
-    if (!ecranMontre && g && g.liveStats === liveStats && g.premierJour === premierJourProp) return g.el;
+    if (!ecranMontre && g && g.liveStats === liveStats && g.premierJour === premierJourProp && g.alertesLues === alertesLues && g.chargement === chargementJournee) return g.el;
     const el = calculer();
-    gelJournee.current = ecranMontre ? null : { el, liveStats, premierJour: premierJourProp };
+    gelJournee.current = ecranMontre ? null : { el, liveStats, premierJour: premierJourProp, alertesLues, chargement: chargementJournee };
     return el;
   };
   const sourcesBilan=[
