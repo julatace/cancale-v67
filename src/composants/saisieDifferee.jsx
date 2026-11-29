@@ -26,11 +26,14 @@ export function texteMontre({ tape, valeur, enCours }) { return enCours && tape 
 // Un écran LÉGER (son rendu tient sous `SEUIL_LOURD_MS`) reçoit la lettre tout de suite, comme avant (synchrone : rien ne
 // change pour lui) ; dès qu'un rendu dépasse le seuil, ce champ passe en transition pour la suite de sa vie.
 export const SEUIL_LOURD_MS = 50;
-export function useSaisieDifferee(valeur, onChange) {
+// (28 nov., vitesse-2) `lourd` : l'écran est CONNU lourd (le corps de `Comptabilite` : Achats, la liste des ventes Vinted) —
+// la 1re lettre part aussi en transition. Mesuré (banc iphone-rapide, 1512 ×4, Achats) : la 1re lettre, rendue de façon
+// synchrone pour mesurer l'écran, occupait le fil 1,2 à 1,5 s avant d'être peinte.
+export function useSaisieDifferee(valeur, onChange, { lourd: lourdConnu = false } = {}) {
   const [tape, poserTape] = React.useState(null);
   const [enCours, demarrer] = React.useTransition();
   const dernier = React.useRef(onChange); dernier.current = onChange;
-  const lourd = React.useRef(false);
+  const lourd = React.useRef(!!lourdConnu);
   const envoyer = React.useCallback((v) => {
     const s = chaine(v);
     const f = dernier.current;
@@ -49,7 +52,7 @@ export function useSaisieDifferee(valeur, onChange) {
 
 // Le même `<input>` (mêmes attributs, même dessin) dont la valeur part à l'écran dans une transition.
 //   <InputDiffere value={q} onValeur={setQ} type="search" … />
-export function InputDiffere({ value, onValeur, ...props }) {
-  const [texte, envoyer] = useSaisieDifferee(value, onValeur);
+export function InputDiffere({ value, onValeur, lourd = false, ...props }) {
+  const [texte, envoyer] = useSaisieDifferee(value, onValeur, { lourd });
   return <input {...props} value={texte} onChange={(e) => envoyer(e.target.value)}/>;
 }

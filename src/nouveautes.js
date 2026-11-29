@@ -30,6 +30,12 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., vitesse-2) docs/passation/2026-11-28-vitesse-2.md : ventes de la coque posées sans attendre dressings et boîtes.
+  { id: 'vitesse-2', date: '2026-11-29', titre: 'Aujourd’hui s’ouvre plus vite au retour', phrase: 'Les ventes n’attendent plus les annonces ; chaque lettre tapée s’affiche aussitôt.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (28 nov., boutons-donnees) Ventes tient dans la largeur ; Aujourd'hui = bouton Imprimer ; cartons à (re)numéroter rangée par rangée.
+  { id: 'boutons-donnees', date: '2026-11-28', titre: 'Cartons à numéroter, un par un', phrase: 'Écris le N° montré, touche « C’est fait » : la carte se vide.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (28 nov., relier-annonces-bug) « Relier un achat » du ⋯ d'Annonces : une feuille, sur CETTE annonce, et retour à Annonces.
+  { id: 'relier-annonces-bug', date: '2026-11-28', titre: 'Relier un achat depuis Annonces réparé', phrase: 'La feuille s’ouvre sur cette annonce, Leboncoin compris, puis revient.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28 nov., ext. 5.459.1 — « un envoi ne peut pas échouer », « un vrai agent autonome ») docs/passation/2026-11-28-favoris-urgent.md
   { id: 'favoris-envoi-direct', date: '2026-11-28', titre: 'Favoris : Envoyer part, toujours', phrase: 'Extension 5.459.1 : refus dit sur la rangée, la liste reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
   { id: 'favoris-agent', date: '2026-11-28', titre: 'Favoris : l’agent qui envoie seul', phrase: 'Un interrupteur par compte, ligne en direct et journal.', tab: 'extension', pour: 'tous', mode: 'tous' },

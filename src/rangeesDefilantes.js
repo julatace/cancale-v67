@@ -42,6 +42,50 @@ function toutJuger() {
   }), 300);
 }
 
+// (28 nov., vitesse-2) Plus de relecture de TOUTES les rangées à chaque changement de la page. Mesuré (profil du
+// défilement d'Annonces, 390 ×4) : le MutationObserver sur tout <body> relançait `toutJuger` — un querySelectorAll et la
+// mesure de chaque rangée de l'écran — toutes les 300 ms tant que des rangées se posaient (0,3 s). Maintenant on ne
+// juge QUE les rangées touchées : une rangée ajoutée (ou contenue dans ce qui est ajouté), une rangée dont le contenu
+// change, une rangée dont la boîte change de taille (ResizeObserver), les rangées d'un écran gardé qui se montre de
+// nouveau (`data-ecran-cache` retiré). Même mesure, même marque, même délai ; un `resize` relit tout, comme avant.
+const sales = new Set();
+let salePrevu = false;
+function jugerSales() {
+  salePrevu = false;
+  try {
+    const els = [];
+    for (const el of sales) { if (el.isConnected && !el.closest('[data-ecran-cache]')) els.push(el); }
+    sales.clear();
+    const suites = els.map(mesurer);
+    els.forEach((el, i) => marquer(el, suites[i]));
+  } catch (_) { sales.clear(); }
+}
+let taille = null;
+const vues = new WeakSet();
+function salir(el) {
+  if (!el) return;
+  if (taille && !vues.has(el)) { vues.add(el); try { taille.observe(el); } catch (_) {} }
+  sales.add(el);
+  if (salePrevu) return;
+  salePrevu = true;
+  setTimeout(() => requestAnimationFrame(jugerSales), 300);
+}
+function salirDans(n) {
+  if (!n || n.nodeType !== 1) return;
+  try {
+    if (n.matches(SEL)) salir(n);
+    if (n.firstElementChild) n.querySelectorAll(SEL).forEach(salir);
+  } catch (_) {}
+}
+function surMutations(muts) {
+  for (const m of muts) {
+    const t = m.target;
+    if (m.type === 'attributes') { if (t && t.nodeType === 1 && !t.hasAttribute('data-ecran-cache')) salirDans(t); continue; }
+    try { const r = t && t.nodeType === 1 ? t.closest(SEL) : (t && t.parentElement ? t.parentElement.closest(SEL) : null); if (r) salir(r); } catch (_) {}
+    for (const n of m.addedNodes) salirDans(n);
+  }
+}
+
 export function suivreRangeesDefilantes() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (window.__vrmRangees) return;
@@ -52,8 +96,11 @@ export function suivreRangeesDefilantes() {
     if (t && t.nodeType === 1 && t.matches && t.matches(SEL)) juger(t);
   }, { capture: true, passive: true });
   window.addEventListener('resize', toutJuger, { passive: true });
+  try { if (typeof ResizeObserver === 'function') taille = new ResizeObserver((entrees) => { for (const e of entrees) salir(e.target); }); } catch (_) { taille = null; }
   try {
-    new MutationObserver(toutJuger).observe(document.body, { childList: true, subtree: true });
-  } catch (_) {}
+    new MutationObserver(surMutations).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ecran-cache'] });
+  } catch (_) {
+    try { new MutationObserver(toutJuger).observe(document.body, { childList: true, subtree: true }); } catch (_) {}
+  }
   toutJuger();
 }

@@ -66,6 +66,13 @@ const PERMIS = [
 const nettoie = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\bcancale[A-Z][A-Za-z]*\b/g, '');
 const ADMIN = /Restart project|VAPID_PRIVATE_KEY|EBAY_RUNAME|docs\/ebay-api\.md|AI_API_KEY|supabase\.com\/dashboard|Environment Variables/;
 const traces = [], consignes = [];
+// (28 nov., main-vert-28) Une consigne d'administrateur peut vivre dans un DICTIONNAIRE de traduction
+// (src/i18n/langues/<l>/*.js, une valeur `"clé": "texte"`) : là, elle n'est affichée que par `tr('clé')`. La règle
+// suit donc la CLÉ : chaque endroit du code qui écrit cette clé doit être sous une condition `proprio`, comme un
+// texte écrit en ligne. Une clé de consigne que rien n'écrit n'est affichée nulle part.
+const I18N = /^src[\\/]i18n[\\/]langues[\\/]/;
+const clesAdmin = new Map();   // clé ⇒ 1er endroit du dictionnaire
+const usages = [];             // { val, garde, ou } — chaque chaîne de src/ hors dictionnaires
 const contientProprio = (n) => {
   let trouve = false;
   // (5 nov.) + `x.proprietaire` : la réponse du SERVEUR qui dit « tu es le
@@ -89,11 +96,20 @@ for (const f of fichiers) {
       if (MOTIF.test(nettoie(t)) && !PERMIS.some((p) => p.fichier.test(f) && t.trim() === p.texte)) traces.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
       // Un opérande de comparaison (`j.erreur === 'VAPID_PRIVATE_KEY absente'`) n'est pas affiché.
       const compare = pile.length && pile[pile.length - 1].type === 'BinaryExpression';
+      const sousProprio = () => pile.some((a) => (a.type === 'ConditionalExpression' && contientProprio(a.test)) || (a.type === 'LogicalExpression' && contientProprio(a.left)) || (a.type === 'IfStatement' && contientProprio(a.test)));
+      const parent = pile.length ? pile[pile.length - 1] : null;
+      const valeurDico = I18N.test(rel) && parent && parent.type === 'ObjectProperty' && parent.value === n && parent.key && (parent.key.type === 'StringLiteral' || parent.key.type === 'Identifier');
       if (/^src[\\/]/.test(rel) && ADMIN.test(t) && !compare) {
-        // Une consigne d'administrateur doit vivre sous une condition qui nomme `proprio`.
-        const garde = pile.some((a) => (a.type === 'ConditionalExpression' && contientProprio(a.test)) || (a.type === 'LogicalExpression' && contientProprio(a.left)) || (a.type === 'IfStatement' && contientProprio(a.test)));
-        if (!garde) consignes.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
+        if (valeurDico) {
+          // Valeur d'un dictionnaire : jugée à chaque endroit qui écrit sa clé (voir plus bas).
+          const cle = parent.key.type === 'StringLiteral' ? parent.key.value : parent.key.name;
+          if (!clesAdmin.has(cle)) clesAdmin.set(cle, `${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
+        } else if (!sousProprio()) {
+          // Une consigne d'administrateur doit vivre sous une condition qui nomme `proprio`.
+          consignes.push(`${rel}:${n.loc.start.line} « ${t.replace(/\s+/g, ' ').trim().slice(0, 90)} »`);
+        }
       }
+      if (n.type === 'StringLiteral' && /^src[\\/]/.test(rel) && !I18N.test(rel)) usages.push({ val: t, garde: sousProprio(), ou: `${rel}:${n.loc.start.line}` });
     }
     pile.push(n);
     for (const k in n) { if (k === 'loc' || /Comments$/.test(k)) continue; const v = n[k]; if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object' && v.type) walk(v); }
@@ -101,6 +117,7 @@ for (const f of fichiers) {
   };
   walk(ast.program);
 }
+for (const u of usages) if (clesAdmin.has(u.val) && !u.garde) consignes.push(`${u.ou} tr('${u.val}') hors condition « proprio » — ${clesAdmin.get(u.val)}`);
 dit(fichiers.length > 50, `${fichiers.length} fichiers lus dans src/ et api/`);
 dit(traces.length === 0, 'A. aucun texte affiché ne nomme Julien, Cancale ni ses comptes (hors adresses de service de VRM)', traces.slice(0, 12).join(' · ') + (traces.length > 12 ? ` · … (${traces.length})` : ''));
 dit(consignes.length === 0, "B. chaque consigne d'administrateur (Supabase, Vercel, eBay Developer, VAPID, clé IA) est sous une condition « proprio »", consignes.slice(0, 10).join(' · ') + (consignes.length > 10 ? ` · … (${consignes.length})` : ''));

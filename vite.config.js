@@ -56,6 +56,23 @@ const versionApp = () => ({
     if (entree) this.emitFile({ type: 'asset', fileName: 'version-app.json', source: JSON.stringify({ index: '/' + entree.fileName }) });
   },
 });
+// (28 nov., vitesse-2) LE PRÉCHARGEMENT DES MORCEAUX NE PARCOURT PLUS TOUTE LA PAGE. L'aide de Vite (`vite/preload-helper`)
+// cherche, à CHAQUE import à la demande, `meta[property=csp-nonce]` (absente : tout le document est parcouru) et, pour
+// chaque dépendance neuve, son `<link href>` — dans TOUT le document. Mesuré (profil de l'ouverture au chaud, 390 ×4,
+// grand DOM) : ~0,5 s. Ces balises ne vivent que dans <head> (index.html, public/demarrage-app.js, src/design/polices.js,
+// src/copieEcran.js, src/OuvertureInstantanee.jsx, src/chargementSur.js : toutes posées dans `document.head`) : la même
+// recherche, faite dans <head>. Même résultat (même lien trouvé ou pas), mêmes préchargements.
+// `VRM_SANS_PRECHARGE_TETE=1` : l'aide d'origine (pour comparer).
+const prechargeTete = () => ({
+  name: 'vrm-precharge-tete',
+  apply: 'build',
+  transform(code, id) {
+    if (process.env.VRM_SANS_PRECHARGE_TETE === '1' || !/preload-helper/.test(id)) return null;
+    const n = code.split('document.querySelector(').length - 1;
+    if (!n) return null;
+    return { code: code.split('document.querySelector(').join('document.head.querySelector('), map: null };
+  },
+});
 // (8 nov., démarrage léger) Le morceau App (et sa feuille de style) demandé dès la
 // lecture d'index.html quand l'app va s'ouvrir : public/demarrage-app.js pose les
 // `modulepreload` / `preload`. Ici on lui donne les VRAIS noms du build (empreintes),
@@ -251,7 +268,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), versionApp(), prechargerApp(), listeHorsLigne(), nomsCourts()],
+  plugins: [francaisDiffere(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
