@@ -185,7 +185,7 @@ export default {
   "ea.site.enLigneCourt": "Online",
   "ea.site.aConfirmerCourt": "Da confermare",
   "ea.geste.lien": "Pubblicato: incolla il link dell’annuncio",
-  "ea.geste.carton": "Scrivi questo n° sulla scatola",
+  "ea.geste.carton": "Annota questo n° sull’articolo",
   "ea.fiche.titre": "Articolo in attesa",
   "ea.ailleurs.titreCourt": "È lo stesso annuncio?",
   "ea.ailleurs.memePhoto": "Stessa foto · tocca per collegare",
@@ -202,6 +202,6 @@ export default {
   "ea.lienPiedCourt": "Condividi → Copia link, poi incollalo.",
   "ea.sansLienSousCourt": "VRM cercherà il riferimento o il marchio",
   "ea.ph.titre": "Modello, colore, taglia",
-  "ea.ph.marque": "Nike, Adidas…",
+  "ea.ph.marque": "La sua marca",
   "ea.etat.collerLien": "Incolla il link dell’annuncio",
 };

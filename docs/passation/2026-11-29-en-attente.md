@@ -227,7 +227,7 @@ aucune règle touchée (identité, N°, filigrane, preuves « en ligne », repri
 - Création : un libellé gris au-dessus de chaque case grise (lourd) ; reprise : un paragraphe avant même de dire où.
 
 ### Ce qui change (`src/enAttente/EnAttente.jsx`, `en-attente.css`, textes `ea.*` courts dans les 5 langues)
-- Fiche : en-tête natif `EnteteArticle` (photo, N° en grand, titre, LE prochain geste : « Écris ce N° sur le carton » / « Posté : colle le lien »), le plein dit le même geste.
+- Fiche : en-tête natif `EnteteArticle` (photo, N° en grand, titre, LE prochain geste : « Note ce N° sur l’article » / « Posté : colle le lien »), le plein dit le même geste.
 - Une rangée par site : logo + état court à droite (« À publier », « Posté, pas encore vu », « En ligne » en gras, pastille « À confirmer »).
 - Gestes en boutons `Actions` (Photos · Copier · eBay) ; leur résultat s'affiche sous le bouton ; à l'ordinateur « Publier avec l'extension » à droite de son site.
 - Les explications sous « Pourquoi ? » (dans la carte) ; le résultat d'un geste au-dessus du bouton du bas (plus de toast caché).

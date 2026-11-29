@@ -185,7 +185,7 @@ export default {
   "ea.site.enLigneCourt": "Online",
   "ea.site.aConfirmerCourt": "Bestätigen",
   "ea.geste.lien": "Gepostet: füge den Anzeigenlink ein",
-  "ea.geste.carton": "Schreib diese Nr. auf den Karton",
+  "ea.geste.carton": "Notiere diese Nr. am Artikel",
   "ea.fiche.titre": "Wartender Artikel",
   "ea.ailleurs.titreCourt": "Ist es dieselbe Anzeige?",
   "ea.ailleurs.memePhoto": "Gleiches Foto · tippen zum Verknüpfen",
@@ -202,6 +202,6 @@ export default {
   "ea.lienPiedCourt": "Teilen → Link kopieren, dann einfügen.",
   "ea.sansLienSousCourt": "VRM sucht die Referenz oder die Marke",
   "ea.ph.titre": "Modell, Farbe, Größe",
-  "ea.ph.marque": "Nike, Adidas…",
+  "ea.ph.marque": "Seine Marke",
   "ea.etat.collerLien": "Füge den Anzeigenlink ein",
 };

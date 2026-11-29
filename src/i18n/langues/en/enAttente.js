@@ -185,7 +185,7 @@ export default {
   "ea.site.enLigneCourt": "Online",
   "ea.site.aConfirmerCourt": "To confirm",
   "ea.geste.lien": "Posted: paste the listing link",
-  "ea.geste.carton": "Write this number on the box",
+  "ea.geste.carton": "Write this number on the item",
   "ea.fiche.titre": "Waiting item",
   "ea.ailleurs.titreCourt": "Is it the same listing?",
   "ea.ailleurs.memePhoto": "Same photo · tap to link",
@@ -202,6 +202,6 @@ export default {
   "ea.lienPiedCourt": "Share → Copy link, then paste it.",
   "ea.sansLienSousCourt": "VRM will look for the reference or the mark",
   "ea.ph.titre": "Model, colour, size",
-  "ea.ph.marque": "Nike, Adidas…",
+  "ea.ph.marque": "Its brand",
   "ea.etat.collerLien": "Paste the listing link",
 };
