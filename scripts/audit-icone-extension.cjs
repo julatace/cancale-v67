@@ -160,23 +160,27 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(30);
     dit(k.j.crees.length === 1 && !k.j.actives.includes(41), '5.370 : VRM ouvert dans une AUTRE fenêtre ⇒ un nouvel onglet dans celle-ci', JSON.stringify(k.j.crees));
   });
-  await essaie('5.370 : clic droit', async () => {
+  await essaie('5.460.1 : clic droit', async () => {
+    // 29 nov. (Julien : « enlève cet option de connexion […] ça ouvre le panneau au lieu d'un petit onglet ») :
+    // « Connexion à VRM » n'existe plus ; « État de l'extension » seul. Pas connecté ⇒ le panneau, jamais popup.html.
     const { j, menu } = faire({ session: null, menus: true });
     await wait(20);
-    dit(j.menus.map((m) => m.id).join(',') === 'vrm-connexion,vrm-etat' && j.menus.every((m) => m.contexts.join() === 'action'), '5.370 : clic droit sur l’icône ⇒ « Connexion à VRM » et « État de l’extension »', JSON.stringify(j.menus));
+    dit(j.menus.map((m) => m.id).join(',') === 'vrm-etat' && j.menus.every((m) => m.contexts.join() === 'action'), '5.460.1 : clic droit sur l’icône ⇒ « État de l’extension » seul (« Connexion à VRM » retirée)', JSON.stringify(j.menus));
+    dit(!j.menus.some((m) => /connexion/i.test(m.id + ' ' + m.title)), '5.460.1 : aucune entrée « Connexion » dans le menu de l’icône', JSON.stringify(j.menus));
     menu('vrm-connexion');
     await wait(30);
-    dit(j.crees.length === 1 && /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(j.crees[0]) && !j.crees.some((u) => /vrm\.center|popup\.html/.test(u)), '5.460 : « Connexion à VRM », déconnecté ⇒ le panneau (onglet vinted.fr), ni vrm.center ni la petite fenêtre', j.crees.join(','));
+    dit(j.crees.length === 0, '5.460.1 : l’ancien identifiant « vrm-connexion » ne fait plus rien', j.crees.join(','));
     const e = faire({ session: null, menus: true });
     await wait(20);
-    e.menu('vrm-etat');
-    dit(e.j.crees.some((u) => /^chrome-extension:\/\/x\/popup\.html\?mode=onglet&vue=etat/.test(u)), '5.370 : « État de l’extension » ouvre la fenêtre d’avant (état, réparation) dans un onglet', e.j.crees.join(','));
+    e.menu('vrm-etat', { id: 12, url: 'https://www.google.com/', windowId: 7, status: 'complete' });
+    await wait(30);
+    dit(e.j.crees.length === 1 && /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(e.j.crees[0]) && !e.j.crees.some((u) => /vrm\.center|popup\.html/.test(u)), '5.460.1 : « État de l’extension », déconnecté ⇒ le panneau (onglet vinted.fr), jamais la fenêtre dans un petit onglet', e.j.crees.join(','));
     const s = { access_token: 'x', refresh_token: 'r', expires_at: Date.now() + 3600e3 };
     const c = faire({ session: s, menus: true });
     await wait(20);
-    c.menu('vrm-connexion');
+    c.menu('vrm-etat');
     await wait(30);
-    dit(c.j.crees.some((u) => /^chrome-extension:\/\/x\/popup\.html\?mode=onglet/.test(u)), '5.370 : connecté, « Connexion à VRM » ouvre la fenêtre d’avant (compte, se déconnecter) dans un onglet', c.j.crees.join(','));
+    dit(c.j.crees.some((u) => /^chrome-extension:\/\/x\/popup\.html\?mode=onglet&vue=etat/.test(u)), '5.370 : connecté, « État de l’extension » ouvre l’état (comptes, réparation) dans un onglet', c.j.crees.join(','));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} icône : ${ok} vert${ok > 1 ? 's' : ''}, ${ko} rouge${ko > 1 ? 's' : ''}`);
