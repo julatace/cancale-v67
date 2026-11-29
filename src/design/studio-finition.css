@@ -92,8 +92,8 @@
 .vrm-fp-depuis-ligne .vrm-colis-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
 .vrm-fp-depuis-ligne .vrm-colis-actions > * { margin: 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
 .vrm-fp-depuis-ligne .vrm-colis-actions > :is(.vrm-rangee-bord, :only-child) { grid-column: 1 / -1 !important; }
-.vrm-fp .vrm-fp-actions-carte:has([data-imprime="1"]) [data-fiche-bordereau] { display: none !important; }
-.vrm-fp .vrm-fp-actions-carte:has([data-imprime="1"]) .vrm-fp-b-plein {
+.vrm-fp .vrm-fp-actions-carte[data-vrm-d45] [data-fiche-bordereau] { display: none !important; }
+.vrm-fp .vrm-fp-actions-carte[data-vrm-d45] .vrm-fp-b-plein {
   font-size: 15px !important; background: transparent !important; color: var(--sb-diode, #16181D) !important; box-shadow: none !important; border: 0 !important;
   justify-content: flex-start !important; padding: 0 4px !important; min-height: 44px !important; font-weight: 600 !important; width: auto !important;
 }

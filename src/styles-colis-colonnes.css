@@ -135,7 +135,7 @@ button.vrm-cc-carte:focus-visible { outline: 2px solid var(--vrm-focus, #16181D)
    du haut (« Imprimer les N prêts ») passe dessous, la phrase ne se coupe plus. */
 @media (max-width: 767px) {
   .vrm-main .vrm-tete-row > .vrm-screen-head-titre:has(> .vrm-screen-head-sous) { flex: 1 1 100%; min-width: 0; }
-  .vrm-main .vrm-tete-row:has(> .vrm-screen-head-titre > .vrm-screen-head-sous) > :nth-child(2) { justify-content: flex-start !important; }
+  .vrm-main .vrm-tete-row[data-vrm-d78]:not(._) > :nth-child(2) { justify-content: flex-start !important; }
 }
 /* (2 nov.) Le transporteur LU d'un colis à retirer (logo + nom, src/PastilleTransporteur.jsx). */
 .vrm-rp-transp { display: flex; align-items: center; min-width: 0; margin-top: 3px; }
@@ -346,14 +346,14 @@ html body .vrm-rpf-ligne .vrm-rpf-verifie { white-space: normal !important; }
    libellé, 170 px (« Imprimer ») et 250 px (« Générer le bordereau »). Une rangée sur deux lignes (le bouton et
    « sur Vinted ↗ ») ne sort plus de la carte : la carte prend sa hauteur. */
 @media (max-width: 1023px) {
-  :root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):has(.vrm-rangee-bord [data-bouton-bord]) > :first-child { padding-right: 136px !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun])[data-vrm-d79]:not(._) > :first-child { padding-right: 136px !important; }
 }
 @media (min-width: 1024px) {
   :root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]) > :first-child { padding-right: 170px !important; }
-  :root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):has(.vrm-rangee-bord [data-bouton-bord]) > :first-child { padding-right: 250px !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun])[data-vrm-d79]:not(._) > :first-child { padding-right: 250px !important; }
   /* « Générer le bordereau » garde son libellé à l'ordinateur (comme « Imprimer ») ; au téléphone, l'icône seule. */
   :root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card] .vrm-rangee-bord [data-bouton-bord] > button .vrm-lib-court { display: inline !important; }
   :root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card] .vrm-rangee-bord [data-bouton-bord] > button .vrm-lib-long { display: none !important; }
 }
-:root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]):has(.vrm-rangee-bord a[data-bord-vinted]) > :first-child { min-height: 100px !important; }
+:root:root:root:root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun])[data-vrm-d80]:not(._):not(_) > :first-child { min-height: 100px !important; }
 } /* fin @layer vrm-premium (« … » dans la rangée) */

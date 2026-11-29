@@ -95,7 +95,7 @@ html .vrm-app-shell .vrm-main .vrm-compta-carte :is(.vrm-compta-geste button, .v
 /* ── (5 nov., chantier F) ─────────────────────────────────────────────────────
    Revue 2.26 : sans anneau à dessiner, « 6 derniers mois » prend toute la largeur
    (plus de demi-carte blanche à côté). */
-html body .vrm-app-shell .vrm-main .vrm-fu-compta-grille:not(:has([data-fu-anneau])) > [data-fu-mois6] { grid-column: 1 / -1; }
+html body .vrm-app-shell .vrm-main .vrm-fu-compta-grille:not([data-vrm-d81]) > [data-fu-mois6] { grid-column: 1 / -1; }
 
 /* ── (5 nov., chantier F) « À RECOPIER SUR L'URSSAF » ─────────────────────────
    La feuille de la déclaration : chaque montant sur sa rangée, « Copier » à
