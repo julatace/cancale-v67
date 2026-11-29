@@ -488,7 +488,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **29 nov. · Boutons et données, suite (boutons-donnees-2)** : `boutons-inventaire` aboutit et juge (`STRICT=1`, échelle NATIF, retour au toucher) : 146 ⇒ 0 défauts ; 25 fenêtres faites main ⇒ `ModaleAccessible` ; natif-coque : 11 attentes périmées. `2026-11-28-boutons-donnees.md` (suite). Geste : aucun.
+- **29 nov. · Boutons et données, suite (boutons-donnees-2)** : `boutons-inventaire` aboutit et juge (`STRICT=1`, échelle NATIF, retour au toucher) : 112 ⇒ 0 défauts ; 25 fenêtres faites main ⇒ `ModaleAccessible` ; natif-coque : 11 attentes périmées. `2026-11-28-boutons-donnees.md` (suite). Geste : aucun.
 - **28 nov. · Boutons et données** : Ventes tient en largeur ; « Imprimer N » = Aujourd'hui ; « À confirmer » une fois ; cartons un par un. `2026-11-28-boutons-donnees.md`. Geste : « Mes ventes » Vinted.
 - **28 nov. · « Relier un achat » d'Annonces réparé (relier-annonces-bug)** : couche de Feuille morte (écran gelé), 2 feuilles, cible perdue, retour à Annonces, double toucher. `2026-11-28-relier-annonces-bug.md`. Geste : aucun.
 
