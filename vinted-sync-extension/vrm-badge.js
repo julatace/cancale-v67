@@ -1836,8 +1836,8 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .fav6-table .th6r { grid-template-columns: 44px minmax(220px, 1fr) minmax(0, max-content) 132px; }
   .carte[data-grand] .fav6-table .act6 { display: flex; align-items: center; justify-content: flex-end; min-width: 0; padding-right: 8px; }
   .carte[data-grand] .fav6-table .un6 { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 0; min-height: 44px; height: 44px; margin: 0; padding: 0 14px; border-radius: 10px; font: 600 14px/20px var(--n-police); white-space: nowrap; }
-  .carte[data-grand] .fav6-table .un6:not(.vu-plein) { background: var(--n-carte); color: var(--n-encre); border: 1px solid var(--n-trait); box-shadow: 0 1px 2px rgb(16 24 40/.06); }
-  .carte[data-grand] .fav6-table .un6:not(.vu-plein):hover { border-color: var(--n-encre-2); }
+  .carte[data-grand] .fav6-table .un6:not(.vu-plein) { background: var(--n-carte) !important; color: var(--n-encre) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--n-trait), 0 1px 2px rgb(16 24 40/.06) !important; }
+  .carte[data-grand] .fav6-table .un6:not(.vu-plein):hover { box-shadow: inset 0 0 0 1px var(--n-encre-2) !important; }
   .carte[data-grand] .fav6-table .un6 svg { flex: none; }
   .carte[data-grand] .fav6 .ok6 { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 16px; background: var(--n-vert-fond); color: var(--n-vert); flex: none; }
   .carte[data-grand] .fav6-table .cel6[data-col="etat"] .et6 { white-space: nowrap; }
