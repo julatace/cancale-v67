@@ -157,23 +157,29 @@ const CONTRASTE = () => {
     // ── F12 segmenté au clavier (pattern radio) : → choisit le suivant et y met le focus ──
     {
       const o = await ouvrir(nav, 1512, false, '/?tab=ventes');
-      const r = await o.pg.evaluate(async () => {
-        const g = [...document.querySelectorAll('[role="radiogroup"]')].find((x) => x.getClientRects().length && x.querySelectorAll('[role="radio"]').length > 1);
-        if (!g) return { trouve: false };
-        const radios = [...g.querySelectorAll('[role="radio"]')]; const i = radios.findIndex((x) => x.getAttribute('aria-checked') === 'true');
-        radios[i].focus();
-        radios[i].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-        await new Promise((ok) => setTimeout(ok, 400));
+      // Le segmenté natif (.n-segmente), focalisé, puis une VRAIE touche → du clavier.
+      const i = await o.pg.evaluate(() => {
+        const g = [...document.querySelectorAll('.n-segmente[role="radiogroup"]')].find((x) => x.getClientRects().length && x.querySelectorAll('[role="radio"]').length > 1);
+        if (!g) return -1; g.setAttribute('data-banc-seg', '');
+        const radios = [...g.querySelectorAll('[role="radio"]')]; const k = radios.findIndex((x) => x.getAttribute('aria-checked') === 'true'); radios[k].focus(); return k;
+      });
+      if (i >= 0) { await o.pg.keyboard.press('ArrowRight'); await o.pg.waitForTimeout(500); }
+      const r = i < 0 ? { trouve: false } : await o.pg.evaluate((i) => {
+        const g = document.querySelector('[data-banc-seg]') || document.querySelector('.n-segmente[role="radiogroup"]');
         const apres = [...g.querySelectorAll('[role="radio"]')]; const j = apres.findIndex((x) => x.getAttribute('aria-checked') === 'true');
         return { trouve: true, avant: i, apres: j, focus: apres.indexOf(document.activeElement), n: apres.length, tabindex: apres.map((x) => x.tabIndex) };
-      });
+      }, i);
       ok('F12', r.trouve && r.apres === (r.avant + 1) % r.n && r.focus === r.apres && r.tabindex.filter((t) => t === 0).length === 1, `segmenté au clavier : ${JSON.stringify(r)}`);
       await o.ctx.close();
     }
     // ── F13 champs de connexion (P2) : la limite du champ ≥ 3:1 contre la carte, clair et sombre ──
     for (const sombre of [false, true]) {
       const o = await P.ouvrir(nav, { W: 390, sombre, b: E.baseFiches(), url: '/', sansSession: true });
-      await o.pg.waitForSelector('input[type="email"]', { timeout: 20000 }).catch(() => {});
+      // L'écran de connexion : la porte des bancs range une session quand il n'y en a pas — `vrm_banc_sans_session` l'en empêche.
+      await o.pg.evaluate(() => { try { localStorage.setItem('vrm_banc_sans_session', '1'); localStorage.removeItem('vrm_session'); localStorage.removeItem('vrm_acces_direct'); } catch (_) {} });
+      await o.pg.reload({ waitUntil: 'domcontentloaded' });
+      await o.pg.waitForSelector('input[type="email"]', { timeout: 25000 }).catch(() => {});
+      await o.pg.screenshot({ path: path.join(SORTIE, `connexion-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
       await o.pg.evaluate(CONTRASTE);
       const r = await o.pg.evaluate(() => [...document.querySelectorAll('input[type="email"], input[type="password"]')].filter((x) => x.getClientRects().length).map((x) => {
         const cs = getComputedStyle(x); const fond = window.__fond(x.parentElement);
