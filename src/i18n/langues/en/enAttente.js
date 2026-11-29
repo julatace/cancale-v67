@@ -153,4 +153,5 @@ export default {
   "ea.double.ouvert": "The extension panel opens on this listing",
   "ea.double.pasOuvert": "Open Vinted logged in as {nom}, then try again",
   "ea.reprise.nPhoto1": "1 original photo",
+  "ea.rangee.bloque": "Blocked account: take back its listings",
 };

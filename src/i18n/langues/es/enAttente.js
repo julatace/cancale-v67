@@ -153,4 +153,5 @@ export default {
   "ea.double.ouvert": "El panel de la extensión se abre en este anuncio",
   "ea.double.pasOuvert": "Abre Vinted con la sesión de {nom} y reinténtalo",
   "ea.reprise.nPhoto1": "1 foto original",
+  "ea.rangee.bloque": "Cuenta bloqueada: recupera sus anuncios",
 };

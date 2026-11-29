@@ -153,4 +153,5 @@ export default {
   "ea.double.ouvert": "Il pannello dell’estensione si apre su questo annuncio",
   "ea.double.pasOuvert": "Apri Vinted con l’account {nom}, poi riprova",
   "ea.reprise.nPhoto1": "1 foto originale",
+  "ea.rangee.bloque": "Account bloccato: riprendi i suoi annunci",
 };

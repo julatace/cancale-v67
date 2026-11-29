@@ -153,4 +153,5 @@ export default {
   "ea.double.ouvert": "Das Erweiterungs-Panel öffnet sich auf dieser Anzeige",
   "ea.double.pasOuvert": "Öffne Vinted mit {nom} angemeldet und versuch es erneut",
   "ea.reprise.nPhoto1": "1 Originalfoto",
+  "ea.rangee.bloque": "Konto gesperrt: übernimm seine Anzeigen",
 };

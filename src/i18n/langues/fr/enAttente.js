@@ -153,4 +153,5 @@ export default {
   "ea.double.ouvert": "Le panneau de l’extension s’ouvre sur cette annonce",
   "ea.double.pasOuvert": "Ouvre Vinted connecté sur {nom}, puis réessaie",
   "ea.reprise.nPhoto1": "1 photo d’origine",
+  "ea.rangee.bloque": "Compte bloqué : reprends ses annonces",
 };
