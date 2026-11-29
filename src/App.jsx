@@ -467,7 +467,11 @@ import { brancherReprise, publierOuvert as publierRepriseOuvert, RepriseAppareil
 // (19 nov.) Annonces à égalité : UNE liste pour tous les sites, design natif (src/ecrans/AnnoncesEgalite.jsx).
 const AnnoncesEgaliteLazy = aLaDemande(() => import('./ecrans/AnnoncesEgalite.jsx'));
 // ⟦→ ecrans/Comptabilite.jsx #36⟧
-import { BoutonCentreNotifs, FeuilleCentreNotifs } from "./CentreNotifs.jsx";
+// (29 nov., aujourdhui-leger — budget-vitesse) Le centre de notifications (src/CentreNotifs.jsx, son tableau de travail
+// src/natif/TableauTravail.jsx compris) se charge quand il s'ouvre : la feuille, ouverte d'un geste (pastille « Ouverture… ») ;
+// le bouton (jamais rendu par la coque, `sansBouton`) sans rien pendant le chargement. Leurs styles sont déjà importés ici.
+const FeuilleCentreNotifs = aLaDemandeFeuille(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.FeuilleCentreNotifs })));
+const BoutonCentreNotifs = aLaDemandeDiscret(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.BoutonCentreNotifs })));
 import { nombreNonLues, marquerLues, fusionnerLus } from "./journalNotifs.js";
 import { masqueesParCompte } from "./annoncesMasquees.js";
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, stockQuiDort, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar, plusRapides } from "./statsVentes.js";
