@@ -77,7 +77,7 @@ export default {
   "agir.offre.confirmerOui": "Oui, accepter",
   "agir.offre.vend": "Accepter vend la paire à {prix}.",
   "agir.offre.vend.art": "Accepter vend l’article à {prix}.",
-  "agir.offre.faitPar": "VRM ouvre la conversation sur Vinted, touche « Accepter » et vérifie qu’elle est acceptée.",
+  "agir.offre.faitPar": "VRM ouvre la conversation sur Vinted, touche «\u00a0Accepter\u00a0» et vérifie qu’elle est acceptée.",
   "agir.offre.sousPlancher": "C’est sous ton plancher ({plancher}).",
   "agir.offre.chute": "C’est {n} % sous le prix affiché.",
   "agir.offre.ouiA": "Oui, accepter à {prix}",

@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., ext. 5.463.0 `accepteroffre`) docs/passation/2026-11-29-messages-accepter-offre.md : Accepter depuis les messages, l'extension touche « Accepter » de Vinted et le vérifie.
+  { id: 'messages-accepter-offre', date: '2026-11-29', titre: 'Accepter une offre depuis les messages', phrase: 'Un toucher : l’extension accepte sur Vinted et le vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (29 nov., vitesse-3) docs/passation/2026-11-29-vitesse-3.md : les `:has()` non-sujet en drapeaux (un écran ne se restyle plus en entier).
   { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., ext. 5.459.3) background.js : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête.
