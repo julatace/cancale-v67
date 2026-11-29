@@ -25372,7 +25372,7 @@ async function migrerPlageFavoris(uid, reglages) {
 // 5.437 : le bilan du jour du mode auto, par compte : { [uid]: { j: 'AAAA-MM-JJ', envoyes, sautes: { raison: n } } } (7 jours au plus).
 function bilanPiloteFavoris(b0, uid, quoi, raison, t) {
   const b = b0 && typeof b0 === 'object' ? Object.assign({}, b0) : {};
-  const j = new Date(t).toISOString().slice(0, 10);
+  const j = jourParis(t);   // 5.459.1 : le jour de PARIS (pas UTC), comme le reste de la discrétion
   const c = b[String(uid)] && b[String(uid)].j === j ? Object.assign({}, b[String(uid)]) : { j, envoyes: 0, sautes: {} };
   c.sautes = Object.assign({}, c.sautes || {});
   if (quoi === 'envoye') c.envoyes = (Number(c.envoyes) || 0) + 1;
@@ -25391,7 +25391,7 @@ function planifierPilote(ms) {
 //    aujourd'hui, prochain tour, dernier état, le journal. Lecture locale, aucune requête.
 async function agentFavorisPour(uid) {
   let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return null; }
-  const u = String(uid || ''), r = st.relu && st.relu[u], b = st.bilan && st.bilan[u], j = new Date().toISOString().slice(0, 10);
+  const u = String(uid || ''), r = st.relu && st.relu[u], b = st.bilan && st.bilan[u], j = jourParis(Date.now());
   return { actif: r ? r.actif === true : null, pause: !!((st.pause && st.pause[u]) || (r && r.pause)), envoyes: b && b.j === j ? Number(b.envoyes) || 0 : 0,
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}) } : null,
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [] };
