@@ -12,6 +12,7 @@
 //    (29 nov., vitesse-3) `XP_HAS=1` : ce que coûte une insertion au cœur de chaque écran et les `:has()` non-sujet qui la
 //    rendent chère (bissection) · `PROFIL_CASE=<préfixe>` : profil du coche · `COMMITS=1` : les validations de l'ouverture ·
 //    `LECTURES=3` : toutes les lectures datées · `INVAL=2` : toutes les invalidations · `SELECTEURS_PAR=1` : un relevé par geste.
+//    (29 nov., vitesse-4) `XP_HAS_ECRANS=messages,argent` : `XP_HAS` sur ces écrans (ouverts par `vrm:aller`) après l'ouverture.
 //
 //  COMME UN IPHONE : Chromium, 390 × 844, densité 3, tactile, mobile, processeur ×CPU (CDP), réseau 4G réaliste pour les
 //  fichiers de l'app (CDP : 150 ms d'aller-retour, 9 Mbit/s descendant, 3 Mbit/s montant) ; la base est servie par le banc
@@ -273,6 +274,8 @@ async function ouvrirApp(ctx, quand) {
   }
   const J = await pg.evaluate(() => window.__vrmIphone);
   if (process.env.XP_HAS && quand === 'chaud 2') { await attendre(3000); console.log('    XP_HAS journee ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300)))); }
+  // (29 nov., vitesse-4) `XP_HAS_ECRANS=messages,argent` : la même expérience sur d'autres écrans (ouverts par `vrm:aller`).
+  if (process.env.XP_HAS_ECRANS && quand === 'chaud 2') for (const ec of process.env.XP_HAS_ECRANS.split(',')) { await pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: e })), ec); await attendre(8000); console.log('    XP_HAS ' + ec + ' ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300)))); }
   // (29 nov., vitesse-3) `COMMITS=1` : les validations de React de l'ouverture (jusqu'à l'écran utile) et les états qui ont changé.
   if (process.env.COMMITS) { const c = await pg.evaluate(() => { const C = window.__vrmCommits || { n: 0, par: {} }; return { n: C.n, top: Object.entries(C.par).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, n]) => n + ' ' + k.slice(0, 110)) }; }).catch(() => null); if (c) { console.log('    validations ' + quand + ' : ' + c.n); for (const x of c.top) console.log('      ' + x); } }
   if (process.env.MANQUES) { const dg = await pg.evaluate(() => window.__vrmDiag || null).catch(() => null); if (dg) console.log('    diag ' + quand + ' : ' + JSON.stringify(dg).slice(0, 3000)); }
