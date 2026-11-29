@@ -211,3 +211,31 @@ panneau ne prend pas encore les photos de la ligne studio pour une fiche non « 
    s'ouvre sur l'annonce, il la supprime sur vinted.fr lui-même.
 6. Rien d'autre : la reprise ne demande aucune écriture de l'extension (la lecture du dressing existe ; les photos d'origine
    sont déjà captées).
+
+## Design 2 (29 nov., lot `en-attente-design`, branche `claude/en-attente-design`)
+
+Julien, sur les captures : « l'affichage est moche et c'est pas clair fait ça mieux ». Présentation et mots SEULEMENT :
+aucune règle touchée (identité, N°, filigrane, preuves « en ligne », reprise sans toucher une photo — `audit-identite` §20/§21 verts).
+
+### Ce qui était moche / pas clair (vu sur les captures d'avant)
+- La fiche commençait par un N° flottant + 2 lignes d'explication ; la photo, le prix et le PROCHAIN geste n'étaient nulle part en haut.
+- « Sur les sites » : 4 rangées de 2 lignes, tous les états du même gris ; rien ne disait lequel demandait un geste.
+- « Pour le poster » : des gestes dessinés comme des pages (chevrons), avec des sous-titres techniques (SKU, Réf.).
+- Un paragraphe gris sous presque chaque bloc (dossier, reprise, création, marque) ; « Supprimer sur Vinted », « Aucune de celles-ci », « Retirer » désalignés.
+- « À confirmer » : la question coupée (« lequel de tes ar… ») et le même titre répété sur chaque candidate.
+- Le toast d'un geste se posait SUR le bouton plein de la feuille (illisible) ; le résultat de « Photos », « Copier », « Coller » était perdu.
+- Création : un libellé gris au-dessus de chaque case grise (lourd) ; reprise : un paragraphe avant même de dire où.
+
+### Ce qui change (`src/enAttente/EnAttente.jsx`, `en-attente.css`, textes `ea.*` courts dans les 5 langues)
+- Fiche : en-tête natif `EnteteArticle` (photo, N° en grand, titre, LE prochain geste : « Note ce N° sur l’article » / « Posté : colle le lien »), le plein dit le même geste.
+- Une rangée par site : logo + état court à droite (« À publier », « Posté, pas encore vu », « En ligne » en gras, pastille « À confirmer »).
+- Gestes en boutons `Actions` (Photos · Copier · eBay) ; leur résultat s'affiche sous le bouton ; à l'ordinateur « Publier avec l'extension » à droite de son site.
+- Les explications sous « Pourquoi ? » (dans la carte) ; le résultat d'un geste au-dessus du bouton du bas (plus de toast caché).
+- Dossier : rangées photo + N° + titre + prix + état court ; question « Annonce sans N° : laquelle ? », candidates « C'est celle-ci » (photo 56, N°), « Aucune » avec sa conséquence.
+- Reprise : une phrase (« Elles reviennent en attente, N° et photos gardés. »), « Où les republier », prix à droite ; une annonce sans N° en retrait.
+- Création : champs en ligne (libellé à gauche, saisie à droite, exemple en clair), « Marquer mes photos » en une ligne.
+
+### Preuves
+- `scripts/bancs/en-attente.cjs` : 104 verts (390 tactile et 1512, clair et sombre) ; `--prouve` : les deux mutations rougissent. Le banc charge aussi `styleClarte.js` (« Pourquoi ? » comme dans l'app).
+- `audit-identite`, `audit-traduction`, `audit-icones`, `audit-quoi-de-neuf`, `audit-vocabulaire-article` verts ; `npm run build` vert.
+- Captures après (regardées) : `docs/design/avant-apres/en-attente-{article,sites,dossier,liste,bloque,reprise,creer}-*.png`.
