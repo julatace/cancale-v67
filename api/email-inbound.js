@@ -563,11 +563,16 @@ function parseBordereauEmail({ subject, text, html, attachments }) {
   if (!trans) trans = all.match(/N[°ºo]?\s*de\s*transaction\s*:?\s*(\d{6,})/i);
   if (!trans) trans = all.match(/transaction\s*:?\s*(\d{8,})/i);
   if (trans) data.transaction = trans[1].trim();
-  let suivi = all.match(/N[°ºo]?\s*de\s*suivi\s*:?\s*([A-Z]{2}[A-Z0-9]{6,})/i);
-  if (!suivi) suivi = all.match(/suivi\s*:?\s*([A-Z]{2}[A-Z0-9]{6,})/i);
+  // (29 nov., lot achats-plus) MESURÉ sur ses deux bordereaux Colissimo (11 et 26 nov., formes seulement) : le texte dit
+  // « *N° de suivi :* 6B12345678901 » — l'astérisque (gras) cassait « : », et l'ID13 Colissimo commence par un CHIFFRE :
+  // `suivi` restait vide, le colis ne se retrouvait pas au scan. Le gras est sauté ; l'ID13 (chiffre de 5 à 9, lettre,
+  // 11 chiffres) est lu en plus des formes à deux lettres.
+  let suivi = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
+  if (!suivi) suivi = all.match(/suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
   // Garde-fou : un vrai n° de suivi est en MAJUSCULES/chiffres — sinon c'est un
   // mot de phrase attrapé par erreur (ex. « suivi apparaissent »).
   if (suivi && /^[A-Z0-9]{8,}$/.test(suivi[1].trim())) data.suivi = suivi[1].trim();
+  if (!data.suivi) { const c = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([5-9][A-Z]\d{11})(?![0-9A-Z])/); if (c) data.suivi = c[1]; }
   // (9 nov.) Un n° Mondial Relay (8 chiffres) écrit après « N° de suivi » : la même
   // identité (cet e-mail = CETTE transaction), que l'ancienne forme ne lisait pas.
   if (!data.suivi) { const mr = suiviMondialRelayDuTexte(all); if (mr) data.suivi = mr; }

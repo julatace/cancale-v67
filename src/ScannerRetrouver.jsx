@@ -25,7 +25,7 @@ import { useLangue } from './i18n/react.js';
 import { lireCodeColis, retrouverParSuivi, normaliserN } from './scanColis.js';
 import { useLectureCamera, raisonCamera, vibrer, creerBip, zoomDe, poserZoom } from './ScannerColis.jsx';
 import { lireSourcesColis, EV_RETROUVER_CODE, chercherCodeSources, sourcePrincipalePresente } from './retrouverColis.js';
-import { codeCherchable, normaliserCode } from './etiquettesScan.js';
+import { codeCherchable, normaliserCode, CODE_MIN } from './etiquettesScan.js';
 import { achatDuRetraitScan } from './arriveeAchat.js';
 import { achatParIdentite } from './scanAchatSuite.js';
 import { cleLigne, ouvrirLigne } from './ficheLigne.js';
@@ -377,7 +377,10 @@ export default function ScannerRetrouver({ Photo = null, onFermer, onChercher = 
       const trouveR = r.etat === 'un' || r.etat === 'plusieurs';
       if (r.etat === 'aucun' && cherchable && S.chercheurs && S.chercheurs.length && !dejaCherches.current.has(code)) {
         setRes({ etat: 'attente', lu, brut: String(brut), n: n.current, etiquettes: true });
-        chercherCodeSources(code, S.chercheurs).then((rc) => {
+        // (29 nov., lot achats-plus) Le code a été LU comme un n° (un GeoLabel Colissimo, un DataMatrix qui porte l'ID13) :
+        // c'est CE n°, imprimé en clair sur l'étiquette, qu'on y cherche — pas la chaîne entière du code (adresse, poids…).
+        const codeE = lu && normaliserCode(lu.suivi).length >= CODE_MIN ? normaliserCode(lu.suivi) : code;
+        chercherCodeSources(codeE, S.chercheurs).then((rc) => {
           n.current += 1;
           if (rc.etat === 'un' || rc.etat === 'plusieurs') {
             vibrer(40); bip.current(true); setChoisi(null);
