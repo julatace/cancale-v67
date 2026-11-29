@@ -2612,3 +2612,6 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.460.0, seconde fois)
 - **27 nov. · Connexion dans le panneau, ext. 5.460.0** : pas connecté = grand panneau flouté, connexion dedans (jeton anti-robot de `vrm.center/verif-extension.html`, captcha Supabase mesuré). `2026-11-27-connexion-panneau.md`. Geste : installer 5.460.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.460.0, troisième fois)
+- **29 nov. · Vitesse 3** : `:has()` NON-SUJET (un seul restylait tout l'écran) en drapeaux (`alleger-has.cjs --non-sujet`) ; Achats · cocher 2,0 → 0,66 s (1512) ; `audit-has-non-sujet` ; ouverture ≈. `2026-11-29-vitesse-3.md`. Geste : aucun.
