@@ -71,8 +71,7 @@ export default {
   "snk.valeur.sansRefTitre": "Aucune référence connue",
   "snk.valeur.sansRefTexte": "Pose la référence sur la fiche d’un N° (rubrique Modèle) : la cote se calcule sur tes ventes.",
   "snk.ent.titre": "Vues → favoris → ventes",
-  "snk.ent.pied": "Tes annonces Vinted, regroupées par référence ; une vente compte quand elle est reliée à SON annonce. Vues et favoris pas lus ne comptent pas.",
-  "snk.ent.ventesPasSues": "Tes ventes n’ont pas pu être lues.",
+  "snk.ent.pied": "Tes annonces de tous les sites, regroupées par référence ; une vente compte quand elle est reliée à SON annonce. Vues et favoris pas lus ne comptent pas.",
   "snk.ent.ligne": "{a} annonces · {v} vues (lues sur {nv}) · {f} favoris (lus sur {nf})",
   "snk.ent.ventes": {
     "one": "{n} vente",
@@ -80,8 +79,8 @@ export default {
   },
   "snk.ent.taux": "{t} % de favoris par vue",
   "snk.ent.sansRef": "Sans référence",
-  "snk.ent.videTitre": "Aucune annonce Vinted lue",
-  "snk.ent.videTexte": "Ouvre Vinted sur tes comptes : l’extension lit tes annonces.",
+  "snk.ent.videTitre": "Aucune annonce lue",
+  "snk.ent.videTexte": "Ouvre tes sites sur tes comptes : l’extension lit tes annonces.",
   "snk.masse.op": "Ce que tu changes",
   "snk.masse.pct": "− %",
   "snk.masse.prix": "Prix",
@@ -155,5 +154,21 @@ export default {
   "snk.achat.prendre": "Prendre {prix} comme revente",
   "snk.achat.estimation": "Une estimation tirée de tes ventes passées, pas un prix garanti.",
   "snk.action.masse": "Modifier en masse",
-  "snk.action.massePhrase": "−x %, prix, marque ou pointure sur la sélection, avec le récapitulatif."
+  "snk.action.massePhrase": "−x %, prix, marque ou pointure sur la sélection, avec le récapitulatif.",
+  "snk.couv.titre": "Ventes lues :",
+  "snk.couv.pasLu": "pas lu",
+  "snk.couv.ecartees": {
+    "one": "({n} écartée : prix ou date pas lus)",
+    "other": "({n} écartées : prix ou date pas lus)"
+  },
+  "snk.cote.parSite": "dont {liste}",
+  "snk.ent.siteCourt": "{a} ann. · vues {v} · fav. {f} · ventes {ve}",
+  "snk.ent.sansVues": "{site} ne donne pas les vues : « — ».",
+  "snk.ent.ebayObservateurs": "Sur eBay, les favoris sont les observateurs.",
+  "snk.ent.ventesPasLuesSites": "Ventes pas lues sur {sites} : « — ».",
+  "prixPartout.ebayAjuste.titre": "+{pct} % sur eBay",
+  "prixPartout.ebayAjuste.sous": "Ton réglage eBay : {base} → {prix}, sur eBay seulement",
+  "prixPartout.ebayAjuste.sousVide": "Ton réglage eBay, sur eBay seulement",
+  "prixPartout.ebayAjuste.pied": "Les autres sites gardent le prix tapé. Le plancher ne change pas : le prix eBay n’est jamais plus bas.",
+  "snk.ent.partielles": "Leboncoin et Vestiaire : ouvre Annonces pour que leurs annonces comptent ici."
 };

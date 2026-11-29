@@ -30,6 +30,12 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (28 nov., boutons-donnees) Ventes tient dans la largeur ; Aujourd'hui = bouton Imprimer ; cartons à (re)numéroter rangée par rangée.
+  { id: 'boutons-donnees', date: '2026-11-28', titre: 'Cartons à numéroter, un par un', phrase: 'Écris le N° montré, touche « C’est fait » : la carte se vide.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (28 nov., relier-annonces-bug) « Relier un achat » du ⋯ d'Annonces : une feuille, sur CETTE annonce, et retour à Annonces.
+  { id: 'relier-annonces-bug', date: '2026-11-28', titre: 'Relier un achat depuis Annonces réparé', phrase: 'La feuille s’ouvre sur cette annonce, Leboncoin compris, puis revient.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (28 nov., cote-entonnoir-prix) src/sneakers/ventesSites.js : la cote avec Leboncoin et Vestiaire, l'entonnoir des quatre sites.
+  { id: 'cote-entonnoir-prix', date: '2026-11-28', titre: 'Cote et entonnoir sur tous tes sites', phrase: 'Leboncoin et Vestiaire comptés ; +x % eBay proposé partout.', tab: 'annonces', pour: 'sneakers', mode: 'tous' },
   // (28 nov., sites-soignes) src/sites/SiteSoigne.jsx : la recette de la connexion eBay sur eBay, Leboncoin, Vestiaire.
   { id: 'sites-soignes', date: '2026-11-28', titre: 'eBay, Leboncoin, Vestiaire : pages plus soignées', phrase: 'Comptes, retours et promotion eBay en liste ; chaque état avec ses étapes.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (28 nov., banque-factures) src/banque/ (relevé CSV/OFX/QIF/CAMT.053, rapprochement au clic), src/facturx/ (Factur-X PDF/A-3, factures reçues).

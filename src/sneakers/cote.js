@@ -45,7 +45,8 @@ export function venteCotable(v) {
 // LA COTE. `ventes` : déjà passées par `venteCotable` (ou brutes : elles le sont ici).
 // Rend null (référence illisible) ou :
 //   { ref, cleP, niveau: 'pointure' | 'reference' | 'aucune', n, nPointure, nReference, medianeC, minC, maxC,
-//     delaiJours (moyen, ou null), nDelai, derniere: { prixC, ms, site } | null, fenetreJours, depuisMs }
+//     delaiJours (moyen, ou null), nDelai, derniere: { prixC, ms, site } | null, fenetreJours, depuisMs,
+//     parSite: { [site]: nombre de ventes de ce site dans la cote } }
 export function coteVRM(ventes, { ref, pointure = null } = {}, { maintenant = Date.now(), fenetreJours = FENETRE_JOURS, minPointure = MIN_POINTURE } = {}) {
   const R = normaliserRef(ref);
   if (!R) return null;
@@ -56,7 +57,10 @@ export function coteVRM(ventes, { ref, pointure = null } = {}, { maintenant = Da
   const aLaPointure = cle ? toutes.filter((v) => v.cleP === cle) : [];
   const niveau = aLaPointure.length >= minPointure ? 'pointure' : toutes.length ? 'reference' : 'aucune';
   const l = niveau === 'pointure' ? aLaPointure : toutes;
-  const base = { ref: R, cleP: cle, niveau, n: l.length, nPointure: aLaPointure.length, nReference: toutes.length, fenetreJours, depuisMs: depuis };
+  // (28 nov., lot cote-entonnoir-prix) LA COUVERTURE PAR SITE de CETTE cote : combien de ventes de chaque site la font.
+  const parSite = {};
+  for (const v of l) parSite[v.site || '?'] = (parSite[v.site || '?'] || 0) + 1;
+  const base = { ref: R, cleP: cle, niveau, n: l.length, nPointure: aLaPointure.length, nReference: toutes.length, fenetreJours, depuisMs: depuis, parSite };
   if (!l.length) return { ...base, medianeC: null, minC: null, maxC: null, delaiJours: null, nDelai: 0, derniere: null };
   const prix = l.map((v) => v.prixC);
   const avecDelai = l.filter((v) => v.misEnLigneMs != null);
