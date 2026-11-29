@@ -490,6 +490,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **29 nov. · Ouverture (vitesse-4)** : derrière sa copie, l'écran vrai monté après les comptes, « peint » sur son contenu (gel de Ma journée corrigé) ; ~1 s de gagné au chaud, objectifs pas atteints. `2026-11-29-vitesse-4.md`. Geste : aucun.
+- **29 nov. · En attente : design 2 (en-attente-design)** : photo, N°, geste, état par site, boutons. `2026-11-29-en-attente.md` §Design 2. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

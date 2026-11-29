@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., en-attente-design, Julien : « l'affichage est moche et c'est pas clair ») docs/passation/2026-11-29-en-attente.md « Design 2 ».
+  { id: 'en-attente-design', date: '2026-11-29', titre: 'En attente : plus clair, d’un coup d’œil', phrase: 'Photo, N°, état par site et le prochain geste en évidence.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., finitions-29) docs/passation/2026-11-29-finitions.md : « Préparer sur eBay » ouvre le formulaire ; ventes d'autres sites ouvrent leur fiche.
   { id: 'finitions-29', date: '2026-11-29', titre: 'Chaque vente s’ouvre, eBay se prépare', phrase: 'Toucher une vente eBay, Leboncoin ou Vestiaire ouvre sa fiche.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (29 nov., en-attente-3) Compte Vinted bloqué : reprendre ses annonces (N° inchangé, photos d'origine), annonces en double.
