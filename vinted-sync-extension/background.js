@@ -619,7 +619,7 @@ async function authLogin(email, password, captcha) {
       const quoi = String(j.error_code || j.error || '');
       const brut = String(j.msg || j.error_description || j.message || j.error || '');
       if (estRefusCaptcha(j, brut)) return { ok: false, captcha: true, error: MSG_MDP_CAPTCHA };
-      if (/email_not_confirmed/i.test(quoi) || /not confirmed/i.test(brut)) return { ok: false, nonConfirme: true, error: 'Cette adresse n’est pas encore confirmée. Ouvre l’e-mail de confirmation de VRM, ou touche « Recevoir un code » : le code confirme aussi l’adresse.' };
+      if (/email_not_confirmed/i.test(quoi) || /not confirmed/i.test(brut)) return { ok: false, nonConfirme: true, error: 'Cette adresse n’est pas encore confirmée. Ouvre l’e-mail de VRM : s’il porte un code, touche « Recevoir un code par e-mail » ; s’il porte seulement un lien, touche le lien, puis « Relier par vrm.center ».' };
       if (/invalid_credentials|invalid_grant/i.test(quoi) || /invalid login|credentials/i.test(brut)) return { ok: false, faux: true, error: 'E-mail ou mot de passe incorrect. Vérifie le mot de passe de vrm.center (pas celui de Vinted), ou touche « Recevoir un code ».' };
       if (res.status === 429 || /rate.?limit|too many/i.test(quoi + ' ' + brut)) return { ok: false, error: 'Trop de tentatives. Réessaie dans quelques minutes, ou touche « Recevoir un code ».' };
       if (res.ok) return { ok: false, error: 'VRM a répondu sans session. Réessaie dans un instant.' };
@@ -631,7 +631,91 @@ async function authLogin(email, password, captcha) {
 // La session rendue par Supabase (mot de passe OU code reçu par e-mail) : le
 // MÊME rangement (`saveSession` ⇒ `rangerSession`, relu et vérifié), la même
 // relecture de l'onglet Vinted ouvert. Un seul chemin, pas deux copies.
-async function adopterSessionAuth(j, mail, raison) {
+// ══ 5.460 (revue du 29 nov.) : LA DOUBLE VÉRIFICATION (application d'authentification, TOTP) ══════════════════════
+// Le mot de passe et le code par e-mail rendent une session `aal1`. Un compte qui a une application d'authentification
+// VÉRIFIÉE n'entre dans l'app qu'en `aal2` (PorteMfa, `etatMfa` de src/App.jsx) ; la base, elle, ne regarde pas `aal`
+// (RLS) : une session `aal1` rangée ici aurait laissé un mot de passe volé écrire sans le code de son téléphone.
+// ⇒ Avant de RANGER quoi que ce soit : GET /auth/v1/user (les facteurs) ;
+//    · un facteur TOTP vérifié et un jeton pas `aal2` ⇒ RIEN n'est rangé ; le jeton `aal1` attend en mémoire de session
+//      (`chrome.storage.session`, jamais sur le disque, jamais lisible d'une page, 10 min), et le panneau demande les
+//      6 chiffres de l'application : POST factors/{id}/challenge puis /verify ⇒ SEULE la session `aal2` rendue est rangée ;
+//    · /user illisible (réseau, refus, forme inattendue) ⇒ « pas su » ⇒ RIEN n'est rangé, et on le dit ;
+//    · aucun facteur vérifié ⇒ la session est rangée comme avant.
+//    Mauvais code ⇒ on redemande (le jeton attend toujours) ; jamais une session partielle.
+const MFA_STORE = 'vrmMfaAttente';
+const MFA_VIE_MS = 10 * 60000;
+function stockMfa() { try { return (chrome.storage && chrome.storage.session) || chrome.storage.local; } catch (_) { return null; } }
+async function lireMfaAttente() {
+  try { const st = stockMfa(); const a = st ? (await st.get(MFA_STORE))[MFA_STORE] : null; if (!a || typeof a.jeton !== 'string' || typeof a.facteur !== 'string') return null; if (!(Date.now() - Number(a.at) < MFA_VIE_MS && Date.now() >= Number(a.at))) { await effacerMfaAttente(); return null; } return a; } catch (_) { return null; }
+}
+async function effacerMfaAttente() { try { const st = stockMfa(); if (st) await st.remove(MFA_STORE); } catch (_) {} }
+function aalDuJwt(token) { try { const p = jwtPayload(token); return (p && typeof p.aal === 'string') ? p.aal : ''; } catch (_) { return ''; } }
+const MSG_MFA_PAS_SU = 'VRM n’a pas pu vérifier la double vérification de ce compte : rien n’a été enregistré. Réessaie dans un instant.';
+// Rend { besoin:false } · { besoin:true, facteur } · { pasSu:true }.
+async function facteurMfaRequis(jeton) {
+  if (aalDuJwt(jeton) === 'aal2') return { besoin: false };
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${jeton}` }, signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return { pasSu: true };
+    const u = await r.json().catch(() => null);
+    if (!u || typeof u !== 'object' || typeof u.id !== 'string') return { pasSu: true };
+    const fs = Array.isArray(u.factors) ? u.factors : (u.factors == null ? [] : null);
+    if (!fs) return { pasSu: true };
+    const v = fs.filter((f) => f && f.factor_type === 'totp' && f.status === 'verified' && typeof f.id === 'string' && f.id);
+    return v.length ? { besoin: true, facteur: v[0].id, n: v.length } : { besoin: false };
+  } catch (_) { return { pasSu: true }; }
+}
+// Le portail : TOUTE session rendue par un mot de passe, un code e-mail ou Google / Discord (PKCE) passe ici avant d'être rangée.
+async function porteMfa(j, mail, raison) {
+  const m = await facteurMfaRequis(j.access_token);
+  if (m.pasSu) return { ok: false, mfaPasSu: true, error: MSG_MFA_PAS_SU };
+  if (m.besoin) {
+    const st = stockMfa();
+    try { await st.set({ [MFA_STORE]: { jeton: j.access_token, facteur: m.facteur, email: (j.user && j.user.email) || mail, raison: raison || 'connexion', at: Date.now() } }); } catch (_) { return { ok: false, mfaPasSu: true, error: MSG_MFA_PAS_SU }; }
+    Promise.resolve().then(() => noterDiag('mfa_demande')).catch(() => {});
+    return { ok: false, mfa: true, email: (j.user && j.user.email) || mail };
+  }
+  return rangerSessionAuth(j, mail, raison);
+}
+async function authMfaEtat() {
+  const a = await lireMfaAttente();
+  return a ? { ok: true, enCours: true, email: a.email || '' } : { ok: true, enCours: false };
+}
+async function authMfaVerif(code) {
+  const c = String(code || '').replace(/\s+/g, '');
+  const a = await lireMfaAttente();
+  if (!a) return { ok: false, mfaFini: true, error: 'La demande de code a expiré : reconnecte-toi.' };
+  if (!/^\d{6}$/.test(c)) return { ok: false, mfa: true, error: 'Tape les 6 chiffres de ton application d’authentification.' };
+  const appel = async (chemin, corps) => {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/factors/${encodeURIComponent(a.facteur)}/${chemin}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${a.jeton}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corps), signal: AbortSignal.timeout(15000) });
+    const t = await r.text().catch(() => ''); let j = {}; try { j = JSON.parse(t || '{}'); } catch (_) { j = {}; }
+    return { r, j };
+  };
+  let d, v;
+  try { d = await appel('challenge', {}); } catch (_) { return { ok: false, mfa: true, error: 'Réseau indisponible — réessaie.' }; }
+  if (d.r.status === 401 || d.r.status === 403) { await effacerMfaAttente(); return { ok: false, mfaFini: true, error: 'La demande de code a expiré : reconnecte-toi.' }; }
+  if (!d.r.ok || !d.j || typeof d.j.id !== 'string') return { ok: false, mfa: true, error: d.r.status === 429 ? 'Trop d’essais : attends quelques minutes.' : `VRM n’a pas pu préparer la vérification (erreur ${d.r.status}). Réessaie.` };
+  try { v = await appel('verify', { challenge_id: d.j.id, code: c }); } catch (_) { return { ok: false, mfa: true, error: 'Réseau indisponible — réessaie.' }; }
+  if (!v.r.ok || !v.j || typeof v.j.access_token !== 'string' || typeof v.j.refresh_token !== 'string') {
+    if (v.r.status === 429) return { ok: false, mfa: true, error: 'Trop d’essais : attends quelques minutes.' };
+    return { ok: false, mfa: true, faux: true, error: 'Ce code n’est pas le bon. Tape le code affiché MAINTENANT dans ton application d’authentification.' };
+  }
+  if (aalDuJwt(v.j.access_token) !== 'aal2') return { ok: false, mfa: true, error: MSG_MFA_PAS_SU };
+  await effacerMfaAttente();
+  Promise.resolve().then(() => noterDiag('mfa_ok')).catch(() => {});
+  const fin = await rangerSessionAuth(v.j, a.email, a.raison);
+  if (a.raison === 'oauth') { try { await noterEtatOAuth({ etat: 'ok', email: fin.email || a.email }); } catch (_) {} }
+  return fin;
+}
+async function authMfaAnnuler() {
+  const a = await lireMfaAttente();
+  await effacerMfaAttente();
+  // Le jeton `aal1` laissé en route est fermé chez Supabase (au mieux) : il ne sert plus à rien.
+  if (a) { try { await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${a.jeton}` }, signal: AbortSignal.timeout(8000) }); } catch (_) {} }
+  return { ok: true };
+}
+async function adopterSessionAuth(j, mail, raison) { return porteMfa(j, mail, raison); }
+async function rangerSessionAuth(j, mail, raison) {
   await saveSession({
     access_token: j.access_token,
     refresh_token: j.refresh_token,
@@ -988,7 +1072,9 @@ async function ouvrirPanneauConnexion(tab) {
       try { chrome.tabs.sendMessage(tab.id, { from: 'vrm-fond', action: 'panneauConnexion' }, (x) => { try { void chrome.runtime.lastError; } catch (_) {} res(x || null); }); } catch (_) { res(null); }
     }), 2500, null);
     if (r && r.ok) { noterDiag('panneau_connexion_ici'); return { ok: true, tab: tab.id, ici: true }; }
-    try { await chrome.tabs.update(tab.id, { url: o + PANNEAU_ACCUEIL, active: true }); noterDiag('panneau_connexion_lien'); return { ok: true, tab: tab.id, ici: false }; } catch (_) {}
+    // 5.460 (revue du 29 nov.) : la page ne répond pas (ouverte avant l'installation) ⇒ un NOUVEL onglet du même site sur
+    //    le panneau. Jamais l'onglet qu'il regarde n'est rechargé : il peut contenir une annonce à moitié remplie.
+    try { const n = await chrome.tabs.create({ url: o + PANNEAU_ACCUEIL, active: true }); noterDiag('panneau_connexion_lien'); return { ok: true, tab: n && n.id, ici: false, nouveau: true }; } catch (_) {}
   }
   try { const n = await chrome.tabs.create({ url: 'https://www.vinted.fr' + PANNEAU_ACCUEIL, active: true }); noterDiag('panneau_connexion_nouveau'); return { ok: true, tab: n && n.id, nouveau: true }; } catch (_) { return { ok: false }; }
 }
@@ -1004,7 +1090,8 @@ async function ouvrirPanneauAccueil(tabId) {
     if (r && r.ok) { try { await chrome.tabs.update(t.id, { active: true }); await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_ici'); return { ok: true, tab: t.id, nouveau: false, ici: true }; }
   }
   try {
-    if (t && o) { await chrome.tabs.update(t.id, { url, active: true }); try { await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_onglet'); return { ok: true, tab: t.id, nouveau: false }; }
+    // 5.460 (revue) : l'onglet qu'il regarde n'est jamais rechargé (annonce à moitié remplie) ; un onglet au repos, si.
+    if (t && o && !t.active) { await chrome.tabs.update(t.id, { url, active: true }); try { await chrome.windows.update(t.windowId, { focused: true }); } catch (_) {} noterDiag('panneau_apres_connexion_onglet'); return { ok: true, tab: t.id, nouveau: false }; }
     const n = await chrome.tabs.create({ url, active: true }); noterDiag('panneau_apres_connexion_nouveau'); return { ok: true, tab: n && n.id, nouveau: true };
   } catch (_) { return { ok: false }; }
 }
@@ -1262,6 +1349,16 @@ async function oauthRetour(msg, sender) {
     return rendre({ ok: false, code: 'sans-compte', message });
   }
   const email = String(j.user.email || emailDuJwt(j.access_token) || '');
+  // 5.460 : la double vérification d'abord (voir `porteMfa`) : un compte à application d'authentification n'est rangé
+  //    qu'en `aal2` ; le panneau demande les 6 chiffres (`authMfaEtat` le retrouve), « pas su » ⇒ rien n'est rangé.
+  const mfa = await facteurMfaRequis(j.access_token);
+  if (mfa.pasSu) { await noterEtatOAuth(Object.assign({ etat: 'erreur', f: d.f, message: MSG_MFA_PAS_SU }, enPlus)); return rendre({ ok: false, code: 'mfa-pas-su', message: MSG_MFA_PAS_SU }); }
+  if (mfa.besoin) {
+    const porte = await porteMfa(j, email, 'oauth');
+    const message = porte.mfa ? 'Encore une étape : tape le code de ton application d’authentification dans le panneau VRM.' : (porte.error || MSG_MFA_PAS_SU);
+    await noterEtatOAuth(Object.assign({ etat: porte.mfa ? 'mfa' : 'erreur', f: d.f, message, email }, enPlus));
+    return rendre({ ok: false, code: porte.mfa ? 'mfa' : 'mfa-pas-su', message, mfa: !!porte.mfa });
+  }
   await saveSession({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + ((Number(j.expires_in) || 3600) * 1000), user_id: j.user.id, email, depuis: Date.now() });
   Promise.resolve().then(() => noterDiag('session_oauth_' + d.f)).catch(() => {});
   await noterEtatOAuth(Object.assign({ etat: 'ok', f: d.f, email, neuf }, enPlus));
@@ -4123,6 +4220,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     // 5.330 : « Me connecter avec un code » (e-mail) dans la carte du logo.
     // Seulement depuis un onglet (un script de contenu de CETTE extension).
+    // 5.460 : la double vérification (TOTP) — le code de l'application, depuis le panneau ou la fenêtre.
+    if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && (msg.action === 'authMfaVerif' || msg.action === 'authMfaEtat' || msg.action === 'authMfaAnnuler')) {
+      if (msg.from === 'vrm-badge' && (!sender || !sender.tab)) { sendResponse({ ok: false, error: 'Connexion refusée.' }); return true; }
+      const p = msg.action === 'authMfaVerif' ? authMfaVerif(msg.code) : msg.action === 'authMfaEtat' ? authMfaEtat() : authMfaAnnuler();
+      p.then(sendResponse, () => sendResponse({ ok: false, mfa: msg.action === 'authMfaVerif', error: 'Réseau indisponible — réessaie.' }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && (msg.action === 'authCodeDemande' || msg.action === 'authCodeVerif' || msg.action === 'authCodeEtat')) {
       if (!sender || !sender.tab) { sendResponse({ ok: false, error: 'Connexion refusée.' }); return true; }
       const p = msg.action === 'authCodeDemande' ? authCodeDemande(msg.email, msg.captcha, msg.creer === true)
@@ -28739,11 +28843,11 @@ async function carteListes(msg, sender) {
 // et seulement pour l'onglet qui était parti.
 async function oauthRevenuPour(tabId) {
   let o = null; try { o = (await chrome.storage.local.get(OAUTH_ETAT))[OAUTH_ETAT] || null; } catch (_) { return null; }
-  if (!o || !o.memeOnglet || o.vu || (o.etat !== 'ok' && o.etat !== 'erreur')) return null;
+  if (!o || !o.memeOnglet || o.vu || (o.etat !== 'ok' && o.etat !== 'erreur' && o.etat !== 'mfa')) return null;   // 5.460 : « mfa » ⇒ la carte s'ouvre sur les 6 chiffres
   if (!(Date.now() - Number(o.at || 0) < 5 * 60000) || Date.now() < Number(o.at || 0)) return null;
   if (typeof o.tab === 'number' && typeof tabId === 'number' && o.tab !== tabId) return null;
   try { await chrome.storage.local.set({ [OAUTH_ETAT]: Object.assign({}, o, { vu: true }) }); } catch (_) { return null; }
-  return o.etat === 'ok' ? { etat: 'ok', email: String(o.email || ''), f: o.f, neuf: !!o.neuf } : { etat: 'erreur', message: String(o.message || ''), f: o.f };
+  return o.etat === 'ok' ? { etat: 'ok', email: String(o.email || ''), f: o.f, neuf: !!o.neuf } : { etat: 'erreur', message: String(o.message || ''), f: o.f, mfa: o.etat === 'mfa' };
 }
 
 // L'état que l'app interroge toutes les 20 s : ZÉRO requête Vinted (cookie,

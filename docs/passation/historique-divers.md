@@ -2560,3 +2560,6 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 - **28 nov. · FAVORIS 5.459.1** (ex-5.455.8) : envoi jamais bloqué, bail vérifié avant chaque écriture, agent 3–12 min. `2026-11-28-favoris-urgent.md`. Geste : installer 5.459.1.
 - « Extension servie » : versions servies avant la 5.459.0 : 5.455.7, 5.455.6, 5.455.5, 5.455.4, 5.455.3, 5.455.2, 5.455.1.
 - « À lire en premier », après `2026-11-23-passation-generale.md` : puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (puis la liste ci-dessus).
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., revue ext-connexion-panneau, pour rester sous 60 Ko)
+- **29 nov. · Boutons et données, suite (boutons-donnees-2)** : `boutons-inventaire` aboutit et juge (`STRICT=1`) : 110 ⇒ 0 ; 25 fenêtres ⇒ `ModaleAccessible` ; natif-coque : 11 attentes périmées. `2026-11-28-boutons-donnees.md` (suite). Geste : aucun.

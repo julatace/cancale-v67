@@ -134,6 +134,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const vrm = [...j.crees, ...j.majOnglet].filter((u) => /vrm\.center/.test(u || ''));
     dit(j.messages.some((m) => m.id === 12 && m.action === 'panneauConnexion') && !j.crees.length && !j.majOnglet.length, '5.460 : déconnecté sur Vinted ⇒ le panneau s’ouvre DANS cet onglet (aucun rechargement, aucun onglet)', JSON.stringify({ m: j.messages, c: j.crees, u: j.majOnglet }));
     dit(vrm.length === 0 && j.openPopup === 0, '5.460 : déconnecté ⇒ aucun onglet vrm.center, aucune fenêtre', JSON.stringify({ vrm, popup: j.openPopup }));
+    // 5.460 (revue du 29 nov.) : la page ne répond pas ⇒ un NOUVEL onglet ; l'onglet qu'il regarde n'est JAMAIS rechargé.
+    const m = faire({ session: null, menus: true });
+    m.ctx.chrome.tabs.sendMessage = (id, msg, cb) => { m.j.messages.push({ id, action: msg && msg.action }); cb && cb(undefined); };
+    await wait(20);
+    await m.clic({ id: 14, url: 'https://www.vinted.fr/items/new', windowId: 7, status: 'complete', active: true });
+    await wait(2700);
+    dit(m.j.majOnglet.length === 0 && m.j.crees.length === 1 && /^https:\/\/www\.vinted\.fr\/\?vrm=panneau$/.test(m.j.crees[0]), '5.460 : la page ne répond pas ⇒ un nouvel onglet sur le panneau, l’onglet actif (formulaire en cours) jamais rechargé', JSON.stringify({ c: m.j.crees, u: m.j.majOnglet }));
     const k = faire({ session: null, menus: true });
     await wait(20);
     await k.clic({ id: 13, url: 'https://www.google.com/', windowId: 7, status: 'complete' });

@@ -6916,17 +6916,29 @@ function vrmVerifVisible(sel) {
     const fourn = '<div data-fournisseurs-carte hidden></div>';
     const relier = `<button type="button" class="lien" data-cx-relier>${esc(TU('cx_relier'))}</button>`;
     let corps;
-    if (modeCx === 'saisie' && codeEnvoi) {
+    if (modeCx === 'mfa') {
+      // 5.460 (revue du 29 nov.) : la double vérification — les 6 chiffres de SON application d'authentification ; rien
+      //    n'est rangé avant (background.js `porteMfa`).
+      corps = `<div class="envoye" data-mfa><b>${esc(TU('cx_mfa_titre'))}</b><br>${esc(TU('cx_mfa_texte'))}</div>
+      <label class="lab" for="vrm-cx-code">${esc(TU('cx_mfa_lab'))}</label>
+      <div class="cases" data-cases>${Array.from({ length: LONG_CODE }, () => '<span class="case" aria-hidden="true"></span>').join('')}
+        <input id="vrm-cx-code" name="vrm-carte-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" data-1p-ignore data-lpignore="true">
+      </div>
+      <button type="submit" class="b" data-principal data-code-valider data-mfa-valider disabled>${esc(TU('cx_valider'))}</button>
+      ${pied}
+      <button type="button" class="lien" data-mfa-annuler>${esc(TU('cx_mfa_annuler'))}</button>`;
+    } else if (modeCx === 'saisie' && codeEnvoi) {
       corps = `<div class="envoye">${esc(TU('cx_code_envoye', { m: '\u0001' })).replace('\u0001', '<b>' + esc(codeEnvoi.email) + '</b>')}</div>
       <label class="lab" for="vrm-cx-code">${esc(TU('cx_code_lab'))}</label>
       <div class="cases" data-cases>${Array.from({ length: LONG_CODE }, () => '<span class="case" aria-hidden="true"></span>').join('')}
         <input id="vrm-cx-code" name="vrm-carte-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="vrm-cx-aide-code" data-1p-ignore data-lpignore="true">
       </div>
       <div class="aide" id="vrm-cx-aide-code">${esc(TU('cx_code_aide2'))}</div>
+      ${codeEnvoi.creer ? `<div class="aide" data-creer-lien>${esc(TU('cx_creer_lien'))}</div>` : ''}
       <button type="submit" class="b" data-principal data-code-valider disabled>${esc(TU('cx_valider'))}</button>
       ${pied}
       <button type="button" class="b sec" data-code-renvoyer disabled>${esc(TU('cx_renvoyer'))}</button>
-      <button type="button" class="lien" data-code-changer>${esc(TU('cx_changer_mail'))}</button>`;
+      <button type="button" class="lien" data-code-changer>${esc(TU('cx_changer_mail'))}</button>${codeEnvoi.creer ? relier : ''}`;
     } else if (modeCx === 'mdp' && MDP_PERMIS) {
       corps = `${mail}
       <label class="lab" for="vrm-cx-mdp">${esc(TU('cx_mdp_lab'))}</label>
@@ -6944,6 +6956,7 @@ function vrmVerifVisible(sel) {
       ${verif}
       <button type="submit" class="b" data-principal data-code-demander data-creer-envoi>${esc(TU('cx_creer_envoyer'))}</button>
       <div class="aide">${esc(TU('cx_creer_aide'))}</div>
+      <div class="aide" data-creer-lien>${esc(TU('cx_creer_lien'))}</div>
       ${pied}
       ${fourn}
       <div class="cx-liens"><button type="button" class="lien" data-cx-deja>${esc(TU('cx_deja'))}</button></div>`;
@@ -6961,7 +6974,7 @@ function vrmVerifVisible(sel) {
     formulaireEl = connexion.querySelector('form');
     formulaireEl.addEventListener('submit', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
-      if (modeCx === 'mdp') seConnecter(); else if (modeCx === 'saisie') validerCode(); else demanderCode(false, modeCx === 'creer');
+      if (modeCx === 'mdp') seConnecter(); else if (modeCx === 'mfa') validerMfa(); else if (modeCx === 'saisie') validerCode(); else demanderCode(false, modeCx === 'creer');
     });
     formulaireEl.querySelector('[data-annuler-changer]').addEventListener('click', () => { if (CADRE) { direAuSite({ __vrmCarte: 'annuler' }); return; } changerCompte = false; formulaireDemande = false; modeCx = MODE_DEPART; rendre(); });
     const bascule = formulaireEl.querySelector('[data-basculer-mode]');
@@ -6972,14 +6985,25 @@ function vrmVerifVisible(sel) {
     if (dejaB) dejaB.addEventListener('click', () => { modeCx = MODE_DEPART; poserFormulaire(true, true); focaliser(); });
     const relierB = formulaireEl.querySelector('[data-cx-relier]');
     if (relierB) relierB.addEventListener('click', () => { relierB.disabled = true; demanderAuFond({ from: 'vrm-badge', action: 'lierAvecVRM' }, () => { relierB.disabled = false; }); });
-    if (modeCx === 'saisie') brancherCases();
-    poserVerif();
+    if (modeCx === 'saisie' || modeCx === 'mfa') brancherCases();
+    const mfaAnnulerB = formulaireEl.querySelector('[data-mfa-annuler]');
+    if (mfaAnnulerB) mfaAnnulerB.addEventListener('click', () => { mfaAnnulerB.disabled = true; demanderAuFond({ from: 'vrm-badge', action: 'authMfaAnnuler' }, () => { modeCx = MODE_DEPART; poserFormulaire(true, true); focaliser(); }); });
+    if (modeCx !== 'mfa') poserVerif(); else { verifEl = null; verifN = ''; verifJeton = ''; }
     if (erreurAuRetour) { direErreur(erreurAuRetour); erreurAuRetour = ''; }
     rendreFournisseurs(); majAnnuler();
     // Une demande de code déjà partie (iOS a pu recharger la page pendant qu'il
     // lisait ses e-mails) : on reprend aux cases, une fois par page.
     if (!codeEtatDemande && (modeCx === 'code' || modeCx === 'mdp')) {
       codeEtatDemande = true;
+      // 5.460 : une double vérification en route (Google / Discord revenu, page rechargée) ⇒ on reprend aux 6 chiffres.
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'authMfaEtat' }, (r) => {
+          let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
+          if (err || !r || !r.enCours || !formulaireEl || modeCx === 'mfa') return;
+          if (r.email) mailSaisi = r.email;
+          modeCx = 'mfa'; poserFormulaire(true, true); focaliser();
+        });
+      } catch (_) {}
       try {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'authCodeEtat' }, (r) => {
           let err = null; try { err = chrome.runtime.lastError; } catch (_) {}
@@ -7082,7 +7106,33 @@ function vrmVerifVisible(sel) {
       });
     }, () => { envoiEnVol = false; if (b) { b.textContent = texte; b.disabled = false; } });
   }
+  // 5.460 : les réponses de la double vérification, dites dans SES mots (5 langues) — jamais une session partielle.
+  function reponseMfa(r) {
+    if (!r) return false;
+    if (r.mfa && !r.faux && !r.error) { modeCx = 'mfa'; if (r.email) mailSaisi = r.email; poserFormulaire(true, true); focaliser(); return true; }
+    if (r.mfaPasSu) { direErreur(TU('cx_mfa_pas_su')); return true; }
+    if (r.mfaFini) { modeCx = MODE_DEPART; poserFormulaire(true, true); direErreur(TU('cx_mfa_expire')); return true; }
+    return false;
+  }
+  function validerMfa() {
+    if (envoiEnVol || !formulaireEl) return;
+    const c = champ('vrm-cx-code'), b = formulaireEl.querySelector('[data-mfa-valider]');
+    const code = String((c && c.value) || '').replace(/\D+/g, '');
+    if (!/^\d{6}$/.test(code)) { direErreur(TU('cx_mfa_texte')); return; }
+    envoiEnVol = true; direErreur(''); direEtat('');
+    if (b) { b.disabled = true; b.textContent = TU('cx_verification'); }
+    demanderAuFond({ from: 'vrm-badge', action: 'authMfaVerif', code }, (r, muet) => {
+      envoiEnVol = false;
+      try { if (c) { c.value = ''; c.dispatchEvent(new Event('blur')); } } catch (_) {}
+      if (b) { b.textContent = TU('cx_valider'); b.disabled = true; }
+      if (r && r.ok) { justeConnecte = true; changerCompte = false; formulaireDemande = false; modeCx = MODE_DEPART; codeEnvoi = null; rafraichir(); return; }
+      if (r && (r.mfaFini || r.mfaPasSu)) { reponseMfa(r); return; }
+      direErreur(muet ? TU('cx_e_muet') : r && r.faux ? TU('cx_mfa_faux') : ((r && r.error) || TU('cx_e_refus')));
+      focaliser();
+    });
+  }
   function validerCode() {
+    if (modeCx === 'mfa') { validerMfa(); return; }
     if (envoiEnVol || !formulaireEl || !codeEnvoi) return;
     const c = champ('vrm-cx-code'), b = formulaireEl.querySelector('[data-code-valider]');
     const code = String((c && c.value) || '').replace(/\D+/g, '');
@@ -7095,6 +7145,7 @@ function vrmVerifVisible(sel) {
       try { if (c) { c.value = ''; c.dispatchEvent(new Event('blur')); } } catch (_) {}
       if (b) { b.textContent = TU('cx_valider'); b.disabled = true; }
       if (r && r.ok) { justeConnecte = true; changerCompte = false; formulaireDemande = false; modeCx = MODE_DEPART; codeEnvoi = null; rafraichir(); return; }
+      if (reponseMfa(r)) { if (r.mfa) codeEnvoi = null; return; }
       if (r && r.expire) { modeCx = codeEnvoi && codeEnvoi.creer ? 'creer' : 'code'; poserFormulaire(true, true); }
       direErreur(muet ? TU('cx_e_muet') : ((r && r.error) || TU('cx_e_refus')));
       focaliser();
@@ -7117,6 +7168,8 @@ function vrmVerifVisible(sel) {
         try { if (p) p.value = ''; } catch (_) {}
         if (r && r.ok) { justeConnecte = true; changerCompte = false; formulaireDemande = false; modeCx = MODE_DEPART; rafraichir(); return; }
         if (muet) { direErreur(TU('cx_e_muet')); return; }
+        if (reponseMfa(r)) return;
+        if (r && r.nonConfirme) { direErreur(TU('cx_non_confirme')); return; }
         if (r && r.captcha) { direErreur(verifEtat === 'erreur' ? TU('cx_verif_erreur') : r.error || TU('cx_verif_case')); return; }
         direErreur((r && r.error) || TU('cx_e_refus'));
         try { if (p) p.focus(); } catch (_) {}
@@ -7182,6 +7235,7 @@ function vrmVerifVisible(sel) {
   try {
     window.addEventListener('message', (ev) => {
       if (ev.origin !== 'https://vrm.center') return;
+      if (!verifEl || ev.source !== verifEl.contentWindow) return;   // 5.460 (revue) : NOTRE cadre seulement, pas un autre de vrm.center
       const d = ev.data;
       if (!d || typeof d !== 'object' || typeof d.__vrmVerif !== 'string' || !verifN || d.n !== verifN) return;
       verifVu = true;
@@ -7627,6 +7681,7 @@ function vrmVerifVisible(sel) {
       // 5.329 : Google / Discord dans la petite fenêtre — un refus est dit dans la carte.
       const o = ch.vrmOAuthEtat && ch.vrmOAuthEtat.newValue;
       if (o && o.etat === 'erreur' && formulaireEl) { direEtat(''); direErreur(o.message || 'La connexion n’a pas abouti.'); }
+      if (o && o.etat === 'mfa' && formulaireEl && modeCx !== 'mfa') { modeCx = 'mfa'; poserFormulaire(true, true); focaliser(); }   // 5.460
       if (ch.vrmApparence) { const m = ch.vrmApparence.newValue; modeApparence = ['clair', 'sombre', 'auto', 'soir'].includes(m) ? m : null; appliquerTeinte(); }
       if (ch.vrmFavorisCarte || ch.vrmFavorisApercu || ch.vrmPauseVinted || ch.vrmFreinRepub || ch.vrmSession || ch.vrmFlux || ch.vrmVcCapte || ch.vrmBascule || ch.vrmLbcCompte || ch.vrmChoixComptes || ch.vrmLoginsVus || ch.vrmLogins) rafraichir();
     });

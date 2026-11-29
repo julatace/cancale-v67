@@ -176,6 +176,23 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
     const fa = (p) => ((e(p)['content-security-policy'] || '').match(/frame-ancestors ([^;]+)/) || [])[1] || '';
     dit(/chrome-extension:/.test(fa('/verif-extension.html')) && /moz-extension:/.test(fa('/verif-extension.html')) && /https:\/\/\*\.vinted\.fr/.test(fa('/verif-extension.html')) && !/\*(?!\.)|https:(?!\/\/)/.test(fa('/verif-extension.html')), 'V1 vercel.json : /verif-extension.html se laisse encadrer par l’extension et les sites du panneau, pas par tous', fa('/verif-extension.html'));
     dit(fa('/') === "'none'" && fa('/verif-extension.htm') === "'none'", 'V1 l’app et toute autre page : jamais dans un cadre', fa('/'));
+    // V2 (revue du 29 nov.) : CHAQUE site où le manifeste pose la carte (vrm-badge.js) peut encadrer la vérification —
+    //    dans vercel.json (frame-ancestors) ET dans la page (PARENT_PERMIS). Sans eux (eBay oublié) : `captcha_failed`.
+    const man = JSON.parse(fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'manifest.json'), 'utf8'));
+    const motifs = [...new Set((man.content_scripts || []).filter((c) => (c.js || []).some((x) => /vrm-badge\.js$/.test(x))).flatMap((c) => c.matches || []))];
+    const ancetres = fa('/verif-extension.html').split(/\s+/);
+    dit(motifs.length >= 5, 'V2 les sites de la carte sont lus dans le manifeste', motifs.join(' '));
+    for (const m of motifs) {
+      const x = /^https:\/\/\*\.([^/]+)\/\*$/.exec(m);
+      if (!x) { dit(false, 'V2 motif du manifeste lisible : ' + m); continue; }
+      const parent = 'https://www.' + x[1];
+      const r = await jouer('?parent=' + encodeURIComponent(parent) + '&n=nonce12345678');
+      dit(ancetres.includes('https://*.' + x[1]) && r.envois.some((y) => y.d.__vrmVerif === 'jeton' && y.o === parent), 'V2 ' + x[1] + ' : frame-ancestors ET PARENT_PERMIS', JSON.stringify({ fa: ancetres.includes('https://*.' + x[1]), envois: r.envois.length }));
+    }
+    // V3 : la page laisse partir son ORIGINE (Turnstile vérifie le nom d'hôte), jamais le chemin.
+    const HTMLV = fs.readFileSync(path.join(RACINE, 'public', 'verif-extension.html'), 'utf8');
+    const ref = (/<meta name="referrer" content="([^"]+)"/.exec(HTMLV) || [])[1] || '';
+    dit(['strict-origin', 'origin', 'strict-origin-when-cross-origin'].includes(ref), 'V3 verif-extension.html : referrer « ' + ref + ' » (l’origine part, pas le chemin)', ref);
     dit(/challenges\.cloudflare\.com/.test((e('/verif-extension.html')['content-security-policy'] || '').match(/script-src ([^;]+)/)[1]), 'V1 la page peut charger Turnstile (script-src)');
     void cfg;
   });

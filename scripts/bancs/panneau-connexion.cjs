@@ -49,8 +49,11 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 260) : ''}`); } };
 const essaie = async (quoi, fn) => { try { return await fn(); } catch (e) { ko++; console.log(`  ❌ ${quoi} — a levé : ${String(e && e.message).slice(0, 240)}`); return null; } };
 
-function fond({ orion = false } = {}) {
-  const gt = fauxGoTrue({ codeOtp: CODE_BON, captcha: true, formeReelle: true, comptes: { 'julien@exemple.fr': 'bon-mot-de-passe', 'google@exemple.fr': null } });
+const CODE_APPLI = '246810';
+function fond({ orion = false, lienSeul = false } = {}) {
+  // 5.460 (revue du 29 nov.) : `secu@exemple.fr` a une application d'authentification (facteur TOTP vérifié) ; `lienSeul` :
+  //    le modèle « Confirm signup » sans {{ .Token }} (une inscription n'envoie qu'un lien).
+  const gt = fauxGoTrue({ codeOtp: CODE_BON, captcha: true, formeReelle: true, comptes: { 'julien@exemple.fr': 'bon-mot-de-passe', 'google@exemple.fr': null, 'secu@exemple.fr': 'mdp-secu' }, mfa: { 'secu@exemple.fr': CODE_APPLI }, inscriptionLienSeul: lienSeul });
   const f = faireFond({ src: SRC, store: { __sansSession: true, vrmChoixComptes: { 111: { choix: 'oui', at: 1 } } }, onglets: [{ id: 7, url: URL_VINTED, status: 'complete' }] });
   gt.brancher(f.ctx);
   f.ouvertures = { tabs: [], fenetres: [], maj: [] };
@@ -333,6 +336,73 @@ const jetonsVus = (f, route) => f.gt.j.corps.filter((c) => c.includes(route)).ma
       await o.ctx.close();
     });
   }
+
+  // ══ 4. LA DOUBLE VÉRIFICATION (revue du 29 nov.) : un compte à application d'authentification ══
+  for (const mobile of [false, true]) {
+    const L = mobile ? '390' : '1512';
+    await essaie(`mfa ${L}`, async () => {
+      console.log(`\n── Chrome ${L} : mot de passe juste sur un compte à application d’authentification ⇒ les 6 chiffres, rien rangé avant`);
+      const f = fond();
+      const o = await onglet(nav, f, { mobile }); const { pg } = o;
+      await pg.goto(URL_VINTED); await pg.waitForTimeout(400);
+      await icone(pg);
+      await pg.waitForFunction(() => { const c = window.__racine && window.__racine.querySelector('.carte > .connexion'); return c && c.getAttribute('data-cadre') === 'pret'; }, null, { timeout: 5000 }).catch(() => {});
+      const fr = await attendreCadre(pg);
+      await attendreVerif(fr);
+      await taperCadre(pg, fr, '#vrm-cx-mail', 'secu@exemple.fr');
+      await taperCadre(pg, fr, '#vrm-cx-mdp', 'mdp-secu');
+      await toucherCadre(fr, '[data-me-connecter]');
+      await fr.waitForFunction(() => { const f = window.__racine.querySelector('form[data-connexion-carte]'); return f && f.getAttribute('data-mode') === 'mfa'; }, null, { timeout: 6000 }).catch(() => {});
+      await pg.waitForTimeout(300);
+      let c = await lireCadre(fr);
+      const etape = await fr.evaluate(() => ({ code: !!window.__racine.querySelector('#vrm-cx-code'), mfa: !!window.__racine.querySelector('[data-mfa]'), annuler: !!window.__racine.querySelector('[data-mfa-annuler]'), mdp: !!window.__racine.querySelector('#vrm-cx-mdp') }));
+      let l = await lirePanneau(pg);
+      dit(c.mode === 'mfa' && etape.code && etape.mfa && etape.annuler && !etape.mdp, 'mot de passe juste ⇒ la 2e étape : 6 cases pour le code de l’application, « Annuler »', JSON.stringify({ m: c.mode, etape }));
+      dit(!(f.store.vrmSession && f.store.vrmSession.refresh_token) && l.horsLigne && l.inert, 'RIEN rangé avant le code ; le panneau reste flouté', JSON.stringify({ s: !!f.store.vrmSession, h: l.horsLigne }));
+      dit(!c.cles && !l.texte.match(/\bcx_[a-z_]+/), 'aucune clé de texte brute (5 langues)');
+      await pg.screenshot({ path: path.join(SORTIE, `panneau-connexion-chrome-${L}-light-mfa.png`) });
+      await taperCadre(pg, fr, '#vrm-cx-code', '000000');
+      await toucherCadre(fr, '[data-mfa-valider]').catch(() => {});
+      await fr.waitForFunction(() => { const e = window.__racine.querySelector('#vrm-cx-err'); return e && !e.hidden; }, null, { timeout: 6000 }).catch(() => {});
+      c = await lireCadre(fr);
+      dit(c.mode === 'mfa' && !!c.err && !f.store.vrmSession, 'mauvais code ⇒ dit, on reste sur les 6 cases ; rien rangé', JSON.stringify({ m: c.mode, e: c.err }));
+      if (!mobile) await pg.screenshot({ path: path.join(SORTIE, `panneau-connexion-chrome-${L}-light-mfa-faux.png`) });
+      await taperCadre(pg, fr, '#vrm-cx-code', CODE_APPLI);
+      await toucherCadre(fr, '[data-mfa-valider]').catch(() => {});
+      await pg.waitForFunction(() => { const c = window.__racine && window.__racine.querySelector('.carte'); return c && !c.hasAttribute('data-hors-ligne'); }, null, { timeout: 6000 }).catch(() => {});
+      l = await lirePanneau(pg);
+      const aal = (() => { try { return JSON.parse(Buffer.from(f.store.vrmSession.access_token.split('.')[1], 'base64url').toString()).aal; } catch (_) { return ''; } })();
+      dit(aal === 'aal2' && !l.horsLigne && !l.inert, 'le bon code ⇒ la session aal2 rangée, le panneau se dé-floute', JSON.stringify({ aal, h: l.horsLigne }));
+      dit(!JSON.stringify(f.store).includes(CODE_APPLI) && !f.store.vrmMfaAttente, 'le code n’est rangé nulle part ; l’attente est effacée');
+      await o.ctx.close();
+    });
+  }
+
+  // ══ 5. « CRÉER UN COMPTE » QUAND L'E-MAIL N'A QU'UN LIEN (modèle Confirm signup pas encore recollé) ══
+  await essaie('inscription lien seul', async () => {
+    console.log('\n── Orion 390 : « Créer un compte », l’e-mail n’a qu’un lien ⇒ le panneau dit quoi faire');
+    const g = fond({ orion: true, lienSeul: true });
+    const o2 = await onglet(nav, g, { mobile: true, scheme: 'light', orionPage: true });
+    await o2.pg.goto(URL_VINTED); await o2.pg.waitForTimeout(400);
+    await o2.pg.tap('#vrm-badge'); await o2.pg.waitForTimeout(400);
+    await o2.pg.evaluate(() => window.__racine.querySelector('[data-cx-creer]').click());
+    await o2.pg.waitForFunction(() => { const b = window.__racine && window.__racine.querySelector('[data-verif]'); return b && b.getAttribute('data-verif-etat-v') === 'pret'; }, null, { timeout: 6000 }).catch(() => {});
+    const vu = (s) => o2.pg.evaluate((x) => { const el = window.__racine.querySelector(x); return !!(el && el.getClientRects().length && !el.hidden); }, s);
+    dit(await vu('[data-creer-lien]'), 'l’écran « Créer un compte » dit qu’un LIEN peut arriver au lieu d’un code, et quoi faire');
+    await o2.pg.evaluate(() => { const el = window.__racine.querySelector('#vrm-cx-mail'); el.focus(); });
+    await o2.pg.keyboard.type('lien@exemple.fr', { delay: 4 });
+    await o2.pg.evaluate(() => window.__racine.querySelector('[data-code-demander]').click());
+    await o2.pg.waitForFunction(() => !!window.__racine.querySelector('#vrm-cx-code'), null, { timeout: 6000 }).catch(() => {});
+    dit(g.gt.j.liens.includes('lien@exemple.fr') && await vu('[data-creer-lien]') && await vu('[data-cx-relier]'), 'un lien seul est parti : l’écran des cases le redit (toucher le lien, puis « Relier par vrm.center »)', JSON.stringify(g.gt.j.liens));
+    await o2.pg.screenshot({ path: path.join(SORTIE, 'panneau-connexion-orion-390-light-creer-lien.png') });
+    await o2.pg.evaluate(() => window.__racine.querySelector('#vrm-cx-code').focus());
+    await o2.pg.keyboard.type(CODE_BON, { delay: 4 });
+    await o2.pg.evaluate(() => { const b = window.__racine.querySelector('[data-code-valider]'); if (b && !b.disabled) b.click(); });
+    await o2.pg.waitForFunction(() => { const e = window.__racine.querySelector('#vrm-cx-err'); return e && !e.hidden; }, null, { timeout: 6000 }).catch(() => {});
+    const err = await o2.pg.evaluate(() => { const e = window.__racine.querySelector('#vrm-cx-err'); return e && !e.hidden ? e.textContent : ''; });
+    dit(!!err && !g.store.vrmSession && await vu('[data-creer-lien]'), 'aucun code ne marche ⇒ dit, rien rangé, le geste du lien reste affiché', err);
+    await o2.ctx.close();
+  });
 
   await nav.close();
   console.log(`\n${ko ? '❌' : '✅'} panneau-connexion : ${ok} verts, ${ko} rouges  (captures : ${SORTIE})`);

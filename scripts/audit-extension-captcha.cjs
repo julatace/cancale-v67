@@ -34,7 +34,8 @@ async function connexion(reponseGoTrue) {
   f.ctx.fetch = async (url, opts) => {
     const u = String(url);
     appels.push(u);
-    const r = /\/auth\/v1\/token\?grant_type=password/.test(u) ? reponseGoTrue : { status: 404, body: {} };
+    // 5.460 : GET /auth/v1/user (la double vérification, `porteMfa`) — un compte sans application d'authentification.
+    const r = /\/auth\/v1\/token\?grant_type=password/.test(u) ? reponseGoTrue : /\/auth\/v1\/user$/.test(u) ? { status: 200, body: { id: 'u-banc', email: 'banc@exemple.fr', factors: [] } } : { status: 404, body: {} };
     const texte = JSON.stringify(r.body);
     return { ok: r.status >= 200 && r.status < 300, status: r.status, headers: { get: () => 'application/json' },
       json: async () => JSON.parse(texte), text: async () => texte };

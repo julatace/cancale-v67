@@ -106,6 +106,14 @@ const MOTS = {
   e_pw: { fr: 'Tape ton mot de passe VRM.', en: 'Type your VRM password.', es: 'Escribe tu contraseña de VRM.', it: 'Scrivi la tua password VRM.', de: 'Gib dein VRM-Passwort ein.' },
   e_forme: { fr: 'Cet e-mail n’a pas la bonne forme (exemple : prenom@exemple.fr).', en: 'This e-mail is not valid (example: name@example.com).', es: 'Este correo no es válido (ejemplo: nombre@ejemplo.es).', it: 'Questa e-mail non è valida (esempio: nome@esempio.it).', de: 'Diese E-Mail ist ungültig (Beispiel: name@beispiel.de).' },
   e_muet: { fr: 'L’extension n’a pas répondu. Réessaie dans un instant, ou touche « Relier par vrm.center ».', en: 'The extension did not answer. Try again in a moment, or tap “Link through vrm.center”.', es: 'La extensión no respondió. Reinténtalo en un momento, o toca «Vincular con vrm.center».', it: 'L’estensione non ha risposto. Riprova tra poco, oppure tocca «Collega tramite vrm.center».', de: 'Die Erweiterung hat nicht geantwortet. Versuche es gleich noch einmal oder tippe auf „Über vrm.center verbinden“.' },
+  mfa_titre: { fr: 'Double vérification', en: 'Two-step verification', es: 'Verificación en dos pasos', it: 'Verifica in due passaggi', de: 'Zwei-Schritt-Bestätigung' },
+  mfa_texte: { fr: 'Tape les 6 chiffres de ton application d’authentification.', en: 'Type the 6 digits from your authenticator app.', es: 'Escribe las 6 cifras de tu aplicación de autenticación.', it: 'Digita le 6 cifre della tua app di autenticazione.', de: 'Gib die 6 Ziffern aus deiner Authenticator-App ein.' },
+  mfa_valider: { fr: 'Valider le code', en: 'Confirm the code', es: 'Validar el código', it: 'Conferma il codice', de: 'Code bestätigen' },
+  mfa_faux: { fr: 'Ce code n’est pas le bon. Tape le code affiché maintenant.', en: 'That code is wrong. Type the code shown now.', es: 'Ese código no es correcto. Escribe el que se muestra ahora.', it: 'Il codice non è giusto. Digita quello mostrato ora.', de: 'Der Code ist falsch. Gib den jetzt angezeigten Code ein.' },
+  mfa_pas_su: { fr: 'Double vérification pas vérifiable : rien n’est enregistré. Réessaie.', en: 'Two-step check could not be read: nothing was saved. Try again.', es: 'No se pudo comprobar la verificación en dos pasos: no se guardó nada. Inténtalo de nuevo.', it: 'Impossibile controllare la verifica in due passaggi: niente è stato salvato. Riprova.', de: 'Zwei-Schritt-Prüfung nicht lesbar: nichts gespeichert. Versuche es erneut.' },
+  mfa_expire: { fr: 'La demande a expiré : reconnecte-toi.', en: 'The request expired: sign in again.', es: 'La solicitud ha caducado: vuelve a conectarte.', it: 'La richiesta è scaduta: accedi di nuovo.', de: 'Die Anfrage ist abgelaufen: melde dich erneut an.' },
+  mfa_annuler: { fr: 'Annuler', en: 'Cancel', es: 'Cancelar', it: 'Annulla', de: 'Abbrechen' },
+  e_non_confirme: { fr: 'Adresse pas encore confirmée. Ouvre l’e-mail de VRM : touche son lien, puis « Relier par vrm.center ».', en: 'Address not confirmed yet. Open the VRM e-mail: tap its link, then “Link through vrm.center”.', es: 'Dirección aún sin confirmar. Abre el correo de VRM: toca su enlace y luego «Vincular con vrm.center».', it: 'Indirizzo non ancora confermato. Apri l’e-mail di VRM: tocca il link, poi «Collega tramite vrm.center».', de: 'Adresse noch nicht bestätigt. Öffne die VRM-E-Mail: tippe auf den Link, dann „Über vrm.center verbinden“.' },
   e_refus: { fr: 'Connexion refusée.', en: 'Sign-in refused.', es: 'Conexión rechazada.', it: 'Accesso rifiutato.', de: 'Anmeldung abgelehnt.' },
   v_attente: { fr: 'Vérification anti-robot…', en: 'Anti-robot check…', es: 'Verificación antirobot…', it: 'Verifica anti-robot…', de: 'Anti-Roboter-Prüfung…' },
   v_case: { fr: 'Coche la case de la vérification, puis réessaie.', en: 'Tick the check box, then try again.', es: 'Marca la casilla de la verificación y vuelve a intentarlo.', it: 'Spunta la casella della verifica, poi riprova.', de: 'Setze das Häkchen der Prüfung und versuche es erneut.' },
@@ -243,6 +251,7 @@ try {
     if (zone !== 'local' || !ch) return;
     if (ch.vrmApparence) poserTeinte(ch.vrmApparence.newValue);
     const o = ch.vrmOAuthEtat && ch.vrmOAuthEtat.newValue;
+    if (o && o.etat === 'mfa') { oauthEnCours = ''; const b = document.getElementById('auth'); if (b && b.querySelector('#mdpForm') && !b.querySelector('[data-mfa]')) poserMfa(b); }   // 5.460
     if (o && o.etat === 'erreur' && oauthEnCours) { oauthEnCours = ''; const err = document.getElementById('authErr'); if (err) { err.textContent = o.message || T('e_fourn'); err.hidden = false; err.classList.remove('info'); } }
     if (REPARER || CARTE) return;
     if (ch.vrmSession || ch.vrmLiaison || ch.vrmRenouv || ch.vrmDeconnexionVoulue) { clearTimeout(minuterie); minuterie = setTimeout(() => charger(), 150); }
@@ -363,6 +372,7 @@ function prendreJeton(suite, annuler) {
 try {
   window.addEventListener('message', (ev) => {
     if (ev.origin !== 'https://vrm.center') return;
+    if (!verifEl || ev.source !== verifEl.contentWindow) return;   // 5.460 (revue) : NOTRE cadre seulement
     const d = ev.data;
     if (!d || typeof d !== 'object' || typeof d.__vrmVerif !== 'string' || !verifN || d.n !== verifN) return;
     verifVu = true;
@@ -371,7 +381,38 @@ try {
     else if (d.__vrmVerif === 'hauteur' && verifEl) verifEl.style.height = Math.max(0, Math.min(140, Math.ceil(Number(d.h) || 0))) + 'px';
   });
 } catch (_) {}
+// ══ 5.460 (revue du 29 nov.) : LA DOUBLE VÉRIFICATION — le compte a une application d'authentification : rien n'est
+//    rangé tant que ses 6 chiffres ne sont pas passés (background.js `porteMfa`, `authMfaVerif`).
+function poserMfa(box) {
+  const f = box.querySelector('#mdpForm') || box;
+  f.innerHTML = `<div class="groupe" data-mfa><p><b>${esc(T('mfa_titre'))}</b></p><p>${esc(T('mfa_texte'))}</p>
+      <input class="champ" id="mfaCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="${esc(T('mfa_titre'))}" enterkeyhint="go"></div>
+    <button class="plein" id="mfaBtn" type="button" data-mfa-valider>${esc(T('mfa_valider'))}</button>
+    <p class="err" id="authErr" role="alert" hidden></p>
+    <div class="actions"><button class="lien discret" id="mfaAnnuler" type="button">${esc(T('mfa_annuler'))}</button></div>`;
+  const c = f.querySelector('#mfaCode'), b = f.querySelector('#mfaBtn'), err = f.querySelector('#authErr');
+  const dire = (t) => { err.textContent = t; err.hidden = false; };
+  let enVol = false;
+  const go = () => {
+    if (enVol) return;
+    const code = String(c.value || '').replace(/\D+/g, '');
+    if (!/^\d{6}$/.test(code)) { dire(T('mfa_texte')); return; }
+    enVol = true; b.disabled = true; err.hidden = true;
+    demander('authMfaVerif', { code }, 20000).then((r) => {
+      enVol = false; b.disabled = false; c.value = '';
+      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || '' }); ouvrirPanneauPuisFermer(); return; }
+      if (r && r.mfaFini) { charger(); return; }
+      dire(!r ? T('e_muet') : r.mfaPasSu ? T('mfa_pas_su') : r.faux ? T('mfa_faux') : (r.error || T('e_refus')));
+    });
+  };
+  b.addEventListener('click', go);
+  c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+  f.querySelector('#mfaAnnuler').addEventListener('click', () => { demander('authMfaAnnuler', null, 8000).then(() => charger()); });
+  try { c.focus(); } catch (_) {}
+}
 function brancherFormulaire(box) {
+  // 5.460 : une double vérification en route (Google / Discord revenu, fenêtre rouverte) ⇒ les 6 chiffres d'abord.
+  demander('authMfaEtat', null, 3000).then((r) => { if (r && r.enCours && box.querySelector('#mdpForm') && !box.querySelector('[data-mfa]')) poserMfa(box); });
   lireFournisseurs(rendreFournisseurs);
   poserVerif(box);
   box.querySelector('#oubliLien').addEventListener('click', (ev) => {
@@ -398,6 +439,9 @@ function brancherFormulaire(box) {
       if (fini) return; fini = true; clearTimeout(attente);
       enVol = false; btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = T('b_me_connecter'); err.classList.remove('info');
       if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || email }); ouvrirPanneauPuisFermer(); return; }   // 5.453 : le panneau s'ouvre sur son accueil
+      if (r && r.mfa) { poserMfa(box); return; }   // 5.460 : la double vérification
+      if (r && r.mfaPasSu) { dire(T('mfa_pas_su')); return; }
+      if (r && r.nonConfirme) { dire(T('e_non_confirme')); return; }
       if (r && (r.captcha || /captcha/i.test(String(r.error || '')))) { dire(verifEtat === 'erreur' || !verifEl ? T('e_captcha') : (r.error || T('v_case'))); return; }
       dire(muet ? T('e_muet') : ((r && r.error) || T('e_refus')));
     };

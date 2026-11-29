@@ -18,7 +18,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 (function () {
   var CLE_SITE = '0x4AAAAAAGNgOaYgd8NsqNB9';
-  var PARENT_PERMIS = /^(?:(?:chrome|moz|safari-web|webkit)-extension:\/\/[A-Za-z0-9._-]{1,128}|https:\/\/(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)|leboncoin\.fr|vestiairecollective\.com))$/;
+  var PARENT_PERMIS = /^(?:(?:chrome|moz|safari-web|webkit)-extension:\/\/[A-Za-z0-9._-]{1,128}|https:\/\/(?:[a-z0-9-]+\.)*(?:vinted\.(?:fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)|leboncoin\.fr|vestiairecollective\.com|ebay\.(?:fr|com)))$/;
   var q = new URLSearchParams(location.search);
   var parent = String(q.get('parent') || '');
   var n = String(q.get('n') || '').slice(0, 64);
