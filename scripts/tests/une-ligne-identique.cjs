@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  UNE LIGNE : MÊME COUPE, MOINS DE MISES EN PAGE (28 nov., vitesse-2) — src/UneLigne.jsx
 //
-//  La version d'avant (git HEAD du lot, ou `AVANT=<fichier>`) et celle-ci, montées côte à côte dans la même page,
+//  La version d'avant (scripts/tests/_une-ligne-avant.jsx, figée ; ou `AVANT=<fichier>`) et celle-ci, montées côte à côte dans la même page,
 //  avec les MÊMES textes (courts, longs, espaces insécables, plusieurs lignes au téléphone) et les mêmes largeurs :
 //    1. au montage, chaque ligne a le même texte affiché et les mêmes attributs (`data-lignes`, `data-une-ligne-coupee`) ;
 //    2. après un changement de largeur (le conteneur rétrécit puis s'élargit) : pareil ;
@@ -14,14 +14,14 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
-const { execFileSync } = require('child_process');
 const { build } = require('esbuild'), { chromium } = require('playwright');
 const MUT = process.env.MUTATION === '1';
 (async () => {
   const root = path.resolve(__dirname, '../..');
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'une-ligne-'));
   process.on('exit', () => { try { fs.rmSync(d, { recursive: true, force: true }); } catch (_) {} });
-  const avant = process.env.AVANT ? fs.readFileSync(process.env.AVANT, 'utf8') : execFileSync('git', ['show', 'origin/main:src/UneLigne.jsx'], { cwd: root, encoding: 'utf8' });
+  // La version d'avant ce lot, figée à côté du test (la CI n'a pas `origin/main`) : scripts/tests/_une-ligne-avant.jsx.
+  const avant = fs.readFileSync(process.env.AVANT || path.join(__dirname, '_une-ligne-avant.jsx'), 'utf8');
   fs.writeFileSync(path.join(d, 'Avant.jsx'), avant);
   let neuf = fs.readFileSync(path.join(root, 'src/UneLigne.jsx'), 'utf8');
   if (MUT) { const m = neuf.replace('if (prec && Math.abs(w - prec.w) < 1) { j.w = w; continue; }', '{ j.w = w; continue; }'); if (m === neuf) throw new Error('mutation introuvable'); neuf = m; }
