@@ -125,8 +125,27 @@ Ce qu'il mesurait de travers (corrigé, chaque fois parce qu'un vrai écran le m
 - **K8b** (2 rouges, « retour sur un écran visité » : une tâche de style de 66 ms) relève de la vitesse (lot vitesse en
   parallèle), pas des boutons : laissé.
 
+## Preuves (build de la branche contre le build d'origin/main, mêmes bancs)
+
+| banc / audit | origin/main | après |
+|---|---|---|
+| `boutons-inventaire` `STRICT=1` (10 écrans, 390/1512, clair) | ❌ 110 défauts visibles | ✅ 0 (50 écrans : + sombre, sous-pages) |
+| `accessibilite-constats` (F1–F13) | ❌ 15/19 (F10 : 26 voiles, 11 croix ; F12 focus perdu ; F13 1,14/1,28:1) | ✅ 19/19 |
+| `natif-coque` | ❌ 15 rouges | ❌ 2 (K8b, vitesse) |
+| `donnees-texte` (volume, vide, panne ; 98 écrans) | ✅ | ✅ |
+| `accessibilite`, `accessibilite-clavier` | ✅ | ✅ |
+| `accessibilite-feuilles` | ❌ 11 (Republier, fiche, « Imprimante et bordereaux ») | ❌ les MÊMES 11 (rien de ce lot) |
+| `natif-galerie` | ❌ 9 (règles statiques de natif.css, esbuild) | ❌ les MÊMES 9 |
+| `design-passe` (ancienne échelle) | ❌ 5 318 | ❌ 5 225 |
+| `aujourdhui-moins-texte` M (mots) | ❌ 198 > 139 (la carte des cartons du lot D) | ❌ idem |
+| audits (tous, `lancer-audits`) | — | 892/893 (facturx : validateurs absents ici) |
+
+Captures : `docs/design/avant-apres/boutons2-aujourdhui-heros.png` (« 14 prix manquants » ne couvre plus « Bénéfice »),
+`boutons2-argent-stats.png` (« Transporte… » ⇒ « Livreurs », filet du choix).
+
 ## Reste
 
+- `accessibilite-feuilles` (11), `natif-galerie` (9), `aujourdhui-moins-texte` M : rouges sur origin/main, à reprendre.
 - K8b de natif-coque (vitesse) ; les 35 boutons d'avant à style en ligne (D13, invisibles) ; le passage des fenêtres
   `ModaleAccessible` au dessin de `Feuille`, écran par écran.
 - L'extension (`orders_sold` plus écrit depuis le 23 nov.) : inchangé, hors de ce lot.
