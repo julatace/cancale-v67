@@ -79,7 +79,7 @@ Ce qu'il mesurait de travers (corrigé, chaque fois parce qu'un vrai écran le m
 - **`STRICT=1`** : rouge au premier défaut visible (tout sauf D7 diagnostic et D13 style en ligne), la liste dite.
 - Outil `scripts/bancs/_origine-style.cjs` : d'où vient un style rendu (règles de la cascade, couche, `!important`).
 
-**Défauts trouvés et corrigés, par écran** (STRICT=1 — avant, build d’origin/main : 112 défauts visibles sur les 10 écrans × 390/1512 en clair ; après : 0 sur 50 écrans, 390/1512, clair et sombre, sous-pages de Paramètres comprises) :
+**Défauts trouvés et corrigés, par écran** (STRICT=1 — avant, build d’origin/main : 110 défauts visibles sur les 10 écrans × 390/1512 en clair ; après : 0 sur 50 écrans, 390/1512, clair et sombre, sous-pages de Paramètres comprises) :
 - **Aujourd'hui** : « — 14 prix manquants » (héros, 390) passait PAR-DESSUS « Bénéfice » (une règle d'avant donne 44 px à
   tout bouton) ⇒ hauteur du texte, zone de toucher en `::after` ; plus souligné (NATIF : aucun lien souligné), chevron ;
   22 px de haut à l'ordinateur ⇒ cible de 34. Cases chiffrées : 12,5/26/750 ⇒ 12/22/700 ; une case SANS geste n'est plus un
