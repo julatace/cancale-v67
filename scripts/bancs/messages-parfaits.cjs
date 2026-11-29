@@ -117,7 +117,7 @@ async function contexte(nav, { mobile, sombre, ext }) {
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(numeros)); } } catch (_) {}
   }, { s: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }, uid: U.id, sombre, numeros: NUMEROS });
   await ctx.addInitScript(TEMPS);
-  const V = { 'a-jour': { version: '5.455.7', uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
+  const V = { 'a-jour': { version: '5.463.0', uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
   await ctx.addInitScript(PONT, { ...V, convs });
   return ctx;
 }

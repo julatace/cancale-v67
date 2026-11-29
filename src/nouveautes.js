@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., ext. 5.463.0 `accepteroffre`) docs/passation/2026-11-29-messages-accepter-offre.md : Accepter depuis les messages, l'extension touche « Accepter » de Vinted et le vérifie.
+  { id: 'messages-accepter-offre', date: '2026-11-29', titre: 'Accepter une offre depuis les messages', phrase: 'Un toucher : l’extension accepte sur Vinted et le vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'factures-acheteur', date: '2026-11-29', titre: 'Envoyer la facture à côté de la vente', phrase: 'E-mail à l’acheteur prouvé, ou lien dans la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
   // (29 nov., en-attente-design, Julien : « l'affichage est moche et c'est pas clair ») docs/passation/2026-11-29-en-attente.md « Design 2 ».
   { id: 'en-attente-design', date: '2026-11-29', titre: 'En attente : plus clair, d’un coup d’œil', phrase: 'Photo, N°, état par site et le prochain geste en évidence.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., finitions-29) docs/passation/2026-11-29-finitions.md : « Préparer sur eBay » ouvre le formulaire ; ventes d'autres sites ouvrent leur fiche.

@@ -46,7 +46,10 @@ export const NOMS_SITES_AGIR = { vinted: 'Vinted', leboncoin: 'Leboncoin', vesti
 export const GESTES_AGIR = Object.freeze({
   vinted: Object.freeze({
     repondre: { cap: 'messagerie', dist: 'repondre' },
-    offre: { cap: 'messagerie', dist: 'accepter' },        // accepter · refuser · contre-offre (même capacité, même voie)
+    offre: { cap: 'messagerie', dist: 'accepter' },        // refuser · contre-offre (même capacité, même voie)
+    // 5.463 (`accepteroffre`, 29 nov.) : ACCEPTER depuis les messages — l'extension ouvre la conversation, touche « Accepter » de
+    //    Vinted, le VOIT accepté, et passe la garde du prix à la main ; une extension plus ancienne ne le promet pas.
+    accepter: { cap: 'accepteroffre', dist: 'accepter', distCap: 'accepteroffre' },
     favoris: { cap: 'favoris', dist: 'favoris', distCap: 'favorisdistance' },   // 5.453.1 : avant, la commande « favoris » ne choisissait jamais rien (distFavoris)
     republier: { cap: 'republierpage', dist: 'republier' },
     baisser: { cap: 'baisseprix', dist: 'prix' },

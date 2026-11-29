@@ -206,8 +206,10 @@ function juger(t) {
   const gestesMsg = new Set([...msg.matchAll(/distGeste: '(\w+)'|partir\('(\w+)'/g)].map((m) => m[1] || m[2]));
   const PERMIS_MSG = ['repondre', 'refuser', 'accepter', 'contreOffre'];
   verif(msg && gestesMsg.size === PERMIS_MSG.length && PERMIS_MSG.every((g) => gestesMsg.has(g)), `M1 la messagerie de l'app dépose EXACTEMENT ${PERMIS_MSG.join(', ')} (vu : ${[...gestesMsg].join(', ') || 'rien'})`);
-  verif((msg.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(msg) && /onClick=\{\(\) => setConfirmer\(true\)\} attrs=\{\{ 'data-agir-accepter'/.test(msg),
-    'M2 Accepter une offre ne part qu\'après SA confirmation (« accepter vend la paire »)');
+  verif((msg.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(msg) && /onClick=\{enCours \? undefined : \(\) => setConfirmer\(true\)\} attrs=\{\{ 'data-agir-accepter'/.test(msg)
+    // (29 nov., 5.463 `accepteroffre`) la feuille dit « Accepter vend la paire à X € », et le geste a SA capacité (`accepter`).
+    && /tr\('agir\.offre\.vend', \{ prix: eur\(prix\) \}\)/.test(msg) && /<BoutonAgir \{\.\.\.base\} geste="accepter"/.test(msg) && /\{confirmer && vAccepter\.ok \?/.test(msg),
+    'M2 Accepter une offre ne part qu\'après SA confirmation (« accepter vend la paire à X € »), par la capacité `accepteroffre`');
   verif(/const bloque = !j\.ok \|\| \(\(j\.sous \|\| j\.sansPlancher\) && !force\);/.test(msg) && /onClick=\{bloque \? undefined : \(\) => \{ if \(j\.sous \|\| j\.sansPlancher\) setConfirmerAutre\(true\); else partir\('contreOffre'/.test(msg)
     && /prixContreOffre\(\{ saisi, offre: prix, affiche, plancher \}\)/.test(msg), 'M3 « Autre prix » : jamais sous le plancher sans SA case « je le veux quand même » ET sa confirmation');
   verif(/vp\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /!vOffre\.ok && vPanneau\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /ouvrirPanneau\(\{ site, compte: String\(compte\), page: 'messages', ids: \[String\(conv\)\], action \}\)/.test(agir),
