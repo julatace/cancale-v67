@@ -179,8 +179,10 @@ export function lireFiligrane(gris, w, h) {
 }
 
 // La luminance d'une image ramenée à un petit côté de COTE_NORME, depuis ses octets (moyenne de surface).
-export function grisNorme(rgba, w, h) {
-  const k = COTE_NORME / Math.min(w, h);
+// `reference` (29 nov., en-attente-2) : le côté qui vaut COTE_NORME — le petit par défaut (la pose) ; le GRAND pour relire
+// une photo PAYSAGE recadrée en portrait (4:5, 3:4…) : son ancien petit côté est devenu son grand côté.
+export function grisNorme(rgba, w, h, reference = Math.min(w, h)) {
+  const k = COTE_NORME / reference;
   const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
   if (k > 1) {   // une petite image (petit côté < 512) : au plus proche
     const out = new Float32Array(W * H);
@@ -197,4 +199,25 @@ export function grisNorme(rgba, w, h) {
   }
   for (let i = 0; i < W * H; i++) out[i] = cnt[i] ? out[i] / cnt[i] : 0;
   return { gris: out, w: W, h: H };
+}
+
+// ── LIRE UNE IMAGE, À SES DEUX ÉCHELLES POSSIBLES (29 nov., en-attente-2) ───────────────────────────────────────────
+// Mesuré le 29 nov. : un recadrage 4:5 d'une photo PAYSAGE ne se lisait qu'à 75 % — le petit côté de la photo a changé
+// (l'ancien petit côté est devenu le grand), l'échelle de la marque était perdue. Un recadrage garde l'échelle des
+// pixels ; un redimensionnement garde les proportions : la marque est donc à l'échelle « petit côté = 512 » (photo pas
+// recadrée en travers) OU « grand côté = 512 » (paysage recadré en portrait, ou l'inverse). On essaie les deux, dans cet
+// ordre ; chaque lecture garde son seuil ET sa somme de contrôle de 20 bits (une photo sans marque n'est lue comme un N°
+// qu'avec une chance sur un million par essai : deux essais, deux sur un million — remesuré par le banc).
+// `rgba` : les octets, `w` × `h`. Rend la lecture de `lireFiligrane` avec `echelle: 'petit' | 'grand'`.
+export function lireFiligraneImage(rgba, w, h) {
+  if (!rgba || !(w > 0) || !(h > 0)) return { etat: 'rien', score: 0 };
+  const refs = w === h ? [w] : [Math.min(w, h), Math.max(w, h)];
+  let dernier = { etat: 'rien', score: 0 };
+  for (let i = 0; i < refs.length; i++) {
+    const n = grisNorme(rgba, w, h, refs[i]);
+    const r = lireFiligrane(n.gris, n.w, n.h);
+    if (r.etat === 'lu') return { ...r, echelle: i ? 'grand' : 'petit' };
+    if (r.score > dernier.score) dernier = r;
+  }
+  return dernier;
 }
