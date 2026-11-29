@@ -87,6 +87,8 @@ const jugerForme = (f, tag, quoi) => {
       const shot = (nom) => pg.screenshot({ path: path.join(SHOTS, `${nom}-${tag}.png`) }).catch(() => {});
       const toucher = async (sel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); if (tel) await l.tap({ timeout: 8000 }); else await l.click({ timeout: 8000 }); };
       try {
+        const section = async (nom, f) => { try { await f(); } catch (e) { dit(false, `${nom} ${tag} : la section s'est arrêtée`, String(e && e.message || e).slice(0, 200)); await shot('arret-' + nom); await pg.keyboard.press('Escape').catch(() => {}); } };
+        await section('T', async () => {
         // ── T. le Stock par taille ──
         await pg.waitForSelector('[data-sr-segment]', { timeout: 30000 });
         await pg.waitForFunction(() => !document.querySelector('[data-stock-actuelles="encours"]'), null, { timeout: 20000 }).catch(() => {});
@@ -108,7 +110,9 @@ const jugerForme = (f, tag, quoi) => {
         const gi = await pg.waitForSelector('[data-i29-groupe="?"]', { timeout: 8000 }).then(() => pg.evaluate(() => Number(document.querySelector('[data-i29-groupe="?"]').getAttribute('data-i29-groupe-n')))).catch(() => null);
         dit(gi === 6, `T ${tag} : « Taille inconnue · 6 » groupée et dite`, gi);
         await toucher('[data-i29-pt="toutes"]');
+        });
 
+        await section('M', async () => {
         // ── M. la calculette du prix mini ──
         const ficheDe = async (n) => { await pg.evaluate((x) => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: x })), n); await pg.waitForSelector('[data-fd-fait="mini"]', { timeout: 15000 }).catch(() => {}); await attendre(500); };
         const fermerFiche = async () => { await pg.keyboard.press('Escape').catch(() => {}); await attendre(500); };
@@ -141,7 +145,9 @@ const jugerForme = (f, tag, quoi) => {
         const c103 = await pg.evaluate(() => ({ calc: !!document.querySelector('[data-i29-calc]'), mini: !!document.querySelector('[data-fd-fait="mini"]') }));
         dit(c103.mini && !c103.calc, `M ${tag} : N°103 (prix payé inconnu) ⇒ rien proposé`, c103);
         await fermerFiche();
+        });
 
+        await section('P', async () => {
         // ── P. « sans photo » dans Compléter ──
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:completer', { detail: { sujet: 'photo', num: '', lot: false } })));
         const q = await pg.waitForSelector('[data-cp-question="photo"]', { timeout: 20000 }).then(() => pg.evaluate(() => document.querySelector('[data-cp-carte]').getAttribute('data-cp-carte'))).catch(() => null);
@@ -156,6 +162,7 @@ const jugerForme = (f, tag, quoi) => {
         await toucher('[data-cp-photo-fait]');
         const fini = await pg.waitForSelector('[data-cp-fin]', { timeout: 8000 }).then(() => true).catch(() => false);
         dit(fini, `P ${tag} : la photo arrivée dans son studio ⇒ la carte sort (rien d'écrit)`);
+        });
         dit(!journal.erreurs.length, `F ${tag} : aucune erreur de page`, journal.erreurs);
       } catch (e) { dit(false, `${tag} : le banc s'est arrêté`, String(e && e.message || e).slice(0, 300)); await shot('arret'); }
       await pg.context().close();
