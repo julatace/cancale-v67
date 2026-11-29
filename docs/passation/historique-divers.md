@@ -2589,12 +2589,12 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot affiliation-29b, pour rester sous 60 Ko)
 - **29 nov. · Achats plus A+B** : scan Colissimo (n° du bordereau lu, DataMatrix) ; une pastille par endroit ; commandes Vinted figées depuis le 23 nov. (extension). `2026-11-29-achats-plus.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-2, pour rester sous 60 Ko)
-
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., achats-plus C+D, pour rester sous 60 000 octets)
 - **29 nov. · En attente (en-attente)** : dossier en tête d'Annonces, N° réservé à la création ; reconnu par lien collé, « Réf. VRM-N » ou marque invisible (lecture : extension), sinon « C'est celle-ci ? » (son toucher). `2026-11-29-en-attente.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., achats-plus, fusion de main)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-3, pour rester sous 60 Ko)
 - **29 nov. · Achats : transporteur, suivi, point et code (achats-suivi)** : par identité (conversation, n°), raisons dites une fois, statuts « lus il y a N j », retirer plus lisible ; manques côté extension. `2026-11-29-achats-suivi.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., banc offres-objectif, fusion de main, pour rester sous 60 Ko)
@@ -2616,5 +2616,9 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.460.0, troisième fois)
 - **29 nov. · Vitesse 3** : `:has()` NON-SUJET (un seul restylait tout l'écran) en drapeaux (`alleger-has.cjs --non-sujet`) ; Achats · cocher 2,0 → 0,66 s (1512) ; `audit-has-non-sujet` ; ouverture ≈. `2026-11-29-vitesse-3.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., messages-accepter-offre 5.463.0)
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-3, 3ᵉ fusion de main, pour rester sous 60 Ko)
 - **29 nov. · Trois idées (idees-29)** : calculette du prix mini sur la fiche (payé lu + frais + SA marge, sur son toucher, jamais écrasé) ; Stock → Articles par taille (champ lu, jamais du titre, « inconnue » dite) ; « sans photo » dans Compléter. `2026-11-29-idees.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., messages-accepter-offre 5.463.0, pour rester sous 60 Ko)
+- **29 nov. · En attente 3 (en-attente-3)** : compte bloqué prouvé ⇒ « Reprendre » (N° inchangé, photos d'origine, sans marque) ; débloqué ⇒ « Annonces en double ». `2026-11-29-en-attente.md` §PR 3. Geste : aucun.
+- **29 nov. · Finitions (finitions-29)** : 14 bugs prouvés et corrigés, retours eBay natifs, 7 bancs remis au contrat. `2026-11-29-finitions.md`. Geste : aucun.
