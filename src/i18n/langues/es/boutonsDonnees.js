@@ -33,4 +33,5 @@ export default {
   "bd.ne.pied": "Tacha el N.º antiguo si lo hay. Un número nunca se vuelve a dar.",
   "bd.ne.faitUn": "N.º {n}: escrito",
   "bd.ne.faitN": "{n} números: escritos",
+  "bd.supprimerLigne": "Eliminar esta línea",
 };

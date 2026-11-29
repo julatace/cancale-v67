@@ -48,7 +48,7 @@
   .n-tuile-paire[data-n-tuile-genre="vente"] .n-tuile-badge { background: var(--n-vert); color: #FFFFFF; }
   :root[data-theme="dark"] .n-tuile-paire[data-n-tuile-genre="vente"] .n-tuile-badge { color: #0B2A1D; }
   .n-tuile-paire > .n-etiq { position: absolute; left: -4px; bottom: 6px; z-index: 2; transform: rotate(-4deg); transform-origin: left center; }
-  .n-tuile-paire[data-n-tuile="m"] > .n-etiq { font-size: 11px; line-height: 14px; bottom: 4px; }
+  .n-tuile-paire[data-n-tuile="m"] > .n-etiq { font-size: 12px; line-height: 15px; bottom: 4px; }
 
   /* ── Les confettis : partis du centre, ils s'envolent et retombent, 1 s. ── */
   .n-confettis { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 3; }

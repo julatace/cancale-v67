@@ -25,6 +25,12 @@
 //  `BANC_DIST=…` juge un autre build (avant : le build d'origin/main). `ECRANS=a,b` `LARGEURS=390` `THEMES=clair`.
 //  `SEUIL_ANCIENS=n` : rouge s'il reste plus de n boutons d'avant dans les écrans (défaut : aucun seuil, il rapporte).
 //  `MUTATION=focus` (retire le focus visible) | `cible` (rétrécit un bouton natif) : le défaut correspondant doit monter.
+//  (28 nov., boutons-donnees-2) Il ABOUTIT : navigateur relancé toutes les `RELANCE` ouvertures (12) et dès qu'il tombe, écran
+//  rejoué une fois. L'échelle jugée est celle du contrat natif (NATIF.md §1 : 10,5 · 12 · 13 · 14 · 15 · 17 · 22 · 30 + 48
+//  d'affiche ; 400/500/600/700 ; rayons 5 · 6 · 8 · 10 · 12 · 14, la carte, ou rond). Une cible RECOUVERTE (actions de
+//  balayage sous leur rangée) n'est pas comptée ; le fond d'un texte est la pile VUE sous lui ; un texte rogné pour le lecteur
+//  d'écran n'est pas jugé ; D16 « aucun retour au toucher » (:active forcé ne change rien de visible). `STRICT=1` : rouge au
+//  premier défaut visible. Pour aller vite : `ECRANS=ventes LARGEURS=390 THEMES=clair` (un écran ≈ 10 s), `MAX_SOUS=0`.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -76,7 +82,7 @@ function mesurer({ tel, mut }) {
   const contenu0 = document.querySelector('#vrm-contenu, .vrm-main') || document.body;
   const racines = dialogues.length ? dialogues : [contenu0];
   const SEL = 'button, [role="button"], a:not([href]), a[href="#"], a[href^="javascript"], summary';
-  const vus = new Set(); const els = [];
+  const vus = new Set(); let els = []; const horsVue = [];
   for (const r of racines) for (const e of r.querySelectorAll(SEL)) {
     if (vus.has(e)) continue; vus.add(e);
     if (e.closest(COQUE) && !e.closest('.n-feuille, .n-poussee, [role="dialog"]')) continue;
@@ -86,7 +92,26 @@ function mesurer({ tel, mut }) {
     const rr = e.getBoundingClientRect(); if (rr.width < 2 || rr.height < 2) continue;
     // Hors de la fenêtre en largeur (un carrousel) : pas une cible du moment.
     if (rr.right < 0 || rr.left > innerWidth) continue;
+    // (28 nov., boutons-donnees-2) RECOUVERT : une cible dans la fenêtre dont le centre appartient à un AUTRE élément (les
+    // actions de balayage d'Annonces, rangées SOUS la rangée tant qu'on n'a pas glissé) n'est pas une cible du moment.
+    const cx = rr.left + rr.width / 2, cy = rr.top + rr.height / 2;
+    const recouvert = (x, y) => { const t = document.elementFromPoint(x, y); return t && !e.contains(t) && !t.contains(e) && !(t.closest && t.closest('label') && t.closest('label').contains(e)); };
+    if (cx > 0 && cx < innerWidth && cy > 0 && cy < innerHeight) { if (recouvert(cx, cy)) continue; }
+    else horsVue.push(e);
     els.push(e);
+  }
+  // Hors de la fenêtre (plus bas dans la liste) : on l'amène au centre le temps de regarder ce qui est posé dessus, puis
+  // chaque défilement revient où il était (les actions de balayage d'Annonces sont SOUS leur rangée, ligne après ligne).
+  if (horsVue.length) {
+    const defileurs = [...new Set([document.scrollingElement, ...document.querySelectorAll('#vrm-contenu, .vrm-main, .n-page, [data-n-defile]')].filter(Boolean))].map((x) => [x, x.scrollTop]);
+    const caches = new Set();
+    for (const e of horsVue.slice(0, 120)) {
+      try { e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); } catch (_) { continue; }
+      const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (x > 0 && x < innerWidth && y > 0 && y < innerHeight) { const t = document.elementFromPoint(x, y); if (t && !e.contains(t) && !t.contains(e)) caches.add(e); }
+    }
+    for (const [x, top] of defileurs) x.scrollTop = top;
+    els = els.filter((e) => !caches.has(e));
   }
   if (mut === 'cible') { const n = els.find((e) => e.classList.contains('n-bouton')); if (n) { n.style.minHeight = '20px'; n.style.height = '20px'; n.style.minWidth = '20px'; n.style.padding = '0'; } }
   if (mut === 'focus') for (const e of els) { e.style.setProperty('outline', 'none', 'important'); e.style.setProperty('box-shadow', 'none', 'important'); e.style.setProperty('background-color', getComputedStyle(e).backgroundColor, 'important'); e.style.setProperty('border-color', getComputedStyle(e).borderColor, 'important'); }
@@ -101,6 +126,20 @@ function mesurer({ tel, mut }) {
   // Le fond EFFECTIF : les fonds empilés du bouton jusqu'à la page ; une image de fond rend le fond inconnu (null).
   const fondDe = (el) => {
     const couches = [];
+    // (28 nov., boutons-donnees-2) Le fond VU : la pile des éléments sous le centre du texte (un curseur de segmenté, une
+    // pastille posée en frère absolu, ne sont pas des ancêtres — le « 7 j » choisi du héros était jugé 1,14:1 sur le héros
+    // sombre alors qu'il est écrit à l'encre sur le curseur blanc).
+    const rr = el.getBoundingClientRect(); const x = rr.left + rr.width / 2, y = rr.top + rr.height / 2;
+    if (x > 0 && y > 0 && x < innerWidth && y < innerHeight && document.elementsFromPoint) {
+      for (const p of document.elementsFromPoint(x, y)) {
+        const cs = getComputedStyle(p);
+        if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;
+        const c = rgba(cs.backgroundColor); if (c && c.a > 0) { const o = parseFloat(cs.opacity); if (o < 1) c.a *= o; couches.push(c); if (c.a >= 1) break; }
+      }
+      let f = { r: 255, g: 255, b: 255, a: 1 };
+      for (let i = couches.length - 1; i >= 0; i--) f = melange(couches[i], f);
+      if (couches.length) return f;
+    }
     for (let p = el; p; p = p.parentElement) {
       const cs = getComputedStyle(p);
       if (cs.backgroundImage && cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null;
@@ -130,8 +169,18 @@ function mesurer({ tel, mut }) {
     if (c.trim()) return 'ancien';
     return e.getAttribute('style') ? 'brut-style' : 'brut';
   };
-  const TAILLES = [13, 15, 17];
-  const RAYONS = [8, 10, 12, 14];
+  // (28 nov., boutons-donnees-2) L'échelle JUGÉE est celle du contrat « VRM natif » (docs/design/NATIF.md §1, « le SEUL
+  // design », CLAUDE.md §3) : textes 10,5 (onglet) · 12 · 13 · 14 · 15 · 17 (titre réduit) · 22 · 30 ; graisses 400 · 500
+  // (un contrôle) · 600 · 700 ; rayons 5 (case) · 6 (plaque) · 8 (bouton) · 10 (vignette) · 12 (carte) · 14, ou rond.
+  // L'ancienne échelle de ce banc (13 · 15 · 17 et 400/600/700, celle du « Verre dépoli » d'avant le 19 nov.) faisait de
+  // CHAQUE bouton natif un défaut (14/500 est le libellé d'un contrôle natif) et noyait les vrais écarts.
+  const TAILLES = [10.5, 12, 13, 14, 15, 17, 22, 30, 48];   // 48 : l'affiche d'un prix (vrm-design, « Atelier »)
+  const GRAISSES = [400, 500, 600, 700];
+  const RAYONS = [5, 6, 8, 10, 12, 14];
+  // Le rayon d'une CARTE est celui du jeton `--n-r-carte` (16 au téléphone, « cartes arrondies 16 » de la passe iPhone) :
+  // une carte qui se touche en entier (une tuile) garde le rayon des cartes.
+  { const sc = document.createElement('div'); sc.style.cssText = 'position:fixed;left:-999px;top:0;width:40px;height:40px;border-radius:var(--n-r-carte)';
+    (document.querySelector('#vrm-contenu, .vrm-main') || document.body).append(sc); const rc = Math.round(parseFloat(getComputedStyle(sc).borderTopLeftRadius)); sc.remove(); if (rc && !RAYONS.includes(rc)) RAYONS.push(rc); }
   const out = [];
   for (const e of els) {
     const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
@@ -148,16 +197,32 @@ function mesurer({ tel, mut }) {
     if (!enLigne && (Math.round(h) < min || Math.round(w) < min) && e.tagName !== 'SUMMARY') d.push('D1');
     // D2 rayon (le plus petit coin : un bouton rond fait la moitié de sa hauteur ou plus).
     const rayon = Math.min(...['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'].map((k) => parseFloat(cs[k]) || 0));
-    const fondPropre = rgba(cs.backgroundColor); const aUnFond = (fondPropre && fondPropre.a > 0.02) || (cs.borderStyle !== 'none' && parseFloat(cs.borderWidth) > 0);
+    const fondPropre = rgba(cs.backgroundColor);
+    // Un contour sur les QUATRE côtés dessine une forme ; un filet d'un seul côté (la case d'une grille, séparée de sa voisine) non.
+    const cadre = ['Top', 'Right', 'Bottom', 'Left'].every((k) => cs['border' + k + 'Style'] !== 'none' && parseFloat(cs['border' + k + 'Width']) > 0);
+    const aUnFond = (fondPropre && fondPropre.a > 0.02) || cadre;
     const rond = rayon >= Math.min(r.height, r.width) / 2 - 1;
     if (!rangee && aUnFond && !rond && !RAYONS.includes(Math.round(rayon)) && !(rayon === 0 && !aUnFond)) d.push('D2');
     // D3 graisse, D12 taille — sur le texte du bouton (le premier nœud de texte visible).
-    let texteEl = null; const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-    for (let n = tw.nextNode(); n; n = tw.nextNode()) if (n.textContent.trim()) { texteEl = n.parentElement; break; }
+    // (28 nov., boutons-donnees-2) TOUS les textes visibles du bouton sont jugés (une pastille « 8 » en 10 px, un compte en
+    // 11,5 px), et le LIBELLÉ (le plus long) porte la mesure rapportée. Avant : le 1er nœud de texte seulement (souvent la
+    // pastille ou la plaque, et le libellé n'était jamais regardé).
+    let texteEl = null, long = -1; const tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); const horsEchelle = [];
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const t = n.textContent.trim(); if (!t) continue;
+      const pe = n.parentElement; if (!pe || (pe.checkVisibility && !pe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) || pe.closest('.n-lu-seul, .vrm-sr-only, .sr-only, [aria-hidden="true"] svg')) continue;
+      // Un texte pour le lecteur d'écran seulement (rogné à 1 px, `clip`) n'est pas un texte vu.
+      { const rp = pe.getBoundingClientRect(); const sp = getComputedStyle(pe); if (rp.width <= 2 || rp.height <= 2 || (sp.clip && sp.clip !== 'auto') || (sp.clipPath && sp.clipPath !== 'none')) continue; }
+      // Un GLYPHE (l'initiale d'un compte, le chiffre d'une pastille, « N° ») n'est pas un texte de l'échelle.
+      if (t.length <= 2 || (/^\d{1,3}\+?$/.test(t) && pe.getBoundingClientRect().height <= 20)) { if (t.length > long) { long = t.length; texteEl = pe; } continue; }
+      const q = getComputedStyle(pe); const tq = Math.round(parseFloat(q.fontSize) * 2) / 2, gq = Number(q.fontWeight);
+      if (!TAILLES.includes(tq)) horsEchelle.push('t' + tq); if (!GRAISSES.includes(gq)) horsEchelle.push('g' + gq);
+      if (t.length > long) { long = t.length; texteEl = pe; }
+    }
     const ts = texteEl ? getComputedStyle(texteEl) : null;
     const graisse = ts ? Number(ts.fontWeight) : null; const taille = ts ? parseFloat(ts.fontSize) : null;
-    if (ts && ![400, 600, 700].includes(graisse)) d.push('D3');
-    if (ts && !TAILLES.includes(Math.round(taille * 2) / 2)) d.push('D12');
+    if (horsEchelle.some((x) => x[0] === 'g')) d.push('D3');
+    if (horsEchelle.some((x) => x[0] === 't')) d.push('D12');
     // D4 contraste.
     let contraste = null;
     if (ts) {
@@ -165,13 +230,18 @@ function mesurer({ tel, mut }) {
       if (c && f) { const cc = c.a < 1 ? melange(c, f) : c; contraste = Math.round(ratio(cc, f) * 100) / 100; const grand = taille >= 24 || (taille >= 18.66 && graisse >= 700); if (contraste < (grand ? 3 : 4.5)) d.push('D4'); }
     }
     // D5 texte coupé : le bouton ou un descendant qui coupe (ellipsis, overflow) plus large que sa boîte.
-    const coupe = [e, ...e.querySelectorAll('*')].some((x) => { const s = getComputedStyle(x); return (s.overflow !== 'visible' || s.textOverflow === 'ellipsis') && x.scrollWidth > x.clientWidth + 1 && (x.innerText || '').trim().length > 1 && x.clientWidth > 0; });
+    const coupe = [e, ...e.querySelectorAll('*')].some((x) => { const s = getComputedStyle(x); if (x.clientWidth <= 2 || x.closest('.n-lu-seul, .vrm-sr-only, .sr-only') || s.clipPath !== 'none' || s.clip !== 'auto') return false; return (s.overflow !== 'visible' || s.textOverflow === 'ellipsis') && x.scrollWidth > x.clientWidth + 1 && (x.innerText || '').trim().length > 1 && x.clientWidth > 0; });
     if (coupe && !rangee) d.push('D5');
     // D6 icône désalignée : un svg et un texte, centres verticaux à plus de 2 px.
     const svg = e.querySelector('svg');
     if (svg && texteEl && texteEl !== e) {
       const a = svg.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(texteEl); const b = rg.getBoundingClientRect();
-      if (a.height && b.height && Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) > 2 && Math.abs(a.left - b.left) > 2 && b.height < 30) d.push('D6');
+      // Côte à côte seulement : une icône posée AU-DESSUS de son libellé (action ronde, onglet) est empilée exprès.
+      // Un libellé sur DEUX lignes (titre + sous-titre) : l'icône se centre sur le bloc, pas sur une ligne.
+      const rgAll = document.createRange(); rgAll.selectNodeContents(e); const bloc = rgAll.getBoundingClientRect();
+      const uneLigne = bloc.height < (parseFloat(ts.lineHeight) || parseFloat(ts.fontSize) * 1.3) * 1.7;
+      const coteACote = uneLigne && (a.right <= b.left + 1 || b.right <= a.left + 1);
+      if (coteACote && a.height && b.height && Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) > 2 && b.height < 30) d.push('D6');
     }
     // D7 gris d'une règle globale : un bouton d'avant dont le fond est EXACTEMENT celui posé sur tout <button>.
     if (o !== 'natif' && o !== 'natif-autre' && cs.backgroundColor === grisNu && grisNu === gris && fondPropre && fondPropre.a > 0) d.push('D7');
@@ -185,9 +255,9 @@ function mesurer({ tel, mut }) {
     if (/underline/.test(ts ? ts.textDecorationLine : cs.textDecorationLine) && !(fondPropre && fondPropre.a > 0.02) && !enLigne) d.push('D10');
     // D13 style en ligne.
     if (e.getAttribute('style') && e.getAttribute('style').trim()) d.push('D13');
-    out.push({ o, txt, tag: e.tagName.toLowerCase(), cls: (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter(Boolean).slice(0, 3).join(' '),
+    out.push({ indispo: !!(e.disabled || e.getAttribute('aria-disabled') === 'true'), o, txt, tag: e.tagName.toLowerCase(), cls: (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter(Boolean).slice(0, 3).join(' '),
       w: Math.round(w), h: Math.round(h), rayon: Math.round(rayon), graisse, taille, contraste, fond: cs.backgroundColor, couleur: ts ? ts.color : cs.color,
-      rangee, plein: e.getAttribute('data-n-variante') === 'plein' || /(^|\s)sb-btn-plein(\s|$)/.test(typeof e.className === 'string' ? e.className : ''), d, idx: out.length });
+      hors: [...new Set(horsEchelle)].join(' '), rangee, plein: e.getAttribute('data-n-variante') === 'plein' || /(^|\s)sb-btn-plein(\s|$)/.test(typeof e.className === 'string' ? e.className : ''), d, idx: out.length });
     e.setAttribute('data-banc-bouton', String(out.length - 1));
   }
   // D8 focus visible : le bouton FOCALISÉ au clavier (la page a déjà reçu un Tab) dessine-t-il un contour ou une ombre
@@ -212,9 +282,17 @@ function mesurer({ tel, mut }) {
   const parRacine = new Map();
   for (const b of out) {
     const e = els[b.idx]; const racine = e.closest('[role="dialog"], [aria-modal="true"], .n-feuille, .n-poussee, .vrm-sheet, dialog') || contenu0;
-    const nomAcc = (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') ? (document.getElementById(e.getAttribute('aria-labelledby')) || {}).textContent : '') || e.innerText || e.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
-    if (!nomAcc) b.d.push('D15');
+    const nomAcc = (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') ? (document.getElementById(e.getAttribute('aria-labelledby')) || {}).textContent : '') || e.innerText || e.getAttribute('title') || (e.querySelector('img[alt]:not([alt=""])') || {}).alt || (e.querySelector('svg[aria-label]') || { getAttribute: () => '' }).getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+    // `content-visibility: auto` (rangées hors écran) : innerText est vide, le nom accessible (textContent) existe.
+    if (!nomAcc && !(e.textContent || '').replace(/\s+/g, '').length) b.d.push('D15');
     if (b.rangee || e.closest(REPETE) || nomAcc.length < 2 || e.tagName === 'SUMMARY') continue;
+    // Une rangée répétée d'une liste, quelle que soit sa classe : un ancêtre proche qui a des frères de MÊME forme.
+    let repete = false;
+    for (let a = e.parentElement, k = 0; a && k < 6 && a !== racine; a = a.parentElement, k++) {
+      const f = a.parentElement; if (!f) break;
+      if ([...f.children].filter((x) => x !== a && x.tagName === a.tagName && x.className === a.className).length >= 1 && a.className) { repete = true; break; }
+    }
+    if (repete) continue;
     const k = nomAcc.toLowerCase();
     const m = parRacine.get(racine) || new Map(); parRacine.set(racine, m);
     (m.get(k) || m.set(k, []).get(k)).push(b);
@@ -244,6 +322,32 @@ async function releve(o, nom, W, th, tel) {
   await pg.keyboard.press('Tab').catch(() => {});   // la page sait maintenant que l'utilisateur est au clavier (:focus-visible)
   await pg.keyboard.press('Shift+Tab').catch(() => {});
   const m = await pg.evaluate(mesurer, { tel, mut: MUT });
+  // (28 nov., boutons-donnees-2) D16 RETOUR AU TOUCHER : l'état « appuyé » (:active, forcé par le protocole du navigateur)
+  // doit changer QUELQUE CHOSE de visible sur le bouton ou son premier enfant (fond, transformation, filtre, opacité, ombre,
+  // couleur) — sinon le doigt ne sait pas qu'il a touché. Les rangées comptent aussi (une rangée s'éclaire à l'appui).
+  try {
+    const cdp = await pg.context().newCDPSession(pg);
+    await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-banc-bouton]' });
+    const lire = () => pg.evaluate(() => { const o = {}; for (const e of document.querySelectorAll('[data-banc-bouton]')) { const f = (x) => { if (!x) return ''; const c = getComputedStyle(x), a = getComputedStyle(x, '::after'), b = getComputedStyle(x, '::before'); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle, a.opacity, a.backgroundColor, b.opacity, b.backgroundColor].join('|'); };
+      o[e.getAttribute('data-banc-bouton')] = f(e) + '#' + f(e.firstElementChild) + '#' + f(e.firstElementChild && e.firstElementChild.firstElementChild); } return o; });
+    // Les transitions coupées le temps de la mesure : l'appui d'une rangée (::after, 120 ms) se lit sinon au début de sa
+    // transition, encore invisible.
+    await pg.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' }).catch(() => {});
+    const repos = await lire();
+    const sansRetour = [];
+    for (const id of nodeIds.slice(0, 90)) {
+      const idx = (await cdp.send('DOM.getAttributes', { nodeId: id })).attributes; const k = idx[idx.indexOf('data-banc-bouton') + 1];
+      const b = m.boutons.find((x) => String(x.idx) === k); if (!b || b.indispo) continue;
+      await cdp.send('CSS.forcePseudoState', { nodeId: id, forcedPseudoClasses: ['active', 'hover'] });
+      const appui = await pg.evaluate((k) => { const e = document.querySelector(`[data-banc-bouton="${k}"]`); const f = (x) => { if (!x) return ''; const c = getComputedStyle(x), a = getComputedStyle(x, '::after'), b = getComputedStyle(x, '::before'); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle, a.opacity, a.backgroundColor, b.opacity, b.backgroundColor].join('|'); };
+        return f(e) + '#' + f(e.firstElementChild) + '#' + f(e.firstElementChild && e.firstElementChild.firstElementChild); }, k);
+      await cdp.send('CSS.forcePseudoState', { nodeId: id, forcedPseudoClasses: [] });
+      if (appui === repos[k]) { b.d.push('D16'); sansRetour.push(k); }
+    }
+    await cdp.detach().catch(() => {});
+  } catch (e) { m.erreurD16 = String(e.message || e).slice(0, 120); }
   const shot = path.join(SORTIE, 'ecrans', `${nom}-${W}-${th}.png`);
   await pg.screenshot({ path: shot }).catch(() => {});
   // Les pires cas, découpés (les 3 plus touchés de l'écran), pour la planche.
@@ -259,7 +363,7 @@ function resumer(r) {
   const parOrigine = {}; const parDefaut = {};
   // Une RANGÉE n'est pas jugée comme un bouton dessiné : seuls comptent pour elle la cible (D1), le contraste (D4), le focus
   // (D8) et l'indisponible muet (D9) — son icône posée sur la 1re ligne, sa taille de titre, son style sont ceux d'une liste.
-  const POUR_RANGEE = new Set(['D1', 'D4', 'D8', 'D9', 'D15']);
+  const POUR_RANGEE = new Set(['D1', 'D4', 'D8', 'D9', 'D15', 'D16']);
   for (const b of r.boutons) { parOrigine[b.o] = (parOrigine[b.o] || 0) + 1; for (const d of b.d) if (!b.rangee || POUR_RANGEE.has(d)) parDefaut[d] = (parDefaut[d] || 0) + 1; }
   if (r.pleins > 1) parDefaut.D11 = r.pleins;
   // Une RANGÉE d'avant (toute la largeur de sa liste : une conversation, un réglage, un achat) est comptée à part : ce n'est
@@ -270,7 +374,7 @@ function resumer(r) {
   return { ecran: r.ecran, W: r.W, theme: r.theme, total: r.boutons.length, natifs: r.boutons.length - anciensTous.length, anciens, rangees, parOrigine, parDefaut, pleins: r.pleins, erreurs: r.erreurs.length, manque: r.manque };
 }
 
-const NOMS_D = { D1: 'cible petite', D2: 'rayon', D3: 'graisse', D4: 'contraste', D5: 'texte coupé', D6: 'icône désalignée', D7: 'gris global', D8: 'focus invisible', D9: 'indisponible muet', D10: 'lien souligné', D11: 'deux pleins', D12: 'taille de texte', D13: 'style en ligne', D14: 'doublon', D15: 'sans nom' };
+const NOMS_D = { D1: 'cible petite', D2: 'rayon', D3: 'graisse', D4: 'contraste', D5: 'texte coupé', D6: 'icône désalignée', D7: 'gris global', D8: 'focus invisible', D9: 'indisponible muet', D10: 'lien souligné', D11: 'deux pleins', D12: 'taille de texte', D13: 'style en ligne', D14: 'doublon', D15: 'sans nom', D16: 'aucun retour au toucher' };
 function tableau(resumes) {
   const lignes = ['| écran | W | thème | touchables | natifs | boutons d\'avant | rangées d\'avant | origines | défauts |', '|---|---|---|---|---|---|---|---|---|'];
   for (const s of resumes) lignes.push(`| ${s.ecran} | ${s.W} | ${s.theme} | ${s.total} | ${s.natifs} | ${s.anciens} | ${s.rangees} | ${Object.entries(s.parOrigine).map(([k, v]) => k + ' ' + v).join(', ')} | ${Object.entries(s.parDefaut).map(([k, v]) => `${k} ${NOMS_D[k]} ${v}`).join(', ') || '—'}${s.manque ? ' · ⚠️ ' + s.manque : ''} |`);
@@ -343,15 +447,27 @@ if (require.main === module && process.argv[2] === '--fusion') fusion(process.ar
 else if (require.main === module && process.argv[2] === '--avant-apres') avantApres(process.argv.slice(3));
 else if (require.main === module) (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  // (28 nov., boutons-donnees-2) Le passage complet (≈ 150 ouvertures) n'aboutissait jamais : le navigateur tombait vers
+  // la 60e page (« Target page, context or browser has been closed ») et TOUT le reste échouait derrière lui, planche
+  // comprise. Le navigateur est maintenant RELANCÉ toutes les `RELANCE` ouvertures (défaut 12) et dès qu'il est tombé, et
+  // un écran tombé est rejoué une fois sur un navigateur neuf. Chaque écran est écrit dès qu'il est mesuré.
+  const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  let nav = await lancer(); let ouvertures = 0;
+  const RELANCE = Number(process.env.RELANCE || 12);
+  const frais = async () => {
+    if (!nav.isConnected() || ouvertures >= RELANCE) { try { await nav.close(); } catch (_) {} nav = await lancer(); ouvertures = 0; }
+    ouvertures++; return nav;
+  };
   const resultats = [];
   const garder = (r) => { resultats.push(r); ecrire(resultats); return resumer(r); };
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const ec of ECRANS) {
       const tel = W < 600; const sombre = th === 'sombre';
       let o;
-      try {
-        o = await ouvrirEcran(nav, W, sombre, ec);
+      const depart = resultats.length;
+      for (let essai = 0; essai < 2; essai++) try {
+        resultats.length = depart;
+        o = await ouvrirEcran(await frais(), W, sombre, ec);
         const r = await releve(o, ec.cle, W, th, tel);
         const s = garder(r);
         console.log(`· ${ec.cle} ${W} ${th} : ${s.total} boutons, ${s.anciens} anciens, défauts ${JSON.stringify(s.parDefaut)}${s.manque ? ' ⚠️ ' + s.manque : ''}${r.erreurs.length ? ' ❌ erreurs ' + r.erreurs.join(' / ') : ''}`);
@@ -360,26 +476,47 @@ else if (require.main === module) (async () => {
           const SEL_SOUS = '#vrm-contenu .n-rangee[data-n-fin="chevron"], #vrm-contenu [data-reglages-entree], #vrm-contenu [data-param-section], #vrm-contenu .v2-pm-rangee, #vrm-contenu .vrm-pm-cat-ligne';
           const n = await o.pg.evaluate((sel) => [...document.querySelectorAll(sel)].filter((x) => x.getClientRects().length).length, SEL_SOUS);
           for (let i = tel ? 0 : 1; i < Math.min(n, Number(process.env.MAX_SOUS || 6)); i++) {
-            const o2 = await ouvrirEcran(nav, W, sombre, ec);
+            const o2 = await ouvrirEcran(await frais(), W, sombre, ec);
             const cible = o2.pg.locator(SEL_SOUS).nth(i);
             const nomSous = ((await cible.innerText().catch(() => '')) || String(i)).split('\n')[0].trim().toLowerCase().replace(/[^a-z0-9àâçéèêëîïôûùüÿœ]+/g, '-').slice(0, 24);
             await cible.click({ timeout: 4000 }).catch(() => {}); await o2.pg.waitForTimeout(ATTENTE);
             const r2 = await releve(o2, 'parametres.' + nomSous, W, th, tel);
             const s2 = garder(r2); console.log(`  · ${r2.ecran} : ${s2.total} boutons, ${s2.anciens} anciens, défauts ${JSON.stringify(s2.parDefaut)}`);
-            await o2.ctx.close();
+            await o2.ctx.close().catch(() => {});
           }
         }
-      } catch (e) { console.log(`❌ ${ec.cle} ${W} ${th} : ${String(e.message || e).slice(0, 200)}`); }
-      if (o) await o.ctx.close();
+        break;
+      } catch (e) {
+        console.log(`${essai ? '❌' : '↻'} ${ec.cle} ${W} ${th} : ${String(e.message || e).slice(0, 200)}${essai ? '' : ' — rejoué sur un navigateur neuf'}`);
+        if (o) await o.ctx.close().catch(() => {}); o = null; ouvertures = RELANCE;
+      }
+      if (o) await o.ctx.close().catch(() => {});
     }
+    nav = await frais();
     const { md, tot } = ecrire(resultats);
     await planche(nav, resultats);
     console.log('\n' + md);
     console.log(`\nTOTAL : ${tot.total} touchables · ${tot.natifs} natifs · ${tot.anciens} boutons d'avant · ${tot.rangees} rangées d'avant · défauts ${JSON.stringify(tot.d)}`);
     console.log('Sorties : ' + SORTIE);
-    const seuil = process.env.SEUIL_ANCIENS; const rouge = (seuil != null && tot.anciens > Number(seuil)) || resultats.some((r) => r.erreurs.length);
-    if (rouge) { console.log('❌ ' + (resultats.some((r) => r.erreurs.length) ? 'erreurs JS' : `plus de ${seuil} boutons d'avant`)); process.exitCode = 1; }
-  } finally { await nav.close(); P.srv.close(); }
+    const seuil = process.env.SEUIL_ANCIENS; let rouge = (seuil != null && tot.anciens > Number(seuil)) || resultats.some((r) => r.erreurs.length);
+    if (rouge) console.log('❌ ' + (resultats.some((r) => r.erreurs.length) ? 'erreurs JS' : `plus de ${seuil} boutons d'avant`));
+    // (28 nov., boutons-donnees-2) STRICT=1 : le banc JUGE — rouge s'il reste un seul défaut VISIBLE (tout sauf D7 « gris
+    // global », un diagnostic d'origine, et D13 « style en ligne », une affaire de code) sur les écrans passés. Chaque défaut
+    // rouge sort avec son écran, sa largeur, son thème et son bouton.
+    if (process.env.STRICT === '1') {
+      const JUGES = new Set(['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D8', 'D9', 'D10', 'D11', 'D12', 'D14', 'D15', 'D16']);
+      const POUR_RANGEE = new Set(['D1', 'D4', 'D8', 'D9', 'D15', 'D16']);
+      const fautes = [];
+      for (const r of resultats) {
+        if (r.pleins > 1) fautes.push(`${r.ecran} ${r.W} ${r.theme} : D11 ${r.pleins} boutons pleins`);
+        for (const b of r.boutons) for (const d of b.d) if (JUGES.has(d) && (!b.rangee || POUR_RANGEE.has(d))) fautes.push(`${r.ecran} ${r.W} ${r.theme} : ${d} ${NOMS_D[d]} — ${b.o} .${b.cls} « ${b.txt.slice(0, 30)} » ${b.w}×${b.h} r${b.rayon} ${b.taille}/${b.graisse}${b.hors ? ' (' + b.hors + ')' : ''} ${b.contraste ?? ''}`);
+      }
+      const uniques = [...new Set(fautes)];
+      if (uniques.length) { console.log(`\n❌ STRICT : ${uniques.length} défaut(s) visible(s)\n` + uniques.slice(0, 80).map((x) => '  · ' + x).join('\n')); rouge = true; }
+      else console.log('\n✅ STRICT : aucun défaut visible sur ' + resultats.length + ' écrans mesurés');
+    }
+    if (rouge) process.exitCode = 1;
+  } finally { await nav.close().catch(() => {}); P.srv.close(); }
 })();
 
 module.exports = { mesurer, TOUS };

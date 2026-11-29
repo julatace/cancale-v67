@@ -33,4 +33,5 @@ export default {
   "bd.ne.pied": "Streich die alte Nr. durch, falls vorhanden. Eine Nummer wird nie neu vergeben.",
   "bd.ne.faitUn": "Nr. {n}: geschrieben",
   "bd.ne.faitN": "{n} Nummern: geschrieben",
+  "bd.supprimerLigne": "Diese Zeile löschen",
 };

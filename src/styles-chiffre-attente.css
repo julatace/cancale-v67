@@ -50,6 +50,8 @@
    bouton GARDE ses 44 px (la cible au doigt) mais n'en prend que sa ligne dans la mise en page (marges négatives). */
 @layer vrm-vintex {
   @media (max-width: 1023px) {
-    html body .n-heros-trio .n-heros-trio-porte.n-heros-trio-porte { display: flex !important; align-items: center !important; margin-block: -12px !important; }
+    /* (28 nov., boutons-donnees-2) Le bouton n'a plus de hauteur plancher (src/natif/graphe.css : sa ligne, ou ses DEUX lignes
+       « 14 prix / manquants ») et sa cible est son ::after : plus de marges négatives, qui le remontaient sur « Bénéfice ». */
+    html body .n-heros-trio .n-heros-trio-porte.n-heros-trio-porte { display: flex !important; align-items: center !important; margin-block: 0 !important; }
   }
 }

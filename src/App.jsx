@@ -17444,6 +17444,11 @@ const numsDeLAchat = (tx) => { const t = String(tx || ''); if (!t) return []; co
   for (const k in f) { const e = f[k]; if (e && String(e.buyFromId || '') === t && e.numero != null && String(e.numero).trim()) out.push(String(e.numero)); } return out; };
 // L'arrivée d'un achat (20 nov.) : ce qu'il y a dedans, lu dans SA transaction (une ligne projetée).
 const detailsArrivee = (e) => { const uid = String((e && e.uid) || ''); return e && e.tx && uid ? detailsAchatScan(uid, e.tx) : Promise.resolve(null); };
+// (28 nov., boutons-donnees-2 — audit a11y O1) La fenêtre faite main du meuble ouvert (Organisation) passe par
+// `ModaleAccessible` (role=dialog, focus piégé, Échap) — chargée à la demande : le budget de vitesse d'Aujourd'hui (JS au
+// démarrage) ne paie pas pour un écran rarement ouvert.
+const ModaleAccessibleLente = lazySur(() => import('./natif/modaleAccessible.js').then((m) => ({ default: m.ModaleAccessible })));
+const ModaleAccessible = (props) => <React.Suspense fallback={null}><ModaleAccessibleLente {...props}/></React.Suspense>;
 const PlanRangerLazy = lazySur(() => import('./RangerAchat.jsx').then((m) => ({ default: m.Plan })));   // jamais React.lazy nu (chargementSur.js)
 const PlanRanger = (props) => <React.Suspense fallback={null}><PlanRangerLazy {...props}/></React.Suspense>;
 const lireEtatAtelier = () => ({ fiches: load(CLE_FICHES_RANGEES, {}) || {}, couts: load('vinted_buyprice_by_num', {}) || {}, marques: load(CLE_ATELIER, {}) || {}, meubles: load('vrm_meubles', []) || [], slots: load('vrm_slots', {}) || {} });
@@ -25900,7 +25905,7 @@ function RoomPlan({ locate, onLocateConsumed, mode = '3d', onAssistant }) {
 
       {/* Vue de FACE du meuble ouvert : ses tiroirs/rayons */}
       {opened && (
-        <div onClick={() => setOpenItem(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14 }}>
+        <ModaleAccessible onFermer={() => setOpenItem(null)} onClick={() => setOpenItem(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 14 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: C.bg, borderRadius: 14, maxWidth: 460, width: '100%', maxHeight: '92vh', overflow: 'auto', padding: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <span style={{ fontSize: 15, fontWeight: 700, color: C.text, flex: 1 }}>{emojiOf(opened)} {opened.name}</span>
@@ -25932,7 +25937,7 @@ function RoomPlan({ locate, onLocateConsumed, mode = '3d', onAssistant }) {
             </div>
             <div className="vrm-aide" style={{ fontSize: 11, color: C.muted, marginTop: 8 }}>Touche une case : ajoute un N°. Touche un N° : retire-le.</div>
           </div>
-        </div>
+        </ModaleAccessible>
       )}
     </div>
   );

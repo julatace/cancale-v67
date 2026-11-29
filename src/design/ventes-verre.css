@@ -50,7 +50,7 @@
 }
 :root:root:root:root:root:root:root:root body .vv-seg-b.is-on { background: var(--vv-seg-on) !important; color: #1C1C20 !important; box-shadow: 0 4px 10px -4px rgb(27 27 31 / .45) !important; }
 :root:root:root:root:root:root:root:root body .vv-seg-n {
-  font-style: normal !important; font-size: 11.5px !important; font-weight: 750 !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important; border-radius: 10px !important;
+  font-style: normal !important; font-size: 11.5px !important; font-weight: 700 !important; min-width: 20px !important; height: 20px !important; padding: 0 6px !important; border-radius: 10px !important;
   display: inline-grid !important; place-items: center !important; background: rgb(255 255 255 / .13) !important; color: inherit !important; font-variant-numeric: tabular-nums;
 }
 :root:root:root:root:root:root:root:root body .vv-seg-b.is-on .vv-seg-n { background: rgb(28 28 32 / .08) !important; }
@@ -123,7 +123,7 @@
 :root:root:root:root:root:root:root:root body .vv-ou { display: flex !important; align-items: center !important; gap: 4px !important; margin-top: 2px !important; font-size: 12.5px !important; font-weight: 550 !important; color: var(--sv-encre-2) !important; white-space: nowrap !important; min-width: 0 !important; }
 :root:root:root:root:root:root:root:root body .vv-ou > span { overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root:root:root:root:root:root:root body .vv-end { flex: none !important; text-align: right !important; align-self: flex-start !important; padding-top: 2px !important; display: flex !important; flex-direction: column !important; align-items: flex-end !important; }
-:root:root:root:root:root:root:root:root body .vv-end .vrm-colis-prix { display: block !important; font-size: 15.5px !important; font-weight: 750 !important; letter-spacing: -.015em !important; color: var(--sv-encre) !important; }
+:root:root:root:root:root:root:root:root body .vv-end .vrm-colis-prix { display: block !important; font-size: 15.5px !important; font-weight: 700 !important; letter-spacing: -.015em !important; color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root:root body .vv-tr { display: block !important; font-size: 11.5px !important; font-weight: 600 !important; color: var(--sv-encre-2) !important; margin-top: 3px !important; white-space: nowrap !important; }
 :root:root:root:root:root:root:root:root body .vv-cols, :root:root:root:root:root:root:root:root body .vv-tab-tete { display: none !important; }
 
@@ -231,7 +231,7 @@
 :root:root:root:root:root:root:root:root body .vv-duo-c { padding: 10px 14px !important; border-radius: 16px !important; background: rgb(255 255 255 / .55) !important; border: 1px solid rgb(255 255 255 / .8) !important; }
 :root:root:root:root:root:root:root:root[data-theme="dark"] body .vv-duo-c { background: rgb(255 255 255 / .06) !important; border-color: rgb(255 255 255 / .10) !important; }
 :root:root:root:root:root:root:root:root body .vv-duo-c > span { display: block !important; font-size: 12px !important; font-weight: 600 !important; color: var(--sv-encre-2) !important; }
-:root:root:root:root:root:root:root:root body .vv-duo-c > b { display: block !important; font-size: 22px !important; font-weight: 750 !important; letter-spacing: -.03em !important; margin-top: 2px !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums !important; }
+:root:root:root:root:root:root:root:root body .vv-duo-c > b { display: block !important; font-size: 22px !important; font-weight: 700 !important; letter-spacing: -.03em !important; margin-top: 2px !important; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums !important; }
 :root:root:root:root:root:root:root:root body .vv-duo-c > small { display: block !important; font-size: 11.5px !important; font-weight: 550 !important; color: var(--sv-encre-2) !important; margin-top: 1px !important; }
 :root:root:root:root:root:root:root:root body .vv-fiche-st { padding: 10px 16px 8px !important; border-radius: 16px !important; background: rgb(255 255 255 / .55) !important; border: 1px solid rgb(255 255 255 / .8) !important; }
 :root:root:root:root:root:root:root:root[data-theme="dark"] body .vv-fiche-st { background: rgb(255 255 255 / .06) !important; border-color: rgb(255 255 255 / .10) !important; }
@@ -259,10 +259,10 @@
 /* ── 8. ACHATS · À RETIRER : le code lisible d'un coup d'œil, le code au comptoir ── */
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] { display: flex !important; align-items: center !important; gap: 10px !important; padding: 14px 4px 8px !important; }
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-haut { display: contents !important; }
-:root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-titre { order: 1 !important; font: 750 17px/1.2 Inter, system-ui, sans-serif !important; letter-spacing: -.02em !important; color: var(--sv-clair) !important; margin: 0 !important; }
+:root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-titre { order: 1 !important; font: 700 17px/1.2 Inter, system-ui, sans-serif !important; letter-spacing: -.02em !important; color: var(--sv-clair) !important; margin: 0 !important; }
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-corps { order: 2 !important; display: flex !important; align-items: center !important; flex: 1 1 auto !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-chiffre { display: flex !important; align-items: baseline !important; gap: 6px !important; margin: 0 !important; }
-:root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-chiffre-affiche { font: 750 17px/1.2 Inter, system-ui, sans-serif !important; letter-spacing: -.02em !important; color: var(--sv-clair) !important; }
+:root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-chiffre-affiche { font: 700 17px/1.2 Inter, system-ui, sans-serif !important; letter-spacing: -.02em !important; color: var(--sv-clair) !important; }
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-chiffre-affiche::before { content: "· " !important; }
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-lib { font-size: 13.5px !important; font-weight: 600 !important; color: var(--sv-clair) !important; }
 :root:root:root:root:root:root:root:root body .sb-tete[data-sb-tete="achats"] .sb-tete-ambre { font-size: 13.5px !important; color: var(--sv-clair-ambre) !important; }
@@ -272,7 +272,7 @@
 :root:root:root:root:root:root:root:root body .vrm-rpf-comptoir { flex-wrap: wrap !important; }
 :root:root:root:root:root:root:root:root body .vrm-rpf-code-gros.sb-plaque--grande {
   background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; height: auto !important; min-height: 34px !important;
-  font: 750 28px/1.1 Inter, system-ui, sans-serif !important; letter-spacing: .06em !important; color: var(--sv-encre) !important; text-shadow: none !important; font-variant-numeric: tabular-nums !important;
+  font: 700 28px/1.1 Inter, system-ui, sans-serif !important; letter-spacing: .06em !important; color: var(--sv-encre) !important; text-shadow: none !important; font-variant-numeric: tabular-nums !important;
 }
 :root:root:root:root:root:root:root:root body .va-rond-code {
   flex: none !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; display: grid !important; place-items: center !important; align-self: flex-start !important;
@@ -291,7 +291,7 @@
 :root:root:root:root:root:root:root:root body .va-fx { position: absolute !important; right: 16px !important; top: 16px !important; width: 44px !important; height: 44px !important; border-radius: 50% !important; display: grid !important; place-items: center !important; background: var(--vv-touche) !important; border: 1px solid var(--vv-touche-b) !important; color: var(--sv-encre) !important; cursor: pointer; }
 :root:root:root:root:root:root:root:root body .va-fc-t { font-size: 15px !important; font-weight: 600 !important; color: var(--sv-encre-2) !important; margin: 22px 0 0 !important; }
 :root:root:root:root:root:root:root:root body .va-fc-code { display: flex !important; justify-content: center !important; gap: 6px !important; margin-top: 16px !important; flex-wrap: wrap !important; }
-:root:root:root:root:root:root:root:root body .va-fc-code i { width: 44px !important; height: 62px !important; border-radius: 12px !important; display: grid !important; place-items: center !important; background: #FFFFFF !important; border: 1px solid rgb(28 28 32 / .14) !important; box-shadow: 0 2px 0 rgb(28 28 32 / .06) !important; font: 750 34px/1 Inter, system-ui, sans-serif !important; font-style: normal !important; color: #1C1C20 !important; }
+:root:root:root:root:root:root:root:root body .va-fc-code i { width: 44px !important; height: 62px !important; border-radius: 12px !important; display: grid !important; place-items: center !important; background: #FFFFFF !important; border: 1px solid rgb(28 28 32 / .14) !important; box-shadow: 0 2px 0 rgb(28 28 32 / .06) !important; font: 700 34px/1 Inter, system-ui, sans-serif !important; font-style: normal !important; color: #1C1C20 !important; }
 :root:root:root:root:root:root:root:root body .va-fc-l { display: flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important; margin: 12px 0 0 !important; font-size: 12.5px !important; font-weight: 600 !important; color: var(--sv-encre-2) !important; }
 :root:root:root:root:root:root:root:root body .va-fc-b { margin-top: 20px !important; text-align: left !important; border-radius: 18px !important; background: rgb(255 255 255 / .6) !important; border: 1px solid rgb(28 28 32 / .08) !important; }
 :root:root:root:root:root:root:root:root[data-theme="dark"] body .va-fc-b { background: rgb(255 255 255 / .06) !important; border-color: rgb(255 255 255 / .10) !important; }
@@ -400,7 +400,7 @@
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-code-gros.sb-plaque--grande { display: flex !important; gap: 6px !important; letter-spacing: 0 !important; min-height: 62px !important; margin: 6px 0 4px !important; }
   :root:root:root:root:root:root:root:root body .vrm-tache[data-tache="achats"] .vrm-rpf-code-gros .va-c {
     width: 44px !important; height: 62px !important; border-radius: 12px !important; display: grid !important; place-items: center !important; background: #FFFFFF !important;
-    border: 1px solid rgb(28 28 32 / .14) !important; box-shadow: 0 2px 0 rgb(28 28 32 / .06) !important; font: 750 34px/1 Inter, system-ui, sans-serif !important; color: #1C1C20 !important;
+    border: 1px solid rgb(28 28 32 / .14) !important; box-shadow: 0 2px 0 rgb(28 28 32 / .06) !important; font: 700 34px/1 Inter, system-ui, sans-serif !important; color: #1C1C20 !important;
   }
 }
 }

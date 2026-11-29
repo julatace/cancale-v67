@@ -33,4 +33,5 @@ export default {
   "bd.ne.pied": "Barre l’ancien N° s’il y en a un. Un N° ne se redonne jamais.",
   "bd.ne.faitUn": "N° {n} : c’est écrit",
   "bd.ne.faitN": "{n} N° : c’est écrit",
+  "bd.supprimerLigne": "Supprimer cette ligne",
 };

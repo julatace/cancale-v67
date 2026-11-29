@@ -93,7 +93,7 @@
   .n-tt-th-article { width: 100%; min-width: 180px; }
   .n-tt-th-menu, .n-tt-td-menu { width: 44px; padding: 0 8px 0 0; }
   .n-tt-tri {
-    appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0 -6px; padding: 0 6px; border: 0;
+    appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; min-width: 32px; margin: 0 -6px; padding: 0 6px; border: 0;
     border-radius: var(--n-r-plaque); background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap;
   }
   .n-tt-tri:hover, .n-tt-tri:focus-visible { background: var(--n-carte-2); color: var(--n-encre); outline: none; }
