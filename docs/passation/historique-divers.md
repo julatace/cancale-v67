@@ -2578,8 +2578,11 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot affiliation-29b, pour rester sous 60 Ko)
 - **29 nov. · Achats plus A+B** : scan Colissimo (n° du bordereau lu, DataMatrix) ; une pastille par endroit ; commandes Vinted figées depuis le 23 nov. (extension). `2026-11-29-achats-plus.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-2, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., achats-plus C+D, pour rester sous 60 000 octets)
 - **29 nov. · En attente (en-attente)** : dossier en tête d'Annonces, N° réservé à la création ; reconnu par lien collé, « Réf. VRM-N » ou marque invisible (lecture : extension), sinon « C'est celle-ci ? » (son toucher). `2026-11-29-en-attente.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., achats-plus, fusion de main)
 
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-3, pour rester sous 60 Ko)
 - **29 nov. · Achats : transporteur, suivi, point et code (achats-suivi)** : par identité (conversation, n°), raisons dites une fois, statuts « lus il y a N j », retirer plus lisible ; manques côté extension. `2026-11-29-achats-suivi.md`. Geste : aucun.
+- **29 nov. · Parrainage : 049 appliquée, réglé jamais repris, virement dès 50 € (affiliation-29b)** : sa décision ; plus abonné ⇒ virement. `2026-11-29-affiliation.md` (suite). Geste : webhook Stripe (`invoice.created` + remboursements), faire relire les CGV.

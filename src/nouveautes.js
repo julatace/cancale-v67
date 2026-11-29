@@ -32,6 +32,10 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (29 nov., en-attente-3) Compte Vinted bloqué : reprendre ses annonces (N° inchangé, photos d'origine), annonces en double.
   { id: 'en-attente-reprise', date: '2026-11-29', titre: 'Compte bloqué : reprendre ses annonces', phrase: 'Même N°, mêmes photos : tu choisis où les republier.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus C) Livré : 48 h pour signaler un problème, la date en tête d'Achats.
+  { id: 'achats-a-verifier', date: '2026-11-29', titre: 'Achats à vérifier avant la date limite', phrase: 'Livré : la date limite pour signaler un problème, et le lien.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus D) Un PDF par mois : un reçu par achat, le manque nommé.
+  { id: 'justificatifs-mois', date: '2026-11-29', titre: 'Justificatifs d’achat du mois en PDF', phrase: 'Argent, Pour mon comptable : un reçu par achat, le manque nommé.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (29 nov., en-attente-2) En attente : où le publier, l'état sur chaque site, Vestiaire et le brouillon eBay.
   { id: 'en-attente-sites', date: '2026-11-29', titre: 'En attente : Vestiaire, eBay et chaque site', phrase: 'Choisis où publier ; l’article dit son état sur chaque site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., affiliation-29b, décisions de Julien) docs/passation/2026-11-29-affiliation.md
