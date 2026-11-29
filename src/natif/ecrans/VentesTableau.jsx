@@ -31,7 +31,7 @@ const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString('fr-FR
 
 export default function VentesTableau({ lignes, haut = null, pied = '', majLe, onRafraichir = null, rafraichit = false, compte = '', filtres = [],
   prix = (l) => (l.prix == null ? '' : String(l.prix) + ' €'), motEtat = (e) => e, nomSite = (s) => s, logoSite = () => null, logoTransporteur = () => null,
-  onOuvrir = null, onImprimer = null, imprimable = () => false, Icon = null, achatDe = null, netDe = null, euros = null }) {
+  onOuvrir = null, onImprimer = null, imprimable = () => false, Icon = null, achatDe = null, netDe = null, euros = null, factureDe = null }) {
   const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => {
     const mot = l.etat ? motEtat(l.etat) : '';
     return { ...l, v: l, titre: l.titre, photo: typeof l.photo === 'string' ? l.photo : '', statut: categorieVente(mot), statutLibelle: mot,
@@ -53,6 +53,9 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), tri: (l) => (l.tr && l.tr.nom) || null,
       rendu: (l) => (l.tr && l.tr.nom ? <span className="n-tt-transporteur" data-transporteur={l.tr.cle || ''}>{logoTransporteur(l.tr)}<span>{l.tr.nom}</span></span> : null) },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_VENTE.indexOf(l.statut) },
+    // (29 nov., lot factures-acheteur — Julien : « à côté de la vente, appuyer sur « Envoyer la facture à l'acheteur » ») La cellule
+    // vient de l'app (`factureDe`, src/FactureAcheteur.jsx) : un compte Pro seulement ; rien ailleurs. Une VUE : aucune règle ici.
+    ...(factureDe ? [{ cle: 'facture', libelle: tr('fa.col'), tri: false, rendu: (l) => factureDe(l.v) }] : []),
   ];
   const statuts = CATEGORIES_VENTE.map((c) => ({ cle: c, libelle: tr('tableau.vente.' + c), ton: TON[c] }));
   const actions = onImprimer ? [{ cle: 'imprimer', libelle: tr('tableau.action.imprimer'), aucune: tr('tableau.action.imprimerAucune'), pour: (l) => imprimable(l.v) }] : [];
@@ -75,14 +78,14 @@ export default function VentesTableau({ lignes, haut = null, pied = '', majLe, o
 // d'état, le transporteur et la date ; au pied, l'ACHAT (Relier, prix d'achat) en un toucher — jamais derrière « ⋯ ».
 // Une VUE : aucune lecture, aucune règle (`achatDe` vient de l'app, comme la colonne « Achat » du tableau).
 export function VentesListeTel({ lignes, avant = null, prix = (l) => (l.prix == null ? '' : String(l.prix) + ' €'), motEtat = (e) => e, jour = (t) => dateCourte(t),
-  nomSite = (s) => s, logoTransporteur = () => null, Plaque: PlaqueN = Plaque, Photo = null, onOuvrir = null, attrsDe = () => ({}), achatDe = null, Icon = null }) {
+  nomSite = (s) => s, logoTransporteur = () => null, Plaque: PlaqueN = Plaque, Photo = null, onOuvrir = null, attrsDe = () => ({}), achatDe = null, factureDe = null, Icon = null }) {
   return (
     <Groupe attrs={{ 'data-vt-liste-tel': String((lignes || []).length) }}>
       <ParPaquets items={lignes || []} rendre={(l, i) => (
         <React.Fragment key={l.cle}>
           {avant ? avant(i) : null}
           <LigneTermineeTel l={l} prix={prix} motEtat={motEtat} jour={jour} nomSite={nomSite} logoTransporteur={logoTransporteur} PlaqueN={PlaqueN} Photo={Photo}
-            onOuvrir={onOuvrir} attrsDe={attrsDe} achatDe={achatDe} Icon={Icon}/>
+            onOuvrir={onOuvrir} attrsDe={attrsDe} achatDe={achatDe} factureDe={factureDe} Icon={Icon}/>
         </React.Fragment>
       )}/>
     </Groupe>
@@ -92,7 +95,7 @@ export function VentesListeTel({ lignes, avant = null, prix = (l) => (l.prix == 
 // (25 nov., lot ventes-rangee — Julien : « c'est atroce ») La rangée COMPACTE de « Terminées », la même que « À envoyer » et
 // « En route » (src/natif/ecrans/rangeeVente.jsx) : photo de 56, titre (deux lignes au plus) et prix à droite, puis UNE ligne
 // « site · N° · taille · état · compte · date · transporteur ». L'achat (Relier, prix d'achat) au balayage, quand il manque.
-function LigneTermineeTel({ l, prix, motEtat, jour, nomSite, logoTransporteur, PlaqueN, Photo, onOuvrir, attrsDe, achatDe, Icon }) {
+function LigneTermineeTel({ l, prix, motEtat, jour, nomSite, logoTransporteur, PlaqueN, Photo, onOuvrir, attrsDe, achatDe, factureDe = null, Icon }) {
   const mot = l.etat ? motEtat(l.etat) : '';
   const cat = categorieVente(mot);
   const a = achatDe ? achatDe(l) : null;
@@ -106,7 +109,8 @@ function LigneTermineeTel({ l, prix, motEtat, jour, nomSite, logoTransporteur, P
       titre={l.titre} lignes={2} valeur={p ? <span className="n-vr-prix" data-vt-prix="">{p}</span> : null} valeurForte
       plaque={<MetaVente site={l.site} nomSite={l.site ? nomSite(l.site) : ''} num={l.num} taille={taille} etat={mot ? { cle: cat, mot, etiquette: <Pastille ton="neutre">{mot}</Pastille> } : null}
         morceaux={[l.compte, l.detail, jour(l.t)]} transporteur={l.tr && l.tr.cle ? { cle: l.tr.cle, nom: l.tr.nom || '', logo: logoTransporteur(l.tr) } : null}/>}
-      pied={achat.pied} actions={achat.actions.length ? achat.actions : null}
+      // (29 nov., lot factures-acheteur) « Envoyer la facture » SOUS la rangée, à côté de la vente (compte Pro seulement).
+      pied={achat.pied || (factureDe ? factureDe(l) : null)} actions={achat.actions.length ? achat.actions : null}
       onClick={onOuvrir ? () => onOuvrir(l) : null} fin={null} className="n-vr"
       // L'IDENTITÉ de SA vente (`attrsDe` = `ficheToutes` : attrsFicheLigne, n° de transaction) posée sur la rangée (§5).
       attrs={{ 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': cat, 'data-vr-achat': a ? (achat.libre ? 'libre' : 'connu') : '', ...attrsDe(l) }}/>
