@@ -23669,7 +23669,7 @@ async function favorisCarte(msg, sender) {
       if (!sel.length) return Object.assign(await refuse('selection', 'Ce favori n’est plus à contacter (article vendu ou réservé, ou personne déjà contactée). Rien n’est parti.'), { ids: ecartes });
     }
     if (horsLigne()) return refuse('hors-ligne', 'Pas de réseau : rien n’est parti.');
-    if ((await toutArreteDepuis(null)) > 0) return refuse('tout-arrete', '« Tout arrêter » est posé : touche « Reprendre » d’abord. Rien n’est parti.');
+    if ((await toutArreteDepuis(null)) > 0) return refuse('tout-arrete', 'Tout est en pause (« Tout arrêter »). Rien n’est parti.');
     // 5.459.1 : une file déjà en route sur CE compte ne refuse plus : la nouvelle sélection s'y AJOUTE (le serveur garde ce qui est
     //    en vol, jamais deux fois la même personne pour le même article) ; une file d'un AUTRE compte garde son tour.
     const avant = await lireEtatFavorisCarte();
