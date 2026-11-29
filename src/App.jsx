@@ -33724,6 +33724,13 @@ function AppCoeur() {
       const cleCalc=cleComptesVinted(vintedAccounts)+'|'+[...blockedS].sort().join(',')+'|'+[...hiddenS].sort().join(',')+'|'+[...pauseS].sort().join(',');
       const sig=comptesSignales.current; comptesSignales.current=null;
       const prec=perAccRef.current;
+      // Les ventes de tous les comptes, une par transaction (la première lue gagne), et les comptes dont elles n'ont pas
+      // pu être lues : la même construction pour la pose anticipée (ci-dessous) et pour la fin du calcul.
+      const ventesDesComptes=(liste)=>{ const toutes=[]; let lues=false; const vus=new Set();
+        for(const { a, sold } of liste){ if(!sold.ok) continue; lues=true;
+          for(const o of sold.items){ const id=String(o.transaction_id!=null?o.transaction_id:o.id); if(vus.has(id)) continue; vus.add(id); toutes.push({ ...o, _acc: a }); } }
+        return { toutes, lues, ko: liste.filter(p=>!p.sold.ok).map(p=>String(p.a.vinted_user_id)) }; };
+      let ventesTot=null;
       const perAcc=(sig && prec && prec.cle===cleCalc)
         ? await Promise.all(prec.perAcc.map(async p=>{
             if(!p.actif) return p;
@@ -33731,15 +33738,23 @@ function AppCoeur() {
             const list=await fetchVintedListings(p.a,1,{ moissonSeule:true });
             return list.ok ? { ...p, list } : p;
           }))
-        : await Promise.all(vintedAccounts.map(async a=>{
-        const actif=!skipAcc(a.vinted_user_id);
-        const [sold,list,conv]=await Promise.all([
-          fetchVintedOrders(a,'sold',1,'all'),
+        : await (async()=>{
+        // (28 nov., vitesse-2) LES VENTES N'ATTENDENT PLUS LES ANNONCES NI LES MESSAGES. Mesuré (banc iphone-rapide,
+        // ouverture au chaud, base de volume) : `ventesCoque` — d'où sortent « vendu » et l'argent à venir de la carte
+        // d'Aujourd'hui — n'était posé qu'à la fin des TROIS lectures de chaque compte (dressings et boîtes compris) ;
+        // la carte « argent à venir » gardait son squelette et retenait l'écran vrai d'Aujourd'hui jusqu'au plafond
+        // (6 s de plus). Les MÊMES lectures partent en même temps ; les ventes sont posées dès que celles de TOUS les
+        // comptes sont lues (même tableau, même règle, mêmes comptes en échec), le reste suit.
+        const soldsP=vintedAccounts.map(a=>fetchVintedOrders(a,'sold',1,'all'));
+        const restesP=vintedAccounts.map(a=>{ const actif=!skipAcc(a.vinted_user_id); return Promise.all([
           actif?fetchVintedListings(a,1):Promise.resolve({ok:false,items:[]}),
           actif?fetchVintedConversations(a,1):Promise.resolve({ok:false,items:[]}),
-        ]);
-        return { a, sold, list, conv, actif };
-      }));
+        ]); });
+        const solds=await Promise.all(soldsP);
+        if(!stop){ ventesTot=ventesDesComptes(vintedAccounts.map((a,i)=>({ a, sold: solds[i] }))); setVentesCoque(ventesTot.lues?ventesTot.toutes:null); setVentesKO(ventesTot.ko); }
+        const restes=await Promise.all(restesP);
+        return vintedAccounts.map((a,i)=>({ a, sold: solds[i], list: restes[i][0], conv: restes[i][1], actif: !skipAcc(a.vinted_user_id) }));
+      })();
       if(stop) { if(sig) comptesSignales.current = sig === 'tous' || comptesSignales.current === 'tous' ? 'tous' : new Set([...sig, ...(comptesSignales.current || [])]); return; }
       perAccRef.current={ cle:cleCalc, perAcc };
       // Un signal arrivé PENDANT ce calcul : il a pu lire avant la suppression.
@@ -33749,12 +33764,10 @@ function AppCoeur() {
       // (1er nov., audit point 8) Les comptes actifs dont les annonces n'ont PAS
       // pu être lues : `online` n'est alors qu'une partie — jamais publié.
       const annKO=[];
-      const ventesToutes=[]; let ventesLues=false; const vusTx=new Set();
-      for(const { a, sold } of perAcc){
-        if(!sold.ok) continue; ventesLues=true;
-        for(const o of sold.items){ const id=String(o.transaction_id!=null?o.transaction_id:o.id); if(vusTx.has(id)) continue; vusTx.add(id); ventesToutes.push({ ...o, _acc: a }); }
-      }
-      if(!stop){ setVentesCoque(ventesLues?ventesToutes:null); setVentesKO(perAcc.filter(p=>!p.sold.ok).map(p=>String(p.a.vinted_user_id))); }
+      // Déjà posées (lecture complète) : le même tableau, rien à re-poser — sinon, comme avant.
+      const tot=ventesTot||ventesDesComptes(perAcc);
+      const ventesToutes=tot.toutes, ventesLues=tot.lues;
+      if(!stop && !ventesTot){ setVentesCoque(ventesLues?ventesToutes:null); setVentesKO(tot.ko); }
       // ⚠️ (5 nov.) Les VENTES d'un compte comptent dès qu'il n'est pas écarté
       //    par SON choix (`compteEcarte` : masqué dans l'app ou depuis le panneau)
       //    — la règle de l'écran Ventes, de Comptabilité et de « vendu » (§11,

@@ -5,15 +5,9 @@
    Aucune couleur de marque sur un TEXTE (contrastes : voir docs/passation/2026-11-28-sites-soignes.md §4).
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-natif {
-  /* La teinte discrète de chaque site : jamais sur un texte, seulement le fond de la tuile et des pastilles. */
-  /* logo-marque : la teinte de la MARQUE derrière son logo (contraste du logo mesuré dessus, 2026-11-28-sites-soignes.md §4),
-     jamais une couleur d'accent ni un texte. */
-  [data-ss-site="leboncoin"], .ss-tete[data-site-tete="leboncoin"] { --ss-teinte: rgb(236 90 19 / .05); } /* logo-marque */
-  [data-ss-site="ebay"], .ss-tete[data-site-tete="ebay"] { --ss-teinte: rgb(0 100 210 / .10); } /* logo-marque */
-  [data-ss-site="vestiaire"], .ss-tete[data-site-tete="vestiaire"] { --ss-teinte: rgb(26 26 30 / .07); }
-  :root[data-theme="dark"] [data-ss-site="leboncoin"], :root[data-theme="dark"] .ss-tete[data-site-tete="leboncoin"] { --ss-teinte: rgb(255 122 61 / .18); } /* logo-marque */
-  :root[data-theme="dark"] [data-ss-site="ebay"], :root[data-theme="dark"] .ss-tete[data-site-tete="ebay"] { --ss-teinte: rgb(77 155 255 / .18); } /* logo-marque */
-  :root[data-theme="dark"] [data-ss-site="vestiaire"], :root[data-theme="dark"] .ss-tete[data-site-tete="vestiaire"] { --ss-teinte: rgb(255 255 255 / .10); }
+  /* (28 nov., main-vert-2) La tuile et les pastilles prennent le fond NATIF (`--n-carte-2`), le même sur chaque site :
+     ni orange (Leboncoin), ni bleu vif (eBay) — §7, audit-style-vintex S1/S6. Le site se reconnaît à son LOGO
+     (src/natif/LogoSite.jsx), seul porteur de ses couleurs de marque. */
 
   .ss-tuile { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
     width: 40px; height: 40px; border-radius: 11px; background: var(--ss-teinte, var(--n-carte-2)); }
