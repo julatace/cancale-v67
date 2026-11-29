@@ -19180,7 +19180,23 @@ async function convDeTransaction(uid, tx, acc = null) {
 }
 // Répondre à une offre PAR L'INTERFACE : le fil est d'abord RELU (une lecture) — l'offre en attente qu'il montre doit
 // être CETTE offre (identifiant), et une seule ; sinon rien ne part (le bouton « Accepter » de la page serait un autre).
-async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = false }) {
+// 5.463 (`accepteroffre`, Julien 29 nov. : « dans les messages pouvoir accepter les offres », « c'est à l'extension d'aller appuyer
+//    sur accepter, elle doit tout faire ») — `main` : SON toucher (app, panneau, à distance), jamais un moteur. Le fil relu
+//    donne le prix de l'offre ; la GARDE DU PRIX à la main passe sur CE prix (sous le plancher, chute, frappe ⇒ rien ne part
+//    sans `confirmeC` = le prix exact qu'il a confirmé, en centimes) ; un prix vu par lui (`prixVu`) qui n'est plus celui du
+//    fil ⇒ rien ne part (l'acheteur a changé son offre).
+async function gardeAcceptationMain(acc, conversation, d, main) {
+  const uid = String((acc && acc.vinted_user_id) || '');
+  const prixC = Math.round(Number(d.prix) * 100);
+  const vuC = main && main.prixVu != null && main.prixVu !== '' ? Math.round(Number(main.prixVu) * 100) : null;
+  if (vuC != null && vuC !== prixC) { noterDiag('interface_offre_prix_change'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'identite', code: 'offre-changee', raison: `l'offre affichée (${(vuC / 100).toFixed(2)} €) n'est plus celle de la conversation (${(prixC / 100).toFixed(2)} €) : rien n'est parti, relis-la.` }; }
+  const tr0 = conversation && conversation.transaction ? conversation.transaction : {};
+  const item = /^\d{4,15}$/.test(String(tr0.item_id || (main && main.item) || '')) ? String(tr0.item_id || main.item) : '';
+  const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: item, prixC, actuelC: item ? await prixAnnonceVintedC(uid, item) : null, mode: 'main', confirmeC: main && Number.isInteger(Number(main.confirmeC)) ? Number(main.confirmeC) : null });
+  if (!gp.ok) { const g = gp.garde || {}; return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'element', code: gp.code, raison: gp.raison, garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, chutePct: g.chutePct != null ? g.chutePct : null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }; }
+  return null;
+}
+async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = false, main = null }) {
   if (!ID_INTERFACE.test(String(conv || ''))) return { status: 0, ok: false, json: { message: 'conversation inconnue — rien n’est parti' }, rienParti: true, sansPage: 'identite', raison: 'la conversation de cette offre n’est pas connue de VRM : rien n’est parti.' };
   // Le moteur vient de relire CE fil (CETTE offre attend, même n°, même prix, même article) : le geste suit directement ;
   // la page refuse d'elle-même un bouton ambigu, et la réponse lue doit porter CETTE offre (`autre`).
@@ -19202,7 +19218,8 @@ async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = fa
   }
   const c = lu && lu.ok && lu.json && lu.json.conversation;
   const d = c && Array.isArray(c.messages) ? derniereOffreEnAttente(c.messages, c.opposite_user && c.opposite_user.id) : null;
-  if (!c || String(c.id) !== String(conv) || !d || String(d.oid) !== String(oid) || String(d.tx) !== String(tx)) { noterDiag('interface_offre_pas_la_bonne'); return { status: 0, ok: false, json: { message: 'offre plus en attente' }, rienParti: true, sansPage: 'identite', raison: "le fil relu ne montre pas CETTE offre en attente : rien n'est parti." }; }
+  if (!c || String(c.id) !== String(conv) || !d || String(d.oid) !== String(oid) || String(d.tx) !== String(tx)) { noterDiag('interface_offre_pas_la_bonne'); return { status: 0, ok: false, json: { message: 'offre plus en attente' }, rienParti: true, sansPage: 'identite', code: 'offre-plus', raison: "le fil relu ne montre pas CETTE offre en attente (déjà acceptée, refusée ou expirée) : rien n'est parti." }; }
+  if (accepter && main) { const gm = await gardeAcceptationMain(acc, c, d, main); if (gm) return gm; }
   const r = await interfaceVinted(acc, 'repondreOffre', { conv: String(conv), tx: String(tx), oid: String(oid), accepter: !!accepter });
   if (r.ok && r.autre) { noterDiag('interface_offre_autre'); return { ...r, ok: false, incertain: true }; }
   return r;
@@ -21956,7 +21973,7 @@ async function executerPourAppCoeur(msg) {
     //    (« Faire une offre », le prix tapé, « Proposer », vue), accepter / refuser (le fil relu : CETTE offre, puis son
     //    bouton). Plus de repli « sans onglet » par le service worker : sans onglet vinted.fr, RIEN ne part, c'est dit.
     const rp = await gesteAppParInterface(acc, String(msg.uid), methode, String(msg.endpoint || ''), msg);
-    if (rp && rp.rienParti) { rienParti = true; return { status: 0, ok: false, pause: !!rp.pause, ...(rp.robot || rp.captcha ? { robot: true } : {}), ...(rp.sansPage ? { sansPage: rp.sansPage } : {}), ...(rp.travailFerme ? { travailFerme: true } : {}), ...(rp.code ? { code: String(rp.code) } : {}), ...(rp.raison ? { raison: String(rp.raison) } : {}), json: { message: rp.raison || raisonSansPage(rp) || (rp.sansPage === 'compte' ? RAISON_COMPTE_PAGE : "ouvre vinted.fr dans ce Chrome, connecté sur ce compte : rien n'est parti") } }; }
+    if (rp && rp.rienParti) { rienParti = true; return { status: 0, ok: false, pause: !!rp.pause, ...(rp.robot || rp.captcha ? { robot: true } : {}), ...(rp.sansPage ? { sansPage: rp.sansPage } : {}), ...(rp.travailFerme ? { travailFerme: true } : {}), ...(rp.code ? { code: String(rp.code) } : {}), ...(rp.raison ? { raison: String(rp.raison) } : {}), ...(rp.garde ? { garde: rp.garde } : {}), json: { message: rp.raison || raisonSansPage(rp) || (rp.sansPage === 'compte' ? RAISON_COMPTE_PAGE : "ouvre vinted.fr dans ce Chrome, connecté sur ce compte : rien n'est parti") } }; }
     if (rp && rp.incertain) return { status: 0, ok: false, json: { message: "Vinted n'a pas répondu clairement : regarde la conversation sur Vinted avant de réessayer (rien ne sera renvoyé)" } };
     return rp;
   });
@@ -21986,6 +22003,7 @@ async function executerPourAppCoeur(msg) {
   if (r.sansPage) sup.sansPage = String(r.sansPage);
   if (r.travailFerme) sup.travailFerme = true;
   if (r.code && (rienParti || pasParti(r) || r.rienParti)) sup.code = String(r.code);
+  if (r.garde && typeof r.garde === 'object') sup.garde = r.garde;   // 5.463 (`accepteroffre`) : le chiffre de la garde, pour SA confirmation
   let phrase = '';
   const st = Number(r.status) || 0;
   if (freinVinted(st)) { const p = await pauseVinted().catch(() => null); sup.frein = st; if (p) { sup.attendreMs = Math.max(60000, Number(p.resteMs) || 0); phrase = `${raisonPauseVinted(p)} (reprise vers ${heureReprise(sup.attendreMs)}) — rien n'est parti`; } else phrase = `Vinted a refusé (${st}) — rien n'est parti`; }
@@ -22011,7 +22029,8 @@ async function gesteAppParInterface(acc, uid, methode, endpoint, msg) {
   m = /^\/api\/v2\/transactions\/([1-9]\d{0,19})\/offer_requests\/([1-9]\d{0,19})\/(accept|reject)$/.exec(endpoint);
   if (methode === 'PUT' && m) {
     const conv = ID_INTERFACE.test(String((msg && msg.conv) || '')) ? String(msg.conv) : await convDeTransaction(uid, m[1], acc);
-    return repondreOffreInterface(acc, { conv, tx: m[1], oid: m[2], accepter: m[3] === 'accept' });
+    // 5.463 (`accepteroffre`) : ce chemin est SON geste (app, panneau, à distance) — la garde du prix à la main sur l'acceptation.
+    return repondreOffreInterface(acc, { conv, tx: m[1], oid: m[2], accepter: m[3] === 'accept', main: m[3] === 'accept' ? { prixVu: msg && msg.prix != null ? msg.prix : null, confirmeC: msg && msg.gardeConfirmeC, item: msg && msg.item } : null });
   }
   m = /^\/api\/v2\/transactions\/([1-9]\d{0,19})\/offers$/.exec(endpoint);
   if (methode === 'POST' && m) {
@@ -30196,7 +30215,13 @@ function adistCommande(d) {
   if (geste === 'accepter' || geste === 'refuser') {
     if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistNum(a.conv))) return { refus: 'arguments' };
     const prixC = a.prix == null ? null : adistCents(a.prix);
-    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {}), a.tx + ':' + a.oid);
+    // 5.463 (`accepteroffre`) : `confirmeC` — le prix EXACT (centimes) qu'il a confirmé sous la garde du prix (sous son plancher…),
+    //    `item` — l'annonce de l'offre (identité de la transaction). Rien d'autre ne voyage.
+    const cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if (a.confirmeC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
+    if (a.item != null && !/^\d{4,15}$/.test(String(a.item))) return { refus: 'arguments' };
+    return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
+      geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}, geste === 'accepter' && a.item != null ? { item: String(a.item) } : {}), a.tx + ':' + a.oid);
   }
   if (geste === 'contreOffre') {
     const c = adistCents(a.prix);
@@ -30452,7 +30477,7 @@ async function distanceExecuter(c, d) {
     if (c.geste === 'repondre') return distSens(await viaApp({ method: 'POST', endpoint: `/api/v2/conversations/${a.conv}/replies`, body: { reply: { body: a.texte } } }));
     if (c.geste === 'accepter' || c.geste === 'refuser') {
       const r = await viaApp(Object.assign({ method: 'PUT', endpoint: `/api/v2/transactions/${a.tx}/offer_requests/${a.oid}/${c.geste === 'accepter' ? 'accept' : 'reject'}` },
-        a.conv ? { conv: a.conv } : {}, c.geste === 'accepter' ? { confirme: true } : {}));
+        a.conv ? { conv: a.conv } : {}, c.geste === 'accepter' ? Object.assign({ confirme: true }, a.prix != null ? { prix: a.prix } : {}, a.confirmeC != null ? { gardeConfirmeC: a.confirmeC } : {}, a.item ? { item: a.item } : {}) : {}));
       return distSens(r, a.prix != null ? { apres: a.prix } : null);
     }
     if (c.geste === 'contreOffre') return distSens(await viaApp(Object.assign({ method: 'POST', endpoint: `/api/v2/transactions/${a.tx}/offers`, body: { offer: { price: a.prix, currency: 'EUR' } } },
