@@ -36,6 +36,7 @@ import LivrePoliceCarte from '../LivrePoliceCarte.jsx';   // (10 nov., lot R) le
 import { lireFactures, lireContenuFacture } from '../factureAchat.js';   // (10 nov., lot AN) les factures d'achat jointes, mentionnées dans l'export
 import { TYPES_PERIODE, periodesExport, libellePeriode, donneesExportComptable, resumeExport, couvertureExport, csvExportComptable, pdfExportComptable, nomFichierExport, csvImportComptable, nomFichierImport, lignesImport } from '../exportComptable.js';
 import { rythmeChoisi, periodesUrssaf as periodesExportUrssaf, periodeUrssafParDefaut, donneesExportUrssaf, lignesARecopier, csvExportUrssaf, pdfExportUrssaf, nomFichierUrssaf } from '../exportUrssaf.js';   // (27 nov.) « Pour l'URSSAF »
+import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, lireComptaPourEcrire } from '../App.jsx';
 
@@ -2209,6 +2210,44 @@ function ExportComptableCarte(props) {
     </div></Card>
   );
 }
+// (29 nov., lot achats-plus) LES JUSTIFICATIFS D'ACHAT DU MOIS, EN UN PDF (src/justificatifsAchat.js) : un reçu par achat Vinted
+// du mois, relié par SON n° de transaction ; la couverture dite (« N reçus sur M achats »), chaque manque nommé. Lecture seule ;
+// sans abonnement, l'aperçu arrête tout clic (src/abonnement/apercu.js). Comptes écartés et reçus « déliés » par lui : dehors.
+function JustificatifsMois({ achats, recus, periode, panelOff }) {
+  const j = React.useMemo(() => {
+    if (!Array.isArray(achats) || !Array.isArray(recus)) return achats === undefined || recus === undefined ? undefined : null;
+    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const delies = load('vrm_recus_delies', {}) || {};
+    return justificatifsDuMois({ achats: achats.filter((o) => !compteEcarteChoix(o && o._uid, hAcc, panelOff || {})), recus: recus.filter((r) => !(r && r.id && delies[r.id])), ym: periode });
+  }, [achats, recus, periode, panelOff]);
+  const [enCours, setEnCours] = React.useState(false);
+  const [fin, setFin] = React.useState('');
+  React.useEffect(() => { setFin(''); }, [periode]);
+  const faire = async () => {
+    if (!j || !j.m || enCours) return;
+    setEnCours(true); setFin('');
+    try {
+      let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
+      const acheteur = ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim(), adresse: String(ent.adresse || '').trim() } : null;
+      const octets = await pdfJustificatifsMois(j, { acheteur, ventiler: (t) => ventilationRecuAchat(t), compteDe: (o) => String((o && o.compte) || ''), etabliLe: new Date().toLocaleDateString('fr-FR') });
+      telechargerFichier(new Blob([octets], { type: 'application/pdf' }), nomFichierJustificatifs(periode), 'application/pdf');
+      setFin('ok');
+    } catch (err) { setFin('ko'); }
+    setEnCours(false);
+  };
+  return (
+    <div className="vrm-justificatifs-mois" data-justificatifs-mois={periode} data-justificatifs-n={j ? j.n : ''} data-justificatifs-m={j ? j.m : ''} data-justificatifs-etat={j === undefined ? 'encours' : j === null ? 'passu' : 'lu'}
+      style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{tr('ap.just.titre')}</div>
+      <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>
+        {j === undefined ? tr('ap.just.lecture') : j === null ? tr('ap.just.pasLu') : !j.m ? tr('ap.just.aucun') : tr('ap.just.couverture', { n: j.n, m: j.m })}
+      </div>
+      {j && j.manque.length ? <div data-justificatifs-manque={j.manque.length} style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{tr('ap.just.manque', { x: j.manque.slice(0, 4).map((x) => x.titre || x.tx).join(' · ') + (j.manque.length > 4 ? ' …' : '') })}</div> : null}
+      <Bouton variante="secondaire" icone="doc" data-justificatifs-pdf="" disabled={!j || !j.m || enCours} onClick={faire} style={{ marginTop: 10, width: '100%' }}>{enCours ? '…' : tr('ap.just.bouton')}</Bouton>
+      {fin === 'ko' ? <div role="status" data-justificatifs-fin="ko" style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{tr('ap.just.pasLu')}</div> : fin === 'ok' ? <span data-justificatifs-fin="ok" hidden/> : null}
+    </div>
+  );
+}
 function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, anneeVoulue = '' }) {
   const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
   const ventesVcER = useVentesVestiaire();
@@ -2325,6 +2364,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
           <Bouton variante="secondaire" icone="save" data-export-import="" data-export-import-n={D ? lignesImport(D).length : ''} disabled={!D || !!enCours} onClick={() => telecharger('import')} style={{ flex: '1 1 140px' }} title={tr('cexp.logicielAide')}>{enCours === 'import' ? '…' : tr('cexp.logiciel')}</Bouton>
         </div>
       </details>
+      {type === 'mois' ? <JustificatifsMois achats={achats} recus={recus} periode={periode} panelOff={panelOff}/> : null}
       {/* (14 nov., lot argent-prix — 115) Le lien lecture seule pour son comptable : la période choisie, réduite à la compta par le serveur. */}
       <LienComptable vue={D || null} appel={appelComptable} />
     </div>
