@@ -62,8 +62,8 @@
 :root:root body .vrm-ms-stock-resume .vrm-pop-ligne { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
 :root:root body .vrm-ms-stock-resume .vrm-pop-chips { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; scrollbar-width: none !important; gap: 6px !important; margin: 0 -16px !important; padding: 0 16px !important; }
 :root:root body .vrm-ms-stock-resume .vrm-pop-chips::-webkit-scrollbar { display: none !important; }
-:root:root body .vrm-ms-stock-resume .vrm-s2d-resume:has(> .vrm-s2d-filtres) > .vrm-pop-ligne { flex: 1 1 0 !important; min-width: 120px !important; overflow: hidden !important; }   /* la place qui reste : les puces s'y font défiler */
-:root:root body .vrm-ms-stock-resume .vrm-s2d-resume:has(> .vrm-s2d-filtres) > .vrm-pop-ligne .vrm-pop-chips { margin-right: 0 !important; padding-right: 0 !important; }   /* les puces défilent jusqu'à « Tous les comptes », jamais dessous */
+:root:root body .vrm-ms-stock-resume .vrm-s2d-resume[data-vrm-d97] > .vrm-pop-ligne { flex: 1 1 0 !important; min-width: 120px !important; overflow: hidden !important; }   /* la place qui reste : les puces s'y font défiler */
+:root:root body .vrm-ms-stock-resume .vrm-s2d-resume[data-vrm-d97] > .vrm-pop-ligne .vrm-pop-chips { margin-right: 0 !important; padding-right: 0 !important; }   /* les puces défilent jusqu'à « Tous les comptes », jamais dessous */
 :root:root body .vrm-ms-stock-resume .vrm-pop-chip {
   flex: none !important; min-height: 32px !important; height: 32px !important; padding: 0 12px !important; border-radius: 999px !important; border: 0 !important;
   font: 600 13px/1 var(--vrm-police) !important; background: var(--d-pastille-neutre-fond, rgba(118,118,128,.12)) !important; color: var(--d-encre, #1D1D1F) !important; box-shadow: none !important;

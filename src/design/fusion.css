@@ -509,7 +509,7 @@ html body .vrm-recap .vrm-recap-principal.vrm-rangee-bord button { min-height: 4
 @media (min-width: 768px) {
   html body .vrm-app-shell .vrm-main .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions:has(> .vrm-rangee-bord) { grid-template-columns: 340px repeat(3, 116px) !important; column-gap: 8px !important; row-gap: 8px !important; flex: 0 1 auto !important; }
   html body .vrm-app-shell .vrm-main .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions > .vrm-rangee-bord { grid-column: 1 !important; grid-row: 1 !important; }
-  html body .vrm-app-shell .vrm-main .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions:has(> .vrm-rangee-bord) > :is(button, [data-bouton-bord], a) { width: 116px !important; max-width: 116px !important; flex: none !important; }
+  html body .vrm-app-shell .vrm-main .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte .vrm-colis-actions[data-vrm-d40] > :is(button, [data-bouton-bord], a) { width: 116px !important; max-width: 116px !important; flex: none !important; }
 }
 
 /* ── 9. COMPTABILITÉ EN TROIS QUESTIONS, HABILLÉE FUSION ──────────────────────
@@ -959,17 +959,17 @@ html body .vrm-app-shell .vrm-main[data-vrm-d8] :is(.vrm-ledger-heading, [data-v
 /* ══ 19. CRITIQUE DU 3 NOV. (#5) — une carte de vente, deux commandes ══ */
 html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] { position: relative !important; }
 html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] > .vrm-fu-plus-vente { position: absolute; right: 8px; top: 44px; color: var(--fu-gris); z-index: 1; }
-html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme]:has(> .vrm-fu-plus-vente) .vrm-fu-vente-txt { padding-right: 40px; box-sizing: border-box; }
-html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme]:has(> .vrm-fu-plus-vente) .vrm-fu-vente-l1 { margin-right: -40px; }
+html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme][data-vrm-d41] .vrm-fu-vente-txt { padding-right: 40px; box-sizing: border-box; }
+html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme][data-vrm-d41] .vrm-fu-vente-l1 { margin-right: -40px; }
 html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme]:not([data-plus-ouvert]) > .vrm-ledger-gestes,
 html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme]:not([data-plus-ouvert]) .vrm-fu-apres,
 html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme]:not([data-plus-ouvert]) [data-bord-vinted] { display: none !important; }
 html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme][data-plus-ouvert] > .vrm-ledger-gestes :is(button, .vrm-b) { min-height: 44px !important; }
 /* L'état sous le titre redisait (et contredisait parfois) la frise : seule l'urgence reste. */
-html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme]:has(.vrm-fu-frise) .vrm-fu-vente-l3:not([data-ton="action"]) { display: none !important; }
+html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme][data-vrm-d42] .vrm-fu-vente-l3:not([data-ton="action"]) { display: none !important; }
 /* (#3.4) Transporteur inconnu : pas de puce « Transporteur pas lu » ; le bouton prend la rangée. */
 html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] .vrm-rangee-bord > .vrm-puce-transp[data-lu="0"] { display: none !important; }
-html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] .vrm-rangee-bord:not(:has(> .vrm-puce-transp:not([data-lu="0"]))) > :not(.vrm-puce-transp) { flex: 1 1 100% !important; max-width: none !important; }
+html body .vrm-app-shell .vrm-main .vrm-sale-row[data-fu-forme] .vrm-rangee-bord:not([data-vrm-d43]):not(._) > :not(.vrm-puce-transp) { flex: 1 1 100% !important; max-width: none !important; }
 
 /* ══ 20. CRITIQUE DU 3 NOV. (#6) — la frise du récapitulatif = celle de la ligne ══ */
 html body .vrm-recap-frise[data-recap-frise] { display: block !important; margin: 16px 0 0 !important; grid-template-columns: none !important; }
@@ -1125,7 +1125,7 @@ html:not([data-colis-outils]) body .vrm-app-shell :is(.vrm-main[data-vrm-d7], .v
 .vrm-rpf-meta { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; min-width: 0; }
 .vrm-rpf-meta:empty { display: none; }
 .vrm-rpf-meta .vrm-rpf-n { margin-left: auto; }
-.vrm-rpf-meta:not(:has(.vrm-rpf-transp)) .vrm-rpf-n { margin-left: 0; }
+.vrm-rpf-meta:not([data-vrm-d44]) .vrm-rpf-n { margin-left: 0; }
 .vrm-rpf-titre { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .vrm-rpf-point.is-inconnu > .vrm-rpf-tete .vrm-rpf-meta { display: none; }
 /* Le sélecteur de ville : le segmenté de styles-coque.css (une seule règle, 5 nov.). */

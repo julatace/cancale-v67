@@ -8,6 +8,7 @@
 //  phrase, raccourcie à l'affichage seulement.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { rafraichirDrapeaux } from './drapeauxRacine.js';
 
 const SEPARATEURS_FIN = /[\s·,:;—–-]+$/u;
 // (7 nov., finition) On coupe aux espaces ORDINAIRES seulement : une espace insécable
@@ -48,6 +49,9 @@ const largeurTexte = (police, espacement, txt) => {
 };
 const vider = () => {
   prevu = false;
+  // (29 nov., vitesse-3) Les drapeaux `data-vrm-*` (src/drapeauxRacine.js, posés par un observateur de mutations, donc APRÈS
+  // les effets de mise en page) relus d'abord : une ligne se mesure toujours sur le style que la feuille lui donne.
+  try { rafraichirDrapeaux(); } catch (_) {}
   const tous = [...file.values()];
   file.clear();
   // 0. (28 nov., vitesse-2) Les lignes déjà posées au même texte : leur largeur lue ICI, toutes ensemble, avant toute

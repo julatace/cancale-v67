@@ -9,6 +9,10 @@
 //    frappe dans la recherche d'Annonces et de Ventes, d'une case cochée, de l'ouverture d'une fiche. Chaque changement
 //    d'onglet rapporte aussi son INP (`inp`).
 //
+//    (29 nov., vitesse-3) `XP_HAS=1` : ce que coûte une insertion au cœur de chaque écran et les `:has()` non-sujet qui la
+//    rendent chère (bissection) · `PROFIL_CASE=<préfixe>` : profil du coche · `COMMITS=1` : les validations de l'ouverture ·
+//    `LECTURES=3` : toutes les lectures datées · `INVAL=2` : toutes les invalidations · `SELECTEURS_PAR=1` : un relevé par geste.
+//
 //  COMME UN IPHONE : Chromium, 390 × 844, densité 3, tactile, mobile, processeur ×CPU (CDP), réseau 4G réaliste pour les
 //  fichiers de l'app (CDP : 150 ms d'aller-retour, 9 Mbit/s descendant, 3 Mbit/s montant) ; la base est servie par le banc
 //  avec le même aller-retour et le même débit (150 ms + taille / 9 Mbit/s). Service worker AUTORISÉ (c'est lui qui sert
@@ -85,7 +89,9 @@ function jalons() {
     const t = Math.round(performance.now());
     if (J.coque == null && document.querySelector('[data-n-onglets] [data-n-onglet], [data-n-laterale] .n-laterale-entree')) J.coque = t;
     if (J.utile == null && document.querySelector('[data-attente-ecran="journee"][data-attente="pret"], [data-attente-ecran="journee"][data-attente="plafond"]')) J.utile = t;
-    if (J.chiffres == null && document.querySelector('[data-v2-chiffres="lu"], [data-vendu-mois]:not([data-vendu-mois=""])')) J.chiffres = t;
+    // (29 nov., vitesse-3) Les chiffres d'Aujourd'hui LUS : le grand chiffre de l'app (`data-jv2-vendu` rempli : un montant,
+    // « 0 » = rien vendu) — dans l'écran vrai (montré ou encore caché derrière sa copie), jamais dans la copie ni l'aperçu.
+    if (J.chiffres == null && [...document.querySelectorAll('[data-v2-chiffres="lu"], [data-vendu-mois]:not([data-vendu-mois=""]), [data-jv2-vendu]:not([data-jv2-vendu=""])')].some((x) => !x.closest('[data-apercu], [data-copie-ecran]'))) J.chiffres = t;
     // (28 nov., vitesse-2) Ce que l'écran d'Aujourd'hui attend encore (`data-attente-manque`), daté : qui retient l'écran
     // utile ; et, données là mais écran vrai encore caché, les briques d'attente de son premier écran (`MANQUES=1`).
     if (J.utile == null) {
@@ -99,10 +105,38 @@ function jalons() {
       }
     }
   };
-  // Les chiffres d'Aujourd'hui (« Vendu · mois » suivi d'un montant) : lus dans le texte, toutes les 100 ms.
-  const iv = setInterval(() => { if (J.chiffres != null || performance.now() > 30000) return clearInterval(iv);   // (28 nov.) 30 s au plus : un `innerText` de tout <main> toutes les 100 ms pesait sur TOUTES les mesures suivantes quand le texte n'est jamais trouvé
-    const m = document.querySelector('main') || document.body; if (m && /Vendu\s*·\s*mois\s*[\d\s\u202f\u00a0]+(,\d+)?\s*€/.test(m.innerText || '')) J.chiffres = Math.round(performance.now()); }, 100);
-  document.addEventListener('DOMContentLoaded', () => { voir(); new MutationObserver(voir).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-v2-chiffres', 'data-attente-manque'] }); });
+  // (29 nov., vitesse-3) Plus de sonde par le TEXTE (« Vendu · mois », un `innerText` de tout <main> toutes les 100 ms) :
+  // le texte avait changé, elle ne trouvait plus rien et tournait 30 s à chaque ouverture (≈ 0,8 s de fil au profil ×4,
+  // sur TOUTES les mesures). Les chiffres se lisent sur l'attribut, avec le reste (`voir`).
+  document.addEventListener('DOMContentLoaded', () => { voir(); new MutationObserver(voir).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-attente', 'data-v2-chiffres', 'data-attente-manque', 'data-jv2-vendu'] }); });
+}
+
+// (29 nov., vitesse-3) `XP_HAS=1` : ce que coûte une insertion dans l'écran (style + mise en page forcés), et les règles
+// `:has()` NON-SUJET (quelque chose suit le `:has(…)`) qui, à elles seules, la rendent chère (bissection : la feuille ne
+// garde que ce sous-ensemble des non-sujets). Mesure seulement : les règles retirées sont remises à leur place.
+function xpHas(selConteneur) {
+  const zone = [...document.querySelectorAll(selConteneur)].find((x) => x.getClientRects().length) || document.body;
+  // Le point d'insertion : au cœur du contenu (on descend par l'enfant le plus lourd tant qu'il porte plus de 300 éléments).
+  let pc = zone; for (;;) { let lourd = null, n = 300; for (const c of pc.children) { const m = c.getElementsByTagName('*').length; if (m > n) { n = m; lourd = c; } } if (!lourd) break; pc = lourd; }
+  const t = () => { let best = 1e9; for (let k = 0; k < 2; k++) { document.body.offsetHeight; const a = performance.now(); const d = document.createElement('div'); d.className = 'xp-has'; d.textContent = 'x'; pc.appendChild(d); document.body.offsetHeight; best = Math.min(best, performance.now() - a); d.remove(); document.body.offsetHeight; } return Math.round(best); };
+  const tous = [];
+  const marcher = (liste, porteur) => { for (let i = 0; i < liste.length; i++) { const r = liste[i]; if (r.cssRules && !(r instanceof CSSStyleRule)) marcher(r.cssRules, r); else if (r instanceof CSSStyleRule && /:has\(/.test(r.selectorText)) tous.push({ porteur, i, txt: r.cssText, sel: r.selectorText }); } };
+  for (const sh of document.styleSheets) { try { marcher(sh.cssRules, sh); } catch (_) {} }
+  const sans = (sub) => { const groupes = new Map(); for (const x of sub) { if (!groupes.has(x.porteur)) groupes.set(x.porteur, []); groupes.get(x.porteur).push(x); }
+    for (const [p, l] of groupes) l.sort((a, b) => b.i - a.i).forEach((x) => p.deleteRule(x.i));
+    const ms = t();
+    for (const [p, l] of groupes) l.sort((a, b) => a.i - b.i).forEach((x) => p.insertRule(x.txt, x.i));
+    return ms; };
+  const parties = (sel) => { const out = []; let d = 0, cur = ''; for (const ch of sel) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && d === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map((x) => x.trim()); };
+  const finHas = (p) => { const i = p.lastIndexOf(':has('); if (i < 0) return ''; let d = 0, j = i + 4; for (; j < p.length; j++) { if (p[j] === '(') d++; if (p[j] === ')') { d--; if (d === 0) break; } } return p.slice(j + 1); };
+  const nonSujet = (x) => parties(x.sel).some((p) => /:has\(/.test(p) && /[\s>+~]/.test(finHas(p).replace(/^(:not\([^)]*\)|:where\([^)]*\)|:is\([^)]*\)|\[[^\]]*\]|\.[\w-]+|:[\w-]+|\))*/, '')));
+  const A = tous.filter(nonSujet);
+  const r = { noeuds: zone.getElementsByTagName('*').length, point: pc.tagName + '.' + String(pc.className).split(' ')[0], base: t(), n: tous.length, nonSujet: A.length, sansNonSujet: sans(A), sansTous: sans(tous) };
+  const seul = (K) => { const ks = new Set(K); return sans(A.filter((x) => !ks.has(x))); };
+  r.coupables = []; r.pas = 0;
+  const chercher = (l) => { if (r.pas > 160) return; r.pas++; const c = seul(l); if (c < Math.max(40, r.sansNonSujet * 3)) return; if (l.length === 1) { r.coupables.push([c, l[0].sel.slice(0, 400)]); return; } const m = l.length >> 1; chercher(l.slice(0, m)); chercher(l.slice(m)); };
+  chercher(A);
+  return r;
 }
 
 async function preparer(ctx) {
@@ -238,6 +272,9 @@ async function ouvrirApp(ctx, quand) {
     await pg.waitForFunction(pretO, null, { timeout: 120000, polling: 100 }).catch(() => {});
   }
   const J = await pg.evaluate(() => window.__vrmIphone);
+  if (process.env.XP_HAS && quand === 'chaud 2') { await attendre(3000); console.log('    XP_HAS journee ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300)))); }
+  // (29 nov., vitesse-3) `COMMITS=1` : les validations de React de l'ouverture (jusqu'à l'écran utile) et les états qui ont changé.
+  if (process.env.COMMITS) { const c = await pg.evaluate(() => { const C = window.__vrmCommits || { n: 0, par: {} }; return { n: C.n, top: Object.entries(C.par).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, n]) => n + ' ' + k.slice(0, 110)) }; }).catch(() => null); if (c) { console.log('    validations ' + quand + ' : ' + c.n); for (const x of c.top) console.log('      ' + x); } }
   if (process.env.MANQUES) { const dg = await pg.evaluate(() => window.__vrmDiag || null).catch(() => null); if (dg) console.log('    diag ' + quand + ' : ' + JSON.stringify(dg).slice(0, 3000)); }
   if (profiler && !process.env.PROFIL_COQUE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); }
   if (process.env.JALONS) console.log('  (jalons ' + quand + ' : ' + JSON.stringify(await pg.evaluate(() => ({ marques: performance.getEntriesByType('mark').map((m) => m.name + '@' + Math.round(m.startTime)).slice(0, 40), longues: window.__vrmIphone.longues.slice(0, 40), coque: window.__vrmIphone.coque, chiffres: window.__vrmIphone.chiffres, ressources: performance.getEntriesByType('resource').filter((r) => /\.(js|css)$/.test(r.name)).map((r) => r.name.split('/').pop() + '@' + Math.round(r.startTime) + '-' + Math.round(r.responseEnd)).slice(0, 30) }))) + ')');
@@ -258,6 +295,7 @@ async function ouvrirApp(ctx, quand) {
       doublons: LECTURES.length - new Set(LECTURES.map((x) => x.u)).size, lourdes: LECTURES.slice().sort((a, b) => b.o - a.o).slice(0, 8).map((x) => `${Math.round(x.o / 1024)} Ko ${x.d}→${x.f} ms ${x.u}`) },
   };
   if (process.env.LECTURES) { console.log(`  (base ${quand} : ${r.base.lectures} lectures, ${r.base.ko} Ko ; avant « prêt » ${r.base.avantPret} / ${r.base.koAvantPret} Ko ; ${r.base.doublons} en double)`); for (const x of r.base.lourdes) console.log('     ' + x); }
+  if (process.env.LECTURES === '3') for (const x of LECTURES) console.log('     L ' + x.d + '→' + x.f + ' ' + Math.round(x.o / 1024) + 'Ko ' + x.u.slice(0, 120));
   if (process.env.LECTURES === '2') { const par = new Map(); for (const x of LECTURES) { const k = x.plein || x.u; (par.get(k) || par.set(k, []).get(k)).push(x); } for (const [u, l] of par) if (l.length > 1) console.log(`     ×${l.length} ${l.map((x) => x.d + '→' + x.f).join(' ')} ${l.map((x) => Math.round(x.o / 1024)).join('+')} Ko ${u.replace(/\n.*$/, '').slice(0, 110)}`);
     // (20 nov., lectures-legeres) Les octets lus EN DOUBLE (même adresse complète, même page) : tout sauf la 1re de chaque.
     let dbl = 0; for (const [, l] of par) for (const x of l.slice(1)) dbl += x.o; console.log(`     octets en double : ${Math.round(dbl / 1024)} Ko`); }
@@ -309,16 +347,16 @@ async function tracer(pg, cdp, geste, pret) {
     console.log(`      mises en page : ${lay.length}, dont ${lay.filter((e) => td(e) >= 20).length} ≥ 20 ms : ` + lay.filter((e) => td(e) >= 20).sort((a, b) => td(b) - td(a)).slice(0, 6).map((e) => Math.round(td(e)) + ' ms (' + ((e.args && e.args.beginData && (e.args.beginData.dirtyObjects + '/' + e.args.beginData.totalObjects)) || '?') + ' ' + (pileDe(e) || 'non forcée') + ')').join(' · '));
   }
   if (process.env.SELECTEURS) {
-    const par = global.__selecteurs = global.__selecteurs || new Map(); let total = 0;
+    const par = global.__selecteurs = (process.env.SELECTEURS_PAR ? null : global.__selecteurs) || new Map(); let total = 0; global.__nSel = (global.__nSel || 0) + 1;
     for (const e of evts) { if (e.name !== 'SelectorStats') continue; const l = e.args && e.args.selector_stats && e.args.selector_stats.selector_timings; if (!Array.isArray(l)) continue;
       for (const x of l) { const us = Number(x['elapsed (us)']) || 0; total += us; const k = String(x.selector || ''); const o = par.get(k) || { us: 0, essais: 0, touches: 0, rejets: 0, style: x.style_sheet_id }; o.us += us; o.essais += Number(x.match_attempts) || 0; o.touches += Number(x.match_count) || 0; o.rejets += Number(x.fast_reject_count) || 0; par.set(k, o); } }
     console.log(`      sélecteurs : ${Math.round(total / 1000)} ms mesurés`);
-    fs.writeFileSync(process.env.SELECTEURS, JSON.stringify([...par.entries()].sort((a, b) => b[1].us - a[1].us).map(([k, o]) => [Math.round(o.us), o.essais, o.touches, o.rejets, k])));
+    fs.writeFileSync(process.env.SELECTEURS + (process.env.SELECTEURS_PAR ? '-' + global.__nSel : ''), JSON.stringify([...par.entries()].sort((a, b) => b[1].us - a[1].us).map(([k, o]) => [Math.round(o.us), o.essais, o.touches, o.rejets, k])));
   }
   if (process.env.INVAL) {
     const par = new Map();
     for (const e of evts) { if (!/InvalidationTracking/.test(e.name)) continue; const d = (e.args && e.args.data) || {}; const k = e.name.replace('InvalidationTracking', '') + ' · ' + (d.reason || '') + ' · ' + String(d.nodeName || '').slice(0, 60) + (d.changedAttribute ? ' @' + d.changedAttribute : '') + (d.changedClass ? ' .' + d.changedClass : '') + (d.subtree ? ' · SOUS-ARBRE' : ''); par.set(k, (par.get(k) || 0) + 1); }
-    console.log([...par].sort((a, b) => b[1] - a[1]).filter(([k]) => /SOUS-ARBRE|HTML|BODY|n-coque|vrm-main|app-shell/.test(k)).slice(0, 14).map(([k, n]) => '        ' + n + ' × ' + k).join('\n'));
+    console.log([...par].sort((a, b) => b[1] - a[1]).filter(([k]) => process.env.INVAL === '2' || /SOUS-ARBRE|HTML|BODY|n-coque|vrm-main|app-shell/.test(k)).slice(0, 25).map(([k, n]) => '        ' + n + ' × ' + k).join('\n'));
   }
   if (process.env.NOMS) {
     const xs = evts.filter((e) => e.ph === 'X' && fil && e.pid + ':' + e.tid === fil[0]).sort((a, b) => a.ts - b.ts || b.dur - a.dur);
@@ -458,7 +496,11 @@ async function gestes(pg, cdp) {
     const cible = await pg.evaluate(() => { for (const e of document.querySelectorAll('.vrm-main input[type="checkbox"], .vrm-main [role="checkbox"]')) { if (e.closest('[data-ecran-cache]')) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.top < 60 || r.bottom > innerHeight - 90) continue; const x = r.left + r.width / 2, y = r.top + r.height / 2; const h = document.elementFromPoint(x, y); if (h && (e === h || e.contains(h) || h.contains(e) || (h.closest && h.closest('label') && h.closest('label').contains(e)))) return { x, y }; } return null; });
     if (cible) {
       const p0 = await pg.evaluate(() => performance.now());
+      if (process.env.XP_HAS) console.log('    XP_HAS ' + id + ' ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300))));
+      // (29 nov., vitesse-3) `PROFIL_CASE=<préfixe>` : profil CPU du coche (comme `PROFIL_GESTES` pour la frappe).
+      if (process.env.PROFIL_CASE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
       const m = await tracer(pg, cdp, () => (ORDI ? pg.mouse.click(cible.x, cible.y) : pg.touchscreen.tap(cible.x, cible.y)), () => true);
+      if (process.env.PROFIL_CASE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL_CASE + '-' + id + '.json', JSON.stringify(agreger(profile), null, 1)); }
       resumer(`${id} · cocher une case`, (await evtsDepuis(p0)).filter((e) => /pointer|click|touch|mouse/.test(e.n)), m.cpu);
       await (ORDI ? pg.mouse.click(cible.x, cible.y) : pg.touchscreen.tap(cible.x, cible.y)).catch(() => {}); await calme(pg, 1500, 20000);
     } else console.log(`  ${id} : aucune case visible`);
