@@ -161,6 +161,9 @@ export function candidatsEnAttente({ cible = {}, ouvertes = [], prises = new Set
   for (const f of ouvertes) {
     if (!estEnAttente(f) || prises.has(String(f.id))) continue;
     if (f.lien && str(f.lien.itemId)) continue;                     // reliée par son lien : jamais proposée ailleurs
+    // (29 nov., en-attente-2) Il a choisi un AUTRE site à la création (Leboncoin, Vestiaire, eBay) : une annonce ou une vente
+    // Vinted ne lui est jamais proposée (la fiche n'est pas pour Vinted) ; sans choix, tous les sites restent possibles.
+    if (f.site && f.site !== 'vinted') continue;
     const p = ms(f.posteAt), c = ms(f.creeAt);
     if (t == null) continue;
     if (c != null && t < c - AVANCE_POSTE_MS) continue;               // l'annonce existait avant la fiche
@@ -224,4 +227,93 @@ export function dossierEnAttente(neuves, { portes = new Set(), aConfirmer = new 
   }
   for (const k of Object.keys(g)) g[k].sort((a, b) => String(b.posteAt || b.creeAt || '').localeCompare(String(a.posteAt || a.creeAt || '')));
   return g;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  LES AUTRES SITES (29 nov., lot en-attente-2) — Leboncoin, Vestiaire, eBay
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien : « tu peux aussi faire Vestiaire et eBay ». Les MÊMES chemins que Vinted, chacun par SON identité (§5) :
+//   · Leboncoin : le lien collé (`vrm_lbc_liens[adId] = N°`, la carte de la liaison, déjà branchée) ;
+//   · Vestiaire : le lien du produit collé (`vrm_vc_liens[productId] = { numero, … }`, la carte de src/lienVestiaire.js,
+//     lue par `numeroVcIdentite` et `numerosVcAvecLiens`) ; la référence « Réf. VRM-217 » (lue en `ref` quand le site la
+//     rend) ; la PROPOSITION par la photo (empreintes `photo_empreinte_vc` / `_lbc` écrites par l'extension) — SON toucher relie ;
+//   · eBay : le SKU `VRM-{N°}` du brouillon préparé ici (src/ecrans/Ebay.jsx `preparerBrouillonPartout`, §2.8 : livraison gérée
+//     par eBay, aucune étiquette, prix envoyé = le prix qu'il a tapé et VU dans la confirmation).
+export const SITES_EA = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
+
+// L'identifiant d'un produit Vestiaire dans son lien (« fr.vestiairecollective.com/…/nike-air-max-41234567.shtml »,
+// ou la phrase de partage qui le contient). UN identifiant, sinon rien (deux liens différents ⇒ null).
+const RE_VC = /vestiairecollective\.[a-z.]{2,6}\/[\w\-/.%]*?-(\d{5,12})\.shtml(?![0-9])/gi;
+export function produitVcDuLien(texte) {
+  const t = String(texte == null ? '' : texte);
+  const ids = new Set(); let m; RE_VC.lastIndex = 0;
+  while ((m = RE_VC.exec(t))) ids.add(m[1]);
+  return ids.size === 1 ? [...ids][0] : null;
+}
+
+// POSER le lien Vestiaire d'un article en attente (sur SON toucher). `liens` : `vrm_vc_liens` courant (undefined = pas lu ⇒
+// refus) ; `numerosVc` : `vrm_vc_numeros` (le N° que VRM a peut-être déjà donné à ce produit — il devient `de`, à barrer sur
+// le carton, jamais effacé ni redonné). Refus : identifiant illisible, produit déjà relié à un AUTRE N°, ce N° déjà relié à
+// un autre produit Vestiaire. Le même lien, le même N° ⇒ rien ne change (`deja`).
+export function lienVcEnAttente({ liens, numerosVc = {}, productId, numero, ficheId = '', cle = cleDefaut, maintenant = new Date().toISOString() } = {}) {
+  if (!liens || typeof liens !== 'object') return { refus: 'lecture' };
+  const id = str(productId), n = str(numero);
+  if (!/^\d{5,12}$/.test(id) || !cle(n)) return { refus: 'identite' };
+  const e = liens[id];
+  if (e && typeof e === 'object' && str(e.numero)) return cle(e.numero) === cle(n) ? { deja: true, liens } : { refus: 'deja-relie', numero: str(e.numero) };
+  for (const [pid, x] of Object.entries(liens)) if (pid !== id && x && typeof x === 'object' && cle(x.numero) === cle(n)) return { refus: 'numero-ailleurs', productId: pid };
+  const a = numerosVc && numerosVc[id];
+  const donne = a && typeof a === 'object' ? str(a.numero) : str(a);
+  const de = donne && cle(donne) !== cle(n) ? donne : '';
+  return { liens: { ...liens, [id]: { numero: n, item: '', de, at: maintenant, ecrit: null, ...(ficheId ? { enAttente: str(ficheId) } : {}) } } };
+}
+
+// LA PROPOSITION SUR LES AUTRES SITES (chemin 4, pour Leboncoin et Vestiaire) : les annonces dont une photo RESSEMBLE à
+// celles de la fiche (empreintes lues des deux côtés, ≤ SEUIL_RESSEMBLE), PAS encore reliées (ni lien, ni N° porté par une
+// identité). `empreintesSites` : { leboncoin: { [adId]: { [clé]: hex } }, vestiaire: { [productId]: … } } (null = pas lu ⇒
+// rien proposé pour ce site) ; `relies` : { leboncoin: Set(adId), vestiaire: Set(productId) } déjà reliés.
+// Rend [{ site, id, distance }] la plus proche d'abord — AUCUNE choisie : c'est SON toucher qui relie (`lienVcEnAttente`,
+// `vrm_lbc_liens`). Une fiche déjà reliée sur ce site n'est plus proposée sur ce site.
+export function propositionsAutresSites({ fiche, empreintesSites = {}, relies = {}, seuil = SEUIL_RESSEMBLE } = {}) {
+  const f = fiche || {};
+  const a = (Array.isArray(f.empreintes) ? f.empreintes : []).filter(empreinteValide);
+  if (!a.length) return [];
+  const out = [];
+  for (const site of ['leboncoin', 'vestiaire']) {
+    if (site === 'leboncoin' && f.lienLbc && str(f.lienLbc.adId)) continue;
+    if (site === 'vestiaire' && f.lienVc && str(f.lienVc.productId)) continue;
+    if (f.site && f.site !== site) continue;
+    const ann = empreintesSites[site];
+    if (!ann || typeof ann !== 'object') continue;
+    const pris = relies[site] instanceof Set ? relies[site] : new Set();
+    for (const [id, emp] of Object.entries(ann)) {
+      if (pris.has(String(id))) continue;
+      const d = distanceFiche(f, Object.values(emp && typeof emp === 'object' ? emp : {}));
+      if (d != null && d <= seuil) out.push({ site, id: String(id), distance: d });
+    }
+  }
+  return out.sort((x, y) => x.distance - y.distance || x.site.localeCompare(y.site) || x.id.localeCompare(y.id));
+}
+
+// L'ÉTAT DE L'ARTICLE SUR CHAQUE SITE — le logo et sa phrase sur la fiche.
+//   'en-ligne'    : une annonce de ce site porte son N° PAR IDENTITÉ et a été vue (Vinted : N° pris par une annonce / une
+//                   vente ; Leboncoin / Vestiaire : son identifiant collé est dans la dernière liste lue ; eBay : le SKU
+//                   VRM-{N°} est dans les annonces eBay lues) ;
+//   'a-confirmer' : une proposition attend SON toucher (aucun N° n'est donné entre-temps) ;
+//   'poste'       : il a dit l'avoir posté (« J'ai posté », lien collé, brouillon eBay préparé) — pas encore vu ;
+//   'a-publier'   : rien de tout ça.
+// `vus` : { vinted: bool (N° porté), leboncoin: Set|null, vestiaire: Set|null, ebay: Set(cleN)|null } — null = « pas su » :
+// un lien posé reste « posté », jamais « en ligne » (pas su ne vaut pas oui). `aConfirmer` : { vinted: bool, leboncoin: bool… }.
+export function etatsSitesFiche(f, { vus = {}, aConfirmer = {}, cle = cleDefaut } = {}) {
+  const x = f || {}, out = {};
+  const dans = (s, v) => s instanceof Set && v != null && str(v) !== '' && s.has(str(v));
+  // Vinted
+  out.vinted = vus.vinted ? 'en-ligne' : aConfirmer.vinted ? 'a-confirmer'
+    : ((x.lien && str(x.lien.itemId)) || (x.posteAt && (!x.site || x.site === 'vinted'))) ? 'poste' : 'a-publier';
+  const lbc = x.lienLbc && str(x.lienLbc.adId);
+  out.leboncoin = lbc && dans(vus.leboncoin, lbc) ? 'en-ligne' : aConfirmer.leboncoin ? 'a-confirmer' : (lbc || (x.posteAt && x.site === 'leboncoin')) ? 'poste' : 'a-publier';
+  const vc = x.lienVc && str(x.lienVc.productId);
+  out.vestiaire = vc && dans(vus.vestiaire, vc) ? 'en-ligne' : aConfirmer.vestiaire ? 'a-confirmer' : (vc || (x.posteAt && x.site === 'vestiaire')) ? 'poste' : 'a-publier';
+  out.ebay = dans(vus.ebay, cle(x.numero)) ? 'en-ligne' : (x.ebay && str(x.ebay.brouillonId)) || (x.posteAt && x.site === 'ebay') ? 'poste' : 'a-publier';
+  return out;
 }

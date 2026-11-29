@@ -727,5 +727,72 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     : nok('le filigrane doit rendre SON N° et rien sur une photo sans marque', JSON.stringify(r));
 }
 
+// ── 20. (29 nov., lot en-attente-2) EN ATTENTE SUR LEBONCOIN, VESTIAIRE, eBAY ─────────────────────────────────────────
+//     50 articles en attente identiques (même photo), 50 annonces Vestiaire et 50 Leboncoin à la même photo, sans lien :
+//     AUCUNE reliée seule — toutes PROPOSÉES, aucune choisie. Le lien Vestiaire collé relie CE produit à CE N° et rien
+//     d'autre (un produit déjà relié à un autre N°, ou ce N° déjà relié à un autre produit ⇒ refus, rien ne change) ; le N°
+//     que VRM avait donné au produit reste servi (`de`). L'état « en ligne » ne se dit que par identité (lien lu dans la
+//     liste, SKU VRM-N), « pas su » ne vaut jamais « en ligne ». Le choix d'un AUTRE site écarte les annonces Vinted.
+//     La marque se lit aussi sur un paysage recadré en 4:5, à SON N° (deux échelles, somme de contrôle).
+{
+  const { execFileSync } = require('child_process');
+  const u = (f) => JSON.stringify(require('url').pathToFileURL(path.join(__dirname, '..', 'src', ...f.split('/'))).href);
+  const code = `
+    const E = await import(${u('enAttente.js')}); const F = await import(${u('enAttente/filigrane.js')});
+    const emp = 'c'.repeat(96), t0 = Date.parse('2026-11-29T10:00:00Z');
+    const fiches = []; for (let i = 0; i < 50; i++) fiches.push({ id: 'v' + i, numero: String(400 + i), origine: 'en-attente', titre: 'nike dunk low panda 42', marque: 'Nike', creeAt: new Date(t0).toISOString(), empreintes: [emp] });
+    const annVc = {}, annLbc = {}; for (let i = 0; i < 50; i++) { annVc[String(41000000 + i)] = { p0: emp }; annLbc[String(2900000000 + i)] = { p0: emp }; }
+    const r = {};
+    const props = fiches.map((f) => E.propositionsAutresSites({ fiche: f, empreintesSites: { vestiaire: annVc, leboncoin: annLbc }, relies: {} }));
+    r.propN = props[0].length; r.toutes = props.every((p) => p.length === 100);
+    // Rien n'est relié par la proposition : la fonction ne rend que des candidates (aucune carte écrite).
+    r.carte = typeof props[0][0] === 'object' && !('liens' in props[0][0]);
+    // Pas lu (null) ⇒ rien proposé ; déjà relié ⇒ plus proposé.
+    r.pasLu = E.propositionsAutresSites({ fiche: fiches[0], empreintesSites: { vestiaire: null, leboncoin: null } }).length;
+    r.dejaRelie = E.propositionsAutresSites({ fiche: { ...fiches[0], lienVc: { productId: '41000003' } }, empreintesSites: { vestiaire: annVc, leboncoin: {} } }).length;
+    r.autreSite = E.propositionsAutresSites({ fiche: { ...fiches[0], site: 'ebay' }, empreintesSites: { vestiaire: annVc, leboncoin: annLbc } }).length;
+    // Le lien Vestiaire collé : CE produit, CE N°.
+    const L0 = { '41000009': { numero: '777', item: '', de: '', at: 'x', ecrit: null } };
+    const a = E.lienVcEnAttente({ liens: L0, numerosVc: { '41000003': { numero: '12' } }, productId: E.produitVcDuLien('https://fr.vestiairecollective.com/men-shoes/sneakers/nike/dunk-41000003.shtml'), numero: '403', ficheId: 'v3' });
+    r.lien = a.liens ? a.liens['41000003'].numero + ':' + a.liens['41000003'].de + ':' + Object.keys(a.liens).length : 'refus';
+    r.dejaAutre = E.lienVcEnAttente({ liens: L0, productId: '41000009', numero: '403' }).refus || 'pose';
+    r.numAilleurs = E.lienVcEnAttente({ liens: L0, productId: '41000010', numero: '777' }).refus || 'pose';
+    r.pasLuLien = E.lienVcEnAttente({ liens: undefined, productId: '41000010', numero: '403' }).refus || 'pose';
+    r.deuxLiens = String(E.produitVcDuLien('https://fr.vestiairecollective.com/a-41000001.shtml https://fr.vestiairecollective.com/b-41000002.shtml'));
+    // Les états : par identité seulement ; pas su ⇒ jamais « en ligne ».
+    const f0 = { ...fiches[0], lienVc: { productId: '41000003' }, lienLbc: { adId: '2900000001' }, ebay: { brouillonId: 'b1' } };
+    const ok1 = E.etatsSitesFiche(f0, { vus: { vestiaire: new Set(['41000003']), leboncoin: new Set(['2900000009']), ebay: new Set(['400']) } });
+    const ok2 = E.etatsSitesFiche(f0, { vus: { vestiaire: null, leboncoin: null, ebay: null } });
+    const ok3 = E.etatsSitesFiche(fiches[1], { vus: { vestiaire: new Set(['41000003']), ebay: new Set(['401']) } });
+    r.etats = [ok1.vestiaire, ok1.leboncoin, ok1.ebay, ok2.vestiaire, ok2.leboncoin, ok2.ebay, ok3.vestiaire, ok3.ebay].join(',');
+    // Un article prévu pour Leboncoin n'est jamais proposé à une annonce Vinted.
+    r.vintedAutreSite = E.candidatsEnAttente({ cible: { creeMs: t0 + 60e3, empreintes: [emp] }, ouvertes: fiches.slice(0, 3).map((f) => ({ ...f, site: 'leboncoin', posteAt: new Date(t0).toISOString() })) }).length;
+    r.vintedSansSite = E.candidatsEnAttente({ cible: { creeMs: t0 + 60e3, empreintes: [emp] }, ouvertes: fiches.slice(0, 3).map((f) => ({ ...f, posteAt: new Date(t0).toISOString() })) }).length;
+    // La marque sur un PAYSAGE recadré en 4:5 (sans recompression) : SON N°, à l'échelle « grand côté » ; sans marque ⇒ rien.
+    const w = 800, h = 600; const photo = () => { const x = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) { const i = (y * w + X) * 4, v = 140 + 60 * Math.sin(X / 37) * Math.cos(y / 61) + ((X * 13 + y * 7) % 11); x[i] = v; x[i + 1] = v * 0.95; x[i + 2] = v * 0.9; x[i + 3] = 255; } return x; };
+    const crop = (src) => { const cw = 480, x0 = 160, out = new Uint8ClampedArray(cw * h * 4); for (let y = 0; y < h; y++) out.set(src.subarray((y * w + x0) * 4, (y * w + x0 + cw) * 4), y * cw * 4); return { p: out, w: cw, h }; };
+    let justes = 0, faux = 0, echelle = '';
+    for (const n of ['401', '433']) { const p = photo(); F.poserFiligrane(p, w, h, n); const c = crop(p); const l = F.lireFiligraneImage(c.p, c.w, c.h); if (l.etat === 'lu' && l.numero === n) { justes++; echelle = l.echelle; } else if (l.etat === 'lu') faux++; }
+    const c0 = crop(photo()); r.fil = justes + ':' + faux + ':' + echelle + ':' + F.lireFiligraneImage(c0.p, c0.w, c0.h).etat;
+    console.log(JSON.stringify(r));`;
+  let r = null;
+  try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
+  r && r.propN === 100 && r.toutes && r.carte && r.pasLu === 0 && r.dejaRelie === 0 && r.autreSite === 0
+    ? ok('50 articles en attente × 50 annonces Vestiaire et 50 Leboncoin à la même photo : rien relié seul, toutes proposées ; pas lu ⇒ rien ; déjà relié ⇒ plus proposé ; autre site choisi ⇒ rien')
+    : nok('sur Leboncoin / Vestiaire, la photo PROPOSE, elle ne relie jamais', JSON.stringify(r));
+  r && r.lien === '403:12:2' && r.dejaAutre === 'deja-relie' && r.numAilleurs === 'numero-ailleurs' && r.pasLuLien === 'lecture' && r.deuxLiens === 'null'
+    ? ok('le lien Vestiaire collé relie CE produit à CE N° (le N° donné avant reste à barrer) ; produit déjà relié, N° déjà ailleurs, carte pas lue, deux liens ⇒ rien')
+    : nok('lien Vestiaire : une identité, jamais deux', JSON.stringify(r));
+  r && r.etats === 'en-ligne,poste,en-ligne,poste,poste,poste,a-publier,en-ligne'
+    ? ok('l\'état sur chaque site vient de l\'identité (lien lu dans la liste, SKU VRM-N) ; « pas su » reste « posté », jamais « en ligne »')
+    : nok('état par site : identité seulement', JSON.stringify(r));
+  r && r.vintedAutreSite === 0 && r.vintedSansSite === 3
+    ? ok('un article prévu pour Leboncoin n\'est jamais proposé à une annonce Vinted ; sans choix, il l\'est')
+    : nok('le site choisi à la création doit écarter les annonces Vinted', JSON.stringify(r));
+  r && /^2:0:grand:rien$/.test(r.fil)
+    ? ok('marque sur un paysage recadré en 4:5 : SON N° (échelle « grand côté »), sans marque ⇒ rien')
+    : nok('la marque d\'un paysage recadré en portrait doit rendre SON N° et rien sans marque', JSON.stringify(r));
+}
+
 console.log(ko ? `\n${ko} règle(s) peuvent se tromper.` : '\nAucune règle ne peut désigner la mauvaise paire.');
 process.exit(ko ? 1 : 0);

@@ -35,6 +35,8 @@ function construire(mutation) {
   fs.writeFileSync(gen, "import React from 'react';\nexport " + m[0] + '\n');
   const muter = { name: 'muter', setup(b) {
     b.onResolve({ filter: /^\.\.\/App\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
+    // (29 nov., en-attente-2) Le brouillon eBay passe par les dépendances du banc (`preparerBrouillonEbay`) : l'écran eBay n'est pas chargé.
+    b.onResolve({ filter: /ecrans[\\/]Ebay\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'app-banc.js') }));
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
     if (!mutation) return;
     b.onLoad({ filter: /src[\\/]enAttente(\.js|[\\/]EnAttente\.jsx)$/ }, (a) => {
@@ -53,11 +55,15 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const servir = () => new Promise((ok) => { const s = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);
   if (u === '/rest/v1/app_data') { res.writeHead(200, { 'content-type': 'application/json' }); res.end('[]'); return; }   // vignettes : rien (la page les dit absentes)
+  // Les logos des sites (public/brands, posés en masque par src/natif/logo-site.css) : la vraie forme, comme en prod.
+  if (/^\/brands\/[\w-]+\.svg$/.test(u) && fs.existsSync(path.join(RACINE, 'public', u))) { res.writeHead(200, { 'content-type': 'image/svg+xml' }); res.end(fs.readFileSync(path.join(RACINE, 'public', u))); return; }
   const f = path.join(DOSSIER, u === '/' ? 'index.html' : u.replace(/^\/+/, ''));
   if (!f.startsWith(DOSSIER) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); res.end(fs.readFileSync(f)); });
   s.listen(PORT, '127.0.0.1', () => ok(s)); });
 
+// Fermer la feuille du dessus (sa croix), comme son doigt.
+const fermerHaut = (page) => page.evaluate(() => { const c = [...document.querySelectorAll('.n-feuille-croix')].filter((x) => x.getBoundingClientRect().height > 0).pop(); if (c) c.click(); }).then(() => page.waitForTimeout(450));
 const MESURE = () => {
   const r = { debord: document.scrollingElement.scrollWidth - innerWidth, cibles: [] };
   const feuille = [...document.querySelectorAll('[data-ea-feuille],[data-ea-article],[data-ea-creer]')].filter((e) => e.getBoundingClientRect().height > 0).pop() || document.body;
@@ -67,6 +73,8 @@ const MESURE = () => {
   for (const el of dlg.querySelectorAll('button, a[href], [role="button"], input:not([type="file"]):not([hidden]), .n-rangee[tabindex]')) {
     const b = el.getBoundingClientRect(); if (!b.width || !b.height || b.bottom < 0 || b.top > innerHeight || el.closest('[hidden],[aria-hidden="true"]')) continue;
     if (el.classList.contains('n-lu-seul')) continue;
+    // L'interrupteur d'une rangée : c'est la rangée entière (≥ 44) qui se touche.
+    if (el.matches('input[type="checkbox"]') && el.closest('.n-rangee') && el.closest('.n-rangee').getBoundingClientRect().height >= 44) continue;
     if (b.width < 44 || b.height < 44) r.cibles.push({ q: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 24), w: Math.round(b.width), h: Math.round(b.height) });
   }
   return r;
@@ -101,6 +109,25 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.click('[data-ea-non="vente:888"]');
   const rep2 = await page.evaluate(() => window.__lireStore('vrm_en_attente_reponses'));
   dit(rep2 && rep2['vente:888'] && rep2['vente:888'].choix === 'non', `${nom} C. « Aucune » écrit non pour la vente`, rep2 && rep2['vente:888']);
+  // (29 nov., en-attente-2) « Nouvel article » : « Où le publier » liste ses comptes Vinted et les trois autres sites ; le
+  // choix part avec la fiche (site, compte) — la proposition ne regardera que ce compte / ce site.
+  await page.click('[data-ea-nouveau]');
+  await page.waitForSelector('[data-ea-ou-ouvrir]', { timeout: 6000 });
+  await page.waitForTimeout(300);
+  await page.click('[data-ea-ou-ouvrir]');
+  const opts = await page.evaluate(() => [...document.querySelectorAll('[data-ea-ou-choix]')].map((x) => x.getAttribute('data-ea-ou-choix')));
+  dit(opts.includes('v:9100001') && opts.includes('v:9100002') && opts.includes('leboncoin') && opts.includes('vestiaire') && opts.includes('ebay'), `${nom} O. « Où le publier » : 2 comptes Vinted + Leboncoin, Vestiaire, eBay`, opts);
+  await page.click('[data-ea-ou-choix="v:9100002"]');
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `creer-${nom}.png`) });
+  const mc = await page.evaluate(MESURE);
+  dit(mc.pleins === 1 && mc.debord <= 0, `${nom} P. un seul plein, aucun débordement (nouvel article)`, mc);
+  if (tactile) dit(!mc.cibles.length, `${nom} T. cibles ≥ 44 (nouvel article)`, mc.cibles);
+  await page.click('[data-ea-reserver]');
+  await page.waitForFunction(() => window.__cree, null, { timeout: 4000 }).catch(() => {});
+  const cree = await page.evaluate(() => window.__cree);
+  dit(cree && cree.site === 'vinted' && cree.compte === '9100002', `${nom} O. le compte choisi part avec la fiche`, cree);
+  await page.waitForSelector('[data-ea-article="221"]', { timeout: 4000 }).catch(() => {});
+  await fermerHaut(page);
   // L'article N°215 (posté, pas vu) : sa feuille.
   await page.click('[data-ea-fiche="215"]');
   await page.waitForSelector('[data-ea-article="215"]', { timeout: 8000 });
@@ -109,11 +136,41 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `article-${nom}.png`) });
   dit(m2.pleins === 1, `${nom} P. un seul plein sur l'article`, m2.pleins);
   if (tactile) dit(!m2.cibles.length, `${nom} T. cibles ≥ 44 (article)`, m2.cibles);
+  // (29 nov., en-attente-2) L'état sur CHAQUE site, par identité : Vinted posté (pas vu), Leboncoin lien posé mais pas dans la
+  // liste lue (posté), Vestiaire proposition par la photo (à confirmer), eBay à publier.
+  await page.waitForSelector('[data-ea-site="vestiaire"][data-ea-site-etat="a-confirmer"]', { timeout: 6000 }).catch(() => {});
+  const et = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-ea-article] [data-ea-site]')].map((x) => [x.getAttribute('data-ea-site'), x.getAttribute('data-ea-site-etat')])));
+  dit(et.vinted === 'poste' && et.leboncoin === 'a-publier' && et.vestiaire === 'a-confirmer' && et.ebay === 'a-publier', `${nom} S. un état par site (posté · à publier · à confirmer · à publier)`, et);
+  const ail = await page.evaluate(() => ({ n: document.querySelectorAll('[data-ea-ailleurs-oui]').length, ecrits: (window.__ecrits || []).filter((k) => k === 'vrm_vc_liens').length }));
+  dit(ail.n === 1 && ail.ecrits === 0, `${nom} S. une proposition Vestiaire (même photo), rien relié avant son toucher`, ail);
+  // eBay : son toucher ⇒ la confirmation montre LE prix ; « Envoyer » ⇒ photos chez eBay puis brouillon SKU VRM-215 à 45 €.
+  await page.click('[data-ea-ebay]');
+  await page.waitForSelector('[data-ea-ebay-confirmer]', { timeout: 4000 });
+  const avant = await page.evaluate(() => ({ prix: document.querySelector('[data-ea-ebay-confirmer]').getAttribute('data-ea-ebay-confirmer'), parti: !!window.__brouillon }));
+  dit(avant.prix === '45' && !avant.parti, `${nom} E. la confirmation montre le prix envoyé (45 €), rien parti avant`, avant);
+  await page.click('[data-ea-ebay-confirmer]');
+  await page.waitForFunction(() => window.__brouillon && window.__lireStore('vrm_fiches_neuves').e1banc.ebay, null, { timeout: 6000 }).catch(() => {});
+  const eb = await page.evaluate(() => ({ b: window.__brouillon, photos: (window.__ebay || []).length, f: window.__lireStore('vrm_fiches_neuves').e1banc.ebay }));
+  dit(eb.b && eb.b.o.prix === 45 && eb.b.p.num === '215' && eb.b.p.photos.length === 2 && eb.b.p.photos.every((u) => /^https:\/\/i\.ebayimg\.com\//.test(u)) && eb.photos === 2 && eb.f && eb.f.brouillonId === 'b-banc',
+    `${nom} E. brouillon eBay : N°215, prix vu 45 €, photos hébergées par eBay, noté sur la fiche`, eb);
   await page.click('[data-ea-lien-ouvrir]');
   await page.fill('[data-ea-lien-champ] input, input[data-ea-lien-champ]', 'Regarde mon annonce https://www.vinted.fr/items/5222222222-adidas-samba?referrer=catalog').catch(async () => { await page.locator('[data-ea-lien] input').first().fill('https://www.vinted.fr/items/5222222222-adidas-samba'); });
   await page.click('[data-ea-lien-valider]');
   const f215 = await page.evaluate(() => window.__lireStore('vrm_fiches_neuves').e1banc);
   dit(f215 && f215.lien && f215.lien.itemId === '5222222222', `${nom} A. le lien collé ⇒ l'identifiant de l'annonce noté sur la fiche`, f215 && f215.lien);
+  // Son toucher sur la proposition Vestiaire ⇒ `vrm_vc_liens[47777777]` = N°215, le N° donné avant (230) gardé à barrer.
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `article-sites-${nom}.png`), fullPage: false });
+  await page.click('[data-ea-ailleurs-oui="vestiaire:47777777"]');
+  const vl = await page.evaluate(() => window.__lireStore('vrm_vc_liens')['47777777']);
+  dit(vl && vl.numero === '215' && vl.de === '230', `${nom} S. son toucher relie l'annonce Vestiaire au N°215 (230 à barrer)`, vl);
+  // N°220 : ses liens Leboncoin et Vestiaire sont dans les listes lues ⇒ « en ligne, reconnu » sur ces deux sites.
+  await fermerHaut(page);
+  await page.click('[data-ea-fiche="220"]').catch(() => {});
+  await page.waitForSelector('[data-ea-article="220"] [data-ea-site="vestiaire"][data-ea-site-etat="en-ligne"]', { timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  const e220 = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-ea-article="220"] [data-ea-site]')].map((x) => [x.getAttribute('data-ea-site'), x.getAttribute('data-ea-site-etat')])));
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `article-220-${nom}.png`) });
+  dit(e220.leboncoin === 'en-ligne' && e220.vestiaire === 'en-ligne' && e220.vinted === 'poste' && e220.ebay === 'a-publier', `${nom} S. N°220 en ligne reconnu sur Leboncoin et Vestiaire (par ses liens)`, e220);
   await ctx.close();
   if (erreurs.length) dit(false, `${nom} aucune erreur de page`, erreurs);
 }

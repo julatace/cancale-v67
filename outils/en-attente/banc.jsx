@@ -21,19 +21,32 @@ document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 
 const V = P.get('v') || 'plein';
 const photo = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="120"><rect width="90" height="120" fill="hsl(${(i * 47) % 360},25%,72%)"/><ellipse cx="45" cy="78" rx="34" ry="12" fill="#fff"/><path d="M12 76 Q20 40 50 38 Q70 50 80 74 Z" fill="hsl(${(i * 83) % 360},45%,40%)"/></svg>`)}`;
 const T0 = Date.now() - 3600e3;
+// (29 nov., en-attente-2) Une empreinte de photo INVENTÉE (96 hex) : la même sur la fiche N°215 et sur une annonce Vestiaire non reliée.
+const EMP = 'a5'.repeat(48);
 const fiche = (i, extra = {}) => ({ id: 'e' + i + 'banc', numero: String(214 + i), origine: 'en-attente', titre: ['Nike Air Max 90 blanc T42', 'Adidas Samba OG noir T40', 'New Balance 550 vert T43 édition très longue pour voir la coupe', 'Asics Gel-Lyte III T41'][i % 4], marque: ['Nike', 'Adidas', 'New Balance', 'Asics'][i % 4], creeAt: new Date(T0 - i * 600e3).toISOString(), ...extra });
 const store = {
   vrm_fiches_neuves: V === 'vide' ? {} : Object.fromEntries([
-    fiche(0), fiche(1, { posteAt: new Date(T0).toISOString() }), fiche(2, { posteAt: new Date(T0).toISOString(), lien: { itemId: '5123456789' } }), fiche(3, { marquees: true }), fiche(4), fiche(5, { posteAt: new Date(T0).toISOString() }),
+    fiche(0), fiche(1, { posteAt: new Date(T0).toISOString(), prix: 45, empreintes: [EMP] }), fiche(2, { posteAt: new Date(T0).toISOString(), lien: { itemId: '5123456789' } }), fiche(3, { marquees: true }), fiche(4), fiche(5, { posteAt: new Date(T0).toISOString() }),
+    // N°220 : en ligne sur Leboncoin et Vestiaire par SES liens collés (dans les listes lues) — reconnu.
+    fiche(6, { posteAt: new Date(T0).toISOString(), lienLbc: { adId: '2900000001', at: new Date(T0).toISOString() }, lienVc: { productId: '41234567', at: new Date(T0).toISOString() } }),
   ].map((f) => [f.id, f])),
   vinted_annonce_numeros: V === 'vide' ? {} : { '5100000001': { numero: '217', enAttente: { fiche: 'e3banc', par: 'marque', at: new Date().toISOString() } } },
-  vinted_sale_overrides: {}, vrm_lbc_liens: {}, vrm_en_attente_reponses: {}, vrm_marquer_photos: { actif: false },
+  vinted_sale_overrides: {}, vrm_lbc_liens: { '2900000001': '220' }, vrm_en_attente_reponses: {}, vrm_marquer_photos: { actif: false },
+  vrm_vc_liens: { '41234567': { numero: '220', item: '', de: '', at: new Date(T0).toISOString(), ecrit: null } }, vrm_vc_numeros: { '47777777': { numero: '230' } },
 };
 const deps = {
   load: (k, d) => (store[k] === undefined ? d : store[k]), save: (k, v) => { store[k] = v; window.__ecrits = [...(window.__ecrits || []), k]; },
   emettreClesRelues: () => {}, cleNum: (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; },
   STUDIO_BASE: { url: location.origin, auth: () => ({}) },
-  creerArticleEnAttente: async (c) => { const f = { id: 'nouv', numero: '221', origine: 'en-attente', titre: c.titre, marque: c.marque, creeAt: new Date().toISOString() }; store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, nouv: f }; return { ok: true, numero: '221', id: 'nouv', fiche: f, photosOk: true }; },
+  creerArticleEnAttente: async (c) => { window.__cree = { site: c.site, compte: c.compte, prix: c.prix }; const f = { id: 'nouv', numero: '221', origine: 'en-attente', titre: c.titre, marque: c.marque, creeAt: new Date().toISOString() }; store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, nouv: f }; return { ok: true, numero: '221', id: 'nouv', fiche: f, photosOk: true }; },
+  // (29 nov., en-attente-2) Les lectures des autres sites et le geste eBay, INVENTÉS : rien ne sort de la page.
+  lireSitesEA: async () => ({ leboncoin: { ids: new Set(['2900000001']), titres: {} }, vestiaire: { ids: new Set(['41234567', '47777777']), titres: { '47777777': 'Nike Air Max 90 blanc · Vestiaire' } },
+    ebay: new Set(), empreintes: { leboncoin: {}, vestiaire: { '47777777': { p0: EMP } } } }),
+  lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }, { uid: '9100002', nom: 'sneakers-de-la-gare-du-nord-tres-long' }],
+  photosDeFiche: async () => [photo(1), photo(2)],
+  appelEbay: async (c) => { window.__ebay = [...(window.__ebay || []), c.action]; return { code: 200, j: { ok: true, url: 'https://i.ebayimg.com/images/g/banc' + (window.__ebay.length) + '/s-l1600.jpg' } }; },
+  preparerBrouillonEbay: async (p, o) => { window.__brouillon = { p, o }; return { accepte: true, brouillonId: 'b-banc', manque: ['la catégorie'] }; },
+  vcCarte: (k) => store[k] || {}, vcPoser: (k, v) => { store[k] = v; window.__ecrits = [...(window.__ecrits || []), k]; },
   modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; const f = { ...t[id] }; for (const [k, v] of Object.entries(ch)) { if (v === undefined) delete f[k]; else f[k] = v; } store.vrm_fiches_neuves = { ...t, [id]: f }; return true; },
 };
 window.__lireStore = (k) => store[k];
