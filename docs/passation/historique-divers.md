@@ -2619,6 +2619,29 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-3, 3ᵉ fusion de main, pour rester sous 60 Ko)
 - **29 nov. · Trois idées (idees-29)** : calculette du prix mini sur la fiche (payé lu + frais + SA marge, sur son toucher, jamais écrasé) ; Stock → Articles par taille (champ lu, jamais du titre, « inconnue » dite) ; « sans photo » dans Compléter. `2026-11-29-idees.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., favoris-visuel 5.465.0, fusion de main, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., connexion-panneau 5.460.1, pour rester sous 60 Ko)
 - **29 nov. · En attente 3 (en-attente-3)** : compte bloqué prouvé ⇒ « Reprendre » (N° inchangé, photos d'origine, sans marque) ; débloqué ⇒ « Annonces en double ». `2026-11-29-en-attente.md` §PR 3. Geste : aucun.
+- Installer l’extension 5.460.0 : remplacée par 5.460.1 (29 nov.).
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., en-attente-design, pour rester sous 60 Ko)
 - **29 nov. · Finitions (finitions-29)** : 14 bugs prouvés et corrigés, retours eBay natifs, 7 bancs remis au contrat. `2026-11-29-finitions.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., factures-acheteur, 5ᵉ fusion de main, pour rester sous 60 Ko)
+- **29 nov. · Connexion dans le panneau seulement, ext. 5.460.1** : menu « Connexion à VRM » retiré ; pas connecté ⇒ le panneau (captcha dedans) ; Google/Discord : l'onglet part et revient, plus de petite fenêtre. `2026-11-29-connexion-panneau.md`. Geste : installer 5.460.1.
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., messages-accepter-offre 5.463.0, pour rester sous 60 Ko)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.463.0 + 5.460.1)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.463.0 + en-attente-design)
+- **29 nov. · En attente : design 2 (en-attente-design)** : photo, N°, geste, état par site, boutons. `2026-11-29-en-attente.md` §Design 2. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion de main)
+- **29 nov. · Facture à l'acheteur** : bouton sur chaque vente Pro, lien en conversation, avoirs. `2026-11-29-factures-acheteur.md` (§6 : ses choix).
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., republier-sans-risque, pour rester sous 60 Ko)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion de main)
+- **29 nov. · ACCEPTER UNE OFFRE DEPUIS LES MESSAGES, ext. 5.463.0 (`accepteroffre`)** : un toucher + « Accepter vend la paire à X € » ; l'extension ouvre la conversation, touche « Accepter » de Vinted, « fait » seulement VU accepté ; garde du prix à la main. `2026-11-29-messages-accepter-offre.md`. Geste : installer 5.463.0.
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., favoris-visuel 5.465.0, fusion de main, pour rester sous 60 Ko)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion 5.465.0 + 5.464.0)
+- **29 nov. · Republier sans risque (ext. 5.464.0, `repubsansrisque`)** : « parti » noté avant chaque geste ; Reprendre relit Vinted, continue de l’étape prouvée ; panneau « Republications à finir ». `2026-11-29-republier-sans-risque.md`. Geste : installer 5.464.0.

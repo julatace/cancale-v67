@@ -6,6 +6,7 @@
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './fr/rangement.js';
+import ecran_factures_acheteur from './fr/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
 import ecran_ebay_crm from './fr/ebayCrm.js';   // (28 nov.) le CRM eBay   // (28 nov.) l'assistant de rangement
 import ecran_accessibilite from './fr/accessibilite.js';   // (17 nov.) audit d'accessibilité
 import ecran_groupes from './fr/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
@@ -162,6 +163,7 @@ export default {
   ...ecran_loupe_num,
   ...ecran_rangement,
   ...ecran_ebay_crm,
+  ...ecran_factures_acheteur,
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_perso,

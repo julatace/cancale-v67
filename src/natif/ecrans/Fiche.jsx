@@ -220,6 +220,7 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
           {blocs.alerte || null}
           {blocs.noteLue ? <Herite nu attrs={{ 'data-fd-note-lue': '' }}>{blocs.noteLue}</Herite> : null}
           {blocs.sansPaire || null}
+          {blocs.facture ? <Herite nu attrs={{ 'data-fd-facture': '' }}>{blocs.facture}</Herite> : null}
           {blocs.questions ? <Herite nu attrs={{ 'data-fd-questions': '' }}>{blocs.questions}</Herite> : null}
 
 
