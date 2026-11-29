@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **29 nov. · Facture à l'acheteur (factures-acheteur)** : bouton/état à côté de chaque vente Pro, lien signé dans la conversation, avoir Leboncoin/eBay, registre filtré. `2026-11-29-factures-acheteur.md`. Geste : ses décisions (§6 du fichier).
+- **29 nov. · Facture à l'acheteur (factures-acheteur)** : bouton à côté de chaque vente Pro, lien dans la conversation, avoir Leboncoin/eBay. `2026-11-29-factures-acheteur.md` §6 : ses décisions.
 - **29 nov. · Connexion dans le panneau seulement, ext. 5.460.1** : menu « Connexion à VRM » retiré ; pas connecté ⇒ le panneau (captcha dedans) ; Google/Discord : l'onglet part et revient, plus de petite fenêtre. `2026-11-29-connexion-panneau.md`. Geste : installer 5.460.1.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
