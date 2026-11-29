@@ -119,8 +119,10 @@ function prouver() {
   // ════════ B. branchements ════════
   const cp = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
   dit(/achatsAVerifier\(\{ achats: buysBase, livraisons/.test(cp) && /data-achats-a-verifier/.test(cp) && /href=\{lienSignaler\(/.test(cp), 'B1 Achats : le groupe « à vérifier avant le … » (règle du module), « Signaler un problème » = un lien Vinted');
-  dit(/justificatifsDuMois\(\{ achats: /.test(cp) && /data-justificatifs-mois/.test(cp), 'B2 Argent : « Justificatifs d’achat » du mois (règle du module)');
-  dit(!/aVerifier[^\n]{0,200}(fetch\(|withOwner|save\()/.test(cp), 'B3 aucune écriture depuis ces gestes');
+  const ca = sansCommentaires(lire('src/ecrans/Compta.jsx'));
+  dit(/justificatifsDuMois\(\{ achats: achats\.filter\(\(o\) => !compteEcarteChoix/.test(ca) && /data-justificatifs-mois/.test(ca) && /type === 'mois' \? <JustificatifsMois /.test(ca), 'B2 Argent : « Justificatifs d’achat » du mois (règle du module)');
+  const corpsJ = (/function JustificatifsMois\([\s\S]*?\n\}\n/.exec(ca) || [''])[0];
+  dit(!/aVerifier[^\n]{0,200}(fetch\(|withOwner|save\()/.test(cp) && corpsJ.length > 100 && !/withOwner|save\(|method: 'POST'|modifierCle/.test(corpsJ), 'B3 aucune écriture depuis ces gestes');
 
   console.log(`\n${ko ? '❌' : '✅'} audit-achats-verifier-justificatifs : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

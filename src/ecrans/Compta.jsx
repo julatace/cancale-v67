@@ -2242,7 +2242,7 @@ function JustificatifsMois({ achats, recus, periode, panelOff }) {
       <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>
         {j === undefined ? tr('ap.just.lecture') : j === null ? tr('ap.just.pasLu') : !j.m ? tr('ap.just.aucun') : tr('ap.just.couverture', { n: j.n, m: j.m })}
       </div>
-      {j && j.manque.length ? <div data-justificatifs-manque={j.manque.length} style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{tr('ap.just.manque', { x: j.manque.slice(0, 4).map((x) => x.titre || x.tx).join(' · ') + (j.manque.length > 4 ? ' …' : '') })}</div> : null}
+      {j && j.manque.length ? <div data-justificatifs-manque={j.manque.length} style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{tr('ap.just.manque', { x: j.manque.slice(0, 3).map((x) => (x.titre ? `${x.titre} (n° ${x.tx})` : `n° ${x.tx}`)).join(' · ') + (j.manque.length > 3 ? ` … +${j.manque.length - 3}` : '') })}</div> : null}
       <Bouton variante="secondaire" icone="doc" data-justificatifs-pdf="" disabled={!j || !j.m || enCours} onClick={faire} style={{ marginTop: 10, width: '100%' }}>{enCours ? '…' : tr('ap.just.bouton')}</Bouton>
       {fin === 'ko' ? <div role="status" data-justificatifs-fin="ko" style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{tr('ap.just.pasLu')}</div> : fin === 'ok' ? <span data-justificatifs-fin="ok" hidden/> : null}
     </div>
