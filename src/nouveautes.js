@@ -30,6 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., vitesse-3) docs/passation/2026-11-29-vitesse-3.md : les `:has()` non-sujet en drapeaux (un écran ne se restyle plus en entier).
+  { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., ext. 5.459.3) background.js : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête.
+  { id: 'favoris-sans-reprendre', date: '2026-11-29', titre: 'Favoris : « Envoyer » part, sans « Reprendre »', phrase: 'Ton envoi n’attend plus un ancien « Tout arrêter ».', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (29 nov., idees-29) docs/passation/2026-11-29-idees.md — calculette du prix mini, Stock par taille, « sans photo » dans Compléter.
   { id: 'prix-mini-calculette', date: '2026-11-29', titre: 'Prix mini : ton coût plus ta marge', phrase: 'Sur la fiche : payé, frais, ta marge ; un toucher le pose.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'stock-par-taille', date: '2026-11-29', titre: 'Stock par taille', phrase: 'Articles : une puce par taille, son nombre ; un toucher filtre.', tab: 'garage', pour: 'tous', mode: 'tous' },

@@ -75,9 +75,9 @@
     grid-column: 2 / 4 !important; grid-row: 3 !important; margin: 0 !important; max-width: none !important; min-width: 0 !important; width: auto !important; height: auto !important;
   }
   /* Une vente qui attend un geste (« ● À envoyer ») : l'état prend sa largeur, la date suit, coupée proprement s'il le faut. */
-  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme]:has(.vrm-fu-vente-l3[data-ton="action"]) > button.vrm-ledger-sale-toggle { grid-template-columns: 56px auto minmax(0, 1fr) !important; }
-  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme]:has(.vrm-fu-vente-l3[data-ton="action"]) .vrm-fu-vente-l3 { overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; padding-right: 0 !important; }
-  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme]:has(.vrm-fu-vente-l3[data-ton="action"]) > button.vrm-ledger-sale-toggle > .vrm-ledger-sale-frise { grid-column: 3 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme][data-vrm-d62]:not(._) > button.vrm-ledger-sale-toggle { grid-template-columns: 56px auto minmax(0, 1fr) !important; }
+  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme][data-vrm-d62]:not(._) .vrm-fu-vente-l3 { overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; padding-right: 0 !important; }
+  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme][data-vrm-d62]:not(._) > button.vrm-ledger-sale-toggle > .vrm-ledger-sale-frise { grid-column: 3 !important; }
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] .vrm-ledger-sale-frise .vrm-fu-frise { display: flex !important; align-items: center !important; gap: 3px !important; width: 100% !important; height: auto !important; }
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] .vrm-ledger-sale-frise .vrm-fu-seg { flex: 0 0 12px !important; width: 12px !important; height: 3px !important; margin: 0 !important; }
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] .vrm-ledger-sale-frise .vrm-fu-legende {
@@ -147,8 +147,8 @@
   /* « Imprimer » ET la puce côte à côte : la colonne des actions passe à 240 px sur TOUTES les lignes (les colonnes de la
      ligne restent alignées d'une vente à l'autre) ; « Imprimer » à droite, la puce à gauche quand les deux sont là. */
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] { grid-template-columns: minmax(0, 1fr) 240px 44px !important; }
-  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ventes-entete { padding-right: calc(14px + 240px + 44px + 24px) !important; }
-  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme]:has(> .vrm-rangee-bord) > .vrm-ledger-gestes:not(:has(form)) { justify-self: start !important; }
+  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ventes-entete { padding-right: calc(14px + 240px + 44px + 24px) !important; }
+  :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme][data-vrm-d64] > .vrm-ledger-gestes:not(:has(form)) { justify-self: start !important; }
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] > .vrm-rangee-bord { justify-self: end !important; }
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] > .vrm-rangee-bord :is(button, a) { height: 36px !important; min-height: 36px !important; }
   :root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] [data-cout-vente="ligne"] :is([data-cout-vente-saisir], [data-prix-propose]) { min-height: 36px !important; height: 36px !important; }
@@ -157,10 +157,10 @@
    garde 168 px, et la puce passe SOUS « Imprimer » quand les deux sont là (la ligne et « Déposé » enjambent les deux étages). */
 @media (min-width: 1024px) and (max-width: 1279px) {
   :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme] { grid-template-columns: minmax(0, 1fr) 168px 44px !important; }
-  :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste:has(.vrm-sale-row[data-fu-forme]) > .vrm-ventes-entete { padding-right: calc(14px + 168px + 44px + 24px) !important; }
+  :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste[data-vrm-d63]:not(._) > .vrm-ventes-entete { padding-right: calc(14px + 168px + 44px + 24px) !important; }
   :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme]:has(> .vrm-rangee-bord):has(> .vrm-ledger-gestes:not(:has(form))) { row-gap: 2px !important; }
-  :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme]:has(> .vrm-rangee-bord):has(> .vrm-ledger-gestes:not(:has(form))) > :is(button.vrm-ledger-sale-toggle, .vrm-fu-apres) { grid-row: 1 / 3 !important; }
-  :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme]:has(> .vrm-rangee-bord) > .vrm-ledger-gestes:not(:has(form)) { grid-row: 2 !important; justify-self: end !important; }
+  :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme][data-vrm-d64]:has(> .vrm-ledger-gestes:not(:has(form))) > :is(button.vrm-ledger-sale-toggle, .vrm-fu-apres) { grid-row: 1 / 3 !important; }
+  :root:root:root:root:root:root:root:root:root body .vrm-main .vrm-ventes-liste .vrm-sale-row[data-fu-forme][data-vrm-d64] > .vrm-ledger-gestes:not(:has(form)) { grid-row: 2 !important; justify-self: end !important; }
 }
 
 } /* fin de @layer vrm-verre */

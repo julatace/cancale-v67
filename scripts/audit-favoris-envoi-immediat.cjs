@@ -227,7 +227,8 @@ function attentesAvant(f) {
   {
     const { f, sv } = await monde({ store: { vrmToutArrete: { on: true, at: t } } });
     await f.ctx.tickFavorisCarte();
-    dit(sv.reservations === 0 && repliques(f).length === 0 && lireSt(f).attente === 'tout_arrete', '« Tout arrêter » ⇒ rien ne part', lireSt(f).attente);
+    // 5.459.3 (Julien : « on doit juste voir ce qui a été envoyé ») : touché pendant l'envoi ⇒ rien ne part ET la file s'arrête (fin « arret »), plus d'attente « Reprendre ».
+    { const st = lireSt(f); dit(sv.reservations === 0 && repliques(f).length === 0 && st.actif === false && st.fin && st.fin.raison === 'arret' && st.attente !== 'tout_arrete', '« Tout arrêter » ⇒ rien ne part, la file s’arrête (ce qui est parti reste montré)', JSON.stringify({ actif: st.actif, fin: st.fin, attente: st.attente })); }
   }
   // ── I6 : les espacements ───────────────────────────────────────────────────────────────────────────────
   console.log('\nI6. Les espacements suivants : 20–60 s au hasard par défaut, jamais deux fois le même');

@@ -101,7 +101,7 @@ html body .vrm-ledger-drawer.vrm-recap .vrm-ledger-drawer-body .vrm-recap-argent
   display: flex !important; flex-direction: column !important; align-items: flex-end !important; flex-wrap: nowrap !important; width: auto; gap: 2px !important;
 }
 .vrm-recap-argent .vrm-recap-ligne:has(.vrm-cout-recap) { align-items: flex-start; padding: 4px 0; }
-.vrm-recap-argent .vrm-recap-ligne:has(.vrm-cout-recap) > dt { padding-top: 11px; white-space: nowrap; flex-shrink: 0; }
+.vrm-recap-argent .vrm-recap-ligne[data-vrm-d96] > dt { padding-top: 11px; white-space: nowrap; flex-shrink: 0; }
 html body .vrm-ledger-drawer.vrm-recap .vrm-ledger-drawer-body .vrm-cout-recap .vrm-cout-rangee > .vrm-b-discret { background: transparent !important; min-height: 44px !important; }
 
 /* ── 4. Les détails ──────────────────────────────────────────────────────── */

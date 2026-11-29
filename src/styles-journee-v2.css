@@ -52,10 +52,10 @@
 
 /* UN seul bleu à l'écran : quand la prochaine chose est en tête, le geste principal de la
    liste « Ensuite » repasse en pilule grise (le même geste, la même étiquette). */
-.vrm-main[data-ecran="journee"] .vrm-fu-journee:has(.vrm-jv2-prochain) .vrm-day-task-list .vrm-day-task-action.is-principal {
+.vrm-main[data-ecran="journee"] .vrm-fu-journee[data-vrm-d87] .vrm-day-task-list .vrm-day-task-action.is-principal {
   background: var(--p-remplir) !important; color: var(--p-encre) !important;
 }
-.vrm-main[data-ecran="journee"] .vrm-fu-journee:has(.vrm-jv2-prochain) .vrm-day-task-list .vrm-day-task-action.is-principal * { color: var(--p-encre) !important; }
+.vrm-main[data-ecran="journee"] .vrm-fu-journee[data-vrm-d87] .vrm-day-task-list .vrm-day-task-action.is-principal * { color: var(--p-encre) !important; }
 
 /* ── 2. LA FRISE DES SEPT JOURS, qui se touche ──────────────────────────────
    Sept boutons de 44 px au moins ; le jour choisi en pastille blanche, aujourd'hui
