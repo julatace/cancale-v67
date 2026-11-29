@@ -167,7 +167,11 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
         await sousOnglet(pg, 'Achats');
         // (29 octobre) Les achats GAGNÉS sont repliés sous la recherche eBay :
         // on les ouvre comme lui (ils ne sont lus qu'à l'ouverture).
-        await pg.click('[data-ebay-achats-gagnes] > summary', { timeout: 8000 });
+        // (29 nov., finitions-29) Depuis le 20 nov. (« même squelette », App.jsx `sec==='achats'`), Achats · eBay montre les
+        // achats gagnés DIRECTEMENT sous « En route » (`data-achats-site="ebay"`) : plus de repli à ouvrir. Le repli d'avant
+        // n'existe plus que dans « Plus › eBay » (recherches), sans les achats (`sansGagnes`). S'il revenait, on l'ouvre.
+        await pg.waitForSelector('[data-achats-site="ebay"], [data-ebay-achats-gagnes] > summary', { timeout: 12000 });
+        if (await pg.$('[data-ebay-achats-gagnes] > summary')) await pg.click('[data-ebay-achats-gagnes] > summary', { timeout: 8000 });
         await pg.waitForSelector('[data-ebay-achat="4001"]', { timeout: 10000 });
         dit(/42,00\s*€/.test(await pg.$eval('[data-ebay-achat="4001"]', (e) => e.innerText)), 'achats eBay listés, avec leur prix');
         dit(await pg.$eval('[data-ebay-achat="4001"]', (e) => e.classList.contains('vrm-buy-row')), 'un achat eBay a la même ligne qu’un achat Vinted (vrm-buy-row)');
