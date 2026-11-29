@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., en-attente-2) En attente : où le publier, l'état sur chaque site, Vestiaire et le brouillon eBay.
+  { id: 'en-attente-sites', date: '2026-11-29', titre: 'En attente : Vestiaire, eBay et chaque site', phrase: 'Choisis où publier ; l’article dit son état sur chaque site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., en-attente) Le dossier « En attente de publication » : N° réservé, photos, « J'ai posté », reconnaissance.
   { id: 'en-attente', date: '2026-11-29', titre: 'Articles en attente de publication', phrase: 'Crée l’article, poste depuis ton téléphone : VRM le reconnaît.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., achats-plus) Le scan d'un colis Colissimo : DataMatrix et n° du bordereau enfin lus (docs/passation/2026-11-29-achats-plus.md).

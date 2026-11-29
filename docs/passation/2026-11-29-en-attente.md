@@ -76,7 +76,7 @@ carré, 4:5, « iPhone », double passage ; `scripts/bancs/en-attente-filigrane.
 
 ⚠️ **La page ne peut pas lire les pixels d'une photo vinted.net** (CORS) : c'est l'EXTENSION qui doit la lire. Contrat
 attendu (non écrit au 29 nov., `vinted-sync-extension/` pas touché) : ligne `photo_marque_{uid}`,
-`data.payload.marques = { [idAnnonce]: '217' }`, rempli par `lireFiligrane(grisNorme(pixels))` (le fichier
+`data.payload.marques = { [idAnnonce]: '217' }`, rempli par `lireFiligraneImage(pixels, w, h)` (deux échelles, PR 2) (le fichier
 `src/enAttente/filigrane.js` recopié tel quel, comme `<empreinte-photo-regle>`) sur les 1re à 3e photos de chaque annonce
 du dressing ET de chaque annonce vendue ; seulement un N° LU (somme juste). L'app le lit déjà (`src/enAttente/marquesLues.js`).
 Tant que l'extension ne le fait pas : marque posée, pas encore lue — les chemins 1, 2, 4 marchent.
@@ -88,8 +88,8 @@ panneau ne prend pas encore les photos de la ligne studio pour une fiche non « 
 3. Rien d'autre : la référence est déjà lue (`numEcrit`), annonces fermées comprises.
 
 ## Pas fait dans ce lot (dit à Julien)
-- Vestiaire et eBay dans le dossier (2ᵉ PR demandée) ; « Reprendre ses annonces » d'un compte bloqué (3ᵉ PR) : non commencés.
-- Le choix du compte à la création (le filtre existe dans la règle, `fiche.compte`, pas encore de sélecteur).
+- ~~Vestiaire et eBay dans le dossier~~ (fait, PR 2 ci-dessous) ; « Reprendre ses annonces » d'un compte bloqué : PR 3.
+- ~~Le choix du compte à la création~~ (fait, PR 2).
 
 ## Preuves
 - `node scripts/audit-identite.cjs` §19 : 50 articles en attente identiques × 50 annonces identiques sans lien / référence /
@@ -100,3 +100,63 @@ panneau ne prend pas encore les photos de la ligne studio pour une fiche non « 
   N° neuf ; sinon la règle normale.
 - `BANC_PORT=8947 node scripts/bancs/en-attente.cjs` : 40 verts (390 tactile / 1512, clair / sombre) ; `--prouve` : deux
   mutations ⇒ rouges. Captures (données inventées) : `docs/design/avant-apres/en-attente-*.png`.
+
+
+---
+
+## PR 2 (29 nov., lot `en-attente-2`, branche `claude/en-attente-2`)
+
+### Ce qui est livré
+- **« Où le publier »** à la création (`Creer`, src/enAttente/EnAttente.jsx) : « Pas encore choisi », chacun de ses comptes
+  Vinted (`vinted_accounts`, `lireComptesVintedEA`), Leboncoin, Vestiaire Collective, eBay — un menu replié, une rangée.
+  La fiche porte `compte` (uid Vinted) et/ou `site` ; `candidatsEnAttente` ne propose plus une annonce Vinted à une fiche
+  prévue pour un AUTRE site (le filtre `compte` existait). **Prix de vente** tapé (`prix`), modifiable sur la fiche.
+- **L'état sur chaque site** (`etatsSitesFiche`, src/enAttente.js) : le logo du site (`LogoSite`) et « À publier » /
+  « Posté, pas encore vu » / « En ligne, reconnu » / « À confirmer ». « En ligne » SEULEMENT par identité : Vinted = N° pris
+  par une annonce / vente ; Leboncoin / Vestiaire = SON lien collé présent dans la dernière liste lue ; eBay = SKU `VRM-{N°}`
+  dans les annonces eBay lues. Une liste pas lue ⇒ « Posté · liste du site pas lue » (pas su ≠ en ligne).
+- **Vestiaire** : « Enregistrer les photos » (déjà commun) ; le lien du produit collé (`produitVcDuLien`, `…-41234567.shtml`)
+  ⇒ `vrm_vc_liens[productId] = { numero, item: '', de, at, ecrit: null, enAttente }` (`lienVcEnAttente` : produit déjà relié à
+  un autre N°, N° déjà relié à un autre produit, carte pas lue ⇒ refus ; le N° que VRM avait donné au produit reste servi en
+  `de`, à barrer) — c'est la carte de src/lienVestiaire.js, lue par `numeroVcIdentite` / `numerosVcAvecLiens` (rien d'autre à
+  brancher) ; la **proposition par la photo** (`propositionsAutresSites` : empreintes `photo_empreinte_vc` / `_lbc` écrites par
+  l'extension 5.384, ≤ 16, seulement SES annonces lues, jamais une déjà reliée) — « C'est peut-être celle-ci » sur la fiche,
+  SON toucher relie ; la référence « Réf. VRM-N » à coller (déjà lue en `ref` quand Vestiaire la rend) ; « Publier sur
+  Vestiaire avec l'extension » (ordinateur : `BoutonExtension action="publier" site="vestiaire" ids=[N°]`, la même entrée que
+  Publier partout). Leboncoin profite de la même proposition par la photo.
+- **eBay** : « Préparer le brouillon eBay » ⇒ une confirmation qui montre LE prix envoyé ⇒ photos de SA ligne studio envoyées
+  chez eBay (`appelEbay({ action: 'photo' })`, la route existante d'api/ebay.js — aucune fonction ajoutée) ⇒ brouillon par
+  **`preparerBrouillonPartout`** (le chemin de « Publier partout ») : SKU `VRM-{N°}`, livraison gérée par eBay (§2.8), un
+  BROUILLON (la mise en ligne reste celle des brouillons eBay : frais annoncés, sa confirmation). Catégorie non devinée : le
+  brouillon dit « à compléter : la catégorie ». Noté sur la fiche (`ebay.brouillonId`).
+- **La marque au recadrage 4:5 d'un paysage** : `lireFiligraneImage` (src/enAttente/filigrane.js) lit à l'échelle « petit côté =
+  512 » PUIS « grand côté = 512 » (un paysage recadré en portrait : l'ancien petit côté est devenu le grand). Chaque essai garde
+  son seuil et sa somme de contrôle de 20 bits.
+
+### Mesures (banc `scripts/bancs/en-attente-filigrane.cjs`, Chromium réel, 12 photos INVENTÉES × 16 chaînes)
+- lecture **192 / 192 = 100 %** (avant : 189 / 192) ; **recadrage 4:5 : 12 / 12** (avant : 9 / 12) ;
+- **faux positifs : 0 sur 192** photos sans marque (score max 0,324 < 0,45) ; PSNR ≥ 46,3 dB, SSIM ≥ 0,993 (inchangés) ;
+- `--une-echelle` (la lecture d'avant) ⇒ ROUGE (4:5 : 9/12) ; `--mutation` (somme retirée) ⇒ faux positifs ⇒ le banc sait échouer.
+
+### Preuves
+- `node scripts/audit-identite.cjs` §20 : 50 articles × 50 annonces Vestiaire + 50 Leboncoin à la même photo ⇒ rien relié
+  seul, 100 proposées ; pas lu ⇒ rien ; lien Vestiaire = CE produit / CE N° (`de` gardé) ; refus produit déjà relié / N°
+  ailleurs / carte pas lue / deux liens ; états par identité, « pas su » jamais « en ligne » ; un article prévu pour Leboncoin
+  jamais proposé à Vinted ; marque d'un paysage recadré 4:5 = SON N°. Mutations (4) : état « en ligne » sans liste lue, refus
+  « déjà relié » retiré, filtre de site retiré, lecture à une échelle ⇒ chacune 1 rouge.
+- `BANC_PORT=8961 node scripts/bancs/en-attente.cjs` : 78 verts (390 tactile / 1512, clair / sombre) — « Où le publier »
+  (comptes + sites, choix transmis), état par site, proposition Vestiaire sans rien écrire avant SON toucher puis lien posé
+  (`de` = 230), confirmation eBay au prix vu (45 €) puis brouillon N°215 aux photos hébergées par eBay, N°220 « en ligne »
+  sur Leboncoin et Vestiaire par ses liens. `--prouve` rougit. Captures (inventées) :
+  `docs/design/avant-apres/en-attente-sites-390-dark.png`, `-sites-1512-light.png`, `-creer-390-light.png`.
+
+### Ce qui manque côté extension (PR 2, en plus des deux points plus haut)
+3. **Publier une fiche « En attente » sur Vestiaire** : le lien `?vrm=panneau&page=publier&action=publier&ids=<N°>` ouvre le
+   panneau sur vestiairecollective.com avec le N° pré-coché, mais le panneau ne sait publier sur Vestiaire qu'une ANNONCE
+   (« Publier aussi sur… », `publierCarte`). Il faut que la page « publier » du panneau reconnaisse un N° de fiche
+   `vrm_fiches_neuves` (`origine: 'en-attente'`), lise ses photos dans `studio_photos_{N°}` (`data.photos[{id,img}]`, dataURL
+   JPEG) et appelle `publierFicheSite` (catégorie Vestiaire univers/catégorie/sous demandée à lui — la fiche ne la porte pas ;
+   marque cherchée dans la liste Vestiaire comme aujourd'hui). Tant que ce n'est pas fait : le panneau s'ouvre, rien ne part.
+4. **Lire la marque sur les photos Leboncoin et Vestiaire** aussi (même contrat que Vinted, `lireFiligraneImage` recopié tel
+   quel : il lit maintenant à deux échelles) — une ligne `photo_marque_lbc` / `photo_marque_vc` au même format ; l'app ne la
+   lit pas encore pour ces sites (à brancher le jour où l'extension l'écrit).
