@@ -4,7 +4,8 @@
 //  Ouvre l'écran sur la base inventée des bancs (ecrans-verre-2.baseFiches, garde réseau), prend le 1er élément qui
 //  correspond et liste, pour chaque propriété, les règles CSS qui la posent (fichier de la feuille servie, sélecteur,
 //  valeur, couche @layer, !important) dans l'ordre de la cascade (CDP CSS.getMatchedStylesForNode). Sert à corriger la
-//  règle FAUTIVE plutôt qu'à empiler une surcharge de plus. `BANC_DIST` / `BANC_PORT` comme les autres bancs.
+//  règle FAUTIVE plutôt qu'à empiler une surcharge de plus. `BANC_DIST` / `BANC_PORT` comme les autres bancs ;
+//  `SANS_SESSION=1` : l'écran de connexion ; `EVT='["nom", detail]'` / `CLIC=<sélecteur>` / `N=<rang>` : quoi ouvrir, quel élément.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -18,7 +19,11 @@ const [url = '?tab=journee', sel = 'button', props = 'border-radius', Wt = '390'
   try {
     const o = await P.ouvrir(nav, { W: Number(Wt), sombre: th === 'sombre', b: E.baseFiches(), url: '/' + url, api: B.apiVolume });
     await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
-    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+    if (process.env.SANS_SESSION === '1') {   // l'écran de connexion (porte des bancs écartée), « Se connecter » touché
+      await o.pg.evaluate(() => { try { localStorage.setItem('vrm_banc_sans_session', '1'); localStorage.removeItem('vrm_session'); localStorage.removeItem('vrm_acces_direct'); } catch (_) {} });
+      await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(3000);
+      await o.pg.getByText('Se connecter', { exact: true }).first().click({ timeout: 8000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
+    } else { await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); }
     if (process.env.EVT) { const [nom, detail] = JSON.parse(process.env.EVT); await o.pg.evaluate((x) => window.dispatchEvent(new CustomEvent(x[0], { detail: x[1] })), [nom, detail]); await o.pg.waitForTimeout(2500); }
     if (process.env.CLIC) { await o.pg.locator(process.env.CLIC).first().click({ timeout: 4000 }).catch(() => {}); await o.pg.waitForTimeout(2500); }
     const cdp = await o.ctx.newCDPSession(o.pg);

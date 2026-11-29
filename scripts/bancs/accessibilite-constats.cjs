@@ -178,6 +178,8 @@ const CONTRASTE = () => {
       // L'écran de connexion : la porte des bancs range une session quand il n'y en a pas — `vrm_banc_sans_session` l'en empêche.
       await o.pg.evaluate(() => { try { localStorage.setItem('vrm_banc_sans_session', '1'); localStorage.removeItem('vrm_session'); localStorage.removeItem('vrm_acces_direct'); } catch (_) {} });
       await o.pg.reload({ waitUntil: 'domcontentloaded' });
+      // La page d'accueil publique d'abord : « Se connecter » ouvre la carte de connexion.
+      if (!(await o.pg.locator('input[type="email"]').count())) { await o.pg.getByText('Se connecter', { exact: true }).first().click({ timeout: 8000 }).catch(() => {}); }
       await o.pg.waitForSelector('input[type="email"]', { timeout: 25000 }).catch(() => {});
       await o.pg.screenshot({ path: path.join(SORTIE, `connexion-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
       await o.pg.evaluate(CONTRASTE);

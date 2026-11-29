@@ -19,6 +19,7 @@ import { nombre } from '../i18n/index.js';   // (28 nov., boutons-donnees) « 1 
 const sansPresse = (a) => { if (!a) return {}; const { 'aria-pressed': _p, ...reste } = a; return reste; };
 export function Segmente({ options = [], valeur, onChange, libelle = '', className = '' }) {
   const ref = React.useRef(null);
+  const idGroupe = React.useId();
   const i = Math.max(0, options.findIndex((o) => o.cle === valeur));
   const choisir = (k) => { const o = options[k]; if (o && o.cle !== valeur && onChange) onChange(o.cle); };
   const clavier = (e) => {
@@ -32,12 +33,23 @@ export function Segmente({ options = [], valeur, onChange, libelle = '', classNa
     choisir(k);
     const b = ref.current && ref.current.querySelectorAll('[role="radio"]')[k];
     if (b) b.focus();
+    // (28 nov., boutons-donnees-2) L'écran qui change de vue peut REMONTER le segmenté : le focus posé ci-dessus partait avec
+    // l'ancien nœud (banc accessibilite-constats F12 : choix fait, focus perdu sur <body>). On le repose sur le choix retenu
+    // du groupe rendu.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      // (un écran qui change de vue peut changer l'arbre : `useId` change aussi ; le groupe se retrouve alors par son nom)
+      const g = document.querySelector(`[data-n-seg-id="${CSS.escape(idGroupe)}"]`)
+        || (libelle ? [...document.querySelectorAll('.n-segmente[role="radiogroup"]')].find((x) => x.getAttribute('aria-label') === libelle) : null);
+      if (!g || g.contains(document.activeElement)) return;
+      const c = g.querySelector('[role="radio"][aria-checked="true"]'); if (c) c.focus();
+    }));
   };
   return (
     <div
       ref={ref}
       className={cx('n-segmente', className)}
       role="radiogroup"
+      data-n-seg-id={idGroupe}
       aria-label={libelle || undefined}
       onKeyDown={clavier}
       data-n-seg-n={options.length >= 4 ? String(options.length) : undefined}
