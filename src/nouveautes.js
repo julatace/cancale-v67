@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., en-attente-3) Compte Vinted bloqué : reprendre ses annonces (N° inchangé, photos d'origine), annonces en double.
+  { id: 'en-attente-reprise', date: '2026-11-29', titre: 'Compte bloqué : reprendre ses annonces', phrase: 'Même N°, mêmes photos : tu choisis où les republier.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (29 nov., vitesse-3) docs/passation/2026-11-29-vitesse-3.md : les `:has()` non-sujet en drapeaux (un écran ne se restyle plus en entier).
   { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (29 nov., ext. 5.459.3) background.js : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête.
