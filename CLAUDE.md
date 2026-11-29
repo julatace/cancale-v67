@@ -490,7 +490,6 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **29 nov. · Facture à l'acheteur (factures-acheteur)** : bouton/état à côté de chaque vente Pro, lien signé dans la conversation, avoir Leboncoin/eBay, registre filtré. `2026-11-29-factures-acheteur.md`. Geste : ses décisions (§6 du fichier).
-- **29 nov. · En attente 3 (en-attente-3)** : compte bloqué prouvé ⇒ « Reprendre » (N° inchangé, photos d'origine, sans marque) ; débloqué ⇒ « Annonces en double ». `2026-11-29-en-attente.md` §PR 3. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
