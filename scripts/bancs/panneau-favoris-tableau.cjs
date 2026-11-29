@@ -189,6 +189,30 @@ const lireF = (pg) => pg.evaluate(() => {
     envoyes: window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'lancer'),
   };
 });
+// ── V (5.462, Julien : « améliore le visuel et le côté pratique des favoris ») : ce que la liste MONTRE, jugé sur le rendu ──
+const lireV = (pg) => pg.evaluate(() => {
+  const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
+  // checkVisibility : un contenu de <details> fermé (content-visibility: hidden) n'est PAS visible, même s'il a une boîte.
+  const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true })) && !(el.closest('details:not([open])') && !el.closest('summary')));
+  const rangs = Array.from(r.querySelectorAll('.fav6-table .rangs > li[data-fav-qui]'));
+  const pq = q('[data-fav6-pourquoi]');
+  return {
+    // une action par rangée, dans SA colonne à droite ; l'état n'a plus de bouton « Envoyer »
+    actions: Object.fromEntries(rangs.map((li) => { const a = li.querySelector(':scope > .tr6 > .act6'); return [li.getAttribute('data-fav-qui'), a ? Array.from(a.querySelectorAll('button')).filter(vis).map((b) => b.hasAttribute('data-fav6-un') ? 'envoyer' : b.hasAttribute('data-fav6-reprendre') ? 'reprendre' : 'autre').join(',') + (a.querySelector('[data-fav6-fait]') ? 'fait' : '') : null]; })),
+    boutonsEtat: rangs.reduce((n, li) => n + li.querySelectorAll('.cel6[data-col="etat"] [data-fav6-un]').length, 0),
+    // l'action est à DROITE de l'état (ordinateur) ou de l'article (téléphone)
+    aDroite: rangs.filter((li) => li.querySelector('[data-fav6-un]')).every((li) => { const b = li.querySelector('[data-fav6-un]').getBoundingClientRect(), t = li.querySelector('.art6 .ti').getBoundingClientRect(); return b.left >= t.right - 1; }),
+    pct: Object.fromEntries(rangs.map((li) => { const o = li.querySelector('[data-fav-offre6]'); return [li.getAttribute('data-fav-qui'), o ? (o.getAttribute('data-pct') || '') + '|' + o.textContent.replace(/\s+/g, ' ').trim() : '']; })),
+    // une phrase visible, le reste sous « Pourquoi ? »
+    pourquoi: pq ? { ouvert: pq.open, phrase: (pq.querySelector('summary') || {}).textContent || '', unique: vis(q('[data-fav6-uniques]')), sur: vis(q('[data-fav6-sur]')), avert: vis(q('[data-fav6-avertissement]')) } : null,
+    notesVisibles: Array.from(r.querySelectorAll('.fav6 > .note5, .fav6 > p.note5, .fav6 > details.sur6')).filter(vis).length,
+    envoyesJour: q('[data-fav6-envoyes-jour]') ? { n: q('[data-fav6-envoyes-jour]').getAttribute('data-fav6-envoyes-jour'), ids: Array.from(r.querySelectorAll('[data-fav6-envoye]')).map((li) => li.getAttribute('data-fav6-envoye')), textes: Array.from(r.querySelectorAll('[data-fav6-envoye]')).map((li) => li.innerText.replace(/\s+/g, ' ').trim()), vis: vis(q('[data-fav6-envoyes-jour]')) } : null,
+    quiPart: q('[data-fav-c6-liste]') ? { n: q('[data-fav-c6-liste]').getAttribute('data-fav-c6-liste'), lignes: Array.from(r.querySelectorAll('[data-fav-c6]')).map((li) => ({ id: li.getAttribute('data-fav-c6'), offre: li.getAttribute('data-offre'), t: li.innerText.replace(/\s+/g, ' ').trim() })), barreEtapes: vis(q('.fav6-feuille .et10')) } : null,
+    progres: q('[data-fav6-progres]') ? { k: q('[data-fav6-progres]').getAttribute('data-fav6-progres'), t: q('[data-fav6-progres]').innerText, vis: vis(q('[data-fav6-progres]')) } : null,
+    pleins: Array.from(r.querySelectorAll('.fav6 .vu-plein, .fav6-feuille .vu-plein')).filter(vis).length,
+    pleinsFeuille: Array.from(r.querySelectorAll('.fav6-feuille .vu-plein')).filter(vis).length,
+  };
+});
 const clic = async (pg, sel) => { await pg.evaluate((s) => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (b) b.click(); }, sel); await pg.waitForTimeout(220); };
 // (26 nov.) 5.420 (`favorisetapes`, CLAUDE.md §8) : la feuille « confirmer » du grand panneau est un parcours en 4 étapes
 // (1 la sélection · 2 la réduction · 3 le message · 4 le récapitulatif et « Lancer ») ; RIEN ne part avant « Lancer ». On
@@ -246,6 +270,18 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(a.segs.join(' ') === `tous:22* nouveaux:${COCHABLES.length + 2} envoyes:2 ignores:1` && a.un === COCHABLES.length, `${T} : segments Tous · Pas encore contactés · Envoyés · Vendus/Vinted, avec leurs nombres ; « Envoyer » sur chaque favori à contacter (${a.un})`, a.segs.join(' '));
       dit(/relit chaque article au moment d’envoyer/.test(a.avert) && a.un > 0, `${T} : 5.455.6 : dressing ancien ⇒ DIT au-dessus de la liste, et la liste reste envoyable`, a.avert);
       dit(!a.debord && !a.petits.length, `${T} : rien ne déborde, cibles ≥ 44 px`, JSON.stringify({ d: a.debord, p: a.petits.slice(0, 6) }));
+      { const v = await lireV(t.pg);
+        dit(COCHABLES.every((id) => v.actions[id] === 'envoyer') && ['f4', 'f7'].every((id) => v.actions[id] === 'fait') && v.actions.f12 === '' && v.boutonsEtat === 0 && v.aDroite,
+          `${T} : V1 — UNE action par rangée, dans sa colonne à droite (« Envoyer » à contacter, une coche si envoyé, rien sinon) ; plus de bouton dans l'état`, JSON.stringify({ a: v.actions, e: v.boutonsEtat, d: v.aDroite }));
+        dit(/^10\|−10 % offre 49,50 €$/.test(v.pct.f0) && /^10\|−10 % offre 54 €$/.test(v.pct.f1) && /^31\|−31 % offre 48 € prix mini$/.test(v.pct.f3) && v.pct.f4 === '',
+          `${T} : V2 — l'offre se lit « −10 % offre 49,50 € » (le % réel sur le prix montré ; remontée ⇒ « prix mini »)`, JSON.stringify([v.pct.f0, v.pct.f1, v.pct.f3, v.pct.f4]));
+        dit(v.pourquoi && !v.pourquoi.ouvert && /Écris à ceux qui aiment tes articles/.test(v.pourquoi.phrase) && /Pourquoi \?/.test(v.pourquoi.phrase) && !v.pourquoi.unique && !v.pourquoi.sur && !v.pourquoi.avert && v.notesVisibles === 0,
+          `${T} : V3 — UNE phrase visible en tête, « Pourquoi ? » fermé : messages uniques, protections, dressing ancien dessous`, JSON.stringify({ p: v.pourquoi, n: v.notesVisibles }));
+        dit(v.pleins === 0, `${T} : V3 — aucun bouton plein sur la liste sans sélection (le seul plein : « Envoyer à N » quand on coche)`, String(v.pleins));
+        await clic(t.pg, '[data-fav6-pourquoi] > summary'); const v2 = await lireV(t.pg);
+        dit(v2.pourquoi && v2.pourquoi.ouvert && v2.pourquoi.unique && v2.pourquoi.sur && v2.pourquoi.avert, `${T} : V3 — « Pourquoi ? » ouvert : tout ce qui était dit avant est là, mot pour mot`, JSON.stringify(v2.pourquoi));
+        await cap(t.pg, N('V-pourquoi'));
+        await clic(t.pg, '[data-fav6-pourquoi] > summary'); }
       await cap(t.pg, N('1-liste'));
       // 5.455.7 (Julien : « montre les actions faites, avec l'heure, le montant de l'offre, la version ») : le DÉTAIL vient du
       //    registre du fond (`faits`), jamais inventé ; et « Envoyer » d'une rangée ouvre la confirmation pour CE favori seul.
@@ -253,6 +289,17 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
         await t.pg.evaluate(({ tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { tO, tM });
         await t.pg.waitForTimeout(450); const d = await lireF(t.pg);
         dit(/Offre faite 49,50 € · \d\d[:h]\d\d/.test(d.etats.f7 || '') && /Message envoyé · \d\d[:h]\d\d · version 2/.test(d.etats.f7 || ''), `${T} : le détail d'un favori : « Offre faite 49,50 € · hh:mm », « Message envoyé · hh:mm · version 2 »`, d.etats.f7);
+        { const v0 = await lireV(t.pg);
+          dit(!v0.envoyesJour, `${T} : V4 — rien envoyé aujourd'hui (le registre date du 27) ⇒ pas de liste « Envoyés aujourd'hui »`, JSON.stringify(v0.envoyesJour));
+          const auj = Date.now() - 2 * MIN, avant = Date.now() - 9 * MIN;
+          await t.pg.evaluate(({ auj, avant, tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 }, f4: { o: avant, px: 63, m: avant + 1000 }, f10: { m: auj } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { auj, avant, tO, tM });
+          await t.pg.waitForTimeout(450); const v = await lireV(t.pg);
+          dit(v.envoyesJour && v.envoyesJour.n === '2' && v.envoyesJour.ids.join(',') === 'f10,f4' && /acheteur_10.*message/.test(v.envoyesJour.textes[0]) && /acheteur_4.*offre 63 €/.test(v.envoyesJour.textes[1]) && /^\d\d[:h]\d\d/.test(v.envoyesJour.textes[0]),
+            `${T} : V4 — « Envoyés aujourd'hui » : ceux du registre d'AUJOURD'HUI seulement, le plus récent d'abord, heure · personne · article · offre`, JSON.stringify(v.envoyesJour));
+          await t.pg.evaluate(() => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-fav6-envoyes-jour]'); if (el) el.scrollIntoView({ block: 'center' }); }); await t.pg.waitForTimeout(150);
+          await cap(t.pg, N('V-envoyes-aujourdhui'));
+          await t.pg.evaluate(({ tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { tO, tM });
+          await t.pg.waitForTimeout(450); await t.pg.evaluate(() => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector('.fav6'); if (el) el.scrollIntoView({ block: 'start' }); }); }
         const un = COCHABLES[0];
         await clic(t.pg, `[data-fav6-un="${un}"]`); await t.pg.waitForTimeout(400);
         const f = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { feuille: !!r.querySelector('.fav6-feuille[data-fav6-feuille="confirmer"]'), n: (r.querySelector('[data-fav-coches]') || {}).getAttribute ? r.querySelector('[data-fav-coches]').getAttribute('data-fav-coches') : null, partis: window.__envoyes.filter((m) => m.action === 'favorisCarte' && m.quoi === 'lancer').length }; });
@@ -293,6 +340,11 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(a.feuille && a.feuille.k === 'confirmer' && a.feuille.vis && P.vu[0].k === 4 && P.fin.k === 4 && P.fin.lancer === true && /acheteur_/.test(P.msg) && P.taux === '10' && P.fin.rythme === 'normal', `${T} : la feuille de confirmation (5.419) : message pré-rempli, taux réglé (10 %), rythme au hasard, « Confirmer l’envoi »`, JSON.stringify(P.vu));
       dit(a.envoyes.length === 0 && P.partis === 0, `${T} : rien n’est parti avant « Confirmer l’envoi »`, JSON.stringify(a.envoyes));
       dit(!a.petits.length, `${T} : feuille : cibles ≥ 44 px`, JSON.stringify(a.petits.slice(0, 6)));
+      { const v = await lireV(t.pg);
+        const l = v.quiPart ? v.quiPart.lignes : [];
+        dit(v.quiPart && v.quiPart.n === '15' && l.length === 15 && l.every((x) => COCHABLES.includes(x.id)) && /^acheteur_0 .*Nike Air Max 90 blanches 39 55 € → 49,50 €$/.test(l[0].t) && l[0].offre === '49.5' && !v.quiPart.barreEtapes,
+          `${T} : V5 — la confirmation dit QUI reçoit QUOI à QUEL prix (15 lignes : personne, article, prix → offre), sans la barre d'étapes`, JSON.stringify({ n: v.quiPart && v.quiPart.n, l0: l[0], b: v.quiPart && v.quiPart.barreEtapes }));
+        dit(v.pleinsFeuille === 1, `${T} : V5 — un seul bouton plein dans la confirmation (« Lancer l'envoi »)`, String(v.pleinsFeuille)); }
       await cap(t.pg, N('3-confirmer'));
       await clic(t.pg, '.fav6-feuille [data-fav-rythme-b="prudent"]');
       await clic(t.pg, '.fav6-feuille [data-fav-lancer]'); await t.pg.waitForTimeout(300); a = await lireF(t.pg);
@@ -305,6 +357,9 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       a = await lireF(t.pg);
       dit(a.envoi && /3 sur 15/.test(a.envoi.texte) && a.envoi.arreter && !a.principalAilleurs, `${T} : en tête de page « 3 sur 15 » et « Tout arrêter » (une seule fois)`, JSON.stringify(a.envoi));
       dit(/^envoye\|/.test(a.etats[sel[0]]) && /^offre\|/.test(a.etats[sel[1]]) && /^encours\|Envoi en cours/.test(a.etats[sel[3]]) && /^attente\|En attente/.test(a.etats[sel[4]]) && !a.cases.some(Boolean), `${T} : les rangées disent Envoyé / Offre faite / Envoi en cours / En attente, aucune case pendant l’envoi`, JSON.stringify(sel.slice(0, 5).map((id) => a.etats[id])));
+      { const v = await lireV(t.pg);
+        dit(v.progres && v.progres.vis && v.progres.k === '3:1:11' && /✓ 3 envoyés/.test(v.progres.t) && /1 en cours/.test(v.progres.t) && /11 à venir/.test(v.progres.t),
+          `${T} : V6 — pendant l'envoi, une ligne : « ✓ 3 envoyés · 1 en cours · 11 à venir » (lue de la file)`, JSON.stringify(v.progres)); }
       await cap(t.pg, N('4-envoi'));
       const jobs2 = sel.map((id, i) => [id, i < 4 ? 'envoye' : 'attente', '', 0]);
       await poserEtat(t.pg, { v: 1, uid: '111', actif: true, debut: Date.now() - 6 * MIN, total: 15, file: { total: 15, envoyes: 4, active: true }, enCours: null, sel, jobs: jobs2, prochain: Date.now() + 40000, quoi: 'rythme' });
