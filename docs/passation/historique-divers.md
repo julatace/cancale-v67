@@ -2485,12 +2485,14 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., agent-rangement, pour rester sous 60 Ko)
 - **27 nov. 23 h · FAVORIS : « Envoyer » par favori, six états (plus d'« Ignoré »), détail offre/message, messages uniques par compte, « Pourquoi c'est sûr », ext. 5.455.7** : `2026-11-27-favoris-panneau-uniques.md`. Geste : installer 5.455.7.
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., republier-essouffle, pour rester sous 60 Ko)
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., ebay-livraison, pour rester sous 60 Ko)
 - **28 nov. · Vendue expédiée encore « à imprimer » sans l'extension** : départ prouvé aussi par le n° de TRANSACTION d'un e-mail (sujet qui constate) et la vente finalisée ; colis vendus relus toutes les 15 min ; réimprimer un parti demande ; liste > 24 h ⇒ « à confirmer ». `2026-11-28-expedie-sans-extension.md`. Geste : transférer ses e-mails Vinted d'envoi.
 
-### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., sneakers-cote, pour rester sous 60 Ko)
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion republier-essouffle, pour rester sous 60 Ko)
 - **28 nov. · Compta finitions (Julien : « fais tout le reste parfaitement »)** : « avant tes dépenses » + « Je n'ai pas de dépenses » dans Argent (une fois), base URSSAF sous « Pourquoi ? », un seul « J'ai déclaré », « Rapport comptable » dans Déclarer → Récap, plus AUCUN orange (audit-style-vintex S6, marqueurs `couleur-objet`). Banc `compta-finitions` (écran natif). `2026-11-28-compta-finitions.md`. Geste : aucun.
+### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., sneakers-cote, pour rester sous 60 Ko)
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., ebay-automatismes, pour rester sous 60 Ko)
 - **28 nov. · Livraison eBay (ebay-livraison)** : À envoyer avec limite eBay lue et transporteur, « Étiquette sur eBay » (`/ship/single/`), étiquette reçue par e-mail rangée par n° de commande et imprimée avec Vinted, suivi lu chez eBay ⇒ En route/Livrée, colis par défaut à la publication, port pour info et retiré du dû ; API Logistics refusée au `fetch`. `2026-11-28-ebay-livraison.md`. Geste : essayer à la 1re vente eBay.
@@ -2505,12 +2507,14 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 ### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., vitesse-fluide, pour rester sous 60 Ko)
 - **28 nov. · Messages parfaits** : photo de profil (sinon l'initiale), filtre Site + Compte natif, fil en deux temps, statut de l'extension daté (3 états, revérifié avant chaque geste), « Autre prix » jamais sous le plancher sans forcer. `2026-11-28-messages-parfaits.md`. Geste : aucun.
 
+### Lignes de CLAUDE.md §9 déplacées telles quelles (28 nov. soir, fusion republier-essouffle, pour rester sous 60 Ko)
+- **28 nov. · Livraison eBay (ebay-livraison)** : À envoyer avec limite eBay lue et transporteur, « Étiquette sur eBay » (`/ship/single/`), étiquette reçue par e-mail rangée par n° de commande et imprimée avec Vinted, suivi lu chez eBay ⇒ En route/Livrée, colis par défaut à la publication, port pour info et retiré du dû ; API Logistics refusée au `fetch`. `2026-11-28-ebay-livraison.md`. Geste : essayer à la 1re vente eBay.
+- **28 nov. · Assistant de rangement (agent-rangement)** : Stock → Meubles, une conversation (boutons, texte, photo) → plan pièces/meubles/étages dessiné, déplacements proposés, aucun N° changé ; IA sur la clé DU VENDEUR (coffre, `api/_lib/ia-cle.js`) sinon sans IA (`src/rangement/`). `2026-11-28-agent-rangement.md`. Geste : aucun.
+- **28 nov. · CRM eBay (ebay-crm)** : Ventes · eBay → Clients : fiche par identifiant, messages et avis auto éteints, exclus (favoris Vinted, paliers eBay). `2026-11-28-ebay-crm.md`. Geste : reconnecter eBay si besoin.
 ### Lignes de CLAUDE.md §9 déplacées telles quelles (28 nov., vestiaire-favoris, pour rester sous 60 Ko)
 - **28 nov. · Vitesse (vitesse-fluide)** : lettre tapée peinte d'abord (`src/composants/saisieDifferee.jsx`), molette sans relecture du style, Annonces garde ses nombres, formateurs Intl gardés ; banc `iphone-rapide` `LARGEUR=1512`, `ETAPES=gestes`. `2026-11-28-vitesse-fluide.md`. Geste : aucun.
-- **28 nov. · CRM eBay (ebay-crm)** : Ventes · eBay → Clients : fiche par identifiant, messages et avis auto éteints, exclus (favoris Vinted, paliers eBay). `2026-11-28-ebay-crm.md`. Geste : reconnecter eBay si besoin.
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., fusion de main dans ia-sans-cle, pour rester sous 60 Ko)
-- **28 nov. · CRM eBay (ebay-crm)** : Ventes · eBay → Clients : fiche par identifiant, messages et avis auto éteints, exclus (favoris Vinted, paliers eBay). `2026-11-28-ebay-crm.md`. Geste : reconnecter eBay si besoin.
 - **28 nov. · Vitesse (vitesse-fluide)** : lettre tapée peinte d'abord (`src/composants/saisieDifferee.jsx`), molette sans relecture du style, Annonces garde ses nombres, formateurs Intl gardés ; banc `iphone-rapide` `LARGEUR=1512`, `ETAPES=gestes`. `2026-11-28-vitesse-fluide.md`. Geste : aucun.
 
 ### Ligne de CLAUDE.md §9 déplacée telle quelle (28 nov., lot banque-factures, pour rester sous 60 Ko)
@@ -2532,5 +2536,9 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 - **28 nov. · eBay, Leboncoin, Vestiaire soignés (sites-soignes)** : `src/sites/SiteSoigne.jsx` ; `2026-11-28-sites-soignes.md`. Geste : aucun.
 - **28 nov. · cote-entonnoir-prix** : cote avec Leboncoin/Vestiaire par identité, couverture par site ; entonnoir 4 sites ; +x % eBay dans Prix partout et Publier sur…. `2026-11-28-cote-entonnoir-prix.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot boutons-donnees-2, pour rester sous 60 Ko)
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot republier-essouffle, pour rester sous 60 Ko)
 - **28 nov. · « Relier un achat » d'Annonces réparé (relier-annonces-bug)** : couche de Feuille morte (écran gelé), 2 feuilles, cible perdue, retour à Annonces, double toucher. `2026-11-28-relier-annonces-bug.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot boutons-donnees-2, pour rester sous 60 Ko)
+- **28 nov. · Boutons et données** : Ventes tient en largeur ; « Imprimer N » = Aujourd'hui ; « À confirmer » une fois ; cartons un par un. `2026-11-28-boutons-donnees.md`. Geste : « Mes ventes » Vinted.
