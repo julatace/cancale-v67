@@ -98,7 +98,7 @@ export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now() } 
 // pièces de VRM (`facture_pro`, `avoir_pro`) entrent.
 const estPiece = (x) => !!(x && (x.type === 'facture_pro' || x.type === 'avoir_pro'));
 // (11 nov.) La lecture PROJETÉE des factures et avoirs (jamais le PDF) : la même pour l'écran Factures et l'export comptable.
-export const SELECT_FACTURES_PRO = 'id,numero:data->>number,status:data->>status,transaction:data->>transaction,emiseLe:data->>emiseLe,envoi:data->envoi,envois:data->envois,retour:data->>retourNom,annuleePar:data->>annuleePar,type:data->>type,buyerEmail:data->>buyerEmail,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,ht:data->contenu->totaux->>ht,tva:data->contenu->totaux->>tva,regime:data->contenu->>regime,emiseJour:data->contenu->>emiseJour,venteJour:data->contenu->>venteJour,designation:data->contenu->lignes->0->>designation,origine:data->>origine,preuve:data->preuve->>tx';
+export const SELECT_FACTURES_PRO = 'id,numero:data->>number,status:data->>status,transaction:data->>transaction,emiseLe:data->>emiseLe,envoi:data->envoi,envois:data->envois,retour:data->>retourNom,annuleePar:data->>annuleePar,type:data->>type,buyerEmail:data->>buyerEmail,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,ht:data->contenu->totaux->>ht,tva:data->contenu->totaux->>tva,regime:data->contenu->>regime,emiseJour:data->contenu->>emiseJour,venteJour:data->contenu->>venteJour,designation:data->contenu->lignes->0->>designation,origine:data->>origine,preuve:data->preuve->>tx,plateforme:data->>plateforme,reference:data->>reference,lienExp:data->lien->>exp';
 export const estAvoir = (x) => !!(x && (x.type === 'avoir_pro' || /^email_invoice_av/.test(String(x.id || ''))));
 const centimes = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? Math.round(n) : null; };
 export function lignesRegistre(rows) {
@@ -140,12 +140,21 @@ export function trousNumerotation(rows) {
     if (!parType.has(p)) parType.set(p, new Map());
     parType.get(p).set(n, x.emiseLe ? 'emise' : 'brouillon');
   }
+  // (29 nov., lot factures-acheteur) ⚠️ UN compteur par type (`vrm_invoice_counter`, `vrm_avoir_counter`,
+  // api/_lib/facture-pro.js `prendreNumero`) qui ne repart JAMAIS à 1 : l'année et le préfixe du numéro changent
+  // (FA-2026-0040 puis FA-2027-0041), le n° continue. Les trous se cherchent donc sur la suite ENTIÈRE du type,
+  // toutes années et tous préfixes confondus : jugée par préfixe, la série « FA-2027 » commençant à 41 inventait
+  // 40 numéros « pris sans pièce » au 1er janvier. `series` garde le détail par préfixe (affichage).
   const out = {};
   for (const [s, parPrefixe] of Object.entries(series)) {
-    const prefixes = [...parPrefixe.keys()].sort();
+    const prefixes = [...parPrefixe.keys()].sort((a, b) => {
+      const ma = Math.max(...parPrefixe.get(a).keys()), mb = Math.max(...parPrefixe.get(b).keys());
+      return ma - mb || a.localeCompare(b);
+    });
     const toutes = {}; for (const p of prefixes) toutes[p] = etatSerie(parPrefixe.get(p));
-    const recente = prefixes.length ? toutes[prefixes[prefixes.length - 1]] : etatSerie(new Map());
-    out[s] = { ...recente, prefixe: prefixes.length ? prefixes[prefixes.length - 1] : '', series: toutes };
+    const union = new Map();
+    for (const m of parPrefixe.values()) for (const [n, e] of m) { if (union.get(n) !== 'emise') union.set(n, e); }
+    out[s] = { ...etatSerie(union), prefixe: prefixes.length ? prefixes[prefixes.length - 1] : '', series: toutes };
   }
   return out;
 }
