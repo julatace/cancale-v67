@@ -293,7 +293,7 @@
   .n-rangee-valeur[data-n-forte] { font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-rangee-sous { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-rangee-sous[data-n-seul] { grid-column: 1 / -1; }
-  .n-rangee-sous[data-n-ton="ambre"] { color: var(--n-ambre); }
+  .n-rangee-sous[data-n-ton="ambre"] { color: var(--n-ambre); font-weight: 600; }   /* (29 nov.) « à faire » = l’encre franche + le GRAS (jetons, 23–24 nov.) : sans le gras, la nuit, la date ne se distinguait pas */
   .n-rangee-sous-texte { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-rangee-sous[data-n-raison] .n-rangee-sous-texte { white-space: normal; overflow-wrap: anywhere; }
   .n-rangee-sous-texte[data-n-lignes="2"] { white-space: normal; overflow-wrap: anywhere; }

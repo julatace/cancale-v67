@@ -55,6 +55,8 @@ Captures : `docs/design/avant-apres/finitions-donnees-{avant,apres}.png`.
 | 9 | Messages : la liste des conversations Vestiaire ratée ⇒ Vestiaire dit « lu » et perd ses conversations (§5) | `vestiaire` (panne) | `FilsTous.jsx` : liste ratée ⇒ « pas su » |
 | 10 | Vignettes des tampons : nom accessible ≠ texte vu (WCAG 2.5.3) | `accessibilite-feuilles` 4 ❌ | `TamponsBordereaux.jsx` |
 | 11 | « Données · Voir le détail » collé au bord | `bilan-sync-bord` | §2 |
+| 13 | Achats · « À vérifier avant le … » : la date limite (« ambre » = l'encre franche depuis le 23–24 nov., « pas d'orange ») ne se distinguait pas la NUIT (même encre que le titre, en 400) | `achats-plus-cd` L/M (nouveau contrôle) 2 ❌ ⇒ ✅ | `natif.css` : un sous-titre « à faire » est en GRAS (le « + le gras » des jetons) |
+| 14 | La feuille de la cloche disait « N non lues » au total, un autre nombre que la pastille (§5) | `audit-pastilles-menu` F1–F5 (+ 2 mutations) | `journalNotifs.js` `repartitionNonLues` (la règle de la pastille) ; `CentreNotifs.jsx` : en tête le nombre de la pastille, dessous « Déjà comptées ailleurs : Messages N · Ventes N · Achats N · plus de 7 j N » ; la liste reste complète |
 | 12 | Fiche d'un N° numéroté automatiquement (fiche sans titre) : « Sans titre » au-dessus de SON annonce Vinted | banc neuf `fiche-titre-annonce` 6 ❌ ⇒ 14 ✅ | `App.jsx` : le titre lu du dressing (`numData.stats[id].titre`), par identifiant |
 
 Vus et **pas** des bugs : « code 100 000 » (le code de retrait groupé 3+3 pour la lecture, voulu) ; une vente eBay sans
