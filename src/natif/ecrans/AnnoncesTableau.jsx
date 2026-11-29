@@ -120,8 +120,10 @@ export default function AnnoncesTableau({ articles, filtres = [], compte = '', m
   // (29 nov., finitions-29) À l'ordinateur aussi, l'écran d'un SITE (ses brouillons, sa programmation, « Vendre sur eBay »…)
   // s'ouvre quand le tableau est filtré sur ce site — au téléphone, c'est « ⋯ › Tout l'écran eBay ». Avant : rien ne
   // menait à l'écran eBay à l'ordinateur (§2.11, mêmes gestes partout).
-  const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(site)
-    ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={site} onClick={() => onEcranSite(site)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(site) })}</span></button>
+  // Un seul site d'annonces, autre que Vinted : son écran aussi (sans filtre « Site » à poser).
+  const siteE = site && site !== 'tous' ? site : (Array.isArray(sites) && sites.length === 1 ? sites[0] : '');
+  const ecranSite = onEcranSite && ['ebay', 'leboncoin', 'vestiaire'].includes(siteE)
+    ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-eg-ecran-site={siteE} onClick={() => onEcranSite(siteE)}>{Icon ? <Icon name="tag" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('egalite.ecranSite', { site: nomSite(siteE) })}</span></button>
     : null;
   return (
     <TableauTravail id="annonces" titre={tr('egalite.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} rafraichit={rafraichit}
