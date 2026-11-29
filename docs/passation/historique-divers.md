@@ -2554,3 +2554,5 @@ de l'onglet « À expédier » (vide sous charge à 1512, §6.5).
 - **28 nov. · « S'essouffle »** en tête de « À republier » : `2026-11-28-republier-essouffle.md`.
 ### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot aujourdhui-leger, pour rester sous 60 Ko)
 - **28 nov. · FAVORIS 5.459.1** (ex-5.455.8) : envoi jamais bloqué, bail vérifié avant chaque écriture, agent 3–12 min. `2026-11-28-favoris-urgent.md`. Geste : installer 5.459.1.
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., lot finitions-29, pour rester sous 60 Ko)
+- **29 nov. · Vitesse 2 (vitesse-2)** : ventes de la coque sans attendre dressings ni boîtes (chaud, données → écran vrai ~5,5 → ~3 s, 390), `UneLigne` d'un bloc, préchargement dans `<head>`, recherches en transition, rangées touchées seules ; banc : gestes dans l'écran montré, `MANQUES=1`. Chaud < 2 s PAS atteint. `2026-11-28-vitesse-2.md`. Geste : aucun.

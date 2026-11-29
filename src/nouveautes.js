@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., finitions-29) docs/passation/2026-11-29-finitions.md : « Préparer sur eBay » ouvre le formulaire ; ventes d'autres sites ouvrent leur fiche.
+  { id: 'finitions-29', date: '2026-11-29', titre: 'Chaque vente s’ouvre, eBay se prépare', phrase: 'Toucher une vente eBay, Leboncoin ou Vestiaire ouvre sa fiche.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (29 nov., aujourdhui-leger) La carte des N° à écrire repliée en plaques : ✓ par N°, toucher une plaque déplie le détail.
   { id: 'aujourdhui-leger', date: '2026-11-29', titre: 'N° à écrire en plaques', phrase: 'Touche ✓ quand c’est écrit ; touche un N° pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (29 nov., boutons-donnees-2) Chaque bouton passé au banc (taille, contour, retour au toucher) ; fenêtres au clavier.
