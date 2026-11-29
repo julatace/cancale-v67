@@ -162,6 +162,9 @@ import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfi
 import { carteNumerosVc } from '../numerosVestiaire.js';
 import { CLE_VENTES_IMPORTEES } from '../importStock.js';
 import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
+// (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
+import { fichesOuvertes as fichesOuvertesEA, identiteEnAttente, candidatsEnAttente, decisionEnAttente, cibleAnnonce as cibleAnnonceEA, cibleVente as cibleVenteEA, estEnAttente as estEnAttenteEA, CLE_FICHES as CLE_FICHES_EA, CLE_REPONSES as CLE_REPONSES_EA, ORIGINE_EN_ATTENTE } from '../enAttente.js';
+import { poserAConfirmer as poserAConfirmerEA, poserReconnues as poserReconnuesEA } from '../enAttente/store.js';
 import { etatFicheVinted } from '../annonceVinted.js';
 import { phraseDescentes } from '../etageresTextes.js';
 import { LIGNE_INVENTAIRE, enCours as inventaireEnCours } from '../inventaire.js';
@@ -834,7 +837,8 @@ function FichesNeuves({ annonces = null }) {
   for (const [id, f] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (f && f.numero && !draftsFiches.has(String(id))) portes.add(cleNum(f.numero));
   for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cleNum(n));
   for (const n of Object.values(carteNumerosVc(vcCarte('vrm_vc_numeros')))) if (n) portes.add(cleNum(n));
-  const liste = fichesAPublier(toutes0, portes, cleNum).filter((f) => etatFicheVinted(f, annonces) !== 'en-ligne');
+  // (29 nov.) Les articles « En attente » vivent dans LEUR dossier (src/enAttente/EnAttente.jsx), pas ici en double.
+  const liste = fichesAPublier(toutes0, portes, cleNum).filter((f) => !estEnAttenteEA(f) && etatFicheVinted(f, annonces) !== 'en-ligne');
   if (!liste.length && !ouvert && !mainF) return null;
   // (15 nov.) La fiche ouverte « à la main » est VUE en ligne quand une annonce lue porte son N°
   // (la preuve qui la fait sortir de « À publier »), ou quand son brouillon VRM est publié.
@@ -7078,6 +7082,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Vinted ne supprime pas une annonce vendue (Julien) : il la range dans cette
   // catégorie. C'est donc une preuve PAR IDENTIFIANT qu'une paire est partie.
   const [venduesVinted, setVenduesVinted] = useState(new Set());
+  // (29 nov., lot en-attente) Une fiche « En attente » créée / dite postée / reliée, ou SA réponse « C'est celle-ci ? » :
+  // la numérotation repasse (annonces ET ventes). `eaMarques` : { [idAnnonce]: code } lu sur les photos (null = pas su).
+  const [eaTick, setEaTick] = useState(0);
+  const [eaMarques, setEaMarques] = useState(null);
+  useEffect(() => {
+    const f = () => setEaTick((t) => t + 1);
+    const offs = [CLE_REPONSES_EA, CLE_FICHES_EA].map((k) => onCleRelue(k, f));
+    window.addEventListener('vrm:en-attente', f);
+    import('../enAttente/marquesLues.js').then((m) => m.lireMarquesLues()).then((x) => setEaMarques(x || null)).catch(() => setEaMarques(null));
+    return () => { offs.forEach((o) => { if (typeof o === 'function') o(); }); window.removeEventListener('vrm:en-attente', f); };
+  }, []);
   // transaction → id d'annonce, tel que Vinted le dit (cf. fetchTxnItemIds).
   const [txnItem, setTxnItem] = useState({});
   const [photosVentesArchivees,setPhotosVentesArchivees]=useState({});
@@ -14034,6 +14049,28 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const dejaPrisK = new Set([...takenCles, ...Object.keys(porteursNum)]);
     ajouterNumerosHorsEcran(dejaPris, dejaPrisK);
     let changed = false;
+    // (29 nov., src/enAttente.js) Les articles en attente, pour une vente sans N° (voir <en-attente-vente>).
+    const eaOuvertesV = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {}), eaReponsesV = lireObjet(CLE_REPONSES_EA);
+    const eaAttenteV = [], eaReconnuesV = [];
+    const eaPrisesV = new Set();
+    for (const e of Object.values(numeros || {})) if (e && e.enAttente && e.enAttente.fiche) eaPrisesV.add(String(e.enAttente.fiche));
+    for (const e of Object.values(ovNext)) if (e && e.enAttente && e.enAttente.fiche) eaPrisesV.add(String(e.enAttente.fiche));
+    const eaLecture = (id) => { if (!id) return undefined; const v = listings.vendus && listings.vendus[id]; if (v) return v.numEcritDesc;
+      const it = [...(listings.items || []), ...(listings.masquees || [])].find((x) => x && String(x.id) === id); return it ? it.numEcritDesc : undefined; };
+    const decisionVenteEA = (o, ov, tid) => {
+      if (!eaOuvertesV.length) return { action: 'aucune' };
+      const itemId = txnItem[tid] != null ? String(txnItem[tid]) : '';
+      const uid = String(o._acc?.vinted_user_id ?? '');
+      // Ce N° déjà porté par une AUTRE vente, ou par une annonce encore en ligne qui n'est pas celle de cette vente.
+      const porte = (k) => Object.entries(ov).some(([t, e]) => t !== tid && e && cleNum(e.numero) === k)
+        || Object.entries(numeros || {}).some(([id, e]) => id !== itemId && onlineAnnonceIds.has(id) && e && cleNum(e.numero) === k);
+      const identite = identiteEnAttente({ itemId, lecture: eaLecture(itemId), codePhoto: (eaMarques && itemId && eaMarques[itemId]) || '', ouvertes: eaOuvertesV, porteAilleurs: porte, cle: cleNum });
+      const libres = eaOuvertesV.filter((f) => !eaPrisesV.has(String(f.id)) && !porte(cleNum(f.numero)));
+      const emp = (() => { try { const e = empreintesVinted && empreintesVinted[`vinted:${uid}`]; return itemId && e && e[itemId] ? empreintesDe(e[itemId]) : []; } catch (_) { return []; } })();
+      const quand = tsCommande(o) || null;
+      const candidats = identite ? [] : candidatsEnAttente({ cible: { creeMs: quand, uid, marqueArticle: '', empreintes: emp }, ouvertes: libres, prises: eaPrisesV, estVente: true });
+      return decisionEnAttente({ identite, candidats, reponse: eaReponsesV[cibleVenteEA(tid)], ouvertes: libres, porteAilleurs: porte, cle: cleNum });
+    };
     // ⚠️ CHANGEMENT (juillet 2026) : on n'INVENTE plus JAMAIS de numéro pour une
     // vente. Inventer des numéros pour des ventes non reconnues faisait grimper le
     // compteur sans raison (ex. sauter de 50 à 120). Désormais : RÉUTILISATION SEULE.
@@ -14092,10 +14129,25 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const lec = lireNumeroEcrit({ titre: o.title || o.item_title || '' });
           if (lec.etat === 'lu' && numeroReprenable(lec.cle) && (coupureNumerotation() == null || venteApresCoupure(o))) { ovNext[tid] = { ...(cur||{}), numero: lec.cle, autoAssigned: false, ecrit: 'titre' }; changed = true; }
         } else if (!(cur && cur.numero != null && String(cur.numero).trim() !== '') && !horsLigneMaintenant()) {
+          // (29 nov., src/enAttente.js) <en-attente-vente> UNE VENTE ARRIVÉE AVANT LA LECTURE DES ANNONCES : l'article en
+          // attente qu'elle vend (son LIEN = l'identifiant de l'annonce de la transaction, la RÉFÉRENCE lue dans la
+          // description de l'annonce fermée « vendue », la MARQUE lue sur sa photo) donne SON N° — le carton le porte déjà.
+          // Une fiche « postée » plausible sans identité ⇒ aucun N° neuf : « C'est celle-ci ? » attend SON toucher.
+          const dv = decisionVenteEA(o, ovNext, tid);
+          if (dv.action === 'relier') {
+            const at = new Date().toISOString();
+            ovNext[tid] = { ...(cur||{}), numero: String(dv.numero), autoAssigned: false, enAttente: { fiche: String(dv.fiche.id), par: dv.par, at } };
+            eaReconnuesV.push({ cible: cibleVenteEA(tid), sorte: 'vente', numero: String(dv.numero), par: dv.par, titre: o.title || '', at });
+            changed = true;
+          } else if (dv.action === 'attendre') {
+            eaAttenteV.push({ cible: cibleVenteEA(tid), sorte: 'vente', id: tid, titre: o.title || '', photo: orderPhoto(o) || null, uid: String(o._acc?.vinted_user_id ?? ''), marque: '', candidats: dv.candidats });
+          } else {
+          // </en-attente-vente>
           // (11 nov.) Hors ligne : pas de N° neuf (serveur seul) — la vente le reçoit au retour du réseau.
           const cand = prochainLibre(dejaPris, dejaPrisK, prefNum);
           ovNext[tid] = { ...(cur||{}), numero: String(cand), autoAssigned: true, autoShip: true };
           changed = true;
+          }
         }
       } else if (cur && cur.autoAssigned && !cur.autoShip && cur.numero != null && String(cur.numero).trim() !== '') {
         // Ancien numéro inventé sans correspondance → on le retire (garde le reste).
@@ -14103,11 +14155,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const { numero, autoAssigned, ...rest } = cur; ovNext[tid] = rest; changed = true;
       }
     }
+    poserAConfirmerEA('ventes', eaAttenteV); poserReconnuesEA(eaReconnuesV);
     if (changed) {
       setSaleOv(ovNext); save('vinted_sale_overrides', ovNext);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, numeros, autoNum, cloudReady, verNumTick]);
+  }, [sales.items, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, listings.vendus]);
 
   // ⚠️⚠️ ICI VIVAIENT TROIS MIGRATIONS « UNE SEULE FOIS » SUR LES NUMÉROS
   //    (nettoyage du pool, compactage des numéros auto > 42, purge des numéros
@@ -14143,7 +14196,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const courante=gardesLectures.current.annonces();if(!courante())return;
     const cached0 = !force && !parSignal && entreeCache('listings');
     const cached = cached0 && Array.isArray(cached0.masquees) ? cached0 : null;
-    if (cached) { setListings({ loading:false, items:cached.items, comptes:cached.comptes, lues:cached.lues||{}, complets:cached.complets||{}, supprimees:cached.supprimees||{}, aConfirmer:cached.aConfirmer||[], masquees:cached.masquees, brouillons:cached.brouillons||null, brLectures:cached.brLectures||null, ko:cached.failedUids, ...(cached.failedUids.length ? { incomplet: true } : {}) }); return; }
+    if (cached) { setListings({ loading:false, items:cached.items, comptes:cached.comptes, lues:cached.lues||{}, complets:cached.complets||{}, supprimees:cached.supprimees||{}, aConfirmer:cached.aConfirmer||[], masquees:cached.masquees, brouillons:cached.brouillons||null, brLectures:cached.brLectures||null, vendus:cached.vendus||{}, ko:cached.failedUids, ...(cached.failedUids.length ? { incomplet: true } : {}) }); return; }
     // `silencieux` (5.165, relecture sur signal de l'extension) : on garde ce qui
     // est affiché pendant la lecture, et un échec ne remplace rien.
     if (!silencieux && !parSignal) setListings({ loading:true, items:null, error:false });
@@ -14167,6 +14220,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // annonces « à confirmer » (compte pas relu depuis 24 h) vivent à part —
     // jamais dans `items`, donc jamais comptées en ligne.
     const lues = {}, complets = {}, supprimees = {}, aConfirmer = [], masquees = [], brouillons = [], brLectures = {};
+    // (29 nov., lot en-attente) Les annonces fermées « vendue » encore au dressing, par identifiant : la lecture du N°
+    // écrit dans LEUR description (`numEcritDesc`) relie une vente arrivée avant la lecture des annonces.
+    const vendus = { ...((avant && avant.vendus) || {}) };
     for (const { acc, r } of results) {
       const uid = String(acc.vinted_user_id);
       if (r === null) {                                    // relecture sur signal : ce compte garde ce qu'on montrait
@@ -14182,6 +14238,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         continue;
       }
       if (r.ok) { anyOk=true; r.items.forEach(it => out.push({ ...it, _acc:acc })); (r.soldIds || []).forEach(id => vendues.add(String(id)));
+        (r.vendusDressing || []).forEach((it) => { if (it && it.id != null) vendus[String(it.id)] = { numEcritDesc: it.numEcritDesc, brand: it.brand || '', uid }; });
         if (Number.isFinite(r.lu)) { lues[uid] = r.lu; if (r.complet === true) complets[uid] = true; }
         else if (r.source === 'harvest' && _harvestSeen[`${uid}_listings`]) lues[uid] = _harvestSeen[`${uid}_listings`];
         if (r.supprimees) supprimees[uid] = r.supprimees;
@@ -14208,13 +14265,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     } catch (_) { /* sans ce complément, le critère reste simplement inconnu */ }
     if(!courante())return;
-    if (!error) putCache('listings', out, { failedUids }, demandes, { lues, complets, supprimees, aConfirmer, masquees, brouillons, brLectures });
+    if (!error) putCache('listings', out, { failedUids }, demandes, { lues, complets, supprimees, aConfirmer, masquees, brouillons, brLectures, vendus });
     // Annonces que VINTED a marquées vendues (identité, jamais un titre). Sur
     // signal, seuls quelques comptes sont relus : on AJOUTE, on n'efface rien.
     if (vendues.size) setVenduesVinted(parSignal ? (p) => new Set([...p, ...vendues]) : vendues);
     // `incomplet` : au moins un compte n'a pas répondu. Les chiffres tirés de
     // cette liste sont alors des minorants (le bilan de la semaine le dit).
-    setListings({ loading:false, items: out, error, incomplet: anyErr, comptes: demandes, lues, complets, supprimees, aConfirmer, masquees, brouillons, brLectures, ko: failedUids });
+    setListings({ loading:false, items: out, error, incomplet: anyErr, comptes: demandes, lues, complets, supprimees, aConfirmer, masquees, brouillons, brLectures, vendus, ko: failedUids });
     if (!parSignal && signalPendantLecture.current) { signalPendantLecture.current = false; setTimeout(() => loadListings(false, true, null), 200); }
   };
   const loadConvs = async (force) => {
@@ -15297,6 +15354,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (15 nov., src/numerosNouvelles.js) LE N° NEUF, dernier recours : « VRM numérote » et la lecture COMPLÈTE
     // du compte de l'annonce (règle <enligne-regle>, `complets[uid]`). Une lecture partielle ⇒ aucun N° neuf.
     const neufPermis = (it) => numeroNeufPermis({ mode: ecritOn ? 'moi' : 'vrm', complet: lectureCompleteAnnonce(it, listings) });
+    // (29 nov., src/enAttente.js) Les fiches ouvertes, SES réponses, les références écrites deux fois (aucune n'est prise).
+    const eaOuvertes = fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {}), eaReponses = lireObjet(CLE_REPONSES_EA);
+    const eaEnDouble = clesLuesEnDouble(items.map((x) => lectureEcriteVinted(x)));
+    const eaAttente = [], eaReconnues = [];
+    const eaPrises = new Set(Object.values(nextNum).map((e) => e && e.enAttente && e.enAttente.fiche).filter(Boolean).map(String));
+    for (const e of Object.values(saleOv || {})) if (e && e.enAttente && e.enAttente.fiche) eaPrises.add(String(e.enAttente.fiche));
+    const decisionAnnonceEA = (it, fiches, presents) => {
+      if (!eaOuvertes.length) return { action: 'aucune' };
+      const uid = String(it._acc?.vinted_user_id ?? '');
+      const porte = (k) => [...presents].some((pid) => pid !== String(it.id) && fiches[pid] && cleNum(fiches[pid].numero) === k);
+      const identite = identiteEnAttente({ itemId: it.id, lecture: it.numEcritDesc, codePhoto: (eaMarques && eaMarques[String(it.id)]) || '', ouvertes: eaOuvertes, enDouble: eaEnDouble, porteAilleurs: porte, cle: cleNum });
+      const libres = eaOuvertes.filter((f) => !eaPrises.has(String(f.id)) && !porte(cleNum(f.numero)));
+      const candidats = identite ? [] : candidatsEnAttente({ cible: { creeMs: dateMiseEnLigneMs(it, listingDates), uid, marqueArticle: it.brand || '', empreintes: empreintesDe(empRep(uid, it.id)) }, ouvertes: libres, prises: eaPrises });
+      return decisionEnAttente({ identite, candidats, reponse: eaReponses[cibleAnnonceEA(it.id)], ouvertes: libres, porteAilleurs: porte, cle: cleNum });
+    };
     for (const it of sorted) {
       const cur = nextNum[it.id];
       const pk = photoKey(it.photo);
@@ -15339,7 +15411,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // annonce (réservé puis lié par l'extension, par son identifiant) : il
       // l'a écrit sur le carton. Seulement s'il n'est pas déjà sur une autre fiche.
       if (!num) { const r = reservesNum.parItem[String(it.id)]; if (r && !Object.keys(nextNum).some((k) => k !== String(it.id) && nextNum[k] && cleNum(nextNum[k].numero) === cleNum(r))) num = r; }
+      // (29 nov., src/enAttente.js) <en-attente-annonce> L'ARTICLE EN ATTENTE : son LIEN (l'identifiant de CETTE annonce,
+      // collé après « J'ai posté »), la RÉFÉRENCE « Réf. VRM-N » lue à la fin de SA description, ou la MARQUE lue sur SA
+      // photo ⇒ le N° réservé de la fiche (identités). Sans identité : une fiche « postée » plausible (compte, heure,
+      // photo, marque) ⇒ AUCUN N° neuf, la proposition attend SON toucher (« C'est celle-ci ? »).
+      let eaDec = null;
+      if (!num) {
+        eaDec = decisionAnnonceEA(it, nextNum, presentsRep);
+        if (eaDec.action === 'relier') num = eaDec.numero;
+      }
       if (!num) num = numeroReprenable(pk && byPhoto[pk]); // réutilisation par PHOTO (jamais un numéro d'archive)
+      if (!num && eaDec && eaDec.action === 'attendre') { eaAttente.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), marque: it.brand || '', candidats: eaDec.candidats }); continue; }
+      // </en-attente-annonce>
       // Prochain numéro = le premier JAMAIS UTILISÉ. `taken` contient tous les
       // numéros déjà donnés (à vie, §5.40) : la séquence monte et ne redescend
       // pas. C'est voulu — elle compte les paires passées, pas le stock.
@@ -15367,6 +15450,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
       if (!num) num = prochainLibre(taken, takenK, prefNum);
       nextNum[it.id] = { ...(cur || {}), numero: String(num), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: (cur && cur.numberedAt) || new Date().toISOString(), auto: true };
+      if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at } }; eaReconnues.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', numero: String(num), par: eaDec.par, titre: it.title || '', at }); }
       // Un N° NEUF est « à écrire sur son carton » jusqu'à « C'est écrit » ; l'appareil qui l'a donné le dit.
       if (neuf) { nextNum[it.id] = marquerNouveau(nextNum[it.id]); nouveauxNum.push({ id: String(it.id), numero: String(num), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') }); }
       { const ep = entreePool(num); if (ep != null) nextUsed.add(ep); }
@@ -15374,6 +15458,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       changed = true;
     }
     // </numerotation-passage>
+    poserAConfirmerEA('annonces', eaAttente); poserReconnuesEA(eaReconnues);
     // (15 nov.) L'attente « republiée ? » (la première fois vue sans N°, synchronisée : la borne de 24 h vaut
     // pour tous ses appareils) et les propositions de Ma journée.
     { const att = majAttenteRepub(attenteRep, { attendent: republieAttente, numerotees: items.filter((x) => String((nextNum[x.id] || {}).numero || '').trim()).map((x) => String(x.id)) });
@@ -15407,7 +15492,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // arrivent souvent APRÈS les annonces. Sans elle, une annonce déjà rendue
   // garderait le numéro neuf qu'on vient justement d'éviter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick]);
+  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques]);
   // (15 nov., src/republieTelephone.js) LA MÉMOIRE DES EMPREINTES DES FICHES NUMÉROTÉES : l'extension efface
   // celle d'une annonce supprimée ; VRM la garde (60 jours) pour reconnaître sa republication.
   useEffect(() => {

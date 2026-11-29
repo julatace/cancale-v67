@@ -1,0 +1,9 @@
+/* (29 nov., lot en-attente) Le dossier « En attente de publication » — jetons natifs seulement (src/natif/jetons.css). */
+.ea-numero { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 16px 16px; text-align: center; }
+.ea-numero p { margin: 0; font-size: 14px; color: var(--n-encre-2); max-width: 32ch; }
+.ea-photo { display: block; width: calc(100% - 32px); max-width: 360px; aspect-ratio: 3 / 4; object-fit: cover; margin: 0 auto 16px; border-radius: 10px; background: var(--n-carte-2); }
+.ea-apercu { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; display: block; }
+.ea-texte { margin: 0 16px 16px; padding: 12px; white-space: pre-wrap; font: 14px/1.4 inherit; background: var(--n-carte-2); border-radius: 8px; color: var(--n-texte); user-select: text; -webkit-user-select: text; }
+.ea-raison, .ea-note { margin: 0 16px 16px; font-size: 13px; color: var(--n-encre-2); }
+.ea-raison[data-ton="ambre"] { color: var(--n-ambre); font-weight: 600; }
+.ea-conf + .ea-conf { border-top: 1px solid var(--n-trait); }
