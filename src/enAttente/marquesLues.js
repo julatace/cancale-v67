@@ -2,7 +2,7 @@
 // La page ne peut pas lire les pixels d'une photo de vinted.net (CORS) : c'est l'extension qui les lit (comme les
 // empreintes `photo_emprunte_{uid}`). LE CONTRAT ATTENDU (pas encore écrit par l'extension au 29 nov.) :
 //   ligne `photo_marque_{uid}` · `data.payload.marques = { [idAnnonce]: '217' }` — seulement un N° LU par
-//   `lireFiligrane` (src/enAttente/filigrane.js, recopié tel quel) avec sa somme juste, sur les 1re à 3e photos
+//   `lireFiligraneImage` (src/enAttente/filigrane.js, recopié tel quel : petit côté puis grand côté) avec sa somme juste, sur les 1re à 3e photos
 //   (petit côté ramené à 512 : `grisNorme`), jamais deviné ; une annonce sans marque n'y est pas.
 // Rend { [idAnnonce]: code } (peut être vide) ou null (lecture ratée : « pas su », rien n'est relié par marque).
 import { numeroDeMarque } from '../enAttente.js';

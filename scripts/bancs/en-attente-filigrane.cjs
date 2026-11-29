@@ -16,6 +16,8 @@ const fs = require('fs');
 const { chromium } = require('playwright');
 const RACINE = path.join(__dirname, '..', '..');
 const MUTATION = process.argv.includes('--mutation');
+// `--une-echelle` : la lecture d'AVANT (petit côté seulement) — le recadrage 4:5 d'un paysage doit y retomber sous 100 %.
+const ECHELLE_SEULE = process.argv.includes('--une-echelle');
 let src = fs.readFileSync(path.join(RACINE, 'src/enAttente/filigrane.js'), 'utf8').replace(/^export /gm, '');
 if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 'return n > 0 ? n : null;').replace('if (!(meilleur.score >= SEUIL_SYNC))', 'if (false)');
 
@@ -24,8 +26,8 @@ if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 
   const page = await nav.newPage();
   page.on('console', (m) => { if (/^photo /.test(m.text())) process.stderr.write(m.text() + '\n'); });
   await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
-  await page.addScriptTag({ content: src + '\nwindow.F = { poserFiligrane, lireFiligrane, grisNorme, SEUIL_SYNC };' });
-  const res = await page.evaluate(async () => {
+  await page.addScriptTag({ content: src + '\nwindow.F = { poserFiligrane, lireFiligrane, lireFiligraneImage, grisNorme, SEUIL_SYNC };' });
+  const res = await page.evaluate(async (ECHELLE_SEULE) => {
     const F = window.F;
     let graine = 7; const rnd = () => { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; };
     const photo = (k) => {
@@ -53,7 +55,7 @@ if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 
     const dessin = (src, w, h, sx = 0, sy = 0, sw = null, sh = null) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, sx, sy, sw || src.width || src.naturalWidth, sh || src.height || src.naturalHeight, 0, 0, w, h); return c; };
     const taille = (im, court) => { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, k = court / Math.min(W, H); return dessin(im, Math.round(W * k), Math.round(H * k)); };
     const carre = (im, r) => { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; let cw = W, ch = Math.round(W / r); if (ch > H) { ch = H; cw = Math.round(H * r); } return dessin(im, cw, ch, (W - cw) / 2, (H - ch) / 2, cw, ch); };
-    const lire = (im) => { const c = im.getContext ? im : dessin(im, im.naturalWidth, im.naturalHeight); const g = c.getContext('2d', { willReadFrequently: true }); const d = g.getImageData(0, 0, c.width, c.height); const n = F.grisNorme(d.data, c.width, c.height); return F.lireFiligrane(n.gris, n.w, n.h); };
+    const lire = (im) => { const c = im.getContext ? im : dessin(im, im.naturalWidth, im.naturalHeight); const g = c.getContext('2d', { willReadFrequently: true }); const d = g.getImageData(0, 0, c.width, c.height); if (ECHELLE_SEULE) { const n = F.grisNorme(d.data, c.width, c.height); return F.lireFiligrane(n.gris, n.w, n.h); } return F.lireFiligraneImage(d.data, c.width, c.height); };
     const CHAINES = {};
     for (const q of [0.6, 0.7, 0.8, 0.85]) for (const court of [800, 1200, 1600]) CHAINES[`jpeg${Math.round(q * 100)}-${court}`] = async (m) => jpeg(taille(m, court), q);
     CHAINES['carre-jpeg75-800'] = async (m) => jpeg(taille(carre(m, 1), 800), 0.75);
@@ -90,7 +92,7 @@ if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 
       }
     }
     return out;
-  });
+  }, ECHELLE_SEULE);
   await nav.close();
   const pct = (a, b) => Math.round(1000 * a / b) / 10;
   let lusT = 0, totT = 0;
@@ -103,10 +105,13 @@ if (MUTATION) src = src.replace('return n > 0 && sommeDe(n) === c ? n : null;', 
   console.log(`PSNR min ${min(res.psnr).toFixed(1)} dB moy ${moy(res.psnr).toFixed(1)} · SSIM min ${min(res.ssim).toFixed(4)}`);
   if (res.erreurs.length) console.log(res.erreurs.slice(0, 10).join('\n'));
   const dos = path.join(RACINE, 'docs/design/avant-apres');
-  if (!MUTATION && res.avant) { fs.mkdirSync(dos, { recursive: true }); fs.writeFileSync(path.join(dos, 'en-attente-filigrane-avant.jpg'), Buffer.from(res.avant.split(',')[1], 'base64')); fs.writeFileSync(path.join(dos, 'en-attente-filigrane-apres.jpg'), Buffer.from(res.apres.split(',')[1], 'base64')); }
-  if (!MUTATION) fs.writeFileSync(path.join(__dirname, 'en-attente-filigrane.resultat.json'), JSON.stringify({ chaines: res.chaines, faux: res.faux, sans: res.essaisSans, lecture: pct(lusT, totT), psnrMin: min(res.psnr), ssimMin: min(res.ssim), scoreSansMax: max(res.scoresSans), scoreAvecMin: min(res.scoresAvec) }, null, 1));
+  if (!MUTATION && !ECHELLE_SEULE && res.avant) { fs.mkdirSync(dos, { recursive: true }); fs.writeFileSync(path.join(dos, 'en-attente-filigrane-avant.jpg'), Buffer.from(res.avant.split(',')[1], 'base64')); fs.writeFileSync(path.join(dos, 'en-attente-filigrane-apres.jpg'), Buffer.from(res.apres.split(',')[1], 'base64')); }
+  if (!MUTATION && !ECHELLE_SEULE) fs.writeFileSync(path.join(__dirname, 'en-attente-filigrane.resultat.json'), JSON.stringify({ chaines: res.chaines, faux: res.faux, sans: res.essaisSans, lecture: pct(lusT, totT), psnrMin: min(res.psnr), ssimMin: min(res.ssim), scoreSansMax: max(res.scoresSans), scoreAvecMin: min(res.scoresAvec) }, null, 1));
   if (MUTATION) { if (res.faux > 0) { console.log('MUTATION : faux positifs apparus sans somme de contrôle ⇒ le contrôle sait échouer (vert)'); process.exit(0); } console.log('MUTATION : aucun faux positif — le banc ne prouve rien (ROUGE)'); process.exit(1); }
-  const ok = res.faux === 0 && min(res.psnr) >= 38;
-  console.log(ok ? 'VERT : aucun faux positif, marque invisible (PSNR ≥ 38 dB)' : 'ROUGE');
+  // (29 nov., en-attente-2) Le recadrage 4:5 d'une photo PAYSAGE (12 photos dont 3 paysages) doit se lire EN ENTIER : la
+  // lecture à deux échelles (`lireFiligraneImage`). `--une-echelle` (la lecture d'avant) doit rougir ici.
+  const c45 = res.chaines['4x5-jpeg75-1000'] || { lus: 0, total: 1 };
+  const ok = res.faux === 0 && min(res.psnr) >= 38 && min(res.ssim) >= 0.99 && c45.lus === c45.total;
+  console.log(ok ? 'VERT : aucun faux positif, recadrage 4:5 lu en entier, marque invisible (PSNR ≥ 38 dB, SSIM ≥ 0,99)' : `ROUGE (4:5 : ${c45.lus}/${c45.total}, faux ${res.faux})`);
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });
