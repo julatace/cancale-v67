@@ -28,7 +28,7 @@ import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import MenuPlateforme from '../designV2/MenuPlateforme.jsx';
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : l'inventaire en cours, les nouveaux N° à écrire
-import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide } from '../natif/index.js';
+import { Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Feuille, Attente, Champ, Vide, Puce } from '../natif/index.js';
 import ArrivesARanger from '../ArrivesARanger.jsx';   // (20 nov., lot arrivee-scan) les achats arrivés, à numéroter et ranger
 import { ouvrirRetrouver } from '../retrouverColis.js';
 import MeubleDessin from './MeubleDessin.jsx';
@@ -38,7 +38,10 @@ import DansFiche from '../DansFiche.jsx';
 import AssistantRangement from '../rangement/AssistantRangement.jsx';   // (28 nov., lot agent-rangement) l'assistant : une conversation, puis le plan
 import './stock-v2.css';
 import './meubles.css';
-import './pont.css';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
+import './pont.css';
+import { groupesPointures, filtrerPointure, INCONNUE } from '../idees29/tailles.js';   // (29 nov., idees-29) « J'ai quoi en 42 ? »
+import '../idees29/idees29.css';
+import { ouvrirCompleter, useCompteursCompleter } from '../completer/porte.js';   // sans couche : rend aux pièces natives du Stock ce que dit la couche natif
 
 const mouvementReduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 const DUREE_VOL = 260;          // ms : l'article vole dans sa case (NATIF.md : 200–300 ms)
@@ -219,12 +222,16 @@ function Reponse({ s, f, onDeplacer, onRanger, onVoir, sansTete = false }) {
 function FeuillePlus({ s, ouverte, fermer, ouvrirAssistant }) {
   const { Icon } = s;
   const geste = (f) => () => { fermer(); setTimeout(f, 60); };
+  // (29 nov., idees-29) « À compléter » : la saisie en série (N°, prix d'achat, photo…) — atteinte d'ici, jamais imposée.
+  const cpl = useCompteursCompleter();
+  const nCpl = cpl && Number.isFinite(cpl.articles) ? cpl.articles : null;
   return (
     <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('sr.menu.titre')} className="sr-feuille" attrs={{ 'data-sr-plus': '' }}>
-      {s.etats.length ? (
+      {s.etats.length || nCpl !== 0 ? (
         <Groupe titre={tr('sr.menu.verifier')}>
           {s.etats.map((e) => <Rangee key={e.k} titre={e.titre} sousTitre={e.geste} sousLignes={2} ton={e.ambre ? 'ambre' : 'neutre'} fin={e.faire ? 'chevron' : null}
             onClick={e.faire ? geste(e.faire) : null} attrs={{ 'data-sr-etat': e.k }}/>)}
+          {nCpl !== 0 ? <Rangee titre={tr('i29.cpl.titre')} sousTitre={tr('i29.cpl.sous')} valeur={nCpl != null ? nombre(nCpl) : null} fin="chevron" onClick={geste(() => ouvrirCompleter({ sujet: 'tout' }))} attrs={{ 'data-i29-completer': nCpl != null ? String(nCpl) : 'pas-su' }}/> : null}
         </Groupe>) : null}
       <Groupe titre={tr('sr.menu.outils')}>
         <Rangee icone={<Icon name="box" size={22}/>} titre={tr('arv.action')} onClick={geste(() => ouvrirRetrouver('stock', '', 'arrivee'))} attrs={{ 'data-arv-bouton': 'stock-plus' }}/>
@@ -439,6 +446,10 @@ export default function StockV2({ s }) {
   const [assistant, setAssistant] = React.useState(false);   // (28 nov., lot agent-rangement)
   const [tousARanger, setTousARanger] = React.useState(false);
   const [max, setMax] = React.useState(PAR_PAGE);
+  // (29 nov., idees-29) LE STOCK PAR POINTURE (vue Articles) : une puce par pointure LUE d'un champ, son nombre ; un toucher
+  // montre toutes les paires de cette pointure (rangées ou pas). Le choix est une commodité de cet appareil.
+  const [pointure, setPointureEtat] = React.useState(() => { try { return localStorage.getItem('vrm_stock_taille') || ''; } catch (_) { return ''; } });
+  const setPointure = (v) => { setPointureEtat(v); try { localStorage.setItem('vrm_stock_taille', v); } catch (_) {} };
   const aRangerCles = s.aRanger.map(s.cleDe).filter(Boolean);
   const lancer = (cles, deplacer = false) => { if (cles.length) { fermerLigne(); setSeance({ cles, deplacer, id: Date.now() }); setSeanceOuverte(true); } };
   const rangerA = (k) => lancer([k, ...aRangerCles.filter((x) => x !== k)]);
@@ -496,6 +507,20 @@ export default function StockV2({ s }) {
       actions={l.cle && l.ou ? [{ cle: 'deplacer', libelle: tr('sr.glisse.deplacer'), onClick: () => lancer([l.cle], true) }] : null}
       attrs={{ ...(l.cle ? attrsFicheLigne({ contexte: 'stock', site: 'stock', cle: 's' + l.cle, nums: [String(l.numero)], photo: l.photo || '', titre: l.titre || '' }) : {}), 'data-sr-ligne': l.cle || 'sans', 'data-sr-ligne-place': l.ou ? `${l.ou.meuble.name}|${l.ou.rangee}|${l.ou.colonne}` : (l.cle ? 'non-range' : 'sans-numero') }}/>;
   };
+  const groupesP = React.useMemo(() => groupesPointures(lignes), [lignes]);
+  const pointureVue = pointure && groupesP.some((g) => g.cle === pointure) ? pointure : '';
+  const lignesPointure = pointureVue ? filtrerPointure(lignes, pointureVue) : [];
+  const libPointure = (g) => (g.cle === INCONNUE ? tr('i29.pt.inconnue') : g.libelle);
+  const pucesPointure = lignes.length && groupesP.length ? (
+    <div className="n-i29-puces" role="toolbar" aria-label={tr('i29.pt.libelle')} data-i29-pointures={groupesP.length} data-i29-pointure={pointureVue || 'toutes'}>
+      {[{ cle: '', n: lignes.length }, ...groupesP].map((g) => {
+        const choisi = g.cle === pointureVue; const lib = g.cle ? libPointure(g) : tr('i29.pt.toutes');
+        return <Puce key={g.cle || 'toutes'} className="n-i29-puce" presse={choisi} onClick={() => setPointure(choisi ? '' : g.cle)}
+          attrs={{ 'data-i29-pt': g.cle || 'toutes', 'data-i29-pt-n': String(g.n), 'aria-label': lib + ' · ' + g.n }}>
+          <span className="n-i29-pilule">{lib}{' '}<span className="n-i29-n">{nombre(g.n)}</span></span>
+        </Puce>;
+      })}
+    </div>) : null;
   const aRangerVus = tousARanger ? nonRangees.slice(0, max) : nonRangees.slice(0, A_RANGER_MONTRES);
   const rangeesVues = rangees.slice(0, max);
   const etiq = s.etiquetage;
@@ -576,12 +601,20 @@ export default function StockV2({ s }) {
               { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>
         {vue === 'meubles' ? <Meubles s={s} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
-          {rangees.length ? (
+          {pucesPointure}
+          {pointureVue ? (
+            <Groupe titre={pointureVue === INCONNUE ? tr('i29.pt.groupeInconnue', { n: nombre(lignesPointure.length) }) : tr('i29.pt.groupe', { t: libPointure(groupesP.find((g) => g.cle === pointureVue)), n: nombre(lignesPointure.length) })}
+              pied={pointureVue === INCONNUE ? tr('i29.pt.inconnueNote') : ''} attrs={{ 'data-i29-groupe': pointureVue, 'data-i29-groupe-n': lignesPointure.length }}>
+              {lignesPointure.slice(0, max).map(ligneRangee)}
+              {lignesPointure.slice(0, max).map(dansFiche)}
+            </Groupe>) : null}
+          {pointureVue && lignesPointure.length > max ? <div className="sm-gestes"><Bouton variante="texte" onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, lignesPointure.length - max)) })}</Bouton></div> : null}
+          {!pointureVue && rangees.length ? (
             <Groupe titre={tr('sm.dansCase', { n: nombre(rangees.length) })} attrs={{ 'data-sr-groupe': 'rangees', 'data-sr-liste': lignes.length, 'data-stock-actuelles': s.nombres.etat }}>
               {rangeesVues.map(ligneRangee)}
               {rangeesVues.map(dansFiche)}
             </Groupe>) : null}
-          {rangees.length > max ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sr-liste-plus': '' }} onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, rangees.length - max)) })}</Bouton></div> : null}
+          {!pointureVue && rangees.length > max ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sr-liste-plus': '' }} onClick={() => setMax((x) => x + PAR_PAGE)}>{tr('sr.liste.plus', { n: nombre(Math.min(PAR_PAGE, rangees.length - max)) })}</Bouton></div> : null}
           {s.blocs.aFaire}
           {s.blocs.importees}{s.blocs.aPart}{s.blocs.ecartes}
           {s.blocs.plus}
