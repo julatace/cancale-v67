@@ -403,7 +403,11 @@ const ok = async (pg, nom = /Oui, publier/) => { if (/publier/i.test(String(nom)
       await garde('P', async () => {
         await pg2.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
         await pg2.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
-        await pg2.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'ebay', num: '31' } })));
+        // La feuille « Publier ailleurs » est chargée à la demande : la demande est reposée tant qu'elle n'est pas ouverte.
+        for (let i = 0; i < 6; i++) {
+          await pg2.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'ebay', num: '31' } })));
+          if (await pg2.locator('[data-pa-publier="ebay"]').filter({ visible: true }).first().waitFor({ timeout: 4000 }).then(() => true, () => false)) break;
+        }
         await pg2.locator('[data-pa-publier="ebay"]').filter({ visible: true }).first().click({ timeout: 15000 });
         const ouvert = await pg2.waitForSelector('[data-ebay-publier-compte]', { timeout: 15000 }).then(() => true, () => false);
         const t = ouvert ? await pg2.evaluate(() => document.body.innerText.replace(/\s+/g, ' ')) : '';
