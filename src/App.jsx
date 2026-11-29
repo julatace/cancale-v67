@@ -1789,7 +1789,8 @@ import { bacASableActif, bacASableEtape, bacASableAppareil } from "./modeExemple
 import { useComptesBloques, uidsEnPauseConnus, uidsBloquesConnus } from "./compteBloqueEtat.js";
 import { CLE_AIDES as CLE_AIDES_PN, noterVisiteVue as noterVisiteVuePN } from "./accueilReste/aides.js";
 import { ACCES_OFFERT as ACCES_OFFERT_PN, PRIX_MOIS as PRIX_MOIS_PN, PRIX_PRO_MOIS as PRIX_PRO_MOIS_PN, PRO_OUVERT as PRO_OUVERT_PN } from "./accueil-reglages.js";
-import { poserForfaitEmballage } from './beneficePaire.js';   // (22 nov., intégration finale)
+import { poserForfaitEmballage, coutsVente as coutsVenteFiche } from './beneficePaire.js';
+import { CLE_MARGE as CLE_MARGE_MINI } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) SA marge de la calculette du prix mini   // (22 nov., intégration finale)
 import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentabilite ; 22 nov., intégration finale) le forfait de la fiche
 import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
@@ -3917,6 +3918,7 @@ const SYNC_KEYS = [
   // (15 nov., liaison) « Ce n'est pas lui » : { '<article>><tx achat>': at } — ce couple n'est plus proposé.
   'vrm_liaison_refus',
   'vrm_completer_sans',   // (19 nov.) « Je ne sais plus » de l'atelier Compléter (par article et par question)
+  'vrm_marge_mini',   // (29 nov., idees-29) SA marge de la calculette du prix mini (src/idees29/prixMiniCalcul.js) : son choix, sur tous ses appareils
   // (10 nov., lot BD) La NOTE PRIVÉE d'une paire ({ 'n:<N°>' | 'a:<id annonce>': { t, at } },
   // src/notePaire.js) — à lui seul, jamais envoyée à une plateforme. (lot BH) Les achats
   // hors plateforme masqués comme DOUBLE d'un autre (« Garder celle-ci », src/achatsDoubles.js).
@@ -36392,6 +36394,10 @@ function AppCoeur() {
               gesteVrm(tr('fd.mini.fait', { n: String(p.num || ''), prix: montant(n) }), [{ k: 'vinted_annonce_numeros', type: 'champs', id: String(id), apres: { min: v, minAt: new Date().toISOString() }, avant: { min: f.min, minAt: f.minAt } }], {},
                 () => { setTimeout(() => { emettreClesRelues(['vinted_annonce_numeros']); setFicheTick((t) => t + 1); setPrixTick((t) => t + 1); }, 700); }); },
           } : null;
+          // (29 nov., idees-29) LA CALCULETTE DU PRIX MINI : SES frais saisis sur la fiche de l'annonce (`coutsVente`, illisibles ⇒ pas
+          // connus) et SA marge ; le prix payé est celui de la fiche (lu, §2.5). Elle ne pose rien seule : SON toucher, par `editsFiche.mini`.
+          const calculMiniFiche = editsFiche && p && p.idFiche ? (() => { const f = (load('vinted_annonce_numeros', {}) || {})[String(p.idFiche)] || {}; const c = coutsVenteFiche(f);
+            return { fraisCents: c.valid ? c.cents : null, marge: load(CLE_MARGE_MINI, null), setMarge: (cle) => { save(CLE_MARGE_MINI, cle); setFicheTick((t) => t + 1); } }; })() : null;
           const pf = propFiche && p && propFiche.num === String(numF) ? propFiche : null;
           const relierFiche = p && pf ? { proposition: pf.prop, onRelier: (pr) => relierAchatFiche(pf, pr),
             onAutre: async () => {
@@ -36403,7 +36409,7 @@ function AppCoeur() {
           const lienF = p ? lienAchatDe(numF) : null;
           const achatRelieFiche = lienF ? { tx: lienF.tx, recu: recuFicheDispo && recuFicheDispo.tx === lienF.tx ? !recuFicheDispo.aucun : undefined, onRecu: ouvrirRecuFiche, onDelier: () => delierAchatFiche(lienF) } : null;
           return <FichePaire owner={AUTH.user?.id||''} p={p} etat={etat} histoNum={histoNum} num={numF} lecture={!numData} plus={plusFiche} forfait={forfaitF} sites={sitesFiche} sitesManques={sitesManquesFiche} sitesAutres={sitesAutresFiche} sitesPasLus={sitesPasLusFiche} sitesMontres={sitesMontresFiche}
-            onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} achatParNum={achatParNumFiche}
+            onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null })} taille={tailleFiche} photos={photosFiche} edits={editsFiche} calculMini={calculMiniFiche} achatParNum={achatParNumFiche}
             retraits={p && p.num ? <RetraitsFiche num={String(p.num)} lire={lireItemsLigne} charger={chargerCleRetraits}/> : null}
             siVendue={(prixC, achatC) => { const v = beneficeSiVendue(prixC / 100, achatC != null ? { buyPrice: String(achatC / 100) } : {}); return { ...v, raison: '' }; }} relier={relierFiche} achatRelie={achatRelieFiche} onFermer={fermer}
             onRepublier={(n)=>{ fermer(); setGsOpen(false); lancerActionRecherche({ id: 'republier-num', num: String(n) }); }} onRetour={depuis || ficheDeLoupe.current !== String(numF) ? fermer : ()=>{ fermer(); setGsQ(String((p && p.num) || numF)); setGsOpen(true); }}
