@@ -1865,7 +1865,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .env6 .ev6 small { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .carte[data-grand] .env6 .eo6 { font: 500 13px/18px var(--n-police); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .carte[data-grand] .et10-f[data-fav-vue="recap"][data-fav-etape="4"] > .et10, .carte[data-grand] .et10-f[data-fav-vue="recap"][data-fav-etape="4"] > .et10-n { display: none; }
-  .carte[data-grand] .c6-l { max-height: min(300px, 38vh); overflow-y: auto; overscroll-behavior: contain; margin: 12px 0 0; padding: 0; list-style: none; border: 1px solid var(--n-trait); border-radius: 12px; }
+  .carte[data-grand] .c6-l { max-height: min(300px, 38vh); overflow-y: auto; overscroll-behavior: contain; margin: 12px 0 14px; padding: 0; list-style: none; border: 1px solid var(--n-trait); border-radius: 12px; }
   .carte[data-grand] .c6-l li { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; }
   .carte[data-grand] .c6-l li + li { border-top: 1px solid var(--n-filet, var(--n-trait)); }
   .carte[data-grand] .c6-l li > :first-child { flex: none; width: 40px; height: 40px; border-radius: 8px; }
