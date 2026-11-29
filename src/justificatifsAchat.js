@@ -16,6 +16,7 @@
 //   · lecture seule : rien n'est écrit, nulle part.
 // ════════════════════════════════════════════════════════════════════════════
 import { indexRecusParTransaction } from '../api/_lib/recu-achat.js';
+import { moisParis } from './dateParis.js';
 
 const str = (v) => (v == null ? '' : String(v)).trim();
 const ESTIME_STATUT_ECHEC = /^failed$/i;
@@ -23,12 +24,7 @@ const ESTIME_STATUT_ECHEC = /^failed$/i;
 // 'AAAA-MM' du jour de l'achat, à l'heure de Paris (le mois d'un achat fait à 23 h 30 le 31 ne glisse pas au mois suivant).
 export function moisDe(dateIso) {
   const t = Date.parse(str(dateIso));
-  if (!Number.isFinite(t)) return '';
-  try {
-    const p = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).formatToParts(new Date(t));
-    const y = (p.find((x) => x.type === 'year') || {}).value, m = (p.find((x) => x.type === 'month') || {}).value;
-    return y && m ? `${y}-${m}` : '';
-  } catch (_) { return new Date(t).toISOString().slice(0, 7); }
+  return Number.isFinite(t) ? moisParis(t) || '' : '';
 }
 const MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 export const libelleMois = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(str(ym)); return m ? `${MOIS_FR[Number(m[2]) - 1]} ${m[1]}` : str(ym); };
