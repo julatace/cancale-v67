@@ -164,6 +164,7 @@ import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfi
 import { carteNumerosVc } from '../numerosVestiaire.js';
 import { CLE_VENTES_IMPORTEES } from '../importStock.js';
 import { fichesAPublier, texteAColler } from '../dupliquerFiche.js';
+import { ficheAPhoto, lireStudiosAvecPhoto, avecSansPhoto } from '../idees29/photosFiches.js';   // (29 nov., idees-29) « sans photo » dans Compléter
 // (29 nov., lot en-attente) les articles « En attente de publication » : lien, référence, marque, proposition.
 import { fichesOuvertes as fichesOuvertesEA, identiteEnAttente, candidatsEnAttente, decisionEnAttente, cibleAnnonce as cibleAnnonceEA, cibleVente as cibleVenteEA, estEnAttente as estEnAttenteEA, CLE_FICHES as CLE_FICHES_EA, CLE_REPONSES as CLE_REPONSES_EA, ORIGINE_EN_ATTENTE } from '../enAttente.js';
 import { poserAConfirmer as poserAConfirmerEA, poserReconnues as poserReconnuesEA } from '../enAttente/store.js';
@@ -17953,6 +17954,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [completerTick, setCompleterTick] = useState(0);
   const compteursCpl = React.useSyncExternalStore(abonnerCompteursCpl, lireCompteursCpl);
   useEffect(() => { if (!enCompleter || !accounts.length) return; if (listings.items === null && !listings.loading) loadListings(); if (!fillBuyAchats.items) chargerAchats(); if (achEmails === undefined) fetchEmailAchats().then(setAchEmails); /* eslint-disable-next-line */ }, [enCompleter, accounts.length]);
+  // (29 nov., idees-29) « SANS PHOTO » : les fiches « À publier » sans photo dans la fiche — leur studio relu en UNE requête projetée
+  // (src/idees29/photosFiches.js) ; pas lu ⇒ aucune carte photo (« pas su » ne vaut pas « sans »).
+  const [studiosPhoto, setStudiosPhoto] = useState(undefined);
+  const clesSansPhoto = (() => { if (!enCompleter) return ''; try { return fichesAPublier(load('vrm_fiches_neuves', {}) || {}, null, cleNum).filter((f) => !ficheAPhoto(f) && f.numero).map((f) => cleNum(f.numero)).sort().join(','); } catch (_) { return ''; } })();
+  useEffect(() => {
+    if (!enCompleter) return undefined;
+    let mort = false;
+    lireStudiosAvecPhoto({ url: SUPABASE_URL, entetes: () => sbAuth(), owner: AUTH.user?.id || '', cles: clesSansPhoto ? clesSansPhoto.split(',') : [] }).then((r) => { if (!mort) setStudiosPhoto(r); });
+    return () => { mort = true; };
+  }, [enCompleter, clesSansPhoto, completerTick]);
+  const photosCompleter = (a) => { if (a && a.numero) ouvrirAtelier('studio', { num: cleNum(a.numero) }); };
+  const verifierPhotosCompleter = async (a) => {
+    const k = a && a.numero ? cleNum(a.numero) : ''; if (!k) return null;
+    const r = await lireStudiosAvecPhoto({ url: SUPABASE_URL, entetes: () => sbAuth(), owner: AUTH.user?.id || '', cles: [k] });
+    if (!(r instanceof Set)) return null;
+    if (r.has(k)) { setStudiosPhoto((s0) => new Set([...(s0 instanceof Set ? s0 : []), k])); return 1; }
+    return 0;
+  };
   const entreesCompleter = useMemo(() => {
     if (!(enCompleter || only === 'journee' || only === 'annonces')) return undefined;
     const luA = Array.isArray(listings.items) && !listings.error, luV = Array.isArray(sales.items);
@@ -17966,11 +17985,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       ventes: fileVendus ? fileVendus.map((x) => ({ tx: String(x.o.transaction_id), idf: x.idf, uid: String((x.o._acc && x.o._acc.vinted_user_id) || ''), titre: x.o.title || '',
         prix: x.o.price && x.o.price.currency_code && x.o.price.currency_code !== 'EUR' ? null : (x.o.price && x.o.price.amount), photo: (x.cible && x.cible.photo) || '',
         taille: (x.cible && x.cible.taille) || '', numero: x.fiche && x.fiche.numero ? String(x.fiche.numero) : '', compte: accounts.length > 1 && x.o._acc ? accNameOf(x.o._acc) : '', ts: x.ts })) : null,
-      fichesNeuves: neuves, sansNumero: modeNum === 'moi' ? numerosADemander.map((it) => String(it.id)) : [], sans: completerSans,
+      fichesNeuves: avecSansPhoto(neuves, studiosPhoto, cleNum), sansNumero: modeNum === 'moi' ? numerosADemander.map((it) => String(it.id)) : [], sans: completerSans,
       virgule: extSait('offrespage') === 'ok', miniActif: offresAuto === true,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enCompleter, only, listings.items, listings.error, sales.items, sales.error, annSelectionnables, fileVendus, numeros, buyByNum, completerSans, numerosADemander, modeNum, offresAuto, completerTick]);
+  }, [enCompleter, only, listings.items, listings.error, sales.items, sales.error, annSelectionnables, fileVendus, numeros, buyByNum, completerSans, numerosADemander, modeNum, offresAuto, completerTick, studiosPhoto]);
   // Les compteurs par sorte (src/completer/porte.js) : la MÊME règle que la file, chargée à part (hors du démarrage).
   useEffect(() => {
     if (entreesCompleter === undefined || cache()) return undefined;
@@ -31467,7 +31486,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onRelier={relierCompleter} onAutreAchat={autreAchatCompleter} onNumero={numeroCompleter} numeroPropose={()=>String(nextNumero)}
           propositionDe={(a)=>propositionPrixAchat({ identite: { achat: a, par: 'lien' }, ventilationDe: ventilationDeTx, estLot: estLotPropose })} miniActif={offresAuto === true}
           arrivees={aNumeroterJournee.length ? { n: aNumeroterJournee.length, ouvrir: ()=>ouvrirAtelierArrivee(aNumeroterJournee) } : null}
-          vend={vendMots()} Photo={PhotoVinted} Icon={Icon} onFermer={onCompleterFermer}/> : null}
+          vend={vendMots()} Photo={PhotoVinted} Icon={Icon} onFermer={onCompleterFermer} onPhotos={photosCompleter} verifierPhotos={verifierPhotosCompleter}/> : null}
       {/* Modale : relier un achat (depuis Annonces) */}
       {pickerFor && createPortal(
         <ModaleAccessible onFermer={()=>setPickerFor(null)} data-relier-feuille data-relier-autre={pickerFor._autre ? String(pickerFor._autre) : undefined} onClick={()=>setPickerFor(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:18500,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
