@@ -13,6 +13,8 @@ require('./_porte-banc.cjs');
 //    L  une facture émise : « Dans la conversation » — « Copier et ouvrir la conversation » crée UN lien (la route), le message
 //       prêt porte le n° et le lien https ;
 //    G  Argent → Factures : couverture « N sur M ventes Pro », filtres, l'échec dit avec « Renvoyer » ;
+//    N  (lot 2) « En attente : tes ventes Vinted ne sont plus relues depuis le … » ; M le texte réglable (refus d'une
+//       variable inconnue, aperçu, 5 langues) et « Poster aussi le lien… » éteint tant que l'extension ne sait pas ;
 //    K  rien ne déborde ; cibles 44 au doigt ; aucune erreur d'app ; ≤ 1 bouton plein accent visible.
 //  `BANC_DIST=…` juge un autre build (le code d'avant : rouge attendu). `SHOTS=dossier` garde les captures (DSF 2).
 // ═════════════════════════════════════════════════════════════════════════════
@@ -59,7 +61,9 @@ const api = (journal) => (u, req) => {
   if (!/mode=facture-pro/.test(u)) return null;
   const corps = req.method() === 'POST' ? JSON.parse(req.postData() || '{}') : null;
   journal.push(corps || { get: true });
-  if (!corps) return { ok: true, coffre: true, boite: { etat: 'aucune' }, fournisseurs: {}, prochain: 43, vrm: { pret: true, manque: [], plafond: 50, aujourdhui: 0 }, auto: { at: null, pause: null, essais: [] } };
+  if (!corps) return { ok: true, coffre: true, boite: { etat: 'aucune' }, fournisseurs: {}, prochain: 43, vrm: { pret: true, manque: [], plafond: 50, aujourdhui: 0 }, auto: { at: null, pause: null, essais: [{ tx: '7700000001', issue: 'pas-prouvee', raison: 'acheteur pas prouvé', at: '2026-11-29T21:51:09.726Z' }, { tx: '7700000002', issue: 'pas-prouvee', raison: 'acheteur pas prouvé', at: '2026-11-29T21:51:09.726Z' }] },
+    // (29 nov., lot factures-acheteur-2) la liste des ventes Vinted plus relue depuis le 23 nov. (forme de la route `etat`)
+    ventesVinted: { comptes: 3, derniere: '2026-11-23T07:13:53.143Z' } };
   if (corps.action === 'liens-vues') return { ok: true, vues: {} };
   if (corps.action === 'lien') return { ok: true, lien: { url: 'https://vrm.center/f/' + 'a'.repeat(32) + '.mq3x9k0.' + 'b'.repeat(22), exp: '2027-02-27T10:00:00.000Z', at: new Date().toISOString() }, numero: 'FA-2026-0041' };
   return { ok: false };
@@ -174,6 +178,47 @@ const mesure = (pg) => pg.evaluate(() => {
         await choisir('toutes'); await o2.pg.waitForTimeout(300);
         await reg.scrollIntoViewIfNeeded();
         await o2.pg.screenshot({ path: path.join(SHOTS, `fa-factures-toutes-${nom}.png`) });
+      });
+      // (29 nov., lot factures-acheteur-2) N « En attente : tes ventes Vinted ne sont plus relues depuis le … » ; M le texte réglable.
+      await essaie('N', async () => {
+        const a = o2.pg.locator('[data-fp-attente-ventes]').first();
+        await a.waitFor({ timeout: 10000 });
+        const t = (await a.innerText()).replace(/\s+/g, ' ');
+        dit(await a.getAttribute('data-fp-attente-ventes') === '2' && /ne sont plus relues depuis le 23\/11\/2026/.test(t) && /2 factures attendent/.test(t) && /Mes ventes/.test(t),
+          'N1 « En attente : tes ventes Vinted ne sont plus relues depuis le 23/11/2026 », le nombre et le geste', t);
+        await a.scrollIntoViewIfNeeded();
+        await o2.pg.screenshot({ path: path.join(SHOTS, `fa-attente-${nom}.png`) });
+      });
+      await essaie('M', async () => {
+        const pg = o2.pg;
+        // « Ma facture » : le menu « … » de l'écran Factures, puis « Ma facture ».
+        const plus = pg.locator('[data-fac-plus]:visible');
+        if (await plus.count()) { await plus.first().click({ timeout: 8000 }); await pg.locator('[data-fac-menu-geste="fiche"]').first().click({ timeout: 8000 }); }
+        else { const b = pg.locator('button:visible', { hasText: /^\s*Ma facture\s*$/ }).first(); await b.scrollIntoViewIfNeeded(); await b.click({ timeout: 4000 }).catch(() => b.evaluate((x) => x.click())); }
+        const s = pg.locator('[data-fp-champ="messageConv"]').first();
+        await s.waitFor({ timeout: 15000 }); await s.scrollIntoViewIfNeeded();
+        const ecrits = [];
+        pg.on('request', (r) => { if (/rest\/v1\/app_data/.test(r.url()) && r.method() !== 'GET') ecrits.push(r.postData() || ''); });
+        const ta = s.locator('[data-fp-conv-texte]');
+        await ta.fill('Bonjour {client} : {lien}'); await pg.waitForTimeout(1800);
+        const refus = await s.locator('[data-fp-conv-refus]').getAttribute('data-fp-conv-refus').catch(() => null);
+        dit(refus === 'inconnue' && /\{client\} n’existe pas/.test(await s.innerText()) && !ecrits.some((x) => /\{client\}/.test(x)), 'M1 une variable inconnue : dite, JAMAIS enregistrée', { refus, ecrits: ecrits.length });
+        await ta.fill('Coucou {prenom}, ta facture {numero} ({montant}) : {lien}'); await pg.waitForTimeout(1800);
+        const ap = await s.locator('[data-fp-conv-apercu] pre').innerText().catch(() => '');
+        dit(/^Coucou Camille, ta facture FA-2026-0042 \(45,00 €\) : https:\/\/vrm\.center\/f\/exemple$/.test(ap) && ecrits.some((x) => /Coucou \{prenom\}/.test(x)), 'M2 un texte valide : aperçu rempli (exemple inventé) et enregistré', { ap, n: ecrits.length });
+        await pg.screenshot({ path: path.join(SHOTS, `fa-texte-${nom}.png`) });
+        await ta.fill(''); const de = s.locator('[data-fp-langue="de"]'); await de.click({ timeout: 4000 }).catch(() => de.evaluate((x) => x.click())); await pg.waitForTimeout(800);
+        const ap2 = await s.locator('[data-fp-conv-apercu] pre').innerText().catch(() => '');
+        dit(/^Hallo Camille, hier ist die Rechnung FA-2026-0042/.test(ap2), 'M3 vide = le texte proposé, dans la langue choisie (5 langues)', ap2);
+        const auto = s.locator('[data-fp-conv-auto]');
+        dit(await auto.getAttribute('data-fp-conv-cap') === 'pas-encore' && await auto.getAttribute('data-fp-conv-auto') === 'off' && await auto.locator('input[type="checkbox"]').isDisabled() && /ne sait pas encore le faire/.test(await auto.innerText()),
+          'M4 « Poster aussi le lien dans la conversation » : éteint, « Ton extension ne sait pas encore le faire », rien de promis');
+        const h = await s.locator('[data-fp-langue]').first().evaluate((x) => x.getBoundingClientRect().height);
+        dit(h >= 43.5, 'M5 les choix de langue : 44 px au doigt', h);
+        const m = await mesure(pg);
+        dit(m.deb <= 1, 'M6 rien ne déborde', m);
+        await s.scrollIntoViewIfNeeded();
+        await pg.screenshot({ path: path.join(SHOTS, `fa-texte-de-${nom}.png`) });
       });
       dit(!o2.erreurs.length, 'K5 aucune erreur d’app (Factures)', o2.erreurs.join(' | '));
       await o2.ctx.close();
