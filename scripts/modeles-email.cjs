@@ -27,17 +27,24 @@ const MODELES = [
     id: 'confirmation', onglet: 'Confirm signup', cle: 'confirmation',
     sujet: { fr: 'Confirme ton adresse e-mail VRM', en: 'Confirm your VRM email address' },
     lien: '{{ .ConfirmationURL }}',
+    // (29 nov., ext. 5.460) « Créer un compte » dans le panneau de l'extension passe par /otp `create_user:true` : Supabase
+    // envoie CE modèle (pas « Magic Link »). Sans {{ .Token }}, aucun code n'arrivait et le panneau attendait en vain.
+    code: '{{ .Token }}',
     fr: {
-      apercu: 'Un geste pour ouvrir ton espace VRM.',
+      apercu: 'Ton code VRM pour ouvrir ton espace.',
       titre: 'Confirme ton adresse e-mail',
-      texte: 'Ton compte VRM est presque prêt. Touche le bouton pour confirmer ton adresse et ouvrir ton espace.',
+      texte: 'Ton compte VRM est presque prêt. Tape ce code là où VRM te le demande (l’extension ou l’app) pour confirmer ton adresse.',
+      legende: 'Ton code VRM — valable 1 h, une seule fois',
+      ou: 'Ou touche le bouton pour confirmer sur cet appareil :',
       bouton: 'Confirmer mon adresse',
       pied: 'Tu reçois cet e-mail parce qu’un compte VRM vient d’être créé avec l’adresse {{ .Email }}. Si ce n’est pas toi, ignore-le : aucun compte ne sera activé.',
     },
     en: {
-      apercu: 'One tap to open your VRM workspace.',
+      apercu: 'Your VRM code to open your workspace.',
       titre: 'Confirm your email address',
-      texte: 'Your VRM account is almost ready. Tap the button to confirm your address and open your workspace.',
+      texte: 'Your VRM account is almost ready. Enter this code where VRM asks for it (the extension or the app) to confirm your address.',
+      legende: 'Your VRM code — valid for 1 hour, single use',
+      ou: 'Or tap the button to confirm on this device:',
       bouton: 'Confirm my address',
       pied: 'You’re receiving this email because a VRM account was just created with {{ .Email }}. If this wasn’t you, ignore it: no account will be activated.',
     },
@@ -156,9 +163,9 @@ const MODELES = [
 const AUTRES = {
   confirmation: {
     sujet: { es: 'Confirma tu correo de VRM', it: 'Conferma il tuo indirizzo e-mail VRM', de: 'Bestätige deine VRM-E-Mail-Adresse' },
-    es: { apercu: 'Un gesto para abrir tu espacio VRM.', titre: 'Confirma tu correo', texte: 'Tu cuenta VRM está casi lista. Pulsa el botón para confirmar tu dirección y abrir tu espacio.', bouton: 'Confirmar mi dirección', pied: 'Recibes este correo porque se acaba de crear una cuenta VRM con la dirección {{ .Email }}. Si no has sido tú, ignóralo: no se activará ninguna cuenta.' },
-    it: { apercu: 'Un gesto per aprire il tuo spazio VRM.', titre: 'Conferma il tuo indirizzo e-mail', texte: 'Il tuo account VRM è quasi pronto. Tocca il pulsante per confermare l’indirizzo e aprire il tuo spazio.', bouton: 'Conferma il mio indirizzo', pied: 'Ricevi questa e-mail perché è appena stato creato un account VRM con l’indirizzo {{ .Email }}. Se non sei stato tu, ignorala: nessun account sarà attivato.' },
-    de: { apercu: 'Ein Tipp, um deinen VRM-Bereich zu öffnen.', titre: 'Bestätige deine E-Mail-Adresse', texte: 'Dein VRM-Konto ist fast fertig. Tippe auf den Button, um deine Adresse zu bestätigen und deinen Bereich zu öffnen.', bouton: 'Meine Adresse bestätigen', pied: 'Du erhältst diese E-Mail, weil gerade ein VRM-Konto mit der Adresse {{ .Email }} erstellt wurde. Warst du das nicht, ignoriere sie: Es wird kein Konto aktiviert.' },
+    es: { apercu: 'Tu código de VRM para abrir tu espacio.', titre: 'Confirma tu correo', texte: 'Tu cuenta VRM está casi lista. Escribe este código donde VRM te lo pida (la extensión o la app) para confirmar tu dirección.', legende: 'Tu código de VRM — válido 1 h, un solo uso', ou: 'O pulsa el botón para confirmar en este dispositivo:', bouton: 'Confirmar mi dirección', pied: 'Recibes este correo porque se acaba de crear una cuenta VRM con la dirección {{ .Email }}. Si no has sido tú, ignóralo: no se activará ninguna cuenta.' },
+    it: { apercu: 'Il tuo codice VRM per aprire il tuo spazio.', titre: 'Conferma il tuo indirizzo e-mail', texte: 'Il tuo account VRM è quasi pronto. Inserisci questo codice dove VRM te lo chiede (l’estensione o l’app) per confermare l’indirizzo.', legende: 'Il tuo codice VRM — valido 1 ora, una sola volta', ou: 'Oppure tocca il pulsante per confermare su questo dispositivo:', bouton: 'Conferma il mio indirizzo', pied: 'Ricevi questa e-mail perché è appena stato creato un account VRM con l’indirizzo {{ .Email }}. Se non sei stato tu, ignorala: nessun account sarà attivato.' },
+    de: { apercu: 'Dein VRM-Code, um deinen Bereich zu öffnen.', titre: 'Bestätige deine E-Mail-Adresse', texte: 'Dein VRM-Konto ist fast fertig. Gib diesen Code dort ein, wo VRM danach fragt (Erweiterung oder App), um deine Adresse zu bestätigen.', legende: 'Dein VRM-Code — 1 Stunde gültig, nur einmal', ou: 'Oder tippe auf den Button, um auf diesem Gerät zu bestätigen:', bouton: 'Meine Adresse bestätigen', pied: 'Du erhältst diese E-Mail, weil gerade ein VRM-Konto mit der Adresse {{ .Email }} erstellt wurde. Warst du das nicht, ignoriere sie: Es wird kein Konto aktiviert.' },
   },
   invite: {
     sujet: { es: 'Te invitan a VRM', it: 'Sei invitato su VRM', de: 'Du bist zu VRM eingeladen' },
