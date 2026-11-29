@@ -332,6 +332,9 @@ async function releve(o, nom, W, th, tel) {
     const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-banc-bouton]' });
     const lire = () => pg.evaluate(() => { const o = {}; for (const e of document.querySelectorAll('[data-banc-bouton]')) { const f = (x) => { if (!x) return ''; const c = getComputedStyle(x), a = getComputedStyle(x, '::after'), b = getComputedStyle(x, '::before'); return [c.backgroundColor, c.backgroundImage, c.transform, c.filter, c.opacity, c.boxShadow, c.color, c.outlineStyle, a.opacity, a.backgroundColor, b.opacity, b.backgroundColor].join('|'); };
       o[e.getAttribute('data-banc-bouton')] = f(e) + '#' + f(e.firstElementChild) + '#' + f(e.firstElementChild && e.firstElementChild.firstElementChild); } return o; });
+    // Les transitions coupées le temps de la mesure : l'appui d'une rangée (::after, 120 ms) se lit sinon au début de sa
+    // transition, encore invisible.
+    await pg.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' }).catch(() => {});
     const repos = await lire();
     const sansRetour = [];
     for (const id of nodeIds.slice(0, 90)) {

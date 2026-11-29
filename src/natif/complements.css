@@ -298,7 +298,9 @@
   /* Les autres touchables mesurés sans appui visible : les cases chiffrées d'Aujourd'hui, la fiche (photo, prix, valeurs),
      le « ? » d'aide, les boutons de la barre d'un tableau, les lignes de Statistiques. */
   .n-cc:not([data-n-cc-seul]):active { background: var(--n-appui); }
-  .nf-photo:active img, .nf-prix:active, .nf-val-touche:active, .vrm-aide-bouton:active, .vrm-sv-annul-ligne:active { opacity: .6; }
+  .nf-photo:active, .nf-prix:active, .nf-val-touche:active, .vrm-aide-bouton:active, .vrm-sv-annul-ligne:active { opacity: .6; }
   .n-tt-bouton:active { filter: brightness(.9); }
+  /* « Actions — Choisir une action » de la fiche : 36 au doigt dans le sombre (jeton de hauteur du plein) ⇒ 44. */
+  @media (pointer: coarse) { .nf-choisir { min-height: var(--n-cible, 44px); } }
   @media (prefers-reduced-motion: no-preference) { :where(.vrm-main, .vrm-fs, [role="dialog"]) :where(button:not([class]), summary) { transition: opacity 80ms ease-out; } }
 }
