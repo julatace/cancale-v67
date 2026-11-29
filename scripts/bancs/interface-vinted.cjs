@@ -96,7 +96,7 @@ main{padding:16px;display:grid;gap:10px;max-width:720px}.cloche{position:absolut
     if (O.offreOuverte) { m.querySelector('[data-testid=make-offer-button]').click(); const i = document.querySelector('[role=dialog] input'); if (i) i.value = '55,00 €'; if (O.sansProposer) { const x = document.querySelector('[data-testid=offer-submit-button]'); if (x) x.remove(); } }
     const or = m.querySelector('#offre-recue');
     if (or) { const [acc, ref] = or.querySelectorAll('button');
-      acc.addEventListener('click', () => { note('accepter'); envoi('PUT', '/api/v2/transactions/' + (O.tx || '61000') + '/offer_requests/' + (O.oid || '71000') + '/accept', null).then((r) => { if (r.status === 200) or.remove(); }); });
+      acc.addEventListener('click', () => { note('accepter'); envoi('PUT', '/api/v2/transactions/' + (O.tx || '61000') + '/offer_requests/' + (O.oid || '71000') + '/accept', null).then((r) => { if (r.status === 200) { or.remove(); if (!O.acceptMuet) { const b = document.createElement('div'); b.className = 'bulle'; b.textContent = 'Offre acceptée'; fil.appendChild(b); } } }); });
       ref.addEventListener('click', () => { note('refuser'); envoi('PUT', '/api/v2/transactions/' + (O.tx || '61000') + '/offer_requests/' + (O.oid || '71000') + '/reject', null).then((r) => { if (r.status === 200) or.remove(); }); }); }
   }
   function annonce(id) {
@@ -260,6 +260,17 @@ async function banc() {
       const { R, J } = await lire(pg);
       dit(r.ok && r.autre === false && R.length === 1 && R[0].m === 'PUT' && R[0].u === '/api/v2/transactions/61130/offer_requests/71130/accept' && !J.some((x) => x.quoi === 'refuser'), 'I9 — « Accepter » de CETTE offre (identifiant), jamais « Refuser », une requête', JSON.stringify({ r, R }));
       await ctx.close(); }
+    // ── I9c (5.463, `accepteroffre`) : la page accepte, l'offre disparaît, mais RIEN ne montre « Offre acceptée » ⇒ `vu: false`
+    //    (jamais « fait ») ; avec la mention ⇒ `vu: true` (la preuve à l'écran).
+    { const { ctx, pg } = await ouvrir(b, '/inbox/5000132', { offreRecue: true, tx: '61132', oid: '71132', acceptMuet: true });
+      const r = await etape(pg, 'repondreOffre', { conv: '5000132', tx: '61132', oid: '71132', accepter: true, cle: 'a3' });
+      const { R } = await lire(pg);
+      dit(r.ok && r.vu === false && R.length === 1, 'I9c — acceptée sans « Offre acceptée » à l’écran ⇒ pas vue (jamais « fait »)', JSON.stringify({ r, R }));
+      await ctx.close(); }
+    { const { ctx, pg } = await ouvrir(b, '/inbox/5000133', { offreRecue: true, tx: '61133', oid: '71133' });
+      const r = await etape(pg, 'repondreOffre', { conv: '5000133', tx: '61133', oid: '71133', accepter: true, cle: 'a4' });
+      dit(r.ok && r.vu === true && r.vuPar === 'texte', 'I9d — « Offre acceptée » apparue dans la conversation ⇒ vue', JSON.stringify(r));
+      await ctx.close(); }
     { const { ctx, pg } = await ouvrir(b, '/inbox/5000131', { offreRecue: true, tx: '61131', oid: '71131' });
       const r = await etape(pg, 'repondreOffre', { conv: '5000131', tx: '61131', oid: '71131', accepter: false, cle: 'a2' });
       const { R, J } = await lire(pg);
@@ -297,6 +308,7 @@ const MUTATIONS = [
   ['captcha-aveugle', "if (r.width < 120 || r.height < 60) continue;", "continue;"],
   ['tout-dun-coup', "for (const ch of Array.from(String(texte))) {\n      v += ch; poser(v);", "for (const ch of [String(texte)]) {\n      v += ch; poser(v);"],
   ['accepter-refuser', "const re = accepter ? RE_ACCEPTER : RE_REFUSER, nom", "const re = RE_REFUSER, nom"],
+  ['accepte-bouton-seul', "!parNom(re, document, null, null).el && acceptees() > acceptAvant ? true : null", "!parNom(re, document, null, null).el ? true : null"],
   ['offre-annuler', "const s = parNom(RE_VALIDER_OFFRE, dl.el, /submit|confirm|send|offer/i, /cancel|close|annul/i, true);", "const s = { el: dl.el.querySelector('button') };"],
   ['supprimer-autre', "if (!new RegExp(`^/items/${String(d && d.id)}(?:-[^/]*)?/?$`).test(location.pathname)) return { ok: false, code: 'identite', chemin: location.pathname };", ""],
 ];
