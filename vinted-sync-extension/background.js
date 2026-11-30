@@ -9585,7 +9585,6 @@ function tickEmpreintes() {
 //   · sans cookie (`credentials: 'omit'`) ; aucune action, aucune écriture chez Vinted / Leboncoin / Vestiaire ;
 //   · lire-fusionner-réécrire : une lecture ratée de la ligne n'écrit RIEN (le N° lu reste en file).
 // <filigrane-regle> — COPIE de src/enAttente/filigrane.js (scripts/audit-marque-lue.cjs --recopie). Ne pas modifier ici.
-const FILIGRANE = (() => {
 // ══════════════════════════════════════════════════════════════════════════════
 //  LE FILIGRANE INVISIBLE D'UN ARTICLE EN ATTENTE (29 nov., lot en-attente)
 // ══════════════════════════════════════════════════════════════════════════════
@@ -9809,8 +9808,6 @@ function lireFiligraneImage(rgba, w, h) {
   }
   return dernier;
 }
-return { lireFiligraneImage };
-})();
 // </filigrane-regle>
 const MARQUES_MAX_OCTETS = 1500 * 1024;
 const MARQUES_PAR_ANNONCE = 3;
@@ -9934,7 +9931,7 @@ async function marqueDeBlob(blob) {
     const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(bmp, 0, 0, w, h);
     try { bmp.close && bmp.close(); } catch (_) {}
-    const r = FILIGRANE.lireFiligraneImage(x.getImageData(0, 0, w, h).data, w, h);
+    const r = lireFiligraneImage(x.getImageData(0, 0, w, h).data, w, h);
     return r && r.etat === 'lu' && /^\d{1,7}$/.test(String(r.numero || '')) ? String(r.numero) : '';
   } catch (_) { return null; }
 }

@@ -209,6 +209,6 @@ export default {
   "ea.prep.prendre": "Aufnehmen",
   "ea.prep.choisir": "Auswählen",
   "ea.prep.nPhotos": "{n} Foto(s) in diesem Ordner",
-  "ea.prep.pied": "Schreib diese Nr. auf den Karton. Mit diesen Fotos veröffentlichen: VRM erkennt die Anzeige von selbst.",
+  "ea.prep.pied": "Notiere diese Nr. am Artikel. Mit diesen Fotos veröffentlichen: VRM erkennt die Anzeige von selbst.",
   "ea.prep.plus": "Meine Fotos vorbereiten",
 };

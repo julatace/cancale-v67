@@ -209,6 +209,6 @@ export default {
   "ea.prep.prendre": "Prendre",
   "ea.prep.choisir": "Choisir",
   "ea.prep.nPhotos": "{n} photo(s) dans ce dossier",
-  "ea.prep.pied": "Écris ce N° sur le carton. Publie avec ces photos : VRM reconnaît l’annonce seul.",
+  "ea.prep.pied": "Note ce N° sur l’article. Publie avec ces photos : VRM reconnaît l’annonce seul.",
   "ea.prep.plus": "Préparer mes photos",
 };

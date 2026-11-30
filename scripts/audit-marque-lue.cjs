@@ -27,7 +27,7 @@ const REGLE = path.join(RACINE, 'src', 'enAttente', 'filigrane.js');
 const BLOC_RE = /\/\/ <filigrane-regle>[^\n]*\n([\s\S]*?)\/\/ <\/filigrane-regle>/;
 const ENTETE = '// <filigrane-regle> — COPIE de src/enAttente/filigrane.js (scripts/audit-marque-lue.cjs --recopie). Ne pas modifier ici.\n';
 const sansExport = (t) => t.replace(/^export /gm, '');
-const blocAttendu = () => ENTETE + 'const FILIGRANE = (() => {\n' + sansExport(fs.readFileSync(REGLE, 'utf8')).replace(/\s+$/, '') + '\nreturn { lireFiligraneImage };\n})();\n// </filigrane-regle>';
+const blocAttendu = () => ENTETE + sansExport(fs.readFileSync(REGLE, 'utf8')).replace(/\s+$/, '') + '\n// </filigrane-regle>';
 
 if (process.argv.includes('--recopie')) {
   const bg = fs.readFileSync(BG, 'utf8');

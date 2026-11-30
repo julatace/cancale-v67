@@ -252,9 +252,8 @@ dans VRM, même sur téléphone, comme ça on peut préparer les photos et prend
 Il autorise la modification de `vinted-sync-extension/` (partie Vinted comprise).
 
 ### 1. L'extension LIT la marque (le trou principal des PR 1-3) — `marquesUnTour` (background.js)
-- Le bloc `<filigrane-regle>` = `src/enAttente/filigrane.js` recopié TEL QUEL (sans `export`, enveloppé dans
-  `const FILIGRANE = (() => { … return { lireFiligraneImage }; })();` pour ne pas heurter les noms du fond) par
-  `node scripts/audit-marque-lue.cjs --recopie` ; l'audit (C1) refuse toute différence.
+- Le bloc `<filigrane-regle>` = `src/enAttente/filigrane.js` recopié TEL QUEL (sans `export` ; aucun de ses noms n'existait dans le
+  fond — vérifié) par `node scripts/audit-marque-lue.cjs --recopie` ; l'audit (C1) refuse toute différence.
 - Contexte choisi : le SERVICE WORKER, `createImageBitmap` + `OffscreenCanvas` à la taille de l'image (le même chemin que
   `empreinteDeBlob`, en service depuis la 5.358 : il marche en MV3 ; Orion le reçoit dans sa page de fond). Pas de document
   offscreen (aucun droit de plus).

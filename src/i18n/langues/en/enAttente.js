@@ -209,6 +209,6 @@ export default {
   "ea.prep.prendre": "Take",
   "ea.prep.choisir": "Choose",
   "ea.prep.nPhotos": "{n} photo(s) in this folder",
-  "ea.prep.pied": "Write this No. on the box. Post with these photos: VRM recognises the listing by itself.",
+  "ea.prep.pied": "Write this No. on the item. Post with these photos: VRM recognises the listing by itself.",
   "ea.prep.plus": "Prepare my photos",
 };
