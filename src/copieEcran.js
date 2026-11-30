@@ -392,6 +392,12 @@ export function lireIndexCopies(owner, ls = lsDe()) {
   if (!ls || !owner) return {};
   try { const j = JSON.parse(ls.getItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(owner))) || 'null'); return j && typeof j === 'object' && (MUT_COMPTE || j.owner === String(owner)) ? (j.ecrans || {}) : {}; } catch (_) { return {}; }
 }
+// (30 nov., bugs-iphone) L'index dit-il qu'une copie MONTRABLE de cet écran existe (même jour, même largeur à 2 px) ? Sert
+// à ne pas montrer un ancien instantané (autre mise en page) le temps que la copie soit relue d'IndexedDB.
+export function copieAnnoncee(owner, ecran, { maintenant = Date.now(), largeur = 0, ls = lsDe() } = {}) {
+  const e = lireIndexCopies(owner, ls)[ecran];
+  return !!(e && e.jour === jourIso(maintenant) && (!largeur || Math.abs(Number(e.largeur || 0) - largeur) <= 2));
+}
 function noterIndex(c, ls = lsDe()) {
   if (!ls) return;
   try {
