@@ -38,7 +38,7 @@
    posé dessus, le titre, deux lignes de texte au plus, l'origine en gris, un chevron. Aucune couleur : les jetons du natif
    (--n-*), les pastilles d'icône neutres (jamais de vert, de teal ni de violet), « Tout vu » en touche neutre.
    Mouvement : un fondu court des rangées (transform et opacité, ≤ 220 ms, 4 au plus décalées) ; mouvement réduit ⇒ rien. */
-.vrm-arr-entete { margin: -2px 0 14px; padding: 0 var(--n-marge, 16px); font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vrm-arr-entete { margin: -2px 0 14px; padding: 0 calc(var(--n-marge, 16px) + 4px); font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
 .vrm-arr-groupe { margin: 0 0 18px; }
 .vrm-arr-groupe-t { margin: 0; padding: 0 calc(var(--n-marge, 16px) + 4px) 6px; font: var(--n-t-legende); font-weight: 600; color: var(--n-encre-2); }
 .vrm-arr-liste { display: block; margin: 0 var(--n-marge, 16px); border-radius: 14px; overflow: hidden; background: var(--n-carte-2); }

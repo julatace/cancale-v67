@@ -426,7 +426,7 @@ function ARelier({ comptes, onRelier }) {
       </span>
       {seul ? <MotRelier/> : <span className="n-mail-arelier-chevron" aria-hidden="true">{Ic.chevron}</span>}
     </button>
-    {seul ? null : <Feuille ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('emails.arelier.feuille')} className="n-mail-feuille" attrs={{ 'data-v2-mail-arelier-feuille': String(n) }}>
+    {seul ? null : <Feuille ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('emails.arelier.feuille')} className="n-mail-arelier-feuille" attrs={{ 'data-v2-mail-arelier-feuille': String(n) }}>
       <Groupe pied={tr('emails.arelier.pourquoi')}>
         {comptes.map((c) => <button key={c.uid} type="button" className="n-mail-arelier-rangee" data-boite-a-relier-compte={c.uid} data-boite-relier-compte={c.uid} aria-label={decrit(c)}
           onClick={() => { setFeuille(false); onRelier(c.uid); }}>

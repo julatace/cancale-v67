@@ -11,7 +11,7 @@
    `all: revert-layer` renvoie les contrôles de l'écran à la couche `vrm-natif` (ce fichier, les composants natifs).
    Exceptions : les pièces d'avant gardées telles quelles (`.vrm-pv` : choix du compte, sa vérification ; `.vrm-boite` :
    l'ancienne scène quand l'adresse VRM n'est pas ouverte). */
-:is(.n-mail, .n-mail-feuille, .n-relier) :is(button, input, select, textarea, a):not(.vrm-pv *, .vrm-boite *, .n-mail-reglages-corps *) {
+:is(.n-mail, .n-mail-feuille, .n-mail-arelier-feuille, .n-relier) :is(button, input, select, textarea, a):not(.vrm-pv *, .vrm-boite *, .n-mail-reglages-corps *) {
   all: revert-layer;
 }
 #vrm-contenu .n-mail-cherche input { background: transparent !important; box-shadow: none !important; }
@@ -44,7 +44,8 @@
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .n-mail-arelier:active, .n-mail-arelier-rangee:active { box-shadow: inset 0 0 0 999px var(--n-appui); }
   .n-mail-arelier-rangee { border-radius: 0; background: transparent; padding-inline: 16px 14px; }
-  .n-mail-arelier-rangee + .n-mail-arelier-rangee { box-shadow: inset 0 .5px 0 var(--n-trait); }
+  .n-mail-arelier-rangee { position: relative; }
+  .n-mail-arelier-rangee + .n-mail-arelier-rangee::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--n-trait); transform: scaleY(.5); transform-origin: top; pointer-events: none; }
   .n-mail-arelier-ic { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--n-carte-2); color: var(--n-encre-2); }
   .n-mail-arelier-point { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--n-ambre); box-shadow: 0 0 0 2px var(--n-carte-2); }
   .n-mail-arelier-qui { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
