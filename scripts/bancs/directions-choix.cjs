@@ -74,6 +74,9 @@ async function ouvrir(nav, { W, sombre, dir, url, b }) {
           if (c) { if (tactile) await o.pg.touchscreen.tap(c.x, c.y); else await o.pg.mouse.click(c.x, c.y); await o.pg.waitForSelector('[data-fiche-paire]', { timeout: 8000 }).catch(() => {}); await o.pg.waitForTimeout(1500); }
           dit(!!(await o.pg.$('[data-fiche-paire]')), `${cle} : la fiche de la paire est ouverte`);
         }
+        // les photos À L'ÉCRAN chargées (une planche de design sans ses photos ne montre rien)
+        await o.pg.waitForFunction(() => [...document.images].filter((i) => { const r = i.getBoundingClientRect(); return r.width > 20 && r.bottom > 0 && r.top < innerHeight; }).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => {});
+        await o.pg.waitForTimeout(600);
         await o.pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast, .n-toast')) t.remove(); });
         const m = await o.pg.evaluate(MESURE);
         if (dir === 'actuel') dit(!m.direction, `A ${cle} : sans choix, aucune direction posée`, m.direction);
