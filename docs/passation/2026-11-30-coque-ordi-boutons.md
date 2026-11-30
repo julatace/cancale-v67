@@ -44,7 +44,14 @@ Sa capture (Safari, fenêtre ≈ 1000 × 650) : en tête le logo + « DAVID FOUR
   nav → compte → outils · O6 aucun débordement, aucune erreur) : **rouge sur origin/main 8517f41** (O1, O2, O3, O5 ;
   O4 à 1000 × 650), vert après ; mutations `nom`, `diode`, `mot`, `hauteur` rouges.
 - Écrans montés (§4.11) : la coque ne change pas d'écran ; `grep -c "tab==="` identique avant / après.
-- Voir le compte rendu de la PR pour les audits et bancs relancés.
+- Relancés après la fusion d'origin/main (le « + » Préparer mes photos reste dans la tête, 36 px en fenêtre basse) :
+  `npm run build` ✅ · `audit-boutons`, `audit-icones`, `audit-style-vintex`, `audit-traduction`, `audit-quoi-de-neuf`,
+  `audit-vocabulaire-article` ✅ · `accessibilite` 1512 et 390 ✅ · `accessibilite-clavier` ✅ · `largeur-ordi`,
+  `rendus-coque`, `iphone-reprise` ✅ · `budget-vitesse` 112/112 ✅ · `coque-ordi` 54/54 ✅ (34 rouges sur 8517f41) ·
+  `node --test scripts/tests/*.test.mjs` 596 ✅ · `scripts/tests/*.py` ✅.
+- Rouges qui ne viennent PAS de ce lot (mêmes rouges sur origin/main 8517f41, servi par `BANC_DIST`) : `onglets-menu`
+  36 rouges (O2/O9 : la tête du téléphone porte le scanner depuis le 24 nov., le banc attend encore l'ancienne tête) ;
+  `natif-coque` K8b au téléphone (pire tâche de style 69–85 ms > 50, ~1 920 éléments, machine partagée chargée).
 
 ## Idées pour la suite (à décider par Julien)
 1. **« Chercher ⌘K » en tête de la barre** : un champ-bouton sous le logo, la recherche globale visible sur TOUS les écrans
