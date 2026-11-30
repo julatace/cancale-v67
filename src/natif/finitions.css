@@ -159,3 +159,5 @@
 }
 /* ── l'interrupteur allumé : la perle (la nuit) porte un pouce graphite, sinon il disparaît ── */
 :root:root[data-theme="dark"] .n-interrupteur:checked::after { background: var(--n-sur-plein); }
+/* ── le rond « + » de la barre du bas et de la barre latérale (marque-lue) : la perle (la nuit) ou le graphite (le jour) ── */
+:root:root .n-onglet-plus-disque, :root:root .n-laterale-plus { background: var(--n-plein-fond); color: var(--n-sur-plein); box-shadow: var(--n-plein-ombre); }
