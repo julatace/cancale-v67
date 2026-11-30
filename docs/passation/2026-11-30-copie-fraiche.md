@@ -87,7 +87,7 @@ le 3e (« onglet-achats » 5,8 s) est le défilement de 900 px que le banc fait 
 
 | contrôle | résultat |
 |---|---|
-| `apparition-fluide` A4 (NOUVEAU : `complet`, `SEUIL_COMPLET_CHAUD` 2 000 ms sur `chaud-journee`) | branche vert (1 585 ms) ; **main rouge** (8 264 ms ; 4 à 7 s sur les 16 passes) |
+| `apparition-fluide` A4 (NOUVEAU : `complet`, sur `chaud-journee` : ≤ `SEUIL_COMPLET_CHAUD` 2 000 ms après la navigation ET ≤ 500 ms après la première image — ce second jalon ne dépend pas de la charge) | branche vert (1 585 ms) ; **main rouge** (8 264 ms ; 4 à 7 s sur les 16 passes) |
 | `copie-ecran` (NOUVEAU D : D1 copie de Ma journée rangée page ouverte, D1' montants `<bdi>` gardés, D2 toucher ⇒ « Relecture en cours », AUCUNE écriture, D3 version d'un autre build masquée, place gardée) | branche **29/29** ; main **3 rouges** (D1', D2, D3). D1 passe aussi sur main dans CE banc (processeur non freiné : Ma journée n'y est pas retenue) — la preuve de D1 est A4 |
 | `scripts/tests/copie-ecran.test.mjs` (7 « un chiffre changé au milieu est réécrit », 8 « build reconnu ») | 17/17 ; contre le `copieEcran.js` de main : **2 rouges** |
 | `ecran-immobile` (390, ×4, 8 écrans, `SEUIL_BOUGES=9 SEUIL_CLS=0.01`) | branche **2 bouges** (Colis, les mêmes que main), CLS max 0,005 ; Ma journée : copie vue à 884 ms, 0 bouge, aucun squelette revenu (main : 1) ; les squelettes revenus de paires, colis, stock sont ceux de main |
