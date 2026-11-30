@@ -131,15 +131,17 @@ async function page(b, largeur, sombre) {
     if (await verif.count()) { await verif.click().catch(() => {}); await pg.waitForTimeout(600); }
     dit(envois.filter((x) => x.action === 'pubverify').length === avant, `${nom} · « Vérifier » avec une valeur hors liste : RIEN envoyé à eBay`);
     // §7 : une phrase courte visible (« Tu ne paies jamais le port. »), le détail sous « Pourquoi ? » — on l'ouvre, comme lui.
-    await pg.evaluate(() => { const d = document.querySelector('[data-ebay-livraison-publication]'); const det = d && d.closest('details'); if (det) det.open = true; });
-    await pg.waitForTimeout(200);
-    const liv = await pg.$('[data-ebay-livraison-publication]');
+    const ete = await pg.$('details[data-pourquoi]:has([data-ebay-livraison-publication]) > summary');
+    if (ete) { await ete.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await ete.click().catch(() => {}); }
+    const liv = await pg.waitForSelector('[data-pourquoi-feuille] [data-ebay-livraison-publication]', { timeout: 8000 }).catch(() => null);
     const livT = liv ? await liv.innerText() : '';
     dit(!!liv && (await liv.isVisible()) && /L'acheteur paie le port à eBay/.test(livT) && !/gratuit/i.test(livT), `${nom} · livraison : l'acheteur paie le port à eBay, jamais « gratuit »`, livT);
+    const visibleCourt = await pg.evaluate(() => { const d = [...document.querySelectorAll('.vrm-aide')].find((x) => /Tu ne paies jamais le port/.test(x.textContent)); return !!d; });
+    dit(visibleCourt, `${nom} · la phrase courte « Tu ne paies jamais le port. » reste posée (hors repli)`);
+    if (liv) { await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `livraison-${nom}.png`) }); await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); }
     const bloc = await pg.$('[data-ebay-aspect="requis"]');
     if (bloc) { await bloc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(200); }
     await pg.screenshot({ path: path.join(SHOTS, `formulaire-${nom}.png`), fullPage: false });
-    if (liv) { await liv.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(200); await pg.screenshot({ path: path.join(SHOTS, `livraison-${nom}.png`) }); }
     dit(errs.length === 0, `${nom} · aucune erreur d'app`, errs.slice(0, 1).join(''));
     await pg.close();
   }

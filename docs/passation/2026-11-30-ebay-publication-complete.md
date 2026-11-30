@@ -43,7 +43,8 @@ la publication, la livraison, le retrait d'eBay quand l'article est vendu ailleu
 ### 2. Livraison — sa règle §2.8
 Son compte est en livraison **gérée par eBay** : l'acheteur paie le port à eBay, eBay fournit le bordereau prépayé.
 Donc VRM **ne pose aucun montant** (« on doit mettre un montant de livraison » : non, eBay le calcule d'après le colis) :
-- À la publication (bloc « Prix & livraison » et confirmation « Publier ») : `livraisonPublication`
+- À la publication (bloc « Prix & livraison » — visible : « Tu ne paies jamais le port. », le détail sous « Pourquoi ? »,
+  §7 / `audit-textes-courts` — et confirmation « Publier ») : `livraisonPublication`
   (`api/_lib/ebay-livraison.js`) — « L'acheteur paie le port à eBay, d'après ton colis : 1200 g, 35 × 24 × 13 cm. »
   (ou « d'après le colis réglé chez eBay » si le colis est éteint). Jamais « gratuit », jamais un montant inventé.
   « Pourquoi ? » : **« L'acheteur paie le port à eBay ; eBay te donne le bordereau prépayé ; VRM te l'imprime. »**
@@ -87,10 +88,10 @@ remise en vente) ; la règle existante reste : « Remettre en vente » (eBay →
 - **Sur `origin/main`** (arbre `git archive`, audit copié dedans) : **12 rouges**.
 - **Mutations** (chacune rouge) : `hors-liste` 4, `coupee` 2, `gratuite` 2, `identite` 1, `preuve` 2, `sku` 1,
   `apres` 1, `eteint` 2, `ordre` 1, `echec` 6.
-- Banc `scripts/bancs/ebay-publication-complete.cjs` (vrai `dist/`, 390 tactile et 1512, clair et sombre : **24 verts**) :
+- Banc `scripts/bancs/ebay-publication-complete.cjs` (vrai `dist/`, 390 tactile et 1512, clair et sombre : **28 verts**) :
   chemin de Julien (Annonces → filtre eBay → « Écran eBay »), catégorie « T-shirts » (2 obligatoires + 2 conseillées
-  visibles, « Matière » sous « Plus »), « noir » hors liste ⇒ phrase sous le champ et AUCUN `pubverify` envoyé, ligne
-  de livraison VISIBLE au téléphone (elle était dans `.vrm-aide`, cachée à 390 — corrigé), « retirée d'eBay ✓ » et
+  visibles, « Matière » sous « Plus »), « noir » hors liste ⇒ phrase sous le champ et AUCUN `pubverify` envoyé, « Tu ne
+  paies jamais le port. » posée, la ligne de livraison et la phrase de Julien dans la feuille « Pourquoi ? », « retirée d'eBay ✓ » et
   l'échec avec son geste. Captures regardées. ⚠️ Le banc `ebay-form.cjs` d'avant est rouge sur `main` aussi (il
   attend `?tab=annonces&site=ebay`, que la coque ne fige plus sur eBay depuis le 20 nov.) : hors de ce lot.
 - Audits verts : tous les `audit-*ebay*` (27), identite, vocabulaire-article, garde-prix, coherence, fonctions-api (12),
