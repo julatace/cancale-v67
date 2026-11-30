@@ -950,6 +950,7 @@
       convsVuesLbc.add(conv);
       derniereConvLbc.conv = conv; derniereConvLbc.at = Date.now();
       for (const o of offres) offresVuesLbc.set(o.id, conv);
+      derniereConvLbc.offres = offres.map((o) => ({ id: o.id, at: o.at, deMoi: o.deMoi, c: o.c, s: o.s }));
       // 5.466 (`lbcaccepteroffre`) : les offres de CE fil, telles que la page vient de les charger (n°, montant, statut, de qui) —
       //    lbc-ecrire.js les relit avant de toucher « Accepter » (CETTE offre, ce montant, encore en attente).
       versRelais({ kind: 'lbcconvvue', conv, moi, at: derniereConvLbc.at, offres: offres.map((o) => ({ id: o.id, at: o.at, deMoi: o.deMoi, c: o.c, s: o.s })) });   // 5.416 : canal privé, pour lbc-ecrire.js
@@ -1368,6 +1369,6 @@
     if (!d || d.__tag !== 'CANCALE_LBC_ORDRE' || d.kind !== 'etat') return;
     const jeton = String(d.jeton || '');
     if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
-    versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at });
+    versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at, offres: derniereConvLbc.offres || [] });   // 5.466 : + les offres du fil chargé
   }); } catch (_) {}
 })();

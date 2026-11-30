@@ -400,7 +400,7 @@ function offreLbcTranchee(offres) {
       if (String(msg.compte || '') !== et.moi) return arret('autre-compte');
       let tout = null;
       try { tout = (await chrome.storage.local.get(CLE_UI))[CLE_UI] || {}; } catch (_) { return arret('stockage'); }
-      const ui = tout[quoi];
+      const ui = tout[quoi === 'offre' ? (msg.verbe === 'refuser' ? 'offre-refuser' : 'offre-accepter') : quoi];   // 5.466 : le bouton appris de CE sens
       if (!ui) return arret('pas-appris');
       const moiOk = (g) => g.moi === et.moi;
 
@@ -464,8 +464,10 @@ function offreLbcTranchee(offres) {
         if (!Array.isArray(ui.etapes) || !ui.etapes.length) return arret('pas-appris');
         if (!String(location.pathname + location.search).split(/[/?=&]/).includes(conv)) return arret('pas-ouverte');
         let co = null;
-        for (let i = 0; i < 20; i++) { co = await pont().etat(); if (co && co.conv === conv && convVue.conv === conv) break; await attendre(500); }
-        if (!co || co.conv !== conv || convVue.conv !== conv) return arret(co && co.conv && co.conv !== conv ? 'autre-conversation' : 'conversation-pas-chargee');
+        for (let i = 0; i < 20; i++) { co = await pont().etat(); if (co && co.conv === conv) break; await attendre(500); }
+        if (!co || co.conv !== conv) return arret(co && co.conv ? 'autre-conversation' : 'conversation-pas-chargee');
+        // Les offres du fil, telles que la PAGE les a chargées (l'état lu à l'instant ; plus récent : ce qui a été dit depuis).
+        if (convVue.conv !== conv || Number(co.convAt) > Number(convVue.at)) convVue = { conv, moi: co.moi, at: Number(co.convAt) || Date.now(), offres: Array.isArray(co.offres) ? co.offres : [] };
         const ici = convVue.offres.find((o) => o && String(o.id) === offre);
         if (!ici) return arret('offre-absente');
         const att = offreLbcEnAttente(convVue.offres);
