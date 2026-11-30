@@ -148,7 +148,12 @@ function useTitreReduit(refBarre, refTitre) {
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(demander) : null;
     if (ro) ro.observe(refBarre.current);
     const t = setInterval(demander, 1500);   // l'écran change d'onglet sans défiler : relu, sans coût (une lecture)
-    return () => { if (image) cancelAnimationFrame(image); clearInterval(t); document.removeEventListener('scroll', demander, true); window.removeEventListener('resize', demander); if (ro) ro.disconnect(); };
+    // (30 nov., apparition fluide — 2e vidéo de Julien, Argent : le petit titre restait dans la barre À CÔTÉ du grand titre
+    // pendant le changement d'onglet) L'écran qui change (`.vrm-main[data-ecran]`) est relu AVANT la peinture (l'observateur
+    // passe entre l'écriture de React et l'image), pas à la prochaine seconde et demie.
+    let mo = null;
+    try { const m = refBarre.current.closest('.vrm-main') || document.querySelector('.vrm-main'); if (m && typeof MutationObserver !== 'undefined') { mo = new MutationObserver(() => { if (image) { cancelAnimationFrame(image); image = 0; } verifier(); }); mo.observe(m, { attributes: true, attributeFilter: ['data-ecran'] }); } } catch (_) {}
+    return () => { if (mo) mo.disconnect(); if (image) cancelAnimationFrame(image); clearInterval(t); document.removeEventListener('scroll', demander, true); window.removeEventListener('resize', demander); if (ro) ro.disconnect(); };
   }, [refBarre, refTitre]);
 }
 
