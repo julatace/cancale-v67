@@ -99,7 +99,10 @@ async function ouvrir(nav, { b, largeur = 390, sombre = false }) {
   return { ctx, pg, etat };
 }
 const CARTE = '[data-moderation]';
-const attendre = (pg, ms = 25000) => pg.locator(CARTE).first().waitFor({ timeout: ms }).then(() => true).catch(() => false);
+// (30 nov., décision de Julien « ok fais tout ») La carte vit dans la feuille « N choses à régler » d'Aujourd'hui : présente
+// (attachée) d'abord, puis la feuille touchée, puis la carte VUE — la règle jugée est la même (scripts/bancs/_alertes-journee.cjs).
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');
+const attendre = async (pg, ms = 25000) => { const ok = await pg.locator(CARTE).first().waitFor({ state: 'attached', timeout: ms }).then(() => true).catch(() => false); if (!ok) return false; await ouvrirAlertesJournee(pg); return pg.locator(CARTE).first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false); };
 // L'écran tel qu'il s'ouvre, puis la carte entière (élément).
 const capture = async (pg, nom, cible = CARTE) => { if (cible === CARTE) await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {}); await pg.screenshot({ path: path.join(CAPTURES, `moderation-carte-${nom}.png`) }).catch(() => {}); await pg.locator(cible).first().screenshot({ path: path.join(CAPTURES, `moderation-carte-${nom}-${cible === CARTE ? 'carte' : 'feuille'}.png`) }).catch(() => {}); };
 
