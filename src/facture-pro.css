@@ -286,3 +286,7 @@ li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--
 .vrm-fa-pro { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 700;
   letter-spacing: .02em; background: var(--n-encre); color: var(--n-fond); flex: none; }
 .vrm-fil-facture { padding: 8px 12px 0; }
+.vrm-fa-raisons > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.vrm-fa-raisons > li > .n-pourquoi { margin: 0 0 0 auto; padding: 0; }
+.vrm-fa-raisons > li > .n-pourquoi[open] { flex-basis: 100%; margin-left: 0; }
+.vrm-fa-raisons > li { padding: 2px 4px 2px 12px; align-items: center; }

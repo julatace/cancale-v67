@@ -1163,7 +1163,7 @@ function commandesDeCoque(ventes) {
     if (!o || o.transaction_id == null) continue;
     const k = String(o.transaction_id);
     if (!m.has(k)) m.set(k, []);
-    m.get(k).push({ transaction_id: k, date: o.date || null, price: o.price || null, status: o.status || '', uid: String((o._acc && o._acc.vinted_user_id) || o._uid || ''), title: o.title || '', compte: (o._acc && o._acc.login) || '', conv: o.conversation_id != null ? String(o.conversation_id) : '' });
+    m.get(k).push({ transaction_id: k, date: o.date || null, price: o.price || null, status: o.status || '', uid: String((o._acc && o._acc.vinted_user_id) || o._uid || ''), title: o.title || '', compte: (o._acc && o._acc.login) || '', conv: o.conversation_id != null ? String(o.conversation_id) : '', photo: typeof o.photo === 'string' ? o.photo : (o.photo && o.photo.url) || '' });
   }
   return m;
 }
@@ -1305,10 +1305,10 @@ export function FacturesAEnvoyer({ deps }) {
         {liste.map((it) => {
           const m = mailDe(it.tx); const ts = transDe(it.tx);
           const cs = (commandesParTx && commandesParTx.get(String(it.tx))) || [];
-          const centimes = it.preuve && it.preuve.centimes != null ? it.preuve.centimes : centimesPrix(m && m.prix);
+          const centimes = it.preuve && it.preuve.centimes != null ? it.preuve.centimes : (centimesPrix(m && m.prix) ?? centimesPrix(cs[0] && cs[0].price && typeof cs[0].price === 'object' ? cs[0].price.amount : cs[0] && cs[0].price));
           const item = (ts.find((x) => x.item) || {}).item || '';
           const num = item && deps.numeroDeItem ? deps.numeroDeItem(item) : '';
-          const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (ts.find((x) => x.photo) || {}).photo || '';
+          const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (ts.find((x) => x.photo) || {}).photo || (cs[0] && cs[0].photo) || '';
           const puce = PUCE_ETAT[it.etat === 'a-envoyer' && it.emise ? 'emise' : it.etat] || 'autre';
           const action = it.etat === 'a-envoyer' ? { cle: 'envoyer', t: tr('fa.ligne.envoyer') }
             : it.etat === 'pas-prouvee' ? { cle: 'pourquoi', t: tr('fa.ligne.pourquoi') }

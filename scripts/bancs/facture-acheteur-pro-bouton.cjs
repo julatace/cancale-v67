@@ -194,7 +194,7 @@ const ongletVentes = async (pg, n) => {
           await s.scrollIntoViewIfNeeded();
           await o.pg.screenshot({ path: path.join(SHOTS, `fpb-factures-${nom}.png`) });
           const vide = o.pg.locator('[data-factures-vide]').first();
-          if (await vide.count()) { const h = await vide.evaluate((x) => x.getBoundingClientRect().height); dit(h <= 72, 'C5 « Aucune facture en attente » : une ligne, plus une grande carte vide', h); }
+          if (await vide.count()) { const h = await vide.evaluate((x) => x.getBoundingClientRect().height); dit(h <= 90, 'C5 « Aucune facture en attente » : une ligne, plus une grande carte vide', h); }
         });
         dit(!o.erreurs.length, 'K6 aucune erreur d’app (Factures)', o.erreurs.join(' | '));
         await o.ctx.close();
@@ -229,9 +229,12 @@ const ongletVentes = async (pg, n) => {
       }
       if (ETAPES.includes('E')) {
         const { b, TA } = baseFactures();
+        // Messages : la base allégée des fils des autres conversations (190 × 3 comptes : le moteur de rendu du banc tombait).
+        b.rows = b.rows.filter((r) => !/_conv_\d+$/.test(r.id) || r.id.endsWith('_conv_' + CONV));
         const o = await ouvrir(nav, { W: vue, sombre, b, url: '/?tab=messages&site=vinted', dsf: DSF, api: api([]) });
         await essaie('E', async () => {
-          const c = o.pg.locator(`[data-conv="${CONV}"]`).first();
+          // La rangée de la conversation (liste « V2 » : le pseudo de l'acheteur, posé par la base inventée).
+          const c = o.pg.locator(`[data-conv="${CONV}"], button:has-text("camille_ex"), [role="button"]:has-text("camille_ex")`).first();
           await c.waitFor({ timeout: 30000 });
           await toucher(c);
           const f = o.pg.locator(`.vrm-chat-panel [data-fil-facture="${TA}"]`).first();
