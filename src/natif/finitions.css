@@ -164,3 +164,7 @@
 :root:root[data-theme="dark"] .n-interrupteur:checked::after { background: var(--n-sur-plein); }
 /* ── le rond « + » de la barre du bas et de la barre latérale (marque-lue) : la perle (la nuit) ou le graphite (le jour) ── */
 :root:root .n-onglet-plus-disque, :root:root .n-laterale-plus { background: var(--n-plein-fond); color: var(--n-sur-plein); box-shadow: var(--n-plein-ombre); }
+/* le lien du héros sur une ligne garde une cible de 44 px au doigt (17 px de texte + 2 × 14) */
+:root:root .n-heros-trio-porte::after { inset: -14px -4px; }
+/* les choix « 7 j · 30 j · Mois » du héros : 44 px de large au moins (cible au doigt) */
+:root:root:is(#vrm-contenu, html) .n-heros-action .n-segmente-choix { min-width: 44px; }
