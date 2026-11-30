@@ -50,7 +50,7 @@ if (process.argv.includes('--prouve')) {
     ['Statistiques : CA des autres sites au jour de l’appareil', 'src/caAutresParJour.js', 'const jourLocal = (t) => jourVente(t);', "const jourLocal = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };"],
     ['widget : mois UTC de la photo', 'api/_lib/mois-widget.js', "if (/^\\d{4}-\\d{2}$/.test(String(snap.ym || ''))) return String(snap.ym);", "return snap.updatedAt ? String(snap.updatedAt).slice(0, 7) : null;"],
     ['bilan du mois serveur : bornes à minuit UTC', 'api/_lib/bilan-mois.js', 'const r = beneficeDesJours(pub.jours, new Date(y, m - 1, 1), new Date(y, m, 1));', 'const r = beneficeDesJours(pub.jours, new Date(Date.UTC(y, m - 1, 1)), new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1)));'],
-    ['en cours Leboncoin : la finalisée aussi', 'src/ecrans/Comptabilite.jsx', "if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v) || lbcFinalisee(v)) continue;", "if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v)) continue;"],
+    ['en cours Leboncoin : l’annulée aussi', 'src/ecrans/Comptabilite.jsx', "if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v) || lbcFinalisee(v)) continue;", "if (!v || v.isSeller !== true || !v.txId || lbcFinalisee(v)) continue;"],
   ];
   process.exit(prouver(__filename, MUT, R) ? 0 : 1);
 }
@@ -77,6 +77,7 @@ const VINTED = [
 const LBC = [
   { isSeller: true, txId: 'L1', price: 3500, dateVente: '2026-12-01T08:00:00Z', parcelStatus: 'in_transit', _num: '40' },   // en cours
   { isSeller: true, txId: 'L2', price: 2500, parcelColor: 'finished', _num: '' },                                          // finalisée, datée À LA MAIN
+  { isSeller: true, txId: 'L3', price: 4000, dateVente: '2026-12-01T07:45:00Z', stepStatus: 'cancelled', _num: '40' },     // annulée : nulle part
 ];
 const DATES_LBC = { L2: '2026-11-30' };
 const EBAY = [
