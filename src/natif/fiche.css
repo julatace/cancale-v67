@@ -98,6 +98,9 @@
   .nf-actions[data-nf-un] .nf-choisir-long { display: inline; }
   .nf-actions[data-nf-un] .nf-choisir-court { display: none; }
   .nf-actions .n-bouton { width: 100%; }
+  /* (30 nov., style A) un plein au libellé long (« Choisir l’achat ou saisir le prix ») prend toute la rangée : jamais coupé sur deux lignes. */
+  .nf-actions[data-nf-long] { grid-template-columns: minmax(0, 1fr); }
+  .nf-actions[data-nf-long] .n-bouton { white-space: nowrap; }
   .nf-choisir {
     appearance: none; -webkit-appearance: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
     width: 100%; min-height: var(--n-h-plein); margin: 0; padding: 0 14px; border: 0; border-radius: var(--n-r-plein); background: var(--n-carte); box-shadow: inset 0 0 0 .5px var(--n-trait);
@@ -211,6 +214,7 @@
     .nf[data-nf-ordi] .nf-titre { font: var(--n-t-grand); letter-spacing: -.5px; }
     .nf[data-nf-ordi] .nf-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-left: 0; padding-right: 0; }
     .nf[data-nf-ordi] .nf-actions[data-nf-un] { grid-template-columns: minmax(0, 1fr); max-width: 50%; }
+    .nf[data-nf-ordi] .nf-actions[data-nf-long] { grid-template-columns: minmax(0, 1fr); }
     .nf[data-nf-ordi] .nf-choisir-long { display: inline; }
     .nf[data-nf-ordi] .nf-choisir-court { display: none; }
     .nf[data-nf-ordi] .nf-situe, .nf[data-nf-ordi] .nf-section-titre, .nf[data-nf-ordi] .nf-tableau, .nf[data-nf-ordi] .nf-sites,

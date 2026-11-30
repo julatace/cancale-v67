@@ -48,37 +48,41 @@
 // (22 nov., décision de Julien : « j'aime bien en noir ») l'accent devient l'ENCRE (#16181D ; nuit #F4F4F5).
 // (25 nov., Julien : « gris moyen c'est d'accord ») le clair passe au GRIS MOYEN : page #878B92, cartes #F1F2F4, encre #0E0F12,
 // secondaire #1F2226 (posé aussi sur la page : 4,67:1), accent = plein #19222C (4,70:1 sur la page) — src/natif/jetons.css.
+// (30 nov., style A « Velours ») le CLAIR = gris clair ÉTAGÉ (page #E8EBEE, cartes #F8F9FA, encre #111316, gris #4C545D, accent et
+// plein = le graphite #1B1F24) ; les valeurs sont celles de src/natif/jetons.css. docs/passation/2026-11-30-style-a.md.
 export const MINERAL = Object.freeze({
- bg:'#FFFFFF',haut:'#FFFFFF',surface:'#F3F3F3',card:'#F3F3F3',card2:'#E9E9E9',
- border:'#D6D6D6',text:'#000000',muted:'#555555',faint:'#555555',
- accent:'#000000',accentTexte:'#000000',accentSoft:'#2C3846',onAccent:'#FFFFFF',
- danger:'#19222C',doublon:'#BF2A21',warn:'#19222C',onWarn:'#FFFFFF',warnSoft:'#D9DBDE',gold:'#19222C',blue:'#1F2226',purple:'#1F2226',
+ bg:'#E8EBEE',haut:'#EEF0F3',surface:'#F8F9FA',card:'#F8F9FA',card2:'#EEF0F2',
+ border:'#D5DADF',text:'#111316',muted:'#4C545D',faint:'#4C545D',
+ accent:'#1B1F24',accentTexte:'#1B1F24',accentSoft:'#3A414A',onAccent:'#FFFFFF',
+ danger:'#1B1F24',doublon:'#BF2A21',warn:'#1B1F24',onWarn:'#FFFFFF',warnSoft:'#E4E7EB',gold:'#1B1F24',blue:'#4C545D',purple:'#4C545D',
  shadow:'none',
- shadowMd:'0 1px 2px rgba(26,26,30,.04), 0 2px 6px rgba(26,26,30,.04)',
- shadowLg:'0 8px 30px rgba(26,26,30,.14)',
- ring:'rgba(22,24,29,.22)',glass:'#FFFFFF',bar:'#FFFFFF',hair:'#EEEDE9',
- sidebar:'#FFFFFF',chrome:'#FFFFFF',onChrome:'#16181D',chromeMuted:'#62676F',chromeLine:'#E4E4E7',
- chromeGradient:'#F4F4F2',photo:'#F4F4F2',
- s1:'#16181D',s2:'#B8BBC0',selection:'#16181D',
- carteSombre:'radial-gradient(120% 90% at 100% 0%, #26302C 0%, #16181D 60%)',carteSombreClair:'#26302C',
- caseSombre:'rgba(255,255,255,.1)',surSombre:'#FFFFFF',surSombre2:'rgba(255,255,255,.7)'
+ shadowMd:'inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(20,26,34,.06), 0 14px 30px -20px rgba(20,26,34,.28)',
+ shadowLg:'0 18px 50px -12px rgba(20,26,34,.28)',
+ ring:'rgba(27,31,36,.22)',glass:'#F8F9FA',bar:'#EEF0F3',hair:'#E1E5E9',
+ sidebar:'#EEF0F3',chrome:'#EEF0F3',onChrome:'#111316',chromeMuted:'#4C545D',chromeLine:'#D5DADF',
+ chromeGradient:'#EEF0F3',photo:'#EEF0F2',
+ s1:'#1B1F24',s2:'#1E8A61',selection:'#1B1F24',
+ carteSombre:'radial-gradient(90% 70% at 100% 0%, rgba(139,227,181,.16) 0%, transparent 60%), linear-gradient(165deg, #2A3038 0%, #171A1F 100%)',carteSombreClair:'#2A3038',
+ caseSombre:'rgba(255,255,255,.1)',surSombre:'#FFFFFF',surSombre2:'rgba(255,255,255,.78)'
 });
 // (23 nov., Julien : « le gris de l'écran d'accueil ») LA NUIT = le gris-ardoise de vrm.center (fond #1C1C20, haut #27272B, cartes #2A2A2F,
 // texte blanc, gris #B8B8C0) : l'apparence PAR DÉFAUT de l'app (src/apparence.js). Ancien commentaire :
 // La nuit du studio : bleu-nuit profond (#0C1829), la porcelaine #16273C, le creux #091320, l'encre
 // #EAF2FB, le gris #9CB0C6 (≥ 6,8:1), l'aplat d'accent #1F6FD6 au texte blanc (5,0:1), les liens #6CB4FF.
+// (30 nov., style A « Velours ») LA NUIT = le graphite profond (page #14161A, cartes #1F2329, encre #F5F7F6, gris #A3ABA8) ; le plein
+// et l'accent = la PERLE #EEF2F1 (texte #14161A), plus aucun vert sur un bouton ; la menthe #8BE3B5 ne dessine que les données (s2).
 export const MINERAL_DARK = Object.freeze({
- bg:'#22262B',haut:'#22262B',surface:'#2E3339',card:'#2E3339',card2:'#383E45',
- border:'#474E56',text:'#FFFFFF',muted:'#A8B1AC',faint:'#A8B1AC',
- accent:'#5BD68F',accentTexte:'#5BD68F',accentSoft:'#A9E9C4',onAccent:'#13241A',
- danger:'#F1F4F2',doublon:'#FF7A6E',warn:'#F1F4F2',onWarn:'#18181B',warnSoft:'#383E45',gold:'#F1F4F2',blue:'#A8B1AC',purple:'#A8B1AC',
- shadow:'none',shadowMd:'0 0 0 1px rgba(255,255,255,.02)',shadowLg:'0 8px 30px rgba(0,0,0,.45)',
- ring:'rgba(244,244,245,.30)',glass:'#2E3339',bar:'#22262B',hair:'rgba(255,255,255,.10)',
- sidebar:'#2E3339',chrome:'#22262B',onChrome:'#FFFFFF',chromeMuted:'#A8B1AC',chromeLine:'#474E56',
- chromeGradient:'#22262B',photo:'#383E45',
- s1:'#FFFFFF',s2:'#7BE8BE',selection:'#F4F4F5',
- carteSombre:'radial-gradient(120% 90% at 100% 0%, #3D4B5B 0%, #1C1D22 60%, #15161A 100%)',carteSombreClair:'#3D4B5B',
- caseSombre:'rgba(255,255,255,.1)',surSombre:'#FFFFFF',surSombre2:'rgba(255,255,255,.82)'
+ bg:'#14161A',haut:'#191C21',surface:'#1F2329',card:'#1F2329',card2:'#292E36',
+ border:'#343A42',text:'#F5F7F6',muted:'#A3ABA8',faint:'#A3ABA8',
+ accent:'#EEF2F1',accentTexte:'#EEF2F1',accentSoft:'#C9D0CE',onAccent:'#14161A',
+ danger:'#F5F7F6',doublon:'#FF7A6E',warn:'#F5F7F6',onWarn:'#14161A',warnSoft:'#292E36',gold:'#F5F7F6',blue:'#A3ABA8',purple:'#A3ABA8',
+ shadow:'none',shadowMd:'inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px -22px rgba(0,0,0,.9)',shadowLg:'0 30px 60px -24px rgba(0,0,0,.9)',
+ ring:'rgba(238,242,241,.30)',glass:'#1F2329',bar:'#14161A',hair:'rgba(255,255,255,.08)',
+ sidebar:'#181B20',chrome:'#14161A',onChrome:'#F5F7F6',chromeMuted:'#A3ABA8',chromeLine:'#343A42',
+ chromeGradient:'#14161A',photo:'#292E36',
+ s1:'#F5F7F6',s2:'#8BE3B5',selection:'#EEF2F1',
+ carteSombre:'radial-gradient(90% 70% at 100% 0%, rgba(139,227,181,.16) 0%, transparent 60%), linear-gradient(165deg, #222831 0%, #171A1F 100%)',carteSombreClair:'#222831',
+ caseSombre:'rgba(255,255,255,.08)',surSombre:'#FFFFFF',surSombre2:'rgba(255,255,255,.80)'
 });
 // (6 nov., vague 3) LA CARTE SOMBRE (`CarteStats` / `CarteMois`, la tête de Ma journée) : son fond
 // (`carteSombre`, dont `carteSombreClair` est l'arrêt le PLUS CLAIR), le voile d'une case

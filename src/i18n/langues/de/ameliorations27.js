@@ -1,5 +1,9 @@
 // de · améliorations du 27 nov. (prix manquants, lecture ancienne, ordinateur éteint)
 export default {
+  "jour.prixManquantsCourt": {
+    "one": "{n} ohne Preis",
+    "other": "{n} ohne Preis"
+  },
   "jour.prixManquantsN": {
     "one": "{n} Preis fehlt",
     "other": "{n} Preise fehlen"

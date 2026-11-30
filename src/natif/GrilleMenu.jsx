@@ -16,7 +16,7 @@ import { Glyphe } from './icones.jsx';
 
 export function TuileMenu({ libelle, icone = null, pastille, libellePastille = '', valeur = '', actif = false, onChoisir, attrs = null }) {
   return (
-    <button type="button" className="n-tuile-menu" aria-current={actif ? 'page' : undefined} onClick={onChoisir} {...(attrs || {})}>
+    <button type="button" className="n-tuile-menu" data-n-long={typeof libelle === 'string' && libelle.length > 18 ? '1' : undefined} aria-current={actif ? 'page' : undefined} onClick={onChoisir} {...(attrs || {})}>
       {icone ? <span className="n-tuile-menu-icone" aria-hidden="true">{icone}</span> : null}
       <span className="n-tuile-menu-libelle">{libelle}</span>
       {pastille ? <Pastille ton="ambre-plein" libelle={libellePastille} className="n-tuile-menu-pastille">{pastille > 99 ? '99+' : pastille}</Pastille>

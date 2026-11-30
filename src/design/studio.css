@@ -95,8 +95,8 @@
 :root, .sb-plaque.is-double { --sb-doublon: #B8261A; }
 /* La nuit : un bleu-nuit profond, la même lumière du haut. (Le choix `vinted_dark` gagne ; sans choix, le système.) */
 :root[data-theme="dark"] {
-  --sb-haut: #27272B; --sb-aplat: #19191C; --sb-bas: #0F0F10; --sb-halo: rgb(244 244 245 / .10);
-  --sb-porcelaine: #27272B; --sb-porcelaine-2: #212126; --sb-creux: #131316; --sb-socle: #2E2E34;
+  --sb-haut: #191C21; --sb-aplat: #14161A; --sb-bas: #101215; --sb-halo: rgb(238 242 241 / .08);   /* (30 nov., Velours) le graphite de --n-fond */
+  --sb-porcelaine: #1F2329; --sb-porcelaine-2: #1C2025; --sb-creux: #101215; --sb-socle: #292E36;
   --sb-verre: rgb(41 41 46 / .62); --sb-verre-plan: rgb(35 35 39 / .82); --sb-puits: rgb(0 0 0 / .22);
   --sb-encre: #F1F2F4; --sb-encre-2: #9CB0C6; --sb-diode: #F4F4F5; --sb-lien: #F4F4F5; --sb-ambre: var(--n-ambre); --sb-ambre-point: var(--n-ambre);
   --sb-o: 0 0 0;
@@ -104,7 +104,7 @@
   --sb-ombre-plan: none;
   --sb-ombre-avant: inset 0 .5px 0 rgb(255 255 255 / .12), 0 0 0 .5px rgb(0 0 0 / .5), 0 34px 60px -22px rgb(0 0 0 / .95);
   --sb-verre-bord: inset 0 .5px 0 rgb(255 255 255 / .12), 0 0 0 .5px rgb(0 0 0 / .5);
-  --sb-touche-fond: linear-gradient(180deg, #303036, #29292E);
+  --sb-touche-fond: linear-gradient(180deg, #2A3038, #1E2228);
   --sb-touche-ombre: none;
   --sb-enfonce: inset 0 1px 3px rgb(0 0 0 / .7), inset 0 0 0 .5px rgb(0 0 0 / .5);
   --sb-grave: inset 0 1px 1.5px rgb(0 0 0 / .7), inset 0 0 0 .5px rgb(0 0 0 / .4), 0 .5px 0 rgb(255 255 255 / .07);
@@ -116,8 +116,8 @@
 :root[data-theme="dark"], :root[data-theme="dark"] .sb-plaque.is-double { --sb-doublon: #FF6B5E; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --sb-haut: #27272B; --sb-aplat: #19191C; --sb-bas: #0F0F10; --sb-halo: rgb(244 244 245 / .10);
-    --sb-porcelaine: #27272B; --sb-porcelaine-2: #212126; --sb-creux: #131316; --sb-socle: #2E2E34;
+    --sb-haut: #191C21; --sb-aplat: #14161A; --sb-bas: #101215; --sb-halo: rgb(238 242 241 / .08);   /* (30 nov., Velours) le graphite de --n-fond */
+    --sb-porcelaine: #1F2329; --sb-porcelaine-2: #1C2025; --sb-creux: #101215; --sb-socle: #292E36;
     --sb-verre: rgb(41 41 46 / .62); --sb-verre-plan: rgb(35 35 39 / .82); --sb-puits: rgb(0 0 0 / .22);
     --sb-encre: #F1F2F4; --sb-encre-2: #9CB0C6; --sb-diode: #F4F4F5; --sb-lien: #F4F4F5; --sb-ambre: var(--n-ambre); --sb-ambre-point: var(--n-ambre);
     --sb-o: 0 0 0;
@@ -125,7 +125,7 @@
     --sb-ombre-plan: none;
     --sb-ombre-avant: inset 0 .5px 0 rgb(255 255 255 / .12), 0 0 0 .5px rgb(0 0 0 / .5), 0 34px 60px -22px rgb(0 0 0 / .95);
     --sb-verre-bord: inset 0 .5px 0 rgb(255 255 255 / .12), 0 0 0 .5px rgb(0 0 0 / .5);
-    --sb-touche-fond: linear-gradient(180deg, #303036, #29292E);
+    --sb-touche-fond: linear-gradient(180deg, #2A3038, #1E2228);
     --sb-touche-ombre: none;
     --sb-enfonce: inset 0 1px 3px rgb(0 0 0 / .7), inset 0 0 0 .5px rgb(0 0 0 / .5);
     --sb-grave: inset 0 1px 1.5px rgb(0 0 0 / .7), inset 0 0 0 .5px rgb(0 0 0 / .4), 0 .5px 0 rgb(255 255 255 / .07);

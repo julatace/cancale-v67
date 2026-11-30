@@ -790,6 +790,8 @@
   .n-tuile-menu[aria-current="page"] .n-tuile-menu-icone { color: var(--n-sur-teinte); }
   .n-tuile-menu-libelle { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .n-tuile-menu-pastille { flex: 0 0 auto; }
+  /* (30 nov., style A) un libellé long (« Messages aux favoris ») prend la rangée entière : jamais coupé sur deux lignes au téléphone. */
+  @media (max-width: 759px) { .n-tuile-menu[data-n-long] { grid-column: 1 / -1; } }
   .n-tuile-menu-valeur { flex: 0 0 auto; font: var(--n-t-legende); color: var(--n-encre-2); }
   @media (hover: hover) { .n-tuile-menu:hover, .n-carte-compte:hover { background: var(--n-appui); } .n-tuile-menu[aria-current="page"]:hover { background: var(--n-teinte); } }
 }

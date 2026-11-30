@@ -41,3 +41,121 @@
   :root:not([data-theme="dark"]) .n-carte-corps, :root:not([data-theme="dark"]) .n-tuiles-pied { border: 0; box-shadow: 0 0 0 var(--n-filet) var(--n-filet-c), 0 1px 3px rgb(29 29 31 / .05); }
   :root:not([data-theme="dark"]) .n-heros { box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), var(--n-reflet), 0 1px 3px rgb(29 29 31 / .05); }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   (30 nov. 2026) LE STYLE « VELOURS » (direction A, docs/design/DIRECTIONS.md ; passation 2026-11-30-style-a.md) — LE style de
+   l'app, en sombre (défaut) ET en clair, sans réglage. Repris de src/natif/directions/A.css (branche design-directions) et
+   généralisé aux jetons `--n-*` (jetons.css : --n-lueur, --n-verre, --n-metal, --n-galet, --n-plein-fond…) : une seule règle
+   pour les deux apparences. HORS couche exprès (passe devant `@layer vrm-natif` sans `!important`) ; `:root:root` garde la
+   spécificité qu'avait `:root[data-vrm-direction="A"]`. Règles tenues : un seul accent (perle la nuit, graphite le jour), la
+   menthe ne dessine que les DONNÉES (courbe, écart positif), jamais un bouton ; ni orange ni violet ; rouge = doublon de N°.
+   ⚠️ Aucune animation d'apparition (banc ecran-immobile, apparition-fluide : un contenu connu n'attend rien).
+   ⚠️ `src/coque-native.css` remet les boutons et les segmentés à leur couche (`:is(#vrm-contenu, html) … revert-layer`) :
+   une règle sur `.n-bouton` / `.n-segmente` commence par `:is(#vrm-contenu, html)`.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── le fond : une lueur en haut, le graphite (ou le gris clair) qui descend ── */
+:root:root body, :root:root .n-coque { background: var(--n-fond); }
+:root:root .n-coque-ecran { background: var(--n-lueur), var(--n-page-degrade); background-attachment: local, local; }
+:root:root .n-page { background: transparent; }
+:root:root .n-barre-titre::before { background: var(--n-barre) !important; -webkit-backdrop-filter: saturate(170%) blur(22px) !important; backdrop-filter: saturate(170%) blur(22px) !important; }
+:root:root .n-barre-titre::after { background: transparent !important; }
+
+/* ── typographie d'affiche ── */
+:root:root .n-grand-titre { font: 800 34px/40px var(--n-police); letter-spacing: -.035em; }
+:root:root .n-carte-titre, :root:root .n-tuiles-titre { font: 700 17px/22px var(--n-police); letter-spacing: -.02em; color: var(--n-encre); }
+:root:root .n-groupe-titre { font: 600 13px/18px var(--n-police); letter-spacing: .01em; color: var(--n-encre-2); }
+:root:root .cnx-journee { border: 0; border-radius: var(--n-r-carte); background: var(--n-verre), var(--n-carte); box-shadow: var(--n-ombre-carte); }
+:root:root .cnx-journee-texte { font-weight: 500; }
+:root:root .n-groupe-tete { padding-inline: 4px; margin-bottom: 4px; }
+
+/* ── surfaces : verre fumé (la nuit) ou verre clair (le jour), reflet en haut, ombre longue, aucun trait ── */
+:root:root .n-groupe-carte,
+:root:root .n-carte-corps,
+:root:root .n-tuiles-grille .n-tuile { border: 0; border-radius: var(--n-r-carte); background: var(--n-verre), var(--n-carte); box-shadow: var(--n-ombre-carte); }
+:root:root .n-rangee, :root:root .n-rangee-corps { background: transparent; }
+:root:root .n-rangee + .n-rangee::before { opacity: .7; }
+:root:root .n-rangee-corps:active { background: var(--n-appui); }
+
+/* ── la carte héros d'Aujourd'hui : velours, lueur menthe, chiffre immense ── */
+:root:root .n-heros {
+  border-radius: 26px; padding: 20px 20px 14px;
+  background: radial-gradient(90% 70% at 100% 0%, rgb(139 227 181 / .16) 0%, transparent 60%), radial-gradient(70% 60% at 0% 100%, rgb(90 120 160 / .14) 0%, transparent 60%), linear-gradient(165deg, var(--n-heros) 0%, var(--n-heros-2) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .10), inset 0 0 0 1px rgb(255 255 255 / .05), 0 30px 60px -30px rgb(0 0 0 / .95);
+  --n-graphe-courbe: var(--n-graphe-ligne);
+}
+:root:root:not([data-theme="dark"]) .n-heros {
+  background: radial-gradient(90% 70% at 100% 0%, rgb(139 227 181 / .22) 0%, transparent 60%), radial-gradient(70% 60% at 0% 100%, rgb(150 175 205 / .18) 0%, transparent 60%), linear-gradient(165deg, var(--n-heros) 0%, var(--n-heros-2) 100%);
+  box-shadow: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgb(20 26 34 / .06), 0 24px 48px -28px rgb(20 26 34 / .45);
+  --n-graphe-courbe: #1E8A61; --n-accent: #1B1F24;
+}
+:root:root .n-heros-titre { font: 600 13px/18px var(--n-police); letter-spacing: .01em; color: var(--n-sur-heros-2); }
+:root:root .n-heros-valeur { margin-top: 10px; font: 700 54px/56px var(--n-police); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+:root:root .n-heros-unite { font: 600 26px/30px var(--n-police); color: var(--n-sur-heros-2); margin-inline-start: 4px; }
+:root:root .n-heros-sous { margin-top: 8px; font: 500 14px/20px var(--n-police); }
+:root:root .n-heros .n-graphe-svg { height: 64px; }
+:root:root .n-heros .n-graphe-aire-haut { stop-opacity: .32; }
+:root:root .n-heros-trio-porte, :root:root .n-heros-trio-pourquoi { background: transparent; padding: 0; font: 600 13px/17px var(--n-police); color: var(--n-sur-heros); white-space: normal; text-align: start; }
+:root:root .n-heros-trio dd { overflow: visible; white-space: normal; font: 700 17px/22px var(--n-police); letter-spacing: -.02em; }
+:root:root .n-heros-trio { border-top: 0; margin-top: 14px; padding: 12px 0 2px; gap: 8px; }
+:root:root .n-heros-trio-case { min-width: 0; padding: 8px 10px; border-radius: 14px; background: rgb(255 255 255 / .05); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); }
+:root:root:not([data-theme="dark"]) .n-heros-trio-case { background: rgb(20 26 34 / .04); box-shadow: inset 0 1px 0 rgb(255 255 255 / .8); }
+:root:root .n-heros-trio-case + .n-heros-trio-case { border-inline-start: 0; padding-inline-start: 12px; }
+:root:root[data-theme="dark"]:is(#vrm-contenu, html) .n-heros-action .n-segmente { background: rgb(0 0 0 / .28); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); border-radius: 12px; }
+:root:root[data-theme="dark"]:is(#vrm-contenu, html) .n-heros-action .n-segmente-curseur { background: rgb(255 255 255 / .92); border-radius: 9px; }
+
+/* ── actions rondes : galets de verre ; le plein = la perle (la nuit) ou le graphite (le jour), jamais un aplat vert ── */
+:root:root .n-action-ronde-disque { width: 56px; height: 56px; background: var(--n-galet); box-shadow: var(--n-galet-ombre); }
+:root:root .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: var(--n-plein-fond); color: var(--n-sur-plein); box-shadow: var(--n-plein-ombre); }
+:root:root .n-action-ronde-libelle { font: 600 12px/16px var(--n-police); color: var(--n-encre-2); }
+:root:root .n-action-ronde-n { background: var(--n-encre); color: var(--n-fond); box-shadow: 0 0 0 2px var(--n-fond); }
+
+/* ── cases à chiffre et tuiles : le chiffre en grand ── */
+:root:root .n-cc-valeur { font: 700 36px/40px var(--n-police); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+:root:root .n-tuile-valeur { font-size: 30px; letter-spacing: -.04em; }
+:root:root .n-cc + .n-cc { box-shadow: inset 1px 0 0 var(--n-trait); }
+
+/* ── la paire est la matière : coins doux, ombre portée ── */
+:root:root .n-vignette { border-radius: 16px; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(255 255 255 / .06); }
+:root:root:not([data-theme="dark"]) .n-vignette { box-shadow: 0 6px 14px -8px rgb(20 26 34 / .35), inset 0 0 0 1px rgb(20 26 34 / .06); }
+:root:root .n-vignette-image > img { border-radius: inherit; }
+:root:root .n-tuile-paire[data-n-tuile="xl"] { --n-tuile-t: 112px; border-radius: 20px; }
+:root:root .n-tuile-img { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06), 0 14px 26px -14px rgb(0 0 0 / .7); }
+:root:root .n-rangee-titre { font-weight: 600; letter-spacing: -.01em; }
+:root:root .n-vr-prix { font: 700 17px/20px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* ── le N° : une plaque de métal brossé ── */
+:root:root .n-plaque { border-radius: 7px; background: var(--n-metal); color: var(--n-sur-metal); box-shadow: var(--n-metal-ombre); }
+:root:root .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); }
+
+/* ── contrôles ── */
+:root:root .n-recherche.n-recherche { border-radius: 14px / 18px; background-color: var(--n-carte-2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), inset 0 0 0 1px var(--n-trait); }
+:root:root[data-theme="dark"]:is(#vrm-contenu, html) .n-segmente { border-radius: 14px; background: #1E2228; box-shadow: inset 0 1px 2px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .04); }
+:root:root[data-theme="dark"]:is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 10px; background: #434B57; box-shadow: inset 0 1px 0 rgb(255 255 255 / .10), 0 4px 10px -4px rgb(0 0 0 / .8); }
+:root:root:not([data-theme="dark"]):is(#vrm-contenu, html) .n-segmente { border-radius: 14px; background: #E1E5E9; box-shadow: inset 0 1px 2px rgb(20 26 34 / .10); }
+:root:root:not([data-theme="dark"]):is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 6px -2px rgb(20 26 34 / .35); }
+:root:root:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"] { border-radius: var(--n-r-plein); background: var(--n-plein-fond); color: var(--n-sur-plein); box-shadow: var(--n-plein-ombre); }
+
+/* ── barre d'onglets : une île de verre ; l'onglet actif dans un galet neutre (aucune couleur) ── */
+@media (max-width: 759px) {
+  :root:root .n-onglets { background: var(--n-barre); -webkit-backdrop-filter: saturate(170%) blur(24px); backdrop-filter: saturate(170%) blur(24px); border-top: 1px solid var(--n-trait); }
+  :root:root .n-actions-rondes[data-n-colle] { background: var(--n-barre); -webkit-backdrop-filter: saturate(170%) blur(22px); backdrop-filter: saturate(170%) blur(22px); box-shadow: 0 -1px 0 var(--n-trait); }
+}
+:root:root .n-onglet[aria-current="page"] .n-onglet-icone { background: var(--n-teinte); border-radius: 14px; }
+
+/* ── la fiche : la photo comme un objet de vitrine ── */
+:root:root .nf-galerie { margin: 8px var(--n-marge) 20px; border-radius: 28px; overflow: hidden; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06), 0 30px 60px -30px rgb(0 0 0 / .75); }
+:root:root .nf-plaque { left: 14px; bottom: 14px; }
+:root:root .nf-plaque .n-plaque { height: 32px; padding: 0 12px; border-radius: 10px; font: 700 16px/20px var(--n-police); background: rgb(20 22 26 / .62); color: #F5F7F6; -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
+:root:root .nf-plaque .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); }
+:root:root .nf-titre { font: 800 24px/30px var(--n-police); letter-spacing: -.03em; }
+:root:root .nf-prix-valeur { font: 700 44px/48px var(--n-police); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+:root:root .nf-etiquette { border-radius: 999px; background: var(--n-teinte); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); }
+:root:root .nf-section-titre { font: 700 17px/22px var(--n-police); letter-spacing: -.02em; color: var(--n-encre); }
+:root:root .nf-tableau, :root:root .nf-sites { border: 0; border-radius: var(--n-r-carte); background: var(--n-verre), var(--n-carte); box-shadow: var(--n-ombre-carte); }
+:root:root .n-poussee.n-fiche { background: var(--n-lueur), var(--n-page-degrade); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:root .n-action-ronde:active .n-action-ronde-disque { transform: scale(.93); }
+}
+/* ── l'interrupteur allumé : la perle (la nuit) porte un pouce graphite, sinon il disparaît ── */
+:root:root[data-theme="dark"] .n-interrupteur:checked::after { background: var(--n-sur-plein); }

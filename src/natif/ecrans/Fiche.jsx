@@ -171,7 +171,7 @@ export default function Fiche({ article: A, numero = '', sans = null, titreBarre
             {prix}
             {pastilles.length ? <div className="nf-pastilles" data-fd-faits={faits.map((f) => f.cle).join(',')} data-fd-vue-argent={faits.filter((f) => ['achat', 'benefice', 'si-vendue'].includes(f.cle)).map((f) => f.cle).join(',')}>{pastilles.map(pastille)}</div> : null}
           </div> : null}
-          {plein || aActions ? <div className="nf-actions" data-nf-un={plein ? undefined : '1'}>
+          {plein || aActions ? <div className="nf-actions" data-nf-un={plein ? undefined : '1'} data-nf-long={plein && String(plein.libelle || '').length > 22 ? '1' : undefined}>
             {plein ? <Bouton variante="plein" icone={plein.icone ? rendre.icone(plein.icone, 20) : null} onClick={plein.onClick} attrs={{ 'data-fd-plein': '', ...(plein.attrs || {}) }}>{plein.libelle}</Bouton> : null}
             {aActions ? <button type="button" data-n-famille="second" className="nf-choisir" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label={`${T.actionsCourt} — ${T.choisirAction}`} data-fd-actions-ouvrir="">
               <span className="nf-choisir-long">{T.choisirAction}</span><span className="nf-choisir-court" aria-hidden="true">{T.actionsCourt}</span><span className="nf-choisir-fleche" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span></button> : null}

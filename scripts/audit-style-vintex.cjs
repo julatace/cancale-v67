@@ -126,14 +126,14 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   const blocClair = jet.slice(0, iSombre), blocSombre = jet.slice(iSombre);
   const val = (bloc, nom) => { const m = new RegExp('--n-' + nom + '\\s*:\\s*([^;]+);').exec(bloc); return m ? m[1].trim().toLowerCase() : null; };
   const attendus = [
-    [blocClair, 'clair', { accent: '#000000', fond: '#ffffff', carte: '#f3f3f3', bord: '#d6d6d6' }],   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
-    [blocSombre, 'sombre', { accent: '#5bd68f', fond: '#22262b', carte: '#2e3339' }],   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
+    [blocClair, 'clair', { accent: '#1b1f24', fond: '#e8ebee', carte: '#f8f9fa', bord: '#d5dadf' }],   // (30 nov., style A « Velours ») clair = gris clair étagé, accent graphite   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
+    [blocSombre, 'sombre', { accent: '#eef2f1', fond: '#14161a', carte: '#1f2329' }],   // (30 nov., style A « Velours ») sombre = graphite, accent et plein = la perle (plus de vert)   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
   ];
   for (const [bloc, nom, att] of attendus) {
     for (const [k, v] of Object.entries(att)) dit(val(bloc, k) === v, `S2 --n-${k} (${nom}) vaut ${v}`, val(bloc, k));
     // (23 nov.) Le plein : à l'ARDOISE (l'accent) en clair — plus jamais un aplat noir ; à l'encre la nuit.
     if (nom === 'clair') dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'ardoise (--n-plein = --n-accent, jamais noir)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
-    else dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à l'accent vert (--n-plein = --n-accent, 26 nov.)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
+    else dit(val(bloc, 'plein') === val(bloc, 'accent'), `S2 le bouton plein (${nom}) est à la perle (--n-plein = --n-accent, 30 nov.)`, `${val(bloc, 'plein')} / ${val(bloc, 'accent')}`);
     // (23 nov., « j'aime pas le orange ») « à faire » n'est plus orange : l'ambre du clair EST l'accent.
     if (nom === 'clair') dit(val(bloc, 'ambre') === val(bloc, 'accent'), `S2 plus d'orange (${nom}) : --n-ambre = --n-accent`, val(bloc, 'ambre'));
     COULEUR.lastIndex = 0; let m;
@@ -141,7 +141,7 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   }
   // S2 bis — themeMineral (les couleurs que lit le code d'avant) suit les jetons.
   const th = lire('src/themeMineral.js');
-  for (const [nomTheme, acc] of [['MINERAL', '#000000'], ['MINERAL_DARK', '#5bd68f']]) {
+  for (const [nomTheme, acc] of [['MINERAL', '#1b1f24'], ['MINERAL_DARK', '#eef2f1']]) {
     const m = new RegExp('export const ' + nomTheme + '\\s*=\\s*Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\);').exec(th);
     if (!dit(!!m, `S2 ${nomTheme} lisible dans themeMineral.js`)) continue;
     const a = (/\baccent\s*:\s*'(#[0-9a-fA-F]{6})'/.exec(m[1]) || [])[1];
@@ -169,9 +169,9 @@ function mutations() {
   const cas = [
     ['un bleu vif dans une feuille', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.x-mutation { color: #0068D6; }\n' }, /S1/],
     ['un bleu vif en rgb() dans un style en ligne', { 'src/mutation-vintex.jsx': "export const X = () => <b style={{ color: 'rgb(0, 113, 227)' }}/>;\n" }, /S1/],
-    ['l\'accent remis au bleu', { 'src/natif/jetons.css': jet.replace('--n-accent: #000000;', '--n-accent: #0068D6;') }, /S2 --n-accent \(clair\)/],
-    ['le plein remis au noir', { 'src/natif/jetons.css': jet.replace('--n-plein: #000000;', '--n-plein: #16181D;') }, /S2 le bouton plein \(clair\)/],
-    ['l\'orange revenu', { 'src/natif/jetons.css': jet.replace('--n-ambre: #000000;', '--n-ambre: #874600;') }, /S2 plus d'orange/],
+    ['l\'accent remis au bleu', { 'src/natif/jetons.css': jet.replace(/--n-accent: #1B1F24;/, '--n-accent: #0068D6;') }, /S2 --n-accent \(clair\)/],
+    ['le plein remis au noir', { 'src/natif/jetons.css': jet.replace(/--n-plein: #1B1F24;/, '--n-plein: #16181D;') }, /S2 le bouton plein \(clair\)/],
+    ['l\'orange revenu', { 'src/natif/jetons.css': jet.replace(/--n-ambre: #1B1F24;/, '--n-ambre: #874600;') }, /S2 plus d'orange/],
     ['un orange dans une feuille (S6)', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.x-mutation-orange { color: #B25000; }\n' }, /S6/],
     ['une teinte ambre en rgba() dans un style en ligne (S6)', { 'src/mutation-vintex.jsx': "export const X = () => <b style={{ background: 'rgba(255,159,10,.14)' }}/>;\n" }, /S6/],
     ['le fond crème ambre (S6)', { 'src/natif/complements.css': lire('src/natif/complements.css') + '\n.x-mutation-orange { background: #FFF4E5; }\n' }, /S6/],
