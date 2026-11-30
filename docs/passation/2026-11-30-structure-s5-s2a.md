@@ -101,3 +101,29 @@ le banc a VU d'elle), `RENDUS_TOUT=1` liste tous les composants.
   ne rend plus ses lecteurs. Les écouteurs qui réagissent à TOUTE sauvegarde restent des `addEventListener`.
 - Un écran gardé caché (src/ecransGardes.jsx) est déjà GELÉ (aucun rendu) ; l'écran vrai caché derrière sa copie
   (`AttenteEcran`) doit, lui, se rendre pour se compléter : il n'est pas touché ici (S1d du diagnostic).
+
+### Résultats (rendus jusqu'à l'écran utile, `iphone-rapide RENDUS=1 RENDUS_TOUT=1`, build lisible, compteur corrigé)
+
+| composant | S5 froid / chaud 1 / chaud 2 | S2a froid / chaud 1 / chaud 2 |
+|---|---|---|
+| `AppCoeur` (inchangé : S2b) | 8 / 12 / 15 | 9 / 13 / 13 |
+| `BottomBar` + `BarreOnglets` | 7 / 11 / 15 | 5 / 7 / 6 |
+| `NavigationIcon` | 35 / 55 / 75 | 25 / 35 / 30 |
+| `EtatActions` | 8 / 12 / 16 | 5 / 5 / 5 |
+| `Toaster` | 8 / 12 / 16 | 3 / 3 / 3 |
+| `ConfirmHost` (et les autres hôtes) | 7 / 11 / 15 | 1 / 1 / 1 |
+| `TeteNative`, `TetePage`, `ActionsCoque`, `PastilleProfil` | 9 / 13 / 17 | ≈ 8 / 13 / 11 (avant le retrait de ses props inutilisées ; après, banc `rendus-coque` : 9 pour 14–21 `AppCoeur`) |
+
+Banc `rendus-coque` (build minifié, jusqu'au calme) : hôtes 14–17 rendus ⇒ 1 à 3 ; barre du bas 17 ⇒ 6–9 ; tête 17 ⇒ 9.
+
+### Preuves
+
+- `scripts/bancs/rendus-coque.cjs` (CI part 3) : C1 `AppCoeur` ≥ 4 rendus, C2 chaque hôte ≤ 3, C3 barre du bas, tête et
+  `EtatActions` < `AppCoeur`, C4 sans erreur. **Rouge sous `MUTATION=sans-memo`** (`__vrmSansMemoCoque` : la
+  comparaison dit toujours « changé ») : 5 rouges. (Sur main, les noms n'existent pas au build minifié : C1 rouge.)
+- `scripts/audit-ecoute-cles.cjs --prouve` : le vrai module exécuté (E1–E4), les lecteurs convertis (E5), 4 mutations.
+- `chiffres-volume` S5 ↔ S2a : 35 relevés identiques ; `ecran-immobile` : 9 bouges, CLS 0,006 ; captures Ma journée et
+  Ventes à 390 regardées (barre, pastilles, tête, toast) ; audits : tout vert sauf ceux qui manquaient de disque ici
+  (`agent-sql`, `tables-typees-sql`, Postgres « No space left ») et `facturx` (validateurs absents ici, comme sur main).
+- Ajustés à la nouvelle forme (même règle) : `audit-onglets-rapides` K2 (« À trancher » écoutée par clé),
+  `audit-pastilles-menu` M1 (`nonLus` sur `<TeteNative>`).
