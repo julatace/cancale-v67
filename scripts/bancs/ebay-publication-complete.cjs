@@ -22,6 +22,7 @@ const ACCOUNTS = [{ vinted_user_id: 'u1', login: 'moi' }];
 const LISTINGS = { data: { capturedAt: new Date().toISOString(), payload: { items: [{ id: '111', is_closed: false, nPhotos: 2, status: 'Très bon état', price: { amount: '25.0', currency_code: 'EUR' } }] } } };
 const COFFRE = [{ id: 'coffre_u1_111', brand: 'Carhartt', etat: 'Très bon état', size: 'M', desc: '' }];
 const MAINTENANT = Date.now();
+const EBAY_ANNONCES = [{ itemId: '146000000060', title: 'Veste Patagonia bleue M', sku: 'VRM-60', price: '89.00', currency: 'EUR', depuis: new Date(Date.now() - 5 * 86400e3).toISOString(), photo: 'https://img.example/e.jpg' }];
 const JOURNAL = [{ itemId: '146000000037', sku: 'VRM-37', titre: 'Nike Air Force 1 blanche 42', at: MAINTENANT - 3600e3, ou: 'Vinted', par: 'serveur' }];
 const ECHECS = [{ numero: '52', itemId: '146000000052', raison: 'jeton', ou: 'Vinted', at: MAINTENANT - 1800e3 }];
 let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (d ? ' — ' + d : '')); };
@@ -39,6 +40,7 @@ async function page(b, largeur, sombre) {
     if (/id=eq\.harvest_u1_listings/.test(u)) return j([LISTINGS]);
     if (/id=like\.coffre_/.test(u)) return j(COFFRE);
     if (/id=eq\.ebay_comptes/.test(u)) return j([{ comptes: [{ principal: true, pseudo: 'vendeur_banc', type: 'particulier', site: 'FR' }] }]);
+    if (/id=like\.ebay_listings|id=eq\.ebay_listings(&|$)/.test(u)) return j([{ id: 'ebay_listings', items: EBAY_ANNONCES, capturedAt: new Date().toISOString() }]);
     if (/id=eq\.ebay_retraits_auto(&|$)/.test(u)) return j([{ items: JOURNAL }]);
     if (/id=eq\.ebay_retraits_echecs(&|$)/.test(u)) return j([{ items: ECHECS }]);
     return j([]); });
@@ -65,16 +67,30 @@ async function page(b, largeur, sombre) {
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-  for (const largeur of [390, 1512]) for (const sombre of [false, true]) {
+  const LARGEURS = process.env.BANC_LARGEUR ? [Number(process.env.BANC_LARGEUR)] : [390, 1512];
+  for (const largeur of LARGEURS) for (const sombre of [false, true]) {
     const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
     const { pg, errs } = await page(b, largeur, sombre);
     // ── 1. LE FORMULAIRE ──
-    await pg.goto(`http://localhost:${PORT}/?tab=annonces&site=ebay`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('[data-tache-site="ebay"]', { timeout: 30000 }).catch(() => {});
+    // (19 nov., Annonces natif) L'écran d'un SITE s'ouvre comme Julien : Annonces → filtre « eBay » → « ⋯ » → « Écran eBay ».
+    await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+    await pg.waitForSelector('[data-eg-ecran]', { timeout: 60000 }).catch(() => {});
     await pg.waitForTimeout(1500);
+    const puce = await pg.$('[data-fp-site="ebay"]');
+    const filtreTt = await pg.$('[data-tt-filtre="site"]');   // l'ordinateur : le tableau de travail, filtre « Site »
+    if (filtreTt) { await filtreTt.click(); await pg.waitForTimeout(400); await pg.getByText('eBay', { exact: true }).last().click().catch(() => {}); }
+    else if (puce) await puce.click();
+    else { const f = await pg.$('[data-eg-filtre]'); if (f) { await f.click(); await pg.waitForTimeout(400); await pg.getByText('eBay', { exact: true }).last().click().catch(() => {}); } }
+    await pg.waitForTimeout(600);
+    const act = await pg.$('[data-eg-actions]'); if (act && !(await pg.$('[data-eg-ecran-site="ebay"]'))) await act.click();
+    const ecran = await pg.waitForSelector('[data-eg-ecran-site="ebay"]', { timeout: 8000 }).catch(() => null);
+    if (ecran) await ecran.click();
+    await pg.waitForSelector('[data-poster="ebay"]', { timeout: 30000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    await pg.screenshot({ path: path.join(SHOTS, `ecran-${nom}.png`) });
     // ── 2. LES RETRAITS VISIBLES (eBay → Annonces) ──
     const rv = await pg.waitForSelector('[data-ebay-retraits-visibles]', { timeout: 15000 }).catch(() => null);
-    if (rv) { await rv.scrollIntoViewIfNeeded(); await pg.waitForTimeout(300); await rv.screenshot({ path: path.join(SHOTS, `retraits-${nom}.png`) }); }
+    if (rv) { await rv.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(300); await rv.screenshot({ path: path.join(SHOTS, `retraits-${nom}.png`) }); }
     const t = rv ? await rv.innerText() : '';
     dit(!!rv && /N°37 retirée d'eBay ✓/.test(t) && /retirée app fermée/.test(t) && /N°52 : eBay n'a pas accepté la connexion/.test(t) && /Reconnecte eBay/.test(t), `${nom} · « retirée d'eBay ✓ » (serveur) et l'échec avec son geste`, t.replace(/\s+/g, ' ').slice(0, 200));
     const ouvrir = await pg.$('[data-poster="ebay"]');
@@ -102,11 +118,11 @@ async function page(b, largeur, sombre) {
     dit(envois.filter((x) => x.action === 'pubverify').length === avant, `${nom} · « Vérifier » avec une valeur hors liste : RIEN envoyé à eBay`);
     const liv = await pg.$('[data-ebay-livraison-publication]');
     const livT = liv ? await liv.innerText() : '';
-    dit(!!liv && /L'acheteur paie le port à eBay/.test(livT) && !/gratuit/i.test(livT), `${nom} · livraison : l'acheteur paie le port à eBay, jamais « gratuit »`, livT);
+    dit(!!liv && (await liv.isVisible()) && /L'acheteur paie le port à eBay/.test(livT) && !/gratuit/i.test(livT), `${nom} · livraison : l'acheteur paie le port à eBay, jamais « gratuit »`, livT);
     const bloc = await pg.$('[data-ebay-aspect="requis"]');
-    if (bloc) { await bloc.scrollIntoViewIfNeeded(); await pg.waitForTimeout(200); }
+    if (bloc) { await bloc.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(200); }
     await pg.screenshot({ path: path.join(SHOTS, `formulaire-${nom}.png`), fullPage: false });
-    if (liv) { await liv.scrollIntoViewIfNeeded(); await pg.waitForTimeout(200); await pg.screenshot({ path: path.join(SHOTS, `livraison-${nom}.png`) }); }
+    if (liv) { await liv.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(200); await pg.screenshot({ path: path.join(SHOTS, `livraison-${nom}.png`) }); }
     dit(errs.length === 0, `${nom} · aucune erreur d'app`, errs.slice(0, 1).join(''));
     await pg.close();
   }

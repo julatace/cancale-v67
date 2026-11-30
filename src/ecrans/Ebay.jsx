@@ -1611,7 +1611,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 <Icon name="box" size={20} style={{ color: C.accentTexte, flexShrink: 0, marginTop: 1 }} />
                 <div style={{ minWidth: 0, fontSize: 13, color: C.text, lineHeight: 1.5 }}>
                   <b>La livraison est gérée par eBay</b> : eBay fixe le montant et l'encaisse.
-                  {(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return <div data-ebay-livraison-publication={L.cle} className="vrm-aide" style={{ color: C.muted }}>{tr(L.cle, L.vars)}</div>; })()}
+                  {(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return <div data-ebay-livraison-publication={L.cle} style={{ color: C.muted, fontSize: 13 }}>{tr(L.cle, L.vars)}</div>; })()}
                   <Pourquoi>{tr('ebpub.liv.pourquoi')}</Pourquoi>
                 </div>
               </div>
