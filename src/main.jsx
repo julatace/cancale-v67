@@ -1,3 +1,7 @@
+// (30 nov., lot S5) LA MÉMOIRE DU STOCKAGE EN TOUT PREMIER (src/memoireLocale.js) : son enveloppe de `getItem` doit être la
+// plus INTÉRIEURE — le suivi des clés lues (src/versionDonnees.js) s'enroule autour et voit chaque lecture, même servie
+// par la mémoire.
+import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
