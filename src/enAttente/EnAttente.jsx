@@ -17,7 +17,17 @@ import { useComptesBloques } from '../compteBloqueEtat.js';   // (29 nov., en-at
 import { LogoSite } from '../natif/LogoSite.jsx';   // (29 nov., en-attente-2) le logo de chaque site sur la fiche
 import { lireAConfirmer, ecouterAConfirmer } from './store.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
+// (30 nov., publier-achat-prixmini) Avant de publier : « Relier à un achat », « Prix minimum accepté » (src/publier/) ; et
+// « Autres sites » : Leboncoin / Vestiaire mis en FILE, publiés un à la fois par l'extension (src/enAttente/fileAussi.js).
+import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from '../publier/AvantPublier.jsx';
+import { champsLien, ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
+import { useFileAussi } from './fileAussiApp.js';
+import { bleamDe } from '../reglagesAutoLigne.js';
+import { FA_SITES, faCle } from './fileAussi.js';
 import './en-attente.css';
+const PublierAussi = React.lazy(() => import('./PublierAussi.jsx'));
+const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
+const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
 
 const app = () => import('../App.jsx');
 const lire = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (_) { return d; } };
@@ -356,6 +366,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const [ebayEnvoi, setEbayEnvoi] = React.useState(false);
   const [prix, setPrix] = React.useState('');
   const [tic, setTic] = React.useState(0);
+  const outils = useOutilsAchat();
+  const [relierA, setRelierA] = React.useState(false);
+  const [aussi, setAussi] = React.useState(false);
+  const FA = useFileAussi(M);
   React.useEffect(() => { setLienOuvert(false); setLien(''); setDit(''); setEbayConf(false); setPrix(f && f.prix != null ? String(f.prix).replace('.', ',') : '');
     if (f && window.__vrmLienPartage) { setLien(window.__vrmLienPartage); setLienOuvert(true); window.__vrmLienPartage = null; } }, [f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!f) return undefined; let vivant = true; setSites(undefined);
@@ -429,6 +443,27 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const geste = reconnue ? (r && PAR_COURT[r.par] ? tr(PAR_COURT[r.par]) : tr('ea.etat.reconnueCourt'))
     : f.posteAt ? tr('ea.geste.lien') : tr('ea.geste.carton');
   const ebayPret = !!(f.ebay && f.ebay.brouillonId);
+  // (30 nov.) AVANT DE PUBLIER. L'achat : SON toucher sur « Relier » (une suggestion n'est qu'une suggestion) ; le prix du
+  // REÇU de CET achat seulement, jamais sur un prix déjà saisi (celui tapé à la création vit dans `vinted_buyprice_by_num`).
+  // Le prix mini : la ligne `vrm_prix_mini` par N° d'abord (ce que lit l'extension), la fiche ensuite ; une écriture ratée
+  // ne pose rien. L'annonce reconnue PAR IDENTITÉ en hérite (Comptabilite, `heritageAvant`).
+  const fv = ficheAvecSaisie(f, M.load('vinted_buyprice_by_num', {}) || {}, etat.cle);
+  const prixFC = (() => { const n = Number(f.prix); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; })();
+  const onMini = async (c) => {
+    const ok = typeof M.poserPrixMiniLigne === 'function' ? await M.poserPrixMiniLigne({ num: String(f.numero), min: c == null ? null : String(c / 100), ...(prixFC ? { prix: prixFC / 100 } : {}) }) : false;
+    if (!ok) return false;
+    modifier(ecritureMini(c)); dire(c == null ? tr('ap.mini.efface') : tr('ap.mini.fait', { prix: eurC(c) }));
+    return true;
+  };
+  const onLien = (lien) => {
+    const w = champsLien(fv, lien); if (!w) return false;
+    modifier(w);
+    if (w.buyPrice != null) { const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
+      if (!k0 || String(couts[k0] == null ? '' : couts[k0]).trim() === '') { M.save('vinted_buyprice_by_num', { ...couts, [String(f.numero)]: String(w.buyPrice) }); M.emettreClesRelues(['vinted_buyprice_by_num']); } }
+    dire(tr('ap.achat.relie')); return true;
+  };
+  // La file « Autres sites » : l'état de chaque tâche, lu (pas su ⇒ rien dit).
+  const tacheDe = (s) => (FA.taches && FA_SITES.includes(s) ? FA.taches[faCle(s, f.numero, etat.cle)] || null : null);
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr('ea.fiche.titre')} detente="pleine" attrs={{ 'data-ea-article': f.numero }}
       pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
@@ -437,10 +472,13 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       <EnteteArticle photo={vignette ? <img src={vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
         etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
       <Groupe titre={tr('ea.sites')} attrs={{ 'data-ea-sites': sites === undefined ? 'lecture' : '' }}>
-        {SITES_EA.map((s) => { const x = etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
+        {SITES_EA.map((s) => { const j = etats[s] !== 'en-ligne' ? tacheDe(s) : null; const x = j ? { v: tr('fa.c.' + (COURT_FA[j.etat] || 'arrete')), fort: j.etat === 'fait' } : etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
           valeur={x.v || null} valeurForte={!!x.fort} pastille={x.p ? <Pastille ton="ambre">{x.p}</Pastille> : null}
-          attrs={{ 'data-ea-site': s, 'data-ea-site-etat': etats[s] }}/>; })}
+          attrs={{ 'data-ea-site': s, 'data-ea-site-etat': etats[s], 'data-ea-site-file': j ? j.etat : undefined }}/>; })}
       </Groupe>
+      <BlocAvantPublier fiche={fv} prixC={prixFC} reglages={reglagesOffres(M.load, bleamDe)} attrs={{ 'data-ea-avant': f.numero }}
+        confirmer={({ titre, desc, ok }) => (typeof M.askConfirm === 'function' ? M.askConfirm({ title: titre, desc, ok }) : Promise.resolve(false))}
+        onMini={onMini} onRelier={outils ? () => setRelierA(true) : null}/>
       {props.length ? <><Groupe titre={tr('ea.ailleurs.titreCourt')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
         {props.slice(0, 8).map((x) => <Rangee key={x.site + x.id} titre={(lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || tr('ea.ailleurs.annonce', { site: NOM_SITE[x.site], id: x.id })}
           sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"
@@ -452,10 +490,15 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
           ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
             onClick: async () => { if (!f.prix) return tr('ea.ebay.refus.prix'); setEbayConf(true); return ''; }, attrs: { 'data-ea-ebay': '' } },
+          { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
         ]}/>
         {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
-        {ordinateur ? <Rangee titre="Vestiaire Collective" icone={<LogoSite site="vestiaire" taille={22} nom="Vestiaire Collective"/>} fin={<BoutonExtension action="publier" site="vestiaire" ids={[String(f.numero)]} attrs={{ 'data-ea-extension-vc': f.numero }}/>} className="ea-ext"/> : null}
-      <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix')].join(' ')}</Pourquoi></Groupe>
+      <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>
+      {relierA && outils ? <RelierAchatFeuille outils={outils} cible={{ titre: f.titre || '', marque: f.marque || '', dateRef: f.creeAt || new Date().toISOString() }}
+        onFermer={() => setRelierA(false)} onRelier={onLien}/> : null}
+      {aussi ? <React.Suspense fallback={null}><PublierAussi brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
+        photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
+        onMettre={async (d) => { const r = await FA.mettre(d); if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) })); return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}
       {ebayConf ? <><Groupe titre={tr('ea.ebay.confTitre')} attrs={{ 'data-ea-ebay-conf': '' }}>
         <Rangee icone={<Glyphe nom="send" taille={22}/>} titre={ebayEnvoi ? tr('ea.ebay.envoi') : tr('ea.ebay.confirmer', { prix: eur(f.prix) })} fin={ebayEnvoi ? null : 'chevron'} onClick={ebayEnvoi ? undefined : envoyerEbay} attrs={{ 'data-ea-ebay-confirmer': String(f.prix) }}/>
         <Rangee icone={<Glyphe nom="close" taille={22}/>} titre={tr('ea.ebay.annuler')} onClick={() => setEbayConf(false)} attrs={{ 'data-ea-ebay-annuler': '' }}/>

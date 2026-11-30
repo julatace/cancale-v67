@@ -151,3 +151,43 @@ export function ecritureMini(c, maintenant = Date.now()) {
   // « 45.5 » (point) : la forme de `montantSeuil` (src/offresSures.js), lisible par toutes les versions de l'extension.
   return { min: String(Math.round(c) / 100), minAt: at };
 }
+
+// ── (30 nov.) « EN ATTENTE » (src/enAttente/, 29 nov.) : l'article AVANT sa publication ─────────────────────────────────
+// L'article en attente porte son N° (réservé à sa création) mais aucun identifiant de site. Son achat relié et son prix mini
+// vivent sur SA fiche (`vrm_fiches_neuves`), le prix mini aussi par N° (`vrm_prix_mini`, lu par l'extension dès qu'une annonce
+// porte ce N°) ; le prix d'achat tapé à la création est dans `vinted_buyprice_by_num[N°]` (une saisie : jamais écrasée).
+// La vue de la fiche pour la règle : le prix déjà saisi pour ce N° compte comme une saisie.
+export function ficheAvecSaisie(fiche, prixParNum, cle = (v) => str(v)) {
+  const f = fiche && typeof fiche === 'object' ? fiche : {};
+  if (!vide(f.buyPrice)) return f;
+  const m = prixParNum && typeof prixParNum === 'object' ? prixParNum : {};
+  const k = cle(f.numero);
+  const v = Object.entries(m).find(([n]) => k && cle(n) === k);
+  return v && !vide(v[1]) ? { ...f, buyPrice: v[1] } : f;
+}
+// L'HÉRITAGE : l'annonce reconnue PAR IDENTITÉ comme cet article (lien collé, « Réf. VRM-N », marque lue, SON toucher —
+// `enAttente.fiche` posé par la numérotation) prend l'achat relié et le prix mini de la fiche. Rien d'écrasé : un lien déjà
+// posé sur l'annonce reste, un prix d'achat saisi reste ; le prix mini le plus RÉCENT gagne (il a pu le changer ici après).
+// Rend les seuls champs à poser ({} : rien à faire — la passe suivante ne change donc plus rien).
+export function heritageAvant(fiche, ficheAnnonce) {
+  const b = fiche && typeof fiche === 'object' ? fiche : {}, f = ficheAnnonce && typeof ficheAnnonce === 'object' ? ficheAnnonce : {};
+  const out = {};
+  if (!txDe(f.buyFromId) && txDe(b.buyFromId)) { out.buyFromId = txDe(b.buyFromId); if (b.buyFrom && typeof b.buyFrom === 'object') out.buyFrom = b.buyFrom; }
+  if (vide(f.buyPrice) && !vide(b.buyPrice)) { out.buyPrice = b.buyPrice; if (b.buyPriceSource) out.buyPriceSource = b.buyPriceSource; if (b.buyPriceRecuTx) out.buyPriceRecuTx = b.buyPriceRecuTx; }
+  const tf = Date.parse(f.minAt || '') || 0, tb = Date.parse(b.minAt || '') || 0;
+  if (!vide(b.minAt) && tb > tf && str(b.min) !== str(f.min)) { out.min = vide(b.min) ? '' : str(b.min); out.minAt = b.minAt; }
+  return out;
+}
+// LES LIENS D'ACHAT COMPTÉS (pour « Relier à un achat ») : ceux des annonces et des ventes (`liensParAchat`) + ceux des
+// articles en attente pas encore hérités par leur annonce — un achat déjà relié à un article en attente n'est pas reproposé
+// à un autre (un lot : jusqu'à son nombre). `numeros` : vinted_annonce_numeros (l'héritage y pose `enAttente.fiche`).
+export function liensAvecFiches(liens, fiches, numeros) {
+  const m = new Map(liens instanceof Map ? liens : []);
+  const herites = new Set(Object.values(numeros || {}).map((e) => e && e.enAttente && e.enAttente.fiche).filter(Boolean).map(String));
+  for (const f of Object.values(fiches || {})) {
+    if (!f || f.retireeAt || herites.has(String(f.id))) continue;
+    const tx = txDe(f.buyFromId); if (!tx) continue;
+    m.set(tx, (m.get(tx) || 0) + 1);
+  }
+  return m;
+}

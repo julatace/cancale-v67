@@ -1,5 +1,5 @@
-// ── « PUBLIER AUSSI SUR… » DEPUIS LE DOSSIER (28 nov., ext. 5.458.0 `aussifile`) — la règle : src/aPublier/fileAussi.js ──
-// Un article du dossier (numéroté) vers Leboncoin et Vestiaire : la feuille avant / après (la règle de « Publier aussi »,
+// ── « PUBLIER AUSSI SUR… » DEPUIS « EN ATTENTE » (28 nov. ; 30 nov., ext. 5.469.0 `aussifile`) — la règle : src/enAttente/fileAussi.js ──
+// Un article « En attente » (son N° réservé à sa création, src/enAttente/) vers Leboncoin et Vestiaire : la feuille avant / après (la règle de « Publier aussi »,
 // src/publier/aussi.js), SES réponses aux champs « à choisir », puis « Mettre en file » : une tâche PAR SITE, que
 // l'extension lance seule quand un onglet de ce site est ouvert et connecté — sans limite de temps, jamais deux fois.
 import React from 'react';
@@ -7,6 +7,7 @@ import { Feuille, Groupe, Rangee, Bouton, Actions } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { feuilleAussi, NOM_SITE_AUSSI } from '../publier/aussi.js';
 import { FA_SITES, faCle, faEntree } from './fileAussi.js';
+import '../depot/preparer.css';   // les styles du dépôt (aucun nouveau fichier CSS)
 
 const OUVRIR = { leboncoin: 'https://www.leboncoin.fr/', vestiaire: 'https://fr.vestiairecollective.com/' };
 const cleRep = (q) => (q.site ? q.site + '|' + q.champ : q.champ);
@@ -23,8 +24,16 @@ export function texteTache(j) {
   return tr('fa.arrete', { site });
 }
 
-export default function PublierAussiDossier({ brouillon, photosN = 0, taches = {}, cleNum, onMettre, onFermer }) {
+// La valeur courte de la rangée d'un site (« En file », « Publiée »…).
+export function texteCourtTache(j) {
+  if (!j) return '';
+  const k = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' }[j.etat] || 'arrete';
+  return tr('fa.c.' + k);
+}
+
+export default function PublierAussi({ brouillon, photosN = 0, taches: taches0 = {}, cleNum, onMettre, onFermer }) {
   const b = brouillon || {};
+  const taches = taches0 && typeof taches0 === 'object' ? taches0 : {};
   const [sites, setSites] = React.useState(() => FA_SITES.filter((s) => { const j = taches[faCle(s, b.numero, cleNum)]; return !j || ['arrete', 'annule', 'a-choisir'].includes(j.etat); }));
   const [rep, setRep] = React.useState(() => { const o = {}; for (const s of FA_SITES) { const j = taches[faCle(s, b.numero, cleNum)]; if (j && j.reponses) Object.assign(o, j.reponses); } return o; });
   const [envoi, setEnvoi] = React.useState(false);
