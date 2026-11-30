@@ -31020,9 +31020,9 @@ function BoutonPresentation() {
   const lib = on ? tr('presentation.quitter') : tr('presentation.lib');
   return (
     <button className="vrm-hbtn" type="button" data-bouton-presentation="" data-presentation-on={on ? '1' : '0'} data-stream-libre=""
-      aria-pressed={on} aria-label={lib} title={lib} onClick={() => poserPresentation(!on)}>
+      aria-pressed={on} aria-label={tr('lat.outil.presenter')} title={lib} onClick={() => poserPresentation(!on)}>
       <Icon name="presentation" size={21}/>
-      <span className="n-laterale-outil-mot" aria-hidden="true">{tr('presentation.pastille')}</span>
+      <span className="n-laterale-outil-mot" aria-hidden="true">{tr('lat.outil.presenter')}</span>
     </button>
   );
 }

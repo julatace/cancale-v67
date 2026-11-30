@@ -139,4 +139,5 @@ export default {
   "gal.toast.info": "Esempio: un messaggio breve",
   "natif.pourquoi": "Perché?",
   "lat.outil.montants": "Importi",
+  "lat.outil.presenter": "Presenta",
 };
