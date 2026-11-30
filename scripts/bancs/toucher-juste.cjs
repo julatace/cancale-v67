@@ -11,7 +11,8 @@
 //  navigateur en tire part de sa propre décision, jamais d'un `el.click()`.
 //
 //  La règle jugée, pour chaque toucher (sondes posées dans la page avant tout script) :
-//    R1 · le `click` (vrai, `isTrusted`) tombe sur l'élément ACTIONNABLE qui était sous le doigt au `pointerdown`
+//    R1 · le `click` (vrai, `isTrusted`) tombe sur l'élément ACTIONNABLE qui était sous le doigt au `pointerdown` (ou sur
+//         un voisin à ≤ 22 px déjà là et pas bougé : le rattrapage du navigateur)
 //         (bouton, lien, rangée `[data-fiche-ligne]`, onglet…) — jamais sur un autre ;
 //    R2 · un toucher posé sur rien d'actionnable (une copie inerte, un fond) ne fait partir AUCUN clic sur un bouton ;
 //    R3 · un défilement (doigt qui glisse) ne fait partir aucun clic, n'ouvre rien, ne change pas d'onglet ;
@@ -65,6 +66,12 @@ function sondes() {
     return el.localName + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '') + (d ? '[' + d + ']' : '') + (txt ? ' « ' + txt + ' »' : '');
   };
   T.nom = nom;
+  // Les voisins du doigt (≤ 22 px) à l'appui, avec leur place : le navigateur peut rattraper un doigt posé à côté d'un
+  // bouton (Safari surtout) — un clic sur un voisin DÉJÀ LÀ et PAS BOUGÉ est le geste de la personne, pas un fantôme.
+  const place = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+  const meme = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= 3);
+  const voisins = (x, y, a0) => { const m = new Map(); if (a0) m.set(a0, { p: place(a0), s: sig(a0) }); for (const dx of [0, -11, 11, -22, 22]) for (const dy of [0, -11, 11, -22, 22]) { const el = act(document.elementFromPoint(x + dx, y + dy)); if (el && !m.has(el)) m.set(el, { p: place(el), s: sig(el) }); } return m; };
+  T.permis = (d, a) => { const v = d.voisins.get(a); if (v && meme(v.p, place(a))) return true; const s = sig(a), p = place(a); for (const [el, w] of d.voisins) if (!el.isConnected && w.s === s && meme(w.p, p)) return true; return false; };
   // La même signature que la garde de l'app (src/toucherJuste.js) : un bouton REDESSINÉ à l'identique (même balise, mêmes
   // attributs, même texte) sous le doigt est le même bouton pour la personne.
   const sig = (el) => { if (!el) return ''; try { const at = []; for (const a of el.attributes) if (/^(data-|aria-label$|href$|name$|type$|role$)/.test(a.name) && !/^data-(n-etat|appui|presse|actif)/.test(a.name)) at.push(a.name + '=' + a.value); return el.localName + '|' + at.sort().join('&') + '|' + String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80); } catch (_) { return ''; } };
@@ -76,7 +83,7 @@ function sondes() {
     // Ce qui est DESSINÉ sous le doigt (une copie inerte comprise : pointer-events coupé, on la cherche à la main).
     let dessine = null;
     try { for (const c of document.querySelectorAll('[data-copie-ecran], #vrm-apercu')) { const r = c.getBoundingClientRect(); if (r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && getComputedStyle(c).visibility !== 'hidden') { dessine = 'copie'; break; } } } catch (_) {}
-    dernier = { t: performance.now(), x: e.clientX, y: e.clientY, cible: act(e.target), sig: sig(act(e.target)), sous: act(sous), dessine, glisse: false, id: e.pointerId };
+    dernier = { t: performance.now(), x: e.clientX, y: e.clientY, cible: act(e.target), sig: sig(act(e.target)), voisins: voisins(e.clientX, e.clientY, act(e.target)), sous: act(sous), dessine, glisse: false, id: e.pointerId };
     parId.set(e.pointerId, dernier);
   }, true);
   addEventListener('pointermove', (e) => { const d = parId.get(e.pointerId); if (d && (Math.abs(e.clientX - d.x) > 12 || Math.abs(e.clientY - d.y) > 12)) d.glisse = true; }, true);
@@ -100,7 +107,7 @@ function sondes() {
     try { if (!d && a && precedent && a.labels && [...a.labels].some((l) => l === precedent || l.contains(precedent))) return; } catch (_) {}
     if (!d) { if (a) T.fautes.push({ r: 'R2', ...c, pourquoi: 'clic sans pointerdown' }); return; }
     if (d.glisse && a) { T.fautes.push({ r: 'R3', ...c, pourquoi: 'un glissement a fait partir un clic' }); return; }
-    if (a && d.cible && !d.cible.isConnected && d.sig && d.sig === sig(a)) return;   // redessiné à l'identique
+    if (a && T.permis(d, a)) return;   // voisin déjà là et pas bougé, ou redessiné à l'identique
     if (a && d.cible && d.cible.isConnected && a.contains(d.cible)) return;   // le parent commun (le navigateur)
     if (a && a !== d.cible) T.fautes.push({ r: d.cible ? 'R1' : 'R2', ...c, pourquoi: d.cible ? 'le clic est tombé sur un AUTRE élément que celui sous le doigt' : 'toucher posé sur rien d\'actionnable (' + (d.dessine || 'fond') + '), clic parti sur un bouton', remplace: d.cible ? !d.cible.isConnected : null });
   };
