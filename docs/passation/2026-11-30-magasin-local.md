@@ -112,7 +112,8 @@ fenêtre de 15 s.
 ### Un effet de bord mesuré, corrigé
 Banc `lectures-locales` (arrivé avec S5) L6 rouge sur la branche (11–12 re-parses pour ≤ 10) : les données arrivant dans un
 autre ordre, la santé des comptes se recalculait plus souvent et relisait `vrm_sante_envois` (~25 Ko) à chaque fois.
-`lireEnvois` (src/santeComptes.js) ne re-parse plus un texte inchangé : 7 re-parses (main : 8).
+Corrigé sur la branche (`lireEnvois` ne re-parse plus un texte inchangé : 7 re-parses, main 8), puis remplacé à la fusion
+par la même correction arrivée avec S2a (src/memoireLocale.js) : on garde celle de main.
 
 ## Preuves
 - `scripts/audit-magasin.cjs` (exécute les vrais modules contre une fausse base PostgREST qui compte) : A chaque forme de

@@ -130,14 +130,13 @@ export function publierEnvois(lignes, { owner = '', partiel = false } = {}) {
   try { window.dispatchEvent(new CustomEvent(EVT_ENVOIS)); } catch (_) {}
 }
 // null = jamais publiée pour CE compte VRM (pas su ⇒ « — »).
-// (30 nov., magasin-local) Le texte rangé n'est re-parsé que s'il a CHANGÉ (banc `lectures-locales` L6 : la santé des
-// comptes se recalcule à chaque arrivée de donnée et relisait ~25 Ko à chaque fois). La valeur parsée n'est jamais modifiée.
-let _envoisLus = { t: undefined, p: null };
 export function lireEnvois(owner = '') {
   try {
-    const t = localStorage.getItem(CLE_ENVOIS) || 'null';
-    if (t !== _envoisLus.t) _envoisLus = { t, p: JSON.parse(t) };
-    const p = _envoisLus.p;
+    // (30 nov., S5) Le texte par `getItem` (servi par la mémoire, vu par le suivi des clés lues), la valeur parsée UNE fois
+    // par texte (src/memoireLocale.js) : la santé relit cette publication à chaque rendu.
+    const t = localStorage.getItem(CLE_ENVOIS);
+    const M = typeof globalThis !== 'undefined' ? globalThis.__vrmMemoireLocale : null;
+    const p = t ? ((M && M.lire(CLE_ENVOIS)) || JSON.parse(t)) : null;
     if (!p || p.v !== 1 || str(p.owner) !== str(owner) || !Array.isArray(p.l)) return null;
     return { partiel: !!p.partiel, at: p.at || null, lignes: p.l.map(([tx, compte, vente, depart, limite, a]) => ({ tx: str(tx), compte: str(compte), vente, depart: fini(depart) ? depart : null, limite: fini(limite) ? limite : null, aEnvoyer: a === 1 })) };
   } catch (_) { return null; }
