@@ -482,6 +482,7 @@ import "./stats-vitrine.css";
 import {appelerFavorisDirect} from './favorisTransport.js';
 // ⟦→ ecrans/Comptabilite.jsx #37⟧
 import React, { useState, useMemo, useEffect, useRef, Suspense } from "react";
+import { poseEgale } from "./poseEgale.js";
 // (15 nov., chantier « ouverture ») JAMAIS `React.lazy` nu : un morceau qui rate (une mise en ligne entre-temps)
 // rendait « Cet écran a un souci » ou `undefined … default`. `lazySur` le relance, puis recharge proprement vers la
 // nouvelle version, sinon « Mettre à jour VRM » (src/chargementSur.js ; banc ouverture, audit-ouverture).
@@ -5312,6 +5313,10 @@ function useSystemeSombre(ecouter) {
   }, [ecouter]);
   return v;
 }
+function useStateEgal(init) {
+  const [v, set] = React.useState(init);
+  return [v, poseEgale(set)];
+}
 function useStateCle(k, init) {
   const [v, setV] = React.useState(init);
   const initRef = React.useRef(init); initRef.current = init;
@@ -5319,7 +5324,8 @@ function useStateCle(k, init) {
   // du nuage rendait un objet neuf et relançait tous les calculs qui la lisent (`pickupUnion` sur Achats, mesuré). Un contenu
   // différent passe comme avant (src/calculParesseux.js, `memeContenu`).
   React.useEffect(() => onCleRelue(k, () => { try { const n = initRef.current(); setV((p) => (memeContenu(p, n) ? p : n)); } catch (_) {} }), [k]);
-  return [v, setV];
+  // (30 nov., S2b) Une pose au même contenu garde la valeur d'avant (src/poseEgale.js).
+  return [v, poseEgale(setV)];
 }
 // ── (30 nov., lot S2a de docs/passation/2026-11-30-structure-donnees.md) LA COQUE MÉMORISÉE ─────────────────────────────
 // Mesuré (banc iphone-rapide RENDUS=1, 390 ×4, chaud) : `AppCoeur` se rend ~12 fois avant l'écran utile, et CHAQUE rendu refaisait
@@ -32051,6 +32057,7 @@ EtatActions = memoCoque(EtatActions, 'EtatActions');
 
 AppCoeur.displayName = 'AppCoeur';   // (30 nov., S2a) le nom gardé au build minifié : le banc rendus-coque compte ses rendus
 function AppCoeur() {
+  const useState = useStateEgal;
   const profilNavigation = useProfilVendeur();
   // (17 nov.) Le nouveau design (essai) : un menu plateforme · compte sous le grand titre des tâches.
   const designV2App = useDesignV2();
