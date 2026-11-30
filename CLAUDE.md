@@ -488,9 +488,10 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **30 nov. · Annonces Vestiaire redessinées** : une carte par annonce (photo entière, plaque N°, état en étiquette, « motif pas dit », UN geste), grille à l'ordinateur, « Outils Vestiaire » (clé Photoroom). `2026-11-30-vestiaire-design.md`. Geste : aucun.
+- **30 nov. · Apparition fluide + alertes en une ligne** (Julien : « ok fais tout ») : photos gardées, entrées en un fondu de 150 ms, retour par la barre sans saut ; alertes d'Aujourd'hui dans « N choses à régler ». `2026-11-30-apparition-fluide.md`. Geste : aucun.
+- **30 nov. · Ouverture robuste** : pilule et aide d'installation ratées ⇒ cachées seules (plus l'app entière) ; « nouvelle version » seulement si le serveur en sert une autre, sinon « Cet écran ne s'est pas chargé » + Recharger ; banc WebKit réparé (il relançait la page). `2026-11-30-robustesse-ouverture.md`. Geste : aucun.
+- **30 nov. · Magasin local (S1a/S1b/S3)** : une ligne, une lecture (`src/magasin/`) ; copie de l'appareil « relu il y a… » (décision de Julien). `2026-11-30-magasin-local.md`. Geste : aucun.
 - **30 nov. · Un ordinateur, tous les comptes, ext. 5.468.0** (`verroupartage`) : les profils Chrome d'un même VRM se relaient (un compte agit seul à la fois, par site). `2026-11-30-ordi-tous-comptes.md`. Geste : installer 5.468.0 dans CHAQUE profil.
-- **30 nov. · Stockage lu une fois (S5) + coque mémorisée (S2a)** : `src/memoireLocale.js` (~15 000 → ~450 lectures), `memoCoque` et `src/ecouteCles.js`. `2026-11-30-structure-s5-s2a.md`. Geste : aucun.
-- **30 nov. · Ouverture (vitesse-5)** : ~0,8 s (390) à ~1,5 s (1512) gagnées au chaud (lectures parallèles, copie de l'appareil). `2026-11-30-vitesse-5.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

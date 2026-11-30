@@ -197,7 +197,10 @@ async function scenario(b, scen, largeur, sombre) {
   if (scen === 'bloque') {
     await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
     const ligne = pg.locator('[data-cnx-journee]');
-    await ligne.first().waitFor({ timeout: 25000 }).catch(() => {});
+    await ligne.first().waitFor({ state: 'attached', timeout: 25000 }).catch(() => {});
+    // (30 nov., décision de Julien « ok fais tout ») La ligne vit dans la feuille « N choses à régler » d'Aujourd'hui : on la touche.
+    await pg.locator('[data-alertes-ouvrir]').first().click({ timeout: 10000 }).catch(() => {});
+    await ligne.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
     const t = (await ligne.count()) ? await ligne.first().innerText() : '';
     dit((await ligne.count()) === 1 && (await ligne.first().getAttribute('data-cnx-journee')) === 'relu' && /second_compte/.test(t), `${nom} : Aujourd'hui dit « second_compte pas relu depuis… »`, t);
     await pg.waitForTimeout(500);
