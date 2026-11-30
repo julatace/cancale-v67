@@ -26,7 +26,11 @@ import { analyser, projeter, cheminLarge, lignesDeLarge, groupesDe } from './pro
 import { FAMILLES } from './familles.js';
 import { magasinApp } from './magasin.js';
 
-export const FENETRE_MAGASIN_MS = 15000;   // = FENETRE_FOND_MS de src/lecturesPartagees.js (lignes des sites)
+// La forme de la réponse de `GET /api/compte?mode=demarrage` (api/_lib/demarrage.js, `FORME_DEMARRAGE`) : une autre ⇒ refusée.
+export const FORME_DEMARRAGE = 'd1';
+
+export const FENETRE_MAGASIN_MS = 15000;
+export const DELAI_DEMARRAGE_MS = 8000;   // au-delà, la lecture groupée est abandonnée : chaque groupe relu comme avant   // = FENETRE_FOND_MS de src/lecturesPartagees.js (lignes des sites)
 
 const lireEntete = (h, nom) => {
   if (!h) return '';
@@ -78,10 +82,23 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     return e;
   };
   let compte = null, seq = 0;
-  const stats = { servies: 0, larges: 0, passees: 0 };
+  const stats = { servies: 0, larges: 0, passees: 0, groupees: 0, replis: 0 };
   const perimer = (nom) => { const e = etat.get(nom); if (e) { e.gen++; e.lu = null; } };
   const perimerTout = () => { for (const nom of etat.keys()) perimer(nom); };
 
+  // Pose la réponse d'une lecture large (rangées telles que PostgREST les rend) ; false = forme inattendue, rien posé.
+  const poserLarge = (f, rows, monGen, monSeq) => {
+    const e = etatDe(f);
+    const m = lignesDeLarge(rows, f);
+    if (!m) return false;
+    const lu = maintenant();
+    // L'ordre des lignes rendu par la base (aucun `order=` : son ordre à elle) — servi tel quel.
+    if (e.gen === monGen || !e.ordre) e.ordre = [...m.keys()];
+    for (const id of f.ids) magasin.poser(id, m.has(id) ? m.get(id) : null, { source: 'serveur', lu, seq: monSeq });
+    if (e.gen === monGen) e.lu = { at: lu, gen: monGen };
+    if (surRelu) { try { surRelu(f.ids.map((id) => [id, m.has(id) ? m.get(id) : null]), lu, compte); } catch (_) {} }
+    return true;
+  };
   const lireLarge = (g, entetes) => {
     const e = etatDe(g), f = g;
     const monGen = e.gen, monSeq = ++seq;
@@ -90,19 +107,45 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
       if (!r || !r.ok) return { ok: false, r };
       let rows;
       try { rows = await r.clone().json(); } catch (_) { return { ok: false, r }; }
-      const m = lignesDeLarge(rows, f);
-      if (!m) return { ok: false, r };
-      const lu = maintenant();
-      // L'ordre des lignes rendu par la base (aucun `order=` : son ordre à elle) — servi tel quel.
-      if (e.gen === monGen || !e.ordre) e.ordre = [...m.keys()];
-      for (const id of f.ids) magasin.poser(id, m.has(id) ? m.get(id) : null, { source: 'serveur', lu, seq: monSeq });
-      if (e.gen === monGen) e.lu = { at: lu, gen: monGen };
-      if (surRelu) { try { surRelu(f.ids.map((id) => [id, m.has(id) ? m.get(id) : null]), lu, compte); } catch (_) {} }
+      if (!poserLarge(f, rows, monGen, monSeq)) return { ok: false, r };
       return { ok: true };
     }, (err) => ({ ok: false, err }));
     e.vol = { p, gen: monGen };
     p.then(() => { if (e.vol && e.vol.p === p) e.vol = null; });
     return p;
+  };
+
+  const fraisDe = (g) => { const e = etatDe(g); return !!(e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre); };
+  const enVol = (g) => { const e = etatDe(g); return !!(e.vol && e.vol.gen === e.gen); };
+  const changerDeCompte = (auth) => { const c = compteDeSession(auth); if (compte !== c) { if (compte !== null) magasin.oublier(); compte = c; perimerTout(); } };
+
+  // (30 nov., lot S4) LA LECTURE GROUPÉE DU DÉMARRAGE : les lectures larges de plusieurs groupes en UNE requête
+  // (`demander(ids)` ⇒ la réponse de `GET /api/compte?mode=demarrage`, ou null). Pendant qu'elle est en vol, chaque groupe
+  // est « en vol » (un lecteur qui arrive l'attend, aucune lecture en double). Un groupe absent ou en erreur dans la
+  // réponse, une réponse ratée, une péremption survenue pendant le vol ⇒ `relire(g)` : la lecture d'aujourd'hui, telle
+  // quelle (rien n'est posé d'une réponse ratée). Rend le nombre de groupes demandés.
+  const lireGroupes = (groupes, entetes, demander, relire) => {
+    const auth = lireEntete(entetes, 'authorization');
+    if (!auth || !Array.isArray(groupes) || !groupes.length) return 0;
+    changerDeCompte(auth);
+    const aLire = groupes.filter((g) => !fraisDe(g) && !enVol(g));
+    if (!aLire.length) return 0;
+    const reponse = Promise.resolve().then(() => demander(aLire.flatMap((g) => g.ids))).then((j) => (
+      j && j.ok === true && j.forme === FORME_DEMARRAGE && j.groupes && typeof j.groupes === 'object' ? j.groupes : null), () => null);
+    for (const g of aLire) {
+      const e = etatDe(g);
+      const monGen = e.gen, monSeq = ++seq;
+      const p = reponse.then((gs) => {
+        const x = gs && Object.prototype.hasOwnProperty.call(gs, g.nom) ? gs[g.nom] : null;
+        if (x && Array.isArray(x.rows) && e.gen === monGen && poserLarge(g, x.rows, monGen, monSeq)) { stats.groupees++; return { ok: true }; }
+        stats.replis++;
+        if (e.vol && e.vol.p === p) e.vol = null;   // la relecture ne doit pas s'attendre elle-même
+        return Promise.resolve().then(() => relire(g)).then((r) => r, (err) => ({ ok: false, err }));
+      });
+      e.vol = { p, gen: monGen };
+      p.then(() => { if (e.vol && e.vol.p === p) e.vol = null; });
+    }
+    return aLire.length;
   };
 
   const f = function (input, init) {
@@ -122,8 +165,7 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     const auth = lireEntete(h, 'authorization');
     const dem = auth ? analyser(url.slice(prefixe.length), familles) : null;
     if (!dem) return suivant(input, init);
-    const c = compteDeSession(auth);
-    if (compte !== c) { if (compte !== null) magasin.oublier(); compte = c; perimerTout(); }
+    changerDeCompte(auth);
     const servir = () => {
       const lignes = [];
       for (const g of dem.groupes) {
@@ -143,11 +185,9 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
       if (mPlage) entetes['content-range'] = corps.length ? `0-${corps.length - 1}/*` : '*/*';
       return new Response(JSON.stringify(corps), { status: 200, headers: entetes });
     };
-    const fraisDe = (g) => { const e = etatDe(g); return !!(e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre); };
     if (dem.groupes.every(fraisDe)) { const rep = servir(); if (rep) return Promise.resolve(rep); stats.passees++; return suivant(input, init); }
     // Une lecture de scalaires seuls ne DÉCLENCHE jamais une lecture large (plus lourde qu'elle) ; elle attend celle qui
     // est déjà EN VOL (mesuré : partie 1 s après, elle arrivait pendant que la réponse large attendait son tour sur le fil).
-    const enVol = (g) => { const e = etatDe(g); return !!(e.vol && e.vol.gen === e.gen); };
     if (dem.scalaires && !dem.groupes.every((g) => fraisDe(g) || enVol(g))) { stats.passees++; return suivant(input, init); }
     const vols = dem.groupes.map((g) => { const e = etatDe(g); return fraisDe(g) ? Promise.resolve({ ok: true }) : (e.vol && e.vol.gen === e.gen ? e.vol.p : lireLarge(g, h)); });
     return Promise.all(vols).then((xs) => {
@@ -157,7 +197,7 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
       return rate.r.clone();
     });
   };
-  return { fetch: f, stats, perimer, perimerTout, oublier: () => { magasin.oublier(); perimerTout(); compte = null; } };
+  return { fetch: f, stats, perimer, perimerTout, lireGroupes, oublier: () => { magasin.oublier(); perimerTout(); compte = null; } };
 }
 
 // Installe la règle sur `window.fetch`, une fois — APRÈS le partage des lectures (il est en dessous : la lecture large
@@ -193,7 +233,22 @@ export function prechargerMagasin(base, entetes, ids, familles = FAMILLES) {
     const g = groupesDe(ids, familles);
     if (!g) return 0;
     const prefixe = String(base).replace(/\/+$/, '') + '/rest/v1/';
-    for (const x of g) Promise.resolve(window.fetch(prefixe + cheminLarge(x), { headers: entetes })).then((r) => (r && typeof r.text === 'function' ? r.text() : null)).catch(() => {});
+    // La lecture d'un groupe comme avant : par `window.fetch`, donc par toutes les couches.
+    const relire = (x) => Promise.resolve(window.fetch(prefixe + cheminLarge(x), { headers: entetes })).then((r) => {
+      if (r && typeof r.clone === 'function') { try { r.clone().text().catch(() => {}); } catch (_) {} }
+      return r && r.ok ? { ok: true } : { ok: false, r };
+    });
+    // (30 nov., lot S4) D'abord UNE requête pour tous les groupes (`mode=demarrage`, au nom de la session : RLS),
+    // bornée à 8 s ; ce qu'elle ne rend pas est relu groupe par groupe, comme avant.
+    const auth = lireEntete(entetes, 'authorization');
+    const demander = (ids) => {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), DELAI_DEMARRAGE_MS) : null;
+      return Promise.resolve(window.fetch('/api/compte?mode=demarrage&ids=' + encodeURIComponent(ids.join(',')), { headers: { Authorization: auth }, ...(ctl ? { signal: ctl.signal } : {}) }))
+        .then((r) => (r && r.ok ? r.json() : null)).finally(() => { if (t) clearTimeout(t); });
+    };
+    const n = typeof window.__vrmMagasin.lireGroupes === 'function' && auth ? window.__vrmMagasin.lireGroupes(g, entetes, demander, relire) : -1;
+    if (n < 0) for (const x of g) relire(x).catch(() => {});
     return g.length;
   } catch (_) { return 0; }
 }
