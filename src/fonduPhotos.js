@@ -32,6 +32,7 @@ const SOURCES = new Set();
 const MAX_SOURCES = 3000;
 const GARDEES = new Map();
 const MAX_GARDEES = 240;
+export const GROUPE_MS = 220;
 
 // La clé d'une image : son adresse (une image donnée `data:` longue est résumée — même début, même fin, même longueur).
 export function cleSource(src) {
@@ -70,7 +71,16 @@ const reconnaitre = (img) => {
 export function installerFonduPhotos(doc = typeof document !== 'undefined' ? document : null) {
   if (installe || !doc || !doc.addEventListener) return false;
   installe = true;
-  const surEvenement = (e) => { const t = e && e.target; if (t && t.tagName === 'IMG') { if (e.type === 'load' && t.naturalWidth > 0) retenir(t); marquer(t); } };
+  // (30 nov., apparition fluide) Les photos chargées pendant la même fenêtre (`GROUPE_MS`) se montrent ENSEMBLE, d'un seul
+  // fondu : une rangée de vignettes qui arrivent du réseau à 100 ms d'écart ne s'allume plus une à une.
+  let groupe = [], minuteur = 0;
+  const vider = () => { minuteur = 0; const g = groupe; groupe = []; for (const img of g) marquer(img); };
+  const surEvenement = (e) => {
+    const t = e && e.target; if (!t || t.tagName !== 'IMG') return;
+    if (e.type === 'load' && t.naturalWidth > 0) retenir(t);
+    if (e.type !== 'load' || t.hasAttribute('data-vu')) { marquer(t); return; }
+    groupe.push(t); if (!minuteur) minuteur = setTimeout(vider, GROUPE_MS);
+  };
   doc.addEventListener('load', surEvenement, true);
   doc.addEventListener('error', surEvenement, true);
   // Une image qui a fini avant l'écoute (cache), ou dont la source change sans

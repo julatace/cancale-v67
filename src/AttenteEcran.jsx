@@ -59,6 +59,27 @@ export function attenteDansPremierEcran(el) {
   } catch (_) {}
   return false;
 }
+// (30 nov., apparition fluide — vidéos de Julien : sur Annonces, la copie montrait les photos, l'écran vrai prenait sa place
+// avec des cases VIDES, puis les photos resurgissaient) Derrière une COPIE, les photos du premier écran de l'écran vrai sont
+// demandées tout de suite (une image « paresseuse » dans l'hôte caché n'est jamais demandée) et l'écran vrai attend qu'elles
+// soient là pour prendre la place — borné comme le reste par `PLAFOND_PEINT_COPIE_MS`. Une photo en erreur ne retient rien.
+export function photosEnRoute(el) {
+  try {
+    const H = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    let n = 0;
+    for (const im of el.getElementsByTagName('img')) {
+      if (n > 40) break;
+      const r = im.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0 && r.top < H && r.bottom > 0)) continue;
+      n++;
+      if (im.getAttribute('loading') === 'lazy') im.setAttribute('loading', 'eager');
+      if (im.getAttribute('src') && !im.complete) return true;
+      // déjà là : montrée avec l'écran, sans fondu à part (src/fonduPhotos.js)
+      if (im.naturalWidth > 0 && !im.hasAttribute('data-vu')) { im.setAttribute('data-vu', ''); im.setAttribute('data-vu-deja', ''); }
+    }
+  } catch (_) {}
+  return false;
+}
 // (29 nov., vitesse-4) Un hôte VIDE (l'écran vrai pas encore rendu : monté à l'instant, ou son morceau de code encore en
 // route) n'est pas « peint » : rien n'y attend, mais rien n'y est encore. Sa hauteur de contenu le dit (l'hôte caché a une
 // hauteur nulle, `scrollHeight` mesure ce qu'il porte).
@@ -203,7 +224,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   React.useLayoutEffect(() => {
     if (ouvert || peint || !enfants || !tout || retenuParLecture()) return;
     const el = hoteVrai.current;
-    if (el && el.isConnected && hoteRempli(el) && !attenteDansPremierEcran(el)) setPeint(true);
+    if (el && el.isConnected && hoteRempli(el) && !attenteDansPremierEcran(el) && !(avecInstantaneRef.current && photosEnRoute(el))) setPeint(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout, lectureRetient]);
   React.useEffect(() => {
@@ -212,13 +233,14 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     if (!el || typeof MutationObserver === 'undefined') { setPeint(true); return undefined; }
     let fini = false, image = 0, obs = null;
     const conclure = () => { if (fini) return; fini = true; setPeint(true); };
-    const voir = () => { image = 0; if (!fini && !retenuParLecture() && hoteRempli(el) && !attenteDansPremierEcran(el)) conclure(); };
+    const voir = () => { image = 0; if (!fini && !retenuParLecture() && hoteRempli(el) && !attenteDansPremierEcran(el) && !(avecInstantaneRef.current && photosEnRoute(el))) conclure(); };
     const bientot = () => { if (!image && !fini) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } };
     revoirPeint.current = bientot;
     try { obs = new MutationObserver(bientot); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
+    try { el.addEventListener('load', bientot, true); el.addEventListener('error', bientot, true); } catch (_) {}
     const plafondPeint = setTimeout(conclure, avecInstantane ? PLAFOND_PEINT_COPIE_MS : PLAFOND_PEINT_MS);
     voir();
-    return () => { fini = true; clearTimeout(plafondPeint); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
+    return () => { fini = true; clearTimeout(plafondPeint); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout]);
   // La lecture finie, l'écran est revu (sans attendre une mutation).

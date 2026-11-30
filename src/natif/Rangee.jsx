@@ -269,7 +269,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
       {...attrsCadre}
     >
       {selection ? (
-        <label className="n-rangee-case" data-n-indisponible={selection.indisponible ? '1' : undefined}>
+        <label className="n-rangee-case" data-n-indisponible={selection.indisponible ? '1' : undefined} data-n-case-attente={selection.attente ? '1' : undefined}>
           <input type="checkbox" className="n-case" checked={!!selection.cochee && !selection.indisponible} disabled={!!selection.indisponible} aria-label={selection.libelle || undefined}
             onChange={(e) => { if (!selection.indisponible && selection.onChange) selection.onChange(e.target.checked); }} {...(selection.attrs || {})}/>
           <span className="n-case-dessin" aria-hidden="true"><Glyphe nom="check" taille={14}/></span>
