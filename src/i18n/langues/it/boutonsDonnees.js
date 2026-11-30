@@ -7,7 +7,7 @@ export default {
   "bd.connexion.bientot": "Non ancora disponibile su VRM",
   "bd.mfa.code": "Codice a 6 cifre",
   "bd.pretsPasSu": "etichette non ancora lette: apri Vendite",
-  "bd.ac.titre": {"one": "{n} vendita da confermare.", "other": "{n} vendite da confermare."},
+  "bd.ac.titre": {"one": "{n} vendita senza tracciamento leggibile da confermare.", "other": "{n} vendite senza tracciamento leggibile da confermare."},
   "bd.ac.texte": "Vinted non riletto su {qui} da {depuis}: un pacco potrebbe essere già partito.",
   "bd.ac.texteSans": "Vinted non riletto da {depuis}: un pacco potrebbe essere già partito.",
   "bd.ac.geste": {"one": "Apri «Le mie vendite» su vinted.fr con questo account.", "other": "Apri «Le mie vendite» su vinted.fr con ciascuno di questi account."},

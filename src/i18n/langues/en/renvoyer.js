@@ -24,6 +24,7 @@ export default {
   "renv.sansPdf.pdfAbsent": "The PDF wasn’t stored: open the email from {date} in your inbox, or download it again on Vinted.",
   "renv.sansPdf.contredit": "This number is one of your sales: check on Vinted before printing.",
   "litige.suspendue.detail": "Vinted is checking the order: wait for its answer",
+  "litige.sansDelaiVinted": "Vinted gives no deadline",
   "litige.compte": "account {c}",
   "renv.vente.titre": {"one": "{n} return on its way to you", "other": "{n} returns on their way to you"},
   "renv.fait.depose": "Dropped off on {date} · on its way to the seller",
