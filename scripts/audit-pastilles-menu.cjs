@@ -101,7 +101,8 @@ function prouver() {
 
   // ── M / B. branchements ──
   const app = sansCommentaires(lire('src/App.jsx'));
-  dit(/badges=\{badgesNav\} nonLus=\{nMessagesPastille\}/.test(app), 'M1 la bulle Messages du haut dit le nombre de l’écran (le même que l’onglet)');
+  // (30 nov., structure-s2a) `badges` retiré de <TeteNative> (elle ne le lisait pas) : la bulle lit `nonLus`, le même nombre.
+  dit(/<TeteNative [^>]*?nonLus=\{nMessagesPastille\}/.test(app), 'M1 la bulle Messages du haut dit le nombre de l’écran (le même que l’onglet)');
   dit(/messages: nMessagesPastille \|\| false/.test(app) && /messages: nMessagesPastille>0 \? nMessagesPastille : undefined/.test(app), 'M2 l’onglet et la colonne : le même nombre');
   dit(/const nMessagesPastille=typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(app), 'M3 UNE source : `pastilleMessages` (non lues de l’écran + eBay), sinon les non lues Vinted');
   const cpt = /const compterNonLuesNotifs = async \(\) => \{[\s\S]*?\n\};/.exec(app);

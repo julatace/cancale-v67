@@ -54,7 +54,8 @@ function monterFavori({ message = 'Bonjour !', variantes, pendant = null, f: f0 
       }
       return fetchFond(url, o);
     };
-    f.ctx.authToken = async () => ({ access_token: 'session' });
+    // 5.468 (`verroupartage`) : la session du banc garde son `user_id` (le tour partagé se prend par la base du vendeur).
+    { const at0 = f.ctx.authToken; f.ctx.authToken = async () => Object.assign({}, await Promise.resolve().then(at0).catch(() => null), { access_token: 'session' }); }
     f.ctx.notifierApp = async () => {};
     f.ctx.__vrmPausesVues = [];
     // Les injections dans la page : comptées, et leur code gardé (aucune touche simulée).
