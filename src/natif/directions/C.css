@@ -118,7 +118,7 @@
 :root[data-vrm-direction="C"] .n-etiq { font-family: var(--dC-mono); }
 
 /* ── contrôles ── */
-:root[data-vrm-direction="C"] .n-recherche { border-radius: 10px / 14px; background-color: #121820; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .22); }
+:root[data-vrm-direction="C"] .n-recherche.n-recherche { border-radius: 10px / 14px; background-color: #121820; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .22); }
 :root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-segmente { border-radius: 10px; background: #10161D; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .16); }
 :root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 7px; background: #1E2834; box-shadow: inset 0 0 0 1px rgb(142 193 255 / .40), 0 4px 10px -6px rgb(0 0 0 / .9); }
 :root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-segmente-n { font-family: var(--dC-mono); }

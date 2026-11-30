@@ -97,7 +97,7 @@
 :root[data-vrm-direction="B"] .n-etiq { background: #FFFFFF; color: #0B0B0C; box-shadow: none; font-weight: 800; }
 
 /* ── contrôles : capsules ── */
-:root[data-vrm-direction="B"] .n-recherche { border-radius: 999px / 999px; background-color: #1A1A1D; box-shadow: none; padding-left: 14px; }
+:root[data-vrm-direction="B"] .n-recherche.n-recherche { border-radius: 999px / 999px; background-color: #1A1A1D; box-shadow: none; padding-left: 14px; }
 :root[data-vrm-direction="B"]:is(#vrm-contenu, html) .n-segmente { border-radius: 999px; background: #1A1A1D; box-shadow: none; }
 :root[data-vrm-direction="B"]:is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 999px; background: #FFFFFF; box-shadow: none; }
 :root[data-vrm-direction="B"]:is(#vrm-contenu, html) .n-segmente-choix[aria-checked="true"], :root[data-vrm-direction="B"]:is(#vrm-contenu, html) .n-segmente-choix[aria-checked="true"] .n-segmente-n { color: #0B0B0C; font-weight: 800; }
