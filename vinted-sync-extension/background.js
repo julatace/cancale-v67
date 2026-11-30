@@ -22929,7 +22929,14 @@ async function noterChoixFavori(uid, body, conv, version, offreFaite) {
   if (!version) return;
   if (version.lot) { await noterLotEnvoye(uid, body.recipientId); }
   await noterVersionCle(uid, body.recipientId, version.cle);
-  await noterEnvoiFavori(uid, conv, Number.isInteger(version.n) ? version.n : 0, body.itemId, body.recipientId, { k: version.cle, o: offreFaite === true, au: !!(body && body.auto === true) });   // 5.420 : « auto » dans les statistiques
+  await noterEnvoiFavori(uid, conv, Number.isInteger(version.n) ? version.n : 0, body.itemId, body.recipientId, { k: version.cle, o: offreFaite === true, au: !!(body && body.auto === true), ...(offreFaite === true ? { p: pctOffreEnvoi(body) } : {}) });   // 5.420 : « auto » dans les statistiques ; 5.470 : le % réglé de l'offre PARTIE
+}
+// 5.470 (« messages aux favoris classés par ventes ») : le % de réduction QU'IL avait réglé pour cet envoi (le réglage, pas
+//    le prix final : une offre remontée au plancher garde le % qu'il a choisi) ; une offre en € ou à prix fixe ⇒ null (pas noté).
+function pctOffreEnvoi(body) {
+  const o = body && body.offre && typeof body.offre === 'object' ? body.offre : null;
+  const v = o ? (o.mode === 'pct' ? Number(o.valeur) : NaN) : Number(body && body.pourcentage);
+  return Number.isInteger(v) && v >= 1 && v <= 90 ? v : null;
 }
 // 5.414 : la raison (connue du serveur de la file) d'un geste par l'interface qui s'est arrêté AVANT de partir.
 function raisonFavoriInterface(r) {
@@ -25800,6 +25807,33 @@ function fpApercu(reglage, ancien, favori, offre, lot, derniere) {
   const texte = personnaliserMessageFavori(r.version.texte, fav.pseudo, () => 0, { article: fav.article, prix: of ? of.prix : fav.prix }).slice(0, 2000);
   return { ok: true, source: r.source, cas: r.cas, regle: r.regle, cle: r.version.cle, possibles: r.possibles, texte };
 }
+// 5.470 (« messages aux favoris classés par ventes ») — LE CLASSEMENT DES MESSAGES DU COMPTE DE L'ONGLET : la règle
+//    <favoris-ventes-regle> (`attribuerVentesFavoris` puis `classerFavoris`) sur SES envois et SES ventes prouvées, par
+//    groupe de versions comparables (« 1 article », « lot », chaque règle) — une clé n'a de sens que sur SON compte. Les
+//    versions d'aujourd'hui : `favMessages` du compte ; sinon les textes d'avant (`a1`…`a5` = « 1 article », `lot`), avec
+//    le reglage que le panneau montre (`vu`, seulement sans `favMessages`). Une clé qui n'est plus une version active
+//    (retirée, en réserve, texte modifié pour un envoi) est montrée, jamais classée. Ventes pas lues ⇒ null (« pas su »).
+async function classementFavorisCompte(uid, jours, vu) {
+  let l; try { l = ((await chrome.storage.local.get(FAV_ENVOIS))[FAV_ENVOIS] || {})[String(uid)]; } catch (_) { return null; }
+  l = Array.isArray(l) ? l : [];
+  const items = [...new Set(l.map((e) => e && e.i).filter((i) => /^\d{1,20}$/.test(String(i || ''))))];
+  const V = items.length ? await fpVentesDatees(uid, items) : new Map();
+  if (V == null) return null;
+  const ventes = []; for (const [item, ts] of V) ventes.push({ item: String(item), ts: ts == null ? null : ts, dateSure: ts != null, compte: uid });
+  const fin = new Date(); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1);
+  const r = attribuerVentesFavoris({ envois: l.map((e) => Object.assign({}, e, { compte: uid, k: typeof (e && e.k) === 'string' && e.k ? e.k : Number(e && e.v) > 0 ? 'a' + Number(e.v) : e && e.v != null && Number(e.v) === 0 ? 'lot' : '' })), ventes, de: fin.getTime() - jours * 864e5, a: fin.getTime() });
+  const perso = await favPersoCompte(uid).catch(() => null);
+  const reglage = perso || (vu && typeof vu === 'object' && Array.isArray(vu.un) && vu.un.every((v) => v && /^a[1-5]$/.test(String(v.id))) ? { un: vu.un, lot: Array.isArray(vu.lot) ? vu.lot.filter((v) => v && v.id === 'lot') : [], regles: [] } : null);
+  const groupeDe = {};
+  if (perso) { const R = fpReglage(perso); for (const v of R.un) groupeDe[v.id] = 'un'; for (const v of R.lot) groupeDe[v.id] = 'lot'; for (const x of R.regles) for (const v of x.textes) groupeDe[v.id] = 'r:' + x.id; }
+  else { for (let n = 1; n <= 5; n++) groupeDe['a' + n] = 'un'; groupeDe.lot = 'lot'; }
+  const parG = {};
+  for (const [k, o] of Object.entries(r.parVersion || {})) { const g = groupeDe[k] || 'autre'; (parG[g] = parG[g] || {})[k] = o; }
+  const groupes = Object.entries(parG).map(([g, par]) => Object.assign({ g }, classerFavoris(par, g === 'autre' ? Object.keys(par) : [])));
+  const ordre = (g) => (g === 'un' ? 0 : g === 'lot' ? 1 : g === 'autre' ? 3 : 2);
+  groupes.sort((x, y) => ordre(x.g) - ordre(y.g) || (x.g < y.g ? -1 : 1));
+  return { compte: uid, jours, envoyes: r.total.contactes, groupes, offres: classerFavoris(r.parOffre, ['inconnu']), reglage };
+}
 async function fpVentesDatees(uid, items) {
   const pr = await lireVentesProuvees().catch(() => null);
   if (!pr || pr.echec) return null;
@@ -25835,6 +25869,28 @@ async function favorisPersoCarte(msg, sender) {
   // 5.420 (`favorisreponses`) : les ventes obtenues par les messages aux favoris, sur 7 / 30 / 90 j, PAR COMPTE de ce
   //    navigateur — la règle <favoris-ventes-regle> (la même que l'app). Ventes : celles PROUVÉES des annonces contactées
   //    (`fpVentesDatees`, lecture scalaire) ; le montant et le bénéfice ne sont pas lus ici (l'app les a : « — »).
+  // 5.470 (« messages aux favoris classés par ventes ») : « Garder la meilleure » — SON toucher, puis SON « Oui ». Le fond
+  //    REFAIT le classement (la même règle, la même période) et refuse si la version touchée n'est plus la meilleure de son
+  //    groupe ; les autres versions du groupe passent EN RÉSERVE (rien n'est effacé), puis le chemin « Enregistrer » de
+  //    l'éditeur (mêmes contrôles des textes, même copie). Aucune règle d'envoi, aucun rythme, aucun plafond ne change.
+  if (quoi === 'garder') {
+    if (msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'Rien n’a changé : confirme « Oui, garder ».' };
+    const jours = [7, 30, 90].includes(Number(msg.jours)) ? Number(msg.jours) : 30;
+    const C = await classementFavorisCompte(String(uid), jours, msg.reglage);
+    if (!C) return { ok: false, code: 'lecture', raison: 'Les ventes ne sont pas lues : rien n’a changé.' };
+    const g = (C.groupes || []).find((x) => x.g === String(msg.groupe || ''));
+    if (!g || !g.meilleure || g.meilleure !== String(msg.cle || '')) return { ok: false, code: 'plus_meilleure', raison: 'Ce message n’est plus le meilleur : rien n’a changé.' };
+    const R = fpReglage(C.reglage || {});
+    const liste = g.g === 'un' ? R.un : g.g === 'lot' ? R.lot : ((R.regles.find((r) => 'r:' + r.id === g.g) || {}).textes || null);
+    if (!liste || !liste.some((v) => v.id === g.meilleure)) return { ok: false, code: 'plus_meilleure', raison: 'Ce message n’est plus le meilleur : rien n’a changé.' };
+    const autres = liste.filter((v) => v.id !== g.meilleure);
+    const garde = liste.filter((v) => v.id === g.meilleure);
+    if (g.g === 'un') R.un = garde; else if (g.g === 'lot') R.lot = garde; else R.regles.find((r) => 'r:' + r.id === g.g).textes = garde;
+    R.reserve = autres.map((v) => ({ id: v.id, texte: v.texte, g: g.g })).concat(R.reserve || []);
+    const w = await favorisPersoCarte({ from: msg.from, action: 'favorisPerso', quoi: 'enregistrer', reglage: R }, sender);
+    if (w && w.ok) { try { noterJournal(String(uid), 'reglage_auto', { k: 'favoris_garder' }); } catch (_) {} }
+    return w && w.ok ? Object.assign({}, w, { gardee: g.meilleure, enReserve: autres.length }) : (w || { ok: false, code: 'ecriture', raison: 'Écriture impossible : rien n’a changé.' });
+  }
   if (quoi === 'ventes') {
     const jours = [7, 30, 90].includes(Number(msg.jours)) ? Number(msg.jours) : 30;
     let tout = {}; try { tout = (await chrome.storage.local.get(FAV_ENVOIS))[FAV_ENVOIS] || {}; } catch (_) { return { ok: false, code: 'lecture' }; }
@@ -25851,7 +25907,8 @@ async function favorisPersoCarte(msg, sender) {
     const fin = new Date(); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1);
     const r = attribuerVentesFavoris({ envois, ventes: lues ? ventes : null, de: fin.getTime() - jours * 864e5, a: fin.getTime() });
     const noms = {}; try { for (const a2 of (await getStoredAccounts({ ouNull: true })) || []) noms[String(a2.vinted_user_id)] = String(a2.login || ''); } catch (_) {}
-    return { ok: true, jours, ventesLues: lues, sansContactLu: false, noms, ...r };
+    const classement = await classementFavorisCompte(String(uid), jours, msg.reglage).catch(() => null);
+    return { ok: true, jours, ventesLues: lues, sansContactLu: false, noms, ...r, classement };
   }
   if (quoi === 'stats') {
     let l = []; try { l = ((await chrome.storage.local.get(FAV_ENVOIS))[FAV_ENVOIS] || {})[String(uid)] || []; } catch (_) { return { ok: false, code: 'lecture' }; }
@@ -36380,8 +36437,27 @@ function fpRegles(l) {
   }
   return out;
 }
+// (30 nov., ext. 5.470) « Garder la meilleure » : les autres versions d'un groupe passent EN RÉSERVE (`reserve`, rien n'est
+// effacé) — elles ne partent plus (la règle du choix ne lit que `un`, `lot`, `regles`) et se remettent d'un toucher dans
+// l'éditeur. `g` = le groupe d'origine ('un' · 'lot' · 'r:{id}'). Seize au plus, ids uniques face aux versions actives.
+const FP_RESERVE_MAX = 16;
+function fpReserve(l, pris) {
+  const out = [], vus = new Set(pris);
+  for (const x of Array.isArray(l) ? l : []) {
+    if (!x || typeof x !== 'object' || typeof x.texte !== 'string' || !x.texte.trim() || x.texte.trim().length > FP_TEXTE_MAX) continue;
+    const g = typeof x.g === 'string' && /^(un|lot|r:[a-z0-9]{1,16})$/.test(x.g) ? x.g : 'un';
+    let id = fpId(x.id) || 'z' + (out.length + 1);
+    while (vus.has(id)) id = 'z' + (out.length + 1) + 'x' + vus.size;
+    vus.add(id); out.push({ id, texte: x.texte.trim(), g });
+    if (out.length >= FP_RESERVE_MAX) break;
+  }
+  return out;
+}
 function fpReglage(o) {
-  return { actif: false, v: 1, un: fpVersions(o.un, 'u', FP_VERSIONS_MAX), lot: fpVersions(o.lot, 'l', FP_VERSIONS_MAX), regles: fpRegles(o.regles) };
+  const R = { actif: false, v: 1, un: fpVersions(o.un, 'u', FP_VERSIONS_MAX), lot: fpVersions(o.lot, 'l', FP_VERSIONS_MAX), regles: fpRegles(o.regles) };
+  const reserve = fpReserve(o.reserve, R.un.concat(R.lot, ...R.regles.map((r) => r.textes)).map((v) => v.id));
+  if (reserve.length) R.reserve = reserve;
+  return R;
 }
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
 const BLEAM_TRIS = ['recentes', 'anciennes', 'vues_plus', 'vues_moins', 'favoris', 'prix_bas', 'prix_haut', 'republiees'];
@@ -47081,7 +47157,7 @@ const FAV_ENVOIS = 'vrmFavorisEnvois';
 async function noterEnvoiFavori(uid, conv, variante, item, acheteur, plus) {
   return surFavEnvois(async () => {
     try { const s = (await chrome.storage.local.get(FAV_ENVOIS))[FAV_ENVOIS] || {}; const l = Array.isArray(s[uid]) ? s[uid] : [];
-      l.push({ c: String(conv), v: Number(variante) || 0, t: Date.now(), ...(plus && typeof plus.k === 'string' && /^[a-z0-9]{1,16}$/.test(plus.k) ? { k: plus.k } : {}), ...(plus && plus.o === true ? { o: 1 } : {}), ...(plus && plus.au === true ? { au: 1 } : {}), ...(/^\d{1,20}$/.test(String(item || '')) ? { i: String(item) } : {}), ...(/^\d{1,20}$/.test(String(acheteur || '')) ? { a: String(acheteur) } : {}) }); s[uid] = l.filter((x) => x.t > Date.now() - 60 * 864e5).slice(-500); await chrome.storage.local.set({ [FAV_ENVOIS]: s });
+      l.push({ c: String(conv), v: Number(variante) || 0, t: Date.now(), ...(plus && typeof plus.k === 'string' && /^[a-z0-9]{1,16}$/.test(plus.k) ? { k: plus.k } : {}), ...(plus && plus.o === true ? { o: 1 } : {}), ...(plus && plus.o === true && Number.isInteger(plus.p) && plus.p >= 1 && plus.p <= 90 ? { p: plus.p } : {}), ...(plus && plus.au === true ? { au: 1 } : {}), ...(/^\d{1,20}$/.test(String(item || '')) ? { i: String(item) } : {}), ...(/^\d{1,20}$/.test(String(acheteur || '')) ? { a: String(acheteur) } : {}) }); s[uid] = l.filter((x) => x.t > Date.now() - 60 * 864e5).slice(-500); await chrome.storage.local.set({ [FAV_ENVOIS]: s });
       sansRejet(publierReponsesFavoris(String(uid), s[uid]), 'favoris_reponses_publier');
     } catch (_) {}
   });
@@ -47157,6 +47233,7 @@ function entreesReponsesFavoris(l) {
     const x = { t: Math.round(Number(e.t)) };
     if (typeof e.k === 'string' && /^[a-z0-9]{1,16}$/.test(e.k)) x.k = e.k; else if (Number.isInteger(Number(e.v)) && Number(e.v) >= 0 && Number(e.v) <= 20) x.k = Number(e.v) > 0 ? 'a' + Number(e.v) : 'lot';
     if (e.o === 1 || e.o === true) x.o = 1;
+    if (x.o && Number.isInteger(e.p) && e.p >= 1 && e.p <= 90) x.p = e.p;   // 5.470 : le % réglé de l'offre partie
     if (/^\d{1,20}$/.test(String(e.i || ''))) x.i = String(e.i);
     if (Number(e.r) > 0) x.r = Math.round(Number(e.r));
     if (e.oa === 1 || e.oa === true) x.oa = 1;
