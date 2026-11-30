@@ -85,5 +85,15 @@ export default {
   "agir.offre.ecart.aria": "{n} % sous le prix affiché",
   "agir.republier": "Republier",
   "agir.republier.confirmer": "Republier supprime l'ancienne annonce. Tu confirmes ?",
-  "agir.republier.oui": "Oui, republier"
+  "agir.republier.oui": "Oui, republier",
+  "agir.lbc.offre.faitPar": "VRM ouvre la conversation sur Leboncoin, touche « Accepter » et vérifie qu’elle est acceptée.",
+  "agir.lbc.offre.suivi.attente": "En file : pas encore parti vers Leboncoin",
+  "agir.lbc.offre.suivi.pris": "VRM répond sur Leboncoin…",
+  "agir.lbc.offre.suivi.fait": "Fait : vu sur Leboncoin",
+  "agir.lbc.offre.suivi.incertain": "Pas sûr : regarde la conversation sur Leboncoin (rien ne sera renvoyé)",
+  "agir.lbc.offre.acceptee": "Offre acceptée",
+  "agir.lbc.offre.refusee": "Offre refusée",
+  "agir.lbc.offre.expiree": "Offre expirée",
+  "agir.lbc.offre.inconnu": "Offre : état pas reconnu, réponds sur Leboncoin",
+  "agir.lbc.offre.sansMontant": "Offre reçue : montant pas lu, réponds sur Leboncoin"
 };

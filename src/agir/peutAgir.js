@@ -63,6 +63,10 @@ export const GESTES_AGIR = Object.freeze({
   }),
   leboncoin: Object.freeze({
     repondre: { cap: 'lbcrepondre', dist: 'repondre' },
+    // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») : ACCEPTER / REFUSER une offre depuis les
+    //    messages — l'extension ouvre la conversation, touche le vrai bouton de Leboncoin (appris de SON geste) et le VOIT fait.
+    accepter: { cap: 'lbcaccepteroffre', dist: 'accepter', distCap: 'lbcaccepteroffre' },
+    offre: { cap: 'lbcaccepteroffre', dist: 'refuser', distCap: 'lbcaccepteroffre' },   // refuser (même capacité, même voie)
     baisser: { cap: 'lbcprix', dist: 'prix' },
     prix: { cap: 'lbcprix', dist: null },
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },

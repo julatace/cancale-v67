@@ -85,5 +85,15 @@ export default {
   "agir.offre.ecart.aria": "{n}% sotto il prezzo",
   "agir.republier": "Ripubblica",
   "agir.republier.confirmer": "Ripubblicare elimina il vecchio annuncio. Confermi?",
-  "agir.republier.oui": "Sì, ripubblica"
+  "agir.republier.oui": "Sì, ripubblica",
+  "agir.lbc.offre.faitPar": "VRM apre la conversazione su Leboncoin, tocca «Accetta» e verifica che sia accettata.",
+  "agir.lbc.offre.suivi.attente": "In coda: non ancora inviato a Leboncoin",
+  "agir.lbc.offre.suivi.pris": "VRM risponde su Leboncoin…",
+  "agir.lbc.offre.suivi.fait": "Fatto: visto su Leboncoin",
+  "agir.lbc.offre.suivi.incertain": "Non sicuro: guarda la conversazione su Leboncoin (nulla sarà reinviato)",
+  "agir.lbc.offre.acceptee": "Offerta accettata",
+  "agir.lbc.offre.refusee": "Offerta rifiutata",
+  "agir.lbc.offre.expiree": "Offerta scaduta",
+  "agir.lbc.offre.inconnu": "Offerta: stato non riconosciuto, rispondi su Leboncoin",
+  "agir.lbc.offre.sansMontant": "Offerta ricevuta: importo non letto, rispondi su Leboncoin"
 };
