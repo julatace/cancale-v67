@@ -66,10 +66,35 @@ Achats ~11 s) — la copie montre déjà le même écran ; l'écran vrai arrive 
 1 toucher arrêté sur ~208 pendant les ouvertures (doigt posé sur la copie, l'écran vrai arrivé dessous : le cas voulu).
 Pas de toucher légitime avalé mesuré.
 
+## 4 bis. Lot 2 (branche `claude/bugs-iphone-2`)
+
+- **Ancien instantané avant la copie** : quand la copie de l'écran existe (l'index synchrone le dit, `copieAnnoncee`) mais
+  n'est pas encore relue d'IndexedDB, l'ancien instantané (Ventes, Ma journée : une autre mise en page) ne passe plus
+  devant ; le démarrage reste, la copie arrive d'un bloc. Une relecture ratée des copies rend la main (`copiesPretes`).
+- **Ancien lien de Colis** (`?tab=colis` : les notifications de bordereaux, `src/capteNotif/regle.js`) : la coque montait
+  Ma journée (son instantané) puis passait à Ventes ; l'écran voulu est pris dès le premier rendu (`ongletColisLien`,
+  la règle de `src/colisPlace.js`, « retirer » ⇒ Achats comme avant).
+- **Cases de la copie** : une case cochée l'est par sa propriété (React), la copie la montrait décochée puis l'écran vrai
+  cochait 14 cases d'un coup ; la copie garde `checked`.
+- **Banc `toucher-webkit.cjs`** (CI « Bancs sous WebKit », non bloquant) : la garde du toucher sous le moteur de Safari,
+  `touchscreen.tap` sur chaque bouton d'un écran posé ; W1 aucun toucher arrêté. Chromium ici : 28 touchers, 28 clics,
+  0 arrêté (le clic d'un doigt : `pointerType` touch, `pointerId` 2, `detail` 1) ; mutation (`clicPermis` qui refuse
+  tout) : 27 fautes.
+
+## 4 ter. Mesure finale (lots 1 + 2, banc final, même machine, passes l'une après l'autre)
+
+| | avant (cc81b44f4, `git archive`) | après (lots 1 + 2) |
+|---|---|---|
+| blocs qui bougent seuls (8 ouvertures, 15 s) | 106 | 9 |
+| CLS max | 0,62 (Achats) ; Aujourd'hui 0,213 | 0,006 |
+| Ventes / Achats / Argent / Messages | 11 / CLS 0,62 / 0 / 0 | 0 / 0 / 0 / 0 |
+| copie → écran vrai (Ventes, Achats) | 7,4 s, 8,9 s | 9,8 s, 11,4 s |
+
+Le prix : l'écran vrai arrive plus tard derrière la copie (il arrive complet). Restes mesurés : Ma journée SANS copie (première
+ouverture du jour) — 3 tuiles grandissent de 64 px à ~5,4 s ; `?tab=colis` — le défilement voulu jusqu'à la section (−30 px).
+
 ## 5. Reste (lots suivants)
 
-- Ventes/Ma journée : un INSTANTANÉ d'ancien dessin (`VentesInstantanee`, `JourneeInstantanee`) se montre quand la copie
-  n'est pas encore relue d'IndexedDB, puis la copie le remplace (planche « colis » : 4,3 → 5,4 s, deux mises en page).
 - Ma journée sans copie (première ouverture du jour) : tuiles « Pas encore lu » qui grandissent.
 - Copie → coque : la copie d'avant le JavaScript (#vrm-apercu) a des titres sur 2 lignes et des pastilles d'onglet que la
   coque montée n'a pas encore (planche ventes 2,9 s).
