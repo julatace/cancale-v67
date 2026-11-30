@@ -10987,7 +10987,7 @@ function lireExtAilleurs() {
   __extAilleursEnVol = (async () => {
     let v = null;
     try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme&limit=30`, { headers: sbAuth(), cache: 'no-store' });
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme&order=meta->>atMs.desc.nullslast,id.asc&limit=30`, { headers: sbAuth(), cache: 'no-store' });
       if (r.ok) { const rows = await r.json(); if (Array.isArray(rows)) v = rows.map((x) => ({ ver: /^\d+\.\d+\.\d+$/.test(String(x.ver || '')) ? String(x.ver) : '', atMs: Number(x.atMs) || 0, nav: String(x.nav || ''), sys: String(x.sys || '') })).filter((x) => x.atMs > 0).sort((a, b) => b.atMs - a.atMs); }
     } catch (_) { v = null; }
     __extAilleurs = v; __extAilleursAt = Date.now();
