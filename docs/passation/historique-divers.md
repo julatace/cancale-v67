@@ -2690,3 +2690,6 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 ### Déplacé tel quel de CLAUDE.md §9 (30 nov., ci-regles, pour rester sous 60 Ko)
 - **30 nov. · Un ordinateur, tous les comptes, ext. 5.468.0** (`verroupartage`) : les profils Chrome d'un même VRM se relaient (un compte agit seul à la fois, par site). `2026-11-30-ordi-tous-comptes.md`. Geste : installer 5.468.0 dans CHAQUE profil.
 - **30 nov. · Magasin local (S1a/S1b/S3)** : une ligne, une lecture (`src/magasin/`) ; copie de l'appareil « relu il y a… » (décision de Julien). `2026-11-30-magasin-local.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (30 nov., photos-phrase, pour rester sous 60 Ko)
+- **30 nov. · Ouverture robuste** : pilule et aide d'installation ratées ⇒ cachées seules (plus l'app entière) ; « nouvelle version » seulement si le serveur en sert une autre, sinon « Cet écran ne s'est pas chargé » + Recharger ; banc WebKit réparé (il relançait la page). `2026-11-30-robustesse-ouverture.md`. Geste : aucun.
