@@ -324,7 +324,7 @@ Il autorise la modification de `vinted-sync-extension/` (partie Vinted comprise)
 
 ---
 
-## PR 5 (30 nov., lot `panneau-vc-supprimer`, branche `claude/panneau-vc-supprimer`, extension **5.470.0** `fichevc` + `supprimervinted`)
+## PR 5 (30 nov., lot `panneau-vc-supprimer`, branche `claude/panneau-vc-supprimer`, extension **5.471.0** `fichevc` + `supprimervinted`)
 
 Les deux gestes que l'app ouvrait déjà dans le panneau, mais que le panneau ne savait pas faire (points 3 et 5 plus haut).
 
