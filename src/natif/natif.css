@@ -320,6 +320,8 @@
   .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--n-bord-case); background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
   .n-case:checked + .n-case-dessin { background: var(--n-plein); border-color: var(--n-plein); color: var(--n-sur-plein); }
   .n-case:disabled + .n-case-dessin { border-style: dashed; opacity: .5; }
+  /* (30 nov., apparition fluide) Case « en attente » (bordereaux encore en lecture : pas su) : pleine, sans pointillés. */
+  [data-n-case-attente] > .n-case:disabled + .n-case-dessin { border-style: solid; opacity: 1; }
   .n-case:focus-visible + .n-case-dessin { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-rangee-fin { flex: 0 0 auto; display: flex; align-items: center; color: var(--n-encre-3); }
   .n-rangee-fin .n-rangee-chevron { margin-inline-end: -4px; }
