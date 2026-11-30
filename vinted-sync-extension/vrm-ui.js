@@ -512,6 +512,7 @@
     fcl_pas_su: { fr: "— ventes pas lues", en: "— sales not read", es: "— ventas no leídas", it: "— vendite non lette", de: "— Verkäufe nicht gelesen" },
     fcl_meilleur: { fr: "Meilleur", en: "Best", es: "Mejor", it: "Migliore", de: "Beste" },
     fcl_ligne: { fr: "{v} ventes sur {n} envoyés", en: "{v} sales of {n} sent", es: "{v} ventas de {n} enviados", it: "{v} vendite su {n} inviati", de: "{v} Verkäufe von {n} gesendet" },
+    fcl_ligne_1: { fr: "1 vente sur {n} envoyés", en: "1 sale of {n} sent", es: "1 venta de {n} enviados", it: "1 vendita su {n} inviati", de: "1 Verkauf von {n} gesendet" },
     fcl_peu: { fr: "pas assez", en: "too few", es: "insuficiente", it: "troppo pochi", de: "zu wenig" },
     fcl_taux: { fr: "{p} %", en: "{p}%", es: "{p} %", it: "{p}%", de: "{p} %" },
     fcl_g_un: { fr: "1 article", en: "1 item", es: "1 artículo", it: "1 articolo", de: "1 Artikel" },

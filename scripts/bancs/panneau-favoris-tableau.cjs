@@ -470,6 +470,27 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(!t3.erreurs.length, `${T} : C — aucune erreur de page`, JSON.stringify(t3.erreurs));
     });
     await t3.ctx.close();
+    // ── C7 (5.470) : la RÉSERVE dans Réglages — montrée, « Remettre » la rend au groupe, « Enregistrer » l'écrit ──
+    const L7 = JSON.parse(JSON.stringify(LISTES));
+    L7.automatisations.bleam.favMessages = { actif: false, v: 1, un: [{ id: 'ua', texte: 'Bonjour {pseudo}, une offre rien que pour toi.' }], lot: [], regles: [], reserve: [{ id: 'zz', texte: 'Salut {pseudo} ! Je te fais un prix.', g: 'un' }] };
+    const t4 = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L7 }));
+    await t4.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
+    await essaie(T + ' réserve', async () => {
+      await montrer(t4.pg, o.mobile); await clic(t4.pg, '.side6 [data-onglet-b="favoris"]'); await t4.pg.waitForTimeout(400);
+      await clic(t4.pg, '[data-fav6-reglages]'); await t4.pg.waitForTimeout(400);
+      const lire7 = () => t4.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { z: [...r.querySelectorAll('[data-fp-z]')].map((x) => x.getAttribute('data-fp-z') + '|' + x.innerText.replace(/\s+/g, ' ').trim()), un: [...r.querySelectorAll('[data-fp-cas="un"] [data-fp-v]')].map((x) => x.getAttribute('data-fp-v')),
+        enreg: window.__envoyes.filter((m) => m.action === 'favorisPerso' && m.quoi === 'enregistrer').map((m) => m.reglage) }; });
+      let z = await lire7();
+      dit(z.z.length === 1 && /^zz\|Salut \{pseudo\} ! Je te fais un prix\. Remettre$/.test(z.z[0]) && z.un.join() === 'un:ua', `${T} : C7 — Réglages : la version EN RÉSERVE est montrée (« Remettre »), elle ne part pas`, JSON.stringify(z));
+      await t4.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; r.querySelector('[data-fp-z="zz"]').scrollIntoView(); });
+      await cap(t4.pg, N('C-reserve'));
+      await clic(t4.pg, '[data-fp-remettre="zz"]'); await t4.pg.waitForTimeout(300); z = await lire7();
+      dit(!z.z.length && z.un.join() === 'un:ua,un:zz' && z.enreg.length === 0, `${T} : C7 — « Remettre » : elle revient dans « 1 article » (rien écrit avant « Enregistrer »)`, JSON.stringify(z));
+      await clic(t4.pg, '[data-fp-enregistrer]'); await t4.pg.waitForTimeout(300); z = await lire7();
+      dit(z.enreg.length === 1 && z.enreg[0].un.map((v) => v.id).join() === 'ua,zz' && Array.isArray(z.enreg[0].reserve) && z.enreg[0].reserve.length === 0, `${T} : C7 — « Enregistrer » écrit les deux versions et une réserve vide`, JSON.stringify(z.enreg));
+      dit(!t4.erreurs.length, `${T} : C7 — aucune erreur de page`, JSON.stringify(t4.erreurs));
+    });
+    await t4.ctx.close();
   }
 
   // ── J : la file de Julien ──

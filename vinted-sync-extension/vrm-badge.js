@@ -1840,6 +1840,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .pq6 > summary > span:first-child { flex: 0 1 auto; min-width: 0; }
   .carte[data-grand] .pq6 .pq6-l { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font: 500 13px/18px var(--n-police); color: var(--n-encre-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--n-trait); }
   .carte[data-grand] .pq6[open] .pq6-l { color: var(--n-encre); }
+  .carte[data-grand] .fcl6 .pq6 { margin: 4px 0 0; }   /* 5.470 : « Pourquoi ? » sous le classement, aligné sur les rangées */
   .carte[data-grand] .pq6 > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 8px; }
   .carte[data-grand] .pq6-c { margin: 4px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-trait); }
   .carte[data-grand] .pq6-c .note5 { margin: 0 0 6px; padding: 0; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
@@ -3042,7 +3043,7 @@ function vrmVerifVisible(sel) {
   function fclLignes(c, nomDe, texteDe, g) {
     return c.lignes.map((l) => `<div class="fcl6-l" data-fcl-ligne="${esc(l.cle)}" data-fcl-groupe="${esc(g)}" data-fcl-rang="${l.rang || ''}" data-fcl-envoyes="${l.contactes}" data-fcl-ventes="${l.ventes}" data-fcl-taux="${l.assez ? l.taux : ''}"${l.meilleure ? ' data-fcl-meilleure' : ''}>`
       + `<span class="fcl6-n"><b>${esc(nomDe(l.cle))}</b>${l.meilleure ? `<em class="fcl6-m">${esc(TU('fcl_meilleur'))}</em>` : ''}${texteDe(l.cle) ? `<small>${esc(texteDe(l.cle))}</small>` : ''}</span>`
-      + `<span class="fcl6-v"><b>${esc(l.assez ? TU('fcl_taux', { p: String(l.taux).replace('.', ',') }) : TU('fcl_peu'))}</b><small>${esc(TU('fcl_ligne', { v: nbFr(l.ventes), n: nbFr(l.contactes) }))}</small></span></div>`).join('');
+      + `<span class="fcl6-v"><b>${esc(l.assez ? TU('fcl_taux', { p: String(l.taux).replace('.', ',') }) : TU('fcl_peu'))}</b><small>${esc(TU(l.ventes === 1 ? 'fcl_ligne_1' : 'fcl_ligne', { v: nbFr(l.ventes), n: nbFr(l.contactes) }))}</small></span></div>`).join('');
   }
   function classementFavHtml() {
     const C = favSt && favSt.classement;
@@ -3060,12 +3061,12 @@ function vrmVerifVisible(sel) {
       return `<div class="fcl6-b" data-fcl-bloc="${esc(c.g)}" data-fcl-classees="${c.classees}" data-fcl-raison="${esc(c.raison || '')}">${plusieurs ? `<p class="fcl6-g">${esc(titreG)}</p>` : ''}`
         + (c.g === 'autre' ? '' : `<p class="fcl6-p" data-fcl-verdict="${c.meilleure ? 'meilleure' : 'non'}">${esc(fclPhrase(c, nomDe))}</p>`)
         + fclLignes(c, nomDe, texteDe, c.g) + bouton + q
-        + (c.g === 'autre' ? '' : `<details class="pq6" data-fcl-pourquoi="${esc(c.g)}"><summary><span>${esc(fclRaison(c) || TU('fcl_gagne', { v: c.meilleure ? nomDe(c.meilleure) : '—' }))}</span><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('fcl_regle', { e: 20, v: 3 }))}</p><p class="note5" data-fcl-couv="${c.envoyes}">${esc(TU('fcl_couv', { n: nbFr(c.envoyes), j: C.jours }))}</p></div></details>`) + '</div>';
+        + (c.g === 'autre' ? '' : `<details class="pq6" data-fcl-pourquoi="${esc(c.g)}"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c">${fclRaison(c) ? `<p class="note5" data-fcl-raison-texte>${esc(fclRaison(c))}</p>` : ''}<p class="note5">${esc(TU('fcl_regle', { e: 20, v: 3 }))}</p><p class="note5" data-fcl-couv="${c.envoyes}">${esc(TU('fcl_couv', { n: nbFr(c.envoyes), j: C.jours }))}</p></div></details>`) + '</div>';
     }).join('');
     const O = C.offres;
     const nomO = (k) => (k === 'sans' ? TU('fcl_sans_offre') : k === 'inconnu' ? TU('fcl_pct_inconnu') : TU('fcl_pct', { p: k }));
     const offres = O && O.lignes.length ? `<h3>${esc(TU('fcl_offres_titre'))}</h3><section class="fcl6" data-fcl="offres" data-fcl-raison="${esc(O.raison || '')}"><p class="fcl6-p" data-fcl-verdict="${O.meilleure ? 'meilleure' : 'non'}">${esc(fclPhrase(O, nomO))}</p>${fclLignes(O, nomO, () => '', 'offre')}`
-      + `<details class="pq6" data-fcl-pourquoi="offre"><summary><span>${esc(fclRaison(O) || TU('fcl_gagne', { v: O.meilleure ? nomO(O.meilleure) : '—' }))}</span><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5">${esc(TU('fcl_regle', { e: 20, v: 3 }))}</p><p class="note5">${esc(TU('fcl_r_offre'))}</p><p class="note5">${esc(TU('fcl_couv', { n: nbFr(O.envoyes), j: C.jours }))}</p></div></details></section>` : '';
+      + `<details class="pq6" data-fcl-pourquoi="offre"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c">${fclRaison(O) ? `<p class="note5">${esc(fclRaison(O))}</p>` : ''}<p class="note5">${esc(TU('fcl_regle', { e: 20, v: 3 }))}</p><p class="note5">${esc(TU('fcl_r_offre'))}</p><p class="note5">${esc(TU('fcl_couv', { n: nbFr(O.envoyes), j: C.jours }))}</p></div></details></section>` : '';
     return `${tete}<section class="fcl6" data-fcl="lu" data-fcl-compte="${esc(C.compte)}">${etat}${blocs || `<p class="fcl6-p" data-fcl-verdict="non">${esc(TU('fcl_pas_assez'))}</p><p class="note5">${esc(TU('fcl_r_aucun'))}</p>`}</section>${offres}`;
   }
   function garderMeilleureFav() {
