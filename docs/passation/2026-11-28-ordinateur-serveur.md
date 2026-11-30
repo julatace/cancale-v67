@@ -1,4 +1,4 @@
-# 28 nov. 2026 — « Mode ordinateur allumé » : l'ordinateur serveur (ext. 5.457.0, capacité `serveur`)
+# 28-30 nov. 2026 — « Mode ordinateur allumé » : l'ordinateur serveur (ext. 5.468.0 ; 5.457.0 jamais servie — voir §9)
 
 Branche `claude/ordinateur-serveur` (depuis `origin/main` 18e068604). **Pas de PR** (consigne). Version **5.457.0** partout
 (`CODE_VERSION`, manifeste, `CAPTEUR_VERSION`, `relaisVersion`, `EXT_ATTENDUE`, `public/extension-version.json`, Orion) ;
@@ -150,3 +150,43 @@ le texte de l'acheteur part, nettoyé (sans balise, sans lien, sans caractère d
 - Preuves : `audit-ordinateur-serveur` 52 verts (S5b/S5c/S5d bornes, S7a–S7e budget 40/34, autres lectures à 20, éteinte ⇒
   20/h, mode éteint ⇒ 20/h) ; `--prouve` : mutations des bornes, du 40, du plafond de la veille, « éteinte ⇒ retour »,
   et du 40 appliqué partout, toutes rouges. Banc `ordinateur-serveur` : le panneau bascule rapide ⇒ normale.
+
+## 9. 30 nov. — Remise sur main et revue : extension **5.468.0** (la 5.457.0 n'a jamais été servie)
+
+La PR #1464 attendait depuis le 28 nov. pendant que `main` passait à 5.467.0 (favoris 5.459–5.465, accepter une offre
+5.463 / 5.466 / 5.467, republier sans risque 5.464, connexion dans le panneau 5.460, service worker de l'app). Vraie fusion
+d'`origin/main` (aucun `-s ours`) ; version **5.468.0** partout (`CODE_VERSION`, manifeste, `EXT_ATTENDUE`,
+`extension-version.json`, `CAPTEUR_VERSION`, `relaisVersion`, Orion) ; capacité `serveur` re-datée **5.468.0** dans
+`EXT_CAPACITES` et `audit-coherence` (FONCTIONS), à côté de `vcaccepteroffre`, `lbcaccepteroffre`, `repubsansrisque`,
+`accepteroffre`, `connexionpanneau`, `vcfavmessages` ; paquets régénérés ; aucun fichier neuf dans l'extension.
+
+### Revue : deux défauts trouvés et corrigés (rien coupé)
+
+1. **Le tour d'écriture tombait au milieu d'une action longue.** Il n'était pris qu'au geste COMPTÉ (`compterAction`), pour
+   60 s. Or une republication réserve ses 3 gestes d'un coup puis travaille plusieurs minutes (brouillon, suppression, mise
+   en ligne planifiée +1–3 min, 5.464 « sans risque » compris) : après 60 s, un autre profil (un autre compte Vinted du même
+   ordinateur) pouvait écrire PENDANT — exactement ce que Discrétion §3 interdit. Corrigé dans `executerEntree` (la file
+   d'écriture unique, 5.433) : le tour est pris AVANT l'action entière (refusé ⇒ code `tour`, rien ne part) et revu toutes les
+   10 s tant qu'elle court (`SRV_TOUR_GARDE_MS`, prolongé sous 15 s). Mode éteint : rien ne change (aucun appel au serveur).
+   Au passage : le MÊME profil ne se bloque plus lui-même en passant de Vinted à Vestiaire / Leboncoin dans la minute
+   (`srvTour` : seul un AUTRE profil est refusé ; un profil = une file, jamais deux gestes à la fois).
+2. **Un même message pouvait sonner deux fois.** La veille sonne `msg-srv-vinted-{conv}-{n°}` ; si un AUTRE Chrome du même
+   compte (son portable, sans le mode allumé) a la voie « capte » des messages allumée, il sonnait `msg-capte-vinted-…` :
+   deux clés, deux notifications. Le registre `push_serveur_vu` (par conversation) garde maintenant aussi `capteMsgAt` :
+   chaque voie se tait quand l'autre a déjà sonné un message au moins aussi récent de CETTE conversation (un message plus
+   récent sonne). Pas su ⇒ ça sonne (rien n'est avalé). `capteMsgAt` ne fait jamais taire l'e-mail. Les offres avaient déjà
+   la même clé (`offer-capte-vinted-{n°}`).
+
+Vérifié sans changement : `pousserCapte` se tait toujours pour les messages Vinted du profil allumé ; les acceptations
+d'offre (5.463/5.466/5.467), les favoris (5.459–5.465) et la republication passent par `compterAction` / la file ⇒ par le
+tour ; le service worker de l'app (copie des réponses de la réserve) ne touche pas aux notifications ; `api/` reste à 12.
+
+### Preuves (30 nov.)
+- `audit-ordinateur-serveur` : **56 verts** (S16a–d neufs) ; `--prouve` **27/27** mutations rouges (dont `tourfile`,
+  `tourgarde`, `tourmemeprofil`) ; sur le background.js d'avant la revue : S16a et S16b rouges.
+- `audit-ordinateur-serveur-route` : **38 verts** (R8c réécrit, R10a–e neufs) ; `--prouve` **14/14** (dont `memeprofil`,
+  `voieserveur`, `voiecapte`, `notecapte`) ; sur l'arbre d'avant la revue : R8c et R10a–d rouges.
+- Voir la PR #1464 pour la liste complète des audits voisins, `scripts/tests`, `npm run build`.
+
+### Gestes de Julien
+Installer **5.468.0** dans CHAQUE profil Chrome de l'ordinateur allumé (puis ⟳), et le reste comme au §7.
