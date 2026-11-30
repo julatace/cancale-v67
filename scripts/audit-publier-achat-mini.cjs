@@ -12,7 +12,10 @@
 //      VRAI background.js : moteur des offres (`offreAutoReglages` → `reg.mins`), contre-offre (`palierContreOffre`), Agent
 //      VRM (`agDecisionOffre`), offres aux favoris (`plancherFavori`), baisse par règle (`plancherBaisse`) ;
 //   5. la ligne « Offres » dit ce que les moteurs feront (jamais une contre-offre sous le prix mini) ;
-//   6. chaque écriture de l'app range le prix mini dans ce même champ.
+//   6. chaque écriture de l'app range le prix mini dans ce même champ ;
+//   7. (30 nov.) « En attente » : le prix d'achat tapé à la création compte comme une saisie (jamais écrasé) ; l'annonce
+//      reconnue PAR IDENTITÉ (`enAttente.fiche`) hérite de l'achat et du prix mini, sans rien écraser ; un achat relié à un
+//      article en attente n'est pas reproposé à un autre ; le prix mini part d'abord sur la ligne lue par l'extension.
 //  Rejoué sous MUTATION : au moins un rouge par mutation (§6.1).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -44,7 +47,7 @@ async function controles(racine, bavard) {
   const lie = new Map([[String(9000003), 1]]);
   dit(!AP.achatsARelier({ cible, achats, liens: lie, marqueDe, couleursDe }).libres.concat(AP.achatsARelier({ cible, achats, liens: lie, marqueDe, couleursDe }).suggestions).some((a) => a.transaction_id === '9000003'), 'un achat déjà relié ailleurs n’est plus proposé');
   // Rien ne relie seul : `ecritureLien` n'a qu'un appelant dans l'interface — le bouton « Relier » de la feuille.
-  const ui = ['src/publier/AvantPublier.jsx', 'src/publier/AvantPublierHote.jsx', 'src/aPublier/DossierAPublier.jsx', 'src/aPublier/HoteDossier.jsx', 'src/depot/PreparerFiche.jsx'].map((f) => { try { return fs.readFileSync(path.join(racine, f), 'utf8'); } catch (_) { return ''; } }).join('\n');
+  const ui = ['src/publier/AvantPublier.jsx', 'src/publier/AvantPublierHote.jsx', 'src/enAttente/EnAttente.jsx', 'src/depot/PreparerFiche.jsx'].map((f) => { try { return fs.readFileSync(path.join(racine, f), 'utf8'); } catch (_) { return ''; } }).join('\n');
   const appels = (ui.match(/ecritureLien\(/g) || []).length;
   const feuille = (() => { const t = fs.readFileSync(path.join(racine, 'src/publier/AvantPublier.jsx'), 'utf8'); const i = t.indexOf('export function RelierAchatFeuille'); return t.slice(i, t.indexOf('\nexport function', i + 10)); })();
   dit(appels === 1 && /const relier = async \(\) => \{\s*if \(!a \|\| !onRelier\) return;/.test(feuille) && /onClick=\{relier\} indisponible=\{!a\}/.test(feuille), '`ecritureLien` n’est appelé que par « Relier » (SON toucher, sur l’achat qu’il a choisi) — jamais par une suggestion', `appels=${appels}`);
@@ -108,8 +111,31 @@ async function controles(racine, bavard) {
   dit(/const w = ecritureMini\(c\);[\s\S]{0,200}k: 'vinted_annonce_numeros', type: 'champs', id: String\(itemId\), apres: w/.test(hote), 'fiche de la paire / « Publier aussi sur… » : `ecritureMini` sur la fiche de l’annonce (par identité)');
   const prep = fs.readFileSync(path.join(racine, 'src/depot/PreparerFiche.jsx'), 'utf8');
   dit(/onMini=\{\(c\) => avant\(ecritureMini\(c\)\)\}/.test(prep), '« Préparer » : `ecritureMini` (puis la clé par N° de la ligne des réglages)');
-  const dos = fs.readFileSync(path.join(racine, 'src/aPublier/DossierAPublier.jsx'), 'utf8');
-  dit(/modifier\(String\(b\.id\), \{ min: c == null \? '' : String\(c \/ 100\), minAt: at \}/.test(dos) && /poserMiniNum\(String\(b\.numero\), c\)/.test(dos), 'dossier : `min` + `minAt` sur le brouillon, et par N° dès qu’il en a un');
+  const ea = fs.readFileSync(path.join(racine, 'src/enAttente/EnAttente.jsx'), 'utf8');
+  const onMiniEA = (() => { const i = ea.indexOf('const onMini = async (c) => {'); return i >= 0 ? ea.slice(i, ea.indexOf('\n  };', i)) : ''; })();
+  dit(/M\.poserPrixMiniLigne\(\{ num: String\(f\.numero\)/.test(onMiniEA) && /if \(!ok\) return false;\s*modifier\(ecritureMini\(c\)\)/.test(onMiniEA), '« En attente » : le prix mini part d’abord PAR N° sur la ligne que lit l’extension ; une écriture ratée ne pose rien', onMiniEA.slice(0, 200));
+  // ── 7. « En attente » (30 nov.) ──
+  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  if (typeof AP.ficheAvecSaisie === 'function' && typeof AP.heritageAvant === 'function' && typeof AP.liensAvecFiches === 'function') {
+    const fe = { id: 'e1', numero: '217' };
+    const fv = AP.ficheAvecSaisie(fe, { '0217': '30' }, cle);
+    dit(fv.buyPrice === '30' && AP.champsLien(fv, w).buyPrice === undefined && AP.etatAchat(AP.ficheAvecSaisie({ ...fe, ...AP.champsLien(fv, w) }, { 217: '30' }, cle)).etat === 'saisi', 'le prix tapé à la création (« 0217 » = « 217 ») est une saisie : relier l’achat ne l’écrase jamais', JSON.stringify(fv));
+    dit(AP.champsLien(AP.ficheAvecSaisie(fe, {}, cle), w).buyPrice === '45,90', '… sans saisie : le montant du reçu de CET achat');
+    const fiche = { id: 'e1', numero: '217', buyFromId: '9000001', buyFrom: { title: 'x' }, buyPrice: '45,90', buyPriceSource: 'recu', min: '60', minAt: '2026-11-30T10:00:00Z' };
+    const h0 = AP.heritageAvant(fiche, { numero: '217' });
+    dit(h0.buyFromId === '9000001' && h0.buyPrice === '45,90' && h0.min === '60', 'l’annonce reconnue hérite de l’achat, de son prix et du prix mini', JSON.stringify(h0));
+    const h1 = AP.heritageAvant(fiche, { numero: '217', buyFromId: '7777777', buyPrice: '12', min: '70', minAt: '2026-12-01T10:00:00Z' });
+    dit(!Object.keys(h1).length, 'rien d’écrasé : un lien, un prix d’achat, un prix mini plus récent posés sur l’annonce restent', JSON.stringify(h1));
+    dit(!Object.keys(AP.heritageAvant(fiche, { ...h0, numero: '217' })).length, 'une fois hérité, la passe suivante ne change plus rien (pas de boucle)');
+    const m = AP.liensAvecFiches(new Map(), { e1: fiche, e2: { id: 'e2', numero: '218', buyFromId: '9000002', retireeAt: '2026-11-30T09:00:00Z' } }, {});
+    const r7 = AP.achatsARelier({ cible, achats, liens: m, marqueDe, couleursDe });
+    dit(m.get('9000001') === 1 && !m.has('9000002') && !r7.libres.concat(r7.suggestions).some((a) => a.transaction_id === '9000001'), 'un achat relié à un article en attente n’est pas reproposé (un article retiré libère le sien)');
+    dit(AP.liensAvecFiches(new Map([['9000001', 1]]), { e1: fiche }, { 55: { numero: '217', buyFromId: '9000001', enAttente: { fiche: 'e1' } } }).get('9000001') === 1, '… compté une fois : après l’héritage, par l’annonce seulement');
+  } else dit(false, 'src/publier/avantPublier.js : `ficheAvecSaisie`, `heritageAvant`, `liensAvecFiches` existent');
+  // L'héritage n'a lieu QUE par identité : la boucle de Comptabilite part de `enAttente.fiche` (posé par la numérotation).
+  const compta = fs.readFileSync(path.join(racine, 'src/ecrans/Comptabilite.jsx'), 'utf8');
+  const hb = (() => { const i = compta.indexOf('const h = heritageAvant('); return i >= 0 ? compta.slice(Math.max(0, i - 500), i + 200) : ''; })();
+  dit(/const fid = e && e\.enAttente && e\.enAttente\.fiche;/.test(hb) && /if \(!fid \|\| !fichesEA\[fid\] \|\| cleNum\(fichesEA\[fid\]\.numero\) !== cleNum\(e\.numero\)\) continue;/.test(hb), 'l’héritage ne suit QUE l’identité (`enAttente.fiche` et le même N°) — jamais une ressemblance', hb.slice(0, 160));
   return { ok, ko, rouges };
 }
 
@@ -120,6 +146,12 @@ const MUTATIONS = [
   ['src/publier/avantPublier.js', "if (p != null && c > p) return { etat: 'refuse', c, raisons: ['au-dessus'] };", '', 'prix mini au-dessus du prix accepté'],
   ['src/publier/avantPublier.js', "return { min: String(Math.round(c) / 100), minAt: at };", "return { prixMini: String(Math.round(c) / 100), minAt: at };", 'un autre champ que `min`'],
   ['src/publier/avantPublier.js', 'if (Number.isFinite(f) && f > 0) jusqua = Math.max(miniC, Math.round(f * 100));', 'if (Number.isFinite(f) && f > 0) jusqua = Math.round(miniC * 0.8);', 'ligne « Offres » sous le prix mini'],
+  ['src/publier/avantPublier.js', "  if (!vide(f.buyPrice)) return f;\n", '  return f;\n', 'prix tapé à la création ignoré (écrasé par le reçu)'],
+  ['src/publier/avantPublier.js', 'const garde = lien.buyPrice != null && !vide(f.buyPrice);', 'const garde = false;', 'une saisie affichée « reçu »'],
+  ['src/publier/avantPublier.js', "if (vide(f.buyPrice) && !vide(b.buyPrice))", 'if (!vide(b.buyPrice))', 'héritage qui écrase le prix d’achat'],
+  ['src/publier/avantPublier.js', "if (!f || f.retireeAt || herites.has(String(f.id))) continue;", 'continue;', 'achat d’un article en attente reproposé'],
+  ['src/ecrans/Comptabilite.jsx', "if (!fid || !fichesEA[fid] || cleNum(fichesEA[fid].numero) !== cleNum(e.numero)) continue;", "if (!fichesEA[fid]) continue;", 'héritage sans contrôle d’identité'],
+  ['src/enAttente/EnAttente.jsx', "if (!ok) return false;\n    modifier(ecritureMini(c));", "modifier(ecritureMini(c));", 'prix mini posé alors que la ligne de l’extension n’est pas écrite'],
 ];
 
 (async () => {

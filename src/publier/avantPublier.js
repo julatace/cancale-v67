@@ -85,7 +85,9 @@ export function ecritureLien(achat, { proposition = null, accNom = '', photo = '
 export function champsLien(fiche, lien) {
   if (!lien) return null;
   const f = fiche && typeof fiche === 'object' ? fiche : {};
-  const out = { buyFromId: lien.buyFromId, buyFrom: lien.buyFrom };
+  // (30 nov.) Le reçu n'est pas posé sur une saisie : l'instantané ne dit alors pas « reçu » (le prix montré est le sien).
+  const garde = lien.buyPrice != null && !vide(f.buyPrice);
+  const out = { buyFromId: lien.buyFromId, buyFrom: garde && lien.buyFrom ? { ...lien.buyFrom, recu: false } : lien.buyFrom };
   if (lien.buyPrice != null && vide(f.buyPrice)) { out.buyPrice = lien.buyPrice; out.buyPriceSource = lien.buyPriceSource; out.buyPriceRecuTx = lien.buyPriceRecuTx; }
   return out;
 }
