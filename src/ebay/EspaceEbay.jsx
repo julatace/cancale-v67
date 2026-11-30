@@ -22,6 +22,8 @@ import { BandeChiffres } from '../ui/BandeChiffres.jsx';
 import { LigneAFaire } from '../ui/LigneAFaire.jsx';
 import { Feuille } from '../ui/Feuille.jsx';
 import { etatPartie, verseMois, derniersVersements, totauxTrafic, transformation, etatSante, nbACorriger, litigesOuverts, aFaireEbay, commandeDe, moisParis, calendrierVersements, correctionsEvidentes } from './tableau.js';
+import { carteConnexionEbay } from './santeConnexion.js';
+import { Pourquoi } from '../natif/Actions.jsx';
 import './espace-ebay.css';
 
 // ── La lecture d'une action, gardée 3 minutes par compte (changer de section ne relit pas eBay).
@@ -354,6 +356,45 @@ export function VersementsEbayJournee({ lire, onOuvrir, maintenant = Date.now() 
     <div className="ebt" data-ebt="journee" style={{ paddingTop: 0, paddingBottom: 8 }}>
       <div className="ebt-carte ebt-large">
         <Rangee nom={tr(route ? 'ebt.journee.enRoute' : 'ebt.journee.arrive', { m: euros(p.montant) })} detail={dateTr(p.date, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={onOuvrir} attrs={{ 'data-ebt-journee': route ? 'en-route' : 'arrive' }}/>
+      </div>
+    </div>
+  );
+}
+
+// ── (30 nov., lot ebay-complet-lecture) LA CONNEXION eBAY EN UNE CARTE ─────────────────────────────────
+// Aujourd'hui, Ventes, Messages et l'espace eBay : UNE carte quand eBay refuse la connexion (« Reconnecter »)
+// ou ne rend plus les commandes depuis 24 h (« Réessayer ») — la règle : src/ebay/santeConnexion.js. Rien quand
+// tout va bien ni quand l'état n'est pas su (« pas su » n'est pas une alerte). `lire()` rend la réponse `status`
+// (ou null) ; `onReconnecter` ouvre Réglages → Comptes eBay ; `onReessayer` relit eBay puis on relit l'état.
+export function CarteConnexionEbay({ lire, onReconnecter, onReessayer, maintenant }) {
+  const [comptes, setComptes] = useState(undefined);
+  const [enCours, setEnCours] = useState(false);
+  const charger = useCallback((force) => {
+    let vivant = true;
+    Promise.resolve(lire && lire(force)).then((j) => { if (vivant) setComptes(j && j.ok === true && Array.isArray(j.comptes) ? j.comptes : null); }, () => { if (vivant) setComptes(null); });
+    return () => { vivant = false; };
+  }, [lire]);
+  useEffect(() => charger(false), [charger]);
+  useEffect(() => { const f = () => charger(true); window.addEventListener('vrm:ebay-maj', f); window.addEventListener('vrm:ebay-comptes', f); return () => { window.removeEventListener('vrm:ebay-maj', f); window.removeEventListener('vrm:ebay-comptes', f); }; }, [charger]);
+  const carte = carteConnexionEbay(comptes, maintenant || Date.now());
+  if (!carte) return null;
+  const noms = carte.comptes.map((c) => c.pseudo || 'eBay').join(', ');
+  const okA = carte.comptes.map((c) => c.okA).filter(Boolean).sort((a, b) => a - b)[0] || null;
+  const reessayer = async () => {
+    if (enCours || !onReessayer) return;
+    setEnCours(true);
+    try { await onReessayer(); } catch (_) { /* l'état relu le dira */ }
+    setEnCours(false);
+    charger(true);
+  };
+  const reco = carte.cle === 'reconnecter';
+  return (
+    <div className="ebt" data-ebt="connexion" style={{ paddingTop: 0, paddingBottom: 8 }}>
+      <div className="ebt-carte ebt-large" data-ebay-connexion={carte.cle} data-ebay-connexion-n={carte.comptes.length}>
+        <Rangee nom={enCours ? tr('ebc.enCours') : tr(reco ? 'ebc.reconnecter.titre' : 'ebc.muet.titre')}
+          detail={reco ? tr('ebc.reconnecter.detail', { comptes: noms }) : okA ? tr('ebc.muet.detail', { comptes: noms, quand: dateTr(okA, { weekday: 'long', day: 'numeric', month: 'long' }) + ' ' + heureTr(okA) }) : tr('ebc.muet.jamais', { comptes: noms })}
+          onClick={reco ? onReconnecter : reessayer} attrs={{ 'data-ebay-connexion-geste': reco ? 'reconnecter' : 'reessayer', 'aria-busy': enCours ? 'true' : undefined }}/>
+        <div style={{ padding: '0 16px 10px' }}><Pourquoi attrs={{ 'data-ebay-connexion-pourquoi': '' }}>{tr('ebc.pourquoi')}</Pourquoi></div>
       </div>
     </div>
   );

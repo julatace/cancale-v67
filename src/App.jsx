@@ -797,6 +797,29 @@ async function photosFicheEbay(num) {
     return urls.length ? urls : null;
   } catch (_) { return null; }
 }
+// (30 nov., lot ebay-complet-lecture) LA CARTE « eBay ne se lit plus » (src/ebay/santeConnexion.js) : la réponse
+// `status` (chaque compte porte `lecture`, l'état de la dernière lecture des commandes rangé par le serveur), gardée
+// 5 min pour TOUS les écrans qui montrent la carte (Aujourd'hui, Ventes, Messages) — un seul appel.
+const CarteConnexionEbay = aLaDemandeDiscret(() => import('./ebay/EspaceEbay.jsx').then((m) => ({ default: m.CarteConnexionEbay })));
+let _statutEbayCarte = null;
+function lireStatutEbayCarte(force) {
+  if (force || !_statutEbayCarte || Date.now() - _statutEbayCarte.at > 5 * 60000) {
+    const p = fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'status' }), vrmEcritLignes: ['ebay_comptes', 'ebay_tokens'] })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    _statutEbayCarte = { at: Date.now(), p };
+    p.then((j) => { if (!j && _statutEbayCarte && _statutEbayCarte.p === p) _statutEbayCarte = null; });
+  }
+  return _statutEbayCarte.p;
+}
+// « Réessayer » : le recul de la relecture eBay est levé, puis eBay est relu tout de suite (comptes vieux de 10 min).
+async function reessayerLectureEbay() {
+  ecrireLocalJson('vrm_ebay_recul', {});
+  _capEbay.clear();
+  ecrireLocalJson('vrm_ebay_relecture_vol', { at: 0 });
+  await relireEbaySiVieux();
+  _statutEbayCarte = null;
+}
+const carteConnexionEbayVisible = (comptesEbay) => Array.isArray(comptesEbay) && comptesEbay.length > 0;
 // Ma journée : les versements eBay rangés (`ebay_versements{suffixe}`, la seule liste `versements`), tous comptes.
 async function lireVersementsEbayJournee() {
   const r = await lireEbayParCompte('ebay_versements', 'v:data->versements');
@@ -808,6 +831,7 @@ const Garage = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ defa
 const StockVinted = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.StockVinted })));
 const Inventory = aLaDemande(() => import('./ecrans/Stock.jsx').then((m) => ({ default: m.Inventory })));
 import { createPortal, flushSync } from "react-dom";
+import { etatLectureEbay } from './ebay/santeConnexion.js';   // (30 nov., lot ebay-complet-lecture)
 import { useZoneMessages, usePlaceBas, poserPlaceBas } from './natif/zoneMessages.js';   // (19 nov., fiche directe) les messages DANS la fiche, jamais par-dessus
 // (5 nov., chantier B) Les composants partagés et l'écriture unique des euros (docs/passation/2026-11-05-chantier-b.md).
 import { montant, fmt as fmtMontant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from "./format.js";
@@ -22175,7 +22199,7 @@ function SourceAgir({ comptesVinted }) {
       if (mort) return;
       if (!j || j.ok !== true) { setEbayJetons((x) => (x === undefined ? null : x)); return; }
       const m = {};
-      if (Array.isArray(j.comptes)) for (const c of j.comptes) { const ref = refCompteEbay(c); if (!ref) continue; m[ref] = c.relie !== true ? false : (c.jeton && c.jeton.etat === 'expire') ? 'expire' : true; nomsEbayAgir[ref] = c.pseudo || ''; }
+      if (Array.isArray(j.comptes)) for (const c of j.comptes) { const ref = refCompteEbay(c); if (!ref) continue; m[ref] = c.relie !== true ? false : ((c.jeton && c.jeton.etat === 'expire') || etatLectureEbay(c.lecture) === 'reconnecter') ? 'expire' : true; /* (30 nov.) eBay qui REFUSE la connexion = expirée : aucun geste ne part */ nomsEbayAgir[ref] = c.pseudo || ''; }
       else if (j.connected === true) m.principal = j.jeton && j.jeton.etat === 'expire' ? 'expire' : true;
       setEbayJetons(m);
     };
@@ -37115,6 +37139,7 @@ function AppCoeur() {
         {tab==='journee'&&<GardeEcran nom="journee:forme"><Suspense fallback={null}><AlerteFormeVinted/></Suspense></GardeEcran>}
         {/* (24 nov.) UNE ligne quand une connexion de l'extension demande un geste (extension ancienne, compte pas relu, vérification) ; rien sinon. */}
         {tab==='journee'&&!baseKO&&accountsLoaded&&<GardeEcran nom="journee:connexions"><Suspense fallback={null}><LigneConnexionsJournee comptesVinted={vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onOuvrir={()=>setTab('connexions')}/></Suspense></GardeEcran>}
+        {tab==='journee'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="journee:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee:verification"><Suspense fallback={null}><AlertesVerificationJournee/></Suspense></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee"><Comptabilite key="journee" panelOff={panelOffCoque} accounts={vintedAccounts} only="journee" alertes={notifItems} alertesLues={notifsLus||baseKO||(accountsLoaded&&!vintedAccounts.length)} cycle={cycleCartes} onCycle={()=>setPreuveTick(t=>t+1)} liveStats={liveStatsVus} aTrancher={aTrancherEtat} onAllerTrancher={allerTrancher} onTrancherAT={trancherAT} onNav={setTab} baseKO={baseKO} accountsReady={accountsLoaded} premierJour={premierJour} garageGrid={garageGrid} onLocate={(n)=>{setGarageLocate(String(n));setTab('garage');}} onStore={(n)=>{setGaragePlace(String(n));setTab('garage');}}/></GardeEcran>}
         {/* (15 nov., eBay complet 3) Un versement eBay en route (ou arrivé depuis 3 jours) : UNE ligne, lue en base. */}
@@ -37139,6 +37164,7 @@ function AppCoeur() {
             cartes de l'aperçu changent la section (onSub) au lieu d'envoyer
             ailleurs. Les écrans détaillés restent aussi joignables seuls (menu
             « Dans Vinted »), donc rien n'est perdu (§4.11). */}
+        {tab==='ventes'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="ventes:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
         {tab==='ventes'&&<GardeEcran nom="ventes">{rendreTache('ventes')}</GardeEcran>}
         {/* (19 nov., Annonces à égalité — Julien : « tout doit être comme Vinted […] sur chaque application ») UNE liste pour
             tous les sites (src/ecrans/AnnoncesEgalite.jsx, design natif). L'écran Annonces Vinted d'hier reste MONTÉ, caché : il
@@ -37154,6 +37180,7 @@ function AppCoeur() {
               {annoncesAncien ? <div className="vrm-eg-retour" style={{padding:'8px 16px 0'}}><Natif.Bouton variante="texte" onClick={()=>setAnnoncesAncien(null)} attrs={{ 'data-eg-retour': '' }}>{'‹ ' + tr('egalite.titre')}</Natif.Bouton></div> : null}
               {rendreTache('annonces', { libre: !!annoncesAncien })}
             </>}</GardeEcran>}
+        {tab==='messages'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="messages:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
         {tab==='messages'&&<GardeEcran nom="messages">{rendreTache('messages')}</GardeEcran>}
         {tab==='achats'&&<GardeEcran nom="achats">{rendreTache('achats')}</GardeEcran>}
         {ebayAuto ? <GardeEcran nom="ebay-automatismes"><Natif.PagePoussee ouverte titre={tr('eauto.titre')} onRetour={() => setEbayAuto(false)} attrs={{ 'data-ebay-automatismes': '' }}>
