@@ -54,7 +54,7 @@ const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t
 
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '',
-  details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted' }) {
+  details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true }) {
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
   // récent au plus ancien (achat : sa commande ; vente : sa date ; annonce : sa mise en ligne).
   const L = useMemo(() => { const l = listesGlisser({ achats, liens, tresProbables, cibles });
@@ -96,7 +96,10 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   useEffect(() => { const f = () => setLarge(window.innerWidth >= 900); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   // Un achat choisi qui n'est plus libre (relié ailleurs) : la sélection tombe.
   useEffect(() => { if (choisi && Array.isArray(L.achats) && !parTx.has(choisi)) setChoisi(''); }, [choisi, parTx, L.achats]);
-  useEffect(() => { if (cibleChoisie && !parCle.has(cibleChoisie)) setCibleChoisie(''); }, [cibleChoisie, parCle]);
+  // (28 nov., relier-annonces-bug) La cible d'OUVERTURE (« Relier un achat » d'une annonce) attend que ses listes soient lues
+  // (`ciblesPretes`) : les annonces Vinted et celles des autres sites arrivent APRÈS l'ouverture, elle tombait aussitôt —
+  // la feuille s'ouvrait sur toutes les annonces au lieu de CETTE annonce.
+  useEffect(() => { if (cibleChoisie && !parCle.has(cibleChoisie) && !(cibleChoisie === String(cibleInitiale || '') && !ciblesPretes)) setCibleChoisie(''); }, [cibleChoisie, parCle, ciblesPretes, cibleInitiale]);
 
   const cibleSous = (x, y) => {
     const el = typeof document !== 'undefined' && document.elementFromPoint ? document.elementFromPoint(x, y) : null;

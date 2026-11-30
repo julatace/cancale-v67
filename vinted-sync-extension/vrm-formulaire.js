@@ -452,6 +452,9 @@
     const t = norm(texte).slice(0, 80); if (!t) return 0;
     const p = textePage(); let n = 0, i = 0; for (;;) { i = p.indexOf(t, i); if (i < 0) break; n++; i += t.length; } return n;
   }
+  // 5.463 (`accepteroffre`) : les mentions d'une offre ACCEPTÉE dans la page (5 langues, accents et casse mis à part).
+  const RE_OFFRE_ACCEPTEE = /offre acceptee|tu as accepte l'offre|vous avez accepte l'offre|offer accepted|you accepted the offer|oferta aceptada|has aceptado la oferta|offerta accettata|hai accettato l'offerta|angebot angenommen|du hast das angebot angenommen/g;
+  function acceptees() { return (textePage().match(RE_OFFRE_ACCEPTEE) || []).length; }
   function occurrencesPrix(prix) {
     const e = Math.floor(prix), c = Math.round(prix * 100) % 100, cc = String(c).padStart(2, '0');
     const re = c === 0 ? new RegExp(`(^|[^0-9,.])${e}(?:[,.]00)?\\s?€|€\\s?${e}(?:[.,]00)?(?![0-9])`, 'g') : new RegExp(`(^|[^0-9,.])${e}[,.]${cc}\\s?€|€\\s?${e}[.,]${cc}(?![0-9])`, 'g');
@@ -1019,6 +1022,7 @@
       const b = await attendreN(nom, () => { const x = parNom(re, document, accepter ? /accept/i : /decline|reject/i, accepter ? /decline|reject|cancel/i : /accept|cancel/i); return x.el || (x.ambigu ? 'AMBIGU' : null); }, 20000);
       if (b.captcha) return vuCaptcha(); if (b.absent) return manque(nom); if (b.el === 'AMBIGU') return manque(nom + '-ambigu');
       ecouter();
+      const acceptAvant = accepter ? acceptees() : 0;   // 5.463 : les mentions « Offre acceptée » déjà là (une offre d'avant)
       const att = reponseDe('PUT', new RegExp(`/api/v2/transactions/${tx}/offer_requests/\\d+/${accepter ? 'accept' : 'reject'}$`), 30000, d && d.cle);
       clic(b.el);
       // Une confirmation de Vinted, s'il en montre une : le même verbe (jamais « Annuler »).
@@ -1029,6 +1033,14 @@
       if (r.captcha) return Object.assign(vuCaptcha(), { parti: true });
       const autre = !new RegExp(`/offer_requests/${oid}/`).test(String(r.chemin || ''));
       if (!r.ok) return { ok: true, rep: r, vu: false, autre };
+      // 5.463 (`accepteroffre`, Julien : « accepter les offres dans les messages ») : une ACCEPTATION n'est « vue » que si
+      //    le bouton « Accepter » est parti ET que la conversation MONTRE l'offre acceptée (une mention « Offre acceptée » de
+      //    plus qu'avant le clic, 5 langues). Le bouton seul disparu ne prouve rien (la page a pu se recharger) : `vu: false`,
+      //    jamais « fait », jamais rejoué. Le refus garde sa preuve d'avant (le bouton est parti).
+      if (accepter) {
+        const v = await attendre(() => (!parNom(re, document, null, null).el && acceptees() > acceptAvant ? true : null), 12000);
+        return { ok: true, rep: r, vu: v.el === true, autre, ...(v.el === true ? { vuPar: 'texte' } : {}) };
+      }
       const v = await attendre(() => (parNom(re, document, null, null).el ? null : true), 10000);
       return { ok: true, rep: r, vu: v.el === true, autre };
     },

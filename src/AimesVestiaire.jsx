@@ -62,6 +62,11 @@ export default function AimesVestiaire({ etat, recette, cap, versionExt = '', en
           ))}
         </ul>
       )}
+      {/* (28 nov., ext. 5.459) Les MESSAGES aux personnes qui ont aimé (et l'offre facultative) : dans le panneau de l'extension, sur SON clic. */}
+      <div className="avc-ecrire" data-aimes-vc-ecrire="">
+        <BoutonExtension action="favoris" site="vestiaire" libelle={tr('aimesVc.ecrire')} attrs={{ 'data-aimes-vc-ecrire-lien': '' }}/>
+        <small className="avc-note">{tr('aimesVc.ecrireNote')}</small>
+      </div>
       <p className="avc-aide">{tr('aimesVc.aide')}</p>
     </section>
   );

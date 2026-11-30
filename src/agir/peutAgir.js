@@ -46,7 +46,10 @@ export const NOMS_SITES_AGIR = { vinted: 'Vinted', leboncoin: 'Leboncoin', vesti
 export const GESTES_AGIR = Object.freeze({
   vinted: Object.freeze({
     repondre: { cap: 'messagerie', dist: 'repondre' },
-    offre: { cap: 'messagerie', dist: 'accepter' },        // accepter · refuser · contre-offre (même capacité, même voie)
+    offre: { cap: 'messagerie', dist: 'accepter' },        // refuser · contre-offre (même capacité, même voie)
+    // 5.463 (`accepteroffre`, 29 nov.) : ACCEPTER depuis les messages — l'extension ouvre la conversation, touche « Accepter » de
+    //    Vinted, le VOIT accepté, et passe la garde du prix à la main ; une extension plus ancienne ne le promet pas.
+    accepter: { cap: 'accepteroffre', dist: 'accepter', distCap: 'accepteroffre' },
     favoris: { cap: 'favoris', dist: 'favoris', distCap: 'favorisdistance' },   // 5.453.1 : avant, la commande « favoris » ne choisissait jamais rien (distFavoris)
     republier: { cap: 'republierpage', dist: 'republier' },
     baisser: { cap: 'baisseprix', dist: 'prix' },
@@ -60,6 +63,10 @@ export const GESTES_AGIR = Object.freeze({
   }),
   leboncoin: Object.freeze({
     repondre: { cap: 'lbcrepondre', dist: 'repondre' },
+    // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») : ACCEPTER / REFUSER une offre depuis les
+    //    messages — l'extension ouvre la conversation, touche le vrai bouton de Leboncoin (appris de SON geste) et le VOIT fait.
+    accepter: { cap: 'lbcaccepteroffre', dist: 'accepter', distCap: 'lbcaccepteroffre' },
+    offre: { cap: 'lbcaccepteroffre', dist: 'refuser', distCap: 'lbcaccepteroffre' },   // refuser (même capacité, même voie)
     baisser: { cap: 'lbcprix', dist: 'prix' },
     prix: { cap: 'lbcprix', dist: null },
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },
@@ -71,6 +78,9 @@ export const GESTES_AGIR = Object.freeze({
   vestiaire: Object.freeze({
     repondre: { cap: 'vcrepondre', dist: 'repondre' },
     offre: { cap: 'vcoffrerepondre', dist: 'offre', distCap: 'agirtout' },
+    // 5.467 (`vcaccepteroffre`, 30 nov.) : ACCEPTER / REFUSER par la page de Vestiaire — l'extension ouvre l'offre dans son onglet
+    //    de travail, touche le vrai bouton, le VOIT fait ; une extension plus ancienne ne le promet pas (bouton éteint, dit).
+    accepter: { cap: 'vcaccepteroffre', dist: 'offre', distCap: 'vcaccepteroffre' },
     baisser: { cap: 'vcprix', dist: 'prix' },
     prix: { cap: 'vcprix', dist: null },
     publier: { cap: 'vcpublier', dist: null },

@@ -18,13 +18,16 @@ const H = 132, L = 600, HAUT = 10, BAS = 4;   // repère SVG (étiré en largeur
 //   forme="aire" (22 nov. soir, maquettes de Julien) : le vendu en COURBE pleine (aire dégradée sous une ligne), un point par
 //                  jour connu (`data-n-jour`) ; un jour pas su coupe l'aire. « barres » (défaut) : la forme d'avant.
 let GRAPHE_ID = 0;
-export function GrapheJours({ jours = [], choisie = -1, onChoisir = null, libelle = '', moyenneLibelle = '', className = '', attrs = null, forme = 'barres' }) {
+// (28 nov., boutons-donnees — Julien : « le graphique de la semaine, on ne lit pas la valeur ») `bulle` : le texte du jour choisi, posé
+// AU-DESSUS de son point (survol à la souris, toucher, flèches) ; `actif` : un jour est choisi par la personne (sinon survoler le
+// dernier jour, déjà « choisi » par défaut, ne montrait rien) ; `onQuitter` : la souris sort ⇒ la bulle s'efface.
+export function GrapheJours({ jours = [], choisie = -1, onChoisir = null, libelle = '', moyenneLibelle = '', className = '', attrs = null, forme = 'barres', bulle = null, actif = true, onQuitter = null }) {
   const idDegrade = React.useMemo(() => 'n-graphe-degrade-' + (++GRAPHE_ID), []);
   const ref = React.useRef(null);
   const n = jours.length;
   const max = Math.max(0, ...jours.map((j) => Math.max(j.v > 0 ? j.v : 0, j.b > 0 ? j.b : 0)));
   const i = choisie >= 0 && choisie < n ? choisie : n - 1;
-  const choisir = (k) => { if (onChoisir && k >= 0 && k < n && k !== i) onChoisir(k); };
+  const choisir = (k) => { if (onChoisir && k >= 0 && k < n && (k !== i || !actif)) onChoisir(k); };
   const sous = (e) => { const el = ref.current; if (!el || !n) return; const r = el.getBoundingClientRect(); choisir(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n)))); };
   const pas = n ? L / n : L;
   const larg = Math.max(2, Math.min(28, pas * (n > 14 ? 0.62 : 0.56)));
@@ -42,7 +45,8 @@ export function GrapheJours({ jours = [], choisie = -1, onChoisir = null, libell
       aria-valuemin={0} aria-valuemax={Math.max(0, n - 1)} aria-valuenow={i} aria-valuetext={b ? b.libelle : undefined}
       onPointerDown={(e) => { sous(e); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* rien */ } }}
       onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch' || e.pointerType === 'mouse') sous(e); }}
-      onKeyDown={(e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); choisir(i - 1); } else if (e.key === 'ArrowRight') { e.preventDefault(); choisir(i + 1); } }}
+      onPointerLeave={(e) => { if (onQuitter && e.pointerType === 'mouse') onQuitter(); }}
+      onKeyDown={(e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); choisir(actif ? i - 1 : i); } else if (e.key === 'ArrowRight') { e.preventDefault(); choisir(actif ? i + 1 : i); } else if (e.key === 'Escape' && onQuitter && actif) onQuitter(); }}
       {...(attrs || {})}>
       <svg className="n-graphe-svg" viewBox={`0 0 ${L} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         {[0.5, 1].map((f) => <line key={f} className="n-graphe-grille" x1="0" x2={L} y1={HAUT + (H - HAUT - BAS) * (1 - f)} y2={HAUT + (H - HAUT - BAS) * (1 - f)} vectorEffect="non-scaling-stroke"/>)}
@@ -80,6 +84,8 @@ export function GrapheJours({ jours = [], choisie = -1, onChoisir = null, libell
         {pointsB.length === 1 ? <circle className="n-graphe-point" cx={pointsB[0].x} cy={pointsB[0].y} r="3" vectorEffect="non-scaling-stroke"/> : null}
         <line className="n-graphe-curseur" x1={(i + 0.5) * pas} x2={(i + 0.5) * pas} y1={HAUT - 6} y2={H - BAS} vectorEffect="non-scaling-stroke"/>
       </svg>
+      {bulle && n ? <span className="n-graphe-bulle" aria-hidden="true" data-n-bulle={b ? b.cle : ''} data-n-bulle-bord={i === 0 ? 'debut' : i === n - 1 ? 'fin' : undefined}
+        style={{ left: (((i + 0.5) / n) * 100).toFixed(2) + '%' }}>{bulle}</span> : null}
       <div className="n-graphe-axe" aria-hidden="true">
         {jours.map((j, k) => <span key={j.cle} className="n-graphe-graduation" data-n-montree={j.court ? '' : undefined} data-n-choisie={k === i ? '' : undefined}>{j.court || ''}</span>)}
       </div>

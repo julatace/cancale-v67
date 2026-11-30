@@ -1,9 +1,17 @@
+// (30 nov., lot S5) LA MÉMOIRE DU STOCKAGE EN TOUT PREMIER (src/memoireLocale.js) : son enveloppe de `getItem` doit être la
+// plus INTÉRIEURE — le suivi des clés lues (src/versionDonnees.js) s'enroule autour et voit chaque lecture, même servie
+// par la mémoire.
+import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
 import { exempleActif } from './modeExemple.js';
 // (20 nov., iphone-rapide) Les dates et nombres mis en forme par un formateur gardé (src/formatsRapides.js) : le même
 // texte, sans reconstruire un formateur Intl à chaque date d'une liste.
+// (30 nov., toucher-fantome) Un clic né d'un doigt ne part que sur ce qui était sous ce doigt quand il s'est posé
+// (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
+import { poserToucherJuste } from './toucherJuste.js';
+poserToucherJuste();
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).

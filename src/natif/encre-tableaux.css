@@ -32,9 +32,9 @@
   :root:not([data-theme="dark"]) .n-tt-barre-sel .n-bouton[data-n-variante="teinte"] { background: rgb(255 255 255 / .7); color: var(--n-sur-heros); }
 
   /* LA FICHE D'UNE ANNONCE : le titre gros, le prix énorme (maquette « 89 € prix mini 75 € »). */
-  .nf[data-nf-ordi] .nf-titre { font: 750 28px/34px var(--n-police); letter-spacing: -.025em; }
-  .nf[data-nf-ordi] .nf-prix-valeur { font: 750 44px/48px var(--n-police); letter-spacing: -.035em; }
-  .nf-prix-valeur { font-weight: 750; }
+  .nf[data-nf-ordi] .nf-titre { font: 700 28px/34px var(--n-police); letter-spacing: -.025em; }
+  .nf[data-nf-ordi] .nf-prix-valeur { font: 700 48px/52px var(--n-police); letter-spacing: -.035em; }   /* (28 nov.) l’affiche : 48/700 (vrm-design), plus de 44/750 hors échelle */
+  .nf-prix-valeur { font-weight: 700; }
   .nf[data-nf-ordi] .nf-photo { border-radius: 20px; }
 
   /* (23 nov., style-clarte-5) « + prix » : discret, le champ s'ouvre au toucher. Le segmenté d'un tableau prend la largeur de ses mots. */

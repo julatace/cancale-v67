@@ -39,14 +39,15 @@ async function charger(racine) {
   const mods = {
     N: await imp('src/numerosNouvelles.js'), R: await imp('src/repriseNumero.js'), E: await imp('src/numeroEcrit.js'),
     C: await imp('src/accueilReste/cartonsNumeros.js'), RT: await imp('src/republieTelephone.js'), AA: await imp('src/annoncesActions.js'),
-    DP: await imp('src/aPublier/dossier.js'),   // (28 nov.) le dossier « À publier » (absent d'un arbre d'avant : null)
+    EA: await imp('src/enAttente.js'),   // (29 nov., lot en-attente)
+    ER: await imp('src/enAttente/reprise.js'),   // (29 nov., lot en-attente-3) l'annonce d'origine d'une reprise
   };
   return { corps, manque, A: ctxA.__a || null, ...mods, APP };
 }
 
 // Un passage : ce que l'appareil sait + ce que la lecture rend ⇒ ce que la numérotation écrit.
 function passageAvec(L, x) {
-  const { N, R, E, C, RT, A, DP } = L;
+  const { N, R, E, C, RT, A, EA, ER } = L;
   const fiches = JSON.parse(JSON.stringify(x.fiches || {}));
   const pool = x.pool || [];
   const store = { vrm_numero_ecrit: x.moi ? { actif: true, depuis: '2026-11-01T00:00:00.000Z' } : { actif: false, choisi: '2026-11-01T00:00:00.000Z' }, ...(x.store || {}) };
@@ -70,16 +71,17 @@ function passageAvec(L, x) {
     CLE_PHOTOS_VRM: 'vrm_photos_vrm', CLE_EMPREINTES_FICHES: 'vrm_empreintes_fiches', CLE_REPUB_REPONSES: 'vrm_republie_reponses', CLE_REPUB_ATTENTE: 'vrm_republie_attente',
     empreintesVinted: x.empreintesPasLues ? undefined : (x.empreintes === undefined ? {} : x.empreintes), disparuesDuCompte: RT && RT.disparuesDuCompte, decisionRepublie: RT && RT.decisionRepublie, empreintesDe: RT && RT.empreintesDe,
     venduesVinted: new Set((x.venduesVinted || []).map(String)), pairsLost: x.pairsLost || {}, changed: false,
-    decisionNumeroBrouillon: DP ? DP.decisionNumeroBrouillon : undefined, brouillonsOuverts: DP ? DP.brouillonsOuverts : undefined,
-    correspondanceBrouillons: DP ? DP.correspondance : undefined, heritageBrouillon: DP ? DP.heritage : undefined,
+    // (29 nov., lot en-attente) les articles en attente (`vrm_fiches_neuves` du store ; aucun par défaut).
+    ...(EA ? { fichesOuvertesEA: EA.fichesOuvertes, identiteEnAttente: EA.identiteEnAttente, candidatsEnAttente: EA.candidatsEnAttente, decisionEnAttente: EA.decisionEnAttente,
+      cibleAnnonceEA: EA.cibleAnnonce, CLE_FICHES_EA: EA.CLE_FICHES, CLE_REPONSES_EA: EA.CLE_REPONSES, eaMarques: x.eaMarques || null,
+      originesRepriseEA: ER ? ER.originesReprise : () => ({}) } : {}),
     ...A,
   };
   vm.createContext(ctx);
   const code = `(() => { with (this) { ${L.corps}
     return { fiches: nextNum, pool: [...nextUsed], nouveaux: typeof nouveauxNum !== 'undefined' ? nouveauxNum : [],
       reconnus: typeof reconnusNum !== 'undefined' ? reconnusNum : [], attente: typeof republieAttente !== 'undefined' ? republieAttente : [],
-      propositions: typeof republiePropositions !== 'undefined' ? republiePropositions : [],
-      brouillons: typeof brouillonsMaj !== 'undefined' ? brouillonsMaj : null, changed }; } }).call(this)`;
+      propositions: typeof republiePropositions !== 'undefined' ? republiePropositions : [], changed }; } }).call(this)`;
   let r;
   try { r = vm.runInContext(code, ctx); } catch (e) { return { erreur: String(e && e.message || e) }; }
   return r || { fiches, pool, nouveaux: [], reconnus: [], attente: [], propositions: [], vide: true };

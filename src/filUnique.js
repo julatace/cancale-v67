@@ -24,7 +24,9 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
 // l'écran ouvre alors CETTE conversation dans son propre fil, avec ses règles
 // d'envoi (extension, recette APPRISE, 50 actions/h) — ce module n'envoie rien.
 
-import { estQuestion, sansReponse } from './questionsEbay.js';   // (27 nov.) « à répondre » : la règle des questions eBay
+import { estQuestion, sansReponse } from './questionsEbay.js';
+import { avatarPersonne } from './messages/avatarPersonne.js';
+export { avatarPersonne };   // (27 nov.) « à répondre » : la règle des questions eBay
 
 export const CLE_FILS_RELIES = 'vrm_fils_relies';
 export const PLATEFORMES_FIL = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
@@ -61,6 +63,7 @@ const entree = (o) => ({
   at: instantFil(o.at), apercu: txt(o.apercu), deMoi: o.deMoi === true ? true : o.deMoi === false ? false : null,
   nonLu: o.nonLu === true ? true : o.nonLu === false ? false : null,
   titre: txt(o.titre), photo: o.photo || null, nom: txt(o.nom),
+  avatar: avatarPersonne(o.avatar),
   aRepondre: o.aRepondre === true,
 });
 // Vinted : la conversation de la boîte (`opposite_user.id`) et sa paire PAR IDENTITÉ
@@ -69,6 +72,8 @@ const entree = (o) => ({
 // ({ texte, deMoi: true | false }, `extraitConversation` source « fil ») : il remplace l'aperçu de
 // la boîte (auteur pas su). Absent, ou auteur pas su ⇒ l'aperçu de la boîte, `deMoi: null` (jamais lu
 // par l'anti-arnaque, jamais compté).
+// (28 nov., messages-parfaits) La photo de profil : src/messages/avatarPersonne.js (léger : l'en-tête du fil, au démarrage,
+// n'emporte plus tout ce module ni les questions eBay — budget-vitesse, main-vert).
 export function convVinted(c, paire, compte, dernier) {
   if (!c || c.id == null) return null;
   const u = c.opposite_user || {};
@@ -76,7 +81,7 @@ export function convVinted(c, paire, compte, dernier) {
   return entree({ plateforme: 'vinted', compte: compte != null ? compte : (c._acc && c._acc.vinted_user_id), conv: c.id,
     interlocuteur: u.id, annonce: paire && paire.item, tx: paire && paire.tx, num: paire && paire.num,
     at: c.updated_at, apercu: prouve ? dernier.texte : c.description, deMoi: prouve ? dernier.deMoi : null, nonLu: c.unread === true ? true : c.unread === false ? false : null,
-    titre: (paire && paire.titre) || '', photo: (paire && paire.photo) || null, nom: u.login || '' });
+    titre: (paire && paire.titre) || '', photo: (paire && paire.photo) || null, nom: u.login || '', avatar: u.photo });
 }
 // Leboncoin (`lbc_fil_{conv}`, en scalaires) : ni l'acheteur, ni l'annonce — la
 // conversation est sa seule identité.

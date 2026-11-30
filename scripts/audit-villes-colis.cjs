@@ -231,7 +231,13 @@ async function charger() {
   dit(/memePoint\(lpA, lqA\) && completudeLieu\(lqA\) > completudeLieu\(lpA\)/.test(A), 'H3 deux lignes du même n° : l’adresse complète du même point gagne', '');
   dit(/const sansVille = new Set\(pointsSansVille\(vueTout\)\)/.test(C) && /vChoisie\.points\.includes\(p\.cle\) \|\| sansVille\.has\(p\.cle\)/.test(C), 'H4 une ville choisie ne cache NI « Lieu à confirmer » NI un point sans ville', '');
   // (8 nov.) Le sélecteur est `selecteurVilles` (villes avec colis + « Autres ») : la carte sombre lit le même.
-  dit(/export const selecteurVilles = \(vue\) => selecteurVillesRegle\(vue, optionsVille\(\)\)/.test(C) && /const villes = selecteurVilles\(vueTout\)/.test(C) && /selecteurVilles\(parPoint\)/.test(A), 'H5 la carte sombre et le sélecteur : la MÊME règle, les mêmes sources', '');
+  // (29 nov., aujourdhui-leger) Les villes vivent dans src/villesRetrait.js (déplacées telles quelles : Comptabilite les lit sans
+  // charger la carte) : la définition est là, CarteRelais l'importe de LÀ (une seule règle, les mêmes sources), Comptabilite aussi.
+  const VR = fs.existsSync(path.join(R, 'src/villesRetrait.js')) ? nc(fs.readFileSync(path.join(R, 'src/villesRetrait.js'), 'utf8')) : '';
+  const memeSource = /export const selecteurVilles = \(vue\) => selecteurVillesRegle\(vue, optionsVille\(\)\)/.test(C)
+    || (/export const selecteurVilles = \(vue\) => selecteurVillesRegle\(vue, optionsVille\(\)\)/.test(VR) && /import \{[^}]*\bselecteurVilles\b[^}]*\} from '\.\/villesRetrait\.js'/.test(C)
+      && !/const selecteurVilles\s*=/.test(C) && /import \{[^}]*\bselecteurVilles\b[^}]*\} from "\.\.?\/villesRetrait\.js"/.test(A))   // (le texte recollé d'App.jsx dit « ./ »);
+  dit(memeSource && /const villes = selecteurVilles\(vueTout\)/.test(C) && /selecteurVilles\(parPoint\)/.test(A), 'H5 la carte sombre et le sélecteur : la MÊME règle, les mêmes sources', '');
 
   console.log(`\n${ok} ✅ · ${ko} ❌${MUT ? ' (mutation ' + MUT + ')' : ''}`);
   process.exit(ko ? 1 : 0);

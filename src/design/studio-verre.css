@@ -264,7 +264,7 @@ html[data-sb-eventail] body .vrm-neuf-hote { visibility: hidden !important; }
      la mesure (ou un navigateur sans dégradé) la voit sur la carte sombre de la nuit (banc studio-ventes A, nuit). */
   background: linear-gradient(#FFFFFF, #F0F2F4) #F0F2F4 !important; border: 1px solid rgb(28 28 32 / .18) !important;
   box-shadow: 0 1px 2px rgb(27 27 31 / .30), inset 0 -1px 0 rgb(28 28 32 / .05) !important;
-  color: #1C1C20 !important; text-shadow: 0 1px 0 #FFFFFF !important; font-weight: 750 !important;
+  color: #1C1C20 !important; text-shadow: 0 1px 0 #FFFFFF !important; font-weight: 700 !important;
 }
 :root:root:root:root:root:root body :is(.vrm-app-shell, .vrm-fs, [data-recherche-panneau], .vrm-fp) :is(.sb-plaque small, .sb-plaque .sb-plaque-n, .vrm-num .vrm-num-prefixe) { color: #3F5468 !important; }
 :root:root:root:root:root:root body .vrm-fp .vrm-fp-num:not(.is-sans)::before { color: #3F5468 !important; }

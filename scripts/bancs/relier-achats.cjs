@@ -128,6 +128,11 @@ const decroissant = (l) => l.length > 5 && l.every((x, i) => i === 0 || l[i - 1]
 async function ouvrirGlisser(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=achats&site=vinted`, { waitUntil: 'domcontentloaded' });
   const bouton = pg.locator('[data-glisser-ouvrir="achats"]').first();
+  // (28 nov., main-vert-28) Au téléphone, « Relier achats et ventes » vit derrière « ⋯ » depuis le 23 nov. (revue UX #7,
+  // `data-achats-plus-gestes`) : on ouvre « ⋯ » d'abord, comme lui (2 touchers). À l'ordinateur, le geste est sur la tête.
+  const plus = pg.locator('[data-achats-plus="ferme"]').first();
+  await Promise.race([bouton.waitFor({ timeout: 40000 }), plus.waitFor({ timeout: 40000 })]).catch(() => {});
+  if (!(await bouton.isVisible().catch(() => false)) && (await plus.count())) { await plus.click().catch(() => {}); }
   await bouton.waitFor({ timeout: 40000 }).catch(() => {});
   if (!(await bouton.count())) return false;
   await bouton.click();
@@ -184,6 +189,7 @@ async function passe(b, nom) {
   // Le choix est GARDÉ : fermer, rouvrir.
   await pg.locator('[data-glisser-fermer]').first().click().catch(() => {});
   await pg.waitForTimeout(300);
+  if (!(await pg.locator('[data-glisser-ouvrir="achats"]').first().isVisible().catch(() => false))) await pg.locator('[data-achats-plus="ferme"]').first().click().catch(() => {});
   await pg.locator('[data-glisser-ouvrir="achats"]').first().click().catch(() => {});
   await pg.locator('[data-glisser-facettes="achats"]').first().waitFor({ timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(800);

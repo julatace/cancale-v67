@@ -23,9 +23,18 @@ const toucher = async (pg, sel, tel) => { const l = pg.locator(sel).filter({ vis
 
 // A — les feuilles et vues à passer à axe.
 const CIBLES = [
-  { id: 'republier', nom: 'atelier Republier', tab: 'annonces', ctx: '.vrm-main',
-    ouvrir: async (pg, tel) => { await toucher(pg, '[data-vue-republier]', tel); await pg.waitForSelector('[data-selection-vue="republier"], [data-republier-etape], [data-republier-vide], [data-republier-rien]', { timeout: 15000 }); },
-    pret: (pg) => pg.evaluate(() => !!document.querySelector('[data-selection-vue="republier"], [data-republier-etape], [data-republier-vide], [data-republier-rien]')) },
+  // (29 nov., finitions-29) L'atelier Republier vit dans le panneau de l'extension depuis le 20 nov. (« Toute action se fait
+  // dans l'extension », docs/passation/2026-11-20-actions-extension.md : ateliers retirés de l'app) ; ce qui en reste dans
+  // l'app est le segment « Republier » d'Annonces (src/natif/ecrans/Annonces.jsx, `data-eg-segment="arepublier"`), qui
+  // choisit les annonces et ouvre l'atelier de l'extension. C'est LUI qu'on passe à axe.
+  { id: 'republier', nom: 'Annonces · segment « Republier »', tab: 'annonces', ctx: '.vrm-main',
+    // À l'ordinateur, le tableau de travail porte ce choix dans son filtre « Ancienneté » (AnnoncesEgalite.jsx, `dort:arepublier`).
+    ouvrir: async (pg, tel) => {
+      if (tel) await toucher(pg, '[data-eg-segment="arepublier"]', tel);
+      else { await toucher(pg, '[data-tt-filtre="dort"]', false); await toucher(pg, '[data-tt-filtre-choix="dort:arepublier"]', false); }
+      await pg.waitForSelector('[data-eg-ecran][data-eg-etat="arepublier"]', { timeout: 15000 });
+    },
+    pret: (pg) => pg.evaluate(() => !!document.querySelector('[data-eg-ecran][data-eg-etat="arepublier"]')) },
   { id: 'publier-ailleurs', nom: '« Publier ailleurs » (Leboncoin)', tab: 'annonces', ctx: '[role="dialog"]',
     ouvrir: (pg) => pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: { site: 'leboncoin' } }))) },
   { id: 'parametres-categorie', nom: 'Paramètres · catégorie « Ventes et colis »', tab: 'settings', ctx: '.vrm-main', seulTel: true,
@@ -82,7 +91,9 @@ async function main() {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre, tab: 'annonces', attente: 6000 });
         try {
           await pg.waitForSelector('.vrm-main', { timeout: 90000 }).catch(() => {});
-          const rangee = '[data-fiche-ligne][data-fl-site="vinted"]';
+          // (29 nov., finitions-29) Annonces est l'écran natif « à égalité » depuis le 19 nov. (src/ecrans/AnnoncesEgalite.jsx) :
+          // une rangée = `[data-eg-article]`, son corps (le bouton qui ouvre la fiche) = `.n-ar-corps`.
+          const rangee = '[data-eg-article][data-eg-sites*="vinted"]';
           await pg.waitForSelector(rangee, { timeout: 20000 });
           // La DERNIÈRE rangée, amenée au milieu : la page est défilée (une liste courte : on fait de la place en bas).
           const avant = await pg.evaluate((q) => { const l = [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height > 30); const e = l[l.length - 1];
@@ -93,7 +104,8 @@ async function main() {
           const pos0 = await pg.evaluate((f) => ({ y: (0, eval)(f)(), top: Math.round(document.querySelector('[data-banc-rangee]').getBoundingClientRect().top) }), defile.toString());
           const d0 = await dialogues(pg);
           // Le corps de la rangée (son titre), au doigt ou à la souris : c'est le geste de Julien.
-          const cible = pg.locator('[data-banc-rangee]');
+          // Téléphone : le corps de la carte (`.n-ar-corps`) ; ordinateur : la ligne du tableau de travail elle-même.
+          const cible = tel ? pg.locator('[data-banc-rangee] .n-ar-corps') : pg.locator('[data-banc-rangee]');
           const dessus = await cible.evaluate((e) => { const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h ? (h === e || e.contains(h) ? 'elle' : String(h.className || h.tagName).slice(0, 80)) : 'rien'; }).catch(() => '?');
           if (dessus !== 'elle') console.log('     (F1) au point de la rangée : ' + dessus);
           await A.capture(pg, `feuilles-F1-avant-${largeur}`);
@@ -104,7 +116,8 @@ async function main() {
           dit(ouverte, `${T} F1 toucher la rangée ouvre la fiche`, JSON.stringify(avant));
           if (!ouverte) return;
           await dormir(600);
-          if (tel) await toucher(pg, '[role="dialog"] [data-feuille-croix]', true); else await pg.keyboard.press('Escape');
+          // La fiche est une page poussée (`n-poussee`, role=dialog) : son retour est « ‹ » dans SA barre.
+          if (tel) await toucher(pg, '[role="dialog"] [data-feuille-croix], [role="dialog"] .n-barre-retour', true); else await pg.keyboard.press('Escape');
           await pg.waitForFunction((n) => [...document.querySelectorAll('[role="dialog"]')].filter((e) => e.getClientRects().length).length <= n, d0, { timeout: 8000 }).catch(() => {});
           await dormir(700);
           const apres = await pg.evaluate(() => { const r = document.querySelector('[data-banc-rangee]'); const a = document.activeElement;
@@ -132,7 +145,9 @@ async function main() {
           await pg.locator('[data-banc-cat]').tap();
           await pg.waitForSelector('[data-categorie-ouverte]:not([data-categorie-ouverte=""])', { timeout: 10000 });
           await dormir(500);
-          await toucher(pg, '[data-categorie-retour]', true);
+          // (29 nov.) Le retour d'une catégorie est dans la barre du haut (`data-n-retour-reglages`, App.jsx, 24 nov. : la page
+          // est une entrée d'historique) ; celui de la page (`data-categorie-retour`) n'est plus montré au téléphone.
+          await toucher(pg, '[data-categorie-retour], .n-barre-retour[data-n-retour-reglages]', true);
           await pg.waitForFunction(() => !document.querySelector('[data-categorie-ouverte]:not([data-categorie-ouverte=""])'), null, { timeout: 8000 }).catch(() => {});
           await dormir(700);
           const ap = await pg.evaluate((cle) => { const r = document.querySelector(`[data-categorie-ouvrir="${cle}"]`); const a = document.activeElement;

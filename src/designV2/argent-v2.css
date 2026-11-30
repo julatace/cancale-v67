@@ -119,15 +119,15 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
 @layer vrm-verre {
 /* ── L'en-tête d'Argent : grand titre (la cloche sur sa ligne), UNE ligne comptes, UN segmenté pleine largeur ── */
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) { padding: 8px 0 0 !important; margin: 0 0 8px !important; border: 0 !important; position: relative !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) .vrm-tete-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; padding: 0 !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) .vrm-screen-repere { display: none !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) .vrm-screen-head-titre { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 8px !important; width: 100% !important; max-width: none !important; min-width: 0 !important; padding: 0 !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) :is(h1, h2).vrm-display { margin: 0 !important; font: 700 34px/40px var(--sb-police-texte, -apple-system, system-ui, sans-serif) !important; letter-spacing: -.02em !important; color: var(--v2-page-texte) !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) :is(.vrm-phrase-ecran, .vrm-phrase-ecran button, .vrm-phrase-ecran a, .vrm-phrase-ecran svg) { color: var(--v2-page-texte) !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) .vrm-screen-head-sous { flex: 1 0 100% !important; width: 100% !important; max-width: none !important; margin: 8px 0 0 !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) .vrm-screen-actions { width: 100% !important; justify-content: flex-start !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) .vrm-seg-btn { min-height: 44px !important; }
-@media (min-width: 1024px) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head:has(.v2-argent-nav) .vrm-screen-actions { position: absolute !important; top: 8px !important; right: 0 !important; width: auto !important; } }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-tete-row { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; padding: 0 !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-screen-repere { display: none !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-screen-head-titre { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 0 8px !important; width: 100% !important; max-width: none !important; min-width: 0 !important; padding: 0 !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] :is(h1, h2).vrm-display { margin: 0 !important; font: 700 34px/40px var(--sb-police-texte, -apple-system, system-ui, sans-serif) !important; letter-spacing: -.02em !important; color: var(--v2-page-texte) !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] :is(.vrm-phrase-ecran, .vrm-phrase-ecran button, .vrm-phrase-ecran a, .vrm-phrase-ecran svg) { color: var(--v2-page-texte) !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-screen-head-sous { flex: 1 0 100% !important; width: 100% !important; max-width: none !important; margin: 8px 0 0 !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-screen-actions { width: 100% !important; justify-content: flex-start !important; }
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-seg-btn { min-height: 44px !important; }
+@media (min-width: 1024px) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-screen-actions { position: absolute !important; top: 8px !important; right: 0 !important; width: auto !important; } }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-argent-nav { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; width: 100% !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-argent-nav .v2-argent-comptes { align-self: flex-start !important; width: auto !important; }
 @media (min-width: 1024px) { }
@@ -281,7 +281,14 @@ html[data-grand-texte] .v2-tete-argent .v2-titre-ligne h1 { flex: 1 0 100%; padd
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-argent .vrm-micro-grille .vrm-surface { padding-inline: 24px !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"][data-grand-texte] body .vrm-argent .vrm-surface div { flex-wrap: wrap !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"][data-grand-texte] body .vrm-argent .vrm-surface :is(div, span, label, input, select, p) { min-width: 0 !important; max-width: 100% !important; overflow-wrap: break-word !important; box-sizing: border-box !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :has(> :is(.vrm-b, button) + :is(.vrm-b, button) + :is(.vrm-b, button)):not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"]) > * { flex: 0 0 auto !important; width: 100% !important; }
+/* (29 nov., vitesse-3) Sans `:has()` NON-SUJET (scripts/alleger-has.cjs, en-tête) : les MÊMES enfants — ceux d'un bloc qui porte trois
+   boutons de suite —, dits par leur place autour de cette suite (avant elle, son 1er, son 2e, son 3e, après elle), chacun par un
+   `:has()` SUJET ou sans `:has()` ; même spécificité (0,15,1) pour les cinq. */
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"]) > *:has(~ :is(.vrm-b, button) + :is(.vrm-b, button) + :is(.vrm-b, button)),
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"]) > :is(.vrm-b, button):has(+ :is(.vrm-b, button) + :is(.vrm-b, button)),
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"]) > :is(.vrm-b, button) + :is(.vrm-b, button):has(+ :is(.vrm-b, button)),
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"]) > :is(.vrm-b, button) + :is(.vrm-b, button) + :is(.vrm-b, button),
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, [data-argent-factures]) :not(.v2-seg, .vrm-seg, .v2-ar-barres, .v2-ar-faits, .v2-ar-liste, [role="radiogroup"], [role="group"]) > :is(.vrm-b, button) + :is(.vrm-b, button) + :is(.vrm-b, button) ~ * { flex: 0 0 auto !important; width: 100% !important; }
 }
 
 /* Statistiques : UN segmenté (celui d'Argent) ; la période en menu compact « Mois ⌄ », « Prix qui marche › » en lien. */

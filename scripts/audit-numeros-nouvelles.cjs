@@ -112,7 +112,7 @@ function constante(app, nom) {
   const reprenable = (n) => { const s = String(n == null ? '' : n).trim(); return s && !/^B\d/i.test(s) ? s : null; };
   const lecture = (it) => E.lireNumeroEcrit({ titre: it && it.title, description: it && it.desc });
   // Un passage : l'état d'un appareil + la liste lue ⇒ { fiches, pool, nouveaux, changed }.
-  const passage = ({ items, fiches = {}, pool = [], complets = {}, koUids = [], moi = false, recrees = null }) => {
+  const passage = ({ items, fiches = {}, pool = [], complets = {}, koUids = [], moi = false, recrees = null, ea = null }) => {
     const nextNum = JSON.parse(JSON.stringify(fiches));
     const nextUsed = new Set(pool), taken = new Set(pool), takenK = new Set(pool.map(String));
     const store = { vrm_numero_ecrit: moi ? { actif: true, depuis: '2026-11-01T00:00:00.000Z' } : { actif: false, choisi: '2026-11-01T00:00:00.000Z' } };
@@ -127,16 +127,28 @@ function constante(app, nom) {
       lireObjet: () => ({}), VUS_EN_LIGNE: 'vrm_vus_en_ligne', CYCLE_DECISIONS: 'vrm_cycle_decisions', CLE_PHOTOS_VRM: 'vrm_photos_vrm', CLE_EMPREINTES_FICHES: 'vrm_empreintes_fiches',
       CLE_REPUB_REPONSES: 'vrm_republie_reponses', CLE_REPUB_ATTENTE: 'vrm_republie_attente', empreintesVinted: {}, venduesVinted: new Set(), annonceDeclareePartie: () => false, pairsLost: {},
       disparuesDuCompte: RT && RT.disparuesDuCompte, decisionRepublie: RT && RT.decisionRepublie, empreintesDe: RT && RT.empreintesDe,
+      // (29 nov., lot en-attente) l'article en attente : la décision (src/enAttente.js) est passée par le banc.
+      ...(ea ? { decisionAnnonceEA: ea, eaAttente: [], eaReconnues: [], cibleAnnonceEA: (id) => 'annonce:' + id } : {}),
     };
     vm.createContext(ctx);
     const r = vm.runInContext(`(() => { with (this) { ${corps}\n return nouveauxNum; } }).call(this)`, ctx);
-    return { fiches: nextNum, pool: [...nextUsed], nouveaux: r, changed: ctx.changed };
+    return { fiches: nextNum, pool: [...nextUsed], nouveaux: r, changed: ctx.changed, eaAttente: ctx.eaAttente, eaReconnues: ctx.eaReconnues };
   };
   const acc = { vinted_user_id: '111' };
   const ann = (id, title, o = {}) => ({ id, title, photo: `https://images1.vinted.net/t/01_${id}/f800/${id}.jpeg`, _acc: acc, t: 1000 + Number(id), ...o });
   const pool215 = Array.from({ length: 215 }, (_, i) => i + 1);
 
   console.log('— 1. La numérotation des annonces, exécutée');
+  {
+    // (29 nov., lot en-attente) L'article en attente dans le bloc : « relier » ⇒ le N° de la fiche (pas neuf, rien de brûlé) ;
+    // « attendre » (une proposition attend SON toucher) ⇒ AUCUN N° neuf ; « aucune » ⇒ la règle normale.
+    const items = [ann(6001, 'Nike Air Max 90'), ann(6002, 'Nike Air Max 90'), ann(6003, 'Nike Air Max 90')];
+    const ea = (it) => String(it.id) === '6001' ? { action: 'relier', fiche: { id: 'e1' }, numero: '300', par: 'reference' } : String(it.id) === '6002' ? { action: 'attendre', candidats: [{ fiche: { id: 'e2' } }] } : { action: 'aucune' };
+    const r = passage({ items, pool: [...pool215, 300], complets: { 111: true }, ea });
+    dit(r.fiches[6001] && r.fiches[6001].numero === '300' && !r.fiches[6001].nouveau && r.fiches[6001].enAttente && r.fiches[6001].enAttente.par === 'reference', 'article en attente reconnu (référence) ⇒ SON N° 300, pas « neuf »', JSON.stringify(r.fiches[6001]));
+    dit(!r.fiches[6002] && r.eaAttente.length === 1 && r.eaAttente[0].id === '6002', 'proposition qui attend son toucher ⇒ AUCUN N° neuf, l\'annonce est « à confirmer »', JSON.stringify(r.fiches[6002]));
+    dit(r.fiches[6003] && r.fiches[6003].numero === '301' && r.nouveaux.length === 1, 'sans article en attente ⇒ la règle normale (N°301 neuf, après le plus haut)', JSON.stringify(r.fiches[6003]));
+  }
   {
     const items = [ann(1001, 'Nike Dunk Low'), ann(2001, 'Adidas Samba noire 42')];
     const r = passage({ items, fiches: { 1001: { numero: '215', auto: true } }, pool: pool215, complets: { 111: true } });

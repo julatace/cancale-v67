@@ -4,7 +4,7 @@ export default {
   "v2.ps.auto.titre": "Automatisations actives",
   "v2.ps.auto.sur": "{n} sur {m}",
   "v2.ps.auto.sous": "réglées dans l’extension",
-  "v2.ps.seg.transporteurs": "Transporteurs",
+  "v2.ps.seg.transporteurs": "Livreurs",
   "v2.pt.jours": "{j} j",
   "v2.pt.mediane": "médiane · {n} sur {s} colis",
   "v2.pt.moyenne": "moyenne · {n} sur {s} colis",

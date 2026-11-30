@@ -99,9 +99,14 @@ const ACCOUNTS = [
   { id: 1, vinted_user_id: '111', login: 'shop_test', domain: 'www.vinted.fr', updated_at: iso(0) },
   { id: 2, vinted_user_id: '222', login: 'second_compte', domain: 'www.vinted.fr', updated_at: iso(0) },
 ];
+// (28 nov., main-vert-2) L'instant de la dernière capture servie (la vraie horloge : le banc tourne à toute heure).
+let captureServieMs = null;
+// Le jour de Paris d'un instant (AAAA-MM-JJ) : « hier 23 h 55 » n'est juste que si la capture tombe VRAIMENT la veille.
+const jourParis = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 function base(scen) {
   const b = scen === 'bloque';
   const lu2 = b ? 30 * H : 2 * H, okAt = b ? 30 * H : 6 * MIN;
+  captureServieMs = Date.now() - okAt;
   return [
     { id: 'harvest_111_profile', data: { capturedAt: iso(1 * H) } },
     { id: 'harvest_111_listings', data: { capturedAt: iso(1 * H) } },
@@ -225,7 +230,7 @@ async function scenario(b, scen, largeur, sombre) {
     const pasVerts = sondes.filter((s) => s.etat !== 'ok');
     dit(!pasVerts.length, `${nom} : tout tourne ⇒ chaque rangée est verte`, pasVerts.map((s) => `${s.cle}=${s.etat}:${s.sous}`).join(' | '));
     dit(sondes.every((s) => vert(s.point)), `${nom} : le point de chaque rangée est VERT`, sondes.map((s) => s.point).join(' '));
-    dit(/Version \d+\.\d+/.test(de('extension').sous) && /il y a|aujourd|à l’instant/.test(de('capture').sous) && /Dernier reçu/.test(de('emails').sous), `${nom} : version de l’extension, dernière capture et dernier e-mail sont dits`, `${de('extension').sous} | ${de('capture').sous} | ${de('emails').sous}`);
+    dit(/Version \d+\.\d+/.test(de('extension').sous) && (/il y a|aujourd|à l’instant/.test(de('capture').sous) || (captureServieMs != null && jourParis(captureServieMs) !== jourParis(Date.now()) && Date.now() - captureServieMs < H && /hier \d{1,2} h \d{2}/.test(de('capture').sous))) && /Dernier reçu/.test(de('emails').sous), `${nom} : version de l’extension, dernière capture et dernier e-mail sont dits`, `${de('extension').sous} | ${de('capture').sous} | ${de('emails').sous}`);
     dit(resume === 'Tout va bien', `${nom} : « Tout va bien »`, resume);
   } else {
     const srv = de('serveur');

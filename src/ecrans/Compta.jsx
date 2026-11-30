@@ -29,12 +29,14 @@ import { completerRecettes, completerAchats, facturesParVente, SELECT_FACTURES_R
 import RegistresVue from '../RegistresVue.jsx';
 import { xlsxClasseur } from '../xlsxSimple.js';
 import { tr, localeCourante } from '../i18n/index.js';
+import { useModaleAccessible } from '../natif/modaleAccessible.js';
 import { aVenirPour } from '../argentAVenir.js';   // (15 nov., verre 2) la part « à venir », la règle de la coque
 import { resumeEtapes, ouvrirArgentAVenir, Groupe as GroupeAVenir } from '../ArgentAVenirEcran.jsx';
 import LivrePoliceCarte from '../LivrePoliceCarte.jsx';   // (10 nov., lot R) le livre de police
 import { lireFactures, lireContenuFacture } from '../factureAchat.js';   // (10 nov., lot AN) les factures d'achat jointes, mentionnées dans l'export
 import { TYPES_PERIODE, periodesExport, libellePeriode, donneesExportComptable, resumeExport, couvertureExport, csvExportComptable, pdfExportComptable, nomFichierExport, csvImportComptable, nomFichierImport, lignesImport } from '../exportComptable.js';
 import { rythmeChoisi, periodesUrssaf as periodesExportUrssaf, periodeUrssafParDefaut, donneesExportUrssaf, lignesARecopier, csvExportUrssaf, pdfExportUrssaf, nomFichierUrssaf } from '../exportUrssaf.js';   // (27 nov.) « Pour l'URSSAF »
+import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, lireComptaPourEcrire } from '../App.jsx';
 
@@ -140,6 +142,8 @@ import { AccAvant, AccEchec } from '../ui/Accompagne.jsx';
 import { CLE_ROLES_COMPTES, comptesHorsTotaux } from '../rolesComptes.js';   // (20 nov., lot bleam-suite) compte personnel hors totaux déclarés
 const FicheFacturation = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FicheFacturation })));
 const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.ListeFacturesPro })));
+const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
+const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesCarte.jsx'));
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
 // ⟦← App.jsx #9⟧
 // Le taux est un RÉGLAGE, pas une constante : il dépend de l'activité et de
@@ -464,7 +468,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
             placeholder={tr('compta.numeroPuisEntree')}
             style={{flex:1,minWidth:120}}/>
           <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-          {search&&<Btn small onClick={clearSearch} color={C.border}>✕</Btn>}
+          {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
         </div>
         {['all','stock','vendu'].map(f=>(
           <Btn key={f} small onClick={()=>setFilter(f)} aria-pressed={filter===f} color={C.border} style={{color:filter===f?C.text:C.muted,fontWeight:filter===f?700:500,boxShadow:filter===f?`inset 0 0 0 2px ${C.accent}`:'none'}}>
@@ -502,7 +506,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
                   {p.status==='stock'&&(()=>{const parts=(p.addedAt||'').split('/');if(parts.length!==3) return null;const d=new Date(+parts[2],+parts[1]-1,+parts[0]);const days=Math.floor((new Date()-d)/86400000);if(days>30) return <span style={{fontSize:11,color:C.muted,fontWeight:400,marginLeft:3}}>{days}j</span>;return null;})()}
                 </td>
                 <td style={{padding:'2px 12px'}}>
-                  <Btn small danger onClick={()=>remove(p.id)}>✕</Btn>
+                  <Btn small danger onClick={()=>remove(p.id)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
                 </td>
               </tr>
             ))}
@@ -727,7 +731,7 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
           placeholder={tr('compta.articleDatePuis')}
           style={{maxWidth:280,flex:1,minWidth:160}}/>
         <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-        {search&&<Btn small onClick={clearSearch} color={C.border}>✕</Btn>}
+        {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
       </div>
       <Card style={{padding:0,overflow:'hidden'}}>
         <div className={selectMode?'sales-select-mode':''} style={{overflowX:'auto',position:'relative'}}>
@@ -798,7 +802,7 @@ function Sales({catalog,setCatalog,sales,setSales,invoices,invoiceSettings,entre
                       })()}
                     </td>
                     <td style={{padding:'2px 10px'}}>
-                      <Btn small danger onClick={()=>del(v.id,v.productId)}>✕</Btn>
+                      <Btn small danger onClick={()=>del(v.id,v.productId)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
                     </td>
                   </tr>
                 );
@@ -1289,6 +1293,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
 
 // Formulaire de création d'une facture
 function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
+  const refModale = useModaleAccessible(onClose);   // (28 nov., audit a11y O1) role=dialog, focus dedans, Tab piégé, Échap
   const [data,setData]=useState({
     productId:'',itemName:'',sellPrice:'',saleDate:tod(),
     buyerName:'',buyerEmail:'',buyerAddress:'',
@@ -1305,13 +1310,13 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
   };
   
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.nouvelleFacture2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}
       onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
           <h3 style={{margin:0,color:C.accentTexte}}>{tr('compta.nouvelleFacture2')}</h3>
-          <button type="button" onClick={onClose} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0}}>×</button>
+          <button type="button" onClick={onClose} aria-label={tr('bd.fermer')} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0,minWidth:44,minHeight:44}}>×</button>
         </div>
         <div style={{fontSize:11,color:C.muted,marginBottom:14}}>{tr('compta.numeroAuto')} <b style={{color:C.accentTexte}}>{nextNumber}</b></div>
         
@@ -1365,6 +1370,7 @@ function InvoiceForm({onClose,onSave,nextNumber,catalog}) {
 // seule entité, c'est exactement comme avant. `setSettings` continue de refléter
 // l'entité ACTIVE dans `vinted_invoice_settings` (pour tout code hérité qui le lit).
 function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,activeEnt,setActiveEnt,onClose}) {
+  const refModale = useModaleAccessible(onClose);   // (28 nov., audit a11y O1) role=dialog, focus dedans, Tab piégé, Échap
   const list = (Array.isArray(entreprises)&&entreprises.length) ? entreprises : [{id:'ent_1',...settings}];
   const [sel,setSel]=useState(()=>{ const a=list.find(e=>e.id===activeEnt); return (a&&a.id)||list[0].id; });
   const cur = list.find(e=>e.id===sel)||list[0];
@@ -1378,12 +1384,12 @@ function InvoiceSettings({settings,setSettings,entreprises,setEntreprises,active
   const delEnt=()=>{ if(list.length<=1) return; const next=list.filter(e=>e.id!==sel); const newActive=(activeEnt===sel)?next[0].id:activeEnt; persist(next,newActive); const nsel=next[0].id; setSel(nsel); setData(next[0]); };
   const makeActive=()=>{ const next=list.map(e=>e.id===sel?{...e,...data,id:sel}:e); persist(next,sel); };
   return (
-    <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
+    <div ref={refModale} role="dialog" aria-modal="true" aria-label={tr('compta.reglagesFactures2')} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:999,display:'flex',alignItems:'center',justifyContent:'center',padding:16}} onClick={onClose}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:20,maxWidth:480,width:'100%',maxHeight:'90vh',overflowY:'auto'}}>
         <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
           <h3 style={{margin:0,color:C.accentTexte}}>{tr('compta.reglagesFactures2')}</h3>
-          <button type="button" onClick={onClose} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0}}>×</button>
+          <button type="button" onClick={onClose} aria-label={tr('bd.fermer')} style={{background:'none',border:'none',color:C.muted,fontSize:20,cursor:'pointer',padding:0,minWidth:44,minHeight:44}}>×</button>
         </div>
         {/* Sélecteur de micro-entreprise */}
         <div style={{marginBottom:12}}>
@@ -1723,11 +1729,12 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
           </div>
           {/* (16 oct.) Le contrôle segmenté PARTAGÉ (`.vrm-seg`, celui des
               sous-onglets de plateforme) : plus de segment rempli d'accent. */}
-          <nav role="group" aria-label={tr('stats.periodeChiffreAffaires')} className="vrm-seg" data-segment="" style={{ '--seg-ink': C.text, '--seg-muted': C.muted, '--seg-point': C.accent, flex: '1 1 260px', maxWidth: 360, margin: 0 }}>
+          {/* (28 nov., boutons-donnees — audit a11y R1) un groupe de choix, pas un repère de navigation : <div role=group>. */}
+          <div role="group" aria-label={tr('stats.periodeChiffreAffaires')} className="vrm-seg" data-segment="" style={{ '--seg-ink': C.text, '--seg-muted': C.muted, '--seg-point': C.accent, flex: '1 1 260px', maxWidth: 360, margin: 0 }}>
             {PERIODES_CA.map(([k, l]) => (
               <button key={k} type="button" onClick={() => choisir(k)} aria-pressed={periode === k} aria-current={periode === k ? 'page' : undefined} data-ca-choix={k} className="vrm-seg-btn">{l}</button>
             ))}
-          </nav>
+          </div>
         </div>
         {calc.etat !== 'lu' ? (
           <div style={{ padding: '16px', fontSize: 13, color: C.muted, lineHeight: 1.55 }}>
@@ -1954,6 +1961,45 @@ function useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   }, [ventes, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVcER, excluAutre, decAilleurs, avecDeclarations, regDecl, regDeclPret]);
   return { calc, versements };
 }
+// ── (28 nov., lot banque-factures) RELEVÉ BANCAIRE ET FACTURES REÇUES ─────────
+// Les versements connus = les MÊMES lignes que le CA déclaré (`useDeclarablesCompta`, datées
+// au versement ; Leboncoin, eBay, Vestiaire — une vente Vinted reste dans le porte-monnaie et
+// n'est jamais un virement : ses retraits sont lus par la carte) ; les achats connus = le
+// registre des achats (cette année et la précédente). Aucune règle n'est écrite ici : tout
+// vit dans src/banque/ et src/facturx/. Le CA déclaré n'est NI lu NI changé par le rapprochement.
+const depsBanque = () => ({ base: SUPABASE_URL, entetes: () => sbAuth(), estampille: (o) => withOwner(o), lireTout: (q, o) => lireTout(q, o) });
+function BanqueEtFacturesRecues({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
+  const DEPS_BANQUE = React.useMemo(depsBanque, []);
+  const { calc } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
+  const [achatsLus, setAchatsLus] = React.useState(undefined);
+  const [recus, setRecus] = React.useState(undefined);
+  React.useEffect(() => {
+    let mort = false;
+    lireAchatsRegistre().then((a) => { if (!mort) setAchatsLus(a); }).catch(() => { if (!mort) setAchatsLus(null); });
+    fetchEmailAchats().then((r) => { if (!mort) setRecus(recusAchatDe(r)); }).catch(() => { if (!mort) setRecus(null); });
+    return () => { mort = true; };
+  }, []);
+  const [M, setM] = React.useState(null);
+  React.useEffect(() => { let mort = false; import('../banque/rapprochement.js').then((m) => { if (!mort) setM(m); }).catch(() => {}); return () => { mort = true; }; }, []);
+  const versementsAutres = React.useMemo(() => {
+    if (!M || calc.etat === 'encours') return undefined;
+    if (calc.etat !== 'lu') return null;
+    return M.versementsAutresDe((calc.decl && calc.decl.lignes) || []);
+  }, [M, calc]);
+  const achats = React.useMemo(() => {
+    if (!M || achatsLus === undefined || recus === undefined) return undefined;
+    if (achatsLus === null) return null;
+    const an = new Date().getFullYear();
+    const lignes = [String(an), String(an - 1)].flatMap((p) => { const r = registreAchatsDe({ achats: achatsLus, recus, periode: p, panelOff }); return r ? r.lignes : []; });
+    return M.achatsConnusDe({ lignes });
+  }, [M, achatsLus, recus, panelOff]);
+  return (
+    <>
+      <BanqueCarteL deps={DEPS_BANQUE} versementsAutres={versementsAutres} achats={achats} />
+      <FacturesRecuesCarteL deps={DEPS_BANQUE} achats={achats} />
+    </>
+  );
+}
 // ── (3 nov.) LES REGISTRES : LIVRE DES RECETTES ET REGISTRE DES ACHATS ──────
 // Les règles vivent dans src/registres.js. Les recettes = `useDeclarablesCompta`
 // (la MÊME lecture que Factur-X, datée au versement) ; le N° et le compte d'une
@@ -2164,6 +2210,44 @@ function ExportComptableCarte(props) {
     </div></Card>
   );
 }
+// (29 nov., lot achats-plus) LES JUSTIFICATIFS D'ACHAT DU MOIS, EN UN PDF (src/justificatifsAchat.js) : un reçu par achat Vinted
+// du mois, relié par SON n° de transaction ; la couverture dite (« N reçus sur M achats »), chaque manque nommé. Lecture seule ;
+// sans abonnement, l'aperçu arrête tout clic (src/abonnement/apercu.js). Comptes écartés et reçus « déliés » par lui : dehors.
+function JustificatifsMois({ achats, recus, periode, panelOff }) {
+  const j = React.useMemo(() => {
+    if (!Array.isArray(achats) || !Array.isArray(recus)) return achats === undefined || recus === undefined ? undefined : null;
+    const hAcc = new Set((load('vinted_accounts_hidden', []) || []).map(String));
+    const delies = load('vrm_recus_delies', {}) || {};
+    return justificatifsDuMois({ achats: achats.filter((o) => !compteEcarteChoix(o && o._uid, hAcc, panelOff || {})), recus: recus.filter((r) => !(r && r.id && delies[r.id])), ym: periode });
+  }, [achats, recus, periode, panelOff]);
+  const [enCours, setEnCours] = React.useState(false);
+  const [fin, setFin] = React.useState('');
+  React.useEffect(() => { setFin(''); }, [periode]);
+  const faire = async () => {
+    if (!j || !j.m || enCours) return;
+    setEnCours(true); setFin('');
+    try {
+      let ent = null; try { ent = await lireReglage('vrm_pro_facture'); } catch (_) { ent = null; }
+      const acheteur = ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim(), adresse: String(ent.adresse || '').trim() } : null;
+      const octets = await pdfJustificatifsMois(j, { acheteur, ventiler: (t) => ventilationRecuAchat(t), compteDe: (o) => String((o && o.compte) || ''), etabliLe: new Date().toLocaleDateString('fr-FR') });
+      telechargerFichier(new Blob([octets], { type: 'application/pdf' }), nomFichierJustificatifs(periode), 'application/pdf');
+      setFin('ok');
+    } catch (err) { setFin('ko'); }
+    setEnCours(false);
+  };
+  return (
+    <div className="vrm-justificatifs-mois" data-justificatifs-mois={periode} data-justificatifs-n={j ? j.n : ''} data-justificatifs-m={j ? j.m : ''} data-justificatifs-etat={j === undefined ? 'encours' : j === null ? 'passu' : 'lu'}
+      style={{ marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
+      <div style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{tr('ap.just.titre')}</div>
+      <div style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>
+        {j === undefined ? tr('ap.just.lecture') : j === null ? tr('ap.just.pasLu') : !j.m ? tr('ap.just.aucun') : tr('ap.just.couverture', { n: j.n, m: j.m })}
+      </div>
+      {j && j.manque.length ? <div data-justificatifs-manque={j.manque.length} style={{ fontSize: 13, color: C.muted, marginTop: 4 }}>{tr('ap.just.manque', { x: j.manque.slice(0, 3).map((x) => (x.titre ? `${x.titre} (n° ${x.tx})` : `n° ${x.tx}`)).join(' · ') + (j.manque.length > 3 ? ` … +${j.manque.length - 3}` : '') })}</div> : null}
+      <Bouton variante="secondaire" icone="doc" data-justificatifs-pdf="" disabled={!j || !j.m || enCours} onClick={faire} style={{ marginTop: 10, width: '100%' }}>{enCours ? '…' : tr('ap.just.bouton')}</Bouton>
+      {fin === 'ko' ? <div role="status" data-justificatifs-fin="ko" style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{tr('ap.just.pasLu')}</div> : fin === 'ok' ? <span data-justificatifs-fin="ok" hidden/> : null}
+    </div>
+  );
+}
 function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts, anneeVoulue = '' }) {
   const { calc, versements } = useDeclarablesCompta({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts });
   const ventesVcER = useVentesVestiaire();
@@ -2280,6 +2364,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
           <Bouton variante="secondaire" icone="save" data-export-import="" data-export-import-n={D ? lignesImport(D).length : ''} disabled={!D || !!enCours} onClick={() => telecharger('import')} style={{ flex: '1 1 140px' }} title={tr('cexp.logicielAide')}>{enCours === 'import' ? '…' : tr('cexp.logiciel')}</Bouton>
         </div>
       </details>
+      {type === 'mois' ? <JustificatifsMois achats={achats} recus={recus} periode={periode} panelOff={panelOff}/> : null}
       {/* (14 nov., lot argent-prix — 115) Le lien lecture seule pour son comptable : la période choisie, réduite à la compta par le serveur. */}
       <LienComptable vue={D || null} appel={appelComptable} />
     </div>
@@ -5322,6 +5407,8 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>
           {/* FACTURATION ÉLECTRONIQUE — Factur-X par vente + récap e-reporting du mois. */}
           <FacturationElectroniqueCarte data={data} maj={maj} lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
+          {/* (28 nov., lot banque-factures) Relevé bancaire, rapprochement au clic, factures reçues — montés seulement ici. */}
+          {vue === 'factures' ? <BanqueEtFacturesRecues lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} /> : null}
       </div>
     </div>
   );

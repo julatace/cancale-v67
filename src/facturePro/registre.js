@@ -79,13 +79,25 @@ export function listeAEnvoyer({ ventesPro, factures, avoirs, commandesParTx, cla
 //   · « pas prouvé » se retente au plus toutes les 2 h, et pas au-delà de 48 h.
 export const AUTO_FENETRE_MS = 48 * 3600 * 1000;
 export const AUTO_REESSAI_MS = 2 * 3600 * 1000;
+export const AUTO_ATTENTE_MAX_MS = 30 * 24 * 3600 * 1000;   // (29 nov.) l'attente d'une preuve, au plus
+// Les ventes qui ATTENDENT leur preuve (journal `vrm_facture_auto`) : n° de transaction, dans les 30 jours.
+export function ventesEnAttente(journal, maintenant = Date.now()) {
+  const e = (journal && journal.essais) || {};
+  return Object.keys(e).filter((tx) => /^\d{4,20}$/.test(tx) && e[tx] && e[tx].issue === 'pas-prouvee' && maintenant - (Date.parse(e[tx].premier || e[tx].at || '') || 0) <= AUTO_ATTENTE_MAX_MS);
+}
 export const autoAllume = (cfg) => !!(cfg && cfg.envoiAuto === true && Number.isFinite(Date.parse(cfg.envoiAutoDepuis || '')));
 export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now() } = {}) {
   if (!autoAllume(cfg) || !it) return false;
   const depuis = Date.parse(cfg.envoiAutoDepuis);
   const vente = Date.parse(it.venteLe || '');
   if (!Number.isFinite(vente) || vente < depuis) return false;
-  if (maintenant - vente > AUTO_FENETRE_MS) return false;
+  // (29 nov., lot factures-acheteur-2) PAS DE VERROU DÉFINITIF : une vente notée « pas prouvée » PENDANT sa fenêtre
+  // (la liste des ventes Vinted n'était pas relue — 8 ventes du 22 au 29 nov.) reste en attente jusqu'à 30 jours, et
+  // part seule dès que la preuve revient. Une vente jamais vue dans sa fenêtre n'entre pas (son clic, « À envoyer »).
+  if (maintenant - vente > AUTO_FENETRE_MS) {
+    const attend = !!(essai && essai.issue === 'pas-prouvee');
+    if (!attend || maintenant - vente > AUTO_ATTENTE_MAX_MS) return false;
+  }
   if (it.envois > 0) return false;
   if (essai && essai.issue !== 'pas-prouvee') return false;
   if (essai && maintenant - (Date.parse(essai.at || '') || 0) < AUTO_REESSAI_MS) return false;
@@ -98,7 +110,7 @@ export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now() } 
 // pièces de VRM (`facture_pro`, `avoir_pro`) entrent.
 const estPiece = (x) => !!(x && (x.type === 'facture_pro' || x.type === 'avoir_pro'));
 // (11 nov.) La lecture PROJETÉE des factures et avoirs (jamais le PDF) : la même pour l'écran Factures et l'export comptable.
-export const SELECT_FACTURES_PRO = 'id,numero:data->>number,status:data->>status,transaction:data->>transaction,emiseLe:data->>emiseLe,envoi:data->envoi,envois:data->envois,retour:data->>retourNom,annuleePar:data->>annuleePar,type:data->>type,buyerEmail:data->>buyerEmail,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,ht:data->contenu->totaux->>ht,tva:data->contenu->totaux->>tva,regime:data->contenu->>regime,emiseJour:data->contenu->>emiseJour,venteJour:data->contenu->>venteJour,designation:data->contenu->lignes->0->>designation,origine:data->>origine,preuve:data->preuve->>tx';
+export const SELECT_FACTURES_PRO = 'id,numero:data->>number,status:data->>status,transaction:data->>transaction,emiseLe:data->>emiseLe,envoi:data->envoi,envois:data->envois,retour:data->>retourNom,annuleePar:data->>annuleePar,type:data->>type,buyerEmail:data->>buyerEmail,acheteur:data->contenu->acheteur->>nom,ttc:data->contenu->totaux->>ttc,ht:data->contenu->totaux->>ht,tva:data->contenu->totaux->>tva,regime:data->contenu->>regime,emiseJour:data->contenu->>emiseJour,venteJour:data->contenu->>venteJour,designation:data->contenu->lignes->0->>designation,origine:data->>origine,preuve:data->preuve->>tx,plateforme:data->>plateforme,reference:data->>reference,lienExp:data->lien->>exp,conv:data->conv,ebayMsg:data->ebayMsg';
 export const estAvoir = (x) => !!(x && (x.type === 'avoir_pro' || /^email_invoice_av/.test(String(x.id || ''))));
 const centimes = (v) => { if (v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? Math.round(n) : null; };
 export function lignesRegistre(rows) {
@@ -140,12 +152,21 @@ export function trousNumerotation(rows) {
     if (!parType.has(p)) parType.set(p, new Map());
     parType.get(p).set(n, x.emiseLe ? 'emise' : 'brouillon');
   }
+  // (29 nov., lot factures-acheteur) ⚠️ UN compteur par type (`vrm_invoice_counter`, `vrm_avoir_counter`,
+  // api/_lib/facture-pro.js `prendreNumero`) qui ne repart JAMAIS à 1 : l'année et le préfixe du numéro changent
+  // (FA-2026-0040 puis FA-2027-0041), le n° continue. Les trous se cherchent donc sur la suite ENTIÈRE du type,
+  // toutes années et tous préfixes confondus : jugée par préfixe, la série « FA-2027 » commençant à 41 inventait
+  // 40 numéros « pris sans pièce » au 1er janvier. `series` garde le détail par préfixe (affichage).
   const out = {};
   for (const [s, parPrefixe] of Object.entries(series)) {
-    const prefixes = [...parPrefixe.keys()].sort();
+    const prefixes = [...parPrefixe.keys()].sort((a, b) => {
+      const ma = Math.max(...parPrefixe.get(a).keys()), mb = Math.max(...parPrefixe.get(b).keys());
+      return ma - mb || a.localeCompare(b);
+    });
     const toutes = {}; for (const p of prefixes) toutes[p] = etatSerie(parPrefixe.get(p));
-    const recente = prefixes.length ? toutes[prefixes[prefixes.length - 1]] : etatSerie(new Map());
-    out[s] = { ...recente, prefixe: prefixes.length ? prefixes[prefixes.length - 1] : '', series: toutes };
+    const union = new Map();
+    for (const m of parPrefixe.values()) for (const [n, e] of m) { if (union.get(n) !== 'emise') union.set(n, e); }
+    out[s] = { ...etatSerie(union), prefixe: prefixes.length ? prefixes[prefixes.length - 1] : '', series: toutes };
   }
   return out;
 }
@@ -162,3 +183,18 @@ export function csvRegistre(lignes) {
 }
 export const totauxRegistre = (lignes) => lignes.reduce((t, x) => ({ ht: t.ht + (x.ht || 0), tva: t.tva + (x.tva || 0), ttc: t.ttc + (x.ttc || 0), n: t.n + 1, inconnus: t.inconnus + (x.ttc == null ? 1 : 0) }), { ht: 0, tva: 0, ttc: 0, n: 0, inconnus: 0 });
 export const nomZip = (periode) => `Factures-${periode}.zip`;
+
+// ── (29 nov., lot factures-acheteur-2) « EN ATTENTE : tes ventes Vinted ne sont plus relues depuis le … » ──────────
+// Seulement quand des factures ATTENDENT leur preuve (journal de l'envoi automatique) ET que la liste des ventes Vinted
+// est ancienne (plus de 24 h) ou jamais lue. `etat` : la réponse de la route (`auto.essais`, `ventesVinted`).
+// Rien de lu ⇒ null (rien dit, jamais « tout va bien »).
+export const VENTES_ANCIENNES_MS = 24 * 3600 * 1000;
+export function attenteVentesVinted(etat, maintenant = Date.now()) {
+  if (!etat || !etat.auto || !Array.isArray(etat.auto.essais) || !etat.ventesVinted) return null;
+  const n = etat.auto.essais.filter((e) => e && e.issue === 'pas-prouvee').length;
+  const d = etat.ventesVinted.derniere;
+  const t = Date.parse(d || '');
+  if (!n) return null;
+  if (Number.isFinite(t) && maintenant - t < VENTES_ANCIENNES_MS) return null;
+  return { n, depuis: Number.isFinite(t) ? d : null };
+}

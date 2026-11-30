@@ -31,6 +31,12 @@ const vieillir = (b, t) => { for (const r of b.rows) if (new RegExp(`^harvest_${
 const RELEVE = () => {
   const vu = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 1;
   const h = (e) => (e ? Math.round(e.getBoundingClientRect().height) : 0);
+  // (28 nov., boutons-donnees-2) La zone AU DOIGT : la boîte, étendue par un ::before / ::after posé en absolu (la porte du
+  // héros prend la hauteur de son texte — une ou deux lignes — et sa cible est son ::after : avant, une hauteur plancher de
+  // 44 et des marges négatives la faisaient remonter sur « Bénéfice »).
+  const zone = (e) => { if (!e) return 0; const r = e.getBoundingClientRect(); let z = r.height;
+    for (const ps of ['::before', '::after']) { const p = getComputedStyle(e, ps); if (p.content && p.content !== 'none' && p.position === 'absolute') { z = Math.max(z, r.height - (parseFloat(p.top) || 0) - (parseFloat(p.bottom) || 0)); } }
+    return Math.round(z); };
   const mots = (e) => (e && e.innerText || '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   const pil = document.querySelector('[data-pil-prix-manquants]');
   const porte = pil ? pil.querySelector('[data-heros-porte]') : null;
@@ -42,7 +48,7 @@ const RELEVE = () => {
   const pq = ord ? ord.querySelector('details[data-adist-jour-pourquoi]') : null;
   let pub = null; try { pub = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); } catch (_) {}
   return {
-    prix: pil ? { n: pil.getAttribute('data-pil-prix-manquants'), texte: (porte || pil).innerText.replace(/\s+/g, ' '), porte: !!porte, hPorte: h(porte) } : null,
+    prix: pil ? { n: pil.getAttribute('data-pil-prix-manquants'), texte: (porte || pil).innerText.replace(/\s+/g, ' '), porte: !!porte, hPorte: zone(porte), hBoite: h(porte) } : null,
     tuile: tuile ? { n: tuile.getAttribute('data-v2-prix-manquants'), porte: tuile.getAttribute('data-v2-porte'), texte: tuile.innerText.replace(/\s+/g, ' ') } : null,
     lecture: la ? { cle: la.getAttribute('data-lecture-ancienne'), jours: la.getAttribute('data-lecture-ancienne-jours'), vu: vu(la), titre: (la.querySelector('.n-rangee-titre') || {}).innerText || '', sous: (la.querySelector('.n-rangee-sous') || {}).innerText || '',
       pourquoi: !!la.querySelector('details[data-lecture-ancienne-pourquoi]:not([open])'), hCompris: h(la.querySelector('[data-lecture-ancienne-compris]')) } : null,

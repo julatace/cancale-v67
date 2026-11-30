@@ -78,4 +78,5 @@ export default {
   "np.confirmer.desc": "VRM beantwortet Angebote unter deinem Mindestpreis mit einem Gegenangebot, Stufe für Stufe, nie unter dem Boden, in denselben Grenzen wie die automatische Annahme.",
   "np.confirmer.ok": "Ja, selbst verhandeln",
   "np.confirmer.annuler": "Abbrechen",
+  "capte.arrivee.entete": {"one": "{n} Neuigkeit", "other": "{n} Neuigkeiten"},
 };

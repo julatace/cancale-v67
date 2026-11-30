@@ -41,6 +41,7 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { cx, focusables, mouvementReduit, portailNatif, useDernier } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { useSaisieDifferee } from '../composants/saisieDifferee.jsx';
 
 // Ce que la coque dit aux pages qu'elle contient : { titreRendu, voletDetail }.
 export const ContexteCoque = React.createContext(null);
@@ -48,12 +49,16 @@ export const ContexteCoque = React.createContext(null);
 export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvoyer = null, onScanner = null, libelle = '', onOuvrir = null, className = '', attrs = null }) {
   const ref = React.useRef(null);
   const nom = libelle || placeholder || tr('natif.recherche.nom');
+  // (28 nov., vitesse-2) La lettre d'abord, l'écran ensuite : le champ peint la lettre tout de suite et l'écran la reçoit
+  // dans une transition s'il est lourd (src/composants/saisieDifferee.jsx). Même valeur au bout ; hors transition, la
+  // valeur de l'écran fait foi (champ contrôlé). Couvre Ventes, Annonces, le tableau de travail et chaque recherche native.
+  const [texte, envoyer] = useSaisieDifferee(valeur, onChange);
   return (
     <form
       className={cx('n-recherche', className)}
       role="search"
       data-n-recherche=""
-      onSubmit={(e) => { e.preventDefault(); if (onEnvoyer) onEnvoyer(valeur); if (ref.current) ref.current.blur(); }}
+      onSubmit={(e) => { e.preventDefault(); if (onEnvoyer) onEnvoyer(texte); if (ref.current) ref.current.blur(); }}
     >
       <Glyphe nom="search" taille={18} className="n-recherche-loupe"/>
       <input
@@ -66,17 +71,17 @@ export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvo
         autoCorrect="off"
         autoCapitalize="none"
         spellCheck={false}
-        value={valeur}
+        value={texte}
         placeholder={placeholder || tr('natif.recherche.nom')}
         aria-label={nom}
         readOnly={onOuvrir ? true : undefined}
         onClick={onOuvrir || undefined}
         onKeyDown={onOuvrir ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOuvrir(e); } } : undefined}
-        onChange={(e) => { if (onChange) onChange(e.target.value); }}
+        onChange={(e) => { if (onChange) envoyer(e.target.value); }}
         {...(attrs || {})}
       />
-      {valeur && !onOuvrir ? (
-        <button type="button" className="n-recherche-bouton" aria-label={tr('natif.recherche.effacer')} onClick={() => { if (onChange) onChange(''); if (ref.current) ref.current.focus(); }}>
+      {texte && !onOuvrir ? (
+        <button type="button" className="n-recherche-bouton" aria-label={tr('natif.recherche.effacer')} onClick={() => { if (onChange) envoyer(''); if (ref.current) ref.current.focus(); }}>
           <span className="n-recherche-efface" aria-hidden="true"><Glyphe nom="close" taille={12}/></span>
         </button>
       ) : null}

@@ -9,7 +9,7 @@
 // (`?tab=…&cible=…`, src/cibleNotif.js) — l'élément est mis en évidence là-bas.
 // Règle pure : src/journalNotifs.js. Lectures et écritures : passées par l'app.
 import React from 'react';
-import { TYPES_CENTRE, ETAT_CENTRE, entreesDuJournal, estLue, marquerLues, toutLu, parJour, heureCourte, rechercheDe, regrouperLignes, quandRelatif } from './journalNotifs.js';
+import { TYPES_CENTRE, ETAT_CENTRE, entreesDuJournal, estLue, marquerLues, toutLu, parJour, heureCourte, rechercheDe, regrouperLignes, quandRelatif, repartitionNonLues } from './journalNotifs.js';
 import { ICONE_FAMILLE, GESTE_FAMILLE } from '../api/_lib/notif-belle.js';
 import { SheetShell } from './composants/SheetShell.jsx';
 import { EtatPanne } from './composants/EtatPanne.jsx';
@@ -86,7 +86,7 @@ export function BoutonCentreNotifs({ nonLues, onOuvrir, Icon, alerte = false, al
 // titre, la même croix, portail, retour du navigateur). (15 nov.) Le bloc « À ranger » (un achat arrivé et
 // « Première case libre » — la même à tous) est RETIRÉ : on range un article au Stock, jamais un achat.
 export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onReglages, Fermer, Icon, z = 9500, enTete = null }) {
-  const [etat, setEtat] = React.useState({ entrees: undefined, lu: null });
+  const [etat, setEtat] = React.useState({ entrees: undefined, lu: null, ix: null });
   const [filtre, setFiltre] = React.useState('');
   const [majLe, setMajLe] = React.useState(undefined);
   const ordinateur = useOrdinateur();
@@ -94,13 +94,23 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const lire = React.useCallback(async () => {
     setEtat((e) => ({ ...e, entrees: undefined })); setMajLe(undefined);
     const r = await charger().catch(() => ({ journal: null, lu: null }));
-    if (vivant.current) { const en = entreesDuJournal(r.journal); setEtat({ entrees: en, lu: r.lu }); setMajLe(en === null ? null : Date.now()); }
+    if (vivant.current) { const en = entreesDuJournal(r.journal); setEtat({ entrees: en, lu: r.lu, ix: r.journal && Array.isArray(r.journal.ix) ? r.journal.ix : null }); setMajLe(en === null ? null : Date.now()); }
   }, [charger]);
   React.useEffect(() => { vivant.current = true; lire(); return () => { vivant.current = false; }; }, [lire]);
-  const { entrees, lu } = etat;
+  const { entrees, lu, ix } = etat;
   const types = entrees ? TYPES_CENTRE.filter((t) => entrees.some((e) => e.famille === t.id)) : [];
   const visibles = entrees ? entrees.filter((e) => !filtre || e.famille === filtre) : entrees;
-  const nonLues = entrees ? entrees.filter((e) => !estLue(e, lu)).length : 0;
+  const nonLuesToutes = entrees ? entrees.filter((e) => !estLue(e, lu)).length : 0;
+  // (29 nov., finitions-29 — §5) L'en-tête dit le nombre de la PASTILLE (même règle, `repartitionNonLues`) ; le reste des non
+  // lues est rangé dessous (« Déjà dans Messages · Ventes · Achats », « plus de 7 j ») — la liste, elle, reste complète.
+  const rep = entrees && lu !== null ? repartitionNonLues(ix, lu) : { cloche: null, ailleurs: {}, anciennes: 0 };
+  const nonLues = rep.cloche != null ? rep.cloche : nonLuesToutes;
+  const reste = rep.cloche != null ? [...['messages', 'ventes', 'achats'].filter((o) => rep.ailleurs[o]).map((o) => tr('cn.deja.' + o, { n: rep.ailleurs[o] })), ...(rep.anciennes ? [tr('cn.deja.anciennes', { n: rep.anciennes })] : [])] : [];
+  const resume = entrees && lu !== null && (nonLues > 0 || reste.length) ? (
+    <p className="vrm-cn-resume" data-centre-cloche={String(nonLues)} data-centre-ailleurs={reste.length ? JSON.stringify(rep.ailleurs) : undefined} data-centre-anciennes={rep.anciennes ? String(rep.anciennes) : undefined}>
+      <b>{tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}</b>
+      {reste.length ? <span className="vrm-cn-resume-reste">{tr('cn.dejaDans', { liste: reste.join(' · ') })}</span> : null}
+    </p>) : null;
   // Marquer lu sans attendre la base : l'écran suit tout de suite ; si
   // l'écriture échoue, la prochaine ouverture relit l'état réel.
   const poserLu = (next) => { setEtat((e) => ({ ...e, lu: next })); ecrireLu(next); };
@@ -122,7 +132,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
         <NotificationsTableau entrees={entrees} lu={lu} types={TYPES_CENTRE} nomType={nomType} etatTexte={(e) => ETAT_CENTRE[e.etat] || ''} majLe={majLe} onRafraichir={lire}
           estLue={estLue} icone={(e) => <Icon name={ICONE_FAMILLE[e.famille] || 'bell2'} size={22}/>} onOuvrir={ouvrir}
           onMarquerLues={(es) => { if (lu !== null) poserLu(marquerLues(lu, es.map((e) => e.seq))); }}
-          haut={enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null} Icon={Icon}/>
+          haut={<>{enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}{resume}</>} Icon={Icon}/>
         <div className="vrm-cn-pied">
           <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>Réglages des notifications</button>
         </div>
@@ -133,15 +143,16 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
     <SheetShell onClose={onFermer} titre="Notifications" maxWidth={560} z={z} FermeAuRetour={Fermer}
       className="vrm-cn-feuille" aria-label="Notifications" data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
       {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
-      {(nonLues > 0 && lu !== null) || types.length > 1 ? (
+      {resume}
+      {(nonLuesToutes > 0 && lu !== null) || types.length > 1 ? (
         <div className="vrm-cn-barre">
           {types.length > 1 ? (
             <div className="vrm-cn-filtres" role="tablist" aria-label="Type de notification">
               <button type="button" role="tab" aria-selected={!filtre} className={'vrm-cn-filtre' + (!filtre ? ' is-actif' : '')} onClick={() => setFiltre('')}>Toutes</button>
               {types.map((t) => <button key={t.id} type="button" role="tab" aria-selected={filtre === t.id} data-centre-filtre={t.id} className={'vrm-cn-filtre' + (filtre === t.id ? ' is-actif' : '')} onClick={() => setFiltre(filtre === t.id ? '' : t.id)}>{t.titre}</button>)}
             </div>
-          ) : <span className="vrm-cn-compte" data-centre-compte={nonLues}>{nonLues} non lue{nonLues > 1 ? 's' : ''}</span>}
-          {nonLues > 0 && lu !== null ? <button type="button" className="vrm-cn-lien" data-centre-tout-lu="" onClick={toutMarquer}>Tout marquer lu</button> : null}
+          ) : <span/>}
+          {nonLuesToutes > 0 && lu !== null ? <button type="button" className="vrm-cn-lien" data-centre-tout-lu="" onClick={toutMarquer}>Tout marquer lu</button> : null}
         </div>
       ) : null}
       <div className="vrm-cn-liste">

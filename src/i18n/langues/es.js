@@ -1,6 +1,8 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
 import ecran_textes_restes from './es/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
-import ecran_rangement from './es/rangement.js';   // (28 nov.) l'assistant de rangement
+import ecran_rangement from './es/rangement.js';
+import ecran_factures_acheteur from './es/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
+import ecran_ebay_crm from './es/ebayCrm.js';   // (28 nov.) le CRM eBay   // (28 nov.) l'assistant de rangement
 import ecran_accessibilite from './es/accessibilite.js';   // (17 nov.) audit d'accessibilité
 import ecran_groupes from './es/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
 import ecran_suivi_vente from './es/suiviVente.js';
@@ -16,18 +18,22 @@ import ecran_argent_v2 from './es/argentV2.js';   // (17 nov., phase 2) Argent e
 import ecran_v2_ventes from './es/v2ventes.js';   // (17 nov.) Ventes, nouveau design (phase 2)
 import ecran_correspondances from './es/correspondances.js';   // (15 nov.) Publier partout : catégories qui correspondent
 import ecran_capte from './es/capte.js';   // (14 nov., extension 5.377) « L'extension a capté »
-import ecran_depot from './es/depot.js';   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
-import ecran_avant_publier from './es/avantPublier.js';   // (28 nov.) avant de publier, dossier « À publier »
+import ecran_depot from './es/depot.js';
+import ecran_enAttente from './es/enAttente.js';   // (29 nov., lot en-attente)   // (21 nov., ext. 5.429) brouillons préparés, descriptions types, boost
 import ecran_avenir from './es/avenir.js';
 import ecran_journee_stats from './es/journeeStats.js';   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_rentabilite from './es/rentabilite.js';   // (21 nov.) rentabilité : ce que tu vends le mieux, coût réel
 import ecran_gains from './es/gains.js';   // (24 nov.) ce que tu gagnes vraiment
 import ecran_export_compta from './es/exportCompta.js';   // (27 nov.) export comptable et URSSAF
 import ecran_paires_dorment from './es/pairesDorment.js';   // (27 nov.) « Paires qui dorment », le plan
+import ecran_boutons_donnees from './es/boutonsDonnees.js';   // (28 nov.) boutons et données parfaits
+import ecran_essouffle from './es/essouffle.js';   // (28 nov.) « S’essouffle »
+import ecran_sneakers from './es/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
 import ecran_transp_depenses from './es/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './es/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './es/aDistance.js';
-import ecran_agir from './es/agir.js';   // (24 nov.) agir seulement si l'extension est connectée
+import ecran_agir from './es/agir.js';
+import ecran_vc_accepter_offre from './es/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_messagesPro from './es/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './es/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
@@ -43,6 +49,7 @@ import ecran_moderationCarte from './es/moderationCarte.js';   // (23 nov.) « V
 import ecran_observation from './es/observation.js';   // (24 nov.) ext. 5.440.3 « Observer Vinted »
 import ecran_ext5428 from './es/ext5428.js';   // (21 nov.) ext. 5.428   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_relier_retires from './es/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
+import ecran_achats_suivi from './es/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
 import ecran_verre2 from './es/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './es/fiched.js';
 import ecran_vente_mail from './es/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -54,6 +61,7 @@ import ecran_vcventes from './es/vcventes.js';   // (15 nov.) ventes Vestiaire :
 import ecran_transporteur_connu from './es/transporteurConnu.js';   // (15 nov.) « À expédier » : transporteur connu
 import ecran_vendre from './es/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebaytableau from './es/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
+import ecran_ebayauto from './es/ebayauto.js';   // (28 nov., lot ebay-automatismes) eBay › Automatismes
 import ecran_serie_selection from './es/serieSelection.js';   // (16 nov.) la barre de sélection en série
 import ecran_scan_retrouver from './es/scanRetrouver.js';   // (15 nov.) Scanner pour retrouver un colis
 import ecran_renvoyer from './es/renvoyer.js';   // (15 nov., lot retours) « À renvoyer »   // (14 nov., extension 5.377) « L'extension a capté »
@@ -67,6 +75,7 @@ import ecran_numeros_nouvelles from './es/numeros-nouvelles.js';   // (15 nov.) 
 import ecran_republie_telephone from './es/republie-telephone.js';   // (15 nov.) Republiée dans l'app Vinted   // (15 nov.) Les nouvelles annonces sans N°
 import ecran_securite_ventes from './es/securite-ventes.js';   // (15 nov.) Sécurité des ventes : arnaque, où vendre, anneau
 import ecran_parcours_nouveau from './es/parcoursNouveau.js';   // (15 nov.) le parcours d'un nouveau, « Nouveaux comptes », le suivi d'un signalement   // (15 nov.) Paramètres rangés en dix catégories
+import ecran_idees29 from './es/idees29.js';   // (29 nov., lot idees-29) calculette du prix mini, Stock par pointure, « sans photo »
 import ecran_idees from './es/idees.js';   // (14 nov., idées 154, 157, 158) ligne de temps, autre taille, meilleure heure
 import ecran_ventes from './es/ventes.js';
 import ecran_commun from './es/commun.js';
@@ -120,7 +129,8 @@ import ecran_journee_verre from './es/journee-verre.js';   // (15 nov.) Ma journ
 import ecran_arrivee from './es/arrivee.js';   // (15 nov.) atelier d'arrivée, historique, taille du texte
 import ecran_stock_rangement from './es/stockRangement.js';
 import ecran_arrivee_scan from './es/arriveeScan.js';
-import ecran_ce_matin from './es/ceMatin.js';   // (27 nov., lot scan-ce-matin)
+import ecran_ce_matin from './es/ceMatin.js';
+import ecran_achats_plus from './es/achatsPlus.js';   // (29 nov., lot achats-plus)   // (27 nov., lot scan-ce-matin)
 import ecran_tvb_sondes from './es/toutVaBienSondes.js';   // (27 nov., lot tout-va-bien) ce qui tourne
 import ecran_prio_recherche from './es/prioRecherche.js';   // (21 nov., lot prio-recherche)
 import ecran_roles_comptes from './es/rolesComptes.js';   // (20 nov., lot bleam-suite)   // (20 nov., lot arrivee-scan)
@@ -133,17 +143,23 @@ import ecran_offres_photos from './es/offresPhotos.js';   // (22 nov.) offres sa
 import ecran_actions_ext from './es/actionsExt.js';
 import ecran_ebay_series from './es/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './es/parrainage.js';   // (25 nov.) le parrainage à 20 %
-import ecran_ameliorations27 from './es/ameliorations27.js';
+import ecran_ameliorations27 from './es/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
+import ecran_sites_soignes from './es/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './es/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
+import ecran_messages_parfaits from './es/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
 import ecran_extension from './es/extension.js';   // (19 nov., demande H) la page « Extension »   // (19 nov.) « VRM natif » : les composants de src/natif/
 import ecran_accompagnement_demarrage from './es/accompagnementDemarrage.js';   // (23 nov.) Bien démarrer : l'accompagnement animé
 import ecran_litiges_tous from './es/litigesTous.js';   // (23 nov.) Litiges et retours, tous les sites
 import ecran_achats_hors_vinted from './es/achatsHorsVinted.js';   // (23 nov.) Nouvel achat : ticket à plusieurs articles
 import ecran_loupe_num from './es/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
+import ecran_banque_factures from './es/banque.js';   // (28 nov., lot banque-factures)
+import ecran_parcours_recherche from './es/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
+  ...ecran_ebay_crm,
+  ...ecran_factures_acheteur,
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_perso,
@@ -174,6 +190,7 @@ export default {
   ...ecran_partenaires,
   ...ecran_plateformes,
   ...ecran_idees,
+  ...ecran_idees29,
   ...ecran_compta,
   ...ecran_argent,
   ...ecran_colisplus,
@@ -915,6 +932,8 @@ export default {
   "historiqueSites.phrase.encoursVc": "Leyendo · {d}, con Vestiaire abierto.",
   "historiqueSites.phrase.encours": "Leyendo.",
   "historiqueSites.toutRecuperer": "Recuperar todo",
+  "importDepart.ligneAuto": "La extensión lee tu historial de Vinted sola.",
+  "importDepart.ligneEncours": "La extensión está leyendo tu historial de Vinted sola.",
   // ── messages aux favoris, en trois temps (src/FavorisEtapes.jsx, lot favoris-clair)
   "favoris.titre": "Mensajes a favoritos",
   "favoris.sousTitre": "Escribe a quienes guardaron tus anuncios.",
@@ -1567,6 +1586,13 @@ export default {
   "ebay.param.livraison": "Entrega",
   "ebay.param.livraison.aide": "Nunca pagas el envío: el comprador lo paga a eBay.",
   "ebay.param.livraison.geree": "Gestionada por eBay",
+  "ebay.param.colis": "Peso y tamaño del paquete",
+  "ebay.param.colis.aide": "Un paquete mediano por defecto (1,2 kg): eBay calcula el envío, que paga el comprador.",
+  "ebay.param.colis.mesures": "Peso (g) · largo · ancho · alto (cm)",
+  "ebay.param.colis.poids": "Peso en gramos",
+  "ebay.param.colis.longueur": "Largo en centímetros",
+  "ebay.param.colis.largeur": "Ancho en centímetros",
+  "ebay.param.colis.hauteur": "Alto en centímetros",
   "ebay.param.delaiEnvoi": "Plazo de envío",
   "ebay.param.delaiEnvoi.aide": "Días hábiles entre el pago y el envío.",
   "ebay.param.delai.jour": "El mismo día",
@@ -2402,7 +2428,7 @@ export default {
   ...ecran_v2_ventes,
   ...ecran_capte,
   ...ecran_depot,
-  ...ecran_avant_publier,
+  ...ecran_enAttente,
   ...ecran_retrait_ailleurs,
   ...ecran_retirer_partout,
   ...ecran_vcventes,
@@ -2426,6 +2452,7 @@ export default {
   ...ecran_transporteur_connu,
   ...ecran_vendre,
   ...ecran_ebaytableau,
+  ...ecran_ebayauto,
   ...ecran_scan_retrouver,
   ...ecran_serie_selection,
   ...ecran_finition,
@@ -2471,6 +2498,7 @@ export default {
   ...ecran_stock_etiquetage,
   ...ecran_arrivee_scan,
   ...ecran_ce_matin,
+  ...ecran_achats_plus,
   ...ecran_tvb_sondes,
   ...ecran_prio_recherche,
   ...ecran_roles_comptes,
@@ -2484,7 +2512,16 @@ export default {
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_ameliorations27,
+  ...ecran_sites_soignes,
   ...ecran_compta_finitions,
+  ...ecran_messages_parfaits,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
+  ...ecran_boutons_donnees,
+  ...ecran_essouffle,
+  ...ecran_sneakers,
+  ...ecran_banque_factures,
+  ...ecran_achats_suivi,
+  ...ecran_parcours_recherche,
+  ...ecran_vc_accepter_offre,
 };

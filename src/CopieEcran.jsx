@@ -13,7 +13,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from './i18n/index.js';
-import { ageCopieMin } from './copieEcran.js';
+import { ageCopieMin, remettreDefilements } from './copieEcran.js';
 import './copie-ecran.css';
 
 export function ageCopieTexte(min) {
@@ -108,6 +108,7 @@ export function CoqueCopie({ copie, maintenant = null }) {
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
     const z = h.querySelector('.vrm-ce-zone'); if (z) z.setAttribute('data-copie-contenu', '');
+    remettreDefilements(h);
     // La place de la mention se cherche APRÈS la première image (mesurer la copie coûte au téléphone : la copie d'abord).
     return apresImage(() => { if (enveloppe.current && hote.current) setPlace(placeMention(hote.current, enveloppe.current, hote.current) || { dans: 'aucune' }); });
   }, [copie && copie.coque && copie.coque.html]);
@@ -136,6 +137,7 @@ export function VueCopie({ copie, etat = 'maj', onReessayer = null, maintenant =
     const h = hote.current; if (!h) return;
     try { h.inert = true; } catch (_) {}
     h.setAttribute('inert', '');
+    remettreDefilements(h);
     const parent = h.parentElement;
     if (parent && getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
     if (parent) return apresImage(() => { if (hote.current) setPlace(placeMention(hote.current, parent) || { dans: 'aucune' }); });

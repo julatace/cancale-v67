@@ -223,7 +223,7 @@
 .vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque {
   left: 0 !important; right: 0 !important; bottom: 0 !important; max-width: none !important; border-radius: 0 !important; box-shadow: none !important;
   padding: 2px 2px 3px !important; text-align: center; overflow: hidden; text-overflow: clip; z-index: 2;
-  font-size: 18px !important; font-weight: 750; line-height: 1.12; letter-spacing: -.02em !important; font-variant-numeric: normal;
+  font-size: 18px !important; font-weight: 700; line-height: 1.12; letter-spacing: -.02em !important; font-variant-numeric: normal;
   background: var(--etag-plaque) !important; color: var(--etag-plaque-encre) !important; }
 .vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque[data-long="4"] { font-size: 16px !important; letter-spacing: -.03em !important; }
 .vrm-etag .vrm-s2d-case .vrm-s2d-num.vrm-etag-plaque[data-long="5"] { font-size: 13px !important; letter-spacing: -.03em !important; }
@@ -238,7 +238,7 @@
 /* La barre du plan : le compte, les meubles en onglets, la taille, la légende, l'aide. */
 .vrm-etag-barre { border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; margin: 0 0 14px; }
 .vrm-etag-somme { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; color: var(--vrm-ink, inherit); }
-.vrm-etag-somme b { font-size: 20px; font-weight: 750; letter-spacing: -.02em; margin-right: 2px; }
+.vrm-etag-somme b { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: 2px; }
 .vrm-etag-somme-sortir b { color: var(--n-ambre); }
 .vrm-etag-onglets { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; }
 .vrm-etag-onglets::-webkit-scrollbar { display: none; }

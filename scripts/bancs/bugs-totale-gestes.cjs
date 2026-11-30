@@ -165,7 +165,7 @@ async function main() {
             await cap('argent-' + s.normalize('NFD').replace(/\W+/g, ''));
             dit(vue, `Argent · ${s} : choisi et rendu`, /true/.test(etat) && !souci, `état ${etat}`);
             if (s === 'Statistiques') {
-              for (const t of ['Pilotage', 'Finances', 'Transporteurs', '7 j', '30 j', '90 j']) {
+              for (const t of ['Pilotage', 'Finances', 'Livreurs', '7 j', '30 j', '90 j']) {
                 const c = pg.locator('.vrm-main [role="radio"], .vrm-main [role="tab"]').filter({ hasText: new RegExp('^\\s*' + t.replace(' ', '\\s*') + '\\s*$'), visible: true }).first();
                 if (!(await c.count())) { dit(vue, `Statistiques · ${t} : le segment existe`, false, ''); continue; }
                 await c.click(); await pg.waitForTimeout(1500);

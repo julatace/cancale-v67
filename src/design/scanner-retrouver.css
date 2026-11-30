@@ -123,7 +123,7 @@
 .vrm-rtv-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vrm-rtv-fiche-id { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .vrm-rtv-kicker { font-size: 13px; font-weight: 600; color: var(--rtv-gris); }
-.vrm-rtv-plaque { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 9px; border-radius: 7px; font-size: 17px; font-weight: 750; letter-spacing: -0.01em; line-height: 1.25;
+.vrm-rtv-plaque { display: inline-flex; align-items: baseline; gap: 1px; padding: 2px 9px; border-radius: 7px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25;
   color: #1C1C20; background: linear-gradient(180deg, #FFFFFF, #F1F3F5); border: 1px solid #C9D5E2; box-shadow: 0 1px 0 #FFFFFF inset, 0 1px 2px rgb(28 28 32 / .14), 0 2px 6px rgb(28 28 32 / .08);
   font-variant-numeric: tabular-nums; }
 .vrm-rtv-plaque small { font-size: .72em; font-weight: 650; color: #3F5468; margin-right: 1px; }
@@ -140,7 +140,7 @@
 .vrm-rtv-retrait { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 16px; background: var(--rtv-porcelaine-2); }
 .vrm-rtv-code { display: flex; align-items: baseline; gap: 10px; }
 .vrm-rtv-code small { font-size: 13px; font-weight: 600; color: var(--rtv-gris); }
-.vrm-rtv-code b { font-size: 28px; font-weight: 750; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.vrm-rtv-code b { font-size: 28px; font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .vrm-rtv-lieu { font-size: 14px; color: var(--rtv-gris); overflow-wrap: anywhere; }
 .vrm-rtv-lu { margin: 12px 0 0; font-size: 13px; color: var(--rtv-gris); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .vrm-rtv-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .02em; }

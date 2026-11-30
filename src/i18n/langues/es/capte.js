@@ -78,4 +78,5 @@ export default {
   "np.confirmer.desc": "VRM responderá a las ofertas por debajo de tu precio mínimo con una contraoferta, escalón a escalón, nunca por debajo del suelo, con los mismos límites que la aceptación automática.",
   "np.confirmer.ok": "Sí, negociar solo",
   "np.confirmer.annuler": "Cancelar",
+  "capte.arrivee.entete": {"one": "{n} novedad", "other": "{n} novedades"},
 };

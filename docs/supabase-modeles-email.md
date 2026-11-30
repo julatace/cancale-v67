@@ -35,7 +35,13 @@ place le sujet « français seul » indiqué sous chaque onglet.
 
 ## Ce que fait chaque e-mail
 
-- **Confirm signup, Invite user, Change Email Address** : un bouton bleu vers le lien
+- **Confirm signup** (29 nov., extension 5.460) : le **code à 6 chiffres** (`{{ .Token }}`)
+  en grand, copiable (« Ton code VRM — valable 1 h, une seule fois »), **et** le bouton
+  « Confirmer mon adresse » (le lien est gardé). « Créer un compte » dans le panneau de
+  l'extension passe par `/otp` avec `create_user:true` : Supabase envoie CE modèle, pas
+  « Magic Link ». Sans `{{ .Token }}`, l'e-mail ne porte qu'un lien : l'extension dit
+  alors « touche le lien, puis « Relier par vrm.center » ». **À recoller dans Supabase.**
+- **Invite user, Change Email Address** : un bouton bleu vers le lien
   de Supabase (`{{ .ConfirmationURL }}`), le même lien en clair dessous.
 - **Magic Link** : le **code à 6 chiffres** (`{{ .Token }}`) en grand, copiable
   (« Ton code VRM — valable 1 h, une seule fois »), pour la connexion par code de

@@ -20,6 +20,8 @@ export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, 
   const cmp = comparaisonMinimum(offre, mini);
   const h = heure(quand);
   const barre = ok(affiche) && ok(offre) && Math.round(affiche * 100) !== Math.round(offre * 100);
+  // (29 nov., 5.463) l'écart au prix affiché, en % (seulement sous le prix ; prix pas su ⇒ rien).
+  const ecart = ok(affiche) && ok(offre) && offre < affiche ? Math.round((1 - offre / affiche) * 100) : null;
   const puceMini = cmp.etat === 'sous-minimum'
     ? <span className="vrm-mp-puce" data-offre-niveau="sous-minimum" data-mp-mini={String(mini)}>{tr('mpro.offre.sousMini', { m: fmt(cmp.ecart) })}</span>
     : cmp.etat === 'minimum-atteint'
@@ -32,7 +34,7 @@ export function CarteOffre({ qui = '', offre, affiche = null, mini = null, fmt, 
         <span className="vrm-mp-offre-de">{tr('mpro.offre.de')}</span>{' '}<b data-montant="" data-mp-montant={String(offre)}>{fmt(offre)}</b>
         {barre ? <s className="vrm-mp-offre-affiche" data-mp-affiche={String(affiche)} aria-label={tr('mpro.offre.affiche', { m: fmt(affiche) })}>{fmt(affiche)}</s> : null}
       </p>
-      {plancher || puceMini ? <div className="vrm-mp-offre-puces">{plancher}{puceMini}</div> : null}
+      {plancher || puceMini || ecart != null ? <div className="vrm-mp-offre-puces">{ecart != null ? <span className="vrm-mp-puce" data-mp-ecart={String(ecart)} aria-label={tr('agir.offre.ecart.aria', { n: ecart })}>{tr('agir.offre.ecart', { n: ecart })}</span> : null}{plancher}{puceMini}</div> : null}
       {gestes}
     </section>
   );

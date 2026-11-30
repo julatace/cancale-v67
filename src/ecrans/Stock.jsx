@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import { quandLectureLbc } from '../enLigneLbc.js';
 import { useEssentiel } from '../AttenteEcran.jsx';
 import { unParArticle, planchesCases, planchesRangees } from '../stockRegles.js';
@@ -30,6 +31,7 @@ import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
 import { remettreCase, resteAuStock, etatCase } from '../stockSortie.js';
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
+import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
 import { LIGNE_INVENTAIRE, indexerAttendu } from '../inventaire.js';
 import InventaireTournant from '../InventaireTournant.jsx';   // (14 nov., lot 129) 10 N° par jour à vérifier
 import { CLE_TOURNANT } from '../inventaireTournant.js';
@@ -1057,7 +1059,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     }
     if (modal.type === 'fiche') return <DansFiche cle={cleFicheStock} place="contexte" seulementFiche><div className="vrm-stock-dans-fiche" data-stock-fiche={modal.cle}>{corps}</div></DansFiche>;
     return (
-      <div data-stock-modale="" onClick={fermerModal} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9400, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <ModaleAccessible onFermer={fermerModal} data-stock-modale="" onClick={fermerModal} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9400, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         {/* (23 nov., robot chaque-bouton) Une vraie feuille : rôle de dialogue (lu comme tel, le reste en dessous ne se touche plus),
             fermée par le geste retour et Échap (FermeAuRetour), × de 44 px au doigt. */}
         <FermeAuRetour fermer={fermerModal}/>
@@ -1065,7 +1067,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button type="button" onClick={fermerModal} aria-label={tr('creerVinted.fermer')} style={{ background: 'transparent', border: 'none', color: C.muted, fontSize: 20, cursor: 'pointer', lineHeight: 1, minWidth: 44, minHeight: 44, margin: '-12px -12px 0 0' }}>×</button></div>
           {corps}
         </div>
-      </div>
+      </ModaleAccessible>
     );
   };
 
@@ -1594,7 +1596,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const f = a.cle ? ficheParCle[a.cle] : null;
     const fOu = f ? ((ouEst(f) ? f : null) || (a.aussi || []).map((n) => ficheParCle[cleNum(n)]).filter(Boolean).find((x) => ouEst(x)) || null) : null;
     return { key: a.ids[0], cle: a.cle && f ? a.cle : '', numero: a.numero, titre: a.titre, photo: a.photo || (f && f.photo) || null, ou: fOu ? ouEst(fOu) : null,
-      taille: motsStock.nom === 'paire' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)) };
+      taille: motsStock.nom === 'paire' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
+      // (29 nov., idees-29) « Par pointure » : la pointure d'un CHAMP (annonce, sinon une fiche de SON N°) — jamais du titre.
+      pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []) };
   });
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
@@ -2744,7 +2748,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
       </div>
 
       {editing && editDraft && (
-        <div onClick={()=>{setEditing(null);setEditDraft(null);}} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+        <ModaleAccessible onFermer={()=>{setEditing(null);setEditDraft(null);}} onClick={()=>{setEditing(null);setEditDraft(null);}} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
           <FermeAuRetour fermer={()=>{setEditing(null);setEditDraft(null);}}/>
           <div onClick={e=>e.stopPropagation()} style={{background:C.card,borderRadius:12,padding:20,width:'100%',maxWidth:420}}>
             <div style={{fontWeight:600,fontSize:15,color:C.text,marginBottom:14}}>{tr('stock.modifierArticle')}</div>
@@ -2764,7 +2768,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
               <button type="button" onClick={commitEdit} style={btn(C.accent)}>{tr('lbcplus.remise.enregistrer')}</button>
             </div>
           </div>
-        </div>
+        </ModaleAccessible>
       )}
     </div>
   );
