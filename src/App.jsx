@@ -327,7 +327,7 @@ import PorteSansCompte from './auth/PorteSansCompte.jsx';
 import MenuProfil,{PastilleProfil,useNomCoque} from './profil/MenuProfil.jsx';
 import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
-import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre } from './AttenteEcran.jsx';
+import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
 import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement propre) la place d'un bloc qui arrive tard
 // (9 nov.) Ma journée tout de suite : les derniers chiffres rendus sur CET appareil (src/journeeInstantanee.js).
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
@@ -505,6 +505,9 @@ const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
 //    relit la page (src/main.jsx) ; une vraie panne de réseau tombe sur le
 //    filet de l'écran, comme Room3D ou Communauté.
 function MorceauAttente({ feuille = false }) {
+  // (29 nov., vitesse-4) Un morceau d'écran encore en route : l'écran est EN LECTURE — derrière sa copie, il ne prend pas
+  // sa place avec ce squelette (src/AttenteEcran.jsx, `useLectureEcran` ; sans copie : sans effet).
+  useLectureEcran(!feuille);
   return feuille
     // Une feuille (portail plein écran) : une pastille discrète en bas, rien d'autre.
     ? <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" style={{ position: 'fixed', left: '50%', bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))', transform: 'translateX(-50%)', zIndex: 2147483000, padding: '8px 14px', borderRadius: 999, background: 'rgba(0,0,0,.72)', color: '#fff', fontSize: 13, pointerEvents: 'none' }}>Ouverture…</div>

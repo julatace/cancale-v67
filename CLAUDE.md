@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **29 nov. · Ouverture (vitesse-4)** : ~1 s gagné au chaud. `2026-11-29-vitesse-4.md`. Geste : aucun.
 - **29 nov. · Factures acheteur 2** : texte réglable, message eBay, preuve « posté », ventes en attente 30 j. `2026-11-29-factures-acheteur.md` (Suite). Geste : question au comptable.
-- **29 nov. · Favoris : le visuel (favoris-visuel), ext. 5.465.0** : une action par rangée (« Envoyer » à droite), offre « −10 % offre 49,50 € », une phrase + « Pourquoi ? », « Envoyés aujourd'hui », la confirmation dit qui reçoit quoi ; règles d'envoi inchangées. `2026-11-29-favoris-visuel.md`. Geste : installer 5.465.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -500,7 +500,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.465.0** (29 nov., favoris plus clairs ; 5.464.0 republier sans risque ; 5.463.0 accepter une offre depuis les messages ; 5.460.1 connexion seulement dans le panneau : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.465.0** (29 nov., favoris plus clairs ; 5.464.0 republier sans risque ; 5.463.0 accepter une offre depuis les messages : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
