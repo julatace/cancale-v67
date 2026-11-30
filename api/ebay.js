@@ -2,7 +2,7 @@ import './_lib/sans-bruit.js';
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
-import {relireCommandesCompte} from './_lib/ebay-relecture.js';
+import {relireCommandesCompte,LIGNE_CONNEXION} from './_lib/ebay-relecture.js';
 import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-nonlus.js';
 // api/ebay.js — TOUTES les routes eBay en UNE seule fonction serverless.
 //
@@ -2293,7 +2293,11 @@ async function handleApp(req, res) {
         // en deux scalaires (jamais le jeton). Pas su ⇒ `null`, jamais « ok ».
         const ej = relie === true ? await lireEtatJeton(owner, c.suffixe || '').catch(() => undefined) : undefined;
         const jeton = ej ? etatJeton(ej.savedAt, ej.jours) : null;
-        comptes.push({ jeton, cle: c.principal ? (c.cle || '') : c.cle, pseudo: c.pseudo || '', principal: !!c.principal, relie, ajouteLe: c.ajouteLe || null, type: c.type || '', ...(() => { const m = marcheDuCompte(c); return { site: m ? m.site : '?', siteLu: c.site !== undefined && c.site !== '', marche: m ? { nom: m.nom, devise: m.devise, domaine: m.domaine, pays: m.pays } : null }; })() });
+        // (30 nov., lot ebay-complet-lecture) Ce que la DERNIÈRE lecture des commandes a dit (rangé par
+        // `relireCommandesCompte`) : relié ne veut pas dire lu — eBay peut refuser le jeton.
+        const lc = relie === true ? await lireDonnee(LIGNE_CONNEXION + (c.suffixe || ''), owner).catch(() => undefined) : undefined;
+        const lecture = lc && typeof lc === 'object' ? { okA: Number(lc.okA) || null, essaiA: Number(lc.essaiA) || null, raison: lc.raison || null, echecs: Number(lc.echecs) || 0, depuis: Number(lc.depuis) || null } : (lc === null ? null : undefined);
+        comptes.push({ jeton, lecture, cle: c.principal ? (c.cle || '') : c.cle, pseudo: c.pseudo || '', principal: !!c.principal, relie, ajouteLe: c.ajouteLe || null, type: c.type || '', ...(() => { const m = marcheDuCompte(c); return { site: m ? m.site : '?', siteLu: c.site !== undefined && c.site !== '', marche: m ? { nom: m.nom, devise: m.devise, domaine: m.domaine, pays: m.pays } : null }; })() });
       }
       res.status(200).json({ ok: true, connected: comptes.some((c) => c.relie === true), comptes });
       return;
@@ -2348,6 +2352,8 @@ async function handleApp(req, res) {
       changertaux:(ctx)=>apresVenteEbay.changerTaux(b,ctx),
       arreterpromo:(ctx)=>apresVenteEbay.arreterPromotion(b,ctx),
       achats:(ctx)=>apresVenteEbay.achats(b,ctx),
+      // (30 nov., lot ebay-complet-lecture) Ses favoris eBay (objets suivis, côté acheteur) : lecture seule.
+      favoris:(ctx)=>apresVenteEbay.favoris(b,ctx),
       remises:(ctx)=>remisesEbay.remises(b,ctx),
       poserremise:(ctx)=>remisesEbay.poser(b,ctx),
       retirerremise:(ctx)=>remisesEbay.retirer(b,ctx),
