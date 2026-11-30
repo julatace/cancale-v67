@@ -16,6 +16,9 @@
 //      « vu » posé ; « Tout vu » ⇒ éclat (confettis, coche), « vu » posé au toucher, puis la feuille se ferme ;
 //   E. `prefers-reduced-motion` ⇒ aucune animation (document.getAnimations() vide), même contenu, « Tout vu » ferme aussitôt ;
 //   F. lecteur des copies en panne ⇒ la feuille s'affiche quand même, lignes nues regroupées ; cibles ≥ 44 px, rien ne déborde.
+//  (30 nov., lot emails-design — Julien : « Améliore ces design c'est de la merde ») La feuille redevient SOBRE : plus de compteur
+//  qui « tombe », plus de médaille, plus de pastille « NOUVEAU », plus de confettis, plus de photo de profil posée sur la photo
+//  de l'article (le rond de lettre violet de Vinted), « Tout vu » en touche neutre. D est rejugé sur ces règles (G).
 //  Captures (390/1512, clair/sombre) et films (une image toutes les ~60 ms de l'ouverture et du « Tout vu ») : `SHOTS`.
 //  `BANC_MUTANT=identite|extrait|regroupe|reduit` : la règle affaiblie ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════
@@ -43,7 +46,7 @@ const MUTATIONS = {
   // plus de regroupement : une ligne par entrée nue (les lignes identiques de la capture)
   regroupe: ['capteNotif/details.js', '    if (lots.has(k)) { lots.get(k).entrees.push(e); continue; }', '    if (false) { continue; }'],
   // l'animation n'écoute plus `prefers-reduced-motion`
-  reduit: ['capteNotif/capte.css', '@media (prefers-reduced-motion: no-preference) {\n  /* L\'entrée', '@media all {\n  /* L\'entrée'],
+  reduit: ['capteNotif/capte.css', '@media (prefers-reduced-motion: no-preference) {\n  .vrm-arr-carte', '@media all {\n  .vrm-arr-carte'],
 };
 
 async function construire() {
@@ -131,7 +134,8 @@ const lire = (pg) => pg.evaluate(() => {
     cartes: cartes.map((c) => ({ ligne: c.getAttribute('data-capte-ligne'), lot: c.getAttribute('data-capte-lot'), n: c.getAttribute('data-n'), lien: c.getAttribute('data-capte-lien'),
       pseudo: c.getAttribute('data-capte-pseudo'), carte: c.hasAttribute('data-capte-carte'), photo: img(c, '[data-capte-photo-img]'), avatar: img(c, '[data-capte-avatar-img]'),
       second: (c.querySelector('[data-capte-second]') || {}).innerText || '', titre: (c.querySelector('.vrm-arr-titre') || {}).innerText || '',
-      nouveau: !!c.querySelector('.vrm-arr-nouveau') })),
+      nouveau: !!c.querySelector('.vrm-arr-nouveau'), lignesSecond: (() => { const x = c.querySelector('[data-capte-second]'); if (!x) return 0; const lh = parseFloat(getComputedStyle(x).lineHeight) || 19; return Math.round(x.getBoundingClientRect().height / lh); })() })),
+    medaille: !!document.querySelector('.vrm-arr-medaille'), plein: (() => { const b = document.querySelector('[data-capte-arrivee-vu]'); return b ? b.getAttribute('data-n-variante') : null; })(),
     compteur: (() => { const c = document.querySelector('[data-capte-compteur]'); return c ? { fin: Number(c.getAttribute('data-capte-compteur')), v: Number(c.textContent) } : null; })(),
     petits: ctl.filter((b) => b.getBoundingClientRect().height < 44).map((b) => (b.innerText || b.getAttribute('aria-label') || '').slice(0, 20) + ':' + Math.round(b.getBoundingClientRect().height)),
     allers: window.__allers.slice(), saves: window.__saves.map((s) => [s[0], s[1]]), ici: localStorage.getItem('vrm_capte_vu_ici'), debord: document.documentElement.scrollWidth > window.innerWidth,
@@ -176,7 +180,7 @@ const lire = (pg) => pg.evaluate(() => {
       let t = await ouvrir(W, Hh, mobile, scheme, { rows: JOURNAL, nuage: VU, copies: COPIES, sombre }, { attendre: 0, video: FILM && W === 390 });
       await t.pg.waitForSelector('[data-capte-arrivee]', { timeout: 8000 }).catch(() => {});
       const te = Date.now() - t.tv;
-      let tot = await t.pg.evaluate(() => { const c = document.querySelector('[data-capte-compteur]'); return c ? Number(c.textContent) : null; });
+      let tot = await t.pg.evaluate(() => { const c = document.querySelector('[data-capte-compteur]'); return c ? Number(c.getAttribute('data-capte-compteur')) : null; });
       await t.pg.waitForTimeout(900);
       let a = await lire(t.pg);
       await t.pg.screenshot({ path: path.join(SHOTS, `retour-${W}-${scheme}.png`) });
@@ -189,8 +193,8 @@ const lire = (pg) => pg.evaluate(() => {
       const carte = (pseudo) => a.cartes.find((c) => c.pseudo === pseudo);
       const c1 = carte('acheteuse_lyon'), c2 = carte('marc.b'), co = carte('paul_75');
       dit(a.vis && a.n === N, `${T} : la feuille s’ouvre avec ${N} nouveautés`, JSON.stringify({ vis: a.vis, n: a.n }));
-      dit(!!c1 && c1.photo === 'ok' && c1.avatar === 'ok' && /elle taille grand/.test(c1.second) && /cible=conv&conv=7001/.test(c1.lien) && /compte=111/.test(c1.lien),
-        `${T} A : message connu ⇒ pseudo, photo de profil, photo de l’article, extrait, et SA conversation`, JSON.stringify(c1));
+      dit(!!c1 && c1.photo === 'ok' && c1.avatar === 'absente' && /elle taille grand/.test(c1.second) && /cible=conv&conv=7001/.test(c1.lien) && /compte=111/.test(c1.lien),
+        `${T} A : message connu ⇒ pseudo, photo de l’article PROPRE (rien posé dessus), extrait, et SA conversation`, JSON.stringify(c1));
       dit(!!c2 && !/Merci/.test(c2.second) && c2.second === 'Nouveau message' && c2.photo === 'absente' && c2.avatar === 'absente', `${T} A : conversation LUE ⇒ pseudo et « Nouveau message », aucun extrait (le dernier mot peut être le sien), aucune photo inventée`, JSON.stringify(c2));
       dit(!!co && /Offre\s*:\s*45/.test(co.second) && co.photo === 'ok', `${T} A : offre non lue ⇒ « Offre : 45 € » et la photo de l’article`, JSON.stringify(co));
       const cv = a.cartes.find((c) => c.ligne === 'ventes');
@@ -203,8 +207,9 @@ const lire = (pg) => pg.evaluate(() => {
       const lot = a.cartes.find((c) => c.lot === 'messages');
       dit(!!lot && lot.n === '3' && /3 messages/.test(lot.titre), `${T} C : trois messages dont on ne sait rien (même compte) ⇒ UNE ligne « 3 messages »`, JSON.stringify(a.cartes.map((c) => c.titre)));
       dit(new Set(a.textes).size === a.textes.length, `${T} C : aucune ligne identique à une autre`, JSON.stringify(a.textes));
-      dit(a.cartes.length > 0 && a.cartes.every((c) => c.nouveau), `${T} : pastille « NOUVEAU » sur chaque carte`);
-      dit(tot !== null && tot < N && a.compteur && a.compteur.v === N, `${T} D : le compteur part de ${tot} et tombe sur ${N}`, JSON.stringify({ tot, c: a.compteur }));
+      dit(a.cartes.length > 0 && a.cartes.every((c) => !c.nouveau) && !a.medaille, `${T} G : ni pastille « NOUVEAU » (la feuille entière est nouvelle) ni médaille`, JSON.stringify({ m: a.medaille }));
+      dit(tot === N && a.compteur && a.compteur.fin === N, `${T} G : « ${N} nouveautés » dit d’emblée (aucun compteur qui défile)`, JSON.stringify({ tot, c: a.compteur }));
+      dit(a.plein === 'teinte', `${T} G : « Tout vu » en touche neutre (jamais le plein, vert la nuit)`, String(a.plein));
       dit(a.petits.length === 0 && !a.debord, `${T} F : cibles ≥ 44 px, rien ne déborde`, JSON.stringify(a.petits));
       dit(t.erreurs.length === 0, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs));
       await t.ctx.close();
@@ -225,8 +230,8 @@ const lire = (pg) => pg.evaluate(() => {
       const pendant = { vis: a.vis, confettis: a.confettis, eclat: a.eclat, vu: a.saves.some(([k, v]) => k === 'vrm_capte_vu' && v && v.at === T0 - 3 * MIN) };
       await t.pg.waitForTimeout(800);
       a = await lire(t.pg);
-      dit(pendant.vis && pendant.confettis && pendant.eclat && pendant.vu && !a.vis && a.allers.length === 0,
-        `${T} D : « Tout vu » ⇒ éclat (confettis + coche), « vu » posé au toucher, puis la feuille se ferme`, JSON.stringify({ pendant, apres: a.vis }));
+      dit(pendant.vis && !pendant.confettis && pendant.eclat && pendant.vu && !a.vis && a.allers.length === 0,
+        `${T} D : « Tout vu » ⇒ une coche (sans confettis), « vu » posé au toucher, puis la feuille se ferme`, JSON.stringify({ pendant, apres: a.vis }));
       await t.ctx.close();
       if (FILM && W === 390) film(await t.pg.video().path(), 'tout-vu-' + scheme, tc - 60, 12);
     }
@@ -234,13 +239,13 @@ const lire = (pg) => pg.evaluate(() => {
     console.log('\nmouvement réduit');
     let t = await ouvrir(390, 844, true, 'light', { rows: JOURNAL, nuage: VU, copies: COPIES }, { reduit: true, attendre: 0 });
     await t.pg.waitForSelector('[data-capte-arrivee]', { timeout: 8000 }).catch(() => {});
-    const tot = await t.pg.evaluate(() => { const c = document.querySelector('[data-capte-compteur]'); return c ? Number(c.textContent) : null; });
+    const tot = await t.pg.evaluate(() => { const c = document.querySelector('[data-capte-compteur]'); return c ? Number(c.getAttribute('data-capte-compteur')) : null; });
     await t.pg.waitForTimeout(700);
     let a = await lire(t.pg);
-    dit(tot === N && a.compteur && a.compteur.v === N, 'E : le compteur affiche N d’emblée', JSON.stringify({ tot, c: a.compteur }));
+    dit(tot === N && a.compteur && a.compteur.fin === N, 'E : « N nouveautés » d’emblée', JSON.stringify({ tot, c: a.compteur }));
     dit(a.animations === 0, 'E : aucune animation (document.getAnimations() vide après l’ouverture)', a.animations);
     const anim = await t.pg.evaluate(() => Array.from(document.querySelectorAll('.vrm-arr-carte, .vrm-arr-medaille, .vrm-arr-nouveau')).map((el) => getComputedStyle(el).animationName).filter((x) => x && x !== 'none'));
-    dit(anim.length === 0, 'E : ni cascade, ni médaille, ni pastille animées', JSON.stringify(anim));
+    dit(anim.length === 0, 'E : aucune rangée animée', JSON.stringify(anim));
     dit(a.cartes.some((c) => c.pseudo === 'acheteuse_lyon' && /elle taille grand/.test(c.second)) && a.cartes.some((c) => c.lot === 'messages'), 'E : même contenu (pseudo, extrait, lot)');
     await t.pg.screenshot({ path: path.join(SHOTS, 'retour-390-reduit.png') });
     await t.pg.click('[data-capte-arrivee-vu]');

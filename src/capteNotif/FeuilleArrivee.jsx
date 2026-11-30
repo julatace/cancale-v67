@@ -22,6 +22,13 @@
 //   · la feuille entre sur un ressort, les cartes en cascade (40 ms, 120 ms au plus, un petit « pop »), une carte touchée
 //     s'enfonce ; « Tout vu » éclate (coche + confettis discrets) puis la feuille se ferme. Transform et opacité seulement,
 //     ≤ 400 ms ; `prefers-reduced-motion` ⇒ aucune animation, même contenu.
+// (30 nov., capture iPhone de Julien : « Améliore ces design c'est de la merde ») Sobre, comme une feuille d'iOS :
+//   · plus de médaille ni de compteur géant : une ligne « 3 nouveautés » sous le titre ; plus de pastille « NOUVEAU » (la
+//     feuille entière est nouvelle) ; plus de confettis ;
+//   · une liste groupée par sorte (rangées séparées d'un filet), la photo de l'article PROPRE (coins réguliers, rien posé
+//     dessus : la photo de profil de Vinted — un rond de lettre violet — n'est plus dessinée ; le pseudo reste écrit) ;
+//   · une offre dit son montant ; un message se lit en entier sur deux lignes (jamais coupé dès la première) ;
+//   · « Tout vu » : la touche neutre (jamais un aplat vert : le plein de la nuit est vert).
 // Rien d'autre ne change : déclenchement, ce qui est compté, « vu » posé comme avant.
 // Les règles : ./arrivee.js et ./details.js (pures). Les textes : `tr()` (capte.arrivee.*).
 import React from 'react';
@@ -29,7 +36,7 @@ import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { Feuille, Bouton } from '../natif/index.js';
 import { Glyphe } from '../natif/icones.jsx';
-import { Confettis, mouvementReduit } from '../natif/Jeu.jsx';
+import { mouvementReduit } from '../natif/Jeu.jsx';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, PAR_GROUPE, fusionner, marqueur, depuis, groupes, lienDe, lienGroupe, vuJusqua, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis, regrouper } from './details.js';
 import { capteCoupe } from './regle.js';
@@ -56,19 +63,6 @@ const DETAILS_MAX_MS = 1500;   // ce qui n'est pas lu à temps reste nu (jamais 
 const ECLAT_MS = 380;          // « Tout vu » : l'éclat, puis la feuille se ferme
 const vibrer = () => { try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10); } catch (_) {} };
 const euros = (v) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: v % 1 ? 2 : 0 }).format(v); } catch (_) { return v + ' €'; } };
-
-// Le gros compteur : de 0 à N en ≤ 400 ms (seul le texte change : chiffres tabulaires, largeur réservée) ; mouvement réduit ⇒ N d'emblée.
-function Compteur({ n }) {
-  const [v, setV] = React.useState(() => (mouvementReduit() ? n : 0));
-  React.useEffect(() => {
-    if (mouvementReduit() || typeof requestAnimationFrame !== 'function') { setV(n); return undefined; }
-    let r = 0; const t0 = performance.now(), d = Math.min(400, 160 + n * 40);
-    const pas = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / d)); setV(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) r = requestAnimationFrame(pas); };
-    r = requestAnimationFrame(pas);
-    return () => cancelAnimationFrame(r);
-  }, [n]);
-  return <span className="vrm-arr-n" data-capte-compteur={n} data-valeur={v} style={{ '--vrm-arr-chiffres': String(n).length }} aria-hidden="true">{v}</span>;
-}
 
 // Une image (photo d'article, photo de profil) ; une adresse qui ne charge pas ⇒ rien (l'icône de la sorte reste dessous).
 function Image({ src, className, attrs = null }) {
@@ -180,30 +174,22 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
       {enfants}
     </span>
   );
-  const fin = (
-    <>
-      <span className="vrm-arr-nouveau" aria-hidden="true">{tr('capte.arrivee.nouveau')}</span>
-      <span className="vrm-arr-chevron" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
-    </>
-  );
+  const fin = <span className="vrm-arr-chevron" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>;
   const carte = (g, e, d) => {
     const nature = libelle(g, e);
     const titre = d.nom || d.titre || nature;
     // La 2e ligne : l'extrait (un message), l'offre, sinon ce que c'est (« Nouvelle vente · 45 € ») ; jamais deux fois le titre.
-    const second = d.extrait ? '« ' + d.extrait + ' »'
+    const second = d.extrait ? d.extrait
       : d.offre ? tr('capte.arrivee.offre', { montant: euros(d.offre) })
       : [titre !== nature ? nature : '', d.prix ? euros(d.prix) : ''].filter(Boolean).join(' · ');
     return (
       <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte" style={cascade()} onClick={() => ouvrir(lienDe(e))}
         data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-carte="" data-capte-pseudo={d.nom || undefined}
-        data-capte-photo={d.photo ? '1' : '0'} data-capte-avatar={d.nom && d.avatar ? '1' : '0'} data-capte-extrait={d.extrait ? '1' : '0'}>
-        {vignette(g.s, <>
-          <Image src={d.photo} className="vrm-arr-photo" attrs={{ 'data-capte-photo-img': '' }}/>
-          {d.nom && d.avatar ? <Image src={d.avatar} className="vrm-arr-avatar" attrs={{ 'data-capte-avatar-img': '' }}/> : null}
-        </>)}
+        data-capte-photo={d.photo ? '1' : '0'} data-capte-extrait={d.extrait ? '1' : '0'}>
+        {vignette(g.s, <Image src={d.photo} className="vrm-arr-photo" attrs={{ 'data-capte-photo-img': '' }}/>)}
         <span className="vrm-arr-corps">
           <span className="vrm-arr-titre">{titre}</span>
-          {second ? <span className="vrm-arr-extrait" data-capte-second="">{second}</span> : null}
+          {second ? <span className="vrm-arr-extrait" data-capte-second="" data-capte-offre={d.offre && !d.extrait ? '1' : undefined}>{second}</span> : null}
           <span className="vrm-arr-meta">{meta(e)}</span>
         </span>
         {fin}
@@ -234,13 +220,9 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
     <Feuille ouverte onFermer={fermer} titre={tr('capte.arrivee.titre')} detentes={['moitie', 'pleine']} detente="moitie" className="vrm-arr-feuille"
       attrs={{ 'data-capte-arrivee': String(n) }}
       pied={<span className="vrm-arr-pied" data-eclat={eclat ? '1' : undefined}>
-        <Bouton variante="plein" onClick={toutVu} icone={eclat ? <span className="vrm-arr-coche"><Glyphe nom="check" taille={20}/></span> : null} attrs={{ 'data-capte-arrivee-vu': '' }}>{tr('capte.arrivee.toutVu')}</Bouton>
-        {eclat ? <Confettis n={16} duree={ECLAT_MS + 220} graine={n}/> : null}
+        <Bouton variante="teinte" large onClick={toutVu} icone={eclat ? <span className="vrm-arr-coche"><Glyphe nom="check" taille={20}/></span> : null} attrs={{ 'data-capte-arrivee-vu': '' }}>{tr('capte.arrivee.toutVu')}</Bouton>
       </span>}>
-      <div className="vrm-arr-tete" role="status" aria-label={tr('capte.arrivee.nouveautes', { n })}>
-        <span className="vrm-arr-medaille" aria-hidden="true"><Glyphe nom="star" taille={26}/></span>
-        <span className="vrm-arr-score" aria-hidden="true"><Compteur n={n}/><span className="vrm-arr-score-l">{tr('capte.arrivee.nouveautesMot', { n })}</span></span>
-      </div>
+      <p className="vrm-arr-entete" role="status" aria-label={tr('capte.arrivee.nouveautes', { n })} data-capte-compteur={n}>{tr('capte.arrivee.entete', { n })}</p>
       {montre.groupes.map((g) => {
         const lignes = regrouper(g, montre.details);
         const reste = lignes.slice(PAR_GROUPE).reduce((k, x) => k + (x.type === 'lot' ? x.entrees.length : 1), 0);

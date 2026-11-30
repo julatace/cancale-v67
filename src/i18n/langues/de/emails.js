@@ -153,4 +153,11 @@ export default {
   "emails.recuAchatVinted": "Vinted-Kaufbeleg",
   "emails.compteNonIdentifie": "Konto in der E-Mail nicht erkannt",
   "emails.afficherRecusSuivants": "Nächste Belege anzeigen ({x})",
+  "emails.arelier.ligne": {"one": "{n} Konto zu verknüpfen", "other": "{n} Konten zu verknüpfen"},
+  "emails.arelier.sous": "Ihre E-Mails kommen nicht bei VRM an",
+  "emails.arelier.ventes": {"one": "{n} Verkauf ohne E-Mail", "other": "{n} Verkäufe ohne E-Mail"},
+  "emails.arelier.jours": "Nichts seit {n} T.",
+  "emails.arelier.jamais": "Keine E-Mail erhalten",
+  "emails.arelier.feuille": "Konten zu verknüpfen",
+  "emails.arelier.pourquoi": "Einmal verknüpft, liest VRM Codes und Etiketten.",
 };

@@ -153,4 +153,11 @@ export default {
   "emails.recuAchatVinted": "Ricevuta d’acquisto Vinted",
   "emails.compteNonIdentifie": "Account non identificato nell’e-mail",
   "emails.afficherRecusSuivants": "Mostra le ricevute successive ({x})",
+  "emails.arelier.ligne": {"one": "{n} account da collegare", "other": "{n} account da collegare"},
+  "emails.arelier.sous": "Le loro e-mail non arrivano a VRM",
+  "emails.arelier.ventes": {"one": "{n} vendita senza e-mail", "other": "{n} vendite senza e-mail"},
+  "emails.arelier.jours": "Niente da {n} g",
+  "emails.arelier.jamais": "Nessuna e-mail ricevuta",
+  "emails.arelier.feuille": "Account da collegare",
+  "emails.arelier.pourquoi": "Una volta collegata, VRM legge codici ed etichette.",
 };

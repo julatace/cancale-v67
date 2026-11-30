@@ -31,7 +31,6 @@ import { createPortal } from 'react-dom';
 import { RUBRIQUES_BOITE, rubriqueEmail } from '../api/_lib/boite-email.js';
 import { expediteurLisible, dateEmail, poidsLisible, ceQueVrmAFait, titreSimple, titreEnClair, groupesParJour, siteExpediteur, ligneEmail, gesteAmbre, monogramme, empiler, carteHeros, gestesEmail, lireCorps, lieuLisible, codeSurLigne, adresseLisible, enClair, titreEnClairLangue } from './boiteEmails.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
-import { LogoSite } from './SelecteurSites.jsx';
 import { LogoTransporteur } from './PastilleTransporteur.jsx';
 import { cleTransporteur, nomDuTransporteur } from './transporteursVisuels.js';
 import RelierBoite from './RelierBoite.jsx';
@@ -89,8 +88,11 @@ function Avatar({ from, grande = false }) {
   const nom = expediteurLisible(from);
   const tp = site ? '' : cleTransporteur(nom);
   const mono = <span className="n-mail-mono">{monogramme(nom)}</span>;
-  return <span className={'n-mail-marque' + (grande ? ' is-grande' : '')} data-marque={site || (tp ? 'transporteur' : 'monogramme')} data-transporteur={tp || undefined} data-stream-libre="" aria-hidden="true">
-    {site ? <LogoSite site={site}/> : tp ? <LogoTransporteur cle={tp} taille={grande ? 30 : 24} repli={mono}/> : mono}
+  // (30 nov., capture de Julien : « un rond gris avec un V mou ») Un site : SA marque, comme une icône d'app — la tuile à la
+  // couleur du site et le dessin du fichier `public/brands/<site>.svg` (src/natif/logo-site.css, la même source).
+  if (site) return <span className={'n-mail-marque' + (grande ? ' is-grande' : '')} data-marque={site} data-logo-tuile={site} data-stream-libre="" aria-hidden="true"><span className="n-mail-logo" data-site={site}/></span>;
+  return <span className={'n-mail-marque' + (grande ? ' is-grande' : '')} data-marque={tp ? 'transporteur' : 'monogramme'} data-transporteur={tp || undefined} data-stream-libre="" aria-hidden="true">
+    {tp ? <LogoTransporteur cle={tp} taille={grande ? 44 : 40} repli={mono}/> : mono}
   </span>;
 }
 
@@ -311,7 +313,11 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
   const lieu = res && res.lieu ? lieuLisible(res.lieu) : null;
   const lec = lectureEmail(e, delies);
   const num = numeroEmail(lec, res);
-  const essentiel = l.essentiel.filter((x) => !(code && /^code /.test(x)) && x !== 'N°' + num).map((x) => (lieu && x === res.lieu ? lieu.nom : x));
+  // (30 nov., capture de Julien) Le TITRE de la rangée est ce qui sert : l'article LU dans l'e-mail (« Blouson en jean »), sinon
+  // le sujet ; l'expéditeur, c'est la marque à gauche. L'article n'est donc pas redit dans la ligne d'en dessous.
+  const article = res && typeof res.a === 'string' && res.a.trim() ? res.a.trim() : '';
+  const titreL = article || e.subject || tr('emails.eMailSans');
+  const essentiel = l.essentiel.filter((x) => !(code && /^code /.test(x)) && x !== 'N°' + num && !(article && (x === article || x === 'sur ' + article))).map((x) => (lieu && x === res.lieu ? lieu.nom : x));
   const pasLu = lu === false;
   const ref = useRef(null), fond = useRef(null), geste = useRef(null), glisse = useRef(false);
   const [fondVu, setFondVu] = useState(false);
@@ -329,6 +335,8 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
     setTimeout(() => setFondVu(false), reduitMvt() ? 0 : 360);
   };
   const de = expediteurLisible(e.from);
+  // Sans marque (ni site, ni transporteur connu) : le nom de l'expéditeur reste écrit, en tête de la 2e ligne.
+  const sansMarque = !siteExpediteur(e.from) && !cleTransporteur(de);
   return <li {...(attrsSerie || {})} className="n-mail-item" data-pas-lu={pasLu ? '1' : undefined} data-ouvert={ouvert ? '1' : undefined}>
     {caseSerie}
     {fondVu && lu !== null ? <span ref={fond} className="n-mail-glisse-fond" aria-hidden="true" data-actif="0" data-sens={geste.current && geste.current.gauche ? 'gauche' : 'droite'}>{Ic.lu}<span>{geste.current && geste.current.gauche ? (range ? tr('v2.mail.sortir') : tr('v2.mail.ranger')) : pasLu ? tr('emails.lu') : tr('emails.nonLu')}</span></span> : null}
@@ -351,17 +359,17 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       <span className="n-mail-point" aria-hidden="true" data-boite-point={pasLu ? '1' : '0'}/>
       <Avatar from={e.from}/>
       <span className="n-mail-txt">
-        <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-de-nom">{de}</span>{e.compte ? <span className="n-mail-compte vrm-sensible" data-stream-type="compte">{e.compte.nom}</span> : null}</span>
+        <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-boite-titre-article={article ? '1' : undefined}>{titreL}</span></span>
+        <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
         <span className="n-mail-milieu">
-          <span className="n-mail-sujet" data-boite-sujet-ligne="">{e.subject || tr('emails.eMailSans')}</span>
           <span className="n-mail-compris" data-boite-compris="">
-            <span className="n-mail-quoi" data-boite-quoi={l.titre}>{enClair(l.titre)}</span>
+            <span className="n-mail-quoi" data-boite-quoi={l.titre} data-boite-type="">{enClair(l.titre)}</span>
             {num ? <span className="n-mail-plaque" data-v2-etiquette={num}><Plaque numero={num}/></span> : null}
-            {essentiel.length ? <span className="n-mail-essentiel" data-boite-essentiel="">{essentiel.map((x, i) => <span key={i} className={/^(?:de|par) /.test(x) ? 'vrm-sensible' : undefined} data-stream-type={/^(?:de|par) /.test(x) ? 'acheteur' : undefined}>{i ? ' · ' : ''}{enClair(x)}</span>)}</span> : null}
+            {essentiel.length || sansMarque ? <span className="n-mail-essentiel" data-boite-essentiel="">{sansMarque ? <span className="n-mail-de-nom">{de}</span> : null}{essentiel.map((x, i) => <span key={i} className={/^(?:de|par) /.test(x) ? 'vrm-sensible' : undefined} data-stream-type={/^(?:de|par) /.test(x) ? 'acheteur' : undefined}>{i || sansMarque ? ' · ' : ''}{enClair(x)}</span>)}</span> : null}
             {g ? <span className="n-mail-geste" data-boite-geste-mot={g.k} data-ambre={gesteAmbre(g) ? '1' : '0'} data-passe={g.passe ? '1' : undefined} data-boite-averifier={g.k === 'verifier' ? '' : undefined}>{enClair(g.mot)}</span> : null}
+            {e.compte ? <span className="n-mail-compte vrm-sensible" data-stream-type="compte">{e.compte.nom}</span> : null}
           </span>
         </span>
-        <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
       </span>
       {!code && photo ? <PhotoPaire className="n-mail-vignette" src={photo} data={{ 'data-boite-vignette': '' }}/> : null}
     </button>
@@ -381,12 +389,11 @@ function Pile({ p, rendre, deplie, onDeplier, lus, delies, maintenant }) {
       <span className="n-mail-point" aria-hidden="true" data-boite-point={nonLus ? '1' : '0'}/>
       <span className="n-mail-pile-avatar" aria-hidden="true"><Avatar from={e.from}/><span className="n-mail-pile-n">{p.emails.length}</span></span>
       <span className="n-mail-txt">
-        <span className="n-mail-de"><span className="n-mail-de-nom">{expediteurLisible(e.from)}</span></span>
-        <span className="n-mail-milieu">
-          <span className="n-mail-sujet">{tr('mail.pileSujet', { n: p.emails.length })}</span>
-          <span className="n-mail-compris"><span className="n-mail-quoi" data-boite-quoi={l.titre}>{enClair(l.titre)}</span>{l.essentiel.length ? <span className="n-mail-essentiel">{' · ' + l.essentiel.map(enClair).join(' · ')}</span> : null}{l.geste ? <span className="n-mail-geste" data-ambre={gesteAmbre(l.geste) ? '1' : '0'}>{enClair(l.geste.mot)}</span> : null}</span>
-        </span>
+        <span className="n-mail-de"><span className="n-mail-sujet">{tr('mail.pileSujet', { n: p.emails.length })}</span></span>
         <span className="n-mail-date"><time>{h1}</time><span className="n-mail-pile-chevron" aria-hidden="true">{Ic.chevron}</span></span>
+        <span className="n-mail-milieu">
+          <span className="n-mail-compris"><span className="n-mail-quoi" data-boite-quoi={l.titre} data-boite-type="">{enClair(l.titre)}</span>{l.essentiel.length ? <span className="n-mail-essentiel">{l.essentiel.map(enClair).join(' · ')}</span> : null}{l.geste ? <span className="n-mail-geste" data-ambre={gesteAmbre(l.geste) ? '1' : '0'}>{enClair(l.geste.mot)}</span> : null}</span>
+        </span>
       </span>
     </button>
     {deplie ? <ul className="n-mail-pile-liste">{p.emails.map(rendre)}</ul> : null}
@@ -394,20 +401,41 @@ function Pile({ p, rendre, deplie, onDeplier, lus, delies, maintenant }) {
 }
 
 // ── LES COMPTES DONT LES E-MAILS N'ARRIVENT PAS (6 nov.) ───────────────────────────────────────────────
+// (30 nov., capture de Julien : « Reli / er » sur deux lignes, la même phrase longue sur chaque compte, la moitié de l'écran à
+// chaque visite) UNE rangée compacte : un compte ⇒ son nom et « Relier » (le pas-à-pas, d'un toucher) ; plusieurs ⇒ « 3 comptes à
+// relier » qui ouvre une feuille, une rangée par compte (le pseudo, UN chiffre court). La preuve entière (`phraseARelier`) reste le
+// nom accessible de chaque rangée : rien n'est perdu, rien n'est répété à l'écran.
+const courtARelier = (c) => (c.nSansEmail > 0 ? tr('emails.arelier.ventes', { n: c.nSansEmail }) : c.jours != null ? tr('emails.arelier.jours', { n: c.jours }) : tr('emails.arelier.jamais'));
+const IconeRelier = () => <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M8.6 11.4a3 3 0 0 0 4.2 0l2.8-2.8a3 3 0 0 0-4.2-4.2l-1 1M11.4 8.6a3 3 0 0 0-4.2 0l-2.8 2.8a3 3 0 0 0 4.2 4.2l1-1" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+// Le geste « Relier », DANS la rangée (la rangée entière se touche : jamais un bouton dans un bouton), sur une ligne.
+const MotRelier = () => <span className="n-mail-arelier-geste" aria-hidden="true"><IconeRelier/><span>{tr('emails.relierCourt')}</span></span>;
 function ARelier({ comptes, onRelier }) {
+  const [feuille, setFeuille] = useState(false);
   if (!Array.isArray(comptes) || !comptes.length) return null;
   const n = comptes.length;
-  return <div className="n-mail-arelier" data-boite-a-relier={n} role="note">
-    <p className="n-mail-arelier-titre"><b>{n > 1 ? tr('emails.comptesEnvoientAucun', { x: String(n) }) : tr('emails.compteEnvoieAucun')}</b></p>
-    <ul>
-      {comptes.map((c) => <li key={c.uid} data-boite-a-relier-compte={c.uid}>
-        {/* (26 nov., capture de Julien : « fais en sorte que ça soit plus beau ») Une rangée par compte : le nom, la raison dessous,
-            un vrai bouton « Relier » à droite (la phrase entière reste son nom accessible). */}
-        <span className="n-mail-arelier-qui"><b className="n-mail-arelier-nom">{c.login}</b><span className="n-mail-arelier-pourquoi">{phraseARelier(c)}</span></span>
-        <Bouton variante="teinte" onClick={() => onRelier(c.uid)} attrs={{ 'data-boite-relier-compte': c.uid, 'aria-label': trj('emails.relierBoite', { login: c.login }) }}>{tr('emails.relierCourt')}</Bouton>
-      </li>)}
-    </ul>
-  </div>;
+  const seul = n === 1 ? comptes[0] : null;
+  const decrit = (c) => `${trj('emails.relierBoite', { login: c.login })} — ${phraseARelier(c)}`;
+  return <>
+    <button type="button" className="n-mail-arelier" data-boite-a-relier={n} data-boite-a-relier-compte={seul ? seul.uid : undefined} data-boite-relier-compte={seul ? seul.uid : undefined}
+      aria-label={seul ? decrit(seul) : tr('emails.arelier.ligne', { n })} aria-haspopup={seul ? undefined : 'dialog'}
+      onClick={() => (seul ? onRelier(seul.uid) : setFeuille(true))}>
+      <span className="n-mail-arelier-ic" aria-hidden="true"><Glyphe nom="mail" taille={20}/><span className="n-mail-arelier-point"/></span>
+      <span className="n-mail-arelier-qui">
+        <span className="n-mail-arelier-titre">{seul ? <span className="vrm-sensible" data-stream-type="compte">{seul.login}</span> : tr('emails.arelier.ligne', { n })}</span>
+        <span className="n-mail-arelier-pourquoi">{seul ? courtARelier(seul) : tr('emails.arelier.sous')}</span>
+      </span>
+      {seul ? <MotRelier/> : <span className="n-mail-arelier-chevron" aria-hidden="true">{Ic.chevron}</span>}
+    </button>
+    {seul ? null : <Feuille ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('emails.arelier.feuille')} className="n-mail-arelier-feuille" attrs={{ 'data-v2-mail-arelier-feuille': String(n) }}>
+      <Groupe pied={tr('emails.arelier.pourquoi')}>
+        {comptes.map((c) => <button key={c.uid} type="button" className="n-mail-arelier-rangee" data-boite-a-relier-compte={c.uid} data-boite-relier-compte={c.uid} aria-label={decrit(c)}
+          onClick={() => { setFeuille(false); onRelier(c.uid); }}>
+          <span className="n-mail-arelier-qui"><b className="n-mail-arelier-nom vrm-sensible" data-stream-type="compte">{c.login}</b><span className="n-mail-arelier-pourquoi">{courtARelier(c)}</span></span>
+          <MotRelier/>
+        </button>)}
+      </Groupe>
+    </Feuille>}
+  </>;
 }
 
 // ── LES E-MAILS À RATTACHER (17 nov.) ──────────────────────────────────────────────────────────────────
