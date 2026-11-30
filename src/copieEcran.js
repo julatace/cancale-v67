@@ -138,7 +138,10 @@ const jourIso = (t) => { const d = new Date(t); return `${d.getFullYear()}-${Str
 
 // ── NETTOYAGE (liste blanche) ───────────────────────────────────────────────
 // Les balises gardées. Tout le reste part avec son contenu (script, iframe, object, embed, template, canvas…).
-const BALISES = new Set(['div', 'span', 'section', 'header', 'footer', 'main', 'nav', 'article', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li',
+// (30 nov., copie fraîche) `bdi` : les montants de l'app (`sb-nb`, « 8 680 € », « 75 € ») sont des <bdi> — absents de la liste,
+// ils partaient de la copie avec leur contenu : la copie d'Argent et de Ma journée n'avait pas son grand chiffre, qui
+// arrivait ensuite avec l'écran vrai et poussait tout de 20 px.
+const BALISES = new Set(['bdi', 'div', 'span', 'section', 'header', 'footer', 'main', 'nav', 'article', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'ul', 'ol', 'li',
   'dl', 'dt', 'dd', 'b', 'strong', 'i', 'em', 'small', 'sup', 'sub', 'br', 'hr', 'img', 'picture', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th',
   'caption', 'colgroup', 'col', 'button', 'a', 'label', 'input', 'form', 'time', 'abbr', 'mark', 'output', 'progress', 'meter', 'details', 'summary', 'svg', 'g', 'path', 'circle',
   'rect', 'line', 'polyline', 'polygon', 'ellipse', 'defs', 'lineargradient', 'radialgradient', 'stop', 'use', 'symbol', 'title', 'text', 'tspan', 'clippath', 'mask', 'style', 'select', 'option', 'optgroup', 'textarea']);

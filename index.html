@@ -555,6 +555,10 @@
     #vrm-demarrage .vrm-boot-lent a:focus-visible{outline:2px solid var(--vrm-boot-accent);outline-offset:2px}
     /* L'instantané de Ma journée peint dans l'écran de démarrage (src/OuvertureInstantanee.jsx) : il a ses chiffres, la phrase « lente » n'a rien à y faire. */
     #vrm-demarrage[data-apercu] > .vrm-boot-lent{display:none}
+    /* (30 nov., copie fraîche) La copie peinte avant l'app suit la MÊME règle de boîte que l'app (src/App.jsx pose « * { box-sizing:
+       border-box } » à son montage) : sans elle, la case à cocher d'une rangée prenait 8 px de plus, les titres passaient sur deux
+       lignes (« New Balance xt-6 taille / 40 ») puis se recalaient à l'arrivée de l'app. */
+    #vrm-apercu, #vrm-apercu *{box-sizing:border-box}
     @keyframes vrmBootReflet{from{transform:translateX(-48px)}to{transform:translateX(140px)}}
     @keyframes vrmBootLogo{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
     @keyframes vrmBootLent{to{opacity:1;visibility:visible}}
