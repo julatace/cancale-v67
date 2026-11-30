@@ -31,8 +31,12 @@ affiché ne change (`chiffres-volume` : 35 relevés identiques). Geste de Julien
     `Storage`) : jamais gardé, chaque lecture va au stockage comme avant ; un stockage remplacé vide la mémoire.
   - L'extension n'écrit pas le stockage de vrm.center (vérifié : `bridge.js`, `oauth-retour.js` lisent seulement ;
     `lbc-inject.js` écrit celui de leboncoin.fr).
-- **`load()`** lit `lireBrut` / `lireValeur` ; **`readSession()`** lit le texte par la mémoire (objet neuf à chaque
-  appel). Comportement d'échec inchangé : stockage refusé ⇒ l'exception d'avant (rien gardé, la lecture suivante
+- **`load()`** lit le texte par `localStorage.getItem` (servi par la mémoire) puis la valeur par `lireValeur` ;
+  **`readSession()`** par `getItem` (objet neuf à chaque appel). ⚠️ **Jamais `lireBrut` directement dans `load`** : le suivi
+  des clés lues (`src/versionDonnees.js`, `suivreStockage` — les calculs mémorisés de Ma journée se refont quand une clé
+  qu'ils ont lue change) enveloppe `getItem` ; une lecture qui le contourne laisserait un calcul PÉRIMÉ sans rien dire
+  (attrapé par `audit-cle-verifier` en CI). D'où : `src/memoireLocale.js` est le PREMIER import de `src/main.jsx` (son
+  `getItem` le plus intérieur, le suivi autour) et n'enveloppe pas `getItem` si le suivi est déjà posé (M9). Comportement d'échec inchangé : stockage refusé ⇒ l'exception d'avant (rien gardé, la lecture suivante
   retente) ⇒ `load` rend le défaut ; JSON abîmé ⇒ même erreur à chaque appel, défaut + avertissement.
 - **Un appelant qui modifie ce qu'il a lu** : `lireValeur` rend une COPIE DE SURFACE (`slice` / `{...}`). Mesuré, pas
   supposé :
