@@ -44,6 +44,7 @@ import { CLE_DEFAUTS_EBAY, CLE_GUIDE_VU, defautsDepuis, fusionner as fusionnerRe
 import FeuilleParametresEbay from '../ebay/FeuilleParametresEbay.jsx';
 import { groupesAspects, validerAspects, phraseAspect } from '../ebay/aspectsPublication.js';   // (30 nov., ebay-publication-complete)
 import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
+import { echecVisible } from '../../api/_lib/ebay-retrait-serveur.js';   // (30 nov.) retraits faits par le serveur, et ceux qui n'ont pas pu
 import { FenetreGuideeEbay, QuestionsEbay, BoutonGuideEbay } from '../ebay/FenetresEbay.jsx';
 import { ConnexionEbayGuidee, RetourConnexionEbay, EtatJetonEbay } from '../ebay/ConnexionEbayGuidee.jsx';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
@@ -4097,6 +4098,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   // protéger ici : le bouton est désactivé tant que le nuage n'est pas lu.
   React.useEffect(() => onCloudReady(() => setRetraitAuto(load('vrm_ebay_retrait_auto', false) === true)), []);
   const [journalAuto, setJournalAuto] = React.useState(undefined);
+  const [echecsRetrait, setEchecsRetrait] = React.useState(undefined);   // (30 nov.) undefined · null (pas su) · [] · [échecs]
   // Le réglage est SYNCHRONISÉ : tant que le nuage n'est pas arrivé, on ne sait
   // pas s'il est allumé (trois états, jamais deux).
   const [reglageAutoLu, setReglageAutoLu] = React.useState(() => isCloudReady());
@@ -4106,6 +4108,10 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
     // illisible ⇒ « pas su » (on ne présente pas une liste partielle).
     const r = comptesEbay === null ? null : await lireEbayTous('ebay_retraits_auto', 'items:data->items', 'items', comptesEbay);
     if (!stop) setJournalAuto(!r || r.illisibles.length ? null : r.items.slice().sort((a, b) => (Number(b && b.at) || 0) - (Number(a && a.at) || 0)));
+    // (30 nov., ebay-publication-complete) Les retraits que le SERVEUR n'a pas pu faire (`ebay_retraits_echecs`, une ligne
+    // par vendeur, écrite par api/_lib/ebay-retrait-serveur.js) : lue avec le principal ; pas su ⇒ `null`, rien dit.
+    const e = comptesEbay === null ? null : await lireEbayTous('ebay_retraits_echecs', 'items:data->items', 'items', comptesEbay);
+    if (!stop) setEchecsRetrait(!e || e.illisibles.length ? null : e.items);
   })(); return () => { stop = true; }; }, [retraits, comptesEbay]);
   const basculerRetraitAuto = async () => {
     if (retraitAuto) { setRetraitAuto(false); save('vrm_ebay_retrait_auto', false); return; }
@@ -4791,6 +4797,29 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
       </Pourquoi>}
       interrupteur={{ on: reglageAutoLu ? retraitAuto : null, onChange: () => basculerRetraitAuto(), disabled: !reglageAutoLu, label: 'Retrait automatique d\'eBay', attrs: { 'data-ebay-retrait-auto-bouton': '' } }} />
   );
+  // (30 nov., ebay-publication-complete) VENDUE AILLEURS ⇒ RETIRÉE D'eBAY, VISIBLE : les 7 derniers jours, ce qui a été
+  // retiré (par l'app ou par le serveur, « ✓ ») et ce qui n'a pas pu l'être (la raison, le geste). Un échec suivi d'un
+  // retrait du même N° ne se montre plus. Pas su ⇒ rien (jamais « aucun »).
+  const retraitsVisibles = (() => {
+    const depuis = Date.now() - 7 * 86400000;
+    const faits = Array.isArray(journalAuto) ? journalAuto.filter((x) => x && Number(x.at) >= depuis) : [];
+    const numsFaits = new Set(faits.map((x) => numDeSkuEbay(x.sku)).filter(Boolean));
+    const ratés = Array.isArray(echecsRetrait) ? echecsRetrait.filter((x) => x && Number(x.at) >= depuis && !numsFaits.has(cleNum(x.numero))) : [];
+    if (!faits.length && !ratés.length) return null;
+    return (
+      <GroupeIos titre={tr('ebpub.retrait.titre')} data-ebay-retraits-visibles={faits.length + ':' + ratés.length}>
+        {faits.slice(0, 8).map((x) => (
+          <RangeeIos key={'f' + x.itemId + x.at} data-ebay-retrait-fait={x.par === 'serveur' ? 'serveur' : 'app'} icone={<Icon name="check" size={17}/>}
+            titre={tr('ebpub.retrait.fait', { n: numDeSkuEbay(x.sku) || x.itemId, titre: x.titre || '' })}
+            detail={tr(x.par === 'serveur' ? 'ebpub.retrait.faitServeur' : 'ebpub.retrait.faitApp', { ou: x.ou || 'Vinted', date: dateTr(x.at) })} />
+        ))}
+        {ratés.slice(0, 8).map((x) => { const v = echecVisible(x); return (
+          <RangeeIos key={'e' + x.numero + (x.itemId || '') + x.raison} data-ebay-retrait-echec={x.raison} icone={<Icon name="alert" size={17}/>}
+            titre={tr(v.cle, v.vars)} detail={tr(v.geste, v.vars)} />
+        ); })}
+      </GroupeIos>
+    );
+  })();
   // ── 2. CE QUI N'A PAS PU ÊTRE LU, DIT UNE FOIS (§7) ────────────────────────
   // « Pas su » ne vaut pas « rien à retirer » : sans les ventes Vinted, une
   // paire vendue là-bas reste ici sans alerte — on le dit, avec ce que ça empêche.
@@ -5273,6 +5302,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
         automatique » a son interrupteur et son « ⓘ ». Aucune règle ne change (§3) :
         mêmes data-*, mêmes textes, mêmes confirmations. Les ALERTES urgentes
         (vendue ici → retire là) restent en haut, dans {alertes}. */}
+    {retraitsVisibles}
     <GroupeIos className="vrm-ebay-reglages" titre="Réglages eBay" data-ebay-reglages="">
       {rangeeRegle}
       {reglageAuto}
