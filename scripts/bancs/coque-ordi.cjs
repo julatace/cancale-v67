@@ -29,7 +29,7 @@ let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } return c; };
 const CSS_MUT = {
   diode: 'html body .n-laterale-entree[aria-current="page"]::before { content: none !important; } html body .n-laterale-entree[aria-current="page"] { box-shadow: none !important; }',
-  mot: 'html body .n-laterale-outil-mot { display: none !important; }',
+  mot: 'html body .n-laterale-outil-mot { font-size: 0 !important; }',
   hauteur: 'html body .n-laterale-entree { min-height: 40px !important; }',
 }[MUT] || '';
 const api = (u) => (/mode=profil-avatar/.test(u) ? { ok: true, nomMasque: false, image: '', hash: 'banc' } : null);
@@ -81,7 +81,7 @@ async function cas(nav, b, W, H, sombre) {
     const b = [...document.querySelectorAll('[data-rail-natif] [data-n-outils] button')].filter((e) => e.getClientRects().length);
     return b.map((e) => { const m = e.querySelector('.n-laterale-outil-mot, .vrm-hbtn-stream-lib'); if (!m || !m.getClientRects().length) return { n: e.getAttribute('aria-label'), mot: null };
       const r = document.createRange(); r.selectNodeContents(m); const tw = r.getBoundingClientRect().width, mw = m.getBoundingClientRect().width;
-      return { n: e.getAttribute('aria-label'), mot: m.textContent, entier: tw <= mw + 1, h: Math.round(e.getBoundingClientRect().height) }; });
+      return { n: e.getAttribute('aria-label'), mot: m.textContent, entier: tw > 8 && tw <= mw + 1, h: Math.round(e.getBoundingClientRect().height) }; });
   });
   dit(o3 && o3.length >= 2 && o3.every((x) => x.mot && x.entier && x.h >= 44), `O3 ${t} : chaque outil porte son mot, entier, cible ≥ 44 (${o3 && o3.map((x) => x.mot).join(' · ')})`, o3);
 
