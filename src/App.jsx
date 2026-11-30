@@ -31999,7 +31999,7 @@ function CaptureVentes({ uid }) {
 // (30 nov., copie fraîche) Prise quand l'écran est MONTRÉ (`useEcranMontre`), pas seulement complet : complet mais encore caché
 // (Ma journée retenue par ses lectures de tête), la racine prête n'existait pas encore, la prise échouait UNE fois et rien ne
 // la relançait (aucune mutation observée) — Ma journée n'avait sa copie qu'à la sortie de page, souvent jamais (banc
-// apparition-fluide : logo puis squelette au chaud). Et une suite de changements ne la repousse pas sans fin : 12 s au plus, la première 3 s après l'écran montré.
+// apparition-fluide : logo puis squelette au chaud). Et une suite de changements ne la repousse pas sans fin : 12 s au plus, la première 4 s après l'écran montré.
 const CAPTURE_ATTENTE_MAX_MS = 12000;
 function CaptureCopie({ uid, ecran }) {
   const complet = useAttenteComplete();
@@ -32024,13 +32024,13 @@ function CaptureCopie({ uid, ecran }) {
     };
     let depuis = 0;
     const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(prendre, { timeout: 2000 }); } catch (_) { prendre(); } };
-    const bientot = (ms = 1500) => {
+    const bientot = (ms = 2500) => {   // 2,5 s de calme : pas entre deux arrivées de lecture
       const now = Date.now();
       if (!depuis) depuis = now;
       if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
       if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
     };
-    bientot(3000);   // (30 nov., copie fraîche) 3 s après l'écran montré : pas au milieu de son remplissage
+    bientot(4000);   // (30 nov., copie fraîche) 4 s après l'écran montré, puis 2,5 s de calme : pas au milieu de son remplissage
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(); };
