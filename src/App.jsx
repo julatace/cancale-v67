@@ -34596,6 +34596,14 @@ function AppCoeur() {
       const pVentesVc=tot_(Promise.resolve().then(()=>lireVentesVestiaire()));
       const pAnnoncesLbc=tot_(Promise.resolve().then(()=>lbcListingsSession()));
       const pComptesEbay=tot_(Promise.resolve().then(()=>lireComptesEbay()));
+      // (30 nov., vitesse-5) LA PREUVE DE VENTE VINTED, UNE FOIS PAR PASSAGE, PARTIE AU DÉBUT. Leboncoin, Vestiaire, eBay et
+      // le cycle d'un article la demandaient chacun (`lirePreuvesVenteVinted` : la famille des transactions, les bordereaux,
+      // les ventes à juger), l'une après l'autre, dans le même passage, chacune après les lectures Vinted (mesuré : partie à
+      // ~3 s du début du passage, banc iphone-rapide 390 ×4). Une seule lecture, partagée (même réponse, même « pas su »),
+      // partie avec les autres quand le nuage est là (aucune de ces règles ne juge avant lui) — lue pour rien au pire.
+      let _preuvesPasse=null;
+      const preuvesPasse=()=>(_preuvesPasse||(_preuvesPasse=Promise.resolve().then(()=>lirePreuvesVenteVinted()).catch(()=>null)));
+      if(nuageAuDepart) preuvesPasse();
       // (30 nov., vitesse-5) Les trois lectures eBay de « À faire » ne dépendent que des comptes eBay : elles partent dès
       // qu'ils sont lus (au lieu d'attendre la fin des lectures Vinted, Leboncoin et Vestiaire) ; attendues à leur place.
       const pTroisEbay=tot_(pComptesEbay.then(cE=>{ const tousE=async(base,sel,champ)=>{ const r=await lireEbayTous(base,sel,champ,cE||undefined,true); return (!r||r.illisibles.length)?null:r.items; };
@@ -34763,7 +34771,7 @@ function AppCoeur() {
         // N° ni annonce partaient vers le logo.
         if(postedIds===null){ /* pas lu : rien n'est jugé ni publié */ }
         else if(aJuger && nuageAuDepart){
-          const preuveN=await lirePreuvesVenteVinted().catch(()=>null);
+          const preuveN=await preuvesPasse();
           const vendusR=preuveN&&preuveN.vendus?preuveN.vendus:null;
           lbcARetirer=aRetirerDeLbcVinted({posted:postedIds, numeros:nums, enLigne:lbcOnlineIds, vendus:vendusR, itemsLbc:items, liens:liensR, vendusLbc:ventesLbcLu?annoncesLbcVendues(ventesLbcLu):null, sortis, lectures:ls?ls.lectures:null});
           const toutesLues=[...lusParCompte.values()].every(v=>v&&v[2]&&Array.isArray(v[2].items));
@@ -34830,7 +34838,7 @@ function AppCoeur() {
           const brutVc=_vcVentesLecture.d||await lireVentesVestiaire();
           const enLigneVc=Array.isArray(rVc)&&rVc[0]&&brutVc?annoncesVcEnLigne(avecNumerosVc(rVc[0]), brutVc.ventes||{}).parNum:null;
           if(enLigneVc&&enLigneVc.size){
-            const pv=await lirePreuvesVenteVinted().catch(()=>null);
+            const pv=await preuvesPasse();
             const vd=numerosDejaVendus({numeros:nums, enLigne:lbcOnlineIds, vendusVinted:pv&&pv.vendus?pv.vendus:null, commandes:ords, ventesLbc:ventesLbcLu, itemsLbc:lbcItemsLu===undefined?null:lbcItemsLu, liensLbc:liensV});
             const ouVc=[];
             for(const k of enLigneVc.keys()){ const ou=vd.vendus.get(k); if(ou&&ou!=='Vestiaire') ouVc.push({ou, numero:k}); }
@@ -34872,7 +34880,7 @@ function AppCoeur() {
         // (3 nov.) + les ventes Leboncoin et Vestiaire PROUVÉES par identité
         // (src/retraitAilleurs.js) : « vendu sur un site ⇒ retiré d'eBay ».
         if(dvE.aRetirerEbay.length || (dvE.aRetirerEbayAilleurs||[]).length) (async()=>{
-          const pvA=(dvE.aRetirerEbayAilleurs||[]).length?await lirePreuvesVenteVinted().catch(()=>null):null;
+          const pvA=(dvE.aRetirerEbayAilleurs||[]).length?await preuvesPasse():null;
           const lbcRow=(dvE.aRetirerEbayAilleurs||[]).some(d=>d&&d.ou==='Leboncoin')?await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=cap:data->>updatedAt`,{headers:sbAuth()}).then(r=>r.ok?r.json():null,()=>null):null;
           const vcCap=(dvE.aRetirerEbayAilleurs||[]).some(d=>d&&d.ou==='Vestiaire')?await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=cap:data->>capturedAt`,{headers:sbAuth()}).then(r=>r.ok?r.json():null,()=>null):null;
           return passageRetraitEbayAuto({
@@ -34920,7 +34928,7 @@ function AppCoeur() {
         let res=cartesSupprimees(nums, { ...base, recrees:{}, viaVrm:new Set(), ventes:{} });
         if(res.total>0){
           const [pv, viaVrm, recrees, ordsC, vcC]=await Promise.all([
-            lirePreuvesVenteVinted().catch(()=>null),
+            preuvesPasse(),
             lireTout('id=like.coffre_%25&data->versBrouillon->>etat=not.is.null&select=id',{strict:true}).then(r=>Array.isArray(r)?new Set(r.map(x=>(/^coffre_\d+_(\d+)$/.exec(String(x&&x.id||''))||[])[1]).filter(Boolean)):null,()=>null),
             Promise.all([
               fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.vinted_brouillon_*&select=id,anc:data->>ancienId,item:data->>itemId`,{headers:sbAuth()}),
