@@ -16100,13 +16100,6 @@ const useEntreprise = () => {
   }, []);
   return e;
 };
-// Le nom de l'entreprise, à côté du logo. Rien tant qu'il n'est pas connu (on
-// n'invente pas de nom, §5) ; `vrm-sensible` : le mode stream le floute.
-function NomEntreprise({ entreprise, className }) {
-  const nom = entreprise && entreprise.nom;
-  if (!nom) return null;
-  return <span className={`${className} vrm-sensible`} data-stream-type="compte" data-nom-entreprise={nom} title={nom}>{nom}</span>;
-}
 // (16 oct.) Les comptes que la RECHERCHE regarde : liés et pas masqués. Un
 // compte supprimé (plus dans `vinted_accounts`) ou masqué n'y apparaît plus.
 // Liste vide ⇒ `null` (« pas su » : on n'écarte rien).
@@ -16492,6 +16485,8 @@ const ICON_PATHS = {
   search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m15.8 15.8 4.4 4.4"/></>,
   // (24 nov., main-vert) « Mes comptes à distance » et « Recherches eBay » ont chacun leur dessin dans Paramètres (une icône par rangée).
   ordi:   <><rect x="4" y="5" width="16" height="11" rx="1.6"/><path d="M2.5 19h19"/></>,
+  // (30 nov., coque-ordi-boutons) « Réduire / Déplier » la barre latérale : une fenêtre et sa colonne (le ☰ disait « menu »).
+  volet:  <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></>,
   jumelles: <><circle cx="7" cy="15.5" r="3.5"/><circle cx="17" cy="15.5" r="3.5"/><path d="M10.5 15.5h3"/><path d="M4.2 13 6.5 5.5h2.6l1.2 7"/><path d="M19.8 13 17.5 5.5h-2.6l-1.2 7"/></>,
   gear:   <><circle cx="12" cy="12" r="3.2"/><path d="M19.6 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></>,
   cloud:  <><path d="M17.5 18.5H7a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6 3.7 3.7 0 0 1-.3 7.4Z"/></>,
@@ -18439,13 +18434,8 @@ const publierEtatActions = (e) => { ETAT_ACTIONS_VU = e; _etatActionsSubs.forEac
 const useEtatActionsVu = () => React.useSyncExternalStore((f) => { _etatActionsSubs.add(f); return () => _etatActionsSubs.delete(f); }, () => ETAT_ACTIONS_VU);
 // (19 nov., demande H) L'ancien panneau de la pastille est remplacé par la page « Extension » : tout chemin qui l'ouvrait y mène.
 const ouvrirEtatActions = () => ouvrirPageExtension();
-// Le nom de l'entreprise dans l'en-tête : rien quand il est masqué (ou pas encore lu).
-function NomEntrepriseCoque({ entreprise, className }) {
-  const uid = (AUTH.user && AUTH.user.id) || '';
-  const n = useNomCoque({ owner: uid, headers: enTeteSession, nom: (entreprise && entreprise.nom) || '', email: '' });
-  if (MULTI_USER && uid && n.masque !== false) return null;
-  return <NomEntreprise entreprise={entreprise} className={className}/>;
-}
+// (30 nov., coque-ordi-boutons) `NomEntrepriseCoque` (le nom à côté du logo, en tête de la barre latérale) est RETIRÉ : le
+// nom s'écrivait en haut ET en bas. Il ne vit plus que dans la carte du compte, en pied (`LateraleNative`).
 
 // (19 nov., « VRM natif ») Le menu ☰ « Tous les écrans » (`MenuEcrans`), le rail `SideBar` et la photo de l'en-tête
 // (`BoutonProfilTete`) sont retirés : « Plus » (FeuillePlus) et la barre latérale native les remplacent (git log pour l'ancien).
@@ -18627,17 +18617,22 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // Ventes, Achats, Argent — les cinq onglets du téléphone), puis Gestion, Dans l'extension, Aide ; Paramètres = la carte du compte, en pied. Rien en double.
   const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true }).map((g) => ({ titre: g.titre, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
   const boiteOutils = outils ? <div className="n-laterale-outils" data-n-outils="">{outils}</div> : null;
+  // ⚠️ (30 nov., coque-ordi-boutons — Julien : « le nom tout en haut et le nom tout en bas ») La tête porte la MARQUE seule (le
+  // logo VRM) ; le nom du vendeur ne s'écrit qu'UNE fois, dans la carte du compte en pied (banc coque-ordi). Ne pas remettre
+  // `NomEntrepriseCoque` dans la tête. Le pied est UNE carte : le compte (photo, nom, « 3 comptes Vinted · Pro » ⇒ Paramètres),
+  // puis la rangée d'outils (synchronisation, montants, présentation, scanner) sous un trait fin.
   return (
-    <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="menu" size={20}/>}
-      tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={30} anim={false}/><NomEntrepriseCoque entreprise={entreprise} className="n-coque-entreprise"/></div>}
-      pied={uid ? (<>
-        {boiteOutils}
+    <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
+      tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={28} anim={false}/></div>}
+      pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         <button type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="parametres" data-nav-entree="settings" data-n-entree="settings" aria-current={tab === 'settings' ? 'page' : undefined}
           aria-label={`${nomCoque.texte} ${sousCompte} — ${tr('menu.parametres')}`} onClick={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }}>
-          <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={30} className="vrm-sensible"/>
+          <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={32} className="vrm-sensible"/>
           <span className="n-laterale-compte-textes"><span className="n-laterale-compte-nom vrm-sensible">{nomCoque.texte}</span>{' '}<span className="n-laterale-compte-sous" data-lat-sous="">{sousCompte}</span></span>
+          <span className="n-laterale-compte-fin" aria-hidden="true"><Icon name="gear" size={16}/></span>
         </button>
-      </>) : boiteOutils}/>
+        {boiteOutils}
+      </div>) : boiteOutils}/>
   );
 }
 // ⚠️⚠️ (21 nov., onglets-menu — Julien : « en-tête de page simple, au plus une action à droite, pas de barres empilées sous
@@ -31027,16 +31022,18 @@ function BoutonPresentation() {
     <button className="vrm-hbtn" type="button" data-bouton-presentation="" data-presentation-on={on ? '1' : '0'} data-stream-libre=""
       aria-pressed={on} aria-label={lib} title={lib} onClick={() => poserPresentation(!on)}>
       <Icon name="presentation" size={21}/>
+      <span className="n-laterale-outil-mot" aria-hidden="true">{tr('presentation.pastille')}</span>
     </button>
   );
 }
 function BoutonMontants() {
   const cache = useMontantsCaches();
-  const lib = cache ? 'Montrer les montants' : 'Cacher les montants';
+  const lib = cache ? 'Montrer les montants' : tr('coque.cacherMontants');
   return (
     <button className="vrm-hbtn" type="button" data-bouton-montants="" data-montants-caches={cache ? '1' : '0'} data-stream-libre=""
       aria-pressed={cache} aria-label={lib} title={lib} onClick={() => poserMontants(!cache)}>
       <Icon name={cache ? 'eyeOff' : 'eye'} size={21}/>
+      <span className="n-laterale-outil-mot" aria-hidden="true">{tr('lat.outil.montants')}</span>
     </button>
   );
 }
@@ -36671,6 +36668,7 @@ function AppCoeur() {
           {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran. */}
           <button className="vrm-hbtn" type="button" data-n-tete-scanner="" data-scan-universel="tete" aria-label={tr('scan.u.bouton')} title={tr('scan.u.bouton')} onClick={() => ouvrirRetrouver('tete')}>
             <Icon name="scan" size={21}/>
+            <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
           </button>
         </>}/> : null}
       <PastillePresentation/>

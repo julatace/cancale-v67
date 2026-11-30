@@ -626,41 +626,86 @@
     width: var(--n-l-laterale); height: 100dvh; padding: 12px; overflow: hidden;
     background: var(--n-laterale, var(--n-carte)); border-right: 1px solid var(--n-bord); color: var(--n-encre); font: var(--n-t-corps);
   }
-  .n-laterale-tete { padding: 4px 8px 16px; }
+  /* ⚠️ (30 nov., coque-ordi-boutons — Julien : « l'onglet à gauche est vraiment dégueulasse, le nom tout en haut et le nom
+     tout en bas ») La barre se lit en trois étages : la MARQUE seule en tête (le logo, à hauteur de 44), la navigation (entrée
+     active = ENFONCÉE + DIODE, §7), et UNE carte en pied (le compte, puis les outils). Le nom ne s'écrit qu'une fois (banc
+     coque-ordi). Les couleurs ne changent pas : seuls les jetons existants. */
+  .n-laterale-tete { min-height: 44px; padding: 4px 4px 14px 8px; }
   /* (26 nov., banc navigation-plateformes) Dans une fenêtre basse, SEULE la liste défile : la tête et le pied (la carte du compte,
      l'entrée de Paramètres) restent à l'écran — avant, toute la colonne défilait et Paramètres sortait par le bas (1280×620).
      4 px de marge intérieure : l'anneau de focus (outline-offset 2 px) n'est pas rogné par le défilement. */
   .n-laterale-liste { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
-  .n-laterale-groupe { margin-bottom: 20px; }
-  .n-laterale-titre { margin: 0; padding: 0 8px 4px; font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
+  .n-laterale-groupe { margin-bottom: 18px; }
+  .n-laterale-groupe:last-child { margin-bottom: 4px; }
+  .n-laterale-titre { margin: 0; padding: 0 10px 6px; font: var(--n-t-legende-fort); color: var(--n-encre-2); letter-spacing: normal; }
   .n-laterale-entree {
-    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px;
-    margin: 0 0 2px; padding: 0 8px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-texte);
+    appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px;
+    margin: 0 0 2px; padding: 0 8px 0 10px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-texte);
     font: var(--n-t-controle); font-variant-numeric: tabular-nums; letter-spacing: normal; text-align: start; cursor: pointer;
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--n-duree-appui) ease-out;
+    transition: background-color var(--n-duree-appui) ease-out, box-shadow var(--n-duree-appui) ease-out;
   }
   .n-laterale-icone { display: flex; align-items: center; justify-content: center; flex: 0 0 20px; width: 20px; height: 20px; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-libelle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; }
-  .n-laterale-entree[aria-current="page"] .n-laterale-icone { color: var(--n-sur-teinte); }
-  .n-laterale-entree:active { background: var(--n-appui); }
-  .n-laterale-point { flex: 0 0 auto; width: 10px; height: 10px; margin-inline-end: 4px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
-  .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--n-encre); font: var(--n-t-second-fort); }
-  .n-laterale-outils { display: flex; align-items: center; gap: 4px; min-height: var(--n-cible); margin: 0 0 4px; }
+  /* Actif = ENFONCÉ (le voile de l'accent + une ombre intérieure d'un pixel) + DIODE (un trait d'accent de 3 × 16 à gauche). */
+  .n-laterale-entree[aria-current="page"] { background: var(--n-teinte); color: var(--n-sur-teinte); font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / .10), inset 0 0 0 .5px rgb(0 0 0 / .04); }
+  .n-laterale-entree[aria-current="page"]::before { content: ''; position: absolute; left: 3px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 2px; background: var(--n-accent); }
+  .n-laterale-entree[aria-current="page"] .n-laterale-icone { color: var(--n-accent); }
+  .n-laterale-entree:active { background: var(--n-appui); box-shadow: inset 0 1px 2px rgb(0 0 0 / .10); }
+  /* Le nombre d'une entrée : une pastille serrée (20 de haut), chiffres alignés, collée à droite. */
+  .n-laterale-entree .n-pastille { flex: 0 0 auto; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; font: var(--n-t-legende-fort); line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+  .n-laterale-point { flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
+  .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; color: var(--n-encre); font: var(--n-t-second-fort); }
+  .n-coque-marque img { border-radius: 7px !important; box-shadow: var(--n-ombre-xs); }
+  .n-laterale-outils { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: var(--n-cible); margin: 0; }
   .n-laterale-outils:empty { display: none; }
   .n-coque-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 var(--n-marge); }
   .n-coque-etats:empty { display: none; }
-  .n-laterale-pied { flex: 0 0 auto; padding-top: 8px; border-top: 1px solid var(--n-bord); }
+  .n-laterale-pied { flex: 0 0 auto; padding-top: 10px; }
+  /* Le pied : UNE carte (le compte, puis les outils sous un trait fin). */
+  .n-laterale-carte { display: flex; flex-direction: column; padding: 4px; border-radius: var(--n-r-carte); background: var(--n-fond); box-shadow: var(--n-ombre-carte), 0 0 0 1px var(--n-trait); }
+  .n-laterale-carte > .n-laterale-outils { margin: 2px 2px 0; padding-top: 2px; border-top: 1px solid var(--n-trait); }
   .n-laterale-compte {
-    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--n-cible);
-    margin: 0; padding: 4px 8px; border: 0; border-radius: var(--n-r-plaque); background: transparent; color: var(--n-encre);
+    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px;
+    margin: 0; padding: 6px 8px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-encre);
     font: var(--n-t-second); letter-spacing: normal; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .n-laterale-compte:active { background: var(--n-appui); }
-  .n-laterale-compte-textes { display: flex; flex-direction: column; min-width: 0; }
+  .n-laterale-compte[aria-current="page"] { background: var(--n-teinte); box-shadow: inset 0 1px 2px rgb(0 0 0 / .10); }
+  .n-laterale-compte-textes { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
   .n-laterale-compte-nom { font: var(--n-t-second-fort); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-laterale-compte-sous { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-laterale-compte-fin { display: flex; flex: 0 0 auto; color: var(--n-encre-2); line-height: 0; }
+  .n-laterale-compte[aria-current="page"] .n-laterale-compte-fin { color: var(--n-accent); }
+  /* Les outils (Montants, Présentation, Scanner…) : chacun une case de même largeur, l'icône ET son mot (plus d'icônes muettes). */
+  .n-laterale-outils > * { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+  .n-laterale-outils > :empty { display: none !important; }
+  .n-laterale-outils .vrm-hbtn { flex: 1 1 0; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100% !important; min-width: 0 !important;
+    height: 44px !important; min-height: 44px; margin: 0 !important; padding: 2px 2px 3px !important; border: 0 !important; border-radius: var(--n-r-bouton) !important; background: transparent !important; color: var(--n-encre-2) !important; box-shadow: none !important; }
+  .n-laterale-outils .vrm-hbtn svg { width: 19px; height: 19px; }
+  .n-laterale-outils .n-laterale-outil-mot, .n-laterale-outils .vrm-hbtn-stream-lib { display: block !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--n-t-onglet); color: var(--n-encre-2); }
+  .n-laterale-outils .vrm-hbtn[aria-pressed="true"] { background: var(--n-teinte) !important; color: var(--n-sur-teinte) !important; box-shadow: inset 0 1px 2px rgb(0 0 0 / .10) !important; }
+  .n-laterale-outils .vrm-hbtn[aria-pressed="true"] .n-laterale-outil-mot { color: var(--n-sur-teinte); }
+  .n-laterale-outils .vrm-hbtn:active { background: var(--n-appui) !important; }
+  /* La liste qui défile (fenêtre basse) le DIT : un fondu de 16 px au bas de la liste, jamais une entrée coupée net. */
+  .n-laterale-liste::after { content: ''; position: sticky; bottom: 0; display: block; height: 16px; margin-top: -16px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--n-laterale, var(--n-carte))); }
+  /* Fenêtre basse (Safari en demi-écran, ~1000 × 650) : tout se serre d'un cran, la liste entière se voit ou presque. */
+  @media (max-height: 820px) {
+    .n-laterale { padding-block: 8px; }
+    .n-laterale-tete { min-height: 40px; padding-bottom: 8px; }
+    .n-laterale-entree { min-height: 32px; margin-bottom: 1px; }
+    .n-laterale-groupe { margin-bottom: 10px; }
+    .n-laterale-titre { padding-bottom: 3px; }
+    .n-laterale-pied { padding-top: 6px; }
+    .n-laterale-compte { min-height: 44px; padding-block: 4px; }
+  }
+  /* « Réduire » ne se montre à la souris que quand on est sur la barre (ou au clavier) : la tête reste la marque seule. */
+  @media (hover: hover) and (pointer: fine) {
+    .n-laterale:not([data-n-reduite="1"]):not(:hover):not(:focus-within) .n-laterale-reduire { opacity: 0; }
+    .n-laterale-reduire { transition: opacity var(--n-duree) ease-out; }
+    .n-laterale-outils .vrm-hbtn:hover { background: var(--n-appui) !important; color: var(--n-encre) !important; }
+  }
 
   /* ⚠️ (26 nov., banc iphone-reprise O 1008×633) La MISE EN PAGE de la coque d'ordinateur suit LA règle de coque (src/coque.js
      MQ_ORDINATEUR, recopiée mot pour mot) : l'app pose la barre latérale dès 768 px à la souris (Edge à 150 %, demi-écran) ;

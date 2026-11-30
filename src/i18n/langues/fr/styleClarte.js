@@ -138,4 +138,5 @@ export default {
   "gal.toast.err": "Exemple : la base n’a pas répondu",
   "gal.toast.info": "Exemple : un message court",
   "natif.pourquoi": "Pourquoi ?",
+  "lat.outil.montants": "Montants",
 };

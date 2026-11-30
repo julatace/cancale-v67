@@ -138,4 +138,5 @@ export default {
   "gal.toast.err": "Beispiel: die Datenbank hat nicht geantwortet",
   "gal.toast.info": "Beispiel: eine Kurzmeldung",
   "natif.pourquoi": "Warum?",
+  "lat.outil.montants": "Beträge",
 };
