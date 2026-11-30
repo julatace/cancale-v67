@@ -1,6 +1,6 @@
 // ── LES MARQUES LUES SUR LES PHOTOS DES ANNONCES (29 nov., lot en-attente) ──────────────────────────────────────────
 // La page ne peut pas lire les pixels d'une photo de vinted.net (CORS) : c'est l'extension qui les lit (comme les
-// empreintes `photo_emprunte_{uid}`). LE CONTRAT ATTENDU (pas encore écrit par l'extension au 29 nov.) :
+// empreintes `photo_emprunte_{uid}`). LE CONTRAT ATTENDU (écrit par l'extension depuis la 5.469.0, 30 nov., capacité `marquelue`) :
 //   ligne `photo_marque_{uid}` · `data.payload.marques = { [idAnnonce]: '217' }` — seulement un N° LU par
 //   `lireFiligraneImage` (src/enAttente/filigrane.js, recopié tel quel : petit côté puis grand côté) avec sa somme juste, sur les 1re à 3e photos
 //   (petit côté ramené à 512 : `grisNorme`), jamais deviné ; une annonce sans marque n'y est pas.
@@ -13,8 +13,26 @@ export async function lireMarquesLues() {
   if (!Array.isArray(rows)) return null;
   const out = {};
   for (const r of rows) {
+    // (30 nov., marque-lue) Seulement les lignes VINTED `photo_marque_{uid}` : `photo_marque_lbc` / `photo_marque_vc` portent
+    // des identifiants d'AUTRES sites (numériques eux aussi) — jamais pris pour une annonce Vinted.
+    if (!/^photo_marque_\d+$/.test(String(r && r.id || ''))) continue;
     const m = r && r.m && typeof r.m === 'object' ? r.m : {};
     for (const [id, code] of Object.entries(m)) if (/^\d{3,14}$/.test(id) && numeroDeMarque(code)) out[id] = numeroDeMarque(code);
   }
   return out;
+}
+
+// ── LES MARQUES LUES SUR LEBONCOIN ET VESTIAIRE (30 nov., lot marque-lue, extension 5.469.0) ──────────────────────────
+// `photo_marque_lbc` / `photo_marque_vc` · `data.payload.marques = { [idAnnonce]: '217' }` — un N° LU avec sa somme juste.
+// Rend { leboncoin: { [adId]: N° } | null, vestiaire: { [productId]: N° } | null } (null = lecture ratée : « pas su »).
+export function marquesSitesDe(rows) {
+  if (!Array.isArray(rows)) return { leboncoin: null, vestiaire: null };
+  const de = (ligne, re) => {
+    const r = rows.find((x) => x && x.id === ligne);
+    const m = r && r.m && typeof r.m === 'object' ? r.m : {};
+    const out = {};
+    for (const [id, code] of Object.entries(m)) if (re.test(id) && numeroDeMarque(code)) out[id] = numeroDeMarque(code);
+    return out;
+  };
+  return { leboncoin: de('photo_marque_lbc', /^\d{5,15}$/), vestiaire: de('photo_marque_vc', /^[\w-]{1,40}$/) };
 }

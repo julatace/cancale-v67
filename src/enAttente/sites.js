@@ -9,7 +9,7 @@ const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null
 const str = (v) => String(v == null ? '' : v).trim();
 
 // Rend { leboncoin: { ids: Set, titres } | null, vestiaire: { ids: Set, titres } | null, ebay: Set(cleN) | null,
-//        empreintes: { leboncoin: {…} | null, vestiaire: {…} | null } }.
+//        empreintes: { leboncoin: {…} | null, vestiaire: {…} | null }, marques: { leboncoin: { [adId]: N° } | null, vestiaire: … } }.
 export async function lireSitesArticle(M) {
   if (M && typeof M.lireSitesEA === 'function') return M.lireSitesEA();
   const lbc = (async () => {
@@ -51,10 +51,19 @@ export async function lireSitesArticle(M) {
       return { leboncoin: de('photo_empreinte_lbc'), vestiaire: de('photo_empreinte_vc') };
     } catch (_) { return { leboncoin: null, vestiaire: null }; }
   })();
-  const [leboncoin, vestiaire, ebay, empreintes] = await Promise.all([lbc, vc, eb, emp]);
+  // (30 nov., marque-lue) Les marques invisibles LUES par l'extension (5.469.0) sur SES photos Leboncoin / Vestiaire : une identité.
+  const mq = (async () => {
+    try {
+      const r = await M.lireBaseRelue(`${M.SUPABASE_URL}/rest/v1/app_data?id=in.(photo_marque_lbc,photo_marque_vc)&select=id,m:data->payload->marques`);
+      const { marquesSitesDe } = await import('./marquesLues.js');
+      return marquesSitesDe(Array.isArray(r) ? r : null);
+    } catch (_) { return { leboncoin: null, vestiaire: null }; }
+  })();
+  const [leboncoin, vestiaire, ebay, empreintes, marques] = await Promise.all([lbc, vc, eb, emp, mq]);
   // Une empreinte d'annonce qui n'est pas (ou plus) dans SES annonces lues n'est jamais proposée.
   const garder = (e, l) => (e && l ? Object.fromEntries(Object.entries(e).filter(([id]) => l.ids.has(String(id)))) : null);
-  return { leboncoin, vestiaire, ebay, empreintes: { leboncoin: garder(empreintes.leboncoin, leboncoin), vestiaire: garder(empreintes.vestiaire, vestiaire) } };
+  return { leboncoin, vestiaire, ebay, empreintes: { leboncoin: garder(empreintes.leboncoin, leboncoin), vestiaire: garder(empreintes.vestiaire, vestiaire) },
+    marques: { leboncoin: garder(marques.leboncoin, leboncoin), vestiaire: garder(marques.vestiaire, vestiaire) } };
 }
 
 // ── LE BROUILLON eBAY D'UN ARTICLE EN ATTENTE ─────────────────────────────────────────────────────────────────────

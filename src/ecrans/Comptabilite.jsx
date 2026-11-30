@@ -82,7 +82,7 @@ import { beneficeSiVendue, gesteDormante, classerDormantes } from '../dormantes.
 import { versementsParReleve, relevesNonVerifies } from '../versementReleve.js';
 import { masqueesParCompte } from '../annoncesMasquees.js';
 import { rythmeVendu, ecartPct, stockQuiDort } from '../statsVentes.js';
-import React, { useState, useMemo, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useMemoParesseux, useLecteurParesseux, paresseux, compterCalcul, useMemeContenu, useCalculParVersion, memeContenu } from '../calculParesseux.js';
 import { useAttenteDepassee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
 import { lazySur } from '../chargementSur.js';
@@ -590,6 +590,7 @@ import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.j
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite } from '../achats/nombresAchatsSites.js';
 import { publicationRetours, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche) retours et litiges par compte
+import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
 // ⟦← App.jsx #6⟧
@@ -6494,7 +6495,8 @@ const viderVague = () => {
   React.startTransition(() => { for (const f of l) f(); });
 };
 function useStateVague(init) {
-  const [v, set] = React.useState(init);
+  const [v, set0] = React.useState(init);
+  const set = poseEgale(set0);
   const poser = React.useCallback((x) => {
     if (enGeste()) { if (_vague.length) { if (_vagueMinuterie) clearTimeout(_vagueMinuterie); _vagueMinuterie = null; const l = _vague.splice(0); for (const f of l) f(); } set(x); return; }
     _vague.push(() => set(x));
@@ -33352,6 +33354,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     </div>
   );
 }
+Comptabilite.displayName = 'Comptabilite';   // (30 nov., S2b) le nom gardé au build minifié : le banc rendus-moteur compte ses rendus
 // ⟦← App.jsx #257⟧
 // ── LE N° D'UNE VENTE LEBONCOIN PAR IDENTITÉ SEULEMENT (bénéfice, 19 oct.) ───
 // Plus strict que `clesAnnonceLbc` : le « nXXX » d'un TITRE n'est PAS une

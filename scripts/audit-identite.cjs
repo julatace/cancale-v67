@@ -866,5 +866,41 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     : nok('la reprise ne doit jamais modifier une photo (§3)', bloc ? 'mot interdit trouvé' : 'bloc Reprendre introuvable');
 }
 
+// ── 22. (30 nov., lot marque-lue) LA MARQUE LUE SUR LEBONCOIN ET VESTIAIRE (extension 5.469.0) ──────────────────────────
+//     50 articles marqués identiques, 50 annonces Leboncoin et 50 Vestiaire IDENTIQUES dont la marque LUE porte chacune un
+//     N° : chaque annonce reliée à SA fiche, aucune autre. Un N° lu sur deux annonces ⇒ aucune ; fiche pas marquée par VRM,
+//     annonce absente de SES annonces lues, liste ou marques pas lues, annonce / N° déjà reliés ailleurs ⇒ rien.
+{
+  const { execFileSync } = require('child_process');
+  const u = (f) => JSON.stringify(require('url').pathToFileURL(path.join(__dirname, '..', 'src', ...f.split('/'))).href);
+  const code = `
+    const E = await import(${u('enAttente.js')});
+    const fiches = []; for (let i = 0; i < 50; i++) fiches.push({ id: 'm' + i, numero: String(600 + i), origine: 'en-attente', marquees: true, titre: 'nike dunk low panda 42', marque: 'Nike' });
+    const ml = {}, mv = {}, idsL = new Set(), idsV = new Set();
+    for (let i = 0; i < 50; i++) { const a = String(2950000000 + i), b = String(42000000 + i); ml[a] = String(600 + ((i * 7) % 50)); mv[b] = String(600 + ((i * 13) % 50)); idsL.add(a); idsV.add(b); }
+    const pres = { leboncoin: idsL, vestiaire: idsV };
+    const l = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: ml, vestiaire: mv }, presentes: pres });
+    const r = {};
+    r.n = l.length; r.justes = l.filter((x) => (x.site === 'leboncoin' ? ml : mv)[x.id] === x.fiche.numero).length;
+    r.unParFiche = new Set(l.map((x) => x.site + x.fiche.id)).size === l.length;
+    r.double = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: { '2950000001': '600', '2950000002': '600' } }, presentes: { leboncoin: new Set(['2950000001', '2950000002']) } }).length;
+    r.pasMarquee = E.liaisonsParMarque({ fiches: fiches.map((f) => ({ ...f, marquees: false })), marquesSites: { leboncoin: ml }, presentes: pres }).length;
+    r.pasLu = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: ml, vestiaire: mv }, presentes: { leboncoin: null, vestiaire: null } }).length;
+    r.marquesPasLues = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: null, vestiaire: null }, presentes: pres }).length;
+    r.absente = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: ml }, presentes: { leboncoin: new Set() } }).length;
+    r.annonceAilleurs = E.liaisonsParMarque({ fiches: [fiches[0]], marquesSites: { leboncoin: { '2950000000': '600' } }, presentes: { leboncoin: new Set(['2950000000']) }, relies: { leboncoin: { '2950000000': '999' } } }).length;
+    r.numeroAilleurs = E.liaisonsParMarque({ fiches: [fiches[0]], marquesSites: { vestiaire: { '42000000': '600' } }, presentes: { vestiaire: new Set(['42000000']) }, relies: { vestiaire: { '42000099': { numero: '600' } } } }).length;
+    r.dejaRelieeIci = E.liaisonsParMarque({ fiches: [{ ...fiches[0], lienLbc: { adId: '2950000099' } }], marquesSites: { leboncoin: { '2950000000': '600' } }, presentes: { leboncoin: new Set(['2950000000']) } }).length;
+    console.log(JSON.stringify(r));`;
+  let r = null;
+  try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
+  r && r.n === 100 && r.justes === 100 && r.unParFiche
+    ? ok('marque LUE sur Leboncoin / Vestiaire : 50 + 50 annonces identiques, chacune reliée à la fiche de SON N°, aucune autre')
+    : nok('la marque lue doit relier CETTE annonce à SA fiche', JSON.stringify(r));
+  r && r.double === 0 && r.pasMarquee === 0 && r.pasLu === 0 && r.marquesPasLues === 0 && r.absente === 0 && r.annonceAilleurs === 0 && r.numeroAilleurs === 0 && r.dejaRelieeIci === 0
+    ? ok('marque lue : deux annonces au même N°, fiche pas marquée, liste ou marques pas lues, annonce absente, déjà reliée ailleurs ⇒ rien relié')
+    : nok('marque lue : jamais deviné, jamais deux', JSON.stringify(r));
+}
+
 console.log(ko ? `\n${ko} règle(s) peuvent se tromper.` : '\nAucune règle ne peut désigner la mauvaise paire.');
 process.exit(ko ? 1 : 0);

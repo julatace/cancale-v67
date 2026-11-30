@@ -62,7 +62,7 @@ function Retrait({ l, onCode }) {
 const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (_) { return ''; } };
 
 export default function AchatsTableau({ lignes, filtres = [], compte = '', majLe, onRafraichir = null, onOuvrir = null, onCode = null, haut = null, pied = '', Icon = null, peutRelier = null, onRelier = null, lotDe = null, libelleDiviser = null, onDiviser = null }) {
-  const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => ({ ...l, statut: categorieAchat(l.etape), statutLibelle: l.etape ? l.etape.label : '',
+  const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => ({ ...l, statut: categorieAchat(l.etape), statutLibelle: l.etape ? (l.etape.cleLabel ? tr(l.etape.cleLabel) : l.etape.label) : '',
     sous: [lotDe ? lotDe(l) : '', l.compte || ''].filter(Boolean).join(' · '),   // (22 nov., achats-lot) « Lot de 3 articles » · « Divisé en 3 · N°45 · 46 · 47 »
     texte: [l.titre, l.num ? 'n' + l.num + ' n°' + l.num : '', l.compte, l.transporteur && l.transporteur.nom, l.suivi && l.suivi.n, l.code, l.point && l.point.nom, l.cle].filter(Boolean).join(' '),
     prixGrille: l.prix, attrs: { 'data-achat-tx': l.cle } })) : lignes), [lignes]);

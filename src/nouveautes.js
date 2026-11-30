@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (30 nov., lot colis-non-retire) docs/passation/2026-11-30-colis-non-retire.md : un colis pas retiré n'est plus « disponible ».
   { id: 'colis-non-retire', date: '2026-11-30', titre: 'Colis pas retiré : retourné, puis remboursé', phrase: 'Plus jamais « à retirer » quand le colis est reparti.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.469.0 `marquelue`) docs/passation/2026-11-29-en-attente.md (PR 4) : le « + » de la barre ouvre « Préparer mes photos » ; l'extension lit la marque invisible.
+  { id: 'preparer-photos', date: '2026-11-30', titre: 'Le « + » : préparer mes photos', phrase: 'Un N° par dossier, photos marquées et reconnues partout.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., apparition fluide) docs/passation/2026-11-30-apparition-fluide.md : photos gardées, entrées en un fondu court, onglets qui reviennent tels quels ; alertes d'Aujourd'hui en une ligne (décision de Julien).
   { id: 'apparition-fluide', date: '2026-11-30', titre: 'Écrans plus calmes, alertes en une ligne', phrase: 'Photos gardées, blocs ensemble ; les alertes d’Aujourd’hui dans « À régler ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.468.0 `verroupartage`) docs/passation/2026-11-30-ordi-tous-comptes.md : un ordinateur, un profil Chrome par compte — un seul compte agit seul à la fois.
