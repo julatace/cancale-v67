@@ -311,7 +311,9 @@ const mesurer = (pg) => pg.evaluate(() => {
     let t = r.top, bo = r.bottom, l = r.left, ri = r.right;
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       const cs = getComputedStyle(a);
-      if (/(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
+      // (30 nov.) Un ancêtre `display: contents` (la copie d'écran : `.vrm-ecran-vivant`) n'a pas de boîte : son
+      // rectangle nul et son `overflow` ne rognent rien (le banc y comptait toutes les photos « hors écran »).
+      if (cs.display !== 'contents' && /(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
         const ar = a.getBoundingClientRect();
         t = Math.max(t, ar.top); bo = Math.min(bo, ar.bottom); l = Math.max(l, ar.left); ri = Math.min(ri, ar.right);
       }
@@ -349,7 +351,9 @@ const mesurer = (pg) => pg.evaluate(() => {
   return out;
 });
 const pont = (pg) => pg.evaluate(() => window.__pont ? { ...window.__pont, parUrl: { ...window.__pont.parUrl } } : null);
-const ouvrir = async (pg, onglet, ms = 6000) => { await pg.goto(`http://localhost:${PORT}/?tab=${onglet}`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(ms); };
+// (30 nov.) L'app montée (`.vrm-main`) est ATTENDUE (60 s au plus, §6.5) avant le délai du secours : sur une machine
+// chargée, 6 s fixes mesuraient l'écran de démarrage (« Ça prend plus de temps… »), aucune photo, aucune barre.
+const ouvrir = async (pg, onglet, ms = 6000) => { await pg.goto(`http://localhost:${PORT}/?tab=${onglet}`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(ms); };
 // (31 oct., navigation par tâche) Les « sections » de Vinted sont devenues des
 // TÂCHES : Ventes et Annonces sont des onglets de la navigation (barre du bas,
 // colonne), filtrés sur « Vinted » ; les achats Vinted s'ouvrent par la porte
@@ -364,12 +368,26 @@ const allerSection = async (pg, id) => {
     await pg.waitForSelector('[data-achats-onglet], [data-tache="achats"]', { timeout: 8000 });
     return;
   }
-  await pg.locator(`.vrm-mobile-nav [data-nav-entree="${id}"]:visible, .vrm-sidebar [data-nav-entree="${id}"]:visible`).first().click({ timeout: 8000 });
-  // Un seul site lu (Vinted) ⇒ pas de rangée de filtres : l'écran est déjà celui de Vinted.
-  await pg.waitForSelector(`[data-tache="${id}"]`, { timeout: 8000 });
+  // (30 nov.) La navigation est celle de « VRM natif » (barre d'onglets `[data-n-onglets]`, colonne `[data-n-laterale]`) ;
+  // une entrée y porte `data-n-onglet` (onglets) ou `data-nav-entree` (colonne, menu).
+  // Annonces est l'onglet du groupe « paires » ; s'il ouvre un menu, l'entrée y est prise.
+  const cles = id === 'annonces' ? [id, 'paires'] : [id];
+  const entree = cles.map((c) => `:is(.vrm-mobile-nav, .vrm-sidebar, [data-n-onglets], [data-n-laterale]) :is([data-nav-entree="${c}"], [data-n-onglet="${c}"]):visible`).join(', ');
+  await pg.locator(entree).first().click({ timeout: 8000 });
+  if (!(await pg.waitForSelector(`[data-tache="${id}"], .vrm-main[data-ecran*="${id}"]`, { timeout: 3000 }).catch(() => null))) {
+    const menu = pg.locator(`[data-nav-entree="${id}"]:visible`);
+    if (await menu.count()) await menu.first().click({ timeout: 8000 });
+  }
+  // Un seul site lu (Vinted) ⇒ pas de rangée de filtres : l'écran est déjà celui de Vinted. (30 nov.) L'écran NATIF
+  // d'Annonces n'est plus dans une `section[data-tache]` : l'écran ouvert se lit sur `.vrm-main[data-ecran]`.
+  await pg.waitForSelector(`[data-tache="${id}"], .vrm-main[data-ecran*="${id}"]`, { timeout: 8000 });
+  // (30 nov.) Depuis le 20 nov. une tâche montre TOUS ses sites (plus de sélecteur, `rendreTache`) : les photos Vinted
+  // sont dans la liste commune. Un filtre encore présent est posé sur Vinted, sinon l'écran tel qu'il est.
   const filtre = pg.locator(`[data-filtre-site="${id}"] button[data-site="vinted"]`);
-  if (await filtre.count()) await filtre.first().click({ timeout: 8000 });
-  await pg.waitForSelector(`[data-tache="${id}"][data-tache-site="vinted"]`, { timeout: 8000 });
+  if (await filtre.count()) {
+    await filtre.first().click({ timeout: 8000 });
+    await pg.waitForSelector(`[data-tache="${id}"][data-tache-site="vinted"]`, { timeout: 8000 });
+  }
 };
 const section = async (pg, id, ms = 4000) => {
   try { await allerSection(pg, id); }
@@ -379,6 +397,9 @@ const section = async (pg, id, ms = 4000) => {
 // Amène la première photo en haut de la zone qui défile (sur téléphone, le
 // résumé du haut occupe presque tout l'écran), puis laisse le secours arriver.
 const versPhotos = async (pg, ms = 4500) => {
+  // (30 nov.) Les listes attendent leurs données (Ventes ses bordereaux) : la première photo est ATTENDUE (30 s au plus),
+  // sinon le banc mesurait les squelettes de chargement. Rien ne vient ⇒ les contrôles le disent.
+  await pg.waitForSelector('[data-photo-vinted], img[src*="images1.vinted.net"], img[src^="blob:"]', { state: 'attached', timeout: 30000 }).catch(() => {});
   await pg.evaluate(() => {
     const el = document.querySelector('[data-photo-vinted], img[src*="images1.vinted.net"]');
     const m = document.querySelector('main[data-defile]');
@@ -451,14 +472,19 @@ const motsSousIle = async (pg) => { await defiler(pg, 0); await pg.waitForTimeou
 }); };
 // Ma journée · « Dernières ventes » : les vignettes, et l'icône que l'écran met
 // À LA PLACE d'une photo qu'il a retirée de sa liste (`imgMortes`).
+// (30 nov.) Ma journée n'a plus de carrousel « Dernières ventes » : ses photos de ventes sont dans le haut de l'écran
+// (vendu hier, À envoyer). Faute de carrousel, les « cartes » sont les emplacements de photo de l'écran (vignette ou
+// pictogramme, le plus extérieur) ; une carte retirée = un emplacement resté sans image ni pictogramme.
 const carrousel = (pg) => pg.evaluate(() => {
-  const c = document.querySelector('.vrm-carrousel'); if (!c) return null;
-  const cartes = [...c.children];
+  const car = document.querySelector('.vrm-carrousel');
+  const c = car || document.querySelector('main[data-defile]'); if (!c) return null;
+  const cartes = car ? [...c.children] : [...c.querySelectorAll('.n-vignette, [data-photo-vinted], img[src*="images1.vinted.net"], img[src^="blob:"]')]
+    .filter((e, i, a) => !a.some((x, j) => j !== i && x !== e && x.contains(e)));
   const imgs = [...c.querySelectorAll('img')];
   return { cartes: cartes.length, affichees: imgs.filter((i) => i.complete && i.naturalWidth > 0).length,
     secours: imgs.filter((i) => /^blob:/.test(i.src) && i.naturalWidth > 0).length,
     composant: c.querySelectorAll('[data-photo-vinted]').length,
-    retirees: cartes.filter((b) => !b.querySelector('img,[data-photo-vinted]')).length };
+    retirees: cartes.filter((b) => !(b.matches('img,[data-photo-vinted]') || b.querySelector('img,[data-photo-vinted]'))).length };
 });
 const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
 
