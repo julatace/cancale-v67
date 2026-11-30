@@ -89,11 +89,13 @@ compte de l'onglet revérifié, captcha ⇒ arrêt) ; « fait » seulement si le
   ⇒ aucun onglet · appris de SA contre-offre à la main, jamais le prix · champ qui ne prend pas le prix · offre changée pendant
   la saisie), L1–L10 Leboncoin (idem + 450 € au lieu de 45 · statuts tranchés · jamais appris), A1–A3 l'app.
   **Code d'avant** (`git archive origin/main`, l'audit copié dedans) : **37 rouges**. `--prouve` : **15/15** mutations rouges.
-- `node scripts/bancs/lbc-interface.cjs` (VRAIS lbc-inject + lbc-relay + lbc-ecrire dans Chromium) : **57 verts**, dont
-  C1–C9 (apprise, l'ordre tapé / relu / envoyé par la page / vu, envoyé sans écran ⇒ pas vu, offre changée, autre compte,
-  double ordre, jamais appris, vérification, montant pas au-dessus). Mutations `MUT_FILTRE=^contre --prouve` : voir la PR.
-- `scripts/bancs/contre-offre-page.cjs` — la vraie app à 390 (tactile) et 1512, clair et sombre : Leboncoin et Vestiaire,
-  5.471.0 apprise / pas apprise / extension 5.467.0 ; la commande déposée, la feuille sous le plancher ; captures regardées.
+- `node scripts/bancs/lbc-interface.cjs` (VRAIS lbc-inject + lbc-relay + lbc-ecrire dans Chromium) : **58 verts**, dont
+  C1–C10 (apprise, l'ordre tapé / relu / envoyé par la page / vu, envoyé sans écran ⇒ pas vu, offre changée, autre compte,
+  double ordre, jamais appris, vérification, montant pas au-dessus, champ qui ne garde pas le montant). Sur les lbc-*.js
+  d'avant : **8 rouges**. `MUT_FILTRE=^contre --prouve` : **4/4** mutations rouges.
+- `scripts/bancs/contre-offre-page.cjs` — la vraie app à 390 (tactile) et 1512, clair et sombre : **120 verts** — Leboncoin
+  et Vestiaire, 5.471.0 apprise / pas apprise / extension 5.467.0 ; la commande déposée, la feuille sous le plancher, le suivi
+  aux mots du site ; captures regardées. `messages-lbc-offre`, `vc-accepter-offre`, `messages-accepter-offre` (--court) verts.
 - Audits relancés verts : `audit-*offre*`, `audit-accepter-offre-messages`, `audit-lbc-accepter-offre`,
   `audit-vc-accepter-offre`, `audit-vc-offres` (O5 : la contre-offre ne rejoue plus de requête), `audit-garde-prix`,
   `audit-actions-app` (M3 sur le composant commun), `audit-coherence`, `audit-extension-zip`, `audit-traduction`,
