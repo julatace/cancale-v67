@@ -91,7 +91,7 @@ export default {
   "fa.convAuto.ok": "Attiva",
   "fa.convAuto.pasEncore": "La tua estensione non sa ancora farlo.",
   "fa.convAuto.retard": "Aggiorna l’estensione per attivarlo.",
-  "fa.convAuto.absente": "Apri VRM in Chrome, con l’estensione.",
+  "fa.convAuto.absente": "Apri VRM nel browser in cui c’è la tua estensione.",
   "fa.convAuto.sansAuto": "Attiva prima l’invio automatico delle fatture.",
   "fa.convAuto.depuis": "Dal {date}.",
   "fa.conv.postee": "Link pubblicato nella conversazione il {date}",

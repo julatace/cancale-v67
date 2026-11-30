@@ -91,7 +91,7 @@ export default {
   "fa.convAuto.ok": "Einschalten",
   "fa.convAuto.pasEncore": "Deine Erweiterung kann das noch nicht.",
   "fa.convAuto.retard": "Aktualisiere deine Erweiterung, um das einzuschalten.",
-  "fa.convAuto.absente": "Öffne VRM in Chrome, mit deiner Erweiterung.",
+  "fa.convAuto.absente": "Öffne VRM im Browser, in dem deine Erweiterung ist.",
   "fa.convAuto.sansAuto": "Schalte zuerst den automatischen Rechnungsversand ein.",
   "fa.convAuto.depuis": "Seit {date}.",
   "fa.conv.postee": "Link am {date} im Chat gepostet",

@@ -91,7 +91,7 @@ export default {
   "fa.convAuto.ok": "Turn on",
   "fa.convAuto.pasEncore": "Your extension can’t do this yet.",
   "fa.convAuto.retard": "Update your extension to turn this on.",
-  "fa.convAuto.absente": "Open VRM in Chrome, with your extension.",
+  "fa.convAuto.absente": "Open VRM in the browser where your extension is.",
   "fa.convAuto.sansAuto": "First turn on automatic invoice sending.",
   "fa.convAuto.depuis": "Since {date}.",
   "fa.conv.postee": "Link posted in the conversation on {date}",
