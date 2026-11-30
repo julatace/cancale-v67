@@ -83,6 +83,26 @@ Toutes les ouvertures au chaud (`SCENARIOS=froid,chaud,onglets`, une passe chacu
 Apparitions au chaud 11 → 8 ; retours sur un onglet déjà vu 5 → 3. Les 2 flashs de « froid-annonces » sont les mêmes sur main ;
 le 3e (« onglet-achats » 5,8 s) est le défilement de 900 px que le banc fait lui-même, tombé dans la fenêtre.
 
+## 3 bis. La régression à froid de #1529 (signalée par la coordination, bissection : écran utile froid 6,96 → 10,07 s)
+
+Cause : `src/AttenteEcran.jsx` retenait l'écran vrai tant qu'une lecture de tête traînait, jusqu'à `PLAFOND_LECTURE_MS`
+(2 500 ms) de plus — deux fois (plafond d'ouverture + plafond de peinture) —, et derrière une copie tant qu'une photo du premier
+écran était en route (jusqu'à 6 s). Remède : `PLAFOND_LECTURE_MS` 2 500 → **600 ms** (une lecture qui arrive vraiment tout de
+suite est attendue, une lecture lente ne retient plus rien) ; les photos ne retiennent l'écran vrai que derrière une copie et
+**900 ms au plus** (`PLAFOND_PHOTOS_MS` ; une photo coupée ou en échec est « complète » et ne retient pas).
+
+`iphone-rapide ETAPES=demarrage`, 6 passes alternées, main = `origin/main` 025dd72fa :
+
+| écran utile (ms) | main | branche |
+|---|---|---|
+| **froid** | 9 870 · 10 005 · 9 802 · 9 745 · 10 469 · 10 332 (**méd. ~9,94 s**) | 7 908 · 6 786 · 7 053 · 7 588 · 7 443 · 7 285 (**méd. ~7,36 s, −2,6 s**) |
+| chaud 2 | 8 023 · 8 869 · 8 066 · 7 661 · 8 691 · 7 641 (méd. ~8,04 s) | 9 798 · 9 056 · 6 432 · 8 423 · 7 737 · 6 622 (méd. ~8,08 s, ≈) |
+
+(Au chaud, l'écran utile — l'écran vrai — ne bouge pas ; ce qui se voit, c'est la copie complète à ~1–1,7 s.) Après ce remède :
+`ecran-immobile` 2 bouges (Colis, ceux de main), CLS 0,005, Ma journée 0 bouge ; `apparition-fluide` au chaud 9 apparitions,
+retours 3, Ma journée au chaud complète à 1 032 ms ; à froid Ma journée a 5 apparitions au lieu de 2 (elle se complète en place
+au lieu d'attendre 2,5 s derrière le logo) — le prix des 2,6 s gagnées ; flashs 2 (froid-annonces, les mêmes que main).
+
 ## 4. Preuves
 
 | contrôle | résultat |
