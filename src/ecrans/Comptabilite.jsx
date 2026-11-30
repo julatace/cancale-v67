@@ -4265,7 +4265,7 @@ function RaisonBordereauxGrises({ ventes, sansNombre = false, seulement = null }
   const montre = !!(r && r.code !== 'verif');
   // Ce bandeau DIT la raison de l'extension sur cet écran : la phrase des photos
   // ne la répète pas (§7, `useVoixExt`).
-  useVoixExt(montre ? r.code : null);
+  const voixRef = useVoixExt(montre ? r.code : null);   // (30 nov.) la voix ne compte que bandeau VISIBLE
   if (n && !r && relaisVivant()) return seulement === 'grise' ? null : <LigneRelais quoi={`${n} bordereau${n > 1 ? 'x' : ''} à générer :`}/>;
   if (!montre || seulement === 'relais') return null;
   // ⚠️ LA RAISON D'UN BOUTON GRISÉ RESTE VISIBLE (16 octobre). Le compactage
@@ -4277,7 +4277,7 @@ function RaisonBordereauxGrises({ ventes, sansNombre = false, seulement = null }
   //    caché, la raison dite UNE fois. Seul le repli (« sur Vinted ») reste
   //    dans le dépliant : c'est de l'aide, pas l'état.
   return (
-    <div data-raison-bord={r.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
+    <div ref={voixRef} data-raison-bord={r.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
       border: `1px solid ${C.border}`, borderLeft: `3px solid ${C.warn}`, borderRadius: 12, padding: '9px 12px', marginBottom: 10, lineHeight: 1.45 }}>
       <Icon name="doc" size={15} style={{ color: C.warn, flexShrink: 0, marginTop: 2 }}/>
       <span style={{ minWidth: 0 }}>

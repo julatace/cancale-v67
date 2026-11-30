@@ -208,11 +208,11 @@ function RaisonPublication({ n, place }) {
   const sansSouris = useSansSouris();
   useExtVivante();
   const r = raisonExtGlobale(sansSouris, { cap: place === 'lbc' ? 'publication' : 'publication-ebay', role: 'publie tes annonces' });
-  useVoixExt(r && n ? r.code : null);
+  const voixRef = useVoixExt(r && n ? r.code : null);   // (30 nov.) la voix ne compte que bandeau VISIBLE
   if (!r && n && place === 'lbc' && relaisVivant()) return <LigneRelais quoi="Publier sur Leboncoin :"/>;
   if (!r || !n) return null;
   return (
-    <div data-raison-publier={r.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
+    <div ref={voixRef} data-raison-publier={r.code} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: C.text, background: C.card,
       border: `1px solid ${C.border}`, borderLeft: `3px solid ${C.warn}`, borderRadius: 12, padding: '9px 12px', marginBottom: 10, lineHeight: 1.45 }}>
       <span><b>Publier sur {place === 'lbc' ? 'Leboncoin' : 'eBay'}</b> — {r.texte}</span>
     </div>
