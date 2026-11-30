@@ -11,7 +11,7 @@ import React from 'react';
 import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, ListeOrdonnee, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
-  produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes } from '../enAttente.js';
+  produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes, liaisonsParMarque } from '../enAttente.js';
 import { originesReprise, annoncesAReprendre, fichesDeReprise, annoncesEnDouble } from './reprise.js';
 import { useComptesBloques } from '../compteBloqueEtat.js';   // (29 nov., en-attente-3) les comptes bloqués PROUVÉS (src/compteBloque.js)
 import { LogoSite } from '../natif/LogoSite.jsx';   // (29 nov., en-attente-2) le logo de chaque site sur la fiche
@@ -49,11 +49,50 @@ function lireEtat(load) {
   for (const [id, e] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero && origines[id] !== cle(e.numero)) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
   for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente && !reconnues[cle(e.numero)]) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'vente' }; }
   for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cle(n));
-  for (const f of Object.values(neuves)) if (f && f.lienLbc && f.lienLbc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: 'lien', at: f.lienLbc.at, ou: 'leboncoin' };
+  for (const f of Object.values(neuves)) if (f && f.lienLbc && f.lienLbc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: f.lienLbc.par === 'marque' ? 'marque' : 'lien', at: f.lienLbc.at, ou: 'leboncoin' };
   // (29 nov., en-attente-2) Vestiaire : le lien du produit collé (`vrm_vc_liens`, la carte de src/lienVestiaire.js).
   for (const e of Object.values(load('vrm_vc_liens', {}) || {})) if (e && e.numero) portes.add(cle(e.numero));
-  for (const f of Object.values(neuves)) if (f && f.lienVc && f.lienVc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: 'lien', at: f.lienVc.at, ou: 'vestiaire' };
+  for (const f of Object.values(neuves)) if (f && f.lienVc && f.lienVc.at && !reconnues[cle(f.numero)]) reconnues[cle(f.numero)] = { par: f.lienVc.par === 'marque' ? 'marque' : 'lien', at: f.lienVc.at, ou: 'vestiaire' };
   return { neuves, portes, portesVinted, reconnues, cle };
+}
+
+// Relier une fiche à SON annonce Leboncoin / Vestiaire (le lien collé, la proposition touchée, ou la MARQUE lue par
+// l'extension — `par`). Les mêmes cartes et les mêmes refus pour les trois chemins. Rend { ok, msg } (msg : clé tr déjà rendue).
+export function relierLbcFiche(M, f, adId, cle, par = 'lien') {
+  const liens = M.load('vrm_lbc_liens', {}) || {};
+  if (liens[adId] && cle(liens[adId]) !== cle(f.numero)) return { ok: false, msg: tr('ea.lienDejaPris', { n: liens[adId] }) };
+  M.save('vrm_lbc_liens', { ...liens, [adId]: String(f.numero) }); M.emettreClesRelues(['vrm_lbc_liens']);
+  M.modifierArticleEnAttente(f.id, { lienLbc: { adId, at: new Date().toISOString(), ...(par === 'marque' ? { par } : {}) }, posteAt: f.posteAt || new Date().toISOString() });
+  return { ok: true, msg: tr('ea.lienLbc') };
+}
+export function relierVcFiche(M, f, productId, cle, par = 'lien') {
+  const liens = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
+  const x = lienVcEnAttente({ liens, numerosVc: M.vcCarte ? M.vcCarte('vrm_vc_numeros') : (M.load('vrm_vc_numeros', {}) || {}), productId, numero: f.numero, ficheId: f.id, cle });
+  if (x.refus) return { ok: false, msg: x.refus === 'deja-relie' ? tr('ea.lienDejaPris', { n: x.numero }) : x.refus === 'numero-ailleurs' ? tr('ea.lienVcNumeroAilleurs', { n: f.numero }) : tr('ea.lienIllisible') };
+  if (!x.deja) { if (M.vcPoser) M.vcPoser('vrm_vc_liens', x.liens); else M.save('vrm_vc_liens', x.liens); M.emettreClesRelues(['vrm_vc_liens']); }
+  M.modifierArticleEnAttente(f.id, { lienVc: { productId, at: new Date().toISOString(), ...(par === 'marque' ? { par } : {}) }, posteAt: f.posteAt || new Date().toISOString() });
+  return { ok: true, msg: tr('ea.lienVc') };
+}
+// (30 nov., marque-lue) Les MARQUES lues par l'extension sur SES annonces Leboncoin / Vestiaire relient seules (une identité,
+// `liaisonsParMarque`). Rend le nombre de liaisons posées.
+export async function relierParMarques(M, { lu = null } = {}) {
+  const etat = lireEtat(M.load);
+  const fiches = fichesOuvertes(etat.neuves).filter((f) => f.marquees && (!(f.lienLbc && f.lienLbc.adId) || !(f.lienVc && f.lienVc.productId)));
+  if (!fiches.length) return 0;
+  let sites = lu;
+  if (!sites) { try { sites = await (await import('./sites.js')).lireSitesArticle(M); } catch (_) { sites = null; } }
+  if (!sites || !sites.marques) return 0;
+  const vc = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
+  const liaisons = liaisonsParMarque({ fiches, marquesSites: sites.marques, cle: etat.cle,
+    relies: { leboncoin: M.load('vrm_lbc_liens', {}) || {}, vestiaire: vc || {} },
+    presentes: { leboncoin: sites.leboncoin ? sites.leboncoin.ids : null, vestiaire: sites.vestiaire ? sites.vestiaire.ids : null } });
+  let n = 0;
+  for (const x of liaisons) {
+    const f = (M.load(CLE_FICHES, {}) || {})[x.fiche.id] || x.fiche;
+    const r = x.site === 'leboncoin' ? relierLbcFiche(M, f, x.id, etat.cle, 'marque') : relierVcFiche(M, f, x.id, etat.cle, 'marque');
+    if (r.ok) n++;
+  }
+  return n;
 }
 
 // `deps` : ce que l'app fournit (load, save, emettreClesRelues, cleNum, STUDIO_BASE, creerArticleEnAttente,
@@ -65,6 +104,8 @@ export default function DossierEnAttente({ deps = null }) {
   const [aConf, setAConf] = React.useState(lireAConfirmer());
   const cbTete = (deps && deps.useComptesBloques ? deps.useComptesBloques : useComptesBloques)();   // (en-attente-3) un compte bloqué se dit sur la rangée
   React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // (30 nov., marque-lue) Une marque LUE sur SES annonces Leboncoin / Vestiaire relie seule (une fois par ouverture d'Annonces).
+  React.useEffect(() => { if (!M) return undefined; let vivant = true; relierParMarques(M).then((n) => { if (vivant && n) maj(); }, () => {}); return () => { vivant = false; }; }, [M]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const off = ecouterAConfirmer((e) => setAConf(e));
     const f = (e) => { const k = e && e.detail && e.detail.k; if (!k || k === CLE_FICHES || k === CLE_REPONSES || k === 'vinted_annonce_numeros' || k === 'vinted_sale_overrides' || k === 'vrm_lbc_liens' || k === 'vrm_vc_liens') maj(); };
@@ -290,22 +331,32 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
   );
 }
 
-// ── NOUVEL ARTICLE ────────────────────────────────────────────────────────────────────────────────────────────────
-function Creer({ M, ouverte, onFermer, onCree }) {
+// ── NOUVEL ARTICLE — « PRÉPARER MES PHOTOS » ──────────────────────────────────────────────────────────────────────
+// (30 nov., marque-lue — Julien : « un onglet où je prépare mes photos […] je les mets dans un dossier à part à chaque fois et ça
+// attribue à chaque fois un numéro ; ça modifie la photo pour que ça puisse reconnaître sur Vinted et sur toutes les plateformes ») :
+// deux gestes au même niveau, « Prendre une photo » (l'appareil, plusieurs prises d'affilée s'ajoutent au même dossier) et
+// « Choisir dans mes photos » (plusieurs d'un coup) ; « Réserver le N° » (`prochainLibre`, jamais un trou, jamais réattribué) ;
+// `global` (le « + » de la barre, le Menu) : le N° réservé reste affiché, « Article suivant » ouvre un dossier neuf (nouveau N°).
+// « Marquer mes photos » est ALLUMÉ tant qu'il ne l'a pas éteint (sa demande : la photo modifiée pour être reconnue).
+export const marquerActif = (M) => { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
+export function Creer({ M, ouverte, onFermer, onCree, global = false }) {
   const [photos, setPhotos] = React.useState([]);   // [{ cle, img, empreinte }]
   const [v, setV] = React.useState({ titre: '', marque: '', prixAchat: '', prix: '', description: '' });
   // (29 nov., en-attente-2) « Où le publier ? » : un compte Vinted, ou Leboncoin / Vestiaire / eBay — rien = pas encore choisi.
   // La proposition « C'est celle-ci ? » ne regarde alors que CE compte / CE site (src/enAttente.js `candidatsEnAttente`).
   const [ou, setOu] = React.useState({ site: '', compte: '' });
-
+  const [fait, setFait] = React.useState(null);      // (global) l'article réservé : { numero, fiche, photosOk }
   const [lecture, setLecture] = React.useState(false);
   const [raison, setRaison] = React.useState('');
-  const marquer = !!((M.load(CLE_MARQUER, null) || {}).actif);
+  const [sortie, setSortie] = React.useState('');
+  const marquer = marquerActif(M);
   const refFichier = React.useRef(null);
-  React.useEffect(() => { if (!ouverte) { setPhotos([]); setV({ titre: '', marque: '', prixAchat: '', prix: '', description: '' }); setRaison(''); setOu({ site: '', compte: '' }); } }, [ouverte]);
+  const refPrise = React.useRef(null);
+  const vider = () => { setPhotos([]); setV({ titre: '', marque: '', prixAchat: '', prix: '', description: '' }); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie(''); };
+  React.useEffect(() => { if (!ouverte) vider(); }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
   const choisir = async (e) => {
-    const fichiers = [...((e.target && e.target.files) || [])].filter((f) => /^image\//.test(f.type || '')).slice(0, 12 - photos.length);
+    const fichiers = [...((e.target && e.target.files) || [])].filter((f) => /^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')).slice(0, 12 - photos.length);
     e.target.value = '';
     if (!fichiers.length) return;
     setLecture(true);
@@ -320,20 +371,47 @@ function Creer({ M, ouverte, onFermer, onCree }) {
     const r = await M.creerArticleEnAttente({ ...v, site: ou.site, compte: ou.compte, photos: imgs, empreintes: photos.map((p) => p.empreinte).filter(Boolean),
       photosDe: marquer ? async (f) => (await import('./photos.js')).marquerPhotos(imgs, { numero: f.numero }) : null });
     if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setRaison(t); return t; }
-    onCree(r.fiche);
+    if (global) { setFait({ numero: r.numero, fiche: r.fiche, photosOk: !!r.photosOk }); try { window.dispatchEvent(new Event('vrm:en-attente')); } catch (_) {} }
+    else onCree(r.fiche);
     return r.photosOk ? tr('ea.cree', { n: r.numero }) : tr('ea.creeSansPhotos', { n: r.numero });
   };
+  const enregistrer = async () => {
+    const f = fait && fait.fiche; if (!f) return '';
+    let imgs = null; try { const { lireStudio } = await import('../studioPhoto.js'); const st = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
+    if (imgs == null) { setSortie(tr('ea.photosPasLues')); return ''; }
+    if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
+    const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
+    setSortie(x === 'partage' || x === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : x === 'annule' ? '' : tr('ea.photosPasSorties')); return '';
+  };
   const basculerMarque = (actif) => { M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); setV((o) => ({ ...o })); };
+  if (fait) {
+    return (
+      <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.prep.titre')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero) }}
+        pied={<Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={vider} attrs={{ 'data-ea-suivant': '' }}>{tr('ea.prep.suivant')}</Bouton>}>
+        <EnteteArticle photo={photos[0] ? <img src={photos[0].img} alt=""/> : null} plaque={<Plaque numero={fait.numero} grand/>} titre={v.titre || tr('ea.sansTitre')}
+          etat={tr('ea.geste.carton')} ton="ambre" className="ea-tete" attrs={{ 'data-ea-numero': fait.numero }}/>
+        <Groupe>
+          <Actions elements={[{ cle: 'photos', icone: <Glyphe nom="save" taille={18}/>, libelle: tr('ea.act.photos'), onClick: enregistrer, attrs: { 'data-ea-enregistrer': '' } }]}/>
+          {sortie ? <p className="ea-raison" role="status" data-ea-sortie="">{sortie}</p> : null}
+          <Pourquoi>{[fait.photosOk ? (fait.fiche && fait.fiche.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos')) : tr('ea.creeSansPhotos', { n: fait.numero }), tr('ea.prep.pied')].join(' ')}</Pourquoi>
+        </Groupe>
+      </Feuille>
+    );
+  }
   return (
-    <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '' }}
+    <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined }}
       pied={<Bouton variante="plein" large onClick={reserver} attrs={{ 'data-ea-reserver': '' }}>{tr('ea.reserver')}</Bouton>}>
       <Groupe titre={tr('ea.photos')} pied={photos.length ? tr('ea.photosPiedCourt') : ''} attrs={{ 'data-ea-photos': String(photos.length) }}>
         {photos.length ? <ListeOrdonnee mode="montrees" elements={photos.map((p, i) => ({ cle: p.cle, nom: tr('ea.photoN', { n: i + 1 }), apercu: <img src={p.img} alt="" className="ea-apercu"/> }))}
           onBasculer={(cle) => setPhotos((o) => o.filter((p) => p.cle !== cle))}
           onDeplacer={(de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); return l; })}
           libelles={{ retirer: (n) => tr('ea.photoRetirer', { n }), deplacer: (n) => tr('ea.photoDeplacer', { n }) }}/> : null}
-        <Rangee icone={<Glyphe nom={photos.length ? 'plus' : 'camera'} taille={22}/>} titre={lecture ? tr('ea.photosLecture') : photos.length ? tr('ea.photosAjouter') : tr('ea.photosChoisir')}
-          sousTitre={photos.length ? '' : tr('ea.photosChoisirSous')} valeur={photos.length ? `${photos.length}/12` : null} fin="chevron" onClick={() => refFichier.current && refFichier.current.click()} attrs={{ 'data-ea-choisir': '' }}/>
+        <Actions elements={[
+          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: () => { if (refPrise.current) refPrise.current.click(); return ''; }, attrs: { 'data-ea-prendre': '', disabled: lecture || photos.length >= 12 || undefined } },
+          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '', disabled: lecture || photos.length >= 12 || undefined } },
+        ]}/>
+        <p className="ea-compte" data-ea-compte-photos="">{lecture ? tr('ea.photosLecture') : photos.length ? tr('ea.prep.nPhotos', { n: photos.length }) : tr('ea.photosChoisirSous')}</p>
+        <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
         <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
       </Groupe>
       <Groupe titre={tr('ea.article')} className="ea-champs">
@@ -374,7 +452,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   React.useEffect(() => { setLienOuvert(false); setLien(''); setDit(''); setEbayConf(false); setPrix(f && f.prix != null ? String(f.prix).replace('.', ',') : '');
     if (f && window.__vrmLienPartage) { setLien(window.__vrmLienPartage); setLienOuvert(true); window.__vrmLienPartage = null; } }, [f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!f) return undefined; let vivant = true; setSites(undefined);
-    import('./sites.js').then((m) => m.lireSitesArticle(M)).then((x) => { if (vivant) setSites(x || null); }, () => { if (vivant) setSites(null); });
+    import('./sites.js').then((m) => m.lireSitesArticle(M)).then(async (x) => { if (!vivant) return; if (x && await relierParMarques(M, { lu: x })) maj(); if (vivant) setSites(x || null); }, () => { if (vivant) setSites(null); });
     return () => { vivant = false; }; }, [f && f.id, tic]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!f) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;
   const k = etat.cle(f.numero);
@@ -389,21 +467,9 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };
   // Le lien Leboncoin : l'identité de l'annonce (`vrm_lbc_liens`, la carte de la liaison).
-  const relierLbc = (adId) => {
-    const liens = M.load('vrm_lbc_liens', {}) || {};
-    if (liens[adId] && etat.cle(liens[adId]) !== k) return tr('ea.lienDejaPris', { n: liens[adId] });
-    M.save('vrm_lbc_liens', { ...liens, [adId]: String(f.numero) }); M.emettreClesRelues(['vrm_lbc_liens']);
-    modifier({ lienLbc: { adId, at: new Date().toISOString() }, posteAt: f.posteAt || new Date().toISOString() }); setLienOuvert(false); return tr('ea.lienLbc');
-  };
-  // (29 nov., en-attente-2) Le lien Vestiaire : `vrm_vc_liens[productId]` (src/lienVestiaire.js) — l'identité lue par
-  // `numeroVcIdentite` ; un N° que VRM avait donné à ce produit reste servi (`de`, à barrer sur le carton).
-  const relierVc = (productId) => {
-    const liens = M.vcCarte ? M.vcCarte('vrm_vc_liens') : (M.load('vrm_vc_liens', {}) || {});
-    const x = lienVcEnAttente({ liens, numerosVc: M.vcCarte ? M.vcCarte('vrm_vc_numeros') : (M.load('vrm_vc_numeros', {}) || {}), productId, numero: f.numero, ficheId: f.id, cle: etat.cle });
-    if (x.refus) return x.refus === 'deja-relie' ? tr('ea.lienDejaPris', { n: x.numero }) : x.refus === 'numero-ailleurs' ? tr('ea.lienVcNumeroAilleurs', { n: f.numero }) : tr('ea.lienIllisible');
-    if (!x.deja) { if (M.vcPoser) M.vcPoser('vrm_vc_liens', x.liens); else M.save('vrm_vc_liens', x.liens); M.emettreClesRelues(['vrm_vc_liens']); }
-    modifier({ lienVc: { productId, at: new Date().toISOString() }, posteAt: f.posteAt || new Date().toISOString() }); setLienOuvert(false); return tr('ea.lienVc');
-  };
+  // Le lien Leboncoin / Vestiaire : l'identité de l'annonce (`vrm_lbc_liens`, `vrm_vc_liens` — src/lienVestiaire.js).
+  const relierLbc = (adId) => { const x = relierLbcFiche(M, f, adId, etat.cle); if (x.ok) { maj(); setLienOuvert(false); } return x.msg; };
+  const relierVc = (productId) => { const x = relierVcFiche(M, f, productId, etat.cle); if (x.ok) { maj(); setLienOuvert(false); } return x.msg; };
   const appliquerLien = (texteLien) => {
     const id = itemIdDuLien(texteLien);
     if (id) { modifier({ lien: { itemId: id, at: new Date().toISOString() }, posteAt: f.posteAt || new Date().toISOString() }); setLienOuvert(false); return tr('ea.lienVinted'); }

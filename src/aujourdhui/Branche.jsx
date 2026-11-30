@@ -8,7 +8,8 @@ import Aujourdhui from '../natif/ecrans/Aujourdhui.jsx';
 import EnDirect from '../extension/EnDirect.jsx';
 import TeteDroite from './TeteDroite.jsx';   // (22 nov. soir) la droite de l'en-tête à l'ordinateur
 import LigneOrdinateur from '../aDistance/LigneOrdinateur.jsx';   // (22 nov., ext. 5.436) « Ton ordinateur · allumé · N comptes » ⇒ Mes comptes   // (21 nov., ext. 5.428) « En direct »
-import LigneLectureAncienne from './LigneLectureAncienne.jsx';   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
+import LigneLectureAncienne from './LigneLectureAncienne.jsx';
+import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
 import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
 import { useCartes } from './cartes.js';
@@ -147,9 +148,12 @@ export default function AujourdhuiBranche({ calculer = null, alerte = null, vent
   const maintenant = Date.now();
   const capte = L.capte === undefined || !outils ? undefined : L.capte ? lu(() => Mo.capteDuJour(Mo.fusionner(L.capte), maintenant)) : null;
   const vrm = L.journal === undefined || !outils ? undefined : lu(() => Mo.vrmDuJour(L.journal, maintenant));
-  return <Aujourdhui {...reste} {...plus} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={<LigneOrdinateur onNav={reste.onNav} Icon={reste.Icon}/>} ligneLecture={<LigneLectureAncienne Icon={reste.Icon}/>} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
+  // (30 nov., décision de Julien « ok fais tout ») L'ordinateur et la lecture ancienne vont dans la feuille « N choses à régler »
+  // (src/aujourdhui/AlertesGroupees.jsx) : plus une ligne qui paraît puis disparaît au-dessus des cartes.
+  return <><AlerteGroupee cle="ordinateur"><LigneOrdinateur onNav={reste.onNav} Icon={reste.Icon}/></AlerteGroupee><AlerteGroupee cle="lecture-ancienne"><LigneLectureAncienne Icon={reste.Icon}/></AlerteGroupee>
+    <Aujourdhui {...reste} {...plus} teteDroite={reste.Icon ? <TeteDroite Icon={reste.Icon}/> : null} enDirect={<EnDirect lieu="journee"/>} ligneOrdi={null} ligneLecture={null} alerte={a} ventes={v} capte={capte} vrm={vrm} cartes={cartes}
     onDorment={outils && outils.vue ? () => { outils.vue('dorment'); if (reste.onNav) reste.onNav('cat_annonces'); } : null}
     aRepublier={(() => { const r = outils && outils.uid ? rangeeAujourdhui(lirePriorite(outils.uid())) : null;
       return r && outils.vue ? { ...r, ouvrir: () => { outils.vue('arepublier'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'arepublier' })); } catch (_) {} if (reste.onNav) reste.onNav('cat_annonces'); } } : null; })()}
-    onAVenir={outils && outils.aVenir ? () => outils.aVenir() : null}/>;
+    onAVenir={outils && outils.aVenir ? () => outils.aVenir() : null}/></>;
 }

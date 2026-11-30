@@ -30,9 +30,17 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (30 nov., ext. 5.469.0 `aussifile`) docs/passation/2026-11-30-publier-achat-prixmini.md : avant de publier (achat, prix mini), « Autres sites » en file.
+  // (30 nov., ext. 5.471.0 `aussifile`) docs/passation/2026-11-30-publier-achat-prixmini.md : avant de publier (achat, prix mini), « Autres sites » en file.
   { id: 'avant-publier-achat-mini', date: '2026-11-30', titre: 'Avant de publier : achat et prix mini', phrase: 'Relie l’achat, dis le prix le plus bas accepté.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'publier-aussi-file', date: '2026-11-30', titre: 'Leboncoin et Vestiaire, mis en file', phrase: 'L’extension publie dès que tu ouvres le site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (28-30 nov., ext. 5.470.0 `serveur`, « Mode ordinateur allumé ») docs/passation/2026-11-28-ordinateur-serveur.md
+  { id: 'ordinateur-serveur', date: '2026-11-30', titre: 'Ordinateur allumé : chaque message, tout de suite', phrase: 'Sa vraie question et le compte, en quelques minutes.', tab: 'serveur', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.469.0 `marquelue`) docs/passation/2026-11-29-en-attente.md (PR 4) : le « + » de la barre ouvre « Préparer mes photos » ; l'extension lit la marque invisible.
+  { id: 'preparer-photos', date: '2026-11-30', titre: 'Le « + » : préparer mes photos', phrase: 'Un N° par dossier, photos marquées et reconnues partout.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (30 nov., apparition fluide) docs/passation/2026-11-30-apparition-fluide.md : photos gardées, entrées en un fondu court, onglets qui reviennent tels quels ; alertes d'Aujourd'hui en une ligne (décision de Julien).
+  { id: 'apparition-fluide', date: '2026-11-30', titre: 'Écrans plus calmes, alertes en une ligne', phrase: 'Photos gardées, blocs ensemble ; les alertes d’Aujourd’hui dans « À régler ».', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.468.0 `verroupartage`) docs/passation/2026-11-30-ordi-tous-comptes.md : un ordinateur, un profil Chrome par compte — un seul compte agit seul à la fois.
+  { id: 'verrou-partage', date: '2026-11-30', titre: 'Plusieurs profils : un compte agit à la fois', phrase: 'Extension 5.468.0 : les profils Chrome d’un même VRM se relaient.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
   { id: 'vc-accepter-offre', date: '2026-11-30', titre: 'Vestiaire : accepter une offre d’un toucher', phrase: 'L’extension touche « Accepter » sur Vestiaire et le vérifie.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
   // (30 nov., lot emails-design) docs/passation/2026-11-30-emails-design.md : E-mails et « Depuis ta dernière visite » refaits.

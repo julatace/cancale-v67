@@ -1,4 +1,4 @@
-// ── LA FILE « PUBLIER AUSSI » CÔTÉ APP (28 nov. ; branchée sur « En attente » le 30 nov., ext. 5.469.0 `aussifile`) ──────
+// ── LA FILE « PUBLIER AUSSI » CÔTÉ APP (28 nov. ; branchée sur « En attente » le 30 nov., ext. 5.471.0 `aussifile`) ──────
 // La règle est src/enAttente/fileAussi.js (bloc recopié dans l'extension). Ici : la LECTURE de la ligne dédiée
 // `vrm_aussi_file` (projetée : `data->jobs`, jamais `select=data`, cloisonnée par `owner`) et SON « Mettre en file »
 // (comparer-et-échanger : une lecture ratée n'écrit rien ; une tâche active pour ce site et ce N° ⇒ refus, jamais deux).

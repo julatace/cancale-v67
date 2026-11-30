@@ -13,7 +13,9 @@
 //    rendent chère (bissection) · `PROFIL_CASE=<préfixe>` : profil du coche · `COMMITS=1` : les validations de l'ouverture ·
 //    `LECTURES=3` : toutes les lectures datées · (30 nov.) `COMMITS_FILTRE=Comptabilite` : les états de CE composant · `INVAL=2` : toutes les invalidations · `SELECTEURS_PAR=1` : un relevé par geste.
 //    (29 nov., vitesse-4) `XP_HAS_ECRANS=messages,argent` : `XP_HAS` sur ces écrans (ouverts par `vrm:aller`) après l'ouverture.
-//    (30 nov., vitesse-5) `RENDUS=1` : les rendus de chaque composant pendant l'ouverture (build lisible : `VRM_SANS_NOMS=1`).
+//    (30 nov., vitesse-5) `RENDUS=1` : les rendus de chaque composant pendant l'ouverture (build lisible : `VRM_SANS_NOMS=1`) ;
+//    (30 nov., structure-s2a) `RENDUS_TOUT=1` : tous les composants, pas seulement les 30 premiers.
+//    (30 nov., structure-s2b) `RAISONS=AppCoeur,Comptabilite` (avec `RENDUS=1`) : pourquoi chacun a rendu (props, états, « = » si pose inutile).
 //
 //  COMME UN IPHONE : Chromium, 390 × 844, densité 3, tactile, mobile, processeur ×CPU (CDP), réseau 4G réaliste pour les
 //  fichiers de l'app (CDP : 150 ms d'aller-retour, 9 Mbit/s descendant, 3 Mbit/s montant) ; la base est servie par le banc
@@ -46,6 +48,7 @@ const base = fabriquer({ volumeReel: true, qr: true, ventes: 1500, achats: 800, 
 // (api/_lib/commandes-lecture.js EXÉCUTÉE ici, loi 10), servie au même débit sur ses octets COMPRESSÉS.
 if (process.env.FORME === 'reelle') require(path.join(__dirname, '_commandes-forme.cjs')).formeReelle(base);
 const SESSION = process.env.SESSION ? { access_token: 'aaa.bbb.banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'banc@exemple.fr' } } : null;
+const routeDemarrageDuBanc = SESSION ? require(path.join(__dirname, '_route-demarrage.cjs')).routeDemarrage({ base, repondre }) : null;
 const routeCommandesDuBanc = SESSION ? require(path.join(__dirname, '_route-commandes.cjs')).routeCommandes({ base, repondre, uid: SESSION.user.id, panne: process.env.ROUTE === 'panne' ? 'base' : null }) : null;
 const DIST = path.resolve(process.argv[2] || path.join(RACINE, 'dist'));
 const PORT = +(process.argv[3] || process.env.BANC_PORT || (21000 + Math.floor(Math.random() * 9000)));
@@ -180,8 +183,8 @@ async function preparer(ctx) {
   // (30 nov., vitesse-5) `RENDUS=1` : combien de fois chaque composant s'est RENDU pendant l'ouverture (jusqu'à l'écran utile) —
   // une fibre a rendu si elle est neuve ou si ses props / son état ont changé de référence (une fibre « sautée » par React
   // garde les mêmes). Pour trouver ce qui re-rend l'écran caché à chaque arrivée de donnée. Ne s'additionne pas à COMMITS.
-  if (process.env.RENDUS && !process.env.COMMITS) await ctx.addInitScript(() => {
-    const R = window.__vrmRendus = { n: 0, par: {}, t: [] };
+  if (process.env.RENDUS && !process.env.COMMITS) await ctx.addInitScript((RAISONS) => {
+    const R = window.__vrmRendus = { n: 0, par: {}, t: [], vus: new WeakMap(), raisons: {} };
     window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, renderers: new Map(), inject() { return 1; }, onScheduleFiberRoot() {}, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {},
       onCommitFiberRoot(_id, root) {
         const J = window.__vrmIphone; if (J && J.utile != null) return;
@@ -189,11 +192,30 @@ async function preparer(ctx) {
         while (pile.length && vus < 300000) { const f = pile.pop(); vus++;
           if (f.child) pile.push(f.child); if (f.sibling) pile.push(f.sibling);
           if (typeof f.type !== 'function' && !(f.type && typeof f.type.type === 'function')) continue;
-          const a = f.alternate; if (a && a.memoizedProps === f.memoizedProps && a.memoizedState === f.memoizedState) continue;
-          const t = typeof f.type === 'function' ? f.type : f.type.type; const k = t.displayName || t.name || '?'; ici[k] = 1; R.par[k] = (R.par[k] || 0) + 1; }
+          // (30 nov., structure-s2a) Une fibre que React n'a PAS reprise (un parent mémorisé qui a sauté : `React.memo`) reste
+          // partagée d'une validation à l'autre, et son `alternate` est une version plus ancienne : comparée à lui, elle était
+          // comptée « rendue » à chaque validation. On compare à ce que le banc a VU de cette fibre (elle et son alternate).
+          const a = f.alternate; const vu = R.vus.get(f) || (a && R.vus.get(a));
+          if (vu ? (vu.p === f.memoizedProps && vu.s === f.memoizedState) : (a && a.memoizedProps === f.memoizedProps && a.memoizedState === f.memoizedState)) continue;
+          const rec = { p: f.memoizedProps, s: f.memoizedState }; R.vus.set(f, rec); if (a) R.vus.set(a, rec);
+          const t = typeof f.type === 'function' ? f.type : f.type.type; const k = t.displayName || t.name || '?'; ici[k] = 1; R.par[k] = (R.par[k] || 0) + 1;
+          // (30 nov., structure-s2b) `RAISONS=AppCoeur,Comptabilite` : POURQUOI ce composant a rendu — neuf, props changées
+          // (clés, par référence), états changés (n° de crochet ; « = » quand le contenu est le même : une pose inutile).
+          if (RAISONS && RAISONS.includes(k)) {
+            const ant = vu || (a ? { p: a.memoizedProps, s: a.memoizedState } : null); const rs = [];
+            const egal = (x, y) => { try { return JSON.stringify(x) === JSON.stringify(y); } catch (_) { return false; } };
+            if (!ant) rs.push('neuf');
+            else {
+              if (ant.p !== f.memoizedProps) { const ks = new Set([...Object.keys(ant.p || {}), ...Object.keys(f.memoizedProps || {})]); const ch = [...ks].filter((x) => (ant.p || {})[x] !== (f.memoizedProps || {})[x]); rs.push('props:' + (ch.length ? ch.join(',') : '(même contenu)')); }
+              let h = f.memoizedState, h0 = ant.s, i = 0;
+              while (h && h0 && i < 3000) { if (h.queue && h.memoizedState !== h0.memoizedState) rs.push('#' + i + (egal(h.memoizedState, h0.memoizedState) ? '=' : '')); h = h.next; h0 = h0.next; i++; }
+              if (rs.length === 0) rs.push('?contexte');
+            }
+            (R.raisons[k] = R.raisons[k] || []).push(Math.round(performance.now()) + ' ' + rs.join(' '));
+          } }
         if (R.t.length < 120) R.t.push(Math.round(performance.now()) + ':' + ['AppCoeur', 'Comptabilite', 'SectionJournee'].filter((k) => ici[k]).join('+'));
       } };
-  });
+  }, String(process.env.RAISONS || '').split(',').filter(Boolean));
   // (22 nov.) `ECRITURES=1` : les sauvegardes (`vrm:save`, par clé) pendant chaque geste — pour trouver une boucle d'écriture.
   if (process.env.ECRITURES) await ctx.addInitScript(() => { window.__vrmEcrits = {}; window.addEventListener('vrm:save', (e) => { const k = (e && e.detail && e.detail.k) || '?'; window.__vrmEcrits[k] = (window.__vrmEcrits[k] || 0) + 1; }); });
   // Photos de Vinted : coupées (le banc ne joint rien) ; l'app montre son pictogramme.
@@ -226,6 +248,19 @@ async function preparer(ctx) {
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) }); });
   if (SESSION) {
     await ctx.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(/\/auth\/v1\/user/.test(r.request().url()) ? { id: SESSION.user.id, email: SESSION.user.email, aud: 'authenticated', role: 'authenticated', email_confirmed_at: '2026-01-01T00:00:00Z', identities: [], app_metadata: { provider: 'email' }, user_metadata: {} } : /factors|aal/.test(r.request().url()) ? { currentLevel: 'aal1', nextLevel: 'aal1', all: [], totp: [] } : { access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+    // (30 nov., S4) La VRAIE lecture groupée du démarrage (api/_lib/demarrage.js EXÉCUTÉE ici, loi 10) : la route lit la
+    // base du banc au nom de la session (toutes les lignes du banc sont à ce vendeur) ; servie au débit du banc sur ses
+    // octets compressés (gzip, comme le CDN). `DEMARRAGE=panne` : la route répond 503 (le navigateur relit comme avant).
+    await ctx.route('**/api/compte?mode=demarrage*', async (route) => {
+      const rq = route.request(); const h = await rq.allHeaders();
+      const debut = Date.now() - T_NAV;
+      if (process.env.DEMARRAGE === 'panne') { await attendre(RTT); LECTURES.push({ u: 'ROUTE demarrage (panne)', o: 0, d: debut, f: Date.now() - T_NAV }); return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' }); }
+      const rep = await routeDemarrageDuBanc(rq.url(), { authorization: h.authorization });
+      const octets = rep.octets; const res = { statusCode: rep.status, corps: rep.corps };
+      await attendre(RTT + Math.round(octets / DEBIT * 1000));
+      LECTURES.push({ u: 'ROUTE demarrage ' + decodeURIComponent(rq.url().replace(/^.*ids=/, '')).slice(0, 110), o: octets, d: debut, f: Date.now() - T_NAV });
+      return route.fulfill({ status: res.statusCode, contentType: 'application/json', body: res.corps });
+    });
     // La VRAIE route des commandes (enregistrée après `**/api/**` : Playwright prend la dernière d'abord).
     await ctx.route('**/api/compte?mode=commandes-lire*', async (route) => {
       const rq = route.request(); const h = await rq.allHeaders();
@@ -270,6 +305,25 @@ function agreger(profil) {
   return { propre: top(propre, 80), inclusif: top(inclusif, 200) };
 }
 
+// Les lignes `app_data` que porte chaque lecture (par id, toutes projections confondues).
+function parLigne(lectures) {
+  const n = {};
+  for (const x of lectures) {
+    const u = String(x.plein || x.u || '');
+    if (!/^app_data\?/.test(u)) continue;
+    const q = u.split('\n')[0].slice('app_data?'.length);
+    const ids = [];
+    for (const m of q.split('&')) {
+      const i = m.indexOf('='); if (i < 0) continue;
+      if (m.slice(0, i) === 'id') { const v = m.slice(i + 1); if (v.startsWith('eq.')) ids.push(v.slice(3)); else if (/^in\.\(.*\)$/.test(v)) for (const y of v.slice(4, -1).split(',')) ids.push(y.replace(/^"|"$/g, '')); else ids.push(v); }
+      else if (m.slice(0, i) === 'or') ids.push('or:' + m.slice(i + 1, i + 60));
+    }
+    if (!ids.length) ids.push('(sans id)');
+    for (const k of new Set(ids)) n[k] = (n[k] || 0) + 1;
+  }
+  return n;
+}
+
 // ── Une ouverture : de la navigation à l'écran utile, puis au calme ──
 async function ouvrirApp(ctx, quand) {
   const pg = await ctx.newPage();
@@ -284,7 +338,7 @@ async function ouvrirApp(ctx, quand) {
   const aller = async () => { await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded', timeout: 120000 }); };
   const pretO = () => { const J = window.__vrmIphone; return J && J.utile != null && J.chiffres != null; };
   let traceO = null;
-  if (process.env.OUVERTURE_NOMS && quand === process.env.OUVERTURE_NOMS) { traceO = await tracer(pg, cdp, aller, pretO); console.log('  (trace de l\'ouverture ' + quand + ' : CPU ' + traceO.cpu + ' ms · style ' + traceO.style + ' · mise en page ' + traceO.page + ')'); }
+  if (process.env.OUVERTURE_NOMS && process.env.OUVERTURE_NOMS.split(',').includes(quand)) { traceO = await tracer(pg, cdp, aller, pretO); console.log('  (trace de l\'ouverture ' + quand + ' : CPU ' + traceO.cpu + ' ms · style ' + traceO.style + ' · mise en page ' + traceO.page + ')'); }
   else {
     await aller();
     if (profiler && process.env.PROFIL_COQUE) { await pg.waitForFunction(() => window.__vrmIphone && window.__vrmIphone.coque != null, null, { timeout: 120000, polling: 50 }).catch(() => {}); const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); }
@@ -296,13 +350,18 @@ async function ouvrirApp(ctx, quand) {
   if (process.env.XP_HAS_ECRANS && quand === 'chaud 2') for (const ec of process.env.XP_HAS_ECRANS.split(',')) { await pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: e })), ec); await attendre(8000); console.log('    XP_HAS ' + ec + ' ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300)))); }
   // (29 nov., vitesse-3) `COMMITS=1` : les validations de React de l'ouverture (jusqu'à l'écran utile) et les états qui ont changé.
   if (process.env.COMMITS) { const c = await pg.evaluate((filtre) => { const C = window.__vrmCommits || { n: 0, par: {} }; return { n: C.n, top: Object.entries(C.par).filter(([k]) => !filtre || k.startsWith(filtre)).sort((a, b) => b[1] - a[1]).slice(0, filtre ? 80 : 25).map(([k, n]) => n + ' ' + k.slice(0, 110) + (filtre ? ' ⟶ ' + ((C.ex || {})[k] || []).slice(-1).join('').slice(0, 200) : '')) }; }, process.env.COMMITS_FILTRE || '').catch(() => null); if (c) { console.log('    validations ' + quand + ' : ' + c.n); for (const x of c.top) console.log('      ' + x); } }
-  if (process.env.RENDUS) { const c = await pg.evaluate(() => { const R = window.__vrmRendus || { n: 0, par: {}, t: [] }; return { n: R.n, t: R.t, top: Object.entries(R.par).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, n]) => n + ' ' + k) }; }).catch(() => null); if (c) { console.log('    rendus ' + quand + ' : ' + c.n + ' validations · ' + c.top.join(' · ')); console.log('      ' + c.t.join(' ')); } }
+  if (process.env.RENDUS) { const c = await pg.evaluate((tout) => { const R = window.__vrmRendus || { n: 0, par: {}, t: [] }; return { n: R.n, t: R.t, top: Object.entries(R.par).sort((a, b) => b[1] - a[1]).slice(0, tout ? 1000 : 30).map(([k, n]) => n + ' ' + k) }; }, !!process.env.RENDUS_TOUT).catch(() => null); if (c) { console.log('    rendus ' + quand + ' : ' + c.n + ' validations · ' + c.top.join(' · ')); console.log('      ' + c.t.join(' ')); }
+    if (process.env.RAISONS) { const rs = await pg.evaluate(() => (window.__vrmRendus || {}).raisons || {}).catch(() => ({})); for (const [k, l] of Object.entries(rs)) { console.log('    raisons ' + k + ' (' + l.length + ') :'); for (const x of l) console.log('      ' + x.slice(0, 400)); } } }
+  // (30 nov., structure-s2b) `SONDE=__nom` : une sonde JETABLE posée dans un build d'essai (`globalThis.__nom = { clé: { n, ms } }`)
+  // — par ex. le temps et le nombre de chaque calcul mémorisé / effet d'un composant — listée du plus cher au moins cher.
+  if (process.env.SONDE) { const s = await pg.evaluate((n) => globalThis[n] || null, process.env.SONDE).catch(() => null); if (s) { const l = Object.entries(s).sort((a, b) => b[1].ms - a[1].ms); console.log('    sonde ' + quand + ' : ' + l.length + ' entrées, ' + Math.round(l.reduce((t, [, x]) => t + x.ms, 0)) + ' ms'); for (const [k, x] of l.slice(0, 60)) console.log('      ' + Math.round(x.ms) + ' ms ×' + x.n + ' ' + k.slice(0, 120) + (x.r ? ' ⟵ ' + x.r.join(' | ') : '')); } }
   if (process.env.MANQUES) { const dg = await pg.evaluate(() => window.__vrmDiag || null).catch(() => null); if (dg) console.log('    diag ' + quand + ' : ' + JSON.stringify(dg).slice(0, 3000)); }
   if (profiler && !process.env.PROFIL_COQUE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); if (process.env.PROFIL_BRUT) fs.writeFileSync(process.env.PROFIL_BRUT + '-ouverture.json', JSON.stringify(profile)); }
   if (process.env.JALONS) console.log('  (jalons ' + quand + ' : ' + JSON.stringify(await pg.evaluate(() => ({ marques: performance.getEntriesByType('mark').map((m) => m.name + '@' + Math.round(m.startTime)).slice(0, 40), longues: window.__vrmIphone.longues.slice(0, 40), coque: window.__vrmIphone.coque, chiffres: window.__vrmIphone.chiffres, ressources: performance.getEntriesByType('resource').filter((r) => /\.(js|css)$/.test(r.name)).map((r) => r.name.split('/').pop() + '@' + Math.round(r.startTime) + '-' + Math.round(r.responseEnd)).slice(0, 30) }))) + ')');
   if (process.env.DEBUG) console.log('  (états : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-v2-chiffres],[data-attente-ecran]')].map((e) => (e.getAttribute('data-v2-chiffres') || '') + '/' + (e.getAttribute('data-attente-ecran') || '') + ':' + (e.getAttribute('data-attente') || '')))) + ')');
   if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(process.env.SHOTS, 'ouverture-' + quand.replace(/\s+/g, '') + '.png') }).catch(() => {}); }
   await attendre(4000);   // le calme (lectures de fond, rangement du service worker)
+  if (process.env.NOEUDS) console.log('    nœuds ' + quand + ' : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.children.length && [...e.attributes].some((a) => a.name.startsWith('data-'))).map((e) => [e.tagName.toLowerCase() + [...e.attributes].filter((a) => a.name.startsWith('data-')).slice(0, 2).map((a) => '[' + a.name + '=' + a.value.slice(0, 20) + ']').join(''), e.getElementsByTagName('*').length]).filter((x) => x[1] > 300).sort((a, b) => a[1] - b[1]).slice(0, 12)).catch((e) => String(e))));
   const sw = await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)).catch(() => false);
   const fichiers = servis.filter((x) => /\.(js|css)$/.test(x.f) && !x.sw);
   const r = {
@@ -311,12 +370,32 @@ async function ouvrirApp(ctx, quand) {
     longuesAvantUtile: J.longues.filter(([t]) => J.utile == null || t < J.utile).length,
     longuesMsAvantUtile: J.longues.filter(([t]) => J.utile == null || t < J.utile).reduce((a, [, d]) => a + d, 0),
     plusLongue: J.longues.reduce((m, [, d]) => Math.max(m, d), 0),
+    // (30 nov., structure-s2b) Le fil jusqu'à l'écran COMPLET (écran utile ET chiffres lus) : toutes les tâches longues vues
+    // à ce moment — moins sensible que l'horloge à la charge de la machine partagée.
+    longuesMsPret: J.longues.reduce((a, [, d]) => a + d, 0),
+    // `OUVERTURE_NOMS=froid,chaud 1,chaud 2` : le TEMPS DE FIL (thread time de la trace, insensible à la charge) jusqu'à l'écran complet + 1,5 s.
+    cpuOuverture: traceO ? traceO.cpu : null,
     controlee: sw, erreurs: errs.slice(0, 3), memoire: await memoire(cdp),
     base: { lectures: LECTURES.length, ko: Math.round(LECTURES.reduce((a, x) => a + x.o, 0) / 1024), avantPret: LECTURES.filter((x) => J.utile == null || x.d < J.utile).length,
       koAvantPret: Math.round(LECTURES.filter((x) => J.utile == null || x.d < J.utile).reduce((a, x) => a + x.o, 0) / 1024),
       doublons: LECTURES.length - new Set(LECTURES.map((x) => x.u)).size, lourdes: LECTURES.slice().sort((a, b) => b.o - a.o).slice(0, 8).map((x) => `${Math.round(x.o / 1024)} Ko ${x.d}→${x.f} ms ${x.u}`) },
   };
   if (process.env.LECTURES) { console.log(`  (base ${quand} : ${r.base.lectures} lectures, ${r.base.ko} Ko ; avant « prêt » ${r.base.avantPret} / ${r.base.koAvantPret} Ko ; ${r.base.doublons} en double)`); for (const x of r.base.lourdes) console.log('     ' + x); }
+  // (30 nov., magasin-local) `PAR_LIGNE=1` : combien de fois CHAQUE ligne `app_data` part sur le réseau pendant l'ouverture,
+  // quelle que soit sa projection (`id=eq.X` ⇒ X ; `id=in.(a,b)` ⇒ a et b ; un balayage `like.` compte sous son motif).
+  // `MAX_PAR_LIGNE=n` + `LIGNES_SUIVIES=vc_listings,vc_ventes` : le banc ÉCHOUE (code 1) si l'une de ces lignes part plus de
+  // n fois dans une ouverture — la preuve « une ligne, une lecture » du magasin (src/magasin/).
+  r.parLigne = parLigne(LECTURES);
+  if (process.env.PAR_LIGNE || process.env.MAX_PAR_LIGNE) {
+    const top = Object.entries(r.parLigne).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+    console.log(`  (lignes ${quand} : ${Object.keys(r.parLigne).length} distinctes, ${top.length} lues plus d'une fois, ${top.reduce((t, [, n]) => t + n - 1, 0)} lectures en trop) ` + top.slice(0, 30).map(([k, n]) => k + '×' + n).join(' '));
+    const max = Number(process.env.MAX_PAR_LIGNE);
+    if (Number.isFinite(max)) for (const k of String(process.env.LIGNES_SUIVIES || '').split(',').filter(Boolean)) {
+      const n = r.parLigne[k] || 0;
+      console.log(`  ${n > max ? 'ÉCHEC' : 'ok'} ${quand} : ${k} lue ${n} fois (au plus ${max})`);
+      if (n > max) process.exitCode = 1;
+    }
+  }
   if (process.env.LECTURES === '3') for (const x of LECTURES) console.log('     L ' + x.d + '→' + x.f + ' ' + Math.round(x.o / 1024) + 'Ko ' + x.u.slice(0, 120));
   if (process.env.LECTURES === '2') { const par = new Map(); for (const x of LECTURES) { const k = x.plein || x.u; (par.get(k) || par.set(k, []).get(k)).push(x); } for (const [u, l] of par) if (l.length > 1) console.log(`     ×${l.length} ${l.map((x) => x.d + '→' + x.f).join(' ')} ${l.map((x) => Math.round(x.o / 1024)).join('+')} Ko ${u.replace(/\n.*$/, '').slice(0, 110)}`);
     // (20 nov., lectures-legeres) Les octets lus EN DOUBLE (même adresse complète, même page) : tout sauf la 1re de chaque.

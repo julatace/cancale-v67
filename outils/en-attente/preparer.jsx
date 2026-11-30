@@ -1,0 +1,64 @@
+// La page du banc scripts/bancs/preparer-photos.cjs (30 nov., lot marque-lue) : la barre du bas avec son « + » (BarreOnglets
+// `centre`) et la feuille « Préparer mes photos » (`Creer` en mode global, src/enAttente/EnAttente.jsx) nourrie par une base
+// INVENTÉE (aucune donnée réelle). La réservation du N° suit la règle de l'app : le plus haut des N° servis + 1, jamais un trou,
+// jamais redonné (le pool ne fait que grandir) ; la marque est posée par la VRAIE règle (src/enAttente/photos.js `marquerPhotos`).
+// ?theme=dark
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { ICON_PATHS } from 'vrm-icones-app';
+import { ajouterSourceApp } from '../../src/i18n/index.js';
+import frNatif from '../../src/i18n/langues/fr/natif.js';
+import frEA from '../../src/i18n/langues/fr/enAttente.js';
+import frClarte from '../../src/i18n/langues/fr/styleClarte.js';
+import { poserIcone, BarreOnglets } from '../../src/natif/index.js';
+import { Creer, relierParMarques } from '../../src/enAttente/EnAttente.jsx';
+import { ouvrirPreparerPhotos, EVT_PREPARER } from '../../src/enAttente/preparer.js';
+
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte);
+const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>; };
+poserIcone(Icon);
+const P = new URLSearchParams(location.search);
+document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
+const store = { vrm_fiches_neuves: {}, vinted_used_numeros: ['1', '2', '5', '230'], vrm_lbc_liens: {}, vrm_vc_liens: {} };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const deps = {
+  load: (k, d) => (store[k] === undefined ? d : store[k]), save: (k, v) => { store[k] = v; window.__ecrits = [...(window.__ecrits || []), k]; },
+  emettreClesRelues: () => {}, cleNum, STUDIO_BASE: { url: location.origin, auth: () => ({}) },
+  // Le N° : le plus haut des N° servis + 1 (jamais un trou, jamais redonné : le pool ne fait que grandir).
+  creerArticleEnAttente: async (c) => {
+    const n = String(Math.max(0, ...store.vinted_used_numeros.map((x) => parseInt(x, 10)).filter(Number.isFinite)) + 1);
+    store.vinted_used_numeros = [...store.vinted_used_numeros, n];
+    const marquees = c.photosDe ? await c.photosDe({ numero: n }) : null;
+    window.__photos = { ...(window.__photos || {}), [n]: marquees || c.photos };
+    const f = { id: 'f' + n, numero: n, origine: 'en-attente', titre: c.titre, marquees: !!marquees, creeAt: new Date().toISOString() };
+    store.vrm_fiches_neuves = { ...store.vrm_fiches_neuves, [f.id]: f };
+    return { ok: true, numero: n, fiche: f, photosOk: true };
+  },
+  modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; },
+  lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }],
+  // Les marques LUES par l'extension (inventées) : l'annonce Leboncoin 2950000001 porte le N° de la 1re fiche réservée.
+  lireSitesEA: async () => ({ leboncoin: { ids: new Set(['2950000001', '2950000002']), titres: {} }, vestiaire: { ids: new Set(['42000001']), titres: {} }, ebay: new Set(),
+    empreintes: { leboncoin: {}, vestiaire: {} }, marques: { leboncoin: window.__marquesLbc || {}, vestiaire: window.__marquesVc || {} } }),
+  vcCarte: (k) => store[k] || {}, vcPoser: (k, v) => { store[k] = v; },
+};
+window.__lireStore = (k) => store[k];
+window.__relier = () => relierParMarques(deps);
+window.__lireMarque = async (n, i = 0) => { const { lireMarque } = await import('../../src/enAttente/photos.js'); const l = await lireMarque(window.__photos[n][i]); return l; };
+function Hote() {
+  const [ouverte, setOuverte] = React.useState(false);
+  React.useEffect(() => { const f = () => setOuverte(true); window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
+  return <Creer M={deps} ouverte={ouverte} onFermer={() => setOuverte(false)} global onCree={() => {}}/>;
+}
+const ONGLETS = [['journee', "Aujourd’hui", 'home'], ['paires', 'Annonces', 'tag'], ['ventes', 'Ventes', 'truck'], ['achats', 'Achats', 'bag'], ['compta', 'Argent', 'euro']]
+  .map(([cle, libelle, ic]) => ({ cle, libelle, icone: <Icon name={ic} size={24}/>, attrs: { 'data-nav-entree': cle } }));
+function Page() {
+  const [actif, setActif] = React.useState('journee');
+  return (<div className="n-coque" data-n-coque="" style={{ minHeight: '100dvh' }}>
+    <div style={{ padding: '12px 16px 120px' }}><h1 className="n-titre-page" style={{ font: '700 28px/1.2 system-ui', color: 'var(--n-encre)' }}>Aujourd’hui</h1>
+      {Array.from({ length: 14 }, (_, i) => <p key={i} style={{ color: 'var(--n-encre-2)' }}>Ligne {i + 1}</p>)}</div>
+    <BarreOnglets onglets={ONGLETS} actif={actif} onChoisir={setActif} centre={{ libelle: 'Préparer mes photos', icone: <Icon name="plus" size={26}/>, onClick: ouvrirPreparerPhotos, attrs: { 'data-preparer-photos': '', 'data-nav-plus': '' } }}/>
+    <Hote/>
+  </div>);
+}
+createRoot(document.getElementById('r')).render(<Page/>);

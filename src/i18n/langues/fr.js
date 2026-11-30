@@ -38,6 +38,7 @@ import ecran_sneakers from './fr/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './fr/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './fr/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './fr/aDistance.js';
+import ecran_serveur from './fr/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './fr/agir.js';
 import ecran_vc_accepter_offre from './fr/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_messagesPro from './fr/messagesPro.js';   // (24 nov.) la conversation refaite
@@ -150,6 +151,7 @@ import ecran_actions_ext from './fr/actionsExt.js';
 import ecran_ebay_series from './fr/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_ameliorations27 from './fr/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
+import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './fr/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './fr/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_messages_parfaits from './fr/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
@@ -331,6 +333,9 @@ export default {
   "commun.fermer": "Fermer",
   "commun.hier": "hier",
   "commun.ilYaJours": { one: "il y a {n} j", other: "il y a {n} j" },
+  "magasin.reluMin": "relu il y a {n} min",
+  "magasin.reluH": "relu il y a {n} h",
+  "magasin.reluJ": "relu il y a {n} j",
   "commun.masquer": "Masquer",
   "commun.pasPuEnregistrer": "Pas pu enregistrer — réessaie.",
   "commun.reessayer": "Réessayer",
@@ -2480,6 +2485,7 @@ export default {
   ...ecran_argentVisuel,
   ...ecran_observation,
   ...ecran_a_distance,
+  ...ecran_serveur,
   ...ecran_connexions_ext,
   ...ecran_agir,
   ...ecran_messagesPro,
@@ -2519,6 +2525,7 @@ export default {
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_ameliorations27,
+  ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
   ...ecran_compta_finitions,
   ...ecran_messages_parfaits,
