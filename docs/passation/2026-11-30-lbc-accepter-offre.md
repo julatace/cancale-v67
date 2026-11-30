@@ -82,7 +82,8 @@ doit tout faire ».
   verts**, dont O1–O9 : SON acceptation à la main apprise (« Accepter », « Confirmer », jamais le montant), l'ordre ⇒ la page
   accepte CETTE offre et l'écran le montre (« vu »), envoyé sans écran ⇒ pas vu, montant changé / déjà acceptée / autre
   compte ⇒ aucun clic, double ordre ⇒ une action, clic sans envoi ⇒ « pas vu », un MESSAGE « j'accepte votre offre » n'est pas
-  une réponse. `MUT_FILTRE=^offre --prouve` : 4/4 mutations rouges.
+  une réponse. Sur les lbc-*.js d'avant (`git archive origin/main`) : 10 rouges. `MUT_FILTRE=^offre --prouve` : 4/4 mutations rouges
+  (`MUT_FILTRE`, neuf : ne joue que ces mutations).
 - `scripts/bancs/messages-lbc-offre.cjs` (la vraie app, 390 tactile et 1512, clair et sombre, extension 5.466.0 et 5.465.0) :
   la carte, la feuille, la commande déposée (une seule), l'ancienne extension éteinte, l'offre expirée sans bouton ; captures
   regardées.
@@ -109,6 +110,9 @@ doit tout faire ».
 - La garde du prix côté app se calcule avec le seuil par défaut ; si SON seuil diffère, l'extension tranche (suivi « confirme
   ce prix »).
 - Pas de contre-offre Leboncoin (jamais vue).
+- Le panneau sur leboncoin.fr (« Offres Leboncoin ») est prouvé par l'audit (son toucher `lbcOffreCarte`, L1b, L4d–e, L5d,
+  L6) mais n'a pas de banc de capture à lui.
+- Extension trop ancienne : la raison est dite sous « Refuser » ET sous « Accepter » (les deux gestes ont la même capacité).
 
 ## Gestes de Julien
 1. Installer la 5.466.0.
