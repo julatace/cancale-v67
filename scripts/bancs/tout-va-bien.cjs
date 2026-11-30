@@ -1,4 +1,5 @@
 require('./_reglages-compat.cjs');   // (15 nov.) Paramètres en catégories : la catégorie d'une rangée touchée avant elle
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui dans la feuille « N choses à régler »
 // ════════════════════════════════════════════════════════════════════════════
 //  « TOUT VA BIEN ? » ET LA LIGNE AMBRE (8 nov., garde-fous de la capture)
 //  La VRAIE app (`dist`), une fausse base qui applique la projection `select=`.
@@ -139,6 +140,8 @@ async function scenario(b, scen, largeur, sombre) {
     await pg.waitForTimeout(2500);
     dit(!(await alerte.count()), `${nom} : aucune ligne ambre`);
     if (scen === 'forme') {
+      await pg.locator('[data-forme-vinted="journee"]').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
+      await ouvrirAlertesJournee(pg);
       const f = pg.locator('[data-forme-vinted="journee"]');
       await f.waitFor({ timeout: 10000 }).catch(() => {});
       const t = (await f.count()) ? await f.innerText() : '';
