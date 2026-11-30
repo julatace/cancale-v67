@@ -216,7 +216,7 @@ const CORPS_AV = (avecSens = true) => [' E-mail Vinted ', '<https://links.vinted
 
   await essaie('W l’écran', async () => {
     const app = sansCommentaires(require('./_source-app.cjs').sourceApp ? require('./_source-app.cjs').sourceApp(R) : fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8'));
-    dit(/!\(l\.sens === 'achat' && l\.genre === 'retour'\)\)\.slice\(0, 8\)/.test(app), 'W1 Ma journée : plus AUCUNE ligne « Retour » d’achat dans les litiges (une seule place)');
+    dit(/!\(l\.sens === 'achat' && l\.genre === 'retour'\)( && !\(l\.sens === 'achat' && l\.tx && txAvecRetourAchat\.has\(String\(l\.tx\)\)\))?\)\.slice\(0, 8\)/.test(app), 'W1 Ma journée : plus AUCUNE ligne « Retour » d’achat dans les litiges (une seule place)');
     dit(!/id:'a-renvoyer'/.test(app), 'W1 Ma journée : plus de ligne « Renvoyer N articles (litige) » à part');
     // (16 nov., intégration vague B) Julien : « Ma journée ne montre que ce qui demande un geste » (c8e526af, refonte-journee) :
     // les retours d'achat y passent par « Retours et litiges », tirés de la MÊME liste classée qu'Achats (`retoursClasses.actifs`).

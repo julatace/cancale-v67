@@ -60,8 +60,8 @@ remboursement est rangé à l'arrivée (`email_rembachat_{tx}`). L'audit P1–P3
 
 ## 5. Preuves
 
-- `scripts/audit-colis-non-retire.cjs` : **42 verts** ; sur origin/main (arbre archivé, audit copié dedans) **25 rouges**
-  (dont E1 « En route », E2 « À retirer », A1 Autry, A4) ; `--prouve` **10/10** mutations attrapées.
+- `scripts/audit-colis-non-retire.cjs` : **36 verts** ; sur origin/main (arbre archivé, audit copié dedans) **25 rouges**
+  (dont E1 « En route », E2 « À retirer », A1 Autry, A4) ; `--prouve` **11/11** mutations attrapées.
 - Banc `scripts/bancs/colis-non-retire.cjs` (1512 et 390, clair et sombre, formes mesurées) : voir le rapport de PR.
 - Audits voisins relancés (colis, retrait, widget, retours, statuts, identité, cohérence, fonctions-api, traduction,
   quoi-de-neuf) — voir la PR.

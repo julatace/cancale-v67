@@ -15153,7 +15153,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     .map(o => { const tk = trackForBuy(o); return { o, tk, st: achatStage(o, tk) }; });
     // (17 nov., Julien : les achats ANNULÉS cachés par défaut) Nouveau design : ils ne sont que dans « Annulés · N ».
     // `designV2Actif()` (lu ici, pas le crochet `designV2` déclaré plus bas : piège TDZ, §4.6).
-    if (designV2Actif()) arr = arr.filter((x) => aFilter === 'annules' ? x.st.step === 0 : x.st.step !== 0);
+    // (30 nov., lot colis-non-retire) Un colis pas retiré, « Retourné · remboursement en attente » (`nonRetire`), n'est PAS un
+    // annulé : de l'argent est attendu, il reste dans la liste (un remboursé, lui, est fini : « Annulés »).
+    if (designV2Actif()) arr = arr.filter((x) => { const mort = x.st.step === 0 && x.st.nonRetire !== 'retourne'; return aFilter === 'annules' ? mort : !mort; });
     // ⚠️⚠️ (5 nov., Julien : « dans achat en route c'est le plus récent qui s'affiche en haut peu importe
     // le compte et le filtre ») puis (9 nov., soir, lot AJ — « du plus récent en haut au plus vieux en bas,
     // peu importe le compte ») PARTOUT : le plus RÉCENT en haut (date d'achat lue), et RIEN d'autre ne
@@ -27219,7 +27221,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (la conversation de LA commande). Mêmes listes, même montant (`montantCommande`), aucune phrase.
           if (retraitsOutils) return (
             <section className="vrm-rpf-section" data-rp-section="argent" data-rp-section-n={rendus.length}>
-            <h3 className="vrm-rpf-section-titre" data-rp-section-titre="argent">{tr('achats.argentVerifier')}<span className="vrm-rpf-section-n">{rendus.length}</span></h3>
+            <h3 className="vrm-rpf-section-titre" data-rp-section-titre="argent">{tr('achats.argentVerifier')}<span className="vrm-rpf-section-n" data-argent-attente="">{rendus.filter((r) => !rembourseR(r)).length}</span></h3>
             <div className="vrm-repartis-courts" data-repartis={rendus.length} data-repartis-total={tot > 0 ? tot.toFixed(2) : ''}>
               {rendus.map((r, ix) => { const o = r.o, t = r.t; const ph = o ? orderPhoto(o) : null; const m = o ? montantCommande(o) : 0;
                 const href = o ? lienConv(o) : (t && t.suivi ? trackUrl(t.carrier || '', String(t.suivi)) : '');
@@ -27231,7 +27233,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {(() => { const corps = (<>
                       <span className={'vrm-rpf-vignette' + (ph && !imgMortes.has(ph) ? '' : ' is-sans')} aria-hidden="true">{ph && !imgMortes.has(ph) ? <PhotoVinted src={ph} alt="" loading="lazy" onError={() => noterImgMorte(ph)}/> : null}</span>
                       <span className="vrm-rpf-quoi"><span className="vrm-rpf-titre">{o ? (o.title || tr('ventes.achat')) : `${carrierName(t && t.carrier)} · n° ${(t && t.suivi) || ''}`}</span>
-                        <span className="vrm-rpf-puces"><span className={'vrm-rpf-puce' + (rembourseR(r) ? '' : ' is-ambre')} data-non-retire={rembourseR(r) ? 'rembourse' : 'retourne'}>{tr(cleReparti(rembourseR(r) ? 'rembourse' : null))}</span></span></span>
+                        <span className="vrm-rpf-puces" data-non-retire={rembourseR(r) ? 'rembourse' : 'retourne'}>{rembourseR(r)
+                          ? <span className="vrm-rpf-puce">{tr('colisnr.rembourse')}</span>
+                          // (30 nov.) Deux puces courtes (390 px : la phrase entière débordait sur le montant) : « Retourné » · « Remboursement en attente ».
+                          : <><span className="vrm-rpf-puce">{tr('tableau.achat.retourne')}</span><span className="vrm-rpf-puce is-ambre">{tr('colisnr.puce.retourne')}</span></>}</span></span>
                       {m > 0 ? <b className="vrm-rpf-montant" data-montant="">{montant(m)}</b> : null}
                       {href ? <span className="vrm-rpf-sortie" aria-hidden="true">↗</span> : null}
                     </>);

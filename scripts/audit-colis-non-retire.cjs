@@ -150,6 +150,7 @@ async function main() {
   dit(/reparti: \(o && pickupUnion\.txRepartis && pickupUnion\.txRepartis\.get\(String\(o\.transaction_id\)\)\)/.test(COMPTA) && /txRepartis\.set\(tx,/.test(COMPTA), 'B1 Achats passe la preuve des retraits (`txRepartis`, par identité) à l’étiquette');
   dit(/tr\(cleReparti\(rembourseR\(r\)/.test(COMPTA) && /data-non-retire=/.test(COMPTA), 'B2 le bloc des colis repartis dit « remboursement en attente » ou « Remboursé »');
   dit(/avecMontant = rendus\.filter\(r => r\.o && !rembourseR\(r\)/.test(COMPTA), 'B3 un remboursé ne compte plus dans l’argent à vérifier');
+  dit(/const mort = x\.st\.step === 0 && x\.st\.nonRetire !== 'retourne'/.test(COMPTA), 'B4 la liste d’Achats (téléphone) garde « Retourné » hors des annulés cachés');
 
   console.log('— P. Le serveur relit seul (sans l’extension, app fermée)');
   const CF = await imp('api/_lib/colis-frequent.js');
@@ -173,6 +174,7 @@ const MUTATIONS = [
   ['étiquette sans la règle', 'src/App.jsx', "if (nr && (nr.etat === 'retourne' || nr.etat === 'rembourse')) return", 'if (false) return'],
   ['tableau : retourné caché', 'src/natif/ecrans/AchatsTableau.jsx', "statutsDefaut={['retirer', 'renvoyer', 'retourne',", "statutsDefaut={['retirer', 'renvoyer',"],
   ['retours : remboursé reste à faire', 'src/retoursAchat.js', "(c.rembourse.etat === 'oui' ? anciennes : cartes)", "(c.rembourse.etat === 'oui' && age > RETOUR_ANCIEN_J ? anciennes : cartes)"],
+  ['liste : retourné caché avec les annulés', 'src/ecrans/Comptabilite.jsx', "const mort = x.st.step === 0 && x.st.nonRetire !== 'retourne';", 'const mort = x.st.step === 0;'],
   ['litiges : liste brute', 'src/ecrans/Comptabilite.jsx', 'achats: lu(buys, buysBase),', 'achats: lu(buys, (buys.items || []).filter(o => !acctOffOf(o))),'],
 ];
 function prouve() {

@@ -105,6 +105,13 @@ async function monter(nav, W, th, b) {
         return { cartes: s ? Number(s.getAttribute('data-retours-achat')) : null, anciens: anc ? Number(anc.getAttribute('data-retours-anciens')) : 0, dansCartes, tx };
       }, String(A.autry.tx));
       dit(!RA.dansCartes && RA.anciens >= 1, `N5 Autry remboursé (e-mail du jour) : hors « À renvoyer », rangé sous « remboursés ou plus anciens » (${RA.anciens})`, RA);
+      // N4 — « Argent à vérifier » (haut d'Achats) : en attente / remboursé, le remboursé hors du compte.
+      const N = await pg.evaluate(() => ({ etats: [...document.querySelectorAll('[data-non-retire]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-non-retire')),
+        attente: (document.querySelector('[data-argent-attente]') || {}).textContent || null, total: (document.querySelector('[data-repartis-total]') || { getAttribute: () => null }).getAttribute('data-repartis-total'),
+        deborde: [...document.querySelectorAll('.vrm-reparti-court')].some((l) => { const r = l.getBoundingClientRect(); return [...l.querySelectorAll('*')].some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > r.right + 1; }); }) }));
+      dit(N.etats.includes('retourne') && N.etats.includes('rembourse'), `N4 « remboursement en attente » et « Remboursé » dits (${N.etats.join(',')})`, N);
+      dit(N.attente === '2' && Number(N.total) === 55, `N4 le remboursé hors du compte et du montant (${N.attente} en attente, ${N.total} €)`, N);
+      dit(!N.deborde, 'N4 rien ne déborde de sa rangée (390 : la phrase passait sur le montant)', N);
       await pg.screenshot({ path: path.join(SHOTS, `haut-${W}-${th}.png`) });
       if (!tel) {
         await attendre(pg, (tx) => !!document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`), 30000, String(A.nr.tx));
@@ -132,21 +139,6 @@ async function monter(nav, W, th, b) {
         dit(deb <= 0, `tél. : aucun défilement horizontal (${deb})`);
       }
       dit(erreurs.length === 0, `aucune erreur de page (${erreurs.length})`, erreurs);
-      await ctx.close();
-    }
-    // N4 — Colis → À retirer, « Argent à vérifier » (1512 clair).
-    for (const th of THEMES) {
-      const o = await ouvrir(nav, { W: 1512, sombre: th === 'sombre', b, url: '/?tab=colis', dsf: 1 });
-      const { pg, ctx } = o;
-      await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
-      await pg.evaluate(() => { const t = [...document.querySelectorAll('button, [role=tab], a')].find((e) => /retirer/i.test(e.textContent || '') && e.getClientRects().length); if (t) t.click(); });
-      const vu = await attendre(pg, () => document.querySelectorAll('[data-non-retire]').length >= 2, 30000);
-      const N = await pg.evaluate(() => ({ etats: [...document.querySelectorAll('[data-non-retire]')].map((e) => e.getAttribute('data-non-retire')), total: (document.querySelector('[data-repartis-total]') || {}).getAttribute ? document.querySelector('[data-repartis-total]').getAttribute('data-repartis-total') : null }));
-      dit(vu && N.etats.includes('retourne') && N.etats.includes('rembourse'), `N4 ${th} : « remboursement en attente » et « Remboursé » dits (${N.etats.join(',')}), à vérifier ${N.total} €`, N);
-      dit(N.total == null || Number(N.total) < 31 + 22 + 24 - 0.5, 'N4 le remboursé n’entre pas dans l’argent à vérifier', N);
-      const el = await pg.$('[data-repartis]'); if (el) await el.scrollIntoViewIfNeeded().catch(() => {});
-      await pg.waitForTimeout(500);
-      await pg.screenshot({ path: path.join(SHOTS, `colis-argent-1512-${th}.png`) });
       await ctx.close();
     }
   } catch (e) { dit(false, 'le banc a levé', String(e && e.stack || e)); }
