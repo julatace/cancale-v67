@@ -119,6 +119,12 @@ const carte = (pg) => pg.evaluate(() => {
   const g = c[0] && c[0].querySelector('[data-ebay-connexion-geste]');
   return { n: c.length, cle: c[0] ? c[0].getAttribute('data-ebay-connexion') : null, txt: c[0] ? c[0].textContent : '', h: g ? Math.round(g.getBoundingClientRect().height) : 0, sw: document.documentElement.scrollWidth, iw: innerWidth };
 });
+// La ligne « N choses à régler » d'Aujourd'hui : attendre qu'elle compte au moins une alerte, puis ouvrir sa feuille.
+const ouvrirAlertes = async (pg, tel) => {
+  await pg.waitForFunction(() => { const l = document.querySelector('[data-alertes-ligne]'); return l && Number(l.getAttribute('data-alertes-ligne')) > 0; }, null, { timeout: 30000 }).catch(() => {});
+  const o = pg.locator('[data-alertes-ouvrir]').first();
+  if (await o.count()) { if (tel) await o.tap().catch(() => {}); else await o.click().catch(() => {}); await pg.waitForTimeout(600); }
+};
 const attendreCarte = (pg) => pg.waitForSelector('[data-ebay-connexion]', { timeout: 30000 }).catch(() => {});
 
 async function rendu(b, { tel, sombre, nom }) {
@@ -127,7 +133,10 @@ async function rendu(b, { tel, sombre, nom }) {
   const { ctx, pg, errs } = await ouvrir(b, tel, sombre);
   try {
     for (const [q, ecran] of [['tab=journee', 'aujourdhui'], ['tab=ventes&site=ebay', 'ventes'], ['tab=messages&site=ebay', 'messages']]) {
-      await aller(pg, q); await attendreCarte(pg);
+      await aller(pg, q);
+      // Aujourd'hui (30 nov., « alertes en une ligne ») : la carte vit dans la feuille « N choses à régler ».
+      if (ecran === 'aujourdhui') await ouvrirAlertes(pg, tel);
+      await attendreCarte(pg);
       const c = await carte(pg);
       dit(c.n === 1 && c.cle === 'reconnecter' && /julien-sneakers/.test(c.txt) && c.h >= 44 && c.sw <= c.iw + 1, `${t} L1 — ${ecran} : UNE carte « eBay ne se lit plus » (le compte nommé, ≥ 44 px, pas de défilement de côté)`, JSON.stringify({ ...c, txt: c.txt.slice(0, 120) }));
       await shot(pg, `${nom}-${ecran}-reconnecter`);
@@ -146,7 +155,7 @@ async function rendu(b, { tel, sombre, nom }) {
     // L2 — tout va bien : aucune carte.
     lecture = 'ok';
     const o2 = await ouvrir(b, tel, sombre);
-    await aller(o2.pg, 'tab=journee'); await o2.pg.waitForTimeout(6000);
+    await aller(o2.pg, 'tab=journee'); await o2.pg.waitForTimeout(6000); await ouvrirAlertes(o2.pg, tel);
     const c2 = await carte(o2.pg);
     dit(c2.n === 0 && envois.some((e) => e.action === 'status'), `${t} L2 — connexion bonne : AUCUNE carte (l'état a bien été lu)`, JSON.stringify(c2));
     await o2.ctx.close();
@@ -154,7 +163,7 @@ async function rendu(b, { tel, sombre, nom }) {
     // L3 — muet depuis 2 jours : « Réessayer » relit eBay.
     lecture = 'muet'; envois = [];
     const o3 = await ouvrir(b, tel, sombre);
-    await aller(o3.pg, 'tab=journee'); await attendreCarte(o3.pg);
+    await aller(o3.pg, 'tab=journee'); await ouvrirAlertes(o3.pg, tel); await attendreCarte(o3.pg);
     const c3 = await carte(o3.pg);
     dit(c3.n === 1 && c3.cle === 'muet', `${t} L3 — eBay muet depuis 2 jours : la carte « eBay ne répond plus »`, JSON.stringify({ ...c3, txt: c3.txt.slice(0, 120) }));
     await shot(o3.pg, `${nom}-aujourdhui-muet`);
