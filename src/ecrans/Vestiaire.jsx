@@ -375,6 +375,9 @@ function AnnoncesVestiaire() {
             // par VRM, toujours dite « vue en ligne depuis au moins le … » (jamais présentée comme la date de mise en ligne).
             const depuisVc = etat === 'en-ligne' ? phraseEnLigneVc(it, tr, langueCourante() || 'fr') : '';
             const dVc = dateEnLigneVc(it);
+            // (30 nov.) Sur la carte, la même date en jours (« depuis 9 j », « depuis au moins 20 j ») ; la phrase entière en `title`.
+            const joursVc = dVc ? Math.max(0, Math.floor((Date.now() - dVc.t) / 86400000)) : null;
+            const depuisCourt = depuisVc && joursVc != null ? tr(dVc.exacte ? 'vcx.depuis' : 'vcx.depuisAuMoins', { n: joursVc }) : depuisVc;
             // (22 nov.) Ce que Vestiaire vient de trancher pour CETTE annonce (lu par l'extension entre deux lectures) : dit 7 jours.
             const evMod = it.moderation && (it.moderation.vers === 'validee' || it.moderation.vers === 'refusee') && Date.now() - Date.parse(it.moderation.at || '') < 7 * 86400000 && ((it.moderation.vers === 'validee' && etat === 'en-ligne') || (it.moderation.vers === 'refusee' && etat === 'refusee'))
               ? tr('vcmod.evt.' + it.moderation.vers, { quand: ageCourtVc(it.moderation.at) }) : '';
@@ -387,7 +390,7 @@ function AnnoncesVestiaire() {
             const meta = etat === 'refusee' ? [evMod ? ageCourtVc(it.moderation.at) : '', tr('vcx.raisonPasDite')]
               : etat === 'a-confirmer' ? [vieille ? String(label || '').replace(/^[^·]*·\s*/, '') : String(label || '').split(' — ')[0]]
               : etat === 'autre' ? [brut]
-              : [it.boost === true ? tr('vcx.boostee') : '', typeof it.favoris === 'number' && it.favoris > 0 ? tr('vcx.favoris', { n: it.favoris }) : '', depuisVc, evMod && etat === 'en-ligne' ? evMod : ''];
+              : [it.boost === true ? tr('vcx.boostee') : '', typeof it.favoris === 'number' && it.favoris > 0 ? tr('vcx.favoris', { n: it.favoris }) : '', depuisCourt, evMod && etat === 'en-ligne' ? evMod : ''];
             const metaTxt = meta.filter(Boolean).join(' · ');
             // (14 nov., proposition 62) Toucher l'annonce ouvre LA fiche de la paire (le N° lié à CE produit Vestiaire) ;
             // « Relier / Délier Vinted » y est rendu dans « Actions » (`DansFiche`).
@@ -413,7 +416,7 @@ function AnnoncesVestiaire() {
                     {num ? <Plaque numero={num}/> : <span className="vrm-vcx-num-attente" data-vcx-num-attente="">{etat === 'retiree' ? tr('vcx.numRetiree') : tr('vcx.numAttente')}</span>}
                     <span className="vrm-vcx-etat" data-vcx-etat={etat} data-vcx-ton={ton} data-vc-moderation={mod || undefined} data-vc-moderation-geste={corriger ? '1' : undefined} title={titreEtat}>{court}</span>
                   </span>
-                  {metaTxt ? <span className="vrm-vcx-meta" data-vcx-meta="" data-vcx-raison={etat === 'refusee' ? 'pas-dit' : undefined} title={metaTxt}>{metaTxt}</span> : null}
+                  {metaTxt ? <span className="vrm-vcx-meta" data-vcx-meta="" data-vcx-raison={etat === 'refusee' ? 'pas-dit' : undefined} title={depuisVc && depuisCourt !== depuisVc ? metaTxt.replace(depuisCourt, depuisVc) : metaTxt}>{metaTxt}</span> : null}
                 </div>
                 <div className="vrm-vcx-droite">
                   <b className="vrm-vcx-prix" data-vcx-prix="" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={prix === '—' ? tr('vcx.prixPasLu') : (it.prix && it.prix.cle ? 'Prix lu sur Vestiaire' : undefined)}>{prix}</b>

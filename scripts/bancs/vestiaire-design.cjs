@@ -18,7 +18,7 @@
 //   D6 rien ne déborde (page, rangée, titre long, prix à 4 chiffres) ; contrastes du texte ≥ 4,5:1 ;
 //   D7 la carte « Ta clé Photoroom » reste sur l'écran Vestiaire, dans SON groupe titré (`data-vcx-outils`) ;
 //   D8 aucune erreur de page.
-// `BANC_CAPTURES=/dossier` : les captures (vestiaire-{390,1512}-{clair,sombre}.png). `--court` : 390 clair.
+// `BANC_CAPTURES=/dossier` : les captures (vestiaire-{390,1512}-{clair,sombre}.png). `--court` : 390 clair. `FORMES=1512-clair,…`.
 const path = require('path');
 let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
@@ -165,7 +165,9 @@ const RELEVE = () => {
   let b;
   try {
     b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    const formes = COURT ? [[true, false]] : [[true, false], [true, true], [false, false], [false, true]];
+    const FORMES = String(process.env.FORMES || '').split(',').filter(Boolean);   // ex. FORMES=1512-clair,1512-sombre
+    const formes = (COURT ? [[true, false]] : [[true, false], [true, true], [false, false], [false, true]])
+      .filter(([m, s]) => !FORMES.length || FORMES.includes(`${m ? '390' : '1512'}-${s ? 'sombre' : 'clair'}`));
     for (const [mobile, sombre] of formes) {
       const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── ${nom}`);

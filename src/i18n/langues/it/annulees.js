@@ -76,4 +76,6 @@ export default {
   "vcx.outils.titre": "Strumenti Vestiaire",
   "vcx.etatLu": "Stato letto su Vestiaire: {mot}",
   "vcx.liste": "I miei annunci Vestiaire",
+  "vcx.depuis": "da {n} g",
+  "vcx.depuisAuMoins": "da almeno {n} g",
 };
