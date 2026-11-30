@@ -17,6 +17,7 @@
 //   Santé des comptes : le point « Freins de Vinted (7 j) » (compte_b à surveiller) ;
 //   aucun débordement, aucune erreur, aucun rouge.
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui dans la feuille « N choses à régler »
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
@@ -101,7 +102,7 @@ async function sain(pg, ecran, sel) {
   dit(!m, `${ecran} : l'écran n'est pas tombé sur le garde-fou`, m && m[0]);
   dit(!r.rouge, `${ecran} : aucun rouge (§7)`);
 }
-const attendre = async (pg, sel, ms = 25000) => { await pg.waitForSelector(sel, { timeout: ms }).catch(() => {}); };
+const attendre = async (pg, sel, ms = 25000) => { await pg.waitForSelector(sel, { state: 'attached', timeout: ms }).catch(() => {}); if (/tout-arrete|vrm-verif|data-verif/.test(sel)) await ouvrirAlertesJournee(pg, { attendre: 3000 }); };
 const ambre = (c) => { const [r, g, bb] = (/rgba?\(([^)]+)\)/.exec(c || '') || [, ''])[1].split(',').map(Number); return r > 150 && g > 50 && g < 200 && bb < 100 && r - bb > 100; };
 
 (async () => {

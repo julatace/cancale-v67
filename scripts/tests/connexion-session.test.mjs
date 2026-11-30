@@ -155,6 +155,7 @@ function retourAvec({ search = "", hash = "", json = {}, me = null } = {}) {
   let session = null,
     nettoyee = false,
     recuperationAuRangement = false;
+  const demandeA = String(Date.now() - 1000);
   const ancienne = {
     session: { access_token: "ancienne", user: { id: "ancien" } },
   };
@@ -165,7 +166,10 @@ function retourAvec({ search = "", hash = "", json = {}, me = null } = {}) {
     sessionStorage: { getItem: () => "verificateur", removeItem() {} },
     // (11 nov.) Le lien a été demandé depuis CE navigateur (src/lienEmail.js) :
     // sinon un fragment n'est plus adopté (lien-email-session.test.mjs).
-    localStorage: { getItem: (k) => (k === "vrm_lien_demande" ? String(Date.now()) : null), removeItem() {}, setItem() {} },
+    // (30 nov.) L'heure de la demande est figée AVANT le retour, comme en vrai : relue à chaque
+    // getItem, elle tombait 1 ms APRÈS l'heure lue par lienDemandeIci quand l'horloge avançait
+    // entre les deux (machine chargée) ⇒ « demande dans le futur », refusée — le rouge de CI.
+    localStorage: { getItem: (k) => (k === "vrm_lien_demande" ? demandeA : null), removeItem() {}, setItem() {} },
     ...lienEmail,
     readSession: () => null,
     lireIntentionOAuth: () => null,

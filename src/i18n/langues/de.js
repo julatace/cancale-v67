@@ -32,6 +32,7 @@ import ecran_sneakers from './de/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './de/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './de/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './de/aDistance.js';
+import ecran_serveur from './de/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './de/agir.js';
 import ecran_vc_accepter_offre from './de/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_messagesPro from './de/messagesPro.js';   // (24 nov.) la conversation refaite
@@ -144,6 +145,7 @@ import ecran_actions_ext from './de/actionsExt.js';
 import ecran_ebay_series from './de/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './de/parrainage.js';   // (25 nov.) le parrainage à 20 %
 import ecran_ameliorations27 from './de/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
+import ecran_alertesGroupees from './de/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './de/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './de/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_messages_parfaits from './de/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
@@ -325,6 +327,9 @@ export default {
   "commun.fermer": "Schließen",
   "commun.hier": "gestern",
   "commun.ilYaJours": { one: "vor {n} T.", other: "vor {n} T." },
+  "magasin.reluMin": "vor {n} Min. gelesen",
+  "magasin.reluH": "vor {n} Std. gelesen",
+  "magasin.reluJ": "vor {n} T. gelesen",
   "commun.masquer": "Ausblenden",
   "commun.pasPuEnregistrer": "Nicht gespeichert — nochmal versuchen.",
   "commun.reessayer": "Nochmal",
@@ -2473,6 +2478,7 @@ export default {
   ...ecran_argentVisuel,
   ...ecran_observation,
   ...ecran_a_distance,
+  ...ecran_serveur,
   ...ecran_connexions_ext,
   ...ecran_agir,
   ...ecran_messagesPro,
@@ -2512,6 +2518,7 @@ export default {
   ...ecran_offres_photos,
   ...ecran_parrainage20,
   ...ecran_ameliorations27,
+  ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
   ...ecran_compta_finitions,
   ...ecran_messages_parfaits,

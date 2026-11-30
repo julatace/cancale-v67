@@ -144,8 +144,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   }
   // L'écran Vestiaire tire « vendue » de la règle (`vendusVc`), plus de sa propre boucle sur toutes les ventes.
   const VJs = sansCommentaires(VJ);
-  const relire = (/function AnnoncesVestiaire\(\)[\s\S]*?setD\(\{ items:/.exec(VJs) || [])[0] || '';
-  dit(/vendusVc\(rv\[0\]\.ventes\)/.test(relire) && !/vendus\.add\(String\(v\.productId\)\)/.test(relire), 'D1 écran Vestiaire : « vendue » vient de `vendusVc` (une vente annulée ne prouve rien)');
+  // (30 nov., magasin-local) La liste se fabrique dans `annoncesVcDe` (la même pour la lecture et la copie de l'appareil).
+  const relire = ((/function annoncesVcDe\([\s\S]*?return \{ items:/.exec(VJs) || [])[0] || '') + (/function AnnoncesVestiaire\(\)[\s\S]*?setD\(annoncesVcDe\(/.test(VJs) ? '' : 'PAS-BRANCHE');
+  dit(!/PAS-BRANCHE/.test(relire) && /vendusVc\(rv\[0\]\.ventes\)/.test(relire) && !/vendus\.add\(String\(v\.productId\)\)/.test(relire), 'D1 écran Vestiaire : « vendue » vient de `vendusVc` (une vente annulée ne prouve rien)');
 
   // ── Le branchement de l'écran Annonces de tous les sites.
   const AE = sansCommentaires(lire('src/ecrans/AnnoncesEgalite.jsx'));
