@@ -74,13 +74,17 @@ const dit = (bon, cle, quoi, det) => {
 
 // ── LE JEU ──────────────────────────────────────────────────────────────────
 const now = Date.now(), iso = (j) => new Date(now - j * 86400000).toISOString();
+const moisParis = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }).slice(0, 7);
+const ilYaCeMois = (recul) => { for (const r of [recul, 60e3, 1e3, 0]) if (moisParis(now - r) === moisParis(now)) return now - r; return now; };
 const jeu = (scenario) => {
   const l = JSON.parse(JSON.stringify(NV.JEU_LIGNES));
   const main = l.find((x) => x.id === 'main');
   const v1 = l.find((x) => x.id === 'harvest_111_orders_sold');
   // Les transactions des deux ventes finalisées (62002, 62005) : reliées à leur annonce.
   // `plein` : sans date de versement (« à dater ») ; `calme` : versées hier.
-  const versee = scenario === 'calme' ? iso(1) : null;
+  // (30 nov., bancs-minuit-morceau) « Hier » tombait le mois d'AVANT le 1er (CI du 30 nov. 23:00 UTC : « Reçu · mois : 0 € »,
+  // l'app avait raison — le reçu se date au versement, au mois de Paris). Versée hier si c'est encore CE mois de Paris.
+  const versee = scenario === 'calme' ? new Date(ilYaCeMois(86400000)).toISOString() : null;
   // La vraie forme (data.payload.transaction, lue par `meta->>` : _meta.cjs).
   const txn = (uid, tx, item) => ({ id: `harvest_${uid}_txn_${tx}`, data: { capturedAt: iso(0.01), payload: { transaction: { id: tx, item_id: item, status: 450, status_title: 'Commande finalisée', ...(versee ? { status_updated_at: versee } : {}), shipment: { status_title: 'Livré' } } } } });
   if (scenario === 'plein') {
