@@ -3650,6 +3650,17 @@ const prechargerDemarrage = () => {
       .then((rows) => (Array.isArray(rows) ? rows.map(ligneCommandes) : null)).catch(() => null);
     // (20 nov., lectures-legeres) Les dressings attendent ces commandes (voir `poserPorteDressings`).
     poserPorteDressings(); famille.then(ouvrirPorteDressings, ouvrirPorteDressings);
+    // (30 nov., vitesse-5) LES TÊTES D'AUJOURD'HUI PARTENT AVEC LES COMMANDES. Derrière sa copie, l'écran vrai attend ses
+    // suivis de colis, ses bordereaux (reçus par e-mail et captés) et « À faire » (la cloche, qui attend les mêmes suivis) :
+    // ces lectures ne partaient qu'au montage de l'écran, après les comptes (~5 s au chaud, banc iphone-rapide 390 ×4).
+    // Aucune ne dépend des comptes de CETTE lecture : elles partent ici, les MÊMES lectures partagées (`cachedRow` 60 s,
+    // `creerMemoCourt`, `fetchMemo`), que l'écran et la cloche retrouvent. Seulement à une ouverture SUIVANTE sur cet
+    // appareil (`memo` : les comptes liés connus, les commandes servies par la copie) — à la toute première, le débit va
+    // d'abord aux commandes. Rien n'est posé ni décidé ici.
+    if (memo) {
+      try { fetchEmailTracking().catch(() => {}); fetchTranspLignes().catch(() => {}); fetchEmailBordereaux().catch(() => {}); } catch (_) {}
+      import('./ecrans/Comptabilite.jsx').then((m) => { if (m && typeof m.prechargerTetes === 'function') m.prechargerTetes(memo); }).catch(() => {});
+    }
     // Les comptes que la lecture commune couvre. ⚠️ §4.1 : une liste VIDE n'est
     // pas une réponse — aucune ligne pour les comptes retenus ⇒ chacun est relu à part.
     const couvre = (rows, uid) => Array.isArray(rows) && (!memo || (rows.length > 0 && memo.includes(String(uid))));
@@ -8042,6 +8053,12 @@ const fetchHarvestBrut = async (uid, type, opts = {}) => {
     // (8 nov., démarrage) Les comptes lus au même moment partent ENSEMBLE
     // (`id=in.(…)`, src/lectureGroupee.js) : 14 lectures → 1 au banc. Mêmes
     // lignes, même « pas su » (`null`) qu'une lecture seule.
+    // (30 nov., vitesse-5) Un dressing attend aussi les lectures publiques et les suppressions (`dressingEnLigne`) : elles
+    // ne dépendent pas de sa ligne et partaient APRÈS elle (deux allers-retours de plus, ~1,5 à 2 s mesurées sur le fil
+    // occupé d'une ouverture au chaud, banc iphone-rapide 390 ×4 — la cloche les attend). Elles partent ici, avec la
+    // ligne ; chacune est attendue À SA PLACE (mêmes lectures partagées, mêmes réponses, même ordre de décision).
+    const avance = type === 'listings' ? { tous: lireEnLigneTous(), supp: lireSupprimees(uid) } : null;
+    if (avance) { avance.tous.catch(() => {}); avance.supp.catch(() => {}); }
     const rows = await lireMoissonGroupee(`harvest_${uid}_${type}`);
     // ⚠️ (11 nov., robustesse des données, points 8, 28, 32) TROIS ÉTATS, comme
     //    `fetchHarvestOrders` : `undefined` = NOTRE base n'a pas répondu (pas su) ·
@@ -8055,7 +8072,7 @@ const fetchHarvestBrut = async (uid, type, opts = {}) => {
     // sa lecture publique), sans les supprimées, et « à confirmer » au-delà de
     // 24 h. Tous les écrans qui en dérivent la suivent sans la recalculer (§11).
     if (ligneVideeParToi(row)) return { conversations: [], items: [], _vrmSupprime: true };
-    if (type === 'listings') return await dressingEnLigne(uid, row || null, opts);
+    if (type === 'listings') return await dressingEnLigne(uid, row || null, opts, avance);
     if (!row) return null;
     // (28 oct.) Une ligne VIDÉE par « Supprimer des données… » (`{supprime:true}`)
     // n'est ni une lecture ratée ni une vieille capture : c'est son choix. Elle
@@ -8101,11 +8118,12 @@ const lectureDressingComplete = (res, payload) => {
   const pg = payload.pagination || {}, t = Number(pg.total_entries);
   return pg.total_entries != null && pg.total_entries !== '' && isFinite(t) && payload.items.length >= t;
 };
-const dressingEnLigne = async (uid, row, opts = {}) => {
+const dressingEnLigne = async (uid, row, opts = {}, avance = null) => {
   const payload = (row && row.data && row.data.payload) || null;
   // Toutes les lectures publiques en UNE requête partagée (une ligne par compte :
   // famille bornée) — l'écran lit tous ses comptes en même temps.
-  const tous = await lireEnLigneTous();
+  // (30 nov., vitesse-5) `avance` : les deux lectures déjà parties avec la ligne (`fetchHarvestBrut`).
+  const tous = await (avance ? avance.tous : lireEnLigneTous());
   const q = Array.isArray(tous) ? tous.find((r) => r && r.id === `harvest_${uid}_enligne`) : null;
   // `null` = les lectures publiques n'ont pas pu être lues (ni maintenant, ni avant) :
   // la règle ne laisse décider qu'un dressing de moins de 30 min (« pas su »).
@@ -8114,7 +8132,7 @@ const dressingEnLigne = async (uid, row, opts = {}) => {
   // La date de LECTURE du dressing (`capturedAt`, jamais `updated_at` qui ment,
   // §4.3) — la même fonction que ses autres lecteurs (`dateLectureDressing`, §11).
   const ts = row ? dateLectureDressing(row) : NaN;
-  const supp = await lireSupprimees(uid);
+  const supp = await (avance ? avance.supp : lireSupprimees(uid));
   const res0 = enLigneDuCompte(payload && Array.isArray(payload.items) ? { items: payload.items, cap: ts } : null,
     pub, supp, Date.now());
   // Annonces retirées pour de bon (compte bloqué par Vinted) : toutes fermées.
@@ -34569,11 +34587,24 @@ function AppCoeur() {
       // lecture lancée puis abandonnée (passage annulé) ne fait que lire.
       const tot_=(p)=>{ p.catch(()=>{}); return p; };
       const pSuivis=tot_(Promise.resolve().then(()=>fetchEmailTracking()));
-      const pPostes=tot_(Promise.resolve().then(()=>fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_lbc_posted&select=data`,{headers:sbAuth(),vrmFond:true})));
-      const pVentesLbc=tot_(Promise.resolve().then(()=>fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`,{headers:sbAuth(),vrmFond:true})));   // (22 nov.) projetée
+      // (30 nov., vitesse-5) Le CORPS de ces deux réponses est lu dès leur arrivée (pendant que le passage attend les
+      // lectures par compte), plus au moment où il les attend : sur le fil occupé d'une ouverture (banc iphone-rapide,
+      // 390, chaud, ×4), chaque `json()` attendu là coûtait un tour de fil (~0,5 à 1 s avant « À faire »). Même réponse :
+      // `ok`, puis le même `json()` (la même promesse, le même rejet sur un corps illisible), attendu à sa place.
+      const corpsTot=(p)=>p.then(r=>{ const j=r.ok?r.json():null; if(j) j.catch(()=>{}); return { ok:r.ok, status:r.status, json:()=>j||r.json() }; });
+      const pPostes=tot_(corpsTot(Promise.resolve().then(()=>fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_lbc_posted&select=data`,{headers:sbAuth(),vrmFond:true}))));
+      const pVentesLbc=tot_(corpsTot(Promise.resolve().then(()=>fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`,{headers:sbAuth(),vrmFond:true}))));   // (22 nov.) projetée
       const pVentesVc=tot_(Promise.resolve().then(()=>lireVentesVestiaire()));
       const pAnnoncesLbc=tot_(Promise.resolve().then(()=>lbcListingsSession()));
       const pComptesEbay=tot_(Promise.resolve().then(()=>lireComptesEbay()));
+      // (30 nov., vitesse-5) Les trois lectures eBay de « À faire » ne dépendent que des comptes eBay : elles partent dès
+      // qu'ils sont lus (au lieu d'attendre la fin des lectures Vinted, Leboncoin et Vestiaire) ; attendues à leur place.
+      const pTroisEbay=tot_(pComptesEbay.then(cE=>{ const tousE=async(base,sel,champ)=>{ const r=await lireEbayTous(base,sel,champ,cE||undefined,true); return (!r||r.illisibles.length)?null:r.items; };
+        return Array.isArray(cE)?Promise.all([
+          tousE('ebay_orders',SEL_EBAY_COMMANDES,'orders'),
+          tousE('ebay_listings',SEL_EBAY_ANNONCES,'items'),
+          tousE('ebay_programmees',SEL_EBAY_PROGRAMMEES,'items'),
+        ]):[null,null,null]; }));
       const lusParCompte = new Map(await Promise.all(vintedAccounts
         .filter(a=>!offAcc.has(String(a.vinted_user_id)))
         .map(async a=>[String(a.vinted_user_id), await Promise.all([
@@ -34761,13 +34792,7 @@ function AppCoeur() {
         // (9 octobre) Sur TOUS ses comptes eBay (chacun sa ligne) : l'alerte ne
         // dépend pas du compte affiché. Un compte illisible ⇒ cette source vaut
         // « pas su » (aucune alerte inventée, aucune manquée en silence).
-        const cE=await pComptesEbay;
-        const tousE=async(base,sel,champ)=>{ const r=await lireEbayTous(base,sel,champ,cE||undefined,true); return (!r||r.illisibles.length)?null:r.items; };
-        const [ords, annE, progE]=Array.isArray(cE)?await Promise.all([
-          tousE('ebay_orders',SEL_EBAY_COMMANDES,'orders'),
-          tousE('ebay_listings',SEL_EBAY_ANNONCES,'items'),
-          tousE('ebay_programmees',SEL_EBAY_PROGRAMMEES,'items'),
-        ]):[null,null,null];
+        const [ords, annE, progE]=await pTroisEbay;
         if(ords) ebayShipCount=ords.filter(o=>String((o&&o.orderPaymentStatus)||'').toUpperCase()==='PAID' && String((o&&o.orderFulfillmentStatus)||'').toUpperCase()!=='FULFILLED').length;
         // ── ET L'ANTI DOUBLE VENTE eBay (5 octobre) : la MÊME règle que l'écran
         //    eBay → Annonces (`doublesVenteEbay`, §11). La preuve de vente Vinted
@@ -34778,9 +34803,14 @@ function AppCoeur() {
         // Vinted en vente de TOUS ses comptes (écartés compris, et sans la
         // déduction par titre de `soldIdsN` — ce n'est pas une identité), et la
         // preuve de vente confirmée par la liste de ses ventes.
-        const lusE=relieesE?await lireAnnoncesVintedEnLigne(vintedAccounts):null;
+        // (30 nov., vitesse-5) Les deux lectures partent ENSEMBLE (elles ne dépendent pas l'une de l'autre) ; chacune est
+        // attendue à sa place, même réponse, même repli (elles faisaient deux allers-retours de suite avant « À faire »).
+        const pLusE=relieesE?Promise.resolve().then(()=>lireAnnoncesVintedEnLigne(vintedAccounts)):null;
+        const pVendusE=relieesE?Promise.resolve().then(()=>lireVentesVintedProuvees(vintedAccounts)):null;
+        if(pLusE) pLusE.catch(()=>{}); if(pVendusE) pVendusE.catch(()=>{});
+        const lusE=relieesE?await pLusE:null;
         const enLigneE=lusE?lusE.enLigne:null;
-        const vendusE=relieesE?await lireVentesVintedProuvees(vintedAccounts):null;
+        const vendusE=relieesE?await pVendusE:null;
         // (6 octobre) Le verdict « déjà vendue, toutes plateformes » — la MÊME
         // règle que l'écran eBay (`numerosDejaVendus`, §11) : une programmée
         // vendue sur Leboncoin ou sur eBay est « à annuler » aussi.

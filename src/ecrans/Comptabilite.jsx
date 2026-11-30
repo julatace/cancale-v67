@@ -6477,10 +6477,20 @@ const enGeste = () => { try { const e = typeof window !== 'undefined' ? window.e
 // une transition (un rendu pour la vague, pas un par lecture). Un geste applique d'abord la vague en attente (l'ordre est gardé).
 const VAGUE_MS = 80;
 const _vague = []; let _vagueMinuterie = null;
+// (30 nov., vitesse-5) CACHÉ, LE MOTEUR N'EST PAS RENDU EN TRANSITION. Un écran monté caché (src/AttenteEcran.jsx : sa
+// copie inerte ou son squelette est montré à sa place) n'a rien à garder fluide — personne ne le voit ni ne le touche.
+// En transition, la vague passait APRÈS toute autre mise à jour et son rendu RECOMMENÇAIT à chaque arrivée (la coque, la
+// cloche…) : mesuré au banc iphone-rapide (390, ouverture au chaud, ×4), les suivis et les bordereaux, déjà lus avant le
+// montage, n'étaient posés dans Ma journée cachée que ~3,5 s après (jusqu'à l'échéance des transitions de React).
+// Tant qu'un écran de ce moteur est caché (`_moteursCaches`), la vague est appliquée d'un bloc (mêmes mises à jour, même
+// ordre, un rendu) ; dès qu'aucun ne l'est, elle redevient une transition. Rien d'autre ne change.
+let _moteursCaches = 0;
 const viderVague = () => {
   _vagueMinuterie = null;
   const l = _vague.splice(0);
-  if (l.length) React.startTransition(() => { for (const f of l) f(); });
+  if (!l.length) return;
+  if (_moteursCaches > 0) { for (const f of l) f(); return; }
+  React.startTransition(() => { for (const f of l) f(); });
 };
 function useStateVague(init) {
   const [v, set] = React.useState(init);
@@ -22705,6 +22715,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (`chargementJournee`) : sinon, cachée derrière sa copie, elle gardait ses lignes de chargement et l'écran vrai ne se
   // concluait « peint » qu'au plafond (6 s après ses données ; mesuré au banc iphone-rapide, 1512, chaud).
   const ecranMontre = useEcranMontre();
+  // (30 nov., vitesse-5) Caché (sa copie ou son squelette à sa place) : la vague de ce moteur n'est pas une transition
+  // (voir `viderVague`).
+  React.useLayoutEffect(() => { if (ecranMontre) return undefined; _moteursCaches++; return () => { _moteursCaches--; }; }, [ecranMontre]);
   const gelJournee = useRef(null);
   const journeeGelee = (calculer) => {
     const g = gelJournee.current;
@@ -33466,4 +33479,14 @@ async function ecrireAvisBasVus(fn) {
     return Array.isArray(o) && o.length === 1;
   } catch (_) { return false; }
 }
-export { Comptabilite };
+// (30 nov., vitesse-5) LES TÊTES D'AUJOURD'HUI, DEMANDÉES DÈS LE DÉMARRAGE (src/App.jsx `prechargerDemarrage`). Derrière sa
+// copie, Ma journée attend ses bordereaux captés et ses colis Mondial Relay (`tetesJourneeEnLecture`) ; ces lectures ne
+// partaient qu'au montage de l'écran vrai, APRÈS les comptes. Elles partent ici avec les comptes liés de la dernière
+// ouverture (une ouverture suivante seulement) : les MÊMES lectures partagées (`fetchMemo` 60 s, `cachedRow`), que
+// l'écran retrouve à son montage. Rien n'est posé ni décidé ici ; un compte retiré depuis n'est jamais servi (l'écran
+// ne lit que SES comptes).
+function prechargerTetes(uids) {
+  try { fetchColisMondialRelay().catch(() => {}); } catch (_) {}
+  for (const uid of Array.isArray(uids) ? uids : []) { try { fetchCapturedLabelMetas(uid).catch(() => {}); } catch (_) {} }
+}
+export { Comptabilite, prechargerTetes };

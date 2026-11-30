@@ -11,8 +11,9 @@
 //
 //    (29 nov., vitesse-3) `XP_HAS=1` : ce que coûte une insertion au cœur de chaque écran et les `:has()` non-sujet qui la
 //    rendent chère (bissection) · `PROFIL_CASE=<préfixe>` : profil du coche · `COMMITS=1` : les validations de l'ouverture ·
-//    `LECTURES=3` : toutes les lectures datées · `INVAL=2` : toutes les invalidations · `SELECTEURS_PAR=1` : un relevé par geste.
+//    `LECTURES=3` : toutes les lectures datées · (30 nov.) `COMMITS_FILTRE=Comptabilite` : les états de CE composant · `INVAL=2` : toutes les invalidations · `SELECTEURS_PAR=1` : un relevé par geste.
 //    (29 nov., vitesse-4) `XP_HAS_ECRANS=messages,argent` : `XP_HAS` sur ces écrans (ouverts par `vrm:aller`) après l'ouverture.
+//    (30 nov., vitesse-5) `RENDUS=1` : les rendus de chaque composant pendant l'ouverture (build lisible : `VRM_SANS_NOMS=1`).
 //
 //  COMME UN IPHONE : Chromium, 390 × 844, densité 3, tactile, mobile, processeur ×CPU (CDP), réseau 4G réaliste pour les
 //  fichiers de l'app (CDP : 150 ms d'aller-retour, 9 Mbit/s descendant, 3 Mbit/s montant) ; la base est servie par le banc
@@ -172,10 +173,27 @@ async function preparer(ctx) {
           if (f.child) pile.push(f.child); if (f.sibling) pile.push(f.sibling);
           if (typeof f.type !== 'function' || !f.alternate) continue;
           let h = f.memoizedState, h0 = f.alternate.memoizedState, i = 0;
-          while (h && h0 && i < 400) { if (h.queue && h.memoizedState !== h0.memoizedState) { const k = (f.type.name || '?') + '#' + i + ' ' + String(f.type).slice(0, 90).replace(/\s+/g, ' '); C.par[k] = (C.par[k] || 0) + 1; if (C.par[k] > 3) h.queue.__vrmMarque = k.slice(0, 30); const ex = (C.ex = C.ex || {}); (ex[k] = ex[k] || []); if (ex[k].length < 4) { let v; try { v = JSON.stringify(h.memoizedState); } catch (_) { v = String(h.memoizedState); } let v0; try { v0 = JSON.stringify(h0.memoizedState); } catch (_) { v0 = String(h0.memoizedState); } ex[k].push(String(v0).slice(0, 160) + ' => ' + String(v).slice(0, 160)); } } h = h.next; h0 = h0.next; i++; }
+          while (h && h0 && i < 3000) { if (h.queue && h.memoizedState !== h0.memoizedState) { const k = (f.type.name || '?') + '#' + i + ' ' + String(f.type).slice(0, 90).replace(/\s+/g, ' '); C.par[k] = (C.par[k] || 0) + 1; if (C.par[k] > 3) h.queue.__vrmMarque = k.slice(0, 30); const ex = (C.ex = C.ex || {}); (ex[k] = ex[k] || []); if (ex[k].length < 4) { let v; try { v = JSON.stringify(h.memoizedState); } catch (_) { v = String(h.memoizedState); } let v0; try { v0 = JSON.stringify(h0.memoizedState); } catch (_) { v0 = String(h0.memoizedState); } ex[k].push(String(v0).slice(0, 160) + ' => ' + String(v).slice(0, 160)); } } h = h.next; h0 = h0.next; i++; }
         }
       } };
   }, !!process.env.COMMITS);
+  // (30 nov., vitesse-5) `RENDUS=1` : combien de fois chaque composant s'est RENDU pendant l'ouverture (jusqu'à l'écran utile) —
+  // une fibre a rendu si elle est neuve ou si ses props / son état ont changé de référence (une fibre « sautée » par React
+  // garde les mêmes). Pour trouver ce qui re-rend l'écran caché à chaque arrivée de donnée. Ne s'additionne pas à COMMITS.
+  if (process.env.RENDUS && !process.env.COMMITS) await ctx.addInitScript(() => {
+    const R = window.__vrmRendus = { n: 0, par: {}, t: [] };
+    window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = { supportsFiber: true, renderers: new Map(), inject() { return 1; }, onScheduleFiberRoot() {}, onCommitFiberUnmount() {}, onPostCommitFiberRoot() {}, checkDCE() {},
+      onCommitFiberRoot(_id, root) {
+        const J = window.__vrmIphone; if (J && J.utile != null) return;
+        R.n++; const pile = [root.current]; let vus = 0; const ici = {};
+        while (pile.length && vus < 300000) { const f = pile.pop(); vus++;
+          if (f.child) pile.push(f.child); if (f.sibling) pile.push(f.sibling);
+          if (typeof f.type !== 'function' && !(f.type && typeof f.type.type === 'function')) continue;
+          const a = f.alternate; if (a && a.memoizedProps === f.memoizedProps && a.memoizedState === f.memoizedState) continue;
+          const t = typeof f.type === 'function' ? f.type : f.type.type; const k = t.displayName || t.name || '?'; ici[k] = 1; R.par[k] = (R.par[k] || 0) + 1; }
+        if (R.t.length < 120) R.t.push(Math.round(performance.now()) + ':' + ['AppCoeur', 'Comptabilite', 'SectionJournee'].filter((k) => ici[k]).join('+'));
+      } };
+  });
   // (22 nov.) `ECRITURES=1` : les sauvegardes (`vrm:save`, par clé) pendant chaque geste — pour trouver une boucle d'écriture.
   if (process.env.ECRITURES) await ctx.addInitScript(() => { window.__vrmEcrits = {}; window.addEventListener('vrm:save', (e) => { const k = (e && e.detail && e.detail.k) || '?'; window.__vrmEcrits[k] = (window.__vrmEcrits[k] || 0) + 1; }); });
   // Photos de Vinted : coupées (le banc ne joint rien) ; l'app montre son pictogramme.
@@ -277,9 +295,10 @@ async function ouvrirApp(ctx, quand) {
   // (29 nov., vitesse-4) `XP_HAS_ECRANS=messages,argent` : la même expérience sur d'autres écrans (ouverts par `vrm:aller`).
   if (process.env.XP_HAS_ECRANS && quand === 'chaud 2') for (const ec of process.env.XP_HAS_ECRANS.split(',')) { await pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: e })), ec); await attendre(8000); console.log('    XP_HAS ' + ec + ' ' + JSON.stringify(await pg.evaluate(xpHas, '.vrm-main').catch((e) => 'ERR ' + String(e.message || e).slice(0, 300)))); }
   // (29 nov., vitesse-3) `COMMITS=1` : les validations de React de l'ouverture (jusqu'à l'écran utile) et les états qui ont changé.
-  if (process.env.COMMITS) { const c = await pg.evaluate(() => { const C = window.__vrmCommits || { n: 0, par: {} }; return { n: C.n, top: Object.entries(C.par).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, n]) => n + ' ' + k.slice(0, 110)) }; }).catch(() => null); if (c) { console.log('    validations ' + quand + ' : ' + c.n); for (const x of c.top) console.log('      ' + x); } }
+  if (process.env.COMMITS) { const c = await pg.evaluate((filtre) => { const C = window.__vrmCommits || { n: 0, par: {} }; return { n: C.n, top: Object.entries(C.par).filter(([k]) => !filtre || k.startsWith(filtre)).sort((a, b) => b[1] - a[1]).slice(0, filtre ? 80 : 25).map(([k, n]) => n + ' ' + k.slice(0, 110) + (filtre ? ' ⟶ ' + ((C.ex || {})[k] || []).slice(-1).join('').slice(0, 200) : '')) }; }, process.env.COMMITS_FILTRE || '').catch(() => null); if (c) { console.log('    validations ' + quand + ' : ' + c.n); for (const x of c.top) console.log('      ' + x); } }
+  if (process.env.RENDUS) { const c = await pg.evaluate(() => { const R = window.__vrmRendus || { n: 0, par: {}, t: [] }; return { n: R.n, t: R.t, top: Object.entries(R.par).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, n]) => n + ' ' + k) }; }).catch(() => null); if (c) { console.log('    rendus ' + quand + ' : ' + c.n + ' validations · ' + c.top.join(' · ')); console.log('      ' + c.t.join(' ')); } }
   if (process.env.MANQUES) { const dg = await pg.evaluate(() => window.__vrmDiag || null).catch(() => null); if (dg) console.log('    diag ' + quand + ' : ' + JSON.stringify(dg).slice(0, 3000)); }
-  if (profiler && !process.env.PROFIL_COQUE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); }
+  if (profiler && !process.env.PROFIL_COQUE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFIL, JSON.stringify(agreger(profile), null, 1)); if (process.env.PROFIL_BRUT) fs.writeFileSync(process.env.PROFIL_BRUT + '-ouverture.json', JSON.stringify(profile)); }
   if (process.env.JALONS) console.log('  (jalons ' + quand + ' : ' + JSON.stringify(await pg.evaluate(() => ({ marques: performance.getEntriesByType('mark').map((m) => m.name + '@' + Math.round(m.startTime)).slice(0, 40), longues: window.__vrmIphone.longues.slice(0, 40), coque: window.__vrmIphone.coque, chiffres: window.__vrmIphone.chiffres, ressources: performance.getEntriesByType('resource').filter((r) => /\.(js|css)$/.test(r.name)).map((r) => r.name.split('/').pop() + '@' + Math.round(r.startTime) + '-' + Math.round(r.responseEnd)).slice(0, 30) }))) + ')');
   if (process.env.DEBUG) console.log('  (états : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-v2-chiffres],[data-attente-ecran]')].map((e) => (e.getAttribute('data-v2-chiffres') || '') + '/' + (e.getAttribute('data-attente-ecran') || '') + ':' + (e.getAttribute('data-attente') || '')))) + ')');
   if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(process.env.SHOTS, 'ouverture-' + quand.replace(/\s+/g, '') + '.png') }).catch(() => {}); }
