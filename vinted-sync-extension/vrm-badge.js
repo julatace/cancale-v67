@@ -4204,13 +4204,14 @@ function vrmVerifVisible(sel) {
     const pe = R.querySelector('[data-publier-envoyer]'); if (pe) pe.addEventListener('click', () => {
       const g = geste6; const rep = Object.fromEntries(Object.entries(g.reponses).filter(([, v]) => v));
       const x6 = (((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === g.id)) || {};
-      // 5.470 (`fichevc`) : une fiche « En attente » (son N°) part par `publierFicheCarte` (pas de prix mini à poser : la fiche porte son prix).
-      const envoyerP = (f) => (g.fiche ? f() : pmPoser6(g, [{ num: x6.num || '', item: g.id, titre: x6.titre || '', prix: x6.prix }], f));
-      envoyerP(() => envoyer6({ action: g.fiche ? 'publierFicheCarte' : 'publierCarte', site: g.site, ...(g.fiche ? { numero: g.fiche } : { id: g.id }), ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, (r) => {
+      const finP = (r) => {
         if (r && r.accepte) { geste6Etat = { ok: true, texte: TU('g6_publie') }; g.problemes = []; g.questions = []; }
         else if (r && r.code === 'questions') { g.questions = r.questions || []; geste6Etat = { ok: false, texte: TU('g6_questions') }; }
         else if (r && r.code === 'verification') { g.problemes = r.problemes || []; geste6Etat = { ok: false, texte: TU('g6_verifier') }; }
-        else geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; }));
+        else geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; };
+      // 5.470 (`fichevc`) : une fiche « En attente » (son N°) part par `publierFicheCarte` (la fiche porte son prix : pas de prix mini à poser ici).
+      if (g.fiche) { envoyer6({ action: 'publierFicheCarte', site: 'vestiaire', numero: g.fiche, ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, finP); return; }
+      pmPoser6(g, [{ num: x6.num || '', item: g.id, titre: x6.titre || '', prix: x6.prix }], () => envoyer6({ action: 'publierCarte', site: g.site, id: g.id, ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, finP));
     });
     // Offres
     R.querySelectorAll('[data-offre-contre-prix]').forEach((c) => c.addEventListener('input', () => { offreContre[c.getAttribute('data-offre-contre-prix')] = c.value; }));

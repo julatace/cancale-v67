@@ -118,7 +118,7 @@ const MUTATION = process.argv.includes('--mutation');
   { const b = fs.readFileSync(path.join(RACINE, 'vinted-sync-extension', 'vrm-badge.js'), 'utf8');
     dit(/\['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir'\]/.test(b) && /pf === 'leboncoin' \? 'supprimerLbcCarte' : 'supprimerVintedCarte'/.test(b),
       'P · « Supprimer » dans les gestes Vinted ; l’action suit le site (Leboncoin / Vinted)');
-    dit(/lienPanneau\.action === 'supprimer'[^\n]*demanderSuppression6\(lienPanneau\.ids\)/.test(b) && /lienPanneau\.action === 'publier'[^\n]*vestiairecollective[^\n]*geste6 = \{ k: 'publier', fiche:/.test(b) && /action: g\.fiche \? 'publierFicheCarte' : 'publierCarte'/.test(b),
+    dit(/lienPanneau\.action === 'supprimer'[^\n]*demanderSuppression6\(lienPanneau\.ids\)/.test(b) && /lienPanneau\.action === 'publier'[^\n]*vestiairecollective[^\n]*geste6 = \{ k: 'publier', fiche:/.test(b) && /if \(g\.fiche\) \{ envoyer6\(\{ action: 'publierFicheCarte'/.test(b),
       'P · les liens de l’app ouvrent la confirmation (supprimer) ou « Publier le N° » (Vestiaire) — rien envoyé par le lien seul'); }
   if (MUTATION) { try { fs.unlinkSync(src); } catch (_) {} }
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
