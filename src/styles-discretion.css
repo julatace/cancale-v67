@@ -91,3 +91,6 @@ html body button.vrm-ga-bascule:focus-visible { outline: 2px solid var(--n-encre
 .vrm-jauge-jour::before { content: "· "; }
 .vrm-jauge-jour { color: var(--w-gris, #6E6E73); }
 
+
+/* (30 nov., fusion avec les alertes groupées) Dans la feuille « À régler », la carte a les marges des autres cartes. */
+[data-alertes-feuille] .vrm-gestes-auto, [data-alertes-feuille] .vrm-verif { margin-inline: 16px; }
