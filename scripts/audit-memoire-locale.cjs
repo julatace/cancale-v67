@@ -13,6 +13,7 @@
 //    M6  un stockage qui n'est pas un `Storage` (mode exemple) n'est jamais gardé en mémoire ; un stockage remplacé
 //        vide la mémoire ;
 //    M7  `load()` et `readSession()` d'App.jsx lisent par la mémoire ; le module est le PREMIER import d'App.jsx ;
+//    M9  le suivi des clés lues (src/versionDonnees.js, `suivreStockage`) voit chaque lecture, même servie par la mémoire ;
 //    M8  aucun appelant de `load()` ne modifie un niveau PROFOND de ce qu'il a lu (`x[a].b = …`, `delete x[a].b`,
 //        `x[a].push(…)`) : la copie de surface ne le couvrirait pas (le banc `lectures-locales` GELER=1 le vérifie
 //        aussi à l'exécution).
@@ -21,10 +22,11 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RACINE = path.join(__dirname, '..');
 const SRC = fs.readFileSync(path.join(RACINE, 'src', 'memoireLocale.js'), 'utf8');
+const VERSION = fs.readFileSync(path.join(RACINE, 'src', 'versionDonnees.js'), 'utf8');
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 
-function monter(source) {
+function monter(source, avecVersion) {
   class Storage {
     constructor() { this._m = new Map(); this.lectures = 0; this.panne = false; }
     getItem(k) { this.lectures++; if (this.panne) throw new Error('refusé'); return this._m.has(k) ? this._m.get(k) : null; }
@@ -34,14 +36,18 @@ function monter(source) {
   }
   const ls = new Storage(), ss = new Storage();
   const ecouteurs = [];
-  const win = { _ls: ls, sessionStorage: ss, addEventListener: (t, f) => { if (t === 'storage') ecouteurs.push(f); } };
+  const win = { _ls: ls, sessionStorage: ss, Storage, addEventListener: (t, f) => { if (t === 'storage') ecouteurs.push(f); } };
   Object.defineProperty(win, 'localStorage', { get: () => win._ls, configurable: true });
   const ctx = { window: win, Storage, globalThis: null, JSON, Map, Object, Array, String, Error, console };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
-  const code = source.replace(/^export const (\w+)/gm, 'const $1') + '\n;this.M = { lireBrut, lireValeur, statsMemoireLocale };';
+  const code = '{' + source.replace(/^export const (\w+)/gm, 'const $1') + '\n;this.M = { lireBrut, lireValeur, statsMemoireLocale };}';
+  // `avecVersion` : le suivi des clés lues (src/versionDonnees.js) posé APRÈS (« apres », l'ordre de src/main.jsx) ou AVANT.
+  const vcode = avecVersion ? '{' + VERSION.replace(/^export (const|function|let) /gm, '$1 ') + '\n;this.V = { suivreStockage, stockageInchange };}' : '';
+  if (avecVersion === 'avant') vm.runInContext(vcode, ctx);
   vm.runInContext(code, ctx);
-  return { M: ctx.M, ls, ss, win, Storage, storage: (e) => ecouteurs.forEach((f) => f(e)) };
+  if (avecVersion === 'apres') vm.runInContext(vcode, ctx);
+  return { M: ctx.M, V: ctx.V, ls, ss, win, Storage, storage: (e) => ecouteurs.forEach((f) => f(e)) };
 }
 
 function controles(source, taire) {
@@ -105,6 +111,16 @@ function controles(source, taire) {
     v_(t.M.lireValeur('k') === 'x', 'M6 : un stockage remplacé (mode exemple) vide la mémoire', '');
     faux._m.set('k', '"y"');   // écrit sans enveloppe (ce n'est pas un Storage)
     v_(t.M.lireValeur('k') === 'y', 'M6 : un stockage qui n\'est pas un Storage n\'est jamais gardé (son écriture se voit)', `${faux.lectures} lectures`);
+    // M9 — le suivi des clés lues (src/versionDonnees.js) voit CHAQUE lecture, même servie par la mémoire, dans les deux ordres.
+    for (const ordre of ['apres', 'avant']) {
+      t = monter(source, ordre);
+      t.ls.setItem('s', '"un"');
+      const a1 = t.V.suivreStockage(() => t.ls.getItem('s')).lu, a2 = t.V.suivreStockage(() => t.ls.getItem('s')).lu;
+      const vu = (lu) => lu.cles.some(([k]) => k === 's');
+      const inch = t.V.stockageInchange(a2);
+      t.ls.setItem('s', '"deux"');
+      v_(vu(a1) && vu(a2) && inch && !t.V.stockageInchange(a2) && t.ls.getItem('s') === '"deux"', `M9 : suivi des clés lues posé ${ordre === 'apres' ? 'APRÈS (src/main.jsx)' : 'AVANT'} la mémoire : une lecture servie par la mémoire est notée, une écriture la périme`, `${vu(a1)}/${vu(a2)}/${inch}`);
+    }
   } catch (e) { v_(false, 'le module s\'exécute', String(e && e.stack || e).slice(0, 300)); }
   if (!taire) for (const x of out) dit(x.c, x.m, x.d);
   return out.filter((x) => !x.c).length;
@@ -118,8 +134,11 @@ const APP = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
 const imports = [...APP.matchAll(/^import [^;]*?from '([^']+)'|^import '([^']+)'/gm)].map((m) => m[1] || m[2]);
 dit(imports[0] === './memoireLocale.js', 'M7 : src/memoireLocale.js est le premier import d\'App.jsx (l\'enveloppe des écritures posée avant tout module)', imports[0]);
 const corpsLoad = (/const load = \(k,d\) => \{[\s\S]*?\n\};/.exec(APP) || [''])[0];
-dit(/lireBrut\(k\)/.test(corpsLoad) && /lireValeur\(k\)/.test(corpsLoad) && !/localStorage\.getItem/.test(corpsLoad), 'M7 : load() lit par la mémoire (lireBrut/lireValeur), jamais localStorage.getItem', '');
-dit(/const readSession = \(\) => \{ try \{ return JSON\.parse\(lireBrut\(SESSION_KEY\)/.test(APP), 'M7 : readSession() lit le texte par la mémoire (un objet neuf à chaque appel)', '');
+dit(/const v = localStorage\.getItem\(k\)/.test(corpsLoad) && /lireValeur\(k\)/.test(corpsLoad) && !/lireBrut\(/.test(corpsLoad), 'M7 : load() lit le texte par getItem (servi par la mémoire ET vu par le suivi des clés lues), la valeur par lireValeur', '');
+dit(/const readSession = \(\) => \{ try \{ return JSON\.parse\(localStorage\.getItem\(SESSION_KEY\)/.test(APP), 'M7 : readSession() lit par getItem (servi par la mémoire), un objet neuf à chaque appel', '');
+const MAIN = fs.readFileSync(path.join(RACINE, 'src', 'main.jsx'), 'utf8');
+const importsMain = [...MAIN.matchAll(/^import [^;]*?from '([^']+)'|^import '([^']+)'/gm)].map((m) => m[1] || m[2]);
+dit(importsMain[0] === './memoireLocale.js', 'M7 : src/memoireLocale.js est le PREMIER import de src/main.jsx (son getItem le plus intérieur, sous le suivi des clés lues)', importsMain[0]);
 
 // M8 — aucun appelant ne modifie un niveau profond de ce que load() a rendu.
 {
@@ -153,7 +172,8 @@ if (process.argv.includes('--prouve')) {
     ['la valeur gardée rendue telle quelle', (s) => s.replace("const copieSurface = (v) => (Array.isArray(v) ? v.slice() : (v && typeof v === 'object' ? { ...v } : v));", "const copieSurface = (v) => v;")],
     ['un échec gardé', (s) => s.replace("const b = _garde && _get ? _get.call(ls, k) : ls.getItem(k), brut = b == null ? null : b;", "let b = null; try { b = _garde && _get ? _get.call(ls, k) : ls.getItem(k); } catch (_) {} const brut = b == null ? null : b;")],
     ['getItem de sessionStorage servi par la mémoire', (s) => s.replace("if (this === stockage() && _garde) return lireBrut(k);", "if (_garde) return lireBrut(k);")],
-    ['tout stockage gardé', (s) => s.replace("_garde = !!ls && typeof Storage !== 'undefined' && ls instanceof Storage;", "_garde = !!ls;")],
+    ['getItem enveloppé même si le suivi est déjà posé', (s) => s.replace("if (!P.__vrmVersion) P.getItem =", "P.getItem =")],
+    ['tout stockage gardé', (s) => s.replace("_garde = !!ls && typeof Stockage() === 'function' && ls instanceof Stockage();", "_garde = !!ls;")],
   ];
   for (const [nom, f] of mutations) {
     const m = f(SRC);

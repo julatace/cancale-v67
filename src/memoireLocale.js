@@ -31,10 +31,11 @@ const _memo = new Map();   // clé → { brut: string|null, lu?: true, val?, err
 // jamais gardé en mémoire ici (`_garde` faux : chaque lecture va au stockage, comme avant). Un stockage qui change
 // d'identité vide la mémoire.
 let _ls = null, _garde = false, _get = null;
+const Stockage = () => (typeof globalThis !== 'undefined' ? globalThis.Storage : undefined);   // le constructeur `Storage` du navigateur
 const stockage = () => {
   let ls = null;
   try { ls = typeof window !== 'undefined' ? window.localStorage : null; } catch (_) { ls = null; }
-  if (ls !== _ls) { _memo.clear(); _ls = ls; _garde = !!ls && typeof Storage !== 'undefined' && ls instanceof Storage; }
+  if (ls !== _ls) { _memo.clear(); _ls = ls; _garde = !!ls && typeof Stockage() === 'function' && ls instanceof Stockage(); }
   return ls;
 };
 const stats = { brut: 0, getItem: 0, parse: 0, oublis: 0 };
@@ -43,8 +44,8 @@ const oublier = (k) => { stats.oublis++; if (k == null) _memo.clear(); else _mem
 
 // L'enveloppe des écritures — posée une fois, sur le prototype (un `localStorage.setItem = …` poserait une CLÉ).
 const poserEnveloppe = () => {
-  if (typeof Storage === 'undefined') return;
-  const P = Storage.prototype;
+  if (typeof Stockage() !== 'function') return;
+  const P = Stockage().prototype;
   if (P.__vrmMemoire) return;
   const set = P.setItem, rem = P.removeItem, clr = P.clear;
   _get = P.getItem;
@@ -52,7 +53,9 @@ const poserEnveloppe = () => {
     Object.defineProperty(P, '__vrmMemoire', { value: true });
     // Les LECTURES directes (`localStorage.getItem`, ~200 endroits hors de `load`) servies par la même mémoire : un texte
     // est immuable, aucun appelant ne peut l'abîmer. Un autre stockage (sessionStorage, mode exemple) va au stockage.
-    P.getItem = function (k) { if (this === stockage() && _garde) return lireBrut(k); return _get.call(this, k); };
+    // ⚠️ Seulement si personne n'enveloppe encore `getItem` (src/versionDonnees.js, posé APRÈS : src/main.jsx importe ce module
+    //    en premier) : une enveloppe posée avant la nôtre ne verrait pas les lectures servies par la mémoire.
+    if (!P.__vrmVersion) P.getItem = function (k) { if (this === stockage() && _garde) return lireBrut(k); return _get.call(this, k); };
     // Le MÊME texte réécrit (une publication refaite à l'identique) : la mémoire reste juste, la valeur parsée est gardée.
     P.setItem = function (k, v) { try { return set.call(this, k, v); } finally { if (this === _ls) { const m = _memo.get(String(k)); if (!(m && m.brut === String(v))) oublier(k); } } };
     P.removeItem = function (k) { try { return rem.call(this, k); } finally { if (this === _ls) oublier(k); } };
