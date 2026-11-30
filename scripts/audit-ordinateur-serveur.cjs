@@ -64,7 +64,7 @@ const MUTATIONS = {
   deco: ['        if (r && (r.etat === \'envoye\' || r.etat === \'refuse\')) d.signale = true;', ''],
   tourdist: ["  if (tourPris && tourPris.refus) {", "  if (false) {"],
   tourcompter: ["  return tourAvantEcriture(String(uid), 'action').then((tr) => (tr && tr.refus", "  return Promise.resolve(null).then((tr) => (tr && tr.refus"],
-  tourpassu: ["  noterDiag('serveur_tour_passu_' + (rep.status || 'reseau'));\n  return { refus: 'passu', resteMs: 60000 };", "  return null;"],
+  tourpassu: ["  noterDiag('serveur_tour_passu_' + (w === null ? 'base' : 'forme'));\n  return { refus: 'passu', resteMs: 60000 };", "  return null;"],
   onglet: ["    try { t = await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false });", "    try { t = null; if (t) await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false });"],
   capte: ["    if (s === 'message' && plateforme === 'vinted' && await serveurAllume()) return { etat: 'serveur' };", ''],
   identites: ["  const rep = await serveurPoster({ action: 'serveur', evenements: lot.map((x) => x.e) });", "  const rep = await serveurPoster({ action: 'serveur', evenements: lot.map((x) => Object.assign({ texte: 'x' }, x.e)) });"],
@@ -73,7 +73,7 @@ const MUTATIONS = {
   tourgarde: ["      if (uid) garde = setInterval(", "      if (false) garde = setInterval("],
   tourmemeprofil: ["  if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", "  if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };"],
   tourrendu: ["    if (uid && !(r && r.code === 'tour')) { try { await tourRendre(); } catch (_) {} }", ''],
-  tourligne: ["      x = srvTour(d.ecriture, { action: 'prendre',", "      x = srvTour(null, { action: 'prendre',"],
+  tourligne: ["    x = srvTour(d.ecriture, { action: 'prendre',", "    x = srvTour(null, { action: 'prendre',"],
   presence: ["rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur };", "rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {} };"],
 };
 if (args.includes('--prouve')) {
