@@ -30,7 +30,8 @@ import { repondreSansCleService } from './_lib/cle-service.js';
 import { regleDuVendeur } from './_lib/plan-vendeur.js';
 import { venteHorsPlan } from './_lib/plan-regle.js';
 import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compte personnel hors des totaux, la règle de l'app
-import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { fetchAvecDelai } from './_lib/fetch-delai.js';
+import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
 // api/widget.js
 // ────────────────────────────────────────────────────────────────────────────
 // DONNÉES DU WIDGET écran d'accueil (app Scriptable sur iPhone).
@@ -944,7 +945,7 @@ export default async function handler(req, res) {
     // (`vrm_roles_comptes`) — `comptesHorsTotaux`, la règle de l'app (Ma journée, Comptabilité). Compte pas relevé ⇒ compté.
     const horsTotaux = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
     for (const s of sales) {
-      if (String(s.receivedAt || '').slice(0, 7) !== ym) continue;
+      if (moisVenteEmail(s.receivedAt) !== ym) continue;
       // (9 nov., suites serveur) SOLO : la vente d'un compte d'achat (son `uid`, rangé
       // avec l'e-mail par l'adresse de réception) n'entre dans aucun total — la règle
       // de l'app (`venteHorsPlan`). Offre pas sue, compte pas relevé ⇒ comptée.
@@ -958,7 +959,10 @@ export default async function handler(req, res) {
       else sansPrixEmails += 1;
     }
     let moneySource = 'emails';
-    const snapMois = snap && snap.updatedAt ? String(snap.updatedAt).slice(0, 7) : null;
+    // (30 nov., lot benefices-jours) Le mois de la photo = celui que l'app y écrit (`ym`, mois de Paris), sinon le mois de
+    // PARIS de son heure. Avant : `updatedAt.slice(0, 7)`, le mois UTC — une photo publiée le 1er entre 0 h et 1 h (2 h
+    // l'été) était datée du mois d'avant et refusée : le widget repassait aux e-mails (Vinted seul) jusqu'au matin.
+    const snapMois = moisPhotoWidget(snap);
     if (snap && snapMois === ym && snap.caMois != null) {
       moneyMonth = Number(snap.caMois) || 0;
       salesMonth = snap.ventesMois != null ? Number(snap.ventesMois) || 0 : salesMonth;

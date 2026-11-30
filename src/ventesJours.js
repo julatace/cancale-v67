@@ -1,0 +1,76 @@
+// ══════════════════════════════════════════════════════════════════════════════
+// LES VENTES ET LE BÉNÉFICE JOUR PAR JOUR — UNE RÈGLE (30 nov., Julien : « les bénéfices,
+// les ventes par jour doivent bien être fiables, là c'est pas parfait du tout »)
+// ══════════════════════════════════════════════════════════════════════════════
+// Le JOUR d'une vente est le jour de PARIS de son instant (`jourVente`), quel que soit le
+// fuseau de l'appareil ou du serveur. Avant : quatre clés de jour différentes —
+// `jourClef(new Date(t))` (publication du bénéfice, reçu par jour), `cleJourLocal` (jours où
+// tu as vendu), `jourLocal` (CA entre deux dates des autres sites) et `minuit.setHours(0)`
+// (vendu aujourd'hui) : toutes à l'heure de l'APPAREIL. Une vente à 0 h 30 (Paris) lue sur un
+// appareil réglé ailleurs, ou une publication relue par le serveur (UTC), tombait la veille,
+// parfois le mois d'avant.
+//
+// `joursBenefice` FABRIQUE la publication `vrm_benefice_jours` (son propriétaire : l'écran
+// Ventes, src/ecrans/Comptabilite.jsx) — sortie ici pour que l'audit `audit-benefices-jours`
+// l'EXÉCUTE telle quelle. Les règles d'une vente (statut, montant, prix d'achat, frais,
+// cumul en centimes) sont passées par l'appelant : ce sont celles d'App.jsx, rien n'est
+// recopié. Ce qu'elle tient :
+//   · une vente annulée / retournée / suspendue (`statut` = 'cancelled', PAS_UNE_VENTE) : nulle part ;
+//   · une vente hors des totaux (`horsTotaux` : compte écarté, hors offre, compte PERSONNEL) :
+//     nulle part — la même population que VENDU (`ventesFaites` de la coque) ;
+//   · finalisée ⇒ `jours` (l'année d'avant comprise) ; en cours ⇒ `encours` (35 derniers
+//     jours) — Ma journée additionne les deux pour « le bénéfice des ventes du jour » ;
+//   · un prix pas lu ou dans une autre devise (`montant` = null) : la vente compte dans le
+//     NOMBRE, jamais dans le bénéfice (prix d'achat traité comme inconnu ⇒ hors couverture) —
+//     avant, elle entrait à 0 € avec son prix d'achat : un bénéfice NÉGATIF inventé ;
+//   · Leboncoin, eBay, Vestiaire, vendu ailleurs (`autres`, `autresEnCours`, déjà reliés à
+//     leur paire par identité par `ventesAutresBenefice`) : au jour de Paris de leur vente.
+// Trois états (§5) : un instant illisible n'est dans AUCUN jour (jamais « aujourd'hui »).
+import { jourParis } from './dateParis.js';
+
+// 'AAAA-MM-JJ' du jour de Paris d'un instant (nombre, Date, texte ISO) ; '' si illisible.
+export const jourVente = (t) => {
+  if (t == null || t === '') return '';
+  if (typeof t === 'number' && !(Number.isFinite(t) && t > 0)) return '';
+  return jourParis(t);
+};
+// 'AAAA-MM' du mois de Paris d'un instant ; '' si illisible.
+export const moisVente = (t) => jourVente(t).slice(0, 7);
+
+export const JOURS_EN_COURS = 35;
+
+export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statut, montant, achat, frais, ajouter, vide, enTableau, maintenant = Date.now(), joursEnCours = JOURS_EN_COURS } = {}) {
+  const an0 = Number(jourVente(maintenant).slice(0, 4)) - 1;   // l'année d'avant suffit (périodes en cours)
+  const depuisEnCours = maintenant - joursEnCours * 86400000;
+  const jours = {}, encours = {};
+  const caseDe = (m, k) => m[k] || (m[k] = vide());
+  for (const o of (vinted || [])) {
+    if (!o || (horsTotaux && horsTotaux(o))) continue;
+    const cl = statut(o);
+    if (cl === 'cancelled') continue;
+    const t = o.date ? Date.parse(o.date) : NaN;
+    const k = jourVente(t);
+    if (!k) continue;                                          // sans date : dans aucune période
+    const eur = montant(o);                                    // null = prix pas lu / autre devise
+    const a = eur == null ? null : achat(o);
+    if (cl !== 'completed') {
+      if (t < depuisEnCours) continue;
+      ajouter(caseDe(encours, k), eur == null ? 0 : eur, a, frais(o));
+      continue;
+    }
+    if (Number(k.slice(0, 4)) < an0) continue;
+    ajouter(caseDe(jours, k), eur == null ? 0 : eur, a, frais(o));
+  }
+  for (const x of (autres || [])) {
+    const k = jourVente(x && x.ts);
+    if (!k || Number(k.slice(0, 4)) < an0) continue;
+    ajouter(caseDe(jours, k), x.eur, x.achat, x.frais, x.plateforme);
+  }
+  for (const x of (autresEnCours || [])) {
+    const k = jourVente(x && x.ts);
+    if (!k || !(x.ts >= depuisEnCours)) continue;
+    ajouter(caseDe(encours, k), x.eur, x.achat, x.frais, x.plateforme);
+  }
+  const ranger = (m) => { const out = {}; for (const k of Object.keys(m).sort()) out[k] = enTableau(m[k]); return out; };
+  return { jours: ranger(jours), encours: ranger(encours) };
+}

@@ -1782,7 +1782,8 @@ import { noterLienDemande, oublierLienDemande, lienDemandeIci, adopterJetonsDuLi
 // ⟦→ ecrans/Comptabilite.jsx #116⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : AutresVersions (était importé en statique)
 const AutresVersions = aLaDemandeDiscret(() => import('./AutresVersions.jsx'));
-import { jourParis } from "./dateParis.js";   // (11 nov.) jour/mois métier à l'heure de Paris
+import { jourParis } from "./dateParis.js";
+import { jourVente } from "./ventesJours.js";   // (30 nov., lot benefices-jours) le jour de Paris d'une vente   // (11 nov.) jour/mois métier à l'heure de Paris
 import { sommeConnue, texteSomme, medianeSue, valeurSue } from "./sommeConnue.js";   // (11 nov.) « pas su » ≠ 0
 import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 // ⟦→ ecrans/Comptabilite.jsx #117⟧
@@ -10391,14 +10392,17 @@ const bilanLignes = (lignes, depuisTs, jusquaTs) => {
   }
   return { n, eur };
 };
+// (30 nov., lot benefices-jours) Le jour et le mois de PARIS (`jourVente`, src/ventesJours.js) — la clé du bénéfice publié,
+// de « Reçu » et du serveur. Avant : minuit et le 1er du mois de l'APPAREIL, et `caParMois` au mois de l'appareil ; une
+// vente de 0 h 30 (Paris) lue sur un appareil réglé ailleurs comptait la veille — et le 1er, dans le mois d'avant.
 const resumeVendu = (lignes, maintenant = Date.now()) => {
-  const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
-  const debutMois = new Date(minuit); debutMois.setDate(1);
+  const jour = jourVente(maintenant), mois = jour.slice(0, 7);
   const out = { jour: { n: 0, eur: 0 }, mois: { n: 0, eur: 0 }, caParMois: {}, ventesParMois: {} };
   for (const l of (lignes || [])) {
-    if (l.ts >= minuit.getTime()) { out.jour.n += 1; out.jour.eur += l.eur; }
-    if (l.ts >= debutMois.getTime()) { out.mois.n += 1; out.mois.eur += l.eur; }
-    const d = new Date(l.ts); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const kj = jourVente(l.ts); if (!kj) continue;
+    const k = kj.slice(0, 7);
+    if (kj >= jour) { out.jour.n += 1; out.jour.eur += l.eur; }
+    if (k >= mois) { out.mois.n += 1; out.mois.eur += l.eur; }
     out.caParMois[k] = (out.caParMois[k] || 0) + l.eur; out.ventesParMois[k] = (out.ventesParMois[k] || 0) + 1;
   }
   return out;
@@ -34121,8 +34125,8 @@ function AppCoeur() {
           const inMonth=okD&&d.getFullYear()*100+d.getMonth()===ym;
           if(st==='pending'){ enCours++; enAttente+=amt0; if(cc){ cc.enCours+=amt0; cc.nEnCours++; } }
           if(st==='completed' && cc){ cc.finalise+=amt0; cc.nFinalise++; }
-          if(st==='completed'){ caEncaisse+=amt0; soldTotal++; if(okD) joursVenteSet.add(cleJourLocal(d.getTime()));
-            if(okD){ const kj=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const cj=caFinaliseParJour[kj]||(caFinaliseParJour[kj]={ca:0,n:0}); cj.ca+=amt0; cj.n++; }
+          if(st==='completed'){ caEncaisse+=amt0; soldTotal++; if(okD) joursVenteSet.add(jourVente(d.getTime()));
+            if(okD){ const kj=jourVente(d.getTime()); const cj=caFinaliseParJour[kj]||(caFinaliseParJour[kj]={ca:0,n:0}); cj.ca+=amt0; cj.n++; }
             const lg=String(a.login||a.vinted_user_id||'').trim(); if(lg) caParCompte[lg]=(caParCompte[lg]||0)+amt0; }
           // CA + ventes DU MOIS = ventes FAITES ce mois (par DATE de vente), hors
           // annulées — qu'elles soient déjà finalisées ou encore en cours. Une
@@ -34533,7 +34537,7 @@ function AppCoeur() {
     // seulement complet ; sinon la valeur d'avant reste (jamais un minimum présenté complet).
     const aV = aVenirPour(liveStatsVus.aVenir);
     if (aV.valeur != null && !aV.partiel) base0.enAttente = Math.round(aV.valeur);
-    const data = { ...base0, caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
+    const data = { ...base0, ym: jourParis().slice(0, 7), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
     const cle = JSON.stringify(data);
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;

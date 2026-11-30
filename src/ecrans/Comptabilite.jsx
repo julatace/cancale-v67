@@ -9,6 +9,7 @@ import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { avatarPersonne } from '../messages/avatarPersonne.js';   // (28 nov., messages-parfaits) la photo de profil de l'en-tête du fil (jamais la photo de l'article)
 // (22 nov., choix n° 33 et 35 de Julien) Les offres reçues restées sans réponse, la même photo sur deux annonces en ligne.
 import { offresSansReponse } from '../offresSansReponse.js';
+import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot benefices-jours) le bénéfice jour par jour, au jour de Paris
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
@@ -1771,8 +1772,35 @@ const jourBeneficeEnTableau = (b) => BENEF_CHAMPS.map((k) => b[k] || 0);
 // (11 nov., famille « une règle par notion ») `frais(fiche, plateforme)` : les frais SAISIS sur la fiche
 //    (emballage, port payé par le vendeur, autres…) — la règle de `beneficePaire` (src/beneficePaire.js),
 //    la même que Vinted ; sans ce paramètre, 0 (comportement d'avant).
-const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, numEbayLigne, excluAutre, frais = null, main, drapeaux = null } = {}) => {
+// (30 nov., lot benefices-jours) `enCours: true` rend SEULEMENT les ventes FAITES pas encore finalisées — Leboncoin vendue
+// (ni annulée, ni finalisée), Vestiaire vendue (ni annulée, ni versée/terminée) au montant reçu SÛR — par la même identité
+// et le même prix d'achat : la publication du bénéfice les range dans `encours` (src/ventesJours.js). Avant, une vente
+// Leboncoin ou Vestiaire du jour était dans « Vendu » (`ventesFaites`) mais dans aucun bénéfice du jour (« 3 ventes,
+// bénéfice sur 2 »). eBay (payée = vendue) et vendu ailleurs sont déjà dans la liste ordinaire : rien en cours.
+const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, numEbayLigne, excluAutre, frais = null, main, drapeaux = null, enCours = false } = {}) => {
   const out = [], vus = new Set();
+  if (enCours) {
+    const achatDuNumE = (k) => { const f = ficheUniqueDuNumero(numeros, k ? cleNum(k) : ''); if (!f) return null; const a = achat(f); return a != null && isFinite(Number(a)) ? Number(a) : null; };
+    const fraisDuNumE = (k, pl) => { if (typeof frais !== 'function') return 0; const f = ficheUniqueDuNumero(numeros, k ? cleNum(k) : ''); if (!f) return 0; const x = Number(frais(f, pl)); return isFinite(x) ? x : 0; };
+    for (const v of (lbc || [])) {
+      if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v) || lbcFinalisee(v)) continue;
+      if (excluAutre && excluAutre('leboncoin', v)) continue;
+      const eur = v.price != null ? Number(v.price) / 100 : NaN;
+      if (!isFinite(eur) || vus.has('lbc:' + v.txId)) continue;
+      vus.add('lbc:' + v.txId);
+      const nL = numLbc(v);
+      out.push({ plateforme: 'Leboncoin', id: 'lbc:' + v.txId, ts: Date.parse(v.dateVente || ''), eur, achat: achatDuNumE(nL), frais: fraisDuNumE(nL, 'Leboncoin'), num: nL ? String(nL) : '', enCours: true });
+    }
+    for (const v of (vestiaire || [])) {
+      if (!v || !v.id || vcVenteAnnulee(v) || ['versee', 'terminee'].includes(etapeMotVc(v)) || vus.has('vestiaire:' + v.id)) continue;
+      if (excluAutre && excluAutre('vestiaire', v)) continue;
+      const eur = montantRecuVc(v).eur;
+      if (eur == null) continue;
+      vus.add('vestiaire:' + v.id);
+      out.push({ plateforme: 'Vestiaire', id: 'vestiaire:' + v.id, ts: dateVenteVc(v) || NaN, eur, achat: achatDuNumE(v.num), frais: fraisDuNumE(v.num, 'Vestiaire'), num: v.num ? String(v.num) : '', enCours: true });
+    }
+    return out;
+  }
   const achatDuNum = (k) => { const f = ficheUniqueDuNumero(numeros, k ? cleNum(k) : ''); if (!f) return null; const a = achat(f); return a != null && isFinite(Number(a)) ? Number(a) : null; };
   // (27 nov., lot vrai-benefice) Les drapeaux de SA fiche (frais confirmés, prix du reçu) : [12] du relevé.
   // `drapeaux` passé par l'appelant (`drapeauxFiche`) ; absent ⇒ aucun (frais pas confirmés : « au plus »).
@@ -7959,6 +7987,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   if (!memoVisibles.current || memoVisibles.current.cle.some((x, i) => x !== cleVisibles[i])) memoVisibles.current = { cle: cleVisibles, m: new WeakMap() };
   const visiblesM = memoVisibles.current.m;
   const isHidden = (o) => { if (!o || typeof o !== 'object') return isHiddenCalcul(o); if (visiblesM.has(o)) return visiblesM.get(o); const v = isHiddenCalcul(o); visiblesM.set(o, v); return v; };
+  // (30 nov., lot benefices-jours) HORS DES TOTAUX (vendu, bénéfice, CA finalisé) : masquée, compte écarté, hors offre, ET
+  // compte PERSONNEL — la population de VENDU de la coque (`comptesHorsTotaux`, App.jsx). Avant, un compte personnel sortait
+  // de « Vendu » sur Aujourd'hui et du widget, mais restait dans le bénéfice publié, le « Vendu » et le CA de l'écran Ventes.
+  // Ses ventes restent dans les LISTES (`isHidden` inchangé).
+  const horsTotauxOf = (o) => isHidden(o) || comptePersoOf(o);
   const toggleHidden = () => {};   // (29 oct.) une vente ne se masque plus
   const [annSearch, setAnnSearch] = useVueSession('annonces-recherche', ''); // recherche annonces (titre/marque/N°)
   // (3 nov.) « Articles qui dorment » : le seuil (30/60/90 j) est un confort de CET
@@ -11007,9 +11040,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Les ventes FAITES, toutes plateformes (`ventesFaites`) : « Vendu aujourd'hui »,
   // « Vendu ce mois » et la colonne VENDU du graphique.
   // (6 nov.) Avec les ventes vues par e-mail pas encore relues (`ventesListe`) : vendues, datées.
-  const vendus = useMemo(() => ventesFaites({ vinted: ventesListe || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], cachee: isHidden, excluAutre, importees: ventesImp, main: ventesAilleursDe(ventesListe) }),
+  const vendus = useMemo(() => ventesFaites({ vinted: ventesListe || [], lbc: lbcLu ? avecDatesLbc(lbcVentes.ventes, datesLbc) : [], ebay: ebayCmd || [], vestiaire: ventesVc || [], cachee: horsTotauxOf, excluAutre, importees: ventesImp, main: ventesAilleursDe(ventesListe) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ventesListe, hiddenSales, hiddenAccts, panelAcctOff, lbcLu, lbcVentes, ebayCmd, datesLbc, ventesVc, excluAutre, ventesImp, decAilleurs]);
+    [ventesListe, hiddenSales, hiddenAccts, panelAcctOff, lbcLu, lbcVentes, ebayCmd, datesLbc, ventesVc, excluAutre, ventesImp, decAilleurs, comptesPersoS]);
   // VENDU sur une période (aujourd'hui, ce mois) — sur `vendus`, la même liste
   // que le graphique : la carte et la colonne du jour ne peuvent pas diverger.
   const bilanVentes = React.useCallback((depuisTs, jusquaTs) => bilanLignes(vendus.lignes, depuisTs, jusquaTs), [vendus]);
@@ -11086,7 +11119,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Les mêmes lignes, la même date de versement ; un jour sans versement n'y est pas.
       const recuJours = {};
       const j0 = new Date(); j0.setDate(1); j0.setMonth(j0.getMonth() - 14); const t0 = j0.getTime();
-      for (const l of lignes) if (l && l.ts && l.ts >= t0) { const k = jourClef(new Date(l.ts)); recuJours[k] = r2((recuJours[k] || 0) + l.eur); }
+      // (30 nov., lot benefices-jours) au jour de PARIS (`jourVente`), comme `recu` (au mois de Paris, `ymDeTs`) : un versement
+      // de 0 h 30 n'est plus la veille sur un appareil réglé ailleurs.
+      for (const l of lignes) if (l && l.ts && l.ts >= t0) { const k = jourVente(l.ts); if (!k) continue; recuJours[k] = r2((recuJours[k] || 0) + l.eur); }
       const avant = chargerPublie('vinted_urssaf_mois', null);   // (13 nov.) une publication en attente compte
       const charge = { mois: liste, aDater: ad, ecartees: ecartees.length, sources, declare: declarables.declare, recu, recuJours, nonComptees };
       const memeChose = avant && JSON.stringify({ mois: avant.mois, aDater: avant.aDater, ecartees: avant.ecartees, sources: avant.sources, declare: avant.declare, recu: avant.recu, recuJours: avant.recuJours, nonComptees: avant.nonComptees }) === JSON.stringify(charge);
@@ -16024,14 +16059,30 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const liens = load('vrm_lbc_liens', {}) || {};
       // (11 nov.) les frais saisis sur la fiche, comme Vinted ; Vestiaire verse DÉJÀ sans sa commission (pas comptée deux fois).
       const fraisFicheAutres = (f, pl) => coutsVente(ficheDeLaRegle(pl, f)).total;   // (21 nov., lot rentabilite) eBay : jamais le port ; Vestiaire : jamais la commission notée (src/coutReel.js)
-      return ventesAutresBenefice({ lbc: lbcVentes.ventes || [], ebay: ebayCmd, vestiaire: ventesVc || [], numeros,
+      // (30 nov., lot benefices-jours) Leboncoin AVEC ses dates posées à la main (`avecDatesLbc`, `vrm_lbc_dates`) — la
+      // lecture de VENDU (`ventesFaites`) : avant, une vente Leboncoin datée à la main était vendue ce jour-là mais dans
+      // AUCUN jour du bénéfice (sa `dateVente` restait vide ici).
+      return ventesAutresBenefice({ lbc: avecDatesLbc(lbcVentes.ventes || [], datesLbc), ebay: ebayCmd, vestiaire: ventesVc || [], numeros,
         achat: (f) => achatDe(withBuyByNum(f)),
         frais: fraisFicheAutres, drapeaux: drapeauxFiche,   // (27 nov.) [12] du relevé (src/vraiBenefice.js)
         numLbc: (v) => numeroLbcIdentite(v, lbcItemsBenef, liens),
         numEbayLigne: (o, li) => numLigneEbay(o, li), excluAutre, main: ventesAilleursDe(ventesComptees) });
     } catch (_) { return null; }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lbcLu, lbcVentes, ebayCmd, lbcItemsBenef, numeros, buyByNum, ventesVc, excluAutre, decAilleurs, ventesComptees, forfaitSig]);
+  }, [lbcLu, lbcVentes, ebayCmd, lbcItemsBenef, numeros, buyByNum, ventesVc, excluAutre, decAilleurs, ventesComptees, forfaitSig, datesLbc]);
+  // (30 nov., lot benefices-jours) Les ventes Leboncoin et Vestiaire FAITES, pas encore finalisées (même identité, même prix
+  // d'achat) : le bénéfice des ventes du jour les compte (`encours` de la publication), comme VENDU. `null` = pas su.
+  const autresEnCoursBenefice = useMemo(() => {
+    if (lbcLu !== true || !lbcItemsBenef) return null;
+    try {
+      const liens = load('vrm_lbc_liens', {}) || {};
+      const fraisFicheAutres = (f, pl) => coutsVente(ficheDeLaRegle(pl, f)).total;
+      return ventesAutresBenefice({ enCours: true, lbc: avecDatesLbc(lbcVentes.ventes || [], datesLbc), vestiaire: ventesVc || [], numeros,
+        achat: (f) => achatDe(withBuyByNum(f)), frais: fraisFicheAutres,
+        numLbc: (v) => numeroLbcIdentite(v, lbcItemsBenef, liens), excluAutre });
+    } catch (_) { return null; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lbcLu, lbcVentes, lbcItemsBenef, numeros, buyByNum, ventesVc, excluAutre, forfaitSig, datesLbc]);
   // (11 nov., parité) Les ventes Leboncoin, eBay, Vestiaire reliées à leur paire, par leur id
   // (le même que celui des lignes de `declarables`) : le rapport du mois et le registre
   // annuel y lisent le prix d'achat et le N°. `autresBenefice` pas su ⇒ carte vide (rien inventé).
@@ -16133,7 +16184,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       masqNb++; const m = montantCommandeLu(o); if (m != null) masqEur += m;   // (12 nov.) pas lu ⇒ pas « 0 € »
     }
     for (const o of items) {
-      if (isHidden(o)) continue;
+      if (horsTotauxOf(o)) continue;   // (30 nov.) + compte personnel : la population du bénéfice publié
       const stt = classifyOrderStatus(o.status);
       const sellLu = montantCommandeLu(o);   // (12 nov., revue fin) null = prix pas lu (jamais « 0 € »)
       // « En cours » = vendu mais pas encore finalisé (colis en route / livré non
@@ -16161,7 +16212,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const comptesKOCa = (Array.isArray(sales.failedUids) ? sales.failedUids : []).filter(u => !acctOff(u)).length;
     return { ca, caPartiel: prixPasLuCa > 0 || comptesKOCa > 0, prixPasLuCa, comptesKOCa, cout: R.cout, frais, benef: R.net, benefBrut, benefConnu, nb, nbCout: R.nCout, bN: R.n, sansCout: R.n-R.nCout, fraisInconnus: R.fraisInconnus, couverture: couvertureBenefice(R), autresKO, margeMoy: margeNb?margeSum/margeNb:null, enAttente, nbAttente, masqNb, masqEur };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, periode, autresBenefice, lotsTx, lotLiens, forfaitSig]);
+  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, periode, autresBenefice, lotsTx, lotLiens, forfaitSig, comptesPersoS]);
 
   // ── LE BÉNÉFICE, PUBLIÉ JOUR PAR JOUR (19 oct.) — l'écran Ventes est son
   // PROPRIÉTAIRE (§11) : Comptabilité somme ces jours, elle ne relit aucun prix
@@ -16179,48 +16230,27 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // rien n'est publié — le prix d'achat d'un lot n'est pas celui de son premier article.
     if (!lotsTx) return;
     try {
-      const an0 = new Date().getFullYear() - 1;          // l'année d'avant suffit (périodes en cours)
-      const jours = {};
+      const an0 = new Date().getFullYear() - 1;          // l'année d'avant suffit (le relevé ci-dessous)
       // (22 nov., bugs-totale — vu en production : « Bénéfice brut · Ouvrir Ventes » sur Ma journée, même Ventes ouvert)
-      // Une vente d'aujourd'hui n'est JAMAIS finalisée aujourd'hui (Vinted finalise après la livraison) : le bénéfice du JOUR,
-      // fait des seules finalisées, n'existait donc jamais le jour même. La même règle (`ajouterVenteBenefice`, le même prix
-      // d'achat par identité) publie À PART les ventes EN COURS (ni finalisées, ni annulées/retournées) des 35 derniers jours
+      // Une vente d'aujourd'hui n'est JAMAIS finalisée aujourd'hui (Vinted finalise après la livraison) : la même règle
+      // (`ajouterVenteBenefice`, le même prix d'achat par identité) publie À PART les ventes EN COURS des 35 derniers jours
       // (`encours`) : Ma journée dit le bénéfice des ventes du jour (jour, semaine) ; Argent et le mois restent aux finalisées.
-      const encours = {};
-      const depuisEnCours = Date.now() - 35 * 86400000;
-      for (const o of sales.items) {
-        if (isHidden(o)) continue;
-        const cl = classifyOrderStatus(o.status);
-        if (cl !== 'completed') {
-          if (cl === 'cancelled') continue;
-          const t2 = o.date ? Date.parse(o.date) : NaN;
-          if (!isFinite(t2) || t2 < depuisEnCours) continue;
-          const e2 = entreeVenteLot(o, effEntry(o));
-          ajouterVenteBenefice(encours[jourClef(new Date(t2))] || (encours[jourClef(new Date(t2))] = beneficeVide()), o.price?.amount, achatDe(e2), chargesVente(e2));
-          continue;
-        }
-        const t = o.date ? Date.parse(o.date) : NaN;
-        if (isNaN(t) || new Date(t).getFullYear() < an0) continue;   // sans date : dans aucune période
-        const k = jourClef(new Date(t));
-        const e = entreeVenteLot(o, effEntry(o));   // (11 nov.) un lot : UNE vente, le prix d'achat du LOT
-        ajouterVenteBenefice(jours[k] || (jours[k] = beneficeVide()), o.price?.amount, achatDe(e), chargesVente(e));
-      }
-      // Leboncoin et eBay, par la même règle (datés au jour de la vente / de la
-      // commande ; sans date : dans aucune période, comme Vinted).
-      for (const x of autresBenefice) {
-        if (!isFinite(x.ts) || new Date(x.ts).getFullYear() < an0) continue;
-        const k = jourClef(new Date(x.ts));
-        ajouterVenteBenefice(jours[k] || (jours[k] = beneficeVide()), x.eur, x.achat, x.frais, x.plateforme);
-      }
-      const charge = {};
-      for (const k of Object.keys(jours).sort()) charge[k] = jourBeneficeEnTableau(jours[k]);
+      // (30 nov., lot benefices-jours) La fabrication vit dans `joursBenefice` (src/ventesJours.js), exécutée par l'audit
+      // `audit-benefices-jours` : jour de PARIS (plus celui de l'appareil), prix lu par `montantCommandeLu` (plus
+      // `price.amount` : une vente au prix pas lu y entrait à 0 € avec son prix d'achat — un bénéfice négatif inventé —
+      // et une vente en livres comptait en euros), comptes PERSONNELS hors (comme VENDU), Leboncoin et Vestiaire en cours.
+      if (!Array.isArray(autresEnCoursBenefice)) return;
+      const pubJ = joursBenefice({ vinted: sales.items, autres: autresBenefice, autresEnCours: autresEnCoursBenefice, horsTotaux: horsTotauxOf,
+        statut: (o) => classifyOrderStatus(o.status), montant: montantCommandeLu,
+        achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))),   // (11 nov.) un lot : UNE vente, le prix d'achat du LOT
+        frais: (o) => chargesVente(entreeVenteLot(o, effEntry(o))),
+        ajouter: ajouterVenteBenefice, vide: beneficeVide, enTableau: jourBeneficeEnTableau });
+      const charge = pubJ.jours, chargeEnCours = pubJ.encours;
       const avant = chargerPublie('vrm_benefice_jours', null);   // (13 nov.) une publication en attente compte
       // (1er nov.) + Vestiaire (montant reçu sûr) ; les ventes Vestiaire au montant
       // pas sûr sont hors du bénéfice et publiées en NOMBRE (`horsVestiaire`) :
       // la case Bénéfice le dit (« sans N vente Vestiaire »), jamais tues.
       const horsVestiaire = ventesVc === null ? null : vcHorsBenefice(ventesVc, excluAutre);
-      const chargeEnCours = {};
-      for (const k of Object.keys(encours).sort()) chargeEnCours[k] = jourBeneficeEnTableau(encours[k]);
       if (!(avant && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire)) save('vrm_benefice_jours', { v: 2, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, horsVestiaire, at: Date.now() });
       // (31 oct.) LE RELEVÉ VENTE PAR VENTE, pour les marges par marque, modèle,
       // taille, plateforme et compte de Statistiques : les MÊMES ventes et le
@@ -16240,7 +16270,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const titreDe = {};
       for (const v of ((lbcVentes && lbcVentes.ventes) || [])) if (v && v.txId) titreDe['lbc:' + v.txId] = v.title || '';
       for (const c of (ebayCmd || [])) if (c && c.orderId) titreDe['ebay:' + c.orderId] = (Array.isArray(c.lineItems) && c.lineItems[0] && c.lineItems[0].title) || '';
-      const releve = releveVentes({ vinted: sales.items, estMasquee: isHidden, estFinalisee: (o) => classifyOrderStatus(o.status) === 'completed', an0,
+      const releve = releveVentes({ vinted: sales.items, estMasquee: horsTotauxOf, estFinalisee: (o) => classifyOrderStatus(o.status) === 'completed', an0,
         montant: montantCommandeLu, achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))), frais: (o) => chargesVente(effEntry(o)),
         fraisDetail: (o) => detailFraisFiche(effEntry(o)),   // (11 nov.) [11] : boost, port, commission (src/coutPlateformes.js)
         drapeaux: (o) => drapeauxFiche(entreeVenteLot(o, effEntry(o))),   // (27 nov.) [12] : frais confirmés, prix du reçu (src/vraiBenefice.js)
@@ -16263,7 +16293,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(releveSur) && (r0.ebayHorsEuro ?? null) === ebayHorsEuro)) save('vrm_stats_ventes', { v: 1, l: releveSur, ebayHorsEuro, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, autresBenefice, ventesVc, versements, excluAutre, lotsTx, lotLiens, forfaitSig, ebayCmd]);
+  }, [sales.items, sales.failedUids, numeros, saleOv, buyByNum, hiddenSales, hiddenAccts, autresBenefice, autresEnCoursBenefice, comptesPersoS, ventesVc, versements, excluAutre, lotsTx, lotLiens, forfaitSig, ebayCmd]);
 
   // ── Achats HORS VINTED (brocante, fournisseur, particulier…) ──────────
   // Paires/objets achetés ailleurs que sur Vinted. Saisie manuelle : désignation,
