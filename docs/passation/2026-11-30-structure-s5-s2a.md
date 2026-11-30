@@ -127,3 +127,17 @@ Banc `rendus-coque` (build minifié, jusqu'au calme) : hôtes 14–17 rendus ⇒
   (`agent-sql`, `tables-typees-sql`, Postgres « No space left ») et `facturx` (validateurs absents ici, comme sur main).
 - Ajustés à la nouvelle forme (même règle) : `audit-onglets-rapides` K2 (« À trancher » écoutée par clé),
   `audit-pastilles-menu` M1 (`nonLus` sur `<TeteNative>`).
+
+## Temps d'ouverture (iphone-rapide `ETAPES=demarrage`, 390 ×4, 4G, base inventée ; moyenne de 4 passes alternées)
+
+| ms | froid écran utile | froid chiffres | chaud écran utile | chaud chiffres |
+|---|---|---|---|---|
+| main avant S5 (f06ed6d9e + vitesse-5b) | 7 311 | 10 798 | 10 654 | 8 295 |
+| S5 (même série) | 7 680 | 11 577 | 10 379 | 7 912 |
+| S5 (2ᵉ série, autre charge) | 6 932 | 9 865 | 8 066 | 6 330 |
+| S2a (2ᵉ série) | 7 052 | 9 912 | 7 954 | 6 195 |
+
+Lecture honnête : **dans le bruit de la machine partagée** (±1,5 s d'une passe à l'autre ; deux séries du même build
+à 2 s d'écart). Au chaud, la tendance va dans le bon sens (S5 −0,3 à −0,4 s ; S2a −0,1 s), au froid elle n'apparaît pas.
+Les gains certains sont les COMPTES : ~15 000 → ~450 lectures du stockage, des hôtes rendus 11–17 fois ⇒ 1 à 3. Le gros
+du fil reste `AppCoeur` (12–15 rendus) et `Comptabilite` (~10–15 rendus cachés) : c'est S2b/S2c du diagnostic.
