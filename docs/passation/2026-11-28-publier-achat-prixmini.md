@@ -1,5 +1,7 @@
 # 28 nov. 2026 — Avant de publier (achat, prix mini), dossier « À publier », N° avant, « Publier aussi » en file · branche `claude/publier-achat-prixmini`
 
+> ⚠️ **30 nov. : remplacé en partie** — le dossier « À publier », « Donner un N° », la reprise du N° par la photo et le bloc sur la fiche de la paire sont RETIRÉS (doublons d'« En attente », sur main le 29 nov.) ; la suite : `2026-11-30-publier-achat-prixmini.md`.
+
 Pas de PR (l'intégrateur). Extension **5.458.0** (`aussifile`) : `CODE_VERSION`, manifeste, `CAPTEUR_VERSION`, `relaisVersion`,
 `EXT_ATTENDUE`, `EXT_CAPACITES`, `audit-coherence`, zips régénérés. Aucun code des favoris ni de la connexion touché.
 
