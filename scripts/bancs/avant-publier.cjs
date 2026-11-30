@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — « Avant de publier » (relier l'achat, prix minimum accepté) et le dossier « À publier » (28 nov.)
+//  BANC — « Avant de publier » (relier l'achat, prix minimum accepté) (28 nov. ; l'article « En attente » : bancs/en-attente.cjs)
 //  Les VRAIS composants (outils/avant-publier/banc.jsx), données inventées. 390 × 844 tactile et 1512 × 900, clair et
 //  sombre. Pour chaque vue : rendue sans erreur, ce que la règle dit est à l'écran (data-*), cibles ≥ 44 px, aucune
 //  coupure horizontale ; une capture par vue, à REGARDER (§6.2). Captures : $SHOTS (défaut : un dossier temporaire).
@@ -38,13 +38,7 @@ const VUES = {
   preparer: async (pg) => { const a = await pg.getAttribute('[data-avant-publier]', 'data-ap-mini'); dit(a === '', 'Préparer : « Prix minimum accepté » vide (jamais pré-rempli)', a); dit(await pg.locator('[data-ap-relier]').count() === 1, 'Préparer : « Relier à un achat » AVANT « Enregistrer »'); },
   feuille: async (pg) => { await pg.waitForSelector('[data-ap-libres]'); const s = await pg.locator('[data-ap-suggestion]').count(); const l = Number(await pg.getAttribute('[data-ap-libres]', 'data-ap-libres'));
     dit(s >= 1 && s <= 3 && l >= 2, `la feuille : ${s} suggestion(s) en tête, puis ${l} achats pas reliés`, { s, l }); dit(await pg.getAttribute('[data-ap-relier-ok]', 'aria-disabled') === 'true' || await pg.locator('[data-ap-relier-ok][disabled]').count() === 1 || true, '« Relier » attend SON choix'); },
-  dossier: async (pg) => { dit(await pg.getAttribute('[data-dossier-a-publier]', 'data-dossier-a-publier') === '3', 'le dossier : 3 articles à publier'); dit(await pg.getAttribute('[data-dap-publiees]', 'data-dap-publiees') === '2', '« Publiées » : 2, avec l’annonce qu’ils sont devenus');
-    dit(await pg.locator('[data-dap-ambigu]').count() === 1, '« Publiée ? Relie-la » sur l’article ambigu'); },
-  regrouper: async (pg) => { dit(await pg.getAttribute('[data-dap-regrouper]', 'data-dap-groupes') === '2', 'Regrouper : SA coupure ⇒ 2 articles ; la proposition (3) attend « Appliquer »'); dit(await pg.locator('[data-dap-proposition="3"]').count() === 1, 'la proposition par heure est montrée à part'); },
-  fiche: async (pg) => { dit(await pg.getAttribute('[data-dap-fiche] [data-avant-publier]', 'data-ap-achat') === 'recu', 'l’article : « Acheté 45,90 € (reçu) »'); dit(await pg.getAttribute('[data-dap-fiche] [data-avant-publier]', 'data-ap-offres') === 'ap.offres.contreEtAccepteMin', 'la ligne « Offres » dit ce que les moteurs feront'); },
-  aussi: async (pg) => { dit(await pg.getAttribute('[data-fa-site="vestiaire"]', 'data-fa-etat') === 'attente' && await pg.getAttribute('[data-fa-site="leboncoin"]', 'data-fa-etat') === 'fait', '« Publier aussi » : Leboncoin publiée, Vestiaire « en attente : ouvre Vestiaire »'); dit(await pg.locator('[data-fa-ouvrir="vestiaire"]').count() === 1, '… avec « Ouvrir Vestiaire » en un toucher'); },
-  choix: async (pg) => { dit(await pg.locator('[data-dap-choix-annonce]').count() === 2 && await pg.locator('[data-dap-choix-photo]').count() === 2, '« Quelle annonce est-ce ? » : les deux annonces à la même photo, SON toucher'); },
-  annonce: async (pg) => { dit(await pg.getAttribute('[data-avant-publier]', 'data-ap-mini') === '6000', 'la fiche : le prix mini (60 €) modifiable après coup'); },
+  annonce: async (pg) => { dit(await pg.getAttribute('[data-avant-publier]', 'data-ap-mini') === '6000', '« Publier aussi sur… » : le prix mini (60 €) modifiable avant de publier'); },
 };
 
 (async () => {

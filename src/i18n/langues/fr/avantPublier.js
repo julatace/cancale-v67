@@ -84,4 +84,10 @@ export default {
   "fa.c.arrete": "Arrêtée",
   "fa.pq.file": "L’extension publie un site à la fois, dès que tu ouvres ce site sur ton ordinateur. Jamais deux fois : une publication par site et par N°. Vendue entre-temps : annulée. « À vérifier » : regarde tes annonces sur le site, rien ne repart seul.",
   "fa.raison": "Raison : {r}",
+  "fa.refus.sans-photo": "Aucune photo : ajoute-les à l’article.",
+  "fa.refus.sans-titre": "Pas de titre : écris-le sur l’article.",
+  "fa.refus.prix-pas-lu": "Pas de prix : écris-le sur l’article.",
+  "fa.refus.sans-numero": "Pas de N° : l’article doit en avoir un.",
+  "fa.refus.sous-plancher": "Prix sous ton prix mini : change l’un des deux.",
+  "fa.refus.marque-hors-liste": "Marque inconnue ici : ouvre le site pour la choisir.",
 };

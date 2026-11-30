@@ -84,4 +84,10 @@ export default {
   "fa.c.arrete": "Gestoppt",
   "fa.pq.file": "Die Erweiterung veröffentlicht eine Seite nach der anderen, sobald du diese Seite auf deinem Computer öffnest. Nie zweimal: eine Anzeige pro Seite und Nr. Inzwischen verkauft: abgebrochen. „Zu prüfen“: sieh dir deine Anzeigen auf der Seite an, nichts startet von selbst neu.",
   "fa.raison": "Grund: {r}",
+  "fa.refus.sans-photo": "Kein Foto: füge sie dem Artikel hinzu.",
+  "fa.refus.sans-titre": "Kein Titel: schreib ihn in den Artikel.",
+  "fa.refus.prix-pas-lu": "Kein Preis: schreib ihn in den Artikel.",
+  "fa.refus.sans-numero": "Keine Nr.: der Artikel braucht eine.",
+  "fa.refus.sous-plancher": "Preis unter deinem Mindestpreis: ändere einen der beiden.",
+  "fa.refus.marque-hors-liste": "Marke hier unbekannt: öffne die Seite, um sie zu wählen.",
 };

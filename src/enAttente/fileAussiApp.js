@@ -10,6 +10,7 @@ const proprio = (M) => (M && M.AUTH && M.AUTH.user && M.AUTH.user.id) || '';
 const filtreDe = (M) => { const o = proprio(M); return o ? `&owner=eq.${encodeURIComponent(o)}` : ''; };
 
 export async function lireFileAussi(M) {
+  if (M && typeof M.lireFileAussi === 'function') { try { const j = await M.lireFileAussi(); return j ? faLigne({ jobs: j }).jobs : null; } catch (_) { return null; } }   // le banc (base inventée)
   if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return null;
   try {
     const r = await fetch(`${M.SUPABASE_URL}/rest/v1/app_data?id=eq.${FA_ID}${filtreDe(M)}&select=jobs:data->jobs`, { headers: M.sbAuth(), cache: 'no-store' });
@@ -21,6 +22,7 @@ export async function lireFileAussi(M) {
 
 // `demandes` : [{ site, brouillon (id de la fiche), numero, reponses, pct }] ⇒ { ok } | { ok: false, raison }.
 export async function mettreEnFileAussi(M, demandes) {
+  if (M && typeof M.mettreEnFileAussi === 'function') return M.mettreEnFileAussi(demandes);   // le banc (base inventée)
   if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return { ok: false, raison: 'session' };
   const { modifierLigneCas } = await import('../ligneCas.js');
   let refus = '';

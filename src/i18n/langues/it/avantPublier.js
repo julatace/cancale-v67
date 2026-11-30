@@ -84,4 +84,10 @@ export default {
   "fa.c.arrete": "Fermato",
   "fa.pq.file": "L’estensione pubblica un sito alla volta, appena apri quel sito sul computer. Mai due volte: una pubblicazione per sito e per N°. Venduto nel frattempo: annullato. «Da verificare»: guarda i tuoi annunci sul sito, niente riparte da solo.",
   "fa.raison": "Motivo: {r}",
+  "fa.refus.sans-photo": "Nessuna foto: aggiungile all’articolo.",
+  "fa.refus.sans-titre": "Nessun titolo: scrivilo sull’articolo.",
+  "fa.refus.prix-pas-lu": "Nessun prezzo: scrivilo sull’articolo.",
+  "fa.refus.sans-numero": "Nessun N°: l’articolo ne ha bisogno.",
+  "fa.refus.sous-plancher": "Prezzo sotto il tuo minimo: cambia uno dei due.",
+  "fa.refus.marque-hors-liste": "Marca sconosciuta qui: apri il sito per sceglierla.",
 };

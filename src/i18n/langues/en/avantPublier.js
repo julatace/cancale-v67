@@ -84,4 +84,10 @@ export default {
   "fa.c.arrete": "Stopped",
   "fa.pq.file": "The extension posts one site at a time, as soon as you open that site on your computer. Never twice: one listing per site and per No. Sold in the meantime: cancelled. “To check”: look at your listings on the site, nothing restarts on its own.",
   "fa.raison": "Reason: {r}",
+  "fa.refus.sans-photo": "No photo: add them to the item.",
+  "fa.refus.sans-titre": "No title: write it on the item.",
+  "fa.refus.prix-pas-lu": "No price: write it on the item.",
+  "fa.refus.sans-numero": "No No.: the item needs one.",
+  "fa.refus.sous-plancher": "Price below your minimum: change one of them.",
+  "fa.refus.marque-hors-liste": "Brand unknown here: open the site to choose it.",
 };

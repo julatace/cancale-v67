@@ -84,4 +84,10 @@ export default {
   "fa.c.arrete": "Detenido",
   "fa.pq.file": "La extensión publica un sitio a la vez, en cuanto abres ese sitio en tu ordenador. Nunca dos veces: una publicación por sitio y por N.º. Vendido mientras tanto: cancelado. «Por verificar»: mira tus anuncios en el sitio, nada se relanza solo.",
   "fa.raison": "Motivo: {r}",
+  "fa.refus.sans-photo": "Sin foto: añádelas al artículo.",
+  "fa.refus.sans-titre": "Sin título: escríbelo en el artículo.",
+  "fa.refus.prix-pas-lu": "Sin precio: escríbelo en el artículo.",
+  "fa.refus.sans-numero": "Sin N.º: el artículo necesita uno.",
+  "fa.refus.sous-plancher": "Precio bajo tu mínimo: cambia uno de los dos.",
+  "fa.refus.marque-hors-liste": "Marca desconocida aquí: abre el sitio para elegirla.",
 };

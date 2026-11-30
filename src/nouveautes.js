@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., ext. 5.469.0 `aussifile`) docs/passation/2026-11-30-publier-achat-prixmini.md : avant de publier (achat, prix mini), « Autres sites » en file.
+  { id: 'avant-publier-achat-mini', date: '2026-11-30', titre: 'Avant de publier : achat et prix mini', phrase: 'Relie l’achat, dis le prix le plus bas accepté.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'publier-aussi-file', date: '2026-11-30', titre: 'Leboncoin et Vestiaire, mis en file', phrase: 'L’extension publie dès que tu ouvres le site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
   { id: 'vc-accepter-offre', date: '2026-11-30', titre: 'Vestiaire : accepter une offre d’un toucher', phrase: 'L’extension touche « Accepter » sur Vestiaire et le vérifie.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
   // (30 nov., lot emails-design) docs/passation/2026-11-30-emails-design.md : E-mails et « Depuis ta dernière visite » refaits.
