@@ -4,6 +4,10 @@
 import { exempleActif } from './modeExemple.js';
 // (20 nov., iphone-rapide) Les dates et nombres mis en forme par un formateur gardé (src/formatsRapides.js) : le même
 // texte, sans reconstruire un formateur Intl à chaque date d'une liste.
+// (30 nov., toucher-fantome) Un clic né d'un doigt ne part que sur ce qui était sous ce doigt quand il s'est posé
+// (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
+import { poserToucherJuste } from './toucherJuste.js';
+poserToucherJuste();
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
