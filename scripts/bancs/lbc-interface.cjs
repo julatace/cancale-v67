@@ -187,7 +187,7 @@ document.addEventListener('click', (e) => {
   if (b.classList.contains('acc')) { fermer(); const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.innerHTML = '<button type="button" class="conf">Confirmer</button><button type="button" class="ann">Annuler</button>'; document.body.appendChild(d); return; }
   const envoyer = (sens) => { if (${o.offreMuette ? 'true' : 'false'}) return; fetch(base + '/offers/' + oid + '/' + sens, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then((r) => r.text()).then(() => { if (!${o.offreSansEcran ? 'true' : 'false'}) lire(); }); };
   if (b.classList.contains('conf')) { fermer(); envoyer('accept'); return; }
-  if (b.classList.contains('ctr')) { if (!document.getElementById('ctrbox')) { const x = document.createElement('div'); x.id = 'ctrbox'; x.innerHTML = '<input aria-label="Montant de la contre-offre" class="mnt" inputmode="decimal"> <button type="button" class="ctrenv">Envoyer la contre-offre</button>'; document.getElementById('offre').after(x); } return; }
+  if (b.classList.contains('ctr')) { if (!document.getElementById('ctrbox')) { const x = document.createElement('div'); x.id = 'ctrbox'; x.innerHTML = '<input aria-label="Montant de la contre-offre" class="mnt" inputmode="decimal"${o.champBloque ? ' oninput="this.value=this.value.split(5).join(String())"' : ''}> <button type="button" class="ctrenv">Envoyer la contre-offre</button>'; document.getElementById('offre').after(x); } return; }
   if (b.classList.contains('ctrenv')) { if (${o.offreMuette ? 'true' : 'false'}) return; const v = Math.round(Number(String(document.querySelector('.mnt').value).replace(',', '.')) * 100);
     fetch(base + '/offers/' + oid + '/counter', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ amountCents: v }) }).then((r) => r.text()).then(() => { document.getElementById('ctrbox').remove(); if (!${o.offreSansEcran ? 'true' : 'false'}) lire(); }); return; }
   if (b.classList.contains('ref')) { envoyer('decline'); return; }
@@ -495,14 +495,14 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       const A = await ouvrir(nav, URLO);
       await A.pg.waitForTimeout(300);
       await A.pg.getByRole('button', { name: 'Contre-offre' }).click(); await A.pg.waitForTimeout(200);
-      await A.pg.locator('.mnt').click(); await A.pg.keyboard.type('45'); await A.pg.waitForTimeout(150);
+      await A.pg.locator('.mnt').click(); await A.pg.keyboard.type('47'); await A.pg.waitForTimeout(150);
       await A.pg.getByRole('button', { name: 'Envoyer la contre-offre' }).click(); await A.pg.waitForTimeout(900);
       const ui = (await A.pg.evaluate(() => window.__store)).vrmLbcUi['offre-contrer'];
       const env = await A.pg.evaluate(() => window.__envois.filter((m) => m.action === 'lbcUiAppris' && m.quoi === 'offre-contrer'));
       dit(A.ecrits.length === 1 && /\/offers\/[\w-]+\/counter$/.test(A.ecrits[0].u) && !!ui && ui.ouvrir.length === 1 && ui.ouvrir[0].sig.mot === 'Contre-offre' && ui.champ && ui.champ.tag === 'input'
         && ui.etapes.length === 1 && ui.etapes[0].sig.mot === 'Envoyer la contre-offre' && ui.page.modele === '/messages/id/{conv}',
         'C1 — SA contre-offre à la main : apprise (« Contre-offre », le champ, « Envoyer la contre-offre »), l’adresse `{conv}`', JSON.stringify({ e: A.ecrits, ui }));
-      dit(!!ui && !/45|4500|40/.test(JSON.stringify(Object.assign({}, ui, { at: '' }))) && !JSON.stringify(ui).includes(OID) && env.length === 1 && env[0].appris === true, 'C1 — ni le montant ni l’offre dans ce qui est appris ; le fond reçoit « appris »', JSON.stringify({ ui, env }));
+      dit(!!ui && !/47|4700|40/.test(JSON.stringify(Object.assign({}, ui, { at: '' }))) && !JSON.stringify(ui).includes(OID) && env.length === 1 && env[0].appris === true, 'C1 — ni le montant ni l’offre dans ce qui est appris ; le fond reçoit « appris »', JSON.stringify({ ui, env }));
       await A.fin();
       const B = await ouvrir(nav, URLO);
       const r = await B.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'contrer', c: 4000, contreC: 4500, compte: MOI });
@@ -533,6 +533,10 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       const r6 = await K.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'contrer', c: 4000, contreC: 4500, compte: MOI });
       dit(r6 && r6.erreur === 'verification' && K.ecrits.length === 0 && (await K.faux()) === 0, 'C8 — une vérification visible : rien n’est touché', JSON.stringify(r6));
       await K.fin();
+      const N = await ouvrir(nav, URLO, { champBloque: true });
+      const r8 = await N.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'contrer', c: 4000, contreC: 4500, compte: MOI });
+      dit(r8 && r8.erreur === 'saisie-differente' && N.ecrits.length === 0, 'C10 — le champ ne garde pas SON montant (la page le change) : rien n’est envoyé', JSON.stringify(r8));
+      await N.fin();
       const M = await ouvrir(nav, URLO);
       const r7 = await M.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'contrer', c: 4000, contreC: 4000, compte: MOI });
       dit(r7 && r7.erreur === 'invalide' && M.ecrits.length === 0 && (await M.faux()) === 0, 'C9 — un montant pas au-dessus de son offre : rien', JSON.stringify(r7));

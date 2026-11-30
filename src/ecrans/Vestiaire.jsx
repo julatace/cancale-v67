@@ -1092,7 +1092,7 @@ function MessagesVestiaire() {
     // en haut ne restent que les offres dont la conversation n'est pas ouverte (le même prix jamais deux fois).
     const pidOuvert = choisie && choisie.pid ? choisie.pid : '';
     const offresDu = (garder) => (offresEtat.etat === 'lu' ? { ...offresEtat, aTrancher: offresEtat.aTrancher.filter((o) => garder(o.produit)), enAttente: offresEtat.enAttente.filter((o) => garder(o.produit)) } : offresEtat);
-    const propsOffres = { recettes: d.recettesOffres, apprisContre: d.apprisContre, cap: extSait('vcoffrerepondre'), numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
+    const propsOffres = { recettes: d.recettesOffres, cap: extSait('vcoffrerepondre'), apprisContre: d.apprisContre, numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
       envoyer: async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }, Photo: PhotoOffreVc,
       // (30 nov., 5.467) SON plancher, par le N° de l'article (identité) : prix mini, sinon achat + 10 % — dit avant d'accepter.
       plancherDe: (pid) => plancherOffreVc(cleNum((pid && d.liens[pid]) || ''), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {}) };
