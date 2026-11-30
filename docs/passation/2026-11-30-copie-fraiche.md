@@ -59,11 +59,43 @@ cède la place à l'écran vrai d'un bloc, au même endroit.
 « complet » = nouveau jalon A4 du banc : la première image à partir de laquelle toutes les suivantes ressemblent à l'écran
 posé (à 8 % près ; le logo, un squelette, un instantané d'une autre mise en page n'y sont pas), en ms depuis la navigation.
 
-MESURES_ICI
+Ma journée (`passes.sh` : `SCENARIOS=froid,chaud ECRANS=journee`, main = `origin/main` e3aae864e construit par `git archive`,
+charge de la machine 5 à 9) :
+
+| | main (8 passes) | branche (8 passes) |
+|---|---|---|
+| **chaud · écran complet** | 4 401 · 3 397 · 4 696 · 5 527 · 2 688 · 4 746 · 3 170 · 5 548 (**méd. ~4,55 s**) | 1 801 · 1 543 · 2 921 · 1 834 · 1 847 · 1 447 · 1 651 · 1 641 (**méd. ~1,72 s**) |
+| chaud · apparitions | 3 · 4 · 2 · 5 · 2 · 5 · 3 · 4 | 1 · 2 · 1 · 3 · 1 · 2 · 3 · 2 |
+| froid · écran posé | méd. ~8,7 s | méd. ~7,8 s (même chose : aucune copie à froid ; dispersion ±2 s) |
+
+Série précédente (même branche, première prise à 1,2 s, base main f6f88e2, machine moins chargée) : chaud complet main méd.
+~3,75 s, branche **897 · 1 562 · 1 499 · 1 045 · 1 220 · 1 444 · 1 340 · 1 363 (méd. ~1,35 s)**. L'écran complet arrive avec la
+copie d'avant l'app : le reste du temps est le chargement de la page (service worker, `main.jsx`, la lecture IndexedDB, les feuilles),
+qui suit la charge de la machine.
+
+Toutes les ouvertures au chaud (`SCENARIOS=froid,chaud,onglets`, une passe chacun) :
+
+| au chaud, écran complet (ms) | journée | ventes | annonces | achats | argent | messages |
+|---|---|---|---|---|---|---|
+| main | 8 264 | 3 634 | 1 138 | 933 | 5 688 | 939 |
+| branche | **1 585** | **1 044** | 1 936 | 1 187 | **655** | 2 047 |
+
+Apparitions au chaud 11 → 8 ; retours sur un onglet déjà vu 5 → 3. Les 2 flashs de « froid-annonces » sont les mêmes sur main ;
+le 3e (« onglet-achats » 5,8 s) est le défilement de 900 px que le banc fait lui-même, tombé dans la fenêtre.
 
 ## 4. Preuves
 
-PREUVES_ICI
+| contrôle | résultat |
+|---|---|
+| `apparition-fluide` A4 (NOUVEAU : `complet`, `SEUIL_COMPLET_CHAUD` 2 000 ms sur `chaud-journee`) | branche vert (1 585 ms) ; **main rouge** (8 264 ms ; 4 à 7 s sur les 16 passes) |
+| `copie-ecran` (NOUVEAU D : D1 copie de Ma journée rangée page ouverte, D1' montants `<bdi>` gardés, D2 toucher ⇒ « Relecture en cours », AUCUNE écriture, D3 version d'un autre build masquée, place gardée) | branche **29/29** ; main **3 rouges** (D1', D2, D3). D1 passe aussi sur main dans CE banc (processeur non freiné : Ma journée n'y est pas retenue) — la preuve de D1 est A4 |
+| `scripts/tests/copie-ecran.test.mjs` (7 « un chiffre changé au milieu est réécrit », 8 « build reconnu ») | 17/17 ; contre le `copieEcran.js` de main : **2 rouges** |
+| `ecran-immobile` (390, ×4, 8 écrans, `SEUIL_BOUGES=9 SEUIL_CLS=0.01`) | branche **2 bouges** (Colis, les mêmes que main), CLS max 0,005 ; Ma journée : copie vue à 884 ms, 0 bouge, aucun squelette revenu (main : 1) ; les squelettes revenus de paires, colis, stock sont ceux de main |
+| `chiffres-volume` + `compare-chiffres-volume` | **35 relevés identiques** |
+| audits `magasin`, `magasin-groupe`, `identite`, 11 audits numéros, `attente-copie`, `copie-annonces`, `coherence`, `tdz`, `variables`, `traduction`, `quoi-de-neuf` | verts |
+| « lecture KO » | `copie-ecran` C (503 : la copie reste « Pas à jour », Réessayer, 6 s) et D2/D3 (lectures tenues : copie marquée, aucune écriture) |
+
+Planches (390, sombre, inventé) : `/tmp/claude-0/…/scratchpad/copie/avant-*.png` (main) et `apres-*.png` (branche).
 
 ## 5. Reste
 
