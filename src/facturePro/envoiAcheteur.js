@@ -50,6 +50,36 @@ export function bloqueFacture(cfg) {
   return null;
 }
 
+// ── (30 nov., lot facture-acheteur-pro-bouton) LE BOUTON « ENVOYER LA FACTURE » D'UNE VENTE PRO ───────────────────
+// Julien (30 nov.) : « J'ai toujours pas le bouton pour les comptes pro pour envoyer la facture. Donc, fais ça bien. »
+// Mesuré : sur une vente Pro, le bouton ne paraissait que si TOUT était prouvé ; sinon un « Pas prouvé » gris, sans
+// geste (et la liste des ventes Vinted n'est plus relue depuis le 23 nov. ⇒ TOUTES les ventes Pro récentes étaient
+// « Pas prouvé »). Et il n'existait ni dans « À envoyer » / « En route » (la fiche de la vente), ni dans la conversation.
+// Désormais une vente d'un compte Pro a TOUJOURS le bouton ; ce que le toucher fait dépend de ce qui manque — jamais un
+// envoi incomplet (le serveur refait la preuve et la fiche avant d'émettre, inchangé) :
+//   'emise'       facture émise ⇒ son état (« Envoyée le … ») et « Revoir » (la feuille, sans rien renvoyer seul) ;
+//   'manque'      « Ma facture » incomplète ⇒ le manque NOMMÉ (`champs`), le toucher ouvre la fiche sur le 1er champ ;
+//   'pas-prouvee' l'acheteur n'est pas prouvé ⇒ la raison (`preuve` : son code), le toucher ouvre la feuille qui dit le geste ;
+//   'pret'        tout est là ⇒ le toucher ouvre la feuille : aperçu, destinataire prouvé, puis SON « Envoyer ».
+// `cfg` : la fiche (undefined = en lecture, null = pas lue) ; `preuve` : le résultat de `preuveAcheteur`.
+// Les champs manquants, dans l'ordre où la fiche les demande ; l'e-mail du vendeur seulement quand VRM envoie (il est en
+// copie et en « répondre à ») — envoyé depuis SA boîte, il n'en a pas besoin.
+export function champsManquantsFacture(cfg) {
+  if (!cfg || typeof cfg !== 'object') return [];
+  const out = manquantsVendeur(cfg).map((m) => m.champ);
+  if (cfg.envoiPar !== 'boite' && !emailValide(cfg.email)) out.push('email');
+  return [...new Set(out)];
+}
+export function boutonFactureVente({ cfg, emise = false, preuve = null } = {}) {
+  if (emise) return { cle: 'emise' };
+  if (cfg === undefined) return { cle: 'lecture' };
+  if (cfg === null) return { cle: 'pas-su' };
+  const champs = champsManquantsFacture(cfg);
+  if (champs.length) return { cle: 'manque', champs, champ: champs[0] };
+  if (!preuve || !preuve.prouve) return { cle: 'pas-prouvee', preuve: (preuve && preuve.code) || 'inconnu' };
+  return { cle: 'pret' };
+}
+
 // Les chemins d'envoi d'une pièce. `piece` : { emise, annuleePar } ; `emailProuve` : l'adresse prouvée (ou '') ;
 // `conversation` : l'identifiant de la conversation de la vente (ou '') ; `site`.
 export function cheminsEnvoi({ site = 'vinted', piece = null, emailProuve = '', conversation = '', cfg } = {}) {
