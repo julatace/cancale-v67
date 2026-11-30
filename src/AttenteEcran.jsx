@@ -41,6 +41,12 @@ export const PLAFOND_INSTANTANE_MS = 20000;
 // dedans) — au plus ce temps-là, une copie montrée (elle tient la place, rien ne presse), ou un squelette.
 export const PLAFOND_PEINT_COPIE_MS = 6000;
 export const PLAFOND_PEINT_MS = 1200;
+// (30 nov., apparition fluide) Sans copie, un écran EN LECTURE (`useLectureEcran`) garde son attente au plus ce temps de plus :
+// Ma journée à la première ouverture du jour s'ouvrait au plafond avec ses tuiles « Pas encore lu », puis se remplissait
+// bloc par bloc (7 apparitions en 2,5 s au banc apparition-fluide) ; elle arrive maintenant d'un bloc, complète.
+export const PLAFOND_LECTURE_MS = 2500;
+// Pendant ce temps, l'écran de démarrage s'efface : c'est le SQUELETTE de l'écran (sa forme) qui tient la place, pas le logo
+// (ses données sont là, seule sa première vue se complète) — l'ouverture ne s'allonge pas derrière le logo.
 // (29 nov., vitesse-4) Ce que la coque lit elle-même et que l'écran vrai, derrière sa copie, attend avant d'être MONTÉ.
 export const COQUE_AVANT_MONTAGE = ['comptes', 'nuage'];
 export const PLAFOND_MONTAGE_MS = 8000;
@@ -55,6 +61,27 @@ export function attenteDansPremierEcran(el) {
     for (const b of el.querySelectorAll(SELECTEUR_BRIQUES)) {
       const r = b.getBoundingClientRect();
       if (r.height > 0 && r.width > 0 && r.top < H && r.bottom > 0) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+// (30 nov., apparition fluide — vidéos de Julien : sur Annonces, la copie montrait les photos, l'écran vrai prenait sa place
+// avec des cases VIDES, puis les photos resurgissaient) Derrière une COPIE, les photos du premier écran de l'écran vrai sont
+// demandées tout de suite (une image « paresseuse » dans l'hôte caché n'est jamais demandée) et l'écran vrai attend qu'elles
+// soient là pour prendre la place — borné comme le reste par `PLAFOND_PEINT_COPIE_MS`. Une photo en erreur ne retient rien.
+export function photosEnRoute(el) {
+  try {
+    const H = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    let n = 0;
+    for (const im of el.getElementsByTagName('img')) {
+      if (n > 40) break;
+      const r = im.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0 && r.top < H && r.bottom > 0)) continue;
+      n++;
+      if (im.getAttribute('loading') === 'lazy') im.setAttribute('loading', 'eager');
+      if (im.getAttribute('src') && !im.complete) return true;
+      // déjà là : montrée avec l'écran, sans fondu à part (src/fonduPhotos.js)
+      if (im.naturalWidth > 0 && !im.hasAttribute('data-vu')) { im.setAttribute('data-vu', ''); im.setAttribute('data-vu-deja', ''); }
     }
   } catch (_) {}
   return false;
@@ -119,6 +146,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   const recus = React.useRef({});
   const [, rafraichir] = React.useState(0);
   const [plafond, setPlafond] = React.useState(false);
+  const [plafondLong, setPlafondLong] = React.useState(false);
   const cleVu = memoire || ecran;
   const [ouvert, setOuvert] = React.useState(() => VUS.has(cleVu));
   const aAttendu = React.useRef(false);
@@ -176,7 +204,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // (20 nov., affichage instantané) Une lecture RATÉE (base injoignable, hors ligne) avec une copie à montrer : la copie
   // RESTE (« Pas à jour · Réessayer », src/CopieEcran.jsx) au lieu d'un écran vide qui dirait sa panne.
   const garde = !!instantane && !!garderInstantane && !ouvert && MUTATION_COPIE !== 'panne';
-  const visible = !garde && enfants && (ouvert || (tout && peint) || plafond);
+  const visible = !garde && enfants && (ouvert || (tout && peint) || (plafond && (!enLecture || plafondLong)));
   // Une fois ouvert, il le reste.
   React.useLayoutEffect(() => { if (visible && !ouvert) setOuvert(true); }, [visible, ouvert]);
   // Ouvert par ses données (pas par le plafond) : la prochaine fois, il revient sans squelette.
@@ -194,16 +222,16 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // (25 nov., régressions — passages d'onglet filmés : Ventes, Achats, Argent montraient leur squelette UNE image à la 1re visite,
   // données déjà là — un clignotement gris) L'écran vrai, déjà rempli dès son premier rendu, est conclu « peint » AVANT la
   // peinture (effet de mise en page) : le squelette n'est jamais dessiné pour rien. Sinon, l'attente ci-dessous (inchangée).
-  const lectureRetient = avecInstantane && enLecture;
+  const lectureRetient = enLecture;
   // Lu dans la table (synchrone) : les composants de l'écran se signalent dans leurs effets de mise en page, juste AVANT
   // celui-ci, dans la même validation — l'état `enLecture` n'y est pas encore.
   const avecInstantaneRef = React.useRef(avecInstantane); avecInstantaneRef.current = avecInstantane;
-  const retenuParLecture = () => avecInstantaneRef.current && lectures.current.size > 0;
+  const retenuParLecture = () => lectures.current.size > 0;
   const revoirPeint = React.useRef(null);
   React.useLayoutEffect(() => {
     if (ouvert || peint || !enfants || !tout || retenuParLecture()) return;
     const el = hoteVrai.current;
-    if (el && el.isConnected && hoteRempli(el) && !attenteDansPremierEcran(el)) setPeint(true);
+    if (el && el.isConnected && hoteRempli(el) && !attenteDansPremierEcran(el) && !(avecInstantaneRef.current && photosEnRoute(el))) setPeint(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout, lectureRetient]);
   React.useEffect(() => {
@@ -212,13 +240,14 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     if (!el || typeof MutationObserver === 'undefined') { setPeint(true); return undefined; }
     let fini = false, image = 0, obs = null;
     const conclure = () => { if (fini) return; fini = true; setPeint(true); };
-    const voir = () => { image = 0; if (!fini && !retenuParLecture() && hoteRempli(el) && !attenteDansPremierEcran(el)) conclure(); };
+    const voir = () => { image = 0; if (!fini && !retenuParLecture() && hoteRempli(el) && !attenteDansPremierEcran(el) && !(avecInstantaneRef.current && photosEnRoute(el))) conclure(); };
     const bientot = () => { if (!image && !fini) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } };
     revoirPeint.current = bientot;
     try { obs = new MutationObserver(bientot); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
-    const plafondPeint = setTimeout(conclure, avecInstantane ? PLAFOND_PEINT_COPIE_MS : PLAFOND_PEINT_MS);
+    try { el.addEventListener('load', bientot, true); el.addEventListener('error', bientot, true); } catch (_) {}
+    const plafondPeint = setTimeout(conclure, avecInstantane ? PLAFOND_PEINT_COPIE_MS : retenuParLecture() ? PLAFOND_PEINT_MS + PLAFOND_LECTURE_MS : PLAFOND_PEINT_MS);
     voir();
-    return () => { fini = true; clearTimeout(plafondPeint); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} };
+    return () => { fini = true; clearTimeout(plafondPeint); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout]);
   // La lecture finie, l'écran est revu (sans attendre une mutation).
@@ -226,7 +255,8 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   React.useEffect(() => {
     if (ouvert) return undefined;
     const t = setTimeout(() => setPlafond(true), avecInstantane ? Math.max(plafondMs, plafondInstantaneMs) : plafondMs);
-    return () => clearTimeout(t);
+    const t2 = setTimeout(() => setPlafondLong(true), (avecInstantane ? Math.max(plafondMs, plafondInstantaneMs) : plafondMs) + PLAFOND_LECTURE_MS);
+    return () => { clearTimeout(t); clearTimeout(t2); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, avecInstantane]);
   const ctx = React.useMemo(() => ({ signaler, oublier, signalerLecture, plafond, tout }), [signaler, oublier, signalerLecture, plafond, tout]);
@@ -236,7 +266,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     {/* L'instantané prend le cadre de l'écran prêt (`vrm-attente-pret` : mêmes marges), sans fondu. */}
     {/* (20 nov.) La COPIE d'un écran (src/CopieEcran.jsx, `sansCadre`) se pose APRÈS l'écran vrai caché : ses `id` copiés
         ne passent jamais devant ceux de l'écran vrai (`getElementById` rend l'élément vrai dès qu'il est monté). */}
-    {!visible && !(avecInstantane && instantane.type && instantane.type.sansCadre) && (avecInstantane ? <div className="vrm-attente-pret vrm-attente-sans-fondu" data-attente-instantane-cadre="">{instantane}</div> : <Squelette ecran={ecran} ordi={ordi} data-demarrage-attente=""/>)}
+    {!visible && !(avecInstantane && instantane.type && instantane.type.sansCadre) && (avecInstantane ? <div className="vrm-attente-pret vrm-attente-sans-fondu" data-attente-instantane-cadre="">{instantane}</div> : <Squelette ecran={ecran} ordi={ordi} data-demarrage-attente={tout && enLecture ? undefined : ''} data-attente-lecture={tout && enLecture ? '' : undefined}/>)}
     {/* Remplacé EN PLACE : après un instantané, l'écran vrai arrive sans fondu (rien ne « réapparaît »). */}
     <div ref={hoteVrai} className={visible ? (vuInstantane.current ? 'vrm-attente-pret vrm-attente-sans-fondu' : aAttendu.current ? 'vrm-attente-pret' : undefined) : 'vrm-attente-cache'} aria-hidden={visible ? undefined : 'true'}>
       <Ctx.Provider value={ctx}><VisibleCtx.Provider value={visible}>{enfants ? children : null}</VisibleCtx.Provider></Ctx.Provider>

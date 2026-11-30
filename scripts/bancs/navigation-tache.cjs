@@ -139,7 +139,9 @@ const ouvrir = async (b, tel, tab, options = {}) => {
     const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': `0-${Math.max(0, d.length - 1)}/${d.length}` }, body: JSON.stringify(d) });
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCOUNTS);
-    if (options.lbcPanne && /id=eq\.lbc_ventes/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
+    // (30 nov., magasin-local) La panne frappe toute lecture qui PORTE `lbc_ventes` — seule (`eq.`) ou avec son groupe
+    // (`in.(…)`, la lecture du magasin, src/magasin/) : une 522 frappe la requête, pas une ligne.
+    if (options.lbcPanne && /id=(eq\.lbc_ventes\b|in\.\([^)]*\blbc_ventes\b)/.test(u)) return route.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
     const forme = (r) => {
       if (/(^|,)[a-z_]+:data->/i.test(sel)) {

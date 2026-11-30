@@ -129,11 +129,15 @@ window.lancer = (depart) => { window.depart = depart; window.journal = { montes:
     await attendre(pg, 400);
     e = await etat();
     if (e.attente !== 'pret') def.push('C la lecture finie, l\'écran ne prend pas la place de sa copie (' + e.attente + ')');
-    // C'. Sans copie, la lecture ne retient rien.
+    // C'. (30 nov., apparition fluide) Sans copie, la lecture retient AUSSI l'écran (son squelette reste : il arrive d'un bloc,
+    // complet), mais BORNÉE : au plus PLAFOND_PEINT_MS + PLAFOND_LECTURE_MS après ses données — jamais un écran bloqué.
     await lancer({ cle: 'c2', copie: false, donnees: { comptes: true, nuage: true }, mode: { lecture: true } });
     await attendre(pg, 500);
     e = await etat();
-    if (e.attente !== 'pret') def.push('C sans copie, un écran en lecture est retenu (' + e.attente + ') — il ne doit pas l\'être');
+    if (e.attente === 'pret') def.push('C sans copie, un écran EN LECTURE s\'est montré à moitié (il doit garder son attente, bornée)');
+    await attendre(pg, 4200);
+    e = await etat();
+    if (e.attente !== 'pret' && e.attente !== 'plafond') def.push('C sans copie, la lecture retient l\'écran au-delà de sa borne (' + e.attente + ')');
   } finally { await nav.close(); fs.rmSync(d, { recursive: true, force: true }); }
   return def;
 }

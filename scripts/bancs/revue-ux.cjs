@@ -1,4 +1,5 @@
 require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui dans la feuille « N choses à régler »
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
@@ -223,6 +224,7 @@ async function moderation(nav, b) {
   try {
     await pret(pg);
     await pg.waitForTimeout(1500);
+    await ouvrirAlertesJournee(pg);
     const orange = `const orange = (c) => { const m = String(c).match(/\\d+(\\.\\d+)?/g); if (!m || m.length < 3) return false; const [r, g, bb] = m.map(Number); if (m.length > 3 && Number(m[3]) === 0) return false; const mx = Math.max(r, g, bb), mn = Math.min(r, g, bb); if (mx - mn < 60) return false; let h; if (mx === r) h = 60 * (((g - bb) / (mx - mn)) % 6); else if (mx === g) h = 60 * ((bb - r) / (mx - mn) + 2); else h = 60 * ((r - g) / (mx - mn) + 4); if (h < 0) h += 360; return h >= 15 && h <= 50; };`;
     const m = await pg.evaluate(new Function(`${VIS} ${orange}
       const zone = [...document.querySelectorAll('.vrm-moderation')].find(vis);
