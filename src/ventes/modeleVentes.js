@@ -47,9 +47,11 @@ export function echeanceRangee(ec, { estimee = false, presse = false } = {}) {
 
 // LA CASE d'un colis (l'impression en lot). `ligne` = SA ligne du lot (`lignesLotTous`) ou rien ; `coches` = le jeu
 // effectif (`cochesEffectives`). Sans bordereau, ou ligne non cochable (eBay) : la case est grisée, JAMAIS cochée.
-export function caseDeRangee(ligne, coches) {
+// `enLecture` : les bordereaux se lisent encore et cette vente n'a pas (encore) de ligne — « pas su », pas « sans bordereau » :
+// la case reste non cochable, mais `attente` (dessinée pleine, jamais en pointillés : src/natif/natif.css).
+export function caseDeRangee(ligne, coches, enLecture = false) {
   const possible = !!(ligne && ligne.cochable !== false && ligne.pdf !== false);
-  return { possible, on: possible && !!(coches && coches.has(ligne.cle)), cle: ligne ? ligne.cle : null };
+  return { possible, on: possible && !!(coches && coches.has(ligne.cle)), cle: ligne ? ligne.cle : null, ...(!ligne && enLecture ? { attente: true } : {}) };
 }
 
 // LA PLACE dans le Stock : `e` = `emplacementDe(ouDansMeubles(num))` ({ nom, rangee, colonne }) ou null. Jamais devinée.
@@ -88,7 +90,7 @@ export function rangeeEnvoyer(f = {}) {
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
-    coche: caseDeRangee(f.ligneLot || null, f.coches || null),
+    coche: caseDeRangee(f.ligneLot || null, f.coches || null, !!f.lotEnLecture),
     echeance: echeanceRangee(f.echeance || null, { estimee: !!f.limiteEstimee, presse: !!f.presse }),
     place: placeDeRangee(f.place || null),
     vendueIlYa: Number.isFinite(f.attente) ? f.attente : null,

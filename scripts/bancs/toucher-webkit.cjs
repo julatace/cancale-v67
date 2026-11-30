@@ -12,6 +12,18 @@
 //         un toucher avalé est un bouton qui « ne fait rien » ;
 //    W2 · aucune erreur JS.
 //  Rapporté (pour savoir ce que WebKit donne au `click` d'un doigt) : `pointerType`, `pointerId`, `detail` du clic.
+//
+//  (30 nov., robustesse-ouverture — rouge sur chaque PR depuis #1520, « … due to access control checks » sur
+//  /version-app.json et les lectures de bordereaux) Mesuré sous WebKit (récit : docs/passation/2026-11-30-robustesse-
+//  ouverture.md) : ces « erreurs » tombaient TOUTES à la milliseconde où le BANC relançait la page (`goto`), jamais
+//  ailleurs. L'app retire `?tab=` de l'adresse dès qu'elle l'a lu : le banc croyait l'écran quitté après CHAQUE toucher et
+//  rechargeait la page, coupant les lectures en vol (vérification de version, PDF des bordereaux). WebKit écrit chaque
+//  chargement ainsi coupé « Fetch API cannot load … due to access control checks. » dans sa console, et Playwright
+//  (WebKit) rend ces lignes comme des `pageerror`. Ni une erreur de l'app, ni une requête refusée par CORS. Désormais :
+//    · l'écran courant se lit où l'app le pose (`history.state.vrmTab`), plus dans l'adresse : la page n'est relancée
+//      que si le toucher a VRAIMENT changé d'écran ;
+//    · un chargement coupé PAR UNE NAVIGATION DU BANC (pendant son `goto`) n'est pas une erreur de l'app ; le même
+//      message hors d'une navigation du banc (un vrai refus CORS) reste une faute W2.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -26,6 +38,8 @@ const PORT = +(process.env.BANC_PORT || (21000 + Math.floor(Math.random() * 9000
 const ECRANS = String(process.env.ECRANS || 'journee,ventes,achats,compta,messages,annonces').split(',');
 const SHOTS = process.env.SHOTS || '';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+// Ce que WebKit écrit d'un chargement coupé (et que Playwright rend en `pageerror`, préfixe retiré).
+const RE_COUPE = /due to access control checks\.?$/;
 
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const gz = new Map();
@@ -70,11 +84,16 @@ function sondes() {
     if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     for (const id of ECRANS) {
       const pg = await ctx.newPage();
-      const erreurs = [];
-      pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 160)));
-      await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      const erreurs = []; let coupees = 0, navBanc = false;
+      pg.on('pageerror', (e) => { const m = String(e.message || '');
+        if (navBanc && RE_COUPE.test(m)) { coupees++; return; }   // chargement coupé par le `goto` du banc lui-même
+        erreurs.push(m.slice(0, 160)); });
+      const aller = async (o) => { navBanc = true; try { await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded', ...o }); } finally { navBanc = false; } };
+      const ecranOuvert = () => pg.evaluate(() => { const s = history.state; return (s && typeof s.vrmTab === 'string' ? s.vrmTab : '') + '|' + ((s && s.vrmSub) || ''); }).catch(() => '?');
+      await aller({ timeout: 120000 });
       await pg.waitForSelector('[data-attente-ecran][data-attente="pret"], [data-attente-ecran][data-attente="plafond"]', { timeout: 60000 }).catch(() => {});
       await attendre(4000);
+      const ecranPose = await ecranOuvert();
       const cs = await pg.evaluate(() => {
         const out = [];
         for (const el of document.querySelectorAll('button, a[href], [role="button"], [role="tab"], [data-fiche-ligne], summary, label')) {
@@ -88,7 +107,7 @@ function sondes() {
         }
         return out;
       }).catch(() => []);
-      let partis = 0;
+      let partis = 0, relances = 0;
       for (const c of cs) {
         const avant = await pg.evaluate(() => ({ a: window.__vrmToucherJuste ? window.__vrmToucherJuste.arretes : 0, n: window.__vrmToucherWk.clics.length })).catch(() => ({ a: 0, n: 0 }));
         await pg.touchscreen.tap(c.x, c.y).catch(() => {});
@@ -98,11 +117,11 @@ function sondes() {
         if (apres.d) { const k = `${apres.d.type} · id ${apres.d.id} · detail ${apres.d.detail}`; formes.set(k, (formes.get(k) || 0) + 1); }
         if (apres.a > avant.a) fautes.push(`W1 ${id} : la garde a arrêté le toucher de « ${c.lib} » (écran posé)`);
         for (let i = 0; i < 2; i++) { await pg.keyboard.press('Escape').catch(() => {}); await attendre(150); }
-        if (!new RegExp('tab=' + id).test(pg.url())) { await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded' }).catch(() => {}); await pg.waitForSelector('[data-attente-ecran][data-attente="pret"]', { timeout: 30000 }).catch(() => {}); await attendre(1500); }
+        if (await ecranOuvert() !== ecranPose) { relances++; await aller({}).catch(() => {}); await pg.waitForSelector('[data-attente-ecran][data-attente="pret"]', { timeout: 30000 }).catch(() => {}); await attendre(1500); }
       }
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `toucher-webkit-${id}.png`) }).catch(() => {});
       for (const e of erreurs) fautes.push(`W2 ${id} : ${e}`);
-      console.log(`  ${id.padEnd(9)} ${cs.length} touchers, ${partis} clics, ${erreurs.length} erreur(s)`);
+      console.log(`  ${id.padEnd(9)} ${cs.length} touchers, ${partis} clics, ${erreurs.length} erreur(s) · ${relances} relance(s) de la page, ${coupees} chargement(s) coupé(s) par elles (écran ${ecranPose})`);
       await pg.close();
     }
     await ctx.close();

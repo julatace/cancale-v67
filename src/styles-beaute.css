@@ -81,9 +81,16 @@
   opacity: 0; animation: vrm-photo-filet 1ms linear 1.5s forwards;
 }
 @keyframes vrm-photo-filet { to { opacity: 1; } }
+/* (30 nov., apparition fluide) Le fondu est COURT (150 ms, opacité seule) et ne joue qu'à la première arrivée d'une photo :
+   une photo déjà montrée dans la page revient avec `data-vu` posé avant la peinture (src/fonduPhotos.js, `data-vu-deja`),
+   sans transition. Les QR des codes de retrait suivent la même règle : leur fond BLANC n'apparaît qu'avec le QR (avant,
+   un carré blanc plein flashait en mode sombre puis le QR se dessinait) — en attendant, la case neutre de l'écran. */
 @media (prefers-reduced-motion: no-preference) {
-  .vrm-app-shell img[data-vu] { transition: opacity 220ms var(--d-sortie); }
+  .vrm-app-shell img[data-vu]:not([data-vu-deja]) { transition: opacity 150ms var(--d-sortie, ease-out); }
+  .vrm-app-shell .n-rp-qr { transition: background-color 150ms var(--d-sortie, ease-out); }
 }
+.vrm-app-shell .n-rp-qr > img:not([data-vu]) { opacity: 0; animation: vrm-photo-filet 1ms linear 1.5s forwards; }
+:root:root .vrm-app-shell .n-rp-qr:has(> img:not([data-vu])) { background: var(--n-case, var(--d-case, rgb(127 127 127 / .14))); }
 
 /* ══ 4. LA TOURNÉE DE DÉPÔT, LISIBLE DEBOUT AU COMPTOIR ═════════════════════
    (Colis → « Préparer la tournée de dépôt ») Le téléphone à bout de bras, un

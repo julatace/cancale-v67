@@ -66,7 +66,7 @@ export class GardeEcran extends React.Component {
     if (!this.state.err) return plantageDeBancDemande(nom) ? <PlanteurDeBanc nom={nom}/> : (children === undefined ? null : children);
     const msg = String((this.state.err && this.state.err.message) || this.state.err).slice(0, 400);
     if (estErreurMorceau(this.state.err)) {
-      const maj = <MettreAJourVRM/>;
+      const maj = <MettreAJourVRM err={this.state.err}/>;
       if (!feuille) return <div className="vrm-garde-ecran-hote" data-garde-morceau={String(nom || '')}>{maj}</div>;
       try { if (typeof document !== 'undefined' && document.body) return createPortal(<div className="vrm-garde-feuille" data-garde-morceau={String(nom || '')}>{maj}</div>, document.querySelector('.vrm-app-shell') || document.body); } catch (_) {}
       return maj;
