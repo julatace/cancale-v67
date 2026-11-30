@@ -204,6 +204,8 @@
         "vrm-mots.js",
         "vc-depot.js",
         "vc-ecrire.js",
+        "vrm-appris.js",
+        "vc-offre-ui.js",
         "vrm-depot-aussi.js",
         "vc-favoris-panneau.js"
       ],
