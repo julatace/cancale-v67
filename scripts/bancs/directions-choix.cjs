@@ -65,7 +65,7 @@ async function ouvrir(nav, { W, sombre, dir, url, b }) {
       const o = await ouvrir(nav, { W, sombre, dir, url: '/?tab=' + (e === 'fiche' ? 'annonces' : e), b });
       try {
         await o.pg.waitForSelector('.vrm-main', { timeout: 45000 }).catch(() => {});
-        if (e === 'journee') await o.pg.waitForFunction(() => (document.querySelector('.vrm-main') || {}).innerText?.length > 200, null, { timeout: 60000 }).catch(() => {});
+        if (e === 'journee') await o.pg.waitForFunction(() => /\d/.test((document.querySelector('.n-heros-valeur') || {}).textContent || '') && !document.querySelector('.n-heros .n-os, .n-cc .n-os'), null, { timeout: 60000 }).catch(() => {});
         else await o.pg.waitForFunction(() => document.querySelectorAll('.vrm-main .n-plaque').length >= 3, null, { timeout: 60000 }).catch(() => {});
         await o.pg.waitForTimeout(3000);
         if (e === 'fiche') {

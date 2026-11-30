@@ -46,8 +46,7 @@
 
 /* ── surfaces : plates, sans trait, le noir fait la profondeur ── */
 :root[data-vrm-direction="B"] .n-groupe-carte,
-:root[data-vrm-direction="B"] section.n-carte,
-:root[data-vrm-direction="B"] .n-carte,
+:root[data-vrm-direction="B"] .n-carte-corps,
 :root[data-vrm-direction="B"] .cnx-journee { border: 0; border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: none; }
 :root[data-vrm-direction="B"] .n-rangee, :root[data-vrm-direction="B"] .n-rangee-corps { background: transparent; }
 :root[data-vrm-direction="B"] .n-rangee-titre { font-weight: 700; letter-spacing: -.015em; }

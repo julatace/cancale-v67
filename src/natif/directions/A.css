@@ -53,9 +53,8 @@
 
 /* ── surfaces : verre fumé, reflet en haut, ombre longue, aucun trait ── */
 :root[data-vrm-direction="A"] .n-groupe-carte,
-:root[data-vrm-direction="A"] .n-carte,
-:root[data-vrm-direction="A"] .n-tuiles-grille .n-tuile,
-:root[data-vrm-direction="A"] section.n-carte { border: 0; border-radius: var(--n-r-carte); background: var(--dA-verre), var(--n-carte); box-shadow: var(--n-ombre-carte); }
+:root[data-vrm-direction="A"] .n-carte-corps,
+:root[data-vrm-direction="A"] .n-tuiles-grille .n-tuile { border: 0; border-radius: var(--n-r-carte); background: var(--dA-verre), var(--n-carte); box-shadow: var(--n-ombre-carte); }
 :root[data-vrm-direction="A"] .n-rangee, :root[data-vrm-direction="A"] .n-rangee-corps { background: transparent; }
 :root[data-vrm-direction="A"] .n-rangee + .n-rangee::before { opacity: .7; }
 :root[data-vrm-direction="A"] .n-rangee-corps:active { background: rgb(255 255 255 / .04); }
@@ -129,7 +128,7 @@
 
 /* ── mouvement discret : les cartes arrivent en ressort court (les 12 premières seulement) ── */
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-vrm-direction="A"] .n-heros, :root[data-vrm-direction="A"] .n-groupe-carte, :root[data-vrm-direction="A"] section.n-carte { animation: dA-monte 420ms cubic-bezier(.22, 1, .36, 1) both; }
+  :root[data-vrm-direction="A"] .n-heros, :root[data-vrm-direction="A"] .n-groupe-carte, :root[data-vrm-direction="A"] .n-carte-corps { animation: dA-monte 420ms cubic-bezier(.22, 1, .36, 1) both; }
   :root[data-vrm-direction="A"] .n-action-ronde:active .n-action-ronde-disque { transform: scale(.93); }
 }
 @keyframes dA-monte { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }

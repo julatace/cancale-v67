@@ -50,8 +50,7 @@
 
 /* ── surfaces : cartes à filet, le bord du haut éclairé ── */
 :root[data-vrm-direction="C"] .n-groupe-carte,
-:root[data-vrm-direction="C"] section.n-carte,
-:root[data-vrm-direction="C"] .n-carte,
+:root[data-vrm-direction="C"] .n-carte-corps,
 :root[data-vrm-direction="C"] .cnx-journee,
 :root[data-vrm-direction="C"] .nf-tableau,
 :root[data-vrm-direction="C"] .nf-sites {
@@ -143,7 +142,7 @@
 
 /* ── mouvement : un fondu net, sans rebond ── */
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-vrm-direction="C"] .n-heros, :root[data-vrm-direction="C"] .n-groupe-carte, :root[data-vrm-direction="C"] section.n-carte { animation: dC-entre 280ms cubic-bezier(.2, .8, .2, 1) both; }
+  :root[data-vrm-direction="C"] .n-heros, :root[data-vrm-direction="C"] .n-groupe-carte, :root[data-vrm-direction="C"] .n-carte-corps { animation: dC-entre 280ms cubic-bezier(.2, .8, .2, 1) both; }
 }
 @keyframes dC-entre { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
