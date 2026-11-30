@@ -32,6 +32,10 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (30 nov., lot facture-acheteur-pro-bouton) docs/passation/2026-11-30-facture-acheteur-pro.md : le bouton partout, la preuve par la transaction.
   { id: 'facture-acheteur-pro', date: '2026-11-30', titre: '« Envoyer la facture » sur chaque vente Pro', phrase: 'Aussi dans la fiche de la vente et la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
+  // (28-30 nov., ext. 5.470.0 `serveur`, « Mode ordinateur allumé ») docs/passation/2026-11-28-ordinateur-serveur.md
+  { id: 'ordinateur-serveur', date: '2026-11-30', titre: 'Ordinateur allumé : chaque message, tout de suite', phrase: 'Sa vraie question et le compte, en quelques minutes.', tab: 'serveur', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.469.0 `marquelue`) docs/passation/2026-11-29-en-attente.md (PR 4) : le « + » de la barre ouvre « Préparer mes photos » ; l'extension lit la marque invisible.
+  { id: 'preparer-photos', date: '2026-11-30', titre: 'Le « + » : préparer mes photos', phrase: 'Un N° par dossier, photos marquées et reconnues partout.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., apparition fluide) docs/passation/2026-11-30-apparition-fluide.md : photos gardées, entrées en un fondu court, onglets qui reviennent tels quels ; alertes d'Aujourd'hui en une ligne (décision de Julien).
   { id: 'apparition-fluide', date: '2026-11-30', titre: 'Écrans plus calmes, alertes en une ligne', phrase: 'Photos gardées, blocs ensemble ; les alertes d’Aujourd’hui dans « À régler ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.468.0 `verroupartage`) docs/passation/2026-11-30-ordi-tous-comptes.md : un ordinateur, un profil Chrome par compte — un seul compte agit seul à la fois.
