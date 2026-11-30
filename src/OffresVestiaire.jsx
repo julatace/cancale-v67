@@ -31,6 +31,8 @@ const NOM = { accepter: () => tr('vcOffres.accepter'), refuser: () => tr('vcOffr
 // Puis la file (`envoyerGeste`, geste `accepter` ⇒ capacité `vcaccepteroffre` : une extension plus ancienne ⇒ bouton éteint
 // avec la raison), et la ligne de suivi jusqu'à l'issue RÉELLE (fait seulement vu à l'écran de Vestiaire). Une offre
 // expirée ou déjà tranchée n'arrive jamais ici (`offresVestiaire` : `aTrancher`). Affichage et dépôt seulement.
+// Les phrases du suivi dites pour Vestiaire (les mêmes états que `phraseSuivi`, jamais « Vinted »).
+const CLES_SUIVI_VC = Object.fromEntries(['attente', 'attend', 'pris', 'fait', 'refuse', 'refuseSans', 'incertain', 'perimee', 'annulee', 'passu'].map((k) => ['agir.suivi.' + k, 'vcAo.suivi.' + k]));
 function PucesOffreVc({ o, plancher }) {
   const ecart = ecartOffreVc(o);
   const p = plancher && Number.isInteger(plancher.c) ? plancher : null;
@@ -75,7 +77,7 @@ function GestesAccepterVc({ o, plancher, compte }) {
           attrs={{ 'data-vc-offre-accepter': prixC == null ? '' : String(prixC), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: euros(prixC) })}</BoutonAgir>
       </div>
       {!porte.ok ? <p className="vrm-agir-issue" id={idRaison} data-vc-offre-raison={porte.raison || ''}>{texteRaison(porte)}</p> : null}
-      {issue ? (issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={surVue} prefixe="vcAo.suivi."/> : <p className="vrm-agir-issue" role="status" data-agir-issue={issue.raison || 'non'}>{issueTexte(issue)}</p>) : null}
+      {issue ? (issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={surVue} cles={CLES_SUIVI_VC}/> : <p className="vrm-agir-issue" role="status" data-agir-issue={issue.raison || 'non'}>{issueTexte(issue)}</p>) : null}
       {avis && !enCours ? <Bouton variante="texte" onClick={() => partir('accepter', { avisVu: true })} attrs={{ 'data-vc-offre-avis-vu': o.id }}>{tr('vcAo.verifie', { prix: euros(prixC) })}</Bouton> : null}
       {feuille === 'accepter' ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: euros(prixC) })} onFermer={() => setFeuille('')}
         pied={<Bouton variante="plein" onClick={() => partir('accepter')} attrs={{ 'data-vc-offre-oui': 'accepter', ...(aConfirmer ? { 'data-vc-offre-garde': String(prixC) } : {}) }}>{aConfirmer ? tr('agir.offre.ouiA', { prix: euros(prixC) }) : tr('agir.offre.confirmerOui')}</Bouton>}>

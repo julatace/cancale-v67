@@ -57,7 +57,7 @@ function sondes() {
   const M = { t0: performance.now(), shifts: [], bouges: [], clignotes: [], premierContenu: null, copieVue: null, copiePartie: null, dernierBouge: null, echantillons: 0, textes: 0 };
   window.__vrmImmobile = M;
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) M.shifts.push({ t: Math.round(e.startTime), v: e.value, src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? n.localName + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/)[0] : '') : n ? '#texte' : '?'; }).join(' ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
-  const SEL = 'h1,h2,h3,p,button,a[href],[role="button"],[role="tab"],li,img,[data-fiche-ligne],.n-rangee,.n-groupe,.n-tuile,section,article';
+  const SEL = 'h1,h2,h3,p,button,a[href],[role="button"],[role="tab"],li,img,[data-fiche-ligne],.n-rangee,.n-groupe,.n-tuile,section,article,details,summary';
   const BRIQUES = '.n-os, .vrm-sq-barre, .vrm-skeleton';
   const nom = (el) => {
     const d = [...el.attributes].filter((a) => /^data-/.test(a.name)).slice(0, 1).map((a) => a.name).join('');
@@ -79,6 +79,8 @@ function sondes() {
     for (const el of main.querySelectorAll(SEL)) {
       if (n > 600) break;
       if (el.closest('.vrm-attente-cache, [hidden]')) continue;
+      // l'écran de démarrage (logo, barre) n'est pas l'écran : seule la copie qu'il porte (#vrm-apercu) l'est
+      if (el.closest('#vrm-demarrage, .vrm-demarrage') && !el.closest('#vrm-apercu')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= H() || r.right <= 0 || r.left >= W()) continue;
       n++;

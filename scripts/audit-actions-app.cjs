@@ -126,7 +126,7 @@ function juger(t) {
   const cmdsFond = [...new Set([...t.fond.matchAll(/cmd === '([a-zA-Z]+)'/g)].map((m) => m[1]).concat(/vcPreparer\|vcMarque/.test(t.fond) ? ['vcPreparer'] : []))];
   const pasClassees = cmdsFond.filter((c) => !CMDS.includes(c) && !NON_GESTES[c]);
   verif(cmdsFond.length >= 20 && !pasClassees.length, `P6 chaque commande de l'extension est classée (${cmdsFond.length})${pasClassees.length ? ' — pas classée : ' + pasClassees.join(', ') : ''}`);
-  const gestesManquants = ['baisserPrixVinted', 'lbcPrix', 'vcPrix', 'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre', 'vcRepondre', 'vcOffre', 'vcOffreAimes', 'vcPreparer', 'creerVintedFiche',
+  const gestesManquants = ['baisserPrixVinted', 'lbcPrix', 'vcPrix', 'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre', 'lbcOffre', 'vcRepondre', 'vcOffre', 'vcOffreAimes', 'vcPreparer', 'creerVintedFiche',
     'publierFiche', 'publierBrouillon', 'recreerVinted', 'republierVinted', 'reprendreRepub', 'refaireBrouillon', 'vacancesVinted', 'planifierBaisses', 'annulerBaisses'].filter((c) => !CMDS.includes(c));
   verif(!gestesManquants.length, 'P7 chaque geste connu est dans CMDS_PLATEFORME' + (gestesManquants.length ? ' — manque : ' + gestesManquants.join(', ') : ''));
 
@@ -210,6 +210,13 @@ function juger(t) {
     // (29 nov., 5.463 `accepteroffre`) la feuille dit « Accepter vend la paire à X € », et le geste a SA capacité (`accepter`).
     && /tr\('agir\.offre\.vend', \{ prix: eur\(prix\) \}\)/.test(msg) && /<BoutonAgir \{\.\.\.base\} geste="accepter"/.test(msg) && /\{confirmer && vAccepter\.ok \?/.test(msg),
     'M2 Accepter une offre ne part qu\'après SA confirmation (« accepter vend la paire à X € »), par la capacité `accepteroffre`');
+  // (30 nov., 5.466 `lbcaccepteroffre`) Leboncoin : Refuser et Accepter seulement ; Accepter après SA confirmation (« vend l'article »).
+  { const iL = agir.indexOf('export function GestesOffreLbc'), jL = iL >= 0 ? agir.indexOf('\nexport ', iL + 10) : -1;
+    const lbc = iL >= 0 && jL > iL ? agir.slice(iL, jL) : '';
+    const gL = new Set([...lbc.matchAll(/partir\('(\w+)'/g)].map((m) => m[1]));
+    verif(lbc && gL.size === 2 && gL.has('accepter') && gL.has('refuser') && (lbc.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(lbc)
+      && /tr\('agir\.offre\.vend\.art', \{ prix: eur\(prix\) \}\)/.test(lbc) && /geste="accepter" par="file"/.test(lbc) && /\{confirmer && vAccepter\.ok \?/.test(lbc) && /site: 'leboncoin'/.test(lbc),
+      'M2b Leboncoin : Refuser · Accepter seulement ; Accepter part après SA confirmation (« vend l’article à X € »), par la capacité `lbcaccepteroffre`'); }
   verif(/const bloque = !j\.ok \|\| \(\(j\.sous \|\| j\.sansPlancher\) && !force\);/.test(msg) && /onClick=\{bloque \? undefined : \(\) => \{ if \(j\.sous \|\| j\.sansPlancher\) setConfirmerAutre\(true\); else partir\('contreOffre'/.test(msg)
     && /prixContreOffre\(\{ saisi, offre: prix, affiche, plancher \}\)/.test(msg), 'M3 « Autre prix » : jamais sous le plancher sans SA case « je le veux quand même » ET sa confirmation');
   verif(/vp\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /!vOffre\.ok && vPanneau\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /ouvrirPanneau\(\{ site, compte: String\(compte\), page: 'messages', ids: \[String\(conv\)\], action \}\)/.test(agir),
