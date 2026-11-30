@@ -22,9 +22,11 @@ command -v xmllint >/dev/null 2>&1 || essayer sudo apt-get install -y libxml2-ut
 command -v java >/dev/null 2>&1 || { echo "ci-installer-facturx : java absent" >&2; exit 1; }
 command -v mvn >/dev/null 2>&1 || { echo "ci-installer-facturx : mvn absent" >&2; exit 1; }
 
+# (30 nov.) Déjà là (cache du run d'avant, mêmes versions épinglées dans le nom de la clé) ⇒ rien à retélécharger.
+deja() { [ -d "$1" ] && ls "$1"/*.jar >/dev/null 2>&1; }
 # Paquet Python : téléchargé (sans dépendances), décompressé — on n'en lit que les XSD et le XSLT.
-essayer pip3 download --no-deps "factur-x==$FACTURX_VERSION" -d "$DOSSIER/py" -q || { echo "ci-installer-facturx : factur-x introuvable" >&2; exit 1; }
-python3 -I -m zipfile -e "$DOSSIER"/py/factur_x-*.whl "$DOSSIER/pyx"
+[ -f "$DOSSIER/pyx/facturx/xsd_and_schematron/facturx-en16931/FACTUR-X_EN16931.xslt" ] || essayer pip3 download --no-deps "factur-x==$FACTURX_VERSION" -d "$DOSSIER/py" -q || { echo "ci-installer-facturx : factur-x introuvable" >&2; exit 1; }
+[ -f "$DOSSIER/pyx/facturx/xsd_and_schematron/facturx-en16931/FACTUR-X_EN16931.xslt" ] || python3 -I -m zipfile -e "$DOSSIER"/py/factur_x-*.whl "$DOSSIER/pyx"
 [ -f "$DOSSIER/pyx/facturx/xsd_and_schematron/facturx-en16931/FACTUR-X_EN16931.xslt" ] || { echo "ci-installer-facturx : schématron absent du paquet" >&2; exit 1; }
 
 jars() { # $1 groupId  $2 artifactId  $3 version  $4 dossier de sortie
@@ -38,8 +40,8 @@ EOF
   #    tous sur « No plugin found for prefix 'dependency' ». `-U` force la relecture à chaque essai.
   (cd "$pom" && essayer mvn -q -B -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$4")
 }
-jars net.sf.saxon Saxon-HE "$SAXON_VERSION" "$DOSSIER/saxon" || { echo "ci-installer-facturx : Saxon-HE introuvable" >&2; exit 1; }
-jars org.verapdf.apps greenfield-apps "$VERAPDF_VERSION" "$DOSSIER/vera" || { echo "ci-installer-facturx : veraPDF introuvable" >&2; exit 1; }
+deja "$DOSSIER/saxon" || jars net.sf.saxon Saxon-HE "$SAXON_VERSION" "$DOSSIER/saxon" || { echo "ci-installer-facturx : Saxon-HE introuvable" >&2; exit 1; }
+deja "$DOSSIER/vera" || jars org.verapdf.apps greenfield-apps "$VERAPDF_VERSION" "$DOSSIER/vera" || { echo "ci-installer-facturx : veraPDF introuvable" >&2; exit 1; }
 
 {
   echo "VRM_FACTURX_PAQUET=$DOSSIER/pyx/facturx"
