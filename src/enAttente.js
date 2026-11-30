@@ -317,3 +317,37 @@ export function etatsSitesFiche(f, { vus = {}, aConfirmer = {}, cle = cleDefaut 
   out.ebay = dans(vus.ebay, cle(x.numero)) ? 'en-ligne' : (x.ebay && str(x.ebay.brouillonId)) || (x.posteAt && x.site === 'ebay') ? 'poste' : 'a-publier';
   return out;
 }
+
+// ── LA MARQUE LUE SUR LEBONCOIN ET VESTIAIRE (30 nov., lot marque-lue, extension 5.469.0 `marquelue`) ───────────────────
+// L'extension lit la marque invisible sur les photos de SES annonces Leboncoin / Vestiaire (`photo_marque_lbc` / `_vc`,
+// { [idAnnonce]: N° LU avec sa somme juste }). Une marque LUE est une IDENTITÉ (§5) : elle relie la fiche à CETTE annonce,
+// seule, sans son toucher (§2.10 : ce qui est certain se remplit seul) — par les MÊMES cartes que le lien collé
+// (`vrm_lbc_liens`, `lienVcEnAttente`), donc avec leurs refus. Jamais deviné : seulement une fiche dont les photos ont été
+// marquées par VRM (`marquees`), UNE annonce par site qui porte ce N° (deux ⇒ aucune), annonce pas déjà reliée ailleurs,
+// fiche pas déjà reliée sur ce site, annonce présente dans SES annonces lues (`presentes[site]` : Set, null = pas su ⇒ rien).
+// `marquesSites` : { leboncoin: {…} | null, vestiaire: {…} | null } ; `relies` : { leboncoin: { [adId]: N° }, vestiaire: { [id]: N° } }.
+// Rend [{ fiche, site, id }].
+export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {}, presentes = {}, cle = cleDefaut } = {}) {
+  const out = [];
+  for (const site of ['leboncoin', 'vestiaire']) {
+    const m = marquesSites[site], vus = presentes[site];
+    if (!m || typeof m !== 'object' || !(vus instanceof Set)) continue;
+    const parN = {};
+    for (const [id, n] of Object.entries(m)) { const k = cle(n); if (k && vus.has(String(id))) (parN[k] = parN[k] || []).push(String(id)); }
+    const rel = relies[site] && typeof relies[site] === 'object' ? relies[site] : {};
+    const numsRelies = new Set(Object.values(rel).map((v) => cle(v && typeof v === 'object' ? v.numero : v)).filter(Boolean));
+    for (const f of fiches) {
+      if (!f || !f.marquees || f.retireeAt || !str(f.numero)) continue;
+      if (site === 'leboncoin' && f.lienLbc && str(f.lienLbc.adId)) continue;
+      if (site === 'vestiaire' && f.lienVc && str(f.lienVc.productId)) continue;
+      const k = cle(f.numero);
+      const ids = parN[k] || [];
+      if (ids.length !== 1 || numsRelies.has(k)) continue;
+      const deja = rel[ids[0]];
+      if (deja != null && str(deja && typeof deja === 'object' ? deja.numero : deja)) continue;
+      if (fiches.filter((x) => x && x.marquees && !x.retireeAt && cle(x.numero) === k).length !== 1) continue;
+      out.push({ fiche: f, site, id: ids[0] });
+    }
+  }
+  return out;
+}
