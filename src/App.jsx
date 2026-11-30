@@ -2517,12 +2517,18 @@ if (typeof window !== 'undefined') { try { if (!readSession()) AuthScreen.precha
 const SESSION_AU_CHARGEMENT = (() => { try { return !!(readSession() || {}).access_token; } catch (_) { return false; } })();
 // (30 nov., magasin-local) Les lignes du magasin gardées sur l'appareil, posées TOUT DE SUITE (`source:'appareil'`) pour
 // les écrans qui les affichent marquées « relu il y a… » (décision de Julien du 30 nov.) ; jamais servies à une lecture.
-// (lot S3) Puis les lectures larges de ces lignes partent AVANT React (src/magasin/servir.js, `prechargerMagasin`) : par
-// `window.fetch`, une fois toutes les couches posées (jeton frais, porte hors ligne…), seulement avec un jeton encore valable.
-if (typeof window !== 'undefined') { try { const s0 = readSession(); const u0 = s0 && s0.user && s0.user.id; if (u0 && s0.access_token) {
-  chargerDepuisAppareil(u0, IDS_FIXES_MAGASIN).catch(() => {});
-  if (Number(s0.expires_at) > Date.now() + 60000) setTimeout(() => { try { if (AUTH.session === null && AUTH.ready) return; prechargerMagasin(SUPABASE_URL, { apikey: SUPABASE_KEY, Authorization: `Bearer ${s0.access_token}` }, [...IDS_FIXES_MAGASIN, 'ebay_orders', 'ebay_listings']); } catch (_) {} }, 0);
-} } catch (_) {} }
+if (typeof window !== 'undefined') { try { const s0 = readSession(); const u0 = s0 && s0.user && s0.user.id; if (u0 && s0.access_token) chargerDepuisAppareil(u0, IDS_FIXES_MAGASIN).catch(() => {}); } catch (_) {} }
+// (lot S3) Les lectures larges de ces lignes partent DÈS que la porte de confidentialité a validé CE compte (`onVerifier`),
+// avant que le cœur de l'app soit monté — jamais avant (banc `confidentialite` : aucune lecture de boutique avant la
+// validation). Par `window.fetch`, donc par toutes les couches (jeton frais, porte hors ligne…) ; une fois par compte.
+let _magasinPrecharge = '';
+const prechargerMagasinApresPorte = (uid) => {
+  try {
+    if (!uid || _magasinPrecharge === uid || !AUTH.user || AUTH.user.id !== uid || !authValid()) return;
+    _magasinPrecharge = uid;
+    prechargerMagasin(SUPABASE_URL, sbAuth(), [...IDS_FIXES_MAGASIN, 'ebay_orders', 'ebay_listings']);
+  } catch (_) {}
+};
 const writeSession = (s) => {
   // (11 nov., robustesse des données, point 2) Un vendeur REMPLACÉ par un autre sans
   // passer par la déconnexion (lien, retour d'un fournisseur) : la page se recharge,
@@ -31202,7 +31208,7 @@ export default function App() {
   // L'équipe AVANT l'abonnement : un aide ne paie pas (c'est l'abonnement du
   // vendeur que la base vérifie). Sans invitation acceptée, rien ne change.
   return <>{(MULTI_USER && authState.user)
-    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid;}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
+    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid; prechargerMagasinApresPorte(uid);}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
     : coeur}<VisionneusePdf/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}{authState.user && authState.user.id ? <HoteFicheAcheteur headers={enTeteSession} confirm={askConfirm}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
 }
 
