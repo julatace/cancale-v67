@@ -77,6 +77,9 @@ export function gesteProbleme(s, p, peut = {}) {
   if (x.etat === 'fait' || x.etat === 'planifiee' || x.etat === 'encours' || !x.etat) return null;
   const ch = chaineRepub(x, p);
   if (x.question && x.question.champ) return { probleme: 'champ', nom: x.question.nom || '', geste: 'choisir' };
+  // 5.464 (`repubsansrisque`) : l'extension refuse de republier une annonce dont la republication d'AVANT n'est pas allée au
+  // bout (brouillon rangé, ancienne supprimée, geste sans réponse) : le geste est « Reprendre », jamais « Réessayer ».
+  if (x.code === 'a-reprendre') return { probleme: 'arretee', geste: peut.reprendre ? 'reprendre' : 'verifier' };
   // Supprimée et SANS brouillon connu : la paire se recrée depuis le coffre (VRM a tout gardé).
   if (x.etat === 'a-refaire' && !x.draftId) return { probleme: 'pas-en-ligne', geste: peut.reprendre || peut.refaire ? 'refaire' : 'verifier' };
   if (x.etat === 'a-refaire') return { probleme: 'pas-en-ligne', geste: peut.reprendre ? 'reprendre' : peut.refaire ? 'refaire' : 'verifier' };

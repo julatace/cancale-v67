@@ -490,17 +490,17 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **29 nov. · Factures acheteur 2** : texte réglable (5 langues), message eBay, preuve « posté » (route), attente 30 j des ventes sans preuve. `2026-11-29-factures-acheteur.md` (Suite). Geste : question au comptable (S1.4).
-- **29 nov. · ACCEPTER UNE OFFRE DEPUIS LES MESSAGES, ext. 5.463.0 (`accepteroffre`)** : un toucher + « Accepter vend la paire à X € » ; l'extension ouvre la conversation, touche « Accepter » de Vinted, « fait » seulement VU accepté ; garde du prix à la main. `2026-11-29-messages-accepter-offre.md`. Geste : installer 5.463.0.
+- **29 nov. · Republier sans risque (ext. 5.464.0, `repubsansrisque`)** : « parti » noté avant chaque geste ; Reprendre relit Vinted, continue de l’étape prouvée ; panneau « Republications à finir ». `2026-11-29-republier-sans-risque.md`. Geste : installer 5.464.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.463.0** (29 nov. ; avant 5.460.1, 5.460.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.464.0** (29 nov. ; avant 5.463.0, 5.460.1, 5.460.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.463.0** (29 nov., accepter une offre depuis les messages ; 5.460.1 connexion seulement dans le panneau : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.464.0** (29 nov., republier sans risque ; 5.463.0 accepter une offre depuis les messages ; 5.460.1 connexion seulement dans le panneau : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
