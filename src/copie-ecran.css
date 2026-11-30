@@ -6,8 +6,9 @@
   position: absolute; right: 16px; z-index: 2; transform: translateY(-50%);
   display: inline-flex; align-items: center; gap: 6px; max-width: 70%;
   font: 400 13px/18px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre-2, #6C6C70);
-  white-space: nowrap; opacity: 0; transition: opacity .2s ease;
+  white-space: nowrap; opacity: 0;
 }
+/* (30 nov., apparition fluide) Posée avant la première image, avec la copie : aucun fondu (elle ne « surgit » plus). */
 .vrm-ce-mention.is-pose { opacity: 1; }
 .vrm-ce-mention > span:not(.vrm-ce-roue) { overflow: hidden; text-overflow: ellipsis; }
 .vrm-ce-roue {
