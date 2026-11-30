@@ -301,7 +301,7 @@ async function preparer(b, vp, { pont = false, diagKO = false, pontOpts = {}, di
 
 // Ce que l'écran montre : les photos Vinted (adresse du CDN ou URL objet du
 // secours), à l'écran ou pas, affichées ou cassées, et les pictogrammes.
-const mesurer = (pg) => pg.evaluate(() => {
+const mesurerIci = (pg) => pg.evaluate(() => {
   // « À l'écran » = dans la fenêtre ET dans la zone visible du conteneur qui
   // défile (`<main data-defile>` : la barre du bas est hors de lui) — sinon une
   // vignette cachée sous la barre compterait comme visible.
@@ -311,7 +311,9 @@ const mesurer = (pg) => pg.evaluate(() => {
     let t = r.top, bo = r.bottom, l = r.left, ri = r.right;
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       const cs = getComputedStyle(a);
-      if (/(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
+      // (30 nov.) Un ancêtre `display: contents` (la copie d'écran : `.vrm-ecran-vivant`) n'a pas de boîte : son
+      // rectangle nul et son `overflow` ne rognent rien (le banc y comptait toutes les photos « hors écran »).
+      if (cs.display !== 'contents' && /(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
         const ar = a.getBoundingClientRect();
         t = Math.max(t, ar.top); bo = Math.min(bo, ar.bottom); l = Math.max(l, ar.left); ri = Math.min(ri, ar.right);
       }
@@ -348,8 +350,55 @@ const mesurer = (pg) => pg.evaluate(() => {
   out.sw = document.documentElement.scrollWidth; out.cw = document.documentElement.clientWidth;
   return out;
 });
+// (30 nov., bugs-iphone 1ad1e7dbc — « ça vibre de partout ») La PHRASE des photos ne se pose plus au-dessus de l'écran
+// qu'on regarde : elle n'est montrée que sur Aujourd'hui (et Extension), et seulement si elle était DÉCIDÉE quand l'écran
+// est arrivé. La règle jugée reste la même (dite une fois, sa cause, son geste) ; elle se lit donc AU PASSAGE suivant
+// sur Aujourd'hui : le banc y passe (dans la page, `vrm:aller`, aucun rechargement : le cache des photos et le pont
+// restent ceux de la visite), relève la phrase, puis revient sur l'écran mesuré.
+const lirePhrase = (pg) => pg.evaluate(() => {
+  const ph = [...document.querySelectorAll('[data-photos-bloquees]')];
+  // Une AUTRE voix VISIBLE de l'écran qui dit déjà que l'extension est muette (le bandeau des bordereaux ou de la
+  // publication, `data-raison-*="muette"`), et si elle porte le geste (« Recharger », `data-recharger`) — jugé sur les
+  // repères, jamais sur le libellé (§6.4).
+  const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  const voix = [...document.querySelectorAll('[data-raison-bord="muette"],[data-raison-publier="muette"]')].filter(vis);
+  return { phrases: ph.length, sonde: ph[0] ? ph[0].getAttribute('data-photos-bloquees') : null, geste: ph[0] ? ph[0].getAttribute('data-photos-geste') : null, texte: ph[0] ? ph[0].innerText : '',
+    autreVoixVue: voix.length > 0, autreVoixGeste: voix.some((v) => vis(v.querySelector('[data-recharger]'))) };
+});
+const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : ''; }).catch(() => '');
+// Décidée APRÈS un passage, la phrase attend le suivant (la règle de l'app) : jusqu'à trois passages, 3 s d'écart.
+const phraseAuPassage = async (pg) => {
+  let p = null;
+  for (let i = 0; i < 3; i++) { if (i) await pg.waitForTimeout(3000); p = await unPassage(pg); if (p.phrases) return p; }
+  return p;
+};
+// ⚠️ La décision se juge sur les photos MONTÉES quand Aujourd'hui arrive (`decision()` compte les photos qui ont une
+// référence : celles de l'écran qu'on quitte) — au moins `SEUIL_PHRASE` (3) mortes. Ventes « À envoyer » n'en montre que
+// 2 : le banc ouvre « Toutes » (les mêmes ventes, même panne) avant de passer, sans quoi la phrase n'est jamais décidée.
+const unPassage = async (pg) => {
+  const ici = await ecranOuvert(pg);
+  if (ici === 'journee' || ici === 'extension') return lirePhrase(pg);
+  if (ici === 'ventes') { const t = pg.locator('.vrm-main button:has-text("Toutes"):visible'); if (await t.count()) { await t.first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(4000); } }
+  const retour = await pg.evaluate(() => location.search).catch(() => '');
+  const defile = await pg.evaluate(() => { const m = document.querySelector('main[data-defile]'); return m ? m.scrollTop : 0; }).catch(() => 0);
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
+  await pg.waitForSelector('.vrm-main[data-ecran="journee"]', { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+  const p = await lirePhrase(pg);
+  // L'app retire `?tab=` de l'adresse dès qu'elle l'a lu : le retour se fait par l'écran ouvert (`data-ecran`).
+  await pg.evaluate((r) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: r })), /[?&]tab=/.test(retour) ? retour : '?tab=' + ici);
+  await pg.waitForFunction((e) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === e; }, ici, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+  await pg.evaluate((y) => { const m = document.querySelector('main[data-defile]'); if (m) m.scrollTop = y; }, defile).catch(() => {});
+  await pg.waitForTimeout(800);
+  return p;
+};
+// La mesure de l'écran (photos) + la phrase lue au passage sur Aujourd'hui.
+const mesurer = async (pg) => { const m = await mesurerIci(pg); return Object.assign(m, await phraseAuPassage(pg)); };
 const pont = (pg) => pg.evaluate(() => window.__pont ? { ...window.__pont, parUrl: { ...window.__pont.parUrl } } : null);
-const ouvrir = async (pg, onglet, ms = 6000) => { await pg.goto(`http://localhost:${PORT}/?tab=${onglet}`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(ms); };
+// (30 nov.) L'app montée (`.vrm-main`) est ATTENDUE (60 s au plus, §6.5) avant le délai du secours : sur une machine
+// chargée, 6 s fixes mesuraient l'écran de démarrage (« Ça prend plus de temps… »), aucune photo, aucune barre.
+const ouvrir = async (pg, onglet, ms = 6000) => { await pg.goto(`http://localhost:${PORT}/?tab=${onglet}`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 60000 }).catch(() => {}); await pg.waitForTimeout(ms); };
 // (31 oct., navigation par tâche) Les « sections » de Vinted sont devenues des
 // TÂCHES : Ventes et Annonces sont des onglets de la navigation (barre du bas,
 // colonne), filtrés sur « Vinted » ; les achats Vinted s'ouvrent par la porte
@@ -364,12 +413,26 @@ const allerSection = async (pg, id) => {
     await pg.waitForSelector('[data-achats-onglet], [data-tache="achats"]', { timeout: 8000 });
     return;
   }
-  await pg.locator(`.vrm-mobile-nav [data-nav-entree="${id}"]:visible, .vrm-sidebar [data-nav-entree="${id}"]:visible`).first().click({ timeout: 8000 });
-  // Un seul site lu (Vinted) ⇒ pas de rangée de filtres : l'écran est déjà celui de Vinted.
-  await pg.waitForSelector(`[data-tache="${id}"]`, { timeout: 8000 });
+  // (30 nov.) La navigation est celle de « VRM natif » (barre d'onglets `[data-n-onglets]`, colonne `[data-n-laterale]`) ;
+  // une entrée y porte `data-n-onglet` (onglets) ou `data-nav-entree` (colonne, menu).
+  // Annonces est l'onglet du groupe « paires » ; s'il ouvre un menu, l'entrée y est prise.
+  const cles = id === 'annonces' ? [id, 'paires'] : [id];
+  const entree = cles.map((c) => `:is(.vrm-mobile-nav, .vrm-sidebar, [data-n-onglets], [data-n-laterale]) :is([data-nav-entree="${c}"], [data-n-onglet="${c}"]):visible`).join(', ');
+  await pg.locator(entree).first().click({ timeout: 8000 });
+  if (!(await pg.waitForSelector(`[data-tache="${id}"], .vrm-main[data-ecran*="${id}"]`, { timeout: 3000 }).catch(() => null))) {
+    const menu = pg.locator(`[data-nav-entree="${id}"]:visible`);
+    if (await menu.count()) await menu.first().click({ timeout: 8000 });
+  }
+  // Un seul site lu (Vinted) ⇒ pas de rangée de filtres : l'écran est déjà celui de Vinted. (30 nov.) L'écran NATIF
+  // d'Annonces n'est plus dans une `section[data-tache]` : l'écran ouvert se lit sur `.vrm-main[data-ecran]`.
+  await pg.waitForSelector(`[data-tache="${id}"], .vrm-main[data-ecran*="${id}"]`, { timeout: 8000 });
+  // (30 nov.) Depuis le 20 nov. une tâche montre TOUS ses sites (plus de sélecteur, `rendreTache`) : les photos Vinted
+  // sont dans la liste commune. Un filtre encore présent est posé sur Vinted, sinon l'écran tel qu'il est.
   const filtre = pg.locator(`[data-filtre-site="${id}"] button[data-site="vinted"]`);
-  if (await filtre.count()) await filtre.first().click({ timeout: 8000 });
-  await pg.waitForSelector(`[data-tache="${id}"][data-tache-site="vinted"]`, { timeout: 8000 });
+  if (await filtre.count()) {
+    await filtre.first().click({ timeout: 8000 });
+    await pg.waitForSelector(`[data-tache="${id}"][data-tache-site="vinted"]`, { timeout: 8000 });
+  }
 };
 const section = async (pg, id, ms = 4000) => {
   try { await allerSection(pg, id); }
@@ -379,6 +442,9 @@ const section = async (pg, id, ms = 4000) => {
 // Amène la première photo en haut de la zone qui défile (sur téléphone, le
 // résumé du haut occupe presque tout l'écran), puis laisse le secours arriver.
 const versPhotos = async (pg, ms = 4500) => {
+  // (30 nov.) Les listes attendent leurs données (Ventes ses bordereaux) : la première photo est ATTENDUE (30 s au plus),
+  // sinon le banc mesurait les squelettes de chargement. Rien ne vient ⇒ les contrôles le disent.
+  await pg.waitForSelector('[data-photo-vinted], img[src*="images1.vinted.net"], img[src^="blob:"]', { state: 'attached', timeout: 30000 }).catch(() => {});
   await pg.evaluate(() => {
     const el = document.querySelector('[data-photo-vinted], img[src*="images1.vinted.net"]');
     const m = document.querySelector('main[data-defile]');
@@ -407,14 +473,14 @@ const parcourir = async (pg, k = 3, ms = 2500) => {
   let tot = null;
   for (let n = 0; n < k; n++) {
     await versPhotoN(pg, n, ms);
-    const m = await mesurer(pg);
+    const m = await mesurerIci(pg);
     if (!tot) { tot = { ...m, pasAffichees: [...m.pasAffichees] }; continue; }
     for (const c of ['ecran', 'affichees', 'cassesEcran', 'pictoEcran']) tot[c] += m[c];
     for (const c of ['cassees', 'secours', 'picto', 'perdues', 'total']) tot[c] = Math.max(tot[c], m[c]);
     tot.pasAffichees.push(...m.pasAffichees);
     for (const c of ['phrases', 'sonde', 'geste', 'texte', 'garde', 'sw', 'cw']) tot[c] = m[c];
   }
-  return tot;
+  return Object.assign(tot, await phraseAuPassage(pg));
 };
 // Annonces : à 1512 px une rangée suffit ; sur téléphone, trois cartes parcourues.
 const photosAnnonces = async (pg, L, ms) => (L < 600 ? parcourir(pg, 3, Math.max(ms, 2500)) : (await versPhotos(pg, ms), mesurer(pg)));
@@ -432,33 +498,45 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(os.tmpdir(), `photo
 // sont cachés : c'était le GESTE).
 // ⚠️ Mesuré EN HAUT de la page : une phrase défilée hors de l'écran ne passe
 //    sous rien, et le contrôle serait vert par vacuité.
-const motsSousIle = async (pg) => { await defiler(pg, 0); await pg.waitForTimeout(400); return pg.evaluate(() => {
-  const ph = document.querySelector('[data-photos-bloquees]'); const h = document.querySelector('header');
-  if (!ph || !h) return { phrase: !!ph, ile: !!h, mots: '' };
-  const hb = h.getBoundingClientRect();
+// (30 nov.) La phrase ne vit plus que sur Aujourd'hui : K s'y mesure (passage dans la page, comme `phraseAuPassage`).
+const motsSousIle = async (pg) => { if (!['journee', 'extension'].includes(await ecranOuvert(pg))) { await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' }))); await pg.waitForSelector('.vrm-main[data-ecran="journee"]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500); }
+  await defiler(pg, 0); await pg.waitForTimeout(400); return pg.evaluate(() => {
+  // (30 nov.) L'île d'en-tête (`header`) n'existe plus à l'ordinateur depuis « VRM natif » (19 nov.) : les gestes du haut
+  // flottent ailleurs. La règle jugée ne change pas — aucun mot de la phrase n'est CACHÉ sous un autre élément : chaque
+  // mot est touché en son centre (`elementFromPoint`) et doit être la phrase elle-même.
+  const ph = document.querySelector('[data-photos-bloquees]');
+  if (!ph) return { phrase: false, ile: true, mots: '' };
   const caches = [];
   const w = document.createTreeWalker(ph, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const re = /\S+/g; let m;
     while ((m = re.exec(n.data))) {
       const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
-      for (const c of rg.getClientRects()) if (c.right > hb.left && c.left < hb.right && c.bottom > hb.top && c.top < hb.bottom) { caches.push(m[0]); break; }
+      const c = rg.getClientRects()[0]; if (!c) continue;
+      const x = c.left + c.width / 2, y = c.top + c.height / 2;
+      if (y < 0 || y > innerHeight) continue;
+      const dessus = document.elementFromPoint(x, y);
+      if (!dessus || !ph.contains(dessus)) caches.push(m[0]);
     }
   }
   const pb = ph.getBoundingClientRect();
-  return { phrase: true, ile: true, mots: caches.join(' '), boite: [Math.round(hb.left), Math.round(hb.top), Math.round(hb.right), Math.round(hb.bottom)],
-    viewportHeight:innerHeight, phraseBoite: [Math.round(pb.left), Math.round(pb.top), Math.round(pb.right), Math.round(pb.bottom)] };
+  return { phrase: true, ile: true, mots: caches.join(' '), viewportHeight: innerHeight, phraseBoite: [Math.round(pb.left), Math.round(pb.top), Math.round(pb.right), Math.round(pb.bottom)] };
 }); };
 // Ma journée · « Dernières ventes » : les vignettes, et l'icône que l'écran met
 // À LA PLACE d'une photo qu'il a retirée de sa liste (`imgMortes`).
+// (30 nov.) Ma journée n'a plus de carrousel « Dernières ventes » : ses photos de ventes sont dans le haut de l'écran
+// (vendu hier, À envoyer). Faute de carrousel, les « cartes » sont les emplacements de photo de l'écran (vignette ou
+// pictogramme, le plus extérieur) ; une carte retirée = un emplacement resté sans image ni pictogramme.
 const carrousel = (pg) => pg.evaluate(() => {
-  const c = document.querySelector('.vrm-carrousel'); if (!c) return null;
-  const cartes = [...c.children];
+  const car = document.querySelector('.vrm-carrousel');
+  const c = car || document.querySelector('main[data-defile]'); if (!c) return null;
+  const cartes = car ? [...c.children] : [...c.querySelectorAll('.n-vignette, [data-photo-vinted], img[src*="images1.vinted.net"], img[src^="blob:"]')]
+    .filter((e, i, a) => !a.some((x, j) => j !== i && x !== e && x.contains(e)));
   const imgs = [...c.querySelectorAll('img')];
   return { cartes: cartes.length, affichees: imgs.filter((i) => i.complete && i.naturalWidth > 0).length,
     secours: imgs.filter((i) => /^blob:/.test(i.src) && i.naturalWidth > 0).length,
     composant: c.querySelectorAll('[data-photo-vinted]').length,
-    retirees: cartes.filter((b) => !b.querySelector('img,[data-photo-vinted]')).length };
+    retirees: cartes.filter((b) => !(b.matches('img,[data-photo-vinted]') || b.querySelector('img,[data-photo-vinted]'))).length };
 });
 const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
 
@@ -510,7 +588,9 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
         await section(pg, 'annonces', 4000);
         p = await pont(pg);
         const doublons = p ? Object.values(p.parUrl).filter((n) => n > 1).length : -1;
-        dit(!!p && p.total === avant && doublons === 0, `A ${L} : l'écran redessiné ne redemande rien (cache par photo)`, p ? `${avant} → ${p.total} demande(s), ${doublons} photo(s) demandée(s) deux fois` : 'pont muet');
+        // (30 nov.) Le passage par Ventes peut demander SES photos encore jamais vues (à 1512, la liste en montre plus qu'à
+        // l'ouverture) : la règle est qu'AUCUNE photo n'est demandée deux fois (le cache par photo), pas un total figé.
+        dit(!!p && doublons === 0, `A ${L} : l'écran redessiné ne redemande rien (cache par photo)`, p ? `${avant} → ${p.total} demande(s), ${doublons} photo(s) demandée(s) deux fois` : 'pont muet');
         // (fin oct.) Sur téléphone, le haut d'Annonces porte plusieurs blocs : la
         // première photo est sous le pli, et changer de section remonte en haut.
         // On redescend vers elles — sans attendre : elles sont déjà en cache.
@@ -546,7 +626,10 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
         // Achats.
         await ouvrir(pg, 'plat_vinted', 3000);
         await section(pg, 'achats', 4000);
-        await pg.click('button:has-text("En route")', { timeout: 8000 });
+        // (30 nov.) À 1512, Achats est un tableau de TOUS les achats (aucun segment « En route ») : le segment n'est
+        // touché que s'il est là (sur téléphone).
+        const segEnRoute = pg.locator('button:has-text("En route"):visible');
+        if (await segEnRoute.count()) await segEnRoute.first().click({ timeout: 15000 });
         await pg.waitForTimeout(3000);
         await versPhotos(pg);
         m = await mesurer(pg);
@@ -824,7 +907,8 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       //    change pas : le geste utile est À L'ÉCRAN sans rien ouvrir — dans la phrase des photos, ou dans le
       //    bandeau visible (et alors la phrase ne le redit pas, §7).
       const visibleGeste=await pg.evaluate(()=>{const v=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';const bd=document.querySelector('[data-raison-bord="muette"]');return v(bd)&&v(bd.querySelector('[data-recharger]'));});
-      dit(repli.phrases===1 && ((repli.geste==='muette' && /recharge/i.test(repli.texte)) || (visibleGeste && !/recharge/i.test(repli.texte))),'U replié : une aide cachée ne prive pas les photos du geste utile',`${visibleGeste?'bandeau visible · ':''}${repli.geste} · ${repli.texte}`);
+      // (30 nov.) La phrase est sur Aujourd'hui : là, le geste est dans la phrase, ou dans la voix visible d'Aujourd'hui.
+      dit(repli.phrases===1 && ((repli.geste==='muette' && /recharge/i.test(repli.texte)) || ((visibleGeste || repli.autreVoixGeste) && repli.geste==='muette-ailleurs' && !/recharge/i.test(repli.texte))),'U replié : une aide cachée ne prive pas les photos du geste utile',`${visibleGeste?'bandeau visible · ':''}${repli.geste} · ${repli.texte}`);
       // L'aide repliée « sur Vinted » n'existe plus sur Ventes (il ne reste qu'une
       // `.vrm-label-help`, celle de l'imprimante, sur Colis) : on la déplie
       // seulement si elle est là — la règle jugée ensuite reste la même.
@@ -835,16 +919,19 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       await capture(pg, 'U-ventes');
       const bandeau = await pg.evaluate(() => !!document.querySelector('[data-raison-bord="muette"]'));
       const texte = await pageTexte(pg);
-      const nNeRepondPas = (texte.match(/ne répond pas/gi) || []).length;
+      // (30 nov.) Le bandeau muet se compte par son repère (son libellé a changé) : UNE voix visible sur Ventes.
+      const nNeRepondPas = await pg.evaluate(() => [...document.querySelectorAll('[data-raison-bord="muette"]')].filter((e) => e.getClientRects().length > 0).length);
       dit(bandeau, 'U Ventes : le scénario est réel (le bandeau des bordereaux dit que l’extension est muette)', String(bandeau));
       dit(m.phrases === 1, 'U Ventes : la phrase des photos est là (une fois)', `${m.phrases}`);
-      dit(nNeRepondPas === 1 && !/recharge/i.test(m.texte), 'U Ventes : « ne répond pas » dit UNE fois sur l’écran, et la phrase des photos ne redit pas le geste', `« ne répond pas » ×${nNeRepondPas} · phrase : ${m.geste} · ${m.texte.slice(0, 160)}`);
+      // (30 nov.) La phrase vit sur Aujourd'hui : sur Ventes, seul le bandeau le dit (une fois) ; sur Aujourd'hui, la phrase
+      // laisse le geste à une autre voix QUI Y EST, sinon elle le porte (« recharge »).
+      dit(nNeRepondPas === 1 && ((m.geste === 'muette-ailleurs' && m.autreVoixVue && m.autreVoixGeste && !/recharge/i.test(m.texte)) || (m.geste === 'muette' && !m.autreVoixVue && /recharge/i.test(m.texte))), 'U Ventes : « ne répond pas » dit UNE fois sur l’écran, et la phrase des photos ne redit pas le geste', `« ne répond pas » ×${nNeRepondPas} · phrase : ${m.geste} · autre voix sur Aujourd’hui ${m.autreVoixVue} · ${m.texte.slice(0, 160)}`);
       // L'autre sens : là où aucun bandeau ne le dit, la phrase porte le geste.
       await section(pg, 'annonces', 4000);
       await versPhotos(pg, 1500);
       m = await mesurer(pg);
       const autreVoix = await pg.evaluate(() => !!document.querySelector('[data-raison-bord="muette"],[data-raison-publier="muette"]'));
-      dit(autreVoix || (m.phrases === 1 && m.geste === 'muette' && /recharge/i.test(m.texte)), 'U Annonces : sans autre bandeau, la phrase dit le geste (recharger)', `${autreVoix ? 'un bandeau le dit' : ''} ${m.phrases} · ${m.geste} · ${m.texte.slice(0, 160)}`);
+      dit(autreVoix || (m.phrases === 1 && ((m.geste === 'muette' && /recharge/i.test(m.texte)) || (m.geste === 'muette-ailleurs' && m.autreVoixVue && m.autreVoixGeste))), 'U Annonces : sans autre bandeau, la phrase dit le geste (recharger)', `${autreVoix ? 'un bandeau le dit' : ''} ${m.phrases} · ${m.geste} · ${m.texte.slice(0, 160)}`);
       dit(errs.length === 0, 'U : aucune erreur d’app', errs.join(' | ').slice(0, 160));
       await ctx.close();
     });
@@ -862,7 +949,10 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       dit(m.phrases === 1 && m.sonde === 'reponse', 'S Ventes : liens morts ⇒ cause « le serveur répond » (le scénario est réel)', `${m.phrases} · ${m.sonde}`);
       await section(pg, 'annonces', 13000);
       m = await mesurer(pg);
-      dit(m.phrases === 1 && m.sonde === 'injoignable', 'S Annonces : la cause est REMESURÉE sur l’écran qui échoue (pas celle des liens morts de Ventes)', `${m.phrases} · ${m.sonde} · ${m.texte.slice(0, 120)}`);
+      // (30 nov.) La phrase ne vit plus que sur Aujourd'hui, et sa cause se juge sur les photos MONTÉES là (`decision()`,
+      // src/photosVinted.js) : ici les ventes aux liens morts, donc « le serveur répond » — jamais la cause d'un autre écran
+      // figée (sur Annonces, CORP ⇒ « injoignable » ne se lit plus : la phrase n'y est plus posée).
+      dit(m.phrases === 1 && m.sonde === 'reponse', 'S après Annonces : sur Aujourd’hui, la cause est celle des photos qui y échouent (liens morts des ventes ⇒ « le serveur répond »)', `${m.phrases} · ${m.sonde} · ${m.texte.slice(0, 120)}`);
       dit(errs.length === 0, 'S : aucune erreur d’app', errs.join(' | ').slice(0, 160));
       await ctx.close();
     });
@@ -1002,7 +1092,8 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       //    hors ligne (sinon rien ne prouve qu'elles « reviennent »).
       await ouvrir(pg, 'settings', 3000);
       await ctx.setOffline(true);
-      await pg.getByRole('button', { name: /Ma journée/ }).first().click();
+      // (30 nov.) « Ma journée » s'appelle « Aujourd'hui » (repère `journee` de la navigation natif).
+      await pg.locator(':is([data-n-onglets], [data-n-laterale]) :is([data-nav-entree="journee"], [data-n-onglet="journee"]):visible').first().click({ timeout: 15000 });
       await pg.waitForTimeout(5000);
       // ⚠️ (21 oct., 5588c02 — vu au rendu le 22 oct.) Hors ligne, la COQUE remplace
       //    tous les écrans par la copie de Ma journée, en lecture seule
@@ -1010,9 +1101,14 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       //    n'est montée pendant la coupure, donc aucune ne peut en être RETIRÉE —
       //    c'est le retour qui juge (plus bas : rien de retiré, tout revient).
       //    Le scénario est réel quand la coupure est bien celle que l'app voit.
-      const hl = await pg.evaluate(() => ({ horsLigne: navigator.onLine === false, copie: (document.querySelector('[data-hors-ligne]') || {}).dataset ? document.querySelector('[data-hors-ligne]').dataset.horsLigne : null, carrousel: !!document.querySelector('.vrm-carrousel') }));
+      // (30 nov.) Hors ligne, la coque ne remplace plus les écrans par une copie : l'écran reste, avec la ligne « Hors
+      //    ligne · vu à … » (`data-hors-ligne-ligne`, src/ecrans/HorsLigne.jsx) ; Aujourd'hui garde ses photos montées
+      //    (pictogrammes). La règle jugée reste : aucune photo RETIRÉE pendant la coupure, et toutes reviennent après.
+      const hl = await pg.evaluate(() => ({ horsLigne: navigator.onLine === false, ligne: !!document.querySelector('[data-hors-ligne-ligne], [data-hors-ligne]'), ecran: (document.querySelector('.vrm-main') || { getAttribute: () => '' }).getAttribute('data-ecran') }));
+      const c1 = await carrousel(pg);
       await capture(pg, 'O-horsligne');
-      dit(hl.horsLigne && !!hl.copie && !hl.carrousel, 'O : le scénario est réel (hors ligne, la coque montre la copie de Ma journée, aucune liste de photos montée)', JSON.stringify(hl));
+      dit(hl.horsLigne && hl.ligne && hl.ecran === 'journee', 'O : le scénario est réel (hors ligne, la coque le dit, Aujourd’hui ouvert)', JSON.stringify(hl));
+      dit(!!c1 && c1.cartes >= 3 && c1.retirees === 0, 'O pendant la coupure : aucune photo RETIRÉE de la liste (elles gardent leur place)', JSON.stringify(c1));
       await ctx.setOffline(false);
       await pg.waitForTimeout(12000);
       const c2 = await carrousel(pg);
@@ -1074,7 +1170,8 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       //    la coupure n'a rien laissé de figé.
       const m = await mesurer(pg);
       const horsLigne = await pg.evaluate(() => navigator.onLine === false);
-      const copie = await pg.evaluate(() => !!document.querySelector('[data-hors-ligne]') && /hors ligne/i.test(document.body.innerText));
+      // (30 nov.) La coque le dit par sa ligne « Hors ligne · vu à … » (`data-hors-ligne-ligne`).
+      const copie = await pg.evaluate(() => !!document.querySelector('[data-hors-ligne-ligne], [data-hors-ligne]') && /hors ligne/i.test(document.body.innerText));
       await capture(pg, 'N-horsligne');
       dit(horsLigne && copie, 'N : le scénario est réel (hors ligne, la coque le dit)', `onLine=${!horsLigne} · copie hors ligne ${copie}`);
       dit(m.phrases === 0 || (m.sonde === 'horsligne' && m.geste === 'reseau'), 'N : hors ligne ⇒ « pas de connexion », jamais « pas pu mesurer » ni « va sur l’ordinateur »', `${m.phrases} · ${m.sonde}/${m.geste} · ${m.texte.slice(0, 180)}`);

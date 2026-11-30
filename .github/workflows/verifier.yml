@@ -112,11 +112,13 @@ jobs:
           # (27 nov., bancs-compta) + les dix bancs compta remis au vert (docs/passation/2026-11-27-bancs-compta.md).
           # (28 nov., compta-finitions) + compta-finitions : les points « À décider » tranchés, jugés sur l'écran natif.
           # (30 nov., structure-s5) + lectures-locales : le stockage de l'appareil lu une fois (docs/passation/2026-11-30-structure-s5-s2a.md).
+          # (30 nov., robustesse-ouverture) + morceau-rate-message : une pilule ratée ne fait plus tomber l'app, « nouvelle version » seulement si vrai (docs/passation/2026-11-30-robustesse-ouverture.md).
           # (30 nov., structure-s2a) + rendus-coque : la coque ne se rend pas pour rien (même passation).
+          # (30 nov., structure-s2b) + rendus-moteur : le moteur ne recalcule pas pour rien (docs/passation/2026-11-30-structure-s2b.md).
           - part: 1
             lot: budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees
           - part: 2
-            lot: accessibilite@BANC_LARGEUR=1512 lectures-locales ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire
+            lot: accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message
           - part: 3
             lot: navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur iphone-reprise morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code aujourdhui-portes-27nov registres seuils-prevision statut-fiscal tout-va-bien-sondes vrai-benefice compta-finitions
     steps:

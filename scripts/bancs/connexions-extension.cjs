@@ -11,6 +11,7 @@
 //    node scripts/bancs/connexions-extension.cjs --prouve   (chaque mutation du build doit rougir)
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui dans la feuille « N choses à régler »
 const { spawnSync } = require('child_process');
 const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
 const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
@@ -165,7 +166,8 @@ const TECHNIQUES = /\b(select=|ext_appareil|actions_compte|harvest_|undefined|nu
       console.log(`\n── aujourdhui-${mobile ? '390' : '1512'}`);
       const ctx = await contexte(nav, { mobile, sombre: false }); const pg = await ctx.newPage();
       await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
-      await pg.waitForSelector('[data-cnx-journee]', { timeout: 60000 }).catch(() => {});
+      await pg.waitForSelector('[data-cnx-journee]', { state: 'attached', timeout: 60000 }).catch(() => {});
+      await ouvrirAlertesJournee(pg);
       const l = await pg.evaluate(() => { const x = document.querySelector('[data-cnx-journee]'); return x ? { code: x.getAttribute('data-cnx-journee'), texte: (x.innerText || '').replace(/\s+/g, ' ') } : null; }).catch(() => null);
       await photo(pg, `aujourdhui-${mobile ? '390' : '1512'}`);
       dit(!!l && l.code === 'version' && l.texte.includes('5.418') && l.texte.includes(ATTENDUE), 'Aujourd’hui : « Extension ancienne 5.418 : installe la … »', JSON.stringify(l));

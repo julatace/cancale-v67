@@ -117,6 +117,9 @@ async function page(b, T, opts={}){
     const eq=/id=eq\.([^&]*)/.exec(u);
     if(eq&&eq[1]==='main') return j([projette({id:'main',data:opts.main||{}},S)]);
     if(eq) return j(rows.filter(r=>r.id===eq[1]).map(r=>projette(r,S)));
+    // (30 nov., magasin-local) `id=in.(…)` comme PostgREST : le magasin (src/magasin/) lit les lignes d'un groupe ensemble.
+    const inn=/id=in\.\(([^)]*)\)/.exec(u);
+    if(inn){ const ids=inn[1].split(',').map(x=>x.replace(/^"|"$/g,'')); return j(rows.filter(r=>ids.includes(r.id)).map(r=>projette(r,S))); }
     const lk=/id=like\.([^&]*)/.exec(u);
     if(lk){
       const re=new RegExp('^'+lk[1].replace(/[.]/g,'\\.').replace(/[*%]/g,'.*')+'$');
