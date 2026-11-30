@@ -6515,6 +6515,30 @@ const _indexBordsListeVide = [];
 const DEMANDE_GLISSER = { at: 0 };
 function demanderRelier(onNav) { DEMANDE_GLISSER.at = Date.now(); if (onNav) onNav('achats'); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 0); }
 const INFOS_ACHATS_AUCUNE = Object.freeze({});   // (24 nov.) « rien à lire » : un seul objet vide, jamais modifié
+// (30 nov., bugs-iphone — « ça vibre de partout ») LA PLACE DES ALERTES DE TÊTE DE MA JOURNÉE. Elles viennent de la cloche
+// (`alertesLues`), souvent 1 à 3 s après le reste de l'écran : posées en tête, elles poussaient tout l'écran de 74 à 88 px
+// (banc ecran-immobile, CLS 0,08 à 0,14). Leur hauteur de la dernière fois, sur CET appareil et à CETTE largeur, est gardée ;
+// pendant leur lecture, cette place vide est réservée en tête (aucune donnée gardée, seulement des pixels) : elles arrivent
+// dans leur place. Aucune alerte la dernière fois ⇒ aucune place.
+const CLE_ALERTES_HAUT = 'vrm_journee_alertes_h';
+const largeurAlertes = () => { try { return Math.round((window.innerWidth || 0) / 10) * 10; } catch (_) { return 0; } };
+let alertesHautMemo = null;
+function lireAlertesHaut() {
+  if (alertesHautMemo == null) { try { alertesHautMemo = JSON.parse(localStorage.getItem(CLE_ALERTES_HAUT) || '{}') || {}; } catch (_) { alertesHautMemo = {}; } }
+  return alertesHautMemo;
+}
+function retenirAlertesHaut(el, aucune = false) {
+  if (!el && !aucune) return;
+  let h = 0; try { h = aucune ? 0 : Math.round(el.getBoundingClientRect().height); } catch (_) { return; }
+  if (!aucune && !h) return;   // caché (écran pas encore montré) : rien n'est mesuré
+  const m = lireAlertesHaut(), k = String(largeurAlertes());
+  if (m[k] === h) return;
+  m[k] = h; try { localStorage.setItem(CLE_ALERTES_HAUT, JSON.stringify(m)); } catch (_) {}
+}
+function placeAlertesHaut() {
+  const h = Number(lireAlertesHaut()[String(largeurAlertes())]) || 0;
+  return h > 0 ? <section className="sj-alertes" aria-hidden="true" data-sj-alertes-place={h} style={{ height: h }}/> : null;
+}
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
   // rendus par moteur en 42 s, un par lecture qui arrive. Dans ce moteur, un `setState` appelé HORS d'un geste (réponse
@@ -14361,8 +14385,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (29 nov., vitesse-4) Ma journée EN LECTURE (des comptes, aucune liste encore : `loading` de Ma journée, la même règle) :
   // derrière sa copie, l'écran vrai ne prend pas sa place dans cet état (src/AttenteEcran.jsx, `useLectureEcran`).
   const chargementJournee = curSub==='journee' && accounts.length>0 && sales.items===null && buys.items===null && listings.items===null && convs.items===null;
+  // (30 nov., bugs-iphone — Julien : « ça vibre de partout ») Derrière sa copie, Ma journée ne prend pas non plus sa place
+  // tant que ce que son PREMIER écran montre est encore en lecture : les alertes de tête (la cloche, `alertesLues`), les
+  // suivis (tuile « À retirer » et ses codes) et les bordereaux (le bouton « Imprimer » de « À envoyer »). Mesuré (banc
+  // ecran-immobile, 390, ×4) : l'écran vrai arrivait avec ces tuiles « Pas encore lu », puis elles grandissaient (+44 à
+  // +68 px) et les alertes se posaient en tête 1 à 3 s plus tard, poussant tout l'écran de 74 à 88 px. Sans copie : sans
+  // effet (src/AttenteEcran.jsx `useLectureEcran`) ; borné par `PLAFOND_PEINT_COPIE_MS`.
+  const tetesJourneeEnLecture = curSub==='journee' && accounts.length>0 && !baseKO && (!alertesLues || (tracking===null && !trackingKO) || !labelsPrets || (emailBords===null && !emailBordsKO));
   useLectureEcran(chargementJournee);
+  useLectureEcran(tetesJourneeEnLecture);
   // Colis : les bordereaux (captés et reçus par e-mail) lus, ou leur lecture ratée.
+  // (30 nov., bugs-iphone) Les e-mails de suivi lus (ou leur lecture ratée) : « À retirer » d'Achats en dépend (src/App.jsx
+  // `ESSENTIELS_ECRAN.achats`) — ailleurs, ce nom n'est pas attendu.
+  useEssentiel(curSub==='bordereaux' ? 'suivis' : null, (tracking !== null || trackingKO || (accountsReady && !accounts.length) || baseKO) ? true : undefined);
   useEssentiel(curSub==='bordereaux' ? 'bordereaux' : null, ((labelsPrets && (emailBords !== null || emailBordsKO)) || (accountsReady && !accounts.length) || baseKO) ? true : undefined);
   // (6 nov.) Les chiffres que CET écran publie (§11) : tant qu'il les prépare, une carte
   // qui ne les a jamais reçus dit « lecture… », jamais « pas lu » (src/preparations.js).
@@ -22668,9 +22703,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const gelJournee = useRef(null);
   const journeeGelee = (calculer) => {
     const g = gelJournee.current;
-    if (!ecranMontre && g && g.liveStats === liveStats && g.premierJour === premierJourProp && g.alertesLues === alertesLues && g.chargement === chargementJournee) return g.el;
+    if (!ecranMontre && g && g.liveStats === liveStats && g.premierJour === premierJourProp && g.alertesLues === alertesLues && g.chargement === chargementJournee && g.tetes === tetesJourneeEnLecture) return g.el;
     const el = calculer();
-    gelJournee.current = ecranMontre ? null : { el, liveStats, premierJour: premierJourProp, alertesLues, chargement: chargementJournee };
+    gelJournee.current = ecranMontre ? null : { el, liveStats, premierJour: premierJourProp, alertesLues, chargement: chargementJournee, tetes: tetesJourneeEnLecture };
     return el;
   };
   const sourcesBilan=[
@@ -24276,11 +24311,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (9 nov., Ma journée v2) Pendant la lecture, la PLACE de la prochaine chose est gardée dans la tête :
               // elle arrive sans pousser la frise (banc `chargement`, CLS).
               const placeProchain = !visibiliteCarte('prochain', { reglage: persoJ, mode: PROFIL_VENDEUR.mode }).montree ? null : <div className="vrm-jv2-prochain-attente" aria-hidden="true" data-jv2-prochain-attente=""/>;
-              if (loading) return { prochain: placeProchain, section: null };
+              if (loading) return { prochain: placeProchain, alertes: placeAlertesHaut(), section: null };
               // (6 nov.) Les actions du jour de la coque (la cloche) pas encore rangées : la liste
               // n'arrive pas geste par geste — sa place, en lignes de chargement, puis la liste d'un bloc.
               // Et jamais « Rien à faire… : pas lu » pendant qu'elles se lisent.
-              if (!alertesLues) return { prochain: placeProchain, section: (
+              if (!alertesLues) return { prochain: placeProchain, alertes: placeAlertesHaut(), section: (
                 <section className="vrm-fu-afaire" aria-label={tr('journee.faire')} aria-busy="true" data-afaire-attente="">
                   <div className="vrm-fu-titre-section"><h2 className="vrm-day-titre-section">{tr('journee.faire')}</h2></div>
                   <SqLignes n={3} montant={false}/>
@@ -24370,11 +24405,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // (15 nov., retrait-ailleurs) « À retirer ailleurs » EN TÊTE, au-dessus des autres alertes d'argent.
               const raTete = articlesTeteRA().length > 0;
               const alertesHaut = alertesAF.length || raTete ? (
-                <section className="sj-alertes" aria-label={tr('sj.alertes')} data-sj-alertes={alertesAF.length}>
+                <section className="sj-alertes" ref={retenirAlertesHaut} aria-label={tr('sj.alertes')} data-sj-alertes={alertesAF.length}>
                   {raTete ? blocRetirerAilleurs(true) : null}
                   {alertesAF.length ? <div className="vrm-day-task-list" data-alertes-argent="">{alertesAF}</div> : null}
                 </section>
               ) : null;
+              if (!alertesHaut) retenirAlertesHaut(null, true);
               return { prochain: null, alertes: alertesHaut, jobsTuile, tvb: tvbCartes, section: (
                 <section className="vrm-fu-afaire sj-afaire" aria-label={tr('journee.faire')} data-fu-gestes={nListe}>
                   {nListe ? <div className="vrm-fu-titre-section sj-titre-section"><h2 className="vrm-day-titre-section">{tr('journee.faire')}</h2></div> : null}
