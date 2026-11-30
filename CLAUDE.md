@@ -491,7 +491,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **30 nov. · Vestiaire : accepter / refuser une offre PAR LA PAGE, ext. 5.467.0** (`vcaccepteroffre`) : offres en tête de Messages. `2026-11-30-vc-accepter-offre.md`. Geste : installer 5.467.0.
-- **30 nov. · Leboncoin : accepter / refuser une offre depuis VRM, ext. 5.466.0** : l'extension touche le bouton appris de SON geste, « fait » vu à l'écran. `2026-11-30-lbc-accepter-offre.md`. Geste : installer 5.466.0, accepter UNE offre à la main.
+- **30 nov. · E-mails et « Depuis ta dernière visite »** : marque des sites, comptes à relier sur une ligne, feuille sobre (ni violet ni vert plein). `2026-11-30-emails-design.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
