@@ -30450,7 +30450,9 @@ function premiereLectureFaite({ comptes, liveStats, sitesLus, comptesEbay }) {
 poserStockageEcransVus(() => load(CLE_ECRANS_VUS, null));
 const DEPS_FACTURE = { lireReglage, lireReglageMontage, ecrireReglage, lireTout, enTeteSession, askConfirm, toast: (m) => toast(m), chercherEntreprise, ouvrirPdfOnglet, FermeAuRetour, typeCompteVinted, lireProprietaire: () => lireProprietaire(), useVentesCoque, classifyOrderStatus, vendActuel: () => vendActuel(), exemples: () => exemplesActuels(),
   // (29 nov., lot factures-acheteur-2) La table des capacités de l'extension (la clé `factureconv` n'y est pas encore : « ne sait pas encore »).
-  extCapacites: EXT_CAPACITES, extSait: (q) => extSait(q) };
+  extCapacites: EXT_CAPACITES, extSait: (q) => extSait(q),
+  // (30 nov., lot facture-acheteur-pro-bouton) Le N° posé sur l'ANNONCE (identité : l'item_id de la transaction, §5) — '' sinon.
+  numeroDeItem: (it) => { try { const e = (load('vinted_annonce_numeros', {}) || {})[String(it)]; return e && e.numero != null && String(e.numero).trim() ? String(e.numero).trim() : ''; } catch (_) { return ''; } } };
 // Trois états : `undefined` en cours · `null` pas su · l'objet du serveur.
 // (22 nov., latence-totale) PARTAGÉE : à l'ouverture, cinq lecteurs (porte d'abonnement, propriétaire, cartes d'accueil,
 // note de satisfaction, Paramètres) la demandaient chacun — 5 allers-retours au serveur (une fonction serverless chacun)

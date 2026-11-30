@@ -183,6 +183,9 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {etapes.map((e) => <Rangee key={e.cle} titre={e.libelle} valeur={e.valeur || null} fin={e.fait ? 'coche' : null} sousTitre={!e.fait && e.geste ? tr('vn.aFaire') : ''} ton={e.geste ? 'ambre' : 'neutre'}
           attrs={{ 'data-etape': e.cle, 'data-fait': e.fait ? '1' : '0' }}/>)}
       </Groupe> : null}
+      {/* (30 nov., lot facture-acheteur-pro-bouton — Julien : « J'ai toujours pas le bouton pour les comptes pro ») La facture
+          d'une vente d'un compte Pro, ICI aussi (« À envoyer », « En route ») : la cellule de l'app (`g.facture`, rien sinon). */}
+      {g && g.facture ? g.facture(r) : null}
       <Groupe attrs={{ 'data-vn-gestes': r.cle }}>
         {G.relierAnnonce ? <RelierAnnonceMail ra={G.relierAnnonce} r={r} Photo={Photo} Icon={Icon} rangee/> : null}
         {r.achat ? <Rangee icone={<Icon name="relier" size={22}/>} titre={r.achat.relie ? tr('vt.achatRelie', { prix: r.achat.prix || '—' }) : tr('vt.relier')} fin="chevron"

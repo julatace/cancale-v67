@@ -80,6 +80,20 @@ export function boutonFactureVente({ cfg, emise = false, preuve = null } = {}) {
   return { cle: 'pret' };
 }
 
+// (30 nov.) « À envoyer » en tête de Factures : le geste de série ne compte QUE ce qui peut vraiment partir — acheteur
+// prouvé (`a-envoyer`), fiche complète (`champs` vide), envoi possible (`bloque` null). Les refus de preuve sont rangés par
+// code (« 12 · Vinted n'a rien transmis »), dits UNE fois en tête (§7 : une même phrase sur chaque ligne est UNE phrase).
+// `liste` : `listeAEnvoyer` (src/facturePro/registre.js). Rend { envoyables: [tx], prets, groupes: [{ code, n }] }.
+export function resumeAEnvoyer(liste, { champs = [], bloque = null } = {}) {
+  const L = (Array.isArray(liste) ? liste : []).filter(Boolean);
+  const prets = L.filter((x) => x.etat === 'a-envoyer');
+  const ferme = (Array.isArray(champs) && champs.length > 0) || !!bloque;
+  const g = new Map();
+  for (const x of L) if (x.etat === 'pas-prouvee') { const c = txt(x.code) || 'autre'; g.set(c, (g.get(c) || 0) + 1); }
+  return { envoyables: ferme ? [] : prets.map((x) => String(x.tx)), prets: prets.length,
+    groupes: [...g].map(([code, n]) => ({ code, n })).sort((a, b) => b.n - a.n || a.code.localeCompare(b.code)) };
+}
+
 // Les chemins d'envoi d'une pièce. `piece` : { emise, annuleePar } ; `emailProuve` : l'adresse prouvée (ou '') ;
 // `conversation` : l'identifiant de la conversation de la vente (ou '') ; `site`.
 export function cheminsEnvoi({ site = 'vinted', piece = null, emailProuve = '', conversation = '', cfg } = {}) {

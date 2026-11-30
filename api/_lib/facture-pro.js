@@ -176,7 +176,7 @@ export async function lirePreuveEtCommandes(owner, tx, brouillon) {
       lireListe(`id=like.harvest_*_conv_*&data->payload->conversation->transaction->>id=eq.${tx}&${SELECT_CONV_PREUVE}`, owner),
     ]);
     if (lt === undefined || lc === undefined) return undefined;
-    transactions = transactionsLues(lt.filter((r) => new RegExp(`^harvest_\d+_txn_${tx}$`).test(String((r && r.id) || ''))), lc);
+    transactions = transactionsLues(lt.filter((r) => new RegExp(`^harvest_\\d+_txn_${tx}$`).test(String((r && r.id) || ''))), lc);
   }
   return { preuve: preuveAcheteur({ tx, mails, commandes, transactions, brouillon, adresseLisible: adresseVintedLisible }), commandes, mails, transactions };
 }

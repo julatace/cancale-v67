@@ -208,14 +208,14 @@ export function transactionsLues(lignesTxn = [], lignesConv = []) {
   const out = [];
   for (const r of Array.isArray(lignesTxn) ? lignesTxn : []) {
     const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || ''));
-    if (m) out.push({ transaction_id: m[2], uid: m[1], source: 'transaction', cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: r.prix != null && r.prix !== '' ? r.prix : null, devise: txt(r.devise) });
+    if (m) out.push({ transaction_id: m[2], uid: m[1], source: 'transaction', item: txt(r.item), cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: r.prix != null && r.prix !== '' ? r.prix : null, devise: txt(r.devise) });
   }
   for (const r of Array.isArray(lignesConv) ? lignesConv : []) {
     const m = /^harvest_(\d+)_conv_(\d+)$/.exec(String((r && r.id) || ''));
-    if (m && TX_RE.test(txt(r.tx))) out.push({ transaction_id: txt(r.tx), uid: m[1], source: 'conversation', cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: null, devise: '' });
+    if (m && TX_RE.test(txt(r.tx))) out.push({ transaction_id: txt(r.tx), uid: m[1], source: 'conversation', item: txt(r.item), photo: txt(r.photo), conv: m[2], cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: null, devise: '' });
   }
   return out;
 }
 // Les projections (le serveur filtre par UN n° ; l'app par une liste). Jamais `select=data` (§4.4).
-export const SELECT_TXN_PREUVE = 'select=id,cote:data->payload->transaction->>user_side,acheteur:data->payload->transaction->buyer->>login,statut:meta->>status,prix:data->payload->transaction->offer->price->>amount,devise:data->payload->transaction->offer->price->>currency_code';
-export const SELECT_CONV_PREUVE = 'select=id,tx:data->payload->conversation->transaction->>id,cote:data->payload->conversation->transaction->>current_user_side,acheteur:data->payload->conversation->opposite_user->>login,statut:data->payload->conversation->transaction->>status';
+export const SELECT_TXN_PREUVE = 'select=id,item:meta->>item_id,cote:data->payload->transaction->>user_side,acheteur:data->payload->transaction->buyer->>login,statut:meta->>status,prix:data->payload->transaction->offer->price->>amount,devise:data->payload->transaction->offer->price->>currency_code';
+export const SELECT_CONV_PREUVE = 'select=id,item:data->payload->conversation->transaction->>item_id,photo:data->payload->conversation->transaction->item_photo->>url,tx:data->payload->conversation->transaction->>id,cote:data->payload->conversation->transaction->>current_user_side,acheteur:data->payload->conversation->opposite_user->>login,statut:data->payload->conversation->transaction->>status';
