@@ -11,7 +11,7 @@
 // pastille « offre 180 € » de la liste reste neutre. Les offres VINTED n'expirent pas :
 // rien de tel pour elles. Vignette vide = `PhotoVide`, N° = `Numero`, liens au style du pied.
 import { BoutonExtension } from './BoutonExtension.jsx';
-import { BoutonAgir, issueTexte, LigneSuivi } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)
+import { BoutonAgir, issueTexte, LigneSuivi, texteRaison } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)
 import { usePeutAgir, envoyerGeste } from './agir/porte.js';   // (20 nov.) « Répondre à l'offre dans l'extension »
 import React from 'react';
 import { GESTES_OFFRE, etatGeste, prixContre, euros, resteAvant, etiquetteOffre, expireBientot, ecartOffreVc } from './offresVestiaire.js';
@@ -63,7 +63,10 @@ function GestesAccepterVc({ o, plancher, compte }) {
   };
   // Le seul « non » qui se rattrape d'un second toucher : VRM n'a pas pu vérifier ses autres sites (il l'a fait, lui).
   const avis = vue && vue.etat === 'refuse' && vue.code === 'avis';
-  const base = { site: 'vestiaire', compte, geste: 'accepter', par: 'file' };
+  // Éteints : la raison UNE fois (sous la paire), pas sous chaque bouton (CLAUDE.md §7 : une phrase répétée est une phrase).
+  const porte = usePeutAgir('vestiaire', compte, 'accepter', 'file');
+  const idRaison = 'vrm-vc-ao-' + String(o.id);
+  const base = { site: 'vestiaire', compte, geste: 'accepter', par: 'file', decrit: porte.ok ? '' : idRaison };
   return (
     <div className="vrm-agir-offre vrm-mp-gestes" data-vc-offre-ui={o.id}>
       <div className="vrm-mp-gestes-l">
@@ -71,6 +74,7 @@ function GestesAccepterVc({ o, plancher, compte }) {
         <BoutonAgir {...base} variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours || prixC == null ? undefined : () => setFeuille('accepter')}
           attrs={{ 'data-vc-offre-accepter': prixC == null ? '' : String(prixC), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: euros(prixC) })}</BoutonAgir>
       </div>
+      {!porte.ok ? <p className="vrm-agir-issue" id={idRaison} data-vc-offre-raison={porte.raison || ''}>{texteRaison(porte)}</p> : null}
       {issue ? (issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={surVue} prefixe="vcAo.suivi."/> : <p className="vrm-agir-issue" role="status" data-agir-issue={issue.raison || 'non'}>{issueTexte(issue)}</p>) : null}
       {avis && !enCours ? <Bouton variante="texte" onClick={() => partir('accepter', { avisVu: true })} attrs={{ 'data-vc-offre-avis-vu': o.id }}>{tr('vcAo.verifie', { prix: euros(prixC) })}</Bouton> : null}
       {feuille === 'accepter' ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: euros(prixC) })} onFermer={() => setFeuille('')}
