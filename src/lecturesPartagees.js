@@ -83,7 +83,7 @@ function filtresId(requete) {
   }
   return out;
 }
-export function idsEcrits(chemin, methode, corps) {
+export function idsEcrits(chemin, methode, corps, avecMain = false) {
   const c = String(chemin || '');
   const q = c.indexOf('?');
   const table = q < 0 ? c : c.slice(0, q);
@@ -102,7 +102,7 @@ export function idsEcrits(chemin, methode, corps) {
     else if (/^in\.\(.*\)$/.test(v)) ids = v.slice(4, -1).split(',').map((x) => x.replace(/^"|"$/g, ''));
     else return null;
   } else return null;
-  if (!ids.length || ids.some((x) => !x || PAS_PRECIS.has(x))) return null;
+  if (!ids.length || ids.some((x) => !x || (!avecMain && PAS_PRECIS.has(x)))) return null;
   return ids;
 }
 // Une lecture `GET {chemin}` peut-elle porter l'une de ces lignes ? Dans le
@@ -197,12 +197,15 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
   // `f()` est appelé quand une lecture de `chemin` (ce qui suit `/rest/v1/`) serait retirée du partage ; dans le
   // doute (tout vidé), toujours.
   const abonnes = new Set();
-  const prevenir = (touche) => { for (const a of abonnes) { try { if (!touche || touche(a.chemin)) a.f(); } catch (_) { try { a.f(); } catch (_e) {} } } };
+  // (30 nov., magasin-local) `info` : `{ ids }` quand on sait QUELLES lignes ont été écrites (même la ligne `main`, que le
+  // partage vide « tout » par prudence) — le magasin (src/magasin/servir.js) ne périme que les groupes qui les portent.
+  // Absent ⇒ on ne sait pas (route de l'app, signal de l'extension, corps illisible) : tout abonné est prévenu, comme avant.
+  const prevenir = (touche, info) => { for (const a of abonnes) { try { if (!touche || touche(a.chemin)) a.f(info || null); } catch (_) { try { a.f(null); } catch (_e) {} } } };
   const abonner = (chemin, f) => { if (typeof f !== 'function') return () => {}; const a = { chemin: String(chemin || ''), f }; abonnes.add(a); return () => abonnes.delete(a); };
-  const invalider = () => { gen++; cache.clear(); prevenir(null); };
+  const invalider = (info) => { gen++; cache.clear(); prevenir(null, info && Array.isArray(info.ids) ? { ids: info.ids } : null); };
   // Ne retire que les lectures qui peuvent porter l'une de ces lignes (une
   // lecture EN COURS retirée n'est plus resservie : `cache.get(cle) !== ent`).
-  const invaliderLignes = (ids) => { for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), ids)) cache.delete(k); prevenir((c) => lecturePeutPorter(c, ids)); };
+  const invaliderLignes = (ids) => { for (const k of [...cache.keys()]) if (lecturePeutPorter(k.slice(0, k.indexOf('\n')).slice(prefixe.length), ids)) cache.delete(k); prevenir((c) => lecturePeutPorter(c, ids), { ids }); };
   const origine = opts.origine != null ? opts.origine : (typeof location !== 'undefined' && location.origin ? location.origin : '');
   const estRouteApp = (u) => u.indexOf('/api/') === 0 || (!!origine && u.indexOf(origine + '/api/') === 0);
   const f = function (input, init) {
@@ -254,7 +257,8 @@ export function creerLecturesPartagees(fetchOrig, base, opts = {}) {
       // base n'écrit une AUTRE ligne (004 : `meta` de la même ligne ; 013/017 :
       // des gardes qui refusent). Tout ce qui n'est pas sûr vide tout, comme avant.
       const ids = versBase && !requete ? idsEcrits(url.slice(prefixe.length), methode, init && init.body) : null;
-      const vider = ids ? () => invaliderLignes(ids) : invalider;
+      const bruts = !ids && versBase && !requete ? idsEcrits(url.slice(prefixe.length), methode, init && init.body, true) : null;
+      const vider = ids ? () => invaliderLignes(ids) : () => invalider(bruts ? { ids: bruts } : null);
       vider();
       const p = fetchOrig(input, init);
       Promise.resolve(p).then(vider, vider);

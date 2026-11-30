@@ -115,7 +115,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
       // (24 nov., vente-mail-annonce) Une vente vue par e-mail sans annonce reliée : « Relier à l'annonce » reste SOUS elle (le seul
       // geste qui manque à CETTE vente) ; « Prix d'achat » ouvert au balayage s'y pose aussi.
       pied={r.gestes && r.gestes.relierAnnonce ? <RelierAnnonceMail ra={r.gestes.relierAnnonce} r={r} Photo={Photo} Icon={Icon}/> : achat.pied}
-      selection={{ cochee: r.coche.on, indisponible: !r.coche.possible, libelle: tr(r.coche.possible ? 'vv.coche.label' : 'vv.coche.sansBordereau', { titre: r.titre }),
+      selection={{ cochee: r.coche.on, indisponible: !r.coche.possible, attente: !!r.coche.attente, libelle: tr(r.coche.possible ? 'vv.coche.label' : 'vv.coche.sansBordereau', { titre: r.titre }),
         onChange: () => g.basculer(r.coche.cle), attrs: { 'data-vn-coche': r.cle } }}
       className={sansBordereau(r) ? 'n-vt-rang n-vr n-vt-sans-case' : 'n-vt-rang n-vr'}
       selectionnee={choisie} fin={null} onClick={() => onOuvrir(r.cle)} actions={actions.length ? actions : null}

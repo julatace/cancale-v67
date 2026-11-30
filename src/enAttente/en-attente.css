@@ -36,3 +36,5 @@
 /* À l'ordinateur : « Publier avec l'extension » à droite de son site, sur une seule ligne. */
 .ea-ext .n-rangee-fin { flex: 0 0 auto; }
 .ea-champs .n-champ-saisie::placeholder { color: var(--n-encre-2); }
+/* (30 nov., marque-lue) « N photos dans ce dossier » sous Prendre · Choisir. */
+.ea-compte { margin: 8px 16px 4px; font: var(--n-t-legende, 400 13px/1.35 var(--n-police)); color: var(--n-encre-2); }

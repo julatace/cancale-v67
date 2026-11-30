@@ -60,6 +60,17 @@ const RELEVE = () => {
   };
 };
 
+// (30 nov., décision de Julien « ok fais tout ») Les lignes « pas lu depuis N jours » et « Ordinateur éteint » vivent dans la
+// feuille « N choses à régler » d'Aujourd'hui (src/aujourdhui/AlertesGroupees.jsx) : on la touche, puis on juge la même règle.
+const ouvrirAlertes = async (p) => {
+  const b = p.locator('[data-alertes-ouvrir]').first();
+  if (!(await b.count().catch(() => 0))) return false;
+  await b.click().catch(() => {});
+  await p.waitForSelector('[data-alertes-feuille] [data-alertes-feuille-corps] [data-alerte-groupee]', { timeout: 10000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  return true;
+};
+const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(600); };
 (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const nav = await P.chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
@@ -70,6 +81,10 @@ const RELEVE = () => {
       const b = baseCapture(); vieillir(b, T5);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', style: '', b });
       await pg.waitForFunction(() => !!document.querySelector('[data-lecture-ancienne]'), null, { timeout: 30000 }).catch(() => {});
+      await pg.waitForFunction(() => !!document.querySelector('[data-adist-jour="eteint"]'), null, { timeout: 15000 }).catch(() => {});
+      const ligneN = await pg.evaluate(() => { const l = document.querySelector('[data-alertes-ligne]'); return l ? Number(l.getAttribute('data-alertes-ligne')) : null; });
+      dit(ligneN >= 2, `${nom} : 1 la ligne « N choses à régler » compte la lecture ancienne et l'ordinateur éteint`, ligneN);
+      await ouvrirAlertes(pg);
       const r = await pg.evaluate(RELEVE);
       if (process.env.SONDE) console.log(JSON.stringify(r, null, 1));
       // 2. Bénéfice « — » : N prix manquants, la porte.
@@ -89,6 +104,7 @@ const RELEVE = () => {
         await el.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await pg.waitForTimeout(300);
         await pg.screenshot({ path: path.join(SHOTS, `portes-${nom}-${q}.png`), fullPage: false }).catch(() => {});
       }
+      await fermerAlertes(pg);
       // 2. Toucher la porte ouvre la saisie (l'écran change, ou la saisie s'ouvre).
       if (th === 'clair') {
         const avant = await pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran'));
@@ -100,6 +116,7 @@ const RELEVE = () => {
         // 3. « Compris » range ; rechargée : toujours rangée ; relu puis vieux de 6 jours : revient.
         await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=journee', { waitUntil: 'domcontentloaded' });
         await pg.waitForFunction(() => !!document.querySelector('[data-lecture-ancienne-compris]'), null, { timeout: 30000 }).catch(() => {});
+        await ouvrirAlertes(pg);
         await pg.locator('[data-lecture-ancienne-compris]').first().click().catch(() => {});
         await pg.waitForTimeout(800);
         dit(await pg.evaluate(() => !document.querySelector('[data-lecture-ancienne]')), `${nom} : 3 « Compris » la range`);
