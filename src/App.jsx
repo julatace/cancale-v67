@@ -35475,10 +35475,10 @@ function AppCoeur() {
                 « Outils Vestiaire » : elle ne flotte plus seule sous la liste. */}
             <section className="vrm-vcx-outils" data-vcx-outils="" aria-labelledby="vrm-vcx-outils-titre">
               <h2 className="vrm-vcx-outils-titre" id="vrm-vcx-outils-titre" data-vcx-outils-titre="">{tr('vcx.outils.titre')}</h2>
-              <Card style={{padding:16}}>
+              <div className="vrm-vcx-outils-carte">
                 <ClePhotoroom cadre={false}/>
                 <VestiaireMesure/>
-              </Card>
+              </div>
             </section>
           </>
         : t==='achats' ? <AchatsVestiaire/>

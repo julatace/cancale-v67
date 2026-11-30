@@ -398,6 +398,8 @@
 }
 /* Le groupe « Outils Vestiaire » (ta clé Photoroom, le dernier passage de l'extension) : un titre de section, la carte dessous. */
 .vrm-vcx-outils { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; }
+/* (la carte n'est plus une `.vrm-surface` : une règle globale y force 2 px de marge intérieure, le contenu touchait le bord) */
+.vrm-vcx-outils-carte { display: grid; gap: 14px; padding: 16px; background: var(--n-carte); color: var(--n-encre); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 12px); box-shadow: var(--n-ombre-carte); }
 .vrm-vcx-outils-titre { margin: 0 4px; font: var(--n-t-section, 700 15px/20px var(--n-police)); color: var(--n-encre); }
 /* Les compteurs « Chez Vestiaire » (au-dessus de la liste) : une carte calme, des nombres en étiquettes. */
 .vrm-vc-cpt:not(.vrm-vc-cpt-compact) { margin: 0 0 10px; border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte); padding: 0 12px; }
