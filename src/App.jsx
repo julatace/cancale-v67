@@ -504,10 +504,19 @@ const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
 // ⚠️ Un morceau qui ne se charge pas (déploiement entre-temps) : `vite:preloadError`
 //    relit la page (src/main.jsx) ; une vraie panne de réseau tombe sur le
 //    filet de l'écran, comme Room3D ou Communauté.
+// (30 nov., apparition fluide) La pastille « Ouverture… » répond à un GESTE : une feuille montée sans qu'on ait rien touché
+// (à l'ouverture de l'app, une feuille rendue d'office pendant que son morceau arrive) ne fait plus surgir puis disparaître
+// une pastille sur la barre d'onglets (vu au banc apparition-fluide, Ventes au chaud : 0,65 s). Un geste = un toucher, un
+// clic ou une touche dans les 3 dernières secondes.
+let _dernierGesteMs = 0;
+try { if (typeof window !== 'undefined') for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { _dernierGesteMs = Date.now(); }, { capture: true, passive: true }); } catch (_) {}
+const gesteRecent = () => Date.now() - _dernierGesteMs < 3000;
 function MorceauAttente({ feuille = false }) {
   // (29 nov., vitesse-4) Un morceau d'écran encore en route : l'écran est EN LECTURE — derrière sa copie, il ne prend pas
   // sa place avec ce squelette (src/AttenteEcran.jsx, `useLectureEcran` ; sans copie : sans effet).
   useLectureEcran(!feuille);
+  const [avecGeste] = React.useState(() => !feuille || gesteRecent());
+  if (feuille && !avecGeste) return null;
   return feuille
     // Une feuille (portail plein écran) : une pastille discrète en bas, rien d'autre.
     ? <div role="status" aria-live="polite" aria-busy="true" data-morceau-attente="" style={{ position: 'fixed', left: '50%', bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))', transform: 'translateX(-50%)', zIndex: 2147483000, padding: '8px 14px', borderRadius: 999, background: 'rgba(0,0,0,.72)', color: '#fff', fontSize: 13, pointerEvents: 'none' }}>Ouverture…</div>
@@ -1034,6 +1043,10 @@ import './styles-ventes-ligne.css'; // (8 nov.) style de ./GlisserDepose.jsx, ga
 import './styles-ligne-glissable.css'; // (8 nov.) style de ./LigneGlissable.jsx, gardé à sa place (son écran est chargé à la demande)   // (8 nov., « beauté ») la phrase d'en-tête de Ma journée
 import { installerFonduPhotos } from "./fonduPhotos.js";   // (8 nov., « beauté ») les vignettes arrivent en fondu
 installerFonduPhotos();
+// (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
+import { installerEntreesCalmes } from "./entreesCalmes.js";
+import { PlaceReservee, PLACE_CNX_JOURNEE } from "./placeTenue.jsx";   // (30 nov.) la place de la ligne « Connexions » d'Aujourd'hui
+installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
 import "./design/scanner.css";
 import "./styles-photo-carton.css";   // (10 nov., lot AZ) « Photo du carton » (scanner, Préparer, fiche de la vente)
@@ -12096,16 +12109,20 @@ const taillePicto = (style) => {
 // choisie tout de suite ; sinon, une fois la petite chargée, on mesure, et la plus grande est PRÉCHARGÉE à côté :
 // elle ne remplace la petite qu'une fois chargée (jamais un trou ; un échec ⇒ la petite reste). `mieux` : une
 // adresse à précharger d'office (la visionneuse : la pleine taille).
+// (30 nov., apparition fluide) La plus grande taille DÉJÀ CHARGÉE pour une photo est retenue dans la page (`MIEUX_CHARGEE`) :
+// revenir sur un onglet remonte la vignette directement à cette taille — avant, elle repartait de la petite et la grande
+// la remplaçait une seconde fois sous les yeux, à chaque visite.
+const MIEUX_CHARGEE = new Map();
 function PhotoVinted({ mieux, ...props }) {
   const src0 = props.src;
   const wStyle = props.style && typeof props.style.width === 'number' ? props.style.width : 0;
   const hStyle = props.style && typeof props.style.height === 'number' ? props.style.height : 0;
   if (photosVinted.estPhotoVinted(src0)) noterPhotos(src0);
   const depart = wStyle > 0 ? photoPour(src0, FACTEUR_RETINA * Math.max(wStyle, hStyle * 0.72)) : src0;
-  const [monte, setMonte] = React.useState({ de: src0, url: null });
+  const [monte, setMonte] = React.useState(() => ({ de: src0, url: MIEUX_CHARGEE.get(src0) || null }));
   const essai = React.useRef({ de: null, vus: new Set() });
   if (essai.current.de !== src0) essai.current = { de: src0, vus: new Set() };
-  const plus = monte.de === src0 && monte.url ? monte.url : null;
+  const plus = monte.de === src0 && monte.url ? monte.url : (MIEUX_CHARGEE.get(src0) || null);
   const courant = plus || depart;
   const precharger = React.useCallback((url) => {
     if (!url || url === courant || essai.current.vus.has(url) || typeof Image === 'undefined') return;
@@ -12113,7 +12130,7 @@ function PhotoVinted({ mieux, ...props }) {
     const im = new Image();
     try { im.referrerPolicy = 'no-referrer'; } catch (_) {}
     im.decoding = 'async';
-    im.onload = () => { if (essai.current.de === de && im.naturalWidth > 0) setMonte({ de, url }); };
+    im.onload = () => { if (im.naturalWidth > 0) { if (MIEUX_CHARGEE.size > 2000) MIEUX_CHARGEE.delete(MIEUX_CHARGEE.keys().next().value); MIEUX_CHARGEE.set(de, url); } if (essai.current.de === de && im.naturalWidth > 0) setMonte({ de, url }); };
     im.src = url;
   }, [src0, courant]);
   React.useEffect(() => { if (mieux && mieux !== courant && largeurPhoto(mieux) > (largeurPhoto(courant) || 0)) precharger(mieux); }, [mieux, courant, precharger]);
@@ -18408,8 +18425,12 @@ function MemoireDefilement({ ecran }) {
     // (17 nov., chasse-bugs — Julien : « quand j'ai déclaré, ça me met en plein milieu de la page ») La position gardée
     // ne vaut que pour la REPRISE (premier écran après l'ouverture) et le RETOUR par la barre/la colonne ; toute autre
     // arrivée (un geste, une carte, un segment, un retour arrière) ouvre EN HAUT — src/defilementNavigation.js.
-    const memorisee=positions.current.get(owner+':'+ecran)??Math.max(0,Math.min(1000000,gardee));
-    const cible=positionAOuvrir({ premier: !MemoireDefilement.dejaRendu, retourOnglet: prendreRetourOnglet(), memorisee });
+    // (30 nov., apparition fluide — vidéo de Julien : Achats s'ouvrait au milieu, depuis la barre) La position rangée sur
+    // l'APPAREIL (des heures plus tôt) ne vaut que pour la REPRISE ; un retour par la barre reprend la position que l'écran
+    // avait quand on l'a quitté DANS CETTE PAGE — jamais celle d'une autre séance.
+    const premierEcran=!MemoireDefilement.dejaRendu;
+    const memorisee=positions.current.get(owner+':'+ecran)??(premierEcran?Math.max(0,Math.min(1000000,gardee)):0);
+    const cible=positionAOuvrir({ premier: premierEcran, retourOnglet: prendreRetourOnglet(), memorisee });
     // La même zone gardait le défilement de l'écran d'avant : remise à 0 — sauf si l'écran qui s'ouvre a DÉJÀ fait défiler
     // lui-même (un lien « aller à cet élément » : la position n'est plus celle laissée en partant).
     // (19 nov., vite-et-sans-bug) LA POSITION SE SUIT, ELLE NE SE RELIT PAS EN PARTANT. Mesuré (trace Chrome, 390 ×4) : le
@@ -18420,12 +18441,25 @@ function MemoireDefilement({ ecran }) {
     // retiré juste après. `haut` = la dernière position connue (lue ici une fois, puis à chaque défilement) : le départ,
     // un toucher et le minuteur la reprennent sans rien forcer. Même règle, mêmes valeurs (banc defilement-navigation).
     let haut=main.scrollTop;
-    if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || Math.abs(haut-MemoireDefilement.sortie)<2)){ main.scrollTop=0; haut=0; }
+    // (30 nov., apparition fluide — vidéo de Julien : Achats s'ouvrait DÉJÀ DÉFILÉ, titre hors de l'écran) Le navigateur
+    // RACCOURCIT la position de l'écran d'avant quand l'écran qui arrive (sa copie) est plus court : `haut` < `sortie`, la
+    // remise à 0 ne se faisait pas et Achats gardait le défilement d'Annonces. Une position égale OU raccourcie est celle de
+    // l'écran d'avant ; seule une position plus BASSE vient de l'écran qui s'ouvre (un lien « aller à cet élément »).
+    if(cible===0 && haut!==0 && (MemoireDefilement.sortie==null || haut<=MemoireDefilement.sortie+2)){ main.scrollTop=0; haut=0; }
     let position=cible, restauration=cible>0, arrete=false;   // rien à tenir à 0
     // On ne s'arrête pas au premier succès : l'écran peut se raccourcir le temps
     // d'un chargement (le navigateur ramène alors la position à 0). On tient la
     // position 2,5 s, sauf si la personne fait défiler elle-même.
-    const restaurer=()=>{ if(!arrete&&restauration&&Math.abs(main.scrollTop-cible)>=2){ main.scrollTop=cible; haut=main.scrollTop; } };
+    // (30 nov., apparition fluide — 2e vidéo de Julien : Achats naissait en haut, « Je lis tes colis… », puis SAUTAIT d'un coup à
+    // « À vérifier » une seconde plus tard) Un retour par la barre ne remet SA position que si l'écran peut la montrer TOUT DE
+    // SUITE (les 3 premières images) ; sinon il reste en haut — jamais un saut quand le contenu arrive. Seule la REPRISE (premier
+    // écran après l'ouverture) tient sa position pendant la lecture, comme avant.
+    let images=0;
+    const atteignable=()=>main.scrollHeight-main.clientHeight>=cible-2;
+    const restaurer=()=>{ if(arrete||!restauration) return; images++;
+      if(!premierEcran&&!atteignable()){ if(images>=3){ restauration=false; position=haut; } return; }
+      if(Math.abs(main.scrollTop-cible)>=2){ main.scrollTop=cible; haut=main.scrollTop; }
+      if(!premierEcran&&Math.abs(main.scrollTop-cible)<2){ restauration=false; position=haut; } };
     const lire=()=>{ haut=main.scrollTop; if(!restauration) position=haut; };
     const garderPosition=()=>{try{if(st&&(AUTH.user?.id||'')===owner)garderParcours(st,owner,'position:'+ecran,restauration?cible:haut);}catch(_){}};
     // iOS ne promet pas `pagehide` quand on chasse l'app installée : on range
@@ -37020,7 +37054,8 @@ function AppCoeur() {
         {tab==='journee'&&!baseKO&&<GardeEcran nom="journee:moderation"><Suspense fallback={null}><AlerteModeration comptes={vintedAccounts}/></Suspense></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee:forme"><Suspense fallback={null}><AlerteFormeVinted/></Suspense></GardeEcran>}
         {/* (24 nov.) UNE ligne quand une connexion de l'extension demande un geste (extension ancienne, compte pas relu, vérification) ; rien sinon. */}
-        {tab==='journee'&&!baseKO&&accountsLoaded&&<GardeEcran nom="journee:connexions"><Suspense fallback={null}><LigneConnexionsJournee comptesVinted={vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onOuvrir={()=>setTab('connexions')}/></Suspense></GardeEcran>}
+        {tab==='journee'&&!baseKO&&!accountsLoaded&&<PlaceReservee cle={PLACE_CNX_JOURNEE}/>}
+        {tab==='journee'&&!baseKO&&accountsLoaded&&<GardeEcran nom="journee:connexions"><Suspense fallback={<PlaceReservee cle={PLACE_CNX_JOURNEE}/>}><LigneConnexionsJournee comptesVinted={vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onOuvrir={()=>setTab('connexions')}/></Suspense></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee:verification"><Suspense fallback={null}><AlertesVerificationJournee/></Suspense></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee"><Comptabilite key="journee" panelOff={panelOffCoque} accounts={vintedAccounts} only="journee" alertes={notifItems} alertesLues={notifsLus||baseKO||(accountsLoaded&&!vintedAccounts.length)} cycle={cycleCartes} onCycle={()=>setPreuveTick(t=>t+1)} liveStats={liveStatsVus} aTrancher={aTrancherEtat} onAllerTrancher={allerTrancher} onTrancherAT={trancherAT} onNav={setTab} baseKO={baseKO} accountsReady={accountsLoaded} premierJour={premierJour} garageGrid={garageGrid} onLocate={(n)=>{setGarageLocate(String(n));setTab('garage');}} onStore={(n)=>{setGaragePlace(String(n));setTab('garage');}}/></GardeEcran>}
         {/* (15 nov., eBay complet 3) Un versement eBay en route (ou arrivé depuis 3 jours) : UNE ligne, lue en base. */}

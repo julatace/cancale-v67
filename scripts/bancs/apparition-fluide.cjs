@@ -1,0 +1,323 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « L'APPARITION FLUIDE » (30 nov. — Julien, sur son iPhone : « ça bug encore, c'est pas fluide, les blocs
+//  apparaissent bizarrement »). Récit : docs/passation/2026-11-30-apparition-fluide.md
+//
+//    node scripts/bancs/apparition-fluide.cjs <dist> [port]
+//    SCENARIOS=froid,chaud,onglets,feuille · ECRANS=journee,ventes,annonces,achats,compta,messages · CPU=4 · DUREE=10000
+//    PLANCHES=<dossier> PREFIXE=avant|apres (une planche par ouverture, une image toutes les 50 ms) · JSON=<fichier>
+//    SEUIL_APPARITIONS=<n par ouverture> · SEUIL_FLASHS=<n au total> · NAV=chromium|webkit
+//
+//  ecran-immobile.cjs compte ce qui BOUGE (un bloc déjà là qui change de place). Ici on regarde ce qui APPARAÎT : on FILME
+//  (vidéo de Playwright, extraite par ffmpeg à 20 images/s ; sans ffmpeg, la diffusion d'écran de Chromium rééchantillonnée
+//  à 50 ms) et on compare les images successives, en niveaux de gris réduits (cases de 5 × 5 px). Aucune lecture du DOM :
+//  le juge est ce que l'œil voit.
+//    A1 · « apparitions » : après la PREMIÈRE PEINTURE UTILE (la première image qui montre l'écran — copie comprise), une
+//         suite d'images qui changent (> 0,6 % des cases, la roue de 14 px de la copie n'y suffit pas) séparée de la
+//         précédente par au moins une image immobile = UNE apparition. Un fondu de 150 ms = une ; des blocs qui
+//         surgissent l'un après l'autre = autant d'apparitions. Au toucher d'un onglet ou d'une ligne : la réponse est la
+//         première, on compte les suivantes ;
+//    A2 · « flashs » : le FOND qui change d'un coup (luminance médiane de l'image qui saute de plus de 10 niveaux), ou une
+//         image qui change beaucoup (> 20 %) puis revient presque à l'image d'avant dans les 200 ms ;
+//    A3 · le temps jusqu'à la dernière apparition (l'écran est posé).
+//  Base INVENTÉE (`_base-volume`), serveur simulé ; jamais la vraie base. Sombre (l'apparence par défaut), 390 × 844 @3,
+//  tactile, processeur ×CPU, réseau lent. Juge : A1 ≤ SEUIL_APPARITIONS par ouverture, A2 ≤ SEUIL_FLASHS au total.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_porte-banc.cjs');
+const path = require('path'), fs = require('fs'), http = require('http'), zlib = require('zlib'), os = require('os');
+const { spawnSync } = require('child_process');
+const RACINE = path.join(__dirname, '..', '..');
+const pw = require(path.join(RACINE, 'node_modules', 'playwright'));
+const { fabriquer, repondre } = require(path.join(__dirname, '_base-volume.cjs'));
+const base = fabriquer({ volumeReel: true, qr: true, ventes: 600, achats: 300, annonces: 500 });
+// (2e vidéo de Julien) UNE EXTENSION ANCIENNE vue il y a une minute sur un de ses navigateurs : la ligne « Extension ancienne
+// 5.400.0 : installe la … » d'Aujourd'hui se décide APRÈS l'écran (sa lecture `ext_appareil_*` arrive tard) — le cas qui
+// poussait tout l'écran vers le bas. Inventée, ici seulement (les autres bancs gardent leur base).
+base.rows.push({ id: 'ext_appareil_banc_ordi', data: { ver: '5.400.0', atMs: Date.now() - 60000, appareil: { nav: 'Chrome', systeme: 'macOS' }, vus: {}, flux: {} } });
+const DIST = path.resolve(process.argv[2] || path.join(RACINE, 'dist'));
+const PORT = +(process.argv[3] || process.env.BANC_PORT || (21000 + Math.floor(Math.random() * 9000)));
+const CPU = +(process.env.CPU || 4);
+const RTT = 150, DEBIT = 9e6 / 8;
+const SCENARIOS = String(process.env.SCENARIOS || 'froid,chaud,onglets,feuille').split(',').filter(Boolean);
+const ECRANS = String(process.env.ECRANS || 'journee,ventes,annonces,achats,compta,messages').split(',').filter(Boolean);
+const DUREE = +(process.env.DUREE || 10000);
+const DUREE_GESTE = +(process.env.DUREE_GESTE || 3500);
+const PLANCHES = process.env.PLANCHES || '';
+const PREFIXE = process.env.PREFIXE || 'planche';
+const SEUIL_APPARITIONS = +(process.env.SEUIL_APPARITIONS ?? 2);
+const SEUIL_FLASHS = +(process.env.SEUIL_FLASHS ?? 0);
+const NAV = process.env.NAV || 'chromium';
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+const TMP = fs.mkdtempSync(path.join(process.env.BANC_TMP || os.tmpdir(), 'apparition-'));
+const FFMPEG = (() => { if (process.env.SANS_FFMPEG) return null; for (const c of ['ffmpeg', '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg']) { try { if (spawnSync(c, ['-version']).status === 0) return c; } catch (_) {} } return null; })();
+// Les cases de l'analyse : 78 × 169 (5 × 5 px de l'écran de 390 × 844).
+const LW = 78, LH = 169, PAS = 50;
+const SEUIL_CASE = 14, SEUIL_CHANGE = 0.006, SEUIL_GRAND = 0.20;
+
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
+const gz = new Map();
+const srv = http.createServer((q, r) => {
+  let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = path.join(DIST, f); if (!p.startsWith(DIST) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  const t = types[path.extname(p)] || 'application/octet-stream';
+  const cache = /^\/assets\//.test(f) ? 'public, max-age=31536000, immutable' : 'no-cache';
+  if (/javascript|css|html|json|svg/.test(t)) {
+    if (!gz.has(p)) gz.set(p, zlib.gzipSync(fs.readFileSync(p), { level: 6 }));
+    r.writeHead(200, { 'content-type': t, 'content-encoding': 'gzip', 'cache-control': cache }); return r.end(gz.get(p));
+  }
+  r.writeHead(200, { 'content-type': t, 'cache-control': cache }); r.end(fs.readFileSync(p));
+}).listen(PORT);
+
+async function preparer(ctx) {
+  await ctx.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
+  await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
+  // Les PHOTOS de Vinted : des dessins inventés (une couleur par annonce), servis après 250 à 700 ms comme un CDN —
+  // une vignette qui arrive, puis qui doit RESTER au retour sur l'onglet.
+  await ctx.route(/^https:\/\/images\d*\.vinted\.net\//i, async (r) => {
+    const u = r.request().url(); let h = 0; for (const c of u) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    await attendre(250 + (h % 450));
+    const t = h % 360, svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${t},28%,72%)"/><path d="M40 270 Q120 170 230 180 Q300 120 360 210 L365 280 Q200 300 40 290Z" fill="hsl(${(t + 150) % 360},45%,32%)"/><rect x="40" y="285" width="325" height="22" rx="8" fill="#f2f0ea"/></svg>`;
+    return r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' }, body: svg }).catch(() => {});
+  });
+  await ctx.route('**/rest/v1/**', async (route) => {
+    const rq = route.request();
+    if (rq.method() !== 'GET') { await attendre(RTT); return route.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }).catch(() => {}); }
+    const h = await rq.allHeaders();
+    const rep = repondre(rq.url(), h.range, base);
+    const body = JSON.stringify(rep.body);
+    await attendre(RTT + Math.round(body.length / DEBIT * 1000));
+    return route.fulfill({ status: rep.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...(rep.headers || {}) }, body }).catch(() => {});
+  });
+  await ctx.route('**/api/**', (r) => { const u = r.request().url();
+    const corps = /mode=equipe/.test(u) ? { ok: true, equipe: [], invitations: [], membreDe: [], aBoutique: true }
+      : /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true } : { pret: true, devices: 1 };
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) }).catch(() => {}); });
+}
+
+const iphone = { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: NAV !== 'firefox', hasTouch: true, locale: 'fr-FR', colorScheme: 'dark',
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' };
+
+let nav = null;
+async function contexte(video) {
+  const opts = { ...iphone, serviceWorkers: 'allow' };
+  if (NAV === 'webkit') delete opts.isMobile;
+  if (video && FFMPEG) opts.recordVideo = { dir: path.join(TMP, 'v' + Date.now()), size: { width: 390, height: 844 } };
+  const ctx = await nav.newContext(opts);
+  await preparer(ctx);
+  return ctx;
+}
+
+// ── Le film d'une page : vidéo (ffmpeg) ou diffusion d'écran (Chromium) ──
+async function filmer(ctx) {
+  const pg = await ctx.newPage();
+  const t0 = Date.now();
+  const f = { pg, t0, cdp: null, ecran: [] };
+  if (NAV === 'chromium') {
+    f.cdp = await ctx.newCDPSession(pg);
+    if (CPU > 1) await f.cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+    if (!FFMPEG) {
+      f.cdp.on('Page.screencastFrame', (x) => { f.ecran.push({ t: x.metadata.timestamp * 1000 - t0, data: x.data }); f.cdp.send('Page.screencastFrameAck', { sessionId: x.sessionId }).catch(() => {}); });
+      await f.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 50, maxWidth: 390, maxHeight: 844, everyNthFrame: 1 });
+    }
+  }
+  return f;
+}
+// Rend [{ t (ms depuis la création de la page), gris: Uint8Array(LW*LH), jpeg: base64 }] toutes les 50 ms.
+async function images(f) {
+  const { pg } = f;
+  if (FFMPEG && pg.video()) {
+    const v = pg.video(); await pg.close(); const fichier = await v.path();
+    const r = spawnSync(FFMPEG, ['-v', 'error', '-i', fichier, '-vf', `fps=${1000 / PAS},scale=${LW}:${LH}:flags=area,format=gray`, '-f', 'rawvideo', '-'], { maxBuffer: 1 << 28 });
+    const g = r.stdout || Buffer.alloc(0); const n = Math.floor(g.length / (LW * LH));
+    let jpegs = [];
+    if (PLANCHES) {
+      const dj = path.join(TMP, 'j' + Date.now()); fs.mkdirSync(dj);
+      spawnSync(FFMPEG, ['-v', 'error', '-i', fichier, '-vf', `fps=${1000 / PAS},scale=200:-1`, '-q:v', '6', path.join(dj, '%05d.jpg')]);
+      jpegs = fs.readdirSync(dj).sort().map((x) => fs.readFileSync(path.join(dj, x)).toString('base64'));
+      fs.rmSync(dj, { recursive: true, force: true });
+    }
+    fs.rmSync(fichier, { force: true });
+    const out = [];
+    for (let i = 0; i < n; i++) out.push({ t: i * PAS, gris: g.subarray(i * LW * LH, (i + 1) * LW * LH), jpeg: jpegs[i] || null });
+    return out;
+  }
+  // Sans ffmpeg : les images de la diffusion, décodées dans une page (canvas), rééchantillonnées à 50 ms.
+  if (f.cdp) await f.cdp.send('Page.stopScreencast').catch(() => {});
+  await pg.close();
+  const src = f.ecran; if (!src.length) return [];
+  const fin = src[src.length - 1].t + 500, choix = [];
+  for (let t = 0; t <= fin; t += PAS) { let im = null; for (const x of src) if (x.t <= t) im = x; if (im) choix.push({ t, data: im.data }); }
+  const dec = await f.decodeur();
+  const gris = await dec.evaluate(async ({ L, W, H }) => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true });
+    const out = [];
+    for (const d of L) { const im = new Image(); im.src = 'data:image/jpeg;base64,' + d; await im.decode(); x.drawImage(im, 0, 0, W, H); const p = x.getImageData(0, 0, W, H).data; const g = []; for (let i = 0; i < p.length; i += 4) g.push(Math.round(0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2])); out.push(g); }
+    return out;
+  }, { L: choix.map((c) => c.data), W: LW, H: LH });
+  return choix.map((c, i) => ({ t: c.t, gris: Uint8Array.from(gris[i]), jpeg: c.data }));
+}
+
+// ── L'analyse ──
+const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > SEUIL_CASE) n++; return n / a.length; };
+const mediane = (a) => { const h = new Array(256).fill(0); for (const v of a) h[v]++; let s = 0; for (let i = 0; i < 256; i++) { s += h[i]; if (s >= a.length / 2) return i; } return 0; };
+// La première image qui MONTRE un écran : le contenu (cases qui s'écartent du fond) couvre plus de 6 % de l'image.
+const contenu = (g) => { const m = mediane(g); let n = 0; for (const v of g) if (Math.abs(v - m) > 10) n++; return n / g.length; };
+function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
+  const L = imgs.filter((x) => x.t >= debut - PAS && x.t <= fin);
+  const R = { apparitions: [], flashs: [], premiere: null, derniere: null, images: L.length };
+  if (L.length < 3) return R;
+  let i0 = 0;
+  if (!geste) { while (i0 < L.length && contenu(L[i0].gris) < 0.06) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
+  const d = []; for (let i = 1; i < L.length; i++) d.push(diff(L[i - 1].gris, L[i].gris));
+  // Les suites d'images qui changent, séparées par au moins une image immobile.
+  const suites = []; let cur = null;
+  for (let i = Math.max(1, i0 + 1); i < L.length; i++) {
+    const v = d[i - 1];
+    if (v >= SEUIL_CHANGE) { if (!cur) { cur = { de: L[i].t, a: L[i].t, max: v }; suites.push(cur); } else { cur.a = L[i].t; cur.max = Math.max(cur.max, v); } }
+    else cur = null;
+  }
+  // Au toucher : la première suite est la réponse au geste (elle-même n'est pas comptée).
+  if (geste && suites.length) { R.premiere = suites[0].de; suites.shift(); }
+  R.apparitions = suites.map((s) => ({ t: s.de, duree: s.a - s.de + PAS, part: +(s.max * 100).toFixed(1) }));
+  R.derniere = suites.length ? suites[suites.length - 1].a : R.premiere;
+  // Flashs : le fond qui saute, ou un grand changement qui revient.
+  const debutFlash = geste ? 1 : Math.max(1, i0);
+  for (let i = debutFlash; i < L.length; i++) {
+    const m0 = mediane(L[i - 1].gris), m1 = mediane(L[i].gris);
+    if (contenu(L[i - 1].gris) >= 0.02 && Math.abs(m1 - m0) > 10) { R.flashs.push({ t: L[i].t, quoi: `fond ${m0}→${m1}` }); continue; }
+    const v = d[i - 1];
+    if (v > SEUIL_GRAND) for (let k = 1; k <= 4 && i + k < L.length; k++) { const r = diff(L[i - 1].gris, L[i + k].gris); if (r < v * 0.4) { R.flashs.push({ t: L[i].t, quoi: `${(v * 100).toFixed(0)} % puis retour (${k * PAS} ms)` }); break; } }
+  }
+  return R;
+}
+
+// La planche : les images de l'ouverture, une toutes les 50 ms, SANS les répétitions (une image identique à la précédente
+// gardée n'est pas redessinée : « ×n » dit combien de temps elle est restée). Encadré jaune : une apparition ; rouge : un flash.
+async function planche(nom, imgs, debut, fin, R) {
+  if (!PLANCHES) return;
+  fs.mkdirSync(PLANCHES, { recursive: true });
+  const de = (R.premiere != null ? Math.max(debut, R.premiere - 300) : debut), a = Math.min(fin, (R.derniere != null ? R.derniere : fin) + 600);
+  const L = [];
+  for (const c of imgs) {
+    if (!c.jpeg || c.t < de || c.t > a) continue;
+    const der = L[L.length - 1];
+    if (der && diff(der.gris, c.gris) < SEUIL_CHANGE) { der.n++; continue; }
+    L.push({ ...c, n: 1 });
+  }
+  const marque = new Set(R.apparitions.map((x) => x.t)), flash = new Set(R.flashs.map((x) => x.t));
+  const p = await nav.newPage({ viewport: { width: 1250, height: 900 } });
+  await p.setContent(`<body style="margin:0;background:#111;font:11px sans-serif;color:#ddd"><div style="padding:4px 6px;font-size:13px">${nom} · ${R.apparitions.length} apparition(s) · ${R.flashs.length} flash(s) · première ${R.premiere != null ? R.premiere - debut : '—'} ms · posé à ${R.derniere != null ? R.derniere - debut : '—'} ms (depuis le geste / la navigation)</div><div style="display:grid;grid-template-columns:repeat(6,200px);gap:6px">${L.map((c) => `<div style="outline:${flash.has(c.t) ? '3px solid #e33' : marque.has(c.t) ? '3px solid #fc3' : 'none'}"><img src="data:image/jpeg;base64,${c.jpeg}" style="width:200px;display:block"><div>${c.t - debut} ms${c.n > 1 ? ' ×' + c.n : ''}${marque.has(c.t) ? ' ● apparition' : ''}${flash.has(c.t) ? ' FLASH' : ''}</div></div>`).slice(0, 60).join('')}</div></body>`);
+  await attendre(200);
+  await p.screenshot({ path: path.join(PLANCHES, `${PREFIXE}-${nom}.png`), fullPage: true });
+  await p.close();
+}
+
+const rapport = {}; const fautes = [];
+function noter(nom, R, erreurs = []) {
+  rapport[nom] = { apparitions: R.apparitions.length, flashs: R.flashs.length, premiere: R.premiere, derniere: R.derniere, detail: R.apparitions.slice(0, 12), flashsDetail: R.flashs.slice(0, 6), erreurs };
+  console.log(`  ${nom.padEnd(26)} première ${String(R.premiere ?? '—').padStart(5)} ms · ${R.apparitions.length} apparition(s) · ${R.flashs.length} flash(s) · posé ${R.derniere ?? '—'} ms`
+    + (R.apparitions.length ? '\n      ' + R.apparitions.slice(0, 10).map((a) => `${a.t}+${a.duree}ms(${a.part}%)`).join(' ') : '')
+    + (R.flashs.length ? '\n      flashs : ' + R.flashs.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : ''));
+  if (R.premiere == null) fautes.push(`${nom} : aucun écran vu`);
+  if (R.apparitions.length > SEUIL_APPARITIONS) fautes.push(`${nom} : ${R.apparitions.length} apparitions (> ${SEUIL_APPARITIONS})`);
+  for (const e of erreurs.slice(0, 2)) fautes.push(`${nom} : erreur JS ${e}`);
+}
+const surveiller = (pg) => { const e = []; pg.on('pageerror', (x) => e.push(x.message.slice(0, 140))); return e; };
+const aller = (pg, id) => pg.evaluate((e) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: e })), id).catch(() => {});
+const pret = (pg, id, ms = 90000) => pg.waitForSelector(`[data-attente-ecran="${id}"][data-attente="pret"], [data-attente-ecran="${id}"][data-attente="plafond"]`, { timeout: ms }).catch(() => {});
+// Aller sur un écran comme lui : l'onglet du bas s'il y est, sinon l'événement de la coque (Menu → écran).
+async function toucherOnglet(pg, id) {
+  const cle = { annonces: 'paires' }[id] || id;
+  const b = await pg.$(`[data-n-onglet="${cle}"]`);
+  if (b) { await b.tap().catch(() => b.click().catch(() => {})); return 'onglet'; }
+  await aller(pg, id); return 'aller';
+}
+
+async function prechauffer(ctx) {
+  const pg = await ctx.newPage();
+  await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await pret(pg, 'journee');
+  for (const id of ECRANS) { await aller(pg, id); await attendre(6000); }
+  await attendre(3000); await pg.close();
+}
+
+(async () => {
+  nav = await pw[NAV].launch(NAV === 'chromium' ? { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + PORT] } : {});
+  const decodeurPage = FFMPEG ? null : await nav.newPage();
+  console.log(`iPhone 390 × 844 @3 · sombre · tactile · ${NAV}${NAV === 'chromium' ? ' CPU ×' + CPU : ''} · ${FFMPEG ? 'vidéo + ffmpeg' : 'diffusion d\'écran'} à ${PAS} ms · ${path.relative(process.cwd(), DIST) || DIST}`);
+  const ouvrir = async (ctx, id, nom) => {
+    const f = await filmer(ctx); f.decodeur = async () => decodeurPage;
+    const err = surveiller(f.pg);
+    const tNav = Date.now() - f.t0;
+    await f.pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'commit', timeout: 120000 }).catch(() => {});
+    await attendre(DUREE);
+    const imgs = await images(f);
+    const R = analyser(imgs, { debut: tNav });
+    noter(nom, R, err);
+    await planche(nom, imgs, tNav, tNav + DUREE, R);
+  };
+  try {
+    if (SCENARIOS.includes('froid')) {
+      console.log('— à froid (première visite : ni service worker, ni copie)');
+      for (const id of ECRANS) { const ctx = await contexte(true); await ouvrir(ctx, id, `froid-${id}`); await ctx.close(); }
+    }
+    const besoinChaud = SCENARIOS.some((s) => s === 'chaud' || s === 'onglets' || s === 'feuille');
+    if (besoinChaud) {
+      const ctx = await contexte(true);
+      await prechauffer(ctx);
+      if (SCENARIOS.includes('chaud')) {
+        console.log('— au chaud (service worker et copies d\'écran)');
+        for (const id of ECRANS) await ouvrir(ctx, id, `chaud-${id}`);
+      }
+      if (SCENARIOS.includes('onglets')) {
+        console.log('— changement d\'onglet (même page ; 1er passage puis retour sur un écran déjà vu)');
+        const f = await filmer(ctx); f.decodeur = async () => decodeurPage; const err = surveiller(f.pg);
+        await f.pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+        await pret(f.pg, 'journee'); await attendre(7000);
+        const gestes = [];
+        const suite = ECRANS.filter((e) => e !== 'journee');
+        // Achats est quitté DÉFILÉ (900 px) : au retour par la barre, il revient à SA place tout de suite, ou en haut — jamais un
+        // saut quand son contenu arrive (2e vidéo de Julien). Les autres sont quittés en haut.
+        const ordre = [...suite, 'journee', suite[0], suite.includes('annonces') ? 'annonces' : null, suite.includes('achats') ? 'achats' : null].filter(Boolean);
+        for (const id of ordre) {
+          const t = Date.now() - f.t0; const par = await toucherOnglet(f.pg, id);
+          gestes.push({ id, t, par, vu: gestes.some((g) => g.id === id) || id === 'journee' });
+          await attendre(DUREE_GESTE + (gestes[gestes.length - 1].vu ? 0 : 2500));
+          if (id === 'achats' && !gestes[gestes.length - 1].vu) { gestes[gestes.length - 1].coupe = Date.now() - f.t0 - PAS; await f.pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 900; }).catch(() => {}); await attendre(600); }
+        }
+        const imgs = await images(f);
+        gestes.forEach((g, i) => {
+          const fin = g.coupe || (i + 1 < gestes.length ? gestes[i + 1].t - PAS : g.t + DUREE_GESTE);
+          const nom = `onglet-${g.vu ? 'retour-' : ''}${g.id}`;
+          const R = analyser(imgs, { debut: g.t, fin, geste: true }); noter(nom, R, i === 0 ? err : []);
+          g.R = R; g.fin = fin; g.nom = nom;
+        });
+        for (const g of gestes) await planche(g.nom, imgs, g.t, g.fin, g.R);
+      }
+      if (SCENARIOS.includes('feuille')) {
+        console.log('— ouverture d\'une feuille (fiche d\'un article)');
+        for (const id of ['annonces', 'ventes']) {
+          const f = await filmer(ctx); f.decodeur = async () => decodeurPage; const err = surveiller(f.pg);
+          await f.pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+          await pret(f.pg, id); await attendre(6000);
+          const ligne = await f.pg.$('.vrm-main [data-attente="pret"] [data-eg-article], .vrm-main [data-attente="pret"] [data-vn-rang], .vrm-main [data-attente="pret"] [data-fiche-ligne]');
+          const t = Date.now() - f.t0;
+          if (ligne) await ligne.tap().catch(() => ligne.click().catch(() => {}));
+          await attendre(DUREE_GESTE);
+          const imgs = await images(f);
+          const R = analyser(imgs, { debut: t, fin: t + DUREE_GESTE, geste: true });
+          if (!ligne) R.premiere = null;
+          noter(`feuille-${id}`, R, err);
+          await planche(`feuille-${id}`, imgs, t, t + DUREE_GESTE, R);
+        }
+      }
+      await ctx.close();
+    }
+  } finally { await nav.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true }); }
+  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(rapport, null, 1));
+  const tot = Object.values(rapport).reduce((s, r) => s + r.apparitions, 0), fl = Object.values(rapport).reduce((s, r) => s + r.flashs, 0);
+  console.log(`\nTotal : ${tot} apparition(s) et ${fl} flash(s) sur ${Object.keys(rapport).length} ouvertures`);
+  if (fl > SEUIL_FLASHS) fautes.push(`${fl} flash(s) au total (> ${SEUIL_FLASHS})`);
+  for (const f of fautes) console.log('  ✗ ' + f);
+  process.exit(fautes.length ? 1 : 0);
+})().catch((e) => { console.error(e); srv.close(); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} process.exit(2); });
