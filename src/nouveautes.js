@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., ext. 5.470.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
+  { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.470.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.469.0 `marquelue`) docs/passation/2026-11-29-en-attente.md (PR 4) : le « + » de la barre ouvre « Préparer mes photos » ; l'extension lit la marque invisible.
   { id: 'preparer-photos', date: '2026-11-30', titre: 'Le « + » : préparer mes photos', phrase: 'Un N° par dossier, photos marquées et reconnues partout.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., apparition fluide) docs/passation/2026-11-30-apparition-fluide.md : photos gardées, entrées en un fondu court, onglets qui reviennent tels quels ; alertes d'Aujourd'hui en une ligne (décision de Julien).

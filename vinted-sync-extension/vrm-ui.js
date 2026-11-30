@@ -244,6 +244,8 @@
     g6_contre_ok: { fr: "Contre-offre envoyée.", en: "Counter-offer sent.", es: "Contraoferta enviada.", it: "Controfferta inviata.", de: "Gegenangebot gesendet." },
     ac_supprimer: { fr: "Supprimer de Leboncoin", en: "Delete from Leboncoin", es: "Eliminar de Leboncoin", it: "Elimina da Leboncoin", de: "Von Leboncoin löschen" },
     a_supprime_ok: { fr: "Supprimée de Leboncoin.", en: "Deleted from Leboncoin.", es: "Eliminado de Leboncoin.", it: "Eliminato da Leboncoin.", de: "Von Leboncoin gelöscht." },
+    ac_supprimer_vinted: { fr: "Supprimer de Vinted", en: "Delete from Vinted", es: "Eliminar de Vinted", it: "Elimina da Vinted", de: "Von Vinted löschen" },
+    a_supprime_ok_vinted: { fr: "Supprimée de Vinted.", en: "Deleted from Vinted.", es: "Eliminado de Vinted.", it: "Eliminato da Vinted.", de: "Von Vinted gelöscht." },
     rf_mode_auto: { fr: "Mode automatique", en: "Automatic mode", es: "Modo automático", it: "Modalità automatica", de: "Automatikmodus" },
     rf_mode_auto_note: { fr: "VRM écrit seul à qui met en favori, dans tes horaires et tes plafonds.", en: "VRM writes on its own to whoever favourites, within your hours and limits.", es: "VRM escribe solo a quien marca como favorito, en tus horarios y límites.", it: "VRM scrive da solo a chi mette nei preferiti, nei tuoi orari e limiti.", de: "VRM schreibt selbst an alle, die favorisieren – in deinen Zeiten und Grenzen." },
     rf_version: { fr: "Version {n}", en: "Version {n}", es: "Versión {n}", it: "Versione {n}", de: "Version {n}" },
