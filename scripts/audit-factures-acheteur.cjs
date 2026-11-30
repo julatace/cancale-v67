@@ -237,6 +237,180 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
       'E2 régime choisi ⇒ émise une seule fois pour CETTE vente (même n° au second clic), mention 293 B écrite', JSON.stringify([r2.corps.facture && r2.corps.facture.numero, r3.corps.facture && r3.corps.facture.numero]));
   });
 
+  // ══ F : le texte du message, réglable (29 nov., lot factures-acheteur-2) ═══
+  let MC = null;
+  await essaie('F', async () => {
+    MC = await imp('src/facturePro/messageConversation.js');
+    const v = MC.validerModeleConv;
+    dit(v('Bonjour {client}, voici {lien}').ok === false && v('Bonjour {client}, voici {lien}').inconnues.join() === 'client', 'F1 une variable inconnue est REFUSÉE (nommée)', JSON.stringify(v('Bonjour {client}, voici {lien}')));
+    dit(v('Voici {numero}').code === 'lien' && v('Voici {lien').code === 'accolade' && v('x}{lien}').code === 'accolade' && v('a'.repeat(1001) + '{lien}').code === 'long' && v('{lien}').ok,
+      'F2 sans {lien} refusé ; accolade seule refusée ; trop long refusé');
+    const tousOk = MC.LANGUES_CONV.every((l) => v(MC.MESSAGES_CONV_DEFAUT[l]).ok && MC.remplirMessageConv(MC.MESSAGES_CONV_DEFAUT[l], MC.EXEMPLE_CONV, l).includes(MC.EXEMPLE_CONV.lien));
+    dit(MC.LANGUES_CONV.join() === 'fr,en,es,it,de' && tousOk, 'F3 le texte proposé existe dans 5 langues, chacun valide et rempli');
+    const t1 = MC.remplirMessageConv('Bonjour {prenom}, {document} {numero} ({montant}) : {lien} — {boutique}', { numero: 'FA-2026-0042', lien: 'https://vrm.center/f/x', prenom: 'Camille Exemple', centimes: 4500, boutique: 'Atelier Exemple' }, 'fr');
+    dit(t1 === 'Bonjour Camille, la facture FA-2026-0042 (45,00 €) : https://vrm.center/f/x — Atelier Exemple', 'F4 toutes les variables remplies (prénom seul, montant écrit en français)', t1);
+    dit(MC.remplirMessageConv('Bonjour {prenom}, {lien}', { numero: 'FA-1', lien: 'https://vrm.center/f/x' }) === 'Bonjour, https://vrm.center/f/x', 'F5 prénom inconnu : retiré avec son espace (jamais « Bonjour , »)');
+    dit(MC.remplirMessageConv('{montant} {lien}', { numero: 'FA-1', lien: 'https://vrm.center/f/x' }) === '' && MC.remplirMessageConv('Bonjour {client} {lien}', { numero: 'FA-1', lien: 'https://vrm.center/f/x' }) === '' && MC.remplirMessageConv('{lien}', { numero: 'FA-1', lien: 'http://x' }) === '',
+      'F6 montant inconnu, variable inconnue, lien non https ⇒ RIEN (jamais un texte brut)');
+    const perso = MC.messagePiece({ nom: 'Atelier', messageConv: 'Salut {client} {lien}' }, MC.EXEMPLE_CONV);
+    dit(perso.refus && perso.refus.code === 'inconnue' && !perso.texte, 'F7 un texte enregistré refusé (écrit hors de l’app) n’est jamais remplacé en silence par le défaut : refus dit', JSON.stringify(perso));
+    const es = MC.messagePiece({ nom: 'Atelier', messageConvLangue: 'es' }, MC.EXEMPLE_CONV);
+    dit(/^Hola Camille, aquí tiene la factura FA-2026-0042/.test(es.texte || ''), 'F8 la langue choisie (espagnol) donne le texte proposé espagnol', es.texte);
+    const tc = R.texteConversation({ numero: 'FA-2026-0042', lien: 'https://vrm.center/f/abc', prenom: 'Camille', cfg: { messageConv: 'Coucou {prenom} : {lien}' } });
+    dit(tc === 'Coucou Camille : https://vrm.center/f/abc', 'F9 l’app prend le texte de SA fiche (le même que le serveur)', tc);
+    dit(MC.etatCapaciteConv({ adistance: '5.436.0' }, () => 'ok') === 'pas-encore' && MC.etatCapaciteConv({ factureconv: '9.0.0' }, () => 'retard') === 'retard' && MC.etatCapaciteConv({ factureconv: '9.0.0' }, () => 'ok') === 'ok',
+      'F10 capacité absente de la table ⇒ « pas encore », même si extSait dirait « ok » (clé inconnue)');
+    const app = fs.readFileSync(path.join(racine, 'src/App.jsx'), 'utf8');
+    const table = (app.match(/const EXT_CAPACITES = \{([^}]*)\}/) || [])[1] || '';
+    dit(table && !/\bfactureconv\s*:/.test(table), 'F11 aucune capacité inventée : `factureconv` n’est PAS dans EXT_CAPACITES (l’extension ne le sait pas encore)');
+  });
+
+  // ══ G : la route « conversation-envoyee » (preuve, une fois, lecture KO ⇒ rien) ═══
+  await essaie('G', async () => {
+    const TXG = '7400000001';
+    const idG = `email_invoice_tx${TXG}`;
+    base.set(`${A}|${idG}`, { type: 'facture_pro', number: 'FA-2026-0090', status: 'emise', contenu: contenu('FA-2026-0090'), emiseLe: '2026-11-20T11:00:00.000Z', transaction: TXG, rev: 'g1' });
+    const sansPreuve = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990001', message: '' });
+    dit(sansPreuve.code === 400 && sansPreuve.corps.erreur === 'preuve' && !base.get(`${A}|${idG}`).conv, 'G1 sans l’identifiant du message rendu par la plateforme ⇒ refusé, rien d’écrit');
+    const sansLien = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990001', message: '55501' });
+    dit(sansLien.code === 409 && sansLien.corps.erreur === 'pas-de-lien', 'G2 pièce sans lien valable ⇒ jamais « posté »', JSON.stringify(sansLien.corps));
+    await appel({ action: 'lien', confirme: true, id: idG });
+    const cmd = MC.nouvelleCommandeConv({ owner: A, compte: '123', tx: TXG, conversation: '990001', piece: idG, numero: 'FA-2026-0090', message: 'Bonjour, https://vrm.center/f/x' });
+    base.set(`${A}|${MC.idCommandeConv(idG)}`, { ...cmd });
+    const autreConv = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990002', message: '55501' });
+    dit(autreConv.code === 409 && autreConv.corps.erreur === 'conversation' && !base.get(`${A}|${idG}`).conv, 'G3 une autre conversation que celle de la commande ⇒ refusée');
+    base.set(`${A}|${MC.idCommandeConv(idG)}`, { ...cmd, message: 'texte changé après le dépôt' });
+    const retouche = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990001', message: '55501' });
+    dit(retouche.code === 409 && retouche.corps.erreur === 'commande', 'G4 une commande retouchée après le dépôt (empreinte) ⇒ refusée');
+    base.set(`${A}|${MC.idCommandeConv(idG)}`, { ...cmd });
+    const avantKo = JSON.stringify(base.get(`${A}|${idG}`));
+    pannes.add(`id=eq.${idG}`);
+    const ko1 = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990001', message: '55501' });
+    pannes.delete(`id=eq.${idG}`);
+    dit(ko1.code === 503 && JSON.stringify(base.get(`${A}|${idG}`)) === avantKo && base.get(`${A}|${MC.idCommandeConv(idG)}`).etat === 'attente', 'G5 lecture KO ⇒ 503, RIEN d’écrit (ni la pièce, ni la commande)');
+    const okG = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990001', message: '55501' });
+    const p = base.get(`${A}|${idG}`);
+    dit(okG.code === 200 && p.conv && p.conv.message === '55501' && p.conv.conversation === '990001' && p.envoi.etat === 'envoyee' && p.envoi.via === 'conversation' && base.get(`${A}|${MC.idCommandeConv(idG)}`).etat === 'fait' && MC.convPostee(p),
+      'G6 la preuve ⇒ « posté dans la conversation » noté (conv, envoi, journal), la commande « fait »', JSON.stringify(okG.corps));
+    const nEnvois = p.envois.length; const revAvant = p.rev;
+    const bis = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990001', message: '55501' });
+    const autre = await appel({ action: 'conversation-envoyee', id: idG, conversation: '990001', message: '55502' });
+    const p2 = base.get(`${A}|${idG}`);
+    dit(bis.code === 200 && bis.corps.deja === true && autre.code === 409 && autre.corps.erreur === 'deja' && p2.envois.length === nEnvois && p2.rev === revAvant && p2.conv.message === '55501',
+      'G7 double appel ⇒ UNE fois (le même rejoué : « déjà », un autre refusé, rien réécrit)');
+    // Sans commande (posté depuis le panneau) : la conversation doit être CELLE de la vente (liste des ventes Vinted).
+    const TXH = '7400000002'; const idH = `email_invoice_tx${TXH}`;
+    base.set(`${A}|${idH}`, { type: 'facture_pro', number: 'FA-2026-0091', status: 'emise', contenu: contenu('FA-2026-0091'), emiseLe: '2026-11-20T11:00:00.000Z', transaction: TXH, rev: 'h1' });
+    await appel({ action: 'lien', confirme: true, id: idH });
+    base.set(`${A}|harvest_123_orders_sold`, { capturedAt: '2026-11-23T07:13:00.000Z', payload: { my_orders: [{ transaction_id: Number(TXH), conversation_id: 880001, price: { amount: '45.0', currency_code: 'EUR' }, date: '2026-11-20T10:00:00Z' }] } });
+    const faux = await appel({ action: 'conversation-envoyee', id: idH, conversation: '880009', message: '77701' });
+    const vrai = await appel({ action: 'conversation-envoyee', id: idH, conversation: '880001', message: '77701' });
+    dit(faux.code === 409 && faux.corps.erreur === 'conversation-pas-prouvee' && vrai.code === 200 && base.get(`${A}|${idH}`).conv.via === 'panneau',
+      'G8 sans commande : seule la conversation que Vinted donne à CE n° de transaction est acceptée', JSON.stringify([faux.corps, vrai.corps]));
+    const ebayRefuse = await appel({ action: 'conversation-envoyee', id: 'email_invoice_ebay12-34567-89012', conversation: '1', message: '1' });
+    dit(ebayRefuse.code === 400, 'G9 une pièce eBay ne passe pas par cette route (messagerie eBay à part)');
+  });
+
+  // ══ H : les ventes qui ATTENDENT leur preuve partent seules (aucun verrou) ; la commande de l'envoi auto ═══
+  await essaie('H', async () => {
+    const maintenant = Date.parse('2026-11-30T12:00:00Z');
+    const vieux = new Date(maintenant - 5 * 86400000).toISOString();
+    const it = { etat: 'a-envoyer', venteLe: vieux, envois: 0 };
+    const cfgA = { envoiAuto: true, envoiAutoDepuis: '2026-11-16T15:00:00Z' };
+    dit(REG.eligibleAuto(it, { cfg: cfgA, essai: { issue: 'pas-prouvee', at: new Date(maintenant - 3 * 3600000).toISOString() }, maintenant }) === true,
+      'H1 une vente de 5 jours notée « pas prouvée » dans sa fenêtre part seule quand la preuve revient');
+    dit(REG.eligibleAuto(it, { cfg: cfgA, essai: null, maintenant }) === false && REG.eligibleAuto({ ...it, venteLe: new Date(maintenant - 31 * 86400000).toISOString() }, { cfg: cfgA, essai: { issue: 'pas-prouvee', at: vieux }, maintenant }) === false,
+      'H2 une vente jamais vue dans sa fenêtre reste à SON clic ; au-delà de 30 jours, plus rien de seul');
+    // Le passage complet (le VRAI factureAutoVendeur) : e-mail de vente vieux de 5 jours (hors fenêtre de 48 h), liste
+    // des ventes Vinted RELUE maintenant, journal « pas prouvée » ⇒ la facture est émise (l'envoi SMTP échoue ici : hôte inventé).
+    const TXA = '7500000001';
+    const venteT = Date.parse(vieux);
+    base.set(`${A}|vrm_pro_facture`, { ...CFG, envoiAuto: true, envoiAutoDepuis: '2026-11-16T15:00:00Z', envoiPar: 'vrm' });
+    base.set(`${A}|email_sale_${TXA}`, { transaction: TXA, pro: true, receivedAt: new Date(venteT + 60000).toISOString(), prix: '45,00', email: 'camille@exemple.test', nomComplet: 'Camille Exemple', adresse: '8 rue des Exemples, 75011, Paris, FR, France', uid: '123', designation: 'Paire (exemple)' });
+    base.set(`${A}|harvest_123_orders_sold`, { capturedAt: new Date(maintenant).toISOString(), payload: { my_orders: [{ transaction_id: Number(TXA), conversation_id: 880101, price: { amount: '45.0', currency_code: 'EUR' }, date: vieux, status: 'Commande finalisée', title: 'Paire (exemple)' }] } });
+    base.set(`${A}|vrm_facture_auto`, { v: 1, at: vieux, pause: null, essais: { [TXA]: { issue: 'pas-prouvee', raison: 'la vente n’est pas (encore) lue', at: new Date(maintenant - 3 * 3600000).toISOString() } }, rev: 'j1' });
+    const AU = await imp('api/_lib/factures-auto.js');
+    const env = { ...process.env, RELANCES_SMTP_HOTE: 'smtp.exemple.invalid', RELANCES_SMTP_PORT: '465', RELANCES_SMTP_UTILISATEUR: 'u', RELANCES_SMTP_MOT_DE_PASSE: 'p', RELANCES_EXPEDITEUR: 'factures@exemple.test' };
+    const r = await AU.factureAutoVendeur(A, { maintenant, env });
+    const f = base.get(`${A}|email_invoice_tx${TXA}`);
+    const j = base.get(`${A}|vrm_facture_auto`);
+    dit(r.fait === true && f && f.contenu && f.emiseLe && j.essais[TXA] && j.essais[TXA].issue !== 'pas-prouvee',
+      'H3 le VRAI passage automatique reprend la vente en attente (hors fenêtre de 48 h) dès que la liste Vinted revient', JSON.stringify({ r, essai: j && j.essais[TXA], emise: !!(f && f.emiseLe) }));
+    // La commande déposée pour l'extension (réglage `convAuto`) : une par pièce, l'identité de la vente.
+    const C = await imp('api/_lib/facture-conversation.js');
+    const cfgC = { ...CFG, convAuto: true, convAutoDepuis: '2026-11-29T10:00:00Z' };
+    const commandes = [{ transaction_id: Number(TXA), conversation_id: 880101, uid: '123' }];
+    const d1 = await C.deposerConvAuto(A, cfgC, { tx: TXA, commandes, creerLienFn: (o, b, x) => L.creerLien(o, b, x, process.env, maintenant), maintenant });
+    const c1 = base.get(`${A}|cmd_fconv_tx${TXA}`);
+    const d2 = await C.deposerConvAuto(A, cfgC, { tx: TXA, commandes, creerLienFn: (o, b, x) => L.creerLien(o, b, x, process.env, maintenant), maintenant });
+    dit(d1 === 'deposee' && d2 === 'deja' && c1 && c1.conversation === '880101' && c1.compte === '123' && c1.etat === 'attente' && /https:\/\/vrm\.center\/f\//.test(c1.message) && MC.commandeConvIntacte(c1),
+      'H4 envoi auto + réglage allumé ⇒ UNE commande (conversation et compte de CETTE vente, texte rempli, empreinte) ; jamais deux', JSON.stringify([d1, d2]));
+    const d3 = await C.deposerConvAuto(A, { ...CFG }, { tx: TXA, commandes, creerLienFn: L.creerLien, maintenant });
+    const d4 = await C.deposerConvAuto(A, cfgC, { tx: '7500000009', commandes: [], creerLienFn: L.creerLien, maintenant });
+    dit(d3 === 'eteint' && d4 === 'sans-conversation', 'H5 réglage éteint (défaut) ⇒ rien ; vente sans conversation lue ⇒ rien');
+    const at = REG.attenteVentesVinted({ auto: { essais: [{ issue: 'pas-prouvee' }, { issue: 'pas-prouvee' }, { issue: 'envoyee' }] }, ventesVinted: { derniere: '2026-11-23T07:13:53.143Z' } }, maintenant);
+    dit(at && at.n === 2 && at.depuis === '2026-11-23T07:13:53.143Z' && REG.attenteVentesVinted({ auto: { essais: [{ issue: 'pas-prouvee' }] }, ventesVinted: { derniere: new Date(maintenant - 3600000).toISOString() } }, maintenant) === null && REG.attenteVentesVinted({ auto: { essais: [{ issue: 'pas-prouvee' }] }, ventesVinted: null }, maintenant) === null,
+      'H6 « En attente : tes ventes Vinted ne sont plus relues depuis le … » : dit avec le nombre ; relues ⇒ rien ; pas su ⇒ rien');
+  });
+
+  // ══ I : le lien par message eBay (Trading AddMemberMessageAAQToPartner) ═══
+  await essaie('I', async () => {
+    const EM = await imp('api/_lib/facture-ebay-message.js');
+    const OID = '12-34567-89012'; const idE = `email_invoice_ebay${OID}`;
+    const ce = REGLE.contenuFacture(CFG, { acheteur: { nom: 'Noa Exemple', adresse: '5 rue des Essais\n31000 Toulouse' }, designation: 'Paire eBay (exemple)', centimes: 6000, venteLe: '2026-11-25T10:00:00Z', reference: OID, plateforme: 'eBay' }, { numero: 'FA-2026-0095', emiseLe: Date.parse('2026-11-26T10:00:00Z') });
+    base.set(`${A}|vrm_pro_facture`, { ...CFG });
+    base.set(`${A}|${idE}`, { type: 'facture_pro', plateforme: 'ebay', reference: OID, number: 'FA-2026-0095', status: 'emise', contenu: ce, emiseLe: '2026-11-26T10:00:00.000Z', rev: 'e1' });
+    const appels = [];
+    let reponse = { status: 200, ok: true, ack: 'Success', xml: '<AddMemberMessageAAQToPartnerResponse><Timestamp>2026-11-29T10:00:00.000Z</Timestamp><Ack>Success</Ack><CorrelationID>corr-1</CorrelationID></AddMemberMessageAAQToPartnerResponse>' };
+    const deps = { jeton: async () => ({ ok: true, token: 'jeton-essai' }), lireCommandes: async () => [{ orderId: OID, _compte: 'principal', creationDate: new Date().toISOString(), buyer: { username: 'acheteur_essai' }, lineItems: [{ legacyItemId: '110000000001', title: 'Paire' }] }, { orderId: '99-99999-99999', _compte: 'principal', buyer: { username: 'autre_acheteur' }, lineItems: [{ legacyItemId: '110000000002' }] }],
+      tradingCall: async (t, appel, inner) => { appels.push({ appel, inner }); return reponse; } };
+    const ctx = { owner: A, compte: { principal: true } };
+    const nc = await EM.envoyerFactureEbay({ id: idE, orderId: OID }, ctx, deps);
+    dit(nc.status === 400 && appels.length === 0, 'I1 sans confirmation ⇒ rien envoyé');
+    pannes.add(`id=eq.${idE}`);
+    const k = await EM.envoyerFactureEbay({ id: idE, orderId: OID, confirme: true }, ctx, deps);
+    pannes.delete(`id=eq.${idE}`);
+    dit(k.status === 503 && appels.length === 0 && !base.get(`${A}|${idE}`).ebayMsg, 'I2 lecture KO ⇒ 503, rien envoyé, rien écrit');
+    const r1 = await EM.envoyerFactureEbay({ id: idE, orderId: OID, confirme: true }, ctx, deps);
+    const p = base.get(`${A}|${idE}`);
+    dit(r1.status === 200 && appels.length === 1 && appels[0].appel === 'AddMemberMessageAAQToPartner' && /<RecipientID>acheteur_essai<\/RecipientID>/.test(appels[0].inner) && /<ItemID>110000000001<\/ItemID>/.test(appels[0].inner) && /https:\/\/vrm\.center\/f\//.test(appels[0].inner),
+      'I3 le message part à l’acheteur de CETTE commande (son identifiant eBay, son annonce), avec le lien', appels[0] && appels[0].inner.slice(0, 200));
+    dit(p.ebayMsg && p.ebayMsg.etat === 'envoyee' && p.ebayMsg.ack === 'Success' && p.ebayMsg.correlation === 'corr-1' && p.ebayMsg.horodatage === '2026-11-29T10:00:00.000Z' && p.envoi.via === 'ebay',
+      'I4 la preuve gardée : la réponse de l’API (Ack, Timestamp, CorrelationID)', JSON.stringify(p.ebayMsg));
+    const r2 = await EM.envoyerFactureEbay({ id: idE, orderId: OID, confirme: true }, ctx, deps);
+    dit(r2.status === 409 && r2.body.reason === 'deja' && appels.length === 1, 'I5 une fois par pièce : le second toucher n’appelle pas eBay');
+    // Réponse perdue ⇒ incertain, JAMAIS renvoyé seul.
+    const OID2 = '12-34567-89013'; const idE2 = `email_invoice_ebay${OID2}`;
+    base.set(`${A}|${idE2}`, { type: 'facture_pro', plateforme: 'ebay', reference: OID2, number: 'FA-2026-0096', status: 'emise', contenu: { ...ce, numero: 'FA-2026-0096' }, emiseLe: '2026-11-26T10:00:00.000Z', rev: 'e2' });
+    const deps2 = { ...deps, lireCommandes: async () => [{ orderId: OID2, _compte: 'principal', buyer: { username: 'acheteur_deux' }, lineItems: [{ legacyItemId: '110000000003' }] }] };
+    reponse = { status: 0, ok: false, ack: '', xml: '' };
+    const r3 = await EM.envoyerFactureEbay({ id: idE2, orderId: OID2, confirme: true }, ctx, deps2);
+    const r4 = await EM.envoyerFactureEbay({ id: idE2, orderId: OID2, confirme: true }, ctx, deps2);
+    dit(r3.status === 504 && base.get(`${A}|${idE2}`).ebayMsg.etat === 'incertaine' && r4.status === 409 && r4.body.reason === 'incertain' && appels.length === 2,
+      'I6 réponse d’eBay perdue ⇒ « incertain », jamais renvoyé seul');
+    const r5 = await EM.envoyerFactureEbay({ id: idE, orderId: '99-99999-99999', confirme: true }, ctx, deps);
+    dit(r5.status === 400 && appels.length === 2, 'I7 la pièce d’une commande, l’acheteur d’une AUTRE commande : refusé avant eBay');
+    const ebayJs = fs.readFileSync(path.join(racine, 'api/ebay.js'), 'utf8');
+    dit(/facturemessage:\s*\(ctx\)\s*=>\s*envoyerFactureEbay/.test(ebayJs) && !/purchaseShippingLabel|shipping_label|livraisonGratuite/i.test(fs.readFileSync(path.join(racine, 'api/_lib/facture-ebay-message.js'), 'utf8')),
+      'I8 servi par la route eBay EXISTANTE (aucune fonction api/ de plus) ; aucune étiquette, rien de payant');
+  });
+
+  // ══ J : Leboncoin / Vestiaire — l'acheteur recopié, mémorisé par SON identifiant seulement ═══
+  await essaie('J', async () => {
+    const S = await imp('src/facturePro/sources.js');
+    dit(S.idAcheteurPlateforme('leboncoin', { txId: '323456789', title: 'Paire', account: 'compte-essai' }) === '' && S.idAcheteurPlateforme('vestiaire', { id: 'p1', titre: 'Paire' }) === '' && S.idAcheteurPlateforme('ebay', { buyer: { username: 'acheteur_essai' } }) === 'ebay:acheteur_essai',
+      'J1 l’acheteur n’est mémorisé que par SON identifiant de plateforme (Leboncoin, Vestiaire : aucun aujourd’hui ⇒ rien) ; jamais par titre');
+    const s = S.separerNomAdresse('  Lou Exemple \n2 rue des Essais\n\n69001 Lyon ');
+    dit(s.nom === 'Lou Exemple' && s.adresse === '2 rue des Essais\n69001 Lyon' && S.joindreNomAdresse(s) === 'Lou Exemple\n2 rue des Essais\n69001 Lyon', 'J2 un seul champ : 1re ligne le nom, ensuite l’adresse');
+    const m = S.avecMemoAcheteur(null, 'ebay:acheteur_essai', s);
+    dit(S.memoAcheteur(m, 'ebay:acheteur_essai').nom === 'Lou Exemple' && S.memoAcheteur(m, 'ebay:autre') === null && S.memoAcheteur(S.avecMemoAcheteur(null, 'ebay:x', { nom: 'Sans adresse', adresse: '' }), 'ebay:x') === null,
+      'J3 la mémoire rend l’acheteur de CET identifiant seulement ; un acheteur incomplet n’est pas mémorisé');
+    dit(S.manquantsAcheteurSaisi({ nom: 'Client Leboncoin', adresse: '' }).some((x) => x.champ === 'acheteurAdresse') && S.manquantsAcheteurSaisi(S.separerNomAdresse('')).length === 2,
+      'J4 jamais « Client Leboncoin » sans adresse : pas de facture, les manques dits');
+    const fa = fs.readFileSync(path.join(racine, 'src/FactureAutres.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');   // commentaires retirés
+    dit(!/Client Leboncoin|Client Vestiaire/.test(fa), 'J5 aucun nom d’acheteur par défaut dans l’écran');
+  });
+
   console.log(ko ? `❌ ${ko} rouge(s), ${ok} vert(s)` : `✅ ${ok} contrôles verts`);
   if (!process.argv.includes('--prouve') || ko) process.exit(ko ? 1 : 0);
 
@@ -251,6 +425,19 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: SIRET, adresse: '1 rue
     ['api/_lib/facture-lien.js', 'brouillon servi par un lien', "const estPiece = (d) => !!(d && d.contenu && d.emiseLe && (d.type === 'facture_pro' || d.type === 'avoir_pro'));", 'const estPiece = (d) => !!d;'],
     ['api/_lib/facture-autres.js', 'avoir en doublon (même clé pour deux pièces)', "cle: `av${cleNumeroAutre(plateforme, ref)}`", "cle: 'avlbc'"],
     ['api/_lib/facture-lien.js', 'ouverture pas notée', "  await noterVue(String(ix.o), String(ix.i), maintenant);\n", ''],
+    // (29 nov., lot factures-acheteur-2)
+    ['src/facturePro/registre.js', 'attente de preuve verrouillée à 48 h', "const attend = !!(essai && essai.issue === 'pas-prouvee');", 'const attend = false;'],
+    ['api/_lib/factures-auto.js', 'ventes en attente jamais relues', '...ventesEnAttente(journal, maintenant)', ''],
+    ['src/facturePro/messageConversation.js', 'variable inconnue acceptée', "  if (inconnues.length) return { ok: false, code: 'inconnue', inconnues };\n", ''],
+    ['src/facturePro/messageConversation.js', 'texte refusé remplacé en silence par le défaut', '    if (!v.ok) return { refus: v };', '    if (!v.ok) return { modele: MESSAGES_CONV_DEFAUT[langue], langue, perso: false };'],
+    ['src/facturePro/messageConversation.js', 'capacité inventée (clé absente = ok)', "!Object.prototype.hasOwnProperty.call(table, CAP_FACTURE_CONV)) return 'pas-encore';", "false) return 'pas-encore';"],
+    ['api/_lib/facture-conversation.js', '« posté » sans preuve', "  if (!RE_PREUVE_MESSAGE.test(message)) return", '  if (false) return'],
+    ['api/_lib/facture-conversation.js', 'posté deux fois', '    if (convPostee(d)) {', '    if (false) {'],
+    ['api/_lib/facture-conversation.js', 'lecture KO ⇒ écrit quand même', "    if (d === undefined || cmd === undefined) return", '    if (false) return'],
+    ['api/_lib/facture-conversation.js', 'conversation de la commande pas vérifiée', "      if (cmd.conversation && String(cmd.conversation) !== conversation) return", '      if (false) return'],
+    ['api/_lib/facture-ebay-message.js', 'message eBay à l’acheteur d’une autre commande', 'const o = orders.find((x) => x && String(x.orderId) === orderId && ', 'const o = orders.slice().reverse().find((x) => x && '],
+    ['api/_lib/facture-ebay-message.js', 'message eBay renvoyé', "  if (e && e.etat === 'envoyee') return echec(", "  if (false) return echec("],
+    ['src/facturePro/sources.js', 'acheteur mémorisé par ressemblance (titre)', "else if (plateforme === 'leboncoin') id = txt(b.buyerId != null ? b.buyerId : b.buyer && typeof b.buyer === 'object' ? b.buyer.id : '');", "else if (plateforme === 'leboncoin') id = txt(b.title);"],
   ];
   let rates = 0;
   for (const [fichier, nom, avant, apres] of MUTATIONS) {

@@ -69,7 +69,8 @@ export const ID_AUTO = 'vrm_facture_auto';
 export const journalAutoPublic = (j) => ({
   at: (j && j.at) || null,
   pause: j && j.pause && typeof j.pause === 'object' ? { code: String(j.pause.code || ''), texte: String(j.pause.texte || '') } : null,
-  essais: Object.entries((j && j.essais) || {}).map(([tx, e]) => ({ tx, issue: String((e && e.issue) || ''), raison: String((e && e.raison) || ''), at: (e && e.at) || null }))
+  essais: Object.entries((j && j.essais) || {}).map(([tx, e]) => ({ tx, issue: String((e && e.issue) || ''), raison: String((e && e.raison) || ''), at: (e && e.at) || null,
+    ...(e && e.premier ? { premier: e.premier } : {}), ...(e && e.conv ? { conv: String(e.conv) } : {}) }))
     .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 30),
 });
 export const ID_ENVOIS_JOUR = 'vrm_facture_envois_jour';
@@ -530,7 +531,9 @@ export async function envoyer(owner, corps, res, env = process.env, opts = {}) {
 }
 
 async function etat(owner, res, env = process.env) {
-  const [b, compteur, jour, auto] = await Promise.all([lireBoite(owner), lireLigne('vrm_invoice_counter', owner, 'data'), lireLigne(ID_ENVOIS_JOUR, owner, 'data'), lireLigne(ID_AUTO, owner, 'data')]);
+  const [b, compteur, jour, auto, lues] = await Promise.all([lireBoite(owner), lireLigne('vrm_invoice_counter', owner, 'data'), lireLigne(ID_ENVOIS_JOUR, owner, 'data'), lireLigne(ID_AUTO, owner, 'data'),
+    // (29 nov., lot factures-acheteur-2) Quand la liste des ventes Vinted a-t-elle été relue ? (scalaire, jamais `select=data`)
+    lireListe('id=like.harvest_*_orders_sold&select=at:data->>capturedAt', owner)]);
   if (b === undefined) return repondre(res, 503, { erreur: 'pas-su', message: "Je n'ai pas pu lire ta boîte d'envoi (la base n'a pas répondu)." });
   // Le prochain n° (lu, jamais deviné) : null = pas su.
   const cpt = compteur === undefined ? null : lireCompteur(compteur);
@@ -541,7 +544,9 @@ async function etat(owner, res, env = process.env) {
     vrm: { pret: conf.pret, manque: conf.manque, plafond: PLAFOND_JOUR, aujourdhui: n },
     // (10 nov., lot Q) Le dernier passage de l'envoi automatique (aucun e-mail d'acheteur
     // dedans : n° de transaction, issue, raison). undefined = pas su ⇒ null.
-    auto: auto === undefined ? null : auto ? journalAutoPublic(auto) : { at: null, pause: null, essais: [] } });
+    auto: auto === undefined ? null : auto ? journalAutoPublic(auto) : { at: null, pause: null, essais: [] },
+    // La relecture des ventes Vinted : null = pas su ; { derniere, comptes } (la plus récente de tous les comptes).
+    ventesVinted: lues === undefined ? null : { comptes: lues.length, derniere: lues.map((x) => String((x && x.at) || '')).filter((x) => Number.isFinite(Date.parse(x))).sort().pop() || null } });
 }
 
 export async function routeFacturePro(req, res, { vendeur, corps, acces, cloisonnee }) {
@@ -566,6 +571,12 @@ export async function routeFacturePro(req, res, { vendeur, corps, acces, cloison
     if (action === 'lien-couper') return L.couperLien(owner, corps, res);
     const v = await L.lireVues(owner);
     return v === undefined ? repondre(res, 503, { erreur: 'pas-su', message: "La base n'a pas répondu." }) : repondre(res, 200, { ok: true, vues: v });
+  }
+  // (29 nov., lot factures-acheteur-2) La PREUVE renvoyée par l'extension : le lien est posté dans la conversation de CETTE
+  // vente (api/_lib/facture-conversation.js) — seulement avec l'identifiant du message rendu par la plateforme, une fois.
+  if (action === 'conversation-envoyee') {
+    const C = await import('./facture-conversation.js');
+    return C.conversationEnvoyee(owner, corps, res);
   }
   return repondre(res, 400, { erreur: 'action inconnue' });
 }

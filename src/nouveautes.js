@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (29 nov., lot factures-acheteur-2) docs/passation/2026-11-29-factures-acheteur.md « Suite ».
+  { id: 'factures-acheteur-2', date: '2026-11-29', titre: 'Ton texte de facture, et eBay', phrase: 'Message réglable en 5 langues, lien par message eBay.', tab: 'compta', pour: 'pro', mode: 'tous' },
   // (29 nov., ext. 5.465.0) docs/passation/2026-11-29-favoris-visuel.md : une action par favori, l'offre en %, envoyés aujourd'hui, qui reçoit quoi.
   { id: 'favoris-visuel', date: '2026-11-29', titre: 'Favoris : une liste claire, un bouton', phrase: 'Offre en %, « Envoyés aujourd’hui », et la confirmation dit qui reçoit quoi.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (29 nov., ext. 5.464.0 — Julien : « je veux pouvoir republier sans risque fait ca bien ») docs/passation/2026-11-29-republier-sans-risque.md
