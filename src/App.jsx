@@ -17784,13 +17784,15 @@ function BarreHaut({ champ, poserSlot, ronds = null }) {
 // (23 nov., style-clarte-4 — le design noir encre partout) À l'ordinateur, la barre du haut des écrans ne porte plus le grand champ
 // de recherche (une bande grise au-dessus du titre) : à droite, la loupe ronde (LA recherche de la coque ; ⌘K et « / » inchangés)
 // et la cloche avec son nombre (publié par la cloche de la coque, src/notifsCompte.js) — comme l'en-tête d'Aujourd'hui.
-function RondsBarreHaut({ onChercher }) {
+// (30 nov., coque-ordi-boutons) `sansLoupe` : un écran qui porte SA recherche (ECRANS_AVEC_RECHERCHE — Annonces, Messages…) n'a pas
+// une seconde loupe au-dessus de son champ (un doublon, §7) ; ⌘K et « / » ouvrent toujours la recherche globale.
+function RondsBarreHaut({ onChercher, sansLoupe = false }) {
   const [n, setN] = React.useState(() => notifsNonLues());
   React.useEffect(() => suivreNotifsNonLues((v) => setN(v)), []);
   const nb = Number.isFinite(n) && n > 0 ? n : 0;
   return (
     <div className="vrm-barre-haut-ronds" data-barre-haut-ronds="">
-      <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={18}/>} onClick={onChercher} className="n-tb-rond" attrs={{ 'data-tete-chercher': '', 'data-recherche-zone': '' }}/>
+      {sansLoupe ? null : <Natif.BoutonIcone libelle={tr('menu.chercher')} icone={<Icon name="search" size={18}/>} onClick={onChercher} className="n-tb-rond" attrs={{ 'data-tete-chercher': '', 'data-recherche-zone': '' }}/>}
       <Natif.BoutonIcone libelle={tr('menu.notifications')} icone={<Icon name="bell2" size={18}/>} onClick={ouvrirCentreNotifs} className="n-tb-rond"
         pastille={nb ? <span className="n-tb-rond-n" aria-hidden="true">{nb > 9 ? '9+' : String(nb)}</span> : null} attrs={{ 'data-tete-cloche': String(nb) }}/>
     </div>
@@ -36786,7 +36788,7 @@ function AppCoeur() {
             recherche (touche « / ») et la place des filtres de site de l'écran. */}
         {/* (19 nov.) Un écran natif porte sa recherche dans sa liste : pas de barre du haut d'avant au-dessus de lui. */}
         {/* (20 nov.) Ventes en tableau : sa recherche est dans sa barre d'outils (une seule recherche) ; ⌘K garde le panneau ci-dessous. */}
-        {ordi && !troisVolets && tab !== 'ventes' && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche}/>} poserSlot={setSlotBarre}/>}
+        {ordi && !troisVolets && tab !== 'ventes' && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab)}/>} poserSlot={setSlotBarre}/>}
         {/* (19 nov., intégration) Trois volets (Ventes, Annonces natifs) : pas de barre du haut, mais la recherche (⌘K, « / »,
             « Tout sur le N° ») s'ouvre quand même — son panneau, gardé comme une feuille (banc garde-ecrans P5 à 1512). */}
         {ordi && gsOpen ? <div className="vrm-recherche vrm-recherche-volets" data-recherche-zone="" data-recherche-ouverte="1" style={{ position: 'fixed', top: 12, left: 'calc(var(--n-l-laterale, 240px) + 24px)', right: 24, zIndex: 18500 }}><label className="vrm-barre-recherche" data-barre-recherche=""><Icon name="search" size={18}/>{champRecherche(false)}<BoutonScanRecherche/></label>{panneauRecherche}</div> : null}
