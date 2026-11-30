@@ -339,7 +339,8 @@
 
 /* (30 nov., lot vestiaire-design — Julien : « les annonces Vestiaire Collective qui sont pas très belles ») LES RANGÉES DES
    ANNONCES VESTIAIRE (src/ecrans/Vestiaire.jsx, `AnnoncesVestiaire`). Une carte par annonce : la photo d'abord (entière, sur
-   blanc), le titre et le prix sur la 1re ligne ; la plaque du N°, l'état en étiquette et ce que Vestiaire a lu sur la 2e ;
+   blanc), le titre et le prix sur la 1re ligne ; la plaque du N° et l'état en étiquette sur la 2e ; ce que Vestiaire a lu
+   (favoris, boost, depuis quand, motif) sur une 3e, courte, seulement s'il y a quelque chose à dire ;
    à droite, sous le prix, UN geste au plus. Téléphone : une colonne ; ordinateur : une grille de cartes (2 à 3 colonnes).
    Couleurs : les jetons natifs seulement (vert = en ligne, encre + gras = « à corriger », gris = en attente) ; ni rouge ni
    orange. Banc : scripts/bancs/vestiaire-design.cjs. */
@@ -362,7 +363,7 @@
   box-shadow: inset 0 0 0 1px var(--n-trait); }
 .vrm-vcx-photo > img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
 .vrm-vcx-photo > .vrm-lbc-catalog-photo-empty { width: 100%; height: 100%; display: grid; place-items: center; font: var(--n-t-corps-fort); color: var(--n-encre-2); background: var(--n-carte-2); }
-.vrm-vcx-corps { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vrm-vcx-corps { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .vrm-vcx-titre { display: block; min-width: 0; margin: 0; font: var(--n-t-corps-fort); font-size: 15px; line-height: 20px; color: var(--n-encre);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-vcx-ligne { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -374,7 +375,7 @@
 .vrm-vcx-etat[data-vcx-ton="vert"] { color: var(--n-vert); background: var(--n-vert-fond); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
 .vrm-vcx-etat[data-vcx-ton="geste"] { color: var(--n-ambre); background: var(--n-ambre-fond); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); font-weight: 700; }
 .vrm-vcx-etat[data-vcx-ton="neutre"] { color: var(--n-encre); background: transparent; box-shadow: inset 0 0 0 1px var(--n-bord); }
-.vrm-vcx-meta { min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-vcx-meta { display: block; min-width: 0; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* À droite : le prix (chiffres alignés), et dessous le geste de la rangée — un texte court, 44 px au doigt (marges négatives). */
 .vrm-vcx-droite { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; min-width: 0; }
 .vrm-vcx-prix { font: var(--n-t-corps-fort); font-size: 16px; line-height: 22px; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }

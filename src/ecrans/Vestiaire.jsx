@@ -412,8 +412,8 @@ function AnnoncesVestiaire() {
                   <span className="vrm-vcx-ligne">
                     {num ? <Plaque numero={num}/> : <span className="vrm-vcx-num-attente" data-vcx-num-attente="">{etat === 'retiree' ? tr('vcx.numRetiree') : tr('vcx.numAttente')}</span>}
                     <span className="vrm-vcx-etat" data-vcx-etat={etat} data-vcx-ton={ton} data-vc-moderation={mod || undefined} data-vc-moderation-geste={corriger ? '1' : undefined} title={titreEtat}>{court}</span>
-                    {metaTxt ? <span className="vrm-vcx-meta" data-vcx-meta="" data-vcx-raison={etat === 'refusee' ? 'pas-dit' : undefined} title={metaTxt}>{metaTxt}</span> : null}
                   </span>
+                  {metaTxt ? <span className="vrm-vcx-meta" data-vcx-meta="" data-vcx-raison={etat === 'refusee' ? 'pas-dit' : undefined} title={metaTxt}>{metaTxt}</span> : null}
                 </div>
                 <div className="vrm-vcx-droite">
                   <b className="vrm-vcx-prix" data-vcx-prix="" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={prix === '—' ? tr('vcx.prixPasLu') : (it.prix && it.prix.cle ? 'Prix lu sur Vestiaire' : undefined)}>{prix}</b>
