@@ -45,7 +45,7 @@ export default {
   "ebpub.retrait.debut-pas-su": "N°{n} : date de mise en ligne inconnue.",
   "ebpub.retrait.debut-pas-su.geste": "Retire-la dans Annonces si c'est bien elle.",
   "ebpub.retrait.ebay-apres-vente": "N°{n} : annonce eBay publiée après la vente.",
-  "ebpub.retrait.ebay-apres-vente.geste": "Paire revenue ? Rien n'a été retiré.",
+  "ebpub.retrait.ebay-apres-vente.geste": "Article revenu ? Rien n'a été retiré.",
   "ebpub.retrait.incertain": "N°{n} : eBay n'a pas dit si c'est fait.",
   "ebpub.retrait.incertain.geste": "Regarde sur eBay avant de recommencer.",
   "ebpub.retrait.refus": "N°{n} : eBay a refusé le retrait.",
