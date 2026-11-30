@@ -25,6 +25,7 @@ import { prixTape, minisAuDessus, NOM_SITE, toutEstDit } from './prixPartout.js'
 import { commandeCourante } from './prixAttente.js';
 import { gardePrixRegle } from './gardePrix.js';
 import { tr } from './i18n/index.js';
+import { prixEbayAjuste } from './ebay/automatismes.js';   // (28 nov., lot cote-entonnoir-prix) « +x % sur eBay », proposé ici
 // (24 nov., lot agir-tout) Une BAISSE sur Vinted / Leboncoin / Vestiaire part DEPUIS VRM (la file `cmd_dist_*`, geste `prix`,
 // baisse seulement, le prix vu voyage) quand la porte le permet pour le compte de l'annonce ; sinon la rangée garde le
 // panneau de l'extension (gardé lui aussi). Une hausse ne part jamais par la file : elle ouvre le panneau.
@@ -77,7 +78,7 @@ function phrase(e, s, compteDe) {
   return null;
 }
 
-export default function PrixPartout({ num, sites = [], manques = [], lecture = false, onAppliquer, onFermer, prixDe = null, attentes = null, saitAttendre = true, compteDe = null, onAnnuler = null, dire = null, regles = null, onRegle = null, focusPrix = false }) {
+export default function PrixPartout({ num, sites = [], manques = [], lecture = false, onAppliquer, onFermer, prixDe = null, attentes = null, saitAttendre = true, compteDe = null, onAnnuler = null, dire = null, regles = null, onRegle = null, focusPrix = false, majorationEbay = null }) {
   // (19 nov., fiche directe) Ouvert en touchant LA VALEUR du prix : le champ reçoit le focus après la feuille (qui le prend au montage).
   const champPrixRef = React.useRef(null);
   React.useEffect(() => { if (!focusPrix) return undefined; const t = setTimeout(() => { try { if (champPrixRef.current) champPrixRef.current.focus(); } catch (_) {} }, 120); return () => clearTimeout(t); }, [focusPrix]);
@@ -103,6 +104,13 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
     neufs.forEach((s) => vus.current.add(s.cle));
     setCoches((c) => { const n = new Set(c); neufs.filter((s) => s.site === 'ebay' || enFile(s)).forEach((s) => n.add(s.cle)); return n; });
   }, [sites]);
+  // (28 nov., lot cote-entonnoir-prix) LE PRIX eBAY AJUSTÉ (+x %, SON réglage par compte, eBay › Automatismes) : proposé
+  // (allumé d'office quand le réglage existe), sur la SEULE rangée eBay ; il peut le couper. Les autres sites gardent leur prix.
+  const [ajuste, setAjuste] = React.useState(true);
+  const kEbay = (s) => { let k = 0; try { k = majorationEbay ? Number(majorationEbay(s.compte)) || 0 : 0; } catch (_) { k = 0; } return k > 0 ? k : 0; };
+  const ebayAjustable = sites.filter((s) => s.site === 'ebay' && kEbay(s) > 0);
+  const ajusteEbay = ajuste && ebayAjustable.length ? (s, c) => { const a = prixEbayAjuste(c, kEbay(s)); return a ? a.prix : c; } : null;
+  const cibleDe = (s, p0) => { const c = prixDe ? prixDe(s.site, p0) : p0; return s.site === 'ebay' && ajusteEbay && c != null ? ajusteEbay(s, c) : c; };
   const p = prixTape(prix);
   const minis = minisAuDessus(sites, p);
   const nCoches = sites.filter((s) => coches.has(s.cle)).length;
@@ -111,7 +119,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
     if (p == null || !nCoches || enCours) return;
     // La garde du prix (à la main) : chaque site coché, son prix final contre son prix actuel. Suspect ⇒ rien ne part.
     const suspects = sites.filter((s) => coches.has(s.cle)).map((s) => {
-      const cible = prixDe ? prixDe(s.site, p) : p;
+      const cible = cibleDe(s, p);
       const prixC = cible == null ? NaN : Math.round(cible * 100);
       const g = gardePrixRegle({ prixC, actuelC: s.prix != null ? Math.round(s.prix * 100) : null, plancher: null, mode: 'main', confirmeC: gardeOk.current[s.cle] });
       return g.ok ? null : { cle: s.cle, site: s.site, prixC, actuelC: g.actuelC, garde: g };
@@ -134,7 +142,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
     // eBay : le jeton (la porte) — expiré ou pas relié ⇒ rien ne part, dit sur la rangée.
     const cochesEbay = new Set([...coches].filter((c) => { if (!String(c).startsWith('ebay:')) return false; const s = sites.find((x) => x.cle === c); const v = agirMaintenant('ebay', (s && s.compte) || 'principal', 'x');
       if (!v.ok && (v.raison === 'ebay-expire' || v.raison === 'ebay-jeton')) { surEtat(c, { etat: 'refuse', code: 'porte', raison: texteRaison(v) }); return false; } return true; }));
-    try { r = cochesEbay.size ? await onAppliquer({ coches: cochesEbay, prix: p, gardeConfirme: { ...gardeOk.current }, surEtat }) : { res: {} }; }
+    try { r = cochesEbay.size ? await onAppliquer({ coches: cochesEbay, prix: p, gardeConfirme: { ...gardeOk.current }, surEtat, ajusteEbay }) : { res: {} }; }
     finally { setEnCours(false); }
     if (r) r = { ...r, res: { ...(r.res || {}), ...resFile } };
     // Tout est fait ou en attente : rien à lire, la feuille se ferme et le dit en une ligne.
@@ -183,7 +191,7 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
       );
     }
     const coche = coches.has(s.cle);
-    const cible = p == null ? null : (prixDe ? prixDe(s.site, p) : p);
+    const cible = p == null ? null : cibleDe(s, p);
     const change = coche && cible != null && s.prix != null && Math.round(cible * 100) !== Math.round(s.prix * 100);
     if (ph && ph.annuler && onAnnuler) aAnnuler.push({ s, e });
     // Quelque chose à faire SUR le site (hausse, refus, format pas appris) : la rangée entière l'ouvre (nouvel onglet).
@@ -245,6 +253,14 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
           {lecture ? <Rangee titre="…" attrs={{ 'data-prix-lecture': '' }}/> : null}
         </Groupe>
       )}
+      {ebayAjustable.length ? (() => { const s0 = ebayAjustable[0]; const k = kEbay(s0); const base = p == null ? null : (prixDe ? prixDe('ebay', p) : p); const a = base == null ? null : prixEbayAjuste(base, k);
+        return (
+          <Groupe pied={tr('prixPartout.ebayAjuste.pied')} attrs={{ 'data-prix-ebay-ajuste': ajuste ? '1' : '0', 'data-prix-ebay-pct': String(k) }}>
+            <Rangee titre={tr('prixPartout.ebayAjuste.titre', { pct: k })} sousLignes={2}
+              sousTitre={a ? tr('prixPartout.ebayAjuste.sous', { base: eur(a.base), prix: eur(a.prix) }) : tr('prixPartout.ebayAjuste.sousVide')}
+              interrupteur={{ actif: ajuste, onChange: setAjuste, libelle: tr('prixPartout.ebayAjuste.titre', { pct: k }) }} attrs={{ 'data-prix-ebay-ajuste-rangee': '' }}/>
+          </Groupe>
+        ); })() : null}
       {aAnnuler.map(({ s, e }) => (
         <Bouton key={'a' + e.idCmd} variante="texte" large chargement={annule === e.idCmd} indisponible={enCours && annule !== e.idCmd} raison={tr('prixPartout.envoiEnCours')} onClick={() => annuler(s, e)} attrs={{ 'data-prix-annuler': e.idCmd, 'data-prix-annuler-cle': s.cle }}>
           {tr('prixPartout.annulerSite', { site: NOM_SITE[s.site] })}

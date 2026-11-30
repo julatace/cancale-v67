@@ -4,7 +4,7 @@
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
 import React from 'react';
-import { motsVendeur } from './profilVendeur.js';
+import { motsVendeur, vendCourant } from './profilVendeur.js';
 import {HistoriqueModifications} from './OutilsParcours.jsx';
 import './styles-fiche-paire.css';
 import './styles-annonces-outils.css';
@@ -18,9 +18,11 @@ import { poserSlot } from './ficheLigne.js';
 import LigneDeTemps, { OngletsFiche, useVueFiche } from './paireHistoire/LigneDeTemps.jsx';   // (14 nov., idée 154) « Dans l'ordre »
 // (15 nov., direction D « fiche produit ») la règle de rangement (pure) et sa matière.
 import { articleFiche, RARES } from './ficheProduit.js';
+import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
 import CourbeAnnonce from './natif/CourbeAnnonce.jsx';   // (21 nov., ext. 5.428) la courbe de son annonce
-import { lireTout } from './App.jsx';
+import { lireTout, load as chargerCle, save as ecrireCle } from './App.jsx';
+import BlocFicheSneakers from './sneakers/BlocFiche.jsx';   // (28 nov., lot sneakers-cote) référence fabricant, pointure, étiquettes du N°
 const lireCourbe = (q) => lireTout(q, { strict: true });   // (19 nov.) la vue « VRM natif » de la fiche
 import { Herite, Bouton, Vignette, Rangee, Glyphe, poserIcone, iconePosee } from './natif/index.js';
 // (19 nov.) « Vendu ailleurs » sur la fiche : son bouton d'ouverture est une RANGÉE de la grille des gestes (icône + libellé,
@@ -156,11 +158,12 @@ const dateFd = (t) => { const d = new Date(t); if (!Number.isFinite(d.getTime())
 const ICONE_TUILE = { note: 'pencil', photos: 'camera', certificat: 'doc', prix: 'tag', publier: 'shop', republier: 'sync', dupliquer: 'copy', taille: 'grid', bordereau: 'printer', numero: 'journal' };
 const ATTRS_TUILE = { prix: { 'data-fiche-prix': '' }, publier: { 'data-fiche-publier-ailleurs': '' }, republier: { 'data-fiche-republier': '' }, dupliquer: { 'data-fiche-dupliquer': '' } };
 
-export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null }) {
+export default function FichePaire({ owner = '', p, etat = null, histoNum = null, lecture = false, num, onFermer, onRetour, onBordereau, onPrix, onPrixAchat = null, onDupliquer, onPublierAilleurs, onRepublier = null, onSource, neuve = null, onCopier, Photo, Icon, note = null, plus = null, sites = null, sitesManques = undefined, sitesAutres = null, sitesPasLus = undefined, sitesMontres = null, onPublierSur = null, taille: tailleLue = '', photos = null, edits = null, calculMini = null, achatParNum = null, siVendue = null, relier = null, achatRelie = null, ligne = null, ligneRes = null, onChoisirNum = null, extraTemps = null, outilsIdees = null , forfait = null, coutVente = null, retraits = null, facture = null }) {
   const [vueFiche, setVueFiche] = useVueFiche();
   const slotCtx = React.useCallback((el) => poserSlot('contexte', el), []);
   const slotAct = React.useCallback((el) => poserSlot('actions', el), []);
   const [edition, setEdition] = React.useState(null);     // le fait en cours de saisie sur place ('achat' | 'mini')
+  const [margeIci, setMargeIci] = React.useState(null);    // (29 nov., idees-29) SA marge choisie ici (rangée aussi par `calculMini.setMarge`)
   const numCle = p ? p.num : '';
   React.useEffect(() => { setEdition(null); }, [numCle]);
   React.useEffect(() => { if (Icon && !iconePosee()) poserIcone(Icon); }, [Icon]);
@@ -193,6 +196,21 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     dispo: { neuve, note: !!((plus && plus.note) || note), atelier: !!(plus && plus.atelier), onPrix, onPublierAilleurs, onRepublier, onDupliquer, outilsIdees, onBordereau: ctx === 'colis' ? null : onBordereau, histoNum } }) : null;
   const r = A ? A.p.resume : null;
   const faits = A ? A.faits : [];
+  // (29 nov., idees-29) LA CALCULETTE DU PRIX MINI : seulement quand la ligne « Prix mini » est vide et se tape ici (jamais écrasé),
+  // et que le prix payé est LU (§2.5 — sinon rien n'est proposé). Le toucher passe par la même écriture que sa saisie (`edits.mini`).
+  const calculVue = (() => {
+    const fm = faits.find((f) => f.cle === 'mini'); const fa = faits.find((f) => f.cle === 'achat');
+    if (!fm || !calculMini || !portes.mini || !calculetteVisible({ miniCents: fm.cents, peutPoser: fm.porte === 'mini' })) return null;
+    const m = margeDe(margeIci || calculMini.marge);
+    const res = calculerMini({ achatCents: fa ? fa.cents : null, fraisCents: calculMini.fraisCents, marge: m.cle });
+    if (!res.ok) return null;
+    const libM = (x) => (x.sorte === 'pct' ? tr('i29.mini.pct', { v: x.v }) : tr('i29.mini.eur', { v: x.v }));
+    const libNu = (x) => (x.sorte === 'pct' ? tr('i29.mini.pctNu', { v: x.v }) : tr('i29.mini.eurNu', { v: x.v }));
+    return { cents: res.cents, marge: m.cle, prix: eur(res.cents), libMarge: tr('i29.mini.marge'), libPoser: tr('i29.mini.poser', { prix: eur(res.cents) }),
+      somme: tr(res.fraisConnus && res.fraisCents ? 'i29.mini.somme' : 'i29.mini.sommeSansFrais', { achat: eur(fa.cents), frais: eur(res.fraisCents), marge: libNu(m) }),
+      marges: MARGES.map((x) => ({ cle: x.cle, lib: libM(x), choisi: x.cle === m.cle })),
+      onMarge: (cle) => { setMargeIci(cle); if (calculMini.setMarge) calculMini.setMarge(cle); }, onPoser: () => portes.mini(fm, texteAPoser(res.cents)) };
+  })();
   // (15 nov., rouges-connus) La paire lue sans titre prend celui de la LIGNE touchée (la même annonce, par identité).
   const titre = A ? (A.titre || (A.p.etat === 'rien' ? 'N° jamais servi' : (depuis && depuis.titre) || 'Sans titre')) : ((depuis && depuis.titre) || tr('fiche.sansTitre'));
   const I = (n, s = 18) => (Icon ? <Icon name={n} size={s}/> : null);
@@ -307,7 +325,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
     logo: (site) => (['vinted', 'ebay', 'leboncoin', 'vestiaire'].includes(site) ? <MarquePlateforme site={site} taille={site === 'ebay' ? 11 : 18}/> : I('tag', 20)) };
   return (
     <Fiche article={A} numero={String(nomFiche)} sans={!p && depuis ? depuis : null} titreBarre={nomFiche ? `N° ${nomFiche}` : tr('fiche.heros')} libelleRetour={ctxHeros} onRetour={onRetour || onFermer}
-      contexteBarre={ctx} publierSur={p && onPublierSur ? (site) => onPublierSur(p.num, site) : null} textes={T} rendre={rendre} portes={portes} edition={edition} setEdition={setEdition} plein={plein} proposition={proposition} ligneAction={ligneAction}
+      contexteBarre={ctx} publierSur={p && onPublierSur ? (site) => onPublierSur(p.num, site) : null} textes={T} rendre={rendre} portes={portes} edition={edition} setEdition={setEdition} calculMini={calculVue} plein={plein} proposition={proposition} ligneAction={ligneAction}
       gestes={gestes} rares={rares} histoire={p ? { lignes: lignesHist } : null} achatRelie={achatRelie}
       sansNumero={!p && depuis ? (ligneRes && ligneRes.etat === 'lot' ? tr('fiche.lotN', { n: String(ligneRes.nums.length) }) : tr('fiche.sansNum')) : ''}
       suiteEtat={<>{neuve ? <span data-fiche-neuve="">Photos à prendre</span> : null}{p && p.ancienNumero ? <span>Ancien numéro (d’avant la remise à zéro)</span> : null}</>}
@@ -318,6 +336,8 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
           : !p && !depuis ? <Herite attrs={{ 'data-fiche-vide': '' }}>{lecture ? `Je lis l’histoire de ${motsVendeur().ce}…` : `Le N°${num} n’est pas un numéro.`}</Herite> : null,
         noteLue: p && plus && plus.noteLue ? plus.noteLue : null,
         sansPaire,
+        // (29 nov., lot factures-acheteur) « Envoyer la facture à l'acheteur » de CETTE vente (compte Pro seulement).
+        facture: ctx === 'vente' ? facture : null,
         questions: p && plus && plus.questions ? plus.questions : null,
         // Les places de la LIGNE (`poserSlot`, src/DansFiche.jsx) : son contexte (le Stock : où est la paire ; l'annonce : son état,
         // ses seuils ; la vente : son récapitulatif) et ses gestes — SUR la fiche, toujours montés (la ligne y pose ses éléments).
@@ -327,6 +347,10 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         vendueAilleurs: p && plus && plus.gestes ? (React.isValidElement(plus.gestes) ? React.cloneElement(plus.gestes, { Bouton: BoutonRangeeGeste }) : plus.gestes) : null,
         toutVoir,
         // (21 nov., ext. 5.428, choix 58) son annonce Vinted EN LIGNE (identité : l'id de l'annonce), une lecture projetée.
+        // (28 nov., lot sneakers-cote) « Modèle » : la référence (proposée depuis le titre, posée par SON toucher), la pointure,
+        // les étiquettes. Jamais une identité (§5) ; pas de cote ici (§3 : la fiche montre une annonce en ligne).
+        // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
+        modele: vendCourant() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
         courbe: (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
         lecture: p && lecture ? <Herite nu attrs={{ 'data-fiche-lecture': '' }}>Lecture en cours…</Herite> : null,
       }}/>

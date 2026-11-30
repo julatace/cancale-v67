@@ -115,7 +115,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(/const \[reprise0\]=useState\(\(\)=>\{ try\{ [^\n]*return ecranAOuvrir\(\{ carte:carteReprise\(\), locale:st\?repriseLocale\(st,owner\):null, ongletsOk:ONGLETS_LIENS, search:search0 \}\)/.test(app) && /const \[search0\]=useState\(\(\)=>\{ try\{ return window\.location\.search/.test(app), 'l’écran de départ vient de la reprise (appareil + compte, liste blanche, adresse)');
     // (11 nov., lot DJ3) La reprise sur l'ancien onglet Colis rouvre sa moitié (placeDesColis) ; sans reprise, toujours Ma journée.
     // (24 nov., main-vert) Un lien simple (`?tab=…`, ongletLienSimple) passe AVANT ; sans lien ni reprise : Ma journée.
-    dit(/useState\(\(\)=>\{ (?:\{ const t=ongletLienSimple\(search0\); if\(t\) return t; \} )?if\(!reprise0\) return 'journee'; const pl=placeDesColis\(/.test(app), 'sans reprise : Ma journée');
+    // (30 nov., bugs-iphone) + un ancien lien de Colis (`ongletColisLien`, la règle de placeDesColis) pris au premier rendu.
+    dit(/useState\(\(\)=>\{ (?:\{ const t=ongletLienSimple\(search0\); if\(t\) return t; (?:const pc=ongletColisLien\(search0\); if\(pc\)\{ if\(pc\.onglet==='retirer'\) demanderRetirer\(\); return pc\.tab; \} )?\} )?if\(!reprise0\) return 'journee'; const pl=placeDesColis\(/.test(app), 'sans reprise : Ma journée');
     dit(/garderReprise\(stockageParcours\(\),[^)]*\{ tab, sub:platSub, colis:ongletColis \}, ONGLETS_LIENS\);[\s\S]{0,200}?\},\[tab,platSub,ongletColis\]\)/.test(app), 'la reprise est rangée à chaque changement d’écran, de section, d’onglet de Colis');
     dit(/const TABS_OK=ONGLETS_LIENS;/.test(app), 'les liens ?tab= et la reprise partagent la même liste blanche');
     const vue = (app.match(/function useVueSession[\s\S]*?\n\}/) || [''])[0];

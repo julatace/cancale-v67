@@ -17,6 +17,7 @@ export default {
   "tampons.statut.type": "Ajuste propio",
   "tampons.statut.auto": "Lugar de VRM",
   "tampons.vignette.aria": "{nom}, {support}: ajustar los sellos",
+  "tampons.vignette.suite": ", {support}: ajustar los sellos",
   "tampons.dessin": "Dibujando…",
   "tampons.ko": "Vista previa no disponible",
   "tampons.contenu": "Lo que dice el sello",

@@ -33,10 +33,10 @@
 //                                              objet, regroupé (_lib/push-capte.js)
 //   POST { action:'distance', id }          → (22 nov., ext. 5.436) un geste commandé À DISTANCE a son issue : la route
 //                                              RELIT `cmd_dist_{id}` de CE vendeur, une notification par issue (_lib/distance-notif.js)
-//   POST { action:'serveur', evenements }    → (28 nov., ext. 5.457, « Mode ordinateur allumé ») la veille de l'extension a vu
+//   POST { action:'serveur', evenements }    → (28 nov., ext. 5.468, « Mode ordinateur allumé ») la veille de l'extension a vu
 //                                              un message ou une offre NEUFS (identités) ou un compte déconnecté : relus ici,
 //                                              le TEXTE du message et le compte dits, une fois par objet (_lib/push-serveur.js)
-//   POST { action:'tour', quoi, appareil, compte } → (28 nov., ext. 5.457) le TOUR d'écriture des profils d'un ordinateur
+//   POST { action:'tour', quoi, appareil, compte } → (28 nov., ext. 5.468) le TOUR d'écriture des profils d'un ordinateur
 //                                              allumé : un seul compte agit à la fois (_lib/tour-ecriture.js)
 //   POST { action:'retraits' }               → (21 nov., ext. 5.426) un retrait « vendue ⇒ retirée partout » pas fait
 //                                              depuis 30 min : la route RELIT `vrm_retraits_partout` (_lib/retraits-retard-notif.js)
@@ -57,6 +57,7 @@ import { notifierComptesBloques } from './_lib/compte-bloque-notif.js';
 import { notifierAvisBas } from './_lib/avis-negatif.js';
 import { notifierVerificationVinted } from './_lib/verification-vinted.js';
 import { notifierAlertesDuVendeur } from './_lib/veille-chiffres.js';
+import { notifierEssouffleesDuVendeur } from './_lib/essoufflement-notif.js';   // (28 nov.) « N annonces s'essoufflent »
 import { notifierPrixAchat } from './_lib/prix-achat-demande.js';
 import { notifierCapte } from './_lib/push-capte.js';
 import { notifierRetraitsEnRetard } from './_lib/retraits-retard-notif.js';
@@ -192,6 +193,13 @@ async function traiter(req, res) {
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.n ? { n: r.n } : {}), ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }
+    // (28 nov.) « 3 ANNONCES S'ESSOUFFLENT » : l'écran « À republier » donne le NOMBRE seul ; éteinte par défaut
+    // (`push_prefs.essouffle`), une par jour au plus — tout est décidé ici (api/_lib/essoufflement-notif.js).
+    if (body.action === 'essouffle') {
+      const r = await notifierEssouffleesDuVendeur(body);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
     // (11 nov., saisie rapide) « Vendu 80 € · N°124 : combien tu l'avais payée ? »
     if (body.action === 'distance') {
       const r = await notifierDistance(body.id);
@@ -215,13 +223,13 @@ async function traiter(req, res) {
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}), ...(r.calme ? { calme: true } : {}) } : { erreur: r.raison });
       return;
     }
-    // (28 nov., ext. 5.457, `serveur`) « Mode ordinateur allumé » : le message (son texte), l'offre, le compte déconnecté.
+    // (28 nov., ext. 5.468, `serveur`) « Mode ordinateur allumé » : le message (son texte), l'offre, le compte déconnecté.
     if (body.action === 'serveur') {
       const r = await notifierServeur(body);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}) } : { erreur: r.raison });
       return;
     }
-    // (28 nov., ext. 5.457) Le tour d'écriture : un seul profil (un seul compte) écrit à la fois.
+    // (28 nov., ext. 5.468) Le tour d'écriture : un seul profil (un seul compte) écrit à la fois.
     if (body.action === 'tour') {
       const r = await routeTour(body);
       res.status(r.status).json(r.status === 200 ? { ok: r.ok === true, ...(r.occupe ? { occupe: true, par: r.par, compte: r.compte } : {}), jusqua: r.jusqua || 0 } : { erreur: r.raison });

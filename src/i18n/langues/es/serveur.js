@@ -1,4 +1,4 @@
-// es · «Ordenador servidor»: el modo ordenador encendido (28 nov., ext. 5.457)
+// es · «Ordenador servidor»: el modo ordenador encendido (28 nov., ext. 5.468)
 export default {
   "nav.serveur": "Ordenador servidor",
   "srv.titre": "Ordenador servidor",

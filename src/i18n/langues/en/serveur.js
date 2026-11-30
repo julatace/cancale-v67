@@ -1,4 +1,4 @@
-// en · "Server computer": the always-on computer mode (28 Nov, ext. 5.457)
+// en · "Server computer": the always-on computer mode (28 Nov, ext. 5.468)
 export default {
   "nav.serveur": "Server computer",
   "srv.titre": "Server computer",

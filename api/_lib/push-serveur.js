@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « MODE ORDINATEUR ALLUMÉ » : LE MESSAGE, L'OFFRE, LE COMPTE DÉCONNECTÉ (28 nov., ext. 5.457.0, `serveur`)
+//  « MODE ORDINATEUR ALLUMÉ » : LE MESSAGE, L'OFFRE, LE COMPTE DÉCONNECTÉ (28 nov., ext. 5.468.0, `serveur`)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien (28 nov.) : « je veux une notification dès qu'il y a vraiment un nouveau message, avec la vraie question de la
 // personne et le nom du compte Vinted si j'en ai plusieurs. » — sa décision remplace, pour CE chemin, la règle du 21 nov.

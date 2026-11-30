@@ -101,6 +101,7 @@ const COUPLES = {
   'src/aRetirerAilleurs.js|www.leboncoin.fr': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
   'src/aRetirerAilleurs.js|www.ebay.fr': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
   'src/aRetirerAilleurs.js|fr.vestiairecollective.com': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
+  'src/achatsAVerifier.js|www.vinted.fr': ['lien', LIEN + ' — « Signaler un problème » : la conversation Vinted de CET achat, ouverte dehors (29 nov., achats-plus)'],
   'src/aRetirerAilleurs.js|www.vinted.fr': ['lien', LIEN + ' — « retirer » l’annonce sur le site'],
   'src/accompagnement.js|www.vinted.fr': ['lien', LIEN + ' — « Créer sur Vinted » (brouillons), ouvert dehors'],
   'src/alertesSeuils.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — la source officielle d’un seuil'],
@@ -246,6 +247,8 @@ const COUPLES = {
   'src/histoireArticle.js|www.ebay.fr': ['lien', LIEN + ' — l’annonce eBay, dans l’historique d’un article'],
   'src/litiges.js|www.ebay.fr': ['lien', LIEN + ' — « Répondre sur eBay » d’un retour'],
   'src/litiges.js|www.vinted.fr': ['lien', LIEN + ' — la conversation ou la transaction du litige'],
+  'src/retoursParCompte.js|www.ebay.fr': ['lien', LIEN + ' — le retour eBay d’un cas (Statistiques, retours et litiges par compte)'],
+  'src/retoursParCompte.js|www.vinted.fr': ['lien', LIEN + ' — la conversation ou la transaction d’un cas (Statistiques, retours et litiges par compte)'],
   'src/prixPartout.js|www.vinted.fr': ['lien', LIEN + ' — « À faire sur le site » de Changer le prix'],
   'src/prixPartout.js|www.ebay.fr': ['lien', LIEN + ' — l’annonce eBay de Changer le prix'],
   'src/ecrans/FilsTous.jsx|www.ebay.fr': ['lien', LIEN + ' — « Voir sur eBay » d’un message eBay sans réponse possible dans VRM (sur SON clic)'],
@@ -307,6 +310,7 @@ const COUPLES = {
   // (13 nov., lot 89) Colissimo / La Poste (« Suivi v2 ») et UPS (« Tracking »), lus par le serveur avec la clé de l'installation.
   'api/_lib/transporteurs-lecture.js|lgonxzrzjcqthjtbdpzo.supabase.co': ['politique', 'base'],
   'api/_lib/transporteurs-lecture.js|vrm.center': ['vrm', 'le User-Agent honnête de VRM'],
+  'src/facturePro/messageConversation.js|vrm.center': ['vrm', 'VRM lui-même (le lien d’exemple de l’aperçu du message de facture, jamais appelé — 29 nov., factures-acheteur-2)'],
 };
 // (24 oct.) Ce que la politique doit dire même si l'hôte n'est pas écrit dans
 // ces fichiers : Mondial Relay est AUSSI lu depuis le navigateur, par

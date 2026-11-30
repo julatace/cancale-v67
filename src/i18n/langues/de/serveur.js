@@ -1,4 +1,4 @@
-// de · „Server-Computer“: der Dauerbetrieb-Modus (28. Nov., Ext. 5.457)
+// de · „Server-Computer“: der Dauerbetrieb-Modus (28. Nov., Ext. 5.468)
 export default {
   "nav.serveur": "Server-Computer",
   "srv.titre": "Server-Computer",

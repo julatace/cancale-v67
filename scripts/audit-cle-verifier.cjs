@@ -40,12 +40,23 @@ const EXEMPTS = {
   _vcMem: 'copie en mémoire des clés Vestiaire : chaque changement passe par `signalerVc` ⇒ versionMemoire',
   TXN_ETATS: 'états des transactions : remplis par `noterEtatsTxn` ⇒ versionMemoire',
   _departsCarte: 'lu par `departsCarte()` : `vcLoc0.departs` est cette même carte',
+  // (28 nov., ebay-livraison) Atteints par `numLigneEbay` (App.jsx, le N° d'une commande eBay par son SKU) : des noms du MODULE
+  // App.jsx, hors de portée de Comptabilite.jsx (les poser dans la clé fait tomber l'écran : audit-variables). Les N° eBay
+  // changent avec `ebayCmd` et la numérotation, déjà dans la clé.
+  PANNE_NUMEROS: 'table constante d\'App.jsx (les dates de la panne de `main`, jamais modifiée)',
+  _fichesEbayMemo: 'mémoire interne de `numLigneEbay` (App.jsx), hors de portée de l\'écran ; `ebayCmd` est dans la clé',
+  _depuisEbay: 'mémoire interne de `numLigneEbay` (App.jsx), hors de portée de l\'écran ; `ebayCmd` est dans la clé',
 };
 // Ce que la clé porte en plus des noms (vérifié présent).
 // Les fichiers IMPORTÉS que le calcul atteint : un état de module (`let`, table vide remplie en place, `new …`)
 // n'y est admis qu'ici, avec sa raison (sinon il serait lu figé). Clé : « fichier:nom ».
 const MODULES_ADMIS = {
   'liensColis.js:memo': 'mémoire d\'UN calcul synchrone, vidée à la microtâche suivante',
+  // (30 nov., S5) La mémoire du stockage de l'appareil (src/memoireLocale.js).
+  'memoireLocale.js:_memo': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
+  'memoireLocale.js:_ls': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
+  'memoireLocale.js:_garde': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
+  'memoireLocale.js:_get': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
   'transporteursVisuels.js:_emailsParSuivi': 'WeakMap rangée par la liste elle-même (une autre liste = une autre entrée)',
   'departVente.js:_partis': 'publiée par `publierDepartsVinted`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
   '../api/_lib/limite-envoi.js:_fmt': 'formateur de date créé une fois',

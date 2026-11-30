@@ -1,5 +1,5 @@
 // ═════════════════════════════════════════════════════════════════════════════
-//  « MODE ORDINATEUR ALLUMÉ » — L'ORDINATEUR QUI RESTE ALLUMÉ COMME UN SERVEUR (28 nov., ext. 5.457.0, capacité `serveur`)
+//  « MODE ORDINATEUR ALLUMÉ » — L'ORDINATEUR QUI RESTE ALLUMÉ COMME UN SERVEUR (28 nov., ext. 5.468.0, capacité `serveur`)
 // ═════════════════════════════════════════════════════════════════════════════
 // Julien (28 nov.) : « Je vais laisser un ordinateur allumé toute la journée, comme un serveur. […] Aujourd'hui je ne
 // suis prévenu d'un message que 15 minutes après, quand l'e-mail arrive. Je veux que l'extension rafraîchisse Vinted

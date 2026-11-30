@@ -1,0 +1,38 @@
+/* (29 nov., lot en-attente) Le dossier « En attente de publication » — jetons natifs seulement (src/natif/jetons.css).
+   (29 nov., en-attente-design, Julien : « l'affichage est moche et c'est pas clair ») La fiche commence par la paire
+   (photo, N° à écrire, titre, LE prochain geste), les explications sont sous « Pourquoi ? », les champs sont en ligne. */
+.ea-apercu { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; display: block; }
+.ea-texte { margin: 0 16px 16px; padding: 12px; white-space: pre-wrap; font: var(--n-t-second); background: var(--n-carte-2); border-radius: 8px; color: var(--n-encre); user-select: text; -webkit-user-select: text; }
+.ea-raison { margin: 0 16px 16px; font: var(--n-t-second-fort); color: var(--n-ambre); }
+
+/* Une question « À confirmer » par bloc : une vraie séparation entre deux questions ; la question dit QUOI en premier. */
+.ea-conf + .ea-conf { border-top: 2px solid var(--n-bord); }
+/* Une annonce pas reprise (sans N°) : dite, mais en retrait. */
+.ea-ecartee { opacity: .72; }
+
+/* L'en-tête de la fiche : la photo à gauche, le N° (à écrire sur le carton) en grand, le titre, le prochain geste. */
+.ea-tete { grid-template-columns: 104px minmax(0, 1fr); margin-top: 4px; }
+.ea-tete .n-article-photo { width: 104px; height: 104px; }
+.ea-tete .n-plaque { font-size: 22px; padding: 4px 12px; border-radius: 10px; }
+.ea-tete .n-plaque .n-plaque-numero, .ea-tete .n-plaque .n-plaque-prefixe { font-size: inherit; }
+
+/* Les champs en ligne (libellé à gauche, saisie à droite), comme Réglages : plus de case grise sous chaque libellé. */
+.ea-champs .n-champ { flex-direction: row; align-items: center; gap: 12px; margin: 0; padding: 0 var(--n-marge); min-height: var(--n-cible); }
+.ea-champs .n-champ + .n-champ { border-top: 1px solid var(--n-trait); }
+.ea-champs .n-champ-libelle { flex: 0 0 auto; min-width: 96px; font: var(--n-t-corps); color: var(--n-encre); }
+.ea-champs .n-champ-ligne { flex: 1 1 auto; min-width: 0; padding: 0; background: transparent; box-shadow: none; }
+.ea-champs .n-champ-saisie { text-align: right; }
+
+/* La sortie (« Pas encore posté », « Retirer ») : sur une ligne, sous les cartes. */
+.ea-bas { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px var(--n-marge) 0; }
+
+/* « Pourquoi ? » posé DANS la carte, sous ses rangées : sa cible de 44 suffit, pas de marge en plus. */
+.n-groupe-carte > .n-pourquoi { padding-bottom: 0; }
+.n-groupe-carte > .n-pourquoi[open] { padding-bottom: 10px; }
+/* « Supprimer sur Vinted » sous le texte de l'annonce en double, aligné à gauche avec lui. */
+[data-ea-double] .n-rangee-pied { justify-content: flex-start; }
+/* Ce qu'un geste de la fiche vient de faire : dit juste au-dessus du bouton du bas (jamais caché derrière lui). */
+.ea-dit { margin: 0 0 8px; font: var(--n-t-second-fort); color: var(--n-encre); text-align: center; }
+/* À l'ordinateur : « Publier avec l'extension » à droite de son site, sur une seule ligne. */
+.ea-ext .n-rangee-fin { flex: 0 0 auto; }
+.ea-champs .n-champ-saisie::placeholder { color: var(--n-encre-2); }

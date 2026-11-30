@@ -40,7 +40,8 @@ async function juger(srcRegle, app, bavard = true) {
   const sans = app.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   if (bavard) {
     dit(/const vintedMsgVivant=liveStats&&Array\.isArray\(liveStats\.unreadConvs\) \? msgNonLus : null;/.test(sans) && /pastilleMessages\(\{ groupes: pubRegler\.groupes, vintedVivant: vintedMsgVivant \}\)/.test(sans)
-      && /badgesNav=\{[^}]*\bmessages: pastilleMsg \|\| msgNonLus>0/.test(sans), 'la coque branche la pastille sur le compte VIVANT (`msgNonLus`, retirées écartées)');
+      // (29 nov., achats-plus) UN nombre pour Messages partout : `nMessagesPastille` (= `pastilleMsg`, sinon `msgNonLus`).
+      && (/badgesNav=\{[^}]*\bmessages: pastilleMsg \|\| msgNonLus>0/.test(sans) || (/const nMessagesPastille=typeof pastilleMsg==='number' \? pastilleMsg : \(msgNonLus>0 \? msgNonLus : 0\);/.test(sans) && /badgesNav=\{[^}]*\bmessages: nMessagesPastille \|\| false/.test(sans))), 'la coque branche la pastille sur le compte VIVANT (`msgNonLus`, retirées écartées)');
     dit(/groupesJ\.push\(\{ id: 'messages', ebay: /.test(sans), 'Aujourd’hui publie la part eBay avec la rangée « messages »');
     dit(/const msgNonLus=useMemo\([\s\S]{0,300}conversationRetiree\(ret,/.test(sans), '`msgNonLus` écarte les conversations retirées');
   }

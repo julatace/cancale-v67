@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — « MODE ORDINATEUR ALLUMÉ », LE CÔTÉ SERVEUR (28 nov., ext. 5.457.0, `serveur`)
+//  AUDIT — « MODE ORDINATEUR ALLUMÉ », LE CÔTÉ SERVEUR (28 nov., ext. 5.468.0, `serveur`)
 // ════════════════════════════════════════════════════════════════════════════
 // EXÉCUTE la vraie route `api/push.js` (actions `serveur` et `tour`) et la vraie route des e-mails `api/email-inbound.js`
 // sur une fausse base à état (forme app_data owner/id/data, projections, comparer-et-échanger sur `rev`) — §4.10.

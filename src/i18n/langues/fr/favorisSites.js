@@ -56,4 +56,6 @@ export default {
   "fav.bilan.r.fil_non_relu": "conversation pas relue chez Vinted",
   "fav.bilan.r.offre_prix_inconnu": "prix introuvable",
   "fav.bilan.r.autre": "autre refus",
+  "aimesVc.ecrire": "Leur écrire dans l’extension",
+  "aimesVc.ecrireNote": "Un message (et une offre si tu veux) à chaque personne qui a aimé, depuis l’onglet Vestiaire : tu choisis, tu confirmes, une à la fois.",
 };

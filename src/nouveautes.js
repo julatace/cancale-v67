@@ -30,8 +30,103 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (28 nov., ext. 5.457, « Mode ordinateur allumé ») docs/passation/2026-11-28-ordinateur-serveur.md
-  { id: 'ordinateur-serveur', date: '2026-11-28', titre: 'Ordinateur allumé : chaque message, tout de suite', phrase: 'Sa vraie question et le compte, en quelques minutes.', tab: 'serveur', pour: 'tous', mode: 'tous' },
+  // (28-30 nov., ext. 5.468.0 `serveur`, « Mode ordinateur allumé ») docs/passation/2026-11-28-ordinateur-serveur.md
+  { id: 'ordinateur-serveur', date: '2026-11-30', titre: 'Ordinateur allumé : chaque message, tout de suite', phrase: 'Sa vraie question et le compte, en quelques minutes.', tab: 'serveur', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
+  { id: 'vc-accepter-offre', date: '2026-11-30', titre: 'Vestiaire : accepter une offre d’un toucher', phrase: 'L’extension touche « Accepter » sur Vestiaire et le vérifie.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot emails-design) docs/passation/2026-11-30-emails-design.md : E-mails et « Depuis ta dernière visite » refaits.
+  { id: 'emails-design', date: '2026-11-30', titre: 'E-mails plus nets, logos des sites', phrase: 'Comptes à relier sur une ligne, nouveautés plus sobres.', tab: 'emails', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.466.0 `lbcaccepteroffre` — Julien : « fait pareil pour leboncoin ») docs/passation/2026-11-30-lbc-accepter-offre.md
+  { id: 'lbc-accepter-offre', date: '2026-11-30', titre: 'Accepter une offre Leboncoin depuis VRM', phrase: 'Un toucher : l’extension accepte sur Leboncoin et le vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (29 nov., lot factures-acheteur-2) docs/passation/2026-11-29-factures-acheteur.md « Suite ».
+  { id: 'factures-acheteur-2', date: '2026-11-29', titre: 'Ton texte de facture, et eBay', phrase: 'Message réglable en 5 langues, lien par message eBay.', tab: 'compta', pour: 'pro', mode: 'tous' },
+  // (29 nov., ext. 5.465.0) docs/passation/2026-11-29-favoris-visuel.md : une action par favori, l'offre en %, envoyés aujourd'hui, qui reçoit quoi.
+  { id: 'favoris-visuel', date: '2026-11-29', titre: 'Favoris : une liste claire, un bouton', phrase: 'Offre en %, « Envoyés aujourd’hui », et la confirmation dit qui reçoit quoi.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (29 nov., ext. 5.464.0 — Julien : « je veux pouvoir republier sans risque fait ca bien ») docs/passation/2026-11-29-republier-sans-risque.md
+  { id: 'republier-sans-risque', date: '2026-11-29', titre: 'Republier : interrompue, elle se reprend', phrase: 'Extension 5.464.0 : rien perdu, rien en double.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (29 nov., ext. 5.463.0 `accepteroffre`) docs/passation/2026-11-29-messages-accepter-offre.md : Accepter depuis les messages, l'extension touche « Accepter » de Vinted et le vérifie.
+  { id: 'messages-accepter-offre', date: '2026-11-29', titre: 'Accepter une offre depuis les messages', phrase: 'Un toucher : l’extension accepte sur Vinted et le vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'factures-acheteur', date: '2026-11-29', titre: 'Envoyer la facture à côté de la vente', phrase: 'E-mail à l’acheteur prouvé, ou lien dans la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
+  // (29 nov., en-attente-design, Julien : « l'affichage est moche et c'est pas clair ») docs/passation/2026-11-29-en-attente.md « Design 2 ».
+  { id: 'en-attente-design', date: '2026-11-29', titre: 'En attente : plus clair, d’un coup d’œil', phrase: 'Photo, N°, état par site et le prochain geste en évidence.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (29 nov., finitions-29) docs/passation/2026-11-29-finitions.md : « Préparer sur eBay » ouvre le formulaire ; ventes d'autres sites ouvrent leur fiche.
+  { id: 'finitions-29', date: '2026-11-29', titre: 'Chaque vente s’ouvre, eBay se prépare', phrase: 'Toucher une vente eBay, Leboncoin ou Vestiaire ouvre sa fiche.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (29 nov., en-attente-3) Compte Vinted bloqué : reprendre ses annonces (N° inchangé, photos d'origine), annonces en double.
+  { id: 'en-attente-reprise', date: '2026-11-29', titre: 'Compte bloqué : reprendre ses annonces', phrase: 'Même N°, mêmes photos : tu choisis où les republier.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (29 nov., vitesse-3) docs/passation/2026-11-29-vitesse-3.md : les `:has()` non-sujet en drapeaux (un écran ne se restyle plus en entier).
+  { id: 'vitesse-3', date: '2026-11-29', titre: 'Cocher et taper plus vite', phrase: 'Achats, Ventes et Annonces répondent sans attendre à chaque geste.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., ext. 5.459.3) background.js : « Envoyer » lève un « Tout arrêter » posé avant ; touché pendant ⇒ la file s'arrête.
+  { id: 'favoris-sans-reprendre', date: '2026-11-29', titre: 'Favoris : « Envoyer » part, sans « Reprendre »', phrase: 'Ton envoi n’attend plus un ancien « Tout arrêter ».', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (29 nov., idees-29) docs/passation/2026-11-29-idees.md — calculette du prix mini, Stock par taille, « sans photo » dans Compléter.
+  { id: 'prix-mini-calculette', date: '2026-11-29', titre: 'Prix mini : ton coût plus ta marge', phrase: 'Sur la fiche : payé, frais, ta marge ; un toucher le pose.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'stock-par-taille', date: '2026-11-29', titre: 'Stock par taille', phrase: 'Articles : une puce par taille, son nombre ; un toucher filtre.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  { id: 'completer-photo', date: '2026-11-29', titre: 'À compléter : aussi les photos', phrase: 'N°, prix d’achat, photo manquants, remplis à la suite.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus C) Livré : 48 h pour signaler un problème, la date en tête d'Achats.
+  { id: 'achats-a-verifier', date: '2026-11-29', titre: 'Achats à vérifier avant la date limite', phrase: 'Livré : la date limite pour signaler un problème, et le lien.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus D) Un PDF par mois : un reçu par achat, le manque nommé.
+  { id: 'justificatifs-mois', date: '2026-11-29', titre: 'Justificatifs d’achat du mois en PDF', phrase: 'Argent, Pour mon comptable : un reçu par achat, le manque nommé.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (29 nov., en-attente-2) En attente : où le publier, l'état sur chaque site, Vestiaire et le brouillon eBay.
+  { id: 'en-attente-sites', date: '2026-11-29', titre: 'En attente : Vestiaire, eBay et chaque site', phrase: 'Choisis où publier ; l’article dit son état sur chaque site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (29 nov., affiliation-29b, décisions de Julien) docs/passation/2026-11-29-affiliation.md
+  { id: 'parrainage-virement-50', date: '2026-11-29', titre: 'Parrainage : virement dès 50 €', phrase: 'Ce qui est crédité ou versé reste à toi ; sans abonnement, virement.', tab: 'parrainage', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-suivi) Achats : transporteur, n° de suivi, point et code de chaque achat, par identité ; colis à retirer plus lisibles.
+  { id: 'achats-transporteur-point', date: '2026-11-29', titre: 'Achats : transporteur, suivi et point', phrase: 'Chaque achat dit son transporteur, son suivi, son point et son code.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., en-attente) Le dossier « En attente de publication » : N° réservé, photos, « J'ai posté », reconnaissance.
+  { id: 'en-attente', date: '2026-11-29', titre: 'Articles en attente de publication', phrase: 'Crée l’article, poste depuis ton téléphone : VRM le reconnaît.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus) Le scan d'un colis Colissimo : DataMatrix et n° du bordereau enfin lus (docs/passation/2026-11-29-achats-plus.md).
+  { id: 'scan-colissimo', date: '2026-11-29', titre: 'Le scan reconnaît les colis Colissimo', phrase: 'Code 2D de l’étiquette et n° du bordereau lus, par identité.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (29 nov., achats-plus) Une pastille par endroit : Messages = l'écran ; la cloche ne recompte ni offres, ni colis.
+  { id: 'pastilles-sans-double', date: '2026-11-29', titre: 'Messages et cloche ne comptent plus deux fois', phrase: 'La cloche ne redit plus les offres ni les colis.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (29 nov., parcours-recherche) Coller un code dans la loupe ouvre SON objet (égalité exacte) ; le parcours de la paire plus complet ;
+  // retours et litiges par compte dans Statistiques.
+  { id: 'parcours-recherche', date: '2026-11-29', titre: 'Coller un code ouvre son article', phrase: 'Suivi, code de retrait, transaction, SKU : il s’ouvre tout seul.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'parcours-paire-complet', date: '2026-11-29', titre: 'Le parcours de la paire, plus complet', titreArt: 'Le parcours de l’article, plus complet', phrase: 'Dépôt prouvé, baisses, republications et messages aux favoris, datés.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'retours-par-compte', date: '2026-11-29', titre: 'Retours et litiges par compte', phrase: 'Dans Statistiques : combien par compte, la raison, chaque cas.', tab: 'dashboard', pour: 'tous', mode: 'complet' },
+  // (29 nov., affiliation-29) docs/passation/2026-11-29-affiliation.md
+  { id: 'parrainage-049-garde', date: '2026-11-29', titre: 'Parrainage : aucun gain perdu sans la 049', phrase: 'La facture d’un filleul attend chez Stripe ; le geste est dit.', tab: 'parrainage', pour: 'proprietaire', mode: 'tous' },
+  // (29 nov., ext. 5.459.2) « Tout arrêter » posé : « Reprendre et envoyer » sur la rangée du favori (vrm-badge.js, data-fav6-reprendre).
+  { id: 'favoris-reprendre', date: '2026-11-29', titre: 'Favoris : « Reprendre et envoyer »', phrase: 'Tout était en pause : un toucher reprend et envoie.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (29 nov., aujourdhui-leger) La carte des N° à écrire repliée en plaques : ✓ par N°, toucher une plaque déplie le détail.
+  { id: 'aujourdhui-leger', date: '2026-11-29', titre: 'N° à écrire en plaques', phrase: 'Touche ✓ quand c’est écrit ; touche un N° pour le détail.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (29 nov., boutons-donnees-2) Chaque bouton passé au banc (taille, contour, retour au toucher) ; fenêtres au clavier.
+  { id: 'boutons-donnees-2', date: '2026-11-29', titre: 'Boutons plus nets, fenêtres au clavier', phrase: 'Textes à la même échelle, numéros plus lisibles, Échap ferme chaque fenêtre.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (29 nov., vitesse-2) docs/passation/2026-11-28-vitesse-2.md : ventes de la coque posées sans attendre dressings et boîtes.
+  { id: 'vitesse-2', date: '2026-11-29', titre: 'Aujourd’hui s’ouvre plus vite au retour', phrase: 'Les ventes n’attendent plus les annonces ; chaque lettre tapée s’affiche aussitôt.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (28 nov., boutons-donnees) Ventes tient dans la largeur ; Aujourd'hui = bouton Imprimer ; cartons à (re)numéroter rangée par rangée.
+  { id: 'boutons-donnees', date: '2026-11-28', titre: 'Cartons à numéroter, un par un', phrase: 'Écris le N° montré, touche « C’est fait » : la carte se vide.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (28 nov., relier-annonces-bug) « Relier un achat » du ⋯ d'Annonces : une feuille, sur CETTE annonce, et retour à Annonces.
+  { id: 'relier-annonces-bug', date: '2026-11-28', titre: 'Relier un achat depuis Annonces réparé', phrase: 'La feuille s’ouvre sur cette annonce, Leboncoin compris, puis revient.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (28 nov., ext. 5.459.1 — « un envoi ne peut pas échouer », « un vrai agent autonome ») docs/passation/2026-11-28-favoris-urgent.md
+  { id: 'favoris-envoi-direct', date: '2026-11-28', titre: 'Favoris : Envoyer part, toujours', phrase: 'Extension 5.459.1 : refus dit sur la rangée, la liste reste.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-agent', date: '2026-11-28', titre: 'Favoris : l’agent qui envoie seul', phrase: 'Un interrupteur par compte, ligne en direct et journal.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (28 nov., republier-essouffle) src/essoufflement.js, src/republierPriorite.js : courbe plate ⇒ en tête, gain estimé.
+  { id: 'republier-essouffle', date: '2026-11-28', titre: 'Annonces essoufflées en tête de « Republier »', phrase: 'Plus de vues depuis des jours : le gain estimé, toi qui lances.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (28 nov., cote-entonnoir-prix) src/sneakers/ventesSites.js : la cote avec Leboncoin et Vestiaire, l'entonnoir des quatre sites.
+  { id: 'cote-entonnoir-prix', date: '2026-11-28', titre: 'Cote et entonnoir sur tous tes sites', phrase: 'Leboncoin et Vestiaire comptés ; +x % eBay proposé partout.', tab: 'annonces', pour: 'sneakers', mode: 'tous' },
+  // (28 nov., sites-soignes) src/sites/SiteSoigne.jsx : la recette de la connexion eBay sur eBay, Leboncoin, Vestiaire.
+  { id: 'sites-soignes', date: '2026-11-28', titre: 'eBay, Leboncoin, Vestiaire : pages plus soignées', phrase: 'Comptes, retours et promotion eBay en liste ; chaque état avec ses étapes.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (28 nov., banque-factures) src/banque/ (relevé CSV/OFX/QIF/CAMT.053, rapprochement au clic), src/facturx/ (Factur-X PDF/A-3, factures reçues).
+  { id: 'banque-factures', date: '2026-11-28', titre: 'Relevé bancaire et factures électroniques', phrase: 'Dépose ton relevé : chaque virement proposé, relié par ton clic.', tab: 'invoices', pour: 'tous', mode: 'tous' },
+  // (28 nov., ia-sans-cle) src/iaNavigateur.js : l'IA intégrée au navigateur (rangement, « ✦ Proposer »), sinon l'assistant guidé.
+  { id: 'ia-sans-cle', date: '2026-11-28', titre: 'L’IA sans aucune clé', phrase: 'Celle de ton navigateur, sur l’appareil ; sinon l’assistant guidé.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (28 nov., vitesse-fluide) src/composants/saisieDifferee.jsx, molette sous <main>, Annonces : nombres et liste gardés.
+  // (28 nov., ext. 5.459.0) docs/passation/2026-11-28-vestiaire-favoris.md
+  { id: 'vestiaire-jaime-messages', date: '2026-11-28', titre: 'Vestiaire : écrire à ceux qui aiment', phrase: 'Extension 5.459 : message et offre, comme les favoris Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'vitesse-fluide', date: '2026-11-28', titre: 'Recherche et défilement plus fluides', phrase: 'La lettre tapée s’affiche tout de suite, la molette ne fige plus.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (28 nov., messages-parfaits) src/ecrans/FilsTous.jsx, src/messages/ : photo de profil, filtre Site + Compte, statut daté.
+  { id: 'messages-parfaits', date: '2026-11-28', titre: 'Messages : photos de profil, statut vrai', phrase: 'Filtre Site et Compte, fil tout de suite, contre-offre à ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (28 nov., sneakers-cote) src/sneakers/ : référence fabricant, pointure, cote VRM (SES ventes), étiquettes, en masse.
+  { id: 'sneakers-cote', date: '2026-11-28', titre: 'Référence, pointure et cote de tes ventes', phrase: 'Valeur du stock, étiquettes et modification en masse, sans aucune clé.', tab: 'annonces', pour: 'sneakers', mode: 'tous' },
+  // (28 nov., ebay-livraison) api/_lib/ebay-livraison.js : limite eBay, étiquette, suivi lu chez eBay, colis par défaut.
+  { id: 'ebay-livraison', date: '2026-11-28', titre: 'eBay : colis, étiquette et suivi dans Ventes', phrase: 'Date limite eBay, étiquette prépayée par l’acheteur, En route puis Livrée.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-crm', date: '2026-11-28', titre: 'eBay : fiche acheteur et messages automatiques', phrase: 'Ses achats, ses messages, ses litiges ; merci et évaluation, éteints par défaut.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-automatismes', date: '2026-11-28', titre: 'eBay : baisse, offres et remise en vente automatiques', phrase: 'Chacun éteint par défaut, jamais sous ton prix mini, tout au journal.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (28 nov., agent-rangement) src/rangement/ : l'entretien (IA du navigateur ou assistant guidé, aucune clé), le plan, rien avant ton toucher.
+  { id: 'assistant-rangement', date: '2026-11-28', titre: 'Un assistant qui organise ton rangement', phrase: 'Il pose des questions, propose pièces, meubles et étages, puis tu valides.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (28 nov., compta-finitions — « fais tout le reste parfaitement ») src/natif/ecrans/DepensesMois.jsx, ArgentMois.jsx, src/ecrans/Compta.jsx
+  { id: 'compta-finitions', date: '2026-11-28', titre: 'Argent : avant tes dépenses, rapport comptable', phrase: 'Un seul « J’ai déclaré », chaque montant une fois, plus d’orange.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (28 nov., expedie-sans-extension) api/_lib/depart-vente.js : n° de transaction des e-mails, vente finalisée ; Colis.
+  { id: 'expedie-sans-extension', date: '2026-11-28', titre: 'Colis parti : vu même sans l’extension', phrase: 'E-mail ou transporteur : il sort d’« à envoyer », réimprimer demande.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (27 nov., lot vrai-benefice) src/vraiBenefice.js, Statistiques › Gains « Par mois » et « Par compte »
   { id: 'vrai-benefice', date: '2026-11-27', titre: 'Ton vrai bénéfice, mois par mois', phrase: 'Et le compte qui vend le mieux : le même chiffre que l’export.', tab: 'stats', pour: 'tous', mode: 'tous' },
   // (27 nov., tout-va-bien) src/SondesToutVaBien.jsx, src/toutVaBienSondes.js : une rangée par morceau.
@@ -56,6 +151,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ventes-compte-telephone', date: '2026-11-27', titre: 'Ventes : « Toutes », et filtre par compte', phrase: '« Toutes » liste chaque vente ; un compte au choix, retenu.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'annulations-compte-alerte', date: '2026-11-27', titre: 'Un compte annule plus : VRM le dit', phrase: 'Dans Statistiques, au-dessus des taux d’annulation par compte.', tab: 'stats', pour: 'tous', mode: 'tous' },
   { id: 'ebay-questions-dabord', date: '2026-11-27', titre: 'Questions eBay sans réponse en premier', phrase: 'Dans Messages, la plus ancienne en tête, « À répondre ».', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (27 nov. 23 h, ext. 5.460.0 — Julien : « le gros panneau directement […] avec les données floutées […] Et on se connecte ici ») docs/passation/2026-11-27-connexion-panneau.md
+  { id: 'connexion-panneau', date: '2026-11-27', titre: 'Extension : on se connecte dans le panneau', phrase: 'Panneau flouté, mot de passe et code qui marchent.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. 23 h, ext. 5.455.7) docs/passation/2026-11-27-favoris-panneau-uniques.md
   { id: 'favoris-envoyer-un', date: '2026-11-27', titre: 'Favoris : Envoyer sur chaque favori', phrase: 'Extension 5.455.7 : six états clairs, messages uniques.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (27 nov. 22:42, ext. 5.455.6 — jujuf38 : « acheteur pas encore confirmé » ×5) docs/passation/2026-11-27-favoris-jujuf38.md
@@ -107,7 +204,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'clair-gris-moyen', date: '2026-11-25', titre: 'Le clair passe au gris moyen', phrase: 'Entre le clair et le sombre : cartes claires, texte bien noir.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (25 nov., parrainage-20 — Julien : « le parrain touche 20 % … tant que son filleul paye ») docs/passation/2026-11-25-parrainage-20.md
   //   `proprietaire` tant que le programme est éteint (vrm_reglages.parrainage) : passer à 'tous' en l'ouvrant.
-  { id: 'parrainage-20', date: '2026-11-25', titre: 'Parrainage : 20 % chaque mois', phrase: 'Ton filleul a −10 %, toi 20 % de chaque mois payé.', tab: 'parrainage', pour: 'proprietaire', mode: 'tous' },
+  { id: 'parrainage-20', date: '2026-11-25', titre: 'Parrainage : 20 % chaque mois', phrase: 'Ton filleul a −10 %, toi 20 % de chaque mois payé.', tab: 'parrainage', pour: 'tous', mode: 'tous' },
   // (25 nov., style-c3 — Julien : « fait un mélange c3 vintex », « le gris de fond un peu foncé ») docs/passation/2026-11-25-style-c3.md
   { id: 'style-c3-doux', date: '2026-11-25', titre: 'Un douzième style : C3', phrase: 'Gris un peu foncé, cartes blanches, boutons nets : à essayer.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (25 nov., chargement-propre — Julien : « je dois fermer l'app et la rouvrir pour avoir les nouvelles infos ») docs/passation/2026-11-25-chargement-propre.md

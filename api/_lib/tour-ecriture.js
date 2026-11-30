@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LE TOUR D'ÉCRITURE DES PROFILS (28 nov., ext. 5.457.0, « Mode ordinateur allumé », capacité `serveur`)
+//  LE TOUR D'ÉCRITURE DES PROFILS (28 nov., ext. 5.468.0, « Mode ordinateur allumé », capacité `serveur`)
 // ════════════════════════════════════════════════════════════════════════════
 // Un ordinateur allumé porte un profil Chrome par compte Vinted (chaque profil : son cookie, SON compte). §3 : jamais
 // deux comptes qui agissent au même moment. Chaque profil en mode serveur demande LE TOUR avant toute écriture chez une

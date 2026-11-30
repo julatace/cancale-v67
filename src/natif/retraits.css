@@ -181,8 +181,8 @@
   .n-rp-carte { border: .5px solid var(--n-trait); border-radius: 16px; background: var(--n-carte); overflow: hidden; }
   .n-rp-tete { gap: 6px; padding: 12px 14px 10px; background: var(--n-rp-teinte, rgb(120 120 128 / .08)); }
   .n-rp-tete[data-rp-teinte="chronopost"] { --n-rp-teinte: rgb(120 120 128 / .08);   /* (22 nov.) plus aucun bleu (style-vintex) : gris neutre */ }
-  .n-rp-tete[data-rp-teinte="colissimo"], .n-rp-tete[data-rp-teinte="laposte"] { --n-rp-teinte: rgb(255 196 0 / .12); }
-  .n-rp-tete[data-rp-teinte="relaiscolis"] { --n-rp-teinte: rgb(255 149 0 / .10); }
+  .n-rp-tete[data-rp-teinte="colissimo"], .n-rp-tete[data-rp-teinte="laposte"] { --n-rp-teinte: var(--n-ambre-fond); }
+  .n-rp-tete[data-rp-teinte="relaiscolis"] { --n-rp-teinte: var(--n-ambre-fond); }
   .n-rp-tete[data-rp-teinte="vintedgo"] { --n-rp-teinte: rgb(0 128 128 / .09); }
   .n-rp-tete[data-rp-teinte="ups"] { --n-rp-teinte: rgb(140 100 50 / .10); }
   .n-rp-tete-ligne { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; }
@@ -321,8 +321,15 @@
 :root[data-theme="dark"] .n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-etape.is-courante .n-rp-etape-point { background: var(--n-encre); }
 :root[data-theme="dark"] .n-rp[data-rp-variante="c"] .n-rp-frise-txt b { color: var(--n-encre); }
 /* Hors couche (la règle de police globale `n-anciens` gagnerait) : le code de la rangée, chasse fixe, 17–20 px, à l'encre. */
-.n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-billet-code [data-rp-code-grand] { color: var(--n-encre); font-size: 19px; line-height: 24px; letter-spacing: .02em; }
-.n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-billet-code [data-rp-code-grand].is-long { font-size: 17px; letter-spacing: 0; }
+/* (29 nov., lot achats-suivi — Julien : « le design des colis à retirer doit être mieux ») Le CODE se lit d'un coup d'œil : 22 px au
+   téléphone, 28 à l'ordinateur, sur sa plaque (la surface douce de la carte), sélectionnable d'un appui long (il se recopie). */
+.n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-billet-code [data-rp-code-grand] { color: var(--n-encre); font-size: 22px; line-height: 28px; letter-spacing: .04em; -webkit-user-select: all; user-select: all; }
+.n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-billet-code [data-rp-code-grand].is-long { font-size: 19px; letter-spacing: 0; }
+.n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-billet-code .n-rp-code-btn { background: var(--n-carte-2); border-radius: 10px; padding: 4px 10px; }
+@media (min-width: 900px) { .n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-billet-code [data-rp-code-grand] { font-size: 28px; line-height: 34px; } }
+/* la date limite qui presse (2 jours ou moins) : le jeton du geste, en gras ; la vignette de la paire un peu plus grande */
+.n-rp[data-rp-variante="c"] .n-rp-echeance.is-presse { color: var(--n-ambre); font-weight: 700; }
+.n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-vignette { width: 52px; height: 52px; border-radius: 12px; }
 /* (23 nov. au soir) Le titre d'un colis : 15 px, DEUX lignes au plus (« Nike Air Zoom Alphafly NEXT% Eliud… » lisible, jamais 3). */
 .n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-contenu .n-rp-colis-titre { font: 600 15px/20px var(--n-police); -webkit-line-clamp: 2; }
 .n-rp[data-rp-variante="c"] .n-rp-billet .n-rp-billet-code .n-rp-code-btn { min-height: 44px; justify-content: flex-end; }
@@ -355,3 +362,4 @@
   .n-rp-pas-lu-pourquoi { display: block; }
   .n-rp-pas-lu-pourquoi .n-pourquoi { padding: 0; }
 }
+.n-rp[data-rp-variante="c"] .n-rp-frise { padding-left: 64px; }

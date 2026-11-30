@@ -32,7 +32,7 @@ import { proprietaireInstallation } from './_lib/signalement.js';
 import { texteArrivee } from './_lib/notif-textes.js';
 import { colisPerdu, normaliserSuivi } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
-import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.457) l'ordinateur allumé a déjà sonné CETTE conversation
+import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.468) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
 import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse } from './_lib/notif-apercus.js';
@@ -40,6 +40,7 @@ import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_
 import { stampBordereau } from './_lib/stamp.js';
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
 import { transporteurDuPdf, champsPdf } from './_lib/transporteur-pdf.js';
+import { estEtiquetteEbay, lireEtiquetteEbay, idEtiquetteEbay } from './_lib/ebay-livraison.js';
 
 import { contexteVendeur, proprietaireCourant, duVendeur as duVendeurLib } from './_lib/owner.js';
 import { motsServeur } from './_lib/mots-vendeur.js';
@@ -355,6 +356,19 @@ export function paireDuSujetMessage(sujet) {
 }
 const court = (t, n) => { const x = String(t || ''); return x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x; };
 
+// (28 nov., « expédié sans l'extension ») LE N° DE TRANSACTION ÉCRIT DANS UN E-MAIL DE COLIS : le lien
+// `/transactions/{tx}`, `transaction_id={tx}` ou « N° de transaction : {tx} ». UNIQUE : deux n° différents
+// dans le même e-mail ⇒ aucun (jamais choisi). C'est une IDENTITÉ de la vente (§5) ; la règle du départ
+// (api/_lib/depart-vente.js, `preuveTxDeLigne`) ne s'en sert que si le SUJET constate le départ.
+// Fonction PURE (scripts/audit-expedie-sans-extension.cjs).
+export function txDuTexteEmail(texte) {
+  const t = String(texte || '');
+  const vus = new Set();
+  for (const re of [/N[°ºo]?\s*de\s*(?:la\s+)?transaction\s*:?\s*#?\s*(\d{6,20})(?!\d)/gi, /\/transactions?\/(\d{6,20})(?!\d)/gi, /transaction_id=(\d{6,20})(?!\d)/gi]) {
+    for (const m of t.matchAll(re)) vus.add(m[1]);
+  }
+  return vus.size === 1 ? [...vus][0] : '';
+}
 // L'identité d'un e-mail de finalisation (versement) : `{ cle, transaction, via }`.
 // Fonction PURE (scripts/audit-robustesse-serveur.cjs).
 export function cleFinalisation({ texte, messageId, sujet, corps }) {
@@ -550,11 +564,16 @@ function parseBordereauEmail({ subject, text, html, attachments }) {
   if (!trans) trans = all.match(/N[°ºo]?\s*de\s*transaction\s*:?\s*(\d{6,})/i);
   if (!trans) trans = all.match(/transaction\s*:?\s*(\d{8,})/i);
   if (trans) data.transaction = trans[1].trim();
-  let suivi = all.match(/N[°ºo]?\s*de\s*suivi\s*:?\s*([A-Z]{2}[A-Z0-9]{6,})/i);
-  if (!suivi) suivi = all.match(/suivi\s*:?\s*([A-Z]{2}[A-Z0-9]{6,})/i);
+  // (29 nov., lot achats-plus) MESURÉ sur ses deux bordereaux Colissimo (11 et 26 nov., formes seulement) : le texte dit
+  // « *N° de suivi :* 6B12345678901 » — l'astérisque (gras) cassait « : », et l'ID13 Colissimo commence par un CHIFFRE :
+  // `suivi` restait vide, le colis ne se retrouvait pas au scan. Le gras est sauté ; l'ID13 (chiffre de 5 à 9, lettre,
+  // 11 chiffres) est lu en plus des formes à deux lettres.
+  let suivi = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
+  if (!suivi) suivi = all.match(/suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
   // Garde-fou : un vrai n° de suivi est en MAJUSCULES/chiffres — sinon c'est un
   // mot de phrase attrapé par erreur (ex. « suivi apparaissent »).
   if (suivi && /^[A-Z0-9]{8,}$/.test(suivi[1].trim())) data.suivi = suivi[1].trim();
+  if (!data.suivi) { const c = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([5-9][A-Z]\d{11})(?![0-9A-Z])/); if (c) data.suivi = c[1]; }
   // (9 nov.) Un n° Mondial Relay (8 chiffres) écrit après « N° de suivi » : la même
   // identité (cet e-mail = CETTE transaction), que l'ancienne forme ne lisait pas.
   if (!data.suivi) { const mr = suiviMondialRelayDuTexte(all); if (mr) data.suivi = mr; }
@@ -2545,6 +2564,28 @@ export async function traiterEmail(req, res) {
   const now = (req && req.__recuLe) ? String(req.__recuLe) : new Date().toISOString();
 
   try {
+    // 00) (28 nov., ebay-livraison — §2.8) L'ÉTIQUETTE eBAY PRÉPAYÉE PAR L'ACHETEUR, reçue par e-mail : un e-mail d'eBay
+    // (l'expéditeur CLASSE l'e-mail ; le vendeur reste celui de l'adresse de réception) qui porte UN PDF et parle
+    // d'étiquette (api/_lib/ebay-livraison.js). Rangée par SON n° de commande eBay (`email_bordebay_{n°}`, jamais le
+    // titre) : « Imprimer N bordereaux » l'imprime avec ceux de Vinted. Sans n° unique ⇒ gardé entier « à vérifier »,
+    // jamais jeté ni deviné ; écriture ratée ⇒ 503 (rejeu). ⚠️ NON MESURÉ : aucun e-mail d'étiquette eBay en base.
+    if (estEtiquetteEbay({ from: mail.from, subject, attachments: mail.attachments })) {
+      const lu = lireEtiquetteEbay({ subject, text: corpsTexte, attachments: mail.attachments });
+      if (!lu.ok) {
+        await garderInconnu(corpsBrut, mail, 'étiquette eBay : ' + lu.raison, '');
+        await repondre(res, 200, { ok: false, type: 'etiquette-ebay', garde: true, raison: lu.raison });
+        return;
+      }
+      let luPdf = null;
+      try { luPdf = await transporteurDuPdf(lu.pdf.contentB64); } catch (_) { luPdf = null; }
+      const ok = await supabaseUpsert([{ id: idEtiquetteEbay(lu.orderId), data: {
+        type: 'etiquette-ebay', orderId: lu.orderId, ...(luPdf ? champsPdf(luPdf) : {}),
+        pdfB64: lu.pdf.contentB64, filename: lu.pdf.filename || `Etiquette-eBay-${lu.orderId}.pdf`, receivedAt: now } }]);
+      if (!ok) { await repondre(res, 503, { ok: false, erreur: 'ecriture', message: "L'étiquette eBay n'a pas pu être rangée : renvoie-la." }); return; }
+      await logEmail({ type: 'etiquette-ebay', subject, from: mail.from, orderId: lu.orderId });
+      await repondre(res, 200, { ok: true, type: 'etiquette-ebay', orderId: lu.orderId, pdf: true });
+      return;
+    }
     // 000) (11 nov., lot retours-litiges) LE BORDEREAU DE RETOUR D'UN ACHAT — par le SUJET
     // d'abord (api/_lib/retour-email.js). Avant : « aucune règle ne le reconnaît », gardé
     // TRONQUÉ ⇒ le PDF était perdu. Rangé par SON n° de transaction (`email_bordretour_{tx}`),
@@ -2770,7 +2811,20 @@ export async function traiterEmail(req, res) {
       // (11 nov., retraits fiables) Sans n°, deux e-mails au même sujet (« Votre colis est disponible »)
       // partageaient UNE ligne : le second effaçait le premier colis. Un colis sans n° mais avec son code
       // a sa ligne à lui (sujet + code) ; un rappel du même code retombe sur la même.
-      const rowId = `email_track_${carrier}_${track.suivi || shortHash(track.sansSuivi && track.code ? `${subject}|${track.code}` : subject)}`;
+      // (28 nov.) Le n° de la TRANSACTION écrit dans l'e-mail (Vinted : le lien de la commande). Sans n° de
+      // suivi, il donne SA ligne à l'e-mail : deux ventes au même sujet (« Ton colis est en route ») ne
+      // partagent plus une ligne (la seconde effaçait la preuve de la première).
+      const txLu = txDuTexteEmail(`${mail.subject || ''}\n${texteUtile(mail)}\n${String(mail.html || '')}`);
+      // (28 nov., MESURÉ au banc audit-expedie-sans-extension) Le dernier repli du n° de suivi (« 8 à 14 chiffres »)
+      // prenait le n° de la TRANSACTION (10 chiffres, dans le lien de la commande) pour un n° de suivi : la ligne
+      // portait un faux n° (aucun transporteur ne le connaît) et deux identités se confondaient. Le n° lu comme
+      // transaction n'est jamais un n° de suivi ; sans autre n°, l'e-mail n'a pas d'identité de colis (un « arrivé »
+      // sans n° ni code redevient « info », comme toute arrivée sans n°).
+      if (txLu && track.suivi && String(track.suivi).replace(/\s+/g, '') === txLu) {
+        track.suivi = null;
+        if ((track.status === 'available' && !track.code) || track.status === 'retour') { track.status = 'info'; track.label = 'Info'; }
+      }
+      const rowId = `email_track_${carrier}_${track.suivi || (txLu && !(track.sansSuivi && track.code) ? `tx${txLu}` : shortHash(track.sansSuivi && track.code ? `${subject}|${track.code}` : subject))}`;
       // Le même colis passe par plusieurs emails (transit → à retirer → livré).
       // Le QR/code/lieu n'arrivent qu'à l'étape « à retirer » : on les GARDE si un
       // email plus tardif (sans ces infos) réécrit la même ligne.
@@ -2840,9 +2894,17 @@ export async function traiterEmail(req, res) {
           if (retourLie) sensLigne = 'sortant';
         }
       }
+      // (28 nov.) Le n° de transaction est celui d'une de SES VENTES (son bordereau `email_bord_{tx}` existe) :
+      // le colis est SORTANT (jamais « à retirer » chez lui). Lecture ratée ⇒ pas su : rien ne change.
+      const txLigne = txLu || (prevLigne && /^\d{6,20}$/.test(String(prevLigne.transaction || '')) ? String(prevLigne.transaction) : '');
+      if (!sensLigne && txLigne) {
+        const bt = await lireLignes(`id=eq.email_bord_${txLigne}&select=id`);
+        if (Array.isArray(bt) && bt.length) sensLigne = 'sortant';
+      }
       if (sensLigne) track.sens = sensLigne;
       await supabaseUpsert([{ id: rowId, data: {
         type: 'suivi', carrier, suivi: track.suivi || '', status: track.status,
+        ...(txLigne ? { transaction: txLigne } : {}),
         statusLabel: track.label, subject: sujetGarde, receivedAt: now,
         ...(sensLigne ? { sens: sensLigne } : {}),
         ...(emailAtLigne ? { emailAt: emailAtLigne } : {}),
@@ -3248,7 +3310,7 @@ export async function traiterEmail(req, res) {
       const buy = juge && juge.etat === 'unique' ? juge.prix : null;
       const net = null;
       const advice = phraseConseilOffre(juge, offerAmt);
-      // (28 nov., ext. 5.457, « Mode ordinateur allumé ») l'ordinateur allumé a déjà sonné CETTE conversation (son lien
+      // (28 nov., ext. 5.468, « Mode ordinateur allumé ») l'ordinateur allumé a déjà sonné CETTE conversation (son lien
       //    /inbox/{id}) dans les 45 min : l'e-mail ne sonne pas une seconde fois (rangé quand même, plus bas).
       const dejaServeurOffre = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
       if (!dejaServeurOffre) try { await pushOnce({
@@ -3308,7 +3370,7 @@ export async function traiterEmail(req, res) {
       const cleEntiere = crypto.createHash('sha256').update(`${subject}\n${corpsTexte}`).digest('hex').slice(0, 20);
       const cleEmail = mail.messageId ? `msg-id-${crypto.createHash('sha256').update(String(mail.messageId)).digest('hex').slice(0, 20)}` : '';
       const aliasAncien = corpsTexte.length <= 200 ? [`msg-${shortHash(subject + corpsTexte.slice(0, 200))}`] : [];
-      // (28 nov., ext. 5.457) déjà sonné par l'ordinateur allumé (même conversation, 45 min) ⇒ l'e-mail se tait.
+      // (28 nov., ext. 5.468) déjà sonné par l'ordinateur allumé (même conversation, 45 min) ⇒ l'e-mail se tait.
       const dejaServeur = await serveurDejaSonne(conversationDeLEmail(mail), Date.now()).catch(() => false);
       if (!dejaServeur) try { await pushOnce({
         ...texteMessage({ paire, qui, compte: acc.login, extrait }),

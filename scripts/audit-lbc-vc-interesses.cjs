@@ -272,7 +272,10 @@ async function l1() {
   dit(/conversationContext/.test(corps) && /itemId/.test(corps) && /post\(\{[^}]*\bannonce\b[^}]*\}\);/.test(corps), 'L1 · le capteur lit `conversationContext.itemId` et l’envoie comme `annonce` du fil', corps.slice(0, 120));
   dit(!/partnerName|partnerId|partnerProfile|qui:/.test(corps.replace(/SANS_PERSONNE_LBC/g, '')), 'L1 · ni `partnerId`, ni `partnerName`, ni la photo de la personne ne sortent de la page');
   if (lu) {
-    dit(lu.annonce === AD && !JSON.stringify(lu).includes('Prénom Inventé') && !JSON.stringify(lu).includes('partenaire-1234'), 'L1 · (exécuté) le fil porte l’annonce, jamais la personne', lu);
+    // 5.459 (28 nov., Julien : la liste d'exclusion pour « Leur écrire ») : l'IDENTIFIANT de la personne sort sous `partenaire`
+    //    SEULEMENT (gardé dans CE navigateur, jamais en base : audit-lbc-interesses-exclus.cjs) ; ni son nom ni sa photo.
+    const sansP = Object.assign({}, lu); delete sansP.partenaire;
+    dit(lu.annonce === AD && !JSON.stringify(lu).includes('Prénom Inventé') && !JSON.stringify(lu).includes('img.leboncoin') && !JSON.stringify(sansP).includes('partenaire-1234') && (lu.partenaire === undefined || lu.partenaire === 'partenaire-1234'), 'L1 · (exécuté) le fil porte l’annonce, jamais la personne (son identifiant seulement sous `partenaire`, pour les exclusions)', lu);
   }
 }
 

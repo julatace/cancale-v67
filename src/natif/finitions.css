@@ -9,7 +9,7 @@
 
   :root:not([data-theme="dark"]) .n-bouton[data-n-variante="teinte"]:not([data-n-ton="ambre"]) {
     background: linear-gradient(180deg, #FFFFFF, var(--n-carte)); color: var(--n-encre);
-    box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), var(--n-reflet), var(--n-relief); border-radius: 11px; }
+    box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), var(--n-reflet), var(--n-relief); border-radius: 12px; }   /* (28 nov.) 11 ⇒ 12 : l'échelle des rayons (8 · 10 · 12 · 14) */
   :root:not([data-theme="dark"]) .n-bouton[data-n-variante="teinte"]:not([data-n-ton="ambre"]):active {
     background: var(--n-appui); box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), inset 0 1px 2px rgb(29 29 31 / .10); transform: scale(.98); }
   :root:not([data-theme="dark"]) .n-bouton[data-n-variante="plein"] {
@@ -23,7 +23,7 @@
   .n-pastille, .n-plaque { -webkit-font-smoothing: antialiased; }
 
   /* Champ de recherche : le creux d'un champ (ombre intérieure d'un pixel), un filet net, rayon 11. */
-  :root:not([data-theme="dark"]) .n-recherche { border-radius: 11px; background-color: var(--n-carte);
+  :root:not([data-theme="dark"]) .n-recherche { border-radius: 12px; background-color: var(--n-carte);
     box-shadow: inset 0 0 0 var(--n-filet) var(--n-filet-c), inset 0 1px 2px rgb(29 29 31 / .05); }
 
   /* Segmenté : le rail en creux, l'onglet actif blanc posé dessus (ombre douce + filet). */

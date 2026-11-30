@@ -15,6 +15,7 @@ import { rentabiliteParSource, lireMeilleures, CLE_MEILLEURES, EVT_MEILLEURES } 
 import { gainsReels } from '../gainsReels.js';   // (24 nov.) « Ce que tu gagnes vraiment »
 import { vraiBenefice } from '../vraiBenefice.js';   // (27 nov.) le vrai bénéfice par mois et par compte
 import { moisRecents } from '../dateParis.js';
+import { retoursParCompte, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche)
 
 const SEL_TOUT = { site: 'toutes', compte: null, periode: null };
 const lire = (k, ok, d) => { try { const v = localStorage.getItem(k); return ok.includes(v) ? v : d; } catch (_) { return d; } };
@@ -27,6 +28,9 @@ const lirePubTransp = (sens, owner) => reunirPubTransp(sens, lireCle(owner));
 // (21 nov., lot relier-retires) Les colis non retirés : TOUS ses achats lus, publiés par l'écran Achats (null = pas su).
 const lirePubNonRetires = (owner) => { try { const v = JSON.parse(localStorage.getItem(CLE_PUB_NON_RETIRES) || 'null'); return v && Array.isArray(v.L) && owner && v.owner === owner ? v.L : null; } catch (_) { return null; } };
 const garder = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* rien */ } };
+// (29 nov., lot parcours-recherche) Les retours et litiges publiés par Ventes (groupe « Retours et litiges », sur cet appareil, de
+// CE compte VRM). Jamais publiés ⇒ null (« ouvre Ventes »), jamais une liste vide.
+const lirePubRetours = (owner) => { try { const v = JSON.parse(localStorage.getItem(CLE_PUB_RETOURS) || 'null'); return v && owner && v.owner === owner && v.etat === 'lu' && Array.isArray(v.L) ? v : null; } catch (_) { return null; } };
 
 export default function StatsBranche({ valeurSel, live, outils, montant, Icon, onNav = null, onDorment = null, automatisations = null, onAutomatisations = null }) {
   if (Icon && !iconePosee()) poserIcone(Icon);
@@ -62,6 +66,15 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
     return () => { window.removeEventListener(EVT_MEILLEURES, relire); window.removeEventListener('storage', surStockage); };
   }, [owner]);
   const sources = React.useMemo(() => { try { return rentabiliteParSource(bilanSrc); } catch (_) { return null; } }, [bilanSrc]);
+  const [pubRet, setPubRet] = React.useState(() => (owner ? lirePubRetours(owner) : null));
+  React.useEffect(() => {
+    if (!owner) return undefined;
+    const relire = () => setPubRet(lirePubRetours(owner));
+    const surStockage = (e) => { if (!e || e.key == null || e.key === CLE_PUB_RETOURS) relire(); };
+    relire(); window.addEventListener(EVT_PUB_RETOURS, relire); window.addEventListener('storage', surStockage);
+    return () => { window.removeEventListener(EVT_PUB_RETOURS, relire); window.removeEventListener('storage', surStockage); };
+  }, [owner]);
+  const RL = React.useMemo(() => { try { const F = fenetre(f); return retoursParCompte(pubRet, { de: F.de, a: F.a }); } catch (_) { return null; } }, [f, pubRet]);
   // (24 nov., lot gains-reels) « Ce que tu gagnes vraiment » : le relevé de la période (le MÊME que « Ce que tu vends le
   // mieux »), la publication des sources, les commandes eBay hors euro. Aucune règle ici (src/gainsReels.js).
   const gains = React.useMemo(() => {
@@ -105,7 +118,7 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
     } catch (_) { return null; /* pas su ⇒ « — » partout, la boîte reste */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f, L.journal, L.extras, L.releve, lignes, valeurSel, repFav]);
-  return <StatsPilotage M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
+  return <StatsPilotage retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
     sources={sources} gains={gains} vraiBenefice={VB} transporteurs={T} etatsTransp={{ ventes: pubT.ventes ? 'lu' : 'passu', achats: pubT.achats ? 'lu' : 'passu', nonRetires: pubT.nonRetires ? 'lu' : 'passu', pasLus: { ventes: pubR.ventes.pasLus, achats: pubR.achats.pasLus },
       site: siteT, setSite: (x) => { setSiteT(x); garder('vrm_stats_transp_site', x); } }} nonRetires={NR}
     seg={seg} setSeg={(x) => { setSeg(x); garder('vrm_stats_seg', x); }} f={f} setF={(x) => { setF(x); garder('vrm_stats_fenetre', x); }}

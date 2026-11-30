@@ -171,10 +171,10 @@
    peint plus UNE carte : chaque groupe est sa carte (rangées sur fond carte, coins arrondis au début et à la fin
    du groupe), l'en-tête court posé AU-DESSUS, sur le fond. */
 :root:root:root body .vrm-main .vrm-achats .vrm-buy-list:has(> .vrm-gc-tete) { background: transparent !important; box-shadow: none !important; overflow: visible !important; border-radius: 0 !important; }
-:root:root:root body .vrm-main .vrm-achats .vrm-buy-list:has(> .vrm-gc-tete) > :is(.vrm-buy-row, .vrm-gc-compte, .vrm-gc-suite) { background: var(--d-carte, #fff) !important; }
-:root:root:root body .vrm-main .vrm-achats .vrm-buy-list:has(> .vrm-gc-tete) > .vrm-gc-tete + :is(.vrm-buy-row, .vrm-gc-compte, .vrm-gc-suite) { border-top-left-radius: var(--d-r-carte, 20px) !important; border-top-right-radius: var(--d-r-carte, 20px) !important; }
-:root:root:root body .vrm-main .vrm-achats .vrm-buy-list:has(> .vrm-gc-tete) > :is(.vrm-buy-row, .vrm-gc-compte, .vrm-gc-suite):is(:has(+ .vrm-gc-tete), :last-child) { border-bottom-left-radius: var(--d-r-carte, 20px) !important; border-bottom-right-radius: var(--d-r-carte, 20px) !important; }
-:root:root:root body .vrm-main .vrm-achats .vrm-buy-list:has(> .vrm-gc-tete) > .vrm-gc-tete + .vrm-buy-row::before { display: none !important; }
+:root:root:root body .vrm-main .vrm-achats .vrm-buy-list[data-vrm-d73] > :is(.vrm-buy-row, .vrm-gc-compte, .vrm-gc-suite) { background: var(--d-carte, #fff) !important; }
+:root:root:root body .vrm-main .vrm-achats .vrm-buy-list[data-vrm-d73] > .vrm-gc-tete + :is(.vrm-buy-row, .vrm-gc-compte, .vrm-gc-suite) { border-top-left-radius: var(--d-r-carte, 20px) !important; border-top-right-radius: var(--d-r-carte, 20px) !important; }
+:root:root:root body .vrm-main .vrm-achats .vrm-buy-list[data-vrm-d73] > :is(.vrm-buy-row, .vrm-gc-compte, .vrm-gc-suite):is(:has(+ .vrm-gc-tete), :last-child) { border-bottom-left-radius: var(--d-r-carte, 20px) !important; border-bottom-right-radius: var(--d-r-carte, 20px) !important; }
+:root:root:root body .vrm-main .vrm-achats .vrm-buy-list[data-vrm-d73] > .vrm-gc-tete + .vrm-buy-row::before { display: none !important; }
 :root:root:root body .vrm-main .vrm-achats .vrm-gc-tete.is-court {
   display: flex !important; align-items: baseline !important; justify-content: space-between !important; gap: 12px !important; flex-wrap: nowrap !important;
   padding: 24px 16px 8px !important; margin: 0 !important; border: 0 !important; background: transparent !important;
@@ -271,7 +271,7 @@
 }
 :root:root:root[data-theme="dark"] body .vrm-achats-retirer-ligne { box-shadow: none !important; }
 :root:root:root body .vrm-achats-retirer-ligne:active { transform: scale(.985); }
-:root:root:root body .vrm-achats-retirer-point { width: 8px; height: 8px; border-radius: 50%; background: var(--d-point-ambre, #FF9F0A); flex: none; }
+:root:root:root body .vrm-achats-retirer-point { width: 8px; height: 8px; border-radius: 50%; background: var(--d-point-ambre, var(--n-ambre)); flex: none; }
 :root:root:root body .vrm-achats-retirer-titre { flex: 1; min-width: 0; }
 :root:root:root body .vrm-achats-retirer-n { color: var(--d-gris, #6E6E73); font-variant-numeric: tabular-nums; }
 /* (14 nov., soir) Fermée sans colis à retirer : les colis « à vérifier » restent nommés sur la ligne (§5). */
@@ -422,9 +422,9 @@
 }
 /* (23 nov., revue UX #7) Seulement « Bientôt au point » (une ligne repliée) : la section ne pose rien d'autre (ni marge, ni filet). */
 :root:root:root body .vrm-achats-retirer-repli:has([data-rp-compact]):not(:has(.n-rp-cartes [data-rp-colis]:not([data-rp-colis="0"]))) { margin: 4px 0 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
-:root:root:root body .vrm-achats-retirer-repli:has([data-rp-compact]) :is(.v2-achats-retirer, section) { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
-:root:root:root body .vrm-achats-retirer-repli:has([data-rp-compact]) .n-rp-compact { margin: 0 16px !important; }
-:root:root:root body .vrm-achats-retirer-repli:has([data-rp-compact]) .n-rp-compact-tete { min-height: 44px; }
+:root:root:root body .vrm-achats-retirer-repli[data-vrm-d74] :is(.v2-achats-retirer, section) { margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+:root:root:root body .vrm-achats-retirer-repli[data-vrm-d74] .n-rp-compact { margin: 0 16px !important; }
+:root:root:root body .vrm-achats-retirer-repli[data-vrm-d74] .n-rp-compact-tete { min-height: 44px; }
 /* (25 nov., achats-retours-design) « ✓ Sélectionner » et « ⋯ Plus » ne flottent plus seuls sous les étapes : ils sont rendus
    dans la tête de la tâche, à côté de « Retrouver » et « Arrivée » (src/ecrans/Comptabilite.jsx, `data-achats-tete-place`).
    Même rond que leurs voisins (le fond de la carte du style, 44, rond), dans chaque style ; ouvert = enfoncé. `!important` : le

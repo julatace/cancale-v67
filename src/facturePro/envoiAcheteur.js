@@ -1,0 +1,127 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  « ENVOYER LA FACTURE À L'ACHETEUR » — la règle (29 nov., lot factures-acheteur)
+// ════════════════════════════════════════════════════════════════════════════
+// Julien (29 nov.) : « je veux qu'à côté de la vente on puisse appuyer sur « Envoyer la facture à l'acheteur » ».
+// Module PUR (aucun réseau, aucun DOM) : l'app (cellule de Ventes, fiche, écran Factures) et les audits l'exécutent.
+//
+// ── PAR QUEL CHEMIN ? (`cheminsEnvoi`) ───────────────────────────────────────
+//   · « e-mail » : seulement à une adresse PROUVÉE (Vinted Pro : l'e-mail de vente de CETTE transaction,
+//     src/facturePro/rattachement.js) — jamais une adresse devinée ni recopiée ;
+//   · « conversation » : un LIEN signé (api/_lib/facture-lien.js) posé dans la conversation de la vente, par le
+//     panneau de l'extension (toute action de plateforme s'y fait, CLAUDE.md §3) — toujours SON toucher ;
+//   · « PDF » : télécharger ou partager, toujours possible pour une pièce émise.
+// ⚠️ Régime de TVA absent ⇒ AUCUNE facture, aucun envoi, et c'est DIT (jamais deviné : la mention 293 B ou la TVA
+//    en dépendent). La fiche incomplète ⇒ le manque nommé et son geste.
+//
+// ── L'ÉTAT AFFICHÉ (`etatEnvoiFacture`) ─────────────────────────────────────
+//   annulée (par un avoir) · envoyée le … (e-mail, PREUVE : la réponse du serveur d'envoi) · envoi incertain ·
+//   en cours · échec : la raison + le geste · lien ouvert le … (PREUVE : l'ouverture notée par le serveur) ·
+//   lien prêt · émise, pas envoyée · à faire. Jamais « envoyée » sans preuve.
+//
+// ── LA COUVERTURE (`couvertureFactures`) ────────────────────────────────────
+//   « N factures sur M ventes Pro du mois » : M = les ventes Pro du mois (identité : n° de la plateforme), N = celles
+//   qui ont une facture émise ; les manques NOMMÉS. Un total partiel ne se présente jamais comme complet.
+import { REGIMES_TVA, manquantsVendeur, jourParis, emailValide } from './regle.js';
+import { messagePiece } from './messageConversation.js';
+
+const txt = (v) => String(v == null ? '' : v).trim();
+
+// L'identité de la pièce d'une vente (§5 : le n° de la plateforme, jamais un titre).
+export function idPieceVente(site, ref) {
+  const r = txt(ref).replace(/[^0-9A-Za-z-]/g, '');
+  if (!r) return '';
+  if (site === 'vinted') return /^\d{4,20}$/.test(r) ? `email_invoice_tx${r}` : '';
+  const p = { leboncoin: 'lbc', ebay: 'ebay', vestiaire: 'vc' }[site];
+  return p ? `email_invoice_${p}${r}` : '';
+}
+export const idAvoirDe = (idPiece) => (/^email_invoice_tx/.test(idPiece) ? idPiece.replace(/^email_invoice_tx/, 'email_invoice_av') : idPiece ? idPiece.replace(/^email_invoice_/, 'email_invoice_av') : '');
+
+// Le régime de TVA est-il CHOISI ? (jamais deviné : '' ou inconnu ⇒ non)
+export const regimeChoisi = (cfg) => !!(cfg && REGIMES_TVA.some((r) => r.v === cfg.tva_regime));
+
+// Ce qui empêche TOUTE facture (avant même de regarder la vente) : null = rien.
+// { code, champ, texte } — le texte dit le geste.
+export function bloqueFacture(cfg) {
+  if (cfg === undefined) return { code: 'lecture', champ: null, texte: '' };
+  if (cfg === null) return { code: 'pas-su', champ: null, texte: 'Ta fiche « Ma facture » n’a pas pu être lue.' };
+  if (!regimeChoisi(cfg)) return { code: 'regime', champ: 'tva_regime', texte: 'Pas de facture : ton régime de TVA n’est pas choisi.' };
+  const m = manquantsVendeur(cfg);
+  if (m.length) return { code: 'fiche', champ: m[0].champ, texte: `Pas de facture : il manque ${m.map((x) => x.l).join(', ')}.` };
+  return null;
+}
+
+// Les chemins d'envoi d'une pièce. `piece` : { emise, annuleePar } ; `emailProuve` : l'adresse prouvée (ou '') ;
+// `conversation` : l'identifiant de la conversation de la vente (ou '') ; `site`.
+export function cheminsEnvoi({ site = 'vinted', piece = null, emailProuve = '', conversation = '', cfg } = {}) {
+  const b = bloqueFacture(cfg);
+  if (b && b.code !== 'lecture') return { bloque: b, chemins: [] };
+  const emise = !!(piece && piece.emise);
+  const annulee = !!(piece && piece.annuleePar);
+  const out = [];
+  out.push(emailValide(emailProuve) && site === 'vinted'
+    ? { cle: 'email', ok: !annulee, raison: annulee ? 'facture annulée par un avoir' : '' }
+    : { cle: 'email', ok: false, raison: site === 'vinted' ? 'aucune adresse e-mail prouvée pour cet acheteur' : `${NOMS[site] || site} ne donne pas l’e-mail de l’acheteur` });
+  out.push(site === 'ebay'
+    ? { cle: 'conversation', ok: !annulee, raison: annulee ? 'facture annulée par un avoir' : '', ebay: true, emettreDabord: !emise }
+    : { cle: 'conversation', ok: !annulee, raison: annulee ? 'facture annulée par un avoir' : '', conversation: txt(conversation), emettreDabord: !emise });
+  out.push({ cle: 'pdf', ok: emise, raison: emise ? '' : 'pas encore émise' });
+  return { bloque: null, chemins: out };
+}
+const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
+
+// L'état à dire d'une pièce. `f` : la ligne projetée (`emiseLe`, `numero`, `envoi`, `annuleePar`) ; `vue` : l'ouverture
+// notée de son lien ({ n, premiere, derniere }) ; `lien` : { exp } s'il existe.
+export function etatEnvoiFacture(f, { avoir = null, vue = null, lien = null } = {}) {
+  if (!f || !f.emiseLe) return { cle: 'a-faire' };
+  if ((avoir && avoir.emiseLe) || txt(f.annuleePar)) return { cle: 'annulee', numero: txt((avoir && avoir.numero) || f.annuleePar) };
+  const e = f.envoi && typeof f.envoi === 'object' ? f.envoi : null;
+  if (e && e.etat === 'envoyee') return { cle: 'envoyee', le: e.at || null, via: e.via || '', auto: !!e.auto };
+  if (e && e.etat === 'incertaine') return { cle: 'incertaine', le: e.at || null, raison: txt(e.message) || 'la réponse du serveur d’envoi n’est pas arrivée', geste: 'verifier' };
+  if (e && e.etat === 'en-cours') return { cle: 'en-cours', le: e.at || null };
+  if (vue && Number(vue.n) > 0) return { cle: 'lien-ouvert', le: vue.premiere || vue.derniere || null, n: Number(vue.n) };
+  if (e && e.etat === 'refusee') return { cle: 'echec', le: e.at || null, raison: txt(e.message) || 'l’envoi a été refusé', geste: 'renvoyer' };
+  if (lien && lien.exp) return { cle: 'lien-pret', exp: lien.exp };
+  return { cle: 'emise' };
+}
+// La phrase courte de l'état (français : l'app la passe par tr() avec ces clés — `fa.etat.<cle>`).
+export const CLES_ETAT = ['a-faire', 'annulee', 'envoyee', 'incertaine', 'en-cours', 'lien-ouvert', 'echec', 'lien-pret', 'emise'];
+export const AMBRE = new Set(['a-faire', 'incertaine', 'echec', 'emise', 'lien-pret']);
+
+// Le message prêt pour la conversation. (29 nov., lot factures-acheteur-2) Le modèle est celui de SA fiche
+// (`cfg.messageConv`, src/facturePro/messageConversation.js) — le même pour l'app, le panneau et l'envoi automatique ;
+// sans fiche lue : le texte proposé, dans la langue de la FACTURE (français, ou anglais si la facture l'est).
+// Un modèle refusé (variable inconnue) ou une variable vide rend '' : rien n'est proposé, jamais un texte brut.
+export function texteConversation({ numero = '', lien = '', prenom = '', avoir = false, langue = 'fr', cfg = null, centimes = null } = {}) {
+  const r = messagePiece(cfg || {}, { numero, lien, prenom, avoir, centimes, anglais: langue === 'en' });
+  return r.texte || '';
+}
+
+// ── LA COUVERTURE DU MOIS ───────────────────────────────────────────────────
+// `ventes` : [{ id (pièce attendue), t (ms de la vente) , titre }] (les ventes PRO, toutes plateformes) ;
+// `pieces` : Map id → ligne projetée (`emiseLe`, `envoi`) ; `mois` : « 2026-11 » (heure de Paris).
+const moisDe = (t) => { const j = jourParis(t); return j ? `${j.slice(6, 10)}-${j.slice(3, 5)}` : ''; };
+export function couvertureFactures({ ventes = [], pieces = new Map(), mois = '' } = {}) {
+  const duMois = (Array.isArray(ventes) ? ventes : []).filter((v) => v && v.id && Number.isFinite(v.t) && moisDe(v.t) === mois);
+  const vus = new Set(); const liste = [];
+  for (const v of duMois) { if (vus.has(v.id)) continue; vus.add(v.id); liste.push(v); }
+  const avec = liste.filter((v) => { const f = pieces.get(v.id); return !!(f && f.emiseLe); });
+  const envoyees = avec.filter((v) => { const f = pieces.get(v.id); return f.envoi && f.envoi.etat === 'envoyee'; });
+  return { mois, m: liste.length, n: avec.length, envoyees: envoyees.length, manque: liste.filter((v) => !avec.includes(v)) };
+}
+export const moisParis = moisDe;
+
+// ── LES FILTRES DE L'ÉCRAN FACTURES ─────────────────────────────────────────
+export const FILTRES_FACTURES = ['toutes', 'envoyees', 'a-envoyer', 'echec', 'avoirs'];
+export function filtrerPieces(lignes, filtre, { vues = {} } = {}) {
+  const L = Array.isArray(lignes) ? lignes : [];
+  if (filtre === 'avoirs') return L.filter((x) => x.avoir);
+  if (filtre === 'toutes' || !filtre) return L;
+  return L.filter((x) => {
+    if (x.avoir) return false;
+    const e = etatEnvoiFacture(x, { vue: vues[x.id] || null }).cle;
+    if (filtre === 'envoyees') return e === 'envoyee' || e === 'lien-ouvert';
+    if (filtre === 'echec') return e === 'echec' || e === 'incertaine';
+    if (filtre === 'a-envoyer') return e === 'emise' || e === 'lien-pret';
+    return true;
+  });
+}

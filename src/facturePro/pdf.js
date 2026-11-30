@@ -16,6 +16,8 @@
 
 import { euros, MENTION_FRANCHISE } from './regle.js';
 import { bi, EN, paiementAnglais } from './anglais.js';
+import { ciiDepuisContenu } from '../facturx/cii.js';
+import { terminerFacturX } from '../facturx/pdfa.js';
 
 const A4 = [595.28, 841.89];
 const M = 48;                       // marge
@@ -29,7 +31,12 @@ const hexRgb = (h) => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
-export async function pdfFacture(contenu, { PDFLib } = {}) {
+// (28 nov., lot banque-factures) Le PDF est désormais un FACTUR-X : PDF/A-3B (polices
+// embarquées, profil de couleur, XMP) + `factur-x.xml` CII EN 16931 tiré du MÊME instantané
+// (src/facturx/). Un instantané dont le XML ne peut pas être écrit sans deviner (pays de
+// l'acheteur inconnu…) donne le PDF d'avant, sans XML : jamais un XML faux.
+// `facturx: false` rend le PDF simple (l'aperçu à l'écran n'a pas besoin du reste).
+export async function pdfFacture(contenu, { PDFLib, facturx = true } = {}) {
   const PL = PDFLib || await import('pdf-lib');
   const { PDFDocument, StandardFonts, rgb } = PL;
   const doc = await PDFDocument.create();
@@ -198,6 +205,12 @@ export async function pdfFacture(contenu, { PDFLib } = {}) {
   const pied = [v.nom, ...v.legal].join(' · ');
   const lp = couper(pied, f, 7.5, W - 2 * M).slice(0, 3);
   lp.forEach((l, i) => ecrire(l, W / 2, M - 14 + (lp.length - 1 - i) * 10, { t: 7.5, couleur: GRIS, centre: true }));
+  const cii = facturx ? ciiDepuisContenu(contenu) : null;
+  if (cii && cii.ok) {
+    return terminerFacturX(doc, PL, { polices: { regulier: f, gras: fb }, xml: cii.xml, niveau: cii.niveau,
+      titre: `${estAvoir ? 'Avoir' : 'Facture'} ${contenu.numero}`, auteur: propre(contenu.vendeur.nom), sujet: estAvoir ? 'Avoir' : 'Facture',
+      date: contenu.emiseLe, producteur: propre(contenu.vendeur.nom) });
+  }
   return doc.save({ useObjectStreams: false });
 }
 

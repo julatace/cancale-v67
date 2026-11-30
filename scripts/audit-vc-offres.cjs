@@ -227,8 +227,12 @@ function systeme({ lectureKO, rep } = {}) {
     ordres.push({ id, m: copie(m) });
     return rep ? Promise.resolve(rep(m)) : ch.ordre(m);
   };
-  const cmd = (msg) => fond.envoyer(Object.assign({ from: 'vmr-bridge', action: 'cmd' }, msg), { origin: 'https://vrm.center', url: 'https://vrm.center/' });
-  return { ch, fond, ordres, cmd };
+  // (30 nov., 5.467 `vcaccepteroffre`) Accepter / refuser ne rejouent plus de requête : la commande passe par la PAGE
+  // (audit-vc-accepter-offre.cjs). Les règles de la recette (encore celle de la contre-offre) sont jugées ici sur la
+  // fonction elle-même ; `cmdApp` garde le vrai chemin de la commande.
+  const cmdApp = (msg) => fond.envoyer(Object.assign({ from: 'vmr-bridge', action: 'cmd' }, msg), { origin: 'https://vrm.center', url: 'https://vrm.center/' });
+  const cmd = (msg) => (msg && msg.cmd === 'vcOffre' && (msg.geste === 'accepter' || msg.geste === 'refuser') && typeof fond.ctx.repondreOffreVcInterface === 'function' ? fond.ctx.repondreOffreVestiaire(msg) : cmdApp(msg));
+  return { ch, fond, ordres, cmd, cmdApp };
 }
 const vuesDeLaPage = async (S) => {
   // La page dit son compte (Stream ou /users/me), puis montre ses offres.
@@ -246,6 +250,12 @@ async function o4o5() {
   dit(!!o && o.aToi === true && o.compte === MOI && o.offre === 20000 && !!ln.offres['n' + N2] && !!ln.offres['n' + N3], 'O4 · `vc_offres` rangé (clés `n{id}`), le compte = celui de la page ET de l’onglet', JSON.stringify(ln && Object.keys(ln.offres)));
   const sansBrut = Object.fromEntries(Object.entries(S.fond.lignes).filter(([k]) => !/^vc_brut_/.test(k)));
   dit(fuite(sansBrut).length === 0 && !!sansBrut.vc_offres, 'O4 · aucun acheteur dans ce que le fond écrit (hors capture brute 5.315)', fuite(sansBrut).join(','));
+  // (30 nov., 5.467) La COMMANDE « accepter » ne rejoue jamais la requête : elle va à la page (ici, sans conversation connue, rien).
+  if (typeof S.fond.ctx.repondreOffreVcInterface === 'function') {
+    const avant = S.ch.appels.length;
+    const rx = await S.cmdApp({ cmd: 'vcOffre', nego: N1, geste: 'accepter' });
+    dit(rx && rx.accepte !== true && S.ch.appels.length === avant && !S.ordres.some((x) => x.m && x.m.action === 'vcOffre'), 'O5 · la commande « accepter » ne rejoue AUCUNE requête (5.467 : par la page)', JSON.stringify(rx));
+  }
   // Répondre sans recette : rien ne part.
   const r0 = await S.cmd({ cmd: 'vcOffre', nego: N1, geste: 'accepter' });
   dit(r0 && r0.accepte === false && r0.code === 'pas-appris' && S.ordres.length === 0, 'O5 · sans recette apprise : RIEN ne part, le geste est dit', JSON.stringify(r0));

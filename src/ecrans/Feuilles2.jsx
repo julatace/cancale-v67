@@ -1,5 +1,6 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
+import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { publierLbcDepuisVrm } from '../agir/Agir.jsx';
 import { champsFacultatifs } from '../profilVendeur.js';
@@ -133,7 +134,7 @@ function BackupModal({catalog,sales,garageGrid,blockedCells,onClose,onImport}) {
   };
   
   return (
-    <div onClick={onClose} style={{
+    <ModaleAccessible onFermer={onClose} onClick={onClose} style={{
       position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:100,
       display:'flex',alignItems:'center',justifyContent:'center',padding:20,
       animation:'fadeIn 0.2s',
@@ -177,7 +178,7 @@ function BackupModal({catalog,sales,garageGrid,blockedCells,onClose,onImport}) {
           </div>
         </div>
       </div>
-    </div>
+    </ModaleAccessible>
   );
 }
 export { BackupModal, HotePublierAilleurs };

@@ -1,4 +1,4 @@
-// fr · « Ordinateur serveur » : le mode ordinateur allumé (28 nov., ext. 5.457) — docs/passation/2026-11-28-ordinateur-serveur.md
+// fr · « Ordinateur serveur » : le mode ordinateur allumé (28 nov., ext. 5.468) — docs/passation/2026-11-28-ordinateur-serveur.md
 export default {
   "nav.serveur": "Ordinateur serveur",
   "srv.titre": "Ordinateur serveur",
