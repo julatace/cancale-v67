@@ -25,6 +25,8 @@ const MUTATIONS = [
   ['clé de service au lieu du jeton', 'api/_lib/demarrage.js', "Authorization: `Bearer ${jeton}`", "Authorization: `Bearer ${'SERVICE'}`"],
   ['select=data partout', 'src/magasin/projection.js', "if (groupe.entiere) return 'id,owner,data';", "return 'id,owner,data';"],
   ['une seule page', 'api/_lib/demarrage.js', 'if (page.length < PAGE) return { rows };', 'return { rows };'],
+  ['sans ordre', 'api/_lib/demarrage.js', 'r = await chercher(ordreStable(`${base}/rest/v1/${cheminLarge(groupe)}`)', 'r = await chercher((`${base}/rest/v1/${cheminLarge(groupe)}`)'],
+  ['416 de frontière = panne', 'api/_lib/demarrage.js', 'if (finALaFrontiere(r, debut)) return { rows };', ''],
   ['groupe en panne rendu vide', 'api/_lib/demarrage.js', "out[g.nom] = lus[i].erreur ? { erreur: lus[i].erreur } : { rows: lus[i].rows };", "out[g.nom] = { rows: lus[i].rows || [] };"],
   ['jeton refusé ignoré', 'api/_lib/demarrage.js', "if (lus.some((x) => x.erreur === 401 || x.erreur === 403)) return", "if (false) return"],
   ['ids hors magasin acceptés', 'api/_lib/demarrage.js', "if (!groupes) return repondre(400, { ok: false, erreur: 'ids hors magasin' });", "if (!groupes) return repondre(200, { ok: true, forme: FORME_DEMARRAGE, groupes: {} });"],
@@ -37,7 +39,7 @@ const MUTATIONS = [
 function preparer(mutation) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demarrage-'));
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-  const fichiers = ['api/_lib/demarrage.js', 'api/_lib/fetch-delai.js', 'api/_lib/session.js', 'api/_lib/mail-textes.js',
+  const fichiers = ['api/_lib/demarrage.js', 'api/_lib/fetch-delai.js', 'api/_lib/ordre-stable.js', 'api/_lib/session.js', 'api/_lib/mail-textes.js',
     'src/magasin/servir.js', 'src/magasin/projection.js', 'src/magasin/familles.js', 'src/magasin/magasin.js'];
   for (const f of fichiers) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.copyFileSync(path.join(RACINE, f), path.join(dir, f)); }
   if (mutation) {
@@ -60,9 +62,9 @@ function fausseBase(lignes) {
     const h = {}; for (const [k, v] of Object.entries(init.headers || {})) h[k.toLowerCase()] = String(v);
     const methode = String(init.method || 'GET').toUpperCase();
     const q = url.slice(url.indexOf('?') + 1);
-    let ids = null, sel = null;
-    for (const p of q.split('&')) { const i = p.indexOf('='); const k = p.slice(0, i), v = decodeURIComponent(p.slice(i + 1)); if (k === 'id') ids = v.startsWith('eq.') ? [v.slice(3)] : v.slice(4, -1).split(','); else if (k === 'select') sel = v; }
-    b.requetes.push({ url, methode, auth: h.authorization || '', sel, ids, route: !!h.range });   // la route lit page par page (`Range`) ; le navigateur, non
+    let ids = null, sel = null, ordre = null;
+    for (const p of q.split('&')) { const i = p.indexOf('='); const k = p.slice(0, i), v = decodeURIComponent(p.slice(i + 1)); if (k === 'id') ids = v.startsWith('eq.') ? [v.slice(3)] : v.slice(4, -1).split(','); else if (k === 'select') sel = v; else if (k === 'order') ordre = v; }
+    b.requetes.push({ url, methode, auth: h.authorization || '', sel, ids, ordre, route: !!h.range });   // la route lit page par page (`Range`) ; le navigateur, non
     if (b.lent) await b.lent();
     if (methode !== 'GET') return new Response('{}', { status: 201 });
     if (b.refuse) return new Response('{"message":"JWT expired"}', { status: 401 });
@@ -71,7 +73,8 @@ function fausseBase(lignes) {
     const service = h.authorization === 'Bearer SERVICE';
     const sub = subDe(h.authorization);
     if (!service && !sub) return new Response('{"message":"JWT invalide"}', { status: 401 });
-    const vues = b.lignes.filter((l) => (!ids || ids.includes(l.id)) && (service || l.owner === sub));
+    let vues = b.lignes.filter((l) => (!ids || ids.includes(l.id)) && (service || l.owner === sub));
+    if (ordre) vues = vues.slice().sort((x, y) => (x.owner + '|' + x.id < y.owner + '|' + y.id ? -1 : 1));
     let out = vues.map((l) => { const r = {}; for (const c of sel.split(',')) { const m = /^(?:(\w+):)?(id|owner|data(?:(->>?)(\w+))?)$/.exec(c); if (!m) throw new Error('select ' + c); const nom = m[1] || (m[4] || m[2]); const v = m[4] ? (l.data[m[4]] === undefined ? null : l.data[m[4]]) : null; r[nom] = m[2] === 'id' ? l.id : m[2] === 'owner' ? l.owner : m[4] ? (m[3] === '->>' && v !== null ? (typeof v === 'object' ? JSON.stringify(v) : String(v)) : v) : l.data; } return r; });
     const rg = /^(\d+)-(\d+)$/.exec(h.range || '');
     if (rg) out = out.slice(+rg[1], +rg[2] + 1);
@@ -130,7 +133,9 @@ async function jouer(dir, dire) {
     for (const g of groupes) {
       const direct = await (await fausseBase([...lignesDe(A, 'A'), ...lignesDe(B, 'B')]).fetch(`${BASE}/rest/v1/${P.cheminLarge(g)}`, { headers: { apikey: ANON, Authorization: 'Bearer ' + jwt(A) } })).json();
       const x = r.j && r.j.groupes && r.j.groupes[g.nom];
-      if (!x || JSON.stringify(x.rows) !== JSON.stringify(direct)) { pareils = false; if (dire) console.log('     groupe ' + g.nom, JSON.stringify(x).slice(0, 120), '≠', JSON.stringify(direct).slice(0, 120)); }
+      // Une lecture sans `order=` n'a pas d'ordre promis : les mêmes rangées, à l'ordre près.
+      const parId = (rows) => JSON.stringify((rows || []).slice().sort((p, q) => (p.id < q.id ? -1 : 1)));
+      if (!x || parId(x.rows) !== parId(direct)) { pareils = false; if (dire) console.log('     groupe ' + g.nom, JSON.stringify(x).slice(0, 120), '≠', JSON.stringify(direct).slice(0, 120)); }
     }
     ok(pareils, 'R5 chaque groupe rend EXACTEMENT la lecture large du navigateur (' + groupes.length + ' groupes)');
     ok(!tout.includes('LOURD') && !tout.includes('XXXXXXXX') && !tout.includes('NUMEROS'), 'R6 rien hors projection (ni `conversations`, ni clé non lue, ni `main`)');
@@ -164,6 +169,12 @@ async function jouer(dir, dire) {
     const chercher = async (url, o) => { const m = /^(\d+)-(\d+)$/.exec(o.headers.Range); return new Response(JSON.stringify(rows.slice(+m[1], +m[2] + 1)), { status: 206 }); };
     const x = await D.lireGroupe(BASE, {}, P.groupesDe(['vc_listings'], F.FAMILLES)[0], chercher);
     ok(x.rows && x.rows.length === n, 'R15 > 1 000 lignes : toutes lues page par page — ' + (x.rows ? x.rows.length : JSON.stringify(x)));
+    // Exactement 2 000 lignes : la 3e page répond 416 « */2000 » (frontière) ⇒ fin de liste, pas une panne ; un ordre stable.
+    const deuxMille = Array.from({ length: 2000 }, (_, i) => ({ id: 'r' + i })); const urls = [];
+    const chercher2 = async (url, o) => { urls.push(url); const m = /^(\d+)-(\d+)$/.exec(o.headers.Range); if (+m[1] >= 2000) return new Response('', { status: 416, headers: { 'content-range': '*/2000' } }); return new Response(JSON.stringify(deuxMille.slice(+m[1], +m[2] + 1)), { status: 206 }); };
+    const y = await D.lireGroupe(BASE, {}, P.groupesDe(['vc_listings'], F.FAMILLES)[0], chercher2);
+    ok(y.rows && y.rows.length === 2000, 'R16 2 000 lignes pile : le 416 de frontière finit la liste (pas « pas su ») — ' + (y.rows ? y.rows.length : JSON.stringify(y)));
+    ok(urls.length > 0 && urls.every((u) => /[?&]order=/.test(u)), 'R17 chaque page porte un ordre stable (`order=`)');
   }
 
   // ── C. le magasin ────────────────────────────────────────────────────────

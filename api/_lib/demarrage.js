@@ -14,11 +14,13 @@
 //   · QUOI : seulement les lignes des FAMILLES du magasin (`src/magasin/familles.js`, la MÊME règle importée, jamais
 //     une copie) ; un id hors famille ⇒ 400, rien n'est lu. La projection est `cheminLarge` (`src/magasin/projection.js`,
 //     la même) : jamais `select=data` sur une ligne lourde (§4.4 ; seuls les groupes de lignes LÉGÈRES `entiere`) ;
-//   · COMBIEN : chaque groupe est lu page par page (`Range`, §4.5), jamais tronqué à 1 000 lignes sans le dire ;
+//   · COMBIEN : chaque groupe est lu page par page (`Range`, §4.5, ordre stable `ordreStable`, 416 de frontière = fin),
+//     jamais tronqué à 1 000 lignes sans le dire ;
 //   · « PAS SU » : un groupe dont la lecture rate rend `{ erreur }` — jamais `[]` (§4.1) — et le navigateur relit CE
 //     groupe comme avant ; le jeton refusé par la base ⇒ 401 (rien de rendu) ; tout raté ⇒ 503 ;
 //   · aucune écriture.
 import { fetchAvecDelai } from './fetch-delai.js';
+import { ordreStable, finALaFrontiere } from './ordre-stable.js';
 import { jetonDe } from './session.js';
 import { FAMILLES } from '../../src/magasin/familles.js';
 import { groupesDe, cheminLarge } from '../../src/magasin/projection.js';
@@ -38,8 +40,10 @@ export async function lireGroupe(base, entetes, groupe, chercher = fetchAvecDela
   for (let debut = 0; debut < 100 * PAGE; debut += PAGE) {
     let r;
     try {
-      r = await chercher(`${base}/rest/v1/${cheminLarge(groupe)}`, { headers: { ...entetes, 'Range-Unit': 'items', Range: `${debut}-${debut + PAGE - 1}` } });
+      // Un ORDRE stable (`owner, id`) : sans lui, deux pages peuvent se recouvrir ou sauter une ligne.
+      r = await chercher(ordreStable(`${base}/rest/v1/${cheminLarge(groupe)}`), { headers: { ...entetes, 'Range-Unit': 'items', Range: `${debut}-${debut + PAGE - 1}` } });
     } catch (_) { return { erreur: 503 }; }
+    if (finALaFrontiere(r, debut)) return { rows };   // 416 à une frontière exacte (1 000, 2 000…) = fin de liste
     if (!r || !(r.ok || r.status === 206)) return { erreur: r && r.status ? r.status : 503 };
     let page;
     try { page = await r.json(); } catch (_) { return { erreur: 502 }; }

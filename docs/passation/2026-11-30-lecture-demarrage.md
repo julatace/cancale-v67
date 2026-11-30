@@ -12,7 +12,7 @@ Geste de Julien : aucun.
   - seulement les lignes des familles du magasin (`src/magasin/familles.js`, la MÊME règle importée) ; un id hors
     famille (`main`, numéros…) ⇒ 400, rien lu ;
   - la projection est `cheminLarge` (`src/magasin/projection.js`, la même) : jamais `select=data` hors des lignes légères ;
-  - page par page (`Range`, > 1 000 lignes) ; un groupe raté ⇒ `{ erreur }`, jamais `[]` ; jeton refusé ⇒ 401 ;
+  - page par page (`Range`, > 1 000 lignes, ordre stable `ordreStable`, 416 de frontière = fin) ; un groupe raté ⇒ `{ erreur }`, jamais `[]` ; jeton refusé ⇒ 401 ;
     tout raté ⇒ 503 ; aucune écriture.
 - **Magasin** (`src/magasin/servir.js`) : `lireGroupes(groupes, entetes, demander, relire)`. Pendant le vol, chaque groupe
   est « en vol » (un lecteur qui arrive l'attend). Chaque groupe rendu est posé exactement comme une lecture large
@@ -24,8 +24,8 @@ Geste de Julien : aucun.
 
 ## Preuves
 - `scripts/audit-lecture-demarrage.cjs` — la VRAIE route EXÉCUTÉE (et une fois par le vrai aiguillage `api/compte.js`)
-  contre une fausse base PostgREST avec RLS (sub du jeton ; la clé de service voit tout) : 30 contrôles (R1–R15 route,
-  C1–C10 magasin, K1 aiguillage). **10 mutations, chacune rouge** : clé de service, `select=data` partout, une seule page,
+  contre une fausse base PostgREST avec RLS (sub du jeton ; la clé de service voit tout) : 32 contrôles (R1–R17 route,
+  C1–C10 magasin, K1 aiguillage). **12 mutations, chacune rouge** : clé de service, `select=data` partout, une seule page, sans ordre stable, 416 de frontière pris pour une panne,
   groupe en panne rendu vide, jeton refusé ignoré, ids hors magasin acceptés, forme non vérifiée, pas de relecture,
   péremption ignorée, pas « en vol ».
 - `audit-magasin` : 213 contrôles verts. `audit-fonctions-api` : 12 fonctions.
