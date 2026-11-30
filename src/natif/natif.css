@@ -577,6 +577,23 @@
      déjà par sa couleur et le fond de son icône), le libellé garde sa taille (10,5 px) et se serre d'un rien, le bouton
      perd ses 2 px de bord : il tient dans 64 px quelle que soit la police. */
   @media (max-width: 359px) { .n-onglet { padding: 0; } .n-onglet[aria-current="page"] { font-weight: 500; } .n-onglet-libelle { letter-spacing: -.3px; } }
+  /* (30 nov., marque-lue — Julien : « un plus en plein milieu en bas ») Le rond « + » de la barre : sa propre colonne (56 px,
+     48 sous 360), deux onglets à gauche, trois à droite ; les cinq onglets restent égaux. Rond plein à l'accent de la barre
+     (`--n-plein`, celui du disque central d'avant), 44 px : une cible au doigt, rien dessous. Avec lui, chaque onglet perd ~12 px :
+     l'onglet allumé garde le poids 500 (il se dit par sa couleur et le fond de son icône), le libellé se serre d'un rien. */
+  .n-onglets[data-n-plus] { --n-l-plus: 56px; }
+  .n-onglet-plus {
+    appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  .n-onglet-plus-disque { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--n-r-rond);
+    background: var(--n-plein); color: var(--n-sur-plein); line-height: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .18); transition: transform var(--n-duree-appui) ease-out; }
+  .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.92); }
+  .n-onglet-plus:focus-visible { outline-offset: -3px; }
+  .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
+  .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
+  @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 48px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
   .n-onglet-pastille { position: absolute; top: -4px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font: 600 10.5px/16px var(--n-police); /* (29 nov.) 10 ⇒ 10,5 : l’échelle (NATIF.md §1) */ box-shadow: 0 0 0 2px var(--n-carte); }
 
   /* ── Avatar ─────────────────────────────────────────────────────────────── */
