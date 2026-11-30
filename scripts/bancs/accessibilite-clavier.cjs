@@ -194,6 +194,11 @@ async function main() {
       const T = `⌨️${sombre ? '🌙' : '☀️'}`;
       await essaie(`${T} ${nom}`, async () => {
         const { pg, ctx, errs } = await A.ouvrir(b, { largeur: 1512, sombre, tab, url });
+        // (30 nov.) Rouge par intermittence en CI (« À trancher » sombre, #1521 puis #1524 : 3 puis 10 arrêts, aucun dans <main>) :
+        // les 5 s fixes d'`ouvrir` ne suffisent pas quand l'écran charge son morceau sous charge ; Tab ne parcourait que la coque.
+        // On attend ce que K2 suppose — un élément atteignable au clavier DANS <main> (15 s au plus) — sans rien excuser :
+        // un écran qui n'en monte jamais reste rouge.
+        await pg.waitForFunction(() => { const m = document.querySelector('main'); return !!(m && [...m.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"]),summary')].some((e) => !e.disabled && e.getClientRects().length)); }, null, { timeout: 15000 }).catch(() => {});
         await saboter(pg);
         await A.finirAnimations(pg);
         await pg.mouse.click(2, 2).catch(() => {});
