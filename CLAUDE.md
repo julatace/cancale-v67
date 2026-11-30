@@ -488,11 +488,11 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **30 nov. · Copie fraîche** : au chaud, l'écran de la dernière fois complet à ~1,3 s (copie prise écran montré, réécrite au moindre changement, montants gardés, version du code jamais prise de la copie), inerte, « Relecture en cours » au toucher. `2026-11-30-copie-fraiche.md`. Geste : aucun.
+- **30 nov. · Copie fraîche** : au chaud, l'écran de la dernière fois complet à ~1,3–1,7 s (copie prise écran montré, réécrite au moindre changement, montants gardés, version du code jamais prise de la copie), inerte, « Relecture en cours » au toucher. `2026-11-30-copie-fraiche.md`. Geste : aucun.
+- **30 nov. · Moteur sans recalcul inutile (S2b)** : pose ou calcul au même contenu ⇒ même identité (`src/poseEgale.js`) ; recalculs de Comptabilite −50 à −65 %. `2026-11-30-structure-s2b.md`. Geste : aucun.
+- **30 nov. · CI `regles` rouge par intermittence** : le banc `connexion-session` relisait l'heure à chaque `getItem` (demande « dans le futur » à 1 ms près) ; heure figée. Bancs `copie-ecran`, `photos-vinted` remis au code (U rapporte un vrai défaut). `2026-11-30-ci-regles.md`. Geste : aucun.
+- **30 nov. · Lecture groupée du démarrage (S4)** : `mode=demarrage` (api/compte.js, au nom de l'appelant) rend les groupes du magasin en une requête ; −7 requêtes à l'ouverture, temps inchangés. `2026-11-30-lecture-demarrage.md`. Geste : aucun.
 - **30 nov. · « + » Préparer mes photos, marque lue (ext. 5.469.0)** (`marquelue`) : rond « + » au milieu de la barre ; l'extension lit la marque. `2026-11-29-en-attente.md` (PR 4). Geste : installer 5.469.0.
-- **30 nov. · Apparition fluide + alertes en une ligne** (Julien : « ok fais tout ») : photos gardées, entrées en un fondu de 150 ms, retour par la barre sans saut ; alertes d'Aujourd'hui dans « N choses à régler ». `2026-11-30-apparition-fluide.md`. Geste : aucun.
-- **30 nov. · Ouverture robuste** : pilule et aide d'installation ratées ⇒ cachées seules (plus l'app entière) ; « nouvelle version » seulement si le serveur en sert une autre, sinon « Cet écran ne s'est pas chargé » + Recharger ; banc WebKit réparé (il relançait la page). `2026-11-30-robustesse-ouverture.md`. Geste : aucun.
-- **30 nov. · Magasin local (S1a/S1b/S3)** : une ligne, une lecture (`src/magasin/`) ; copie de l'appareil « relu il y a… » (décision de Julien). `2026-11-30-magasin-local.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
