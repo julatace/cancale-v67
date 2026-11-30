@@ -47,6 +47,7 @@ const base = fabriquer({ volumeReel: true, qr: true, ventes: 1500, achats: 800, 
 // (api/_lib/commandes-lecture.js EXÉCUTÉE ici, loi 10), servie au même débit sur ses octets COMPRESSÉS.
 if (process.env.FORME === 'reelle') require(path.join(__dirname, '_commandes-forme.cjs')).formeReelle(base);
 const SESSION = process.env.SESSION ? { access_token: 'aaa.bbb.banc', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: '11111111-2222-3333-4444-555555555555', email: 'banc@exemple.fr' } } : null;
+const routeDemarrageDuBanc = SESSION ? require(path.join(__dirname, '_route-demarrage.cjs')).routeDemarrage({ base, repondre }) : null;
 const routeCommandesDuBanc = SESSION ? require(path.join(__dirname, '_route-commandes.cjs')).routeCommandes({ base, repondre, uid: SESSION.user.id, panne: process.env.ROUTE === 'panne' ? 'base' : null }) : null;
 const DIST = path.resolve(process.argv[2] || path.join(RACINE, 'dist'));
 const PORT = +(process.argv[3] || process.env.BANC_PORT || (21000 + Math.floor(Math.random() * 9000)));
@@ -239,11 +240,8 @@ async function preparer(ctx) {
       const rq = route.request(); const h = await rq.allHeaders();
       const debut = Date.now() - T_NAV;
       if (process.env.DEMARRAGE === 'panne') { await attendre(RTT); LECTURES.push({ u: 'ROUTE demarrage (panne)', o: 0, d: debut, f: Date.now() - T_NAV }); return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' }); }
-      const { routeDemarrage } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'demarrage.js')).href);
-      const res = { statusCode: 200, corps: '', setHeader() {}, end(x) { if (x != null) this.corps = String(x); } };
-      const chercher = async (u, o) => { const rep = repondre(String(u), o.headers.Range, base); return new Response(JSON.stringify(rep.body), { status: rep.status }); };
-      await routeDemarrage({ method: 'GET', headers: { authorization: h.authorization }, query: Object.fromEntries(new URL(rq.url()).searchParams) }, res, { chercher });
-      const octets = require('zlib').gzipSync(res.corps).length;
+      const rep = await routeDemarrageDuBanc(rq.url(), { authorization: h.authorization });
+      const octets = rep.octets; const res = { statusCode: rep.status, corps: rep.corps };
       await attendre(RTT + Math.round(octets / DEBIT * 1000));
       LECTURES.push({ u: 'ROUTE demarrage ' + decodeURIComponent(rq.url().replace(/^.*ids=/, '')).slice(0, 110), o: octets, d: debut, f: Date.now() - T_NAV });
       return route.fulfill({ status: res.statusCode, contentType: 'application/json', body: res.corps });
