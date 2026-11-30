@@ -80,10 +80,26 @@ seulement), et comme avant « Terminées », le tableau et la fiche.
 | contrôle | résultat |
 |---|---|
 | `scripts/audit-facture-acheteur-pro-bouton.cjs` (P preuve par transaction/conversation dont 50 ventes identiques, B bouton, R « À envoyer », S le VRAI serveur, U placements) | **31 verts** |
-| … `--prouve` (12 mutations : transaction pas consultée, pseudo / côté / compte / état pas jugés, autre n° accepté, serveur qui ne relit pas, lecture ratée ⇒ « pas prouvée », e-mail vendeur pas demandé, « prête » sans preuve, série qui compte les pas prouvées, fiche « À envoyer » sans facture) | voir §3 bis |
+| … `--prouve` (12 mutations : transaction pas consultée, pseudo / côté / compte / état pas jugés, autre n° accepté, serveur qui ne relit pas, lecture ratée ⇒ « pas prouvée », e-mail vendeur pas demandé, « prête » sans preuve, série qui compte les pas prouvées, fiche « À envoyer » sans facture) | voir §3 bis (12/12 ; 96 verts) |
 | … sur `origin/main` (git archive) | **rouge** : 21 rouges |
-| `scripts/bancs/facture-acheteur-pro-bouton.cjs` (390 tactile / 1512, clair / sombre) | voir §3 bis |
+| `scripts/bancs/facture-acheteur-pro-bouton.cjs` (390 tactile / 1512, clair / sombre) | voir §3 bis (12/12 ; 96 verts) |
 | `audit-factures-acheteur` 73 · `audit-facture-pro` 102 · `audit-factures-pro-2` 48 · `audit-factures-autres` 53 · `audit-fonctions-api` · `audit-traduction` · `audit-quoi-de-neuf` | verts |
+
+### 3 bis. Résultats
+- `audit-facture-acheteur-pro-bouton --prouve` : **12/12 mutations rouges** (le contrôle « côté acheteur » a d'abord laissé
+  passer sa mutation : ajouté P5 b, une transaction vendeur + une conversation qui dit acheteur ⇒ refus).
+- L'audit a attrapé un vrai défaut avant livraison : dans api/_lib/facture-pro.js, `\d` dans un gabarit de chaîne devient `d`
+  (le filtre des transactions ne gardait rien) — corrigé en `\\d`, S1 vert.
+- Banc `facture-acheteur-pro-bouton` (1512 et 390 tactile, clair et sombre) : **96 verts, 0 rouge** ; sur le build
+  d'`origin/main` (8517f41f) : **22 rouges** (aucune facture dans la fiche « À envoyer » ni dans la conversation, « Pas
+  prouvé » muet, « Tout envoyer » sans rangées ni raison commune, « Choisir mon régime de TVA » au lieu du manque exact).
+- Captures regardées (avant / après) : Factures 1512 avant = liste de texte, la longue phrase répétée sur chaque ligne ;
+  après = rangées natives, raisons en tête. Corrigé au vu des captures : au téléphone la pastille d'état et
+  « compte · acheteur · date » écrasaient le titre et le prix (« 5.. ») ⇒ pastille sous le titre, la ligne d'info à part ;
+  la facture de la fiche d'une vente sortait de la marge des groupes ⇒ marge de 16 px.
+- `npm run build` vert ; `node --test scripts/tests/*.test.mjs` 596 / 0 ; `scripts/tests/*.py` verts ; `audit-coherence`,
+  `audit-boutons`, `audit-icones`, `audit-style-vintex`, `audit-xss-facture`, `audit-config-facture`, `audit-facture-siret`,
+  `audit-facture-mobile`, `audit-facture-en-tva` verts.
 
 ## 4. Ce qui reste / gestes de Julien
 - **Rien à remplir de plus pour voir le bouton** ; pour qu'il ENVOIE : « Ma facture » complète (Argent → Factures → … →
