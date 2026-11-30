@@ -489,9 +489,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Ouverture (vitesse-5)** : ~0,8 s (390) à ~1,5 s (1512) gagnées au chaud (lectures parallèles, copie de l'appareil). `2026-11-30-vitesse-5.md`. Geste : aucun.
 - **30 nov. · L'écran ne bouge plus (iPhone)** : banc `ecran-immobile` (106 → 9 mouvements, CLS 0,62 → 0,006). `2026-11-30-bugs-iphone.md`. Geste : aucun.
 - **30 nov. · Toucher fantôme (iPhone)** : un clic part seulement sous le doigt (`src/toucherJuste.js`). `2026-11-30-toucher-fantome.md`. Geste : aucun.
-- **29 nov. · Ouverture (vitesse-4)** : ~1 s gagné au chaud. `2026-11-29-vitesse-4.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
