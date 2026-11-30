@@ -198,8 +198,10 @@ async function sectionE() {
 // ── F, G, H ──────────────────────────────────────────────────────────────────
 async function sectionFGH() {
   const v = await imp('api/_lib/ebay-veille.js');
-  const l = v.vendeursAvecEbay([{ owner: 'a', id: 'ebay_tokens' }, { owner: 'b', id: 'ebay_tokens_acces' }, { owner: 'c', id: 'ebay_tokens_automatismes' }, { owner: 'd', id: 'ebay_tokens_0123456789abcdef' }, { owner: 'z', id: 'ebay_tokens' }], ['z']);
-  dit(JSON.stringify(l) === JSON.stringify(['a', 'd']) && v.vendeursAvecEbay(null) === null, 'F1 la veille visite les vendeurs qui ont un JETON eBay (pas les lignes voisines, pas le neutre) ; liste pas lue ⇒ « pas su »', JSON.stringify(l));
+  const l = v.vendeursAvecEbay([{ owner: 'a', id: 'ebay_tokens' }, { owner: 'b', id: 'ebay_tokens_acces' }, { owner: 'c', id: 'ebay_tokens_recherches_jour' }, { owner: 'd', id: 'ebay_comptes' }, { owner: 'z', id: 'ebay_tokens' }], ['z']);
+  dit(JSON.stringify(l) === JSON.stringify(['a', 'd']) && v.vendeursAvecEbay(null) === null, 'F1 la veille visite les vendeurs qui ont un jeton principal ou un registre eBay (pas le compteur, pas le neutre) ; liste pas lue ⇒ « pas su »', JSON.stringify(l));
+  const srF = sansCommentaires(fs.readFileSync(path.join(RACINE, 'api/ship-reminders.js'), 'utf8'));
+  dit(!/like\.ebay_tokens/.test(srF) && /id\.eq\.ebay_tokens,id\.eq\.ebay_comptes/.test(srF), 'F2 la veille lit deux ids EXACTS, jamais un balayage `ebay_tokens*` (le compteur des recherches y vit)');
   const av = await imp('api/_lib/ebay-apres-vente.js');
   const g = await imp('api/_lib/ebay-gestion.js');
   const xml = '<?xml version="1.0"?><GetMyeBayBuyingResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><WatchList><ItemArray><Item><ItemID>2200</ItemID><Title>New Balance 550 blanc 43</Title><ListingType>FixedPriceItem</ListingType><SellingStatus><CurrentPrice currencyID="EUR">89.90</CurrentPrice></SellingStatus><ListingDetails><EndTime>2026-12-10T10:00:00.000Z</EndTime></ListingDetails><Seller><UserID>vendeur_x</UserID></Seller><PictureDetails><GalleryURL>https://i.ebayimg.com/images/g/x/s-l140.jpg</GalleryURL></PictureDetails></Item><Item><ItemID>2201</ItemID><Title>Jordan 1</Title><ListingType>Chinese</ListingType><SellingStatus><CurrentPrice currencyID="GBP">40.00</CurrentPrice><BidCount>3</BidCount></SellingStatus></Item></ItemArray><PaginationResult><TotalNumberOfEntries>2</TotalNumberOfEntries></PaginationResult></WatchList></GetMyeBayBuyingResponse>';

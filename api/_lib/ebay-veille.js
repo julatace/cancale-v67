@@ -189,13 +189,15 @@ export async function veilleEbayVendeur(owner, { pousser, budgetMs = 40000 } = {
   return { fait: true, comptes };
 }
 
-// Les vendeurs qui ont un eBay relié : les lignes de jeton (`ebay_tokens`, `ebay_tokens_{16 hex}`) — jamais
-// les lignes voisines du même préfixe (`ebay_tokens_acces*`, `ebay_tokens_automatismes`). Pur.
+// Les vendeurs qui ont un eBay : le jeton du compte principal (`ebay_tokens`) ou le registre des comptes
+// (`ebay_comptes`, qui porte les comptes ajoutés) — deux ids EXACTS, jamais un balayage du préfixe gardé
+// `ebay_tokens…` (le compteur des recherches y vit aussi). Un vendeur sans jeton : `passerCompte` dit
+// `not-connected`, rien n'est lu ni écrit. Pur.
 export function vendeursAvecEbay(lignes, exclus = []) {
   if (!Array.isArray(lignes)) return null;
   const out = new Set();
   for (const l of lignes) {
-    if (!l || !l.owner || !/^ebay_tokens(?:_[0-9a-f]{16})?$/.test(String(l.id || ''))) continue;
+    if (!l || !l.owner || !/^(ebay_tokens|ebay_comptes)$/.test(String(l.id || ''))) continue;
     if (exclus.includes(String(l.owner))) continue;
     out.add(String(l.owner));
   }

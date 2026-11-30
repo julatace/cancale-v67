@@ -1591,12 +1591,14 @@ async function notifsVentesSites(maintenant = Date.now()) {
     return { etat: 'envoye', n: r.nouvelles.length, envoyees };
   } catch (e) { return { etat: 'echec' }; }
 }
-// (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : seuls les vendeurs qui ont une ligne de jeton eBay
+// (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : seuls les vendeurs qui ont un jeton principal ou un registre eBay
 // (projection `owner,id`, §4.4) ; un abonnement coupé ⇒ rien ; `VENDEURS_EN_PARALLELE` à la fois, 80 s pour commencer un lot, 40 s par vendeur. La réponse
 // ne porte que des NOMBRES (aucun vendeur, aucun acheteur, aucun titre).
 async function passageVeilleEbay() {
   const debut = Date.now();
-  const lignes = await fetchPaginated('app_data?id=like.ebay_tokens*&select=owner,id');
+  // Ids EXACTS (jamais un balayage du préfixe gardé `ebay_tokens…`, où vit aussi le compteur des recherches :
+  // audit-ebay-recherche « I ») : le jeton du compte principal et le registre des comptes eBay.
+  const lignes = await fetchPaginated('app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id');
   const owners = vendeursAvecEbay(lignes, [PROPRIETAIRE_NEUTRE]);
   if (!owners) return { fait: false, raison: 'pas su' };
   let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false;
