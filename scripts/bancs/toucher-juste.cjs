@@ -71,7 +71,7 @@ function sondes() {
   const place = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
   const meme = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) <= 3);
   const voisins = (x, y, a0) => { const m = new Map(); if (a0) m.set(a0, { p: place(a0), s: sig(a0) }); for (const dx of [0, -11, 11, -22, 22]) for (const dy of [0, -11, 11, -22, 22]) { const el = act(document.elementFromPoint(x + dx, y + dy)); if (el && !m.has(el)) m.set(el, { p: place(el), s: sig(el) }); } return m; };
-  T.permis = (d, a) => { const v = d.voisins.get(a); if (v && meme(v.p, place(a))) return true; const s = sig(a), p = place(a); for (const [el, w] of d.voisins) if (!el.isConnected && w.s === s && meme(w.p, p)) return true; return false; };
+  T.permis = (d, a) => { const v = d.voisins.get(a); if (v && meme(v.p, place(a))) return true; const s = sig(a); for (const [el, w] of d.voisins) if (!el.isConnected && w.s && w.s === s) return true; return false; };
   // La même signature que la garde de l'app (src/toucherJuste.js) : un bouton REDESSINÉ à l'identique (même balise, mêmes
   // attributs, même texte) sous le doigt est le même bouton pour la personne.
   const sig = (el) => { if (!el) return ''; try { const at = []; for (const a of el.attributes) if (/^(data-|aria-label$|href$|name$|type$|role$)/.test(a.name) && !/^data-(n-etat|appui|presse|actif)/.test(a.name)) at.push(a.name + '=' + a.value); return el.localName + '|' + at.sort().join('&') + '|' + String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80); } catch (_) { return ''; } };

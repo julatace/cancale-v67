@@ -11,7 +11,7 @@
 //    · l'élément sous le doigt ⇒ il part (le cas de tous les jours) ;
 //    · un élément VOISIN du doigt (≤ 22 px), présent à l'appui et pas bougé ⇒ il part : le navigateur (Safari surtout)
 //      rattrape un doigt posé à côté d'un bouton — ce rattrapage reste permis ;
-//    · le même bouton REDESSINÉ à l'identique (même balise, mêmes attributs, même texte, même place) ⇒ il part ;
+//    · le même bouton REDESSINÉ à l'identique (même balise, mêmes attributs, même texte) ⇒ il part ;
 //    · une étiquette qui passe le clic à son champ, un parent qui contient l'élément du doigt ⇒ il part (le navigateur) ;
 //    · un bouton arrivé sous le doigt APRÈS l'appui (copie remplacée, liste décalée) ⇒ ARRÊTÉ (rien ne part).
 //  Ne touche ni la souris, ni le clavier (`detail === 0`), ni les clics fabriqués par le code (`isTrusted` faux).
@@ -61,9 +61,9 @@ export function clicPermis(doigt, clicA) {
   try { if (d && d.localName === 'label' && (d.control === clicA || (clicA.labels && [...clicA.labels].includes(d)))) return true; } catch (_) {}
   const v = doigt.voisins && doigt.voisins.get(clicA);
   if (v && memePlace(v.place, place(clicA))) return true;     // un voisin déjà là, pas bougé (rattrapage du navigateur)
-  // Redessiné à l'identique : un voisin d'alors, parti, de même signature et à la même place.
-  const sig = signature(clicA), p = place(clicA);
-  if (doigt.voisins) for (const [el, w] of doigt.voisins) if (!el.isConnected && w.sig === sig && memePlace(w.place, p)) return true;
+  // Redessiné à l'identique : un voisin d'alors, parti, de même signature (le même bouton pour la personne).
+  const sig = signature(clicA);
+  if (doigt.voisins) for (const [el, w] of doigt.voisins) if (!el.isConnected && w.sig && w.sig === sig) return true;
   return false;
 }
 
