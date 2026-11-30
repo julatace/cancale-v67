@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **30 nov. · L'écran ne bouge plus (iPhone)** : banc `ecran-immobile`, copie gardée tant que le 1er écran se lit. `2026-11-30-bugs-iphone.md`. Geste : aucun.
+- **30 nov. · L'écran ne bouge plus (iPhone)** : banc `ecran-immobile` (106 → 9 mouvements, CLS 0,62 → 0,006). `2026-11-30-bugs-iphone.md`. Geste : aucun.
 - **30 nov. · Toucher fantôme (iPhone)** : un clic part seulement sous le doigt (`src/toucherJuste.js`). `2026-11-30-toucher-fantome.md`. Geste : aucun.
 - **29 nov. · Ouverture (vitesse-4)** : ~1 s gagné au chaud. `2026-11-29-vitesse-4.md`. Geste : aucun.
 

@@ -14395,9 +14395,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useLectureEcran(chargementJournee);
   useLectureEcran(tetesJourneeEnLecture);
   // Colis : les bordereaux (captés et reçus par e-mail) lus, ou leur lecture ratée.
-  // (30 nov., bugs-iphone) Les e-mails de suivi lus (ou leur lecture ratée) : « À retirer » d'Achats en dépend (src/App.jsx
-  // `ESSENTIELS_ECRAN.achats`) — ailleurs, ce nom n'est pas attendu.
-  useEssentiel(curSub==='bordereaux' ? 'suivis' : null, (tracking !== null || trackingKO || (accountsReady && !accounts.length) || baseKO) ? true : undefined);
+  // (30 nov., bugs-iphone — « ça vibre de partout ») Derrière sa copie, Ventes ne prend sa place qu'avec ses BORDEREAUX lus
+  // (sinon : 70 rangées « sans bordereau », sans case, puis chacune rétrécissait de 11 px et prenait « Imprimer »), Achats
+  // qu'avec ses SUIVIS lus (sinon « Mode relais », l'ordre et les points « À retirer » se posaient au-dessus de la liste
+  // montrée, CLS 0,62). Mesuré au banc ecran-immobile. Une lecture, pas une donnée essentielle : bornée par
+  // `PLAFOND_PEINT_COPIE_MS` (une donnée essentielle retenait la copie inerte jusqu'à 20 s) ; sans copie, sans effet.
+  useLectureEcran(curSub==='bordereaux' && accounts.length>0 && !baseKO && (
+    (colisDans==='ventes' && !(labelsPrets && (emailBords !== null || emailBordsKO)))
+    || (colisDans==='achats' && tracking === null && !trackingKO)));
   useEssentiel(curSub==='bordereaux' ? 'bordereaux' : null, ((labelsPrets && (emailBords !== null || emailBordsKO)) || (accountsReady && !accounts.length) || baseKO) ? true : undefined);
   // (6 nov.) Les chiffres que CET écran publie (§11) : tant qu'il les prépare, une carte
   // qui ne les a jamais reçus dit « lecture… », jamais « pas lu » (src/preparations.js).
