@@ -42,8 +42,9 @@ async function charger() {
   fs.mkdirSync(path.join(dir, 'magasin'));
   for (const f of ['magasin.js', 'projection.js', 'familles.js', 'servir.js', 'appareil.js']) fs.copyFileSync(path.join(SRC, 'magasin', f), path.join(dir, 'magasin', f));
   fs.copyFileSync(path.join(SRC, 'copieLignes.js'), path.join(dir, 'copieLignes.js'));
+  fs.copyFileSync(path.join(SRC, 'lecturesPartagees.js'), path.join(dir, 'lecturesPartagees.js'));
   const u = (f) => pathToFileURL(path.join(dir, 'magasin', f)).href;
-  const m = { M: await import(u('magasin.js')), P: await import(u('projection.js')), F: await import(u('familles.js')), S: await import(u('servir.js')), A: await import(u('appareil.js')), C: await import(pathToFileURL(path.join(dir, 'copieLignes.js')).href) };
+  const m = { M: await import(u('magasin.js')), P: await import(u('projection.js')), F: await import(u('familles.js')), S: await import(u('servir.js')), A: await import(u('appareil.js')), C: await import(pathToFileURL(path.join(dir, 'copieLignes.js')).href), LP: await import(pathToFileURL(path.join(dir, 'lecturesPartagees.js')).href) };
   fs.rmSync(dir, { recursive: true, force: true });
   return m;
 }
@@ -123,7 +124,7 @@ function formesDuSource(F) {
 }
 
 (async () => {
-  const { M, P, F, S, A, C } = await charger();
+  const { M, P, F, S, A, C, LP } = await charger();
   const familles = F.FAMILLES;
   const T = jeton('u1');
   const H = { apikey: 'k', Authorization: T };
@@ -360,6 +361,30 @@ function formesDuSource(F) {
     ok(egal(r2, []), 'filtre owner appliqué');
     const r3 = await lire('id=in.(vc_listings,vc_ventes)&select=id&order=id.desc', { headers: Object.assign({ Range: '0-0' }, H) });
     ok(s.stats.servies === 2 && b.requetes.length === 2, `une page trop petite pour la réponse ⇒ part telle quelle (${b.requetes.length})`);
+  }
+
+  // ── L · branché sur le VRAI partage des lectures : qui périme quoi ──
+  console.log('L · péremption par le vrai partage (src/lecturesPartagees.js)');
+  {
+    const b = fausseBase(lignesBanc());
+    const lp = LP.creerLecturesPartagees(b.fetch, BASE, { origine: 'https://vrm.exemple' });
+    const magasin = M.creerMagasin();
+    const s = S.creerServeurMagasin(lp.fetch, BASE, { magasin, familles, abonner: lp.abonner });
+    const lire = () => s.fetch(`${BASE}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`, { headers: H }).then((r) => r.json());
+    await lire();
+    const n0 = b.requetes.filter((x) => x.methode === 'GET').length;
+    await s.fetch(`${BASE}/rest/v1/app_data?id=eq.main`, { method: 'PATCH', headers: H, body: JSON.stringify({ data: { x: 1 } }) });
+    await lire();
+    ok(b.requetes.filter((x) => x.methode === 'GET').length === n0, 'une écriture de `main` ne périme pas Vestiaire (aucun déclencheur n\'écrit une autre ligne)');
+    await s.fetch(`${BASE}/rest/v1/app_data`, { method: 'POST', headers: H, body: JSON.stringify([{ id: 'vc_listings', data: {} }]) });
+    await lire();
+    ok(b.requetes.filter((x) => x.methode === 'GET').length === n0 + 1, 'une écriture de `vc_listings` la périme');
+    await s.fetch('https://vrm.exemple/api/compte?mode=x', { method: 'POST', headers: H, body: '{}' });
+    await lire();
+    ok(b.requetes.filter((x) => x.methode === 'GET').length === n0 + 2, 'une route de l\'app qui écrit (lignes inconnues) la périme');
+    lp.invalider();
+    await lire();
+    ok(b.requetes.filter((x) => x.methode === 'GET').length === n0 + 3, 'un signal de l\'extension (tout vidé) la périme');
   }
 
   // ── J · eBay : une ligne par compte, jamais celles des autres ──

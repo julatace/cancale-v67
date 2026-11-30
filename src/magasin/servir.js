@@ -68,7 +68,12 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     if (!e) {
       e = { gen: 0, lu: null, vol: null, ordre: null };
       etat.set(g.nom, e);
-      if (typeof opts.abonner === 'function') opts.abonner(g.ids.length === 1 ? `app_data?id=eq.${g.ids[0]}` : `app_data?id=in.(${g.ids.join(',')})`, () => perimer(g.nom));
+      // Une écriture dont on SAIT les lignes (`info.ids`, la ligne `main` comprise) ne périme que les groupes qui les
+      // portent : aucun déclencheur de la base n'écrit une autre ligne (src/lecturesPartagees.js). Sans `info` : périmé.
+      if (typeof opts.abonner === 'function') opts.abonner(g.ids.length === 1 ? `app_data?id=eq.${g.ids[0]}` : `app_data?id=in.(${g.ids.join(',')})`, (info) => {
+        if (info && Array.isArray(info.ids) && info.ids.length && !info.ids.some((x) => g.ids.includes(String(x)))) return;
+        perimer(g.nom);
+      });
     }
     return e;
   };
