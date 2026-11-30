@@ -93,6 +93,15 @@ const lignesBanc = () => [
   { id: 'vc_listings', owner: 'u1', data: { items: { 11: { titre: 'Paire A', prix: 120, statut: 'on_sale', compte: 'c1' }, 12: { titre: 'Paire B', prix: 80, boost: true } }, liens: { 11: '7' }, capturedAt: '2026-11-30T08:00:00.000Z', complet: true, total: 2, compteurs: { enLigne: 2 }, nItems: 2 } },
   { id: 'vc_ventes', owner: 'u1', data: { ventes: [{ productId: '12', etape: 'payee' }], lectures: { c1: '2026-11-30T08:00:00.000Z' }, capturedAt: 1764489600000 } },
   { id: 'vc_messages', owner: 'u1', data: { conversations: [], compteur: 3 } },
+  { id: 'lbc_accounts', owner: 'u1', data: { accounts: { a1: { id: 'a1', pseudo: 'x', sessionAt: '2026-11-30T07:00:00.000Z' } }, updatedAt: '2026-11-30T07:00:00.000Z' } },
+  { id: 'lbc_listings', owner: 'u1', data: { items: { 5: { titre: 'L' } }, lectures: { a1: '2026-11-30T07:00:00.000Z' }, updatedAt: '2026-11-30T07:00:00.000Z' } },
+  { id: 'lbc_ventes', owner: 'u1', data: { ventes: [{ id: 'v1' }], updatedAt: '2026-11-30T07:00:00.000Z' } },
+  { id: 'vinted_lbc_posted', owner: 'u1', data: { ids: ['1', '2'], limit: null, plan: null } },
+  { id: 'panel_accounts_off', owner: 'u1', data: { v: ['3'] } },
+  { id: 'ebay_orders', owner: 'u1', data: { orders: [{ orderId: 'o1' }], capturedAt: '2026-11-30T06:00:00.000Z', complet: true } },
+  { id: 'ebay_orders_0123456789abcdef', owner: 'u1', data: { orders: [{ orderId: 'o2' }], capturedAt: '2026-11-30T06:00:00.000Z' } },
+  { id: 'ebay_listings', owner: 'u1', data: { items: [{ itemId: 'i1' }], capturedAt: '2026-11-30T06:00:00.000Z' } },
+  { id: 'lbc_publiees', owner: 'u1', data: { publiees: {} } },
 ];
 
 // Les formes de lecture des lignes de la famille, relevées dans le SOURCE (`app_data?…` littéral, sans `${…}`).
@@ -130,28 +139,38 @@ function formesDuSource(F) {
   console.log('A · les lectures du source, servies à l\'identique');
   const formes = formesDuSource(F);
   ok(formes.length >= 15, `au moins 15 lectures de la famille relevées dans le source (vu ${formes.length})`);
+  const horsFamilles = (f) => { const m = /id=eq\.([a-z_]+)/.exec(f); const ids = m ? [m[1]] : /id=in\.\(([a-z_,]+)\)/.exec(f)[1].split(','); return ids.some((x) => !F.familleDe(x)); };
+  const parId = (j) => (Array.isArray(j) ? j.slice().sort((a, b) => String(a.id).localeCompare(String(b.id))) : j);
+  let servies = 0;
   for (const { f, ou } of formes) {
     const d = P.analyser('app_data?' + f, familles);
-    const horsFamille = /vc_messages|vc_achats|vc_offres|vc_session|lbc_|ebay_|vinted_lbc_posted/.test(f);
-    if (horsFamille) { ok(d === null, `hors famille ⇒ pas servie : ${f} (${ou})`); continue; }
+    if (horsFamilles(f)) { ok(d === null, `une ligne hors des familles ⇒ pas servie : ${f} (${ou})`); continue; }
     ok(d !== null, `servie par le magasin : ${f} (${ou}) — une clé manque-t-elle à FAMILLES ?`);
+    if (!d) continue;
+    servies++;
     const b = fausseBase(lignesBanc()); const { lire } = creer(b);
     const servi = await corps(await lire(f));
     const direct = await corps(await fausseBase(lignesBanc()).fetch(`${BASE}/rest/v1/app_data?${f}`, { headers: H }));
-    ok(egal(servi, direct), `réponse identique pour ${f} : ${JSON.stringify(servi).slice(0, 120)} ≠ ${JSON.stringify(direct).slice(0, 120)}`);
+    // Sans `order=`, PostgREST ne garantit aucun ordre entre les lignes : comparées par id quand la lecture en porte plusieurs.
+    const plusieurs = d.ids.length > 1;
+    ok(egal(plusieurs ? parId(servi) : servi, plusieurs ? parId(direct) : direct), `réponse identique pour ${f} : ${JSON.stringify(servi).slice(0, 120)} ≠ ${JSON.stringify(direct).slice(0, 120)}`);
   }
+  ok(servies >= 15, `au moins 15 formes servies (${servies})`);
 
   // ── B · une ligne, une lecture ──
   console.log('B · une ligne, une lecture');
   {
     const b = fausseBase(lignesBanc()); const { lire, horloge, s } = creer(b);
-    const qs = formes.map((x) => x.f).filter((f) => P.analyser('app_data?' + f, familles));
+    const qs = formes.map((x) => x.f).filter((f) => { const d = P.analyser('app_data?' + f, familles); return d && !d.scalaires; });
+    const groupes = new Set(qs.flatMap((f) => P.analyser('app_data?' + f, familles).groupes.map((g) => g.nom)));
     await Promise.all(qs.map((q) => lire(q).then((r) => r.json())));
-    ok(b.requetes.length === 1, `${qs.length} lectures simultanées ⇒ 1 requête (vu ${b.requetes.length})`);
+    ok(b.requetes.length === groupes.size, `${qs.length} lectures simultanées ⇒ ${groupes.size} requêtes, une par groupe (vu ${b.requetes.length})`);
     horloge.avancer(9000);
     for (const q of qs) await (await lire(q)).json();
-    ok(b.requetes.length === 1, `puis ${qs.length} lectures à la suite (9 s plus tard) ⇒ toujours 1 requête (vu ${b.requetes.length})`);
-    ok(s.stats.servies === qs.length * 2, `toutes servies (${s.stats.servies})`);
+    const scal = formes.map((x) => x.f).filter((f) => { const d = P.analyser('app_data?' + f, familles); return d && d.scalaires; });
+    for (const q of scal) await (await lire(q)).json();
+    ok(b.requetes.length === groupes.size, `puis ${qs.length + scal.length} lectures à la suite (9 s plus tard, scalaires compris) ⇒ toujours ${groupes.size} (vu ${b.requetes.length})`);
+    ok(s.stats.servies === qs.length * 2 + scal.length, `toutes servies (${s.stats.servies})`);
   }
 
   // ── C · lecture large ratée ──
@@ -320,6 +339,24 @@ function formesDuSource(F) {
     const s2 = S.creerServeurMagasin(b2.fetch, BASE, { magasin: m2, familles });
     await s2.fetch(`${BASE}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`, { headers: H });
     ok(b2.requetes.length === 1 && m2.lire('vc_listings').source === 'serveur', 'magasin avec la copie seule ⇒ la lecture part sur le réseau');
+  }
+
+  // ── J · eBay : une ligne par compte, jamais celles des autres ──
+  console.log('J · eBay : une ligne par compte');
+  {
+    const b = fausseBase(lignesBanc()); const { lire, s } = creer(b);
+    const id = 'ebay_orders_0123456789abcdef';
+    const formesE = [`id=eq.${id}&select=orders:data->orders,capturedAt:data->>capturedAt`, `id=eq.${id}&select=orders:data->orders,capturedAt:data->>capturedAt,complet:data->complet,lues:data->lues,total:data->total`, `id=eq.${id}&select=capturedAt:data->>capturedAt`];
+    const rs = [];
+    for (const q of formesE) rs.push(await corps(await lire(q)));
+    ok(b.requetes.length === 1 && b.requetes[0].url.includes(`id=eq.${id}&`) && !b.requetes[0].url.includes('in.('), `3 projections d'une ligne eBay ⇒ 1 requête, sur CETTE ligne seulement (${b.requetes.map((x) => x.url.replace(BASE, '')).join(' ')})`);
+    for (let i = 0; i < formesE.length; i++) ok(egal(rs[i], await corps(await fausseBase(lignesBanc()).fetch(`${BASE}/rest/v1/app_data?${formesE[i]}`))), `identique : ${formesE[i]}`);
+    await lire('id=eq.ebay_orders&select=orders:data->orders,capturedAt:data->>capturedAt');
+    ok(b.requetes.length === 2, 'l\'autre compte : sa propre lecture');
+    const b2 = fausseBase(lignesBanc()); const c2 = creer(b2);
+    await c2.lire(`id=eq.${id}&select=capturedAt:data->>capturedAt`);
+    ok(b2.requetes.length === 1 && b2.requetes[0].url.endsWith('select=capturedAt:data->>capturedAt') && c2.s.stats.servies === 0, 'une lecture de scalaires seuls, groupe pas frais ⇒ part telle quelle (jamais la lecture large, plus lourde)');
+    ok(P.analyser('app_data?id=eq.ebay_orders&select=lecture:data->pagination->lues', familles) === null, 'chemin imbriqué ⇒ pas servi');
   }
 
   fini = true;

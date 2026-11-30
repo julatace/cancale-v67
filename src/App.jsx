@@ -981,7 +981,7 @@ import ChoixPeriode from "./ChoixPeriode.jsx";
 import { installerLecturesPartagees } from "./lecturesPartagees.js";
 import { installerMagasin } from "./magasin/servir.js";   // (30 nov., magasin-local) une ligne, une lecture
 import { garderSurAppareil, chargerDepuisAppareil } from "./magasin/appareil.js";
-import { FAMILLES as FAMILLES_MAGASIN } from "./magasin/familles.js";
+import { IDS_FIXES as IDS_FIXES_MAGASIN } from "./magasin/familles.js";
 import { magasinApp } from "./magasin/magasin.js";
 import { memeContenu, nuageCharge } from './calculParesseux.js';
 import { creerMemoCourt } from "./memoCourt.js";   // (20 nov., lectures-legeres) lectures lourdes servies 20 s aux voisines
@@ -2517,7 +2517,7 @@ if (typeof window !== 'undefined') { try { if (!readSession()) AuthScreen.precha
 const SESSION_AU_CHARGEMENT = (() => { try { return !!(readSession() || {}).access_token; } catch (_) { return false; } })();
 // (30 nov., magasin-local) Les lignes du magasin gardées sur l'appareil, posées TOUT DE SUITE (`source:'appareil'`) pour
 // les écrans qui les affichent marquées « relu il y a… » (décision de Julien du 30 nov.) ; jamais servies à une lecture.
-if (typeof window !== 'undefined') { try { const s0 = readSession(); const u0 = s0 && s0.user && s0.user.id; if (u0 && s0.access_token) chargerDepuisAppareil(u0, Object.values(FAMILLES_MAGASIN).flatMap((f) => f.ids)).catch(() => {}); } catch (_) {} }
+if (typeof window !== 'undefined') { try { const s0 = readSession(); const u0 = s0 && s0.user && s0.user.id; if (u0 && s0.access_token) chargerDepuisAppareil(u0, IDS_FIXES_MAGASIN).catch(() => {}); } catch (_) {} }
 const writeSession = (s) => {
   // (11 nov., robustesse des données, point 2) Un vendeur REMPLACÉ par un autre sans
   // passer par la déconnexion (lien, retour d'un fournisseur) : la page se recharge,

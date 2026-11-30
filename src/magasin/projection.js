@@ -17,7 +17,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 const RE_CLE = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const RE_COL = /^(?:([A-Za-z_][A-Za-z0-9_]*):)?(id|owner|data(->>?)([A-Za-z_][A-Za-z0-9_]*))$/;
+const RE_COL = /^(?:([A-Za-z_][A-Za-z0-9_]*):)?(id|owner|data(?:(->>?)([A-Za-z_][A-Za-z0-9_]*))?)$/;
 
 const dec = (x) => { try { return decodeURIComponent(String(x).replace(/\+/g, '%20')); } catch (_) { return null; } };
 
@@ -29,14 +29,17 @@ export function lireSelect(sel) {
     const m = RE_COL.exec(brut);
     if (!m) return null;
     if (m[2] === 'id' || m[2] === 'owner') out.push({ alias: m[1] || m[2], col: m[2] });
+    else if (m[2] === 'data') out.push({ alias: m[1] || 'data', col: 'donnees' });
     else out.push({ alias: m[1] || m[4], col: 'data', cle: m[4], texte: m[3] === '->>' });
   }
   const alias = new Set(out.map((c) => c.alias));
   return alias.size === out.length ? out : null;
 }
 
-// La lecture `chemin` (ce qui suit `/rest/v1/`) ⇒ { famille, ids, colonnes, owner } ou null (pas servie).
-// `familles` : { nom: { ids: [...], cles: [...] } } (src/magasin/familles.js).
+// La lecture `chemin` (ce qui suit `/rest/v1/`) ⇒ { groupes, ids, colonnes, owner, scalaires } ou null (pas servie).
+// `familles` : src/magasin/familles.js. `scalaires` : la lecture ne demande que des textes (`->>`), `id`, `owner` —
+// une telle lecture (« la version », « la date de capture ») est servie si le groupe est frais, mais ne déclenche
+// JAMAIS la lecture large (elle partirait plus lourde qu'avant).
 export function analyser(chemin, familles) {
   const c = String(chemin || '');
   const q = c.indexOf('?');
@@ -63,12 +66,36 @@ export function analyser(chemin, familles) {
     } else return null;
   }
   if (!ids || !ids.length || !colonnes || ids.some((x) => !x)) return null;
-  for (const [nom, f] of Object.entries(familles || {})) {
-    if (!ids.every((x) => f.ids.includes(x))) continue;
-    if (!colonnes.every((col) => col.col !== 'data' || f.cles.includes(col.cle))) return null;
-    return { famille: nom, ids: [...new Set(ids)], colonnes, owner };
+  const groupes = groupesDe(ids, familles);
+  if (!groupes) return null;
+  // Chaque clé demandée doit être CONNUE de chaque groupe touché (PostgREST applique la projection à toutes les lignes) :
+  // un groupe lu entier connaît tout ; un groupe projeté, seulement ses clés.
+  for (const col of colonnes) {
+    if (col.col === 'donnees') { if (!groupes.every((g) => g.entiere)) return null; continue; }
+    if (col.col === 'data' && !groupes.every((g) => g.entiere || g.cles.includes(col.cle))) return null;
   }
-  return null;
+  const scalaires = colonnes.every((col) => col.col === 'id' || col.col === 'owner' || (col.col === 'data' && col.texte));
+  return { groupes, ids: [...new Set(ids)], colonnes, owner, scalaires };
+}
+
+// Les GROUPES lus d'un coup qui portent toutes ces lignes, ou null (une ligne hors des familles).
+//   · famille à `ids` (une liste fixe, ex. Vestiaire) : le groupe est la famille entière (une lecture `in.(…)`) ;
+//   · famille à `motif` (ex. `ebay_orders` + le suffixe d'un compte) : chaque ligne est son propre groupe (une lecture
+//     `eq.` — on ne lit jamais les lignes des autres comptes pour en servir une) ;
+//   · `entiere: true` : des lignes LÉGÈRES lues entières (`data`) — jamais une ligne qui porte un PDF, une photo ou une
+//     liste longue (§4.4) ; toute clé, et `select=data`, s'en servent.
+export function groupesDe(ids, familles) {
+  const out = new Map();
+  for (const id of new Set(ids.map(String))) {
+    let g = null;
+    for (const [nom, f] of Object.entries(familles || {})) {
+      if (f.ids && f.ids.includes(id)) { g = { nom, ids: f.ids, cles: f.cles || [], entiere: f.entiere === true }; break; }
+      if (f.motif && f.motif.test(id)) { g = { nom: nom + ':' + id, ids: [id], cles: f.cles || [], entiere: f.entiere === true }; break; }
+    }
+    if (!g) return null;
+    out.set(g.nom, g);
+  }
+  return [...out.values()];
 }
 
 // Le texte d'une valeur JSON comme le rend `->>`, ou `undefined` (ne se refabrique pas sûrement).
@@ -89,6 +116,7 @@ export function projeter(lignes, demande) {
     const r = {};
     for (const c of demande.colonnes) {
       if (c.col === 'id') r[c.alias] = l.id;
+      else if (c.col === 'donnees') r[c.alias] = l.data && typeof l.data === 'object' ? l.data : null;
       else if (c.col === 'owner') r[c.alias] = l.owner === undefined ? null : l.owner;
       else {
         const d = l.data && typeof l.data === 'object' ? l.data : {};
@@ -102,22 +130,31 @@ export function projeter(lignes, demande) {
   return out;
 }
 
-// La lecture LARGE d'une famille : une requête, toutes ses lignes, toutes les clés que l'app en lit.
-export function selectLarge(famille) {
-  for (const k of famille.cles) if (!RE_CLE.test(k)) throw new Error('clé de famille invalide : ' + k);
-  return 'id,owner,' + famille.cles.map((k) => `d_${k}:data->${k}`).join(',');
+// La lecture LARGE d'un groupe : une requête, toutes ses lignes, toutes les clés que l'app en lit (ou `data` entière
+// pour un groupe de lignes légères).
+export function selectLarge(groupe) {
+  if (groupe.entiere) return 'id,owner,data';
+  for (const k of groupe.cles) if (!RE_CLE.test(k)) throw new Error('clé de famille invalide : ' + k);
+  return 'id,owner,' + groupe.cles.map((k) => `d_${k}:data->${k}`).join(',');
 }
-export function cheminLarge(famille) {
-  return `app_data?id=in.(${famille.ids.join(',')})&select=${selectLarge(famille)}`;
+export function cheminLarge(groupe) {
+  const filtre = groupe.ids.length === 1 ? `eq.${groupe.ids[0]}` : `in.(${groupe.ids.join(',')})`;
+  return `app_data?id=${filtre}&select=${selectLarge(groupe)}`;
 }
 // La réponse de la lecture large ⇒ Map(id → { id, owner, data }) ou null (forme inattendue : rien n'est posé).
-export function lignesDeLarge(rows, famille) {
+export function lignesDeLarge(rows, groupe) {
   if (!Array.isArray(rows)) return null;
   const m = new Map();
   for (const r of rows) {
-    if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !famille.ids.includes(r.id)) return null;
-    const data = {};
-    for (const k of famille.cles) { const v = r['d_' + k]; if (v !== null && v !== undefined) data[k] = v; }
+    if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !groupe.ids.includes(r.id) || m.has(r.id)) return null;
+    let data;
+    if (groupe.entiere) {
+      if (r.data !== null && (typeof r.data !== 'object' || Array.isArray(r.data))) return null;
+      data = r.data;
+    } else {
+      data = {};
+      for (const k of groupe.cles) { const v = r['d_' + k]; if (v !== null && v !== undefined) data[k] = v; }
+    }
     m.set(r.id, { id: r.id, owner: r.owner === undefined ? null : r.owner, data });
   }
   return m;

@@ -60,16 +60,25 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
   const maintenant = opts.maintenant || (() => Date.now());
   const surRelu = typeof opts.surRelu === 'function' ? opts.surRelu : null;   // (uid, lignes) : la copie de l'appareil
   const prefixe = String(base).replace(/\/+$/, '') + '/rest/v1/';
-  const etat = {};   // famille -> { gen, lu: { at, gen } | null, vol: { p, gen } | null }
-  for (const nom of Object.keys(familles)) etat[nom] = { gen: 0, lu: null, vol: null, ordre: null };
+  // groupe -> { gen, lu: { at, gen } | null, vol: { p, gen } | null, ordre }. Un groupe naît à sa première lecture et
+  // s'abonne alors aux péremptions du partage pour SES lignes.
+  const etat = new Map();
+  const etatDe = (g) => {
+    let e = etat.get(g.nom);
+    if (!e) {
+      e = { gen: 0, lu: null, vol: null, ordre: null };
+      etat.set(g.nom, e);
+      if (typeof opts.abonner === 'function') opts.abonner(g.ids.length === 1 ? `app_data?id=eq.${g.ids[0]}` : `app_data?id=in.(${g.ids.join(',')})`, () => perimer(g.nom));
+    }
+    return e;
+  };
   let compte = null, seq = 0;
   const stats = { servies: 0, larges: 0, passees: 0 };
-  const perimer = (nom) => { const e = etat[nom]; if (e) { e.gen++; e.lu = null; } };
-  const perimerTout = () => { for (const nom of Object.keys(etat)) perimer(nom); };
-  if (typeof opts.abonner === 'function') for (const [nom, f] of Object.entries(familles)) opts.abonner(`app_data?id=in.(${f.ids.join(',')})`, () => perimer(nom));
+  const perimer = (nom) => { const e = etat.get(nom); if (e) { e.gen++; e.lu = null; } };
+  const perimerTout = () => { for (const nom of etat.keys()) perimer(nom); };
 
-  const lireLarge = (nom, entetes) => {
-    const e = etat[nom], f = familles[nom];
+  const lireLarge = (g, entetes) => {
+    const e = etatDe(g), f = g;
     const monGen = e.gen, monSeq = ++seq;
     stats.larges++;
     const p = Promise.resolve(suivant(prefixe + cheminLarge(f), { headers: entetes })).then(async (r) => {
@@ -106,28 +115,32 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     if (!dem) return suivant(input, init);
     const c = compteDeSession(auth);
     if (compte !== c) { if (compte !== null) magasin.oublier(); compte = c; perimerTout(); }
-    const e = etat[dem.famille];
     const servir = () => {
       const lignes = [];
-      const ordre = e.ordre || [];
-      const ids = [...dem.ids].sort((a, b) => (ordre.indexOf(a) + 1 || 1e9) - (ordre.indexOf(b) + 1 || 1e9));
-      for (const id of ids) {
-        const x = magasin.lire(id);
-        if (x.source !== 'serveur' || x.etat === undefined) return null;
-        if (x.etat) lignes.push(x.etat);
+      for (const g of dem.groupes) {
+        const ordre = etatDe(g).ordre || [];
+        const ids = dem.ids.filter((id) => g.ids.includes(id)).sort((a, b) => (ordre.indexOf(a) + 1 || 1e9) - (ordre.indexOf(b) + 1 || 1e9));
+        for (const id of ids) {
+          const x = magasin.lire(id);
+          if (x.source !== 'serveur' || x.etat === undefined) return null;
+          if (x.etat) lignes.push(x.etat);
+        }
       }
       const corps = projeter(lignes, dem);
       if (!corps) return null;
       stats.servies++;
       return new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
     };
-    const frais = e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre;
-    if (frais) { const rep = servir(); if (rep) return Promise.resolve(rep); return suivant(input, init); }
-    const vol = e.vol && e.vol.gen === e.gen ? e.vol.p : lireLarge(dem.famille, h);
-    return vol.then((x) => {
-      if (x.ok) { const rep = servir(); return rep || suivant(input, init); }
-      if (x.err) throw x.err;
-      return x.r.clone();
+    const fraisDe = (g) => { const e = etatDe(g); return !!(e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre); };
+    if (dem.groupes.every(fraisDe)) { const rep = servir(); if (rep) return Promise.resolve(rep); stats.passees++; return suivant(input, init); }
+    // Une lecture de scalaires seuls ne déclenche jamais une lecture large (plus lourde qu'elle).
+    if (dem.scalaires) { stats.passees++; return suivant(input, init); }
+    const vols = dem.groupes.map((g) => { const e = etatDe(g); return fraisDe(g) ? Promise.resolve({ ok: true }) : (e.vol && e.vol.gen === e.gen ? e.vol.p : lireLarge(g, h)); });
+    return Promise.all(vols).then((xs) => {
+      const rate = xs.find((x) => !x.ok);
+      if (!rate) { const rep = servir(); if (rep) return rep; stats.passees++; return suivant(input, init); }
+      if (rate.err) throw rate.err;
+      return rate.r.clone();
     });
   };
   return { fetch: f, stats, perimer, perimerTout, oublier: () => { magasin.oublier(); perimerTout(); compte = null; } };

@@ -13,12 +13,31 @@
 export const FAMILLES = Object.freeze({
   vestiaire: Object.freeze({
     ids: Object.freeze(['vc_listings', 'vc_ventes']),
-    cles: Object.freeze(['items', 'liens', 'capturedAt', 'complet', 'total', 'formeInconnue', 'compteurs', 'ventes', 'lectures']),
+    // `ids` : aucune de ces lignes ne l'a (lue nulle) — demandée avec `vinted_lbc_posted` dans une même lecture.
+    cles: Object.freeze(['items', 'liens', 'capturedAt', 'complet', 'total', 'formeInconnue', 'compteurs', 'ventes', 'lectures', 'ids']),
   }),
+  // (lot S1b) Leboncoin : `lbc_accounts` ×5, `lbc_listings` ×4, `lbc_ventes` ×3 à l'ouverture (même banc).
+  // Les comptes : une petite ligne (`{ accounts, updatedAt }`), lue ENTIÈRE (trois lecteurs demandent `select=data`).
+  leboncoinComptes: Object.freeze({ ids: Object.freeze(['lbc_accounts']), entiere: true }),
+  leboncoin: Object.freeze({
+    ids: Object.freeze(['lbc_listings', 'lbc_ventes']),
+    cles: Object.freeze(['items', 'lectures', 'updatedAt', 'ventes', 'accounts']),
+  }),
+  // Les paires publiées par VRM sur Leboncoin (`{ ids, limit, plan, updatedAt }`) et les comptes éteints : petites, entières.
+  publieesLbc: Object.freeze({ ids: Object.freeze(['vinted_lbc_posted']), entiere: true }),
+  comptesEteints: Object.freeze({ ids: Object.freeze(['panel_accounts_off']), entiere: true }),
+  // eBay : une ligne PAR COMPTE (`ebay_orders`, `ebay_orders_{16 hex}`) — chaque ligne est son propre groupe, jamais
+  // les lignes des autres comptes lues pour en servir une. `ebay_orders` ×4, `ebay_listings` ×3 à l'ouverture.
+  ebayCommandes: Object.freeze({ motif: /^ebay_orders(_[0-9a-f]{16})?$/, cles: Object.freeze(['orders', 'capturedAt', 'complet', 'lues', 'total']) }),
+  ebayAnnonces: Object.freeze({ motif: /^ebay_listings(_[0-9a-f]{16})?$/, cles: Object.freeze(['items', 'capturedAt', 'complet']) }),
 });
+// ⚠️ Volontairement HORS du magasin : les lignes des NUMÉROS (`panel_num_reserves`, `main`…) — une décision
+// irréversible ne part que d'une lecture du serveur faite pour elle (§5) ; les lignes lourdes (`harvest_*`, bordereaux).
 
 // La famille d'une ligne, ou null.
 export const familleDe = (id, familles = FAMILLES) => {
-  for (const [nom, f] of Object.entries(familles)) if (f.ids.includes(String(id))) return nom;
+  for (const [nom, f] of Object.entries(familles)) if ((f.ids && f.ids.includes(String(id))) || (f.motif && f.motif.test(String(id)))) return nom;
   return null;
 };
+// Les lignes à liste fixe (gardées sur l'appareil, rechargées au démarrage).
+export const IDS_FIXES = Object.freeze(Object.values(FAMILLES).flatMap((f) => f.ids || []));
