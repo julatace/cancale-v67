@@ -72,21 +72,37 @@ function HoteFeuille() {
   return <div ref={ref} data-alertes-feuille-corps=""/>;
 }
 
+// L'état « feuille ouverte » vit HORS de la ligne : la feuille est montée par la coque (`FeuilleAlertes`, toujours là), pas par
+// la ligne — une feuille démontée avec l'écran qui change restait sinon dans la page, vide, par-dessus l'écran d'arrivée
+// (vu au banc tout-va-bien-sondes : « Voir » d'une alerte mène à « Tout va bien ? »).
+let ouverteG = false;
+const abonnesF = new Set();
+function poserOuverte(v) { if (ouverteG === !!v) return; ouverteG = !!v; for (const f of abonnesF) { try { f(); } catch (_) {} } }
+const sAbonnerF = (f) => { abonnesF.add(f); return () => abonnesF.delete(f); };
+const lireOuverte = () => ouverteG;
+
 // LA ligne : toujours là, à la même place, la même hauteur.
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
-  const [ouverte, setOuverte] = React.useState(false);
   const titre = n > 0 ? tr('alertesG.n', { n }) : tr('alertesG.rien');
   return (
-    <>
-      <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes' }}>
-        <Rangee icone={Icon ? <Icon name={n > 0 ? 'alert' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 ? 'ambre' : 'neutre'} fin="chevron"
-          onClick={() => setOuverte(true)} attrs={{ 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
-      </Groupe>
-      <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-alertes-feuille': String(n) }}>
-        {n === 0 ? <p className="vrm-alertes-vide" data-alertes-vide="">{tr('alertesG.vide')}</p> : null}
-        <HoteFeuille/>
-      </Feuille>
-    </>
+    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes' }}>
+      <Rangee icone={Icon ? <Icon name={n > 0 ? 'alert' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 ? 'ambre' : 'neutre'} fin="chevron"
+        onClick={() => poserOuverte(true)} attrs={{ 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
+    </Groupe>
+  );
+}
+
+// LA feuille, montée par la coque. `actif` : Aujourd'hui est l'écran montré — un geste d'une alerte qui mène ailleurs change
+// d'écran, et la feuille se referme alors d'elle-même (l'historique a déjà pris le nouvel écran : rien n'est défait).
+export function FeuilleAlertes({ actif = true }) {
+  const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
+  const ouverte = React.useSyncExternalStore(sAbonnerF, lireOuverte, () => false);
+  React.useEffect(() => { if (!actif && ouverte) poserOuverte(false); }, [actif, ouverte]);
+  return (
+    <Feuille ouverte={ouverte && actif} onFermer={() => poserOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-alertes-feuille': String(n) }}>
+      {n === 0 ? <p className="vrm-alertes-vide" data-alertes-vide="">{tr('alertesG.vide')}</p> : null}
+      <HoteFeuille/>
+    </Feuille>
   );
 }
