@@ -21834,6 +21834,122 @@ async function phaseRythme(uid, t) {
     return p;
   });
 }
+// ══════════════════════════════════════════════════════════════════════════════
+// 5.468 (`verroupartage`, 30 nov.) — « UN COMPTE À LA FOIS » ET « LA MÊME SÉRIE PAS PARTOUT »
+// TENUS ENTRE TOUS LES NAVIGATEURS DU MÊME COMPTE VRM.
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien installe UN ordinateur toujours allumé avec TOUS ses comptes Vinted : un profil
+// Chrome par compte, une extension par profil, toutes branchées au même compte VRM
+// (2026-11-30-ordi-tous-comptes.md). Le verrou (`vrmVerrouCompte*`) et les séries
+// (`vrmSeries`) vivent dans `chrome.storage.local` : PAR PROFIL — deux profils ne se
+// voyaient pas, leurs gestes AUTOMATIQUES pouvaient partir au même moment sur deux
+// comptes (règle validée le 12 nov. : « jamais deux comptes à la fois sur un ordinateur
+// ni la même action partout au même moment »).
+// Désormais une ligne du VENDEUR (`discretion_partagee`, sa ligne à lui par `owner`,
+// jamais `main`) porte, SITE PAR SITE (Vinted, `vc`, `lbc`), le compte qui a le tour
+// (`verrous[site]` : uid, navigateur, jusqu'à quand) et la dernière série par sorte
+// (`series[cleSerie]`). Écrite par COMPARER-ET-ÉCHANGER sur `data.rev`
+// (`modifierLigneCas`) : deux profils qui demandent en même temps ⇒ UN seul a le tour.
+// · un geste AUTOMATIQUE prend le tour AVANT de partir (`prendreTourPartage`, dans la
+//   porte) ; la place prise (`noterGesteAuto`) le prolonge de `VERROU_COMPTE_MS` et note
+//   la série ;
+// · lecture ou écriture « pas su » (base injoignable, pas de session) ⇒ le geste
+//   automatique ATTEND (jamais « libre ») ;
+// · un tour a une durée (`VERROU_COMPTE_MS`) et expire seul : un profil fermé ne
+//   bloque personne plus de 10 min ;
+// · un geste qu'IL lance de son toucher (`manuel`) n'attend pas ce tour (comportement
+//   d'avant) ; il le note seulement, pour que les gestes automatiques des autres comptes
+//   attendent derrière lui ;
+// · rien n'est caché : la phrase dit qu'un autre compte vient d'agir ailleurs.
+// Budget : aucune lecture en dehors d'un geste automatique qui veut partir ; une porte
+// « pour voir » (`sansPrendre`) lit au plus toutes les 15 s ; un tour déjà à ce compte
+// (connu ici) n'est pas redemandé.
+const DISCRETION_PARTAGEE = 'discretion_partagee';
+const PARTAGE_CACHE_MS = 15000;
+const PARTAGE_PAS_SU_MS = 60000;
+let _partageLu = null;                  // { at, d } : la dernière lecture de la ligne (cache court)
+let _tourPartage = {};                  // site → { uid, jusqua } : le tour que CE navigateur sait tenir
+const PHRASE_PARTAGE_PAS_SU = 'VRM n’a pas pu vérifier si un autre compte agit sur un autre navigateur : il attend 1 min avant d’agir seul.';
+// Ce qui retient `u` dans la ligne partagée `d` : null (rien) ou { quoi, ms }.
+function blocagePartage(d, u, sorte, t) {
+  const site = siteDiscretion(u);
+  const v = d && d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
+  // Un tour vaut s'il est d'un AUTRE compte, pas fini, et pris il y a moins de VERROU_COMPTE_MS (+1 min) :
+  //    une heure aberrante ne bloque jamais plus longtemps qu'un vrai tour.
+  if (v && typeof v === 'object' && v.uid && String(v.uid) !== u && Number(v.jusqua) > t && Number(v.at) > t - VERROU_COMPTE_MS - 60000) {
+    return { quoi: 'autre-compte', ms: Math.min(Number(v.jusqua) - t, VERROU_COMPTE_MS) };
+  }
+  if (SORTES_SERIE.includes(sorte)) {
+    const s = d && d.series && typeof d.series === 'object' ? d.series[cleSerie(u, sorte)] : null;
+    const ec = Math.min(Number(s && s.ecart) || 0, SERIE_ECART_MAX_MS);
+    if (s && typeof s === 'object' && s.uid && String(s.uid) !== u && Number(s.dernier) + ec > t && Number(s.dernier) <= t + 60000) {
+      return { quoi: 'serie', ms: Number(s.dernier) + ec - t };
+    }
+  }
+  return null;
+}
+async function lirePartage() {
+  const t = Date.now();
+  if (_partageLu && t - _partageLu.at < PARTAGE_CACHE_MS) return _partageLu.d;
+  const rows = await sbGet(`app_data?id=eq.${DISCRETION_PARTAGEE}&select=data`);
+  if (!Array.isArray(rows)) return null;
+  const d = (rows[0] && rows[0].data && typeof rows[0].data === 'object') ? rows[0].data : {};
+  _partageLu = { at: Date.now(), d };
+  return d;
+}
+// Prendre le tour (geste automatique qui veut partir). Rend null (le tour est à `u`) ·
+// { quoi, ms } (un autre compte l'a, ou la même série vient de passer ailleurs) ·
+// { quoi: 'partage-pas-su' } (lecture ou écriture ratée : attendre).
+async function prendreTourPartage(u, sorte) {
+  const site = siteDiscretion(u);
+  const t0 = Date.now();
+  const connu = _tourPartage[site];
+  // Le tour est déjà à ce compte, connu ici pour plus d'une minute encore : aucune requête.
+  //    (Tant qu'il vaut, aucun autre profil ne peut le prendre : la ligne le montre à tous.)
+  if (connu && connu.uid === u && connu.jusqua > t0 + 60000 && !SORTES_SERIE.includes(sorte)) return null;
+  const nav = await idNavigateur().catch(() => '');
+  let bloque = null;
+  const r = await modifierLigneCas(DISCRETION_PARTAGEE, (d0) => {
+    const d = d0 && typeof d0 === 'object' ? d0 : {};
+    const t = Date.now();
+    bloque = blocagePartage(d, u, sorte, t);
+    if (bloque) { _partageLu = { at: t, d }; return undefined; }
+    const v = d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
+    if (v && String(v.uid) === u && Number(v.jusqua) > t + 60000 && Number(v.at) > t - VERROU_COMPTE_MS - 60000) { _tourPartage[site] = { uid: u, jusqua: Number(v.jusqua) }; _partageLu = { at: t, d }; return undefined; }
+    const verrous = Object.assign({}, d.verrous && typeof d.verrous === 'object' ? d.verrous : {}, { [site]: { uid: u, nav: nav || '', jusqua: t + VERROU_COMPTE_MS, at: t } });
+    return Object.assign({}, d, { verrous, v: CODE_VERSION });
+  });
+  if (r === null) { noterDiag('discretion_partagee_pas_su'); return { quoi: 'partage-pas-su' }; }
+  if (bloque) return bloque;
+  if (r === true) { const t = Date.now(); _tourPartage[site] = { uid: u, jusqua: t + VERROU_COMPTE_MS }; _partageLu = null; }
+  return null;
+}
+// La place est prise (`noterGesteAuto`) : le tour prolongé de VERROU_COMPTE_MS et la série notée,
+//    pour TOUS les navigateurs du vendeur. Jamais le tour d'un AUTRE compte encore valide n'est
+//    écrasé (un geste manuel ne vole pas le tour) ; la série, elle, est notée.
+async function noterPartage(u, sorte) {
+  const site = siteDiscretion(u);
+  const nav = await idNavigateur().catch(() => '');
+  const r = await modifierLigneCas(DISCRETION_PARTAGEE, (d0) => {
+    const d = d0 && typeof d0 === 'object' ? d0 : {};
+    const t = Date.now();
+    const out = Object.assign({}, d, { v: CODE_VERSION });
+    const v = d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
+    const autre = v && v.uid && String(v.uid) !== u && Number(v.jusqua) > t && Number(v.at) > t - VERROU_COMPTE_MS - 60000;
+    if (!autre) out.verrous = Object.assign({}, d.verrous && typeof d.verrous === 'object' ? d.verrous : {}, { [site]: { uid: u, nav: nav || '', jusqua: t + VERROU_COMPTE_MS, at: t } });
+    if (SORTES_SERIE.includes(sorte)) {
+      const series = Object.assign({}, d.series && typeof d.series === 'object' ? d.series : {});
+      const cs = cleSerie(u, sorte), c = series[cs];
+      series[cs] = { uid: u, dernier: t, ecart: c && String(c.uid) === u && Number(c.ecart) > 0 ? Math.min(Number(c.ecart), SERIE_ECART_MAX_MS) : tirerEntre(SERIE_ECART_MIN_MS, SERIE_ECART_MAX_MS), at: t };
+      out.series = series;
+    }
+    if (!autre) _tourPartage[site] = { uid: u, jusqua: t + VERROU_COMPTE_MS };
+    return out;
+  });
+  _partageLu = null;
+  if (r === null) noterDiag('discretion_partagee_pas_ecrite');
+  return r;
+}
 // LA PORTE DES GESTES AUTOMATIQUES (points 3, 4, 5, 6, 13). `sorte` : 'offre' ·
 // 'republier' · 'baisse_prix' · 'favori' · 'bordereau' · 'auto'. Rend `null` (passe)
 // ou un refus `{ ok:false, code, error, attendreMs }` — `attendreMs` dit quand
@@ -21881,6 +21997,17 @@ async function porteDiscretion(uid, sorte, opts = {}) {
     const p = await phaseRythme(u, t);
     if (p && p.phase === 'calme' && Number(p.jusqua) > t) { const ms = Number(p.jusqua) - t; return att(ms, 'calme', `Moment calme : VRM reprend dans ${minutes(ms)} min.`); }
   }
+  // 5.468 (`verroupartage`) : les AUTRES navigateurs du vendeur (un profil Chrome par compte sur un même
+  //    ordinateur). Geste automatique seulement ; « pas su » ⇒ il attend. `sansPrendre` : une porte « pour
+  //    voir » (rien n'est pris) — elle lit seulement (cache 15 s).
+  if (!opts.manuel) {
+    let b;
+    if (opts.sansPrendre) { const d = await lirePartage(); b = d === null ? { quoi: 'partage-pas-su' } : blocagePartage(d, u, sorte, Date.now()); }
+    else b = await prendreTourPartage(u, sorte);
+    if (b && b.quoi === 'partage-pas-su') return Object.assign(att(PARTAGE_PAS_SU_MS, 'autre-compte', PHRASE_PARTAGE_PAS_SU), { partage: 'pas-su' });
+    if (b && b.quoi === 'autre-compte') return Object.assign(att(b.ms, 'autre-compte', `Un autre compte vient d’agir sur un autre navigateur de ton compte VRM : VRM attend ${minutes(b.ms)} min.`), { partage: 'autre-compte' });
+    if (b && b.quoi === 'serie') return Object.assign(att(b.ms, 'serie', `La même série vient de passer sur un autre compte (autre navigateur) : VRM attend ${minutes(b.ms)} min.`), { partage: 'serie' });
+  }
   return null;
 }
 // Un geste automatique est PARTI (sa place est prise) : le verrou du navigateur et la série.
@@ -21903,7 +22030,7 @@ function noterGesteAuto(uid, sorte) {
       maj.vrmSeries = s;
     }
     try { await chrome.storage.local.set(maj); } catch (_) {}
-  });
+  }).then(() => noterPartage(u, sorte).catch(() => null)).then(() => undefined);   // 5.468 : et pour les autres navigateurs du vendeur
 }
 
 // ⚠️ BUDGET DE *LECTURE*, SÉPARÉ DU BUDGET D'ACTIONS (Julien, 3 octobre :
@@ -24094,7 +24221,7 @@ function quoiAttente(r) {
 // `{ ms, quoi }` (attendre ms) ou `{ stop: code }` (rien ne repart seul : vérification,
 // « Tout arrêter », prudence…). Rien n'est pris, rien n'est écrit, aucune requête Vinted.
 async function attenteAvantFavori(uid, nA = 3, opts = {}) {
-  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel) });
+  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true });
   if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p) } : { stop: p.code }; }
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, nA, true);
   if (c && c.ok) return null;
@@ -31307,7 +31434,7 @@ async function regleBaisseTickUn() {
   const regle = regleBaisseDe(m0[REGLE_BAISSE_CLE], uid);
   if (!regle) return { saute: 'eteinte' };                       // ÉTEINTE par défaut : rien
   if (await prudenceDe(uid)) return { saute: 'prudence' };
-  { const arret = await porteDiscretion(uid, 'baisse_prix', {}); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
+  { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
   if (!(await poserProchain(REGLE_PROCHAIN, uid, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
   const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']);
   if (m === null) return { lu: false };
@@ -31983,7 +32110,7 @@ async function garde(uid, acc, opts = {}) {
   //    c'est le geste (`repondreOffre`) qui compte la sienne. Avant : chaque passage
   //    du moteur prenait une action, même sans offre, et chaque acceptation deux.
   // 5.370 (discrétion) : la porte des gestes automatiques (`sorte`, et le rythme si demandé).
-  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
+  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, sansPrendre: opts.compter === false }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
   if (opts && opts.compter === false) return null;
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
   if (c.ok && opts && opts.sorte) await noterGesteAuto(uid, opts.sorte);
@@ -42533,7 +42660,7 @@ async function offrirAuxAimesVc(msg) {
     if (!ot.ok) return { accepte: false, code: ot.code, raison: ot.raison };
     { const rbVc = await secuRobotDit('vestiaire', ot.compte); if (rbVc) return { accepte: false, code: rbVc.code, raison: rbVc.error }; }
     // La porte des favoris AVANT de lancer (sans prendre de place) : un refus est dit tout de suite.
-    { const p = await porteDiscretion('vc:' + ot.compte, 'favori'); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
+    { const p = await porteDiscretion('vc:' + ot.compte, 'favori', { sansPrendre: true }); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
     const lot = personnes.slice(0, VC_AIMES_PAR_TOUCHER);
     const suivi = { produit, at: new Date().toISOString(), cents: prix, n: lot.length, faites: 0, incertaines: 0, fin: '', raison: '' };
     if (!(await poserFileAimesVc({ produit, compte: ot.compte, cents: prix, avant: lu, gardeC: gpVa.garde.confirme ? prix : null, reste: lot, prochain: Date.now(), suivi, v: CODE_VERSION }))) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
@@ -43661,7 +43788,7 @@ async function ecrireInteressesLbc(msg, sender) {
     if (exL === null) return { accepte: false, code: 'exclus-pas-su', raison: "ta liste d'exclusion n'a pas pu être lue — rien n'est parti" };
     const ex = aEcrire.filter((c) => exclusionLbc(c, exL));
     if (ex.length) return { accepte: false, code: 'exclu', n: ex.length, raison: `${ex.length === 1 ? 'une personne choisie est' : ex.length + ' personnes choisies sont'} dans ta liste d'exclusion (ou pas identifiées) — rien n'est parti` }; }
-  { const p = await porteDiscretion('lbc:' + compte, 'favori'); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
+  { const p = await porteDiscretion('lbc:' + compte, 'favori', { sansPrendre: true }); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
   const o = await ongletLbcDuCompte(compte);
   if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "l'onglet leboncoin.fr de ce compte n'est plus là — rien n'est parti" };
   const lot = aEcrire.slice(0, INTERESSES_PAR_TOUCHER);
@@ -46950,7 +47077,7 @@ async function cycleVieTickUn() {
   if (p === null) return { saute: 'stockage' };
   if (p > t) return { saute: 'espace' };
   if (await prudenceDe(uid)) return { saute: 'prudence' };
-  { const arret = await porteDiscretion(uid, 'baisse_prix', {}); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
+  { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
   const dr = await dressingLu(uid);
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));

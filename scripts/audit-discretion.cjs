@@ -142,6 +142,8 @@ const sansMain = (f) => { if (f.lignes.main === undefined) f.lignes.main = {}; }
     const v2 = await C.porteDiscretion('222', 'offre');
     dit(v2 === null, 'un compte à la fois : le compte qui agit continue');
     f.store.vrmVerrouCompte = { uid: '222', jusqua: t - 1, at: t };
+    // 5.468 (`verroupartage`) : le tour PARTAGÉ entre navigateurs (même base) expire aussi — sinon 222 le tient encore 10 min.
+    if (f.lignes.discretion_partagee && f.lignes.discretion_partagee.verrous) f.lignes.discretion_partagee.verrous.vinted.jusqua = t - 1;
     f.store.vrmSeries = { baisse_prix: { uid: '222', dernier: t, ecart: 30 * MIN, at: t } };
     const s = await C.porteDiscretion(UID, 'baisse_prix');
     dit(s && s.quoi === 'serie' && s.attendreMs > 29 * MIN, 'séries : une baisse en série sur un 2e compte attend après le 1er', JSON.stringify(s));
