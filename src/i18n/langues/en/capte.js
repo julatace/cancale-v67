@@ -78,4 +78,5 @@ export default {
   "np.confirmer.desc": "VRM will answer offers below your lowest price with a counter-offer, step by step, never below the floor, within the same limits as automatic acceptance.",
   "np.confirmer.ok": "Yes, negotiate on my own",
   "np.confirmer.annuler": "Cancel",
+  "capte.arrivee.entete": {"one": "{n} new item", "other": "{n} new items"},
 };
