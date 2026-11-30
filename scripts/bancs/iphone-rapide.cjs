@@ -232,6 +232,22 @@ async function preparer(ctx) {
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) }); });
   if (SESSION) {
     await ctx.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(/\/auth\/v1\/user/.test(r.request().url()) ? { id: SESSION.user.id, email: SESSION.user.email, aud: 'authenticated', role: 'authenticated', email_confirmed_at: '2026-01-01T00:00:00Z', identities: [], app_metadata: { provider: 'email' }, user_metadata: {} } : /factors|aal/.test(r.request().url()) ? { currentLevel: 'aal1', nextLevel: 'aal1', all: [], totp: [] } : { access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
+    // (30 nov., S4) La VRAIE lecture groupée du démarrage (api/_lib/demarrage.js EXÉCUTÉE ici, loi 10) : la route lit la
+    // base du banc au nom de la session (toutes les lignes du banc sont à ce vendeur) ; servie au débit du banc sur ses
+    // octets compressés (gzip, comme le CDN). `DEMARRAGE=panne` : la route répond 503 (le navigateur relit comme avant).
+    await ctx.route('**/api/compte?mode=demarrage*', async (route) => {
+      const rq = route.request(); const h = await rq.allHeaders();
+      const debut = Date.now() - T_NAV;
+      if (process.env.DEMARRAGE === 'panne') { await attendre(RTT); LECTURES.push({ u: 'ROUTE demarrage (panne)', o: 0, d: debut, f: Date.now() - T_NAV }); return route.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' }); }
+      const { routeDemarrage } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'demarrage.js')).href);
+      const res = { statusCode: 200, corps: '', setHeader() {}, end(x) { if (x != null) this.corps = String(x); } };
+      const chercher = async (u, o) => { const rep = repondre(String(u), o.headers.Range, base); return new Response(JSON.stringify(rep.body), { status: rep.status }); };
+      await routeDemarrage({ method: 'GET', headers: { authorization: h.authorization }, query: Object.fromEntries(new URL(rq.url()).searchParams) }, res, { chercher });
+      const octets = require('zlib').gzipSync(res.corps).length;
+      await attendre(RTT + Math.round(octets / DEBIT * 1000));
+      LECTURES.push({ u: 'ROUTE demarrage ' + decodeURIComponent(rq.url().replace(/^.*ids=/, '')).slice(0, 110), o: octets, d: debut, f: Date.now() - T_NAV });
+      return route.fulfill({ status: res.statusCode, contentType: 'application/json', body: res.corps });
+    });
     // La VRAIE route des commandes (enregistrée après `**/api/**` : Playwright prend la dernière d'abord).
     await ctx.route('**/api/compte?mode=commandes-lire*', async (route) => {
       const rq = route.request(); const h = await rq.allHeaders();
