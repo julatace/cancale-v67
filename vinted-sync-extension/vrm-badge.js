@@ -5676,7 +5676,7 @@ function vrmVerifVisible(sel) {
     else if (r.n != null && typeof r.actif !== 'boolean') bouts.push(TU(Number(r.n) === 1 ? 'sr_n_1' : 'sr_n', { n: r.n }));
     return bouts.join(' · ') || '—';
   }
-  // 5.468 (28 nov., « Mode ordinateur allumé ») : l'interrupteur de CE profil (un profil Chrome = un compte Vinted), son
+  // 5.469 (28 nov., « Mode ordinateur allumé ») : l'interrupteur de CE profil (un profil Chrome = un compte Vinted), son
   //    état (compte, dernière lecture, prochaine dans N s), les AUTRES profils de l'ordinateur, et l'installation guidée.
   //    L'état est lu au fond (`serveurCarte`) ; rien ne part chez Vinted d'ici.
   let srvVue = null, srvEnVol = false, srvLu = 0, srvMinuteur = null;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — « MODE ORDINATEUR ALLUMÉ » (28 nov., ext. 5.468.0, capacité `serveur`)
+//  AUDIT — « MODE ORDINATEUR ALLUMÉ » (28 nov., ext. 5.469.0, capacité `serveur`)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien : « je laisse un ordinateur allumé toute la journée, comme un serveur […] une notification dès qu'il y a
 // vraiment un nouveau message, avec la vraie question et le nom du compte, et agir sur les différents comptes. »
@@ -357,7 +357,7 @@ const H = 3600000;
   console.log('\nS15. La porte de l’app (`peutAgir`) : « ordinateur allumé · compte X prêt »');
   { const PA = await import('file://' + path.join(RACINE, 'src', 'agir', 'peutAgir.js'));
     const t = Date.now();
-    const ligne = (serveur) => AD.adistPresence({ id: 'presence_aaaaaaaaaaaaaaaa', atMs: t - 1000, ver: '5.468.0', appareil: { nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: A, nom: 'shop_a' }, { site: 'vinted', id: B, nom: 'shop_b' }], serveur }, t);
+    const ligne = (serveur) => AD.adistPresence({ id: 'presence_aaaaaaaaaaaaaaaa', atMs: t - 1000, ver: '5.469.0', appareil: { nav: 'chrome', systeme: 'mac' }, comptes: [{ site: 'vinted', id: A, nom: 'shop_a' }, { site: 'vinted', id: B, nom: 'shop_b' }], serveur }, t);
     const faits = (serveur) => ({ maintenant: t, capacites: { messagerie: '5.135.0', adistance: '5.436.0' }, presences: [ligne(serveur)], ext: {}, noms: { vinted: { [A]: 'shop_a', [B]: 'shop_b' } } });
     const r1 = PA.peutAgir(faits({ on: true, uid: A, code: 'pret' }), { site: 'vinted', compte: A, geste: 'repondre' });
     dit(r1.ok && r1.serveur === true && r1.cle === 'agir.serveur.pret' && r1.vars && r1.vars.nom === 'shop_a', 'S15a profil prêt pour CE compte ⇒ « ordinateur allumé · compte shop_a prêt »', JSON.stringify(r1));
@@ -368,7 +368,7 @@ const H = 3600000;
     const e = PA.etatCompteAgir(faits({ on: true, uid: A, code: 'pret' }), 'vinted', A);
     dit(e && e.lecture === false && e.serveur === true && e.cle === 'agir.serveur.pret', 'S15d le badge par compte le porte (`etatCompteAgir`)', JSON.stringify(e)); }
 
-  console.log('\nS16. (revue du 30 nov., 5.468.0) Le tour est tenu pendant TOUTE une action de la file');
+  console.log('\nS16. (revue du 30 nov., 5.469.0) Le tour est tenu pendant TOUTE une action de la file');
   { // Un AUTRE profil a le tour ⇒ l'action entière de la file ne commence pas (rien ne part), même si son geste a été
     // compté avant (une republication réserve ses 3 gestes d'un coup, puis travaille plusieurs minutes).
     serveur.tour = { par: 'f'.repeat(16), compte: B, jusqua: Date.now() + 50000, geste: 'x' };

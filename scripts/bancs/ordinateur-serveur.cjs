@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — « ORDINATEUR SERVEUR » (28 nov., ext. 5.468.0, capacité `serveur`) : la page d'état de l'app et la section du
+//  BANC — « ORDINATEUR SERVEUR » (28 nov., ext. 5.469.0, capacité `serveur`) : la page d'état de l'app et la section du
 //  panneau (interrupteur, état, installation guidée), 390 px tactile et 1512 px, clair et sombre. Captures REGARDÉES.
 //  App : le VRAI `dist/` (npm run build) servi par le monde des bancs (_e2e-monde.cjs), base à état : trois profils de
 //  l'ordinateur (lignes `presence_*` à la forme de `publierPresence`) — shop_a prêt, shop_b déconnecté, shop_c en
@@ -54,7 +54,7 @@ function semer() {
   const app = M.st.tables.app_data = (M.st.tables.app_data || []).filter((r) => !/^presence_/.test(r.id));
   M.st.tables.vinted_accounts = [{ vinted_user_id: '41000001', login: 'shop_a', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: '41000002', login: 'shop_b', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: '41000003', login: 'shop_c', domain: 'www.vinted.fr', owner: U.id }];
   const pres = (id, atMs, serveur, nav = 'chrome') => app.push({ id: 'presence_' + id, owner: U.id, updated_at: new Date(atMs).toISOString(),
-    data: { v: 1, at: new Date(atMs).toISOString(), atMs, ver: '5.468.0', code: '5.468.0', appareil: { paquet: 'chromium', nav, systeme: 'mac' }, comptes: [], retenues: [], enCours: '', rt: 'joint', lus: {}, serveur } });
+    data: { v: 1, at: new Date(atMs).toISOString(), atMs, ver: '5.469.0', code: '5.469.0', appareil: { paquet: 'chromium', nav, systeme: 'mac' }, comptes: [], retenues: [], enCours: '', rt: 'joint', lus: {}, serveur } });
   pres('a1a1a1a1a1a1a1a1', t - 20000, { on: true, uid: '41000001', nom: 'shop_a', lu: t - 95000, prochain: t + 192000, actions: 4, cap: 50, code: 'pret' });
   pres('b2b2b2b2b2b2b2b2', t - 30000, { on: true, uid: '', nom: 'shop_b', lu: t - 40 * 60000, prochain: 0, actions: null, cap: null, deconnecte: true, code: 'deconnecte' });
   pres('c3c3c3c3c3c3c3c3', t - 25000, { on: true, uid: '41000003', nom: 'shop_c', lu: t - 9 * 60000, prochain: t + 60000, actions: 12, cap: 50, captcha: true, code: 'captcha' });
@@ -123,7 +123,7 @@ const BADGE = fs.readFileSync(path.join(EXT, 'vrm-badge.js'), 'utf8');
 const UI = fs.readFileSync(path.join(EXT, 'vrm-ui.js'), 'utf8');
 const LOGO = fs.readFileSync(path.join(EXT, 'logo-vrm-96.png'));
 const T0 = Date.now();
-const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.468.0', code: '5.468.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
+const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.469.0', code: '5.469.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr', cloisonne: true },
   site: { id: '111', nom: 'shop_a', choix: 'oui', jauge: { h: 4, maxH: 50, j: 20, maxJ: 200, complet: true }, favoris: null }, secu: { niveau: 'ok', texte: '' }, toutArrete: false, flux: { okAt: T0 - 60000 }, liens: [], capteCoupe: false };
 const LISTES = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 'shop_a' }, offres: [], annonces: { lu: T0, aConfirmer: false, total: 0, liste: [], toutes: [], nTous: 0, statuts: {} }, automatisations: null, notifications: { vu: T0, liste: [] }, ventes: { lu: T0, total: 0, liste: [] }, messages: { lu: T0, liste: [] }, autres: null };
 async function panneau(nav, o) {

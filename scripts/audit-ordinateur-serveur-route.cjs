@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — « MODE ORDINATEUR ALLUMÉ », LE CÔTÉ SERVEUR (28 nov., ext. 5.468.0, `serveur`)
+//  AUDIT — « MODE ORDINATEUR ALLUMÉ », LE CÔTÉ SERVEUR (28 nov., ext. 5.469.0, `serveur`)
 // ════════════════════════════════════════════════════════════════════════════
 // EXÉCUTE la vraie route `api/push.js` (actions `serveur` et `tour`) et la vraie route des e-mails `api/email-inbound.js`
 // sur une fausse base à état (forme app_data owner/id/data, projections, comparer-et-échanger sur `rev`) — §4.10.
@@ -214,7 +214,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   const gagnant = t1.corps.ok ? P1 : P2, perdant = t1.corps.ok ? P2 : P1, cg = t1.corps.ok ? '111' : '112', cp = t1.corps.ok ? '112' : '111';
   dit(refuse && refuse.corps.par === gagnant && refuse.corps.compte === cg && refuse.corps.jusqua > Date.now(), 'R8b le refusé sait qui a le tour et jusqu’à quand', JSON.stringify(refuse && refuse.corps));
   r = await appeler({ action: 'tour', quoi: 'prendre', appareil: gagnant, compte: cp });
-  // (30 nov., revue 5.468.0) Le MÊME profil (une file d'écriture, jamais deux gestes à la fois) passe d'un compte à l'autre
+  // (30 nov., revue 5.469.0) Le MÊME profil (une file d'écriture, jamais deux gestes à la fois) passe d'un compte à l'autre
   // (Vinted puis Vestiaire) sans se bloquer lui-même ; un AUTRE profil reste refusé (R8a, R8d).
   dit(r.code === 200 && r.corps.ok === true, 'R8c le même profil pour un autre compte (autre site) ⇒ accordé (il ne se bloque pas lui-même)', JSON.stringify(r.corps));
   r = await appeler({ action: 'tour', quoi: 'rendre', appareil: perdant, compte: cp });
@@ -235,7 +235,7 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   await appeler({ action: 'serveur', evenements: [msg()] });
   dit(pushes.length === 1 && !/compte shop_a/.test(pushes[0].body || '') && /· Adidas Samba$/.test(pushes[0].body || ''), 'R9 « compte X » seulement s’il en a plusieurs', pushes[0] && pushes[0].body);
 
-  console.log('\nR10. (30 nov., revue 5.468.0) Un message, UNE notification — même quand un autre Chrome le capte aussi');
+  console.log('\nR10. (30 nov., revue 5.469.0) Un message, UNE notification — même quand un autre Chrome le capte aussi');
   // « capte » des messages est ÉTEINT par défaut (notif-textes.js) : le doublon n'existe que s'il l'a allumé — allumé ici.
   const prepareInbox = () => { set('push_prefs', { capte: { messages: true } }); set('harvest_111_inbox', { type: 'inbox', payload: { conversations: [{ id: 7001, unread: true, opposite_user: { id: 4444, login: 'leo_x' } }] } }); };
   const isoMsg = (decalMs = 0) => new Date(Math.floor((NOW - 60000) / 1000) * 1000 + decalMs).toISOString();

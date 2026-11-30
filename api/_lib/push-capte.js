@@ -280,7 +280,7 @@ export async function notifierCapte(body) {
     const r = await relireCapte(e, memo);
     if (r === null) return { status: 503, raison: 'pas-su' };
     if (r.rien) { rien++; continue; }
-    // (30 nov., ext. 5.468.0) Le message Vinted déjà sonné par l'ordinateur allumé (avec son texte) : un message, une
+    // (30 nov., ext. 5.469.0) Le message Vinted déjà sonné par l'ordinateur allumé (avec son texte) : un message, une
     // notification — l'autre Chrome du même compte se tait (api/_lib/push-serveur.js, `dejaSonneAilleurs`). Pas su ⇒ il sonne.
     if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }
     prouves.push({ e, d: r.d || {} });

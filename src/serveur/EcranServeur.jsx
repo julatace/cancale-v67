@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// « ORDINATEUR SERVEUR » — LA PAGE D'ÉTAT ET L'INSTALLATION GUIDÉE (28 nov., ext. 5.468.0, capacité `serveur`)
+// « ORDINATEUR SERVEUR » — LA PAGE D'ÉTAT ET L'INSTALLATION GUIDÉE (28 nov., ext. 5.469.0, capacité `serveur`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : « je laisse un ordinateur allumé toute la journée, comme un serveur ». Un compte Vinted = un profil Chrome
 // sur cet ordinateur (son cookie, SA copie de l'extension, connectée au même compte VRM, « Mode ordinateur allumé »

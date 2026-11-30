@@ -1,4 +1,4 @@
-// it · «Computer server»: la modalità computer acceso (28 nov., ext. 5.468)
+// it · «Computer server»: la modalità computer acceso (28 nov., ext. 5.469)
 export default {
   "nav.serveur": "Computer server",
   "srv.titre": "Computer server",

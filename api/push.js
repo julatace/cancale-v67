@@ -33,7 +33,7 @@
 //                                              objet, regroupé (_lib/push-capte.js)
 //   POST { action:'distance', id }          → (22 nov., ext. 5.436) un geste commandé À DISTANCE a son issue : la route
 //                                              RELIT `cmd_dist_{id}` de CE vendeur, une notification par issue (_lib/distance-notif.js)
-//   POST { action:'serveur', evenements }    → (28 nov., ext. 5.468, « Mode ordinateur allumé ») la veille de l'extension a vu
+//   POST { action:'serveur', evenements }    → (28 nov., ext. 5.469, « Mode ordinateur allumé ») la veille de l'extension a vu
 //                                              un message ou une offre NEUFS (identités) ou un compte déconnecté : relus ici,
 //                                              le TEXTE du message et le compte dits, une fois par objet (_lib/push-serveur.js)
 //   POST { action:'tour', quoi, appareil, compte } → (28 nov., ext. 5.468) le TOUR d'écriture des profils d'un ordinateur
@@ -223,13 +223,13 @@ async function traiter(req, res) {
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}), ...(r.calme ? { calme: true } : {}) } : { erreur: r.raison });
       return;
     }
-    // (28 nov., ext. 5.468, `serveur`) « Mode ordinateur allumé » : le message (son texte), l'offre, le compte déconnecté.
+    // (28 nov., ext. 5.469, `serveur`) « Mode ordinateur allumé » : le message (son texte), l'offre, le compte déconnecté.
     if (body.action === 'serveur') {
       const r = await notifierServeur(body);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n || 0, ...(r.deja ? { deja: r.deja } : {}), ...(r.coupe ? { coupe: r.coupe } : {}), ...(r.rien ? { rien: r.rien } : {}) } : { erreur: r.raison });
       return;
     }
-    // (28 nov., ext. 5.468) Le tour d'écriture : un seul profil (un seul compte) écrit à la fois.
+    // (28 nov., ext. 5.469) Le tour d'écriture : un seul profil (un seul compte) écrit à la fois.
     if (body.action === 'tour') {
       const r = await routeTour(body);
       res.status(r.status).json(r.status === 200 ? { ok: r.ok === true, ...(r.occupe ? { occupe: true, par: r.par, compte: r.compte } : {}), jusqua: r.jusqua || 0 } : { erreur: r.raison });

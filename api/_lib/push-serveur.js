@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « MODE ORDINATEUR ALLUMÉ » : LE MESSAGE, L'OFFRE, LE COMPTE DÉCONNECTÉ (28 nov., ext. 5.468.0, `serveur`)
+//  « MODE ORDINATEUR ALLUMÉ » : LE MESSAGE, L'OFFRE, LE COMPTE DÉCONNECTÉ (28 nov., ext. 5.469.0, `serveur`)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien (28 nov.) : « je veux une notification dès qu'il y a vraiment un nouveau message, avec la vraie question de la
 // personne et le nom du compte Vinted si j'en ai plusieurs. » — sa décision remplace, pour CE chemin, la règle du 21 nov.
@@ -139,7 +139,7 @@ export async function serveurDejaSonne(conv, maintenant = Date.now()) {
   const at = Number(v.msgAt) || Number(v.at) || 0;
   return at > 0 && maintenant - at < SRV_EMAIL_FENETRE_MS && at <= maintenant + 60000;
 }
-// (30 nov., revue 5.468.0) LE MÊME MESSAGE PAR DEUX VOIES. Mesuré dans le code : un AUTRE Chrome (son ordinateur
+// (30 nov., revue 5.469.0) LE MÊME MESSAGE PAR DEUX VOIES. Mesuré dans le code : un AUTRE Chrome (son ordinateur
 // portable, sans le mode allumé) capte le même message du même compte par la voie « capte » (clé `msg-capte-vinted-…`),
 // la veille le sonne sous `msg-srv-vinted-…` : deux clés, DEUX notifications pour un seul message. Le registre de la
 // conversation garde donc aussi l'instant du dernier message sonné par « capte » (`capteMsgAt`) ; chaque voie se tait

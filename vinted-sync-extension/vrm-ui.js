@@ -1960,7 +1960,7 @@
     ob_fichier_ok: { fr: 'Fichier enregistré ({n} gestes).', en: 'File saved ({n} steps).', es: 'Archivo guardado ({n} pasos).', it: 'File salvato ({n} passi).', de: 'Datei gespeichert ({n} Schritte).' },
     ob_envoye: { fr: 'Observation envoyée ✓ ({n} étapes)', en: 'Observation sent ✓ ({n} steps)', es: 'Observación enviada ✓ ({n} pasos)', it: 'Osservazione inviata ✓ ({n} passi)', de: 'Beobachtung gesendet ✓ ({n} Schritte)' },
     ob_ko: { fr: 'Pas fait. Réessaie.', en: 'Not done. Try again.', es: 'No se hizo. Inténtalo de nuevo.', it: 'Non fatto. Riprova.', de: 'Nicht erledigt. Versuch es noch einmal.' },
-    // 5.468 (28 nov.) — « Mode ordinateur allumé » (Paramètres du panneau)
+    // 5.469 (28 nov.) — « Mode ordinateur allumé » (Paramètres du panneau)
     os_rapide_on: { fr: 'Veille rapide : 1 min 30 à 3 min', en: 'Fast watch: 1 min 30 to 3 min', es: 'Vigilancia rápida: 1 min 30 a 3 min', it: 'Sorveglianza rapida: 1 min 30–3 min', de: 'Schnelle Überwachung: 1 Min. 30 bis 3 Min.' },
     os_rapide_on_sous: { fr: '40 lectures par heure pour ce compte.', en: '40 reads per hour for this account.', es: '40 lecturas por hora para esta cuenta.', it: '40 letture all’ora per questo account.', de: '40 Lesungen pro Stunde für dieses Konto.' },
     os_rapide_off: { fr: 'Veille normale : 4 à 7 min', en: 'Normal watch: 4 to 7 min', es: 'Vigilancia normal: 4 a 7 min', it: 'Sorveglianza normale: 4–7 min', de: 'Normale Überwachung: 4 bis 7 Min.' },

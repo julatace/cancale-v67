@@ -232,7 +232,7 @@ export function peutAgir(f, { site, compte, geste, par = '' } = {}) {
   return non('pas-ouvert', base, 'ouvrir-site');
 }
 
-// 5.468 (« Mode ordinateur allumé », 28 nov.) : le profil qui porte ce compte Vinted a sa veille allumée et PRÊTE (ni
+// 5.469 (« Mode ordinateur allumé », 28 nov.) : le profil qui porte ce compte Vinted a sa veille allumée et PRÊTE (ni
 // déconnecté, ni en pause, ni en vérification) ⇒ « ordinateur allumé · compte X prêt » (`agir.serveur.pret`).
 function serveurPret(p, site, id, nom) {
   const s = p && p.serveur;
