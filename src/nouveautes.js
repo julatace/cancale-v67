@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., lot ebay-publication-complete) docs/passation/2026-11-30-ebay-publication-complete.md : caractéristiques de toute
+  // catégorie vérifiées avant l'envoi, livraison dite (l'acheteur paie), « Bordereau eBay », vendue ailleurs ⇒ retirée d'eBay app fermée.
+  { id: 'ebay-publication-complete', date: '2026-11-30', titre: 'eBay : toute catégorie, vérifiée avant l’envoi', phrase: 'Vendue sur Vinted : retirée d’eBay même VRM fermé.', titreArt: 'eBay : toute catégorie, vérifiée avant l’envoi', phraseArt: 'Vendu sur Vinted : retiré d’eBay même VRM fermé.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.468.0 `verroupartage`) docs/passation/2026-11-30-ordi-tous-comptes.md : un ordinateur, un profil Chrome par compte — un seul compte agit seul à la fois.
   { id: 'verrou-partage', date: '2026-11-30', titre: 'Plusieurs profils : un compte agit à la fois', phrase: 'Extension 5.468.0 : les profils Chrome d’un même VRM se relaient.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
