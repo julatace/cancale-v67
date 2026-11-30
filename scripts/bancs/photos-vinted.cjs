@@ -301,7 +301,7 @@ async function preparer(b, vp, { pont = false, diagKO = false, pontOpts = {}, di
 
 // Ce que l'écran montre : les photos Vinted (adresse du CDN ou URL objet du
 // secours), à l'écran ou pas, affichées ou cassées, et les pictogrammes.
-const mesurer = (pg) => pg.evaluate(() => {
+const mesurerIci = (pg) => pg.evaluate(() => {
   // « À l'écran » = dans la fenêtre ET dans la zone visible du conteneur qui
   // défile (`<main data-defile>` : la barre du bas est hors de lui) — sinon une
   // vignette cachée sous la barre compterait comme visible.
@@ -350,6 +350,34 @@ const mesurer = (pg) => pg.evaluate(() => {
   out.sw = document.documentElement.scrollWidth; out.cw = document.documentElement.clientWidth;
   return out;
 });
+// (30 nov., bugs-iphone 1ad1e7dbc — « ça vibre de partout ») La PHRASE des photos ne se pose plus au-dessus de l'écran
+// qu'on regarde : elle n'est montrée que sur Aujourd'hui (et Extension), et seulement si elle était DÉCIDÉE quand l'écran
+// est arrivé. La règle jugée reste la même (dite une fois, sa cause, son geste) ; elle se lit donc AU PASSAGE suivant
+// sur Aujourd'hui : le banc y passe (dans la page, `vrm:aller`, aucun rechargement : le cache des photos et le pont
+// restent ceux de la visite), relève la phrase, puis revient sur l'écran mesuré.
+const lirePhrase = (pg) => pg.evaluate(() => {
+  const ph = [...document.querySelectorAll('[data-photos-bloquees]')];
+  return { phrases: ph.length, sonde: ph[0] ? ph[0].getAttribute('data-photos-bloquees') : null, geste: ph[0] ? ph[0].getAttribute('data-photos-geste') : null, texte: ph[0] ? ph[0].innerText : '' };
+});
+const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : ''; }).catch(() => '');
+const phraseAuPassage = async (pg) => {
+  const ici = await ecranOuvert(pg);
+  if (ici === 'journee' || ici === 'extension') return lirePhrase(pg);
+  const retour = await pg.evaluate(() => location.search).catch(() => '');
+  const defile = await pg.evaluate(() => { const m = document.querySelector('main[data-defile]'); return m ? m.scrollTop : 0; }).catch(() => 0);
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
+  await pg.waitForSelector('.vrm-main[data-ecran="journee"]', { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+  const p = await lirePhrase(pg);
+  await pg.evaluate((r) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: r || ('?tab=' + 'cat_ventes') })), retour);
+  await pg.waitForFunction((e) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === e; }, ici, { timeout: 15000 }).catch(() => {});
+  await pg.waitForTimeout(1500);
+  await pg.evaluate((y) => { const m = document.querySelector('main[data-defile]'); if (m) m.scrollTop = y; }, defile).catch(() => {});
+  await pg.waitForTimeout(800);
+  return p;
+};
+// La mesure de l'écran (photos) + la phrase lue au passage sur Aujourd'hui.
+const mesurer = async (pg) => { const m = await mesurerIci(pg); return Object.assign(m, await phraseAuPassage(pg)); };
 const pont = (pg) => pg.evaluate(() => window.__pont ? { ...window.__pont, parUrl: { ...window.__pont.parUrl } } : null);
 // (30 nov.) L'app montée (`.vrm-main`) est ATTENDUE (60 s au plus, §6.5) avant le délai du secours : sur une machine
 // chargée, 6 s fixes mesuraient l'écran de démarrage (« Ça prend plus de temps… »), aucune photo, aucune barre.
@@ -428,14 +456,14 @@ const parcourir = async (pg, k = 3, ms = 2500) => {
   let tot = null;
   for (let n = 0; n < k; n++) {
     await versPhotoN(pg, n, ms);
-    const m = await mesurer(pg);
+    const m = await mesurerIci(pg);
     if (!tot) { tot = { ...m, pasAffichees: [...m.pasAffichees] }; continue; }
     for (const c of ['ecran', 'affichees', 'cassesEcran', 'pictoEcran']) tot[c] += m[c];
     for (const c of ['cassees', 'secours', 'picto', 'perdues', 'total']) tot[c] = Math.max(tot[c], m[c]);
     tot.pasAffichees.push(...m.pasAffichees);
     for (const c of ['phrases', 'sonde', 'geste', 'texte', 'garde', 'sw', 'cw']) tot[c] = m[c];
   }
-  return tot;
+  return Object.assign(tot, await phraseAuPassage(pg));
 };
 // Annonces : à 1512 px une rangée suffit ; sur téléphone, trois cartes parcourues.
 const photosAnnonces = async (pg, L, ms) => (L < 600 ? parcourir(pg, 3, Math.max(ms, 2500)) : (await versPhotos(pg, ms), mesurer(pg)));
@@ -572,7 +600,8 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
         // Achats.
         await ouvrir(pg, 'plat_vinted', 3000);
         await section(pg, 'achats', 4000);
-        await pg.click('button:has-text("En route")', { timeout: 8000 });
+        // (30 nov.) Le segment visible (à 1512 un autre « En route », caché, précède dans le document).
+        await pg.locator('button:has-text("En route"):visible').first().click({ timeout: 15000 });
         await pg.waitForTimeout(3000);
         await versPhotos(pg);
         m = await mesurer(pg);
