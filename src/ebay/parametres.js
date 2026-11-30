@@ -337,9 +337,16 @@ const CODES = new Map([
   [21919144, 'photo'], [21916589, 'photo'], [10007, 'injoignable'],
   [21919188, 'limite'], [21919165, 'limite'], [21916829, 'limite'],
   [21920214, 'politique'], [21919151, 'politique'],
+  // (30 nov., ebay-publication-complete) Annonce en double (politique « Duplicate Listings » d'eBay) — code de la
+  // documentation Trading, NON mesuré sur son compte ; le sens se lit aussi sur le message (SENS).
+  [21919067, 'doublon'],
 ]);
 const SENS = [
   ['jeton', /(auth(entication)? token|IAF|hard expired|token is invalid|jeton|reconnect)/i],
+  // (30 nov.) Avant « catégorie » et « politique » : ces messages-là parlent aussi de catégorie ou de profil.
+  ['doublon', /(duplicate|en double|annonces? identiques?)/i],
+  ['colis', /(ShippingPackage|package (weight|dimension|depth|length|width)|poids du colis|dimensions? du colis)/i],
+  ['titre', /(\btitle\b|\btitre\b)/i],
   ['caracteristique', /(item specific|ItemSpecifics|caract[ée]ristique|aspect)/i],
   ['categorie', /(categor|cat[ée]gorie)/i],
   ['etat', /(condition|[ée]tat de l)/i],
