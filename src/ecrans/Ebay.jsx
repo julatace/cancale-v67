@@ -1611,8 +1611,13 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 <Icon name="box" size={20} style={{ color: C.accentTexte, flexShrink: 0, marginTop: 1 }} />
                 <div style={{ minWidth: 0, fontSize: 13, color: C.text, lineHeight: 1.5 }}>
                   <b>La livraison est gérée par eBay</b> : eBay fixe le montant et l'encaisse.
-                  {(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return <div data-ebay-livraison-publication={L.cle} style={{ color: C.muted, fontSize: 13 }}>{tr(L.cle, L.vars)}</div>; })()}
-                  <Pourquoi>{tr('ebpub.liv.pourquoi')}</Pourquoi>
+                  <div className="vrm-aide" style={{ color: C.muted }}>Tu ne paies jamais le port.</div>
+                  {/* (30 nov., ebay-publication-complete) Le détail (§7 : une phrase courte visible, le reste replié) : d'après quoi
+                      eBay calcule le port, et la phrase de Julien. */}
+                  <Pourquoi>Le transporteur (Mondial Relay, Chronopost, Colissimo…) se choisit dans eBay, et c'est eBay qui fixe le montant, l'encaisse et te fournit le bordereau.
+                    {(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return <div data-ebay-livraison-publication={L.cle} style={{ marginTop: 6 }}>{tr(L.cle, L.vars)}</div>; })()}
+                    <div data-ebay-livraison-pourquoi="" style={{ marginTop: 6 }}>{tr('ebpub.liv.pourquoi')}</div>
+                  </Pourquoi>
                 </div>
               </div>
               {/* (11 nov., ebay-complet) TOUS LES RÉGLAGES qu'eBay propose : format,

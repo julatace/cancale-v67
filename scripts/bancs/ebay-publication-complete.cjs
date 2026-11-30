@@ -130,6 +130,9 @@ async function page(b, largeur, sombre) {
     const verif = pg.getByRole('button', { name: /^Vérifier/ }).first();
     if (await verif.count()) { await verif.click().catch(() => {}); await pg.waitForTimeout(600); }
     dit(envois.filter((x) => x.action === 'pubverify').length === avant, `${nom} · « Vérifier » avec une valeur hors liste : RIEN envoyé à eBay`);
+    // §7 : une phrase courte visible (« Tu ne paies jamais le port. »), le détail sous « Pourquoi ? » — on l'ouvre, comme lui.
+    await pg.evaluate(() => { const d = document.querySelector('[data-ebay-livraison-publication]'); const det = d && d.closest('details'); if (det) det.open = true; });
+    await pg.waitForTimeout(200);
     const liv = await pg.$('[data-ebay-livraison-publication]');
     const livT = liv ? await liv.innerText() : '';
     dit(!!liv && (await liv.isVisible()) && /L'acheteur paie le port à eBay/.test(livT) && !/gratuit/i.test(livT), `${nom} · livraison : l'acheteur paie le port à eBay, jamais « gratuit »`, livT);
