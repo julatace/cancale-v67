@@ -1,7 +1,6 @@
 import './_lib/sans-bruit.js';
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
-import {fusionCommandesEbay} from './_lib/ebay-synchronisation.js';
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
 import {relireCommandesCompte} from './_lib/ebay-relecture.js';
 import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-nonlus.js';
@@ -1726,7 +1725,9 @@ async function handleSync(ctx) {
   // comptée « en ligne ».
   const tListe = Date.now();   // la liste parle d'eBay À CETTE HEURE (`garder`)
   const [orders, inv, liste] = await Promise.all([
-    ebayJson(`${EBAY_API}/sell/fulfillment/v1/order?limit=50`, token),
+    // (30 nov., lot ebay-complet-lecture) LA MÊME lecture que la relecture : toutes les pages (eBay rend les plus
+    // ANCIENNES d'abord), et l'état de la connexion rangé.
+    relireCommandesCompte({ owner: ctx.owner, compte: ctx.compte, token }),
     // L'Inventory API exige un Accept-Language (sinon 400 « Invalid value for
     // header Accept-Language »). Ne concerne que les annonces créées par API.
     ebayJson(`${EBAY_API}/sell/inventory/v1/inventory_item?limit=100`, token, { 'Accept-Language': 'fr-FR', 'Content-Language': 'fr-FR' }),
@@ -1777,9 +1778,7 @@ async function handleSync(ctx) {
   // et que les annonces en ligne de CE même appel ont été rangées ; datées de
   // l'heure où la question est partie (`tListe`, revue du 23 octobre).
   const inactivesRange = annoncesRange ? await rangerInactives(ctx, liste, tListe) : false;
-  const lectureCommandesId=crypto.randomUUID();
-  const captureCommandes=orders.ok?fusionCommandesEbay(null,orders.data,at2,lectureCommandesId):null;
-  if(captureCommandes)commandesRange=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,d=>({...fusionCommandesEbay(d,orders.data,at2,lectureCommandesId),status:orders.status}))===true;
+  commandesRange=orders.range===true;
   // (11 nov., M77) une seule page lue : `complet`/`total` le disent (jamais un stock partiel présenté entier).
   if (inv.ok && Array.isArray(inv.data?.inventoryItems))stockRange=await storeData(ligneDe('ebay_inventory', ctx), { items: inv.data.inventoryItems, status: inv.status, capturedAt: at2, total: Number.isFinite(Number(inv.data.total)) ? Number(inv.data.total) : null, complet: !inv.data.next && Number.isFinite(Number(inv.data.total)) && Number(inv.data.total) <= inv.data.inventoryItems.length }, ctx.owner)===true;
   // Le principal dont l'identité n'est pas encore apprise : on la demande à
@@ -1791,11 +1790,11 @@ async function handleSync(ctx) {
     ok: true,
     // Ce qui a VRAIMENT été lu (et donc rangé) — le reste garde sa dernière capture.
     lu: { annonces: annoncesRange, programmees: programmeesRange, commandes: commandesRange, stock: stockRange, regles: rangeRegles === true, inactives: inactivesRange },
-    complet: {annonces:annoncesRange && liste.complet===true,commandes:commandesRange && captureCommandes?.complet===true},
+    complet: {annonces:annoncesRange && liste.complet===true,commandes:commandesRange && orders.complet===true},
     listings: { status: liste.status, ack: liste.ack, count: lst.length, sample: lst.slice(0, 3), detailDiag, error: liste.ok ? undefined : liste.error },
     programmees: { count: liste.ok ? liste.programmees.length : null, complet: liste.ok ? liste.complet : null },
     inactives: { count: liste.ok && Array.isArray(liste.invendues) ? liste.invendues.length : null, complet: liste.ok && Array.isArray(liste.invendues) ? liste.invenduesComplet === true : null },
-    orders: { status: orders.status, count: ((orders.data && orders.data.orders) || []).length, total: (orders.data && orders.data.total), sample: (((orders.data && orders.data.orders) || []).slice(0, 1)), raw: orders.ok ? undefined : orders.raw },
+    orders: { status: orders.status, count: Number.isInteger(orders.lues) ? orders.lues : 0, total: orders.total, pages: orders.pages || 0, reason: orders.ok ? undefined : orders.reason },
     inventory: { status: inv.status, count: ((inv.data && inv.data.inventoryItems) || []).length, total: (inv.data && inv.data.total), raw: inv.ok ? undefined : inv.raw },
   } };
 }
