@@ -252,6 +252,8 @@ function PorteMonnaie({ pm, montant, Icon, enLecture = false }) {
 // chose à faire (le verbe, le nombre, le chevron) : la toucher ouvre LE geste. Rien à faire ⇒ « Rien d'urgent », une rangée.
 // Aucun nombre n'est compté ici : src/aujourdhui/ceMatin.js range ceux de leurs propriétaires. Tant qu'on lit, la place est
 // tenue par une rangée « Je lis… » (rien ne saute) ; une source pas lue est NOMMÉE sous la liste (« pas su » ≠ « rien »).
+// (30 nov., apparition fluide — vidéo de Julien : « Retirer les colis 3 » gagnait sa ligne « Ferme à 18:00 » après coup et la
+// rangée grandissait) La rangée des retraits a TOUJOURS sa seconde ligne : l'heure quand elle est lue, sinon une ligne vide.
 const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', offres: 'tag', verifications: 'shield' };
 export function CeMatin({ ceMatin, lecture = false, Icon }) {
   const r = lignesCeMatin(ceMatin, { lecture });
@@ -260,7 +262,7 @@ export function CeMatin({ ceMatin, lecture = false, Icon }) {
     <Groupe titre={tr('cm.titre')} pied={pied} attrs={{ 'data-v2-bloc': 'ce-matin', 'data-cm-etat': r.etat, 'data-cm-ordre': r.lignes.map((l) => l.cle).join(','),
       'data-cm-n': r.lignes.map((l) => l.n).join(','), 'data-cm-passu': r.pasSu.join(','), 'aria-busy': r.etat === 'lecture' ? 'true' : undefined }}>
       {r.etat === 'liste' ? r.lignes.map((l) => (
-        <Rangee key={l.cle} icone={<Icon name={ICONE_CM[l.cle]} size={22}/>} titre={tr('cm.l.' + l.cle)} sousTitre={l.ferme ? tr('cm.ferme', { h: l.ferme }) : ''}
+        <Rangee key={l.cle} icone={<Icon name={ICONE_CM[l.cle]} size={22}/>} titre={tr('cm.l.' + l.cle)} sousTitre={l.ferme ? tr('cm.ferme', { h: l.ferme }) : l.cle === 'retraits' ? '\u00a0' : ''}
           valeur={nombre(l.n)} valeurForte fin={l.ouvrir ? 'chevron' : null} onClick={l.ouvrir}
           attrs={{ 'data-cm-ligne': l.cle, 'data-cm-ligne-n': String(l.n), 'data-cm-ferme': l.ferme || undefined }}/>
       )) : <Rangee icone={<Icon name={r.etat === 'rien' ? 'check' : 'clock'} size={22}/>} titre={r.etat === 'rien' ? tr('cm.rien') : r.etat === 'lecture' ? tr('v2.jour.lecture') : tr('cm.passu')}

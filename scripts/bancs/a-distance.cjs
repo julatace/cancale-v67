@@ -21,6 +21,7 @@
 //    node scripts/bancs/a-distance.cjs --prouve         (chaque mutation du build doit rougir)
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os');
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui dans la feuille « N choses à régler »
 const { spawnSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
@@ -310,7 +311,9 @@ async function miroir(nav, { mobile, sombre, nom }) {
     // Aujourd'hui : « Ton ordinateur … » en UN toucher vers Mes comptes.
     await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
     if (process.env.DEBUG) { await attendre(12000); console.log('   DOM', JSON.stringify(await pg.evaluate(() => ({ v2: !!document.querySelector('[data-v2-ecran="aujourdhui"]'), jour: !!document.querySelector('[data-adist-jour]'), colonnes: document.querySelectorAll('[data-v2-ecran="aujourdhui"] .n-colonne, [data-v2-ecran="aujourdhui"] [class*=colonne]').length, inert: !!document.querySelector('[inert]'), html: [...new Set([...document.querySelectorAll('#vrm-contenu [data-v2-ecran], #vrm-contenu [data-jv2], #vrm-contenu [class*="jv2"], #vrm-contenu [data-espace]')].map((x) => x.tagName + '.' + String(x.className).slice(0, 40) + JSON.stringify(Object.keys(x.dataset).slice(0, 4))))].slice(0, 12), tab: location.search, anc: localStorage.getItem('vrm_banc_dom_ancien'), des: document.documentElement.getAttribute('data-design'), v2k: localStorage.getItem('vrm_design_v2') })))); }
-    const ok1 = await pg.waitForSelector('[data-adist-jour-rangee]', { timeout: 60000 }).then(() => true).catch(() => false);
+    await pg.waitForSelector('[data-adist-jour-rangee]', { state: 'attached', timeout: 60000 }).catch(() => {});
+    await ouvrirAlertesJournee(pg);
+    const ok1 = await pg.waitForSelector('[data-adist-jour-rangee]', { timeout: 10000 }).then(() => true).catch(() => false);
     const txt = ok1 ? (await pg.innerText('[data-adist-jour-rangee]').catch(() => '')).replace(/\s+/g, ' ') : '';
     await photo(pg, nom + '-0-aujourdhui');
     dit(ok1 && /Ton ordinateur \(Chrome · Mac\) est allumé · 2 comptes/.test(txt), 'Aujourd’hui : « Ton ordinateur (Chrome · Mac) est allumé · 2 comptes »', txt);

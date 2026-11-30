@@ -181,6 +181,7 @@ const MESURER = () => {
 };
 
 // (27 nov.) La base et l'ouverture servent aussi le banc `actions-rondes-onglets.cjs` (la même capture de Julien).
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');
 module.exports = { baseCapture, ouvrir };
 if (require.main === module) (async () => {
   const b = baseCapture();
@@ -194,6 +195,9 @@ if (require.main === module) (async () => {
       console.log(`\n▶ ${nom}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: theme === 'sombre', style, b });
       try {
+        // (30 nov., décision de Julien « ok fais tout ») La carte « Tout arrêter », l'ordinateur et les disparues sont dans la feuille
+        // « N choses à régler » : ouverte avant la mesure (ses mots ne comptent pas dans l'écran, sa carte doit rester claire).
+        await ouvrirAlertesJournee(pg);
         const r = await pg.evaluate(MESURER);
         resume.push({ nom, mots: r.mots });
         if (SHOTS) {
