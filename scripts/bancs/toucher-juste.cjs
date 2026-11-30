@@ -65,6 +65,9 @@ function sondes() {
     return el.localName + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '') + (d ? '[' + d + ']' : '') + (txt ? ' « ' + txt + ' »' : '');
   };
   T.nom = nom;
+  // La même signature que la garde de l'app (src/toucherJuste.js) : un bouton REDESSINÉ à l'identique (même balise, mêmes
+  // attributs, même texte) sous le doigt est le même bouton pour la personne.
+  const sig = (el) => { if (!el) return ''; try { const at = []; for (const a of el.attributes) if (/^(data-|aria-label$|href$|name$|type$|role$)/.test(a.name) && !/^data-(n-etat|appui|presse|actif)/.test(a.name)) at.push(a.name + '=' + a.value); return el.localName + '|' + at.sort().join('&') + '|' + String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80); } catch (_) { return ''; } };
   let dernier = null; const parId = new Map();
   addEventListener('pointerdown', (e) => {
     if (!e.isTrusted) return;
@@ -73,7 +76,7 @@ function sondes() {
     // Ce qui est DESSINÉ sous le doigt (une copie inerte comprise : pointer-events coupé, on la cherche à la main).
     let dessine = null;
     try { for (const c of document.querySelectorAll('[data-copie-ecran], #vrm-apercu')) { const r = c.getBoundingClientRect(); if (r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && getComputedStyle(c).visibility !== 'hidden') { dessine = 'copie'; break; } } } catch (_) {}
-    dernier = { t: performance.now(), x: e.clientX, y: e.clientY, cible: act(e.target), sous: act(sous), dessine, glisse: false, id: e.pointerId };
+    dernier = { t: performance.now(), x: e.clientX, y: e.clientY, cible: act(e.target), sig: sig(act(e.target)), sous: act(sous), dessine, glisse: false, id: e.pointerId };
     parId.set(e.pointerId, dernier);
   }, true);
   addEventListener('pointermove', (e) => { const d = parId.get(e.pointerId); if (d && (Math.abs(e.clientX - d.x) > 12 || Math.abs(e.clientY - d.y) > 12)) d.glisse = true; }, true);
@@ -97,6 +100,8 @@ function sondes() {
     try { if (!d && a && precedent && a.labels && [...a.labels].some((l) => l === precedent || l.contains(precedent))) return; } catch (_) {}
     if (!d) { if (a) T.fautes.push({ r: 'R2', ...c, pourquoi: 'clic sans pointerdown' }); return; }
     if (d.glisse && a) { T.fautes.push({ r: 'R3', ...c, pourquoi: 'un glissement a fait partir un clic' }); return; }
+    if (a && d.cible && !d.cible.isConnected && d.sig && d.sig === sig(a)) return;   // redessiné à l'identique
+    if (a && d.cible && d.cible.isConnected && a.contains(d.cible)) return;   // le parent commun (le navigateur)
     if (a && a !== d.cible) T.fautes.push({ r: d.cible ? 'R1' : 'R2', ...c, pourquoi: d.cible ? 'le clic est tombé sur un AUTRE élément que celui sous le doigt' : 'toucher posé sur rien d\'actionnable (' + (d.dessine || 'fond') + '), clic parti sur un bouton', remplace: d.cible ? !d.cible.isConnected : null });
   };
 }
