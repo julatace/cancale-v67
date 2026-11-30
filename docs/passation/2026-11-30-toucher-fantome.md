@@ -10,8 +10,8 @@ Banc `scripts/bancs/toucher-juste.cjs` (iPhone 390 × 844, tactile, processeur �
 worker et copies d'écran actifs). De VRAIS doigts (CDP `Input.dispatchTouchEvent` : posé, levé 90 ms plus tard, sans
 attendre que la page réponde — un doigt n'attend pas le téléphone). Le clic est celui que le navigateur décide.
 
-Sur `origin/main` c7822f9c9 (avant la correction), deux passages complets des huit écrans (Aujourd'hui, Annonces, Ventes,
-Achats, Argent, Colis, Messages, Stock) : **5 à 8 clics partis sur un AUTRE bouton** que celui sous le doigt, tous
+Sur `origin/main` c7822f9c9 (avant la correction), trois passages complets des huit écrans (Aujourd'hui, Annonces, Ventes,
+Achats, Argent, Colis, Messages, Stock) : **3 à 8 clics partis sur un AUTRE bouton** (sur ~230 touchers) que celui sous le doigt, tous
 pendant l'**ouverture** d'un écran. Exemples relevés :
 
 - doigt posé sur la **copie** d'Annonces (inerte), clic parti 176 ms plus tard sur « Vendu en nov. » de l'écran vrai ;
@@ -41,9 +41,11 @@ Pas de délai, pas de blocage global de l'écran : un toucher sur un écran pos�
 
 ## Preuves
 
-- avant (c7822f9c9, banc copié dans l'arbre d'avant) : rouge, voir ci-dessus ;
-- après : 0 faute, sur les huit écrans + le passage d'onglet, R5 vert (la garde n'arrête rien sur un écran posé) ;
-- mutation (`clicPermis` qui laisse tout passer) : rouge à nouveau.
+- avant (c7822f9c9, `git archive` + banc copié dedans) : rouge (3, 6 et 8 fautes selon le passage) ;
+- après : 0 faute sur trois passages (huit écrans + passage d'onglet), 1 à 2 clics arrêtés par la garde par passage,
+  R5 vert (la garde n'arrête rien sur un écran posé ni sur un onglet) ;
+- mutation (`clicPermis` qui laisse tout passer, même banc, même machine) : rouge (2 fautes : « Vendu en nov. »,
+  « Compris » partis d'un toucher posé sur la copie).
 
 Les fautes sont des courses (un écran qui arrive pendant un toucher) : leur nombre varie d'un passage à l'autre, le
 banc touche ~230 fois pour les voir.
