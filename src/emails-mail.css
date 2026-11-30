@@ -84,15 +84,15 @@
   .n-mail-mono { font: var(--n-t-legende); font-weight: 600; color: var(--n-encre-2); }
   /* La marque d'un site : la tuile à la couleur du site, le dessin de `public/brands/<site>.svg` (src/natif/logo-site.css). */
   .n-mail-marque[data-logo-tuile] { box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .08); }
-  .n-mail-marque[data-logo-tuile="vinted"] { background: #007782; }
-  .n-mail-marque[data-logo-tuile="leboncoin"] { background: #EC5A13; }
-  .n-mail-marque[data-logo-tuile="ebay"] { background: #FFFFFF; }
-  .n-mail-marque[data-logo-tuile="vestiaire"] { background: #16181D; }
+  .n-mail-marque[data-logo-tuile="vinted"] { background: #007782; }   /* logo-marque */
+  .n-mail-marque[data-logo-tuile="leboncoin"] { background: #EC5A13; }   /* logo-marque */
+  .n-mail-marque[data-logo-tuile="ebay"] { background: #FFFFFF; }   /* logo-marque */
+  .n-mail-marque[data-logo-tuile="vestiaire"] { background: #16181D; }   /* logo-marque */
   :root[data-theme="dark"] .n-mail-marque[data-logo-tuile] { box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .14); }
   .n-mail-logo { display: block; width: 56%; height: 56%; background: #FFFFFF; -webkit-mask: var(--n-mail-logo) center / contain no-repeat; mask: var(--n-mail-logo) center / contain no-repeat; }
   .n-mail-logo[data-site="vinted"] { --n-mail-logo: url("/brands/vinted.svg"); }
   .n-mail-logo[data-site="leboncoin"] { --n-mail-logo: url("/brands/leboncoin.svg"); }
-  .n-mail-logo[data-site="ebay"] { --n-mail-logo: url("/brands/ebay.svg"); width: 78%; background: linear-gradient(90deg, #E53238 0 30%, #0064D2 30% 52%, #F5AF02 52% 74%, #86B817 74%); }
+  .n-mail-logo[data-site="ebay"] { --n-mail-logo: url("/brands/ebay.svg"); width: 78%; background: linear-gradient(90deg, #E53238 0 30%, #0064D2 30% 52%, #F5AF02 52% 74%, #86B817 74%); }   /* logo-marque */
   .n-mail-logo[data-site="vestiaire"] { --n-mail-logo: url("/brands/vestiaire.svg"); width: 62%; }
   .n-mail-txt { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "de date" "milieu milieu"; gap: 3px 10px; }
   .n-mail-de { grid-area: de; display: flex; align-items: baseline; gap: 6px; min-width: 0; }
