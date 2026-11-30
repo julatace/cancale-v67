@@ -167,7 +167,8 @@ function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
   const R = { apparitions: [], flashs: [], premiere: null, derniere: null, images: L.length };
   if (L.length < 3) return R;
   let i0 = 0;
-  if (!geste) { while (i0 < L.length && contenu(L[i0].gris) < 0.06) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
+  // (les premières images de la vidéo, avant la page : le gris uni de Playwright — médiane haute en thème sombre — ne comptent pas)
+  if (!geste) { while (i0 < L.length && (mediane(L[i0].gris) >= 100 || contenu(L[i0].gris) < 0.06)) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
   const d = []; for (let i = 1; i < L.length; i++) d.push(diff(L[i - 1].gris, L[i].gris));
   // Les suites d'images qui changent, séparées par au moins une image immobile.
   const suites = []; let cur = null;
