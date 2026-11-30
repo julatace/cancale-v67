@@ -238,6 +238,7 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
 // RÉELLE. `appris` : false ⇒ bouton éteint, le geste à faire une fois à la main (Leboncoin, Vestiaire : rien n'est deviné).
 // `envoyer(prixC, confirmeC)` ⇒ le résultat de `envoyerGeste` (la porte, geste `contre` à capacité).
 const CLES_SUIVI_CONTRE = { 'agir.suivi.pris': 'contre.suivi.pris', 'agir.suivi.fait': 'contre.suivi.fait', 'agir.suivi.incertain': 'contre.suivi.incertain' };
+const ATTENTE_CONTRE = { leboncoin: 'agir.lbc.offre.suivi.attente', vestiaire: 'vcAo.suivi.attente' };   // « En file : pas encore parti vers {le bon site} »
 export function GesteContreOffre({ site, compte, offre, affiche = null, plancher = null, appris = true, suggere = null, envoyer, decrit = '', cles = null }) {
   const [ouvert, setOuvert] = React.useState(false);
   const [saisi, setSaisi] = React.useState('');
@@ -287,7 +288,7 @@ export function GesteContreOffre({ site, compte, offre, affiche = null, plancher
               attrs={{ 'data-agir-contre-envoyer': j.ok ? String(j.prix) : '', 'data-contre-envoyer': j.ok ? String(Math.round(j.prix * 100)) : '', 'aria-disabled': bloque ? 'true' : undefined }}>{j.ok ? tr('contre.envoyer', { prix: eur(j.prix) }) : tr('mparf.contre.proposer')}</BoutonAgir>
           </span>
         </div>) : null}
-      <IssueOuSuivi issue={issue} onVue={surVue} cles={cles || CLES_SUIVI_CONTRE}/>
+      <IssueOuSuivi issue={issue} onVue={surVue} cles={cles || (ATTENTE_CONTRE[site] ? { ...CLES_SUIVI_CONTRE, 'agir.suivi.attente': ATTENTE_CONTRE[site] } : CLES_SUIVI_CONTRE)}/>
       {feuille ? <Feuille ouverte titre={tr('contre.feuilleTitre', { prix: eurC(feuille.prixC) })} onFermer={() => setFeuille(null)}
         pied={<Bouton variante="plein" onClick={() => partir(feuille.prixC, !feuille.garde.ok && feuille.garde.aConfirmer ? feuille.prixC : null)} attrs={{ 'data-contre-confirmer': String(feuille.prixC), 'data-agir-contre-confirmer': String(feuille.prixC / 100), ...(!feuille.garde.ok ? { 'data-contre-garde': String(feuille.prixC) } : {}) }}>{tr('contre.feuilleOui', { prix: eurC(feuille.prixC) })}</Bouton>}>
         <p className="vrm-agir-feuille-p" data-contre-prix={String(feuille.prixC)}><b>{tr('contre.feuilleTitre', { prix: eurC(feuille.prixC) })}</b> {tr('contre.acheteurPeut')}</p>

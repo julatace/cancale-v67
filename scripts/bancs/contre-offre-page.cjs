@@ -142,8 +142,9 @@ async function sousMini(pg, { site, sel, nom, attendu }) {
       for (const [ver, appris] of [['5.471.0', true], ['5.471.0', false], ['5.467.0', true]]) {
         console.log(`\n── ${nom} · extension ${ver} · contre-offre ${appris ? 'apprise' : 'pas apprise'}`);
         semer(ver, appris);
-        const ctx = await contexte(nav, { mobile, sombre }); const pg = await ctx.newPage();
+        let ctx = await contexte(nav, { mobile, sombre }); let pg = await ctx.newPage();
         const erreurs = []; pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
+        const nouvellePage = async () => { await ctx.close(); ctx = await contexte(nav, { mobile, sombre }); pg = await ctx.newPage(); pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200))); };
         // ── Leboncoin ──
         await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
         const lu = await ouvrirFil(pg, C1);
@@ -155,7 +156,9 @@ async function sousMini(pg, { site, sel, nom, attendu }) {
           dit(b2 && b2.agir === 'ok' && b2.appris === 'oui', `${nom} Leboncoin : 5.471.0, apprise ⇒ « Contre-offre » allumé`, JSON.stringify(b2));
           await photo(pg, `contre-leboncoin-carte-${nom}`);
           await scenario(pg, Object.assign({ nom }, LB));
-          semer(ver, appris);
+          const sui = await pg.evaluate((s) => { const p = document.querySelector(`${s} [data-contre-site] [data-agir-suivi]`); return p ? p.innerText : ''; }, LB.sel);
+          dit(!/Vinted/.test(sui), `${nom} Leboncoin : la ligne de suivi ne parle pas de Vinted`, sui);
+          semer(ver, appris); await nouvellePage();
           await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
           await ouvrirFil(pg, C1); await attendreQue(pg, BLOC, LB.sel, 20000); await attendre(900);
           await sousMini(pg, Object.assign({ nom }, LB));
@@ -170,7 +173,7 @@ async function sousMini(pg, { site, sel, nom, attendu }) {
           dit(!(await pg.$(`${LB.sel} [data-contre-saisi]`)) && !commandes().length, `${nom} Leboncoin : 5.467.0 ⇒ rien ne s'ouvre, rien ne part`);
         }
         // ── Vestiaire ──
-        semer(ver, appris);
+        semer(ver, appris); await nouvellePage();
         await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
         const vu = await allerVestiaire(pg);
         await attendreQue(pg, BLOC, VE.sel, 20000); await attendre(900);
