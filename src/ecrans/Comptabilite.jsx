@@ -5664,7 +5664,10 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
         <div className="vrm-jv2-corps">
           <div className="vrm-jv2-chiffre">
             {vSel == null
-              ? <div className="vrm-fu-grand vrm-jv2-grand is-vide" data-jv2-vendu="">—</div>
+              // (30 nov., chargements) en LECTURE : la forme du chiffre (une brique pâle), « — » seulement quand ce n'est pas su.
+              ? (J.vendu.raison === 'encours'
+                ? <div className="vrm-fu-grand vrm-jv2-grand is-vide" data-jv2-vendu="" data-jv2-en-lecture=""><span className="n-os vrm-jv2-os" aria-hidden="true"/></div>
+                : <div className="vrm-fu-grand vrm-jv2-grand is-vide" data-jv2-vendu="">—</div>)
               : vSel === 0
                 ? <div className="vrm-jv2-grand is-zero" data-jv2-vendu="0">{tr('journee.rienVendu')}</div>
                 : <GrandChiffre className="vrm-fu-grand vrm-jv2-grand" data-jv2-vendu={String(Math.round(vSel * 100))} data-partiel={J.vendu.partiel ? '1' : undefined}>{J.vendu.partiel ? <span className="vrm-fu-borne">{tr('journee.moins')} </span> : null}<MontantAffiche texte={montant(vSel)}/></GrandChiffre>}
@@ -23452,6 +23455,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           { id:'messages', ic:'chat', l:'Messages', t:tuiles.messages, tab:tuiles.messages && tuiles.messages.versEbay ? 'ebay_messages' : 'cat_msg', pasSu: loading || convs.items == null || (convs.error && !(convs.items||[]).length) },   // (20 nov., chasse-bugs) lecture ratée (`[]` + error) : « — », jamais « Aucun message non lu »
           { id:'prix', ic:'tag', l:'Prix à baisser', t:tuiles.prix, tab:'cat_annonces', pasSu: loading || listings.items == null || (listings.error && !(listings.items||[]).length) },
         ];
+        // (30 nov., chargements — Julien : « améliore aussi les écrans de chargement ») TROIS ÉTATS (§5) : une case « pas sue »
+        // parce qu'elle est EN LECTURE (`enCours`) n'est pas une case dont la lecture a raté. En lecture, la tuile montre la
+        // forme de son chiffre (une brique pâle), jamais « — » ni « Pas encore lu » qui passe ensuite au nombre.
+        for (const x of T) {
+          if (!x.pasSu) continue;
+          if (x.id === 'envoyer') x.enCours = loading || pasLuComptes || (accounts.length>0 && sales.items==null && !sales.error);
+          else if (x.id === 'retirer') x.enCours = !trackingKO && !achatsKO && (loading || pasLuComptes || tracking === null || (accounts.length>0 && buys.items==null));
+          else if (x.id === 'messages') x.enCours = !convs.error && (loading || convs.items == null);
+          else if (x.id === 'prix') x.enCours = !listings.error && (loading || listings.items == null);
+        }
         // ── (3 nov., Julien : « les PHOTOS en tout petit, superposées ») LES PHOTOS DE CHAQUE
         // CASE, PAR IDENTITÉ SEULEMENT (§5) : la photo que porte la vente / l'achat / la
         // conversation / l'annonce ELLE-MÊME, ou celle reliée par son identifiant (n° de
@@ -24781,7 +24794,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // Cachée par lui, revenue parce qu'elle est urgente (`visT(id).force`) : la tuile le dit.
               const forceDit = (x) => visT(x.id).force ? <span className="sj-sous-l is-ambre" data-jp-urgent="">{tr('journee.afficheeCarUrgent')}</span> : null;
               const sous = (x) => { const so = sousCase(x); return so ? <span className={'sj-sous-l' + (so.ambre ? ' is-ambre' : '')} data-sous-ligne={so.cle}>{so.texte}</span> : null; };
-              const pasSuTexte = (x) => <span className="sj-sous-l">{x.titrePasSu || tr('sj.pasLu')}</span>;
+              // (30 nov., chargements) En lecture (`x.enCours`) : la FORME du chiffre et de sa ligne (briques pâles, src/natif `n-os`),
+              // pas « — » ni « Pas encore lu » ; une lecture ratée garde « — » et sa raison (§5, trois états).
+              const pasSuTexte = (x) => x.enCours ? <span className="sj-sous-l"><span className="n-os sj-os-ligne" data-sj-en-lecture="" aria-hidden="true"/></span> : <span className="sj-sous-l">{x.titrePasSu || tr('sj.pasLu')}</span>;
+              const chiffreJ = (x, n) => (x.pasSu ? (x.enCours ? <span className="n-os sj-os-chiffre" data-sj-en-lecture="" aria-hidden="true"/> : '—') : n);
               const lienPied = (txt, f, attrs) => <div className="sj-pied"><LienJ onClick={f} attrs={attrs}>{txt}</LienJ></div>;
               const echeance = (t) => {
                 if (!t || t.daysLeft == null) return { txt: '', ambre: false };
@@ -24820,7 +24836,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   attrs: { ...attrsCase(xE), 'data-sj-titre': `${n} colis ${Lbas.aEnvoyer}`, 'data-sj-geste': em && em.n > 0 ? VERBES.imprimer : VERBES.voir }, vide: !xE.pasSu && n === 0,
                   tasse: { n: xE.pasSu ? '—' : String(n), l: tr('sj.t.aEnvoyer') },
                   face: (<>
-                    <b className="sj-n sj-n-grand">{xE.pasSu ? '—' : n}</b>
+                    <b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b>
                     {n > 0 ? <PileVignettes className="sj-pile" srcs={photosCase.envoyer} n={n} Photo={PhotoVinted} mortes={imgMortes} onMorte={noterImgMorte} icone={<Icon name="truck" size={20}/>}/> : null}
                     {/* (15 nov., refonte-journee) Les plaques N° des premiers colis (par identité) et la date du plus pressé. */}
                     {n > 0 && plaquesE.length ? <span className="sj-v-plaques" data-sj-plaques={String(plaquesE.length)}>{plaquesE.map((c) => <PlaqueJ key={c.cle} num={c.num}/>)}</span> : null}
@@ -24843,7 +24859,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   plein,
                   deplie: (<>
                     <div className="sj-deplie-affiche">
-                      <div><b className="sj-n sj-n-grand">{xE.pasSu ? '—' : n}</b>
+                      <div><b className="sj-n sj-n-grand">{chiffreJ(xE, n)}</b>
                         <p className="sj-sous">{xE.pasSu ? pasSuTexte(xE) : <span className="sj-sous-l">{n === 0 ? tr('sj.rienAEnvoyer') : em ? tr(em.exact === false ? 'sj.pretsAuMoins' : 'sj.prets', { n: em.n }) : tr('sj.colis', { n })}</span>}{sous(xE)}</p></div>
                       {!ordiJournee && plein ? plein : null}
                     </div>
@@ -24867,7 +24883,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const estOffre = (c) => /\boffre\b|\d\s?€/i.test(String(c.description || ''));
                 out.simples.push({ id: 'messages', lib: xM.pasSu ? tr('sj.l.messages') : tr('sj.v.messagesN', { n }), aria: tr('sj.aria.messages', { n: xM.pasSu ? '—' : n }), attrs: attrsCase(xM), vide: !xM.pasSu && n === 0 && !ailleurs,
                   tasse: { n: xM.pasSu ? '—' : String(n), l: tr('sj.t.messages') },
-                  face: (<><b className="sj-n">{xM.pasSu ? '—' : n}</b>
+                  face: (<><b className="sj-n">{chiffreJ(xM, n)}</b>
                     {/* (15 nov., refonte-journee) Les deux dernières conversations non lues : le pseudo, puis sa phrase (une offre à l'ambre). */}
                     {nonLues.length ? <span className="sj-v-convs" data-sj-convs={String(Math.min(2, nonLues.length))}>{nonLues.slice(0, 2).map((c, k) => (
                       <span key={String(c.id || k)} className="sj-v-conv"><b>{(c.opposite_user && c.opposite_user.login) || tr('sj.conversation')}</b>
@@ -24879,7 +24895,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <RangeeJ key={String(c.id || k)} photo={(photosCase.messages || [])[k] || null} Photo={PhotoVinted} icone={<Icon name="chat" size={18}/>}
                         titre={(c.opposite_user && c.opposite_user.login) || tr('sj.conversation')} meta={String(c.description || '').slice(0, 90)}
                         onClick={() => { if (onNav) onNav(xM.tab); }} attrs={{ role: 'listitem', 'data-sj-conv': String(c.id || '') }}/>
-                    ))}</div> : <p className="sj-vide">{xM.pasSu ? (xM.titrePasSu || tr('sj.pasLu')) : tr('sj.aucunMessage')}</p>}
+                    ))}</div> : <p className="sj-vide">{xM.pasSu ? (xM.enCours ? pasSuTexte(xM) : xM.titrePasSu || tr('sj.pasLu')) : tr('sj.aucunMessage')}</p>}
                     {jobsM.length ? <div className="vrm-day-task-list sj-taches">{jobsM.map((j, i) => tache(j, i))}</div> : null}
                     {lienPied(nonLues.length > 6 ? tr('sj.autres', { n: nonLues.length - 6 }) : tr('sj.ouvrirMessages'), () => { if (onNav) onNav(xM.tab); })}
                   </>) });
@@ -24914,7 +24930,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const n = nDe(xP);
                 out.simples.push({ id: 'prix', lib: tr('sj.l.prixBaisser'), aria: tr('sj.aria.prixBaisser', { n: xP.pasSu ? '—' : n }), attrs: attrsCase(xP), vide: !xP.pasSu && n === 0,
                   tasse: { n: xP.pasSu ? '—' : String(n), l: tr('sj.t.prixBaisser') },
-                  face: <b className="sj-n">{xP.pasSu ? '—' : n}</b>,
+                  face: <b className="sj-n">{chiffreJ(xP, n)}</b>,
                   deplie: (<>
                     {repriceList.length ? <div className="sj-liste" role="list">{repriceList.slice(0, 6).map((r) => (
                       <RangeeJ key={String(r.it && r.it.id)} num={(numeros[String(r.it && r.it.id)] || {}).numero || ''} photo={photoArticle(r.it)} Photo={PhotoVinted} icone={<Icon name="tag" size={18}/>}
@@ -24944,7 +24960,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const soR = !xR.pasSu && comptes.length && n > 0 ? sous(xR) : null;
                 out.retirer = { id: 'retirer', lib: xR.pasSu ? tr('sj.l.aRetirer') : soR ? <>{tr('sj.l.aRetirerN', { n })} · {soR}</> : tr('sj.l.aRetirerN', { n }), aria: tr('sj.aria.aRetirer', { n: xR.pasSu ? '—' : n }), attrs: { ...attrsCase(xR), 'data-sj-titre': `${n} colis ${Lbas.aRetirer}`, 'data-sj-geste': VERBES.voir }, vide: !xR.pasSu && n === 0,
                   tasse: { n: xR.pasSu ? '—' : String(n), l: tr('sj.t.aRetirer') },
-                  face: xR.pasSu ? <><b className="sj-n">—</b><span className="sj-sous">{pasSuTexte(xR)}</span></>
+                  face: xR.pasSu ? <><b className="sj-n">{chiffreJ(xR, n)}</b><span className="sj-sous">{pasSuTexte(xR)}</span></>
                     : n === 0 ? <><b className="sj-n">0</b><span className="sj-sous"><span className="sj-sous-l">{tr('sj.rienARetirer')}</span></span></>
                     : comptes.length ? <span className="sj-codes" data-sj-codes={String(comptes.length)}>{comptes.slice(0, 2).map((c, k) => (
                         <span key={k} className="sj-code">{plaque(c)}<span className="sj-code-ou vrm-sensible" data-stream-type="adresse">{String(c.lieu || '').split(/[\n,]/)[0].trim() || nomTr(c) || ''}</span></span>))}</span>

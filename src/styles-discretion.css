@@ -1,29 +1,66 @@
 /* ════════════════════════════════════════════════════════════════════════════
    La discrétion (12 nov., ext. 5.370) : src/Discretion.jsx.
-   Neutre ; AMBRE seulement pour un geste (la vérification demandée, des freins notés).
-   Aucun rouge (§7). Cibles 44 px.
+   (30 nov.) NEUTRE partout : plus d'ambre (§7, « pas d'orange » du 23 nov.) ; l'état se lit à la DIODE (un point,
+   éteint = arrêté, vert = en marche) et à l'interrupteur. Aucun rouge (§7). Cibles 44 px. Clair / sombre par les jetons.
    ════════════════════════════════════════════════════════════════════════════ */
+/* Un compte arrêté par l'extension (vérification, modération, déconnecté) : une carte calme, le point à l'encre, « Reprendre »
+   en touche (contour fin, 44 px) — le geste reste à un toucher, sans plein ni couleur. */
 .vrm-verif {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  margin: 6px 0; padding: 10px 12px; border-radius: 16px;
-  background: color-mix(in srgb, var(--vrm-warn, var(--n-ambre-fond)) 10%, var(--w-carte, #fff));
-  color: var(--n-ambre) ; font-size: 14px; line-height: 1.4;
+  margin: 6px 0; padding: 8px 8px 8px 14px; border-radius: var(--n-r-carte, 12px);
+  background: var(--n-carte, #fff); box-shadow: var(--n-ombre-carte, none); border: 1px solid var(--n-bord, transparent);
+  color: var(--n-texte, #30343B); font-size: 14px; line-height: 1.4;
 }
-.vrm-verif-point { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--vrm-warn, var(--n-ambre)); }
+.vrm-verif-point { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-encre, #16181D);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-encre, #16181D) 14%, transparent); }
 .vrm-verif-texte { flex: 1 1 120px; margin: 0; min-width: 0; }   /* (25 nov.) « En pause » et « Reprendre » sur une ligne */
-.vrm-verif-texte b { color: var(--vrm-warn, var(--n-ambre)); }
+.vrm-verif-texte b { color: var(--n-encre, #16181D); font-weight: 600; }
 .vrm-verif-reprendre {
-  flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
-  background: var(--vrm-warn, var(--n-ambre)); color: var(--n-sur-ambre); font: inherit; font-size: 15px; font-weight: 700;
+  flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--n-bord-controle, var(--n-bord, #E4E4E7)); border-radius: var(--n-r-bouton, 8px);
+  cursor: pointer; background: var(--n-carte, #fff); color: var(--n-encre, #16181D); font: inherit; font-size: 15px; font-weight: 600;
+  background-clip: padding-box; transition: background-color var(--n-duree-appui, .09s) ease, transform var(--n-duree-appui, .09s) ease;
 }
-.vrm-verif-reprendre:focus-visible { outline: 2px solid var(--w-encre, #1D1D1F); outline-offset: 2px; }
-/* (27 nov., Julien : « En pause… je ne comprends pas à quoi ça sert ») « Tout arrêter » posé : le titre, puis UNE ligne (ce qui
-   ne part plus, depuis quand), « Tout relancer » à droite ; « Pourquoi ? » replié sous toute la carte. */
-.vrm-tout-arrete .vrm-verif-texte { flex-basis: 220px; }   /* au téléphone, le titre tient sur une ligne ; le bouton passe dessous */
-.vrm-tout-arrete .vrm-verif-texte b { display: block; }
-.vrm-tout-arrete > .vrm-verif-reprendre { margin-inline-start: 18px; }
-.vrm-tout-ligne { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--w-gris, #6E6E73); }
-.vrm-tout-arrete > .n-pourquoi { flex: 1 0 100%; margin: -4px 0 -6px; padding: 0 0 0 18px; }
+.vrm-verif-reprendre:active { background: var(--n-appui, var(--n-carte-2)); transform: scale(.98); }
+.vrm-verif-reprendre:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
+
+/* ── (30 nov.) « Gestes automatiques » : UNE rangée-interrupteur (Aujourd'hui et Paramètres → Discrétion) ──────────────
+   [disque ⚡ + diode] [titre · ligne] [interrupteur]. Toute la rangée est le bouton (`role="switch"`), ≥ 56 px ; la diode et
+   l'interrupteur disent l'état d'un coup d'œil ; aucun plein (le plein de l'écran reste « Imprimer »). */
+.vrm-gestes-auto { margin: 6px 0; border-radius: var(--n-r-carte, 12px); background: var(--n-carte, #fff); box-shadow: var(--n-ombre-carte, none);
+  border: 1px solid var(--n-bord, transparent); overflow: hidden; }
+.vrm-gestes-auto.is-panneau { margin: 0 0 10px; }
+html body button.vrm-ga-bascule {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 10px 14px; border: 0; border-radius: 0;
+  background: transparent; color: var(--n-encre, #16181D); font: inherit; text-align: start; cursor: pointer; box-shadow: none;
+  -webkit-tap-highlight-color: transparent; transition: background-color var(--n-duree-appui, .09s) ease;
+}
+html body button.vrm-ga-bascule:active { background: var(--n-appui, var(--n-carte-2)); }
+html body button.vrm-ga-bascule:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: -2px; border-radius: inherit; }
+.vrm-ga-disque { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  background: var(--n-carte-2, #F8F9FA); border: 1px solid var(--n-bord, #E4E4E7); color: var(--n-encre-2, #62676F); }
+.vrm-ga-disque .n-glyphe { display: grid; place-items: center; }
+.vrm-ga-diode { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--n-inactif, #B9BDC3); border: 2px solid var(--n-carte, #fff); transition: background-color var(--n-duree, .24s) var(--n-courbe, ease); }
+[data-gestes-etat="marche"] .vrm-ga-diode, [data-gestes-etat="relance"] .vrm-ga-diode { background: var(--n-vert, #17744A); }
+[data-gestes-etat="marche"] .vrm-ga-disque, [data-gestes-etat="relance"] .vrm-ga-disque { color: var(--n-encre, #16181D); }
+.vrm-ga-texte { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-ga-titre { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--n-encre, #16181D); }
+.vrm-ga-ligne { font-size: 13px; line-height: 18px; color: var(--n-encre-2, #62676F); font-variant-numeric: tabular-nums; }
+/* L'interrupteur : celui de VRM natif (36 × 20, `.n-interrupteur`), dessiné ici dans la rangée (la rangée entière le bascule). */
+.vrm-ga-inter { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--n-inactif, #B9BDC3);
+  transition: background-color var(--n-duree, .24s) var(--n-courbe, cubic-bezier(.32,.72,0,1)); }
+.vrm-ga-inter > span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--n-pouce, #fff);
+  box-shadow: var(--n-ombre-pouce, 0 1px 3px rgb(0 0 0 / .25)); transition: transform var(--n-duree, .24s) var(--n-courbe, cubic-bezier(.32,.72,0,1)); }
+[aria-checked="true"] > .vrm-ga-inter { background: var(--n-plein, #16181D); }
+[aria-checked="true"] > .vrm-ga-inter > span { transform: translate3d(18px, 0, 0); }
+.vrm-gestes-auto > .n-pourquoi { margin: -6px 0 4px; padding: 0 14px 0 62px; }
+/* « Relancés » : dit un instant, puis la carte s'efface (src/Discretion.jsx, 2,4 s). */
+.vrm-gestes-auto[data-gestes-etat="relance"] { animation: vrm-ga-part .32s var(--n-courbe, ease) 2.08s both; }
+@keyframes vrm-ga-part { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vrm-ga-inter, .vrm-ga-inter > span, .vrm-ga-diode, html body button.vrm-ga-bascule { transition: none; }
+  .vrm-gestes-auto[data-gestes-etat="relance"] { animation: none; }
+}
 
 .vrm-disc { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
 .vrm-disc-reglage { padding: 0 0 8px; border-bottom: 0.5px solid var(--w-filet, rgba(60,60,67,.18)); }
@@ -48,12 +85,3 @@
 .vrm-jauge-jour::before { content: "· "; }
 .vrm-jauge-jour { color: var(--w-gris, #6E6E73); }
 
-/* « Tout arrêter » : une rangée, un bouton ; ambre seulement quand c'est arrêté. */
-.vrm-disc-tout { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; border-bottom: 0.5px solid var(--w-filet, rgba(60,60,67,.18)); }
-.vrm-disc-tout-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--w-encre, #1D1D1F); }
-.vrm-disc-tout-txt small { font-size: 13px; color: var(--w-gris, #6E6E73); }
-[data-tout-etat="arrete"] .vrm-disc-tout-txt b { color: var(--vrm-warn, var(--n-ambre)); }
-.vrm-disc-tout-btn { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 700;
-  background: var(--w-remplir, rgba(118,118,128,.12)); color: var(--w-encre, #1D1D1F); }
-.vrm-disc-tout-btn.is-on { background: var(--vrm-warn, var(--n-ambre)); color: var(--n-sur-ambre); }
-.vrm-disc-tout-btn:focus-visible { outline: 2px solid var(--w-encre, #1D1D1F); outline-offset: 2px; }
