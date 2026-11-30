@@ -59,3 +59,37 @@ du lot).
 
 Bancs mis à jour (la RÈGLE a changé, pas l'orthographe) : `discretion.cjs` (plus d'ambre : l'interrupteur s'éteint, la carte
 de vérification est neutre), `bureau-chargement.cjs` (le mot du fond : « Ouverture de VRM »).
+
+## 4. Mesures (30 nov. soir, même machine ; l'AVANT = `8517f41`, la base de la branche, rebâtie dans un arbre à part)
+
+`node scripts/bancs/chargements-aujourdhui.cjs` — **avant : 23 verts, 31 rouges · après : 62 verts, 0 rouge** (G 40/40 après la
+fusion avec les alertes groupées, C1 12/12, C2 2/2, C3 8/8).
+
+| mesure | avant | après |
+|---|---|---|
+| G carte « gestes automatiques » : interrupteur, ≥ 44 px, diode, sans plein | rouge ×4 (aucun `role="switch"`, un plein « Tout relancer ») | vert ×4 (390/1512, clair/sombre) ; toucher ⇒ `tout.on=false`, « relancés », partie à 2,4 s |
+| C1 écrans de « Plus », morceau tenu | « Lecture en cours… », 0 brique (×6) | leur forme : 15 à 39 briques, aucun texte (×6) |
+| C2 démarrage, animations réduites, clair | contraste **1:1** (blanc sur blanc) | **15,97:1** (sombre 5,31:1) |
+| C3 Aujourd'hui, base lente, « Pas encore lu » vu pendant la lecture | 1 image (390), **53 sur 53** (1512) | **0** ; la forme du chiffre vue sur 36–63 images |
+| C3 CLS pendant la lecture | 0,255 (390) · 0,198 (1512) | 0,014–0,171 (390) · 0,115–0,198 (1512) selon la charge |
+
+Autres bancs sur le build final (après fusion) : `discretion` vert · `bureau-chargement` vert · `sw-reserve-gc` vert ·
+`budget-vitesse` 112/112 · `accessibilite-clavier` 207/0 · `ecran-immobile` 7 bouges, CLS max 0,005 (avant, `8517f41` : 10 bouges,
+CLS 0,006 ; ses rouges « squelette revenu » de journee/paires/colis/stock sont les mêmes qu'avant : briques posées sous l'écran
+de démarrage, jamais vues) · `aujourdhui-moins-texte` : 52/56, les 4 rouges « recuPartiel » sont aussi sur `8517f41` à cette heure
+(après minuit à Paris le mois change : la base n'a plus de vente illisible « ce mois »), mots 103 / 126 (budget tenu). Audits :
+`audit-ouverture` 32 · `audit-boutons` · `audit-icones` · `audit-style-vintex` · `audit-traduction` 45 · `audit-quoi-de-neuf`
+verts ; `node --test scripts/tests/*.test.mjs` 596/597 (1 sauté), `python3 scripts/tests/*.py` 4/4 ; `npm run build` vert.
+
+Captures (avant en haut / à gauche, après en bas / à droite) : `docs/design/avant-apres/aujourdhui-auto-{390,1512}-{clair,sombre}.png`,
+`aujourdhui-auto-relance-390-clair.png`, `chargement-{emails,extension,connexions,communaute}-390-clair.png`,
+`chargement-journee-lecture-390-clair.png`. Regardées : la carte d'avant coupait son titre au téléphone une fois rangée à 44 px
+par les règles d'interrupteur du téléphone (`styles-iphone.css`) — corrigé (la rangée suit son texte) avant la capture finale.
+
+## 5. Ce qui reste (pas fait ici)
+
+- `ecran-immobile` : les 5 bouges d'Aujourd'hui sans copie (tuiles qui prennent leur pile et « Imprimer » quand les ventes
+  arrivent : +64 px) — réserver la place de la pile demande de savoir s'il y aura des colis ; pas deviné ici.
+- L'écran de démarrage lui-même (logo + barre, ~7 s au processeur ×4 sur réseau lent) : le temps vient du téléchargement du
+  morceau `App` ; une coque dessinée en HTML (barre d'onglets + rangées) le rendrait plus court à l'œil — décision de design
+  à proposer à Julien (l'écran choisi le 26 nov. est le logo).
