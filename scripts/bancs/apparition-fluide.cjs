@@ -69,13 +69,15 @@ const srv = http.createServer((q, r) => {
 }).listen(PORT);
 
 async function preparer(ctx) {
+  const photosServies = new Set();   // le « cache » de CE contexte (un contexte neuf = un appareil neuf)
   await ctx.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   // Les PHOTOS de Vinted : des dessins inventés (une couleur par annonce), servis après 250 à 700 ms comme un CDN —
   // une vignette qui arrive, puis qui doit RESTER au retour sur l'onglet.
   await ctx.route(/^https:\/\/images\d*\.vinted\.net\//i, async (r) => {
     const u = r.request().url(); let h = 0; for (const c of u) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    await attendre(250 + (h % 450));
+    // Une route Playwright court-circuite le cache HTTP du navigateur : une photo déjà servie l'est tout de suite (comme le cache).
+    if (!photosServies.has(u)) { photosServies.add(u); await attendre(250 + (h % 450)); }
     const t = h % 360, svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="hsl(${t},28%,72%)"/><path d="M40 270 Q120 170 230 180 Q300 120 360 210 L365 280 Q200 300 40 290Z" fill="hsl(${(t + 150) % 360},45%,32%)"/><rect x="40" y="285" width="325" height="22" rx="8" fill="#f2f0ea"/></svg>`;
     return r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'cache-control': 'public, max-age=86400', 'access-control-allow-origin': '*' }, body: svg }).catch(() => {});
   });
@@ -167,8 +169,8 @@ function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
   const R = { apparitions: [], flashs: [], premiere: null, derniere: null, images: L.length };
   if (L.length < 3) return R;
   let i0 = 0;
-  // (les premières images de la vidéo, avant la page : le gris uni de Playwright — médiane haute en thème sombre — ne comptent pas)
-  if (!geste) { while (i0 < L.length && (mediane(L[i0].gris) >= 100 || contenu(L[i0].gris) < 0.06)) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
+  // (les premières images de la vidéo, avant la page — le gris ou le noir uni de Playwright, hors des gris du thème sombre — ne comptent pas)
+  if (!geste) { while (i0 < L.length && (mediane(L[i0].gris) >= 100 || mediane(L[i0].gris) < 24 || contenu(L[i0].gris) < 0.06)) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
   const d = []; for (let i = 1; i < L.length; i++) d.push(diff(L[i - 1].gris, L[i].gris));
   // Les suites d'images qui changent, séparées par au moins une image immobile.
   const suites = []; let cur = null;
@@ -184,6 +186,7 @@ function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
   // Flashs : le fond qui saute, ou un grand changement qui revient.
   const debutFlash = geste ? 1 : Math.max(1, i0);
   for (let i = debutFlash; i < L.length; i++) {
+    if (geste && R.premiere != null && L[i].t <= R.premiere) continue;   // la réponse au geste (un écran remplace l'autre) n'est pas un flash
     const m0 = mediane(L[i - 1].gris), m1 = mediane(L[i].gris);
     if (contenu(L[i - 1].gris) >= 0.02 && Math.abs(m1 - m0) > 10) { R.flashs.push({ t: L[i].t, quoi: `fond ${m0}→${m1}` }); continue; }
     const v = d[i - 1];
@@ -238,7 +241,12 @@ async function prechauffer(ctx) {
   const pg = await ctx.newPage();
   await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await pret(pg, 'journee');
-  for (const id of ECRANS) { await aller(pg, id); await attendre(6000); }
+  for (const id of ECRANS) {
+    await aller(pg, id); await attendre(6000);
+    // (2e vidéo de Julien) Achats quitté DÉFILÉ lors d'une séance d'avant : sa position est rangée sur l'appareil. Dans une
+    // page neuve, le 1er passage par la barre sur Achats ne doit pas la reprendre au moment où son contenu arrive (le saut).
+    if (id === 'achats') { await pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 900; }).catch(() => {}); await attendre(1500); }
+  }
   await attendre(3000); await pg.close();
 }
 

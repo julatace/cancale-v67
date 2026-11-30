@@ -45,6 +45,8 @@ export const PLAFOND_PEINT_MS = 1200;
 // Ma journée à la première ouverture du jour s'ouvrait au plafond avec ses tuiles « Pas encore lu », puis se remplissait
 // bloc par bloc (7 apparitions en 2,5 s au banc apparition-fluide) ; elle arrive maintenant d'un bloc, complète.
 export const PLAFOND_LECTURE_MS = 2500;
+// Pendant ce temps, l'écran de démarrage s'efface : c'est le SQUELETTE de l'écran (sa forme) qui tient la place, pas le logo
+// (ses données sont là, seule sa première vue se complète) — l'ouverture ne s'allonge pas derrière le logo.
 // (29 nov., vitesse-4) Ce que la coque lit elle-même et que l'écran vrai, derrière sa copie, attend avant d'être MONTÉ.
 export const COQUE_AVANT_MONTAGE = ['comptes', 'nuage'];
 export const PLAFOND_MONTAGE_MS = 8000;
@@ -264,7 +266,7 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     {/* L'instantané prend le cadre de l'écran prêt (`vrm-attente-pret` : mêmes marges), sans fondu. */}
     {/* (20 nov.) La COPIE d'un écran (src/CopieEcran.jsx, `sansCadre`) se pose APRÈS l'écran vrai caché : ses `id` copiés
         ne passent jamais devant ceux de l'écran vrai (`getElementById` rend l'élément vrai dès qu'il est monté). */}
-    {!visible && !(avecInstantane && instantane.type && instantane.type.sansCadre) && (avecInstantane ? <div className="vrm-attente-pret vrm-attente-sans-fondu" data-attente-instantane-cadre="">{instantane}</div> : <Squelette ecran={ecran} ordi={ordi} data-demarrage-attente=""/>)}
+    {!visible && !(avecInstantane && instantane.type && instantane.type.sansCadre) && (avecInstantane ? <div className="vrm-attente-pret vrm-attente-sans-fondu" data-attente-instantane-cadre="">{instantane}</div> : <Squelette ecran={ecran} ordi={ordi} data-demarrage-attente={tout && enLecture ? undefined : ''} data-attente-lecture={tout && enLecture ? '' : undefined}/>)}
     {/* Remplacé EN PLACE : après un instantané, l'écran vrai arrive sans fondu (rien ne « réapparaît »). */}
     <div ref={hoteVrai} className={visible ? (vuInstantane.current ? 'vrm-attente-pret vrm-attente-sans-fondu' : aAttendu.current ? 'vrm-attente-pret' : undefined) : 'vrm-attente-cache'} aria-hidden={visible ? undefined : 'true'}>
       <Ctx.Provider value={ctx}><VisibleCtx.Provider value={visible}>{enfants ? children : null}</VisibleCtx.Provider></Ctx.Provider>
