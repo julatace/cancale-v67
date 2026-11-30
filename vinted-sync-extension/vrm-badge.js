@@ -3039,7 +3039,9 @@ function vrmVerifVisible(sel) {
     return { nom: TU('e10_version_inconnue'), texte: '' };
   }
   const fclPhrase = (c, nomDe) => (c.meilleure ? TU('fcl_gagne', { v: nomDe(c.meilleure) }) : TU('fcl_pas_assez'));
-  const fclRaison = (c) => (c.raison ? TU('fcl_r_' + c.raison, { e: 20, v: 3 }) : '');
+  // Les clés écrites EN ENTIER (audit-extension-feuille L3).
+  const FCL_R = { aucun: 'fcl_r_aucun', une_seule: 'fcl_r_une_seule', peu_envois: 'fcl_r_peu_envois', peu_ventes: 'fcl_r_peu_ventes', egalite: 'fcl_r_egalite', ecart: 'fcl_r_ecart' };
+  const fclRaison = (c) => (c.raison && FCL_R[c.raison] ? TU(FCL_R[c.raison], { e: 20, v: 3 }) : '');
   function fclLignes(c, nomDe, texteDe, g) {
     return c.lignes.map((l) => `<div class="fcl6-l" data-fcl-ligne="${esc(l.cle)}" data-fcl-groupe="${esc(g)}" data-fcl-rang="${l.rang || ''}" data-fcl-envoyes="${l.contactes}" data-fcl-ventes="${l.ventes}" data-fcl-taux="${l.assez ? l.taux : ''}"${l.meilleure ? ' data-fcl-meilleure' : ''}>`
       + `<span class="fcl6-n"><b>${esc(nomDe(l.cle))}</b>${l.meilleure ? `<em class="fcl6-m">${esc(TU('fcl_meilleur'))}</em>` : ''}${texteDe(l.cle) ? `<small>${esc(texteDe(l.cle))}</small>` : ''}</span>`
