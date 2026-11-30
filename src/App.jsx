@@ -12229,7 +12229,14 @@ function PhotosBloquees() {
   React.useEffect(() => onVmrExt(maj), []);
   React.useEffect(() => ecouterVoixExt(maj), []);
   const d = photosVinted.decision();
-  if (!d || !d.parle) return null;
+  // (30 nov., bugs-iphone — Julien : « ça vibre de partout ») Ce bandeau se pose AU-DESSUS de l'écran : décidé pendant
+  // qu'on le regarde (la mesure des photos conclut 5 à 15 s après l'ouverture), il poussait tout l'écran de ~140 px
+  // (banc ecran-immobile : CLS 0,135 à 14 s sur Aujourd'hui). Il ne se montre donc que s'il était décidé quand l'écran est
+  // arrivé (ce composant est monté à chaque arrivée sur Aujourd'hui) : décidé après, il attend le prochain passage sur
+  // Aujourd'hui (ou Extension) : il n'arrive plus jamais sous le doigt.
+  const deja = React.useRef(null);
+  if (deja.current === null) deja.current = !!(d && d.parle);
+  if (!d || !d.parle || !deja.current) return null;
   const extPresente = d.ext === 'presente';
   const cause = d.cause === 'horsligne'
     ? "Pas de connexion internet ici pour l'instant : les photos de Vinted ne peuvent pas se charger."
@@ -31654,9 +31661,14 @@ const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
   // plus neuf lectures derrière une copie datée : chaque carte réserve SA place et dit « lecture… » (rien ne saute).
   journee: ['comptes', 'nuage'],
-  ventes: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'ventes'],
+  // (30 nov., bugs-iphone — « ça vibre de partout ») Ventes attend aussi ses BORDEREAUX (captés et reçus par e-mail, la même
+  // donnée que Colis) : sans eux, l'écran vrai arrivait avec ses 70 rangées « sans bordereau », sans case, puis, ~1 s plus
+  // tard, chaque rangée rétrécissait de 11 px et prenait son bouton « Imprimer » (banc ecran-immobile). Achats attend ses
+  // SUIVIS (e-mails de suivi, `tracking`) : sans eux, « Mode relais », l'ordre et les points « À retirer » se posaient
+  // au-dessus de la liste déjà montrée (CLS 0,62).
+  ventes: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'ventes', 'bordereaux'],
   annonces: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'annonces'],
-  achats: ['comptes', 'nuage', 'sites', 'carte', 'achats', 'retirer'],
+  achats: ['comptes', 'nuage', 'sites', 'carte', 'achats', 'retirer', 'suivis'],
   messages: ['comptes', 'nuage', 'sites', 'messages', 'annonces'],
   cat_bord: ['comptes', 'nuage', 'sites', 'carte', 'ventes', 'achats', 'bordereaux'],
   garage: ['comptes', 'nuage', 'stock'],
