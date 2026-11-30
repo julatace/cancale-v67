@@ -42,6 +42,8 @@ import { GroupeIos, RangeeIos } from "../composants/Ios.jsx";
 import { tr, date as dateTr } from '../i18n/index.js';
 import { CLE_DEFAUTS_EBAY, CLE_GUIDE_VU, defautsDepuis, fusionner as fusionnerReglagesEbay, parametresServeur, apresPublication, resume as resumeReglagesEbay, preRemplir, questions as questionsEbay, traduireErreur, DEFAUTS_USINE as REGLAGES_EBAY_USINE } from '../ebay/parametres.js';
 import FeuilleParametresEbay from '../ebay/FeuilleParametresEbay.jsx';
+import { groupesAspects, validerAspects, phraseAspect } from '../ebay/aspectsPublication.js';   // (30 nov., ebay-publication-complete)
+import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
 import { FenetreGuideeEbay, QuestionsEbay, BoutonGuideEbay } from '../ebay/FenetresEbay.jsx';
 import { ConnexionEbayGuidee, RetourConnexionEbay, EtatJetonEbay } from '../ebay/ConnexionEbayGuidee.jsx';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
@@ -1028,7 +1030,17 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   });
   // Construit le payload OU dit ce qui manque — une seule règle pour vérifier
   // ET publier (§11) : impossible de vérifier autre chose que ce qu'on publie.
-  const buildItem = () => itemDeBrouillon(brouillonCourant());
+  // (30 nov., ebay-publication-complete) …et les caractéristiques jugées par les règles d'eBay pour CETTE catégorie
+  // (obligatoire vide, hors liste fermée, trop long, une seule valeur) AVANT tout appel : rien ne part, la phrase dit
+  // laquelle et le geste. Les attributs d'un brouillon rouvert sans leurs listes ne jugent que l'obligatoire.
+  const problemesAspects = () => (cat ? validerAspects(cat.attributs || [], asp) : []);
+  const buildItem = () => {
+    const b = itemDeBrouillon(brouillonCourant());
+    if (b.err) return b;
+    const pb = problemesAspects();
+    if (pb.length) { const f = phraseAspect(pb[0]); return { err: tr(f.cle, f.vars) + (pb.length > 1 ? ' ' + tr('ebpub.asp.etAutres', { n: String(pb.length - 1) }) : ''), aspects: pb }; }
+    return b;
+  };
   // ── ENREGISTRER EN BROUILLON : rien ne part chez eBay ─────────────────────
   // Relire-fusionner-écrire sur SA ligne `ebay_brouillons` ; une lecture ratée
   // n'écrit RIEN (sinon ses autres brouillons seraient effacés) — et on le dit.
@@ -1228,6 +1240,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         crit.length ? `Critères : ${crit.join(' · ')}` : '',
         `Description : celle de Vinted${desc.trim() ? '' : ' (aucune captée : ses caractéristiques)'} · ${urls.length} photo${urls.length > 1 ? 's' : ''}`,
         fr == null ? 'Frais d\'insertion : eBay ne les a pas annoncés.' : `Frais d'insertion annoncés par eBay : ${eurEbay(fr)}.`,
+        (() => { const L = livraisonPublication({ ebayGere: b.item.ebayGere !== false, colis: (b.item.parametres && b.item.parametres.colis) || null }); return tr(L.cle, L.vars); })(),
         avertissements.length ? `eBay signale : ${avertissements.join(' · ')}` : '',
         ...lignesReglagesConfirmation(),
       ].filter(Boolean).join('\n\n');
@@ -1541,12 +1554,16 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               <div style={{ fontSize: 12, color: C.muted, marginBottom: 10, lineHeight: 1.45 }}>Ces champs viennent d'eBay pour « {cat.categoryName} ». ✳ = obligatoire ; complète le reste.</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
                 <div><label style={lab}>État</label><select value={cond} onChange={e => { setCond(e.target.value); setCheck(null); }} style={inp}>{(cat.conditions && cat.conditions.length ? cat.conditions.map(c => [c.id, c.label]) : EBAY_CONDITIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-                {(cat.attributs || []).filter(a => a.requis).map(a => (
-                  <div key={a.nom}><label style={lab}>{a.nom} <span style={{ color: C.accentTexte }}>✳</span></label>{champAttr(a)}</div>
-                ))}
+                {(() => { const g = groupesAspects(cat.attributs); const pb = new Map(validerAspects(cat.attributs || [], asp).filter((x) => x.cle !== 'manque').map((x) => [x.nom, x]));
+                  const probleme = (a) => { const x = pb.get(a.nom); if (!x) return null; const f = phraseAspect(x); return <div data-ebay-aspect-probleme={x.cle} style={{ fontSize: 12, color: C.text, fontWeight: 600, marginTop: 4, lineHeight: 1.4 }}>{tr(f.cle, f.vars)}</div>; };
+                  return [...g.requis.map(a => (
+                    <div key={a.nom} data-ebay-aspect="requis"><label style={lab}>{a.nom} <span style={{ color: C.accentTexte }}>✳</span></label>{champAttr(a)}{probleme(a)}</div>
+                  )), ...g.recommandes.map(a => (
+                    <div key={a.nom} data-ebay-aspect="conseille"><label style={lab}>{a.nom} <span style={{ color: C.muted, fontWeight: 500 }}>· {tr('ebpub.asp.conseillee')}</span></label>{champAttr(a)}{probleme(a)}</div>
+                  ))]; })()}
               </div>
               {(() => {
-                const opt = (cat.attributs || []).filter(a => !a.requis);
+                const opt = groupesAspects(cat.attributs).autres;
                 if (!opt.length) return null;
                 return (<>
                   <button type="button" onClick={() => setPlusAttr(v => !v)} style={{ marginTop: 12, border: 'none', background: 'transparent', color: C.accentTexte, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{plusAttr ? '− Moins de caractéristiques' : `+ Plus de caractéristiques (${opt.length})`}</button>
@@ -1593,8 +1610,8 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 <Icon name="box" size={20} style={{ color: C.accentTexte, flexShrink: 0, marginTop: 1 }} />
                 <div style={{ minWidth: 0, fontSize: 13, color: C.text, lineHeight: 1.5 }}>
                   <b>La livraison est gérée par eBay</b> : eBay fixe le montant et l'encaisse.
-                  <div className="vrm-aide" style={{ color: C.muted }}>Tu ne paies jamais le port.</div>
-                  <Pourquoi>Le transporteur (Mondial Relay, Chronopost, Colissimo…) se choisit dans eBay, et c'est eBay qui fixe le montant, l'encaisse et te fournit le bordereau.</Pourquoi>
+                  {(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return <div data-ebay-livraison-publication={L.cle} className="vrm-aide" style={{ color: C.muted }}>{tr(L.cle, L.vars)}</div>; })()}
+                  <Pourquoi>{tr('ebpub.liv.pourquoi')}</Pourquoi>
                 </div>
               </div>
               {/* (11 nov., ebay-complet) TOUS LES RÉGLAGES qu'eBay propose : format,

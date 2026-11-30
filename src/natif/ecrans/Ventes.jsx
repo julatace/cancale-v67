@@ -13,6 +13,7 @@ import { tr } from '../../i18n/index.js';
 import { Page, PagePoussee, ChampRecherche, Groupe, Rangee, Vignette, Plaque, Bouton, BoutonIcone, Segmente, Vide, Attente, Faits, Fait, Feuille, ContexteCoque, poserIcone, iconePosee } from '../index.js';
 import { filtrerRangs, rangChoisi, statutRangee } from '../../ventes/modeleVentes.js';
 import { TableauTravail } from '../TableauTravail.jsx';
+import { Pourquoi } from '../Actions.jsx';   // (30 nov.) « Pourquoi ? » du bordereau eBay prépayé
 import { useOrdinateur } from '../Coque.jsx';
 import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { Pastille } from '../Pastille.jsx';
@@ -204,6 +205,8 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {r.fiche && g.fiche ? <Rangee icone={<Icon name="info" size={22}/>} titre={tr('vn.g.fiche')} fin="chevron" onClick={() => g.fiche(r)} attrs={{ 'data-vn-geste': 'fiche' }}/> : null}
         {G.masquer ? <Rangee icone={<Icon name="eyeOff" size={22}/>} titre={tr('vn.g.masquer')} onClick={G.masquer} attrs={{ 'data-vn-geste': 'masquer' }}/> : null}
       </Groupe>
+      {/* (30 nov., ebay-publication-complete) Le bordereau d'une vente eBay : PRÉPAYÉ par l'acheteur (§2.8), dit une fois. */}
+      {G.lien && G.lien.sorte === 'etiquette-ebay' ? <Groupe nu attrs={{ 'data-vn-bordereau-ebay': r.cle }}><Pourquoi>{tr('ebpub.bordereau.pourquoi')}</Pourquoi></Groupe> : null}
       {G.generer && Generer ? <Groupe nu attrs={{ 'data-vn-generer': r.cle }}><Generer {...G.generer}/></Groupe> : null}
     </>
   );

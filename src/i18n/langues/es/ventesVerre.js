@@ -114,7 +114,7 @@ export default {
   "vn.g.poserNum": "Poner el N.º",
   "vn.g.fiche": "La ficha del artículo",
   "vn.g.masquer": "Ocultar este paquete",
-  "vn.g.lien.etiquette-ebay": "Etiqueta en eBay",
+  "vn.g.lien.etiquette-ebay": "Etiqueta de eBay",
   "vn.g.lien.generer-lbc": "Generar en Leboncoin",
   "ebayLiv.port": "Envío pagado por el comprador",
   "ebayLiv.portInfo": "a título informativo · ni ingreso ni gasto",
