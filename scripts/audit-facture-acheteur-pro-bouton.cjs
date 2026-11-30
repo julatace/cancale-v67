@@ -92,7 +92,8 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: '', adresse: '1 rue de
     const p3 = P({ tx: TX, mails: [MAIL(TX)], transactions: [TXN(TX, { acheteur: 'quelqu_un_autre' })] });
     dit(!p3.prouve && p3.code === 'pseudo', 'P4 un AUTRE pseudo d’acheteur chez Vinted ⇒ rien (jamais la facture à la mauvaise personne)', JSON.stringify(p3));
     const p4 = P({ tx: TX, mails: [MAIL(TX)], transactions: [TXN(TX, { cote: 'buyer' })] });
-    dit(!p4.prouve && p4.code === 'cote', 'P5 côté ACHETEUR (un achat, pas une vente) ⇒ rien', JSON.stringify(p4));
+    const p4b = P({ tx: TX, mails: [MAIL(TX)], transactions: [TXN(TX), TXN(TX, { source: 'conversation', cote: 'buyer' })] });
+    dit(!p4.prouve && p4.code === 'cote' && !p4b.prouve && p4b.code === 'cote', 'P5 côté ACHETEUR (un achat), ou une lecture qui le dit ⇒ rien', JSON.stringify([p4, p4b]));
     const p5 = P({ tx: TX, mails: [MAIL(TX)], transactions: [TXN(TX, { uid: '99' })] });
     dit(!p5.prouve && p5.code === 'compte', 'P6 la transaction d’un AUTRE compte que l’e-mail ⇒ rien', JSON.stringify(p5));
     const p6a = P({ tx: TX, mails: [MAIL(TX)], transactions: [TXN(TX, { statut: 1 })] });
