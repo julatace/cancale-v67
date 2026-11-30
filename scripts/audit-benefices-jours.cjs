@@ -47,7 +47,7 @@ if (process.argv.includes('--prouve')) {
     ['Leboncoin et Vestiaire en cours oubliés', 'src/ecrans/Comptabilite.jsx', 'autres: autresBenefice, autresEnCours: autresEnCoursBenefice,', 'autres: autresBenefice, autresEnCours: [],'],
     ['dates Leboncoin saisies oubliées', 'src/ecrans/Comptabilite.jsx', 'return ventesAutresBenefice({ lbc: avecDatesLbc(lbcVentes.ventes || [], datesLbc), ebay: ebayCmd,', 'return ventesAutresBenefice({ lbc: lbcVentes.ventes || [], ebay: ebayCmd,'],
     ['une vente lue deux fois comptée deux fois', 'src/ventesJours.js', "if (vus.has(k)) return false; vus.add(k); return true;", 'return true;'],
-    ['« vendu aujourd’hui » au minuit de l’appareil', 'src/App.jsx', 'const jour = jourVente(maintenant), mois = jour.slice(0, 7);', 'const _m = new Date(maintenant); _m.setHours(0, 0, 0, 0); const jour = `${_m.getFullYear()}-${String(_m.getMonth() + 1).padStart(2, \'0\')}-${String(_m.getDate()).padStart(2, \'0\')}`, mois = jour.slice(0, 7);'],
+    ['Statistiques : CA des autres sites au jour de l’appareil', 'src/caAutresParJour.js', 'const jourLocal = (t) => jourVente(t);', "const jourLocal = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };"],
     ['widget : mois UTC de la photo', 'api/_lib/mois-widget.js', "if (/^\\d{4}-\\d{2}$/.test(String(snap.ym || ''))) return String(snap.ym);", "return snap.updatedAt ? String(snap.updatedAt).slice(0, 7) : null;"],
     ['bilan du mois serveur : bornes à minuit UTC', 'api/_lib/bilan-mois.js', 'const r = beneficeDesJours(pub.jours, new Date(y, m - 1, 1), new Date(y, m, 1));', 'const r = beneficeDesJours(pub.jours, new Date(Date.UTC(y, m - 1, 1)), new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1)));'],
     ['en cours Leboncoin : la finalisée aussi', 'src/ecrans/Comptabilite.jsx', "if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v) || lbcFinalisee(v)) continue;", "if (!v || v.isSeller !== true || !v.txId || lbcAnnulee(v)) continue;"],
@@ -169,7 +169,11 @@ if (process.argv[2] === '--fuseau') {
       const autresEnCours = enCoursPasse ? autresDe(lbcDates, true) : [];
       pub = VJ.joursBenefice({ vinted: VINTED, autres, autresEnCours, horsTotaux: cachee(pubHors), statut: (o) => C.classifyOrderStatus(o.status), montant,
         achat: achatV, frais: fraisV, ajouter: C.ajouterVenteBenefice, vide: C.beneficeVide, enTableau: C.jourBeneficeEnTableau, maintenant: MAINTENANT });
-    } else pub = publicationAvant(C, VINTED, autres, MAINTENANT, achatV, fraisV);
+    } else {
+      // L'écran Ventes fusionnait déjà ses lectures par transaction (`loadOrders`) : le code d'avant reçoit la liste dédoublée.
+      const vus = new Set(), dedup = VINTED.filter((o) => !vus.has(o.transaction_id) && vus.add(o.transaction_id));
+      pub = publicationAvant(C, dedup, autres, MAINTENANT, achatV, fraisV);
+    }
     const jourCal = (y, m, d) => new Date(y, m, d);   // une date de CALENDRIER (le lecteur : `jourClef(de)`)
     const somme = (a, b) => ({ n: a.n + b.n, nCout: a.nCout + b.nCout, brut: Math.round((a.brut + b.brut) * 100) / 100, net: a.net == null || b.net == null ? null : Math.round((a.net + b.net) * 100) / 100 });
     const jourB = (y, m, d) => somme(C.beneficeDesJours(pub.jours, jourCal(y, m, d), jourCal(y, m, d + 1)), C.beneficeDesJours(pub.encours, jourCal(y, m, d), jourCal(y, m, d + 1)));
@@ -243,6 +247,10 @@ const LIBELLES = {
   widgetMois: 'Widget · mois de la photo publiée à 0 h 40 le 1er (acceptée en décembre)',
 };
 const FUSEAUX = ['Europe/Paris', 'Asia/Tokyo', 'America/New_York', 'UTC'];
+// Les BORNES d'un écran (« aujourd'hui », « ce mois ») suivent le calendrier de l'appareil (`resumeVendu`, `debutPeriode`,
+// `bornesPeriode` : sur un même appareil, ils se répondent) : jugées sur l'appareil de Julien, en France. Tout le reste — les
+// CLÉS publiées, relues par un autre appareil ou par le serveur — doit être le même sous tous les fuseaux.
+const BORNES_APPAREIL = new Set(['venduJour', 'venduMois']);
 console.log('── Ventes et bénéfice par jour : chaque écran = le calcul à la main (jours de Paris)');
 const parFuseau = {};
 for (const tz of FUSEAUX) {
@@ -252,6 +260,7 @@ for (const tz of FUSEAUX) {
   if (!j || (j.erreurs && j.erreurs.length)) { dit(false, `[${tz}] les règles se chargent`, j ? j.erreurs.join(' · ') : (r.stderr || '').slice(0, 300)); continue; }
   console.log(`\n  [appareil ${tz}] chemin lu : ${JSON.stringify(j.chemin)}`);
   for (const k of Object.keys(ATTENDU)) {
+    if (tz !== 'Europe/Paris' && BORNES_APPAREIL.has(k)) continue;
     const vu = typeof ATTENDU[k] === 'object' ? arr(j[k]) : j[k];
     dit(egal(vu, ATTENDU[k]), `[${tz}] ${LIBELLES[k]}`, egal(vu, ATTENDU[k]) ? '' : `écran ${JSON.stringify(vu)} ≠ attendu ${JSON.stringify(ATTENDU[k])}`);
   }
@@ -262,7 +271,7 @@ const p = parFuseau['Europe/Paris'];
 for (const tz of FUSEAUX.slice(1)) {
   const q = parFuseau[tz];
   if (!p || !q) continue;
-  const cles = Object.keys(ATTENDU);
+  const cles = Object.keys(ATTENDU).filter((k) => !BORNES_APPAREIL.has(k));
   dit(cles.every((k) => egal(p[k], q[k])), `appareil ${tz} = appareil Paris (tous les chiffres)`, cles.filter((k) => !egal(p[k], q[k])).join(', '));
 }
 // Ventes du jour : le nombre du bénéfice = le nombre de « Vendu » + les ventes Vinted au prix pas lu / autre devise

@@ -1782,8 +1782,8 @@ import { noterLienDemande, oublierLienDemande, lienDemandeIci, adopterJetonsDuLi
 // ⟦→ ecrans/Comptabilite.jsx #116⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : AutresVersions (était importé en statique)
 const AutresVersions = aLaDemandeDiscret(() => import('./AutresVersions.jsx'));
-import { jourParis } from "./dateParis.js";
-import { jourVente } from "./ventesJours.js";   // (30 nov., lot benefices-jours) le jour de Paris d'une vente   // (11 nov.) jour/mois métier à l'heure de Paris
+import { jourParis, moisCalendrier } from "./dateParis.js";   // (11 nov.) jour/mois métier à l'heure de Paris
+import { jourVente } from "./ventesJours.js";   // (30 nov., lot benefices-jours) le jour de Paris d'une vente
 import { sommeConnue, texteSomme, medianeSue, valeurSue } from "./sommeConnue.js";   // (11 nov.) « pas su » ≠ 0
 import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 // ⟦→ ecrans/Comptabilite.jsx #117⟧
@@ -10392,17 +10392,18 @@ const bilanLignes = (lignes, depuisTs, jusquaTs) => {
   }
   return { n, eur };
 };
-// (30 nov., lot benefices-jours) Le jour et le mois de PARIS (`jourVente`, src/ventesJours.js) — la clé du bénéfice publié,
-// de « Reçu » et du serveur. Avant : minuit et le 1er du mois de l'APPAREIL, et `caParMois` au mois de l'appareil ; une
-// vente de 0 h 30 (Paris) lue sur un appareil réglé ailleurs comptait la veille — et le 1er, dans le mois d'avant.
+// (30 nov., lot benefices-jours) Les BORNES d'un écran (aujourd'hui, ce mois) restent celles du calendrier de l'APPAREIL,
+// comme `debutPeriode`, `bornesPeriode` (Statistiques) et la carte des chiffres : sur un même appareil, « Vendu » et ses
+// périodes se répondent. Les CLÉS publiées (bénéfice par jour, reçu par jour, CA par jour) sont au jour de Paris
+// (`jourVente`, src/ventesJours.js) : sur un appareil en France — le cas de Julien — les deux coïncident.
 const resumeVendu = (lignes, maintenant = Date.now()) => {
-  const jour = jourVente(maintenant), mois = jour.slice(0, 7);
+  const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
+  const debutMois = new Date(minuit); debutMois.setDate(1);
   const out = { jour: { n: 0, eur: 0 }, mois: { n: 0, eur: 0 }, caParMois: {}, ventesParMois: {} };
   for (const l of (lignes || [])) {
-    const kj = jourVente(l.ts); if (!kj) continue;
-    const k = kj.slice(0, 7);
-    if (kj >= jour) { out.jour.n += 1; out.jour.eur += l.eur; }
-    if (k >= mois) { out.mois.n += 1; out.mois.eur += l.eur; }
+    if (l.ts >= minuit.getTime()) { out.jour.n += 1; out.jour.eur += l.eur; }
+    if (l.ts >= debutMois.getTime()) { out.mois.n += 1; out.mois.eur += l.eur; }
+    const d = new Date(l.ts); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     out.caParMois[k] = (out.caParMois[k] || 0) + l.eur; out.ventesParMois[k] = (out.ventesParMois[k] || 0) + 1;
   }
   return out;
@@ -34537,7 +34538,9 @@ function AppCoeur() {
     // seulement complet ; sinon la valeur d'avant reste (jamais un minimum présenté complet).
     const aV = aVenirPour(liveStatsVus.aVenir);
     if (aV.valeur != null && !aV.partiel) base0.enAttente = Math.round(aV.valeur);
-    const data = { ...base0, ym: jourParis().slice(0, 7), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
+    // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
+    // `resumeVendu`) — le widget compare ce mois au mois de Paris (api/_lib/mois-widget.js) au lieu de l'heure UTC de la photo.
+    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
     const cle = JSON.stringify(data);
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;

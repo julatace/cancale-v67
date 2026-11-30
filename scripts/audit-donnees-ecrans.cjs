@@ -230,7 +230,8 @@ const charger = (noms, ctx) => {
     dit(o.auj === '2026-11-01' && o.jour === '2026-11-01', 'le 1er novembre à 0 h 30 (Paris) est le 1er novembre, pas le 31 octobre', JSON.stringify(o));
     dit(/const auj = dateLocaleISO\(\);/.test(APPc), 'Comptabilité : une charge saisie s’y date par défaut (jour local)');
     dit(/const monthKey=dateLocaleISO\(\)\.slice\(0,7\);/.test(APPc), 'le récap mensuel se déclenche au 1er LOCAL');
-    dit(!/joursVenteSet\.add\(d\.toISOString/.test(APPc) && /joursVenteSet\.add\(cleJourLocal\(/.test(APPc), '« jours où tu as vendu » au jour local');
+    // (30 nov., lot benefices-jours) `jourVente` (src/ventesJours.js) = le jour de PARIS, la règle de cette section.
+    dit(!/joursVenteSet\.add\(d\.toISOString/.test(APPc) && /joursVenteSet\.add\((?:cleJourLocal|jourVente)\(/.test(APPc), '« jours où tu as vendu » au jour local (de Paris)');
     dit(!/const moisEnCours = new Date\(\)\.toISOString\(\)/.test(APPc), 'l’objectif proposé compare les mois au mois local');
   }
 
