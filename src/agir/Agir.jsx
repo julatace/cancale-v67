@@ -88,12 +88,13 @@ export function issueTexte(r) {
 // (25 nov., 5.452 `envoisurs`) L'ISSUE RÉELLE d'un geste déposé : relue jusqu'à ce que l'extension l'écrive (réponse LUE de
 // Vinted) — « Envoyé : Vinted l'a confirmé », « Pas encore parti : plafond… reprise vers 14 h 10 », « Pas envoyé : … »,
 // « Pas sûr : regarde avant de refaire ». Jamais « envoyé » sur un simple dépôt.
-export function LigneSuivi({ id, onVue = null }) {
+// (30 nov., 5.467 `vcaccepteroffre`) `prefixe` : les mêmes phrases dites pour un autre site (Vestiaire : 'vcAo.suivi.').
+export function LigneSuivi({ id, onVue = null, prefixe = 'agir.suivi.' }) {
   const vue = useSuiviCommande(id);
   React.useEffect(() => { if (onVue) { try { onVue(vue); } catch (_) {} } }, [vue, onVue]);
   if (!id) return null;
   const p = phraseSuivi(vue);
-  return <p className="vrm-agir-issue" role="status" aria-live="polite" data-agir-issue={p.etat === 'fait' ? 'ok' : p.etat} data-agir-suivi={p.etat}>{tr(p.cle, p.vars)}</p>;
+  return <p className="vrm-agir-issue" role="status" aria-live="polite" data-agir-issue={p.etat === 'fait' ? 'ok' : p.etat} data-agir-suivi={p.etat}>{tr(p.cle.replace('agir.suivi.', prefixe), p.vars)}</p>;
 }
 // Le premier retour (avant le suivi) : déposé ⇒ le suivi prend la suite ; sinon la raison.
 const IssueOuSuivi = ({ issue, onVue }) => (!issue ? null : issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={onVue}/>
