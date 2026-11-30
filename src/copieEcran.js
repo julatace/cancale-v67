@@ -237,6 +237,10 @@ function copierElague(src, coupe, marquer = null) {
   // (30 nov., bugs-iphone) Une case cochée l'est par sa PROPRIÉTÉ (React ne pose pas l'attribut) : la copie la montrait
   // décochée, puis l'écran vrai la cochait en prenant la place — 14 cases qui changeaient d'un coup (banc ecran-immobile).
   if (src.localName === 'input' && (src.type === 'checkbox' || src.type === 'radio')) { if (src.checked) dst.setAttribute('checked', ''); else dst.removeAttribute('checked'); }
+  // (30 nov., bugs-iphone — planche Achats) Un rang qui DÉFILE de côté (la carte d'un colis, posée par l'écran au milieu de
+  // ses gestes) : le HTML ne garde pas sa position, la copie la montrait au début — carte coupée, gestes à découvert, 10 s.
+  // La position est notée ; la copie la remet en place (`remettreDefilements`).
+  try { if (src.scrollLeft > 0) dst.setAttribute('data-defile-x', String(Math.round(src.scrollLeft))); } catch (_) {}
   if (marquer) marquer(src, dst);
   for (const c of src.childNodes) {
     if (c.nodeType === 3) { dst.appendChild(c.cloneNode(false)); continue; }
@@ -251,6 +255,9 @@ function copierElague(src, coupe, marquer = null) {
     dst.appendChild(copierElague(c, coupe, marquer));
   }
   return dst;
+}
+export function remettreDefilements(racine) {
+  try { for (const e of racine.querySelectorAll('[data-defile-x]')) { const x = Number(e.getAttribute('data-defile-x')); if (x > 0) e.scrollLeft = x; } } catch (_) {}
 }
 const cacheParStyle = (el, r) => r.width === 0 && r.height === 0 && getComputedStyle(el).display === 'none';
 // La page est-elle tout en haut ? (la copie de la COQUE n'est prise qu'ainsi : peinte avant l'app, elle l'est en haut)

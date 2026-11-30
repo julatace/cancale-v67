@@ -31672,14 +31672,12 @@ const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
   // plus neuf lectures derrière une copie datée : chaque carte réserve SA place et dit « lecture… » (rien ne saute).
   journee: ['comptes', 'nuage'],
-  // (30 nov., bugs-iphone — « ça vibre de partout ») Ventes attend aussi ses BORDEREAUX (captés et reçus par e-mail, la même
-  // donnée que Colis) : sans eux, l'écran vrai arrivait avec ses 70 rangées « sans bordereau », sans case, puis, ~1 s plus
-  // tard, chaque rangée rétrécissait de 11 px et prenait son bouton « Imprimer » (banc ecran-immobile). Achats attend ses
-  // SUIVIS (e-mails de suivi, `tracking`) : sans eux, « Mode relais », l'ordre et les points « À retirer » se posaient
-  // au-dessus de la liste déjà montrée (CLS 0,62).
-  ventes: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'ventes', 'bordereaux'],
+  // (30 nov., bugs-iphone) Ventes (ses bordereaux) et Achats (ses suivis) se disent EN LECTURE derrière leur copie
+  // (src/ecrans/Comptabilite.jsx `useLectureEcran`, borné par `PLAFOND_PEINT_COPIE_MS`) — pas ici : une donnée essentielle
+  // retient la copie jusqu'à 20 s (`PLAFOND_INSTANTANE_MS`), une copie inerte où aucun toucher ne répond.
+  ventes: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'ventes'],
   annonces: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'annonces'],
-  achats: ['comptes', 'nuage', 'sites', 'carte', 'achats', 'retirer', 'suivis'],
+  achats: ['comptes', 'nuage', 'sites', 'carte', 'achats', 'retirer'],
   messages: ['comptes', 'nuage', 'sites', 'messages', 'annonces'],
   cat_bord: ['comptes', 'nuage', 'sites', 'carte', 'ventes', 'achats', 'bordereaux'],
   garage: ['comptes', 'nuage', 'stock'],
