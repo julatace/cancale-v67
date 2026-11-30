@@ -5294,9 +5294,11 @@ const _egalNiveau = (a, b) => {
   return false;
 };
 const egalPropsCoque = (p, q) => { const kp = Object.keys(p), kq = Object.keys(q); return kp.length === kq.length && kp.every((k) => Object.prototype.hasOwnProperty.call(q, k) && _egalNiveau(p[k], q[k])); };
-function memoCoque(Composant) {
-  const Interieur = React.memo(function CoqueMemorisee({ __cleCoque, ...p }) { return React.createElement(Composant, p); }, egalPropsCoque);
-  const nom = Composant.displayName || Composant.name || 'Coque';
+// `nom` : le nom du composant, gardé au build minifié (`displayName`) — le banc `rendus-coque` compte les rendus par nom.
+// `__vrmSansMemoCoque` (banc seulement, sa MUTATION) : la comparaison dit toujours « changé », comme avant ce lot.
+function memoCoque(Composant, nom = Composant.displayName || Composant.name || 'Coque') {
+  try { Composant.displayName = nom; } catch (_) {}
+  const Interieur = React.memo(function CoqueMemorisee({ __cleCoque, ...p }) { return React.createElement(Composant, p); }, (a, b) => !globalThis.__vrmSansMemoCoque && egalPropsCoque(a, b));
   function Enveloppe(props) {
     const dernier = React.useRef(props); dernier.current = props;
     const stables = React.useRef(new Map());
@@ -31950,26 +31952,27 @@ function CaptureCopie({ uid, ecran }) {
 }
 // (30 nov., S2a) La coque mémorisée (voir `memoCoque`) : chaque hôte n'est rendu de nouveau que si ce qu'il reçoit change. Le NOM reste
 // le même (une déclaration de fonction se réaffecte) : chaque `<Toaster/>`, `<BottomBar …/>` de l'app est la version mémorisée.
-TitreDocument = memoCoque(TitreDocument);
-PastillePresentation = memoCoque(PastillePresentation);
-Toaster = memoCoque(Toaster);
-GaleriePopsCoque = memoCoque(GaleriePopsCoque);
-LiaisonCoque = memoCoque(LiaisonCoque);
-RattrapageNumerosRanges = memoCoque(RattrapageNumerosRanges);
-AtelierArriveeCoque = memoCoque(AtelierArriveeCoque);
-HoteRappels = memoCoque(HoteRappels);
-MenuProfilCoque = memoCoque(MenuProfilCoque);
-DefilementPartout = memoCoque(DefilementPartout);
-ConfirmHost = memoCoque(ConfirmHost);
-NouveauxNumerosHost = memoCoque(NouveauxNumerosHost);
-RepublieeHost = memoCoque(RepublieeHost);
-SuiviTravailCoque = memoCoque(SuiviTravailCoque);
-TeteNative = memoCoque(TeteNative);
-BottomBar = memoCoque(BottomBar);
-MemoireDefilement = memoCoque(MemoireDefilement);
-ArgentAVenirHote = memoCoque(ArgentAVenirHote);
-EtatActions = memoCoque(EtatActions);
+TitreDocument = memoCoque(TitreDocument, 'TitreDocument');
+PastillePresentation = memoCoque(PastillePresentation, 'PastillePresentation');
+Toaster = memoCoque(Toaster, 'Toaster');
+GaleriePopsCoque = memoCoque(GaleriePopsCoque, 'GaleriePopsCoque');
+LiaisonCoque = memoCoque(LiaisonCoque, 'LiaisonCoque');
+RattrapageNumerosRanges = memoCoque(RattrapageNumerosRanges, 'RattrapageNumerosRanges');
+AtelierArriveeCoque = memoCoque(AtelierArriveeCoque, 'AtelierArriveeCoque');
+HoteRappels = memoCoque(HoteRappels, 'HoteRappels');
+MenuProfilCoque = memoCoque(MenuProfilCoque, 'MenuProfilCoque');
+DefilementPartout = memoCoque(DefilementPartout, 'DefilementPartout');
+ConfirmHost = memoCoque(ConfirmHost, 'ConfirmHost');
+NouveauxNumerosHost = memoCoque(NouveauxNumerosHost, 'NouveauxNumerosHost');
+RepublieeHost = memoCoque(RepublieeHost, 'RepublieeHost');
+SuiviTravailCoque = memoCoque(SuiviTravailCoque, 'SuiviTravailCoque');
+TeteNative = memoCoque(TeteNative, 'TeteNative');
+BottomBar = memoCoque(BottomBar, 'BottomBar');
+MemoireDefilement = memoCoque(MemoireDefilement, 'MemoireDefilement');
+ArgentAVenirHote = memoCoque(ArgentAVenirHote, 'ArgentAVenirHote');
+EtatActions = memoCoque(EtatActions, 'EtatActions');
 
+AppCoeur.displayName = 'AppCoeur';   // (30 nov., S2a) le nom gardé au build minifié : le banc rendus-coque compte ses rendus
 function AppCoeur() {
   const profilNavigation = useProfilVendeur();
   // (17 nov.) Le nouveau design (essai) : un menu plateforme · compte sous le grand titre des tâches.
