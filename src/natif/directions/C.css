@@ -1,0 +1,147 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   DIRECTION C — « COFFRE » (30 nov. 2026, à l'essai : docs/design/DIRECTIONS.md)
+   Mercury × Linear × Stripe : une ardoise bleu nuit, des cartes à filet lumineux (le bord du haut
+   éclairé), une lueur bleue derrière le chiffre, des chiffres fins et précis, le N° gravé en
+   caractères à chasse fixe. L'accent est un bleu glacier, rare.
+   Chargée SEULEMENT quand `data-vrm-direction="C"` est sur la racine (src/natif/directionChoix.js).
+   Règles tenues : un seul accent (bleu glacier), ni orange ni violet, rouge = doublon de N° seulement.
+   ══════════════════════════════════════════════════════════════════════════ */
+:root[data-vrm-direction="C"][data-theme="dark"] {
+  --n-fond: #0C1015;
+  --n-laterale: #10151B;
+  --n-carte: #131921;
+  --n-carte-2: #1B232D;
+  --n-bord: rgb(148 163 184 / .14);
+  --n-trait: rgb(148 163 184 / .11);
+  --n-encre: #EEF2F7;
+  --n-texte: #E2E8F0;
+  --n-encre-2: #94A3B8;
+  --n-encre-3: #64748B;
+  --n-accent: #8EC1FF;
+  --n-plein: #8EC1FF;
+  --n-sur-plein: #06111F;
+  --n-teinte: rgb(142 193 255 / .12);
+  --n-sur-teinte: #DCEBFF;
+  --n-appui: #1A222C;
+  --n-barre: rgb(12 16 21 / .86);
+  --n-curseur: #222C38;
+  --n-ombre-carte: 0 1px 0 rgb(255 255 255 / .03) inset, 0 16px 32px -24px rgb(0 0 0 / .9);
+  --n-heros: #121A24; --n-heros-2: #0D131A; --n-sur-heros: #F3F7FC; --n-sur-heros-2: #9AABC0; --n-heros-trait: rgb(148 163 184 / .14); --n-heros-hausse: #6EE7B7;
+  --n-graphe-barre: #223041;
+  --n-r-carte: 14px;
+  --n-r-vignette: 10px;
+  --n-r-bouton: 10px;
+  --n-r-plein: 10px;
+  --dC-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --dC-filet: linear-gradient(180deg, rgb(148 163 184 / .28) 0%, rgb(148 163 184 / .08) 40%, rgb(148 163 184 / .06) 100%);
+}
+:root[data-vrm-direction="C"][data-theme="dark"] body,
+:root[data-vrm-direction="C"][data-theme="dark"] .n-coque { background: #0C1015; }
+:root[data-vrm-direction="C"][data-theme="dark"] .n-coque-ecran { background: radial-gradient(80% 40% at 85% -5%, rgb(80 140 255 / .10), transparent 70%), #0C1015; background-attachment: local; }
+:root[data-vrm-direction="C"][data-theme="dark"] .n-page { background: transparent; }
+:root[data-vrm-direction="C"] .n-barre-titre::before { background: var(--n-barre) !important; -webkit-backdrop-filter: saturate(160%) blur(18px) !important; backdrop-filter: saturate(160%) blur(18px) !important; }
+:root[data-vrm-direction="C"] .n-barre-titre::after { background: transparent !important; }
+
+/* ── typographie : nette, précise, chiffres tabulaires partout ── */
+:root[data-vrm-direction="C"] .vrm-main, :root[data-vrm-direction="C"] .n-fiche { font-variant-numeric: tabular-nums; }
+:root[data-vrm-direction="C"] .n-grand-titre { font: 700 30px/36px var(--n-police); letter-spacing: -.03em; padding: 6px var(--n-marge) 14px; }
+:root[data-vrm-direction="C"] .n-carte-titre, :root[data-vrm-direction="C"] .n-tuiles-titre { font: 600 15px/20px var(--n-police); letter-spacing: -.01em; color: var(--n-encre); }
+:root[data-vrm-direction="C"] .n-groupe-titre { font: 600 12px/16px var(--n-police); letter-spacing: .01em; color: var(--n-encre-2); }
+
+/* ── surfaces : cartes à filet, le bord du haut éclairé ── */
+:root[data-vrm-direction="C"] .n-groupe-carte,
+:root[data-vrm-direction="C"] section.n-carte,
+:root[data-vrm-direction="C"] .n-carte,
+:root[data-vrm-direction="C"] .cnx-journee,
+:root[data-vrm-direction="C"] .nf-tableau,
+:root[data-vrm-direction="C"] .nf-sites {
+  border: 1px solid transparent; border-radius: var(--n-r-carte);
+  background: linear-gradient(180deg, #151C25, #121820) padding-box, var(--dC-filet) border-box;
+  box-shadow: var(--n-ombre-carte);
+}
+:root[data-vrm-direction="C"] .n-rangee, :root[data-vrm-direction="C"] .n-rangee-corps { background: transparent; }
+:root[data-vrm-direction="C"] .n-rangee-titre { font-weight: 500; }
+:root[data-vrm-direction="C"] .cnx-journee-point { background: var(--n-accent); box-shadow: 0 0 0 4px rgb(142 193 255 / .16); }
+
+/* ── le héros : un tableau de bord, grille fine, lueur bleue, chiffre fin et grand ── */
+:root[data-vrm-direction="C"] .n-heros {
+  border: 1px solid transparent; border-radius: 18px; padding: 18px 18px 14px;
+  background:
+    radial-gradient(70% 70% at 100% 0%, rgb(90 150 255 / .22) 0%, transparent 60%) padding-box,
+    radial-gradient(60% 60% at 0% 110%, rgb(45 212 191 / .10) 0%, transparent 60%) padding-box,
+    repeating-linear-gradient(90deg, rgb(148 163 184 / .045) 0 1px, transparent 1px 28px) padding-box,
+    repeating-linear-gradient(0deg, rgb(148 163 184 / .045) 0 1px, transparent 1px 28px) padding-box,
+    linear-gradient(180deg, var(--n-heros), var(--n-heros-2)) padding-box,
+    linear-gradient(180deg, rgb(142 193 255 / .45), rgb(148 163 184 / .10) 45%, rgb(148 163 184 / .06)) border-box;
+  box-shadow: 0 24px 48px -28px rgb(20 60 140 / .55);
+}
+:root[data-vrm-direction="C"] .n-heros-titre { font: 600 12px/16px var(--n-police); letter-spacing: .02em; color: var(--n-sur-heros-2); }
+:root[data-vrm-direction="C"] .n-heros-valeur { margin-top: 10px; font: 600 58px/60px var(--n-police); letter-spacing: -.04em; }
+:root[data-vrm-direction="C"] .n-heros-unite { font: 500 24px/28px var(--n-police); color: var(--n-sur-heros-2); margin-inline-start: 4px; }
+:root[data-vrm-direction="C"] .n-heros-sous { margin-top: 6px; font: 500 13px/18px var(--n-police); }
+:root[data-vrm-direction="C"] .n-heros { --n-graphe-courbe: #8EC1FF; }
+:root[data-vrm-direction="C"] .n-heros .n-graphe-aire-haut { stop-opacity: .38; }
+:root[data-vrm-direction="C"] .n-heros .n-graphe-svg { height: 104px; }
+:root[data-vrm-direction="C"] .n-heros-trio { border-top: 1px solid rgb(148 163 184 / .14); margin-top: 12px; padding-top: 12px; }
+:root[data-vrm-direction="C"] .n-heros-trio-case + .n-heros-trio-case { border-inline-start-color: rgb(148 163 184 / .14); }
+:root[data-vrm-direction="C"] .n-heros-trio dt { font: 600 11px/14px var(--n-police); letter-spacing: .06em; }
+:root[data-vrm-direction="C"] .n-heros-trio dd { font: 600 17px/22px var(--n-police); letter-spacing: -.02em; }
+:root[data-vrm-direction="C"] .n-heros-trio-porte, :root[data-vrm-direction="C"] .n-heros-trio-pourquoi { background: transparent; padding: 0; font: 600 13px/18px var(--n-police); color: var(--n-accent); }
+:root[data-vrm-direction="C"] .n-heros-action .n-segmente { background: rgb(6 10 15 / .6); border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .14); }
+:root[data-vrm-direction="C"] .n-heros-action .n-segmente-curseur { background: #243142; border-radius: 7px; box-shadow: inset 0 0 0 1px rgb(142 193 255 / .35); }
+:root[data-vrm-direction="C"] .n-heros-action .n-segmente-choix[aria-checked="true"] { color: #FFFFFF; }
+
+/* ── actions : touches carrées à filet, le plein en bleu glacier ── */
+:root[data-vrm-direction="C"] .n-action-ronde-disque { width: 52px; height: 52px; border-radius: 14px; border: 1px solid transparent; background: linear-gradient(180deg, #19212B, #131921) padding-box, var(--dC-filet) border-box; box-shadow: 0 10px 20px -14px rgb(0 0 0 / .9); }
+:root[data-vrm-direction="C"] .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: linear-gradient(180deg, #A9D0FF, #7AB3FA) padding-box, linear-gradient(180deg, #D6E8FF, #7AB3FA) border-box; color: #06111F; box-shadow: 0 10px 24px -10px rgb(90 150 255 / .6); }
+:root[data-vrm-direction="C"] .n-action-ronde-libelle { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
+:root[data-vrm-direction="C"] .n-action-ronde-n { background: #EEF2F7; color: #0C1015; box-shadow: 0 0 0 2px #0C1015; }
+
+/* ── chiffres ── */
+:root[data-vrm-direction="C"] .n-cc-valeur { font: 600 34px/40px var(--n-police); letter-spacing: -.035em; }
+:root[data-vrm-direction="C"] .n-cc-tete { font: 600 12px/16px var(--n-police); letter-spacing: .05em; }
+:root[data-vrm-direction="C"] .n-cc + .n-cc { box-shadow: inset 1px 0 0 rgb(148 163 184 / .12); }
+:root[data-vrm-direction="C"] .n-tuile-valeur { font-weight: 600; letter-spacing: -.035em; }
+:root[data-vrm-direction="C"] .n-vr-prix { font: 600 16px/20px var(--n-police); letter-spacing: -.01em; }
+
+/* ── photos : cadrées d'un filet, nettes ── */
+:root[data-vrm-direction="C"] .n-vignette { border-radius: 10px; box-shadow: 0 0 0 1px rgb(148 163 184 / .18), 0 6px 14px -8px rgb(0 0 0 / .9); }
+:root[data-vrm-direction="C"] .n-vignette-image > img { border-radius: inherit; }
+:root[data-vrm-direction="C"] .n-tuile-paire[data-n-tuile="xl"] { --n-tuile-t: 104px; border-radius: 12px; }
+:root[data-vrm-direction="C"] .n-tuile-img { box-shadow: 0 0 0 1px rgb(148 163 184 / .18); }
+
+/* ── le N° : gravé, à chasse fixe ── */
+:root[data-vrm-direction="C"] .n-plaque { border-radius: 6px; background: rgb(142 193 255 / .08); color: #DCEBFF; box-shadow: inset 0 0 0 1px rgb(142 193 255 / .28); font-family: var(--dC-mono); font-weight: 600; letter-spacing: -.01em; }
+:root[data-vrm-direction="C"] .n-plaque-prefixe { font-family: var(--n-police); color: #9AB8DA; }
+:root[data-vrm-direction="C"] .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); box-shadow: none; }
+:root[data-vrm-direction="C"] .n-etiq { font-family: var(--dC-mono); }
+
+/* ── contrôles ── */
+:root[data-vrm-direction="C"] .n-recherche { border-radius: 10px / 14px; background-color: #121820; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .22); }
+:root[data-vrm-direction="C"] .n-segmente { border-radius: 10px; background: #10161D; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .16); }
+:root[data-vrm-direction="C"] .n-segmente-curseur { border-radius: 7px; background: #1E2834; box-shadow: inset 0 0 0 1px rgb(142 193 255 / .40), 0 4px 10px -6px rgb(0 0 0 / .9); }
+:root[data-vrm-direction="C"] .n-segmente-n { font-family: var(--dC-mono); }
+:root[data-vrm-direction="C"] .n-bouton[data-n-variante="plein"] { border-radius: 10px; background: linear-gradient(180deg, #A9D0FF 0%, #7AB3FA 100%); color: #06111F; box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 12px 26px -12px rgb(90 150 255 / .6); font-weight: 600; }
+
+/* ── barre d'onglets : ardoise, un trait lumineux sur l'onglet actif ── */
+:root[data-vrm-direction="C"] .n-onglets { background: rgb(12 16 21 / .92); border-top: 1px solid rgb(148 163 184 / .12); }
+:root[data-vrm-direction="C"] .n-onglet[aria-current="page"] .n-onglet-icone { background: transparent; }
+:root[data-vrm-direction="C"] .n-onglet[aria-current="page"] .n-onglet-icone::before { content: ""; position: absolute; top: -6px; left: 50%; width: 22px; height: 2px; margin-left: -11px; border-radius: 2px; background: var(--n-accent); box-shadow: 0 0 10px rgb(142 193 255 / .8); }
+:root[data-vrm-direction="C"] .n-onglet-pastille { background: #EEF2F7 !important; color: #0C1015 !important; box-shadow: 0 0 0 2px #0C1015; }
+
+/* ── la fiche : la photo dans un écrin à filet, les données en tableau ── */
+:root[data-vrm-direction="C"] .n-poussee.n-fiche { background: radial-gradient(80% 40% at 85% -5%, rgb(80 140 255 / .10), transparent 70%), #0C1015; }
+:root[data-vrm-direction="C"] .nf-galerie { margin: 8px var(--n-marge) 18px; padding: 6px; border: 1px solid transparent; border-radius: 20px; background: linear-gradient(180deg, #151C25, #10161D) padding-box, var(--dC-filet) border-box; box-shadow: 0 24px 48px -30px rgb(0 0 0 / .95); }
+:root[data-vrm-direction="C"] .nf-cadre { border-radius: 14px; overflow: hidden; }
+:root[data-vrm-direction="C"] .nf-plaque { left: 16px; bottom: 16px; }
+:root[data-vrm-direction="C"] .nf-plaque .n-plaque { height: 30px; padding: 0 10px; font-size: 15px; background: rgb(12 16 21 / .72); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+:root[data-vrm-direction="C"] .nf-titre { font: 700 22px/28px var(--n-police); letter-spacing: -.025em; }
+:root[data-vrm-direction="C"] .nf-prix-valeur { font: 600 40px/44px var(--n-police); letter-spacing: -.04em; }
+:root[data-vrm-direction="C"] .nf-etiquette { border-radius: 6px; background: rgb(148 163 184 / .08); box-shadow: inset 0 0 0 1px rgb(148 163 184 / .16); font-weight: 500; }
+:root[data-vrm-direction="C"] .nf-section-titre { font: 600 12px/16px var(--n-police); letter-spacing: .01em; color: var(--n-encre-2); }
+
+/* ── mouvement : un fondu net, sans rebond ── */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-vrm-direction="C"] .n-heros, :root[data-vrm-direction="C"] .n-groupe-carte, :root[data-vrm-direction="C"] section.n-carte { animation: dC-entre 280ms cubic-bezier(.2, .8, .2, 1) both; }
+}
+@keyframes dC-entre { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

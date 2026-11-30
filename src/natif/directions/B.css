@@ -1,0 +1,134 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   DIRECTION B — « VITRINE » (30 nov. 2026, à l'essai : docs/design/DIRECTIONS.md)
+   Nike × Spotify × PlayStation : un noir de boutique, la photo en vedette (pleine largeur, fondue
+   dans le noir), une typographie d'affiche très grasse, l'accent est le BLANC (le plein = une capsule
+   blanche), l'étiquette du N° est un ticket de boîte à chaussures.
+   Chargée SEULEMENT quand `data-vrm-direction="B"` est sur la racine (src/natif/directionChoix.js).
+   Règles tenues : un seul accent (le blanc), ni orange ni violet, rouge = doublon de N° seulement.
+   ══════════════════════════════════════════════════════════════════════════ */
+:root[data-vrm-direction="B"][data-theme="dark"] {
+  --n-fond: #0B0B0C;
+  --n-laterale: #111113;
+  --n-carte: #161618;
+  --n-carte-2: #202023;
+  --n-bord: rgb(255 255 255 / .08);
+  --n-trait: rgb(255 255 255 / .07);
+  --n-encre: #FFFFFF;
+  --n-texte: #F2F2F2;
+  --n-encre-2: #A1A1A6;
+  --n-encre-3: #6E6E73;
+  --n-accent: #FFFFFF;
+  --n-plein: #FFFFFF;
+  --n-sur-plein: #0B0B0C;
+  --n-teinte: rgb(255 255 255 / .10);
+  --n-sur-teinte: #FFFFFF;
+  --n-appui: #222225;
+  --n-barre: rgb(11 11 12 / .92);
+  --n-curseur: #FFFFFF;
+  --n-ombre-carte: none;
+  --n-heros: #161618; --n-heros-2: #0E0E10; --n-sur-heros: #FFFFFF; --n-sur-heros-2: #A1A1A6; --n-heros-trait: rgb(255 255 255 / .08); --n-heros-hausse: #5EE29A;
+  --n-graphe-barre: #2A2A2E;
+  --n-r-carte: 16px;
+  --n-r-vignette: 12px;
+  --n-r-bouton: 999px;
+  --n-r-plein: 999px;
+}
+:root[data-vrm-direction="B"][data-theme="dark"] body,
+:root[data-vrm-direction="B"][data-theme="dark"] .n-coque,
+:root[data-vrm-direction="B"][data-theme="dark"] .n-coque-ecran { background: #0B0B0C; }
+:root[data-vrm-direction="B"][data-theme="dark"] .n-page { background: transparent; }
+
+/* ── typographie d'affiche : très grasse, serrée ── */
+:root[data-vrm-direction="B"] .n-grand-titre { font: 900 40px/44px var(--n-police); letter-spacing: -.055em; padding: 8px var(--n-marge) 16px; }
+:root[data-vrm-direction="B"] .n-carte-titre, :root[data-vrm-direction="B"] .n-tuiles-titre { font: 800 20px/24px var(--n-police); letter-spacing: -.035em; color: var(--n-encre); }
+:root[data-vrm-direction="B"] .n-groupe-titre { font: 700 13px/18px var(--n-police); letter-spacing: .02em; color: var(--n-encre-2); }
+:root[data-vrm-direction="B"] .n-groupe-tete { padding-inline: 2px; }
+
+/* ── surfaces : plates, sans trait, le noir fait la profondeur ── */
+:root[data-vrm-direction="B"] .n-groupe-carte,
+:root[data-vrm-direction="B"] section.n-carte,
+:root[data-vrm-direction="B"] .n-carte,
+:root[data-vrm-direction="B"] .cnx-journee { border: 0; border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: none; }
+:root[data-vrm-direction="B"] .n-rangee, :root[data-vrm-direction="B"] .n-rangee-corps { background: transparent; }
+:root[data-vrm-direction="B"] .n-rangee-titre { font-weight: 700; letter-spacing: -.015em; }
+:root[data-vrm-direction="B"] .cnx-journee-point { background: #FFFFFF; }
+
+/* ── le héros : un panneau noir, le chiffre ÉNORME, la courbe blanche épaisse ── */
+:root[data-vrm-direction="B"] .n-heros { border-radius: 24px; padding: 20px 20px 16px; background: linear-gradient(180deg, #19191C 0%, #0F0F11 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+:root[data-vrm-direction="B"] .n-heros-titre { font: 800 13px/18px var(--n-police); letter-spacing: .04em; color: var(--n-sur-heros); }
+:root[data-vrm-direction="B"] .n-heros-valeur { margin-top: 12px; font: 900 80px/76px var(--n-police); letter-spacing: -.065em; }
+:root[data-vrm-direction="B"] .n-heros-unite { font: 800 28px/30px var(--n-police); color: var(--n-sur-heros); margin-inline-start: 6px; }
+:root[data-vrm-direction="B"] .n-heros-sous { margin-top: 10px; font: 600 14px/20px var(--n-police); }
+:root[data-vrm-direction="B"] .n-heros { --n-graphe-courbe: #FFFFFF; }
+:root[data-vrm-direction="B"] .n-heros .n-graphe-courbe { stroke-width: 3; }
+:root[data-vrm-direction="B"] .n-heros .n-graphe-aire-haut { stop-opacity: .14; }
+:root[data-vrm-direction="B"] .n-heros .n-graphe-svg { height: 104px; }
+:root[data-vrm-direction="B"] .n-heros-trio { border-top-color: rgb(255 255 255 / .08); margin-top: 14px; padding-top: 14px; }
+:root[data-vrm-direction="B"] .n-heros-trio dt { font: 700 12px/16px var(--n-police); letter-spacing: .03em; }
+:root[data-vrm-direction="B"] .n-heros-trio dd { font: 800 20px/26px var(--n-police); letter-spacing: -.035em; }
+:root[data-vrm-direction="B"] .n-heros-trio-porte, :root[data-vrm-direction="B"] .n-heros-trio-pourquoi { background: transparent; padding: 0; font: 700 13px/18px var(--n-police); color: var(--n-sur-heros); }
+:root[data-vrm-direction="B"] .n-heros-action .n-segmente { background: #232326; border-radius: 999px; box-shadow: none; }
+:root[data-vrm-direction="B"] .n-heros-action .n-segmente-curseur { background: #FFFFFF; border-radius: 999px; }
+:root[data-vrm-direction="B"] .n-heros-action .n-segmente-choix[aria-checked="true"] { color: #0B0B0C; }
+
+/* ── actions : des pastilles carrées arrondies, le plein en blanc ── */
+:root[data-vrm-direction="B"] .n-action-ronde-disque { width: 58px; height: 58px; border-radius: 18px; background: #1C1C1F; box-shadow: none; }
+:root[data-vrm-direction="B"] .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: #FFFFFF; color: #0B0B0C; }
+:root[data-vrm-direction="B"] .n-action-ronde-libelle { font: 700 12px/16px var(--n-police); }
+:root[data-vrm-direction="B"] .n-action-ronde-n { background: #0B0B0C; color: #FFFFFF; box-shadow: 0 0 0 2px #FFFFFF; }
+
+/* ── chiffres ── */
+:root[data-vrm-direction="B"] .n-cc-valeur { font: 900 40px/44px var(--n-police); letter-spacing: -.055em; }
+:root[data-vrm-direction="B"] .n-cc-tete { font: 700 13px/18px var(--n-police); color: var(--n-encre); }
+:root[data-vrm-direction="B"] .n-tuile-valeur { font-weight: 900; letter-spacing: -.05em; }
+:root[data-vrm-direction="B"] .n-vr-prix { font: 900 18px/20px var(--n-police); letter-spacing: -.03em; }
+
+/* ── la paire en vedette : grandes photos, portrait sur Aujourd'hui ── */
+:root[data-vrm-direction="B"] .n-vignette { border-radius: 12px; box-shadow: none; }
+:root[data-vrm-direction="B"] .n-vignette-image > img { border-radius: inherit; }
+:root[data-vrm-direction="B"] .n-tuile-paire[data-n-tuile="xl"] { --n-tuile-t: 124px; height: 156px; border-radius: 14px; }
+:root[data-vrm-direction="B"] .n-tuile-img { box-shadow: none; }
+:root[data-vrm-direction="B"] .n-inventaire-prix { font-weight: 800; }
+
+/* ── le N° : un ticket blanc de boîte à chaussures ── */
+:root[data-vrm-direction="B"] .n-plaque { border-radius: 4px; background: #FFFFFF; color: #0B0B0C; box-shadow: none; font-weight: 800; }
+:root[data-vrm-direction="B"] .n-plaque-prefixe { font-weight: 600; opacity: .6; }
+:root[data-vrm-direction="B"] .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); }
+:root[data-vrm-direction="B"] .n-etiq { background: #FFFFFF; color: #0B0B0C; box-shadow: none; font-weight: 800; }
+
+/* ── contrôles : capsules ── */
+:root[data-vrm-direction="B"] .n-recherche { border-radius: 999px / 999px; background-color: #1A1A1D; box-shadow: none; padding-left: 14px; }
+:root[data-vrm-direction="B"] .n-segmente { border-radius: 999px; background: #1A1A1D; box-shadow: none; }
+:root[data-vrm-direction="B"] .n-segmente-curseur { border-radius: 999px; background: #FFFFFF; box-shadow: none; }
+:root[data-vrm-direction="B"] .n-segmente-choix[aria-checked="true"], :root[data-vrm-direction="B"] .n-segmente-choix[aria-checked="true"] .n-segmente-n { color: #0B0B0C; font-weight: 800; }
+:root[data-vrm-direction="B"] .n-bouton[data-n-variante="plein"] { border-radius: 999px; background: #FFFFFF; color: #0B0B0C; font-weight: 800; box-shadow: none; }
+
+/* ── barre d'onglets : noir franc, l'onglet actif en blanc avec un point ── */
+:root[data-vrm-direction="B"] .n-onglets { background: #0B0B0C; border-top: 1px solid rgb(255 255 255 / .06); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-vrm-direction="B"] .n-onglet { color: #8E8E93; }
+:root[data-vrm-direction="B"] .n-onglet[aria-current="page"] { color: #FFFFFF; font-weight: 800; }
+:root[data-vrm-direction="B"] .n-onglet[aria-current="page"] .n-onglet-icone { background: transparent; color: #FFFFFF; }
+:root[data-vrm-direction="B"] .n-onglet[aria-current="page"] .n-onglet-icone::after { content: ""; position: absolute; bottom: -3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #FFFFFF; }
+:root[data-vrm-direction="B"] .n-onglet-pastille { background: #FFFFFF !important; color: #0B0B0C !important; box-shadow: 0 0 0 2px #0B0B0C; }
+
+/* ── la fiche : la photo plein cadre fondue dans le noir, le titre posé dessus ── */
+:root[data-vrm-direction="B"] .n-poussee.n-fiche { background: #0B0B0C; }
+:root[data-vrm-direction="B"] .nf-galerie { margin: 0; background: #0B0B0C; }
+:root[data-vrm-direction="B"] .nf-cadre::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; background: linear-gradient(180deg, rgb(11 11 12 / 0) 0%, rgb(11 11 12 / .72) 55%, #0B0B0C 100%); }
+:root[data-vrm-direction="B"] .nf-defile { aspect-ratio: 4 / 5; }
+:root[data-vrm-direction="B"] .nf-plaque { top: 14px; bottom: auto; left: 14px; z-index: 2; }
+:root[data-vrm-direction="B"] .nf-plaque .n-plaque { height: 30px; padding: 0 10px; font: 900 16px/20px var(--n-police); letter-spacing: -.02em; }
+:root[data-vrm-direction="B"] .nf-infos { position: relative; z-index: 1; margin-top: -92px; }
+:root[data-vrm-direction="B"] .nf-titre { font: 900 30px/32px var(--n-police); letter-spacing: -.05em; }
+:root[data-vrm-direction="B"] .nf-prix-valeur { font: 900 48px/50px var(--n-police); letter-spacing: -.06em; }
+:root[data-vrm-direction="B"] .nf-etiquette { border-radius: 999px; background: #1C1C1F; box-shadow: none; color: #FFFFFF; font-weight: 700; }
+:root[data-vrm-direction="B"] .nf-section-titre { font: 800 20px/24px var(--n-police); letter-spacing: -.035em; color: var(--n-encre); }
+:root[data-vrm-direction="B"] .nf-tableau, :root[data-vrm-direction="B"] .nf-sites { border: 0; border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: none; }
+:root[data-vrm-direction="B"] .nf-choisir { border-radius: 999px; }
+
+/* ── mouvement : les photos montent en fondu, l'appui s'enfonce net ── */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-vrm-direction="B"] .n-tuile-paire, :root[data-vrm-direction="B"] .n-heros { animation: dB-monte 360ms cubic-bezier(.2, .9, .3, 1) both; }
+  :root[data-vrm-direction="B"] .n-action-ronde:active .n-action-ronde-disque { transform: scale(.92); }
+}
+@keyframes dB-monte { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

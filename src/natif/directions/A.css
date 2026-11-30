@@ -45,7 +45,10 @@
 
 /* ── typographie d'affiche ── */
 :root[data-vrm-direction="A"] .n-grand-titre { font: 800 34px/40px var(--n-police); letter-spacing: -.035em; padding: 6px var(--n-marge) 14px; }
-:root[data-vrm-direction="A"] .n-groupe-titre, :root[data-vrm-direction="A"] .n-carte-titre, :root[data-vrm-direction="A"] .n-tuiles-titre { font: 700 17px/22px var(--n-police); letter-spacing: -.02em; color: var(--n-encre); }
+:root[data-vrm-direction="A"] .n-carte-titre, :root[data-vrm-direction="A"] .n-tuiles-titre { font: 700 17px/22px var(--n-police); letter-spacing: -.02em; color: var(--n-encre); }
+:root[data-vrm-direction="A"] .n-groupe-titre { font: 600 13px/18px var(--n-police); letter-spacing: .01em; color: var(--n-encre-2); }
+:root[data-vrm-direction="A"] .cnx-journee { border: 0; border-radius: var(--n-r-carte); background: var(--dA-verre), var(--n-carte); box-shadow: var(--n-ombre-carte); }
+:root[data-vrm-direction="A"] .cnx-journee-texte { font-weight: 500; }
 :root[data-vrm-direction="A"] .n-groupe-tete { padding-inline: 4px; margin-bottom: 4px; }
 
 /* ── surfaces : verre fumé, reflet en haut, ombre longue, aucun trait ── */
@@ -68,6 +71,9 @@
 :root[data-vrm-direction="A"] .n-heros-unite { font: 600 26px/30px var(--n-police); color: var(--n-sur-heros-2); margin-inline-start: 4px; }
 :root[data-vrm-direction="A"] .n-heros-sous { margin-top: 8px; font: 500 14px/20px var(--n-police); }
 :root[data-vrm-direction="A"] .n-heros .n-graphe-svg { height: 110px; }
+:root[data-vrm-direction="A"] .n-heros { --n-graphe-courbe: #8BE3B5; }
+:root[data-vrm-direction="A"] .n-heros .n-graphe-aire-haut { stop-opacity: .32; }
+:root[data-vrm-direction="A"] .n-heros-trio-porte, :root[data-vrm-direction="A"] .n-heros-trio-pourquoi { background: transparent; padding: 0; font: 600 14px/20px var(--n-police); color: var(--n-sur-heros); text-decoration: underline; text-decoration-color: rgb(255 255 255 / .3); text-underline-offset: 3px; }
 :root[data-vrm-direction="A"] .n-heros-trio { border-top: 0; margin-top: 14px; padding: 12px 0 2px; gap: 8px; }
 :root[data-vrm-direction="A"] .n-heros-trio-case { padding: 10px 12px; border-radius: 14px; background: rgb(255 255 255 / .05); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); }
 :root[data-vrm-direction="A"] .n-heros-trio-case + .n-heros-trio-case { border-inline-start: 0; padding-inline-start: 12px; }
@@ -88,7 +94,6 @@
 
 /* ── la paire est la matière : vignettes plus grandes, coins doux, ombre portée ── */
 :root[data-vrm-direction="A"] .n-vignette { border-radius: 16px; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .9), inset 0 0 0 1px rgb(255 255 255 / .06); }
-:root[data-vrm-direction="A"] .n-vignette[data-n-taille="56"] { width: 60px; height: 60px; }
 :root[data-vrm-direction="A"] .n-vignette-image > img { border-radius: inherit; }
 :root[data-vrm-direction="A"] .n-tuile-paire[data-n-tuile="xl"] { --n-tuile-t: 112px; border-radius: 20px; }
 :root[data-vrm-direction="A"] .n-tuile-img { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06), 0 14px 26px -14px rgb(0 0 0 / .95); }
@@ -100,10 +105,10 @@
 :root[data-vrm-direction="A"] .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); }
 
 /* ── contrôles ── */
-:root[data-vrm-direction="A"] .n-recherche { border-radius: 14px; background: rgb(255 255 255 / .06); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04); border-color: transparent; }
-:root[data-vrm-direction="A"] .n-segmente { border-radius: 14px; background: rgb(255 255 255 / .05); border-color: transparent; }
+:root[data-vrm-direction="A"] .n-recherche { border-radius: 14px / 18px; background-color: #23272E; box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), inset 0 0 0 1px rgb(255 255 255 / .05); }
+:root[data-vrm-direction="A"] .n-segmente { border-radius: 14px; background: #1E2228; box-shadow: inset 0 1px 2px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .04); }
 :root[data-vrm-direction="A"] .n-segmente-curseur { border-radius: 10px; background: #343B45; box-shadow: inset 0 1px 0 rgb(255 255 255 / .10), 0 4px 10px -4px rgb(0 0 0 / .8); }
-:root[data-vrm-direction="A"] .n-bouton[data-n-variante="plein"] { border-radius: var(--n-r-plein); background: linear-gradient(180deg, #A2EBC4 0%, #8BE3B5 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 14px 28px -14px rgb(139 227 181 / .6); font-weight: 700; }
+:root[data-vrm-direction="A"] .n-bouton[data-n-variante="plein"] { border-radius: var(--n-r-plein); background: linear-gradient(180deg, #A2EBC4 0%, #8BE3B5 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 14px 28px -14px rgb(139 227 181 / .6); }
 
 /* ── barre d'onglets : une île de verre ── */
 @media (max-width: 759px) {
