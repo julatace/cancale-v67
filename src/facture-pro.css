@@ -250,3 +250,7 @@ li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--
 .vrm-fp-liste li[data-fa-piece] > button:first-child { flex: 1 1 100%; min-width: 0; }
 .vrm-fp-liste li[data-fa-piece] > .vrm-fa-envoyer { display: inline-flex; flex: 0 0 auto; width: auto; min-height: 36px; grid-template: none; margin-bottom: 8px; padding: 0 14px; }
 @media (pointer: coarse) { .vrm-fp-liste li[data-fa-piece] > .vrm-fa-envoyer { min-height: 44px; } }
+/* (29 nov., lot factures-acheteur-2) La langue du texte proposé : 5 choix en rangée qui se replie (44 px au doigt). */
+.vrm-fp-langues { display: flex; flex-wrap: wrap; gap: 6px; }
+.vrm-fp-langues > button { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vrm-line); background: var(--vrm-bg); color: var(--vrm-ink); font: inherit; font-size: 14px; cursor: pointer; }
+.vrm-fp-langues > button[aria-checked="true"] { border-color: var(--vrm-accent); box-shadow: inset 0 0 0 1px var(--vrm-accent); font-weight: 600; }

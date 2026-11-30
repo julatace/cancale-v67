@@ -16,6 +16,10 @@ import { BoutonBase } from '../composants/Bouton.jsx';
 import { texteConversation, etatEnvoiFacture } from './envoiAcheteur.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';
 import { jourParis } from './regle.js';
+// (29 nov., lot factures-acheteur-2) Le texte de SA fiche (« Ma facture » → Le message dans la conversation), la preuve
+// « posté dans la conversation » (`conv`, écrite par le serveur sur l'identifiant du message), et eBay par sa messagerie.
+import { convPostee } from './messageConversation.js';
+import { useFicheFacturation } from '../FacturePro.jsx';
 
 async function routeLien(deps, corps) {
   try {
@@ -48,6 +52,8 @@ const dateCourte = (iso) => { try { return new Date(iso).toLocaleDateString(unde
 export function phraseEtat(e) {
   if (!e) return '';
   const d = e.le ? dateCourte(e.le) : '';
+  if (e.cle === 'envoyee' && e.via === 'conversation') return tr(e.auto ? 'fa.conv.posteeAuto' : 'fa.conv.postee', { date: d });
+  if (e.cle === 'envoyee' && e.via === 'ebay') return tr('fa.ebay.partiLe', { date: d });
   if (e.cle === 'envoyee') return tr(e.auto ? 'fa.etat.envoyeeAuto' : 'fa.etat.envoyee', { date: d });
   if (e.cle === 'lien-ouvert') return tr('fa.etat.lienOuvert', { date: d });
   if (e.cle === 'echec') return tr('fa.etat.echec', { raison: e.raison });
@@ -61,14 +67,27 @@ export function phraseEtat(e) {
 
 // `piece` : { id, numero, emiseLe, envoi, annuleePar, langue } ; `site` ; `conversation` ; `compte` (uid Vinted, pour la porte) ;
 // `prenom` : le prénom PROUVÉ de l'acheteur s'il est connu (sinon rien) ; `avoir` : vrai pour un avoir.
-export function EnvoiConversation({ deps, piece, site = 'vinted', conversation = '', compte = '', prenom = '', avoir = false }) {
+// `ebay` : { orderId, compte } pour la messagerie eBay (la commande de CETTE pièce).
+async function routeEbay(deps, corps) {
+  try {
+    const r = await fetchBorne(fetch, '/api/ebay', { method: 'POST', headers: { 'Content-Type': 'application/json', ...deps.enTeteSession() }, body: JSON.stringify(corps) }, DELAI_ROUTE_MS);
+    const j = await r.json().catch(() => null);
+    return { code: r.status, j: j || {} };
+  } catch (_) { return { code: 0, j: { error: tr('fa.reseau') } }; }
+}
+export function EnvoiConversation({ deps, piece, site = 'vinted', conversation = '', compte = '', prenom = '', avoir = false, ebay = null }) {
   const vues = useVuesLiens(deps);
+  const cfg = useFicheFacturation(deps);
+  const [ebayIci, setEbayIci] = React.useState(null);
   const [lien, setLien] = React.useState(null);
   const [occupe, setOccupe] = React.useState(false);
   const [msg, setMsg] = React.useState(null);
   if (!piece || !piece.id || !piece.emiseLe) return null;
   const e = etatEnvoiFacture(piece, { vue: vues ? vues[piece.id] : null, lien });
-  const texte = lien ? texteConversation({ numero: piece.numero, lien: lien.url, prenom, avoir, langue: piece.langue === 'en' ? 'en' : 'fr' }) : '';
+  const texteDe = (url) => texteConversation({ numero: piece.numero, lien: url, prenom, avoir, langue: piece.langue === 'en' ? 'en' : 'fr', cfg: cfg || null, centimes: piece.centimes != null ? Number(piece.centimes) : null });
+  const texte = lien ? texteDe(lien.url) : '';
+  const postee = convPostee(piece) ? piece.conv : null;
+  const msgEbay = ebayIci || (piece.ebayMsg && typeof piece.ebayMsg === 'object' ? piece.ebayMsg : null);
   const preparer = async () => {
     setOccupe(true); setMsg(null);
     const r = await routeLien(deps, { action: 'lien', confirme: true, id: piece.id });
@@ -79,11 +98,23 @@ export function EnvoiConversation({ deps, piece, site = 'vinted', conversation =
   };
   const copierOuvrir = async () => {
     const l = lien || await preparer(); if (!l) return;
-    const t = texteConversation({ numero: piece.numero, lien: l.url, prenom, avoir, langue: piece.langue === 'en' ? 'en' : 'fr' });
+    const t = texteDe(l.url);
+    if (!t) { setMsg({ ko: true, t: tr('fa.msg.pasRempli') }); return; }
     let copie = false;
     try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); copie = true; } } catch (_) { copie = false; }
     setMsg({ t: copie ? tr('fa.copie') : tr('fa.copieRatee') });
     if (site === 'vinted' || site === 'leboncoin' || site === 'vestiaire') ouvrirPanneau({ site, page: 'messages', ids: conversation ? [conversation] : [], compte: compte || '*' });
+  };
+  // eBay : la messagerie d'eBay (api/_lib/facture-ebay-message.js), SON toucher confirmé, une fois par pièce.
+  const envoyerEbay = async () => {
+    if (!ebay || !ebay.orderId) return;
+    if (!(await deps.askConfirm({ title: tr('fa.ebay.titre'), desc: tr('fa.ebay.desc'), ok: tr('fa.ebay.ok') }))) return;
+    setOccupe(true); setMsg(null);
+    const r = await routeEbay(deps, { action: 'facturemessage', id: piece.id, orderId: String(ebay.orderId), compte: ebay.compte || 'principal', confirme: true });
+    setOccupe(false);
+    if (r.code === 200 && r.j.ok && r.j.ebayMsg) { setEbayIci(r.j.ebayMsg); setMsg({ t: tr('fa.ebay.parti') }); return; }
+    if (r.j.reason === 'incertain') setEbayIci({ etat: 'incertaine', at: new Date().toISOString() });
+    setMsg({ ko: true, t: r.j.error || tr('fa.ebay.pasParti') });
   };
   const couper = async () => {
     if (!(await deps.askConfirm({ title: tr('fa.couperTitre'), desc: tr('fa.couperDesc'), ok: tr('fa.couper'), danger: true }))) return;
@@ -93,12 +124,18 @@ export function EnvoiConversation({ deps, piece, site = 'vinted', conversation =
   return (
     <section className="vrm-fp-section vrm-fa-conv" data-fa-conv={site} data-fa-conv-etat={e.cle}>
       <h3>{tr('fa.conv.titre')}</h3>
-      <p className="vrm-fp-muet" data-fa-conv-phrase="">{site === 'ebay' ? tr('fa.conv.ebay') : tr('fa.conv.phrase')}</p>
+      <p className="vrm-fp-muet" data-fa-conv-phrase="">{site === 'ebay' ? tr(ebay && ebay.orderId ? 'fa.ebay.phrase' : 'fa.conv.ebay') : tr('fa.conv.phrase')}</p>
       {e.cle === 'lien-ouvert' ? <p className="vrm-fp-muet" data-fa-lien-ouvert={String(e.n)}>{phraseEtat(e)}</p> : null}
+      {postee ? <p className="vrm-fp-muet" data-fa-conv-postee={postee.message}>{tr(postee.auto ? 'fa.conv.posteeAuto' : 'fa.conv.postee', { date: dateCourte(postee.at) })}</p> : null}
+      {site === 'ebay' && msgEbay && msgEbay.etat === 'envoyee' ? <p className="vrm-fp-muet" data-fa-ebay-parti={msgEbay.at}>{tr('fa.ebay.partiLe', { date: dateCourte(msgEbay.at) })}</p> : null}
+      {site === 'ebay' && msgEbay && msgEbay.etat === 'incertaine' ? <p className="vrm-fp-muet is-ambre" data-fa-ebay-incertain="">{tr('fa.ebay.incertain')}</p> : null}
       {texte ? <textarea className="vrm-fa-texte" readOnly value={texte} rows={5} aria-label={tr('fa.conv.message')} data-fa-texte="" onFocus={(ev) => ev.target.select()}/> : null}
       <div className="vrm-fp-gestes">
         {site !== 'ebay' ? <BoutonBase variante="secondaire" disabled={occupe} onClick={copierOuvrir} data-fa-copier-ouvrir="">{occupe ? tr('fa.unInstant') : tr('fa.copierOuvrir')}</BoutonBase>
-          : <BoutonBase variante="secondaire" disabled={occupe} onClick={preparer} data-fa-lien="">{occupe ? tr('fa.unInstant') : tr('fa.creerLien')}</BoutonBase>}
+          : <>
+            {ebay && ebay.orderId && !(msgEbay && (msgEbay.etat === 'envoyee' || msgEbay.etat === 'incertaine')) ? <BoutonBase variante="secondaire" disabled={occupe} onClick={envoyerEbay} data-fa-ebay-envoyer="">{occupe ? tr('fa.unInstant') : tr('fa.ebay.bouton')}</BoutonBase> : null}
+            <BoutonBase variante="discret" disabled={occupe} onClick={preparer} data-fa-lien="">{occupe ? tr('fa.unInstant') : tr('fa.creerLien')}</BoutonBase>
+          </>}
         {lien ? <BoutonBase variante="discret" disabled={occupe} onClick={couper} data-fa-couper="">{tr('fa.couper')}</BoutonBase> : null}
       </div>
       {lien ? <p className="vrm-fp-muet" data-fa-lien-exp={lien.exp}>{tr('fa.lienValable', { date: dateCourte(lien.exp) })}</p> : null}

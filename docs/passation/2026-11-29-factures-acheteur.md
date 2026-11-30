@@ -99,3 +99,126 @@ eBay : aucun message par l'API aujourd'hui (Trading API `AddMemberMessageAAQToPa
 5. **eBay** : brancher l'envoi de message eBay (Trading API) pour le lien ?
 6. **La liste des ventes Vinted n'est plus relue depuis le 23 nov.** (tous comptes) : à faire regarder par le chantier
    extension — c'est la vraie cause des 8 factures Pro non parties.
+
+---
+
+# Suite — lot `factures-acheteur-2` (29 nov., Julien : « Fait tout »)
+
+Branche `claude/factures-acheteur-2` (depuis `origin/main` a09576e0), poussée à chaque commit. **Rien dans
+`vinted-sync-extension/`** (le côté extension est à un autre agent : contrat ci-dessous). Toujours 12 fonctions `api/`,
+aucune migration, aucune dépendance, aucune clé payante.
+
+## S1. Décisions appliquées, point par point
+
+1. **Lien de facture : 90 jours** — gardé tel quel (`LIEN_JOURS = 90`, api/_lib/facture-lien.js). Rien changé.
+2. **Texte du message réglable** — « Ma facture » → « Le message dans la conversation » (`src/facturePro/ReglagesConversation.jsx`,
+   règle pure `src/facturePro/messageConversation.js`) :
+   - variables CONNUES seulement : `{prenom}` (prénom prouvé, vide ⇒ retiré avec son espace), `{numero}`, `{document}`
+     (« la facture » / « l’avoir » dans la langue du texte), `{lien}` (**obligatoire**), `{montant}` (total de l'instantané),
+     `{boutique}` (nom de la fiche) ;
+   - une variable inconnue, une accolade seule, un texte sans `{lien}` ou > 1 000 caractères : **refusé à l'enregistrement**
+     (dit sous le champ, l'ancien texte reste) ; un texte refusé qui serait en base (écrit ailleurs) n'est **jamais** envoyé
+     ni remplacé en silence par le défaut : `messagePiece` rend `{ refus }`, rien ne part ;
+   - texte proposé en **5 langues** (fr, en, es, it, de ; `messageConvLangue`, son choix ; sans choix : la langue de la
+     facture, anglais si la facture l'est, sinon français) ; aperçu sur un exemple inventé ;
+   - le MÊME texte sert : l'app (`texteConversation` → `messagePiece`), la commande de l'envoi automatique (serveur), le
+     message eBay (serveur), et le futur panneau (il recevra le texte déjà rempli dans la commande).
+   - champs de la fiche `vrm_pro_facture` : `messageConv`, `messageConvLangue`.
+3. **Envoi automatique aussi dans la conversation** — réglage « Poster aussi le lien dans la conversation » sous le texte,
+   **éteint par défaut** (`convAuto` + `convAutoDepuis`, posés ensemble sur SON geste confirmé ; exige l'envoi automatique
+   des factures allumé). Quand une facture part SEULE (e-mail accepté, `api/_lib/factures-auto.js`), le serveur crée le lien
+   puis **dépose UNE commande** pour l'extension (`deposerConvAuto`, api/_lib/facture-conversation.js) — jamais une requête
+   vers Vinted. Le journal note `conv: deposee · deja · sans-conversation · texte-refuse · pas-de-lien · pas-su`.
+   - **La capacité `factureconv` N'EST PAS dans `EXT_CAPACITES`** (aucune version publiée ne le sait). L'app ne la teste
+     pas par `extSait` seul (une clé inconnue y vaut `EXT_ATTENDUE` ⇒ « ok » à tort) mais par `etatCapaciteConv` : clé
+     absente ⇒ case éteinte + « Ton extension ne sait pas encore le faire ». L'agent extension ajoute
+     `factureconv: '<sa version>'` dans `EXT_CAPACITES` (+ la fonction pour `audit-coherence`) : la case s'allume seule.
+   - **La route de preuve** `{action:'conversation-envoyee', id, conversation, message}` (action de
+     `/api/compte?mode=facture-pro`, api/_lib/facture-conversation.js) : n'écrit « posté » que sur l'identifiant du message
+     rendu par la plateforme, une seule fois (même preuve rejouée ⇒ `deja`, autre preuve ⇒ 409), lecture ratée ⇒ 503 et
+     RIEN d'écrit, lien de la pièce vivant exigé, conversation = celle de la commande déposée (empreinte FNV-1a vérifiée),
+     sinon (Vinted, posté depuis le panneau) celle que `orders_sold` donne à CE n° de transaction ; jamais par titre.
+     Écrit sur la pièce `conv: {at, conversation, message, site, via, auto?}`, `envoi` (si pas déjà envoyée par e-mail :
+     `{etat:'envoyee', via:'conversation'}`), une ligne au journal `envois`, et la commande `etat:'fait'`.
+   - L'app dit « Lien posté dans la conversation le … » (ou « …posté seul… ») **seulement** sur `conv` (`convPostee`).
+4. **Leboncoin / Vestiaire sans nom ni adresse** — AUCUNE règle fiscale décidée. La recopie reste, en plus simple : UN
+   champ « Nom et adresse de l’acheteur » (1re ligne = nom, la suite = adresse, comme le bordereau). Mémorisé par acheteur
+   (`vrm_facture_acheteurs`, `{ v:1, a: { 'site:identifiant': {nom, adresse, at} } }`, 300 au plus), **seulement par
+   l'identifiant de la plateforme** (`idAcheteurPlateforme`, src/facturePro/sources.js). ⚠️ Mesuré le 29 nov. (vraie base,
+   clés seulement) : `lbc_ventes` (16 ventes) et `vc_ventes` (3) ne portent **aucun** identifiant d'acheteur ⇒ rien n'est
+   mémorisé pour eux aujourd'hui, et l'écran le dit (« Leboncoin ne dit pas qui est l’acheteur : rien n’est mémorisé ») ;
+   eBay : `buyer.username`. Jamais « Client Leboncoin » : sans nom ET adresse, pas de facture.
+   **Question pour son comptable** (rien d'inventé ici) : une facture à un particulier (B2C) sur Leboncoin / Vestiaire
+   doit-elle porter le nom et l'adresse de l'acheteur, ou peut-elle s'en passer ? (mentions obligatoires des factures :
+   art. 242 nonies A de l'annexe II du CGI ; la facture n'est obligatoire envers un particulier que dans certains cas). Tant
+   qu'il n'a pas répondu, VRM garde la règle stricte (nom + adresse).
+5. **eBay : le lien par message eBay** — bouton « Envoyer par message eBay » dans la feuille d'une facture eBay émise, SON
+   toucher, confirmé. Route : action `facturemessage` de `/api/ebay` (api/_lib/facture-ebay-message.js, journalisée par
+   `executerAvecJournal` comme les autres gestes commerciaux). Appel **Trading `AddMemberMessageAAQToPartner`** (API
+   officielle : message entre les deux parties d'une commande, jusqu'à 90 jours après, corps texte ≤ 2 000 caractères, sans
+   HTML, 75 appels/min/vendeur). C'est le même appel que le CRM eBay (C2, déjà en service) avec le MÊME jeton OAuth : **aucun
+   droit (scope) de plus**. Destinataire = `buyer.username` de LA commande (`orderId`) rangée sur CE compte, annonce =
+   son `legacyItemId`. Une fois par pièce (`ebayMsg` « en cours » posé AVANT l'appel, comparer-et-échanger), plafond 50/jour
+   (`vrm_facture_ebay_jour`), réponse perdue ⇒ « incertain », jamais renvoyé seul ; preuve gardée = la réponse de l'API
+   (`Ack`, `Timestamp`, `CorrelationID` ; cet appel ne rend pas d'id de message). Aucune étiquette, rien de payant (§2.8).
+   ⚠️ Doc vérifiée par recherche (developer.ebay.com n'est pas joignable depuis cette session) ; **non mesuré** sur ses
+   comptes : eBay peut filtrer un lien dans un message — à regarder au premier envoi réel.
+6. **Ventes Vinted plus relues depuis le 23 nov.** — l'extension n'est PAS touchée. Mesuré (lecture seule, projections) :
+   17 lignes `harvest_*_orders_sold`, la plus récente **2026-11-23 07:13** ; journal auto : 8 « pas prouvée », 2 envoyées.
+   **Il y avait un verrou** : la fenêtre de 48 h (`eligibleAuto`) et la lecture des seuls e-mails des 48 dernières heures
+   faisaient que les ventes du 22 au 27 nov. ne seraient **jamais** parties seules. Corrigé : une vente notée « pas
+   prouvée » pendant sa fenêtre reste en attente **30 jours** (`AUTO_ATTENTE_MAX_MS`, `ventesEnAttente`), relue à chaque
+   passage, et part seule dès que la liste revient ; re-noter une attente ne mange plus les 5 envois du passage ; `premier`
+   garde le début de l'attente. Prouvé par le VRAI `factureAutoVendeur` (audit H3 : rouge sur l'ancien code).
+   L'écran Factures (registre) et « Envoi automatique » disent : « En attente : tes ventes Vinted ne sont plus relues depuis
+   le 23/11/2026 — N factures attendent la preuve de leur acheteur, elles partiront seules. Ouvre « Mes ventes » sur Vinted,
+   sur chaque compte. » (la route `etat` rend `ventesVinted: {comptes, derniere}`, scalaire).
+
+## S2. Contrat extension (à l'agent `vinted-sync-extension/`)
+
+**Ligne déposée** (table `app_data`, `owner` = le vendeur, créée seulement si absente — une par pièce) :
+- `id` = `cmd_fconv_<pièce sans « email_invoice_ »>`, ex. `cmd_fconv_tx24068954156` (regex `RE_ID_CMD_CONV`).
+- `data` = `{ v:1, genre:'facture-conversation', site:'vinted', compte:'<uid Vinted>', tx:'<n° transaction>',
+  conversation:'<conversation_id>', piece:'email_invoice_tx…', numero:'FA-…', message:'<texte FINAL déjà rempli, avec le
+  lien https://vrm.center/f/…>', pour:'<owner>', demandeLe:ISO, expire:ISO (+48 h), lienExp:ISO, auto:true,
+  etat:'attente', empreinte:'<16 hex>' }`.
+- `empreinte` = FNV-1a 64 bits (hex, 16) de `[v, genre, site, compte, tx, conversation, piece, numero, message, pour,
+  demandeLe].join('|')` — `empreinteConv` / `commandeConvIntacte` dans src/facturePro/messageConversation.js (à recopier
+  dans background.js en bloc partagé, comme `<a-distance-regle>`).
+
+**Ce que l'extension fait** :
+1. lire les lignes `cmd_fconv_*` du vendeur de SA session avec `etat='attente'` (projeter : `id, data->>etat, …`), non
+   expirées, `pour` = owner de la session, empreinte intacte ; sinon ne rien faire ;
+2. seulement si le compte Vinted de l'onglet = `compte` (`garde`), sans pause 403/429, sans captcha, dans le plafond
+   d'actions (une action), une à la fois ; passer `etat:'pris'` (dans `chrome.storage.local` AVANT d'agir, jamais rejoué) ;
+3. ouvrir la conversation `conversation` (identité ; jamais chercher par titre) et poster `message` tel quel (aucune
+   variable à remplir côté extension) ;
+4. sur l'envoi accepté par Vinted : `POST /api/compte?mode=facture-pro` (session de l'extension)
+   `{ action:'conversation-envoyee', id:'<piece>', conversation:'<conversation>', message:'<id du message rendu par Vinted>' }`
+   — 200 `{ok, conv}` ou `{ok, deja:true}` ⇒ fini (le serveur passe la commande à `fait`) ; 409 ⇒ écrire `etat:'refuse'`
+   + `raison` sur la commande ; 503 ⇒ réessayer plus tard (rien n'a été noté) ;
+5. lien retiré par Vinted / message refusé ⇒ `etat:'refuse'`, `raison` (ex. « lien refusé par Vinted »), jamais d'appel à
+   la route ; réponse perdue ⇒ `etat:'incertain'`, jamais rejoué seul.
+6. quand c'est prêt : ajouter `factureconv: '<version>'` dans `EXT_CAPACITES` (src/App.jsx) + la fonction pour
+   `audit-coherence` ; la case de « Ma facture » s'allume seule.
+Le panneau manuel (« Copier et ouvrir la conversation ») peut aussi appeler la même route après SON envoi : sans
+commande, le serveur exige que la conversation soit celle que `orders_sold` donne à ce n° de transaction.
+
+## S3. Preuves
+
+| contrôle | résultat |
+|---|---|
+| `scripts/audit-factures-acheteur.cjs` (A–E du lot 1 + F texte, G route de preuve, H attente / commande auto, I message eBay, J acheteur recopié) | **73 verts** |
+| … `--prouve` | **22/22 mutations rouges** (12 nouvelles : attente verrouillée, attentes jamais relues, variable inconnue acceptée, refus remplacé par le défaut, capacité inventée, « posté » sans preuve, posté deux fois, lecture KO qui écrit, conversation pas vérifiée, message eBay à l'acheteur d'une autre commande, message eBay renvoyé, acheteur mémorisé par titre) |
+| … sur `origin/main` (git archive) | **rouge** : 9 rouges dont H3 (le vrai passage auto ne reprend pas la vente en attente) |
+| `scripts/bancs/facture-conversation-route.cjs` (le VRAI `api/compte.js` exécuté : sans session, sans preuve, lecture KO ×2 ⇒ base identique, écriture KO, deux preuves en même temps ⇒ une gagne, double appel ⇒ une fois, autre vendeur) | **9 verts** ; sur `origin/main` : **rouge** (« action inconnue ») |
+| `scripts/bancs/factures-acheteur.cjs` (+ N « En attente », M texte : refus, aperçu, 5 langues, case éteinte ; 390/1512, clair/sombre) | 1512 : 44 verts ; 390 : 50 verts ; captures regardées |
+| `audit-facture-pro` 102 · `audit-factures-pro-2` 48 · `audit-factures-autres` 53 · `audit-fonctions-api` (12) · `audit-xss-facture` · `audit-config-facture` · `audit-facture-siret` · `audit-facture-mobile` · `audit-facture-en-tva` · `audit-traduction` · `audit-quoi-de-neuf` · `audit-coherence` · `audit-ebay-crm` · `audit-ebay-automatismes` · `audit-cloisonnement` · `audit-budget-lectures` · `audit-actions-gardees` | verts |
+| `npm run build` | vert |
+
+## S4. Ce qui reste
+
+- Côté extension : le contrat S2 (autre agent), puis `factureconv` dans `EXT_CAPACITES`.
+- La liste des ventes Vinted (`orders_sold`) n'est toujours pas relue (extension) : les 8 factures attendent, et partiront
+  seules (30 jours au plus) dès qu'elle revient.
+- Julien : poser la question S1.4 à son comptable ; regarder le premier message eBay réel (lien gardé par eBay ?).

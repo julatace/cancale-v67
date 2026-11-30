@@ -490,7 +490,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **29 nov. · Ouverture (vitesse-4)** : ~1 s gagné au chaud. `2026-11-29-vitesse-4.md`. Geste : aucun.
-- **29 nov. · Favoris : le visuel (favoris-visuel), ext. 5.465.0** : une action par rangée (« Envoyer » à droite), offre « −10 % offre 49,50 € », une phrase + « Pourquoi ? », « Envoyés aujourd'hui », la confirmation dit qui reçoit quoi ; règles d'envoi inchangées. `2026-11-29-favoris-visuel.md`. Geste : installer 5.465.0.
+- **29 nov. · Factures acheteur 2** : texte réglable, message eBay, preuve « posté », ventes en attente 30 j. `2026-11-29-factures-acheteur.md` (Suite). Geste : question au comptable.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -520,7 +520,7 @@ vérifier par `curl https://vrm.center/api/sante`.
   (ALLUMÉ chez lui) ; libellés de la barre du bas à 9 px.
 
 ### Décisions et chantiers (octobre–novembre 2026)
-Une ligne par chantier. Le récit complet des lignes du 31 oct. au 2 nov. est, mot pour mot, dans `docs/passation/etat-detaille-2026-10-31-au-11-02.md`.
+Une ligne par chantier.
 - **Avant le 20 oct.** — `docs/passation/etat-detaille-2026-10-31-au-11-02.md` (fin) et `docs/journal-2026.md`.
 
 ---

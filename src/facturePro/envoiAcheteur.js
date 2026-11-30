@@ -22,6 +22,7 @@
 //   « N factures sur M ventes Pro du mois » : M = les ventes Pro du mois (identité : n° de la plateforme), N = celles
 //   qui ont une facture émise ; les manques NOMMÉS. Un total partiel ne se présente jamais comme complet.
 import { REGIMES_TVA, manquantsVendeur, jourParis, emailValide } from './regle.js';
+import { messagePiece } from './messageConversation.js';
 
 const txt = (v) => String(v == null ? '' : v).trim();
 
@@ -61,7 +62,7 @@ export function cheminsEnvoi({ site = 'vinted', piece = null, emailProuve = '', 
     ? { cle: 'email', ok: !annulee, raison: annulee ? 'facture annulée par un avoir' : '' }
     : { cle: 'email', ok: false, raison: site === 'vinted' ? 'aucune adresse e-mail prouvée pour cet acheteur' : `${NOMS[site] || site} ne donne pas l’e-mail de l’acheteur` });
   out.push(site === 'ebay'
-    ? { cle: 'conversation', ok: false, raison: 'les messages eBay ne passent pas encore par l’extension : partage le PDF' }
+    ? { cle: 'conversation', ok: !annulee, raison: annulee ? 'facture annulée par un avoir' : '', ebay: true, emettreDabord: !emise }
     : { cle: 'conversation', ok: !annulee, raison: annulee ? 'facture annulée par un avoir' : '', conversation: txt(conversation), emettreDabord: !emise });
   out.push({ cle: 'pdf', ok: emise, raison: emise ? '' : 'pas encore émise' });
   return { bloque: null, chemins: out };
@@ -86,12 +87,13 @@ export function etatEnvoiFacture(f, { avoir = null, vue = null, lien = null } = 
 export const CLES_ETAT = ['a-faire', 'annulee', 'envoyee', 'incertaine', 'en-cours', 'lien-ouvert', 'echec', 'lien-pret', 'emise'];
 export const AMBRE = new Set(['a-faire', 'incertaine', 'echec', 'emise', 'lien-pret']);
 
-// Le message prêt pour la conversation (dans la langue de la FACTURE : français, ou anglais si la facture l'est).
-export function texteConversation({ numero = '', lien = '', prenom = '', avoir = false, langue = 'fr' } = {}) {
-  const n = txt(numero); const u = txt(lien); const p = txt(prenom).split(/\s+/)[0] || '';
-  if (!n || !/^https:\/\//.test(u)) return '';
-  if (langue === 'en') return `Hello${p ? ' ' + p : ''}, here is ${avoir ? 'the credit note' : 'the invoice'} ${n} for your purchase: ${u}\nThank you!`;
-  return `Bonjour${p ? ' ' + p : ''}, voici ${avoir ? 'l’avoir' : 'la facture'} ${n} de votre achat : ${u}\nMerci et bonne journée !`;
+// Le message prêt pour la conversation. (29 nov., lot factures-acheteur-2) Le modèle est celui de SA fiche
+// (`cfg.messageConv`, src/facturePro/messageConversation.js) — le même pour l'app, le panneau et l'envoi automatique ;
+// sans fiche lue : le texte proposé, dans la langue de la FACTURE (français, ou anglais si la facture l'est).
+// Un modèle refusé (variable inconnue) ou une variable vide rend '' : rien n'est proposé, jamais un texte brut.
+export function texteConversation({ numero = '', lien = '', prenom = '', avoir = false, langue = 'fr', cfg = null, centimes = null } = {}) {
+  const r = messagePiece(cfg || {}, { numero, lien, prenom, avoir, centimes, anglais: langue === 'en' });
+  return r.texte || '';
 }
 
 // ── LA COUVERTURE DU MOIS ───────────────────────────────────────────────────

@@ -41,11 +41,12 @@ import { comptesConnus, avecCompte } from './facturePro/comptes.js';
 import { comptesProFacture } from './vintedPro.js';   // (11 nov., lot vinted-pro)
 import { AccAvant, AccPendant } from './ui/Accompagne.jsx';   // (14 nov.) ce qui va se passer, et ce qui ne se passera pas
 import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiConversation.jsx';   // (29 nov., lot factures-acheteur)
+import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesConversation.jsx';   // (29 nov., lot factures-acheteur-2)
 import { etatEnvoiFacture, bloqueFacture, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
-const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false };
+const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
 
 // ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
 const _ecoutesCfg = new Set(); let _cfg; // undefined en cours · null pas su · objet
@@ -532,6 +533,8 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
             <small>{'{acheteur}, {numero}, {article} et {boutique} sont remplacés. Vide = le texte proposé.'}</small></label>
           {exempleMail ? <div className="vrm-fp-mail" data-fp-exemple-mail=""><small>Objet</small><b>{exempleMail.sujet}</b><small>De</small><span>{exempleMail.nomExpediteur}</span><small>Message</small><pre>{exempleMail.texte}</pre></div> : null}
         </section>
+        {/* (29 nov., lot factures-acheteur-2) Le message dans la conversation (et eBay) : réglable, 5 langues ; l'envoi automatique aussi là. */}
+        <MessageConvReglage deps={deps} cfg={cfg} upd={upd} updPlusieurs={updPlusieurs}/>
         {statut ? <p className="vrm-fp-statut" role="status">{statut}</p> : null}
         {surPrete && !manque.length ? <BoutonBase variante="primaire" plein  onClick={surPrete}>Revenir à la facture</BoutonBase> : null}
       </div>
@@ -576,6 +579,7 @@ function EnvoiAuto({ deps, cfg, updPlusieurs, etat }) {
       <label className="vrm-fp-case"><input type="checkbox" checked={on} onChange={basculer} data-fp-auto-case=""/> <span>Envoyer chaque nouvelle facture tout seul</span></label>
       {on ? <p className="vrm-fp-muet">Depuis le {jourParis(cfg.envoiAutoDepuis)}{j && j.at ? ` · vérifié le ${jourParis(j.at)} à ${heureParis(j.at)}` : ' · pas encore passé'}.</p> : null}
       {on && j && j.pause ? <p className="vrm-fp-muet is-ambre" data-fp-auto-pause={j.pause.code}>{j.pause.texte}</p> : null}
+      {on ? <AttenteVentesVinted etat={etat}/> : null}
       {on && ratees.length ? <ul className="vrm-fp-journal" data-fp-auto-ratees={ratees.length}>{ratees.slice(0, 5).map((e) => <li key={e.tx} data-fp-journal-etat={e.issue}><b>Vente {e.tx}</b><span>{e.issue === 'pas-prouvee' ? 'pas envoyée' : e.issue === 'incertaine' ? 'envoi incertain' : 'pas envoyée'} · {e.raison}</span></li>)}</ul> : null}
     </div>
   );
@@ -1052,7 +1056,7 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
           {/* (29 nov., lot factures-acheteur) L'autre chemin : le lien signé, dans la conversation de la vente (panneau de l'extension). */}
           {!(avoir && avoir.emiseLe) ? <EnvoiConversation deps={deps} site="vinted" conversation={vente.conv || ''} compte={vente.uid != null ? String(vente.uid) : ''}
             prenom={(facture && facture.acheteur) || (preuve && preuve.acheteur && preuve.acheteur.nom) || ''}
-            piece={{ id: `email_invoice_tx${tx}`, numero, emiseLe: (facture && facture.emiseLe) || (emiseIci && emiseIci.emiseLe) || '', envoi, annuleePar: facture && facture.annuleePar }}/> : null}
+            piece={{ id: `email_invoice_tx${tx}`, numero, emiseLe: (facture && facture.emiseLe) || (emiseIci && emiseIci.emiseLe) || '', envoi, annuleePar: facture && facture.annuleePar, centimes: facture && facture.ttc != null ? facture.ttc : null, conv: (facture && facture.conv) || null }}/> : null}
           {envois.length ? <section className="vrm-fp-section" data-fp-journal={envois.length}>
             <h3>Journal des envois</h3>
             <ul className="vrm-fp-journal">{[...envois].reverse().map((x, i) => <li key={i} data-fp-journal-etat={x.etat}><b>{jourParis(x.at)} à {heureParis(x.at)}</b><span>{x.etat === 'envoyee' ? 'envoyée' : x.etat === 'incertaine' ? 'incertaine' : 'pas envoyée'} · à <span className="vrm-sensible" data-stream-type="acheteur">{x.a}</span>{x.via === 'vrm' ? ' · par VRM' : ' · depuis ta boîte'}</span></li>)}</ul>
@@ -1281,6 +1285,7 @@ function telecharger(octets, nom, type) {
 const libelleMois = (m) => { try { const t = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
 export function ListeFacturesPro({ deps }) {
   const d = useFactures(deps);
+  const etatEnvoi = useEtatEnvoi(deps);   // (29 nov., lot factures-acheteur-2) « En attente : tes ventes Vinted ne sont plus relues… »
   const vues = useVuesLiens(deps);
   const coque = deps.useVentesCoque ? deps.useVentesCoque() : { ventes: undefined };
   const [occupe, setOccupe] = React.useState('');
@@ -1328,6 +1333,7 @@ export function ListeFacturesPro({ deps }) {
   };
   return (
     <section className="vrm-fp-section vrm-fp-registre" data-fp-liste={tout.length} data-fp-registre-periode={p} data-fp-registre-n={lignes.length}>
+      <AttenteVentesVinted etat={etatEnvoi}/>
       <div className="vrm-fp-tete-ligne">
         <h3>Registre des factures</h3>
         {tout.length ? <select className="vrm-fp-periode" aria-label="Période" value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
