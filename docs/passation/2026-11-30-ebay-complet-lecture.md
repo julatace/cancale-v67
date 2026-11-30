@@ -85,6 +85,7 @@ Offres, Ventes · eBay › À traiter. La réponse du cron ne porte que des nomb
   écriture chez eBay), F (vendeurs visités), G (favoris), H (câblage : cron, carte montée trois fois, `status`,
   synchro). **Mutations** (`page0`, `connexion`, `historique`, `carte`, `memo`) : 5/5 rouges. **Code d'avant**
   (`git archive origin/main`) : 13 rouges sur 14, dont A1 « 50 lues, vente du jour absente ».
+- `scripts/bancs/ebay-lecture.cjs` : **44/44** (390 tactile et 1512, clair et sombre ; captures regardées : la carte dans Ventes, Messages et la feuille « À régler » d'Aujourd'hui, la carte « muet », « Mes favoris eBay »). Premier passage : 4 rouges — « Réessayer » ne relisait pas un compte dont la capture était récente ⇒ il relit maintenant chaque compte sur SON toucher.
 - Audits : voir la PR (route eBay 548, relecture cron, offres-auto, identité, cohérence, fonctions-api 12,
   traduction 45, quoi-de-neuf, tests).
 
