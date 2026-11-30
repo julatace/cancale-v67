@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — « PUBLIER PARTOUT » DEPUIS LE DOSSIER : UNE FILE PAR SITE (28 nov., ext. 5.458.0 `aussifile`)
+//  AUDIT — « PUBLIER PARTOUT » DEPUIS « EN ATTENTE » : UNE FILE PAR SITE (28 nov. ; 30 nov., ext. 5.469.0 `aussifile`)
 //  Le VRAI background.js (scripts/_fond-vm.cjs) :
 //   1. une tâche Leboncoin mise en file SANS onglet Leboncoin : rien ne part, aucun onglet n'est ouvert, elle attend ;
 //   2. l'onglet s'ouvre (connecté) : elle part par le chemin de « Publier aussi » (`publierUnAussi`), « faite » sur
@@ -20,28 +20,28 @@ const BG = path.join(R, 'vinted-sync-extension/background.js');
 async function controles(src, bavard) {
   let ok = 0, ko = 0; const rouges = [];
   const dit = (c, m, d) => { if (c) { ok++; if (bavard) console.log('✅ ' + m); } else { ko++; rouges.push(m); if (bavard) console.log('❌ ' + m + (d ? `\n   ${String(d).slice(0, 300)}` : '')); } };
-  const FA = await import('file://' + path.join(R, 'src/aPublier/fileAussi.js'));
+  const FA = await import('file://' + path.join(R, 'src/enAttente/fileAussi.js'));
   const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
   const bg = fs.readFileSync(src, 'utf8');
   const lirB = (t) => { const i = t.indexOf('// <file-aussi-regle>'), j = t.indexOf('// </file-aussi-regle>'); return i >= 0 && j > i ? t.slice(i, j) : ''; };
-  const appT = fs.readFileSync(path.join(R, 'src/aPublier/fileAussi.js'), 'utf8');
+  const appT = fs.readFileSync(path.join(R, 'src/enAttente/fileAussi.js'), 'utf8');
   dit(lirB(appT) && lirB(appT) === lirB(bg), 'le bloc <file-aussi-regle> est le même dans l’app et dans background.js');
   dit(/lance\('aussifile', \(\) => aussiFileTick\('alarme'\)\)/.test(bg) && /vestiairecollective\\\.com\)\\\/\/i\.test\(u\)\) return; setTimeout\(\(\) => \{ aussiFileTick\('onglet'\)/.test(bg), 'déclencheurs : l’alarme commune ET un onglet Leboncoin / Vestiaire qui finit de charger');
   // La règle pure : jamais deux, preuves seulement.
-  const d1 = FA.faDemande({ site: 'leboncoin', brouillon: 'dabc12345', numero: '217' }, null, 1000, cleNum);
+  const d1 = FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12345', numero: '217' }, null, 1000, cleNum);
   const L1 = { jobs: { [d1.cle]: d1.job } };
-  dit(d1.ok && FA.faDemande({ site: 'leboncoin', brouillon: 'dabc12345', numero: '0217' }, L1, 2000, cleNum).code === 'deja', 'jamais deux tâches pour un site et un N° (« 0217 » = « 217 »)');
+  dit(d1.ok && FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12345', numero: '0217' }, L1, 2000, cleNum).code === 'deja', 'jamais deux tâches pour un site et un N° (« 0217 » = « 217 »)');
   dit(FA.faVendue({ numero: '217' }, { vendusVinted: new Set(['55']), fiches: { 55: { numero: '217' } } }, cleNum) === 'vinted' && FA.faVendue({ numero: '217' }, { vendusVinted: new Set(), fiches: { 55: { numero: '217' } } }, cleNum) === '', 'vendue : seulement sur PREUVE (une vente prouvée d’une annonce de ce N°)');
   dit(FA.faApres({ etat: 'en-cours' }, { etat: 'arrete', code: 'plafond' }, 1).etat === 'attente' && FA.faApres({ etat: 'en-cours' }, { etat: 'pas-su' }, 1).etat === 'pas-su' && FA.faApres({ etat: 'en-cours' }, { etat: 'publiee', id: '' }, 1).etat !== 'fait', 'passager ⇒ attend ; pas su ⇒ jamais relancée ; « faite » seulement avec l’identifiant du site');
 
   // ── Le vrai fond ──
   const UID = '111', LBC = 'abc-123-def';
-  const brouillon = { id: 'dabc12345', numero: '217', titre: 'Nike Air Force 1 blanche', description: 'Très belle paire, portée deux fois.', marque: 'Nike', taille: '42', etat: 'Très bon état', prix: 80, min: '60', minAt: '2026-11-28T10:00:00Z',
-    buyFromId: '8888888', dossier: { v: 1, creeAt: '2026-11-28T09:00:00Z', cle: 'ddabc12345', photos: [{ id: 'p1' }] }, depot: { photos: ['p1'], couverture: 'p1' } };
+  const brouillon = { id: 'eabc12345', numero: '217', titre: 'Nike Air Force 1 blanche', description: 'Très belle paire, portée deux fois.', marque: 'Nike', taille: '42', etat: 'Très bon état', prix: 80, min: '60', minAt: '2026-11-28T10:00:00Z',
+    buyFromId: '8888888', dossier: { v: 1, creeAt: '2026-11-28T09:00:00Z', cle: 'deabc12345', photos: [{ id: 'p1' }] }, depot: { photos: ['p1'], couverture: 'p1' } };
   const img = 'data:image/jpeg;base64,' + Buffer.from('photo-inventee').toString('base64');
-  const job = (site) => FA.faDemande({ site, brouillon: 'dabc12345', numero: '217', reponses: { categorie: 'chaussures/baskets/homme' } }, null, Date.now() - 3600e3, cleNum);
+  const job = (site) => FA.faDemande({ site, brouillon: 'eabc12345', numero: '217', reponses: { categorie: 'chaussures/baskets/homme' } }, null, Date.now() - 3600e3, cleNum);
   const jl = job('leboncoin'), jv = job('vestiaire');
-  const lignes = { main: { vrm_fiches_neuves: { dabc12345: brouillon }, vinted_annonce_numeros: {}, vinted_buyprice_by_num: {} },
+  const lignes = { main: { vrm_fiches_neuves: { eabc12345: brouillon }, vinted_annonce_numeros: {}, vinted_buyprice_by_num: {} },
     vrm_aussi_file: { v: 1, rev: 1, jobs: { [jl.cle]: jl.job } }, studio_photos_217: { numero: '217', photos: [{ id: 'p1', img }] }, lbc_formulaires: { formulaires: {} } };
   const onglets = [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }];
   const F = faireFond({ src, connecte: UID, lignes, onglets });
@@ -58,7 +58,7 @@ async function controles(src, bavard) {
   const r1 = await C.aussiFileTick('onglet');
   const e1 = etatDe(jl.cle);
   dit(appels.length === 1 && appels[0].site === 'leboncoin' && appels[0].num === '217', 'l’onglet ouvert : la tâche part par le chemin de « Publier aussi » (une fois)', JSON.stringify({ r1, appels: appels.length, e1 }));
-  dit(appels[0] && appels[0].envoi && appels[0].envoi.fiche && Number(appels[0].envoi.fiche.prix) === 80 && (appels[0].envoi.fiche.photos || [])[0] === img, '… avec la fiche du brouillon : son prix, SES photos du studio', JSON.stringify(appels[0] && appels[0].envoi && { prix: appels[0].envoi.fiche.prix, ph: (appels[0].envoi.fiche.photos || []).length }));
+  dit(appels[0] && appels[0].envoi && appels[0].envoi.fiche && Number(appels[0].envoi.fiche.prix) === 80 && (appels[0].envoi.fiche.photos || [])[0] === img, '… avec la fiche « En attente » : son prix, SES photos du studio', JSON.stringify(appels[0] && appels[0].envoi && { prix: appels[0].envoi.fiche.prix, ph: (appels[0].envoi.fiche.photos || []).length }));
   dit(appels[0] && appels[0].pendant === 'en-cours', 'la tâche est notée « en cours » AVANT le dépôt (un autre Chrome ne la relance pas)', JSON.stringify(appels[0] && appels[0].pendant));
   dit(e1 && e1.etat === 'fait' && e1.id === '2900000001', '« faite » sur l’identifiant rendu par le site, reliée par cette identité', JSON.stringify(e1));
   await C.aussiFileTick('onglet');
@@ -92,11 +92,19 @@ async function controles(src, bavard) {
   await F3.ctx.aussiFileTick('onglet');
   dit(l3().etat === 'pas-su' && ap3.length === 2, 'un clic sans réponse claire ⇒ « pas su », jamais relancée', JSON.stringify({ e: l3(), n: ap3.length }));
   // Un brouillon retiré : rien ne part.
-  const F4 = faireFond({ src, connecte: UID, lignes: JSON.parse(JSON.stringify({ ...lignes, main: { ...lignes.main, vrm_fiches_neuves: { dabc12345: { ...brouillon, retireeAt: '2026-11-28T11:00:00Z' } } } })), onglets: [{ id: 9, url: 'https://www.leboncoin.fr/', status: 'complete' }] });
+  const F4 = faireFond({ src, connecte: UID, lignes: JSON.parse(JSON.stringify({ ...lignes, vrm_aussi_file: { v: 1, rev: 1, jobs: { [jl.cle]: jl.job } }, main: { ...lignes.main, vrm_fiches_neuves: { eabc12345: { ...brouillon, retireeAt: '2026-11-28T11:00:00Z' } } } })), onglets: [{ id: 9, url: 'https://www.leboncoin.fr/', status: 'complete' }] });
   F4.ctx.relaisSessionOwner = async () => 'owner-banc';
   const ap4 = []; F4.ctx.compteUniqueOnglets = async () => ({ ok: true, compte: LBC }); F4.ctx.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() }); F4.ctx.publierUnAussi = async () => { ap4.push(1); return { etat: 'publiee', id: '1' }; };
   await F4.ctx.aussiFileTick('onglet');
-  dit(!ap4.length, 'un article retiré du dossier ne part jamais');
+  dit(!ap4.length, 'un article retiré d’« En attente » ne part jamais');
+  // (30 nov.) Une REPRISE d'un compte bloqué : ses photos d'ORIGINE (adresses), telles quelles — jamais celles du studio.
+  const orig = ['https://images1.vinted.net/t/origine-1.jpeg', 'https://images1.vinted.net/t/origine-2.jpeg'];
+  const F5 = faireFond({ src, connecte: UID, lignes: JSON.parse(JSON.stringify({ ...lignes, vrm_aussi_file: { v: 1, rev: 1, jobs: { [jl.cle]: jl.job } }, main: { ...lignes.main, vrm_fiches_neuves: { eabc12345: { ...brouillon, photosOrigine: orig, reprise: { uid: '9', itemId: '123456', at: '2026-11-29T10:00:00Z' } } } } })), onglets: [{ id: 9, url: 'https://www.leboncoin.fr/', status: 'complete' }] });
+  F5.ctx.relaisSessionOwner = async () => 'owner-banc';
+  const ap5 = []; F5.ctx.compteUniqueOnglets = async () => ({ ok: true, compte: LBC }); F5.ctx.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() }); F5.ctx.publierUnAussi = async (jobId, uid, art, site) => { ap5.push(art.sites[site].envoi); return { etat: 'publiee', id: '2900000002' }; };
+  await F5.ctx.aussiFileTick('onglet');
+  const ph5 = ap5[0] && ap5[0].fiche ? ap5[0].fiche.photos || [] : [];
+  dit(ap5.length === 1 && ph5.length === 2 && ph5[0] === orig[0] && ph5[1] === orig[1], 'une reprise part avec SES photos d’origine, dans l’ordre, telles quelles', JSON.stringify({ ph5, e: (F5.lignes.vrm_aussi_file.data || F5.lignes.vrm_aussi_file).jobs[jl.cle] }).slice(0, 700));
   return { ok, ko, rouges };
 }
 
@@ -106,6 +114,8 @@ const MUTATIONS = [
   ["if (pr.echec) return { saute: 'preuve' };", "", 'preuves ignorées'],
   ["if (!v) continue;\n    const ok = await faEcrire", "if (true) continue;\n    const ok = await faEcrire", 'vente ailleurs ignorée'],
   ["if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su'", "if (e.etat === 'pas-su') return Object.assign(j, { etat: 'attente'", 'pas su relancé'],
+  ["if (!fiche || fiche.retireeAt || cleNum", "if (!fiche || cleNum", 'article retiré publié quand même'],
+  ["const entree = faEntree(fiche, origine.length ? origine : (ph.erreur ? [] : ph.photos));", "const entree = faEntree(fiche, ph.erreur ? [] : ph.photos);", 'reprise sans ses photos d’origine'],
 ];
 
 (async () => {

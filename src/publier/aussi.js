@@ -81,9 +81,9 @@ export function prixAussi(prix, pct, plancher) {
 export function sourceAussi(entree) {
   const e = obj(entree) || {};
   const id = str(e.id);
-  // (28 nov., ext. 5.458.0 `aussifile`) Un BROUILLON du dossier « À publier » (src/aPublier/fileAussi.js) : son identité est
+  // (28 nov., ext. 5.458.0 `aussifile`) Un article « En attente » (`vrm_fiches_neuves`) (src/enAttente/fileAussi.js) : son identité est
   // le brouillon (`brouillon`) et son N° — pas d'annonce Vinted ; ses photos sont celles du studio (data:image, rangées par VRM).
-  const brouillon = /^d[a-z0-9]{4,40}$/i.test(str(e.brouillon)) ? str(e.brouillon) : '';
+  const brouillon = /^[a-z][a-z0-9]{4,40}$/i.test(str(e.brouillon)) ? str(e.brouillon) : '';
   if (!brouillon && !/^\d{4,15}$/.test(id)) return { ok: false, code: 'annonce' };
   const numero = cleNumero(e.numero);
   if (!NUM_OK.test(numero)) return { ok: false, code: 'sans-numero' };

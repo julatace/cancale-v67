@@ -1,9 +1,12 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « PUBLIER PARTOUT » DEPUIS LE DOSSIER : UNE FILE PAR SITE (28 nov. 2026, ext. 5.458.0 — `aussifile`)
+//  « PUBLIER PARTOUT » DEPUIS « EN ATTENTE » : UNE FILE PAR SITE (28 nov. 2026 ; branché sur « En attente » le 30 nov.,
+//  ext. 5.469.0 — `aussifile`)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien : « Publier partout depuis le dossier À publier » ; « imagine que les onglets Vinted et Vestiaire ne sont pas
 // allumés en même temps ».
-// Un article du dossier (brouillon numéroté) part AUSSI sur Leboncoin et Vestiaire, avec le même achat, le même prix mini
+// (30 nov.) Le dossier « À publier » du 28 nov. est REMPLACÉ par « En attente » (src/enAttente/, 29 nov.) : l'article est une
+// fiche `vrm_fiches_neuves` (`origine: 'en-attente'`, N° réservé à sa création) — c'est elle que la file publie.
+// Un article en attente (numéroté) part AUSSI sur Leboncoin et Vestiaire, avec le même achat, le même prix mini
 // et le même N°, par le chemin de « Publier aussi sur… » (5.424 : feuille avant / après, rien ne part s'il reste un champ
 // « à choisir », formulaire rempli par la page du site, RELU avant « Publier »).
 //   · SON toucher « Mettre en file » écrit UNE tâche par site dans la ligne dédiée `vrm_aussi_file` (jamais `main`) ;
@@ -43,7 +46,7 @@ function faLigne(v) {
 function faDemande(d, actuelle, maintenant, cleNumF) {
   const x = d && typeof d === 'object' ? d : {};
   if (!FA_SITES.includes(x.site)) return { ok: false, code: 'site' };
-  if (!/^d[a-z0-9]{4,40}$/i.test(String(x.brouillon || ''))) return { ok: false, code: 'brouillon' };
+  if (!/^[a-z][a-z0-9]{4,40}$/i.test(String(x.brouillon || ''))) return { ok: false, code: 'brouillon' };
   const n = cleNumF(x.numero);
   if (!/^[A-Z]{0,3}\d{1,7}$/.test(n)) return { ok: false, code: 'numero' };
   const L = faLigne(actuelle);
