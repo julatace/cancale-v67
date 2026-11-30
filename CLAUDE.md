@@ -487,6 +487,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Moteur sans recalcul inutile (S2b)** : pose ou calcul au même contenu ⇒ même identité (`src/poseEgale.js`) ; recalculs de Comptabilite −50 à −65 %. `2026-11-30-structure-s2b.md`. Geste : aucun.
 - **30 nov. · Ouverture robuste** : pilule et aide d'installation ratées ⇒ cachées seules (plus l'app entière) ; « nouvelle version » seulement si le serveur en sert une autre, sinon « Cet écran ne s'est pas chargé » + Recharger ; banc WebKit réparé (il relançait la page). `2026-11-30-robustesse-ouverture.md`. Geste : aucun.
 - **30 nov. · Magasin local (S1a/S1b/S3)** : une ligne, une lecture (`src/magasin/`) ; copie de l'appareil « relu il y a… » (décision de Julien). `2026-11-30-magasin-local.md`. Geste : aucun.
 - **30 nov. · Un ordinateur, tous les comptes, ext. 5.468.0** (`verroupartage`) : les profils Chrome d'un même VRM se relaient (un compte agit seul à la fois, par site). `2026-11-30-ordi-tous-comptes.md`. Geste : installer 5.468.0 dans CHAQUE profil.

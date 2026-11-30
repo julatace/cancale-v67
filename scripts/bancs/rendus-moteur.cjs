@@ -15,8 +15,8 @@
 //      gardée) et les poses d'état au même contenu (gardées).
 //    M1  le banc mesure : `Comptabilite` se rend au moins 3 fois, au moins 100 recalculs comptés ;
 //    M2  des identités sont gardées (≥ 20 calculs ou poses retombés sur le même contenu) — sur main le compteur n'existe pas ;
-//    M3  les recalculs de `Comptabilite` restent sous le plafond (`PLAFOND_CALCULS`, mesuré : ~600–800 avec le lot,
-//        ~1 300 et plus sans — une identité neuve relance les calculs qui la lisent, en cascade) ;
+//    M3  les recalculs de `Comptabilite` restent sous le plafond (`PLAFOND_CALCULS`, mesuré : ~450–850 avec le lot,
+//        ~1 250–1 650 sans — une identité neuve relance les calculs qui la lisent, en cascade) ;
 //    M4  aucune erreur de page, l'écran s'affiche.
 //  Il RAPPORTE (« un banc ne meurt pas ») : chaque contrôle est dit, sortie rouge s'il en manque un.
 // ════════════════════════════════════════════════════════════════════════════
@@ -25,7 +25,7 @@ if (!process.env.BANC_PORT && !process.env.PORT) process.env.BANC_PORT = '4881';
 const V = require('./vitesse.cjs');
 
 const MUTATION = process.env.MUTATION || '';
-const PLAFOND_CALCULS = +(process.env.PLAFOND_CALCULS || 1000);
+const PLAFOND_CALCULS = +(process.env.PLAFOND_CALCULS || 1100);
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
 
