@@ -1549,6 +1549,9 @@
       //    (La conversation de l'offre ne sort que sur demande, `offreetat`, jamais d'elle-même : l'acheteur reste ici.)
       for (const f of miennes) {
         if (f.dernier && f.dernier.par === 'vendeur' && (f.dernier.action === 'accept' || f.dernier.action === 'decline')) post({ kind: 'vcoffregestevu', nego: f.id, action: f.dernier.action, at: f.dernier.at });
+        // 5.471 (`vccontreoffre`) : TA contre-offre (une offre du vendeur APRÈS une offre de l'acheteur), avec SON prix lu.
+        else if (f.dernier && f.dernier.par === 'vendeur' && f.dernier.action === 'offer' && Number.isInteger(f.dernier.cents)
+          && f.evenements.slice(0, -1).some((e) => e.action === 'offer' && e.par === 'acheteur')) post({ kind: 'vcoffregestevu', nego: f.id, action: 'offer', cents: f.dernier.cents, at: f.dernier.at });
       }
       if (!miennes.length && !liste) return;
       post({ kind: 'vcoffres', offres: miennes.map(ficheSortie), liste, page: pageIci(), moi: moiId });

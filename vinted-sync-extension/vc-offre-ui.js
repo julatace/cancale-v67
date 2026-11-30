@@ -11,6 +11,10 @@
 //      que la page n'envoie la réponse), soit du bandeau de vrm-appris.js (« Touche le bouton … », puis « Oui ») ;
 //   3. VÉRIFIE À L'ÉCRAN : la page a reçu de Vestiaire CETTE offre avec TON geste en dernier (`vcoffregestevu`, après le
 //      clic), elle n'est plus « à toi », ET le bouton touché n'est plus affiché. Sinon jamais « fait » (« Pas sûr »).
+// 5.471 (`vccontreoffre`) : la CONTRE-OFFRE aussi (plus jamais une requête rejouée) — SON prix tapé dans le champ APPRIS de sa
+// contre-offre faite à la main (le bouton qui ouvre, le champ, le bouton qui envoie, la confirmation s'il y en a une), relu
+// avant l'envoi ; preuve : la page a reçu de Vestiaire CETTE offre avec TA contre-offre À CE PRIX après l'envoi, elle n'est
+// plus « à toi », le bouton d'envoi n'est plus affiché. Jamais appris au bandeau (un champ à taper ne se désigne pas d'un clic).
 // Clics de l'extension `isTrusted:false` ASSUMÉS (décision du 20 nov.), aucun maquillage. Vérification anti-robot visible ⇒
 // arrêt, rien n'est touché. Aucune requête n'est faite ici : c'est la page qui parle à Vestiaire, comme sous son doigt.
 // L'ordre ne vient QUE du fond de l'extension, pour le cadre principal. Rien n'est envoyé en base d'ici.
@@ -27,7 +31,7 @@
 
   // ── Ce que la page (vc-inject.js, monde MAIN) dit ──
   const attentesEtat = new Map();   // jeton → résoudre
-  const gestesVus = [];             // { nego, action, t } — TON geste de vendeur lu dans une réponse de Vestiaire
+  const gestesVus = [];             // { nego, action, cents, t } — TON geste de vendeur lu dans une réponse de Vestiaire
   let ordreEnCours = false;
   try {
     window.addEventListener('message', (event) => {
@@ -35,9 +39,11 @@
       if (event.source !== window || !d || d.__tag !== 'CANCALE_VC') return;
       if (d.kind === 'vcoffregestevu') {
         const nego = String(d.nego || ''), action = String(d.action || '');
-        if (!ID_NEGO.test(nego) || !/^(accept|decline)$/.test(action)) return;
-        gestesVus.push({ nego, action, t: Date.now() }); if (gestesVus.length > 30) gestesVus.shift();
-        if (!ordreEnCours) apprendreDeSonGeste(nego, action).catch(() => {});
+        if (!ID_NEGO.test(nego) || !/^(accept|decline|offer)$/.test(action)) return;
+        const cents = Number.isInteger(d.cents) ? d.cents : null;
+        if (action === 'offer' && cents == null) return;   // 5.471 : une contre-offre sans prix lu ne prouve rien
+        gestesVus.push({ nego, action, cents, t: Date.now() }); if (gestesVus.length > 30) gestesVus.shift();
+        if (!ordreEnCours) (action === 'offer' ? apprendreSaContre(nego, cents) : apprendreDeSonGeste(nego, action)).catch(() => {});
         return;
       }
       if (d.kind === 'vcoffreetat' && typeof d.jeton === 'string') {
@@ -103,6 +109,38 @@
       clics.push({ sig, t: Date.now() }); if (clics.length > 6) clics.shift();
     }, true);
   } catch (_) {}
+  const saisies = [];   // { el, sig, t, valeur } — 5.471 : ses frappes VRAIES dans un champ (la contre-offre)
+  try {
+    document.addEventListener('input', (e) => {
+      if (!e.isTrusted || ordreEnCours) return;
+      const A = appris(); if (!A) return;
+      const el = e.target;
+      if (!el || !/^(INPUT|TEXTAREA)$/.test(String(el.tagName || ''))) return;
+      let sig = null; try { sig = A.signature(el); } catch (_) { sig = null; }
+      if (!sig) return;
+      const der = saisies[saisies.length - 1];
+      if (der && der.el === el) { der.t = Date.now(); der.valeur = String(el.value || ''); return; }
+      saisies.push({ el, sig, t: Date.now(), valeur: String(el.value || '') }); if (saisies.length > 4) saisies.shift();
+    }, true);
+  } catch (_) {}
+  const centsTexte = (t) => { const x = String(t == null ? '' : t).replace(/[\s\u00a0€]/g, '').replace(',', '.'); return /^\d{1,6}(\.\d{1,2})?$/.test(x) ? Math.round(Number(x) * 100) : null; };
+  // SA contre-offre à la main : le champ où il a tapé CE prix (≤ 30 s), le clic qui l'a ouvert (avant), le clic qui l'a envoyée
+  // (après), la confirmation de Vestiaire (un 2e clic, dans une fenêtre). Sans champ ni envoi lisibles : rien n'est appris.
+  async function apprendreSaContre(nego, cents) {
+    const t = Date.now();
+    const s0 = saisies.filter((x) => t - x.t <= 30000 && centsTexte(x.valeur) === cents).pop();
+    if (!s0) return;
+    const avant = clics.filter((c) => c.t <= s0.t && t - c.t <= 30000).pop() || null;
+    const apres = clics.filter((c) => c.t > s0.t && t - c.t <= 30000);
+    if (!apres.length) return;
+    const envoyer = apres[0].sig;
+    const confirmation = apres.length > 1 && apres[1].sig.dialogue === true && envoyer.dialogue !== true ? apres[1].sig : null;
+    const et = await etatOffre(nego);
+    const adresse = modeleAdresse(location.href, { conv: et && et.conv, nego, produit: et && et.produit });
+    clics.length = 0; saisies.length = 0;
+    if (!vivant()) return;
+    try { chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcOffreUiAppris', geste: 'contre', bouton: avant ? avant.sig : null, champ: s0.sig, envoyer, confirmation, adresse }, () => { void chrome.runtime.lastError; }); } catch (_) {}
+  }
   async function apprendreDeSonGeste(nego, action) {
     const t = Date.now();
     const recents = clics.filter((c) => t - c.t <= 20000).slice(-2);
@@ -126,11 +164,11 @@
     for (;;) { const t = visibleSig(sig); if (t.el || t.ambigu) return t; if (Date.now() > fin) return t; await attendre(250); }
   }
   // La page a-t-elle reçu de Vestiaire CETTE offre avec CE geste APRÈS le clic ?
-  const gesteVuDepuis = (nego, action, t0) => gestesVus.some((g) => g.nego === nego && g.action === action && g.t >= t0);
-  async function preuve(nego, action, bouton, t0, ms) {
+  const gesteVuDepuis = (nego, action, t0, cents) => gestesVus.some((g) => g.nego === nego && g.action === action && g.t >= t0 && (cents == null || g.cents === cents));
+  async function preuve(nego, action, bouton, t0, ms, cents) {
     const fin = Date.now() + ms;
     for (;;) {
-      if (gesteVuDepuis(nego, action, t0)) {
+      if (gesteVuDepuis(nego, action, t0, cents)) {
         // Le geste est lu ; l'écran doit le montrer : plus « à toi », le bouton touché parti.
         for (let i = 0; i < 12; i++) {
           const et = await etatOffre(nego);
@@ -144,9 +182,57 @@
       await attendre(300);
     }
   }
+  // Taper SON prix dans le champ appris (le setter natif, puis input / change : ce que la page écoute), puis le RELIRE.
+  function poserValeur(el, texte) {
+    try { el.focus(); } catch (_) {}
+    try { const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, texte); } catch (_) { try { el.value = texte; } catch (_) {} }
+    try { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
+  }
+  async function contrer(msg, nego, et) {
+    const cents = msg.prixCents;
+    if (et.offreCents != null && cents <= et.offreCents) return { ok: true, statut: 0, erreur: 'invalide' };
+    if (!msg.champ || !msg.envoyer) return { ok: true, statut: 0, erreur: 'pas-appris' };
+    // L'ouverture (si sa contre-offre à la main en avait une), puis le champ : UN seul, visible.
+    if (msg.bouton) {
+      const b = await attendreElement(msg.bouton, 8000);
+      if (!b.el) return { ok: true, statut: 0, erreur: b.ambigu ? 'bouton-ambigu' : 'bouton-introuvable' };
+      if (verificationVisible()) return { ok: true, statut: 0, erreur: 'verification', defi: true };
+      await attendre(hasard(500, 1400));
+      try { b.el.scrollIntoView({ block: 'center' }); } catch (_) {}
+      b.el.click();
+    }
+    const c = await attendreElement(msg.champ, 8000);
+    if (!c.el) return { ok: true, statut: 0, erreur: c.ambigu ? 'champ-ambigu' : 'champ-introuvable' };
+    const texte = cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : String(cents / 100);
+    await attendre(hasard(300, 900));
+    poserValeur(c.el, texte);
+    await attendre(hasard(300, 800));
+    if (centsTexte(c.el.value) !== cents) return { ok: true, statut: 0, erreur: 'saisie-differente' };
+    // Juste avant l'envoi : CETTE offre est encore à toi, au même prix (rien n'a bougé pendant la saisie).
+    const et2 = await etatOffre(nego);
+    if (!et2 || !et2.vue || !et2.aToi) return { ok: true, statut: 0, erreur: 'plus-a-toi' };
+    if (Number.isInteger(msg.offreCents) && et2.offreCents !== msg.offreCents) return { ok: true, statut: 0, erreur: 'offre-changee', offreCents: et2.offreCents };
+    const e = await attendreElement(msg.envoyer, 6000);
+    if (!e.el) return { ok: true, statut: 0, erreur: e.ambigu ? 'bouton-ambigu' : 'bouton-introuvable' };
+    if (verificationVisible()) return { ok: true, statut: 0, erreur: 'verification', defi: true };
+    await attendre(hasard(400, 1200));
+    try { e.el.scrollIntoView({ block: 'center' }); } catch (_) {}
+    const t0 = Date.now();
+    e.el.click();
+    if (msg.confirmation) {
+      const k = await attendreElement(msg.confirmation, 6000);
+      if (k.ambigu) return { ok: true, statut: 0, parti: true, erreur: 'confirmation-ambigue' };
+      if (k.el && !gesteVuDepuis(nego, 'offer', t0, cents)) { await attendre(hasard(400, 1000)); k.el.click(); }
+    }
+    const p = await preuve(nego, 'offer', msg.envoyer, t0, msg.confirmation ? 15000 : 8000, cents);
+    if (p.vu) return { ok: true, statut: 200, confirme: true, parti: true };
+    if (verificationVisible()) return { ok: true, statut: 0, parti: true, erreur: 'verification', defi: true };
+    return { ok: true, statut: 0, parti: true, confirme: false, erreur: 'pas-vu' };
+  }
   async function executer(msg) {
     const nego = String(msg.nego || ''), geste = String(msg.geste || '');
-    if (!ID_NEGO.test(nego) || !/^(accepter|refuser)$/.test(geste)) return { ok: true, statut: 0, erreur: 'invalide' };
+    if (!ID_NEGO.test(nego) || !/^(accepter|refuser|contre)$/.test(geste)) return { ok: true, statut: 0, erreur: 'invalide' };
+    if (geste === 'contre' && !(Number.isInteger(msg.prixCents) && msg.prixCents >= 100 && msg.prixCents < 10000000)) return { ok: true, statut: 0, erreur: 'invalide' };
     if (!/(^|\.)vestiairecollective\.com$/i.test(location.hostname)) return { ok: true, statut: 0, erreur: 'pas-vestiaire' };
     if (!appris()) return { ok: true, statut: 0, erreur: 'script' };
     if (ordreEnCours) return { ok: true, statut: 0, erreur: 'en-cours' };
@@ -167,6 +253,7 @@
       const href = String(location.href);
       if (!((et.conv && href.includes(et.conv)) || href.includes(nego))) return { ok: true, statut: 0, erreur: 'pas-ouverte' };
       if (msg.verifier === true) return { ok: true, statut: 0, erreur: '', pret: true };
+      if (geste === 'contre') return await contrer(msg, nego, et);   // 5.471 : la contre-offre, par SON champ appris
       // 2. Le bouton APPRIS, unique et visible (sinon rien n'est touché).
       if (!msg.bouton) return { ok: true, statut: 0, erreur: 'pas-appris' };
       const b = await attendreElement(msg.bouton, 8000);
@@ -224,5 +311,5 @@
       return true;
     });
   } catch (_) {}
-  try { window.__vrmVcOffreUiTest = { executer, confirmer, modeleAdresse, apprendreDeSonGeste, gestesVus, clics }; } catch (_) {}
+  try { window.__vrmVcOffreUiTest = { executer, confirmer, modeleAdresse, apprendreDeSonGeste, apprendreSaContre, gestesVus, clics, saisies }; } catch (_) {}
 })();
