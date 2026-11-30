@@ -45,7 +45,7 @@ a WebKit (`iphone-webkit.yml`).
 - `src/App.jsx` `PhotosBloquees` : le bandeau ne se montre que s'il était décidé à l'arrivée sur l'écran ; décidé après,
   il attend le prochain passage sur Aujourd'hui.
 - `src/App.jsx` `ESSENTIELS_ECRAN` : Ventes attend `bordereaux`, Achats attend `suivis` (signalé par Comptabilite,
-  `tracking` lu ou sa lecture ratée).
+  `tracking` lu ou sa lecture ratée). ⚠️ Remplacé au lot 2 par une LECTURE (voir 4 bis).
 
 ## 3. Mesures (même banc, même machine)
 
@@ -80,6 +80,15 @@ Pas de toucher légitime avalé mesuré.
   `touchscreen.tap` sur chaque bouton d'un écran posé ; W1 aucun toucher arrêté. Chromium ici : 28 touchers, 28 clics,
   0 arrêté (le clic d'un doigt : `pointerType` touch, `pointerId` 2, `detail` 1) ; mutation (`clicPermis` qui refuse
   tout) : 27 fautes.
+
+- **Carte qui défile de côté dans la copie** (planche Achats) : la carte d'un colis est un rang posé au milieu de ses
+  gestes (`scrollLeft`) ; le HTML copié ne garde pas cette position, la copie montrait la carte coupée et ses gestes à
+  découvert pendant ~10 s. La position est notée à la capture (`data-defile-x`) et remise par la copie
+  (`remettreDefilements`, src/CopieEcran.jsx). Les copies déjà rangées se refont à la prochaine capture.
+- **Bordereaux de Ventes, suivis d'Achats : LECTURE au lieu de données essentielles** (corrige le lot 1, en production
+  depuis 85d5fa4f6) : une donnée essentielle retient une copie jusqu'à `PLAFOND_INSTANTANE_MS` = 20 s — une copie INERTE,
+  où aucun toucher ne répond (mesuré : Achats encore en copie à 13 s). `useLectureEcran` (borné par
+  `PLAFOND_PEINT_COPIE_MS`, 6 s après les données) garde la même immobilité.
 
 ## 4 ter. Mesure finale (lots 1 + 2, banc final, même machine, passes l'une après l'autre)
 
