@@ -1320,7 +1320,7 @@ export function FacturesAEnvoyer({ deps }) {
               valeur={centimes != null ? euros(centimes) : null} valeurForte
               plaque={num ? <Plaque numero={num}/> : null}
               pastilleSous={<><Pastille ton={puce === 'pret' ? 'accent' : 'neutre'}>{tr('fa.puce.' + puce)}</Pastille><span className="vrm-fa-pro" data-fa-pro="">{tr('fa.pro')}</span></>}
-              sousLignes={2} sousTitre={<span className="vrm-sensible" data-stream-type="acheteur">{sous}</span>}
+              note={<span className="vrm-sensible" data-stream-type="acheteur">{sous}</span>}
               fin={action ? (action.cle === 'avoir'
                 ? <BoutonBase variante="secondaire" taille="petit" data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>{action.t}</BoutonBase>
                 : <BoutonBase variante="secondaire" taille="petit" data-fa-ligne-geste={action.cle} onClick={() => ouvrirLigne(it)}>{action.t}</BoutonBase>) : null}
