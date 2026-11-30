@@ -403,6 +403,14 @@ function formesDuSource(F) {
     await c2.lire(`id=eq.${id}&select=capturedAt:data->>capturedAt`);
     ok(b2.requetes.length === 1 && b2.requetes[0].url.endsWith('select=capturedAt:data->>capturedAt') && c2.s.stats.servies === 0, 'une lecture de scalaires seuls, groupe pas frais ⇒ part telle quelle (jamais la lecture large, plus lourde)');
     ok(P.analyser('app_data?id=eq.ebay_orders&select=lecture:data->pagination->lues', familles) === null, 'chemin imbriqué ⇒ pas servi');
+    // … mais elle ATTEND une lecture large déjà en vol (aucun octet de plus).
+    const b3 = fausseBase(lignesBanc()); const c3 = creer(b3);
+    let lacher3; b3.lent = () => new Promise((r) => { lacher3 = r; });
+    const pl = c3.lire(`id=eq.${id}&select=orders:data->orders`);
+    await new Promise((r) => setTimeout(r, 0));
+    const ps = c3.lire(`id=eq.${id}&select=capturedAt:data->>capturedAt`);
+    lacher3(); await pl; const rs3 = await corps(await ps);
+    ok(b3.requetes.length === 1 && egal(rs3, [{ capturedAt: '2026-11-30T06:00:00.000Z' }]), `scalaires pendant une lecture large en vol : attendue, servie (${b3.requetes.length} requête)`);
   }
 
   fini = true;

@@ -145,8 +145,10 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     };
     const fraisDe = (g) => { const e = etatDe(g); return !!(e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre); };
     if (dem.groupes.every(fraisDe)) { const rep = servir(); if (rep) return Promise.resolve(rep); stats.passees++; return suivant(input, init); }
-    // Une lecture de scalaires seuls ne déclenche jamais une lecture large (plus lourde qu'elle).
-    if (dem.scalaires) { stats.passees++; return suivant(input, init); }
+    // Une lecture de scalaires seuls ne DÉCLENCHE jamais une lecture large (plus lourde qu'elle) ; elle attend celle qui
+    // est déjà EN VOL (mesuré : partie 1 s après, elle arrivait pendant que la réponse large attendait son tour sur le fil).
+    const enVol = (g) => { const e = etatDe(g); return !!(e.vol && e.vol.gen === e.gen); };
+    if (dem.scalaires && !dem.groupes.every((g) => fraisDe(g) || enVol(g))) { stats.passees++; return suivant(input, init); }
     const vols = dem.groupes.map((g) => { const e = etatDe(g); return fraisDe(g) ? Promise.resolve({ ok: true }) : (e.vol && e.vol.gen === e.gen ? e.vol.p : lireLarge(g, h)); });
     return Promise.all(vols).then((xs) => {
       const rate = xs.find((x) => !x.ok);
