@@ -820,13 +820,17 @@ function lireStatutEbayCarte(force) {
   }
   return _statutEbayCarte.p;
 }
-// « Réessayer » : le recul de la relecture eBay est levé, puis eBay est relu tout de suite (comptes vieux de 10 min).
+// « Réessayer » (SON toucher) : le recul de la relecture eBay est levé, puis CHAQUE compte est relu tout de suite,
+// quelle que soit la date de la dernière capture (la carte dit qu'eBay ne répond plus : on ne se fie pas à l'âge).
 async function reessayerLectureEbay() {
   ecrireLocalJson('vrm_ebay_recul', {});
   _capEbay.clear();
-  ecrireLocalJson('vrm_ebay_relecture_vol', { at: 0 });
-  await relireEbaySiVieux();
+  const comptes = await lireComptesEbay(true);
+  for (const c of Array.isArray(comptes) ? comptes : []) {
+    try { await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'relire', ...corpsCompteEbay(c.ref) }) }); } catch (_) { /* l'état relu le dira */ }
+  }
   _statutEbayCarte = null;
+  try { window.dispatchEvent(new Event('vrm:ebay-maj')); } catch (_) {}
 }
 const carteConnexionEbayVisible = (comptesEbay) => Array.isArray(comptesEbay) && comptesEbay.length > 0;
 // Ma journée : les versements eBay rangés (`ebay_versements{suffixe}`, la seule liste `versements`), tous comptes.

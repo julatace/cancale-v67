@@ -443,7 +443,7 @@ export function EbayFavoris({compte='principal',headers,theme:C}){
  useEffect(()=>{charger();},[compte]);
  const l=f && Array.isArray(f.l)?f.l:null;
  return <section data-ebay-favoris={f===undefined?'en-cours':l===null?'pas-su':l.length} style={{marginTop:16}}>
-  <div style={{display:'flex',alignItems:'center',gap:8,margin:'0 0 6px'}}><h3 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:15,color:C.text}}>{trEbt('ebf.titre')}{l && l.length?` · ${f.total!=null && f.total>l.length?trEbt('ebf.surN',{n:l.length,total:f.total}):l.length}`:''}</h3><button type="button" onClick={charger} disabled={busy} style={{...styleUI(C).button,marginLeft:'auto'}} aria-label={trEbt('ebf.voir')}>↻</button></div>
+  <div style={{display:'flex',alignItems:'center',gap:8,margin:'0 0 6px'}}><h3 data-ebay-favoris-titre="" style={{margin:0,fontSize:15,fontWeight:600,color:C.text}}>{trEbt('ebf.titre')}{l && l.length?` · ${f.total!=null && f.total>l.length?trEbt('ebf.surN',{n:l.length,total:f.total}):l.length}`:''}</h3><button type="button" onClick={charger} disabled={busy} style={{...styleUI(C).button,marginLeft:'auto'}} aria-label={trEbt('ebf.voir')}>↻</button></div>
   <p style={{fontSize:12,color:C.muted,margin:'0 0 8px'}}>{trEbt('ebf.aide')}</p>
   {f===null && <p style={{fontSize:12,color:C.muted}} data-pas-su="favoris">{trEbt('ebf.illisible')}</p>}
   {l && !l.length && <p style={{fontSize:12,color:C.muted}}>{trEbt('ebf.vide')}</p>}
@@ -455,11 +455,12 @@ export function EbayFavoris({compte='principal',headers,theme:C}){
      <div className="vrm-buy-title" style={{color:C.text}} title={a.titre || ''}>{a.titre || a.itemId}</div>
      <div className="vrm-buy-meta" style={{color:C.muted}}>
       {Number.isFinite(fin) && <span style={{whiteSpace:'nowrap'}}>{trEbt('ebf.fin',{quand:new Date(fin).toLocaleDateString(undefined,{day:'numeric',month:'short'})})}</span>}
-      {a.enchere && <span>· {trEbt('ebf.enchere')}</span>}
-      {a.vendeur && <span>· {a.vendeur}</span>}
+      {a.enchere && <span>{trEbt('ebf.enchere')}</span>}
+      {a.vendeur && <span>{a.vendeur}</span>}
      </div>
     </div>
     <div className="vrm-buy-price" style={{color:C.text}}>{a.prix!=null?euros({value:Number(a.prix).toFixed(2),currency:a.devise || 'EUR'}):'—'}</div>
+    <div className="vrm-buy-act" aria-hidden="true" style={{color:C.muted,fontSize:13,fontWeight:600}}>↗</div>
    </a>;})}</div>}
  </section>;
 }

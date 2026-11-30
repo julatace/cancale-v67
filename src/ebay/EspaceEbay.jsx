@@ -393,7 +393,7 @@ export function CarteConnexionEbay({ lire, onReconnecter, onReessayer, maintenan
       <div className="ebt-carte ebt-large" data-ebay-connexion={carte.cle} data-ebay-connexion-n={carte.comptes.length}>
         <Rangee nom={enCours ? tr('ebc.enCours') : tr(reco ? 'ebc.reconnecter.titre' : 'ebc.muet.titre')}
           detail={reco ? tr('ebc.reconnecter.detail', { comptes: noms }) : okA ? tr('ebc.muet.detail', { comptes: noms, quand: dateTr(okA, { weekday: 'long', day: 'numeric', month: 'long' }) + ' ' + heureTr(okA) }) : tr('ebc.muet.jamais', { comptes: noms })}
-          onClick={reco ? onReconnecter : reessayer} attrs={{ 'data-ebay-connexion-geste': reco ? 'reconnecter' : 'reessayer', 'aria-busy': enCours ? 'true' : undefined }}/>
+          libre onClick={reco ? onReconnecter : reessayer} attrs={{ 'data-ebay-connexion-geste': reco ? 'reconnecter' : 'reessayer', 'aria-busy': enCours ? 'true' : undefined }}/>
         <div style={{ padding: '0 16px 10px' }}><Pourquoi attrs={{ 'data-ebay-connexion-pourquoi': '' }}>{tr('ebc.pourquoi')}</Pourquoi></div>
       </div>
     </div>
