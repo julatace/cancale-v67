@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., lot emails-design) docs/passation/2026-11-30-emails-design.md : E-mails et « Depuis ta dernière visite » refaits.
+  { id: 'emails-design', date: '2026-11-30', titre: 'E-mails plus nets, logos des sites', phrase: 'Comptes à relier sur une ligne, nouveautés plus sobres.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (29 nov., lot factures-acheteur-2) docs/passation/2026-11-29-factures-acheteur.md « Suite ».
   { id: 'factures-acheteur-2', date: '2026-11-29', titre: 'Ton texte de facture, et eBay', phrase: 'Message réglable en 5 langues, lien par message eBay.', tab: 'compta', pour: 'pro', mode: 'tous' },
   // (29 nov., ext. 5.465.0) docs/passation/2026-11-29-favoris-visuel.md : une action par favori, l'offre en %, envoyés aujourd'hui, qui reçoit quoi.

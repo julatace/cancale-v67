@@ -78,4 +78,5 @@ export default {
   "np.confirmer.desc": "VRM risponderà alle offerte sotto il tuo prezzo minimo con una controfferta, gradino per gradino, mai sotto la soglia, con gli stessi limiti dell’accettazione automatica.",
   "np.confirmer.ok": "Sì, negozia da solo",
   "np.confirmer.annuler": "Annulla",
+  "capte.arrivee.entete": {"one": "{n} novità", "other": "{n} novità"},
 };

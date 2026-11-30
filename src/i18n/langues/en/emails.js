@@ -153,4 +153,11 @@ export default {
   "emails.recuAchatVinted": "Vinted purchase receipt",
   "emails.compteNonIdentifie": "Account not identified in the email",
   "emails.afficherRecusSuivants": "Show the next receipts ({x})",
+  "emails.arelier.ligne": {"one": "{n} account to link", "other": "{n} accounts to link"},
+  "emails.arelier.sous": "Their emails don’t reach VRM",
+  "emails.arelier.ventes": {"one": "{n} sale without email", "other": "{n} sales without email"},
+  "emails.arelier.jours": "Nothing for {n} days",
+  "emails.arelier.jamais": "No email received",
+  "emails.arelier.feuille": "Accounts to link",
+  "emails.arelier.pourquoi": "Once linked, VRM reads codes and labels.",
 };

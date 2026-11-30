@@ -78,4 +78,5 @@ export default {
   "np.confirmer.desc": "VRM répondra aux offres sous ton prix mini par une contre-offre, palier par palier, jamais sous le plancher, dans les mêmes limites que l’acceptation automatique.",
   "np.confirmer.ok": "Oui, négocier tout seul",
   "np.confirmer.annuler": "Annuler",
+  "capte.arrivee.entete": {"one": "{n} nouveauté", "other": "{n} nouveautés"},
 };
