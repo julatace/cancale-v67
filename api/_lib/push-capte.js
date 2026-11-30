@@ -30,6 +30,7 @@
 
 import { sendPushToAll, prefsDuVendeur, langueDuVendeur } from './push.js';
 import { modifierCas } from './suivi-vinted.js';
+import { vuDeConversation, dejaSonneAilleurs, noterCapteSonne } from './push-serveur.js';   // (30 nov.) un message, une notification
 import { proprietaireCourant } from './owner.js';
 import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
@@ -279,6 +280,9 @@ export async function notifierCapte(body) {
     const r = await relireCapte(e, memo);
     if (r === null) return { status: 503, raison: 'pas-su' };
     if (r.rien) { rien++; continue; }
+    // (30 nov., ext. 5.469.0) Le message Vinted déjà sonné par l'ordinateur allumé (avec son texte) : un message, une
+    // notification — l'autre Chrome du même compte se tait (api/_lib/push-serveur.js, `dejaSonneAilleurs`). Pas su ⇒ il sonne.
+    if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }
     prouves.push({ e, d: r.d || {} });
   }
   if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };
@@ -306,6 +310,8 @@ export async function notifierCapte(body) {
     const cle = 'capte-groupe-' + l.map(cleCapte).sort().join('|').slice(0, 200);
     envoi = await sendPushToAll({ cat: CAT_DE[principal.s], title: t.title, body: t.body, tag: 'capte-groupe', cle, url: urlGroupeCapte(l) });
   }
+  // (30 nov.) Les messages Vinted sonnés ici sont notés : la veille de l'ordinateur allumé ne les redira pas.
+  await noterCapteSonne(neufs.filter((x) => x.e.p === 'vinted' && x.e.s === 'message').map((x) => ({ conv: x.e.conv, at: Date.parse(x.e.at) }))).catch(() => false);
   return { status: 200, envoye: !!(envoi && (envoi.sent > 0 || envoi.calme || envoi.attente)), n: neufs.length, coupe, rien, deja, ...(envoi && envoi.calme ? { calme: true } : {}) };
 }
 export { CAPTE_TYPES };

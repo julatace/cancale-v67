@@ -55,14 +55,19 @@ const estObjet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 // Rend { cles } (la file de CE vendeur), {} si vide, ou `null` = PAS SU (le
 // stockage refuse la lecture) — l'appelant n'écrit alors rien.
+let _fileLue = { t: undefined, o: null };
 export const lireFile = (stock, owner) => {
   let t;
   try { t = stock.getItem(CLE_FILE); } catch (_) { return null; }
   if (t == null) return { owner, cles: {} };
-  let o; try { o = JSON.parse(t); } catch (_) { o = null; }
+  // (30 nov., banc lectures-locales L6) Re-parsé seulement si le TEXTE a changé (même texte ⇒ même valeur). Les appelants
+  // ajoutent / retirent des entrées de `cles` (jamais une entrée modifiée en place) : ils reçoivent une COPIE de `cles`.
+  let o;
+  if (_fileLue.t === t) o = _fileLue.o;
+  else { try { o = JSON.parse(t); } catch (_) { o = null; } _fileLue = { t, o }; }
   if (!estObjet(o) || o.v !== 1 || !estObjet(o.cles)) return { owner, cles: {}, abimee: true };
   if (owner && o.owner && o.owner !== owner) return { owner, cles: {}, autre: o.owner };
-  return { owner: o.owner || owner, cles: o.cles };
+  return { owner: o.owner || owner, cles: { ...o.cles } };
 };
 const ecrireFile = (stock, f) => {
   try {
