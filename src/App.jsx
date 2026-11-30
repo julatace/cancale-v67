@@ -31958,7 +31958,7 @@ function CaptureInstantane({ uid, ecran, racine: trouver, capturer, ecrire }) {
       if (snap) ecrire(snap);
     };
     const bientot = (ms = 1500) => { if (t) clearTimeout(t); t = setTimeout(prendre, ms); };
-    bientot(1200);
+    bientot(3000);   // (30 nov., copie fraîche) pas pendant que l'écran finit de se remplir
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true, attributes: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(true); };
@@ -31984,8 +31984,8 @@ function CaptureVentes({ uid }) {
 // (30 nov., copie fraîche) Prise quand l'écran est MONTRÉ (`useEcranMontre`), pas seulement complet : complet mais encore caché
 // (Ma journée retenue par ses lectures de tête), la racine prête n'existait pas encore, la prise échouait UNE fois et rien ne
 // la relançait (aucune mutation observée) — Ma journée n'avait sa copie qu'à la sortie de page, souvent jamais (banc
-// apparition-fluide : logo puis squelette au chaud). Et une suite de changements ne la repousse pas sans fin : 8 s au plus.
-const CAPTURE_ATTENTE_MAX_MS = 8000;
+// apparition-fluide : logo puis squelette au chaud). Et une suite de changements ne la repousse pas sans fin : 12 s au plus, la première 3 s après l'écran montré.
+const CAPTURE_ATTENTE_MAX_MS = 12000;
 function CaptureCopie({ uid, ecran }) {
   const complet = useAttenteComplete();
   const montre = useEcranMontre();
@@ -32015,7 +32015,7 @@ function CaptureCopie({ uid, ecran }) {
       if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
       if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
     };
-    bientot(1200);
+    bientot(3000);   // (30 nov., copie fraîche) 3 s après l'écran montré : pas au milieu de son remplissage
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
     const cache = () => { if (document.visibilityState === 'hidden') prendre(); };
