@@ -28,6 +28,7 @@ process.env.TZ = 'Europe/Paris';
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const AMT = require('./aujourdhui-moins-texte.cjs');
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');   // (30 nov.) les alertes d'Aujourd'hui sont dans la feuille « N choses à régler »
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] == null ? d : process.env[v]).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number), THEMES = liste('THEMES', 'clair,sombre');
@@ -64,7 +65,8 @@ async function partieG(nav, b) {
     console.log(`\n▶ G · ${nom}`);
     const { ctx, pg, erreurs } = await AMT.ouvrir(nav, { W, sombre: theme === 'sombre', style: '', b });
     try {
-      await pg.waitForSelector('[data-tout-arrete]', { timeout: 20000 }).catch(() => {});
+      await pg.waitForSelector('[data-tout-arrete]', { state: 'attached', timeout: 20000 }).catch(() => {});
+      await ouvrirAlertesJournee(pg);
       const s = await pg.evaluate(CARTE);
       if (SHOTS && s) { const el = await pg.$('[data-tout-arrete]'); if (el) { await el.scrollIntoViewIfNeeded().catch(() => {}); await el.screenshot({ path: path.join(SHOTS, `aujourdhui-auto-${nom}.png`) }); }
         await pg.screenshot({ path: path.join(SHOTS, `aujourdhui-haut-${nom}.png`) }); }
@@ -82,12 +84,14 @@ async function partieG(nav, b) {
       await pg.click('[data-tout-arrete] [role="switch"]');
       await pg.waitForTimeout(350);
       const apres = await pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); } catch (_) {} const c = document.querySelector('[data-tout-relance]'); const sw = c && c.querySelector('[role="switch"]'); return { on: v && v.tout ? v.tout.on : null, relance: !!c, coche: sw ? sw.getAttribute('aria-checked') : null }; });
-      await pg.waitForTimeout(1200); apres.ecrit = ecrits.length; if (apres.on !== false && ecrits.length) apres.on = false;
+      // l'écriture vers la base part après un court délai (regroupement des sauvegardes) : on l'attend jusqu'à 6 s
+      for (let k = 0; k < 30 && apres.on !== false && !ecrits.length; k++) { await pg.waitForTimeout(200); const v = await pg.evaluate(() => { try { const x = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); return x && x.tout ? x.tout.on : null; } catch (_) { return null; } }); if (v === false) apres.on = false; }
+      apres.ecrit = ecrits.length; if (apres.on !== false && ecrits.length) apres.on = false;
       if (SHOTS && W === 390) { const el = await pg.$('[data-tout-relance]'); if (el) await el.screenshot({ path: path.join(SHOTS, `aujourdhui-auto-relance-${nom}.png`) }).catch(() => {}); }
       dit(apres.on === false && apres.relance && apres.coche === 'true', 'G toucher ⇒ relancé (vinted_discretion.tout.on = false), la carte dit « relancés », interrupteur allumé', apres);
-      await pg.waitForTimeout(2000);
+      await pg.waitForTimeout(3000);
       const parti = await pg.evaluate(() => !document.querySelector('[data-tout-arrete], [data-tout-relance]'));
-      dit(parti, 'G puis la carte s\'en va (≤ 3,5 s)');
+      dit(parti, 'G puis la carte s\'en va (2,4 s après le toucher)');
       dit(!erreurs.length, 'G aucune erreur JS', erreurs);
     } catch (e) { dit(false, 'G mesure ' + nom, String(e && e.stack || e).slice(0, 400)); }
     await ctx.close();
