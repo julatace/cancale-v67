@@ -44,7 +44,7 @@
   const vus = [];             // les 40 derniers gestes vus { quoi, ids, conv, texte, ad, euros, statut, moi, defi, at }
   const attentes = [];        // { test, ok }
   let ordreEnCours = false;
-  let convVue = { conv: '', moi: '', at: 0 };
+  let convVue = { conv: '', moi: '', at: 0, offres: [] };   // 5.466 : + les offres du fil chargé (n°, montant, statut, de qui)
   let ecouteBranchee = false;
   function brancher() {
     if (ecouteBranchee) return true;
@@ -52,10 +52,11 @@
     ecouteBranchee = true;
     p.ecouter((d) => {
       if (!d || typeof d !== 'object') return;
-      if (d.kind === 'lbcconvvue') { convVue = { conv: String(d.conv || ''), moi: String(d.moi || ''), at: Number(d.at) || Date.now() }; return; }
+      if (d.kind === 'lbcconvvue') { convVue = { conv: String(d.conv || ''), moi: String(d.moi || ''), at: Number(d.at) || Date.now(), offres: Array.isArray(d.offres) ? d.offres.slice(0, 50) : [] }; return; }
       if (d.kind !== 'lbcgestevu') return;
       const g = { quoi: String(d.quoi || ''), ids: Array.isArray(d.ids) ? d.ids.map(String) : [], conv: String(d.conv || ''), texte: typeof d.texte === 'string' ? d.texte : '',
-        ad: String(d.ad || ''), euros: Number(d.euros), statut: Number(d.statut) || 0, moi: String(d.moi || ''), defi: d.defi === true, at: Date.now() };
+        ad: String(d.ad || ''), euros: Number(d.euros), statut: Number(d.statut) || 0, moi: String(d.moi || ''), defi: d.defi === true, at: Date.now(),
+        verbe: d.verbe === 'accepter' || d.verbe === 'refuser' ? d.verbe : '', offre: String(d.offre || '') };   // 5.466 : la réponse à une offre
       vus.push(g); while (vus.length > 40) vus.shift();
       for (const a of attentes.slice()) if (a.test(g)) { attentes.splice(attentes.indexOf(a), 1); a.ok(g); }
       if (!ordreEnCours && g.statut >= 200 && g.statut < 300) apprendre(g).catch(() => {});
@@ -231,6 +232,21 @@
       if (!champ.sig || etapes.some((e) => !e.entree && !e.sig)) return garder('prix', null, { raison: 'etape-illisible' });
       return garder('prix', { champ: champ.sig, sep: champ.sep === ',' ? ',' : '.', etapes, page, at: new Date().toISOString() }, { etapes: etapes.length });
     }
+    // 5.466 (`lbcaccepteroffre`) — SA réponse à une offre, à la main : les clics VRAIS faits dans CETTE conversation (après que
+    // la page l'a chargée), juste avant que la page envoie la réponse ; tous « page » (le fil, une confirmation). L'adresse de la
+    // conversation doit porter son identifiant (`{conv}`), sinon rien n'est appris (on ne pourrait pas vérifier le destinataire).
+    if (g.quoi === 'offre') {
+      const quoiUi = g.verbe === 'refuser' ? 'offre-refuser' : g.verbe === 'accepter' ? 'offre-accepter' : '';
+      if (!quoiUi || !g.conv) return;
+      const clics = recents.filter((a) => a.type === 'clic' && t - a.at <= 15000 && (convVue.conv !== g.conv || a.at >= convVue.at - 1000));
+      if (!clics.length) return garder(quoiUi, null, { raison: 'bouton-introuvable' });
+      const suite = clics.slice(-ETAPES_MAX);
+      const etapes = suite.map((a) => ({ sig: a.sig, portee: 'page' }));
+      if (etapes.some((e) => !e.sig)) return garder(quoiUi, null, { raison: 'etape-illisible' });
+      const page = adresseDe(g.conv, '{conv}');
+      if (!page || !page.porte) return garder(quoiUi, null, { raison: 'adresse-sans-conv' });
+      return garder(quoiUi, { etapes, page, at: new Date().toISOString() }, { etapes: etapes.length });
+    }
     if (g.quoi === 'message') {
       const iS = recents.map((a) => a.type).lastIndexOf('saisie');
       if (iS < 0 || t - recents[iS].at > 20000) return garder('message', null, { raison: 'champ-introuvable' });
@@ -320,9 +336,58 @@
     return { r: arret('sans-etape') };
   }
 
+  // <offre-lbc-regle> — COPIE de src/offreLbc.js (scripts/audit-lbc-accepter-offre.cjs --recopie). Ne pas modifier ici.
+const OFFRE_LBC_ACCEPTEE = /accept/i;
+const OFFRE_LBC_REFUSEE = /declin|refus|reject|denied|deny|cancel|annul|withdraw|retir/i;
+const OFFRE_LBC_EXPIREE = /expir|outdated|time[ _-]?out|closed|ferm|obsolete|perim/i;
+const OFFRE_LBC_ATTENTE = /pending|waiting|attente|open|new|created|sent|proposed|submitted|ongoing|en[ _-]?cours|in[ _-]?progress|to[ _-]?answer|unanswered/i;
+// L'état d'UNE offre, par son statut lu : 'attente' · 'acceptee' · 'refusee' · 'expiree' · 'inconnu'.
+function etatOffreLbc(s) {
+  const t = String(s == null ? '' : s).trim();
+  if (!t) return 'attente';
+  if (OFFRE_LBC_ACCEPTEE.test(t)) return 'acceptee';
+  if (OFFRE_LBC_REFUSEE.test(t)) return 'refusee';
+  if (OFFRE_LBC_EXPIREE.test(t)) return 'expiree';
+  if (OFFRE_LBC_ATTENTE.test(t)) return 'attente';
+  return 'inconnu';
+}
+// L'offre du fil qui attend SA réponse : la DERNIÈRE offre du fil, faite par l'autre personne (`deMoi === false` — « pas
+// su » ne vaut pas « de lui »), encore en attente, avec un montant LU (centimes). Sinon null : aucun bouton.
+// (Une offre plus récente — la sienne, une contre-offre, une autre de l'acheteur — remplace la précédente.)
+function offreLbcEnAttente(offres) {
+  const l = (Array.isArray(offres) ? offres : []).filter((o) => o && /^[\w-]{1,64}$/.test(String(o.id || '')));
+  if (!l.length) return null;
+  const t = (o) => { const x = Date.parse(String(o.at || '')); return Number.isFinite(x) ? x : 0; };
+  const der = l.slice().sort((a, b) => t(a) - t(b))[l.length - 1];
+  if (der.deMoi !== false) return null;
+  if (etatOffreLbc(der.s) !== 'attente') return null;
+  if (!(Number.isInteger(der.c) && der.c >= 100 && der.c < 10000000)) return null;
+  return { id: String(der.id), c: der.c, at: String(der.at || ''), s: String(der.s || '') };
+}
+// Les offres qui ne sont plus à trancher se disent (sans bouton) : 'acceptee' · 'refusee' · 'expiree' · 'inconnu', ou null.
+function offreLbcTranchee(offres) {
+  const l = (Array.isArray(offres) ? offres : []).filter((o) => o && /^[\w-]{1,64}$/.test(String(o.id || '')));
+  if (!l.length) return null;
+  const t = (o) => { const x = Date.parse(String(o.at || '')); return Number.isFinite(x) ? x : 0; };
+  const der = l.slice().sort((a, b) => t(a) - t(b))[l.length - 1];
+  if (der.deMoi !== false) return null;
+  const e = etatOffreLbc(der.s);
+  return e === 'attente' ? null : { id: String(der.id), etat: e, c: Number.isInteger(der.c) ? der.c : null };
+}
+  // </offre-lbc-regle>
+  // La PREUVE À L'ÉCRAN qu'une offre est tranchée : combien de fois la page DIT « offre acceptée » (ou refusée) — hors VRM.
+  const RE_ECRAN_OFFRE_LBC = {
+    accepter: /offre\s+accept[ée]e|vous\s+avez\s+accept[ée]|offer\s+accepted|you\s+accepted|oferta\s+aceptada|offerta\s+accettata|angebot\s+angenommen/gi,
+    refuser: /offre\s+(?:refus[ée]e|d[ée]clin[ée]e)|vous\s+avez\s+(?:refus[ée]|d[ée]clin[ée])|offer\s+declined|you\s+declined|oferta\s+rechazada|offerta\s+rifiutata|angebot\s+abgelehnt/gi,
+  };
+  function mentionsOffre(verbe) {
+    let t = '';
+    try { const c = document.body.cloneNode(true); c.querySelectorAll('#vrm-badge,[data-vrm],script,style').forEach((x) => x.remove()); t = c.textContent || ''; } catch (_) { t = ''; }
+    return (t.match(RE_ECRAN_OFFRE_LBC[verbe] || /$^/) || []).length;
+  }
   async function executer(msg) {
     const quoi = String(msg.quoi || '');
-    if (!['pause', 'supprime', 'prix', 'message', 'reprise'].includes(quoi)) return arret('invalide');   // 5.426 : + reprise (réactiver)
+    if (!['pause', 'supprime', 'prix', 'message', 'reprise', 'offre'].includes(quoi)) return arret('invalide');   // 5.426 : + reprise (réactiver)   // 5.466 : + offre
     if (ordreEnCours) return arret('en-cours');
     ordreEnCours = true;
     try {
@@ -386,6 +451,47 @@
         const g = await d.p;
         if (g && !moiOk(g)) return arret('autre-ecriture', { geste: true, envoye: true });
         return fini(g, g ? { prixVu: Number.isFinite(g.euros) ? g.euros : null } : {});
+      }
+
+      // 5.466 (`lbcaccepteroffre`) — RÉPONDRE À UNE OFFRE : CETTE conversation (adresse ET page chargée), CETTE offre (son n°),
+      // au montant vu à son toucher, encore en attente (la même règle que l'app) ; le bouton appris ; « fait » seulement si la
+      // page a envoyé la réponse à CETTE offre ET que l'écran la montre (le 1er bouton parti, et « offre acceptée » de plus —
+      // ou le fil rechargé qui la dit acceptée).
+      if (quoi === 'offre') {
+        const conv = String(msg.conv || ''), offre = String(msg.offre || ''), verbe = msg.verbe === 'refuser' ? 'refuser' : msg.verbe === 'accepter' ? 'accepter' : '';
+        const cVu = Number(msg.c);
+        if (!/^[\w-]{3,64}$/.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !verbe || !Number.isInteger(cVu)) return arret('invalide');
+        if (!Array.isArray(ui.etapes) || !ui.etapes.length) return arret('pas-appris');
+        if (!String(location.pathname + location.search).split(/[/?=&]/).includes(conv)) return arret('pas-ouverte');
+        let co = null;
+        for (let i = 0; i < 20; i++) { co = await pont().etat(); if (co && co.conv === conv && convVue.conv === conv) break; await attendre(500); }
+        if (!co || co.conv !== conv || convVue.conv !== conv) return arret(co && co.conv && co.conv !== conv ? 'autre-conversation' : 'conversation-pas-chargee');
+        const ici = convVue.offres.find((o) => o && String(o.id) === offre);
+        if (!ici) return arret('offre-absente');
+        const att = offreLbcEnAttente(convVue.offres);
+        if (!att || att.id !== offre) return arret('offre-tranchee');
+        if (att.c !== cVu) return arret('offre-changee');
+        if (vus.some((g) => g.quoi === 'offre' && g.conv === conv && (!g.offre || g.offre === offre) && g.statut >= 200 && g.statut < 300 && Date.now() - g.at < 120000)) return arret('deja');
+        const avantN = mentionsOffre(verbe);
+        let attente = null;
+        const vu = () => (attente = attendreVu((g) => g.quoi === 'offre' && g.conv === conv && g.verbe === verbe && (!g.offre || g.offre === offre), 15000));
+        const avantDernier = () => { const a = offreLbcEnAttente(convVue.offres); return !a || a.id !== offre || a.c !== cVu ? 'offre-changee' : ''; };
+        const d = await derouler(ui.etapes, null, vu, avantDernier);
+        if (d.r) return d.r;
+        const g = await d.p;
+        if (g && !moiOk(g)) return arret('autre-ecriture', { geste: true, envoye: true });
+        if (!g || !(g.statut >= 200 && g.statut < 300)) return fini(g, { vu: false });
+        // La preuve à l'écran (8 s au plus).
+        let vuEcran = false;
+        for (const fin = Date.now() + 8000; Date.now() < fin;) {
+          const parti = trouver(ui.etapes[0].sig, document).n === 0;
+          const dit = mentionsOffre(verbe) > avantN;
+          const o2 = convVue.conv === conv ? convVue.offres.find((o) => o && String(o.id) === offre) : null;
+          const filDit = !!(o2 && etatOffreLbc(o2.s) === (verbe === 'accepter' ? 'acceptee' : 'refusee'));
+          if (parti && (dit || filDit)) { vuEcran = true; break; }
+          await attendre(250);
+        }
+        return fini(g, { vu: vuEcran });
       }
 
       // message
