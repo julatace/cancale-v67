@@ -1045,7 +1045,7 @@ import { installerFonduPhotos } from "./fonduPhotos.js";   // (8 nov., « beaut�
 installerFonduPhotos();
 // (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
 import { installerEntreesCalmes } from "./entreesCalmes.js";
-import { PlaceReservee, PLACE_CNX_JOURNEE } from "./placeTenue.jsx";   // (30 nov.) la place de la ligne « Connexions » d'Aujourd'hui
+import { LigneAlertes, AlerteGroupee } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
 installerEntreesCalmes();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
 import "./design/scanner.css";
@@ -37057,12 +37057,15 @@ function AppCoeur() {
             précisément l'écran qu'il ouvre le matin. Corriger « partout » se
             vérifie au rendu, écran par écran, pas en lisant le code. */}
         {/* (11 nov., ext. 5.350) EN TÊTE de Ma journée : ce que Vinted a masqué, fait disparaître ou limité (src/moderationVinted.js). Rien tant que rien n'est prouvé. */}
-        {tab==='journee'&&!baseKO&&<GardeEcran nom="journee:moderation"><Suspense fallback={null}><AlerteModeration comptes={vintedAccounts}/></Suspense></GardeEcran>}
-        {tab==='journee'&&<GardeEcran nom="journee:forme"><Suspense fallback={null}><AlerteFormeVinted/></Suspense></GardeEcran>}
+        {/* (30 nov., décision de Julien « ok fais tout ») LES ALERTES DE TÊTE, EN UNE LIGNE fixe « N choses à régler › » (toujours à la même
+            place, « Tout va bien » sinon) ; chaque alerte, inchangée, est dans la feuille qu'elle ouvre (src/aujourdhui/AlertesGroupees.jsx).
+            Avant, chacune arrivait après l'écran et le poussait vers le bas. */}
+        {tab==='journee'&&<GardeEcran nom="journee:alertes"><LigneAlertes Icon={Icon}/></GardeEcran>}
+        {tab==='journee'&&!baseKO&&<GardeEcran nom="journee:moderation"><AlerteGroupee cle="moderation"><Suspense fallback={null}><AlerteModeration comptes={vintedAccounts}/></Suspense></AlerteGroupee></GardeEcran>}
+        {tab==='journee'&&<GardeEcran nom="journee:forme"><AlerteGroupee cle="forme"><Suspense fallback={null}><AlerteFormeVinted/></Suspense></AlerteGroupee></GardeEcran>}
         {/* (24 nov.) UNE ligne quand une connexion de l'extension demande un geste (extension ancienne, compte pas relu, vérification) ; rien sinon. */}
-        {tab==='journee'&&!baseKO&&!accountsLoaded&&<PlaceReservee cle={PLACE_CNX_JOURNEE}/>}
-        {tab==='journee'&&!baseKO&&accountsLoaded&&<GardeEcran nom="journee:connexions"><Suspense fallback={<PlaceReservee cle={PLACE_CNX_JOURNEE}/>}><LigneConnexionsJournee comptesVinted={vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onOuvrir={()=>setTab('connexions')}/></Suspense></GardeEcran>}
-        {tab==='journee'&&<GardeEcran nom="journee:verification"><Suspense fallback={null}><AlertesVerificationJournee/></Suspense></GardeEcran>}
+        {tab==='journee'&&!baseKO&&accountsLoaded&&<GardeEcran nom="journee:connexions"><AlerteGroupee cle="connexions"><Suspense fallback={null}><LigneConnexionsJournee comptesVinted={vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onOuvrir={()=>setTab('connexions')}/></Suspense></AlerteGroupee></GardeEcran>}
+        {tab==='journee'&&<GardeEcran nom="journee:verification"><AlerteGroupee cle="verification"><Suspense fallback={null}><AlertesVerificationJournee/></Suspense></AlerteGroupee></GardeEcran>}
         {tab==='journee'&&<GardeEcran nom="journee"><Comptabilite key="journee" panelOff={panelOffCoque} accounts={vintedAccounts} only="journee" alertes={notifItems} alertesLues={notifsLus||baseKO||(accountsLoaded&&!vintedAccounts.length)} cycle={cycleCartes} onCycle={()=>setPreuveTick(t=>t+1)} liveStats={liveStatsVus} aTrancher={aTrancherEtat} onAllerTrancher={allerTrancher} onTrancherAT={trancherAT} onNav={setTab} baseKO={baseKO} accountsReady={accountsLoaded} premierJour={premierJour} garageGrid={garageGrid} onLocate={(n)=>{setGarageLocate(String(n));setTab('garage');}} onStore={(n)=>{setGaragePlace(String(n));setTab('garage');}}/></GardeEcran>}
         {/* (15 nov., eBay complet 3) Un versement eBay en route (ou arrivé depuis 3 jours) : UNE ligne, lue en base. */}
         {tab==='journee'&&!baseKO&&Array.isArray(comptesEbay)&&comptesEbay.some((c)=>c&&!c.implicite)&&<GardeEcran nom="journee:versements-ebay"><VersementsEbayJournee lire={lireVersementsEbayJournee} onOuvrir={()=>allerSection('plat_ebay','argent')}/></GardeEcran>}

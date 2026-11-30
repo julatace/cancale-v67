@@ -12,7 +12,6 @@ import { BadgeLectureSeule } from '../agir/Agir.jsx';   // (24 nov., lot agir-si
 import React from 'react';
 import { tr, dateRelative } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Actions, Pourquoi, Pastille, Attente, poserIcone, iconePosee } from '../natif/index.js';
-import { PlaceReservee, BlocTenu, PLACE_CNX_JOURNEE } from '../placeTenue.jsx';
 import { vueConnexions, requeteConnexions, SANTE_DEPUIS } from './connexions.js';
 import { lireLignesActions } from '../JaugeActions.jsx';
 import { jaugeDuCompte } from '../jaugeActions.js';
@@ -217,20 +216,19 @@ export function LigneConnexionsJournee({ comptesVinted, ecarte = () => false, on
   const lus = useFaitsConnexions({ suivre: false, autresSites: false });
   const f = faitsForces || lus;
   const maintenant = maintenantForce || f.at || Date.now();
-  // (30 nov., apparition fluide — 2e vidéo de Julien) Pendant la lecture, la place de la ligne de la dernière fois est tenue
-  // (src/placeTenue.jsx) : elle arrive DANS sa place, l'écran ne descend plus de ~70 px après coup.
-  if (f.rows === undefined || comptesVinted === undefined) return <PlaceReservee cle={PLACE_CNX_JOURNEE}/>;
+  // (30 nov., apparition fluide) Rendue dans la feuille « N choses à régler » d'Aujourd'hui (src/aujourdhui/AlertesGroupees.jsx).
+  if (f.rows === undefined || comptesVinted === undefined) return null;
   const vue = calculerVue({ ...f, sites: null }, { comptesVinted, ecarte, maintenant });
   const a = vue.alerte;
-  if (!a) return <BlocTenu cle={PLACE_CNX_JOURNEE}>{null}</BlocTenu>;
+  if (!a) return null;
   const vars = { ...a.vars }; if (a.vars && a.vars.at) vars.age = ilYa(a.vars.at, maintenant);
   return (
-    <BlocTenu cle={PLACE_CNX_JOURNEE}><div className="cnx-journee" role="status" data-cnx-journee={a.code}>
+    <div className="cnx-journee" role="status" data-cnx-journee={a.code}>
       <span className="cnx-journee-point" aria-hidden="true"/>
       <span className="cnx-journee-texte">{tr(a.cle, vars)}</span>
       {/* (27 nov., lot tout-va-bien) Un compte pas relu : « Voir » mène à « Tout va bien ? », qui dit chaque morceau (le site,
           sa dernière lecture complète, l'extension, la dernière capture) et LE geste. Les autres alertes : la page Connexions. */}
       <Actions elements={[{ cle: 'voir', icone: <Icon name="link" size={18}/>, libelle: tr('cnx.geste.voir'), onClick: a.code === 'relu' ? allerToutVaBien : onOuvrir, attrs: a.code === 'relu' ? { 'data-cnx-toutvabien': '' } : undefined }]}/>
-    </div></BlocTenu>
+    </div>
   );
 }

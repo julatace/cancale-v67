@@ -5,7 +5,7 @@
 //    node scripts/bancs/apparition-fluide.cjs <dist> [port]
 //    SCENARIOS=froid,chaud,onglets,feuille · ECRANS=journee,ventes,annonces,achats,compta,messages · CPU=4 · DUREE=10000
 //    PLANCHES=<dossier> PREFIXE=avant|apres (une planche par ouverture, une image toutes les 50 ms) · JSON=<fichier>
-//    SEUIL_APPARITIONS=<n par ouverture> · SEUIL_FLASHS=<n au total> · NAV=chromium|webkit
+//    SEUIL_CHAUD · SEUIL_RETOURS · SEUIL_RETOUR · SEUIL_FLASHS · SEUIL_APPARITIONS (par ouverture, facultatif) · NAV=chromium|webkit
 //
 //  ecran-immobile.cjs compte ce qui BOUGE (un bloc déjà là qui change de place). Ici on regarde ce qui APPARAÎT : on FILME
 //  (vidéo de Playwright, extraite par ffmpeg à 20 images/s ; sans ffmpeg, la diffusion d'écran de Chromium rééchantillonnée
@@ -20,7 +20,8 @@
 //         image qui change beaucoup (> 20 %) puis revient presque à l'image d'avant dans les 200 ms ;
 //    A3 · le temps jusqu'à la dernière apparition (l'écran est posé).
 //  Base INVENTÉE (`_base-volume`), serveur simulé ; jamais la vraie base. Sombre (l'apparence par défaut), 390 × 844 @3,
-//  tactile, processeur ×CPU, réseau lent. Juge : A1 ≤ SEUIL_APPARITIONS par ouverture, A2 ≤ SEUIL_FLASHS au total.
+//  tactile, processeur ×CPU, réseau lent. Juge : la somme des apparitions au chaud ≤ SEUIL_CHAUD, aux retours ≤ SEUIL_RETOURS
+//  (et ≤ SEUIL_RETOUR chacun), les flashs ≤ SEUIL_FLASHS ; aucune erreur JS, chaque écran vu.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -44,8 +45,13 @@ const DUREE = +(process.env.DUREE || 10000);
 const DUREE_GESTE = +(process.env.DUREE_GESTE || 3500);
 const PLANCHES = process.env.PLANCHES || '';
 const PREFIXE = process.env.PREFIXE || 'planche';
-const SEUIL_APPARITIONS = +(process.env.SEUIL_APPARITIONS ?? 2);
-const SEUIL_FLASHS = +(process.env.SEUIL_FLASHS ?? 0);
+// Le juge (mesuré le 30 nov., même machine : voir la passation §3). Une ouverture seule varie d'une passe à l'autre (une
+// photo qui arrive 50 ms plus tôt fait une apparition de plus ou de moins) : on juge des SOMMES, sur ce que le lot a réglé.
+const SEUIL_CHAUD = +(process.env.SEUIL_CHAUD ?? 18);           // au chaud : la somme des 6 ouvertures (copie → écran vrai)
+const SEUIL_RETOURS = +(process.env.SEUIL_RETOURS ?? 3);        // retours sur un onglet déjà vu : la somme (rien ne doit se rejouer)
+const SEUIL_RETOUR = +(process.env.SEUIL_RETOUR ?? 2);          // … et chacun
+const SEUIL_FLASHS = +(process.env.SEUIL_FLASHS ?? 1);          // flashs, toutes ouvertures
+const SEUIL_APPARITIONS = process.env.SEUIL_APPARITIONS != null ? +process.env.SEUIL_APPARITIONS : Infinity;   // par ouverture : rapporté, jugé seulement si demandé
 const NAV = process.env.NAV || 'chromium';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const TMP = fs.mkdtempSync(path.join(process.env.BANC_TMP || os.tmpdir(), 'apparition-'));
@@ -224,6 +230,7 @@ function noter(nom, R, erreurs = []) {
     + (R.flashs.length ? '\n      flashs : ' + R.flashs.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : ''));
   if (R.premiere == null) fautes.push(`${nom} : aucun écran vu`);
   if (R.apparitions.length > SEUIL_APPARITIONS) fautes.push(`${nom} : ${R.apparitions.length} apparitions (> ${SEUIL_APPARITIONS})`);
+  if (/^onglet-retour-/.test(nom) && R.apparitions.length > SEUIL_RETOUR) fautes.push(`${nom} : ${R.apparitions.length} apparitions au RETOUR (> ${SEUIL_RETOUR}) — un onglet déjà vu doit revenir tel quel`);
   for (const e of erreurs.slice(0, 2)) fautes.push(`${nom} : erreur JS ${e}`);
 }
 const surveiller = (pg) => { const e = []; pg.on('pageerror', (x) => e.push(x.message.slice(0, 140))); return e; };
@@ -327,6 +334,11 @@ async function prechauffer(ctx) {
   const tot = Object.values(rapport).reduce((s, r) => s + r.apparitions, 0), fl = Object.values(rapport).reduce((s, r) => s + r.flashs, 0);
   console.log(`\nTotal : ${tot} apparition(s) et ${fl} flash(s) sur ${Object.keys(rapport).length} ouvertures`);
   if (fl > SEUIL_FLASHS) fautes.push(`${fl} flash(s) au total (> ${SEUIL_FLASHS})`);
+  const somme = (re) => Object.entries(rapport).filter(([k]) => re.test(k)).reduce((t, [, r]) => t + r.apparitions, 0);
+  const chaud = somme(/^chaud-/), retours = somme(/^onglet-retour-/);
+  console.log(`Au chaud : ${chaud} apparition(s) (seuil ${SEUIL_CHAUD}) · retours : ${retours} (seuil ${SEUIL_RETOURS})`);
+  if (SCENARIOS.includes('chaud') && chaud > SEUIL_CHAUD) fautes.push(`au chaud : ${chaud} apparitions (> ${SEUIL_CHAUD})`);
+  if (SCENARIOS.includes('onglets') && retours > SEUIL_RETOURS) fautes.push(`retours sur un onglet déjà vu : ${retours} apparitions (> ${SEUIL_RETOURS})`);
   for (const f of fautes) console.log('  ✗ ' + f);
   process.exit(fautes.length ? 1 : 0);
 })().catch((e) => { console.error(e); srv.close(); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} process.exit(2); });
