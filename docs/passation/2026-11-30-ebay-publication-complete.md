@@ -87,7 +87,15 @@ remise en vente) ; la règle existante reste : « Remettre en vente » (eBay →
 - **Sur `origin/main`** (arbre `git archive`, audit copié dedans) : **12 rouges**.
 - **Mutations** (chacune rouge) : `hors-liste` 4, `coupee` 2, `gratuite` 2, `identite` 1, `preuve` 2, `sku` 1,
   `apres` 1, `eteint` 2, `ordre` 1, `echec` 6.
-- Autres audits : voir le PR (liste et résultats).
+- Banc `scripts/bancs/ebay-publication-complete.cjs` (vrai `dist/`, 390 tactile et 1512, clair et sombre : **24 verts**) :
+  chemin de Julien (Annonces → filtre eBay → « Écran eBay »), catégorie « T-shirts » (2 obligatoires + 2 conseillées
+  visibles, « Matière » sous « Plus »), « noir » hors liste ⇒ phrase sous le champ et AUCUN `pubverify` envoyé, ligne
+  de livraison VISIBLE au téléphone (elle était dans `.vrm-aide`, cachée à 390 — corrigé), « retirée d'eBay ✓ » et
+  l'échec avec son geste. Captures regardées. ⚠️ Le banc `ebay-form.cjs` d'avant est rouge sur `main` aussi (il
+  attend `?tab=annonces&site=ebay`, que la coque ne fige plus sur eBay depuis le 20 nov.) : hors de ce lot.
+- Audits verts : tous les `audit-*ebay*` (27), identite, vocabulaire-article, garde-prix, coherence, fonctions-api (12),
+  traduction, quoi-de-neuf, icones, boutons ; `node --test scripts/tests/*.test.mjs` 596/597 (0 échec) ;
+  `python3 scripts/tests/*.py` 4/4 ; `vite build` vert.
 
 ## À MESURER sur son vrai compte (rien de réel en base : 0 commande eBay, aucune réponse Taxonomy rangée)
 1. **Une vraie publication** dans une catégorie autre que baskets : les champs « conseillée » apparaissent-ils comme
