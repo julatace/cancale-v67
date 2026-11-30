@@ -109,6 +109,11 @@ Les lectures qui restent sur ces lignes sont nommées : les scalaires partis ava
 « quels sites » (`select=id` sur 8 lignes, un groupe pas frais), le balayage `like.ebay_orders*`, les lectures après la
 fenêtre de 15 s.
 
+### Un effet de bord mesuré, corrigé
+Banc `lectures-locales` (arrivé avec S5) L6 rouge sur la branche (11–12 re-parses pour ≤ 10) : les données arrivant dans un
+autre ordre, la santé des comptes se recalculait plus souvent et relisait `vrm_sante_envois` (~25 Ko) à chaque fois.
+`lireEnvois` (src/santeComptes.js) ne re-parse plus un texte inchangé : 7 re-parses (main : 8).
+
 ## Preuves
 - `scripts/audit-magasin.cjs` (exécute les vrais modules contre une fausse base PostgREST qui compte) : A chaque forme de
   lecture relevée dans le SOURCE est servie et IDENTIQUE à la base ; B une requête par groupe ; C lecture ratée ⇒ rien
