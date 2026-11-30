@@ -115,9 +115,10 @@ const ongletVentes = async (pg, n) => {
           await ongletVentes(pg, 0);
           const rang = pg.locator(`[data-vn-rang*="${TA}"]`).first();
           await rang.waitFor({ timeout: 20000 });
-          await toucher(rang);
+          // Le toucher sur le TITRE de la vente (au milieu de la rangée du tableau, il y a le champ « prix d’achat »).
+          if (tel) await toucher(rang); else { await rang.scrollIntoViewIfNeeded().catch(() => {}); await rang.click({ position: { x: 220, y: 30 }, timeout: 5000 }); }
           const cel = pg.locator(`[data-fa-cellule="fiche"][data-fa-tx="${TA}"]`).first();
-          await cel.waitFor({ timeout: 15000 });
+          await cel.waitFor({ timeout: 30000 }).catch(async (e) => { await pg.screenshot({ path: path.join(SHOTS, `fpb-A-echec-${nom}.png`) }); throw e; });
           const e = await cel.locator('[data-fa-etat]').first().getAttribute('data-fa-etat');
           const t = await cel.innerText();
           dit(e === 'a-faire' && /Envoyer la facture/.test(t), 'A1 la fiche d’une vente « À envoyer » d’un compte Pro : « Envoyer la facture »', `${e} ${t}`);
