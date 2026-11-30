@@ -67,3 +67,37 @@ Ventes 418 / 371, Achats 465 / 392 ; toutes les ouvertures vertes.
 - `scripts/audit-memoire-locale.cjs --prouve` : le VRAI module exécuté sur un faux `Storage` (M1–M6), branchement dans
   `App.jsx` (M7), balayage des modifications profondes (M8) ; 9 mutations, chacune rouge.
 - `chiffres-volume` main ↔ S5 : 35 relevés identiques.
+
+## S2a — la coque mémorisée, les écoutes `vrm:save` par clé
+
+### Ce qui était mesuré (après S5, banc `iphone-rapide RENDUS=1 RENDUS_TOUT=1`, build lisible, 390 ×4, jusqu'à l'écran utile)
+
+Chaque rendu d'`AppCoeur` (12 au chaud, 8 au froid) refaisait TOUTE la coque : barre du bas (+ 5 `NavigationIcon`), tête
+(`TetePage`, `ActionsCoque`, `PastilleProfil`), et ~20 hôtes qui n'avaient rien de neuf (`ConfirmHost`, `Toaster`,
+`RepublieeHost`, `HoteRappels`, `LiaisonCoque`…). ⚠️ Le compteur `RENDUS` d'`iphone-rapide` comptait à tort « rendue »
+une fibre sautée par `React.memo` (restée partagée, comparée à un `alternate` plus ancien) : corrigé (comparée à ce que
+le banc a VU d'elle), `RENDUS_TOUT=1` liste tous les composants.
+
+### Ce qui est fait
+
+- **`memoCoque(Composant, nom)`** (`src/App.jsx`, à côté de `useStateCle`) : rendu de nouveau seulement si ce qu'il
+  reçoit change — valeurs simples, listes et objets simples (un niveau) comparés par contenu ; une fonction (un geste)
+  ne compte pas, le composant reçoit une fonction STABLE qui appelle la DERNIÈRE reçue ; un nom en Majuscule (composant
+  passé en prop) comparé tel quel ; le thème (`C`, réassigné au rendu), le vendeur connecté et la langue sont dans la clé.
+  Posé sur 19 composants par réaffectation de leur déclaration (`Toaster = memoCoque(Toaster, 'Toaster')` : le NOM ne
+  change pas, les audits qui lisent `<Toaster/>` restent justes) : `TitreDocument`, `PastillePresentation`, `Toaster`,
+  `GaleriePopsCoque`, `LiaisonCoque`, `RattrapageNumerosRanges`, `AtelierArriveeCoque`, `HoteRappels`,
+  `MenuProfilCoque`, `DefilementPartout`, `ConfirmHost`, `NouveauxNumerosHost`, `RepublieeHost`, `SuiviTravailCoque`,
+  `TeteNative`, `BottomBar`, `MemoireDefilement`, `ArgentAVenirHote`, `EtatActions`.
+  ⚠️ PAS mémorisés (ils lisent au rendu une donnée du module qui change sans les prévenir) : `SourceAgir` (effet sans
+  dépendances), `PiluleAnnulerCoque` (`_gestes`), `CentreAide` (`vendActuel()`), `CentreNotifsCoque` (`enTete` appelé au
+  rendu), `IdeesArgentRacine` (verdict). Avant d'en ajouter un : vérifier qu'il ne lit rien du module au rendu.
+- `<TeteNative>` ne reçoit plus `etats={…}` : elle ne le lisait pas (rien n'en était dessiné) et cet élément neuf la
+  refaisait à chaque rendu.
+- **`src/ecouteCles.js`** : UN écouteur `vrm:save` sur la fenêtre, distribué par clé (`ecouterSauvegarde(cles, fn)`).
+  Passent par lui : `useLigneSynchro` (monté par de nombreux composants), `useLigneUrssaf`, `useReglageCarte`,
+  `useObjectifMois`, `useATrancher`, `useRegimeFiscal` et la « vente masquée » de la coque ; ceux qui relisent une valeur
+  gardent l'ancienne si le contenu est le même (`memeContenu`) — `vrm_a_trancher` réécrite à l'identique par chaque écran
+  ne rend plus ses lecteurs. Les écouteurs qui réagissent à TOUTE sauvegarde restent des `addEventListener`.
+- Un écran gardé caché (src/ecransGardes.jsx) est déjà GELÉ (aucun rendu) ; l'écran vrai caché derrière sa copie
+  (`AttenteEcran`) doit, lui, se rendre pour se compléter : il n'est pas touché ici (S1d du diagnostic).

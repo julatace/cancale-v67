@@ -36772,8 +36772,8 @@ function AppCoeur() {
         <Natif.ContexteCoque.Provider value={contexteCoque}>
         {/* (19 nov.) Ventes (À envoyer, En route) porte SA recherche — N°, titre, acheteur, scanner dans le champ — : une seule à l'écran. */}
         {/* (23 nov.) À l'ordinateur, Aujourd'hui a SON en-tête (titre, date, « Mis à jour », relire, loupe, cloche : src/natif/ecrans/Aujourdhui.jsx) : la coque n'en pose pas un second. */}
-        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreCourant} sansRecherche={(tab === 'ventes' && ongletColis !== 'toutes') || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} sites={sitesPresents} badges={badgesNav} nonLus={nMessagesPastille}
-          rechercheOuverte={gsOpen} ouvrirRecherche={ouvrirRecherche} scanner={()=>ouvrirRetrouver('disque')} streamVisible={!!reglesStream.bouton}
+        {(!ordi || ECRANS_NATIFS.has(tab)) && <TeteNative tab={tab} setTab={setTab} ordi={ordi} titre={titreCourant} sansRecherche={(tab === 'ventes' && ongletColis !== 'toutes') || ECRANS_AVEC_RECHERCHE.has(tab) || (tab === 'compta' && platSub === 'factures')} nonLus={nMessagesPastille}
+          rechercheOuverte={gsOpen} ouvrirRecherche={ouvrirRecherche}
           // (11 nov., gardé le 19 nov.) L'APPUI LONG sur le champ de recherche ouvre la loupe ET écoute (dictée, sans clé) ;
           // le relâcher ne la referme pas. Mêmes gestes que l'ancienne loupe de l'en-tête, posés sur le champ natif.
           gestesLoupe={{ 'data-recherche-loupe-voix': DICTEE_OK && !VOIX.refus ? '1' : '0',
@@ -36782,7 +36782,7 @@ function AppCoeur() {
             onPointerUp:()=>clearTimeout(appuiLoupe.current.t), onPointerCancel:()=>clearTimeout(appuiLoupe.current.t), onPointerLeave:()=>clearTimeout(appuiLoupe.current.t),
             onContextMenu:(e)=>{ if(DICTEE_OK) e.preventDefault(); },
             onClick:()=>{ if(appuiLoupe.current.long){ appuiLoupe.current.long=false; return; } ouvrirRecherche(); } }}/>}
-        {/* (30 nov., S2a) `etats={…}` retiré de <TeteNative> : elle ne le lisait pas (rien n'en était rendu) et cet élément neuf à
+        {/* (30 nov., S2a) `etats={…}`, `sites`, `badges`, `scanner`, `streamVisible` retirés de <TeteNative> : elle ne les lisait pas (rien n'en était rendu) et cet élément neuf à
             chaque rendu la refaisait à chaque rendu de la coque (voir `memoCoque`). La synchro vit dans la barre latérale et Paramètres. */}
         {/* (31 oct., maquette Colis) Sur ordinateur, la barre du haut : la
             recherche (touche « / ») et la place des filtres de site de l'écran. */}

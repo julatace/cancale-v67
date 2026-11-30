@@ -16,7 +16,7 @@
 //    C2  chaque hôte sans données (feuilles, pilules, confirmations…) : au plus 3 rendus par ouverture (`ArgentAVenirHote`
 //        lit le contexte des chiffres du jour : il les suit, il n'est pas jugé ici)
 //        (sur main 00a5b4a7 : autant que `AppCoeur`, 8 à 14) ;
-//    C3  la barre du bas et `EtatActions` : moins de rendus que `AppCoeur` (ils ne suivent que leurs données) ;
+//    C3  la barre du bas, la tête (`TeteNative`) et `EtatActions` : moins de rendus que `AppCoeur` (ils ne suivent que leurs données) ;
 //    C4  aucune erreur de page, l'écran s'affiche.
 //  Il RAPPORTE (« un banc ne meurt pas ») : chaque contrôle est dit, sortie rouge s'il en manque un.
 // ════════════════════════════════════════════════════════════════════════════
@@ -27,7 +27,8 @@ const V = require('./vitesse.cjs');
 const MUTATION = process.env.MUTATION || '';
 const ECRANS = (process.env.ECRANS || 'journee').split(',');
 const HOTES = ['ConfirmHost', 'Toaster', 'NouveauxNumerosHost', 'RepublieeHost', 'HoteRappels', 'DefilementPartout', 'LiaisonCoque', 'GaleriePopsCoque', 'AtelierArriveeCoque', 'RattrapageNumerosRanges', 'SuiviTravailCoque', 'PastillePresentation', 'TitreDocument'];
-const SUIVIS = ['BottomBar', 'EtatActions'];
+const SUIVIS = ['BottomBar', 'EtatActions', 'TeteNative'];
+const RAPPORTES = ['MenuProfilCoque'];   // dits, pas jugés
 const PLAFOND_HOTE = 3;
 let ko = 0, ok = 0;
 const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (d ? ' — ' + d : '')); };
@@ -67,7 +68,7 @@ const releve = (pg) => pg.evaluate(() => { const R = window.__vrmRendusCoque || 
         const o = `${tab} (${nom})`;
         if (!m || !rr) { dit(false, `${o} : mesuré`, 'pas de relevé'); continue; }
         const n = (k) => m.par[k] || 0;
-        console.log(`  ${o} : ${m.n} validations · AppCoeur ${n('AppCoeur')} · ${[...SUIVIS, ...HOTES].map((k) => `${k} ${n(k)}`).join(' · ')}`);
+        console.log(`  ${o} : ${m.n} validations · AppCoeur ${n('AppCoeur')} · ${[...SUIVIS, ...RAPPORTES, ...HOTES].map((k) => `${k} ${n(k)}`).join(' · ')}`);
         if (process.env.DETAIL) console.log('    ' + Object.entries(m.par).sort((a, x) => x[1] - a[1]).slice(0, 40).map(([k, v]) => `${k} ${v}`).join(' · '));
         dit(rr.utile != null && !rr.errs.length && !(rr.lu && rr.lu.tombe), `${o} C4 : l'écran s'affiche, sans erreur de page`, (rr.errs || []).join(' | ').slice(0, 300));
         dit(n('AppCoeur') >= 4, `${o} C1 : AppCoeur se rend au moins 4 fois (le banc mesure)`, String(n('AppCoeur')));
