@@ -6485,7 +6485,6 @@ const _vague = []; let _vagueMinuterie = null;
 // Tant qu'un écran de ce moteur est caché (`_moteursCaches`), la vague est appliquée d'un bloc (mêmes mises à jour, même
 // ordre, un rendu) ; dès qu'aucun ne l'est, elle redevient une transition. Rien d'autre ne change.
 let _moteursCaches = 0;
-const VAGUE_CACHE_MS = 300;
 const viderVague = () => {
   _vagueMinuterie = null;
   const l = _vague.splice(0);
@@ -6498,7 +6497,7 @@ function useStateVague(init) {
   const poser = React.useCallback((x) => {
     if (enGeste()) { if (_vague.length) { if (_vagueMinuterie) clearTimeout(_vagueMinuterie); _vagueMinuterie = null; const l = _vague.splice(0); for (const f of l) f(); } set(x); return; }
     _vague.push(() => set(x));
-    if (!_vagueMinuterie) _vagueMinuterie = setTimeout(viderVague, _moteursCaches > 0 ? VAGUE_CACHE_MS : VAGUE_MS);
+    if (!_vagueMinuterie) _vagueMinuterie = setTimeout(viderVague, VAGUE_MS);
   }, []);
   return [v, poser];
 }
@@ -22723,12 +22722,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const journeeGelee = (calculer) => {
     const g = gelJournee.current;
     if (!ecranMontre && g && g.liveStats === liveStats && g.premierJour === premierJourProp && g.alertesLues === alertesLues && g.chargement === chargementJournee && g.tetes === tetesJourneeEnLecture) return g.el;
-    // (30 nov., vitesse-5) …et, tant qu'elle est EN LECTURE (`chargementJournee`, `tetesJourneeEnLecture` : elle ne peut pas
-    // prendre la place de sa copie, src/AttenteEcran.jsx `useLectureEcran`), ni quand les chiffres de la coque changent
-    // (`liveStats`, `premierJour`) : mesuré au banc iphone-rapide (390, chaud, ×4), deux recalculs entiers de Ma journée
-    // cachée pour rien. La lecture finie, l'arbre est recalculé (la clé porte les deux lectures) avec les chiffres du moment,
-    // avant d'être montré.
-    if (!ecranMontre && g && (chargementJournee || tetesJourneeEnLecture) && g.alertesLues === alertesLues && g.chargement === chargementJournee && g.tetes === tetesJourneeEnLecture) return g.el;
     const el = calculer();
     gelJournee.current = ecranMontre ? null : { el, liveStats, premierJour: premierJourProp, alertesLues, chargement: chargementJournee, tetes: tetesJourneeEnLecture };
     return el;

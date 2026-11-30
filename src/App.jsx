@@ -34597,14 +34597,12 @@ function AppCoeur() {
       const pVentesVc=tot_(Promise.resolve().then(()=>lireVentesVestiaire()));
       const pAnnoncesLbc=tot_(Promise.resolve().then(()=>lbcListingsSession()));
       const pComptesEbay=tot_(Promise.resolve().then(()=>lireComptesEbay()));
-      // (30 nov., vitesse-5) LA PREUVE DE VENTE VINTED, UNE FOIS PAR PASSAGE, PARTIE AU DÉBUT. Leboncoin, Vestiaire, eBay et
-      // le cycle d'un article la demandaient chacun (`lirePreuvesVenteVinted` : la famille des transactions, les bordereaux,
-      // les ventes à juger), l'une après l'autre, dans le même passage, chacune après les lectures Vinted (mesuré : partie à
-      // ~3 s du début du passage, banc iphone-rapide 390 ×4). Une seule lecture, partagée (même réponse, même « pas su »),
-      // partie avec les autres quand le nuage est là (aucune de ces règles ne juge avant lui) — lue pour rien au pire.
+      // (30 nov., vitesse-5) LA PREUVE DE VENTE VINTED, UNE FOIS PAR PASSAGE. Leboncoin, Vestiaire, eBay et le cycle d'un
+      // article la demandaient chacun (`lirePreuvesVenteVinted` : la famille des transactions, les bordereaux, les ventes à
+      // juger — jusqu'à ~700 Ko au banc), l'une après l'autre, dans le même passage. La première qui en a besoin la lit ;
+      // les suivantes reçoivent la même réponse (même « pas su »). Rien n'est lu de plus qu'avant.
       let _preuvesPasse=null;
       const preuvesPasse=()=>(_preuvesPasse||(_preuvesPasse=Promise.resolve().then(()=>lirePreuvesVenteVinted()).catch(()=>null)));
-      if(nuageAuDepart) preuvesPasse();
       // (30 nov., vitesse-5) Les trois lectures eBay de « À faire » ne dépendent que des comptes eBay : elles partent dès
       // qu'ils sont lus (au lieu d'attendre la fin des lectures Vinted, Leboncoin et Vestiaire) ; attendues à leur place.
       const pTroisEbay=tot_(pComptesEbay.then(cE=>{ const tousE=async(base,sel,champ)=>{ const r=await lireEbayTous(base,sel,champ,cE||undefined,true); return (!r||r.illisibles.length)?null:r.items; };
