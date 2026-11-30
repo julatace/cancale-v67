@@ -11,6 +11,7 @@
 //  Comment : chaque alerte est rendue par `<AlerteGroupee cle>` dans UN conteneur hors de l'écran (portail) ; elle compte
 //  quand elle dessine quelque chose (une ligne d'information seule — `data-info-seule`, « ordinateur allumé » — ne compte
 //  pas). La feuille montre ce même conteneur (déplacé dedans le temps qu'elle est ouverte) : les gestes sont ceux des cartes.
+//  Un geste qui mène ailleurs change d'écran : la feuille, qui vit sur Aujourd'hui, part avec lui.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -58,7 +59,7 @@ export function AlerteGroupee({ cle, children }) {
 }
 
 // La feuille montre le conteneur (déplacé dedans tant qu'elle est ouverte, rendu au parking à la fermeture).
-function HoteFeuille({ onGeste = null }) {
+function HoteFeuille() {
   const ref = React.useRef(null);
   React.useLayoutEffect(() => {
     const c = hotes(); const ici = ref.current;
@@ -66,9 +67,9 @@ function HoteFeuille({ onGeste = null }) {
     ici.appendChild(c);
     return () => { try { if (parking) parking.appendChild(c); } catch (_) {} };
   }, []);
-  // Un geste d'une alerte (ouvrir un écran, « Compris », « Voir ») referme la feuille APRÈS lui ; « Pourquoi ? » la laisse ouverte.
-  const surClic = (e) => { const t = e.target; if (!onGeste || !t || !t.closest) return; if (t.closest('summary, details > *:not(summary) a[href^="#"]')) return; if (t.closest('button, a[href], [role="button"]')) setTimeout(onGeste, 0); };
-  return <div ref={ref} data-alertes-feuille-corps="" onClickCapture={surClic}/>;
+  // (Un geste qui change d'écran referme la feuille de lui-même : elle vit sur Aujourd'hui seulement. La fermer AVANT, de
+  // force, rendait la main à l'historique — le retour défaisait le changement d'écran : banc tout-va-bien-sondes.)
+  return <div ref={ref} data-alertes-feuille-corps=""/>;
 }
 
 // LA ligne : toujours là, à la même place, la même hauteur.
@@ -84,7 +85,7 @@ export function LigneAlertes({ Icon = null }) {
       </Groupe>
       <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-alertes-feuille': String(n) }}>
         {n === 0 ? <p className="vrm-alertes-vide" data-alertes-vide="">{tr('alertesG.vide')}</p> : null}
-        <HoteFeuille onGeste={() => setOuverte(false)}/>
+        <HoteFeuille/>
       </Feuille>
     </>
   );
