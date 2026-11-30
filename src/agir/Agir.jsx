@@ -252,6 +252,23 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   );
 }
 
+// « Republier » d'UNE annonce Vinted depuis l'app (l'atelier de l'extension, `recreerVinted` : coffre → brouillon →
+// suppression → en ligne, §3). Il supprime l'ancienne annonce ⇒ SA confirmation, toujours.
+export function BoutonRepublierAgir({ compte, id, num = '', libelle = '' }) {
+  const [issue, setIssue] = React.useState(null);
+  const [confirmer, setConfirmer] = React.useState(false);
+  return (
+    <span className="vrm-agir-repub" data-agir-repub={String(id)}>
+      <BoutonAgir site="vinted" compte={compte} geste="republier" par="file" onClick={() => setConfirmer(true)} attrs={{ 'data-agir-republier': String(id) }}>{libelle || tr('agir.republier')}</BoutonAgir>
+      {issue ? <span className="vrm-agir-issue" role="status" data-agir-issue={issue.ok ? 'ok' : issue.raison || 'non'}>{issueTexte(issue)}</span> : null}
+      {confirmer ? <Feuille ouverte titre={tr('agir.republier')} onFermer={() => setConfirmer(false)}
+        pied={<Bouton variante="plein" onClick={async () => { setConfirmer(false); setIssue(await envoyerGeste({ site: 'vinted', compte, geste: 'republier', distGeste: 'republier', args: { id: String(id) }, confirme: true, num })); }} attrs={{ 'data-agir-republier-confirmer': String(id) }}>{tr('agir.republier.oui')}</Bouton>}>
+        <p className="vrm-agir-feuille-p">{tr('agir.republier.confirmer')}</p>
+      </Feuille> : null}
+    </span>
+  );
+}
+
 // (30 nov., 5.466 `lbcaccepteroffre` — Julien : « fait pareil pour leboncoin ») LES GESTES D'UNE OFFRE LEBONCOIN : « Refuser »
 // (un toucher) et « Accepter N € » (SON toucher puis SA confirmation : « Accepter vend l'article à N € ») — l'extension ouvre
 // CETTE conversation (son identifiant) dans un onglet de travail leboncoin.fr, touche le vrai bouton de Leboncoin (appris de
@@ -286,23 +303,6 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
         <p className="vrm-agir-feuille-p" data-agir-fait-par="">{tr('agir.lbc.offre.faitPar')}</p>
       </Feuille> : null}
     </div>
-  );
-}
-
-// « Republier » d'UNE annonce Vinted depuis l'app (l'atelier de l'extension, `recreerVinted` : coffre → brouillon →
-// suppression → en ligne, §3). Il supprime l'ancienne annonce ⇒ SA confirmation, toujours.
-export function BoutonRepublierAgir({ compte, id, num = '', libelle = '' }) {
-  const [issue, setIssue] = React.useState(null);
-  const [confirmer, setConfirmer] = React.useState(false);
-  return (
-    <span className="vrm-agir-repub" data-agir-repub={String(id)}>
-      <BoutonAgir site="vinted" compte={compte} geste="republier" par="file" onClick={() => setConfirmer(true)} attrs={{ 'data-agir-republier': String(id) }}>{libelle || tr('agir.republier')}</BoutonAgir>
-      {issue ? <span className="vrm-agir-issue" role="status" data-agir-issue={issue.ok ? 'ok' : issue.raison || 'non'}>{issueTexte(issue)}</span> : null}
-      {confirmer ? <Feuille ouverte titre={tr('agir.republier')} onFermer={() => setConfirmer(false)}
-        pied={<Bouton variante="plein" onClick={async () => { setConfirmer(false); setIssue(await envoyerGeste({ site: 'vinted', compte, geste: 'republier', distGeste: 'republier', args: { id: String(id) }, confirme: true, num })); }} attrs={{ 'data-agir-republier-confirmer': String(id) }}>{tr('agir.republier.oui')}</Bouton>}>
-        <p className="vrm-agir-feuille-p">{tr('agir.republier.confirmer')}</p>
-      </Feuille> : null}
-    </span>
   );
 }
 
