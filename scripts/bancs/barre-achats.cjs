@@ -193,7 +193,7 @@ const mesureBarre = (pg) => pg.evaluate(() => {
   const entrees = items.map((x) => {
     const q = x.getBoundingClientRect(); const lab = x.querySelector('.n-onglet-libelle');
     const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
-    return { id: x.getAttribute('data-nav-entree') || (x.classList.contains('sb-disque') ? 'disque' : '?'), x: q.left, r: q.right, w: Math.round(q.width), h: Math.round(q.height),
+    return { id: x.getAttribute('data-nav-entree') || (x.hasAttribute('data-nav-plus') ? 'plus' : x.classList.contains('sb-disque') ? 'disque' : '?'), x: q.left, r: q.right, w: Math.round(q.width), h: Math.round(q.height),
       coupe: lab ? lab.scrollWidth > lab.clientWidth + 1 : false, lib: lab ? lab.textContent : '', police: lab ? parseFloat(getComputedStyle(lab).fontSize) : 0, touche: !!hit && x.contains(hit) };
   });
   const r = nav.getBoundingClientRect();
@@ -203,7 +203,8 @@ const mesureBarre = (pg) => pg.evaluate(() => {
 
 // (17 nov., Julien : « Le + dégueulasse ») Plus de disque : cinq onglets, également espacés.
 // (24 nov., main-vert) La barre NATIVE (src/natif/BarreOnglets.jsx, `ORDRE_NATIF` d'App.jsx, 19 nov.) : Aujourd'hui · Annonces · Ventes · Achats · Argent.
-const ATTENDU_BARRE = ['journee', 'paires', 'ventes', 'achats', 'compta'];
+// (30 nov., marque-lue — Julien : « un plus en plein milieu en bas ») le « + » de « Préparer mes photos » entre Annonces et Ventes.
+const ATTENDU_BARRE = ['journee', 'paires', 'plus', 'ventes', 'achats', 'compta'];
 // Chaque écran et l'onglet qui DOIT s'allumer (barre ; à l'ordinateur, l'entrée de la colonne).
 const ECRANS = [
   { lien: 'journee', barre: 'journee', rail: 'journee' },
@@ -237,13 +238,13 @@ const ECRANS = [
         for (let k = 0; k < 4; k++) { m = await mesureBarre(pg); if (m && m.entrees.every((e) => e.touche)) break; await pg.waitForTimeout(1500); }
         await capture(pg, `barre-${mode}-${sombre ? 'sombre' : 'clair'}`);
         const ids = m ? m.entrees.map((e) => e.id) : [];
-        dit(JSON.stringify(ids) === JSON.stringify(ATTENDU_BARRE), `A1 ${qui} : la barre = Aujourd'hui · Annonces · Achats · « + » · Ventes · Argent`, JSON.stringify(ids));
+        dit(JSON.stringify(ids) === JSON.stringify(ATTENDU_BARRE), `A1 ${qui} : la barre = Aujourd'hui · Annonces · « + » · Ventes · Achats · Argent`, JSON.stringify(ids));
         const ach = m && m.entrees.find((e) => e.id === 'achats');
         dit(!!ach && ach.lib.trim().length > 0, `A1 ${qui} : l'onglet Achats porte son nom`, JSON.stringify(ach));
         dit(!!m && m.entrees.every((e) => e.w >= 44 && e.h >= 44), `A2 ${qui} : chaque cible ≥ 44 × 44 px`, JSON.stringify(m && m.entrees.map((e) => [e.id, e.w, e.h])));
         let chevauche = []; if (m) for (let k = 1; k < m.entrees.length; k++) if (m.entrees[k].x < m.entrees[k - 1].r - 0.5) chevauche.push([m.entrees[k - 1].id, m.entrees[k].id]);
         dit(!!m && !chevauche.length && m.entrees[0].x >= m.gauche - 0.5 && m.entrees[m.entrees.length - 1].r <= m.droite + 0.5, `A2 ${qui} : aucun chevauchement, tout dans la barre`, JSON.stringify(chevauche));
-        dit(!!m && m.entrees.every((e) => !e.coupe) && m.entrees.filter((e) => e.id !== 'disque').every((e) => e.police >= 9), `A2 ${qui} : libellés entiers, lisibles (≥ 9 px)`, JSON.stringify(m && m.entrees.filter((e) => e.coupe || (e.id !== 'disque' && e.police < 9)).map((e) => [e.id, e.lib, e.police])));
+        dit(!!m && m.entrees.every((e) => !e.coupe) && m.entrees.filter((e) => e.id !== 'disque' && e.id !== 'plus').every((e) => e.police >= 9), `A2 ${qui} : libellés entiers, lisibles (≥ 9 px)`, JSON.stringify(m && m.entrees.filter((e) => e.coupe || (e.id !== 'disque' && e.id !== 'plus' && e.police < 9)).map((e) => [e.id, e.lib, e.police])));
         dit(!!m && m.entrees.every((e) => e.touche), `A2 ${qui} : le toucher au centre tombe sur l'entrée`, JSON.stringify(m && m.entrees.filter((e) => !e.touche).map((e) => e.id)));
         dit(!!m && m.docW <= m.vw, `A2 ${qui} : rien ne déborde de côté`, JSON.stringify(m && [m.docW, m.vw]));
         // A3 · le compteur d'Achats (colis à retirer, publié par Achats), une fois.
@@ -260,12 +261,14 @@ const ECRANS = [
         dit(!!m && m.entrees.some((e) => e.id === 'achats') && nJuste, `A3 ${qui} : l'onglet Achats porte le nombre « À retirer » publié (${pub}), une fois`, JSON.stringify({ pub, badges: m && m.badges }));
         const nombres = m ? m.badges.map(([, n]) => n).filter((n) => /^\d+$/.test(n)) : [];
         dit(new Set(m ? m.badges.map(([k]) => k) : []).size === (m ? m.badges.length : 0), `A3 ${qui} : une pastille par onglet au plus`, JSON.stringify(m && m.badges));
-        // A10 · (17 nov.) plus de disque « + » : rien entre Achats et Ventes, cinq onglets de même largeur.
+        // A10 · (17 nov.) plus de disque « + » à éventail ; (30 nov., marque-lue) UN rond « + » (« Préparer mes photos ») dans SA
+        //       colonne, entre Annonces et Ventes : cinq onglets de même largeur, jamais « onglet actif ».
         const sansDisque = await pg.evaluate(() => { const n = document.querySelector('nav[data-n-onglets]'); const t = [...n.querySelectorAll(':scope > .n-onglet')].map((b) => Math.round(b.getBoundingClientRect().width));
-          return { disque: !!document.querySelector('[data-sb-disque], .sb-disque'), largeurs: t }; });
+          const p = n.querySelector(':scope > [data-nav-plus]');
+          return { disque: !!document.querySelector('[data-sb-disque], .sb-disque'), plus: p ? { courant: p.getAttribute('aria-current'), w: Math.round(p.getBoundingClientRect().width) } : null, largeurs: t }; });
         // « Aujourd'hui » garde sa part ×1,25 (son libellé, studio.css) ; les quatre autres sont égaux, sans trou.
         const [l0, ...lr] = sansDisque.largeurs;
-        dit(!sansDisque.disque && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : aucun disque « + », cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
+        dit(!sansDisque.disque && sansDisque.plus && sansDisque.plus.courant == null && sansDisque.plus.w >= 44 && sansDisque.largeurs.length === 5 && Math.max(...lr) - Math.min(...lr) <= 2 && l0 <= Math.round(lr[0] * 1.3) + 1, `A10 ${qui} : un seul « + » (Préparer mes photos, ≥ 44, jamais actif), cinq onglets sans trou (${sansDisque.largeurs.join(' · ')})`, JSON.stringify(sansDisque));
         // A4 · l'onglet allumé = l'écran, pour chaque écran (au toucher de la barre).
         const vus = [];
         for (const id of ['paires', 'achats', 'ventes', 'compta', 'journee']) {
