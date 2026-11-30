@@ -26,6 +26,7 @@ require('./_porte-banc.cjs');
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
+const vm = require('vm');
 const RACINE = process.env.BANC_RACINE ? path.resolve(process.env.BANC_RACINE) : path.join(__dirname, '..', '..');
 const EXT = process.env.BANC_EXT || path.join(RACINE, 'vinted-sync-extension');
 const { pathToFileURL } = require('url');
@@ -101,6 +102,8 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'favorisCarte' && msg.quoi === 'lancer') rep = window.__refusLancer ? copie(window.__refusLancer) : msg.confirme === true ? { ok: true } : { ok: false };
           else if (msg.action === 'repondreCarte') rep = msg.confirme === true ? { ok: true } : { ok: false, raison: 'non' };
           else if (msg.action === 'reglagesFavoris') rep = { ok: true };
+          else if (msg.action === 'favorisPerso' && msg.quoi === 'ventes' && window.__ventesFav) rep = copie(window.__ventesFav);
+          else if (msg.action === 'favorisPerso' && msg.quoi === 'garder') rep = msg.confirme === true ? { ok: true, gardee: msg.cle, enReserve: 2 } : { ok: false, code: 'confirmation' };
           else if (msg.action === 'prixCarte') rep = msg.confirme === true ? { ok: true, ranges: msg.items.map((x) => x.id), refus: [] } : { ok: false };
           else if (msg.action === 'atelierVerifier') { const okR = !!(msg.reponses && msg.reponses['7001']); const paires = Object.fromEntries((msg.tous || msg.ids).map((id) => [id, id === '7001' && !okR ? { id, etat: 'a-corriger', corrections: [], manque: ['la taille'], question: { champ: 'size_id', nom: 'la taille', options: [['206', '42'], ['207', '43']] } } : { id, etat: id === '7007' ? 'corrige' : 'ok', corrections: id === '7007' ? [{ champ: 'size_id', nom: 'Taille', raison: 'même libellé dans la grille du jour' }] : [], manque: [] }]));
             const aC = Object.values(paires).filter((x) => x.etat === 'a-corriger').length; rep = { ok: true, paires, resume: { total: msg.tous.length, verifiees: msg.tous.length, ok: 1, corrige: 1, aCorriger: aC, absente: 0, pasVerifie: 0 }, lancer: aC ? { ok: false, raison: 'a-corriger', n: aC } : { ok: true } }; }
@@ -190,6 +193,35 @@ const lireF = (pg) => pg.evaluate(() => {
   };
 });
 // ── V (5.465, Julien : « améliore le visuel et le côté pratique des favoris ») : ce que la liste MONTRE, jugé sur le rendu ──
+// ── C (5.470, « messages aux favoris classés par ventes ») : la feuille Statistiques — quel message, quelle réduction
+//    vend le mieux. Le classement vient de la VRAIE règle (`classerFavoris`, src/favorisVentes.js) sur des envois inventés.
+const CL = (() => { try { const src = fs.readFileSync(path.join(RACINE, 'src', 'favorisVentes.js'), 'utf8'); const a = src.indexOf('// <favoris-ventes-regle>'), b = src.indexOf('// </favoris-ventes-regle>'); const c = {}; vm.runInNewContext(src.slice(a, b) + '\n;globalThis.__f = { classerFavoris };', c); return c.__f.classerFavoris; } catch (_) { return null; } })();
+const entC = (contactes, ventes, reponses = 0) => ({ contactes, relues: reponses, reponses, offresAcceptees: 0, ventes, auto: 0 });
+const VENTES_CL = (net) => {
+  if (!CL) return { ok: false };
+  const un = net ? CL({ a1: entC(40, 10, 14), a2: entC(40, 1, 9), a3: entC(8, 2, 3) }) : CL({ a1: entC(12, 3, 5), a2: entC(10, 0, 2) });
+  const offres = CL(net ? { sans: entC(30, 1), 10: entC(50, 12), inconnu: entC(8, 3) } : { sans: entC(12, 1) }, ['inconnu']);
+  const T = net ? 88 : 22;
+  return { ok: true, jours: 30, ventesLues: true, sansContactLu: false, noms: { 111: 'shop_sophie' }, total: { contactes: T, relues: 20, reponses: 12, offresAcceptees: 2, ventes: net ? 13 : 3, auto: 0 }, parCompte: { 111: { contactes: T, relues: 20, reponses: 12, offresAcceptees: 2, ventes: net ? 13 : 3, auto: 0 } }, parVersion: {}, parOffre: {},
+    repartition: { message_seul: 8, message_offre: 3, offre_acheteur: 2, sans_contact: 0 }, incertaines: 0, tauxReponse: 60, tauxVente: 15, attribuees: { n: 13, auto: 0, delaiMoyenJours: 2.5 },
+    classement: { compte: '111', jours: 30, envoyes: T, groupes: [Object.assign({ g: 'un' }, un)], offres } };
+};
+const lireC = (pg) => pg.evaluate(() => {
+  const r = document.getElementById('vrm-badge').shadowRoot, q = (x) => r.querySelector(x);
+  const vis = (el) => { if (!el || !el.getClientRects().length) return false; for (let p = el.parentElement; p; p = p.parentElement) { if (p.tagName === 'DETAILS' && !p.open && el.closest('summary') !== p.querySelector('summary')) return false; } return true; };
+  const f = q('.fav6-feuille');
+  const lignes = [...r.querySelectorAll('[data-fcl-ligne]')].map((l) => ({ cle: l.getAttribute('data-fcl-ligne'), g: l.getAttribute('data-fcl-groupe'), rang: l.getAttribute('data-fcl-rang'), env: l.getAttribute('data-fcl-envoyes'), ven: l.getAttribute('data-fcl-ventes'), taux: l.getAttribute('data-fcl-taux'), m: l.hasAttribute('data-fcl-meilleure'), t: l.innerText.replace(/\s+/g, ' ').trim() }));
+  const verdicts = [...r.querySelectorAll('[data-fcl-verdict]')].filter(vis).map((p) => p.getAttribute('data-fcl-verdict') + '|' + p.textContent.trim());
+  const pq = [...r.querySelectorAll('[data-fcl-pourquoi]')].map((d) => ({ g: d.getAttribute('data-fcl-pourquoi'), ouvert: d.open, regle: vis(d.querySelector('.pq6-c p')), couv: (d.querySelector('[data-fcl-couv]') || { getAttribute: () => '' }).getAttribute('data-fcl-couv') }));
+  const btn = q('[data-fcl-garder]');
+  // Une phrase visible par bloc : les <p> visibles du bloc de classement, hors « Pourquoi ? » fermé.
+  const phrases = [...r.querySelectorAll('.fcl6 p')].filter(vis).map((p) => p.textContent.trim());
+  return { lu: (q('[data-fcl]') || { getAttribute: () => '' }).getAttribute('data-fcl'), lignes, verdicts, pq, phrases, garder: btn ? { g: btn.getAttribute('data-fcl-garder'), cle: btn.getAttribute('data-fcl-cle'), vis: vis(btn) } : null,
+    question: q('[data-fcl-question]') ? q('[data-fcl-question]').innerText.replace(/\s+/g, ' ').trim() : '', etat: q('[data-fcl-etat]') ? q('[data-fcl-etat]').getAttribute('data-fcl-etat') : '',
+    envoisGarder: window.__envoyes.filter((m) => m.action === 'favorisPerso' && m.quoi === 'garder'),
+    petits: f ? [...f.querySelectorAll('button, summary')].filter(vis).filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim().slice(0, 20)) : ['pas de feuille'],
+    debord: f ? f.scrollWidth > f.clientWidth + 1 : true, pleins: f ? [...f.querySelectorAll('.vu-plein')].filter(vis).length : -1 };
+});
 const lireV = (pg) => pg.evaluate(() => {
   const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
   // checkVisibility : un contenu de <details> fermé (content-visibility: hidden) n'est PAS visible, même s'il a une boîte.
@@ -396,6 +428,48 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(!t.erreurs.length && !t2.erreurs.length, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs.concat(t2.erreurs)));
     });
     await t2.ctx.close();
+    // ── C (5.470) : Favoris → Statistiques → « Quel message vend le mieux » ──
+    const t3 = await ouvrir(nav, Object.assign({}, o, { AP: AP2 }));
+    await t3.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
+    await essaie(T + ' classement', async () => {
+      await t3.pg.evaluate((v) => { window.__ventesFav = v; }, VENTES_CL(true));
+      await montrer(t3.pg, o.mobile); await clic(t3.pg, '.side6 [data-onglet-b="favoris"]'); await t3.pg.waitForTimeout(400);
+      await clic(t3.pg, '[data-fav6-stats]'); await t3.pg.waitForTimeout(500);
+      let c = await lireC(t3.pg);
+      const L = (k) => c.lignes.find((l) => l.cle === k && l.g === 'un') || {};
+      dit(c.lu === 'lu' && c.verdicts[0] === 'meilleure|« Message 1 » vend le mieux', `${T} : C1 — une phrase : « « Message 1 » vend le mieux »`, JSON.stringify(c.verdicts));
+      dit(L('a1').rang === '1' && L('a1').m && L('a1').taux === '25' && L('a1').env === '40' && L('a1').ven === '10' && /Message 1\s*Meilleur/.test(L('a1').t) && /Bonjour \{pseudo\}, une offre/.test(L('a1').t) && /25 %/.test(L('a1').t) && /10 ventes sur 40 envoyés/.test(L('a1').t),
+        `${T} : C2 — « Message 1 » 1er, marqué « Meilleur », son texte, « 25 % » et « 10 ventes sur 40 envoyés »`, JSON.stringify(L('a1')));
+      dit(L('a2').rang === '2' && !L('a2').m && L('a3').rang === '' && L('a3').taux === '' && /pas assez/.test(L('a3').t) && /2 ventes sur 8 envoyés/.test(L('a3').t),
+        `${T} : C2 — « Message 2 » 2e ; « Message 3 » (8 envois) : « pas assez », sans rang, sa couverture dite`, JSON.stringify([L('a2'), L('a3')]));
+      const off = c.lignes.filter((l) => l.g === 'offre'), inc = off.find((l) => l.cle === 'inconnu') || {};
+      dit(c.verdicts[1] === 'meilleure|« −10 % » vend le mieux' && off[0] && off[0].cle === '10' && off[0].m && inc.rang === '' && !inc.m && /% pas noté/.test(inc.t), `${T} : C3 — par réduction : « −10 % » vend le mieux ; « % pas noté » montré sans rang`, JSON.stringify(off));
+      dit(c.pq.length === 2 && c.pq.every((d) => !d.ouvert && !d.regle) && c.pq[0].couv === '88', `${T} : C4 — la règle et la couverture (« sur 88 envoyés ») sous « Pourquoi ? », fermé`, JSON.stringify(c.pq));
+      dit(c.phrases.length === 2 && c.phrases.every((x) => x.split(/\s+/).length <= 8), `${T} : C4 — une phrase visible par bloc, 8 mots au plus`, JSON.stringify(c.phrases));
+      dit(!c.petits.length && !c.debord, `${T} : C — cibles ≥ 44 px, rien ne déborde`, JSON.stringify({ p: c.petits, d: c.debord }));
+      await cap(t3.pg, N('C-classement'));
+      await clic(t3.pg, '[data-fcl-pourquoi="un"] > summary'); c = await lireC(t3.pg);
+      dit(c.pq[0].ouvert && c.pq[0].regle, `${T} : C4 — « Pourquoi ? » ouvert : la règle (identité, 14 j, 20 envois, 3 ventes, test à 95 %) et la couverture`, JSON.stringify(c.pq));
+      await cap(t3.pg, N('C-pourquoi'));
+      await clic(t3.pg, '[data-fcl-pourquoi="un"] > summary');
+      // C5 : « Garder la meilleure » ⇒ SA question, rien n'est parti ; Annuler ⇒ rien ; « Oui, garder » ⇒ UN geste confirmé.
+      dit(c.garder && c.garder.g === 'un' && c.garder.cle === 'a1' && c.garder.vis, `${T} : C5 — « Garder la meilleure » sur le bloc qui a un gagnant`, JSON.stringify(c.garder));
+      await clic(t3.pg, '[data-fcl-garder]'); c = await lireC(t3.pg);
+      dit(/Garder « Message 1 » seul \? Les 2 autres passent en réserve/.test(c.question) && c.envoisGarder.length === 0 && c.pleins === 1, `${T} : C5 — la question d'abord (« Les 2 autres passent en réserve ») ; rien n'est parti`, JSON.stringify({ q: c.question, e: c.envoisGarder.length, p: c.pleins }));
+      await cap(t3.pg, N('C-question'));
+      await clic(t3.pg, '[data-fcl-non]'); c = await lireC(t3.pg);
+      dit(!c.question && c.envoisGarder.length === 0 && c.garder, `${T} : C5 — « Annuler » : la question part, rien n'est envoyé`, JSON.stringify({ q: c.question, e: c.envoisGarder.length }));
+      await clic(t3.pg, '[data-fcl-garder]'); await clic(t3.pg, '[data-fcl-oui]'); await t3.pg.waitForTimeout(300); c = await lireC(t3.pg);
+      dit(c.envoisGarder.length === 1 && c.envoisGarder[0].confirme === true && c.envoisGarder[0].groupe === 'un' && c.envoisGarder[0].cle === 'a1' && c.envoisGarder[0].jours === 30 && c.etat === 'ok',
+        `${T} : C5 — « Oui, garder » : UN geste confirmé (groupe, version, période), « Gardé » dit`, JSON.stringify({ e: c.envoisGarder, etat: c.etat }));
+      // C6 : trop peu ⇒ « Pas assez pour conclure », aucun « Meilleur », aucun bouton.
+      await t3.pg.evaluate((v) => { window.__ventesFav = v; }, VENTES_CL(false));
+      await clic(t3.pg, '[data-fav-st-jours="7"]'); await t3.pg.waitForTimeout(400); c = await lireC(t3.pg);
+      dit(c.verdicts[0] === 'non|Pas assez pour conclure' && c.lignes.every((l) => !l.m && l.rang === '') && !c.garder, `${T} : C6 — 12 et 10 envois : « Pas assez pour conclure », aucun rang, aucun « Meilleur », pas de bouton`, JSON.stringify({ v: c.verdicts, l: c.lignes, g: c.garder }));
+      await cap(t3.pg, N('C-pas-assez'));
+      dit(!t3.erreurs.length, `${T} : C — aucune erreur de page`, JSON.stringify(t3.erreurs));
+    });
+    await t3.ctx.close();
   }
 
   // ── J : la file de Julien ──
