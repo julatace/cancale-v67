@@ -216,6 +216,7 @@ export function LigneConnexionsJournee({ comptesVinted, ecarte = () => false, on
   const lus = useFaitsConnexions({ suivre: false, autresSites: false });
   const f = faitsForces || lus;
   const maintenant = maintenantForce || f.at || Date.now();
+  // (30 nov., apparition fluide) Rendue dans la feuille « N choses à régler » d'Aujourd'hui (src/aujourdhui/AlertesGroupees.jsx).
   if (f.rows === undefined || comptesVinted === undefined) return null;
   const vue = calculerVue({ ...f, sites: null }, { comptesVinted, ecarte, maintenant });
   const a = vue.alerte;

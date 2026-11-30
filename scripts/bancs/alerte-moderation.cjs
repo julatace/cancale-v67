@@ -82,7 +82,10 @@ async function ouvrir(nav, { b, largeur = 390, sombre = false, panne = false }) 
   return { ctx, pg, etat };
 }
 const CARTE = '[data-moderation]';
-const attendre = (pg, ms = 25000) => pg.locator(CARTE).first().waitFor({ timeout: ms }).then(() => true).catch(() => false);
+// (30 nov., décision de Julien « ok fais tout ») La carte vit dans la feuille « N choses à régler » d'Aujourd'hui : présente
+// (attachée) d'abord, puis la feuille touchée, puis la carte VUE — la règle jugée est la même (scripts/bancs/_alertes-journee.cjs).
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');
+const attendre = async (pg, ms = 25000) => { const ok = await pg.locator(CARTE).first().waitFor({ state: 'attached', timeout: ms }).then(() => true).catch(() => false); if (!ok) return false; await ouvrirAlertesJournee(pg); return pg.locator(CARTE).first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false); };
 const capture = (pg, nom) => pg.screenshot({ path: path.join(CAPTURES, `alerte-moderation-${nom}.png`) }).catch(() => {});
 const cibles44 = (pg) => pg.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} a`)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).filter((r) => r.height < 43.5).length, CARTE);
 
@@ -96,9 +99,9 @@ async function scenarioA(nav, largeur, sombre) {
     await pg.waitForTimeout(1200);
     const c = pg.locator(CARTE).first();
     dit(await c.getAttribute('data-moderation') === '3', `${nom} : trois alertes`, await c.getAttribute('data-moderation'));
-    // En tête : rien de Ma journée au-dessus d'elle dans la zone de contenu.
+    // En tête : (30 nov.) la ligne « N choses à régler » qui l'ouvre est en tête de Ma journée ; la carte est dans sa feuille.
     const enTete = await pg.evaluate((sel) => {
-      const carte = document.querySelector(sel); if (!carte) return false;
+      const carte = document.querySelector('[data-alertes-ligne]'); if (!carte || !document.querySelector('[data-alertes-feuille] ' + sel)) return false;
       const main = document.querySelector('main') || document.body;
       const autres = [...main.querySelectorAll('[data-garde-ecran], section, .vrm-carte, [data-journee]')].filter((e) => !carte.contains(e) && !e.contains(carte) && e.getClientRects().length);
       const y = carte.getBoundingClientRect().top;
