@@ -115,7 +115,10 @@ async function partieC1(nav, b) {
         const m = document.querySelector('.vrm-main'); if (!m) return null;
         const sq = m.querySelector('[data-squelette]');
         const os = [...m.querySelectorAll('.n-os')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length;
-        return { sq: sq ? sq.getAttribute('data-squelette') : null, os, texte: /Lecture en cours|Chargement|Loading/i.test(m.innerText) };
+        // le texte VU (le « Chargement… » réservé au lecteur d'écran, `.n-lu-seul`, n'est pas à l'écran) :
+        const vus = []; const w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT);
+        for (let t = w.nextNode(); t; t = w.nextNode()) { const e = t.parentElement; if (!e || e.closest('.n-lu-seul')) continue; const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden') vus.push(t.textContent); }
+        return { sq: sq ? sq.getAttribute('data-squelette') : null, os, texte: /Lecture en cours|Chargement|Loading/i.test(vus.join(' ')) };
       });
       if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `chargement-${ecran}-390-${theme}.png`) });
       lacher();
