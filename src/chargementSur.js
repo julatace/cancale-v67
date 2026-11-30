@@ -184,6 +184,30 @@ export async function verifierMorceauPerime(raison = 'morceau') {
   } catch (_) { return false; }
 }
 
+// (30 nov., robustesse-ouverture) CE QUE LE SERVEUR SERT, comparé à la page : 'nouvelle' (une autre version est en
+// ligne), 'meme' (la même : rien n'est sorti, c'est le chargement qui a raté), 'horsligne', ou null (pas su). Seul
+// 'nouvelle' permet de dire « une nouvelle version est en ligne » (src/composants/MettreAJourVRM.jsx) : « pas su » ne
+// vaut pas « oui ». Relit la version par `serveurPartage` (une lecture pour les appels proches).
+export async function etatVersions(lire = serveurPartage) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'horsligne';
+    const actuelle = versionChargee();
+    if (!actuelle) return null;
+    const serveur = await lire();
+    if (!serveur) return null;
+    return serveur === actuelle ? 'meme' : 'nouvelle';
+  } catch (_) { return null; }
+}
+
+export const ETATS_VERSION = ['nouvelle', 'meme', 'horsligne'];
+// Le message de « Mettre à jour VRM » (src/composants/MettreAJourVRM.jsx), PUR (exécuté par audit-ouverture) : les clés
+// de traduction du titre, du texte et du bouton. « Nouvelle version » SEULEMENT pour 'nouvelle'.
+export function messageMaj(etat, horsLigne) {
+  if (horsLigne || etat === 'horsligne') return { etat: 'horsligne', titre: 'maj.titre', texte: 'maj.texteHorsLigne', bouton: 'maj.bouton' };
+  if (etat === 'nouvelle') return { etat, titre: 'maj.titre', texte: 'maj.texte', bouton: 'maj.bouton' };
+  return { etat: etat === 'meme' ? 'meme' : 'inconnu', titre: 'maj.ecran.titre', texte: etat === 'meme' ? 'maj.ecran.texteMeme' : 'maj.ecran.texte', bouton: 'maj.ecran.bouton' };
+}
+
 // L'erreur d'un morceau que rien n'a pu charger : les garde-fous la montrent comme « Mettre à jour VRM ».
 export const RE_MORCEAU = /Unable to preload CSS|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading (CSS )?chunk [\w-]+ failed|is not a valid JavaScript MIME type|reading 'default'|evaluating '[\w$.]*\.default'|_result\.default/i;
 export function estErreurMorceau(err) {
@@ -191,9 +215,11 @@ export function estErreurMorceau(err) {
   if (err.vrmMorceau === true) return true;
   return RE_MORCEAU.test(String((err && err.message) || err));
 }
-function marquer(err, vide) {
+// `version` : ce que le serveur sert comparé à la page (`etatVersions`), porté par l'erreur jusqu'à l'écran qui la dit.
+function marquer(err, vide, version = null) {
   const e = new Error(vide ? 'module vide : le morceau chargé ne porte pas son écran' : String((err && err.message) || err || 'morceau introuvable'));
   e.vrmMorceau = true;
+  e.vrmVersion = ETATS_VERSION.includes(version) ? version : null;
   e.cause = err;
   return e;
 }
@@ -230,7 +256,7 @@ const attendreFeuilles = (doc, ms) => new Promise((r) => {
   } catch (_) { r(); }
 });
 export const ATTENTE_RECHARGEMENT_MS = 8000;
-export async function chargerSur(charger, { relance = 450, verifier = verifierMorceauPerime } = {}) {
+export async function chargerSur(charger, { relance = 450, verifier = verifierMorceauPerime, raison = 'morceau', etat = etatVersions } = {}) {
   let err = null, vide = false;
   for (let i = 0; i < 2; i++) {
     try {
@@ -243,12 +269,17 @@ export async function chargerSur(charger, { relance = 450, verifier = verifierMo
   // Deux fois raté. Une nouvelle version en ligne ⇒ la page se recharge : on ne rend RIEN (l'attente
   // reste à l'écran jusqu'au rechargement), jamais un écran tombé le temps qu'il parte.
   let recharge = false;
-  try { recharge = await verifier('morceau'); } catch (_) {}
+  try { recharge = await verifier(raison); } catch (_) {}
   // (21 nov., fluidité — Julien : « ça charge dans le vide ») Le rechargement n'a pas eu lieu (l'app installée de l'iPhone
   // peut l'ignorer) : passé 8 s, l'attente cède à l'erreur marquée « morceau » (le filet de l'écran dit « Mettre à jour
   // VRM ») — jamais un squelette pour toujours.
-  if (recharge) return new Promise((_, ko) => { setTimeout(() => ko(marquer(err, vide)), ATTENTE_RECHARGEMENT_MS); });
-  throw marquer(err, vide);
+  if (recharge) return new Promise((_, ko) => { setTimeout(() => ko(marquer(err, vide, 'nouvelle')), ATTENTE_RECHARGEMENT_MS); });
+  // (30 nov., robustesse-ouverture) Pas rechargée : l'erreur dit CE QUE LE SERVEUR SERT. La même version ⇒ « cet écran
+  // ne s'est pas chargé, Recharger » (Chrome garde le module raté pour la page : seul un rechargement le relit) ; jamais
+  // « une nouvelle version est en ligne » quand aucune n'est sortie.
+  let version = null;
+  try { version = await etat(); } catch (_) {}
+  throw marquer(err, vide, version);
 }
 
 // React.lazy, sûr : à utiliser À LA PLACE de `React.lazy` partout (audit-ouverture le vérifie).
@@ -257,10 +288,12 @@ export async function chargerSur(charger, { relance = 450, verifier = verifierMo
 // <Suspense> : avant, chaque première visite d'un onglet montrait l'attente du morceau (un squelette ou rien) le temps
 // d'une image, puis l'écran — un clignotement à chaque premier toucher (banc couches-chargement). Une instance montée
 // par React.lazy le reste (changer de type la remonterait, avec son état).
-export function lazySur(charger) {
+// `options` passe à `chargerSur` (ex. `{ raison: 'fond' }` pour un morceau SECONDAIRE : une nouvelle version le relit
+// quand la page est cachée, jamais sous ses yeux).
+export function lazySur(charger, options) {
   let module = null, encours = null;
   const garder = (m) => { if (moduleValide(m)) module = m; noterSuspens('morceau-arrive', String(charger).slice(0, 90)); return m; };
-  const L = React.lazy(() => { if (!encours) { encours = chargerSur(charger).then(garder, (e) => { encours = null; throw e; }); try { encours.__vrmAttente = 'morceau ' + String(charger).slice(0, 90); } catch (_) {} } return encours; });
+  const L = React.lazy(() => { if (!encours) { encours = chargerSur(charger, options).then(garder, (e) => { encours = null; throw e; }); try { encours.__vrmAttente = 'morceau ' + String(charger).slice(0, 90); } catch (_) {} } return encours; });
   function MorceauSur(props) {
     const voie = React.useRef(null);
     if (voie.current == null) voie.current = module ? 'direct' : 'lazy';

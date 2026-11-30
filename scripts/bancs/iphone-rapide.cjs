@@ -276,6 +276,25 @@ function agreger(profil) {
   return { propre: top(propre, 80), inclusif: top(inclusif, 200) };
 }
 
+// Les lignes `app_data` que porte chaque lecture (par id, toutes projections confondues).
+function parLigne(lectures) {
+  const n = {};
+  for (const x of lectures) {
+    const u = String(x.plein || x.u || '');
+    if (!/^app_data\?/.test(u)) continue;
+    const q = u.split('\n')[0].slice('app_data?'.length);
+    const ids = [];
+    for (const m of q.split('&')) {
+      const i = m.indexOf('='); if (i < 0) continue;
+      if (m.slice(0, i) === 'id') { const v = m.slice(i + 1); if (v.startsWith('eq.')) ids.push(v.slice(3)); else if (/^in\.\(.*\)$/.test(v)) for (const y of v.slice(4, -1).split(',')) ids.push(y.replace(/^"|"$/g, '')); else ids.push(v); }
+      else if (m.slice(0, i) === 'or') ids.push('or:' + m.slice(i + 1, i + 60));
+    }
+    if (!ids.length) ids.push('(sans id)');
+    for (const k of new Set(ids)) n[k] = (n[k] || 0) + 1;
+  }
+  return n;
+}
+
 // ── Une ouverture : de la navigation à l'écran utile, puis au calme ──
 async function ouvrirApp(ctx, quand) {
   const pg = await ctx.newPage();
@@ -323,6 +342,21 @@ async function ouvrirApp(ctx, quand) {
       doublons: LECTURES.length - new Set(LECTURES.map((x) => x.u)).size, lourdes: LECTURES.slice().sort((a, b) => b.o - a.o).slice(0, 8).map((x) => `${Math.round(x.o / 1024)} Ko ${x.d}→${x.f} ms ${x.u}`) },
   };
   if (process.env.LECTURES) { console.log(`  (base ${quand} : ${r.base.lectures} lectures, ${r.base.ko} Ko ; avant « prêt » ${r.base.avantPret} / ${r.base.koAvantPret} Ko ; ${r.base.doublons} en double)`); for (const x of r.base.lourdes) console.log('     ' + x); }
+  // (30 nov., magasin-local) `PAR_LIGNE=1` : combien de fois CHAQUE ligne `app_data` part sur le réseau pendant l'ouverture,
+  // quelle que soit sa projection (`id=eq.X` ⇒ X ; `id=in.(a,b)` ⇒ a et b ; un balayage `like.` compte sous son motif).
+  // `MAX_PAR_LIGNE=n` + `LIGNES_SUIVIES=vc_listings,vc_ventes` : le banc ÉCHOUE (code 1) si l'une de ces lignes part plus de
+  // n fois dans une ouverture — la preuve « une ligne, une lecture » du magasin (src/magasin/).
+  r.parLigne = parLigne(LECTURES);
+  if (process.env.PAR_LIGNE || process.env.MAX_PAR_LIGNE) {
+    const top = Object.entries(r.parLigne).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]);
+    console.log(`  (lignes ${quand} : ${Object.keys(r.parLigne).length} distinctes, ${top.length} lues plus d'une fois, ${top.reduce((t, [, n]) => t + n - 1, 0)} lectures en trop) ` + top.slice(0, 30).map(([k, n]) => k + '×' + n).join(' '));
+    const max = Number(process.env.MAX_PAR_LIGNE);
+    if (Number.isFinite(max)) for (const k of String(process.env.LIGNES_SUIVIES || '').split(',').filter(Boolean)) {
+      const n = r.parLigne[k] || 0;
+      console.log(`  ${n > max ? 'ÉCHEC' : 'ok'} ${quand} : ${k} lue ${n} fois (au plus ${max})`);
+      if (n > max) process.exitCode = 1;
+    }
+  }
   if (process.env.LECTURES === '3') for (const x of LECTURES) console.log('     L ' + x.d + '→' + x.f + ' ' + Math.round(x.o / 1024) + 'Ko ' + x.u.slice(0, 120));
   if (process.env.LECTURES === '2') { const par = new Map(); for (const x of LECTURES) { const k = x.plein || x.u; (par.get(k) || par.set(k, []).get(k)).push(x); } for (const [u, l] of par) if (l.length > 1) console.log(`     ×${l.length} ${l.map((x) => x.d + '→' + x.f).join(' ')} ${l.map((x) => Math.round(x.o / 1024)).join('+')} Ko ${u.replace(/\n.*$/, '').slice(0, 110)}`);
     // (20 nov., lectures-legeres) Les octets lus EN DOUBLE (même adresse complète, même page) : tout sauf la 1re de chaque.
