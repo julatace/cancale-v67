@@ -52,6 +52,13 @@ const SEUIL_RETOURS = +(process.env.SEUIL_RETOURS ?? 3);        // retours sur u
 const SEUIL_RETOUR = +(process.env.SEUIL_RETOUR ?? 2);          // … et chacun
 const SEUIL_FLASHS = +(process.env.SEUIL_FLASHS ?? 1);          // flashs, toutes ouvertures
 const SEUIL_APPARITIONS = process.env.SEUIL_APPARITIONS != null ? +process.env.SEUIL_APPARITIONS : Infinity;   // par ouverture : rapporté, jugé seulement si demandé
+// (30 nov., copie fraîche) A4 « écran complet » : la première image à partir de laquelle TOUTES les suivantes ressemblent à
+// l'écran posé (l'image de fin, à SEUIL_COMPLET près : les photos qui arrivent, une date qui change, pas un autre écran). Le
+// logo, un squelette, un instantané d'une autre mise en page n'y sont pas. Juge : au chaud, Ma journée complète au plus
+// SEUIL_COMPLET_CHAUD ms après la navigation (main : ~5 s, instantané puis écran vrai ; ou logo puis squelette jusqu'à 6,5 s).
+const SEUIL_COMPLET = +(process.env.SEUIL_COMPLET ?? 0.08);
+const SEUIL_COMPLET_CHAUD = +(process.env.SEUIL_COMPLET_CHAUD ?? 2000);
+const COMPLET_JUGES = String(process.env.COMPLET_JUGES || 'chaud-journee').split(',').filter(Boolean);
 const NAV = process.env.NAV || 'chromium';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const TMP = fs.mkdtempSync(path.join(process.env.BANC_TMP || os.tmpdir(), 'apparition-'));
@@ -189,6 +196,11 @@ function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
   if (geste && suites.length) { R.premiere = suites[0].de; suites.shift(); }
   R.apparitions = suites.map((s) => ({ t: s.de, duree: s.a - s.de + PAS, part: +(s.max * 100).toFixed(1) }));
   R.derniere = suites.length ? suites[suites.length - 1].a : R.premiere;
+  if (!geste) {
+    const fin = L[L.length - 1].gris; let k = L.length - 1;
+    while (k > i0 && diff(L[k - 1].gris, fin) < SEUIL_COMPLET) k--;
+    R.complet = L[k].t - debut;   // depuis la navigation
+  }
   // Flashs : le fond qui saute, ou un grand changement qui revient.
   const debutFlash = geste ? 1 : Math.max(1, i0);
   for (let i = debutFlash; i < L.length; i++) {
@@ -224,11 +236,12 @@ async function planche(nom, imgs, debut, fin, R) {
 
 const rapport = {}; const fautes = [];
 function noter(nom, R, erreurs = []) {
-  rapport[nom] = { apparitions: R.apparitions.length, flashs: R.flashs.length, premiere: R.premiere, derniere: R.derniere, detail: R.apparitions.slice(0, 12), flashsDetail: R.flashs.slice(0, 6), erreurs };
-  console.log(`  ${nom.padEnd(26)} première ${String(R.premiere ?? '—').padStart(5)} ms · ${R.apparitions.length} apparition(s) · ${R.flashs.length} flash(s) · posé ${R.derniere ?? '—'} ms`
+  rapport[nom] = { complet: R.complet != null ? R.complet : null, apparitions: R.apparitions.length, flashs: R.flashs.length, premiere: R.premiere, derniere: R.derniere, detail: R.apparitions.slice(0, 12), flashsDetail: R.flashs.slice(0, 6), erreurs };
+  console.log(`  ${nom.padEnd(26)} première ${String(R.premiere ?? '—').padStart(5)} ms${R.complet != null ? ' · complet ' + String(R.complet).padStart(5) + ' ms' : ''} · ${R.apparitions.length} apparition(s) · ${R.flashs.length} flash(s) · posé ${R.derniere ?? '—'} ms`
     + (R.apparitions.length ? '\n      ' + R.apparitions.slice(0, 10).map((a) => `${a.t}+${a.duree}ms(${a.part}%)`).join(' ') : '')
     + (R.flashs.length ? '\n      flashs : ' + R.flashs.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : ''));
   if (R.premiere == null) fautes.push(`${nom} : aucun écran vu`);
+  if (COMPLET_JUGES.includes(nom) && !(R.complet != null && R.complet <= SEUIL_COMPLET_CHAUD)) fautes.push(`${nom} : écran complet à ${R.complet ?? '—'} ms (> ${SEUIL_COMPLET_CHAUD}) — au chaud, les valeurs de la dernière fois se montrent tout de suite`);
   if (R.apparitions.length > SEUIL_APPARITIONS) fautes.push(`${nom} : ${R.apparitions.length} apparitions (> ${SEUIL_APPARITIONS})`);
   if (/^onglet-retour-/.test(nom) && R.apparitions.length > SEUIL_RETOUR) fautes.push(`${nom} : ${R.apparitions.length} apparitions au RETOUR (> ${SEUIL_RETOUR}) — un onglet déjà vu doit revenir tel quel`);
   for (const e of erreurs.slice(0, 2)) fautes.push(`${nom} : erreur JS ${e}`);

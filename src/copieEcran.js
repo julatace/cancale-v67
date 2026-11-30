@@ -110,6 +110,27 @@ export function chargerFeuillesCopie(copie, ms = 1500, doc = (typeof document !=
   });
   return Promise.race([Promise.all(L.map(une)).then(() => true), new Promise((r) => setTimeout(() => r(false), ms))]);
 }
+// (30 nov., copie fraîche — « installe la 5.465.0 » montré par la copie, puis « 5.467.0 » par l'écran vrai) LA VERSION DU CODE.
+// Une copie retient le build qui l'a prise (`build`). Prise par un AUTRE build, ce qui vient du code (la version d'extension
+// attendue, toute version « 5.465.0 » écrite dans une phrase) n'est pas repris d'elle : la phrase qui porte un numéro de
+// version est masquée (sa place gardée, rien ne bouge) jusqu'à l'écran vrai, qui l'écrit avec la valeur du code chargé.
+// eslint-disable-next-line no-undef
+export const BUILD_COPIE = (() => { try { return typeof __BUILD__ !== 'undefined' ? String(__BUILD__ || '') : String((globalThis && globalThis.__VRM_BUILD_TEST__) || ''); } catch (_) { return ''; } })();
+export const RE_VERSION_CODE = /\b\d{1,2}\.\d{2,4}\.\d{1,3}\b/;
+export const copieAutreBuild = (c, build = BUILD_COPIE) => !!c && String(c.build || '') !== String(build || '');
+// Masque (visibility, la place reste) chaque élément qui écrit un numéro de version, si la copie vient d'un autre build.
+// Rend le nombre d'éléments masqués. Ne lève jamais.
+export function masquerVersionsAutreBuild(hote, copie, build = BUILD_COPIE) {
+  let n = 0;
+  try {
+    if (!hote || !copieAutreBuild(copie, build) || typeof document === 'undefined') return 0;
+    const w = document.createTreeWalker(hote, 4 /* NodeFilter.SHOW_TEXT */);
+    const els = new Set();
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (RE_VERSION_CODE.test(t.nodeValue || '') && t.parentElement) els.add(t.parentElement);
+    for (const el of els) { el.style.visibility = 'hidden'; el.setAttribute('data-copie-version-masquee', ''); n++; }
+  } catch (_) {}
+  return n;
+}
 export const cleCopie = (owner, ecran) => `vrm_copie_${MUT_COMPTE ? '' : propreOwner(owner)}_${ecran}`;
 
 // ── Le jour local (une copie ne se montre que le jour de sa capture) ─────────
@@ -304,7 +325,7 @@ export function capturerCopie(racine, { owner, ecran, maintenant = Date.now(), h
     } catch (_) { copieCoque = null; }
   }
   return {
-    v: SCHEMA_COPIE, owner: String(owner), ecran, t: maintenant, jour: jourIso(maintenant),
+    v: SCHEMA_COPIE, owner: String(owner), ecran, t: maintenant, jour: jourIso(maintenant), build: BUILD_COPIE,
     largeur: Math.round(largeur || 0), theme: String(theme || ''), hauteur: Math.round(Math.min(H, racine.getBoundingClientRect().height || 0)),
     html, rangees: indexRangees(racine), cadre: cadre || null, coque: copieCoque, feuilles: feuillesDocument(), drapeaux: drapeauxRacineDe(),
   };
@@ -419,14 +440,39 @@ function noterIndex(c, ls = lsDe()) {
 }
 
 // Écrire une copie (après capture). Les écritures se suivent ; une copie identique n'est pas réécrite.
+// (30 nov., copie fraîche) « Identique » se juge sur TOUT le contenu (une empreinte du texte entier) : avant, la longueur et
+// les deux bouts — « À envoyer 2 » devenu « 5 » au milieu de l'écran (même longueur) n'était jamais réécrit, et l'ouverture
+// suivante montrait le 2, puis le 5.
+export function empreinteTexte(t) {
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  const s = String(t || '');
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
+  return s.length + ':' + (h1 >>> 0).toString(36) + ':' + (h2 >>> 0).toString(36);
+}
+// (30 nov., copie fraîche) La coque rangée (prise la page en haut) porte l'écran TEL QU'IL ÉTAIT alors (`.vrm-ce-zone`) : une
+// copie prise plus tard plus bas dans la page (sans coque) y remet son écran, pour que la copie d'avant l'app (la coque) et
+// celle de l'app (le html) disent la même chose — sinon la première peinture montrait l'ancien écran, puis l'app le nouveau.
+export function coqueAvecEcran(coqueHtml, html) {
+  try {
+    if (typeof document === 'undefined' || !coqueHtml || !html) return null;
+    const tpl = document.createElement('template');   // contenu inerte : aucune image demandée, aucun script
+    tpl.innerHTML = coqueHtml;
+    const z = tpl.content.querySelector('.vrm-ce-zone');
+    if (!z) return null;
+    z.innerHTML = html;
+    const h = tpl.innerHTML;
+    return h && h.length <= MAX_HTML && h.includes('vrm-ce-zone') ? h : null;
+  } catch (_) { return null; }
+}
 const _derniere = new Map();
 export async function ecrireCopie(c, stock = stockageCopies()) {
   if (!c || !c.owner || !ecranCopiable(c.ecran) || c.v !== SCHEMA_COPIE) return false;
   const cle = cleCopie(c.owner, c.ecran);
-  const empreinte = c.html.length + ':' + (c.coque ? c.coque.html.length : 0) + ':' + c.html.slice(0, 200) + c.html.slice(-400);
+  const empreinte = empreinteTexte(c.html) + '|' + (c.coque ? empreinteTexte(c.coque.html) : '-') + '|' + String(c.build || '');
   if (_derniere.get(cle) === empreinte + c.jour) return true;
-  // Prise plus bas dans la page, la copie n'a pas de COQUE : celle du jour, déjà rangée, reste (rien ne la perd).
-  if (!c.coque) { try { const old = await stock.lire(c.owner, c.ecran); if (old && old.coque && old.jour === c.jour && old.owner === c.owner) c = { ...c, coque: old.coque }; } catch (_) {} }
+  // Prise plus bas dans la page, la copie n'a pas de COQUE : celle du jour, déjà rangée, reste (rien ne la perd), avec l'écran
+  // d'aujourd'hui remis dedans.
+  if (!c.coque) { try { const old = await stock.lire(c.owner, c.ecran); if (old && old.coque && old.jour === c.jour && old.owner === c.owner) { const h = coqueAvecEcran(old.coque.html, c.html); c = { ...c, coque: h ? { ...old.coque, html: h } : old.coque }; } } catch (_) {} }
   const ok = await stock.ecrire(c).catch(() => false);
   if (ok) { _derniere.set(cle, empreinte + c.jour); noterIndex(c); }
   return !!ok;

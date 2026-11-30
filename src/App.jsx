@@ -31937,8 +31937,9 @@ function NoteSatisfactionJournee() {
 // (src/instantaneEcran.js) ; chaque écran dit où est sa racine et ce qu'il range.
 function CaptureInstantane({ uid, ecran, racine: trouver, capturer, ecrire }) {
   const complet = useAttenteComplete();
+  const montre = useEcranMontre();   // (30 nov., copie fraîche) la racine prête n'existe qu'une fois l'écran montré (voir CaptureCopie)
   React.useEffect(() => {
-    if (!complet || !uid || typeof document === 'undefined') return undefined;
+    if (!complet || !montre || !uid || typeof document === 'undefined') return undefined;
     let t = null, mort = false;
     const racine = () => { try { return trouver(); } catch (_) { return null; } };
     // (22 nov., « beaucoup plus fluide ») La copie clone l'écran et mesure chacun de ses éléments : sur Achats ou Annonces au
@@ -31965,7 +31966,7 @@ function CaptureInstantane({ uid, ecran, racine: trouver, capturer, ecrire }) {
     window.addEventListener('pagehide', auDepart); document.addEventListener('visibilitychange', cache);
     return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', auDepart); document.removeEventListener('visibilitychange', cache); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complet, uid, ecran]);
+  }, [complet, montre, uid, ecran]);
   return null;
 }
 // La racine de l'écran VRAI d'une attente prête (jamais l'instantané, jamais un écran caché).
@@ -31980,10 +31981,16 @@ function CaptureVentes({ uid }) {
 // données essentielles sont là (`useAttenteComplete`) — jamais au plafond, jamais hors ligne ni base injoignable (le
 // montage est gardé par la coque) —, au repos du navigateur, 1,5 s après le dernier changement, et quand la page est
 // quittée ou cachée. Ce qui est rangé est ce que l'écran a RENDU (src/copieEcran.js `capturerCopie` : nettoyé, coupé).
+// (30 nov., copie fraîche) Prise quand l'écran est MONTRÉ (`useEcranMontre`), pas seulement complet : complet mais encore caché
+// (Ma journée retenue par ses lectures de tête), la racine prête n'existait pas encore, la prise échouait UNE fois et rien ne
+// la relançait (aucune mutation observée) — Ma journée n'avait sa copie qu'à la sortie de page, souvent jamais (banc
+// apparition-fluide : logo puis squelette au chaud). Et une suite de changements ne la repousse pas sans fin : 8 s au plus.
+const CAPTURE_ATTENTE_MAX_MS = 8000;
 function CaptureCopie({ uid, ecran }) {
   const complet = useAttenteComplete();
+  const montre = useEcranMontre();
   React.useEffect(() => {
-    if (!complet || !uid || typeof document === 'undefined') return undefined;
+    if (!complet || !montre || !uid || typeof document === 'undefined') return undefined;
     let t = null, mort = false;
     const racine = () => { try { const a = document.querySelector(`[data-attente-ecran="${ecran}"][data-attente="pret"]`); const r = a && a.lastElementChild; return r && !r.classList.contains('vrm-attente-cache') && !r.closest('[data-copie-ecran]') ? r : null; } catch (_) { return null; } };
     // La largeur de la fenêtre quand l'écran s'est ouvert : une page qui se ferme (ou cachée) peut annoncer une fenêtre
@@ -32000,8 +32007,14 @@ function CaptureCopie({ uid, ecran }) {
       const c = capturerCopie(r, { owner: uid, ecran, maintenant: Date.now(), largeur: window.innerWidth || 0, theme, coque });
       if (c) ecrireCopie(c);
     };
-    const auRepos = () => { try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(prendre, { timeout: 2000 }); } catch (_) { prendre(); } };
-    const bientot = (ms = 1500) => { if (t) clearTimeout(t); t = setTimeout(auRepos, ms); };
+    let depuis = 0;
+    const auRepos = () => { depuis = 0; try { (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(prendre, { timeout: 2000 }); } catch (_) { prendre(); } };
+    const bientot = (ms = 1500) => {
+      const now = Date.now();
+      if (!depuis) depuis = now;
+      if (t && now - depuis >= CAPTURE_ATTENTE_MAX_MS) return;   // déjà prévue, et assez attendu : on ne la repousse plus
+      if (t) clearTimeout(t); t = setTimeout(auRepos, Math.min(ms, Math.max(0, depuis + CAPTURE_ATTENTE_MAX_MS - now)));
+    };
     bientot(1200);
     let obs = null;
     try { const r = racine(); if (r) { obs = new MutationObserver(() => bientot()); obs.observe(r, { subtree: true, childList: true, characterData: true }); } } catch (_) {}
@@ -32009,7 +32022,7 @@ function CaptureCopie({ uid, ecran }) {
     window.addEventListener('pagehide', prendre); document.addEventListener('visibilitychange', cache);
     return () => { mort = true; if (t) clearTimeout(t); try { if (obs) obs.disconnect(); } catch (_) {} window.removeEventListener('pagehide', prendre); document.removeEventListener('visibilitychange', cache); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complet, uid, ecran]);
+  }, [complet, montre, uid, ecran]);
   return null;
 }
 // (30 nov., S2a) La coque mémorisée (voir `memoCoque`) : chaque hôte n'est rendu de nouveau que si ce qu'il reçoit change. Le NOM reste
