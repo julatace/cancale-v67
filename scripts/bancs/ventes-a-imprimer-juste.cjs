@@ -10,7 +10,7 @@ require('./_porte-banc.cjs');
 //    9801 shop_cancale (liste pas relue depuis 9 j) : imprimé, Chronopost lu « en préparation » (pas déposé) ;
 //    9802 arthuror2 (liste pas relue depuis 9 j) : imprimé, Chronopost l'a PRIS EN CHARGE il y a 2 j (`depart_`) ;
 //    9803 jujuf38 : « Nike p-6000 beige taille 38 », N° 279, 38 €, bordereau prêt, à imprimer ;
-//    9804 jujuf38 : « nike air max 1 athletic department bleu taille 44 », N° 124, transaction suspendue, et l'e-mail
+//    9700009804 jujuf38 : « nike air max 1 athletic department bleu taille 44 », N° 124, transaction suspendue, et l'e-mail
 //         « Action requise : problème avec la commande « … » » qui porte le lien de SA transaction.
 //  Jugé (data-* et nombres rendus) :
 //    V  Ventes « À envoyer » : 2 rangées (9801 à déposer, 9803 à imprimer) — jamais 9802 ; affiché = 2 ;
@@ -46,7 +46,7 @@ const V = [
   { tx: 9802, uid: '302', item: 88002, titre: 'Adidas Samba OG blanc taille 41', num: '271', prix: '70.0', vente: 10, suiviPdf: 'XW400000002TS', imprime: true },
   { tx: 9803, uid: '303', item: 88003, titre: 'Nike p-6000 beige taille 38', num: '279', prix: '38.0', vente: 0.2, suivi: 'VGS0000000009803', limite: -7 },
 ];
-const LITIGE = { tx: 9804, uid: '303', item: 88004, titre: 'nike air max 1 athletic department bleu taille 44', num: '124', prix: '55.0' };
+const LITIGE = { tx: 9700009804, uid: '303', item: 88004, titre: 'nike air max 1 athletic department bleu taille 44', num: '124', prix: '55.0' };
 function laBase() {
   const b = P.base();
   const ext = b.rows.find((r) => /^ext_appareil_/.test(r.id));
@@ -72,7 +72,7 @@ function laBase() {
   rows.push({ id: 'depart_chronopost_XW400000001TS', data: { v: 1, sens: 'sortant', suivi: 'XW400000001TS', carrier: 'chronopost', essai: ilYa(0.05), essaiRes: 'ok', essais: 0, etat: 'en_route', detail: 'prepare', etatAt: ilYa(1.1), lu: ilYa(0.05), libelle: 'Envoi en cours de préparation', derLib: 'Envoi en cours de préparation', derAt: ilYa(1.1), fini: false, clos: false } });
   rows.push({ id: 'depart_chronopost_XW400000002TS', data: { v: 1, sens: 'sortant', suivi: 'XW400000002TS', carrier: 'chronopost', essai: ilYa(0.1), essaiRes: 'ok', essais: 0, etat: 'en_route', etatAt: ilYa(1), priseAt: ilYa(2), lu: ilYa(0.1), libelle: 'Acheminement', derLib: 'Envoi en cours d’acheminement', derLieu: 'VANNES', derAt: ilYa(1), fini: true, clos: false } });
   // Le litige : l'e-mail de Vinted porte le lien de SA transaction (aucune conversation dans la liste « Mes ventes »).
-  rows.push({ id: 'email_inconnu_litige9804', data: { subject: `Action requise : problème avec la commande « ${LITIGE.titre} »`, receivedAt: ilYa(2), brut: `L'acheteur a signalé un problème avec la commande. Voir la transaction : https://www.vinted.fr/member/transactions/${LITIGE.tx}` } });
+  rows.push({ id: 'email_inconnu_litige9700009804', data: { subject: `Action requise : problème avec la commande « ${LITIGE.titre} »`, receivedAt: ilYa(2), brut: `L'acheteur a signalé un problème avec la commande. Voir la transaction : https://www.vinted.fr/member/transactions/${LITIGE.tx}` } });
   b.rows = rows;
   b.accounts = COMPTES.map((c, i) => ({ id: 2000 + i, vinted_user_id: c.uid, login: c.login, domain: 'www.vinted.fr', updated_at: iso(NOW - 3600000), created_at: ilYa(60), anon_id: 'x', owner: null }));
   return b;
@@ -129,9 +129,9 @@ const sansToasts = async (pg) => { await pg.evaluate(() => { for (const t of doc
           });
           dit(r.n === '2', 'J Aujourd’hui : « à envoyer » = 2', r.n);
           dit(!/vérifier sur Vinted/i.test(r.t), 'J aucune ligne « À vérifier sur Vinted »', (r.t.match(/.{0,60}vérifier sur Vinted.{0,40}/i) || [''])[0]);
-          const lit = await pg.evaluate(() => [...document.querySelectorAll('[data-job-id="litige"], [data-job="litige"], [data-ligne-id="litige"]')].map((x) => x.innerText.replace(/\n/g, ' · ')));
-          const litT = lit.length ? lit : (r.t.replace(/\n/g, ' ⏎ ').match(/.{0,10}Litige.{0,140}/g) || []);
-          dit(litT.length === 1 && /124|nike air max 1 athletic/i.test(litT[0]), 'J litige : une seule ligne, celle de la vente (N°124) — jamais une 2e « Litige » sans article', litT);
+          // Les lignes de litige rendues (Retours et litiges d'Aujourd'hui : `data-rl-sens="litige"`, et la liste des tâches `data-job="litige"`).
+          const lit = await pg.evaluate(() => [...document.querySelectorAll('[data-rl-sens="litige"], [data-job="litige"]')].filter((x) => x.getClientRects().length).map((x) => ({ num: x.getAttribute('data-rl-num') || '', t: x.innerText.replace(/\n/g, ' · ').slice(0, 120) })));
+          dit(lit.length >= 1 && lit.every((x) => x.num === '124' || /N°\s?124/.test(x.t)) && new Set(lit.map((x) => x.num || '124')).size === 1, 'J litige : une seule identité (N°124) — jamais une 2e ligne sans article', lit);
           dit(!/délai non lu/.test(r.t), 'J « délai non lu » remplacé par la raison (Vinted ne donne pas de délai)', (r.t.match(/.{0,40}délai non lu.{0,20}/) || [''])[0]);
           dit(r.sw <= r.cw + 1, 'Z aucun débordement horizontal (Aujourd’hui)', `${r.sw} > ${r.cw}`);
           await pg.screenshot({ path: path.join(SHOTS, `aujourdhui-${W}-${theme}.png`), fullPage: W >= 600 });

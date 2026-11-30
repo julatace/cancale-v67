@@ -54,7 +54,10 @@ visité. Cron du matin : 6 départs. Rythme d'un n° : toutes les 2 h tant qu'il
   13 rouges (J1 : aucune vente partie ⇒ 3) ; `--prouve` : 9/9 mutations rouges.
 - `scripts/bancs/ventes-a-imprimer-juste.cjs` (390/1512, clair/sombre, vrai `dist/`) : Ventes « À envoyer 2 » (imprimé + prêt), plein
   « Imprimer 1 bordereau », aucune note « à confirmer », `vrm_colis_aposter` = 2, badge 2 ; Aujourd'hui « à envoyer » = 2, aucune
-  « À vérifier sur Vinted », un seul litige (N°124). Sur le build d'origin/main : la note « à confirmer » rougit.
+  « À vérifier sur Vinted », un seul litige (N°124). Sur le build d'origin/main : la note « à confirmer » et le 2e litige sans
+  article rougissent. Captures regardées (390/1512, clair/sombre).
+- Bancs voisins : natif-ventes, ventes-tableau, widget-colis, tout-imprimer verts ; a-envoyer-preuves (8 rouges : sélecteurs de
+  l'ancien Colis) et colis-envoi (garde réseau api-adresse) rouges À L'IDENTIQUE sur origin/main.
 - `audit-retours-suivi` mis à jour (l'appel des sortants porte maintenant les étiquettes), 9/9 mutations toujours rouges.
 
 ## Limites
