@@ -130,9 +130,14 @@ export function publierEnvois(lignes, { owner = '', partiel = false } = {}) {
   try { window.dispatchEvent(new CustomEvent(EVT_ENVOIS)); } catch (_) {}
 }
 // null = jamais publiée pour CE compte VRM (pas su ⇒ « — »).
+// (30 nov., magasin-local) Le texte rangé n'est re-parsé que s'il a CHANGÉ (banc `lectures-locales` L6 : la santé des
+// comptes se recalcule à chaque arrivée de donnée et relisait ~25 Ko à chaque fois). La valeur parsée n'est jamais modifiée.
+let _envoisLus = { t: undefined, p: null };
 export function lireEnvois(owner = '') {
   try {
-    const p = JSON.parse(localStorage.getItem(CLE_ENVOIS) || 'null');
+    const t = localStorage.getItem(CLE_ENVOIS) || 'null';
+    if (t !== _envoisLus.t) _envoisLus = { t, p: JSON.parse(t) };
+    const p = _envoisLus.p;
     if (!p || p.v !== 1 || str(p.owner) !== str(owner) || !Array.isArray(p.l)) return null;
     return { partiel: !!p.partiel, at: p.at || null, lignes: p.l.map(([tx, compte, vente, depart, limite, a]) => ({ tx: str(tx), compte: str(compte), vente, depart: fini(depart) ? depart : null, limite: fini(limite) ? limite : null, aEnvoyer: a === 1 })) };
   } catch (_) { return null; }
