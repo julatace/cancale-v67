@@ -239,3 +239,84 @@ aucune règle touchée (identité, N°, filigrane, preuves « en ligne », repri
 - `scripts/bancs/en-attente.cjs` : 104 verts (390 tactile et 1512, clair et sombre) ; `--prouve` : les deux mutations rougissent. Le banc charge aussi `styleClarte.js` (« Pourquoi ? » comme dans l'app).
 - `audit-identite`, `audit-traduction`, `audit-icones`, `audit-quoi-de-neuf`, `audit-vocabulaire-article` verts ; `npm run build` vert.
 - Captures après (regardées) : `docs/design/avant-apres/en-attente-{article,sites,dossier,liste,bloque,reprise,creer}-*.png`.
+
+---
+
+## PR 4 (30 nov., lot `marque-lue`, branche `claude/marque-lue`, extension **5.469.0** `marquelue`)
+
+### La demande (Julien, 30 nov., mot pour mot)
+« un onglet dans l'application où je prépare mes photos. Je mets toutes mes photos dedans et je les mets dans un dossier à part
+à chaque fois et ça attribue à chaque fois un numéro. Ça modifie la photo pour que ça puisse reconnaître sur Vinted et sur toutes
+les plateformes. Comme ça on peut attribuer un numéro avant même de l'avoir posté. » Puis : « mets un plus en plein milieu en bas
+dans VRM, même sur téléphone, comme ça on peut préparer les photos et prendre les photos directement dans l'application ».
+Il autorise la modification de `vinted-sync-extension/` (partie Vinted comprise).
+
+### 1. L'extension LIT la marque (le trou principal des PR 1-3) — `marquesUnTour` (background.js)
+- Le bloc `<filigrane-regle>` = `src/enAttente/filigrane.js` recopié TEL QUEL (sans `export`, enveloppé dans
+  `const FILIGRANE = (() => { … return { lireFiligraneImage }; })();` pour ne pas heurter les noms du fond) par
+  `node scripts/audit-marque-lue.cjs --recopie` ; l'audit (C1) refuse toute différence.
+- Contexte choisi : le SERVICE WORKER, `createImageBitmap` + `OffscreenCanvas` à la taille de l'image (le même chemin que
+  `empreinteDeBlob`, en service depuis la 5.358 : il marche en MV3 ; Orion le reçoit dans sa page de fond). Pas de document
+  offscreen (aucun droit de plus).
+- Ce qui est lu : les photos 1 à 3 (couverture d'abord, la plus récente d'abord ; puis 2e et 3e) de chaque annonce du dressing
+  rangé (en ligne, masquée, **vendue** — `item_closing_action: sold` ; jamais un brouillon ni une annonce retirée), des annonces
+  Leboncoin (règle d'image `ad-large`) et Vestiaire (`w=1024`) de SES comptes. ⚠️ Les tailles Leboncoin / Vestiaire réécrites
+  ne sont PAS mesurées sur les vrais sites : une adresse refusée ⇒ rien, reprise 24 h après.
+- **Rien n'est lu tant qu'aucune fiche marquée n'existe** (`vrm_fiches_neuves[*].marquees`, lu par `lireMain` projeté) ; seules
+  les annonces dont la photo date d'après la plus ancienne fiche marquée − 2 jours (`photo.high_resolution.timestamp` :
+  présente sur 690 / 693 annonces rangées, mesuré en base le 30 nov. ; `created_at_ts` n'est rangée sur AUCUNE). Date inconnue
+  ⇒ pas lue (pas su ≠ récente).
+- Bornes : celles des empreintes — budget de LECTURE (classe « photos », `gardeLecture`, les réserves de l'argent et des colis),
+  compte CONNECTÉ dans l'onglet (Vinted) / compte ouvert dans un onglet de son site (Leboncoin, Vestiaire : 8 des 20), file
+  Vinted `requeteVinted`, une image par tour, 45 s entre deux, sans cookie, 1,5 Mo au plus, 403/429 ⇒ 24 h sans marque sur
+  CE site. Un tour sur deux la marque passe avant les empreintes (sinon après) : une seule image par tour.
+- **Une photo déjà lue ne se relit jamais** (mémo par ADRESSE `vrmMarquesMemo`, borné à 4 000) ; une annonce dont la marque est
+  lue n'est plus lue ; une image refusée est reprise après 24 h.
+- Rangé : `photo_marque_{uid}` / `photo_marque_lbc` / `photo_marque_vc`, `data.payload.marques = { [idAnnonce]: '217' }` —
+  SEULEMENT un N° lu avec sa somme juste ; lire-fusionner-réécrire (une lecture ratée de la ligne n'écrit rien, le N° reste en file).
+
+### 2. L'app branche Leboncoin et Vestiaire
+- `src/enAttente/marquesLues.js` : `lireMarquesLues` ne prend plus que les lignes VINTED (`photo_marque_\d+`) — les identifiants
+  Leboncoin sont numériques eux aussi (un id LBC n'est jamais pris pour une annonce Vinted) ; `marquesSitesDe` lit les deux autres.
+- `src/enAttente.js` `liaisonsParMarque` : une marque LUE sur SON annonce Leboncoin / Vestiaire relie SEULE la fiche (§2.10 : ce
+  qui est certain se remplit seul) par les MÊMES cartes que le lien collé (`vrm_lbc_liens`, `lienVcEnAttente` et ses refus),
+  `par: 'marque'` noté. Jamais deviné : fiche marquée par VRM, UNE annonce par site porte ce N° (deux ⇒ aucune), annonce dans SES
+  annonces lues, ni annonce ni N° déjà reliés ailleurs. Appelée à l'ouverture d'Annonces et de chaque fiche (`relierParMarques`).
+
+### 3. L'accès : le « + » et « Préparer mes photos »
+- **Le rond « + »** au milieu de la barre du bas (`BarreOnglets` `centre`) : SA colonne (56 px, 48 sous 360), deux onglets à
+  gauche, trois à droite ; les 5 onglets restent égaux ; 44 × 44 ; jamais « onglet actif » ; à l'ENCRE (noir le jour, blanc la
+  nuit — ni vert, ni orange, ni violet). Avec lui l'onglet allumé garde le poids 500 (sinon « Aujourd'hui » était coupé à 390 en
+  police de repli). L'ancien disque à éventail (`DisqueEventail`) n'est plus rendu depuis le 21 nov. : il n'y a qu'UN « + ».
+- **Ordinateur** (pas de barre du bas) : « Préparer mes photos » en TÊTE de la barre latérale ; **Menu** (téléphone) : en tête de Gestion.
+- **La feuille « Préparer mes photos »** (`Creer` en mode `global`, montée à la demande par `HotePreparerPhotos`, évènement
+  `vrm:preparer-photos`) : « Prendre » (appareil : `capture="environment" multiple`) et « Choisir » (photothèque, plusieurs d'un
+  coup) côte à côte ; chaque prise s'AJOUTE au même dossier (la feuille reste ouverte) ; « Réserver le N° » (la règle existante :
+  `prochainLibre`, pool append-only, jamais un trou ni un N° redonné) ; le N° réservé reste affiché (plaque, « Note ce N° sur
+  l'article », « Photos » = Enregistrer dans la photothèque pour publier depuis l'app Vinted) ; **« Article suivant »** ouvre un
+  dossier neuf (N° suivant).
+- **« Marquer mes photos » est désormais ALLUMÉ par défaut** (tant qu'il ne l'a pas éteint) : sa demande est explicite (« ça modifie
+  la photo pour que ça puisse reconnaître »). Un réglage posé (allumé ou éteint) ne change jamais. Le texte « un petit code dans le
+  coin » (faux depuis la marque invisible) est remplacé.
+
+### Preuves
+- `node scripts/audit-marque-lue.cjs` (EXÉCUTE le vrai background.js, `_fond-vm.cjs`, photos INVENTÉES marquées par la vraie règle,
+  servies comme images1.vinted.net / img.leboncoin.fr / images.vestiairecollective.com) : 20 verts — N° lu = SON N° (en ligne et
+  vendue), sans marque = rien, somme fausse = rien, brouillon / retirée / photo d'avant jamais lues, 2e-3e photos, jamais relue,
+  budget de LECTURE, compte de l'onglet, lecture ratée ⇒ rien écrit, **50 photos identiques à 50 N° ⇒ chacune le sien**, Leboncoin
+  et Vestiaire. `--mutation` (somme de contrôle retirée dans une copie) ⇒ 2 rouges.
+- `node scripts/audit-identite.cjs` §22 : 50 + 50 annonces Leboncoin / Vestiaire identiques ⇒ chacune SA fiche ; deux au même N°,
+  pas marquée, pas lu, absente, déjà reliée ⇒ rien.
+- `BANC_PORT=8963 node scripts/bancs/preparer-photos.cjs` : 63 verts (390 tactile clair / sombre, 320 tactile, 1512) ; `--prouve`
+  (le « + » sans sa colonne ; la marque éteinte par défaut) ⇒ rouge. `en-attente.cjs` 104 verts, `en-attente-filigrane.cjs` vert,
+  `barre-achats.cjs` mis à jour (le « + » attendu, A1 / A10).
+- `audit-coherence`, `audit-extension-zip`, `audit-photos-comptes`, `audit-meme-photo`, `audit-traduction`, `audit-quoi-de-neuf` verts.
+- ⚠️ WebKit (iPhone) PAS lancé ici (navigateur absent, disque plein à ~300 Mo) : le parcours est mesuré dans Chromium en 390 tactile ;
+  la CI WebKit (non bloquante) et SON iPhone restent à regarder (plusieurs prises d'affilée).
+
+### Ce qui reste
+- **La vraie recompression des sites n'a JAMAIS été mesurée** (Vinted, Leboncoin, Vestiaire, eBay ; HEIC de l'iPhone) : à mesurer
+  sur une annonce de test qu'il publie lui-même avec l'extension 5.469.0 (la ligne `photo_marque_{uid}` doit porter son N°).
+- **Publier une fiche « En attente » sur Vestiaire depuis le panneau** (point 3 de la PR 2) : PAS fait dans ce lot (lot suivant) ;
+  « Supprimer UNE annonce Vinted depuis le panneau » (point 5) non plus.
+- eBay : la marque n'est pas lue (le SKU `VRM-{N°}` est déjà l'identité).
