@@ -326,12 +326,18 @@ export async function lireUneCommande(dep, id, maintenant = Date.now()) {
 // demandaient chacune au même moment (lecture en double). Une lecture en cours sert tous ceux qui la demandent ; une lecture
 // RÉUSSIE sert 5 s ; une lecture ratée (null, « pas su ») n'est jamais gardée.
 let presencesEnCours = null, presencesLues = null;
+export const PRESENCES_ORDRE = 'meta->>atMs.desc.nullslast,id.asc';   // `atMs` : 13 chiffres ⇒ l'ordre du texte est celui du nombre
+export const PRESENCES_MAX = 50;
 export async function lirePresences(dep, maintenant = Date.now()) {
   let rows;
   if (presencesLues && Date.now() - presencesLues.at < 5000) rows = presencesLues.rows;
   else {
     if (!presencesEnCours) {
-      presencesEnCours = (async () => json(await appel(dep, `app_data?id=like.presence_*&select=${SELECT_PRESENCE}&limit=20`, { headers: dep.entetes(), cache: 'no-store' })))()
+      // (30 nov., fiabilite-donnees) LES PLUS RÉCENTES D'ABORD. Une présence n'est jamais effacée (chaque navigateur, chaque
+      // profil Chrome qui a porté l'extension garde SA ligne) : sans ordre, `limit` rendait N lignes AU HASARD de la table —
+      // au-delà, l'ordinateur allumé pouvait manquer (« aucun ordinateur allumé », geste éteint) alors qu'il tournait.
+      // Allumé = vu il y a moins de 3 min : les éteintes ferment la liste, jamais une allumée.
+      presencesEnCours = (async () => json(await appel(dep, `app_data?id=like.presence_*&select=${SELECT_PRESENCE}&order=${PRESENCES_ORDRE}&limit=${PRESENCES_MAX}`, { headers: dep.entetes(), cache: 'no-store' })))()
         .then((r) => { if (Array.isArray(r)) presencesLues = { at: Date.now(), rows: r }; return r; }, () => null)
         .finally(() => { presencesEnCours = null; });
     }
