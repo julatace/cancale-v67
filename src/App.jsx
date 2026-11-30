@@ -2,6 +2,7 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
+import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
@@ -5270,6 +5271,49 @@ function useStateCle(k, init) {
   React.useEffect(() => onCleRelue(k, () => { try { const n = initRef.current(); setV((p) => (memeContenu(p, n) ? p : n)); } catch (_) {} }), [k]);
   return [v, setV];
 }
+// ── (30 nov., lot S2a de docs/passation/2026-11-30-structure-donnees.md) LA COQUE MÉMORISÉE ─────────────────────────────
+// Mesuré (banc iphone-rapide RENDUS=1, 390 ×4, chaud) : `AppCoeur` se rend ~12 fois avant l'écran utile, et CHAQUE rendu refaisait
+// toute la coque — la barre du bas, la tête, les ~20 hôtes (feuilles, pilules, confirmations…) — qui n'avaient rien de neuf.
+// `memoCoque(Composant)` : le composant n'est rendu de nouveau que si ce qu'il reçoit CHANGE :
+//   · une valeur simple, une liste, un objet simple (un niveau : `badges`, `gestesLoupe`) comparés par leur contenu ;
+//   · une FONCTION (un geste : `onClick`, `setTab`, `ouvrirRecherche`…) ne compte pas : le composant reçoit une fonction STABLE
+//     qui appelle toujours la DERNIÈRE reçue (jamais un geste d'un rendu périmé). Un nom en Majuscule (un composant passé en
+//     prop : `Feuille`, `Icon`, `Photo`) n'est pas enveloppé, il est comparé tel quel ;
+//   · ce que la coque lit hors de ses props est dans la clé : le thème (`C`, réassigné au rendu d'AppCoeur), le vendeur
+//     connecté (`AUTH.user`), la langue — un changement de l'un d'eux rend tout de nouveau, comme avant.
+// ⚠️ Un composant qui lit PENDANT SON RENDU une donnée du module qui change sans le prévenir (il comptait sur le rendu de la
+//    coque pour la relire) ne se met pas dans `memoCoque` : `SourceAgir` (effet sans dépendances), `PiluleAnnulerCoque`
+//    (`_gestes`), `CentreAide` (`vendActuel()`), `CentreNotifsCoque` (`enTete` appelé au rendu), `IdeesArgentRacine` (verdict).
+const _objetSimple = (v) => !!v && typeof v === 'object' && !Array.isArray(v) && !v.$$typeof && Object.getPrototypeOf(v) === Object.prototype;
+const _geste = (v) => typeof v === 'function' && !/^[A-Z]/.test(v.name || '');
+const _egalValeur = (a, b) => Object.is(a, b) || (_geste(a) && _geste(b));
+const _egalNiveau = (a, b) => {
+  if (_egalValeur(a, b)) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
+  if (_objetSimple(a) && _objetSimple(b)) { const ka = Object.keys(a), kb = Object.keys(b); return ka.length === kb.length && ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && _egalValeur(a[k], b[k])); }
+  return false;
+};
+const egalPropsCoque = (p, q) => { const kp = Object.keys(p), kq = Object.keys(q); return kp.length === kq.length && kp.every((k) => Object.prototype.hasOwnProperty.call(q, k) && _egalNiveau(p[k], q[k])); };
+function memoCoque(Composant) {
+  const Interieur = React.memo(function CoqueMemorisee({ __cleCoque, ...p }) { return React.createElement(Composant, p); }, egalPropsCoque);
+  const nom = Composant.displayName || Composant.name || 'Coque';
+  function Enveloppe(props) {
+    const dernier = React.useRef(props); dernier.current = props;
+    const stables = React.useRef(new Map());
+    const stable = (chemin, lire) => { let f = stables.current.get(chemin); if (!f) { f = function (...a) { const g = lire(); return typeof g === 'function' ? g.apply(this, a) : undefined; }; stables.current.set(chemin, f); } return f; };
+    const p = {};
+    for (const k of Object.keys(props)) {
+      const v = props[k];
+      if (_geste(v)) p[k] = stable(k, () => dernier.current[k]);
+      else if (_objetSimple(v) && Object.keys(v).some((x) => _geste(v[x]))) { const o = {}; for (const x of Object.keys(v)) o[x] = _geste(v[x]) ? stable(k + '.' + x, () => (dernier.current[k] || {})[x]) : v[x]; p[k] = o; }
+      else p[k] = v;
+    }
+    p.__cleCoque = (C === THEMES.dark ? 'd' : 'c') + '|' + ((AUTH.user && AUTH.user.id) || '') + '|' + langueCourante();
+    return React.createElement(Interieur, p);
+  }
+  Enveloppe.displayName = 'Memo(' + nom + ')';
+  return Enveloppe;
+}
 const emettreClesRelues = (cles) => {
   for (const k of cles) { const s = _clesRelues.get(k); if (s) [...s].forEach(fn => { try { fn(); } catch (_) {} }); }
   if (cles.length) { try { window.dispatchEvent(new CustomEvent('vrm:nuage-relu', { detail: { cles } })); } catch (_) {} }
@@ -9728,7 +9772,7 @@ const libelleRegime = (r) => (REGIMES_FISCAUX.find((x) => x[0] === r) || [])[1] 
 function useRegimeFiscal() {
   const [r, setR] = useState(() => isCloudReady() ? regimeFiscal() : undefined);
   useEffect(() => onCloudReady(() => setR(regimeFiscal())), []);
-  useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === 'vinted_regime') setR(regimeFiscal()); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  useEffect(() => ecouterSauvegarde('vinted_regime', () => setR(regimeFiscal())), []);   // (30 nov., S2a) par clé (src/ecouteCles.js)
   return r;
 }
 // À payer à l'URSSAF, arrondi UNE fois au centime (en centimes entiers), et le
@@ -27717,10 +27761,12 @@ function useLigneUrssaf() {
   const [v, setV] = React.useState(lireLigneUrssaf);
   React.useEffect(() => onCloudReady(() => setV(lireLigneUrssaf())), []);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_urssaf_mois') setV(lireLigneUrssaf()); };
-    const g = (e) => { if (e && e.key === 'vinted_urssaf_mois') setV(lireLigneUrssaf()); };
-    window.addEventListener('vrm:save', f); window.addEventListener('storage', g);
-    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', g); };
+    // (30 nov., S2a) Écoute PAR CLÉ (src/ecouteCles.js) ; le même contenu relu garde sa valeur (aucun rendu pour rien).
+    const maj = () => { const n = lireLigneUrssaf(); setV((p) => (memeContenu(p, n) ? p : n)); };
+    const off = ecouterSauvegarde('vinted_urssaf_mois', maj);
+    const g = (e) => { if (e && e.key === 'vinted_urssaf_mois') maj(); };
+    window.addEventListener('storage', g);
+    return () => { off(); window.removeEventListener('storage', g); };
   }, []);
   return v;
 }
@@ -28069,10 +28115,13 @@ function useLigneSynchro(cle, lire) {
   const [pret, setPret] = React.useState(() => isCloudReady());
   React.useEffect(() => onCloudReady(() => { setPret(true); setV(lire()); }), []);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === cle) setV(lire()); };
-    const g = (e) => { if (e && e.key === cle) setV(lire()); };
-    window.addEventListener('vrm:save', f); window.addEventListener('storage', g);
-    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', g); };
+    // (30 nov., S2a) Écoute PAR CLÉ (src/ecouteCles.js : une sauvegarde n'appelle que les lecteurs de SA clé) ; le même
+    // contenu relu garde sa valeur — une publication refaite à l'identique ne rend plus chaque lecteur.
+    const maj = () => { const n = lire(); setV((p) => (memeContenu(p, n) ? p : n)); };
+    const off = ecouterSauvegarde(cle, maj);
+    const g = (e) => { if (e && e.key === cle) maj(); };
+    window.addEventListener('storage', g);
+    return () => { off(); window.removeEventListener('storage', g); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return [v, pret];
@@ -28352,10 +28401,11 @@ function useReglageCarte() {
   // Rattrapage nuage : seulement si rien n'a été rangé sur cet appareil (§5).
   React.useEffect(() => onCloudReady(() => setV((cur) => cur === null ? lireReglageCarte() : cur)), []);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === CLE_CARTE_STATS) setV(lireReglageCarte()); };
-    const g = (e) => { if (e && e.key === CLE_CARTE_STATS) setV(lireReglageCarte()); };
-    window.addEventListener('vrm:save', f); window.addEventListener('storage', g);
-    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', g); };
+    const maj = () => { const n = lireReglageCarte(); setV((p) => (memeContenu(p, n) ? p : n)); };   // (30 nov., S2a) par clé
+    const off = ecouterSauvegarde(CLE_CARTE_STATS, maj);
+    const g = (e) => { if (e && e.key === CLE_CARTE_STATS) maj(); };
+    window.addEventListener('storage', g);
+    return () => { off(); window.removeEventListener('storage', g); };
   }, []);
   const poser = React.useCallback((r) => { setV(r); save(CLE_CARTE_STATS, r); }, []);
   return [v, poser];
@@ -28368,10 +28418,11 @@ function useObjectifMois() {
   const [brut, setBrut] = React.useState(lireObjectifRange);
   React.useEffect(() => onCloudReady(() => setBrut((cur) => cur == null ? lireObjectifRange() : cur)), []);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === CLE_OBJECTIF) setBrut(lireObjectifRange()); };
-    const g = (e) => { if (e && e.key === CLE_OBJECTIF) setBrut(lireObjectifRange()); };
-    window.addEventListener('vrm:save', f); window.addEventListener('storage', g);
-    return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', g); };
+    const maj = () => { const n = lireObjectifRange(); setBrut((p) => (memeContenu(p, n) ? p : n)); };   // (30 nov., S2a) par clé
+    const off = ecouterSauvegarde(CLE_OBJECTIF, maj);
+    const g = (e) => { if (e && e.key === CLE_OBJECTIF) maj(); };
+    window.addEventListener('storage', g);
+    return () => { off(); window.removeEventListener('storage', g); };
   }, []);
   const poser = React.useCallback((r) => { if (!r) return; setBrut(r); save(CLE_OBJECTIF, r); }, []);
   const obj = React.useMemo(() => lireObjectif(brut), [brut]);
@@ -28454,11 +28505,14 @@ function useATrancher(liveStats) {
   const [pubs, setPubs] = React.useState(lirePubs);
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === CLE_A_TRANCHER) setPubs(lirePubs()); };
-    const g = (e) => { if (e && e.key === CLE_A_TRANCHER) setPubs(lirePubs()); };
+    // (30 nov., S2a) Par clé (src/ecouteCles.js) ; `vrm_a_trancher` est réécrite par chaque écran en passant : le même contenu
+    // relu garde sa valeur (plus un rendu de chaque lecteur à chaque publication identique).
+    const maj = () => { const n = lirePubs(); setPubs((p) => (memeContenu(p, n) ? p : n)); };
+    const off = ecouterSauvegarde(CLE_A_TRANCHER, maj);
+    const g = (e) => { if (e && e.key === CLE_A_TRANCHER) maj(); };
     const t = setInterval(() => { setPubs(lirePubs()); setTick((x) => x + 1); }, 5 * 60000);
-    window.addEventListener('vrm:save', f); window.addEventListener('storage', g);
-    return () => { clearInterval(t); window.removeEventListener('vrm:save', f); window.removeEventListener('storage', g); };
+    window.addEventListener('storage', g);
+    return () => { clearInterval(t); off(); window.removeEventListener('storage', g); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return React.useMemo(() => lignesATrancher({ pubs, colisRetirer, urssafMois, comptes: comptesARelireDe(liveStats), maintenant: Date.now() }),
@@ -31894,6 +31948,28 @@ function CaptureCopie({ uid, ecran }) {
   }, [complet, uid, ecran]);
   return null;
 }
+// (30 nov., S2a) La coque mémorisée (voir `memoCoque`) : chaque hôte n'est rendu de nouveau que si ce qu'il reçoit change. Le NOM reste
+// le même (une déclaration de fonction se réaffecte) : chaque `<Toaster/>`, `<BottomBar …/>` de l'app est la version mémorisée.
+TitreDocument = memoCoque(TitreDocument);
+PastillePresentation = memoCoque(PastillePresentation);
+Toaster = memoCoque(Toaster);
+GaleriePopsCoque = memoCoque(GaleriePopsCoque);
+LiaisonCoque = memoCoque(LiaisonCoque);
+RattrapageNumerosRanges = memoCoque(RattrapageNumerosRanges);
+AtelierArriveeCoque = memoCoque(AtelierArriveeCoque);
+HoteRappels = memoCoque(HoteRappels);
+MenuProfilCoque = memoCoque(MenuProfilCoque);
+DefilementPartout = memoCoque(DefilementPartout);
+ConfirmHost = memoCoque(ConfirmHost);
+NouveauxNumerosHost = memoCoque(NouveauxNumerosHost);
+RepublieeHost = memoCoque(RepublieeHost);
+SuiviTravailCoque = memoCoque(SuiviTravailCoque);
+TeteNative = memoCoque(TeteNative);
+BottomBar = memoCoque(BottomBar);
+MemoireDefilement = memoCoque(MemoireDefilement);
+ArgentAVenirHote = memoCoque(ArgentAVenirHote);
+EtatActions = memoCoque(EtatActions);
+
 function AppCoeur() {
   const profilNavigation = useProfilVendeur();
   // (17 nov.) Le nouveau design (essai) : un menu plateforme · compte sous le grand titre des tâches.
@@ -34215,9 +34291,8 @@ function AppCoeur() {
   const [masquesTick, setMasquesTick] = useState(0);
   const [datesLbcTick] = useLigneSynchro('vrm_lbc_dates', lireDatesLbc);   // une date Leboncoin saisie : le vendu se recalcule
   useEffect(() => {
-    const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_sales_hidden' || k === 'vinted_accounts_hidden' || k === CLE_ROLES_COMPTES) setMasquesTick(t => t + 1); };
-    window.addEventListener('vrm:save', f);
-    return () => window.removeEventListener('vrm:save', f);
+    // (30 nov., S2a) par clé (src/ecouteCles.js)
+    return ecouterSauvegarde(['vinted_sales_hidden', 'vinted_accounts_hidden', CLE_ROLES_COMPTES], () => setMasquesTick(t => t + 1));
   }, []);
   // ── LES COMPTES QU'ON PEUT CHOISIR dans la liste « Compte » (§11) ──────────
   // Les comptes liés, moins ceux qu'il a écartés lui-même (`compteEcarte` : la
@@ -36703,8 +36778,9 @@ function AppCoeur() {
               appuiLoupe.current.t=setTimeout(()=>{ appuiLoupe.current.long=true; flushSync(()=>setGsOpen(true)); if(!ecouteEnCours('loupe')) dicterLoupe(); }, 550); },
             onPointerUp:()=>clearTimeout(appuiLoupe.current.t), onPointerCancel:()=>clearTimeout(appuiLoupe.current.t), onPointerLeave:()=>clearTimeout(appuiLoupe.current.t),
             onContextMenu:(e)=>{ if(DICTEE_OK) e.preventDefault(); },
-            onClick:()=>{ if(appuiLoupe.current.long){ appuiLoupe.current.long=false; return; } ouvrirRecherche(); } }}
-          etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/>}
+            onClick:()=>{ if(appuiLoupe.current.long){ appuiLoupe.current.long=false; return; } ouvrirRecherche(); } }}/>}
+        {/* (30 nov., S2a) `etats={…}` retiré de <TeteNative> : elle ne le lisait pas (rien n'en était rendu) et cet élément neuf à
+            chaque rendu la refaisait à chaque rendu de la coque (voir `memoCoque`). La synchro vit dans la barre latérale et Paramètres. */}
         {/* (31 oct., maquette Colis) Sur ordinateur, la barre du haut : la
             recherche (touche « / ») et la place des filtres de site de l'écran. */}
         {/* (19 nov.) Un écran natif porte sa recherche dans sa liste : pas de barre du haut d'avant au-dessus de lui. */}
