@@ -188,7 +188,13 @@ function adistCommande(d) {
     const nego = String(a.nego == null ? '' : a.nego), g2 = String(a.geste || '');
     const c = a.prix == null ? null : adistCents(a.prix);
     if (!/^\d{3,15}$/.test(nego) || !['accepter', 'refuser', 'contre'].includes(g2) || (g2 === 'contre' && !(Number.isInteger(c) && c >= 100 && c < 10000000))) return { refus: 'arguments' };
-    return out(Object.assign({ nego, geste: g2 }, g2 === 'contre' ? { prix: c / 100 } : {}), nego + ':' + g2);
+    // 5.467 (`vcaccepteroffre`) : accepter VEND l'article ⇒ SA confirmation ; le prix qu'il a VU (`vuC`, centimes : l'offre a
+    //    changé ⇒ rien), le prix exact confirmé sous la garde du prix (`confirmeC`), son « j'ai vérifié mes autres sites » (`avisVu`).
+    if (g2 === 'accepter' && d.confirme !== true) return { refus: 'confirmation' };
+    const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if ((vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
+    return out(Object.assign({ nego, geste: g2 }, g2 === 'contre' ? { prix: c / 100 } : {}, g2 !== 'contre' && vuC != null ? { vuC } : {}, g2 === 'accepter' && cC != null ? { confirmeC: cC } : {},
+      g2 === 'accepter' && a.avisVu === true ? { avisVu: true } : {}), nego + ':' + g2);
   }
   if (geste === 'aimes') {
     const produit = String(a.produit == null ? '' : a.produit), c = adistCents(a.prix), av = adistCents(a.prixAvant);

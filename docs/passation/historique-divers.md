@@ -2671,7 +2671,11 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 - **30 nov. · Toucher fantôme (iPhone)** : un clic part seulement sous le doigt (`src/toucherJuste.js`). `2026-11-30-toucher-fantome.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (30 nov., emails-design, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (30 nov., vc-accepter-offre, pour rester sous 60 Ko)
 - **30 nov. · L'écran ne bouge plus (iPhone)** : banc `ecran-immobile` (106 → 9 mouvements, CLS 0,62 → 0,006). `2026-11-30-bugs-iphone.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (30 nov., vitesse-5, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (29 nov., fusion de main)
 - **30 nov. · Leboncoin : accepter / refuser une offre depuis VRM, ext. 5.466.0** : l'extension touche le bouton appris de SON geste, « fait » vu à l'écran. `2026-11-30-lbc-accepter-offre.md`. Geste : installer 5.466.0, accepter UNE offre à la main.
+
+### Déplacé tel quel de CLAUDE.md §9 (30 nov., vitesse-5, pour rester sous 60 Ko)
+- **30 nov. · E-mails et « Depuis ta dernière visite »** : marque des sites, comptes à relier sur une ligne, feuille sobre (ni violet ni vert plein). `2026-11-30-emails-design.md`. Geste : aucun.

@@ -78,6 +78,9 @@ export const GESTES_AGIR = Object.freeze({
   vestiaire: Object.freeze({
     repondre: { cap: 'vcrepondre', dist: 'repondre' },
     offre: { cap: 'vcoffrerepondre', dist: 'offre', distCap: 'agirtout' },
+    // 5.467 (`vcaccepteroffre`, 30 nov.) : ACCEPTER / REFUSER par la page de Vestiaire — l'extension ouvre l'offre dans son onglet
+    //    de travail, touche le vrai bouton, le VOIT fait ; une extension plus ancienne ne le promet pas (bouton éteint, dit).
+    accepter: { cap: 'vcaccepteroffre', dist: 'offre', distCap: 'vcaccepteroffre' },
     baisser: { cap: 'vcprix', dist: 'prix' },
     prix: { cap: 'vcprix', dist: null },
     publier: { cap: 'vcpublier', dist: null },
