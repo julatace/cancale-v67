@@ -490,7 +490,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **30 nov. · Style A « Velours » partout** (graphite + perle, clair gris étagé, plus de vert sur les boutons) — A par défaut, comme annoncé. `2026-11-30-style-a.md`. Geste : regarder la planche, dire si B/C.
+- **30 nov. · Style A « Velours » partout** (graphite + perle, clair gris étagé, plus de vert sur les boutons) — A par défaut, comme annoncé. `2026-11-30-style-a.md`. Geste : voir la planche ; B ou C ?
 - **30 nov. · Moteur sans recalcul inutile (S2b)** : pose ou calcul au même contenu ⇒ même identité (`src/poseEgale.js`) ; recalculs de Comptabilite −50 à −65 %. `2026-11-30-structure-s2b.md`. Geste : aucun.
 - **30 nov. · CI `regles` rouge par intermittence** : le banc `connexion-session` relisait l'heure à chaque `getItem` (demande « dans le futur » à 1 ms près) ; heure figée. Bancs `copie-ecran`, `photos-vinted` remis au code (U rapporte un vrai défaut). `2026-11-30-ci-regles.md`. Geste : aucun.
 - **30 nov. · Lecture groupée du démarrage (S4)** : `mode=demarrage` (api/compte.js, au nom de l'appelant) rend les groupes du magasin en une requête ; −7 requêtes à l'ouverture, temps inchangés. `2026-11-30-lecture-demarrage.md`. Geste : aucun.
