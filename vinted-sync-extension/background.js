@@ -42170,8 +42170,8 @@ async function repondreOffreVestiaire(msg) {
 // ══════════════════════════════════════════════════════════════════════════
 // Julien : « fait pareil pour vestiaire » (Vinted 5.463) ; « c'est à l'extension d'aller appuyer sur accepter, elle doit
 // tout faire ». Après SON toucher (VRM, la file), plus AUCUNE requête écrite par VRM : l'onglet de travail Vestiaire s'ouvre
-// sur la page de CETTE offre — sa conversation `{acheteur}-{produit}` (vue par la page, gardée dans CE navigateur,
-// `vrmVcOffreConv`), à l'adresse APPRISE de son geste, sinon celle de la messagerie — et vc-offre-ui.js y touche le VRAI
+// sur la page de CETTE offre — sa conversation `{acheteur}-{produit}` (demandée à SON onglet Vestiaire, qui l'a lue ;
+// jamais gardée), à l'adresse APPRISE de son geste, sinon celle de la messagerie — et vc-offre-ui.js y touche le VRAI
 // bouton (appris de SON geste : sa réponse à la main sur la page, ou le bandeau de vrm-appris.js), puis VÉRIFIE À L'ÉCRAN.
 // Les gardes, AVANT tout geste :
 //  · une écriture Vestiaire à la fois (`VC_REPONSE_EN_VOL`), la file (`auPassageFile`), pause 429/403, Tout arrêter ;
@@ -42184,7 +42184,6 @@ async function repondreOffreVestiaire(msg) {
 //  · sécurité du compte, 50 actions/h (`vc:{id}`), place rendue si rien n'est touché ;
 //  · UNE tentative par offre (`vrmVcOffreFaits`, posé AVANT le clic) : un second toucher ne retouche rien.
 // « Fait » seulement sur la PREUVE de la page ; touché sans preuve ⇒ « Pas sûr : regarde sur Vestiaire » (jamais retouché).
-const VC_OFFRE_CONV = 'vrmVcOffreConv';
 const VC_OFFRE_ADRESSE = 'vrmVcOffreAdresse';   // LOCAL : { [geste]: { modele } | { sansId: true } } — appris de SON geste
 const VC_OFFRE_FAITS = 'vrmVcOffreFaits';       // LOCAL : { [nego]: { at, etat } }
 const VC_OFFRE_FAIT_MS = 7 * 864e5;
@@ -42298,14 +42297,16 @@ async function repondreOffreVcInterface(msg) {
     const ap = await apprisPour('vestiaire');
     let bouton = ap[GESTES_UI_VC[geste]] ? ap[GESTES_UI_VC[geste]].sig : null;
     const confirmation = ap['vc-offre-confirmer'] ? ap['vc-offre-confirmer'].sig : null;
-    let convs = {}, adresses = {}, ui = null;
-    try { const s = await chrome.storage.local.get([VC_OFFRE_CONV, VC_OFFRE_ADRESSE, VC_UI]); convs = s[VC_OFFRE_CONV] || {}; adresses = s[VC_OFFRE_ADRESSE] || {}; ui = s[VC_UI] || null; } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
-    // La conversation de CETTE offre (vue par la page) : elle doit porter l'article de l'offre lue.
-    const conv = convs[nego] && /^\d{3,15}-\d{3,15}$/.test(String(convs[nego].conv || '')) && String(convs[nego].conv).endsWith('-' + String(o.produit || '')) ? String(convs[nego].conv) : '';
-    const adr = adresseOffreVc(adresses[geste] || adresses.accepter || adresses.refuser || null, { conv, nego, produit: String(o.produit || '') }, ui);
-    if (adr.refus) return { accepte: false, code: adr.refus, raison: RAISONS_OFFRE_UI_VC[adr.refus] };
+    let adresses = {}, ui = null;
+    try { const s = await chrome.storage.local.get([VC_OFFRE_ADRESSE, VC_UI]); adresses = s[VC_OFFRE_ADRESSE] || {}; ui = s[VC_UI] || null; } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
     ot = await ongletVestiaire(compteOffre);
     if (!ot.ok) return { accepte: false, code: ot.code, raison: ot.raison };
+    // La conversation de CETTE offre, demandée à SON onglet Vestiaire (la page l'a lue ; l'acheteur n'en sort jamais
+    // autrement, rien n'est gardé) : elle doit porter l'article de l'offre lue.
+    let lu = null; try { lu = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcOffreConv', nego }, { frameId: 0 }), 8000, null); } catch (_) { lu = null; }
+    const conv = lu && /^\d{3,15}-\d{3,15}$/.test(String(lu.conv || '')) && String(lu.conv).endsWith('-' + String(o.produit || '')) ? String(lu.conv) : '';
+    const adr = adresseOffreVc(adresses[geste] || adresses.accepter || adresses.refuser || null, { conv, nego, produit: String(o.produit || '') }, ui);
+    if (adr.refus) return { accepte: false, code: adr.refus, raison: RAISONS_OFFRE_UI_VC[adr.refus] };
     { const rbVc = await secuRobotDit('vestiaire', ot.compte); if (rbVc) return { accepte: false, code: rbVc.code, raison: rbVc.error }; }
     const secuVo = await secuGeste('vestiaire', ot.compte, 'offre', 'clic');
     if (secuVo) return { accepte: false, code: secuVo.code, raison: secuVo.error };

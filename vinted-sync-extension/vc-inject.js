@@ -1545,11 +1545,10 @@
       });
       for (const f of miennes) retenirNego(f);
       // 5.467 (`vcaccepteroffre`) : ce que la PAGE dit d'une offre, pour l'acceptation par l'interface (vc-offre-ui.js,
-      //    même navigateur, jamais en base) — TON geste de vendeur lu dans SA réponse (la preuve « acceptée / refusée »),
-      //    et la conversation de l'offre `{acheteur}-{produit}` (l'adresse à ouvrir, par identité).
+      //    même navigateur, jamais en base) — TON geste de vendeur lu dans SA réponse (la preuve « acceptée / refusée »).
+      //    (La conversation de l'offre ne sort que sur demande, `offreetat`, jamais d'elle-même : l'acheteur reste ici.)
       for (const f of miennes) {
         if (f.dernier && f.dernier.par === 'vendeur' && (f.dernier.action === 'accept' || f.dernier.action === 'decline')) post({ kind: 'vcoffregestevu', nego: f.id, action: f.dernier.action, at: f.dernier.at });
-        if (f._acheteur && f.produit) post({ kind: 'vcoffreconv', nego: f.id, conv: f._acheteur + '-' + f.produit });
       }
       if (!miennes.length && !liste) return;
       post({ kind: 'vcoffres', offres: miennes.map(ficheSortie), liste, page: pageIci(), moi: moiId });

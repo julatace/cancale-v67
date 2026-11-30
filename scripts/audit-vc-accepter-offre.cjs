@@ -121,7 +121,7 @@ function monde(o = {}) {
   f.P = P;
   f.ctx.chrome.tabs.sendMessage = (id, m) => P.envoyer(id, m);
   // Les attentes longues du fond (attendre la page) restent longues ; les autres, comme le banc (2 ms).
-  f.ctx.setTimeout = (fn, ms) => setTimeout(fn, (ms || 0) >= 10000 ? 8000 : Math.min(ms || 0, 2));
+  f.ctx.setTimeout = (fn, ms) => setTimeout(fn, (ms || 0) >= 5000 ? 8000 : Math.min(ms || 0, 2));
   if (o.bandeau) f.ctx.__vrmAppris = { apprendre: async () => o.bandeau() };
   f.app = (args = {}) => f.ctx.distanceExecuter({ site: 'vestiaire', geste: 'offre', compte: MOI, args: Object.assign({ nego: NEGO, geste: 'accepter', vuC: 20000 }, args) }, {});
   f.touches = () => P.clics.filter((k) => k === 'accepter' || k === 'refuser').length;
@@ -237,6 +237,12 @@ const ouvert = (f) => (f.j.ongletsCrees || []).concat(f.j.navigations || []).map
     const m = monde({ page: { ambigu: true } });
     const l = await m.app();
     dit(l && l.etat !== 'fait' && m.touches() === 0, 'V10d deux boutons pareils ⇒ VRM ne choisit pas, rien n’est touché', JSON.stringify(l));
+  });
+  await essai('V12', async () => {
+    const f = monde({ page: { vue: false } });
+    const i = await f.app();
+    dit(i && i.etat !== 'fait' && f.touches() === 0 && /conv-inconnue/.test(String(i.code)) && !(f.j.ongletsCrees || []).length,
+      'V12 son onglet Vestiaire n’a pas lu cette offre (conversation pas sue) ⇒ aucun onglet ouvert au hasard, rien n’est touché, dit', JSON.stringify(i));
   });
   await essai('V11', async () => {
     const appTxt = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');

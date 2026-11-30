@@ -3,6 +3,7 @@
 // Julien (30 nov.) : « fait pareil pour vestiaire » (l'acceptation de la 5.463 sur Vinted) — « c'est à l'extension d'aller
 // appuyer sur accepter, elle doit tout faire ». Après SON toucher dans VRM, le fond ouvre la page de CETTE offre dans l'onglet
 // de travail (par l'identité de l'offre : sa conversation `{acheteur}-{produit}`, jamais un titre) ; ce script, dans la page :
+//   0. sur demande du fond, rend la conversation d'UNE offre que la page a lue (`vcOffreConv`) — jamais gardée ;
 //   1. vérifie par IDENTIFIANTS que la page montre CETTE offre (vc-inject.js l'a vue : `offreetat`), encore à toi, au MÊME prix
 //      que celui qu'il a touché, au nom du compte ouvert dans la page (= le compte de l'offre), adresse qui porte l'offre ;
 //   2. touche le VRAI bouton de Vestiaire (« Accepter » / « Refuser »), puis sa confirmation si Vestiaire en montre une — des
@@ -17,8 +18,6 @@
   'use strict';
   if (window.__vrmVcOffreUi) return; window.__vrmVcOffreUi = true;
   if (window.top !== window) return;
-  const CLE_CONV = 'vrmVcOffreConv';          // LOCAL : { [nego]: { conv, at } } — la conversation de chaque offre vue
-  const CONV_MAX = 300;
   const ID_NEGO = /^\d{3,15}$/, ID_CONV = /^\d{3,15}-\d{3,15}$/;
   const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
   const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,31 +28,11 @@
   // ── Ce que la page (vc-inject.js, monde MAIN) dit ──
   const attentesEtat = new Map();   // jeton → résoudre
   const gestesVus = [];             // { nego, action, t } — TON geste de vendeur lu dans une réponse de Vestiaire
-  let convsAEcrire = {}, convMinuterie = 0;
   let ordreEnCours = false;
-  function retenirConv(nego, conv) {
-    if (!ID_NEGO.test(nego) || !ID_CONV.test(conv)) return;
-    convsAEcrire[nego] = conv;
-    if (convMinuterie) return;
-    convMinuterie = setTimeout(async () => {
-      convMinuterie = 0;
-      const neufs = convsAEcrire; convsAEcrire = {};
-      if (!vivant()) return;
-      try {
-        const m = (await chrome.storage.local.get(CLE_CONV))[CLE_CONV] || {};
-        const t = Date.now();
-        for (const [n, c] of Object.entries(neufs)) m[n] = { conv: c, at: t };
-        const cles = Object.keys(m).sort((a, b) => Number(m[b].at || 0) - Number(m[a].at || 0));
-        for (const k of cles.slice(CONV_MAX)) delete m[k];
-        await chrome.storage.local.set({ [CLE_CONV]: m });
-      } catch (_) {}
-    }, 400);
-  }
   try {
     window.addEventListener('message', (event) => {
       const d = event && event.data;
       if (event.source !== window || !d || d.__tag !== 'CANCALE_VC') return;
-      if (d.kind === 'vcoffreconv') { retenirConv(String(d.nego || ''), String(d.conv || '')); return; }
       if (d.kind === 'vcoffregestevu') {
         const nego = String(d.nego || ''), action = String(d.action || '');
         if (!ID_NEGO.test(nego) || !/^(accept|decline)$/.test(action)) return;
@@ -134,8 +113,7 @@
     const bouton = deux ? recents[0].sig : recents[recents.length - 1].sig;
     const confirmation = deux ? recents[1].sig : null;
     const et = await etatOffre(nego);
-    let conv = et && et.conv; if (!conv) { try { const m = (await chrome.storage.local.get(CLE_CONV))[CLE_CONV] || {}; conv = (m[nego] && m[nego].conv) || ''; } catch (_) {} }
-    const adresse = modeleAdresse(location.href, { conv, nego, produit: et && et.produit });
+    const adresse = modeleAdresse(location.href, { conv: et && et.conv, nego, produit: et && et.produit });
     clics.length = 0;
     if (!vivant()) return;
     try { chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcOffreUiAppris', geste, bouton, confirmation, adresse }, () => { void chrome.runtime.lastError; }); } catch (_) {}
@@ -232,7 +210,15 @@
   }
   try {
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-      if (!msg || msg.from !== 'vrm-fond' || (msg.action !== 'vcOffreUI' && msg.action !== 'vcOffreUIConfirmer')) return;
+      if (!msg || msg.from !== 'vrm-fond' || !sender || sender.id !== chrome.runtime.id) return;
+      // La conversation d'UNE offre que cette page a lue (le fond ouvre ensuite l'offre par elle) — rien d'autre.
+      if (msg.action === 'vcOffreConv') {
+        const nego = String(msg.nego || '');
+        if (!ID_NEGO.test(nego)) { sendResponse({ ok: false }); return; }
+        etatOffre(nego).then((et) => sendResponse(et && et.vue ? { ok: true, conv: et.conv, produit: et.produit, moi: et.moi } : { ok: false }), () => sendResponse({ ok: false }));
+        return true;
+      }
+      if (msg.action !== 'vcOffreUI' && msg.action !== 'vcOffreUIConfirmer') return;
       if (!sender || sender.id !== chrome.runtime.id) return;
       (msg.action === 'vcOffreUI' ? executer(msg) : confirmer(msg)).then(sendResponse, () => sendResponse({ ok: true, statut: 0, parti: true, erreur: 'interrompu' }));
       return true;
