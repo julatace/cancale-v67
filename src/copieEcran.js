@@ -234,6 +234,13 @@ export function photoEnDonnee(img) {
 function copierElague(src, coupe, marquer = null) {
   const dst = src.cloneNode(false);
   if (src.localName === 'img') { const d = /^blob:/i.test(src.getAttribute('src') || '') || src.complete ? photoEnDonnee(src) : null; if (d) { dst.setAttribute('src', d); dst.removeAttribute('srcset'); } }
+  // (30 nov., bugs-iphone) Une case cochée l'est par sa PROPRIÉTÉ (React ne pose pas l'attribut) : la copie la montrait
+  // décochée, puis l'écran vrai la cochait en prenant la place — 14 cases qui changeaient d'un coup (banc ecran-immobile).
+  if (src.localName === 'input' && (src.type === 'checkbox' || src.type === 'radio')) { if (src.checked) dst.setAttribute('checked', ''); else dst.removeAttribute('checked'); }
+  // (30 nov., bugs-iphone — planche Achats) Un rang qui DÉFILE de côté (la carte d'un colis, posée par l'écran au milieu de
+  // ses gestes) : le HTML ne garde pas sa position, la copie la montrait au début — carte coupée, gestes à découvert, 10 s.
+  // La position est notée ; la copie la remet en place (`remettreDefilements`).
+  try { if (src.scrollLeft > 0) dst.setAttribute('data-defile-x', String(Math.round(src.scrollLeft))); } catch (_) {}
   if (marquer) marquer(src, dst);
   for (const c of src.childNodes) {
     if (c.nodeType === 3) { dst.appendChild(c.cloneNode(false)); continue; }
@@ -248,6 +255,9 @@ function copierElague(src, coupe, marquer = null) {
     dst.appendChild(copierElague(c, coupe, marquer));
   }
   return dst;
+}
+export function remettreDefilements(racine) {
+  try { for (const e of racine.querySelectorAll('[data-defile-x]')) { const x = Number(e.getAttribute('data-defile-x')); if (x > 0) e.scrollLeft = x; } } catch (_) {}
 }
 const cacheParStyle = (el, r) => r.width === 0 && r.height === 0 && getComputedStyle(el).display === 'none';
 // La page est-elle tout en haut ? (la copie de la COQUE n'est prise qu'ainsi : peinte avant l'app, elle l'est en haut)
@@ -391,6 +401,12 @@ const lsDe = () => { try { return typeof localStorage !== 'undefined' ? localSto
 export function lireIndexCopies(owner, ls = lsDe()) {
   if (!ls || !owner) return {};
   try { const j = JSON.parse(ls.getItem(PREFIXE_INDEX + (MUT_COMPTE ? '' : propreOwner(owner))) || 'null'); return j && typeof j === 'object' && (MUT_COMPTE || j.owner === String(owner)) ? (j.ecrans || {}) : {}; } catch (_) { return {}; }
+}
+// (30 nov., bugs-iphone) L'index dit-il qu'une copie MONTRABLE de cet écran existe (même jour, même largeur à 2 px) ? Sert
+// à ne pas montrer un ancien instantané (autre mise en page) le temps que la copie soit relue d'IndexedDB.
+export function copieAnnoncee(owner, ecran, { maintenant = Date.now(), largeur = 0, ls = lsDe() } = {}) {
+  const e = lireIndexCopies(owner, ls)[ecran];
+  return !!(e && e.jour === jourIso(maintenant) && (!largeur || Math.abs(Number(e.largeur || 0) - largeur) <= 2));
 }
 function noterIndex(c, ls = lsDe()) {
   if (!ls) return;

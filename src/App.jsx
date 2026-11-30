@@ -338,7 +338,7 @@ import { AnnoncesCacheesCtx } from './annoncesCachees.js';   // (23 nov., latenc
 import { capturerVentes, ecrireInstantaneVentes, lireInstantaneVentes } from './colisVentesInstantanes.js';
 // (20 nov., affichage instantané) LA COPIE DE CHAQUE ÉCRAN (src/copieEcran.js) : la dernière projection rendue de
 // l'écran, gardée par compte VRM dans IndexedDB, montrée INERTE et datée à la place du squelette (src/CopieEcran.jsx).
-import { capturerCopie, ecrireCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie } from './copieEcran.js';
+import { capturerCopie, ecrireCopie, copieEnMemoire, prechargerCopies, effacerCopiesEcrans, ECRANS_COPIE, chargerFeuillesCopie, copieAnnoncee } from './copieEcran.js';
 import { VueCopie } from './CopieEcran.jsx';
 // (28 nov., messages-parfaits) la photo de profil dans l'en-tête du fil — (main-vert) chargée avec le premier fil ouvert, sa feuille
 // de style avec elle (le démarrage ne l'emporte plus, budget-vitesse) ; en attendant, un rond vide de la même taille.
@@ -31654,6 +31654,17 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
 // s'annoncent depuis les composants qui les lisent (useEssentiel) — une donnée qu'aucun composant
 // monté n'annonce n'est pas attendue. Un écran absent d'ici s'ouvre tout de suite.
 // (21 nov., fluidité) `?tab=<onglet principal>` et rien d'autre : l'onglet où la coque s'ouvre d'emblée (sinon null).
+// (30 nov., bugs-iphone) Un ANCIEN lien de Colis (`?tab=colis`, celui des notifications de bordereaux, `cat_bord`,
+// `retraits`…) : l'écran où il mène (src/colisPlace.js), dès le premier rendu. Avant, la coque montait d'abord Ma journée
+// (son instantané, une autre mise en page) puis passait à Ventes ~250 ms plus tard : deux écrans l'un après l'autre (banc
+// ecran-immobile, « colis »). Le reste du lien (site, onglet, notification) est lu ensuite comme avant.
+function ongletColisLien(search) {
+  try {
+    const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t) return null;
+    const pl = placeDesColis({ tab: t, sub: p.get('sub'), onglet: p.get('onglet') || p.get('section') });
+    return pl || null;
+  } catch (_) { return null; }
+}
 function ongletLienSimple(search) {
   try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null; return ECRANS_COPIE.includes(t) ? t : null; } catch (_) { return null; }
 }
@@ -31661,14 +31672,12 @@ const ESSENTIELS_ECRAN = {
   // (21 nov., lot journee-stats — captures de Julien : « Mis à jour il y a 2 h » et la roue, longtemps) Ma journée n'attend
   // plus neuf lectures derrière une copie datée : chaque carte réserve SA place et dit « lecture… » (rien ne saute).
   journee: ['comptes', 'nuage'],
-  // (30 nov., bugs-iphone — « ça vibre de partout ») Ventes attend aussi ses BORDEREAUX (captés et reçus par e-mail, la même
-  // donnée que Colis) : sans eux, l'écran vrai arrivait avec ses 70 rangées « sans bordereau », sans case, puis, ~1 s plus
-  // tard, chaque rangée rétrécissait de 11 px et prenait son bouton « Imprimer » (banc ecran-immobile). Achats attend ses
-  // SUIVIS (e-mails de suivi, `tracking`) : sans eux, « Mode relais », l'ordre et les points « À retirer » se posaient
-  // au-dessus de la liste déjà montrée (CLS 0,62).
-  ventes: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'ventes', 'bordereaux'],
+  // (30 nov., bugs-iphone) Ventes (ses bordereaux) et Achats (ses suivis) se disent EN LECTURE derrière leur copie
+  // (src/ecrans/Comptabilite.jsx `useLectureEcran`, borné par `PLAFOND_PEINT_COPIE_MS`) — pas ici : une donnée essentielle
+  // retient la copie jusqu'à 20 s (`PLAFOND_INSTANTANE_MS`), une copie inerte où aucun toucher ne répond.
+  ventes: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'ventes'],
   annonces: ['comptes', 'nuage', 'sites', 'stats', 'carte', 'annonces'],
-  achats: ['comptes', 'nuage', 'sites', 'carte', 'achats', 'retirer', 'suivis'],
+  achats: ['comptes', 'nuage', 'sites', 'carte', 'achats', 'retirer'],
   messages: ['comptes', 'nuage', 'sites', 'messages', 'annonces'],
   cat_bord: ['comptes', 'nuage', 'sites', 'carte', 'ventes', 'achats', 'bordereaux'],
   garage: ['comptes', 'nuage', 'stock'],
@@ -31977,7 +31986,7 @@ function AppCoeur() {
   // (`?tab=ventes`, seul paramètre : l'ouverture de l'app installée, la reprise, le banc) ouvre la coque DIRECTEMENT sur
   // lui : avant, elle partait sur Aujourd'hui, le montait, puis le remplaçait par l'onglet du lien (mesuré à 1512 px :
   // Ma journée vue ~1 s avant Annonces). Un lien qui porte autre chose (section, cible, notif…) passe par `goto`, comme avant.
-  const [tab,setTabBrut]=useState(()=>{ { const t=ongletLienSimple(search0); if(t) return t; } if(!reprise0) return 'journee'; const pl=placeDesColis({ tab:reprise0.tab, sub:reprise0.sub, onglet:reprise0.colis }); if(pl&&pl.onglet==='retirer') demanderRetirer(); return pl?pl.tab:reprise0.tab; });
+  const [tab,setTabBrut]=useState(()=>{ { const t=ongletLienSimple(search0); if(t) return t; const pc=ongletColisLien(search0); if(pc){ if(pc.onglet==='retirer') demanderRetirer(); return pc.tab; } } if(!reprise0) return 'journee'; const pl=placeDesColis({ tab:reprise0.tab, sub:reprise0.sub, onglet:reprise0.colis }); if(pl&&pl.onglet==='retirer') demanderRetirer(); return pl?pl.tab:reprise0.tab; });
   // (17 nov., nouveau design) Annonces au téléphone : la tête de la coque ne prend plus de bande (la cloche seule, sur la ligne du
   // titre ; la recherche est le champ de l'écran ; le profil est ailleurs — Paramètres par le menu ☰ et les autres écrans).
   // (17 nov., nouveau design — Messages) La même tête sur Messages : le grand titre et la cloche sur UNE ligne.
@@ -33009,7 +33018,7 @@ function AppCoeur() {
   const [copiesPretes,setCopiesPretes]=useState(0);
   useEffect(()=>{ const uid=AUTH.user&&AUTH.user.id; if(!uid) return undefined; let stop=false;
     // (22 nov.) Les feuilles de chaque copie (le morceau de son écran) sont posées avant qu'un toucher ne la montre : une copie dans l'app se peint mise en page.
-    prechargerCopies(uid,{ largeur: window.innerWidth||0 }).then(()=>Promise.all(ECRANS_COPIE.map((e)=>chargerFeuillesCopie(copieEnMemoire(uid,e),4000))).catch(()=>{})).then(()=>{ if(!stop) setCopiesPretes((n)=>n+1); },()=>{});
+    prechargerCopies(uid,{ largeur: window.innerWidth||0 }).then(()=>Promise.all(ECRANS_COPIE.map((e)=>chargerFeuillesCopie(copieEnMemoire(uid,e),4000))).catch(()=>{})).then(()=>{ if(!stop) setCopiesPretes((n)=>n+1); },()=>{ if(!stop) setCopiesPretes((n)=>n+1); });
     return ()=>{ stop=true; }; },[]);
   // Hors ligne MESURÉ (`navigator.onLine`, évènements online/offline) : la coque
   // montre la photo de Ma journée (src/journeeHorsLigne.js). Au retour du réseau,
@@ -35086,8 +35095,14 @@ function AppCoeur() {
   // Hors ligne, l'écran VRAI se lit depuis les lignes gardées sur l'appareil (lot K) et ses gestes hors ligne restent
   // possibles : la copie ne le bloque pas. Seule une base injoignable EN LIGNE (rien de relisible) garde la copie.
   const copieEnPanne = !!copieIci && baseKO && !horsLigne;
+  // (30 nov., bugs-iphone — « ça vibre de partout ») La copie de cet écran existe (l'index le dit) mais n'est pas encore relue
+  // d'IndexedDB : rien d'autre ne se montre à sa place. Avant, l'ANCIEN instantané (Ventes, Ma journée : une autre mise en
+  // page) passait 1 s devant, puis la copie le remplaçait — deux écrans différents l'un après l'autre (banc ecran-immobile,
+  // planche « colis » 4,3 → 5,4 s). Le démarrage reste devant (le squelette), la copie arrive d'un bloc.
+  const copieEnRoute = !copieIci && copiesPretes === 0 && instantaneAuMoinsPermis && ECRANS_COPIE.includes(tab)
+    && copieAnnoncee(uidInstantane, tab, { largeur: Math.round(window.innerWidth || 0) });
   const instantaneEcranIci = copieIci ? <VueCopie copie={copieIci} etat={copieEnPanne ? 'pas-a-jour' : 'maj'} onReessayer={() => { try { window.location.reload(); } catch (_) {} }}/>
-    : !instantanePermis ? null
+    : !instantanePermis || copieEnRoute ? null
     : tab === 'journee' && snapJournee ? <JourneeInstantanee snap={snapJournee} ScreenHead={ScreenHead} Icon={Icon} fmt={REGLES_CARTE.fmt}/>
     : vueVentesTous && snapVentes ? <VentesInstantanee snap={snapVentes} fmt={REGLES_CARTE.fmt} ordi={ordi} dateTete={dateJourFr(new Date())}/>
     // (23 nov., latence-2) Annonces : plus d'instantané à part (il relisait les vignettes de l'écran d'hier, caché et sans
