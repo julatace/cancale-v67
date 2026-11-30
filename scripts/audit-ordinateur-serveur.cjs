@@ -69,6 +69,9 @@ const MUTATIONS = {
   capte: ["    if (s === 'message' && plateforme === 'vinted' && await serveurAllume()) return { etat: 'serveur' };", ''],
   identites: ["  const rep = await serveurPoster({ action: 'serveur', evenements: lot.map((x) => x.e) });", "  const rep = await serveurPoster({ action: 'serveur', evenements: lot.map((x) => Object.assign({ texte: 'x' }, x.e)) });"],
   decale: ["    if (autre) { await serveurNoterEtat({ prochain: t + 20000", "    if (false) { await serveurNoterEtat({ prochain: t + 20000"],
+  tourfile: ["    if (tr && tr.refus) r = { ok: false, code: 'tour', rienParti: true,", "    if (false) r = { ok: false, code: 'tour', rienParti: true,"],
+  tourgarde: ["      if (uid) garde = setInterval(", "      if (false) garde = setInterval("],
+  tourmemeprofil: ["  if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", "  if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };"],
   presence: ["rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur };", "rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {} };"],
 };
 if (args.includes('--prouve')) {
@@ -364,6 +367,33 @@ const H = 3600000;
     dit(!r3.serveur, 'S15c en vérification ⇒ pas « prêt »', JSON.stringify(r3));
     const e = PA.etatCompteAgir(faits({ on: true, uid: A, code: 'pret' }), 'vinted', A);
     dit(e && e.lecture === false && e.serveur === true && e.cle === 'agir.serveur.pret', 'S15d le badge par compte le porte (`etatCompteAgir`)', JSON.stringify(e)); }
+
+  console.log('\nS16. (revue du 30 nov., 5.468.0) Le tour est tenu pendant TOUTE une action de la file');
+  { // Un AUTRE profil a le tour ⇒ l'action entière de la file ne commence pas (rien ne part), même si son geste a été
+    // compté avant (une republication réserve ses 3 gestes d'un coup, puis travaille plusieurs minutes).
+    serveur.tour = { par: 'f'.repeat(16), compte: B, jusqua: Date.now() + 50000, geste: 'x' };
+    const f = profil({ uid: A, lignes: {} }); let parti = false;
+    const r = await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: A }, async () => { parti = true; return { ok: true }; });
+    dit(!parti && r && r.ok === false && r.code === 'tour' && r.rienParti === true, 'S16a un autre profil a le tour ⇒ l’action de la file ne part pas (code `tour`)', JSON.stringify(r));
+    serveur.tour = null;
+    // Tenu pendant : l'action dure ; le tour arrive près de sa fin (moins de 15 s) ⇒ prolongé sans que rien d'autre soit compté.
+    const g = profil({ uid: A, lignes: {} }); let jusquaPendant = 0;
+    // Le fond de banc rend `setInterval` muet (_fond-vm.cjs) : ici, la VRAIE minuterie (le garde du tour doit tourner).
+    const minuteries = []; g.ctx.setInterval = (fn, ms) => { const h = setInterval(fn, ms); minuteries.push(h); return h; }; g.ctx.clearInterval = (h) => clearInterval(h);
+    const r2 = await g.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: A }, async () => {
+      const presque = Date.now() + 12000;
+      serveur.tour = Object.assign({}, serveur.tour, { jusqua: presque }); g.store.vrmServeurTour = { compte: A, jusqua: presque };
+      await dormir(11500); jusquaPendant = serveur.tour ? Number(serveur.tour.jusqua) : 0; return { ok: true };
+    });
+    for (const h of minuteries) clearInterval(h);
+    dit(r2 && r2.ok === true && jusquaPendant > Date.now() + 40000 && serveur.tour.par !== 'f'.repeat(16), 'S16b pendant l’action, le tour est prolongé (un autre profil ne peut pas écrire au milieu)', JSON.stringify({ r2, reste: jusquaPendant - Date.now() }));
+    const h = profil({ uid: A, on: false, lignes: {} }); let parti3 = false; const n0 = serveur.tours.length;
+    await h.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: A }, async () => { parti3 = true; return { ok: true }; });
+    dit(parti3 && serveur.tours.length === n0, 'S16c mode éteint ⇒ la file ne demande rien au serveur', String(serveur.tours.length - n0)); }
+  { const d1 = srvTour(null, { action: 'prendre', appareil: 'a'.repeat(16), compte: '111' }, 1000).data;
+    const memeProfil = srvTour(d1, { action: 'prendre', appareil: 'a'.repeat(16), compte: 'vc:42' }, 2000);
+    const autreProfil = srvTour(d1, { action: 'prendre', appareil: 'b'.repeat(16), compte: 'vc:42' }, 2000);
+    dit(memeProfil.data && memeProfil.data.par === 'a'.repeat(16) && autreProfil.refus === 'occupe', 'S16d le MÊME profil passe de Vinted à Vestiaire sans se bloquer lui-même ; un autre profil reste refusé', JSON.stringify([memeProfil, autreProfil])); }
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

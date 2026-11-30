@@ -42,6 +42,7 @@ const SRV_VUS_MAX = 3000;
 const SRV_DECALAGE_MS = 20000;               // deux profils de l'ordinateur ne lisent jamais à moins de 20 s l'un de l'autre
 const SRV_TOUR_MS = 60000;                    // le tour d'écriture dure 60 s, prolongé pendant le travail
 const SRV_TOUR_MARGE_MS = 15000;              // on le prolonge quand il reste moins de 15 s
+const SRV_TOUR_GARDE_MS = 10000;              // pendant une action de la file, le tour est revu toutes les 10 s (prolongé sous 15 s)
 const SRV_TEXTE_MAX = 140;                    // le texte du message dans la notification
 const SRV_EMAIL_FENETRE_MS = 45 * 60000;      // l'e-mail de Vinted arrive ~15 min après : 45 min de fenêtre par conversation
 const SRV_ALLUME_MS = 3 * 60000;              // même seuil que la présence « À distance »
@@ -146,7 +147,8 @@ function srvTexte(t, n) {
 // LE TOUR D'ÉCRITURE (côté serveur, sur la ligne `tour_ecriture` lue). `d` = la ligne (ou null), `q` = { action, appareil,
 // compte, geste }. Rend { data } (à écrire par comparer-et-échanger), { ok, tour } (rien à écrire) ou { refus, tour }.
 //   prendre : libre (aucun tour, périmé, ou déjà à MOI pour le même compte) ⇒ à moi pour SRV_TOUR_MS ;
-//             tenu par un autre profil ou pour un autre compte ⇒ refus (il dit qui, et jusqu'à quand) ;
+//             tenu par un autre profil ⇒ refus (il dit qui, et jusqu'à quand). Le MÊME profil (un navigateur, une file
+//             d'écriture : jamais deux gestes à la fois) garde le tour en passant d'un site à l'autre (Vinted puis Vestiaire) ;
 //   rendre  : seulement le mien (sinon rien).
 function srvTour(d, q, maintenant) {
   const t = Number(maintenant) || 0;
@@ -159,7 +161,7 @@ function srvTour(d, q, maintenant) {
     return { data: Object.assign({}, d, { par: '', compte: '', jusqua: 0, geste: '', rendu: t }) };
   }
   if (action !== 'prendre') return { refus: 'forme' };
-  if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };
+  if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };
   const geste = String((q && q.geste) || '').replace(/[^\w-]/g, '').slice(0, 30);
   return { data: Object.assign({}, d || {}, { par: app, compte, geste, depuis: cur ? Number(d.depuis) || t : t, jusqua: t + SRV_TOUR_MS }) };
 }
@@ -188,7 +190,7 @@ function srvLigne(p, maintenant) {
 
 export {
   SRV_INTERVALLE_MIN_MS, SRV_INTERVALLE_MAX_MS, SRV_ECART_MIN_MS, SRV_PLAFOND_LECTURES, SRV_FILS_PAR_TOUR, SRV_CONVS_LUES, SRV_VUS_MAX, SRV_TOUR_MS, SRV_DECALAGE_MS,
-  SRV_TOUR_MARGE_MS, SRV_TEXTE_MAX, SRV_EMAIL_FENETRE_MS, SRV_ALLUME_MS, SRV_RAPIDE_MIN_MS, SRV_RAPIDE_MAX_MS, SRV_RAPIDE_LECTURES_HEURE, SRV_RAPIDE_PLAFOND,
+  SRV_TOUR_MARGE_MS, SRV_TOUR_GARDE_MS, SRV_TEXTE_MAX, SRV_EMAIL_FENETRE_MS, SRV_ALLUME_MS, SRV_RAPIDE_MIN_MS, SRV_RAPIDE_MAX_MS, SRV_RAPIDE_LECTURES_HEURE, SRV_RAPIDE_PLAFOND,
   srvBornes, srvLecturesHeure, srvIntervalle, srvMs, srvChangees, srvCle, srvNeufsDuFil, srvTexte, srvTour, srvLigne,
 };
 
