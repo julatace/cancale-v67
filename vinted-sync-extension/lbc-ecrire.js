@@ -245,8 +245,10 @@
       const iS = recents.map((a) => a.type === 'saisie' && dansConv(a) && centsDe(a.valeur) === g.c).lastIndexOf(true);
       if (iS < 0) return garder('offre-contrer', null, { raison: 'champ-introuvable' });
       const champ = recents[iS];
-      const avant = recents.slice(0, iS).filter((a) => a.type === 'clic' && dansConv(a)).slice(-2);
-      const apres = recents.slice(iS + 1).filter((a) => (a.type === 'clic' || a.type === 'entree') && dansConv(a));
+      // Un clic DANS un champ (pour y taper) n'est pas une étape : seuls les boutons comptent.
+      const pasChamp = (a) => a.type !== 'clic' || (a.el !== champ.el && !editable(a.el));
+      const avant = recents.slice(0, iS).filter((a) => a.type === 'clic' && dansConv(a) && pasChamp(a)).slice(-2);
+      const apres = recents.slice(iS + 1).filter((a) => (a.type === 'clic' || a.type === 'entree') && dansConv(a) && pasChamp(a));
       if (!apres.length) return garder('offre-contrer', null, { raison: 'envoi-introuvable' });
       if (avant.length + apres.length > ETAPES_MAX) return garder('offre-contrer', null, { raison: 'trop-d-etapes' });
       const etape = (a) => (a.type === 'entree' ? { entree: true } : { sig: a.sig, portee: 'page' });
