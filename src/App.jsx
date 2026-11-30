@@ -982,6 +982,10 @@ import { lireCodeColis } from "./scanColis.js";
 import ChoixPeriode from "./ChoixPeriode.jsx";
 // ⟦→ ecrans/Comptabilite.jsx #67⟧
 import { installerLecturesPartagees } from "./lecturesPartagees.js";
+import { installerMagasin, prechargerMagasin } from "./magasin/servir.js";   // (30 nov., magasin-local) une ligne, une lecture
+import { garderSurAppareil, chargerDepuisAppareil } from "./magasin/appareil.js";
+import { IDS_FIXES as IDS_FIXES_MAGASIN } from "./magasin/familles.js";
+import { magasinApp } from "./magasin/magasin.js";
 import { memeContenu, nuageCharge } from './calculParesseux.js';
 import { creerMemoCourt } from "./memoCourt.js";   // (20 nov., lectures-legeres) lectures lourdes servies 20 s aux voisines
 import { fonctionVidage, viderLignesMemo } from "./memoEcritures.js";
@@ -2434,6 +2438,15 @@ const SUPABASE_ROW = "main"; // une seule boite qui contient toutes les donnees
 // sur Ma journée. Sous le partage, la lecture partagée est bornée elle aussi (15 s) : une lecture pendue finit pour tous.
 installerLectureBornee(SUPABASE_URL);
 installerLecturesPartagees(SUPABASE_URL);
+// (30 nov., magasin-local, lot S1a) UNE LIGNE, UNE LECTURE : les lignes d'une famille du magasin (Vestiaire d'abord)
+// sont lues UNE fois, en projection large, et chaque lecteur reçoit SA projection fabriquée depuis elle (src/magasin/).
+// Posé AU-DESSUS du partage (il dit « périmé » : écriture, signal de l'extension) ; seule une valeur relue du serveur
+// est servie ; chaque lecture réussie est gardée sur l'appareil pour l'ouverture suivante (`useLigne`, « relu il y a… »).
+installerMagasin(SUPABASE_URL, { surRelu: (lignes, lu, compte) => {
+  const uid = AUTH && AUTH.user && AUTH.user.id;
+  if (!uid || (String(compte).startsWith('sub:') && compte !== 'sub:' + uid)) return;
+  garderSurAppareil(uid, lignes, lu).catch(() => {});
+} });
 // (29 oct.) « Retire tout de ce compte » : aucune ligne d'un compte supprimé
 // pour de bon ne sort d'une lecture (src/comptesSupprimes.js).
 installerFiltreSupprimes(SUPABASE_URL);
@@ -2506,6 +2519,20 @@ if (typeof window !== 'undefined') { try { if (!readSession()) AuthScreen.precha
 // (6 nov., v36) La session était-elle là au chargement de la page ? Sinon le « premier écran utile »
 // de l'ouverture compterait la saisie du mot de passe : il n'est pas mesuré (src/mesuresCollecte.js).
 const SESSION_AU_CHARGEMENT = (() => { try { return !!(readSession() || {}).access_token; } catch (_) { return false; } })();
+// (30 nov., magasin-local) Les lignes du magasin gardées sur l'appareil, posées TOUT DE SUITE (`source:'appareil'`) pour
+// les écrans qui les affichent marquées « relu il y a… » (décision de Julien du 30 nov.) ; jamais servies à une lecture.
+if (typeof window !== 'undefined') { try { const s0 = readSession(); const u0 = s0 && s0.user && s0.user.id; if (u0 && s0.access_token) chargerDepuisAppareil(u0, IDS_FIXES_MAGASIN).catch(() => {}); } catch (_) {} }
+// (lot S3) Les lectures larges de ces lignes partent DÈS que la porte de confidentialité a validé CE compte (`onVerifier`),
+// avant que le cœur de l'app soit monté — jamais avant (banc `confidentialite` : aucune lecture de boutique avant la
+// validation). Par `window.fetch`, donc par toutes les couches (jeton frais, porte hors ligne…) ; une fois par compte.
+let _magasinPrecharge = '';
+const prechargerMagasinApresPorte = (uid) => {
+  try {
+    if (!uid || _magasinPrecharge === uid || !AUTH.user || AUTH.user.id !== uid || !authValid()) return;
+    _magasinPrecharge = uid;
+    prechargerMagasin(SUPABASE_URL, sbAuth(), [...IDS_FIXES_MAGASIN, 'ebay_orders', 'ebay_listings']);
+  } catch (_) {}
+};
 const writeSession = (s) => {
   // (11 nov., robustesse des données, point 2) Un vendeur REMPLACÉ par un autre sans
   // passer par la déconnexion (lien, retour d'un fournisseur) : la page se recharge,
@@ -2517,6 +2544,7 @@ const writeSession = (s) => {
     if (_cloudTimer) clearTimeout(_cloudTimer); _cloudTimer=null;
     Object.values(_saveTimers).forEach(clearTimeout); _saveTimers={};
     try { window.__vrmLecturesPartagees?.invalider(); } catch (_) {}
+    try { if (window.__vrmMagasin) window.__vrmMagasin.oublier(); else magasinApp().oublier(); } catch (_) {}
   }
   try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {}
   // (9 nov.) Plus de session (refusée, déconnectée) : plus de laissez-passer hors ligne.
@@ -31245,7 +31273,7 @@ export default function App() {
   // L'équipe AVANT l'abonnement : un aide ne paie pas (c'est l'abonnement du
   // vendeur que la base vérifie). Sans invitation acceptée, rien ne change.
   return <>{(MULTI_USER && authState.user)
-    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid;}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
+    ? <PorteConfidentialite key={authState.user.id} session={authState.session} theme={C} onDeconnexion={authSignOut} onRafraichir={()=>authRefresh()} onVerifier={uid=>{_confidentialiteUid=uid; prechargerMagasinApresPorte(uid);}}><PorteEquipe key={authState.user.id} uid={authState.user.id}><PorteAbonnement uid={authState.user.id}>{coeur}</PorteAbonnement></PorteEquipe></PorteConfidentialite>
     : coeur}<VisionneusePdf/><PlaceurTampon/><ApercuUnCoque/>{authState.user && authState.user.id ? <ConfortCoque uid={authState.user.id} entetes={enTeteSession} onDeconnexion={authSignOut} ticketQr={QR_A_APPROUVER}/> : null}{authState.user && authState.user.id ? <CapteNotif feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}{authState.user && authState.user.id ? <HoteFicheAcheteur headers={enTeteSession} confirm={askConfirm}/> : null}{authState.user && authState.user.id ? <FeuilleArrivee pret lire={(q)=>(MULTI_USER&&(!AUTH.user||_confidentialiteUid!==AUTH.user.id))?Promise.resolve(null):lireTout(q,{strict:true})} load={load} save={save} onCloudReady={onCloudReady} nomCompte={(p,c)=>p==='vinted'?String((load('vinted_account_labels',{})||{})[c]||''):''} exclu={(p,c)=>p==='vinted'&&!!lireComptesExclus()[c]} lireCopie={lireCopieArrivee} feuilleOuverte={uneFeuilleOuverte} abonnerFeuilles={abonnerFeuilles}/> : null}</>;
 }
 
