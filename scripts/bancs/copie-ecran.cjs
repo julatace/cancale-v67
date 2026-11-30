@@ -58,7 +58,10 @@ async function preparer(ctx) {
     const rq = r.request(); const u = rq.url();
     // La vérification d'APPAREIL de la session (src/appareilNouveau.js, `action: 'verifier'`) part à chaque ouverture de
     // l'app, copie ou pas : notée à part (`etat.session`), jamais confondue avec un geste.
+    // (30 nov.) Idem pour l'ÉTAT des comptes eBay (`POST /api/ebay` `action: 'status'`, SourceAgir, 5.450.0) : une LECTURE
+    // partie au montage de l'app (la porte d'action lit la date du jeton), jamais un geste — notée à part, comme la vérification.
     if (rq.method() !== 'GET' && /mode=appareils/.test(u) && /"verifier"/.test(rq.postData() || '')) etat.session.push(u);
+    else if (rq.method() === 'POST' && /\/api\/ebay(\?|$)/.test(u) && (() => { try { return JSON.parse(rq.postData() || '{}').action === 'status'; } catch (_) { return false; } })()) etat.session.push(u);
     else if (rq.method() !== 'GET' && !/mode=(confidentialite|equipe|abonnement)/.test(u)) etat.ecritures.push(rq.method() + ' ' + u.replace(/^.*\/api\//, 'api/').slice(0, 80));
     const corps = /mode=equipe/.test(u) ? { ok: true, equipe: [], invitations: [], membreDe: [], aBoutique: true }
       : /mode=abonnement/.test(u) ? { ok: true, acces: true, statut: 'active', configure: true } : { pret: true, devices: 1 };
