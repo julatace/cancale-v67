@@ -1544,6 +1544,12 @@
         return (moiId && f._vendeur === moiId) || (!/^GET$/i.test(String(methode || 'GET')) && f.dernier && f.dernier.par === 'vendeur');
       });
       for (const f of miennes) retenirNego(f);
+      // 5.467 (`vcaccepteroffre`) : ce que la PAGE dit d'une offre, pour l'acceptation par l'interface (vc-offre-ui.js,
+      //    même navigateur, jamais en base) — TON geste de vendeur lu dans SA réponse (la preuve « acceptée / refusée »).
+      //    (La conversation de l'offre ne sort que sur demande, `offreetat`, jamais d'elle-même : l'acheteur reste ici.)
+      for (const f of miennes) {
+        if (f.dernier && f.dernier.par === 'vendeur' && (f.dernier.action === 'accept' || f.dernier.action === 'decline')) post({ kind: 'vcoffregestevu', nego: f.id, action: f.dernier.action, at: f.dernier.at });
+      }
       if (!miennes.length && !liste) return;
       post({ kind: 'vcoffres', offres: miennes.map(ficheSortie), liste, page: pageIci(), moi: moiId });
     } catch (_) {}
@@ -1628,6 +1634,16 @@
       noteOffres(url, methode, texte);
     } catch (_) {}
   }
+  // ── 5.467 (`vcaccepteroffre`) : CE QUE CETTE PAGE SAIT D'UNE OFFRE, demandé par vc-offre-ui.js avant et après le clic ──
+  //    (vue par la page, encore à toi, le prix de l'acheteur, l'article, sa conversation, le compte de la page). Lecture seule.
+  try { window.addEventListener('message', (event) => {
+    const d = event && event.data;
+    if (event.source !== window || !d || d.__tag !== 'CANCALE_VC_ORDRE' || d.kind !== 'offreetat' || typeof d.jeton !== 'string') return;
+    const nego = String(d.nego || '');
+    const m = ID_NEGO.test(nego) ? negosVues.get(nego) : null;
+    post({ kind: 'vcoffreetat', jeton: d.jeton.slice(0, 64), nego, vue: !!m, aToi: !!(m && m.aToi), offreCents: m && Number.isInteger(m.offreCents) ? m.offreCents : null,
+      produit: m ? String(m.produit || '') : '', conv: m && m.acheteur && m.produit ? m.acheteur + '-' + m.produit : '', moi: moiId });
+  }); } catch (_) {}
   // ── RÉPONDRE À UNE OFFRE, SUR SON CLIC (l'ordre vient du fond par vc.js) ──
   let offreEnCours = false;
   try { window.addEventListener('message', async (event) => {
