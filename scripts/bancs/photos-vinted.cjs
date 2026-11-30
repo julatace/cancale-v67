@@ -369,7 +369,8 @@ const phraseAuPassage = async (pg) => {
   await pg.waitForSelector('.vrm-main[data-ecran="journee"]', { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(1500);
   const p = await lirePhrase(pg);
-  await pg.evaluate((r) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: r || ('?tab=' + 'cat_ventes') })), retour);
+  // L'app retire `?tab=` de l'adresse dès qu'elle l'a lu : le retour se fait par l'écran ouvert (`data-ecran`).
+  await pg.evaluate((r) => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: r })), /[?&]tab=/.test(retour) ? retour : '?tab=' + ici);
   await pg.waitForFunction((e) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === e; }, ici, { timeout: 15000 }).catch(() => {});
   await pg.waitForTimeout(1500);
   await pg.evaluate((y) => { const m = document.querySelector('main[data-defile]'); if (m) m.scrollTop = y; }, defile).catch(() => {});
