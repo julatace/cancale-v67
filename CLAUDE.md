@@ -487,10 +487,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Annonces Vestiaire redessinées** : une carte par annonce (photo entière, plaque N°, état en étiquette, « motif pas dit », UN geste), grille à l'ordinateur, « Outils Vestiaire » (clé Photoroom). `2026-11-30-vestiaire-design.md`. Geste : aucun.
 - **30 nov. · Un ordinateur, tous les comptes, ext. 5.468.0** (`verroupartage`) : les profils Chrome d'un même VRM se relaient (un compte agit seul à la fois, par site). `2026-11-30-ordi-tous-comptes.md`. Geste : installer 5.468.0 dans CHAQUE profil.
 - **30 nov. · Stockage lu une fois (S5) + coque mémorisée (S2a)** : `src/memoireLocale.js` (~15 000 → ~450 lectures), `memoCoque` et `src/ecouteCles.js`. `2026-11-30-structure-s5-s2a.md`. Geste : aucun.
 - **30 nov. · Ouverture (vitesse-5)** : ~0,8 s (390) à ~1,5 s (1512) gagnées au chaud (lectures parallèles, copie de l'appareil). `2026-11-30-vitesse-5.md`. Geste : aucun.
-- **30 nov. · Vestiaire : accepter / refuser une offre PAR LA PAGE, ext. 5.467.0** (`vcaccepteroffre`) : offres en tête de Messages. `2026-11-30-vc-accepter-offre.md`. Geste : installer 5.467.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
