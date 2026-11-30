@@ -24,7 +24,14 @@ const COFFRE = [{ id: 'coffre_u1_111', brand: 'Carhartt', etat: 'Très bon état
 const MAINTENANT = Date.now();
 const EBAY_ANNONCES = [{ itemId: '146000000060', title: 'Veste Patagonia bleue M', sku: 'VRM-60', price: '89.00', currency: 'EUR', depuis: new Date(Date.now() - 5 * 86400e3).toISOString(), photo: 'https://img.example/e.jpg' }];
 const JOURNAL = [{ itemId: '146000000037', sku: 'VRM-37', titre: 'Nike Air Force 1 blanche 42', at: MAINTENANT - 3600e3, ou: 'Vinted', par: 'serveur' }];
+const LIGNES = {
+  ebay_comptes: { comptes: [{ principal: true, pseudo: 'vendeur_banc', type: 'particulier', site: 'FR' }] },
+  ebay_listings: null, ebay_retraits_auto: null, ebay_retraits_echecs: null,
+};
 const ECHECS = [{ numero: '52', itemId: '146000000052', raison: 'jeton', ou: 'Vinted', at: MAINTENANT - 1800e3 }];
+LIGNES.ebay_listings = { items: EBAY_ANNONCES, capturedAt: new Date().toISOString(), complet: true };
+LIGNES.ebay_retraits_auto = { items: JOURNAL };
+LIGNES.ebay_retraits_echecs = { items: ECHECS };
 let ko = 0; const dit = (c, m, d) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (d ? ' — ' + d : '')); };
 const envois = [];
 
@@ -39,12 +46,19 @@ async function page(b, largeur, sombre) {
     if (/id=eq\.vinted_item_details/.test(u)) return j(fichesDePage(u, DETAILS));
     if (/id=eq\.harvest_u1_listings/.test(u)) return j([LISTINGS]);
     if (/id=like\.coffre_/.test(u)) return j(COFFRE);
-    if (/id=eq\.ebay_comptes/.test(u)) return j([{ comptes: [{ principal: true, pseudo: 'vendeur_banc', type: 'particulier', site: 'FR' }] }]);
-    if (/id=like\.ebay_listings|id=eq\.ebay_listings(&|$)/.test(u)) return j([{ id: 'ebay_listings', items: EBAY_ANNONCES, capturedAt: new Date().toISOString() }]);
-    if (/id=eq\.ebay_retraits_auto(&|$)/.test(u)) return j([{ items: JOURNAL }]);
-    if (/id=eq\.ebay_retraits_echecs(&|$)/.test(u)) return j([{ items: ECHECS }]);
+    // Les lignes eBay du banc, servies dans la FORME demandée (projection `alias:data->clé`, filtres `eq.` / `in.(…)` /
+    // `like.`) : la lecture large du magasin (`d_items:data->items`, 30 nov.) comme les lectures projetées d'avant.
+    const ids = Object.keys(LIGNES).filter((id) => { const m = /[?&]id=([^&]+)/.exec(u); if (!m) return false; const f = decodeURIComponent(m[1]);
+      return f.startsWith('eq.') ? f.slice(3) === id : f.startsWith('in.(') ? f.slice(4, -1).split(',').includes(id) : f.startsWith('like.') ? new RegExp('^' + f.slice(5).replace(/[%*]/g, '.*') + '$').test(id) : false; });
+    if (ids.length) {
+      const sel = (/[?&]select=([^&]+)/.exec(u) || [])[1]; const cols = sel ? decodeURIComponent(sel).split(',') : ['data'];
+      return j(ids.map((id) => { const o = {}; for (const c of cols) { const [al, ex] = c.includes(':') ? c.split(':') : [c, c];
+        if (ex === 'id') o[al] = id; else if (ex === 'owner') o[al] = null; else if (ex === 'data') o[al] = LIGNES[id];
+        else { const k = ex.replace(/^data->>?/, ''); o[al] = LIGNES[id][k] === undefined ? null : LIGNES[id][k]; } } return o; }));
+    }
     return j([]); });
-  await pg.route('**/api/**', (r2) => r2.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+  // La lecture groupée du démarrage (S4) : « tout raté » ⇒ 503 ⇒ le navigateur relit chaque groupe (le chemin d'avant).
+  await pg.route('**/api/**', (r2) => /mode=demarrage/.test(r2.request().url()) ? r2.fulfill({ status: 503, contentType: 'application/json', body: '{"ok":false}' }) : r2.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
   await pg.route('**/api/ebay**', (route) => { const req = route.request(); const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(d) });
     if (req.method() !== 'POST') return j({ ready: true, canConsent: true });
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
