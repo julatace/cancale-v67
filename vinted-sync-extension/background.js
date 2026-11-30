@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.465.0';
+const CODE_VERSION = '5.468.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4387,6 +4387,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       interessesLbcPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // 5.466 (`lbcaccepteroffre`) : les offres Leboncoin qui attendent SA réponse (lecture), puis SON toucher (`lbcOffreCarte`).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'offresLbc') { offresLbcPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'lbcOffreCarte') { lbcOffreCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'ecrireInteressesLbc') {
       ecrireInteressesLbc(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' }));
       return true;
@@ -4988,6 +4991,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 5.295 : le compte Vestiaire ouvert dans cet onglet, un fil de conversation,
     // et la recette d'un envoi fait par lui sur la page.
     // 5.412 : le champ et le bouton de SON envoi à la main sont appris (dans CE navigateur) — la base ne reçoit que « appris ».
+    // 5.467 (`vcaccepteroffre`) : SA réponse à une offre faite à la main sur la page — le bouton (et la confirmation) appris.
+    if (msg && msg.from === 'cancale-vc' && msg.action === 'vcOffreUiAppris') {
+      (async () => {
+        let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
+        if (!/(^|\.)vestiairecollective\.com$/i.test(hote)) { sendResponse({ ok: false }); return; }
+        sendResponse({ ok: (await noterOffreUiVc(msg).catch(() => false)) === true });
+      })();
+      return true;
+    }
     if (msg && msg.from === 'cancale-vc' && msg.action === 'vcUiAppris') {
       (async () => {
         let hote = ''; try { hote = new URL((sender && sender.tab && sender.tab.url) || '').hostname; } catch (_) {}
@@ -18702,10 +18714,10 @@ const REESSAIS_MAX = 2;
 const REESSAI_MS = [2000, 6000];
 // Les éléments qu'on peut apprendre de son clic : des boutons et des champs SANS identité (jamais une option de liste,
 // une notification, une conversation, une annonce — ceux-là se trouvent par leurs identifiants, §5).
-const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur']);
+const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer']);
 // Les gestes qui ne se défont pas : un élément appris ne sert qu'après « C'est bien ce bouton ? Oui ».
-const IRREVERSIBLES_APPRIS = new Set(['supprimer', 'supprimer-confirmation', 'ajouter', 'brouillon', 'message-envoyer', 'offre-valider', 'offre-accepter', 'offre-refuser', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-envoyer', 'enregistrer']);
-const LIBELLES_APPRIS = { vendre: 'Vendre', titre: 'Titre', description: 'Décris ton article', prix: 'Prix', photos: 'Ajoute des photos', brouillon: 'Sauvegarder le brouillon', ajouter: 'Ajouter', supprimer: 'Supprimer', 'supprimer-confirmation': 'Confirmer et supprimer', enregistrer: 'Enregistrer', cloche: 'Notifications', 'message-champ': 'Écris ton message', 'message-envoyer': 'Envoyer', 'offre-bouton': 'Faire une offre', 'offre-prix': 'Prix de l’offre', 'offre-valider': 'Proposer', 'offre-accepter': 'Accepter', 'offre-refuser': 'Refuser', masquer: 'Masquer', afficher: 'Afficher', 'bordereau-bouton': 'Obtenir le bordereau', 'bordereau-confirmer': 'Confirmer', 'evaluation-bouton': 'Laisser une évaluation', 'evaluation-envoyer': 'Envoyer', 'evaluation-texte': 'Ton avis', 'vacances-interrupteur': 'Mode vacances' };
+const IRREVERSIBLES_APPRIS = new Set(['supprimer', 'supprimer-confirmation', 'ajouter', 'brouillon', 'message-envoyer', 'offre-valider', 'offre-accepter', 'offre-refuser', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-envoyer', 'enregistrer', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer']);
+const LIBELLES_APPRIS = { vendre: 'Vendre', titre: 'Titre', description: 'Décris ton article', prix: 'Prix', photos: 'Ajoute des photos', brouillon: 'Sauvegarder le brouillon', ajouter: 'Ajouter', supprimer: 'Supprimer', 'supprimer-confirmation': 'Confirmer et supprimer', enregistrer: 'Enregistrer', cloche: 'Notifications', 'message-champ': 'Écris ton message', 'message-envoyer': 'Envoyer', 'offre-bouton': 'Faire une offre', 'offre-prix': 'Prix de l’offre', 'offre-valider': 'Proposer', 'offre-accepter': 'Accepter', 'offre-refuser': 'Refuser', masquer: 'Masquer', afficher: 'Afficher', 'bordereau-bouton': 'Obtenir le bordereau', 'bordereau-confirmer': 'Confirmer', 'evaluation-bouton': 'Laisser une évaluation', 'evaluation-envoyer': 'Envoyer', 'evaluation-texte': 'Ton avis', 'vacances-interrupteur': 'Mode vacances', 'vc-offre-accepter': 'Accepter', 'vc-offre-refuser': 'Refuser', 'vc-offre-confirmer': 'Confirmer' };
 const APPRIS_CLE = 'vrmAppris';
 const APPRIS_MAX = 60;
 const APPRIS_ATTENTE_MS = 120000;
@@ -18754,7 +18766,7 @@ async function noterReessai(note) {
   } catch (_) {}
 }
 // SON clic désigne l'élément (onglet de travail devant, voile écarté, bandeau de vrm-appris.js) ; rien d'autre ne part.
-async function apprendreElement(acc, tabId, nom) {
+async function apprendreElement(acc, tabId, nom, site = 'vinted') {
   if (!APPRENABLES.has(nom)) return { ok: false, code: 'pas-apprenable' };
   let tab = null; try { tab = await chrome.tabs.get(tabId); } catch (_) { tab = null; }
   if (!tab) return { ok: false, code: 'onglet' };
@@ -18764,18 +18776,18 @@ async function apprendreElement(acc, tabId, nom) {
   try { if (chrome.windows && chrome.windows.update) await chrome.windows.update(tab.windowId, { focused: true }); } catch (_) {}
   const voile = async (ecarte) => { try { await chrome.scripting.executeScript({ target: { tabId }, args: [ecarte], func: (e) => { const h = document.getElementById('vrm-travail'); if (!h) return; if (e) { h.setAttribute('data-apprendre', '1'); h.hidden = true; h.style.display = 'none'; } else { h.removeAttribute('data-apprendre'); h.hidden = false; h.style.display = 'block'; } } }); } catch (_) {} };
   await voile(true);
-  try { await noterReessai({ quoi: 'apprendre', nom, b: LIBELLES_APPRIS[nom] || nom, texte: `Vinted a changé le bouton « ${LIBELLES_APPRIS[nom] || nom} » : touche-le une fois dans l’onglet de travail.` }); } catch (_) {}
+  try { await noterReessai({ quoi: 'apprendre', nom, b: LIBELLES_APPRIS[nom] || nom, texte: site === 'vestiaire' ? `VRM ne connaît pas encore le bouton « ${LIBELLES_APPRIS[nom] || nom} » de Vestiaire : touche-le une fois dans l’onglet de travail.` : `Vinted a changé le bouton « ${LIBELLES_APPRIS[nom] || nom} » : touche-le une fois dans l’onglet de travail.` }); } catch (_) {}
   let r = null;
   try {
     await chrome.scripting.executeScript({ target: { tabId }, files: ['vrm-ui.js', 'vrm-appris.js'] });
-    const res = await chrome.scripting.executeScript({ target: { tabId }, args: [{ nom, libelle: LIBELLES_APPRIS[nom] || nom, irreversible: IRREVERSIBLES_APPRIS.has(nom), ms: APPRIS_ATTENTE_MS }], func: (o) => (globalThis.__vrmAppris ? globalThis.__vrmAppris.apprendre(o) : { ok: false, code: 'script' }) });
+    const res = await chrome.scripting.executeScript({ target: { tabId }, args: [{ nom, site, libelle: LIBELLES_APPRIS[nom] || nom, irreversible: IRREVERSIBLES_APPRIS.has(nom), ms: APPRIS_ATTENTE_MS }], func: (o) => (globalThis.__vrmAppris ? globalThis.__vrmAppris.apprendre(o) : { ok: false, code: 'script' }) });
     r = res && res[0] && res[0].result;
   } catch (_) { r = null; }
   await voile(false);
   if (avant != null) { try { await chrome.tabs.update(avant, { active: true }); } catch (_) {} }
   if (!r || !r.ok || !r.sig) return { ok: false, code: (r && r.code) || 'perdu' };
   if (IRREVERSIBLES_APPRIS.has(nom) && r.confirme !== true) return { ok: false, code: 'pas-confirme' };
-  if (!(await retenirAppris('vinted', nom, r.sig, r.confirme === true))) return { ok: false, code: 'stockage' };
+  if (!(await retenirAppris(site === 'vestiaire' ? 'vestiaire' : 'vinted', nom, r.sig, r.confirme === true))) return { ok: false, code: 'stockage' };
   noterDiag('appris_' + nom.replace(/[^a-z-]/g, '').slice(0, 30));
   return { ok: true };
 }
@@ -21822,6 +21834,122 @@ async function phaseRythme(uid, t) {
     return p;
   });
 }
+// ══════════════════════════════════════════════════════════════════════════════
+// 5.468 (`verroupartage`, 30 nov.) — « UN COMPTE À LA FOIS » ET « LA MÊME SÉRIE PAS PARTOUT »
+// TENUS ENTRE TOUS LES NAVIGATEURS DU MÊME COMPTE VRM.
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien installe UN ordinateur toujours allumé avec TOUS ses comptes Vinted : un profil
+// Chrome par compte, une extension par profil, toutes branchées au même compte VRM
+// (2026-11-30-ordi-tous-comptes.md). Le verrou (`vrmVerrouCompte*`) et les séries
+// (`vrmSeries`) vivent dans `chrome.storage.local` : PAR PROFIL — deux profils ne se
+// voyaient pas, leurs gestes AUTOMATIQUES pouvaient partir au même moment sur deux
+// comptes (règle validée le 12 nov. : « jamais deux comptes à la fois sur un ordinateur
+// ni la même action partout au même moment »).
+// Désormais une ligne du VENDEUR (`discretion_partagee`, sa ligne à lui par `owner`,
+// jamais `main`) porte, SITE PAR SITE (Vinted, `vc`, `lbc`), le compte qui a le tour
+// (`verrous[site]` : uid, navigateur, jusqu'à quand) et la dernière série par sorte
+// (`series[cleSerie]`). Écrite par COMPARER-ET-ÉCHANGER sur `data.rev`
+// (`modifierLigneCas`) : deux profils qui demandent en même temps ⇒ UN seul a le tour.
+// · un geste AUTOMATIQUE prend le tour AVANT de partir (`prendreTourPartage`, dans la
+//   porte) ; la place prise (`noterGesteAuto`) le prolonge de `VERROU_COMPTE_MS` et note
+//   la série ;
+// · lecture ou écriture « pas su » (base injoignable, pas de session) ⇒ le geste
+//   automatique ATTEND (jamais « libre ») ;
+// · un tour a une durée (`VERROU_COMPTE_MS`) et expire seul : un profil fermé ne
+//   bloque personne plus de 10 min ;
+// · un geste qu'IL lance de son toucher (`manuel`) n'attend pas ce tour (comportement
+//   d'avant) ; il le note seulement, pour que les gestes automatiques des autres comptes
+//   attendent derrière lui ;
+// · rien n'est caché : la phrase dit qu'un autre compte vient d'agir ailleurs.
+// Budget : aucune lecture en dehors d'un geste automatique qui veut partir ; une porte
+// « pour voir » (`sansPrendre`) lit au plus toutes les 15 s ; un tour déjà à ce compte
+// (connu ici) n'est pas redemandé.
+const DISCRETION_PARTAGEE = 'discretion_partagee';
+const PARTAGE_CACHE_MS = 15000;
+const PARTAGE_PAS_SU_MS = 60000;
+let _partageLu = null;                  // { at, d } : la dernière lecture de la ligne (cache court)
+let _tourPartage = {};                  // site → { uid, jusqua } : le tour que CE navigateur sait tenir
+const PHRASE_PARTAGE_PAS_SU = 'VRM n’a pas pu vérifier si un autre compte agit sur un autre navigateur : il attend 1 min avant d’agir seul.';
+// Ce qui retient `u` dans la ligne partagée `d` : null (rien) ou { quoi, ms }.
+function blocagePartage(d, u, sorte, t) {
+  const site = siteDiscretion(u);
+  const v = d && d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
+  // Un tour vaut s'il est d'un AUTRE compte, pas fini, et pris il y a moins de VERROU_COMPTE_MS (+1 min) :
+  //    une heure aberrante ne bloque jamais plus longtemps qu'un vrai tour.
+  if (v && typeof v === 'object' && v.uid && String(v.uid) !== u && Number(v.jusqua) > t && Number(v.at) > t - VERROU_COMPTE_MS - 60000) {
+    return { quoi: 'autre-compte', ms: Math.min(Number(v.jusqua) - t, VERROU_COMPTE_MS) };
+  }
+  if (SORTES_SERIE.includes(sorte)) {
+    const s = d && d.series && typeof d.series === 'object' ? d.series[cleSerie(u, sorte)] : null;
+    const ec = Math.min(Number(s && s.ecart) || 0, SERIE_ECART_MAX_MS);
+    if (s && typeof s === 'object' && s.uid && String(s.uid) !== u && Number(s.dernier) + ec > t && Number(s.dernier) <= t + 60000) {
+      return { quoi: 'serie', ms: Number(s.dernier) + ec - t };
+    }
+  }
+  return null;
+}
+async function lirePartage() {
+  const t = Date.now();
+  if (_partageLu && t - _partageLu.at < PARTAGE_CACHE_MS) return _partageLu.d;
+  const rows = await sbGet(`app_data?id=eq.${DISCRETION_PARTAGEE}&select=data`);
+  if (!Array.isArray(rows)) return null;
+  const d = (rows[0] && rows[0].data && typeof rows[0].data === 'object') ? rows[0].data : {};
+  _partageLu = { at: Date.now(), d };
+  return d;
+}
+// Prendre le tour (geste automatique qui veut partir). Rend null (le tour est à `u`) ·
+// { quoi, ms } (un autre compte l'a, ou la même série vient de passer ailleurs) ·
+// { quoi: 'partage-pas-su' } (lecture ou écriture ratée : attendre).
+async function prendreTourPartage(u, sorte) {
+  const site = siteDiscretion(u);
+  const t0 = Date.now();
+  const connu = _tourPartage[site];
+  // Le tour est déjà à ce compte, connu ici pour plus d'une minute encore : aucune requête.
+  //    (Tant qu'il vaut, aucun autre profil ne peut le prendre : la ligne le montre à tous.)
+  if (connu && connu.uid === u && connu.jusqua > t0 + 60000 && !SORTES_SERIE.includes(sorte)) return null;
+  const nav = await idNavigateur().catch(() => '');
+  let bloque = null;
+  const r = await modifierLigneCas(DISCRETION_PARTAGEE, (d0) => {
+    const d = d0 && typeof d0 === 'object' ? d0 : {};
+    const t = Date.now();
+    bloque = blocagePartage(d, u, sorte, t);
+    if (bloque) { _partageLu = { at: t, d }; return undefined; }
+    const v = d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
+    if (v && String(v.uid) === u && Number(v.jusqua) > t + 60000 && Number(v.at) > t - VERROU_COMPTE_MS - 60000) { _tourPartage[site] = { uid: u, jusqua: Number(v.jusqua) }; _partageLu = { at: t, d }; return undefined; }
+    const verrous = Object.assign({}, d.verrous && typeof d.verrous === 'object' ? d.verrous : {}, { [site]: { uid: u, nav: nav || '', jusqua: t + VERROU_COMPTE_MS, at: t } });
+    return Object.assign({}, d, { verrous, v: CODE_VERSION });
+  });
+  if (r === null) { noterDiag('discretion_partagee_pas_su'); return { quoi: 'partage-pas-su' }; }
+  if (bloque) return bloque;
+  if (r === true) { const t = Date.now(); _tourPartage[site] = { uid: u, jusqua: t + VERROU_COMPTE_MS }; _partageLu = null; }
+  return null;
+}
+// La place est prise (`noterGesteAuto`) : le tour prolongé de VERROU_COMPTE_MS et la série notée,
+//    pour TOUS les navigateurs du vendeur. Jamais le tour d'un AUTRE compte encore valide n'est
+//    écrasé (un geste manuel ne vole pas le tour) ; la série, elle, est notée.
+async function noterPartage(u, sorte) {
+  const site = siteDiscretion(u);
+  const nav = await idNavigateur().catch(() => '');
+  const r = await modifierLigneCas(DISCRETION_PARTAGEE, (d0) => {
+    const d = d0 && typeof d0 === 'object' ? d0 : {};
+    const t = Date.now();
+    const out = Object.assign({}, d, { v: CODE_VERSION });
+    const v = d.verrous && typeof d.verrous === 'object' ? d.verrous[site] : null;
+    const autre = v && v.uid && String(v.uid) !== u && Number(v.jusqua) > t && Number(v.at) > t - VERROU_COMPTE_MS - 60000;
+    if (!autre) out.verrous = Object.assign({}, d.verrous && typeof d.verrous === 'object' ? d.verrous : {}, { [site]: { uid: u, nav: nav || '', jusqua: t + VERROU_COMPTE_MS, at: t } });
+    if (SORTES_SERIE.includes(sorte)) {
+      const series = Object.assign({}, d.series && typeof d.series === 'object' ? d.series : {});
+      const cs = cleSerie(u, sorte), c = series[cs];
+      series[cs] = { uid: u, dernier: t, ecart: c && String(c.uid) === u && Number(c.ecart) > 0 ? Math.min(Number(c.ecart), SERIE_ECART_MAX_MS) : tirerEntre(SERIE_ECART_MIN_MS, SERIE_ECART_MAX_MS), at: t };
+      out.series = series;
+    }
+    if (!autre) _tourPartage[site] = { uid: u, jusqua: t + VERROU_COMPTE_MS };
+    return out;
+  });
+  _partageLu = null;
+  if (r === null) noterDiag('discretion_partagee_pas_ecrite');
+  return r;
+}
 // LA PORTE DES GESTES AUTOMATIQUES (points 3, 4, 5, 6, 13). `sorte` : 'offre' ·
 // 'republier' · 'baisse_prix' · 'favori' · 'bordereau' · 'auto'. Rend `null` (passe)
 // ou un refus `{ ok:false, code, error, attendreMs }` — `attendreMs` dit quand
@@ -21869,6 +21997,17 @@ async function porteDiscretion(uid, sorte, opts = {}) {
     const p = await phaseRythme(u, t);
     if (p && p.phase === 'calme' && Number(p.jusqua) > t) { const ms = Number(p.jusqua) - t; return att(ms, 'calme', `Moment calme : VRM reprend dans ${minutes(ms)} min.`); }
   }
+  // 5.468 (`verroupartage`) : les AUTRES navigateurs du vendeur (un profil Chrome par compte sur un même
+  //    ordinateur). Geste automatique seulement ; « pas su » ⇒ il attend. `sansPrendre` : une porte « pour
+  //    voir » (rien n'est pris) — elle lit seulement (cache 15 s).
+  if (!opts.manuel) {
+    let b;
+    if (opts.sansPrendre) { const d = await lirePartage(); b = d === null ? { quoi: 'partage-pas-su' } : blocagePartage(d, u, sorte, Date.now()); }
+    else b = await prendreTourPartage(u, sorte);
+    if (b && b.quoi === 'partage-pas-su') return Object.assign(att(PARTAGE_PAS_SU_MS, 'autre-compte', PHRASE_PARTAGE_PAS_SU), { partage: 'pas-su' });
+    if (b && b.quoi === 'autre-compte') return Object.assign(att(b.ms, 'autre-compte', `Un autre compte vient d’agir sur un autre navigateur de ton compte VRM : VRM attend ${minutes(b.ms)} min.`), { partage: 'autre-compte' });
+    if (b && b.quoi === 'serie') return Object.assign(att(b.ms, 'serie', `La même série vient de passer sur un autre compte (autre navigateur) : VRM attend ${minutes(b.ms)} min.`), { partage: 'serie' });
+  }
   return null;
 }
 // Un geste automatique est PARTI (sa place est prise) : le verrou du navigateur et la série.
@@ -21891,7 +22030,7 @@ function noterGesteAuto(uid, sorte) {
       maj.vrmSeries = s;
     }
     try { await chrome.storage.local.set(maj); } catch (_) {}
-  });
+  }).then(() => noterPartage(u, sorte).catch(() => null)).then(() => undefined);   // 5.468 : et pour les autres navigateurs du vendeur
 }
 
 // ⚠️ BUDGET DE *LECTURE*, SÉPARÉ DU BUDGET D'ACTIONS (Julien, 3 octobre :
@@ -24082,7 +24221,7 @@ function quoiAttente(r) {
 // `{ ms, quoi }` (attendre ms) ou `{ stop: code }` (rien ne repart seul : vérification,
 // « Tout arrêter », prudence…). Rien n'est pris, rien n'est écrit, aucune requête Vinted.
 async function attenteAvantFavori(uid, nA = 3, opts = {}) {
-  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel) });
+  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true });
   if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p) } : { stop: p.code }; }
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, nA, true);
   if (c && c.ok) return null;
@@ -29780,6 +29919,8 @@ async function executerCommande(msg) {
   // 31 oct. (5.295) : répondre dans UNE conversation Vestiaire, sur son clic (voir `repondreVestiaire`).
   if (msg && msg.cmd === 'vcRepondre') return await repondreVestiaire(msg);
   // 4 nov. (5.319) : répondre à UNE offre Vestiaire, sur son clic (voir `repondreOffreVestiaire`).
+  // 5.467 (`vcaccepteroffre`) : accepter / refuser PAR LA PAGE ; la contre-offre garde son chemin (recette apprise).
+  if (msg && msg.cmd === 'vcOffre' && (msg.geste === 'accepter' || msg.geste === 'refuser')) return await repondreOffreVcInterface(msg);
   if (msg && msg.cmd === 'vcOffre') return await repondreOffreVestiaire(msg);
   // 15 nov. (5.392) : UNE offre aux personnes qui ont aimé un article Vestiaire, sur son clic (`offrirAuxAimesVc`).
   if (msg && msg.cmd === 'vcOffreAimes') return await offrirAuxAimesVc(msg);
@@ -29787,6 +29928,8 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'vcPrix') return await baisserPrixVestiaire(msg);
   // 3 nov. (5.318) : répondre dans UNE conversation Leboncoin, sur son clic (voir `repondreLeboncoin`).
   if (msg && msg.cmd === 'lbcRepondre') return await repondreLeboncoin(msg);
+  // 30 nov. (5.466, `lbcaccepteroffre`) : accepter / refuser UNE offre Leboncoin, sur son toucher (voir `repondreOffreLbc`).
+  if (msg && msg.cmd === 'lbcOffre') return await repondreOffreLbc(msg);
   // 11 nov. (5.363, lot lbc-plus) : baisser UN prix Leboncoin, sur son clic (voir `baisserPrixLbc`) ; relire « Mes annonces » après coup.
   if (msg && msg.cmd === 'lbcPrix') return await baisserPrixLbc(msg);
   if (msg && msg.cmd === 'lbcRelire') return await relireLbcPourApp(msg);
@@ -30501,7 +30644,7 @@ const ADIST_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 // jamais une requête arbitraire, jamais un achat).
 const ADIST_GESTES = {
   repondre: ['vinted', 'leboncoin', 'vestiaire'],
-  accepter: ['vinted'], refuser: ['vinted'], contreOffre: ['vinted'],
+  accepter: ['vinted', 'leboncoin'], refuser: ['vinted', 'leboncoin'], contreOffre: ['vinted'],   // 5.466 (`lbcaccepteroffre`) : + Leboncoin
   prix: ['vinted', 'leboncoin', 'vestiaire'],
   masquer: ['vinted'], afficher: ['vinted'],
   republier: ['vinted'],
@@ -30567,6 +30710,17 @@ function adistCommande(d) {
     const texte = typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
+  }
+  // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — une offre LEBONCOIN : la conversation et
+  //    le n° du message de l'offre (identités, jamais un titre), le prix VU à son toucher (centimes : une offre changée depuis
+  //    ne part pas), `confirmeC` (SA confirmation du chiffre sous la garde du prix). Clé : CETTE offre de CETTE conversation.
+  if ((geste === 'accepter' || geste === 'refuser') && site === 'leboncoin') {
+    const conv = String(a.conv == null ? '' : a.conv), offre = String(a.offre == null ? '' : a.offre);
+    const prixC = adistCents(a.prix);
+    const cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if (!/^[\w-]{3,64}$/.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !Number.isInteger(prixC) || prixC < 100 || prixC >= 10000000) return { refus: 'arguments' };
+    if (a.confirmeC != null && !(geste === 'accepter' && Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
+    return out(Object.assign({ conv, offre, prix: prixC / 100 }, geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}), conv + ':' + offre);
   }
   if (geste === 'accepter' || geste === 'refuser') {
     if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistNum(a.conv))) return { refus: 'arguments' };
@@ -30637,7 +30791,13 @@ function adistCommande(d) {
     const nego = String(a.nego == null ? '' : a.nego), g2 = String(a.geste || '');
     const c = a.prix == null ? null : adistCents(a.prix);
     if (!/^\d{3,15}$/.test(nego) || !['accepter', 'refuser', 'contre'].includes(g2) || (g2 === 'contre' && !(Number.isInteger(c) && c >= 100 && c < 10000000))) return { refus: 'arguments' };
-    return out(Object.assign({ nego, geste: g2 }, g2 === 'contre' ? { prix: c / 100 } : {}), nego + ':' + g2);
+    // 5.467 (`vcaccepteroffre`) : accepter VEND l'article ⇒ SA confirmation ; le prix qu'il a VU (`vuC`, centimes : l'offre a
+    //    changé ⇒ rien), le prix exact confirmé sous la garde du prix (`confirmeC`), son « j'ai vérifié mes autres sites » (`avisVu`).
+    if (g2 === 'accepter' && d.confirme !== true) return { refus: 'confirmation' };
+    const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if ((vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
+    return out(Object.assign({ nego, geste: g2 }, g2 === 'contre' ? { prix: c / 100 } : {}, g2 !== 'contre' && vuC != null ? { vuC } : {}, g2 === 'accepter' && cC != null ? { confirmeC: cC } : {},
+      g2 === 'accepter' && a.avisVu === true ? { avisVu: true } : {}), nego + ':' + g2);
   }
   if (geste === 'aimes') {
     const produit = String(a.produit == null ? '' : a.produit), c = adistCents(a.prix), av = adistCents(a.prixAvant);
@@ -30769,6 +30929,12 @@ async function distPeutPartir(c, ouverts) {
   return {};
 }
 // Une réponse d'un chemin existant ⇒ { etat: fait|refuse|incertain|attendre, code, raison, ... }.
+// 5.467 : une réponse Vestiaire « incertaine » ou « refusée après envoi » n'est JAMAIS « fait » (avant : `accepte: true` suffisait).
+function sensOffreVc(r) {
+  if (!r || typeof r !== 'object' || r.accepte !== true || !r.etape || r.etape === 'fait') return r;
+  if (r.etape === 'incertain') return Object.assign({}, r, { pasVu: true, raison: r.raison || "Pas sûr : regarde l'offre sur Vestiaire" });
+  return { accepte: false, code: 'vc-refus', raison: r.raison || "Vestiaire a refusé : rien n'est parti" };
+}
 function distSens(r, plus) {
   if (!r || typeof r !== 'object') return { etat: 'incertain', code: 'sans-reponse', raison: '' };
   let raison = String(r.raison || r.error || '').slice(0, 300);
@@ -30869,10 +31035,13 @@ async function distanceExecuter(c, d) {
   if (c.geste === 'repondre') return distSens(c.site === 'leboncoin' ? await repondreLeboncoin({ conv: a.conv, texte: a.texte }) : await repondreVestiaire({ conv: a.conv, texte: a.texte }));
   if (c.geste === 'relire' && c.site === 'leboncoin') { const r = await relireLbcPourApp({}); return distSens(r && r.accepte ? { accepte: true } : r); }
   if (c.site === 'leboncoin' && c.geste === 'pause') return distSens(await executerCommande({ cmd: 'lbcPause', id: a.id }));
+  // 5.466 (`lbcaccepteroffre`) : SA confirmation a été donnée dans VRM (ADIST_CONFIRMER exige `confirme` pour accepter).
+  if (c.site === 'leboncoin' && (c.geste === 'accepter' || c.geste === 'refuser')) return distSens(await executerCommande(Object.assign({ cmd: 'lbcOffre', conv: a.conv, offre: a.offre, verbe: c.geste, prix: a.prix, confirme: c.geste === 'accepter' ? d.confirme === true : true }, a.confirmeC != null ? { confirmeC: a.confirmeC } : {})));
   // Supprimer : SA confirmation « sans retour » a été donnée dans VRM (ADIST_CONFIRMER exige `confirme`) — la même phrase.
   if (c.site === 'leboncoin' && c.geste === 'supprimer') return distSens(await executerCommande({ cmd: 'lbcSupprime', id: a.id, confirme: true, sansRetour: true, numero: a.numero || '', titre: a.titre || '' }));
   if (c.site === 'leboncoin' && c.geste === 'publier') return distSens(await executerCommande({ cmd: 'lbcPublier', id: a.id }));
-  if (c.site === 'vestiaire' && c.geste === 'offre') return distSens(await executerCommande(Object.assign({ cmd: 'vcOffre', nego: a.nego, geste: a.geste }, a.geste === 'contre' ? { prixCents: Math.round(Number(a.prix) * 100) } : {})));
+  if (c.site === 'vestiaire' && c.geste === 'offre') return distSens(sensOffreVc(await executerCommande(Object.assign({ cmd: 'vcOffre', nego: a.nego, geste: a.geste },
+    a.geste === 'contre' ? { prixCents: Math.round(Number(a.prix) * 100) } : {}, a.vuC != null ? { prixVu: Number(a.vuC) } : {}, a.confirmeC != null ? { confirmeC: Number(a.confirmeC) } : {}, a.avisVu === true ? { avisVu: true } : {}))));
   if (c.site === 'vestiaire' && c.geste === 'aimes') return distSens(await executerCommande({ cmd: 'vcOffreAimes', produit: a.produit, prixCents: Math.round(Number(a.prix) * 100), avantCents: Math.round(Number(a.prixAvant) * 100) }));
   if (c.geste === 'prix') {
     const pc = prixAttCommande({ site: c.site, confirme: true, args: c.site === 'vinted' ? { uid, id: a.id, prix: a.prix, prixAvant: a.prixAvant } : { id: a.id, prix: a.prix, prixAvant: a.prixAvant } });
@@ -31265,7 +31434,7 @@ async function regleBaisseTickUn() {
   const regle = regleBaisseDe(m0[REGLE_BAISSE_CLE], uid);
   if (!regle) return { saute: 'eteinte' };                       // ÉTEINTE par défaut : rien
   if (await prudenceDe(uid)) return { saute: 'prudence' };
-  { const arret = await porteDiscretion(uid, 'baisse_prix', {}); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
+  { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
   if (!(await poserProchain(REGLE_PROCHAIN, uid, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
   const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']);
   if (m === null) return { lu: false };
@@ -31941,7 +32110,7 @@ async function garde(uid, acc, opts = {}) {
   //    c'est le geste (`repondreOffre`) qui compte la sienne. Avant : chaque passage
   //    du moteur prenait une action, même sans offre, et chaque acceptation deux.
   // 5.370 (discrétion) : la porte des gestes automatiques (`sorte`, et le rythme si demandé).
-  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
+  if (opts && opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, sansPrendre: opts.compter === false }); if (p) return { ...p, code: p.code === 'verification' ? 'verification' : 'discretion' }; }
   if (opts && opts.compter === false) return null;
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
   if (c.ok && opts && opts.sorte) await noterGesteAuto(uid, opts.sorte);
@@ -42142,6 +42311,198 @@ async function repondreOffreVestiaire(msg) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// 5.467 (`vcaccepteroffre`, 30 nov.) — ACCEPTER / REFUSER UNE OFFRE VESTIAIRE PAR LA PAGE
+// ══════════════════════════════════════════════════════════════════════════
+// Julien : « fait pareil pour vestiaire » (Vinted 5.463) ; « c'est à l'extension d'aller appuyer sur accepter, elle doit
+// tout faire ». Après SON toucher (VRM, la file), plus AUCUNE requête écrite par VRM : l'onglet de travail Vestiaire s'ouvre
+// sur la page de CETTE offre — sa conversation `{acheteur}-{produit}` (demandée à SON onglet Vestiaire, qui l'a lue ;
+// jamais gardée), à l'adresse APPRISE de son geste, sinon celle de la messagerie — et vc-offre-ui.js y touche le VRAI
+// bouton (appris de SON geste : sa réponse à la main sur la page, ou le bandeau de vrm-appris.js), puis VÉRIFIE À L'ÉCRAN.
+// Les gardes, AVANT tout geste :
+//  · une écriture Vestiaire à la fois (`VC_REPONSE_EN_VOL`), la file (`auPassageFile`), pause 429/403, Tout arrêter ;
+//  · l'offre LUE (`vc_offres`) : encore à toi, pas expirée, son compte connu ; le prix qu'IL a vu (`prixVu`, centimes) =
+//    celui de l'offre lue ET celui que la page montre (sinon « l'offre a changé », rien n'est touché) ;
+//  · déjà vendue AILLEURS (la liste de l'app `vrm_retirer_partout`, par identité) ⇒ jamais ; liste pas sûre ⇒ dit, et
+//    seulement son second toucher (`avisVu`) fait partir (la règle de l'acceptation Vinted à la main) ;
+//  · la garde du prix à la main (`gardePrixEcriture`, mode « main ») : sous SON plancher… ⇒ rien sans `confirmeC` exact ;
+//  · l'onglet Vestiaire de CE compte (`ongletVestiaire`) et, dans la page, le compte ouvert = celui de l'offre ;
+//  · sécurité du compte, 50 actions/h (`vc:{id}`), place rendue si rien n'est touché ;
+//  · UNE tentative par offre (`vrmVcOffreFaits`, posé AVANT le clic) : un second toucher ne retouche rien.
+// « Fait » seulement sur la PREUVE de la page ; touché sans preuve ⇒ « Pas sûr : regarde sur Vestiaire » (jamais retouché).
+const VC_OFFRE_ADRESSE = 'vrmVcOffreAdresse';   // LOCAL : { [geste]: { modele } | { sansId: true } } — appris de SON geste
+const VC_OFFRE_FAITS = 'vrmVcOffreFaits';       // LOCAL : { [nego]: { at, etat } }
+const VC_OFFRE_FAIT_MS = 7 * 864e5;
+const ONGLET_TRAVAIL_VC = 'vrmOngletTravailVc';
+const GESTES_UI_VC = { accepter: 'vc-offre-accepter', refuser: 'vc-offre-refuser' };
+const RAISONS_OFFRE_UI_VC = {
+  'pas-appris': "VRM ne connaît pas encore le bouton de Vestiaire pour ce geste : réponds UNE fois toi-même à une offre sur vestiairecollective.com (dans ce navigateur), ou touche le bouton quand VRM te le demande dans l'onglet de travail — rien n'est parti",
+  'conv-inconnue': "VRM ne sait pas encore quelle page de Vestiaire montre cette offre : ouvre tes offres sur vestiairecollective.com dans ce navigateur, puis réessaie — rien n'est parti",
+  'adresse-sans-id': "Vestiaire ne met pas l'identifiant de l'offre dans l'adresse de sa page : VRM ne peut pas vérifier qu'il touche la bonne offre — réponds sur Vestiaire, rien n'est parti",
+  'offre-non-vue': "la page Vestiaire ouverte ne montre pas cette offre — rien n'a été touché",
+  'page-muette': "la page Vestiaire n'a pas fini de se charger — rien n'a été touché, réessaie",
+  'pas-ouverte': "la page ouverte n'est pas celle de cette offre — rien n'a été touché",
+  'autre-compte': "l'onglet Vestiaire n'est pas sur le compte de cette offre — rien n'a été touché",
+  'compte-pas-su': "je ne sais pas quel compte Vestiaire est ouvert dans la page — recharge Vestiaire, puis réessaie (rien n'a été touché)",
+  'plus-a-toi': "sur Vestiaire, cette offre n'attend plus ta réponse (déjà répondue, expirée ou fermée) — rien n'a été touché",
+  'offre-changee': "l'offre affichée sur Vestiaire n'est plus celle que tu as vue — rien n'a été touché, relis-la",
+  'bouton-introuvable': "le bouton appris n'est pas sur la page : Vestiaire a peut-être changé — réponds sur Vestiaire (rien n'a été touché)",
+  'bouton-ambigu': "plusieurs boutons pareils sur la page : VRM ne choisit pas au hasard (rien n'a été touché)",
+  'script': "la page Vestiaire n'a pas chargé le script de VRM — recharge-la, puis réessaie (rien n'a été touché)",
+  'en-cours': "VRM touche déjà une offre dans cette page — une à la fois",
+  'stockage': RAISON_STOCKAGE,
+};
+async function ongletTravailVc(url, depuis, raison) {
+  let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL_VC))[ONGLET_TRAVAIL_VC]; } catch (_) { mem = null; }
+  let t = null;
+  if (mem && mem.tabId != null) { try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; } }
+  let hote = ''; try { hote = t ? new URL(String(t.url || '')).hostname : ''; } catch (_) { hote = ''; }
+  if (t && /(^|\.)vestiairecollective\.com$/i.test(hote)) {
+    try { await chrome.tabs.update(t.id, { url }); } catch (_) { return null; }
+  } else {
+    let ici = null; try { ici = await chrome.tabs.get(depuis); } catch (_) { ici = null; }
+    try { t = await chrome.tabs.create({ url, active: false, pinned: true, ...(ici && ici.windowId != null ? { windowId: ici.windowId } : {}), ...(ici && Number.isInteger(ici.index) ? { index: ici.index + 1 } : {}) }); } catch (_) { t = null; }
+    if (!t || t.id == null) return null;
+    try { await chrome.storage.local.set({ [ONGLET_TRAVAIL_VC]: { tabId: t.id, depuis: Date.now() } }); } catch (_) {}
+  }
+  if (!(await attendreOnglet(t.id, null, 30000))) return null;
+  marquerOngletTravail(t.id, raison);
+  return t.id;
+}
+// L'adresse de la page de CETTE offre : la forme apprise de SON geste (identifiant de la conversation, de l'offre ou de
+// l'article), sinon la conversation de l'offre à l'adresse de la messagerie (apprise de son envoi, sinon `/chat?id=`).
+function adresseOffreVc(modele, ids, ui) {
+  const h = 'fr.vestiairecollective.com';
+  if (modele && modele.sansId === true) return { refus: 'adresse-sans-id' };
+  const m = modele && typeof modele.modele === 'string' ? modele.modele : '';
+  if (m && /^\/[\w/{}.?=-]{1,140}$/.test(m)) {
+    for (const k of ['conv', 'nego', 'produit']) if (m.includes('{' + k + '}') && ids[k]) return { url: `https://${h}${m.replace('{' + k + '}', encodeURIComponent(ids[k]))}` };
+  }
+  if (ids.conv) return { url: adresseConvVc(null, ids.conv, ui) };
+  return { refus: 'conv-inconnue' };
+}
+// SA réponse à la main, vue par vc-offre-ui.js : le bouton (et la confirmation) et l'adresse — retenus dans CE navigateur.
+async function noterOffreUiVc(m) {
+  const geste = String((m && m.geste) || '');
+  if (!GESTES_UI_VC[geste]) return false;
+  const sigOk = (s) => s && typeof s === 'object' && /^[a-z]{1,10}$/.test(String(s.tag || '')) && JSON.stringify(s).length < 600;
+  if (!sigOk(m.bouton)) return false;
+  if (!(await retenirAppris('vestiaire', GESTES_UI_VC[geste], m.bouton, true))) return false;
+  if (sigOk(m.confirmation)) await retenirAppris('vestiaire', 'vc-offre-confirmer', m.confirmation, true);
+  const a = m.adresse && typeof m.adresse === 'object' ? (m.adresse.sansId === true ? { sansId: true } : (typeof m.adresse.modele === 'string' && /^\/[\w/{}.?=-]{1,140}$/.test(m.adresse.modele) && /\{(conv|nego|produit)\}/.test(m.adresse.modele) ? { modele: m.adresse.modele } : null)) : null;
+  if (a) { try { const x = (await chrome.storage.local.get(VC_OFFRE_ADRESSE))[VC_OFFRE_ADRESSE] || {}; x[geste] = a; await chrome.storage.local.set({ [VC_OFFRE_ADRESSE]: x }); } catch (_) {} }
+  const ap = await apprisPour('vestiaire');
+  const ok = await supabaseUpsert('app_data', [{ id: 'vc_offres_ui', data: { v: 1, accepter: { appris: !!ap['vc-offre-accepter'] }, refuser: { appris: !!ap['vc-offre-refuser'] }, confirmation: !!ap['vc-offre-confirmer'], at: new Date().toISOString(), ver: CODE_VERSION } }], 'id');
+  if (ok === true) notifierApp({ type: 'maj', quoi: 'vestiaire' });
+  noterDiag('vc_offre_ui_appris_' + geste);
+  return true;
+}
+// Vendue AILLEURS ? La liste publiée par l'app (`vrm_retirer_partout`, par identité : l'article Vestiaire y est quand sa
+// paire est vendue sur un autre site). { bloque } · { pasSu } · null.
+async function avisVenteAilleursVc(produit) {
+  let m = null; try { m = await lireMain([RP_LISTE_CLE]); } catch (_) { m = null; }
+  const l = m ? m[RP_LISTE_CLE] : null;
+  if (l && Array.isArray(l.items) && l.items.some((e) => e && e.site === 'vestiaire' && String(e.id) === String(produit))) return { bloque: true, texte: "Déjà vendu sur un autre site : je n'accepte pas. Retire l'article de Vestiaire." };
+  if (!produit || rpListeDit(l, Date.now()) || l.complet !== true) return { pasSu: true, texte: "VRM n'a pas pu vérifier tes autres sites : vérifie que l'article n'y est pas vendu." };
+  return null;
+}
+async function repondreOffreVcInterface(msg) {
+  if (!(_fileCourante && (!_fileCourante.uid || _fileCourante.uid === 'vc'))) return auPassageFile({ sorte: 'offre', site: 'vestiaire', uid: 'vc' }, () => repondreOffreVcInterface(msg));
+  const nego = String((msg && msg.nego) || ''), geste = String((msg && msg.geste) || '');
+  if (!/^\d{3,15}$/.test(nego) || !GESTES_UI_VC[geste]) return { accepte: false, code: 'invalide', raison: 'offre ou geste inconnu' };
+  const vuC = msg.prixVu == null || msg.prixVu === '' ? null : Number(msg.prixVu);
+  if (vuC != null && !(Number.isInteger(vuC) && vuC > 0)) return { accepte: false, code: 'invalide', raison: 'prix vu invalide' };
+  if (VC_REPONSE_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une autre action Vestiaire part en ce moment — une à la fois' };
+  VC_REPONSE_EN_VOL = true;
+  let ot = null, depuis = 0, place = false;
+  const rendre = async () => { if (place && ot) { place = false; await rendreActions('vc:' + ot.compte, depuis, 1); } };
+  try {
+    const pause = await pauseVc();
+    if (pause) return { accepte: false, code: 'vc-pause', raison: `Vestiaire a demandé de ralentir (${pause.statut || 'refus'}) — rien n'est parti` };
+    // UNE tentative par offre : un geste déjà fait (ou peut-être fait) ne se retouche pas.
+    let faits = null; try { faits = (await chrome.storage.local.get(VC_OFFRE_FAITS))[VC_OFFRE_FAITS] || {}; } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    const deja = faits[nego];
+    if (deja && Date.now() - Number(deja.at || 0) < VC_OFFRE_FAIT_MS) return { accepte: false, code: 'deja', raison: deja.etat === 'fait' ? "VRM a déjà répondu à cette offre — rien n'est reparti" : "VRM a déjà touché cette offre sans en voir la preuve : regarde sur Vestiaire — rien n'est reparti" };
+    const rows = await sbGet(`app_data?id=eq.vc_offres&select=o:data->offres->${cleOffreVc(nego)}`);
+    if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
+    const o = rows && rows[0] && rows[0].o;
+    if (!o || typeof o !== 'object') return { accepte: false, code: 'inconnue', raison: "l'extension n'a pas encore lu cette offre — ouvre tes offres sur Vestiaire, rien n'est parti" };
+    if (o.aToi !== true) return { accepte: false, code: 'plus-a-toi', raison: "cette offre n'attend plus ta réponse (déjà répondue, expirée ou fermée) — rien n'est parti" };
+    if (o.expire && Date.parse(o.expire) < Date.now()) return { accepte: false, code: 'expiree', raison: "cette offre a expiré sur Vestiaire — rien n'est parti" };
+    const offreC = Number.isInteger(o.offre) ? o.offre : null;
+    if (vuC != null && offreC !== vuC) return { accepte: false, code: 'offre-changee', raison: RAISONS_OFFRE_UI_VC['offre-changee'] };
+    const compteOffre = String(o.compte || '');
+    if (!compteOffre) return { accepte: false, code: 'session', raison: "je ne sais pas à quel compte Vestiaire appartient cette offre — recharge tes offres sur Vestiaire, puis réessaie" };
+    if (geste === 'accepter') {
+      const av = await avisVenteAilleursVc(String(o.produit || ''));
+      if (av && av.bloque) return { accepte: false, code: 'vendue-ailleurs', raison: av.texte };
+      if (av && av.pasSu && msg.avisVu !== true) return { accepte: false, code: 'avis', avis: av.texte, raison: av.texte };
+      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vestiaire', uid: compteOffre, id: String(o.produit || ''), prixC: offreC != null ? offreC : NaN, actuelC: Number.isInteger(o.initial) && o.initial > 0 ? o.initial : null, mode: 'main', confirmeC: msg.confirmeC });
+      if (!gp.ok) { const g = gp.garde || {}; return { accepte: false, code: gp.code, raison: gp.raison, garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }; }
+    }
+    const ap = await apprisPour('vestiaire');
+    let bouton = ap[GESTES_UI_VC[geste]] ? ap[GESTES_UI_VC[geste]].sig : null;
+    const confirmation = ap['vc-offre-confirmer'] ? ap['vc-offre-confirmer'].sig : null;
+    let adresses = {}, ui = null;
+    try { const s = await chrome.storage.local.get([VC_OFFRE_ADRESSE, VC_UI]); adresses = s[VC_OFFRE_ADRESSE] || {}; ui = s[VC_UI] || null; } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    ot = await ongletVestiaire(compteOffre);
+    if (!ot.ok) return { accepte: false, code: ot.code, raison: ot.raison };
+    // La conversation de CETTE offre, demandée à SON onglet Vestiaire (la page l'a lue ; l'acheteur n'en sort jamais
+    // autrement, rien n'est gardé) : elle doit porter l'article de l'offre lue.
+    let lu = null; try { lu = await avecDelai(chrome.tabs.sendMessage(ot.tabId, { from: 'vrm-fond', action: 'vcOffreConv', nego }, { frameId: 0 }), 8000, null); } catch (_) { lu = null; }
+    const conv = lu && /^\d{3,15}-\d{3,15}$/.test(String(lu.conv || '')) && String(lu.conv).endsWith('-' + String(o.produit || '')) ? String(lu.conv) : '';
+    const adr = adresseOffreVc(adresses[geste] || adresses.accepter || adresses.refuser || null, { conv, nego, produit: String(o.produit || '') }, ui);
+    if (adr.refus) return { accepte: false, code: adr.refus, raison: RAISONS_OFFRE_UI_VC[adr.refus] };
+    { const rbVc = await secuRobotDit('vestiaire', ot.compte); if (rbVc) return { accepte: false, code: rbVc.code, raison: rbVc.error }; }
+    const secuVo = await secuGeste('vestiaire', ot.compte, 'offre', 'clic');
+    if (secuVo) return { accepte: false, code: secuVo.code, raison: secuVo.error };
+    const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE);
+    if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Vestiaire cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    depuis = Number(cpt.at) || (Date.now() - 5); place = true;
+    const tabId = await ongletTravailVc(adr.url, ot.tabId, geste === 'accepter' ? 'VRM accepte une offre sur Vestiaire' : 'VRM refuse une offre sur Vestiaire');
+    if (tabId == null) { await rendre(); return { accepte: false, code: 'onglet', raison: "l'onglet de travail Vestiaire ne s'est pas ouvert — rien n'a été touché" }; }
+    const envoyerOrdre = async (m, ms) => { try { return await avecDelai(chrome.tabs.sendMessage(tabId, m, { frameId: 0 }), ms, null); } catch (_) { return null; } };
+    const ordre = (extra) => envoyerOrdre(Object.assign({ from: 'vrm-fond', action: 'vcOffreUI', nego, geste, offreCents: offreC, compte: ot.compte, bouton, confirmation }, extra || {}), 60000);
+    const arret = async (rep) => {
+      const e = String((rep && rep.erreur) || 'page-muette');
+      if (rep && rep.defi === true) { await secuObserver('vestiaire', ot.compte, { status: 403, defi: true, retryAfter: null }); await poserPauseVc(403, null); }
+      await rendre();
+      return { accepte: false, code: rep && rep.defi ? 'verification' : e, raison: rep && rep.defi ? secuTexte(SECU_REFUS, 'robot', secuMots('vestiaire')) : (RAISONS_OFFRE_UI_VC[e] || `rien n'a été touché (${e})`) };
+    };
+    // Le bouton pas encore appris : la page de CETTE offre vérifiée d'abord, puis SON clic désigne le bouton (bandeau).
+    if (!bouton) {
+      const v = await ordre({ verifier: true });
+      if (!v || !v.pret) return await arret(v);
+      const a = await apprendreElement(null, tabId, GESTES_UI_VC[geste], 'vestiaire');
+      const ap2 = a && a.ok ? await apprisPour('vestiaire') : {};
+      bouton = ap2[GESTES_UI_VC[geste]] ? ap2[GESTES_UI_VC[geste]].sig : null;
+      if (!bouton) { await rendre(); return { accepte: false, code: 'pas-appris', raison: RAISONS_OFFRE_UI_VC['pas-appris'] }; }
+    }
+    // La tentative est notée AVANT le clic : un worker tué au milieu ne retouche jamais l'offre.
+    const noter = async (etat) => { const f2 = (await chrome.storage.local.get(VC_OFFRE_FAITS))[VC_OFFRE_FAITS] || {}; if (etat) f2[nego] = { at: Date.now(), etat, geste }; else delete f2[nego]; await chrome.storage.local.set({ [VC_OFFRE_FAITS]: f2 }); };
+    try { await noter('en-cours'); } catch (_) { await rendre(); return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    let rep = await ordre();
+    // Une confirmation de Vestiaire que VRM ne connaît pas : SON clic la désigne (« Oui »), puis VRM la touche.
+    if (rep && rep.parti && rep.erreur === 'confirmation-inconnue') {
+      const a = await apprendreElement(null, tabId, 'vc-offre-confirmer', 'vestiaire');
+      const ap3 = a && a.ok ? await apprisPour('vestiaire') : {};
+      rep = ap3['vc-offre-confirmer'] ? await envoyerOrdre({ from: 'vrm-fond', action: 'vcOffreUIConfirmer', nego, geste, bouton, confirmation: ap3['vc-offre-confirmer'].sig }, 45000) : Object.assign({}, rep, { erreur: 'pas-vu' });
+    }
+    if (!rep) { try { await noter('incertain'); } catch (_) {} noterDiag('vc_offre_ui_muet'); return { accepte: true, pasVu: true, raison: "Pas sûr : l'onglet Vestiaire n'a pas répondu — regarde l'offre sur Vestiaire avant de recommencer" }; }
+    if (rep.confirme === true) {
+      try { await noter('fait'); } catch (_) {}
+      await noterJournal('vc:' + ot.compte, geste === 'accepter' ? 'offre_acceptee' : 'offre_refusee', {});
+      return { accepte: true, etape: 'fait', vu: true };
+    }
+    if (!rep.parti) { try { await noter(null); } catch (_) {} return await arret(rep); }
+    try { await noter('incertain'); } catch (_) {}
+    if (rep.defi === true) { await secuObserver('vestiaire', ot.compte, { status: 403, defi: true, retryAfter: null }); await poserPauseVc(403, null); }
+    noterDiag('vc_offre_ui_pas_vu');
+    return { accepte: true, pasVu: true, raison: "Pas sûr : VRM a touché le bouton de Vestiaire mais n'a pas vu l'offre " + (geste === 'accepter' ? 'acceptée' : 'refusée') + " à l'écran — regarde sur Vestiaire" };
+  } finally { VC_REPONSE_EN_VOL = false; }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
 // VESTIAIRE : UNE OFFRE AUX PERSONNES QUI ONT AIMÉ, SUR SON CLIC (15 nov., 5.392)
 // ══════════════════════════════════════════════════════════════════════════
 // Julien : « est-ce que tu as lancé les messages aux favoris sur Vestiaire ? ». MESURÉ
@@ -42299,7 +42660,7 @@ async function offrirAuxAimesVc(msg) {
     if (!ot.ok) return { accepte: false, code: ot.code, raison: ot.raison };
     { const rbVc = await secuRobotDit('vestiaire', ot.compte); if (rbVc) return { accepte: false, code: rbVc.code, raison: rbVc.error }; }
     // La porte des favoris AVANT de lancer (sans prendre de place) : un refus est dit tout de suite.
-    { const p = await porteDiscretion('vc:' + ot.compte, 'favori'); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
+    { const p = await porteDiscretion('vc:' + ot.compte, 'favori', { sansPrendre: true }); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
     const lot = personnes.slice(0, VC_AIMES_PAR_TOUCHER);
     const suivi = { produit, at: new Date().toISOString(), cents: prix, n: lot.length, faites: 0, incertaines: 0, fin: '', raison: '' };
     if (!(await poserFileAimesVc({ produit, compte: ot.compte, cents: prix, avant: lu, gardeC: gpVa.garde.confirme ? prix : null, reste: lot, prochain: Date.now(), suivi, v: CODE_VERSION }))) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
@@ -43047,6 +43408,220 @@ async function repondreLeboncoin(msg, opts = {}) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// LEBONCOIN : ACCEPTER / REFUSER UNE OFFRE DEPUIS LES MESSAGES (30 nov., 5.466.0 — `lbcaccepteroffre`)
+// ══════════════════════════════════════════════════════════════════════════
+// Julien : « fait pareil pour leboncoin » (Vinted 5.463.0 : « c'est à l'extension d'aller appuyer sur accepter, elle doit
+// tout faire »). Après SON toucher (et SA confirmation pour accepter), l'extension ouvre CETTE conversation (son identifiant,
+// jamais un titre) dans un onglet de travail leboncoin.fr, touche le VRAI bouton de Leboncoin (appris de SON geste à la main,
+// `vrmLbcUi['offre-accepter' | 'offre-refuser']`, lbc-ecrire.js), et ne dit « fait » que sur la PREUVE : la page a envoyé
+// la réponse à CETTE offre (vue par lbc-inject.js) ET l'écran le MONTRE (le bouton parti et « offre acceptée » de plus, ou
+// le fil relu qui la dit acceptée). Jamais une requête de VRM (§3, `lbcinterface`).
+// Gardes, toutes avant l'onglet (rien ne part sinon) : le fil RELU en base (compte, annonce, offres) — CETTE offre doit être
+// la dernière, de l'acheteur, en attente (`offreLbcEnAttente`), au prix VU à son toucher (sinon `offre-changee`) ; l'article
+// vendu ailleurs (`lbc_a_retirer`, publié par l'app, < 24 h ; pas su ⇒ non) ; la garde du prix à la main (sous SON plancher
+// ⇒ SA confirmation du chiffre exact, `confirmeC`) ; le compte Leboncoin de la conversation = celui de l'onglet ; frein
+// 429/403 ; sécurité du compte (anti-robot, « Tout arrêter ») ; plafond 50/h ; une à la fois ; un double toucher = une
+// action (mémo par offre : déjà faite ou peut-être faite ⇒ rien n'est renvoyé).
+// <offre-lbc-regle> — COPIE de src/offreLbc.js (scripts/audit-lbc-accepter-offre.cjs --recopie). Ne pas modifier ici.
+const OFFRE_LBC_ACCEPTEE = /accept/i;
+const OFFRE_LBC_REFUSEE = /declin|refus|reject|denied|deny|cancel|annul|withdraw|retir/i;
+const OFFRE_LBC_EXPIREE = /expir|outdated|time[ _-]?out|closed|ferm|obsolete|perim/i;
+const OFFRE_LBC_ATTENTE = /pending|waiting|attente|open|new|created|sent|proposed|submitted|ongoing|en[ _-]?cours|in[ _-]?progress|to[ _-]?answer|unanswered/i;
+// L'état d'UNE offre, par son statut lu : 'attente' · 'acceptee' · 'refusee' · 'expiree' · 'inconnu'.
+function etatOffreLbc(s) {
+  const t = String(s == null ? '' : s).trim();
+  if (!t) return 'attente';
+  if (OFFRE_LBC_ACCEPTEE.test(t)) return 'acceptee';
+  if (OFFRE_LBC_REFUSEE.test(t)) return 'refusee';
+  if (OFFRE_LBC_EXPIREE.test(t)) return 'expiree';
+  if (OFFRE_LBC_ATTENTE.test(t)) return 'attente';
+  return 'inconnu';
+}
+// L'offre du fil qui attend SA réponse : la DERNIÈRE offre du fil, faite par l'autre personne (`deMoi === false` — « pas
+// su » ne vaut pas « de lui »), encore en attente, avec un montant LU (centimes). Sinon null : aucun bouton.
+// (Une offre plus récente — la sienne, une contre-offre, une autre de l'acheteur — remplace la précédente.)
+function offreLbcEnAttente(offres) {
+  const l = (Array.isArray(offres) ? offres : []).filter((o) => o && /^[\w-]{1,64}$/.test(String(o.id || '')));
+  if (!l.length) return null;
+  const t = (o) => { const x = Date.parse(String(o.at || '')); return Number.isFinite(x) ? x : 0; };
+  const der = l.slice().sort((a, b) => t(a) - t(b))[l.length - 1];
+  if (der.deMoi !== false) return null;
+  if (etatOffreLbc(der.s) !== 'attente') return null;
+  if (!(Number.isInteger(der.c) && der.c >= 100 && der.c < 10000000)) return null;
+  return { id: String(der.id), c: der.c, at: String(der.at || ''), s: String(der.s || '') };
+}
+// Les offres qui ne sont plus à trancher se disent (sans bouton) : 'acceptee' · 'refusee' · 'expiree' · 'inconnu', ou null.
+function offreLbcTranchee(offres) {
+  const l = (Array.isArray(offres) ? offres : []).filter((o) => o && /^[\w-]{1,64}$/.test(String(o.id || '')));
+  if (!l.length) return null;
+  const t = (o) => { const x = Date.parse(String(o.at || '')); return Number.isFinite(x) ? x : 0; };
+  const der = l.slice().sort((a, b) => t(a) - t(b))[l.length - 1];
+  if (der.deMoi !== false) return null;
+  const e = etatOffreLbc(der.s);
+  return e === 'attente' ? null : { id: String(der.id), etat: e, c: Number.isInteger(der.c) ? der.c : null };
+}
+// </offre-lbc-regle>
+const LBC_OFFRES_FAITES = 'vrmLbcOffresFaites';
+const LBC_OFFRE_INCERTAINE_MS = 30 * 60000;
+const LBC_A_RETIRER_FRAIS_MS = 24 * 3600000;
+let LBC_OFFRE_EN_VOL = false;
+async function lbcOffresFaites() { try { const v = (await chrome.storage.local.get(LBC_OFFRES_FAITES))[LBC_OFFRES_FAITES]; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return null; } }
+async function noterLbcOffreFaite(cle, etat) {
+  const m = (await lbcOffresFaites()) || {};
+  for (const k of Object.keys(m)) if (!m[k] || Date.now() - Number(m[k].at) > 7 * 864e5) delete m[k];
+  m[cle] = { etat, at: Date.now() };
+  try { await chrome.storage.local.set({ [LBC_OFFRES_FAITES]: m }); } catch (_) {}
+}
+// L'article de l'annonce est-il vendu ailleurs ? La liste « à retirer de Leboncoin » que l'APP calcule et publie (§11) :
+// true (vendu ailleurs) · false (pas dans la liste fraîche) · null (pas su : lecture ratée, liste absente ou trop vieille).
+async function lbcVendueAilleurs(annonce) {
+  const rows = await sbGet('app_data?id=eq.lbc_a_retirer&select=at:data->>at,liste:data->liste');
+  if (!Array.isArray(rows)) return null;
+  const d = rows[0];
+  const at = d ? Date.parse(String(d.at || '')) : NaN;
+  if (!d || !Number.isFinite(at) || Date.now() - at > LBC_A_RETIRER_FRAIS_MS || !Array.isArray(d.liste)) return null;
+  return d.liste.some((r) => r && String(r.lbcId || '') === String(annonce));
+}
+const RAISON_OFFRE_LBC = {
+  'offre-absente': "cette offre n'est plus dans la conversation sur Leboncoin — rien n'est parti",
+  'offre-changee': "l'offre a changé sur Leboncoin depuis ton toucher — rien n'est parti : regarde la nouvelle",
+  'offre-tranchee': "cette offre n'attend plus de réponse sur Leboncoin (déjà acceptée, refusée ou expirée) — rien n'est parti",
+  'offre-pas-su': "Leboncoin ne montre pas le montant de cette offre — VRM ne peut pas vérifier : rien n'est parti, réponds sur Leboncoin",
+};
+// `msg` : { conv, offre, verbe: 'accepter' | 'refuser', prix (euros VUS à son toucher), confirme, confirmeC? }.
+async function repondreOffreLbc(msg) {
+  const conv = String((msg && msg.conv) || ''), offre = String((msg && msg.offre) || '');
+  const verbe = msg && msg.verbe === 'refuser' ? 'refuser' : msg && msg.verbe === 'accepter' ? 'accepter' : '';
+  const prixC = Math.round(Number(msg && msg.prix) * 100);
+  if (!ID_CONV_LBC.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !verbe || !(prixC >= 100 && prixC < 10000000)) return { accepte: false, code: 'invalide', raison: 'offre inconnue — rien n’est parti' };
+  if (verbe === 'accepter' && msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'accepter vend l’article : confirme d’abord — rien n’est parti' };
+  if (LBC_OFFRE_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une réponse à une offre Leboncoin est déjà en cours — une à la fois' };
+  LBC_OFFRE_EN_VOL = true;
+  const cle = conv + ':' + offre;
+  try {
+    // Un double toucher, ou un toucher après une réponse déjà faite (ou peut-être faite) : rien n'est renvoyé.
+    const faites = await lbcOffresFaites();
+    if (faites === null) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    const f0 = faites[cle];
+    if (f0 && f0.etat === 'fait') return { accepte: false, code: 'deja', raison: 'cette offre a déjà reçu ta réponse (vue sur Leboncoin) — rien n’est reparti' };
+    if (f0 && (f0.etat === 'incertain' || f0.etat === 'envol') && Date.now() - Number(f0.at) < LBC_OFFRE_INCERTAINE_MS) return { accepte: false, code: 'incertaine', raison: "une réponse à cette offre est partie sans preuve claire : elle est PEUT-ÊTRE faite — regarde la conversation sur Leboncoin (VRM ne renvoie rien pendant 30 min)" };
+    const pause = await pauseLbcMsg();
+    if (pause) return { accepte: false, code: 'lbc-pause', raison: `Leboncoin a demandé de ralentir — rien n'est parti, réessaie après ${new Date(pause.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` };
+    // Le fil RELU en base : le compte, l'annonce, les offres (scalaires et la petite liste des offres, jamais les messages).
+    const rows = await sbGet(`app_data?id=eq.lbc_fil_${encodeURIComponent(conv)}&select=compte:data->>compte,annonce:data->>annonce,offres:data->offres`);
+    if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
+    if (!rows.length) return { accepte: false, code: 'inconnue', raison: "l'extension n'a pas encore lu cette conversation — ouvre-la une fois sur leboncoin.fr, rien n'est parti" };
+    const r0 = rows[0] || {};
+    const compte = idCompteLbc(r0.compte || '');
+    if (!/^[0-9a-z_-]{1,64}$/i.test(compte)) return { accepte: false, code: 'compte', raison: "je ne sais pas sur quel compte Leboncoin est cette conversation — rien n'est parti" };
+    const offres = Array.isArray(r0.offres) ? r0.offres : [];
+    const att = offreLbcEnAttente(offres);
+    if (!offres.some((o) => o && String(o.id) === offre)) return { accepte: false, code: 'offre-absente', raison: RAISON_OFFRE_LBC['offre-absente'] };
+    if (!att || att.id !== offre) return { accepte: false, code: 'offre-tranchee', raison: RAISON_OFFRE_LBC['offre-tranchee'] };
+    if (att.c !== prixC) return { accepte: false, code: 'offre-changee', raison: RAISON_OFFRE_LBC['offre-changee'] };
+    const annonce = /^\d{6,12}$/.test(String(r0.annonce || '')) ? String(r0.annonce) : '';
+    let billet = null;
+    if (verbe === 'accepter') {
+      // La garde anti double-vente : l'article ne doit pas être vendu ailleurs (pas su ⇒ non).
+      if (!annonce) return { accepte: false, code: 'annonce-inconnue', raison: "VRM ne sait pas quelle annonce Leboncoin est dans cette conversation — rien n'est parti : accepte sur Leboncoin si tu es sûr" };
+      const va = await lbcVendueAilleurs(annonce);
+      if (va === true) return { accepte: false, code: 'vendue-ailleurs', raison: "cet article est déjà vendu sur un autre site — rien n'est parti : n'accepte pas l'offre" };
+      if (va === null) return { accepte: false, code: 'garde-pas-su', raison: "VRM ne sait pas si cet article est vendu ailleurs (liste pas relue depuis 24 h) — ouvre VRM pour qu'il la recalcule, rien n'est parti" };
+      // La garde du prix, à la main : sous SON plancher (ou une chute suspecte) ⇒ SA confirmation du chiffre exact.
+      let actuelC = null;
+      try { const li = await sbGet(`app_data?id=eq.lbc_listings&select=p:data->items->"${annonce}"->price`); const p = li && li[0] ? Number(Array.isArray(li[0].p) ? li[0].p[0] : li[0].p) : NaN; actuelC = Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null; } catch (_) { actuelC = null; }
+      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'leboncoin', id: annonce, prixC, actuelC, mode: 'main', confirmeC: msg.confirmeC != null ? Number(msg.confirmeC) : null });
+      if (!gp.ok) return { accepte: false, code: gp.code, garde: gp.garde ? { prixC: gp.garde.prixC, plancherC: gp.garde.plancherC || null, chutePct: gp.garde.chutePct != null ? gp.garde.chutePct : null, raisons: (gp.garde.raisons || []).slice() } : null, raison: gp.raison };
+      billet = gp.ticket;
+    }
+    // L'onglet CONNECTÉ sur le compte de la conversation (identité privée) — jamais un autre.
+    const o = await ongletLbcDuCompte(compte);
+    if (!o.ok && o.code) return { accepte: false, code: o.code, raison: o.raison };
+    if (!o.ok && o.autres && o.autres.length) return { accepte: false, code: 'autre-compte', raison: "Leboncoin est connecté sur un autre compte que celui de cette conversation dans ce Chrome — connecte-toi sur le bon compte (rien n'est parti)" };
+    if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "ouvre leboncoin.fr dans ce Chrome, connecté sur le compte de cette conversation — VRM répond par la page (rien n'est parti)" };
+    { const rb = await secuRobotDit('leboncoin', compte); if (rb) return { accepte: false, code: rb.code, raison: rb.error }; }
+    const secu = await secuGeste('leboncoin', compte, 'autre', 'clic');
+    if (secu) return { accepte: false, code: secu.code, raison: secu.error };
+    const quoi = 'offre-' + verbe;
+    const ui = await uiLbc(quoi);
+    if (ui === undefined) return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" };
+    if (!ui || !Array.isArray(ui.etapes) || !ui.etapes.length) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc(quoi) };
+    const url = adresseUiLbc(ui, { conv });
+    if (!url || !url.includes(conv)) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc(quoi) };
+    const cpt = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE);
+    if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    const depuis = Number(cpt.at) || (Date.now() - 5);
+    await noterLbcOffreFaite(cle, 'envol');   // AVANT le geste : un worker tué en vol laisse l'offre « peut-être faite »
+    const g = await gesteLbcInterface('offre', compte, url, { conv, offre, verbe, c: prixC, garde: billet }, 60000);
+    if (g.rien) {
+      await rendreActions('lbc:' + compte, depuis, 1); await noterLbcOffreFaite(cle, 'rien');
+      return g.code === 'autre-compte' ? { accepte: false, code: 'autre-compte', raison: "l'onglet Leboncoin n'est pas sur le compte de cette conversation — connecte-toi sur le bon compte (rien n'est parti)" } : { accepte: false, code: g.code, raison: g.raison };
+    }
+    const is = issueUiLbc(g.rep, quoi);
+    if (is.defi) { await poserPauseLbcMsg(403); await secuObserver('leboncoin', compte, { status: 403, defi: true }); }
+    if (is.etat === 'rien') {
+      await rendreActions('lbc:' + compte, depuis, 1); await noterLbcOffreFaite(cle, 'rien');
+      return { accepte: false, code: is.code === 'compte-pas-su' ? 'autre-compte' : is.code, raison: RAISON_OFFRE_LBC[is.code] || is.raison };
+    }
+    const statut = is.statut || 0;
+    if (statut === 429 || statut === 403) { await poserPauseLbcMsg(statut); await noterLbcOffreFaite(cle, 'rien'); return { accepte: false, code: 'lbc-pause', statut, raison: `Leboncoin a refusé (${statut}) — VRM se met en pause 30 min sur Leboncoin, rien n'est fait` }; }
+    if (statut >= 400) { await noterLbcOffreFaite(cle, 'rien'); return { accepte: false, code: 'lbc-refus', statut, raison: `Leboncoin a répondu ${statut} — l'offre n'est pas ${verbe === 'accepter' ? 'acceptée' : 'refusée'}` }; }
+    // « Fait » SEULEMENT : la page a envoyé (2xx) la réponse à CETTE offre ET l'écran la montre (`vu`).
+    if (is.etat === 'vu' && statut >= 200 && statut < 300 && g.rep && g.rep.vu === true) {
+      await noterLbcOffreFaite(cle, 'fait');
+      try { await rangerLbcFil({ conv, messages: [], offres: [{ id: offre, s: verbe === 'accepter' ? 'accepted' : 'declined' }] }, compte, true); } catch (_) {}
+      noterDiag('lbc_offre_' + verbe + '_fait');
+      logActivity(`✅ Offre Leboncoin de ${(prixC / 100).toFixed(2)} € ${verbe === 'accepter' ? 'acceptée' : 'refusée'} (ton toucher) — vue dans la conversation`);
+      return { accepte: true, etape: 'fait', statut, vu: true };
+    }
+    await noterLbcOffreFaite(cle, 'incertain');
+    noterDiag('lbc_offre_' + verbe + '_incertain');
+    return { accepte: true, pasVu: true, etape: 'incertain', raison: `Pas sûr : VRM a touché « ${verbe === 'accepter' ? 'Accepter' : 'Refuser'} » sur Leboncoin mais ne l'a pas vu ${verbe === 'accepter' ? 'acceptée' : 'refusée'} à l'écran — regarde la conversation (rien ne sera renvoyé)` };
+  } finally { LBC_OFFRE_EN_VOL = false; }
+}
+// Le PANNEAU (sur leboncoin.fr) : les offres qui attendent la réponse du compte de l'onglet (lecture : les fils en base),
+// avec le prix de l'annonce et SON prix mini quand ils sont sus ; puis SON toucher (`lbcOffreCarte`).
+async function offresLbcPanneau(msg, sender) {
+  let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
+  if (!/(^|\.)leboncoin\.fr$/i.test(dom)) return { ok: false, code: 'site', raison: 'ouvre leboncoin.fr' };
+  const compte = await compteOngletLbc(sender.tab.id);
+  if (!compte) return { ok: false, code: 'compte', raison: "connecte-toi sur Leboncoin dans cet onglet : VRM ne sait pas sur quel compte tu es" };
+  const rows = await sbGetTout('app_data?id=like.lbc_fil_*&select=conv:meta->>conv,compte:meta->>compte,annonce:data->>annonce,offres:data->offres');
+  if (!Array.isArray(rows)) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu" };
+  const faites = (await lbcOffresFaites()) || {};
+  const liste = [];
+  for (const r of rows) {
+    if (!r || idCompteLbc(r.compte || '') !== compte || !ID_CONV_LBC.test(String(r.conv || ''))) continue;
+    const a = offreLbcEnAttente(r.offres);
+    if (!a) continue;
+    const f = faites[r.conv + ':' + a.id];
+    if (f && f.etat === 'fait') continue;
+    liste.push({ conv: String(r.conv), offre: a.id, prix: a.c / 100, at: a.at, annonce: /^\d{6,12}$/.test(String(r.annonce || '')) ? String(r.annonce) : '', incertaine: !!(f && (f.etat === 'incertain' || f.etat === 'envol') && Date.now() - Number(f.at) < LBC_OFFRE_INCERTAINE_MS) });
+  }
+  liste.sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  const ids = [...new Set(liste.map((x) => x.annonce).filter(Boolean))].slice(0, 20);
+  if (ids.length) {
+    let li = null; try { li = await sbGet(`app_data?id=eq.lbc_listings&select=${ids.map((id, i) => `p${i}:data->items->"${id}"->price,t${i}:data->items->"${id}"->>subject`).join(',')}`); } catch (_) { li = null; }
+    const r0 = li && li[0] ? li[0] : {};
+    for (const x of liste) { const i = ids.indexOf(x.annonce); if (i < 0) continue; const p = Number(Array.isArray(r0['p' + i]) ? r0['p' + i][0] : r0['p' + i]); if (Number.isFinite(p) && p > 0) x.affiche = p; if (typeof r0['t' + i] === 'string') x.titre = r0['t' + i].slice(0, 80); }
+    for (const x of liste) { if (!x.annonce) continue; const pl = await plancherPourGarde('leboncoin', x.annonce, '').catch(() => undefined); if (pl && pl.de === 'mini' && Number.isInteger(pl.c)) x.mini = pl.c / 100; }
+  }
+  return { ok: true, compte, liste: liste.slice(0, 20), appris: { accepter: !!(await uiLbc('offre-accepter')), refuser: !!(await uiLbc('offre-refuser')) } };
+}
+// SON toucher dans le panneau (sur leboncoin.fr, l'onglet du compte de la conversation) : la même chaîne que l'app.
+async function lbcOffreCarte(msg, sender) {
+  let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
+  if (!/(^|\.)leboncoin\.fr$/i.test(dom)) return { accepte: false, code: 'site', raison: 'ouvre leboncoin.fr' };
+  if (msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
+  const compte = await compteOngletLbc(sender.tab.id);
+  const rows = await sbGet(`app_data?id=eq.lbc_fil_${encodeURIComponent(String(msg.conv || ''))}&select=compte:data->>compte`);
+  if (!Array.isArray(rows)) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
+  if (!compte || !rows[0] || idCompteLbc(rows[0].compte || '') !== compte) return { accepte: false, code: 'autre-compte', raison: "cette conversation n'est pas sur le compte Leboncoin de cet onglet — rien n'est parti" };
+  return await repondreOffreLbc({ conv: msg.conv, offre: msg.offre, verbe: msg.verbe, prix: msg.prix, confirme: true, confirmeC: msg.gardeConfirmeC != null ? Number(msg.gardeConfirmeC) : null });
+}
+
+// ══════════════════════════════════════════════════════════════════════════
 // LEBONCOIN : LES INTÉRESSÉS D'UNE ANNONCE, ET LEUR ÉCRIRE (20 nov., 5.410, lot lbc-vc-interesses)
 // ══════════════════════════════════════════════════════════════════════════
 // Julien (20 nov.) : « regarde tout ce que tu peux faire, parce qu'on reçoit quand une personne est intéressée sur
@@ -43213,7 +43788,7 @@ async function ecrireInteressesLbc(msg, sender) {
     if (exL === null) return { accepte: false, code: 'exclus-pas-su', raison: "ta liste d'exclusion n'a pas pu être lue — rien n'est parti" };
     const ex = aEcrire.filter((c) => exclusionLbc(c, exL));
     if (ex.length) return { accepte: false, code: 'exclu', n: ex.length, raison: `${ex.length === 1 ? 'une personne choisie est' : ex.length + ' personnes choisies sont'} dans ta liste d'exclusion (ou pas identifiées) — rien n'est parti` }; }
-  { const p = await porteDiscretion('lbc:' + compte, 'favori'); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
+  { const p = await porteDiscretion('lbc:' + compte, 'favori', { sansPrendre: true }); if (p) return { accepte: false, code: p.code, raison: p.error, attendreMs: p.attendreMs || 0 }; }
   const o = await ongletLbcDuCompte(compte);
   if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "l'onglet leboncoin.fr de ce compte n'est plus là — rien n'est parti" };
   const lot = aEcrire.slice(0, INTERESSES_PAR_TOUCHER);
@@ -44002,7 +44577,7 @@ async function noterPauseLbc(id, statut) {
 // avec lui). Les garde-fous d'avant restent tous : son clic / sa confirmation, compte de l'onglet, une action
 // à la fois, plafonds (50/h par compte, réserve 5), sécurité du compte, pause 30 min sur 403/429.
 const LBC_UI = 'vrmLbcUi';
-const LBC_UI_QUOI = ['pause', 'supprime', 'prix', 'message', 'reprise'];   // 5.426 : + « reprise » (réactiver une annonce mise en pause)
+const LBC_UI_QUOI = ['pause', 'supprime', 'prix', 'message', 'reprise', 'offre-accepter', 'offre-refuser'];   // 5.466 (`lbcaccepteroffre`) : + répondre à une offre   // 5.426 : + « reprise » (réactiver une annonce mise en pause)
 const LBC_UI_PRET_MS = 15000;
 const GESTE_MAIN_LBC = {
   pause: 'mets UNE annonce en pause toi-même sur leboncoin.fr (« Mes annonces »), dans ce Chrome',
@@ -44010,10 +44585,12 @@ const GESTE_MAIN_LBC = {
   reprise: 'réactive UNE annonce en pause toi-même sur leboncoin.fr (« Mes annonces »), dans ce Chrome',
   prix: 'change UN prix toi-même sur leboncoin.fr, dans ce Chrome',
   message: 'envoie UNE réponse toi-même dans une conversation sur leboncoin.fr, dans ce Chrome',
+  'offre-accepter': 'accepte UNE offre toi-même dans une conversation sur leboncoin.fr, dans ce Chrome',
+  'offre-refuser': 'refuse UNE offre toi-même dans une conversation sur leboncoin.fr, dans ce Chrome',
 };
 const raisonPasApprisLbc = (quoi) => `l'extension n'a encore jamais vu les boutons de Leboncoin pour ce geste — ${GESTE_MAIN_LBC[quoi] || 'fais-le une fois à la main sur leboncoin.fr'} : elle les apprend, et VRM pourra ensuite le refaire par la page (rien n'est parti)`;
 // Ce qui veut dire, À COUP SÛR, que rien n'est parti (aucun clic final, aucun envoi vu).
-const RIEN_PARTI_UI_LBC = /^(invalide|en-cours|canal|page-muette|compte-pas-su|autre-compte|stockage|pas-appris|deja|annonce-absente|annonce-ambigue|rangee-perdue|etape-introuvable|etape-ambigue|pas-ouverte|champ-introuvable|champ-ambigu|prix-page-different|champ-pas-vide|saisie-differente|autre-conversation|conversation-pas-chargee|verification|sans-etape|interrompu-avant)$/;
+const RIEN_PARTI_UI_LBC = /^(invalide|en-cours|canal|page-muette|compte-pas-su|autre-compte|stockage|pas-appris|deja|annonce-absente|annonce-ambigue|rangee-perdue|etape-introuvable|etape-ambigue|pas-ouverte|champ-introuvable|champ-ambigu|prix-page-different|champ-pas-vide|saisie-differente|autre-conversation|conversation-pas-chargee|verification|sans-etape|interrompu-avant|offre-absente|offre-changee|offre-tranchee|offre-pas-su|bouton-absent)$/;   // 5.466 : + la garde d'une offre dans la page
 function raisonUiLbc(rep, quoi) {
   const e = String((rep && rep.erreur) || '');
   const el = String((rep && rep.element) || '').replace(/[^\p{L}\p{N} '’.,:!?«»-]/gu, '').slice(0, 40);
@@ -44030,7 +44607,8 @@ function raisonUiLbc(rep, quoi) {
     case 'champ-introuvable': case 'champ-ambigu': return `${el || 'le champ'} n'est pas trouvé (ou pas un seul) sur la page Leboncoin — rien n'est parti ; refais ce geste une fois à la main pour que VRM le réapprenne`;
     case 'champ-pas-vide': return "un brouillon est déjà dans le champ sur Leboncoin — VRM n'y touche pas, rien n'est parti";
     case 'saisie-differente': return "ce qui est tapé dans la page ne correspond pas — VRM n'a rien envoyé";
-    case 'pas-ouverte': case 'autre-conversation': case 'conversation-pas-chargee': return quoi === 'message' ? "la conversation ne s'est pas ouverte sur Leboncoin — rien n'est parti ; ouvre-la une fois sur leboncoin.fr, puis réessaie" : "la fiche de l'annonce ne s'est pas ouverte sur Leboncoin — rien n'est parti";
+    case 'bouton-absent': return "le bouton de Leboncoin pour répondre à cette offre n'est pas sur la page (offre déjà tranchée, ou la page a changé) — rien n'est parti";
+    case 'pas-ouverte': case 'autre-conversation': case 'conversation-pas-chargee': return quoi === 'message' || /^offre-/.test(String(quoi)) ? "la conversation ne s'est pas ouverte sur Leboncoin — rien n'est parti ; ouvre-la une fois sur leboncoin.fr, puis réessaie" : "la fiche de l'annonce ne s'est pas ouverte sur Leboncoin — rien n'est parti";
     case 'deja': return "Leboncoin vient déjà de le faire — rien n'est reparti";
     case 'en-cours': return 'une autre action est en cours dans l’onglet Leboncoin — une à la fois';
     default: return `rien n'est parti (${e.replace(/[^\w-]/g, '').slice(0, 30) || 'arrêt'})`;
@@ -44065,7 +44643,7 @@ async function noterUiLbc(msg) {
 }
 // Le geste, dans un ONGLET DE TRAVAIL ouvert à l'adresse apprise. `{ rien: true, … }` = rien n'est parti (certain) ;
 // `{ rep }` = la réponse de lbc-ecrire.js (null : muet — on ne SAIT PAS).
-const SORTE_LBC_FILE = { pause: 'pause', supprime: 'retrait', prix: 'prix', repondre: 'message' };
+const SORTE_LBC_FILE = { pause: 'pause', supprime: 'retrait', prix: 'prix', repondre: 'message', offre: 'offre' };
 async function gesteLbcInterface(quoi, compte, url, ordre, budgetMs) {
   // 5.433 (`filevisible`) : le geste entre dans la file (une étape de l'action en cours de CE compte, ou une action à lui).
   const uidF = 'lbc:' + String(compte || '').replace(/[^\w-]/g, '').slice(0, 30);
@@ -44073,6 +44651,8 @@ async function gesteLbcInterface(quoi, compte, url, ordre, budgetMs) {
   // 5.432 (`gardeprix`) : un PRIX ne s'écrit qu'avec le billet de la garde (même site, même prix) — sinon aucun onglet.
   ordre = Object.assign({}, ordre); const billet = ordre.garde; delete ordre.garde;
   if (quoi === 'prix' && !ticketGardeValide(billet, 'leboncoin', Math.round(Number(ordre.prix) * 100))) { noterDiag('garde_prix_absente_lbc'); return { rien: true, code: 'garde', raison: RAISON_GARDE_ABSENTE }; }
+  // 5.466 (`lbcaccepteroffre`) : ACCEPTER une offre engage un prix ⇒ le billet de la garde (même site, même montant), sinon aucun onglet.
+  if (quoi === 'offre' && ordre.verbe !== 'refuser' && !ticketGardeValide(billet, 'leboncoin', Number(ordre.c))) { noterDiag('garde_prix_absente_lbc_offre'); return { rien: true, code: 'garde', raison: RAISON_GARDE_ABSENTE }; }
   let t = null;
   try { t = await chrome.tabs.create({ url, active: false }); } catch (_) { t = null; }
   if (!t || t.id == null) return { rien: true, code: 'onglet', raison: "VRM n'a pas pu ouvrir l'onglet Leboncoin de travail — rien n'est parti" };
@@ -46497,7 +47077,7 @@ async function cycleVieTickUn() {
   if (p === null) return { saute: 'stockage' };
   if (p > t) return { saute: 'espace' };
   if (await prudenceDe(uid)) return { saute: 'prudence' };
-  { const arret = await porteDiscretion(uid, 'baisse_prix', {}); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
+  { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
   const dr = await dressingLu(uid);
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));

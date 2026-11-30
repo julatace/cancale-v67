@@ -52,6 +52,11 @@ const EXEMPTS = {
 // n'y est admis qu'ici, avec sa raison (sinon il serait lu figé). Clé : « fichier:nom ».
 const MODULES_ADMIS = {
   'liensColis.js:memo': 'mémoire d\'UN calcul synchrone, vidée à la microtâche suivante',
+  // (30 nov., S5) La mémoire du stockage de l'appareil (src/memoireLocale.js).
+  'memoireLocale.js:_memo': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
+  'memoireLocale.js:_ls': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
+  'memoireLocale.js:_garde': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
+  'memoireLocale.js:_get': 'lu par `load()` (via `lireValeur`) : la copie EXACTE du stockage, oubliée à chaque écriture ; chaque lecture passe d\'abord par `localStorage.getItem`, noté par `suivreStockage` (la clé du stockage le porte, audit-memoire-locale M7/M9)',
   'transporteursVisuels.js:_emailsParSuivi': 'WeakMap rangée par la liste elle-même (une autre liste = une autre entrée)',
   'departVente.js:_partis': 'publiée par `publierDepartsVinted`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
   '../api/_lib/limite-envoi.js:_fmt': 'formateur de date créé une fois',

@@ -95,7 +95,8 @@ Pas de toucher légitime avalé mesuré.
   souris) S'EFFACE sous ce WebKit — elle n'avale rien, et elle ne protège pas non plus. Sur un vrai iPhone ce n'est pas
   prouvé (le WebKit de Playwright sous Linux n'est pas iOS). Pour la rendre active sous Safari, il faudrait juger un
   `click` « mouse » qui suit de près un `pointerdown` tactile — pas fait (pas de mesure iOS ici). Les 8 « erreurs » du
-  premier passage étaient des requêtes coupées par le banc (« access control checks ») : filtrées comme `src/plantages.js`.
+  premier passage étaient des requêtes coupées par le banc (« access control checks ») : le banc ne les compte plus que
+  pendant SA navigation (filtre précis de `robustesse-ouverture`, #1534, gardé à la fusion à la place du filtre large).
 
 ## 4 ter. Mesure finale (lots 1 + 2, banc final, même machine, passes l'une après l'autre)
 

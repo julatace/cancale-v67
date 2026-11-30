@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.465.0';
+  const CAPTEUR_VERSION='5.468.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -798,6 +798,8 @@
   const convsVuesLbc = new Set();
   // 5.416 : la DERNIÈRE conversation dont la page a chargé les messages (lue par lbc-ecrire.js avant de taper).
   const derniereConvLbc = { conv: '', at: 0 };
+  // 5.466 (`lbcaccepteroffre`) : les offres vues dans CET onglet (n° du message → conversation) — l'identité d'une réponse à une offre.
+  const offresVuesLbc = new Map();
   // 5.416 (21 nov., « on ne fait plus les requêtes ») : une écriture vue n'est plus une RECETTE à rejouer.
   const RECETTES_REQUETE_LBC = false;
   const ID_CONV_LBC = /^(?=[\w-]*\d)[\w-]{3,64}$/;
@@ -947,7 +949,11 @@
       }
       convsVuesLbc.add(conv);
       derniereConvLbc.conv = conv; derniereConvLbc.at = Date.now();
-      versRelais({ kind: 'lbcconvvue', conv, moi, at: derniereConvLbc.at });   // 5.416 : canal privé, pour lbc-ecrire.js
+      for (const o of offres) offresVuesLbc.set(o.id, conv);
+      derniereConvLbc.offres = offres.map((o) => ({ id: o.id, at: o.at, deMoi: o.deMoi, c: o.c, s: o.s }));
+      // 5.466 (`lbcaccepteroffre`) : les offres de CE fil, telles que la page vient de les charger (n°, montant, statut, de qui) —
+      //    lbc-ecrire.js les relit avant de toucher « Accepter » (CETTE offre, ce montant, encore en attente).
+      versRelais({ kind: 'lbcconvvue', conv, moi, at: derniereConvLbc.at, offres: offres.map((o) => ({ id: o.id, at: o.at, deMoi: o.deMoi, c: o.c, s: o.s })) });   // 5.416 : canal privé, pour lbc-ecrire.js
       const forme = arr.length ? cheminsDeCles(arr[0]).map((c) => sansUuid(c)).filter((c) => !SANS_PERSONNE_LBC.test(c.split(':')[0])).slice(0, 80) : [];
       // 5.410 (20 nov., lot lbc-vc-interesses) — L'ANNONCE DE LA CONVERSATION. MESURÉ (lbc_recon, 22 oct.) : la
       // réponse `…/hal/{moi}/conversations/{conv}/messages` porte `conversationContext.itemId` (l'annonce dont la
@@ -1304,6 +1310,12 @@
         versRelais({ kind: 'lbcgestevu', quoi, ids, statut: st, moi, defi });
         return;
       }
+      // 5.466 (`lbcaccepteroffre`) — une RÉPONSE À UNE OFFRE envoyée par la page (accepter / refuser). ⚠️ JAMAIS MESURÉE : rien
+      // n'est écrit en dur. Une écriture l'est quand elle nomme une offre (chemin, clé ou valeur courte : offer / offre /
+      // proposal…) ET UN seul sens (accept · declin/refus/reject), et qu'elle porte l'identité d'une conversation ou d'une offre
+      // VUE dans cet onglet. Le texte d'un message (clés texte) n'est jamais lu pour ça : « j'accepte » écrit n'est pas un geste.
+      const og = offreGesteLbc(u, corps);
+      if (og) { versRelais({ kind: 'lbcgestevu', quoi: 'offre', verbe: og.verbe, conv: og.conv, offre: og.offre, statut: st, moi, defi }); return; }
       if (/\/messaging\//i.test(u.pathname)) {
         if (PAS_ENVOI_LBC.test(u.pathname)) return;
         let obj; try { obj = JSON.parse(corps); } catch (_) { return; }
@@ -1327,11 +1339,36 @@
       if (p) versRelais({ kind: 'lbcgestevu', quoi: 'prix', ad: p.ad, euros: p.euros, statut: st, moi, defi });
     } catch (_) {}
   }
+  const MOT_OFFRE_GESTE_LBC = /offer|offre|proposal|proposition|bargain|negotiat/i;
+  function offreGesteLbc(u, corps) {
+    const mots = [], valeurs = [];
+    for (const sg of u.pathname.split('/')) if (sg) { mots.push(sg); valeurs.push(sg); }
+    let obj = null;
+    if (typeof corps === 'string' && corps.length < 50000 && corps.trim()) { try { obj = JSON.parse(corps); } catch (_) { obj = null; } }
+    const marche = (v, k, prof) => {
+      if (prof > 4) return;
+      if (Array.isArray(v)) { for (const x of v.slice(0, 20)) marche(x, k, prof + 1); return; }
+      if (v && typeof v === 'object') { for (const c of Object.keys(v).slice(0, 40)) { if (!CLE_TEXTE_LBC.test(c)) mots.push(c); marche(v[c], c, prof + 1); } return; }
+      if (CLE_TEXTE_LBC.test(k) || SANS_PERSONNE_LBC.test(k)) return;
+      if (typeof v === 'string' && /^[\w .:-]{1,40}$/.test(v)) { mots.push(v); valeurs.push(v); }
+      else if (typeof v === 'number') valeurs.push(String(v));
+    };
+    if (obj && typeof obj === 'object') marche(obj, '', 0);
+    if (!mots.some((m) => MOT_OFFRE_GESTE_LBC.test(m))) return null;
+    const acc = mots.some((m) => /accept/i.test(m)), ref = mots.some((m) => /declin|refus|reject/i.test(m));
+    if (acc === ref) return null;
+    const offresIci = [...new Set(valeurs.filter((x) => offresVuesLbc.has(x)))];
+    if (offresIci.length > 1) return null;
+    const convs = new Set(valeurs.filter((x) => convsVuesLbc.has(x)));
+    if (offresIci.length === 1) convs.add(offresVuesLbc.get(offresIci[0]));
+    if (convs.size !== 1) return null;
+    return { verbe: acc ? 'accepter' : 'refuser', conv: [...convs][0], offre: offresIci[0] || '' };
+  }
   // ── `etat` : une LECTURE pour lbc-ecrire.js (compte privé de CE document, dernière conversation chargée).
   try { surOrdre((d) => {
     if (!d || d.__tag !== 'CANCALE_LBC_ORDRE' || d.kind !== 'etat') return;
     const jeton = String(d.jeton || '');
     if (!/^[a-z0-9-]{8,64}$/i.test(jeton)) return;
-    versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at });
+    versRelais({ kind: 'lbcetat', jeton, moi: window.top === window ? moiLbc() : '', conv: derniereConvLbc.conv, convAt: derniereConvLbc.at, offres: derniereConvLbc.offres || [] });   // 5.466 : + les offres du fil chargé
   }); } catch (_) {}
 })();

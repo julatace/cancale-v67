@@ -85,5 +85,15 @@ export default {
   "agir.offre.ecart.aria": "{n} % unter dem Preis",
   "agir.republier": "Neu einstellen",
   "agir.republier.confirmer": "Neu einstellen löscht die alte Anzeige. Bestätigen?",
-  "agir.republier.oui": "Ja, neu einstellen"
+  "agir.republier.oui": "Ja, neu einstellen",
+  "agir.lbc.offre.faitPar": "VRM öffnet die Unterhaltung auf Leboncoin, tippt „Annehmen“ und prüft, dass es angenommen ist.",
+  "agir.lbc.offre.suivi.attente": "In der Warteschlange: noch nicht an Leboncoin gesendet",
+  "agir.lbc.offre.suivi.pris": "VRM antwortet auf Leboncoin…",
+  "agir.lbc.offre.suivi.fait": "Erledigt: auf Leboncoin gesehen",
+  "agir.lbc.offre.suivi.incertain": "Nicht sicher: sieh dir die Unterhaltung auf Leboncoin an (nichts wird erneut gesendet)",
+  "agir.lbc.offre.acceptee": "Angebot angenommen",
+  "agir.lbc.offre.refusee": "Angebot abgelehnt",
+  "agir.lbc.offre.expiree": "Angebot abgelaufen",
+  "agir.lbc.offre.inconnu": "Angebot: Status nicht erkannt, antworte auf Leboncoin",
+  "agir.lbc.offre.sansMontant": "Angebot erhalten: Betrag nicht gelesen, antworte auf Leboncoin"
 };

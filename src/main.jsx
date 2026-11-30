@@ -1,3 +1,7 @@
+// (30 nov., lot S5) LA MÉMOIRE DU STOCKAGE EN TOUT PREMIER (src/memoireLocale.js) : son enveloppe de `getItem` doit être la
+// plus INTÉRIEURE — le suivi des clés lues (src/versionDonnees.js) s'enroule autour et voit chaque lecture, même servie
+// par la mémoire.
+import './memoireLocale.js';
 // (6 nov.) LE MODE EXEMPLE s'installe EN PREMIER, avant tout module de l'app : s'il
 // est demandé par cet onglet, le stockage et la base deviennent des copies en
 // mémoire (src/modeExemple.js) — rien de l'exemple n'est écrit nulle part.
@@ -100,8 +104,45 @@ if (typeof window !== 'undefined') {
 // (16 nov., lot vitesse-lectures) « Mettre à jour » et l'aide d'installation ne se montrent que DANS l'app
 // (jamais sur la page d'accueil) : un morceau à part, chargé avec l'app — le fichier d'entrée de la page
 // d'accueil (budget du banc `accueil`) n'emporte plus ces deux composants, leurs règles et leur style.
-const PiluleMiseAJour = lazySur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PiluleMiseAJour })));
-const AideInstallation = lazySur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.AideInstallation })));
+// (30 nov., robustesse-ouverture) Ces deux-là sont SECONDAIRES : leur morceau raté (réseau, service worker) ne doit
+// cacher QU'EUX, jamais l'app. Avant, l'erreur remontait au dernier filet, qui remplaçait l'app ENTIÈRE par « Mettre à
+// jour VRM » (mesuré : docs/passation/2026-11-29-banc-offres-objectif.md). Chacun a son filet (`FiletSecondaire`) :
+// raté ⇒ rien à l'écran, la raison au journal de la console, un nouvel essai quand la page revient au premier plan
+// (deux au plus) ; une nouvelle version en ligne relit la page quand elle est CACHÉE (`raison: 'fond'`), jamais sous
+// ses yeux.
+class FiletSecondaire extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err) {
+    try { console.warn('[VRM] ' + this.props.nom + ' masqué : son morceau n’a pas pu se charger', String((err && err.message) || err).slice(0, 200)); } catch (_) {}
+    // Un vrai défaut du composant (pas un morceau) va au journal des plantages, sans rien montrer.
+    if (!estErreurMorceau(err)) { try { plantages.noter(err, { origine: 'secondaire', ecran: String(this.props.nom || ''), version: typeof __BUILD__ !== 'undefined' ? String(__BUILD__) : '' }); } catch (_) {} }
+    try { if (this.props.onRate) this.props.onRate(err); } catch (_) {}
+  }
+  render() { return this.state.err ? null : this.props.children; }
+}
+const ESSAIS_SECONDAIRE = 2;
+function secondaireSur(charger, nom) {
+  const instances = [];
+  const morceau = (n) => instances[n] || (instances[n] = lazySur(charger, { raison: 'fond' }));
+  function Secondaire(props) {
+    const [essai, setEssai] = React.useState(0);
+    const [rate, setRate] = React.useState(false);
+    React.useEffect(() => {
+      if (!rate || essai >= ESSAIS_SECONDAIRE || typeof document === 'undefined') return undefined;
+      // Un nouvel essai (un morceau neuf) quand la page REVIENT au premier plan : jamais une boucle à l'écran.
+      const f = () => { if (document.visibilityState === 'visible') { setRate(false); setEssai((n) => n + 1); } };
+      document.addEventListener('visibilitychange', f);
+      return () => document.removeEventListener('visibilitychange', f);
+    }, [rate, essai]);
+    if (rate) return null;
+    const M = morceau(essai);
+    return <FiletSecondaire key={essai} nom={nom} onRate={() => setRate(true)}><React.Suspense fallback={null}><M {...props} /></React.Suspense></FiletSecondaire>;
+  }
+  return Secondaire;
+}
+const PiluleMiseAJour = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PiluleMiseAJour })), 'PiluleMiseAJour');
+const AideInstallation = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.AideInstallation })), 'AideInstallation');
 import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
@@ -143,7 +184,7 @@ class DernierFilet extends React.Component {
   render() {
     if (!this.state.err) return this.props.children;
     // (15 nov.) Un morceau introuvable : « Mettre à jour VRM », un bouton — pas « l'application n'a pas pu démarrer ».
-    if (estErreurMorceau(this.state.err)) return <MettreAJourVRM pleinEcran/>;
+    if (estErreurMorceau(this.state.err)) return <MettreAJourVRM pleinEcran err={this.state.err}/>;
     const msg = String((this.state.err && this.state.err.message) || this.state.err);
     const btn = { border: '1px solid #E5E5EA', background: 'transparent', borderRadius: 12, padding: '10px 15px',
       fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' };
@@ -267,7 +308,7 @@ function Racine() {
   }
   return <>
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
-    <React.Suspense fallback={null}><PiluleMiseAJour /><AideInstallation actif={aUneSession()} /></React.Suspense>
+    <PiluleMiseAJour /><AideInstallation actif={aUneSession()} />
   </>;
 }
 

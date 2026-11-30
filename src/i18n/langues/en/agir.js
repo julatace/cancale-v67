@@ -85,5 +85,15 @@ export default {
   "agir.offre.ecart.aria": "{n}% under the listed price",
   "agir.republier": "Relist",
   "agir.republier.confirmer": "Relisting deletes the old listing. Confirm?",
-  "agir.republier.oui": "Yes, relist"
+  "agir.republier.oui": "Yes, relist",
+  "agir.lbc.offre.faitPar": "VRM opens the conversation on Leboncoin, taps “Accept” and checks it is accepted.",
+  "agir.lbc.offre.suivi.attente": "Queued: not sent to Leboncoin yet",
+  "agir.lbc.offre.suivi.pris": "VRM is answering on Leboncoin…",
+  "agir.lbc.offre.suivi.fait": "Done: seen on Leboncoin",
+  "agir.lbc.offre.suivi.incertain": "Not sure: check the conversation on Leboncoin (nothing will be resent)",
+  "agir.lbc.offre.acceptee": "Offer accepted",
+  "agir.lbc.offre.refusee": "Offer declined",
+  "agir.lbc.offre.expiree": "Offer expired",
+  "agir.lbc.offre.inconnu": "Offer: status not recognised, answer on Leboncoin",
+  "agir.lbc.offre.sansMontant": "Offer received: amount not read, answer on Leboncoin"
 };

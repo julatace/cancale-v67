@@ -15,6 +15,8 @@ import { STYLE_FLOU, vcFloute } from '../flouCompte.js';
 import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes floutées regroupées par compte
 import { lienDe, vcReliable } from '../lienVestiaire.js';
 import React, { useState, useEffect } from 'react';
+import { useLigne, ReluIlYa } from '../magasin/useLigne.jsx';
+import { texteDe } from '../magasin/projection.js';   // (30 nov., magasin-local) la copie de l'appareil, marquée
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
 import { suivi, suivreJob } from '../suiviTravail.js';   // (11 nov., lot suivi-travail) VRM figé, détail et barre
 import { EtatPanne } from '../composants/EtatPanne.jsx';
@@ -53,6 +55,7 @@ import { BarreOutils, BoutonIcone } from '../ui/index.js';
 // ⟦← App.jsx #2⟧
 // (6 nov., vitesse 2) OffresVestiaire : à la demande.
 import { offresVestiaire, euros } from "../offresVestiaire.js";
+import { plancherOffreVc } from "../offresVestiairePlancher.js";   // (30 nov., 5.467) SON plancher, dit avant d'accepter
 // ⟦← App.jsx #4⟧
 // ⟦→ ecrans/Compta.jsx #5⟧
 import { cleUtilisable, lirePhotoroom, appelPhotoroom, phraseVerif, phraseSansReponse, dateCourte, LIEN_CLE, LIEN_TARIFS } from "../photoroomCle.js";
@@ -285,8 +288,16 @@ function etatAnnonceVc(it, vendueParVente, capturedAt) {
 // ⟦← App.jsx #8⟧
 // (11 nov.) La vignette d'une ligne de baisse : la photo Vestiaire entière, à la taille de la case.
 const PhotoBaisseVc = ({ src, className }) => <span className={className}><PhotoVc src={src} style={{ width: '100%', height: '100%' }}/></span>;
+// La liste d'annonces Vestiaire d'après `vc_listings` projeté et la réponse de `vc_ventes` projeté (`rv` : un tableau de
+// lignes `{ ventes }` ; autre chose = ventes pas lues).
+// Les ventes ne servent qu'à PROUVER « vendue » ; illisibles ⇒ on n'en tire rien.
+// (26 nov., fiabilité VC) Une vente ANNULÉE ne prouve rien : l'article reste chez lui (src/enLigneVc.js, `vendusVc`).
+function annoncesVcDe(r, rv) {
+  const vendus = (Array.isArray(rv) && rv[0] ? vendusVc(rv[0].ventes) : null) || new Set();
+  return { items: r.items && typeof r.items === 'object' ? r.items : null, liens: (r.liens && typeof r.liens === 'object') ? r.liens : {}, capturedAt: r.capturedAt || '', complet: r.complet === true, total: typeof r.total === 'number' ? r.total : null, compteurs: r.compteurs && typeof r.compteurs === 'object' ? r.compteurs : null, vendus, ventesKO: !Array.isArray(rv), inconnu: Array.isArray(r.inconnu) && r.inconnu.length > 0 };
+}
 function AnnoncesVestiaire() {
-  const [d, setD] = useState(undefined);   // undefined en cours · null pas su · objet
+  const [dLu, setD] = useState(undefined);   // undefined en cours · null pas su · objet
   const [recettePrix, setRecettePrix] = useState(undefined);
   const [baisseOuverte, setBaisseOuverte] = useState(false);
   // (14 nov., refonte visible) La recherche de la liste : le N° tapé trouve l'annonce (identité : son N°), le titre aussi.
@@ -307,12 +318,21 @@ function AnnoncesVestiaire() {
     // (src/plateformes/nombresAnnonces.js) : la même règle que les lignes ci-dessous ; lecture ratée ⇒ pas su.
     poserNombreAnnonces('vestiaire', Array.isArray(rl) ? compterVcEnLigne(rl[0] || null, Array.isArray(rv) && rv[0] ? rv[0].ventes : null) : null);
     if (!Array.isArray(rl)) { setD(null); return; }
-    const r = rl[0] || {};
-    // Les ventes ne servent qu'à PROUVER « vendue » ; illisibles ⇒ on n'en tire rien.
-    // (26 nov., fiabilité VC) Une vente ANNULÉE ne prouve rien : l'article reste chez lui (src/enLigneVc.js, `vendusVc`).
-    const vendus = (Array.isArray(rv) && rv[0] ? vendusVc(rv[0].ventes) : null) || new Set();
-    setD({ items: r.items && typeof r.items === 'object' ? r.items : null, liens: (r.liens && typeof r.liens === 'object') ? r.liens : {}, capturedAt: r.capturedAt || '', complet: r.complet === true, total: typeof r.total === 'number' ? r.total : null, compteurs: r.compteurs && typeof r.compteurs === 'object' ? r.compteurs : null, vendus, ventesKO: !Array.isArray(rv), inconnu: Array.isArray(r.inconnu) && r.inconnu.length > 0 });
+    setD(annoncesVcDe(rl[0] || {}, rv));
   }, []);
+  // (30 nov., magasin-local — décision de Julien du 30 nov. : « au démarrage, VRM affiche tout de suite les valeurs
+  // gardées sur l'appareil, marquées discrètement, puis les met à jour sans déplacer l'écran ») Tant que la lecture n'a
+  // pas répondu, la liste gardée sur l'appareil (src/magasin/appareil.js) est montrée, MARQUÉE « relu il y a… » et
+  // INERTE (aucun geste ne part d'une copie pas relue) ; rien n'est publié (`poserNombreAnnonces` attend le serveur).
+  const copieL = useLigne('vc_listings'), copieV = useLigne('vc_ventes');
+  const dCopie = React.useMemo(() => {
+    if (copieL.source !== 'appareil' || !copieL.etat || !copieL.etat.data) return undefined;
+    const x = copieL.etat.data;
+    return annoncesVcDe({ items: x.items, liens: x.liens, capturedAt: texteDe(x.capturedAt), complet: x.complet, total: x.total, compteurs: x.compteurs, inconnu: x.formeInconnue },
+      copieV.source === 'appareil' && copieV.etat && copieV.etat.data ? [{ ventes: copieV.etat.data.ventes == null ? null : copieV.etat.data.ventes }] : null);
+  }, [copieL, copieV]);
+  const deLAppareil = dLu === undefined && dCopie !== undefined;
+  const d = deLAppareil ? dCopie : dLu;
   useEffect(() => { relire(); }, [relire]);
   useEffect(() => {
     const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
@@ -431,9 +451,11 @@ function AnnoncesVestiaire() {
   // (14 nov., refonte visible) Plus de carte autour de la liste ni de titre redit sous l'onglet « Annonces » :
   // le titre reste pour un lecteur d'écran ; la liste commence tout de suite.
   return (
-    <div className="vrm-pf-vc" data-pf-vc="">
+    <div className="vrm-pf-vc" data-pf-vc="" data-magasin-source={deLAppareil ? 'appareil' : undefined} style={{ position: 'relative' }}>
       <h2 className="vrm-sr">Tes annonces Vestiaire</h2>
-      {corps}
+      {/* La mention flotte (hors du flux) : quand la relecture arrive, elle part sans que rien ne bouge. */}
+      {deLAppareil ? <ReluIlYa entree={copieL} style={{ position: 'absolute', top: -18, right: 0, pointerEvents: 'none' }}/> : null}
+      <div inert={deLAppareil ? '' : undefined} aria-busy={deLAppareil ? 'true' : undefined}>{corps}</div>
     </div>
   );
 }
@@ -1090,7 +1112,9 @@ function MessagesVestiaire() {
     const pidOuvert = choisie && choisie.pid ? choisie.pid : '';
     const offresDu = (garder) => (offresEtat.etat === 'lu' ? { ...offresEtat, aTrancher: offresEtat.aTrancher.filter((o) => garder(o.produit)), enAttente: offresEtat.enAttente.filter((o) => garder(o.produit)) } : offresEtat);
     const propsOffres = { recettes: d.recettesOffres, cap: extSait('vcoffrerepondre'), numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
-      envoyer: async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }, Photo: PhotoOffreVc };
+      envoyer: async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }, Photo: PhotoOffreVc,
+      // (30 nov., 5.467) SON plancher, par le N° de l'article (identité) : prix mini, sinon achat + 10 % — dit avant d'accepter.
+      plancherDe: (pid) => plancherOffreVc(cleNum((pid && d.liens[pid]) || ''), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {}) };
     const offreFil = pidOuvert && offresEtat.etat === 'lu' && (offresEtat.aTrancher.some((o) => o.produit === pidOuvert) || offresEtat.enAttente.some((o) => o.produit === pidOuvert))
       ? <OffresVestiaire etat={offresDu((p) => p === pidOuvert)} {...propsOffres}/> : null;
     corps = (
@@ -1147,7 +1171,39 @@ function MessagesVestiaire() {
     </div>
   );
 }
-export { PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero };
+// (30 nov., ext. 5.467 `vcaccepteroffre`) LES OFFRES VESTIAIRE DANS « MESSAGES » (tous les sites). Depuis le 20 nov. soir, Messages
+// montre toujours tous ses sites (`rendreTache`) : l'écran Messages · Vestiaire — et ses offres — n'était plus joignable (le
+// lien de Ma journée `?tab=messages&site=vestiaire` menait à la liste commune, sans offre). Les offres REÇUES (et envoyées)
+// s'affichent donc ici, en tête de Messages, seulement s'il y en a ; rien lu ⇒ rien (jamais « 0 offre »).
+function OffresVestiaireMessages() {
+  const [d, setD] = React.useState(undefined);
+  const relire = React.useCallback(async () => {
+    const [jo, jr, jl] = await Promise.all([
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres&select=offres:data->offres,lecture:data->lecture,capturedAt:data->>capturedAt`),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre`),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
+    ]);
+    if (!Array.isArray(jo)) { setD(null); return; }
+    setD({ offres: jo[0] || {}, recettes: Array.isArray(jr) ? (jr[0] || {}) : null, liens: (Array.isArray(jl) && jl[0] && jl[0].liens) || {} });
+  }, []);
+  React.useEffect(() => { relire(); }, [relire]);
+  React.useEffect(() => {
+    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
+    window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
+  }, [relire]);
+  if (!d) return null;
+  const etat = offresVestiaire(d.offres);
+  if (etat.etat !== 'lu' || (!etat.aTrancher.length && !etat.enAttente.length)) return null;
+  const numDe = (pid) => cleNum((pid && d.liens[pid]) || '');
+  return (
+    <div className="vrm-msg-offres-vc" data-msg-offres-vc={etat.aTrancher.length} style={{ padding: '12px 16px 0' }}>
+      <OffresVestiaire etat={etat} recettes={d.recettes} cap={extSait('vcoffrerepondre')} numDe={numDe} Photo={PhotoOffreVc}
+        envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }}
+        plancherDe={(pid) => plancherOffreVc(numDe(pid), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {})}/>
+    </div>
+  );
+}
+export { PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,
 // par compte : en attente de validation · en attente de photos (un geste : ambre) · refusées. Les nombres viennent de

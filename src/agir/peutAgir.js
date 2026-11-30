@@ -63,6 +63,10 @@ export const GESTES_AGIR = Object.freeze({
   }),
   leboncoin: Object.freeze({
     repondre: { cap: 'lbcrepondre', dist: 'repondre' },
+    // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») : ACCEPTER / REFUSER une offre depuis les
+    //    messages — l'extension ouvre la conversation, touche le vrai bouton de Leboncoin (appris de SON geste) et le VOIT fait.
+    accepter: { cap: 'lbcaccepteroffre', dist: 'accepter', distCap: 'lbcaccepteroffre' },
+    offre: { cap: 'lbcaccepteroffre', dist: 'refuser', distCap: 'lbcaccepteroffre' },   // refuser (même capacité, même voie)
     baisser: { cap: 'lbcprix', dist: 'prix' },
     prix: { cap: 'lbcprix', dist: null },
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },
@@ -74,6 +78,9 @@ export const GESTES_AGIR = Object.freeze({
   vestiaire: Object.freeze({
     repondre: { cap: 'vcrepondre', dist: 'repondre' },
     offre: { cap: 'vcoffrerepondre', dist: 'offre', distCap: 'agirtout' },
+    // 5.467 (`vcaccepteroffre`, 30 nov.) : ACCEPTER / REFUSER par la page de Vestiaire — l'extension ouvre l'offre dans son onglet
+    //    de travail, touche le vrai bouton, le VOIT fait ; une extension plus ancienne ne le promet pas (bouton éteint, dit).
+    accepter: { cap: 'vcaccepteroffre', dist: 'offre', distCap: 'vcaccepteroffre' },
     baisser: { cap: 'vcprix', dist: 'prix' },
     prix: { cap: 'vcprix', dist: null },
     publier: { cap: 'vcpublier', dist: null },
