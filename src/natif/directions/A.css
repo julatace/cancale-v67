@@ -72,7 +72,8 @@
 :root[data-vrm-direction="A"] .n-heros .n-graphe-svg { height: 64px; }
 :root[data-vrm-direction="A"] .n-heros { --n-graphe-courbe: #8BE3B5; }
 :root[data-vrm-direction="A"] .n-heros .n-graphe-aire-haut { stop-opacity: .32; }
-:root[data-vrm-direction="A"] .n-heros-trio-porte, :root[data-vrm-direction="A"] .n-heros-trio-pourquoi { background: transparent; padding: 0; font: 600 13px/18px var(--n-police); color: var(--n-sur-heros); white-space: nowrap; }
+:root[data-vrm-direction="A"] .n-heros-trio-porte, :root[data-vrm-direction="A"] .n-heros-trio-pourquoi { background: transparent; padding: 0; font: 600 13px/17px var(--n-police); color: var(--n-sur-heros); white-space: normal; text-align: start; }
+:root[data-vrm-direction="A"] .n-heros-trio dd { overflow: visible; white-space: normal; }
 :root[data-vrm-direction="A"] .n-heros-trio { border-top: 0; margin-top: 14px; padding: 12px 0 2px; gap: 8px; }
 :root[data-vrm-direction="A"] .n-heros-trio-case { min-width: 0; padding: 8px 10px; border-radius: 14px; background: rgb(255 255 255 / .05); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); }
 :root[data-vrm-direction="A"] .n-heros-trio-case + .n-heros-trio-case { border-inline-start: 0; padding-inline-start: 12px; }
@@ -106,7 +107,7 @@
 /* ── contrôles ── */
 :root[data-vrm-direction="A"] .n-recherche.n-recherche { border-radius: 14px / 18px; background-color: #23272E; box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), inset 0 0 0 1px rgb(255 255 255 / .05); }
 :root[data-vrm-direction="A"]:is(#vrm-contenu, html) .n-segmente { border-radius: 14px; background: #1E2228; box-shadow: inset 0 1px 2px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .04); }
-:root[data-vrm-direction="A"]:is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 10px; background: #343B45; box-shadow: inset 0 1px 0 rgb(255 255 255 / .10), 0 4px 10px -4px rgb(0 0 0 / .8); }
+:root[data-vrm-direction="A"]:is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 10px; background: #434B57; box-shadow: inset 0 1px 0 rgb(255 255 255 / .10), 0 4px 10px -4px rgb(0 0 0 / .8); }
 :root[data-vrm-direction="A"]:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"] { border-radius: var(--n-r-plein); background: linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%); color: #14161A; box-shadow: inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 14px 28px -14px rgb(0 0 0 / .9); }
 
 /* ── barre d'onglets : une île de verre ── */
