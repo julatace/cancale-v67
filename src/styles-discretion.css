@@ -35,6 +35,9 @@ html body button.vrm-ga-bascule {
   background: transparent; color: var(--n-encre, #16181D); font: inherit; text-align: start; cursor: pointer; box-shadow: none;
   -webkit-tap-highlight-color: transparent; transition: background-color var(--n-duree-appui, .09s) ease;
 }
+/* Les règles « interrupteur » du téléphone (styles-iphone.css, styles-mineral.css : `[role="switch"]` à 44 / 55 px FIXES,
+   pensées pour un petit interrupteur seul) ne s'appliquent pas à cette rangée entière : sa hauteur suit son texte. */
+html:root body .vrm-main [role="switch"].vrm-ga-bascule, html:root body [role="switch"].vrm-ga-bascule { height: auto !important; min-height: 60px !important; min-width: 0 !important; }
 html body button.vrm-ga-bascule:active { background: var(--n-appui, var(--n-carte-2)); }
 html body button.vrm-ga-bascule:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: -2px; border-radius: inherit; }
 .vrm-ga-disque { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
