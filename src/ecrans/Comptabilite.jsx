@@ -27428,7 +27428,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           <ParPaquets items={tranche} rendre={(x,i)=>{
             if (achatsGroupees && x.ligne === undefined) return x.sansDate != null ? <LigneSansDate key={'gc-sd-' + i} n={x.sansDate}/> : teteGroupe(x, i, 'achat');
             const {o,tk,st} = achatsGroupees ? x.ligne : x;
-            const cancelled = st.step===0;
+            const cancelled = st.step===0 && st.nonRetire !== 'retourne';   // (30 nov.) « Retourné · remboursement en attente » n'est pas éteint : de l'argent est attendu
             const suivi = tk && tk.suivi ? String(tk.suivi) : '';
             const rc = receiptFor(o);
             const numA = buyNumByTxn[String(o.transaction_id)];

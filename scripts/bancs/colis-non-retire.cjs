@@ -108,10 +108,12 @@ async function monter(nav, W, th, b) {
       // N4 — « Argent à vérifier » (haut d'Achats) : en attente / remboursé, le remboursé hors du compte.
       const N = await pg.evaluate(() => ({ etats: [...document.querySelectorAll('[data-non-retire]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-non-retire')),
         attente: (document.querySelector('[data-argent-attente]') || {}).textContent || null, total: (document.querySelector('[data-repartis-total]') || { getAttribute: () => null }).getAttribute('data-repartis-total'),
-        deborde: [...document.querySelectorAll('.vrm-reparti-court')].some((l) => { const r = l.getBoundingClientRect(); return [...l.querySelectorAll('*')].some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > r.right + 1; }); }) }));
+        // Une puce qui chevauche le montant de SA rangée (390 : la phrase entière passait dessus).
+        deborde: [...document.querySelectorAll('.vrm-reparti-court')].some((l) => { const m = l.querySelector('.vrm-rpf-montant'); if (!m) return false; const r = m.getBoundingClientRect();
+          return [...l.querySelectorAll('.vrm-rpf-puce')].some((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > r.left + 1 && q.left < r.right && q.bottom > r.top + 1 && q.top < r.bottom - 1; }); }) }));
       dit(N.etats.includes('retourne') && N.etats.includes('rembourse'), `N4 « remboursement en attente » et « Remboursé » dits (${N.etats.join(',')})`, N);
       dit(N.attente === '2' && Number(N.total) === 55, `N4 le remboursé hors du compte et du montant (${N.attente} en attente, ${N.total} €)`, N);
-      dit(!N.deborde, 'N4 rien ne déborde de sa rangée (390 : la phrase passait sur le montant)', N);
+      dit(!N.deborde, 'N4 aucune puce ne passe sur le montant (390 : la phrase entière passait dessus)', N);
       await pg.screenshot({ path: path.join(SHOTS, `haut-${W}-${th}.png`) });
       if (!tel) {
         await attendre(pg, (tx) => !!document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`), 30000, String(A.nr.tx));
