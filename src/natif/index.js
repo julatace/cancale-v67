@@ -12,6 +12,7 @@ import './mouvements.css';   // (21 nov., ux-reglages) toucher 0,97 · feuille 2
 import './finitions.css';   // (23 nov., « mieux travailler les bords ») filets nets, rayons cohérents, relief doux, état appuyé
 import './styles-choix-jetons.css';   // (24 nov., style-graphite) les jetons des dix styles à essayer (fabriqués : scripts/styles-generer.cjs)
 import './styles-choix.css';   // (24 nov.) la famille de boutons de ces styles (rien sans `data-style`)
+import './directionChoix.js';   // (30 nov.) la direction visuelle à l'essai (`data-vrm-direction`, rien sans choix) — docs/design/DIRECTIONS.md
 import './styleChoix.js';   // (24 nov.) pose `data-style` sur la racine (le choix de cet appareil)
 
 export { poserIcone, iconePosee, Glyphe, GLYPHES } from './icones.jsx';
