@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., ext. 5.466.0 `lbcaccepteroffre` — Julien : « fait pareil pour leboncoin ») docs/passation/2026-11-30-lbc-accepter-offre.md
+  { id: 'lbc-accepter-offre', date: '2026-11-30', titre: 'Accepter une offre Leboncoin depuis VRM', phrase: 'Un toucher : l’extension accepte sur Leboncoin et le vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (29 nov., lot factures-acheteur-2) docs/passation/2026-11-29-factures-acheteur.md « Suite ».
   { id: 'factures-acheteur-2', date: '2026-11-29', titre: 'Ton texte de facture, et eBay', phrase: 'Message réglable en 5 langues, lien par message eBay.', tab: 'compta', pour: 'pro', mode: 'tous' },
   // (29 nov., ext. 5.465.0) docs/passation/2026-11-29-favoris-visuel.md : une action par favori, l'offre en %, envoyés aujourd'hui, qui reçoit quoi.

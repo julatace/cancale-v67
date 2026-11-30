@@ -3938,6 +3938,44 @@ function vrmVerifVisible(sel) {
     }
     return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${etat}${serie}${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
   }
+  // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — LEBONCOIN : les OFFRES qui attendent la
+  //    réponse du compte de l'onglet (lecture : `offresLbc`) — le montant, −N % sous le prix de l'annonce, son prix mini ;
+  //    « Accepter » (SA confirmation : « Accepter vend l'article à N € ») et « Refuser ». L'extension ouvre la conversation dans
+  //    un onglet de travail, touche le vrai bouton de Leboncoin (appris de SON geste) et le VOIT fait. Pas de contre-offre.
+  let lbcOff = null, lbcOffEtat = null;
+  function offresLbcHtml() {
+    if (!listes || listes.plateforme !== 'leboncoin') return '';
+    if (!lbcOff) { lbcOff = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'offresLbc' }, (r) => { void chrome.runtime.lastError; lbcOff = { data: r && r.ok ? r : null, conf: null }; rendre(); }); } catch (_) {} return ''; }
+    if (lbcOff.charge || !lbcOff.data || !(lbcOff.data.liste || []).length) return lbcOffEtat ? `<section class="geste6" data-lbc-offres="0"><p class="note5" role="status" data-lbc-offre-etat="${lbcOffEtat.ok ? 'ok' : 'ko'}">${esc(lbcOffEtat.texte)}</p></section>` : '';
+    const d = lbcOff.data, l = d.liste;
+    const etat = lbcOffEtat ? `<p class="note5" role="status" data-lbc-offre-etat="${lbcOffEtat.ok ? 'ok' : 'ko'}">${esc(lbcOffEtat.texte)}</p>` : '';
+    const appris = d.appris || {};
+    return `<section class="geste6" data-lbc-offres="${l.length}"><h3>${esc(TU('lo_titre', { n: l.length }))}</h3>${etat}${appris.accepter ? '' : `<p class="note5" data-lbc-offre-pas-appris>${esc(TU('lo_pas_appris'))}</p>`}${l.map((o) => {
+      const k = o.conv + ':' + o.offre, c = lbcOff.conf && lbcOff.conf.k === k ? lbcOff.conf : null;
+      const pct = Number(o.affiche) > 0 && Number(o.prix) > 0 && o.prix < o.affiche ? Math.round((1 - o.prix / o.affiche) * 100) : null;
+      const chiffres = [pct != null ? TU('g6_sous_prix', { n: pct, p: euroTxt(o.affiche) }) : '', Number(o.mini) > 0 ? TU('g6_mini', { p: euroTxt(o.mini) }) : ''].filter(Boolean).join(' · ');
+      const garde = c && c.garde ? c.garde : null;
+      const q = garde ? (garde.plancherC && garde.prixC < garde.plancherC ? TU('g6_garde_q', { pl: euroTxt(garde.plancherC / 100), p: euroTxt(garde.prixC / 100) }) : TU('g6_garde_chute', { p: euroTxt(garde.prixC / 100), n: garde.chutePct != null ? garde.chutePct : '?' }))
+        : c ? (c.verbe === 'accepter' ? TU('g6_accepter_vend', { p: euroTxt(o.prix) }) : TU('g6_refuser_q', { p: euroTxt(o.prix) })) : '';
+      return `<div class="rg6 offre6" data-lbc-offre="${esc(k)}"${o.incertaine ? ' data-offre-incertaine' : ''}><span><b>${esc(euroTxt(o.prix))}</b><small>${esc(o.titre || '')}</small>${chiffres ? `<small data-offre-chiffres${pct != null ? ` data-offre-pct="${pct}"` : ''}${Number(o.mini) > 0 ? ` data-offre-mini="${esc(String(o.mini))}"` : ''}>${esc(chiffres)}</small>` : ''}${o.incertaine ? `<small>${esc(TU('lo_pas_sur'))}</small>` : ''}</span><span class="outils">`
+        + (c ? `<span class="conf5" role="alertdialog" data-lbc-offre-confirme="${esc(c.verbe)}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(q)}</span><button type="button" class="vu-btn vu-plein" data-lbc-offre-oui${geste6EnVol ? ' disabled' : ''}>${esc(garde ? TU('g6_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU(c.verbe === 'accepter' ? 'g6_accepter' : 'g6_refuser'))}</button><button type="button" class="vu-btn" data-lbc-offre-non>${esc(TU('ra_annuler'))}</button>${geste6EnVol ? `<small role="status" data-lbc-offre-en-cours>${esc(TU('lo_en_cours'))}</small>` : ''}</span>`
+          : o.incertaine ? '' : `<button type="button" class="vu-btn" data-lbc-offre-quoi="accepter" data-lbc-offre-k="${esc(k)}"${appris.accepter ? '' : ' disabled'}>${esc(TU('g6_accepter'))}</button><button type="button" class="vu-btn" data-lbc-offre-quoi="refuser" data-lbc-offre-k="${esc(k)}"${appris.refuser ? '' : ' disabled'}>${esc(TU('g6_refuser'))}</button>`)
+        + `</span></div>`; }).join('')}</section>`;
+  }
+  function brancherLbcOff(R) {
+    R.querySelectorAll('[data-lbc-offre-quoi]').forEach((b) => b.addEventListener('click', () => { lbcOff.conf = { k: b.getAttribute('data-lbc-offre-k'), verbe: b.getAttribute('data-lbc-offre-quoi') }; rendre(); }));
+    const non = R.querySelector('[data-lbc-offre-non]'); if (non) non.addEventListener('click', () => { lbcOff.conf = null; rendre(); });
+    const oui = R.querySelector('[data-lbc-offre-oui]'); if (oui) oui.addEventListener('click', () => {
+      const c = lbcOff.conf; if (!c) return;
+      const o = (lbcOff.data.liste || []).find((x) => x.conv + ':' + x.offre === c.k); if (!o) return;
+      envoyer6({ action: 'lbcOffreCarte', conv: o.conv, offre: o.offre, verbe: c.verbe, prix: o.prix, confirme: true, ...(c.garde ? { gardeConfirmeC: c.garde.prixC } : {}) }, (r) => {
+        if (r && r.code === 'garde-confirmer' && r.garde) { lbcOff.conf = Object.assign({}, c, { garde: r.garde }); return; }
+        lbcOff.conf = null;
+        lbcOffEtat = r && r.accepte === true && r.etape === 'fait' ? { ok: true, texte: TU(c.verbe === 'accepter' ? 'lo_accepte_vu' : 'lo_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: (r.raison || TU('lo_pas_sur')) } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        lbcOff = null;   // relue : une offre tranchée disparaît, une « peut-être faite » se dit
+      });
+    });
+  }
   function brancherLbcInt(R) {
     R.querySelectorAll('[data-lbc-int-voir]').forEach((b) => b.addEventListener('click', () => { lbcInt.annonce = b.getAttribute('data-lbc-int-voir'); lbcInt.coches = new Set((lbcInt.data.liste || []).filter((x) => x.annonce === lbcInt.annonce && !x.dejaEcrit && !x.exclu).map((x) => x.conv)); lbcInt.conf = false; rendre(); }));
     R.querySelectorAll('[data-lbc-int-conv]').forEach((c) => c.addEventListener('change', () => { const k = c.getAttribute('data-lbc-int-conv'); if (c.checked) lbcInt.coches.add(k); else lbcInt.coches.delete(k); rendre(); }));
@@ -4076,6 +4114,7 @@ function vrmVerifVisible(sel) {
   function brancherGestes6(racine) {
     const R = racine;
     try { brancherLbcInt(R); } catch (_) {}
+    try { brancherLbcOff(R); } catch (_) {}   // 5.466
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
@@ -4251,7 +4290,7 @@ function vrmVerifVisible(sel) {
     const tout = vus.length && vus.every((x) => annSel.has(x.id));
     const depot = depotVue();
     if (depot && site === 'vinted') depot.charger(false);
-    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + aussiIciHtml6() + conf + res + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + interessesLbcHtml() + ligneN;
+    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + aussiIciHtml6() + conf + res + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + interessesLbcHtml() + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
       return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`

@@ -27,6 +27,10 @@
 //   N1  des clics FABRIQUÉS par la page (isTrusted:false) n'apprennent rien
 //   P1  (5.426, « retirée partout ») SA réactivation à la main ⇒ apprise à part (la pause reste), jamais notée comme un retrait
 //   P2  l'ordre « reprise » ⇒ la 41e seulement (50 au même titre), « fait » sur la preuve ; P3 autre compte ⇒ rien
+//   O1  (5.466, `lbcaccepteroffre`) SON acceptation d'une offre à la main ⇒ apprise (« Accepter », « Confirmer »), jamais le
+//       montant ; O2 l'ordre ⇒ CETTE offre acceptée par la page, VUE à l'écran (« vu ») ; O3 la page envoie mais l'écran ne
+//       change pas ⇒ pas « vu » ; O4 la page montre un autre montant ⇒ rien ; O5 offre déjà acceptée ⇒ rien ; O6 autre compte
+//       ⇒ rien ; O7 double ordre ⇒ une action, puis « déjà » ; O8 le clic ne fait rien partir ⇒ « pas vu »
 //  `--prouve` : chaque règle réaffaiblie dans lbc-ecrire.js / lbc-inject.js doit faire rougir le banc.
 //  Captures : SHOTS=dossier (390 px puis 1512 px).
 // ════════════════════════════════════════════════════════════════════════════
@@ -58,11 +62,17 @@ if (process.argv.includes('--prouve')) {
     ['apprendTitre', 'ecrire', "    if (avecMot) { const t = propre(el.textContent).slice(0, 40); if (t && !/\\d/.test(t)) s.mot = t; }", "    if (avecMot) { const t = propre(el.parentElement ? el.parentElement.textContent : el.textContent).slice(0, 60); if (t) s.mot = t; }"],
     ['repriseCommePause', 'inject', "      if (!/^(delete|pause)$/i.test(m[1])) return;   // 5.426 : une réactivation n'est pas un retrait (le relais ne la note pas)\n", ''],
     ['repriseOubliee', 'ecrire', "    if (g.quoi === 'pause' || g.quoi === 'supprime' || g.quoi === 'reprise') {\n      if (g.ids.length !== 1)", "    if (g.quoi === 'pause' || g.quoi === 'supprime') {\n      if (g.ids.length !== 1)"],
+    ['offreSansEcran', 'ecrire', "          if (parti && (dit || filDit)) { vuEcran = true; break; }", "          vuEcran = true; break;"],
+    ['offreMontantIgnore', 'ecrire', "        if (att.c !== cVu) return arret('offre-changee');", ''],
+    ['offreTrancheeIgnoree', 'ecrire', "        if (!att || att.id !== offre) return arret('offre-tranchee');", "        if (!att) {}"],
+    ['offreTexteLu', 'inject', "      if (CLE_TEXTE_LBC.test(k) || SANS_PERSONNE_LBC.test(k)) return;\n      if (typeof v === 'string' && /^[\\w .:-]{1,40}$/.test(v))", "      if (SANS_PERSONNE_LBC.test(k)) return;\n      if (typeof v === 'string' && /^[\\w .:'’-]{1,40}$/.test(v))"],
     ['preuveSansId', 'inject', "        versRelais({ kind: 'lbcgestevu', quoi, ids, statut: st, moi, defi });", "        versRelais({ kind: 'lbcgestevu', quoi, ids: [String(j && j.list_ids && j.list_ids[0] || '')].concat(ids), statut: 200, moi, defi });"],
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-lbc-interface-'));
   let tous = true;
+  const filtreMut = process.env.MUT_FILTRE ? new RegExp(process.env.MUT_FILTRE) : null;   // (30 nov.) `MUT_FILTRE=^offre` : seulement ces mutations
   for (const [nom, cle, avant, apres] of MUT) {
+    if (filtreMut && !filtreMut.test(nom)) continue;
     const txt = fs.readFileSync(F[cle], 'utf8');
     if (!txt.includes(avant)) { console.log(`❌ mutation ${nom} : texte introuvable`); tous = false; continue; }
     const fichier = path.join(tmp, nom + '-' + path.basename(F[cle]));
@@ -85,7 +95,7 @@ const dit = (ok, nom, det) => { if (ok) okN++; else ko++; console.log(`${ok ? '�
 const SHOTS = process.env.SHOTS || '';
 const MOI = '3f2a9c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b', AUTRE = '9e9e9e9e-2222-4333-8444-955566667777';
 const IDS = Array.from({ length: 50 }, (_, i) => String(2876500100 + i * 7));
-const C1 = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', C2 = 'bbbbbbbb-0000-4000-8000-000000000002';
+const C1 = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', C2 = 'bbbbbbbb-0000-4000-8000-000000000002', C3 = 'cccccccc-3333-4000-8000-000000000003', OID = 'o-77001';
 const TITRE = 'Air Max 90 blanche — taille 42';
 
 // ── Le FAUX leboncoin.fr (inventé) ──
@@ -139,6 +149,38 @@ document.querySelector('.envoyer').addEventListener('click', () => {
 });
 </script></body></html>`;
 }
+// 5.466 : une conversation avec UNE offre de l'acheteur (40 €, ou `offreC`), « Accepter » / « Refuser » ; accepter demande
+// « Confirmer » ; la page envoie la réponse (`…/offers/{n°}/accept`) puis RELIT le fil et montre « Offre acceptée ».
+function pageOffre(o, conv) {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STYLE}</head><body>
+<h1>Conversation</h1><div id="fil"></div><div id="offre"></div>
+<textarea aria-label="Écrire un message" rows="2" style="width:90%;height:40px"></textarea>
+<script>
+window.__clicsFaux = 0; document.addEventListener('click', (e) => { if (!e.isTrusted) window.__clicsFaux++; }, true);
+const base = 'https://api.leboncoin.fr/api/messaging/proxy/api/hal/${o.moi || MOI}/conversations/${conv}';
+function rendre(j) {
+  const m = ((j && j._embedded && j._embedded.messages) || []).find((x) => x.offer);
+  const d = document.getElementById('offre');
+  if (!m) { d.innerHTML = ''; return; }
+  const st = m.offer.status;
+  d.innerHTML = st === 'PENDING' ? '<p>Offre de ' + (m.offer.amountCents / 100) + ' €</p><button type="button" class="acc">Accepter</button> <button type="button" class="ref">Refuser</button>'
+    : '<p>' + (st === 'ACCEPTED' ? 'Offre acceptée' : st === 'DECLINED' ? 'Offre refusée' : 'Offre expirée') + '</p>';
+  d.dataset.oid = m.id;
+}
+const lire = () => fetch(base + '/messages').then((r) => r.json()).then(rendre);
+fetch('https://api.leboncoin.fr/api/account/v1/members/me/account').then((r) => r.text()).then(lire);
+const fermer = () => document.querySelectorAll('[role=dialog]').forEach((x) => x.remove());
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const oid = document.getElementById('offre').dataset.oid;
+  if (b.classList.contains('acc')) { fermer(); const d = document.createElement('div'); d.setAttribute('role', 'dialog'); d.innerHTML = '<button type="button" class="conf">Confirmer</button><button type="button" class="ann">Annuler</button>'; document.body.appendChild(d); return; }
+  const envoyer = (sens) => { if (${o.offreMuette ? 'true' : 'false'}) return; fetch(base + '/offers/' + oid + '/' + sens, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then((r) => r.text()).then(() => { if (!${o.offreSansEcran ? 'true' : 'false'}) lire(); }); };
+  if (b.classList.contains('conf')) { fermer(); envoyer('accept'); return; }
+  if (b.classList.contains('ref')) { envoyer('decline'); return; }
+  if (b.classList.contains('ann')) fermer();
+});
+</script></body></html>`;
+}
 function pagePrix(o, id) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${STYLE}</head><body>
 <h1>Modifier l’annonce</h1><p>${TITRE}</p>
@@ -169,18 +211,20 @@ async function ouvrir(nav, url, o = {}) {
   const ctx = await nav.newContext({ viewport: o.vue || { width: 390, height: 844 }, hasTouch: !!o.toucher, isMobile: !!o.toucher });
   const pg = await ctx.newPage();
   const ecrits = [];
+  let etatOffre = o.offreStatut || 'PENDING';
   await ctx.route('https://api.leboncoin.fr/**', async (r) => {
     const q = r.request(), u = q.url(), m = q.method();
     let body = {}, status = 200;
     if (/\/api\/account\/v1\/members\/me\/account$/.test(u)) body = { account: { account_id: o.moi || MOI, type: 'private' }, member: { account_id: o.moi || MOI, nickname: { value: 'Vendeur Test' } } };
+    else if (u.includes('/conversations/' + C3 + '/messages') && m === 'GET') body = { conversationContext: { conversationId: C3, itemId: IDS[5] }, _embedded: { messages: [{ id: 'm1', text: 'Bonjour, je vous propose 40 €', createdAt: '2026-11-21T08:00:00Z', author: { id: AUTRE } }, { id: OID, type: 'OFFER', text: 'Offre', createdAt: '2026-11-21T08:01:00Z', author: { id: AUTRE }, offer: { amountCents: o.offreC || 4000, status: etatOffre } }] } };
     else if (/\/conversations\/[\w-]+\/messages$/.test(u) && m === 'GET') body = { conversationContext: { conversationId: u.split('/').slice(-2)[0], itemId: IDS[3] }, _embedded: { messages: [{ id: 'm1', text: 'Bonjour, toujours dispo ?', createdAt: '2026-11-21T08:00:00Z', author: { id: AUTRE } }] } };
-    if (m !== 'GET') { ecrits.push({ m, u, corps: q.postData() }); status = o.statutEcriture || (m === 'POST' ? 201 : 200); body = { ok: true }; }
+    if (m !== 'GET') { ecrits.push({ m, u, corps: q.postData() }); status = o.statutEcriture || (m === 'POST' ? 201 : 200); body = { ok: true }; if (/\/offers\/[\w-]+\/accept$/.test(u)) etatOffre = 'ACCEPTED'; if (/\/offers\/[\w-]+\/decline$/.test(u)) etatOffre = 'DECLINED'; }
     return r.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': 'https://www.leboncoin.fr', 'access-control-allow-credentials': 'true', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(body) });
   });
   await ctx.route('https://www.leboncoin.fr/**', (r) => {
     const p = new URL(r.request().url()).pathname;
     if (/^\/compte\/part\/mes-annonces/.test(p)) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageAnnonces(o) });
-    const mc = /^\/messages\/id\/([\w-]+)/.exec(p); if (mc) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pageConv(o, mc[1]) });
+    const mc = /^\/messages\/id\/([\w-]+)/.exec(p); if (mc) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: mc[1] === C3 ? pageOffre(o, mc[1]) : pageConv(o, mc[1]) });
     const mp = /^\/compte\/part\/annonce\/(\d+)\/modifier/.exec(p); if (mp) return r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pagePrix(o, mp[1]) });
     return r.fulfill({ status: 404, body: 'x' });
   });
@@ -373,6 +417,58 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       const r = await A.ordre({ quoi: 'reprise', id: IDS[41], compte: MOI });
       dit(r && r.erreur === 'autre-compte' && A.ecrits.length === 0 && (await A.faux()) === 0, 'P3 — la page est sur un AUTRE compte : aucune réactivation, aucun clic', JSON.stringify(r));
       await A.fin(); }
+
+    // ── O1–O8 (5.466, `lbcaccepteroffre`) : répondre à une offre par la page ──
+    { const URLO = 'https://www.leboncoin.fr/messages/id/' + C3;
+      const A = await ouvrir(nav, URLO);
+      await A.pg.waitForTimeout(400);
+      await A.pg.getByRole('button', { name: 'Accepter' }).click(); await A.pg.waitForTimeout(250);
+      await A.pg.getByRole('button', { name: 'Confirmer' }).click(); await A.pg.waitForTimeout(900);
+      const ui = (await A.pg.evaluate(() => window.__store)).vrmLbcUi['offre-accepter'];
+      const env = await A.pg.evaluate(() => window.__envois.filter((m) => m.action === 'lbcUiAppris' && m.quoi === 'offre-accepter'));
+      dit(A.ecrits.length === 1 && A.ecrits[0].u.endsWith('/offers/' + OID + '/accept') && !!ui && ui.etapes.length === 2 && ui.etapes[0].sig.mot === 'Accepter' && ui.etapes[1].sig.mot === 'Confirmer' && ui.page.modele === '/messages/id/{conv}',
+        'O1 — SON acceptation à la main : apprise (« Accepter », « Confirmer »), l’adresse d’une conversation (`{conv}`)', JSON.stringify({ e: A.ecrits, ui }));
+      dit(!!ui && !JSON.stringify(ui).includes('40') && !JSON.stringify(ui).includes(OID) && env.length === 1 && env[0].appris === true, 'O1 — ni le montant ni l’offre dans ce qui est appris ; le fond reçoit « appris »', JSON.stringify({ ui, env }));
+      await A.fin();
+      const B = await ouvrir(nav, URLO);
+      const r = await B.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });
+      dit(r && r.confirme === true && r.vu === true && B.ecrits.length === 1 && B.ecrits[0].u.endsWith('/conversations/' + C3 + '/offers/' + OID + '/accept') && (await B.faux()) === 2,
+        'O2 — l’ordre : la PAGE accepte CETTE offre (deux clics de l’extension), et l’écran la montre acceptée ⇒ « vu »', JSON.stringify({ r, e: B.ecrits }));
+      await shot(B.pg, '390-offre-acceptee');
+      await B.fin();
+      const C = await ouvrir(nav, URLO, { offreSansEcran: true });
+      const r2 = await C.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });
+      dit(r2 && r2.confirme === true && r2.vu === false && C.ecrits.length === 1, 'O3 — la page envoie mais l’écran ne change pas ⇒ pas « vu » (jamais « fait »)', JSON.stringify(r2));
+      await C.fin();
+      const D = await ouvrir(nav, URLO, { offreC: 4500 });
+      const r3 = await D.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });
+      dit(r3 && r3.erreur === 'offre-changee' && D.ecrits.length === 0 && (await D.faux()) === 0, 'O4 — la page montre 45 € (40 € vus à son toucher) : rien, aucun clic', JSON.stringify(r3));
+      await D.fin();
+      const E = await ouvrir(nav, URLO, { offreStatut: 'ACCEPTED' });
+      const r4 = await E.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });
+      dit(r4 && r4.erreur === 'offre-tranchee' && E.ecrits.length === 0 && (await E.faux()) === 0, 'O5 — l’offre est déjà acceptée : rien, aucun clic', JSON.stringify(r4));
+      await E.fin();
+      const G = await ouvrir(nav, URLO, { moi: AUTRE });
+      const r5 = await G.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });
+      dit(r5 && r5.erreur === 'autre-compte' && G.ecrits.length === 0 && (await G.faux()) === 0, 'O6 — la page est sur un AUTRE compte : rien', JSON.stringify(r5));
+      await G.fin();
+      const H = await ouvrir(nav, URLO);
+      const [a1, a2] = await Promise.all([H.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI }), H.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI })]);
+      dit([a1, a2].filter((x) => x && x.confirme).length === 1 && [a1, a2].filter((x) => x && x.erreur === 'en-cours').length === 1 && H.ecrits.length === 1, 'O7 — deux ordres en même temps : UNE acceptation, l’autre « en cours »', JSON.stringify([a1, a2]));
+      const a3 = await H.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });
+      dit(a3 && (a3.erreur === 'offre-tranchee' || a3.erreur === 'deja') && H.ecrits.length === 1, 'O7 — redemandée juste après : rien ne repart', JSON.stringify(a3));
+      await H.fin();
+      const K = await ouvrir(nav, URLO, { offreMuette: true });
+      const r6 = await K.ordre({ quoi: 'offre', conv: C3, offre: OID, verbe: 'accepter', c: 4000, compte: MOI });
+      dit(r6 && r6.erreur === 'pas-vu' && !r6.confirme && K.ecrits.length === 0, 'O8 — le clic ne fait rien partir : « pas vu », jamais « fait »', JSON.stringify(r6));
+      await K.fin();
+      const L = await ouvrir(nav, URLO);
+      await L.pg.locator('textarea').click(); await L.pg.keyboard.type('Je vous accepte votre offre');
+      await L.pg.evaluate(([c3, moi]) => fetch('https://api.leboncoin.fr/api/messaging/proxy/api/hal/' + moi + '/conversations/' + c3 + '/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'J’accepte votre offre', type: 'text' }) }).then((r) => r.text()), [C3, MOI]);
+      await L.pg.waitForTimeout(600);
+      const appris = await L.pg.evaluate(() => window.__envois.filter((m) => m.action === 'lbcUiAppris' && /^offre-/.test(String(m.quoi))));
+      dit(L.ecrits.length === 1 && !appris.length, 'O9 — un MESSAGE qui dit « j’accepte votre offre » n’est pas une réponse à l’offre (le texte n’est jamais lu pour ça)', JSON.stringify(appris));
+      await L.fin(); }
 
     // ── Captures à 1512 px (après 390) ──
     if (SHOTS) {

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.465.0';
+const CODE_VERSION = '5.466.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4387,6 +4387,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       interessesLbcPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
+    // 5.466 (`lbcaccepteroffre`) : les offres Leboncoin qui attendent SA réponse (lecture), puis SON toucher (`lbcOffreCarte`).
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'offresLbc') { offresLbcPanneau(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'lbcOffreCarte') { lbcOffreCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'ecrireInteressesLbc') {
       ecrireInteressesLbc(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' }));
       return true;
@@ -29787,6 +29790,8 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'vcPrix') return await baisserPrixVestiaire(msg);
   // 3 nov. (5.318) : répondre dans UNE conversation Leboncoin, sur son clic (voir `repondreLeboncoin`).
   if (msg && msg.cmd === 'lbcRepondre') return await repondreLeboncoin(msg);
+  // 30 nov. (5.466, `lbcaccepteroffre`) : accepter / refuser UNE offre Leboncoin, sur son toucher (voir `repondreOffreLbc`).
+  if (msg && msg.cmd === 'lbcOffre') return await repondreOffreLbc(msg);
   // 11 nov. (5.363, lot lbc-plus) : baisser UN prix Leboncoin, sur son clic (voir `baisserPrixLbc`) ; relire « Mes annonces » après coup.
   if (msg && msg.cmd === 'lbcPrix') return await baisserPrixLbc(msg);
   if (msg && msg.cmd === 'lbcRelire') return await relireLbcPourApp(msg);
@@ -30501,7 +30506,7 @@ const ADIST_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 // jamais une requête arbitraire, jamais un achat).
 const ADIST_GESTES = {
   repondre: ['vinted', 'leboncoin', 'vestiaire'],
-  accepter: ['vinted'], refuser: ['vinted'], contreOffre: ['vinted'],
+  accepter: ['vinted', 'leboncoin'], refuser: ['vinted', 'leboncoin'], contreOffre: ['vinted'],   // 5.466 (`lbcaccepteroffre`) : + Leboncoin
   prix: ['vinted', 'leboncoin', 'vestiaire'],
   masquer: ['vinted'], afficher: ['vinted'],
   republier: ['vinted'],
@@ -30567,6 +30572,17 @@ function adistCommande(d) {
     const texte = typeof a.texte === 'string' ? a.texte.replace(/\r\n?/g, '\n').trim() : '';
     if (!okConv || !texte || texte.length > (site === 'vestiaire' ? 1000 : 2000)) return { refus: 'arguments' };
     return out({ conv, texte }, conv + ':' + adistEmpreinte({ v: 1, args: texte }).slice(0, 8));
+  }
+  // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — une offre LEBONCOIN : la conversation et
+  //    le n° du message de l'offre (identités, jamais un titre), le prix VU à son toucher (centimes : une offre changée depuis
+  //    ne part pas), `confirmeC` (SA confirmation du chiffre sous la garde du prix). Clé : CETTE offre de CETTE conversation.
+  if ((geste === 'accepter' || geste === 'refuser') && site === 'leboncoin') {
+    const conv = String(a.conv == null ? '' : a.conv), offre = String(a.offre == null ? '' : a.offre);
+    const prixC = adistCents(a.prix);
+    const cC = a.confirmeC == null ? null : Number(a.confirmeC);
+    if (!/^[\w-]{3,64}$/.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !Number.isInteger(prixC) || prixC < 100 || prixC >= 10000000) return { refus: 'arguments' };
+    if (a.confirmeC != null && !(geste === 'accepter' && Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
+    return out(Object.assign({ conv, offre, prix: prixC / 100 }, geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}), conv + ':' + offre);
   }
   if (geste === 'accepter' || geste === 'refuser') {
     if (!adistNum(a.tx) || !adistNum(a.oid) || (a.conv != null && !adistNum(a.conv))) return { refus: 'arguments' };
@@ -30869,6 +30885,8 @@ async function distanceExecuter(c, d) {
   if (c.geste === 'repondre') return distSens(c.site === 'leboncoin' ? await repondreLeboncoin({ conv: a.conv, texte: a.texte }) : await repondreVestiaire({ conv: a.conv, texte: a.texte }));
   if (c.geste === 'relire' && c.site === 'leboncoin') { const r = await relireLbcPourApp({}); return distSens(r && r.accepte ? { accepte: true } : r); }
   if (c.site === 'leboncoin' && c.geste === 'pause') return distSens(await executerCommande({ cmd: 'lbcPause', id: a.id }));
+  // 5.466 (`lbcaccepteroffre`) : SA confirmation a été donnée dans VRM (ADIST_CONFIRMER exige `confirme` pour accepter).
+  if (c.site === 'leboncoin' && (c.geste === 'accepter' || c.geste === 'refuser')) return distSens(await executerCommande(Object.assign({ cmd: 'lbcOffre', conv: a.conv, offre: a.offre, verbe: c.geste, prix: a.prix, confirme: c.geste === 'accepter' ? d.confirme === true : true }, a.confirmeC != null ? { confirmeC: a.confirmeC } : {})));
   // Supprimer : SA confirmation « sans retour » a été donnée dans VRM (ADIST_CONFIRMER exige `confirme`) — la même phrase.
   if (c.site === 'leboncoin' && c.geste === 'supprimer') return distSens(await executerCommande({ cmd: 'lbcSupprime', id: a.id, confirme: true, sansRetour: true, numero: a.numero || '', titre: a.titre || '' }));
   if (c.site === 'leboncoin' && c.geste === 'publier') return distSens(await executerCommande({ cmd: 'lbcPublier', id: a.id }));
@@ -43047,6 +43065,220 @@ async function repondreLeboncoin(msg, opts = {}) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// LEBONCOIN : ACCEPTER / REFUSER UNE OFFRE DEPUIS LES MESSAGES (30 nov., 5.466.0 — `lbcaccepteroffre`)
+// ══════════════════════════════════════════════════════════════════════════
+// Julien : « fait pareil pour leboncoin » (Vinted 5.463.0 : « c'est à l'extension d'aller appuyer sur accepter, elle doit
+// tout faire »). Après SON toucher (et SA confirmation pour accepter), l'extension ouvre CETTE conversation (son identifiant,
+// jamais un titre) dans un onglet de travail leboncoin.fr, touche le VRAI bouton de Leboncoin (appris de SON geste à la main,
+// `vrmLbcUi['offre-accepter' | 'offre-refuser']`, lbc-ecrire.js), et ne dit « fait » que sur la PREUVE : la page a envoyé
+// la réponse à CETTE offre (vue par lbc-inject.js) ET l'écran le MONTRE (le bouton parti et « offre acceptée » de plus, ou
+// le fil relu qui la dit acceptée). Jamais une requête de VRM (§3, `lbcinterface`).
+// Gardes, toutes avant l'onglet (rien ne part sinon) : le fil RELU en base (compte, annonce, offres) — CETTE offre doit être
+// la dernière, de l'acheteur, en attente (`offreLbcEnAttente`), au prix VU à son toucher (sinon `offre-changee`) ; l'article
+// vendu ailleurs (`lbc_a_retirer`, publié par l'app, < 24 h ; pas su ⇒ non) ; la garde du prix à la main (sous SON plancher
+// ⇒ SA confirmation du chiffre exact, `confirmeC`) ; le compte Leboncoin de la conversation = celui de l'onglet ; frein
+// 429/403 ; sécurité du compte (anti-robot, « Tout arrêter ») ; plafond 50/h ; une à la fois ; un double toucher = une
+// action (mémo par offre : déjà faite ou peut-être faite ⇒ rien n'est renvoyé).
+// <offre-lbc-regle> — COPIE de src/offreLbc.js (scripts/audit-lbc-accepter-offre.cjs --recopie). Ne pas modifier ici.
+const OFFRE_LBC_ACCEPTEE = /accept/i;
+const OFFRE_LBC_REFUSEE = /declin|refus|reject|denied|deny|cancel|annul|withdraw|retir/i;
+const OFFRE_LBC_EXPIREE = /expir|outdated|time[ _-]?out|closed|ferm|obsolete|perim/i;
+const OFFRE_LBC_ATTENTE = /pending|waiting|attente|open|new|created|sent|proposed|submitted|ongoing|en[ _-]?cours|in[ _-]?progress|to[ _-]?answer|unanswered/i;
+// L'état d'UNE offre, par son statut lu : 'attente' · 'acceptee' · 'refusee' · 'expiree' · 'inconnu'.
+function etatOffreLbc(s) {
+  const t = String(s == null ? '' : s).trim();
+  if (!t) return 'attente';
+  if (OFFRE_LBC_ACCEPTEE.test(t)) return 'acceptee';
+  if (OFFRE_LBC_REFUSEE.test(t)) return 'refusee';
+  if (OFFRE_LBC_EXPIREE.test(t)) return 'expiree';
+  if (OFFRE_LBC_ATTENTE.test(t)) return 'attente';
+  return 'inconnu';
+}
+// L'offre du fil qui attend SA réponse : la DERNIÈRE offre du fil, faite par l'autre personne (`deMoi === false` — « pas
+// su » ne vaut pas « de lui »), encore en attente, avec un montant LU (centimes). Sinon null : aucun bouton.
+// (Une offre plus récente — la sienne, une contre-offre, une autre de l'acheteur — remplace la précédente.)
+function offreLbcEnAttente(offres) {
+  const l = (Array.isArray(offres) ? offres : []).filter((o) => o && /^[\w-]{1,64}$/.test(String(o.id || '')));
+  if (!l.length) return null;
+  const t = (o) => { const x = Date.parse(String(o.at || '')); return Number.isFinite(x) ? x : 0; };
+  const der = l.slice().sort((a, b) => t(a) - t(b))[l.length - 1];
+  if (der.deMoi !== false) return null;
+  if (etatOffreLbc(der.s) !== 'attente') return null;
+  if (!(Number.isInteger(der.c) && der.c >= 100 && der.c < 10000000)) return null;
+  return { id: String(der.id), c: der.c, at: String(der.at || ''), s: String(der.s || '') };
+}
+// Les offres qui ne sont plus à trancher se disent (sans bouton) : 'acceptee' · 'refusee' · 'expiree' · 'inconnu', ou null.
+function offreLbcTranchee(offres) {
+  const l = (Array.isArray(offres) ? offres : []).filter((o) => o && /^[\w-]{1,64}$/.test(String(o.id || '')));
+  if (!l.length) return null;
+  const t = (o) => { const x = Date.parse(String(o.at || '')); return Number.isFinite(x) ? x : 0; };
+  const der = l.slice().sort((a, b) => t(a) - t(b))[l.length - 1];
+  if (der.deMoi !== false) return null;
+  const e = etatOffreLbc(der.s);
+  return e === 'attente' ? null : { id: String(der.id), etat: e, c: Number.isInteger(der.c) ? der.c : null };
+}
+// </offre-lbc-regle>
+const LBC_OFFRES_FAITES = 'vrmLbcOffresFaites';
+const LBC_OFFRE_INCERTAINE_MS = 30 * 60000;
+const LBC_A_RETIRER_FRAIS_MS = 24 * 3600000;
+let LBC_OFFRE_EN_VOL = false;
+async function lbcOffresFaites() { try { const v = (await chrome.storage.local.get(LBC_OFFRES_FAITES))[LBC_OFFRES_FAITES]; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return null; } }
+async function noterLbcOffreFaite(cle, etat) {
+  const m = (await lbcOffresFaites()) || {};
+  for (const k of Object.keys(m)) if (!m[k] || Date.now() - Number(m[k].at) > 7 * 864e5) delete m[k];
+  m[cle] = { etat, at: Date.now() };
+  try { await chrome.storage.local.set({ [LBC_OFFRES_FAITES]: m }); } catch (_) {}
+}
+// L'article de l'annonce est-il vendu ailleurs ? La liste « à retirer de Leboncoin » que l'APP calcule et publie (§11) :
+// true (vendu ailleurs) · false (pas dans la liste fraîche) · null (pas su : lecture ratée, liste absente ou trop vieille).
+async function lbcVendueAilleurs(annonce) {
+  const rows = await sbGet('app_data?id=eq.lbc_a_retirer&select=at:data->>at,liste:data->liste');
+  if (!Array.isArray(rows)) return null;
+  const d = rows[0];
+  const at = d ? Date.parse(String(d.at || '')) : NaN;
+  if (!d || !Number.isFinite(at) || Date.now() - at > LBC_A_RETIRER_FRAIS_MS || !Array.isArray(d.liste)) return null;
+  return d.liste.some((r) => r && String(r.lbcId || '') === String(annonce));
+}
+const RAISON_OFFRE_LBC = {
+  'offre-absente': "cette offre n'est plus dans la conversation sur Leboncoin — rien n'est parti",
+  'offre-changee': "l'offre a changé sur Leboncoin depuis ton toucher — rien n'est parti : regarde la nouvelle",
+  'offre-tranchee': "cette offre n'attend plus de réponse sur Leboncoin (déjà acceptée, refusée ou expirée) — rien n'est parti",
+  'offre-pas-su': "Leboncoin ne montre pas le montant de cette offre — VRM ne peut pas vérifier : rien n'est parti, réponds sur Leboncoin",
+};
+// `msg` : { conv, offre, verbe: 'accepter' | 'refuser', prix (euros VUS à son toucher), confirme, confirmeC? }.
+async function repondreOffreLbc(msg) {
+  const conv = String((msg && msg.conv) || ''), offre = String((msg && msg.offre) || '');
+  const verbe = msg && msg.verbe === 'refuser' ? 'refuser' : msg && msg.verbe === 'accepter' ? 'accepter' : '';
+  const prixC = Math.round(Number(msg && msg.prix) * 100);
+  if (!ID_CONV_LBC.test(conv) || !/^[\w-]{1,64}$/.test(offre) || !verbe || !(prixC >= 100 && prixC < 10000000)) return { accepte: false, code: 'invalide', raison: 'offre inconnue — rien n’est parti' };
+  if (verbe === 'accepter' && msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'accepter vend l’article : confirme d’abord — rien n’est parti' };
+  if (LBC_OFFRE_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une réponse à une offre Leboncoin est déjà en cours — une à la fois' };
+  LBC_OFFRE_EN_VOL = true;
+  const cle = conv + ':' + offre;
+  try {
+    // Un double toucher, ou un toucher après une réponse déjà faite (ou peut-être faite) : rien n'est renvoyé.
+    const faites = await lbcOffresFaites();
+    if (faites === null) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    const f0 = faites[cle];
+    if (f0 && f0.etat === 'fait') return { accepte: false, code: 'deja', raison: 'cette offre a déjà reçu ta réponse (vue sur Leboncoin) — rien n’est reparti' };
+    if (f0 && (f0.etat === 'incertain' || f0.etat === 'envol') && Date.now() - Number(f0.at) < LBC_OFFRE_INCERTAINE_MS) return { accepte: false, code: 'incertaine', raison: "une réponse à cette offre est partie sans preuve claire : elle est PEUT-ÊTRE faite — regarde la conversation sur Leboncoin (VRM ne renvoie rien pendant 30 min)" };
+    const pause = await pauseLbcMsg();
+    if (pause) return { accepte: false, code: 'lbc-pause', raison: `Leboncoin a demandé de ralentir — rien n'est parti, réessaie après ${new Date(pause.jusqua).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` };
+    // Le fil RELU en base : le compte, l'annonce, les offres (scalaires et la petite liste des offres, jamais les messages).
+    const rows = await sbGet(`app_data?id=eq.lbc_fil_${encodeURIComponent(conv)}&select=compte:data->>compte,annonce:data->>annonce,offres:data->offres`);
+    if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
+    if (!rows.length) return { accepte: false, code: 'inconnue', raison: "l'extension n'a pas encore lu cette conversation — ouvre-la une fois sur leboncoin.fr, rien n'est parti" };
+    const r0 = rows[0] || {};
+    const compte = idCompteLbc(r0.compte || '');
+    if (!/^[0-9a-z_-]{1,64}$/i.test(compte)) return { accepte: false, code: 'compte', raison: "je ne sais pas sur quel compte Leboncoin est cette conversation — rien n'est parti" };
+    const offres = Array.isArray(r0.offres) ? r0.offres : [];
+    const att = offreLbcEnAttente(offres);
+    if (!offres.some((o) => o && String(o.id) === offre)) return { accepte: false, code: 'offre-absente', raison: RAISON_OFFRE_LBC['offre-absente'] };
+    if (!att || att.id !== offre) return { accepte: false, code: 'offre-tranchee', raison: RAISON_OFFRE_LBC['offre-tranchee'] };
+    if (att.c !== prixC) return { accepte: false, code: 'offre-changee', raison: RAISON_OFFRE_LBC['offre-changee'] };
+    const annonce = /^\d{6,12}$/.test(String(r0.annonce || '')) ? String(r0.annonce) : '';
+    let billet = null;
+    if (verbe === 'accepter') {
+      // La garde anti double-vente : l'article ne doit pas être vendu ailleurs (pas su ⇒ non).
+      if (!annonce) return { accepte: false, code: 'annonce-inconnue', raison: "VRM ne sait pas quelle annonce Leboncoin est dans cette conversation — rien n'est parti : accepte sur Leboncoin si tu es sûr" };
+      const va = await lbcVendueAilleurs(annonce);
+      if (va === true) return { accepte: false, code: 'vendue-ailleurs', raison: "cet article est déjà vendu sur un autre site — rien n'est parti : n'accepte pas l'offre" };
+      if (va === null) return { accepte: false, code: 'garde-pas-su', raison: "VRM ne sait pas si cet article est vendu ailleurs (liste pas relue depuis 24 h) — ouvre VRM pour qu'il la recalcule, rien n'est parti" };
+      // La garde du prix, à la main : sous SON plancher (ou une chute suspecte) ⇒ SA confirmation du chiffre exact.
+      let actuelC = null;
+      try { const li = await sbGet(`app_data?id=eq.lbc_listings&select=p:data->items->"${annonce}"->price`); const p = li && li[0] ? Number(Array.isArray(li[0].p) ? li[0].p[0] : li[0].p) : NaN; actuelC = Number.isFinite(p) && p > 0 ? Math.round(p * 100) : null; } catch (_) { actuelC = null; }
+      const gp = await gardePrixEcriture({ sorte: 'offre', site: 'leboncoin', id: annonce, prixC, actuelC, mode: 'main', confirmeC: msg.confirmeC != null ? Number(msg.confirmeC) : null });
+      if (!gp.ok) return { accepte: false, code: gp.code, garde: gp.garde ? { prixC: gp.garde.prixC, plancherC: gp.garde.plancherC || null, chutePct: gp.garde.chutePct != null ? gp.garde.chutePct : null, raisons: (gp.garde.raisons || []).slice() } : null, raison: gp.raison };
+      billet = gp.ticket;
+    }
+    // L'onglet CONNECTÉ sur le compte de la conversation (identité privée) — jamais un autre.
+    const o = await ongletLbcDuCompte(compte);
+    if (!o.ok && o.code) return { accepte: false, code: o.code, raison: o.raison };
+    if (!o.ok && o.autres && o.autres.length) return { accepte: false, code: 'autre-compte', raison: "Leboncoin est connecté sur un autre compte que celui de cette conversation dans ce Chrome — connecte-toi sur le bon compte (rien n'est parti)" };
+    if (!o.ok) return { accepte: false, code: 'lbc-absent', raison: "ouvre leboncoin.fr dans ce Chrome, connecté sur le compte de cette conversation — VRM répond par la page (rien n'est parti)" };
+    { const rb = await secuRobotDit('leboncoin', compte); if (rb) return { accepte: false, code: rb.code, raison: rb.error }; }
+    const secu = await secuGeste('leboncoin', compte, 'autre', 'clic');
+    if (secu) return { accepte: false, code: secu.code, raison: secu.error };
+    const quoi = 'offre-' + verbe;
+    const ui = await uiLbc(quoi);
+    if (ui === undefined) return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" };
+    if (!ui || !Array.isArray(ui.etapes) || !ui.etapes.length) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc(quoi) };
+    const url = adresseUiLbc(ui, { conv });
+    if (!url || !url.includes(conv)) return { accepte: false, code: 'pas-appris', raison: raisonPasApprisLbc(quoi) };
+    const cpt = await compterAction('lbc:' + compte, ACTIONS_MAX_HEURE);
+    if (!cpt.ok && cpt.code === 'stockage') return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };
+    if (!cpt.ok) return { accepte: false, code: 'plafond', raison: `déjà ${ACTIONS_MAX_HEURE} actions sur ce compte Leboncoin cette heure-ci — réessaie dans ${Math.max(1, Math.ceil((cpt.resteMs || 0) / 60000))} min` };
+    const depuis = Number(cpt.at) || (Date.now() - 5);
+    await noterLbcOffreFaite(cle, 'envol');   // AVANT le geste : un worker tué en vol laisse l'offre « peut-être faite »
+    const g = await gesteLbcInterface('offre', compte, url, { conv, offre, verbe, c: prixC, garde: billet }, 60000);
+    if (g.rien) {
+      await rendreActions('lbc:' + compte, depuis, 1); await noterLbcOffreFaite(cle, 'rien');
+      return g.code === 'autre-compte' ? { accepte: false, code: 'autre-compte', raison: "l'onglet Leboncoin n'est pas sur le compte de cette conversation — connecte-toi sur le bon compte (rien n'est parti)" } : { accepte: false, code: g.code, raison: g.raison };
+    }
+    const is = issueUiLbc(g.rep, quoi);
+    if (is.defi) { await poserPauseLbcMsg(403); await secuObserver('leboncoin', compte, { status: 403, defi: true }); }
+    if (is.etat === 'rien') {
+      await rendreActions('lbc:' + compte, depuis, 1); await noterLbcOffreFaite(cle, 'rien');
+      return { accepte: false, code: is.code === 'compte-pas-su' ? 'autre-compte' : is.code, raison: RAISON_OFFRE_LBC[is.code] || is.raison };
+    }
+    const statut = is.statut || 0;
+    if (statut === 429 || statut === 403) { await poserPauseLbcMsg(statut); await noterLbcOffreFaite(cle, 'rien'); return { accepte: false, code: 'lbc-pause', statut, raison: `Leboncoin a refusé (${statut}) — VRM se met en pause 30 min sur Leboncoin, rien n'est fait` }; }
+    if (statut >= 400) { await noterLbcOffreFaite(cle, 'rien'); return { accepte: false, code: 'lbc-refus', statut, raison: `Leboncoin a répondu ${statut} — l'offre n'est pas ${verbe === 'accepter' ? 'acceptée' : 'refusée'}` }; }
+    // « Fait » SEULEMENT : la page a envoyé (2xx) la réponse à CETTE offre ET l'écran la montre (`vu`).
+    if (is.etat === 'vu' && statut >= 200 && statut < 300 && g.rep && g.rep.vu === true) {
+      await noterLbcOffreFaite(cle, 'fait');
+      try { await rangerLbcFil({ conv, messages: [], offres: [{ id: offre, s: verbe === 'accepter' ? 'accepted' : 'declined' }] }, compte, true); } catch (_) {}
+      noterDiag('lbc_offre_' + verbe + '_fait');
+      logActivity(`✅ Offre Leboncoin de ${(prixC / 100).toFixed(2)} € ${verbe === 'accepter' ? 'acceptée' : 'refusée'} (ton toucher) — vue dans la conversation`);
+      return { accepte: true, etape: 'fait', statut, vu: true };
+    }
+    await noterLbcOffreFaite(cle, 'incertain');
+    noterDiag('lbc_offre_' + verbe + '_incertain');
+    return { accepte: true, pasVu: true, etape: 'incertain', raison: `Pas sûr : VRM a touché « ${verbe === 'accepter' ? 'Accepter' : 'Refuser'} » sur Leboncoin mais ne l'a pas vu ${verbe === 'accepter' ? 'acceptée' : 'refusée'} à l'écran — regarde la conversation (rien ne sera renvoyé)` };
+  } finally { LBC_OFFRE_EN_VOL = false; }
+}
+// Le PANNEAU (sur leboncoin.fr) : les offres qui attendent la réponse du compte de l'onglet (lecture : les fils en base),
+// avec le prix de l'annonce et SON prix mini quand ils sont sus ; puis SON toucher (`lbcOffreCarte`).
+async function offresLbcPanneau(msg, sender) {
+  let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
+  if (!/(^|\.)leboncoin\.fr$/i.test(dom)) return { ok: false, code: 'site', raison: 'ouvre leboncoin.fr' };
+  const compte = await compteOngletLbc(sender.tab.id);
+  if (!compte) return { ok: false, code: 'compte', raison: "connecte-toi sur Leboncoin dans cet onglet : VRM ne sait pas sur quel compte tu es" };
+  const rows = await sbGetTout('app_data?id=like.lbc_fil_*&select=conv:meta->>conv,compte:meta->>compte,annonce:data->>annonce,offres:data->offres');
+  if (!Array.isArray(rows)) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu" };
+  const faites = (await lbcOffresFaites()) || {};
+  const liste = [];
+  for (const r of rows) {
+    if (!r || idCompteLbc(r.compte || '') !== compte || !ID_CONV_LBC.test(String(r.conv || ''))) continue;
+    const a = offreLbcEnAttente(r.offres);
+    if (!a) continue;
+    const f = faites[r.conv + ':' + a.id];
+    if (f && f.etat === 'fait') continue;
+    liste.push({ conv: String(r.conv), offre: a.id, prix: a.c / 100, at: a.at, annonce: /^\d{6,12}$/.test(String(r.annonce || '')) ? String(r.annonce) : '', incertaine: !!(f && (f.etat === 'incertain' || f.etat === 'envol') && Date.now() - Number(f.at) < LBC_OFFRE_INCERTAINE_MS) });
+  }
+  liste.sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  const ids = [...new Set(liste.map((x) => x.annonce).filter(Boolean))].slice(0, 20);
+  if (ids.length) {
+    let li = null; try { li = await sbGet(`app_data?id=eq.lbc_listings&select=${ids.map((id, i) => `p${i}:data->items->"${id}"->price,t${i}:data->items->"${id}"->>subject`).join(',')}`); } catch (_) { li = null; }
+    const r0 = li && li[0] ? li[0] : {};
+    for (const x of liste) { const i = ids.indexOf(x.annonce); if (i < 0) continue; const p = Number(Array.isArray(r0['p' + i]) ? r0['p' + i][0] : r0['p' + i]); if (Number.isFinite(p) && p > 0) x.affiche = p; if (typeof r0['t' + i] === 'string') x.titre = r0['t' + i].slice(0, 80); }
+    for (const x of liste) { if (!x.annonce) continue; const pl = await plancherPourGarde('leboncoin', x.annonce, '').catch(() => undefined); if (pl && pl.de === 'mini' && Number.isInteger(pl.c)) x.mini = pl.c / 100; }
+  }
+  return { ok: true, compte, liste: liste.slice(0, 20), appris: { accepter: !!(await uiLbc('offre-accepter')), refuser: !!(await uiLbc('offre-refuser')) } };
+}
+// SON toucher dans le panneau (sur leboncoin.fr, l'onglet du compte de la conversation) : la même chaîne que l'app.
+async function lbcOffreCarte(msg, sender) {
+  let dom = ''; try { dom = new URL(sender && sender.tab && sender.tab.url).hostname; } catch (_) {}
+  if (!/(^|\.)leboncoin\.fr$/i.test(dom)) return { accepte: false, code: 'site', raison: 'ouvre leboncoin.fr' };
+  if (msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'Rien n’est parti : confirme d’abord.' };
+  const compte = await compteOngletLbc(sender.tab.id);
+  const rows = await sbGet(`app_data?id=eq.lbc_fil_${encodeURIComponent(String(msg.conv || ''))}&select=compte:data->>compte`);
+  if (!Array.isArray(rows)) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti" };
+  if (!compte || !rows[0] || idCompteLbc(rows[0].compte || '') !== compte) return { accepte: false, code: 'autre-compte', raison: "cette conversation n'est pas sur le compte Leboncoin de cet onglet — rien n'est parti" };
+  return await repondreOffreLbc({ conv: msg.conv, offre: msg.offre, verbe: msg.verbe, prix: msg.prix, confirme: true, confirmeC: msg.gardeConfirmeC != null ? Number(msg.gardeConfirmeC) : null });
+}
+
+// ══════════════════════════════════════════════════════════════════════════
 // LEBONCOIN : LES INTÉRESSÉS D'UNE ANNONCE, ET LEUR ÉCRIRE (20 nov., 5.410, lot lbc-vc-interesses)
 // ══════════════════════════════════════════════════════════════════════════
 // Julien (20 nov.) : « regarde tout ce que tu peux faire, parce qu'on reçoit quand une personne est intéressée sur
@@ -44002,7 +44234,7 @@ async function noterPauseLbc(id, statut) {
 // avec lui). Les garde-fous d'avant restent tous : son clic / sa confirmation, compte de l'onglet, une action
 // à la fois, plafonds (50/h par compte, réserve 5), sécurité du compte, pause 30 min sur 403/429.
 const LBC_UI = 'vrmLbcUi';
-const LBC_UI_QUOI = ['pause', 'supprime', 'prix', 'message', 'reprise'];   // 5.426 : + « reprise » (réactiver une annonce mise en pause)
+const LBC_UI_QUOI = ['pause', 'supprime', 'prix', 'message', 'reprise', 'offre-accepter', 'offre-refuser'];   // 5.466 (`lbcaccepteroffre`) : + répondre à une offre   // 5.426 : + « reprise » (réactiver une annonce mise en pause)
 const LBC_UI_PRET_MS = 15000;
 const GESTE_MAIN_LBC = {
   pause: 'mets UNE annonce en pause toi-même sur leboncoin.fr (« Mes annonces »), dans ce Chrome',
@@ -44010,10 +44242,12 @@ const GESTE_MAIN_LBC = {
   reprise: 'réactive UNE annonce en pause toi-même sur leboncoin.fr (« Mes annonces »), dans ce Chrome',
   prix: 'change UN prix toi-même sur leboncoin.fr, dans ce Chrome',
   message: 'envoie UNE réponse toi-même dans une conversation sur leboncoin.fr, dans ce Chrome',
+  'offre-accepter': 'accepte UNE offre toi-même dans une conversation sur leboncoin.fr, dans ce Chrome',
+  'offre-refuser': 'refuse UNE offre toi-même dans une conversation sur leboncoin.fr, dans ce Chrome',
 };
 const raisonPasApprisLbc = (quoi) => `l'extension n'a encore jamais vu les boutons de Leboncoin pour ce geste — ${GESTE_MAIN_LBC[quoi] || 'fais-le une fois à la main sur leboncoin.fr'} : elle les apprend, et VRM pourra ensuite le refaire par la page (rien n'est parti)`;
 // Ce qui veut dire, À COUP SÛR, que rien n'est parti (aucun clic final, aucun envoi vu).
-const RIEN_PARTI_UI_LBC = /^(invalide|en-cours|canal|page-muette|compte-pas-su|autre-compte|stockage|pas-appris|deja|annonce-absente|annonce-ambigue|rangee-perdue|etape-introuvable|etape-ambigue|pas-ouverte|champ-introuvable|champ-ambigu|prix-page-different|champ-pas-vide|saisie-differente|autre-conversation|conversation-pas-chargee|verification|sans-etape|interrompu-avant)$/;
+const RIEN_PARTI_UI_LBC = /^(invalide|en-cours|canal|page-muette|compte-pas-su|autre-compte|stockage|pas-appris|deja|annonce-absente|annonce-ambigue|rangee-perdue|etape-introuvable|etape-ambigue|pas-ouverte|champ-introuvable|champ-ambigu|prix-page-different|champ-pas-vide|saisie-differente|autre-conversation|conversation-pas-chargee|verification|sans-etape|interrompu-avant|offre-absente|offre-changee|offre-tranchee|offre-pas-su|bouton-absent)$/;   // 5.466 : + la garde d'une offre dans la page
 function raisonUiLbc(rep, quoi) {
   const e = String((rep && rep.erreur) || '');
   const el = String((rep && rep.element) || '').replace(/[^\p{L}\p{N} '’.,:!?«»-]/gu, '').slice(0, 40);
@@ -44030,7 +44264,8 @@ function raisonUiLbc(rep, quoi) {
     case 'champ-introuvable': case 'champ-ambigu': return `${el || 'le champ'} n'est pas trouvé (ou pas un seul) sur la page Leboncoin — rien n'est parti ; refais ce geste une fois à la main pour que VRM le réapprenne`;
     case 'champ-pas-vide': return "un brouillon est déjà dans le champ sur Leboncoin — VRM n'y touche pas, rien n'est parti";
     case 'saisie-differente': return "ce qui est tapé dans la page ne correspond pas — VRM n'a rien envoyé";
-    case 'pas-ouverte': case 'autre-conversation': case 'conversation-pas-chargee': return quoi === 'message' ? "la conversation ne s'est pas ouverte sur Leboncoin — rien n'est parti ; ouvre-la une fois sur leboncoin.fr, puis réessaie" : "la fiche de l'annonce ne s'est pas ouverte sur Leboncoin — rien n'est parti";
+    case 'bouton-absent': return "le bouton de Leboncoin pour répondre à cette offre n'est pas sur la page (offre déjà tranchée, ou la page a changé) — rien n'est parti";
+    case 'pas-ouverte': case 'autre-conversation': case 'conversation-pas-chargee': return quoi === 'message' || /^offre-/.test(String(quoi)) ? "la conversation ne s'est pas ouverte sur Leboncoin — rien n'est parti ; ouvre-la une fois sur leboncoin.fr, puis réessaie" : "la fiche de l'annonce ne s'est pas ouverte sur Leboncoin — rien n'est parti";
     case 'deja': return "Leboncoin vient déjà de le faire — rien n'est reparti";
     case 'en-cours': return 'une autre action est en cours dans l’onglet Leboncoin — une à la fois';
     default: return `rien n'est parti (${e.replace(/[^\w-]/g, '').slice(0, 30) || 'arrêt'})`;
@@ -44065,7 +44300,7 @@ async function noterUiLbc(msg) {
 }
 // Le geste, dans un ONGLET DE TRAVAIL ouvert à l'adresse apprise. `{ rien: true, … }` = rien n'est parti (certain) ;
 // `{ rep }` = la réponse de lbc-ecrire.js (null : muet — on ne SAIT PAS).
-const SORTE_LBC_FILE = { pause: 'pause', supprime: 'retrait', prix: 'prix', repondre: 'message' };
+const SORTE_LBC_FILE = { pause: 'pause', supprime: 'retrait', prix: 'prix', repondre: 'message', offre: 'offre' };
 async function gesteLbcInterface(quoi, compte, url, ordre, budgetMs) {
   // 5.433 (`filevisible`) : le geste entre dans la file (une étape de l'action en cours de CE compte, ou une action à lui).
   const uidF = 'lbc:' + String(compte || '').replace(/[^\w-]/g, '').slice(0, 30);
@@ -44073,6 +44308,8 @@ async function gesteLbcInterface(quoi, compte, url, ordre, budgetMs) {
   // 5.432 (`gardeprix`) : un PRIX ne s'écrit qu'avec le billet de la garde (même site, même prix) — sinon aucun onglet.
   ordre = Object.assign({}, ordre); const billet = ordre.garde; delete ordre.garde;
   if (quoi === 'prix' && !ticketGardeValide(billet, 'leboncoin', Math.round(Number(ordre.prix) * 100))) { noterDiag('garde_prix_absente_lbc'); return { rien: true, code: 'garde', raison: RAISON_GARDE_ABSENTE }; }
+  // 5.466 (`lbcaccepteroffre`) : ACCEPTER une offre engage un prix ⇒ le billet de la garde (même site, même montant), sinon aucun onglet.
+  if (quoi === 'offre' && ordre.verbe !== 'refuser' && !ticketGardeValide(billet, 'leboncoin', Number(ordre.c))) { noterDiag('garde_prix_absente_lbc_offre'); return { rien: true, code: 'garde', raison: RAISON_GARDE_ABSENTE }; }
   let t = null;
   try { t = await chrome.tabs.create({ url, active: false }); } catch (_) { t = null; }
   if (!t || t.id == null) return { rien: true, code: 'onglet', raison: "VRM n'a pas pu ouvrir l'onglet Leboncoin de travail — rien n'est parti" };
