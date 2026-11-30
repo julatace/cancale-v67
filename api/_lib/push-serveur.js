@@ -139,11 +139,43 @@ export async function serveurDejaSonne(conv, maintenant = Date.now()) {
   const at = Number(v.msgAt) || Number(v.at) || 0;
   return at > 0 && maintenant - at < SRV_EMAIL_FENETRE_MS && at <= maintenant + 60000;
 }
+// (30 nov., revue 5.468.0) LE MÊME MESSAGE PAR DEUX VOIES. Mesuré dans le code : un AUTRE Chrome (son ordinateur
+// portable, sans le mode allumé) capte le même message du même compte par la voie « capte » (clé `msg-capte-vinted-…`),
+// la veille le sonne sous `msg-srv-vinted-…` : deux clés, DEUX notifications pour un seul message. Le registre de la
+// conversation garde donc aussi l'instant du dernier message sonné par « capte » (`capteMsgAt`) ; chaque voie se tait
+// quand l'autre a déjà sonné un message au moins aussi récent de CETTE conversation. Pas su ⇒ elle sonne (rien avalé).
+// `capteMsgAt` ne compte jamais pour l'e-mail (`serveurDejaSonne` ne lit que ce que la veille a sonné).
+export async function vuDeConversation(conv) {
+  if (!RE_N.test(str(conv))) return undefined;
+  const rows = await lire(`app_data?id=eq.push_serveur_vu&select=v:data->c->k${str(conv)}`);
+  if (rows === null) return null;
+  const v = rows[0] && rows[0].v;
+  return v && typeof v === 'object' ? v : undefined;
+}
+// `voie` : celle qui veut sonner ('serveur' ou 'capte') ; `msgAt` : l'instant (ms) du message qu'elle annonce.
+export function dejaSonneAilleurs(v, voie, msgAt) {
+  if (!v || typeof v !== 'object') return false;
+  const autre = voie === 'capte' ? Number(v.msgAt) || 0 : Number(v.capteMsgAt) || 0;
+  const at = Number(msgAt) || 0;
+  return autre > 0 && at > 0 && autre >= at - 1000;
+}
+export async function noterCapteSonne(liste) {
+  const l = (Array.isArray(liste) ? liste : []).filter((x) => x && RE_N.test(str(x.conv)) && Number(x.at) > 0);
+  if (!l.length) return true;
+  const r = await modifierCas('push_serveur_vu', (d) => {
+    const c = Object.assign({}, d && d.c && typeof d.c === 'object' ? d.c : {});
+    for (const x of l) { const k = 'k' + str(x.conv); const v = Object.assign({}, c[k] || {}); v.capteMsgAt = Math.max(Number(v.capteMsgAt) || 0, Number(x.at)); if (!v.capteAt) v.capteAt = Date.now(); c[k] = v; }
+    const ks = Object.keys(c).sort((a, b) => (Number(c[b].at || c[b].capteAt) || 0) - (Number(c[a].at || c[a].capteAt) || 0));
+    for (const k of ks.slice(300)) delete c[k];
+    return { ...(d || {}), c };
+  });
+  return r === true;
+}
 async function noterSonne(liste, maintenant) {
   if (!liste.length) return true;
   const r = await modifierCas('push_serveur_vu', (d) => {
     const c = Object.assign({}, d && d.c && typeof d.c === 'object' ? d.c : {});
-    for (const x of liste) c['k' + x.conv] = { at: maintenant, msgAt: Number(x.at) || maintenant, compte: x.c };
+    for (const x of liste) c['k' + x.conv] = Object.assign({}, c['k' + x.conv] || {}, { at: maintenant, msgAt: Number(x.at) || maintenant, compte: x.c });
     const ks = Object.keys(c).sort((a, b) => (Number(c[b].at) || 0) - (Number(c[a].at) || 0));
     for (const k of ks.slice(300)) delete c[k];
     return { ...(d || {}), c };
@@ -171,6 +203,8 @@ export async function notifierServeur(body, maintenant = Date.now()) {
     const r = await relireServeur(e, comptes, memo);
     if (r === null) return { status: 503, raison: 'pas-su' };
     if (r.rien) { rien++; continue; }
+    // (30 nov.) Déjà sonné par la voie « capte » (un autre Chrome du même compte) : un message, une notification.
+    if (e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }
     prouves.push({ e, d: r.d || {} });
   }
   if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };

@@ -33,8 +33,12 @@ const MUTATIONS = {
   compte: ["if (!compte) return { rien: 'compte' };", "if (!compte) return { d: {} };"],
   email: ['return at > 0 && maintenant - at < SRV_EMAIL_FENETRE_MS && at <= maintenant + 60000;', 'return false;'],
   emailroute: ['if (!dejaServeur) try { await pushOnce({', 'try { await pushOnce({'],
-  lecture: ["if (r === null) return { status: 503, raison: 'pas-su' };\n    if (r.rien) { rien++; continue; }\n    prouves.push({ e, d: r.d || {} });\n  }\n  if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };\n  let neufs", "if (r === null) continue;\n    if (r.rien) { rien++; continue; }\n    prouves.push({ e, d: r.d || {} });\n  }\n  if (!prouves.length) return { status: 200, envoye: false, coupe, rien, n: 0 };\n  let neufs"],
-  tour: ["if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };", ''],
+  lecture: ["    const r = await relireServeur(e, comptes, memo);\n    if (r === null) return { status: 503, raison: 'pas-su' };", "    const r = await relireServeur(e, comptes, memo);\n    if (r === null) continue;"],
+  tour: ["if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", ''],
+  memeprofil: ["if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", "if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };"],
+  voieserveur: ["    if (e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }", ''],
+  voiecapte: ["    if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }", ''],
+  notecapte: ["  await noterCapteSonne(neufs.filter(", "  if (0) await noterCapteSonne(neufs.filter("],
   texte: ["return { d: { ...base, texte, at:", "return { d: { ...base, texte: '', at:"],
   plusieurs: ['const plusieurs = comptes.length > 1;', 'const plusieurs = false;'],
 };
@@ -50,7 +54,7 @@ if (args.includes('--prouve')) {
       fs.copyFileSync(path.join(R, 'package.json'), path.join(dos, 'package.json'));
       const [a, b] = MUTATIONS[m] || ['', ''];
       let fait = !MUTATIONS[m];
-      for (const f of ['api/_lib/push-serveur.js', 'api/email-inbound.js', 'src/ordinateurServeur.js']) {
+      for (const f of ['api/_lib/push-serveur.js', 'api/_lib/push-capte.js', 'api/email-inbound.js', 'src/ordinateurServeur.js']) {
         const p = path.join(dos, f); const s = fs.readFileSync(p, 'utf8');
         if (a && s.includes(a)) { fs.writeFileSync(p, s.split(a).join(b)); fait = true; }
       }
@@ -210,7 +214,9 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   const gagnant = t1.corps.ok ? P1 : P2, perdant = t1.corps.ok ? P2 : P1, cg = t1.corps.ok ? '111' : '112', cp = t1.corps.ok ? '112' : '111';
   dit(refuse && refuse.corps.par === gagnant && refuse.corps.compte === cg && refuse.corps.jusqua > Date.now(), 'R8b le refusé sait qui a le tour et jusqu’à quand', JSON.stringify(refuse && refuse.corps));
   r = await appeler({ action: 'tour', quoi: 'prendre', appareil: gagnant, compte: cp });
-  dit(r.code === 200 && r.corps.ok === false, 'R8c le même profil pour un AUTRE compte ⇒ refusé tant qu’il est tenu', JSON.stringify(r.corps));
+  // (30 nov., revue 5.468.0) Le MÊME profil (une file d'écriture, jamais deux gestes à la fois) passe d'un compte à l'autre
+  // (Vinted puis Vestiaire) sans se bloquer lui-même ; un AUTRE profil reste refusé (R8a, R8d).
+  dit(r.code === 200 && r.corps.ok === true, 'R8c le même profil pour un autre compte (autre site) ⇒ accordé (il ne se bloque pas lui-même)', JSON.stringify(r.corps));
   r = await appeler({ action: 'tour', quoi: 'rendre', appareil: perdant, compte: cp });
   r = await appeler({ action: 'tour', quoi: 'prendre', appareil: perdant, compte: cp });
   dit(r.corps.ok === false, 'R8d « rendre » par un autre profil ne libère rien', JSON.stringify(r.corps));
@@ -228,6 +234,28 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   prepare({ unSeul: true });
   await appeler({ action: 'serveur', evenements: [msg()] });
   dit(pushes.length === 1 && !/compte shop_a/.test(pushes[0].body || '') && /· Adidas Samba$/.test(pushes[0].body || ''), 'R9 « compte X » seulement s’il en a plusieurs', pushes[0] && pushes[0].body);
+
+  console.log('\nR10. (30 nov., revue 5.468.0) Un message, UNE notification — même quand un autre Chrome le capte aussi');
+  // « capte » des messages est ÉTEINT par défaut (notif-textes.js) : le doublon n'existe que s'il l'a allumé — allumé ici.
+  const prepareInbox = () => { set('push_prefs', { capte: { messages: true } }); set('harvest_111_inbox', { type: 'inbox', payload: { conversations: [{ id: 7001, unread: true, opposite_user: { id: 4444, login: 'leo_x' } }] } }); };
+  const isoMsg = (decalMs = 0) => new Date(Math.floor((NOW - 60000) / 1000) * 1000 + decalMs).toISOString();
+  const capte = (decalMs = 0) => appeler({ action: 'capte', evenements: [{ s: 'message', p: 'vinted', c: '111', id: '7001@' + isoMsg(decalMs) }] });
+  prepare(); prepareInbox();
+  await appeler({ action: 'serveur', evenements: [msg()] });
+  r = await capte();
+  dit(pushes.length === 1 && r.code === 200, 'R10a la veille a sonné le message ⇒ l’autre Chrome (« capte ») du même compte se tait', JSON.stringify([pushes.length, r.code, r.corps]));
+  r = await capte(5 * 60000);
+  dit(pushes.length === 2, 'R10b un message PLUS RÉCENT de la même conversation, capté ailleurs ⇒ il sonne', JSON.stringify([pushes.length, r.corps]));
+  prepare(); prepareInbox();
+  r = await capte();
+  const n1 = pushes.length;
+  await appeler({ action: 'serveur', evenements: [msg()] });
+  dit(n1 === 1 && pushes.length === 1, 'R10c « capte » a sonné d’abord ⇒ la veille se tait pour ce message', JSON.stringify([n1, pushes.length, r.corps]));
+  { const v = ((get('push_serveur_vu') || {}).c || {}).k7001 || {};
+    dit(v.capteMsgAt > 0 && v.msgAt === undefined && v.at === undefined, 'R10d ce que « capte » note ne fait jamais taire l’e-mail (seul ce que la veille a sonné compte)', JSON.stringify(v)); }
+  prepare(); prepareInbox(); panne.add('push_serveur_vu');
+  r = await capte();
+  dit(pushes.length === 1, 'R10e registre illisible (pas su) ⇒ il sonne (rien n’est avalé)', JSON.stringify([pushes.length, r.code, r.corps]));
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
