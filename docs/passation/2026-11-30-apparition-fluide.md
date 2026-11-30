@@ -82,9 +82,36 @@ prévu pour la CI qui l'a).
   toujours sa seconde ligne. La date de la copie est posée AVANT la 1re image (sans fondu). « Ouverture… » seulement après
   un geste (3 s). Le petit titre de la barre est relu avant la peinture quand `.vrm-main[data-ecran]` change.
 
-## 3. Mesures (même banc, même machine, passes l'une après l'autre)
+## 2 bis. Décision de Julien (30 nov., « ok fais tout ») : les alertes d'Aujourd'hui en UNE ligne
 
-(voir la section 3 bis, remplie à la fin du lot)
+Les cartes d'alerte de tête (annonces disparues, forme de Vinted, extension ancienne, vérification demandée, gestes automatiques
+arrêtés, ordinateur éteint, site pas lu depuis N jours) sont REGROUPÉES : une ligne fixe en tête d'Aujourd'hui, toujours à la
+même place et de la même hauteur, « N choses à régler › » (rien : « Tout va bien »), qui ouvre la feuille « À régler » avec
+chaque alerte, son texte et son geste INCHANGÉS (src/aujourdhui/AlertesGroupees.jsx). Chaque composant est rendu dans un
+conteneur commun hors de l'écran (portail) et compte quand il dessine quelque chose (« Ordinateur allumé » est une information
+seule, `data-info-seule` : il est dans la feuille, il ne compte pas). Un geste d'une alerte referme la feuille après lui ;
+« Pourquoi ? » la laisse ouverte. Textes `alertesG.*` en 5 langues. Les bancs qui jugeaient ces cartes sur Aujourd'hui les
+ouvrent d'abord (scripts/bancs/_alertes-journee.cjs) : alerte-moderation, moderation-carte, connexions-extension, a-distance,
+discretion, tout-va-bien, revue-ux, aujourdhui-moins-texte, aujourdhui-portes-27nov (CI, 44 verts), tout-va-bien-sondes (CI ;
+ses 12 rouges « Pourquoi ? / favoris » sont les mêmes sur origin/main). La ligne « Connexions » n'a donc plus besoin d'une place
+réservée (le module `placeTenue` du début du lot est retiré).
+
+## 3. Mesures (même banc, même machine, passes l'une après l'autre, `origin/main` 92125c7b0 construit par `git archive`)
+
+| | avant (origin/main) | après |
+|---|---|---|
+| apparitions, 23 ouvertures (froid, chaud, onglets, fiches) | 52 | 33 |
+| flashs (fond qui saute) | 2 (Aujourd'hui : la ligne « Extension ancienne » insérée ; Argent) | 0 |
+| au chaud, somme des 6 ouvertures (seuil 18) | 24 | 10 |
+| retours sur un onglet déjà vu, somme (seuil 3) | 6 (Annonces : 3, photos rejouées) | 3 |
+| Aujourd'hui au chaud | 5 apparitions + 1 flash | 0 |
+| mutation (mémoire des photos coupée + entrées calmes coupées) | | rouge : retours 7, retour Aujourd'hui 3 |
+
+`ecran-immobile` (SEUIL_BOUGES=9, SEUIL_CLS=0,01) : 3 bouges sur 8 écrans (main : 9 sur 4 écrans), CLS max 0,005 ; ses
+« squelettes revenus » (I3) sur journee, paires, colis, stock sont les mêmes sur origin/main (rouges avant ce lot).
+Planches (390 px, sombre, données inventées) : `/tmp/claude-0/…/scratchpad/apparition/avant-*.png` et `apres-*.png`.
+Les ouvertures à froid varient d'une passe à l'autre (la première peinture de l'avant arrive plus tard, sa fenêtre de 10 s en
+compte moins) : le juge porte sur les sommes au chaud et aux retours, pas sur une ouverture seule.
 
 ## 4. Reste (lots suivants)
 
