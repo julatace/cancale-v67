@@ -234,6 +234,9 @@ export function photoEnDonnee(img) {
 function copierElague(src, coupe, marquer = null) {
   const dst = src.cloneNode(false);
   if (src.localName === 'img') { const d = /^blob:/i.test(src.getAttribute('src') || '') || src.complete ? photoEnDonnee(src) : null; if (d) { dst.setAttribute('src', d); dst.removeAttribute('srcset'); } }
+  // (30 nov., bugs-iphone) Une case cochée l'est par sa PROPRIÉTÉ (React ne pose pas l'attribut) : la copie la montrait
+  // décochée, puis l'écran vrai la cochait en prenant la place — 14 cases qui changeaient d'un coup (banc ecran-immobile).
+  if (src.localName === 'input' && (src.type === 'checkbox' || src.type === 'radio')) { if (src.checked) dst.setAttribute('checked', ''); else dst.removeAttribute('checked'); }
   if (marquer) marquer(src, dst);
   for (const c of src.childNodes) {
     if (c.nodeType === 3) { dst.appendChild(c.cloneNode(false)); continue; }

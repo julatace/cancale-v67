@@ -31654,6 +31654,17 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
 // s'annoncent depuis les composants qui les lisent (useEssentiel) — une donnée qu'aucun composant
 // monté n'annonce n'est pas attendue. Un écran absent d'ici s'ouvre tout de suite.
 // (21 nov., fluidité) `?tab=<onglet principal>` et rien d'autre : l'onglet où la coque s'ouvre d'emblée (sinon null).
+// (30 nov., bugs-iphone) Un ANCIEN lien de Colis (`?tab=colis`, celui des notifications de bordereaux, `cat_bord`,
+// `retraits`…) : l'écran où il mène (src/colisPlace.js), dès le premier rendu. Avant, la coque montait d'abord Ma journée
+// (son instantané, une autre mise en page) puis passait à Ventes ~250 ms plus tard : deux écrans l'un après l'autre (banc
+// ecran-immobile, « colis »). Le reste du lien (site, onglet, notification) est lu ensuite comme avant.
+function ongletColisLien(search) {
+  try {
+    const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t) return null;
+    const pl = placeDesColis({ tab: t, sub: p.get('sub'), onglet: p.get('onglet') || p.get('section') });
+    return pl || null;
+  } catch (_) { return null; }
+}
 function ongletLienSimple(search) {
   try { const p = new URLSearchParams(search || ''); const t = p.get('tab'); if (!t || [...p.keys()].length !== 1) return null; return ECRANS_COPIE.includes(t) ? t : null; } catch (_) { return null; }
 }
@@ -31977,7 +31988,7 @@ function AppCoeur() {
   // (`?tab=ventes`, seul paramètre : l'ouverture de l'app installée, la reprise, le banc) ouvre la coque DIRECTEMENT sur
   // lui : avant, elle partait sur Aujourd'hui, le montait, puis le remplaçait par l'onglet du lien (mesuré à 1512 px :
   // Ma journée vue ~1 s avant Annonces). Un lien qui porte autre chose (section, cible, notif…) passe par `goto`, comme avant.
-  const [tab,setTabBrut]=useState(()=>{ { const t=ongletLienSimple(search0); if(t) return t; } if(!reprise0) return 'journee'; const pl=placeDesColis({ tab:reprise0.tab, sub:reprise0.sub, onglet:reprise0.colis }); if(pl&&pl.onglet==='retirer') demanderRetirer(); return pl?pl.tab:reprise0.tab; });
+  const [tab,setTabBrut]=useState(()=>{ { const t=ongletLienSimple(search0); if(t) return t; const pc=ongletColisLien(search0); if(pc){ if(pc.onglet==='retirer') demanderRetirer(); return pc.tab; } } if(!reprise0) return 'journee'; const pl=placeDesColis({ tab:reprise0.tab, sub:reprise0.sub, onglet:reprise0.colis }); if(pl&&pl.onglet==='retirer') demanderRetirer(); return pl?pl.tab:reprise0.tab; });
   // (17 nov., nouveau design) Annonces au téléphone : la tête de la coque ne prend plus de bande (la cloche seule, sur la ligne du
   // titre ; la recherche est le champ de l'écran ; le profil est ailleurs — Paramètres par le menu ☰ et les autres écrans).
   // (17 nov., nouveau design — Messages) La même tête sur Messages : le grand titre et la cloche sur UNE ligne.
