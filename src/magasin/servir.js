@@ -22,7 +22,7 @@
 //     (l'identifiant `sub` du jeton ; à défaut l'en-tête entier) ; `Range`, `Prefer`, `x-vrm-equipe`, un `Accept`
 //     particulier, un `signal` d'appelant, un corps, un `Request` ⇒ la lecture passe telle quelle.
 // ════════════════════════════════════════════════════════════════════════════
-import { analyser, projeter, cheminLarge, lignesDeLarge } from './projection.js';
+import { analyser, projeter, cheminLarge, lignesDeLarge, groupesDe } from './projection.js';
 import { FAMILLES } from './familles.js';
 import { magasinApp } from './magasin.js';
 
@@ -107,7 +107,11 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
     if (url == null || methode !== 'GET' || url.indexOf(prefixe) !== 0) return suivant(input, init);
     if (init && ((init.signal && init.vrmBorne !== true) || init.body != null || (init.cache && init.cache !== 'default'))) { stats.passees++; return suivant(input, init); }
     const h = init && init.headers;
-    if (lireEntete(h, 'range') || lireEntete(h, 'prefer') || lireEntete(h, 'x-vrm-equipe') || lireEntete(h, 'accept-profile')) { stats.passees++; return suivant(input, init); }
+    // Une PREMIÈRE page (`Range: 0-N`, celle de `lireTout`) se sert : ces groupes ont quelques lignes, jamais une page
+    // pleine. Toute autre page, une autre unité, `Prefer` (compte exact…) ⇒ telle quelle.
+    const plage = lireEntete(h, 'range');
+    const mPlage = plage ? /^0-(\d+)$/.exec(plage.trim()) : null;
+    if ((plage && !mPlage) || (lireEntete(h, 'range-unit') && lireEntete(h, 'range-unit') !== 'items') || lireEntete(h, 'prefer') || lireEntete(h, 'x-vrm-equipe') || lireEntete(h, 'accept-profile')) { stats.passees++; return suivant(input, init); }
     const acc = lireEntete(h, 'accept');
     if (acc && !/^application\/json\b/i.test(acc) && acc !== '*/*') { stats.passees++; return suivant(input, init); }
     const auth = lireEntete(h, 'authorization');
@@ -128,8 +132,11 @@ export function creerServeurMagasin(suivant, base, opts = {}) {
       }
       const corps = projeter(lignes, dem);
       if (!corps) return null;
+      if (mPlage && corps.length > Number(mPlage[1]) + 1) return null;
       stats.servies++;
-      return new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8' } });
+      const entetes = { 'content-type': 'application/json; charset=utf-8' };
+      if (mPlage) entetes['content-range'] = corps.length ? `0-${corps.length - 1}/*` : '*/*';
+      return new Response(JSON.stringify(corps), { status: 200, headers: entetes });
     };
     const fraisDe = (g) => { const e = etatDe(g); return !!(e.lu && e.lu.gen === e.gen && maintenant() - e.lu.at < fenetre); };
     if (dem.groupes.every(fraisDe)) { const rep = servir(); if (rep) return Promise.resolve(rep); stats.passees++; return suivant(input, init); }
@@ -160,4 +167,26 @@ export function installerMagasin(base, opts = {}) {
     window.__vrmMagasin = s;
     return s;
   } catch (_) { return null; }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  (30 nov., lot S3) LES LECTURES DE TÊTE PARTENT AVANT REACT
+// ════════════════════════════════════════════════════════════════════════════
+//  Mesuré (banc `iphone-rapide`, 390, ×4, au chaud) : la 1re lecture de ces lignes partait à ~3,3 s, après la coque —
+//  alors que la session est connue dès le chargement du code. Ici, dès que le code de l'app est évalué (toutes les
+//  couches de `fetch` posées), la lecture LARGE de chaque groupe de tête part par `window.fetch` — c'est-à-dire par
+//  TOUTES les couches, comme n'importe quelle lecture : jeton frais, porte hors ligne (ouvert hors ligne ⇒ rien ne
+//  part), filtre des comptes supprimés, partage. Sa réponse ne va QUE dans le magasin (en mémoire) : rien n'est
+//  affiché ni écrit avant que la coque ait validé la session (la copie de l'appareil n'est gardée que pour un uid
+//  connu de la coque) ; une session refusée vide le magasin (`writeSession(null)`) ; un jeton expiré ⇒ la lecture rate,
+//  rien n'est posé, les lecteurs relisent comme avant.
+export function prechargerMagasin(base, entetes, ids, familles = FAMILLES) {
+  try {
+    if (typeof window === 'undefined' || !window.__vrmMagasin || typeof window.fetch !== 'function') return 0;
+    const g = groupesDe(ids, familles);
+    if (!g) return 0;
+    const prefixe = String(base).replace(/\/+$/, '') + '/rest/v1/';
+    for (const x of g) Promise.resolve(window.fetch(prefixe + cheminLarge(x), { headers: entetes })).then((r) => (r && typeof r.text === 'function' ? r.text() : null)).catch(() => {});
+    return g.length;
+  } catch (_) { return 0; }
 }

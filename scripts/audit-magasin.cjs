@@ -92,7 +92,9 @@ function fausseBase(lignes) {
 const lignesBanc = () => [
   { id: 'vc_listings', owner: 'u1', data: { items: { 11: { titre: 'Paire A', prix: 120, statut: 'on_sale', compte: 'c1' }, 12: { titre: 'Paire B', prix: 80, boost: true } }, liens: { 11: '7' }, capturedAt: '2026-11-30T08:00:00.000Z', complet: true, total: 2, compteurs: { enLigne: 2 }, nItems: 2 } },
   { id: 'vc_ventes', owner: 'u1', data: { ventes: [{ productId: '12', etape: 'payee' }], lectures: { c1: '2026-11-30T08:00:00.000Z' }, capturedAt: 1764489600000 } },
-  { id: 'vc_messages', owner: 'u1', data: { conversations: [], compteur: 3 } },
+  { id: 'vc_messages', owner: 'u1', data: { conversations: [{ id: 'cv1' }], compteur: 3, lecture: { at: '2026-11-30T08:00:00.000Z' } } },
+  { id: 'vc_achats', owner: 'u1', data: { achats: [{ id: 'a1' }], lecture: { at: '2026-11-30T08:00:00.000Z' } } },
+  { id: 'vc_session', owner: 'u1', data: { id: 'vc42', at: '2026-11-30T08:00:00.000Z', comptes: [{ id: 'vc42' }] } },
   { id: 'lbc_accounts', owner: 'u1', data: { accounts: { a1: { id: 'a1', pseudo: 'x', sessionAt: '2026-11-30T07:00:00.000Z' } }, updatedAt: '2026-11-30T07:00:00.000Z' } },
   { id: 'lbc_listings', owner: 'u1', data: { items: { 5: { titre: 'L' } }, lectures: { a1: '2026-11-30T07:00:00.000Z' }, updatedAt: '2026-11-30T07:00:00.000Z' } },
   { id: 'lbc_ventes', owner: 'u1', data: { ventes: [{ id: 'v1' }], updatedAt: '2026-11-30T07:00:00.000Z' } },
@@ -145,6 +147,8 @@ function formesDuSource(F) {
   for (const { f, ou } of formes) {
     const d = P.analyser('app_data?' + f, familles);
     if (horsFamilles(f)) { ok(d === null, `une ligne hors des familles ⇒ pas servie : ${f} (${ou})`); continue; }
+    const exclue = Object.values(familles).flatMap((x) => x.exclues || []).find((k) => new RegExp(`data->>?${k}\\b`).test(f));
+    if (exclue) { ok(d === null, `clé volontairement hors magasin (${exclue}) ⇒ pas servie : ${f}`); continue; }
     ok(d !== null, `servie par le magasin : ${f} (${ou}) — une clé manque-t-elle à FAMILLES ?`);
     if (!d) continue;
     servies++;
@@ -167,7 +171,7 @@ function formesDuSource(F) {
     ok(b.requetes.length === groupes.size, `${qs.length} lectures simultanées ⇒ ${groupes.size} requêtes, une par groupe (vu ${b.requetes.length})`);
     horloge.avancer(9000);
     for (const q of qs) await (await lire(q)).json();
-    const scal = formes.map((x) => x.f).filter((f) => { const d = P.analyser('app_data?' + f, familles); return d && d.scalaires; });
+    const scal = formes.map((x) => x.f).filter((f) => { const d = P.analyser('app_data?' + f, familles); return d && d.scalaires && d.groupes.every((g) => groupes.has(g.nom)); });
     for (const q of scal) await (await lire(q)).json();
     ok(b.requetes.length === groupes.size, `puis ${qs.length + scal.length} lectures à la suite (9 s plus tard, scalaires compris) ⇒ toujours ${groupes.size} (vu ${b.requetes.length})`);
     ok(s.stats.servies === qs.length * 2 + scal.length, `toutes servies (${s.stats.servies})`);
@@ -273,13 +277,15 @@ function formesDuSource(F) {
   console.log('G · ce qui n\'est pas servi part tel quel');
   {
     const cas = [
-      ['Range', 'id=eq.vc_listings&select=liens:data->liens', { headers: Object.assign({ Range: '0-9' }, H) }],
+      ['Range', 'id=eq.vc_listings&select=liens:data->liens', { headers: Object.assign({ Range: '5-9' }, H) }],
       ['Prefer', 'id=eq.vc_listings&select=liens:data->liens', { headers: Object.assign({ Prefer: 'count=exact' }, H) }],
       ['équipe', 'id=eq.vc_listings&select=liens:data->liens', { headers: Object.assign({ 'x-vrm-equipe': 'u2' }, H) }],
       ['select=data', 'id=eq.vc_listings&select=data', null],
       ['clé hors famille', 'id=eq.vc_listings&select=nItems:data->nItems', null],
-      ['id hors famille', 'id=in.(vc_listings,vc_messages)&select=id,compteur:data->compteur', null],
-      ['order', 'id=eq.vc_listings&select=liens:data->liens&order=id', null],
+      ['id hors famille', 'id=in.(vc_listings,vc_offres_recette)&select=id,compteur:data->compteur', null],
+      ['clé lourde hors liste', 'id=eq.vc_messages&select=conversations:data->conversations', null],
+      ['autre page', 'id=eq.vc_listings&select=liens:data->liens', { headers: Object.assign({ Range: '1000-1999', 'Range-Unit': 'items' }, H) }],
+      ['order', 'id=eq.vc_listings&select=liens:data->liens&order=items', null],
       ['signal', 'id=eq.vc_listings&select=liens:data->liens', { headers: H, signal: new AbortController().signal }],
       ['sans session', 'id=eq.vc_listings&select=liens:data->liens', { headers: { apikey: 'k' } }],
     ];
@@ -339,6 +345,21 @@ function formesDuSource(F) {
     const s2 = S.creerServeurMagasin(b2.fetch, BASE, { magasin: m2, familles });
     await s2.fetch(`${BASE}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`, { headers: H });
     ok(b2.requetes.length === 1 && m2.lire('vc_listings').source === 'serveur', 'magasin avec la copie seule ⇒ la lecture part sur le réseau');
+  }
+
+  // ── K · la première page de `lireTout` (Range 0-999, order=id.asc) ──
+  console.log('K · la première page de `lireTout`');
+  {
+    const b = fausseBase(lignesBanc()); const { lire, s } = creer(b);
+    const q = 'owner=eq.u1&id=in.(vc_listings,vc_ventes)&select=id,owner,items:data->items,liens:data->liens,capturedAt:data->>capturedAt,ventes:data->ventes&order=id.asc';
+    const r = await lire(q, { headers: Object.assign({ Range: '0-999', 'Range-Unit': 'items' }, H) });
+    const j = await r.json();
+    ok(r.ok && s.stats.servies === 1 && egal(j.map((x) => x.id), ['vc_listings', 'vc_ventes']) && r.headers.get('content-range') === '0-1/*', `servie, triée par id, Content-Range (${r.headers.get('content-range')})`);
+    ok(egal(j, await corps(await fausseBase(lignesBanc()).fetch(`${BASE}/rest/v1/app_data?${q}`))), 'identique à la base');
+    const r2 = await (await lire(q.replace('owner=eq.u1', 'owner=eq.u2'), { headers: Object.assign({ Range: '0-999', 'Range-Unit': 'items' }, H) })).json();
+    ok(egal(r2, []), 'filtre owner appliqué');
+    const r3 = await lire('id=in.(vc_listings,vc_ventes)&select=id&order=id.desc', { headers: Object.assign({ Range: '0-0' }, H) });
+    ok(s.stats.servies === 2 && b.requetes.length === 2, `une page trop petite pour la réponse ⇒ part telle quelle (${b.requetes.length})`);
   }
 
   // ── J · eBay : une ligne par compte, jamais celles des autres ──

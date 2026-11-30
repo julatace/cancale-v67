@@ -44,7 +44,7 @@ export function analyser(chemin, familles) {
   const c = String(chemin || '');
   const q = c.indexOf('?');
   if (q < 0 || c.slice(0, q) !== 'app_data') return null;
-  let ids = null, colonnes = null, owner = null;
+  let ids = null, colonnes = null, owner = null, ordre = null;
   for (const morceau of c.slice(q + 1).split('&')) {
     if (!morceau) continue;
     const i = morceau.indexOf('=');
@@ -63,6 +63,10 @@ export function analyser(chemin, familles) {
     } else if (k === 'owner') {
       if (owner != null || !v.startsWith('eq.') || !v.slice(3)) return null;
       owner = v.slice(3);
+    } else if (k === 'order') {
+      // `lireTout` ajoute `order=id.asc` (un ordre stable d'une page à l'autre) : servi trié par id.
+      if (ordre != null || !/^id(\.(asc|desc))?$/.test(v)) return null;
+      ordre = v === 'id.desc' ? 'desc' : 'asc';
     } else return null;
   }
   if (!ids || !ids.length || !colonnes || ids.some((x) => !x)) return null;
@@ -75,7 +79,7 @@ export function analyser(chemin, familles) {
     if (col.col === 'data' && !groupes.every((g) => g.entiere || g.cles.includes(col.cle))) return null;
   }
   const scalaires = colonnes.every((col) => col.col === 'id' || col.col === 'owner' || (col.col === 'data' && col.texte));
-  return { groupes, ids: [...new Set(ids)], colonnes, owner, scalaires };
+  return { groupes, ids: [...new Set(ids)], colonnes, owner, scalaires, ordre };
 }
 
 // Les GROUPES lus d'un coup qui portent toutes ces lignes, ou null (une ligne hors des familles).
@@ -110,7 +114,9 @@ export function texteDe(v) {
 // Les lignes `{ id, owner, data }` ⇒ la réponse de PostgREST à la projection demandée, ou null (pas servie).
 export function projeter(lignes, demande) {
   const out = [];
-  for (const l of lignes) {
+  // Comme Postgres sur une colonne texte (`id`, collation C de Supabase) : ordre des octets.
+  const triees = demande.ordre ? lignes.slice().sort((a, b) => { const x = String(a && a.id), y = String(b && b.id); return (x < y ? -1 : x > y ? 1 : 0) * (demande.ordre === 'desc' ? -1 : 1); }) : lignes;
+  for (const l of triees) {
     if (!l || typeof l !== 'object') continue;
     if (demande.owner != null && String(l.owner) !== demande.owner) continue;
     const r = {};

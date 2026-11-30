@@ -979,7 +979,7 @@ import { lireCodeColis } from "./scanColis.js";
 import ChoixPeriode from "./ChoixPeriode.jsx";
 // ⟦→ ecrans/Comptabilite.jsx #67⟧
 import { installerLecturesPartagees } from "./lecturesPartagees.js";
-import { installerMagasin } from "./magasin/servir.js";   // (30 nov., magasin-local) une ligne, une lecture
+import { installerMagasin, prechargerMagasin } from "./magasin/servir.js";   // (30 nov., magasin-local) une ligne, une lecture
 import { garderSurAppareil, chargerDepuisAppareil } from "./magasin/appareil.js";
 import { IDS_FIXES as IDS_FIXES_MAGASIN } from "./magasin/familles.js";
 import { magasinApp } from "./magasin/magasin.js";
@@ -2517,7 +2517,12 @@ if (typeof window !== 'undefined') { try { if (!readSession()) AuthScreen.precha
 const SESSION_AU_CHARGEMENT = (() => { try { return !!(readSession() || {}).access_token; } catch (_) { return false; } })();
 // (30 nov., magasin-local) Les lignes du magasin gardées sur l'appareil, posées TOUT DE SUITE (`source:'appareil'`) pour
 // les écrans qui les affichent marquées « relu il y a… » (décision de Julien du 30 nov.) ; jamais servies à une lecture.
-if (typeof window !== 'undefined') { try { const s0 = readSession(); const u0 = s0 && s0.user && s0.user.id; if (u0 && s0.access_token) chargerDepuisAppareil(u0, IDS_FIXES_MAGASIN).catch(() => {}); } catch (_) {} }
+// (lot S3) Puis les lectures larges de ces lignes partent AVANT React (src/magasin/servir.js, `prechargerMagasin`) : par
+// `window.fetch`, une fois toutes les couches posées (jeton frais, porte hors ligne…), seulement avec un jeton encore valable.
+if (typeof window !== 'undefined') { try { const s0 = readSession(); const u0 = s0 && s0.user && s0.user.id; if (u0 && s0.access_token) {
+  chargerDepuisAppareil(u0, IDS_FIXES_MAGASIN).catch(() => {});
+  if (Number(s0.expires_at) > Date.now() + 60000) setTimeout(() => { try { if (AUTH.session === null && AUTH.ready) return; prechargerMagasin(SUPABASE_URL, { apikey: SUPABASE_KEY, Authorization: `Bearer ${s0.access_token}` }, [...IDS_FIXES_MAGASIN, 'ebay_orders', 'ebay_listings']); } catch (_) {} }, 0);
+} } catch (_) {} }
 const writeSession = (s) => {
   // (11 nov., robustesse des données, point 2) Un vendeur REMPLACÉ par un autre sans
   // passer par la déconnexion (lien, retour d'un fournisseur) : la page se recharge,

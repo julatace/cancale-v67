@@ -11,17 +11,23 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 export const FAMILLES = Object.freeze({
+  // Les lignes que l'extension range pour Vestiaire, lues ensemble par la cloche et Ma journée (`in.(vc_ventes,
+  // vc_messages,vc_achats,vc_listings,vc_offres)`) : une lecture. Seules les clés lues par l'app partent (jamais
+  // `vc_messages.conversations`).
   vestiaire: Object.freeze({
-    ids: Object.freeze(['vc_listings', 'vc_ventes']),
+    ids: Object.freeze(['vc_listings', 'vc_ventes', 'vc_messages', 'vc_achats', 'vc_offres', 'vc_session']),
     // `ids` : aucune de ces lignes ne l'a (lue nulle) — demandée avec `vinted_lbc_posted` dans une même lecture.
-    cles: Object.freeze(['items', 'liens', 'capturedAt', 'complet', 'total', 'formeInconnue', 'compteurs', 'ventes', 'lectures', 'ids']),
+    cles: Object.freeze(['items', 'liens', 'capturedAt', 'complet', 'total', 'formeInconnue', 'compteurs', 'ventes', 'lectures', 'ids',
+      'compteur', 'achats', 'offres', 'id', 'at', 'comptes', 'lecture']),
+    // Volontairement HORS du magasin (lourdes ou lues par un seul écran) : une lecture qui les demande part telle quelle.
+    exclues: Object.freeze(['conversations']),
   }),
   // (lot S1b) Leboncoin : `lbc_accounts` ×5, `lbc_listings` ×4, `lbc_ventes` ×3 à l'ouverture (même banc).
   // Les comptes : une petite ligne (`{ accounts, updatedAt }`), lue ENTIÈRE (trois lecteurs demandent `select=data`).
   leboncoinComptes: Object.freeze({ ids: Object.freeze(['lbc_accounts']), entiere: true }),
   leboncoin: Object.freeze({
-    ids: Object.freeze(['lbc_listings', 'lbc_ventes']),
-    cles: Object.freeze(['items', 'lectures', 'updatedAt', 'ventes', 'accounts']),
+    ids: Object.freeze(['lbc_listings', 'lbc_ventes', 'lbc_publiees']),
+    cles: Object.freeze(['items', 'lectures', 'updatedAt', 'ventes', 'accounts', 'publiees']),
   }),
   // Les paires publiées par VRM sur Leboncoin (`{ ids, limit, plan, updatedAt }`) et les comptes éteints : petites, entières.
   publieesLbc: Object.freeze({ ids: Object.freeze(['vinted_lbc_posted']), entiere: true }),
