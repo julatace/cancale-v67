@@ -32,20 +32,22 @@ en **glissant** (listes, barre d'onglets) : aucun clic de trop, aucune double ou
 ## La correction — une règle pour toute l'app
 
 `src/toucherJuste.js`, posé dans `src/main.jsx` avant l'app, en capture sur `window` : **un clic né d'un doigt ne part
-que sur l'élément actionnable qui était sous ce doigt quand il s'est posé** ; sinon il est arrêté avant que l'app ne le
-voie (rien ne part, rien ne change). Laissés passer : le même élément ; le même bouton redessiné à l'identique (même
-balise, mêmes attributs, même texte) ; l'étiquette qui passe le clic à son champ ; le parent commun (règle du
-navigateur). Non concernés : la souris, le clavier (`detail === 0`), les clics fabriqués par le code.
+que sur un élément actionnable qui était DÉJÀ là, au même endroit, quand le doigt s'est posé** ; sinon il est arrêté
+avant que l'app ne le voie (rien ne part, rien ne change). Laissés passer : l'élément sous le doigt ; un VOISIN du doigt
+(≤ 22 px) présent à l'appui et pas bougé (Safari et Chromium rattrapent un doigt posé à côté d'un bouton : ce rattrapage
+reste permis — une première version qui l'arrêtait a fait rougir `ventes-ligne-propre` sous WebKit) ; le même bouton
+redessiné à l'identique (même balise, mêmes attributs, même texte) ; l'étiquette qui passe le clic à son champ ; le
+parent commun. Non concernés : la souris, le clavier (`detail === 0`), les clics fabriqués par le code.
 
 Pas de délai, pas de blocage global de l'écran : un toucher sur un écran posé passe exactement comme avant (R5 du banc).
 
 ## Preuves
 
-- avant (c7822f9c9, `git archive` + banc copié dedans) : rouge (3, 6 et 8 fautes selon le passage) ;
-- après : 0 faute sur trois passages (huit écrans + passage d'onglet), 1 à 2 clics arrêtés par la garde par passage,
+- avant (c7822f9c9, `git archive` + banc copié dedans) : rouge à chaque passage (8, 6, 3 puis, banc final, 1 faute) ;
+- après : 0 faute sur cinq passages (dont deux avec la garde finale) (huit écrans + passage d'onglet), 1 à 2 clics arrêtés par la garde par passage,
   R5 vert (la garde n'arrête rien sur un écran posé ni sur un onglet) ;
-- mutation (`clicPermis` qui laisse tout passer, même banc, même machine) : rouge (2 fautes : « Vendu en nov. »,
-  « Compris » partis d'un toucher posé sur la copie).
+- mutation (`clicPermis` qui laisse tout passer, même banc, même machine) : rouge (2 puis 6 fautes : « Vendu en nov. »,
+  « Compris », « J'ai retiré », « Tous les comptes »… partis d'un toucher posé sur la copie).
 
 Les fautes sont des courses (un écran qui arrive pendant un toucher) : leur nombre varie d'un passage à l'autre, le
 banc touche ~230 fois pour les voir.
