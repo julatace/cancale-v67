@@ -71,7 +71,9 @@ function sondes() {
     for (const id of ECRANS) {
       const pg = await ctx.newPage();
       const erreurs = [];
-      pg.on('pageerror', (e) => erreurs.push(e.message.slice(0, 160)));
+      // Une requête coupée par le banc (hors du faux serveur) ou refusée par le pré-vol : du réseau, pas un défaut de l'app (le
+      // même bruit que src/plantages.js `BRUIT`).
+      pg.on('pageerror', (e) => { if (!/access control checks|Load failed|Failed to fetch|NetworkError|AbortError/i.test(e.message)) erreurs.push(e.message.slice(0, 160)); });
       await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
       await pg.waitForSelector('[data-attente-ecran][data-attente="pret"], [data-attente-ecran][data-attente="plafond"]', { timeout: 60000 }).catch(() => {});
       await attendre(4000);

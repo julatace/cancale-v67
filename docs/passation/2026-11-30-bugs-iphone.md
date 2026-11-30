@@ -90,6 +90,13 @@ Pas de toucher légitime avalé mesuré.
   où aucun toucher ne répond (mesuré : Achats encore en copie à 13 s). `useLectureEcran` (borné par
   `PLAFOND_PEINT_COPIE_MS`, 6 s après les données) garde la même immobilité.
 
+- **Sous WebKit (CI, PR #1520)** : `toucher-webkit` — 64 touchers, 64 clics, AUCUN arrêté par la garde. Mais le `click`
+  d'un doigt y arrive en `pointerType` « mouse », `pointerId` 1 : la garde (`src/toucherJuste.js`, qui laisse passer la
+  souris) S'EFFACE sous ce WebKit — elle n'avale rien, et elle ne protège pas non plus. Sur un vrai iPhone ce n'est pas
+  prouvé (le WebKit de Playwright sous Linux n'est pas iOS). Pour la rendre active sous Safari, il faudrait juger un
+  `click` « mouse » qui suit de près un `pointerdown` tactile — pas fait (pas de mesure iOS ici). Les 8 « erreurs » du
+  premier passage étaient des requêtes coupées par le banc (« access control checks ») : filtrées comme `src/plantages.js`.
+
 ## 4 ter. Mesure finale (lots 1 + 2, banc final, même machine, passes l'une après l'autre)
 
 | | avant (cc81b44f4, `git archive`) | après (lots 1 + 2) |
