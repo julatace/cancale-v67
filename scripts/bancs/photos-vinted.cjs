@@ -482,7 +482,9 @@ const capture = (pg, nom) => pg.screenshot({ path: path.join(os.tmpdir(), `photo
 // sont cachés : c'était le GESTE).
 // ⚠️ Mesuré EN HAUT de la page : une phrase défilée hors de l'écran ne passe
 //    sous rien, et le contrôle serait vert par vacuité.
-const motsSousIle = async (pg) => { await defiler(pg, 0); await pg.waitForTimeout(400); return pg.evaluate(() => {
+// (30 nov.) La phrase ne vit plus que sur Aujourd'hui : K s'y mesure (passage dans la page, comme `phraseAuPassage`).
+const motsSousIle = async (pg) => { if (!['journee', 'extension'].includes(await ecranOuvert(pg))) { await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' }))); await pg.waitForSelector('.vrm-main[data-ecran="journee"]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500); }
+  await defiler(pg, 0); await pg.waitForTimeout(400); return pg.evaluate(() => {
   const ph = document.querySelector('[data-photos-bloquees]'); const h = document.querySelector('header');
   if (!ph || !h) return { phrase: !!ph, ile: !!h, mots: '' };
   const hb = h.getBoundingClientRect();
@@ -565,7 +567,9 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
         await section(pg, 'annonces', 4000);
         p = await pont(pg);
         const doublons = p ? Object.values(p.parUrl).filter((n) => n > 1).length : -1;
-        dit(!!p && p.total === avant && doublons === 0, `A ${L} : l'écran redessiné ne redemande rien (cache par photo)`, p ? `${avant} → ${p.total} demande(s), ${doublons} photo(s) demandée(s) deux fois` : 'pont muet');
+        // (30 nov.) Le passage par Ventes peut demander SES photos encore jamais vues (à 1512, la liste en montre plus qu'à
+        // l'ouverture) : la règle est qu'AUCUNE photo n'est demandée deux fois (le cache par photo), pas un total figé.
+        dit(!!p && doublons === 0, `A ${L} : l'écran redessiné ne redemande rien (cache par photo)`, p ? `${avant} → ${p.total} demande(s), ${doublons} photo(s) demandée(s) deux fois` : 'pont muet');
         // (fin oct.) Sur téléphone, le haut d'Annonces porte plusieurs blocs : la
         // première photo est sous le pli, et changer de section remonte en haut.
         // On redescend vers elles — sans attendre : elles sont déjà en cache.
@@ -601,8 +605,10 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
         // Achats.
         await ouvrir(pg, 'plat_vinted', 3000);
         await section(pg, 'achats', 4000);
-        // (30 nov.) Le segment visible (à 1512 un autre « En route », caché, précède dans le document).
-        await pg.locator('button:has-text("En route"):visible').first().click({ timeout: 15000 });
+        // (30 nov.) À 1512, Achats est un tableau de TOUS les achats (aucun segment « En route ») : le segment n'est
+        // touché que s'il est là (sur téléphone).
+        const segEnRoute = pg.locator('button:has-text("En route"):visible');
+        if (await segEnRoute.count()) await segEnRoute.first().click({ timeout: 15000 });
         await pg.waitForTimeout(3000);
         await versPhotos(pg);
         m = await mesurer(pg);
