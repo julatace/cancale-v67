@@ -69,15 +69,15 @@ export const MINERAL = Object.freeze({
 // texte blanc, gris #B8B8C0) : l'apparence PAR DÉFAUT de l'app (src/apparence.js). Ancien commentaire :
 // La nuit du studio : bleu-nuit profond (#0C1829), la porcelaine #16273C, le creux #091320, l'encre
 // #EAF2FB, le gris #9CB0C6 (≥ 6,8:1), l'aplat d'accent #1F6FD6 au texte blanc (5,0:1), les liens #6CB4FF.
-// (30 nov., style A « Velours ») LA NUIT = le graphite profond (page #14161A, cartes #1F2329, encre #F5F7F6, gris #A3ABA8) ; le plein
+// (30 nov., style A « Velours ») LA NUIT = le graphite profond (page #14161A, cartes #1D2126, encre #F5F7F6, gris #A3ABA8) ; le plein
 // et l'accent = la PERLE #EEF2F1 (texte #14161A), plus aucun vert sur un bouton ; la menthe #8BE3B5 ne dessine que les données (s2).
 export const MINERAL_DARK = Object.freeze({
- bg:'#14161A',haut:'#191C21',surface:'#1F2329',card:'#1F2329',card2:'#292E36',
+ bg:'#14161A',haut:'#191C21',surface:'#1D2126',card:'#1D2126',card2:'#292E36',
  border:'#343A42',text:'#F5F7F6',muted:'#A3ABA8',faint:'#A3ABA8',
  accent:'#EEF2F1',accentTexte:'#EEF2F1',accentSoft:'#C9D0CE',onAccent:'#14161A',
  danger:'#F5F7F6',doublon:'#FF7A6E',warn:'#F5F7F6',onWarn:'#14161A',warnSoft:'#292E36',gold:'#F5F7F6',blue:'#A3ABA8',purple:'#A3ABA8',
  shadow:'none',shadowMd:'inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px -22px rgba(0,0,0,.9)',shadowLg:'0 30px 60px -24px rgba(0,0,0,.9)',
- ring:'rgba(238,242,241,.30)',glass:'#1F2329',bar:'#14161A',hair:'rgba(255,255,255,.08)',
+ ring:'rgba(238,242,241,.30)',glass:'#1D2126',bar:'#14161A',hair:'rgba(255,255,255,.08)',
  sidebar:'#181B20',chrome:'#14161A',onChrome:'#F5F7F6',chromeMuted:'#A3ABA8',chromeLine:'#343A42',
  chromeGradient:'#14161A',photo:'#292E36',
  s1:'#F5F7F6',s2:'#8BE3B5',selection:'#EEF2F1',

@@ -101,9 +101,9 @@ const MESURE = () => {
       try {
         await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(5500);
         const m = await pg.evaluate(MESURE);
-        if (SOMBRE) dit(m.theme === 'dark' && /^#1C1C20$/i.test(m.fondApp), `G1 ${e} ${W} : sombre choisi, fond #1C1C20 (vrm.center)`, { theme: m.theme, fond: m.fondApp });
-        else if (DEFAUT) dit(m.theme === 'dark' && /^#1C1C20$/i.test(m.fondApp), `G1 ${e} ${W} : sans choix posé, l'app s'ouvre en SOMBRE, fond #1C1C20 (25 nov.)`, { theme: m.theme, fond: m.fondApp });
-        else dit(m.theme !== 'dark' && /^#FFFFFF$/i.test(m.fondApp), `G1 ${e} ${W} : Clair choisi, l'app reste en clair, fond #FFFFFF (monochrome, 26 nov.)`, { theme: m.theme, fond: m.fondApp });
+        if (SOMBRE) dit(m.theme === 'dark' && /^#14161A$/i.test(m.fondApp), `G1 ${e} ${W} : sombre choisi, fond #14161A (graphite Velours, 30 nov.)`, { theme: m.theme, fond: m.fondApp });
+        else if (DEFAUT) dit(m.theme === 'dark' && /^#14161A$/i.test(m.fondApp), `G1 ${e} ${W} : sans choix posé, l'app s'ouvre en SOMBRE, fond #14161A (25 nov. ; graphite Velours 30 nov.)`, { theme: m.theme, fond: m.fondApp });
+        else dit(m.theme !== 'dark' && /^#E8EBEE$/i.test(m.fondApp), `G1 ${e} ${W} : Clair choisi, l'app reste en clair, fond #E8EBEE (gris clair étagé Velours, 30 nov.)`, { theme: m.theme, fond: m.fondApp });
         dit(m.n > 5 && m.ko.length === 0, `G2 ${e} ${W} : chaque texte visible tient 4,5:1 (3:1 en grand) — ${m.n} textes mesurés`, m.ko.slice(0, 25));
         if (e === 'journee') {
           // (26 nov., Julien : « 15 en clair ») monochrome : page BLANCHE, cartes gris très clair — elles se détachent par leur TON (≥ 5 % d'écart), pas forcément plus claires.

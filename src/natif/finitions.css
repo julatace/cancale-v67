@@ -119,7 +119,7 @@
 :root:root .n-vignette { border-radius: 16px; box-shadow: 0 6px 16px -8px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(255 255 255 / .06); }
 :root:root:not([data-theme="dark"]) .n-vignette { box-shadow: 0 6px 14px -8px rgb(20 26 34 / .35), inset 0 0 0 1px rgb(20 26 34 / .06); }
 :root:root .n-vignette-image > img { border-radius: inherit; }
-:root:root .n-tuile-paire[data-n-tuile="xl"] { --n-tuile-t: 112px; border-radius: 20px; }
+:root:root .n-tuile-paire[data-n-tuile="xl"] { border-radius: 20px; }   /* (sa taille ne change pas : le style ne fait rien bouger) */
 :root:root .n-tuile-img { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06), 0 14px 26px -14px rgb(0 0 0 / .7); }
 :root:root .n-rangee-titre { font-weight: 600; letter-spacing: -.01em; }
 :root:root .n-vr-prix { font: 700 17px/20px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
