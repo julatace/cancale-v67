@@ -291,7 +291,9 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
         dit(/Offre faite 49,50 € · \d\d[:h]\d\d/.test(d.etats.f7 || '') && /Message envoyé · \d\d[:h]\d\d · version 2/.test(d.etats.f7 || ''), `${T} : le détail d'un favori : « Offre faite 49,50 € · hh:mm », « Message envoyé · hh:mm · version 2 »`, d.etats.f7);
         { const v0 = await lireV(t.pg);
           dit(!v0.envoyesJour, `${T} : V4 — rien envoyé aujourd'hui (le registre date du 27) ⇒ pas de liste « Envoyés aujourd'hui »`, JSON.stringify(v0.envoyesJour));
-          const auj = Date.now() - 2 * MIN, avant = Date.now() - 9 * MIN;
+          // Près de minuit, « il y a 9 min » tombe hier : les deux envois restent AUJOURD'HUI (minuit local du navigateur, la règle du panneau), f10 le plus récent.
+          const minuitBanc = await t.pg.evaluate(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); });
+          const avant = Math.max(minuitBanc + 1000, Date.now() - 9 * MIN), auj = Math.max(avant + 1000, Date.now() - 2 * MIN);
           await t.pg.evaluate(({ auj, avant, tO, tM }) => { const e = JSON.parse(JSON.stringify(window.__etat || window.__etatBase)); e.site.favoris.faits = { f7: { o: tO, px: 49.5, m: tM, v: 2 }, f4: { o: avant, px: 63, m: avant + 1000 }, f10: { m: auj } }; window.__etatBase.site.favoris.faits = e.site.favoris.faits; window.__etat = e; for (const l of window.__ecoutes || []) try { l({ vrmFavorisCarte: { newValue: e.site.favoris.file || null } }, 'local'); } catch (_) {} }, { auj, avant, tO, tM });
           await t.pg.waitForTimeout(450); const v = await lireV(t.pg);
           dit(v.envoyesJour && v.envoyesJour.n === '2' && v.envoyesJour.ids.join(',') === 'f10,f4' && /acheteur_10.*message/.test(v.envoyesJour.textes[0]) && /acheteur_4.*offre 63 €/.test(v.envoyesJour.textes[1]) && /^\d\d[:h]\d\d/.test(v.envoyesJour.textes[0]),
