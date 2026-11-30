@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., ext. 5.470.0) docs/passation/2026-11-30-favoris-messages-ventes.md : Favoris → Statistiques, quel message et quelle réduction vendent le mieux (par identité), « Garder la meilleure » après son « Oui ».
+  { id: 'favoris-messages-ventes', date: '2026-11-30', titre: 'Favoris : quel message vend le mieux', phrase: 'Ventes par message envoyé ; garde la meilleure d’un toucher.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
   { id: 'vc-accepter-offre', date: '2026-11-30', titre: 'Vestiaire : accepter une offre d’un toucher', phrase: 'L’extension touche « Accepter » sur Vestiaire et le vérifie.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
   // (30 nov., lot emails-design) docs/passation/2026-11-30-emails-design.md : E-mails et « Depuis ta dernière visite » refaits.
