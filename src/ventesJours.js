@@ -44,8 +44,13 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
   const depuisEnCours = maintenant - joursEnCours * 86400000;
   const jours = {}, encours = {};
   const caseDe = (m, k) => m[k] || (m[k] = vide());
+  // UNE vente, UNE fois : la même transaction lue deux fois (deux appareils, deux lectures fusionnées) ou la même vente
+  // d'un autre site ne compte qu'une fois — l'identité, jamais le titre ni le montant (§5).
+  const vus = new Set();
+  const premiere = (id) => { if (id == null || id === '') return true; const k = String(id); if (vus.has(k)) return false; vus.add(k); return true; };
   for (const o of (vinted || [])) {
     if (!o || (horsTotaux && horsTotaux(o))) continue;
+    if (!premiere(o.transaction_id != null ? 'vinted:' + o.transaction_id : null)) continue;
     const cl = statut(o);
     if (cl === 'cancelled') continue;
     const t = o.date ? Date.parse(o.date) : NaN;
@@ -62,12 +67,14 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
     ajouter(caseDe(jours, k), eur == null ? 0 : eur, a, frais(o));
   }
   for (const x of (autres || [])) {
-    const k = jourVente(x && x.ts);
+    if (!x || !premiere(x.id)) continue;
+    const k = jourVente(x.ts);
     if (!k || Number(k.slice(0, 4)) < an0) continue;
     ajouter(caseDe(jours, k), x.eur, x.achat, x.frais, x.plateforme);
   }
   for (const x of (autresEnCours || [])) {
-    const k = jourVente(x && x.ts);
+    if (!x || !premiere(x.id)) continue;
+    const k = jourVente(x.ts);
     if (!k || !(x.ts >= depuisEnCours)) continue;
     ajouter(caseDe(encours, k), x.eur, x.achat, x.frais, x.plateforme);
   }
