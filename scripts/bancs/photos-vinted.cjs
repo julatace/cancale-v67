@@ -376,12 +376,12 @@ const lirePhrase = (pg) => pg.evaluate(() => {
     autreVoixVue: voix.length > 0, autreVoixGeste: voix.some((v) => vis(v.querySelector('[data-recharger]'))) };
 });
 const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : ''; }).catch(() => '');
-// Décidée APRÈS un passage, la phrase attend le suivant (la règle de l'app) : jusqu'à trois passages, 3 s d'écart.
-const phraseAuPassage = async (pg) => {
-  let p = null;
-  for (let i = 0; i < 3; i++) { if (i) await pg.waitForTimeout(3000); p = await unPassage(pg); if (p.phrases) return p; }
-  return p;
-};
+// UN passage : depuis photos-phrase (30 nov.), la phrase se décide à l'arrivée sur ce que la SESSION a mesuré — plus
+// besoin de repasser (trois passages espacés dérangeaient aussi le témoin du scénario H, qui attend 20 s sur l'écran).
+// `passages` = 2 : quand l'écran mesuré n'a pas assez de photos mortes à lui seul (Ventes « À envoyer » : 2) et que
+// celles d'Aujourd'hui ne sont vues qu'au premier passage — la phrase est alors dite au passage suivant (la règle).
+// (La cause se remesure ~8 s quand de nouvelles photos échouent : pendant ce temps, rien n'est décidé — 3 s entre deux passages.)
+const phraseAuPassage = async (pg, passages = 1) => { let p = await unPassage(pg); for (let i = 1; i < passages && !p.phrases; i++) { await pg.waitForTimeout(3000); p = await unPassage(pg); } return p; };
 // (30 nov., photos-phrase) À l'arrivée, la phrase se décide sur ce que la SESSION a mesuré (src/photosVinted.js
 // `decision({ session: true })`) : plus besoin d'ouvrir « Toutes » sur Ventes pour qu'elle soit dite.
 const unPassage = async (pg) => {
@@ -402,7 +402,7 @@ const unPassage = async (pg) => {
   return p;
 };
 // La mesure de l'écran (photos) + la phrase lue au passage sur Aujourd'hui.
-const mesurer = async (pg) => { const m = await mesurerIci(pg); return Object.assign(m, await phraseAuPassage(pg)); };
+const mesurer = async (pg, passages = 1) => { const m = await mesurerIci(pg); return Object.assign(m, await phraseAuPassage(pg, passages)); };
 const pont = (pg) => pg.evaluate(() => window.__pont ? { ...window.__pont, parUrl: { ...window.__pont.parUrl } } : null);
 // (30 nov.) L'app montée (`.vrm-main`) est ATTENDUE (60 s au plus, §6.5) avant le délai du secours : sur une machine
 // chargée, 6 s fixes mesuraient l'écran de démarrage (« Ça prend plus de temps… »), aucune photo, aucune barre.
@@ -477,7 +477,7 @@ const versPhotoN = async (pg, n, ms) => {
   }, n);
   await pg.waitForTimeout(ms);
 };
-const parcourir = async (pg, k = 3, ms = 2500) => {
+const parcourir = async (pg, k = 3, ms = 2500, avecPhrase = true) => {
   let tot = null;
   for (let n = 0; n < k; n++) {
     await versPhotoN(pg, n, ms);
@@ -488,7 +488,7 @@ const parcourir = async (pg, k = 3, ms = 2500) => {
     tot.pasAffichees.push(...m.pasAffichees);
     for (const c of ['phrases', 'sonde', 'geste', 'texte', 'garde', 'sw', 'cw']) tot[c] = m[c];
   }
-  return Object.assign(tot, await phraseAuPassage(pg));
+  return avecPhrase ? Object.assign(tot, await phraseAuPassage(pg)) : tot;
 };
 // Annonces : à 1512 px une rangée suffit ; sur téléphone, trois cartes parcourues.
 const photosAnnonces = async (pg, L, ms) => (L < 600 ? parcourir(pg, 3, Math.max(ms, 2500)) : (await versPhotos(pg, ms), mesurer(pg)));
@@ -739,14 +739,19 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
         // Téléphone : trois cartes parcourues VITE — la coupure doit finir avant
         // le premier passage du témoin (20 s après le premier échec, qui peut
         // dater de l'ouverture : la première carte affleure en bas de l'écran).
-        let m = L < 600 ? await parcourir(pg, 3, 1200) : await photosAnnonces(pg, L, 1500);
+        // (30 nov.) Les photos mesurées ICI, sans passer par Aujourd'hui : le passage prend ~4 s, et la coupure doit finir
+        // avant le premier essai du témoin (sinon il recule de 40 s et le scénario ne mesure plus ce qu'il veut).
+        let m = L < 600 ? await parcourir(pg, 3, 1200, false) : (await versPhotos(pg, 1500), await mesurerIci(pg));
         await capture(pg, `H-coupe-${L}`);
         dit(m.pictoEcran >= 2 && m.cassees === 0, `H ${L} pendant la coupure : le pictogramme, aucune image cassée`, detail(m));
-        dit(m.phrases <= 1 && (m.phrases === 0 || ['injoignable', 'passu'].includes(m.sonde)),
-          `H ${L} pendant la coupure : la phrase n'affirme pas un refus « dans VRM » qu'elle n'a pas mesuré`, `${m.phrases} phrase(s), cause ${m.sonde} · ${m.texte.slice(0, 140)}`);
         cdnEtat.mode = 'ok';
+        // La phrase, lue au passage juste après le retour du réseau : rien n'a encore été remesuré, c'est la cause de la
+        // coupure qu'elle porte.
+        const ph = await phraseAuPassage(pg);
+        dit(ph.phrases <= 1 && (ph.phrases === 0 || ['injoignable', 'passu'].includes(ph.sonde)),
+          `H ${L} pendant la coupure : la phrase n'affirme pas un refus « dans VRM » qu'elle n'a pas mesuré`, `${ph.phrases} phrase(s), cause ${ph.sonde} · ${ph.texte.slice(0, 140)}`);
         // Sans rien toucher : le témoin réessaie (20 s après le premier constat).
-        await pg.waitForTimeout(19000);
+        await pg.waitForTimeout(15000);
         // Téléphone : on remonte les trois cartes vues pendant la coupure (défiler
         // n'est ni recharger ni changer d'écran).
         m = L < 600 ? await parcourir(pg, 3, 800) : await mesurer(pg);
@@ -909,7 +914,7 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       const { ctx, pg, errs } = await preparer(b, V1512, { pont: true, pontOpts: { muet: true } });
       await ouvrir(pg, 'plat_vinted', 42000);
       await versPhotos(pg, 1500);
-      const repli=await mesurer(pg);
+      const repli=await mesurer(pg, 3);
       // ⚠️ Depuis le 16 octobre la raison des bordereaux grisés n'est plus repliée (seule l'aide « sur Vinted »
       //    l'est) : le bandeau muet est VISIBLE sans rien déplier, avec son « Recharger la page ». La règle jugée ne
       //    change pas : le geste utile est À L'ÉCRAN sans rien ouvrir — dans la phrase des photos, ou dans le
@@ -954,7 +959,7 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
     await essaie('S', async () => {
       const { ctx, pg, errs } = await preparer(b, V1512, { pont: false });
       await ouvrir(pg, 'plat_vinted', 12000);
-      let m = await mesurer(pg);
+      let m = await mesurer(pg, 3);
       dit(m.phrases === 1 && m.sonde === 'reponse', 'S Ventes : liens morts ⇒ cause « le serveur répond » (le scénario est réel)', `${m.phrases} · ${m.sonde}`);
       await section(pg, 'annonces', 13000);
       m = await mesurer(pg);
@@ -1049,9 +1054,13 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       // La cause se mesure en deux sondes espacées de 8 s : la phrase arrive vers 11 s.
       await ouvrir(pg, 'plat_vinted', 9000);
       await versPhotos(pg, 3500);
-      let m = await mesurer(pg);
+      // (30 nov., photos-phrase) La phrase ne vit que sur Aujourd'hui, et s'y juge sur les photos d'Aujourd'hui — que
+      // l'extension rend ici (seules celles de Ventes sont refusées) : elle n'a pas à y être dite. Le scénario est réel
+      // quand les photos de VENTES attendent (pictogrammes) ; si la phrase est dite, c'est « refus », jamais « rien à régler ».
+      const m0 = await mesurerIci(pg);
+      let m = Object.assign(m0, await phraseAuPassage(pg));
       await capture(pg, 'T390-ventes-t0');
-      dit(m.phrases === 1 && m.geste === 'refus', 'T390 : le scénario est réel (la phrase « l’extension n’a pas pu » est là)', `${m.phrases} · ${m.geste}`);
+      dit(m0.pictoEcran >= 2 && m0.affichees === 0 && (m.phrases === 0 || m.geste === 'refus'), 'T390 : le scénario est réel (les photos de Ventes attendent, refusées par l’extension)', `${m0.pictoEcran} picto · ${m.phrases} · ${m.geste}`);
       dit(!/rien à régler/i.test(m.texte), 'T390 : la phrase ne dit plus « rien à régler ici » (un rechargement les faisait revenir)', m.texte.slice(0, 200));
       await pg.waitForTimeout(24000);
       m = await mesurer(pg);

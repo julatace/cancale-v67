@@ -28,3 +28,11 @@ production (vercel.json), et `prechargerCode` demande chaque fichier de code AVA
 pas de copie (aucune liste de photos montée), puis au retour les 9 photos reviennent sans recharger. N : jugé sur le
 repère (`data-hors-ligne*`), plus sur le libellé (« Hors connexion »). L'astuce « Toutes » sur Ventes est retirée : le
 correctif 2 suffit.
+
+## 4. Retouches du banc après le correctif
+- Un seul passage par Aujourd'hui (la session décide) ; trois passages espacés de 3 s seulement là où l'écran mesuré
+  n'a pas assez de photos mortes et où la cause se remesure (S Ventes, U replié).
+- H : les photos se mesurent pendant la coupure SANS passer par Aujourd'hui (le passage durait ~4 s et le témoin, à
+  20 s, partait encore dans la coupure puis reculait de 40 s), la phrase se lit juste après le retour du réseau.
+- T390 : la phrase est sur Aujourd'hui, dont les photos s'affichent (l'extension ne refuse que celles de Ventes) : elle
+  n'a pas à y être dite. Le scénario est réel quand les photos de Ventes attendent ; si la phrase est dite, c'est « refus ».
