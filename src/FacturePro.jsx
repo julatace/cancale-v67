@@ -1318,10 +1318,9 @@ export function FacturesAEnvoyer({ deps }) {
           return <div role="listitem" key={it.tx} className="vrm-fa-ligne" data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
             <Rangee vignette={<Vignette src={photo} alt="" taille={48}/>} titre={it.designation || tr('fa.venteN', { tx: it.tx })} lignes={2}
               valeur={centimes != null ? euros(centimes) : null} valeurForte
-              pastille={<Pastille ton={puce === 'pret' ? 'accent' : 'neutre'}>{tr('fa.puce.' + puce)}</Pastille>}
               plaque={num ? <Plaque numero={num}/> : null}
-              pastilleSous={<span className="vrm-fa-pro" data-fa-pro="">{tr('fa.pro')}</span>}
-              sousTitre={<span className="vrm-sensible" data-stream-type="acheteur">{sous}</span>}
+              pastilleSous={<><Pastille ton={puce === 'pret' ? 'accent' : 'neutre'}>{tr('fa.puce.' + puce)}</Pastille><span className="vrm-fa-pro" data-fa-pro="">{tr('fa.pro')}</span></>}
+              sousLignes={2} sousTitre={<span className="vrm-sensible" data-stream-type="acheteur">{sous}</span>}
               fin={action ? (action.cle === 'avoir'
                 ? <BoutonBase variante="secondaire" taille="petit" data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>{action.t}</BoutonBase>
                 : <BoutonBase variante="secondaire" taille="petit" data-fa-ligne-geste={action.cle} onClick={() => ouvrirLigne(it)}>{action.t}</BoutonBase>) : null}

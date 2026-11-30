@@ -290,3 +290,6 @@ li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--
 .vrm-fa-raisons > li > .n-pourquoi { margin: 0 0 0 auto; padding: 0; }
 .vrm-fa-raisons > li > .n-pourquoi[open] { flex-basis: 100%; margin-left: 0; }
 .vrm-fa-raisons > li { padding: 2px 4px 2px 12px; align-items: center; }
+.vrm-fa-ligne .vrm-fa-pro { margin: 0 4px; }
+.vrm-vn-facture { padding: 0 16px; }
+.vrm-vn-facture:empty { display: none; }

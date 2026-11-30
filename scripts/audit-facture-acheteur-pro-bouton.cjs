@@ -176,7 +176,7 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: '', adresse: '1 rue de
   await essaie('U', async () => {
     const V = lire('src/natif/ecrans/Ventes.jsx');
     const det = V.slice(V.indexOf('function DetailVente('), V.indexOf('function VentesBureau('));
-    dit(/g && g\.facture \? g\.facture\(r\) : null/.test(det), 'U1 la fiche d’une vente « À envoyer » / « En route » pose la facture (`g.facture`)');
+    dit(/g && g\.facture \? <div className="vrm-vn-facture"[^>]*>\{g\.facture\(r\)\}<\/div> : null/.test(det), 'U1 la fiche d’une vente « À envoyer » / « En route » pose la facture (`g.facture`)');
     const C = lire('src/ecrans/Comptabilite.jsx');
     dit(/facture: factureDeRang/.test(C) && /const factureDeRang = /.test(C), 'U2 Ventes donne `g.facture` (la cellule de l’app, vente Vinted par SON n°)');
     const conv = C.slice(C.indexOf('const rendreConversation='), C.indexOf('const rendreConversation=') + 12000);
@@ -203,7 +203,7 @@ const CFG = { nom: 'Atelier Exemple', forme: 'EI', siret: '', adresse: '1 rue de
     ['src/facturePro/envoiAcheteur.js', 'e-mail du vendeur pas demandé', "  if (cfg.envoiPar !== 'boite' && !emailValide(cfg.email)) out.push('email');", ''],
     ['src/facturePro/envoiAcheteur.js', '« prête » sans preuve', "  if (!preuve || !preuve.prouve) return { cle: 'pas-prouvee'", "  if (false) return { cle: 'pas-prouvee'"],
     ['src/facturePro/envoiAcheteur.js', '« Tout envoyer » compte les pas prouvées', "  const prets = L.filter((x) => x.etat === 'a-envoyer');", "  const prets = L.filter((x) => x.etat === 'a-envoyer' || x.etat === 'pas-prouvee');"],
-    ['src/natif/ecrans/Ventes.jsx', 'pas de facture dans la fiche d’une vente à envoyer', '      {g && g.facture ? g.facture(r) : null}\n', ''],
+    ['src/natif/ecrans/Ventes.jsx', 'pas de facture dans la fiche d’une vente à envoyer', '      {g && g.facture ? <div className="vrm-vn-facture" data-vn-facture={r.cle}>{g.facture(r)}</div> : null}\n', ''],
   ];
   let rates = 0;
   for (const [fichier, nom, avant, apres] of MUTATIONS) {
