@@ -1016,7 +1016,7 @@ function MessagesVestiaire() {
   const relire = React.useCallback(async () => {
     try {
       // (1er nov.) Relues une fois sur un échec passager (`lireBaseRelue`).
-      const [jm, jl, jf, je, jo, jr, ja] = await Promise.all([
+      const [jm, jl, jf, je, jo, jr, ja, ju] = await Promise.all([
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_messages&select=compteur:data->compteur,compteurs:data->compteurs,conversations:data->conversations,lecture:data->lecture`),
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens,items:data->items`),
         // 5.295 : les fils lus, en SCALAIRES (§4.4 : jamais le texte de tous les fils d'un coup).
@@ -1027,13 +1027,15 @@ function MessagesVestiaire() {
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre,favori:data->favori`),
         // 5.392 : les personnes qui ont aimé, en NOMBRES par article (jamais qui : l'extension les garde dans son navigateur).
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_aimes&select=produits:data->produits,envoi:data->envoi,capturedAt:data->>capturedAt`),
+        // 5.471 (`vccontreoffre`) : la contre-offre apprise de SA contre-offre à la main (oui / non) — sinon « Contre-offre » éteint.
+        lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),
       ]);
       if (!Array.isArray(jm) || !Array.isArray(jl)) throw new Error('lecture');
       const r = (jm && jm[0]) || {};
       const fils = {};
       for (const x of (Array.isArray(jf) ? jf : [])) { const id = String(x.id || '').replace(/^vc_fil_/, ''); if (id) fils[id] = x; }
       setD({ compteur: r.compteur || null, compteurs: r.compteurs || null, conversations: r.conversations || null, lecture: r.lecture || null, liens: (jl && jl[0] && jl[0].liens) || {}, items: (jl && jl[0] && jl[0].items) || {},
-        offres: Array.isArray(jo) ? (jo[0] || {}) : null, recettesOffres: Array.isArray(jr) ? (jr[0] || {}) : null,
+        offres: Array.isArray(jo) ? (jo[0] || {}) : null, recettesOffres: Array.isArray(jr) ? (jr[0] || {}) : null, apprisContre: Array.isArray(ju) ? (ju[0] ? ju[0].c === true : false) : null,
         aimes: Array.isArray(ja) ? (ja[0] || {}) : null,
         fils: Array.isArray(jf) ? fils : null, envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true,
           // (3 nov.) L'ouverture d'une conversation (`/chat/channel/`) notée à tort comme un essai d'envoi par les 5.295-5.316 : pas un essai.
@@ -1090,7 +1092,7 @@ function MessagesVestiaire() {
     // en haut ne restent que les offres dont la conversation n'est pas ouverte (le même prix jamais deux fois).
     const pidOuvert = choisie && choisie.pid ? choisie.pid : '';
     const offresDu = (garder) => (offresEtat.etat === 'lu' ? { ...offresEtat, aTrancher: offresEtat.aTrancher.filter((o) => garder(o.produit)), enAttente: offresEtat.enAttente.filter((o) => garder(o.produit)) } : offresEtat);
-    const propsOffres = { recettes: d.recettesOffres, cap: extSait('vcoffrerepondre'), numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
+    const propsOffres = { recettes: d.recettesOffres, apprisContre: d.apprisContre, cap: extSait('vcoffrerepondre'), numDe: (pid) => cleNum((pid && d.liens[pid]) || ''),
       envoyer: async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }, Photo: PhotoOffreVc,
       // (30 nov., 5.467) SON plancher, par le N° de l'article (identité) : prix mini, sinon achat + 10 % — dit avant d'accepter.
       plancherDe: (pid) => plancherOffreVc(cleNum((pid && d.liens[pid]) || ''), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {}) };
@@ -1157,13 +1159,14 @@ function MessagesVestiaire() {
 function OffresVestiaireMessages() {
   const [d, setD] = React.useState(undefined);
   const relire = React.useCallback(async () => {
-    const [jo, jr, jl] = await Promise.all([
+    const [jo, jr, jl, ju] = await Promise.all([
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres&select=offres:data->offres,lecture:data->lecture,capturedAt:data->>capturedAt`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),   // 5.471
     ]);
     if (!Array.isArray(jo)) { setD(null); return; }
-    setD({ offres: jo[0] || {}, recettes: Array.isArray(jr) ? (jr[0] || {}) : null, liens: (Array.isArray(jl) && jl[0] && jl[0].liens) || {} });
+    setD({ offres: jo[0] || {}, recettes: Array.isArray(jr) ? (jr[0] || {}) : null, apprisContre: Array.isArray(ju) ? (ju[0] ? ju[0].c === true : false) : null, liens: (Array.isArray(jl) && jl[0] && jl[0].liens) || {} });
   }, []);
   React.useEffect(() => { relire(); }, [relire]);
   React.useEffect(() => {
@@ -1176,7 +1179,7 @@ function OffresVestiaireMessages() {
   const numDe = (pid) => cleNum((pid && d.liens[pid]) || '');
   return (
     <div className="vrm-msg-offres-vc" data-msg-offres-vc={etat.aTrancher.length} style={{ padding: '12px 16px 0' }}>
-      <OffresVestiaire etat={etat} recettes={d.recettes} cap={extSait('vcoffrerepondre')} numDe={numDe} Photo={PhotoOffreVc}
+      <OffresVestiaire etat={etat} recettes={d.recettes} apprisContre={d.apprisContre} cap={extSait('vcoffrerepondre')} numDe={numDe} Photo={PhotoOffreVc}
         envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }}
         plancherDe={(pid) => plancherOffreVc(numDe(pid), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {})}/>
     </div>
