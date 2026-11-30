@@ -18700,7 +18700,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const boiteOutils = outils ? <div className="n-laterale-outils" data-n-outils="">{outils}</div> : null;
   return (
     <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="menu" size={20}/>}
-      tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={30} anim={false}/><NomEntrepriseCoque entreprise={entreprise} className="n-coque-entreprise"/></div>}
+      tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={30} anim={false}/><NomEntrepriseCoque entreprise={entreprise} className="n-coque-entreprise"/>
+        {/* (30 nov., marque-lue — Julien : « un plus […] même sur téléphone ») À l'ordinateur, le « + » de « Préparer mes photos » : un rond dans la tête de la colonne. */}
+        <button type="button" className="n-laterale-plus sb-rond" data-preparer-photos="" data-nav-plus="" aria-label={tr('ea.prep.plus')} title={tr('ea.prep.plus')} onClick={ouvrirPreparerPhotos}><Icon name="plus" size={22}/></button></div>}
       pied={uid ? (<>
         {boiteOutils}
         <button type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="parametres" data-nav-entree="settings" data-n-entree="settings" aria-current={tab === 'settings' ? 'page' : undefined}
@@ -18790,9 +18792,10 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
   const n = automatisationsActives(load);
   // (21 nov., « garde les onglets ») À l'ordinateur, la tête de la barre latérale = les cinq onglets de la barre du bas ; au
   // téléphone ils sont dans la barre, et Messages est la bulle en haut : le Menu ne les répète pas.
-  // (30 nov., marque-lue — Julien : « un onglet où je prépare mes photos ») En tête de Gestion : « Préparer mes photos » (N° réservé, marque posée).
+  // (30 nov., marque-lue — Julien : « un onglet où je prépare mes photos ») Téléphone : en tête de Gestion du Menu (le « + » de la barre aussi) ;
+  // ordinateur : le rond « + » de la tête de la barre latérale (`LateraleNative`) — aucune rangée de plus dans la colonne.
   const preparer = { cle: 'preparer-photos', libelle: tr('ea.prep.plus'), icone: <Icon name="camera" size={taille}/>, onChoisir: ouvrirPreparerPhotos, attrs: { 'data-n-plus-entree': 'preparer-photos', 'data-preparer-photos': '' } };
-  const tete = ordi ? [{ titre: '', tuiles: [preparer, { ...tuile('journee'), libelle: tr('nav.journee.court') }, tuile('annonces'), tuile('ventes'), tuile('achats'), tuile('compta')].filter(Boolean) }] : [];
+  const tete = ordi ? [{ titre: '', tuiles: [{ ...tuile('journee'), libelle: tr('nav.journee.court') }, tuile('annonces'), tuile('ventes'), tuile('achats'), tuile('compta')].filter(Boolean) }] : [];
   // (22 nov. soir, maquettes de Julien) À l'ordinateur, « Notifications » est rangée dans Gestion (sous Messages) ; au téléphone, dans Aide.
   const notifs = { cle: 'notifications', libelle: tr('menu.notifications'), icone: <Icon name="bell2" size={taille}/>, onChoisir: ouvrirCentreNotifs, attrs: { 'data-n-plus-entree': 'notifications', 'data-n-notifs': '' } };
   return [...tete,

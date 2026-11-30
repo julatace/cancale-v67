@@ -287,7 +287,9 @@ Il autorise la modification de `vinted-sync-extension/` (partie Vinted comprise)
   gauche, trois à droite ; les 5 onglets restent égaux ; 44 × 44 ; jamais « onglet actif » ; à l'ENCRE (noir le jour, blanc la
   nuit — ni vert, ni orange, ni violet). Avec lui l'onglet allumé garde le poids 500 (sinon « Aujourd'hui » était coupé à 390 en
   police de repli). L'ancien disque à éventail (`DisqueEventail`) n'est plus rendu depuis le 21 nov. : il n'y a qu'UN « + ».
-- **Ordinateur** (pas de barre du bas) : « Préparer mes photos » en TÊTE de la barre latérale ; **Menu** (téléphone) : en tête de Gestion.
+- **Ordinateur** (pas de barre du bas) : le même rond « + » dans la TÊTE de la barre latérale (à droite du nom) — pas une rangée
+  de plus (une rangée de plus poussait « Communauté » sous le bas de la colonne au zoom 125 %, banc iphone-reprise O) ; **Menu**
+  (téléphone) : « Préparer mes photos » en tête de Gestion.
 - **La feuille « Préparer mes photos »** (`Creer` en mode `global`, montée à la demande par `HotePreparerPhotos`, évènement
   `vrm:preparer-photos`) : « Prendre » (appareil : `capture="environment" multiple`) et « Choisir » (photothèque, plusieurs d'un
   coup) côte à côte ; chaque prise s'AJOUTE au même dossier (la feuille reste ouverte) ; « Réserver le N° » (la règle existante :

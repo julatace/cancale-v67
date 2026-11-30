@@ -584,6 +584,10 @@
      le 22 nov. : noir le jour, blanc la nuit — jamais le vert, l'orange ni le violet d'un thème), 44 px : une cible au doigt, rien dessous. Avec lui, chaque onglet perd ~12 px :
      l'onglet allumé garde le poids 500 (il se dit par sa couleur et le fond de son icône), le libellé se serre d'un rien. */
   .n-onglets[data-n-plus] { --n-l-plus: 56px; }
+  /* À l'ordinateur (pas de barre du bas) : le même rond « + » dans la tête de la barre latérale, à droite du nom. */
+  .n-laterale-plus { appearance: none; -webkit-appearance: none; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-inline-start: auto; padding: 0; border: 0; border-radius: var(--n-r-rond);
+    background: var(--n-encre); color: var(--n-fond); cursor: pointer; line-height: 0; }
+  .n-laterale-plus:active { transform: scale(.94); }
   .n-onglet-plus {
     appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
     width: 100%; min-width: 0; height: var(--n-h-onglets); margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
