@@ -30,7 +30,8 @@
   border: 1px solid var(--n-bord, transparent); overflow: hidden; }
 .vrm-gestes-auto.is-panneau { margin: 0 0 10px; }
 html body button.vrm-ga-bascule {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 10px 14px; border: 0; border-radius: 0;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; height: auto !important; max-height: none !important; margin: 0; padding: 10px 14px; border: 0; border-radius: 0;
+  white-space: normal; line-height: inherit; overflow: visible;   /* une règle globale des boutons fixait la hauteur : le titre sur deux lignes sortait de la carte */
   background: transparent; color: var(--n-encre, #16181D); font: inherit; text-align: start; cursor: pointer; box-shadow: none;
   -webkit-tap-highlight-color: transparent; transition: background-color var(--n-duree-appui, .09s) ease;
 }
@@ -40,14 +41,16 @@ html body button.vrm-ga-bascule:focus-visible { outline: 2px solid var(--n-encre
   background: var(--n-carte-2, #F8F9FA); border: 1px solid var(--n-bord, #E4E4E7); color: var(--n-encre-2, #62676F); }
 .vrm-ga-disque .n-glyphe { display: grid; place-items: center; }
 .vrm-ga-diode { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%;
-  background: var(--n-inactif, #B9BDC3); border: 2px solid var(--n-carte, #fff); transition: background-color var(--n-duree, .24s) var(--n-courbe, ease); }
+  background: color-mix(in srgb, var(--n-encre, #16181D) 32%, var(--n-carte, #fff)); border: 2px solid var(--n-carte, #fff); transition: background-color var(--n-duree, .24s) var(--n-courbe, ease); }
 [data-gestes-etat="marche"] .vrm-ga-diode, [data-gestes-etat="relance"] .vrm-ga-diode { background: var(--n-vert, #17744A); }
 [data-gestes-etat="marche"] .vrm-ga-disque, [data-gestes-etat="relance"] .vrm-ga-disque { color: var(--n-encre, #16181D); }
 .vrm-ga-texte { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vrm-ga-titre { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--n-encre, #16181D); }
 .vrm-ga-ligne { font-size: 13px; line-height: 18px; color: var(--n-encre-2, #62676F); font-variant-numeric: tabular-nums; }
 /* L'interrupteur : celui de VRM natif (36 × 20, `.n-interrupteur`), dessiné ici dans la rangée (la rangée entière le bascule). */
-.vrm-ga-inter { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px; background: var(--n-inactif, #B9BDC3);
+.vrm-ga-inter { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px;
+  /* éteint : un rail qui se VOIT sur la carte (clair comme sombre), pas un gris pâle sur du gris */
+  background: color-mix(in srgb, var(--n-encre, #16181D) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-encre, #16181D) 10%, transparent);
   transition: background-color var(--n-duree, .24s) var(--n-courbe, cubic-bezier(.32,.72,0,1)); }
 .vrm-ga-inter > span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--n-pouce, #fff);
   box-shadow: var(--n-ombre-pouce, 0 1px 3px rgb(0 0 0 / .25)); transition: transform var(--n-duree, .24s) var(--n-courbe, cubic-bezier(.32,.72,0,1)); }
