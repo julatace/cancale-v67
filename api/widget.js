@@ -54,6 +54,10 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KE
 const HEADERS = { ...sbCle(SUPABASE_KEY) };
 
 const parisDate = (off = 0) => new Date(Date.now() + off * 86400000).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+// (30 nov., bancs-minuit-morceau) Le MOIS d'un instant, à Paris (§5 chiffres). `receivedAt` et `updatedAt` sont des ISO en UTC :
+// leur `slice(0, 7)` rangeait une vente reçue le 1er entre 00:00 et 01:00/02:00 de Paris dans le mois d'AVANT (rouge de la
+// CI du 30 nov. 23:00 UTC, audit-routes-revue « salesMonth=0 »). Illisible ⇒ '' (dans aucun mois, jamais deviné).
+const moisParisDe = (t) => { const ms = Date.parse(String(t || '')); return Number.isFinite(ms) ? new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }).slice(0, 7) : ''; };
 
 // ⚠️ §4.5 — SUPABASE PLAFONNE UNE RÉPONSE À 1000 LIGNES SANS LE DIRE. À
 // 1000 utilisateurs, un balayage `email_bord_*` / `harvest_%25_*` dépasse le
@@ -944,7 +948,7 @@ export default async function handler(req, res) {
     // (`vrm_roles_comptes`) — `comptesHorsTotaux`, la règle de l'app (Ma journée, Comptabilité). Compte pas relevé ⇒ compté.
     const horsTotaux = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
     for (const s of sales) {
-      if (String(s.receivedAt || '').slice(0, 7) !== ym) continue;
+      if (moisParisDe(s.receivedAt) !== ym) continue;
       // (9 nov., suites serveur) SOLO : la vente d'un compte d'achat (son `uid`, rangé
       // avec l'e-mail par l'adresse de réception) n'entre dans aucun total — la règle
       // de l'app (`venteHorsPlan`). Offre pas sue, compte pas relevé ⇒ comptée.
@@ -958,7 +962,7 @@ export default async function handler(req, res) {
       else sansPrixEmails += 1;
     }
     let moneySource = 'emails';
-    const snapMois = snap && snap.updatedAt ? String(snap.updatedAt).slice(0, 7) : null;
+    const snapMois = snap && snap.updatedAt ? moisParisDe(snap.updatedAt) || null : null;
     if (snap && snapMois === ym && snap.caMois != null) {
       moneyMonth = Number(snap.caMois) || 0;
       salesMonth = snap.ventesMois != null ? Number(snap.ventesMois) || 0 : salesMonth;
