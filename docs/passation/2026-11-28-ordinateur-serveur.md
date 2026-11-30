@@ -1,4 +1,4 @@
-# 28-30 nov. 2026 — « Mode ordinateur allumé » : l'ordinateur serveur (ext. 5.469.0 ; 5.457.0 et 5.468.0 jamais servies pour elle — voir §9 et §10)
+# 28-30 nov. 2026 — « Mode ordinateur allumé » : l'ordinateur serveur (ext. 5.470.0 ; 5.457.0, 5.468.0 et 5.469.0 jamais servies pour elle — voir §9 et §10)
 
 Branche `claude/ordinateur-serveur` (depuis `origin/main` 18e068604). **Pas de PR** (consigne). Version **5.457.0** partout
 (`CODE_VERSION`, manifeste, `CAPTEUR_VERSION`, `relaisVersion`, `EXT_ATTENDUE`, `public/extension-version.json`, Orion) ;
@@ -189,7 +189,7 @@ tour ; le service worker de l'app (copie des réponses de la réserve) ne touche
 - Voir la PR #1464 pour la liste complète des audits voisins, `scripts/tests`, `npm run build`.
 
 ### Gestes de Julien
-Installer **5.469.0** (voir §10) dans CHAQUE profil Chrome de l'ordinateur allumé (puis ⟳), et le reste comme au §7.
+Installer **5.470.0** (voir §10) dans CHAQUE profil Chrome de l'ordinateur allumé (puis ⟳), et le reste comme au §7.
 
 ## 10. 30 nov. (soir) — Une seule règle avec la 5.468.0 `verroupartage` : extension **5.469.0**
 
@@ -229,3 +229,6 @@ Notre release devient **5.469.0** partout ; la capacité `serveur` est à 5.469.
 
 ### Geste de Julien
 Installer **5.469.0** dans CHAQUE profil Chrome (remplacer le dossier, ⟳), puis « Allumer » comme au §7.
+
+## 11. 30 nov. (nuit) — renuméroté en 5.470.0
+La 5.469.0 a été publiée entre-temps par le lot marque-lue (`marquelue`) : ce lot devient **5.470.0** (capacité `serveur: '5.470.0'`). Rien d'autre ne change.

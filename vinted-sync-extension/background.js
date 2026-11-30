@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.469.0';
+const CODE_VERSION = '5.470.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -9543,16 +9543,512 @@ function tickEmpreintes() {
     //    Vinted laissait le tour verrouillé 3 min (vu par audit-photos-comptes, E2).
     // 5.388 : d'abord un couple à vérifier finement (peu nombreux, c'est ce qu'il voit « à vérifier »),
     // puis Vinted, puis Leboncoin / Vestiaire — une seule chose par tour.
+    // 5.469 (`marquelue`) : la lecture de la MARQUE invisible passe un tour sur deux en premier (l'identité ne doit pas
+    // attendre que toutes les empreintes soient faites), sinon en dernier — toujours une seule image par tour.
     try {
       let n = 0;
       try { n = await verifFineUnTour(); } catch (_) { n = 0; }
       if (n) return n;
+      let marquesDabord = false;
+      try { marquesDabord = !(await chrome.storage.local.get(MARQUES_BASCULE))[MARQUES_BASCULE]; await chrome.storage.local.set({ [MARQUES_BASCULE]: marquesDabord }); } catch (_) {}
+      if (marquesDabord) { try { n = await marquesUnTour(); } catch (_) { n = 0; } if (n) return n; }
       try { n = await empreintesUnTour(); } catch (_) { n = 0; }
       if (n) return n;
-      try { return await empreintesSitesUnTour(); } catch (_) { return 0; }
+      try { n = await empreintesSitesUnTour(); } catch (_) { n = 0; }
+      if (n || marquesDabord) return n;
+      try { return await marquesUnTour(); } catch (_) { return 0; }
     } finally { try { await chrome.storage.local.remove(EMPREINTES_TOUR); } catch (_) {} }
   })().finally(() => { _tourEmpreintes = null; });
   return _tourEmpreintes;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 5.469.0 (30 nov.) — LIRE LA MARQUE INVISIBLE DES PHOTOS (lot marque-lue, capacité `marquelue`)
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien (30 nov.) : « ça modifie la photo pour que ça puisse reconnaître sur Vinted et sur toutes les plateformes ».
+// L'app pose, sur les photos préparées dans « Préparer mes photos », un filigrane INVISIBLE qui porte le N° et sa somme
+// de contrôle (src/enAttente/filigrane.js). La page ne peut pas lire les pixels d'une photo vinted.net (CORS) : c'est
+// ICI qu'ils sont lus — `createImageBitmap` + `OffscreenCanvas` dans le service worker (comme `empreinteDeBlob`), la
+// règle recopiée TELLE QUELLE (<filigrane-regle>, `scripts/audit-marque-lue.cjs --recopie`).
+// Ce qui est rangé (jamais un pixel, jamais l'image) :
+//   · `photo_marque_{uid}` (Vinted, par compte) · `photo_marque_lbc` · `photo_marque_vc` —
+//     `data.payload.marques = { [idAnnonce]: '217' }` : SEULEMENT un N° LU avec sa somme juste (§5 : une marque lue
+//     est une identité ; pas lue ⇒ rien, jamais deviné).
+// Bornes (§3), celles des empreintes, rien de plus :
+//   · RIEN n'est lu tant qu'aucune fiche « marquée » n'existe (`vrm_fiches_neuves[*].marquees`) ; seules les annonces
+//     dont la photo date d'après la plus ancienne fiche marquée (moins 2 jours) sont lues — une photo d'avant ne peut
+//     pas porter la marque ;
+//   · Vinted : l'annonce (en ligne, masquée ou VENDUE — jamais un brouillon ni une annonce retirée) du compte CONNECTÉ
+//     dans l'onglet, onglet vinted.fr ouvert, pause / prudence / anti-robot respectés, budget de LECTURE classe
+//     « photos » (`gardeLecture`), file Vinted (`requeteVinted`, une requête à la fois) ;
+//   · Leboncoin / Vestiaire : SES annonces en vente, compte ouvert dans un onglet de CE site, anti-robot, pauses, budget
+//     de LECTURE du compte (les 8 des 20 des empreintes) ;
+//   · UNE image par tour, `EMPREINTES_ECART_MS` entre deux ; la couverture d'abord (la plus récente d'abord), puis la
+//     2e et la 3e ; une annonce dont la marque est lue n'est plus lue ;
+//   · une photo déjà lue ne se relit JAMAIS (mémo par ADRESSE, `MARQUES_MEMO`) ; une image refusée est reprise après 24 h ;
+//     un 403/429 du site des images ⇒ 24 h sans lecture de marque sur CE site (rien d'autre freiné) ;
+//   · sans cookie (`credentials: 'omit'`) ; aucune action, aucune écriture chez Vinted / Leboncoin / Vestiaire ;
+//   · lire-fusionner-réécrire : une lecture ratée de la ligne n'écrit RIEN (le N° lu reste en file).
+// <filigrane-regle> — COPIE de src/enAttente/filigrane.js (scripts/audit-marque-lue.cjs --recopie). Ne pas modifier ici.
+// ══════════════════════════════════════════════════════════════════════════════
+//  LE FILIGRANE INVISIBLE D'UN ARTICLE EN ATTENTE (29 nov., lot en-attente)
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien : « une marque sur la photo pour la reconnaître », puis « la marque ne doit pas être visible ».
+// C'est une RÉFÉRENCE d'identité qu'il pose LUI-MÊME sur les photos de SES paires (comme la référence Leboncoin) : elle
+// porte le N° de rangement (donc diffère d'un article à l'autre par construction) — aucune variation ajoutée « pour
+// tromper » quoi que ce soit (§3 : tout maquillage anti-doublon est refusé ; ceci n'en est pas un).
+//
+// LA MÉTHODE (étalement de spectre, classique, sans IA ni clé — §2.9) :
+//   · l'image est vue à l'échelle de son PETIT côté ramené à 512 (un recadrage carré ou 4:5 garde le petit côté, un
+//     redimensionnement garde les proportions) ;
+//   · une TUILE de 16 × 16 cases de 4 px (64 px) est répétée sur toute l'image ; chaque case reçoit
+//     Σ bit_i · P_i + 2 · SYNC, où les 41 motifs P_i / SYNC sont pseudo-aléatoires, ORTHONORMÉS (Gram-Schmidt) ;
+//   · 40 bits : le N° (20 bits) + une SOMME DE CONTRÔLE de 20 bits (mélange du N°) — une lecture n'est une identité
+//     que si la somme est juste : une photo sans marque lue comme un N° a une chance sur un million par photo, et le
+//     SYNC doit dépasser un seuil (mesuré sur des photos sans marque) ;
+//   · la marque est interpolée (pas de bord de case), d'amplitude ±2,5 niveaux de gris modulée par le grain local
+//     (moins sur les aplats) : invisible à l'œil (PSNR / SSIM mesurés par le banc) ;
+//   · LIRE : petit côté ramené à 512, passe-haut (image − moyenne locale), repli de toutes les tuiles sur une seule,
+//     recherche du décalage (16 sous-phases × 256 décalages) par le SYNC, puis le signe de chaque bit.
+// Un N° à lettres (B125…) n'est pas porté (rien n'est posé ⇒ rien ne peut être lu de travers).
+// La robustesse est MESURÉE par `scripts/bancs/en-attente-filigrane.cjs` (JPEG 60–85 %, 800–1600 px, recadrages,
+// iPhone) : une marque LUE avec sa somme juste est une identité ; pas lue ⇒ lien / proposition + SON toucher.
+// JS pur (aucun DOM) : le banc, l'app et — demain — l'extension exécutent les MÊMES fonctions.
+
+const COTE_NORME = 512;
+const CASE = 4;
+const GRILLE = 16;
+const BITS_NUM = 20;
+const BITS_SOMME = 20;
+const NB_BITS = BITS_NUM + BITS_SOMME;
+const AMPLITUDE = 2.5;
+const POIDS_SYNC = 2;
+// La part d'énergie de la tuile repliée expliquée par les 41 motifs doit dépasser ce score pour qu'une lecture soit
+// tentée (la somme de contrôle juge ensuite) — mesuré par scripts/bancs/en-attente-filigrane.cjs (29 nov.) : photos SANS
+// marque ≤ 0,315 sur 192 essais ; photos marquées lues : moyenne 0,84.
+const SEUIL_SYNC = 0.45;
+const D = GRILLE * GRILLE;
+
+// ── LES MOTIFS ────────────────────────────────────────────────────────────────
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+let _motifs = null;
+function motifs() {
+  if (_motifs) return _motifs;
+  const r = mulberry32(0x56524d31);   // « VRM1 »
+  const v = [];
+  for (let k = 0; k <= NB_BITS; k++) {
+    const p = new Float64Array(D);
+    for (let i = 0; i < D; i++) p[i] = r() < 0.5 ? -1 : 1;
+    // Gram-Schmidt (avec la constante : chaque motif est de moyenne nulle).
+    let m = 0; for (let i = 0; i < D; i++) m += p[i]; m /= D; for (let i = 0; i < D; i++) p[i] -= m;
+    for (const q of v) { let s = 0; for (let i = 0; i < D; i++) s += p[i] * q[i]; for (let i = 0; i < D; i++) p[i] -= s * q[i]; }
+    let n = 0; for (let i = 0; i < D; i++) n += p[i] * p[i]; n = Math.sqrt(n); for (let i = 0; i < D; i++) p[i] /= n;
+    v.push(p);
+  }
+  _motifs = { sync: v[0], bits: v.slice(1) };
+  return _motifs;
+}
+
+// ── LE CONTENU : N° + SOMME DE CONTRÔLE ───────────────────────────────────────
+const melange = (x) => { let h = (x ^ 0x9E3779B9) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B) >>> 0; h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35) >>> 0; return (h ^ (h >>> 16)) >>> 0; };
+const sommeDe = (n) => melange(n + 0x1000) & ((1 << BITS_SOMME) - 1);
+// Le N° portable : un entier de 1 à 2^20 − 1 (« 217 », « 0217 ») ; un N° à lettres ⇒ null.
+function numeroPortable(numero) {
+  const s = String(numero == null ? '' : numero).trim();
+  if (!/^\d{1,7}$/.test(s)) return null;
+  const n = parseInt(s, 10);
+  return n > 0 && n < (1 << BITS_NUM) ? n : null;
+}
+function bitsDe(n) {
+  const c = sommeDe(n), b = [];
+  for (let i = 0; i < BITS_NUM; i++) b.push((n >>> i) & 1 ? 1 : -1);
+  for (let i = 0; i < BITS_SOMME; i++) b.push((c >>> i) & 1 ? 1 : -1);
+  return b;
+}
+function lireBits(b) {
+  let n = 0, c = 0;
+  for (let i = 0; i < BITS_NUM; i++) if (b[i] > 0) n |= (1 << i);
+  for (let i = 0; i < BITS_SOMME; i++) if (b[BITS_NUM + i] > 0) c |= (1 << i);
+  n >>>= 0;
+  return n > 0 && sommeDe(n) === c ? n : null;
+}
+
+// La tuile (16 × 16) d'un N° : Σ bit · P + POIDS_SYNC · SYNC, ramenée à un écart-type de 1.
+function tuileDe(n) {
+  const { sync, bits } = motifs(), b = bitsDe(n);
+  const t = new Float64Array(D);
+  for (let i = 0; i < D; i++) { let s = POIDS_SYNC * sync[i]; for (let k = 0; k < NB_BITS; k++) s += b[k] * bits[k][i]; t[i] = s; }
+  let e = 0; for (let i = 0; i < D; i++) e += t[i] * t[i]; e = Math.sqrt(e / D);
+  for (let i = 0; i < D; i++) t[i] /= e;
+  return t;
+}
+
+// ── POSER ─────────────────────────────────────────────────────────────────────
+// `rgba` : les octets de l'image (modifiés EN PLACE), `w` × `h`. Rend true si la marque est posée.
+function poserFiligrane(rgba, w, h, numero, { amplitude = AMPLITUDE } = {}) {
+  const n = numeroPortable(numero);
+  if (n == null || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
+  const t = tuileDe(n);
+  const k = Math.min(w, h) / COTE_NORME;          // pixels réels par pixel normé
+  const pasCase = CASE * k;
+  // Le grain local (écart moyen absolu au voisin) module l'amplitude : moins sur les aplats.
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+  const grain = (x, y) => {
+    const i = y * w + x; let s = 0, m = 0;
+    if (x > 0) { s += Math.abs(lum[i] - lum[i - 1]); m++; } if (x < w - 1) { s += Math.abs(lum[i] - lum[i + 1]); m++; }
+    if (y > 0) { s += Math.abs(lum[i] - lum[i - w]); m++; } if (y < h - 1) { s += Math.abs(lum[i] - lum[i + w]); m++; }
+    return m ? s / m : 0;
+  };
+  for (let y = 0; y < h; y++) {
+    const gy = y / pasCase - 0.5, y0 = Math.floor(gy), fy = gy - y0;
+    const r0 = ((y0 % GRILLE) + GRILLE) % GRILLE, r1 = (r0 + 1) % GRILLE;
+    for (let x = 0; x < w; x++) {
+      const gx = x / pasCase - 0.5, x0 = Math.floor(gx), fx = gx - x0;
+      const c0 = ((x0 % GRILLE) + GRILLE) % GRILLE, c1 = (c0 + 1) % GRILLE;
+      const v = (t[r0 * GRILLE + c0] * (1 - fx) + t[r0 * GRILLE + c1] * fx) * (1 - fy) + (t[r1 * GRILLE + c0] * (1 - fx) + t[r1 * GRILLE + c1] * fx) * fy;
+      const g = grain(x, y), mod = Math.max(0.6, Math.min(1.6, 0.6 + g / 6));
+      const d = amplitude * mod * v, i = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) { const z = rgba[i + c] + d; rgba[i + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
+    }
+  }
+  return true;
+}
+
+// ── LIRE ──────────────────────────────────────────────────────────────────────
+// `gris` : la luminance de l'image DÉJÀ ramenée à un petit côté de COTE_NORME (Float32Array), `w` × `h`.
+// Rend { etat: 'lu', numero, score } · { etat: 'rien', score } (pas de marque, ou somme fausse : jamais deviné).
+function lireFiligrane(gris, w, h) {
+  if (!gris || !(w >= 64) || !(h >= 64)) return { etat: 'rien', score: 0 };
+  // Passe-haut : image − moyenne locale (boîte de 13 px), par images intégrales.
+  const R = 6, W1 = w + 1;
+  const I = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += gris[y * w + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + s; } }
+  const hp = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const ya = Math.max(0, y - R), yb = Math.min(h, y + R + 1);
+    for (let x = 0; x < w; x++) {
+      const xa = Math.max(0, x - R), xb = Math.min(w, x + R + 1);
+      const s = I[yb * W1 + xb] - I[ya * W1 + xb] - I[yb * W1 + xa] + I[ya * W1 + xa];
+      let v = gris[y * w + x] - s / ((yb - ya) * (xb - xa));
+      if (v > 12) v = 12; else if (v < -12) v = -12;           // un bord franc ne doit pas tout emporter
+      hp[y * w + x] = v;
+    }
+  }
+  const { sync, bits } = motifs();
+  let meilleur = { score: -1, proj: null };
+  for (let sy = 0; sy < CASE; sy++) for (let sx = 0; sx < CASE; sx++) {
+    // Repli : chaque case (4 × 4) de la sous-phase (sx, sy) tombe dans sa case de la tuile.
+    const G = new Float64Array(D), N = new Float64Array(D);
+    for (let y = sy; y + CASE <= h; y += CASE) {
+      const by = Math.floor((y - sy) / CASE) % GRILLE;
+      for (let x = sx; x + CASE <= w; x += CASE) {
+        const bx = Math.floor((x - sx) / CASE) % GRILLE;
+        let s = 0; for (let yy = 0; yy < CASE; yy++) for (let xx = 0; xx < CASE; xx++) s += hp[(y + yy) * w + x + xx];
+        G[by * GRILLE + bx] += s; N[by * GRILLE + bx]++;
+      }
+    }
+    let m = 0; for (let i = 0; i < D; i++) { G[i] = N[i] ? G[i] / N[i] : 0; m += G[i]; } m /= D;
+    let e = 0; for (let i = 0; i < D; i++) { G[i] -= m; e += G[i] * G[i]; } e = Math.sqrt(e) || 1;
+    // Le décalage retenu est celui où la tuile repliée est la mieux EXPLIQUÉE par les 41 motifs (part de son énergie
+    // dans leur sous-espace) : ≈ 1 sur une photo marquée, ≈ 41 / 256 sur une photo sans marque.
+    const tous = [sync, ...bits];
+    for (let dy = 0; dy < GRILLE; dy++) for (let dx = 0; dx < GRILLE; dx++) {
+      const S = new Float64Array(D);
+      for (let r = 0; r < GRILLE; r++) { const rr = ((r + dy) % GRILLE) * GRILLE; for (let c = 0; c < GRILLE; c++) S[r * GRILLE + c] = G[rr + (c + dx) % GRILLE]; }
+      let part = 0; const proj = new Float64Array(tous.length);
+      for (let k = 0; k < tous.length; k++) { const p = tous[k]; let v = 0; for (let q = 0; q < D; q++) v += S[q] * p[q]; proj[k] = v; part += v * v; }
+      part /= e * e;
+      // Le SYNC doit être de bon signe et dominant (poids 2 à la pose) : sinon ce décalage n'est pas le bon.
+      if (proj[0] > 0 && part > meilleur.score) meilleur = { score: part, proj };
+    }
+  }
+  const score = Math.round(meilleur.score * 1000) / 1000;
+  if (!(meilleur.score >= SEUIL_SYNC)) return { etat: 'rien', score };
+  const b = Array.from(meilleur.proj).slice(1);
+  const n = lireBits(b);
+  return n == null ? { etat: 'rien', score, somme: 'fausse' } : { etat: 'lu', numero: String(n), score };
+}
+
+// La luminance d'une image ramenée à un petit côté de COTE_NORME, depuis ses octets (moyenne de surface).
+// `reference` (29 nov., en-attente-2) : le côté qui vaut COTE_NORME — le petit par défaut (la pose) ; le GRAND pour relire
+// une photo PAYSAGE recadrée en portrait (4:5, 3:4…) : son ancien petit côté est devenu son grand côté.
+function grisNorme(rgba, w, h, reference = Math.min(w, h)) {
+  const k = COTE_NORME / reference;
+  const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  if (k > 1) {   // une petite image (petit côté < 512) : au plus proche
+    const out = new Float32Array(W * H);
+    for (let Y = 0; Y < H; Y++) { const y = Math.min(h - 1, Math.floor(Y / k)); for (let X = 0; X < W; X++) { const x = Math.min(w - 1, Math.floor(X / k)), i = (y * w + x) * 4; out[Y * W + X] = 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]; } }
+    return { gris: out, w: W, h: H };
+  }
+  const out = new Float32Array(W * H), cnt = new Float32Array(W * H);
+  for (let y = 0; y < h; y++) {
+    const Y = Math.min(H - 1, Math.floor(y * k));
+    for (let x = 0; x < w; x++) {
+      const X = Math.min(W - 1, Math.floor(x * k)), i = (y * w + x) * 4;
+      out[Y * W + X] += 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]; cnt[Y * W + X]++;
+    }
+  }
+  for (let i = 0; i < W * H; i++) out[i] = cnt[i] ? out[i] / cnt[i] : 0;
+  return { gris: out, w: W, h: H };
+}
+
+// ── LIRE UNE IMAGE, À SES DEUX ÉCHELLES POSSIBLES (29 nov., en-attente-2) ───────────────────────────────────────────
+// Mesuré le 29 nov. : un recadrage 4:5 d'une photo PAYSAGE ne se lisait qu'à 75 % — le petit côté de la photo a changé
+// (l'ancien petit côté est devenu le grand), l'échelle de la marque était perdue. Un recadrage garde l'échelle des
+// pixels ; un redimensionnement garde les proportions : la marque est donc à l'échelle « petit côté = 512 » (photo pas
+// recadrée en travers) OU « grand côté = 512 » (paysage recadré en portrait, ou l'inverse). On essaie les deux, dans cet
+// ordre ; chaque lecture garde son seuil ET sa somme de contrôle de 20 bits (une photo sans marque n'est lue comme un N°
+// qu'avec une chance sur un million par essai : deux essais, deux sur un million — remesuré par le banc).
+// `rgba` : les octets, `w` × `h`. Rend la lecture de `lireFiligrane` avec `echelle: 'petit' | 'grand'`.
+function lireFiligraneImage(rgba, w, h) {
+  if (!rgba || !(w > 0) || !(h > 0)) return { etat: 'rien', score: 0 };
+  const refs = w === h ? [w] : [Math.min(w, h), Math.max(w, h)];
+  let dernier = { etat: 'rien', score: 0 };
+  for (let i = 0; i < refs.length; i++) {
+    const n = grisNorme(rgba, w, h, refs[i]);
+    const r = lireFiligrane(n.gris, n.w, n.h);
+    if (r.etat === 'lu') return { ...r, echelle: i ? 'grand' : 'petit' };
+    if (r.score > dernier.score) dernier = r;
+  }
+  return dernier;
+}
+// </filigrane-regle>
+const MARQUES_MAX_OCTETS = 1500 * 1024;
+const MARQUES_PAR_ANNONCE = 3;
+const MARQUES_MARGE_MS = 2 * 24 * 3600 * 1000;
+const MARQUES_PLAN = 'vrmMarquesPlan';          // { at, photos: [{ src, uid, compte, id, k, url }] }
+const MARQUES_MEMO = 'vrmMarquesMemo';          // { [adresse]: [ms, 1 lu · 0 rien · -1 raté] }
+const MARQUES_MEMO_MAX = 4000;
+const MARQUES_FILE = 'vrmMarquesFile';          // [{ ligne, id, n, at }] — lus, pas encore rangés
+const MARQUES_DERNIERE = 'vrmMarquesDerniere';
+const MARQUES_FREIN = 'vrmMarquesFrein';        // { vinted|lbc|vc: ms }
+const MARQUES_BASCULE = 'vrmMarquesBascule';
+const LIGNE_MARQUES_SITE = { lbc: 'photo_marque_lbc', vc: 'photo_marque_vc' };
+const ligneMarques = (p) => (p.src === 'vinted' ? `photo_marque_${p.uid}` : LIGNE_MARQUES_SITE[p.src]);
+// La date (ms) d'une photo Vinted : `photo.high_resolution.timestamp` (secondes, présente sur 690 / 693 annonces rangées le
+// 30 nov. ; `created_at_ts` n'est rangé sur aucune). Inconnue ⇒ null : l'annonce n'est pas lue (pas su ≠ récente).
+const dateMs = (v) => { const n = Number(v); if (Number.isFinite(n) && n > 0) return n < 1e11 ? n * 1000 : n; const t = Date.parse(String(v || '')); return Number.isFinite(t) ? t : null; };
+// L'adresse lue : la plus grande que le site donne (la marque est à l'échelle « petit côté = 512 »). Leboncoin : la règle
+// `ad-large` ; Vestiaire : `w=1024` (jamais mesuré sur le vrai site : une adresse refusée ⇒ rien, reprise 24 h après).
+function adresseMarque(src, url) {
+  const u = String(url || '');
+  if (src === 'lbc') return u.replace(/([?&]rule=)ad-[a-z-]+/i, '$1ad-large');
+  if (src === 'vc') return u.replace(/\/resized\/w=\d+/i, '/resized/w=1024');
+  return u;
+}
+// L'horizon : la date de la plus ancienne fiche MARQUÉE encore ouverte, moins 2 jours. null = aucune (rien à lire) ;
+// undefined = pas su (lecture ratée : rien ne part).
+async function horizonMarques() {
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return undefined;
+  let min = null;
+  for (const f of Object.values((m && m.vrm_fiches_neuves) || {})) {
+    if (!f || !f.marquees || f.retireeAt) continue;
+    const t = dateMs(f.creeAt);
+    if (t != null && (min == null || t < min)) min = t;
+  }
+  return min == null ? null : min - MARQUES_MARGE_MS;
+}
+// Le plan : les photos à lire, couvertures d'abord (les plus récentes d'abord), puis 2e et 3e. `null` = pas su.
+async function planMarques() {
+  let st = {};
+  try { st = await chrome.storage.local.get(MARQUES_PLAN); } catch (_) { return null; }
+  const p = st[MARQUES_PLAN];
+  const age = Date.now() - Number(p && p.at || 0);
+  if (p && Array.isArray(p.photos) && age >= 0 && age < (p.photos.length ? EMPREINTES_PLAN_MS : EMPREINTES_PLAN_VIDE_MS)) return p;
+  const horizon = await horizonMarques();
+  if (horizon === undefined) return null;
+  const vide = { at: Date.now(), photos: [] };
+  if (horizon === null) { try { await chrome.storage.local.set({ [MARQUES_PLAN]: vide }); } catch (_) {} return vide; }
+  const comptes = (await getStoredAccounts()).map((a) => String(a && a.vinted_user_id || '')).filter((u) => /^\d{1,15}$/.test(u));
+  const dressings = comptes.length ? await sbGet('app_data?id=like.harvest_*_listings&select=id,items:data->payload->items') : [];
+  const deja = await sbGet('app_data?id=like.photo_marque_*&select=id,m:data->payload->marques');
+  const lbc = await sbGetLbc('app_data?id=eq.lbc_listings&select=i:data->items');
+  const vc = await sbGet('app_data?id=eq.vc_listings&select=i:data->items');
+  if (dressings === null || deja === null || lbc === null || vc === null) return null;
+  let details = {};
+  const dr = await sbGet('app_data?id=eq.vinted_item_details&select=data');
+  if (dr !== null) details = (dr[0] && dr[0].data) || {};
+  const lus = new Set();
+  for (const r of deja || []) for (const id of Object.keys((r && r.m) || {})) lus.add(`${r.id}|${id}`);
+  const rangs = [[], [], []];
+  const ajoute = (base, urls) => {
+    if (lus.has(`${ligneMarques(base)}|${base.id}`)) return;
+    const vues = new Set();
+    for (const u0 of urls) {
+      if (vues.size >= MARQUES_PAR_ANNONCE) break;
+      const url = adresseMarque(base.src, typeof u0 === 'string' ? u0 : (u0 && (u0.full_size_url || u0.url)));
+      const k = clePhotoEmpreinte(url);
+      const ok = base.src === 'vinted' ? urlImageVinted(url) : urlImageSite(base.src, url);
+      if (!k || !ok || vues.has(k)) continue;
+      rangs[vues.size].push(Object.assign({}, base, { k, url })); vues.add(k);
+    }
+  };
+  for (const r of dressings || []) {
+    const m = /^harvest_(\d+)_listings$/.exec(String(r && r.id || ''));
+    if (!m || !comptes.includes(m[1])) continue;
+    for (const it of Array.isArray(r.items) ? r.items : []) {
+      if (!it || !it.id || it.is_draft) continue;
+      if (it.is_closed && !venduePourSonVendeur(it)) continue;          // retirée par lui : plus rien à reconnaître
+      const ph = it.photo && typeof it.photo === 'object' ? it.photo : null;
+      const t = dateMs(ph && ph.high_resolution && ph.high_resolution.timestamp);
+      if (t == null || t < horizon) continue;
+      const d = details[String(it.id)];
+      ajoute({ src: 'vinted', uid: m[1], id: String(it.id), t }, [ph && ph.url].concat(d && Array.isArray(d.photos) ? d.photos : []));
+    }
+  }
+  const itemsLbc = (lbc && lbc[0] && lbc[0].i && typeof lbc[0].i === 'object') ? lbc[0].i : {};
+  for (const [cle, ad] of Object.entries(itemsLbc)) {
+    if (!ad || typeof ad !== 'object') continue;
+    const id = String(ad.id != null ? ad.id : cle);
+    if (!/^\d{1,15}$/.test(id) || ad.supprimeeAt || ad.plusVueAt || ad.pauseAt || LBC_ANNONCE_MORTE.test(String(ad.status || ''))) continue;
+    const compte = String(ad.account || ad.lbcUser || '').replace(/^lbc-account:/, '');
+    if (!compteImpOk(compte)) continue;
+    const t = dateMs(ad.publieeLe);
+    if (t != null && t < horizon) continue;
+    ajoute({ src: 'lbc', compte, id, t: t || 0 }, Array.isArray(ad.images) ? ad.images : []);
+  }
+  const itemsVc = (vc && vc[0] && vc[0].i && typeof vc[0].i === 'object') ? vc[0].i : {};
+  for (const [id, it] of Object.entries(itemsVc)) {
+    if (!it || typeof it !== 'object' || !/^[\w-]{1,40}$/.test(id)) continue;
+    if (/vend|sold|retir|suppr|delet|expir|refus/i.test(String(it.etat || it.statut || ''))) continue;
+    const compte = String(it.compte || '');
+    if (!compteImpOk(compte)) continue;
+    const t = dateMs(it.misEnLigne);
+    if (t != null && t < horizon) continue;
+    ajoute({ src: 'vc', compte, id, t: t || 0 }, [it.photo]);
+  }
+  for (const r of rangs) r.sort((a, b) => (b.t || 0) - (a.t || 0) || String(b.id).localeCompare(String(a.id)));
+  const plan = { at: Date.now(), photos: rangs[0].concat(rangs[1], rangs[2]).map(({ t, ...x }) => x) };
+  try { await chrome.storage.local.set({ [MARQUES_PLAN]: plan }); } catch (_) {}
+  return plan;
+}
+// Une image ⇒ le N° LU (chaîne) · '' (pas de marque, ou somme fausse) · null (illisible). Les pixels à la taille de
+// l'image (la règle ramène elle-même le petit puis le grand côté à 512).
+async function marqueDeBlob(blob) {
+  try {
+    if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') return null;
+    const bmp = await createImageBitmap(blob);
+    const w = bmp.width, h = bmp.height;
+    if (!(w > 0) || !(h > 0) || w * h > 16e6) { try { bmp.close && bmp.close(); } catch (_) {} return null; }
+    const c = new OffscreenCanvas(w, h);
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(bmp, 0, 0, w, h);
+    try { bmp.close && bmp.close(); } catch (_) {}
+    const r = lireFiligraneImage(x.getImageData(0, 0, w, h).data, w, h);
+    return r && r.etat === 'lu' && /^\d{1,7}$/.test(String(r.numero || '')) ? String(r.numero) : '';
+  } catch (_) { return null; }
+}
+// Les N° lus partent dans leur ligne, fusionnés sur la ligne RELUE ; une lecture ratée n'écrit rien (la file reste).
+async function rangerMarques() {
+  let file = [];
+  try { file = (await chrome.storage.local.get(MARQUES_FILE))[MARQUES_FILE] || []; } catch (_) { return false; }
+  if (!file.length) return true;
+  const restent = [], parLigne = {};
+  for (const e of file) if (e && /^photo_marque_(\d{1,15}|lbc|vc)$/.test(String(e.ligne || ''))) (parLigne[e.ligne] = parLigne[e.ligne] || []).push(e);
+  for (const [ligne, liste] of Object.entries(parLigne)) {
+    const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques`);
+    if (r === null) { restent.push(...liste); noterDiag('marques_lecture_ratee'); continue; }
+    const marques = Object.assign({}, (r[0] && r[0].m && typeof r[0].m === 'object') ? r[0].m : {});
+    for (const e of liste) marques[e.id] = String(e.n);
+    const site = /^photo_marque_(lbc|vc)$/.exec(ligne);
+    const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques } };
+    if (site) data.site = site[1]; else data.uid = ligne.slice('photo_marque_'.length);
+    const ok = await supabaseUpsert('app_data', [{ id: ligne, data }], 'id');
+    if (ok === false) { restent.push(...liste); noterDiag('marques_ecriture_ratee'); } else noterDiag('marques_ecrites');
+  }
+  try { await chrome.storage.local.set({ [MARQUES_FILE]: restent }); } catch (_) {}
+  return !restent.length;
+}
+// Télécharge UNE image (sans cookie). Rend { ok, blob } ou { ok: false, http }.
+async function imageMarque(url) {
+  try {
+    const res = await fetch(url, { credentials: 'omit', cache: 'no-store' });
+    const type = String((res.headers && res.headers.get && res.headers.get('content-type')) || '');
+    const taille = Number((res.headers && res.headers.get && res.headers.get('content-length')) || 0);
+    if (!res.ok || !/^image\//i.test(type) || taille > MARQUES_MAX_OCTETS) return { ok: false, status: 0, http: res.status || 0 };
+    const blob = await res.blob();
+    if (!blob || blob.size > MARQUES_MAX_OCTETS) return { ok: false, status: 0, http: 413 };
+    return { ok: true, status: 0, http: res.status, blob };
+  } catch (_) { return { ok: false, status: 0, http: 0 }; }
+}
+// UN tour : une image au plus. Rend 1 (une image lue), 0 (rien à faire / refus).
+async function marquesUnTour() {
+  const st = await chrome.storage.local.get([MARQUES_DERNIERE, MARQUES_FREIN, MARQUES_MEMO, ACTIVITE_VINTED]);
+  const t = Date.now();
+  const depuis = t - Number(st[MARQUES_DERNIERE] || 0);
+  if (depuis >= 0 && depuis < EMPREINTES_ECART_MS) return 0;
+  await rangerMarques();
+  const plan = await planMarques();
+  if (!plan || !plan.photos.length) return 0;
+  const frein = st[MARQUES_FREIN] || {};
+  const memo = st[MARQUES_MEMO] || {};
+  const freine = (s) => { const f = Number(frein[s] || 0); return f && t - f >= 0 && t - f < EMPREINTES_RETRY_MS; };
+  // Vinted : le compte CONNECTÉ dans un onglet vinted.fr ; Leboncoin / Vestiaire : le compte ouvert dans un onglet de son site.
+  let uidVinted = null;
+  const ongletsV = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] });
+  if (ongletsV && ongletsV.length && !freine('vinted') && !(await pauseVinted())) {
+    const calme = t - Number(st[ACTIVITE_VINTED] || 0);
+    if (!(calme >= 0 && calme < PHOTOS_CALME_MS)) uidVinted = await activeUidForDomain('www.vinted.fr');
+  }
+  const ouverts = new Map();
+  const ouvert = async (site, compte) => { const c = `${site}:${compte}`; if (!ouverts.has(c)) ouverts.set(c, (await ongletImpSite(SITE_IMPORT[site], compte)) != null); return ouverts.get(c); };
+  const trouvees = new Set(Object.values(memo).filter((v) => Array.isArray(v) && v[2]).map((v) => v[2]));
+  let cible = null;
+  for (const p of plan.photos) {
+    const m = memo[p.k];
+    if (Array.isArray(m) && (Number(m[1]) >= 0 || t - Number(m[0]) < EMPREINTES_RETRY_MS)) continue;   // déjà lue : jamais relue
+    if (trouvees.has(`${ligneMarques(p)}|${p.id}`)) continue;                                           // sa marque est lue
+    if (p.src === 'vinted') { if (!uidVinted || String(p.uid) !== String(uidVinted)) continue; }
+    else if (freine(p.src) || !(await ouvert(p.src, p.compte))) continue;
+    cible = p; break;
+  }
+  if (!cible) return 0;
+  let rep;
+  if (cible.src === 'vinted') {
+    const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(cible.uid));
+    if (!acc) return 0;
+    const refus = await gardeLecture(cible.uid, acc, 'photos');
+    if (refus) { noterDiag('marques_' + refus.code); return 0; }
+    memo[cible.k] = [Date.now(), -1];
+    try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo, [MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
+    // `status` reste 0 : un refus du site des IMAGES ne pose pas la pause de TOUT Vinted — son frein est le sien.
+    rep = await requeteVinted('image', () => imageMarque(cible.url));
+  } else {
+    const pf = SITE_IMPORT[cible.src];
+    if (await secuRobotDit(pf, cible.compte)) { noterDiag('marques_robot'); return 0; }
+    if (cible.src === 'vc' && await pauseVc()) return 0;
+    if (cible.src === 'lbc' && ((await pauseLbcMsg()) || (await pauseLbcPrix()))) return 0;
+    const lu = await compterLecture(cleImpSite(pf, cible.compte), EMPREINTES_SITES_MAX_HEURE);
+    if (!lu.ok) { noterDiag('marques_budget'); return 0; }
+    memo[cible.k] = [Date.now(), -1];
+    try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo, [MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
+    rep = await imageMarque(cible.url);
+  }
+  try { await chrome.storage.local.set({ [MARQUES_DERNIERE]: Date.now() }); } catch (_) {}
+  if (!rep || !rep.ok || !rep.blob) {
+    noterDiag(`marques_image_refusee_${cible.src}_${rep ? (rep.http || 0) : 0}`);
+    if (rep && [403, 429].includes(Number(rep.http))) { try { await chrome.storage.local.set({ [MARQUES_FREIN]: Object.assign({}, frein, { [cible.src]: Date.now() }) }); } catch (_) {} }
+    return 0;
+  }
+  const n = await marqueDeBlob(rep.blob);
+  if (n == null) { noterDiag('marques_image_illisible'); return 0; }
+  const cleAnnonce = `${ligneMarques(cible)}|${cible.id}`;
+  memo[cible.k] = n ? [Date.now(), 1, cleAnnonce] : [Date.now(), 0];
+  // Le mémo reste borné (les plus anciennes adresses sortent ; une marque trouvée reste).
+  const cles = Object.keys(memo);
+  if (cles.length > MARQUES_MEMO_MAX) cles.sort((a, b) => Number(memo[a][0]) - Number(memo[b][0])).slice(0, cles.length - MARQUES_MEMO_MAX).forEach((c) => { if (!memo[c][2]) delete memo[c]; });
+  try { await chrome.storage.local.set({ [MARQUES_MEMO]: memo }); } catch (_) {}
+  if (n) {
+    let file = [];
+    try { file = (await chrome.storage.local.get(MARQUES_FILE))[MARQUES_FILE] || []; } catch (_) {}
+    file.push({ ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() });
+    try { await chrome.storage.local.set({ [MARQUES_FILE]: file }); } catch (_) {}
+    noterDiag('marques_lue');
+    await rangerMarques();
+  } else noterDiag('marques_sans_marque');
+  return 1;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -31222,7 +31718,7 @@ async function publierPresence(moi, force, ouvertsDeja) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-// ORDINATEUR SERVEUR — « MODE ORDINATEUR ALLUMÉ » (28 nov., 5.469.0, capacité `serveur`)
+// ORDINATEUR SERVEUR — « MODE ORDINATEUR ALLUMÉ » (28 nov., 5.470.0, capacité `serveur`)
 // ══════════════════════════════════════════════════════════════════════════════
 // Julien (28 nov.) : « Je vais laisser un ordinateur allumé toute la journée, comme un serveur […] une notification dès
 // qu'il y a vraiment un nouveau message, avec la vraie question de la personne et le nom du compte Vinted ». Ici, CE
