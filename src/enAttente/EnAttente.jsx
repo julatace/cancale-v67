@@ -25,7 +25,8 @@ import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
 import './en-attente.css';
-const PublierAussi = React.lazy(() => import('./PublierAussi.jsx'));
+import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
+const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
 const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
 
