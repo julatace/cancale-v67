@@ -489,7 +489,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **30 nov. · Contre-offre d'un toucher, trois sites, PAR LA PAGE, ext. 5.471.0** (`contreoffrepage` · `lbccontreoffre` · `vccontreoffre`) : Vinted au niveau d'« Accepter », Vestiaire sans requête, Leboncoin appris. `2026-11-30-contre-offres-page.md`. Geste : installer 5.471.0, UNE contre-offre à la main sur Leboncoin et sur Vestiaire.
-- **30 nov. · Stockage lu une fois (S5)** : `localStorage` en mémoire (`src/memoireLocale.js`), ~15 000 → ~450 lectures à l'ouverture. `2026-11-30-structure-s5-s2a.md`. Geste : aucun.
+- **30 nov. · Stockage lu une fois (S5) + coque mémorisée (S2a)** : `src/memoireLocale.js` (~15 000 → ~450 lectures), `memoCoque` et `src/ecouteCles.js`. `2026-11-30-structure-s5-s2a.md`. Geste : aucun.
 - **30 nov. · Ouverture (vitesse-5)** : ~0,8 s (390) à ~1,5 s (1512) gagnées au chaud (lectures parallèles, copie de l'appareil). `2026-11-30-vitesse-5.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
