@@ -24465,7 +24465,13 @@ async function executerEntree(id, uid, e0, fn) {
       r = await fn();
     }
   } catch (e) { err = e; }
-  finally { if (garde) clearInterval(garde); _fileCourante = null; try { await finirEntreeFile(id, e0, r, err); } catch (_) {} reveillerFile(); }
+  finally {
+    if (garde) clearInterval(garde);
+    // 5.469 : le tour d'écriture RENDU dès l'action finie — faite, refusée par une porte (un autre compte a son tour de
+    //    discrétion `verrous[site]`) ou en erreur. Aucun profil ne garde l'écriture en attendant : jamais d'attente croisée.
+    if (uid && !(r && r.code === 'tour')) { try { await tourRendre(); } catch (_) {} }
+    _fileCourante = null; try { await finirEntreeFile(id, e0, r, err); } catch (_) {} reveillerFile();
+  }
   if (err) throw err;
   return r;
 }
@@ -31236,9 +31242,11 @@ async function publierPresence(moi, force, ouvertsDeja) {
 //     rechargé s'il a été déchargé ou après 3 lectures ratées, jamais jeté par Chrome : `autoDiscardable: false`).
 //   · DÉCONNECTÉ : le cookie ne donne plus de compte alors qu'il y en avait un ⇒ UNE notification « Compte X déconnecté »
 //     avec le geste (une fois par déconnexion), et la veille s'arrête jusqu'à la reconnexion.
-//   · LE TOUR D'ÉCRITURE (`tourAvantEcriture`) : allumé, CE profil demande le tour au serveur (`action:'tour'`) avant
-//     toute écriture chez une plateforme (`compterAction`, et la prise d'une commande « À distance ») ; un autre profil
-//     l'a ⇒ rien ne part (code `tour` : une commande à distance ATTEND). Pas su ⇒ rien ne part (jamais « oui »).
+//   · LE TOUR D'ÉCRITURE (`tourAvantEcriture`) : allumé, CE profil prend le champ `ecriture` de la ligne partagée
+//     `discretion_partagee` (5.469 ; la même ligne et le même comparer-et-échanger que `verrous[site]` de la 5.468) avant
+//     toute écriture (l'action ENTIÈRE de la file, `compterAction`, la prise d'une commande « À distance »), le garde tant
+//     qu'elle court et le REND à la fin ; un autre profil l'a ⇒ rien ne part (code `tour` : une commande à distance
+//     ATTEND). Pas su ⇒ rien ne part (jamais « oui »).
 // <serveur-regle> — COPIE de src/ordinateurServeur.js (scripts/audit-ordinateur-serveur.cjs --recopie). Ne pas modifier ici.
 const SRV_INTERVALLE_MIN_MS = 4 * 60000;      // la veille relit la boîte entre 4 et 7 min, au hasard (moyenne 5 min 30 s)
 const SRV_INTERVALLE_MAX_MS = 7 * 60000;
@@ -31359,8 +31367,14 @@ function srvTexte(t, n) {
   if (i > max * 0.6) coupe = coupe.slice(0, i);
   return coupe.replace(/[\s,.;:!?·-]+$/u, '') + '…';
 }
-// LE TOUR D'ÉCRITURE (côté serveur, sur la ligne `tour_ecriture` lue). `d` = la ligne (ou null), `q` = { action, appareil,
-// compte, geste }. Rend { data } (à écrire par comparer-et-échanger), { ok, tour } (rien à écrire) ou { refus, tour }.
+// LE TOUR D'ÉCRITURE — le champ `ecriture` de LA ligne du vendeur `discretion_partagee` (5.468 `verroupartage`), écrit par
+// le MÊME comparer-et-échanger (`modifierLigneCas`, `data.rev`) que son tour de discrétion `verrous[site]` : UNE ligne, UNE
+// écriture atomique, deux champs qui ne se recouvrent pas. `verrous[site]` (10 min, gestes AUTOMATIQUES) ESPACE les comptes ;
+// `ecriture` (60 s, tenu PENDANT une action entière puis rendu, mode allumé seulement) empêche deux profils d'écrire AU MÊME
+// INSTANT, gestes à son toucher compris. Jamais d'attente croisée : `ecriture` n'est tenu que le temps d'une action qui court
+// (une porte refusée la termine aussitôt, et le tour est rendu) ; `verrous` ne regarde jamais `ecriture`.
+// `d` = le champ `ecriture` (ou null), `q` = { action, appareil (l'identifiant du navigateur), compte, geste }. Rend { data }
+// (le nouveau champ, à écrire), { ok, tour } (rien à écrire) ou { refus, tour }.
 //   prendre : libre (aucun tour, périmé, ou déjà à MOI pour le même compte) ⇒ à moi pour SRV_TOUR_MS ;
 //             tenu par un autre profil ⇒ refus (il dit qui, et jusqu'à quand). Le MÊME profil (un navigateur, une file
 //             d'écriture : jamais deux gestes à la fois) garde le tour en passant d'un site à l'autre (Vinted puis Vestiaire) ;
@@ -31429,6 +31443,10 @@ function tourAvantEcriture(compte, geste) {
   _tourChaine = run.then(() => {}, () => {});
   return run;
 }
+// 5.469 (réconciliation avec 5.468 `verroupartage`) : le tour d'écriture vit dans LA ligne partagée du vendeur
+//    (`discretion_partagee`, champ `ecriture`), écrit par le même comparer-et-échanger que `verrous[site]` — plus de route
+//    serveur à part (`/api/push {action:'tour'}` et la ligne `tour_ecriture` sont retirées). L'identité est celle de main :
+//    `idNavigateur` (la même que `verrous[site].nav`).
 async function tourAvantEcritureUn(compte, geste) {
   const r = await serveurReglage();
   if (r === null) return { refus: 'stockage', resteMs: 60000 };
@@ -31436,22 +31454,37 @@ async function tourAvantEcritureUn(compte, geste) {
   const c = String(compte == null ? '' : compte), t = Date.now();
   const local = (await serveurLire(SRV_TOUR_LOCAL)) || {};
   if (local.compte === c && Number(local.jusqua) - t > SRV_TOUR_MARGE_MS) return null;   // déjà à moi, pour ce compte
-  const moi = await idAppareil();
+  const moi = await idNavigateur().catch(() => '');
   if (!moi) return { refus: 'passu', resteMs: 60000 };
-  const rep = await serveurPoster({ action: 'tour', quoi: 'prendre', appareil: moi, compte: c, geste: String(geste || '') });
-  const j = rep.json || {};
-  if (rep.status === 200 && j.ok === true && Number(j.jusqua) > t) { await serveurEcrire({ [SRV_TOUR_LOCAL]: { compte: c, jusqua: Number(j.jusqua) } }); noterDiag('serveur_tour_pris'); return null; }
-  if (rep.status === 200 && j.occupe) { noterDiag('serveur_tour_occupe'); return { refus: 'occupe', compte: String(j.compte || ''), resteMs: Math.max(5000, Math.min(SRV_TOUR_MS, (Number(j.jusqua) || 0) - t)) }; }
-  noterDiag('serveur_tour_passu_' + (rep.status || 'reseau'));
+  let x = null;
+  const w = await modifierLigneCas(DISCRETION_PARTAGEE, (d0) => {
+    const d = d0 && typeof d0 === 'object' ? d0 : {};
+    x = srvTour(d.ecriture, { action: 'prendre', appareil: moi, compte: c, geste: String(geste || '') }, Date.now());
+    return x && x.data ? Object.assign({}, d, { ecriture: x.data, v: CODE_VERSION }) : undefined;
+  });
+  if (w === true && x && x.data) { _partageLu = null; await serveurEcrire({ [SRV_TOUR_LOCAL]: { compte: c, jusqua: Number(x.data.jusqua) } }); noterDiag('serveur_tour_pris'); return null; }
+  if (w === false && x && x.refus === 'occupe') { noterDiag('serveur_tour_occupe'); return { refus: 'occupe', compte: String((x.tour && x.tour.compte) || ''), resteMs: Math.max(5000, Math.min(SRV_TOUR_MS, (Number(x.tour && x.tour.jusqua) || 0) - Date.now())) }; }
+  noterDiag('serveur_tour_passu_' + (w === null ? 'base' : 'forme'));
   return { refus: 'passu', resteMs: 60000 };
 }
-async function tourRendre() {
+// Rendu DANS la même chaîne que la prise : une prolongation en vol ne reprend jamais le tour après qu'il a été rendu.
+function tourRendre() {
+  const run = _tourChaine.then(tourRendreUn, tourRendreUn);
+  _tourChaine = run.then(() => {}, () => {});
+  return run;
+}
+async function tourRendreUn() {
   const local = (await serveurLire(SRV_TOUR_LOCAL)) || {};
   if (!local.compte) return false;
   await serveurEcrire({ [SRV_TOUR_LOCAL]: {} });
-  const moi = await idAppareil(); if (!moi) return false;
-  const rep = await serveurPoster({ action: 'tour', quoi: 'rendre', appareil: moi, compte: String(local.compte) });
-  return rep.status === 200;
+  const moi = await idNavigateur().catch(() => ''); if (!moi) return false;
+  const w = await modifierLigneCas(DISCRETION_PARTAGEE, (d0) => {
+    const d = d0 && typeof d0 === 'object' ? d0 : {};
+    const x = srvTour(d.ecriture, { action: 'rendre', appareil: moi, compte: String(local.compte) }, Date.now());
+    return x && x.data ? Object.assign({}, d, { ecriture: x.data, v: CODE_VERSION }) : undefined;
+  });
+  _partageLu = null;
+  return w !== null;
 }
 function phraseTour(t) {
   const min = Math.max(1, Math.ceil(Number((t && t.resteMs) || 60000) / 60000));

@@ -1,4 +1,4 @@
-# 28-30 nov. 2026 — « Mode ordinateur allumé » : l'ordinateur serveur (ext. 5.468.0 ; 5.457.0 jamais servie — voir §9)
+# 28-30 nov. 2026 — « Mode ordinateur allumé » : l'ordinateur serveur (ext. 5.469.0 ; 5.457.0 et 5.468.0 jamais servies pour elle — voir §9 et §10)
 
 Branche `claude/ordinateur-serveur` (depuis `origin/main` 18e068604). **Pas de PR** (consigne). Version **5.457.0** partout
 (`CODE_VERSION`, manifeste, `CAPTEUR_VERSION`, `relaisVersion`, `EXT_ATTENDUE`, `public/extension-version.json`, Orion) ;
@@ -189,4 +189,43 @@ tour ; le service worker de l'app (copie des réponses de la réserve) ne touche
 - Voir la PR #1464 pour la liste complète des audits voisins, `scripts/tests`, `npm run build`.
 
 ### Gestes de Julien
-Installer **5.468.0** dans CHAQUE profil Chrome de l'ordinateur allumé (puis ⟳), et le reste comme au §7.
+Installer **5.469.0** (voir §10) dans CHAQUE profil Chrome de l'ordinateur allumé (puis ⟳), et le reste comme au §7.
+
+## 10. 30 nov. (soir) — Une seule règle avec la 5.468.0 `verroupartage` : extension **5.469.0**
+
+Une autre session a fusionné la 5.468.0 `verroupartage` (PR #1530, `2026-11-30-ordi-tous-comptes.md`) : une ligne du vendeur
+`discretion_partagee` (comparer-et-échanger `modifierLigneCas` sur `data.rev`), `verrous[site]` = le compte qui a le tour de
+discrétion (10 min), pris par `porteDiscretion` pour les gestes AUTOMATIQUES (un geste à SON toucher n'attend pas, il note).
+Notre release devient **5.469.0** partout ; la capacité `serveur` est à 5.469.0, `verroupartage` reste à 5.468.0.
+
+### Ce qui a été comparé (dans le code)
+- `verrous[site]` (5.468) ESPACE les comptes : 10 min entre les gestes AUTOMATIQUES de deux comptes, site par site ; il ne
+  couvre ni les gestes à son toucher ni les commandes « À distance » (`manuel`), et ne dit pas qu'une action est EN COURS.
+- Notre tour d'écriture empêchait deux profils d'écrire AU MÊME INSTANT (toute écriture, mode allumé), mais par une route à
+  part (`/api/push {action:'tour'}`, ligne `tour_ecriture`) : deux lignes, deux identités (`idAppareil` / `idNavigateur`), et
+  une **attente croisée** possible : B prenait l'écriture, sa porte le retenait sur le tour de discrétion de A, et B GARDAIT
+  l'écriture 60 s — A, qui avait le tour de discrétion, attendait l'écriture de B.
+
+### Décision : UNE ligne, deux champs qui ne se recouvrent pas, aucune attente croisée
+- **Retiré** : la route `/api/push {action:'tour'}`, `api/_lib/tour-ecriture.js`, la ligne `tour_ecriture`, les contrôles R8
+  de `audit-ordinateur-serveur-route` (la route n'existe plus).
+- **Gardé, déplacé** : le tour d'écriture est le champ `ecriture` de `discretion_partagee`, écrit par le MÊME
+  `modifierLigneCas` que `verrous[site]` (chaque écrivain recopie la ligne entière : aucun champ n'efface l'autre),
+  identité `idNavigateur` (celle de `verrous[site].nav`). Règle pure inchangée : `srvTour` (`src/ordinateurServeur.js`).
+- **Rendu à la fin de chaque action** (`executerEntree`) : faite, refusée par une porte ou en erreur ⇒ `ecriture` rendue
+  aussitôt, dans la même chaîne que les prolongations (une prolongation en vol ne la reprend jamais). L'écriture n'est donc
+  tenue QUE pendant qu'une action court ; une porte ne dort jamais (elle rend un refus) ; `verrous` ne lit jamais
+  `ecriture`. Pas de cycle possible.
+- Le tour d'écriture reste réservé au mode allumé (aucune requête de plus pour qui ne l'allume pas) ; `verrous[site]` reste
+  tel que la 5.468 l'a voulu (gestes automatiques ; un geste à son toucher n'attend pas ce tour-là).
+
+### Preuves
+- `audit-ordinateur-serveur` : **63 verts** ; nouveaux S16e (rendu dès l'action finie) et **S17a–f** (deux vrais
+  background.js sur UNE base : A prend `verrous.vinted` et rend `ecriture` ; B retenu par la 5.468 ne garde pas l'écriture ;
+  A n'attend jamais B ; pendant l'écriture de A, B attend `tour` sans prendre le tour de discrétion ; un geste à son toucher
+  sur B part quand A n'écrit pas ; la ligne ne porte que ses champs). Mutation `tourrendu` (écriture pas rendue) ⇒ S16e, S17a,
+  S17b, S17e rouges ; `tourligne` (le tour hors de la ligne partagée) ⇒ rouge.
+- `audit-verrou-partage` (main) **30 verts**, `audit-discretion` **83 verts**, `audit-ordinateur-serveur-route` **30 verts**.
+
+### Geste de Julien
+Installer **5.469.0** dans CHAQUE profil Chrome (remplacer le dossier, ⟳), puis « Allumer » comme au §7.

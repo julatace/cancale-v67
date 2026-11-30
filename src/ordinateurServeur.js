@@ -11,7 +11,7 @@
 // nom du compte de l'onglet, jamais deux comptes au même moment, une requête à la fois, pause 403/429, arrêt au
 // captcha, prudence. Ce module est la RÈGLE PURE, la même dans l'app, l'extension (bloc <serveur-regle> recopié tel
 // quel dans vinted-sync-extension/background.js par `node scripts/audit-ordinateur-serveur.cjs --recopie`) et le
-// serveur (api/_lib/push-serveur.js, api/_lib/tour-ecriture.js l'importent).
+// serveur (api/_lib/push-serveur.js l'importe).
 //
 //   · LA VEILLE (lecture) : la boîte de réception du compte de CE profil, relue à un intervalle TIRÉ AU HASARD (jamais
 //     deux fois le même), sur le budget de LECTURE du compte (20/h, partagé avec tout ce qui lit ; la veille s'arrête à
@@ -19,9 +19,10 @@
 //   · CE QUI EST NEUF se juge par IDENTITÉ : conversation (id) + message (entity.id) ou offre (offer_request_id) ; la
 //     1re lecture d'un compte est le point de départ (`depuis`), en silence ; un message plus ancien que `depuis`, sans
 //     date, de moi, ou déjà vu ne sonne jamais.
-//   · LE TOUR D'ÉCRITURE : une ligne `tour_ecriture` du vendeur (comparer-et-échanger côté serveur) — un seul profil
-//     (donc un seul compte) écrit à la fois chez une plateforme ; un tour se prend pour `SRV_TOUR_MS`, se prolonge
-//     pendant le travail, se rend après ; périmé, il est libre. Les lectures ne prennent pas le tour (décalées au hasard).
+//   · LE TOUR D'ÉCRITURE : le champ `ecriture` de la ligne `discretion_partagee` du vendeur (5.469, la ligne du tour de
+//     discrétion de la 5.468 `verroupartage`, même comparer-et-échanger) — un seul profil (donc un seul compte) écrit à la
+//     fois ; pris avant l'action entière pour `SRV_TOUR_MS`, prolongé pendant, RENDU après ; périmé, il est libre. Les
+//     lectures ne le prennent pas (décalées au hasard).
 // ═════════════════════════════════════════════════════════════════════════════
 
 // <serveur-regle>
@@ -144,8 +145,14 @@ function srvTexte(t, n) {
   if (i > max * 0.6) coupe = coupe.slice(0, i);
   return coupe.replace(/[\s,.;:!?·-]+$/u, '') + '…';
 }
-// LE TOUR D'ÉCRITURE (côté serveur, sur la ligne `tour_ecriture` lue). `d` = la ligne (ou null), `q` = { action, appareil,
-// compte, geste }. Rend { data } (à écrire par comparer-et-échanger), { ok, tour } (rien à écrire) ou { refus, tour }.
+// LE TOUR D'ÉCRITURE — le champ `ecriture` de LA ligne du vendeur `discretion_partagee` (5.468 `verroupartage`), écrit par
+// le MÊME comparer-et-échanger (`modifierLigneCas`, `data.rev`) que son tour de discrétion `verrous[site]` : UNE ligne, UNE
+// écriture atomique, deux champs qui ne se recouvrent pas. `verrous[site]` (10 min, gestes AUTOMATIQUES) ESPACE les comptes ;
+// `ecriture` (60 s, tenu PENDANT une action entière puis rendu, mode allumé seulement) empêche deux profils d'écrire AU MÊME
+// INSTANT, gestes à son toucher compris. Jamais d'attente croisée : `ecriture` n'est tenu que le temps d'une action qui court
+// (une porte refusée la termine aussitôt, et le tour est rendu) ; `verrous` ne regarde jamais `ecriture`.
+// `d` = le champ `ecriture` (ou null), `q` = { action, appareil (l'identifiant du navigateur), compte, geste }. Rend { data }
+// (le nouveau champ, à écrire), { ok, tour } (rien à écrire) ou { refus, tour }.
 //   prendre : libre (aucun tour, périmé, ou déjà à MOI pour le même compte) ⇒ à moi pour SRV_TOUR_MS ;
 //             tenu par un autre profil ⇒ refus (il dit qui, et jusqu'à quand). Le MÊME profil (un navigateur, une file
 //             d'écriture : jamais deux gestes à la fois) garde le tour en passant d'un site à l'autre (Vinted puis Vestiaire) ;

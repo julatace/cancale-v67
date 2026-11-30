@@ -14,8 +14,7 @@
 //   R6  l'e-mail « nouveau message » de Vinted qui suit (même conversation) ⇒ PAS de seconde notification ;
 //       l'e-mail d'une AUTRE conversation sonne toujours
 //   R7  lecture ratée ⇒ 503, rien réservé, rien envoyé ; sans session ⇒ 401
-//   R8  le tour : deux profils au même instant ⇒ UN seul l'obtient ; l'autre est refusé (qui, jusqu'à quand) ;
-//       rendu ⇒ l'autre l'obtient ; périmé ⇒ libre ; un compte différent sur le même profil ⇒ refusé tant qu'il est tenu
+//   R8  (retiré en 5.469 : le tour d'écriture vit dans `discretion_partagee`, jugé par audit-ordinateur-serveur.cjs) ;
 //   R9  un seul compte Vinted chez le vendeur ⇒ le nom du compte n'est pas dit (Julien : « si j'en ai plusieurs »)
 // `--prouve` : chaque mutation rend l'audit rouge. `--racine dossier` : un autre arbre (origin/main ⇒ rouge, §6.1).
 'use strict';
@@ -34,8 +33,6 @@ const MUTATIONS = {
   email: ['return at > 0 && maintenant - at < SRV_EMAIL_FENETRE_MS && at <= maintenant + 60000;', 'return false;'],
   emailroute: ['if (!dejaServeur) try { await pushOnce({', 'try { await pushOnce({'],
   lecture: ["    const r = await relireServeur(e, comptes, memo);\n    if (r === null) return { status: 503, raison: 'pas-su' };", "    const r = await relireServeur(e, comptes, memo);\n    if (r === null) continue;"],
-  tour: ["if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", ''],
-  memeprofil: ["if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", "if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };"],
   voieserveur: ["    if (e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'serveur', r.d && r.d.at)) { rien++; continue; }", ''],
   voiecapte: ["    if (e.p === 'vinted' && e.s === 'message' && dejaSonneAilleurs(await vuDeConversation(e.conv).catch(() => null), 'capte', Date.parse(e.at))) { rien++; continue; }", ''],
   notecapte: ["  await noterCapteSonne(neufs.filter(", "  if (0) await noterCapteSonne(neufs.filter("],
@@ -201,34 +198,9 @@ const faireRes = () => { const x = { code: null, corps: null }; x.status = (c) =
   r = await appeler({ action: 'serveur', evenements: [{ s: 'message', c: 'abc' }] });
   dit(r.code === 400, 'R7d une forme refusée ⇒ 400', r.code);
 
-  console.log('\nR8. Le tour d’écriture des profils');
-  prepare();
-  const P1 = 'a1a1a1a1a1a1a1a1', P2 = 'b2b2b2b2b2b2b2b2';
-  const [t1, t2] = await Promise.all([
-    appeler({ action: 'tour', quoi: 'prendre', appareil: P1, compte: '111', geste: 'repondre' }),
-    appeler({ action: 'tour', quoi: 'prendre', appareil: P2, compte: '112', geste: 'repondre' }),
-  ]);
-  const okN = [t1, t2].filter((x) => x.code === 200 && x.corps.ok === true).length;
-  const refuse = [t1, t2].find((x) => x.code === 200 && x.corps.ok === false);
-  dit(okN === 1 && refuse && refuse.corps.occupe === true, 'R8a deux profils au même instant ⇒ UN seul a le tour', JSON.stringify([t1.corps, t2.corps]));
-  const gagnant = t1.corps.ok ? P1 : P2, perdant = t1.corps.ok ? P2 : P1, cg = t1.corps.ok ? '111' : '112', cp = t1.corps.ok ? '112' : '111';
-  dit(refuse && refuse.corps.par === gagnant && refuse.corps.compte === cg && refuse.corps.jusqua > Date.now(), 'R8b le refusé sait qui a le tour et jusqu’à quand', JSON.stringify(refuse && refuse.corps));
-  r = await appeler({ action: 'tour', quoi: 'prendre', appareil: gagnant, compte: cp });
-  // (30 nov., revue 5.469.0) Le MÊME profil (une file d'écriture, jamais deux gestes à la fois) passe d'un compte à l'autre
-  // (Vinted puis Vestiaire) sans se bloquer lui-même ; un AUTRE profil reste refusé (R8a, R8d).
-  dit(r.code === 200 && r.corps.ok === true, 'R8c le même profil pour un autre compte (autre site) ⇒ accordé (il ne se bloque pas lui-même)', JSON.stringify(r.corps));
-  r = await appeler({ action: 'tour', quoi: 'rendre', appareil: perdant, compte: cp });
-  r = await appeler({ action: 'tour', quoi: 'prendre', appareil: perdant, compte: cp });
-  dit(r.corps.ok === false, 'R8d « rendre » par un autre profil ne libère rien', JSON.stringify(r.corps));
-  await appeler({ action: 'tour', quoi: 'rendre', appareil: gagnant, compte: cg });
-  r = await appeler({ action: 'tour', quoi: 'prendre', appareil: perdant, compte: cp });
-  dit(r.code === 200 && r.corps.ok === true, 'R8e rendu ⇒ l’autre l’obtient', JSON.stringify(r.corps));
-  const tr = get('tour_ecriture'); tr.jusqua = Date.now() - 1000; set('tour_ecriture', tr);
-  r = await appeler({ action: 'tour', quoi: 'prendre', appareil: gagnant, compte: cg });
-  dit(r.code === 200 && r.corps.ok === true, 'R8f un tour périmé (profil tué) est libre', JSON.stringify(r.corps));
-  r = await appeler({ action: 'tour', quoi: 'prendre', appareil: 'pas-un-id', compte: cg });
-  dit(r.code === 400, 'R8g une forme refusée ⇒ 400', r.code);
-  dit(!F.base.has(`${AUTRE}|tour_ecriture`), 'R8h le tour vit dans la ligne du vendeur de la SESSION');
+  // R8 (le tour d'écriture par la route `/api/push {action:'tour'}`) : RETIRÉ en 5.469 — le tour vit dans la ligne partagée
+  // `discretion_partagee` (champ `ecriture`, comparer-et-échanger de l'extension, la ligne de la 5.468 `verroupartage`) ;
+  // il est jugé avec le VRAI background.js dans scripts/audit-ordinateur-serveur.cjs (S10, S12, S16, S17).
 
   console.log('\nR9. Un seul compte Vinted ⇒ le nom du compte n’est pas dit');
   prepare({ unSeul: true });

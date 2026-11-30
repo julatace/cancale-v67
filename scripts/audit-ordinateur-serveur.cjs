@@ -72,6 +72,8 @@ const MUTATIONS = {
   tourfile: ["    if (tr && tr.refus) r = { ok: false, code: 'tour', rienParti: true,", "    if (false) r = { ok: false, code: 'tour', rienParti: true,"],
   tourgarde: ["      if (uid) garde = setInterval(", "      if (false) garde = setInterval("],
   tourmemeprofil: ["  if (cur && cur.par !== app) return { refus: 'occupe', tour: cur };", "  if (cur && (cur.par !== app || cur.compte !== compte)) return { refus: 'occupe', tour: cur };"],
+  tourrendu: ["    if (uid && !(r && r.code === 'tour')) { try { await tourRendre(); } catch (_) {} }", ''],
+  tourligne: ["      x = srvTour(d.ecriture, { action: 'prendre',", "      x = srvTour(null, { action: 'prendre',"],
   presence: ["rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur };", "rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {} };"],
 };
 if (args.includes('--prouve')) {
@@ -129,20 +131,20 @@ const H = 3600000;
     dit(bloc && bgb && bloc[1] === bgb[1], 'S0i le bloc <serveur-regle> de background.js est la copie EXACTE de src/ordinateurServeur.js'); }
 
   // ── Le serveur partagé (le tour, l'annonce) et la boîte de chaque compte ──
-  const serveur = { tour: null, rev: 0, annonces: [], tours: [], statut: () => 200, tourKO: false };
+  const serveur = { annonces: [], tours: [], statut: () => 200, tourKO: false };
+  // 5.469 : le tour d'écriture vit dans LA ligne partagée du vendeur `discretion_partagee` (champ `ecriture`), la même que
+  // le tour de discrétion de la 5.468 (`verrous[site]`). UNE ligne commune à tous les profils simulés (la base du vendeur) ;
+  // `serveur.tour` la lit et l'écrit (champ `ecriture`), `serveur.tours` note chaque prise / rendu vus dans la base.
+  const partage = { d: undefined };
+  Object.defineProperty(serveur, 'tour', { get: () => (partage.d && partage.d.ecriture && partage.d.ecriture.par ? partage.d.ecriture : null),
+    set: (v) => { partage.d = Object.assign({ rev: 1 }, partage.d || {}, { ecriture: v || null }); } });
+  const lier = (L) => { if (!Object.getOwnPropertyDescriptor(L, 'discretion_partagee')) Object.defineProperty(L, 'discretion_partagee', { enumerable: true, configurable: true,
+    get: () => partage.d,
+    set: (v) => { const a = partage.d && partage.d.ecriture, b = v && v.ecriture; if (b && b.par && !(a && a.par === b.par && a.compte === b.compte)) serveur.tours.push({ quoi: 'prendre', compte: b.compte }); else if (a && a.par && !(b && b.par)) serveur.tours.push({ quoi: 'rendre', compte: a.compte }); partage.d = v; } }); return L; };
   const vrm = (e) => {
     const p = new URL(e.url).pathname;
     if (p !== '/api/push' || !e.corps) return { status: 404, body: {} };
     if (e.corps.action === 'serveur') { serveur.annonces.push(e.corps); const st = serveur.statut(serveur.annonces.length); return { status: st, body: st === 200 ? { ok: true } : {} }; }
-    if (e.corps.action === 'tour') {
-      serveur.tours.push(e.corps);
-      if (serveur.tourKO) return { status: 503, body: { erreur: 'pas-su' } };
-      const x = srvTour(serveur.tour, { action: e.corps.quoi, appareil: e.corps.appareil, compte: e.corps.compte, geste: e.corps.geste }, Date.now());
-      if (x.refus === 'forme') return { status: 400, body: {} };
-      if (x.refus === 'occupe') return { status: 200, body: { ok: false, occupe: true, par: x.tour.par, compte: x.tour.compte, jusqua: x.tour.jusqua } };
-      if (x.data) { serveur.tour = x.data; serveur.rev++; }
-      return { status: 200, body: { ok: true, jusqua: x.data ? x.data.jusqua : 0 } };
-    }
     return { status: 404, body: {} };
   };
   const boites = {};
@@ -165,11 +167,11 @@ const H = 3600000;
   const lignesPartagees = {};
   const ecritures = [];          // les écritures « chez Vinted » (le geste), avec leur intervalle
   let enVolEcritures = 0, maxEnVolEcritures = 0;
-  function profil({ uid, on = true, rapide, onglets = null, lignes = null, ecritureKO = () => false } = {}) {
+  function profil({ uid, on = true, rapide, onglets = null, lignes = null, ecritureKO = (id) => serveur.tourKO && id === 'discretion_partagee' } = {}) {
     const st = { vrmCloisonne: true, vrmSession: { access_token: 'jeton.vrm.' + uid, refresh_token: 'rt', expires_at: Date.now() + H, user_id: MOI, email: 'banc@exemple.fr' } };
     if (on) st.vrmServeur = Object.assign({ on: true, at: Date.now() }, rapide === undefined ? {} : { rapide });
     const etat = { connecte: uid };
-    const f = faireFond({ src: SRC, lignes: lignes || lignesPartagees, store: st, connecte: uid, vrm, ecritureKO,
+    const f = faireFond({ src: SRC, lignes: lier(lignes || lignesPartagees), store: st, connecte: uid, vrm, ecritureKO,
       comptes: [{ vinted_user_id: A, login: 'shop_a', domain: 'www.vinted.fr', access_token: 'j1' }, { vinted_user_id: B, login: 'shop_b', domain: 'www.vinted.fr', access_token: 'j2' }],
       onglets: onglets || [{ id: 7, url: 'https://www.vinted.fr/inbox', status: 'complete', pinned: true }],
       vinted: (e) => {
@@ -386,7 +388,8 @@ const H = 3600000;
       await dormir(11500); jusquaPendant = serveur.tour ? Number(serveur.tour.jusqua) : 0; return { ok: true };
     });
     for (const h of minuteries) clearInterval(h);
-    dit(r2 && r2.ok === true && jusquaPendant > Date.now() + 40000 && serveur.tour.par !== 'f'.repeat(16), 'S16b pendant l’action, le tour est prolongé (un autre profil ne peut pas écrire au milieu)', JSON.stringify({ r2, reste: jusquaPendant - Date.now() }));
+    dit(r2 && r2.ok === true && jusquaPendant > Date.now() + 40000, 'S16b pendant l’action, le tour est prolongé (un autre profil ne peut pas écrire au milieu)', JSON.stringify({ r2, reste: jusquaPendant - Date.now() }));
+    dit(serveur.tour === null && serveur.tours.slice(-1)[0].quoi === 'rendre', 'S16e (5.469) l’action finie ⇒ le tour d’écriture est RENDU tout de suite (jamais gardé 60 s pour rien)', JSON.stringify([serveur.tour, serveur.tours.slice(-2)]));
     const h = profil({ uid: A, on: false, lignes: {} }); let parti3 = false; const n0 = serveur.tours.length;
     await h.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: A }, async () => { parti3 = true; return { ok: true }; });
     dit(parti3 && serveur.tours.length === n0, 'S16c mode éteint ⇒ la file ne demande rien au serveur', String(serveur.tours.length - n0)); }
@@ -394,6 +397,35 @@ const H = 3600000;
     const memeProfil = srvTour(d1, { action: 'prendre', appareil: 'a'.repeat(16), compte: 'vc:42' }, 2000);
     const autreProfil = srvTour(d1, { action: 'prendre', appareil: 'b'.repeat(16), compte: 'vc:42' }, 2000);
     dit(memeProfil.data && memeProfil.data.par === 'a'.repeat(16) && autreProfil.refus === 'occupe', 'S16d le MÊME profil passe de Vinted à Vestiaire sans se bloquer lui-même ; un autre profil reste refusé', JSON.stringify([memeProfil, autreProfil])); }
+
+  console.log('\nS17. (5.469) Le tour d’écriture et le tour de discrétion partagé (5.468 `verroupartage`) : UNE ligne, jamais d’attente croisée');
+  { partage.d = undefined;
+    const L = {};
+    const pa = profil({ uid: A, lignes: L }), pb = profil({ uid: B, lignes: L });
+    // A fait un geste AUTOMATIQUE : il prend le tour de discrétion du site (10 min) — la règle de la 5.468.
+    const r0 = await pa.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: A }, async () => { const p = await pa.ctx.porteDiscretion(A, 'republier'); if (p) return p; await pa.ctx.noterGesteAuto(A, 'republier'); return { ok: true }; });
+    dit(r0 && r0.ok === true && partage.d && partage.d.verrous && partage.d.verrous.vinted && String(partage.d.verrous.vinted.uid) === A && serveur.tour === null,
+      'S17a le geste automatique de A prend `verrous.vinted` ET rend `ecriture` à la fin — les deux dans la MÊME ligne', JSON.stringify(partage.d));
+    // B veut un geste automatique : la porte de la 5.468 le retient (autre compte) ; son action finit aussitôt et REND l'écriture.
+    const r1 = await pb.ctx.dansFile({ sorte: 'baisse', site: 'vinted', uid: B }, async () => { const p = await pb.ctx.porteDiscretion(B, 'baisse_prix'); if (p) return p; return { ok: true, parti: true }; });
+    dit(r1 && r1.ok === false && r1.code === 'discretion' && r1.quoi === 'autre-compte' && serveur.tour === null,
+      'S17b B est retenu par le tour de discrétion (5.468) et ne garde PAS l’écriture en attendant', JSON.stringify({ r1, tour: serveur.tour }));
+    // A, qui a le tour de discrétion, n'attend jamais l'écriture de B (aucune attente croisée).
+    const r2 = await pa.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: A }, async () => { const p = await pa.ctx.porteDiscretion(A, 'republier'); if (p) return p; await pa.ctx.noterGesteAuto(A, 'republier'); return { ok: true }; });
+    dit(r2 && r2.ok === true, 'S17c A (qui a le tour de discrétion) continue : jamais retenu par une écriture que B garderait', JSON.stringify(r2));
+    // Pendant une action LONGUE de A (il tient `ecriture`), un geste de B est refusé par `tour` AVANT sa porte :
+    //    il ne prend pas `verrous.vinted` (le tour de discrétion de A reste à A).
+    let relache; const tient = new Promise((ok) => { relache = ok; });
+    const longue = pa.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: A }, async () => { await tient; return { ok: true }; });
+    await dormir(80);
+    const r3 = await pb.ctx.dansFile({ sorte: 'baisse', site: 'vinted', uid: B }, async () => { const p = await pb.ctx.porteDiscretion(B, 'baisse_prix', { manuel: true }); if (p) return p; return { ok: true, parti: true }; });
+    dit(r3 && r3.code === 'tour' && String(partage.d.verrous.vinted.uid) === A, 'S17d pendant l’écriture de A, même un geste à SON toucher sur B attend (`tour`) ; le tour de discrétion reste à A', JSON.stringify({ r3, v: partage.d.verrous }));
+    relache(); await longue;
+    // Un geste à SON toucher sur B quand A n'écrit pas : la 5.468 le laisse passer (manuel), l'écriture aussi.
+    const r4 = await pb.ctx.dansFile({ sorte: 'baisse', site: 'vinted', uid: B }, async () => { const p = await pb.ctx.porteDiscretion(B, 'baisse_prix', { manuel: true }); if (p) return p; return { ok: true }; });
+    dit(r4 && r4.ok === true && serveur.tour === null, 'S17e un geste à SON toucher sur B, A n’écrivant pas : il part (règle 5.468 « manuel »), puis rend l’écriture', JSON.stringify(r4));
+    dit(Object.keys(partage.d).every((k) => ['rev', 'v', 'verrous', 'series', 'ecriture'].includes(k)), 'S17f la ligne `discretion_partagee` ne porte que ses champs (verrous, séries, écriture)', JSON.stringify(Object.keys(partage.d)));
+    partage.d = undefined; }
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
