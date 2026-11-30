@@ -19,6 +19,7 @@ import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (28 nov., messages-par
 import { prixContreOffre } from '../messages/contreOffre.js';
 import { gardePrixRegle } from '../gardePrix.js';   // (29 nov., 5.463 `accepteroffre`) la garde du prix, à la main, AVANT d'accepter
 import './agir.css';
+import '../messages/messages-parfaits.css';   // (30 nov., 5.471) la saisie de la contre-offre (`GesteContreOffre`), où qu'elle soit montrée
 
 // La phrase d'un « non » : la raison ET le geste, en une phrase (« Connecte l'extension sur shop_x : ouvre Vinted dans {nav} »).
 export const remplirReponse = (site, conv, texte) => { try { window.dispatchEvent(new CustomEvent('vrm:agir-remplir', { detail: { site, conv: String(conv), texte } })); } catch (_) {} };
