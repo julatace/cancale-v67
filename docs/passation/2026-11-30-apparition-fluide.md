@@ -89,9 +89,10 @@ arrêtés, ordinateur éteint, site pas lu depuis N jours) sont REGROUPÉES : un
 même place et de la même hauteur, « N choses à régler › » (rien : « Tout va bien »), qui ouvre la feuille « À régler » avec
 chaque alerte, son texte et son geste INCHANGÉS (src/aujourdhui/AlertesGroupees.jsx). Chaque composant est rendu dans un
 conteneur commun hors de l'écran (portail) et compte quand il dessine quelque chose (« Ordinateur allumé » est une information
-seule, `data-info-seule` : il est dans la feuille, il ne compte pas). Un geste qui mène ailleurs change d'écran : la feuille,
-qui vit sur Aujourd'hui, part avec lui (la fermer de force avant rendait la main à l'historique, le retour défaisait le
-changement d'écran — vu en CI, tout-va-bien-sondes). Textes `alertesG.*` en 5 langues. Les bancs qui jugeaient ces cartes sur Aujourd'hui les
+seule, `data-info-seule` : il est dans la feuille, il ne compte pas). La feuille (`FeuilleAlertes`) est montée par la coque HORS
+des écrans gardés : Ma journée gardée est GELÉE quand on change d'onglet (src/ecransGardes.jsx) — une feuille montée dedans
+restait ouverte, vide, par-dessus l'écran d'arrivée (« Voir » → « Tout va bien ? », banc tout-va-bien-sondes, CI). Elle se
+referme quand Aujourd'hui n'est plus l'écran montré ; un geste qui mène ailleurs n'est pas défait par l'historique. Textes `alertesG.*` en 5 langues. Les bancs qui jugeaient ces cartes sur Aujourd'hui les
 ouvrent d'abord (scripts/bancs/_alertes-journee.cjs) : alerte-moderation, moderation-carte, connexions-extension, a-distance,
 discretion, tout-va-bien, revue-ux, aujourdhui-moins-texte, aujourdhui-portes-27nov (CI, 44 verts), tout-va-bien-sondes (CI ;
 ses 12 rouges « Pourquoi ? / favoris » sont les mêmes sur origin/main). La ligne « Connexions » n'a donc plus besoin d'une place
