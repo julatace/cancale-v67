@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.467.0';
+const CODE_VERSION = '5.469.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -25554,7 +25554,8 @@ function faLigne(v) {
   return { v: 1, jobs };
 }
 // SA demande (l'app) : { site, brouillon, numero, compte?, reponses?, pct? } ⇒ { ok, cle, job } | { ok: false, code }.
-// Une tâche ACTIVE (attente, à choisir, en cours, faite, pas su) pour ce site et ce N° ⇒ refus (jamais deux).
+// Une tâche ACTIVE (attente, en cours, faite, pas su) pour ce site et ce N° ⇒ refus (jamais deux) ; « à choisir » (rien n'est
+// parti : un champ manquait) se remplace par SES réponses.
 function faDemande(d, actuelle, maintenant, cleNumF) {
   const x = d && typeof d === 'object' ? d : {};
   if (!FA_SITES.includes(x.site)) return { ok: false, code: 'site' };
@@ -25564,7 +25565,7 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const L = faLigne(actuelle);
   const cle = faCle(x.site, n, cleNumF);
   const p = L.jobs[cle];
-  if (p && !['arrete', 'annule'].includes(p.etat)) return { ok: false, code: 'deja', etat: p.etat };
+  if (p && !['arrete', 'annule', 'a-choisir'].includes(p.etat)) return { ok: false, code: 'deja', etat: p.etat };
   const rep = x.reponses && typeof x.reponses === 'object' && !Array.isArray(x.reponses) ? x.reponses : {};
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
