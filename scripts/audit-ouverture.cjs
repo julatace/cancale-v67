@@ -47,6 +47,29 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   { let e = null; let n = 0; try { await cs.chargerSur(() => { n++; return rate(); }, { relance: 1, verifier: jamaisVrai }); } catch (x) { e = x; } dit(!!e && e.vrmMorceau === true && n === 2 && cs.estErreurMorceau(e), 'raté deux fois, même version : erreur MARQUÉE « morceau » (Mettre à jour VRM)', e && e.message); }
   { let e = null, rendu = 'rien'; try { rendu = await cs.chargerSur(() => Promise.resolve(undefined), { relance: 1, verifier: jamaisVrai }); } catch (x) { e = x; } dit(rendu === 'rien' && !!e && e.vrmMorceau === true, 'un module VIDE (undefined) n\'est jamais rendu à React.lazy (« reading \'default\' »)', String(rendu)); }
   { let e = null; try { await cs.chargerSur(() => Promise.resolve({ FactureVente: () => null }), { relance: 1, verifier: jamaisVrai }); } catch (x) { e = x; } dit(!!e && e.vrmMorceau === true, 'un module sans `default` (export renommé) n\'est jamais rendu'); }
+  // (30 nov., robustesse-ouverture) Le message dit CE QUE LE SERVEUR SERT : la même version (ou pas su) ⇒ jamais
+  // « une nouvelle version est en ligne » ; seulement quand le serveur en sert une autre.
+  for (const [lu, attendu] of [['meme', 'meme'], ['nouvelle', 'nouvelle'], [null, null], ['horsligne', 'horsligne']]) {
+    let e = null; try { await cs.chargerSur(rate, { relance: 1, verifier: jamaisVrai, etat: async () => lu }); } catch (x) { e = x; }
+    dit(!!e && e.vrmMorceau === true && e.vrmVersion === attendu, 'raté deux fois, serveur « ' + lu + ' » : l\'erreur porte vrmVersion = ' + attendu, e && e.vrmVersion);
+  }
+  { let e = null; try { await cs.chargerSur(rate, { relance: 1, verifier: jamaisVrai, etat: async () => { throw new Error('x'); } }); } catch (x) { e = x; } dit(!!e && e.vrmMorceau === true && e.vrmVersion === null, 'la lecture de version qui casse ⇒ « pas su » (null), l\'erreur reste marquée'); }
+  { const actuelle = '/assets/index-AAAA.js';
+    global.document = { querySelector: (s) => (/assets\/index-/.test(s) ? { getAttribute: () => actuelle } : null) };
+    dit(await cs.etatVersions(async () => actuelle) === 'meme', 'etatVersions : le serveur sert la version de la page ⇒ « meme »');
+    dit(await cs.etatVersions(async () => '/assets/index-BBBB.js') === 'nouvelle', 'etatVersions : une autre ⇒ « nouvelle »');
+    dit(await cs.etatVersions(async () => null) === null, 'etatVersions : serveur muet ⇒ null (pas su)');
+    delete global.document; }
+  dit(await cs.etatVersions(async () => '/assets/index-BBBB.js') === null, 'etatVersions : page sans empreinte (hors build) ⇒ null, jamais « nouvelle »');
+  for (const etat of ['meme', null, 'inconnu', undefined, 'n importe quoi']) {
+    const m = cs.messageMaj(etat, false);
+    dit(m.texte !== 'maj.texte' && m.titre !== 'maj.titre' && m.bouton === 'maj.ecran.bouton', 'messageMaj(' + etat + ') : « cet écran ne s’est pas chargé » + Recharger, jamais « nouvelle version »', JSON.stringify(m));
+  }
+  dit(cs.messageMaj('meme', false).texte === 'maj.ecran.texteMeme', 'messageMaj(meme) dit que VRM est à jour');
+  dit(cs.messageMaj('nouvelle', false).texte === 'maj.texte', 'messageMaj(nouvelle) garde « une nouvelle version est en ligne »');
+  dit(cs.messageMaj('nouvelle', true).texte === 'maj.texteHorsLigne' && cs.messageMaj('horsligne', false).texte === 'maj.texteHorsLigne', 'hors ligne ⇒ la phrase du hors-ligne');
+  { const maj = sansCommentaires(fs.readFileSync(path.join(R, 'src', 'composants', 'MettreAJourVRM.jsx'), 'utf8'));
+    dit(/messageMaj\(/.test(maj) && !/tr\('maj\.texte'\)/.test(maj) && /err\.vrmVersion/.test(maj), 'MettreAJourVRM prend son texte de messageMaj et de l’erreur (aucun « maj.texte » écrit en dur)'); }
   { let fini = false; cs.chargerSur(rate, { relance: 1, verifier: toujoursVrai }).then(() => { fini = true; }, () => { fini = true; }); await new Promise((r) => setTimeout(r, 60)); dit(!fini, 'raté deux fois, nouvelle version en ligne : la promesse RESTE en attente (l\'écran garde son attente, la page se recharge)'); }
 
   // 3. la garde
@@ -73,7 +96,15 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const ecoute = (/addEventListener\('vite:preloadError'[\s\S]*?\}\);/.exec(main) || [''])[0];
   dit(!/location\.reload\(/.test(ecoute) && /verifierMorceauPerime\(/.test(ecoute) && !/preventDefault\(/.test(ecoute), 'vite:preloadError : plus de rechargement aveugle, jamais preventDefault, la version est relue');
   dit(/rechargerVersNouvelle\(\{ cible: fp/.test(main), 'la vérification de version recharge par rechargerVersNouvelle (coquille oubliée, garde)');
-  dit(/estErreurMorceau\(this\.state\.err\)/.test(main) && /estErreurMorceau\(this\.state\.err\)/.test(fs.readFileSync(path.join(R, 'src', 'composants', 'GardeEcran.jsx'), 'utf8')), 'le dernier filet et chaque garde-fou montrent « Mettre à jour VRM » pour un morceau');
+  // (30 nov., robustesse-ouverture) La pilule et l'aide d'installation sont SECONDAIRES : chacune son filet, leur
+  // morceau raté ne remonte jamais au dernier filet (qui remplacerait l'app entière).
+  { const decl = (nom) => (new RegExp('const ' + nom + ' = ([\\w]+)\\(').exec(main) || [])[1];
+    const filet = (/class FiletSecondaire extends React\.Component[\s\S]*?\n}\n/.exec(main) || [''])[0];
+    dit(decl('PiluleMiseAJour') === 'secondaireSur' && decl('AideInstallation') === 'secondaireSur', 'PiluleMiseAJour et AideInstallation passent par secondaireSur (leur filet à eux)', decl('PiluleMiseAJour') + ' / ' + decl('AideInstallation'));
+    dit(/getDerivedStateFromError/.test(filet) && /render\(\) \{ return this\.state\.err \? null : this\.props\.children; \}/.test(filet), 'FiletSecondaire attrape l’erreur et ne rend RIEN (jamais « Mettre à jour VRM » plein écran)');
+    const sec = (/function secondaireSur[\s\S]*?\n}\n/.exec(main) || [''])[0];
+    dit(/<FiletSecondaire [^\n]*?\}><React\.Suspense fallback=\{null\}><M /.test(sec) && /raison: 'fond'/.test(sec), 'secondaireSur : filet AUTOUR du Suspense, nouvelle version relue au fond (jamais sous ses yeux)'); }
+  dit(/estErreurMorceau\(this\.state\.err\)/.test(main) &&/estErreurMorceau\(this\.state\.err\)/.test(fs.readFileSync(path.join(R, 'src', 'composants', 'GardeEcran.jsx'), 'utf8')), 'le dernier filet et chaque garde-fou montrent « Mettre à jour VRM » pour un morceau');
 
   // 6. l'écran de démarrage
   const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8');
