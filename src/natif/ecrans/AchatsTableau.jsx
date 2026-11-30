@@ -13,12 +13,15 @@ import { TableauTravail } from '../TableauTravail.jsx';
 import { Plaque } from '../Plaque.jsx';
 import './achats-suivi.css';
 
-export const CATEGORIES_ACHAT = ['retirer', 'renvoyer', 'route', 'paye', 'arrive', 'annule'];
-const TON = { retirer: 'ambre', renvoyer: 'ambre', route: 'teal', paye: 'neutre', arrive: 'vert', annule: 'neutre' };
+// (30 nov., lot colis-non-retire) + 'retourne' : un colis pas retiré, reparti chez l'expéditeur, remboursement pas encore
+// prouvé — montré par défaut (de l'argent attendu), jamais « À retirer » ; remboursé ⇒ 'annule' (fini).
+export const CATEGORIES_ACHAT = ['retirer', 'renvoyer', 'retourne', 'route', 'paye', 'arrive', 'annule'];
+const TON = { retirer: 'ambre', renvoyer: 'ambre', retourne: 'neutre', route: 'teal', paye: 'neutre', arrive: 'vert', annule: 'neutre' };
 // L'étape déjà calculée (`etapeAchat`) rangée dans sa case : une mise en forme, jamais une règle neuve.
 export const categorieAchat = (e) => {
   if (!e) return 'paye';
   if (e.retour) return 'renvoyer';
+  if (e.nonRetire === 'retourne') return 'retourne';
   if (e.step === 0) return 'annule';
   if (e.step === 4) return 'arrive';
   if (e.step === 3) return 'retirer';
@@ -81,7 +84,7 @@ export default function AchatsTableau({ lignes, filtres = [], compte = '', majLe
   const statuts = CATEGORIES_ACHAT.map((c) => ({ cle: c, libelle: tr('tableau.achat.' + c), ton: TON[c] }));
   return (
     <TableauTravail id="achats" titre={tr('tableau.achats.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} lignes={rangees} statuts={statuts}
-      statutsDefaut={['retirer', 'renvoyer', 'route', 'paye', 'arrive']} filtres={filtres} colonnes={colonnes}
+      statutsDefaut={['retirer', 'renvoyer', 'retourne', 'route', 'paye', 'arrive']} filtres={filtres} colonnes={colonnes}
       // (21 nov., lot relier-code) « Relier à une vente / annonce » : la feuille inverse de « Lier à un achat » (un achat arrivé, libre).
       menuLigne={onOuvrir ? (l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrir'), onClick: () => onOuvrir(l) }, ...(l.code && onCode ? [{ cle: 'code', libelle: tr('tableau.col.code'), onClick: () => onCode(l) }] : []),
         ...(onRelier && peutRelier && peutRelier(l) ? [{ cle: 'relier', libelle: tr('achats.relierA'), onClick: () => onRelier(l) }] : []),

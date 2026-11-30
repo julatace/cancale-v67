@@ -270,7 +270,11 @@ export function retoursAchat({ bords, demandes = [], achats, remb, transp, track
   for (const c of [...cartesBord, ...cartesAchat, ...cartesAvis]) {
     const age = (now - (Date.parse(c._recuLe) || now)) / 86400000;
     delete c._recuLe;
-    (c.rembourse.etat === 'oui' && age > RETOUR_ANCIEN_J ? anciennes : cartes).push(c);
+    // (30 nov., lot colis-non-retire — Julien, Autry : « ce n'est pas normal qu'il y ait encore ça là, j'ai reçu le
+    // remboursement aujourd'hui ») UN RETOUR REMBOURSÉ (prouvé : l'e-mail « … a été remboursée » au même n°, ou le statut lu)
+    // n'a plus rien à faire : il quitte « À renvoyer » TOUT DE SUITE et se range, visible, sous « remboursés ou plus anciens »
+    // (avant : 30 jours parmi les retours en cours). Un remboursement PARTIEL aussi (il garde l'article, c'est réglé).
+    void age; (c.rembourse.etat === 'oui' ? anciennes : cartes).push(c);
   }
   // À déposer d'abord (date la plus proche), puis en route, puis remboursés.
   const poids = { 'a-deposer': 0, depose: 1, 'en-route': 1, 'recu-vendeur': 2, rembourse: 3 };

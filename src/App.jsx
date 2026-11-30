@@ -404,6 +404,7 @@ import ATrancher, { QuestionChezToi } from "./ATrancher.jsx";
 const EntreeLitiges = aLaDemandeDiscret(() => import('./LitigesEnCours.jsx').then((m) => ({ default: m.EntreeLitiges })));
 // ⟦→ ecrans/Comptabilite.jsx #26⟧
 import './styles-retours.css'; // (8 nov.) style de ./RetoursLitiges.jsx, gardé à sa place (son écran est chargé à la demande)
+import { etatColisNonRetire } from '../api/_lib/colis-non-retire.js';
 import { retoursAchat, avecRemboursementsProuves, remboursementsParTx, ACHAT_A_RENVOYER, bordereauDuGarde, quandLimite as quandRetour, classerRetoursAchat } from "./retoursAchat.js";
 // ⟦→ ecrans/Comptabilite.jsx #27⟧
 // (14 nov., lot argent-prix — 114 soldes, 121 écarts) règles pures : src/soldes.js, src/ecartsPrix.js
@@ -10634,8 +10635,15 @@ function phaseAchat(status) {
   if (/finalis|livr[ée]|termin|re[çc]u|complet|arriv/i.test(s)) return 'completed';
   return 'pending';
 }
-function etapeAchat(o, tk, { fini = false, retour = false } = {}) {
+function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) {
   const s = o.status || '';
+  // (30 nov., lot colis-non-retire — Julien : « il faut bien que ça soit marqué retourné… en attente de remboursement ») UN COLIS
+  // QU'IL N'EST PAS ALLÉ CHERCHER : la règle unique (api/_lib/colis-non-retire.js). Avant, « Commande non réclamée - Retournée
+  // à l'expéditeur.rice » tombait sur « expédi » et se lisait « En route » ; un colis que le transporteur dit reparti (par SON
+  // n°, `reparti` = la preuve trouvée par `pickupUnion`) restait « À retirer ». Remboursé prouvé (`_rembourse`, src/coutAchatNet.js,
+  // l'e-mail ou la transaction — sans relire Vinted) ⇒ « Remboursé ».
+  { const nr = etatColisNonRetire({ statut: o._statutLu || s, prouve: reparti, remboursement: o._rembourse ? 'rembourse' : null });
+    if (nr && (nr.etat === 'retourne' || nr.etat === 'rembourse')) return { label: tr(nr.cle), step: 0, color: C.muted, nonRetire: nr.etat, raisonNonRetire: nr.raison }; }
   // ⚠️ « Retour initié » sur un ACHAT = litige, tu dois RENVOYER la paire.
   //    Testé AVANT « annulé/remboursé » : ce n'est pas une commande morte,
   //    c'est une action à faire (générer le bordereau de retour sur Vinted).
