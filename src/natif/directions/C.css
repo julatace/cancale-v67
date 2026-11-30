@@ -37,7 +37,7 @@
 }
 :root[data-vrm-direction="C"][data-theme="dark"] body,
 :root[data-vrm-direction="C"][data-theme="dark"] .n-coque { background: #0C1015; }
-:root[data-vrm-direction="C"][data-theme="dark"] .n-coque-ecran { background: radial-gradient(90% 34% at 90% -4%, rgb(80 140 255 / .16), transparent 70%), radial-gradient(60% 24% at 0% 0%, rgb(45 212 191 / .06), transparent 70%), #0C1015; background-attachment: local, local; }
+:root[data-vrm-direction="C"][data-theme="dark"] .n-coque-ecran { background: radial-gradient(90% 34% at 90% -4%, rgb(110 145 190 / .16), transparent 70%), radial-gradient(60% 24% at 0% 0%, rgb(45 212 191 / .06), transparent 70%), #0C1015; background-attachment: local, local; }
 :root[data-vrm-direction="C"][data-theme="dark"] .n-page { background: transparent; }
 :root[data-vrm-direction="C"] .n-barre-titre::before { background: var(--n-barre) !important; -webkit-backdrop-filter: saturate(160%) blur(18px) !important; backdrop-filter: saturate(160%) blur(18px) !important; }
 :root[data-vrm-direction="C"] .n-barre-titre::after { background: transparent !important; }
@@ -66,13 +66,13 @@
 :root[data-vrm-direction="C"] .n-heros {
   border: 1px solid transparent; border-radius: 18px; padding: 18px 18px 14px;
   background:
-    radial-gradient(70% 70% at 100% 0%, rgb(90 150 255 / .22) 0%, transparent 60%) padding-box,
+    radial-gradient(70% 70% at 100% 0%, rgb(120 155 200 / .22) 0%, transparent 60%) padding-box,
     radial-gradient(60% 60% at 0% 110%, rgb(45 212 191 / .10) 0%, transparent 60%) padding-box,
     repeating-linear-gradient(90deg, rgb(148 163 184 / .045) 0 1px, transparent 1px 28px) padding-box,
     repeating-linear-gradient(0deg, rgb(148 163 184 / .045) 0 1px, transparent 1px 28px) padding-box,
     linear-gradient(180deg, var(--n-heros), var(--n-heros-2)) padding-box,
     linear-gradient(180deg, rgb(142 193 255 / .45), rgb(148 163 184 / .10) 45%, rgb(148 163 184 / .06)) border-box;
-  box-shadow: 0 24px 48px -28px rgb(20 60 140 / .55);
+  box-shadow: 0 24px 48px -28px rgb(30 45 70 / .55);
 }
 :root[data-vrm-direction="C"] .n-heros-titre { font: 600 12px/16px var(--n-police); letter-spacing: .02em; color: var(--n-sur-heros-2); }
 :root[data-vrm-direction="C"] .n-heros-valeur { margin-top: 10px; font: 600 58px/60px var(--n-police); letter-spacing: -.04em; }
@@ -92,7 +92,7 @@
 
 /* ── actions : touches carrées à filet, le plein en bleu glacier ── */
 :root[data-vrm-direction="C"] .n-action-ronde-disque { width: 52px; height: 52px; border-radius: 14px; border: 1px solid transparent; background: linear-gradient(180deg, #19212B, #131921) padding-box, var(--dC-filet) border-box; box-shadow: 0 10px 20px -14px rgb(0 0 0 / .9); }
-:root[data-vrm-direction="C"] .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: linear-gradient(180deg, #A9D0FF, #7AB3FA) padding-box, linear-gradient(180deg, #D6E8FF, #7AB3FA) border-box; color: #06111F; box-shadow: 0 10px 24px -10px rgb(90 150 255 / .6); }
+:root[data-vrm-direction="C"] .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: linear-gradient(180deg, #A9D0FF, #7AB3FA) padding-box, linear-gradient(180deg, #D6E8FF, #7AB3FA) border-box; color: #06111F; box-shadow: 0 10px 24px -10px rgb(120 155 200 / .6); }
 :root[data-vrm-direction="C"] .n-action-ronde-libelle { font: 500 12px/16px var(--n-police); color: var(--n-encre-2); }
 :root[data-vrm-direction="C"] .n-action-ronde-n { background: #EEF2F7; color: #0C1015; box-shadow: 0 0 0 2px #0C1015; }
 
@@ -121,7 +121,7 @@
 :root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-segmente { border-radius: 10px; background: #10161D; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .16); }
 :root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 7px; background: #1E2834; box-shadow: inset 0 0 0 1px rgb(142 193 255 / .40), 0 4px 10px -6px rgb(0 0 0 / .9); }
 :root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-segmente-n { font-family: var(--dC-mono); }
-:root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"] { border-radius: 10px; background: linear-gradient(180deg, #A9D0FF 0%, #7AB3FA 100%); color: #06111F; box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 12px 26px -12px rgb(90 150 255 / .6); font-weight: 600; }
+:root[data-vrm-direction="C"]:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"] { border-radius: 10px; background: linear-gradient(180deg, #A9D0FF 0%, #7AB3FA 100%); color: #06111F; box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 12px 26px -12px rgb(120 155 200 / .6); font-weight: 600; }
 
 /* ── barre d'onglets : ardoise, un trait lumineux sur l'onglet actif ── */
 :root[data-vrm-direction="C"] .n-onglets { background: rgb(12 16 21 / .92); border-top: 1px solid rgb(148 163 184 / .12); }
@@ -130,7 +130,7 @@
 :root[data-vrm-direction="C"] .n-onglet-pastille { background: #EEF2F7 !important; color: #0C1015 !important; box-shadow: 0 0 0 2px #0C1015; }
 
 /* ── la fiche : la photo dans un écrin à filet, les données en tableau ── */
-:root[data-vrm-direction="C"] .n-poussee.n-fiche { background: radial-gradient(80% 40% at 85% -5%, rgb(80 140 255 / .10), transparent 70%), #0C1015; }
+:root[data-vrm-direction="C"] .n-poussee.n-fiche { background: radial-gradient(80% 40% at 85% -5%, rgb(110 145 190 / .10), transparent 70%), #0C1015; }
 :root[data-vrm-direction="C"] .nf-galerie { margin: 8px var(--n-marge) 18px; padding: 6px; border: 1px solid transparent; border-radius: 20px; background: linear-gradient(180deg, #151C25, #10161D) padding-box, var(--dC-filet) border-box; box-shadow: 0 24px 48px -30px rgb(0 0 0 / .95); }
 :root[data-vrm-direction="C"] .nf-cadre { border-radius: 14px; overflow: hidden; }
 :root[data-vrm-direction="C"] .nf-plaque { left: 16px; bottom: 16px; }
