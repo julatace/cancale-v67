@@ -1,5 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
+// (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
+import { lireValeur } from './memoireLocale.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
@@ -2508,6 +2510,7 @@ let _authListeners = [];
 const onAuthChange = (fn) => { _authListeners.push(fn); return () => { _authListeners = _authListeners.filter(f => f !== fn); }; };
 const _emitAuth = () => { _authListeners.forEach(fn => { try { fn(AUTH); } catch (_) {} }); };
 
+// (30 nov., S5) `getItem` est servi par la mémoire de l'appareil (src/memoireLocale.js) ; un objet NEUF à chaque appel.
 const readSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; } };
 // (27 nov., budget-vitesse) L'écran de connexion vit dans src/ecrans/Connexion.jsx (à la demande) : sans session, il est
 // demandé tout de suite, avec ce morceau — jamais un aller-retour de plus avant le formulaire.
@@ -4852,10 +4855,16 @@ try { window.addEventListener('vrm:save', (e) => { if (e && e.detail && e.detail
 // racine. On vérifie donc que la forme correspond à la valeur par défaut :
 // liste attendue → liste reçue, objet attendu → objet reçu. Sinon, la valeur
 // par défaut (et on le dit dans la console, pour pouvoir enquêter).
+// (30 nov., lot S5) Le texte et la valeur viennent de la MÉMOIRE de l'appareil (src/memoireLocale.js : lus une fois,
+// oubliés à chaque écriture, ici ou dans un autre onglet) — plus 26 000 `getItem` ni 53 `JSON.parse` des fiches par
+// ouverture. La valeur rendue est une copie de surface : la modifier ne change ni la mémoire ni le stockage.
 const load = (k,d) => {
   try {
+    // ⚠️ `localStorage.getItem` (servi par la mémoire) et non `lireBrut` : la lecture doit passer par le suivi des clés lues
+    //    (src/versionDonnees.js, `suivreStockage` — les calculs mémorisés se refont quand une clé lue change).
     const v = localStorage.getItem(k); if (!v) return d;
-    const p = JSON.parse(v);
+    // `typeof` : un audit qui exécute `load` seul (vm, hors module) n'a pas la mémoire — il parse, comme avant.
+    const p = typeof lireValeur === 'function' ? lireValeur(k) : JSON.parse(v);
     if (Array.isArray(d) && !Array.isArray(p)) throw new Error('liste attendue');
     if (d && typeof d === 'object' && !Array.isArray(d) && (p === null || typeof p !== 'object' || Array.isArray(p))) throw new Error('objet attendu');
     return p;
