@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., ext. 5.473.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
+  { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.473.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., copie fraîche — décision de Julien « ok fais tout ») docs/passation/2026-11-30-copie-fraiche.md : à l'ouverture, l'écran de la dernière fois tout de suite, daté, puis relu en place.

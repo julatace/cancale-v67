@@ -2219,3 +2219,68 @@ refusées, contre-offres, remise moyenne accordée, et ce que les offres ont « 
 - Geste de Julien : aucun — mais tant que la capture des conversations Vinted est arrêtée,
   les offres reçues d'une période récente restent « — » (les remises des ventes, elles, sont
   lues).
+
+## 1er déc. · « C'est quoi la pause » — la pause des favoris dite en clair (ext. 5.473.0, branche `claude/favoris-pause-claire`)
+
+Julien, capture de 10:01 (fenêtre « Messages aux favoris » sur vinted.fr/inbox) : « Message pour l'article · adidas
+handball spezial noir taille 42,5 · ● En pause (Vinted) jusqu'à 10:15 », « 3 envoyés · 0 pas envoyés · 3 en attente »,
+trois « nike shox r4 » identiques en vert « Envoyé », un gros bouton blanc « Pause », « Tout arrêter », et en bas
+« Vinted est en pause pendant l'envoi ». Ses mots : « c'est quoi la pause corrige stp et améliore encore le design ».
+Puis (Notifications 10:05, Favoris 10:04) : « c'est pareil ici […] c'est quoi notif », et enfin « non enlève c'est de la
+merde et fait la même couleur que l'app ».
+
+### Ce que la pause EST (mesuré dans background.js)
+- « En pause (Vinted) jusqu'à HH:MM » ne s'affiche QUE quand `vrmPauseVinted` (chrome.storage.local) est en cours ;
+  `tickFavorisCarte` pose alors `attente: 'pause'`. Une seule fonction l'écrit : `poserPauseVinted`, appelée par
+  (1) `requeteVinted` sur toute réponse **429 ou 403 de Vinted**, toute requête de l'extension, tout compte (lecture ou
+  écriture : `api`, `page`, `cookie`, `public`, et depuis 5.473 `favori` pour un envoi de message) ; (2)
+  `constaterFormulaire` (étapes par l'interface de la page) ; (3) le message `vintedFrein` d'une page (plus aucun script ne
+  l'envoie). Paliers 15 → 30 → 60 → 120 → 240 min si Vinted recommence dans les 6 h ; la pause vaut pour TOUT Vinted
+  (« c'est le lecteur qui est en cause »). Le même refus pose aussi la prudence de 24 h (20 actions/h).
+- Ce qui ne l'écrit PAS : un captcha (état `verification`, « Reprendre » après la vérification), les plafonds (15/h des
+  favoris, actions de l'heure, jour : une attente `quoi` = `sorte` / `heure` / `jour`, jamais dite « Vinted »), son bouton
+  « Pause » (la file VRM, `vrmFile.pause`), les images du CDN (déjà rendues `status: 0`, leur propre frein).
+- **Son cas de 10:00 → 10:15** : exactement le premier palier (15 min) ⇒ une vraie réponse 429/403 de Vinted vers 10:00. Les
+  deux « Vinted a freiné » de 10:00 dans Notifications sont CE même refus : le carnet note `pause` et `prudence`, chacun
+  journalisé (`CAPTE_REFUS`). Quelle requête ? Les captures ne le disent pas (les deux adidas « En attente » collent aussi
+  bien à un envoi refusé `pause_vinted` remis en file par le serveur — `ATTENTES_FILE`, 3 fois au plus — qu'à une lecture).
+  Depuis 5.473 la fenêtre le dit : « l'envoi d'un message » (`favori`) ou « une autre demande de VRM … pas un message ».
+- Sa confusion venait de l'écran : le gros « Pause » (son bouton « Pause après celui-ci ») semblait l'avoir causée, et le
+  pied « Vinted est en pause pendant l'envoi » voulait dire « la page Vinted est bloquée ».
+
+### Les chemins de FAUSSE pause cherchés
+- **Pause reposée pendant l'attente (corrigé)** : si la pause montait d'un palier (ou une autre requête refusée la reposait)
+  pendant que la file attendait déjà, `attendre('pause')` ne réécrivait rien (même code) ⇒ l'ANCIENNE heure restait, puis
+  « En pause (Vinted) » sans heure : une pause qui semblait ne jamais finir. Désormais l'état est réécrit dès que `jusqua`
+  change (`st.pauseJ`). Prouvé sur le vrai fond : `scripts/audit-favoris-pause-claire.cjs` (8 vérifs, 3 rouges sur le code
+  d'avant `--src`). La pause 429/403 elle-même est INCHANGÉE (P1 : 15 min au premier palier, rien ne part).
+- **403 d'un profil PUBLIC d'un autre membre** : pose toujours la pause globale (la prudence et le carnet, non). Gardé tel
+  quel : décision du 12 nov. « garder la pause sur TOUT 403 de Vinted » — à lui de dire s'il veut l'exception.
+- Plafonds de l'heure / du jour mal étiquetés « Vinted » : non (code relu) ; maintenant dits « Plafond de l'heure atteint ».
+
+### Ce qui a changé à l'écran
+- Fenêtre (vrm-action.js) : un bloc de pause — UNE phrase (« Vinted demande de ralentir », « Plafond de l'heure atteint
+  (15/h) », « En pause par toi »), « Rien n'est perdu · reprise seule à 10:15 · dans 13 min » (compte à rebours vivant,
+  « reprise… » à l'heure), « Pourquoi ? » (code 429/403, la demande refusée, le palier, « ce n'est pas ton bouton Pause »).
+  Pendant une pause qu'il n'a pas posée, AUCUN bouton « Pause » ; sa pause ⇒ « Reprendre » seul plein. « 3 sur 6 envoyés »
+  une fois, jamais « 0 … » ; trois messages du même article = une rangée « ×3 · 3 personnes · avec offre » ; pastilles
+  ✓ Envoyé (neutre) · En cours (encre) · En attente (contour) · En pause (pointillé) · Pas envoyé (gras). Pied : « La page
+  Vinted est bloquée pendant l'envoi ».
+- Panneau, fin d'un envoi : « ✓ Envoyé à 3 personnes » (vrai pluriel), la vraie cause (« Arrêté pendant la pause de
+  Vinted » si « Tout arrêter » a été touché pendant une pause — `fin.pendantPause` —, sinon « Arrêté par « Tout
+  arrêter » » ; plus jamais « comme tu l'as demandé »), « Relancer les 3 » (coche les favoris pas partis et ouvre le
+  récapitulatif ; rien ne part avant SA confirmation). « Ventes ailleurs pas revérifiées récemment » + « Pourquoi ? ».
+- Page **Notifications retirée** du panneau (menu, « Plus », onglet, filtres, page) ; un onglet rangé, un état gardé ou un
+  lien `page=notifications` retombe sur Accueil. Le journal capté et les notifications du téléphone restent ; l'Accueil
+  fusionne les deux freins de la même minute et les dit (« Vinted a demandé une pause · VRM a attendu, puis repris seul »).
+- **Couleurs de l'app** : `vrm-ui.js` porte APP_CLAIR / APP_SOMBRE, copie de `src/natif/jetons.css` (sombre #22262B,
+  cartes #2E3339, encre #F1F4F2 ; clair blanc / #F3F3F3 / noir), posée EN DERNIER dans chaque racine (`couleursApp`, appelée
+  par `monter`). Exceptions voulues : aucun vert ni orange (l'accent sombre de l'app est vert #5BD68F : NON repris, sur la
+  consigne « pas de vert ») ; rouge = doublon de N°. `scripts/audit-couleurs-app.cjs` compare les jetons à jetons.css
+  (10 rouges sur l'arbre d'avant). Sombre par défaut ; « Clair » quand l'app est en Clair (`data-theme` recopié), sinon le
+  système.
+- Preuves : `audit-favoris-pause-claire`, `audit-couleurs-app`, banc `favoris-pause-claire` (124 vérifs, 1280 et 390,
+  sombre et clair : W1–W4, P1, cibles 44 px, contraste), `audit-couleur-panneau` (C3 mis à jour : l'accent = l'encre),
+  bancs `grand-panneau`, `grand-panneau-sites`, `panneau-telephone`, `panneau-tout-toucher` : ils exigent maintenant que la
+  page Notifications soit ABSENTE.
+- Geste de Julien : installer 5.473.0.

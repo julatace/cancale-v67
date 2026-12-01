@@ -2445,10 +2445,11 @@
   // Posée EN DERNIER dans une racine (après les feuilles de la carte et de l'écran plein) : elle gagne partout où les
   // anciennes valeurs (vert sapin, ambre, bleu-nuit) étaient écrites.
   const CSS_COULEURS_APP = `
-  :host, :host .carte[data-grand], .vu-racine { ${SOMBRE_APP} }
-  @media (prefers-color-scheme: light) { :host(:not([data-theme="sombre"])), :host(:not([data-theme="sombre"])) .carte[data-grand], .vu-racine:not([data-theme="sombre"]) { ${CLAIR_APP} } }
-  :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine[data-theme="sombre"] { ${SOMBRE_APP} }
-  :host([data-theme="clair"]), :host([data-theme="clair"]) .carte[data-grand], .vu-racine[data-theme="clair"] { ${CLAIR_APP} }
+  /* (\`.vu-racine\` répété : la feuille d'avant écrivait \`.vu-racine:not([data-theme="clair"])\`, plus précise qu'un seul nom.) */
+  :host, :host .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${SOMBRE_APP} }
+  @media (prefers-color-scheme: light) { :host(:not([data-theme="sombre"])), :host(:not([data-theme="sombre"])) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${CLAIR_APP} } }
+  :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${SOMBRE_APP} }
+  :host([data-theme="clair"]), :host([data-theme="clair"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="clair"] { ${CLAIR_APP} }
   .vu-point { background: var(--vu-sur-2); box-shadow: none; }
   .vu-point[data-k="geste"] { background: var(--vu-sur); box-shadow: none; }
   `;
