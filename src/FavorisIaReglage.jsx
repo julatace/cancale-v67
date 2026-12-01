@@ -63,21 +63,21 @@ export default function FavorisIaReglage({ entetes = () => ({}), Icon = null }) 
   const f = FOURNISSEURS.find((x) => x.cle === choix) || FOURNISSEURS[0];
   return (
     <div data-favia={etat.etat} data-favia-actif={etat.actif ? '1' : '0'} data-favia-fournisseur={etat.fournisseur || ''}>
-      <p style={{ margin: '4px 0 12px', fontSize: 15 }}>{tr('favia.phrase')}</p>
+      <p style={{ margin: '4px 0 12px', padding: '0 16px', fontSize: 15 }}>{tr('favia.phrase')}</p>
 
-      {!etat.coffre && <p data-favia-coffre="absent" style={{ margin: '0 0 12px', fontWeight: 600 }}>{tr('favia.raison.coffre')}</p>}
+      {!etat.coffre && <p data-favia-coffre="absent" style={{ margin: '0 0 12px', padding: '0 16px', fontWeight: 600 }}>{tr('favia.raison.coffre')}</p>}
 
-      <Groupe titre={tr('favia.g.cle')}>
+      {(posee && !remplacer) || etat.etat === 'illisible' ? <Groupe titre={tr('favia.g.cle')}>
         {posee && !remplacer && (
           <Rangee titre={tr('favia.posee', { fin: etat.fin || '' })} sousTitre={tr('favia.poseeLe', { nom: nomFournisseur(etat.fournisseur), date: dateCourte(etat.at) })}
             valeur={etat.verif === 'ok' ? tr('favia.verif.marche') : etat.verif && etat.verif !== 'pas-su' ? tr('favia.verif.probleme') : null}
             attrs={{ 'data-favia-cle': 'posee', 'data-favia-fin': etat.fin || '', 'data-favia-verif': etat.verif || '' }}/>
         )}
-        {etat.etat === 'illisible' && <Rangee titre={tr('favia.raison.illisible')} attrs={{ 'data-favia-cle': 'illisible' }}/>}
-      </Groupe>
+        {etat.etat === 'illisible' && <Rangee titre={tr('favia.raison.illisible')} lignes={2} attrs={{ 'data-favia-cle': 'illisible' }}/>}
+      </Groupe> : null}
 
       {saisie && (
-        <div data-favia-saisie="" style={{ margin: '4px 0 12px' }}>
+        <div data-favia-saisie="" style={{ margin: '4px 0 12px', padding: '0 16px' }}>
           <Segmente libelle={tr('favia.fournisseur')} valeur={choix} onChange={setChoix}
             options={FOURNISSEURS.map((x) => ({ cle: x.cle, libelle: x.nom, attrs: { 'data-favia-choix': x.cle } }))}/>
           <label style={{ display: 'block', margin: '12px 0 6px', fontWeight: 600, fontSize: 15 }} htmlFor="favia-cle">{tr('favia.cle.label', { nom: f.nom })}</label>
@@ -94,19 +94,18 @@ export default function FavorisIaReglage({ entetes = () => ({}), Icon = null }) 
 
       {posee && !remplacer && (
         <Actions elements={[
-          { cle: 'tester', icone: ic('check'), libelle: tr('favia.tester'), onClick: tester },
           { cle: 'remplacer', icone: ic('pencil'), libelle: tr('favia.remplacer'), onClick: () => { setRemplacer(true); setMsg(null); } },
           { cle: 'retirer', icone: ic('trash'), libelle: tr('favia.retirer'), onClick: retirer },
         ]}/>
       )}
-      {msg && <p role="status" data-favia-msg={msg.ton} style={{ margin: '10px 0', fontWeight: msg.ton === 'attention' ? 600 : 400 }}>{msg.texte}</p>}
+      {msg && <p role="status" data-favia-msg={msg.ton} style={{ margin: '10px 0', padding: '0 16px', fontWeight: msg.ton === 'attention' ? 600 : 400 }}>{msg.texte}</p>}
 
       {posee && (
         <>
           <Groupe titre={tr('favia.g.ecriture')}>
-            <Rangee titre={tr('favia.actif')} interrupteur={{ actif: !!etat.actif, onChange: (v) => regler({ actif: !!v }) }} attrs={{ 'data-favia-interrupteur': etat.actif ? '1' : '0' }}/>
+            <Rangee titre={tr('favia.actif')} lignes={2} interrupteur={{ actif: !!etat.actif, onChange: (v) => regler({ actif: !!v }) }} attrs={{ 'data-favia-interrupteur': etat.actif ? '1' : '0' }}/>
           </Groupe>
-          <div style={{ margin: '8px 0 4px' }} data-favia-ton={etat.ton}>
+          <div style={{ margin: '8px 0 4px', padding: '0 16px' }} data-favia-ton={etat.ton}>
             <p style={{ margin: '0 0 6px', fontWeight: 600, fontSize: 15 }}>{tr('favia.ton')}</p>
             <Segmente libelle={tr('favia.ton')} valeur={etat.ton} onChange={(t) => regler({ ton: t })}
               options={TONS.map((t) => ({ cle: t, libelle: tr(`favia.ton.${t}`), attrs: { 'data-favia-ton-choix': t } }))}/>
@@ -120,14 +119,17 @@ export default function FavorisIaReglage({ entetes = () => ({}), Icon = null }) 
           <Actions elements={[
             { cle: 'moins', icone: ic('minus'), libelle: tr('favia.plafond.moins'), onClick: () => regler({ plafond: Math.max(1, etat.plafond - 10) }), indisponible: etat.plafond <= 1, raison: '' },
             { cle: 'plus', icone: ic('plus'), libelle: tr('favia.plafond.plus'), onClick: () => regler({ plafond: Math.min(etat.plafondMax, etat.plafond + 10) }), indisponible: etat.plafond >= etat.plafondMax, raison: etat.plafond >= etat.plafondMax ? tr('favia.plafond.max', { max: etat.plafondMax }) : '' },
+          ]}/>
+          <Actions elements={[
+            { cle: 'tester', icone: ic('check'), libelle: tr('favia.tester'), onClick: tester },
             { cle: 'essayer', icone: ic('eclair'), libelle: tr('favia.essayer'), onClick: essayer, indisponible: !etat.actif, raison: !etat.actif ? tr('favia.raison.eteint') : '' },
           ]}/>
           {essai && (
-            <div data-favia-essai="" style={{ margin: '10px 0' }}>
+            <div data-favia-essai="" style={{ margin: '10px 0', padding: '0 16px' }}>
               <p className="n-texte-second" style={{ margin: '0 0 6px', fontSize: 14 }}>{tr('favia.essai.exemple')}</p>
-              <Groupe>
-                {[essai.message, ...(essai.variantes || [])].map((t, i) => <Rangee key={i} titre={t} lignes={3} attrs={{ 'data-favia-essai-message': i }}/>)}
-              </Groupe>
+              <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {[essai.message, ...(essai.variantes || [])].map((t, i) => <li key={i} data-favia-essai-message={i} style={{ padding: '12px 14px', margin: '0 0 8px', borderRadius: 14, background: 'var(--n-carte, transparent)', border: '1px solid var(--n-filet, rgba(128,128,128,.25))', fontSize: 16, lineHeight: 1.4 }}>{t}</li>)}
+              </ol>
             </div>
           )}
         </>

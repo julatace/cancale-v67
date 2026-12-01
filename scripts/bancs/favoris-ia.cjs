@@ -132,7 +132,9 @@ async function ouvrir(nav, { largeur, sombre }) {
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript(({ s, sombre }) => {
     try { if (sombre !== null) localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_bascule_mineral_v1', '1'); } catch (_) {}
-    try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); } catch (_) {}
+    try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); } catch (_) {}
+    // Un compte déjà installé : ni « Ma configuration », ni bienvenue, ni visite (ce banc ne les juge pas).
+    try { const at = new Date().toISOString(); for (const [k, v] of Object.entries({ vrm_bienvenue_vue: { at }, vrm_visite_vue: { at }, vrm_je_vends: { choix: 'sneakers', at }, vrm_configuration: { etat: 'fait', at, statut: null, version: 1 } })) localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
   }, { s: SESSION, sombre });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, async (r) => {
     const rq = r.request(), u = rq.url();
@@ -168,11 +170,11 @@ const contientCle = (pg) => pg.evaluate((k) => {
   return t.includes(k) || t.includes(k.slice(0, 16));
 }, CLE);
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 ? `page ${document.documentElement.scrollWidth} > ${window.innerWidth}` : '');
-const ciblesPetites = (pg) => pg.evaluate(() => {
+const ciblesPetites = (pg, min) => pg.evaluate((min) => {
   const e = [...document.querySelectorAll('[data-favia]')].find((x) => x.getClientRects().length); if (!e) return ['écran absent'];
   return [...e.querySelectorAll('button, input:not([type=checkbox]), [role=radio], [role=tab]')].filter((n) => n.offsetParent !== null).map((n) => ({ n, r: n.getBoundingClientRect() }))
-    .filter((x) => x.r.height < 43.5).map((x) => `${x.n.tagName} « ${(x.n.innerText || x.n.getAttribute('aria-label') || '').slice(0, 24)} » ${x.r.height.toFixed(1)} px`);
-});
+    .filter((x) => x.r.height < min).map((x) => `${x.n.tagName} « ${(x.n.innerText || x.n.getAttribute('aria-label') || '').slice(0, 24)} » ${x.r.height.toFixed(1)} px`);
+}, min);
 const capture = async (pg, nom) => {
   if (!CAPT) return;
   const e = visible(pg, '[data-favia]');
@@ -214,8 +216,9 @@ const capture = async (pg, nom) => {
         const msgs = await o.pg.$$eval('[data-favia-essai-message]', (n) => n.map((x) => x.innerText.trim()));
         dit(msgs.length === 3 && msgs.every((t) => t.length <= 220), '« Essayer » montre le message et 2 variantes (≤ 220)', msgs.join(' | '));
         dit(!(await deborde(o.pg)), 'rien ne déborde', await deborde(o.pg));
-        const petites = await ciblesPetites(o.pg);
-        dit(!petites.length, 'cibles ≥ 44 px', petites.join(' · '));
+        // Au doigt 44 px (CLAUDE.md §7) ; à la souris, la taille normale du bouton natif (40).
+        const petites = await ciblesPetites(o.pg, largeur < 600 ? 43.5 : 39.5);
+        dit(!petites.length, largeur < 600 ? 'cibles ≥ 44 px au doigt' : 'cibles ≥ 40 px à la souris', petites.join(' · '));
         await capture(o.pg, `posee-${nom}`);
         await o.ctx.close();
       });
