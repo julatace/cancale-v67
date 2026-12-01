@@ -15,6 +15,7 @@
 //      sur 2026, inventaire) ; « J'ai fini » (confirmé) range l'année.
 //   F. le 10 février 2027 : la liste est là, plus la carte de Ma journée.
 //   N. le 11 novembre 2026 : rien (ni liste ni carte).
+// (1er déc., cloture-simple) + le compte affiché = les étapes rendues ; ni « 999+ » ni « Huit étapes ».
 // 390 px tactile et 1512 px, clair ET sombre ; aucune erreur, aucun débordement,
 // cibles ≥ 44 px, aucune couleur rouge/verte, jamais « encaissé ».
 // `SHOTS=dossier` : les captures à REGARDER (§6.2).
@@ -182,7 +183,12 @@ const attendreCa = (pg) => pg.waitForFunction(() => { const e = document.querySe
         const H = await attrs(pg, '[data-cloture-ca]');
         dit(A && A['cloture-annee'] === '2026' && A['cloture-etat'] === 'afaire', `${nom} : « Clôturer 2026 », des étapes à faire`, JSON.stringify(A));
         dit(Object.keys(L).join() === 'adater,prix,inventaire,ca,urssaf,revenus,seuils,export', `${nom} : les huit étapes`, Object.keys(L).join());
-        dit(L.adater && L.adater.etat === 'manque' && L.adater.n === '1' && L.adater.porte, `${nom} : 1 vente à dater (vendue en décembre), avec sa porte`, JSON.stringify(L.adater));
+        dit(L.adater && L.adater.etat === 'manque' && L.adater.n === '1' && !L.adater.porte, `${nom} : 1 vente à dater (vendue en décembre) — l’extension la lit, aucune porte (15 nov.)`, JSON.stringify(L.adater));
+        // (1er déc., cloture-simple) UN compte juste : le total affiché = les étapes rendues comptées.
+        const compte = await pg.evaluate(() => { const s = document.querySelector('[data-cloture-annee]'); const p = s.querySelector('[data-cloture-progression]');
+          return { sur: s.getAttribute('data-cloture-sur'), rendues: s.querySelectorAll('[data-cloture-comptee]').length, pSur: p && p.getAttribute('data-sur'), txt: p ? p.innerText : '', anneau: (s.querySelector('[data-cloture-anneau]') || {}).getAttribute?.('data-cloture-anneau') || '' }; });
+        dit(Number(compte.sur) === compte.rendues && compte.pSur === compte.sur && new RegExp('sur ' + compte.sur + '\\b').test(compte.txt) && compte.anneau.endsWith('/' + compte.sur), `${nom} : « ${compte.txt} » = ${compte.rendues} étapes rendues comptées (anneau ${compte.anneau})`, JSON.stringify(compte));
+        dit(!(await pg.evaluate(() => /999\+|Huit étapes/.test(document.querySelector('[data-cloture-annee]').innerText))), `${nom} : ni « 999+ » ni « Huit étapes »`);
         dit(L.prix && L.prix.etat === 'manque' && L.prix.n === '1', `${nom} : 1 vente de 2026 sans prix d’achat`, JSON.stringify(L.prix));
         dit(H && Number(H['cloture-ca']) === CA_2026 * 100, `${nom} : CA 2026 = ${CA_2026} € (les VERSEMENTS de 2026, la vente de décembre pas datée n’y est pas)`, JSON.stringify(H));
         dit(L.ca && L.ca.etat === 'manque' && /au moins/.test(L.ca.txt), `${nom} : « au moins » dit (une vente à dater)`, L.ca.txt);
@@ -190,7 +196,7 @@ const attendreCa = (pg) => pg.waitForFunction(() => { const e = document.querySe
         dit(moisFev && Number(moisFev.cts) === 12000, `${nom} : février = 120 € (versé le 8 février)`, JSON.stringify(moisFev));
         dit(L.urssaf && L.urssaf.etat === 'manque' && /3\/4/.test(L.urssaf.txt), `${nom} : URSSAF 3/4 trimestres notés déclarés`, L.urssaf.txt);
         dit(H && H['cloture-cases'] === '5KO' && Number(H['cloture-revenus']) === CA_2026 * 100, `${nom} : revenus : ${CA_2026} € case 5KO (sans versement libératoire, SA réponse)`, JSON.stringify(H));
-        dit(L.revenus && /revérifie/.test((await pg.evaluate(() => (document.querySelector('[data-cloture-source]') || {}).innerText || ''))), `${nom} : la case dit sa source et « revérifie sur la notice de l’année »`);
+        dit(L.revenus && /revérifie/.test((await pg.evaluate(() => (document.querySelector('[data-cloture-source]') || {}).textContent || ''))), `${nom} : la case dit sa source et « revérifie sur la notice de l’année »`);
         dit(L.export && L.export.etat === 'geste', `${nom} : l’export n’est jamais coché`, JSON.stringify(L.export));
         dit(T.vp.width > 500 || (await deborde(pg)) <= 1, `${nom} : aucun débordement à 390 px`, String(await deborde(pg)));
         const p44 = await petits(pg, '[data-cloture-annee] button, [data-cloture-annee] a');

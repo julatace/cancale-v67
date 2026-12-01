@@ -1,28 +1,97 @@
 /* ════════════════════════════════════════════════════════════════════════════
-   « CLÔTURER L'ANNÉE » (11 nov.) — Argent → Déclarer. Reprend la carte de
-   « Mois bouclé » (styles-mois-boucle.css : widget blanc, rayon 24, ronds) ;
-   ici seulement ce qui lui est propre. Couleur rare (§7) : ambre = un geste ;
-   jamais rouge ; le bouton « J'ai fini » est neutre (encre), cible 44 px.
+   « CLÔTURER L'ANNÉE » — Argent → Déclarer. La carte reprend le widget de
+   « Mois bouclé » (styles-mois-boucle.css : .vrm-mb). (1er déc., lot
+   cloture-simple — Julien : « pas du tout visuel, c'est atroce ») : l'anneau
+   du haut, quatre groupes, une rangée par étape (médaillon, titre, UN chiffre,
+   étiquette, verbe), le CA en douze barres, le détail sous « Pourquoi ? ».
+   Couleurs (§7, src/CLAUDE.md) : vert = fait ; gris = attente / pas su ;
+   « à faire » = gras + filet d'encre ; jamais orange ni rouge. Cibles 44 px.
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-premium {
-:root:root body .vrm-ca-cloture .vrm-ca-compte { font: 600 15px/1 var(--mb-police) !important; color: var(--mb-gris) !important; font-variant-numeric: tabular-nums !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-phrase { margin: 0 !important; font: 400 13px/1.45 var(--mb-police) !important; color: var(--mb-gris) !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-sous { font: 400 13px/1.35 var(--mb-police) !important; color: var(--mb-gris) !important; overflow-wrap: anywhere !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-note { margin: 0 0 8px 42px !important; font: 400 12px/1.45 var(--mb-police) !important; color: var(--mb-gris) !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-pied .vrm-ca-note { margin: 0 !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-mois {
-  list-style: none !important; margin: 0 0 10px 42px !important; padding: 0 !important;
-  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px 10px !important;
+/* ── La tête : l'anneau, le titre, le compte, une phrase ── */
+:root:root body .vrm-cl { gap: 4px !important; container-type: inline-size; }
+:root:root body .vrm-cl .vrm-cl-tete { display: flex !important; align-items: center !important; gap: 14px !important; padding-bottom: 8px !important; }
+:root:root body .vrm-cl .vrm-cl-tete-txt { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-progres { margin: 0 !important; font: 600 15px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .vrm-cl .vrm-cl-phrase { margin: 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .vrm-cl-anneau { position: relative !important; flex: 0 0 64px !important; width: 64px !important; height: 64px !important; display: block !important; }
+:root:root body .vrm-cl .vrm-cl-anneau svg { display: block !important; }
+:root:root body .vrm-cl .vrm-cl-anneau-fond { stroke: var(--n-trait, var(--mb-sep)) !important; }
+:root:root body .vrm-cl .vrm-cl-anneau-plein { stroke: var(--n-vert, #17744A) !important; transition: stroke-dashoffset 400ms cubic-bezier(.2,.8,.2,1); }
+:root:root body .vrm-cl .vrm-cl-anneau-centre { position: absolute !important; inset: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  font: 500 13px/1 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; font-variant-numeric: tabular-nums !important; }
+:root:root body .vrm-cl .vrm-cl-anneau-centre b { font: 700 20px/1 var(--mb-police) !important; color: var(--mb-encre) !important; }
+
+/* ── Les groupes ── */
+:root:root body .vrm-cl .vrm-cl-groupe { display: flex !important; flex-direction: column !important; gap: 0 !important; padding-top: 10px !important; }
+:root:root body .vrm-cl .vrm-cl-groupe-titre { margin: 0 0 2px !important; font: 600 13px/1.3 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root:root body .vrm-cl .vrm-cl-liste { list-style: none !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
+:root:root body .vrm-cl .vrm-cl-etape { padding: 10px 0 !important; border-top: 1px solid var(--n-trait, var(--mb-sep)) !important; min-width: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape:first-child { border-top: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-ligne { display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: start !important; }
+:root:root body .vrm-cl .vrm-cl-med { width: 40px !important; height: 40px !important; border-radius: 12px !important; display: flex !important; align-items: center !important; justify-content: center !important;
+  background: var(--n-teinte, var(--mb-remplir)) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .vrm-cl-etape.is-fait .vrm-cl-med { background: var(--n-vert-fond, #DDF4E6) !important; color: var(--n-vert, #17744A) !important; }
+:root:root body .vrm-cl .vrm-cl-etape.is-afaire .vrm-cl-med { color: var(--mb-encre) !important; }
+:root:root body .vrm-cl .vrm-cl-corps { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-haut { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; }
+:root:root body .vrm-cl .vrm-cl-nom { margin: 0 !important; font: 600 15px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; }
+:root:root body .vrm-cl .vrm-cl-chiffre { margin: 2px 0 0 !important; font: 700 22px/1.15 var(--mb-police) !important; letter-spacing: -.01em !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; overflow-wrap: anywhere !important; }
+:root:root body .vrm-cl .vrm-cl-etape.is-attente .vrm-cl-chiffre, :root:root body .vrm-cl .vrm-cl-etape.is-passu .vrm-cl-chiffre { color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .vrm-cl-sous { margin: 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; overflow-wrap: anywhere !important; }
+/* La couverture (§5) : à côté du chiffre, jamais repliée. */
+:root:root body .vrm-cl .vrm-cl-couv { list-style: none !important; margin: 2px 0 0 !important; padding: 0 !important; display: flex !important; flex-wrap: wrap !important; gap: 4px 6px !important; }
+:root:root body .vrm-cl .vrm-cl-couv li { font: 500 12px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; padding: 3px 8px !important; border-radius: 999px !important; background: var(--n-teinte, var(--mb-remplir)) !important; }
+
+/* ── Les étiquettes d'état : vert = fait, gris = attente / pas su, « à faire » = gras + filet ── */
+:root:root body .vrm-cl .vrm-cl-etiquette { display: inline-flex !important; align-items: center !important; min-height: 20px !important; padding: 0 8px !important; border-radius: 999px !important;
+  font: 600 12px/1 var(--mb-police) !important; border: 1px solid transparent !important; white-space: nowrap !important; }
+:root:root body .vrm-cl .vrm-cl-etiquette[data-ton="fait"] { background: var(--n-vert-fond, #DDF4E6) !important; color: var(--n-vert, #17744A) !important; border-color: var(--n-vert-bord, #C3EAD2) !important; }
+:root:root body .vrm-cl .vrm-cl-etiquette[data-ton="attente"], :root:root body .vrm-cl .vrm-cl-etiquette[data-ton="passu"] { background: var(--n-gris-fond, #F0F0F0) !important; color: var(--n-gris, #4A4A4A) !important; border-color: var(--n-gris-bord, #E2E2E2) !important; }
+:root:root body .vrm-cl .vrm-cl-etiquette[data-ton="afaire"] { background: transparent !important; color: var(--mb-encre) !important; border: 1.5px solid var(--mb-encre) !important; font-weight: 700 !important; }
+
+/* ── Le verbe : contour fin, 44 px ── */
+:root:root body .vrm-cl .vrm-cl-verbe { min-height: 44px !important; min-width: 44px !important; padding: 0 14px !important; border-radius: 10px !important; border: 1px solid var(--n-bord-controle, #8A8A8A) !important;
+  background: transparent !important; color: var(--mb-encre) !important; font: 600 14px/1 var(--mb-police) !important; cursor: pointer; white-space: nowrap !important; }
+:root:root body .vrm-cl .vrm-cl-etape.is-afaire .vrm-cl-verbe { border-color: var(--mb-encre) !important; border-width: 1.5px !important; }
+:root:root body .vrm-cl .vrm-cl-verbe:hover { background: var(--n-teinte, var(--mb-remplir)) !important; }
+:root:root body .vrm-cl .vrm-cl-verbe:active { transform: scale(.97); }
+:root:root body .vrm-cl .vrm-cl-verbe:focus-visible { outline: 3px solid var(--mb-encre) !important; outline-offset: 2px !important; }
+
+/* ── « Pourquoi ? » sous l'étape, aligné sur le texte ── */
+:root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi { padding: 0 0 0 52px !important; }
+:root:root body .vrm-cl .n-pourquoi > summary { min-height: 44px !important; font: 600 13px/1.3 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .n-pourquoi > summary:focus-visible { outline: 3px solid var(--mb-encre) !important; outline-offset: 2px !important; border-radius: 6px; }
+:root:root body .vrm-cl .n-pourquoi-texte p { margin: 0 0 6px !important; font: 400 13px/1.45 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+
+/* ── Le chiffre d'affaires : douze barres (une série, une teinte) ── */
+:root:root body .vrm-cl .vrm-cl-ca { padding: 10px 0 0 52px !important; }
+:root:root body .vrm-cl .vrm-cl-graphe { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)) !important; gap: 4px !important; align-items: end !important; }
+:root:root body .vrm-cl .vrm-cl-col { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 4px !important; min-width: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-piste { position: relative !important; width: 100% !important; max-width: 28px !important; height: 88px !important; display: flex !important; align-items: flex-end !important; justify-content: center !important; }
+:root:root body .vrm-cl .vrm-cl-barre { display: block !important; width: 100% !important; border-radius: 4px 4px 1px 1px !important; background: var(--n-encre-3, #8A8A8A) !important; }
+:root:root body .vrm-cl .vrm-cl-col[data-max] .vrm-cl-barre { background: var(--mb-encre) !important; }
+:root:root body .vrm-cl .vrm-cl-piste.is-passu { border: 1px dashed var(--n-bord-controle, #8A8A8A) !important; border-radius: 4px !important; height: 22px !important; align-items: center !important; }
+:root:root body .vrm-cl .vrm-cl-tiret { font: 500 11px/1 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .vrm-cl-mois { font: 500 11px/1 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .vrm-cl-mois-court { display: none !important; }
+:root:root body .vrm-cl .vrm-cl-val { display: none !important; font: 600 11px/1.1 var(--mb-police) !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+@container (min-width: 720px) {
+  :root:root body .vrm-cl .vrm-cl-mois-court, :root:root body .vrm-cl .vrm-cl-val { display: inline !important; }
+  :root:root body .vrm-cl .vrm-cl-mois-lettre { display: none !important; }
+  :root:root body .vrm-cl .vrm-cl-piste { max-width: 40px !important; height: 110px !important; }
+  :root:root body .vrm-cl .vrm-cl-graphe { gap: 8px !important; }
 }
-@media (min-width: 1024px) { :root:root body .vrm-ca-cloture .vrm-ca-mois { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; } }
-:root:root body .vrm-ca-cloture .vrm-ca-mois li { display: flex !important; justify-content: space-between !important; gap: 6px !important; padding: 4px 0 !important; border-bottom: 1px solid var(--mb-sep) !important; min-width: 0 !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-mois span { font: 400 12px/1.3 var(--mb-police) !important; color: var(--mb-gris) !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-mois b { font: 600 12px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-raisons { list-style: none !important; margin: 0 0 10px 42px !important; padding: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-raisons > li { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; flex-wrap: wrap !important; min-height: 44px !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--mb-encre) !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-raisons > li.vrm-ca-note { min-height: 0 !important; margin: 0 !important; color: var(--mb-gris) !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-raisons a { min-height: 44px !important; display: flex !important; align-items: center !important; }
-:root:root body .vrm-ca-cloture .vrm-ca-pied { display: flex !important; align-items: center !important; gap: 12px !important; flex-wrap: wrap !important; padding-top: 4px !important; }
+:root:root body .vrm-cl .vrm-cl-meilleur { margin: 8px 0 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .vrm-cl-ca > .n-pourquoi { padding: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-douze { list-style: none !important; margin: 0 !important; padding: 0 !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 16px !important; }
+@container (min-width: 720px) { :root:root body .vrm-cl .vrm-cl-douze { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+:root:root body .vrm-cl .vrm-cl-douze li { display: flex !important; justify-content: space-between !important; gap: 8px !important; padding: 5px 0 !important; border-bottom: 1px solid var(--n-trait, var(--mb-sep)) !important; font: 400 13px/1.3 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-cl .vrm-cl-douze b { font-weight: 600 !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+
+/* ── Sans objet, le pied ── */
+:root:root body .vrm-cl .vrm-cl-na { margin: 8px 0 0 !important; font: 400 13px/1.4 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+:root:root body .vrm-ca-cloture .vrm-ca-pied { display: flex !important; align-items: center !important; gap: 12px !important; flex-wrap: wrap !important; padding-top: 12px !important; }
 :root:root body .vrm-ca-cloture .vrm-ca-fini {
   min-height: 44px !important; padding: 0 22px !important; border: 0 !important; border-radius: 999px !important;
   background: var(--mb-encre) !important; color: var(--mb-carte) !important; font: 600 15px/1 var(--mb-police) !important; cursor: pointer;
@@ -31,5 +100,11 @@
 :root:root body .vrm-ca-cloture .vrm-ca-fini:focus-visible { outline: 3px solid var(--mb-accent) !important; outline-offset: 2px !important; }
 :root:root body .vrm-ca-cloture .vrm-ca-rouvrir { align-self: flex-start !important; min-height: 44px !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--mb-accent) !important; font: 600 15px/1 var(--mb-police) !important; cursor: pointer; }
 :root:root body .vrm-ca-cloture .vrm-mb-etat.is-pret { gap: 4px !important; }
-:root:root body .vrm-ca-cloture .vrm-mb-rond.is-attente, :root:root body .vrm-ca-cloture .vrm-mb-rond.is-geste, :root:root body .vrm-ca-cloture .vrm-mb-rond.is-na { font-size: 12px !important; }
+@media (max-width: 420px) {
+  :root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi, :root:root body .vrm-cl .vrm-cl-ca { padding-left: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root body .vrm-cl .vrm-cl-anneau-plein { transition: none; }
+  :root:root body .vrm-cl .vrm-cl-verbe:active { transform: none; }
+}
 }
