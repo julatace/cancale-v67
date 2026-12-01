@@ -31,6 +31,8 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
+  // (1er déc., lot fiabilite-julien) docs/passation/2026-12-01-fiabilite-julien.md : litige payé, N° des ventes, compte Vestiaire.
+  { id: 'fiabilite-1dec', date: '2026-12-01', titre: 'Plus de litige sur une vente payée', phrase: 'Et chaque vente sans N° le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'offres-partout', date: '2026-12-01', titre: 'Faire une offre à l’acheteur', phrase: 'Dans VRM et le panneau : l’extension tape ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
