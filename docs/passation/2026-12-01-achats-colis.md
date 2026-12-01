@@ -70,7 +70,7 @@ du 1er déc. (« aucune requête directe à Vinted », `2026-12-01-lecture-par-p
   option = la liste qu'elle montrerait, par la même fonction), `nombreChoisis`, `trierArticles` / `valeurTriArticle` (« pas su » en bas),
   mémoire par appareil `vrm_filtres_{id}`. La couleur lue dans le titre ne sert qu'à filtrer (dit « lue dans le titre »).
 - `src/natif/ecrans/AchatsTableau.jsx` + `achats-colis.css` : un INTERTITRE PAR POINT (logo du transporteur, nom, adresse entière,
-  « Point n° … », horaires lus, « avant le … » en ambre à 2 jours, nombre) ; sous lui, la ligne garde son code (le point et la même date
+  « Point n° … », horaires lus, « avant le … » en gras et à l’accent de l’app à 2 jours ou moins (ni orange ni ambre), nombre) ; sous lui, la ligne garde son code (le point et la même date
   ne sont pas redits) ; trié autrement, le point entier revient dans la cellule ; colonnes Marque, Taille, Date limite (cachées, triables) ;
   étiquette d'étape courte, le libellé entier en infobulle.
 - `src/natif/TableauTravail.jsx` (props facultatives, rien ne change ailleurs) : `menusPlus` (« Filtres · N »), `menuTri` (« Trier »),
@@ -84,6 +84,13 @@ du 1er déc. (« aucune requête directe à Vinted », `2026-12-01-lecture-par-p
   (éteint : « lu sur Vinted »), Vinted (un seul), Exporter (CSV, + transporteur, point, n° de suivi), Masquer. Téléphone : la sélection
   (appui long, existante) met aussi « Relier » en premier, même file.
 - Icônes `trier`, `sortir` ; textes en 5 langues (`src/i18n/langues/*/achatsColis.js`) ; « Quoi de neuf » `achats-colis-points`.
+
+### Correctifs avant validation (coordinateur, 1er déc.)
+- Ni orange ni ambre (décision du 23 nov.) : la date qui presse = le gras + l'accent de l'app (`--n-accent`), l'étiquette « À retirer »
+  / « À renvoyer » prend le ton `accent` ; plus aucune référence `--n-ambre` dans les styles d'Achats. Banc K8 : aucune teinte chaude.
+- La colonne s'appelle « Code de retrait » (chiffres tabulaires) : le point reste dans l'intertitre, le filtre et la colonne « Point
+  relais » (cachée par défaut, triable). Ordre visible : Article, Prix payé, Date, Transporteur, N° de suivi, Code de retrait, Statut.
+  Vérifié : audit-couleurs-anciens-ecrans 0 rouge, banc contraste-clair 52/0, achats-colis 36/0, achats-suivi 28/0.
 
 ## 3. Preuves
 

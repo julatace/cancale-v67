@@ -26,7 +26,8 @@ import './achats-suivi.css';
 import './achats-colis.css';
 
 export { CATEGORIES_ACHAT, categorieAchat };
-const TON = { retirer: 'ambre', renvoyer: 'ambre', retourne: 'neutre', route: 'teal', paye: 'neutre', arrive: 'vert', annule: 'neutre' };
+// (1er déc.) Ni orange ni ambre (décision du 23 nov.) : un geste à faire = le gras + l'accent de l'app (`accent`, achats-colis.css).
+const TON = { retirer: 'accent', renvoyer: 'accent', retourne: 'neutre', route: 'teal', paye: 'neutre', arrive: 'vert', annule: 'neutre' };
 function NumeroSuivi({ suivi }) {
   const [copie, setCopie] = React.useState(false);
   const copier = async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(suivi.n); setCopie(true); setTimeout(() => setCopie(false), 1500); } catch (_) {} };
@@ -55,21 +56,19 @@ function PointEntier({ p, compact = false }) {
     </span>
   );
 }
-function Retrait({ l, onCode }) {
-  if (!l.point && !l.code) return null;
-  // Sous l'intertitre de SON point (le tableau rangé, `data-tt-groupes`), la ligne ne redit ni le point ni la date limite du point
-  // (le même texte n'est écrit qu'une fois, achats-colis.css) : seulement le code, et la date si elle diffère. Trié autrement, tout revient.
+// (1er déc., coordinateur : « sous Point relais, les lignes affichent 111222 — c'est le code ») La colonne « Code » : le CODE DE RETRAIT
+// en chiffres tabulaires et la date limite LUE ; sous l'intertitre de SON point, la date du point n'est pas redite. Le POINT vit dans
+// l'intertitre, dans le filtre « Point relais » et dans la colonne « Point relais » (cachée, au choix dans « Colonnes »).
+function CodeRetrait({ l, onCode }) {
+  if (!l.code && !l.limite) return null;
   const sousPoint = !!(l.groupe && l.groupe.sorte === 'point' && l.groupe.point);
   const j = l.limite ? joursAvant(l.limite) : null;
   const date = jourCourt(l.limite);
   const memeDate = sousPoint && l.limite === l.groupe.limite;
   return (
-    <span className="n-tt-retrait" data-achat-retrait={l.cle} data-achat-sous-point={sousPoint ? '1' : undefined}>
-      {l.point ? <PointEntier p={l.point}/> : null}
-      {l.code || date ? <span className="n-tt-retrait-ligne">
-        {l.code ? (onCode ? <button type="button" data-n-famille="lien" className="n-eg-cellule n-tt-code" data-achat-code={l.cle} aria-label={tr('tableau.voirCode', { code: l.code })} onClick={(e) => { e.stopPropagation(); onCode(l); }}>{l.code}</button> : <span className="n-tt-code">{l.code}</span>) : null}
-        {date ? <span className="n-tt-retrait-limite" data-achat-limite={l.limite} data-achat-limite-du-point={memeDate ? '1' : undefined} data-presse={j != null && j <= 2 ? '1' : undefined}>{tr('as.limite', { date })}</span> : null}
-      </span> : null}
+    <span className="n-tt-retrait n-tt-retrait-ligne" data-achat-retrait={l.cle} data-achat-sous-point={sousPoint ? '1' : undefined}>
+      {l.code ? (onCode ? <button type="button" data-n-famille="lien" className="n-eg-cellule n-tt-code" data-achat-code={l.cle} aria-label={tr('tableau.voirCode', { code: l.code })} onClick={(e) => { e.stopPropagation(); onCode(l); }}>{l.code}</button> : <span className="n-tt-code" data-achat-code={l.cle}>{l.code}</span>) : null}
+      {date ? <span className="n-tt-retrait-limite" data-achat-limite={l.limite} data-achat-limite-du-point={memeDate ? '1' : undefined} data-presse={j != null && j <= 2 ? '1' : undefined}>{tr('as.limite', { date })}</span> : null}
     </span>
   );
 }
@@ -119,9 +118,12 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, vide: (l) => !(l.transporteur && l.transporteur.nom), tri: (l) => (l.transporteur && l.transporteur.nom) || null,
       rendu: (l) => (l.transporteur && l.transporteur.nom ? <span className="n-tt-transporteur" data-achat-transporteur={l.transporteur.cle || ''}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : <Manque l={l}/>) },
     { cle: 'suivi', libelle: tr('tableau.col.suivi'), replieVide: true, vide: (l) => !l.suivi, tri: (l) => (l.suivi && l.suivi.n) || null, rendu: (l) => (l.suivi ? <NumeroSuivi suivi={l.suivi}/> : <Manque l={l}/>) },
-    // Le POINT ENTIER (lu pour CE colis) et, au point, le CODE et la date limite LUE.
-    { cle: 'retrait', libelle: tr('ac.col.point'), replieVide: true, trierMenu: true, vide: (l) => !(l.point || l.code), tri: (l) => (l.point ? [l.point.nom, l.point.adresse].join(' ') : '') || l.code || null,
-      rendu: (l) => (l.point || l.code ? <Retrait l={l} onCode={onCode}/> : <Manque l={l}/>) },
+    // Le CODE de retrait (chiffres tabulaires) et la date limite LUE. Ordre visible : Article, Prix, Date, Transporteur, N° de suivi, Code, Statut.
+    { cle: 'code', libelle: tr('tableau.col.code'), replieVide: true, vide: (l) => !(l.code || l.limite), tri: (l) => l.code || null,
+      rendu: (l) => (l.code || l.limite ? <CodeRetrait l={l} onCode={onCode}/> : <Manque l={l}/>) },
+    // Le POINT ENTIER (lu pour CE colis) : caché par défaut (il est dans l'intertitre et le filtre), triable.
+    { cle: 'retrait', libelle: tr('ac.col.point'), defaut: false, replieVide: true, trierMenu: true, vide: (l) => !l.point, tri: (l) => (l.point ? [l.point.nom, l.point.adresse].join(' ') : '') || null,
+      rendu: (l) => (l.point ? <PointEntier p={l.point}/> : <Manque l={l}/>) },
     { cle: 'limite', libelle: tr('ac.col.limite'), defaut: false, trierMenu: true, num: true, tri: (l) => valeurTriArticle(l, 'limite'), rendu: (l) => (l.limite ? jourCourt(l.limite) : null) },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => CATEGORIES_ACHAT.indexOf(l.statut) },
   ];
@@ -136,7 +138,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
         ...(onRelier && peutRelier && peutRelier(l) ? [{ cle: 'relier', libelle: tr('achats.relierA'), onClick: () => onRelier(l) }] : []),
         ...(onDiviser && l.etape && l.etape.step !== 0 ? [{ cle: 'diviser', libelle: libelleDiviser ? libelleDiviser(l) : tr('lotachat.diviser'), onClick: () => onDiviser(l) }] : [])] : null}
       onOuvrir={onOuvrir} unite={(n) => tr('tableau.achats', { n })} uniteSur={(n, tot) => tr('as.nSur', { n: n.toLocaleString(localeCourante()), total: tr('tableau.achats', { n: total != null && total > tot ? total : tot }) })} placeholder={tr('tableau.chercherAchat')} haut={haut} pied={pied}
-      ligneTel={(l) => ({ sousTitre: [l.statutLibelle, (l.point && l.point.nom) || (l.transporteur && l.transporteur.nom) || '', l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prix || null, detailValeur: l.code || l.compte, ton: l.statut === 'retirer' ? 'ambre' : 'neutre' })}
+      ligneTel={(l) => ({ sousTitre: [l.statutLibelle, (l.point && l.point.nom) || (l.transporteur && l.transporteur.nom) || '', l.t != null ? dateCourte(l.t) : ''].filter(Boolean).join(' · '), valeur: l.prix || null, detailValeur: l.code || l.compte, ton: l.statut === 'retirer' ? 'accent' : 'neutre' })}
       vide={tr('tableau.videAchats')} Icon={Icon} attrs={{ 'data-achats-tableau': '' }}/>
   );
 }

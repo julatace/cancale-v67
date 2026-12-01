@@ -82,15 +82,20 @@ async function monter(nav, W, th, b) {
           const t = document.querySelector('[data-achats-tableau]');
           const pts = [...t.querySelectorAll('[data-ac-point]')].filter(vis).map((e) => ({ cle: e.getAttribute('data-ac-point'), id: e.getAttribute('data-ac-point-id') || '', txt: e.textContent.replace(/\s+/g, ' '), logo: !!e.querySelector('.ac-g-logo svg') }));
           const ordre = [...t.querySelectorAll('[data-tt-groupe]')].filter(vis).map((e) => e.getAttribute('data-tt-groupe'));
-          const cell = (txv) => { const r = t.querySelector(`[data-achat-tx="${txv}"]`); const c = r && r.querySelector('[data-achat-retrait]'); const vis2 = (e) => !!e && e.getClientRects().length > 0; return c ? { sous: c.getAttribute('data-achat-sous-point') === '1', adresse: !!c.querySelector('[data-achat-adresse]') && getComputedStyle(c.querySelector('.ac-point')).display !== 'none', txt: ((c.querySelector('[data-achat-code]') || {}).textContent || '') } : null; };
+          const cell = (txv) => { const r = t.querySelector(`[data-achat-tx="${txv}"]`); const c = r && r.querySelector('[data-achat-retrait]'); const vis2 = (e) => !!e && e.getClientRects().length > 0; return c ? { sous: c.getAttribute('data-achat-sous-point') === '1', adresse: !!c.querySelector('[data-achat-adresse]'), txt: ((c.querySelector('[data-achat-code]') || {}).textContent || '') } : null; };
           const ths = [...t.querySelectorAll('[data-tt-th]')].filter(vis).map((e) => e.getAttribute('data-tt-th'));
           return { pts, ordre, ths, cells: Object.fromEntries([...t.querySelectorAll('[data-achat-tx]')].map((r) => [r.getAttribute('data-achat-tx'), cell(r.getAttribute('data-achat-tx'))])) };
         });
         const superU = T.pts.filter((p) => /Super U/i.test(p.txt));
         dit(vu && superU.length === 3 && new Set(superU.map((p) => p.cle)).size === 3, `K1 trois « Super U » à trois adresses : ${superU.length} intertitres distincts`, T.pts);
+        // K8 — ni orange ni ambre : la date qui presse et l'étiquette « À retirer » ne prennent aucune teinte chaude.
+        const chaud = await pg.evaluate(() => [...document.querySelectorAll('[data-achats-tableau] [data-presse="1"], [data-achats-tableau] .n-tt-etiquette, [data-achats-tableau] .ac-g-limite')].filter((e) => e.getClientRects().length).map((e) => getComputedStyle(e).color).filter((c) => { const m = c.match(/\d+(\.\d+)?/g); if (!m) return false; const [r, g, b] = m.map(Number); return r > 150 && r - b > 60 && g > 60; }));
+        dit(chaud.length === 0, `K8 aucune couleur orange ni ambre (${chaud.length})`, chaud);
         dit(superU.every((p) => /99001/.test(p.txt)) && superU.some((p) => /Essais/i.test(p.txt)) && superU.some((p) => /Banc/i.test(p.txt)) && superU.some((p) => /Fictive/i.test(p.txt)), 'K1 chaque intertitre écrit SA rue et son code postal', superU.map((p) => p.txt.slice(0, 90)));
         const c1 = T.cells[tx('u1')] || {};
-        dit(c1.sous && !c1.adresse && /111222/.test(c1.txt), `K2 sous l'intertitre de SON point, la ligne dit son code sans redire le point (« ${c1.txt} »)`, T.cells);
+        dit(/111222/.test(c1.txt) && !c1.adresse, `K2 la colonne « Code » porte le code de retrait (« ${c1.txt} »), le point reste dans l'intertitre`, T.cells);
+        const ordreCols = T.ths.filter((k) => ['prix', 'date', 'transporteur', 'suivi', 'code', 'statut', 'retrait'].includes(k)).join(',');
+        dit(ordreCols === 'prix,date,transporteur,suivi,code,statut', `K2 colonnes : Article, ${ordreCols}`, T.ths);
         const iRoute = T.ordre.indexOf('route'), iHisto = T.ordre.indexOf('histo'), iDernierPoint = Math.max(...T.ordre.map((g, i) => (g.startsWith('p:') ? i : -1)));
         dit(iDernierPoint >= 0 && iRoute > iDernierPoint && (iHisto === -1 || iHisto > iRoute) && T.ordre.indexOf('p:__inconnu') === iDernierPoint, `K3 points (${T.ordre.filter((g) => g.startsWith('p:')).length}), puis En route, puis Historique (${T.ordre.join(' › ').slice(0, 160)})`, T.ordre);
         const u1u4 = T.pts.find((p) => /Essais/i.test(p.txt));
