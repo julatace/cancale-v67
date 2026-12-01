@@ -17,6 +17,10 @@ const PERMIS = [
   /'https:\/\/vrm\.center\/' \+ \(e\.s ===/,                                       // VOIR une notification dans VRM
   /FIXER_MINI_URL = 'https:\/\/vrm\.center\/\?tab=annonces'/,                       // poser un prix mini (donnée VRM)
   /lienVrm = \(q, k\) => `<a class="rg5" href="https:\/\/vrm\.center\/\$\{q\}"/,    // réglages de l'APP (notifications, langue)
+  // (5.478) l'écran de la CLÉ de l'IA du vendeur (réglage de l'app, rangé côté serveur ; aucune clé dans l'extension).
+  /href="https:\/\/vrm\.center\/\?tab=settings&section=ia" target="_blank" rel="noopener" data-favoris-ia/,
+  // (5.478) VOIR les annonces d'un AUTRE compte (Leboncoin, Vestiaire, eBay) dans VRM — lecture seule, aucun geste.
+  /href="https:\/\/vrm\.center\/\?tab=annonces&site=\$\{esc\(c\.site\)\}" target="_blank" rel="noopener" data-compt/,
 ];
 const INTERDITS = [/vue=republier/, /vue=favoris/, /vue=offres/, /section=discretion/, /data-auto-modifier/];
 function verifier(src) {
