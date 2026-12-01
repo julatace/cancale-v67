@@ -29,7 +29,9 @@ const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4941;
 const CAPT = process.env.CAPTURES || os.tmpdir();
 
-const auj = new Date();
+// (1er déc.) Une date FIXE au milieu d'un mois, et l'horloge de la page posée dessus : le 1er du mois, « jj − 2 »
+// tombait le lendemain (versement dans le futur) et le récap du mois était vide — le banc dépendait du calendrier.
+const auj = new Date(2026, 10, 18, 15, 0, 0);
 const jj = Math.max(4, Math.min(auj.getDate(), 28));
 const jour = (d, decal = 0) => new Date(auj.getFullYear(), auj.getMonth() + decal, Math.min(d, jj), 12).toISOString();
 const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
@@ -79,6 +81,17 @@ const brancher = async (pg, rows) => {
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
     const forme = (r) => {
       if (/^[a-z]+:data->[a-z]+$/i.test(sel)) { const [al, src] = sel.split(':'); return { [al]: (r.data || {})[src.split('->')[1]] }; }
+      // (1er déc.) La lecture des transactions est une projection MIXTE (`id,updated_at,cap:meta->>capturedAt,…,s:meta->>status`,
+      // `lireFamilleCopiee`) : servie champ par champ comme PostgREST, sinon l'app ne voyait aucune date de versement (§6.3).
+      if (/(^|,)[a-z_]+:data->/i.test(sel) && /(^|,)(id|updated_at)(,|$)/.test(sel)) {
+        const o = {};
+        for (const champ of sel.split(',')) {
+          if (champ === 'id') { o.id = r.id; continue; }
+          if (champ === 'updated_at') { o.updated_at = auj.toISOString(); continue; }
+          const m = /^([a-z_]+):(data->.+)$/i.exec(champ); if (m) o[m[1]] = getPath(r, m[2]);
+        }
+        return o;
+      }
       if (/^[a-z]+:data->/i.test(sel)) {
         const o = {};
         // (6 nov.) chemin JSON lu comme PostgREST (getPath : `->>` = texte, absent ⇒ null) ; `alias:data->>x` était lu comme la clé « >x », toujours absente (§6.3).
@@ -153,6 +166,7 @@ const attendre = async (pg, f, ms = 9000) => { const t0 = Date.now(); for (;;) {
       const ctx = await b.newContext({ viewport: vp, acceptDownloads: true, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       const pg = await ctx.newPage();
       pg.setDefaultTimeout(5000);
+      await pg.clock.install({ time: auj });
       const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_regime', JSON.stringify('micro')); } catch (_) {} });
       await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
