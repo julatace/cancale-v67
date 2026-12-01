@@ -102,12 +102,17 @@ async function ouvrir(nav, { W = 390, sombre = false, avis = DEMANDER, tab = 'jo
       await essaie('propriétaire ' + W, async () => {
         const o = await ouvrir(nav, { W, sombre, tab: 'settings', proprio: true });
         await H.attendre(o.pg, async () => !!(await o.pg.$('[data-reglage-avis-clients]')), 20000);
-        await o.pg.locator('[data-reglage-avis-clients]').first().scrollIntoViewIfNeeded().catch(() => {});
-        await o.pg.locator('[data-reglage-avis-clients]').first().click().catch(() => {});
+        // La rubrique « Aide » d'abord (son libellé), puis l'entrée « Avis des clients ».
+        await o.pg.locator('[data-categorie-ouvrir="aide"]').first().click().catch(() => {});
+        await o.pg.waitForTimeout(500);
+        await o.pg.locator('[data-reglage-avis-clients]:visible').first().scrollIntoViewIfNeeded().catch(() => {});
+        await o.pg.locator('[data-reglage-avis-clients]:visible').first().click().catch(() => {});
         const vu = await H.attendre(o.pg, async () => !!(await o.pg.$('[data-avis-proprio="3"]')), 12000);
         const r = await o.pg.evaluate(() => { const c = document.querySelector('[data-avis-proprio]'); if (!c) return null; return { nps: c.getAttribute('data-avis-nps'), inters: c.querySelectorAll('[data-avis-choisi]').length, sans: c.querySelectorAll('[data-avis-accord="0"]').length, texte: c.innerText.replace(/\s+/g, ' ') }; });
         dit(vu && r && r.inters === 2 && r.sans === 1 && /Lina/.test(r.texte) && !/aaaaaaaa-/.test(r.texte), `${W} px : 3 avis, « Afficher » seulement sur les 2 avec accord, aucun identifiant`, r && r.texte);
-        await o.pg.locator('[data-avis-proprio]').scrollIntoViewIfNeeded().catch(() => {});
+        const visible = await o.pg.locator('[data-avis-proprio]').first().isVisible().catch(() => false);
+        dit(visible, '  le panneau est VISIBLE à l’écran');
+        await o.pg.locator('[data-avis-proprio]').first().scrollIntoViewIfNeeded().catch(() => {});
         await capture(o.pg, `avis-proprio-${W}-${sombre ? 'sombre' : 'clair'}`);
         await o.ctx.close();
       });

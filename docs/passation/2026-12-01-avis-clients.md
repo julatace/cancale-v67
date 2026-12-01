@@ -27,7 +27,7 @@ l'accord du client ET le choix de Julien) ; isolement strict.
 - `node scripts/audit-avis-clients.cjs` : 36 verts (exécute `api/compte.js`, fausse base, faux Stripe) ; `--prouve` 9/9
   (sceau ignoré ×2, publier sans accord, accueil sans choix, liste ouverte, question dès le 1er jour, deux « plus tard »,
   essai compté, prénom rangé sans accord).
-- Banc `scripts/bancs/avis-clients.cjs` (390 clair/sombre, 1512 ; propriétaire 390/1512 sombre).
+- Banc `scripts/bancs/avis-clients.cjs` : **22 verts, 0 rouge** (390 clair/sombre, 1512 ; propriétaire 390 et 1512 sombre, panneau VISIBLE). Captures regardées.
 
 ## ÉTAT À LA REPRISE
 - PR par REST, fusion selon la règle. Geste de Julien : aucun (les avis arrivent seuls après 30 jours d'abonnement payé).
