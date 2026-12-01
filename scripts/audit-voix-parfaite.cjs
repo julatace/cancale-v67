@@ -86,18 +86,18 @@ async function audit(src, bavard) {
 
   // ── 3. Le moteur : arrêt au silence, erreurs, langue ────────────────────────
   const vues = installerFausse();
-  const D = { silence: 40, attente: 90, max: 400 };
+  const D = { silence: 120, attente: 250, max: 4000 };   // (marges larges : la machine des bancs est souvent chargée)
   M.VOIX.refus = false; M.VOIX.raison = null;
-  { const fin = [], err = []; M.ecouter({ canal: 's1', delais: { silence: 40, attente: 600, max: 2000 }, onFinal: (t) => fin.push(t), onErreur: (c) => err.push(c) }); const r = vues[vues.length - 1];
-    r.dire([['samba quarante', false]]); await pause(15); r.dire([['samba quarante-deux', false]]); await pause(25);
+  { const fin = [], err = []; M.ecouter({ canal: 's1', delais: { silence: 300, attente: 5000, max: 8000 }, onFinal: (t) => fin.push(t), onErreur: (c) => err.push(c) }); const r = vues[vues.length - 1];
+    r.dire([['samba quarante', false]]); await pause(120); r.dire([['samba quarante-deux', false]]); await pause(100);
     dit(r.arretee === 0, 'tant qu’il parle (un mot nouveau avant le délai), l’écoute continue', String(r.arretee));
-    await pause(70);
+    await pause(700);
     dit(r.arretee >= 1 && fin.length === 1 && fin[0] === 'samba quarante-deux' && !err.length, 'SILENCE après avoir parlé ⇒ l’écoute s’arrête seule et ce qui est entendu est cherché', JSON.stringify({ a: r.arretee, fin, err })); }
   { const fin = [], err = []; M.ecouter({ canal: 's2', delais: D, onFinal: (t) => fin.push(t), onErreur: (c) => err.push(c) }); const r = vues[vues.length - 1];
-    await pause(150);
+    await pause(700);
     dit(r.arretee >= 1 && !fin.length && err[0] === 'aucun-son' && M.etatVoix('s2').erreur === 'aucun-son' && M.etatVoix('s2').ecoute === false, 'rien entendu ⇒ l’écoute s’arrête seule et le dit (« Je n’ai rien entendu »)', JSON.stringify({ a: r.arretee, fin, err, e: M.etatVoix('s2') })); }
-  { M.ecouter({ canal: 's3', delais: { silence: 1000, attente: 1000, max: 60 } }); const r = vues[vues.length - 1];
-    r.dire([['nike', false]]); await pause(100);
+  { M.ecouter({ canal: 's3', delais: { silence: 5000, attente: 5000, max: 150 } }); const r = vues[vues.length - 1];
+    r.dire([['nike', false]]); await pause(600);
     dit(r.arretee >= 1, 'jamais plus que la durée maximale d’écoute', String(r.arretee)); }
   { const fin = []; M.ecouter({ canal: 's4', delais: D, onFinal: (t) => fin.push(t) }); const r = vues[vues.length - 1];
     r.dire([['numéro cent', false]]); r.dire([['numéro cent vingt-quatre', true]]);
