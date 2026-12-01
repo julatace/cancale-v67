@@ -133,7 +133,7 @@ async function glisserAuDoigt(page, de, vers) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 }
-const toucher = (page, tactile, sel) => (tactile ? page.tap(sel) : page.click(sel));
+const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }));
 
 async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme });
@@ -145,7 +145,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
   await page.waitForSelector('[data-nv-ouvrir]', { timeout: 15000 });
   // N · le « + »
-  const fondPlus = await page.evaluate(() => { const d = document.querySelector('[data-nv-ouvrir] .n-onglet-plus-disque, [data-nv-ouvrir]'); const c = getComputedStyle(d); return { fond: c.backgroundColor, image: c.backgroundImage }; });
+  const fondPlus = await page.evaluate(() => { const d = document.querySelector('[data-nv-ouvrir] .n-onglet-plus-disque') || document.querySelector('[data-nv-ouvrir]'); const c = getComputedStyle(d); return { fond: c.backgroundColor, image: c.backgroundImage }; });
   dit(!teinteInterdite(fondPlus.fond) && /gradient/.test(fondPlus.image), `${nom} N. le « + » : un galet perle (dégradé), ni orange ni violet`, fondPlus);
   await shot('barre');
   await toucher(page, tactile, '[data-nv-ouvrir]');
@@ -167,12 +167,13 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   // A · Photos ⇒ l'appareil ; 15 prises
   await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
   await toucher(page, tactile, '[data-nv-action="photos"]');
-  await page.waitForSelector('[data-ea-rafale][data-etat="pret"]', { timeout: 8000 }).catch(() => {});
+  await page.waitForSelector('[data-ea-rafale][data-etat="pret"]', { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => { const v = document.querySelector('[data-ea-rafale] video'); return v && v.videoWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
   const etatCam = await page.evaluate(() => { const r = document.querySelector('[data-ea-rafale]'); const v = r && r.querySelector('video'); return { etat: r && r.getAttribute('data-etat'), w: v ? v.videoWidth : 0 }; });
   dit(etatCam.etat === 'pret' && etatCam.w > 0, `${nom} A. « Photos » ouvre l'appareil DANS VRM (le flux de la caméra arrière)`, etatCam);
   await page.evaluate(() => { window.__portes = []; window.__tenir = () => new Promise((ok) => window.__portes.push(ok)); });
-  for (let i = 0; i < 15; i++) { await toucher(page, tactile, '[data-ea-raf-declencheur]'); await page.waitForTimeout(110); }
+  for (let i = 0; i < 15; i++) { await (tactile ? page.tap('[data-ea-raf-declencheur]', { force: true }) : page.click('[data-ea-raf-declencheur]', { force: true })); await page.waitForTimeout(110); }
   await page.waitForFunction(() => document.querySelectorAll('[data-ea-raf-vignette]').length >= 15, null, { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(250);
   const cam = await page.evaluate(() => ({ vignettes: document.querySelectorAll('[data-ea-raf-vignette]').length, prises: document.querySelector('[data-ea-rafale]').getAttribute('data-ea-prises'),

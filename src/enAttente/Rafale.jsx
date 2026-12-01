@@ -52,9 +52,15 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = 20 }) {
       .then((flux) => {
         if (!vivant) { flux.getTracks().forEach((t) => t.stop()); return; }
         refFlux.current = flux;
+        // « Prêt » quand la première image est LÀ (le déclencheur ne prend jamais une image vide) ; rien en 6 s ⇒ dit, « Réessayer ».
         const v = refVideo.current;
-        if (v) { v.srcObject = flux; const p = v.play && v.play(); if (p && p.catch) p.catch(() => {}); }
-        setEtat('pret');
+        if (!v) { setEtat('erreur'); return; }
+        v.srcObject = flux; const p = v.play && v.play(); if (p && p.catch) p.catch(() => {});
+        if (v.videoWidth) { setEtat('pret'); return; }
+        const fin = (ok) => { v.removeEventListener('loadeddata', bon); clearTimeout(t); if (vivant) setEtat(ok ? 'pret' : 'erreur'); };
+        const bon = () => fin(true);
+        const t = setTimeout(() => fin(!!v.videoWidth), 6000);
+        v.addEventListener('loadeddata', bon);
       }, (e) => { if (!vivant) return; const n = e && e.name; setEtat(n === 'NotAllowedError' || n === 'SecurityError' ? 'refus' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'absente' : 'erreur'); });
     return () => { vivant = false; const f = refFlux.current; refFlux.current = null; if (f) f.getTracks().forEach((t) => t.stop()); if (refVideo.current) refVideo.current.srcObject = null; };
   }, [ouvert, essai]);
