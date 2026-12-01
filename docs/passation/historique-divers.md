@@ -2858,3 +2858,9 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Garde de fraîcheur** : chaque flux jugé à part (404 de `my_orders` du 23 nov.), une alerte par incident, « données du … » ; `api/_lib/garde-fraicheur.js`. `2026-12-01-garde-fraicheur.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
