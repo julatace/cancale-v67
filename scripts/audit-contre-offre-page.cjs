@@ -458,7 +458,8 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
     const g = PA.GESTES_AGIR || {};
     dit(g.vinted && g.vinted.contre && g.vinted.contre.cap === 'contreoffrepage' && g.vinted.contre.dist === 'contreOffre' && g.leboncoin && g.leboncoin.contre && g.leboncoin.contre.cap === 'lbccontreoffre' && g.leboncoin.contre.dist === 'contreOffre'
       && g.vestiaire && g.vestiaire.contre && g.vestiaire.contre.cap === 'vccontreoffre' && g.vestiaire.contre.dist === 'offre', 'A2 le geste « contre » exige sa capacité sur chaque site (une extension plus ancienne ⇒ bouton éteint, la raison)', JSON.stringify({ v: g.vinted && g.vinted.contre, l: g.leboncoin && g.leboncoin.contre, c: g.vestiaire && g.vestiaire.contre }));
-    const agir = fs.readFileSync(path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8'), vc = fs.readFileSync(path.join(RACINE, 'src', 'OffresVestiaire.jsx'), 'utf8');
+    // (1er déc.) la contre-offre vit dans src/agir/ContreOffre.jsx, chargée à la demande par Agir.jsx : les deux sont lus.
+    const agir = fs.readFileSync(path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8') + '\n' + fs.readFileSync(path.join(RACINE, 'src', 'agir', 'ContreOffre.jsx'), 'utf8'), vc = fs.readFileSync(path.join(RACINE, 'src', 'OffresVestiaire.jsx'), 'utf8');
     dit(/geste: 'contre', distGeste: 'contreOffre', args: \{ tx: String\(tx\), oid: String\(oid\)/.test(agir) && /geste: 'contre', distGeste: 'contreOffre', args: \{ conv: String\(conv\), offre: String\(offre\)/.test(agir) && /geste: 'contre', distGeste: 'offre'/.test(vc)
       && /if \(appris === false\)/.test(agir), 'A3 l’app dépose la contre-offre par la porte (CETTE offre, son prix vu) sur les trois sites ; pas apprise ⇒ éteinte');
   });
