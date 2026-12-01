@@ -58,6 +58,22 @@ lien n'est pas sur la ligne `harvest_*`) ; `onCloudReady` qui remplacerait une v
 file d'envoi + fusion au chargement) ; la série qui n'enregistrerait que le premier (non : chaque « Oui » est un
 geste, file par clé — le banc en pose 10) ; une lecture ratée qui écrirait du vide (non, mesuré).
 
+## Reçus et « liens sans n° de transaction » (question de la coordination, mesurée)
+
+- Les **9 « liens » dont la valeur n'est pas un n° de transaction** sont des fiches `buyFromId: null, buyFrom: null`
+  avec un `buyPrice` : c'est l'écriture d'un PRIX TAPÉ (`src/prixAuNumerotage.js`, `ecriturePrixSaisi`), qui retire
+  le lien exprès. Ce ne sont pas des liens (`lienDe` = '' ; `liensParAchat` les ignore). Rien à migrer : aucune
+  identité n'y est écrite, et §2.5 interdit de deviner l'achat d'un prix tapé.
+- Les **32 lignes `email_invoice_tx…` ne sont pas des reçus d'achat** : ce sont les FACTURES que VRM émet aux
+  ACHETEURS (champs `buyerName`, `buyerEmail`, `designation`, `numero`) ; 23/32 portent le n° d'une VENTE, 0 celui
+  d'un achat — normal. Les reçus d'achat sont les lignes `email_achat_*` (248), reliées par `transactionDeLaLigne`
+  (`api/_lib/recu-achat.js` : champ `transaction`, sinon le n° lu dans le texte du reçu).
+- Mesuré : 21 des 39 achats reliés ont une ligne `email_achat_*` au même n° (par le champ `transaction`) ; **11
+  liens portent déjà le prix DU REÇU** (`buyFrom.recu = true`, posé à la liaison par `propositionPrixAchat`) ; 0
+  article relié n'a de prix vide. `src/prixAchatRecu.js` ne pose un prix que sur un prix VIDE (jamais une saisie
+  écrasée) : il n'a rien à poser, ce qui est juste. La source « reçu » est notée dans `buyFrom.recu` (pas dans
+  `buyPriceSource`, qui est celle des parts d'un lot).
+
 ## Ce que Julien voit
 
 Rien de nouveau à toucher : un achat relié le reste — après rechargement, sur l'autre appareil, après les
@@ -67,6 +83,7 @@ accepté ; si la base refuse, « Pas enregistré » + « Réessayer » (jamais l
 ## Preuves
 
 - `node scripts/audit-garde-liens.cjs --prouve` : la règle exécutée + 10 mutations rouges.
-- `scripts/bancs/relier-enregistre.cjs` (base à état, vraie forme) : S série de 10, A Achats en série, P prix
-  tapé dans l'écran resté monté, X l'extension écrit puis l'app relit, R rechargé, B autre appareil, T deux
-  onglets, F refus de la base. Rouge sur `main` (A/P), vert après ; `BANC_MUTATION=garde` (garde éteinte) ⇒ rouge.
+- `scripts/bancs/relier-enregistre.cjs` (base à état, vraie forme) : S série de 10, X l'extension écrit puis
+  l'app relit, A Achats en série puis retour sur Ventes (l'écran monté avant), Y une vente captée numérotée par
+  tous les écrans montés, R rechargé, B autre appareil, T deux onglets, F refus de la base. Résultats : voir le
+  compte rendu de la PR (ce qui est rouge sur `main`, ce qui y était déjà vert).

@@ -46,8 +46,9 @@ const J = 86400e3, NOW = Date.now();
 const iso = (ms) => new Date(ms).toISOString();
 const MODELES = ['Adidas Handball Spezial bleu', 'Nike Air Force 1 blanc', 'Salomon XT-6 noir', 'Asics Gel Kayano 14 argent', 'New Balance 550 vert', 'Nike Dunk Low panda',
   'Adidas Samba beige', 'Puma Suede classic noir', 'Nike Air Max 90 rouge', 'Asics Novablast 4 bleu', 'Saucony Triumph 21 gris', 'New Balance 9060 rose',
-  'Adidas Gazelle vert', 'Nike Pegasus 41 orange', 'Salomon Speedcross 6 kaki', 'Reebok Club C blanc'];
-const TAILLES = ['38', '39', '40', '41', '42', '43', '44', '45', '36', '37', '46', '47', '38', '39', '40', '41'];
+  'Adidas Gazelle vert', 'Nike Pegasus 41 orange', 'Salomon Speedcross 6 kaki', 'Reebok Club C blanc',
+  'Converse Chuck 70 ecru', 'Vans Knu Skool violet', 'Hoka Clifton 9 bleu', 'Mizuno Wave Rider 27 jaune'];
+const TAILLES = ['38', '39', '40', '41', '42', '43', '44', '45', '36', '37', '46', '47', '38', '39', '40', '41', '42', '43', '44', '45'];
 // Une vente (finalisée, il y a 20 à 31 j : aucune n'attend de N°) et SON achat arrivé 15 j avant, au même modèle.
 const VENTES = MODELES.map((m, i) => ({ ...sc.ordre({ tx: String(96100001 + i), titre: `${m} taille ${TAILLES[i]}`, prix: 60 + i, statut: sc.STATUT_FINAL, dateMs: NOW - (20 + i) * J }), size_title: TAILLES[i] }));
 const ACHATS = MODELES.map((m, i) => ({ ...sc.ordre({ tx: String(91100001 + i), conv: String(97100001 + i), titre: `${m} ${TAILLES[i]}`, prix: 20 + i, statut: sc.STATUT_FINAL, dateMs: NOW - (35 + i) * J }), size_title: TAILLES[i] }));
@@ -173,7 +174,7 @@ async function unLien(pg) {
       await pA.pg.screenshot({ path: path.join(CAPT, 'X-apres-extension.png') });
     }
     // ── A : « N achats arrivés sans vente · Les relier en série » (Achats), l'écran Ventes resté monté derrière ─────────
-    if (joue('A') || joue('Y') || joue('P')) {
+    if (joue('A') || joue('Y')) {
       const avant = liensDe(H.dataMain(base));
       // Dans l'app (sans recharger) : la barre ▸ Achats. Ventes reste montée (écran gardé), avec SA carte des ventes.
       await pA.pg.evaluate(() => { const x = [...document.querySelectorAll('a, button, [role="tab"], [role="link"]')].find((e) => e.getClientRects().length && /^\s*Achats\s*\d*\s*$/.test(e.textContent || '')); if (x) x.click(); });
@@ -202,7 +203,7 @@ async function unLien(pg) {
       dit(faits === 3 && n(l) === n(avant) + 3 && justes(l), `A trois achats reliés depuis Achats, en base (${n(avant)} → ${n(l)})`, l);
       // Y — toujours sur Achats : l'extension capte une 2ᵉ vente à expédier ; tous les écrans montés relisent les ventes
       // (Achats, ses colis, « À retirer ») et la numérotent — leurs cartes des ventes réécrites ne retirent aucun lien.
-      if (joue('Y') || joue('P')) {
+      if (joue('Y')) {
         const avantY = liensDe(H.dataMain(base));
         const sold = base.lignes.get(`harvest_${UID}_orders_sold`);
         sold.data = { ...sold.data, capturedAt: iso(Date.now()), nItems: sold.data.payload.my_orders.length + 1, payload: { my_orders: [VENTE_NEUVE2, ...sold.data.payload.my_orders] } }; sold.updated_at = iso(Date.now());
@@ -217,41 +218,16 @@ async function unLien(pg) {
       }
       // Retour à Ventes, dans l'app : l'écran gardé reprend.
       await pA.pg.evaluate(() => { const x = [...document.querySelectorAll('a, button, [role="tab"], [role="link"]')].find((e) => e.getClientRects().length && /^\s*Ventes\s*\d*\s*$/.test(e.textContent || '')); if (x) x.click(); });
-      await attendrePg(pA.pg, () => !!document.querySelector('[data-vt-plus-prix]'), 20000);
-      await pA.pg.waitForTimeout(1500);
-    }
-    // ── P : retour à Ventes (l'écran monté AVANT les liens d'Achats) : « + prix » sur une vente libre ───────────
-    if (joue('P')) {
-      const avant = liensDe(H.dataMain(base));
-      const t0 = Date.now();
-      // La ligne : celle d'une vente libre (pas une vente à expédier, qui a un N°) ; son n° se lit par son TITRE inventé, unique ici.
-      const titre = await pA.pg.evaluate(() => {
-        for (const b of document.querySelectorAll('[data-vt-plus-prix]')) {
-          if (!b.getClientRects().length) continue;
-          let r = b; for (let i = 0; i < 10 && r && !/taille \d+/.test(r.textContent || ''); i++) r = r.parentElement;
-          const t = r ? ((r.textContent || '').match(/([A-Z][^\n]*? taille \d+)/) || [])[1] || '' : '';
-          if (!t || /Vomero|Campus/.test(t)) continue;
-          b.scrollIntoView({ block: 'center' }); b.click(); return t;
-        }
-        return '';
-      });
-      const vente = VENTES.find((v) => titre && titre.includes(v.title));
-      const cible = vente ? vente.transaction_id : '';
-      let tape = false;
-      if (cible && await attendrePg(pA.pg, () => !!document.querySelector('[data-vt-prix-champ]'), 6000)) {
-        const ch = pA.pg.locator('[data-vt-prix-champ]').first();
-        await ch.fill('30'); await ch.press('Enter'); tape = true;
-      }
-      dit(tape, `P « + prix » sur une vente libre de Ventes (${cible}) : il tape 30 €`);
-      await H.attendre(() => { const o = ((H.dataMain(base) || {}).vinted_sale_overrides || {})[cible]; return !!(o && /30/.test(String(o.buyPrice || ''))); }, 10000);
+      await attendrePg(pA.pg, () => document.querySelectorAll('[data-vt-relier]').length > 0, 20000);
       await pA.pg.waitForTimeout(2500);
-      const l = liensDe(H.dataMain(base));
-      const o = ((H.dataMain(base) || {}).vinted_sale_overrides || {})[cible] || {};
-      await pA.pg.screenshot({ path: path.join(CAPT, 'P-prix-tape.png') });
-      dit(/30/.test(String(o.buyPrice || '')), `P son prix est en base (${o.buyPrice})`);
-      dit(Object.keys(avant).every((k) => l[k] === avant[k]), `P les ${n(avant)} liens posés avant RESTENT (${n(l)} en base)`, { perdus: Object.keys(avant).filter((k) => l[k] !== avant[k]), ecritures: H.ecrituresMain(base, t0).map((e) => e.page + ':' + e.meth + '→' + e.resultat).join(', ') });
+      // Ventes (l'écran monté AVANT ces liens) : les trois ventes reliées depuis Achats ne proposent plus « Relier ».
+      const titresA = Object.keys(l).filter((tx) => !avant[tx]).map((tx) => (VENTES.find((v) => v.transaction_id === tx) || {}).title).filter(Boolean);
+      const encoreLibres = await pA.pg.evaluate((titres) => titres.filter((t) => [...document.querySelectorAll('[data-vt-relier="libre"]')].some((b) => {
+        if (!b.getClientRects().length) return false; let r = b; for (let i = 0; i < 10 && r; i++, r = r.parentElement) { const x = r.textContent || ''; if (/taille \d+/.test(x)) return x.includes(t) && (x.match(/taille \d+/g) || []).length === 1; } return false; })), titresA);
+      await pA.pg.screenshot({ path: path.join(CAPT, 'A-retour-ventes.png') });
+      dit(titresA.length === 3 && !encoreLibres.length, `A de retour sur Ventes : les ventes reliées depuis Achats sont vues reliées (${titresA.length - encoreLibres.length}/${titresA.length})`, encoreLibres);
       const loc = await liensLocaux(pA.pg);
-      dit(loc && Object.keys(avant).every((k) => loc[k] === avant[k]), 'P … et dans le navigateur');
+      dit(loc && Object.keys(l).every((k) => loc[k] === l[k]), 'A … et dans le navigateur');
     }
     // ── R : rechargé ────────────────────────────────────────────────────────
     if (joue('R')) {
