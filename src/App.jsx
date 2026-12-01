@@ -18928,7 +18928,8 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
     { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
       // (1er déc., lot aide-question) « Une question ? » : la réponse de l'aide en un toucher, sinon « Écrire à VRM ».
-      { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
+      // À l'ordinateur, la colonne a déjà son outil (pied de la barre latérale) : la tuile reste pour le Menu du téléphone.
+      ordi ? null : { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
       ordi ? null : notifs,
       tuile('extension'),
       tuile('adistance'),
@@ -36899,6 +36900,11 @@ function AppCoeur() {
           <button className="vrm-hbtn" type="button" data-n-tete-scanner="" data-scan-universel="tete" aria-label={tr('scan.u.bouton')} title={tr('scan.u.bouton')} onClick={() => ouvrirRetrouver('tete')}>
             <Icon name="scan" size={21}/>
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
+          </button>
+          {/* (1er déc., lot aide-question) « Une question ? » à l'ordinateur : un outil du pied de la colonne (la colonne ne s'allonge pas). */}
+          <button className="vrm-hbtn" type="button" data-question-ouvrir="" aria-label={tr('question.titre')} title={tr('question.titre')} onClick={() => ouvrirQuestion({ ecran: tab })}>
+            <Icon name="help" size={21}/>
+            <span className="n-laterale-outil-mot" aria-hidden="true">{tr('question.court')}</span>
           </button>
         </>}/> : null}
       <PastillePresentation/>

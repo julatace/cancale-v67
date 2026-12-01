@@ -88,7 +88,7 @@ async function serveur() {
 
 async function app() {
   const App = lire('src/App.jsx'), AE = lire('src/composants/AideEcran.jsx'), ES = lire('src/composants/EcrireSupport.jsx'), UQ = lire('src/composants/UneQuestion.jsx'), RG = lire('src/ecrans/Reglages.jsx');
-  dit(/\{ cle: 'question', libelle: tr\('question\.titre'\), icone: <Icon name="help"/.test(App) && /<UneQuestionHote\/>/.test(App), 'Q4 « Une question ? » dans le groupe Aide (Menu du téléphone et barre latérale), l’hôte monté dans la coque');
+  dit(/ordi \? null : \{ cle: 'question', libelle: tr\('question\.titre'\), icone: <Icon name="help"/.test(App) && /data-question-ouvrir="" aria-label=\{tr\('question\.titre'\)\}/.test(App) && /<UneQuestionHote\/>/.test(App), 'Q4 « Une question ? » : tuile du Menu (téléphone), outil du pied de la barre latérale (ordinateur), l’hôte monté dans la coque');
   dit(/data-aide-ecrire=""/.test(AE) && /'vrm:question', \{ detail: \{ ecrire: true, ecran: cle \} \}/.test(AE), 'Q4b le « ? » de chaque écran mène aussi à « Écrire à VRM »');
   dit(/const \[discord, setDiscord\] = React\.useState\(false\);/.test(ES) && /discord: relaisDiscord && discord/.test(ES) && /\{relaisDiscord \? \(/.test(ES), 'Q4c la case Discord : DÉCOCHÉE par défaut, proposée seulement si le relais existe, envoyée seulement cochée');
   dit(/relaisDiscord=\{relais\}/.test(App) && /depuis="question"/.test(App), 'Q4d « Écrire à VRM » depuis la question : origine « question », la case selon le serveur');
@@ -108,7 +108,7 @@ const MUT = [
   ['mentions qui sonnent', 'api/_lib/demande-aide.js', ", allowed_mentions: { parse: [] } };", ' };'],
   ['lien libre accepté', 'api/_lib/demande-aide.js', 'return DISCORD_INVITE_RE.test(v) ? v : null; };', 'return v || null; };'],
   ['case cochée par défaut', 'src/composants/EcrireSupport.jsx', 'const [discord, setDiscord] = React.useState(false);', 'const [discord, setDiscord] = React.useState(true);'],
-  ['entrée retirée du Menu', 'src/App.jsx', "{ cle: 'question', libelle: tr('question.titre'),", "{ cle: 'question-x', libelle: tr('question.titre'),"],
+  ['entrée retirée du Menu', 'src/App.jsx', "ordi ? null : { cle: 'question', libelle: tr('question.titre'),", "ordi ? null : { cle: 'question-x', libelle: tr('question.titre'),"],
   ['plus posées oubliées', 'src/uneQuestion.js', 'autres: faqAide(fiches).slice(0, 5)', 'autres: []'],
 ];
 

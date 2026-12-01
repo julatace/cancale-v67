@@ -16,5 +16,6 @@ export default {
   "question.proprio.communauteOui": "«Preguntar a la comunidad»: enlazado al canal de ayuda.",
   "question.proprio.communauteNon": "«Preguntar a la comunidad» oculto: define VRM_DISCORD_AIDE (el enlace de invitación del canal de ayuda) en Vercel.",
   "question.proprio.relaisOui": "Solicitudes reenviadas a tu canal de Discord (cuando el vendedor marca la casilla).",
-  "question.proprio.relaisNon": "Reenvío a Discord apagado: crea un webhook en un canal privado y define su dirección en DISCORD_WEBHOOK_AIDE en Vercel."
+  "question.proprio.relaisNon": "Reenvío a Discord apagado: crea un webhook en un canal privado y define su dirección en DISCORD_WEBHOOK_AIDE en Vercel.",
+  "question.court": "Ayuda"
 };

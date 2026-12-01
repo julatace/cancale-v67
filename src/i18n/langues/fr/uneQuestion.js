@@ -16,5 +16,6 @@ export default {
   "question.proprio.communauteOui": "« Demander à la communauté » : relié au salon d’aide.",
   "question.proprio.communauteNon": "« Demander à la communauté » caché : poser VRM_DISCORD_AIDE (le lien d’invitation du salon d’aide) sur Vercel.",
   "question.proprio.relaisOui": "Demandes relayées sur ton salon Discord (quand le vendeur coche la case).",
-  "question.proprio.relaisNon": "Relais Discord éteint : créer un webhook sur un salon privé, puis poser son adresse dans DISCORD_WEBHOOK_AIDE sur Vercel."
+  "question.proprio.relaisNon": "Relais Discord éteint : créer un webhook sur un salon privé, puis poser son adresse dans DISCORD_WEBHOOK_AIDE sur Vercel.",
+  "question.court": "Aide"
 };

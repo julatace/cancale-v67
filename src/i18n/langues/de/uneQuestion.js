@@ -16,5 +16,6 @@ export default {
   "question.proprio.communauteOui": "„Die Community fragen“: mit dem Hilfe-Kanal verbunden.",
   "question.proprio.communauteNon": "„Die Community fragen“ ausgeblendet: VRM_DISCORD_AIDE (Einladungslink des Hilfe-Kanals) auf Vercel setzen.",
   "question.proprio.relaisOui": "Anfragen werden in deinen Discord-Kanal weitergeleitet (wenn der Verkäufer das Kästchen ankreuzt).",
-  "question.proprio.relaisNon": "Discord-Weiterleitung aus: einen Webhook in einem privaten Kanal erstellen und seine Adresse in DISCORD_WEBHOOK_AIDE auf Vercel setzen."
+  "question.proprio.relaisNon": "Discord-Weiterleitung aus: einen Webhook in einem privaten Kanal erstellen und seine Adresse in DISCORD_WEBHOOK_AIDE auf Vercel setzen.",
+  "question.court": "Hilfe"
 };

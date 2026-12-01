@@ -67,7 +67,7 @@ export function UneQuestion({ ouverte, onFermer, onEcrire, enTete, vend = 'sneak
           <section className="vrm-question-reponse" data-question-reponse={cleDe(meilleure)} aria-live="polite">
             <h3 className="vrm-question-q">{titreDe(meilleure)}</h3>
             {meilleure.sorte === 'fiche'
-              ? <ol className="vrm-aide-fiche-etapes">{meilleure.f.etapes.map((e, i) => <li key={i}>{mot(e)}</li>)}</ol>
+              ? <ol className="vrm-aide-fiche-etapes">{meilleure.f.etapes.map((e) => <li key={e}>{mot(e)}</li>)}</ol>
               : <p className="vrm-question-r">{mot(meilleure.x.r)}</p>}
             {meilleure.sorte === 'fiche' && meilleure.f.aller ? <Bouton variante="plein" large icone={<Glyphe nom="chevron" taille={16}/>} onClick={() => aller(meilleure.f)} attrs={{ 'data-question-emmener': meilleure.f.id }}>{tr('question.emmener')}</Bouton> : null}
             <AideVideo cle={meilleure.ecran}/>

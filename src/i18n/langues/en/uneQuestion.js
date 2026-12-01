@@ -16,5 +16,6 @@ export default {
   "question.proprio.communauteOui": "“Ask the community”: linked to the help channel.",
   "question.proprio.communauteNon": "“Ask the community” hidden: set VRM_DISCORD_AIDE (the help channel invite link) on Vercel.",
   "question.proprio.relaisOui": "Requests relayed to your Discord channel (when the seller ticks the box).",
-  "question.proprio.relaisNon": "Discord relay off: create a webhook on a private channel, then set its address in DISCORD_WEBHOOK_AIDE on Vercel."
+  "question.proprio.relaisNon": "Discord relay off: create a webhook on a private channel, then set its address in DISCORD_WEBHOOK_AIDE on Vercel.",
+  "question.court": "Help"
 };
