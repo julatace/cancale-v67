@@ -57,14 +57,18 @@ function PointEntier({ p, compact = false }) {
 }
 function Retrait({ l, onCode }) {
   if (!l.point && !l.code) return null;
+  // Sous l'intertitre de SON point (le tableau rangé, `data-tt-groupes`), la ligne ne redit ni le point ni la date limite du point
+  // (le même texte n'est écrit qu'une fois, achats-colis.css) : seulement le code, et la date si elle diffère. Trié autrement, tout revient.
+  const sousPoint = !!(l.groupe && l.groupe.sorte === 'point' && l.groupe.point);
   const j = l.limite ? joursAvant(l.limite) : null;
   const date = jourCourt(l.limite);
+  const memeDate = sousPoint && l.limite === l.groupe.limite;
   return (
-    <span className="n-tt-retrait" data-achat-retrait={l.cle}>
-      {l.point ? <PointEntier p={l.point} compact={!!(l.groupe && l.groupe.sorte === 'point')}/> : null}
+    <span className="n-tt-retrait" data-achat-retrait={l.cle} data-achat-sous-point={sousPoint ? '1' : undefined}>
+      {l.point ? <PointEntier p={l.point}/> : null}
       {l.code || date ? <span className="n-tt-retrait-ligne">
         {l.code ? (onCode ? <button type="button" data-n-famille="lien" className="n-eg-cellule n-tt-code" data-achat-code={l.cle} aria-label={tr('tableau.voirCode', { code: l.code })} onClick={(e) => { e.stopPropagation(); onCode(l); }}>{l.code}</button> : <span className="n-tt-code">{l.code}</span>) : null}
-        {date ? <span className="n-tt-retrait-limite" data-achat-limite={l.limite} data-presse={j != null && j <= 2 ? '1' : undefined}>{tr('as.limite', { date })}</span> : null}
+        {date ? <span className="n-tt-retrait-limite" data-achat-limite={l.limite} data-achat-limite-du-point={memeDate ? '1' : undefined} data-presse={j != null && j <= 2 ? '1' : undefined}>{tr('as.limite', { date })}</span> : null}
       </span> : null}
     </span>
   );
@@ -126,7 +130,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
   return (
     <TableauTravail id="achats" titre={tr('tableau.achats.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} lignes={rangees} statuts={statuts}
       statutsDefaut={['retirer', 'renvoyer', 'retourne', 'route', 'paye', 'arrive']} filtres={filtres} menusPlus={menusPlus} colonnes={colonnes} groupe={groupe} videVisibles menuTri
-      actions={actions} onAction={onAction} directesMax={4}
+      actions={actions} onAction={onAction} directesMax={4} directesPossibles
       // (21 nov., lot relier-code) « Relier à une vente / annonce » : la feuille inverse de « Lier à un achat » (un achat arrivé, libre).
       menuLigne={onOuvrir ? (l) => [{ cle: 'ouvrir', libelle: tr('tableau.ouvrir'), onClick: () => onOuvrir(l) }, ...(l.code && onCode ? [{ cle: 'code', libelle: tr('tableau.col.code'), onClick: () => onCode(l) }] : []),
         ...(onRelier && peutRelier && peutRelier(l) ? [{ cle: 'relier', libelle: tr('achats.relierA'), onClick: () => onRelier(l) }] : []),

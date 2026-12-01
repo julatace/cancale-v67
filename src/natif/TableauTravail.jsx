@@ -139,7 +139,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
   unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
-  menusPlus = [], directesMax = 3, videVisibles = false, menuTri = false }) {
+  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false }) {
   // `menuTri` (1er déc.) : un menu « Trier » dans la barre d'outils — les colonnes marquées `trierMenu` (même cachées), dans les deux
   // sens, plus « Ordre de l'écran » (aucun tri : l'ordre reçu et ses intertitres). Le choix est gardé avec le reste (`vrm_tableau_{id}`).
   // (1er déc., lot achats-colis) `menusPlus` : [{ cle, libelle, corps, actif?, icone?, attrs? }] — des menus de l'écran posés dans la barre
@@ -381,7 +381,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
       {statuts.length ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
       {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
       {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
-      {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
+      {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
       {outilsPlus ? <><span className="n-tt-espace"/>{outilsPlus}</> : null}
     </div>
   );
@@ -506,7 +506,11 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   const nSel = choisies.length;
   // Les actions courantes : celles que l'écran marque `courante` (sinon les trois premières) ; les autres dans « ⋯ ».
   const marquees = actions.filter((x) => x.courante);
-  const directes = (marquees.length ? marquees : actions.slice(0, directesMax)).slice(0, directesMax);
+  // (1er déc.) `directesPossibles` : la PREMIÈRE action reste toujours un bouton (éteint avec sa raison s'il le faut) ; les autres boutons
+  // directs ne montrent que ce qui est possible pour la sélection — ce qui ne l'est pas va sous « Plus », éteint, avec sa raison.
+  const directes = directesPossibles && actions.length
+    ? [actions[0], ...actions.slice(1).filter((X) => jugerPour(X).ok)].slice(0, directesMax)
+    : (marquees.length ? marquees : actions.slice(0, directesMax)).slice(0, directesMax);
   const autres = actions.filter((x) => !directes.includes(x));
   const corpsAutres = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.plusActions')}>
@@ -544,7 +548,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
 
   const feuilleTel = (cle, titreF, contenu) => <Feuille ouverte={!ordinateur && menu === cle} onFermer={fermerMenu} titre={titreF} attrs={{ 'data-tt-feuille': cle }}>{contenu}</Feuille>;
   return (
-    <div className={cx('n-tt', ordinateur ? 'n-tt-ordi' : 'n-tt-tel')} ref={refRacine} data-tt={id} data-tt-vue={ordinateur ? vue : 'tel'} data-tt-etat={lignes === undefined ? 'lecture' : lignes === null ? 'passu' : 'lu'} {...(attrs || {})}>
+    <div className={cx('n-tt', ordinateur ? 'n-tt-ordi' : 'n-tt-tel')} ref={refRacine} data-tt={id} data-tt-vue={ordinateur ? vue : 'tel'} data-tt-etat={lignes === undefined ? 'lecture' : lignes === null ? 'passu' : 'lu'} data-tt-groupes={groupe && !colTri ? '1' : undefined} {...(attrs || {})}>
       <Page titre={titre} plein={barreSel || plein}>
         {/* (20 nov., capture de Julien : « Tous les comptes » coupé, le segmenté caché sous l'en-tête, des rangées qui passent
             au-dessus) La tête du tableau est UN bloc collant, opaque, sous la barre de titre : rien ne la recouvre, rien ne passe dessus. */}

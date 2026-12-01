@@ -9,6 +9,9 @@
   .ac-point-adresse[data-achat-adresse-manque] { font-style: italic; color: var(--n-encre-3); }
   .ac-point-plus { font: var(--n-t-legende); color: var(--n-encre-3); }
   .n-tt-retrait { max-width: 320px; gap: 3px; }
+  /* Rangé par point : la ligne ne redit pas le point de son intertitre, ni sa date limite quand c'est la même. */
+  [data-tt-groupes="1"] [data-achat-sous-point="1"] > .ac-point,
+  [data-tt-groupes="1"] [data-achat-sous-point="1"] [data-achat-limite-du-point="1"] { display: none; }
 
   /* L'intertitre d'un groupe. Un POINT est une carte : logo du transporteur, nom, adresse, identifiant, horaires, puis à droite
      la date limite lue et le nombre de colis. Une SECTION (À renvoyer · En route · Historique) est une ligne de titre. */
@@ -33,7 +36,9 @@
   .ac-g-point .ac-g-n { font: var(--n-t-legende-fort); color: var(--n-encre-2); padding: 2px 8px; border-radius: 999px; background: var(--n-gris-fond); }
 
   /* « Filtres » : une section par critère, des puces au doigt (44 px), le nombre que la liste montrerait. */
-  .ac-filtres { display: flex; flex-direction: column; gap: 14px; padding: 10px 12px 12px; max-height: min(70vh, 560px); overflow-y: auto; min-width: min(420px, 86vw); }
+  .ac-filtres { display: flex; flex-direction: column; gap: 14px; padding: 8px 6px 10px; box-sizing: border-box; width: 100%; }
+  /* Le déroulant « Filtres » est plus large qu'un menu (des puces, pas une liste) et ouvert vers la gauche s'il manque de place. */
+  [data-achats-tableau] .n-tt-pop[data-tt-large="1"] { width: min(460px, 90vw); max-width: min(460px, 90vw); max-height: min(560px, 72vh); }
   .ac-filtre-titre { margin: 0 0 6px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
   .ac-filtre-note { font-weight: 400; color: var(--n-encre-3); }
   .ac-puces { display: flex; flex-wrap: wrap; gap: 6px; }
