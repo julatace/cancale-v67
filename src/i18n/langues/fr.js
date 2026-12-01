@@ -429,7 +429,7 @@ export default {
   "ecran.semaine": "Ma semaine",
   "ecran.settings": "Paramètres",
   "ecran.stockvinted": "Stock Vinted",
-  "ecran.vintedaccounts": "Comptes liés",
+  "ecran.vintedaccounts": "Mes comptes",
   // ── profil
   "profil.appareils": "Appareils connectés",
   "profil.changerPhoto": "Changer ma photo",
