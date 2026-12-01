@@ -188,3 +188,37 @@ Tout reste vrai (§2.3) : aucun chiffre, avis ni logo de client inventé.
     pas gênée) ;
   - **lire le taux visite → inscription** : Vercel → cancale-v67 → Analytics → pages vues de « / » sur une période,
     comparées au nombre de nouveaux comptes de la même période (onglet admin « Nouveaux comptes » de l'app).
+
+## DIRECTION 1, THÈME GRIS, MOTION ET SIMULATIONS (1er déc. nuit — choix de Julien)
+- **Choix** : NON à la direction 5 (la basket : « un visiteur ne sait pas encore ce qu'est l'étiquetage ») ; base
+  direction 1 (graphite #22262B, vert #5BD68F rare, iPhone en perspective), idées de 3 (tuiles) et 6 (avant/après).
+- **Graphite = la base** de la page, quel que soit le réglage du système (`.av` porte les valeurs sombres des jetons).
+  Les captures dans les écrans suivent toujours le thème du système (le banc l'exige).
+- **12 sections** : héros · trois peurs · avant/avec (curseur `<input type="range">`, invitation qui glisse une fois) ·
+  vidéo · quatre simulations · « L'app, telle qu'elle est » (tuiles, 5 captures) · trois étapes + appel répété ·
+  avis (API, caché sinon) · offres + estimation repliée (`<details id="temps">`, chargée à l'ouverture, clavier compris) ·
+  FAQ (la confiance — automatismes éteints — vit dans « Vinted peut-il bloquer… ? », `data-confiance`) · fin
+  (« Créé par un revendeur », boutons) · pied (mention des marques).
+- **Héros** : titre mot par mot (spans, `opacity .02 → 1` pour ne pas retarder le LCP), « VRM » en vert, phrase,
+  boutons, coches, prix, « Marche avec » (UNE règle : monochromes gris, même hauteur ; Vinted = V Simple Icons CC0 +
+  nom, eBay = mot Simple Icons CC0, Leboncoin et Vestiaire Collective écrits — aucun logo officiel propre disponible ;
+  masques `public/marques/*.svg` cadrés serrés depuis `src/plateformes/marques.js`) ; iPhone 3× (ffmpeg/libwebp
+  qualité 25 : 40 Ko, comme l'ancienne 2×) incliné devant l'ordinateur, flotte (7 s) et pivote au défilement
+  (`animation-timeline: scroll()`, rien sans elle) ; menu sur la grille (le bouton de la barre ne prend aucune place
+  tant qu'il est caché).
+- **Simulations** (`src/accueil/Simulations.jsx` + `simulations.css` + `simulationsTextes.js`, un morceau à part
+  demandé à l'approche) : bordereau (vente → bordereau qui sort → TAMPON N° 10 avec rebond → pile « À envoyer » 2→3),
+  reliage (vente ↔ annonce ↔ achat par n° de transaction et même photo, N° posé, 60 − 35 − 2,50 = 22,50 € qui
+  défilent), compta (45 € vendue en octobre glisse dans novembre, mois du versement ; total 272 € et URSSAF 12,4 % =
+  33,73 €), retrait (le colis roule jusqu'au point, code 582 913 et un QR fabriqué). Transform/opacity seulement ;
+  rejoue à chaque retour ; « Réduire les animations » ⇒ état final. Données INVENTÉES, cohérentes avec « Voir en
+  exemple » ; code-barres, n° de colis et QR fabriqués (graine fixe), ne décodent rien ; aucun nom, aucune adresse
+  réelle ; la base n'a PAS été lue pour le format (mise en page de bordereau générique).
+- **Bancs portés** (sans affaiblir) : `traduction` (titre comparé espaces ramenés), `accueil-temps` (le calculateur
+  arrive à l'OUVERTURE du repli, au clavier) ; `audit-temps-gagne` et `audit-confiance-publique` inchangés et verts.
+- **Preuves** : banc accueil **212 verts, 2 rouges** (les deux de main : fichier d'entrée 35,3 Ko > 26 ; « film
+  fonction pure du temps ») ; 4G lente 395 Ko avant défilement, LCP ≈ 2,6 s (main 2,59 s) ; banc `accueil-temps`
+  48/0 ; audits verts (traduction, temps-gagne, confiance-publique, accueil-navigateurs, stockage-sur,
+  vendeur-generaliste, sans-carte, accueil-video, aide-videos, style-vintex). Clavier seul : tout s'atteint (menu,
+  boutons, curseur avant/après, vidéo, repli du temps gagné, FAQ, pied), contour visible. Pages regardées en 390, 820,
+  1512, mouvement réduit. Films des 4 simulations à 390 (série de captures 2× → MP4, scratchpad, pas dans le dépôt).
