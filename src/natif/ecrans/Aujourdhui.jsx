@@ -372,14 +372,17 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           attrs={{ 'data-v2-bloc': 'colis', 'data-v2-cj': lecture ? '' : [n == null ? '' : n, nRet == null ? '' : nRet].join(','), 'aria-busy': lecture ? 'true' : undefined }}>
           {/* (22 nov. soir, maquettes de Julien) DEUX CASES côte à côte : « 6 à envoyer » (l'échéance qui presse en ambre) |
               « 3 à retirer » (le point relais). Les mêmes nombres, les mêmes repères (`data-v2-cj-ligne`), le même toucher. */}
-          <CasesChiffres attrs={{ 'data-n-colis-duo': '' }} cases={[
+          {/* (1er déc., lot debutant-1 — revue « masque les tuiles à 0 ») Une case à ZÉRO LU est cachée quand l'autre a quelque chose
+              (« À retirer 0 » à côté de « 6 à envoyer » n'apprend rien) ; les deux à zéro restent (elles disent « rien à faire »).
+              « Pas su » (« — ») n'est jamais zéro : jamais caché. */}
+          <CasesChiffres attrs={{ 'data-n-colis-duo': '', 'data-n-colis-cache': lecture ? '' : (n === 0 && nRet > 0 ? 'envoyer' : nRet === 0 && n > 0 ? 'retirer' : '') }} cases={[
             // (24 nov., visuel-jeu) L'ANNEAU des bordereaux prêts sur les colis à envoyer — les MÊMES nombres que la phrase
             // (`affiche.prets`, Comptabilite.jsx) ; pas lu ⇒ anneau en pointillé « — », jamais 0 ni plein ; rien à envoyer ⇒ pas d'anneau.
-            { cle: 'envoyer', icone: <Icon name="truck" size={18}/>, libelle: tr('v2.envoyer.titre'), valeur: lecture || n == null ? '—' : nombre(n), sous: envSous, tonSous: alerteEnv ? 'ambre' : undefined,
+            { cle: 'envoyer', cache: !lecture && n === 0 && nRet > 0, icone: <Icon name="truck" size={18}/>, libelle: tr('v2.envoyer.titre'), valeur: lecture || n == null ? '—' : nombre(n), sous: envSous, tonSous: alerteEnv ? 'ambre' : undefined,
               visuel: lecture || n === 0 ? null : <Anneau valeur={n != null && affiche && affiche.prets ? affiche.prets.n : null} total={n} taille={40} epaisseur={5} centre={<Icon name="printer" size={15}/>}
                 fait={!!(affiche && affiche.prets && affiche.prets.exact)} libelle={n != null && affiche && affiche.prets ? tr('jeu.anneauPrets', { n: affiche.prets.n, total: n }) : tr('jeu.pasSu')} className="n-cc-anneau"/>,
               onClick: () => onColis && onColis(null), attrs: { 'data-v2-cj-ligne': 'envoyer', 'data-v2-cj-n': n == null ? '' : String(n), 'data-v2-ecart': (affiche && affiche.sous) || '', 'data-v2-alerte': alerteEnv ? 'poster' : undefined } },
-            { cle: 'retirer', icone: <Icon name="pin" size={18}/>, libelle: tr('v2.retirer.titre'), valeur: lecture || nRet == null ? '—' : nombre(nRet), sous: retSous,
+            { cle: 'retirer', cache: !lecture && nRet === 0 && n > 0, icone: <Icon name="pin" size={18}/>, libelle: tr('v2.retirer.titre'), valeur: lecture || nRet == null ? '—' : nombre(nRet), sous: retSous,
               tonSous: retraits && retraits.premier && retraits.premier.ambre ? 'ambre' : point && point.lieu && nRet > 0 ? 'lieu' : undefined,
               onClick: onRetraits, attrs: { 'data-v2-cj-ligne': 'retirer', 'data-v2-cj-n': nRet == null ? '' : String(nRet), 'data-v2-passe-lieu': point ? point.lieu || '' : '', 'data-v2-passe-code': point && point.code ? point.code : undefined, 'data-v2-alerte': alerte && alerte.id === 'retirer' ? 'retirer' : undefined } },
           ]}/>

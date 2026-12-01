@@ -79,8 +79,6 @@ export function LienJ({ children, onClick, attrs = null }) {
 // `colonnes` (15 nov., refonte-journee — la maquette ORDINATEUR validée) : [{ cle, avant, ids, apres }] — la grille se
 // range en colonnes (Ma journée à l'ordinateur : le chiffre du jour et « À sortir en premier » puis le mois · À envoyer ·
 // À retirer, Messages, À faire). Les MÊMES tuiles, le même dépliage ; une tuile qu'aucune colonne ne nomme suit dans la 2ᵉ.
-// (1er déc., lot debutant-1) Les tuiles qui disparaissent à zéro (les autres gardent la grille stable).
-export const TUILES_MASQUABLES = new Set(['prix', 'messages', 'offres']);
 export function BentoJournee({ tuiles, ordi = false, FermeAuRetour = null, avant = null, colonnes = null }) {
   const [ouverte, setOuverte] = React.useState(null);
   const zones = React.useRef({});
@@ -130,7 +128,7 @@ export function BentoJournee({ tuiles, ordi = false, FermeAuRetour = null, avant
           ouvre la sienne à la place. Pas de compteur `data-*` ici : ils restent sur la grille. */}
       {tuileOuverte && !ordi ? (
         <div className="sj-tasse" role="group" aria-label={tr('sj.tassees')} data-sj-tasse="">
-          {autres.filter((t) => t.tasse && !(t.vide && TUILES_MASQUABLES.has(t.id))).map((t) => (
+          {autres.filter((t) => t.tasse).map((t) => (
             <button key={t.id} type="button" className="sb-tuile sj-tasse-t" data-sj-tasse-id={t.id} onClick={() => ouvrir(t)}
               aria-label={t.aria || t.lib}>
               <b className="sj-tasse-n">{t.tasse ? t.tasse.n : '—'}</b>
@@ -142,10 +140,6 @@ export function BentoJournee({ tuiles, ordi = false, FermeAuRetour = null, avant
       {(() => {
         const rendre = (t) => {
           const actif = !!(tuileOuverte && tuileOuverte.id === t.id);
-          // (1er déc., lot debutant-1 — revue « Prix à baisser 0 ») Une tuile SECONDAIRE à zéro (rien à faire) n'est pas montrée :
-          // son compteur reste publié (`data-tuile`, `data-n`), caché, pour les autres écrans. « Pas su » n'est jamais zéro (`vide`
-          // n'est posé que sur un zéro LU) ; « À envoyer » et « À retirer » gardent leur place.
-          if (t.vide && TUILES_MASQUABLES.has(t.id)) return <div key={t.id} hidden data-sj-masquee={t.id} {...(t.attrs || {})}/>;
           return (
             <div key={t.id} className={'sb-tuile sj-t sj-t-' + t.id + (actif ? ' is-actif' : '') + (t.vide ? ' is-calme' : '')}
               data-taille={t.taille} data-sj-tuile={t.id}

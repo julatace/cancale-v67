@@ -28,7 +28,7 @@ const esbuild = require(path.join(NM, 'esbuild'));
 process.env.BANC_PORT = process.env.BANC_PORT || '';
 const { DESSIN, contrastes, LIRE, ECRAN, BARRE, ONGLET } = require('./aujourdhui-propre.cjs');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const BASES = liste('BASES', 'capture,volume,vide,attente'), LARGEURS = liste('LARGEURS', '390,1512,1280').map(Number), THEMES = liste('THEMES', 'clair,sombre');
+const BASES = liste('BASES', 'capture,volume,vide,attente,zero'), LARGEURS = liste('LARGEURS', '390,1512,1280').map(Number), THEMES = liste('THEMES', 'clair,sombre');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-aujourdhui-natif'); fs.mkdirSync(SHOTS, { recursive: true });
 const DOSSIER = fs.mkdtempSync(path.join(os.tmpdir(), 'natif-aujourdhui-'));
 const MUT = process.env.MUTATION || '', DSF = Number(process.env.DSF || 1);
@@ -78,6 +78,15 @@ async function unEcran(nav, port, base, W, sombre) {
     const natif = await pg.evaluate((s) => { const e = document.querySelector(s); const tous = [e, ...e.querySelectorAll('*')];
       return { styles: tous.filter((x) => x.getAttribute('style') && !x.closest('.n-vignettes-photo') && !/^--n-/.test(x.getAttribute('style').trim())).map((x) => x.className + ':' + x.getAttribute('style')).slice(0, 5), horsNatif: [...e.querySelectorAll('[class]')].filter((x) => ![...x.classList].every((c) => /^n-/.test(c))).map((x) => String(x.className)).slice(0, 5) }; }, ECRAN);
     dit(w.jobs === 0 && !natif.styles.length && !natif.horsNatif.length, `N ${ou} : aucune liste « À faire », aucun style en ligne, seulement des composants natifs`, { jobs: w.jobs, ...natif });
+    // (1er déc., lot debutant-1 — revue « masque les tuiles à 0 ») 8 à envoyer, 0 à retirer LU : la case « À retirer » n'est pas
+    // montrée (son repère `data-v2-cj-ligne` reste, caché), « À envoyer » prend la largeur. Jugé sur les data-* et le rendu.
+    if (base === 'zero') {
+      const z = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const r = document.querySelector('[data-v2-cj-ligne="retirer"]'), e = document.querySelector('[data-v2-cj-ligne="envoyer"]'), d = document.querySelector('[data-n-colis-duo]');
+        return { colis: !!d, retirer: !!r, retirerVu: vis(r), envoyerVu: vis(e), nRet: r ? r.getAttribute('data-v2-cj-n') : null, pleine: d && e ? Math.abs(e.getBoundingClientRect().width - d.getBoundingClientRect().width) <= 2 : false }; });
+      dit(z.colis && z.retirer && z.nRet === '0' && !z.retirerVu && z.envoyerVu && z.pleine, `Z ${ou} : « À retirer 0 » cachée (repère gardé), « À envoyer » seule, pleine largeur`, z);
+      dit(!erreurs.length, `${ou} : aucune erreur JS`, erreurs);
+      await ctx.close(); return;
+    }
     if (base === 'attente') { dit(w.etat === 'encours' && w.blocs.join() === 'chiffres' && !w.plein && w.colis === 0, `V ${ou} : en attente — les chiffres à leur taille (« — »), rien d’autre`, { blocs: w.blocs, etat: w.etat });
       const h = await pg.evaluate(() => Math.round(document.querySelector('[data-v2-bloc="chiffres"]').getBoundingClientRect().height));
       const p2 = await ouvrir(nav, port, { W, sombre, base: 'capture' }); const h2 = await p2.pg.evaluate(() => Math.round(document.querySelector('[data-v2-bloc="chiffres"]').getBoundingClientRect().height)); await p2.ctx.close();
