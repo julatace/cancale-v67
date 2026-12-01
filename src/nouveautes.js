@@ -30,7 +30,7 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (1er déc., ext. 5.479.0 `travailtenu`) docs/passation/historique-favoris-messages.md (« Onglet de travail tenu ») : un envoi ne meurt plus à cause de l'onglet de travail.
+  // (1er déc., ext. 5.479.0 `travailtenu`) docs/passation/2026-12-01-onglet-travail-tenu.md : un envoi ne meurt plus à cause de l'onglet de travail.
   { id: 'onglet-travail-tenu', date: '2026-12-01', titre: 'Les favoris ne s’arrêtent plus en route', phrase: 'Extension 5.479.0 : l’onglet de travail est rechargé ou rouvert seul.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
