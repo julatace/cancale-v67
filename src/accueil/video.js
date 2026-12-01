@@ -36,7 +36,7 @@ export function transcriptionDe(vtt) {
   for (const l of lignes) {
     const t = l.trim();
     if (!t || t === 'WEBVTT' || /^\d+$/.test(t) || /-->/.test(t) || /^(NOTE|STYLE|REGION)\b/.test(t)) continue;
-    if (out[out.length - 1] !== t) out.push(t);
+    if (!out.includes(t)) out.push(t);   // une ligne une fois (une réplique répétée ne se relit pas)
   }
   return out;
 }

@@ -78,7 +78,7 @@ export default function AccueilVideo() {
             </video>
             <details className="av-video-transcription" onToggle={lireTranscription} data-video-transcription="">
               <summary>{tr('accueil.video.transcription')}</summary>
-              {transcription === null ? null : <ol>{transcription.map((t, i) => <li key={i}>{t}</li>)}</ol>}
+              {transcription === null ? null : <ol>{transcription.map((t) => <li key={t}>{t}</li>)}</ol>}
             </details>
             <button type="button" className="av-video-fermer" data-accueil-video-fermer="" onClick={fermer} aria-label={tr('accueil.video.fermer')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
