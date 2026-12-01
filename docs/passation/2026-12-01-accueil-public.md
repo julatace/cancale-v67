@@ -65,11 +65,20 @@ d'elle : les cibles du film de 45 s. `audit-captures-a-jour` n'existe que sur el
   comptes-sup, temps-gagne, textes-courts, vocabulaire-article, chrome-en-dur, style-vintex, accueil-nouveaux,
   accueil-demo, lancement, stockage-sur. `audit-coherence` rouge sur main aussi (capacités d'extension, sans lien).
 
-## Touchers de l'accueil à « Aujourd'hui » (compte neuf, iPhone, base inventée)
-Voir « ÉTAT À LA REPRISE ».
+## Touchers de l'accueil à « Aujourd'hui » (compte neuf, iPhone 390, base inventée, inscription sans confirmation d'e-mail)
+5 touchers, ~17 s : « Essayer gratuitement · 7 jours » → champ e-mail → champ mot de passe → « Créer mon compte »
+→ « Plus tard » (le parcours « Bien démarrer » s'ouvre seul sur Aujourd'hui, décision du 20 nov.). Avant : 5 aussi
+(même chemin) ; ce qui change : depuis le milieu de la page, le bouton est sous le pouce (collant), au lieu de
+la barre du haut. Pour descendre à 4 : ne plus ouvrir « Bien démarrer » d'office (le proposer en carte) — décision
+de Julien à prendre. Si la confirmation d'e-mail obligatoire est activée chez Supabase (geste attendu de Julien),
+il faut en plus ouvrir l'e-mail et toucher le lien : c'est le seul aller-retour qui reste.
+Script : scratchpad `outils/touchers.cjs` (faux service d'inscription, aucune requête hors de la machine).
 
 ## ÉTAT À LA REPRISE
 - Branche `claude/accueil-public`, PR ouverte, **NON fusionnée** : attendre la validation de Julien sur les
   captures (consigne de la coordination).
+- Banc accueil après fusion de main : **203 verts, 3 rouges**, les trois déjà rouges sur main et sans lien
+  (entrée 34,5 Ko > 26 ; 426 Ko avant défilement > 400, main 430 ; « film fonction pure du temps »). LCP 4G
+  lente 1 960 ms (main 2 592 ms). Aucun débordement 390/1512, contraste 4,5:1, aucun texte < 12 px, 44 px au doigt.
 - ⚠️ Disque de la machine plein à 99–100 % pendant le lot (autres agents) : un second arbre pour main n'a pas
   pu être créé ; les mesures « avant » ont été faites dans le même arbre.
