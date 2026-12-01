@@ -219,6 +219,18 @@ export function sansSourcesDites(etat, cles) {
 }
 // Les sources déjà dites par les cartes de Ma journée (ids des cartes présentes).
 export const sourcesDitesPar = (jobs) => new Set((Array.isArray(jobs) ? jobs : []).map((j) => j && JOB_SOURCE[j.id]).filter(Boolean));
+// (1er déc., « pas su ne vaut pas oui ») Les sources dont la carte qui les DIT n'est pas encore décidée
+// (`undefined` : son nombre se calcule encore). Mesuré (CPU ×6, morceau de Ma journée en retard) : « Au moins
+// 2 choses à trancher » s'affichait dans « Tout va bien ? », puis disparaissait 1,3 s plus tard, quand l'entrée
+// « N infos à compléter » (`completer`, compteurs de src/completer/porte.js) arrivait et disait ces 2 annonces.
+// Tant qu'une source COMPTÉE (n > 0) peut encore être dite par une carte pas décidée, la ligne de Ma journée
+// attend : ni affichée puis retirée, ni un total qui change sous les yeux. `enAttente` : Set ou tableau de clés.
+export function attendSesCartes(etat, enAttente) {
+  if (!etat || !Array.isArray(etat.lignes)) return false;
+  const att = enAttente instanceof Set ? enAttente : new Set(Array.isArray(enAttente) ? enAttente : []);
+  if (!att.size) return false;
+  return etat.lignes.some((l) => l && att.has(l.cle) && Number(l.n) > 0);
+}
 
 // Le compteur de la navigation : la somme SUE, et rien si elle est nulle (jamais « 0 »).
 export const badgeATrancher = (r) => (r && r.total > 0 ? r.total : null);

@@ -59,7 +59,7 @@ import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVe
 import { sortiParSuivis, sortiParSuivi, suiviDeLigne, lienSuivi, codePostalLu, nouvelleVinted, transporteurDeForme, colisInternational, suiviValide, TRANSPORTEURS_SAISIE, normaliserCodePostal, idSuiviManuel, finDeCommandeAchat, txAchatsEnRetour, achatEnRetour, fusionTransporteur, ligneDuTransporteur, ligneDeSuiviTransporteur, leverGarde, incidentDeSuivis, incidentDeLigne, repartiAffichable, nomTransporteurSuivi } from '../../api/_lib/suivi-colis.js';
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from '../repriseNumero.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
-import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher } from '../aTrancher.js';
+import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher, attendSesCartes as attendSesCartesTrancher, JOB_SOURCE as JOB_SOURCE_TRANCHER } from '../aTrancher.js';
 import ATrancher from '../ATrancher.jsx';
 import { retoursAchat, avecRemboursementsProuves, remboursementsParTx, bordereauDuGarde, classerRetoursAchat } from '../retoursAchat.js';
 import { CLE_SOLDES, soldesARemettre } from '../soldes.js';
@@ -83,7 +83,7 @@ import { masqueesParCompte } from '../annoncesMasquees.js';
 import { rythmeVendu, ecartPct, stockQuiDort } from '../statsVentes.js';
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useMemoParesseux, useLecteurParesseux, paresseux, compterCalcul, useMemeContenu, useCalculParVersion, memeContenu } from '../calculParesseux.js';
-import { useAttenteDepassee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
+import { useAttenteDepassee, useLectureBornee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
 import { lazySur } from '../chargementSur.js';
 import { createPortal } from 'react-dom';
 import { montant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from '../format.js';
@@ -18017,6 +18017,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [completerSans, setCompleterSans] = useStateCle('vrm_completer_sans', () => { const v = load('vrm_completer_sans', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
   const [completerTick, setCompleterTick] = useState(0);
   const compteursCpl = React.useSyncExternalStore(abonnerCompteursCpl, lireCompteursCpl);
+  // (1er déc.) Les compteurs BORNÉS (8 s, src/attenteBornee.js) pour la ligne « À trancher » de Ma journée : `undefined` tant
+  // qu'ils se calculent (la ligne attend, `attendSesCartes`), puis `null` « pas su » si rien n'est venu (la ligne se montre :
+  // rien ne disparaît en silence, §4.11). Les autres usages lisent `compteursCpl` tel quel.
+  const compteursCplBornes = useLectureBornee(compteursCpl);
   useEffect(() => { if (!enCompleter || !accounts.length) return; if (listings.items === null && !listings.loading) loadListings(); if (!fillBuyAchats.items) chargerAchats(); if (achEmails === undefined) fetchEmailAchats().then(setAchEmails); /* eslint-disable-next-line */ }, [enCompleter, accounts.length]);
   // (29 nov., idees-29) « SANS PHOTO » : les fiches « À publier » sans photo dans la fiche — leur studio relu en UNE requête projetée
   // (src/idees29/photosFiches.js) ; pas lu ⇒ aucune carte photo (« pas su » ne vaut pas « sans »).
@@ -18059,7 +18063,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (entreesCompleter === undefined || cache()) return undefined;
     if (entreesCompleter === null) { poserCompteursCpl(null); return undefined; }
     let mort = false;
-    const id = setTimeout(() => { import('../completer/regles.js').then((m) => { if (!mort) poserCompteursCpl(m.compteurs(m.fileCompleter(entreesCompleter))); }).catch(() => {}); }, enCompleter ? 0 : 600);
+    const id = setTimeout(() => { import('../completer/regles.js').then((m) => { if (!mort) poserCompteursCpl(m.compteurs(m.fileCompleter(entreesCompleter))); }).catch(() => { if (!mort && lireCompteursCpl() === undefined) poserCompteursCpl(null); }); }, enCompleter ? 0 : 600);   // (1er déc.) morceau pas chargé ⇒ « pas su », jamais « en cours » sans fin
     return () => { mort = true; clearTimeout(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entreesCompleter]);
@@ -23354,7 +23358,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (16 nov., captures de Julien) Sans ce que les cartes CI-DESSUS disent déjà (src/aTrancher.js `JOB_SOURCE`) :
         // le même nombre ne s'écrit pas deux fois sur Ma journée (§7). L'écran « À trancher » garde tout.
         const aTrJ = aTrancher ? sansSourcesDitesTrancher(aTrancher, sourcesDitesParTrancher(jobs)) : null;
-        if (aTrJ && aTrJ.total > 0) {
+        // (1er déc.) … et pas AVANT de savoir : une source comptée que l'entrée « N infos à compléter » dira peut-être (ses
+        // compteurs encore `undefined`) ⇒ la ligne attend (rien d'affiché puis retiré : banc a-trancher-stable).
+        const aTrAttend = aTrJ && compteursCplBornes === undefined && entreesCompleter !== null
+          ? attendSesCartesTrancher(aTrJ, [JOB_SOURCE_TRANCHER.completer]) : false;
+        if (aTrJ && aTrJ.total > 0 && !aTrAttend) {
           const t = phraseATrancher(aTrJ);
           // (10 nov., cartes) Le même style que l'écran : les photos des premières choses (par
           // identité, publiées par leurs écrans) en pile, et les types — plus de phrase.
