@@ -41,7 +41,7 @@ export default {
   "tp.surInscrits": "sur {n} inscrits",
   "tp.actifsQuoi": "app ouverte, extension ou connexion",
   "tp.revenus": "Revenu mensuel récurrent",
-  "tp.auMoins": "au moins {v}",
+  "tp.rev.auMoins": "au moins",
   "tp.rev.stripeAbsent": "Stripe pas branché",
   "tp.rev.base.absent": "d’après VRM (Stripe pas branché)",
   "tp.rev.base.muet": "d’après VRM (Stripe n’a pas répondu)",

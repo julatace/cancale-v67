@@ -144,10 +144,10 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
   const R = d.raisons || {};
   const ins = d.inscrits, act = d.actifs, ab = d.abonnes, es = d.essais, rev = d.revenus || {}, des = d.desabonnements, inc = d.incidents, pl = d.plantages, sat = d.satisfaction, h = d.historique, mv = d.mouvements;
   const revLue = rev.etat === 'ok' || rev.etat === 'base';
-  const revValeur = revLue ? (rev.etat === 'base' ? tr('tp.auMoins', { v: euros(rev.mensuelCentimes) }) : euros(rev.mensuelCentimes)) : null;
+  const revValeur = revLue ? euros(rev.mensuelCentimes) : null;   // « au moins » est dit dessous (le chiffre reste net)
   const revSous = rev.etat === 'stripe-absent' ? tr('tp.rev.stripeAbsent')
     : rev.etat === 'pas-su' ? pasSu(R, 'revenus')
-    : rev.etat === 'base' ? [tr('tp.rev.base.' + (rev.pourquoi === 'stripe-muet' ? 'muet' : 'absent')), tr('tp.rev.abonnements', { n: rev.abonnements }), rev.sansPlan ? tr('tp.rev.sansPlan', { n: rev.sansPlan }) : '', rev.modeTest ? tr('tp.rev.testEcartes', { n: rev.modeTest }) : ''].filter(Boolean).join(' · ')
+    : rev.etat === 'base' ? [tr('tp.rev.auMoins'), tr('tp.rev.base.' + (rev.pourquoi === 'stripe-muet' ? 'muet' : 'absent')), tr('tp.rev.abonnements', { n: rev.abonnements }), rev.sansPlan ? tr('tp.rev.sansPlan', { n: rev.sansPlan }) : '', rev.modeTest ? tr('tp.rev.testEcartes', { n: rev.modeTest }) : ''].filter(Boolean).join(' · ')
     : [tr('tp.rev.abonnements', { n: rev.abonnements }), rev.modeTest ? tr('tp.rev.modeTest') : '', rev.avecRemise ? tr('tp.rev.remise', { n: rev.avecRemise }) : '', rev.ecartes ? tr('tp.rev.ecartes', { n: rev.ecartes }) : ''].filter(Boolean).join(' · ');
   const depuis = h && h.depuis ? tr('tp.depuis', { jour: jourLong(h.depuis) }) : tr('tp.depuisAujourdhui');
   const mvSous = (bloc) => (mv ? tr('tp.surSept', { n: mv[bloc].j7 }) : pasSu(R, 'mouvements'));

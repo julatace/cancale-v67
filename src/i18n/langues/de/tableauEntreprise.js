@@ -41,7 +41,7 @@ export default {
   "tp.surInscrits": "von {n} Registrierten",
   "tp.actifsQuoi": "App geöffnet, Erweiterung oder Anmeldung",
   "tp.revenus": "Monatlich wiederkehrender Umsatz",
-  "tp.auMoins": "mindestens {v}",
+  "tp.rev.auMoins": "mindestens",
   "tp.rev.stripeAbsent": "Stripe nicht verbunden",
   "tp.rev.base.absent": "laut VRM (Stripe nicht verbunden)",
   "tp.rev.base.muet": "laut VRM (Stripe hat nicht geantwortet)",

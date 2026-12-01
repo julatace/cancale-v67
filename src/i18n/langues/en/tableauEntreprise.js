@@ -41,7 +41,7 @@ export default {
   "tp.surInscrits": "out of {n} sign-ups",
   "tp.actifsQuoi": "app opened, extension or sign-in",
   "tp.revenus": "Monthly recurring revenue",
-  "tp.auMoins": "at least {v}",
+  "tp.rev.auMoins": "at least",
   "tp.rev.stripeAbsent": "Stripe not connected",
   "tp.rev.base.absent": "from VRM (Stripe not connected)",
   "tp.rev.base.muet": "from VRM (Stripe did not respond)",

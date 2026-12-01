@@ -178,7 +178,7 @@ async function proprietaire(nav, W, theme, stripe) {
     dit(t.essais && t.essais.v === '3', `${T} P1 essais en cours : 3`, JSON.stringify(t.essais));
     dit(t.abonnes && t.abonnes.v === '9' && /1 impayé/.test(t.abonnes.txt), `${T} P1 abonnés : 9, l'impayé dit`, JSON.stringify(t.abonnes));
     if (stripe) dit(t.revenus && /145,92/.test(t.revenus.v.replace(/\s/g, ' ')) && /€/.test(t.revenus.v), `${T} P2 revenus mensuels récurrents en euros (Stripe)`, JSON.stringify(t.revenus));
-    else dit(t.revenus && /^au moins 135,92/.test(t.revenus.v.replace(/\s/g, ' ')) && /d’après VRM \(Stripe pas branché\)/.test(t.revenus.txt) && /1 sans plan connu/.test(t.revenus.txt), `${T} E revenus sans Stripe : « au moins », d'après VRM, le plan pas su dit`, JSON.stringify(t.revenus));
+    else dit(t.revenus && /^135,92/.test(t.revenus.v.replace(/\s/g, ' ')) && /au moins · d’après VRM \(Stripe pas branché\)/.test(t.revenus.txt) && /1 sans plan connu/.test(t.revenus.txt), `${T} E revenus sans Stripe : « au moins », d'après VRM, le plan pas su dit`, JSON.stringify(t.revenus));
     if (stripe) dit(t.plans === '2', `${T} P2 les plans sont listés`, t.plans);
     dit(t.desab && t.desab.v === '1', `${T} P1 désabonnements du mois`, JSON.stringify(t.desab));
     dit(t.incidents && t.incidents.v === '0' && /2 fermés en 30 jours/.test(t.incidents.txt), `${T} P1 incidents (statut_sondes)`, JSON.stringify(t.incidents));
