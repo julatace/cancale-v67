@@ -1199,11 +1199,12 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       {/* (1er déc., lot argent-simple) « En attente » vide, sans recherche : un état vide beau, UNE phrase, UN geste (secondaire
           s'il n'y a aucune vente Pro — le plein reste au titre quand il y en a une). */}
       {list.length === 0 && !search.trim() && zone === 'attente'
-        ? <div className="v2-fac-vide v2-fac-vide-beau" data-factures-vide={zone} data-fac-vide-beau="">
-            <span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={28}/></span>
-            <b>{tr('ars.fac.vide')}</b>
-            <span>{tr('ars.fac.videDetail')}</span>
-            <SiVentePro deps={DEPS_FACTURE} non={<Bouton variante="secondaire" icone="plus" onClick={()=>setShowForm(true)} data-fac-vide-geste="">{tr('ars.fac.creer')}</Bouton>}/></div>
+        ? <SiVentePro deps={DEPS_FACTURE}
+            oui={<div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span><b>{tr('compta.aucuneFactureAttente')}</b></div>}
+            non={<div className="v2-fac-vide v2-fac-vide-beau" data-factures-vide={zone} data-fac-vide-beau="">
+              <span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={28}/></span>
+              <span className="v2-fac-vide-texte"><b>{tr('ars.fac.vide')}</b><span>{tr('ars.fac.videDetail')}</span></span>
+              <Bouton variante="secondaire" icone="plus" onClick={()=>setShowForm(true)} data-fac-vide-geste="">{tr('ars.fac.creer')}</Bouton></div>}/>
       : list.length === 0
         ? <div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span>
             <b>{search.trim() ? <>{tr('compta.aucuneFactureTrouvee')} {search} ».</> : zone === 'attente' ? tr('compta.aucuneFactureAttente') : tr('compta.aucuneFactureComptabilisee')}</b>

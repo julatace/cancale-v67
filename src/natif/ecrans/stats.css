@@ -15,6 +15,7 @@
   .n-ps-fenetre select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: var(--n-t-controle); padding: 0 28px 0 12px; min-height: 42px; cursor: pointer; border-radius: 8px; }
   .n-ps-fenetre select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-ps-fenetre-fleche { position: absolute; right: 10px; top: 50%; transform: translateY(-60%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
+  @media (max-width: 420px) { .n-ps-fenetre select { padding: 0 24px 0 10px; } .n-ps-barre { gap: 8px; } }
   .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .n-ps-mois { margin: 0 var(--n-marge) 16px; display: flex; flex-direction: column; gap: 2px; }
   .n-ps-mois-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }

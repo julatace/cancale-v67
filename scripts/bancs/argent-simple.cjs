@@ -149,6 +149,11 @@ async function unTour(nav, taille, sombre, ecran, b, suffixe = '') {
       dit(m.recu != null, `R ${ou} : le chiffre du mois est rendu`);
       dit(m.recu != null && (m.seuils == null || m.recu < m.seuils), `R ${ou} : le chiffre du mois passe avant la carte des seuils (chiffre ${m.recu}, seuils ${m.seuils})`);
       dit(m.rapports != null && m.rapports >= 1 && m.rapports <= 3, `R ${ou} : les rapports du bas tiennent en 3 rangées au plus (${m.rapports})`, m.rapportsTitres);
+      // Un groupe ouvert montre ses rapports (les mêmes cartes, rien de perdu), et `ouvrirRepliCompta` y mène.
+      const ouvert = await pg.evaluate(() => { const g = document.querySelector('[data-compta-groupe="gains"]'); if (!g) return null; g.open = true;
+        const vu = (e) => !!e && e.getClientRects().length > 0; return ['compta-benefice', 'compta-ca', 'compta-delai', 'compta-porte-monnaie'].filter((id) => vu(document.querySelector(`[data-compta-repli="${id}"] > summary`))).length; });
+      if (m.rapports === 3) dit(ouvert === 4, `R ${ou} : « Gains et versements » ouvert montre ses 4 rapports (${ouvert})`);
+      if (m.rapports === 3) await capture(pg, `argent-simple-resume-ouvert-${taille}-${sombre ? 'sombre' : 'clair'}`, taille);
     }
     if (ecran === 'stats') {
       dit(m.moisVu, `S ${ou} : « Vendu en … » est en tête (${m.moisValeur === '' ? 'pas su ⇒ —' : m.moisValeur})`);
@@ -159,6 +164,7 @@ async function unTour(nav, taille, sombre, ecran, b, suffixe = '') {
       if (suffixe) {
         dit(m.ventesPro && Number(m.ventesPro) > 0, `F ${ou} : la vente Pro inventée est lue (${m.ventesPro})`);
         dit(m.pleins === 1, `F ${ou} : avec une vente Pro, UN bouton plein « Nouvelle facture » (${m.pleins})`);
+        dit(!m.videBeau, `F ${ou} : avec une vente Pro, l'état vide ne dit pas « Aucune facture à faire »`);
       } else {
         dit(m.pleins === 0, `F ${ou} : sans vente Pro, aucun bouton plein « Nouvelle facture » (${m.pleins})`);
         dit(m.videBeau && m.videGeste, `F ${ou} : l'état vide « Aucune facture à faire » porte son geste`, { vide: m.videBeau, geste: m.videGeste });
