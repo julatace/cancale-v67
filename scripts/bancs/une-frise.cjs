@@ -86,14 +86,14 @@ async function partieUne(nav, port) {
         let fond = getComputedStyle(u).backgroundColor;
         return { sorte: u.getAttribute('data-une'), etat: u.getAttribute('data-une-etat'), n: u.getAttribute('data-une-n'), cents: u.getAttribute('data-une-cents'), partiel: u.getAttribute('data-une-partiel'),
           chiffre: ch.textContent.trim(), ligne: li.textContent.trim(), ligneAuMoins: li.textContent.trim().length > 0 && u.getAttribute('aria-label').includes(li.textContent.trim()), mots: li.textContent.trim().split(/\s+/).filter((x) => x && x !== '·').length, h: r.height, w: r.width, top: r.top,
-          tag: u.tagName, avantCM: !cm || cm.getBoundingClientRect().top >= r.bottom - 1, avantPil: !pil || pil.getBoundingClientRect().top >= r.bottom - 1,
+          tag: u.tagName, rienAuDessus: [...document.querySelectorAll('[data-v2-bloc], [data-tb]')].filter((x) => !x.contains(u) && x.getClientRects().length).every((x) => x.getBoundingClientRect().top >= r.bottom - 1), avantCM: !cm || cm.getBoundingClientRect().top >= r.bottom - 1, avantPil: !pil || pil.getBoundingClientRect().top >= r.bottom - 1,
           couleur: cs.color, fond, alertes: [...document.querySelectorAll('[data-v2-alerte]')].map((x) => x.getAttribute('data-v2-alerte') + (x === u ? ':une' : '')),
           pleins: [...document.querySelectorAll('.n-bouton[data-n-variante="plein"], .sb-btn-plein, [data-n-variante="plein"]')].filter((x) => x.getClientRects().length).length,
           pleinsDansUne: u.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein').length,
           deborde: document.documentElement.scrollWidth > innerWidth + 1, chiffresP: (document.querySelector('[data-v2-bloc="chiffres"]') || { getAttribute: () => '' }).getAttribute('data-v2-periode') };
       });
       if (!dit(!!m, `${ou} : la Une est rendue`)) continue;
-      dit(m.avantCM && m.avantPil && m.top < (tel ? 200 : 160), `U1 ${ou} : en tête (top ${Math.round(m.top)}), avant « Ce matin » et le graphique`, m);
+      dit(m.avantCM && m.avantPil && m.rienAuDessus, `U1 ${ou} : en tête (top ${Math.round(m.top)}) — aucun bloc au-dessus, avant « Ce matin » et le graphique`, m);
       dit(m.mots <= 8 && m.ligne.length > 0, `U1 ${ou} : une ligne de ${m.mots} mots (≤ 8) — « ${m.ligne} »`);
       if (base === 'capture') {
         dit(m.sorte === 'poster' && m.n === '2' && m.chiffre === '2', `U2 ${ou} : 2 colis pressés en grand (pas le vendu)`, m);
