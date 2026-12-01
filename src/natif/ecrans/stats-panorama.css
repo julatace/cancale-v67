@@ -1,0 +1,143 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   STATISTIQUES — LE PANORAMA VISUEL (1er déc. 2026, src/natif/ecrans/StatsPanorama.jsx)
+   Neutre partout. Les données : vendu = la barre forte, reçu = la barre claire, bénéfice brut =
+   LA ligne verte (`--n-graphe-ligne`, « la seule couleur des données »). Vert pour une hausse,
+   jamais de rouge ni d'orange (§7). Les sélecteurs sont lourds exprès : la vitrine porte des
+   règles `!important` (styles-design-2026, styles-premium, studio-reste).
+   ═══════════════════════════════════════════════════════════════════════════ */
+.vrm-pano { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* ── Le héros : Vendu et Bénéfice, deux grandes tuiles ── */
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros > .vrm-sv-tuile { padding: 16px !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-lib { font: 600 13px/18px var(--n-police, inherit) !important; }
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val { font-size: 30px !important; line-height: 36px !important; letter-spacing: -.03em !important; font-weight: 700 !important; }
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val[data-vide] { font-weight: 400 !important; }
+@media (min-width: 1024px) {
+  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val { font-size: 40px !important; line-height: 46px !important; }
+}
+@media (max-width: 380px) {
+  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val { font-size: 24px !important; line-height: 30px !important; }
+}
+
+/* L'écart : une puce. Hausse = vert ; baisse et égalité = neutre (jamais rouge). */
+.vrm-pano .vrm-pano-ecart-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0 2px; }
+.vrm-pano .vrm-pano-ecart { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; font: 600 12px/16px var(--n-police, inherit); font-variant-numeric: tabular-nums; white-space: nowrap;
+  background: var(--n-gris-fond, rgb(128 128 128 / .14)); color: var(--vrm-ink); }
+.vrm-pano .vrm-pano-ecart[data-sens="hausse"] { background: var(--n-vert-fond, rgb(23 116 74 / .14)); color: var(--n-vert, #17744A); }
+:root[data-theme="dark"] .vrm-pano .vrm-pano-ecart { background: rgb(255 255 255 / .10); color: var(--vrm-ink); }
+:root[data-theme="dark"] .vrm-pano .vrm-pano-ecart[data-sens="hausse"] { background: rgb(91 214 143 / .16); color: #7EE2A8; }
+.vrm-pano .vrm-pano-ecart-qui { font: 400 12px/16px var(--n-police, inherit); color: var(--vrm-muted); }
+
+/* La couverture : une jauge fine (prix d'achat connus). */
+.vrm-pano .vrm-pano-jauge { display: block; margin: 6px 0 2px; }
+.vrm-pano .vrm-pano-jauge-piste { display: block; height: 4px; border-radius: 2px; background: var(--n-graphe-barre, rgb(128 128 128 / .3)); overflow: hidden; }
+.vrm-pano .vrm-pano-jauge-piste > span { display: block; height: 100%; border-radius: 2px; background: var(--n-graphe-barre-fort, var(--vrm-ink)); }
+
+/* Les trois petites tuiles sous le graphique. */
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini .vrm-sv-tuile-val { font-size: 20px !important; line-height: 26px !important; }
+@media (max-width: 767px) {
+  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini > :last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+}
+/* Une tuile qui se touche (« En ligne » ⇒ Paires qui dorment) : la tuile entière, 44 px au moins. */
+:root:root:root:root:root:root:root body .vrm-pano button.vrm-sv-tuile { all: unset; box-sizing: border-box; display: block; cursor: pointer; text-align: left; min-height: 44px; }
+.vrm-pano button.vrm-sv-tuile:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: 2px; }
+.vrm-pano .vrm-pano-chevron { float: right; color: var(--vrm-muted); font-weight: 400; }
+
+/* À l'ordinateur : le héros à gauche, le graphique à droite ; dessous, tuiles et répartition. */
+@media (min-width: 1100px) {
+  .vrm-pano .vrm-pano-haut { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2.1fr); gap: 12px; align-items: stretch; }
+  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-haut .vrm-pano-heros { grid-template-columns: 1fr !important; align-content: stretch !important; }
+  .vrm-pano .vrm-pano-bas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-bas .vrm-pano-mini { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+.vrm-pano .vrm-pano-haut, .vrm-pano .vrm-pano-bas { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 1100px) { .vrm-pano .vrm-pano-haut, .vrm-pano .vrm-pano-bas { display: grid; } }
+
+/* ── Évolution ── */
+.vrm-pano .vrm-pano-evo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.vrm-pano .vrm-pano-grain { align-self: flex-start; }
+.vrm-pano .vrm-pano-lu { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; font: 400 13px/18px var(--n-police, inherit); color: var(--vrm-muted); min-height: 38px; }
+.vrm-pano .vrm-pano-lu-quand { flex-basis: 100%; font-weight: 600; color: var(--vrm-ink); }
+.vrm-pano .vrm-pano-lu b { color: var(--vrm-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.vrm-pano .vrm-pano-lu small { font-size: 12px; }
+.vrm-pano .vrm-pano-cle { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.vrm-pano .vrm-pano-cle.is-vendu { background: var(--n-graphe-barre-fort, #555); }
+.vrm-pano .vrm-pano-cle.is-recu { background: var(--n-graphe-barre, #BDBDBD); }
+.vrm-pano .vrm-pano-cle.is-brut { height: 3px; width: 14px; border-radius: 2px; vertical-align: 3px; background: var(--n-graphe-ligne, #17744A); }
+
+.vrm-pano .vrm-pano-cadre { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.vrm-pano .vrm-pano-plot { position: relative; height: 168px; touch-action: pan-y; }
+@media (min-width: 1100px) { .vrm-pano .vrm-pano-plot { height: 200px; } }
+.vrm-pano .vrm-pano-grille { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--n-trait, rgb(128 128 128 / .2)); pointer-events: none; }
+.vrm-pano .vrm-pano-grille[data-zero] { border-top-color: var(--n-bord, rgb(128 128 128 / .45)); }
+.vrm-pano .vrm-pano-cols { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.vrm-pano .vrm-pano-col { all: unset; box-sizing: border-box; position: relative; height: 100%; cursor: pointer; border-radius: 4px; }
+.vrm-pano .vrm-pano-col:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: -1px; }
+.vrm-pano .vrm-pano-col[aria-pressed="true"] { background: var(--n-teinte, rgb(128 128 128 / .10)); }
+.vrm-pano .vrm-pano-b { position: absolute; width: 34%; max-width: 14px; border-radius: 3px 3px 0 0; }
+.vrm-pano .vrm-pano-b.is-vendu { right: 50%; margin-right: 1px; background: var(--n-graphe-barre-fort, #555); }
+.vrm-pano .vrm-pano-b.is-recu { left: 50%; margin-left: 1px; background: var(--n-graphe-barre, #BDBDBD); }
+/* Reçu pas su : un filet pointillé, jamais une barre « 0 ». */
+.vrm-pano .vrm-pano-b.is-recu.is-passu { background: none; border: 1px dashed var(--n-graphe-barre, rgb(128 128 128 / .5)); border-bottom: 0; opacity: .7; }
+.vrm-pano .vrm-pano-evo[data-pano-grain="jour"] .vrm-pano-b { width: 40%; border-radius: 2px 2px 0 0; }
+.vrm-pano .vrm-pano-point { position: absolute; left: 50%; width: 8px; height: 8px; margin: 0 0 -4px -4px; border-radius: 50%; background: var(--n-graphe-ligne, #17744A); box-shadow: 0 0 0 2px var(--n-carte, var(--vrm-bg)); pointer-events: none; z-index: 2; }
+.vrm-pano .vrm-pano-evo[data-pano-grain="jour"] .vrm-pano-point { width: 6px; height: 6px; margin: 0 0 -3px -3px; }
+.vrm-pano .vrm-pano-ligne { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.vrm-pano .vrm-pano-ligne polyline { stroke: var(--n-graphe-ligne, #17744A); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.vrm-pano .vrm-pano-axe { position: relative; width: 52px; height: 168px; font: 400 11px/14px var(--n-police, inherit); color: var(--vrm-muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 1100px) { .vrm-pano .vrm-pano-axe { height: 200px; } }
+.vrm-pano .vrm-pano-axe > span { position: absolute; left: 0; transform: translateY(50%); white-space: nowrap; }
+.vrm-pano .vrm-pano-libs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-right: 60px; font: 400 11px/14px var(--n-police, inherit); color: var(--vrm-muted); font-variant-numeric: tabular-nums; }
+.vrm-pano .vrm-pano-libs > span { visibility: hidden; white-space: nowrap; text-align: center; overflow: visible; display: flex; justify-content: center; }
+.vrm-pano .vrm-pano-libs > span[data-tel] { visibility: visible; }
+.vrm-pano .vrm-pano-libs > span[data-choisi] { color: var(--vrm-ink); font-weight: 600; }
+@media (min-width: 1100px) {
+  .vrm-pano .vrm-pano-libs > span { visibility: hidden; }
+  .vrm-pano .vrm-pano-libs > span[data-ordi] { visibility: visible; }
+}
+.vrm-pano .vrm-pano-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 400 12px/16px var(--n-police, inherit); color: var(--vrm-muted); }
+.vrm-pano .vrm-pano-tableau > summary { cursor: pointer; font: 600 13px/44px var(--n-police, inherit); color: var(--vrm-ink); min-height: 44px; list-style: none; }
+.vrm-pano .vrm-pano-tableau > summary::-webkit-details-marker { display: none; }
+.vrm-pano .vrm-pano-tableau > summary::after { content: ' ›'; color: var(--vrm-muted); }
+.vrm-pano .vrm-pano-tableau[open] > summary::after { content: ' ⌄'; }
+.vrm-pano .vrm-pano-tableau table { width: 100%; border-collapse: collapse; font: 400 13px/18px var(--n-police, inherit); font-variant-numeric: tabular-nums; }
+.vrm-pano .vrm-pano-tableau th, .vrm-pano .vrm-pano-tableau td { padding: 6px 4px; border-bottom: 1px solid var(--n-trait, rgb(128 128 128 / .2)); text-align: right; color: var(--vrm-ink); }
+.vrm-pano .vrm-pano-tableau th[scope="row"], .vrm-pano .vrm-pano-tableau thead th:first-child { text-align: left; font-weight: 400; }
+.vrm-pano .vrm-pano-tableau thead th { color: var(--vrm-muted); font-weight: 600; font-size: 12px; }
+
+/* ── Répartition ── */
+.vrm-pano .vrm-pano-rep { display: flex; flex-direction: column; gap: 12px; }
+.vrm-pano .vrm-pano-pile { display: flex; gap: 2px; height: 14px; border-radius: 7px; overflow: hidden; }
+.vrm-pano .vrm-pano-pile > span { flex-basis: 0; min-width: 4px; }
+.vrm-pano [data-site="Vinted"] { --pano-site: var(--n-graphe-barre-fort, #555); }
+.vrm-pano [data-site="Leboncoin"] { --pano-site: color-mix(in srgb, var(--n-graphe-barre-fort, #555) 62%, var(--n-graphe-barre, #BDBDBD)); }
+.vrm-pano [data-site="eBay"] { --pano-site: color-mix(in srgb, var(--n-graphe-barre-fort, #555) 30%, var(--n-graphe-barre, #BDBDBD)); }
+.vrm-pano [data-site="Vestiaire"] { --pano-site: var(--n-graphe-barre, #BDBDBD); }
+.vrm-pano .vrm-pano-pile > span, .vrm-pano .vrm-pano-pastille { background: var(--pano-site, var(--n-graphe-barre, #BDBDBD)); }
+.vrm-pano .vrm-pano-sites { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vrm-pano .vrm-pano-sites > li { display: grid; grid-template-columns: 10px 24px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--n-trait, rgb(128 128 128 / .2)); }
+.vrm-pano .vrm-pano-sites > li:last-child { border-bottom: 0; }
+.vrm-pano .vrm-pano-pastille { width: 10px; height: 10px; border-radius: 3px; }
+.vrm-pano .vrm-pano-site-nom { display: flex; flex-direction: column; font: 600 14px/18px var(--n-police, inherit); color: var(--vrm-ink); min-width: 0; }
+.vrm-pano .vrm-pano-site-nom small, .vrm-pano .vrm-pano-site-val small { font: 400 12px/16px var(--n-police, inherit); color: var(--vrm-muted); }
+.vrm-pano .vrm-pano-site-val { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
+.vrm-pano .vrm-pano-site-val b { font: 700 15px/20px var(--n-police, inherit); color: var(--vrm-ink); white-space: nowrap; }
+.vrm-pano .vrm-pano-sous-titre { font: 600 13px/18px var(--n-police, inherit); color: var(--vrm-muted); margin: 4px 0 2px; }
+.vrm-pano .vrm-pano-comptes { display: flex; flex-direction: column; gap: 6px; }
+.vrm-pano .vrm-pano-compte { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 28px; font: 400 13px/18px var(--n-police, inherit); }
+.vrm-pano .vrm-pano-compte-nom { color: var(--vrm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-pano .vrm-pano-compte-piste { height: 10px; }
+.vrm-pano .vrm-pano-compte-piste > span { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--n-graphe-barre-fort, #555); }
+.vrm-pano .vrm-pano-compte-val { color: var(--vrm-ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vrm-pano .vrm-pano-b, .vrm-pano .vrm-pano-compte-piste > span { transition: height 250ms cubic-bezier(.32, .72, 0, 1), width 250ms cubic-bezier(.32, .72, 0, 1); }
+}
+@media (forced-colors: active) {
+  .vrm-pano .vrm-pano-b.is-vendu, .vrm-pano .vrm-pano-pile > span { background: CanvasText; }
+  .vrm-pano .vrm-pano-b.is-recu { background: none; border: 1px solid CanvasText; }
+  .vrm-pano .vrm-pano-ligne polyline { stroke: Highlight; }
+}
