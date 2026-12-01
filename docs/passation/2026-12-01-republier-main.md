@@ -1,0 +1,142 @@
+# 1er déc. 2026 — « Republier à la main », même sans extension (branche `claude/republier-main`, ext. 5.483.0 `repubmain`)
+
+⚠️ **Base : `claude/marque-cle-extension` (#1600, qui contient #1581 et #1572).** La marque d'identification utilisée ici est
+la marque À CLÉ de #1581 (`src/enAttente/filigraneCle.js`) — aucune deuxième règle. **À fusionner APRÈS #1572, #1581, #1600.**
+
+## La demande (Julien, en substance)
+
+« Je veux pouvoir republier à la main depuis mes annonces, même quand l'extension n'est pas connectée. Je supprime l'annonce
+moi-même, ou VRM le fait la prochaine fois que j'ouvre et que l'extension est connectée. Ensuite ça modifie mes photos avec les
+réglages prédéfinis (ceux de Republier), et ça envoie les photos dans la galerie pour que je publie moi-même sur Vinted. Je veux
+aussi pouvoir republier d'un compte à l'autre. Ça doit être absolument parfait et irréprochable. » Puis : « le filigrane est
+OBLIGATOIRE sur les photos préparées » ; « une application belle et pratique : simple, mais belle à la fois ».
+
+## Ce qui existait déjà (mesuré dans le code)
+
+La feuille « Republier à la main » (`RepublierALaMain`, src/ecrans/Republier.jsx) marchait déjà SANS extension : photos lues
+dans les données de VRM (coffre `coffre_{uid}_{id}`, fiche de la page `vinted_item_details`, dressing — projections scalaires),
+réglage photo de l'atelier (`src/republierReglages.js`, UNE règle : rotation, lumière, contraste, saturation, zoom), partage
+`navigator.share({ files })` / téléchargement, « Copier » champ par champ dans l'ordre du formulaire Vinted, N° dans le texte
+(`vrm_num_vinted`), suivi `vrm_repub_main` et lien nouvelle → ancienne par SON clic (reprise du N° : `repriseNumerosRecreation`).
+Il manquait : le compte de destination, la suppression par VRM (tout de suite ou différée), l'ORDRE imposé, la marque, et une
+identité automatique de la nouvelle annonce.
+
+## Ce qui change
+
+1. **Compte de destination** : « Republier sur » (liste native, 1 toucher), le même compte par défaut. Les candidats de SON clic
+   et la reconnaissance par la marque sont cherchés sur ce compte (`compteDestination`).
+2. **La préparation en direct** (`PreparationPhotos`) : chaque miniature passe par « Réglage » (avant / après en fondu),
+   « Filigrane », « Vérification », puis « Vérifiée » ; anneau, « 3/6 photos », durée réelle ; à la fin « 6 photos prêtes ·
+   filigrane vérifié sur 6/6 · N°127 ». La vérification est une VRAIE relecture : la marque est relue sur le JPEG produit
+   (décodé de nouveau). Ratée ⇒ refaite une fois (JPEG 96 %) ; ratée encore ⇒ la photo est signalée (« Pas vérifiée »,
+   « Retirer » / « Refaire les photos ») et **l'enregistrement reste bloqué**. Le travail lourd (pose et relecture) part dans
+   un Web Worker (`src/republierMainTravail.js`, LA règle importée) ; « Annuler » jette tout (rien n'est enregistré à
+   moitié). Animations opacity/transform seulement, coupées en mouvement réduit ; vibration courte au succès (Android).
+3. **La marque est OBLIGATOIRE** pour republier : posée APRÈS le réglage (jamais tournée ni recadrée par lui) avec SA clé
+   (`vrm_cle_marque`) et un identifiant opaque par republication (`marqueId`, 20 bits au hasard, jamais le N°), tiré dans un
+   espace COMMUN aux dossiers « En attente » et aux republications (jamais deux fois le même). Pas de clé ⇒ aucune photo.
+   **Ce n'est pas une modification « anti-doublon »** : la marque est NOTRE identité de l'article (comme un SKU), invisible
+   (PSNR ≥ 46 dB, SSIM ≥ 0,995 au réglage par défaut), elle ne cache rien à Vinted et ne change rien d'autre.
+4. **L'ORDRE (§3)** : à l'étape « Supprimer », tant que les photos ne sont pas ENREGISTRÉES chez lui (`photosAt`) ou qu'il n'a
+   pas confirmé « J'ai déjà mes photos » (`photosOuiAt`, confirmation), le seul geste est « Enregistrer les photos d'abord ».
+   La garde est relue AVANT tout dépôt (`peutSupprimer`), puis SA confirmation « sans retour », puis la commande.
+5. **La suppression, toujours sur SON clic** :
+   - extension connectée à CE compte (la porte `peutAgir`, geste `supprimer`, capacité `repubmain`) ⇒ « Supprimer sur
+     Vinted », tout de suite (la file `cmd_dist_*`, suivie jusqu'à l'issue réelle) ;
+   - sinon ⇒ « Supprimer à la prochaine ouverture » : la MÊME commande, déposée quand même (`deposerSuppressionDifferee`,
+     src/agir/porte.js — SEUL ce geste contourne la porte), exécutée quand CE compte est ouvert dans un Chrome avec
+     l'extension. **Durée de vie gardée à 24 h** (`ADIST_MS`) : allonger n'est pas sûr (une annonce peut avoir changé
+     d'état ; aucune mesure ne dit ce que Vinted fait d'une suppression d'annonce réservée). Expirée ⇒ « Demande expirée
+     (24 h) : rien n'est parti » et « Redemander la suppression » (son geste) ;
+   - ou « Je l'ai supprimée moi-même ».
+   L'état est relu : en attente · faite (prouvée par l'issue de la commande ou par une lecture COMPLÈTE du compte) · refusée
+   (avec la raison) · expirée · « pas sûr » (incertain : jamais « faite »).
+6. **Extension 5.483.0** : `supprimer` Vinted ajouté à la file (src/aDistance.js recopié) ; exécuté par le CŒUR du panneau
+   (`supprimerVintedCoeur`, refactor de `supprimerVintedCarte` : dressing relu, vendue / fermée / brouillon refusées,
+   10 par heure, `gardeStricte`, captcha, pause 403/429) au nom du compte OUVERT dans ce Chrome seulement — un autre
+   compte ⇒ rien ne part, la commande attend (`vinted-autre`). L'horizon de lecture des marques (`horizonMarques`) s'ouvre
+   aussi pour une republication marquée (14 jours après l'enregistrement des photos).
+7. **L'identité de la nouvelle annonce** (`liensParMarque`, `suivisAvecMarques`) : la marque lue par l'extension (« k »+id
+   dans `photo_marque_{uid}`) sur le compte de destination, UNE annonce ⇒ la nouvelle est reliée seule (« Reconnue par sa
+   marque invisible »), le N° est repris par la règle existante (`repriseNumerosRecreation`, quand l'ancienne n'est plus en
+   ligne) et la fiche passe « Republiée ». Deux annonces au même code, un identifiant donné deux fois, une annonce d'un autre
+   compte, une lecture absente ⇒ rien ; « Ce n'est pas elle » (SON clic) gagne. Sans marque lue : la liste des candidates
+   reste, SON clic relie (jamais par titre ni par ressemblance).
+
+## Ce que VRM fait et ne fait pas, d'un compte à l'autre (la phrase pour Julien)
+
+**VRM prépare les photos (ton réglage + ta marque d'identification invisible) et les textes, tu publies toi-même sur le
+compte que tu choisis, et VRM reconnaît ensuite la nouvelle annonce par sa marque pour lui redonner son N° ; VRM ne change
+rien pour cacher à Vinted que c'est la même paire ou le même vendeur, ne crée aucune empreinte ni adresse par compte, et ne
+supprime jamais l'ancienne annonce sans ton toucher.**
+
+## Signalé (non étendu)
+
+- L'option « une lettre au hasard tout en bas » de la description (réglages de Republier, existante) sert à faire varier le
+  texte d'une republication à l'autre : elle reste telle quelle dans la feuille (pas ajoutée, pas étendue). À trancher par
+  Julien si elle doit rester.
+- Le réglage photo de l'atelier (rotation ±15°, lumière, contraste, saturation, zoom) est de la présentation ; aucun réglage
+  neuf n'est ajouté (`audit-republier-main` C7f).
+
+## La marque survit-elle à Vinted ? — MESURÉ, franchement
+
+**Forme servie, mesurée en base (lecture seule, projections) :** les photos de la page d'une annonce (`vinted_item_details`)
+sont des `…/t/…/f800/….webp` (grand côté 800, WebP) ; le dressing ne garde que des vignettes signées `…/tc/…`.
+
+Banc `scripts/bancs/republier-main-marque.cjs` (vrai Chromium, 30 images inventées = 15 photos × 2 identifiants, réglage de
+Republier puis marque puis JPEG 92 % ; recompression « EXIF retiré » par construction) — **réglage de la marque par défaut
+(amplitude 2,5, celui des dossiers)** :
+
+| chaîne | lecture exacte |
+|---|---|
+| f800 WebP 80 / 70 % (forme servie) | **40 % / 40 %** |
+| grand côté 800, JPEG 70 / 85 % | 63 % / 70 % |
+| grand côté 1024, JPEG 70 / 85 % | 90 % / 93 % |
+| grand côté 1600, JPEG 70 / 85 % | 93 % / 93 % |
+| recadrage 2 % (1024, 75 %) / 5 % (800, 75 %) | 30 % / 70 % |
+| double passage 1600 → 800 | 63 % |
+| **total** | **67,9 % (224/330)** |
+| **fausses lectures** (autre identifiant, ou photo sans marque lue) | **0** sur 360 marquées et 60 sans marque |
+| invisibilité | PSNR ≥ 46,3 dB, SSIM ≥ 0,995 |
+
+(Voir `republier-main-marque.resultat.json` et, amplitude 5, `republier-main-marque-amp5.resultat.json`.)
+
+**Conclusion honnête : la marque à clé NE SE LIT PAS BIEN sur la forme que Vinted sert (f800 WebP : ~40 % par photo).**
+Elle ne se trompe JAMAIS (0 fausse lecture : la sûreté tient), mais elle ne relie pas toujours : quand elle n'est pas lue,
+la feuille garde les candidates et SON clic relie, comme avant. Le registre `vrm_photos_vrm` (empreinte de chaque image
+produite par VRM, `src/republieTelephone.js`) continue de reprendre le N° quand la photo VRM est reconnue à son seuil sûr.
+
+**Renforts proposés (non faits ici, à décider — ils touchent la règle de #1581) :**
+1. **Redondance par annonce** : l'extension lit déjà jusqu'à 3 photos par annonce (`MARQUES_PAR_ANNONCE`), toutes marquées du
+   même identifiant ; une seule lue suffit. Estimation (photos supposées indépendantes) : ~78 % par annonce au réglage actuel.
+2. **Amplitude plus forte pour les republications** (option `amplitude` de `poserMarqueCle`, même règle) — MESURÉ sur les mêmes
+   30 images, amplitude 5 : f800 WebP **73 % / 70 %** par photo (≈ 98 % estimé par annonce sur 3 photos), JPEG 800–1600
+   **97 %**, recadrage 2 % / 5 % **77 % / 87 %**, total **88,8 % (293/330)**, **0 fausse lecture** ; mais PSNR 40,4 dB, SSIM
+   0,984 (un grain peut se voir de près sur un fond uni : à regarder sur un vrai écran avant de choisir).
+3. **La vraie correction** : une case plus grosse (forme tirée de la clé, `formeDe`) pour survivre au WebP 800 — à faire dans
+   `filigraneCle.js` AVANT que des photos à clé ne soient publiées (#1581 pas encore fusionné : aucune photo réelle ne la porte),
+   avec le banc ci-dessus comme preuve.
+4. Lire la plus grande image servie si Vinted en donne une (forme pas mesurée en base : à mesurer sur une vraie annonce).
+
+## Preuves
+
+- `node scripts/audit-republier-main.cjs` : **60 verts** (A, B existants + section C neuve : ordre, état, identité 50
+  paires identiques, vraie marque — deux images identiques jamais confondues, marque abîmée ⇒ « pas su » —, commande
+  différée unique liée au compte, VRAI `background.js` par `_fond-vm.cjs`, branchement) ; `--prouve` **40/40** mutations
+  (dont 18 neuves ; deux ancres d'avant, `serie_oublie_prix` et `modifier_partage`, périmées sur `main`, portées).
+- §6.1 : voir « Rouge sur le code d'avant » ci-dessous.
+- `audit-republier-guide` porté (la durée affichée n'est pas un hasard ; D2 accepte `marque` et « annulée ») : 28 verts,
+  `--prouve` 28/28. `audit-a-distance` 73/73, `audit-coherence`, `audit-marque-lue` 20/20, `audit-marque-cle-lue` 20/20,
+  `audit-republier-kit` 17, `audit-traduction` 45/0, `audit-quoi-de-neuf`, `audit-icones`, `audit-extension-zip`,
+  `audit-actions-app` 33, `audit-identite`, `audit-fonctions-api`, `audit-style-vintex` verts ; `npm run build` vert.
+- Banc de la marque (ci-dessus) et `--mutation` (somme de contrôle ignorée ⇒ fausses lectures : le banc sait rougir).
+- Banc de rendu `scripts/bancs/republier-main-parcours.cjs` : voir « Bancs ».
+
+## ÉTAT À LA REPRISE
+
+- Branche `claude/republier-main` poussée, PR ouverte, **PAS fusionnée** (le coordinateur montre d'abord les captures 390 à
+  Julien). À fusionner après #1572, #1581, #1600.
+- Pas vérifiable ici : un vrai iPhone (partage « Enregistrer 6 images », vibration absente sur iOS, Worker dans Safari), une
+  vraie suppression différée sur un vrai compte, la lecture de la marque sur une vraie annonce Vinted (f800 WebP mesuré
+  ci-dessus sur images inventées : faible).
+- Geste de Julien : installer 5.483.0 ; décider du renfort de la marque (point 3 recommandé) et de la « lettre au hasard ».
