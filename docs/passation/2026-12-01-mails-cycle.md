@@ -9,6 +9,11 @@ période d'essai etc. » ; puis : les codes de vérification (Discord, Google…
 
 - Branche `claude/mails-cycle` (worktree `/home/user/wt/mails-cycle`), poussée. PR ouverte, **pas fusionnée** : le STYLE
   attend le choix de Julien (voir « Le style »). La logique (cycle, registre, liens Stripe, « Ta semaine », audits) est prête.
+- La dernière proposition de style (**v4 sobre**) est POSÉE sur le gabarit unique dans la branche `claude/mails-cycle-v4`
+  (poussée, audits portés et verts : modeles-email, emails-verre, emails-beaux, mails-envoyes 92/0, mails-cycle). Si
+  Julien la choisit : `git merge origin/claude/mails-cycle-v4` dans `claude/mails-cycle`, puis CI, puis fusion de la PR #1594.
+- Aperçus de TOUS les e-mails en v4 (44 : 32 de VRM + 12 modèles Supabase, 600 / 375 clair / 375 sombre) et le PDF
+  « tous les e-mails de VRM » : dossier `mails-modeles/` du scratchpad de la session (hors dépôt).
 - Aucun e-mail réel envoyé. Aucune écriture en base (mesures en lecture seule).
 
 ## Ce qui existait (inventaire mesuré)
