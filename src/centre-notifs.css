@@ -113,48 +113,28 @@ button.vrm-cn-ligne:active { background: var(--fu-remplir); }
 .vrm-cn-resume-reste { overflow-wrap: anywhere; }
 
 /* ══ (1er déc., coque-logo-nom) LE PANNEAU DE L'ORDINATEUR ══════════════════════════════════════════════
-   Julien : « là ça fait un pop-up qui apparaît comme ça ». Un panneau ANCRÉ au bord droit, pleine hauteur, 400 px — le centre
-   de notifications de macOS : il glisse du bord droit (240 ms, courbe des tiroirs d'iOS) et y repart plus vite (180 ms) ; la page
-   reste visible derrière un voile léger (un clic ferme). Mouvement réduit ⇒ un fondu. Jetons du natif (`--n-*`). */
-.vrm-cn-panneau-racine { position: fixed; inset: 0; }
-.vrm-cn-voile { position: absolute; inset: 0; background: rgb(0 0 0 / .16); animation: vrm-cn-voile-in 200ms ease-out both; }
-.vrm-cn-panneau {
-  position: absolute; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); display: flex; flex-direction: column; box-sizing: border-box;
-  background: var(--n-fond, var(--fu-fond)); color: var(--n-encre); border-left: .5px solid var(--n-trait, rgb(0 0 0 / .12));
-  box-shadow: -24px 0 48px -12px rgb(0 0 0 / .28); font-family: var(--n-police, var(--vrm-police));
-  animation: vrm-cn-panneau-in 240ms cubic-bezier(.32, .72, 0, 1) both; will-change: transform;
-}
-.vrm-cn-panneau-racine[data-sortie="1"] .vrm-cn-panneau { animation: vrm-cn-panneau-out 180ms cubic-bezier(.4, 0, 1, 1) both; }
-.vrm-cn-panneau-racine[data-sortie="1"] .vrm-cn-voile { animation: vrm-cn-voile-out 180ms ease-in both; }
-@keyframes vrm-cn-panneau-in { from { transform: translateX(100%); } to { transform: none; } }
-@keyframes vrm-cn-panneau-out { from { transform: none; } to { transform: translateX(100%); } }
-@keyframes vrm-cn-voile-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes vrm-cn-voile-out { from { opacity: 1; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .vrm-cn-panneau { animation: vrm-cn-voile-in 160ms ease-out both; }
-  .vrm-cn-panneau-racine[data-sortie="1"] .vrm-cn-panneau { animation: vrm-cn-voile-out 120ms ease-in both; }
-}
-.vrm-cn-panneau-tete { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 10px 10px 6px 20px; }
-.vrm-cn-panneau-tete h2 { margin: 0; font: var(--n-t-grand, 700 22px/28px var(--vrm-police)); letter-spacing: -.01em; color: var(--n-encre); outline: none; }
-.vrm-cn-panneau-n { min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--n-plein); color: var(--n-sur-plein); font: var(--n-t-legende-fort); line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
-.vrm-cn-panneau-espace { flex: 1 1 auto; }
+   Julien : « là ça fait un pop-up qui apparaît comme ça ». La feuille unique en PANNEAU ancré au bord droit (`SheetShell`
+   `cote="droite"`, styles-composants.css) — le centre de notifications de macOS. Ici seulement son contenu, aux jetons du natif. */
+.vrm-fs.vrm-cn-panneau { background: var(--n-fond, var(--fu-fond)); color: var(--n-encre); border-left: .5px solid var(--n-trait, rgba(0,0,0,.12)); font-family: var(--n-police, var(--vrm-police)); }
+html body .vrm-cn-panneau .vrm-fs-titre { font: var(--n-t-grand, 700 22px/28px var(--vrm-police)); letter-spacing: -.01em; color: var(--n-encre); }
+.vrm-fs.vrm-cn-panneau .vrm-fs-corps { padding: 0 16px 20px; }
+.vrm-cn-outils { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -4px 0 6px; }
+.vrm-cn-outils-n { font: var(--n-t-second-fort); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
 html body button.vrm-cn-panneau-btn { appearance: none; display: flex; align-items: center; gap: 6px; height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: 18px;
   background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); font: var(--n-t-second-fort); cursor: pointer; white-space: nowrap; transition: transform 100ms ease-out; }
-html body button.vrm-cn-panneau-fermer { appearance: none; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 50%;
-  background: var(--n-carte); color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-trait); cursor: pointer; transition: transform 100ms ease-out; }
-html body button.vrm-cn-panneau-btn:active, html body button.vrm-cn-panneau-fermer:active { transform: scale(.96); }
-@media (hover: hover) and (pointer: fine) { html body button.vrm-cn-panneau-btn:hover, html body button.vrm-cn-panneau-fermer:hover { background: var(--n-carte-2); color: var(--n-encre); } }
+html body button.vrm-cn-panneau-btn:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) { html body button.vrm-cn-panneau-btn:hover { background: var(--n-carte-2); } }
 .vrm-cn-panneau :focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
-.vrm-cn-panneau-corps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 20px; }
-/* Le nombre est dans la tête : le résumé ne garde que « déjà ailleurs ». */
+/* Le nombre est dans la barre d'outils : le résumé ne garde que « déjà ailleurs ». */
 .vrm-cn-panneau .vrm-cn-resume > b { display: none; }
 .vrm-cn-panneau .vrm-cn-barre { margin: 0 0 6px; }
+.vrm-cn-panneau .vrm-cn-filtres { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 24px; }
 html body .vrm-cn-panneau .vrm-cn-filtre { min-height: 32px; height: 32px; padding: 0 12px; background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); font: var(--n-t-second-fort); }
 html body .vrm-cn-panneau .vrm-cn-filtre.is-actif { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
 .vrm-cn-panneau .vrm-cn-jour-titre { margin: 14px 4px 6px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
 .vrm-cn-panneau .vrm-cn-jour ul { background: var(--n-carte); box-shadow: 0 0 0 .5px var(--n-trait); }
 .vrm-cn-panneau .vrm-cn-jour li + li { border-top: .5px solid var(--n-trait); }
-.vrm-cn-panneau .vrm-cn-ligne { min-height: 64px; padding: 12px 12px 12px 12px; gap: 12px; color: var(--n-encre); }
+.vrm-cn-panneau .vrm-cn-ligne { min-height: 64px; padding: 12px; gap: 12px; color: var(--n-encre); }
 .vrm-cn-panneau .vrm-cn-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--n-carte-2); color: var(--n-encre); }
 .vrm-cn-panneau .vrm-cn-ic .vrm-cn-point { border-color: var(--n-carte); background: transparent; }
 .vrm-cn-panneau .vrm-cn-ligne.is-non-lue .vrm-cn-point { background: var(--n-accent); }
@@ -167,4 +147,4 @@ html body .vrm-cn-panneau .vrm-cn-filtre.is-actif { background: var(--n-plein); 
 @media (hover: hover) and (pointer: fine) { .vrm-cn-panneau button.vrm-cn-ligne:hover { background: var(--n-appui); } }
 .vrm-cn-panneau button.vrm-cn-ligne:active { background: var(--n-appui); }
 .vrm-cn-panneau .vrm-cn-pied { padding-top: 8px; }
-html body .vrm-cn-panneau button.vrm-cn-lien { color: var(--n-encre-2); font: var(--n-t-second-fort); min-height: 44px; }
+html body .vrm-cn-panneau .vrm-cn-pied button.vrm-cn-lien { color: var(--n-encre-2); font: var(--n-t-second-fort); min-height: 44px; }

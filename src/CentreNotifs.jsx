@@ -9,7 +9,6 @@
 // (`?tab=…&cible=…`, src/cibleNotif.js) — l'élément est mis en évidence là-bas.
 // Règle pure : src/journalNotifs.js. Lectures et écritures : passées par l'app.
 import React from 'react';
-import { createPortal } from 'react-dom';
 import { TYPES_CENTRE, ETAT_CENTRE, entreesDuJournal, estLue, marquerLues, toutLu, parJour, heureCourte, rechercheDe, regrouperLignes, quandRelatif, repartitionNonLues } from './journalNotifs.js';
 import { ICONE_FAMILLE, GESTE_FAMILLE } from '../api/_lib/notif-belle.js';
 import { SheetShell } from './composants/SheetShell.jsx';
@@ -169,15 +168,20 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   );
   if (ordinateur) {
     return (
-      <PanneauCentre onFermer={onFermer} Fermer={Fermer} z={z} etatListe={etatListe} Icon={Icon}
-        nonLues={entrees && lu !== null ? nonLues : null}
-        toutLu={nonLuesToutes > 0 && lu !== null ? toutMarquer : null}>
+      <SheetShell onClose={onFermer} titre={tr('cn.p.titre')} cote="droite" maxWidth={400} z={z} FermeAuRetour={Fermer}
+        className="vrm-cn-feuille vrm-cn-panneau" aria-label={tr('cn.p.titre')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
+        {entrees && lu !== null && (nonLues > 0 || nonLuesToutes > 0) ? (
+          <div className="vrm-cn-outils" data-centre-outils="">
+            <span className="vrm-cn-outils-n" data-centre-panneau-n={nonLues}>{tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}</span>
+            {nonLuesToutes > 0 ? <button type="button" className="vrm-cn-panneau-btn" data-centre-tout-lu="" onClick={toutMarquer}><Icon name="check" size={16}/><span>{tr('cn.p.toutLu')}</span></button> : null}
+          </div>
+        ) : null}
         {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
         {reste.length ? resume : null}
         {filtresEtTout}
         {liste}
         {pied}
-      </PanneauCentre>
+      </SheetShell>
     );
   }
   return (
@@ -189,44 +193,5 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
       {liste}
       {pied}
     </SheetShell>
-  );
-}
-
-// Le PANNEAU de l'ordinateur : ancré au bord droit, pleine hauteur, 400 px. Il glisse en entrant (240 ms, courbe des tiroirs
-// d'iOS) et repart plus vite (180 ms) ; mouvement réduit ⇒ un fondu. Échap, le voile et le retour du navigateur ferment ; le
-// focus va au titre à l'ouverture et revient où il était à la fermeture.
-function PanneauCentre({ onFermer, Fermer, z, etatListe, nonLues, toutLu, Icon, children }) {
-  const [sortie, setSortie] = React.useState(false);
-  const titre = React.useRef(null);
-  const avant = React.useRef(typeof document !== 'undefined' ? document.activeElement : null);
-  const fermer = React.useCallback(() => {
-    const reduit = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduit) { onFermer(); return; }
-    setSortie(true);
-    setTimeout(onFermer, 180);
-  }, [onFermer]);
-  React.useEffect(() => {
-    try { titre.current && titre.current.focus({ preventScroll: true }); } catch (_) { /* rien */ }
-    const k = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); fermer(); } };
-    document.addEventListener('keydown', k);
-    const retour = avant.current;
-    return () => { document.removeEventListener('keydown', k); try { if (retour && retour.focus && document.contains(retour)) retour.focus({ preventScroll: true }); } catch (_) { /* rien */ } };
-  }, [fermer]);
-  return createPortal(
-    <div className="vrm-cn-panneau-racine" data-sortie={sortie ? '1' : '0'} style={{ zIndex: z }}>
-      {Fermer ? <Fermer fermer={fermer}/> : null}
-      <div className="vrm-cn-voile" aria-hidden="true" onClick={fermer}/>
-      <aside className="vrm-cn-panneau" role="dialog" aria-modal="true" aria-labelledby="vrm-cn-panneau-titre" data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe}>
-        <header className="vrm-cn-panneau-tete">
-          <h2 id="vrm-cn-panneau-titre" ref={titre} tabIndex={-1}>{tr('cn.p.titre')}</h2>
-          {Number.isSafeInteger(nonLues) && nonLues > 0 ? <span className="vrm-cn-panneau-n" data-centre-panneau-n={nonLues} aria-label={tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}>{nonLues}</span> : null}
-          <span className="vrm-cn-panneau-espace"/>
-          {toutLu ? <button type="button" className="vrm-cn-panneau-btn" data-centre-tout-lu="" onClick={toutLu}><Icon name="check" size={16}/><span>{tr('cn.p.toutLu')}</span></button> : null}
-          <button type="button" className="vrm-cn-panneau-fermer" data-centre-fermer="" aria-label={tr('commun.fermer')} onClick={fermer}><Icon name="close" size={18}/></button>
-        </header>
-        <div className="vrm-cn-panneau-corps">{children}</div>
-      </aside>
-    </div>,
-    document.body,
   );
 }

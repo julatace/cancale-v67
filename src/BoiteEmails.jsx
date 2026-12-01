@@ -663,6 +663,16 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
             (la même requête qu'avant : `boite`, `etat`, `nonlus`) ; les trois d'hier gardent leur nom de banc
             (`data-boite-rubrique-v2`, leurs nombres lus de la route) ; la feuille « ⋯ » ne les répète plus. */}
         <div className="n-mail-seg n-mail-natures" role="tablist" aria-label={tr('emails.trierEMails')} data-mail-natures="">
+          {/* Au téléphone, le COMPTE est la première pastille (un menu) : filtrer par compte d'un toucher, sans passer par « ⋯ ». */}
+          {!large && choixCompte ? <label className={'n-mail-nature n-mail-nature-compte' + (adresse ? ' is-actif' : '')} data-mail-filtre-compte="">
+            <span className="n-mail-sr">{tr('ventes.compte4')}</span>
+            <span className="n-mail-nature-compte-mot" aria-hidden="true">{adresse ? nomCompte(adresse) : tr('achats.tousComptes')}</span>
+            <Glyphe nom="chevron" taille={12}/>
+            <select value={adresse} onChange={(ev) => { setAdresse(ev.target.value); setOuvert(''); }} aria-label={tr('ventes.compte4')}>
+              <option value="">{tr('achats.tousComptes')}</option>
+              {(adresses || []).map((a) => <option key={a.adresse} value={a.adresse}>{libelleCompte(a)}</option>)}
+            </select>
+          </label> : null}
           {NATURES_MAIL.map((k) => {
             const on = natureActive === k;
             const n = k === 'nonlus' ? nNonLus : N[k];
@@ -676,12 +686,12 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           })}
         </div>
         <div className="n-mail-outils" data-v2-mail-outils="">
-          <label className="n-mail-cherche" data-boite-cherche={cherche ? '1' : '0'}>
+          <label className="n-mail-cherche" data-boite-cherche={cherche ? '1' : '0'} data-mail-recherche="">
             <span className="n-mail-sr">{tr('emails.chercherEMail')}</span>
             <Glyphe nom="search" taille={18}/>
             <input type="search" value={saisie} onChange={(ev) => { setSaisie(ev.target.value); setOuvert(''); }} placeholder={tr('emails.articleCodeSuivi')} aria-label={tr('emails.chercherEMail')} data-boite-cherche-champ="" enterKeyHint="search" autoComplete="off"/>
           </label>
-          {choixCompte ? <label className="n-mail-compte-choix" data-v2-mail-compte="">
+          {choixCompte ? <label className="n-mail-compte-choix" data-v2-mail-compte="" data-mail-filtre-compte={large ? '' : undefined}>
             <span className="n-mail-sr">{tr('ventes.compte4')}</span>
             <select value={adresse} onChange={(ev) => { setAdresse(ev.target.value); setOuvert(''); }} data-boite-adresse="" aria-label={tr('ventes.compte4')}>
               <option value="">{tr('achats.tousComptes')}</option>
