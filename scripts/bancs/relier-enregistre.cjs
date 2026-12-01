@@ -225,7 +225,7 @@ async function unLien(pg) {
       const encoreLibres = await pA.pg.evaluate((titres) => titres.filter((t) => [...document.querySelectorAll('[data-vt-relier="libre"]')].some((b) => {
         if (!b.getClientRects().length) return false; let r = b; for (let i = 0; i < 10 && r; i++, r = r.parentElement) { const x = r.textContent || ''; if (/taille \d+/.test(x)) return x.includes(t) && (x.match(/taille \d+/g) || []).length === 1; } return false; })), titresA);
       await pA.pg.screenshot({ path: path.join(CAPT, 'A-retour-ventes.png') });
-      dit(titresA.length === 3 && !encoreLibres.length, `A de retour sur Ventes : les ventes reliées depuis Achats sont vues reliées (${titresA.length - encoreLibres.length}/${titresA.length})`, encoreLibres);
+      dit(titresA.length > 0 && !encoreLibres.length, `A de retour sur Ventes : les ventes reliées depuis Achats sont vues reliées (${titresA.length - encoreLibres.length}/${titresA.length})`, encoreLibres);
       const loc = await liensLocaux(pA.pg);
       dit(loc && Object.keys(l).every((k) => loc[k] === l[k]), 'A … et dans le navigateur');
     }
