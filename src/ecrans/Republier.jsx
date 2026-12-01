@@ -1551,7 +1551,7 @@ async function relireMarque(blob, cle) {
   if (r && r.ok) return r.lu == null ? null : Number(r.lu);
   try {
     await souffle();
-    const bm = await createImageBitmap(blob); const w = bm.width, h = bm.height;
+    const bm = await globalThis.createImageBitmap(blob); const w = bm.width, h = bm.height;
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0); try { bm.close(); } catch (_) {}
     const x = lireMarqueCle(g.getImageData(0, 0, w, h).data, w, h, cle);
     return x && x.etat === 'lu' ? Number(x.id) : null;
