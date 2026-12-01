@@ -12,7 +12,7 @@ export default {
   "ebpub.liv.gereeSansColis": "Der Käufer zahlt den Versand an eBay, nach dem bei eBay eingestellten Paket.",
   "ebpub.liv.pasGeree": "Dieses Konto nutzt nicht den eBay-Versand.",
   "ebpub.liv.pourquoi": "Der Käufer zahlt den Versand an eBay; eBay gibt dir das vorausbezahlte Etikett; VRM druckt es dir. eBay berechnet den Versand nach Gewicht und Größe des Pakets: VRM legt keinen Betrag fest, setzt nie „kostenloser Versand“ und zahlt nie ein Etikett. Der bezahlte Versand erscheint danach im Verkauf, zur Information.",
-  "ebpub.bordereau.pourquoi": "Der Käufer zahlt den Versand an eBay; eBay gibt dir das vorausbezahlte Etikett; VRM druckt es dir. Kommt es per E-Mail, ist es unter „Etiketten drucken“. Sonst öffnet „eBay-Versandetikett“ die Versandseite dieser Bestellung bei eBay: dort drucken, ohne etwas zu zahlen.",
+  "ebpub.bordereau.pourquoi": "Der Käufer zahlt den Versand an eBay; eBay gibt dir das vorausbezahlte Etikett; VRM druckt es dir. Kommt es per E-Mail, ist es unter „Etiketten drucken“. Sonst öffnet „eBay-Versandetikett“ seine Seite bei eBay: PDF herunterladen, ohne etwas zu zahlen, dann „Etikett hinzufügen“: es geht mit den anderen raus, mit seiner Nr. gestempelt. „Zugestellt“ sagt eBay, nie eine Frist.",
 
   "ebay.err.doublon": "eBay sieht ein identisches Angebot schon online.",
   "ebay.err.doublon.geste": "Ein Artikel, ein Angebot: prüfe deine eBay-Angebote.",

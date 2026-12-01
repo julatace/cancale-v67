@@ -13,5 +13,4 @@ export default {
   "ebEnv.depot.refus.pasPdf": "No es un PDF.",
   "ebEnv.depot.refus.autreCommande": "Es la etiqueta de otro pedido.",
   "ebEnv.depot.refus.suiviAilleurs": "Este n.º de seguimiento ya está en otra venta.",
-  "ebEnv.pourquoi": "El comprador paga el envío a eBay; eBay te da la etiqueta prepagada; VRM nunca compra una. Si eBay la envía por e-mail, llega sola. Si no, «Etiqueta de eBay» abre su página: descarga el PDF y luego «Añadir la etiqueta». Sale con «Imprimir N etiquetas», sellada con su N.º. «Entregado» lo dice eBay, nunca un plazo.",
 };

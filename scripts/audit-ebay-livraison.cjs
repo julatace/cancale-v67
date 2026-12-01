@@ -130,6 +130,13 @@ async function sectionC() {
       if (ebayEnPanne) return new Response('{}', { status: 500 });
       return new Response(JSON.stringify({ fulfillments: [{ fulfillmentId: 'F1', shipmentTrackingNumber: '12345678', shippingCarrierCode: 'MONDIAL_RELAY', shippedDate: '2026-11-27T10:00:00.000Z' }] }), { status: 200 });
     }
+    // (1er déc., ebay-envoi) La relecture lit aussi la livraison (`GetOrders`, Trading, LECTURE) : la forme documentée,
+    // commandes pas encore livrées (aucun `ActualDeliveryTime`).
+    if (/api\.ebay\.com\/ws\/api\.dll/.test(u) && /GetOrders/.test(String((opts && opts.headers && opts.headers['X-EBAY-API-CALL-NAME']) || ''))) {
+      if (ebayEnPanne) return new Response('', { status: 500 });
+      const ids = [...String((opts && opts.body) || '').matchAll(/<OrderID>([^<]+)<\/OrderID>/g)].map((m) => m[1]);
+      return new Response(`<?xml version="1.0"?><GetOrdersResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><OrderArray>${ids.map((i) => `<Order><OrderID>${i}</OrderID><TransactionArray><Transaction><ShippingServiceSelected><ShippingPackageInfo></ShippingPackageInfo></ShippingServiceSelected></Transaction></TransactionArray></Order>`).join('')}</OrderArray></GetOrdersResponse>`, { status: 200 });
+    }
     return F.fauxFetch(url, opts);
   };
   global.fetch = fauxEbay;

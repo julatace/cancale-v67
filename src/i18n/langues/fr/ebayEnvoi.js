@@ -13,5 +13,4 @@ export default {
   "ebEnv.depot.refus.pasPdf": "Ce n’est pas un PDF.",
   "ebEnv.depot.refus.autreCommande": "C’est l’étiquette d’une autre commande.",
   "ebEnv.depot.refus.suiviAilleurs": "Ce n° de suivi est déjà sur une autre vente.",
-  "ebEnv.pourquoi": "L’acheteur paie le port à eBay ; eBay te donne l’étiquette prépayée ; VRM n’en achète jamais. Si eBay l’envoie par e-mail, elle arrive seule. Sinon, « Bordereau eBay » ouvre sa page : télécharge le PDF, puis « Ajouter l’étiquette ». Elle part avec « Imprimer N bordereaux », tamponnée de son N°. « Livrée » vient d’eBay, jamais d’un délai.",
 };
