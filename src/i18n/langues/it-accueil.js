@@ -115,6 +115,7 @@ export default {
   "accueil.pied.contact": "Contatti",
   "accueil.pied.informations": "Informazioni",
   "accueil.pied.statut": "Stato del servizio",
+  "accueil.pied.nouveautes": "Novità",
   "accueil.prereq.souris": "L’estensione si installa una volta sul tuo computer, in {navigateurs} — resta necessario per leggere Vinted. Il telefono segue tutto.",
   "accueil.prereq.tactile": "Crea qui il tuo account, poi installa l’estensione una volta sul computer: {navigateurs}.",
   "accueil.prix.parMois": "al mese",

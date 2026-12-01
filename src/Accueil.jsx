@@ -560,6 +560,7 @@ export default function Accueil({ onEntrer }) {
             <a href="/aide">{tr('accueil.nav.aide')}</a>
             <a href="/tarifs">{tr('accueil.nav.prix')}</a>
             <a href="/statut" data-statut="">{tr('accueil.pied.statut')}</a>
+            <a href="/nouveautes" data-lien-nouveautes="">{tr('accueil.pied.nouveautes')}</a>
             <a href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>
             {LEGAL.map(([l, h]) => <a key={h} href={h}>{tr(l)}</a>)}
             {/* CONTACT — une seule source (src/contact.js) ; vide ⇒ on le DIT (§2.3). */}
