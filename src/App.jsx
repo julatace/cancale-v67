@@ -1864,6 +1864,7 @@ import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentab
 import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
+import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
@@ -34373,20 +34374,12 @@ function AppCoeur() {
         if(actif && conv.ok){ ok=true; const ret=load(CONVERSATIONS_RETIREES,{}); for(const c of conv.items){ if(!c.unread) continue; unreadConvs.push({uid:String(a.vinted_user_id),id:c.id,updated_at:c.updated_at}); if(!conversationRetiree(ret,String(a.vinted_user_id),c) && messageRecent(c.updated_at)) unread++; } }
       }
       // Paires en stock = nb de numéros réellement étiquetés dans le garage (3D).
-      // Un numéro peut être posé sur une boîte seule (it.num), dans une case de
-      // grille (it.slots) ou dans une pile (it.nums).
-      let pairesStock=0;
-      try{
-        const plan=normalizePlan(load('vrm_room_plan',null));
-        const seen=new Set();
-        for(const rm of (plan.rooms||[])) for(const it of (rm.items||[])){
-          const add=v=>{ const t=String(v||'').trim(); if(t) seen.add(t.toLowerCase()); };
-          if(it.num) add(it.num);
-          if(Array.isArray(it.nums)) it.nums.forEach(add);
-          for(const cell in (it.slots||{})) (it.slots[cell]||[]).forEach(add);
-        }
-        pairesStock=seen.size;
-      }catch(_){/* plan illisible → 0 */}
+      // (1er déc., audit fiabilité des données) LA règle : src/pairesGarage.js — le plan du NUAGE
+      // (`vrm_room`, ~2 Ko, celui que montre l'écran Stock) d'abord, sinon la copie de l'appareil ;
+      // rien de lu ou plan illisible ⇒ null (« — »), jamais 0 (mesuré : 0 publié pour 76 N° rangés).
+      let pairesStock=null;
+      try{ const nuagePlan=await loadRoomPlan(); pairesStock=pairesAuGarage({ nuage:nuagePlan, local:load('vrm_room_plan',null), normaliser:normalizePlan }); }
+      catch(_){ pairesStock=null; }
       // (Ancien recalcul du CA du mois à partir des emails email_sale : SUPPRIMÉ.
       // Toutes les données viennent maintenant de la moisson Vinted/extension —
       // choix de Julien, août 2026. Le CA/ventes du mois est calculé plus haut
