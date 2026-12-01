@@ -23200,7 +23200,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // « l'outil doit être pratique, pas chiant ») les annonces sans numéro sont UN des trois manques de cette entrée
           // (src/designV2/aRegler.js `SUJETS_COMPLETER`) — la carte de la cloche la redisait juste au-dessus (§7, jamais deux fois).
           // Sans l'entrée (rien à compléter selon l'atelier), la carte reste : rien ne disparaît en silence (§4.11).
-          if (a.job === 'sans-numero' && compteursCpl && Number.isInteger(compteursCpl.questions) && compteursCpl.questions > 0) continue;
+          // (1er déc., a-trancher-stable) … et pas AVANT de le savoir : tant que ce nombre n'est pas décidé (`nCplBorne` undefined :
+          // compteurs absents ou posés sur une lecture partielle, 8 s au plus), la carte attend — mesuré : montrée puis retirée au
+          // chargement quand l'entrée arrivait. Décidé à 0 ou pas su (`null`) ⇒ la carte se montre (rien ne disparaît en silence).
+          if (a.job === 'sans-numero' && (nCplBorne === undefined || (Number.isInteger(nCplBorne) && nCplBorne > 0))) continue;
           // (15 nov., retrait-ailleurs) Déjà dans « À retirer ailleurs » (en tête, avec son geste) : pas redite ici.
           if (a.dv && a.retrait && alerteCouverte(fusionPlan(RA.plan, RA.gardes), a.retrait.plat, a.retrait.nums, cleNum)) continue;
           if (a.dv) jobs.push({id:'double-vente', n:a.n, icon:a.ic||'alert', color:a.dv==='num'?C.doublon:C.warn, urgent:true, title:a.text, tab:a.tab, prio:-1, avant:a.avant, lbcSuppr:Array.isArray(a.lbcSuppr)&&a.lbcSuppr.length?a.lbcSuppr:null, photos:a.photos});
@@ -23418,7 +23421,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (10 nov., cartes) Le même style que l'écran : les photos des premières choses (par
           // identité, publiées par leurs écrans) en pile, et les types — plus de phrase.
           const ph = photosATrancher(aTrJ);
-          jobs.push({ id: 'a-trancher', n: aTrJ.total, icon: 'help', color: C.text, court: t, detail: typesATrancher(aTrJ), title: t, prio: 1.9, photos: ph.length ? ph : null, action: 'Trancher' });
+          // (1er déc., §7) `etat` : le MÊME état réduit que l'en-tête, pour le corps ouvert de la carte (src/ATrancher.jsx) — avant,
+          // le corps recevait l'état complet : « Au moins 1 chose » au-dessus de « Annonces 2 » (dites par « Compléter »).
+          jobs.push({ id: 'a-trancher', n: aTrJ.total, icon: 'help', color: C.text, court: t, detail: typesATrancher(aTrJ), title: t, prio: 1.9, photos: ph.length ? ph : null, action: 'Trancher', etat: aTrJ });
         }
         // (11 nov., saisie rapide) VENDUE SANS PRIX D'ACHAT (vente PROUVÉE de moins de 3 jours,
         // src/prixAchatVente.js) : ambre, un geste — « Saisir » ouvre la petite feuille du prix.
@@ -24342,7 +24347,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <span className="vrm-day-task-action"><span className="vrm-day-task-action-mot">{trancherOuvert ? tr('creerVinted.fermer') : tr('journee.trancher')}</span></span>
                     </button>
                     </div>
-                    {trancherOuvert && aTrancher ? <div className="vrm-at-journee-corps" data-at-journee-corps=""><ATrancher etat={aTrancher} onAller={onAllerTrancher} onTrancher={onTrancherAT} Photo={PhotoVinted} vend={PROFIL_VENDEUR.vend || vendActuel()} resume={false}/></div> : null}
+                    {trancherOuvert && j.etat ? <div className="vrm-at-journee-corps" data-at-journee-corps=""><ATrancher etat={j.etat} onAller={onAllerTrancher} onTrancher={onTrancherAT} Photo={PhotoVinted} vend={PROFIL_VENDEUR.vend || vendActuel()} resume={false}/></div> : null}
                   </div>
                 );
               };
