@@ -77,6 +77,10 @@ export function requetesColisDus(maintenant = Date.now()) {
     // reculs (`prochainEssaiDepart`), et un transporteur sans lecture serveur n'est jamais interrogé.
     `app_data?id=like.depart_*&meta->>priseAt=is.null&or=(meta->>fini.is.null,meta->>fini.eq.false)&meta->>essaiRes=not.in.(cp-inconnu,expire)&meta->>essai=lt.${avant(RYTHME_DEPART_MS)}&meta->>essai=gte.${encodeURIComponent(iso(maintenant - FENETRE_DEPART_J * 86400000))}&select=owner`,
     `app_data?id=like.email_bord_*&meta->>suivi=not.is.null&meta->>suivi=neq.&meta->>receivedAt=gte.${encodeURIComponent(iso(maintenant - PREMIER_DEPART_MS))}&select=owner`,
+    // (30 nov., « ventes à imprimer juste ») Le n° n'est souvent QUE sur l'étiquette (`suiviPdf`), ou l'étiquette a été
+    // captée par l'extension sans e-mail : ces ventes font AUSSI visiter leur vendeur pour leur première lecture.
+    `app_data?id=like.email_bord_*&meta->>suiviPdf=not.is.null&meta->>suiviPdf=neq.&meta->>receivedAt=gte.${encodeURIComponent(iso(maintenant - PREMIER_DEPART_MS))}&select=owner`,
+    `app_data?id=like.harvest_*_label_*&meta->>tx=not.is.null&meta->>capturedAt=gte.${encodeURIComponent(iso(maintenant - PREMIER_DEPART_MS))}&select=owner`,
   ];
 }
 // Les vendeurs à visiter : l'union des réponses ; `null` si UNE requête n'a pas répondu.

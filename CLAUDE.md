@@ -489,6 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Ventes « 3 » au lieu de 2** : le serveur lit aussi le n° de l'ÉTIQUETTE et les étiquettes captées chez le transporteur ; déposé ⇒ sort partout ; imprimé = « à déposer » (`etapeEnvoiVente`) ; « à confirmer » seulement sans suivi lisible ; litige relié par n° de transaction. `2026-11-30-ventes-a-imprimer-juste.md`. Geste : aucun.
+- **30 nov. · Mode ordinateur allumé, ext. 5.470.0** (`serveur`) : un profil Chrome par compte, veille rapide 1 min 30–3 min, push avec texte et compte (un par événement) ; l'écriture « une à la fois » passe par la ligne `discretion_partagee` de la 5.468. `2026-11-28-ordinateur-serveur.md` §9–10. Geste : installer 5.469.0 dans chaque profil, « Allumer ».
 - **30 nov. · Barre latérale ordi refaite** : nom une fois, actif enfoncé + diode, outils nommés. `2026-11-30-coque-ordi-boutons.md`. Geste : aucun.
 - **30 nov. · Chargements + « Gestes automatiques » en interrupteur** : `2026-11-30-chargements-aujourdhui.md`. Geste : aucun.
 - **30 nov. · Annonces Vestiaire redessinées** : une carte par annonce (photo entière, plaque N°, état en étiquette, « motif pas dit », UN geste), grille à l'ordinateur, « Outils Vestiaire » (clé Photoroom). `2026-11-30-vestiaire-design.md`. Geste : aucun.

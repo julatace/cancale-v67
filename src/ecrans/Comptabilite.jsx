@@ -106,7 +106,7 @@ import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay } from '../../api/_lib/ebay-a-expedier.js';
 import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
-import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart } from '../../api/_lib/depart-colis.js';
+import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
 import { publierDepartsVinted } from '../departVente.js';
 import { quandRelu } from '../fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J } from '../fraicheur.js';
@@ -348,7 +348,7 @@ import { candidatsVenteSansAnnonce } from "../candidatsVente.js";
 import { fusionnerConversation } from "../conversations.js";
 import {etatCommandeEbay} from '../../api/_lib/ebay-etat-commande.js';
 // ⟦← App.jsx #54⟧
-import {ventesPartiesParPreuve, suiviDuBord} from '../../api/_lib/depart-vente.js';
+import {ventesPartiesParPreuve, suiviDuBord, etapeEnvoiVente, lectureAVerifier} from '../../api/_lib/depart-vente.js';
 import { partiParPreuve, vuPartir } from '../etiquettesDepart.js';
 // ⟦← App.jsx #55⟧
 import {colisLbcAPoster,lbcColisAPoster,totalColis,colisLbcVendeur} from '../../api/_lib/colis-sites.js';
@@ -371,7 +371,7 @@ import {appelerEbay} from "../ebayRequetes.js";
 import { retoursEnCours, retoursPourSite, remiseEnStock, retourAReceptionner, numsRemisEnStock, retoursPourStock, LIBELLE_ETAPE, ETAPES_RETOUR, numeroDuRetourVinted, etapeRetourVinted } from "../retoursStock.js";
 // ⟦← App.jsx #65⟧
 import VoirEmailColis from "../VoirEmailColis.jsx";
-import { litigesEnCours, litigeDeVente, requeteEmailsLitiges, texteLimite as texteLimiteLitige, LIBELLE_GENRE as LIBELLE_LITIGE } from "../litiges.js";
+import { litigesEnCours, litigeDeVente, requeteEmailsLitiges, texteLimite as texteLimiteLitige, LIBELLE_GENRE as LIBELLE_LITIGE, raisonSansDelai } from "../litiges.js";
 import { ordreDesGroupes, ordonnerLot } from "../lotTransporteurs.js";
 import { trouverParScan, candidatsRetrait } from "../scanColis.js";
 import { suiteAchatScan, numerosDeLAchat, numerosVendus } from '../scanAchatSuite.js';
@@ -10028,6 +10028,34 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [tracking]);
   const ambigusFrise = useMemo(() => suivisAmbigus(Object.entries(bordParTx).map(([tx, b]) => ({ cle: tx, suivi: b && (b.suivi || b.suiviPdf) })),
     Array.isArray(transp) ? new Set(transp.map((t) => normaliserSuivi(t && t.suivi)).filter(Boolean)) : null), [bordParTx, transp]);
+  // (30 nov.) Le transporteur a répondu pour le n° de SON bordereau sans prouver le départ (libellé inconnu, incident) :
+  // la ligne le dit, avec le texte LU (`lectureAVerifier`) — jamais un « à vérifier » muet. N° ambigu ⇒ rien.
+  const suiviIdentiteVente = (txn, b) => {
+    const et = pdfEtiquettesParTx() || {};
+    const k = normaliserSuivi(suiviDuBord(b) || (txn && et[txn] && et[txn].s) || '');
+    return k && !(ambigusFrise && ambigusFrise.has(k)) ? k : '';
+  };
+  const lectureTransporteurVente = (txn, b) => {
+    try {
+      const k = suiviIdentiteVente(txn, b);
+      if (!k || !(vcLoc0.departs instanceof Map)) return null;
+      return lectureAVerifier(vcLoc0.departs.get(k) || null);
+    } catch (_) { return null; }
+  };
+  // (30 nov., capture de Julien : « 3 ventes à confirmer · Vinted pas relu sur 2 comptes depuis 9 jours · ouvre Mes ventes »)
+  // Une vente dont le n° de SON bordereau se lit chez le transporteur (ligne `depart_` déjà là, ou transporteur lisible
+  // par le serveur : `carrierDepart`, la même règle que la sélection des lectures) n'a pas besoin de Vinted pour savoir
+  // si elle est partie : c'est le transporteur qui tranche (elle sort de la liste au dépôt). Elle n'entre plus dans
+  // « à confirmer » ; la note reste pour les ventes SANS suivi lisible, et le dit.
+  const suiviLisibleVente = (txn, b) => {
+    try {
+      const k = suiviIdentiteVente(txn, b);
+      if (!k) return false;
+      if (vcLoc0.departs instanceof Map && vcLoc0.departs.has(k)) return true;
+      const trV = transporteurVente(b, txn);
+      return !!carrierDepart((trV && trV.cle) || '', k, { vente: true });
+    } catch (_) { return false; }
+  };
   const friseProuveeDe = (o, litige) => {
     const tx = String(o.transaction_id);
     const bord = bordParTx[tx] || null, label = labelsCaptes[tx] || null;
@@ -19879,7 +19907,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // seulement quand l'une des données qu'elle lit change (la liste ci-dessous, vérifiée par
   // scripts/audit-calcul-par-version.cjs), et au plus toutes les 60 s (elle lit l'heure). Mesuré à la 1re visite d'Achats :
   // 13 à 18 calculs par écran, un à chaque rendu. `reglesNumeros()` : les règles de numérotation (lues hors de l'état).
-  const cartesColis = useCalculParVersion(() => cartesColisCalc(), () => [accounts, bordLinks, bordsHidden, bordsShipped, bordsVenteEmailParTx, buyByNum, buysBase, colisDans, colisEb, colisEmailSources, colisRelais, ecranCalcul, emailBords, evsTransp, hiddenSales, imgMortes, indexSuivisAchats, labelsCaptes, labelsPrets, lbcVentes, nArticlesTx, numeros, numerosByPhoto, numerosByPhotoDir, onlineAnnonceIds, panelBordsDone, partisVinted, pickupUnion, retoursSuivis, saleOv, sales, shipDone, shippedSuivis, soldByTxn, tracking, trackingRetrait, transpMap, txnItem, txnLink, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, reglesNumeros()], 'cartesColis', ecranCalcul);
+  const cartesColis = useCalculParVersion(() => cartesColisCalc(), () => [accounts, ambigusFrise, bordLinks, bordsHidden, bordsShipped, bordsVenteEmailParTx, buyByNum, buysBase, colisDans, colisEb, colisEmailSources, colisRelais, ecranCalcul, emailBords, evsTransp, hiddenSales, imgMortes, indexSuivisAchats, labelsCaptes, labelsPrets, lbcVentes, nArticlesTx, numeros, numerosByPhoto, numerosByPhotoDir, onlineAnnonceIds, panelBordsDone, partisVinted, pickupUnion, retoursSuivis, saleOv, sales, shipDone, shippedSuivis, soldByTxn, tracking, trackingRetrait, transpMap, txnItem, txnLink, vcBrut, vcEtat, vcLoc0, venteMailItem, ventesEmailParTx, reglesNumeros()], 'cartesColis', ecranCalcul);
   // (28 nov.) La fraîcheur de la liste des ventes du compte d'une vente « à envoyer » : null (fraîche, ou compte pas su —
   // rien à dire) · { compte, heures } (plus de 24 h, ou `heures: null` jamais lue sur cet appareil).
   const fraicheurVentesColis = (o) => {
@@ -19906,7 +19934,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (`_harvestSeen[{uid}_orders_sold]`, ou la lecture de la vente vue par e-mail) a plus de 24 h (`ENLIGNE_FRAIS_MS`,
       // la règle « en ligne ») ou n'a jamais été lue, et aucune preuve de départ n'a été trouvée : la carte le DIT
       // (« À confirmer · Vinted pas relu sur X depuis N h ») avec le geste. Rien n'est retiré, rien n'est deviné.
-      const fr0 = groupe === 'fait' ? null : fraicheurVentesColis(o);
+      const fr0 = groupe === 'fait' || suiviLisibleVente(e.txn, b) ? null : fraicheurVentesColis(o);
       const etatF = fr0 ? `${tr('envois.aConfirmer', { compte: fr0.compte, heures: fr0.heures == null ? '—' : fr0.heures })} · ${tr('envois.aConfirmerGeste', { compte: fr0.compte })}` : '';
       L.push({ cle: 'v:' + (e.txn || e.key), groupe, site: 'vinted', nom: nomAvecTaille(o ? o.title : (b && (b.modele || b.article)) || 'Bordereau', o), photo: o ? orderPhoto(o) : bordPhoto(b),
         num, etat: etatF ? `${etatF} · ${etat}` : etat, aConfirmer: !!fr0, ambre: groupe !== 'fait' && e.dl != null && e.dl <= 1, ouvrir: groupe !== 'fait', tx: e.txn || '', transp: transporteurVente(b, e.txn) });
@@ -21418,9 +21446,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // règle : l'acheteur LU de la commande, l'état du bordereau d'un colis (les MÊMES sources que la rangée : `hasPdf`,
   // `labelsCaptes`, `bordsPrinted`) et l'écart NOMMÉ sous le grand chiffre (« 15 sans bordereau · 3 imprimés, à déposer »).
   const pseudoAcheteur = (o) => (o && (o.user_login || (o.buyer && o.buyer.login) || (o.opposite_user && o.opposite_user.login))) || '';
+  // (30 nov., « ventes à imprimer juste ») L'étape d'une ligne « à envoyer » : la règle unique `etapeEnvoiVente`
+  // (api/_lib/depart-vente.js) — imprimé ⇒ « à déposer » (jamais « à imprimer »), PDF là ⇒ « à imprimer », sinon
+  // « sans bordereau ». Une ligne de cette liste n'est jamais partie (`expeditions` l'a déjà écartée).
   const etatBordereauColis = (e) => { if (!e || e.__autre) return null; const b = e.b; const capte = e.txn ? labelsCaptes[e.txn] : null;
     const imprime = !!((e.txn && bordsPrinted[e.txn]) || (b && isBordPrinted(b)));
-    return imprime ? 'imprime' : (!!(b && b.hasPdf) || !!capte) ? 'pret' : 'attente'; };
+    const et = etapeEnvoiVente({ aExpedier: true, raison: null, imprime, pret: !!(b && b.hasPdf) || !!capte });
+    return et === 'a-deposer' ? 'imprime' : et === 'a-imprimer' ? 'pret' : 'attente'; };
   const ecartEnvoyer = () => { let sans = 0, imprimes = 0; try { for (const e of colisAEnvoyerListe()) { const st = etatBordereauColis(e); if (st === 'attente') sans++; else if (st === 'imprime') imprimes++; } } catch (_) { return { sans: 0, imprimes: 0 }; } return { sans, imprimes }; };
   // ── (19 nov., « VRM natif », docs/design/NATIF.md §4) LE FOND DE VENTES : chaque colis en UNE rangée-objet (src/ventes/
   // modeleVentes.js), remplie avec les règles de l'écran d'avant — la MÊME liste (`colisAEnvoyerRanges` : la règle du nombre
@@ -21614,8 +21646,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         prix, transporteur: trV && trV.nom, transporteurCle: trV && trV.cle, t: [o && o.date, b && b.date, b && b.receivedAt], pdf, imprime, depose: !!posted,
         ligneLot: lotPar.get(String(e.txn || e.key)) || null, lotEnLecture, coches,
         echeance: ec, limiteEstimee: estimee, presse: avantDemainColis(e), place: ouE, attente: attenteColis(e),
-        notes: [(() => { const f = posted ? null : fraicheurVentesColis(o); return f ? { cle: 'a-confirmer', compte: f.compte, heures: f.heures, texte: `${tr('envois.aConfirmer', { compte: f.compte, heures: f.heures == null ? '—' : f.heures })} · ${tr('envois.aConfirmerGeste', { compte: f.compte })}` } : null; })(),
+        notes: [(() => { const f = posted || suiviLisibleVente(e.txn, b) ? null : fraicheurVentesColis(o); return f ? { cle: 'a-confirmer', compte: f.compte, heures: f.heures, texte: `${tr('envois.aConfirmer', { compte: f.compte, heures: f.heures == null ? '—' : f.heures })} · ${tr('envois.aConfirmerGeste', { compte: f.compte })}` } : null; })(),
           lit ? { cle: 'litige', texte: tr('sc.litigeNum', { txn: lit.txn, mail: lit.mail }) }   /* (22 nov., style-clarte) le N° retenu d'abord, le geste à la fin */ : null,
+          (() => { const lv = posted ? null : lectureTransporteurVente(e.txn, b); return lv ? { cle: 'transporteur-a-verifier', texte: tr('envois.transpAVerifier', { nom: lv.nom, texte: lv.texte }) } : null; })(),
           sansNumC ? { cle: 'sans-num', texte: sansNumC } : (e.venteEmail && !num ? { cle: 'sans-num', texte: MENTION_SANS_NUM } : null)].filter(Boolean),
         fiche: attrsFicheLigne({ contexte: 'colis', site: 'vinted', cle: 'c' + (e.txn || e.key), nums: num ? [num] : [], tx: e.txn || '', photo: typeof photo === 'string' ? photo : '', titre: typeof titre === 'string' ? titre : '', sous: '' }),
         detail: o ? { vendu: prix, pourToi: prix, sansFrais: !!prix, etapes: pv && Array.isArray(pv.etapes) ? etapesFicheVente(pv.etapes) : null,
@@ -22922,14 +22955,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (16 nov., intégration vague A) CLAUDE.md §5 Colis : vente + 7 j n'est qu'une ESTIMATION (un plancher), jamais
             // « en retard » ni « dépassée » sur cette carte : elle dit le geste (vérifier la vraie limite sur Vinted). Une
             // limite LUE dans l'e-mail du bordereau garde ses mots (`texteLimiteEnvoi` : « 2 j de retard »).
-            const quandJ = verif ? tr('journee.limiteAVerifier') : quand;
+            // (30 nov., capture de Julien : « 1 colis · À vérifier sur Vinted » — « ne me demande pas de vérifier sur Vinted, lis le
+            // suivi ») Le transporteur a RÉPONDU pour le n° de SON bordereau sans dépôt : c'est lui qui le dit, plus Vinted.
+            const luSansDepot = verif ? (() => { try { const k = suiviIdentiteVente(String(o.transaction_id || ''), bordsParTxn[String(o.transaction_id)] || null); const d = k && vcLoc0.departs instanceof Map ? vcLoc0.departs.get(k) : null; return d && d.essaiRes === 'ok' && !d.priseAt ? d : null; } catch (_) { return null; } })() : null;
+            const quandJ = luSansDepot ? tr('journee.pasDepose', { nom: nomTransporteur(luSansDepot.carrier) }) : verif ? tr('journee.limiteAVerifier') : quand;
             const titreL = presses.length===1 ? `1 colis${verif?' :':''} ${quandJ}` : `${presses.length} colis pressés — le plus urgent${verif?' :':''} ${quandJ}`;
             const subL = `${num}${o.title||''}${qui?` · ${qui}`:''}${p.limite==='estimee'?' · date estimée (vente + 7 j)':''}`;
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
             const courtL = presses.length===1 ? '1 colis' : `${presses.length} colis pressés`;
-            const quandC = verif ? tr('journee.limiteAVerifierCourt') : limiteCourte(quand);
+            const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : verif ? tr('journee.limiteAVerifierCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC.charAt(0).toUpperCase() + quandC.slice(1), plein: `${titreL} — ${subL}`,
               tab:'cat_bord', prio:p.depasse?0.15:0.6, limiteHeure:p.heure||'',
@@ -23056,8 +23092,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               photos: l.commande ? [orderPhoto(l.commande)] : null,
               // (15 nov.) Le titre de la paire (par identité : la commande) ; « transaction suspendue » dit ce qui se passe
               //    (Vinted vérifie, aucun délai pour lui) au lieu de « délai non lu » ; le compte est nommé comme un compte.
-              court: `${LIBELLE_LITIGE[l.genre] || 'Litige'}${l.num ? ` · N°${l.num}` : ''}${l.commande && l.titre ? ` · ${l.titre}` : ''}`,
-              detail: [lim ? `avant le ${lim}` : l.genre === 'suspendue' ? tr('litige.suspendue.detail') : 'délai non lu', compte ? tr('litige.compte', { c: compte }) : ''].filter(Boolean).join(' · '),
+              // (30 nov.) Un e-mail que rien ne relie à une commande garde l'article qu'IL écrit (un libellé entre guillemets, jamais une
+              //    identité) : plus de « Litige · délai non lu » sans rien pour le reconnaître.
+              court: `${LIBELLE_LITIGE[l.genre] || 'Litige'}${l.num ? ` · N°${l.num}` : ''}${l.commande && l.titre ? ` · ${l.titre}` : !l.commande && l.titre ? ` · « ${l.titre} »` : ''}`,
+              detail: [lim ? `avant le ${lim}` : l.genre === 'suspendue' ? tr('litige.suspendue.detail') : raisonSansDelai(l) === 'vinted-aucun' ? tr('litige.sansDelaiVinted') : tr('ventes.delaiNonLu'), compte ? tr('litige.compte', { c: compte }) : ''].filter(Boolean).join(' · '),
               plein: [l.titre, l.qui, l.raison ? `« ${l.raison} »` : ''].filter(Boolean).join(' · '),
               tab: l.sens === 'achat' ? 'achats' : 'cat_ventes', prio: l.presse ? 0.1 : 0.6 });
           }
@@ -25584,7 +25622,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   {o._fromEmail ? <p className="vrm-recap-issue">{tr('ventes.reconstitueeDepuisEmail')}</p> : null}
                   {pre.litige && !pre.litige.ancien ? (() => { const l = pre.litige; const lim = texteLimiteLitige(l); return (
                     <div className="vrm-recap-litige" data-recap-litige={l.genre} data-litige-limite={l.limite || ''} data-litige-cle={l.cle}>
-                      <p className="vrm-recap-issue"><strong>{LIBELLE_LITIGE[l.genre] || tr('ventes.litige')}</strong>{' · '}{lim ? tr('ventes.avant2', { lim: String(lim) }) : tr('ventes.delaiNonLu')}</p>
+                      <p className="vrm-recap-issue"><strong>{LIBELLE_LITIGE[l.genre] || tr('ventes.litige')}</strong>{' · '}{lim ? tr('ventes.avant2', { lim: String(lim) }) : raisonSansDelai(l) === 'vinted-aucun' ? tr('litige.sansDelaiVinted') : raisonSansDelai(l) === 'suspendue' ? tr('litige.suspendue.detail') : tr('ventes.delaiNonLu')}</p>
                       <Bouton variante="secondaire" className="vrm-b-petit" href={l.geste.url} target="_blank" rel="noreferrer" data-litige-geste={l.geste.url}>{l.geste.libelle} ↗</Bouton>
                     </div>); })() : null}
                   {/* (10 nov., lot BE) LA FRISE PROUVÉE : sept étapes, chacune seulement si SA preuve est lue
@@ -31109,7 +31147,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           <span className="vrm-colis-titre" title={titre} style={{flex:1,minWidth:0,fontSize:15,fontWeight:600,lineHeight:1.35,color:C.text,letterSpacing:'-.01em',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden',overflowWrap:'anywhere'}}>{motsInsecables(titre)}</span>
                         </div>
                         {/* (28 nov., « expédié sans l'extension ») Sa liste des ventes a plus de 24 h : « à envoyer » n'est pas sûr. */}
-                        {(() => { const f = posted ? null : fraicheurVentesColis(o); return f ? <div className="vrm-colis-a-confirmer" data-colis-a-confirmer={f.heures == null ? 'jamais' : String(f.heures)} role="note" style={{fontSize:12,fontWeight:600,color:C.text,marginTop:6}}>{tr('envois.aConfirmer', { compte: f.compte, heures: f.heures == null ? '—' : f.heures })} · {tr('envois.aConfirmerGeste', { compte: f.compte })}</div> : null; })()}
+                        {(() => { const f = posted || suiviLisibleVente(e.txn, b) ? null : fraicheurVentesColis(o); return f ? <div className="vrm-colis-a-confirmer" data-colis-a-confirmer={f.heures == null ? 'jamais' : String(f.heures)} role="note" style={{fontSize:12,fontWeight:600,color:C.text,marginTop:6}}>{tr('envois.aConfirmer', { compte: f.compte, heures: f.heures == null ? '—' : f.heures })} · {tr('envois.aConfirmerGeste', { compte: f.compte })}</div> : null; })()}
                         <div className="vv-l3" style={{fontSize:12,color:C.muted,marginTop:6,display:'flex',alignItems:'center',gap:4,flexWrap:'wrap'}}>
                           {/* La taille LUE sur la vente (`size_title`), jamais tirée du titre ; puis l'ÉCHÉANCE de la même limite
                               (`e.lim`, lue ou estimée), ambre seulement « avant demain » (`avantDemainColis`) ; une estimée dépassée
