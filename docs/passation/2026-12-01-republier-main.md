@@ -147,6 +147,7 @@ versionnée).
   « Passer » se touchaient ⇒ un écart de 6 px.
 - **Vu au banc (fixture) et noté** : deux annonces au MÊME fichier photo reçoivent le même N° par la règle des jumelles
   (`jumellesParPhoto`, existante) ; une vraie republication a de NOUVEAUX fichiers — la fixture le fait désormais.
+- §6.1 : le banc copié dans l'arbre de base, construit : **11 rouges** (P1 compte ×2, P2 ×2, P3, P4, P5 ×4, P6) — sur le code d'avant, l'étape Supprimer n'avait que « Ouvrir l'annonce ».
 - 1512 : « Republier à la main » s'ouvre par la case de la ligne puis l'action (le « ⋯ » de la ligne ne la propose pas).
 
 ## ÉTAT À LA REPRISE
