@@ -49,8 +49,12 @@ const PORT=Number(process.env.BANC_PORT)||4474;
 // ventes (`harvest_{uid}_orders_sold`, prix en objet `{amount}`) et la
 // transaction finalisée (`harvest_{uid}_txn_{tx}`, statut 450 +
 // `status_updated_at` = la date du VERSEMENT, qui date le CA déclaré).
+// (30 nov., bancs-minuit-morceau) Le calendrier du jeu est celui de PARIS, comme l'app (§5 chiffres) : la CI est en UTC, et le
+// 1er du mois entre 00:00 et 01:00/02:00 de Paris le jeu se croyait au mois d'avant. Fixé avant toute date (le navigateur aussi).
+process.env.TZ='Europe/Paris';
 const maintenant=new Date();
-const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); return d>maintenant?new Date(maintenant.getTime()-3600e3):d; };
+// (30 nov., bancs-minuit-morceau) « Il y a 1 h » le 1er avant 01:00 tombait le mois d'AVANT : jamais avant minuit du 1er.
+const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); return d>maintenant?new Date(Math.max(new Date(maintenant.getFullYear(),maintenant.getMonth(),1,0,0,0).getTime(),maintenant.getTime()-3600e3)):d; };
 const moisPasse=(j)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-1,j,12);
 const iso=(d)=>d.toISOString();
 const accounts=[
@@ -107,7 +111,7 @@ const eur=(s)=>{ if(s==null) return null; const n=Number(String(s).replace(/\s|�
 
 (async()=>{
   const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--no-sandbox','--no-proxy-server']});
-  const pg=await b.newPage({viewport:{width:1512,height:950}});
+  const pg=await b.newPage({viewport:{width:1512,height:950},timezoneId:'Europe/Paris'});
   const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('vrm_acces_direct','1');}catch(_){}});
   await pg.route('**/rest/v1/**',route=>{const u=metaVersData(route.request().url());

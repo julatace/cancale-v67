@@ -25,11 +25,16 @@ const { ouvrirCarte } = require('./_compta.cjs');
 
 const DIST=path.join(__dirname,'..','..','dist');
 const PORT=Number(process.env.BANC_PORT)||7974;
+// (30 nov., bancs-minuit-morceau) Le calendrier du jeu est celui de PARIS, comme l'app (§5 chiffres) : la CI est en UTC, et le
+// 1er du mois entre 00:00 et 01:00/02:00 de Paris le jeu se croyait au mois d'avant. Fixé avant toute date (le navigateur aussi).
+process.env.TZ='Europe/Paris';
 const maintenant=new Date();
 const AN=maintenant.getFullYear();
 const iso=(d)=>d.toISOString();
 // Une date de CETTE année, jamais dans le futur : le mois m (0-11) borné au mois courant.
-const cetteAnnee=(m,j)=>{ const mm=Math.min(m,maintenant.getMonth()); const d=new Date(AN,mm,Math.min(j,28),12); return d>maintenant?new Date(maintenant.getTime()-3600e3):d; };
+// ⚠️ (1er déc., bancs-mois) Le 1er janvier avant 1 h, « maintenant − 1 h » était l'année d'AVANT : une date du futur se pose
+// entre minuit du 1er janvier (Paris) et maintenant, dans l'ordre de j (le versement reste après la vente).
+const cetteAnnee=(m,j)=>{ const mm=Math.min(m,maintenant.getMonth()); const d=new Date(AN,mm,Math.min(j,28),12); if(d<=maintenant) return d; const deb=new Date(AN,0,1).getTime(); return new Date(deb+(maintenant-deb)*Math.min(j,28)/30); };
 const accounts=[
   { id:1, vinted_user_id:'111', login:'atelier_sneak', domain:'www.vinted.fr', updated_at:iso(maintenant), created_at:iso(new Date(AN,0,2)), owner:null },
   { id:2, vinted_user_id:'222', login:'paris_kicks', domain:'www.vinted.fr', updated_at:iso(maintenant), created_at:iso(new Date(AN,0,2)), owner:null },
@@ -96,7 +101,7 @@ srv.listen(PORT);
 
 let ko=0, ok=0; const dit=(c,m,d)=>{ if(c) ok++; else ko++; console.log((c?'  ✅ ':'  ❌ ')+m+(d!==undefined&&!c?' — '+d:'')); };
 async function page(b, T, opts={}){
-  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, acceptDownloads:true, colorScheme:T.sombre?'dark':'light'});
+  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, acceptDownloads:true, timezoneId:'Europe/Paris', colorScheme:T.sombre?'dark':'light'});
   const pg=await ctx.newPage();
   const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   const lourdes=[];
