@@ -78,7 +78,7 @@ const lire = (pg) => pg.evaluate(() => {
       if (W > 600) dit(m.e1 && m.e1.tr === 'mondialrelay', 'E-1 : le transporteur LU chez eBay (Mondial Relay, son logo)', m.e1);
       dit(m.deb <= 1, 'aucun débordement horizontal', m.deb);
       // Le détail d'E-2 : le lien d'étiquette, le port pour info.
-      await pg.locator('[data-vn-rang="e:principal:E-2"], [data-tt-ligne="e:principal:E-2"] [data-tt-col="article"]').first().click({ timeout: 8000 }).catch(() => {});
+      await pg.locator('[data-vn-rang="e:principal:E-2"], [data-tt-ligne="e:principal:E-2"] [data-tt-col="article"]').first().click({ timeout: 8000, position: { x: 140, y: 20 } }).catch(() => {});   // (1er déc.) sur le titre : le centre de la cellule tombait sur « + prix »
       await pg.waitForTimeout(1500);
       const d = await pg.evaluate(() => { const a = document.querySelector('[data-vn-geste="lien"]'); const c = document.querySelector('[data-vn-geste="commande-ebay"]');
         return { lien: a ? (a.getAttribute('href') || (a.querySelector('a') || { getAttribute: () => '' }).getAttribute('href')) : null, cmd: !!c, texte: document.body.innerText.replace(/\s+/g, ' ') }; });
@@ -86,7 +86,7 @@ const lire = (pg) => pg.evaluate(() => {
       dit(d.lien && /ebay\.fr\/ship\/single\/E-2$/.test(d.lien), 'détail : « Étiquette sur eBay » mène à la page d\'expédition de CETTE commande (/ship/single/E-2)', d.lien);
       dit(d.cmd, 'détail : « Ouvrir la commande sur eBay » à côté (repli)');
       dit(/Port payé par l’acheteur/.test(d.texte) && /6,50/.test(d.texte) && /ni recette ni charge/.test(d.texte), 'détail : le port payé par l\'acheteur (6,50 €) dit pour info, ni recette ni charge');
-      await pg.keyboard.press('Escape').catch(() => {}); await pg.goBack().catch(() => {}); await pg.waitForTimeout(800);
+      await pg.keyboard.press('Escape').catch(() => {}); if (W < 600) await pg.goBack().catch(() => {});   // (1er déc.) à 1512 le volet n'ajoute aucune page : revenir menait à about:blank await pg.waitForTimeout(800);
       if (!(await pg.locator('[data-vn="ventes"] .n-segmente button, .n-vt-segment .n-segmente button').count())) { await pg.goto(`http://localhost:${PORT}/?tab=ventes`); await pg.waitForTimeout(4000); }
       await segment(pg, 1);
       const r = await lire(pg);
