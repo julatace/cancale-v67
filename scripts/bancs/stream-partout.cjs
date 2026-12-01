@@ -30,7 +30,12 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARG = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const ECRANS = liste('ECRANS', 'journee,annonces,ventes,achats,compta,messages,emails,garage,retraits,settings,vintedaccounts,adistance,connexions,extension,litiges,invoices,masques');
+// Les écrans : TOUS ceux qu'un lien `?tab=` ouvre (ONGLETS_LIENS d'App.jsx, relus dans le code) à 390 clair et 1512 sombre ;
+// les principaux aux deux autres combinaisons. `ECRANS=a,b` force une liste.
+const PRINCIPAUX = 'journee,annonces,ventes,achats,compta,dashboard,messages,emails,garage,retraits,settings,vintedaccounts,adistance,connexions,extension,menu,litiges,invoices,masques'.split(',');
+const TOUS = (() => { try { const src = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8'); const m = src.match(/const ONGLETS_LIENS=\[([^\]]*)\]/); return [...new Set([...PRINCIPAUX, ...[...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1])])]; } catch (_) { return PRINCIPAUX; } })();
+const ECRANS_FORCES = process.env.ECRANS ? liste('ECRANS', '') : null;
+const ecransPour = (W, t) => ECRANS_FORCES || ((W < 600 && t === 'clair') || (W >= 600 && t === 'sombre') ? TOUS : PRINCIPAUX);
 let ko = 0, n = 0;
 const dit = (bon, quoi, detail) => { n++; if (!bon) ko++; console.log(`${bon ? '✅' : '❌'} ${quoi}${!bon && detail !== undefined ? ' — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 700) : ''}`); };
 
@@ -40,6 +45,8 @@ function base() {
   const q = fabriquer({ comptes: 3, qr: true });
   const relais = q.rows.filter((r) => /^email_track_chronopost_/.test(r.id)).map((r, i) => ({ ...r, data: { ...r.data, code: String(731000 + i) } }));
   b.rows.push(...relais);
+  // Son entreprise : un nom et un SIRET (inventés) — le nom de l'en-tête, des factures, du reçu.
+  b.main[0].data.vrm_pro_facture = { nom: 'Atelier Exemple', siret: '123 456 789 00012', at: '2026-11-01T10:00:00.000Z' };
   const comptes = b.accounts.map((a) => a.login);
   return { b, jetons: { comptes, codes: relais.map((r) => r.data.code) } };
 }
@@ -56,7 +63,8 @@ function mesurer({ comptes, codes }) {
     email: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/,
     compte: new RegExp('(?<![\\p{L}\\p{N}_])(?:' + comptes.map(echap).join('|') + ')(?![\\p{L}\\p{N}_])', 'u'),
     acheteur: /(?<![\p{L}\p{N}_])acheteur\d+(?![\p{L}\p{N}_])/u,
-    nom: /Camille|Exemple(?![\p{L}])/u,
+    nom: /Camille|Atelier Exemple/u,
+    siret: /123[\s\u00a0]?456[\s\u00a0]?789(?:[\s\u00a0]?00012)?/,
     code: new RegExp('(?<!\\d)(?:' + codes.map(echap).join('|') + ')(?!\\d)'),
     adresse: /\b\d{1,4},?\s+(?:rue|avenue|boulevard|place|all[ée]e|chemin|impasse|route|quai)\b|\b\d{5}\s+[A-ZÉ][a-zé]+/,
   };
@@ -73,6 +81,8 @@ function mesurer({ comptes, codes }) {
     if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(el.tagName) || libre(el) || !vis(el)) continue;
     juger(t.nodeValue, 'texte', el);
   }
+  // Le texte RENDU, ligne par ligne : un montant coupé en deux nœuds (« 1 234 » puis « € ») se lit d'un bloc.
+  for (const ligne of String(document.body.innerText || '').split('\n')) if (R.montant.test(ligne) && !out.some((x) => x.type === 'montant')) out.push({ type: 'montant', ou: 'ligne', extrait: ligne.match(R.montant)[0], el: 'innerText', ctx: ligne.slice(0, 60) });
   for (const a of ['title', 'aria-label', 'alt', 'placeholder']) for (const el of document.querySelectorAll(`[${a}]`)) {
     if (libre(el) || !vis(el)) continue; juger(el.getAttribute(a) || '', a, el);
   }
@@ -80,7 +90,8 @@ function mesurer({ comptes, codes }) {
     if (libre(c) || !vis(c) || c.type === 'password' || c.hasAttribute('data-stream-flou')) continue;
     const v = String(c.value || ''); if (v) juger(v, 'champ', c);
   }
-  for (const im of document.querySelectorAll('[data-stream-image] img, img[alt^="QR"], [data-stream-image] canvas')) {
+  // Les images qui PEUVENT dire un nom, une adresse, un code : QR, bordereaux (img, canvas, iframe d'un PDF), et toute toile.
+  for (const im of document.querySelectorAll('[data-stream-image], [data-stream-image] img, img[alt^="QR"], canvas, iframe')) {
     if (libre(im) || !vis(im)) continue;
     let flou = false; for (let e = im; e && e !== document.body; e = e.parentElement) if (/blur/.test(getComputedStyle(e).filter)) { flou = true; break; }
     if (!flou) out.push({ type: 'image', ou: 'image', extrait: im.getAttribute('alt') || im.tagName, el: im.tagName.toLowerCase(), ctx: '' });
@@ -110,7 +121,7 @@ function mesurer({ comptes, codes }) {
       const { b, jetons } = base();
       const o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/?tab=journee' });
       await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_stream', '1'); } catch (_) {} });
-      for (const ecran of ECRANS) {
+      for (const ecran of ecransPour(W, t)) {
         try {
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
           await P.pret(o.pg); await attendreContenu(o.pg); await o.pg.waitForTimeout(1500);
