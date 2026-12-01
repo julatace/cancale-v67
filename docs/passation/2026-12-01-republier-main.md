@@ -36,7 +36,7 @@ identité automatique de la nouvelle annonce.
    (`vrm_cle_marque`) et un identifiant opaque par republication (`marqueId`, 20 bits au hasard, jamais le N°), tiré dans un
    espace COMMUN aux dossiers « En attente » et aux republications (jamais deux fois le même). Pas de clé ⇒ aucune photo.
    **Ce n'est pas une modification « anti-doublon »** : la marque est NOTRE identité de l'article (comme un SKU), invisible
-   (PSNR ≥ 46 dB, SSIM ≥ 0,995 au réglage par défaut), elle ne cache rien à Vinted et ne change rien d'autre.
+   (PSNR ≥ 46 dB, SSIM ≥ 0,995 au réglage par défaut ; de très près, un grain léger se devine sur un aplat blanc pur — capture `docs/design/avant-apres/republier-main-marque-{avant,apres}.jpg`), elle ne cache rien à Vinted et ne change rien d'autre.
 4. **L'ORDRE (§3)** : à l'étape « Supprimer », tant que les photos ne sont pas ENREGISTRÉES chez lui (`photosAt`) ou qu'il n'a
    pas confirmé « J'ai déjà mes photos » (`photosOuiAt`, confirmation), le seul geste est « Enregistrer les photos d'abord ».
    La garde est relue AVANT tout dépôt (`peutSupprimer`), puis SA confirmation « sans retour », puis la commande.
@@ -131,6 +131,23 @@ produite par VRM, `src/republieTelephone.js`) continue de reprendre le N° quand
   `audit-actions-app` 33, `audit-identite`, `audit-fonctions-api`, `audit-style-vintex` verts ; `npm run build` vert.
 - Banc de la marque (ci-dessus) et `--mutation` (somme de contrôle ignorée ⇒ fausses lectures : le banc sait rougir).
 - Banc de rendu `scripts/bancs/republier-main-parcours.cjs` : voir « Bancs ».
+- §6.1, l'audit copié dans l'arbre de base (`git archive` de `claude/marque-cle-extension`) : **8 rouges / 47** (C0, C5, C6,
+  C7, C7b, C7c, C7d, C7e).
+
+## Bancs
+
+`node scripts/bancs/republier-main-parcours.cjs` (vraie app construite, AUCUNE extension, photos 600 × 750 inventées servies
+par la route du serveur `/api/compte?mode=photo` — c'est ainsi que la page lit les photos Vinted sans extension) :
+**64 contrôles verts, 0 rouge** à 390 tactile et 1512, clair et sombre. Captures regardées une à une ; celles du parcours à
+390 (clair) sont rangées dans `docs/design/avant-apres/republier-main-390-clair-{1..10}-*.png` (+ 1512 clair et 390 sombre
+de l'étape « photos prêtes ») ; la vidéo de la préparation à 390 est produite par le banc (`SHOTS/video/*.webm`, pas
+versionnée).
+- **Vu sur les captures et corrigé** : le geste plein de l'étape Supprimer débordait (« Supprimer à la prochaine ouve… »,
+  « Enregistrer les photos d'abo… ») ⇒ « Supprimer plus tard » / « Enregistrer les photos » (5 langues) ; « Retour » et
+  « Passer » se touchaient ⇒ un écart de 6 px.
+- **Vu au banc (fixture) et noté** : deux annonces au MÊME fichier photo reçoivent le même N° par la règle des jumelles
+  (`jumellesParPhoto`, existante) ; une vraie republication a de NOUVEAUX fichiers — la fixture le fait désormais.
+- 1512 : « Republier à la main » s'ouvre par la case de la ligne puis l'action (le « ⋯ » de la ligne ne la propose pas).
 
 ## ÉTAT À LA REPRISE
 
