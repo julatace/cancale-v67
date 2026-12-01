@@ -2869,3 +2869,9 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Coque : marque, notifications, e-mails** : « VRM. » dessiné (plus de carré), nom une fois en pied, centre de notifications = panneau de droite (`SheetShell cote="droite"`), e-mails : natures en pastilles + aperçu d'une ligne (deux volets seulement e-mail ouvert, sa règle du 19 nov.) ; banc `coque-logo-nom`. `2026-12-01-coque-logo-nom.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Agir seulement si connecté** : bouton éteint + « Extension pas connectée sur ce compte » (`PasConnectee`) ; Messages : puces plateformes (eBay) et comptes. `2026-12-01-agir-connecte-partout.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Achats : chaque achat dit son transporteur, argent à revenir, points relais** : BRT/SEUR, « pas encore dit » + raison ; retour → remboursement ; stats par point (identité). `2026-12-01-achats-suivi-complet.md`. Geste : aucun.

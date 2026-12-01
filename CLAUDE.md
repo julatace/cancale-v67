@@ -489,8 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Achats : chaque achat dit son transporteur, argent à revenir, points relais** : BRT/SEUR, « pas encore dit » + raison ; retour → remboursement ; stats par point (identité). `2026-12-01-achats-suivi-complet.md`. Geste : aucun.
-- **1er déc. · Agir seulement si connecté** : bouton éteint + « Extension pas connectée sur ce compte » (`PasConnectee`) ; Messages : puces plateformes (eBay) et comptes. `2026-12-01-agir-connecte-partout.md`. Geste : aucun.
+- **1er déc. · Communauté : groupes pro (`claude/communaute-pro`, migration 051 PAS appliquée)** : créer en 4 étapes, rôles coach, membres paginés (2 000), podium, courbes, marques/modèles (≥ 3 vendeurs). `2026-12-01-communaute-pro.md`. Geste : appliquer la 051.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
