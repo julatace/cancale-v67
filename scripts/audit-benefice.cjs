@@ -232,7 +232,9 @@ essaie('net final complet', () => {
   const cotisJ = Math.round(cents(80) * 13.5 / 100) / 100;
   dit(J.n === 1 && J.brut === 50 && J.charges === 0 && J.chargesAuMois === true && J.cotis === cotisJ && Math.abs(J.netFinal - (cents(80) - cents(30) - cents(2) - cents(cotisJ)) / 100) < 0.005,
     '(21 nov.) aujourd’hui : la vente du jour seule (pas celle d’hier), frais et URSSAF de CETTE vente, aucune dépense du mois (dit `chargesAuMois`)', `${J.n} · ${J.brut} · ${J.charges} · ${J.netFinal}`);
-  const J0 = F.beneficePeriode({ jours: {}, compta, ligneUrssaf: ligne, taux: 13.5, periode: 'jour', maintenant: now.getTime() });
+  // ⚠️ (1er déc., bancs-mois) La dépense du mois est datée du 1er : LE 1er, c'est une dépense d'AUJOURD'HUI, que la règle
+  // déduit (« net du jour », 21 nov.) — l'audit était rouge chaque 1er du mois. Une dépense d'hier (`comptaJ`), jamais aujourd'hui.
+  const J0 = F.beneficePeriode({ jours: {}, compta: comptaJ, ligneUrssaf: ligne, taux: 13.5, periode: 'jour', maintenant: now.getTime() });
   dit(J0.netFinal === null && J0.raison === 'rien', '(21 nov.) aucune vente aujourd’hui ⇒ « — » (jamais −les dépenses du mois)', `${J0.netFinal} · ${J0.raison}`);
 });
 

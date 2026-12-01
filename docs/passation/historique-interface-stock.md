@@ -3701,3 +3701,16 @@ R rouges ; tri par âge ⇒ L rouge). Ajouté à la CI (part 2 ; `ci-controles -
 entrée, plan, lecture seule à 390 et 1512, clair et sombre — « Baisser à 61 € » prend toute la largeur au téléphone (le prix
 coupé à trois colonnes), et un bouton éteint se voit enfin en clair (la règle de `finitions.css` le redessinait comme allumé :
 corrigé ici seulement, à regarder pour toute l'app).
+
+### 1er déc. · K2 « 1 arrêt hors de la feuille » sur « À trancher » : la cause (feuille, focus)
+Rouge par intermittence en CI (`accessibilite-clavier`, « À trancher » clair, #1545 et #1551 job 142295975912). Pas
+un « hasard » : sous charge, le morceau de Ma journée arrive tard ; la feuille « Tout va bien ? » s'ouvre avec la carte
+« À trancher » (`vrm-at-journee`), Tab la focalise, puis les données arrivent et la carte SORT de la feuille. L'élément
+focalisé retiré, le navigateur pose le focus sur `<body>`, derrière le voile, sans aucun Tab. Le piège de `SheetShell`
+n'agissait qu'au Tab suivant. Reproduit en local (sonde : morceau `Comptabilite-*.js` servi 5–6,5 s plus tard, CPU ×6) :
+3 rouges sur 12 sur origin/main, 0 sur 36 après. Correction (`src/composants/SheetShell.jsx`) : un `MutationObserver` sur
+la feuille rend le focus à la feuille (`tabIndex=-1`) quand il est perdu ; tout (focus d'entrée, piège, observateur) est
+armé en `useLayoutEffect` (plus d'instant où la feuille est là et le piège pas armé). Banc : un arrêt sur `<body>` avec
+une feuille ouverte compte HORS de la feuille (il était sauté) ; K4 joue le cas sans course (bouton du banc retiré sous le
+focus). Preuves : K4 rouge sur origin/main et sous mutation « observateur sans `focus` » ; K2/K3 rouges (37 arrêts) sous
+mutation « piège Tab retiré ».
