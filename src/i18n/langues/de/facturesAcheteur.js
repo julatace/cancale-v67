@@ -217,5 +217,7 @@ export default {
   "fe.phrase": "Deine Verkäufe, bereit für die E-Rechnung.",
   "fe.pourquoi": "VRM erstellt pro Verkauf eine E-Rechnung und die Monatsübersicht deiner Verkäufe an Privatpersonen. Sende sie über Super PDP (dein Konto) oder lade sie selbst hoch. Pflicht ab September 2027 für Kleinunternehmen: prüfe es auf impots.gouv.fr.",
   "fe.connecter": "Super PDP verbinden",
-  "fe.pasConnecte": "Super PDP ist nicht verbunden."
+  "fe.pasConnecte": "Super PDP ist nicht verbunden.",
+  "fb.modifier": "Artikel bearbeiten",
+  "fb.voirMail": "E-Mail ansehen"
 };

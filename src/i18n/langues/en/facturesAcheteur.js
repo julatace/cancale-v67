@@ -217,5 +217,7 @@ export default {
   "fe.phrase": "Your sales, ready for e-invoicing.",
   "fe.pourquoi": "VRM prepares one e-invoice per sale and the monthly summary of your sales to individuals. Send them through Super PDP (your account) or upload them yourself. Required from September 2027 for micro-businesses: check on impots.gouv.fr.",
   "fe.connecter": "Connect Super PDP",
-  "fe.pasConnecte": "Super PDP is not connected."
+  "fe.pasConnecte": "Super PDP is not connected.",
+  "fb.modifier": "Edit the item",
+  "fb.voirMail": "See the email"
 };

@@ -217,5 +217,7 @@ export default {
   "fe.phrase": "Tus ventas, listas para la factura electrónica.",
   "fe.pourquoi": "VRM prepara una factura electrónica por venta y el resumen mensual de tus ventas a particulares. Envíalas por Super PDP (tu cuenta) o súbelas tú. Obligatorio desde septiembre de 2027 para las microempresas: compruébalo en impots.gouv.fr.",
   "fe.connecter": "Conectar Super PDP",
-  "fe.pasConnecte": "Super PDP no está conectado."
+  "fe.pasConnecte": "Super PDP no está conectado.",
+  "fb.modifier": "Editar el artículo",
+  "fb.voirMail": "Ver el correo"
 };

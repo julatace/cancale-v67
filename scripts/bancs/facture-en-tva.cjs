@@ -200,11 +200,16 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
       console.log(`\n— ${nom}`);
       const tel = vp.width < 600; const nf = nom.replace(/\s+/g, '-');
       CFG = CFG_COMPLETE; requetesApi = []; emises = {}; PUBLIE = null;
-      const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
+      // (1er déc., lot factures-belles) La feuille s'ouvre depuis Argent → Factures → « À envoyer » (là où il envoie ;
+      // l'ancien chemin par la rangée de l'ancien écran Ventes n'est plus rendu depuis l'écran natif).
+      const { ctx, pg, errs } = await ouvrir(b, vp, sombre, { tab: 'invoices' });
+      const ligneAEnvoyer = (tx) => pg.locator(`[data-fa-ligne="${tx}"] [data-fa-ligne-geste]`).first();
       await essaie('1. acheteur en Italie', async () => {
-        await ligneFacture(pg, '7010').waitFor({ timeout: 8000 });
-        await ligneFacture(pg, '7010').scrollIntoViewIfNeeded();
-        await ligneFacture(pg, '7010').locator('[data-fp-vente="a-faire"]').click();
+        await ligneAEnvoyer('7010').waitFor({ timeout: 30000 });
+        await pg.waitForTimeout(800);
+        if (SHOTS) { await pg.locator('[data-fp-a-envoyer]').first().scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fb-a-envoyer-${nf}.png`) }); }
+        await ligneAEnvoyer('7010').scrollIntoViewIfNeeded();
+        await ligneAEnvoyer('7010').click();
         const f = pg.locator('[data-fp-feuille-vente="7010"]');
         await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
         // (1er déc., lot factures-belles) Plus de case « Facture en anglais » : la langue suit la DESTINATION (Italie ⇒
@@ -239,8 +244,8 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         await pg.waitForTimeout(400);
       });
       await essaie('2. acheteur en France', async () => {
-        await ligneFacture(pg, '7001').scrollIntoViewIfNeeded();
-        await ligneFacture(pg, '7001').locator('[data-fp-vente="a-faire"]').click();
+        await ligneAEnvoyer('7001').scrollIntoViewIfNeeded();
+        await ligneAEnvoyer('7001').click();
         const f = pg.locator('[data-fp-feuille-vente="7001"]');
         await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
         dit(await f.locator('[data-fp-langue-puce]').getAttribute('data-fp-langue-puce') === 'fr' && await f.locator('[data-fp-apercu]').getAttribute('data-fp-langue') === 'fr', '2. acheteur en France : la puce dit « Français », facture en français');
@@ -266,7 +271,8 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         PUBLIE = pub; CFG = cfg;
         const o = await ouvrir(b, vp, sombre, { tab: 'invoices' });
         await essaie(`3. seuil ${k}`, async () => {
-          await o.pg.getByRole('button', { name: 'Ma facture' }).first().waitFor({ timeout: 20000 });
+          // (1er déc.) L'écran Factures est monté quand son registre l'est (le bouton « Ma facture » a changé de forme).
+          await o.pg.locator('.vrm-fp-registre').first().waitFor({ timeout: 30000 });
           await o.pg.waitForTimeout(1500);
           const s = o.pg.locator('[data-seuil-tva]');
           if (k === 'passu') {
