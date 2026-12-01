@@ -448,3 +448,5 @@
   .av-offre h3{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
   .av-recommande{margin-left:0}
 }
+.av-avant-attente{min-height:900px}
+@media (max-width:759px){.av-avant-attente{min-height:1300px}}

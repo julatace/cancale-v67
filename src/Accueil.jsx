@@ -49,6 +49,7 @@ import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigat
 // (14 nov., idée d'accueil 146 ; 1er déc. : la section vidéo) Un morceau à part, sous la ligne de flottaison :
 // il ne pèse rien dans le fichier d'entrée ; la vidéo elle-même n'est demandée qu'au toucher.
 const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
+const AccueilAvant = lazySur(() => import('./accueil/AccueilAvant.jsx'));
 import './design/studio-polices.css';        // Inter, la police de l'app (swap : jamais bloquante)
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 const SERVIS = navigateursServis();
@@ -341,31 +342,8 @@ export default function Accueil({ onEntrer }) {
           </ul>
         </section>
 
-        {/* (1er déc.) Avant / Avec VRM : à gauche le bazar (dessiné, aucun vrai document), à droite Aujourd'hui (mode exemple). */}
-        <section className="av-avant" data-section="avant">
-          <div className="av-in">
-            <div className="av-tete av-tete-centre" data-reveil="">
-              <h2 className="av-h2">{tr('accueil.avant.titre')}</h2>
-            </div>
-            <div className="av-avant-grille">
-              <figure className="av-avant-cote av-avant-chaos" data-reveil="">
-                <figcaption className="av-avant-etiquette">{tr('accueil.avant.avant')}</figcaption>
-                <span className="av-chaos" aria-hidden="true">
-                  <span className="av-chaos-tableur"><b>{tr('accueil.avant.tableur')}</b><i>{tr('accueil.avant.formule')}</i><i>???</i><i>16,50</i><i>—</i><i>12</i><i>?</i></span>
-                  <span className="av-chaos-note av-chaos-note-1">{tr('accueil.avant.note1')}</span>
-                  <span className="av-chaos-note av-chaos-note-2">{tr('accueil.avant.note2')}</span>
-                  <span className="av-chaos-capture av-chaos-capture-1">{tr('accueil.avant.capture')} 14.32</span>
-                  <span className="av-chaos-capture av-chaos-capture-2">{tr('accueil.avant.capture')} 14.33</span>
-                  <span className="av-chaos-erreur">{tr('accueil.avant.erreur')}</span>
-                </span>
-              </figure>
-              <figure className="av-avant-cote av-avant-avec" data-reveil="">
-                <figcaption className="av-avant-etiquette">{tr('accueil.avant.avec')}</figcaption>
-                <span className="av-tel av-tel-avant"><Capture nom="journee" alt={tr('accueil.capture.iphone')} /></span>
-              </figure>
-            </div>
-          </div>
-        </section>
+        {/* (1er déc.) Avant / Avec VRM : un morceau à part (sous la ligne de flottaison, hors du fichier d'entrée). */}
+        <React.Suspense fallback={<section className="av-avant av-avant-attente" data-section="avant" />}><AccueilAvant Capture={Capture} /></React.Suspense>
 
         <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>
 
@@ -517,7 +495,8 @@ export default function Accueil({ onEntrer }) {
                   scripts/audit-plans-solo-pro.cjs et le banc accueil. */}
               {[['solo', PRIX_MOIS, true], ['pro', PRIX_PRO_MOIS, PRO_OUVERT]].map(([cle, prix, ouvert]) => (
                 <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix}>
-                  <h3>{OFFRES[cle].nom}{cle === 'solo' && <span className="av-recommande" data-recommande="">{tr('accueil.offres.recommande')}</span>}</h3>
+                  {cle === 'solo' && <span className="av-recommande" data-recommande="">{tr('accueil.offres.recommande')}</span>}
+                  <h3>{OFFRES[cle].nom}</h3>
                   <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}{ouvert ? '' : tr('accueil.offres.bientot')}</span></div>
                   {/* La phrase : en français CELLE du serveur (OFFRES) ; ailleurs sa traduction
                       (audit-traduction D9 : la clé française = la phrase du serveur). */}
