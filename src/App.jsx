@@ -32677,6 +32677,8 @@ function AppCoeur() {
       { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
       if(t==='settings'&&section==='supprimer'){ DEMANDE_REGLAGE_SOUS.id='fermer'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
+      // (1er déc.) Le panneau de l'extension (PR #1573) : `?tab=settings&section=ia` ⇒ « Écrire avec l'IA » (src/FavorisIaReglage.jsx).
+      if(t==='settings'&&section==='ia'){ DEMANDE_REGLAGE_SOUS.id='favoris-ia'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       if(t==='settings'&&section==='toutvabien'){ DEMANDE_REGLAGE_SOUS.id='toutvabien'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       if(t==='settings'&&section==='sante'){ DEMANDE_REGLAGE_SOUS.id='sante'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       if(t==='settings'&&(section==='santecomptes'||section==='discretion')){ DEMANDE_REGLAGE_SOUS.id=section;   // (12 nov., 5.370) « Discrétion » aussi

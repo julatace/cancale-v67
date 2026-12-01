@@ -125,7 +125,7 @@ const srv = http.createServer((q, r) => {
 
 let compte = null;
 const CAPT = process.env.BANC_CAPTURES || '';
-async function ouvrir(nav, { largeur, sombre }) {
+async function ouvrir(nav, { largeur, sombre, lien = '/?tab=settings&reglage=favoris-ia' }) {
   const mobile = largeur < 600;
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 2, serviceWorkers: 'block' });
   const pg = await ctx.newPage();
@@ -158,7 +158,7 @@ async function ouvrir(nav, { largeur, sombre }) {
     }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
-  await pg.goto(`http://localhost:${PORT}/?tab=settings&reglage=favoris-ia`, { waitUntil: 'domcontentloaded' });
+  await pg.goto(`http://localhost:${PORT}${lien}`, { waitUntil: 'domcontentloaded' });
   await pg.waitForFunction(() => { const e = [...document.querySelectorAll('[data-favia]')].find((x) => x.getClientRects().length); return e && e.getAttribute('data-favia') !== 'lecture'; }, null, { timeout: 25000 }).catch(() => {});
   await pg.waitForTimeout(600);
   return { ctx, pg, errs };
@@ -189,6 +189,15 @@ const capture = async (pg, nom) => {
   await new Promise((res, rej) => { srv.once('error', rej); srv.listen(PORT, res); }).catch((e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ')'); process.exit(1); });
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   try {
+    // Le lien du panneau de l'extension (PR #1573) : `?tab=settings&section=ia` ouvre CET écran, au doigt et à la souris.
+    for (const largeur of [390, 1512]) {
+      await essaie(`lien section=ia ${largeur}`, async () => {
+        reset();
+        const o = await ouvrir(nav, { largeur, sombre: null, lien: '/?tab=settings&section=ia' });
+        dit(!o.errs.length && await etat(o.pg) === 'aucune', `${largeur} px : ?tab=settings&section=ia ouvre « Écrire avec l’IA »`, (await etat(o.pg)) + ' ' + (o.errs[0] || ''));
+        await o.ctx.close();
+      });
+    }
     for (const [largeur, sombre] of [[390, null], [1512, null], [390, false]]) {
       const nom = `${largeur}${sombre === null ? '' : sombre ? '-sombre' : '-clair'}`;
       console.log(`\n── ${nom} px`);
