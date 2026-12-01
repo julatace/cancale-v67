@@ -22,7 +22,9 @@
 function fabriquerFaussePage({ ctx, j, tab, fetchPage }) {
   const envoyerPage = fetchPage || ((p, o) => ctx.fetch(p, o));
   const st = ctx.__vrmPageEtat = ctx.__vrmPageEtat || { champs: {} };
-  const emule = async (etape, d0) => {
+  // 5.476 : combien d'étapes de page tournent EN MÊME TEMPS (`j.pageMaxEnVol`) — une seule chose à la fois sur la page.
+  const emule = async (etape, d0) => { j.pageEnVol = (j.pageEnVol || 0) + 1; j.pageMaxEnVol = Math.max(j.pageMaxEnVol || 0, j.pageEnVol); try { await new Promise((ok) => setTimeout(ok, 1)); return await emule0(etape, d0); } finally { j.pageEnVol--; } };
+  const emule0 = async (etape, d0) => {
     const d = d0 || {}, opt = Object.assign({ messagerie: ctx.__vrmMessagerieDefaut || '' }, ctx.__vrmPage || {});
     const chemin = (() => { try { return new URL(tab.url).pathname; } catch (_) { return '/'; } })();
     (j.etapesPage = j.etapesPage || []).push({ etape, quoi: d.quoi, chemin, ...(d.taper === true ? { taper: true } : {}) });
@@ -83,7 +85,7 @@ function fabriquerFaussePage({ ctx, j, tab, fetchPage }) {
         const nouvelle = !!(d.route && chemin.includes(d.route));
         const rep = nouvelle ? await envoi('POST', `https://api.vinted.fr/messaging/main/conversations/${d.route}/replies`, { content: String(d.texte), is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null }) : await envoi('POST', `/api/v2/conversations/${d.conv}/replies`, { reply: { body: String(d.texte), photo_temp_uuids: null, is_personal_data_sharing_check_skipped: false } });
         if (nouvelle && rep.ok && rep.json && typeof rep.json === 'object' && rep.json.code == null) rep.json = Object.assign({}, rep.json, { code: 0, nouvelle: true, conversation: { id: Number(d.conv) } });   // comme `repMessageNormale` de la vraie étape
-        const vu = rep.ok && opt.vu !== false;
+        const vu = rep.ok && opt.vu !== false && opt.messageVu !== false;   // 5.476 : `messageVu:false` — le message seul pas affiché
         if (vu) (st.affiches = st.affiches || []).push(String(d.texte));
         return { ok: true, rep, vu }; }
       // 5.476 (`favorispage`) : LIRE la conversation montrée — la page relit d'elle-même la conversation (et sa transaction quand le

@@ -19134,11 +19134,11 @@ async function naviguerTravail(tabId, url, re) {
 }
 // Les réponses de Vinted aux requêtes de la PAGE passent par les MÊMES constats que celles de
 // `requeteVinted` : sécurité du compte, pause 403/429, prudence, arrêt net au captcha.
-async function constaterFormulaire(acc, rep) {
+async function constaterFormulaire(acc, rep, famille = 'formulaire') {
   if (!rep || typeof rep !== 'object') return;
   const r = { status: Number(rep.status) || 0, ok: !!rep.ok, json: rep.json == null ? null : rep.json, text: String(rep.texte || ''), viaPage: true };
   try { await secuObserver('vinted', acc && acc.vinted_user_id, { status: r.status, json: r.json, texte: r.text, entetes: rep.dd ? { 'x-datadome': '1' } : {} }); } catch (_) {}
-  if (freinVinted(r.status)) await poserPauseVinted(r.status, 'formulaire', secuRetryAfterMs(rep.ra || null, Date.now()), rep.chemin ? formeRequete(rep.methode || 'PAGE', rep.chemin) : null);   // 5.475 : la demande de la PAGE refusée, nommée   // 5.414 : le Retry-After que la page a reçu
+  if (freinVinted(r.status)) await poserPauseVinted(r.status, famille, secuRetryAfterMs(rep.ra || null, Date.now()), rep.chemin ? formeRequete(rep.methode || 'PAGE', rep.chemin) : null);   // 5.475 : la demande de la PAGE refusée, nommée   // 5.414 : le Retry-After que la page a reçu
   if (refusDeVinted(r)) await poserPrudence(acc, r.status, 'formulaire');
   if (rep.captcha || estCaptchaVinted(r)) await poserCaptcha(acc, r.status);
 }
@@ -19158,11 +19158,13 @@ async function etapeFormulaireBrute(acc, tabId, etape, d) {
   if (!o || typeof o !== 'object') o = { ok: false, code: 'perdu', parti: true };
   try { await poserOngletTravail({ ...(((await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]) || {}), tabId, etape, maj: Date.now() }); } catch (_) {}
   if (o.code === 'captcha') { noterDiag('formulaire_captcha'); await poserCaptcha(acc, 0); }
-  if (o.rep) await constaterFormulaire(acc, o.rep);
+  // 5.476 (`favorispage`) : un refus que la page a reçu pendant un FAVORI (geste ou lecture) est dit comme tel (« favoripage »).
+  const familleRefus = (d && d.favori === true) || /^(favori|lire)/.test(String(etape || '')) ? 'favoripage' : 'formulaire';
+  if (o.rep) await constaterFormulaire(acc, o.rep, familleRefus);
   // 5.414 : la TRACE (forme seulement, jamais une valeur) de ce que la PAGE a envoyé et de ce que Vinted lui a répondu —
   //    brouillon, suppression, mise en ligne : la cause d'un refus se prouve au premier vrai essai, comme avant.
   if (o.rep && ['brouillon', 'supprimer', 'publier'].includes(etape)) { try { let b = null; try { b = typeof o.rep.corps === 'string' ? JSON.parse(o.rep.corps) : null; } catch (_) { b = null; } await tracerRepub(acc, 'POST', String(o.rep.chemin || ''), b, { status: o.rep.status, json: o.rep.json }); } catch (_) {} }
-  if (o.code === 'refus' && o.status) await constaterFormulaire(acc, { status: o.status, ok: false, json: o.json, texte: o.texte });
+  if (o.code === 'refus' && o.status) await constaterFormulaire(acc, { status: o.status, ok: false, json: o.json, texte: o.texte }, familleRefus);
   if (o.code === 'selecteur') noterDiag('formulaire_selecteur_' + String(o.manque || '').replace(/[^a-z-]/g, '').slice(0, 30));
   return o;
 }
@@ -24197,7 +24199,13 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   }
   // Both identities must be in the actual thread immediately before reply.
   const article=String(c?.transaction?.item_id||c?.transaction?.item?.id||c?.item?.id||c?.item_id||'');
-  if(String(c?.id)!==convId||String(c?.opposite_user?.id)!==body.recipientId||article!==body.itemId||c?.allow_reply===false)return rep('refuse',lu.status,'identite_non_confirmee');
+  // 5.476 (sa décision du 27 nov., « autre article dans la conversation » refusé à tort chez arthuror2) : la conversation que la
+  //    PAGE a ouverte en touchant CE favori est celle de CETTE personne (identité vérifiée) ; Vinted peut la rouvrir sur un AUTRE
+  //    article de lui. Le message part ; JAMAIS une offre ni un prix pris sur la transaction de l'autre article (seule celle de la
+  //    demande que la page a faite pour CET article, prouvée par sa relecture, porte l'offre ; sinon rien ne part).
+  const autreArticle=!!article&&article!==body.itemId&&String(c?.opposite_user?.id)===body.recipientId;
+  if(String(c?.id)!==convId||String(c?.opposite_user?.id)!==body.recipientId||(article!==body.itemId&&!autreArticle)||c?.allow_reply===false)return rep('refuse',lu.status,'identite_non_confirmee');
+  if(autreArticle){noterDiag('favori_page_fil_autre_article');c=Object.assign({},c,{transaction:undefined});}
   etape('historique');
   if(!Array.isArray(c.messages))return rep('refuse',lu.status,'historique_non_verifie');
   // (5.309, mode auto — garde-fou n° 1) Un message AUTOMATIQUE n'écrit RIEN dans une
@@ -24218,7 +24226,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   const systemes=['offer_request_message','offer_request','offer','transaction','transaction_status','status_message','system','system_message','action','event'];
   if(!repriseMoitie&&c.messages.some(m=>!m||!systemes.includes(m.entity_type))||Number(c.pagination?.total_pages)>1||Number(lu.json?.pagination?.total_pages)>1||lu.json?.has_more===true||c.has_more===true||c.has_more_messages===true||Number(c.message_count)>0||Number(c.total_messages)>c.messages.length)return rep('refuse',lu.status,'historique_non_verifie');
   // La transaction (elle porte le prix de l'annonce pour l'offre) : celle du fil, celle que la PAGE a reçue — jamais relue par VRM.
-  const tx=String(c?.transaction?.id||cc?.transaction?.id||creation.tx||'');
+  let tx=autreArticle?String(creation.tx||''):String(c?.transaction?.id||cc?.transaction?.id||creation.tx||'');
   let prixAnnonce=null,devise='EUR';
   const prFil=prixDeTransaction(c&&c.transaction&&typeof c.transaction==='object'?c.transaction:null);
   if(prFil){prixAnnonce=prFil.montant;devise=prFil.devise;}
@@ -24228,8 +24236,11 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   const prendreTx=(t0)=>{
     const tr=t0&&(t0.transaction||t0);if(!tr||typeof tr!=='object')return null;
     const artTx=String(tr?.item_id||tr?.item?.id||tr?.offer?.item_id||'');
-    if(artTx&&artTx!==body.itemId)return rep('refuse',lu.status,'identite_non_confirmee');
+    // Une transaction d'un AUTRE article (la conversation rouverte par Vinted) : jamais lue pour celui-ci ; si c'était celle que
+    //    VRM allait prendre pour l'offre, elle est ÉCARTÉE (aucune offre sur elle, jamais).
+    if(artTx&&artTx!==body.itemId){noterDiag('favori_page_tx_autre_article');if(tx&&String(tr.id)===tx)tx='';return null;}
     if(tx&&tr.id!=null&&String(tr.id)!==tx)return null;
+    if(autreArticle&&(!tx||String(tr.id)!==tx))return null;   // la transaction de l'AUTRE article : jamais lue pour celui-ci
     {const ind=annonceIndisponible(tr&&tr.item&&typeof tr.item==='object'?tr.item:null,null,null);if(ind){noterDiag('favori_annonce_tx_'+ind);return rep('ignore',lu.status,'annonce_indisponible');}}
     if(!(Number(prixAnnonce)>0)){const pr=prixDeTransaction(tr);if(pr){prixAnnonce=pr.montant;devise=pr.devise;noterDiag('favori_prix_tx_page');}}
     return null;
@@ -24274,7 +24285,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     if(versionB&&!offre){
       const r=await sequenceFavoriBleam({uid,acc,body,offre:repriseMoitie?null:offre,convId,convRoute,c,tx,prixAnnonce,devise,version:versionB,cb:cbF,etape,partie,compterEcrit:()=>{ecrits++;},tRes,premier,offreOuverte:!repriseMoitie&&!!(creation&&creation.offreOuverte)});
       if(r.variante!=null)variante=r.variante;
-      if(r.resultat==='envoye')await noterChoixFavori(uid,body,convId,versionB,r.offreFaite===true);
+      if(r.resultat==='envoye'){await noterChoixFavori(uid,body,convId,versionB,r.offreFaite===true);etape('confirmation');}
       return rep(r.resultat,r.status||0,r.raison,r.cause||'');
     }
   }
