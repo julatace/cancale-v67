@@ -156,7 +156,8 @@ const serveur = net.createServer((s) => {
   s.on('error', () => {});
 });
 const decoder = (brut) => {
-  const [tete] = brut.split('\r\n\r\n');
+  const [teteBrute] = brut.split('\r\n\r\n');
+  const tete = String(teteBrute || '').replace(/\r\n[ \t]+/g, ' ');   // (1er déc.) un sujet long est replié sur plusieurs lignes (RFC 5322) : on le déplie
   const m = /Content-Type: text\/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n([\s\S]*?)\r\n--/.exec(brut);
   const sujet = /^Subject: (.*)$/m.exec(tete);
   const dec = (h) => String(h || '').replace(/=\?UTF-8\?B\?([^?]+)\?=\s*/g, (_, b) => Buffer.from(b, 'base64').toString('utf8'));
@@ -224,9 +225,12 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     const mA = decoder(aA[0] ? aA[0].brut : ''), mB = decoder(aB[0] ? aB[0].brut : '');
     const d3 = dateCourte(dansJours(3));
     dit(aA.length === 1 && /14,99\s€/.test(mA.texte) && !/16,99/.test(mA.texte) && /VRM Solo/.test(mA.texte), 'R1 Solo : le montant LU dans l’aperçu Stripe (14,99 € remise comprise), jamais le prix catalogue, le plan nommé', mA.texte.slice(0, 300));
-    dit(new RegExp(`renouvelé le ${d3}`).test(mA.sujet), 'R2 la date LUE chez Stripe (fin de période sur l’article), au format JJ/MM', mA.sujet);
-    dit(/Résilier/.test(mA.texte) && /vue=abonnement/.test(mA.texte), 'R3 « Gérer · Résilier » : le chemin et le lien vers Mon abonnement');
-    dit(aB.length === 1 && /essai se termine le/.test(mB.sujet) && /19,99\s€/.test(mB.texte) && /VRM Pro/.test(mB.texte), 'R4 fin d’essai : « ton essai se termine le … », le montant et le plan Pro', mB.sujet + ' · ' + mB.texte.slice(0, 200));
+    // (1er déc., lot mails-cycle) La date en toutes lettres (le gabarit du cycle) ; le bouton ouvre le PORTAIL Stripe de
+    // CE client par un lien signé (`stripe-lien`, action « portail ») — plus le chemin dans l'app.
+    const dLong = dansJours(3).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' });
+    dit(new RegExp(`renouvelé le ${dLong}`).test(mA.sujet) && d3, 'R2 la date LUE chez Stripe (fin de période sur l’article), en toutes lettres', mA.sujet);
+    dit(/résilier/i.test(mA.texte) && /Gérer mon abonnement : https:\/\/vrm\.center\/api\/compte\?mode=stripe-lien&j=a{8}-a{4}-[0-9a-f-]+\.portail\./.test(mA.texte), 'R3 « Gérer mon abonnement » : UN bouton vers le portail Stripe de CE client (lien signé), « résilier » dit');
+    dit(aB.length === 1 && /essai VRM se termine le/.test(mB.sujet) && /19,99\s€/.test(mB.texte) && /VRM Pro/.test(mB.texte), 'R4 fin d’essai : « ton essai se termine le … », le montant et le plan Pro', mB.sujet + ' · ' + mB.texte.slice(0, 200));
     const nA = notifsDe(A);
     dit(nA.length === 1 && /renouvelé le/.test(JSON.stringify(nA[0])) && /14,99/.test(JSON.stringify(nA[0])), 'R5 la notification aussi, rangée dans le centre de CE vendeur', JSON.stringify(nA).slice(0, 300));
     dit(res.corps && res.corps.rappelsPrelevement && res.corps.rappelsPrelevement.rappels === 2, 'R6 le cron compte deux rappels (A et B)', JSON.stringify(res.corps && res.corps.rappelsPrelevement));
@@ -285,7 +289,10 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     const fin = (n) => dansJours(n).toISOString();
     const t0 = maintenant;
     dit(RE.etapeDuJour({ fin: fin(1), maintenant: t0, envois: { j1: { issue: 'envoye' }, j3: { issue: 'envoye' } } }) === null, 'E1 essai qui sera prélevé : plus de « se termine demain » (le rappel 3 jours avant l’a dit, avec le montant)');
-    dit(RE.etapeDuJour({ fin: fin(1), maintenant: t0, annule: true, envois: { j1: { issue: 'envoye' }, j3: { issue: 'envoye' } } }) === 'j6', 'E2 essai résilié : la veille, « ton accès se ferme demain » reste');
+    // (1er déc., lot mails-cycle) La veille d'un essai résilié : api/_lib/cycle-mails.js (`essai-j1-resilie`), plus relances-essai.
+    const CY = await import('file://' + path.join(R, 'api', '_lib', 'cycle-mails.js'));
+    dit(RE.etapeDuJour({ fin: fin(1), maintenant: t0, annule: true, envois: { j1: { issue: 'envoye' }, j3: { issue: 'envoye' } } }) === null
+      && (CY.etapeEssai({ subId: 'sub_x', fin: Date.parse(fin(1)), annule: true, maintenant: t0 }) || {}).type === 'essai-j1-resilie', 'E2 essai résilié : la veille, « ton accès se ferme demain » reste (envoyé par le cycle d’abonnement)');
     dit(RE.etapeDuJour({ fin: fin(3), maintenant: t0, envois: { j1: { issue: 'envoye' } } }) === null && RE.etapeDuJour({ fin: fin(4), maintenant: t0, envois: { j1: { issue: 'envoye' } } }) === 'j3', 'E3 le jour du rappel (3 jours avant) : pas d’e-mail d’essai le même jour ; « ce qui n’est pas relié » la veille');
     const src = require('fs').readFileSync(path.join(R, 'api', 'ship-reminders.js'), 'utf8').replace(/\/\/.*$/gm, '');
     dit(/passageRappelsPrelevement\(\{[^}]*jusqua:/.test(src), 'E4 la route du matin lui donne son heure limite');

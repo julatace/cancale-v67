@@ -45,6 +45,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   const SD = await imp('api/_lib/suppression-differee.js');
   const SC = await imp('api/_lib/suppression-compte.js');
   const CP = await imp('api/_lib/clients-partis.js');
+  const CY = await imp('api/_lib/cycle-mails.js');   // (1er déc., lot mails-cycle)
+  const SM = await imp('api/_lib/bilan-semaine-mail.js');
   const { MODELES, LANGUES: LANGUES_MODELES, blocsLangues } = require('./modeles-email.cjs');
   globalThis.VRM_EDITEUR = undefined;
   const V = MV.VERRE, FEUILLE = MV.styleVerre();
@@ -61,6 +63,10 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     'suppression prévue': SD.mailDemande({ effaceLe: new Date(Date.now() + 30 * 86400e3).toISOString(), contact: 'contact@exemple.test' }).html,
     'suppression faite': SC.mailSuppression({ fait: ['tes ventes'], contact: 'contact@exemple.test' }).html,
     'fin d’abonnement': CP.mailAvis({ quand: '15 décembre 2026' }).html,
+    // (1er déc., lot mails-cycle) le cycle d'abonnement et « Ta semaine »
+    'paiement échoué': CY.mailCycle('impaye-j0', { montant: 1699, lien: 'https://vrm.center/api/compte?mode=stripe-lien&j=demo' }).html,
+    'essai fini J+3': CY.mailCycle('essai-fini-j3', { lien: 'https://vrm.center/api/compte?mode=stripe-lien&j=demo', desinscription: 'https://vrm.center/api/compte?mode=relances&d=demo', chiffres: { debut: Date.now() - 9 * 86400e3, ventes: { etat: 'su', n: 4, eur: 220 }, comptes: 1 } }).html,
+    'ta semaine': SM.texteSemaine({ lundi: '2026-11-23', dimanche: '2026-11-29', vendu: { etat: 'su', n: 3, eur: 150 }, benefice: { etat: 'pas-su' }, aEnvoyer: { etat: 'su', n: 1 }, aRetirer: { etat: 'pas-su' } }, { lien: 'https://vrm.center/x' }).html,
   };
   const supa = {};
   for (const m of MODELES) supa[m.id] = fs.readFileSync(path.join(RACINE, 'supabase', 'templates', `${m.id}.html`), 'utf8');
@@ -71,10 +77,11 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     const f = [];
     const exige = (ok, quoi) => { if (!ok) f.push(`${nom} : ${quoi}`); };
     exige(html.includes(FEUILLE), 'F1 la feuille commune (styleVerre) n’y est pas telle quelle');
-    exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${V.bleu}"[^>]*background-color:${V.bleu};background-image:linear-gradient`).test(html), 'F1 fond bleu uni + dégradé absent');
+    // (1er déc., lot mails-cycle) La forme suit l'app : fond GRIS CLAIR uni, titre à l'encre, carte blanche au filet fin.
+    exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${V.fond}"[^>]*background-color:${V.fond};background-image:none`).test(html), 'F1 fond gris clair uni absent');
     exige(['tete', 'titre', 'carte'].concat(marque ? [] : ['pied']).every((x) => html.includes(`data-vv="${x}"`)), 'F1 tête, titre, carte ou pied absent');
-    exige(new RegExp(`data-vv="titre"[\\s\\S]{0,200}<h1[^>]*color:${V.surBleu}`).test(html), 'F1 le titre n’est pas en blanc sur le bleu');
-    exige(new RegExp(`data-vv="carte"[^>]*bgcolor="${V.carte}"[^>]*border-radius:22px[^>]*box-shadow`).test(html), 'F1 la carte blanche arrondie à l’ombre douce manque');
+    exige(new RegExp(`data-vv="titre"[\\s\\S]{0,200}<h1[^>]*color:${V.surFond}`).test(html), 'F1 le titre n’est pas à l’encre sur le gris');
+    exige(new RegExp(`data-vv="carte"[^>]*bgcolor="${V.carte}"[^>]*border:1px solid ${V.bordCarte};border-radius:18px[^>]*box-shadow`).test(html), 'F1 la carte blanche arrondie au filet fin manque');
     const pleins = (html.match(/<td[^>]*data-vv="plein"/g) || []).length;
     exige(pleins <= 1 && (!pleins || new RegExp(`data-vv="plein"[^>]*bgcolor="${V.plein}"`).test(html) && /line-height:48px/.test(html)), `F2 ${pleins} plein(s) — au plus un, d’encre, 48 px`);
     exige(!/<link\b|@import|<script\b/i.test(html) && !/<style>[^<]*url\(/i.test(html), 'F3 feuille, police ou script externe');
@@ -96,7 +103,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       for (const a of att) exige(html.includes(a), `F7 variable ${a} absente`);
       exige(modele.id === 'email_change' || !html.includes('{{ .NewEmail }}'), 'F7 {{ .NewEmail }} hors du changement d’adresse');
       const vars = [...html.matchAll(/\{\{\s*\.([A-Za-z]+)/g)].map((x) => x[1]);
-      exige(vars.every((x) => ['ConfirmationURL', 'Token', 'TokenHash', 'Email', 'NewEmail', 'Data', 'SiteURL', 'RedirectTo'].includes(x)), `F7 variable inconnue de Supabase : ${vars.join(',')}`);
+      // (1er déc.) + les variables des notifications de sécurité (OldEmail, Provider, FactorType).
+      exige(vars.every((x) => ['ConfirmationURL', 'Token', 'TokenHash', 'Email', 'NewEmail', 'Data', 'SiteURL', 'RedirectTo', 'OldEmail', 'Provider', 'FactorType'].includes(x)), `F7 variable inconnue de Supabase : ${vars.join(',')}`);
       if (modele.code) exige(/data-vv="code"[^>]*font-size:3[0-9]px[^>]*user-select:all/.test(html), 'F7 le code n’est pas EN GRAND et sélectionnable');
     }
     return f;
@@ -116,8 +124,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   const N = V.nuit;
   const paires = [
     ['encre/carte', V.encre, V.carte, 4.5], ['gris/carte', V.gris, V.carte, 4.5], ['lien/carte', V.lien, V.carte, 4.5], ['encre/puits', V.encre, V.puits, 4.5], ['gris/puits', V.gris, V.puits, 4.5],
-    ['mot/plein', V.pleinMot, V.plein, 4.5], ['titre/bleu uni', V.surBleu, V.bleu, 4.5], ['titre/haut du dégradé', V.surBleu, '#1E5DA4', 4.5], ['pied/bleu uni', V.surBleu2, V.bleu, 4.5], ['pied/haut du dégradé', V.surBleu2, '#1E5DA4', 4.5],
-    ['nuit encre/carte', N.encre, N.carte, 4.5], ['nuit gris/carte', N.gris, N.carte, 4.5], ['nuit lien/carte', N.lien, N.carte, 4.5], ['nuit gris/puits', N.gris, N.puits, 4.5], ['nuit mot/plein', N.pleinMot, N.plein, 4.5], ['nuit pied/bleu', V.surBleu2, N.bleu, 4.5],
+    ['mot/plein', V.pleinMot, V.plein, 4.5], ['titre/fond', V.surFond, V.fond, 4.5], ['pied/fond', V.surFond2, V.fond, 4.5],
+    ['nuit encre/carte', N.encre, N.carte, 4.5], ['nuit gris/carte', N.gris, N.carte, 4.5], ['nuit lien/carte', N.lien, N.carte, 4.5], ['nuit gris/puits', N.gris, N.puits, 4.5], ['nuit mot/plein', N.pleinMot, N.plein, 4.5], ['nuit titre/fond', N.surFond, N.fond, 4.5], ['nuit pied/fond', N.surFond2, N.fond, 4.5], ['nuit encre/puits', N.encre, N.puits, 4.5],
   ];
   const fautesC = paires.filter(([, a, b, s]) => C(a, b) < s).map(([n, a, b]) => `F8 ${n} ${C(a, b).toFixed(2)}:1 < 4,5`);
 
@@ -125,7 +133,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   const fautes = tout(mails, supa).concat(fautesC);
   for (const f of fautes) console.error('✗ ' + f);
   rouge += fautes.length;
-  if (!fautes.length) console.log(`✓ ${Object.keys(mails).length} e-mails de VRM et ${MODELES.length} modèles Supabase (fr + en) : la forme commune « Verre dépoli », un plein d’encre, styles en ligne, 600 px, logo hébergé, < 100 Ko, sombre, variables Supabase, contrastes AA (${paires.map(([n, a, b]) => `${n} ${C(a, b).toFixed(1)}`).join(' · ')})`);
+  if (!fautes.length) console.log(`✓ ${Object.keys(mails).length} e-mails de VRM et ${MODELES.length} modèles Supabase (fr + en) : la forme commune (gris clair et encre, comme l’app), un plein d’encre, styles en ligne, 600 px, logo hébergé, < 100 Ko, sombre, variables Supabase, contrastes AA (${paires.map(([n, a, b]) => `${n} ${C(a, b).toFixed(1)}`).join(' · ')})`);
 
   if (process.argv.includes('--prouve')) {
     const muter = (fn) => { const M = Object.fromEntries(Object.entries(mails).map(([k, v]) => [k, fn(v, k)])); const S = Object.fromEntries(Object.entries(supa).map(([k, v]) => [k, fn(v, k)])); return tout(M, S).length; };
@@ -150,5 +158,5 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     }
   }
   if (rouge) { console.error(`${rouge} faute(s).`); process.exit(1); }
-  console.log('OK : tous les e-mails sont en « Verre dépoli ».');
+  console.log('OK : tous les e-mails ont la forme commune (gris clair et encre).');
 })().catch((e) => { console.error('✗ ' + (e && e.stack || e)); process.exit(1); });

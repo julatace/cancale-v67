@@ -15,7 +15,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { MODELES, fichiers, DOSSIER, LIEN_RECUPERATION, LANGUES, blocsLangues, SECOURS } = require('./modeles-email.cjs');
+const { MODELES, fichiers, DOSSIER, LIEN_RECUPERATION, LIEN_SECURITE, LANGUES, blocsLangues, SECOURS } = require('./modeles-email.cjs');
 // (15 nov., « Verre dépoli ») la forme commune de TOUS les e-mails : chaque modèle doit la porter telle quelle.
 const { VERRE, styleVerre } = require('../api/_lib/mail-verre.js');
 
@@ -49,11 +49,14 @@ function regles(id, src) {
     // La forme commune (api/_lib/mail-verre.js) : la même feuille, le fond bleu uni + dégradé, le logo hébergé,
     // le titre sur le bleu, la carte, le pied — rien d’autre ne peut la remplacer.
     exige(bloc.includes(styleVerre()), `${nom} : la feuille commune (styleVerre) n’y est pas telle quelle`);
-    exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${VERRE.bleu}"[^>]*background-image:linear-gradient`).test(bloc) && ['tete', 'titre', 'carte', 'pied'].every((x) => bloc.includes(`data-vv="${x}"`)), `${nom} : la forme commune (fond bleu, tête, titre, carte, pied) manque`);
+    // (1er déc., lot mails-cycle) La forme suit l'app : fond GRIS CLAIR uni (VERRE.fond), plus de dégradé.
+    exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${VERRE.fond}"[^>]*background-color:${VERRE.fond};background-image:none`).test(bloc) && ['tete', 'titre', 'carte', 'pied'].every((x) => bloc.includes(`data-vv="${x}"`)), `${nom} : la forme commune (fond gris clair, tête, titre, carte, pied) manque`);
     exige(bloc.includes(`src="${VERRE.logo}"`) && !/src="data:/.test(bloc), `${nom} : logo hébergé sur vrm.center absent (ou en base64)`);
     exige(new RegExp(`<html lang="${nom}"`).test(bloc), `${nom} : lang du document`);
   }
   if (id === 'recovery') exige(m.lien === LIEN_RECUPERATION && src.includes('https://vrm.center/recuperation.html#token_hash={{ .TokenHash }}&amp;type=recovery'), 'le lien de récupération n’a plus la forme qui marche');
+  // (1er déc.) Les notifications de sécurité : « Ce n'est pas moi » ouvre Réglages → Appareils connectés (aucun jeton).
+  else if (m.securite) exige(m.lien === LIEN_SECURITE && src.includes(LIEN_SECURITE) && !/ConfirmationURL|TokenHash|\.Token\b/.test(src), 'notification de sécurité : le bouton doit ouvrir Réglages → Appareils (aucun jeton)');
   else if (m.lien) exige(src.includes('{{ .ConfirmationURL }}') && !src.includes('TokenHash'), 'le lien n’est pas {{ .ConfirmationURL }}');
   if (id === 'magic_link') exige(!!(m.code && m.lien), 'le lien de connexion doit porter le code {{ .Token }} ET le bouton (extension 5.330)');
   exige(!/<link\b|@import|<script\b/i.test(src), 'feuille ou script externe');
@@ -80,7 +83,7 @@ const sources = lireSources(DOSSIER);
 const fautes = audit(sources);
 for (const f of fautes) console.error('✗ ' + f);
 rouge += fautes.length;
-if (!fautes.length) console.log(`✓ ${MODELES.length} modèles : FR par défaut, EN/ES/IT/DE si la langue la vaut, bons liens, la forme commune « Verre dépoli » (fond bleu, carte, plein d’encre 48 px, code en grand), 600 px, < 100 Ko, pas de violet`);
+if (!fautes.length) console.log(`✓ ${MODELES.length} modèles : FR par défaut, EN/ES/IT/DE si la langue la vaut, bons liens, la forme commune (fond gris clair, carte, plein d’encre 48 px, code en grand), 600 px, < 100 Ko, pas de violet`);
 
 // 3. le vrai moteur de Go
 let go = null;
@@ -90,15 +93,17 @@ if (go) {
   try {
     execFileSync('go', ['run', path.join(__dirname, 'outils', 'modeles-email-rendu.go'), DOSSIER, sortie], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const sujets = JSON.parse(fs.readFileSync(path.join(sortie, 'sujets-rendus.json'), 'utf8'));
+    // (1er déc.) Un titre qui porte une variable de Supabase se juge rendu (les données du banc Go).
+    const rendT = (t) => String(t).split('{{ .Provider }}').join('discord');
     for (const m of MODELES) {
       const lire = (c) => fs.readFileSync(path.join(sortie, `${m.id}.${c}.html`), 'utf8');
       const fr = lire('fr'), en = lire('en');
       const autres = ['en', 'es', 'it', 'de'].every((l) => { const h = lire(l); return h.includes(`lang="${l}"`) && !/\{\{|\}\}/.test(h) && sujets[m.id][l] === m.sujet[l]; });
-      const ok = autres && fr.includes('lang="fr"') && en.includes('lang="en"') && fr.includes(m.fr.titre.replace(/’/g, '’')) && !fr.includes(m.en.titre)
+      const ok = autres && fr.includes('lang="fr"') && en.includes('lang="en"') && fr.includes(rendT(m.fr.titre)) && !fr.includes(rendT(m.en.titre))
         && ['sans-langue', 'sans-donnees', 'sans-cle'].every((c) => lire(c) === fr)
         && !/\{\{|\}\}/.test(fr + en)
         && (!m.code || (fr.includes('482913') && en.includes('482913')))
-        && (!m.lien ? true : m.id === 'recovery' ? fr.includes('recuperation.html#token_hash=0123456789abcdef') : fr.includes('lgonxzrzjcqthjtbdpzo.supabase.co/auth/v1/verify'))
+        && (!m.lien ? true : m.securite ? fr.includes('section=appareils') && !fr.includes('no value') : m.id === 'recovery' ? fr.includes('recuperation.html#token_hash=0123456789abcdef') : fr.includes('lgonxzrzjcqthjtbdpzo.supabase.co/auth/v1/verify'))
         && sujets[m.id].fr === m.sujet.fr && sujets[m.id].en === m.sujet.en && sujets[m.id]['sans-cle'] === m.sujet.fr;
       if (!ok) { console.error(`✗ ${m.id} : le rendu Go ne donne pas FR par défaut / EN si "en" / sujet par langue`); rouge++; }
     }
@@ -121,6 +126,8 @@ if (process.argv.includes('--prouve')) {
     ['code absent', (s) => ({ ...s, reauthentication: s.reauthentication.split('{{ .Token }}').join('') })],
     ['code de connexion absent', (s) => ({ ...s, magic_link: s.magic_link.split('{{ .Token }}').join('') })],
     ['pied retiré', (s) => ({ ...s, email_change: s.email_change.split('Tu reçois cet e-mail parce qu').join('') })],
+    ['sécurité : bouton vers un lien à jeton', (s) => ({ ...s, identity_linked: s.identity_linked.split(LIEN_SECURITE).join('{{ .ConfirmationURL }}') })],
+    ['fond redevenu bleu', (s) => ({ ...s, password_changed: s.password_changed.split(`bgcolor="${VERRE.fond}"`).join('bgcolor="#174C88"') })],
     ['pied italien retiré', (s) => ({ ...s, invite: s.invite.split('Ricevi questa e-mail perché').join('') })],
   ];
   for (const [nom, f] of mutations) {

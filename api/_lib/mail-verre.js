@@ -31,8 +31,8 @@
 // filet fin, le titre à l'ENCRE (#000) sur le gris, UN plein d'encre noire (l'accent unique), le pied en gris #555.
 // La nuit : graphite #22262B, carte #2E3339, texte #F4F4F5, plein clair (mot à l'encre). Plus de bleu, plus de dégradé.
 // Les NOMS d'avant (`bleu`, `surBleu`, `surBleu2`, `degrade`) restent des alias : chaque appelant suit sans rien changer.
-// Contrastes (scripts/audit-emails-verre.cjs, F8) : encre/blanc 18,9:1 · gris #555/blanc 7,5:1 · titre #000/#F3F3F3 19,1:1 ·
-// pied #555/#F3F3F3 6,7:1 · mot blanc/plein 21:1 ; la nuit : 12,4 · 6,3 · 14,2 · 7,6 · 15,6:1.
+// Contrastes (scripts/audit-emails-verre.cjs, F8) : encre/blanc 18,9:1 · gris #555/blanc 7,5:1 · titre #000/#F3F3F3 18,9:1 ·
+// pied #555/#F3F3F3 6,7:1 · mot blanc/plein 21:1 ; la nuit : 11,6 · 6,5 · 13,8 · 7,7 · 16,2:1.
 const FOND = '#F3F3F3', SUR = '#000000', SUR2 = '#555555';
 export const VERRE = Object.freeze({
   largeur: 600,
