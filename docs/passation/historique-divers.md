@@ -2745,6 +2745,7 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train : fusion favoris-pause-claire 5.473.0, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.472.0 = #1532 + #1533 + #1535** (5.471 déjà servie) : `aussifile`, favoris classés par ventes, contre-offres par la page. Détail : les passations du 30 nov. Geste : installer 5.472.0, UNE contre-offre à la main sur Leboncoin et Vestiaire.
+- **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion de main 5.474 dans favoris-pause-claire, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.472.0 = #1532 + #1533 + #1535** (5.471 déjà servie) : `aussifile`, favoris classés par ventes, contre-offres par la page. Détail : les passations du 30 nov. Geste : installer 5.472.0, UNE contre-offre à la main sur Leboncoin et Vestiaire.
@@ -2878,3 +2879,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Achats : chaque achat dit son transporteur, argent à revenir, points relais** : BRT/SEUR, « pas encore dit » + raison ; retour → remboursement ; stats par point (identité). `2026-12-01-achats-suivi-complet.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Communauté : groupes pro (`claude/communaute-pro`, migration 051 PAS appliquée)** : créer en 4 étapes, rôles coach, membres paginés (2 000), podium, courbes, marques/modèles (≥ 3 vendeurs). `2026-12-01-communaute-pro.md`. Geste : appliquer la 051.
