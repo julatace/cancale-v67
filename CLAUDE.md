@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
+- **1er déc. · Sonde des captures** : type Vinted muet > 24 h ou adresse 404/410 (2 comptes) ⇒ alerte au propriétaire 1/jour (cron matin/soir), `/api/sante`→`captures`, écrans « en cours de lecture »/« indisponible ». `2026-12-01-sonde-captures.md`. Geste : feu vert.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
