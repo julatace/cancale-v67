@@ -494,6 +494,7 @@ sans la fonction.
 - **30 nov. · Copie fraîche** : chaud complet ~1,5 s, froid utile ~9,9→7,4 s. `2026-11-30-copie-fraiche.md`. Geste : aucun.
 - **30 nov. · Publier sans risque, branché sur « En attente », ext. 5.471.0** (`aussifile`) : avant de publier (achat par SON toucher, prix du reçu, prix mini par N°), « Autres sites » en file ; dossier « À publier » retiré (doublon). `2026-11-30-publier-achat-prixmini.md`. Geste : installer 5.469.0.
 - **30 nov. · Favoris : quel message (et quelle réduction) vend le mieux, ext. 5.470.0** : Statistiques par identité, « pas assez pour conclure », « Garder la meilleure » ⇒ réserve après SON « Oui ». `2026-11-30-favoris-messages-ventes.md`. Geste : installer 5.470.0.
+- **30 nov. · Contre-offre d'un toucher, trois sites, PAR LA PAGE, ext. 5.471.0** (`contreoffrepage` · `lbccontreoffre` · `vccontreoffre`) : Vinted au niveau d'« Accepter », Vestiaire sans requête, Leboncoin appris. `2026-11-30-contre-offres-page.md`. Geste : installer 5.471.0, UNE contre-offre à la main sur Leboncoin et sur Vestiaire.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

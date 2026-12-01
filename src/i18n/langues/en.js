@@ -35,6 +35,7 @@ import ecran_file_actions from './en/fileActions.js';   // (21 nov., ext. 5.433)
 import ecran_a_distance from './en/aDistance.js';
 import ecran_serveur from './en/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './en/agir.js';
+import ecran_contre_offre from './en/contreOffre.js';   // (30 nov., ext. 5.471) contre-offres par la page, trois sites
 import ecran_vc_accepter_offre from './en/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_messagesPro from './en/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './en/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
@@ -2533,4 +2534,5 @@ export default {
   ...ecran_achats_suivi,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
+  ...ecran_contre_offre,
 };

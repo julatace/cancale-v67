@@ -47,6 +47,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'verrou-partage', date: '2026-11-30', titre: 'Plusieurs profils : un compte agit à la fois', phrase: 'Extension 5.468.0 : les profils Chrome d’un même VRM se relaient.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.470.0) docs/passation/2026-11-30-favoris-messages-ventes.md : Favoris → Statistiques, quel message et quelle réduction vendent le mieux (par identité), « Garder la meilleure » après son « Oui ».
   { id: 'favoris-messages-ventes', date: '2026-11-30', titre: 'Favoris : quel message vend le mieux', phrase: 'Ventes par message envoyé ; garde la meilleure d’un toucher.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.471.0 `contreoffrepage` · `lbccontreoffre` · `vccontreoffre`) docs/passation/2026-11-30-contre-offres-page.md : la contre-offre d'un toucher, l'extension tape le prix et la vérifie, sur Vinted, Leboncoin et Vestiaire.
+  { id: 'contre-offres-page', date: '2026-11-30', titre: 'Contre-offre d’un toucher, trois sites', phrase: 'L’extension tape ton prix, l’envoie et vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
   { id: 'vc-accepter-offre', date: '2026-11-30', titre: 'Vestiaire : accepter une offre d’un toucher', phrase: 'L’extension touche « Accepter » sur Vestiaire et le vérifie.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
   // (30 nov., lot emails-design) docs/passation/2026-11-30-emails-design.md : E-mails et « Depuis ta dernière visite » refaits.
