@@ -282,6 +282,9 @@ export function lireAspects(json) {
       mode: c.aspectMode === 'SELECTION_ONLY' ? 'SELECTION_ONLY' : 'FREE_TEXT',
       longueurMax: Number(c.aspectMaxLength) > 0 ? Number(c.aspectMaxLength) : null,
       valeurs: (Array.isArray(a.aspectValues) ? a.aspectValues : []).map((v) => v && v.localizedValue).filter(Boolean).slice(0, 200),
+      // (30 nov., ebay-publication-complete) La liste d'eBay est-elle ENTIÈRE ici (≤ 200 valeurs) ? Une liste coupée ne
+      // permet pas de dire « hors liste » : la validation de l'app se tait alors (eBay jugera à la vérification à blanc).
+      complete: (Array.isArray(a.aspectValues) ? a.aspectValues : []).filter((v) => v && v.localizedValue).length <= 200,
     };
   });
 }

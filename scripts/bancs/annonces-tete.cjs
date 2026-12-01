@@ -114,7 +114,9 @@ function mesurer({ tel }) {
     if (rb.height < 43.5) out.relier.push(`cible au doigt de ${Math.round(rb.height)} px (${li.getAttribute('data-vc-annonce')})`);
     if (ph && rt.top >= ph.bottom - 2) out.relier.push(`sous la photo, un bloc à part (${li.getAttribute('data-vc-annonce')})`);
     if (rt.height > 32) out.relier.push(`texte sur plusieurs lignes : ${Math.round(rt.height)} px (${li.getAttribute('data-vc-annonce')})`);
-    if (rl.height > 76) out.relier.push(`rangée de ${Math.round(rl.height)} px (${li.getAttribute('data-vc-annonce')})`);
+    // (30 nov., vestiaire-design) La carte Vestiaire a une 3e ligne courte (favoris, boost, depuis quand, motif) quand Vestiaire
+    // a quelque chose à dire : 88 px au plus (photo 56 + trois lignes) ; « Relier » reste dans la rangée (règles ci-dessus).
+    if (rl.height > (li.classList.contains('vrm-vcx') ? 88 : 76)) out.relier.push(`rangée de ${Math.round(rl.height)} px (${li.getAttribute('data-vc-annonce')})`);
   }
   out.info.relier = sec.querySelectorAll('[data-vc-relier]').length;
   // Les logos : une marque SVG en ligne par segment de site, à l'encre.

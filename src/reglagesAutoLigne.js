@@ -156,8 +156,27 @@ function fpRegles(l) {
   }
   return out;
 }
+// (30 nov., ext. 5.472) « Garder la meilleure » : les autres versions d'un groupe passent EN RÉSERVE (`reserve`, rien n'est
+// effacé) — elles ne partent plus (la règle du choix ne lit que `un`, `lot`, `regles`) et se remettent d'un toucher dans
+// l'éditeur. `g` = le groupe d'origine ('un' · 'lot' · 'r:{id}'). Seize au plus, ids uniques face aux versions actives.
+const FP_RESERVE_MAX = 16;
+function fpReserve(l, pris) {
+  const out = [], vus = new Set(pris);
+  for (const x of Array.isArray(l) ? l : []) {
+    if (!x || typeof x !== 'object' || typeof x.texte !== 'string' || !x.texte.trim() || x.texte.trim().length > FP_TEXTE_MAX) continue;
+    const g = typeof x.g === 'string' && /^(un|lot|r:[a-z0-9]{1,16})$/.test(x.g) ? x.g : 'un';
+    let id = fpId(x.id) || 'z' + (out.length + 1);
+    while (vus.has(id)) id = 'z' + (out.length + 1) + 'x' + vus.size;
+    vus.add(id); out.push({ id, texte: x.texte.trim(), g });
+    if (out.length >= FP_RESERVE_MAX) break;
+  }
+  return out;
+}
 function fpReglage(o) {
-  return { actif: false, v: 1, un: fpVersions(o.un, 'u', FP_VERSIONS_MAX), lot: fpVersions(o.lot, 'l', FP_VERSIONS_MAX), regles: fpRegles(o.regles) };
+  const R = { actif: false, v: 1, un: fpVersions(o.un, 'u', FP_VERSIONS_MAX), lot: fpVersions(o.lot, 'l', FP_VERSIONS_MAX), regles: fpRegles(o.regles) };
+  const reserve = fpReserve(o.reserve, R.un.concat(R.lot, ...R.regles.map((r) => r.textes)).map((v) => v.id));
+  if (reserve.length) R.reserve = reserve;
+  return R;
 }
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
 const BLEAM_TRIS = ['recentes', 'anciennes', 'vues_plus', 'vues_moins', 'favoris', 'prix_bas', 'prix_haut', 'republiees'];

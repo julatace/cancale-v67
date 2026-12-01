@@ -153,7 +153,9 @@ const res = () => ({ code: null, corps: null, status(n) { this.code = n; return 
   console.log('— 2. L’écran Achats');
   await essaie('étiquette', async () => {
     const t = ['tusDe', 'phaseAchat', 'etapeAchat'].map((n) => constante(APP_BRUT, n));
-    const c = vm.createContext({ C: { warn: '#B25000', muted: '#888', danger: '#c00', blue: '#06c', accent: '#06c' }, ACHAT_A_RENVOYER: /retour\s*initi|retour\s+en\s+cours|retour\s+demand/i, isAtRelayStatus: auRelais });
+    // (30 nov., lot colis-non-retire) `etapeAchat` lit LA règle des colis pas retirés (api/_lib/colis-non-retire.js).
+    let NR = {}; try { NR = await import(require('url').pathToFileURL(path.join(RACINE, 'api', '_lib', 'colis-non-retire.js')).href); } catch (_) { NR = {}; }
+    const c = vm.createContext({ etatColisNonRetire: NR.etatColisNonRetire || (() => null), tr: (k) => k, C: { warn: '#B25000', muted: '#888', danger: '#c00', blue: '#06c', accent: '#06c' }, ACHAT_A_RENVOYER: /retour\s*initi|retour\s+en\s+cours|retour\s+demand/i, isAtRelayStatus: auRelais });
     vm.runInContext(t.filter(Boolean).join('\n') + ';globalThis.e = etapeAchat;', c);
     const e1 = c.e(achat(TX), null, { retour: true }), e2 = c.e(achat(TX_AUTRE), null, {});
     dit(e1.label === 'À renvoyer' && e1.retour === true, 'l’achat en retour se lit « À renvoyer », jamais « À retirer »', JSON.stringify(e1));

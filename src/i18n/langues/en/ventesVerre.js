@@ -114,7 +114,7 @@ export default {
   "vn.g.poserNum": "Set the No.",
   "vn.g.fiche": "The item’s details",
   "vn.g.masquer": "Hide this parcel",
-  "vn.g.lien.etiquette-ebay": "Label on eBay",
+  "vn.g.lien.etiquette-ebay": "eBay label",
   "vn.g.lien.generer-lbc": "Generate on Leboncoin",
   "ebayLiv.port": "Postage paid by the buyer",
   "ebayLiv.portInfo": "for information · neither income nor expense",

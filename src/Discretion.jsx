@@ -18,6 +18,7 @@ import React from 'react';
 import { load, save, vmrCmd } from './App.jsx';
 import { tr, heure as heureLoc } from './i18n/index.js';
 import { Pourquoi } from './natif/Actions.jsx';
+import { Glyphe } from './natif/icones.jsx';
 import { useLignesActions } from './JaugeActions.jsx';
 import { jaugeDuCompte, texteJauge, heureFr, toutArreteDe } from './jaugeActions.js';
 import { useComptesFeuille } from './moderationFeuille.js';
@@ -55,12 +56,33 @@ export function AlerteVerification({ uid, captcha, arret = 'captcha', nom = '' }
 }
 
 // « Tout arrêter » : `rows` = les lignes lues (pour l'interrupteur posé depuis la carte du logo).
+// (30 nov., Julien : « j'ai "geste automatique arrêté". Tu peux faire un bouton mieux, plus beau. ») UN interrupteur, le même à
+// Aujourd'hui et dans Paramètres → Discrétion : l'état se lit d'un coup d'œil (la diode du disque : éteinte = arrêté, verte = en
+// marche ; l'interrupteur : à gauche = arrêté), toute la rangée se touche (44 px et plus) et bascule. Aucune confirmation (rien
+// d'irréversible : arrêter ne supprime rien, relancer rend ce qui était — la règle d'avant). Plus de bouton plein ni d'ambre
+// (§7 : un plein par écran, pas d'orange). Après « relancer » à Aujourd'hui, la carte dit « relancés » 2,4 s puis s'en va.
+const RELANCE_MS = 2400;
+function BasculeGestes({ arrete, titre, ligne, attrs, onBasculer }) {
+  return (
+    <button type="button" role="switch" aria-checked={!arrete} aria-label={tr('disc.tout.interrupteur')} className="vrm-ga-bascule" onClick={onBasculer} {...attrs}>
+      <span className="vrm-ga-disque" aria-hidden="true"><Glyphe nom="eclair" taille={18}/><span className="vrm-ga-diode"/></span>
+      <span className="vrm-ga-texte">{titre}{ligne}</span>
+      <span className="vrm-ga-inter" aria-hidden="true"><span/></span>
+    </button>
+  );
+}
 export function ToutArreter({ rows, variante = 'panneau' }) {
   const [reg, ecrire] = useReglageDiscretion();
   const [local, setLocal] = React.useState(null);   // son geste, avant que les lignes ne le relisent
+  const [relance, setRelance] = React.useState(0);  // Aujourd'hui : « relancés » dit un instant après SON geste
   const etat = toutArreteDe(rows, local && (!reg.tout || local.at > reg.tout.at) ? local : reg.tout);
   const on = !!(etat && etat.on);
-  if (variante === 'alerte' && !on) return null;
+  React.useEffect(() => {
+    if (!relance) return undefined;
+    const t = setTimeout(() => setRelance(0), RELANCE_MS);
+    return () => clearTimeout(t);
+  }, [relance]);
+  if (variante === 'alerte' && !on && !relance) return null;
   const poser = (v) => {
     const at = Date.now();
     ecrire(avecToutArrete(brutDiscretion(), v, at));
@@ -68,24 +90,27 @@ export function ToutArreter({ rows, variante = 'panneau' }) {
     try { vmrCmd({ cmd: 'toutArreter', on: v }); } catch (_) {}
   };
   if (variante === 'alerte') {
-    const depuis = Number(etat.at) > 0 ? heureLoc(Number(etat.at), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
+    const depuis = on && Number(etat.at) > 0 ? heureLoc(Number(etat.at), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) : '';
     return (
       // (27 nov., Julien sur « ● En pause · Reprendre » : « c'est nul je ne comprends pas à quoi ça sert ») Ce qui est arrêté,
-      // dit d'un coup d'œil : un titre, UNE ligne (ce qui ne part plus, depuis quand — heure de Paris), « Tout relancer » ;
-      // ce que veut dire l'arrêt sous « Pourquoi ? ». QUI l'a posé (son bouton, le panneau, un arrêt automatique) n'est pas
-      // dit : l'état rangé (`vinted_discretion.tout`, `vrmToutArrete`) ne garde que { on, at } — rien n'est deviné.
-      <div className="vrm-verif vrm-tout-arrete" role="alert" data-tout-arrete={String(etat.at)} data-tout-quoi="offres favoris republications" data-tout-depuis={depuis || undefined}>
-        <span className="vrm-verif-point" aria-hidden="true" />
-        <p className="vrm-verif-texte"><b data-tout-titre="">{tr('disc.tout.titre')}</b><span className="vrm-tout-ligne" data-tout-ligne="">{tr('disc.tout.ligne') + (depuis ? ' · ' + tr('disc.tout.depuis', { heure: depuis }) : '')}</span></p>
-        <button type="button" className="vrm-verif-reprendre" data-tout-reprendre="" onClick={() => poser(false)}>{tr('disc.tout.relancer')}</button>
-        <Pourquoi attrs={{ 'data-tout-pourquoi': '' }}>{tr('disc.tout.pourquoi')}</Pourquoi>
-      </div>
+      // dit d'un coup d'œil : un titre, UNE ligne (ce qui ne part plus, depuis quand — heure de Paris) ; ce que veut dire l'arrêt
+      // sous « Pourquoi ? ». QUI l'a posé n'est pas dit : l'état rangé (`vinted_discretion.tout`, `vrmToutArrete`) ne garde que
+      // { on, at } — rien n'est deviné.
+      <section className="vrm-gestes-auto" data-gestes-etat={on ? 'arrete' : 'relance'} aria-live="polite"
+        {...(on ? { 'data-tout-arrete': String(etat.at), 'data-tout-quoi': 'offres favoris republications', 'data-tout-depuis': depuis || undefined } : { 'data-tout-relance': '' })}>
+        <BasculeGestes arrete={on} onBasculer={() => { poser(!on); setRelance(on ? Date.now() : 0); }}
+          attrs={on ? { 'data-tout-reprendre': '' } : { 'data-tout-relance-bouton': '' }}
+          titre={<b className="vrm-ga-titre" data-tout-titre="">{tr(on ? 'disc.tout.titre' : 'disc.tout.relances')}</b>}
+          ligne={<span className="vrm-ga-ligne" data-tout-ligne="">{on ? tr('disc.tout.ligne') + (depuis ? ' · ' + tr('disc.tout.depuis', { heure: depuis }) : '') : tr('disc.tout.relancesLigne')}</span>}/>
+        {on ? <Pourquoi attrs={{ 'data-tout-pourquoi': '' }}>{tr('disc.tout.pourquoi')}</Pourquoi> : null}
+      </section>
     );
   }
   return (
-    <div className="vrm-disc-tout" data-tout-etat={on ? 'arrete' : 'marche'}>
-      <span className="vrm-disc-tout-txt"><b>{on ? 'Tout est arrêté' : 'Gestes automatiques'}</b><small>{on ? 'Offres, favoris, republications, baisses : rien ne part.' : 'Un toucher coupe tout, sur tous les comptes.'}</small></span>
-      <button type="button" className={'vrm-disc-tout-btn' + (on ? ' is-on' : '')} data-tout-bouton={on ? 'reprendre' : 'arreter'} onClick={() => poser(!on)}>{on ? 'Reprendre' : 'Tout arrêter'}</button>
+    <div className="vrm-gestes-auto is-panneau" data-tout-etat={on ? 'arrete' : 'marche'} data-gestes-etat={on ? 'arrete' : 'marche'}>
+      <BasculeGestes arrete={on} onBasculer={() => poser(!on)} attrs={{ 'data-tout-bouton': on ? 'reprendre' : 'arreter' }}
+        titre={<b className="vrm-ga-titre">{tr(on ? 'disc.tout.titre' : 'disc.tout.interrupteur')}</b>}
+        ligne={<span className="vrm-ga-ligne">{tr(on ? 'disc.tout.arreteLigne' : 'disc.tout.marche')}</span>}/>
     </div>
   );
 }

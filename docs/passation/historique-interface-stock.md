@@ -3701,3 +3701,25 @@ R rouges ; tri par âge ⇒ L rouge). Ajouté à la CI (part 2 ; `ci-controles -
 entrée, plan, lecture seule à 390 et 1512, clair et sombre — « Baisser à 61 € » prend toute la largeur au téléphone (le prix
 coupé à trois colonnes), et un bouton éteint se voit enfin en clair (la règle de `finitions.css` le redessinait comme allumé :
 corrigé ici seulement, à regarder pour toute l'app).
+
+### 1er déc. · K2 « 1 arrêt hors de la feuille » sur « À trancher » : la cause (feuille, focus)
+Rouge par intermittence en CI (`accessibilite-clavier`, « À trancher » clair, #1545 et #1551 job 142295975912). Pas
+un « hasard » : sous charge, le morceau de Ma journée arrive tard ; la feuille « Tout va bien ? » s'ouvre avec la carte
+« À trancher » (`vrm-at-journee`), Tab la focalise, puis les données arrivent et la carte SORT de la feuille. L'élément
+focalisé retiré, le navigateur pose le focus sur `<body>`, derrière le voile, sans aucun Tab. Le piège de `SheetShell`
+n'agissait qu'au Tab suivant. Reproduit en local (sonde : morceau `Comptabilite-*.js` servi 5–6,5 s plus tard, CPU ×6) :
+3 rouges sur 12 sur origin/main, 0 sur 36 après. Correction (`src/composants/SheetShell.jsx`) : un `MutationObserver` sur
+la feuille rend le focus à la feuille (`tabIndex=-1`) quand il est perdu ; tout (focus d'entrée, piège, observateur) est
+armé en `useLayoutEffect` (plus d'instant où la feuille est là et le piège pas armé). Banc : un arrêt sur `<body>` avec
+une feuille ouverte compte HORS de la feuille (il était sauté) ; K4 joue le cas sans course (bouton du banc retiré sous le
+focus). Preuves : K4 rouge sur origin/main et sous mutation « observateur sans `focus` » ; K2/K3 rouges (37 arrêts) sous
+mutation « piège Tab retiré ».
+
+### 1er déc. — Français du démarrage : les gabarits lus en paire (intégration #1559)
+`audit-francais-differe` rougissait à 80,6 Ko (limite 80) sur l'intégration du 1er déc. Cause : les gabarits du démarrage
+(`nouveaux.parcours.${k}.titre`, `'acc.' + cle + '.titre'`, `vide.${cle}.geste`…) étaient lus comme un SUFFIXE seul :
+toute clé de l'app finissant par `.titre`, `.geste`, `.pourquoi` restait au démarrage. `scripts/_francais-differe.cjs` lit
+maintenant un début ET une fin connus comme une PAIRE (la clé doit avoir les deux). Mesuré : 80,6 → 64,8 Ko ; le reste
+190 Ko. Témoins `zzpaire.k.zzfin` / `zzgab.k.zzfin2` (restent) et `zzautre.k.zzfin` (part) ; mutations « les paires
+oubliées » et « une paire lue comme un suffixe seul » rouges (10/10). Banc `francais-differe` vert (aucune clé brute sur
+14 écrans, fr-reste pas téléchargé sur Ma journée). La limite ne bouge pas.

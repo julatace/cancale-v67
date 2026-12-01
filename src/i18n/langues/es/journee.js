@@ -102,6 +102,8 @@ export default {
   "journee.dontDemain": "de ellos {x} mañana",
   "journee.limiteAVerifier": "comprueba el plazo real en Vinted",
   "journee.limiteAVerifierCourt": "Comprobar en Vinted",
+  "journee.pasDepose": "aún no entregado, según {nom}",
+  "journee.pasDeposeCourt": "Aún no entregado",
   "journee.verifier2": "+ {aVerifier} por revisar",
   "journee.nomsEtAutres": { one: "{noms} y {n} más", other: "{noms} y {n} más" },
   "journee.emballer": "Empaquetar",

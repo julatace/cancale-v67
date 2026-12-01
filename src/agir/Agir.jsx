@@ -5,6 +5,7 @@
 //   <BadgeLectureSeule site compte/>                       « Lecture seule » à côté d'un compte qui ne peut rien faire
 //   <ComposerReponse site compte conv/>                     le champ « Répondre » d'une conversation (Vinted, Leboncoin, Vestiaire)
 //   <GestesOffreVinted compte tx oid conv prix contre/>     Accepter (confirmé) · Refuser · Proposer N €
+//   <GesteContreOffre site compte offre …/>                 la contre-offre (5.472), trois sites
 // Un bouton éteint ne cache RIEN et n'envoie RIEN : le toucher ne fait que dire la raison (lecteur d'écran compris).
 // Tout ce qui part passe par `envoyerGeste` (src/agir/porte.js) ⇒ la file `cmd_dist_*` exécutée par l'extension.
 import React from 'react';
@@ -15,9 +16,10 @@ import { usePeutAgir, useCompteAgir, envoyerGeste, useSuiviCommande, agirOuPanne
 import { NOMS_SITES_AGIR } from './peutAgir.js';
 import { motsNavigateur } from '../navigateurExtension.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (28 nov., messages-parfaits) l'extension ne sait pas recevoir le geste d'ici ⇒ son panneau, sur CETTE conversation
-import { prixContreOffre } from '../messages/contreOffre.js';
 import { gardePrixRegle } from '../gardePrix.js';   // (29 nov., 5.463 `accepteroffre`) la garde du prix, à la main, AVANT d'accepter
+import { lazySur } from '../chargementSur.js';
 import './agir.css';
+import '../messages/messages-parfaits.css';   // (30 nov., 5.472) la saisie de la contre-offre (`GesteContreOffre`), où qu'elle soit montrée
 
 // La phrase d'un « non » : la raison ET le geste, en une phrase (« Connecte l'extension sur shop_x : ouvre Vinted dans {nav} »).
 export const remplirReponse = (site, conv, texte) => { try { window.dispatchEvent(new CustomEvent('vrm:agir-remplir', { detail: { site, conv: String(conv), texte } })); } catch (_) {} };
@@ -100,7 +102,7 @@ export function LigneSuivi({ id, onVue = null, cles = null }) {
   return <p className="vrm-agir-issue" role="status" aria-live="polite" data-agir-issue={p.etat === 'fait' ? 'ok' : p.etat} data-agir-suivi={p.etat}>{tr(cle, p.vars)}</p>;
 }
 // Le premier retour (avant le suivi) : déposé ⇒ le suivi prend la suite ; sinon la raison.
-const IssueOuSuivi = ({ issue, onVue, cles = null }) => (!issue ? null : issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={onVue} cles={cles}/>
+export const IssueOuSuivi = ({ issue, onVue, cles = null }) => (!issue ? null : issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={onVue} cles={cles}/>
   : <p className="vrm-agir-issue" role="status" data-agir-issue={issue.raison || 'non'}>{issueTexte(issue)}</p>);
 
 // (24 nov., lot messages-pro) Le champ « Répondre » d'une messagerie de 2026 : une pilule qui grandit avec le texte (jusqu'à
@@ -157,7 +159,7 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   );
 }
 
-const eur = (n) => { const x = Number(n); return Number.isFinite(x) ? x.toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(x) ? 0 : 2 }) : '—'; };
+export const eur = (n) => { const x = Number(n); return Number.isFinite(x) ? x.toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(x) ? 0 : 2 }) : '—'; };
 
 // Les gestes d'une offre Vinted reçue (5.135 → file 5.436) : Accepter vend la paire ⇒ SA confirmation (§2.10) ;
 // Refuser part en un toucher ; Proposer N € seulement quand N vient de SON prix mini (`contreOffreMini`).
@@ -191,13 +193,11 @@ export function BoutonPanneauConv({ site, compte, conv, action, libelle }) {
 export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, decrit = '', plancher = null, affiche = null, item = null, avisNote = null }) {
   const [issue, setIssue] = React.useState(null);
   const [confirmer, setConfirmer] = React.useState(false);
-  const [autre, setAutre] = React.useState(false);
-  const [saisi, setSaisi] = React.useState('');
-  const [force, setForce] = React.useState(false);
-  const [confirmerAutre, setConfirmerAutre] = React.useState(false);
   const vOffre = usePeutAgir('vinted', compte, 'offre', 'file');
   const vAccepter = usePeutAgir('vinted', compte, 'accepter', 'file');
   const vPanneau = usePeutAgir('vinted', compte, 'offre', 'panneau');
+  const vContre = usePeutAgir('vinted', compte, 'contre', 'file');
+  const prixC0 = Math.round(Number(prix) * 100);
   const base = { site: 'vinted', compte, geste: 'offre', decrit };
   const [enCours, setEnCours] = React.useState(false);   // un geste déposé, pas encore d'issue : aucun second geste sur CETTE offre
   const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
@@ -213,34 +213,11 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>
-      {contre != null ? <BoutonAgir {...base} par="file" variante="texte" className="vrm-mp-contre" onClick={() => partir('contreOffre', { tx: String(tx), prix: contre, ...(conv != null ? { conv: String(conv) } : {}) })} attrs={{ 'data-agir-contre': String(contre) }}>{tr('agir.offre.contre', { prix: eur(contre) })}</BoutonAgir> : null}
+      {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
+          chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
+      {vContre.ok || vOffre.ok ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} suggere={contre} decrit={decrit}
+        envoyer={(prixC, confirmeC) => envoyerGeste({ site: 'vinted', compte, geste: 'contre', distGeste: 'contreOffre', args: { tx: String(tx), oid: String(oid), prix: prixC / 100, vuC: prixC0, ...(conv != null ? { conv: String(conv) } : {}), ...(item != null && /^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}), ...(confirmeC ? { confirmeC } : {}) } })}/> : null}
       {!vOffre.ok && vPanneau.ok && conv != null ? <BoutonPanneauConv site="vinted" compte={compte} conv={conv} action="offre" libelle={tr('mparf.panneau.offre')}/> : null}
-      {vOffre.ok && !autre ? <Bouton variante="texte" className="vrm-mp-autre-prix" onClick={() => setAutre(true)} attrs={{ 'data-agir-autre-prix': '' }}>{tr('mparf.contre.autre')}</Bouton> : null}
-      {vOffre.ok && autre ? (() => {
-        const j = prixContreOffre({ saisi, offre: prix, affiche, plancher });
-        const bloque = !j.ok || ((j.sous || j.sansPlancher) && !force);
-        const eurC = (c) => eur(c / 100);
-        return (
-          <div className="vrm-mp-contre-autre" data-agir-contre-autre={j.code} data-agir-plancher={plancher && plancher.c != null ? String(plancher.c) : ''}>
-            <label className="vrm-mp-contre-champ">
-              <span className="vrm-sr">{tr('mparf.contre.champ')}</span>
-              <input type="text" inputMode="decimal" autoComplete="off" value={saisi} placeholder={tr('mparf.contre.champ')} onChange={(e) => { setSaisi(e.target.value.slice(0, 12)); setForce(false); }} data-agir-contre-saisi=""/>
-              <span aria-hidden="true">€</span>
-            </label>
-            <small className="vrm-mp-contre-regle" data-agir-contre-code={j.code}>{tr('mparf.contre.' + j.code, { plancher: plancher && plancher.c != null ? eurC(plancher.c) : '', de: tr('mparf.contre.de.' + ((plancher && plancher.de) || 'aucun')), offre: eur(prix), affiche: affiche != null ? eur(affiche) : '' })}</small>
-            {j.ok && (j.sous || j.sansPlancher) ? <label className="vrm-mp-contre-forcer"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} data-agir-contre-forcer=""/><span>{tr(j.sous ? 'mparf.contre.forcer' : 'mparf.contre.forcerSans')}</span></label> : null}
-            <span className="vrm-mp-contre-l">
-              <Bouton variante="texte" onClick={() => { setAutre(false); setSaisi(''); setForce(false); }} attrs={{ 'data-agir-contre-annuler': '' }}>{tr('mparf.contre.annuler')}</Bouton>
-              <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-contre-envoyer" onClick={bloque ? undefined : () => { if (j.sous || j.sansPlancher) setConfirmerAutre(true); else partir('contreOffre', { tx: String(tx), prix: j.prix, ...(conv != null ? { conv: String(conv) } : {}) }); }}
-                attrs={{ 'data-agir-contre-envoyer': j.ok ? String(j.prix) : '', 'aria-disabled': bloque ? 'true' : undefined }}>{j.ok ? tr('agir.offre.contre', { prix: eur(j.prix) }) : tr('mparf.contre.proposer')}</BoutonAgir>
-            </span>
-            {confirmerAutre && j.ok ? <Feuille ouverte titre={tr('agir.offre.contre', { prix: eur(j.prix) })} onFermer={() => setConfirmerAutre(false)}
-              pied={<Bouton variante="plein" onClick={() => { setConfirmerAutre(false); setAutre(false); partir('contreOffre', { tx: String(tx), prix: j.prix, ...(conv != null ? { conv: String(conv) } : {}) }, true); }} attrs={{ 'data-agir-contre-confirmer': String(j.prix) }}>{tr('mparf.contre.confirmerOui')}</Bouton>}>
-              <p className="vrm-agir-feuille-p">{tr(j.sous ? 'mparf.contre.confirmerSous' : 'mparf.contre.confirmerSans', { prix: eur(j.prix), plancher: plancher && plancher.c != null ? eurC(plancher.c) : '' })}</p>
-            </Feuille> : null}
-          </div>
-        );
-      })() : null}
       <IssueOuSuivi issue={issue} onVue={surVue}/>
       {confirmer && vAccepter.ok ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: eur(prix) })} onFermer={() => setConfirmer(false)}
         pied={<Bouton variante="plein" onClick={() => { setConfirmer(false); partir('accepter', { ...ids, prix, ...(item != null && /^\d{4,15}$/.test(String(item)) ? { item: String(item) } : {}), ...(aConfirmer ? { confirmeC: prixC } : {}) }, true); }}
@@ -252,6 +229,13 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
       </Feuille> : null}
     </div>
   );
+}
+
+// ── (30 nov., ext. 5.472) LA CONTRE-OFFRE, trois sites : le composant vit dans ./ContreOffre.jsx, chargé à la demande
+// (1er déc. : ses phrases `contre.*` hors du français du démarrage, audit-francais-differe). Mêmes props, même rendu.
+const GesteContreOffreDiffere = lazySur(() => import('./ContreOffre.jsx'));
+export function GesteContreOffre(props) {
+  return <React.Suspense fallback={null}><GesteContreOffreDiffere {...props}/></React.Suspense>;
 }
 
 // « Republier » d'UNE annonce Vinted depuis l'app (l'atelier de l'extension, `recreerVinted` : coffre → brouillon →
@@ -275,10 +259,12 @@ export function BoutonRepublierAgir({ compte, id, num = '', libelle = '' }) {
 // (un toucher) et « Accepter N € » (SON toucher puis SA confirmation : « Accepter vend l'article à N € ») — l'extension ouvre
 // CETTE conversation (son identifiant) dans un onglet de travail leboncoin.fr, touche le vrai bouton de Leboncoin (appris de
 // SON geste à la main) et le VOIT fait à l'écran ; jamais une requête. Sous son plancher (ou une chute suspecte) la feuille le
-// DIT avec le chiffre et part avec SA confirmation du prix exact (`confirmeC`). Pas de contre-offre : l'interface de
-// Leboncoin n'en a jamais été vue (rien n'est deviné). Une extension plus ancienne que la capacité : boutons éteints, la raison.
+// DIT avec le chiffre et part avec SA confirmation du prix exact (`confirmeC`). La contre-offre (5.472) : apprise de SA
+// contre-offre à la main (rien n'est deviné). Une extension plus ancienne que la capacité : boutons éteints, la raison.
 const CLES_SUIVI_LBC = { 'agir.suivi.attente': 'agir.lbc.offre.suivi.attente', 'agir.suivi.pris': 'agir.lbc.offre.suivi.pris', 'agir.suivi.fait': 'agir.lbc.offre.suivi.fait', 'agir.suivi.incertain': 'agir.lbc.offre.suivi.incertain' };
-export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, affiche = null, decrit = '' }) {
+// (30 nov., 5.472 `lbccontreoffre`) + « Contre-offre » : seulement par le geste APPRIS de SA contre-offre à la main
+// (`apprisContre` : la ligne `lbc_offres_ui` ; false ⇒ éteint avec le geste à faire une fois ; jamais deviné).
+export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, affiche = null, decrit = '', apprisContre = null }) {
   const [issue, setIssue] = React.useState(null);
   const [confirmer, setConfirmer] = React.useState(false);
   const vAccepter = usePeutAgir('leboncoin', compte, 'accepter', 'file');
@@ -296,6 +282,8 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
         <BoutonAgir {...base} geste="offre" par="file" variante="teinte" className="vrm-mp-refuser" onClick={enCours ? undefined : () => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '', ...(enCours ? { 'aria-busy': 'true' } : {}) }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>
+      <GesteContreOffre site="leboncoin" compte={compte} offre={prix} affiche={affiche} plancher={plancher} appris={apprisContre} decrit={decrit}
+        envoyer={(c, confirmeC) => envoyerGeste({ site: 'leboncoin', compte, geste: 'contre', distGeste: 'contreOffre', args: { conv: String(conv), offre: String(offre), prix: c / 100, vuC: prixC, ...(confirmeC ? { confirmeC } : {}) } })}/>
       <IssueOuSuivi issue={issue} onVue={surVue} cles={CLES_SUIVI_LBC}/>
       {confirmer && vAccepter.ok ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: eur(prix) })} onFermer={() => setConfirmer(false)}
         pied={<Bouton variante="plein" onClick={() => { setConfirmer(false); partir('accepter', { ...ids, ...(aConfirmer ? { confirmeC: prixC } : {}) }, true); }}

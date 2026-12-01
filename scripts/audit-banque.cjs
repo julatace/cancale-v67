@@ -34,6 +34,7 @@ const { pathToFileURL } = require('url');
 const RACINE = path.join(__dirname, '..');
 const arg = (n) => { const a = process.argv.find((x) => x.startsWith(`--${n}=`)); return a ? a.split('=')[1] : null; };
 const MUTATIONS = {
+  retraitDouble: ['rapprochement.js', 'poser(uid, x.ref || x.entity_id || x.id, x.montant', 'poser(uid, x.id || x.entity_id, x.montant'],
   rangs: ['releve.js', "id: `b${h32(k)}${r > 1 ? '_' + r : ''}`", 'id: `b${h32(k)}`'],
   empreinte: ['releve.js', "if (deja) return { refus: 'deja', le: deja.at, nom: deja.nom };", ''],
   sens: ['releve.js', 'else if (de != null && de !== 0) c = -Math.abs(de);', 'else if (de != null && de !== 0) c = Math.abs(de);'],
@@ -164,6 +165,16 @@ async function run(mutation) {
   const pv = P.versementsVintedDe({ billing: [{ id: 'harvest_42_billing', il: [{ entity_type: 'payout', entity_id: 'p1', amount: { amount: '42.0', currency_code: 'EUR' }, date: '2026-11-04T08:00:00+01:00', pending: false }, { entity_type: 'payout', entity_id: 'p2', amount: { amount: '10', currency_code: 'EUR' }, date: '2026-11-04T08:00:00+01:00', pending: true }, { entity_type: 'payout', entity_id: 'p3', amount: { amount: '10', currency_code: 'GBP' }, date: '2026-11-04' }, { entity_type: 'transaction', amount: { amount: '99' }, date: '2026-11-04' }] }], releves: null });
   dit(pv.length === 1 && pv[0].centimes === 4200 && pv[0].jour === '2026-11-04', 'R3 retraits Vinted : en attente, GBP et ventes écartés');
   dit(P.versementsVintedDe({ billing: null, releves: null }) === null, 'R4 retraits pas lus ⇒ null');
+  // R3b (30 nov., fiabilite-donnees) : la MÊME réponse du porte-monnaie est rangée deux fois par l'extension — telle quelle
+  // dans `harvest_{uid}_billing` (`id` = n° de la ligne, `entity_id` = le retrait) et, réduite, dans
+  // `harvest_{uid}_releve_{mois}` (`id` = n° de la ligne, `ref` = le retrait : background.js `ligneReleve`). UN retrait.
+  const brutes = [{ id: 503, entity_type: 'payout', entity_id: 850705781, amount: { amount: '54.0', currency_code: 'EUR' }, date: '2026-11-05T12:00:00Z', pending: false }];
+  const reduites = [{ id: '503', date: '2026-11-05T12:00:00Z', montant: 54, devise: 'EUR', quoi: 'payout', ref: '850705781' }];
+  const deux = P.versementsVintedDe({ billing: [{ id: 'harvest_42_billing', il: brutes }], releves: [{ id: 'harvest_42_releve_2026-11', l: reduites }] });
+  dit(deux.length === 1 && deux[0].centimes === 5400, 'R3b un retrait rangé dans le porte-monnaie ET dans le relevé du mois = UN versement', JSON.stringify(deux.map((x) => x.id)));
+  const rel3b = { lignes: [{ id: 'b1', date: '2026-11-07', centimes: 5400, libelle: 'VIR SEPA VINTED' }], liens: {} };
+  const r3b = P.rapprocher({ releve: rel3b, versements: deux, achats: [] });
+  dit(r3b.recettes.proposes.length === 1 && r3b.recettes.plusieurs.length === 0 && r3b.recettes.versementsSansVirement.length === 0, 'R3b ⇒ une proposition unique, aucun faux « versement sans virement »');
 
   // R4
   const r4 = P.rapprocher({ releve: rel1, versements: null, achats: null });
