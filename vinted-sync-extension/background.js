@@ -20148,13 +20148,13 @@ async function offreVintedMain(acc, uid, a) {
     const item = /^\d{4,15}$/.test(String(t0.item_id || a.item || '')) ? String(t0.item_id || a.item) : '';
     const actuelC = item ? await prixAnnonceVintedC(uid, item) : null;
     if (Number.isInteger(actuelC) && actuelC > 0 && prixC >= actuelC) return rien('offre-dessus', "ton offre n'est pas sous le prix affiché : rien n'est parti");
-    const av = await avisAcceptationExt({ item });
-    if (av && av.bloque) return rien('vendue-ailleurs', av.texte || "l'article est déjà vendu sur un autre site : rien n'est parti");
+    const avO = await avisAcceptationExt({ item });
+    if (avO && avO.bloque) return rien('vendue-ailleurs', avO.texte || "l'article est déjà vendu sur un autre site : rien n'est parti");
     const cC = a.confirmeC != null && Number.isInteger(Number(a.confirmeC)) ? Number(a.confirmeC) : null;
-    const gp = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: item, prixC, actuelC, mode: 'main', confirmeC: cC });
-    if (!gp.ok) { const g = gp.garde || {}; return rien(gp.code, gp.raison, { garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, chutePct: g.chutePct != null ? g.chutePct : null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }); }
+    const gpO = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: item, prixC, actuelC, mode: 'main', confirmeC: cC });
+    if (!gpO.ok) { const g = gpO.garde || {}; return rien(gpO.code, gpO.raison, { garde: { prixC: g.prixC, actuelC: g.actuelC || null, plancherC: g.plancherC || null, chutePct: g.chutePct != null ? g.chutePct : null, aConfirmer: g.aConfirmer === true, raisons: Array.isArray(g.raisons) ? g.raisons.slice() : [] } }); }
     try { await noterContre(cle, 'envol'); } catch (_) { return rien('stockage', RAISON_STOCKAGE); }
-    const r = await interfaceVinted(acc, 'offre', { conv, tx, prix: prixC / 100, garde: gp.ticket });
+    const r = await interfaceVinted(acc, 'offre', { conv, tx, prix: prixC / 100, garde: gpO.ticket });
     try { await noterContre(cle, r && r.rienParti ? null : r && r.ok && r.vu === true ? 'fait' : 'incertain'); } catch (_) {}
     if (r && r.ok && r.vu === true) { noterDiag('offre_acheteur_vinted_fait'); logActivity(`✅ Offre Vinted de ${(prixC / 100).toFixed(2)} € à l'acheteur (ton toucher) — vue dans la conversation`); }
     return r;
