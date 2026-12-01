@@ -122,3 +122,49 @@ Script : scratchpad `outils/touchers.cjs` (faux service d'inscription, aucune re
    « fullPage » de Chromium répète le haut de la page sur cette longueur).
 4. **ÉTAT** : PR #1593 ouverte, **non fusionnée** (attente de Julien : page et titre). Le jour J : remplir
    `src/accueil/video.js` et suivre `docs/video/README.md`.
+
+## PASSE CONVERSION (1er déc. soir — Julien : « elle doit être mieux pour plus convertir »)
+Tout reste vrai (§2.3) : aucun chiffre, avis ni logo de client inventé.
+1. **Héros sur la douleur et le résultat** — trois couples proposés à Julien :
+   - **A (gardé)** « **Plus jamais le mauvais colis.** » — « Vinted, Leboncoin, eBay et Vestiaire au même endroit :
+     chaque article a son numéro, chaque colis son bordereau, et ta compta est prête. » (la douleur n° 1 :
+     envoyer le mauvais article ; vrai : numéro par article, bordereau tamponné du N°.)
+   - B « Fini les tableurs et les oublis. » — « Tes colis à envoyer, tes codes de retrait et ta compta, prêts chaque
+     matin — Vinted, Leboncoin, eBay et Vestiaire réunis. »
+   - C « Ta compta Vinted, enfin sans tableur. » — « Ce que tu as vendu, ce que tu as reçu, ce que tu déclares :
+     VRM le calcule, et range tes colis au passage. »
+   Bouton : « Essayer gratuitement ». Clé `accueil.hero.titre` (même clé : banc `traduction`), 5 langues.
+2. **Risque levé sous le bouton** : « ✓ Sans carte bancaire · ✓ 7 jours gratuits · ✓ Résiliable depuis l'app », puis
+   « puis 16,99 €/mois, sans engagement ». « Résiliable **depuis l'app** » et pas « en un toucher » : Paramètres →
+   Mon abonnement → « Résilier » demande une confirmation (deux touchers, mesuré dans `Reglages.jsx`).
+   `SANS_CARTE_BANCAIRE` (src/accueil-reglages.js) = **dérivée d'`ACCES_OFFERT`** ; `scripts/audit-sans-carte.cjs`
+   (+ `--mutation`, 4 mutations rouges) la relie à la règle de la base (`vrm_acces` : sans réglage, pas exigé) et à
+   Stripe Checkout (carte demandée dès que l'abonnement est exigé) : le jour où `abonnement_obligatoire` = '1',
+   `ACCES_OFFERT = false` fait disparaître la phrase.
+3. **Trois peurs** juste après le héros (icônes, titre + une ligne) — formulées JUSTE : « Ton compte reste à toi —
+   aucune suppression sans ton accord, 50 actions par heure au plus » (pas « VRM ne fait rien sans toi » : la lecture
+   est automatique, et « vendue ailleurs ⇒ masquée sur Vinted » agit seule, réversible, sur une vente PROUVÉE) ;
+   « Tes données restent privées — aucun autre vendeur ne les voit, VRM ne vend rien » (politique publiée) ;
+   « Sur iPhone et ordinateur — l'extension s'installe une fois sur l'ordinateur, tout se consulte sur iPhone ».
+4. **Avant / Avec VRM** : à gauche le bazar DESSINÉ (tableur, notes « Bordereau imprimé ? », « N° 23 ou 32 ? »,
+   captures d'écran, « Mauvais article envoyé » barré — aucun vrai document), à droite Aujourd'hui (mode exemple).
+5. **« Créé par un revendeur, pour les revendeurs. »** — « VRM est né chez un revendeur sur Vinted, fatigué des
+   tableurs et des colis à vérifier. Il s'en sert chaque jour. » (sans nom ni photo ; « baskets » retiré :
+   audit-vendeur-generaliste refuse un texte de chaussure sur la page publique.) Avec l'**appel répété** : le plein
+   « Essayer gratuitement » et « Voir en exemple ». Un seul plein à l'écran : celui de la barre (ordinateur) ou le
+   collant (iPhone) s'efface quand le bouton du milieu ou celui de la fin est visible.
+6. **FAQ dans l'ordre des objections** : blocage Vinted (réponse honnête + garde-fous), données, « Faut-il un
+   ordinateur ? » (nouvelle), résiliation, plusieurs comptes, « Combien ça coûte ? » (nouvelle, montants des
+   réglages = CGV), puis extension, tout article, autre question.
+7. **Prix** : Solo « Recommandé », contour à l'encre, « inclus » en 4 lignes ; « sans engagement » dessous.
+   **Formule annuelle : absente** du code (aucune « annuel » dans `api/_lib/plan-offres.js` ni `api/compte.js` sur
+   main au 1er déc.) ⇒ rien d'affiché.
+8. **Mesure (aucune donnée personnelle, aucun traceur ajouté)** : **Vercel Web Analytics n'est PAS activé** sur le
+   projet (`web_analytics_not_enabled`, interrogé le 1er déc.) ; l'app n'embarque aucun script d'analyse. Les
+   **inscriptions** sont comptées sans identité dans l'onglet admin « Nouveaux comptes » (api/_lib/parcours-comptes.js,
+   nombres seulement). **Pour lire le taux visite → inscription** il manque le nombre de visites ; deux chemins, au
+   choix de Julien : (a) activer Vercel Web Analytics dans le tableau de bord Vercel (sans cookie, sans bandeau,
+   mesure servie par vrm.center lui-même — demande d'ajouter son petit script à `index.html`, pas fait ici) ; puis
+   taux = inscriptions du jour (« Nouveaux comptes ») ÷ visites de « / » du même jour ; (b) sans script : compter
+   les ouvertures de `/?inscription` contre les visites de `/` dans les journaux Vercel (gardés peu de temps sur le
+   plan gratuit). Rien n'a été ajouté.
