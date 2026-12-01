@@ -2795,6 +2795,13 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
   d'extension ≥ 5.483, pas faite ici ; F8 vert seul, rouge en suite derrière F5 ; **F9** (le service worker ne redémarre pas
   après `chrome.runtime.reload()` au banc) puis tous les scénarios suivants « pas de service worker ».
 
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
+## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
+- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
@@ -2810,6 +2817,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
 - **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
+- **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
 - **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
@@ -2838,3 +2847,14 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Relier un achat : le lien reste** (une carte d'écran périmée n'efface plus un lien : `src/gardeLiens.js`, `lienVoulu`). `2026-12-01-relier-achats-enregistre.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
+- **1er déc. · Import d'un autre outil, par identité** : marque, taille, identifiant et lien d'annonce ; doublon par lien/identifiant (jamais le titre) ; ligne sans N° ⇒ N° neuf à la suite du plus haut. `2026-12-01-import-autre-outil.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
+- **1er déc. · Ton entreprise complété** (propriétaire seul) : inscrits jour/7/30 j, passés en payant et départs refaits depuis Stripe, essai → payant, revenu récurrent sur la base si Stripe muet (« au moins »), 5 langues. `2026-12-01-tableau-entreprise.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., avis-recus, pour rester sous 60 Ko)
+- **1er déc. · Page publique `/nouveautes`** : refaite à chaque build depuis `src/nouveautes.js` (semaines, sans propriétaire ni cuisine ni n° de version), lien en pied d'accueil. `2026-12-01-nouveautes-publique.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.

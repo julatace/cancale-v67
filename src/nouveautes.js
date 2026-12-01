@@ -36,6 +36,12 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'tout-compter', date: '2026-12-01', titre: 'Toutes tes ventes et achats comptés', phrase: 'Leboncoin, eBay, Vestiaire et hors plateforme entrent aux registres.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., achetes-pas-en-ligne) docs/passation/2026-12-01-achetes-pas-en-ligne.md : un nombre vrai, un manque en une ligne.
   { id: 'achetes-pas-en-ligne-vrai', date: '2026-12-01', titre: 'Achetés, pas en ligne : un nombre vrai', phrase: 'Les achats déjà vendus ne comptent plus ; un manque, une ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
+  { id: 'avis-recus', date: '2026-12-01', titre: 'Prévenu à chaque avis reçu', phrase: 'Note, date et la vente si Vinted la dit.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot nouveautes-publique) docs/passation/2026-12-01-nouveautes-publique.md : la page publique, refaite à chaque mise en ligne.
+  { id: 'nouveautes-publique', date: '2026-12-01', titre: 'Les nouveautés, aussi sur vrm.center/nouveautes', phrase: 'Semaine par semaine, à montrer à qui hésite encore.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot tableau-entreprise) docs/passation/2026-12-01-tableau-entreprise.md : le tableau du propriétaire complété.
+  { id: 'tableau-entreprise', date: '2026-12-01', titre: 'Ton entreprise : passages en payant et départs', phrase: 'Inscrits du jour, conversion des essais, revenu récurrent même sans Stripe.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (1er déc., lot import-autre-outil-2) docs/passation/2026-12-01-import-autre-outil.md : ses annonces d'un autre outil, par identité.
   { id: 'import-autre-outil-2', date: '2026-12-01', titre: 'Importer ses annonces d’un autre outil', phrase: 'Marque, taille, lien : jamais deux fois la même annonce.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., Julien : « Vestiaire parfait, nickel ») docs/passation/historique-vestiaire.md (« Vestiaire nickel ») : le tout des ventes Vestiaire en tête de la carte.
