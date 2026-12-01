@@ -35609,10 +35609,15 @@ function AppCoeur() {
             <LigneLiaison site="Vestiaire"/>
             <AnnoncesVestiaire/>
             <PublierVestiaire comptes={vintedAccounts}/>
-            <Card style={{padding:16}}>
-              <ClePhotoroom cadre={false}/>
-              <VestiaireMesure/>
-            </Card>
+            {/* (30 nov., vestiaire-design) Ta clé Photoroom reste sur l'écran Vestiaire (décision du 17 oct.), dans SON groupe titré
+                « Outils Vestiaire » : elle ne flotte plus seule sous la liste. */}
+            <section className="vrm-vcx-outils" data-vcx-outils="" aria-labelledby="vrm-vcx-outils-titre">
+              <h2 className="vrm-vcx-outils-titre" id="vrm-vcx-outils-titre" data-vcx-outils-titre="">{tr('vcx.outils.titre')}</h2>
+              <div className="vrm-vcx-outils-carte">
+                <ClePhotoroom cadre={false}/>
+                <VestiaireMesure/>
+              </div>
+            </section>
           </>
         : t==='achats' ? <AchatsVestiaire/>
         : <MessagesVestiaire/>}

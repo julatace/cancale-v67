@@ -489,6 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Annonces Vestiaire redessinées** : une carte par annonce (photo entière, plaque N°, état en étiquette, « motif pas dit », UN geste), grille à l'ordinateur, « Outils Vestiaire » (clé Photoroom). `2026-11-30-vestiaire-design.md`. Geste : aucun.
 - **30 nov. · eBay : publication complète, livraison, retrait app fermée** : caractéristiques vérifiées avant l'envoi, « l'acheteur paie le port à eBay », « Bordereau eBay », vendue Vinted/Vestiaire ⇒ retirée d'eBay par le serveur. `2026-11-30-ebay-publication-complete.md`. Geste : voir la passation.
 - **30 nov. · eBay lecture** : toutes les pages de commandes, carte « Reconnecter », veille horaire. `2026-11-30-ebay-complet-lecture.md`.
 - **30 nov. · Colis pas retiré : « Retourné à l'expéditeur · remboursement en attente », puis « Remboursé »** (règle unique `api/_lib/colis-non-retire.js` ; Autry : retour remboursé hors « à faire »). `2026-11-30-colis-non-retire.md`. Geste : aucun.

@@ -52,6 +52,7 @@ import { dateEnLigneVc, phraseEnLigneVc } from '../dateMiseVc.js';   // (20 nov.
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { IconePlus } from '../plateformes/IconePlus.jsx';
 import { BarreOutils, BoutonIcone } from '../ui/index.js';
+import { Plaque } from '../natif/Plaque.jsx';   // (30 nov., vestiaire-design) le N° des rangées, la plaque de l'app
 // ⟦← App.jsx #2⟧
 // (6 nov., vitesse 2) OffresVestiaire : à la demande.
 import { offresVestiaire, euros } from "../offresVestiaire.js";
@@ -380,45 +381,69 @@ function AnnoncesVestiaire() {
         <section className="vrm-pf-liste vrm-vc-catalog" aria-label="Mes annonces Vestiaire" data-pf-liste="vestiaire" style={{ margin: 0 }}>
           {/* (11 nov.) Regroupées par compte quand un compte Vestiaire est ouvert (src/regroupeComptes.js, suit le flou). */}
           {!visibles.length ? <p className="vrm-pf-vide" data-vc-annonces-rien="">{tr('plateformes.rien')}</p> : null}
-          <ul className="vrm-pf-rangees sb-liste" data-sb-liste="" onClick={clicAvantSite}><ListeParCompte enLi unite="annonce" libelle="Compte ouvert sur Vestiaire" lignes={visibles} ouvert={vcOuvert} floute={(l) => vcFloute(vcOuvert, l.it.compte)} compteDe={(l) => String(l.it.compte == null ? '' : l.it.compte).trim()} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})} rendre={({ id, it, num, etat, mod, label, brut }) => {
+          {/* (30 nov., lot vestiaire-design — Julien : « les annonces Vestiaire Collective qui sont pas très belles ») UNE rangée
+              lisible d'un coup d'œil : la PHOTO d'abord (entière, sur blanc), le titre, le prix ; dessous la plaque du N°,
+              l'ÉTAT en étiquette (vert en ligne, encre « à corriger », gris en attente / refusée / à confirmer) et ce que
+              Vestiaire a lu (favoris, boost, depuis quand) ; à droite UN geste au plus (« Corriger », « Relier à Vinted »).
+              Mêmes données, mêmes règles, mêmes data-* qu'avant (identité, « — » pas su) : seule la présentation change.
+              Hors des classes `.vrm-pf-rangees` / `.vrm-ui-ligne*` (l'empilement du studio) : `.vrm-vcx-*`, plateformes.css. */}
+          <ul className="vrm-vcx-liste" data-sb-liste="" data-vcx-liste="" aria-label={tr('vcx.liste')} onClick={clicAvantSite}><ListeParCompte enLi unite="annonce" libelle="Compte ouvert sur Vestiaire" lignes={visibles} ouvert={vcOuvert} floute={(l) => vcFloute(vcOuvert, l.it.compte)} compteDe={(l) => String(l.it.compte == null ? '' : l.it.compte).trim()} nomDe={(id) => nomCompteVente('vestiaire', { compte: id }, {})} rendre={({ id, it, num, etat, mod, label, brut, vieille }) => {
             const flou = vcFloute(vcOuvert, it.compte);
             const prix = it.prix && isFinite(Number(it.prix.valeur)) ? (it.prix.devise && it.prix.devise !== 'EUR' ? `${Number(it.prix.valeur).toFixed(2).replace('.', ',')} ${it.prix.devise}` : fmt(it.prix.valeur)) : '—';
             // (20 nov., 5.410) Depuis quand : la date LUE chez Vestiaire (« en ligne depuis le … »), sinon la 1re lecture
             // par VRM, toujours dite « vue en ligne depuis au moins le … » (jamais présentée comme la date de mise en ligne).
             const depuisVc = etat === 'en-ligne' ? phraseEnLigneVc(it, tr, langueCourante() || 'fr') : '';
             const dVc = dateEnLigneVc(it);
+            // (30 nov.) Sur la carte, la même date en jours (« depuis 9 j », « depuis au moins 20 j ») ; la phrase entière en `title`.
+            const joursVc = dVc ? Math.max(0, Math.floor((Date.now() - dVc.t) / 86400000)) : null;
+            const depuisCourt = depuisVc && joursVc != null ? tr(dVc.exacte ? 'vcx.depuis' : 'vcx.depuisAuMoins', { n: joursVc }) : depuisVc;
             // (22 nov.) Ce que Vestiaire vient de trancher pour CETTE annonce (lu par l'extension entre deux lectures) : dit 7 jours.
             const evMod = it.moderation && (it.moderation.vers === 'validee' || it.moderation.vers === 'refusee') && Date.now() - Date.parse(it.moderation.at || '') < 7 * 86400000 && ((it.moderation.vers === 'validee' && etat === 'en-ligne') || (it.moderation.vers === 'refusee' && etat === 'refusee'))
               ? tr('vcmod.evt.' + it.moderation.vers, { quand: ageCourtVc(it.moderation.at) }) : '';
-            const extra = [it.boost === true ? 'boostée' : '', typeof it.favoris === 'number' ? `${it.favoris} favori${it.favoris > 1 ? 's' : ''}` : '', depuisVc, evMod && etat !== 'refusee' ? evMod : ''].filter(Boolean).join(' · ');
+            // L'étiquette : un mot court (le libellé long, lu ou expliqué, reste dans son `title`) et son ton, par la règle.
+            const ton = etat === 'en-ligne' ? 'vert' : (mod && vcModerationGeste(mod)) ? 'geste' : etat === 'vendue' ? 'neutre' : 'gris';
+            const court = tr('vcx.etat.' + (['en-ligne', 'attente', 'corriger', 'refusee', 'vendue', 'retiree', 'a-confirmer', 'pas-dit'].includes(etat) ? etat : 'autre'));
+            const titreEtat = brut ? `${label} — ${tr('vcx.etatLu', { mot: brut })}` : label;
+            // Ce qui suit l'étiquette : ce que Vestiaire a lu. Refusée : le moment si lu, et le motif — jamais lu ⇒ dit « pas dit »
+            // (aucun motif inventé). À confirmer : depuis quand elle n'est plus vue. « 0 favori » ne s'écrit pas.
+            const meta = etat === 'refusee' ? [evMod ? ageCourtVc(it.moderation.at) : '', tr('vcx.raisonPasDite')]
+              : etat === 'a-confirmer' ? [vieille ? String(label || '').replace(/^[^·]*·\s*/, '') : String(label || '').split(' — ')[0]]
+              : etat === 'autre' ? [brut]
+              : [it.boost === true ? tr('vcx.boostee') : '', typeof it.favoris === 'number' && it.favoris > 0 ? tr('vcx.favoris', { n: it.favoris }) : '', depuisCourt, evMod && etat === 'en-ligne' ? evMod : ''];
+            const metaTxt = meta.filter(Boolean).join(' · ');
             // (14 nov., proposition 62) Toucher l'annonce ouvre LA fiche de la paire (le N° lié à CE produit Vestiaire) ;
             // « Relier / Délier Vinted » y est rendu dans « Actions » (`DansFiche`).
             const flVc = attrsFicheLigne({ contexte: 'annonce', site: 'vestiaire', cle: 'v' + id, nums: num ? [String(num)] : [], photo: it.photo || '', titre: it.titre || '', prix: prix !== '—' ? prix : '' });
             // (16 nov.) Au téléphone, la rangée touchée MONTE à sa place : prix et favoris lus par Vestiaire, prix d'achat de SON N°.
             const avVc = attrsAvantSite({ site: 'vestiaire', id, prix: prix !== '—' ? prix : '', favoris: typeof it.favoris === 'number' ? it.favoris : null, num });
+            // UN geste au plus sur la rangée : « Corriger » (Vestiaire attend une correction) passe avant « Relier à Vinted » ;
+            // un geste qui ne tient pas sur la rangée reste joignable dans la fiche (`DansFiche`), comme avant.
+            const lie = !!lienDe(vcLoc.liens, id);
+            const reliable = !lie && etat !== 'retiree' && etat !== 'vendue' && vcReliable({ productId: id, item: it, liensPub: d.liens, liens: vcLoc.liens, cleNum });
+            const corriger = !!(mod && vcModerationGeste(mod));
+            const lien = lie
+              ? <button type="button" className="vrm-vcx-geste" data-vcx-geste="delier" data-vc-delier={id} onClick={() => defaireVc(id)}>{tr('vcx.delier')}</button>
+              : reliable
+                ? <button type="button" className="vrm-vcx-geste" data-vcx-geste="relier" data-vc-relier={id} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:lien-vc', { detail: { sens: 'vc', id, num: num || '', titre: it.titre || '', photo: it.photo || '', site: 'Vestiaire' } })); } catch (_) {} }}>{tr('vcx.relier')}</button>
+                : null;
             return (
-              <li key={id} {...flVc} {...avVc} className="vrm-ui-ligne vrm-pf-rangee sb-rangee-site" data-vc-annonce={id} data-vc-annonce-num={num || ''} data-vc-annonce-etat={etat} data-vc-depuis={dVc ? (dVc.exacte ? 'exacte' : 'au-moins') : ''} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
-                {/* (14 nov., refonte visible) Une RANGÉE (photo 52, le N° et le nom, une ligne d'état, le prix),
-                    plus une carte photo de 300 px : on voit 8 annonces par écran d'iPhone. */}
-                <span className="vrm-ui-ligne-photo vrm-pf-photo-vc" aria-hidden="true"><PhotoVc src={it.photo}/></span>
-                <div className="vrm-ui-ligne-textes vrm-pf-textes">
-                  <strong className="vrm-ui-ligne-titre">{num ? <span className="vrm-pf-num" data-vc-annonce-numtxt="">N°{num}</span> : null}<span>{it.titre || (num ? `N°${num}` : 'Annonce sans titre lu')}</span></strong>
-                  {/* (15 nov., Annonces propre — Julien : « horriblement moche ») « Relier à Vinted » n'est plus un gros
-                      bloc sous la rangée : un lien court AU BOUT de la ligne d'état (« • En ligne · Relier à Vinted »),
-                      le même bouton, le même `data-vc-relier`, le même geste ; la fiche ouverte le porte toujours (DansFiche). */}
-                  <span className="vrm-ui-ligne-sous vrm-pf-sous-geste">
-                    <span className="vrm-pf-sous-texte"><span data-etat={etat === 'en-ligne' ? 'active' : etat === 'vendue' ? 'vendue' : 'autre'} data-vc-moderation={mod || undefined} data-vc-moderation-geste={mod && vcModerationGeste(mod) ? '1' : undefined} className={mod ? (vcModerationGeste(mod) ? 'vrm-vc-mod vrm-vc-mod-geste' : 'vrm-vc-mod') : undefined} title={brut ? 'État lu sur Vestiaire' : undefined}>{etat === 'refusee' && evMod ? evMod : label}</span>{mod && vcModerationGeste(mod) ? <> · <a className="vrm-lvc-geste sb-lien" data-vc-corriger={id} href={VC_MES_ARTICLES} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{tr('vcmod.corrigerGeste')}</a></> : null}{num ? '' : etat === 'retiree' ? ' · Sans N° (retirée)' : ' · N° en attente'}{extra ? ` · ${extra}` : ''}</span>
-                    <DansFiche cle={flVc['data-fiche-ligne']}><span className="vrm-pf-gestes">
-                      {/* (3 nov.) Un seul N° pour l'article aussi en ligne sur Vinted : SON toucher relie. */}
-                      {lienDe(vcLoc.liens, id)
-                        ? <button type="button" className="vrm-lvc-geste sb-lien" data-vc-delier={id} onClick={() => defaireVc(id)}>Délier Vinted</button>
-                        : etat !== 'retiree' && etat !== 'vendue' && vcReliable({ productId: id, item: it, liensPub: d.liens, liens: vcLoc.liens, cleNum })
-                          ? <button type="button" className="vrm-lvc-geste sb-lien" data-vc-relier={id} onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:lien-vc', { detail: { sens: 'vc', id, num: num || '', titre: it.titre || '', photo: it.photo || '', site: 'Vestiaire' } })); } catch (_) {} }}>Relier à Vinted</button>
-                          : null}
-                    </span></DansFiche>
+              <li key={id} {...flVc} {...avVc} className="vrm-vcx sb-rangee-site" data-vc-annonce={id} data-vc-annonce-num={num || ''} data-vc-annonce-etat={etat} data-vcx-ton={ton} data-vc-depuis={dVc ? (dVc.exacte ? 'exacte' : 'au-moins') : ''} data-flou={flou ? '1' : '0'} style={flou ? STYLE_FLOU : undefined}>
+                <span className="vrm-vcx-photo" data-vcx-photo="" aria-hidden="true"><PhotoVc src={it.photo}/></span>
+                <div className="vrm-vcx-corps">
+                  <strong className="vrm-vcx-titre" data-vcx-titre="" title={it.titre || undefined}>{it.titre || tr('vcx.sansTitre')}</strong>
+                  <span className="vrm-vcx-ligne">
+                    {num ? <Plaque numero={num}/> : <span className="vrm-vcx-num-attente" data-vcx-num-attente="">{etat === 'retiree' ? tr('vcx.numRetiree') : tr('vcx.numAttente')}</span>}
+                    <span className="vrm-vcx-etat" data-vcx-etat={etat} data-vcx-ton={ton} data-vc-moderation={mod || undefined} data-vc-moderation-geste={corriger ? '1' : undefined} title={titreEtat}>{court}</span>
                   </span>
+                  {metaTxt ? <span className="vrm-vcx-meta" data-vcx-meta="" data-vcx-raison={etat === 'refusee' ? 'pas-dit' : undefined} title={depuisVc && depuisCourt !== depuisVc ? metaTxt.replace(depuisCourt, depuisVc) : metaTxt}>{metaTxt}</span> : null}
                 </div>
-                <b className="vrm-ui-ligne-valeur" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={it.prix && it.prix.cle ? 'Prix lu sur Vestiaire' : undefined}>{prix}</b>
+                <div className="vrm-vcx-droite">
+                  <b className="vrm-vcx-prix" data-vcx-prix="" data-vc-annonce-prix={it.prix ? String(it.prix.valeur) : ''} title={prix === '—' ? tr('vcx.prixPasLu') : (it.prix && it.prix.cle ? 'Prix lu sur Vestiaire' : undefined)}>{prix}</b>
+                  {corriger
+                    ? <a className="vrm-vcx-geste" data-vcx-geste="corriger" data-vc-corriger={id} href={VC_MES_ARTICLES} target="_blank" rel="noreferrer" aria-label={tr('vcmod.corrigerGeste')} onClick={(e) => e.stopPropagation()}>{tr('vcx.corriger')} ↗</a>
+                    : lien ? <DansFiche cle={flVc['data-fiche-ligne']}>{lien}</DansFiche> : null}
+                  {corriger && lien ? <DansFiche cle={flVc['data-fiche-ligne']} seulementFiche>{lien}</DansFiche> : null}
+                </div>
                 <span className="sb-avant-place" data-sb-avant-place=""/>
               </li>
             );
