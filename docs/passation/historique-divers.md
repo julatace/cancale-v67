@@ -2713,5 +2713,5 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 ### Déplacé tel quel de CLAUDE.md §9 (30 nov., structure-s2c, pour rester sous 60 Ko)
 - **30 nov. · Apparition fluide + alertes en une ligne** (Julien : « ok fais tout ») : photos gardées, entrées en un fondu de 150 ms, retour par la barre sans saut ; alertes d'Aujourd'hui dans « N choses à régler ». `2026-11-30-apparition-fluide.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (30 nov., photos-phrase, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (30 nov., photos-phrase, et 1er déc., bancs-mois, pour rester sous 60 Ko)
 - **30 nov. · Mode ordinateur allumé, ext. 5.470.0** (`serveur`) : un profil Chrome par compte, veille rapide 1 min 30–3 min, push avec texte et compte (un par événement) ; l'écriture « une à la fois » passe par la ligne `discretion_partagee` de la 5.468. `2026-11-28-ordinateur-serveur.md` §9–10. Geste : installer 5.469.0 dans chaque profil, « Allumer ».
