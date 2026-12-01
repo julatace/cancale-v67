@@ -176,7 +176,7 @@ export default {
   "ea.double.sousCourt": "También en línea en {ou}",
   "ea.double.compte": "Cuenta {nom}, desbloqueada",
   "ea.photosPiedCourt": "Arrastra ≡: la 1.ª es la portada.",
-  "ea.photosChoisirSous": "Hasta {n}, todas a la vez",
+  "ea.photosChoisirSous": "Varias a la vez, sin límite",
   "ea.marquerSous": "Reconocido solo en tus anuncios",
   "ea.site.ebayCourt": "Borrador listo",
   "ea.site.posteCourt": "Publicado",

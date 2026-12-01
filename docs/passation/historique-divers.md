@@ -2755,5 +2755,14 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., favoris-par-page 5.476.0, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion de main dans rafale-plus, pour rester sous 60 Ko)
+## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
 - **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., etagere-plusieurs, pour rester sous 60 Ko)
+- **1er déc. · Étagère « À poster » (`claude/etagere-a-poster`)** : dossiers rangés avant publication, étagère en photos ; publié ⇒ « En ligne » seul, même N°, même place. `2026-12-01-etagere-a-poster.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., etagere-a-poster, pour rester sous 60 Ko)
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion d’integration-stock dans rafale-plus, pour rester sous 60 Ko)
+- **1er déc. · Plusieurs articles dans une case (`claude/etagere-plusieurs`)** : la PLACE se partage (« la case tient N »), chacun garde SON N° ; pleine ⇒ demande. `2026-12-01-etagere-plusieurs.md`. Geste : aucun.

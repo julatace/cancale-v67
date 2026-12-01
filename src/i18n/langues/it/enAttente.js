@@ -176,7 +176,7 @@ export default {
   "ea.double.sousCourt": "Online anche su {ou}",
   "ea.double.compte": "Account {nom}, sbloccato",
   "ea.photosPiedCourt": "Trascina ≡: la 1ª è la copertina.",
-  "ea.photosChoisirSous": "Fino a {n}, tutte insieme",
+  "ea.photosChoisirSous": "Più insieme, senza limite",
   "ea.marquerSous": "Riconosciuto da solo nei tuoi annunci",
   "ea.site.ebayCourt": "Bozza pronta",
   "ea.site.posteCourt": "Pubblicato",

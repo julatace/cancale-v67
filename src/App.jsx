@@ -1614,7 +1614,7 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 // (6 nov., vitesse 2) FichePaire : à la demande ; ses feuilles de style restent ICI (même ordre).
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
-import { etapesBienDemarrer, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
+import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
 import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
@@ -4039,7 +4039,7 @@ const SYNC_KEYS = [
   // réponses « Non, c'est une autre paire » et la première fois qu'une annonce a attendu (borne de 24 h).
   'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente',
   // (29 nov., src/enAttente.js) SES réponses « C'est celle-ci ? » d'un article en attente, et « Marquer mes photos ».
-  'vrm_en_attente_reponses', 'vrm_marquer_photos',
+  'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_cle_marque',
   // (6 nov.) LES réglages de Republier (photos, prix, titre, lettre) : les mêmes pour
   // l'atelier et « Republier à la main », sur tous ses appareils (src/republierReglages.js).
   'vrm_republier_reglages',
@@ -17622,7 +17622,8 @@ async function creerArticleEnAttente(champs) {
   if (ep != null && !pool.some((x) => cleNum(x) === cleNum(ep))) pool.push(ep);
   save('vinted_used_numeros', pool.sort(triPool));
   const str = (v) => String(v == null ? '' : v).trim();
-  const photos = (Array.isArray(c.photos) ? c.photos : []).filter((x) => typeof x === 'string' && /^data:image\//.test(x)).slice(0, 20);   // (1er déc., rafale-plus) 20 = PHOTOS_MAX_PAR_PAIRE (src/studioPhoto.js)
+  // (1er déc., etagere-a-poster) AUCUN plafond : toutes ses photos sont gardées (pages de la ligne studio, src/studioPhoto.js).
+  const photos = (Array.isArray(c.photos) ? c.photos : []).filter((x) => typeof x === 'string' && /^data:image\//.test(x));
   const ids = photos.map((_, i) => id + '-' + i);
   const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: str(c.titre).slice(0, 200), marque: str(c.marque).slice(0, 60),
     description: String(c.description == null ? '' : c.description).slice(0, 5000), ...(str(c.compte) ? { compte: str(c.compte) } : {}),
@@ -17632,6 +17633,13 @@ async function creerArticleEnAttente(champs) {
     ...((() => { const pv = Number(str(c.prix).replace(',', '.')); return Number.isFinite(pv) && pv > 0 && pv < 100000 ? { prix: Math.round(pv * 100) / 100 } : {}; })()),
     empreintes: (Array.isArray(c.empreintes) ? c.empreintes : []).filter((h) => /^[0-9a-f]{96}$/.test(String(h))).slice(0, 6),
     photos: [], depot: { photos: ids, couverture: ids[0] || '' } };
+  // (1er déc., etagere-a-poster) L'IDENTIFIANT DE MARQUE du dossier : 20 bits tirés au hasard (src/enAttente/filigraneCle.js),
+  // jamais le N°, jamais un compteur, jamais celui d'un autre de SES dossiers. La correspondance identifiant → N° est CETTE fiche.
+  if (photos.length && typeof c.photosDe === 'function') {
+    try { const { nouvelId } = await import('./enAttente/filigraneCle.js');
+      const pris = new Set(Object.values(load('vrm_fiches_neuves', {}) || {}).map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
+      const mid = nouvelId(pris); if (mid) fiche.marqueId = mid; } catch (_) {}
+  }
   save('vrm_fiches_neuves', { ...(load('vrm_fiches_neuves', {}) || {}), [id]: fiche });
   // Le prix d'achat qu'IL a tapé (§2.5 : une saisie, jamais devinée), sur SON N° — seulement s'il n'y en a aucun.
   const pa = Number(str(c.prixAchat).replace(',', '.'));
@@ -17640,16 +17648,35 @@ async function creerArticleEnAttente(champs) {
   let photosOk = !photos.length;
   // « Marquer mes photos » : la marque porte l'id de CETTE fiche — posée après la réservation (`photosDe`).
   let finales = photos;
-  if (photos.length && typeof c.photosDe === 'function') { try { const m = await c.photosDe(fiche); if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; } }
+  // (1er déc., etagere-a-poster) « Marquer mes photos » : la marque À CLÉ du vendeur (src/enAttente/filigraneCle.js) — sa clé
+  // (`vrm_cle_marque`, tirée une fois, rangée dans SA ligne) et l'identifiant opaque du dossier. L'ancienne marque (le N°, une
+  // graine commune) n'est plus posée ; elle reste LUE pour les photos déjà marquées.
+  if (photos.length && typeof c.photosDe === 'function' && fiche.marqueId) {
+    try { const cle = cleMarqueVendeur(); const { marquerPhotosCle } = await import('./enAttente/photos.js');
+      const m = cle ? await marquerPhotosCle(photos, { cle, id: fiche.marqueId }) : null;
+      if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
+  }
   // Marquée pour de vrai (toutes les photos) : la fiche le dit — seule une fiche marquée peut être reconnue par sa marque.
   if (finales !== photos) { const t2 = load('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
   if (photos.length) {
-    try { const { modifierStudio, PHOTOS_MAX_PAR_PAIRE } = await import('./studioPhoto.js');
-      const r = await modifierStudio(STUDIO_BASE, cleNum(numero), numero, (l) => [...l, ...finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt }))].slice(-PHOTOS_MAX_PAR_PAIRE));
+    try { const { ajouterPhotosDossier } = await import('./studioPhoto.js');
+      const r = await ajouterPhotosDossier(STUDIO_BASE, cleNum(numero), numero, finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt })));
       photosOk = !!(r && r.ok); } catch (_) { photosOk = false; }
   }
   try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}
   return { ok: true, numero, id, fiche, photosOk };
+}
+// (1er déc., etagere-a-poster) LA CLÉ DE MARQUE DU VENDEUR : 32 octets du générateur cryptographique du navigateur, tirés UNE
+// fois (le nuage déjà relu : `creerArticleEnAttente` l'exige) et rangés dans SA ligne (`vrm_cle_marque`, synchronisée, jamais
+// partagée ni lue pour un autre vendeur). Une clé posée ne change jamais (sinon ses photos déjà marquées ne se reliraient plus).
+function cleMarqueVendeur() {
+  const lu = load('vrm_cle_marque', null);
+  if (lu && typeof lu === 'object' && /^[0-9a-f]{64}$/.test(String(lu.cle || ''))) return lu.cle;
+  if (!isCloudReady()) return null;
+  let cle = '';
+  try { const a = new Uint8Array(32); crypto.getRandomValues(a); cle = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join(''); } catch (_) { return null; }
+  save('vrm_cle_marque', { v: 1, cle, at: new Date().toISOString() }); emettreClesRelues(['vrm_cle_marque']);
+  return cle;
 }
 // Un champ de SA fiche en attente (« J'ai posté », le lien collé, la description…) : par SON id, champ par champ.
 function modifierArticleEnAttente(id, champs) {
@@ -20804,11 +20831,10 @@ function GuideDemarrageApp(props) {
 // les PREUVES, lues par les chemins de toujours (aucune nouvelle requête) — l'extension de CE navigateur (`useExtVivante`),
 // la liste des comptes LUE, le dressing ou les ventes LUS, le pool de N°, le statut fiscal (`useRegimeFiscal`). Rien n'est
 // coché par un toucher. Le « × » range `vrm_bien_demarrer` (SYNC_KEYS). Julien (propriétaire, compte d'avant) ne la voit pas.
-function BienDemarrerApp({ comptes, comptesLus, lecture, numeros, onNav }) {
+function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
   useLangue();
   const proprio = useEstProprietaire();
   const ext = useExtVivante();
-  const regime = useRegimeFiscal();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   const nComptes = Array.isArray(comptes) ? comptes.length : null;
   // (23 nov., lot demarrage-guide) Un compte Leboncoin, Vestiaire ou eBay relié compte aussi (lu par le chemin de
@@ -20818,13 +20844,29 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, numeros, onNav }) {
   const listes = [autresLus.leboncoin, autresLus.vestiaire, autresLus.ebay];
   const autres = listes.some((x) => Array.isArray(x) && x.length > 0) ? true : listes.every((x) => Array.isArray(x)) ? false : null;
   const [guide, setGuide] = React.useState(null);
+  // (1er déc., lot demarrage-visible) TROIS étapes : l'extension installée ET connectée à CE compte VRM (sa dernière
+  // réponse le dit), un compte relié, les premiers chiffres lus. Une extension qui répond sans être connectée : « à faire »
+  // avec la raison (`uxr.bd.extConnecter`), jamais cochée.
+  const extConnectee = preuveExtensionConnectee({ present: ext.present, etat: ext.etat, uid: AUTH.user && AUTH.user.id });
   const etapes = etapesBienDemarrer({
-    extension: ext.present ? true : null,
+    extension: extConnectee,
     comptes: comptesLus ? nComptes > 0 : null, autres,
     lecture: comptesLus && nComptes === 0 ? (autres === true ? true : false) : lecture,
-    numeros, fiscal: regime === undefined ? null : regime != null,
-  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
-  if (!bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() })) return null;
+  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat !== 'fait' && ext.present ? { ...e, etat: 'afaire', attente: 'uxr.bd.extConnecter' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
+  const montrer = bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() });
+  // (1er déc., lot demarrage-visible) Vue inachevée PUIS tout prouvé sous ses yeux : « Tout est prêt » 4 s, puis elle part.
+  const vueInachevee = React.useRef(false);
+  const [fini, setFini] = React.useState(false);
+  const toutFait = etapes.every((e) => e.etat === 'fait');
+  if (montrer) vueInachevee.current = true;
+  React.useEffect(() => {
+    if (!toutFait || !vueInachevee.current) return undefined;
+    vueInachevee.current = false; setFini(true);
+    const t = setTimeout(() => setFini(false), 4000);
+    return () => clearTimeout(t);
+  }, [toutFait]);
+  if (fini) return <BienDemarrer etapes={etapes} fini/>;
+  if (!montrer) return null;
   const allerA = (cle) => {
     if (!onNav) return;
     if (cle === 'extension' || cle === 'lecture') return onNav('extension');

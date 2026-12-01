@@ -49,7 +49,7 @@ function png(seed, w = 360, h = 480) {
 const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer: png(i) });
 // Le plafond de la ligne studio (src/studioPhoto.js, propriété du lot « étagère ») : 25 photos si le plafond le permet, sinon le plafond.
 const PLAFOND = (() => { const m = /export const PHOTOS_MAX_PAR_PAIRE = ([^;]+);/.exec(fs.readFileSync(path.join(RACINE, 'src', 'studioPhoto.js'), 'utf8')); const v = m ? Number(m[1].trim()) : NaN; return Number.isFinite(v) ? v : Infinity; })();
-const NGAL = Math.min(25, PLAFOND);
+const NGAL = 25;   // (fusion étagère) le dossier n'a plus de plafond : 25 photos, rangées en pages de PLAFOND
 
 // La caméra : celle, simulée, de Chromium (`--use-fake-device-for-media-stream` : une mire animée, inventée, aucune vraie image) ;
 // `refus` : getUserMedia rejette comme un refus d'autorisation (NotAllowedError).

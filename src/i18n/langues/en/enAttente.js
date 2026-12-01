@@ -176,7 +176,7 @@ export default {
   "ea.double.sousCourt": "Also online on {ou}",
   "ea.double.compte": "Account {nom}, unblocked",
   "ea.photosPiedCourt": "Drag ≡: the 1st is the cover.",
-  "ea.photosChoisirSous": "Up to {n}, all at once",
+  "ea.photosChoisirSous": "Several at once, no limit",
   "ea.marquerSous": "Recognised by itself on your listings",
   "ea.site.ebayCourt": "Draft ready",
   "ea.site.posteCourt": "Posted",

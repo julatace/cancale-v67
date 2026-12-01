@@ -7,7 +7,7 @@
 //      (imprimer, scanner, publier, relier, messages) ; Publier dans la feuille ouvre LE même parcours (`vrm:publier-ailleurs`) ;
 //   P1 le « + » de la barre du bas ET « Nouveau » de la barre latérale ouvrent la feuille (`ouvrirNouveau`), montée une fois (`HoteNouveau`) ;
 //   P2 la feuille : Photos (l'appareil, en premier, en grand), Préparer, Publier, Scanner, Relier ;
-//   R1 20 photos par article (le plafond de Vinted) partout où la ligne studio est écrite — plus de « 12 » en dur ;
+//   R1 PHOTOS_MAX_PAR_PAIRE = 20, la SEULE constante (taille d'une page studio) ; le dossier garde toutes ses photos en pages ;
 //   R2 l'appareil ARRÊTE son flux à la fermeture ; ses textes passent par tr().
 //  `--mutation` : Publier remis sur Ma journée, Relier retiré de la feuille, le plafond remis à 12 ⇒ l'audit DOIT rougir.
 // ═══════════════════════════════════════════════════════════
@@ -46,11 +46,13 @@ function verifier(src) {
   dit(/onEnAttente=\{ouvrirEnAttente\}/.test(app) && (app.match(/<HoteEnAttente\/>/g) || []).length === 1, 'P2 « Mes N° en attente » : la feuille du « + » ouvre le dossier (monté une fois)');
   dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');
   // R1
-  dit(/export const PHOTOS_MAX_PAR_PAIRE = 20;/.test(studio), 'R1 PHOTOS_MAX_PAR_PAIRE = 20 (le plafond de Vinted)');
+  dit(/export const PHOTOS_MAX_PAR_PAIRE = 20;/.test(studio) && /decouperPages = \(photos, par = PHOTOS_MAX_PAR_PAIRE\)/.test(studio), 'R1 PHOTOS_MAX_PAR_PAIRE = 20 : LE plafond, la taille d\'une page du dossier');
+  const autres = [...studio.matchAll(/export const ([A-Z_]*PHOTO[A-Z_]*) = (\d+)/g)].filter((m) => m[1] !== 'PHOTOS_MAX_PAR_PAIRE');
+  dit(!autres.length, 'R1 aucune deuxième constante de plafond de photos', autres.map((m) => m[1]));
   const creer = app.slice(app.indexOf('async function creerArticleEnAttente('), app.indexOf("window.dispatchEvent(new CustomEvent('vrm:en-attente'))", app.indexOf('async function creerArticleEnAttente(')));
-  dit(/\.slice\(0, 20\)/.test(creer) && /slice\(-PHOTOS_MAX_PAR_PAIRE\)/.test(creer) && !/slice\(-?12\)|slice\(0, 12\)/.test(creer), 'R1 `creerArticleEnAttente` garde jusqu\'à 20 photos (aucun 12 en dur)');
+  dit(/ajouterPhotosDossier\(/.test(creer) && !/\.slice\(-?\d+\)|\.slice\(0, \d+\)\s*;/.test(creer.slice(creer.indexOf('const photos ='), creer.indexOf('const ids ='))), 'R1 `creerArticleEnAttente` garde TOUTES les photos, rangées en pages (`ajouterPhotosDossier`)');
   const ea = sansCommentaires(src.ea);
-  dit(!/12 - photos\.length|\.slice\(0, 12\)/.test(ea) && /PHOTOS_MAX_PAR_PAIRE - refPhotos\.current\.length/.test(ea), 'R1 la feuille « Préparer » prend jusqu\'à PHOTOS_MAX_PAR_PAIRE photos');
+  dit(!/PHOTOS_MAX_PAR_PAIRE|12 - photos\.length|\.slice\(0, 12\)/.test(ea) && /const pris = fichiers;/.test(ea), 'R1 la feuille « Préparer » prend toutes les photos (aucun plafond d\'écran)');
   // R2
   dit(/getTracks\(\)\.forEach\(\(t\) => t\.stop\(\)\)/.test(raf), 'R2 l\'appareil arrête son flux à la fermeture');
   const textes = [...raf.matchAll(/>([^<>{}\n]*[A-Za-zÀ-ÿ]{3,}[^<>{}\n]*)</g)].map((m) => m[1].trim()).filter(Boolean);

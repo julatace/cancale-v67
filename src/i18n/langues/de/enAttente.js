@@ -176,7 +176,7 @@ export default {
   "ea.double.sousCourt": "Auch online auf {ou}",
   "ea.double.compte": "Konto {nom}, entsperrt",
   "ea.photosPiedCourt": "Ziehe ≡: das 1. ist das Titelbild.",
-  "ea.photosChoisirSous": "Bis zu {n}, alle auf einmal",
+  "ea.photosChoisirSous": "Mehrere auf einmal, ohne Limit",
   "ea.marquerSous": "Von selbst in deinen Anzeigen erkannt",
   "ea.site.ebayCourt": "Entwurf bereit",
   "ea.site.posteCourt": "Gepostet",

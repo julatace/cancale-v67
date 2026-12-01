@@ -27,8 +27,8 @@ import { FA_SITES, faCle } from './fileAussi.js';
 import './en-attente.css';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
 import { Appareil, GrillePhotos, cameraPossible } from './Rafale.jsx';
-import { PHOTOS_MAX_PAR_PAIRE } from '../studioPhoto.js';
 import { mouvementReduit } from '../natif/outils.js';
+import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
 const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
@@ -239,19 +239,8 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   );
 }
 
-// La 1re photo de chaque N° (projection : une image par ligne studio, jamais la ligne entière de toutes).
-async function lireVignettes(M, numeros) {
-  try {
-    const ids = [...new Set(numeros.map((n) => 'studio_photos_' + M.cleNum(n)))].slice(0, 60);
-    if (!ids.length) return {};
-    const r = await fetch(`${M.STUDIO_BASE.url}/rest/v1/app_data?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,p:data->photos->0->>img`, { headers: M.STUDIO_BASE.auth() });
-    if (!r.ok) return null;
-    const rows = await r.json();
-    const out = {};
-    for (const x of Array.isArray(rows) ? rows : []) if (x && typeof x.p === 'string') out[String(x.id).replace(/^studio_photos_/, '')] = x.p;
-    return out;
-  } catch (_) { return null; }
-}
+// La 1re photo de chaque N° : src/enAttente/vignettes.js (partagée avec l'étagère du Stock).
+const lireVignettes = (M, numeros) => lireVignettesStudio(M.STUDIO_BASE, M.cleNum, numeros);
 
 // ── « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ (29 nov., en-attente-3, src/enAttente/reprise.js) ──────────────────
 // Chaque annonce encore présente ⇒ un article « En attente » : N° INCHANGÉ, photos d'origine (adresses, telles quelles,
@@ -421,9 +410,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   };
   const ajouter = (liste) => {
     const fichiers = [...(liste || [])].filter((f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')));
-    const place = PHOTOS_MAX_PAR_PAIRE - refPhotos.current.length;
-    const pris = fichiers.slice(0, Math.max(0, place));
-    if (fichiers.length > pris.length) setRaison(tr('ea.raf.plafond', { n: PHOTOS_MAX_PAR_PAIRE })); else setRaison('');
+    // (1er déc., fusion étagère) AUCUN plafond pour le dossier : toutes ses photos, rangées par pages de PHOTOS_MAX_PAR_PAIRE
+    // (src/studioPhoto.js `ajouterPhotosDossier`) ; la préparation les montre TOUTES.
+    const pris = fichiers; setRaison('');
     if (!pris.length) return;
     const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
     refPhotos.current = [...refPhotos.current, ...neuves];
@@ -464,18 +453,21 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     else onCree(r.fiche);
   };
   // L'enregistrement raté (la ligne studio pas écrite) : « Réessayer » réécrit les photos qui manquent, par le même chemin
-  // (src/studioPhoto.js `modifierStudio`, comparer-et-échanger : une lecture ratée n'écrit rien).
+  // (src/studioPhoto.js `lireStudioTout` puis `ajouterPhotosDossier`, par pages : une lecture ratée n'écrit rien).
   const reenregistrer = async () => {
     const c = refCree.current; if (!c) return;
     tous('enregistrement'); setEtapes((e) => ({ ...e, enreg: 'encours' }));
     let ok = false;
     try {
-      const { modifierStudio } = await import('../studioPhoto.js');
+      const { lireStudioTout, ajouterPhotosDossier } = await import('../studioPhoto.js');
       const ids = (c.fiche && c.fiche.depot && c.fiche.depot.photos) || [];
-      const w = await modifierStudio(M.STUDIO_BASE, M.cleNum(c.numero), c.numero, (l) => { const deja = new Set(l.map((x) => x && x.id));
+      const lu = await lireStudioTout(M.STUDIO_BASE, M.cleNum(c.numero));
+      if (lu) {
+        const deja = new Set(lu.photos.map((x) => x && x.id));
         const neuves = c.finales.map((img, i) => ({ id: ids[i], img, at: c.fiche.creeAt })).filter((x) => x.id && !deja.has(x.id));
-        return neuves.length ? [...l, ...neuves].slice(-PHOTOS_MAX_PAR_PAIRE) : false; });
-      ok = !!(w && w.ok);
+        const w = neuves.length ? await ajouterPhotosDossier(M.STUDIO_BASE, M.cleNum(c.numero), c.numero, neuves) : { ok: true };
+        ok = !!(w && w.ok);
+      }
     } catch (_) { ok = false; }
     if (!ok) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return; }
     tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
@@ -539,7 +531,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const continuerSansPhotos = async () => { const c = refCree.current; if (!c) return ''; await finir({ numero: c.numero, fiche: c.fiche }, false); return ''; };
   const enregistrer = async () => {
     const f = fait && fait.fiche; if (!f) return '';
-    let imgs = null; try { const { lireStudio } = await import('../studioPhoto.js'); const st = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
+    let imgs = null; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
     if (imgs == null) { setSortie(tr('ea.photosPasLues')); return ''; }
     if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
     const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
@@ -566,7 +558,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   }
   const total = photos.length;
   const nPrets = photos.filter((p) => p.etat === 'pret').length;
-  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Math.max(0, PHOTOS_MAX_PAR_PAIRE - total)} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
+  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {
     const e = etapes || {};
     const ligne = (cle, titre, etat, valeur = '') => (
@@ -610,11 +602,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
         {total ? <GrillePhotos photos={photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
         <Actions elements={[
-          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: prendre, attrs: { 'data-ea-prendre': '', disabled: total >= PHOTOS_MAX_PAR_PAIRE || undefined } },
-          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '', disabled: total >= PHOTOS_MAX_PAR_PAIRE || undefined } },
+          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: prendre, attrs: { 'data-ea-prendre': '' } },
+          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '' } },
         ]}/>
         <p className="ea-compte" role="status" aria-live="polite" data-ea-compte-photos="" data-ea-prets={String(nPrets)}>
-          {total ? tr('ea.trt.prets', { n: nPrets, total }) : tr('ea.photosChoisirSous', { n: PHOTOS_MAX_PAR_PAIRE })}</p>
+          {total ? tr('ea.trt.prets', { n: nPrets, total }) : tr('ea.photosChoisirSous')}</p>
         <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
         <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
       </Groupe>
@@ -668,7 +660,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const texte = descriptionAvecReference([f.titre, f.description].filter(Boolean).join('\n\n'), f.numero);
   const copier = async () => { try { await navigator.clipboard.writeText(texte); return tr('ea.copie'); } catch (_) { setDit(texte); return tr('ea.copiePasPossible'); } };
   const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
-    const { lireStudio } = await import('../studioPhoto.js'); const s = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
+    const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
   const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
     const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };

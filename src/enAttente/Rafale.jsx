@@ -23,7 +23,7 @@ export const cameraPossible = () => { try { return !!(navigator.mediaDevices && 
 const vibrer = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
 
 // ── L'APPAREIL ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-export function Appareil({ ouvert, onFermer, onTerminer, reste = 20 }) {
+export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity }) {
   const [monte, setMonte] = React.useState(ouvert);
   const [sortie, setSortie] = React.useState(false);
   const [etat, setEtat] = React.useState('demande');     // demande · pret · refus · absente · erreur

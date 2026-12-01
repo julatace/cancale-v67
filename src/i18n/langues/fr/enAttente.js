@@ -176,7 +176,7 @@ export default {
   "ea.double.sousCourt": "Aussi en ligne sur {ou}",
   "ea.double.compte": "Compte {nom}, débloqué",
   "ea.photosPiedCourt": "Glisse ≡ : la 1re est la couverture.",
-  "ea.photosChoisirSous": "Jusqu’à {n}, toutes d’un coup",
+  "ea.photosChoisirSous": "Plusieurs d’un coup, sans limite",
   "ea.marquerSous": "Reconnu tout seul sur tes annonces",
   "ea.site.ebayCourt": "Brouillon prêt",
   "ea.site.posteCourt": "Posté",
