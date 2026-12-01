@@ -2726,6 +2726,17 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion style-a + bancs-mois, pour rester sous 60 Ko)
 - **30 nov. · Style A « Velours » partout** (graphite + perle, clair gris étagé, plus de vert sur les boutons) — A par défaut, comme annoncé. `2026-11-30-style-a.md`. Geste : voir la planche ; B ou C ?
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion style-a, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., extension-1dec 5.472.0, pour rester sous 60 Ko)
 - **30 nov. · Copie fraîche** : chaud complet ~1,5 s, froid utile ~9,9→7,4 s. `2026-11-30-copie-fraiche.md`. Geste : aucun.
 - **30 nov. · Phrase des photos juste** : la voix d'un bandeau ne compte que s'il est visible ; à l'arrivée sur Aujourd'hui, décidée sur ce que la session a mesuré ; banc photos-vinted O/N refaits. `2026-11-30-photos-phrase.md`. Geste : aucun.
+- **30 nov. · Panneau : fiche En attente → Vestiaire, supprimer UNE annonce Vinted (ext. 5.471.0)** (`fichevc`, `supprimervinted`) : sur SON toucher + confirmation. `2026-11-29-en-attente.md` (PR 5). Geste : installer 5.471.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., style-a « rien qui clignote », pour rester sous 60 Ko)
+- **1er déc. · Bancs du changement de mois** : 4 rouges de minuit = 1 défaut app (widget, mois UTC → Paris) + bancs datés « hier »/UTC ; horloge fausse pour rejouer. `2026-12-01-bancs-mois.md`. Geste : aucun.
+- (Gestes, « Installer l’extension ») 5.470.0 mode ordinateur allumé ; 5.469.0 marque des photos lue ; 5.468.0 profils qui se relaient ; 5.467.0 offres Vestiaire ; 5.466.0 offres Leboncoin
+- (« Extension servie ») 5.470.0 mode ordinateur allumé, 5.469.0, 5.468.0, 5.467.0, 5.466.0, 5.465.0
+- (« À lire en premier », après le 22 nov.) puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes)
+
+#### Décisions et chantiers (octobre–novembre 2026)
+Une ligne par chantier.
+- **Avant le 20 oct.** — `docs/passation/etat-detaille-2026-10-31-au-11-02.md` (fin) et `docs/journal-2026.md`.
