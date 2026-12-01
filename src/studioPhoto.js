@@ -35,7 +35,7 @@ export const ORT_SCRIPT = `${ORT_BASE}ort.wasm.min.js`;
 export const MODELE_URL = '/modeles/u2netp.onnx';
 export const MODELE_TAILLE = 320;           // u2netp attend 1 × 3 × 320 × 320
 export const RATIO_CADRE = 3 / 4;           // largeur / hauteur — le format portrait des annonces
-export const PHOTOS_MAX_PAR_PAIRE = 12;     // une ligne par paire : bornée (§4.4)
+export const PHOTOS_MAX_PAR_PAIRE = 20;     // une ligne par paire : bornée (§4.4) — 20 = le plafond de Vinted (1er déc., rafale-plus : « une rafale de 15 photos »)
 export const ID_STUDIO = (cle) => `studio_photos_${cle}`;
 
 // La plus grande zone au format du cadre, centrée, dans une image w × h.
