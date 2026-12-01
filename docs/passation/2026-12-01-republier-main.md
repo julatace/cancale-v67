@@ -166,3 +166,72 @@ versionnée).
   vraie suppression différée sur un vrai compte, la lecture de la marque sur une vraie annonce Vinted (f800 WebP mesuré
   ci-dessus sur images inventées : faible).
 - Geste de Julien : installer 5.483.0 ; décider du renfort de la marque (point 3 recommandé) et de la « lettre au hasard ».
+
+## Suite du 1er déc. (décisions de Julien après validation du parcours)
+
+### 1. La marque RENFORCÉE avant la mise en ligne (une seule règle : `src/enAttente/filigraneCle.js`, recopiée telle quelle dans l'extension)
+
+- **Une case plus grosse a été ESSAYÉE et MESURÉE : elle lit MOINS bien** (moins de répétitions de la tuile à replier). Sur
+  le petit jeu (6 annonces) : case 6–8 ⇒ 47 % toutes chaînes ; 8–10 ⇒ 21 % ; case 6–7 sur grille 9–11 ⇒ 33 % ; 5–6 sur
+  10–12 ⇒ 61 % (contre 59 % pour la forme actuelle 3–5). Un seuil de synchronisation plus bas ne change rien (les bits sont
+  faux, la somme de contrôle rejette). **La forme tirée de la clé ne change donc pas** — c'est dit dans la règle.
+- **Amplitude 2,5 → 3,2** (`AMPLITUDE_CLE`, le même réglage pour les dossiers et les republications) : la plus forte qui
+  tient la garde de Julien — **SSIM 0,9925 (≥ 0,99), PSNR 44,2 dB (≥ 44), PSNR sur les aplats 44,7 dB (≥ 44)**. (3,5 donnait
+  PSNR 43,5 / aplats 43,9 : refusé.)
+- **La redondance de lecture** (`accordMarques`, dans la règle ; extension 5.484.0 `marqueaccord`) : l'extension lit
+  jusqu'à 3 photos d'une annonce, toutes marquées du même identifiant, et l'annonce n'est reconnue seule que si **deux
+  lectures concordent**, ou **une lecture intègre et aucune contradiction** (ou, aucune ne lisant seule, la lecture
+  combinée intègre — jamais utilisée sur le banc). **Deux identifiants différents ⇒ rien.** Rien n'est rangé avant la
+  dernière photo lue de l'annonce (`vrmMarquesAccord`, 7 jours au plus).
+
+**Chiffres exacts, avant → après** (images inventées, mêmes chaînes) :
+
+| mesure | avant (2,5, photo seule) | après (3,2 + accord de 3 photos) |
+|---|---|---|
+| annonces reconnues seules, f800 WebP 80 % | ~78 % (estimé) / 40 % par photo | **100 % (30/30)** |
+| annonces, f800 WebP 70 % | 40 % par photo | **96,7 % (29/30)** |
+| annonces, toutes chaînes | 67,9 % par photo | **98,9 % (267/270)** |
+| photo seule, toutes chaînes (360 marquées) | 67,9 % (224/330) | **77,0 % (254/330)** |
+| photo seule, f800 WebP 80 % | 40 % | **53,3 %** |
+| fausses lectures | 0 sur 360 + 60 | **0** sur 360 marquées + 60 sans marque, **0** sur 60 annonces sans marque, **0** sur 50 annonces IDENTIQUES (50/50 reconnues, f800 WebP et JPEG 800) |
+| invisibilité | PSNR 46,3 / SSIM 0,995 | **PSNR 44,2 (aplats 44,7) / SSIM 0,9925** |
+
+Le point faible restant : le recadrage de 2 % (93,3 % d'annonces, 57,8 % par photo). **Objectif de Julien atteint** (≥ 90 %
+en f800 WebP ET toutes chaînes, 0 fausse lecture). Bancs : `scripts/bancs/republier-main-marque.cjs` (photo par photo,
+360 + 60) et `scripts/bancs/republier-main-marque-annonces.cjs` (30 annonces × 3 photos, 20 sans marque, 50 identiques ;
+`--mutation` : somme de contrôle ignorée ⇒ fausses lectures, le banc sait rougir). Mesures rangées dans
+`docs/passation/2026-12-01-republier-main-{marque,annonces}.resultat.json`. Audits : `audit-marque-cle-lue` K8 (le VRAI
+background.js : deux concordantes ⇒ code, une intègre ⇒ code, contradiction ⇒ rien, rien avant la dernière photo ; mutation
+`accord-ignore` rougit), `audit-republier-main` C4c.
+
+Coordination avec #1581 / #1600 : la règle n'existe qu'à UN endroit (`filigraneCle.js`, recopié par
+`audit-marque-cle-lue --recopie`) ; ma branche contient #1600 et la dernière version de #1581. **Si #1581 fusionne sans
+cette PR, ses photos de dossiers partent à l'amplitude 2,5** : fusionner #1619 juste après.
+
+### 2. « Une lettre au hasard en bas de la description » RETIRÉE (sa décision)
+
+Le réglage (`lettre`), la case de la feuille et de l'atelier de l'app, la case de l'atelier du panneau, la lettre tirée par
+l'extension (`msg.lettre`, `lettreFin`, `tirerLettre`, `lettreVRM` écrit), ses textes dans les 5 langues (`rg.lettre`,
+`rg.lettreIci`, `g6_lettre`) et la capacité `lettre` sont retirés. **Une description enregistrée n'est jamais réécrite** :
+plus aucune lettre ajoutée, et une lettre d'avant n'est plus retirée non plus (mot pour mot). Une valeur `lettre` encore
+rangée dans `vrm_republier_reglages` est ignorée ; les anciens coffres gardent leur `lettreVRM` (lu, jamais écrit).
+Garde : `audit-republier-main` A3/A3b/A3c (mutations `lettre_revient_regle`, `lettre_revient_texte`, `lettre_revient_ext`) ;
+audits portés : `audit-recreer`, `audit-repub-programmee`, `audit-extension-porte-app` ; bancs `republier`, `republier-main`.
+
+### 3. 1 à 20 photos (Julien : « il peut y avoir plus de 6 photos »)
+
+20 = le maximum de Vinted (déjà dans l'extension : « un dépôt prend 20 photos »). Préparation dans le Worker pour chacune,
+marque posée sur TOUTES ; grille des miniatures qui s'adapte (`auto-fill`, ≥ 80 px, aucun débordement à 390) ; compteur
+« 14/14 photos » ; partage iOS par lots de 10 (« Enregistrer les photos 1 à 10 », puis « 11 à 14 »), « enregistrées »
+seulement quand toutes sont passées ; à l'ordinateur, un zip au-delà de 4 photos (`VRM-{N°}-photos.zip`) ; l'ordre est
+gardé (couverture en 1re). Banc de parcours, section Q : 1, 6, 14, 20 photos.
+
+- Vu au banc et noté (pas de ce lot) : après une première republication dans la MÊME visite, l'écran affichait la copie
+  gardée des annonces, et « Republier à la main » sur une annonce apparue entre-temps disait « Coche au moins une
+  annonce ». Un contexte neuf : tout marche. Cause probable : la copie de l'écran (`copieLignes`) sert la sélection avant
+  la lecture fraîche.
+
+### Version
+
+Extension **5.484.0** (`marqueaccord` ; la 5.483.0 n'a jamais été servie) : CODE_VERSION, manifeste, EXT_ATTENDUE,
+EXT_CAPACITES, audit-coherence, paquets refaits.
