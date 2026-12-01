@@ -13,6 +13,10 @@
 //   A3. installée (navigator.standalone) ⇒ aucune aide ;
 //   A4. Android : l'invite du navigateur ⇒ « Installer » appelle prompt() ;
 //   A5. la racine refuse le rechargement au tirer (overscroll-behavior: none).
+//   A6. (1er déc.) l'aide iPhone porte le geste DESSINÉ qui bouge ; sans mouvement, immobile ;
+//   A7. (1er déc.) installée, 2e écran passé : « Activer les notifications » ; UN toucher ⇒
+//       permission demandée dans ce toucher, abonnement envoyé avec le jeton de la session,
+//       « C'est activé » ; rouverte ⇒ plus proposé ; non installée ⇒ jamais (390 et 1512).
 // Données inventées ; aucune base réelle. `CAPTURES=<dossier>` garde les captures.
 'use strict';
 require('./_porte-banc.cjs');
@@ -113,8 +117,17 @@ async function partieA(b) {
     r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
   });
   const base = await ecouter(srv);
-  const appareil = async ({ ua, local = {}, standalone = false, sombre = false } = {}) => {
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: ua, serviceWorkers: 'block', colorScheme: sombre ? 'dark' : 'light' });
+  const appareil = async ({ ua, local = {}, standalone = false, sombre = false, largeur = 390, hauteur = 844, reduit = false, push = false } = {}) => {
+    const ctx = await b.newContext({ viewport: { width: largeur, height: hauteur }, isMobile: largeur < 900, hasTouch: largeur < 900, deviceScaleFactor: 2, userAgent: ua, serviceWorkers: 'block', colorScheme: sombre ? 'dark' : 'light', reducedMotion: reduit ? 'reduce' : 'no-preference', locale: 'fr-FR' });
+    if (push) await ctx.addInitScript(() => {
+      // Un navigateur qui demande encore : la permission n'est accordée QUE si on la demande.
+      window.__perm = 'default'; window.__demandes = 0; window.__abonnements = 0;
+      window.Notification = function () {}; Object.defineProperty(window.Notification, 'permission', { get: () => window.__perm });
+      window.Notification.requestPermission = () => { window.__demandes++; window.__perm = 'granted'; return Promise.resolve('granted'); };
+      window.PushManager = function () {};
+      const reg = { pushManager: { getSubscription: async () => null, subscribe: async () => { window.__abonnements++; return { endpoint: 'https://push.example/banc', toJSON: () => ({ endpoint: 'https://push.example/banc', keys: { p256dh: 'x', auth: 'y' } }) }; } }, update: async () => {}, addEventListener() {} };
+      try { Object.defineProperty(navigator, 'serviceWorker', { get: () => ({ register: async () => reg, ready: Promise.resolve(reg), getRegistration: async () => reg, getRegistrations: async () => [reg], addEventListener() {}, removeEventListener() {}, controller: null }) }); } catch (_) {}
+    });
     await ctx.addInitScript(({ loc, standalone, sombre }) => {
       try {
         if (!localStorage.getItem('__banc_pose__')) {
@@ -129,7 +142,11 @@ async function partieA(b) {
     await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (/\/rest\/v1\//.test(r.request().url())
       ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '0-0/0' }, body: '[]' })
       : r.abort()));
-    await ctx.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await ctx.route('**/api/**', (r) => {
+      const q = r.request();
+      if (/\/api\/push/.test(q.url()) && q.method() === 'POST') { ctx.__push = ctx.__push || []; ctx.__push.push({ auth: q.headers().authorization || '', corps: q.postData() || '' }); }
+      return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
     return ctx;
   };
   const ouvrir = async (ctx) => {
@@ -157,7 +174,9 @@ async function partieA(b) {
         const pil = await boite(pg, '[data-maj-dispo]');
         const marque = await pg.evaluate(() => window.__marque === 1);
         dit(!!pil && marque, `A1 (${nom}) nouvelle version ⇒ « Mettre à jour » proposé, page PAS rechargée`, JSON.stringify({ pil, marque }));
-        if (pil) dit(pil.y >= 0 && pil.x >= 0 && pil.r <= 390 && pil.h <= 60 && pil.b <= (await boite(pg, ".vrm-tabbar")).y + 1, `A1 (${nom}) la pilule tient dans l'écran, au-dessus de la barre (${Math.round(pil.b)} px, ${Math.round(pil.w)}×${Math.round(pil.h)})`, JSON.stringify(pil));
+        const brut = await pg.evaluate(() => (document.querySelector('[data-maj-dispo]') || {}).innerText || '');
+        dit(!!brut && !/installer\./.test(brut), `A1 (${nom}) la pilule est écrite (aucune clé de traduction brute)`, brut);
+        if (pil) dit(pil.y >= 0 && pil.x >= 0 && pil.r <= 390 && pil.h <= 60 && pil.b <= (await boite(pg, "[data-n-onglets]")).y + 1, `A1 (${nom}) la pilule tient dans l'écran, au-dessus de la barre (${Math.round(pil.b)} px, ${Math.round(pil.w)}×${Math.round(pil.h)})`, JSON.stringify(pil));
         await capture(pg, `maj-${nom}`);
         await pg.tap('[data-maj-geste="plus-tard"]').catch(() => {});
         await pg.clock.runFor(300);
@@ -179,7 +198,7 @@ async function partieA(b) {
         await pg.clock.runFor(21000);
         await pg.waitForSelector('[data-aide-installation]', { timeout: 3000 }).catch(() => {});
         const aide = await boite(pg, '[data-aide-installation]');
-        const barre = await boite(pg, '.vrm-tabbar');
+        const barre = await boite(pg, '[data-n-onglets]');
         const plat = await pg.evaluate(() => (document.querySelector('[data-aide-installation]') || {}).getAttribute?.('data-aide-installation'));
         const gestes = await pg.evaluate(() => document.querySelectorAll('[data-aide-installation] .vrm-inst-gestes li').length);
         dit(!avant && !!aide && plat === 'iphone' && gestes === 2, `A2 (${nom}) iPhone Safari, 2e ouverture : aide en 2 gestes après 20 s (pas avant)`, JSON.stringify({ avant: !!avant, aide, plat, gestes }));
@@ -217,6 +236,69 @@ async function partieA(b) {
       dit(vue && r === 'demandee', 'A4 Android : « Installer » ouvre l\'invite du navigateur', JSON.stringify({ vue, r }));
       const ob = await pg.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY);
       dit(ob === 'none', `A5 la racine refuse le rechargement au tirer (overscroll-behavior-y: ${ob})`);
+      await ctx.close();
+    });
+    await essaie('A6', async () => {
+      for (const reduit of [false, true]) {
+        const ctx = await appareil({ ua: UA_IPHONE, reduit, local: { vrm_aide_installation: { visites: 1 } } });
+        const { pg } = await ouvrir(ctx);
+        await pg.clock.runFor(21000);
+        await pg.waitForSelector('[data-inst-anim]', { timeout: 3000 }).catch(() => {});
+        const a = await pg.evaluate(() => {
+          const s = document.querySelector('[data-aide-installation] [data-inst-anim]'); if (!s) return null;
+          const r = s.getBoundingClientRect();
+          const anims = document.getAnimations().filter((x) => x.effect && x.effect.target && x.effect.target.closest && x.effect.target.closest('[data-inst-anim]') && x.playState === 'running');
+          return { w: r.width, h: r.height, nom: s.getAttribute('aria-label') || '', n: anims.length };
+        });
+        if (!reduit) dit(!!a && a.w >= 150 && a.h >= 80 && a.nom.length > 10 && a.n >= 3, `A6 iPhone : le geste dessiné qui bouge (${a && Math.round(a.w)}×${a && Math.round(a.h)}, ${a && a.n} animations, nommé)`, JSON.stringify(a));
+        else dit(!!a && a.n === 0, 'A6 sans mouvement (prefers-reduced-motion) : le dessin est immobile', JSON.stringify(a));
+        await ctx.close();
+      }
+    });
+    for (const [largeur, hauteur, nom, sombre] of [[390, 844, '390', false], [390, 844, '390-sombre', true], [1512, 900, '1512', false]]) {
+      await essaie('A7 ' + nom, async () => {
+        const ctx = await appareil({ ua: largeur < 900 ? UA_IPHONE : undefined, standalone: true, push: true, sombre, largeur, hauteur, local: { vrm_aide_installation: { visites: 5 } } });
+        let { pg } = await ouvrir(ctx);
+        const tot = !!(await pg.$('[data-push-installee]'));
+        await pg.clock.runFor(9000);
+        await pg.waitForSelector('[data-push-installee="question"]', { timeout: 3000 }).catch(() => {});
+        const carte = await boite(pg, '[data-push-installee="question"]');
+        const demandesAvant = await pg.evaluate(() => window.__demandes);
+        dit(!tot && !!carte && demandesAvant === 0, `A7 (${nom}) installée : « Activer les notifications » proposé après quelques secondes, rien demandé avant le toucher`, JSON.stringify({ tot, carte, demandesAvant }));
+        if (carte) {
+          dit(carte.x >= 0 && carte.r <= largeur + 0.5 && carte.b <= hauteur, `A7 (${nom}) la carte tient dans l'écran`, JSON.stringify(carte));
+          const btn = await boite(pg, '[data-inst-geste="activer-push"]');
+          dit(!!btn && btn.h >= 44, `A7 (${nom}) « Activer » fait 44 px`, JSON.stringify(btn));
+          const texte = await pg.evaluate(() => (document.querySelector('[data-push-installee]') || {}).innerText || '');
+          dit(texte.length > 20 && !/installer\./.test(texte), `A7 (${nom}) la carte est écrite (aucune clé de traduction brute)`, texte);
+          // « Mettre à jour » peut s'afficher en même temps : il ne couvre jamais la carte.
+          await pg.evaluate(() => { window.__vrmMajDispo = 'assets/index-BANC.js'; window.dispatchEvent(new Event('vrm:maj-dispo')); });
+          await pg.clock.runFor(400);
+          const croise = await pg.evaluate(() => { const a = document.querySelector('[data-maj-dispo]'), b = document.querySelector('[data-push-installee]'); if (!a || !b) return null; const r = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return !(r.bottom <= q.top || r.top >= q.bottom || r.right <= q.left || r.left >= q.right); });
+          dit(croise === false, `A7 (${nom}) « Mettre à jour » ne couvre pas la carte`, String(croise));
+          await capture(pg, `push-installee-${nom}`);
+          await pg.click('[data-inst-geste="activer-push"]');
+          for (let i = 0; i < 20 && !(await pg.$('[data-push-resultat]')); i++) await pg.clock.runFor(200);
+          const r = await pg.evaluate(() => ({ demandes: window.__demandes, abonnements: window.__abonnements, res: (document.querySelector('[data-push-resultat]') || {}).getAttribute?.('data-push-resultat') || null }));
+          const envoi = (ctx.__push || []).find((x) => /"action":"subscribe"/.test(x.corps));
+          const jeton = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_session') || 'null').access_token || ''; } catch (_) { return ''; } });
+          dit(r.demandes === 1 && r.abonnements >= 1 && r.res === 'ok', `A7 (${nom}) UN toucher : permission demandée, appareil abonné, « C'est activé »`, JSON.stringify(r));
+          dit(!!envoi && !!jeton && envoi.auth === 'Bearer ' + jeton, `A7 (${nom}) l'abonnement part au nom de la SESSION`, JSON.stringify({ envoi: envoi && envoi.auth.slice(0, 20), jeton: !!jeton }));
+          await capture(pg, `push-installee-ok-${nom}`);
+        }
+        await pg.close();
+        ({ pg } = await ouvrir(ctx));
+        await pg.evaluate(() => { window.__perm = 'default'; });
+        await pg.clock.runFor(12000);
+        dit(!(await pg.$('[data-push-installee]')), `A7 (${nom}) rouverte : plus proposé (une fois par appareil)`);
+        await ctx.close();
+      });
+    }
+    await essaie('A7 pas installée', async () => {
+      const ctx = await appareil({ ua: UA_IPHONE, push: true, local: { vrm_aide_installation: { vue: '2026-11-01T00:00:00Z' } } });
+      const { pg } = await ouvrir(ctx);
+      await pg.clock.runFor(12000);
+      dit(!(await pg.$('[data-push-installee]')), 'A7 pas installée (Safari) : jamais proposé');
       await ctx.close();
     });
   } finally { srv.close(); }
