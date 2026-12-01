@@ -25,7 +25,7 @@ SON clic.
 - **N° neufs** : le stock exige le N° OU la description. Une ligne sans N° reçoit, au clic « Importer »,
   un N° NEUF à la suite du plus haut N° numérique servi (`departNeuf` : pool, fiches, ventes, Leboncoin,
   Vestiaire, réservés, importés ; l'archive « B… » ignorée) — jamais un trou, jamais un N° servi. L'aperçu
-  le dit (« N° neuf », « 2 avec un N° neuf ») ; après l'import, « N°58 à 59 : à écrire sur tes cartons ».
+  le dit (« N° neuf », « 2 avec un N° neuf ») ; après l'import, « N°58 à 59 : à noter sur tes articles ».
   Relus au moment d'écrire : un N° servi entre-temps ⇒ rien écrit (règle existante). Annuler les retire
   (le pool les garde : ils ne se redonnent jamais).
 - Textes neufs par `tr()` (5 langues, `src/i18n/langues/*/importAutreOutil.js`). (Le reste de l'écran,

@@ -10,6 +10,6 @@ export default {
   "imps.ouDescription": " ou « Description »",
   "imps.neuf": "N° neuf",
   "imps.neufs": {"one": "{n} avec un N° neuf", "other": "{n} avec un N° neuf"},
-  "imps.neufsToast1": "N°{n} : à écrire sur ton carton",
-  "imps.neufsToast": "N°{de} à {a} : à écrire sur tes cartons",
+  "imps.neufsToast1": "N°{n} : à noter sur ton article",
+  "imps.neufsToast": "N°{de} à {a} : à noter sur tes articles",
 };
