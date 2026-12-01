@@ -218,7 +218,9 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
   // ── (1er déc., tout-compter) LES ACHATS LEBONCOIN ET VESTIAIRE ───────────────
   // Le montant : le total payé LU sur la ligne du site ; sinon la somme des prix SAISIS des fiches reliées à CET
   // achat par SON clic (`buyFromId` = son identité) ; sinon « prix pas lu » (la ligne reste, le total dit « au moins »).
-  const NOM_SITE = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
+  // (1er déc., tout-compter-2) + eBay (`ebay:{ligne achetée}`, rangés par le serveur) : le prix LU est l'article seul
+  // (`_sourcePrix: 'article'`) ; une autre devise que l'euro n'a aucun prix et le DIT (« autre devise », jamais convertie).
+  const NOM_SITE = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
   for (const o of (Array.isArray(autres) ? autres : [])) {
     const ident = o && o.transaction_id != null ? String(o.transaction_id) : '';
     const site = o && NOM_SITE[o._site];
@@ -232,9 +234,9 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
     const saisi = liees.length && saisisC.every((c) => c != null) ? saisisC.reduce((t, c) => t + c, 0) / 100 : null;
     const montant = lu != null ? lu / 100 : saisi;
     const ts = Date.parse(o.date || '');
-    const l = { id: ident, ts: Number.isFinite(ts) ? ts : null, date: jourFr(ts), plateforme: site, fournisseur: site, montant, source: lu != null ? 'site' : (saisi != null ? 'saisi' : ''),
-      raison: montant == null ? 'prix pas lu' : '', saisi, rembourse: null, rembAttente: '', reglement: 'Paiement ' + site, reference: ident.replace(/^(lbc|vc):/, ''), num: nums.join(' + '),
-      compte: String(o.compteSite || ''), titre: String(o.title || ''), uid: '' };
+    const l = { id: ident, ts: Number.isFinite(ts) ? ts : null, date: jourFr(ts), plateforme: site, fournisseur: site, montant, source: lu != null ? (o._sourcePrix === 'article' ? 'article' : 'site') : (saisi != null ? 'saisi' : ''),
+      raison: montant == null ? (o._autreDevise ? 'autre devise (' + o._autreDevise + ')' : 'prix pas lu') : '', saisi, rembourse: null, rembAttente: '', reglement: 'Paiement ' + site, reference: ident.replace(/^(lbc|vc|ebay):/, ''), num: nums.join(' + '),
+      compte: String(o.compteSite || ''), titre: String(o.title || ''), uid: '', ...(o._commandeEbay ? { commande: String(o._commandeEbay) } : {}) };
     if (l.ts == null) { sansDate.push(l); continue; }
     if (dansPeriode(ymLocal(l.ts), periode)) lignes.push(l);
   }
