@@ -997,6 +997,32 @@ function clocheFavorisNative(activer=false,origine){
     } catch (_) {}
   };
 
+  // ── 5.479 (`importerphotos`) UNE PHOTO IMPORTÉE PAR VRM, ACCEPTÉE PAR LA PAGE ─────
+  // Les fichiers posés par l'onglet « Importer des photos préparées » portent un nom
+  // `vrm-imp-{N°}-{i}.jpg`. Quand la PAGE les envoie (`POST /api/v2/photos`, son geste
+  // de dépôt), on ne retient que le NOM de notre fichier et l'identifiant que Vinted
+  // rend (2xx) — jamais les octets. C'est ce qui relie l'annonce publiée au dossier
+  // (ses `assigned_photos`). Zéro requête de plus (§3).
+  const RE_PHOTO_ENVOI = /^\/api\/v\d+\/photos\/?$/;
+  const notePhotoImport = (method, url, status, lireTexte, corps) => {
+    try {
+      if (String(method || '').toUpperCase() !== 'POST') return;
+      const st = Number(status); if (!(st >= 200 && st < 300)) return;
+      let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
+      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !RE_PHOTO_ENVOI.test(U.pathname)) return;
+      if (typeof FormData === 'undefined' || !(corps instanceof FormData)) return;
+      let nom = '';
+      corps.forEach((v) => { if (!nom && typeof File !== 'undefined' && v instanceof File && /^vrm-imp-[A-Za-z0-9]{1,10}-\d{1,2}\.(?:jpe?g|png|webp)$/.test(v.name || '')) nom = v.name; });
+      if (!nom) return;
+      Promise.resolve().then(lireTexte).then((t) => {
+        let j = null; try { j = JSON.parse(t); } catch (_) {}
+        const ph = j && (j.photo && typeof j.photo === 'object' ? j.photo : j);
+        const id = ph && ph.id != null ? String(ph.id) : '';
+        if (/^\d{1,15}$/.test(id)) post({ kind: 'photoImport', nom, photoId: id, status: st });
+      }).catch(() => {});
+    } catch (_) {}
+  };
+
   // ── SA FICHE, TELLE QU'IL L'ENREGISTRE (22 octobre) ────────────────────────
   // Quand il publie (`POST …/item_upload/items`) ou MODIFIE une annonce
   // (`PUT …/item_upload/items/{id}`), la page envoie SA description et les codes
@@ -1670,6 +1696,7 @@ function nettoyerRelaisSuivi(r) {
             if (obsFin) noteObservation('fetch', method, url, res.status, (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '', corpsEnvoye, () => res.clone().text(), t0Obs);   // 5.440.3 : « Observer Vinted »
             noteSuppression(method, url, res.status);   // 5.165 : AVANT tout le reste (la page va naviguer)
             notePublication(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 5.201
+            notePhotoImport(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 5.479
             noteModification(method, url, res.status, corpsEnvoye);   // 22 oct.
             noteVacances(method, url, res.status, corpsEnvoye);   // 10 nov. (5.338)
             noteBrouillon(method, url, res.status, () => res.clone().text(), corpsEnvoye);   // 28 oct.
@@ -1722,6 +1749,7 @@ function nettoyerRelaisSuivi(r) {
             if (obsFin) noteObservation('xhr', this.__cancaleMethod, url, this.status, this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '', bodyArg, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } }, t0Obs);   // 5.440.3 : « Observer Vinted »
             noteSuppression(this.__cancaleMethod, url, this.status);   // 5.165
             notePublication(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 5.201
+            notePhotoImport(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 5.479
             noteModification(this.__cancaleMethod, url, this.status, bodyArg);   // 22 oct.
             noteVacances(this.__cancaleMethod, url, this.status, bodyArg);   // 10 nov. (5.338)
             noteBrouillon(this.__cancaleMethod, url, this.status, () => (typeof this.responseText === 'string' ? this.responseText : ''), bodyArg);   // 28 oct.
