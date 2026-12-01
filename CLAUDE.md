@@ -489,18 +489,18 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Ext. 5.477.0 : panneau refait** : gris de l’app, boutons 44 px, Paramètres sans texte, aucun nom de concurrent (`audit-sans-concurrents`), pause « au hasard », offre comme Vinted, tous les comptes. `2026-12-01-panneau-refait.md`.
+- **1er déc. · Ext. 5.478.0 : panneau refait** : gris de l’app, boutons 44 px, Paramètres sans texte, aucun nom de concurrent (`audit-sans-concurrents`), pause « au hasard », offre comme Vinted, tous les comptes. `2026-12-01-panneau-refait.md`.
 - **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.477.0** (1er déc., panneau refait ; avant 5.475.0, 5.474.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.478.0** (1er déc., panneau refait ; avant 5.475.0, 5.474.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.477.0** (panneau refait ; 5.475.0 pause des favoris ; 5.474.0 offres partout : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.478.0** (panneau refait ; 5.475.0 pause des favoris ; 5.474.0 offres partout : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le

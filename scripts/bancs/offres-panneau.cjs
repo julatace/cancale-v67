@@ -218,7 +218,7 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await clic(t.pg, '[data-offre-ach-proposer="60001"]');
         await t.pg.waitForTimeout(250);
         let a = await lire(t.pg);
-        // 5.477 (Julien, 1er déc. : « comme l'offre de Vinted ; Envoyer part tout de suite ») : « Proposer » PART aussitôt
+        // 5.478 (Julien, 1er déc. : « comme l'offre de Vinted ; Envoyer part tout de suite ») : « Proposer » PART aussitôt
         //    (aucune confirmation ajoutée) ; seule la garde du prix (sous le plancher) redemande le chiffre exact.
         const parti = a.envoyes.filter((m) => m.action === 'offreAcheteurCarte');
         const feuille = await sr(t.pg, 'const f = r.querySelector("[data-offre-acheteur=\\"60001\\"]"); return f ? { titre: (f.querySelector(".ov7-t b") || {}).textContent || "", euro: !!f.querySelector(".ov7-p i") } : null;');

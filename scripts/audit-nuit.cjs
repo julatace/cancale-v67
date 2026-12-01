@@ -126,7 +126,7 @@ const horloge = (f) => { const RD = vm.runInContext('Date', f.ctx); class FD ext
     const man = JSON.parse(fs.readFileSync(path.join(R, 'vinted-sync-extension/manifest.json'), 'utf8'));
     dit(man.permissions.includes('power'), 'N6 permission « power » au manifeste');
     const ui = fs.readFileSync(path.join(R, 'vinted-sync-extension/vrm-ui.js'), 'utf8'), badge = fs.readFileSync(path.join(R, 'vinted-sync-extension/vrm-badge.js'), 'utf8');
-    dit(/cb_eveil: \{ fr: "Garde l’ordinateur éveillé tant qu’une automatisation est allumée"/.test(ui) && (/data-cb-eveil\$\{g\.eveil !== false \? ' checked' : ''\}/.test(badge) || /inter7\('data-cb-eveil', g\.eveil !== false,/.test(badge))   /* 5.477 : l'interrupteur, coché sauf « non » posé */, 'N6 dit dans Paramètres (allumé par défaut, réglable), 5 langues');
+    dit(/cb_eveil: \{ fr: "Garde l’ordinateur éveillé tant qu’une automatisation est allumée"/.test(ui) && (/data-cb-eveil\$\{g\.eveil !== false \? ' checked' : ''\}/.test(badge) || /inter7\('data-cb-eveil', g\.eveil !== false,/.test(badge))   /* 5.478 : l'interrupteur, coché sauf « non » posé */, 'N6 dit dans Paramètres (allumé par défaut, réglable), 5 langues');
   } catch (e) { dit(false, 'N6 — exception', e && e.stack); }
   // N7 — la plage d'avant, élargie une fois
   try {

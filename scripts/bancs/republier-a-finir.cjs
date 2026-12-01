@@ -138,7 +138,7 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await t.pg.waitForTimeout(400);
         const m = await mesure(t.pg, '[data-repub-afinir-liste]');
-        // 5.477 (Julien, 1er déc.) : UNE ligne compacte « N paires hors ligne · Remettre en ligne », UN bouton pour toutes ;
+        // 5.478 (Julien, 1er déc.) : UNE ligne compacte « N paires hors ligne · Remettre en ligne », UN bouton pour toutes ;
         //    le détail de chaque paire (étape, cachée, réponse pas lue) se déplie, sans couleur.
         const ligne7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const z = r.querySelector('[data-repub-afinir-liste]'); if (!z) return null;
           const b = z.querySelector('[data-repub-tout]'); return { phrase: (z.querySelector('[data-afin7-phrase]') || {}).textContent || '', bouton: b ? b.textContent.trim() : '', ordre: b ? b.getAttribute('data-repub-tout') : '', plein: z.querySelectorAll('button.vu-plein').length, ambre: z.querySelectorAll('[data-ton="ambre"]').length }; });

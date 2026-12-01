@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.477.0';
+const CODE_VERSION = '5.478.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4545,7 +4545,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       bordereauxCommanderCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
-    // 5.477 (Julien, 1er déc. : « montre TOUS mes comptes ») : la liste de SES comptes, tous sites, en LECTURE seule.
+    // 5.478 (Julien, 1er déc. : « montre TOUS mes comptes ») : la liste de SES comptes, tous sites, en LECTURE seule.
     if (msg && msg.from === 'vrm-badge' && msg.action === 'comptesPanneau') {
       comptesPanneau().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
@@ -30368,7 +30368,7 @@ async function bordereauxUnPdf(msg, sender) {
   try { noterDiag(charge ? 'bordereaux_un_pdf' : 'bordereaux_un_pdf_sans_lib'); } catch (_) {}
   return Object.assign({}, r, { assembler: charge });
 }
-// ══ 5.477 — TOUS SES COMPTES, POUR LE CHOIX DU PANNEAU (lecture seule, aucune requête vers un site) ══════════════════
+// ══ 5.478 — TOUS SES COMPTES, POUR LE CHOIX DU PANNEAU (lecture seule, aucune requête vers un site) ══════════════════
 //  Vinted : ses lignes `vinted_accounts` (owner = sa session) ; Leboncoin : `lbc_accounts` (les comptes à lui, même règle
 //  que `comptesMiens`) ; Vestiaire : `vc_session.comptes` ; eBay : `ebay_comptes.comptes` (aucun jeton n'y est). Lectures
 //  PROJETÉES (jamais `select=data` entier). Rien n'agit d'ici : agir se fait sur le compte de l'onglet, comme toujours.
@@ -30504,7 +30504,7 @@ async function carteListes(msg, sender) {
           // 5.410 : la clé du transporteur aussi (la carte dessine SON logo, la copie de l'app).
           for (const x of lignes) if (parTx.has(x.tx)) { x.transporteurCle = parTx.get(x.tx); x.transporteur = TRANSPORTEURS_CARTE[x.transporteurCle]; }
         }
-        // 5.477 (Julien, 1er déc. : « un colis déjà déposé sort de à imprimer, comme dans l'app ») : la règle de #1556
+        // 5.478 (Julien, 1er déc. : « un colis déjà déposé sort de à imprimer, comme dans l'app ») : la règle de #1556
         //    (`raisonDepartVente`, api/_lib/depart-vente.js) par le n° de SON bordereau — celui de l'e-mail, sinon celui lu
         //    sur SON étiquette (`vrm_bord_transporteurs.pdf[tx].s`) — et la prise en charge LUE chez le transporteur (ligne
         //    `depart_*` du serveur, `priseAt`) ou un e-mail du transporteur « en route / disponible / livré » sur CE n°.

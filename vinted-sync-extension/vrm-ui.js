@@ -292,7 +292,7 @@
     cb_onglet_court: { fr: "Onglet de travail actif", en: "Work tab active", es: "Pestaña de trabajo activa", it: "Scheda di lavoro attiva", de: "Arbeits-Tab aktiv" },
     cb_onglet_libre_court: { fr: "Onglet de travail au repos", en: "Work tab idle", es: "Pestaña de trabajo en reposo", it: "Scheda di lavoro a riposo", de: "Arbeits-Tab im Ruhezustand" },
     cb_voir_court: { fr: "Voir", en: "Show", es: "Ver", it: "Mostra", de: "Anzeigen" },
-    // 5.477 (Julien, 1er déc. : panneau refait) : Paramètres sans texte inutile, le hasard dit comme tel, l'entrée de l'IA.
+    // 5.478 (Julien, 1er déc. : panneau refait) : Paramètres sans texte inutile, le hasard dit comme tel, l'entrée de l'IA.
     pr7_titre: { fr: "Republication", en: "Relisting", es: "Republicación", it: "Ripubblicazione", de: "Neu einstellen" },
     pr7_ligne: { fr: "Tout passe par la page de Vinted.", en: "Everything goes through Vinted’s page.", es: "Todo pasa por la página de Vinted.", it: "Tutto passa dalla pagina di Vinted.", de: "Alles läuft über die Vinted-Seite." },
     cb_lot_court: { fr: "Message « lot »", en: "“Bundle” message", es: "Mensaje «lote»", it: "Messaggio «lotto»", de: "„Paket“-Nachricht" },
@@ -2550,7 +2550,7 @@
   const CSS_COULEURS_APP = `
   /* (Sélecteurs aussi précis que ceux d'avant — \`:host(:not([data-theme=…])) .carte[data-grand]\`, \`.vu-racine:not(…)\` — et posés après : ils gagnent.) */
   :host(:not([data-theme="vrm-aucun"])), :host(:not([data-theme="vrm-aucun"])) .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${SOMBRE_APP} }
-  /* 5.477 (Julien, 1er déc. : « le gris foncé de l'app, identique ») : le PANNEAU est sombre par défaut, comme l'app ;
+  /* 5.478 (Julien, 1er déc. : « le gris foncé de l'app, identique ») : le PANNEAU est sombre par défaut, comme l'app ;
      clair seulement si l'app est en « Clair », ou en « Automatique » sur un appareil clair (data-theme="auto"). */
   @media (prefers-color-scheme: light) { :host([data-theme="auto"]), :host([data-theme="auto"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${CLAIR_APP} } }
   :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${SOMBRE_APP} }

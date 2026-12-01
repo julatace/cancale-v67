@@ -1935,7 +1935,7 @@ function vrmVerifVisible(sel) {
     .carte[data-grand] .env6 .vig { grid-row: 1 / span 2; }
   }
   /* ══ fin 5.465 ══ */
-  /* ══ 5.477 — LE PANNEAU REFAIT (Julien, 1er déc. : « beaucoup plus intuitif et simple ») ════════════════════════════
+  /* ══ 5.478 — LE PANNEAU REFAIT (Julien, 1er déc. : « beaucoup plus intuitif et simple ») ════════════════════════════
      Les couleurs de l'app (gris foncé par défaut, vrm-ui.js CSS_COULEURS_APP) ; QUATRE formes de contrôle, nettes :
      le plein (UN par écran, l'encre de l'app), la touche (aplat carte-2, sans contour), le lien, l'interrupteur.
      44 px dessinés, rayon 12, appui = enfoncé (scale .97, 90 ms), focus = anneau visible. Aucune couleur d'accent
@@ -2087,7 +2087,7 @@ function vrmVerifVisible(sel) {
   /* Relecture 2 : la feuille d'offre ouverte est LE geste de l'écran — « Envoyer » de la réponse redevient une touche. */
   .carte[data-grand] .vx6:has(.ov7) .vu-btn.vu-plein[data-rep-envoyer] { background-image: none !important; background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; }
   @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after { transition: none !important; } .carte[data-grand] .vx6 *:active { transform: none !important; } }
-  /* ══ fin 5.477 ══ */
+  /* ══ fin 5.478 ══ */
 </style>
 <div class="carte" part="carte"><div class="contenu"></div><div class="connexion" hidden></div></div>
 <div class="question" role="dialog" aria-label="Confirmer le compte Vinted"></div>
@@ -2482,7 +2482,7 @@ function vrmVerifVisible(sel) {
       const tenus = !fi.active && Number(fi.attente) > 0;
       const relancer = (Array.isArray(st.jobs) ? st.jobs : []).filter((j) => j && (j[1] === 'annule' || (j[1] === 'attente' && r !== 'fini' && !tenus))).map((j) => String(j[0])).filter(Boolean);
       const titre = env > 0 ? pl(env, 'f_envoye_a_1', 'f_envoye_a_n') : TU('f_rien_parti');
-      // 5.477 (Julien, 1er déc. : « enlève la boîte … OK ; au plus une ligne qui disparaît toute seule ») : UNE ligne
+      // 5.478 (Julien, 1er déc. : « enlève la boîte … OK ; au plus une ligne qui disparaît toute seule ») : UNE ligne
       //    (le bilan, la vraie cause, les nombres ; « Relancer » en lien ; le détail et les messages à vérifier sous
       //    « Pourquoi ? »), plus de bouton « OK » ; elle s'efface seule après FIN7_MS, sauf si « Pourquoi ? » est ouvert.
       const cleFin = String(st.fin.at || 0);
@@ -4338,7 +4338,7 @@ function vrmVerifVisible(sel) {
     const a = offreAch[x.conv] || {};
     const etat = a.etat ? `<p class="note5" role="status" data-offre-ach-etat="${a.etat.ok ? 'ok' : 'ko'}">${esc(a.etat.texte)}</p>` : '';
     const garde = a.garde || null;
-    // 5.477 (Julien, 1er déc. : « exactement comme l'offre de Vinted ; Envoyer part tout de suite ») : la feuille d'offre de
+    // 5.478 (Julien, 1er déc. : « exactement comme l'offre de Vinted ; Envoyer part tout de suite ») : la feuille d'offre de
     //    Vinted — l'article, UN grand champ de prix en euros, UN bouton « Proposer » qui part aussitôt (aucune confirmation
     //    ajoutée). Seule la garde du prix (sous le plancher, chute, ×10) demande le chiffre exact, comme avant ; vendue
     //    ailleurs, une réponse par offre, compte de l'onglet et plafonds restent tenus par le fond (`offreAcheteurCarte`).
@@ -4458,7 +4458,7 @@ function vrmVerifVisible(sel) {
       const etat = x.derniere && x.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + x.derniere) }) : TU('rs_arretee_avant');
       return `<div class="rg6" data-repub-afinir="${esc(x.id)}" data-derniere="${esc(x.derniere || '')}"${x.cachee ? ' data-cachee' : ''}><span><b>${num ? plaque(num) + ' ' : ''}${esc(t)}</b>${x.cachee ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : x.enVol ? `<small>${esc(TU('rs_en_vol'))}</small>` : ''}</span><span>${etiquette5('arret', etat, '')} <button type="button" class="vu-btn" data-repub-reprendre="${esc(x.id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button></span></div>`; }).join('');
     const st = repubAFinirEtat ? `<p class="note5" role="status" data-repub-afinir-etat="${repubAFinirEtat.ok ? 'ok' : 'ko'}">${esc(repubAFinirEtat.texte)}</p>` : '';
-    // 5.477 (Julien, 1er déc.) : UNE ligne compacte « N paires hors ligne · Remettre en ligne », UN bouton pour toutes (la
+    // 5.478 (Julien, 1er déc.) : UNE ligne compacte « N paires hors ligne · Remettre en ligne », UN bouton pour toutes (la
     //    cachée d'abord, l'une après l'autre, chacune par SA reprise) ; le détail de chaque paire se déplie, sans couleur.
     const cachees = l.filter((x) => x.cachee).length, autres = l.length - cachees;
     const ordre = l.slice().sort((x, y) => (y.cachee ? 1 : 0) - (x.cachee ? 1 : 0)).map((x) => String(x.id));
@@ -4594,7 +4594,7 @@ function vrmVerifVisible(sel) {
     });
     R.querySelectorAll('[data-atelier-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'atelierReprendre', id: b.getAttribute('data-atelier-reprendre'), confirme: true }, () => chargerListes(true)); }));
     // 5.464 : « Reprendre » une republication pas finie (hors atelier) — un toucher, le bouton éteint pendant (jamais deux fois).
-    // 5.477 : « Remettre en ligne » — chaque paire par SA reprise, l'une après l'autre (jamais deux à la fois).
+    // 5.478 : « Remettre en ligne » — chaque paire par SA reprise, l'une après l'autre (jamais deux à la fois).
     { const t = R.querySelector('[data-repub-tout]'); if (t) t.addEventListener('click', () => {
       if (geste6EnVol || repubToutEnVol) return;
       const ids = String(t.getAttribute('data-repub-tout') || '').split(',').filter(Boolean); if (!ids.length) return;
@@ -4739,7 +4739,7 @@ function vrmVerifVisible(sel) {
   // Vinted ne l'a pas encore fourni ⇒ « Pas encore de bordereau », dit ; la base muette ⇒ « pas su », dit.
   const venSel = new Set();
   let impEtat = null, impEnVol = false;
-  const imprimable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && !x.depose && x.bordereau === true && /^\d{1,20}$/.test(String(x.tx || '')));   // 5.477 : déposé (transporteur) ⇒ plus « à imprimer »
+  const imprimable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && !x.depose && x.bordereau === true && /^\d{1,20}$/.test(String(x.tx || '')));   // 5.478 : déposé (transporteur) ⇒ plus « à imprimer »
   const deposeTxt7 = (x) => (x && x.depose ? TU('dep7_depose', { t: (x.depose.carrier && U.nomTransp ? U.nomTransp(x.depose.carrier) : '') || x.transporteur || TU('dep7_transporteur'), j: jourCourt5(x.depose.at) }) : '');   // Leboncoin / Vestiaire : leurs bordereaux restent sur le site
   const transpHtml6 = (x, taille) => (x.transporteurCle && U.logoTransp ? `<span class="tr-l6">${U.logoTransp(x.transporteurCle, taille || 18)}<span>${esc(x.transporteur || U.nomTransp(x.transporteurCle))}</span></span>` : x.transporteur ? `<span class="tr-l6"><span>${esc(x.transporteur)}</span></span>` : '<span class="gris6">—</span>')
     + (x.suivi ? `<small class="suivi6" data-suivi="${esc(x.suivi)}">${esc(x.suivi)}</small>` : '');
@@ -5924,7 +5924,7 @@ function vrmVerifVisible(sel) {
       const recapA = raConfirme && raConfirme.auto === 'favoris' ? autoRecapHtml(f, fa) : '';
       const conf = raConfirme && raConfirme.auto === 'favoris' ? `<div class="conf5" role="alertdialog" data-ra-confirme="favoris-auto">${recapA}<p>${esc(TU('ra_confirme_q', { nom: TU('au_favoris') }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-ra-oui>${esc(TU('ra_oui'))}</button><button type="button" class="vu-btn" data-ra-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
       const etat = raEtat && raEtat.auto === 'favoris' ? `<p class="note5" role="status" data-ra-etat="${raEtat.ok ? 'ok' : 'ko'}">${esc(raEtat.texte)}</p>` : '';
-      // 5.477 (Julien, 1er déc. : « beaucoup plus clair ») : ce que ça fait (la ligne du titre), UN interrupteur, les réglages
+      // 5.478 (Julien, 1er déc. : « beaucoup plus clair ») : ce que ça fait (la ligne du titre), UN interrupteur, les réglages
       //    clés (rythme AU HASARD, par heure, par jour, réduction, horaires), « Pourquoi ? » pour le reste ; les versions du
       //    message se déplient. Allumer demande toujours « Oui, allumer » ; rien ne change dans l'envoi.
       const cad = (listes.automatisations && listes.automatisations.cadence) || {};
@@ -5993,7 +5993,7 @@ function vrmVerifVisible(sel) {
     if (!o) return '';
     return `<div class="champ6 ot6" data-onglet-travail="${o.travaille ? 'actif' : 'repos'}" title="${esc(TU(o.travaille ? 'cb_onglet' : 'cb_onglet_libre') + ' · ' + (o.chemin || '/'))}"><span><b>${esc(TU(o.travaille ? 'cb_onglet_court' : 'cb_onglet_libre_court'))}</b><span class="note5">${esc(o.chemin || '/')}</span></span><button type="button" class="vu-btn" data-voir-onglet aria-label="${esc(TU('cb_voir'))}">${esc(TU('cb_voir_court'))}</button></div>`;
   }
-  // 5.477 (Julien, 1er déc. : « enlève le texte inutile ») : le formulaire de Vinted est LA méthode (republication et
+  // 5.478 (Julien, 1er déc. : « enlève le texte inutile ») : le formulaire de Vinted est LA méthode (republication et
   //    favoris) — plus aucun choix, plus de bouton radio ; une ligne, les réglages, le reste sous « Pourquoi ? ».
   //    L'entrée « Messages écrits par l'IA » ouvre l'écran de la clé dans VRM : aucune clé n'est rangée ici.
   function pq7(corps, attr) { return `<details class="pq7"${attr || ''}><summary>${esc(TU('f6_pourquoi'))}</summary><div class="pq7-c">${corps}</div></details>`; }
@@ -6602,7 +6602,7 @@ function vrmVerifVisible(sel) {
         <div class="bas6">${nav('parametres')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
   }
-  // ══ 5.477 (Julien, 1er déc. : « tous mes comptes dans un sélecteur ») — LE CHOIX DU COMPTE ═══════════════════════════
+  // ══ 5.478 (Julien, 1er déc. : « tous mes comptes dans un sélecteur ») — LE CHOIX DU COMPTE ═══════════════════════════
   //  Tous SES comptes (Vinted, Vestiaire Collective, Leboncoin, eBay) se VOIENT ; seul le compte connecté dans CET onglet
   //  permet d'agir. Un autre compte choisi ⇒ la page passe en « Lecture seule · ouvre ce compte pour agir » : aucun bouton
   //  d'action n'est monté (le fond refuse de toute façon toute commande hors du compte de l'onglet — `garde`).
@@ -8300,7 +8300,7 @@ function vrmVerifVisible(sel) {
   function appliquerTeinte() {
     const m = modeApparence;
     let t = '';
-    if (m === 'sombre' || m === 'clair' || m === 'auto') t = m;   // 5.477 : « auto » suit l'appareil ; rien de choisi ⇒ sombre, comme l'app
+    if (m === 'sombre' || m === 'clair' || m === 'auto') t = m;   // 5.478 : « auto » suit l'appareil ; rien de choisi ⇒ sombre, comme l'app
     else if (m === 'soir') { const h = new Date().getHours(); t = h >= 19 || h < 7 ? 'sombre' : 'clair'; }
     if (t) hote.setAttribute('data-theme', t); else hote.removeAttribute('data-theme');
   }

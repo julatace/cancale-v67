@@ -94,7 +94,7 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           let rep = { ok: true };
           if (msg.action === 'etat') rep = copie(e);
           else if (msg.action === 'carteListes') rep = Object.assign(copie(L), msg.tous ? { autres: [{ id: '222', nom: 'atelier_paires', lectureSeule: true, annonces: { n: 2, liste: [{ titre: 'Nike Dunk Low Panda 44', prix: 78 }, { titre: 'Asics Gel-Kayano 14 argent 43', prix: 104 }] }, ventes: { n: 1, liste: [{ titre: 'Adidas Samba OG noires 40', prix: 76, etat: 'en_route' }] } }] } : {});
-          // 5.477 : TOUS ses comptes (lecture), pour le choix du compte.
+          // 5.478 : TOUS ses comptes (lecture), pour le choix du compte.
           else if (msg.action === 'comptesPanneau') rep = { ok: true, comptes: [{ site: 'vinted', id: '111', nom: 'shop_sophie' }, { site: 'vinted', id: '222', nom: 'atelier_paires' }, { site: 'vestiaire', id: 'vc:9001', nom: 'sophie.vc' }, { site: 'leboncoin', id: 'lbc-account:77', nom: 'Sophie Pro' }, { site: 'ebay', id: 'sophie_ebay', nom: 'sophie_ebay' }] };
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
@@ -391,7 +391,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
           await clic(t.pg, '[data-auto-choix="favoris"]');
           a = await lire(t.pg);
         }
-        // 5.477 (Julien, 1er déc. : « beaucoup plus clair ») : UN interrupteur, les RÉGLAGES clés (rythme AU HASARD, par heure,
+        // 5.478 (Julien, 1er déc. : « beaucoup plus clair ») : UN interrupteur, les RÉGLAGES clés (rythme AU HASARD, par heure,
         //    par jour, réduction), les versions du message repliées, « Pourquoi ? » pour le reste ; aucune option d'intervalle fixe.
         const au7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
           return { sw: !!q('.au6-d [data-rf-auto][role="switch"]'), ry: (q('[data-rf-hasard]') || {}).textContent || '', cles: ['[data-au7-heure]', '[data-au7-jour]', '[data-au7-reduction]'].every((s) => !!q(s)), mess: !!q('[data-au7-messages]'), pq: !!q('[data-au7-pourquoi]'),
@@ -479,7 +479,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         // 5.473 (Julien, 1er déc. : « non enlève ») : la page Notifications n'existe plus — aucun bouton ne l'ouvre, aucune ligne.
         a = await lire(t.pg);
         dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="notifications"]'))) && !a.notifs.length, `${T} : plus de page « Notifications » (ni bouton, ni lignes)`, JSON.stringify(a.notifs));
-        // 5.477 (Julien, 1er déc. : « tous mes comptes ») : la puce du compte ouvre TOUS ses comptes ; un autre compte se VOIT en
+        // 5.478 (Julien, 1er déc. : « tous mes comptes ») : la puce du compte ouvre TOUS ses comptes ; un autre compte se VOIT en
         //    « Lecture seule · ouvre ce compte pour agir », sans AUCUN bouton d'action ; « Revenir » rend la page.
         await clic(t.pg, '[data-vx-comptes]'); await t.pg.waitForTimeout(300);
         const m7 = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-compte-voir]')].map((b) => b.getAttribute('data-compte-voir') + ':' + b.getAttribute('data-ici')));
@@ -507,7 +507,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await clic(t.pg, '[data-voir-onglet]');
         // 5.414 (`toutinterface`) : « Directe » est RETIRÉE — plus de choix de méthode ; la phrase « c'est la seule méthode » est dite.
         const cbSeule = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const pq = r.querySelector('[data-cb-pourquoi]'); return { directe: !!r.querySelector('[data-cb-methode="directe"]'), seule: !!(pq && /seule méthode/.test(pq.textContent)), ligne: (r.querySelector('[data-cb-ligne]') || {}).textContent || '', ia: (r.querySelector('[data-favoris-ia]') || {}).href || '' }; });
-        // 5.477 : plus de texte posé en clair — UNE ligne, « c'est la seule méthode » sous « Pourquoi ? » ; l'entrée « Messages écrits par l'IA » ouvre VRM (aucune clé ici).
+        // 5.478 : plus de texte posé en clair — UNE ligne, « c'est la seule méthode » sous « Pourquoi ? » ; l'entrée « Messages écrits par l'IA » ouvre VRM (aucune clé ici).
         dit(!cbSeule.directe && cbSeule.seule && /page de Vinted/.test(cbSeule.ligne) && /^https:\/\/vrm\.center\/\?tab=settings/.test(cbSeule.ia), `${T} : Paramètres · plus de « Directe », une ligne, « c’est la seule méthode » sous « Pourquoi ? », l’entrée IA ouvre VRM`, JSON.stringify(cbSeule));
         await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const l = r.querySelector('[data-cb-lot]'); if (l) { l.value = 'Bonjour {username}, un lot ?'; l.dispatchEvent(new Event('input')); } const a = r.querySelector('[data-cb-offre="offreMin"]'), b = r.querySelector('[data-cb-offre="offreMax"]'); if (a && b) { a.value = '10'; a.dispatchEvent(new Event('input')); b.value = '20'; b.dispatchEvent(new Event('input')); } });
         await clic(t.pg, '[data-cb-enregistrer]');

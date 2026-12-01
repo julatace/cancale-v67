@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUCUN TEXTE MONTRÉ NE NOMME UN CONCURRENT (1er déc. 2026, ext. 5.477)
+//  AUCUN TEXTE MONTRÉ NE NOMME UN CONCURRENT (1er déc. 2026, ext. 5.478)
 //  Julien : « ne montre jamais le nom des concurrents (Bleam, Vintex ou un autre) ».
 //  Ce contrôle lit chaque TEXTE (chaînes, gabarits, texte JSX) de src/ et des
 //  fichiers de l'extension (scripts, pages HTML, manifeste) — jamais les
