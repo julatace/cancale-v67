@@ -36,7 +36,7 @@ const MUTATIONS = {
   // le champ « Répondre » n'est jamais éteint
   // (24 nov., lot messages-pro) la lecture seule n'est plus un champ éteint mais une barre : on la retire ⇒ le champ s'allume
   // (1er déc.) un bouton refusé n'est plus estompé (la règle CSS de la porte retirée) ⇒ rouge
-  'bouton-net': [[/button\[data-agir="?lecture"?\]:not\(\[data-agir-ligne="?dedans"?\]\):not\(\.n-rangee\)/g, 'button[data-agir="lecture-x"]']],
+  'bouton-net': [[/button\[data-agir="?lecture"?\]:not\(\[data-agir-ligne="?dedans"?\]\):not\(\.n-rangee\)/g, 'button[data-agir="lecture-x"]']],   // les deux règles (simple et :not(#_))
   'champ-allume': [[/return (\w+)\.ok\?(\w+)\.jsxs\("div",\{className:"vrm-agir-composer vrm-mp-compose",/g, 'return !0?$2.jsxs("div",{className:"vrm-agir-composer vrm-mp-compose",']],
 };
 if (process.argv.includes('--prouve')) {
@@ -93,10 +93,10 @@ function semer() {
       order(String(8800301 + dec), 'Nike Dunk Low', 'Bordereau envoyé au vendeur', 'needs_action', 95), order(String(8800401 + dec), 'Vans Old Skool', 'Commande finalisée', 'completed', 40)] } } });
   }
   // L'ordinateur allumé : A dans son onglet Vinted (la forme de `publierPresence`, background.js). B nulle part.
-  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.448.0', code: '5.448.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+  app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver: '5.474.0', code: '5.474.0', appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
     comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {} } });
-  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.448.0', code: '5.448.0', atMs: t, at: iso(t),
-    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.448.0', depassee: false } });
+  app.push({ id: 'ext_appareil_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, appareil: { paquet: 'zip', nav: 'chrome', systeme: 'mac' }, ver: '5.474.0', code: '5.474.0', atMs: t, at: iso(t),
+    vus: { vinted: { [A]: t - 60000 } }, flux: { vinted: { okAt: t - 60000, koAt: null, refus: [], koStatut: null } }, servie: '5.474.0', depassee: false } });
 }
 // Tient la présence fraîche (< 3 min) pendant le banc.
 function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); } }
@@ -222,7 +222,8 @@ async function ouvrirConv(pg, uid) {
         await pg.click('[data-agir-composer="vinted"] [data-agir-envoyer]').catch(() => {});
         const parti = await attendreQue(pg, () => { const x = document.querySelector('[data-agir-composer="vinted"] [data-agir-issue]'); return x ? x.getAttribute('data-agir-issue') : null; }, null, 15000);
         const cA = commandes().filter((c) => c.compte === A && c.geste === 'repondre');
-        dit(parti === 'ok' && cA.length === 1 && cA[0].site === 'vinted' && cA[0].args && cA[0].args.conv === CONV[A] && cA[0].pour === U.id && !commandes().some((c) => c.compte === B),
+        // (1er déc.) depuis 5.452 (`envoisurs`) l'issue suit la commande : « attente » = déposée, l'extension ne l'a pas encore jouée (aucune extension au banc).
+        dit((parti === 'ok' || parti === 'attente') && cA.length === 1 && cA[0].site === 'vinted' && cA[0].args && cA[0].args.conv === CONV[A] && cA[0].pour === U.id && !commandes().some((c) => c.compte === B),
           'envoi sur boutique_a : UNE commande `repondre` au nom de A (conversation de A), aucune pour B', JSON.stringify({ parti, cmds: commandes() }));
         await photo(pg, `messages-A-envoye-${nom}`);
       }

@@ -11,6 +11,10 @@ button[data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee), [rol
 /* Une RANGÉE refusée (natif `Rangee indisponible`) : son titre s'estompe, sa ligne courte (le sous-titre) garde son contraste. */
 .n-rangee[data-agir="lecture"] .n-rangee-titre, .n-rangee[data-agir="lecture"] .n-rangee-icone { opacity: .45; }
 .n-ar-rapide > .vrm-agir-pc { color: inherit; font-size: 10px; line-height: 12px; justify-content: center; text-align: center; }
+/* La règle générale des boutons éteints de l'app (styles-finition : `opacity: 1 !important` sur tout bouton `aria-disabled` de
+   .vrm-main, spécificité d'un id) ramenait le bouton de la porte à pleine opacité : ici deux `:not(#_)` la passent, et SEULEMENT
+   pour un geste que la porte refuse (data-agir="lecture"). */
+html body button[data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee):not(#_):not(#_) { opacity: .45 !important; filter: grayscale(1) !important; }
 /* La ligne courte DANS le bouton (une rangée de feuille) : seul le reste s'estompe, la ligne garde son contraste. */
 [data-agir="lecture"][data-agir-ligne="dedans"] > :not(.vrm-agir-pc) { opacity: .45; filter: grayscale(1); }
 button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active { transform: none; }
