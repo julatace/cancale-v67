@@ -1,7 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
-import { pauseLbcAgir, supprimerLbcAgir, compteLbcDe, BoutonPublierLbc } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
+import { pauseLbcAgir, supprimerLbcAgir, compteLbcDe, publierLbcDepuisVrm, BoutonPublierLbc } from '../agir/Agir.jsx';   // (24 nov., lot agir-tout)
 import { problemesAnnonce } from '../verifAnnonce.js';
 import { bilanEnLigneLbc, quandLectureLbc, LIEN_MES_ANNONCES_LBC } from '../enLigneLbc.js';
 import { poserNombreAnnonces } from '../plateformes/nombresAnnonces.js';
@@ -139,7 +139,7 @@ function BoutonPublier({ place, id, croitVendue, photos = null, total = null, on
   // (20 nov., décision de Julien) Leboncoin : la publication se fait dans le panneau de l'extension, sur leboncoin.fr,
   // depuis CETTE annonce Vinted (son identifiant). L'app ne remplit plus le dépôt. eBay reste ici.
   if (lbc) return <span data-bouton-publier={fait ? 'fait' : 'panneau'} data-id={id}>{fait ? <span style={{ fontSize: 13, color: C.muted }}>{tr('actionsExt.dejaPubliee')}</span>
-    : <BoutonPublierLbc id={id} className="vrm-ao-second" attrs={{ 'data-agir-publier-lbc': id }} panneau={() => ouvrirPanneau({ site: 'leboncoin', page: 'publier', ids: [String(id)], action: 'publier' })}>{tr('agir.lbc.publier')}</BoutonPublierLbc>}</span>;   // (24 nov., lot agir-tout) depuis VRM, sinon le panneau gardé
+    : <BoutonPublierLbc className="vrm-ao-second" attrs={{ 'data-agir-publier-lbc': id }} onClick={() => publierLbcDepuisVrm(String(id), { panneau: () => ouvrirPanneau({ site: 'leboncoin', page: 'publier', ids: [String(id)], action: 'publier' }) })}>{tr('agir.lbc.publier')}</BoutonPublierLbc>}</span>;   // (24 nov., lot agir-tout) depuis VRM, sinon le panneau gardé
   return (
     <span data-bouton-publier={etat} data-id={id} data-photos={nPh == null ? undefined : nPh} data-photos-total={nTot == null ? undefined : nTot}
       style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, maxWidth: '100%' }}>

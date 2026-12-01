@@ -424,11 +424,12 @@ export function compteLbcOuvertAgir(faits) {
 }
 // (1er déc., agir-connecte-partout) Le bouton « Publier sur Leboncoin » : allumé si un compte Leboncoin passe la porte (la file)
 // ou si l'extension de CE navigateur a Leboncoin ouvert (le panneau) — sinon éteint d'avance, la ligne courte à côté.
-export function BoutonPublierLbc({ id, className = '', panneau, attrs = null, children }) {
+// `onClick` : le geste de l'écran (publierLbcDepuisVrm sur CETTE fiche) — appelé seulement quand la porte dit oui.
+export function BoutonPublierLbc({ className = '', onClick, attrs = null, children }) {
   const f = useFaitsAgirA();
   const v = compteLbcOuvertAgir(f) ? { ok: true } : agirMaintenantA('leboncoin', '*', 'publier', 'panneau');
   return <><button type="button" className={className} {...attrsPorte(v, 'leboncoin', 'publier')} {...(attrs || {})}
-    onClick={v.ok ? () => publierLbcDepuisVrm(String(id), { panneau }) : undefined}>{children}</button>{v.ok ? null : <PasConnectee verdict={v}/>}</>;
+    onClick={v.ok ? onClick : undefined}>{children}</button>{v.ok ? null : <PasConnectee verdict={v}/>}</>;
 }
 export function publierLbcDepuisVrm(id, { panneau, numero = '' } = {}) {
   const compte = compteLbcOuvertAgir(faitsAgirA());

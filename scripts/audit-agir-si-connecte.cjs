@@ -270,7 +270,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
 
   // ── 6. Les écrans : chaque bouton d'action passe par la porte ──────────────────────────────────────────
   const BE = sansCommentaires(lire('BoutonExtension.jsx'));
-  dit((BE.match(/usePeutAgir\(/g) || []).length >= 2 && /if \(!v\.ok\)/.test(BE) && /indisponible raison=\{raison\}/.test(BE), 'BoutonExtension / RangeeExtension / FeuilleExtension : la porte, éteint et visible avec la raison');
+  dit((BE.match(/usePeutAgir\(/g) || []).length >= 2 && /if \(!v\.ok\)/.test(BE) && /indisponible raison=\{sansRaison \? '' : <PasConnectee verdict=\{v\}\/>\}/.test(BE), 'BoutonExtension / RangeeExtension / FeuilleExtension : la porte, éteint et visible avec la raison');
   const OP = sansCommentaires(lire('ouvrirPanneau.js'));
   dit(/agirMaintenant\(/.test(OP) && /return null;/.test(OP), 'ouvrirPanneau : la porte (défense en profondeur)');
   const CPT = sansCommentaires(lire('ecrans/Comptabilite.jsx'));
@@ -296,7 +296,7 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/agirMaintenant\(s\.site, s\.compte, 'baisser', 'file'\)/.test(PP) && /distGeste: 'prix'/.test(PP), 'Changer le prix : la baisse Vinted / Leboncoin / Vestiaire part par la file, au nom du compte de l\'annonce');
   dit(/<BaisseSerie /.test(CPT) && /envoyerSerie\('baisser', 'prix'/.test(sansCommentaires(lire('agir/BaisseSerie.jsx'))), 'Baisser en série : une commande `prix` par annonce');
   dit(/k: 'masquer'/.test(AA) && /k: 'afficher'/.test(AA) && /envoyerSerie\('masquer', k,/.test(CPT), 'Masquer / afficher sur Vinted depuis la sélection d\'annonces');
-  dit(/pauseLbcAgir\(r,/.test(LB) && /supprimerLbcAgir\(r, \{ confirmer: askConfirm/.test(LB) && /publierLbcDepuisVrm\(/.test(LB) && /envoyerSerie\('pause', 'pause'/.test(EG), 'Leboncoin : pause, suppression (confirmée), publication depuis VRM');
+  dit(/pauseLbcAgir\(r,/.test(LB) && /supprimerLbcAgir\(r, \{ confirmer: askConfirm/.test(LB) && (/publierLbcDepuisVrm\(/.test(LB) || /<BoutonPublierLbc /.test(LB)) && /envoyerSerie\('pause', 'pause'/.test(EG), 'Leboncoin : pause, suppression (confirmée), publication depuis VRM');
   dit(/distGeste: 'offre'/.test(OV) && /distGeste: 'aimes'/.test(AV), 'Vestiaire : offres et offre aux aimés depuis VRM');
   dit(/<VacancesAgir comptes=/.test(RG) && /<CreerVintedAgir fiches=/.test(AP) && /distGeste: 'favoris'/.test(CPT), 'Vinted : vacances, créer un brouillon, envoyer aux favoris depuis VRM');
   dit(/<EbayLectureSeule compte=/.test(AP) && /action: 'status'/.test(AP), 'eBay : l\'état du jeton lu, lecture seule + « Reconnecter eBay »');
