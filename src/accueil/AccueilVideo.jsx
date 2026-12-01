@@ -36,9 +36,14 @@ export default function AccueilVideo() {
     if (ouverte) {
       try { if (!d.open) (d.showModal ? d.showModal() : d.setAttribute('open', '')); } catch (_) { d.setAttribute('open', ''); }
       const v = film.current;
-      try { for (const t of (v && v.textTracks) || []) t.mode = t.language === l ? 'showing' : 'disabled'; } catch (_) {}
+      // UNE piste montrée : celle de la langue de la page (le navigateur en ajoute parfois une, celle de son interface).
+      const pistes = () => { try { for (const t of (v && v.textTracks) || []) { const m = t.language === l ? 'showing' : 'disabled'; if (t.mode !== m) t.mode = m; } } catch (_) {} };
+      pistes();
+      try { v && v.textTracks && v.textTracks.addEventListener('change', pistes); v && v.addEventListener('loadedmetadata', pistes); } catch (_) {}
       try { v && v.play && v.play().catch(() => {}); } catch (_) {}
+      return () => { try { v && v.textTracks && v.textTracks.removeEventListener('change', pistes); v && v.removeEventListener('loadedmetadata', pistes); } catch (_) {} };
     } else if (d.open) { try { d.close(); } catch (_) { d.removeAttribute('open'); } }
+    return undefined;
   }, [ouverte, l]);
 
   const fermer = () => { try { film.current && film.current.pause(); } catch (_) {} setOuverte(false); try { bouton.current && bouton.current.focus(); } catch (_) {} };
