@@ -1963,7 +1963,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
   .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--n-plein); }
   .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--n-sur-plein); }
-  .carte[data-grand] .sw7.sw7-b { box-sizing: content-box; width: 51px !important; height: 31px !important; margin: 0; border: 6.5px solid transparent !important; background-clip: padding-box !important; border-radius: 22px; }
+  .carte[data-grand] .sw7.sw7-b { box-sizing: content-box; width: 51px !important; height: 31px !important; margin: 0; border: 7px solid transparent !important; background-clip: padding-box !important; border-radius: 23px; }
   .carte[data-grand] .sw7-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
   .carte[data-grand] .sw7-l > span { min-width: 0; display: flex; flex-direction: column; }
   /* « Pourquoi ? » : un lien qui déplie ; le texte d'explication n'est plus jamais posé en clair. */
@@ -2042,8 +2042,8 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .ov7-champ > span:first-child { font: 600 13px/18px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .ov7-p { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 0 16px; border-radius: 12px; background: var(--n-carte-2); }
   .carte[data-grand] .ov7-p:focus-within { box-shadow: inset 0 0 0 2px var(--n-encre); }
-  .carte[data-grand] .vx6 .ov7-p input.prix6, .carte[data-grand] .ov7-p input { flex: 1; min-width: 0; min-height: 60px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-encre); font: 700 28px/34px var(--n-police) !important; font-variant-numeric: tabular-nums; outline: none; }
-  .carte[data-grand] .ov7-p i { font: 700 28px/34px var(--n-police); font-style: normal; color: var(--n-encre-2); }
+  .carte[data-grand] .vx6 .ov7-p input.prix6, .carte[data-grand] .ov7-p input { flex: 1; min-width: 0; min-height: 60px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--n-encre); font: 700 22px/28px var(--n-police) !important; font-variant-numeric: tabular-nums; outline: none; }
+  .carte[data-grand] .ov7-p i { font: 700 22px/28px var(--n-police); font-style: normal; color: var(--n-encre-2); }
   .carte[data-grand] .vx6 .ov7-env { width: 100%; min-height: 48px; border-radius: 24px; font-size: 15px; }
   .carte[data-grand] .ov7-garde p { margin: 0 0 8px; font: 500 13px/19px var(--n-police); color: var(--n-encre); }
   /* Relecture 1 (ui-review) : marges des replis, la confirmation sur une ligne, l'enregistrement à droite, les chiffres d'Accueil. */
@@ -2054,8 +2054,26 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .par5 .outils .vu-btn { flex: 0 0 auto; width: auto; }
   .carte[data-grand] .par5 .vu-btn.vu-plein { background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; }
   .carte[data-grand] .pied6 { flex-wrap: wrap; }
-  .carte[data-grand] .tu6 b { font: 700 28px/34px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .carte[data-grand] .tu6 b { font: 700 22px/28px var(--n-police); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
   @media (max-width: 760px) { .carte[data-grand] .au6-d > .mess7, .carte[data-grand] .au6-d > .pq7 { margin-left: 16px; margin-right: 16px; } }
+  /* ── Maquette A « Compagnon » (1er déc., choix provisoire) : latérale un cran plus sombre, le plein en PERLE (UN par écran),
+     la plaque N° en métal gravé, des étiquettes d'état en pilule, des cases nettes ; « Envoyer » d'une rangée au survol
+     à l'ordinateur (la rangée porte son état ; le geste principal est « Envoyer à N » en bas). Couleurs : les jetons de l'app. */
+  .carte[data-grand] .side6 { background: var(--n-laterale, var(--n-carte)) !important; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-perle-2, var(--n-plein)) !important; background-image: linear-gradient(180deg, var(--n-perle-1, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important;
+    color: var(--n-sur-perle, var(--n-sur-plein)) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .28) !important; border-radius: 999px; font-weight: 650; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { background-image: linear-gradient(180deg, var(--n-perle-2, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important; }
+  .carte[data-grand] .par5 .vu-btn.vu-plein { background-image: none !important; box-shadow: none !important; }
+  .carte[data-grand] .plaque { height: 22px; padding: 2px 7px 0; border-radius: 5px; clip-path: none; color: #1E2227 !important; background: linear-gradient(180deg, #E9ECEF 0%, #BAC1C8 55%, #A7AFB7 100%) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 -1px 0 rgb(0 0 0 / .25), 0 1px 2px rgb(0 0 0 / .4) !important; text-shadow: 0 1px 0 rgb(255 255 255 / .55); font: 700 12px/20px var(--n-police); }
+  .carte[data-grand] .plaque::before { display: none; }
+  .carte[data-grand] .et6 { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--n-police); white-space: nowrap; background: var(--n-carte-2); color: var(--n-encre); }
+  .carte[data-grand] .et6[data-statut="nouveau"], .carte[data-grand] .et6[data-statut="a_expedier"] { background: transparent; box-shadow: inset 0 0 0 1px var(--n-encre-3); }
+  .carte[data-grand] .vx6 input[type=checkbox]:not(.sw7) { width: 20px !important; height: 20px !important; accent-color: var(--n-perle-1, var(--n-encre)); }
+  @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+    .carte[data-grand] .fav6-table .act6 .un6:not(.vu-plein) { opacity: 0; transition: opacity 120ms ease-out; }
+    .carte[data-grand] .fav6-table li:hover .act6 .un6, .carte[data-grand] .fav6-table .act6 .un6:focus-visible { opacity: 1; }
+  }
   @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after { transition: none !important; } .carte[data-grand] .vx6 *:active { transform: none !important; } }
   /* ══ fin 5.477 ══ */
 </style>

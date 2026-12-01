@@ -92,7 +92,9 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           window.__envoyes.push(copie(msg));
           let rep = { ok: true };
           if (msg.action === 'etat') rep = copie(e);
-          else if (msg.action === 'carteListes') rep = copie(L);
+          else if (msg.action === 'carteListes') rep = Object.assign(copie(L), msg.tous ? { autres: [{ id: '222', nom: 'atelier_paires', lectureSeule: true, annonces: { n: 2, liste: [{ titre: 'Nike Dunk Low Panda 44', prix: 78 }, { titre: 'Asics Gel-Kayano 14 argent 43', prix: 104 }] }, ventes: { n: 1, liste: [{ titre: 'Adidas Samba OG noires 40', prix: 76, etat: 'en_route' }] } }] } : {});
+          // 5.477 : TOUS ses comptes (lecture), pour le choix du compte.
+          else if (msg.action === 'comptesPanneau') rep = { ok: true, comptes: [{ site: 'vinted', id: '111', nom: 'shop_sophie' }, { site: 'vinted', id: '222', nom: 'atelier_paires' }, { site: 'vestiaire', id: 'vc:9001', nom: 'sophie.vc' }, { site: 'leboncoin', id: 'lbc-account:77', nom: 'Sophie Pro' }, { site: 'ebay', id: 'sophie_ebay', nom: 'sophie_ebay' }] };
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'lancer') rep = msg.confirme === true ? { ok: true } : { ok: false };
@@ -476,6 +478,20 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         // 5.473 (Julien, 1er déc. : « non enlève ») : la page Notifications n'existe plus — aucun bouton ne l'ouvre, aucune ligne.
         a = await lire(t.pg);
         dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="notifications"]'))) && !a.notifs.length, `${T} : plus de page « Notifications » (ni bouton, ni lignes)`, JSON.stringify(a.notifs));
+        // 5.477 (Julien, 1er déc. : « tous mes comptes ») : la puce du compte ouvre TOUS ses comptes ; un autre compte se VOIT en
+        //    « Lecture seule · ouvre ce compte pour agir », sans AUCUN bouton d'action ; « Revenir » rend la page.
+        await clic(t.pg, '[data-vx-comptes]'); await t.pg.waitForTimeout(300);
+        const m7 = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-compte-voir]')].map((b) => b.getAttribute('data-compte-voir') + ':' + b.getAttribute('data-ici')));
+        await cap(t.pg, N('comptes'));
+        dit(m7.join(',') === 'vinted|111:oui,vinted|222:non,vestiaire|vc:9001:non,leboncoin|lbc-account:77:non,ebay|sophie_ebay:non', `${T} : la puce du compte ouvre TOUS ses comptes (Vinted ×2, Vestiaire, Leboncoin, eBay), celui de l'onglet « ici »`, JSON.stringify(m7));
+        await clic(t.pg, '[data-compte-voir="vinted|222"]'); await t.pg.waitForTimeout(700);
+        const l7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, c = r.querySelector('.corps6'); const ban = r.querySelector('[data-lecture-seule]');
+          const actions = [...c.querySelectorAll('button')].filter((b) => !b.closest('[data-lecture-seule]')).length;
+          return { ban: ban ? ban.innerText.replace(/\s+/g, ' ') : '', liste: (r.querySelector('[data-compte-vu-liste]') || {}).innerText || '', inert: !!r.querySelector('[data-compte-vu-liste][inert]'), actions, tete: (r.querySelector('[data-vx-comptes]') || {}).innerText || '' }; });
+        await cap(t.pg, N('compte-lecture-seule'));
+        dit(/Lecture seule · ouvre ce compte pour agir/.test(l7.ban) && /atelier_paires/.test(l7.ban) && /Nike Dunk Low Panda 44/.test(l7.liste) && l7.inert && l7.actions === 0 && /Lecture seule/.test(l7.tete), `${T} : un autre compte se voit en « Lecture seule · ouvre ce compte pour agir », ses annonces lues, aucun bouton d'action`, JSON.stringify(l7));
+        await clic(t.pg, '[data-compte-retour]');
+        dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-lecture-seule]'))), `${T} : « Revenir au compte d'ici » rend la page du compte de l'onglet`);
         // Paramètres.
         await clic(t.pg, '[data-onglet-b="parametres"]');
         a = await lire(t.pg);
