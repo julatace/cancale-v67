@@ -489,7 +489,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
           const actions = [...c.querySelectorAll('button')].filter((b) => !b.closest('[data-lecture-seule]')).length;
           return { ban: ban ? ban.innerText.replace(/\s+/g, ' ') : '', liste: (r.querySelector('[data-compte-vu-liste]') || {}).innerText || '', inert: !!r.querySelector('[data-compte-vu-liste][inert]'), actions, tete: (r.querySelector('[data-vx-comptes]') || {}).innerText || '' }; });
         await cap(t.pg, N('compte-lecture-seule'));
-        dit(/Lecture seule · ouvre ce compte pour agir/.test(l7.ban) && /atelier_paires/.test(l7.ban) && /Nike Dunk Low Panda 44/.test(l7.liste) && l7.inert && l7.actions === 0 && /Lecture seule/.test(l7.tete), `${T} : un autre compte se voit en « Lecture seule · ouvre ce compte pour agir », ses annonces lues, aucun bouton d'action`, JSON.stringify(l7));
+        dit(/Lecture seule · ouvre ce compte pour agir/.test(l7.ban) && /atelier_paires/.test(l7.ban) && /Nike Dunk Low Panda 44/.test(l7.liste) && l7.inert && l7.actions === 0 && /atelier_paires/.test(l7.tete), `${T} : un autre compte se voit en « Lecture seule · ouvre ce compte pour agir », ses annonces lues, aucun bouton d'action`, JSON.stringify(l7));
         await clic(t.pg, '[data-compte-retour]');
         dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-lecture-seule]'))), `${T} : « Revenir au compte d'ici » rend la page du compte de l'onglet`);
         // Paramètres.
