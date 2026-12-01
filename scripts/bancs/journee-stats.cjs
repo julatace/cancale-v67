@@ -130,7 +130,9 @@ async function stats(nav, port, W, sombre) {
       return { blocs, segs, gestes: a('gestes'), auto: a('gestes-auto'), fav: a('fav-envoyes'), favV: a('fav-ventes'), autoN: a('auto'), autoSur: a('auto-sur'), barres: a('barres'), serieV: document.querySelector('[data-ps-serie="ventes"]').getAttribute('data-ps-serie-valeurs'),
         J: window.__JOURNAL, L: window.__LIGNES, T: window.__MAINTENANT };
     });
-    dit(w.blocs.join() === 'dernier,fait,favoris,activite,comptes' && w.segs.join() === '3,3', `S1 ${ou} : Pilotage — dernier geste, ce que VRM fait, messages aux favoris, activité quotidienne, comptes ; 3 segments et 3 périodes`, { blocs: w.blocs, segs: w.segs });
+    // (1er déc., lot argent-simple) Périmé sur main avant ce lot : « Retours et litiges » (29 nov.) s'ajoute aux blocs, et les
+    // rubriques sont quatre (Pilotage · Finances · Gains · Livreurs). On juge la règle : ces blocs dans cet ordre, 4 rubriques, 3 périodes.
+    dit(w.blocs.join() === 'dernier,fait,favoris,activite,comptes,retours' && w.segs.join() === '4,3', `S1 ${ou} : Pilotage — dernier geste, ce que VRM fait, messages aux favoris, activité quotidienne, comptes, retours ; 4 rubriques et 3 périodes`, { blocs: w.blocs, segs: w.segs });
     dit(w.autoN === '1' && w.autoSur === '3', `S1c ${ou} : « Automatisations actives · 1 sur 3 » (la valeur passée, dite telle quelle)`, [w.autoN, w.autoSur]);
     // S2 : recompté ICI depuis le journal et les ventes inventés (30 jours, aujourd'hui compris).
     const { deMs, finMs } = await A.pg.evaluate(() => { const fin = new Date(window.__MAINTENANT); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1); const de = new Date(fin); de.setDate(de.getDate() - 30); return { deMs: de.getTime(), finMs: fin.getTime() }; });
