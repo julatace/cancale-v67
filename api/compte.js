@@ -113,6 +113,7 @@ import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalem
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
 import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee } from './_lib/demande-aide.js';
+import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
 import { routePilotage } from './_lib/pilotage.js';
@@ -2307,6 +2308,79 @@ async function demandeAide(req, res) {
   return repondre(res, r.code, r.corps);
 }
 
+// ── LES AVIS DE VRAIS CLIENTS (1er déc., lot avis-clients, api/_lib/avis-clients.js) ─────────────────────────────
+// GET `vue=publics` SANS session : les avis CHOISIS par Julien ET acceptés par leur auteur (prénom, note, texte, mois).
+// GET (session) : faut-il poser la question, et SON avis. GET `vue=tous` : la liste, au PROPRIÉTAIRE seul (403 sinon).
+// POST (session) { action: 'repondre' | 'plus-tard' | 'non-merci' | 'retirer-accord' | 'supprimer' } — toujours SA ligne
+// (l'owner vient de SA session, jamais du corps) ; propriétaire seul : { action: 'publier', owner, publier }.
+async function avisClients(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const vue = String((req.query && req.query.vue) || '');
+  if (req.method === 'GET' && vue === 'publics') {
+    const proprio = await proprioAlertes().catch(() => null);
+    const [choisis, avis] = proprio ? await Promise.all([lirePublies(proprio), tousLesAvis()]) : [undefined, undefined];
+    if (choisis === undefined || avis === undefined) return repondre(res, 503, { ok: false });
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return repondre(res, 200, { ok: true, avis: avisPublics(avis, choisis) });
+  }
+  const u = await utilisateurDe(req);
+  if (!u) return repondre(res, 401, { erreur: 'session' });
+  if (!process.env.SUPABASE_SERVICE_KEY) return repondre(res, 503, { ok: false, raison: 'non-configure' });
+  const owner = String(u.id).toLowerCase();
+  const proprio = await proprioAlertes().catch(() => null);
+  const estProprio = !!proprio && proprio === owner;
+  // La liste et le choix : au propriétaire seul.
+  if (vue === 'tous' || (req.method === 'POST' && req.query && req.query.action === 'publier')) {
+    if (!estProprio) return repondre(res, 403, { ok: false, raison: 'proprietaire' });
+  }
+  if (req.method === 'GET' && vue === 'tous') {
+    const [avis, choisis] = await Promise.all([tousLesAvis(), lirePublies(proprio)]);
+    if (avis === undefined || choisis === undefined) return repondre(res, 503, { ok: false });
+    const ch = new Set(choisis);
+    // Jamais l'identifiant du client à l'écran : un rang ; l'owner sert seulement au geste « Afficher » (propriétaire).
+    return repondre(res, 200, { ok: true, avis: avis.map((a) => ({ id: a.owner, note: a.d.note, texte: a.d.texte || '', accord: a.d.accordPrenom === true, prenom: a.d.accordPrenom ? (a.d.prenom || null) : null, at: a.d.at || null, choisi: ch.has(a.owner) && a.d.accordPrenom === true })) });
+  }
+  const [acc, ligne, avis] = await Promise.all([accesDe(req), ligneDe(req), lireAvis(owner)]);
+  if (acc === undefined || ligne === undefined || avis === undefined) return repondre(res, 503, { ok: false, raison: 'pas-su' });
+  const sub = !acc.proprietaire && ligne && abonnementActif(ligne.statut) ? await abonnementStripeDe(ligne) : null;
+  const etat = aDemander({ proprietaire: acc.proprietaire || estProprio, statut: ligne ? ligne.statut : null, debutMs: debutPaye(sub), avis });
+  const mien = avis && Number.isInteger(avis.note) ? { note: avis.note, texte: avis.texte || '', accordPrenom: avis.accordPrenom === true, prenom: avis.prenom || null, at: avis.at || null } : null;
+  if (req.method === 'GET') return repondre(res, 200, { ok: true, demander: etat.demander, plusTardPossible: etat.plusTardPossible, mien });
+  const corps = await lireCorpsJson(req);
+  if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });
+  const at = new Date().toISOString();
+  if (corps.action === 'publier') {
+    if (!estProprio) return repondre(res, 403, { ok: false, raison: 'proprietaire' });
+    const cible = String(corps.owner || '').toLowerCase();
+    const [tous, choisis] = await Promise.all([tousLesAvis(), lirePublies(proprio)]);
+    if (tous === undefined || choisis === undefined) return repondre(res, 503, { ok: false });
+    const a = tous.find((x) => x.owner === cible);
+    if (!a) return repondre(res, 404, { ok: false, raison: 'avis' });
+    if (corps.publier === true && a.d.accordPrenom !== true) return repondre(res, 409, { ok: false, raison: 'sans-accord' });
+    const liste = corps.publier === true ? [...choisis, cible] : choisis.filter((x) => x !== cible);
+    return (await ecrirePublies(proprio, liste)) ? repondre(res, 200, { ok: true, choisi: corps.publier === true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  if (corps.action === 'repondre') {
+    if (mien) return repondre(res, 409, { ok: false, raison: 'deja' });
+    if (!etat.demander) return repondre(res, 409, { ok: false, raison: etat.raison || 'pas-maintenant' });
+    const d = normaliserAvis(corps);
+    if (!d) return repondre(res, 400, { ok: false, raison: 'note' });
+    return (await ecrireAvis(owner, { ...d, at })) ? repondre(res, 200, { ok: true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  if (corps.action === 'plus-tard' || corps.action === 'non-merci') {
+    if (!etat.demander) return repondre(res, 409, { ok: false, raison: etat.raison || 'pas-maintenant' });
+    if (corps.action === 'plus-tard' && !etat.plusTardPossible) return repondre(res, 409, { ok: false, raison: 'plus-tard-deja' });
+    const d = corps.action === 'plus-tard' ? { plusTard: at, at } : { ...(avis || {}), refus: at, at };
+    return (await ecrireAvis(owner, d)) ? repondre(res, 200, { ok: true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  if (corps.action === 'retirer-accord' || corps.action === 'supprimer') {
+    if (!mien) return repondre(res, 404, { ok: false, raison: 'avis' });
+    const d = corps.action === 'supprimer' ? { refus: at, at } : { ...avis, accordPrenom: false, prenom: null, at: avis.at };
+    return (await ecrireAvis(owner, d)) ? repondre(res, 200, { ok: true }) : repondre(res, 503, { ok: false, raison: 'ecriture' });
+  }
+  return repondre(res, 400, { ok: false, raison: 'action' });
+}
+
 // ── « ENVOYER UN RAPPORT » DE L'EXTENSION (12 nov., ext. 5.371, api/_lib/rapport-extension.js) ──
 // POST : la session de l'extension ; l'état technique seulement (liste blanche
 // rejouée ici). GET : le vendeur sa ligne ; le PROPRIÉTAIRE tous les vendeurs.
@@ -2461,6 +2535,7 @@ export default async function handler(req, res) {
   if (mode === 'mes-donnees') return m === 'GET' ? mesDonnees(req, res) : repondre(res, 405, { erreur: 'GET seulement' });
   if (mode === 'signalement') return (m === 'GET' || m === 'POST') ? signalement(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'aide') return (m === 'GET' || m === 'POST') ? demandeAide(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'avis') return (m === 'GET' || m === 'POST') ? avisClients(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });   // (1er déc., lot avis-clients)
   if (mode === 'rapport-extension') return (m === 'GET' || m === 'POST') ? rapportExtension(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (6 nov., v36) Les temps réels (anonymes, agrégés) : recevoir un lot, lire les agrégats (propriétaire).
   // (9 nov.) Le tableau de bord du PROPRIÉTAIRE de l'installation (api/_lib/pilotage.js) :
