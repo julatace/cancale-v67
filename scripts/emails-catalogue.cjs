@@ -99,7 +99,7 @@ function cycle(CY, RP, SM, L, fin) {
     { id: 'cycle-essai-fini', nom: 'Essai fini · J0', m: m('essai-fini', {}), bouton: 1 },
     { id: 'cycle-essai-fini-j3', nom: 'Essai fini · J+3', m: m('essai-fini-j3', { chiffres: CH }), montants: [412.5], facultatif: true, bouton: 1 },
     { id: 'cycle-essai-fini-j10', nom: 'Essai fini · J+10', m: m('essai-fini-j10', {}), facultatif: true, bouton: 1 },
-    { id: 'cycle-impaye-j0', nom: 'Paiement échoué · J0', m: m('impaye-j0', { montant: 1699 }), montants: [16.99], bouton: 1 },
+    { id: 'cycle-impaye-j0', nom: 'Paiement échoué · J0', m: m('impaye-j0', { montant: 1699, carte: { marque: 'Visa', fin: '4242' } }), montants: [16.99], bouton: 1 },
     { id: 'cycle-impaye-j3', nom: 'Paiement en attente · J+3', m: m('impaye-j3', { montant: 1699, date: FIN + 11 * 864e5 }), montants: [16.99], bouton: 1 },
     { id: 'cycle-impaye-j7', nom: 'Paiement en attente · J+7', m: m('impaye-j7', { date: FIN + 7 * 864e5 }), bouton: 1 },
     { id: 'cycle-impaye-apercu', nom: 'Accès en aperçu (impayé)', m: m('impaye-apercu', {}), bouton: 1 },

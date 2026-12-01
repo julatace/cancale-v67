@@ -12,6 +12,7 @@
 
 export const TEXTES_CYCLE = {
   fr: {
+    'c.carteRefusee': 'Carte {marque} •••• {fin} refusée',
     "c.ouvrir": "Ouvrir VRM",
     "in.sujet": "Ce qui t’attend dans VRM",
     "in.titre": "Pendant ton absence",
@@ -130,6 +131,7 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'ne plus recevoir « Ta semaine »',
   },
   en: {
+    'c.carteRefusee': 'Card {marque} •••• {fin} declined',
     "c.ouvrir": "Open VRM",
     "in.sujet": "What’s waiting for you in VRM",
     "in.titre": "While you were away",
@@ -240,6 +242,7 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'stop receiving “Your week”',
   },
   es: {
+    'c.carteRefusee': 'Tarjeta {marque} •••• {fin} rechazada',
     "c.ouvrir": "Abrir VRM",
     "in.sujet": "Lo que te espera en VRM",
     "in.titre": "Mientras no estabas",
@@ -350,6 +353,7 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'no recibir más «Tu semana»',
   },
   it: {
+    'c.carteRefusee': 'Carta {marque} •••• {fin} rifiutata',
     "c.ouvrir": "Apri VRM",
     "in.sujet": "Cosa ti aspetta su VRM",
     "in.titre": "Mentre eri via",
@@ -460,6 +464,7 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'non ricevere più «La tua settimana»',
   },
   de: {
+    'c.carteRefusee': 'Karte {marque} •••• {fin} abgelehnt',
     "c.ouvrir": "VRM öffnen",
     "in.sujet": "Was in VRM auf dich wartet",
     "in.titre": "Während du weg warst",

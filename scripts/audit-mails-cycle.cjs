@@ -151,6 +151,17 @@ async function controles(CY, SM) {
     await CY.mailDuWebhook({ type: 'invoice.payment_failed', obj: { ...w, attempt_count: 2 }, owner: B, deps: fauxDeps(), proprio });
   }
 
+  // ── C8 la carte (décision de Julien) : la marque et les 4 derniers chiffres SEULEMENT ──
+  {
+    const L = 'https://vrm.center/api/compte?mode=stripe-lien&j=x';
+    const pm = { card: { brand: 'visa', last4: '4242', exp_month: 12, exp_year: 2027, country: 'FR', funding: 'credit' }, billing_details: { name: 'Nom Exemple' } };
+    const m = CY.mailCycle('impaye-j0', { montant: 1699, lien: L, carte: CY.carteDe(pm) });
+    dit(m && /Visa •••• 4242/.test(m.texte) && !/12\/27|2027|Nom Exemple|\bFR\b|credit/.test(m.texte + m.html), 'C8 la carte : marque et 4 derniers chiffres, rien d’autre');
+    dit(CY.carteDe({ card: { brand: 'visa', last4: '42a4' } }) === null && CY.carteDe(null) === null, 'C8 une carte de forme inattendue n’est pas écrite');
+    const r = CY.mailCycle('recu', { montant: 1699, date: T0, lien: L, carte: CY.carteDe(pm) });
+    dit(r && !/4242/.test(r.texte), 'C8 la carte n’apparaît que sur un paiement refusé');
+  }
+
   // ── C6 les calendriers ──
   {
     const iso = (t) => new Date(t).toISOString();
@@ -210,6 +221,7 @@ function cablage() {
       ['propriétaire non écarté', (s) => s.replace("if (!p || p.has(String(owner).toLowerCase())) return null;", 'if (!p) return null;')],
       ['reçu et réglé sous deux clés', (s) => s.replace('`paye:${obj.id}`', "`${Number(obj.attempt_count) > 1 ? 'regle' : 'recu'}:${obj.id}`")],
       ['montant inventé (16,99 par défaut)', (s) => s.replace("const montantTxt = Number.isSafeInteger(montant) && montant > 0 ? eurosMail(montant / 100, L) : '';", "const montantTxt = eurosMail((Number.isSafeInteger(montant) && montant > 0 ? montant : 1699) / 100, L);")],
+      ['carte : l’expiration écrite aussi', (s) => s.replace("return { marque: MARQUES[String(c.brand || '').toLowerCase()] || '', fin: String(c.last4) };", "return { marque: MARQUES[String(c.brand || '').toLowerCase()] || '', fin: `${c.last4} exp. ${c.exp_month}/${String(c.exp_year).slice(2)}` };").replace("/^\\d{4}$/.test(String(carte.fin || ''))", 'carte.fin')],
       ['lien sans signature vérifiée', (s) => s.replace('if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;', '')],
     ];
     // La copie mutée vit À CÔTÉ du module (mêmes imports relatifs, aucun gros dossier copié), effacée à la fin.

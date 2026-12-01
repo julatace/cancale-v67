@@ -171,7 +171,7 @@ export const MODELES = {
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
 // liens : { action: url } (déjà signés) ; desinscription : url. Rend { sujet, texte, html, bouton, lien } ou null.
 export const nomOffre = (plan) => (plan === 'pro' ? 'VRM Pro' : plan === 'solo' ? 'VRM Solo' : 'VRM');
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, lien = '', desinscription = '' } = {}) {
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '' } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
@@ -196,7 +196,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const { texte, html } = gabaritMail({
     titre: T(`${M.k}.titre`, vars),
     preentete: p1,
-    paras: [p1, ...(lignes.length && !M.semaine ? [T('c.chIntro')] : [])],
+    paras: [p1, ...(/^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? [T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ')] : []), ...(lignes.length && !M.semaine ? [T('c.chIntro')] : [])],
     chiffres: lignes,
     suite: p2 ? [p2] : [],
     bouton: { mot: T(M.bouton), url: urlBouton },
@@ -265,6 +265,23 @@ export function finDEssai(sub) {
   if (['canceled', 'incomplete_expired'].includes(sub.status) && Number.isFinite(sub.ended_at) && Math.abs(sub.ended_at - sub.trial_end) <= 2 * 86400) return sub.ended_at * 1000;
   return null;
 }
+// (1er déc., décision de Julien « oui ») LA CARTE du paiement refusé : SEULEMENT la marque et les 4 derniers chiffres,
+// lus chez Stripe sur l'objet PaymentMethod (`card.brand`, `card.last4`) — jamais l'expiration, le nom, le pays ni rien
+// d'autre. Forme inattendue ⇒ null (la phrase n'existe pas).
+const MARQUES = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', cartes_bancaires: 'CB', discover: 'Discover', diners: 'Diners', jcb: 'JCB', unionpay: 'UnionPay' };
+export function carteDe(pm) {
+  const c = pm && typeof pm === 'object' ? pm.card : null;
+  if (!c || !/^\d{4}$/.test(String(c.last4 || ''))) return null;
+  return { marque: MARQUES[String(c.brand || '').toLowerCase()] || '', fin: String(c.last4) };
+}
+// Le moyen de paiement d'un abonnement (celui de l'abonnement, sinon celui de son client par défaut), lu chez Stripe.
+export async function carteDeLAbonnement(stripe, subId, client) {
+  try {
+    if (subId) { const r = await stripe('GET', `subscriptions/${encodeURIComponent(subId)}`, { 'expand[]': 'default_payment_method' }); const c = r && r.ok && r.data && r.data.customer === client ? carteDe(r.data.default_payment_method) : null; if (c) return c; }
+    if (client) { const r = await stripe('GET', `customers/${encodeURIComponent(client)}`, { 'expand[]': 'invoice_settings.default_payment_method' }); return r && r.ok && r.data ? carteDe(r.data.invoice_settings && r.data.invoice_settings.default_payment_method) : null; }
+  } catch (_) {}
+  return null;
+}
 // Le montant d'une facture : centimes en euros, sinon null (« pas su » : la phrase sans montant).
 export const centimesEuros = (f, champ) => (f && String(f.currency || '').toLowerCase() === 'eur' && Number.isSafeInteger(f[champ]) && f[champ] > 0 ? f[champ] : null);
 
@@ -296,6 +313,7 @@ export function depsReelles(env = process.env) {
       } catch (_) { return undefined; }
     },
     lireChoix: lireChoixReel,
+    stripe: stripePret() ? stripeReel : null,
     // La dernière activité : la plus récente de SES sessions (app ou extension, `vrm_sessions_de`, migration 024).
     // undefined = pas su ; null = aucune session vivante (pas sûr non plus : rien ne part).
     derniereActivite: async (owner) => {
@@ -351,7 +369,10 @@ export async function mailDuWebhook({ type, obj, prev = null, owner, livemode = 
     const run = async (t, cle, vars) => ({ type: t, issue: await envoyerCycle({ owner, type: t, cle, vars, maintenant, deps }) });
     if (type === 'invoice.payment_failed') {
       if (!(Number(obj.attempt_count) === 1) || !/^subscription/.test(String(obj.billing_reason || ''))) return null;
-      return run('impaye-j0', `impaye-j0:${obj.id}`, { montant: centimesEuros(obj, 'amount_due') });
+      const subId = (obj.parent && obj.parent.subscription_details && obj.parent.subscription_details.subscription) || obj.subscription || '';
+      const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
+      const carte = deps.stripe ? await carteDeLAbonnement(deps.stripe, typeof subId === 'string' ? subId : subId.id, client) : null;
+      return run('impaye-j0', `impaye-j0:${obj.id}`, { montant: centimesEuros(obj, 'amount_due'), carte });
     }
     if (type === 'invoice.paid') {
       const c = centimesEuros(obj, 'amount_paid');
@@ -421,7 +442,7 @@ export async function passageCycle({ maintenant = Date.now(), env = process.env,
       if (ouverte === undefined) { ign('factures pas sues'); continue; }
       if (!ouverte) { ign('rien d’ouvert (à jour)'); continue; }
       etape = etapeImpaye({ subId: sub.id, impayeDepuis: a.impaye_depuis, maintenant, envois });
-      vars = { montant: centimesEuros(ouverte, 'amount_due'), date: etape && etape.date };
+      vars = { montant: centimesEuros(ouverte, 'amount_due'), date: etape && etape.date, carte: carteDe(sub.default_payment_method) };
     } else if (sub.status === 'trialing') {
       etape = etapeEssai({ subId: sub.id, fin: Number(sub.trial_end) * 1000, annule: !!(sub.cancel_at_period_end || sub.cancel_at), maintenant, envois });
       if (etape) vars = { chiffres: await chiffres(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) };

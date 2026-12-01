@@ -7,6 +7,8 @@ période d'essai etc. » ; puis : les codes de vérification (Discord, Google…
 
 ## ÉTAT À LA REPRISE
 
+- **1er déc., soir — Julien : « oui vas-y fais tout »** : la v4 sobre est le style (fusionnée dans `claude/mails-cycle`) ; la carte du paiement refusé est écrite « Carte Visa •••• 4242 refusée » (marque + 4 derniers chiffres lus chez Stripe, rien d'autre : `carteDe`, audit C8 + mutation) ; le bénéfice incomplet garde sa couverture.
+
 - Branche `claude/mails-cycle` (worktree `/home/user/wt/mails-cycle`), poussée. PR ouverte, **pas fusionnée** : le STYLE
   attend le choix de Julien (voir « Le style »). La logique (cycle, registre, liens Stripe, « Ta semaine », audits) est prête.
 - La dernière proposition de style (**v4 sobre**) est POSÉE sur le gabarit unique dans la branche `claude/mails-cycle-v4`
