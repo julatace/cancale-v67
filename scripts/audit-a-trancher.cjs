@@ -128,6 +128,12 @@ const memoire = () => { const m = new Map(); return { getItem: (k) => (m.has(k) 
     const comptaSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
     dit(/const aTrAttend = [^;]*attendSesCartesTrancher\(aTrJ, \[JOB_SOURCE_TRANCHER\.completer\]\)/.test(comptaSrc) && /if \(aTrJ && aTrJ\.total > 0 && !aTrAttend\)/.test(comptaSrc),
       '10 · Ma journée pose la carte « à trancher » seulement quand elle n’attend plus (`aTrAttend`)');
+    // (1er déc., suite) « N annonces sans numéro » attend le même nombre décidé (`nCplBorne`), et le corps ouvert de la carte
+    // reçoit l'état RÉDUIT de son en-tête (§7 : un nombre, une source).
+    dit(/a\.job === 'sans-numero' && \(nCplBorne === undefined \|\| \(Number\.isInteger\(nCplBorne\) && nCplBorne > 0\)\)\) continue;/.test(comptaSrc),
+      '10 · « N annonces sans numéro » attend que le nombre de « Compléter » soit décidé (borné), puis se tait s’il le dit');
+    dit(/id: 'a-trancher'[^\n]*etat: aTrJ \}/.test(comptaSrc) && /<ATrancher etat=\{j\.etat\}/.test(comptaSrc) && !/<ATrancher etat=\{aTrancher\}/.test(comptaSrc),
+      '10 · le corps de la carte ouverte reçoit le MÊME état que son en-tête (jamais l’état complet)');
   }
 
   console.log(ko ? `\n${ko} rouge(s)` : '\nÀ trancher : chaque nombre vient de son écran, pas su ≠ 0.');
