@@ -138,6 +138,13 @@ async function main() {
         baseDown = false;
         await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
         await pg.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+        // (1er déc.) Comme sur l'iPhone après une ouverture en ligne : le service worker a rangé TOUS les morceaux de l'app
+        // (`rechaufferMorceaux`, 15 s après l'installation) avant que le réseau ne coupe — on attend l'ÉTAT, jamais un délai.
+        const compte = () => pg.evaluate(async () => { try { const l = await (await fetch('/hors-ligne-assets.json', { cache: 'no-store' })).json(); const c = await caches.open('vrm-shell-v6');
+          let n = 0; for (const f of l.fichiers) if (await c.match(f)) n++; return [n, l.fichiers.length]; } catch (e) { return [0, -1, String(e)]; } }).catch((e) => [0, -2, String(e)]);
+        let ranges = 0, etatR = null;
+        for (let t0 = Date.now(); Date.now() - t0 < 120000;) { etatR = await compte(); if (etatR[1] > 0 && etatR[0] === etatR[1]) { ranges = etatR[0]; break; } await pg.waitForTimeout(2000); }
+        dit(ranges > 0, `${T} phase 3 : tous les morceaux de l'app sont rangés par le service worker avant la coupure`, JSON.stringify(etatR));
         await ctx.setOffline(true);
         await pg.evaluate(() => { try { window.dispatchEvent(new Event('offline')); } catch (_) {} });
         let rouvert = true;
