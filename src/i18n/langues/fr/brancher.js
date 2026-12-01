@@ -93,7 +93,7 @@ export default {
   "br.s.serveur.arret": "Un profil est arrêté",
   "br.s.serveur.presences": "Profils pas lus",
   // « Pourquoi ? » de chaque étape (le détail technique)
-  "br.p.installer": "L’extension VRM vit dans Chrome (ou Edge, Brave, Opera), sur ton ordinateur. Elle lit tes comptes et fait les gestes que tu demandes.",
+  "br.p.installer": "L’extension VRM vit dans le navigateur de ton ordinateur (Chrome, Edge, Brave ou Opera). Elle lit tes comptes et fait les gestes que tu demandes.",
   "br.p.version": "Version ici : {v} · attendue : {attendue}.",
   "br.p.autres": "Autres navigateurs : {liste}.",
   "br.p.autre": "{nom} · {ver} · vu {age}",
@@ -102,10 +102,10 @@ export default {
   "br.p.compte": "{compte} ({site}) : {etat}",
   "br.p.compteLu": "{compte} ({site}) : {etat} · lu {age}",
   "br.p.passu": "Une lecture n’a pas abouti : VRM n’affirme rien tant qu’il ne l’a pas vu.",
-  "br.p.serveur": "Un ordinateur reste allumé, un profil Chrome par compte Vinted. Tu reçois les messages en 1 à 3 min et tu agis depuis ton téléphone.",
+  "br.p.serveur": "Un ordinateur reste allumé, un profil de navigateur par compte Vinted. Tu reçois les messages en 1 à 3 min et tu agis depuis ton téléphone.",
   // La feuille « Sur ton ordinateur »
   "br.ordi.titre": "Sur ton ordinateur",
-  "br.ordi.1": "Ouvre vrm.center dans Chrome.",
+  "br.ordi.1": "Ouvre vrm.center dans le navigateur de ton ordinateur.",
   "br.ordi.2": "Installe l’extension VRM (le bouton apparaît).",
   "br.ordi.3": "Connecte-la à ton compte VRM.",
   "br.ordi.4": "Ouvre Vinted, connecté sur ton compte.",

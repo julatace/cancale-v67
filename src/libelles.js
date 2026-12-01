@@ -38,7 +38,7 @@ export const NOTIONS = Object.freeze({
   statut:      Object.freeze({ titre: 'Statut',    bas: 'statut',    ecartes: ['régime fiscal'] }),
   // Les écrans et les réglages.
   favoris:     Object.freeze({ titre: 'Favoris',   bas: 'favoris',   ecartes: ['likes'] }),
-  comptesLies: Object.freeze({ titre: 'Comptes liés', bas: 'comptes liés', ecartes: ['comptes connectés'] }),
+  comptesLies: Object.freeze({ titre: 'Mes comptes', bas: 'mes comptes', ecartes: ['comptes connectés'] }),   // (1er déc.) « Comptes liés » fondu dans « Mes comptes »
   emails:      Object.freeze({ titre: 'E-mails',   bas: 'e-mails',   ecartes: ['emails'] }),
   relierBoite: Object.freeze({ titre: 'Relier ma boîte', bas: 'relier ma boîte', ecartes: [] }),
 });
