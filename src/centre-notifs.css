@@ -157,8 +157,6 @@ html body .vrm-cn-panneau .vrm-cn-pied button.vrm-cn-lien { color: var(--n-encre
    les filtres sont DESSINÉS à 32 dans une cible de 44 (plus de capsules grises de 44). */
 .vrm-cn-geste { display: none; }
 html body .vrm-cn-feuille .vrm-cn-outils { margin: -2px 0 4px; }
-html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre { position: relative; isolation: isolate; min-height: 44px; height: 44px; padding: 0 12px; background: transparent; box-shadow: none; font: 600 13px/1 var(--vrm-police); }
-html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre::before { content: ""; position: absolute; inset: 6px 0; z-index: -1; border-radius: 16px; background: var(--n-carte, var(--fu-carte)); box-shadow: inset 0 0 0 1px var(--n-trait, rgba(0,0,0,.1)); }
-html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre.is-actif { color: var(--n-sur-plein, #fff); }
-html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre.is-actif::before { background: var(--n-plein, #16181D); box-shadow: none; }
+html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre { min-height: 44px; height: 44px; padding: 0 11px; border: solid transparent; border-width: 6px 0; border-radius: 22px; background: var(--n-carte, var(--fu-carte)); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--n-trait, rgba(0,0,0,.1)); font: 600 13px/1 var(--vrm-police); }
+html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre.is-actif { background-color: var(--n-plein, #16181D); color: var(--n-sur-plein, #fff); box-shadow: none; }
 html body .vrm-cn-feuille:not(.vrm-cn-panneau) button.vrm-cn-panneau-btn { height: 44px; padding: 0 14px; border-radius: 22px; }
