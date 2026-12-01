@@ -489,12 +489,13 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Ext. 5.485.0 : panne des commandes** — Vinted répond **404 sur `/api/v2/my_orders` depuis le 23 nov.** (mesuré : `seen_urls`, 9 comptes) : plus aucune vente ni aucun achat lu, en silence (la route `mode=commandes` n'y est pour rien). 404 noté par jour (`ext_appareil.diag`), lecture morte en pause 24 h, forme de la nouvelle liste apprise (`panel_formes_suivi.listecmd`) ; la nouvelle lecture n'est PAS devinée. `2026-12-01-commandes-panne.md`. Geste : installer 5.485.0 puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr.
 - **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.476.0** (1er déc., favoris par la page ; avant 5.475.0 pause en clair, 5.474.0 offres partout, 5.472.0, 5.470.0 mode ordinateur allumé, 5.469.0, 5.468.0, 5.467.0, 5.466.0, 5.465.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.485.0** (1er déc., panne des commandes ; avant 5.476.0 favoris par la page ; avant 5.475.0 pause en clair, 5.474.0 offres partout, 5.472.0, 5.470.0 mode ordinateur allumé, 5.469.0, 5.468.0, 5.467.0, 5.466.0, 5.465.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
