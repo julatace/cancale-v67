@@ -171,7 +171,7 @@
   .n-rangee.n-vr .n-rangee-corps { align-items: center; gap: 12px; min-height: 76px; padding-block: 10px; }
   .n-rangee.n-vr .n-vignette { width: 56px; height: 56px; border-radius: var(--n-r-vignette); }
   .n-rangee.n-vr .n-rangee-bloc { align-self: center; row-gap: 6px; column-gap: 10px; }
-  .n-rangee.n-vr .n-rangee-titre { font: var(--n-t-corps-fort); line-height: 20px; color: var(--n-encre); }   /* (1er déc., typo-15) 14/19 ⇒ le corps 15, serré à 20 sur deux lignes */
+  .n-rangee.n-vr .n-rangee-titre { font: var(--n-t-corps); line-height: 20px; color: var(--n-encre); text-wrap: pretty; }   /* (1er déc., typo-15) 14/19 600 ⇒ le corps 15 (400, comme une rangée d'Annonces : le prix porte le gras), serré à 20 ; jamais un mot seul sur la 2ᵉ ligne */
   .n-rangee.n-vr .n-rangee-valeurs { align-self: start; min-height: 20px; }
   .n-vr-prix { font: var(--n-t-corps-fort); line-height: 20px; font-variant-numeric: var(--n-chiffres); color: var(--n-encre); white-space: nowrap; }
   .n-rangee.n-vr .n-rangee-sous { grid-column: 1 / -1; flex-wrap: wrap; overflow: visible; white-space: normal; }
