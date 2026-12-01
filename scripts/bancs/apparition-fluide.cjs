@@ -5,6 +5,7 @@
 //    node scripts/bancs/apparition-fluide.cjs <dist> [port]
 //    SCENARIOS=froid,chaud,onglets,feuille · ECRANS=journee,ventes,annonces,achats,compta,messages · CPU=4 · DUREE=10000
 //    PLANCHES=<dossier> PREFIXE=avant|apres (une planche par ouverture, une image toutes les 50 ms) · JSON=<fichier>
+//    JUGE=clignote (ne juge que A2, A5, A6) · SEUIL_CLIGNOTEMENTS · SEUIL_FLOU (0) · LARGEUR=390|1512 (390 : iPhone tactile ; 1512 : ordinateur, souris) · THEME=sombre|clair (1er déc., style A)
 //    SEUIL_CHAUD · SEUIL_RETOURS · SEUIL_RETOUR · SEUIL_FLASHS · SEUIL_APPARITIONS (par ouverture, facultatif) · NAV=chromium|webkit
 //
 //  ecran-immobile.cjs compte ce qui BOUGE (un bloc déjà là qui change de place). Ici on regarde ce qui APPARAÎT : on FILME
@@ -62,12 +63,34 @@ const SEUIL_COMPLET = +(process.env.SEUIL_COMPLET ?? 0.08);
 const SEUIL_COMPLET_CHAUD = +(process.env.SEUIL_COMPLET_CHAUD ?? 2000);
 const COMPLET_JUGES = String(process.env.COMPLET_JUGES || 'chaud-journee').split(',').filter(Boolean);
 const NAV = process.env.NAV || 'chromium';
+// (1er déc.) JUGE=clignote : ne juge que ce qui CLIGNOTE (A2 flashs, A5 clignotements, A6 flou ; plus les erreurs JS et
+// « aucun écran vu ») — pas les temps (A3/A4) ni le nombre d'apparitions, qui dépendent de la charge de la machine.
+const JUGE_CLIGNOTE = process.env.JUGE === 'clignote';
+// (1er déc., style A) la largeur et l'apparence : le « clignotement » se juge aussi à l'ordinateur et en clair.
+const LARGEUR = +(process.env.LARGEUR || 390), BUREAU = LARGEUR >= 760;
+const HAUTEUR = BUREAU ? 950 : 844;
+const CLAIR = /^(clair|light)$/i.test(process.env.THEME || '');
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const TMP = fs.mkdtempSync(path.join(process.env.BANC_TMP || os.tmpdir(), 'apparition-'));
 const FFMPEG = (() => { if (process.env.SANS_FFMPEG) return null; for (const c of ['ffmpeg', '/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg']) { try { if (spawnSync(c, ['-version']).status === 0) return c; } catch (_) {} } return null; })();
 // Les cases de l'analyse : 78 × 169 (5 × 5 px de l'écran de 390 × 844).
-const LW = 78, LH = 169, PAS = 50;
+const LW = Math.round(LARGEUR / 5), LH = Math.round(HAUTEUR / 5), PAS = 50;   // 390 × 844 ⇒ 78 × 169 (inchangé)
 const SEUIL_CASE = 14, SEUIL_CHANGE = 0.006, SEUIL_GRAND = 0.20;
+const SEUIL_CLIGNOTE = +(process.env.SEUIL_CLIGNOTE ?? 0.01);   // A5 : la part de l'écran qui clignote (1 % = une rangée)
+// (1er déc.) A6 · « flou » : un `backdrop-filter` VISIBLE sur l'écran ouvert (barre de titre, barre d'onglets, rangée collée,
+// plaque, fenêtre) — le verre fumé se recalcule à chaque image sous laquelle le contenu change (coûteux sur iPhone ; c'est lui
+// qui clignotait). Jugé : au plus SEUIL_FLOU (0).
+const SEUIL_FLOU = +(process.env.SEUIL_FLOU ?? 0);
+const flous = (pg) => pg.evaluate(() => {
+  const out = [];
+  const voir = (el, pseudo) => { const cs = getComputedStyle(el, pseudo); const f = cs.backdropFilter || cs.webkitBackdropFilter || 'none';
+    if (!f || f === 'none') return; const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || cs.visibility === 'hidden' || +cs.opacity === 0) return;
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    out.push(`${el.tagName.toLowerCase()}${el.classList.length ? '.' + [...el.classList].slice(0, 2).join('.') : ''}${pseudo || ''}`); };
+  for (const el of document.querySelectorAll('body *')) { voir(el); voir(el, '::before'); voir(el, '::after'); }
+  return [...new Set(out)];
+}).catch(() => []);
+const SEUIL_CLIGNOTEMENTS = process.env.SEUIL_CLIGNOTEMENTS != null ? +process.env.SEUIL_CLIGNOTEMENTS : Infinity;   // A5 jugé si demandé (comparé à main)
 
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const gz = new Map();
@@ -85,7 +108,7 @@ const srv = http.createServer((q, r) => {
 
 async function preparer(ctx) {
   const photosServies = new Set();   // le « cache » de CE contexte (un contexte neuf = un appareil neuf)
-  await ctx.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); } catch (_) {} });
+  await ctx.addInitScript((clair) => { try { localStorage.setItem('vrm_acces_direct', '1'); if (clair) localStorage.setItem('vrm_apparence', JSON.stringify('clair')); } catch (_) {} }, CLAIR);
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   // Les PHOTOS de Vinted : des dessins inventés (une couleur par annonce), servis après 250 à 700 ms comme un CDN —
   // une vignette qui arrive, puis qui doit RESTER au retour sur l'onglet.
@@ -111,14 +134,16 @@ async function preparer(ctx) {
     return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(corps) }).catch(() => {}); });
 }
 
-const iphone = { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: NAV !== 'firefox', hasTouch: true, locale: 'fr-FR', colorScheme: 'dark',
+const iphone = BUREAU
+  ? { viewport: { width: LARGEUR, height: HAUTEUR }, screen: { width: LARGEUR, height: HAUTEUR }, deviceScaleFactor: 2, isMobile: false, hasTouch: false, locale: 'fr-FR', colorScheme: CLAIR ? 'light' : 'dark' }
+  : { viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: NAV !== 'firefox', hasTouch: true, locale: 'fr-FR', colorScheme: CLAIR ? 'light' : 'dark',
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' };
 
 let nav = null;
 async function contexte(video) {
   const opts = { ...iphone, serviceWorkers: 'allow' };
   if (NAV === 'webkit') delete opts.isMobile;
-  if (video && FFMPEG) opts.recordVideo = { dir: path.join(TMP, 'v' + Date.now()), size: { width: 390, height: 844 } };
+  if (video && FFMPEG) opts.recordVideo = { dir: path.join(TMP, 'v' + Date.now()), size: { width: LARGEUR, height: HAUTEUR } };
   const ctx = await nav.newContext(opts);
   await preparer(ctx);
   return ctx;
@@ -134,7 +159,7 @@ async function filmer(ctx) {
     if (CPU > 1) await f.cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     if (!FFMPEG) {
       f.cdp.on('Page.screencastFrame', (x) => { f.ecran.push({ t: x.metadata.timestamp * 1000 - t0, data: x.data }); f.cdp.send('Page.screencastFrameAck', { sessionId: x.sessionId }).catch(() => {}); });
-      await f.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 50, maxWidth: 390, maxHeight: 844, everyNthFrame: 1 });
+      await f.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 50, maxWidth: LARGEUR, maxHeight: HAUTEUR, everyNthFrame: 1 });
     }
   }
   return f;
@@ -185,7 +210,9 @@ function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
   if (L.length < 3) return R;
   let i0 = 0;
   // (les premières images de la vidéo, avant la page — le gris ou le noir uni de Playwright, hors des gris du thème sombre — ne comptent pas)
-  if (!geste) { while (i0 < L.length && (mediane(L[i0].gris) >= 100 || mediane(L[i0].gris) < 24 || contenu(L[i0].gris) < 0.06)) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
+  //  (en clair : le blanc pur de la page vide, hors du gris clair du thème)
+  const avantPage = (g) => { const m = mediane(g); return (CLAIR ? m >= 250 : (m >= 100 || m < 24)) || contenu(g) < 0.06; };
+  if (!geste) { while (i0 < L.length && avantPage(L[i0].gris)) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
   const d = []; for (let i = 1; i < L.length; i++) d.push(diff(L[i - 1].gris, L[i].gris));
   // Les suites d'images qui changent, séparées par au moins une image immobile.
   const suites = []; let cur = null;
@@ -213,6 +240,15 @@ function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
     const v = d[i - 1];
     if (v > SEUIL_GRAND) for (let k = 1; k <= 4 && i + k < L.length; k++) { const r = diff(L[i - 1].gris, L[i + k].gris); if (r < v * 0.4) { R.flashs.push({ t: L[i].t, quoi: `${(v * 100).toFixed(0)} % puis retour (${k * PAS} ms)` }); break; } }
   }
+  // (1er déc., style A — « rien qui clignote ») A5 · « clignotements » : un MORCEAU de l'écran (≥ SEUIL_CLIGNOTE des cases,
+  // une barre, une carte) qui change puis revient à l'image d'avant en ≤ 150 ms — ce que l'œil voit clignoter, même petit (A2
+  // ne voit qu'un changement de plus de 20 % de l'image). Rapporté et jugé à part (SEUIL_CLIGNOTEMENTS).
+  R.clignotements = [];
+  for (let i = Math.max(1, debutFlash); i + 1 < L.length; i++) {
+    if (geste && R.premiere != null && L[i].t <= R.premiere) continue;
+    const v = d[i - 1]; if (v < SEUIL_CLIGNOTE) continue;
+    for (let k = 1; k <= 3 && i + k < L.length; k++) { const r = diff(L[i - 1].gris, L[i + k].gris); if (r < v * 0.25) { R.clignotements.push({ t: L[i].t, quoi: `${(v * 100).toFixed(1)} % puis retour (${k * PAS} ms)` }); i += k; break; } }
+  }
   return R;
 }
 
@@ -229,7 +265,7 @@ async function planche(nom, imgs, debut, fin, R) {
     if (der && diff(der.gris, c.gris) < SEUIL_CHANGE) { der.n++; continue; }
     L.push({ ...c, n: 1 });
   }
-  const marque = new Set(R.apparitions.map((x) => x.t)), flash = new Set(R.flashs.map((x) => x.t));
+  const marque = new Set(R.apparitions.map((x) => x.t)), flash = new Set([...R.flashs, ...(R.clignotements || [])].map((x) => x.t));
   const p = await nav.newPage({ viewport: { width: 1250, height: 900 } });
   await p.setContent(`<body style="margin:0;background:#111;font:11px sans-serif;color:#ddd"><div style="padding:4px 6px;font-size:13px">${nom} · ${R.apparitions.length} apparition(s) · ${R.flashs.length} flash(s) · première ${R.premiere != null ? R.premiere - debut : '—'} ms · posé à ${R.derniere != null ? R.derniere - debut : '—'} ms (depuis le geste / la navigation)</div><div style="display:grid;grid-template-columns:repeat(6,200px);gap:6px">${L.map((c) => `<div style="outline:${flash.has(c.t) ? '3px solid #e33' : marque.has(c.t) ? '3px solid #fc3' : 'none'}"><img src="data:image/jpeg;base64,${c.jpeg}" style="width:200px;display:block"><div>${c.t - debut} ms${c.n > 1 ? ' ×' + c.n : ''}${marque.has(c.t) ? ' ● apparition' : ''}${flash.has(c.t) ? ' FLASH' : ''}</div></div>`).slice(0, 60).join('')}</div></body>`);
   await attendre(200);
@@ -238,16 +274,19 @@ async function planche(nom, imgs, debut, fin, R) {
 }
 
 const rapport = {}; const fautes = [];
+const flousVus = {};
+function noterFlou(nom, liste) { if (liste && liste.length) { flousVus[nom] = liste; console.log(`  ${nom.padEnd(26)} flou (A6) : ${liste.slice(0, 6).join(' · ')}`); } }
 function noter(nom, R, erreurs = []) {
-  rapport[nom] = { complet: R.complet != null ? R.complet : null, apparitions: R.apparitions.length, flashs: R.flashs.length, premiere: R.premiere, derniere: R.derniere, detail: R.apparitions.slice(0, 12), flashsDetail: R.flashs.slice(0, 6), erreurs };
+  rapport[nom] = { complet: R.complet != null ? R.complet : null, apparitions: R.apparitions.length, flashs: R.flashs.length, clignotements: (R.clignotements || []).length, clignotementsDetail: (R.clignotements || []).slice(0, 6), premiere: R.premiere, derniere: R.derniere, detail: R.apparitions.slice(0, 12), flashsDetail: R.flashs.slice(0, 6), erreurs };
   console.log(`  ${nom.padEnd(26)} première ${String(R.premiere ?? '—').padStart(5)} ms${R.complet != null ? ' · complet ' + String(R.complet).padStart(5) + ' ms' : ''} · ${R.apparitions.length} apparition(s) · ${R.flashs.length} flash(s) · posé ${R.derniere ?? '—'} ms`
     + (R.apparitions.length ? '\n      ' + R.apparitions.slice(0, 10).map((a) => `${a.t}+${a.duree}ms(${a.part}%)`).join(' ') : '')
-    + (R.flashs.length ? '\n      flashs : ' + R.flashs.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : ''));
+    + (R.flashs.length ? '\n      flashs : ' + R.flashs.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : '')
+    + ((R.clignotements || []).length ? '\n      clignotements : ' + R.clignotements.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : ''));
   if (R.premiere == null) fautes.push(`${nom} : aucun écran vu`);
-  if (COMPLET_JUGES.includes(nom) && !(R.completApres != null && R.completApres <= 500)) fautes.push(`${nom} : l'écran n'est complet que ${R.completApres ?? '—'} ms après sa première image (> 500) — un logo, un squelette ou une autre mise en page d'abord`);
-  if (COMPLET_JUGES.includes(nom) && !(R.complet != null && R.complet <= SEUIL_COMPLET_CHAUD)) fautes.push(`${nom} : écran complet à ${R.complet ?? '—'} ms (> ${SEUIL_COMPLET_CHAUD}) — au chaud, les valeurs de la dernière fois se montrent tout de suite`);
-  if (R.apparitions.length > SEUIL_APPARITIONS) fautes.push(`${nom} : ${R.apparitions.length} apparitions (> ${SEUIL_APPARITIONS})`);
-  if (/^onglet-retour-/.test(nom) && R.apparitions.length > SEUIL_RETOUR) fautes.push(`${nom} : ${R.apparitions.length} apparitions au RETOUR (> ${SEUIL_RETOUR}) — un onglet déjà vu doit revenir tel quel`);
+  if (!JUGE_CLIGNOTE && COMPLET_JUGES.includes(nom) && !(R.completApres != null && R.completApres <= 500)) fautes.push(`${nom} : l'écran n'est complet que ${R.completApres ?? '—'} ms après sa première image (> 500) — un logo, un squelette ou une autre mise en page d'abord`);
+  if (!JUGE_CLIGNOTE && COMPLET_JUGES.includes(nom) && !(R.complet != null && R.complet <= SEUIL_COMPLET_CHAUD)) fautes.push(`${nom} : écran complet à ${R.complet ?? '—'} ms (> ${SEUIL_COMPLET_CHAUD}) — au chaud, les valeurs de la dernière fois se montrent tout de suite`);
+  if (!JUGE_CLIGNOTE && R.apparitions.length > SEUIL_APPARITIONS) fautes.push(`${nom} : ${R.apparitions.length} apparitions (> ${SEUIL_APPARITIONS})`);
+  if (!JUGE_CLIGNOTE && /^onglet-retour-/.test(nom) && R.apparitions.length > SEUIL_RETOUR) fautes.push(`${nom} : ${R.apparitions.length} apparitions au RETOUR (> ${SEUIL_RETOUR}) — un onglet déjà vu doit revenir tel quel`);
   for (const e of erreurs.slice(0, 2)) fautes.push(`${nom} : erreur JS ${e}`);
 }
 const surveiller = (pg) => { const e = []; pg.on('pageerror', (x) => e.push(x.message.slice(0, 140))); return e; };
@@ -257,7 +296,7 @@ const pret = (pg, id, ms = 90000) => pg.waitForSelector(`[data-attente-ecran="${
 async function toucherOnglet(pg, id) {
   const cle = { annonces: 'paires' }[id] || id;
   const b = await pg.$(`[data-n-onglet="${cle}"]`);
-  if (b) { await b.tap().catch(() => b.click().catch(() => {})); return 'onglet'; }
+  if (b && await b.isVisible().catch(() => false)) { await (BUREAU ? b.click() : b.tap()).catch(() => b.click().catch(() => {})); return 'onglet'; }
   await aller(pg, id); return 'aller';
 }
 
@@ -277,13 +316,14 @@ async function prechauffer(ctx) {
 (async () => {
   nav = await pw[NAV].launch(NAV === 'chromium' ? { executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--explicitly-allowed-ports=' + PORT] } : {});
   const decodeurPage = FFMPEG ? null : await nav.newPage();
-  console.log(`iPhone 390 × 844 @3 · sombre · tactile · ${NAV}${NAV === 'chromium' ? ' CPU ×' + CPU : ''} · ${FFMPEG ? 'vidéo + ffmpeg' : 'diffusion d\'écran'} à ${PAS} ms · ${path.relative(process.cwd(), DIST) || DIST}`);
+  console.log(`${BUREAU ? `ordinateur ${LARGEUR} × ${HAUTEUR} @2 · souris` : 'iPhone 390 × 844 @3 · tactile'} · ${CLAIR ? 'clair' : 'sombre'} · ${NAV}${NAV === 'chromium' ? ' CPU ×' + CPU : ''} · ${FFMPEG ? 'vidéo + ffmpeg' : 'diffusion d\'écran'} à ${PAS} ms · ${path.relative(process.cwd(), DIST) || DIST}`);
   const ouvrir = async (ctx, id, nom) => {
     const f = await filmer(ctx); f.decodeur = async () => decodeurPage;
     const err = surveiller(f.pg);
     const tNav = Date.now() - f.t0;
     await f.pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'commit', timeout: 120000 }).catch(() => {});
     await attendre(DUREE);
+    noterFlou(nom, await flous(f.pg));
     const imgs = await images(f);
     const R = analyser(imgs, { debut: tNav });
     noter(nom, R, err);
@@ -316,6 +356,7 @@ async function prechauffer(ctx) {
           const t = Date.now() - f.t0; const par = await toucherOnglet(f.pg, id);
           gestes.push({ id, t, par, vu: gestes.some((g) => g.id === id) || id === 'journee' });
           await attendre(DUREE_GESTE + (gestes[gestes.length - 1].vu ? 0 : 2500));
+          noterFlou(`onglet-${gestes[gestes.length - 1].vu ? 'retour-' : ''}${id}`, await flous(f.pg));
           if (id === 'achats' && !gestes[gestes.length - 1].vu) { gestes[gestes.length - 1].coupe = Date.now() - f.t0 - PAS; await f.pg.evaluate(() => { const m = document.querySelector('.vrm-main'); if (m) m.scrollTop = 900; }).catch(() => {}); await attendre(600); }
         }
         const imgs = await images(f);
@@ -335,8 +376,9 @@ async function prechauffer(ctx) {
           await pret(f.pg, id); await attendre(6000);
           const ligne = await f.pg.$('.vrm-main [data-attente="pret"] [data-eg-article], .vrm-main [data-attente="pret"] [data-vn-rang], .vrm-main [data-attente="pret"] [data-fiche-ligne]');
           const t = Date.now() - f.t0;
-          if (ligne) await ligne.tap().catch(() => ligne.click().catch(() => {}));
+          if (ligne) await (BUREAU ? ligne.click() : ligne.tap()).catch(() => ligne.click().catch(() => {}));
           await attendre(DUREE_GESTE);
+          noterFlou(`feuille-${id}`, await flous(f.pg));
           const imgs = await images(f);
           const R = analyser(imgs, { debut: t, fin: t + DUREE_GESTE, geste: true });
           if (!ligne) R.premiere = null;
@@ -347,15 +389,21 @@ async function prechauffer(ctx) {
       await ctx.close();
     }
   } finally { await nav.close(); srv.close(); fs.rmSync(TMP, { recursive: true, force: true }); }
-  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify(rapport, null, 1));
+  if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ ...rapport, _flous: flousVus }, null, 1));
   const tot = Object.values(rapport).reduce((s, r) => s + r.apparitions, 0), fl = Object.values(rapport).reduce((s, r) => s + r.flashs, 0);
   console.log(`\nTotal : ${tot} apparition(s) et ${fl} flash(s) sur ${Object.keys(rapport).length} ouvertures`);
   if (fl > SEUIL_FLASHS) fautes.push(`${fl} flash(s) au total (> ${SEUIL_FLASHS})`);
+  const cl = Object.values(rapport).reduce((s, r) => s + (r.clignotements || 0), 0);
+  console.log(`Clignotements (A5) : ${cl}`);
+  const nFlou = Object.keys(flousVus).length;
+  console.log(`Flou d'arrière-plan (A6) : ${nFlou} ouverture(s) sur ${Object.keys(rapport).length}${nFlou ? ' — ' + [...new Set(Object.values(flousVus).flat())].slice(0, 8).join(' · ') : ''}`);
+  if (nFlou > SEUIL_FLOU) fautes.push(`${nFlou} ouverture(s) avec un flou d'arrière-plan visible (> ${SEUIL_FLOU}) : ${[...new Set(Object.values(flousVus).flat())].slice(0, 4).join(' · ')}`);
+  if (cl > SEUIL_CLIGNOTEMENTS) fautes.push(`${cl} clignotement(s) au total (> ${SEUIL_CLIGNOTEMENTS})`);
   const somme = (re) => Object.entries(rapport).filter(([k]) => re.test(k)).reduce((t, [, r]) => t + r.apparitions, 0);
   const chaud = somme(/^chaud-/), retours = somme(/^onglet-retour-/);
   console.log(`Au chaud : ${chaud} apparition(s) (seuil ${SEUIL_CHAUD}) · retours : ${retours} (seuil ${SEUIL_RETOURS})`);
-  if (SCENARIOS.includes('chaud') && chaud > SEUIL_CHAUD) fautes.push(`au chaud : ${chaud} apparitions (> ${SEUIL_CHAUD})`);
-  if (SCENARIOS.includes('onglets') && retours > SEUIL_RETOURS) fautes.push(`retours sur un onglet déjà vu : ${retours} apparitions (> ${SEUIL_RETOURS})`);
+  if (!JUGE_CLIGNOTE && SCENARIOS.includes('chaud') && chaud > SEUIL_CHAUD) fautes.push(`au chaud : ${chaud} apparitions (> ${SEUIL_CHAUD})`);
+  if (!JUGE_CLIGNOTE && SCENARIOS.includes('onglets') && retours > SEUIL_RETOURS) fautes.push(`retours sur un onglet déjà vu : ${retours} apparitions (> ${SEUIL_RETOURS})`);
   for (const f of fautes) console.log('  ✗ ' + f);
   process.exit(fautes.length ? 1 : 0);
 })().catch((e) => { console.error(e); srv.close(); try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {} process.exit(2); });

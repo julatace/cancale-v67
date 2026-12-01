@@ -56,10 +56,17 @@
 
 /* ── le fond : une lueur en haut, le graphite (ou le gris clair) qui descend ── */
 :root:root body, :root:root .n-coque { background: var(--n-fond); }
-:root:root .n-coque-ecran { background: var(--n-lueur), var(--n-page-degrade); background-attachment: local, local; }
+/* (1er déc., « rien qui clignote ») la page est un APLAT (--n-fond) : la lueur et le dégradé, posés en `background-attachment:
+   local`, se mesuraient sur la hauteur du CONTENU — à l'arrivée d'une liste (900 px ⇒ 50 000 px) toute la lueur du haut changeait
+   d'un coup (le « flash » du fond). Même teinte, plus rien ne bouge. */
+:root:root .n-coque-ecran { background: var(--n-fond); }
 :root:root .n-page { background: transparent; }
-:root:root .n-barre-titre::before { background: var(--n-barre) !important; -webkit-backdrop-filter: saturate(170%) blur(22px) !important; backdrop-filter: saturate(170%) blur(22px) !important; }
-:root:root .n-barre-titre::after { background: transparent !important; }
+/* ⚠️ (1er déc., Julien : « rien qui clignote ») AUCUN `backdrop-filter` dans le style : le verre fumé (flou de l'arrière-plan)
+   se recalculait à chaque image pendant qu'un écran s'ouvre (copie → écran vrai, liste qui arrive sous la barre) — coûteux sur
+   iPhone, et le banc apparition-fluide le voyait clignoter. Les barres sont un aplat OPAQUE de la même teinte (`--n-barre-uni`).
+   Banc : apparition-fluide (`FLOU=0` : aucun backdrop-filter calculé sur les écrans ouverts). */
+:root:root .n-barre-titre::before { background: var(--n-barre-uni) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:root .n-barre-titre::after { background: var(--n-barre-uni) !important; }
 
 /* ── typographie d'affiche ── */
 :root:root .n-grand-titre { font: 800 34px/40px var(--n-police); letter-spacing: -.035em; }
@@ -139,24 +146,24 @@
 :root:root:not([data-theme="dark"]):is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 6px -2px rgb(20 26 34 / .35); }
 :root:root:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"] { border-radius: var(--n-r-plein); background: var(--n-plein-fond); color: var(--n-sur-plein); box-shadow: var(--n-plein-ombre); }
 
-/* ── barre d'onglets : une île de verre ; l'onglet actif dans un galet neutre (aucune couleur) ── */
+/* ── barre d'onglets : un aplat opaque (1er déc. : plus de flou) ; l'onglet actif dans un galet neutre (aucune couleur) ── */
 @media (max-width: 759px) {
-  :root:root .n-onglets { background: var(--n-barre); -webkit-backdrop-filter: saturate(170%) blur(24px); backdrop-filter: saturate(170%) blur(24px); border-top: 1px solid var(--n-trait); }
-  :root:root .n-actions-rondes[data-n-colle] { background: var(--n-barre); -webkit-backdrop-filter: saturate(170%) blur(22px); backdrop-filter: saturate(170%) blur(22px); box-shadow: 0 -1px 0 var(--n-trait); }
+  :root:root .n-onglets { background: var(--n-barre-uni); -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 1px solid var(--n-trait); }
+  :root:root .n-actions-rondes[data-n-colle] { background: var(--n-barre-uni); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -1px 0 var(--n-trait); }
 }
 :root:root .n-onglet[aria-current="page"] .n-onglet-icone { background: var(--n-teinte); border-radius: 14px; }
 
 /* ── la fiche : la photo comme un objet de vitrine ── */
 :root:root .nf-galerie { margin: 8px var(--n-marge) 20px; border-radius: 28px; overflow: hidden; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06), 0 30px 60px -30px rgb(0 0 0 / .75); }
 :root:root .nf-plaque { left: 14px; bottom: 14px; }
-:root:root .nf-plaque .n-plaque { height: 32px; padding: 0 12px; border-radius: 10px; font: 700 16px/20px var(--n-police); background: rgb(20 22 26 / .62); color: #F5F7F6; -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
+:root:root .nf-plaque .n-plaque { height: 32px; padding: 0 12px; border-radius: 10px; font: 700 16px/20px var(--n-police); background: #2A2E34; color: #F5F7F6; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .16); }
 :root:root .nf-plaque .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); }
 :root:root .nf-titre { font: 800 24px/30px var(--n-police); letter-spacing: -.03em; }
 :root:root .nf-prix-valeur { font: 700 44px/48px var(--n-police); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
 :root:root .nf-etiquette { border-radius: 999px; background: var(--n-teinte); box-shadow: inset 0 1px 0 rgb(255 255 255 / .05); }
 :root:root .nf-section-titre { font: 700 17px/22px var(--n-police); letter-spacing: -.02em; color: var(--n-encre); }
 :root:root .nf-tableau, :root:root .nf-sites { border: 0; border-radius: var(--n-r-carte); background: var(--n-verre), var(--n-carte); box-shadow: var(--n-ombre-carte); }
-:root:root .n-poussee.n-fiche { background: var(--n-lueur), var(--n-page-degrade); }
+:root:root .n-poussee.n-fiche { background: var(--n-fond); }
 @media (prefers-reduced-motion: no-preference) {
   :root:root .n-action-ronde:active .n-action-ronde-disque { transform: scale(.93); }
 }

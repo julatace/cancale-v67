@@ -62,6 +62,7 @@
     --n-sur-inverse: #FFFFFF;
     --n-appui: #E2E6EA;               /* fond d'une rangée enfoncée, d'un choix actif */
     --n-barre: rgb(240 242 245 / .82);/* barre de titre / d'onglets : verre clair */
+    --n-barre-uni: #F0F2F5;           /* (1er déc., « aucun clignotement ») la même barre, OPAQUE et sans flou : la teinte de --n-barre posée pleine */
     --n-voile: rgb(20 22 26 / .40);   /* derrière une feuille */
     --n-ombre: 0 18px 50px -12px rgb(20 26 34 / .28);   /* la feuille et le volet */
     --n-ombre-carte: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(20 26 34 / .06), 0 14px 30px -20px rgb(20 26 34 / .28);   /* le verre clair : reflet en haut, ombre longue */
@@ -81,7 +82,7 @@
     /* (30 nov., Velours) les matières communes : la lueur de la page, le verre d'une carte, le métal du N° */
     --n-lueur: radial-gradient(110% 55% at 50% -12%, rgb(255 255 255 / .75) 0%, rgb(255 255 255 / .25) 40%, transparent 70%);
     --n-page-degrade: linear-gradient(180deg, #EEF0F3 0%, #E8EBEE 38%, #E3E6EA 100%);
-    --n-verre: linear-gradient(180deg, rgb(255 255 255 / .70) 0%, rgb(255 255 255 / 0) 100%);
+    --n-verre: linear-gradient(transparent, transparent);   /* (1er déc., « rien qui clignote ») plus de reflet : la carte est l'aplat --n-carte (avant : blanc .70 → 0) */
     --n-metal: linear-gradient(180deg, #FFFFFF 0%, #E3E7EB 100%);
     --n-sur-metal: #111316;
     --n-metal-ombre: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgb(20 26 34 / .10), 0 1px 2px rgb(20 26 34 / .12);
@@ -174,6 +175,7 @@
     --n-sur-inverse: #14161A;
     --n-appui: #383E45;
     --n-barre: rgb(34 38 43 / .94);
+    --n-barre-uni: #22262B;           /* (1er déc.) la barre opaque, sans flou : le gris de vrm.center */
     --n-voile: rgb(0 0 0 / .60);
     --n-ombre: 0 30px 60px -24px rgb(0 0 0 / .9);
     --n-ombre-carte: inset 0 1px 0 rgb(255 255 255 / .06), 0 1px 1px rgb(0 0 0 / .35), 0 18px 40px -22px rgb(0 0 0 / .9);
@@ -189,7 +191,7 @@
     --n-heros: #2E3339; --n-heros-2: #2E3339; --n-sur-heros: #FFFFFF; --n-sur-heros-2: #AEB6B3; --n-heros-trait: rgb(255 255 255 / .14); --n-heros-ligne: #3B4148; --n-heros-hausse: #8BE3B5;
     --n-lueur: radial-gradient(110% 55% at 50% -12%, rgb(120 160 150 / .16) 0%, rgb(60 80 90 / .07) 40%, transparent 70%);
     --n-page-degrade: linear-gradient(180deg, #22262B 0%, #22262B 100%);   /* l'aplat de vrm.center */
-    --n-verre: linear-gradient(180deg, rgb(255 255 255 / .04) 0%, rgb(255 255 255 / .012) 100%);
+    --n-verre: linear-gradient(transparent, transparent);   /* (1er déc.) la carte = le gris de vrm.center #2E3339, sans voile (avant : blanc .04 → .012, cartes plus claires que main) */
     --n-metal: linear-gradient(180deg, #4A515A 0%, #3B4148 100%);   /* un cran au-dessus de la carte #2E3339 */
     --n-sur-metal: #F5F7F6;
     --n-metal-ombre: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(0 0 0 / .5);
