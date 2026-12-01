@@ -10,7 +10,7 @@ C’est la **seule exception** à « aucune IA serveur » du 28 nov. (`api/ai.js
 |---|---|
 | serveur : coffre, essai, plafond du jour, génération relue | `api/_lib/favoris-ia.js` (mode `favoris-ia` de `api/compte.js`, aucune fonction `api/` en plus) |
 | app : l’écran Paramètres → Messages aux favoris → « Écrire avec l’IA » | `src/FavorisIaReglage.jsx`, `src/favorisIa.js`, textes `src/i18n/langues/*/favorisIa.js` |
-| lien direct | `https://vrm.center/?tab=settings&reglage=favoris-ia` |
+| lien direct | `https://vrm.center/?tab=settings&section=ia` (celui du panneau de l’extension, PR #1573), aussi `?tab=settings&reglage=favoris-ia` |
 | preuve | `scripts/audit-favoris-ia.cjs` (exécuté, `--mutation`), banc `scripts/bancs/favoris-ia.cjs` |
 
 Rangement en base (`app_data`, clé de service) : `favoris_ia_cle` (chiffré AES-GCM, usage `favoris-ia-v1`, fournisseur, 4 derniers caractères, dernier essai), `favoris_ia_reglages` (`actif`, `ton`, `plafond`), `favoris_ia_usage` (`jour`, `n` : des nombres seulement). `favoris_ia_cle` est dans les SECRETS de l’export et de la sauvegarde.
