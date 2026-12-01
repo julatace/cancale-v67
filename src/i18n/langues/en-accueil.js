@@ -116,10 +116,7 @@ export default {
   "accueil.pied.statut": "Service status",
   "accueil.prereq.souris": "The extension is installed once on your computer, in {navigateurs} — you still need it to read Vinted. Your phone follows everything.",
   "accueil.prereq.tactile": "Create your account here, then install the extension once on your computer: {navigateurs}.",
-  "accueil.prix.apres": "after a",
   "accueil.prix.parMois": "per month",
-  "accueil.prix.puis": ", then ",
-  "accueil.prix.sansEngagement": "no commitment",
   "accueil.titrePage": "VRM — your Vinted, Leboncoin, eBay and Vestiaire sales in one place",
   // ── reglages
   "reglages.langue.lib": "Language",
@@ -205,4 +202,5 @@ export default {
   "accueil.b.manque": "Purchase price missing: “at least”, said alongside.",
   "accueil.parrain.ligne": "Invited by a seller? With their link, 10% off your first paid month.",
   "accueil.avis.titre": "They use VRM",
+  "accueil.prix.ligneCourte": { one: "{n} day free, then {prix}/month · no commitment", other: "{n} days free, then {prix}/month · no commitment" },
 };

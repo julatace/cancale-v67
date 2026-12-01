@@ -116,10 +116,7 @@ export default {
   "accueil.pied.statut": "Dienststatus",
   "accueil.prereq.souris": "Die Erweiterung wird einmal auf deinem Computer installiert, in {navigateurs} — er bleibt nötig, um Vinted zu lesen. Dein Handy zeigt alles.",
   "accueil.prereq.tactile": "Erstelle hier dein Konto, dann installiere die Erweiterung einmal auf deinem Computer: {navigateurs}.",
-  "accueil.prix.apres": "– zuerst",
   "accueil.prix.parMois": "pro Monat",
-  "accueil.prix.puis": ", dann ",
-  "accueil.prix.sansEngagement": "ohne Bindung",
   "accueil.titrePage": "VRM — deine Verkäufe auf Vinted, Leboncoin, eBay und Vestiaire an einem Ort",
   // ── reglages
   "reglages.langue.lib": "Sprache",
@@ -205,4 +202,5 @@ export default {
   "accueil.b.manque": "Einkaufspreis fehlt: „mindestens“, daneben gesagt.",
   "accueil.parrain.ligne": "Von einem Verkäufer eingeladen? Mit seinem Link 10 % Rabatt auf deinen ersten bezahlten Monat.",
   "accueil.avis.titre": "Sie nutzen VRM",
+  "accueil.prix.ligneCourte": { one: "{n} Tag kostenlos, dann {prix}/Monat · ohne Bindung", other: "{n} Tage kostenlos, dann {prix}/Monat · ohne Bindung" },
 };

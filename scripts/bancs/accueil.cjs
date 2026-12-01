@@ -158,17 +158,21 @@ async function controlesRendu(nav, nom, opt, S) {
     const hautTexte = await pg.evaluate(() => { const s = document.querySelector('[data-section="hero"] .av-sous'); const r = s && s.getBoundingClientRect(); return s ? { t: s.innerText, bas: r.bottom } : null; });
     dit(!!hautTexte && hautTexte.bas <= H && /colis/i.test(hautTexte.t) && /compta/i.test(hautTexte.t), `${nom} : sous le titre, dans le premier écran, ce qu'elle couvre (colis, compta…)`, JSON.stringify(hautTexte));
     const prix = await pg.evaluate((p) => {
-      const re = new RegExp(`${p.replace(',', '\\,')}\\s*€\\s*par mois`);
+      // (1er déc., Julien : « 7 jours gratuits, puis 16,99 €/mois ») « par mois » ou « /mois ».
+      const re = new RegExp(`${p.replace(',', '\\,')}\\s*€\\s*(?:par mois|\\/\\s*mois)`);
       const tous = [...document.querySelectorAll('[data-section="hero"] *')].filter((e) => re.test(e.innerText || ''));
       const el = tous.find((e) => ![...e.children].some((c) => re.test(c.innerText || '')));
       if (!el) return null; const r = el.getBoundingClientRect(); return { bottom: r.bottom, texte: el.closest('[data-prix-ligne]') ? el.closest('[data-prix-ligne]').innerText : el.innerText };
     }, S.prixCgv || '?');
     dit(!!prix && prix.bottom <= H, `${nom} : le prix des CGV (${S.prixCgv} € par mois) est dans le premier écran`, prix ? `bas à ${Math.round(prix.bottom)} px` : 'absent du haut de page');
-    dit(!!prix && new RegExp(`${S.essaiCgv}\\s*jours d.essai gratuit`).test(prix.texte), `${nom} : l'essai (${S.essaiCgv} jours, celui des CGV) est dit à côté du prix`, prix && prix.texte);
+    dit(!!prix && new RegExp(`${S.essaiCgv}\\s*jours (?:d.essai gratuit|gratuits)`).test(prix.texte), `${nom} : l'essai (${S.essaiCgv} jours, celui des CGV) est dit à côté du prix`, prix && prix.texte);
     const pour = await visibleDansEcran(pg, '[data-pour-qui]');
     dit(pour && pour.bottom <= H && pour.op > 0.5 && /revendeur/i.test(pour.texte), `${nom} : « pour qui » (les revendeurs) est dans le premier écran`, pour ? `${pour.texte} · bas à ${Math.round(pour.bottom)} px` : 'absent');
+    // (1er déc., Julien : « moins de texte sous les boutons du haut… la phrase sur l'extension descend dans les étapes »)
+    // Le prérequis n'est plus exigé dans le premier écran : il est DIT dans la page, dans les étapes.
     const pre = await visibleDansEcran(pg, '[data-prerequis]');
-    dit(pre && pre.bottom <= H && /ordinateur/i.test(pre.texte), `${nom} : le prérequis (un ordinateur) est dans le premier écran`, pre ? `bas à ${Math.round(pre.bottom)} px` : 'absent');
+    const preEtapes = await pg.evaluate(() => !!document.querySelector('[data-section="comment"] [data-prerequis]'));
+    dit(pre && preEtapes && /ordinateur/i.test(pre.texte), `${nom} : le prérequis (un ordinateur) est dit dans les étapes`, pre ? pre.texte.slice(0, 80) : 'absent');
     const variante = await pg.evaluate(() => { const e = document.querySelector('[data-prerequis]'); return e && e.getAttribute('data-variante'); });
     dit(variante === (opt.mobile ? 'tactile' : 'souris'), `${nom} : le prérequis parle à ${opt.mobile ? 'un téléphone' : 'un ordinateur'}`, `variante ${variante}`);
     const cta = await visibleDansEcran(pg, '[data-section="hero"] [data-cta="inscription"]');
@@ -357,7 +361,7 @@ async function controlesRendu(nav, nom, opt, S) {
         dit(reglages.PRIX_PRO_MOIS === prixProCgv, 'PRIX_PRO_MOIS (src/accueil-reglages.js) = CGV (offre Pro)', `${reglages.PRIX_PRO_MOIS} / ${prixProCgv}`);
         dit(reglages.PRIX_MOIS === prixCgv, 'PRIX_MOIS (src/accueil-reglages.js) = CGV', `${reglages.PRIX_MOIS} / ${prixCgv}`);
         dit(!!essaiCgv && reglages.ESSAI_JOURS === essaiCgv && essaiStripe === essaiCgv && essaiRelances === essaiCgv, `l'essai : ESSAI_JOURS = CGV = Stripe (trial_period_days) = relances (DUREE_ESSAI_JOURS)`, `page ${reglages.ESSAI_JOURS} · CGV ${essaiCgv} · Stripe ${essaiStripe} · relances ${essaiRelances}`);
-        const essais = [...t.matchAll(/(\d+)\s*jours d.essai/g)].map((m) => m[1]);
+        const essais = [...t.matchAll(/(\d+)\s*jours (?:d.essai|gratuits)/g)].map((m) => m[1]);   // (1er déc.) « 7 jours gratuits » (ligne du haut)
         dit(essais.length >= 2 && essais.every((d) => d === essaiCgv), 'chaque « N jours d’essai » rendu dit la durée des CGV', essais.join(', '));
         dit(/sans engagement/i.test(t) && /résili/i.test(t), 'elle dit « sans engagement » et comment résilier (comme les CGV)');
         const invente = t.match(/\d[\d\s.,]*\s*(\+|k|K)?\s*(vendeurs|revendeurs|utilisateurs|clients|avis|étoiles|\/\s*5|%\s*de\s*(ventes|chiffre|temps))/i);

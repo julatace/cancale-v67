@@ -278,24 +278,18 @@ export default function Accueil({ onEntrer }) {
                 {creer({ ref: ctaHaut })}
                 {exemple()}
               </div>
+              {/* (1er déc., Julien : « moins de texte sous les boutons ») UNE ligne : l'essai et le prix des CGV, sans
+                  engagement. Le prérequis (l'extension sur l'ordinateur) est descendu dans les étapes. */}
               <p className="av-prix-ligne" data-prix-ligne="">
-                {ACCES_OFFERT && <><span className="nw" data-acces-offert="">{tr('accueil.gratuit')}</span>{tr('accueil.prix.puis')}</>}
-                <span className="nw"><b>{prixLu(PRIX_MOIS)}</b> {tr('accueil.prix.parMois')}</span> {tr('accueil.prix.apres')} <span className="nw" data-essai={ESSAI_JOURS}>{ligneEssai}</span> · <span className="nw">{tr('accueil.prix.sansEngagement')}</span>
+                <span data-essai={ESSAI_JOURS}>{tr('accueil.prix.ligneCourte', { n: ESSAI_JOURS, prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</span>
               </p>
-              {/* Ce qui est VRAI (1er et 5 nov.) : VRM lit Vinted par l'extension, dans le
-                  navigateur de l'ordinateur ; le téléphone consulte et commande. Pas
-                  « Chrome obligatoire » : la liste des navigateurs SERVIS. */}
-              <div className="av-prereq" data-prerequis="" data-variante={sansSouris ? 'tactile' : 'souris'} data-navigateurs={SERVIS.ordinateur.join(',')} data-lecture-telephone={SERVIS.lectureTelephone ? 'oui' : 'non'}>
-                {sansSouris
-                  ? tr('accueil.prereq.tactile', { navigateurs: navsOrdi })
-                  : tr('accueil.prereq.souris', { navigateurs: navsOrdi })}
-              </div>
             </div>
             <figure className="av-scene" data-scene-haut="">
               <span className="av-ecran-bureau"><span className="av-ecran-barre" aria-hidden="true"><i /><i /><i /></span><Capture nom="bureau" taille={BUREAU} paresseuse={sansSouris} alt={tr('accueil.capture.bureau')} /></span>
               <span className="av-tel av-tel-haut"><Capture nom="journee" paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
               {/* Le mouvement : trois étiquettes qui arrivent l'une après l'autre (décor, CSS seul ;
-                  « Réduire les animations » ⇒ posées, immobiles). Chacune nomme une fonction réelle. */}
+                  « Réduire les animations » ⇒ posées, immobiles). Chacune nomme une fonction réelle.
+                  (1er déc., Julien) Elles ne cachent JAMAIS un écran : posées sous l'ordinateur, une seule sur iPhone. */}
               <span className="av-bulles" aria-hidden="true">
                 <span className="av-bulle av-bulle-1"><i className="av-point av-point-vert" />{tr('accueil.bulle.bordereau')}</span>
                 <span className="av-bulle av-bulle-2"><i className="av-point" />{tr('accueil.bulle.retrait')}</span>
@@ -350,6 +344,14 @@ export default function Accueil({ onEntrer }) {
               <li><span className="n">3</span><div><h3>{tr('accueil.etape3.titre')}</h3><p>{tr('accueil.etape3.texte')}</p></div></li>
             </ol>
             <div className="av-notes">
+              {/* Ce qui est VRAI (1er et 5 nov.) : VRM lit Vinted par l'extension, dans le navigateur de l'ordinateur ;
+                  le téléphone consulte et commande. Pas « Chrome obligatoire » : la liste des navigateurs SERVIS.
+                  (1er déc.) Descendu du premier écran dans les étapes, à la demande de Julien. */}
+              <p className="av-note av-prereq" data-prerequis="" data-variante={sansSouris ? 'tactile' : 'souris'} data-navigateurs={SERVIS.ordinateur.join(',')} data-lecture-telephone={SERVIS.lectureTelephone ? 'oui' : 'non'}>
+                {sansSouris
+                  ? tr('accueil.prereq.tactile', { navigateurs: navsOrdi })
+                  : tr('accueil.prereq.souris', { navigateurs: navsOrdi })}
+              </p>
               <p className="av-note" data-ordinateur-necessaire="">{tr('accueil.note.ordinateur')}</p>
               <p className="av-note">{tr('accueil.note.telephone')}</p>
               {SERVIS.essai.length > 0 && <p className="av-note" data-navigateurs-essai={SERVIS.essai.join(',')}>{tr('accueil.note.essai', { essai: SERVIS.essai.join(', '), pasEncore: SERVIS.pasEncore.join(', ') })}</p>}

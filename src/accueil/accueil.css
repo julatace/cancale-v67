@@ -91,13 +91,13 @@
 .av-h1{margin-top:18px;font-size:clamp(40px,4.1vw,62px);line-height:1.02;font-weight:700;letter-spacing:-.045em;color:var(--encre);text-wrap:balance}
 .av-sous{margin-top:20px;font-size:clamp(17px,1.5vw,20px);line-height:1.5;color:var(--gris);max-width:34em;text-wrap:pretty}
 .av-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.av-prix-ligne{margin-top:20px;font-size:15px;color:var(--gris)}
+.av-prix-ligne{margin-top:18px;font-size:15px;color:var(--gris)}
 .av-prix-ligne b{color:var(--encre);font-weight:700}
 .av-prix-ligne [data-acces-offert]{color:var(--vert);font-weight:600}
-.av-prereq{margin-top:10px;font-size:14px;line-height:1.45;color:var(--gris);max-width:36em}
+.av-prereq{max-width:44em}
 
 /* La scène : l'ordinateur (une fenêtre), le téléphone devant, trois étiquettes qui arrivent. */
-.av-scene{position:relative;padding:0 0 56px 12%;margin-right:-40px}
+.av-scene{position:relative;padding:0 0 0 12%;margin-right:-40px}
 .av-ecran-bureau{display:block;border-radius:14px;overflow:hidden;background:var(--fond);box-shadow:var(--ombre);border:1px solid var(--bord)}
 .av-ecran-barre{display:flex;gap:6px;padding:10px 12px;background:var(--carte);border-bottom:1px solid var(--filet)}
 .av-ecran-barre i{width:10px;height:10px;border-radius:50%;background:var(--bord)}
@@ -105,13 +105,14 @@
 .av-tel{display:block;background:var(--cadre);padding:7px;border-radius:44px;box-shadow:var(--ombre),0 0 0 1px rgb(255 255 255 / .08) inset}
 .av-tel img{border-radius:37px}
 .av-scene .av-tel-haut{position:absolute;left:0;bottom:0;width:32%;max-width:230px}
-.av-bulles{position:absolute;right:-12px;top:-18px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+/* (1er déc., Julien : « rien ne doit cacher l'écran ») les étiquettes sous l'ordinateur, à droite du téléphone. */
+.av-bulles{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:18px;padding-left:30%;pointer-events:none}
 .av-bulle{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--fond);color:var(--encre);font-size:13px;font-weight:600;
   box-shadow:var(--ombre-douce);border:1px solid var(--bord);white-space:nowrap}
 .av-point{width:8px;height:8px;border-radius:50%;background:var(--encre);flex-shrink:0}
 .av-point-vert{background:var(--vert)}
 .av-plaque{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border-radius:6px;background:var(--carte);border:1px solid var(--bord);font-size:12px;font-weight:700;letter-spacing:.02em}
-.av-legende{position:absolute;right:40px;bottom:16px;font-size:13px;color:var(--gris);text-align:right}
+.av-legende{margin-top:12px;padding-left:30%;font-size:13px;color:var(--gris);text-align:right}
 .av-video-ligne{display:flex;justify-content:flex-start}
 .av-video-ligne .av-video-voir{margin:6px 0 0}
 
@@ -258,7 +259,6 @@
 @media (max-width:1023px){
   .av-hero-grille{grid-template-columns:1fr;gap:48px}
   .av-scene{max-width:760px;margin:0 auto;width:100%}
-  .av-bulles{right:0}
   .av-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
   .av-faq-grille{grid-template-columns:1fr;gap:24px}
   .av-faq-grille .av-h2{position:static}
@@ -281,13 +281,13 @@
   .av-actions{flex-direction:column;gap:10px;margin-top:22px}
   .av .av-btn{width:100%}
   .av-prix-ligne{margin-top:14px;font-size:14px}
-  .av-prereq{font-size:13px}
   .av-scene{padding:0;max-width:none;margin-right:0}
   .av-scene .av-ecran-bureau{display:none}
   .av-scene .av-tel-haut{position:relative;left:auto;bottom:auto;width:min(290px,76vw);max-width:none;margin:0 auto}
-  .av-bulles{right:0;left:0;bottom:22%;align-items:center}
+  .av-bulles{justify-content:center;padding-left:0;margin-top:16px}
+  .av-bulle-2,.av-bulle-3{display:none}
   .av-bulle{font-size:13px;padding:9px 12px}
-  .av-legende{position:static;margin-top:14px;text-align:center}
+  .av-legende{padding-left:0;margin-top:12px;text-align:center}
   .av-video-ligne{justify-content:center}
   .av-fonctions,.av-etapes-section,.av-temps,.av-bande,.av-prix,.av-faq,.av-avis{padding-top:88px}
   .av-chapo{font-size:16px}
