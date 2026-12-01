@@ -128,6 +128,8 @@ const repondre = async (pg, libelle) => {
 const plusTard = (pg) => repondre(pg, /^Plus tard$/);
 const capture = async (pg, nom) => { try { await pg.screenshot({ path: path.join(CAPTURES, nom + '.png'), fullPage: false }); } catch (_) {} };
 
+// (1er déc., debutant-5) le réglage est replié pour un débutant : on déplie le repli comme lui, d'un toucher.
+const deplier = async (pg, cle, mobile) => { const s = pg.locator(`details[${cle}]:not([open]) > summary`).first(); if (await s.count()) { await s.scrollIntoViewIfNeeded().catch(() => {}); if (mobile) await s.tap(); else await s.click(); } };
 async function reglages(b, largeur, sombre) {
   const mobile = largeur < 700, tag = `${largeur}${sombre ? ' sombre' : ' clair'}`;
   console.log(`\n── A. Réglages → Numéros (${tag})`);
@@ -138,6 +140,7 @@ async function reglages(b, largeur, sombre) {
     const vu = await pg.waitForSelector('[data-num-vinted]', { timeout: 6000 }).then(() => true).catch(() => false);
     dit(vu, `${tag} : « Le N° sur tes annonces Vinted » est dans le réglage des numéros`);
     if (!vu) { await capture(pg, `A-${largeur}-${sombre ? 'sombre' : 'clair'}-absent`); return; }
+    await deplier(pg, 'data-numeros-plus', mobile);
     dit(await pg.getAttribute('[data-num-vinted]', 'data-num-vinted') === 'aucune', `${tag} : par défaut « Nulle part » — aucun texte d'annonce ne change`);
     dit(await pg.locator('[data-num-vinted-portee]').count() === 0, `${tag} : « Nulle part » ne promet rien`);
     // L'accompagnement : deux réponses → une proposition, rien n'est pris sans clic.

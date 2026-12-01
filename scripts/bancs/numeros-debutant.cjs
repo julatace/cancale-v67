@@ -151,10 +151,10 @@ async function scenario(b, largeur, sombre) {
     dit(mots <= MOTS_MAX, `${tag} : au plus ${MOTS_MAX} mots visibles à l'ouverture (${mots})`, String(mots));
 
     // 4. Replié, pas perdu.
-    const rep = await pg.evaluate(() => ({
-      essai: document.querySelectorAll('#vrm-numero-essai').length, essaiVu: !!(document.querySelector('#vrm-numero-essai') || {}).offsetParent,
-      lit: document.querySelectorAll('[data-numero-ecrit-apercu]').length, litVu: !!(document.querySelector('[data-numero-ecrit-apercu]') || {}).offsetParent,
-    }));
+    const rep = await pg.evaluate(() => { const vu = (e) => !!e && (e.checkVisibility ? e.checkVisibility() : !!e.offsetParent); return {
+      essai: document.querySelectorAll('#vrm-numero-essai').length, essaiVu: vu(document.querySelector('#vrm-numero-essai')),
+      lit: document.querySelectorAll('[data-numero-ecrit-apercu]').length, litVu: vu(document.querySelector('[data-numero-ecrit-apercu]')),
+    }; });
     dit(rep.essai === 1 && !rep.essaiVu, `${tag} : l'essai existe, replié`, JSON.stringify(rep));
     dit(rep.lit === 1 && !rep.litVu, `${tag} : « Ce que VRM lit » existe, replié`, JSON.stringify(rep));
     await toucher(pg, '[data-numeros-demo] > summary', mobile);
