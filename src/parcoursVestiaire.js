@@ -39,7 +39,9 @@
 // Module PUR : scripts/audit-parcours-vestiaire.cjs l'exécute.
 // ════════════════════════════════════════════════════════════════════════════
 
-import { etapeMotVc, vcVentePartie, aExpedierVc } from '../api/_lib/vestiaire-regle.js';
+import { etapeMotVc, vcVentePartie, aExpedierVc, dateVersementVc } from '../api/_lib/vestiaire-regle.js';
+// (1er déc.) La date de versement LUE par la règle partagée, rendue en ISO comme les autres dates de la frise ; pas sue ⇒ null.
+const verseIsoVc = (v) => { const t = dateVersementVc(v); return t > 0 ? new Date(t).toISOString() : null; };
 
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const mot = (e, k) => { const o = objet(e); return o && o[k] != null ? String(o[k]).trim().toLowerCase() : ''; };
@@ -94,7 +96,7 @@ export function parcoursVenteVc(v, colisFait = null) {
         colisFait ? 'colis-fait' : fait('sellerShipment') ? 'vestiaire' : envoyeLu ? 'mot' : 'deduit', '', colisFait || null),
       etape('livraison', livre || paye, livraisonEnCours, enCoursMot(s('sellerDelivery')) || livre ? 'vestiaire' : 'mot', inconnu('sellerDelivery') ? s('sellerDelivery') : ''),
       etape('verdict', valide || paye, false, valide ? 'vestiaire' : 'deduit', inconnu('sellerConformity') ? s('sellerConformity') : ''),
-      etape('paye', paye, enCoursMot(s('sellerPayment')), fait('sellerPayment') ? 'vestiaire' : 'mot', inconnu('sellerPayment') ? s('sellerPayment') : '', v.verseLe || null),
+      etape('paye', paye, enCoursMot(s('sellerPayment')), fait('sellerPayment') ? 'vestiaire' : 'mot', inconnu('sellerPayment') ? s('sellerPayment') : '', verseIsoVc(v)),
     ];
     return { etapes: etapesD, argent: argentVenteVc(v), refusee: false, motVestiaire: brut, direct: true };
   }
@@ -106,12 +108,12 @@ export function parcoursVenteVc(v, colisFait = null) {
     etape('authentification', valide || refus || livre || paye, controleEnCours, valide ? 'vestiaire' : controleEnCours ? 'vestiaire' : 'deduit', inconnu('sellerConformity') && !refus ? s('sellerConformity') : ''),
     refus ? { cle: 'verdict', etat: 'refuse', t: null, preuve: 'mot', mot: brut }
       : etape('verdict', valide || livre || paye, false, valide ? 'vestiaire' : 'deduit', ''),
-    etape('paye', paye, enCoursMot(s('sellerPayment')), fait('sellerPayment') ? 'vestiaire' : 'mot', inconnu('sellerPayment') ? s('sellerPayment') : '', v.verseLe || null),
+    etape('paye', paye, enCoursMot(s('sellerPayment')), fait('sellerPayment') ? 'vestiaire' : 'mot', inconnu('sellerPayment') ? s('sellerPayment') : '', verseIsoVc(v)),
   ];
   // Sans aucune donnée de suivi (ni frise, ni mot, ni « Colis fait ») : tout est « pas su ».
   if (!e && !brut && !colisFait) for (const x of etapes) if (x.etat !== 'fait') x.etat = 'passu';
   // Un refus arrête le parcours : rien n'est payé après un refus (Vestiaire renvoie l'article).
-  if (refus) etapes[4] = { cle: 'paye', etat: paye ? 'fait' : 'avenir', t: v.verseLe || null, preuve: paye ? 'vestiaire' : '' };
+  if (refus) etapes[4] = { cle: 'paye', etat: paye ? 'fait' : 'avenir', t: verseIsoVc(v), preuve: paye ? 'vestiaire' : '' };
   return { etapes, argent: argentVenteVc(v), refusee: refus, motVestiaire: brut };
 }
 
@@ -120,8 +122,8 @@ export function parcoursVenteVc(v, colisFait = null) {
 //  · `estime` : Vestiaire estime le paiement (son texte, tel quel) — pas dans le CA ;
 //  · `passu` : ni l'un ni l'autre.
 export function argentVenteVc(v) {
-  const t = Date.parse((v && v.verseLe) || '');
-  if (Number.isFinite(t) && t > 0) {
+  const t = dateVersementVc(v);   // (1er déc.) la règle partagée : « 23 novembre 2026 » se lit aussi
+  if (t > 0) {
     const mois = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
     return { etat: 'verse', t, mois };
   }
