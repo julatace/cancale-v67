@@ -2046,6 +2046,16 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .ov7-p i { font: 700 28px/34px var(--n-police); font-style: normal; color: var(--n-encre-2); }
   .carte[data-grand] .vx6 .ov7-env { width: 100%; min-height: 48px; border-radius: 24px; font-size: 15px; }
   .carte[data-grand] .ov7-garde p { margin: 0 0 8px; font: 500 13px/19px var(--n-police); color: var(--n-encre); }
+  /* Relecture 1 (ui-review) : marges des replis, la confirmation sur une ligne, l'enregistrement à droite, les chiffres d'Accueil. */
+  .carte[data-grand] .au6-d > .mess7, .carte[data-grand] .au6-d > .pq7 { margin-left: 24px; margin-right: 24px; }
+  .carte[data-grand] .conf5 .outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+  .carte[data-grand] .conf5 .outils .vu-btn { flex: 0 0 auto; }
+  .carte[data-grand] .par5 .outils { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+  .carte[data-grand] .par5 .outils .vu-btn { flex: 0 0 auto; width: auto; }
+  .carte[data-grand] .par5 .vu-btn.vu-plein { background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; }
+  .carte[data-grand] .pied6 { flex-wrap: wrap; }
+  .carte[data-grand] .tu6 b { font: 700 28px/34px var(--n-police); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) { .carte[data-grand] .au6-d > .mess7, .carte[data-grand] .au6-d > .pq7 { margin-left: 16px; margin-right: 16px; } }
   @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after { transition: none !important; } .carte[data-grand] .vx6 *:active { transform: none !important; } }
   /* ══ fin 5.477 ══ */
 </style>
@@ -4327,11 +4337,12 @@ function vrmVerifVisible(sel) {
         if (r && r.ok) { a.saisi = ''; a.ouvert = false; a.etat = { ok: true, texte: TU('op_faire_ok') }; chargerListes(true); }
         else a.etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
       }); };
-    R.querySelectorAll('[data-offre-ach-proposer]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-proposer'); const a = offreAch[k] = offreAch[k] || {};
+    const proposer = (k) => { const a = offreAch[k] = offreAch[k] || {};
       const c = R.querySelector(`[data-offre-ach-prix="${k}"]`); if (c) a.saisi = c.value;
       const p = prixTape6(a.saisi); if (p == null) { a.etat = { ok: false, texte: TU('g6_contre_prix') + ' ?' }; rendre(); return; }
-      Object.assign(a, { prix: p, garde: null, etat: null }); partir(k, null); }));
-    R.querySelectorAll('[data-offre-ach-prix]').forEach((c) => c.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = R.querySelector(`[data-offre-ach-proposer="${c.getAttribute('data-offre-ach-prix')}"]`); if (b) { e.preventDefault(); b.click(); } } }));
+      Object.assign(a, { prix: p, garde: null, etat: null }); partir(k, null); };
+    R.querySelectorAll('[data-offre-ach-proposer]').forEach((b) => b.addEventListener('click', () => proposer(b.getAttribute('data-offre-ach-proposer'))));
+    R.querySelectorAll('[data-offre-ach-prix]').forEach((c) => c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !c.disabled) { e.preventDefault(); proposer(c.getAttribute('data-offre-ach-prix')); } }));
     R.querySelectorAll('[data-offre-ach-oui]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-oui'); const a = offreAch[k]; if (!a || !a.garde) return; partir(k, a.garde.prixC); }));
   }
   function brancherLbcInt(R) {

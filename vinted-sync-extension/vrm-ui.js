@@ -323,7 +323,7 @@
     au7_rythme_hasard: { fr: "Entre {a} s et {b} s, au hasard", en: "Between {a} s and {b} s, at random", es: "Entre {a} s y {b} s, al azar", it: "Tra {a} s e {b} s, a caso", de: "Zwischen {a} s und {b} s, zufällig" },
     au7_rythme_prudent: { fr: "Entre 2 et 4 min, au hasard", en: "Between 2 and 4 min, at random", es: "Entre 2 y 4 min, al azar", it: "Tra 2 e 4 min, a caso", de: "Zwischen 2 und 4 Min., zufällig" },
     au7_normal: { fr: "Normal", en: "Normal", es: "Normal", it: "Normale", de: "Normal" },
-    au7_prudent: { fr: "Plus prudent", en: "More careful", es: "Más prudente", it: "Più prudente", de: "Vorsichtiger" },
+    au7_prudent: { fr: "Prudent", en: "Careful", es: "Prudente", it: "Prudente", de: "Vorsichtig" },
     au7_heure: { fr: "Au plus par heure", en: "At most per hour", es: "Como máximo por hora", it: "Al massimo all’ora", de: "Höchstens pro Stunde" },
     au7_jour: { fr: "Au plus par jour", en: "At most per day", es: "Como máximo por día", it: "Al massimo al giorno", de: "Höchstens pro Tag" },
     au7_taux: { fr: "−{t} %", en: "−{t}%", es: "−{t} %", it: "−{t}%", de: "−{t} %" },

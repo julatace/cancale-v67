@@ -138,16 +138,21 @@ const envoyes = (pg) => pg.evaluate(() => window.__envoyes.map((m) => ({ action:
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await t.pg.waitForTimeout(400);
         const m = await mesure(t.pg, '[data-repub-afinir-liste]');
+        // 5.477 (Julien, 1er déc.) : UNE ligne compacte « N paires hors ligne · Remettre en ligne », UN bouton pour toutes ;
+        //    le détail de chaque paire (étape, cachée, réponse pas lue) se déplie, sans couleur.
+        const ligne7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const z = r.querySelector('[data-repub-afinir-liste]'); if (!z) return null;
+          const b = z.querySelector('[data-repub-tout]'); return { phrase: (z.querySelector('[data-afin7-phrase]') || {}).textContent || '', bouton: b ? b.textContent.trim() : '', ordre: b ? b.getAttribute('data-repub-tout') : '', plein: z.querySelectorAll('button.vu-plein').length, ambre: z.querySelectorAll('[data-ton="ambre"]').length }; });
+        dit(m.la && ligne7 && ligne7.phrase === '1 paire hors ligne · 1 à finir' && ligne7.bouton === 'Remettre en ligne' && ligne7.ordre === '7000009,7000004' && ligne7.plein === 1 && ligne7.ambre === 0, `${T} : B : une ligne « 1 paire hors ligne · 1 à finir », UN bouton plein « Remettre en ligne » (la cachée d'abord), aucun ambre`, JSON.stringify(ligne7));
+        await t.pg.evaluate(() => { const d = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-afin7-detail]'); if (d) d.open = true; });
         const l1 = await ligne(t.pg, '[data-repub-afinir="7000009"]'), l2 = await ligne(t.pg, '[data-repub-afinir="7000004"]');
-        dit(m.la && /Republications à finir · 2/.test(m.texte) && /Rien n'est refait/.test(m.texte), `${T} · B : « Republications à finir · 2 », « Rien n'est refait »`, m.texte);
-        dit(l1 && l1.cachee && /Arrêtée après : suppression/.test(l1.texte) && /Plus visible sur Vinted/.test(l1.texte) && l1.plein === 1 && l2 && /Arrêtée après : brouillon/.test(l2.texte) && /Réponse de Vinted pas lue/.test(l2.texte) && l2.plein === 0, `${T} · B : la cachée d'abord (Reprendre plein), l'autre dit son étape et « Réponse de Vinted pas lue »`, JSON.stringify([l1, l2]));
-        dit(!m.petits.length && !m.debords.length, `${T} · B : cibles ≥ 44 px, aucun débordement`, JSON.stringify([m.petits, m.debords]));
+        dit(l1 && l1.cachee && /Arrêtée après : suppression/.test(l1.texte) && /Plus visible sur Vinted/.test(l1.texte) && l2 && /Arrêtée après : brouillon/.test(l2.texte) && /Réponse de Vinted pas lue/.test(l2.texte), `${T} : B : le détail (déplié) dit l'étape de chacune et « Réponse de Vinted pas lue »`, JSON.stringify([l1, l2]));
+        dit(!m.petits.length && !m.debords.length, `${T} : B : cibles ≥ 44 px, aucun débordement`, JSON.stringify([m.petits, m.debords]));
         await defiler(t.pg, '[data-repub-afinir-liste]'); await cap(t.pg, `${T}-a-finir`);
-        await clic(t.pg, '[data-repub-reprendre="7000009"]');
-        await t.pg.waitForTimeout(400);
+        await clic(t.pg, '[data-repub-tout]');
+        await t.pg.waitForTimeout(800);
         const e = (await envoyes(t.pg)).filter((x) => x.action === 'repubReprendre');
         const st = await mesure(t.pg, '[data-repub-afinir-etat]');
-        dit(e.length === 1 && e[0].id === '7000009' && /Reprise : en ligne ✓/.test(st.texte), `${T} · B : « Reprendre » envoie repubReprendre pour CETTE annonce, puis « Reprise : en ligne ✓ »`, JSON.stringify({ e, st: st.texte }));
+        dit(e.length === 2 && e[0].id === '7000009' && e[1].id === '7000004' && /en ligne ✓/.test(st.texte), `${T} : B : « Remettre en ligne » reprend chacune par SA reprise, l'une après l'autre (la cachée d'abord), puis « en ligne ✓ »`, JSON.stringify({ e, st: st.texte }));
         await defiler(t.pg, '[data-repub-afinir-etat]'); await cap(t.pg, `${T}-a-finir-repris`);
         dit(!t.erreurs.length, `${T} · B : aucune erreur de page`, t.erreurs.join(' | '));
         await t.ctx.close();
