@@ -116,7 +116,7 @@ export default {
   "oe.voirStock": "Ver en el Stock",
   "oe.ranger": "Guardar en el Stock",
   "oe.pasRangee": "Sin guardar",
-  "oe.rienRange": "Tu Stock aún no tiene muebles: guarda tus cajas para encontrarlas de un toque.",
+  "oe.rienRange": "Tu Stock aún no tiene muebles: guarda tus pares para encontrarlos de un toque.",
   "oe.fermer": "Cerrar",
   "oe.plan": "Plano del mueble, su casilla resaltada",
   "oe.inconnu.pasRange": "No hay ninguna casilla anotada para el N.º{num} en el Stock (aún sin guardar, o ya sacado).",

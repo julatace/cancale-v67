@@ -72,7 +72,7 @@ function sources() {
   dit(/const lireOuEst = \(\) => \(\{ slots: lireObjet\('vrm_slots'\)/.test(app) && /load\('vrm_meubles'/.test(app) && /doublonsOuEst\(load\('vrm_num_doublons'/.test(app), "l'app lit cases, meubles et N° en double");
   dit(/<OuEstLaPaireHote\b/.test(app), "l'hôte est monté (un composant jamais rendu ne lève rien, §4.11)");
   dit(!/n-oe-aide" data-oe-aide/.test(lire('src/OuEstLaPaire.jsx')) && !/data-oe-case="prise"\]/.test(lire('src/natif/ou-est.css')), 'la feuille ne redit pas les tuiles en phrase ; seule SA case se distingue sur le plan');
-  dit(/React\.lazy\(\(\) => import\('\.\/OuEstLaPaire\.jsx'\)\)/.test(lire('src/OuEstLaPaireHote.jsx')), 'la feuille se charge à la demande (rien de plus au démarrage)');
+  dit(/lazySur\(\(\) => import\('\.\/OuEstLaPaire\.jsx'\)\)/.test(lire('src/OuEstLaPaireHote.jsx')), 'la feuille se charge à la demande (rien de plus au démarrage)');
   return { ko, out };
 }
 

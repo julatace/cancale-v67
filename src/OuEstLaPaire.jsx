@@ -22,7 +22,7 @@ function Plan({ plan }) {
   );
 }
 
-export function FeuilleOuEst({ r, titre = '', photo = '', Icon = null, onFermer, onStock = null }) {
+export function FeuilleOuEst({ r, titre = '', photo = '', Photo = null, Icon = null, onFermer, onStock = null }) {
   const fermer = React.useRef(onFermer); fermer.current = onFermer;
   const fermerMaintenant = React.useCallback(() => { if (fermer.current) fermer.current(); }, []);
   React.useEffect(() => { const h = document.documentElement; const avant = h.style.overflow; h.style.overflow = 'hidden'; return () => { h.style.overflow = avant; }; }, []);
@@ -36,7 +36,8 @@ export function FeuilleOuEst({ r, titre = '', photo = '', Icon = null, onFermer,
       <div className="n-oe" role="dialog" aria-modal="true" aria-label={r.num ? tr('oe.dialogue', { num: r.num }) : tr('oe.bouton')}
         data-oe="" data-oe-num={r.num} data-oe-etat={L ? 'range' : r.raison} data-oe-meuble={L ? L.meubleId : ''} data-oe-rangee={L ? String(L.rangee) : ''} data-oe-colonne={L ? String(L.colonne) : ''}>
         <header className="n-oe-tete">
-          {photo ? <img className="n-oe-photo" src={photo} alt="" loading="lazy" decoding="async"/> : null}
+          {/* La photo passe par le chemin des photos Vinted de l'app (`PhotoVinted`) ; sans lui, aucune image. */}
+          {photo && Photo ? <Photo className="n-oe-photo" src={photo} alt="" loading="lazy" decoding="async"/> : null}
           <span className="n-oe-titre">{titre}</span>
           <button type="button" ref={boutonFermer} className="sb-rond n-oe-fermer" data-oe-fermer="" aria-label={tr('oe.fermer')} title={tr('oe.fermer')} onClick={fermerMaintenant}>
             {Icon ? <Icon name="close" size={20}/> : '×'}
@@ -78,10 +79,10 @@ export function FeuilleOuEst({ r, titre = '', photo = '', Icon = null, onFermer,
 
 // La feuille chargée à la demande (src/OuEstLaPaireHote.jsx) : `d` = { num, titre, photo } ; `lire()` rend
 // { slots, meubles, doublons } (lus à l'ouverture : la place la plus fraîche) ; `cle` : l'identité des N° (`cleNum`).
-export default function FeuilleOuEstLue({ d, lire, cle, Icon = null, onStock = null, onFermer }) {
+export default function FeuilleOuEstLue({ d, lire, cle, Photo = null, Icon = null, onStock = null, onFermer }) {
   const r = React.useMemo(() => {
     let s = {}; try { s = (lire && lire()) || {}; } catch (_) { s = {}; }
     return ouEstLaPaire(d.num, { ...s, ...(cle ? { cle } : {}) });
   }, [d, lire, cle]);
-  return <FeuilleOuEst r={r} titre={d.titre} photo={d.photo} Icon={Icon} onStock={onStock} onFermer={onFermer}/>;
+  return <FeuilleOuEst r={r} titre={d.titre} photo={d.photo} Photo={Photo} Icon={Icon} onStock={onStock} onFermer={onFermer}/>;
 }

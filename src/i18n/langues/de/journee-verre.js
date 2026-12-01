@@ -116,7 +116,7 @@ export default {
   "oe.voirStock": "Im Lager zeigen",
   "oe.ranger": "Im Lager einräumen",
   "oe.pasRangee": "Nicht eingeräumt",
-  "oe.rienRange": "Dein Lager hat noch kein Möbel: räume deine Kartons ein, um sie mit einem Tippen zu finden.",
+  "oe.rienRange": "Dein Lager hat noch kein Möbel: räume deine Paare ein, um sie mit einem Tippen zu finden.",
   "oe.fermer": "Schließen",
   "oe.plan": "Möbelplan, sein Fach hervorgehoben",
   "oe.inconnu.pasRange": "Für Nr. {num} ist im Lager kein Fach notiert (noch nicht eingeräumt oder schon herausgenommen).",
