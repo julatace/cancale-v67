@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., tout-compter-2) docs/passation/2026-12-01-tout-compter-2.md : achats eBay rangés, halo « vendue » sur chaque site.
+  { id: 'tout-compter-2', date: '2026-12-01', titre: 'Achats eBay comptés, ventes partout au Stock', phrase: 'Tes achats eBay entrent aux registres ; une vente prouvée s’allume au Stock.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., tout-compter) docs/passation/2026-12-01-tout-compter.md : Leboncoin, eBay, Vestiaire comptés partout.
   { id: 'tout-compter', date: '2026-12-01', titre: 'Toutes tes ventes et achats comptés', phrase: 'Leboncoin, eBay, Vestiaire et hors plateforme entrent aux registres.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., achetes-pas-en-ligne) docs/passation/2026-12-01-achetes-pas-en-ligne.md : un nombre vrai, un manque en une ligne.
