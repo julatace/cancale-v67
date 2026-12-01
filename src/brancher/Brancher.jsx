@@ -88,7 +88,7 @@ export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {}
         const pied = (bouton || lignes.length || extra) ? (
           <div className="n-br-pied">
             {bouton || extra ? <div className="n-br-gestes">{bouton}{extra}</div> : null}
-            {lignes.length ? <Pourquoi attrs={{ 'data-br-pourquoi': e.cle }}>{lignes.map((l, j) => <p key={j}>{l}</p>)}</Pourquoi> : null}
+            {lignes.length ? <Pourquoi attrs={{ 'data-br-pourquoi': e.cle }}>{lignes.map((l) => <p key={l}>{l}</p>)}</Pourquoi> : null}
           </div>
         ) : null;
         return (
@@ -99,7 +99,7 @@ export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {}
         );
       })}
       {(() => { const faits = etat.etapes.filter((e) => e.etat === 'fait' && e.cle !== 'serveur').flatMap((e) => details[e.cle] || []);
-        return faits.length ? <div className="n-br-details"><Pourquoi libelle={tr('br.details')} attrs={{ 'data-br-pourquoi': 'faites' }}>{faits.map((l, j) => <p key={j}>{l}</p>)}</Pourquoi></div> : null; })()}
+        return faits.length ? <div className="n-br-details"><Pourquoi libelle={tr('br.details')} attrs={{ 'data-br-pourquoi': 'faites' }}>{faits.map((l) => <p key={l}>{l}</p>)}</Pourquoi></div> : null; })()}
     </Groupe>
   );
 }

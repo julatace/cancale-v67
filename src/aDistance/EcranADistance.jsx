@@ -22,6 +22,7 @@ import { Pourquoi } from '../natif/Actions.jsx';
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) l'état de chaque compte : la règle de « Brancher VRM »
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
+import { lazySur } from '../chargementSur.js';
 import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout } from '../App.jsx';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
@@ -350,8 +351,8 @@ function FeuilleVente({ compte, v, envoyer, onFermer, dire, gestes, ordis, maint
 const ETATS_ANNONCE = ['enligne', 'pause', 'masquee', 'reservee', 'expiree'];
 // (1er déc., brancher-vrm) Les réglages du compte (l'ancien « Comptes liés » : nom, rôle, e-mail, Pro ou particulier, totaux,
 // supprimer des données ; eBay : relire, relier, délier), chargés à la demande depuis Paramètres.
-const ReglagesVinted = React.lazy(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.VintedAccounts })));
-const ReglagesAutres = React.lazy(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.ComptesAutresSites })));
+const ReglagesVinted = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.VintedAccounts })));
+const ReglagesAutres = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.ComptesAutresSites })));
 function ReglagesCompte({ compte, comptesVinted, setComptesVinted, baseKO, autres, relireAutres }) {
   if (!compte) return null;
   return (
