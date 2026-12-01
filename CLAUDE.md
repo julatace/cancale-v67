@@ -490,7 +490,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er déc. · Client à 2 comptes · ext. 5.486.0** : « Lire tous mes favoris » par la page ; Argent sans ventes : « En attente chez Vinted », « ventes pas encore lues ». `2026-12-01-client-complet.md`. Geste : installer 5.486.0.
-- **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
+- **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
+- **1er déc. · Tous les avis reçus notifiés** : `avisTous`, aucune lecture neuve. `2026-12-01-avis-recus.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

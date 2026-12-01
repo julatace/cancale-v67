@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot baisse-notif) docs/passation/2026-12-01-baisse-notif.md : « Personne n'a vu cette annonce depuis N jours → baisser à X € ? ».
+  { id: 'baisse-proposee', date: '2026-12-01', titre: 'Baisse proposée aux annonces jamais vues', phrase: 'Jamais sous ton plancher ; Baisser ou Ne plus proposer.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
   // (1er déc., ext. 5.486.0 `lirecloche`) docs/passation/2026-12-01-client-complet.md : la liste des favoris lue par la page ; Argent sans ventes lues.
   { id: 'lire-tous-favoris', date: '2026-12-01', titre: 'Tous tes favoris, lus par l’extension', phrase: 'Extension 5.486.0 : « Lire tous mes favoris ».', tab: 'extension', pour: 'tous', mode: 'tous' },
