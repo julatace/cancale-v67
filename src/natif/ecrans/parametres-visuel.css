@@ -68,6 +68,9 @@ button.n-qn-option[aria-checked="true"] .n-qn-rond::after { content: ''; width: 
 .n-qn-consequence { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #555); }
 .vrm-numeros-replis { margin-top: 16px; border-top: 1px solid var(--n-bord, #D6D6D6); }
 .vrm-numeros-replis > details.n-pourquoi { margin: 0; padding: 0; border-bottom: 1px solid var(--n-bord, #D6D6D6); }
+/* Certaines couches du téléphone effacent le filet des <details> : il est porté ici, dernier compris retiré (le bloc « Ensuite » a le sien). */
+:root body .vrm-numeros-replis > details.n-pourquoi { border: 0 !important; border-bottom: 1px solid var(--n-bord, #D6D6D6) !important; border-radius: 0 !important; background: transparent !important; }
+:root body .vrm-numeros-replis > details.n-pourquoi:last-child { border-bottom: 0 !important; }
 .vrm-numeros-replis > details > summary { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin: 0; padding: 0;
   font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--n-encre, #000); list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .vrm-numeros-replis > details > summary::-webkit-details-marker { display: none; }
