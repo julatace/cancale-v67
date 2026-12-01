@@ -2772,3 +2772,5 @@ Une ligne par chantier.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., favoris-par-page 5.476.0, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
 - (« Extension servie », 1er déc., fusion style-a + favoris-par-page) 5.472.0
+- (« Extension servie », 1er déc., style-a 5.476.1) avant 5.475.0 pause en clair, 5.474.0 offres partout
+- (Gestes, « Installer l’extension », 1er déc., style-a 5.476.1) 5.475.0 (pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted

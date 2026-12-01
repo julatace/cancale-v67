@@ -2476,18 +2476,19 @@
   //  le panneau — l'accent, le plein, la teinte et les états « fait » / « en route » sont l'ENCRE et ses gris (une pastille
   //  « Envoyé » est neutre, avec ✓) ; le rouge reste au seul doublon de N°. Sombre par défaut (comme l'app) ; clair quand
   //  l'app est en « Clair » (`data-theme="clair"` recopié par le pont), sinon le système décide.
-  const APP_CLAIR = { 'n-fond': '#FFFFFF', 'n-carte': '#F3F3F3', 'n-carte-2': '#E9E9E9', 'n-bord': '#D6D6D6', 'n-trait': '#E2E2E2',
-    'n-encre': '#000000', 'n-texte': '#111111', 'n-encre-2': '#555555', 'n-encre-3': '#8A8A8A', 'n-appui': '#E6E6E6',
-    'n-ambre': '#000000', 'n-ambre-fond': '#EDEDED', 'n-ambre-bord': '#D6D6D6', 'n-gris': '#4A4A4A', 'n-gris-fond': '#F0F0F0', 'n-gris-bord': '#E2E2E2',
-    'n-inverse': '#000000', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
-    'n-accent': '#000000', 'n-plein': '#000000', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(0 0 0 / .08)', 'n-neutre': '#EDEDED', 'n-filet': '#E2E2E2',
-    'n-vert': '#000000', 'n-vert-fond': '#EDEDED', 'n-vert-bord': '#D6D6D6', 'n-teal': '#4A4A4A', 'n-teal-fond': '#F0F0F0', 'n-teal-bord': '#E2E2E2' };
+  // (1er déc., style A « Velours » fusionné) les valeurs suivent src/natif/jetons.css : clair gris étagé, sombre = les gris de vrm.center.
+  const APP_CLAIR = { 'n-fond': '#E8EBEE', 'n-carte': '#F8F9FA', 'n-carte-2': '#EEF0F2', 'n-bord': '#D5DADF', 'n-trait': '#E1E5E9',
+    'n-encre': '#111316', 'n-texte': '#16191D', 'n-encre-2': '#4C545D', 'n-encre-3': '#7E868F', 'n-appui': '#E2E6EA',
+    'n-ambre': '#1B1F24', 'n-ambre-fond': '#E4E7EB', 'n-ambre-bord': '#D5DADF', 'n-gris': '#474E56', 'n-gris-fond': '#EDEFF2', 'n-gris-bord': '#DDE1E5',
+    'n-inverse': '#1B1F24', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
+    'n-accent': '#111316', 'n-plein': '#111316', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(27 31 36 / .08)', 'n-neutre': '#E4E7EB', 'n-filet': '#E1E5E9',
+    'n-vert': '#111316', 'n-vert-fond': '#E4E7EB', 'n-vert-bord': '#D5DADF', 'n-teal': '#474E56', 'n-teal-fond': '#EDEFF2', 'n-teal-bord': '#DDE1E5' };
   const APP_SOMBRE = { 'n-fond': '#22262B', 'n-carte': '#2E3339', 'n-carte-2': '#383E45', 'n-bord': '#474E56', 'n-trait': '#3B4148',
-    'n-encre': '#F1F4F2', 'n-texte': '#E9EDEA', 'n-encre-2': '#A8B1AC', 'n-encre-3': '#8C958F', 'n-appui': '#383E45',
-    'n-ambre': '#F1F4F2', 'n-ambre-fond': 'rgb(244 244 245 / .10)', 'n-ambre-bord': 'rgb(244 244 245 / .24)', 'n-gris': '#D0D0D7', 'n-gris-fond': '#383E45', 'n-gris-bord': '#474E56',
-    'n-inverse': '#F4F4F5', 'n-sur-inverse': '#16181D', 'n-doublon': '#FF7A6E',
-    'n-accent': '#F1F4F2', 'n-plein': '#F1F4F2', 'n-sur-plein': '#22262B', 'n-teinte': 'rgb(244 244 245 / .10)', 'n-neutre': '#383E45', 'n-filet': '#3B4148',
-    'n-vert': '#F1F4F2', 'n-vert-fond': '#383E45', 'n-vert-bord': '#474E56', 'n-teal': '#D0D0D7', 'n-teal-fond': '#383E45', 'n-teal-bord': '#474E56' };
+    'n-encre': '#F5F7F6', 'n-texte': '#ECEFEE', 'n-encre-2': '#A3ABA8', 'n-encre-3': '#7C8582', 'n-appui': '#383E45',
+    'n-ambre': '#F5F7F6', 'n-ambre-fond': 'rgb(245 247 246 / .08)', 'n-ambre-bord': 'rgb(245 247 246 / .20)', 'n-gris': '#D0D5D3', 'n-gris-fond': '#383E45', 'n-gris-bord': '#474E56',
+    'n-inverse': '#EEF2F1', 'n-sur-inverse': '#14161A', 'n-doublon': '#FF7A6E',
+    'n-accent': '#F5F7F6', 'n-plein': '#F5F7F6', 'n-sur-plein': '#22262B', 'n-teinte': 'rgb(245 247 246 / .10)', 'n-neutre': '#383E45', 'n-filet': '#3B4148',
+    'n-vert': '#F5F7F6', 'n-vert-fond': '#383E45', 'n-vert-bord': '#474E56', 'n-teal': '#D0D5D3', 'n-teal-fond': '#383E45', 'n-teal-bord': '#474E56' };
   // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
   const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
     'vu-encre': c['n-encre'], 'vu-muet': c['n-encre-2'], 'vu-filet': c['n-trait'], 'vu-plein': c['n-plein'], 'vu-plein-appui': c['n-encre-2'], 'vu-plein-encre': c['n-sur-plein'],
