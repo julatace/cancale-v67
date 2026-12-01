@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot formule-annuelle) docs/passation/2026-12-01-formule-annuelle.md — `proprietaire` tant que les deux prix Stripe
+  //   annuels n'existent pas (l'option reste cachée aux vendeurs) : ajouter une ligne 'tous' le jour où ils sont créés.
+  { id: 'formule-annuelle-prete', date: '2026-12-01', titre: 'Formule annuelle prête : 2 mois offerts', phrase: 'Crée les prix Stripe vrm_solo_annuel et vrm_pro_annuel pour l’ouvrir.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.

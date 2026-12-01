@@ -28,6 +28,8 @@ import { reglePlanCourante, suivrePlan } from './planVentes.js';
 import { APERCU_LIGNES, bloquerGestes } from './apercu.js';
 import './plans.css';
 import { Bouton as BoutonNatif } from '../natif/Bouton.jsx';
+import { Segmente } from '../natif/Segmente.jsx';
+import { tr } from '../i18n/index.js';
 import { BoutonBase } from '../composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 const dateLongue = (iso) => { try { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
@@ -393,3 +395,26 @@ export function OffresSoloPro({ x, prixSolo, prixActuel, prixProAffiche, onChois
     </div>
   );
 }
+
+// ── (1er déc., lot formule-annuelle — Julien : « 2 mois offerts ») MENSUEL / ANNUEL ─────────────────────────────────
+// L'option annuelle d'un plan, telle que le serveur l'a rendue (`offres.<plan>.annuel`) : ouverte ⇒ { texte, moisOfferts },
+// sinon null. Le serveur ne l'ouvre que si le prix Stripe existe et vaut 10 × le mois : sans lui, RIEN ne se montre.
+export function annuelDe(x, plan = 'solo') {
+  const a = x && x.offres && x.offres[plan] && x.offres[plan].annuel;
+  return a && a.ouvert === true && typeof a.texte === 'string' && a.texte ? { texte: a.texte, moisOfferts: Number.isFinite(a.moisOfferts) ? a.moisOfferts : 2 } : null;
+}
+// Le choix Mensuel / Annuel avant de payer. Rien quand l'annuel n'est pas ouvert (jamais un bouton mort).
+// `remiseMensuel` : il a une remise de filleul (−10 % le 1er mois), qui ne vaut que pour le mensuel — dit, en une ligne.
+export function ChoixFormule({ x, plan = 'solo', valeur, onChange, remiseMensuel = false }) {
+  const a = annuelDe(x, plan);
+  if (!a) return null;
+  return (
+    <div className="vrm-plan-formule" data-formule-choix={valeur}>
+      <Segmente libelle={tr('formule.libelle')} valeur={valeur} onChange={onChange}
+        options={[{ cle: 'mensuel', libelle: tr('formule.mensuel'), attrs: { 'data-formule': 'mensuel' } }, { cle: 'annuel', libelle: tr('formule.annuel', { n: a.moisOfferts }), attrs: { 'data-formule': 'annuel' } }]}/>
+      {valeur === 'annuel' ? <div className="vrm-plan-phrase" data-formule-prix="">{tr('formule.prixAn', { prix: a.texte, n: a.moisOfferts })}</div> : null}
+      {valeur === 'annuel' && remiseMensuel ? <div className="vrm-plan-phrase" data-formule-remise="">{tr('formule.remiseMensuel')}</div> : null}
+    </div>
+  );
+}
+
