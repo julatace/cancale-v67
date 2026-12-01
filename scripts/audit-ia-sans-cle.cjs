@@ -12,6 +12,11 @@
 //   D  « ✦ Proposer » : une sortie SIMULÉE valide est posée ; texte vide, trou {…}, lien, e-mail, téléphone, clé en plus,
 //      message refusé par la règle des messages ⇒ rien n'est posé ; la conversation finie par le vendeur ⇒ rien proposé ;
 //      sans modèle ⇒ pas de puce.
+//   E  (1er déc. 2026, décision de Julien : « un endroit où on peut connecter une clé API (Gemini, Claude, ChatGPT), comme ça
+//      les messages aux favoris se créent automatiquement ») UNE exception, et elle seule : « Écrire avec l'IA »
+//      (src/FavorisIaReglage.jsx, src/favorisIa.js, src/i18n/langues/*/favorisIa.js, api/_lib/favoris-ia.js) — la clé DU
+//      VENDEUR (§2.9), par /api/compte?mode=favoris-ia ; le serveur n'y lit AUCUNE clé d'environnement. Exécuté en détail
+//      par scripts/audit-favoris-ia.cjs. A ignore ces fichiers-là, et E vérifie que l'exception reste bornée.
 // `--mutation` : réaffaiblit chaque règle dans une copie et vérifie que l'audit rougit.
 const fs = require('fs'), path = require('path'), os = require('os');
 const R = process.env.AUDIT_RACINE || path.join(__dirname, '..');
@@ -45,7 +50,8 @@ async function juger(racine, bavard = true) {
 
   // ── A. Aucune demande de clé IA dans l'interface ──
   {
-    const src = fichiers(path.join(racine, 'src'), ['.js', '.jsx']).filter((f) => !f.includes(path.join('src', 'i18n')));
+    const EXCEPTION = new Set(['src/FavorisIaReglage.jsx', 'src/favorisIa.js'].map((x) => path.join(racine, x)));
+    const src = fichiers(path.join(racine, 'src'), ['.js', '.jsx']).filter((f) => !f.includes(path.join('src', 'i18n')) && !EXCEPTION.has(f));
     const fautes = [];
     for (const f of src) {
       const t = sansCommentaires(fs.readFileSync(f, 'utf8'));
@@ -56,7 +62,7 @@ async function juger(racine, bavard = true) {
       if (/['"`]\/api\/ai(\?usage=[a-z]+)?['"`]/.test(t)) fautes.push(rel + ' : appel /api/ai (hors détourage)');
     }
     dit(!fautes.length, 'A aucun écran ne lit, ne demande ni n\'envoie une clé IA, aucun appel à l\'IA du serveur', fautes.join(' · '));
-    const i18n = fichiers(path.join(racine, 'src', 'i18n', 'langues'), ['.js']);
+    const i18n = fichiers(path.join(racine, 'src', 'i18n', 'langues'), ['.js']).filter((f) => path.basename(f) !== 'favorisIa.js');
     const textes = [];
     const CLE = /(clé|cle) (ia|api ia|anthropic)|ta clé ia|ai key|your key[^"]*anthropic|anthropic|sk-ant|clave de (ia|la ia)|tu clave[^"]*ia|chiave (ia|dell)|ki-schlüssel|dein(en)? schlüssel[^"]*ki/i;
     for (const f of i18n) for (const [, k, v] of fs.readFileSync(f, 'utf8').matchAll(/^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)"/gm)) if (CLE.test(v)) textes.push(path.relative(racine, f) + ' ' + k);
@@ -96,6 +102,18 @@ async function juger(racine, bavard = true) {
     dit(!/mode === 'ia-cle'/.test(compte) && !fs.existsSync(path.join(racine, 'api', '_lib', 'ia-cle.js')), 'B /api/compte?mode=ia-cle et le coffre de clé IA n\'existent plus', '');
     const nApi = fs.readdirSync(path.join(racine, 'api')).filter((f) => f.endsWith('.js')).length;
     dit(nApi <= 12, 'B toujours ≤ 12 fonctions api/', nApi);
+  }
+
+  // ── E. L'exception « Écrire avec l'IA » reste bornée (1er déc.) ──
+  {
+    const lire = (f) => { try { return sansCommentaires(fs.readFileSync(path.join(racine, f), 'utf8')); } catch (_) { return ''; } };
+    const cli = lire('src/favorisIa.js') + lire('src/FavorisIaReglage.jsx');
+    const routes = [...cli.matchAll(/['"`](\/api\/[^'"`]*)['"`]/g)].map((m) => m[1]);
+    dit(routes.length > 0 && routes.every((r) => r === '/api/compte?mode=favoris-ia'), 'E l\'écran « Écrire avec l\'IA » ne parle qu\'à /api/compte?mode=favoris-ia', routes.join(' · '));
+    dit(!/localStorage|sessionStorage|\bsave\(|cloudPush/.test(cli), 'E la clé n\'est rangée nulle part dans le navigateur', '');
+    const srv = lire('api/_lib/favoris-ia.js');
+    dit(!!srv && !/process\.env\.(AI_API_KEY|ANTHROPIC|OPENAI|GEMINI|GOOGLE)/.test(srv), 'E le serveur ne lit AUCUNE clé d\'IA d\'environnement (jamais celle de Julien)', '');
+    dit(/mode === 'favoris-ia'\) return/.test(lire('api/compte.js')), 'E la route de l\'exception est /api/compte?mode=favoris-ia', '');
   }
 
   // ── C. Chaque fonction IA a son moteur sans clé ──
@@ -149,6 +167,8 @@ const MUTATIONS = [
   ['src/reponseNavigateur.js', "if (Object.keys(o).some((k) => k !== 'texte')) return null;", '', 'une clé en plus passe'],
   ['src/ReponseNavigateur.jsx', "if (modele !== 'disponible' || !onChoisir || !aRepondre(messages)) return null;", "if (!onChoisir) return null;", 'la puce s\'affiche sans modèle'],
   ['api/ai.js', "res.status(410).json({ ok: false, ready: false, reason: 'retire'", "await fetch('https://api.anthropic.com/v1/messages', { headers: { 'x-api-key': process.env.AI_API_KEY } }); res.status(410).json({ ok: false, ready: false, reason: 'retire'", 'api/ai.js rappelle un fournisseur d\'IA'],
+  ['api/_lib/favoris-ia.js', "export const plafondMax = () =>", "const _cle = process.env.ANTHROPIC_API_KEY; export const plafondMax = () =>", 'l\'exception lit une clé d\'environnement'],
+  ['src/favorisIa.js', "export const ROUTE = '/api/compte?mode=favoris-ia';", "export const ROUTE = '/api/ai?mode=favoris';", 'l\'écran parle à une autre route'],
   ['src/i18n/langues/fr/rangement.js', '"rgt.modele.b": "Télécharger",', '"rgt.modele.b": "Ajouter ma clé IA",', 'un texte redemande une clé IA'],
 ];
 
