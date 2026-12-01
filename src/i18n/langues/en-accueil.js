@@ -120,6 +120,7 @@ export default {
   "accueil.pied.contact": "Contact",
   "accueil.pied.informations": "Information",
   "accueil.pied.statut": "Service status",
+  "accueil.pied.nouveautes": "What’s new",
   "accueil.prereq.souris": "The extension is installed once on your computer, in {navigateurs} — you still need it to read Vinted. Your phone follows everything.",
   "accueil.prereq.tactile": "Create your account here, then install the extension once on your computer: {navigateurs}.",
   "accueil.prix.apres": "after a",
