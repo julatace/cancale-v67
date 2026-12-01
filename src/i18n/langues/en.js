@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_tableau_entreprise from './en/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './en/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
@@ -2549,6 +2550,7 @@ export default {
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
   ...ecran_avis_recus,
+  ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,
   ...ecran_installer,
 };
