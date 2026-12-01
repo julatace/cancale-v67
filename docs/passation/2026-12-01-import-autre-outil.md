@@ -36,7 +36,7 @@ SON clic.
 |---|---|
 | `node scripts/audit-import-autre-outil.cjs` | tout vert (section I neuve : en-têtes, liens des 4 sites, identifiant court refusé, déjà là / même annonce deux fois / même titre autre annonce, N° neufs 58,59 sans trou, sans départ ⇒ rien, annuler ; `departNeuf` d'App.jsx exécuté) |
 | `--prouve` | 25/25 mutations rougissent (8 neuves : annonce déjà là importée, même annonce deux fois, identité par le titre, « id » seul, départ d'un trou, N° avec un trou, ligne sans N° qui part, lien Vinted lu comme adresse) |
-| banc `scripts/bancs/import-autre-outil.cjs` | voir la PR (390/1512, clair/sombre : section « autre outil ») |
+| banc `scripts/bancs/import-autre-outil.cjs` | 160 verts, tout vert (390/1512, clair/sombre) : section « autre outil » (colonnes reconnues, déjà là / N° neuf / conflit / N° neuf, N°8 et 9 à la suite de 7, 2e passage « déjà là » par le lien) ; le guide rougissait sur main (feuilles « Quoi de neuf » et « Ton bilan » devant la carte) : réparé |
 
 ## ÉTAT À LA REPRISE
 Fini. Geste de Julien : aucun.
