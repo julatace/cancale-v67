@@ -37,7 +37,7 @@ const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8');
 const jourAvant = (j) => new Date(Date.now() - j * 86400000).toISOString();
 
 const UID = '111';
-const A = '24100000001', B = '24100000002', C = '24100000003', RT = '24100000004', D = '24100000005', E = '24100000006';
+const A = '24100000001', B = '24100000002', C = '24100000003', RT = '24100000004', D = '24100000005', E = '24100000006', F = '24100000007';
 // La forme MESURÉE de la liste (huit clés) et du détail (côté vendeur), valeurs inventées.
 const vente = (tx, status, j) => ({ transaction_id: Number(tx), title: 'Article', status, transaction_user_status: 'completed', date: jourAvant(j), price: { amount: '30.0', currency_code: 'EUR' }, conversation_id: null, photo: null });
 const detail = (tx, s, titre = 'Commande finalisée - l\'acheteur a validé la commande') => ({ transaction: { id: Number(tx), status: s, status_title: titre, status_updated_at: '2026-11-21T11:11:26+01:00', user_side: 'seller', item_id: 1, shipment: { status: 400, status_title: 'Commande livrée ! ' } } });
@@ -47,11 +47,13 @@ const lignes = () => ({
     vente(A, 'Commande finalisée - l\'acheteur a validé la commande', 3),
     vente(B, 'Commande finalisée - l\'acheteur a validé la commande', 40),
     vente(C, 'Remboursement effectué', 50),
+    vente(F, 'Commande livrée', 30),
   ] } },
   [`harvest_${UID}_txn_${B}`]: ligneTxn(B, 230, 20),
   [`harvest_${UID}_txn_${C}`]: ligneTxn(C, 230, 20),
   [`harvest_${UID}_txn_${D}`]: ligneTxn(D, 230, 15),
   [`harvest_${UID}_txn_${E}`]: ligneTxn(E, 230, 3),
+  [`harvest_${UID}_txn_${F}`]: { ...ligneTxn(F, 450, 20), payload: { transaction: { id: Number(F), status: 450, status_title: 'Commande finalisée', status_updated_at: jourAvant(20) } } },
   [`email_bordretour_${RT}`]: { uid: UID, type: 'bordereau-retour', sens: 'achat', transaction: RT, receivedAt: jourAvant(10) },
 });
 
@@ -63,8 +65,8 @@ const lignes = () => ({
     const f = faireFond({ src: SRC, lignes: lignes(), vinted: vintedOk, connecte: UID });
     await f.ctx.capterDatesVersement(UID);
     const lus = f.j.vinted.filter((x) => /\/transactions\//.test(x.chemin)).map((x) => x.chemin.split('/').pop());
-    dit(lus.length >= 5 && lus.slice(0, 2).sort().join() === [B, C].sort().join() && lus[2] === RT && lus[3] === D && lus.indexOf(A) > 3 && !lus.includes(E),
-      'V1 l’ordre : les détails que la liste contredit (finalisée/remboursée, détail 230), le retour d’achat, le 230 de plus de 14 jours, puis la date à lire ; un 230 récent attend', J(lus));
+    dit(lus.length >= 5 && lus.slice(0, 2).sort().join() === [B, C].sort().join() && lus[2] === RT && lus[3] === D && lus.indexOf(A) > 3 && !lus.includes(E) && !lus.includes(F),
+      'V1 l’ordre : les détails que la liste contredit (finalisée/remboursée, détail 230), le retour d’achat, le 230 de plus de 14 jours, puis la date à lire ; un 230 récent attend, un détail FINAL ne recule jamais', J(lus));
     const req = f.j.vinted.find((x) => /\/transactions\//.test(x.chemin));
     const ent = (req && req.entetes) || {};
     dit(!!req && req.credentials === 'include' && !Object.keys(ent).some((k) => /^authorization$/i.test(k)), 'V2 les détails partent de la PAGE (cookies, sans Authorization)', J({ cred: req && req.credentials, h: Object.keys(ent) }));

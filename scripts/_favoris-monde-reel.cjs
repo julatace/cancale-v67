@@ -55,7 +55,7 @@ async function monde(racine, opts = {}) {
   const vintedDefaut = (e) => {
     if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') { const c = JSON.parse(e.corps || '{}'); const i = ACH.indexOf(String(c.receiver_id)); return i < 0 ? { status: 422, body: {} } : { status: 201, body: { inquiry_id: 'q' + i, transaction_id: TX[i], conversation_id: UUIDS[i], read_after_write_token: 'eyJhbGc.x.y' } }; }
     const mc = /^\/messaging\/main\/conversations\/([0-9a-f-]{36})$/.exec(e.chemin.split('?')[0]);
-    if (e.methode === 'GET' && mc) { const i = UUIDS.indexOf(mc[1]); return { status: 200, body: { conversation: { id: mc[1], allow_reply: true, opposite_users: [{ id: Number(ACH[i]) }], data: {}, messages: [] } } }; }
+    if (e.methode === 'GET' && mc) { const i = UUIDS.indexOf(mc[1]); return { status: 200, body: { conversation: { id: mc[1], core_id_deprecated: 7000000 + i, allow_reply: true, opposite_users: [{ id: Number(ACH[i]) }], data: { items: [{ id: Number(ITEMS[i]) }] }, messages: [] } } }; }   // 5.476 : l'ancien n° et l'article, comme la conversation que la PAGE relit (mesurée le 23 nov.)
     const mt = /^\/api\/v2\/transactions\/(\d+)$/.exec(e.chemin);
     if (e.methode === 'GET' && mt) { const i = TX.indexOf(Number(mt[1])); return { status: 200, body: { transaction: { id: TX[i], item_id: Number(ITEMS[i]), buyer_id: Number(ACH[i]), seller_id: Number(UID), item_title: 'salomon XT-6', item: { id: Number(ITEMS[i]), price: { amount: '55.0', currency_code: 'EUR' } } } } }; }
     if (e.methode === 'POST' && /^\/api\/v2\/transactions\/\d+\/offers$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
