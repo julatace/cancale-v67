@@ -265,7 +265,6 @@ export default {
   "ea.trt.resumeErreur": "Les photos ne sont pas enregistrées",
   "ea.trt.sansMarque": "Continuer sans la marque",
   "ea.trt.continuer": "Continuer sans les photos",
-  "ea.trt.attendre": "Analyse des photos en cours",
   "ea.trt.reprendre": "Une photo est à reprendre",
   "ea.trt.prets": "{n} / {total} photos prêtes",
   "nv.titre": "Nouveau",

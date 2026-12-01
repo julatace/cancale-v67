@@ -265,7 +265,6 @@ export default {
   "ea.trt.resumeErreur": "The photos are not saved",
   "ea.trt.sansMarque": "Continue without the mark",
   "ea.trt.continuer": "Continue without the photos",
-  "ea.trt.attendre": "Photos still being analysed",
   "ea.trt.reprendre": "One photo needs another try",
   "ea.trt.prets": "{n} / {total} photos ready",
   "nv.titre": "New",

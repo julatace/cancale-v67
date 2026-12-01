@@ -265,7 +265,6 @@ export default {
   "ea.trt.resumeErreur": "Las fotos no están guardadas",
   "ea.trt.sansMarque": "Continuar sin la marca",
   "ea.trt.continuer": "Continuar sin las fotos",
-  "ea.trt.attendre": "Analizando las fotos",
   "ea.trt.reprendre": "Hay una foto que repetir",
   "ea.trt.prets": "{n} / {total} fotos listas",
   "nv.titre": "Nuevo",

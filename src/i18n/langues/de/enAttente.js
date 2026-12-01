@@ -265,7 +265,6 @@ export default {
   "ea.trt.resumeErreur": "Die Fotos sind nicht gespeichert",
   "ea.trt.sansMarque": "Ohne Markierung fortfahren",
   "ea.trt.continuer": "Ohne die Fotos fortfahren",
-  "ea.trt.attendre": "Fotos werden noch analysiert",
   "ea.trt.reprendre": "Ein Foto muss neu versucht werden",
   "ea.trt.prets": "{n} / {total} Fotos bereit",
   "nv.titre": "Neu",

@@ -402,8 +402,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const tous = (etat, sauf = null) => setPhotos((o) => o.map((p) => (sauf && sauf.has(p.etat) ? p : { ...p, etat })));
   // L'ANALYSE, une photo après l'autre (src/enAttente/photos.js `preparerPhoto` : la mise au format — 1200 px au plus, fond blanc
   // sous la transparence, JPEG — et l'empreinte qui servira à reconnaître l'annonce). Chaque fin est un évènement réel.
-  const traiter = async () => {
-    if (refTourne.current) return; refTourne.current = true;
+  const refFin = React.useRef(null);                // la promesse de l'analyse en cours (« Réserver » l'attend, jamais bloqué)
+  const traiter = () => { if (refTourne.current) return refFin.current; refTourne.current = true; refFin.current = traiter0(); return refFin.current; };
+  const traiter0 = async () => {
     try {
       const { preparerPhoto } = await import('./photos.js');
       while (refFile.current.length) {
@@ -412,7 +413,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         if (!p || p.essai !== essai) continue;
         setPhotos((o) => o.map((x) => (x.cle === cle && x.essai === essai ? { ...x, etat: 'analyse' } : x)));   // CELLE-CI, maintenant
         let r = null; try { r = await preparerPhoto(p.source); } catch (_) { r = null; }
-        setPhotos((o) => o.map((x) => (x.cle !== cle || x.essai !== essai ? x : r ? { ...x, etat: 'pret', img: r.img, empreinte: r.empreinte } : { ...x, etat: 'erreur' })));
+        const fini = (x) => (x.cle !== cle || x.essai !== essai ? x : r ? { ...x, etat: 'pret', img: r.img, empreinte: r.empreinte } : { ...x, etat: 'erreur' });
+        refPhotos.current = refPhotos.current.map(fini);
+        setPhotos((o) => o.map(fini));
       }
     } finally { refTourne.current = false; }
   };
@@ -478,8 +481,15 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
     await finir({ numero: c.numero, fiche: c.fiche }, true);
   };
+  // « Réserver » n'est jamais grisé : il ATTEND la fin de l'analyse (la préparation la montre), puis réserve. Une photo illisible
+  // ⇒ retour à la grille, dit (« Une photo est à reprendre ») : rien n'est réservé avec une photo en moins sans qu'il le voie.
   const reserver = async () => {
     setRaison('');
+    if (refFile.current.length || refTourne.current) {
+      setPhase('traitement'); setEtapes({ numero: null, dossier: 'attente', marque: null, enreg: 'attente' });
+      try { await traiter(); } catch (_) {}
+    }
+    if (refPhotos.current.some((p) => p.etat === 'erreur')) { setPhase('photos'); setEtapes(null); const t = tr('ea.trt.reprendre'); setRaison(t); return t; }
     const prets = refPhotos.current.filter((p) => p.etat === 'pret');
     const imgs = prets.map((p) => p.img);
     const avant = refPhotos.current;
@@ -556,8 +566,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   }
   const total = photos.length;
   const nPrets = photos.filter((p) => p.etat === 'pret').length;
-  const nAnalyse = photos.filter((p) => p.etat === 'analyse' || p.etat === 'file').length;
-  const nErreurs = photos.filter((p) => p.etat === 'erreur').length;
   const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Math.max(0, PHOTOS_MAX_PAR_PAIRE - total)} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {
     const e = etapes || {};
@@ -570,7 +578,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     );
     const mq = e.marque;
     const etatMarque = mq && typeof mq === 'object' ? (mq.fait === mq.total ? 'fait' : attendMarque ? 'erreur' : 'encours') : mq === 'sans' || mq === 'impossible' ? 'saute' : 'attente';
-    const resume = e.enreg === 'erreur' ? tr('ea.trt.resumeErreur') : mq && typeof mq === 'object' && etatMarque !== 'fait' ? tr('ea.trt.resumeMarque', { n: mq.fait, total: mq.total })
+    const nPretsT = photos.filter((p) => p.etat === 'pret').length;
+    const resume = e.dossier === 'attente' ? tr('ea.trt.prets', { n: nPretsT, total }) : e.enreg === 'erreur' ? tr('ea.trt.resumeErreur') : mq && typeof mq === 'object' && etatMarque !== 'fait' ? tr('ea.trt.resumeMarque', { n: mq.fait, total: mq.total })
       : e.enreg === 'fait' ? tr('ea.trt.resumeFini', { n: total }) : e.enreg === 'encours' ? tr('ea.trt.resumeEnreg', { n: total }) : tr('ea.trt.resumeDossier');
     return (<>
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.trt.titre')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
@@ -580,12 +589,12 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
           <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
           <span className="ea-dossier-textes">
             <span className="ea-dossier-titre">{tr('ea.trt.dossier')}</span>
-            {e.numero ? <Plaque numero={e.numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}
+            <span className="ea-dossier-n">{e.numero ? <Plaque numero={e.numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}</span>
           </span>
         </div>
         <p className="ea-progres" role="status" aria-live="polite" data-ea-progres="">{resume}</p>
         <ol className="ea-etapes" data-ea-etapes="">
-          {ligne('dossier', tr('ea.trt.etape.dossier'), e.dossier === 'fait' ? 'fait' : 'encours', e.numero ? tr('ea.trt.numero', { n: e.numero }) : '')}
+          {ligne('dossier', tr('ea.trt.etape.dossier'), e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', e.numero ? tr('ea.trt.numero', { n: e.numero }) : '')}
           {ligne('marque', tr('ea.trt.etape.marque'), etatMarque, mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '')}
           {ligne('enreg', tr('ea.trt.etape.enreg'), e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente')}
         </ol>
@@ -594,11 +603,10 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       {null}
     </>);
   }
-  const bloque = total > 0 && (nAnalyse > 0 || nErreurs > 0);
   return (
     <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined }}
-      pied={<Bouton variante="plein" large onClick={reserver} indisponible={bloque} raison={bloque ? (nAnalyse ? tr('ea.trt.attendre') : tr('ea.trt.reprendre')) : ''} attrs={{ 'data-ea-reserver': '' }}>{tr('ea.reserver')}</Bouton>}>
+      pied={<Bouton variante="plein" large onClick={reserver} attrs={{ 'data-ea-reserver': '' }}>{tr('ea.reserver')}</Bouton>}>
       <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
         {total ? <GrillePhotos photos={photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
         <Actions elements={[

@@ -226,6 +226,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await page.evaluate((c) => { let une = true; window.__echecMarque = (img) => { if (une && img && (img.length + ':' + img.slice(-60)) === c) { une = false; return true; } return false; }; window.__tenirEnreg = () => new Promise((ok) => { window.__lacherEnreg = ok; }); }, cible3);
   await toucher(page, tactile, '[data-ea-reserver]');
   await page.waitForSelector('[data-ea-erreur="erreur-marque"]', { timeout: 15000 }).catch(() => {});
+  await page.waitForSelector('[data-ea-sans-marque]', { timeout: 20000 }).catch(() => {});   // les autres marquées, il attend SA réponse
   await page.waitForTimeout(250);
   const m1 = await page.evaluate(() => { const t = [...document.querySelectorAll('[data-ea-trt] .ea-tuile')]; const e = t.find((x) => x.getAttribute('data-etat') === 'erreur-marque');
     return { erreur: e ? Number(e.getAttribute('data-ea-rang')) : null, cocheSurErreur: e ? !!e.querySelector('[data-ea-coche]') : null, reessayer: e ? !!e.querySelector('[data-ea-reessayer]') : false,
