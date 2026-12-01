@@ -74,5 +74,14 @@ export default {
   "et.case.vendue": "Verkauft",
   "et.libre": "Freier Platz — Fach {r}, Platz {c}",
   "et.ou": "Fach {r}, Platz {c}",
-  "et.etage": "Fach {r}"
+  "et.etage": "Fach {r}",
+  "cap.aCote": "Daneben · das Fach fasst {n} Artikel",
+  "cap.aCoteDe": "Neben {nums}.",
+  "cap.pleine": "{ici} ist voll",
+  "cap.pleineDesc": "{nums} sind schon da. Nr. {num} kommt daneben: jeder behält seine Nummer.",
+  "cap.case": "Fach Ebene {r}, Platz {c} · {n} von {t} Artikeln",
+  "cap.placeLibre": "Freier Platz im Fach Ebene {r}, Platz {c}",
+  "cap.compte": "{n}/{t}",
+  "cap.plus": "+{n}",
+  "cap.etAutres": "mit {nums}"
 };

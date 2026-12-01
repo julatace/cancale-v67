@@ -397,5 +397,13 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-place[data-et-statut="doublon"] .et-photo { box-shadow: inset 0 0 0 3px var(--n-doublon); }
   .et-place[data-et-estompe] { opacity: .28; }
   .et-place[data-et-estompe] .et-photo > img { filter: grayscale(1); }
+  /* (1er déc., lot etagere-plusieurs) UNE CASE, PLUSIEURS ARTICLES CÔTE À CÔTE : la case est un plateau (un trait autour, la
+     même planche), chaque article garde sa photo carrée et SA plaque ; la place qui reste en creux ; « 2/4 » dans le coin. */
+  .et-case { position: relative; display: grid; grid-template-columns: repeat(var(--et-w, 2), minmax(0, 1fr)); gap: 4px; padding: 4px; margin: -4px;
+    border-radius: 15px; box-shadow: inset 0 0 0 1px var(--n-trait); background: var(--n-carte-2); }
+  .et-case > .et-place { min-width: 0; }
+  .et-place.is-reste .et-creux { inset: 4px; }
+  .et-cap { position: absolute; right: 8px; top: 8px; padding: 1px 6px; border-radius: 999px; font: 650 11px/16px var(--n-police); font-variant-numeric: tabular-nums;
+    background: var(--n-fond); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .2); pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .et-place, .et-statut { transition: none; } .et-place:active, .et-statut:active { transform: none; } }
 }

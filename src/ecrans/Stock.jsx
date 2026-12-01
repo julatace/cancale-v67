@@ -22,6 +22,7 @@ import { attrsAvantSite, clicAvantSite, PaireAvantSiteHote } from '../paires/Pai
 import { montant } from '../format.js';
 import { ChiffreConseil } from '../Conseils.jsx';
 import { casesProposees, caseEnMots, caseLibreDans, premiereCaseLibre } from '../ouRanger.js';
+import { poseDansCase, choixPlaces, avecPlaces, placesCase } from '../caseCapacite.js';   // (1er déc., etagere-plusieurs) plusieurs articles dans une case
 // (17 nov., lot stock-rangement) Le nouveau design (essai, `vrm_design_v2`) : le Stock « Ranger » en séance (src/stockV2/).
 import { useDesignV2 } from '../designV2/reglage.js';
 import StockV2 from '../stockV2/StockV2.jsx';
@@ -569,7 +570,9 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // chaque case dessinée). `parCase` : la paire MONTRÉE d'une case ; `noteeCase` : un N° noté là mais pas montré ici
   // (compte écarté, lecture pas encore arrivée) — sa case est PRISE, jamais dite libre.
   const parCase = new Map(), noteeCase = new Map();
-  for (const c of Object.keys(slots)) { const v = slots[c]; if (!v || v.m == null) continue; const kc = String(v.m) + ':' + Number(v.i); if (ficheParCle[c]) { if (!parCase.has(kc)) parCase.set(kc, ficheParCle[c]); } else if (!noteeCase.has(kc)) noteeCase.set(kc, c); }
+  // (1er déc., etagere-plusieurs) `tousCase` : TOUS les N° d'une case (plusieurs articles côte à côte), montrés ou non.
+  const tousCase = new Map();
+  for (const c of Object.keys(slots)) { const v = slots[c]; if (!v || v.m == null) continue; const kc = String(v.m) + ':' + Number(v.i); if (!tousCase.has(kc)) tousCase.set(kc, []); tousCase.get(kc).push(c); if (ficheParCle[c]) { if (!parCase.has(kc)) parCase.set(kc, ficheParCle[c]); } else if (!noteeCase.has(kc)) noteeCase.set(kc, c); }
   const occupant = (mid, i) => parCase.get(String(mid) + ':' + Number(i)) || null;
   const noteeIci = (mid, i) => (parCase.has(String(mid) + ':' + Number(i)) ? null : (noteeCase.get(String(mid) + ':' + Number(i)) || null));
   const dblSigStock = load('vrm_num_doublons', null);
@@ -666,40 +669,49 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // un échange avec une occupante (`suite`) se dit toujours ici.
   const poser = async (cle, mid, i, opts = {}) => {
     const u = { ...slots };
-    // occupant éventuel de la case cible
-    const occ = Object.keys(u).find((c) => u[c] && u[c].m === mid && u[c].i === i);
     const ancien = u[cle];
     const m = meubles.find((x) => x.id === mid); const f = ficheParCle[cle];
     const ici = (mm, ii) => { if (!mm) return 'cette case'; const p = placeDansMeubles(ii, mm); return `${mm.name} · rangée ${p.rangee}, colonne ${p.colonne}`; };
     let suite = null;
-    if (occ && occ !== cle) {
-      const fo = ficheParCle[occ];
-      if (fo) {
-        const mAncien = ancien ? meubles.find((x) => x.id === ancien.m) : null;
-        const options = [];
-        if (ancien && mAncien) options.push(['echanger', `Échanger : N°${fo.numero} va dans l'ancienne case de N°${f ? f.numero : cle} (${ici(mAncien, ancien.i)})`]);
-        options.push(['choisir', `Je choisis maintenant la nouvelle case de N°${fo.numero}`]);
-        options.push(['aranger', `N°${fo.numero} repart dans « À ranger » (il sort de cette case)`]);
-        const choix = await askChoix({
-          title: tr('stock.contientDeja', { ici: String(ici(m, i)), numero: String(fo.numero) }),
-          desc: tr('stock.rangesDansCase', { x: String(fo.title ? '« ' + fo.title + ' »\n' : ''), x2: String(f ? f.numero : cle), numero: String(fo.numero) }),
-          options, cancel: 'Annuler — ne rien changer',
-        });
-        if (choix == null) { toast(tr('stock.rienChangeReste', { numero: String(fo.numero), ici: String(ici(m, i)) })); return false; }
-        if (choix === 'echanger' && ancien && mAncien) { u[occ] = ancien; suite = `N°${fo.numero} est maintenant dans ${ici(mAncien, ancien.i)}.`; }
-        else { delete u[occ]; suite = choix === 'choisir' ? `Touche la case où tu poses N°${fo.numero}.` : `N°${fo.numero} est dans « À ranger ».`; if (choix === 'choisir') setPlace(occ); }
-      } else {
-        // (15 nov., étagères) Une case qui porte un N° PAS MONTRÉ ici (compte écarté, lecture pas encore arrivée) n'est
-        // pas libre : avant, la poser par-dessus effaçait ce N° de sa case sans un mot. Elle DEMANDE ; « Annuler » ne
-        // change rien. Libérer la case est SON clic (une sortie qu'il prouve), le N° de l'autre ne change jamais.
-        const choix = await askChoix({ title: tr('etag.caseNotee', { num: String(occ) }), desc: tr('etag.caseNoteeDesc', { num: String(occ) }),
-          options: [['liberer', tr('etag.caseNoteeLiberer', { num: String(occ) })]], cancel: tr('etag.annulerRien') });
-        if (choix !== 'liberer') { toast(tr('etag.rienChange')); return false; }
-        if (ancien) u[occ] = ancien; else delete u[occ];
+    // (1er déc., lot etagere-plusieurs — Julien : « 3 pulls sur le même niveau qu'une paire de chaussures […] ils sont
+    // rangés à côté ») PLUSIEURS ARTICLES DANS UNE CASE (src/caseCapacite.js) : chacun garde SON N° (sa clé), c'est la
+    // PLACE qui se partage. Une case qui a encore de la place le reçoit À CÔTÉ, sans question ; une case PLEINE demande
+    // d'abord « À côté · la case tient N » (SON toucher écrit la place de la case, `places` du meuble) — puis les choix
+    // d'hier quand une seule paire montrée l'occupe. « Annuler » ne change rien.
+    const pc = poseDansCase({ meubles, slots: u, cle, mid, i });
+    let mPlaces = null;
+    if (pc.etat === 'acote') {
+      suite = tr('cap.aCoteDe', { nums: pc.autres.map((k) => 'N°' + ((ficheParCle[k] || {}).numero || k)).join(', ') });
+    } else if (pc.etat === 'pleine') {
+      const nums = pc.autres.map((k) => 'N°' + ((ficheParCle[k] || {}).numero || k)).join(', ');
+      const unSeul = pc.autres.length === 1;
+      const fo = unSeul ? ficheParCle[pc.autres[0]] : null;
+      const mAncien = ancien ? meubles.find((x) => x.id === ancien.m) : null;
+      const options = choixPlaces(pc.n).map((n) => ['places' + n, tr('cap.aCote', { n })]);
+      if (fo && ancien && mAncien) options.push(['echanger', `Échanger : N°${fo.numero} va dans l'ancienne case de N°${f ? f.numero : cle} (${ici(mAncien, ancien.i)})`]);
+      if (fo) { options.push(['choisir', `Je choisis maintenant la nouvelle case de N°${fo.numero}`]); options.push(['aranger', `N°${fo.numero} repart dans « À ranger » (il sort de cette case)`]); }
+      if (unSeul && !fo) options.push(['liberer', tr('etag.caseNoteeLiberer', { num: String(pc.autres[0]) })]);
+      // (15 nov., étagères) Une case qui porte un N° PAS MONTRÉ ici (compte écarté, lecture pas encore arrivée) n'est pas
+      // libre : la libérer est SON clic (une sortie qu'il prouve), le N° de l'autre ne change jamais.
+      const notee = unSeul && !fo;
+      const choix = await askChoix({
+        title: fo ? tr('stock.contientDeja', { ici: String(ici(m, i)), numero: String(fo.numero) }) : notee ? tr('etag.caseNotee', { num: String(pc.autres[0]) }) : tr('cap.pleine', { ici: String(ici(m, i)), nums }),
+        desc: notee ? tr('etag.caseNoteeDesc', { num: String(pc.autres[0]) }) : tr('cap.pleineDesc', { num: String(f ? f.numero : cle), nums }),
+        options, cancel: fo ? 'Annuler — ne rien changer' : tr('etag.annulerRien'),
+      });
+      if (choix == null) { toast(fo ? tr('stock.rienChangeReste', { numero: String(fo.numero), ici: String(ici(m, i)) }) : tr('etag.rienChange')); return false; }
+      const mp = /^places(\d+)$/.exec(String(choix));
+      if (mp) { mPlaces = avecPlaces(meubles, mid, i, Number(mp[1])); suite = tr('cap.aCoteDe', { nums }); }
+      else if (choix === 'liberer') { if (ancien) u[pc.autres[0]] = ancien; else delete u[pc.autres[0]]; }
+      else if (fo) {
+        const occ1 = pc.autres[0];
+        if (choix === 'echanger' && ancien && mAncien) { u[occ1] = ancien; suite = `N°${fo.numero} est maintenant dans ${ici(mAncien, ancien.i)}.`; }
+        else { delete u[occ1]; suite = choix === 'choisir' ? `Touche la case où tu poses N°${fo.numero}.` : `N°${fo.numero} est dans « À ranger ».`; if (choix === 'choisir') setPlace(occ1); }
       }
     }
     u[cle] = { m: mid, i };
-    const r = ecrireSlots(u);
+    if (mPlaces) ecrireMeubles(mPlaces);
+    const r = ecrireSlots(u, mPlaces || meubles);
     // (1er nov.) Un geste réussi se DIT : où la paire vient d'être posée, avec
     // les mots du meuble (rangée, colonne) — la case qui clignote peut être
     // hors de l'écran sur téléphone. (15 nov.) Dans une pile, la case FINALE (elle a pu tomber), et qui est descendu.
@@ -1665,12 +1677,27 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     // (19 nov., lot stock-etiquetage) Ce que le meuble DESSINÉ montre d'une case (lecture seule) : la paire montrée, ou le N°
     // noté là mais pas montré (case PRISE), et son état (à sortir, plus en ligne, en double — le seul rouge).
     caseInfo: (mid, i) => {
-      const o = occupant(mid, i);
-      if (o) { const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), photo: o.photo || null, titre: o.title || '',
-        statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) }; }
-      const n = noteeIci(mid, i);
-      return n ? { num: String(n), cle: String(n), etat: '', double: false, notee: true, photo: null } : null;
+      // (1er déc., lot etagere-plusieurs) Une case peut porter PLUSIEURS articles côte à côte : `articles` (chacun SON N°, sa
+      // photo, son état), `places` (combien la case tient, src/caseCapacite.js). Les champs d'hier décrivent le premier.
+      const decrire = (k0) => { const o = ficheParCle[k0]; if (!o) return { num: String(k0), cle: String(k0), etat: '', double: false, notee: true, photo: null };
+        const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), photo: o.photo || null, titre: o.title || '',
+          statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) }; };
+      const tous = tousCase.get(String(mid) + ':' + Number(i)) || [];
+      if (!tous.length) return null;
+      const articles = [...tous.filter((k) => ficheParCle[k]), ...tous.filter((k) => !ficheParCle[k])].map(decrire);
+      const mm = meubles.find((x) => String(x.id) === String(mid));
+      return { ...articles[0], articles, places: mm ? placesCase(mm, i) : 1 };
     },
+    // Le toucher d'UN article d'une case qui en porte plusieurs : ses gestes (fiche, sortie d'une vendue), ceux d'une case.
+    toucherArticle: (mid, i, k) => {
+      const o = ficheParCle[k];
+      if (place || !o) { cliquerCase(mid, i); return; }
+      setChoisie(null);
+      if (estVendu(o)) { sortirAnnulable(o); return; }
+      ouvrirLigne(ligneFicheCase(cleDeFiche(o), o)); React.startTransition(() => setModal({ type: 'fiche', cle: cleDeFiche(o) }));
+    },
+    // Le toucher de la place LIBRE d'une case qui tient plusieurs articles : y ranger (un article en main, sinon la liste).
+    toucherPlaceLibre: (mid, i) => { setChoisie(null); if (place) { const p = place; setPlace(null); poser(p, mid, i); return; } setModal({ type: 'placer', m: mid, i }); },
     toucherCase: (mid, i) => cliquerCase(mid, i),   // les gestes d'une case, ceux d'avant (fiche, sortie d'une vendue, placer)
     estDouble: (k) => !!(k && doublonsStock.has(k)),
     etiquetage: (() => { const mE = methodeDe({ numeroEcrit: load('vrm_numero_ecrit', null), prefixe: load('vrm_num_prefixe', ''), etiquetage: load(CLE_ETIQUETAGE, null) });
