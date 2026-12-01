@@ -44,7 +44,13 @@ export const PLAFOND_PEINT_MS = 1200;
 // (30 nov., apparition fluide) Sans copie, un écran EN LECTURE (`useLectureEcran`) garde son attente au plus ce temps de plus :
 // Ma journée à la première ouverture du jour s'ouvrait au plafond avec ses tuiles « Pas encore lu », puis se remplissait
 // bloc par bloc (7 apparitions en 2,5 s au banc apparition-fluide) ; elle arrive maintenant d'un bloc, complète.
-export const PLAFOND_LECTURE_MS = 2500;
+// (30 nov., copie fraîche — régression mesurée par bissection au merge #1529 : écran utile à FROID 6,96 → 10,07 s, au chaud
+// +1,1 s) 2 500 ms de plus retenaient l'écran vrai à chaque ouverture où une lecture de tête traînait. Ramené à 600 ms : la
+// lecture qui arrive vraiment tout de suite est attendue (l'écran arrive d'un bloc), une lecture lente ne retient plus rien.
+export const PLAFOND_LECTURE_MS = 600;
+// Derrière une copie, les photos du premier écran retiennent l'écran vrai au plus ce temps (une photo lente, coupée ou en échec
+// ne le retient jamais jusqu'au plafond de 6 s).
+export const PLAFOND_PHOTOS_MS = 900;
 // Pendant ce temps, l'écran de démarrage s'efface : c'est le SQUELETTE de l'écran (sa forme) qui tient la place, pas le logo
 // (ses données sont là, seule sa première vue se complète) — l'ouverture ne s'allonge pas derrière le logo.
 // (29 nov., vitesse-4) Ce que la coque lit elle-même et que l'écran vrai, derrière sa copie, attend avant d'être MONTÉ.
@@ -227,11 +233,19 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
   // celui-ci, dans la même validation — l'état `enLecture` n'y est pas encore.
   const avecInstantaneRef = React.useRef(avecInstantane); avecInstantaneRef.current = avecInstantane;
   const retenuParLecture = () => lectures.current.size > 0;
+  // Les photos ne retiennent que derrière une copie, et au plus PLAFOND_PHOTOS_MS depuis la première fois qu'on les regarde.
+  const photosDepuis = React.useRef(0);
+  const photosRetiennent = (el) => {
+    if (!avecInstantaneRef.current) return false;
+    const n = Date.now();
+    if (!photosDepuis.current) photosDepuis.current = n;
+    return n - photosDepuis.current < PLAFOND_PHOTOS_MS && photosEnRoute(el);
+  };
   const revoirPeint = React.useRef(null);
   React.useLayoutEffect(() => {
     if (ouvert || peint || !enfants || !tout || retenuParLecture()) return;
     const el = hoteVrai.current;
-    if (el && el.isConnected && hoteRempli(el) && !attenteDansPremierEcran(el) && !(avecInstantaneRef.current && photosEnRoute(el))) setPeint(true);
+    if (el && el.isConnected && hoteRempli(el) && !attenteDansPremierEcran(el) && !photosRetiennent(el)) setPeint(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout, lectureRetient]);
   React.useEffect(() => {
@@ -240,14 +254,15 @@ export function AttenteEcran({ ecran, attendus = [], donnees = null, ordi = fals
     if (!el || typeof MutationObserver === 'undefined') { setPeint(true); return undefined; }
     let fini = false, image = 0, obs = null;
     const conclure = () => { if (fini) return; fini = true; setPeint(true); };
-    const voir = () => { image = 0; if (!fini && !retenuParLecture() && hoteRempli(el) && !attenteDansPremierEcran(el) && !(avecInstantaneRef.current && photosEnRoute(el))) conclure(); };
+    const voir = () => { image = 0; if (!fini && !retenuParLecture() && hoteRempli(el) && !attenteDansPremierEcran(el) && !photosRetiennent(el)) conclure(); };
+    const revoirPhotos = setTimeout(() => voir(), PLAFOND_PHOTOS_MS + 30);
     const bientot = () => { if (!image && !fini) { try { image = requestAnimationFrame(voir); } catch (_) { voir(); } } };
     revoirPeint.current = bientot;
     try { obs = new MutationObserver(bientot); obs.observe(el, { subtree: true, childList: true }); } catch (_) {}
     try { el.addEventListener('load', bientot, true); el.addEventListener('error', bientot, true); } catch (_) {}
     const plafondPeint = setTimeout(conclure, avecInstantane ? PLAFOND_PEINT_COPIE_MS : retenuParLecture() ? PLAFOND_PEINT_MS + PLAFOND_LECTURE_MS : PLAFOND_PEINT_MS);
     voir();
-    return () => { fini = true; clearTimeout(plafondPeint); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
+    return () => { fini = true; clearTimeout(plafondPeint); clearTimeout(revoirPhotos); try { if (image) cancelAnimationFrame(image); } catch (_) {} try { if (obs) obs.disconnect(); } catch (_) {} try { el.removeEventListener('load', bientot, true); el.removeEventListener('error', bientot, true); } catch (_) {} };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ouvert, peint, enfants, tout]);
   // La lecture finie, l'écran est revu (sans attendre une mutation).
