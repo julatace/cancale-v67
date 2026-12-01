@@ -20877,19 +20877,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Composer UN lot : lire les octets, tamponner (jamais la feuille « Place du tampon » toute seule : la place
   // gardée, sinon la place automatique), mettre à la suite. Rien n'est ouvert ici.
   // (16 nov., lot tampons-parametres) `places` : { [cle]: { n, m } } posées dans l'aperçu avant impression.
-  const composerLot = async (lignes, format, tampons, { apercu = false, pas = null, places = null } = {}) => {
+  // (1er déc., lot apercu-bordereaux) `suivi(evt)` : chaque étape RÉELLE, pour l'attente animée de l'aperçu —
+  // { type: 'lu', cle, ok, raison } après la lecture de CHAQUE PDF, { type: 'pose', cle, ok, mode } après SON tampon.
+  const composerLot = async (lignes, format, tampons, { apercu = false, pas = null, places = null, suivi = null } = {}) => {
     const items = [], raisons = {};
+    const dire = (e) => { if (suivi) { try { suivi(e); } catch (_) {} } };
     // (22 nov., défaut « Argent bloqué ») Les étiquettes lues pendant la composition : UN signal à la fin (`avecRafaleEtiquettes`).
     // (24 nov., main-vert) La progression avance APRÈS la lecture de CHAQUE bordereau (dans la boucle de lecture) — depuis
     // le 22 nov. elle ne bougeait qu'une fois TOUT lu (0 sur 50, puis 50 d'un coup ; banc lot-preparation-reprise).
-    const lues = await avecRafaleEtiquettes(async () => { const L = []; for (const l of lignes) { L.push(await lireOctetsLigne(l)); if (pas) pas(L.length); } return L; });
+    const lues = await avecRafaleEtiquettes(async () => { const L = []; for (const l of lignes) { const o = await lireOctetsLigne(l); L.push(o); dire({ type: 'lu', cle: String(l.cle), ok: !!o.buf, raison: o.raison || '' }); if (pas) pas(L.length); } return L; });
     for (const [i, l] of lignes.entries()) {
       const o = lues[i];
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
       items.push({ numero: l.num || '', title: l.titre || '', pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
     }
     if (!items.length) return { vide: true, raisons, lignes };
-    const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu });
+    const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });
     (r.rates || []).forEach((i) => { raisons[items[i].cle] = items[i].retour ? 'retourIllisible' : 'illisible'; });
     const reussies = (r.reussis || []).map((i) => items[i].cle);
     const url = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' }));
@@ -20997,10 +21000,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const proprio = AUTH.user?.id || null, total = choisies.length;
     const acc = accompagner('colis.imprimer', { total, arretable: false }).pendant(0);
     imprAccRef.current = acc;
-    setImprBusy({ fait: 0, total });
-    const e = preparer(sig, () => composerLot(choisies, format, tampons, { pas: (f) => setImprBusy({ fait: f, total }) }));
-    setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio });
-    const reessayer = () => lancerImpression(cles, format, tampons, { retours });
+    // (1er déc., lot apercu-bordereaux) La progression RÉELLE de chaque bordereau (lu, tamponné, ou pas su et pourquoi) :
+    // l'attente animée de l'aperçu la montre une pile à la fois, rien n'est simulé.
+    const etats = {}, raisonsKo = {};
+    const avancer = (ev) => {
+      if (ev.type === 'lu') { etats[ev.cle] = ev.ok ? 'lu' : 'ko'; if (!ev.ok) raisonsKo[ev.cle] = ev.raison || 'pasLu'; }
+      else if (ev.type === 'pose') { etats[ev.cle] = ev.ok ? 'pose' : 'ko'; if (!ev.ok) raisonsKo[ev.cle] = ev.raison || 'illisible'; }
+      const fait = Object.keys(etats).length;
+      setImprBusy({ fait, total, etats: { ...etats }, raisons: { ...raisonsKo } });
+    };
+    setImprBusy({ fait: 0, total, etats: {}, raisons: {} });
+    const e = preparer(sig, () => composerLot(choisies, format, tampons, { suivi: avancer }));
+    const reessayer = () => { if (prepsRef.current.get(sig) === e) prepsRef.current.delete(sig); setApercuImpr(null); lancerImpression(cles, format, tampons, { retours }); };
+    setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio, reessayer });
     Promise.resolve(e.promesse).then(() => {
       const ouvert = apercuRef.current && apercuRef.current.sig === sig;
       if ((AUTH.user?.id || null) !== proprio) { setApercuImpr(null); acc.echec({ message: tr('impr.change') }); return; }
@@ -30177,7 +30189,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <button type="button" className="vrm-impr-lien" data-lot-ouvrir="1" data-impr-autres={resLot.autres} disabled={!!imprBusy || batchBusy} onClick={ouvrirLot}>{resLot.autres > 0 ? tr('impr.choisirAutres', { n: resLot.autres }) : tr('impr.choisir')}</button>
             </div> : null}
             {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => setChoixPapier(null)}/> : null}
-            {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy}
+            {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={imprBusy}
               onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}/> : null}
             {imprEtat ? <FeuilleImpression Feuille={SheetShell} Bouton={Bouton} etat={imprEtat} dessiner={dessinerPdf} occupe={!!imprBusy}
               pretManque={!!(imprEtat.manque && imprEtat.manque.size && pretPour(sigManque(imprEtat, imprEtat.manque)))}

@@ -1,77 +1,256 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  L'APERÇU AVANT IMPRESSION (16 nov., lot tampons-parametres)
-//  Julien, mot pour mot : « quand j'ai des bordereaux à imprimer, je sélectionne
-//  ce que je veux imprimer, et après ça m'ouvre une vignette avec un visuel un peu
-//  éloigné du bordereau, et le N° / le tamponnage je peux le régler là où je veux ;
-//  et quand je touche Imprimer, les réglages sont appliqués aux bordereaux ».
+//  L'APERÇU AVANT IMPRESSION (16 nov., lot tampons-parametres ; refait le 1er déc., lot apercu-bordereaux)
+//  Julien, 16 nov. : « je sélectionne ce que je veux imprimer, et après ça m'ouvre une vignette […] le N° / le
+//  tamponnage je peux le régler là où je veux ; et quand je touche Imprimer, les réglages sont appliqués ».
+//  Julien, 1er déc. : « je veux que tu fasses une animation le temps que la génération du bordereau soit finie, je
+//  veux que tout soit parfait parce que là je n'aime pas le design ».
 //
-//  · chaque bordereau choisi, en vignette : SA page, tamponnée par LE code
-//    d'impression (le vrai PDF de la vente, `composerLot`) — ce qu'on voit est ce
-//    qui sortira ;
-//  · le N° et la mention se déplacent / s'agrandissent sur la vignette
-//    (`SceneTampons` : aimantation, zones interdites hachurées et refusées) ;
-//  · « Appliquer à tous les bordereaux de ce type » (coché) : la place est aussi
-//    gardée pour les prochains du même transporteur et format (`vrm_tampons`) ;
-//    décoché, elle ne vaut que pour CE bordereau, cette fois ;
-//  · « Revenir à la place d'origine » sur chaque tampon ;
-//  · RIEN ne s'imprime avant « Imprimer » : ce toucher ouvre le PDF fait avec
-//    EXACTEMENT ces placements.
+//  · PENDANT : une pile de bordereaux miniatures qui se remplit au rythme RÉEL de la préparation (chaque PDF
+//    récupéré, chaque tampon posé — `progression.etats`, posé par `composerLot`), un compteur « 3/5 » ; un bordereau
+//    qui échoue est DIT avec sa raison et « Réessayer ». Dès que le PDF est prêt, l'aperçu s'affiche (aucune attente
+//    ajoutée) ; mouvement réduit ⇒ aucun déplacement.
+//  · APRÈS : l'ÉTIQUETTE d'abord, en grand (`pose.etiquette`, la partie utile ; les consignes du transporteur restent
+//    dans le PDF, « Page entière » les montre) ; un ruban de vignettes avec leur N° pour passer de l'un à l'autre ;
+//    une phrase (le reste sous « Pourquoi ? ») ; UN bouton plein « Imprimer N bordereaux ».
+//  · le N° se déplace / s'agrandit sur l'étiquette (`SceneTampons` : aimantation, zones interdites hachurées et
+//    refusées) ; « Appliquer à tous les bordereaux de ce type » (coché : la place est gardée pour la forme,
+//    `vrm_tampons`) ; « N° à sa place d'origine ».
+//  · RIEN ne s'imprime avant « Imprimer » : ce toucher ouvre le PDF fait avec EXACTEMENT ces placements.
 //  Composant PUR d'affichage : l'état et les gestes viennent du moteur de Colis.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
+import { Pourquoi } from '../natif/Actions.jsx';
 import SceneTampons from './SceneTampons.jsx';
+import { absentsDuLot } from './lotSimple.js';
 import { Z_APERCU_IMPRESSION } from './couches.js';
 import '../styles-tampons.css';
 
-export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, entree, dessiner, onPoser, onOrigine, onTous, onImprimer, onFermer, occupe = false }) {
+const MARGE_CADRE = 8;   // points de blanc autour de l'étiquette montrée
+const RAISONS = ['pasLu', 'sansPdf', 'illisible', 'retourSansPdf', 'retourIllisible'];
+const raisonDe = (r) => tr(`impr.raison.${RAISONS.includes(r) ? r : 'pasLu'}`);
+const qui = (l) => (l && l.num ? `N°${l.num}` : tr('tampons.apx.sansNum'));
+
+// Le cadre montré d'une page : l'étiquette (et le tampon s'il en déborde), sinon la page entière.
+export const cadreMontre = (pose, vue) => {
+  const page = { x: 0, y: 0, w: pose.W, h: pose.H };
+  const e = pose.etiquette;
+  if (vue === 'page' || !e || !(e.w > 40 && e.h > 40)) return page;
+  let x = e.x, y = e.y, X = e.x + e.w, Y = e.y + e.h;
+  const b = pose.place;
+  if (b) { x = Math.min(x, b.x); y = Math.min(y, b.y); X = Math.max(X, b.x + b.w); Y = Math.max(Y, b.y + b.h); }
+  x = Math.max(0, x - MARGE_CADRE); y = Math.max(0, y - MARGE_CADRE); X = Math.min(pose.W, X + MARGE_CADRE); Y = Math.min(pose.H, Y + MARGE_CADRE);
+  if ((X - x) * (Y - y) > pose.W * pose.H * 0.9) return page;
+  return { x, y, w: X - x, h: Y - y };
+};
+
+const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+
+// Les bordereaux qui manquent : NOMMÉS, avec leur raison et « Réessayer ».
+function Manquants({ liste, onReessayer }) {
+  if (!liste.length) return null;
+  return (
+    <div className="vrm-apx-manque" role="alert" data-impr-apercu-manque={liste.length}>
+      <b>{tr('tampons.apx.manque', { n: liste.length })}</b>
+      <ul>
+        {liste.map((m) => (
+          <li key={m.cle} data-impr-apercu-manque-cle={m.cle} data-raison={m.raison || 'pasLu'}>
+            <span className="vrm-apx-manque-qui">{qui(m)}</span>
+            {m.titre ? <span className="vrm-apx-manque-titre">{m.titre}</span> : null}
+            <span className="vrm-apx-manque-raison">{raisonDe(m.raison)}</span>
+          </li>
+        ))}
+      </ul>
+      {onReessayer ? <button type="button" className="sb-touche vrm-apx-reessayer" data-impr-apercu-reessayer="" onClick={onReessayer}>{tr('tampons.apx.reessayer')}</button> : null}
+    </div>
+  );
+}
+
+// ── L'ATTENTE : la pile qui se remplit au rythme réel ───────────────────────
+function AttenteBordereaux({ lignes, progression, onReessayer }) {
+  const etats = (progression && progression.etats) || {}, raisons = (progression && progression.raisons) || {};
+  const total = lignes.length;
+  const lus = lignes.filter((l) => etats[l.cle] === 'lu' || etats[l.cle] === 'pose').length;
+  const poses = lignes.filter((l) => etats[l.cle] === 'pose').length;
+  const ko = lignes.filter((l) => etats[l.cle] === 'ko');
+  const prets = poses + ko.length;
+  const phase = lus + ko.length < total ? 'lecture' : prets < total ? 'tampon' : 'fin';
+  const compte = phase === 'lecture' ? lus + ko.length : prets;
+  const part = total ? (lus + poses + ko.length * 2) / (2 * total) : 0;
+  const MAX = 8, vus = lignes.slice(0, MAX), reste = total - vus.length;
+  return (
+    <div className="vrm-apx-attente" data-impr-apercu-prepare="" data-impr-attente={phase} data-impr-attente-fait={prets} data-impr-attente-total={total}>
+      <div className="vrm-apx-pile" aria-hidden="true">
+        {vus.map((l, i) => {
+          const e = etats[l.cle] || 'attente';
+          return (
+            <div key={l.cle} className="vrm-apx-feuillet" data-impr-attente-carte={l.cle} data-etat={e} style={{ '--i': i }}>
+              <span className="vrm-apx-feuillet-traits"><i/><i/><i/></span>
+              <span className="vrm-apx-feuillet-code"/>
+              {e === 'pose' ? <span className="vrm-apx-tampon">{l.num ? `N°${l.num}` : '✓'}</span> : null}
+              {e === 'ko' ? <span className="vrm-apx-feuillet-ko">!</span> : null}
+            </div>
+          );
+        })}
+        {reste > 0 ? <div className="vrm-apx-feuillet vrm-apx-feuillet-plus" data-etat="plus">+{reste}</div> : null}
+      </div>
+      <div className="vrm-apx-compteur" role="status" aria-live="polite" aria-label={tr('tampons.apx.attente.aria', { fait: compte, total })}>
+        <b className="vrm-apx-compteur-n">{compte}<span>/{total}</span></b>
+        <span className="vrm-apx-compteur-phase">{tr(`tampons.apx.attente.${phase}`)}</span>
+      </div>
+      <div className="vrm-apx-barre" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)} aria-label={tr(`tampons.apx.attente.${phase}`)}>
+        <span style={{ transform: `scaleX(${Math.max(0.02, part)})` }}/>
+      </div>
+      {ko.length ? <Manquants liste={ko.map((l) => ({ cle: l.cle, num: l.num, titre: l.titre, raison: raisons[l.cle] }))} onReessayer={onReessayer}/> : null}
+    </div>
+  );
+}
+
+// ── UNE DIAPOSITIVE : la page du bordereau, cadrée sur son étiquette ─────────
+function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, vue, dessiner, occupe, onPoser, onRefus, onVignette }) {
+  const cadre = cadreMontre(pose, vue);
+  const ppt = Math.max(0.2, Math.min(largeurDispo / cadre.w, hauteurMax / cadre.h, 1400 / pose.W));
+  const largeur = Math.round(pose.W * ppt);
+  return (
+    <div className="vrm-apx-fenetre" data-impr-apercu-cadre={cadre.w >= pose.W - 0.5 && cadre.h >= pose.H - 0.5 ? 'page' : 'etiquette'}
+      style={{ width: Math.round(cadre.w * ppt), height: Math.round(cadre.h * ppt) }}>
+      <div className="vrm-apx-decale" style={{ transform: `translate(${-Math.round(cadre.x * ppt)}px, ${-Math.round(cadre.y * ppt)}px)` }}>
+        <SceneTampons octets={res.unitBytes || res.bytes} pose={pose} largeur={largeur} dessiner={dessiner} occupe={occupe}
+          libres={{ n: !!perso.n || (pose.libre && !('n' in perso)), m: !!perso.m }} libelles={{ n: tr('tampons.el.n'), m: tr('tampons.el.m'), mVerrou: tr('tampons.el.mVerrou') }}
+          onDessine={(cv) => onVignette(pg.cle, cv, pose, cadreMontre(pose, 'etiquette'))}
+          onPoser={onPoser} onRefus={onRefus}/>
+      </div>
+    </div>
+  );
+}
+
+export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, entree, dessiner, onPoser, onOrigine, onTous, onImprimer, onFermer, occupe = false, progression = null }) {
   useLangue();
   React.useEffect(() => { if (onMonte) onMonte(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [vu, setVu] = React.useState(null);      // le dernier PDF prêt montré (pas d'éclair pendant qu'on refait)
   React.useEffect(() => { if (entree && entree.etat === 'pret' && entree.res) setVu(entree.res); }, [entree && entree.res, entree && entree.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [refus, setRefus] = React.useState(null);
+  const [vue, setVue] = React.useState('etiquette');
+  const [actif, setActif] = React.useState(0);
+  const [vignettes, setVignettes] = React.useState({});
+  const piste = React.useRef(null);
+  const [largeurPiste, setLargeurPiste] = React.useState(0);
   const res = vu;
   const enCours = !entree || entree.etat === 'encours';
-  const largeur = Math.round(Math.max(200, Math.min(380, (typeof window !== 'undefined' ? window.innerWidth : 420) - 72)));
   const n = (etat.choisies || []).length;
   const pret = !!(entree && entree.etat === 'pret');
   const plages = res ? (res.plages || []) : [];
   const items = res ? (res.items || []) : [];
+  const largeurEcran = typeof window !== 'undefined' ? window.innerWidth : 420;
+  const hauteurEcran = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const mobile = largeurEcran < 640;
+  const largeurDispo = Math.max(200, (largeurPiste || Math.min(680, largeurEcran - 48)) - 16);
+  const hauteurMax = Math.max(260, Math.round(hauteurEcran * (mobile ? 0.5 : 0.56)));
+  // La largeur de la piste, mesurée (la feuille change de taille avec la fenêtre).
+  React.useEffect(() => {
+    const el = piste.current; if (!el) return undefined;
+    const m = () => setLargeurPiste(el.clientWidth || 0); m();
+    let ro = null; try { ro = new ResizeObserver(m); ro.observe(el); } catch (_) { window.addEventListener('resize', m); }
+    return () => { if (ro) ro.disconnect(); else window.removeEventListener('resize', m); };
+  }, [!!res]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const allerA = (i) => {
+    const el = piste.current; if (!el) return;
+    const k = Math.max(0, Math.min(plages.length - 1, i));
+    setActif(k);
+    try { el.scrollTo({ left: k * el.clientWidth, behavior: reduit() ? 'auto' : 'smooth' }); } catch (_) { el.scrollLeft = k * el.clientWidth; }
+  };
+  const surDefile = () => { const el = piste.current; if (!el || !el.clientWidth) return; const k = Math.round(el.scrollLeft / el.clientWidth); if (k !== actif) setActif(k); };
+  // La vignette du ruban : l'étiquette copiée du rendu de la diapositive (aucun second rendu du PDF).
+  const surVignette = (cle, cv, pose, cadre) => {
+    try {
+      const k = cv.width / pose.W, W = 112, H = Math.max(1, Math.round(W * cadre.h / cadre.w));
+      const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(cv, cadre.x * k, cadre.y * k, cadre.w * k, cadre.h * k, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/png');
+      setVignettes((v) => (v[cle] === url ? v : { ...v, [cle]: url }));
+    } catch (_) {}
+  };
+  const lignesAttente = (etat.choisies || []).map((l) => ({ cle: String(l.cle), num: l.num || '', titre: l.titre || '' }));
+  const absents = res && res.lignes ? absentsDuLot(res.lignes, res.reussies || plages.map((p) => p.cle), res.raisons || {}) : [];
+  const nImprime = res ? plages.length : n;
+  const plageCourante = plages[Math.min(actif, Math.max(0, plages.length - 1))] || null;
+  const itCourant = plageCourante ? (items.find((x) => String(x.cle) === String(plageCourante.cle)) || {}) : {};
+  const poseCourante = plageCourante ? ((plageCourante.poses || [])[0] || null) : null;
+  const etatFeuille = pret ? 'pret' : enCours ? 'encours' : (entree && entree.etat) || 'encours';
   return (
-    <Feuille onClose={onFermer} maxWidth={560} z={Z_APERCU_IMPRESSION} titre={tr('tampons.apercu.titre', { n })} data-impr-apercu={pret ? 'pret' : enCours ? 'encours' : (entree && entree.etat) || 'encours'} data-impr-apercu-n={n} data-noswipe="1" className="vrm-impr-feuille vrm-tampons-apercu">
-      <p className="vrm-impr-phrase" style={{ margin: '0 0 8px' }}>{tr('tampons.apercu.phrase')}</p>
-      <label className="vrm-tampon-case">
-        <input type="checkbox" data-impr-apercu-tous={etat.tous ? '1' : '0'} checked={!!etat.tous} onChange={(e) => onTous(e.target.checked)}/>
-        {tr('tampons.apercu.tous')}
-      </label>
-      {refus ? <p role="alert" data-tampons-refus={refus} className="vrm-impr-sous" style={{ color: 'var(--vrm-warn, var(--n-ambre))' }}>{tr(`tampons.refus.${['qr', 'code', 'adresse'].includes(refus) ? refus : 'code'}`)}</p> : null}
-      {entree && entree.etat === 'echec' ? <p role="alert" className="vrm-impr-sous">{tr('tampons.apercu.ko')}</p> : null}
-      {!res && enCours ? <p className="vrm-impr-sous" role="status" data-impr-apercu-prepare="">{tr('impr.enCours', { fait: '…', total: n })}</p> : null}
-      <div className="vrm-tampons-apercu-liste" role="list">
-        {plages.map((pg) => {
-          const it = items.find((x) => String(x.cle) === String(pg.cle)) || {};
-          const pose = (pg.poses || [])[0] || null;
-          const perso = (etat.places || {})[pg.cle] || {};
-          return (
-            <div key={pg.cle} role="listitem" className="vrm-tampons-apercu-item" data-impr-apercu-item={pg.cle} data-cle-forme={pose ? pose.cle : ''}
-              data-n={pose && pose.place ? `${pose.place.x.toFixed(1)},${pose.place.y.toFixed(1)}` : ''} data-m={pose && pose.mentionBoite ? `${pose.mentionBoite.x.toFixed(1)},${pose.mentionBoite.y.toFixed(1)}` : ''}>
-              <div className="vrm-tampons-apercu-tete">
-                {it.numero ? <b>N°{it.numero}</b> : null} <span>{it.title || ''}</span>
-              </div>
-              {pose ? <SceneTampons octets={res.unitBytes || res.bytes} pose={pose} largeur={largeur} dessiner={dessiner} occupe={occupe || enCours}
-                libres={{ n: !!perso.n || (pose.libre && !('n' in perso)), m: !!perso.m }} libelles={{ n: tr('tampons.el.n'), m: tr('tampons.el.m'), mVerrou: tr('tampons.el.mVerrou') }} compact
-                onPoser={(quoi, b, f) => { setRefus(null); onPoser(pg.cle, quoi, b, pose, f); }} onRefus={(q) => setRefus(q)}/>
-                : <p className="vrm-impr-sous">{tr('tampons.apercu.sansPose')}</p>}
-              {pose ? <div className="vrm-tampons-apercu-actions">
-                <Bouton variante="discret" taille="petit" data-impr-apercu-origine={`${pg.cle}:n`} disabled={occupe} onClick={() => onOrigine(pg.cle, 'n', pose)}>{tr('tampons.apercu.origine.n')}</Bouton>
-              </div> : null}
+    <Feuille onClose={onFermer} maxWidth={720} z={Z_APERCU_IMPRESSION} titre={tr('tampons.apercu.titre', { n })} data-impr-apercu={etatFeuille} data-impr-apercu-n={n} data-noswipe="1" className="vrm-impr-feuille vrm-tampons-apercu vrm-apx">
+      {!res ? (
+        entree && entree.etat === 'echec' ? <p role="alert" className="vrm-impr-sous">{tr('tampons.apercu.ko')}</p>
+          : <AttenteBordereaux lignes={lignesAttente} progression={progression} onReessayer={etat.reessayer || null}/>
+      ) : (
+        <div className="vrm-apx-corps" data-impr-apercu-vue={vue} data-impr-apercu-actif={actif}>
+          <div className="vrm-apx-tete">
+            <p className="vrm-apx-phrase">{tr('tampons.apx.phrase')}</p>
+            <div className="vrm-apx-vues" role="group" aria-label={tr('tampons.apx.vueAria')}>
+              {['etiquette', 'page'].map((v) => (
+                <button key={v} type="button" className="sb-touche vrm-apx-vue" aria-pressed={vue === v ? 'true' : 'false'} data-impr-apercu-vue-btn={v} onClick={() => setVue(v)}>{tr(`tampons.apx.${v}`)}</button>
+              ))}
             </div>
-          );
-        })}
-      </div>
-      <div className="vrm-tampons-apercu-pied">
-        <Bouton variante="primaire" plein icone="printer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !res} onClick={onImprimer}>{tr('impr.bouton', { n })}</Bouton>
+          </div>
+          <Pourquoi attrs={{ 'data-impr-apercu-pourquoi': '' }}>{tr('tampons.apx.pourquoi')}</Pourquoi>
+          {refus ? <p role="alert" data-tampons-refus={refus} className="vrm-apx-note">{tr(`tampons.refus.${['qr', 'code', 'adresse'].includes(refus) ? refus : 'code'}`)}</p> : null}
+          {entree && entree.etat === 'echec' ? <p role="alert" className="vrm-apx-note">{tr('tampons.apercu.ko')}</p> : null}
+          <div className="vrm-apx-scene">
+            <div ref={piste} className="vrm-apx-piste vrm-tampons-apercu-liste" role="list" onScroll={surDefile}>
+              {plages.map((pg, i) => {
+                const it = items.find((x) => String(x.cle) === String(pg.cle)) || {};
+                const pose = (pg.poses || [])[0] || null;
+                const perso = (etat.places || {})[pg.cle] || {};
+                return (
+                  <div key={pg.cle} role="listitem" aria-label={`${qui({ num: it.numero })} · ${tr('tampons.apx.position', { i: i + 1, n: plages.length })}`} className="vrm-apx-diapo vrm-tampons-apercu-item" data-impr-apercu-item={pg.cle} data-cle-forme={pose ? pose.cle : ''} data-mode={pose ? pose.mode : ''} data-zone={pose ? pose.zone || '' : ''}
+                    data-n={pose && pose.place ? `${pose.place.x.toFixed(1)},${pose.place.y.toFixed(1)}` : ''} data-m={pose && pose.mentionBoite ? `${pose.mentionBoite.x.toFixed(1)},${pose.mentionBoite.y.toFixed(1)}` : ''}>
+                    {pose ? <Diapo pg={pg} pose={pose} perso={perso} res={res} largeurDispo={largeurDispo} hauteurMax={hauteurMax} vue={vue} dessiner={dessiner} occupe={occupe || enCours}
+                      onVignette={surVignette} onPoser={(quoi, b, f) => { setRefus(null); onPoser(pg.cle, quoi, b, pose, f); }} onRefus={(q) => setRefus(q)}/>
+                      : <p className="vrm-impr-sous">{tr('tampons.apercu.sansPose')}</p>}
+                  </div>
+                );
+              })}
+            </div>
+            {plages.length > 1 && !mobile ? <>
+              <button type="button" className="sb-rond vrm-apx-fleche vrm-apx-fleche-g" aria-label={tr('tampons.apx.precedent')} disabled={actif <= 0} onClick={() => allerA(actif - 1)} data-impr-apercu-precedent=""><span aria-hidden="true">‹</span></button>
+              <button type="button" className="sb-rond vrm-apx-fleche vrm-apx-fleche-d" aria-label={tr('tampons.apx.suivant')} disabled={actif >= plages.length - 1} onClick={() => allerA(actif + 1)} data-impr-apercu-suivant=""><span aria-hidden="true">›</span></button>
+            </> : null}
+          </div>
+          <div className="vrm-apx-legende">
+            <div className="vrm-apx-legende-texte">
+              {itCourant.numero ? <b className="vrm-apx-num">N°{itCourant.numero}</b> : null}
+              <span className="vrm-apx-titre">{itCourant.title || ''}</span>
+            </div>
+            {poseCourante ? <button type="button" className="sb-lien vrm-apx-origine" data-impr-apercu-origine={`${plageCourante.cle}:n`} disabled={occupe} onClick={() => onOrigine(plageCourante.cle, 'n', poseCourante)}>{tr('tampons.apercu.origine.n')}</button> : null}
+          </div>
+          {poseCourante && (poseCourante.mode === 'marge' || poseCourante.mode === 'fiche') ? <p className="vrm-apx-note" data-impr-apercu-signal={poseCourante.mode}>{tr(`tampons.apx.${poseCourante.mode}`)}</p> : null}
+          {plages.length > 1 ? (
+            <div className="vrm-apx-ruban" role="tablist" aria-label={tr('tampons.apx.ruban')}
+              onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); allerA(actif + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); allerA(actif - 1); } }}>
+              {plages.map((pg, i) => {
+                const it = items.find((x) => String(x.cle) === String(pg.cle)) || {};
+                const pose = (pg.poses || [])[0] || null;
+                return (
+                  <button key={pg.cle} type="button" role="tab" aria-selected={i === actif ? 'true' : 'false'} tabIndex={i === actif ? 0 : -1} className="vrm-apx-vignette" data-impr-apercu-vignette={pg.cle} data-signal={pose && (pose.mode === 'marge' || pose.mode === 'fiche') ? pose.mode : undefined}
+                    aria-label={tr('tampons.apx.vignette', { qui: qui({ num: it.numero }) })} onClick={() => allerA(i)}>
+                    <span className="vrm-apx-vignette-img">{vignettes[pg.cle] ? <img src={vignettes[pg.cle]} alt="" decoding="async"/> : <i/>}</span>
+                    <span className="vrm-apx-vignette-num">{it.numero ? `N°${it.numero}` : '—'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          <label className="vrm-tampon-case vrm-apx-tous">
+            <input type="checkbox" data-impr-apercu-tous={etat.tous ? '1' : '0'} checked={!!etat.tous} onChange={(e) => onTous(e.target.checked)}/>
+            {tr('tampons.apercu.tous')}
+          </label>
+          <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
+        </div>
+      )}
+      <div className="vrm-tampons-apercu-pied vrm-apx-pied">
+        <Bouton variante="primaire" plein icone="printer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !res} onClick={onImprimer}>{tr('tampons.apx.imprimer', { n: nImprime })}</Bouton>
       </div>
     </Feuille>
   );

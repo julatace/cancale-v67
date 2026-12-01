@@ -19,7 +19,7 @@ import { aimanter, chevauche } from './tampons.js';
 
 const MMP = 72 / 25.4;
 
-export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, libres = {}, libelles = {}, occupe = false, compact = false }) {
+export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, onDessine = null, libres = {}, libelles = {}, occupe = false, compact = false }) {
   const cv = React.useRef(null), scene = React.useRef(null);
   // `dessins` : combien de fois la page a été dessinée — les tampons restent visibles pendant qu'un geste la refait
   // (pas d'éclair) ; `pret` (data-pret) ne dit « 1 » qu'une fois le dernier dessin fini.
@@ -33,7 +33,7 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
   React.useEffect(() => {
     let vivant = true; setEnCours(true);
     if (!octets || !pose) return undefined;
-    dessiner(cv.current, octets, { page: (page != null ? page : pose.page) + 1, largeur }).then(() => { if (vivant) { setDessins((n) => n + 1); setEnCours(false); } }).catch(() => { if (vivant) setEnCours(false); });
+    dessiner(cv.current, octets, { page: (page != null ? page : pose.page) + 1, largeur }).then(() => { if (vivant) { setDessins((n) => n + 1); setEnCours(false); if (onDessine) { try { onDessine(cv.current); } catch (_) {} } } }).catch(() => { if (vivant) setEnCours(false); });
     return () => { vivant = false; };
   }, [octets, pose, page, largeur]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { setBoites({ n: pose && pose.place ? { ...pose.place } : null, m: pose && pose.mentionBoite ? { ...pose.mentionBoite } : null }); }, [pose]);
