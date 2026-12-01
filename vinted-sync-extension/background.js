@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.470.0';
+const CODE_VERSION = '5.471.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4430,6 +4430,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.from === 'vrm-badge' && msg.action === 'reglagesFavoris') { reglagesFavorisCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'favorisAuto') { favorisAutoCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'agentFavoris') { agentFavorisGeste(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.459.1
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'publierFicheCarte') { publierFicheCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' })); return true; }   // 5.470 `fichevc`
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerVintedCarte') { supprimerVintedCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }   // 5.470 `supprimervinted`
     if (msg && msg.from === 'vrm-badge' && msg.action === 'supprimerLbcCarte') { supprimerLbcCarte(msg, sender).then(sendResponse, () => sendResponse({ accepte: false, code: 'erreur' })); return true; }
     // 5.410.3 (`repubformulaire`) : la méthode de republication, le message « lot » et le délai de l'offre (Paramètres
     // du panneau, SON toucher) ; l'onglet qui travaille (nommé dans le panneau, « Voir l'onglet » l'affiche).
@@ -25980,6 +25982,159 @@ async function publierCarte(msg, sender) {
   if (!env || env.voie !== 'extension') return { ok: false, code: 'pas-pret', raison: 'Fiche incomplète pour ce site : rien n’est parti.' };
   return publierFicheSite(Object.assign({}, env.msg, msg.verifVu === true ? { verifVu: true } : {}));
 }
+// ══════════════════════════════════════════════════════════════════════════════
+// 5.471.0 (30 nov., lot panneau-vc-supprimer) — DEUX GESTES DU PANNEAU, TOUJOURS SUR SON TOUCHER
+// ══════════════════════════════════════════════════════════════════════════════
+// 1) PUBLIER UNE FICHE « EN ATTENTE » SUR VESTIAIRE (capacité `fichevc`). L'app ouvre
+//    `?vrm=panneau&page=publier&action=publier&ids=<N°>` sur vestiairecollective.com ; le panneau montre « Publier le N°… sur
+//    Vestiaire » et, sur SON toucher, appelle `publierFicheCarte` : la fiche `vrm_fiches_neuves` (origine en attente, pas
+//    retirée, UN seul N° — relue, jamais devinée), ses photos (la ligne studio du N° : `studio_photos_{N°}`, lues par le fond
+//    au moment de les attacher, par une adresse interne `vrm-studio:{N°}/{i}` — jamais copiées dans le stockage de
+//    l'extension ; une REPRISE : ses photos d'origine par leurs adresses), puis LE chemin de « Publier sur… » : l'agent de l'app
+//    recopié (`ficheArticle`, `planSite`, `envoiPour`) pose SES questions (catégorie Vestiaire univers / catégorie / sous,
+//    état, marque cherchée dans la liste de Vestiaire), la vérification avant publication (`verifVu`), puis `publierFicheSite`
+//    (un dépôt à la fois, compte unique ouvert, anti-robot, plafond du compte). La référence « VRM-{N°} » part dans la
+//    description (refusée sans elle).
+// 2) SUPPRIMER UNE ANNONCE VINTED (capacité `supprimervinted`) — §3 : JAMAIS automatique, UNE annonce, SON toucher puis
+//    SA confirmation « sans retour » rendue ici (`sansRetour`) ; rien ne part avant. L'annonce relue EN BASE dans le dressing
+//    du compte CONNECTÉ dans l'onglet (en ligne ou masquée — jamais vendue ni fermée, jamais celle d'un autre compte) ; garde
+//    stricte (anti-robot, pause, compte de l'onglet, repos / prudence / plafond de 50 actions, réserve de 5) ; 10 par heure ;
+//    une à la fois ; par la PAGE de l'annonce dans l'onglet de travail (le geste « Supprimer » de Vinted, comme l'étape de la
+//    republication) ; Vinted répond oui ⇒ notée supprimée ; pas de réponse claire ⇒ « peut-être », jamais « fait ».
+const PHOTO_STUDIO_FICHE = /^vrm-studio:([A-Z]{0,3}\d{1,6})\/(\d{1,2})$/;
+async function photosStudioFiche(cle) {
+  let r = null; try { r = await sbGet(`app_data?id=eq.${encodeURIComponent('studio_photos_' + cle)}&select=photos:data->photos`); } catch (_) { r = null; }
+  if (r === null) return null;
+  const l = r[0] && Array.isArray(r[0].photos) ? r[0].photos : [];
+  return l.map((p) => (p && typeof p.img === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(p.img) ? p.img : '')).filter(Boolean);
+}
+// Les octets d'une photo studio (adresse interne) : relus dans la ligne du N° (une lecture par N° et par appel).
+async function octetsPhotoStudio(u, memo) {
+  const m = PHOTO_STUDIO_FICHE.exec(String(u || ''));
+  if (!m) return null;
+  if (!memo.has(m[1])) memo.set(m[1], await photosStudioFiche(m[1]));
+  const l = memo.get(m[1]);
+  if (!l) return { url: u, erreur: 'photos du N° pas lues' };
+  const d = l[Number(m[2])];
+  if (!d) return { url: u, erreur: 'photo absente' };
+  const mm = /^data:(image\/[a-z]+);base64,(.*)$/i.exec(d);
+  const type = mm ? typeImage(mm[1]) : null;
+  if (!type) return { url: u, erreur: 'pas une image' };
+  const taille = Math.floor(mm[2].length * 3 / 4);
+  if (taille > PHOTO_MAX_OCTETS) return { url: u, erreur: 'trop lourde' };
+  return { url: u, b64: mm[2], type, taille };
+}
+async function publierFicheCarte(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vestiaire') return { ok: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vestiairecollective.com.' };
+  const site = 'vestiaire';
+  const cle = cleNum(msg && msg.numero);
+  if (!/^[A-Z]{0,3}\d{1,6}$/.test(cle)) return { ok: false, code: 'numero', raison: 'N° illisible : rien n’est parti.' };
+  let m = null; try { m = await lireMain(['vrm_fiches_neuves', 'vrm_agent_publier', 'vrm_correspondances']); } catch (_) { m = null; }
+  if (!m) return { ok: false, code: 'lecture', raison: 'Lecture impossible : rien n’est parti.' };
+  const fiches = Object.values(m.vrm_fiches_neuves || {}).filter((f) => f && !f.retireeAt && cleNum(f.numero) === cle);
+  if (fiches.length !== 1) return { ok: false, code: fiches.length ? 'deux' : 'inconnue', raison: fiches.length ? `Deux fiches portent le N°${cle} : rien n’est parti.` : `Aucune fiche « En attente » au N°${cle} : rien n’est parti.` };
+  const f = fiches[0];
+  if (f.lienVc && f.lienVc.productId) return { ok: false, code: 'deja', raison: `Le N°${cle} est déjà relié à une annonce Vestiaire : rien n’est parti.` };
+  let urls;
+  if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) urls = f.photosOrigine.filter((u) => HOTES_PHOTOS_FICHE.test(String(u || ''))).slice(0, 10);
+  else {
+    const st = await photosStudioFiche(cle);
+    if (st === null) return { ok: false, code: 'lecture', raison: 'Les photos du N° n’ont pas pu être lues : rien n’est parti.' };
+    urls = st.slice(0, 10).map((_, i) => `vrm-studio:${cle}/${i}`);
+  }
+  if (!urls.length) return { ok: false, code: 'sans-photo', raison: 'Aucune photo dans ce dossier : rien n’est parti.' };
+  const prix = Number(f.prix);
+  const article = { cle: 'fiche:' + cle, numero: cle, prix: Number.isFinite(prix) && prix > 0 ? prix : null, prixMini: null,
+    annonces: [{ site: 'fiche', id: cle, etat: 'a-publier', titre: String(f.titre || ''), photo: '', marque: String(f.marque || ''), taille: String(f.taille || ''), condition: String(f.etat || '') }] };
+  // La fiche de l'agent, complétée de ce que porte la fiche (photos, description) — l'agent ne lit pas un dossier en attente.
+  const completer = (fa) => { fa.champs.photos = { v: urls, de: 'fiche' }; if (String(f.description || '').trim()) fa.champs.description = { v: String(f.description).trim().slice(0, 3800), de: 'fiche' }; fa.vintedId = ''; return fa; };
+  let memoire = m.vrm_agent_publier || null;
+  const repL = msg.reponses && typeof msg.reponses === 'object' && !Array.isArray(msg.reponses) ? Object.entries(msg.reponses).filter(([, v]) => v != null && String(v).trim()).slice(0, 20).map(([k, v]) => { const [a, b] = String(k).split('|'); return b ? { site: a, champ: b, valeur: String(v).slice(0, 200) } : { site: '', champ: a, valeur: String(v).slice(0, 200) }; }) : [];
+  if (repL.length) {
+    memoire = GARDES_APP.retenirReponses(memoire, completer(GARDES_APP.ficheArticle(article, {}, memoire)), repL);
+    // SES réponses RETENUES (jamais `main`) : la ligne `vrm_reglages_auto`, comparer-et-échanger — comme « Publier sur… ».
+    let retenue = null;
+    const r = await modifierLigneCas(REGLAGES_AUTO_ID, async (d) => {
+      let base = null; try { const mm = await sbGet(qMain(['vrm_agent_publier'])); base = mm && mm[0] ? mm[0].vrm_agent_publier || null : null; } catch (_) { base = null; }
+      const actuelle = superposerReglagesAuto({ vrm_agent_publier: base }, d).vrm_agent_publier || null;
+      const nv = GARDES_APP.retenirReponses(actuelle, completer(GARDES_APP.ficheArticle(article, {}, actuelle)), repL);
+      const n = reglageAutoNormalise('vrm_agent_publier', nv, actuelle, true, Date.now());
+      if (!n.ok) return undefined;
+      retenue = n.valeur;
+      return ligneAvecReglage(d, 'vrm_agent_publier', n.valeur, 'extension', Date.now());
+    });
+    if (r === true && retenue) memoire = retenue;
+  }
+  const f2 = completer(GARDES_APP.ficheArticle(article, {}, memoire));
+  const plan = GARDES_APP.planSite(f2, site, memoire, { corr: m.vrm_correspondances || null, ext: { leboncoin: true, vestiaire: true } });
+  if (plan.etat === 'refus') return { ok: false, code: 'refus', refus: plan.refus, raison: 'Pas publiable : ' + (plan.refus && plan.refus.code) };
+  if (plan.etat !== 'pret') return { ok: false, code: 'questions', questions: plan.questions.map((q) => ({ champ: q.champ, site: q.site || '', choix: (q.choix || []).slice(0, 60), saisie: q.saisie || '' })) };
+  const env = GARDES_APP.envoiPour(f2, plan, {});
+  if (!env || env.voie !== 'extension') return { ok: false, code: 'pas-pret', raison: 'Fiche incomplète pour Vestiaire : rien n’est parti.' };
+  noterDiag('fiche_vc_publier');
+  return publierFicheSite(Object.assign({}, env.msg, msg.verifVu === true ? { verifVu: true } : {}));
+}
+
+const VINTED_SUPPRIME_MAX_HEURE = 10;
+let SUPPRIME_VINTED_EN_VOL = false;
+function confirmationSupprimerVinted(r) {
+  const x = r || {};
+  return { titre: `Supprimer ${x.numero ? `le N°${x.numero}` : 'cette annonce'} de Vinted ?`,
+    lignes: [`${x.numero ? `N°${x.numero} · ` : ''}${String(x.titre || '').slice(0, 50)}`.replace(/ · $/, ''), x.compte ? `Compte Vinted : ${x.compte}` : ''].filter(Boolean),
+    reste: 'L’article reste dans ton stock, avec son N°. Tes autres sites ne bougent pas.',
+    sansRetour: 'C’est sans retour : Vinted ne rend pas une annonce supprimée.', ok: 'Oui, supprimer de Vinted', irreversible: true };
+}
+async function supprimerVintedCarte(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vinted') return { accepte: false, code: 'onglet', raison: 'Ouvre le panneau depuis l’onglet vinted.fr.' };
+  const id = String((msg && msg.id) || '');
+  if (!/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce inconnue — rien n’est parti' };
+  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: "la suppression n'a pas été confirmée — rien n'est parti" };
+  let domaine = 'www.vinted.fr'; try { domaine = new URL(o.url).hostname || domaine; } catch (_) {}
+  const uid = await compteConnecte(domaine);
+  if (!uid) return { accepte: false, code: 'vinted-absent', raison: "aucun compte Vinted lisible dans ce Chrome — rien n'est parti" };
+  const acc = (await getStoredAccounts()).find((a) => String(a && a.vinted_user_id) === String(uid));
+  if (!acc) return { accepte: false, code: 'compte', raison: "ce compte Vinted n'est pas relié à VRM — rien n'est parti" };
+  // L'annonce, relue EN BASE dans le dressing du compte de l'onglet (le panneau n'envoie qu'un identifiant).
+  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_listings&select=items:data->payload->items`);
+  if (rows === null) return { accepte: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est parti chez Vinted" };
+  const it = ((rows[0] && Array.isArray(rows[0].items)) ? rows[0].items : []).find((x) => x && String(x.id) === id);
+  if (!it) return { accepte: false, code: 'inconnue', raison: "cette annonce n'est pas dans le dressing lu du compte connecté — rien n'est parti" };
+  if (it.is_closed) return { accepte: false, code: 'fermee', raison: venduePourSonVendeur(it) ? "elle est vendue : Vinted la garde pour la commande — rien n'est parti" : "elle est déjà fermée sur Vinted — rien n'est parti" };
+  if (it.is_draft) return { accepte: false, code: 'brouillon', raison: "c'est un brouillon : supprime-le dans tes brouillons Vinted — rien n'est parti" };
+  const numero = String((msg && msg.numero) || '').slice(0, 12);
+  if (msg.sansRetour !== true) return { accepte: false, code: 'sans-retour', confirmation: confirmationSupprimerVinted({ numero, titre: it.title || msg.titre || '', compte: acc.login || '' }), raison: 'Supprimer de Vinted est sans retour : confirme d’abord — rien n’est parti.' };
+  if (SUPPRIME_VINTED_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une autre suppression Vinted est en cours — une à la fois' };
+  SUPPRIME_VINTED_EN_VOL = true;
+  try {
+    let journal;
+    try { journal = ((await chrome.storage.local.get('vrmVintedSuppressions')).vrmVintedSuppressions || []).filter((t) => Date.now() - Number(t) < 3600e3); } catch (_) { return { accepte: false, code: 'lecture', raison: "le stockage de l'extension n'a pas répondu — rien n'est parti" }; }
+    if (journal.length >= VINTED_SUPPRIME_MAX_HEURE) return { accepte: false, code: 'plafond', raison: `déjà ${VINTED_SUPPRIME_MAX_HEURE} suppressions cette heure-ci — réessaie plus tard` };
+    const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, secu: { sorte: 'autre', mode: 'clic' } });
+    if (stop) return { accepte: false, code: stop.code, raison: `${stop.error} — rien n'est parti` };
+    { const s = await arretFormulaire(uid, acc); if (s) return { accepte: false, code: s.code, raison: `${s.raison} — rien n'est parti` }; }
+    // L'ordre part : il compte dans le plafond, quoi qu'il arrive ensuite.
+    try { await chrome.storage.local.set({ vrmVintedSuppressions: [...journal, Date.now()] }); } catch (_) {}
+    const ot = await ongletTravailVinted(acc, uid, { raison: 'supprimer' });
+    if (ot.refus) return { accepte: false, code: 'onglet-vinted', raison: `${raisonSansPage({ sansPage: ot.refus })} — rien n'est parti` };
+    const dom = acc.domain || 'www.vinted.fr';
+    if (!(await naviguerTravail(ot.tabId, `https://${dom}/items/${id}`, new RegExp(`/items/${id}`)))) return { accepte: false, code: 'onglet-vinted', raison: "l'onglet de Vinted n'a pas ouvert l'annonce — rien n'est parti" };
+    const e = await etapeFormulaire(acc, ot.tabId, 'supprimer', { id, cle: 's' + id });
+    if (!e.ok && e.code === 'captcha' && !e.parti) return { accepte: false, code: 'verification', raison: PHRASE_CAPTCHA };
+    if (!e.ok && e.code === 'selecteur') return { accepte: false, code: 'selecteur', raison: `${PHRASE_SELECTEUR(e.manque)} — l'annonce n'a PAS été supprimée.` };
+    if (!e.ok && (e.code === 'hors-file' || e.file)) return { accepte: false, code: 'file', raison: e.raison || PHRASE_HORS_FILE };
+    const rd = e.rep || null;
+    if (!rd || !rd.status || rd.status >= 500) { noterDiag('supprimer_vinted_incertain'); return { accepte: false, code: 'incertaine', raison: "Vinted n'a pas répondu clairement : l'annonce est PEUT-ÊTRE supprimée. Regarde ton dressing avant de réessayer." }; }
+    if (!rd.ok) return { accepte: false, code: 'refus', raison: `Vinted a refusé (${rd.status}) — l'annonce est toujours en ligne.` };
+    const iso = new Date().toISOString();
+    await preuveModif(id, 'supprimee');
+    try { await noterSuppressionCompte(uid, id, iso); } catch (_) {}
+    try { await noterJournal(uid, 'supprimee', { a: id }); } catch (_) {}
+    noterDiag('supprimer_vinted_ok');
+    return { accepte: true, etape: 'fait', id };
+  } finally { SUPPRIME_VINTED_EN_VOL = false; }
+}
 // ══ 5.424 — « PUBLIER AUSSI SUR… » : UNE ANNONCE VINTED VERS LEBONCOIN ET VESTIAIRE EN UN GESTE ══════════════════
 // Julien (choix n° 45, 21 nov.) : « il faut que ce soit parfait et irréprochable ». Depuis la page d'une de SES
 // annonces sur vinted.fr ou le panneau (Articles, ligne ou sélection) :
@@ -42112,7 +42267,7 @@ function ficheAgentValide(fiche, site, catVc) {
   const prix = Math.round(Number(f.prix) * 100) / 100;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return non('prix', 'prix illisible — rien n’est parti');
   const photos = Array.isArray(f.photos) ? f.photos.filter((u) => typeof u === 'string') : [];
-  if (!photos.length || photos.length > 10 || photos.length !== (f.photos || []).length || !photos.every((u) => HOTES_PHOTOS_FICHE.test(u))) return non('photos', 'photos illisibles (1 à 10 adresses d’un site connu) — rien n’est parti');
+  if (!photos.length || photos.length > 10 || photos.length !== (f.photos || []).length || !photos.every((u) => HOTES_PHOTOS_FICHE.test(u) || PHOTO_STUDIO_FICHE.test(u))) return non('photos', 'photos illisibles (1 à 10 adresses d’un site connu) — rien n’est parti');
   const etat = String(f.etat || '').trim();
   const vintedId = /^\d{1,15}$/.test(String(f.vintedId || '')) ? String(f.vintedId) : '';
   const base = { id: vintedId || ('fiche-' + numero), numero, ref: 'VRM-' + numero, title: titre, description, price: String(prix), photos, etat, viaFiche: true, vintedId };
@@ -47508,7 +47663,9 @@ async function photosEnOctets(urls, max) {
   const out = [];
   const n = Math.max(0, Math.min(PHOTOS_MAX, Math.floor(Number(max)) || 12));
   let total = 0;
+  const studio = new Map();   // 5.470 (`fichevc`) : les photos d'une fiche « En attente », relues dans la ligne studio du N°
   for (const u of (Array.isArray(urls) ? urls : []).slice(0, n)) {
+    if (PHOTO_STUDIO_FICHE.test(String(u || ''))) { const x = await octetsPhotoStudio(u, studio); if (x && x.b64 && total + x.taille > PHOTOS_MAX_OCTETS) out.push({ url: u, erreur: 'trop lourde' }); else { if (x && x.b64) total += x.taille; out.push(x || { url: u, erreur: 'adresse non autorisée' }); } continue; }
     if (!urlPhotoPermise(u)) { out.push({ url: String(u).slice(0, 200), erreur: 'adresse non autorisée' }); continue; }
     try {
       const r = await fetch(String(u), { credentials: 'omit', signal: signalDelai(30000) });

@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
+  { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., lot facture-acheteur-pro-bouton) docs/passation/2026-11-30-facture-acheteur-pro.md : le bouton partout, la preuve par la transaction.
   { id: 'facture-acheteur-pro', date: '2026-11-30', titre: '« Envoyer la facture » sur chaque vente Pro', phrase: 'Aussi dans la fiche de la vente et la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
   // (30 nov., lot ventes-a-imprimer-juste) docs/passation/2026-11-30-ventes-a-imprimer-juste.md : le n° de l'étiquette lu chez le transporteur.

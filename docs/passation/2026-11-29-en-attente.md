@@ -321,3 +321,47 @@ Il autorise la modification de `vinted-sync-extension/` (partie Vinted comprise)
 - **Publier une fiche « En attente » sur Vestiaire depuis le panneau** (point 3 de la PR 2) : PAS fait dans ce lot (lot suivant) ;
   « Supprimer UNE annonce Vinted depuis le panneau » (point 5) non plus.
 - eBay : la marque n'est pas lue (le SKU `VRM-{N°}` est déjà l'identité).
+
+---
+
+## PR 5 (30 nov., lot `panneau-vc-supprimer`, branche `claude/panneau-vc-supprimer`, extension **5.471.0** `fichevc` + `supprimervinted`)
+
+Les deux gestes que l'app ouvrait déjà dans le panneau, mais que le panneau ne savait pas faire (points 3 et 5 plus haut).
+
+### 1. Publier une fiche « En attente » sur Vestiaire (`publierFicheCarte`, capacité `fichevc`)
+- Le lien de l'app (`?vrm=panneau&page=publier&action=publier&ids=<N°>`, « Publier sur Vestiaire avec l'extension ») ouvre, sur
+  vestiairecollective.com, « Publier le N°… sur Vestiaire » (la section « publier » du panneau, Vestiaire seul, sans prix mini) ;
+  rien ne part avant SON toucher.
+- Le fond relit la fiche (`vrm_fiches_neuves` par `lireMain` projeté : en attente, pas retirée, UN seul N° ; déjà reliée à
+  Vestiaire ⇒ refus) et ses photos : la ligne studio du N° (`studio_photos_{N°}`) par des adresses INTERNES
+  `vrm-studio:{N°}/{i}` (les octets relus par le fond au moment d'attacher : `photosEnOctets` ; rien n'est copié dans le stockage
+  de l'extension) ; une reprise : ses photos d'origine (adresses vinted.net). Puis LE chemin de « Publier sur… » : l'agent recopié
+  (`ficheArticle` complété des photos et de la description de la fiche, `planSite`, `envoiPour`) pose SES questions (catégorie
+  Vestiaire, état, pointure, marque — réponses retenues dans `vrm_reglages_auto`), la vérification avant publication (`verifVu`),
+  puis `publierFicheSite` (un dépôt à la fois, compte unique ouvert, anti-robot, plafond, marque dans la liste de Vestiaire,
+  référence `VRM-{N°}` exigée dans la description).
+- Le lien de l'annonce publiée est rangé comme avant (`vcPublie` ⇒ `vc_listings.liens`) ; la marque invisible (5.469.0) la
+  reconnaîtra aussi.
+- Détourage : la règle de Vestiaire ne change pas (les photos du studio ne partent pas chez Photoroom ; « Attacher mes photos sans
+  détourage » reste SON choix dans le dépôt).
+
+### 2. Supprimer UNE annonce Vinted depuis le panneau (`supprimerVintedCarte`, capacité `supprimervinted`) — §3
+- « Supprimer de Vinted » dans « Choisir une action » (UNE annonce cochée) ; le lien de l'app (« Supprimer sur Vinted », son 2ᵉ
+  toucher là-bas) ouvre directement la confirmation de CETTE annonce. JAMAIS automatique, jamais en série.
+- Le fond rend d'abord SA confirmation « sans retour » (N°, titre, compte ; « L'article reste dans ton stock, avec son N° ») ;
+  seul « Oui, supprimer de Vinted » (`sansRetour`) fait partir le geste.
+- Gardes : panneau sur vinted.fr ; annonce relue EN BASE dans le dressing du compte CONNECTÉ dans l'onglet (en ligne ou masquée —
+  vendue, retirée, brouillon, autre compte ⇒ refus) ; garde stricte (anti-robot, pause 403/429, compte de l'onglet, repos /
+  prudence, plafond de 50 actions, réserve de 5) ; arrêt « Tout arrêter » ; 10 suppressions par heure ; une à la fois ; dans la
+  file d'actions (`etapeFormulaire` 'supprimer', la même étape que la republication, par la PAGE de l'annonce dans l'onglet de
+  travail). Réponse oui ⇒ notée supprimée (`noterSuppressionCompte`, journal, preuve) ; pas de réponse claire ⇒ « PEUT-ÊTRE
+  supprimée, regarde ton dressing », jamais « fait » ; refus ⇒ « toujours en ligne ».
+
+### Preuves
+- `node scripts/audit-panneau-fiche-supprimer.cjs` (EXÉCUTE le vrai background.js, base et pages inventées ; les gestes de la page
+  remplacés par des espions) : 19 verts — confirmation rendue sans rien envoyer, refus (vendue, retirée, brouillon, autre compte,
+  pause, plafond, mauvais site), « peut-être » / « toujours en ligne », fiche inconnue / retirée / en double / déjà reliée,
+  questions de l'agent avant tout dépôt, photos internes ⇒ octets de SA ligne studio. `--mutation` (confirmation retirée) ⇒ 5 rouges.
+- `audit-coherence`, `audit-extension-zip`, `audit-actions-gardees`, `audit-marque-lue` verts.
+- Pas joué ici : le vrai bouton « Supprimer » de Vinted (l'étape `supprimer` de la republication, déjà en service) ni le vrai
+  dépôt Vestiaire d'une fiche — à regarder sur son premier essai (panneau : « Publier le N° », puis le dépôt Vestiaire).
