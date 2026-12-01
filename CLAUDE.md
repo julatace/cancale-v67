@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Étagère « À poster » (`claude/etagere-a-poster`)** : dossiers rangés avant publication, étagère en photos ; publié ⇒ « En ligne » seul, même N°, même place. `2026-12-01-etagere-a-poster.md`. Geste : aucun.
+- **1er déc. · Ext. 5.482.0 `marquecle`** : l'extension lit la marque À CLÉ (« k »+id, `<filigrane-cle-regle>`), pages studio. `2026-12-01-marque-cle-extension.md`. Geste : installer 5.482.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
