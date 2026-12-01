@@ -139,6 +139,22 @@ async function juger(nav, mutant = '') {
     await ctx.close();
   }
 }
+// (1er déc., fiabilité — « une annonce Vestiaire sans compte ») S. Le groupe « Sans compte » n'est jamais muet : au téléphone
+// et à l'ordinateur, clair et sombre, son en-tête porte UNE phrase (le pourquoi et le geste), lisible (≥ 4,5:1).
+async function sansCompte(nav) {
+  for (const sombre of [false, true]) for (const [nomV, opts] of [['390', TEL], ['1512', { viewport: { width: 1512, height: 900 } }]]) {
+    const { ctx, pg } = await ouvrir(nav, opts, `?v=sanscompte${sombre ? '&theme=dark' : ''}`);
+    const r = await pg.evaluate(() => { const e = document.querySelector('[data-ad-phrase-sans-compte]'); const b = e ? e.getBoundingClientRect() : null;
+      return { la: !!e, visible: !!(b && b.width > 0 && b.height > 0), texte: e ? e.textContent.trim() : '', groupes: document.querySelectorAll('[data-ad-repli="sans"]').length }; });
+    const m = await pg.evaluate(MESURE);
+    const ou = `sans compte · ${nomV}${sombre ? ' · sombre' : ''}`;
+    if (nomV === '390') dit(r.groupes === 1 && r.la && r.visible && r.texte.length > 10, `S ${ou} : le groupe « Sans compte » dit pourquoi et le geste`, r);
+    else dit(!r.groupes || (r.la && r.visible), `S ${ou} : à l'ordinateur, un groupe « Sans compte » montré porte sa phrase`, r);
+    dit(m.contrastes.length === 0 && m.debord <= 0, `S ${ou} : contrastes ≥ 4,5:1, aucun débordement`, { c: m.contrastes.slice(0, 4), d: m.debord });
+    await pg.screenshot({ path: path.join(SHOTS, `sanscompte-${nomV}${sombre ? '-sombre' : ''}.png`) });
+    await ctx.close();
+  }
+}
 (async () => {
   construire();
   const s = await servir();
@@ -150,7 +166,9 @@ async function juger(nav, mutant = '') {
       console.log(pris === M.length ? `\n✅ ${pris}/${M.length} mutations attrapées` : `\n❌ ${M.length - pris} mutation(s) non vue(s)`);
       process.exitCode = pris === M.length ? 0 : 1;
     } else {
-      await juger(nav);
+      // BANC_SEUL=sanscompte : seulement le contrôle S (une machine chargée).
+      if (process.env.BANC_SEUL !== 'sanscompte') await juger(nav);
+      await sansCompte(nav);
       console.log(rouges ? `\n❌ banc annonces-egalite : ${rouges} rouge(s), ${verts} vert(s) — captures : ${SHOTS}` : `\n✅ banc annonces-egalite : ${verts} verts — captures : ${SHOTS}`);
       process.exitCode = rouges ? 1 : 0;
     }
