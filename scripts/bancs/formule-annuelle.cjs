@@ -184,7 +184,7 @@ const choix = (pg) => pg.evaluate(() => { const c = document.querySelector('[dat
         await attendre(pg, '[data-formule-choix]', 20000);
         await pg.locator('[data-formule-choix]').scrollIntoViewIfNeeded().catch(() => {});
         let c = await choix(pg);
-        dit(c && c.v === 'mensuel' && /Mensuel/.test(c.texte) && /Annuel · 2 mois offerts/.test(c.texte) && c.h >= 44, `${largeur} px : « Mensuel | Annuel · 2 mois offerts », Mensuel choisi, cible ≥ 44 px`, JSON.stringify(c));
+        dit(c && c.v === 'mensuel' && /Mensuel/.test(c.texte) && /Annuel/.test(c.texte) && /169,90 € \/ an, soit 2 mois offerts/.test(c.texte) && c.h >= 44, `${largeur} px : « Mensuel | Annuel » et « À l’année : 169,90 € / an, soit 2 mois offerts », Mensuel choisi, cible ≥ 44 px`, JSON.stringify(c));
         await pg.click('[data-formule="annuel"]'); await pg.waitForTimeout(250);
         c = await choix(pg);
         dit(c && c.v === 'annuel' && /169,90 € \/ an/.test(c.texte), '  Annuel : le prix de l’année lu du serveur (169,90 € / an)', c && c.texte);

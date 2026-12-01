@@ -2,8 +2,8 @@
 export default {
   "formule.libelle": "Formule de paiement",
   "formule.mensuel": "Mensuel",
-  "formule.annuel": "Annuel · {n} mois offerts",
-  "formule.prixAn": "{prix}, soit {n} mois offerts.",
+  "formule.annuel": "Annuel",
+  "formule.prixAn": "À l’année : {prix}, soit {n} mois offerts.",
   "formule.remiseMensuel": "La remise de ton parrain vaut pour le mensuel.",
   "formule.passerAnnuel": "Passer à l’année",
   "formule.passerAnnuelDetail": "{prix} · {n} mois offerts",

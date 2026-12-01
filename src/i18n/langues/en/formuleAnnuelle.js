@@ -2,8 +2,8 @@
 export default {
   "formule.libelle": "Billing",
   "formule.mensuel": "Monthly",
-  "formule.annuel": "Yearly · {n} months free",
-  "formule.prixAn": "{prix}, that's {n} months free.",
+  "formule.annuel": "Yearly",
+  "formule.prixAn": "Yearly: {prix}, that’s {n} months free.",
   "formule.remiseMensuel": "Your referrer's discount applies to monthly.",
   "formule.passerAnnuel": "Switch to yearly",
   "formule.passerAnnuelDetail": "{prix} · {n} months free",

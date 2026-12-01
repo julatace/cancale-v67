@@ -2,8 +2,8 @@
 export default {
   "formule.libelle": "Forma de pago",
   "formule.mensuel": "Mensual",
-  "formule.annuel": "Anual · {n} meses gratis",
-  "formule.prixAn": "{prix}, es decir, {n} meses gratis.",
+  "formule.annuel": "Anual",
+  "formule.prixAn": "Anual: {prix}, es decir, {n} meses gratis.",
   "formule.remiseMensuel": "El descuento de tu padrino vale para el mensual.",
   "formule.passerAnnuel": "Pasar al anual",
   "formule.passerAnnuelDetail": "{prix} · {n} meses gratis",

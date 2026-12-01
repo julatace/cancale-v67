@@ -411,8 +411,8 @@ export function ChoixFormule({ x, plan = 'solo', valeur, onChange, remiseMensuel
   return (
     <div className="vrm-plan-formule" data-formule-choix={valeur}>
       <Segmente libelle={tr('formule.libelle')} valeur={valeur} onChange={onChange}
-        options={[{ cle: 'mensuel', libelle: tr('formule.mensuel'), attrs: { 'data-formule': 'mensuel' } }, { cle: 'annuel', libelle: tr('formule.annuel', { n: a.moisOfferts }), attrs: { 'data-formule': 'annuel' } }]}/>
-      {valeur === 'annuel' ? <div className="vrm-plan-phrase" data-formule-prix="">{tr('formule.prixAn', { prix: a.texte, n: a.moisOfferts })}</div> : null}
+        options={[{ cle: 'mensuel', libelle: tr('formule.mensuel'), attrs: { 'data-formule': 'mensuel' } }, { cle: 'annuel', libelle: tr('formule.annuel'), attrs: { 'data-formule': 'annuel' } }]}/>
+      <div className="vrm-plan-phrase" data-formule-prix="">{tr('formule.prixAn', { prix: a.texte, n: a.moisOfferts })}</div>
       {valeur === 'annuel' && remiseMensuel ? <div className="vrm-plan-phrase" data-formule-remise="">{tr('formule.remiseMensuel')}</div> : null}
     </div>
   );
