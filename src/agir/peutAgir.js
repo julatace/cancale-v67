@@ -50,6 +50,9 @@ export const GESTES_AGIR = Object.freeze({
     // 5.463 (`accepteroffre`, 29 nov.) : ACCEPTER depuis les messages — l'extension ouvre la conversation, touche « Accepter » de
     //    Vinted, le VOIT accepté, et passe la garde du prix à la main ; une extension plus ancienne ne le promet pas.
     accepter: { cap: 'accepteroffre', dist: 'accepter', distCap: 'accepteroffre' },
+    // 5.472 (`contreoffrepage`, 30 nov.) : la CONTRE-OFFRE au niveau d'« Accepter » (CETTE offre relue, offre changée, vendue
+    //    ailleurs, garde du prix, une tentative, « fait » sur preuve) ; une extension plus ancienne ne le promet pas.
+    contre: { cap: 'contreoffrepage', dist: 'contreOffre', distCap: 'contreoffrepage' },
     favoris: { cap: 'favoris', dist: 'favoris', distCap: 'favorisdistance' },   // 5.453.1 : avant, la commande « favoris » ne choisissait jamais rien (distFavoris)
     republier: { cap: 'republierpage', dist: 'republier' },
     baisser: { cap: 'baisseprix', dist: 'prix' },
@@ -67,6 +70,7 @@ export const GESTES_AGIR = Object.freeze({
     //    messages — l'extension ouvre la conversation, touche le vrai bouton de Leboncoin (appris de SON geste) et le VOIT fait.
     accepter: { cap: 'lbcaccepteroffre', dist: 'accepter', distCap: 'lbcaccepteroffre' },
     offre: { cap: 'lbcaccepteroffre', dist: 'refuser', distCap: 'lbcaccepteroffre' },   // refuser (même capacité, même voie)
+    contre: { cap: 'lbccontreoffre', dist: 'contreOffre', distCap: 'lbccontreoffre' },   // 5.472 : la contre-offre, apprise de SON geste
     baisser: { cap: 'lbcprix', dist: 'prix' },
     prix: { cap: 'lbcprix', dist: null },
     pause: { cap: 'lbcinterface', dist: 'pause', distCap: 'agirtout' },
@@ -81,6 +85,7 @@ export const GESTES_AGIR = Object.freeze({
     // 5.467 (`vcaccepteroffre`, 30 nov.) : ACCEPTER / REFUSER par la page de Vestiaire — l'extension ouvre l'offre dans son onglet
     //    de travail, touche le vrai bouton, le VOIT fait ; une extension plus ancienne ne le promet pas (bouton éteint, dit).
     accepter: { cap: 'vcaccepteroffre', dist: 'offre', distCap: 'vcaccepteroffre' },
+    contre: { cap: 'vccontreoffre', dist: 'offre', distCap: 'vccontreoffre' },   // 5.472 : la contre-offre par la PAGE (plus de requête rejouée)
     baisser: { cap: 'vcprix', dist: 'prix' },
     prix: { cap: 'vcprix', dist: null },
     publier: { cap: 'vcpublier', dist: null },

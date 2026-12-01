@@ -631,6 +631,12 @@ const RelancesVentes = aLaDemandeDiscret(() => import('../natif/ecrans/RelancesV
 if (typeof window !== 'undefined') { try { setTimeout(() => RelancesVentes.precharger(), 0); } catch (_) {} }   // (21 nov., ext. 5.425) « À relancer », lu dans les lignes de l'extension
 const BoostAnnonce = aLaDemande(() => import('../BoostVerdict.jsx').then((m) => ({ default: m.BoostAnnonce })));   // (21 nov., ext. 5.429) « boost rentable ou pas »
 const PreparerFiche = aLaDemande(() => import('../depot/PreparerFiche.jsx'));   // (21 nov., ext. 5.429) une fiche préparée à l'avance
+// (28 nov., publier-achat-prixmini) « Relier à un achat » / « Prix minimum accepté » avant chaque publication (src/publier/) :
+// l'écran publie SES outils d'achat (une règle, un propriétaire) ; l'héritage d'un article « En attente » par son annonce.
+import { poserOutilsAchat } from '../publier/outilsAchat.js';
+import { heritageAvant, liensAvecFiches } from '../publier/avantPublier.js';
+import { poserPrixMiniLigne } from '../App.jsx';
+import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 // ⟦← App.jsx #39⟧
 // (11 nov., lot DJ8) Messages → Favoris & offres → « Offres auto » (src/OffresAuto.jsx).
 const OffresAuto = aLaDemande(() => import('../OffresAuto.jsx'));
@@ -880,6 +886,17 @@ function FichesNeuves({ annonces = null }) {
     emettreClesRelues(['vrm_fiches_neuves']); maj(); toast(tr('depot.enregistre'));
     return true;
   };
+  // (28 nov.) « Relier à un achat » / « Prix minimum accepté » dans « Préparer » : la fiche « À publier » (rangée tout de suite)
+  // et, pour le prix mini, la clé par N° de la ligne des réglages (lue par l'extension dès que l'annonce porte ce N°).
+  const avantPrep = (f, patch) => {
+    const t = load('vrm_fiches_neuves', {}) || {};
+    if (!f || !t[f.id] || !patch) return false;
+    save('vrm_fiches_neuves', { ...t, [f.id]: { ...t[f.id], ...patch } });
+    emettreClesRelues(['vrm_fiches_neuves']); maj();
+    if (Object.prototype.hasOwnProperty.call(patch, 'min') && String(f.numero || '').trim()) poserPrixMiniLigne({ num: String(f.numero), min: String(patch.min || '').trim() ? String(patch.min) : null });
+    toast(Object.prototype.hasOwnProperty.call(patch, 'min') ? tr('ap.mini.range') : tr('ap.achat.relie'));
+    return true;
+  };
   const basculer = (id) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   // (20 nov., décision de Julien) « Créer sur Vinted » et « Publier » se font dans l'extension : le panneau s'ouvre
   // sur la fiche (son N°) ou sur le brouillon (son identifiant Vinted). L'app ne les envoie plus.
@@ -908,6 +925,7 @@ function FichesNeuves({ annonces = null }) {
       {/* 5.429 : « Déposer N sur Vinted » — les fiches préparées, cochées dans le panneau de l'extension (rien ne part d'ici). */}
       {aDeposer.length ? <div className="vrm-ao-neuve-serie" data-fiches-a-deposer={aDeposer.length}><BoutonExtension className="vrm-ao-second" action="deposer" ids={aDeposer.map((f) => String(f.id))} libelle={tr('depot.liste.deposerN', { n: aDeposer.length })} attrs={{ 'data-fiche-deposer': aDeposer.length }}/></div> : null}
       {prep && <PreparerFiche fiche={prep} modeles={lireModelesRanges()} onEnregistrer={enregistrerPrep} onFermer={() => setPrep(null)}
+        onAvant={(patch) => avantPrep(prep, patch)} lireReglage={load} bleamDe={bleamDeAuto} confirmer={({ titre, desc, ok }) => askConfirm({ title: titre, desc, ok })}
         lireStudio={() => import('../studioPhoto.js').then((m) => m.lireStudio(STUDIO_BASE, cleNum(prep.numero)))}/>}
       {mainF && <PublierALaMain fiche={mainF} vue={vueMain} onClose={() => setMainF(null)}
         onFini={(w) => noterGesteFait({ sorte: w.sorte, titre: tr(w.cle, { num: w.article.num || '' }), article: w.article, texte: '' })}/>}
@@ -15562,6 +15580,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     }
     // </numerotation-passage>
     poserAConfirmerEA('annonces', eaAttente); poserReconnuesEA(eaReconnues);
+    // (30 nov., publier-achat-prixmini) L'HÉRITAGE : l'annonce reconnue PAR IDENTITÉ comme un article « En attente »
+    // (`enAttente.fiche`, posé ci-dessus) prend SON achat relié et SON prix mini (src/publier/avantPublier.js `heritageAvant` :
+    // rien d'écrasé ; le prix mini le plus récent gagne). Jamais par ressemblance : sans `enAttente.fiche`, rien.
+    {
+      const fichesEA = load(CLE_FICHES_EA, {}) || {};
+      for (const it of items) {
+        const e = nextNum[it.id]; const fid = e && e.enAttente && e.enAttente.fiche;
+        if (!fid || !fichesEA[fid] || cleNum(fichesEA[fid].numero) !== cleNum(e.numero)) continue;
+        const h = heritageAvant(fichesEA[fid], e);
+        if (Object.keys(h).length) { nextNum[it.id] = { ...e, ...h }; changed = true; }
+      }
+    }
     // (15 nov.) L'attente « republiée ? » (la première fois vue sans N°, synchronisée : la borne de 24 h vaut
     // pour tous ses appareils) et les propositions de Ma journée.
     { const att = majAttenteRepub(attenteRep, { attendent: republieAttente, numerotees: items.filter((x) => String((nextNum[x.id] || {}).numero || '').trim()).map((x) => String(x.id)) });
@@ -17527,7 +17557,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       key: pickerFor._saleTx ? cleArticleVente(pickerFor._saleTx) : (pickerFor.id != null && !String(pickerFor.id).startsWith('_') ? cleArticleAnnonce(pickerFor.id) : '_'),
       photo: (typeof pickerFor.photo === 'string' ? pickerFor.photo : '') || '' };
   }, [pickerFor, sales.items, numeros]);
-  const liensAchats = useMemo(() => liensAvecDivisions(liensParAchat(numeros, saleOv), divisionsAchats), [numeros, saleOv, divisionsAchats]);   // (22 nov., achats-lot) un achat divisé est complet
+  const liensAchats = useMemo(() => liensAvecDivisions(liensParAchat(numeros, saleOv), divisionsAchats), [numeros, saleOv, divisionsAchats]);
+  // (28 nov.) LES OUTILS D'ACHAT PARTAGÉS (src/publier/outilsAchat.js) : la feuille « Relier à un achat » d'avant la publication
+  // (« En attente », Préparer, « Publier aussi sur… ») charge la MÊME liste (`chargerAchats`, une fois), voit les MÊMES liens —
+  // et ceux des articles en attente (30 nov., `liensAvecFiches`) — et propose le prix du REÇU par la MÊME règle
+  // (`propositionPrixAchat`) ; un lot n'est jamais divisé.
+  const outilsAchatAvant = useMemo(() => ({ charger: chargerAchats,
+    get liens() { return liensAvecFiches(liensAchats, load('vrm_fiches_neuves', {}) || {}, numeros); },
+    marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel,
+    proposition: (a) => propositionPrixAchat({ identite: { achat: a, par: 'choix' }, ventilationDe: ventilationDeTx, estLot: (x) => lotDe(x).lot || estLotApp(x) }),
+    accNom: (a) => (a && a._acc ? accNameOf(a._acc) || '' : ''), photoDe: orderPhoto, estLot: (a) => lotDe(a).lot || estLotApp(a) }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [chargerAchats, liensAchats, indexRecusAchat, numeros]);
+  useEffect(() => { poserOutilsAchat(outilsAchatAvant); return () => poserOutilsAchat(null); }, [outilsAchatAvant]);   // (22 nov., achats-lot) un achat divisé est complet
   const prixPayeAchat = (a) => {
     if (lotDe(a).lot) { const v = Number(a && a.price && a.price.amount); return Number.isFinite(v) && v > 0 ? v : null; }
     const p = propositionPrixAchat({ identite: { achat: a, par: 'choix' }, ventilationDe: ventilationDeTx });
