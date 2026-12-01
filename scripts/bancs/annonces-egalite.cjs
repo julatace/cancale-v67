@@ -166,7 +166,8 @@ async function sansCompte(nav) {
       console.log(pris === M.length ? `\n✅ ${pris}/${M.length} mutations attrapées` : `\n❌ ${M.length - pris} mutation(s) non vue(s)`);
       process.exitCode = pris === M.length ? 0 : 1;
     } else {
-      await juger(nav);
+      // BANC_SEUL=sanscompte : seulement le contrôle S (une machine chargée).
+      if (process.env.BANC_SEUL !== 'sanscompte') await juger(nav);
       await sansCompte(nav);
       console.log(rouges ? `\n❌ banc annonces-egalite : ${rouges} rouge(s), ${verts} vert(s) — captures : ${SHOTS}` : `\n✅ banc annonces-egalite : ${verts} verts — captures : ${SHOTS}`);
       process.exitCode = rouges ? 1 : 0;
