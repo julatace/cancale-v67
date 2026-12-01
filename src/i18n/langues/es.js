@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_import_autre_outil from './es/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './es/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './es/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './es/rangement.js';
@@ -2548,5 +2549,6 @@ export default {
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
   ...ecran_avis_recus,
+  ...ecran_import_autre_outil,
   ...ecran_installer,
 };
