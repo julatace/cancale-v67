@@ -38,10 +38,10 @@ function fauxMonde({ moi = PROPRIO, stripe = null, pannes = {}, histo = null } =
     vu: [{ owner: A, jour: '2026-11-07' }, { owner: PROPRIO, jour: '2026-11-09' }],
     appareils: [{ owner: C, at: jour(15) }],
     abonnements: [
-      { owner: A, statut: 'active', annule_fin_periode: true, client_stripe: 'cus_A', maj: jour(30) },
+      { owner: A, statut: 'active', annule_fin_periode: true, client_stripe: 'cus_A', maj: jour(30), plan: 'solo', mode_test: false },
       { owner: B, statut: 'trialing', annule_fin_periode: false, client_stripe: 'cus_B', maj: jour(2) },
       { owner: C, statut: 'canceled', annule_fin_periode: false, client_stripe: 'cus_C', maj: jour(3) },
-      { owner: PROPRIO, statut: 'active', annule_fin_periode: false, client_stripe: 'cus_P', maj: jour(3) },
+      { owner: PROPRIO, statut: 'active', annule_fin_periode: false, client_stripe: 'cus_P', maj: jour(3), plan: 'pro', mode_test: false },
     ],
     essais: [{ owner: A, cree: jour(39) }, { owner: B, cree: jour(2) }, { owner: C, cree: jour(90) }, { owner: PROPRIO, cree: jour(5) }],
     notes: [
@@ -126,10 +126,19 @@ test('propriétaire sans Stripe : totaux justes, « — Stripe pas branché », 
   assert.equal(b.inscrits.courbe.at(-1).n, 3);
   // A : vu le 7 nov. (app) ⇒ actif 7 j ; C : extension il y a 15 j ⇒ actif 30 j ; B : connecté il y a 9 j ⇒ 30 j.
   assert.deepEqual(b.actifs, { j7: 1, j30: 3 });
-  assert.equal(b.revenus.etat, 'stripe-absent');
-  assert.equal(b.revenus.mensuelCentimes, undefined, 'aucun montant inventé sans Stripe');
+  // (1er déc.) Sans Stripe : le revenu sur les abonnements PAYÉS de la base × le prix RÉEL du plan
+  // (api/compte.js PRIX_CGV) ; le propriétaire écarté ; « au moins » ; aucun passage daté inventé.
+  assert.equal(b.revenus.etat, 'base');
+  assert.equal(b.revenus.pourquoi, 'stripe-absent');
+  assert.equal(b.revenus.mensuelCentimes, 1699, 'A (Solo, payé) au prix réel ; B en essai, C parti, le propriétaire : rien');
+  assert.equal(b.revenus.abonnements, 1);
+  assert.equal(b.revenus.auMoins, true);
+  assert.equal(b.mouvements, null);
+  assert.equal(b.raisons.mouvements, 'stripe-absent');
+  assert.equal(b.inscrits.aujourdhui, 0);
+  assert.equal(b.inscrits.j7, 0);
   assert.deepEqual({ ...b.abonnes, parPlan: undefined }, { total: 1, impayes: 0, resiliationsProgrammees: 1, parPlan: undefined });
-  assert.deepEqual(b.essais, { enCours: 1, finis: 2, convertis: 1 });
+  assert.deepEqual(b.essais, { enCours: 1, finis: 2, convertis: 1, taux: 50 });
   assert.deepEqual(b.desabonnements, { n: 1, source: 'base' });
   assert.equal(b.incidents.ouverts.length, 1);
   assert.equal(b.incidents.fermes30, 1);
@@ -172,10 +181,46 @@ test('propriétaire avec Stripe : revenus mensuels, plans, autre devise écarté
   assert.deepEqual(r.body.desabonnements, { n: 1, source: 'stripe' });
 });
 
-test('Stripe branché mais muet : revenus « pas su », jamais 0', async () => {
+test('Stripe branché mais muet : revenus de la base (« au moins »), passages « pas su », jamais 0', async () => {
   const r = await appeler(fauxMonde({ stripe: [], pannes: { stripe: true } }), { STRIPE_SECRET_KEY: 'sk_test_banc' });
+  assert.equal(r.body.revenus.etat, 'base');
+  assert.equal(r.body.revenus.pourquoi, 'stripe-muet');
+  assert.equal(r.body.revenus.mensuelCentimes, 1699);
+  assert.equal(r.body.mouvements, null);
+  assert.equal(r.body.raisons.mouvements, 'stripe-muet');
+});
+
+test('Stripe muet ET plan illisible (028 absente) : revenus « pas su », jamais 0', async () => {
+  const m = fauxMonde({ stripe: [], pannes: { stripe: true } });
+  const f = m.fetcher;
+  m.fetcher = async (url, init) => (/abonnements\?select=owner,statut,plan/.test(url) ? new Response('{"code":"42703"}', { status: 400 }) : f(url, init));
+  const r = await appeler(m, { STRIPE_SECRET_KEY: 'sk_test_banc' });
   assert.equal(r.body.revenus.etat, 'pas-su');
   assert.equal(r.body.revenus.mensuelCentimes, undefined);
+  assert.equal(r.body.abonnes.total, 1, 'les abonnés restent lus');
+});
+
+test('(1er déc.) passages en payant et départs, refaits depuis Stripe ; inscrits du jour et de la semaine', async () => {
+  const s = (j) => Math.floor((MAINTENANT - j * 864e5) / 1000);
+  const art = { items: { data: [{ quantity: 1, price: { unit_amount: 1699, currency: 'eur', lookup_key: 'vrm_mensuel', recurring: { interval: 'month', interval_count: 1 } } }] } };
+  const stripe = [
+    { id: 'p1', customer: 'cus_1', status: 'active', start_date: s(12), trial_end: s(5), ...art },        // essai fini il y a 5 j ⇒ passage
+    { id: 'p2', customer: 'cus_2', status: 'active', start_date: s(40), ...art },                         // sans essai, il y a 40 j ⇒ passage hors 30 j
+    { id: 'p3', customer: 'cus_3', status: 'canceled', start_date: s(20), trial_end: s(13), ended_at: s(2), canceled_at: s(3), ...art },   // payé puis parti ⇒ passage + départ
+    { id: 'p4', customer: 'cus_4', status: 'canceled', start_date: s(9), trial_end: s(2), ended_at: s(4), canceled_at: s(4), ...art },     // résilié PENDANT l'essai ⇒ ni passage ni départ
+    { id: 'p5', customer: 'cus_5', status: 'trialing', start_date: s(3), trial_end: s(-4), ...art },     // essai en cours ⇒ rien
+    { id: 'p6', customer: 'cus_P', status: 'active', start_date: s(6), ...art },                         // le propriétaire ⇒ rien
+    { id: 'p7', customer: 'cus_7', status: 'past_due', start_date: s(1), trial_end: s(-3), ...art },     // fin d'essai À VENIR ⇒ pas encore un passage
+  ];
+  const r = await appeler(fauxMonde({ stripe }), { STRIPE_SECRET_KEY: 'sk_test_banc' });
+  assert.equal(r.status, 200);
+  sansIdentite(r.body);
+  const mv = r.body.mouvements;
+  assert.deepEqual({ j7: mv.passages.j7, j30: mv.passages.j30, total: mv.passages.total }, { j7: 1, j30: 2, total: 3 });
+  assert.deepEqual({ j7: mv.departs.j7, j30: mv.departs.j30, total: mv.departs.total }, { j7: 1, j30: 1, total: 1 });
+  assert.equal(mv.passages.courbe.length, 90);
+  assert.equal(mv.passages.courbe.reduce((a, p) => a + p.n, 0), 3, '90 jours : les trois passages (5, 13 et 40 jours), rien d’autre');
+  assert.equal(mv.departs.courbe.find((p) => p.jour === '2026-11-07').n, 1);
 });
 
 test('lectures ratées : le bloc est null avec sa raison (jamais 0), et l’historique pas lu n’écrit rien', async () => {
@@ -201,4 +246,28 @@ test('l’historique garde une valeur lue plus tôt quand elle n’est plus sue'
   assert.deepEqual(m.ecrits[0].corps.data.jours['2026-11-09'], { inscrits: 3, actifs7: 2, actifs30: 3, abonnes: 1, mensuelCentimes: 1699 });
   assert.equal(r.body.historique.depuis, '2026-11-01');
   assert.equal(r.body.historique.actifs7.length, 2);
+});
+
+test('(1er déc.) revenu sans Stripe : prix RÉEL de chaque plan, plan pas su compté à part, abonnement de test écarté', async () => {
+  const m = fauxMonde();
+  const f = m.fetcher;
+  const D = '55555555-5555-4555-8555-555555555555', E = '66666666-6666-4666-8666-666666666666', F = '77777777-7777-4777-8777-777777777777', G = '88888888-8888-4888-8888-888888888888';
+  m.fetcher = async (url, init) => {
+    if (/abonnements\?select=owner,statut,plan/.test(url)) return Response.json([
+      { owner: D, statut: 'active', plan: 'pro', mode_test: false },
+      { owner: E, statut: 'past_due', plan: 'solo', mode_test: false },
+      { owner: F, statut: 'active', plan: null, mode_test: false },
+      { owner: G, statut: 'active', plan: 'pro', mode_test: true },
+      { owner: PROPRIO, statut: 'active', plan: 'pro', mode_test: false },
+    ]);
+    if (new URL(url).pathname === '/auth/v1/admin/users') return Response.json({ users: [...COMPTES, { id: D, email: 'd@x.fr', created_at: new Date(MAINTENANT - 3600e3).toISOString() }, { id: E, email: 'e@x.fr', created_at: jour(3) }] });
+    return f(url, init);
+  };
+  const r = await appeler(m);
+  sansIdentite(r.body);
+  const v = r.body.revenus;
+  assert.equal(v.mensuelCentimes, 1999 + 1699, 'Pro au prix Pro, Solo au prix Solo ; ni le plan pas su, ni le test, ni le propriétaire');
+  assert.deepEqual({ ab: v.abonnements, sansPlan: v.sansPlan, test: v.modeTest }, { ab: 2, sansPlan: 1, test: 1 });
+  assert.equal(r.body.inscrits.aujourdhui, 1, 'inscrit il y a une heure ⇒ aujourd’hui');
+  assert.equal(r.body.inscrits.j7, 2);
 });

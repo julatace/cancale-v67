@@ -2548,7 +2548,7 @@ export default async function handler(req, res) {
     if (!utilisateur) return;
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
-    const r = req.query && req.query.quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : await routePilotage({ utilisateur });
+    const r = req.query && req.query.quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
