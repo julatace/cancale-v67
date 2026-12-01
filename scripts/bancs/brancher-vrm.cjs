@@ -79,7 +79,7 @@ const lireEcran = (pg, sel) => pg.evaluate((sel) => {
   const vis = (x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
   const cibles = [...r.querySelectorAll('button, a[href], summary, [role="button"]')].filter(vis).map((x) => { const b = x.getBoundingClientRect(); return { h: Math.round(b.height), t: (x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 30) }; });
   const tete = r.querySelector('[data-br-global]:not([data-ecran-extension])') || r.querySelector('.n-br-tete');
-  return { global: tete ? tete.getAttribute('data-br-global') : (r.getAttribute('data-br-global') || ''), etape: tete ? tete.getAttribute('data-br-etape') : '',
+  return { global: tete ? tete.getAttribute('data-br-global') : (r.getAttribute('data-br-global') || ''), etape: tete ? tete.getAttribute('data-br-verdict-etape') : '',
     titre: tete ? (tete.innerText || '').replace(/\s+/g, ' ').trim() : '',
     etapes: [...r.querySelectorAll('[data-br-etape]')].map((x) => [x.getAttribute('data-br-etape'), x.getAttribute('data-br-etat')]),
     pleins: r.querySelectorAll('.n-bouton[data-n-variante="plein"], [data-n-plein] .n-bouton').length,

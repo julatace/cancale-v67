@@ -57,7 +57,7 @@ export function TeteBrancher({ etat, onGeste, Icon, attrsBouton = null }) {
   const titre = tr(t.titre, vars);
   const bouton = t.bouton && g.geste !== 'extensions' ? t.bouton : null;
   return (
-    <div className="n-br-tete" data-br-global={g.code} data-br-etape={g.etape || ''} data-br-geste={g.geste || ''} role="status" aria-live="polite">
+    <div className="n-br-tete" data-br-global={g.code} data-br-verdict-etape={g.etape || ''} data-br-geste={g.geste || ''} role="status" aria-live="polite">
       <span className="n-br-tete-icone" data-br-ton={g.code} aria-hidden="true">{Icon ? <Icon name={ICONE[g.code] || 'help'} size={22}/> : null}</span>
       <p className="n-br-tete-titre">{titre}</p>
       {bouton ? <Bouton variante="plein" onClick={() => onGeste && onGeste(g.geste, g)} attrs={{ 'data-br-bouton': g.geste || '', ...(attrsBouton || {}) }}>{tr(bouton)}</Bouton> : null}
