@@ -28623,6 +28623,7 @@ const lireColisAPoster = lirePub('vrm_colis_aposter'), lireColisARetirer = lireP
 const DEMANDE_RETIRER = { at: 0 };
 const demanderRetirer = () => { DEMANDE_RETIRER.at = Date.now(); try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} };
 const CLE_RETIRER_OUVERT = 'vrm_achats_retirer_ouvert';
+const RESERVE_RETIRER_MS = 15000;
 // `sansLigne` (Achats · Vinted) : la bande de chiffres porte déjà « À retirer · N » (sa case mène ici : `retraits`) ;
 // la ligne ne se montre alors qu'OUVERTE, pour refermer — jamais le même nombre deux fois à l'écran (§7).
 // ⚠️ (14 nov., soir — Julien : « je n'ai plus les retraits d'achat, je ne comprends pas ») UN COLIS À RETIRER
@@ -28659,7 +28660,27 @@ function RepliRetirerAchatsTous({ children, sansLigne = false }) {
     try { localStorage.setItem(CLE_RETIRER_OUVERT, v); } catch (_) {}
     setDemande(false); setChoix(v);
   };
-  const { n, presse, nVerif } = e; const ouvert = designV2 ? true : e.ouvert;
+  // (1er déc., chargement sans écran vide — banc chargement-sans-vide : Achats, CLS 0,68 à 1512 et 0,89 à 390) Le corps « À retirer »
+  // arrivait APRÈS l'écran (publication et colis lus en dernier) et poussait toute la liste des achats vers le bas d'un bloc. Sa
+  // HAUTEUR rendue la dernière fois sur cet appareil (par largeur, comme `placeAlertesHaut` de Ma journée) tient sa place tant
+  // que ses données arrivent — au plus `RESERVE_RETIRER_MS` ; rien n'est affiché dedans (aucun chiffre, aucun colis inventé).
+  const corpsRef = React.useRef(null);
+  const cleHaut = 'vrm_haut_retirer:' + (() => { try { return Math.round((window.innerWidth || 0) / 10) * 10; } catch (_) { return 0; } })();
+  const [reserve] = React.useState(() => { try { return Math.max(0, Math.min(4000, Number(localStorage.getItem(cleHaut)) || 0)); } catch (_) { return 0; } });
+  const [reserveFinie, setReserveFinie] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setReserveFinie(true), RESERVE_RETIRER_MS); return () => clearTimeout(t); }, []);
+  React.useEffect(() => {
+    const el = corpsRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    let t = 0;
+    const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => {
+      try { const h = Math.round([...el.children].reduce((x, c) => x + c.getBoundingClientRect().height, 0));   // le CONTENU (sans la place tenue) if (pub !== undefined && h > 0 && !el.querySelector('[aria-busy="true"]')) { localStorage.setItem(cleHaut, String(h)); setReserveFinie(true); } } catch (_) {}
+    }, 1500); });
+    ro.observe(el);
+    return () => { clearTimeout(t); ro.disconnect(); };
+  }, [pub, cleHaut]);
+  const { n, presse, nVerif } = e;
+  const tenir = !reserveFinie && reserve > 0 && pub === undefined;   // la place de la dernière fois, tant que rien n'est lu
+  const ouvert = designV2 ? true : (e.ouvert || tenir);
   // Fermée sur Achats · Vinted, la ligne ne se montre que pour des colis « à vérifier » (la bande ne les dit pas).
   const ligneVisible = !sansLigne || ouvert || (!(n > 0) && nVerif > 0);
   const nombreLigne = sansLigne && !ouvert ? null : (n == null ? '—' : n);
@@ -28672,7 +28693,7 @@ function RepliRetirerAchatsTous({ children, sansLigne = false }) {
         {!ouvert && nVerif > 0 ? <span className="vrm-achats-retirer-verif" data-retirer-verif-n={String(nVerif)}>{tr('journee.verifier2', { aVerifier: String(nVerif) })}</span> : null}
         <span className="vrm-achats-retirer-chevron" aria-hidden="true">›</span>
       </button>
-      <div id="vrm-achats-retirer-corps" hidden={!ouvert}>{children}</div>
+      <div id="vrm-achats-retirer-corps" ref={corpsRef} hidden={!ouvert} data-retirer-reserve={!reserveFinie && reserve > 0 ? String(reserve) : undefined} style={!reserveFinie && reserve > 0 ? { minHeight: reserve } : undefined}>{children}</div>
     </div>
   );
 }

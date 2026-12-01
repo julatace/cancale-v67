@@ -5,7 +5,7 @@
 //
 //    node scripts/bancs/chargement-sans-vide.cjs <dist> [port]
 //    LARGEURS=390,1512 · SCENARIOS=froid,jour,chaud,feuille · ECRANS=journee,annonces,… · DUREE=9000 · FILM=<dossier>
-//    (planches : une image toutes les 100 ms, de 0 à FIN_FILM ms) · JSON=<fichier>
+//    (planches : une image toutes les 100 ms — PAS_FILM —, de DEBUT_FILM à FIN_FILM ms) · JSON=<fichier>
 //
 //  Base INVENTÉE au volume de Julien (`_base-volume`), jamais une ligne réelle. 390 × 844 @3 tactile, processeur ×4 ;
 //  1512 × 900, processeur ×2. Réseau lent (150 ms + débit 9 Mb/s par lecture).
@@ -131,7 +131,8 @@ function sondes() {
     else videDepuis = null;
     // C4 : un bloc déjà affiché qui bouge (après le premier contenu)
     if (contenu) contenuMontre = true;
-    if (contenuMontre && t >= M.depuis) {
+    // (une feuille qui MONTE au doigt glisse 300 ms : son entrée n'est pas un saut)
+    if (contenuMontre && t >= M.depuis && !(M.feuille && M.feuilleVue != null && t < M.feuilleVue + 450)) {
       let bouge = null;
       for (const [el, r] of vu) {
         const p = prec.get(el); if (!p) continue;
@@ -198,7 +199,7 @@ const aller = (pg, id) => pg.evaluate((e) => window.dispatchEvent(new CustomEven
   const planche = async (ctx, nomF, images, tDebut, L) => {
     if (!FILM || !images.length) return;
     const cases = [];
-    for (let t = 0; t <= FIN_FILM; t += 100) { const lim = tDebut + t / 1000; let im = null; for (const x of images) if (x.t <= lim) im = x; if (im) cases.push({ t, data: im.data }); }
+    for (let t = +(process.env.DEBUT_FILM || 0); t <= FIN_FILM; t += +(process.env.PAS_FILM || 100)) { const lim = tDebut + t / 1000; let im = null; for (const x of images) if (x.t <= lim) im = x; if (im) cases.push({ t, data: im.data }); }
     const w = L < 700 ? 120 : 240;
     const p = await ctx.newPage();
     await p.setViewportSize({ width: 1400, height: 900 });
