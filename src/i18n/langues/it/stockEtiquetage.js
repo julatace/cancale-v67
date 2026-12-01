@@ -63,5 +63,16 @@ export default {
   "etq.format.a4-24": "Foglio A4 · 24 etichette",
   "etq.format.titreArticle": "Aggiungi l'inizio del titolo",
   "etq.imprimer": "Stampa etichette",
-  "etq.rate": "Non salvato su questo dispositivo: riprova. Nessun numero è cambiato."
+  "etq.rate": "Non salvato su questo dispositivo: riprova. Nessun numero è cambiato.",
+  // (1er déc., lot etagere-a-poster) l'étagère en photos et ses statuts
+  "et.vue.etagere": "Scaffale",
+  "et.statuts.libelle": "Filtra per stato",
+  "et.statut.tout": "Tutto",
+  "et.statut.enligne": "Online",
+  "et.statut.aposter": "Da pubblicare",
+  "et.statut.vendue": "Venduto, da spedire",
+  "et.case.vendue": "Da spedire",
+  "et.libre": "Posto libero — ripiano {r}, posto {c}",
+  "et.ou": "ripiano {r}, posto {c}",
+  "et.etage": "Ripiano {r}"
 };

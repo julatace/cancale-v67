@@ -25,6 +25,7 @@ import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
 import './en-attente.css';
+import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
 const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
@@ -221,19 +222,8 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   );
 }
 
-// La 1re photo de chaque N° (projection : une image par ligne studio, jamais la ligne entière de toutes).
-async function lireVignettes(M, numeros) {
-  try {
-    const ids = [...new Set(numeros.map((n) => 'studio_photos_' + M.cleNum(n)))].slice(0, 60);
-    if (!ids.length) return {};
-    const r = await fetch(`${M.STUDIO_BASE.url}/rest/v1/app_data?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,p:data->photos->0->>img`, { headers: M.STUDIO_BASE.auth() });
-    if (!r.ok) return null;
-    const rows = await r.json();
-    const out = {};
-    for (const x of Array.isArray(rows) ? rows : []) if (x && typeof x.p === 'string') out[String(x.id).replace(/^studio_photos_/, '')] = x.p;
-    return out;
-  } catch (_) { return null; }
-}
+// La 1re photo de chaque N° : src/enAttente/vignettes.js (partagée avec l'étagère du Stock).
+const lireVignettes = (M, numeros) => lireVignettesStudio(M.STUDIO_BASE, M.cleNum, numeros);
 
 // ── « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ (29 nov., en-attente-3, src/enAttente/reprise.js) ──────────────────
 // Chaque annonce encore présente ⇒ un article « En attente » : N° INCHANGÉ, photos d'origine (adresses, telles quelles,
