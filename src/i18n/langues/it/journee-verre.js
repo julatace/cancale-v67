@@ -116,7 +116,7 @@ export default {
   "oe.voirStock": "Vedi nello Stock",
   "oe.ranger": "Sistema nello Stock",
   "oe.pasRangee": "Non sistemata",
-  "oe.rienRange": "Il tuo Stock non ha ancora mobili: sistema le paia per ritrovarle con un tocco.",
+  "oe.rienRange": "Il tuo Stock non ha ancora mobili: sistema gli articoli per ritrovarli con un tocco.",
   "oe.fermer": "Chiudi",
   "oe.plan": "Pianta del mobile, la casella evidenziata",
   "oe.inconnu.pasRange": "Nessuna casella è registrata per il N°{num} nello Stock (non ancora sistemato, o già tolto).",

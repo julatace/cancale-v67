@@ -116,7 +116,7 @@ export default {
   "oe.voirStock": "Voir dans le Stock",
   "oe.ranger": "Ranger dans le Stock",
   "oe.pasRangee": "Pas rangée",
-  "oe.rienRange": "Ton Stock n’a encore aucun meuble : range tes paires pour les retrouver d’un toucher.",
+  "oe.rienRange": "Ton Stock n’a encore aucun meuble : range tes articles pour les retrouver d’un toucher.",
   "oe.fermer": "Fermer",
   "oe.plan": "Plan du meuble, sa case allumée",
   "oe.inconnu.pasRange": "Aucune case n’est notée pour le N°{num} dans le Stock (pas encore rangé, ou déjà sorti).",

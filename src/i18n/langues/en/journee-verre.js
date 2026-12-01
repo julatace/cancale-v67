@@ -116,7 +116,7 @@ export default {
   "oe.voirStock": "Show in Stock",
   "oe.ranger": "Store in Stock",
   "oe.pasRangee": "Not stored",
-  "oe.rienRange": "Your Stock has no furniture yet: store your pairs to find them in one tap.",
+  "oe.rienRange": "Your Stock has no furniture yet: store your items to find them in one tap.",
   "oe.fermer": "Close",
   "oe.plan": "Furniture plan, its slot highlighted",
   "oe.inconnu.pasRange": "No slot is recorded for No.{num} in the Stock (not stored yet, or already taken out).",
