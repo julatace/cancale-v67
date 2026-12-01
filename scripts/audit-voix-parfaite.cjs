@@ -119,7 +119,7 @@ async function audit(src, bavard) {
   // ── 4. Le branchement ───────────────────────────────────────────────────────
   const ligne = sans(src.ligne), champ = sans(src.champ), app = sans(src.app);
   dit(/if \(e\.ecoute\) \{[\s\S]{0,400}?<OndeVoix parle=/.test(ligne) && /data-voix-jecoute=""\>\{tr\('voix\.ecoute'\)\}/.test(ligne), 'la loupe qui écoute : l’ONDE et « Je t’écoute… » (tr)');
-  dit(/className="vrm-voix-onde" data-voix-onde=\{parle \? 'parle' : 'attend'\}/.test(ligne) && /prefers-reduced-motion/.test(src.css), 'l’onde : plus ample quand une voix est entendue, fixe si le mouvement est réduit');
+  dit(/className="vrm-voix-onde" data-voix-onde=\{parle \? 'parle' : 'attend'\}/.test(ligne) && /\.vrm-voix-onde > i \{[^}]*animation: vrm-voix-onde/.test(src.css) && /@media \(prefers-reduced-motion: reduce\) \{ \.vrm-voix-onde > i \{ animation: none;/.test(src.css), 'l’onde : plus ample quand une voix est entendue, fixe si le mouvement est réduit');
   dit(/\{ecoute \? <OndeVoix/.test(champ) && /\{phraseVoix\(phrase\)\}/.test(champ) && /alignerLangueVoix\(\);\s*ecouter\(\{ canal,/.test(champ), 'chaque champ de liste : l’onde à la place de la loupe, l’erreur traduite, la langue de l’app');
   dit(/toast\(phraseVoix\(code\)\)/.test(app) && /alignerLangueVoix\(\);\s*ecouter\(\{ canal, onDirect/.test(app) && /const dicterLoupe = \(\) => alignerLangueVoix\(\) \|\| ecouter\(/.test(app), 'le micro de la loupe (et l’appui long) : langue de l’app, erreur traduite');
   dit(/VOIX\.lang = localeCourante\(\)[^;]*; VOIX_LANGUE\.l = langueCourante\(\)/.test(ligne) && /abonnerLangue\(alignerLangueVoix\)/.test(ligne), 'la langue de l’app suit Paramètres → Langue (reconnaissance ET lecture des nombres)');
@@ -143,7 +143,7 @@ async function audit(src, bavard) {
 
 async function sources() {
   const s = {}; for (const [k, f] of Object.entries(F)) s[k] = lire(f);
-  s.css = fs.existsSync(path.join(R, 'src/composants/voix.css')) ? lire('src/composants/voix.css') : '';
+  s.css = lire('src/styles-recherche.css');   // (l'onde vit dans la feuille de la recherche, chargée avec l'app : un .css importé par voix.jsx cassait les audits qui empaquettent les composants)
   s.app = sourceApp(R);
   s.natifEcrans = ['src/natif/ecrans/Annonces.jsx', 'src/natif/ecrans/Ventes.jsx', 'src/natif/TableauTravail.jsx'].map((f) => fs.existsSync(path.join(R, f)) ? lire(f) : '').join('\n');
   s.dicos = {};

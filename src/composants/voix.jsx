@@ -6,13 +6,12 @@
 // entendu EN DIRECT, ou la phrase de l'erreur (micro refusé : que faire). Le
 // « Pourquoi ? » dit que la voix est reconnue par le navigateur, pas par VRM.
 // (1er déc., recherche vocale parfaite) Tous les textes par tr() (5 langues) ;
-// `OndeVoix` : cinq barres qui respirent pendant l'écoute (voix.css), plus amples
+// `OndeVoix` : cinq barres qui respirent pendant l'écoute (src/styles-recherche.css, fin), plus amples
 // quand le navigateur entend une voix ; `phraseVoix(code)` : la phrase traduite.
 import React from 'react';
 import { etatVoix, ecouterEtatVoix, VOIX, voixDisponible } from '../dicteeNavigateur.js';
 import { tr, langueCourante, localeCourante, abonnerLangue } from '../i18n/index.js';
 import { VOIX_LANGUE } from '../rechercheVocale.js';
-import './voix.css';
 
 // (1er déc.) La voix écoute (`VOIX.lang`, « en-GB ») et lit les nombres (`VOIX_LANGUE`, « en ») dans la langue de
 // l'app ; appelé à chaque changement de langue et juste avant chaque écoute.

@@ -170,3 +170,21 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
    enfants de .vrm-main (design/fusion.css, design/jetons.css : width 100 %, max 1360 px) la prenait pour une colonne ;
    ces deux règles l'excluent désormais (`:not(.vrm-recherche-volets)`), elle tient entre `left` et `right`. */
 .vrm-recherche.vrm-recherche-volets { width: auto !important; min-width: 0 !important; max-width: none !important; flex: none !important; }
+/* (1er déc., recherche vocale parfaite — src/composants/voix.jsx `OndeVoix`) L'ONDE pendant l'écoute : cinq barres qui
+   respirent ; plus amples quand le navigateur entend une voix (`data-voix-onde="parle"`).
+   Couleur : l'encre (aucune nouvelle couleur) ; mouvement réduit ⇒ barres fixes. */
+.vrm-voix-onde { display: inline-flex; align-items: center; gap: 3px; height: 16px; flex: none; vertical-align: middle; color: var(--n-encre, currentColor); }
+.vrm-voix-onde > i { display: block; width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: center; transform: scaleY(.3); animation: vrm-voix-onde 1.1s ease-in-out infinite; opacity: .55; }
+.vrm-voix-onde > i:nth-child(2) { animation-delay: -.9s; }
+.vrm-voix-onde > i:nth-child(3) { animation-delay: -.7s; }
+.vrm-voix-onde > i:nth-child(4) { animation-delay: -.5s; }
+.vrm-voix-onde > i:nth-child(5) { animation-delay: -.3s; }
+.vrm-voix-onde[data-voix-onde="parle"] > i { animation-duration: .55s; opacity: 1; }
+@keyframes vrm-voix-onde { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .vrm-voix-onde > i { animation: none; transform: scaleY(.6); } }
+.vrm-voix-ligne { padding: 6px 2px 0; font-size: 12px; line-height: 1.45; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vrm-voix-ligne-ecoute { font-size: 13px; }
+.vrm-voix-ligne-ecoute strong { font-weight: 600; }
+/* Le champ de liste qui écoute : la même onde, à la place de la loupe. */
+.vrm-champ-recherche[data-voix-ecoute="1"] .vrm-champ-recherche-loupe .vrm-voix-onde { height: 14px; gap: 2px; }
+.vrm-champ-recherche[data-voix-ecoute="1"] .vrm-champ-recherche-loupe .vrm-voix-onde > i { width: 2px; }
