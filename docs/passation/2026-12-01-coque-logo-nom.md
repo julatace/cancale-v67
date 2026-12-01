@@ -62,3 +62,4 @@ s'ouvre par la cloche et `vrm:centre-notifs`.
 - `audit-coque-parametres` mis à jour : la cloche passe par `SheetShell` (titre par `tr()`, `cote="droite"` à l'ordinateur),
   jamais un calque fait main.
 - Textes : `src/i18n/langues/{fr,en,es,it,de}/coqueLogoNom.js` ; Quoi de neuf : `coque-logo-nom`.
+- Options de la marque montrées (A trait · B gras, retenue · C diode ; rangée du haut nuit, du bas jour) : `docs/design/avant-apres/coque-marque-options.png` ; avant/après : `coque-marque-*`, `coque-notifications-ordinateur-*`, `coque-emails-telephone-*`.
