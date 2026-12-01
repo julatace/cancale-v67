@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., recherche vocale parfaite) docs/passation/2026-12-01-recherche-vocale.md : 5 langues, onde, arrêt au silence.
   { id: 'recherche-vocale-parfaite', date: '2026-12-01', titre: 'Chercher à la voix, sans friction', phrase: 'Dis « numéro 124 » ou « vente Nike d’hier » : c’est trouvé.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot demarrage-visible) docs/passation/2026-12-01-demarrage-visible.md : trois étapes cochées sur preuve.
+  { id: 'demarrage-trois-etapes', date: '2026-12-01', titre: 'Bien démarrer en trois étapes', phrase: 'Extension connectée, compte relié, premiers chiffres : chacune se coche seule.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
