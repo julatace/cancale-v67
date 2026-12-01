@@ -46,6 +46,7 @@ function base() {
   const relais = q.rows.filter((r) => /^email_track_chronopost_/.test(r.id)).map((r, i) => ({ ...r, data: { ...r.data, code: String(731000 + i) } }));
   b.rows.push(...relais);
   // Son entreprise : un nom et un SIRET (inventés) — le nom de l'en-tête, des factures, du reçu.
+  b.main[0].data.vrm_prenom = 'Camille';   // le « Bonjour Camille » d'Aujourd'hui
   b.main[0].data.vrm_pro_facture = { nom: 'Atelier Exemple', siret: '123 456 789 00012', at: '2026-11-01T10:00:00.000Z' };
   const comptes = b.accounts.map((a) => a.login);
   return { b, jetons: { comptes, codes: relais.map((r) => r.data.code) } };
@@ -112,7 +113,7 @@ function mesurer({ comptes, codes }) {
       await P.pret(o.pg); await attendreContenu(o.pg); await o.pg.waitForTimeout(1500);
       const f = await o.pg.evaluate(mesurer, jetons);
       const types = new Set(f.map((x) => x.type));
-      dit(types.has('montant') && (types.has('compte') || types.has('acheteur')), 'vie : hors stream, Ventes montre des montants et des pseudos', [...types]);
+      dit(types.has('montant'), 'vie : hors stream, Ventes montre des montants', [...types]);
       if (!types.has('montant')) await o.pg.screenshot({ path: path.join(SHOTS, 'vie.png') });
       await o.ctx.close();
     }

@@ -33725,6 +33725,10 @@ function AppCoeur() {
       ch && ch.login, rl && rl.vinted && rl.vinted.login, typeof __relais === 'object' && __relais && __relais.vLogin,
       AUTH.user && AUTH.user.email,
       entreprise && entreprise.nom, entreprise && entreprise.siret,
+      // (1er déc., stream-partout) SON prénom (« Bonjour Julien » d'Aujourd'hui, la feuille de bienvenue) et son nom de
+      // compte VRM : la case « Mon nom et mes comptes » les cache — ils s'affichaient en clair en streaming.
+      String(load('vrm_prenom', '') || '').trim() || null,
+      AUTH.user && AUTH.user.user_metadata && String(AUTH.user.user_metadata.full_name || AUTH.user.user_metadata.name || '').trim() || null,
     ]);
   });
   const [ebayCmdTous,setEbayCmdTous]=useState(undefined);

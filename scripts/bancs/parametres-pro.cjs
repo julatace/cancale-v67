@@ -103,7 +103,7 @@ function base() {
         const trop = [];
         for (const c of ['compte', 'plateformes', 'ventes', 'stock', 'argent', 'notifications', 'apparence', 'securite-comptes', 'aide']) {
           await pg.locator(`[data-categorie-ouvrir="${c}"]`).first().click().catch(() => {}); await att(pg, 350);
-          trop.push(...await pg.evaluate(() => [...document.querySelectorAll('[data-pm-droite] .vrm-set-ligne .vrm-set-desc')].filter((e) => e.getClientRects().length && !e.closest('[data-sous-ecran]'))
+          trop.push(...await pg.evaluate(() => [...document.querySelectorAll('.vrm-pm-cat .vrm-set-ligne .vrm-set-desc')].filter((e) => e.getClientRects().length && !e.closest('[data-sous-ecran]'))
             .map((e) => e.textContent.trim()).filter((x) => x.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length > 8)));
         }
         dit(!trop.length, `P 1512 ${t} : chaque rangée dit ce qu'elle fait en 8 mots au plus`, trop.slice(0, 8));
