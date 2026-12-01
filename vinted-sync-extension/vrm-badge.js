@@ -1544,7 +1544,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .tete6 { background: var(--n-carte); border-bottom: 1px solid var(--n-trait); min-height: 52px; gap: 8px; }
   .carte[data-grand] .tete6 h1 { font: 600 18px/24px var(--n-police); letter-spacing: -.2px; color: var(--n-encre); }
   .carte[data-grand] .compte6 { height: 26px; padding: 0 10px 0 4px; border: 1px solid var(--n-trait); background: var(--n-carte); font: 500 12px/1 var(--n-police); color: var(--n-encre); }
-  .carte[data-grand] .compte6 i { width: 18px; height: 18px; background: #0D6A6B; color: #FFFFFF; font: 600 10px/1 var(--n-police); }
+  .carte[data-grand] .compte6 i { width: 18px; height: 18px; background: var(--n-encre); color: var(--n-fond); font: 600 10px/1 var(--n-police); }
   .carte[data-grand] .rond6 { color: var(--n-encre-2); font-size: 18px; border-radius: 8px; }
   .carte[data-grand] .tete6 .fermer, .carte[data-grand] .tete6 .rond6.fermer { background: transparent; width: 44px; height: 44px; }
   .carte[data-grand] .rond6:hover { background: var(--n-neutre); }

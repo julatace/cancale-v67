@@ -189,7 +189,8 @@
   .fav-pause .fp-pq summary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--vu-sur-2); border-radius: 6px; }
   .fav-pause .fp-pq p { margin: 0 0 6px; font: 400 13px/1.45 var(--vu-police); color: var(--vu-sur-2); }
   .fav-chiffres .fc-p b { margin-right: 6px; }
-  .fav-l .fx { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; background: var(--vu-socle); color: var(--vu-sur); font: 700 12px/18px var(--vu-police); vertical-align: 1px; }
+  .fav-l .lt { display: flex; align-items: center; gap: 4px; } .fav-l .ltt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav-l .fx { flex: none; display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; background: var(--vu-socle); color: var(--vu-sur); font: 700 12px/18px var(--vu-police); vertical-align: 1px; }
   .fav-e { height: 26px; padding: 0 10px; background: transparent; color: var(--vu-sur-2); box-shadow: inset 0 0 0 1px var(--vu-filet); }
   .fav-e[data-e="envoye"] { background: var(--vu-socle); color: var(--vu-sur); box-shadow: none; }
   .fav-e[data-e="cours"] { background: var(--vu-plein); color: var(--vu-plein-encre); box-shadow: none; }
@@ -486,7 +487,7 @@
     const raison = x.r && RAISONS_FAV.includes(x.r) && !['envoye', 'cours', 'attente', 'pause'].includes(e) ? T('fa_r_' + x.r) : '';
     const sous = [g.n > 1 ? T('fp_personnes', { n: g.n }) : '', g.offre ? T(g.offre === g.n ? 'fp_avec_offre' : 'fp_avec_offre_n', { n: g.offre }) : '', raison].filter(Boolean).join(' · ');
     return `<li class="fav-l" data-e="${e}" data-fav-ligne="${esc(x.id || '')}" data-fav-n="${g.n}">${vinted(x.photo) ? `<img src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy">` : '<span class="ph" aria-hidden="true"></span>'}`
-      + `<span class="lw"><span class="lt">${esc(x.titre || T('fa_article'))}${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
+      + `<span class="lw"><span class="lt"><span class="ltt">${esc(x.titre || T('fa_article'))}</span>${g.n > 1 ? ` <span class="fx" data-fav-fois="${g.n}">×${g.n}</span>` : ''}</span>${sous ? `<span class="lr"${raison ? ` data-fav-raison="${esc(x.r)}"` : ''}>${esc(sous)}</span>` : ''}</span>`
       + `<span class="fav-e" data-e="${e}">${e === 'envoye' ? '<span aria-hidden="true">✓</span>' : ''}${esc(T(e === 'pause' ? 'fp_l_pause' : 'fa_l_' + e))}</span></li>`;
   }
   // La fin, dite selon SA cause (jamais « terminé » pour un arrêt).
