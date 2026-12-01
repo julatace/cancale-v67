@@ -82,6 +82,7 @@ import { sbCle } from './_lib/cle.js';
 import { lirePhoto } from './_lib/photos.js';
 import { routeSuperPdp } from './_lib/superpdp.js';
 import { routePhotoroom } from './_lib/photoroom-cle.js';
+import { routeFavorisIa } from './_lib/favoris-ia.js';   // (1er déc.) messages aux favoris écrits avec la clé d'IA DU VENDEUR (§2.9)
 import { routeFacturePro } from './_lib/facture-pro.js';
 import { routeFactureAutre } from './_lib/facture-autres.js';
 import { routeEntreprise } from './_lib/entreprise.js';
@@ -2088,6 +2089,14 @@ async function photoroom(req, res) {
   return routePhotoroom(req, res, { vendeur, corps, acces: await accesVendeur(vendeur.id), cloisonnee: await baseCloisonnee() });
 }
 
+// ── (1er déc.) Les messages aux favoris écrits par l'IA, avec SA clé (api/_lib/favoris-ia.js)
+async function favorisIa(req, res) {
+  const vendeur = await vendeurExige(req, res);
+  if (!vendeur) return;
+  const corps = req.method === 'POST' ? await lireCorpsJson(req) : null;
+  return routeFavorisIa(req, res, { vendeur, corps, acces: await accesVendeur(vendeur.id), cloisonnee: await baseCloisonnee() });
+}
+
 // ── La facture Pro : émettre, numéroter, envoyer depuis SA boîte (api/_lib/facture-pro.js)
 async function facturePro(req, res) {
   const vendeur = await vendeurExige(req, res);
@@ -2436,6 +2445,7 @@ export default async function handler(req, res) {
   if (mode === 'facture-autre') return m === 'POST' ? factureAutre(req, res) : repondre(res, 405, { erreur: 'POST' });
   if (mode === 'facture-pro') return (m === 'GET' || m === 'POST') ? facturePro(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'photoroom') return (m === 'GET' || m === 'POST') ? photoroom(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
+  if (mode === 'favoris-ia') return (m === 'GET' || m === 'POST') ? favorisIa(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   // (28 nov., lot ia-sans-cle) `ia-cle` RETIRÉ : aucune clé IA n'existe plus (l'IA tourne dans le navigateur). Aucune ligne
   //    `ia_cle` n'avait été rangée (mesuré le 28 nov. : 0).
   if (mode === 'equipe') return (m === 'GET' || m === 'POST') ? equipe(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

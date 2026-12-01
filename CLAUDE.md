@@ -489,6 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · « Écrire avec l’IA »** : SEULE exception à §2.9 du 28 nov., SA clé chiffrée (`mode=favoris-ia`). `2026-12-01-ia-messages-favoris.md`.
 - **1er déc. · Communauté : groupes pro (`claude/communaute-pro`, migration 051 PAS appliquée)** : créer en 4 étapes, rôles coach, membres paginés (2 000), podium, courbes, marques/modèles (≥ 3 vendeurs). `2026-12-01-communaute-pro.md`. Geste : appliquer la 051.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
