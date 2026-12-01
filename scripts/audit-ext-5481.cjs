@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  EXTENSION 5.480.0 (1er déc.) — trois petits changements, jugés sur le VRAI code
+//  EXTENSION 5.481.0 (1er déc.) — trois petits changements, jugés sur le VRAI code
 //
 //  A. `favorisia` — le message aux favoris écrit par l'IA du vendeur (PR #1570, `POST /api/compte?mode=favoris-ia`) :
 //   A1  200 `{ok:true,message}` ⇒ CE texte part (offre puis message, comme avant), et rien d'autre de la séquence ne change ;
@@ -40,7 +40,7 @@ const MUTATIONS = {
   // Le texte de l'IA n'est plus relu par la règle de Vinted.
   'ia-sans-relecture': [`${EXT}/background.js`, "  if (!msg || !texteSurVinted(msg).ok) {", "  if (!msg) {"],
   // L'appel à l'IA compté comme une action (une place du plafond prise).
-  'ia-compte-action': [`${EXT}/background.js`, "    if (l.message) { noterDiag('favori_ia_ok'); return l.message; }", "    if (l.message) { noterDiag('favori_ia_ok'); await reserverAction(String(x.uid || '111')).catch(() => {}); return l.message; }"],
+  'ia-compte-action': [`${EXT}/background.js`, "    if (l.message) { noterDiag('favori_ia_ok'); return l.message; }", "    if (l.message) { noterDiag('favori_ia_ok'); const c0 = (await chrome.storage.local.get('vrmActions')).vrmActions || {}; (c0['111'] = c0['111'] || []).push(Date.now() - 5000); await chrome.storage.local.set({ vrmActions: c0 }); return l.message; }"],
   // L'IA aussi pour un texte qu'il a écrit.
   'ia-sur-son-texte': [`${EXT}/background.js`, "choixP.version.lot || texteEnvoi || repriseMoitie) return null;", "choixP.version.lot || repriseMoitie) return null;"],
   // Plus de délai borné.
@@ -56,13 +56,13 @@ const MUTATIONS = {
   // La liste des ventes relue l'efface.
   'verse-perdue-liste': [`${EXT}/background.js`, " ...(verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(prev.verseLe) } : {}),", ""],
   // Le 404 des commandes plus compté (jetons).
-  'casse-pas-comptee': [`${EXT}/background.js`, "      noterCasseCommandes(endpoint, res.status);   // 5.480 : la liste", "      // 5.480 : la liste"],
+  'casse-pas-comptee': [`${EXT}/background.js`, "      noterCasseCommandes(endpoint, res.status);   // 5.481 : la liste", "      // 5.481 : la liste"],
   // Le 404 compté sous un nom que le serveur ne rattache à aucun flux.
   'casse-sans-famille': [`${EXT}/background.js`, "return m ? `lecture_orders_${m[1]}_${s}` : null;", "return m ? `lecture_orders_${s}` : null;"],
   // Tout statut compté (un 500 dirait « Vinted a changé »).
   'casse-tout-statut': [`${EXT}/background.js`, "  if (s !== 404 && s !== 410) return null;\n  const m = /", "  if (!(s >= 400)) return null;\n  const m = /"],
   // Le chemin de la page ne compte plus.
-  'casse-page-muette': [`${EXT}/background.js`, "    if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.480\n", ""],
+  'casse-page-muette': [`${EXT}/background.js`, "    if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.481\n", ""],
 };
 const argMut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 if (process.argv.includes('--prouve')) {
@@ -77,7 +77,7 @@ if (process.argv.includes('--prouve')) {
 }
 if (argMut) {
   const M = MUTATIONS[argMut]; if (!M) { console.log('mutation inconnue : ' + argMut); process.exit(2); }
-  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ext5480-mut-'));
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ext5481-mut-'));
   fs.cpSync(path.join(RACINE, EXT), path.join(dest, EXT), { recursive: true });
   const f = path.join(dest, M[0]); let s = fs.readFileSync(f, 'utf8');
   if (!s.includes(M[1])) { console.log('mutation introuvable : ' + argMut); process.exit(2); }
@@ -191,7 +191,7 @@ async function partieA() {
     dit(rg && rg.json && rg.json.resultat === 'envoye' && texteParti(g) === tRef && g.ia.length === 1 && g.j.vinted.length === ref.j.vinted.length,
       `A4 ${nom} ⇒ le modèle habituel part, la séquence inchangée`, court(rg) + ' texte=' + texteParti(g) + ' ia=' + g.ia.length);
   }
-  { const g = monter({ ia: () => ({ pendre: true }) }); const t0 = Date.now(); const rg = await jouer(g); const dt = Date.now() - t0;
+  { const g = monter({ ia: () => ({ pendre: true }) }); const t0 = Date.now(); const rg = await Promise.race([jouer(g), attendre(20000).then(() => ({ erreur: 'pendu 20 s : aucun délai ne coupe l’IA' }))]); const dt = Date.now() - t0;
     dit(rg && rg.json && rg.json.resultat === 'envoye' && texteParti(g) === tRef && dt < 14000, `A4 l’IA qui ne répond pas ⇒ coupée (${Math.round(dt / 100) / 10} s), le modèle part`, court(rg)); }
 
   console.log('\nA5. Ses textes, sans offre, la langue, le silence');
@@ -274,7 +274,7 @@ async function partieC() {
 }
 
 (async () => {
-  console.log(`Extension 5.480.0 — ${RACINE === ICI ? 'cet arbre' : RACINE}`);
+  console.log(`Extension 5.481.0 — ${RACINE === ICI ? 'cet arbre' : RACINE}`);
   // `AbortSignal.timeout` tient une minuterie qui ne garde pas Node en vie : le banc s'en charge pendant qu'il joue.
   const vivant = setInterval(() => {}, 1000);
   for (const p of [partieA, partieB, partieC]) { try { await p(); } catch (e) { dit(false, `${p.name} a levé`, e && e.stack); } }

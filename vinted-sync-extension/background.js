@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.480.0';
+const CODE_VERSION = '5.481.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2556,7 +2556,7 @@ function diagNavAjoute(etat, cle, jour) {
   if (Object.keys(n).length < 80 || n[cle]) n[cle] = (n[cle] || 0) + 1;
   return { auj: { jour, n }, hier };
 }
-// 5.480 (1er déc.) — LA LISTE DES COMMANDES QUE VINTED NE SERT PLUS, COMPTÉE. Depuis le 23 nov. environ, `/api/v2/my_orders`
+// 5.481 (1er déc.) — LA LISTE DES COMMANDES QUE VINTED NE SERT PLUS, COMPTÉE. Depuis le 23 nov. environ, `/api/v2/my_orders`
 // répond 404 : rien ne le comptait, la garde de fraîcheur du serveur (api/_lib/garde-fraicheur.js, `RE_DIAG_CASSE`) ne
 // pouvait pas dire « Vinted a changé » avec certitude. Un 404 / 410 sur la liste des ventes ou des achats ⇒ le compteur
 // `lecture_orders_sold_404` (… `_purchased_`, `_410`) : préfixe `lecture_` (compté par navigateur, publié dans
@@ -7752,7 +7752,7 @@ async function vintedGet(acc, endpoint, options = {}) {
       let brut = ''; try { brut = await res.text(); } catch (_) {}
       let json = null; try { json = brut ? JSON.parse(brut) : null; } catch (_) {}
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: res.status, json, texte: json == null ? brut.slice(0, 3000) : '', entetes: ent });
-      noterCasseCommandes(endpoint, res.status);   // 5.480 : la liste des commandes en 404/410, comptée (rien d'autre ne change)
+      noterCasseCommandes(endpoint, res.status);   // 5.481 : la liste des commandes en 404/410, comptée (rien d'autre ne change)
       return { status: res.status, ok: res.ok, json, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
   }, acc, formeRequete('GET', `https://${acc.domain || 'www.vinted.fr'}${endpoint}`));
@@ -12968,7 +12968,7 @@ async function vintedGetCookie(domain, endpoint) {
           'Accept-Language': 'fr-FR,fr;q=0.9',
         },
       });
-      noterCasseCommandes(endpoint, res.status);   // 5.480
+      noterCasseCommandes(endpoint, res.status);   // 5.481
       let json = null; try { json = await res.json(); } catch (_) {}
       return { status: res.status, ok: res.ok, json };
     } catch (_) { return { status: 0, ok: false, json: null }; }
@@ -13020,14 +13020,14 @@ async function pageActiveFetch() {
         // Hors de Chrome (sans monde MAIN), ses requêtes partent par la page.
         const fetch = __relais ? __relais.fetch : globalThis.fetch;
         let frein = 0;                        // Vinted a dit « ralentis » : plus rien ne part
-        const casse = [];                     // 5.480 : [chemin, statut] des listes de commandes en 404/410
+        const casse = [];                     // 5.481 : [chemin, statut] des listes de commandes en 404/410
         const get = async (p) => {
           if (frein) return null;
           try {
             const h = { accept: 'application/json' };
             if (csrfTok) h['x-csrf-token'] = csrfTok;
             const r = await fetch(p, { credentials: 'include', headers: h });
-            // 5.480 : la liste des commandes en 404/410 notée (compteur posé par le fond, `noterCasseCommandes`).
+            // 5.481 : la liste des commandes en 404/410 notée (compteur posé par le fond, `noterCasseCommandes`).
             if (r && (r.status === 404 || r.status === 410) && /\/api\/v2\/my_orders\?/.test(p)) casse.push([p, r.status]);
             if (r && (r.status === 429 || r.status === 403)) { frein = r.status; return null; }
             if (!r || !r.ok) return null;
@@ -13112,7 +13112,7 @@ async function pageActiveFetch() {
         return { who: who || null, listings: listings || null, listingsComplet, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin, casse: casse.slice(0, 4) };
       }, [csrf, knownPid, incPage]);
     const o = res && res[0] && res[0].result;
-    if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.480
+    if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.481
     // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
     return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
    } catch (_) { return { status: 0, ok: false, out: null }; }
@@ -23689,7 +23689,7 @@ async function choixMessageFavori(x) {
   if (r.ok) noterDiag('favori_perso_' + r.source + '_' + r.cas);
   return Object.assign(r, { op });
 }
-// ══ 5.480 (`favorisia`, 1er déc.) — LE MESSAGE ÉCRIT PAR L'IA DU VENDEUR (PR #1570, `api/_lib/favoris-ia.js`) ═════════════
+// ══ 5.481 (`favorisia`, 1er déc.) — LE MESSAGE ÉCRIT PAR L'IA DU VENDEUR (PR #1570, `api/_lib/favoris-ia.js`) ═════════════
 // Julien : « une clé API (Gemini, Claude, ChatGPT), comme ça les messages aux favoris se créent automatiquement ». La clé est
 // la SIENNE, rangée chiffrée sur le serveur ; l'extension ne la voit jamais. Pour CE favori, une demande `generer` à VRM
 // (pas à Vinted : ce n'est PAS une action Vinted, ni une place du plafond) avec l'article SEUL — titre, taille, prix, l'offre
@@ -24374,7 +24374,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    elle reçoit `version` ({ cle, n, lot, modele, texte }) comme avant.
   const choixP=await choixMessageFavori({uid,body,c,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci});
   if(!choixP.ok){noterDiag('favori_perso_'+choixP.raison);const rv=raisonChoixFavori(choixP);return rep('refuse',0,rv.raison,rv.cause);}
-  // 5.480 (`favorisia`) : SA clé d'IA écrit le message de CE favori (article seul) ; sinon ses modèles, comme avant, en silence.
+  // 5.481 (`favorisia`) : SA clé d'IA écrit le message de CE favori (article seul) ; sinon ses modèles, comme avant, en silence.
   {const vIa=await versionFavoriIa({uid,body,c,choixP,offre,repriseMoitie,texteEnvoi,prixAnnonce,devise,domaine:acc&&acc.domain});if(vIa)choixP.version=vIa;}
   if(cbF.favoris){
     const versionB=choixP.version;
@@ -43214,7 +43214,7 @@ try { chrome.storage.local.remove(['vrmVcBrutIds', 'vrmVcBrutAutres']); } catch 
 // un bordereau Vinted, §3 « générer un bordereau et récupérer son PDF »), vérifie
 // « %PDF » et le range dans `vc_label_{produit}` ; la vente porte
 // `bordereau: { id, at }`. Une adresse expirée ou illisible ⇒ rien rangé, dit.
-// 5.480 — la date de versement d'une vente Vestiaire, telle que Vestiaire l'écrit (≤ 40 car.) ; vide ou autre chose ⇒ ''.
+// 5.481 — la date de versement d'une vente Vestiaire, telle que Vestiaire l'écrit (≤ 40 car.) ; vide ou autre chose ⇒ ''.
 function verseLeVc(v) { const t = typeof v === 'string' ? v.trim() : ''; return t && t.length <= 40 ? t : ''; }
 async function rangerVcTimeline(m, compte) {
   const pid = String(m.productId || '');
@@ -43243,7 +43243,7 @@ async function rangerVcTimeline(m, compte) {
       // 5.383 : l'heure où CETTE frise a été lue (comparée à `aExpedierAt` par l'app : l'état le plus frais gagne).
       ...((m.etapes && Object.keys(m.etapes).length) || m.statut ? { etapesAt: new Date().toISOString() } : {}),
       paiementEstime: m.paiementEstime || prev.paiementEstime || '',
-      // 5.480 : la date de VERSEMENT lue sur la frise (paiement fait), à côté de l'estimation ; gardée d'une lecture à
+      // 5.481 : la date de VERSEMENT lue sur la frise (paiement fait), à côté de l'estimation ; gardée d'une lecture à
       //    l'autre, jamais effacée par une frise qui ne la dit pas (texte vide ou absent).
       ...(verseLeVc(m.verseLe) || verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(m.verseLe) || verseLeVc(prev.verseLe) } : {}),
       // 5.435 (choix 2b) le colis RETOUR que la frise nomme : le n° et le transporteur gardés, la 1re fois vue datée

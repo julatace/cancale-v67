@@ -626,7 +626,7 @@
         bordereau, typeBordereau: typeof exp.labelType === 'string' ? exp.labelType.slice(0, 30) : '',
         statut: typeof d.status === 'string' ? d.status.slice(0, 40) : '', etapes,
         paiementEstime: d.header && typeof d.header.date === 'string' ? d.header.date.slice(0, 40) : '',
-        // 5.480 (1er déc., « Vestiaire nickel ») — LA DATE DE VERSEMENT : seulement quand la frise dit le paiement FAIT
+        // 5.481 (1er déc., « Vestiaire nickel ») — LA DATE DE VERSEMENT : seulement quand la frise dit le paiement FAIT
         // (`sellerPayment.status === 'done'`), le texte de Vestiaire tel quel (`displayDate`, ≤ 40 car. ; l'app le lit par
         // `dateEcriteVc`). Pas fait, ou pas de date ⇒ rien (jamais une date estimée à sa place).
         verseLe: st.sellerPayment && typeof st.sellerPayment === 'object' && st.sellerPayment.status === 'done' && typeof st.sellerPayment.displayDate === 'string' ? st.sellerPayment.displayDate.trim().slice(0, 40) : '',
