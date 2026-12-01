@@ -692,8 +692,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       {ordinateur ? <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{enDirect ? <div className="n-tb-direct" data-tb-direct="">{enDirect}</div> : null}{teteDroite}</header> : null}
       {/* (1er déc., lot debutant-1 — revue « débutant ») À l'ordinateur, « N choses à régler » vient SOUS le titre (il passait au-dessus) ;
           au téléphone, la coque le pose sous SON grand titre (src/App.jsx). */}
-      {ordinateur ? <LigneAlertes Icon={Icon}/> : null}
       <Colonnes className="n-colonnes-tb">
+        {ordinateur ? <Colonne pleine attrs={{ 'data-tb': 'alertes' }}><LigneAlertes Icon={Icon}/></Colonne> : null}
         {/* (1er déc., lot debutant-1) LE GESTE DU JOUR EN PREMIER : « Imprimer N bordereaux », UN bouton plein (le seul de l'écran ;
             le rond « Imprimer » des gestes n'est plus plein ; « Ce matin » garde sa liste, décision du 27 nov.). Sa place
             est TENUE pendant la lecture (rien ne pousse l'écran) ; lu sans bordereau prêt, elle se rend. */}
