@@ -32,7 +32,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 
 // Les écrans montrés par la page. `w` × `h` : la taille AFFICHÉE (CSS px).
 const ECRANS = [
-  { nom: 'journee', tab: 'journee', w: 390, h: 844 },
+  // (1er déc.) L'iPhone du héros, incliné en perspective : capturé en 3× (net une fois tourné), encodé par ffmpeg/libwebp qualité 25 (≈ le poids de l'ancienne 2×, 40 Ko : le budget de la page tient).
+  { nom: 'journee', tab: 'journee', w: 390, h: 844, dsf: 3, qualite: 25 },
   // (14 nov.) « À retirer » vit dans Achats (Colis a été réparti entre Ventes et Achats) : le code est sur la ligne.
   // Depuis la refonte d'Achats, « À retirer » est replié : on l'ouvre par le chemin de l'app (`vrm:retirer-ouvrir`) et on amène sa section en haut.
   { nom: 'retirer', tab: 'achats', w: 390, h: 844, evenement: 'vrm:retirer-ouvrir', vers: '[data-retirer-repli]' },
@@ -71,7 +72,7 @@ const CSS_CAPTURE = `
 
 async function capturer(nav, e, theme) {
   const sombre = theme === 'sombre', tel = e.w < 600;
-  const ctx = await nav.newContext({ viewport: { width: e.w, height: e.h }, isMobile: tel, hasTouch: tel, deviceScaleFactor: 2, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const ctx = await nav.newContext({ viewport: { width: e.w, height: e.h }, isMobile: tel, hasTouch: tel, deviceScaleFactor: e.dsf || 2, colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris', reducedMotion: 'reduce', serviceWorkers: 'block' });
   const sorties = [];
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => { sorties.push(r.request().url().slice(0, 80)); return r.abort(); });
   // (11 nov.) Le catalogue MÉLANGÉ (src/exempleDonnees.js `catalogue`) : la page
@@ -115,7 +116,8 @@ async function capturer(nav, e, theme) {
   const webp = path.join(SORTIE, `${e.nom}-${theme}.webp`);
   // Qualité 72, métadonnées retirées. Le bureau est réduit à 1 200 px de large (affiché ≤ 760 px).
   const args = [png, ...(e.w > 600 ? ['-resize', '1600x'] : []), '-strip', '-quality', '72', '-define', 'webp:method=6', webp];
-  execFileSync('convert', args);
+  if (e.qualite) execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', png, '-c:v', 'libwebp', '-quality', String(e.qualite), '-compression_level', '6', '-map_metadata', '-1', webp]);
+  else execFileSync('convert', args);
   fs.unlinkSync(png);
   // Le registre : chaque fichier servi par la page porte l'empreinte de ce que CE
   // script a produit en mode exemple. Le banc (scripts/bancs/accueil.cjs) refuse

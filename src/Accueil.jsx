@@ -292,7 +292,7 @@ export default function Accueil({ onEntrer }) {
                   la phrase entière, espaces compris) ; « Réduire les animations » ⇒ posé d'emblée. */}
               <h1 className="av-h1" data-definition="">{(() => {
                 const t = tr('accueil.hero.titre'); const i = t.indexOf('. ');
-                let n = 0; const mots = (x) => x.split(' ').map((m, k, l) => <React.Fragment key={`${n}-${m}`}><span className="av-mot" style={{ '--i': n++ }}>{m}</span>{k < l.length - 1 ? ' ' : ''}</React.Fragment>);
+                let n = 0; const mots = (x) => x.split(' ').map((m, k, l) => <React.Fragment key={`${n}-${m}`}><span className={`av-mot${m === 'VRM' ? ' av-vrm' : ''}`} style={{ '--i': n++ }}>{m}</span>{k < l.length - 1 ? ' ' : ''}</React.Fragment>);
                 return i > 0 ? <>{mots(t.slice(0, i + 1))} <span className="av-h1-suite">{mots(t.slice(i + 2))}</span></> : mots(t);
               })()}</h1>
               <p className="av-sous">{tr('accueil.hero.sous')}</p>
@@ -311,13 +311,14 @@ export default function Accueil({ onEntrer }) {
                 <p className="av-prix-puis">{tr('accueil.prix.puisMois', { prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</p>
               </div>
               {/* (1er déc., Julien : « mets les logos des plateformes ») « Marche avec » — usage nominatif : les marques telles
-                  quelles (Vinted : le V de Simple Icons, CC0, sa couleur ; eBay : le mot de Simple Icons, CC0, sa couleur) ;
-                  Leboncoin et Vestiaire Collective n'ont pas de logo officiel propre disponible : leur NOM écrit, jamais un faux logo. */}
+                  quelles, UNE règle : monochromes, gris clair, même hauteur, même ligne de base (Vinted : le V de Simple Icons, CC0,
+                  avec son nom ; eBay : le mot de Simple Icons, CC0 ; Leboncoin et Vestiaire Collective : leur nom écrit — aucun logo
+                  officiel propre disponible, jamais un faux logo). Les tracés : public/marques/*.svg, cadrés serrés depuis src/plateformes/marques.js. */}
               <div className="av-marques" data-marques="">
                 <span className="av-marques-label">{tr('accueil.marques.label')}</span>
-                <span className="av-marque-site"><img src="/marques/vinted.svg" alt="" width="14" height="22" />Vinted</span>
+                <span className="av-marque-site av-marque-vinted"><i aria-hidden="true" />Vinted</span>
                 <span className="av-marque-site">Leboncoin</span>
-                <span className="av-marque-site"><img src="/marques/ebay.svg" alt="eBay" width="56" height="22" /></span>
+                <span className="av-marque-site av-marque-ebay" role="img" aria-label="eBay"><i aria-hidden="true" /></span>
                 <span className="av-marque-site">Vestiaire Collective</span>
               </div>
             </div>

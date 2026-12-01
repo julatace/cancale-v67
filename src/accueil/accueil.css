@@ -504,3 +504,15 @@
   .av-hero-grille{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
   .av-hero .av-h1{font-size:clamp(56px,5.2vw,80px)}
 }
+/* (1er déc., critique du héros v7) « VRM » en vert dans le titre ; logos monochromes d'une seule règle ; héros remonté ;
+   menu sur la grille du contenu (le bouton de la barre n'occupe aucune place tant qu'il est caché) ; l'ordinateur moins flou. */
+.av-vrm{color:#5BD68F}
+.av-marque-site{color:var(--gris);font-size:16px;font-weight:700;letter-spacing:-.015em;line-height:22px;height:22px;opacity:.9}
+.av-marque-site i{display:inline-block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.av-marque-vinted i{--m:url(/marques/vinted.svg);width:12px;height:18px;margin-right:4px}
+.av-marque-ebay i{--m:url(/marques/ebay.svg);width:52px;height:21px}
+.av-hero{padding-top:24px}
+@media (min-width:1024px){.av-hero-grille{min-height:0;align-items:center;padding-top:8px}}
+.av-droite .av-btn:not(.la){display:none}
+.av-droite .av-btn.la{animation:av-monte 220ms var(--courbe) both}
+.av-scene .av-ecran-bureau{opacity:.9;transform:rotateY(-10deg) rotateX(4deg) translateZ(-60px)}

@@ -6,6 +6,7 @@
    ════════════════════════════════════════════════════════════════════════════ */
 .av-simulations{display:flex;flex-direction:column;gap:120px;margin-top:88px}
 .av-sim-ligne{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px;align-items:center}
+.av-sim-inverse{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
 .av-sim-inverse .av-sim-texte{order:2}
 .av-sim-texte{max-width:440px;justify-self:center}
 .av-sim-texte h3{font-size:clamp(26px,2.8vw,38px);line-height:1.08;font-weight:700;letter-spacing:-.035em;color:var(--encre);text-wrap:balance}
@@ -40,7 +41,7 @@
   transform:rotate(-8deg);mix-blend-mode:multiply;background:rgb(255 255 255 / .2)}
 .s1-tampon b{font-size:30px;font-weight:900;letter-spacing:-.02em;line-height:1}
 .s1-tampon small{font-size:12px;font-weight:700;max-width:12em;text-align:center;line-height:1.2}
-.s1-pile{position:absolute;right:22px;bottom:40px;width:120px;height:84px}
+.s1-pile{position:absolute;right:34px;bottom:58px;width:110px;height:76px}
 .s1-pile-carte{position:absolute;inset:0;border-radius:6px;background:#FFFFFF;box-shadow:0 6px 14px -8px rgb(0 0 0 / .6)}
 .s1-pile-carte:first-child{transform:rotate(-6deg) translate(-6px,4px);opacity:.75}
 .s1-pile-carte:nth-child(2){transform:rotate(3deg)}
@@ -69,7 +70,7 @@
 
 /* ── 2 · Le reliage et le bénéfice ────────────────────────────────────────── */
 .av-sim-reli{display:flex;flex-direction:column;justify-content:center;gap:28px;padding:36px 24px 48px}
-.s2-rang{display:grid;grid-template-columns:1fr 64px 1.15fr 64px 1fr;align-items:center}
+.s2-rang{display:grid;grid-template-columns:1fr 92px 1.15fr 92px 1fr;align-items:center}
 .s2-carte{position:relative;display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:16px;background:var(--fond);border:1px solid var(--bord);font-size:13px;color:var(--texte);min-height:118px}
 .s2-carte small{font-size:12px;font-weight:700;color:var(--gris)}
 .s2-carte b{font-size:14px;color:var(--encre);line-height:1.25}
@@ -77,7 +78,7 @@
 .s2-annonce{border-color:#5BD68F}
 .s2-plaque{position:absolute;right:10px;top:10px;padding:3px 8px;border-radius:6px;background:#F1F4F2;color:#111;font-size:13px;font-weight:800;letter-spacing:.02em}
 .s2-fil{position:relative;height:2px;background:#5BD68F;transform-origin:left center}
-.s2-fil span{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:120px;text-align:center;font-size:12px;font-weight:600;color:var(--gris);line-height:1.2}
+.s2-fil span{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:88px;text-align:center;font-size:12px;font-weight:600;color:var(--gris);line-height:1.2}
 .s2-fil-2{transform-origin:right center}
 .s2-calcul{display:grid;grid-template-columns:auto auto;justify-content:center;gap:6px 28px;padding:16px 22px;border-radius:16px;background:var(--fond);border:1px solid var(--bord);font-size:15px;color:var(--texte);align-self:center;min-width:min(320px,100%)}
 .s2-calcul b{text-align:right;color:var(--encre);font-variant-numeric:tabular-nums}
@@ -101,13 +102,13 @@
 
 /* ── 3 · La compta datée au versement ─────────────────────────────────────── */
 .av-sim-compta{padding:28px 24px 48px;display:flex;flex-direction:column;gap:18px}
-.s3-mois{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;height:210px}
+.s3-mois{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;height:250px}
 .s3-col{border-radius:16px;border:1px dashed var(--bord);display:flex;align-items:flex-end;justify-content:center;padding:10px;font-size:13px;font-weight:700;color:var(--gris)}
 .s3-courant{border-style:solid;border-color:#5BD68F;color:var(--encre)}
-.s3-chips{position:absolute;left:24px;right:24px;top:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;pointer-events:none}
+.s3-chips{position:absolute;left:24px;right:24px;top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;pointer-events:none}
 .s3-chip{grid-column:2;display:flex;flex-direction:column;gap:1px;margin:0 8px;padding:8px 10px;border-radius:12px;background:var(--fond);border:1px solid var(--bord);font-size:12px;color:var(--gris);box-shadow:0 8px 18px -12px rgb(0 0 0 / .7)}
 .s3-chip b{font-size:15px;color:var(--encre)}
-.s3-c1{margin-top:8px}.s3-c2,.s3-c3{margin-top:8px}
+.s3-c1{margin-top:6px}.s3-c2,.s3-c3{margin-top:6px}
 .s3-total{display:grid;grid-template-columns:1fr auto auto;align-items:end;gap:20px;padding:14px 18px;border-radius:16px;background:var(--fond);border:1px solid var(--bord)}
 .s3-total small{display:block;font-size:12px;font-weight:700;color:var(--gris)}
 .s3-total b{font-size:22px;color:var(--encre);font-variant-numeric:tabular-nums}
@@ -167,11 +168,15 @@
   .s2-rang{grid-template-columns:1fr;grid-template-rows:auto 44px auto 44px auto;justify-items:stretch}
   .s2-fil{width:2px;height:100%;justify-self:center;transform-origin:center top}
   .s2-fil-2{transform-origin:center bottom}
-  .s2-fil span{left:14px;top:50%;transform:translateY(-50%);max-width:160px;text-align:left}
+  .s2-fil span{left:14px;top:50%;bottom:auto;transform:translateY(-50%);max-width:160px;text-align:left}
   [data-joue="0"].av-sim-reli .s2-fil{transform:scaleY(0)}
   [data-joue="1"].av-sim-reli .s2-fil-1,[data-joue="1"].av-sim-reli .s2-fil-2{animation-name:s-fil-v}
   .s2-carte{min-height:0}
-  .s3-mois{height:250px}
+  .s3-mois{height:370px}
+  .av-sim-bord{min-height:520px}
+  .s1-etiquette{width:86%;margin-left:-43%}
+  .s1-pile{right:18px;bottom:48px;width:90px;height:62px}
+  .av-sim-inverse{grid-template-columns:1fr}
   .s3-chip{margin:0 2px;font-size:12px}
   .s3-total{grid-template-columns:1fr 1fr}
   .s3-etiquette{grid-column:1/-1}

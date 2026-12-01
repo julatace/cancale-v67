@@ -48,13 +48,13 @@
   "modeExemple": true
  },
  "journee-clair.webp": {
-  "sha256": "ec717ea11d1cfd4e842221e0274894192e8a7cbce6b3de0da25a231876129381",
+  "sha256": "fda9fcab3ab2cb7fa64703e4dbe50dad296025b288c81c1e72b1cd2020e976d5",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true
  },
  "journee-sombre.webp": {
-  "sha256": "22df7a769925144b7c9f478563fdc566f2191e4b3b57221903c443131d68c997",
+  "sha256": "ba6e3c3f0c7713495ef634300e54708de732fdf22fd7428a3624f2729d3be56d",
   "ecran": "journee",
   "largeur": 390,
   "modeExemple": true
