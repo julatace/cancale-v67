@@ -57,11 +57,26 @@ source (pas de n° lu, ou pas encore expédié) ne disait RIEN sur sa rangée, e
     neutre, nombre et part écrits à droite, infobulle) et histogramme des temps (un tableau caché sert de vue table).
 - Textes : `src/i18n/langues/{fr,en,es,it,de}/achatsSuiviComplet.js` ; « Quoi de neuf » `achats-points-relais`.
 
+## 2 bis. Les n° écrits mais pas extraits (revue de données du coordinateur, 1er déc.)
+
+MESURÉ (lecture seule, sujets aux chiffres masqués) : sur les e-mails de transporteur rangés SANS n°, le n° était pourtant
+dans le sujet pour 3 Chronopost (« Votre colis  est en chemin <15 chiffres> » ou « <14 chiffres + lettre> ») — et 4 Vinted Go
+(« Ton colis arrive aujourd'hui ! #<16 chiffres> », déjà lu à la lecture). Les autres sujets sans n° ne parlent pas d'un colis
+(« Confirmez la demande de connexion », « Bug application… », « Votre compte … évolue ») ou ne le portent pas (« Votre colis est
+en route ! ») : rien n'y est inventé. Étiquettes : 4 PDF lus « ok » avec un transporteur et sans n° (2 Colissimo, 2 Mondial
+Relay), 2 « aucun » ; leur TEXTE n'a pas été relu (il porte l'adresse de l'acheteur).
+- `api/_lib/suivi-colis.js` `suiviDuSujet` : + le n° EN FIN de sujet après « en chemin / en route / colis n° / n° de suivi »
+  (8 à 24 caractères, un chiffre au moins) — posé à la LECTURE (`avecSuiviDuSujet`), pour l'identité seulement.
+- `api/_lib/transporteur-pdf.js` `suiviDuPdf` (Mondial Relay) : + le n° imprimé en groupes (« 12 345 678 », « 1234 5678 »)
+  après « expédition / colis / suivi / tracking » ; sans ce mot, aucun n° deviné.
+- Une étiquette lue sans n° se dit déjà « n° de suivi pas encore lu » (`src/SuiviEnvoi.jsx`) ; un achat sans n°, « Suivi pas
+  encore lu » (colonne N° de suivi) — jamais une case muette (audit E1–E6).
+
 ## 3. Preuves
 
-- `scripts/audit-achats-suivi-complet.cjs` : **50 verts** (C transporteurs, R retour/argent sur la forme réelle passée par
+- `scripts/audit-achats-suivi-complet.cjs` : **57 verts** (C transporteurs, R retour/argent sur la forme réelle passée par
   `avecRemboursements`, P points relais sur 14 colis comptés À LA MAIN — classement 5·3·2·1, parts 38,5/23,1/15,4/7,7 %,
-  médianes/moyennes, répartition 0,4,3,2,1,0,1, filtres —, L publication, B branchement) ; `--prouve` **15/15** mutations.
+  médianes/moyennes, répartition 0,4,3,2,1,0,1, filtres —, L publication, B branchement) ; `--prouve` **18/18** (un témoin non muté vert + 17 mutations attrapées).
   Sur origin/main : les modules n'existent pas, et `transporteurDuColis` y rend `{cle:null, nom:"BRT-SHOP-IT"}`,
   `"SEUR-SHOP-ES"`, `"PRO-CARRIER"` (exécuté).
 - Banc `scripts/bancs/achats-suivi-complet.cjs` (formes réelles, valeurs inventées, 1512 et 390, clair et sombre) : voir la PR
