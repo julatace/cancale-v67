@@ -7,7 +7,7 @@ export default {
   "deb2.msg.videSous": "Alle deine Seiten an einem Ort.",
   "deb2.msg.masquer": "Ausblenden",
   "deb2.msg.masquerAria": "Dieses Gespräch in VRM ausblenden",
-  "deb2.msg.masquerTitre": "In VRM bis zur nächsten Nachricht ausgeblendet. Auf Vinted ändert sich nichts.",
+  "deb2.msg.masquerTitre": "In VRM ausgeblendet: {quand}. Auf Vinted ändert sich nichts.",
   "deb2.ro.ouvrir": "Zum Antworten öffne {site} mit {compte}.",
   "deb2.ro.ouvrirSans": "Zum Antworten öffne {site} mit der Erweiterung.",
   "deb2.ro.maj": "Zum Antworten aktualisiere die Erweiterung.",

@@ -22263,7 +22263,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {/* (revue) Une offre dont l'annonce est partie : LE geste est dans le
                   bloc de l'offre (« Retirer de la liste ») — pas deux fois (§7). (1er déc., debutant-2) Le bouton dit ce qu'il fait :
                   « Masquer » (la conversation sort de la liste de VRM, revient au prochain message ; rien ne change sur Vinted). */}
-              {!offrePartieDuFil(openConv)&&<button className="vrm-chat-retirer sb-touche" type="button" data-conv-retirer={String(openConv.convId)} aria-label={tr('deb2.msg.masquerAria')} title={tr('deb2.msg.masquerTitre')} onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text,borderColor:C.border}}><Icon name="eyeOff" size={15}/><span>{tr('deb2.msg.masquer')}</span></button>}
+              {!offrePartieDuFil(openConv)&&<button className="vrm-chat-retirer sb-touche" type="button" data-conv-retirer={String(openConv.convId)} aria-label={tr('deb2.msg.masquerAria')} title={tr('deb2.msg.masquerTitre',{quand:phraseRetour(1)})} onClick={()=>retirerConvDeLaListe(openConv)} style={{color:C.text,borderColor:C.border}}><Icon name="eyeOff" size={15}/><span>{tr('deb2.msg.masquer')}</span></button>}
               {/* (5 nov., revue 3.8) Un fil en panne a SON « Réessayer » : l'icône de relecture se tait. */}
               {!openConv.error&&<button className="vrm-icon-control vrm-chat-sync" type="button" aria-label={openConv.refreshing?"Actualisation en cours":"Actualiser la conversation"} disabled={openConv.loading||openConv.refreshing} aria-busy={!!openConv.refreshing} onClick={actualiserConversation} style={{color:C.muted}}><Icon name="sync" size={17}/></button>}
             </TeteFil>

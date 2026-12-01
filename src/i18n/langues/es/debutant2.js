@@ -7,7 +7,7 @@ export default {
   "deb2.msg.videSous": "Todos tus sitios, en un mismo lugar.",
   "deb2.msg.masquer": "Ocultar",
   "deb2.msg.masquerAria": "Ocultar esta conversación en VRM",
-  "deb2.msg.masquerTitre": "Oculta en VRM hasta el próximo mensaje. Nada cambia en Vinted.",
+  "deb2.msg.masquerTitre": "Oculta en VRM: {quand}. Nada cambia en Vinted.",
   "deb2.ro.ouvrir": "Para responder, abre {site} en {compte}.",
   "deb2.ro.ouvrirSans": "Para responder, abre {site} con la extensión.",
   "deb2.ro.maj": "Para responder, actualiza la extensión.",

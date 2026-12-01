@@ -7,7 +7,7 @@ export default {
   "deb2.msg.videSous": "Tutti i tuoi siti, in un solo posto.",
   "deb2.msg.masquer": "Nascondi",
   "deb2.msg.masquerAria": "Nascondi questa conversazione in VRM",
-  "deb2.msg.masquerTitre": "Nascosta in VRM fino al prossimo messaggio. Su Vinted non cambia nulla.",
+  "deb2.msg.masquerTitre": "Nascosta in VRM: {quand}. Su Vinted non cambia nulla.",
   "deb2.ro.ouvrir": "Per rispondere, apri {site} su {compte}.",
   "deb2.ro.ouvrirSans": "Per rispondere, apri {site} con l’estensione.",
   "deb2.ro.maj": "Per rispondere, aggiorna l’estensione.",

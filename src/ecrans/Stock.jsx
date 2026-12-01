@@ -1155,10 +1155,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         {/* (14 nov., refonte) La bande : le nombre en ligne (« au moins » À CÔTÉ du chiffre quand une lecture manque),
             puis rangées et à ranger — les mêmes nombres que la ligne d'avant, une seule fois chacun (§7). */}
         <BandeChiffres className="vrm-ms-bande" items={[
-          { cle: 'enligne', garderVide: true, attrs: { className: 'vrm-ui-bande-item vrm-s2d-resume-n' },
+          { cle: 'enligne', garderVide: true, attrs: { className: 'vrm-ui-bande-item vrm-s2d-resume-n', 'data-stock-plus': aa && aa.auMoins ? '1' : undefined, title: aa && aa.auMoins ? tr('journee.moins') + ' ' + nombre(nAffiche) : undefined },
             // (1er déc., debutant-2) « au moins 1 024 » devient « 1 024+ » (la même convention que les autres écrans, `ru.stock.auMoins`) :
             // le « + » reste collé au chiffre, la lecture qui manque est NOMMÉE juste dessous (la ligne de fraîcheur).
-            n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? <span className="vrm-ms-plus" data-stock-plus="" aria-label={tr('journee.moins') + ' ' + nombre(nAffiche)}>{tr('ru.stock.auMoins', { n: nombre(nAffiche) })}</span> : nombre(nAffiche)) : null),
+            n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? tr('ru.stock.auMoins', { n: nombre(nAffiche) }) : nombre(nAffiche)) : null),
             l: <>{tr('deb2.stock.enLigne')}{filtreActif ? tr('stock.filtrees') : ''}</> },
           aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger') } : null,
           // (1er déc., debutant-2) Le 3e chiffre clé : les N° à écrire (la liste vit dans « À faire », un toucher l'ouvre). Le nombre de
