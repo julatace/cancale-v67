@@ -38,19 +38,19 @@ export default function SchemaNumero() {
         </g>
         <Plaque x={20} y={56} l={64} etape="carton"/>
         {/* Flèche : le même N° passe du carton à l'annonce. */}
-        <line className="vrm-schema-trait" x1="100" y1="56" x2="122" y2="56" markerEnd="url(#vrm-schema-fleche)"/>
+        <line className="vrm-schema-trait" x1="100" y1="67" x2="122" y2="67" markerEnd="url(#vrm-schema-fleche)"/>
         {/* 2. L'annonce : un téléphone, la photo d'une paire, la plaque, deux lignes de texte. */}
         <g className="vrm-schema-trait">
           <rect className="vrm-schema-fond" x="130" y="8" width="76" height="90" rx="11"/>
           <rect className="vrm-schema-creux" x="138" y="16" width="60" height="32" rx="5"/>
           <path d="M146 41 C148 34 154 31 160 32 L166 36 C174 37 182 39 188 41 L188 43 L146 43 Z" strokeLinejoin="round"/>
         </g>
-        <Plaque x={140} y={54} l={56} etape="annonce"/>
+        <Plaque x={140} y={56} l={56} etape="annonce"/>
         <g className="vrm-schema-ligne">
-          <line x1="140" y1="85" x2="186" y2="85"/>
-          <line x1="140" y1="91" x2="172" y2="91"/>
+          <line x1="140" y1="86" x2="186" y2="86"/>
+          <line x1="140" y1="92" x2="172" y2="92"/>
         </g>
-        <line className="vrm-schema-trait" x1="214" y1="56" x2="236" y2="56" markerEnd="url(#vrm-schema-fleche)"/>
+        <line className="vrm-schema-trait" x1="214" y1="67" x2="236" y2="67" markerEnd="url(#vrm-schema-fleche)"/>
         {/* 3. Le bordereau : un code-barres, l'adresse, le N° tamponné. */}
         <g className="vrm-schema-trait">
           <rect className="vrm-schema-fond" x="244" y="12" width="82" height="84" rx="4"/>
@@ -60,12 +60,12 @@ export default function SchemaNumero() {
             <rect key={d} x={254 + d} y={20} width={i % 3 === 0 ? 2 : 1.2} height={16}/>
           ))}
         </g>
-        <g transform="rotate(-6 285 66)">
-          <Plaque x={256} y={52} l={58} etape="bordereau"/>
+        <g transform="rotate(-6 285 67)">
+          <Plaque x={256} y={56} l={58} etape="bordereau"/>
         </g>
         <g className="vrm-schema-ligne">
-          <line x1="254" y1="84" x2="310" y2="84"/>
-          <line x1="254" y1="90" x2="292" y2="90"/>
+          <line x1="254" y1="86" x2="310" y2="86"/>
+          <line x1="254" y1="92" x2="292" y2="92"/>
         </g>
         {/* Les noms, sous chaque dessin. */}
         <g className="vrm-schema-nom">
