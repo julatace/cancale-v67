@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Vestiaire nickel** : versée = liste OU frise (`vcArgentVerse`), date écrite lue (`dateEcriteVc`), le tout en tête des ventes. `historique-vestiaire.md`. Geste : ouvrir Vestiaire avec l'extension à jour.
 - **1er déc. · Fiabilité** : litige payé clos, 440 périmé « à confirmer », N° des ventes par identité. `2026-12-01-fiabilite-julien.md`.
-- **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
