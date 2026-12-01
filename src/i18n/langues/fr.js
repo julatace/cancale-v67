@@ -6,6 +6,8 @@
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_cloture_simple from './fr/clotureSimple.js';
 import ecran_argent_simple from './fr/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
+import ecran_tableau_entreprise from './fr/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_import_autre_outil from './fr/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './fr/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './fr/rangement.js';
@@ -171,6 +173,8 @@ import ecran_achats_hors_vinted from './fr/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './fr/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './fr/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './fr/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_baisse_prop from './fr/baisseProp.js';   // (1er déc., lot baisse-notif)
+import ecran_avis_recus from './fr/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -2555,5 +2559,9 @@ export default {
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_baisse_prop,
+  ...ecran_avis_recus,
+  ...ecran_tableau_entreprise,
+  ...ecran_import_autre_outil,
   ...ecran_installer,
 };
