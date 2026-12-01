@@ -3633,6 +3633,13 @@ function vrmVerifVisible(sel) {
   const W6V = { prix: '72px', date: '96px', transporteur: '156px', limite: '112px', statut: '108px', bordereau: '128px' };
   const STATUTS5 = ['en_vente', 'brouillon', 'masque', 'reserve', 'vendu', 'a_confirmer'];
   let annConfirme = null, annEnVol = false, annResultat = null, annActionPre = '';
+  // 5.470 (`supprimervinted`) : « Supprimer » UNE annonce — Leboncoin (5.410) ou Vinted, selon le site du panneau. Le fond rend
+  //    d'abord SA confirmation « sans retour » (rien ne part) ; seul « Oui, supprimer de … » renvoie avec `sansRetour`.
+  function actionSupprimer6() { const pf = (listes && listes.plateforme) || (/leboncoin\.fr$/i.test(String(location.hostname || '')) ? 'leboncoin' : 'vinted'); return pf === 'leboncoin' ? 'supprimerLbcCarte' : 'supprimerVintedCarte'; }
+  function demanderSuppression6(ids) {
+    const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === ids[0]) || {};
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: ids[0], numero: x.num || '', titre: x.titre || '', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'supprimer', ids: ids.slice(0, 1), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
+  }
   // ══ 5.410 — LES GESTES DU PANNEAU (l'app ne les fait plus) : prix, atelier Republier, publier, offres ══
   //    Chacun passe par le chemin gardé du fond ; rien n'ouvre vrm.center.
   let geste6 = null, geste6Etat = null, geste6EnVol = false, offreConf = null, offreEtat = null, offreContre = {};
@@ -3904,13 +3911,13 @@ function vrmVerifVisible(sel) {
     }
     if (geste6.k === 'aussi') return aussiHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'publier') {
-      const g = geste6, x = de(g.id);
+      const g = geste6, x = g.fiche ? { id: g.fiche, num: g.fiche, titre: '' } : de(g.id);
       const q = (g.questions || []).map((qq) => `<label class="champ6"><b>${esc(TU('g6_q_' + (['categorie', 'etat', 'pointure', 'marque'].includes(qq.champ) ? qq.champ : 'autre')))}</b>${(() => { const k = (qq.site ? qq.site + '|' : '') + qq.champ; return qq.choix && qq.choix.length ? `<select data-publier-rep="${esc(k)}"><option value=""></option>${qq.choix.map((c) => `<option${g.reponses[k] === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>` : `<input type="text" data-publier-rep="${esc(k)}" value="${esc(g.reponses[k] || '')}">`; })()}</label>`).join('');
       const pb = (g.problemes || []).map((p) => `<p class="note5" data-publier-probleme="${esc(p.code)}">· ${esc(p.texte)}</p>`).join('');
       return `<section class="geste6" data-geste="publier"><h3>${esc(TU('g6_publier_titre'))} — ${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || g.id)}</h3>${etat}
-        <div class="rg6"><span><b>${esc(TU('g6_publier_sur'))}</b></span><div class="vu-seg vue5" role="group">${['leboncoin', 'vestiaire'].map((k) => `<button type="button" data-publier-site="${k}" aria-pressed="${g.site === k}">${k === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'}</button>`).join('')}</div></div>
+        <div class="rg6"><span><b>${esc(TU('g6_publier_sur'))}</b></span><div class="vu-seg vue5" role="group"${g.fiche ? ' data-publier-fiche="' + esc(g.fiche) + '"' : ''}>${(g.fiche ? ['vestiaire'] : ['leboncoin', 'vestiaire']).map((k) => `<button type="button" data-publier-site="${k}" aria-pressed="${g.site === k}">${k === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'}</button>`).join('')}</div></div>
         ${q}${pb ? `<div data-publier-verif>${pb}</div>` : ''}
-        ${(() => { if (!PM6) return ''; const a6 = [{ num: x.num || '', item: g.id, titre: x.titre || '', prix: x.prix }]; pmCharger6(g, a6); return PM6.html(a6, g.pmProps === undefined ? undefined : g.pmProps, g.pm || {}); })()}
+        ${(() => { if (!PM6 || g.fiche) return ''; const a6 = [{ num: x.num || '', item: g.id, titre: x.titre || '', prix: x.prix }]; pmCharger6(g, a6); return PM6.html(a6, g.pmProps === undefined ? undefined : g.pmProps, g.pm || {}); })()}
         <div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-publier-envoyer${geste6EnVol ? ' disabled' : ''}>${esc(TU(pb ? 'g6_publier_quand_meme' : 'g6_publier'))}</button></div></section>`;
     }
     return '';
@@ -4201,11 +4208,14 @@ function vrmVerifVisible(sel) {
     const pe = R.querySelector('[data-publier-envoyer]'); if (pe) pe.addEventListener('click', () => {
       const g = geste6; const rep = Object.fromEntries(Object.entries(g.reponses).filter(([, v]) => v));
       const x6 = (((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === g.id)) || {};
-      pmPoser6(g, [{ num: x6.num || '', item: g.id, titre: x6.titre || '', prix: x6.prix }], () => envoyer6({ action: 'publierCarte', site: g.site, id: g.id, ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, (r) => {
+      const finP = (r) => {
         if (r && r.accepte) { geste6Etat = { ok: true, texte: TU('g6_publie') }; g.problemes = []; g.questions = []; }
         else if (r && r.code === 'questions') { g.questions = r.questions || []; geste6Etat = { ok: false, texte: TU('g6_questions') }; }
         else if (r && r.code === 'verification') { g.problemes = r.problemes || []; geste6Etat = { ok: false, texte: TU('g6_verifier') }; }
-        else geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; }));
+        else geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; };
+      // 5.470 (`fichevc`) : une fiche « En attente » (son N°) part par `publierFicheCarte` (la fiche porte son prix : pas de prix mini à poser ici).
+      if (g.fiche) { envoyer6({ action: 'publierFicheCarte', site: 'vestiaire', numero: g.fiche, ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, finP); return; }
+      pmPoser6(g, [{ num: x6.num || '', item: g.id, titre: x6.titre || '', prix: x6.prix }], () => envoyer6({ action: 'publierCarte', site: g.site, id: g.id, ...(Object.keys(rep).length ? { reponses: rep } : {}), ...(g.problemes && g.problemes.length ? { verifVu: true } : {}) }, finP));
     });
     // Offres
     R.querySelectorAll('[data-offre-contre-prix]').forEach((c) => c.addEventListener('input', () => { offreContre[c.getAttribute('data-offre-contre-prix')] = c.value; }));
@@ -4277,9 +4287,9 @@ function vrmVerifVisible(sel) {
     const nSel = [...annSel].length;
     const cols = COLS6.filter((c) => annCols.has(c));
     const site = (e && e.plateforme) || 'vinted';
-    const gestes = site === 'leboncoin' ? ['baisser', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'ouvrir'] : ['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'ouvrir'];
+    const gestes = site === 'leboncoin' ? ['baisser', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'ouvrir'] : ['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir'];   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
     const actions = `<select class="act5" data-ann-action aria-label="${esc(TU('a_choisir'))}"${nSel ? '' : ' disabled'}><option value="">${esc(nSel ? TU('a_choisir_n', { n: nSel }) : TU('a_choisir'))}</option>`
-      + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi') && nSel > 10) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU('ac_' + k))}</option>`).join('') + '</select>';
+      + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi') && nSel > 10) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU(k === 'supprimer' && site === 'vinted' ? 'ac_supprimer_vinted' : 'ac_' + k))}</option>`).join('') + '</select>';
     const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => k !== 'a_confirmer' || (st && st.a_confirmer)).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b>${st ? Number(st[k] || 0).toLocaleString('fr-FR') : '—'}</b></label>`).join('')}</div></details>`;
     const outils = `<div class="barre5 barre6">${actions}<input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
@@ -4696,9 +4706,9 @@ function vrmVerifVisible(sel) {
         annEnVol = true; rendre();
         const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === c.ids[0]) || {};
         try {
-          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'supprimerLbcCarte', id: c.ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, sansRetour: true }, (r) => {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: actionSupprimer6(), id: c.ids[0], numero: x.num || '', titre: x.titre || '', confirme: true, sansRetour: true }, (r) => {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
-            annResultat = r && r.accepte ? { ok: true, texte: TU('a_supprime_ok') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            annResultat = r && r.accepte ? { ok: true, texte: TU(actionSupprimer6() === 'supprimerVintedCarte' ? 'a_supprime_ok_vinted' : 'a_supprime_ok') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
             if (r && r.accepte) { annSel.clear(); chargerListes(true); }
             rendre();
           });
@@ -4732,11 +4742,7 @@ function vrmVerifVisible(sel) {
       // 5.409 : masquer / afficher sur Vinted, sur SON clic CONFIRMÉ (le geste appris de la règle « vendue ailleurs »).
       if ((k === 'masquer' || k === 'afficher') && ids.length <= 10) { annConfirme = { k, ids }; annResultat = null; rendre(); return; }
       // 5.410 : supprimer sur Leboncoin, UNE annonce : le fond rend d'abord SA confirmation « sans retour » (rien ne part).
-      if (k === 'supprimer' && ids.length === 1) {
-        const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === ids[0]) || {};
-        try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'supprimerLbcCarte', id: ids[0], numero: x.num || '', titre: x.titre || '', confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'supprimer', ids, conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
-        return;
-      }
+      if (k === 'supprimer' && ids.length === 1) { demanderSuppression6(ids); return; }
       if (k === 'favoris') { ongletListe = 'favoris'; if (ids.length === 1) filtreAnnonce = ids[0]; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }
     });
   }
@@ -7642,6 +7648,12 @@ function vrmVerifVisible(sel) {
     //    re-choisir l'option déjà choisie ne déclenche rien : il fallait passer par une autre option. La feuille du prix
     //    s'ouvre donc sur la paire, comme « Changer » ; rien ne part avant SON « Revoir » puis « Lancer ».
     else if ((lienPanneau.action === 'changer' || lienPanneau.action === 'baisser' || lienPanneau.action === 'remettre') && lienPanneau.page === 'annonces' && lienPanneau.ids.length && lienPanneau.ids.length <= 20) { geste6 = { k: 'prix', ids: lienPanneau.ids.slice(0, 20), prix: {}, lien: true }; annActionPre = 'baisser'; }
+    // 5.470 (`supprimervinted`) : « Supprimer sur Vinted » depuis l'app (son 2e toucher là-bas) ⇒ la confirmation « sans retour »
+    //    de CETTE annonce s'ouvre ici ; rien ne part avant « Oui, supprimer de Vinted ».
+    else if (lienPanneau.action === 'supprimer' && lienPanneau.page === 'annonces' && lienPanneau.ids.length === 1 && /(^|\.)(vinted\.[a-z.]+|leboncoin\.fr)$/i.test(String(location.hostname || ''))) setTimeout(() => { try { demanderSuppression6(lienPanneau.ids); } catch (_) {} }, 450);
+    // 5.470 (`fichevc`) : « Publier sur Vestiaire avec l'extension » d'une fiche « En attente » (l'id est SON N°) ⇒ « Publier le N°… »
+    //    s'ouvre ici ; rien ne part avant SON toucher (puis SES réponses, la vérification).
+    else if (lienPanneau.action === 'publier' && lienPanneau.page === 'annonces' && lienPanneau.ids.length === 1 && /(^|\.)vestiairecollective\.com$/i.test(String(location.hostname || ''))) { annSel.clear(); geste6 = { k: 'publier', fiche: lienPanneau.ids[0], id: lienPanneau.ids[0], site: 'vestiaire', questions: [], problemes: [], reponses: {} }; geste6Etat = null; }
     else if (ACTION_MENU[lienPanneau.action]) annActionPre = ACTION_MENU[lienPanneau.action];
     if (lienPanneau.page === 'favoris' && lienPanneau.ids.length === 1) filtreAnnonce = lienPanneau.ids[0];
     if (lienPanneau.action === 'vacances') hote.setAttribute('data-lien-vacances', '');   // 5.420 : la section « Mode vacances » de Paramètres
