@@ -41,6 +41,10 @@ paie le port à eBay, eBay fournit l'étiquette prépayée, **VRM n'achète jama
    muet ⇒ rien écrit). L'app la pose en `_livreEbay` ; `etatEnvoiEbay` ⇒ « Livrée » (même frise que Vinted). Jamais
    déduite d'un délai ni d'une date estimée.
 4. « Pourquoi ? » de la vente eBay dit le chemin (5 langues) ; Quoi de neuf `ebay-etiquette-vente`.
+5. (Revu avec #1608, `claude/ebay-parite`) Le prix d'une vente eBay sur sa rangée (À expédier, En route) = l'ARGENT REÇU
+   (`montantRecuEbay` : dû − frais, port retiré), comme « Toutes » et la compta — plus le prix brut des articles. Frais
+   inconnus ou autre devise ⇒ « — », la raison en `title` / `data-vt-prix-raison`. Les dates `capturedAt` (ms, rendues en
+   TEXTE par `data->>`) ne sont jamais relues ici par `Date.parse` : ce lot n'écrit que des ISO (`livreLe`, `livLusAt`).
 
 ## Pas fait, et pourquoi
 - **Extension** : aucune capture du PDF dans le Seller Hub — la page d'expédition n'a jamais été vue (0 commande) ;
@@ -55,7 +59,7 @@ paie le port à eBay, eBay fournit l'étiquette prépayée, **VRM n'achète jama
   titre ⇒ la date sur LA bonne ; eBay muet ⇒ rien écrit ; 50 commandes au même titre ⇒ l'étiquette d'une voisine
   refusée sur chacune ; aucun appel Logistics). Rouge sur origin/main ; mutations `delai`, `autre`, `efface`, `recoche`
   rouges.
-- `scripts/bancs/ebay-envoi.cjs` : **42 verts** à 390 tactile clair, 1512 clair, 1512 sombre (vrai PDF inventé lu par
+- `scripts/bancs/ebay-envoi.cjs` : **45 verts** (dont le prix reçu 70 € au lieu de 80 € brut, frais inconnus « — ») à 390 tactile clair, 1512 clair, 1512 sombre (vrai PDF inventé lu par
   l'app, sélecteur de fichier joué) ; **27 rouges sur le build d'origin/main**. Captures regardées.
 - Voisins : `audit-ebay-livraison` 40/40 (son faux eBay sert maintenant `GetOrders`), `audit-colis-trois` 31/31 (bloc eBay
   élargi), `audit-ebay-publication-complete` 61, `audit-selection-bordereaux`, `audit-ebay-lecture`, `audit-coherence`,
