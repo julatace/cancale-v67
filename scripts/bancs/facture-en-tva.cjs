@@ -221,7 +221,7 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         dit(await ap.getAttribute('data-fp-langue') === 'fr-it' && /FACTURE \/ FATTURA/i.test(t) && /TVA non applicable, art\. 293 B du CGI/.test(t) && /IVA non applicabile, articolo 293 B/.test(t) && /140,00\s€/.test(t) && !/\$|£/.test(t),
           '1. l’aperçu bilingue : « FACTURE / FATTURA », la mention française puis sa traduction, en euros', t.slice(0, 160));
         dit(/Taille \/ Taglia : 42/.test(t) && /Très bon état \/ Ottime condizioni/.test(t), '1. l’aperçu porte le détail de l’article (taille et état de la transaction Vinted)', t.slice(0, 240));
-        const objet = await f.locator('[data-fp-objet]').innerText();
+        const objet = (await f.locator('[data-fp-objet]').textContent()).trim();   // (1er déc.) l'e-mail est replié sous « Voir l'e-mail »
         dit(/^Facture \/ Fattura FA-2026-0006/.test(objet), '1. l’objet de l’e-mail est bilingue', objet);
         if (SHOTS) { await f.locator('[data-fp-article]').scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fb-feuille-article-${nf}.png`) }); await ap.scrollIntoViewIfNeeded(); await pg.screenshot({ path: path.join(SHOTS, `fb-feuille-apercu-${nf}.png`) }); }
         const c = await f.locator('.vrm-fb-puce').boundingBox();
@@ -284,7 +284,7 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
             const n = await rangs.count();
             const gestes = await rangs.evaluateAll((l) => l.map((x) => x.querySelectorAll('button').length));
             dit(n >= 2 && gestes.every((g) => g === 1) && await reg.locator('li[data-fa-piece] .n-pastille').count() === n, '5. registre : chaque pièce a sa pastille et UN geste', JSON.stringify({ n, gestes }));
-            const m = await mesurer(o.pg, '.vrm-fp-registre');
+            const m = await mesurer(o.pg, '.vrm-fb-registre');   // les rangées (les capsules de filtre défilent exprès)
             dit(m && m.deb <= 1 && !m.hors.length, '5. registre : aucun débordement', m && `${m.deb}px ${m.hors.join(' | ')}`);
             if (tel) dit(m && !m.petites.length, '5. registre : cibles de 44 px', m && m.petites.join(' | '));
             if (SHOTS) { await reg.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `fb-registre-${nf}.png`) }); }
@@ -299,7 +299,8 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
             const couleur = await s.locator('.vrm-stva-alerte b').evaluate((e) => getComputedStyle(e).color);
             dit(alerte === 'proche' && /Tu factures sans TVA : 82 % du seuil\./.test(t) && /1er janvier 2027/.test(t), '3. 70 000 € en franchise : alerte « 82 % du seuil » et ce que ça change', t.slice(0, 160));
             const [rr, gg, bb2] = (couleur.match(/\d+/g) || []).map(Number);
-            dit(rr > 150 && gg > 60 && gg < 200 && bb2 < 90, '3. l’alerte est AMBRE (jamais rouge ni bleue)', couleur);
+            // (1er déc.) Plus d'orange ni d'ambre (décision de Julien, src/CLAUDE.md) : l'alerte est à l'encre, jamais rouge ni bleue.
+            dit(!(rr > 150 && gg < 90 && bb2 < 90) && !(bb2 > rr + 60), '3. l’alerte n’est ni rouge ni bleue (encre, plus d’ambre)', couleur);
             if (SHOTS) { await s.scrollIntoViewIfNeeded(); await o.pg.screenshot({ path: path.join(SHOTS, `t-seuil-proche-${nf}.png`) }); }
             const fond = await s.evaluate((e) => getComputedStyle(e).backgroundColor);
             const lum = ((fond.match(/\d+/g) || []).slice(0, 3).map(Number).reduce((x, y) => x + y, 0)) / 3;
