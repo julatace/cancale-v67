@@ -489,11 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-<<<<<<< HEAD
 - **1er déc. · Chargement sans écran vide** : la forme de la coque (squelette) dès l'ouverture au lieu du logo, « Vu à hh:mm » sur les copies, plus de « Vérification… » nu ; CLS d'Achats (« À retirer ») et 1re ouverture d'Argent restent (préexistants). `2026-12-01-chargement-sans-vide.md`. Geste : aucun.
-=======
 - **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
->>>>>>> origin/main
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -509,7 +506,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
   script, puis poser `EMAIL_INBOUND_SECRET` sur Vercel (l'ancien script lit encore la
   base avec l'ancienne clé : aucune facture Pro ni lien de preuve d'adresse ne part).
-- Recoller le Worker Cloudflare de `docs/email-pipeline.md` (Message-ID, rejeu sur 503).
 - Remplir `public/legal/editeur.js` (10 champs) ET `src/contact.js` : **tant qu'ils sont
   vides, personne ne peut payer** ; faire relire CGV et formulaire de rétractation.
 - Stripe : recréer le prix `vrm_mensuel` à **16,99 €** (sinon le paiement reste fermé),
@@ -517,8 +513,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 - Supabase : Site URL `https://vrm.center` et Redirect URLs, SMTP personnalisé,
   confirmation d'email obligatoire ; (pour Discord) activer le fournisseur Discord et « Allow manual linking » (lot DJ6).
 - Migration **016** (mode équipe) : pas à pas sans terminal dans `2026-11-11-equipe-pret.md` §4.
-- Repasser sur Vinted connecté sur les comptes dont la lecture est ancienne (la ligne de
-  fraîcheur les nomme).
 - Décider : second cron le dimanche soir ; garder ou non le retrait eBay automatique
   (ALLUMÉ chez lui) ; libellés de la barre du bas à 9 px.
 
