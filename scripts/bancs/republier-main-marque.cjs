@@ -125,7 +125,7 @@ if (MUTATION) {
   const dos = path.join(RACINE, 'docs/design/avant-apres');
   // Les captures avant / après : au réglage de la marque par défaut seulement (celui qui part).
   if (res.avant && !process.argv.some((a) => a.startsWith('--amp='))) { fs.mkdirSync(dos, { recursive: true }); fs.writeFileSync(path.join(dos, 'republier-main-marque-avant.jpg'), Buffer.from(res.avant.split(',')[1], 'base64')); fs.writeFileSync(path.join(dos, 'republier-main-marque-apres.jpg'), Buffer.from(res.apres.split(',')[1], 'base64')); }
-  fs.writeFileSync(path.join(__dirname, `republier-main-marque${process.argv.find((a) => a.startsWith('--amp=')) ? '-amp' + process.argv.find((a) => a.startsWith('--amp=')).slice(6) : ''}.resultat.json`), JSON.stringify({ images: 2 * NB, chaines: res.chaines, lecture: pct(lusT, totT), vignette: res.vignette, faux: res.faux, sans: res.sans, psnrMin: min(res.psnr), ssimMin: min(res.ssim), msMoy: Math.round(moy(res.ms)) }, null, 1));
+  fs.writeFileSync(path.join(RACINE, 'docs', 'passation', `2026-12-01-republier-main-marque${process.argv.find((a) => a.startsWith('--amp=')) ? '-amp' + process.argv.find((a) => a.startsWith('--amp=')).slice(6) : ''}.resultat.json`), JSON.stringify({ images: 2 * NB, chaines: res.chaines, lecture: pct(lusT, totT), vignette: res.vignette, faux: res.faux, sans: res.sans, psnrMin: min(res.psnr), ssimMin: min(res.ssim), msMoy: Math.round(moy(res.ms)) }, null, 1));
   // La forme servie par Vinted (f800 WebP) : par photo, puis l'estimation par ANNONCE (l'extension lit jusqu'à 3 photos
   // d'une annonce, `MARQUES_PAR_ANNONCE` ; toutes portent la même marque — une seule lue suffit, jamais une autre).
   const w80 = res.chaines['f800-webp80'] || { lus: 0, total: 1 };

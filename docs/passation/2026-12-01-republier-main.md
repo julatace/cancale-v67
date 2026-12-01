@@ -99,7 +99,7 @@ Republier puis marque puis JPEG 92 % ; recompression « EXIF retiré » par cons
 | **fausses lectures** (autre identifiant, ou photo sans marque lue) | **0** sur 360 marquées et 60 sans marque |
 | invisibilité | PSNR ≥ 46,3 dB, SSIM ≥ 0,995 |
 
-(Voir `republier-main-marque.resultat.json` et, amplitude 5, `republier-main-marque-amp5.resultat.json`.)
+(Voir `docs/passation/2026-12-01-republier-main-marque.resultat.json` et `…-amp5.resultat.json` — images inventées, aucune donnée réelle.)
 
 **Conclusion honnête : la marque à clé NE SE LIT PAS BIEN sur la forme que Vinted sert (f800 WebP : ~40 % par photo).**
 Elle ne se trompe JAMAIS (0 fausse lecture : la sûreté tient), mais elle ne relie pas toujours : quand elle n'est pas lue,
