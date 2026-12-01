@@ -490,7 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Republier à la main sans extension (5.483.0 `repubmain`, base #1600)** : autre compte possible, marque posée puis relue, suppression sur SON clic après les photos (différée 24 h). Marque peu lue sur f800 WebP (40 %, 0 fausse). `2026-12-01-republier-main.md`.
+- **1er déc. · Republier à la main sans extension (5.483.0 `repubmain`, base #1600)** : autre compte, marque posée puis relue, suppression sur SON clic après les photos (différée 24 h). Marque peu lue sur f800 WebP (40 %, 0 fausse). `2026-12-01-republier-main.md`.
+- **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
