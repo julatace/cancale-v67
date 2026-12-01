@@ -9728,7 +9728,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // le suivi de SA transaction) et le compte d'achat — les statistiques par point relais (src/statsPointsRelais.js).
           const eS = entreeSuiviAchat(o) || {};
           L.push(ligneAchat({ tr: transporteurAchat({ declares: [eS.transporteur, r.transporteur], suivi: su, transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null }),
-            payeAt: t, ligne: ln, trajet, status: o.status, lieu: eS.relais || null, compte: o._acc ? accNameOf(o._acc) : '' }));
+            payeAt: t, ligne: ln, trajet, status: [o.status, (etatTxn(String(o.transaction_id)) || {}).ss || ''].join(' '), lieu: eS.relais || null, compte: o._acc ? accNameOf(o._acc) : '' }));   // + SA transaction « non réclamée » (la liste peut être en retard)
         }
         publier('achats', 'vinted', L);
         if (vcD && typeof vcD === 'object' && vcD.achats !== undefined) publier('achats', 'vestiaire', listeSite(vcD.achats).filter((a) => a && dansFenetre(a.date)).map((a) => ligneAchatVc(a, { transp: transpMap, trajetDe, partages })));
