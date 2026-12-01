@@ -18,7 +18,7 @@ un toucher (partage natif iPhone), le suivi « N invités · N payants · gains 
 
 ## Preuves
 - `node scripts/audit-parrainage-carte.cjs` vert ; rouge sur `origin/main` ; `--prouve` 6/6 mutations rougissent.
-- Banc `scripts/bancs/parrainage-carte.cjs` (Aujourd'hui peuplé par le harnais commun, 390 clair/sombre et 1512) — voir
+- Banc `scripts/bancs/parrainage-carte.cjs` : **37 verts, 0 rouge** (Aujourd’hui peuplé, 390 clair/sombre et 1512 ; Abonnement 390/1512 sombre). Captures regardées. Voir
   l'ÉTAT ci-dessous.
 
 ## ÉTAT À LA REPRISE

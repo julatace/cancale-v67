@@ -161,8 +161,13 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth -
 
 // Aujourd'hui « peuplé » (un compte relié, comme ux-reglages.cjs) : le harnais commun, la route du parrainage servie ici.
 const H = require('./_ux-harnais.cjs');
+
+// Les nouveautés déjà vues et les aides d'accueil coupées (comme ux-reglages.cjs) : rien ne se pose par-dessus l'écran jugé.
+let DEJA_IDS = [];
+try { DEJA_IDS = require('child_process').execFileSync(process.execPath, ['-e', "import(process.argv[1]).then((N)=>console.log(JSON.stringify(N.NOUVEAUTES.map((n)=>n.id))))", require('url').pathToFileURL(require('path').join(__dirname, '..', '..', 'src', 'nouveautes.js')).href]).toString().trim() ? JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', "import(process.argv[1]).then((N)=>console.log(JSON.stringify(N.NOUVEAUTES.map((n)=>n.id))))", require('url').pathToFileURL(require('path').join(__dirname, '..', '..', 'src', 'nouveautes.js')).href]).toString()) : []; } catch (_) {}
+const dejaVus = () => ({ vrm_aides_accueil: { v: 1, off: { visite: true, glossaire: true, conseil: true }, vues: {} }, vrm_nouveau_feuille: { ids: DEJA_IDS, at: new Date(Date.now() - 864e5).toISOString() }, vrm_nouveautes_vues: { vues: Object.fromEntries(DEJA_IDS.map((id) => [id, new Date(Date.now() - 864e5).toISOString()])) } });
 async function ouvrirJ(nav, { largeur = 390, sombre = false, parrain = PARRAIN, partage = true, chemin = '' } = {}) {
-  const o = await H.ouvrir(nav, { PORT, W: largeur, sombre, tab: 'journee', base: { lignes: [H.MAIN({})], comptes: H.COMPTE, panne: null },
+  const o = await H.ouvrir(nav, { PORT, W: largeur, sombre, tab: 'journee', base: { lignes: [H.MAIN({ ...dejaVus(), vrm_parcours_nouveau: { etape: 'pret', fini: true, finiLe: H.iso(1), at: H.iso(1) }, vrm_je_vends: { choix: 'sneakers', at: H.iso(1) }, vrm_configuration: { etat: 'fait', at: H.iso(1), statut: null, version: 1 } }), { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } }], comptes: H.COMPTE, panne: null },
     api: (u) => (/mode=parrainage/.test(u) ? { body: parrain } : /mode=abonnement/.test(u) ? { body: ABO } : null) });
   await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }).catch(() => {});
   await o.pg.addInitScript((partage) => {
