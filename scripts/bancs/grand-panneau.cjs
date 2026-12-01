@@ -52,7 +52,8 @@ const TOUTES = ANN.map((x, i) => Object.assign({}, x, { statut: STATUTS[i] }));
 VEN[0].transporteur = 'Chronopost'; VEN[0].transporteurCle = 'chronopost'; VEN[2].transporteur = 'Mondial Relay'; VEN[2].transporteurCle = 'mondialrelay';
 VEN.forEach((x, i) => { x.statutVinted = ['Envoie le colis avant le 23 nov.', 'Bordereau en préparation', 'Colis en route vers l’acheteur', 'Commande finalisée', 'Commande annulée'][i]; });
 MSG.forEach((x, i) => { if (i % 2 === 0) x.avatar = img('p' + i); });
-const CADENCE = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 40, pauseMax: 90, poses: [] };
+// 5.478 : le DÉFAUT réel de la pause entre deux messages aux favoris (5.419, `RA_CADENCE_DEFAUT` du fond : 20–60 s).
+const CADENCE = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, poses: [] };
 // 5.410.4 : les réglages « comme Bleam » de CE compte, tels que le fond les rend (bleamDe : chaque section, éteinte sauf le bordereau).
 const BLEAM = { bordereau: { actif: true, colissimo: 'relais' }, msgVente: { actif: false, textes: ['Merci pour ton achat, je prépare ton colis !', 'Merci beaucoup, le colis part vite.'] }, msgFinalise: { actif: false, textes: [] }, msgRelais: { actif: false, textes: [], heures: 24 }, msgEvaluation: { actif: false, textes: [], heures: 24 }, eval5: { actif: false, textes: [] },
   stockAuto: { actif: false, stock: { 12: 3 } }, cycle: { actif: false, strategie: 'anti', etapes: [{ apres: 7, action: 'baisse', pct: 10 }, { apres: 10, action: 'republier' }], repeter: 7, plafondPct: 20, ensuite: 0, rythme: { repub: { min: 5, max: 10 }, prix: { min: 5, max: 10 }, jours: [1, 2, 3, 4, 5], heureDebut: 9, heureFin: 21 } },
@@ -108,7 +109,9 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'offreCarte') rep = msg.quoi === 'accept' && msg.avisVu !== true ? { ok: false, code: 'avis', avis: 'VRM n’a pas pu vérifier tes autres sites : vérifie qu’elle n’y est pas vendue.' } : { ok: true };
           else if (msg.action === 'publierCarte') rep = !msg.reponses ? { ok: false, code: 'questions', questions: [{ champ: 'categorie', choix: ['Baskets', 'Bottes'], saisie: '' }] } : msg.verifVu !== true ? { accepte: false, code: 'verification', problemes: [{ code: 'photos', texte: '1 photo seulement' }] } : { accepte: true };
           else if (msg.action === 'favorisAuto') rep = msg.actif && msg.confirme !== true ? { ok: false, code: 'confirmation' } : { ok: true, actif: msg.actif };
-          else if (msg.action === 'reglageAuto') rep = msg.cle === 'vinted_cadence' && msg.valeur.actionsHeure > 50 && msg.confirme !== true ? { ok: false, code: 'confirmation' } : { ok: true, relu: true };
+          else if (msg.action === 'reglageAuto') { rep = msg.cle === 'vinted_cadence' && msg.valeur.actionsHeure > 50 && msg.confirme !== true ? { ok: false, code: 'confirmation' } : { ok: true, relu: true };
+            // 5.478 : comme le fond, la cadence enregistrée est celle que la lecture suivante rend (une source pour l'envoi et l'écran).
+            if (rep.ok && msg.cle === 'vinted_cadence' && L.automatisations && L.automatisations.cadence) { const v = Object.assign({}, msg.valeur); delete v.uid; Object.assign(L.automatisations.cadence, v); } }
           else if (msg.action === 'commeBleamLire') rep = { ok: true, reglages: window.__cb || (window.__cb = { methode: 'formulaire', favoris: true, messageLot: 'Bonjour {username}, je peux vous faire un prix sur un lot !', offreMin: 8, offreMax: 15 }), onglet: { tabId: 9, chemin: '/items/…/edit', etape: 'champ', travaille: true, maj: Date.now() } };
           else if (msg.action === 'commeBleamPoser') { window.__cb = Object.assign({}, window.__cb, msg.valeur); rep = { ok: true, reglages: window.__cb }; }
           else if (msg.action === 'masquerCarte') rep = msg.confirme === true ? { ok: true, faits: (msg.ids || []).map((id) => ({ id, ok: true, relu: true })) } : { ok: false };
@@ -188,7 +191,9 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
   const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SORTIE, nom + '.png') }); } catch (_) {} };
-  const NAV_ATTENDU = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée (Julien, 1er déc.)   // 5.433 : la page « File d’actions »
+  // 5.478 (Julien : Favoris à la place de Notifications, maquette A) : Favoris en tête de la plateforme ; au téléphone, Favoris dans la barre du bas et Articles dans « Plus ».
+  const NAV_ATTENDU = ['accueil', 'favoris', 'annonces', 'ventes', 'messages', 'automatisations', 'file', 'sante', 'parametres'];
+  const NAV_TEL = ['accueil', 'favoris', 'ventes', 'messages'], NAV_TEL_PLUS = ['accueil', 'favoris', 'ventes', 'messages', 'annonces', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée (Julien, 1er déc.)   // 5.433 : la page « File d’actions »
   try {
     for (const [largeur, hauteur, mobile, orion] of [[1512, 900, false, false], [1280, 800, false, false], [390, 844, true, false], [390, 844, true, true]]) for (const scheme of (orion || largeur === 1280 ? ['light'] : ['light', 'dark'])) {
       const T = `${largeur}${orion ? ' Orion' : ''} ${scheme}`;
@@ -204,11 +209,11 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(large && a.carte.x >= 0 && a.carte.r <= largeur && !a.debord, `${T} : ${mobile ? 'plein écran' : '≥ 90 % de la largeur'}, dans l’écran, rien ne déborde`, JSON.stringify(a.carte));
         // 5.413 : au téléphone, cinq onglets égaux en bas (les quatre premiers + « Plus ») ; « Plus » montre les quatre autres.
         if (mobile) {
-          const vus4 = JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU.slice(0, 4));
+          const vus4 = JSON.stringify(a.onglets) === JSON.stringify(NAV_TEL);
           await clic(t.pg, '[data-vx-plus]');
           const b = await lire(t.pg);
-          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre du bas Accueil · Articles · Commandes · Messagerie · Plus, et « Plus » ⇒ Favoris · Notifications · Automatisations · File d’actions · Santé · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
-        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Articles · Commandes · Messagerie · Favoris · Notifications · Automatisations · File d’actions (5.433) · Santé (5.420) · Paramètres`, JSON.stringify(a.onglets));
+          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_TEL_PLUS), `${T} : barre du bas Accueil · Favoris · Commandes · Messagerie · Plus, et « Plus » ⇒ Articles · Automatisations · File d’actions · Santé · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
+        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Favoris · Articles · Commandes · Messagerie · Automatisations · File d’actions (5.433) · Santé (5.420) · Paramètres`, JSON.stringify(a.onglets));
         if (!mobile) dit(a.vx.side && a.vx.side.x === a.carte.x && a.vx.side.w >= 220 && a.vx.side.w <= 240 && a.vx.side.h >= a.carte.h - 2, `${T} : barre latérale fixe à gauche (232 px, toute la hauteur)`, JSON.stringify(a.vx.side));
         else dit(a.vx.side && a.vx.side.b >= hauteur - 2 && a.vx.side.w >= largeur - 1, `${T} : au téléphone, la barre devient une rangée en bas, pleine largeur`, JSON.stringify(a.vx.side));
         dit(a.vx.page === 'accueil' && a.vx.courant === 'accueil' && a.vx.titre === 'Accueil' && a.vx.compte.includes('shop_sophie') && /Mis à jour/.test(a.vx.maj || 'Mis à jour'), `${T} : en-tête « Accueil · shop_sophie » + « Mis à jour … ⟳ »`, JSON.stringify(a.vx));
@@ -516,7 +521,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(voirE.length === 1 && cbE.length >= 1 && cbE.every((m) => m.valeur.methode === undefined || m.valeur.methode === 'formulaire') && cbE[cbE.length - 1].valeur.messageLot === 'Bonjour {username}, un lot ?' && cbE[cbE.length - 1].valeur.offreMin === 11 && cbE[cbE.length - 1].valeur.offreMax === 20 && cbE[cbE.length - 1].valeur.favoris === true, `${T} : « Voir l’onglet », le message « lot » et l’offre 11–20 s (10 ramené au plancher de 11 s) enregistrés sur SON toucher (jamais « directe »)`, JSON.stringify({ voirE: voirE.length, cbE }));
         // 5.410 : la cadence, SON réglage par compte (curseurs), plus vite ⇒ « Oui, aller plus vite ».
         const cad0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { pause: (r.querySelector('[data-cad-pause]') || {}).textContent || '', n: r.querySelectorAll('[data-cad]').length, risque: !!r.querySelector('[data-cad-risque]'), vals: Array.from(r.querySelectorAll('[data-cad]')).map((c) => c.getAttribute('data-cad') + ':' + c.value) }; });
-        dit(cad0.n === 5 && cad0.risque && /entre 40 s et 90 s, au hasard/.test(cad0.pause) && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|pauseMin:40|pauseMax:90', `${T} : Paramètres · Cadence : 5 curseurs aux valeurs par défaut, la pause dite « entre 40 s et 90 s, au hasard », la phrase du risque`, JSON.stringify(cad0));
+        dit(cad0.n === 5 && cad0.risque && /entre 20 s et 60 s, au hasard/.test(cad0.pause) && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|pauseMin:20|pauseMax:60', `${T} : Paramètres · Cadence : 5 curseurs aux valeurs par défaut, la pause dite « entre 20 s et 60 s, au hasard » (son réglage, défaut 20–60 s), la phrase du risque`, JSON.stringify(cad0));
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="actionsHeure"]'); c.value = '70'; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
         await clic(t.pg, '[data-cad-enregistrer]');
@@ -527,6 +532,18 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         const cadE = a.envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence');
         dit(cadC && cadE.length === 2 && cadE[0].confirme === false && cadE[1].confirme === true && cadE[1].valeur.actionsHeure === 70 && cadE[1].valeur.uid === '111', `${T} : 70 actions/h : « Oui, aller plus vite » demandé, puis envoyé confirmé pour CE compte`, JSON.stringify({ cadC, cadE }));
+        // 5.478 : la fourchette DITE suit SON réglage — curseur « au plus tôt » à 30 s ⇒ la phrase change aussitôt ; enregistré ⇒
+        //    Automatisations · Messages aux favoris dit « Entre 30 s et 60 s, au hasard » (la même cadence que l'envoi tire).
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="pauseMin"]'); c.value = '30'; c.dispatchEvent(new Event('input')); });
+        const pz = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad-pause]') || {}).textContent || '');
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="pauseMin"]'); c.dispatchEvent(new Event('change')); });
+        await t.pg.waitForTimeout(150);
+        await clic(t.pg, '[data-cad-enregistrer]'); await t.pg.waitForTimeout(400);
+        const cadP = (await lire(t.pg)).envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence').pop();
+        await clic(t.pg, '[data-onglet-b="automatisations"]'); await clic(t.pg, '[data-auto-choix="favoris"]'); await t.pg.waitForTimeout(300);
+        const ryA = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rf-hasard]') || {}).textContent || '');
+        dit(/entre 30 s et 60 s, au hasard/.test(pz) && cadP && cadP.valeur.pauseMin === 30 && cadP.valeur.pauseMax === 60 && /Entre 30 s et 60 s, au hasard/.test(ryA), `${T} : la pause dite suit SON réglage (30 s ⇒ « entre 30 s et 60 s, au hasard » dans Paramètres et Automatisations)`, JSON.stringify({ pz, p: cadP && cadP.valeur, ryA }));
+        await clic(t.pg, '[data-onglet-b="parametres"]');
         if (!mobile) {
           await clic(t.pg, '[data-vx-reduire]');
           a = await lire(t.pg);
