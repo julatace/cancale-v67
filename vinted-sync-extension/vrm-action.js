@@ -430,7 +430,7 @@
   const PLAFONDS_FAV = { sorte: 'fp_h_sorte', heure: 'fp_h_heure', jour: 'fp_h_jour' };
   function pauseDe(a) {
     if (!a || a.sorte !== 'favoris') return null;
-    if (a.attente === 'pause') { const c = a.pauseVintedCause && typeof a.pauseVintedCause === 'object' ? a.pauseVintedCause : {}; return { k: 'vinted', j: Number(a.pauseVintedJusqua) || 0, statut: Number(c.statut) || 0, quoi: String(c.quoi || ''), minutes: Number(c.minutes) || 0 }; }
+    if (a.attente === 'pause') { const c = a.pauseVintedCause && typeof a.pauseVintedCause === 'object' ? a.pauseVintedCause : {}; return { k: 'vinted', j: Number(a.pauseVintedJusqua) || 0, statut: Number(c.statut) || 0, quoi: String(c.quoi || ''), minutes: Number(c.minutes) || 0, req: c.req && c.req.c ? `${String(c.req.m || '')} ${String(c.req.h || '')} ${String(c.req.c || '')}`.trim() : '' }; }
     if (filePause === 'oui') return { k: 'toi', j: 0 };
     if (!a.enCours && Number(a.prochain) > Date.now() && PLAFONDS_FAV[String(a.quoi || '')]) return { k: String(a.quoi), j: Number(a.prochain) };
     return null;
@@ -445,6 +445,7 @@
     if (p.k === 'vinted') {
       const code = p.statut === 429 ? T('fp_code_429') : p.statut === 403 ? T('fp_code_403') : '';
       pq.push(T(p.quoi === 'favori' ? 'fp_pq_envoi' : 'fp_pq_autre', { code: code || T('fp_code_inconnu') }));
+      if (p.req) pq.push(T('fp_pq_req', { r: p.req }));   // 5.475 : QUELLE demande Vinted a refusée (forme, jamais un identifiant)
       pq.push(T('fp_pq_palier', { m: p.minutes || 15 }));
       pq.push(T('fp_pq_pas_toi'));
     } else if (p.k === 'toi') pq.push(T('fp_pq_toi'));

@@ -28,10 +28,12 @@ const SRC = cheminSource();
   {
     const f = faireFond({ src: SRC, connecte: UID, store: { vrmFavorisCarte: carte() }, vrm, vinted: () => ({ status: 429, body: {} }) });
     // Le vrai chemin : une requête de Vinted refusée 429 pose la pause (rien de fabriqué à la main).
-    await f.ctx.requeteVinted('favori', async () => ({ status: 429, ok: false, json: null }), UID);
+    const forme = typeof f.ctx.formeRequete === 'function' ? f.ctx.formeRequete('POST', 'https://api.vinted.fr/messaging/main/conversations/0a1b2c3d-1111-2222-3333-444455556666/replies') : null;
+    await f.ctx.requeteVinted('favori', async () => ({ status: 429, ok: false, json: null }), UID, forme);
     const p = f.store.vrmPauseVinted || {};
     const dureeMin = Math.round((Number(p.jusqua) - Number(p.depuis)) / MIN);
     dit(p.statut === 429 && dureeMin === 15 && p.niveau === 1, 'un 429 pose la pause de Vinted, 15 min au premier palier (inchangée)', JSON.stringify(p));
+    dit(!!(p.req && p.req.m === 'POST' && p.req.h === 'api' && p.req.c === '/messaging/main/conversations/:uuid/replies'), 'P4 (5.475) la requête refusée est gardée avec la pause : méthode, hôte court, chemin SANS identifiant', JSON.stringify(p.req));
     dit(p.quoi === 'favori', 'la pause garde la famille de la requête refusée (« favori » = un envoi de message)', JSON.stringify(p));
     const nVinted = f.j.vinted.length;
     await f.ctx.tickFavorisCarte();
@@ -39,6 +41,7 @@ const SRC = cheminSource();
     dit(st.attente === 'pause' && f.j.vinted.length === nVinted, 'pendant la pause la file attend et rien ne part chez Vinted', JSON.stringify({ att: st.attente, vinted: f.j.vinted.length - nVinted }));
     dit(Number(a.pauseVintedJusqua) === Number(p.jusqua), 'la fenêtre reçoit l’heure de reprise posée', JSON.stringify({ a: a.pauseVintedJusqua, p: p.jusqua }));
     const c = a.pauseVintedCause || null;
+    dit(!!c && !!c.req && c.req.c === '/messaging/main/conversations/:uuid/replies', 'P4 la fenêtre reçoit la requête refusée (« Pourquoi ? »)', JSON.stringify(c));
     dit(!!c && c.statut === 429 && c.quoi === 'favori' && c.niveau === 1 && c.minutes === 15, 'la fenêtre reçoit SA cause : 429, en envoyant un message, palier 1, 15 min', JSON.stringify(c));
   }
 
