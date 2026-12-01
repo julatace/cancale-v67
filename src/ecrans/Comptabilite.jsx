@@ -18017,10 +18017,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [completerSans, setCompleterSans] = useStateCle('vrm_completer_sans', () => { const v = load('vrm_completer_sans', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
   const [completerTick, setCompleterTick] = useState(0);
   const compteursCpl = React.useSyncExternalStore(abonnerCompteursCpl, lireCompteursCpl);
-  // (1er déc.) Les compteurs BORNÉS (8 s, src/attenteBornee.js) pour la ligne « À trancher » de Ma journée : `undefined` tant
-  // qu'ils se calculent (la ligne attend, `attendSesCartes`), puis `null` « pas su » si rien n'est venu (la ligne se montre :
-  // rien ne disparaît en silence, §4.11). Les autres usages lisent `compteursCpl` tel quel.
-  const compteursCplBornes = useLectureBornee(compteursCpl);
+  // (1er déc.) Le nombre de l'entrée « N infos à compléter », DÉCIDÉ ou pas, pour la ligne « À trancher » de Ma journée :
+  // `undefined` tant qu'il se calcule — compteurs pas encore posés, OU posés sur une lecture partielle (`questions` null
+  // pendant que les annonces ou les ventes se lisent encore : mesuré, c'est le cas qui faisait « apparaître puis
+  // disparaître » la ligne) — ; `null` pas su (lecture ratée, ou 8 s sans réponse : src/attenteBornee.js, la ligne se
+  // montre alors, rien ne disparaît en silence §4.11) ; sinon le nombre. Les autres usages lisent `compteursCpl` tel quel.
+  const nCplDecide = compteursCpl === undefined ? undefined
+    : compteursCpl && Number.isInteger(compteursCpl.questions) ? compteursCpl.questions
+    : (compteursCpl === null || listings.error || sales.error) ? null : undefined;
+  const nCplBorne = useLectureBornee(nCplDecide);
   useEffect(() => { if (!enCompleter || !accounts.length) return; if (listings.items === null && !listings.loading) loadListings(); if (!fillBuyAchats.items) chargerAchats(); if (achEmails === undefined) fetchEmailAchats().then(setAchEmails); /* eslint-disable-next-line */ }, [enCompleter, accounts.length]);
   // (29 nov., idees-29) « SANS PHOTO » : les fiches « À publier » sans photo dans la fiche — leur studio relu en UNE requête projetée
   // (src/idees29/photosFiches.js) ; pas lu ⇒ aucune carte photo (« pas su » ne vaut pas « sans »).
@@ -23360,7 +23365,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const aTrJ = aTrancher ? sansSourcesDitesTrancher(aTrancher, sourcesDitesParTrancher(jobs)) : null;
         // (1er déc.) … et pas AVANT de savoir : une source comptée que l'entrée « N infos à compléter » dira peut-être (ses
         // compteurs encore `undefined`) ⇒ la ligne attend (rien d'affiché puis retiré : banc a-trancher-stable).
-        const aTrAttend = aTrJ && compteursCplBornes === undefined && entreesCompleter !== null
+        const aTrAttend = aTrJ && nCplBorne === undefined && entreesCompleter !== null
           ? attendSesCartesTrancher(aTrJ, [JOB_SOURCE_TRANCHER.completer]) : false;
         if (aTrJ && aTrJ.total > 0 && !aTrAttend) {
           const t = phraseATrancher(aTrJ);
