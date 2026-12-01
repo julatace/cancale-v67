@@ -19,6 +19,8 @@ const MUTATIONS = {
   'statut : une réponse vieille reste « ok »': ['messages/statutExtension.js', 'if (!datee || maintenant - datee > VIEUX_MS)', 'if (false)'],
   'statut : version ancienne dite « ok »': ['messages/statutExtension.js', "if (ECART_NAV.has(nav.code)) return { ...base, etat: 'ecart', code: nav.code, cle: nav.cle, vars: nav.vars || {} };\n  if (nav.code !== 'ok')", "if (nav.code !== 'ok' && nav.code !== 'maj')"],
   'statut : compte non relié dit « ok »': ['messages/statutExtension.js', 'if (!Object.prototype.hasOwnProperty.call(comptes || {}, uid))', 'if (false)'],
+  'ailleurs : nom lu seulement dans `nom`': ['extension/peutFaire.js', "  const pose = String(a.nom || '').trim();\n  if (pose) return pose;\n  return [NOMS_NAV[a.nav] || '', NOMS_SYS[a.sys] || ''].filter(Boolean).join(' · ');", "  return String(a.nom || '');"],
+  'ailleurs : phrase à trou sans nom': ['extension/peutFaire.js', "cle: ail.nom ? 'ext.nav.ailleurs' : 'ext.nav.ailleursSansNom'", "cle: 'ext.nav.ailleurs'"],
   'contre : sous le plancher sans le dire': ['messages/contreOffre.js', 'if (c < p) return', 'if (false) return'],
   'contre : à ou sous l\'offre permis': ['messages/contreOffre.js', 'if (o != null && c <= o)', 'if (false)'],
   'avatar : « pas de photo » gardée': ['messages/avatarPersonne.js',   // (28 nov., main-vert) la règle a déménagé de filUnique.js (même texte)
@@ -86,6 +88,15 @@ function juger({ S, C, F }) {
   verif(r.etat !== 'ok', 'S11 « on vérifie » ne devient jamais « ok » sans réponse', r);
   r = S.statutExtension({ faits: null, maintenant: T, comptes });
   verif(r.etat === 'verif', 'S12 aucun fait posé ⇒ « on vérifie »', r);
+  // (1er déc., lot debutant-1) « L'extension est dans , pas dans ce navigateur » : les faits de l'app portent les lignes
+  // BRUTES `ext_appareil_*` (projection de requeteConnexions : id préfixé, nav, sys, atMs en texte, aucun `nom`).
+  const sansIci = (apps) => ({ ...faits({ present: false, installeeIci: false, etat: undefined }), appareils: apps });
+  r = st(sansIci([{ id: 'ext_appareil_ab12', ver: '5.455.7', atMs: String(T - 60000), nav: 'chrome', sys: 'mac' }]));
+  verif(r.etat === 'injoignable' && r.code === 'ailleurs' && r.cle === 'ext.nav.ailleurs' && r.vars.ou === 'Chrome · Mac', 'S13 ligne brute (nav chrome, sys mac) ⇒ « dans Chrome · Mac », jamais un nom vide', r);
+  r = st(sansIci([{ id: 'ext_appareil_cd34', ver: '5.455.7', atMs: String(T - 60000), nav: 'inconnu' }]));
+  verif(r.code === 'ailleurs' && r.cle === 'ext.nav.ailleursSansNom' && !String(r.vars.ou || ''), 'S14 navigateur inconnu ⇒ « installée dans un autre navigateur » (aucun trou)', r);
+  r = st(sansIci([{ id: 'ef56', ver: '5.455.7', atMs: T - 60000, nom: 'Edge · Windows' }]));
+  verif(r.cle === 'ext.nav.ailleurs' && r.vars.ou === 'Edge · Windows', 'S15 nom déjà posé (page Extension) ⇒ gardé tel quel', r);
 
   // C — Autre prix
   const pl = { c: 5000, de: 'mini' };

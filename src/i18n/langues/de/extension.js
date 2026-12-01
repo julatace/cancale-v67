@@ -24,6 +24,7 @@ export default {
   "ext.nav.verif": "VRM prüft, ob die Erweiterung da ist…",
   "ext.nav.absente": "Die Erweiterung ist nicht in diesem Browser. Installiere sie, damit VRM für dich liest und handelt.",
   "ext.nav.ailleurs": "Die Erweiterung ist in {ou}, nicht in diesem Browser. Öffne VRM in {ou} oder installiere sie hier.",
+  "ext.nav.ailleursSansNom": "Die Erweiterung ist in einem anderen Browser installiert. Öffne VRM dort oder installiere sie hier.",
   "ext.nav.muette": "Die Erweiterung ist installiert, antwortet auf dieser Seite aber nicht. Lade die Seite neu.",
   "ext.nav.plusieurs": "In diesem Browser sind zwei VRM-Erweiterungen installiert: Solange es zwei sind, sendet VRM nichts. Behalte nur {garder}.",
   "ext.nav.plusieursSans": "In diesem Browser sind zwei VRM-Erweiterungen installiert: Solange es zwei sind, sendet VRM nichts. Behalte nur die neueste.",
