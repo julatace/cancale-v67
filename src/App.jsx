@@ -454,8 +454,8 @@ import { ventesSansPrix, corpsDemande, txsDuLien, estNuitParis, FENETRE_MS as FE
 import { VenduAilleurs, FeuillePrixAchat, poserDemandesPrix, abonnerDemandesPrix, lireDemandesPrix } from "./SaisieRapide.jsx";
 import { raisonsProposition, propositionsPourAchat, etatLot } from "./relierPropositions.js";
 import { ouvrirCompleter, EVT_COMPLETER, poserCompteurs as poserCompteursCpl, abonnerCompteurs as abonnerCompteursCpl, lireCompteurs as lireCompteursCpl } from "./completer/porte.js";
-import { VOIX, PHRASES_VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
-import { useEtatVoix, LigneVoix } from "./composants/voix.jsx";
+import { VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
+import { useEtatVoix, LigneVoix, phraseVoix, alignerLangueVoix } from "./composants/voix.jsx";   // (1er déc.) phrases traduites, langue de l'app
 import { lireDemandeAchat, lireRechercheLien, poserDemandeAchat } from "./raccourcisSiri.js";
 import RaccourcisClavier from "./RaccourcisClavier.jsx";
 import { MQ_ORDINATEUR, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
@@ -16769,8 +16769,9 @@ function MicDictee({ onText, onDirect, onErreur, titre = 'Dicter', nu = false, c
   React.useEffect(() => () => { if (!canalVoulu) annulerVoix(canal); }, [canal, canalVoulu]);
   if (!DICTEE_OK || refus) return null;
   const lancer = () => {
+    alignerLangueVoix();
     ecouter({ canal, onDirect: (t, fini) => { if (!fini && onDirect) onDirect(t); }, onFinal: (t) => onText(String(t).trim()),
-      onErreur: (code) => { if (onErreur) onErreur(code); else toast(PHRASES_VOIX[code] || PHRASES_VOIX.autre); if (code === 'refus') majRefus(); } });
+      onErreur: (code) => { if (onErreur) onErreur(code); else toast(phraseVoix(code)); if (code === 'refus' || code === 'service') majRefus(); } });
   };
   return (
     <Natif.BoutonIcone libelle={ecoute ? tr('commun.arreterDictee') : titre} icone={<Icon name="mic" size={20}/>} actif={ecoute} className={nu ? 'vrm-micro' : 'vrm-mic-dictee'} onClick={lancer}
@@ -36494,7 +36495,7 @@ function AppCoeur() {
   // Au téléphone, un APPUI LONG sur la loupe ouvre la recherche et écoute (le même canal
   // « loupe » que le micro : re-toucher arrête). Sans reconnaissance : l'appui long ne fait rien de plus.
   const erreurVoixLoupe = () => { setGsOpen(true); };
-  const dicterLoupe = () => ecouter({ canal: 'loupe', onDirect: (t, fini) => { if (!fini) directRecherche(t); }, onFinal: dicterRecherche, onErreur: erreurVoixLoupe });
+  const dicterLoupe = () => alignerLangueVoix() || ecouter({ canal: 'loupe', onDirect: (t, fini) => { if (!fini) directRecherche(t); }, onFinal: dicterRecherche, onErreur: erreurVoixLoupe });
   const micLoupe = <MicDictee nu canal="loupe" titre="Chercher à la voix" onDirect={directRecherche} onText={dicterRecherche} onErreur={erreurVoixLoupe}/>;
   const champRecherche = (mobile) => <RechercheVivante rendre={(fil)=>(
     <input ref={gsChampRef} type="search" className="vrm-recherche-champ" data-recherche-champ="" enterKeyHint="search" autoComplete="off" spellCheck={false}

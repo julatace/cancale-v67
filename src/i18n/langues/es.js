@@ -1,4 +1,5 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_recherche_voix from './es/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_textes_restes from './es/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './es/rangement.js';
 import ecran_factures_acheteur from './es/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -169,6 +170,7 @@ export default {
   ...ecran_rangement,
   ...ecran_ebay_crm,
   ...ecran_factures_acheteur,
+  ...ecran_recherche_voix,
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_perso,
