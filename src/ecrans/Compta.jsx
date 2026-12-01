@@ -1721,7 +1721,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     <Card style={{ padding: 0, overflow: 'hidden' }}>
       <div data-ca-periode={periode} data-ca-etat={calc.etat} data-ca-partiel={partiel ? '1' : '0'}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '13px 16px', borderBottom: `1px solid ${C.border}`, flexWrap: 'wrap' }}>
-          {!dansRepli && <span aria-hidden="true" style={{ flexShrink: 0, width: 30, height: 30, borderRadius: 12, background: `${C.accent}14`, color: C.accentTexte, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="chart" size={16} /></span>}
+          {!dansRepli && <span aria-hidden="true" className="vrm-ic-tuile" style={{ '--ic-tuile-taille': '30px' }}><Icon name="chart" size={16} /></span>}
           <div style={{ flex: '1 1 160px', minWidth: 0 }}>
             {/* (29 oct., revue) Deux cartes, deux périodes : la phrase dit que ce
                 choix ne vaut que pour CETTE carte (le bénéfice a le sien).
@@ -2674,7 +2674,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
     else telechargerFichier(recapJson(recap, v), `e-reporting-${ym}.json`, 'application/json');
   };
 
-  const chip = (icon) => <span aria-hidden="true" style={{ flexShrink: 0, width: 30, height: 30, borderRadius: 12, background: `${C.accent}14`, color: C.accentTexte, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={16} /></span>;
+  const chip = (icon) => <span aria-hidden="true" className="vrm-ic-tuile" style={{ '--ic-tuile-taille': '30px' }}><Icon name={icon} size={16} /></span>;
   const btn2 = (actif) => ({ border: `1px solid ${C.border}`, background: C.card, color: actif ? C.text : C.muted, borderRadius: 12, padding: '8px 13px', fontSize: 13, fontWeight: 600, cursor: actif ? 'pointer' : 'not-allowed', fontFamily: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6, opacity: actif ? 1 : 0.6 });
   const peutFacturer = etat.ok && nuage;
   const raisonGrise = !etat.ok ? etat.raison : !nuage ? "Je relis d'abord les numéros de facture déjà donnés." : '';

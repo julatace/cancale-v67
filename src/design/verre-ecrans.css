@@ -225,7 +225,8 @@
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-groupe { margin: 0 !important; }
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-titre { margin: 18px 6px 8px !important; padding: 0 !important; font: 700 13px/1.2 var(--sb-police-texte, Inter, sans-serif) !important; letter-spacing: .01em !important; text-transform: none !important; color: var(--sv-clair) !important; }
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-liste { border-radius: 22px !important; overflow: hidden; padding: 0 !important; }
-:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ic { display: none !important; }
+/* (1er déc., icônes) Chaque rangée d'une liste porte SA tuile d'icône (neutre) : une liste a une tuile partout ou nulle part (audit-icones-style). */
+:root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ic { display: grid !important; width: 30px !important; height: 30px !important; }
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ligne { min-height: 62px !important; padding: 10px 14px !important; gap: 12px !important; }
 :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ligne + .vrm-set-ligne { border-top: 1px solid rgb(28 28 32 / .10) !important; box-shadow: none !important; }
 :root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm[data-reglages-disposition="telephone"] .vrm-pm-cat .vrm-set-ligne + .vrm-set-ligne { border-top-color: rgb(255 255 255 / .10) !important; }
@@ -458,7 +459,9 @@
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat > .vrm-set-groupe > .vrm-set-liste { background: transparent !important; background-image: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat .vrm-set-ligne { padding-left: 0 !important; padding-right: 0 !important; min-height: 60px !important; }
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat .vrm-set-ligne + .vrm-set-ligne { border-top: 1px solid rgb(28 28 32 / .10) !important; box-shadow: none !important; }
-  :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat .vrm-set-ligne .vrm-set-ic { display: none !important; }
+  :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat .vrm-set-ligne .vrm-set-ic { display: grid !important; width: 32px !important; height: 32px !important; }
+  /* (1er déc., icônes) Google, Discord, Apple : leur tuile sur la même colonne que celle des autres rangées. */
+  :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat [data-connexion-compte] { padding-left: 0 !important; padding-right: 0 !important; }
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat .vrm-set-lib > b { font: 600 16px/1.25 var(--sb-police-texte, Inter, sans-serif) !important; }
   :root:root:root:root:root:root:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat .vrm-set-desc { font: 500 13.5px/1.3 var(--sb-police-texte, Inter, sans-serif) !important; color: var(--sv-encre-2) !important; }
 

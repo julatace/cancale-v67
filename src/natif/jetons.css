@@ -121,6 +121,12 @@
     --n-ombre-pouce: 0 1px 2px rgb(0 0 0 / .2);      /* le pouce de l'interrupteur */
     --n-contour-vignette: 0 0 0 1px rgb(0 0 0 / .04);/* le filet très fin d'une vignette */
     --n-voile-touche: rgb(128 128 128 / .22);        /* la touche « Annuler » du toast (sur l'encre) */
+    /* (1er déc., icônes — Julien : « elles sont atroces ») LA tuile d'icône, une seule pour toute l'app : neutre, l'icône à
+       l'encre (15,4:1, WCAG 1.4.11 ≥ 3:1). Jamais une teinte par famille ; l'accent seulement pour un état actif. */
+    --n-ic-tuile: #E8E8EA;
+    --n-ic-encre: #111111;
+    --n-ic-filet: rgb(0 0 0 / .05);
+    --n-ic-rayon: 9px;
   }
 
   :root[data-theme="dark"] {
@@ -148,6 +154,10 @@
     --n-vert: #7BE8BE; --n-vert-fond: rgb(63 212 154 / .14); --n-vert-bord: rgb(63 212 154 / .26);
     --n-teal: #6ED6D6; --n-teal-fond: rgb(45 190 190 / .14); --n-teal-bord: rgb(45 190 190 / .26);
     --n-gris: #D0D0D7; --n-gris-fond: #383E45; --n-gris-bord: #474E56;
+    /* (1er déc., icônes) la tuile d'icône la nuit : le graphite des cartes un cran plus clair, l'icône claire (9,6:1). */
+    --n-ic-tuile: #3B4148;
+    --n-ic-encre: #F1F4F2;
+    --n-ic-filet: rgb(255 255 255 / .06);
 
     --n-sur-teinte: #F4F4F5;
     --n-sur-ambre: #18181B;
