@@ -99,7 +99,7 @@ function valeurs(x, k, lire) {
   }
   return out;
 }
-const nombre = (v) => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : null; };
+const nombre = (v) => { if (v == null || v === '') return null; if (typeof v === 'number') return Number.isFinite(v) ? v : null; const t = String(v).replace(',', '.').replace(/[^\d.-]/g, ''); if (!/\d/.test(t)) return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
 const ms = (v) => { if (v == null || v === '') return null; const n = typeof v === 'number' ? (v < 1e12 ? v * 1000 : v) : Date.parse(String(v)); return Number.isFinite(n) && n > 0 ? n : null; };
 
 // Le choix d'un côté, nettoyé (ce qui est gardé sur l'appareil peut être vieux ou abîmé).
