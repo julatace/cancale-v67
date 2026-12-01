@@ -39,12 +39,12 @@ import { phraseARelier } from './relierCompte.js';
 import CadreEmail from './CadreEmail.jsx';
 import { streamAllume } from './modeStream.js';
 import { prendreDemande, DEMANDE_RECHERCHE } from './rechercheEcran.js';
-import { SEGMENTS_EMAILS, FILTRES_EMAILS_PLUS, filtresDuSegment, segmentDesFiltres, numeroEmail, estRange, separerRanges } from './designV2/messagesV2.js';
+import { SEGMENTS_EMAILS, filtresDuSegment, segmentDesFiltres, numeroEmail, estRange, separerRanges } from './designV2/messagesV2.js';
 import { lectureEmail } from './journalEmail.js';
 import { CompteEmailAVerifier } from './ActionsClaires.jsx';
 import { useSelectionSerie, CaseSerie, BarreSerie } from './composants/SelectionSerie.jsx';   // (11 nov., lot actions-serie)
 import { trierSerie, resumeSerie } from './selectionSerie.js';
-import { Segmente, Bouton, BoutonIcone, Feuille, Groupe, Rangee, Vide, Attente, Plaque, Glyphe, useOrdinateur } from './natif/index.js';
+import { Bouton, BoutonIcone, Feuille, Groupe, Rangee, Vide, Attente, Plaque, Glyphe, useOrdinateur } from './natif/index.js';
 import { tr, nombre } from './i18n/index.js';
 import { trj } from './i18n/react.js';
 import './boite-emails.css';   // le cadre du message d'origine et l'ancienne scène (adresse VRM pas ouverte)
@@ -57,6 +57,8 @@ const quandLong = (v) => { const t = Date.parse(v || ''); return Number.isFinite
 const reduitMvt = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
 // Une liste qui a plus d'une minute : « Actualiser » devient utile.
 const VIEILLE = 60e3;
+// (1er déc., coque-logo-nom) Les natures, dans l'ordre où on les cherche.
+const NATURES_MAIL = ['tout', 'atraiter', 'nonlus', 'ventes', 'colis', 'codes', 'offres', 'achats'];
 function raisonPanne(err, statut) {
   try { if (typeof navigator !== 'undefined' && navigator.onLine === false) return tr('mail.panne.horsLigne'); } catch (_) { /* rien */ }
   if (err && err.name === 'AbortError') return tr('mail.panne.delai');
@@ -359,13 +361,15 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
       <span className="n-mail-point" aria-hidden="true" data-boite-point={pasLu ? '1' : '0'}/>
       <Avatar from={e.from}/>
       <span className="n-mail-txt">
-        <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-boite-titre-article={article ? '1' : undefined}>{titreL}</span></span>
+        <span className="n-mail-de" data-boite-de-ligne=""><span className="n-mail-sujet" data-boite-sujet-ligne="" data-mail-sujet="" data-boite-titre-article={article ? '1' : undefined}>{titreL}</span></span>
         <span className="n-mail-date">{e.pj > 0 ? <span className="n-mail-pj" data-boite-pj={e.pj} aria-label={tr('emails.piecesJointes')}>{Ic.trombone}</span> : null}<time dateTime={dateEmail(e) || ''}>{h}</time></span>
         <span className="n-mail-milieu">
           <span className="n-mail-compris" data-boite-compris="">
-            <span className="n-mail-quoi" data-boite-quoi={l.titre} data-boite-type="">{enClair(l.titre)}</span>
+            <span className="n-mail-quoi" data-boite-quoi={l.titre} data-boite-type="" data-mail-nature={r || 'autres'}>{enClair(l.titre)}</span>
             {num ? <span className="n-mail-plaque" data-v2-etiquette={num}><Plaque numero={num}/></span> : null}
-            {essentiel.length || sansMarque ? <span className="n-mail-essentiel" data-boite-essentiel="">{sansMarque ? <span className="n-mail-de-nom">{de}</span> : null}{essentiel.map((x, i) => <span key={i} className={/^(?:de|par) /.test(x) ? 'vrm-sensible' : undefined} data-stream-type={/^(?:de|par) /.test(x) ? 'acheteur' : undefined}>{i || sansMarque ? ' · ' : ''}{enClair(x)}</span>)}</span> : null}
+            {/* (1er déc., coque-logo-nom) L'APERÇU d'une ligne, comme un client de messagerie : ce que VRM a lu (sinon le sujet quand le
+                titre est l'article, sinon l'expéditeur) — jamais une rangée sans aperçu. */}
+            <span className="n-mail-essentiel" data-boite-essentiel={essentiel.length || sansMarque ? '' : undefined} data-mail-apercu="">{sansMarque ? <span className="n-mail-de-nom">{de}</span> : null}{essentiel.length ? essentiel.map((x, i) => <span key={i} className={/^(?:de|par) /.test(x) ? 'vrm-sensible' : undefined} data-stream-type={/^(?:de|par) /.test(x) ? 'acheteur' : undefined}>{i || sansMarque ? ' · ' : ''}{enClair(x)}</span>) : sansMarque ? null : <span className="n-mail-apercu-repli">{article && e.subject ? e.subject : de}</span>}</span>
             {g ? <span className="n-mail-geste" data-boite-geste-mot={g.k} data-ambre={gesteAmbre(g) ? '1' : '0'} data-passe={g.passe ? '1' : undefined} data-boite-averifier={g.k === 'verifier' ? '' : undefined}>{enClair(g.mot)}</span> : null}
             {e.compte ? <span className="n-mail-compte vrm-sensible" data-stream-type="compte">{e.compte.nom}</span> : null}
           </span>
@@ -595,7 +599,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   // relue au défilement de la page et au redimensionnement (il est collant : son haut remonte jusqu'à 12 px).
   useEffect(() => {
     const n = lectureCol.current;
-    if (!large || !ouvert || !n) return undefined;
+    if (!large || !n) return undefined;
     let defile = null;
     for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') { defile = p; break; } }
     let raf = 0;
@@ -637,18 +641,40 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const segActif = nonLus ? '' : segmentDesFiltres({ rubrique, aVerif });
   const MOT_SEG = { atraiter: tr('v2.mail.atraiter'), colis: tr('v2.mail.colis'), ventes: tr('v2.mail.ventes'), achats: tr('v2.mail.achats'), tout: tr('v2.mail.tout') };
   const choisirSeg = (v) => { const f = filtresDuSegment(v); setNonLus(false); setAVerif(f.aVerif); setRubrique(f.rubrique); setOuvert(''); };
-  const filtreHorsSeg = (rubrique && !SEGMENTS_EMAILS.includes(rubrique)) || nonLus || (aVerif && rubrique);
+  const MOT_NATURE = { ...MOT_SEG, nonlus: tr('emails.nonLus'), codes: tr('mail.n.retraits'), offres: (RUBRIQUES_BOITE.find((x) => x.id === 'offres') || {}).mot };
+  const natureActive = nonLus ? 'nonlus' : aVerif && !rubrique ? 'atraiter' : aVerif ? '' : rubrique || 'tout';
+  const choisirNature = (k) => {
+    if (k === 'nonlus') { setNonLus(true); setAVerif(false); setRubrique(''); }
+    else { const f = filtresDuSegment(k); setNonLus(false); setAVerif(k === 'atraiter' ? true : f.aVerif); setRubrique(k === 'tout' || k === 'atraiter' ? '' : k); }
+    setOuvert('');
+  };
+  const filtreHorsSeg = aVerif && rubrique;
   const emailOuvert = ouvert && pages ? pages.emails.find((x) => x.id === ouvert) : null;
-  const deuxVolets = !!(large && ouvert);
+  // ⚠️ (1er déc., coque-logo-nom) À l'ordinateur, DEUX VOLETS EN PERMANENCE, comme un client de messagerie : la liste à gauche
+  // (largeur fixe), la lecture à droite — vide tant que rien n'est choisi (elle le dit), jamais une liste qui change de largeur.
+  const deuxVolets = !!large;
   const lectureProps = { onRelier, id: ouvert, entetes, delies, onFermer: () => setOuvert(''), photoDe, onLu, lu: emailOuvert ? luDe(emailOuvert) : null, range: emailOuvert ? estRange(ranges, emailOuvert.id) : null, onRanger: emailOuvert ? onRanger : null };
-  // (21 nov., ux-reglages) « Ventes » et « Achats » quittent le segmenté (trois segments au plus) : ici, avec leur nombre.
-  const choixFeuille = [...FILTRES_EMAILS_PLUS.map((k) => [k, MOT_SEG[k], N[k] != null ? N[k] : null, rubrique === k]), ['nonlus', tr('emails.nonLus'), nNonLus, nonLus], ['codes', (RUBRIQUES_BOITE.find((x) => x.id === 'codes') || {}).mot, null, rubrique === 'codes'], ['offres', (RUBRIQUES_BOITE.find((x) => x.id === 'offres') || {}).mot, null, rubrique === 'offres']];
   return (
     <div className="n-mail-boite" data-boite-large={large ? '1' : '0'} data-boite-ouvert={ouvert ? '1' : '0'} data-deux-volets={deuxVolets ? '1' : '0'} onKeyDown={auClavier}>
       {/* LE HAUT, sur toute la largeur : le segmenté, puis la recherche, le compte, « ⋯ ». */}
       <div className="n-mail-haut" data-v2-mail-tete="">
-        <Segmente className="n-mail-seg" libelle={tr('emails.trierEMails')} valeur={segActif} onChange={choisirSeg}
-          options={SEGMENTS_EMAILS.map((v) => ({ cle: v, libelle: MOT_SEG[v], n: N[v] != null && (v !== 'atraiter' || N[v] > 0) ? nombre(N[v]) + (v === 'atraiter' && N.plus ? '+' : '') : '\u00a0',   /* une place gardée : la ligne ne bouge pas quand les nombres arrivent */ attrs: { 'data-boite-rubrique-v2': v, 'data-boite-n': N[v] != null ? String(N[v]) : undefined } }))}/>
+        {/* ⚠️ (1er déc., coque-logo-nom — Julien : « tu peux faire 10 fois mieux ») LES NATURES, en pastilles qui défilent, comme
+            un client de messagerie : Tout · À traiter · Non lus · Ventes · Colis · Retraits · Offres · Achats. Un toucher filtre
+            (la même requête qu'avant : `boite`, `etat`, `nonlus`) ; les trois d'hier gardent leur nom de banc
+            (`data-boite-rubrique-v2`, leurs nombres lus de la route) ; la feuille « ⋯ » ne les répète plus. */}
+        <div className="n-mail-seg n-mail-natures" role="tablist" aria-label={tr('emails.trierEMails')} data-mail-natures="">
+          {NATURES_MAIL.map((k) => {
+            const on = natureActive === k;
+            const n = k === 'nonlus' ? nNonLus : N[k];
+            const montre = n != null && n > 0 && (k !== 'tout' || !N.plus);
+            return <button key={k} type="button" role="tab" aria-selected={on} className={'n-mail-nature' + (on ? ' is-actif' : '')} onClick={() => choisirNature(k)}
+              data-mail-filtre-nature={k} data-boite-rubrique-v2={SEGMENTS_EMAILS.includes(k) ? k : undefined} data-boite-n={SEGMENTS_EMAILS.includes(k) && N[k] != null ? String(N[k]) : undefined}
+              data-v2-mail-choix={SEGMENTS_EMAILS.includes(k) ? undefined : k} aria-pressed={on ? 'true' : 'false'}>
+              {k === 'nonlus' ? <span className="n-mail-nature-point" aria-hidden="true"/> : null}
+              <span>{MOT_NATURE[k]}</span>{montre ? <span className="n-mail-nature-n">{nombre(n) + (k === 'atraiter' && N.plus ? '+' : '')}</span> : null}
+            </button>;
+          })}
+        </div>
         <div className="n-mail-outils" data-v2-mail-outils="">
           <label className="n-mail-cherche" data-boite-cherche={cherche ? '1' : '0'}>
             <span className="n-mail-sr">{tr('emails.chercherEMail')}</span>
@@ -664,20 +690,16 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           </label> : null}
           {vieille && pages !== null ? <Bouton variante="texte" chargement={lecture} onClick={() => charger(0)} attrs={{ 'data-boite-actualiser': '', title: luA ? tr('emails.lue', { heure: String(heure(new Date(luA).toISOString())) }) : undefined }}>{tr('emails.actualiser')}</Bouton> : null}
           {large ? <Bouton variante="texte" onClick={onRelier} attrs={{ 'data-boite-relier': '' }}>{tr('v2.mail.relier')}</Bouton> : null}
-          <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} actif={nonLus || (!!rubrique && !SEGMENTS_EMAILS.includes(rubrique))} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
+          <BoutonIcone libelle={tr('v2.mail.plus')} icone={<Glyphe nom="more" taille={22}/>} onClick={() => setFeuille(true)} attrs={{ 'data-v2-mail-plus': '' }}/>
         </div>
         {saisie.trim().length === 1 ? <p className="n-mail-aide" data-boite-aide-recherche="">{tr('emails.saisisMoins2')}</p> : null}
         {filtreHorsSeg ? <div className="n-mail-filtre" data-v2-mail-filtre="">
-          <span>{[rubrique && !SEGMENTS_EMAILS.includes(rubrique) ? (MOT_SEG[rubrique] || motRubrique) : '', nonLus ? tr('emails.nonLus') : ''].filter(Boolean).join(' · ') || tr('journee.verifier')}</span>
+          <span>{tr('journee.verifier')}</span>
           <Bouton variante="texte" onClick={() => { setRubrique(''); setNonLus(false); setAVerif(false); setOuvert(''); }}>{tr('v2.mail.tout')}</Bouton>
         </div> : null}
         {tete}
       </div>
       <Feuille ouverte={feuille} onFermer={() => setFeuille(false)} titre={tr('v2.mail.plus')} attrs={{ 'data-v2-mail-feuille': '' }}>
-        <Groupe>
-          {choixFeuille.map(([k, l, n, on]) => <Rangee key={k} titre={l} valeur={n != null && n > 0 ? String(n) : undefined} fin={on ? 'coche' : undefined} attrs={{ 'data-v2-mail-choix': k, 'aria-pressed': on ? 'true' : 'false' }}
-            onClick={() => { if (k === 'nonlus') setNonLus((v) => !v); else { setNonLus(false); setAVerif(false); setRubrique(rubrique === k ? '' : k); } setOuvert(''); setFeuille(false); }}/>)}
-        </Groupe>
         {choixCompte ? <label className="n-mail-compte-feuille" data-v2-mail-compte-feuille="">
           <span className="n-mail-sr">{tr('ventes.compte4')}</span>
           <select value={adresse} onChange={(ev) => { setAdresse(ev.target.value); setOuvert(''); setFeuille(false); }} aria-label={tr('ventes.compte4')}>
@@ -724,8 +746,9 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           {pages && pages.suite && !pages.suiteKO ? <div className="n-mail-plus"><Bouton variante="texte" chargement={lecture} onClick={() => charger((pages.page || 0) + 1)} attrs={{ 'data-boite-plus': '' }}>{tr('achats.voirPlus')}</Bouton></div> : null}
           {pages && !pages.suite && pages.emails.length > 0 ? <p className="n-mail-fin" data-boite-fin="">{tr('mail.fin', { n: pages.emails.length })}</p> : null}
         </div>
-        {deuxVolets ? <div ref={lectureCol} className="n-mail-lecture-col" data-boite-lecture-col="">
-          <Lecture key={ouvert} {...lectureProps} onAller={onAller} onNum={onNum} plein={false}/>
+        {deuxVolets ? <div ref={lectureCol} className="n-mail-lecture-col" data-boite-lecture-col="" data-mail-volet={ouvert ? 'lecture' : 'vide'}>
+          {ouvert ? <Lecture key={ouvert} {...lectureProps} onAller={onAller} onNum={onNum} plein={false}/>
+            : <div className="n-mail-volet-vide" data-mail-volet-vide=""><Glyphe nom="mail" taille={40}/><p>{tr('mail.v.choisis')}</p><span>{tr('mail.v.clavier')}</span></div>}
         </div> : null}
       </div>
       {!large && ouvert ? <Lecture key={ouvert} {...lectureProps} onAller={(u) => { setOuvert(''); onAller && onAller(u); }} onNum={(n) => { setOuvert(''); onNum && onNum(n); }} plein FermeAuRetour={FermeAuRetour}/> : null}
