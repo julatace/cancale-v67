@@ -489,7 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Sonde des captures** : type Vinted muet > 24 h ou adresse 404/410 (2 comptes) ⇒ alerte au propriétaire 1/jour (cron matin/soir), `/api/sante`→`captures`, écrans « en cours de lecture »/« indisponible ». `2026-12-01-sonde-captures.md`. Geste : feu vert.
+- **1er déc. · Sonde des captures** : une lecture Vinted muette ⇒ alerte au propriétaire ; écrans « en cours de lecture ». `2026-12-01-sonde-captures.md`.
+- **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
