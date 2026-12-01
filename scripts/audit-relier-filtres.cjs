@@ -42,7 +42,7 @@ const MUTS = {
   'ecran-vente-sans-aexpedier': ['src/ecrans/Comptabilite.jsx', "statutVenteRelier(venteStage(x.o), aExpedier(x.o))", "statutVenteRelier(venteStage(x.o), true)"],
   'attente-sans-compte': ['src/ecrans/Comptabilite.jsx', "{ cle: '_aucun', libelle: tr('rlf.compte.aucun') }", "''"],
   'attente-absente': ['src/ecrans/Comptabilite.jsx', "out.push({ key: 'ea:' + String(f.id), genre: 'attente'", "void ({ key: 'ea:' + String(f.id), genre: 'attente'"],
-  'vente-sans-heritage': ['src/ecrans/Comptabilite.jsx', "const h = heritageAvant(fEA, e); delete h.min;", "const h = {}; delete h.min;"],
+  'vente-sans-heritage': ['src/ecrans/Comptabilite.jsx', "const hv = heritageAvant(fEA, e); delete hv.min;", "const hv = {}; delete hv.min;"],
   'liens-ventes-ignorees': ['src/publier/avantPublier.js', "[...Object.values(numeros || {}), ...Object.values(ventes || {})]", "[...Object.values(numeros || {})]"],
   'relie-vert-pas-su': ['src/natif/ecrans/celluleAchat.jsx', "  if (a.relie === true) {", "  if (a.relie !== false) {"],
   'ap-vert-toujours': ['src/publier/AvantPublier.jsx', "fin={e.relie === true ? <BoutonRelie", "fin={true ? <BoutonRelie"],
@@ -207,7 +207,7 @@ export { createElement } from 'react';
   const fiche = { id: 'e1', numero: '501', buyFromId: '9001', buyFrom: { title: 'Achat inventé', price: 30 } };
   const h1 = AV.heritageAvant(fiche, { numero: '501' }), h2 = AV.heritageAvant(fiche, { numero: '501', buyFromId: '7001' });
   dit(h1.buyFromId === '9001' && !h2.buyFromId, 'E4 l’annonce / la vente reconnue hérite du lien de la fiche ; un lien déjà posé n’est jamais écrasé');
-  dit(/const h = heritageAvant\(fEA, e\); delete h\.min;/.test(ecr) && /fid = e && e\.enAttente && e\.enAttente\.fiche; const fEA = fid \? fichesEAV\[fid\]/.test(ecr) && /enAttente: \{ fiche: String\(dv\.fiche\.id\)/.test(ecr), 'E5 la VENTE reconnue par identité (`enAttente.fiche`) hérite aussi (pas seulement l’annonce)');
+  dit(/const hv = heritageAvant\(fEA, e\); delete hv\.min;/.test(ecr) && /fid = e && e\.enAttente && e\.enAttente\.fiche; const fEA = fid \? fichesEAV\[fid\]/.test(ecr) && /enAttente: \{ fiche: String\(dv\.fiche\.id\)/.test(ecr), 'E5 la VENTE reconnue par identité (`enAttente.fiche`) hérite aussi (pas seulement l’annonce)');
   const L1 = AV.liensAvecFiches(new Map(), { e1: fiche }, {}, { 555: { enAttente: { fiche: 'e1' }, buyFromId: '9001' } });
   const L2 = AV.liensAvecFiches(new Map(), { e1: fiche }, {}, {});
   dit(!L1.has('9001') && L2.get('9001') === 1, 'E6 un lien hérité par la vente n’est plus compté sur la fiche (compté une fois) ; pas hérité ⇒ compté (l’achat n’est plus « libre »)');

@@ -14340,8 +14340,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     { const fichesEAV = load(CLE_FICHES_EA, {}) || {};
       for (const [tid, e] of Object.entries(ovNext)) { const fid = e && e.enAttente && e.enAttente.fiche; const fEA = fid ? fichesEAV[fid] : null;
         if (!fEA || cleNum(fEA.numero) !== cleNum(e.numero)) continue;
-        const h = heritageAvant(fEA, e); delete h.min; delete h.minAt;
-        if (Object.keys(h).length) { ovNext[tid] = { ...e, ...h }; changed = true; } } }
+        const hv = heritageAvant(fEA, e); delete hv.min; delete hv.minAt;
+        if (Object.keys(hv).length) { ovNext[tid] = { ...e, ...hv }; changed = true; } } }
     if (changed) {
       setSaleOv(ovNext); save('vinted_sale_overrides', ovNext);
     }
