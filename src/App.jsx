@@ -1608,6 +1608,7 @@ import { SITES_TACHE, TACHES_SITE, estTacheSite, siteDeTache, sectionDeTache, so
 import { SEGMENTS_ARGENT, ONGLET_SEGMENT, CHEMINS_ARGENT, segmentArgent, vueCompta, questionsArgent } from "./argent.js";   // (10 nov.) Statistiques + Compta = Argent
 import { lireCible, selecteursCible, phraseAbsente, attrCible, DEMANDE_BILAN_MOIS } from "./cibleNotif.js";
 import { fusionnerLigne, fusion3, egal as egalStable, CLE_POOL, CLES_FICHES } from "./fusionNuage.js";
+import { garderLiens, CLES_LIENS_ACHAT } from "./gardeLiens.js";
 import { NOM_BENEFICE, NOM_BENEFICE_BRUT, NOM_APRES_FRAIS, chiffreBenefice, chiffreBrut, chiffreApresFrais, finDuMois, moisCouvertParPublication } from "./beneficeNoms.js";
 import { achatParIdentite, propositionPrixAchat, propositionsUniques, listeConfirmation, ecritureProposition, texteProposition } from "./prixAchatPropose.js";
 // ⟦→ ecrans/Comptabilite.jsx #89⟧
@@ -5711,6 +5712,7 @@ const lireComptaPourEcrire = () => {
   return p;
 };
 export { lireComptaPourEcrire };
+export { lienVoulu };   // (1er déc., relier-achats-enregistre) lu par ecrans/Comptabilite.jsx
 // (28 nov., messages-parfaits) le statut vrai de l'extension, dans Messages. Le commentaire reste AU-DESSUS : le test
 // isolation-comptes exécute ce bloc dans une vm et n'en retire que les lignes `export { … };` entières.
 export { reverifierExtension, extensionVerifiee };
@@ -5792,10 +5794,28 @@ const ecrireCopieLocale = (k, v) => {
     return true;
   } catch (_) { return false; }
 };
-const save = (k,v,quand) => {
+// ── (1er déc., relier-achats-enregistre — src/gardeLiens.js) UN ACHAT RELIÉ RESTE RELIÉ ────────────────────────────────
+// Une sauvegarde ordinaire écrit la carte qu'un ÉCRAN tient (`setSaleOv(prev => …)`, la numérotation automatique) : si cet
+// écran est périmé (Achats, ses colis, « À retirer », Ventes gardée sont montés ensemble), elle ne retire ni ne change un lien
+// d'achat de la valeur courante, sauf sur les lignes qu'elle DÉCLARE (`lienVoulu` : « Délier », un prix tapé, un autre achat).
+// Une écriture calculée sur la valeur courante (un geste annulable, `modifierCle` : `{ frais: true }`) décide seule.
+const _liensVoulus = {};   // clé ⇒ Set(id) des lignes dont le lien change EXPRÈS d'ici la prochaine écriture
+const _saveFrais = {};     // clé ⇒ la sauvegarde en attente a été calculée sur la valeur courante
+const lienVoulu = (k, id) => { if (id == null || id === '') return; (_liensVoulus[k] || (_liensVoulus[k] = new Set())).add(String(id)); };
+const garderLiensSauvegarde = (k, courant, v) => {
+  if (!CLES_LIENS_ACHAT.includes(k) || globalThis.__vrmSansGardeLiens) return v;
+  const r = garderLiens(courant, v, _liensVoulus[k]);
+  if (r.gardes.length) { try { window.dispatchEvent(new CustomEvent('vrm:liens-gardes', { detail: { k, ids: r.gardes } })); } catch (_) {} }
+  return r.v;
+};
+const save = (k,v,quand,opts) => {
   if (SYNC_KEYS.includes(k)) { _settingsRevision++; try { window.dispatchEvent(new Event('vrm:reglage-attente')); } catch (_) {} }
   const owner = AUTH.user?.id;
   if (typeof quand === 'function') (_saveQuand[k] || (_saveQuand[k] = [])).push(quand);
+  const frais = !!(opts && opts.frais);
+  // Une sauvegarde en attente remplacée : ses liens ne se perdent pas sous une carte périmée.
+  if (_saveTimers[k] && !frais && Object.prototype.hasOwnProperty.call(_saveEnAttente, k)) v = garderLiensSauvegarde(k, _saveEnAttente[k], v);
+  _saveFrais[k] = frais;
   if (_saveTimers[k]) clearTimeout(_saveTimers[k]);
   else if (SYNC_KEYS.includes(k)) { try { const t = (k in _avantCopieLocale) ? _avantCopieLocale[k] : localStorage.getItem(k); _saveAvant[k] = t == null ? undefined : t; } catch (_) { delete _saveAvant[k]; } }
   const executer = () => {
@@ -5806,6 +5826,9 @@ const save = (k,v,quand) => {
     let avantTxt; try { avantTxt = (k in _avantCopieLocale) ? _avantCopieLocale[k] : localStorage.getItem(k); } catch (_) { avantTxt = undefined; }
     delete _avantCopieLocale[k];
     const r = fusionALaSauvegarde(k, v);
+    // Une carte d'écran (pas calculée sur la valeur courante) : les liens d'achat du navigateur restent (src/gardeLiens.js).
+    if (!_saveFrais[k] && CLES_LIENS_ACHAT.includes(k)) { let cour; try { cour = localStorage.getItem(k); } catch (_) { cour = null; } r.v = garderLiensSauvegarde(k, _lireJson(cour == null ? undefined : cour), r.v); }
+    delete _saveFrais[k]; delete _liensVoulus[k];
     const txt = JSON.stringify(r.v);
     try { localStorage.setItem(k,txt); _failedLocalSaves.delete(k); try { if(noterChangements(sessionStorage,owner,k,_lireJson(avantTxt),r.v))window.dispatchEvent(new Event('vrm:modification-notee')); } catch (_) {} }
     catch (_) {
@@ -5821,7 +5844,9 @@ const save = (k,v,quand) => {
     // (12 nov., intégration) Plusieurs écrans montés ensemble (Ventes porte « À expédier » en tête) : chacun
     // tient SES fiches. Les fiches et le pool rangés ici sont relus par les autres tout de suite — sinon un
     // écran en retard numérotait une 2e fois une annonce déjà numérotée (banc achats-sourcing : N°7 puis N°8).
-    if (k === 'vinted_annonce_numeros' || k === 'vinted_used_numeros') { const s = _clesRelues.get(k); if (s) [...s].forEach((fn) => { try { fn(); } catch (_) {} }); }
+    // (1er déc., relier-achats-enregistre) Les lignes des ventes et le prix par N° aussi : un écran resté sur l'ancienne carte
+    // la réécrivait en entier par-dessus le lien posé ailleurs.
+    if (k === 'vinted_annonce_numeros' || k === 'vinted_used_numeros' || k === 'vinted_sale_overrides' || k === 'vinted_buyprice_by_num') { const s = _clesRelues.get(k); if (s) [...s].forEach((fn) => { try { fn(); } catch (_) {} }); }
     // (11 nov.) Hors ligne : le geste est noté dans la file des gestes (src/gestesHorsLigne.js),
     // sous-valeur par sous-valeur ; en ligne aussi quand il prolonge un geste encore en attente.
     if (owner && REGLES_GESTES[k] && !r.conflit && (horsLigneMaintenant() || gesteHLEnAttenteSur(k))) noterGesteHL(owner, k, _lireJson(avantTxt), r.v);
@@ -5851,7 +5876,7 @@ const save = (k,v,quand) => {
 };
 // (16 nov., lot compta-donnees) LA FILE PAR CLÉ (src/modifierCle.js) : un geste part de la valeur
 // EN ATTENTE de sa clé (500 ms), jamais de la carte d'avant le geste précédent.
-const modifierCle = fabriquerModifierCle({ lire: chargerPublie, save });
+const modifierCle = fabriquerModifierCle({ lire: chargerPublie, save: (k, v) => save(k, v, undefined, { frais: true }) });
 // (11 nov., reprise-ecrans) La sauvegarde EN ATTENTE d'une clé, faite tout de suite (même
 // chemin : fusion, file d'envoi, nuage). Au passage en arrière-plan seulement : iOS peut
 // tuer l'app avant les 500 ms (l'écran et la recherche de la reprise se perdaient).
@@ -5939,8 +5964,16 @@ if (typeof document !== 'undefined') {
 // Vestiaire, e-mail, facture) : il garde sa confirmation.
 const _gestes = creerGestes();
 const _ecrivainVrm = creerEcrivainLocal({
-  lire: (k) => { let t; try { t = localStorage.getItem(k); } catch (_) { return undefined; } if (t == null) return null; try { return JSON.parse(t); } catch (_) { return undefined; } },
-  sauver: (k, v, quand) => save(k, v, quand),
+  // (1er déc., relier-achats-enregistre) Une sauvegarde EN ATTENTE de la clé (500 ms) est la valeur courante : le geste part
+  // d'elle (avant, il partait du navigateur et la remplaçait — le geste d'avant se perdait). Une carte d'écran en attente
+  // garde les liens d'achat du navigateur (src/gardeLiens.js).
+  lire: (k) => {
+    let t; try { t = localStorage.getItem(k); } catch (_) { return undefined; }
+    let v = null; if (t != null) { try { v = JSON.parse(t); } catch (_) { return undefined; } }
+    if (!globalThis.__vrmGesteSansAttente && _saveTimers[k] && Object.prototype.hasOwnProperty.call(_saveEnAttente, k)) return _saveFrais[k] ? _saveEnAttente[k] : garderLiensSauvegarde(k, v, _saveEnAttente[k]);
+    return v;
+  },
+  sauver: (k, v, quand) => save(k, v, quand, { frais: true }),
   estSynchro: (k) => SYNC_KEYS.includes(k) && !!AUTH.user?.id && !!CLOISONNE,
   revision: () => _settingsRevision,
   confirme: () => _settingsConfirmed,
