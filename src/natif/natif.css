@@ -698,6 +698,11 @@
   .n-laterale-point { flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
   .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; color: var(--n-encre); font: var(--n-t-second-fort); }
   .n-coque-marque img { border-radius: 7px !important; box-shadow: var(--n-ombre-xs); }
+  /* (1er déc., coque-logo-nom — Julien : « le logo en carré, j'aime pas du tout ») La marque est un MOT-SYMBOLE tracé, à l'encre
+     de la page : aucune tuile, aucun fond, aucun bord. Le symbole carré reste l'icône d'application (écran d'accueil, onglet). */
+  .n-marque-vrm { display: inline-flex; align-items: center; flex: 0 0 auto; padding-inline-start: 8px; color: var(--n-encre); line-height: 0; }
+  .n-marque-vrm svg { display: block; overflow: visible; }
+  .n-marque-perle { fill: var(--n-plein, var(--n-encre-2)); }
   .n-laterale-outils { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: var(--n-cible); margin: 0; }
   .n-laterale-outils:empty { display: none; }
   .n-coque-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 var(--n-marge); }

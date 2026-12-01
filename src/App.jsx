@@ -328,6 +328,7 @@ import {nouvelIdEssai,poserEssai,prendreEssais,oterEssai,candidatsVerificateur,E
 import {poserReconnexion,lireReconnexion,reconnexionPermise,RETOUR_RECONNEXION,CLE_RECONNEXION} from './auth/reconnexion.js';   // (11 nov., lot suppression-oauth)
 import PorteSansCompte from './auth/PorteSansCompte.jsx';
 import MenuProfil,{PastilleProfil,useNomCoque} from './profil/MenuProfil.jsx';
+import MarqueVrm from './natif/MarqueVrm.jsx';   // (1er déc., coque-logo-nom) la marque dessinée, en tête de la barre latérale
 import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
 import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
@@ -18926,7 +18927,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   // puis la rangée d'outils (synchronisation, montants, présentation, scanner) sous un trait fin.
   return (
     <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
-      tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={28} anim={false}/>
+      tete={<div className="n-coque-marque" data-n-marque=""><MarqueVrm hauteur={17}/>
         {/* (30 nov., marque-lue — Julien : « un plus […] même sur téléphone ») À l'ordinateur, le « + » de « Préparer mes photos » : un rond dans la tête de la colonne. */}
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier). */}
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
