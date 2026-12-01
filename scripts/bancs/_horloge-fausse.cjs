@@ -7,8 +7,8 @@
 //  Un contrôle qui relance node (spawnSync, bancs en lot) : passer par NODE_OPTIONS, chaque processus reprend FAUSSE_HEURE :
 //      FAUSSE_HEURE=… NODE_OPTIONS="-r $PWD/scripts/bancs/_horloge-fausse.cjs" node scripts/audit-routes-revue.cjs
 //  Node : `Date` (sans argument) et `Date.now()` partent de FAUSSE_HEURE puis avancent au rythme réel.
-//  Navigateur (playwright du dépôt) : chaque contexte reçoit `clock.install({ time })` au même instant — l'heure avance
-//  aussi d'elle-même. Rien ne change quand FAUSSE_HEURE est absente : ce fichier n'est chargé que pour une preuve.
+//  Navigateur (playwright du dépôt) : chaque contexte reçoit le même décalage de `Date` (script posé avant l'app) — l'heure
+//  avance aussi d'elle-même. Rien ne change quand FAUSSE_HEURE est absente : ce fichier n'est chargé que pour une preuve.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path');
@@ -37,7 +37,12 @@ if (Number.isFinite(cible)) {
   try {
     const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
     const regler = async (ctx) => {
-      try { await ctx.clock.install({ time: maintenant() }); } catch (e) { console.log('horloge-fausse : contexte sans horloge —', String(e && e.message || e).slice(0, 120)); }
+      // (1er déc., bancs-mois) Un script posé avant l'app décale `Date` seule (comme dans node), au lieu de
+      // `clock.install` : avec une heure PASSÉE (le 15 nov. rejoué le 1er déc.), les minuteries truquées faisaient
+      // rougir achats-export et journee-coherence sur un jeu juste — l'outil mesurait l'outil.
+      try { await ctx.addInitScript({ content: `(() => { if (window.__horlogeFausse) return; window.__horlogeFausse = true; const V = Date, d = ${decalage};
+        class F extends V { constructor(...a) { if (a.length === 0) super(V.now() + d); else super(...a); } static now() { return V.now() + d; } }
+        window.Date = F; })();` }); } catch (e) { console.log('horloge-fausse : contexte sans horloge —', String(e && e.message || e).slice(0, 120)); }
       return ctx;
     };
     for (const nom of ['chromium', 'firefox', 'webkit']) {
