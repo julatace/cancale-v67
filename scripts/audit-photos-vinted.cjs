@@ -387,6 +387,18 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
     monterEchouer(w.m, [U(4), U(5), U(6)]);          // l'écran suivant (Annonces) échoue autrement
     await w.avancer(w.m.SONDE_ECART_MS + 100);
     dit(avantChangement === 'reponse' && w.m._etatInterne().sonde === 'bloquee', 'la cause mesurée sur un écran quitté est remesurée sur celui qui échoue (un lien mort sur Ventes ne dit pas la cause d’Annonces)', `${avantChangement} → ${w.m._etatInterne().sonde}`);
+    // (30 nov., photos-phrase) À l'arrivée sur Aujourd'hui, plus aucune photo de l'écran quitté n'est montée (ou trop
+    // peu) : la décision de la SESSION parle (3 mortes vues), celle des photos montées non — la phrase d'Aujourd'hui se
+    // décide sur la première. Et une photo montée qui s'AFFICHE ici fait taire les deux (« liens »).
+    w = monde({ sonde: () => 'erreur' });
+    w.m.configurer({ secours: () => 'non' });
+    const offS = [U(1), U(2), U(3)].map((u) => { const off = w.m.monter(u, () => {}); w.m.voir(u, {}, true); w.m.echecNatif(u); return off; });
+    await w.avancer(w.m.SONDE_ECART_MS + 100);
+    offS.forEach((f) => f());
+    const dIciVide = w.m.decision(), dSession = w.m.decision({ session: true });
+    dit(!dIciVide.parle && dIciVide.pourquoi === 'isolees' && dSession.parle && dSession.cause === 'injoignable',
+      'arrivée sans photo montée : la SESSION a mesuré 3 mortes ⇒ elle parle (la décision sur les seules photos montées se taisait)',
+      `ici ${dIciVide.parle ? dIciVide.cause : dIciVide.pourquoi} · session ${dSession.parle ? dSession.cause : dSession.pourquoi}`);
     // Changer d'écran : la cause se REMESURE, mais la phrase ne scintille pas.
     // Vu au banc (scénario U) : avec « en cours » posé d'office, elle disparaissait
     // 8 s à chaque écran, puis revenait identique.

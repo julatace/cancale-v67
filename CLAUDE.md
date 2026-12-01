@@ -490,8 +490,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er déc. · Bancs du changement de mois** : 4 rouges de minuit = 1 défaut app (widget, mois UTC → Paris) + bancs datés « hier »/UTC ; horloge fausse pour rejouer. `2026-12-01-bancs-mois.md`. Geste : aucun.
+- **30 nov. · Phrase des photos juste** : la voix d'un bandeau ne compte que s'il est visible ; à l'arrivée sur Aujourd'hui, décidée sur ce que la session a mesuré ; banc photos-vinted O/N refaits. `2026-11-30-photos-phrase.md`. Geste : aucun.
 - **30 nov. · Copie fraîche** : chaud complet ~1,5 s, froid utile ~9,9→7,4 s. `2026-11-30-copie-fraiche.md`. Geste : aucun.
-- **30 nov. · Régression à froid = #1529 ; échelle du texte lue une fois (S2c)** : écran utile froid 7,0 → 10,1 s (attente lecture/photos, transmis) ; `echelleTexte` gardée (~0,1–0,25 s au montage). `2026-11-30-structure-s2c.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

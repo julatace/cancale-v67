@@ -12318,13 +12318,31 @@ function PhotoVintedBase({ src, repli, onError, onLoad, style, loading, ...reste
 const __voixExt = new Map();
 const __voixExtSubs = new Set();
 const __voixExtNotifier = () => __voixExtSubs.forEach((f) => { try { f(); } catch (_) {} });
+// (30 nov., photos-phrase) La voix ne compte que si son bandeau est RÉELLEMENT visible : `useVoixExt` rend une ref à poser
+// sur le bandeau ; la voix s'inscrit quand l'élément a une boîte (un écran gardé monté mais caché, un bandeau rendu `null`
+// ou une liste en `display: none` ne parlent pas). Avant : la phrase d'Aujourd'hui disait « voir son message plus bas »
+// alors qu'aucun bandeau n'était à l'écran (banc photos-vinted, scénario U). Suivi par `ResizeObserver` (une boîte qui
+// passe à 0 × 0 quand un ancêtre est caché, et revient).
+const boiteVisible = (el) => { try { return !!el && el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; } catch (_) { return false; } };
 function useVoixExt(code) {
+  const [el, setEl] = React.useState(null);
+  const [visible, setVisible] = React.useState(false);
+  const ref = React.useCallback((n) => setEl(n || null), []);
+  React.useLayoutEffect(() => {
+    if (!code || !el) { setVisible(false); return undefined; }
+    const voir = () => setVisible(boiteVisible(el));
+    voir();
+    let ro = null;
+    try { ro = new ResizeObserver(voir); ro.observe(el); } catch (_) {}
+    return () => { try { if (ro) ro.disconnect(); } catch (_) {} };
+  }, [code, el]);
   React.useEffect(() => {
-    if (!code) return undefined;
+    if (!code || !visible) return undefined;
     const k = {};
     __voixExt.set(k, code); __voixExtNotifier();
     return () => { __voixExt.delete(k); __voixExtNotifier(); };
-  }, [code]);
+  }, [code, visible]);
+  return ref;
 }
 const voixExtDit = (code) => { for (const c of __voixExt.values()) if (c === code) return true; return false; };
 const ecouterVoixExt = (fn) => { __voixExtSubs.add(fn); return () => __voixExtSubs.delete(fn); };
@@ -12363,15 +12381,21 @@ function PhotosBloquees() {
   React.useEffect(() => photosVinted.ecouter(maj), []);
   React.useEffect(() => onVmrExt(maj), []);
   React.useEffect(() => ecouterVoixExt(maj), []);
-  const d = photosVinted.decision();
+  const dIci = photosVinted.decision();
   // (30 nov., bugs-iphone — Julien : « ça vibre de partout ») Ce bandeau se pose AU-DESSUS de l'écran : décidé pendant
   // qu'on le regarde (la mesure des photos conclut 5 à 15 s après l'ouverture), il poussait tout l'écran de ~140 px
   // (banc ecran-immobile : CLS 0,135 à 14 s sur Aujourd'hui). Il ne se montre donc que s'il était décidé quand l'écran est
   // arrivé (ce composant est monté à chaque arrivée sur Aujourd'hui) : décidé après, il attend le prochain passage sur
   // Aujourd'hui (ou Extension) : il n'arrive plus jamais sous le doigt.
+  // (30 nov., photos-phrase) Décidé À L'ARRIVÉE sur ce que la SESSION a mesuré (`decision({ session: true })`), plus sur
+  // les photos encore montées de l'écran qu'on quitte. Ensuite, la phrase ne tombe que si les photos montées ICI disent le
+  // contraire (elles s'affichent : `extension`, `liens`) ; trop peu de photos ici (`isolees`) ne la fait pas taire.
+  const ds = photosVinted.decision({ session: true });
   const deja = React.useRef(null);
-  if (deja.current === null) deja.current = !!(d && d.parle);
-  if (!d || !d.parle || !deja.current) return null;
+  if (deja.current === null) deja.current = !!((dIci && dIci.parle) || (ds && ds.parle));
+  const dite = dIci && dIci.parle ? dIci : (dIci && (dIci.pourquoi === 'isolees' || dIci.pourquoi === 'mesure') && ds && ds.parle ? ds : null);
+  if (!dite || !deja.current) return null;
+  const d = dite;
   const extPresente = d.ext === 'presente';
   const cause = d.cause === 'horsligne'
     ? "Pas de connexion internet ici pour l'instant : les photos de Vinted ne peuvent pas se charger."
