@@ -346,14 +346,14 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false }) {
   React.useEffect(() => { if (!ouverte) vider(); }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
   const choisir = async (e) => {
-    const fichiers = [...((e.target && e.target.files) || [])].filter((f) => /^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')).slice(0, 12 - photos.length);
+    const fichiers = [...((e.target && e.target.files) || [])].filter((f) => /^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || ''));   // (1er déc.) aucun plafond : toutes ses photos
     e.target.value = '';
     if (!fichiers.length) return;
     setLecture(true);
     const { preparerPhoto } = await import('./photos.js');
     const prets = [];
     for (const f of fichiers) { const p = await preparerPhoto(f); if (p) prets.push({ cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), img: p.img, empreinte: p.empreinte }); }
-    setPhotos((o) => [...o, ...prets].slice(0, 12)); setLecture(false);
+    setPhotos((o) => [...o, ...prets]); setLecture(false);
   };
   const reserver = async () => {
     setRaison('');
@@ -367,7 +367,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false }) {
   };
   const enregistrer = async () => {
     const f = fait && fait.fiche; if (!f) return '';
-    let imgs = null; try { const { lireStudio } = await import('../studioPhoto.js'); const st = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
+    let imgs = null; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
     if (imgs == null) { setSortie(tr('ea.photosPasLues')); return ''; }
     if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
     const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
@@ -397,8 +397,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false }) {
           onDeplacer={(de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); return l; })}
           libelles={{ retirer: (n) => tr('ea.photoRetirer', { n }), deplacer: (n) => tr('ea.photoDeplacer', { n }) }}/> : null}
         <Actions elements={[
-          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: () => { if (refPrise.current) refPrise.current.click(); return ''; }, attrs: { 'data-ea-prendre': '', disabled: lecture || photos.length >= 12 || undefined } },
-          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '', disabled: lecture || photos.length >= 12 || undefined } },
+          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: () => { if (refPrise.current) refPrise.current.click(); return ''; }, attrs: { 'data-ea-prendre': '', disabled: lecture || undefined } },
+          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '', disabled: lecture || undefined } },
         ]}/>
         <p className="ea-compte" data-ea-compte-photos="">{lecture ? tr('ea.photosLecture') : photos.length ? tr('ea.prep.nPhotos', { n: photos.length }) : tr('ea.photosChoisirSous')}</p>
         <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
@@ -452,7 +452,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const texte = descriptionAvecReference([f.titre, f.description].filter(Boolean).join('\n\n'), f.numero);
   const copier = async () => { try { await navigator.clipboard.writeText(texte); return tr('ea.copie'); } catch (_) { setDit(texte); return tr('ea.copiePasPossible'); } };
   const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
-    const { lireStudio } = await import('../studioPhoto.js'); const s = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
+    const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
   const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
     const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };
