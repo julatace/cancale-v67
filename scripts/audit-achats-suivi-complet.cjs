@@ -168,6 +168,19 @@ async function main() {
   dit(!la3.pid && !la3.padr, 'L3 le nom seul ⇒ aucune identité (compté « sans point lu »)', la3);
   dit(['pid', 'padr', 'pn', 'pa', 'pc', 'pv', 'cpt'].every((k) => ST.CHAMPS_PUB_TRANSP.includes(k)) && !ST.CHAMPS_PUB_TRANSP.some((k) => /titre|title|suivi|prix|montant/i.test(k)), 'L4 la publication garde le point et le compte, jamais titre, n° ni montant');
 
+  // ── E. Les n° écrits mais pas extraits (revue de données du 1er déc. : sujets et étiquettes rangés sans n°) ─────────
+  const SC = await imp('api/_lib/suivi-colis.js'), TP = await imp('api/_lib/transporteur-pdf.js');
+  // Formes RÉELLES des sujets (chiffres inventés) : Chronopost « Votre colis  est en chemin <15 chiffres> » / « <14 chiffres + lettre> ».
+  dit(SC.suiviDuSujet('Votre colis  est en chemin 123456789012345') === '123456789012345' && SC.suiviDuSujet('Votre colis  est en chemin 12345678901234A') === '12345678901234A',
+    'E1 sujet Chronopost « est en chemin <n°> » : le n° est lu (avant : rien)');
+  dit(SC.suiviDuSujet("Ton colis arrive aujourd'hui ! #4200000000000006") === '4200000000000006', 'E1 sujet Vinted Go « #<n°> » : lu (règle d\'avant gardée)');
+  dit(['Votre colis est en route !', 'Bug application mondial relais', 'Mondial Relay - Vérification de votre compte', 'Votre colis est en chemin'].every((x) => SC.suiviDuSujet(x) === ''), 'E2 un sujet sans n° n\'en invente aucun');
+  dit(SC.avecSuiviDuSujet({ subject: 'Votre colis  est en chemin 123456789012345', status: 'transit', carrier: 'chronopost' }).suivi === '123456789012345', 'E3 la ligne rangée sans n° le reçoit à la lecture (identité seulement)');
+  const pdf = (x) => TP.decisionTexteBordereau(x);
+  dit(pdf("MONDIAL RELAY  N° d'expédition : 12 345 678  DINAN").s === '12345678' && pdf('Mondial Relay Colis 1234 5678').s === '12345678', 'E4 étiquette Mondial Relay : le n° imprimé en groupes après « expédition / colis » est lu');
+  dit(pdf('Mondial Relay 12 345 678 Tel 06 12 345 678').s === '' && pdf('Mondial Relay').s === '', 'E5 sans le mot qui l\'annonce, aucun n° deviné ⇒ « n° pas encore lu »');
+  dit(/envois\.sansNumero/.test(lire('src/SuiviEnvoi.jsx')) && /"envois\.sansNumero": "n° de suivi pas encore lu"/.test(lire('src/i18n/langues/fr/envois.js')), 'E6 une étiquette lue sans n° se dit « n° de suivi pas encore lu » (jamais rien)');
+
   // ── B. Le branchement ─────────────────────────────────────────────────────
   const C = lire('src/ecrans/Comptabilite.jsx'), AT = lire('src/natif/ecrans/AchatsTableau.jsx');
   dit((C.match(/transporteurAchat\(\{/g) || []).length >= 3, 'B1 Achats (tableau, rangée, publication) lisent LA règle du transporteur d\'un achat');
@@ -186,7 +199,7 @@ async function main() {
 const MUTATIONS = [
   ['BRT inconnu', 'src/transporteursVisuels.js', "if (/^brt\\b/.test(s)) return 'brt';", ''],
   ['PRO-CARRIER recopié comme un nom', 'src/transporteursVisuels.js', '|pro[\\s_-]*carrier)$/i', ')$/i'],
-  ['« autre » vaut un transporteur', 'src/transporteurAchat.js', "&& !/^autre$/i.test(s)", ''],
+  ['un nom lu sans logo tenu pour « pas dit »', 'src/transporteurAchat.js', 'if (t && (t.cle || t.nom)) return', 'if (t && t.cle) return'],
   ['raison toujours la même', 'src/transporteurAchat.js', "const raison = str(suivi) ? 'muet' : step != null && step <= 1 ? 'pas-expedie' : 'suivi-pas-lu';", "const raison = 'suivi-pas-lu';"],
   ['retour : statut remboursé ignoré', 'src/argentARevenir.js', "const remboursement = o._rembourse || /annul|rembours|refus/i.test(str(o.status)) ? 'rembourse' : null;", "const remboursement = o._rembourse ? 'rembourse' : null;"],
   ['retour : partiel compté entier', 'src/argentARevenir.js', "etat === 'partiel' ? (payeC != null && rembC != null ? Math.max(0, payeC - rembC) : null) : payeC", 'payeC'],
@@ -198,19 +211,23 @@ const MUTATIONS = [
   ['points : seuil de 3 retiré', 'src/statsPointsRelais.js', 'if (n < MIN_COLIS) return', 'if (n < 1) return'],
   ['points : classe ouverte oubliée', 'src/statsPointsRelais.js', '[5, 7], [7, null]]', '[5, 7]]'],
   ['ligneAchat sans point', 'src/statsTransporteurs.js', 'point, ...pointDeLigne(l, lieu, tr), cpt:', 'point, cpt:'],
+  ['sujet : « en chemin » ignoré', 'api/_lib/suivi-colis.js', '|| SUIVI_SUJET_FIN.exec(String(sujet || \'\'))', ''],
+  ['pdf : groupes ignorés', 'api/_lib/transporteur-pdf.js', '(\\d{8}|\\d{2} \\d{3} \\d{3}|\\d{4} \\d{4})', '(\\d{8})'],
   ['tableau : pas encore dit tombe', 'src/ecrans/Comptabilite.jsx', ": { nom: tr('asc.pasDitCourt'), logo: <LogoInconnu taille={18}/>, cle: 'pas-dit', raison: trA.raison },", ': null,'],
 ];
 function prouve() {
   let attrapees = 0;
+  MUTATIONS.unshift(['(témoin : copie non mutée, doit rester VERTE)', 'package.json', '', '']);
   const FICHIERS = ['src/transporteursVisuels.js', 'src/transporteurAchat.js', 'src/argentARevenir.js', 'src/coutAchatNet.js', 'src/statsPointsRelais.js', 'src/statsTransporteurs.js',
-    'src/ecrans/Comptabilite.jsx', 'src/ecrans/Compta.jsx', 'src/natif/ecrans/AchatsTableau.jsx', 'src/natif/ecrans/StatsTransporteurs.jsx', 'src/aujourdhui/StatsBranche.jsx', 'package.json'];
+    'src/ecrans/Comptabilite.jsx', 'src/ecrans/Compta.jsx', 'src/natif/ecrans/AchatsTableau.jsx', 'src/natif/ecrans/StatsTransporteurs.jsx', 'src/aujourdhui/StatsBranche.jsx', 'src/SuiviEnvoi.jsx', 'package.json'];
   for (const [nom, fichier, de, vers] of MUTATIONS) {
-    const t = fs.mkdtempSync(path.join(os.tmpdir(), 'asc-'));
-    fs.cpSync(path.join(RACINE, 'api', '_lib'), path.join(t, 'api', '_lib'), { recursive: true });
-    fs.cpSync(path.join(RACINE, 'src', 'i18n', 'langues'), path.join(t, 'src', 'i18n', 'langues'), { recursive: true });
+    // L'arbre copié en entier (src, api : les modules s'importent entre eux), en mémoire quand c'est possible (disque partagé).
+    const t = fs.mkdtempSync(path.join(fs.existsSync('/dev/shm') ? '/dev/shm' : os.tmpdir(), 'asc-'));
+    for (const d of ['src', 'api']) fs.cpSync(path.join(RACINE, d), path.join(t, d), { recursive: true, filter: (x) => !/node_modules|\.zip$|\.png$|\.jpe?g$|\.woff2?$|\.onnx$|\.wasm$/.test(x) });
     for (const f of FICHIERS) { fs.mkdirSync(path.dirname(path.join(t, f)), { recursive: true }); try { fs.copyFileSync(path.join(RACINE, f), path.join(t, f)); } catch (_) {} }
     const p = path.join(t, fichier); const s = fs.readFileSync(p, 'utf8');
     const m = s.replace(de, vers);
+    if (!de) { const r0 = spawnSync(process.execPath, [__filename, '--racine', t], { encoding: 'utf8' }); console.log(`${r0.status === 0 ? '✅' : '❌'} témoin : la copie non mutée est ${r0.status === 0 ? 'verte' : 'ROUGE (copie incomplète)'}`); if (r0.status === 0) attrapees++; fs.rmSync(t, { recursive: true, force: true }); continue; }
     if (m === s) { console.log(`⚠️ mutation « ${nom} » : motif absent`); fs.rmSync(t, { recursive: true, force: true }); continue; }
     fs.writeFileSync(p, m);
     const r = spawnSync(process.execPath, [__filename, '--racine', t], { encoding: 'utf8' });

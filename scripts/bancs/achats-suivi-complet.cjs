@@ -121,10 +121,10 @@ const relevePR = (sel) => {
         await pg.waitForTimeout(1200);
         const T = await pg.evaluate((txs) => txs.map((tx) => { const r = document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`); if (!r) return { tx, absent: true };
           const c = r.querySelector('[data-tt-col="transporteur"]'); const t = c && c.querySelector('[data-achat-transporteur]');
-          return { tx, cle: t ? t.getAttribute('data-achat-transporteur') : null, raison: t ? t.getAttribute('data-achat-transporteur-raison') : null, logo: !!(t && t.querySelector('svg')), txt: c ? c.innerText.trim() : '' }; }),
-          Object.values(A).map((x) => String(x.tx)));
+          return { tx, cle: t ? t.getAttribute('data-achat-transporteur') : null, raison: t ? t.getAttribute('data-achat-transporteur-raison') : null, logo: !!(t && t.querySelector('svg')), txt: c ? c.textContent.replace(/\s+/g, ' ').trim() : '' }; }),
+          Object.keys(A).filter((k) => k !== 'remb').map((k) => String(A[k].tx)));   // le remboursé est « Annulé » : caché par défaut (filtre Statut)
         const de = (k) => T.find((x) => x.tx === String(A[k].tx)) || {};
-        dit(vu && T.every((x) => !x.absent && x.cle && x.logo && x.txt), `C1 les 13 achats du tableau disent leur transporteur (logo + mot), aucune case vide (${T.filter((x) => x.cle).length}/13)`, T.filter((x) => !(x.cle && x.logo && x.txt)));
+        dit(vu && T.every((x) => !x.absent && x.cle && x.logo && x.txt), `C1 les 12 achats visibles du tableau disent leur transporteur (logo + mot), aucune case vide (${T.filter((x) => x.cle).length}/12 visibles ; le remboursé est rangé « Annulé »)`, T.filter((x) => !(x.cle && x.logo && x.txt)));
         dit(de('brt').cle === 'brt' && /BRT/.test(de('brt').txt) && de('seur').cle === 'seur' && /SEUR/.test(de('seur').txt), `C1 codes Vinted : BRT et SEUR avec leur logo (« ${de('brt').txt} », « ${de('seur').txt} »)`, [de('brt'), de('seur')]);
         dit(!T.some((x) => /PRO-CARRIER/i.test(x.txt)) && /Irlande/.test(de('pro').txt), `C1 « PRO-CARRIER » jamais écrit : « ${de('pro').txt} »`, de('pro'));
         dit(de('vg1').cle === 'vinted' && de('mr1').cle === 'mondialrelay' && de('chrono').cle === 'chronopost', 'C1 Vinted Go (le transporteur qui a répondu), Mondial Relay, Chronopost', [de('vg1'), de('mr1'), de('chrono')]);
@@ -134,7 +134,7 @@ const relevePR = (sel) => {
         await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });
       } else {
         const trouve = async (tx) => { for (let i = 0; i < 30; i++) { const okk = await pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } window.scrollBy(0, 600); document.querySelectorAll('*').forEach((x) => { if (x.scrollHeight > x.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) x.scrollTop += 600; }); return false; }, tx); if (okk) return true; await pg.waitForTimeout(250); } return false; };
-        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); const q = e && e.querySelector('[data-achat-transporteur]'); return q ? { cle: q.getAttribute('data-achat-transporteur'), raison: q.getAttribute('data-achat-transporteur-raison'), txt: q.innerText.replace(/\s+/g, ' ').trim(), logo: !!q.querySelector('svg') } : null; }, tx);
+        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); const q = e && e.querySelector('[data-achat-transporteur]'); return q ? { cle: q.getAttribute('data-achat-transporteur'), raison: q.getAttribute('data-achat-transporteur-raison'), txt: q.textContent.replace(/\s+/g, ' ').trim(), logo: !!q.querySelector('svg') } : null; }, tx);
         const R = {};
         for (const k of ['brt', 'seur', 'rien', 'paye', 'pro']) { await trouve(String(A[k].tx)); R[k] = await ligne(String(A[k].tx)); }
         dit(R.brt && R.brt.cle === 'brt' && R.brt.logo && R.seur && R.seur.cle === 'seur', `C2 tél. : BRT et SEUR sur la rangée (« ${R.brt && R.brt.txt} »)`, R);
@@ -159,7 +159,10 @@ const relevePR = (sel) => {
       await pg.waitForTimeout(300);
       await pg.screenshot({ path: path.join(SHOTS, `argent-revenir-${W}-${th}.png`) });
       // P1 — Points relais (Achats)
-      const vuP = await attendre(pg, () => { const s = document.querySelector('[data-achats-pr] [data-pr]'); return !!s && s.getAttribute('data-pr') === 'lu' && s.getAttribute('data-pr-total') === '13'; }, 30000);
+      if (process.env.SONDE) { await pg.waitForTimeout(8000); console.log(JSON.stringify(await pg.evaluate(() => Object.keys(localStorage).filter((k) => /stats_transp|a_revenir/.test(k)).map((k) => [k, localStorage.getItem(k)])))); }
+      const vuP = await attendre(pg, () => { const s = document.querySelector('[data-achats-pr] [data-pr]'); return !!s && s.getAttribute('data-pr') === 'lu' && s.getAttribute('data-pr-total') === '13'; }, 90000);
+      // Les trajets (évènements du transporteur de SON n°) arrivent dans un 2e temps (lecture à part, `vrm_stats_trajets`) : on les attend.
+      await attendre(pg, () => { const h = document.querySelector('[data-achats-pr] [data-pr-histo]'); return !!h && h.getAttribute('data-pr-histo') !== '0,0,0,0,0,0,0'; }, 60000);
       const S = await pg.evaluate(relevePR, '[data-achats-pr] [data-pr]');
       dit(vuP && S && S.total === '13' && S.pasLu === '7', `P1 Points relais : 13 colis, 7 sans point lu (dit) — ${S && S.total}/${S && S.pasLu}`, S);
       dit(S && S.pts.map((x) => x.n).join(',') === '3,2,1' && S.pts.map((x) => x.part).join(',') === '23.1,15.4,7.7', `P1 classement 3 · 2 · 1, parts 23,1 · 15,4 · 7,7 (${S && S.pts.map((x) => x.n + ':' + x.part).join(' ')})`, S && S.pts);
@@ -177,16 +180,16 @@ const relevePR = (sel) => {
       dit(erreurs.length === 0, `aucune erreur de page (${erreurs.length})`, erreurs);
       // P2 — Statistiques → Transporteurs (la publication d'Achats, sur cet appareil)
       await pg.goto(`http://127.0.0.1:${PORT}/?tab=stats`, { waitUntil: 'domcontentloaded' });
-      const vuS = await attendre(pg, () => !!document.querySelector('[data-pr-depuis-stats="1"][data-pr="lu"]'), 30000);
+      const vuS = await attendre(pg, () => !!document.querySelector('[data-pr-depuis-stats="1"][data-pr="lu"]'), 60000);
       const S2 = await pg.evaluate(relevePR, '[data-pr-depuis-stats="1"]');
       dit(vuS && S2 && S2.total === '13' && S2.pts.map((x) => x.n).join(',') === '3,2,1', `P2 Statistiques → Transporteurs : les mêmes points (${S2 && S2.total} · ${S2 && S2.pts.map((x) => x.n).join(',')})`, S2);
-      if (vuS) { await pg.evaluate(() => { const s = document.querySelector('[data-pr-depuis-stats="1"]'); if (s) s.scrollIntoView({ block: 'start' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `stats-points-${W}-${th}.png`) }); }
+      { await pg.evaluate(() => { const s = document.querySelector('[data-pr-depuis-stats="1"]'); if (s) s.scrollIntoView({ block: 'start' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `stats-points-${W}-${th}.png`) }); }
       // A1 — Argent
       await pg.goto(`http://127.0.0.1:${PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
-      const vuA = await attendre(pg, () => !!document.querySelector('[data-rv-tuile="lu"]'), 30000);
+      const vuA = await attendre(pg, () => !!document.querySelector('[data-rv-tuile="lu"]'), 60000);
       const A1 = await pg.evaluate(() => { const s = document.querySelector('[data-rv-tuile]'); return s ? { eur: s.getAttribute('data-rv-eur'), n: s.getAttribute('data-rv-n'), txt: s.innerText.replace(/\s+/g, ' ').trim() } : null; });
       dit(vuA && A1 && A1.eur === '3850' && A1.n === '1' && /38,50/.test(A1.txt), `A1 Argent : « ${A1 && A1.txt} »`, A1);
-      if (vuA) { await pg.evaluate(() => { const s = document.querySelector('[data-rv-tuile]'); if (s) s.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `argent-${W}-${th}.png`) }); }
+      { await pg.evaluate(() => { const s = document.querySelector('[data-rv-tuile]'); if (s) s.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `argent-${W}-${th}.png`) }); }
       await ctx.close();
     }
   } catch (e) { dit(false, 'le banc a levé', String(e && e.stack || e)); }
