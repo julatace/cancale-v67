@@ -1,5 +1,5 @@
 // La page du banc scripts/bancs/annonces-egalite.cjs (19 nov.) : l'écran Annonces natif (src/natif/ecrans/Annonces.jsx)
-// nourri par les VRAIES règles (src/articles/modele.js) sur une base INVENTÉE. ?v=lbc|ebay|vc|tous|volume|vide&theme=dark
+// nourri par les VRAIES règles (src/articles/modele.js) sur une base INVENTÉE. ?v=lbc|ebay|vc|tous|volume|vide|sanscompte&theme=dark
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { ICON_PATHS } from 'vrm-icones-app';
@@ -30,6 +30,8 @@ const SCEN = {
   tous: () => [...seul('vinted', 4), ...seul('leboncoin', 3).map((a, i) => ({ ...a, numero: i === 0 ? '10' : '' })), ...seul('ebay', 2).map((a) => ({ ...a, numero: '' })), ...seul('vestiaire', 2)],
   volume: () => Array.from({ length: 400 }, (_, i) => ann(['vinted', 'leboncoin', 'ebay', 'vestiaire'][i % 4], i, { numero: String(100 + i) })),
   vide: () => [],
+  // (1er déc., fiabilité) Une annonce Vestiaire lue SANS compte (aucune identité ne l'a rattachée) : le groupe « Sans compte » parle.
+  sanscompte: () => [...seul('vestiaire', 3), ann('vestiaire', 7, { compte: '', pseudo: '' })],
 };
 const annonces = (SCEN[V] || SCEN.lbc)();
 const faits = {}; annonces.forEach((a, i) => { if (a.site !== 'vinted' && i % 3 !== 2) faits[`${NOM_SITE[a.site]}:${a.id}`] = { buyPrice: String(20 + i % 15), min: String(30 + i % 20) }; });
