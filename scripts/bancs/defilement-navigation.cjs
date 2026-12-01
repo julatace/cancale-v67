@@ -28,6 +28,9 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? 'OK  ' : 'KO
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le contrôle a pu s’exécuter', String(e && e.message).split('\n')[0].slice(0, 200)); } };
 
 // Un mois à déclarer : le mois d'avant, publié comme Ventes le publie (`vinted_urssaf_mois`).
+// (30 nov., bancs-minuit-morceau) Le calendrier du jeu est celui de PARIS, comme l'app (§5 chiffres) : la CI est en UTC, et le
+// 1er du mois entre 00:00 et 01:00/02:00 de Paris le jeu se croyait au mois d'avant. Fixé avant toute date (le navigateur aussi).
+process.env.TZ='Europe/Paris';
 const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
 const YM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const base = () => {

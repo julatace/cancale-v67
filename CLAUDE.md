@@ -491,7 +491,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **30 nov. · Style A « Velours » partout** (graphite + perle, clair gris étagé, plus de vert sur les boutons) — A par défaut, comme annoncé. `2026-11-30-style-a.md`. Geste : voir la planche ; B ou C ?
+- **1er déc. · Bascule du mois** : widget au mois de Paris + bancs datés « hier »/UTC. `2026-12-01-bancs-mois.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
