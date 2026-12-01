@@ -85,5 +85,10 @@ accepté ; si la base refuse, « Pas enregistré » + « Réessayer » (jamais l
 - `node scripts/audit-garde-liens.cjs --prouve` : la règle exécutée + 10 mutations rouges.
 - `scripts/bancs/relier-enregistre.cjs` (base à état, vraie forme) : S série de 10, X l'extension écrit puis
   l'app relit, A Achats en série puis retour sur Ventes (l'écran monté avant), Y une vente captée numérotée par
-  tous les écrans montés, R rechargé, B autre appareil, T deux onglets, F refus de la base. Résultats : voir le
-  compte rendu de la PR (ce qui est rouge sur `main`, ce qui y était déjà vert).
+  tous les écrans montés, R rechargé, B autre appareil, T deux onglets, F refus de la base. **26/26 vert après.
+  ⚠️ Ces parcours à l'écran étaient DÉJÀ verts sur `main`** (S, X, A, Y, R, B, T joués sur le build de `main`) :
+  le banc n'a pas reproduit de perte par l'interface. Les trois causes ci-dessus sont trouvées à la LECTURE du code
+  (cartes réécrites en entier depuis un état d'écran, remplacement d'une sauvegarde en attente, effacement d'une
+  fiche reliée) ; le rouge sur `main` est celui de l'audit (`audit-garde-liens`, module + 10 mutations). Un
+  parcours écran qui déclenche à coup sûr l'écriture d'un écran périmé reste à trouver (pistes : prix tapé sur
+  une vente dans un 2ᵉ écran monté, numérotation d'une vente captée par la section « À envoyer »).
