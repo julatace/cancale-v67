@@ -33,6 +33,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot formule-annuelle) docs/passation/2026-12-01-formule-annuelle.md — `proprietaire` tant que les deux prix Stripe
   //   annuels n'existent pas (l'option reste cachée aux vendeurs) : ajouter une ligne 'tous' le jour où ils sont créés.
   { id: 'formule-annuelle-prete', date: '2026-12-01', titre: 'Formule annuelle prête : 2 mois offerts', phrase: 'Crée les prix Stripe vrm_solo_annuel et vrm_pro_annuel pour l’ouvrir.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
+  // (1er déc., lot demarrage-visible) docs/passation/2026-12-01-demarrage-visible.md : trois étapes cochées sur preuve.
+  { id: 'demarrage-trois-etapes', date: '2026-12-01', titre: 'Bien démarrer en trois étapes', phrase: 'Extension connectée, compte relié, premiers chiffres : chacune se coche seule.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
