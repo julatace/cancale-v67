@@ -73,11 +73,13 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
     const m = await nouveauMonde();
     const vus = await tours(m, 40, () => W(m, /replies$/).length >= 3);
     const dem = W(m, /inquiries$/), off = W(m, /\/offers$/), msg = W(m, /replies$/);
+    // 5.476 (`favorispage`) : les envois de l'agent passent PAR LA PAGE — aucune requête de VRM vers Vinted (chaque requête est celle de la page).
+    { const deVrm = m.f.j.vinted.filter((v) => !v.parPage); dit(m.f.j.vinted.length > 0 && !deVrm.length, 'A1 les envois de l’agent passent par la PAGE : aucune requête de VRM vers Vinted', JSON.stringify(deVrm.map((v) => v.methode + ' ' + v.chemin).slice(0, 8))); }
     const fs0 = m.fileServeur(), jobs = (fs0 && Object.values(fs0.groupes)[0].jobs) || [];
     const env = jobs.filter((j) => j.etat === 'envoye').sort((a, b) => a.envoyeLe - b.envoyeLe);
     const ecarts = env.slice(1).map((j, i) => j.envoyeLe - env[i].envoyeLe);
     console.log(`     mesuré : ${dem.length} conversations · ${off.length} offres · ${msg.length} messages · écarts ${ecarts.map((x) => (x / 60000).toFixed(1) + ' min').join(', ')} · tours ${vus.join(',')}`);
-    dit(dem.length === 3 && new Set(dem.map((x) => String(x.receiver_id))).size === 3 && off.length === 3 && off.every((x) => x.offer && x.offer.price === '49.5') && msg.length === 3, 'A1 3 envois : 3 conversations (3 personnes), 3 offres à 49,50 €, 3 messages', JSON.stringify({ dem: dem.length, off: off.map((x) => x.offer && x.offer.price), msg: msg.length, vus }));
+    dit(dem.length === 3 && new Set(dem.map((x) => String(x.receiver_id))).size === 3 && off.length === 3 && off.every((x) => x.offer && Number(x.offer.price) === 49.5) && msg.length === 3, 'A1 3 envois : 3 conversations (3 personnes), 3 offres à 49,50 €, 3 messages', JSON.stringify({ dem: dem.length, off: off.map((x) => x.offer && x.offer.price), msg: msg.length, vus }));
     // L'écart PROTÉGÉ de l'agent (CLAUDE.md §3, défaut jamais changé sans lui) : 3 à 12 min tirés au hasard, un MINIMUM (une garde
     //    de l'extension peut ajouter son attente) ; jamais la pause de 20–60 s de ses envois à la main.
     const tirages = (await import(path.join(racine, 'src', 'favorisAuto.js') + '?r=' + Math.random())).ecartAutoMs;

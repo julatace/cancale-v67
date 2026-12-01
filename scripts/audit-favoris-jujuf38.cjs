@@ -83,7 +83,7 @@ const { faireBase, appelant } = eval('(()=>{' + srcAuto.slice(srcAuto.indexOf('f
     vinted: (e) => {
       if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') { const c = JSON.parse(e.corps || '{}'); const i = ACHETEURS.indexOf(String(c.receiver_id)); return i < 0 || JSON.stringify(c.item_ids) !== JSON.stringify([ITEM]) ? { status: 422, body: {} } : { status: 201, body: { inquiry_id: 'q' + i, transaction_id: TX[i], conversation_id: UUIDS[i], read_after_write_token: 'eyJhbGc.x.y' } }; }
       const mc = /^\/messaging\/main\/conversations\/([0-9a-f-]{36})$/.exec(e.chemin.split('?')[0]);
-      if (e.methode === 'GET' && mc) { const i = UUIDS.indexOf(mc[1]); return { status: 200, body: { conversation: { id: mc[1], allow_reply: true, opposite_users: [{ id: Number(ACHETEURS[i]) }], data: {}, messages: [] } } }; }
+      if (e.methode === 'GET' && mc) { const i = UUIDS.indexOf(mc[1]); return { status: 200, body: { conversation: { id: mc[1], core_id_deprecated: 8000000 + i, allow_reply: true, opposite_users: [{ id: Number(ACHETEURS[i]) }], data: { items: [{ id: Number(ITEM) }] }, messages: [] } } }; }   // 5.476 : l'ancien n° et l'article, comme la conversation que la page relit
       const mt = /^\/api\/v2\/transactions\/(\d+)$/.exec(e.chemin);
       if (e.methode === 'GET' && mt) { const i = TX.indexOf(Number(mt[1])); return { status: 200, body: { transaction: { id: TX[i], item_id: Number(ITEM), buyer_id: Number(ACHETEURS[i]), seller_id: Number(UID), item_title: 'salomon XT-6 noir taille 42,5', item: { id: Number(ITEM), price: { amount: '55.0', currency_code: 'EUR' } } } } }; }
       if (e.methode === 'POST' && /^\/api\/v2\/transactions\/\d+\/offers$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
@@ -113,7 +113,7 @@ const { faireBase, appelant } = eval('(()=>{' + srcAuto.slice(srcAuto.indexOf('f
   const dem = corps(/inquiries$/), off = corps(/\/offers$/), msg = corps(/replies$/);
   const vue = (await call()).body.vue || {};
   const envoyes = (vue.jobs || []).filter((j) => j.etat === 'envoye').length;
-  dit(dem.length === 5 && new Set(dem.map((x) => x && x.receiver_id)).size === 5 && off.length === 5 && off.every((x) => x && x.offer && x.offer.price === '49.5') && msg.length === 5 && envoyes === 5,
+  dit(dem.length === 5 && new Set(dem.map((x) => x && x.receiver_id)).size === 5 && off.length === 5 && off.every((x) => x && x.offer && Number(x.offer.price) === 49.5) && msg.length === 5 && envoyes === 5,
     `J3 les 5 envoyés par le vrai background.js : 5 demandes à 5 personnes, 5 offres à 49,50 €, 5 messages ; « ${envoyes} envoyés »`, JSON.stringify({ resultats, dem: dem.length, off: off.map((x) => x && x.offer && x.offer.price), msg: msg.length, envoyes }));
   // ── J4 : une notification SANS personne ──
   { const b2 = faireBase(); global.fetch = b2.fetch; const c2 = appelant(handler, b2);
