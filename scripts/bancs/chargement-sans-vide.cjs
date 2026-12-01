@@ -66,10 +66,10 @@ function sondes() {
   const M = { t0: performance.now(), shifts: [], sauts: [], vides: [], nues: [], premierContenu: null, premierePeinture: null, logoMs: 0, copieVue: null, copieHeure: null, squeletteVu: null, echantillons: 0, dernierT: 0 };
   window.__vrmCsv = M;
   M.depuis = 0; // remis à l'instant d'un geste (feuille) : on ne juge que ce qui suit
-  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) M.shifts.push({ t: Math.round(e.startTime - M.t0), v: e.value, src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; return n && n.nodeType === 1 ? n.localName + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/)[0] : '') : '?'; }).join(' ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) M.shifts.push({ t: Math.round(e.startTime - M.t0), v: e.value, src: (e.sources || []).slice(0, 2).map((s) => { const n = s.node; const r = (q) => q ? `${Math.round(q.y)}+${Math.round(q.height)}` : ''; return (n && n.nodeType === 1 ? n.localName + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/)[0] : '') : '?') + `[${r(s.previousRect)}→${r(s.currentRect)}]`; }).join(' ') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
   const BLOCS = 'i,h2,h3,p,button,a[href],li,img,span,b,strong,small,div,[data-fiche-ligne],.n-rangee,.n-tuile,td,th';
   const BRIQUES = '.n-os, .vrm-sq-barre, .vrm-skeleton, .vrm-sq-carte, [data-squelette], [data-boot-squelette]';
-  const CHROME = 'nav, [data-n-onglets], [data-n-onglet], h1, .vrm-tache-tete, .n-grand-titre, .n-titre-barre, header, #vrm-demarrage:not(:has(#vrm-apercu))';
+  const CHROME = 'nav, [data-n-onglets], [data-n-onglet], h1, .vrm-tache-tete, .n-grand-titre, .n-titre-barre, header';
   const nom = (el) => { const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '') + (txt ? ' « ' + txt + ' »' : ''); };
   const visible = (el) => { const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return null; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) return null; return r; };
   // (un squelette est `aria-hidden` pour le lecteur d'écran, mais il se VOIT : seul ce qui est caché à l'œil est écarté)
@@ -126,7 +126,9 @@ function sondes() {
     if (contenu && M.premierContenu == null && t >= M.depuis) M.premierContenu = t;
     if (logo) M.logoMs += dt;
     // C1 : rien de l'écran (ni contenu, ni squelette, ni copie) — un fond nu ou le logo seul
-    const vide = !contenu && !briques && blocs === 0;
+    // (avant la PREMIÈRE peinture du navigateur, rien n'est encore à l'écran — ni blanc, ni rien : on ne compte qu'après)
+    const peint = (() => { try { return performance.getEntriesByType('paint').length > 0; } catch (_) { return true; } })();
+    const vide = peint && !contenu && !briques && blocs === 0;
     if (vide && t >= M.depuis) { if (videDepuis == null) videDepuis = t; M.vides.push(t); }
     else videDepuis = null;
     // C4 : un bloc déjà affiché qui bouge (après le premier contenu)
@@ -216,7 +218,7 @@ const aller = (pg, id) => pg.evaluate((e) => window.dispatchEvent(new CustomEven
     const r = { premierContenu: M.premierContenu != null ? M.premierContenu - debut : null, squelette: M.squeletteVu != null ? Math.max(0, M.squeletteVu - debut) : null, copie: M.copieVue != null ? M.copieVue - debut : null, copieHeure: M.copieVue != null ? M.copieHeure != null : null,
       vides, videMs: vides ? M.vides[vides - 1] - M.vides[0] : 0, nues: M.nues.map((x) => ({ ...x, t: x.t - debut, fin: x.fin - debut })), cls: +M.cls.toFixed(4), sauts: M.sauts.length, saut1: M.sauts.slice(0, 6), shifts: M.shifts, logoMs: Math.round(M.logoMs), erreurs };
     rapport[nomR] = r; void pas;
-    console.log(`  ${nomR.padEnd(22)} contenu ${String(r.premierContenu ?? '—').padStart(5)} ms · squelette ${String(r.squelette ?? '—').padStart(5)} · copie ${r.copie ?? '—'}${r.copie != null ? (r.copieHeure ? ' (heure)' : ' (SANS heure)') : ''} · vide ${r.vides} img · nues ${r.nues.length} · CLS ${r.cls} · sauts ${r.sauts} · logo ${r.logoMs} ms`);
+    console.log(`  ${nomR.padEnd(22)} contenu ${String(r.premierContenu ?? '—').padStart(5)} ms · squelette ${String(r.squelette ?? '—').padStart(5)} · copie ${r.copie ?? '—'}${r.copie != null ? (r.copieHeure ? ' (heure)' : ' (SANS heure)') : ''} · vide ${r.vides} img${r.vides ? ' (' + (M.vides[0] - debut) + '→' + (M.vides[r.vides - 1] - debut) + ' ms)' : ''} · nues ${r.nues.length} · CLS ${r.cls} · sauts ${r.sauts} · logo ${r.logoMs} ms`);
     for (const x of r.nues.slice(0, 4)) console.log(`      nue ${x.t}→${x.fin} ms « ${x.txt} » ${x.el}`);
     for (const s of r.saut1.slice(0, 4)) console.log(`      saut ${s.t - debut} ms ${s.el} dy ${s.dy} dh ${s.dh}`);
     for (const s of r.shifts.slice(0, 3)) console.log(`      cls ${s.t - debut} ms ${s.v.toFixed(4)} ${s.src}`);
