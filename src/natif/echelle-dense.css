@@ -49,3 +49,7 @@ body :is(.vrm-jv2-grand, .vrm-fu-grand, .vrm-argent-w-n) :is(.sb-eur, .eur) { fo
 @layer vrm-vintex {
 body .vrm-fu-case > span:not(.vrm-roule) { font: var(--n-t-legende) !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 }
+/* (1er déc., typo-15) Paramètres : le « ? » collé au grand titre (marge -6 px) mordait sur la dernière lettre à 28 px. */
+@layer vrm-vintex {
+body .vrm-set-tete > .vrm-pf-set-aide { margin-left: 0 !important; }
+}

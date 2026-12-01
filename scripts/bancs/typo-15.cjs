@@ -52,6 +52,7 @@ function base({ neuve = false } = {}) {
   m.vrm_configuration = { etat: 'fait', at, statut: null, version: 1 };
   m.vrm_plateformes_affichees = { sites: ['vinted', 'leboncoin', 'ebay'], at };
   m.vrm_parcours = { etat: 'fini', at };
+  m.vrm_bilan_minute = { vu: at, fin: 'vu' };   // le bilan d'une minute déjà vu : Aujourd'hui, pas sa feuille
   // Un navigateur inventé où tourne l'extension (sinon le bandeau « jamais vue » couvre tout).
   const vus = {}; for (const a of b.accounts) vus[a.vinted_user_id] = Date.now() - 120000;
   b.rows.push({ id: 'ext_appareil_0123456789abcdef', data: { appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, ver: '5.344.0', code: '5.344.0', atMs: Date.now() - 60000, flux: {}, vus: { vinted: vus } } });
