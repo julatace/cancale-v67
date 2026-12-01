@@ -44,6 +44,17 @@ const versionEtat = () => ({
     this.emitFile({ type: 'asset', fileName: 'etat-version.json', source: JSON.stringify({ extension }) });
   },
 });
+// (1er déc., lot nouveautes-publique) LA PAGE PUBLIQUE vrm.center/nouveautes, refaite à CHAQUE build depuis
+// src/nouveautes.js (« Quoi de neuf ») par src/nouveautesPubliques.js : jamais écrite à la main, jamais en retard.
+const nouveautesPubliques = () => ({
+  name: 'vrm-nouveautes-publiques',
+  apply: 'build',
+  async generateBundle() {
+    const { NOUVEAUTES } = await import('./src/nouveautes.js');
+    const { pageNouveautes } = await import('./src/nouveautesPubliques.js');
+    this.emitFile({ type: 'asset', fileName: 'nouveautes.html', source: pageNouveautes(NOUVEAUTES) });
+  },
+});
 // (22 nov., latence-totale) LA VERSION DE L'APP EN 60 OCTETS. La vérification de version (src/main.jsx, chaque minute,
 // au retour sur l'app, et au démarrage) relisait index.html ENTIER sans cache (≈ 16 Ko compressés, 62 Ko) pour y lire
 // le nom du morceau principal — au démarrage, en concurrence avec les morceaux de l'app sur la 4G. `/version-app.json`
@@ -268,7 +279,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
+  plugins: [francaisDiffere(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
