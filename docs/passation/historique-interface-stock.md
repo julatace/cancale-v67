@@ -3701,3 +3701,52 @@ R rouges ; tri par âge ⇒ L rouge). Ajouté à la CI (part 2 ; `ci-controles -
 entrée, plan, lecture seule à 390 et 1512, clair et sombre — « Baisser à 61 € » prend toute la largeur au téléphone (le prix
 coupé à trois colonnes), et un bouton éteint se voit enfin en clair (la règle de `finitions.css` le redessinait comme allumé :
 corrigé ici seulement, à regarder pour toute l'app).
+
+## 1er déc. 2026 · « À trancher » n'apparaît plus pour disparaître au chargement (branche `claude/a-trancher-stable`)
+
+**Le défaut** (vu en réparant le banc clavier K2, PR #1558) : sous charge, la feuille « Tout va bien ? » (`?tab=trancher`)
+montrait « Au moins 2 choses à trancher » (`.vrm-at-journee`), puis la RETIRAIT ~1,3 s plus tard. Une carte qui apparaît puis
+disparaît montre un état AVANT que les données soient sues (§5 « pas su ne vaut pas oui »), et elle emportait le focus clavier.
+
+**Reproduit d'abord** (sonde : morceau principal `Comptabilite-<hash>.js` servi 5,5 s plus tard, CPU ×6 par CDP, un
+`MutationObserver` posé avant l'app) : 3 essais sur 3 sur origin/main — `AJOUT « Au moins 2 choses à trancher — Annonces »`
+puis `RETIRE` 0,8 à 1,5 s après. Les publications (`vrm_a_trancher`) et les cartes présentes, notées à chaque mutation, ont
+donné la cause.
+
+**Cause** : la ligne de Ma journée ne compte que ce qu'aucune autre carte ne dit (`sansSourcesDites`, 16 nov.). La source
+« annonces sans prix d'achat » (`achats-sans-prix` = 2, publiée par Ma journée elle-même) est dite par l'entrée « N infos à
+compléter » (`JOB_SOURCE.completer`). Or les compteurs de cette entrée (src/completer/porte.js) arrivent APRÈS : `undefined`
+600 ms puis un import, puis posés une première fois sur une lecture PARTIELLE (`questions: null` tant que les annonces ou les
+ventes se lisent). Pendant ce temps l'entrée est absente ⇒ la source n'est « dite » par personne ⇒ « À trancher » se montre ;
+quand `questions` devient 2, l'entrée arrive et la carte s'en va. Le banc a montré une seconde forme : avec une vraie chose à
+trancher (1 colis Pickup), le nombre passait 1 → 3 → 1 sous les yeux, et une première correction qui n'attendait que les
+sources COMPTÉES cachait puis remontrait la carte quand la source se comptait.
+
+**Correction** :
+- `src/aTrancher.js` `attendSesCartes(etat, enAttente)` (pur) : vrai si une source qu'une carte pas encore décidée peut dire
+  est comptée (n > 0) ou pas encore comptée (pas un entier) ; une source à 0 ne fait rien attendre.
+- `src/ecrans/Comptabilite.jsx` : `nCplDecide` = le nombre de l'entrée « Compléter » à trois états (`undefined` tant que les
+  compteurs manquent ou ne sont posés que sur une lecture partielle ; `null` lecture ratée ; sinon le nombre), borné à 8 s par
+  `useLectureBornee` (src/attenteBornee.js) : au-delà la carte se montre, rien ne disparaît en silence (§4.11). La carte
+  « À trancher » n'est posée que si `!aTrAttend`. Rien d'autre ne lit `nCplBorne`. Import des règles raté ⇒ compteurs `null`
+  (plus d'« en cours » sans fin).
+- **Trouvé par le banc, corrigé aussi** : le lien `?tab=trancher` (SMS, notifications) n'ouvrait parfois PAS la feuille
+  (5 essais sur 24 sous charge, et sur origin/main) : `vrm_trancher_ouvrir` était retiré dans l'initialiseur de `useState`, et
+  un rendu jeté (Ma journée qui attend un morceau) le consommait sans rien monter ; l'événement était déjà parti. Il est
+  maintenant lu au rendu et retiré après le montage (effet), et seulement par l'instance `only="journee"`. 0 sur 12 après.
+
+**Preuves** :
+- Banc `scripts/bancs/a-trancher-stable.cjs` (nouveau, hors CI — aucun workflow touché), 390 et 1512 px, S1 « dite ailleurs »
+  (jamais ajoutée puis retirée ; l'entrée « Compléter » bien arrivée, sinon le contrôle ne prouve rien) et S2 « vraie »
+  (`sms-pickup` = 1 semé : montrée, jamais retirée, nombre bon dès la première image) : **66 ✅ · 0 ❌** (3 essais par largeur).
+- Sur origin/main (`git archive` + le banc copié dedans, lancé depuis cet arbre) : **10 ❌** — S1 « ajout 2 … │ retrait 2 »,
+  S2 « nombre 3 (avant 1) │ nombre 1 (avant 3) », et la feuille pas ouverte 3 fois.
+- Mutations : `attendSesCartes` → `return false` ⇒ 4 ❌ (S1 et S2 aux deux largeurs) ; sans l'attente des sources pas encore
+  comptées ⇒ 2 ❌ (S2 « retrait 1 … ajout 1 »). `audit-a-trancher` §10 (7 contrôles purs) rougit sur la seconde mutation.
+- Captures regardées (390 et 1512) : S2 montre « Au moins 1 chose à trancher — Colis » ouverte dans la feuille, S1 une feuille
+  sans carte (rien à trancher que Ma journée ne dise déjà).
+
+**Vu, pas traité ici** : (1) la carte « N annonces sans numéro » de la liste À faire (`sans-numero`) a le même motif (montrée
+tant que `compteursCpl` n'est pas su, retirée ensuite) ; (2) la carte ouverte dans la feuille montre l'état COMPLET
+(`ATrancher etat={aTrancher}` : « Annonces 2 » y figure) sous un en-tête qui ne compte que ce que Ma journée ne dit pas
+(« Au moins 1 chose ») — deux nombres pour la même carte.
