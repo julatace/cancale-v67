@@ -496,8 +496,9 @@ import { lotDeLAchat, totalADiviser, repartirParts, planDivision, planNouvelleRe
 import { libererCasesPartis, remettreCase, resteAuStock, etatCase, partieDuStock } from "../stockSortie.js";
 // ⟦← App.jsx #92⟧
 import { annoncesActuelles, annoncesVcStock, classerRangees } from "../stockAnnonces.js";
-import { PasEnLigneDetail, texteCartePasEnLigne } from "../PasEnLigne.jsx";   // (11 nov., lot pas-en-ligne)
-import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, presentsDe as presentsPasEnLigne, seuilValide as seuilValidePasEnLigne, SEUIL_DEFAUT as SEUIL_PAS_EN_LIGNE_DEFAUT, CLE_SEUIL_PAS_EN_LIGNE } from "../pasEnLigne.js";
+import { PasEnLigneDetail, texteCartePasEnLigne, texteNombrePasEnLigne } from "../PasEnLigne.jsx";   // (11 nov., lot pas-en-ligne)
+import { CLE_COMPTES_EXCLUS as CLE_COMPTES_EXCLUS_PEL, exclusNormes as exclusNormesPel } from "../../api/_lib/comptes-exclus.js";   // (1er déc.) comptes écartés : jamais nommés
+import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, preuveLbcDe, ventesLibresDe, presentsDe as presentsPasEnLigne, seuilValide as seuilValidePasEnLigne, SEUIL_DEFAUT as SEUIL_PAS_EN_LIGNE_DEFAUT, CLE_SEUIL_PAS_EN_LIGNE } from "../pasEnLigne.js";
 // ⟦← App.jsx #93⟧
 import { enLigneDeuxFois, texteCarte as texteEnLigneDeuxFois, raisonPasSu as raisonPasSuEnLigne } from "../enLigneDeuxFois.js";
 import { useAvisBas, AvisBasDetail, titreAvisBas, detailAvisBas } from "../AvisNegatifJournee.jsx";   // (11 nov., lot avis-negatif) la carte « Avis 2★ reçu »
@@ -6459,7 +6460,7 @@ const lirePhotosHorsPasEnLigne = async (ids) => {
     return m;
   } catch (_) { return null; }
 };
-function usePasEnLigne({ actif = false, accounts = [], achats = null, hors = [], horsMasques = [] } = {}) {
+function usePasEnLigne({ actif = false, accounts = [], achats = null, ventes = null, hors = [], horsMasques = [] } = {}) {
   const [seuil, setSeuilEtat] = useStateCle(CLE_SEUIL_PAS_EN_LIGNE, () => seuilValidePasEnLigne(load(CLE_SEUIL_PAS_EN_LIGNE, SEUIL_PAS_EN_LIGNE_DEFAUT)));
   const setSeuil = (v) => { const x = seuilValidePasEnLigne(v); setSeuilEtat(x); save(CLE_SEUIL_PAS_EN_LIGNE, x); };
   const [lecture, setLecture] = useState(undefined);
@@ -6513,15 +6514,18 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, hors = [],
       for (const c of lecture.ebay.comptes || []) sources.push({ plateforme: 'ebay', nom: c.nom, ok: true, lu: Number.isFinite(c.lu) ? c.lu : null, complet: true });
     }
     if (!lecture.lbcPreuve) sources.push({ plateforme: 'leboncoin', nom: 'Leboncoin', ok: false });
-    else { const L = lecture.lbcPreuve.comptes; for (const c of L) sources.push({ plateforme: 'leboncoin', nom: L.length > 1 ? `Leboncoin ·${String(c.compte).slice(-4)}` : 'Leboncoin', ok: true, lu: c.lu, complet: true }); }
+    // (1er déc.) SES comptes seulement (`preuveLbcDe`), avec leur NOM lu (jamais la fin d'un identifiant).
+    else for (const c of lecture.lbcPreuve.comptes) sources.push({ plateforme: 'leboncoin', nom: c.nom ? `Leboncoin · ${c.nom}` : 'Leboncoin', ok: true, lu: c.lu, complet: true });
     if (lecture.vc === null) sources.push({ plateforme: 'vestiaire', nom: 'Vestiaire', ok: false });
     else if (lecture.vc && lecture.vc.lst && lecture.vc.lst.items) { const t = Date.parse(lecture.vc.lst.capturedAt || ''); sources.push({ plateforme: 'vestiaire', nom: 'Vestiaire', ok: true, lu: Number.isFinite(t) ? t : null, complet: lecture.vc.lst.complet === true }); }
-    const j = jugerPasEnLigne({ candidats: cand.candidats, presents, sources, seuilJours: seuil, maintenant: Date.now(), cle: cleNum });
+    // (1er déc.) Les ventes pas reliées à un achat : un achat sans N° qu'elles peuvent être est « peut-être vendu ».
+    const ventesLibres = ventesLibresDe({ ventes, saleOv: load('vinted_sale_overrides', {}) || {} });
+    const j = jugerPasEnLigne({ candidats: cand.candidats, presents, sources, ventesLibres, seuilJours: seuil, maintenant: Date.now(), cle: cleNum });
     // L'emplacement : sa case dans « Mes meubles » (par N°), sinon celui écrit dans le fichier importé.
     const ou = (c) => { if (!c.cle) return c.ou || ''; const o = ouDansMeubles(c.cle); return o ? `${o.meuble.name || 'Meuble'} · ${o.libelle}` : (c.ou || ''); };
     return { ...j, liste: j.liste.map((c) => ({ ...c, ou: ou(c) })), aConfirmer: j.aConfirmer.map((c) => ({ ...c, ou: ou(c) })), achatsSu: cand.achatsSu };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [besoin, lecture, seuil, cand]);
+  }, [besoin, lecture, seuil, cand, ventes]);
   return { r, seuil, setSeuil, relire: () => { setLecture(undefined); setTic((x) => x + 1); } };
 }
 // ⟦← App.jsx #256⟧
@@ -16398,7 +16402,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (16 nov., lot achats-retour) Un achat en retour / litige / remboursé n'est pas « acheté, pas en ligne ».
   const buysAJuger = useMemo(() => buysBase.filter((o) => !achatHorsRelier(o, achatsHorsRelierRes)), [buysBase, achatsHorsRelierRes]);
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait (`modeRetraits`) : il ne montre pas « Achetés, pas en ligne ».
-  const pasEnLigne = usePasEnLigne({ actif: (curSub === 'journee' || curSub === 'achats') && !modeRetraits, accounts, achats: Array.isArray(buys.items) && !buys.error ? buysAJuger : null, hors: offBuysTous, horsMasques });
+  const pasEnLigne = usePasEnLigne({ actif: (curSub === 'journee' || curSub === 'achats') && !modeRetraits, accounts, achats: Array.isArray(buys.items) && !buys.error ? buysAJuger : null,
+    ventes: Array.isArray(sales.items) && !sales.error && !(sales.failedUids || []).length ? sales.items : null, hors: offBuysTous, horsMasques });
   const pasEnLigneJ = pasEnLigne.r && pasEnLigne.r.su ? pasEnLigne.r : null;
   const [feuillePasEnLigne, setFeuillePasEnLigne] = useState(false);
   const ouvrirPasEnLigne = (c) => {
@@ -27583,9 +27588,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const lusEnCours = lusDe(uidsDe(enCoursA)), lusTous = lusDe(uidsDe(buysBase));
             const statutsLusLe = !Array.isArray(lignesA) ? achatsLusLe : lusEnCours.length ? Math.min(...lusEnCours) : lusTous.length ? Math.max(...lusTous) : achatsLusLe;
             const joursStatuts = lusEnCours.length && Number.isFinite(statutsLusLe) ? Math.floor((Date.now() - statutsLusLe) / 86400000) : 0;
+            // (1er déc., Julien : « Mis à jour il y a 20 jours… aucun sens ») La date est VRAIE (la lecture de « Mes commandes »
+            // la plus ancienne parmi les comptes qui ont un achat en cours, `harvestTs`) ; la note dit DE QUEL compte (le plus vieux).
+            const uidVieux = joursStatuts >= 1 ? uidsDe(enCoursA).find((u) => Number(_harvestSeen[`${u}_orders_purchased`]) === statutsLusLe) : null;
+            const accVieux = uidVieux ? (accounts || []).find((a) => String(a && a.vinted_user_id) === uidVieux) : null;
+            const nomVieux = accVieux ? accNameOf(accVieux) : '';
             const nSansSuivi = Array.isArray(lignesA) ? lignesA.filter((l) => l.manque === 'suivi-pas-lu').length : 0;
             const hautA = joursStatuts >= 1 || nSansSuivi > 0 ? <div className="n-tt-notes" data-achats-notes="">
-              {joursStatuts >= 1 ? <p className="n-tt-note" data-achats-statuts-vieux={String(joursStatuts)} data-ton="geste">{tr('as.statutsVieux', { n: joursStatuts })}</p> : null}
+              {joursStatuts >= 1 ? <p className="n-tt-note" data-achats-statuts-vieux={String(joursStatuts)} data-achats-statuts-compte={nomVieux ? '1' : '0'} data-ton="geste">{nomVieux ? tr('as.statutsVieuxCompte', { n: joursStatuts, compte: nomVieux }) : tr('as.statutsVieux', { n: joursStatuts })}</p> : null}
               {nSansSuivi > 0 ? <p className="n-tt-note" data-achats-manque-phrase="suivi-pas-lu" data-n={String(nSansSuivi)}>{tr('as.phrase.suivi', { n: nSansSuivi })}</p> : null}
             </div> : null;
             return <AchatsTableau lignes={lignesA} filtres={filtresA} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
@@ -27819,7 +27829,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 52, padding: '8px 14px', marginBottom: 12, border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, color: C.text, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
             <Icon name="box" size={18} style={{ color: C.muted, flexShrink: 0 }}/>
             <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{tr('pasEnLigne.titre')}</span>
-            <span style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap' }}>{[pasEnLigneJ.liste.length ? String(pasEnLigneJ.liste.length) : null, pasEnLigneJ.aConfirmer.length ? tr('pasEnLigne.aConfirmer', { n: pasEnLigneJ.aConfirmer.length }) : null].filter(Boolean).join(' · ')} ›</span>
+            {/* (1er déc.) Le PROUVÉ seul, « au moins » s'il y a un doute, « — » si rien n'est prouvé (jamais « 2 001 à confirmer »). */}
+            <span data-pel-entree-nombre="" style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap' }}>{texteNombrePasEnLigne(pasEnLigneJ)} ›</span>
           </button>
         ) : null}
         {curSub === 'achats' && feuillePasEnLigne ? (
@@ -33544,23 +33555,25 @@ const poserLecturesEcrit = (l) => { _lecturesEcrit.liste = Array.isArray(l) ? l 
 // le nombre d'annonces en vente qui ne portent AUCUNE identité VRM (ni référence, ni lien posé à
 // la main) — chacune pourrait être n'importe quel article. Les ventes ne sont pas relues ici : une
 // annonce vendue encore comptée en vente ne fait que retenir la preuve (le côté sûr).
-// Rend `{ comptes: [{ compte, lu }], sansIdentite }`, ou `null` = pas su.
+// Rend `{ comptes: [{ compte, nom, lu }], sansIdentite }`, ou `null` = pas su (la règle : `preuveLbcDe`, src/pasEnLigne.js, 1er déc.).
 async function lireLbcPreuve() {
   try {
     const ls = await lbcListingsSession();
     if (!ls || !ls.items) return null;
-    const liens = { ...(load('vrm_lbc_liens', {}) || {}) };
-    const comptes = new Set();
-    let sansIdentite = 0;
-    for (const ad of Object.values(ls.items || {})) {
-      if (!ad || ad.id == null) continue;
-      const c = idCompteLbcPur(ad.account || ad.lbcUser); if (c) comptes.add(c);
-      if (!annonceLbcEnVente(ad, new Set())) continue;
-      if (etatEnLigneLbc(ad, { enVente: (x) => annonceLbcEnVente(x, new Set()), lectures: ls.lectures || {}, maintenant: Date.now() }).etat === 'sortie') continue;
-      if (!(ad.ref || ad.customRef || (liens[String(ad.id)] != null && String(liens[String(ad.id)]).trim()))) sansIdentite++;
-    }
-    for (const k of Object.keys(ls.lectures || {})) { const c = idCompteLbcPur(k); if (c) comptes.add(c); }
-    return { comptes: [...comptes].map((c) => { const L = lectureCompleteLbc(ls.lectures || {}, c); return { compte: c, lu: L ? L.at : null }; }), sansIdentite };
+    // (1er déc.) SES comptes : « Mes comptes » (`lbc_accounts`, projeté), ses lectures complètes, ses ventes ; jamais le
+    // compte porté par une annonce relevée chez un autre vendeur (48 sur 49 chez lui). Pas lu ⇒ pas su.
+    const [ra, rv] = await Promise.all([
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_accounts&select=a:data->accounts`).catch(() => null),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`).catch(() => null),
+    ]);
+    if (!Array.isArray(ra)) return null;
+    const lectures = ls.lectures || {};
+    const enVente = (x) => annonceLbcEnVente(x, new Set());
+    return preuveLbcDe({ items: ls.items, comptes: (ra[0] && ra[0].a) || {}, lectures,
+      prouves: Array.isArray(rv) ? [...comptesLbcProuves((rv[0] && rv[0].ventes) || {}, ls.items)] : [],
+      exclus: exclusNormesPel(load(CLE_COMPTES_EXCLUS_PEL, {})).leboncoin, liens: { ...(load('vrm_lbc_liens', {}) || {}) },
+      enVente, etatDe: (ad) => etatEnLigneLbc(ad, { enVente, lectures, maintenant: Date.now() }).etat,
+      lectureDe: (c) => { const L = lectureCompleteLbc(lectures, c); return L ? L.at : null; } });
   } catch (_) { return null; }
 }
 // ⟦← App.jsx #260⟧
