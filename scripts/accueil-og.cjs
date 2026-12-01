@@ -55,8 +55,8 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
     <div class="lum"></div>
     <div class="t">
       <div class="m"><img src="data:image/png;base64,${logo}" alt=""><b>VRM</b></div>
-      <h1>Tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit.</h1>
-      <p>Numéros de rangement, colis, codes de retrait et compta.</p>
+      <h1>Vends. VRM s’occupe du reste.</h1>
+      <p>Vinted, Leboncoin, eBay et Vestiaire au même endroit : tes colis, tes numéros et ta compta.</p>
       <div class="u"><b>vrm.center</b><span>À droite : l’app, données d’exemple.</span></div>
     </div>
     <div class="tel"><img src="data:image/webp;base64,${src.toString('base64')}" alt=""></div>

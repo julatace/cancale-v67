@@ -168,3 +168,23 @@ Tout reste vrai (§2.3) : aucun chiffre, avis ni logo de client inventé.
    taux = inscriptions du jour (« Nouveaux comptes ») ÷ visites de « / » du même jour ; (b) sans script : compter
    les ouvertures de `/?inscription` contre les visites de `/` dans les journaux Vercel (gardés peu de temps sur le
    plan gratuit). Rien n'a été ajouté.
+
+## TITRE CHOISI ET STATISTIQUES (1er déc. soir)
+- **Titre choisi par Julien** : « **Vends. VRM s'occupe du reste.** » (en « Sell. VRM handles the rest. », es « Vende. VRM
+  se encarga del resto. », it « Vendi. Al resto pensa VRM. », de « Verkaufe. VRM erledigt den Rest. ») ; phrase : « Vinted,
+  Leboncoin, eBay et Vestiaire au même endroit : tes colis, tes numéros et ta compta sont prêts chaque matin. » Le titre
+  A n'était ni dans `<title>` ni dans l'Open Graph (ils gardent la phrase avec les quatre plateformes, utile au
+  référencement) ; l'image de partage (`scripts/accueil-og.cjs`) porte le nouveau titre.
+- **Statistiques (Vercel Web Analytics, sans cookie)** — décision de Julien « active les stats » :
+  - code : `public/stats.js` (chargé par `index.html`, `defer`, même origine — la CSP `script-src 'self'` /
+    `connect-src 'self'` le couvre déjà, aucun hôte ajouté) ; **seulement sur vrm.center** ; avant tout envoi,
+    l'adresse est nettoyée (`beforeSend`) : jamais la requête (`?tab=`, `?exemple`, code, jeton) ni l'ancre, tout morceau
+    de chemin portant un chiffre ou long ⇒ `:x`, `/r/<code>` ⇒ `/r/:x` ; aucun événement personnalisé ; aucun cookie ;
+  - politique : `public/legal/cookies.html` (section « Mesure d'audience (sans cookie) », l'encadré ne dit plus « aucun
+    outil de mesure d'audience ») et `public/legal/confidentialite.html` (sous-traitant « Vercel Inc. (Web Analytics) ») ;
+  - côté Vercel : **l'API ne permet pas d'activer Web Analytics** (aucun champ dans la mise à jour du projet). **Geste de
+    Julien** : vercel.com → équipe → projet **cancale-v67** → onglet **Analytics** → **Enable** (Web Analytics, plan
+    gratuit). Tant que ce n'est pas fait, `/_vercel/insights/script.js` répond 404 et rien n'est compté (la page n'en est
+    pas gênée) ;
+  - **lire le taux visite → inscription** : Vercel → cancale-v67 → Analytics → pages vues de « / » sur une période,
+    comparées au nombre de nouveaux comptes de la même période (onglet admin « Nouveaux comptes » de l'app).
