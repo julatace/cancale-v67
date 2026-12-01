@@ -166,3 +166,7 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
 .vrm-recherche-volets > .vrm-barre-recherche { display: flex; align-items: center; max-width: 100%; box-sizing: border-box; }
 .vrm-recherche-volets > .vrm-barre-recherche > .vrm-recherche-champ { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; }
 .vrm-recherche-volets > .vrm-barre-recherche > :not(.vrm-recherche-champ) { flex: none; }
+/* Mesuré (1er déc.) : la zone fixe allait de 264 à 1624 px sur un écran de 1512 — la règle « largeur de contenu » des
+   enfants de .vrm-main (design/fusion.css, design/jetons.css : width 100 %, max 1360 px) la prenait pour une colonne ;
+   ces deux règles l'excluent désormais (`:not(.vrm-recherche-volets)`), elle tient entre `left` et `right`. */
+.vrm-recherche.vrm-recherche-volets { width: auto !important; min-width: 0 !important; max-width: none !important; flex: none !important; }
