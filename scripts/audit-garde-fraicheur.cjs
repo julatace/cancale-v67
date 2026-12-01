@@ -55,7 +55,8 @@ if (process.argv.includes('--prouve')) {
     ['eBay : principal sous-entendu surveillé', LIB, '      if (c.implicite) continue;\n', ''],
     ['soir oublié', CRON, "  try { fraicheur = await gardeFraicheur(); } catch (e) { fraicheur = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }\n  return { ...out, rappels", '  return { ...out, rappels'],
     ['envoi hors catégorie', CRON, 'sendPushToAll({ cat: CAT_CAPTURE, ...notif,', 'sendPushToAll({ ...notif,'],
-    ['moisson lue entière', LIB, "captures: `app_data?id=like.harvest_%25&meta->>supprime=is.null&select=${SELECT_CAPTURES}`", "captures: `app_data?id=like.harvest_%25&meta->>supprime=is.null&select=data,${SELECT_CAPTURES}`"],
+    ['moisson lue entière', LIB, "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=${SELECT_CAPTURES}`", "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=data,${SELECT_CAPTURES}`"],
+    ['toutes les moissons lues', LIB, "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&", "captures: (fam) => `app_data?id=like.harvest_%25&"],
     ['app : incident sans clé montré', APP, "if (!inc || typeof inc !== 'object' || !inc.cle) continue;", "if (!inc || typeof inc !== 'object') continue;"],
     ['app : date « données du » sur le mauvais écran', APP, 'if (!fluxDe(i).some((f) => voulus.has(f))) continue;', ''],
   ];
@@ -389,6 +390,8 @@ function scene23nov() {
     scene23nov(); await lancer();
     const lourdes = requetes.filter((x) => /id=like\.harvest_|ext_appareil|email_reception|transp_/.test(x) && /select=([^&]*,)?data(,|&|$)/.test(x));
     dit(lourdes.length === 0, 'S10 jamais `select=data` sur une moisson, un appareil, un e-mail ou un colis (§4.4)', lourdes.join(' | '));
+    const toutes = requetes.filter((x) => /id=like\.harvest_%(&|$)/.test(x));
+    dit(toutes.length === 0 && requetes.some((x) => /id=like\.harvest_%_orders_sold&/.test(x)), 'S10b seulement les familles utiles (jamais toutes les moissons : poids du soir)', toutes.join(' | '));
   });
 
   // ── W : le câblage ──────────────────────────────────────────────────────────

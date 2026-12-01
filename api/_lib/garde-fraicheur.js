@@ -75,6 +75,7 @@ export const FLUX_VINTED = Object.freeze([
 ]);
 // Le pouls d'un compte : ce que l'extension relit à chaque visite.
 export const POULS_VINTED = Object.freeze(['listings', 'inbox', 'profile', 'notifications', 'billing', 'orders_sold', 'orders_purchased']);
+export const FAMILLES_LUES = Object.freeze([...new Set([...POULS_VINTED, ...FLUX_VINTED.map((f) => f.fam)])]);
 export const FLUX_VESTIAIRE = Object.freeze([
   { flux: 'ventes', ligne: 'vc_ventes', max: 48 * H },
   { flux: 'annonces', ligne: 'vc_listings', max: 48 * H },
@@ -88,7 +89,8 @@ export const RE_DIAG_CASSE = /(?:^|_)(?:404|410)$|^forme_(?:inconnue|bloquee)_|^
 // ── LES REQUÊTES (projections seules, jamais `select=data`, §4.4) ────────────
 export const REQ = Object.freeze({
   comptes: 'vinted_accounts?select=vinted_user_id,login',
-  captures: `app_data?id=like.harvest_%25&meta->>supprime=is.null&select=${SELECT_CAPTURES}`,
+  // Une requête par famille utile (jamais toutes les moissons : les `wreq_*` d'un gros vendeur pèsent des centaines de Ko).
+  captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=${SELECT_CAPTURES}`,
   formes: 'app_data?id=like.harvest_%25_forme_inconnue&select=id,f:data->formes',
   appareils: 'app_data?id=like.ext_appareil_%25&select=id,at:data->>atMs,vus:data->vus,diag:data->diag',
   vc: 'app_data?id=in.(vc_ventes,vc_listings,vc_messages)&select=id,cap:meta->>capturedAt,updated_at',
@@ -296,7 +298,7 @@ export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecri
   const [comptesL, m, panneau, etats, noirs, captures, formes, appRows, vc, ebayRows, reg, transp, emails] = await Promise.all([
     lireToutes(REQ.comptes), lireLigne('main', ['vinted_accounts_hidden']), lireDonnee('panel_accounts_off'),
     lireLigne('panel_comptes_etat', ['comptes']), lireLigne('vrm_blocked_accounts', ['uids']),
-    lireToutes(REQ.captures), lireToutes(REQ.formes), lireToutes(REQ.appareils), lireToutes(REQ.vc),
+    Promise.all(FAMILLES_LUES.map((f) => lireToutes(REQ.captures(f)))).then((l) => (l.every(Array.isArray) ? l.flat() : null)), lireToutes(REQ.formes), lireToutes(REQ.appareils), lireToutes(REQ.vc),
     lireToutes(REQ.ebay), lireLigne('ebay_comptes', ['comptes']), lireToutes(REQ.transp), lireToutes(REQ.emails(depuisEmails)),
   ]);
   const appareils = lireAppareilsFraicheur(appRows);
