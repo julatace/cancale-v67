@@ -127,11 +127,16 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   if (chiffres.length) lignes.push(...chiffres.map(([l, v, n]) => `${l}${lang === 'fr' ? ' :' : ':'} ${v}${n ? ` (${n})` : ''}`), '');
   lignes.push(...suite.flatMap((x) => [x, '']));
   if (apres) lignes.push(apres, '');
-  const piedTxt = [];
+  // (1er déc., « le pied tient sur une ligne ») Le pied : SA phrase courte · « Ne plus recevoir » (lien signé) · vrm.center
+  // — « Gérer mes e-mails » seulement pour un facultatif sans lien de désinscription ; les mentions de l'éditeur dessous.
   const deuxPoints = lang === 'fr' ? ' :' : ':';
-  if (pied) piedTxt.push(lienPied ? `${pied.texte} ${pied.motLien ? pied.motLien[0].toUpperCase() + pied.motLien.slice(1) : tm(lang, 'g.lien')}${deuxPoints} ${lienPied}` : pied.texte);
-  if (facultatif) piedTxt.push(`${tm(lang, 'g.gerer')}${deuxPoints} ${LIEN_GERER}`);
-  if (signature) piedTxt.push(signature);
+  const piedTxt = [];
+  const morceaux = [];
+  if (pied && pied.texte) morceaux.push(pied.texte);
+  if (pied && lienPied) morceaux.push(`${majuscule(pied.motLien || tm(lang, 'g.lien'))}${deuxPoints} ${lienPied}`);
+  else if (facultatif) morceaux.push(`${tm(lang, 'g.gerer')}${deuxPoints} ${LIEN_GERER}`);
+  if (signature) morceaux.push('vrm.center');
+  if (morceaux.length) piedTxt.push(morceaux.join(' · '));
   if (mentions.length) piedTxt.push(mentions.join(' · '));
   if (piedTxt.length) lignes.push('—', ...piedTxt);
   const texte = lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -162,10 +167,12 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   const lienDoux = (url, mot) => `<a href="${echapperHtml(url)}" style="color:${V.surBleu2};text-decoration:underline">${echapperHtml(mot)}</a>`;
   const blocsPied = [];
   // (1er déc., v4 — « pas d'URL brute ») le lien en clair reste dans le texte brut seulement.
-  if (pied) blocsPied.push(petit(`${echapperHtml(pied.texte)}${lienPied ? ` ${lienDoux(lienPied, majuscule(pied.motLien || 'lien'))}.` : ''}`));
-  // (1er déc., « pied minimal ») La signature et « Gérer mes e-mails » sur UNE ligne.
-  if (signature) blocsPied.push(petit(`${echapperHtml(signature.replace(/ · vrm\.center$/, ''))} · ${lienDoux(SITE, 'vrm.center')}${facultatif ? ` · ${lienDoux(LIEN_GERER, tm(lang, 'g.gerer'))}` : ''}`));
-  else if (facultatif) blocsPied.push(petit(lienDoux(LIEN_GERER, tm(lang, 'g.gerer'))));
+  const bouts = [];
+  if (pied && pied.texte) bouts.push(echapperHtml(pied.texte));
+  if (pied && lienPied) bouts.push(lienDoux(lienPied, majuscule(pied.motLien || 'lien')));
+  else if (facultatif) bouts.push(lienDoux(LIEN_GERER, tm(lang, 'g.gerer')));
+  if (signature) bouts.push(lienDoux(SITE, 'vrm.center'));
+  if (bouts.length) blocsPied.push(petit(bouts.join(' · ')));
   if (mentions.length) blocsPied.push(petit(mentions.map(echapperHtml).join('<br>')));
 
   const corps = (tete1 ? p(tete1) : '')
