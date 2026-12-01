@@ -36,6 +36,7 @@ import ecran_a_distance from './it/aDistance.js';
 import ecran_serveur from './it/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './it/agir.js';
 import ecran_contre_offre from './it/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
+import ecran_offres_partout from './it/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
 import ecran_vc_accepter_offre from './it/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_stats_panorama from './it/statsPanorama.js';   // (1er déc.) Statistiques plus visuelles
 import ecran_messagesPro from './it/messagesPro.js';   // (24 nov.) la conversation refaite
@@ -2542,5 +2543,6 @@ export default {
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
   ...ecran_contre_offre,
+  ...ecran_offres_partout,
   ...ecran_stats_panorama,
 };

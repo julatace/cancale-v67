@@ -11,6 +11,7 @@ import {useReponseIncertaine} from './ebayEtatIncertain.js';
 import {lireBrouillon,sauverBrouillon,effacerBrouillonSiIdentique} from './brouillonsMessages.js';
 import {bilanCommandeEbay,codesRetraitEbay} from './ebayParcours.js';
 import {centimes} from './beneficePaire.js';
+import {gardePrixRegle} from './gardePrix.js';   // (1er déc., offres partout) la contre-offre eBay passe aussi par la garde du prix
 import CoutsVente from './CoutsVente.jsx';
 import './ebay-interface.css';
 import {offresAffichees} from './ebayOffresVue.js';
@@ -216,8 +217,16 @@ export function EbayOffres({compte='principal',cible,onClearCible,headers,confir
  useEffect(()=>{if(!cible || !rows || offreCibleLue.current===cible.id)return;let stop=false;offreCibleLue.current=cible.id;if(rows.some(o=>String(o.id)===cible.id && (!cible.itemId || String(o.itemId)===cible.itemId)))return;if(cible.itemId)call('offredetail',{offerId:cible.id,itemId:cible.itemId},headers).then(j=>{if(!stop && String(j.offre?.id)===cible.id && String(j.offre?.itemId)===cible.itemId)setRows(p=>[...(p || []),j.offre]);}).catch(e=>{if(!stop)setMessage(e.message);});return()=>{stop=true;};},[cible?.id,rows]);
 
  async function agir(o,decision){const prix=prices[o.id];if(decision==='Counter' && (!/^\d+(?:[.,]\d{1,2})?$/.test(String(prix || '')) || Number(String(prix).replace(',','.'))<=0)){setMessage('Indique un prix valide.');return;}
+  // (1er déc., offres partout) La contre-offre eBay (Action « Counter », SON toucher, §3) : au-dessus de l'offre reçue, et la
+  // garde du prix à la main (`gardePrixRegle`) contre la faute de frappe ×10 / ÷10 face à l'offre — la confirmation la DIT.
+  let gardeTxt='';
+  if(decision==='Counter'){const pc=Math.round(Number(String(prix).replace(',','.'))*100),oc=centimes(o.price);
+   if(oc!=null && pc<=oc){setMessage(trEbt('ebay.offre.contreSous'));return;}
+   const g=gardePrixRegle({prixC:pc,actuelC:oc,plancher:null,mode:'main'});
+   if(!g.ok && !g.aConfirmer){setMessage('Indique un prix valide.');return;}
+   if(!g.ok)gardeTxt=trEbt('ebay.offre.garde',{prix:montant(String(prix).replace(',','.'),o.currency)})+'\n\n';}
   const action=decision==='Accept'?'Accepter':decision==='Decline'?'Refuser':'Proposer';
-  if(!await confirm({title:`${action} ${decision==='Counter'?montant(String(prix).replace(',','.'),o.currency):montant(o.price,o.currency)} ?`,desc:`${o.titre}\nAcheteur : ${o.buyer || '—'}\nQuantité : ${o.quantity}\n\n${decision==='Accept'?'Cette décision accepte le prix proposé ; elle ne prouve pas le paiement.':'La réponse sera transmise à l’acheteur sur eBay.'}`,ok:action,cancel:'Annuler'}))return;
+  if(!await confirm({title:`${action} ${decision==='Counter'?montant(String(prix).replace(',','.'),o.currency):montant(o.price,o.currency)} ?`,desc:`${gardeTxt}${o.titre}\nAcheteur : ${o.buyer || '—'}\nQuantité : ${o.quantity}\n\n${decision==='Accept'?'Cette décision accepte le prix proposé ; elle ne prouve pas le paiement.':'La réponse sera transmise à l’acheteur sur eBay.'}`,ok:action,cancel:'Annuler'}))return;
   setBusy(true);setMessage('');try{await call('repondreoffre',{itemId:o.itemId,offerId:o.id,decision,price:prix,expectedPrice:o.price,currency:o.currency,confirme:true},headers,{write:true});await charger();setMessage('Réponse à l’offre acceptée par eBay.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
  }
  return <section className="vrm-ebay-offers"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Offres eBay</h2><button type="button" onClick={()=>charger()} disabled={busy} style={{...S.button,marginLeft:'auto'}}>Actualiser</button></div>{rows===null && message && !busy ? <EtatSite site="ebay" sorte="panne" titre={trEbt('ss.offres.illisibles.titre')} phrase={trEbt('ss.offres.illisibles.phrase')} action={{libelle:trEbt('ebt.reessayer'),onClick:()=>charger()}} attrs={{'data-ebay-offres':'illisibles'}}/> : <Erreur message={message}/>}
