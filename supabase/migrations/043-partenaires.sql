@@ -58,7 +58,9 @@ create table if not exists public.partenaire_commissions (
   facture           text primary key check (facture ~ '^in_[A-Za-z0-9]+$'),
   partenaire        uuid not null references public.partenaires (id),
   filleul           uuid not null,
-  montant_centimes  integer not null check (montant_centimes = 300),
+  -- (1er déc., lot partenaires-2) la récompense est un RÉGLAGE de Julien (vrm_reglages.partenaire_recompense,
+  -- 1 à 10 000 centimes) : la commission garde le montant du jour du paiement.
+  montant_centimes  integer not null check (montant_centimes between 1 and 10000),
   facture_centimes  integer not null check (facture_centimes > 0),
   paye_le           timestamptz not null,
   mois              text not null check (mois ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
@@ -98,6 +100,21 @@ create table if not exists public.partenaire_versements (
 );
 create index if not exists partenaire_versements_partenaire on public.partenaire_versements (partenaire);
 
+-- (1er déc., lot partenaires-2) LES CLICS sur le lien d'un partenaire : un NOMBRE par jour, rien d'autre
+-- (aucune adresse, aucun appareil). Compté une fois par appareil et par jour par le navigateur.
+create table if not exists public.partenaire_clics (
+  partenaire  uuid not null references public.partenaires(id),
+  jour        date not null,
+  n           integer not null default 0 check (n >= 0),
+  primary key (partenaire, jour)
+);
+-- +1, atomique (deux visiteurs au même instant ne se perdent pas).
+create or replace function public.partenaire_clic(p_partenaire uuid, p_jour date)
+returns void language sql security invoker set search_path = public as $$
+  insert into public.partenaire_clics (partenaire, jour, n) values (p_partenaire, p_jour, 1)
+  on conflict (partenaire, jour) do update set n = public.partenaire_clics.n + 1;
+$$;
+
 -- ── Fermées à tout navigateur ───────────────────────────────────────────────
 alter table public.partenaires enable row level security;
 alter table public.partenaires force row level security;
@@ -109,10 +126,14 @@ alter table public.partenaire_annulations enable row level security;
 alter table public.partenaire_annulations force row level security;
 alter table public.partenaire_versements enable row level security;
 alter table public.partenaire_versements force row level security;
+alter table public.partenaire_clics enable row level security;
+alter table public.partenaire_clics force row level security;
 -- Aucune policy : ni un vendeur, ni un partenaire connecté à VRM, ni un visiteur
 -- ne lit une ligne (les droits par défaut du schéma public, ouverts, sont retirés).
 revoke all on public.partenaires, public.partenaire_filleuls, public.partenaire_commissions,
-  public.partenaire_annulations, public.partenaire_versements from public, anon, authenticated, service_role;
+  public.partenaire_annulations, public.partenaire_versements, public.partenaire_clics from public, anon, authenticated, service_role;
+revoke all on function public.partenaire_clic(uuid, date) from public, anon, authenticated;
+grant execute on function public.partenaire_clic(uuid, date) to service_role;
 -- Le serveur : ce dont il a besoin, rien de plus (aucune suppression : une commission annulée est
 -- MARQUÉE, jamais effacée — les droits par défaut du schéma lui donnaient tout, ils sont retirés).
 grant select, insert, update on public.partenaires to service_role;
@@ -120,3 +141,4 @@ grant select, insert on public.partenaire_filleuls to service_role;
 grant select, insert, update on public.partenaire_commissions to service_role;
 grant select, insert on public.partenaire_annulations to service_role;
 grant select, insert on public.partenaire_versements to service_role;
+grant select, insert, update on public.partenaire_clics to service_role;
