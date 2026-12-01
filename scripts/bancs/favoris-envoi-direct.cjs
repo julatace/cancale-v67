@@ -5,6 +5,7 @@
 //  à 1512 px et 390 px (tactile), clair et sombre : la liste, le récapitulatif « Envoyer », après l'envoi des deux favoris
 //  (« Message envoyé · Offre faite 49,50 € »), et un refus de Vinted sur une rangée (la liste reste). Captures dans
 //  captures/favoris-envoi-direct/ — à REGARDER (§6.2). On juge aussi : rien ne déborde, cibles ≥ 44 px dans la feuille.
+//  5.476 (`favorispage`) : l'envoi passe PAR LA PAGE — aucune requête de VRM vers Vinted (jugé après l'envoi).
 //  `BANC_RACINE=<arbre d'avant>` : rouge attendu.
 // ════════════════════════════════════════════════════════════════════════
 require('./_porte-banc.cjs');
@@ -39,11 +40,17 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
       dit(l.etape === '4' && l.lancer, `${o.T} : « Envoyer » ⇒ directement le récapitulatif et « Lancer »`, l.etape);
       dit(!me.debord && !me.petits.length, `${o.T} : rien ne déborde, cibles ≥ 44 px`, JSON.stringify(me));
       await cap(P, o.T + '-2-envoyer');
+      const iEnvoi = m.f.j.vinted.length;   // 5.476 : ce qui part vers Vinted À PARTIR de « Lancer » (l'envoi des favoris)
       await P.clic('.fav6-feuille [data-fav-lancer]'); await P.pg.waitForTimeout(600);
       await m.tours(8, () => P.pg.waitForTimeout(200)); await P.pg.waitForTimeout(900);
+      const pendantEnvoi = m.f.j.vinted.slice(iEnvoi);
       l = await P.lire();
       dit(['jn0', 'jn1'].every((id) => l.rangs[id] && /Message envoyé/.test(l.rangs[id].texte) && /Offre faite 49,50 €/.test(l.rangs[id].texte)) && !l.vuLecture.length, `${o.T} : après l’envoi, « Message envoyé · Offre faite 49,50 € » sur les deux rangées`, JSON.stringify(Object.values(l.rangs).map((x) => x.texte.slice(0, 120))));
       await cap(P, o.T + '-3-apres');
+      // 5.476 (`favorispage`, Julien, 1er déc. : « aucune requête directe à Vinted ») : tout ce qui est parti vers Vinted vient de
+      //    la PAGE (la fausse page marque `parPage` chaque requête qu'elle envoie) ; les gestes sont des étapes de page.
+      { const deVrm = pendantEnvoi.filter((v) => !v.parPage), pas = (m.f.j.etapesPage || []).map((x) => x.etape);
+        dit(pendantEnvoi.length > 0 && !deVrm.length && pas.includes('offre') && pas.includes('message') && pas.includes('lireConversation'), `${o.T} : l’envoi est passé PAR LA PAGE (ouvrir, lire, offre, message) — aucune requête de VRM vers Vinted`, JSON.stringify({ deVrm: deVrm.map((v) => v.methode + ' ' + v.chemin), pas })); }
       await P.ctx.close(); m.fin();
       // Un refus de Vinted sur la 1re rangée : la liste reste, le refus est sur SA rangée.
       const m2 = await monde(RACINE, { n: 2, vinted: (e) => (e.methode === 'POST' && e.chemin === '/api/v2/transactions/6000/offers' ? { status: 400, body: { code: 106 } } : null) });

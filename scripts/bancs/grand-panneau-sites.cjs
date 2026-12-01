@@ -218,7 +218,7 @@ const lireS = (pg) => pg.evaluate(() => {
         a = await lireS(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `${site}-annonces-${largeur}-${scheme}.png`) });
         dit(a.on && a.grand && (mobile ? a.w >= largeur - 1 : a.w >= largeur * 0.7) && !a.debord, `${T} : le grand panneau s’ouvre aussi ici`, JSON.stringify(a));
-        dit(a.onglets.join(',') === 'accueil,annonces,ventes,messages,favoris,notifications,automatisations,parametres' && a.vx === 'annonces' && a.grpSite.includes(site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'), `${T} : la même barre latérale « comme Vintex », le site nommé`, JSON.stringify({ o: a.onglets, g: a.grpSite }));
+        dit(a.onglets.join(',') === 'accueil,annonces,ventes,messages,favoris,automatisations,file,sante,parametres' && a.vx === 'annonces' && a.grpSite.includes(site === 'leboncoin' ? 'Leboncoin' : 'Vestiaire'), `${T} : la même barre latérale « comme Vintex », le site nommé`, JSON.stringify({ o: a.onglets, g: a.grpSite }));
         dit(a.lignes === (site === 'leboncoin' ? 2 : 1) && JSON.stringify(a.options) === JSON.stringify(site === 'leboncoin' ? ['baisser', 'supprimer', 'ouvrir'] : ['baisser', 'ouvrir']), `${T} : toutes les annonces du compte de l’onglet (tous statuts, comme Vintex) ; « Choisir une action » sans Republier ni Offre aux favoris`, JSON.stringify(a));
         if (site === 'leboncoin') {
           // 5.410 : « Supprimer » d'UNE annonce : la confirmation « sans retour » du fond, puis SON « Oui ».
@@ -275,9 +275,8 @@ const lireS = (pg) => pg.evaluate(() => {
         a = await lireS(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `${site}-automatisations-${largeur}-${scheme}.png`) });
         dit(a.autoSite.length > 20, `${T} : Automatisations : ce qui existe et ce qui arrive pour ce site, dit`, a.autoSite);
-        await clic(t.pg, '[data-onglet-b="notifications"]');
-        a = await lireS(t.pg);
-        dit(a.notifs === (site === 'leboncoin' ? 1 : 0), `${T} : Notifications de ce site`, a.notifs);
+        // 5.473 : la page « Notifications » est retirée du panneau (Julien, 1er déc.).
+        dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="notifications"]'))), `${T} : plus de page « Notifications »`);
         dit(t.erreurs.length === 0, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs));
         await t.ctx.close();
       });

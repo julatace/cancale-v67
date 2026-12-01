@@ -109,12 +109,15 @@ function monter(o = {}) {
   };
   f.ctx.notifierApp = async () => {};
   f.ctx.__vrmPage = {};
+  // 5.476 (`favorispage`) : la cloche n'est plus lue par une requête ; le lien de la notification vient de ce que la PAGE a capté
+  //    (`lienDuFavori`, la liste rangée) — servi ici tel quel.
+  if (o.lien) f.ctx.lienDuFavori = async () => o.lien;
   f.gestes = [];
   // La page : la conversation de la nouvelle messagerie est montrée sur /inbox/{uuid} (aucune création : elle existait déjà).
   const bg = f.ctx.interfaceVinted;
   f.ctx.interfaceVinted = async (acc, geste, d, op) => {
     f.gestes.push({ geste, lien: d && d.lien });
-    if (o.nouvelle && geste === 'favoriOuvrir') return { viaPage: true, interface: true, geste, status: 200, ok: true, json: null, sansRequete: true, vu: false, conv: '301', route: UUID, envoye: false };
+    if (o.nouvelle && geste === 'favoriOuvrir') return { viaPage: true, interface: true, geste, status: 200, ok: true, json: null, sansRequete: true, vu: false, conv: '301', route: UUID, tx: '5001', envoye: false };   // 5.476 : la transaction que la page a reçue de sa demande
     // 5.453 (`favorishumains`) : l'étape « taper » (le texte dans le champ, rien n'est envoyé) précède « Envoyer ».
     if (o.nouvelle && geste === 'message' && d && d.taper === true) return { viaPage: true, interface: true, geste, status: 200, ok: true, json: null, sansRequete: true, tape: true, vu: true, envoye: false };
     if (o.nouvelle && (geste === 'message' || geste === 'offre')) { f.gestes[f.gestes.length - 1].tape = true; return { viaPage: true, interface: true, geste, status: 200, ok: true, json: { code: 0 }, vu: true }; }

@@ -35,6 +35,18 @@ rien n'y est refait.
 - `audit-identite` (§23 ajouté par la PR 2), `audit-traduction`, `audit-quoi-de-neuf`, `audit-icones`, `audit-marque-lue` ;
   `npm run build`.
 
+### Dossier : toutes les photos (ajout du 1er déc., même PR)
+Julien : « aucune limite de 12 photos ». La ligne `studio_photos_{N°}` garde ses 12 premières (ses lecteurs d'hier
+inchangés, ligne bornée §4.4) ; la suite va dans `studio_photos_{N°}_s2`, `_s3`… (`ajouterPhotosDossier`, `lireStudioTout`,
+src/studioPhoto.js). Plus de plafond dans `creerArticleEnAttente` ni dans « Préparer » ; « Enregistrer les photos » sort
+TOUTES les photos. Preuve : `node scripts/audit-dossier-photos.cjs` (25 photos ⇒ 3 pages relues dans l'ordre, une autre paire
+jamais mêlée, lecture ratée ⇒ rien écrit, aucun « 12 » dans le chemin ; `--mutation` ⇒ rouge).
+Reste : le studio d'une paire (`StudioPhoto.jsx`) et le panneau de l'extension ne lisent que la 1re ligne (12) — pour publier
+jusqu'au maximum d'un site (Vinted 20), l'extension doit lire les pages `_s2…` et laisser choisir lesquelles et leur ordre.
+Déjà en place (vérifié, rien refait) : « Relier à un achat » sur le dossier (`RelierAchatFeuille`, par n° de transaction,
+prix du reçu sur SON N° si aucun saisi — src/publier/avantPublier.js) ; préparer et ranger SANS prix ni site (aucun des deux
+exigé : `creerArticleEnAttente`, `fichesAPoster` — audit-etagere-a-poster A1). Catégorie par site : demandée au dépôt par
+l'agent de publication (Vestiaire), « à compléter » sur le brouillon eBay — pas de correspondance automatique ajoutée ici.
 ---
 
 ## PR 2 — la marque d'identification par vendeur (branche `claude/marque-cle`)
