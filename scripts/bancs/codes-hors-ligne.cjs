@@ -138,9 +138,9 @@ async function main() {
         await pg.screenshot({ path: path.join(__dirname, 'captures', `codes-hors-ligne-reseau-${vp.width}.png`) }).catch(() => {});
         dit(rouvert && hl.code, `${T} phase 3 : réseau COUPÉ, app rouverte : le code 1234 est lisible`, hl.t);
         // (1er déc.) « vus à hh:mm » : l'heure de la dernière lecture complète, dite à côté des codes.
-        const vu = await pg.evaluate(() => { const b = document.querySelector('[data-codes-hors-ligne]'); const v = b && b.querySelector('[data-codes-hl-vu-a]'); return { ms: b ? Number(b.getAttribute('data-codes-hl-vu')) : 0, t: v ? v.innerText : '' }; }).catch(() => ({ ms: 0, t: '' }));
-        const hh = vu.ms ? new Date(vu.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
-        if (vu.ms) dit(vu.t.includes(hh), `${T} phase 3 : « vus à ${hh} » à côté des codes`, JSON.stringify(vu));
+        const vuA = await pg.evaluate(() => { const b = document.querySelector('[data-codes-hors-ligne]'); const v = b && b.querySelector('[data-codes-hl-vu-a]'); return { ms: b ? Number(b.getAttribute('data-codes-hl-vu')) : 0, t: v ? v.innerText : '' }; }).catch(() => ({ ms: 0, t: '' }));
+        const hh = vuA.ms ? new Date(vuA.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
+        dit(!!vuA.ms && vuA.t.includes(hh), `${T} phase 3 : « vus à ${hh} » à côté des codes`, JSON.stringify(vuA));
         await ctx.setOffline(false);
         // ── Phase 4 (1er déc.) : un AUTRE compte VRM sur cet appareil (la marque `vrm_local_owner` change) ⇒ `wipeLocalData`,
         // la règle de la déconnexion : la copie ET sa clé partent ; la base reste injoignable (rien n'est réécrit).
