@@ -36996,9 +36996,11 @@ function AppCoeur() {
         {/* (19 nov.) Un écran natif porte sa recherche dans sa liste : pas de barre du haut d'avant au-dessus de lui. */}
         {/* (20 nov.) Ventes en tableau : sa recherche est dans sa barre d'outils (une seule recherche) ; ⌘K garde le panneau ci-dessous. */}
         {ordi && !troisVolets && tab !== 'ventes' && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab)}/>} poserSlot={setSlotBarre}/>}
+        {/* (1er déc., recherche vocale) Le micro ({micLoupe}) est dans CE champ : c'est la seule recherche montée à l'ordinateur
+            (`champRechercheOrdi` n'est rendu nulle part) — sans lui, Chrome ordinateur n'avait plus de recherche à la voix. */}
         {/* (19 nov., intégration) Trois volets (Ventes, Annonces natifs) : pas de barre du haut, mais la recherche (⌘K, « / »,
             « Tout sur le N° ») s'ouvre quand même — son panneau, gardé comme une feuille (banc garde-ecrans P5 à 1512). */}
-        {ordi && gsOpen ? <div className="vrm-recherche vrm-recherche-volets" data-recherche-zone="" data-recherche-ouverte="1" style={{ position: 'fixed', top: 12, left: 'calc(var(--n-l-laterale, 240px) + 24px)', right: 24, zIndex: 18500 }}><label className="vrm-barre-recherche" data-barre-recherche=""><Icon name="search" size={18}/>{champRecherche(false)}<BoutonScanRecherche/></label>{panneauRecherche}</div> : null}
+        {ordi && gsOpen ? <div className="vrm-recherche vrm-recherche-volets" data-recherche-zone="" data-recherche-ouverte="1" style={{ position: 'fixed', top: 12, left: 'calc(var(--n-l-laterale, 240px) + 24px)', right: 24, zIndex: 18500 }}><label className="vrm-barre-recherche" data-barre-recherche=""><Icon name="search" size={18}/>{champRecherche(false)}{micLoupe}<BoutonScanRecherche/></label>{panneauRecherche}</div> : null}
         <RepriseRetenue tab={tab} compteChoisi={!!compteSel&&compteSel!=='*'} effacerCompte={()=>setCompteSel('')}/>
         <BarreHautSlot.Provider value={ordi ? slotBarre : null}>
         <CibleNotif tab={tab} sub={platSub}/>

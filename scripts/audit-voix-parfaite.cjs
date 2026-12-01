@@ -19,7 +19,7 @@ const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
 const { sourceApp } = require('./_source-app.cjs');
 const lire = (f) => fs.readFileSync(path.join(R, f), 'utf8');
-const F = { vocale: 'src/rechercheVocale.js', moteur: 'src/dicteeNavigateur.js', phrase: 'src/recherchePhrase.js', ligne: 'src/composants/voix.jsx', champ: 'src/composants/ChampRecherche.jsx' };
+const F = { vocale: 'src/rechercheVocale.js', moteur: 'src/dicteeNavigateur.js', phrase: 'src/recherchePhrase.js', ligne: 'src/composants/voix.jsx', champ: 'src/composants/ChampRecherche.jsx', natif: 'src/natif/Page.jsx' };
 
 // Un module chargé depuis une COPIE posée à côté de l'original (ses imports relatifs marchent).
 async function charger(src, f) {
@@ -123,6 +123,12 @@ async function audit(src, bavard) {
   dit(/\{ecoute \? <OndeVoix/.test(champ) && /\{phraseVoix\(phrase\)\}/.test(champ) && /alignerLangueVoix\(\);\s*ecouter\(\{ canal,/.test(champ), 'chaque champ de liste : l’onde à la place de la loupe, l’erreur traduite, la langue de l’app');
   dit(/toast\(phraseVoix\(code\)\)/.test(app) && /alignerLangueVoix\(\);\s*ecouter\(\{ canal, onDirect/.test(app) && /const dicterLoupe = \(\) => alignerLangueVoix\(\) \|\| ecouter\(/.test(app), 'le micro de la loupe (et l’appui long) : langue de l’app, erreur traduite');
   dit(/VOIX\.lang = localeCourante\(\)[^;]*; VOIX_LANGUE\.l = langueCourante\(\)/.test(ligne) && /abonnerLangue\(alignerLangueVoix\)/.test(ligne), 'la langue de l’app suit Paramètres → Langue (reconnaissance ET lecture des nombres)');
+  const natif = sans(src.natif);
+  dit(/const avecMicro = micro && !onOuvrir && !!onChange && voixDisponible\(\) && !VOIX\.refus;/.test(natif) && /\{avecMicro \? \(\s*<button[^>]*data-n-recherche-micro=""[^>]*onClick=\{dicter\}/.test(natif)
+    && /onFinal: \(t\) => \{ envoyer\(requeteDeLaVoix\(t\)\.requete\); \}/.test(natif) && /\{ev\.ecoute \? <span className="n-recherche-loupe"><OndeVoix/.test(natif) && /\{phraseVoix\(phrase\)\}/.test(natif),
+    'les champs NATIFS (Annonces, Ventes, tableau — ceux qu’il voit) ont le micro : seulement si la voix existe, N° lu, onde, erreur dite');
+  dit(/micro = true \}\) \{/.test(natif) && (src.app + src.natifEcrans).split('<ChampRecherche').length > 1, 'le micro natif est là par défaut (aucun écran à oublier)');
+  dit(/\{ordi && gsOpen \? <div className="vrm-recherche vrm-recherche-volets"[^\n]*?\{champRecherche\(false\)\}\{micLoupe\}/.test(app), 'à l’ordinateur, la recherche RENDUE (⌘K, « / ») a le micro');
   const cles = ['voix.ecoute', 'voix.ecouteAide', 'voix.entends', 'voix.aide', 'voix.aideMobile', 'voix.pourquoiTitre', 'voix.pourquoi', 'voix.erreur.refus', 'voix.erreur.service', 'voix.erreur.langue', 'voix.erreur.aucunSon', 'voix.erreur.reseau', 'voix.erreur.materiel', 'voix.erreur.autre'];
   const manque = [];
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const d = src.dicos[l] || {}; for (const k of cles) if (!d[k]) manque.push(l + ':' + k); }
@@ -139,6 +145,7 @@ async function sources() {
   const s = {}; for (const [k, f] of Object.entries(F)) s[k] = lire(f);
   s.css = fs.existsSync(path.join(R, 'src/composants/voix.css')) ? lire('src/composants/voix.css') : '';
   s.app = sourceApp(R);
+  s.natifEcrans = ['src/natif/ecrans/Annonces.jsx', 'src/natif/ecrans/Ventes.jsx', 'src/natif/TableauTravail.jsx'].map((f) => fs.existsSync(path.join(R, f)) ? lire(f) : '').join('\n');
   s.dicos = {};
   for (const l of ['fr', 'en', 'es', 'it', 'de']) { const p = path.join(R, 'src/i18n/langues', l, 'rechercheVoix.js'); if (fs.existsSync(p)) { try { s.dicos[l] = (await import(p)).default; } catch (_) {} } }
   return s;
@@ -162,6 +169,9 @@ const MUTATIONS = {
   final_sans_stop: ['moteur', 'if (r.fini) { finir(r.texte); lacher(); try { rec.stop(); } catch (_) {} }', 'if (r.fini) { finir(r.texte); lacher(); }'],
   elision_mot: ['phrase', "mot(`(?:d')?${reAvant}", 'mot(`${reAvant}'],
   sans_onde: ['ligne', '<OndeVoix parle={e.parle || !!e.direct}/>', ''],
+  natif_sans_micro: ['natif', "const avecMicro = micro && !onOuvrir && !!onChange && voixDisponible() && !VOIX.refus;", 'const avecMicro = false;'],
+  natif_brut: ['natif', 'envoyer(requeteDeLaVoix(t).requete);', 'envoyer(t);'],
+  ordi_sans_micro: ['app', '{champRecherche(false)}{micLoupe}<BoutonScanRecherche/>', '{champRecherche(false)}<BoutonScanRecherche/>'],
   champ_brut_fr: ['champ', '{phraseVoix(phrase)}', "{'Erreur'}"],
 };
 

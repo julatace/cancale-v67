@@ -42,25 +42,51 @@ import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { cx, focusables, mouvementReduit, portailNatif, useDernier } from './outils.js';
 import { Glyphe } from './icones.jsx';
 import { useSaisieDifferee } from '../composants/saisieDifferee.jsx';
+import { requeteDeLaVoix } from '../rechercheVocale.js';
+import { voixDisponible, VOIX, ecouter, ecouteEnCours, annulerVoix, effacerErreurVoix } from '../dicteeNavigateur.js';
+import { useEtatVoix, phraseVoix, OndeVoix, alignerLangueVoix } from '../composants/voix.jsx';
 
 // Ce que la coque dit aux pages qu'elle contient : { titreRendu, voletDetail }.
 export const ContexteCoque = React.createContext(null);
 
-export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvoyer = null, onScanner = null, libelle = '', onOuvrir = null, className = '', attrs = null }) {
+// (1er déc., recherche vocale parfaite) LE MICRO des champs natifs (Annonces, Ventes, tableau de travail — les
+// champs que Julien voit) : présent seulement si le navigateur sait reconnaître la voix et qu'elle n'est pas refusée
+// (jamais un bouton mort) ; le moteur commun (src/dicteeNavigateur.js), en direct, arrêt au silence ; le texte final
+// passe par `requeteDeLaVoix` (« numéro cent vingt-quatre » ⇒ « 124 ») ; l'onde remplace la loupe pendant l'écoute ;
+// une erreur est DITE sous le champ (tr). `micro={false}` le retire ; un champ qui ouvre la loupe (`onOuvrir`) n'en a
+// pas (la loupe a le sien).
+let N_CANAL_NATIF = 0;
+export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvoyer = null, onScanner = null, libelle = '', onOuvrir = null, className = '', attrs = null, micro = true }) {
   const ref = React.useRef(null);
+  const canalRef = React.useRef(null);
+  if (!canalRef.current) canalRef.current = 'natif-' + (++N_CANAL_NATIF);
+  const canal = canalRef.current;
+  const ev = useEtatVoix(canal);
+  const avecMicro = micro && !onOuvrir && !!onChange && voixDisponible() && !VOIX.refus;
+  const phrase = micro && !onOuvrir && voixDisponible() ? (ev.erreur || null) : null;
+  React.useEffect(() => () => { annulerVoix(canal); }, [canal]);
   const nom = libelle || placeholder || tr('natif.recherche.nom');
   // (28 nov., vitesse-2) La lettre d'abord, l'écran ensuite : le champ peint la lettre tout de suite et l'écran la reçoit
   // dans une transition s'il est lourd (src/composants/saisieDifferee.jsx). Même valeur au bout ; hors transition, la
   // valeur de l'écran fait foi (champ contrôlé). Couvre Ventes, Annonces, le tableau de travail et chaque recherche native.
   const [texte, envoyer] = useSaisieDifferee(valeur, onChange);
+  const dicter = () => {
+    alignerLangueVoix();
+    ecouter({ canal,
+      onDirect: (t, fini) => { if (!fini) envoyer(t); },
+      onFinal: (t) => { envoyer(requeteDeLaVoix(t).requete); },
+    });
+  };
   return (
     <form
       className={cx('n-recherche', className)}
       role="search"
       data-n-recherche=""
+      data-voix-ecoute={ev.ecoute ? '1' : '0'}
+      style={phrase ? { position: 'relative' } : undefined}
       onSubmit={(e) => { e.preventDefault(); if (onEnvoyer) onEnvoyer(texte); if (ref.current) ref.current.blur(); }}
     >
-      <Glyphe nom="search" taille={18} className="n-recherche-loupe"/>
+      {ev.ecoute ? <span className="n-recherche-loupe"><OndeVoix parle={ev.parle || !!texte}/></span> : <Glyphe nom="search" taille={18} className="n-recherche-loupe"/>}
       <input
         ref={ref}
         className="n-recherche-champ"
@@ -77,7 +103,7 @@ export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvo
         readOnly={onOuvrir ? true : undefined}
         onClick={onOuvrir || undefined}
         onKeyDown={onOuvrir ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOuvrir(e); } } : undefined}
-        onChange={(e) => { if (onChange) envoyer(e.target.value); }}
+        onChange={(e) => { if (ecouteEnCours(canal)) annulerVoix(canal); effacerErreurVoix(canal); if (onChange) envoyer(e.target.value); }}
         {...(attrs || {})}
       />
       {texte && !onOuvrir ? (
@@ -85,6 +111,14 @@ export function ChampRecherche({ valeur = '', onChange, placeholder = '', onEnvo
           <span className="n-recherche-efface" aria-hidden="true"><Glyphe nom="close" taille={12}/></span>
         </button>
       ) : null}
+      {avecMicro ? (
+        <button type="button" className="n-recherche-bouton" data-n-recherche-micro="" data-micro-ecoute={ev.ecoute ? '1' : '0'} aria-pressed={ev.ecoute}
+          aria-label={ev.ecoute ? tr('commun.arreterDictee') : tr('commun.dicterRecherche')} title={ev.ecoute ? tr('commun.ecouteParlePuis') : tr('commun.dicter')} onClick={dicter}>
+          <Glyphe nom="mic" taille={19}/>
+        </button>
+      ) : null}
+      {phrase ? <span className="n-recherche-voix" data-voix-erreur={phrase} role="status" onClick={() => effacerErreurVoix(canal)}
+        style={{ position: 'absolute', left: 0, right: 0, top: 'calc(100% + 4px)', zIndex: 5, fontSize: 13, lineHeight: 1.4, padding: '8px 12px', borderRadius: 12, background: 'var(--n-carte)', color: 'var(--n-encre)', border: '1px solid var(--n-bord)', boxShadow: '0 4px 14px rgba(0,0,0,.14)' }}>{phraseVoix(phrase)}</span> : null}
       {onScanner ? (
         <button type="button" className="n-recherche-bouton" aria-label={tr('natif.recherche.scanner')} title={tr('natif.recherche.scanner')} onClick={onScanner}>
           <Glyphe nom="scan" taille={20}/>
