@@ -42,7 +42,7 @@ if (Number.isFinite(cible)) {
       // rougir achats-export et journee-coherence sur un jeu juste — l'outil mesurait l'outil.
       try { await ctx.addInitScript({ content: `(() => { if (window.__horlogeFausse) return; window.__horlogeFausse = true; const V = Date, d = ${decalage};
         class F extends V { constructor(...a) { if (a.length === 0) super(V.now() + d); else super(...a); } static now() { return V.now() + d; } }
-        window.Date = F; })();` }); } catch (e) { console.log('horloge-fausse : contexte sans horloge —', String(e && e.message || e).slice(0, 120)); }
+        window.Date = F; })();` }); } catch (e) { console.error('horloge-fausse : contexte sans horloge —', String(e && e.message || e).slice(0, 120)); }
       return ctx;
     };
     for (const nom of ['chromium', 'firefox', 'webkit']) {
@@ -58,5 +58,5 @@ if (Number.isFinite(cible)) {
       };
     }
   } catch (_) { /* pas de playwright : Node seul */ }
-  console.log(`horloge-fausse : maintenant = ${new VraieDate(maintenant()).toISOString()}`);
+  console.error(`horloge-fausse : maintenant = ${new VraieDate(maintenant()).toISOString()}`);
 }
