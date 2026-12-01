@@ -1,4 +1,6 @@
-# Voix off — « VRM en 2 minutes » (français, ~2 min)
+# Voix off — « VRM en 2 minutes » (français, ~2 min) — chemin (a), voix humaine
+
+(Pour le chemin (b), sans voix : les textes à l'écran sont ceux de `decoupage.md`.)
 
 Ton : chaleureux, posé, tutoiement (comme l'app). Phrases courtes, une idée par phrase, des silences.
 Débit visé : ~135 mots/minute ⇒ ~270 mots. Chaque bloc = un plan du découpage (`decoupage.md`).

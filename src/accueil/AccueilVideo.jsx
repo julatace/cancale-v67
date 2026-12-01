@@ -1,6 +1,6 @@
 // ── « VOIR VRM EN … » — LA SECTION VIDÉO DE LA PAGE D'ACCUEIL (1er déc., accueil-public) ──────────
-// (14 nov., idée d'accueil 146 : un bouton discret ; 1er déc., Julien : « une vidéo explicative à voix
-// magnifique » — la section est prête, la vidéo se tournera quand l'app sera finie.)
+// (14 nov., idée d'accueil 146 : un bouton discret ; 1er déc., Julien : une vidéo explicative — voix humaine, ou
+// sans voix, en musique et grands textes — tournée quand l'app sera finie ; la section est prête pour les deux.)
 // Tout vient d'UNE constante (src/accueil/video.js) : fichiers, affiche, durée, sous-titres.
 //  • L'affiche (une vraie image du film, l'app en mode exemple) ne se demande qu'à l'approche de la
 //    section ; la vidéo, seulement au toucher (`preload="none"`) : la page garde son budget de poids.
@@ -60,7 +60,7 @@ export default function AccueilVideo() {
         <div className="av-video-texte" data-reveil="">
           <h2 className="av-h2">{tr('accueil.video.titreDuree', { duree })}</h2>
           <p className="av-chapo">{tr('accueil.video.chapo')}</p>
-          <p className="av-note">{VIDEO.voix ? tr('accueil.video.legendeVoix') : tr('accueil.video.legende')}</p>
+          <p className="av-note">{tr(VIDEO.voix ? 'accueil.video.legendeVoix' : VIDEO.son ? 'accueil.video.legendeMusique' : 'accueil.video.legende')}</p>
         </div>
         <button type="button" ref={bouton} className="av-video-carte" data-accueil-video="" aria-haspopup="dialog"
           aria-label={tr('accueil.video.lire', { duree })} onClick={() => setOuverte(true)}>
@@ -76,7 +76,7 @@ export default function AccueilVideo() {
         {ouverte && (
           <div className="av-video-boite">
             <video ref={film} className="av-video-film" poster={VIDEO.affiche} width={VIDEO.largeur} height={VIDEO.hauteur}
-              controls playsInline preload="none" muted={!VIDEO.voix} data-accueil-video-film="" style={{ aspectRatio: ratio }}>
+              controls playsInline preload="none" muted={!VIDEO.son} data-accueil-video-film="" style={{ aspectRatio: ratio }}>
               {VIDEO.webm && <source src={VIDEO.webm} type="video/webm" />}
               <source src={VIDEO.mp4} type="video/mp4" />
               {LANGUES.filter((x) => VIDEO.sousTitres[x]).map((x) => <track key={x} kind="subtitles" srcLang={x} label={NOMS[x]} src={VIDEO.sousTitres[x]} default={x === l} />)}

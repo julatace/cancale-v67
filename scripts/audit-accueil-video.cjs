@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  AUDIT : LA VIDÉO DE LA PAGE D'ACCUEIL EST PRÊTE ET JAMAIS CASSÉE (1er déc., accueil-public)
 //    node scripts/audit-accueil-video.cjs [--mutation]
-//  Julien : « une vidéo explicative à voix magnifique », tournée plus tard ; tout doit être prêt.
+//  Julien : une vidéo explicative tournée plus tard — voix humaine (a) ou sans voix, en musique (b) ; tout doit être prêt.
 //  UNE constante (src/accueil/video.js) dit les fichiers ; ce contrôle relit les FICHIERS eux-mêmes :
 //   V1 la constante : état connu, chemins sous /accueil/, durée > 0, largeur × hauteur, 5 langues ;
 //   V2 MP4 en H.264 (boîte `avc1`) et WebM (en-tête EBML, `webm`), présents ; l'affiche est un WebP
@@ -11,7 +11,8 @@
 //   V5 le lecteur (src/accueil/AccueilVideo.jsx) : `preload="none"`, `playsInline`, `controls`, ni
 //      lecture automatique ni boucle, WebM puis MP4 lus dans la constante, les pistes, l'affiche,
 //      une fenêtre (<dialog>) et la transcription ;
-//   V6 le jour J (`etat: 'definitive'`) : la voix existe, 60 à 180 s, plus le film provisoire ;
+//   V6 le jour J (`etat: 'definitive'`) : une piste audio (voix ou musique), 60 à 180 s, plus le film provisoire ;
+//      le lecteur coupe le son SEULEMENT d'une vidéo sans piste audio (`muted={!VIDEO.son}`), une voix suppose du son ;
 //   V7 les règles pures : la durée dite (« 40 s », « 2 min »), la transcription (texte des sous-titres).
 //  --mutation : chaque règle rougit sur une copie affaiblie (rien n'est écrit sur le disque).
 // ════════════════════════════════════════════════════════════════════════════
@@ -82,8 +83,10 @@ function juger(x) {
   dit(/<track[^>]*kind="subtitles"[^>]*src=\{VIDEO\.sousTitres\[x\]\}/.test(L) && /poster=\{VIDEO\.affiche\}/.test(L), 'V5 les pistes et l’affiche viennent de la constante');
   dit(/<dialog\b/.test(L) && /data-video-transcription/.test(L) && /transcriptionDe\(/.test(L), 'V5 une fenêtre (<dialog>) et la transcription');
   console.log('── V6. le jour J');
-  if (V.etat === 'definitive') dit(V.voix === true && Number(V.duree) >= 60 && Number(V.duree) <= 180 && !/film-45s/.test(V.mp4), 'V6 vidéo définitive : avec voix, 1 à 3 min, plus le film provisoire', `${V.voix} · ${V.duree} s · ${V.mp4}`);
-  else dit(V.voix === false, 'V6 provisoire : dit « sans voix » (voix: false)', String(V.voix));
+  if (V.etat === 'definitive') dit(V.son === true && Number(V.duree) >= 60 && Number(V.duree) <= 180 && !/film-45s/.test(V.mp4), 'V6 vidéo définitive : avec son (voix ou musique), 1 à 3 min, plus le film provisoire', `son ${V.son} · ${V.duree} s · ${V.mp4}`);
+  else dit(V.son === false && V.voix === false, 'V6 provisoire : dite muette (son: false, voix: false)', `son ${V.son} · voix ${V.voix}`);
+  dit(!(V.voix === true && V.son !== true), 'V6 une voix suppose une piste audio (voix ⇒ son)', `son ${V.son} · voix ${V.voix}`);
+  dit(/muted=\{!VIDEO\.son\}/.test(L), 'V6 le lecteur ne coupe le son que d’une vidéo sans piste audio (muted={!VIDEO.son})');
   console.log('── V7. les règles pures');
   dit(M.dureeDite(39.6) === '40 s' && M.dureeDite(124) === '2 min' && M.dureeDite(0) === null, 'V7 la durée dite (« 40 s », « 2 min », rien sans durée)', [M.dureeDite(39.6), M.dureeDite(124), M.dureeDite(0)].join(' · '));
   const tr = M.transcriptionDe('WEBVTT\n\n1\n00:00:00.000 --> 00:00:02.000\nBonjour.\n\n2\n00:00:02.000 --> 00:00:04.000\nBonjour.\n\n3\n00:00:04.000 --> 00:00:05.000\nFin.\n');
@@ -98,7 +101,9 @@ const MUTATIONS = {
   'une langue sans piste': (x) => { x.fichiers[x.V.sousTitres.de] = Buffer.from('WEBVTT\n'); },
   'préchargement': (x) => { x.lecteur = x.lecteur.replaceAll('preload="none"', 'preload="metadata"'); },
   'lecture automatique': (x) => { x.lecteur = x.lecteur.replace('controls playsInline', 'controls playsInline autoPlay'); },
-  'définitive sans voix': (x) => { x.V.etat = 'definitive'; },
+  'définitive sans son': (x) => { x.V.etat = 'definitive'; },
+  'voix sans son': (x) => { x.V.voix = true; },
+  'musique coupée par le lecteur': (x) => { x.lecteur = x.lecteur.replaceAll('muted={!VIDEO.son}', 'muted'); },
 };
 
 (async () => {

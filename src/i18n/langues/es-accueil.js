@@ -207,4 +207,5 @@ export default {
   "accueil.video.legendeVoix": "La app real, con datos de ejemplo. Subtitulada en 5 idiomas.",
   "accueil.video.lire": "Ver el vídeo ({duree})",
   "accueil.video.transcription": "Transcripción",
+  "accueil.video.legendeMusique": "La app real, con datos de ejemplo. Con música, subtitulada en 5 idiomas.",
 };

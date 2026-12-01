@@ -7,7 +7,8 @@
 // Contrôle : node scripts/audit-accueil-video.cjs (fichiers présents, H.264 / VP9, durée réelle = `duree`
 // à 1,5 s près, affiche aux dimensions dites, cinq pistes WebVTT, lecteur `preload="none"` + `playsInline`).
 export const VIDEO = Object.freeze({
-  // 'provisoire' (le film de 45 s, sans voix) · 'definitive' (la vidéo à voix, ~2 min).
+  // 'provisoire' (le film de 45 s, muet) · 'definitive' (la vidéo de ~2 min, l'un des deux chemins de docs/video/ :
+  // (a) une vraie voix humaine — Julien ou un comédien voix off — ou (b) sans voix, musique et grands textes à l'écran).
   etat: 'provisoire',
   mp4: '/accueil/film-45s.mp4',          // H.264, `+faststart`
   webm: '/accueil/film-45s.webm',        // VP9 (proposée d'abord aux navigateurs qui la lisent)
@@ -15,7 +16,8 @@ export const VIDEO = Object.freeze({
   largeur: 720,
   hauteur: 1280,
   duree: 39.6,                           // secondes, celle du fichier (l'audit la relit)
-  voix: false,                           // `true` le jour J : la piste de voix existe
+  son: false,                            // `true` dès que la vidéo a une piste audio (voix OU musique) : lue avec le son
+  voix: false,                           // `true` seulement pour le chemin (a) : une voix humaine dit le texte
   sousTitres: Object.freeze({
     fr: '/accueil/film-45s.fr.vtt', en: '/accueil/film-45s.en.vtt', es: '/accueil/film-45s.es.vtt',
     it: '/accueil/film-45s.it.vtt', de: '/accueil/film-45s.de.vtt',

@@ -108,9 +108,10 @@ Script : scratchpad `outils/touchers.cjs` (faux service d'inscription, aucune re
      (`film-45s.webm`, VP9, 1,25 Mo), affiche `film-45s-affiche.webp`. `audit-accueil-video.cjs` (+ `--mutation`,
      7 mutations rouges ; rouge sur main : la constante n'existe pas) ; `audit-aide-videos` porté sur la constante.
    - **docs/video/** : `script-voix-off.md` (~270 mots, 9 blocs), `decoupage.md` (plans + liste de tournage),
-     `README.md` (voix de Julien au téléphone ou synthèse LOCALE, musique, pipeline), `echantillons/` : 3 voix de
-     ~10 s faites ici sans clé ni service — Kokoro-82M `ff_siwis` posée et naturelle, Piper `fr-siwis-medium`
-     (ancienne voix : nasales abîmées ; Hugging Face est bloqué ici).
+     `README.md` (deux chemins, musique, pipeline). ⚠️ Julien n'a aimé AUCUNE voix de synthèse (échantillons
+     retirés) : (a) une vraie voix humaine — la sienne au téléphone, ou un comédien voix off payé une fois (brief
+     prêt : ton, durée, script, WAV 48 kHz, droits web) — ou (b) sans voix, musique et grands textes à l'écran. La
+     constante distingue `son` (piste audio : voix ou musique, lue avec le son) et `voix` ; l'audit le vérifie.
 3. **Preuves** : banc accueil **212 verts, 2 rouges** — les deux déjà rouges sur main (fichier d'entrée 34,1 Ko > 26 ;
    main ~34,0 · « film fonction pure du temps ») ; 4G lente : 388 Ko avant défilement (main 430), LCP 2,2–2,6 s
    (main 2,59 s). Nouveaux contrôles : `video` (rouge avant la correction des pistes : `fr,en` montrées), `collant`,
@@ -119,5 +120,5 @@ Script : scratchpad `outils/touchers.cjs` (faux service d'inscription, aucune re
    vocabulaire-article, chrome-en-dur, style-vintex, accueil-nouveaux, accueil-demo, stockage-sur, ia-sans-cle,
    fonctions-api. Captures 390/1512 clair et sombre regardées (pleine page assemblée écran par écran : la capture
    « fullPage » de Chromium répète le haut de la page sur cette longueur).
-4. **ÉTAT** : PR #1593 ouverte, **non fusionnée** (attente de Julien : captures + voix). Le jour J : remplir
+4. **ÉTAT** : PR #1593 ouverte, **non fusionnée** (attente de Julien : page et titre). Le jour J : remplir
    `src/accueil/video.js` et suivre `docs/video/README.md`.
