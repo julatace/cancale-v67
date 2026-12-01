@@ -19,7 +19,7 @@ require('./_porte-banc.cjs');
 //  Contrôle de vie : hors stream, le même jeu MONTRE des montants et des pseudos (sinon le banc serait vert sur du vide).
 //  Base INVENTÉE (`design-passe.cjs` + codes de retrait), garde réseau. `BANC_DIST=` (avant/après), `ECRANS=a,b`,
 //  `LARGEURS=`, `THEMES=`, `SHOTS=`. Un banc ne meurt pas, il rapporte.
-//  Preuve : rouge sur origin/main, vert après ; `MUTATION=1` éteint le marquage des codes de retrait (doit rougir).
+//  Preuve : rouge sur origin/main (le prénom d'Aujourd'hui), vert après ; `MUTATION=1` éteint la case « Mon nom et mes comptes » dans SON programme (doit rougir).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 const path = require('path'), fs = require('fs');
@@ -48,6 +48,8 @@ function base() {
   // Son entreprise : un nom et un SIRET (inventés) — le nom de l'en-tête, des factures, du reçu.
   b.main[0].data.vrm_prenom = 'Camille';   // le « Bonjour Camille » d'Aujourd'hui
   b.main[0].data.vrm_pro_facture = { nom: 'Atelier Exemple', siret: '123 456 789 00012', at: '2026-11-01T10:00:00.000Z' };
+  // MUTATION=1 : la case « Mon nom et mes comptes » éteinte dans SON programme — le prénom doit se lire (rouge).
+  if (process.env.MUTATION === '1') b.main[0].data.vrm_stream_regles = { v: 1, comptes: false };
   const comptes = b.accounts.map((a) => a.login);
   return { b, jetons: { comptes, codes: relais.map((r) => r.data.code) } };
 }
@@ -120,20 +122,22 @@ function mesurer({ comptes, codes }) {
     // Une page par largeur et thème, le mode stream posé sur l'appareil ; chaque écran par son lien.
     for (const W of LARG) for (const t of THEMES) {
       const { b, jetons } = base();
-      const o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/?tab=journee' });
-      await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_stream', '1'); } catch (_) {} });
+      let o = null;
+      const neuve = async () => { if (o) await o.ctx.close().catch(() => {}); o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/?tab=journee' }); await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_stream', '1'); } catch (_) {} }); };
+      await neuve();
       for (const ecran of ecransPour(W, t)) {
+        // Une page neuve par écran qui a fait trébucher la précédente (un écran qui renvoie ailleurs, une navigation interrompue).
+        if (o.casse) await neuve();
         try {
           await o.pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
           await P.pret(o.pg); await attendreContenu(o.pg); await o.pg.waitForTimeout(1500);
-          if (process.env.MUTATION === '1') await o.pg.evaluate(() => { document.querySelectorAll('[data-stream-type="code"]').forEach((e) => { e.removeAttribute('data-stream-type'); e.classList.remove('vrm-sensible'); }); });
           const on = await o.pg.evaluate(() => document.documentElement.getAttribute('data-stream'));
           const f = await o.pg.evaluate(mesurer, jetons);
           const parType = {}; for (const x of f) parType[x.type] = (parType[x.type] || 0) + 1;
           for (const [k, v] of Object.entries(parType)) total[k] = (total[k] || 0) + v;
           dit(on === '1' && !f.length, `${ecran} ${W} ${t} : rien de lisible en stream (${f.length} fuite(s))`, { stream: on, parType, exemples: f.slice(0, 6) });
           if (f.length || on !== '1') await o.pg.screenshot({ path: path.join(SHOTS, `fuite-${ecran}-${W}-${t}.png`) });
-        } catch (e) { dit(false, `${ecran} ${W} ${t} : l'écran s'ouvre`, String(e && e.message || e).split('\n')[0]); }
+        } catch (e) { o.casse = true; dit(false, `${ecran} ${W} ${t} : l'écran s'ouvre`, String(e && e.message || e).split('\n')[0]); }
       }
       if (o.erreurs.length) dit(false, `${W} ${t} : aucune erreur JS`, o.erreurs.slice(0, 4));
       await o.ctx.close();
