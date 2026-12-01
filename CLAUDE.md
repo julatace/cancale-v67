@@ -489,6 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Ventes et bénéfice par jour fiables** : une règle de jour (Paris, `src/ventesJours.js`), bénéfice publié = population de Vendu (compte perso hors, LBC/Vestiaire en cours, dates LBC, prix pas lu hors couverture), widget au mois de Paris. `2026-11-30-benefices-jours-fiables.md`. Geste : aucun.
 - **30 nov. · Ventes « 3 » au lieu de 2** : le serveur lit aussi le n° de l'ÉTIQUETTE et les étiquettes captées chez le transporteur ; déposé ⇒ sort partout ; imprimé = « à déposer » (`etapeEnvoiVente`) ; « à confirmer » seulement sans suivi lisible ; litige relié par n° de transaction. `2026-11-30-ventes-a-imprimer-juste.md`. Geste : aucun.
 - **30 nov. · Mode ordinateur allumé, ext. 5.470.0** (`serveur`) : un profil Chrome par compte, veille rapide 1 min 30–3 min, push avec texte et compte (un par événement) ; l'écriture « une à la fois » passe par la ligne `discretion_partagee` de la 5.468. `2026-11-28-ordinateur-serveur.md` §9–10. Geste : installer 5.469.0 dans chaque profil, « Allumer ».
 - **30 nov. · Barre latérale ordi refaite** : nom une fois, actif enfoncé + diode, outils nommés. `2026-11-30-coque-ordi-boutons.md`. Geste : aucun.

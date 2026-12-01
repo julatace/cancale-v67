@@ -1841,7 +1841,8 @@ import { noterLienDemande, oublierLienDemande, lienDemandeIci, adopterJetonsDuLi
 // ⟦→ ecrans/Comptabilite.jsx #116⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : AutresVersions (était importé en statique)
 const AutresVersions = aLaDemandeDiscret(() => import('./AutresVersions.jsx'));
-import { jourParis } from "./dateParis.js";   // (11 nov.) jour/mois métier à l'heure de Paris
+import { jourParis, moisCalendrier } from "./dateParis.js";   // (11 nov.) jour/mois métier à l'heure de Paris
+import { jourVente } from "./ventesJours.js";   // (30 nov., lot benefices-jours) le jour de Paris d'une vente
 import { sommeConnue, texteSomme, medianeSue, valeurSue } from "./sommeConnue.js";   // (11 nov.) « pas su » ≠ 0
 import { lireLocal, lireJSON, stockageDispo } from "./stockageSur.js";
 // ⟦→ ecrans/Comptabilite.jsx #117⟧
@@ -10479,6 +10480,10 @@ const bilanLignes = (lignes, depuisTs, jusquaTs) => {
   }
   return { n, eur };
 };
+// (30 nov., lot benefices-jours) Les BORNES d'un écran (aujourd'hui, ce mois) restent celles du calendrier de l'APPAREIL,
+// comme `debutPeriode`, `bornesPeriode` (Statistiques) et la carte des chiffres : sur un même appareil, « Vendu » et ses
+// périodes se répondent. Les CLÉS publiées (bénéfice par jour, reçu par jour, CA par jour) sont au jour de Paris
+// (`jourVente`, src/ventesJours.js) : sur un appareil en France — le cas de Julien — les deux coïncident.
 const resumeVendu = (lignes, maintenant = Date.now()) => {
   const minuit = new Date(maintenant); minuit.setHours(0, 0, 0, 0);
   const debutMois = new Date(minuit); debutMois.setDate(1);
@@ -34260,8 +34265,8 @@ function AppCoeur() {
           const inMonth=okD&&d.getFullYear()*100+d.getMonth()===ym;
           if(st==='pending'){ enCours++; enAttente+=amt0; if(cc){ cc.enCours+=amt0; cc.nEnCours++; } }
           if(st==='completed' && cc){ cc.finalise+=amt0; cc.nFinalise++; }
-          if(st==='completed'){ caEncaisse+=amt0; soldTotal++; if(okD) joursVenteSet.add(cleJourLocal(d.getTime()));
-            if(okD){ const kj=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const cj=caFinaliseParJour[kj]||(caFinaliseParJour[kj]={ca:0,n:0}); cj.ca+=amt0; cj.n++; }
+          if(st==='completed'){ caEncaisse+=amt0; soldTotal++; if(okD) joursVenteSet.add(jourVente(d.getTime()));
+            if(okD){ const kj=jourVente(d.getTime()); const cj=caFinaliseParJour[kj]||(caFinaliseParJour[kj]={ca:0,n:0}); cj.ca+=amt0; cj.n++; }
             const lg=String(a.login||a.vinted_user_id||'').trim(); if(lg) caParCompte[lg]=(caParCompte[lg]||0)+amt0; }
           // CA + ventes DU MOIS = ventes FAITES ce mois (par DATE de vente), hors
           // annulées — qu'elles soient déjà finalisées ou encore en cours. Une
@@ -34672,7 +34677,9 @@ function AppCoeur() {
     // seulement complet ; sinon la valeur d'avant reste (jamais un minimum présenté complet).
     const aV = aVenirPour(liveStatsVus.aVenir);
     if (aV.valeur != null && !aV.partiel) base0.enAttente = Math.round(aV.valeur);
-    const data = { ...base0, caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
+    // (30 nov., lot benefices-jours) `ym` : le mois que `caMois` / `ventesMois` comptent (calendrier de l'appareil, celui de
+    // `resumeVendu`) — le widget compare ce mois au mois de Paris (api/_lib/mois-widget.js) au lieu de l'heure UTC de la photo.
+    const data = { ...base0, ym: moisCalendrier(new Date()), caMois: Math.round(liveStatsVus.caMois || 0), ventesMois: liveStatsVus.ventesMois || 0, caMoisNonComptees: liveStatsVus.venduNonCompteesMois || 0, ...(onlinePasSu ? { onlineRaison: onlinePasSu } : { onlineAt: jourParis() }), aExpedier: aExpedierPourCarte(load('vrm_colis_aposter', null)) };
     const cle = JSON.stringify(data);
     if (cle === widgetEcrit.current) return;
     widgetEcrit.current = cle;
