@@ -16,6 +16,7 @@ import { gesteCorbeille, CorbeilleSetting, lireListeCorbeille } from '../App.jsx
 import { RevenirEnArriere } from '../App.jsx';   // (11 nov.) revenir en arrière après une mauvaise manipulation
 import { ImporterSetting } from '../App.jsx';   // (11 nov.) Importer son stock et ses ventes passées (src/importStock.js)
 import { lireLitigesVinted, changerCompteVrm } from '../App.jsx';
+import { CarteParrainageApp } from '../App.jsx';   // (1er déc., lot parrainage-visible) « Invite un vendeur »
 import { AlerteDejaRelie } from '../AlerteDejaRelie.jsx';
 import { CLE_ROLES_COMPTES, ROLES_COMPTE, roleCompte, avecRole } from '../rolesComptes.js';   // (20 nov., lot bleam-suite)
 import { PhraseComptePro, ArgentComptePro } from '../VintedProCompte.jsx';   // (11 nov., lot vinted-pro)
@@ -152,7 +153,6 @@ import { GroupeIos, RangeeIos } from '../composants/Ios.jsx';
 import Partenaires from '../partenaires/Partenaires.jsx';
 import { ParrainsAVerser, CarteFilleul, useFilleulParraine } from '../parrainage/EcranParrainage.jsx';   // (25 nov.) le parrainage à 20 % : son écran, la vue de Julien   // (15 nov.) le programme partenaire, Julien seul
 import { etatAbonnement, lienParrainage, lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';
-import { parrainageOuvertConnu, lireParrainageOuvert, suivreParrainageOuvert } from '../parrainage/parrainage.js';   // (13 nov., lot 54)
 import { nomEcran as nomEcranVeille } from "../../api/_lib/veille-plantages.js";
 // ⟦← App.jsx #12⟧
 import { VAPID_PUBLIC_KEY } from "../vapid.js";
@@ -2449,7 +2449,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     // (17 oct.) L'abonnement a SON onglet (« Abonnement ») ; ici, un renvoi.
     AUTH.user && { id:'abonnement', titre:tr('reglages.groupe.abonnement-lien'), items:[
       { id:'abonnement', type:'panneau', nu:true, paresseux:true, ic:'wallet', lib:tr('reglages.abonnement-ouvrir.lib'), desc:tr('reglages.abonnement-ouvrir.desc'), data:{ 'data-reglage-abonnement':'', 'data-vue':'abonnement' },
-        el:<div key="abonnement" data-onglet-abonnement=""><MonAbonnement/>{proprioInst === true ? <><Partenaires enTete={enTeteSession} toast={toast}/><ParrainsAVerser/></> : null}<EntreeParrainage onOuvrir={() => setTab('parrainage')}/></div> },
+        el:<div key="abonnement" data-onglet-abonnement=""><MonAbonnement/>{proprioInst === true ? <><Partenaires enTete={enTeteSession} toast={toast}/><ParrainsAVerser/></> : null}<CarteParrainageApp onNav={setTab}/></div> },
     ]},
     AUTH.user && { id:'boutique', titre:tr('reglages.groupe.boutique'), items:[
       // (30 oct.) « Abonnement et factures » retiré : l'onglet « Abonnement » du haut fait la même chose.
@@ -3930,17 +3930,7 @@ function FacturesAbonnement({ fx }) {
   );
 }
 
-// (25 nov.) Le parrainage a son ÉCRAN (src/parrainage/EcranParrainage.jsx) : ici, une rangée qui y mène.
-// Programme fermé : la rangée n'est montrée qu'au propriétaire (rien n'est promis aux vendeurs).
-function EntreeParrainage({ onOuvrir }) {
-  const proprio = useEstProprietaire();
-  const [ouvert, setOuvert] = React.useState(parrainageOuvertConnu());
-  React.useEffect(() => { lireParrainageOuvert(); return suivreParrainageOuvert(setOuvert); }, []);
-  if (ouvert !== true && proprio !== true) return null;
-  return <GroupeNatif titre={tr('parrain.titre')} attrs={{ 'data-parrainage-entree': '' }}>
-    <RangeeNatif icone={<Icon name="cadeau" size={22}/>} titre={tr('parrain.titre')} sousTitre={tr('parrain.entree.desc')} fin="chevron" onClick={onOuvrir}/>
-  </GroupeNatif>;
-}
+// (1er déc., lot parrainage-visible) La rangée « Parrainage » est devenue la carte « Invite un vendeur » (CarteParrainageApp).
 function RemiseFilleul() {
   const f = useFilleulParraine();
   return f ? <div data-parrainage-remise=""><CarteFilleul filleul={f.filleul} regle={f.regle} compacte/></div> : null;
