@@ -63,7 +63,7 @@ import { arriveeColisEmail } from './arrivee-colis.js';
 import { relireLigneMeta, SELECT_SUIVI_META, txDuColis, liensDesLignes, suiviDeLigne } from './suivi-colis.js';
 import * as T from './transporteurs.js';
 import * as D from './depart-colis.js';
-import { REQ_RELUS, avecRelus } from './transporteur-anciens.js';   // (16 nov.) le transporteur relu sur l'étiquette des anciens bordereaux
+import { REQ_RELUS, avecRelus, ligneRelueDe } from './transporteur-anciens.js';   // (16 nov.) le transporteur relu sur l'étiquette des anciens bordereaux
 import { envoyerNotifTransp, notifEncoreValable } from './transporteurs-notif.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { ordreStable, finALaFrontiere } from './ordre-stable.js';
@@ -548,6 +548,7 @@ export async function passageTransporteurs({ max = MAX_APP, budgetMs = BUDGET_AP
 //   · (11 nov.) une fois la prise en charge prouvée, le colis reste lu toutes
 //     les 6 h jusqu'à la fin (livré, retiré, rendu) — après les colis pas encore
 //     pris en charge : ce que Ventes affiche et compare (api/_lib/suivi-commandes.js).
+export const REQ_LABELS_DEPART = 'app_data?id=like.harvest_*_label_*&meta->>tx=not.is.null&select=id,tx:meta->>tx,cap:meta->>capturedAt';
 export const MAX_DEPARTS_APP = 3;
 export const MAX_DEPARTS_CRON = 6;
 async function lireBaseDeparts() {
@@ -556,15 +557,21 @@ async function lireBaseDeparts() {
     lireTout(`app_data?id=like.depart_*&select=${D.SELECT_DEPART_META}`),
     lireTout('app_data?id=eq.vc_ventes&select=ventes:data->ventes'),
     // (16 nov.) + le transporteur NOMMÉ par l'e-mail ou l'étiquette (Mondial Relay ne se reconnaît pas à son n°).
-    lireTout('app_data?id=like.email_bord_*&select=suivi:meta->>suivi,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf'),
+    // (30 nov., « ventes à imprimer juste ») + le n° lu sur SON étiquette (`suiviPdf`) : l'e-mail n'en porte souvent aucun.
+    lireTout('app_data?id=like.email_bord_*&select=suivi:meta->>suivi,suiviPdf:meta->>suiviPdf,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteur:meta->>transporteur,transporteurPdf:meta->>transporteurPdf'),
     lireTout('app_data?id=like.email_bordretour_*&select=suivi:meta->>suivi,transaction:meta->>transaction,receivedAt:meta->>receivedAt,transporteurPdf:meta->>transporteurPdf'),
     lireTout(REQ_RELUS),
   ]);
   if (![rows, vc, bordsLus, retours, relus].every(Array.isArray)) return null;
+  // (30 nov.) Les étiquettes captées par l'extension (id, n° de transaction, date ; jamais le PDF) : une étiquette
+  // relue SANS e-mail devient le sortant de SA transaction. Lecture ratée ⇒ aucune de ces ventes ajoutée (rien d'autre ne change).
+  let labels = null;
+  try { const l = await lireTout(REQ_LABELS_DEPART); labels = Array.isArray(l) ? l : null; } catch (_) { labels = null; }
   const bords = avecRelus(bordsLus, relus);
   const departs = D.departsParSuivi(rows) || new Map();
   const vcVentes = vc[0] && vc[0].ventes && typeof vc[0].ventes === 'object' ? vc[0].ventes : {};
-  return { departs, sortants: D.sortantsDuVendeur({ vcVentes, bords, retours }) };
+  const relue = ligneRelueDe(relus);
+  return { departs, sortants: D.sortantsDuVendeur({ vcVentes, bords, retours, etiquettes: relue ? relue.pdf : null, labels }) };
 }
 // Les n° ENTRANTS connus de ce passage (ses achats) : jamais lus comme départ.
 export function entrantsDe(b) {
@@ -601,8 +608,8 @@ async function prendreBailDepart(id, it, vu, maintenant = Date.now()) {
 // requête (`D.mrSansCodePostal`).
 // `lirePdf(id)` : le PDF base64 d'une ligne (rendu `null` si la lecture rate, '' s'il n'y en a pas) ;
 // `texteDuPdf` : l'extraction du texte (les bancs servent les leurs).
-export async function lireCpsEtiquette(cle, { lirePdf = lirePdfLigne, texte = null } = {}) {
-  const id = D.idPdfDuSortant(cle);
+export async function lireCpsEtiquette(cle, { lirePdf = lirePdfLigne, texte = null, idPdf = null } = {}) {
+  const id = D.idPdfDe({ cle, idPdf });
   if (!id) return { lu: true, cps: [] };
   const b64 = await lirePdf(id);
   if (b64 == null) return { lu: false, cps: [] };          // pas su : relu au passage suivant
@@ -634,7 +641,7 @@ export async function passageDeparts(b, { max = MAX_DEPARTS_APP, fin = Date.now(
     let cp = '';
     if (it.carrier === 'mondialrelay') {
       if (!(vu && vu.cp) && !(vu && vu.cpsLu)) {
-        const e = await lireCpsEtiquette(it.cle, _lirePdfBanc ? { lirePdf: _lirePdfBanc.lire || lirePdfLigne, texte: _lirePdfBanc.texte || null } : {});
+        const e = await lireCpsEtiquette(it.cle, _lirePdfBanc ? { lirePdf: _lirePdfBanc.lire || lirePdfLigne, texte: _lirePdfBanc.texte || null, idPdf: it.idPdf || null } : { idPdf: it.idPdf || null });
         if (!e.lu) continue;
         let apresPdf = null;
         const w = await modifierCas(id, (d) => {

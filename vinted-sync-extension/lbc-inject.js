@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.471.0';
+  const CAPTEUR_VERSION='5.472.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -1315,7 +1315,7 @@
       // proposal…) ET UN seul sens (accept · declin/refus/reject), et qu'elle porte l'identité d'une conversation ou d'une offre
       // VUE dans cet onglet. Le texte d'un message (clés texte) n'est jamais lu pour ça : « j'accepte » écrit n'est pas un geste.
       const og = offreGesteLbc(u, corps);
-      if (og) { versRelais({ kind: 'lbcgestevu', quoi: 'offre', verbe: og.verbe, conv: og.conv, offre: og.offre, statut: st, moi, defi }); return; }
+      if (og) { versRelais(Object.assign({ kind: 'lbcgestevu', quoi: 'offre', verbe: og.verbe, conv: og.conv, offre: og.offre, statut: st, moi, defi }, og.c != null ? { c: og.c } : {})); return; }
       if (/\/messaging\//i.test(u.pathname)) {
         if (PAS_ENVOI_LBC.test(u.pathname)) return;
         let obj; try { obj = JSON.parse(corps); } catch (_) { return; }
@@ -1340,6 +1340,18 @@
     } catch (_) {}
   }
   const MOT_OFFRE_GESTE_LBC = /offer|offre|proposal|proposition|bargain|negotiat/i;
+  // Le montant d'une écriture (5.472) : UN seul montant dont la clé dit l'unité, cherché jusqu'à 3 niveaux ; deux différents ⇒ rien.
+  function montantGesteLbc(obj) {
+    const vus = new Set();
+    const marche = (o, prof) => {
+      if (!o || typeof o !== 'object' || prof > 3) return;
+      if (Array.isArray(o)) { for (const x of o.slice(0, 10)) marche(x, prof + 1); return; }
+      const m = montantOffreLbc(o); if (m != null) vus.add(m);
+      for (const k of Object.keys(o).slice(0, 40)) if (!SANS_PERSONNE_LBC.test(k) && o[k] && typeof o[k] === 'object') marche(o[k], prof + 1);
+    };
+    marche(obj, 0);
+    return vus.size === 1 ? [...vus][0] : null;
+  }
   function offreGesteLbc(u, corps) {
     const mots = [], valeurs = [];
     for (const sg of u.pathname.split('/')) if (sg) { mots.push(sg); valeurs.push(sg); }
@@ -1356,12 +1368,16 @@
     if (obj && typeof obj === 'object') marche(obj, '', 0);
     if (!mots.some((m) => MOT_OFFRE_GESTE_LBC.test(m))) return null;
     const acc = mots.some((m) => /accept/i.test(m)), ref = mots.some((m) => /declin|refus|reject/i.test(m));
-    if (acc === ref) return null;
+    // 5.472 (`lbccontreoffre`) — UNE CONTRE-OFFRE envoyée par la page : ni accepter ni refuser, et un MONTANT lu (clé qui dit
+    //    son unité : `…cents…`, `…euros…`). ⚠️ Jamais mesurée : rien en dur ; sans montant lisible ce n'est pas un geste.
+    const ctr = !acc && !ref ? montantGesteLbc(obj) : null;
+    if (acc === ref && ctr == null) return null;
     const offresIci = [...new Set(valeurs.filter((x) => offresVuesLbc.has(x)))];
     if (offresIci.length > 1) return null;
     const convs = new Set(valeurs.filter((x) => convsVuesLbc.has(x)));
     if (offresIci.length === 1) convs.add(offresVuesLbc.get(offresIci[0]));
     if (convs.size !== 1) return null;
+    if (ctr != null) return { verbe: 'contrer', conv: [...convs][0], offre: offresIci[0] || '', c: ctr };
     return { verbe: acc ? 'accepter' : 'refuser', conv: [...convs][0], offre: offresIci[0] || '' };
   }
   // ── `etat` : une LECTURE pour lbc-ecrire.js (compte privé de CE document, dernière conversation chargée).

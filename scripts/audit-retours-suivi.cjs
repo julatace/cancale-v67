@@ -33,7 +33,7 @@ const MUTATIONS = {
   'retour-non-sortant': [['api/email-inbound.js', "          if (retourLie) sensLigne = 'sortant';", ""]],
   'deux-bordereaux-un-retour': [['api/_lib/retour-suivi.js', "  if (parTx.size !== 1) return null;", "  if (parTx.size < 1) return null;"]],
   'sonne-malgre-son-clic': [['api/email-inbound.js', "          if (Array.isArray(dep) && !lui) await pushOnce(", "          if (Array.isArray(dep)) await pushOnce("]],
-  'retours-pas-lus-comme-depart': [['api/_lib/transporteurs-lecture.js', "return { departs, sortants: D.sortantsDuVendeur({ vcVentes, bords, retours }) };", "return { departs, sortants: D.sortantsDuVendeur({ vcVentes, bords }) };"]],
+  'retours-pas-lus-comme-depart': [['api/_lib/transporteurs-lecture.js', "return { departs, sortants: D.sortantsDuVendeur({ vcVentes, bords, retours, etiquettes", "return { departs, sortants: D.sortantsDuVendeur({ vcVentes, bords, etiquettes"]],
   'rembourse-muet': [['api/email-inbound.js', "        if (!ecritureRatee()) try { await pushOnce({ ...texteRembourse(", "        if (false) try { await pushOnce({ ...texteRembourse("]],
 };
 if (process.argv.includes('--prouve')) prouver(__filename, R, MUTATIONS);
@@ -142,7 +142,7 @@ const ARTICLE = 'Baskets banc Air. Blanc et rose. Pointure 42.5';
     const s = D.sortantsDuVendeur({ bords: [], retours: [{ suivi: 'XW123456789FR', transaction: TX, receivedAt: '2026-11-15T10:00:00Z', transporteurPdf: 'chronopost' }] });
     dit(s.length === 1 && s[0].cle === 'rt:' + TX && s[0].transporteur === 'chronopost', 'D1 le colis d’un retour est un SORTANT (lu comme départ, ligne `depart_`, jamais `transp_`)', JSON.stringify(s));
     const src = fs.readFileSync(path.join(R, 'api/_lib/transporteurs-lecture.js'), 'utf8');
-    dit(/email_bordretour_\*&select=suivi:meta->>suivi/.test(src) && /sortantsDuVendeur\(\{ vcVentes, bords, retours \}\)/.test(src), 'D1 le serveur lit les bordereaux de retour en projection et les passe aux départs');
+    dit(/email_bordretour_\*&select=suivi:meta->>suivi/.test(src) && /sortantsDuVendeur\(\{ vcVentes, bords, retours[ ,}]/.test(src), 'D1 le serveur lit les bordereaux de retour en projection et les passe aux départs');
   });
 
   await essaie('N les textes', async () => {

@@ -9,9 +9,9 @@
 //     un refus 429 + pause + prudence au carnet ;
 //   · compte_b (222) : Vinted a demandé une vérification il y a 5 min (captcha), un 403.
 // Il exige, à 390 px tactile et 1512 px, en clair ET en sombre :
-//   Paramètres → Mes comptes → « Discrétion » : « Tout arrêter » (44 px), le plafond par
+//   Paramètres → Mes comptes → « Discrétion » : l'interrupteur « Gestes automatiques » (44 px ; 30 nov. : plus d'ambre), le plafond par
 //     jour et les limites par heure, « 112/170 aujourd’hui », le carnet, et pour compte_b
-//     l'alerte AMBRE « Vinted demande une vérification » + « Reprendre » (44 px) ;
+//     l'alerte (neutre depuis le 30 nov.) « Vinted demande une vérification » + « Reprendre » (44 px) ;
 //     « Reprendre » écrit SA reprise (synchronisée) et l'alerte s'en va ;
 //   Ma journée : l'alerte de compte_b ; « Tout arrêter » posé ⇒ « Tout est arrêté » ;
 //   Santé des comptes : le point « Freins de Vinted (7 j) » (compte_b à surveiller) ;
@@ -130,7 +130,8 @@ const ambre = (c) => { const [r, g, bb] = (/rgba?\(([^)]+)\)/.exec(c || '') || [
           });
           dit(s && s.jourA === '112/170' && /112\/170 aujourd’hui/.test(s.txtA), 'Discrétion : compte_a « 112/170 aujourd’hui » (deux Chrome, le plafond le plus prudent)', JSON.stringify(s && s.jourA));
           dit(s && s.carnetA === '3' && /1 refus 429/.test(s.txtA) && /1 pause\b/.test(s.txtA), 'Discrétion : le carnet des 7 jours de compte_a (429, pause, prudence)', s && s.txtA);
-          dit(s && /Vinted demande une vérification/.test(s.verif || '') && /Reprendre/.test(s.verif || '') && ambre(s.couleur) && ambre(s.rbFond) && s.rbH >= 44, 'Discrétion : compte_b — l’alerte AMBRE « Vinted demande une vérification » et « Reprendre » (44 px)', JSON.stringify(s));
+          // (30 nov., chargements-aujourdhui) plus d'ambre (§7 : « pas d'orange », 23 nov.) : la carte est neutre, le point et « Reprendre » à l'encre.
+          dit(s && /Vinted demande une vérification/.test(s.verif || '') && /Reprendre/.test(s.verif || '') && !ambre(s.couleur) && !ambre(s.rbFond) && s.rbH >= 44, 'Discrétion : compte_b — l’alerte « Vinted demande une vérification » (neutre, sans ambre) et « Reprendre » (44 px)', JSON.stringify(s));
           dit(s && s.toutEtat === 'marche' && s.toutH >= 44 && s.champs === 3, 'Discrétion : « Tout arrêter » (44 px) et les trois réglages (jour, favoris/h, offres/h)', JSON.stringify(s));
           await pg.screenshot({ path: path.join(SHOTS, `parametres-${suf}.png`), fullPage: false });
           const el = await pg.$('[data-discretion]'); if (el) await el.screenshot({ path: path.join(SHOTS, `panneau-${suf}.png`) });
@@ -143,8 +144,9 @@ const ambre = (c) => { const [r, g, bb] = (/rgba?\(([^)]+)\)/.exec(c || '') || [
           // « Tout arrêter » : posé, rangé, dit.
           await pg.click('[data-tout-bouton="arreter"]');
           await pg.waitForTimeout(1500);
-          const t2 = await pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); } catch (_) {} const x = document.querySelector('[data-tout-etat]'); return { tout: v && v.tout, etat: x && x.getAttribute('data-tout-etat'), fond: x && getComputedStyle(x.querySelector('button')).backgroundColor }; });
-          dit(t2.tout && t2.tout.on === true && t2.etat === 'arrete' && ambre(t2.fond), 'Tout arrêter : rangé (vinted_discretion.tout), le bouton devient « Reprendre » ambre', JSON.stringify(t2));
+          const t2 = await pg.evaluate(() => { let v = null; try { v = JSON.parse(localStorage.getItem('vinted_discretion') || 'null'); } catch (_) {} const x = document.querySelector('[data-tout-etat]'); const sw = x && x.querySelector('[role="switch"]'); return { tout: v && v.tout, etat: x && x.getAttribute('data-tout-etat'), coche: sw && sw.getAttribute('aria-checked'), bouton: sw && sw.getAttribute('data-tout-bouton'), fond: sw && getComputedStyle(sw).backgroundColor }; });
+          // (30 nov., chargements-aujourdhui) « Tout arrêter » est un INTERRUPTEUR (role="switch") : éteint = arrêté, sans ambre.
+          dit(t2.tout && t2.tout.on === true && t2.etat === 'arrete' && t2.coche === 'false' && t2.bouton === 'reprendre' && !ambre(t2.fond), 'Tout arrêter : rangé (vinted_discretion.tout), l’interrupteur s’éteint (aria-checked=false), sans ambre', JSON.stringify(t2));
           const p2 = await pg.$('[data-discretion]'); if (p2) await p2.screenshot({ path: path.join(SHOTS, `panneau-arrete-${suf}.png`) });
         });
         await essaie('journee', async () => {

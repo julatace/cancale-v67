@@ -34,8 +34,28 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stats-visuelles', date: '2026-12-01', titre: 'Statistiques : évolution, écarts et répartition', phrase: 'Vendu, reçu et bénéfice par jour, semaine ou mois.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot facture-acheteur-pro-bouton) docs/passation/2026-11-30-facture-acheteur-pro.md : le bouton partout, la preuve par la transaction.
+  { id: 'facture-acheteur-pro', date: '2026-11-30', titre: '« Envoyer la facture » sur chaque vente Pro', phrase: 'Aussi dans la fiche de la vente et la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
+  // (30 nov., lot ventes-a-imprimer-juste) docs/passation/2026-11-30-ventes-a-imprimer-juste.md : le n° de l'étiquette lu chez le transporteur.
+  { id: 'ventes-depot-transporteur', date: '2026-11-30', titre: 'Colis déposé : le transporteur le dit', phrase: 'Un colis vu chez le transporteur quitte « à envoyer », partout.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (30 nov., coque-ordi-boutons) docs/passation/2026-11-30-coque-ordi-boutons.md : la barre latérale de l'ordinateur refaite.
+  { id: 'coque-ordi-boutons', date: '2026-11-30', titre: 'Ordinateur : une barre latérale plus nette', phrase: 'Ton nom une fois, outils nommés, tout tient à l’écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot chargements-aujourdhui) docs/passation/2026-11-30-chargements-aujourdhui.md : « Gestes automatiques » en interrupteur, chargements à la forme des écrans.
+  { id: 'gestes-auto-interrupteur', date: '2026-11-30', titre: 'Gestes automatiques : un interrupteur clair', phrase: 'Un toucher relance tout ; les chargements ont la forme de l’écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot vestiaire-design) docs/passation/2026-11-30-vestiaire-design.md : les annonces Vestiaire redessinées.
+  { id: 'vestiaire-design', date: '2026-11-30', titre: 'Annonces Vestiaire plus belles et lisibles', phrase: 'Photo d’abord, état en étiquette, un seul geste par annonce.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot ebay-publication-complete) docs/passation/2026-11-30-ebay-publication-complete.md : caractéristiques de toute
+  // catégorie vérifiées avant l'envoi, livraison dite (l'acheteur paie), « Bordereau eBay », vendue ailleurs ⇒ retirée d'eBay app fermée.
+  { id: 'ebay-publication-complete', date: '2026-11-30', titre: 'eBay : toute catégorie, vérifiée avant l’envoi', phrase: 'Vendue sur Vinted : retirée d’eBay même VRM fermé.', titreArt: 'eBay : toute catégorie, vérifiée avant l’envoi', phraseArt: 'Vendu sur Vinted : retiré d’eBay même VRM fermé.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot ebay-complet-lecture) docs/passation/2026-11-30-ebay-complet-lecture.md : toutes les commandes eBay lues, la connexion dite, messages / offres / retours notifiés.
+  { id: 'ebay-complet-lecture', date: '2026-11-30', titre: 'eBay : toutes tes ventes, sans aller sur eBay', phrase: 'Messages, offres et retours eBay sonnent sur ton téléphone.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot colis-non-retire) docs/passation/2026-11-30-colis-non-retire.md : un colis pas retiré n'est plus « disponible ».
+  { id: 'colis-non-retire', date: '2026-11-30', titre: 'Colis pas retiré : retourné, puis remboursé', phrase: 'Plus jamais « à retirer » quand le colis est reparti.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (30 nov., copie fraîche — décision de Julien « ok fais tout ») docs/passation/2026-11-30-copie-fraiche.md : à l'ouverture, l'écran de la dernière fois tout de suite, daté, puis relu en place.
   { id: 'copie-fraiche', date: '2026-11-30', titre: 'Ouverture : ton écran tout de suite', phrase: 'Les valeurs de la dernière fois, datées, puis relues en place.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.472.0 `aussifile`) docs/passation/2026-11-30-publier-achat-prixmini.md : avant de publier (achat, prix mini), « Autres sites » en file.
+  { id: 'avant-publier-achat-mini', date: '2026-11-30', titre: 'Avant de publier : achat et prix mini', phrase: 'Relie l’achat, dis le prix le plus bas accepté.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'publier-aussi-file', date: '2026-11-30', titre: 'Leboncoin et Vestiaire, mis en file', phrase: 'L’extension publie dès que tu ouvres le site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28-30 nov., ext. 5.470.0 `serveur`, « Mode ordinateur allumé ») docs/passation/2026-11-28-ordinateur-serveur.md
   { id: 'ordinateur-serveur', date: '2026-11-30', titre: 'Ordinateur allumé : chaque message, tout de suite', phrase: 'Sa vraie question et le compte, en quelques minutes.', tab: 'serveur', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.469.0 `marquelue`) docs/passation/2026-11-29-en-attente.md (PR 4) : le « + » de la barre ouvre « Préparer mes photos » ; l'extension lit la marque invisible.
@@ -44,6 +64,10 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'apparition-fluide', date: '2026-11-30', titre: 'Écrans plus calmes, alertes en une ligne', phrase: 'Photos gardées, blocs ensemble ; les alertes d’Aujourd’hui dans « À régler ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.468.0 `verroupartage`) docs/passation/2026-11-30-ordi-tous-comptes.md : un ordinateur, un profil Chrome par compte — un seul compte agit seul à la fois.
   { id: 'verrou-partage', date: '2026-11-30', titre: 'Plusieurs profils : un compte agit à la fois', phrase: 'Extension 5.468.0 : les profils Chrome d’un même VRM se relaient.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.472.0) docs/passation/2026-11-30-favoris-messages-ventes.md : Favoris → Statistiques, quel message et quelle réduction vendent le mieux (par identité), « Garder la meilleure » après son « Oui ».
+  { id: 'favoris-messages-ventes', date: '2026-11-30', titre: 'Favoris : quel message vend le mieux', phrase: 'Ventes par message envoyé ; garde la meilleure d’un toucher.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (30 nov., ext. 5.472.0 `contreoffrepage` · `lbccontreoffre` · `vccontreoffre`) docs/passation/2026-11-30-contre-offres-page.md : la contre-offre d'un toucher, l'extension tape le prix et la vérifie, sur Vinted, Leboncoin et Vestiaire.
+  { id: 'contre-offres-page', date: '2026-11-30', titre: 'Contre-offre d’un toucher, trois sites', phrase: 'L’extension tape ton prix, l’envoie et vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
   { id: 'vc-accepter-offre', date: '2026-11-30', titre: 'Vestiaire : accepter une offre d’un toucher', phrase: 'L’extension touche « Accepter » sur Vestiaire et le vérifie.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
   // (30 nov., lot emails-design) docs/passation/2026-11-30-emails-design.md : E-mails et « Depuis ta dernière visite » refaits.

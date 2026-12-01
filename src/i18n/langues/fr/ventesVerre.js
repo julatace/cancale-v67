@@ -114,7 +114,7 @@ export default {
   "vn.g.poserNum": "Poser le N°",
   "vn.g.fiche": "La fiche de l’article",
   "vn.g.masquer": "Masquer ce colis",
-  "vn.g.lien.etiquette-ebay": "Étiquette sur eBay",
+  "vn.g.lien.etiquette-ebay": "Bordereau eBay",
   "vn.g.lien.generer-lbc": "Générer sur Leboncoin",
   "ebayLiv.port": "Port payé par l’acheteur",
   "ebayLiv.portInfo": "pour info · ni recette ni charge",

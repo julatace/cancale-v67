@@ -193,7 +193,8 @@ const ligneBord = (tx, suivi, article, lim, recu, pdfB64, extra = {}) => ({ type
     const eA = RA.etapesRetour(a).map((e) => e.cle + ':' + e.etat).join(' ');
     dit(eA === 'bordereau:fait deposer:ici route:avenir livre:avenir rembourse:avenir' && RA.etapesRetour(a)[0].transporteur === 'chronopost', 'C2 Autry : étapes « bordereau ✓ Chronopost · à déposer ← ici · … »', eA);
     // L'avancement, fait par fait (le faux e-mail transporteur, la lecture du départ, le remboursement).
-    const avance = (extra) => RA.retoursAchat({ ...base, ...extra }).cartes.find((c) => c.tx === TX_AUTRY);
+    // (30 nov., lot colis-non-retire) un retour remboursé quitte « À renvoyer » : il est cherché aussi dans `anciennes`.
+    const avance = (extra) => { const rr = RA.retoursAchat({ ...base, ...extra }); return [...rr.cartes, ...(rr.anciennes || [])].find((c) => c.tx === TX_AUTRY); };
     let c = avance({ track: [...trackN, { suivi: SUIVI_AUTRY, status: 'transit', emailAt: '2026-11-20T09:12:00.000Z', carrier: 'chronopost' }] });
     dit(c.etape === 'en-route' && c.faits.source === 'email' && c.faits.deposeAt === '2026-11-20T09:12:00.000Z', 'C3 un e-mail Chronopost « en transit » du n° EXACT ⇒ « Déposé le 20 nov. »', JSON.stringify(c.faits));
     c = avance({ track: [...trackN, { suivi: SUIVI_AUTRY.slice(0, -1) + 'G', status: 'transit', emailAt: '2026-11-20T09:12:00.000Z', carrier: 'chronopost' }] });
@@ -212,7 +213,7 @@ const ligneBord = (tx, suivi, article, lim, recu, pdfB64, extra = {}) => ({ type
     dit(c.etape === 'rembourse' && eI.map((e) => e.etat + (e.implicite ? '*' : '')).join() === 'fait,fait*,fait*,fait*,fait' && eI.slice(1, 4).every((e) => !e.at),
       'C4 remboursé (bordereau reçu, aucun fait du transporteur) : déposé / en route / livré au vendeur FAITS, « date pas vue », aucune date inventée', JSON.stringify(eI));
     const cP = avance({ montantDe: () => 34.32, remb: [{ tx: TX_AUTRY, montant: '5.00', at: '2026-11-24T10:00:00Z' }] });
-    const cA = RA.retoursAchat({ ...base, bords: [], achats: [{ transaction_id: Number(TX_AUTRY), title: AUTRY, status: 'Retour initié', price: { amount: '34.32' } }], remb: [{ tx: TX_AUTRY, montant: '34.32', at: '2026-11-24T10:00:00Z' }] }).cartes.find((x) => x.tx === TX_AUTRY);
+    const cA0 = RA.retoursAchat({ ...base, bords: [], achats: [{ transaction_id: Number(TX_AUTRY), title: AUTRY, status: 'Retour initié', price: { amount: '34.32' } }], remb: [{ tx: TX_AUTRY, montant: '34.32', at: '2026-11-24T10:00:00Z' }] }); const cA = [...cA0.cartes, ...(cA0.anciennes || [])].find((x) => x.tx === TX_AUTRY);
     dit(cP && cP.rembourse.partiel && RA.etapesRetour(cP).map((e) => e.etat).join() === 'fait,saute,saute,saute,fait' && cA && cA.etape === 'rembourse' && RA.etapesRetour(cA).map((e) => e.etat).join() === 'saute,saute,saute,saute,fait',
       'C4 le remboursement ne prouve PAS que le colis a voyagé (remboursement PARTIEL, ou aucun bordereau ni dépôt ni fait) : étapes du colis grisées, rien de coché', JSON.stringify([cP && RA.etapesRetour(cP).map((e) => e.etat), cA && RA.etapesRetour(cA).map((e) => e.etat)]));
     const cM = avance({ track: [...trackN, { suivi: SUIVI_AUTRY, status: 'transit', emailAt: '2026-11-20T09:12:00.000Z', carrier: 'chronopost' }], remb: [{ tx: TX_AUTRY, montant: '34.32', at: '2026-11-24T10:00:00Z' }] });

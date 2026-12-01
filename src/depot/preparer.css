@@ -12,3 +12,17 @@
 .prep-desc { display: block; align-self: stretch; flex: 1 1 100%; width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 16px 14px; }
 [data-preparer] .prep-desc textarea.prep-texte { display: block; width: 100% !important; max-width: none; box-sizing: border-box; min-height: 160px; padding: 10px 12px; border-radius: 12px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; }
 .prep-utiliser { padding: 4px 16px 0; }
+/* ── (28 nov.) « Avant de publier » (src/publier/AvantPublier.jsx) ; (30 nov.) « Publier aussi » en file (src/enAttente/PublierAussi.jsx) ── */
+.ap-mini { align-self: stretch; flex: 1 1 100%; display: flex; align-items: flex-end; gap: 10px; padding: 10px 16px 4px 0; }
+.ap-mini .n-champ { flex: 1 1 auto; min-width: 0; }
+.ap-mini > button { min-height: 44px; min-width: 64px; flex: 0 0 auto; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+.ap-mini > button *, .ap-mini > .n-bouton-bloc, .ap-mini > .n-bouton-bloc * { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+.ap-mini > .n-bouton-bloc { flex: 0 0 auto; }
+.ap-mini > .n-bouton-bloc > button { min-height: 44px; min-width: 64px; }
+.ap-offres { align-self: stretch; flex: 1 1 100%; margin: 0; padding: 4px 16px 6px; font-size: 14px; color: var(--n-encre-2); }
+.ap-dit { align-self: stretch; flex: 1 1 100%; margin: 0; padding: 0 16px 6px; font-size: 14px; color: var(--n-encre); font-weight: 600; }
+.ap-pourquoi { align-self: stretch; flex: 1 1 100%; padding: 0 16px 10px 0; font-size: 14px; color: var(--n-encre-2); }
+.dap-actions { padding: 4px 16px 12px; }
+.prep-desc select.prep-texte { display: block; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 6px; padding: 8px 12px; border-radius: 12px; border: .5px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 16px; color-scheme: light dark; }
+.dap-etat { margin: 0; padding: 0 16px 10px; font-size: 14px; color: var(--n-encre-2); }
+.ap-cherche { margin: 0 16px 8px !important; width: auto !important; }

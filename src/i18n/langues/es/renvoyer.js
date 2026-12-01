@@ -24,6 +24,7 @@ export default {
   "renv.sansPdf.pdfAbsent": "El PDF no se guardó: abre el correo del {date} en tu bandeja, o descárgalo de nuevo en Vinted.",
   "renv.sansPdf.contredit": "Este número es una de tus ventas: compruébalo en Vinted antes de imprimir.",
   "litige.suspendue.detail": "Vinted está revisando el pedido: espera su respuesta",
+  "litige.sansDelaiVinted": "Vinted no da plazo",
   "litige.compte": "cuenta {c}",
   "renv.vente.titre": {"one": "{n} devolución en camino hacia ti", "other": "{n} devoluciones en camino hacia ti"},
   "renv.fait.depose": "Entregado el {date} · en camino hacia el vendedor",

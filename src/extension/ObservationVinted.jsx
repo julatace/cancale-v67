@@ -41,7 +41,7 @@ export default function ObservationVinted() {
     (async () => {
       try {
         const sel = ['id', 'at:data->>at', 'n:data->>n', 'debut:data->>debut', 'fin:data->>fin', 'raison:data->>raison', 'ver:data->>ver', 'onglets:data->>onglets'].join(',');
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.observation_vinted_*&select=${sel}&limit=20`, { headers: sbAuth(), cache: 'no-store' });
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.observation_vinted_*&select=${sel}&order=meta->>at.desc.nullslast,id.asc&limit=20`, { headers: sbAuth(), cache: 'no-store' });
         const j = r.ok ? await r.json() : null;
         if (!mort) setLignes(Array.isArray(j) ? j.sort((a, b) => Date.parse(b.at || '') - Date.parse(a.at || '')) : null);
       } catch (_) { if (!mort) setLignes(null); }

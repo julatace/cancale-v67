@@ -178,6 +178,11 @@ async function audit(fichiers, bavard) {
     dit(!lus.some((x) => /select=[^&]*\bdata(&|,|$)/.test(x)), '4.19 jamais `select=data` (un bordereau porte son PDF)', JSON.stringify(lus));
     dit(j.evenements.length === 1 && j.evenements[0].compte === '111' && !/secret|99/.test(JSON.stringify(j.evenements)), '4.20 le compte retrouvé par l\'empreinte, ni message ni destinataire rendus', JSON.stringify(j.evenements));
     dit(Array.isArray(j.nonJournalise) && j.nonJournalise.some((x) => x.id === 'offres') && j.nonJournalise.some((x) => x.id === 'lbc'), '4.21 ce qui n\'est pas noté en base est dit');
+    // 4.23 (30 nov., fiabilite-donnees) Une famille lue avec `limit` (bordereaux, republications : des milliers de lignes) porte un
+    // ORDRE — sans lui, PostgREST coupe N lignes au hasard de l'ordre physique et le journal tait les gestes d'hier.
+    const bornees = lus.filter((x) => /^app_data/.test(x) && /id=like\./.test(x) && /[?&]limit=([2-9]|\d{2,})/.test(x));
+    dit(bornees.length >= 4 && bornees.every((x) => /[?&]order=/.test(x)) && bornees.filter((x) => /harvest_\*_label_|vinted_brouillon_/.test(x)).every((x) => /order=meta->>(capturedAt|at)\.desc/.test(x)),
+      '4.23 chaque famille lue avec `limit` est ordonnée (bordereaux et republications : les plus récents d\'abord)', JSON.stringify(bornees.filter((x) => !/[?&]order=/.test(x))));
     const j2 = await V.lireJournal({ userId: A, neutre: 'n', lireVendeur: async () => null, lireService: async () => null });
     // (20 nov., chasse-bugs) 19 nov. : « Changer le prix » en attente (`prixAttente`) est une 9e source du journal : sa lecture ratée est nommée aussi.
     dit(j2.pasLu.length === 9 && j2.pasLu.includes('prixAttente') && j2.pasLu.includes('relais') && j2.pasLu.includes('extension') && j2.pasLu.includes('moderation') && j2.evenements.length === 0, '4.22 rien lu ⇒ « pas lu » nommé, jamais « rien »', JSON.stringify(j2.pasLu));

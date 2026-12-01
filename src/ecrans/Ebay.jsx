@@ -42,6 +42,9 @@ import { GroupeIos, RangeeIos } from "../composants/Ios.jsx";
 import { tr, date as dateTr } from '../i18n/index.js';
 import { CLE_DEFAUTS_EBAY, CLE_GUIDE_VU, defautsDepuis, fusionner as fusionnerReglagesEbay, parametresServeur, apresPublication, resume as resumeReglagesEbay, preRemplir, questions as questionsEbay, traduireErreur, DEFAUTS_USINE as REGLAGES_EBAY_USINE } from '../ebay/parametres.js';
 import FeuilleParametresEbay from '../ebay/FeuilleParametresEbay.jsx';
+import { groupesAspects, validerAspects, phraseAspect } from '../ebay/aspectsPublication.js';   // (30 nov., ebay-publication-complete)
+import { livraisonPublication } from '../../api/_lib/ebay-livraison.js';
+import { echecVisible } from '../../api/_lib/ebay-retrait-serveur.js';   // (30 nov.) retraits faits par le serveur, et ceux qui n'ont pas pu
 import { FenetreGuideeEbay, QuestionsEbay, BoutonGuideEbay } from '../ebay/FenetresEbay.jsx';
 import { ConnexionEbayGuidee, RetourConnexionEbay, EtatJetonEbay } from '../ebay/ConnexionEbayGuidee.jsx';
 import { TeteSite, EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
@@ -1028,7 +1031,17 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   });
   // Construit le payload OU dit ce qui manque — une seule règle pour vérifier
   // ET publier (§11) : impossible de vérifier autre chose que ce qu'on publie.
-  const buildItem = () => itemDeBrouillon(brouillonCourant());
+  // (30 nov., ebay-publication-complete) …et les caractéristiques jugées par les règles d'eBay pour CETTE catégorie
+  // (obligatoire vide, hors liste fermée, trop long, une seule valeur) AVANT tout appel : rien ne part, la phrase dit
+  // laquelle et le geste. Les attributs d'un brouillon rouvert sans leurs listes ne jugent que l'obligatoire.
+  const problemesAspects = () => (cat ? validerAspects(cat.attributs || [], asp) : []);
+  const buildItem = () => {
+    const b = itemDeBrouillon(brouillonCourant());
+    if (b.err) return b;
+    const pb = problemesAspects();
+    if (pb.length) { const f = phraseAspect(pb[0]); return { err: tr(f.cle, f.vars) + (pb.length > 1 ? ' ' + tr('ebpub.asp.etAutres', { n: String(pb.length - 1) }) : ''), aspects: pb }; }
+    return b;
+  };
   // ── ENREGISTRER EN BROUILLON : rien ne part chez eBay ─────────────────────
   // Relire-fusionner-écrire sur SA ligne `ebay_brouillons` ; une lecture ratée
   // n'écrit RIEN (sinon ses autres brouillons seraient effacés) — et on le dit.
@@ -1228,6 +1241,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
         crit.length ? `Critères : ${crit.join(' · ')}` : '',
         `Description : celle de Vinted${desc.trim() ? '' : ' (aucune captée : ses caractéristiques)'} · ${urls.length} photo${urls.length > 1 ? 's' : ''}`,
         fr == null ? 'Frais d\'insertion : eBay ne les a pas annoncés.' : `Frais d'insertion annoncés par eBay : ${eurEbay(fr)}.`,
+        (() => { const L = livraisonPublication({ ebayGere: b.item.ebayGere !== false, colis: (b.item.parametres && b.item.parametres.colis) || null }); return tr(L.cle, L.vars); })(),
         avertissements.length ? `eBay signale : ${avertissements.join(' · ')}` : '',
         ...lignesReglagesConfirmation(),
       ].filter(Boolean).join('\n\n');
@@ -1541,12 +1555,16 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
               <div style={{ fontSize: 12, color: C.muted, marginBottom: 10, lineHeight: 1.45 }}>Ces champs viennent d'eBay pour « {cat.categoryName} ». ✳ = obligatoire ; complète le reste.</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(148px,1fr))', gap: 10 }}>
                 <div><label style={lab}>État</label><select value={cond} onChange={e => { setCond(e.target.value); setCheck(null); }} style={inp}>{(cat.conditions && cat.conditions.length ? cat.conditions.map(c => [c.id, c.label]) : EBAY_CONDITIONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-                {(cat.attributs || []).filter(a => a.requis).map(a => (
-                  <div key={a.nom}><label style={lab}>{a.nom} <span style={{ color: C.accentTexte }}>✳</span></label>{champAttr(a)}</div>
-                ))}
+                {(() => { const g = groupesAspects(cat.attributs); const pb = new Map(validerAspects(cat.attributs || [], asp).filter((x) => x.cle !== 'manque').map((x) => [x.nom, x]));
+                  const probleme = (a) => { const x = pb.get(a.nom); if (!x) return null; const f = phraseAspect(x); return <div data-ebay-aspect-probleme={x.cle} style={{ fontSize: 12, color: C.text, fontWeight: 600, marginTop: 4, lineHeight: 1.4 }}>{tr(f.cle, f.vars)}</div>; };
+                  return [...g.requis.map(a => (
+                    <div key={a.nom} data-ebay-aspect="requis"><label style={lab}>{a.nom} <span style={{ color: C.accentTexte }}>✳</span></label>{champAttr(a)}{probleme(a)}</div>
+                  )), ...g.recommandes.map(a => (
+                    <div key={a.nom} data-ebay-aspect="conseille"><label style={lab}>{a.nom} <span style={{ color: C.muted, fontWeight: 500 }}>· {tr('ebpub.asp.conseillee')}</span></label>{champAttr(a)}{probleme(a)}</div>
+                  ))]; })()}
               </div>
               {(() => {
-                const opt = (cat.attributs || []).filter(a => !a.requis);
+                const opt = groupesAspects(cat.attributs).autres;
                 if (!opt.length) return null;
                 return (<>
                   <button type="button" onClick={() => setPlusAttr(v => !v)} style={{ marginTop: 12, border: 'none', background: 'transparent', color: C.accentTexte, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', padding: 0 }}>{plusAttr ? '− Moins de caractéristiques' : `+ Plus de caractéristiques (${opt.length})`}</button>
@@ -1594,7 +1612,12 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
                 <div style={{ minWidth: 0, fontSize: 13, color: C.text, lineHeight: 1.5 }}>
                   <b>La livraison est gérée par eBay</b> : eBay fixe le montant et l'encaisse.
                   <div className="vrm-aide" style={{ color: C.muted }}>Tu ne paies jamais le port.</div>
-                  <Pourquoi>Le transporteur (Mondial Relay, Chronopost, Colissimo…) se choisit dans eBay, et c'est eBay qui fixe le montant, l'encaisse et te fournit le bordereau.</Pourquoi>
+                  {/* (30 nov., ebay-publication-complete) Le détail (§7 : une phrase courte visible, le reste replié) : d'après quoi
+                      eBay calcule le port, et la phrase de Julien. */}
+                  <Pourquoi>Le transporteur (Mondial Relay, Chronopost, Colissimo…) se choisit dans eBay, et c'est eBay qui fixe le montant, l'encaisse et te fournit le bordereau.
+                    {(() => { const L = livraisonPublication({ ebayGere: true, colis: (parametresServeur(reglagesPub, { type: typeComptePub }) || {}).colis || null }); return <div data-ebay-livraison-publication={L.cle} style={{ marginTop: 6 }}>{tr(L.cle, L.vars)}</div>; })()}
+                    <div data-ebay-livraison-pourquoi="" style={{ marginTop: 6 }}>{tr('ebpub.liv.pourquoi')}</div>
+                  </Pourquoi>
                 </div>
               </div>
               {/* (11 nov., ebay-complet) TOUS LES RÉGLAGES qu'eBay propose : format,
@@ -4080,6 +4103,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
   // protéger ici : le bouton est désactivé tant que le nuage n'est pas lu.
   React.useEffect(() => onCloudReady(() => setRetraitAuto(load('vrm_ebay_retrait_auto', false) === true)), []);
   const [journalAuto, setJournalAuto] = React.useState(undefined);
+  const [echecsRetrait, setEchecsRetrait] = React.useState(undefined);   // (30 nov.) undefined · null (pas su) · [] · [échecs]
   // Le réglage est SYNCHRONISÉ : tant que le nuage n'est pas arrivé, on ne sait
   // pas s'il est allumé (trois états, jamais deux).
   const [reglageAutoLu, setReglageAutoLu] = React.useState(() => isCloudReady());
@@ -4089,12 +4113,16 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
     // illisible ⇒ « pas su » (on ne présente pas une liste partielle).
     const r = comptesEbay === null ? null : await lireEbayTous('ebay_retraits_auto', 'items:data->items', 'items', comptesEbay);
     if (!stop) setJournalAuto(!r || r.illisibles.length ? null : r.items.slice().sort((a, b) => (Number(b && b.at) || 0) - (Number(a && a.at) || 0)));
+    // (30 nov., ebay-publication-complete) Les retraits que le SERVEUR n'a pas pu faire (`ebay_retraits_echecs`, une ligne
+    // par vendeur, écrite par api/_lib/ebay-retrait-serveur.js) : lue avec le principal ; pas su ⇒ `null`, rien dit.
+    const e = comptesEbay === null ? null : await lireEbayTous('ebay_retraits_echecs', 'items:data->items', 'items', comptesEbay);
+    if (!stop) setEchecsRetrait(!e || e.illisibles.length ? null : e.items);
   })(); return () => { stop = true; }; }, [retraits, comptesEbay]);
   const basculerRetraitAuto = async () => {
     if (retraitAuto) { setRetraitAuto(false); save('vrm_ebay_retrait_auto', false); return; }
     const ok = await askConfirm({
       title: 'Retirer d\'eBay, sans te demander, un article vendu sur Vinted ?',
-      desc: `Seulement quand tout est sûr : ${CONDITIONS_RETRAIT_AUTO}. Sinon, rien ne part : elle reste dans « à retirer », avec le bouton, et VRM te dit pourquoi. Ça se fait quand VRM est ouvert. Une annonce eBay terminée ne revient pas : il faudrait la republier.`,
+      desc: `Seulement quand tout est sûr : ${CONDITIONS_RETRAIT_AUTO}. Sinon, rien ne part : elle reste dans « à retirer », avec le bouton, et VRM te dit pourquoi. Ça se fait quand VRM est ouvert, et aussi VRM fermé dès que l'e-mail de la vente arrive (Vinted ou Vestiaire). Une annonce eBay terminée ne revient pas : il faudrait la republier.`,
       ok: 'Allumer', cancel: 'Annuler',
     });
     if (!ok) return;
@@ -4763,7 +4791,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
         <div data-ebay-retrait-auto-regle>{!reglageAutoLu
           ? 'Je relis ton réglage…'
           : retraitAuto
-            ? 'VRM retire TOUT SEUL d\'eBay, sans te demander, un article prouvé vendu sur Vinted (N° sur l\'annonce). Sans retour : sinon, éteins l\'interrupteur.'
+            ? 'VRM retire TOUT SEUL d\'eBay, sans te demander, un article prouvé vendu sur Vinted ou Vestiaire (N° sur l\'annonce), même VRM fermé. Sans retour : sinon, éteins l\'interrupteur.'
             : 'VRM te montre les articles à retirer, c\'est toi qui cliques.'}</div>
         {Array.isArray(journalAuto) && journalAuto.length > 0 && (
           <div data-ebay-retraits-faits={journalAuto.length} style={{ marginTop: 12, color: E.muted, fontSize: 15 }}>
@@ -4774,6 +4802,29 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
       </Pourquoi>}
       interrupteur={{ on: reglageAutoLu ? retraitAuto : null, onChange: () => basculerRetraitAuto(), disabled: !reglageAutoLu, label: 'Retrait automatique d\'eBay', attrs: { 'data-ebay-retrait-auto-bouton': '' } }} />
   );
+  // (30 nov., ebay-publication-complete) VENDUE AILLEURS ⇒ RETIRÉE D'eBAY, VISIBLE : les 7 derniers jours, ce qui a été
+  // retiré (par l'app ou par le serveur, « ✓ ») et ce qui n'a pas pu l'être (la raison, le geste). Un échec suivi d'un
+  // retrait du même N° ne se montre plus. Pas su ⇒ rien (jamais « aucun »).
+  const retraitsVisibles = (() => {
+    const depuis = Date.now() - 7 * 86400000;
+    const faits = Array.isArray(journalAuto) ? journalAuto.filter((x) => x && Number(x.at) >= depuis) : [];
+    const numsFaits = new Set(faits.map((x) => numDeSkuEbay(x.sku)).filter(Boolean));
+    const ratés = Array.isArray(echecsRetrait) ? echecsRetrait.filter((x) => x && Number(x.at) >= depuis && !numsFaits.has(cleNum(x.numero))) : [];
+    if (!faits.length && !ratés.length) return null;
+    return (
+      <GroupeIos titre={tr('ebpub.retrait.titre')} data-ebay-retraits-visibles={faits.length + ':' + ratés.length}>
+        {faits.slice(0, 8).map((x) => (
+          <RangeeIos key={'f' + x.itemId + x.at} data-ebay-retrait-fait={x.par === 'serveur' ? 'serveur' : 'app'} icone={<Icon name="check" size={17}/>}
+            titre={tr('ebpub.retrait.fait', { n: numDeSkuEbay(x.sku) || x.itemId, titre: x.titre || '' })}
+            detail={tr(x.par === 'serveur' ? 'ebpub.retrait.faitServeur' : 'ebpub.retrait.faitApp', { ou: x.ou || 'Vinted', date: dateTr(x.at) })} />
+        ))}
+        {ratés.slice(0, 8).map((x) => { const v = echecVisible(x); return (
+          <RangeeIos key={'e' + x.numero + (x.itemId || '') + x.raison} data-ebay-retrait-echec={x.raison} icone={<Icon name="alert" size={17}/>}
+            titre={tr(v.cle, v.vars)} detail={tr(v.geste, v.vars)} />
+        ); })}
+      </GroupeIos>
+    );
+  })();
   // ── 2. CE QUI N'A PAS PU ÊTRE LU, DIT UNE FOIS (§7) ────────────────────────
   // « Pas su » ne vaut pas « rien à retirer » : sans les ventes Vinted, une
   // paire vendue là-bas reste ici sans alerte — on le dit, avec ce que ça empêche.
@@ -5256,6 +5307,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay }) {
         automatique » a son interrupteur et son « ⓘ ». Aucune règle ne change (§3) :
         mêmes data-*, mêmes textes, mêmes confirmations. Les ALERTES urgentes
         (vendue ici → retire là) restent en haut, dans {alertes}. */}
+    {retraitsVisibles}
     <GroupeIos className="vrm-ebay-reglages" titre="Réglages eBay" data-ebay-reglages="">
       {rangeeRegle}
       {reglageAuto}

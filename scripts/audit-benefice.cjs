@@ -302,13 +302,16 @@ essaie('le code', () => {
   dit(!/benefBrut\s*\+=|benefConnu\s*\+=|sell\s*-\s*buy\s*-\s*fee\s*;/.test(t), 'et ne garde aucun cumul brut/net à part');
   const pubI = src.indexOf("save('vrm_benefice_jours'");
   const pub = pubI >= 0 ? src.slice(Math.max(0, pubI - 1500), pubI) : '';
-  dit(/ajouterVenteBenefice\(/.test(pub) && /achatDe\(e\)/.test(pub), 'la publication par jour utilise la même règle et la même lecture du prix d’achat');
+  // (30 nov., lot benefices-jours) La fabrication vit dans `joursBenefice` (src/ventesJours.js) : l'écran lui passe LA règle
+  // (`ajouterVenteBenefice`) et LA lecture du prix d'achat (`achatDe(entreeVenteLot(o, effEntry(o)))`, celle de `totals`).
+  dit(/ajouter: ajouterVenteBenefice\b/.test(pub) && /achat: \(o\) => achatDe\(entreeVenteLot\(o, effEntry\(o\)\)\)/.test(pub), 'la publication par jour utilise la même règle et la même lecture du prix d’achat');
   dit(/'vrm_benefice_jours'/.test(src.slice(src.indexOf('const SYNC_KEYS'), src.indexOf('\n];', src.indexOf('const SYNC_KEYS')))), 'la publication est synchronisée (elle arrive sur un autre appareil)');
   dit(!/pas encore ton bénéfice net/.test(src), 'la phrase « ce n’est donc pas encore ton bénéfice net » a disparu');
   // (19 oct., suite) Leboncoin et eBay : la même règle, et aucune ressemblance.
   dit(/for \(const x of \(autresBenefice \|\| \[\]\)\)[^\n]*ajouterVenteBenefice\(acc, x\.eur, x\.achat, x\.frais, x\.plateforme\)/.test(t), 'l’écran Ventes ajoute Leboncoin et eBay par la même règle');
   const pubJ = pubI >= 0 ? src.slice(Math.max(0, pubI - 4000), pubI) : '';   // (23 nov., bugs-totale) + les ventes en cours publiées à part : le bloc a grandi
-  dit(/for \(const x of autresBenefice\)/.test(pubJ) && /ajouterVenteBenefice\(jours\[k\][^\n]*x\.plateforme\)/.test(pubJ), 'la publication par jour aussi');
+  const VJ = (() => { try { return fs.readFileSync(path.join(R, 'src', 'ventesJours.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1'); } catch (_) { return ''; } })();
+  dit(/autres: autresBenefice\b/.test(pubJ) && /for \(const x of \(autres \|\| \[\]\)\)[\s\S]{0,200}ajouter\(caseDe\(jours, k\), x\.eur, x\.achat, x\.frais, x\.plateforme\)/.test(VJ), 'la publication par jour aussi');
   dit(/if \(!Array\.isArray\(autresBenefice\)\) return;/.test(pubJ), 'Leboncoin ou eBay pas lus ⇒ rien n’est publié (aucune publication partielle)');
   const va = corps('ventesAutresBenefice') + corps('numeroLbcIdentite') + corps('ficheUniqueDuNumero');
   dit(!/normTitle|motsDeTitre|numDeTitreLbc|\.title\b|\.subject\b|suggestionsPaires/.test(va), 'le rapprochement Leboncoin/eBay ne lit aucun titre', (va.match(/normTitle|motsDeTitre|numDeTitreLbc|\.title\b|\.subject\b|suggestionsPaires/) || [''])[0]);

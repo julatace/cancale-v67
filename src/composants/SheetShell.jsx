@@ -115,14 +115,31 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
   // Le focus entre dans la feuille (sauf si un champ s'y est déjà donné le focus),
   // y reste (Tab et Maj+Tab tournent DANS la feuille du dessus : rien derrière le
   // voile ne se prend au clavier), et revient à ce qui l'avait à la fermeture.
-  React.useEffect(() => {
+  // (1er déc., K2 « 1 arrêt hors de la feuille » en CI sur « À trancher ») Deux trous mesurés :
+  //  · le contenu de la feuille CHANGE sous le focus (la carte « À trancher » de « Tout va bien ? » disparaît quand
+  //    ses données arrivent, une carte tranchée sort) : l'élément qui avait le focus est retiré du DOM et le
+  //    navigateur pose le focus sur <body>, DERRIÈRE le voile — sans aucun Tab. Un observateur le rend à la
+  //    feuille (elle-même, `tabIndex=-1`) dès que le DOM de la feuille a changé, avant toute autre tâche ;
+  //  · un effet PASSIF laissait, entre l'affichage de la feuille et l'armement du piège, un instant où la feuille
+  //    était là (`aria-modal`) et le focus dehors, Tab non retenu. Un effet de MISE EN PAGE arme tout au commit
+  //    (après un `autoFocus` d'un enfant, que React pose avant : il est respecté).
+  React.useLayoutEffect(() => {
     const el = refFeuille.current;
     const avant = focusAvant;
     if (el && !el.contains(document.activeElement)) { try { el.focus({ preventScroll: true }); } catch (_) {} }
+    const dessus = () => { const f = document.querySelectorAll('[data-feuille]'); return f[f.length - 1] === el; };
+    const perdu = () => { const a = document.activeElement; return !a || a === document.body || a === document.documentElement || !a.isConnected; };
+    let obs = null;
+    try {
+      obs = new MutationObserver(() => {
+        if (!el || !el.isConnected || !dessus() || !perdu()) return;
+        try { el.focus({ preventScroll: true }); } catch (_) {}
+      });
+      if (el) obs.observe(el, { childList: true, subtree: true });
+    } catch (_) { obs = null; }
     const piege = (e) => {
       if (e.key !== 'Tab' || !el || !el.isConnected) return;
-      const feuilles = document.querySelectorAll('[data-feuille]');
-      if (feuilles[feuilles.length - 1] !== el) return;           // seule la feuille du dessus garde le focus
+      if (!dessus()) return;                                       // seule la feuille du dessus garde le focus
       const pris = [...el.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
         .filter((x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
       if (!pris.length) { e.preventDefault(); try { el.focus({ preventScroll: true }); } catch (_) {} return; }
@@ -132,6 +149,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
     };
     document.addEventListener('keydown', piege, true);
     return () => {
+      if (obs) { try { obs.disconnect(); } catch (_) {} }
       document.removeEventListener('keydown', piege, true);
       if (avant && avant.isConnected && typeof avant.focus === 'function' && (!document.activeElement || document.activeElement === document.body || (el && el.contains(document.activeElement)))) {
         try { avant.focus({ preventScroll: true }); } catch (_) {}
