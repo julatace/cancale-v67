@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.471.0';
+const CODE_VERSION = '5.473.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -24695,7 +24695,7 @@ async function favorisCarte(msg, sender) {
   if (quoi === 'arreter') {
     const r = await apiFavorisCarte(o.uid, 'arreter');
     const st = await lireEtatFavorisCarte();
-    if (st && st.uid === o.uid) { st.actif = false; st.attente = null; st.fin = { at: Date.now(), raison: 'arret' }; if (r.json && r.json.carte) st.file = r.json.carte; await poserEtatFavorisCarte(st); }
+    if (st && st.uid === o.uid) { st.actif = false; st.attente = null; st.fin = { at: Date.now(), raison: 'arret', ...((await pauseVinted().catch(() => null)) ? { pendantPause: true } : {}) }; if (r.json && r.json.carte) st.file = r.json.carte; await poserEtatFavorisCarte(st); }
     await finirActionEnCours('arret');
     return { ok: !!r.ok, etat: st, raison: r.ok ? '' : ((r.json && r.json.message) || 'VRM n’a pas confirmé l’arrêt. Réessaie.') };
   }
@@ -27053,7 +27053,7 @@ async function tickFavorisCarte() {
       //    est parti ; chez VRM la file est arrêtée, les favoris pas encore écrits redeviennent « Pas encore contacté ».
       if ((await toutArreteDepuis(null)) > 0) {
         let r = null; try { r = await apiFavorisCarte(st.uid, 'arreter'); } catch (_) { r = null; }
-        st.actif = false; st.attente = null; st.prochain = null; st.enCours = null; st.fin = { at: Date.now(), raison: 'arret' };
+        st.actif = false; st.attente = null; st.prochain = null; st.enCours = null; st.fin = { at: Date.now(), raison: 'arret', ...((await pauseVinted().catch(() => null)) ? { pendantPause: true } : {}) };   // 5.473 : touché pendant une pause de Vinted, c'est dit
         if (r && r.json && r.json.carte) st.file = r.json.carte;
         await poserEtatFavorisCarte(st); await finirActionEnCours('arret').catch(() => {});
         return;
@@ -29793,7 +29793,7 @@ async function lignesComptesCarte(uid, n) {
 // chrome.storage.local. Rien de la page, aucune requête : de l'état d'écran, borné et nettoyé (12 h au plus).
 const PANNEAU_ETAT_CLE = 'vrmPanneauEtat';
 const PANNEAU_ETAT_TTL = 12 * 3600000;
-const PANNEAU_PAGES = ['accueil', 'messages', 'annonces', 'favoris', 'ventes', 'notifications', 'automatisations', 'parametres'];
+const PANNEAU_PAGES = ['accueil', 'messages', 'annonces', 'favoris', 'ventes', 'automatisations', 'parametres'];   // 5.473 : « Notifications » retirée du panneau
 const RE_ONGLET_PANNEAU = /^https:\/\/([a-z0-9-]+\.)*(vinted\.[a-z.]{2,6}|leboncoin\.fr|vestiairecollective\.com)\//i;
 function zonePanneauEtat() { try { if (chrome.storage && chrome.storage.session && typeof chrome.storage.session.get === 'function') return chrome.storage.session; } catch (_) {} return chrome.storage.local; }
 function panneauEtatNormalise(e) {
