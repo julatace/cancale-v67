@@ -162,8 +162,9 @@ export function incidentsFraicheur({ comptes = [], captures = [], appareils = []
     out.push({ cle: 'extension', type: 'extension', site: 'vinted', flux: [], cause: 'extension', depuis: Math.max(dernierSigne, poulsMax), comptes: actifs.length });
   }
 
-  // 2. Vinted : un flux cassé, compte par compte, regroupé par flux.
-  if (!extensionMuette) {
+  // 2. Vinted : un flux cassé, compte par compte, regroupé par flux. (Extension muette ⇒ aucun frère
+  //    frais : rien ne peut s'y dire « cassé », l'incident doux ci-dessus parle seul.)
+  {
     const casses = {};   // flux → [{ uid, nom, t, indice }]
     for (const c of actifs) {
       const l = parUid[c.id]; if (!l) continue;
@@ -289,8 +290,8 @@ export function texteIncidents(neufs, maintenant = Date.now()) {
 // l'audit, une fausse base qui sert les vraies formes) :
 //   lireToutes(path) → tableau | null ; lireLigne(id, cles) → objet projeté | null | undefined ;
 //   lireDonnee(id) → la donnée d'une petite ligne | null | undefined (`panel_accounts_off`, `vrm_fraicheur`) ;
-//   ecrireMemo(data) → vrai si la base a confirmé ; envoyer(notif) ; categorieActive() → booléen.
-export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecrireMemo, envoyer, categorieActive, normaliserRegistre, comptesActifs, maintenant = Date.now() }) {
+//   ecrireMemo(data) → vrai si la base a confirmé ; envoyer(notif) (famille et heures calmes : `sendPushToAll`).
+export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecrireMemo, envoyer, normaliserRegistre, comptesActifs, maintenant = Date.now() }) {
   const depuisEmails = new Date(maintenant - EMAILS_FENETRE_MS).toISOString();
   const [comptesL, m, panneau, etats, noirs, captures, formes, appRows, vc, ebayRows, reg, transp, emails] = await Promise.all([
     lireToutes(REQ.comptes), lireLigne('main', ['vinted_accounts_hidden']), lireDonnee('panel_accounts_off'),
@@ -326,7 +327,6 @@ export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecri
   if (!d.ecrire) return { fait: true, raison: d.raison, n: liste.length, neufs: 0, finis: 0 };
   if (!(await ecrireMemo(d.ligne))) return { fait: false, raison: 'ligne non écrite — rien envoyé', n: liste.length };
   if (!d.envoyer) return { fait: true, raison: d.raison, n: liste.length, neufs: 0, finis: d.finis.length };
-  if (!(await categorieActive())) return { fait: true, raison: 'notification coupée par le vendeur (ligne écrite)', n: liste.length, neufs: d.neufs.length, finis: d.finis.length };
   const tx = texteIncidents(d.neufs, maintenant);
   // `cle` : un incident revenu plus tard (nouvelle ouverture) n'est pas pris pour un doublon du jour.
   const envoi = await envoyer({ ...tx, tag: 'fraicheur-' + d.neufs.map((i) => i.cle).join('|').slice(0, 60), cle: 'fraicheur:' + d.neufs.map((i) => `${i.cle}@${i.ouvertLe}`).join('|') });

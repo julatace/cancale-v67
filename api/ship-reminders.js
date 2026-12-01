@@ -798,7 +798,6 @@ async function gardeFraicheur(maintenant = Date.now()) {
   return passageFraicheur({
     lireToutes: (p) => fetchPaginated(scoped(p)), lireLigne: getRowProjete, lireDonnee: getRow,
     ecrireMemo: (data) => ecrireDedup(LIGNE_FRAICHEUR, data),
-    categorieActive: () => pushCategorieActive(CAT_CAPTURE),
     envoyer: (notif) => sendPushToAll({ cat: CAT_CAPTURE, ...notif, url: DESTINATIONS.toutVaBien() }),
     normaliserRegistre, comptesActifs, maintenant,
   });

@@ -45,13 +45,11 @@ if (process.argv.includes('--prouve')) {
     ['un incident déjà dit resonne', LIB, 'const deja = avant[i.cle];', 'const deja = null;'],
     ['un incident fini reste', LIB, 'const incidents = {}, neufs = [];', 'const incidents = { ...avant }, neufs = [];'],
     ['extension muette jamais dite', LIB, 'if (extensionMuette && actifs.length) {', 'if (false) {'],
-    ['extension muette dite « Vinted a changé »', LIB, 'if (!extensionMuette) {', 'if (true) {'],
     ['un compte seul pris pour Vinted', LIB, 'const site = l.length >= 2 || l.some((x) => x.indice);', 'const site = true;'],
     ['404 de l’extension ignorés', LIB, 'const site = l.length >= 2 || l.some((x) => x.indice);', 'const site = l.length >= 2;'],
     ['compte masqué compté', LIB, 'const actifs = comptes.filter((c) => !c.ecarte);', 'const actifs = comptes;'],
     ['envoi sans ligne écrite', LIB, "if (!(await ecrireMemo(d.ligne))) return { fait: false, raison: 'ligne non écrite — rien envoyé', n: liste.length };", 'await ecrireMemo(d.ligne);'],
     ['lecture ratée prise pour vide', LIB, '!Array.isArray(comptesL) || ', ''],
-    ['famille coupée contournée', LIB, 'if (!(await categorieActive()))', 'if (false)'],
     ['e-mails : volume oublié', LIB, 'ts.length >= EMAILS_VOLUME && ', ''],
     ['suivi : colis fini compté', LIB, "if (!t || t.fini === true || t.fini === 'true' ||", 'if (!t ||'],
     ['eBay : principal sous-entendu surveillé', LIB, '      if (c.implicite) continue;\n', ''],
@@ -317,6 +315,11 @@ function scene23nov() {
     appareil(AP1, T - 2 * H);
     await lancer();
     dit(pushes.length === 0 && cles() === '', 'S7d tout frais ⇒ rien', cles());
+    prepare();
+    compteFrais(UID_A); compteFrais(UID_B, T - 3 * J); moisson(UID_B, 'orders_sold', T - 9 * J);
+    appareil(AP1, T - H);
+    await lancer();
+    dit(pushes.length === 0 && cles() === '', 'S7e un compte pas ouvert depuis 3 jours (frères pas frais) ⇒ rien dit sur lui', cles());
   });
 
   await essaie('S8', async () => {
@@ -360,6 +363,16 @@ function scene23nov() {
     poser('transp_chronopost_XW1', { horaires: null }, { meta: { suivi: 'XW1', carrier: 'chronopost', etat: 'en_route', lu: iso(T - 9 * J), fini: 'true' } });
     await lancer();
     dit(pushes.length === 1 && pushes[0].title === 'Suivi des colis en retard' && cles() === 'casse:suivi:colis', 'S9d un colis au point relais pas relu depuis 2 jours ⇒ « Suivi des colis en retard » (le colis fini ne compte pas)', JSON.stringify(pushes[0]));
+    prepare(); compteFrais(UID_A); compteFrais(UID_B); appareil(AP1, T - H);
+    poser('transp_chronopost_XW1', { horaires: null }, { meta: { suivi: 'XW1', carrier: 'chronopost', etat: 'en_route', lu: iso(T - 9 * J), fini: 'true' } });
+    await lancer();
+    dit(pushes.length === 0 && cles() === '', 'S9g un colis fini, jamais relu depuis 9 jours ⇒ rien', cles());
+    prepare(); compteFrais(UID_A); compteFrais(UID_B); appareil(AP1, T - H);
+    poser('ebay_comptes', { comptes: [{ cle: '0123456789abcdef', pseudo: 'vendeur_ebay', principal: false, ajouteLe: T - 60 * J }] });
+    poser('ebay_orders_0123456789abcdef', { orders: [], capturedAt: T - 3 * H });
+    poser('ebay_orders', { orders: [], capturedAt: T - 30 * J });
+    await lancer();
+    dit(pushes.length === 0 && cles() === '', 'S9h eBay : le principal sous-entendu (jamais relié) n’est pas surveillé', cles());
     // Vestiaire : ventes arrêtées alors que les annonces et les messages arrivent.
     prepare(); compteFrais(UID_A); compteFrais(UID_B); appareil(AP1, T - H);
     poser('vc_listings', { capturedAt: iso(T - 2 * H), items: [] }); poser('vc_messages', { capturedAt: iso(T - 2 * H) }); poser('vc_ventes', { capturedAt: iso(LE_23), ventes: [] });
