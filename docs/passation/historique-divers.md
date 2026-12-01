@@ -2754,3 +2754,25 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., favoris-par-page 5.476.0, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
+
+## 1er déc. 2026 — Les rouges de `main` (branche `claude/rouges-de-main`)
+
+Des contrôles étaient déjà rouges sur `main` et cachaient de vraies régressions. Chaque rouge : le produit ou le contrôle ?
+Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation qui le rend rouge.
+
+- `sim-extension` F1, F1X, F8 (puis tous les scénarios après F1) — **le banc** : son faux Vinted ne faisait pas ce que la page
+  de Vinted fait et que l'extension 5.476 (`favorispage`) lit désormais à l'écran : la conversation sans `data.items` lit sa
+  commande (relevé du 23 nov.), la page d'une annonce montre son prix (`data-testid="item-price"`). Puis, F1 envoyant vraiment,
+  le registre « jamais deux fois » (`vrmFavorisFaits`, `vrmFavorisFaitsN`) n'était pas remis entre scénarios alors que le faux
+  Vinted repart d'un monde neuf : tout disait « déjà en conversation » (le produit avait raison).
+- `numero-vinted` B — **le banc** : sa lecture du dressing n'avait pas de total ; depuis le 15 nov. un N° neuf n'est donné que
+  sur une lecture complète (`numeroNeufPermis`). C était vert sans rien prouver ; mutation « réservations illisibles ignorées » ⇒ C rouge.
+- `grand-panneau` — **le banc** : « Supprimer de Vinted » pour UNE annonce (5.470/5.471) et « lot seul » / « brouillons seuls »
+  (5.438) ; la règle « jamais de suppression en série » est jugée sans sélection ET à 2 cochées (mutation : 12 rouges).
+- `toucher-webkit` W2 « Context is stopped » (au hasard en CI, Ma journée seulement) — **le banc** : le rejet d'une lecture de
+  l'ancien document arrêté par le `goto` du banc, parfois rendu après la fin du `goto`. Règle sortie dans
+  `scripts/bancs/_erreur-coupee.cjs` (pendant le `goto` et 3 s après ; faute partout ailleurs), contrôle
+  `scripts/tests/erreur-coupee-webkit.cjs` (rouge sur l'ancienne règle et sous deux mutations).
+- `audit-stock-etiquetage` : vert sur `main` (rouge seulement sur la branche qui l'a signalé). `audit-garde-fous-capture` : vert
+  dans un arbre complet (les .zip/.xpi manquaient d'un arbre « sparse »). `scripts/tests/numeros-reglage-interface.cjs` : vert avec
+  `VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium` (la CI le pose ; le défaut `/usr/bin/chromium` n'existe pas dans les sessions).
