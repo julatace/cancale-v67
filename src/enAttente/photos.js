@@ -12,6 +12,7 @@
 // carré et 4:5) : une marque LUE est une identité, une marque pas lue ne dit rien (jamais devinée).
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';
 import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './filigrane.js';
+import { poserMarqueCle, lireMarqueCle, cleValide, idValide } from './filigraneCle.js';   // (1er déc.) la marque À CLÉ du vendeur
 
 export const COTE_MAX = 1200;
 export const QUALITE = 0.84;
@@ -71,6 +72,32 @@ export async function marquerPhotos(imgs, { numero }) {
     out.push(cv.toDataURL('image/jpeg', QUALITE));
   }
   return out;
+}
+
+// (1er déc., etagere-a-poster) Pose la marque À CLÉ (src/enAttente/filigraneCle.js) : la clé du vendeur, l'identifiant opaque
+// du dossier. Rend les nouvelles photos (JPEG du même encodeur, même qualité que les photos non marquées) ou null.
+export async function marquerPhotosCle(imgs, { cle, id }) {
+  if (!cleValide(cle) || !idValide(Number(id))) return null;
+  const out = [];
+  for (const src of imgs) {
+    const im = await chargerImage(src);
+    const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, cv.width, cv.height);
+    if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id) })) return null;
+    g.putImageData(d, 0, 0);
+    out.push(cv.toDataURL('image/jpeg', QUALITE));
+  }
+  return out;
+}
+// LIRE la marque à clé d'une image : { etat: 'lu', id } · { etat: 'rien' } · null (illisible).
+export async function lireMarqueCleImage(source, cle) {
+  try {
+    const im = typeof source === 'string' ? await chargerImage(source) : await sourceDe(source);
+    const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0);
+    return lireMarqueCle(c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, w, h, cle);
+  } catch (_) { return null; }
 }
 
 // LIRE la marque d'une image (dataURL, Blob, canvas) : { etat: 'lu', numero } · { etat: 'rien' } · null (illisible).
