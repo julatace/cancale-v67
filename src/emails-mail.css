@@ -27,7 +27,7 @@
   .n-mail-seg.n-segmente { width: 100%; }
   /* (1er déc., coque-logo-nom) LES NATURES : des pastilles de 36 (cible 44), qui défilent d'un doigt sans barre, un fondu au bord
      droit. La choisie = l'encre pleine (pas un gris de plus) ; le nombre, quand la route le sait, en chiffres alignés. */
-  .n-mail-natures { display: flex; gap: 2px; align-items: center; min-width: 0; margin: -4px calc(-1 * var(--n-marge)); padding: 0 var(--n-marge); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+  .n-mail-natures { display: flex; gap: 2px; align-items: center; min-height: 44px; min-width: 0; margin: -4px calc(-1 * var(--n-marge)); padding: 0 var(--n-marge); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
     -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
   .n-mail-natures::-webkit-scrollbar { display: none; }
   /* La pastille est DESSINÉE à 34 dans une cible de 44 : un bord TRANSPARENT de 5 px (fond rogné au bord intérieur) — la cible
@@ -38,8 +38,7 @@
     transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out; }
   .n-mail-nature:active { transform: scale(.97); }
   .n-mail-nature.is-actif { background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
-  .n-mail-nature-n { min-width: 1.4em; font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; color: var(--n-encre-2); text-align: start; }
-  .n-mail-nature-n[data-vide] { min-width: 1.4em; }
+  .n-mail-nature-n { font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-mail-nature.is-actif .n-mail-nature-n { color: inherit; opacity: .8; }
   .n-mail-nature-point { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   @media (hover: hover) and (pointer: fine) { .n-mail-nature:not(.is-actif):hover { background-color: var(--n-carte-2); } }
