@@ -16598,6 +16598,9 @@ const ICON_PATHS = {
   heart:   <><path d="M12 19.6S3.8 14.8 3.8 9.6a4.2 4.2 0 0 1 8.2-1.4 4.2 4.2 0 0 1 8.2 1.4c0 5.2-8.2 10-8.2 10Z"/></>,
   // (11 nov., lot avis-negatif) Un avis reçu : l'étoile au trait.
   star:    <><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></>,
+  // (1er déc., lot avis-clients) « Mon avis » : la bulle et sa petite étoile ; « Avis des clients » : trois lignes étoilées.
+  avisBulle: <><path d="M5.5 4.5h13a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V16.5h0A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M12 7.6l1.1 2.2 2.4.3-1.75 1.7.4 2.4-2.15-1.1-2.15 1.1.4-2.4-1.75-1.7 2.4-.3Z"/></>,
+  avisListe: <><path d="M4.5 6.5l.7 1.3 1.4.2-1 1 .25 1.4-1.35-.7-1.35.7.25-1.4-1-1 1.4-.2Z"/><path d="M10 8h10"/><path d="M4.5 13.5l.7 1.3 1.4.2-1 1 .25 1.4-1.35-.7-1.35.7.25-1.4-1-1 1.4-.2Z"/><path d="M10 15h10"/></>,
   // (3 nov.) Scanner un code-barres : le viseur et ses barres.
   scan: <><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9v6"/><path d="M11 9v6"/><path d="M13.5 9v6"/><path d="M16 9v6"/></>,
   printer: <><path d="M7 9V4h10v5"/><path d="M7 17.5H5a1.5 1.5 0 0 1-1.5-1.5v-4A1.5 1.5 0 0 1 5 10.5h14a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-2"/><path d="M7 14.5h10V20H7z"/></>,
