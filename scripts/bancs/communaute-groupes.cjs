@@ -266,11 +266,13 @@ const secretsDans = (s, autre) => [autre, USERS[autre].email, USERS[autre].login
       await aller(pg);
       dit(await attr(pg, '[data-cm-accomp]', 'data-cm-accomp') === 'lu' && !!(await pg.$('[data-cm-accomp-vide]')), 'aucun groupe : l’onglet le dit (rien d’inventé)');
       await pg.click('[data-cm-accomp-creer]');
+      await capture(pg, '1a-creer-etape1-1512-clair');
       await pg.fill('[data-cm-accomp-nom]', 'Accompagnement novembre');
       await pg.fill('[data-cm-accomp-description]', 'Le groupe des élèves du banc : on suit les ventes ensemble.');
       // (17 nov., groupes-coucou) Créer en trois étapes : nom et phrase ⇒ « Continuer » ⇒ son nom ⇒ « Créer » ⇒ inviter.
       await pg.click('[data-cm-accomp-continuer]');
       await pg.fill('[data-cm-accomp-createur]', 'Coach Alice');
+      await capture(pg, '1b-creer-etape2-1512-clair');
       await pg.click('[data-cm-accomp-valider]');
       await pg.waitForSelector('[data-cm-accomp-etape="3"] [data-cm-accomp-code]', { timeout: 8000 });
       code = await attr(pg, '[data-cm-accomp-code]', 'data-cm-accomp-code');

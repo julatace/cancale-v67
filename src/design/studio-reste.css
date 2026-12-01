@@ -521,7 +521,7 @@
 :root:root:root:root:root:root body .vrm-communaute .vrm-cm-carton { border: 0 !important; border-radius: var(--sb-r-tuile) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; }
 :root:root:root:root:root:root body .vrm-communaute :is(h2, .vrm-cm-entete h2) { font-family: var(--sb-police-affiche) !important; font-weight: 500 !important; letter-spacing: -.02em !important; }
 /* (b) le bouton de base de l'écran ⇒ la touche ; (a) le primaire ⇒ le plein en barre ; (d) le lien ; (c) la croix ⇒ le rond. */
-:root:root:root:root:root:root body .vrm-communaute button:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-x):not(.vrm-cm-onglet):not([class*="leaflet"]):not(.vrm-aide-bouton) {
+:root:root:root:root:root:root body .vrm-communaute button:not(.vrm-cm-primaire):not(.vrm-cm-lien):not(.vrm-cm-x):not(.vrm-cm-onglet):not([class*="leaflet"]):not(.vrm-aide-bouton):not([class*="gp-"]) {   /* (1er déc.) les groupes pro (gp-*) ont leurs quatre boutons : src/communaute/groupes.css */
   border: 0 !important; border-radius: var(--sb-r-touche) !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important;
   box-shadow: none !important; color: var(--sb-encre) !important; font: 600 14px/1.2 var(--sb-police-texte) !important;
 }
@@ -539,7 +539,7 @@
 :root:root:root:root:root:root body .vrm-communaute .vrm-cm-onglet { position: relative !important; border-radius: var(--sb-r-touche) !important; background: transparent !important; box-shadow: none !important; color: var(--sb-encre-2) !important; font: 600 14px/1.2 var(--sb-police-texte) !important; }
 :root:root:root:root:root:root body .vrm-communaute .vrm-cm-onglet[aria-pressed="true"] { background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; color: var(--sb-encre) !important; box-shadow: none !important; }
 :root:root:root:root:root:root body .vrm-communaute .vrm-cm-onglet[aria-pressed="true"]::after { content: '' !important; position: absolute !important; top: 6px !important; right: 7px !important; width: 5px !important; height: 5px !important; border-radius: 50% !important; background: var(--sb-diode) !important; box-shadow: 0 0 6px var(--sb-diode) !important; }
-:root:root:root:root:root:root body .vrm-communaute :is(.vrm-cm-champ, .vrm-cm-saisie, .vrm-cm-select, input, select, textarea) { background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; color: var(--sb-encre) !important; }
+:root:root:root:root:root:root body .vrm-communaute :is(.vrm-cm-champ, .vrm-cm-saisie, .vrm-cm-select, input, select, textarea):not(.gp *, .gp-feuille *) { background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; color: var(--sb-encre) !important; }
 :root:root:root:root:root:root body .vrm-communaute .vrm-cm-feuille { background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: var(--sb-ombre-avant) !important; border-top-left-radius: var(--sb-r-plan) !important; border-top-right-radius: var(--sb-r-plan) !important; }
 :root:root:root:root:root:root body .vrm-communaute .vrm-cm-voile { background: rgb(var(--sb-o) / .28) !important; }
 

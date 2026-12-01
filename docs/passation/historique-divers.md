@@ -2872,3 +2872,9 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Coque** : marque « VRM. » dessinée, notifications en panneau à droite, e-mails par nature. `2026-12-01-coque-logo-nom.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Achats : chaque achat dit son transporteur, argent à revenir, points relais** : BRT/SEUR, « pas encore dit » + raison ; retour → remboursement ; stats par point (identité). `2026-12-01-achats-suivi-complet.md`. Geste : aucun.

@@ -81,6 +81,8 @@ global.fetch = async (url, o = {}) => {
   BASE.appels.push({ fn, args, auth: h.Authorization || h.authorization || '' });
   if (fn === 'vrm_communaute_effacer') return new Response('2', { status: 200 });
   if (!/^vrm_accomp_/.test(fn)) return new Response('{"code":"PGRST202"}', { status: 404 });
+  // (1er déc.) Les groupes « pro » (051) ne sont pas l'objet de cet audit : absents ici (audit-groupes-pro*.cjs les juge).
+  if (/^vrm_accomp_pro_/.test(fn)) return new Response('{"code":"PGRST202"}', { status: 404 });
   if (!BASE.installe) return new Response(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }), { status: 404 });
   if (BASE.panne) return new Response('<html>522</html>', { status: 522 });
   const rep = {
