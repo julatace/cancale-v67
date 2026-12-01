@@ -71,7 +71,7 @@ identité ; rien d'un membre n'est montré aux autres sans SON interrupteur ; le
   **97 verts**, dont 2 000 membres (page 39–91 ms, recherche 23–56 ms, classement 353 ms) ; `--prouve` **11/11**.
 - `node scripts/audit-groupes-pro.cjs` — règles pures (chiffres à la main) + vraie route : **36 verts** ; `--prouve` **8/8**.
 - Banc `scripts/bancs/groupes-pro.cjs` (vrai `api/compte.js`, faux PostgREST aux règles de la 051, groupe inventé de
-  2 000 membres + 37 demandes) — 390 tactile et 1512, clair et sombre : voir le compte dans la PR. Podium, rangs 4-50,
+  2 000 membres + 37 demandes) — 390 tactile et 1512, clair et sombre : **183 verts**. Mutations du faux : « un membre voit tout le monde » ⇒ 4 rouges ; « pas su rendu 0 par la base » reste vert car l'écran tient SA règle (publication absente ⇒ pas su), prouvée par la mutation `pas-su-zero` de `audit-groupes-pro`. Contrôle « Copier tient dans l'écran » rouge sur le build d'avant la relecture 2, vert après. Mesuré : membres 70–120 ms, recherche 270–360 ms (saisie différée 220 ms comprise), classement de 1 248 classés 175–215 ms ; 1re rangée de membre à 650–740 px sur un écran de 844 (la coque de Communauté prend ~430 px au-dessus). Podium, rangs 4-50,
   bénéfice, vitesse, courbe et médiane, analyses : **recalculés à la main dans le banc** ; vie privée : aucun e-mail ni
   compte rendu (le faux en glisse exprès), un membre ne voit que ceux qui ont allumé « classement ».
 - `audit-accompagnement` (40, le faux marque la 051 absente), `audit-fermer-compte`, `audit-traduction`,
