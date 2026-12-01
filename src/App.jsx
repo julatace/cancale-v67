@@ -28673,7 +28673,7 @@ function RepliRetirerAchatsTous({ children, sansLigne = false }) {
     const el = corpsRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
     let t = 0;
     const ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => {
-      try { const h = Math.round([...el.children].reduce((x, c) => x + c.getBoundingClientRect().height, 0));   // le CONTENU (sans la place tenue) if (pub !== undefined && h > 0 && !el.querySelector('[aria-busy="true"]')) { localStorage.setItem(cleHaut, String(h)); setReserveFinie(true); } } catch (_) {}
+      try { const h = Math.round([...el.children].reduce((x, c) => x + c.getBoundingClientRect().height, 0)); /* le CONTENU, sans la place tenue */ if (pub !== undefined && h > 0 && !el.querySelector('[aria-busy="true"]')) { localStorage.setItem(cleHaut, String(h)); setReserveFinie(true); } } catch (_) {}
     }, 1500); });
     ro.observe(el);
     return () => { clearTimeout(t); ro.disconnect(); };
