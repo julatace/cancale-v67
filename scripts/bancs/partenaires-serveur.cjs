@@ -46,6 +46,11 @@ const MUTATIONS = {
   'partiel-signal-ecrase': ["'partenaire_annulations?on_conflict=cle,signal'", "'partenaire_annulations?on_conflict=cle'"],
   'jeton-de-tous': ["  const c = await lireChiffres(p.id, maintenant);\n  if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };\n  const d = c.chiffres.get(String(p.id)) || vide(maintenant);", "  const c = await lireChiffres(null, maintenant);\n  if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };\n  const d = [...c.chiffres.values()][0] || vide(maintenant);"],
   'page-bavarde': ["    ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le,", "    ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le, contact: p.contact, filleuls: d.commissions,"],
+  // (1er déc.) La récompense de Julien et les clics.
+  'ferme-rattache': ["  if (rec.centimes == null) return { ok: false, http: 409, raison: 'ferme', message: \"Le programme partenaire n'est pas encore ouvert.\" };\n", ''],
+  'clic-en-pause': ["  if (!lu.p || lu.p.pause_le) return { http: 200, corps: { ok: true, compte: false } };", "  if (!lu.p) return { http: 200, corps: { ok: true, compte: false } };"],
+  'clic-ferme': ["  if (rec.centimes == null) return { http: 200, corps: { ok: true, compte: false } };\n  const jour", "  const jour"],
+  'recompense-libre': ["    if (c === null) return { http: 400, corps: { ok: false, raison: 'montant' } };\n", ''],
   'coupon-non-verifie': ["    if (!r.ok || !r.data || r.data.id !== brut || r.data.valid === false) return { http: 409, corps: { ok: false, raison: 'coupon-inconnu' } };\n", ''],
 };
 if (args.includes('--prouve')) {
@@ -448,6 +453,9 @@ const facture = (client, o = {}) => {
     const k1 = await clic('zoe'); await clic('ZOE'); await clic('ZOE');
     dit(k1.code === 200 && k1.corps.compte === true && db.t.partenaire_clics.length === 1 && db.t.partenaire_clics[0].n === 3 && Object.keys(db.t.partenaire_clics[0]).sort().join() === 'jour,n,partenaire', 'un clic (sans session) : +1 du jour, rien d’autre gardé', JSON.stringify(db.t.partenaire_clics));
     dit((await clic('NOPE')).corps.compte === false && (await clic('Z!')).code === 400, 'code inconnu : rien compté ; code mal formé : 400');
+    await admin({ action: 'pause', id: ZOE.id, pause: true });
+    dit((await clic('ZOE')).corps.compte === false && db.t.partenaire_clics[0].n === 3, 'partenaire en pause : aucun clic compté');
+    await admin({ action: 'pause', id: ZOE.id, pause: false });
     let v = await appel({ mode: 'partenaire', query: { j: jetonZoe } });
     dit(v.code === 200 && v.corps.chiffres.clics && v.corps.chiffres.clics.total === 3 && v.corps.chiffres.clics.j30 === 3 && v.corps.commissionCentimes === 300, 'sa page : 3 clics, la récompense posée (3,00 €)', JSON.stringify(v.corps.chiffres.clics));
     dit((await liste()).partenaires.find((p) => p.code === 'ZOE').chiffres.clics.total === 3, 'la liste de Julien : ses clics');

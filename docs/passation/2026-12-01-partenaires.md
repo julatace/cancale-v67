@@ -38,7 +38,8 @@ payée (une par client et par mois, due 14 j après, annulée / réduite au pror
 |---|---|
 | `audit-partenaires` (règle) | 72 verts ; `--prouve` 24/24 (4 neuves : fermé ouvert, montant inventé, clics à 0, saisie mal lue) |
 | `audit-partenaires-sql` (043 sur un Postgres jetable) | 72 verts ; `--prouve` 13/13 (2 neuves : clics lisibles, clic ouvert à tous) |
-| banc `partenaires-serveur` (vrai `api/compte.js`) | 111 verts dont P10 : clics comptés sans session (rien d'autre gardé), fermé ⇒ ni rattachement ni commission ni clic, rouvert à 4,50 € ⇒ commission de 4,50 €, 403 pour un autre compte |
+| banc `partenaires-serveur --prouve` | 16/16 (4 neuves : fermé qui rattache, clic en pause, clic fermé, récompense libre) |
+| banc `partenaires-serveur` (vrai `api/compte.js`) | 112 verts dont P10 : clics comptés sans session (rien d'autre gardé), fermé ⇒ ni rattachement ni commission ni clic, rouvert à 4,50 € ⇒ commission de 4,50 €, 403 pour un autre compte |
 | banc `partenaires-ecran` | voir PR (390/1512, clair/sombre, fermé) |
 
 ## Ce que Julien doit faire
