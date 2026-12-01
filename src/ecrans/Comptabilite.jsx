@@ -8276,7 +8276,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (16 nov., lot plateformes-restes) + ses achats Leboncoin et Vestiaire, sous leur identité
     // (`lbc:{n°}`, `vc:{n°}` — src/achatsAutresRelier.js). Seulement à la feuille (jamais à la saisie en série).
     let autresSites = [];
-    try { autresSites = achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, annulee: lbcAnnulee }); } catch (_) { autresSites = []; }
+    // (1er déc., tout-compter-2) + ses achats eBay rangés (`ebay:{ligne achetée}`) : c'est toujours SON clic qui relie.
+    try { autresSites = achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { autresSites = []; }
     // (20 nov., Julien : depuis une VENTE, « côté achats triés arrivés, le plus récent d'abord ») ouvert depuis la colonne « Achat »
     // de Ventes (`_triArrivee`) : les achats ARRIVÉS d'abord (date de réception lue, `receptionAchatMs`), du plus récent au plus
     // ancien, puis les autres par date d'achat. Ailleurs : la pertinence, comme avant. Aucun achat n'est choisi pour lui.
@@ -8793,6 +8794,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const buysBase = useMemo(() => { const l = avecRemboursements((buys.items || []).filter(o => !acctOffOf(o)), { remb: rembAchatsParTx, txn: etatTxn, montantDe: montantCommandeLu }); publierRemboursements(l); return l; },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [buys.items, hiddenAccts, blockedAccts, rembAchatsParTx, vMemTxn]);
+  // (1er déc., tout-compter-2 — Julien : « comptabilise toutes les ventes, les achats ») SES ACHATS eBAY, rangés par le serveur
+  // (`ebay_achats{suffixe}`, api/_lib/ebay-achats.js), chaque compte actif, PROJETÉS (`data->achats`). Lus seulement quand ses
+  // achats Vinted le sont (même écran). Trois états : undefined en cours · null pas su (un compte illisible) · la liste.
+  const [ebayAchats, setEbayAchats] = useState(undefined);
+  const achatsLusIci = Array.isArray(buys.items);
+  useEffect(() => {
+    if (!achatsLusIci) return;
+    let vivant = true;
+    lireEbayTous('ebay_achats', 'achats:data->achats', 'achats').then((r) => { if (vivant) setEbayAchats((!r || r.illisibles.length) ? null : r.items); }).catch(() => { if (vivant) setEbayAchats(null); });
+    return () => { vivant = false; };
+  }, [achatsLusIci, ebayTick]);
   // (29 nov., lot achats-plus) « À VÉRIFIER AVANT LA DATE LIMITE » : les achats LIVRÉS (prouvé par SON suivi Vinted,
   // `harvest_{uid}_suivi_{tx}`, étape « delivered ») dont les 48 h pour signaler un problème courent (src/achatsAVerifier.js,
   // mesuré). Lu une fois sur Achats (scalaires : le nom de la ligne et la dernière étape) ; pas lu ⇒ rien n'est montré.
@@ -8820,6 +8832,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!Array.isArray(buys.items) || buys.error) return;
     if ((Array.isArray(buys.failedUids) ? buys.failedUids : []).some(u => !acctOff(u))) return;
     if (lbcLu !== true) return;
+    // (1er déc., tout-compter-2) eBay : en cours ⇒ on attend ; illisible ⇒ on ne publie RIEN (la dernière publication reste).
+    if (!Array.isArray(ebayAchats)) return;
     try {
       const an0 = new Date().getFullYear() - 1, jours = {}, l = [];
       const poser = (t, eur, compte, titre) => {
@@ -8833,6 +8847,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (!o || o.isSeller !== false || lbcAnnulee(o) || (exclusLbc && exclusLbc('leboncoin', o))) continue;
         const c = Number(o.prixListe);
         poser(Date.parse(o.dateVente || ''), Number.isInteger(c) && c > 0 ? c / 100 : null, 'Leboncoin', String(o.title || ''));
+      }
+      // (1er déc., tout-compter-2) Ses achats eBay : l'article × la quantité en EUROS ; une autre devise compte l'achat SANS argent.
+      for (const o of achatsAutresPourRelier({ ebayAchats })) {
+        if (exclusLbc && exclusLbc('ebay', o)) continue;
+        poser(Date.parse(o.date || ''), o.price ? Number(o.price.amount) : null, 'eBay', String(o.title || ''));
       }
       for (const b of horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || [])) {
         if (!b) continue;
@@ -8855,7 +8874,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(l300))) save('vrm_achats_releve', { v: 1, l: l300, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes]);
+  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats]);
   // (29 oct.) Combien de reçus reçus par email se relient à un achat AFFICHÉ, par
   // son n° de transaction (la même règle que la ligne, §11). `null` tant que les
   // reçus ou les achats ne sont pas lus — jamais un « 0 » inventé.
@@ -16428,7 +16447,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (src/pasEnLigne.js). Les achats Vinted ne sont jugés que LUS (pas su ⇒ aucun).
   // (16 nov., lot achats-retour) Un achat en retour / litige / remboursé n'est pas « acheté, pas en ligne ».
   const buysAJuger = useMemo(() => buysBase.filter((o) => !achatHorsRelier(o, achatsHorsRelierRes)), [buysBase, achatsHorsRelierRes]);
-  const pelAutresAchats = useMemo(() => { if (lbcLu !== true) return null; try { return achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, annulee: lbcAnnulee }); } catch (_) { return null; } }, [lbcLu, lbcVentes, vcEtat, vcBrut]);
+  // (1er déc., tout-compter-2) + ses achats eBay rangés (pas encore lus ou illisibles ⇒ sans eux : jamais devinés).
+  const pelAutresAchats = useMemo(() => { if (lbcLu !== true) return null; try { return achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { return null; } }, [lbcLu, lbcVentes, vcEtat, vcBrut, ebayAchats]);
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait (`modeRetraits`) : il ne montre pas « Achetés, pas en ligne ».
   const pasEnLigne = usePasEnLigne({ actif: (curSub === 'journee' || curSub === 'achats') && !modeRetraits, accounts, achats: Array.isArray(buys.items) && !buys.error ? buysAJuger : null,
     // (1er déc., tout-compter) + ses achats Leboncoin et Vestiaire, LUS (Leboncoin pas lu ⇒ aucun : jamais deviné).
@@ -31849,7 +31869,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onPasCelle={cibleRelier && cibleRelier.key && cibleRelier.key !== '_' ? (a)=>refuserLiaison(cibleRelier.key, String(a.transaction_id)) : null}
                 serie={pickerFor._serie && serieRel ? { i: serieRel.i, n: serieRel.liste.length, onPasser: passerSerie } : null}/>
               : <RelierAchatCorps C={C} cible={cibleRelier} achats={purchasesPick.loading ? null : purchasesPick.items} liens={liensAchats}
-                curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [st === 'leboncoin' ? 'Leboncoin' : 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
+                curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [st === 'leboncoin' ? 'Leboncoin' : st === 'ebay' ? 'eBay' : 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
                 autre={!!pickerFor._autre} actuel={achatRelie(entreePicker(pickerFor))} onDelier={delierAchatPicker}
                 dejaRelie={(a)=>detenteursAchat(a && a.transaction_id, { numeros, saleOv })}
                 receptionDe={receptionAchatMs} receptionEtat={receptionsRelierEtat} onFiltres={()=>setBesoinInfosRelier(true)}
