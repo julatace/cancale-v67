@@ -22,7 +22,7 @@ const MAINTENANT = Date.now();
 const ACCOUNTS = [{ id: 1, vinted_user_id: '111', login: 'compte_banc', domain: 'www.vinted.fr', updated_at: new Date(MAINTENANT).toISOString() }];
 const POOL = [1, 2, 3, 4, 5, 6, 7];
 const ROWS = [
-  { id: 'main', data: { vinted_annonce_numeros: { 9007: { numero: '7' } }, vinted_used_numeros: POOL, vinted_buyprice_by_num: { 5: '9,00' } } },
+  { id: 'main', data: { vinted_annonce_numeros: { 9007: { numero: '7' }, 4567890123: { numero: '6' } }, vinted_used_numeros: POOL, vinted_buyprice_by_num: { 5: '9,00' } } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: new Date(MAINTENANT).toISOString(), payload: { my_orders: [] } } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: new Date(MAINTENANT).toISOString(), payload: { my_orders: [] } } },
 ];
@@ -31,6 +31,12 @@ const STOCK = '\uFEFFN°;Désignation;Prix d’achat;Date d’achat;Emplacement;
   + '13;Adidas Samba banc 41;vingt;05/04/2026;Étagère B;\r\n'
   + '7;Déjà dans VRM banc;30 €;06/04/2026;;\r\n'
   + '12;Doublon banc;10 €;06/04/2026;;\r\n';
+// (1er déc., lot import-autre-outil-2) Ses annonces d'un autre outil : pas de N°, un lien, marque et pointure.
+const AUTRE = 'Titre;Marque;Pointure;Lien;Prix d’achat\n'
+  + 'Nike banc 42;Nike;42;https://www.vinted.fr/items/4567890123-nike;20\n'      // annonce déjà numérotée dans VRM ⇒ déjà là
+  + 'Nike banc 42;Nike;42;https://www.vinted.fr/items/5555555555-nike;21\n'      // même titre, AUTRE annonce ⇒ N° neuf
+  + 'Nike banc 42;Nike;42;https://vinted.fr/items/5555555555;22\n'               // même annonce que la précédente ⇒ conflit
+  + 'Adidas banc 40;Adidas;40;;15\n';                                            // sans lien ⇒ N° neuf
 const STOCK20 = 'N°;Désignation;Prix d’achat\n20;Puma banc;15 €\n';
 const VENTES = 'Date de vente,Article,Prix de vente,Plateforme,Date de versement,N° de commande\n'
   + '02/09/2026,Air Max banc,"45,00 €",Vinted,05/09/2026,77001122\n'
@@ -144,7 +150,7 @@ async function main() {
         await essaie(`${T} stock`, async () => {
           const { ctx, pg, errs, cle } = await preparer(b, vp, sombre);
           await ouvrir(pg);
-          dit((await pg.locator('[data-imps-attendue]').count()) === 6, `${T} Paramètres → Importer : les 6 colonnes du stock sont dites`);
+          dit((await pg.locator('[data-imps-attendue]').count()) === 10, `${T} Paramètres → Importer : les 10 colonnes du stock sont dites (marque, taille, identifiant, lien compris)`);
           await capture(pg, `importer-choisir-${suffixe}`);
           await deposer(pg, 'mon-stock.csv', STOCK);
           const champs = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-col]')].map((s) => s.value).join(','));
@@ -196,6 +202,37 @@ async function main() {
           const p2 = nums(cle('vinted_used_numeros'));
           dit(p2.includes('12') && p2.includes('13') && POOL.every((n) => p2.includes(String(n))), `${T} annulé : le pool n’a pas rétréci`);
           dit(errs.length === 0, `${T} aucune erreur de page`, errs.join(' | ').slice(0, 160));
+          await ctx.close();
+        });
+
+        // ── (1er déc.) Ses annonces d'un autre outil : identité par le lien, N° neufs ──────────
+        await essaie(`${T} autre outil`, async () => {
+          const { ctx, pg, errs, cle } = await preparer(b, vp, sombre);
+          await ouvrir(pg);
+          await deposer(pg, 'export-autre-outil.csv', AUTRE);
+          const champs = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-col]')].map((s) => s.value).join(','));
+          dit(champs === 'titre,marque,taille,lien,prix', `${T} I colonnes reconnues : titre, marque, taille, lien, prix`, champs);
+          const etats = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-ligne]')].map((l) => l.getAttribute('data-imps-etat') + (l.querySelector('[data-imps-neuf]') ? '+neuf' : '')).join(','));
+          dit(etats === 'double,ok+neuf,conflit,ok+neuf', `${T} I déjà dans VRM (même lien) · même titre autre annonce ⇒ N° neuf · même annonce deux fois ⇒ conflit · sans lien ⇒ N° neuf`, etats);
+          dit((await pg.locator('[data-imps-neufs="2"]').count()) === 1, `${T} I « 2 avec un N° neuf » est dit avant d’importer`);
+          dit((await deborde(pg)) <= 1, `${T} I aucun débordement horizontal`);
+          await pg.waitForTimeout(1200);
+          dit(!(cle('vrm_stock_importe') || []).length, `${T} I rien n’est écrit avant « Importer »`);
+          await capture(pg, `importer-autre-outil-${suffixe}`);
+          await tap(pg, '[data-imps-importer]');
+          await pg.locator('[data-imps-journal]').first().waitFor({ timeout: 8000 });
+          await pg.waitForTimeout(2200);
+          const st = cle('vrm_stock_importe') || [];
+          const parNum = Object.fromEntries(st.map((x) => [x.numero, x]));
+          dit(st.length === 2 && parNum['8'] && parNum['9'] && parNum['8'].marque === 'Nike' && parNum['8'].taille === '42' && (parNum['8'].identites || []).includes('vinted:5555555555') && parNum['9'].titre === 'Adidas banc 40',
+            `${T} I N°8 et 9 neufs, à la suite du plus haut N° servi (7), marque, taille et identité gardées`, JSON.stringify(st.map((x) => [x.numero, x.titre, x.marque, x.taille])));
+          const pool = nums(cle('vinted_used_numeros'));
+          dit(pool.includes('8') && pool.includes('9') && POOL.every((n) => pool.includes(String(n))), `${T} I pool : 8 et 9 ajoutés, rien retiré`, pool.join(','));
+          // Le même fichier une 2e fois : l'annonce importée est « déjà là » (par son lien, jamais par le titre).
+          await deposer(pg, 'export-autre-outil.csv', AUTRE);
+          const etats2 = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-ligne]')].map((l) => l.getAttribute('data-imps-etat')).join(','));
+          dit(etats2 === 'double,double,double,ok', `${T} I 2e fois : les annonces au lien connu sont « déjà là » ; la ligne sans lien n’a pas d’identité (elle reçoit un N° neuf, jamais devinée par son titre)`, etats2);
+          dit(errs.length === 0, `${T} I aucune erreur de page`, errs.join(' | ').slice(0, 160));
           await ctx.close();
         });
 
