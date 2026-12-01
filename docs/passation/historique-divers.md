@@ -2733,3 +2733,4 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 - **1er déc. · Bancs du changement de mois** : 4 rouges de minuit = 1 défaut app (widget, mois UTC → Paris) + bancs datés « hier »/UTC ; horloge fausse pour rejouer. `2026-12-01-bancs-mois.md`. Geste : aucun.
 - **30 nov. · Copie fraîche** : chaud complet ~1,5 s, froid utile ~9,9→7,4 s. `2026-11-30-copie-fraiche.md`. Geste : aucun.
 - **30 nov. · Barre latérale ordi refaite** : nom une fois, actif enfoncé + diode, outils nommés. `2026-11-30-coque-ordi-boutons.md`. Geste : aucun.
+- **30 nov. · Ventes « 3 » au lieu de 2** : le serveur lit aussi le n° de l'ÉTIQUETTE et les étiquettes captées chez le transporteur ; déposé ⇒ sort partout ; imprimé = « à déposer » (`etapeEnvoiVente`) ; « à confirmer » seulement sans suivi lisible ; litige relié par n° de transaction. `2026-11-30-ventes-a-imprimer-juste.md`. Geste : aucun.
