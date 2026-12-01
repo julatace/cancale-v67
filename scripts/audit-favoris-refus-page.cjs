@@ -46,7 +46,8 @@ const MUTATIONS = {
   // La page n'arrête plus une étape sur un refus déjà reçu.
   'page-sans-garde-depart': [`${EXT}/vrm-formulaire.js`, "    if (!sansGarde) { const rf = refusPageVu(); if (rf) return arretRefus(rf); }", ""],
   // La recherche de la ligne ne regarde plus les refus (la règle d'avant de `favoriOuvrir`).
-  'recherche-sans-refus': [`${EXT}/vrm-formulaire.js`, [["          { const rf = refusPageVu(); if (rf) return { refus: rf }; }\n", ""], ["            { const rf = refusPageVu(); if (rf) return { refus: rf }; }\n", ""]]],
+  //    (la ligne des deux boucles — cloche et page complète — ôtée ensemble).
+  'recherche-sans-refus': [`${EXT}/vrm-formulaire.js`, "{ const rf = refusPageVu(); if (rf) return { refus: rf }; }\n", "\n"],
   // Le document de la page (son statut) n'est plus lu.
   'document-ignore': [`${EXT}/vrm-formulaire.js`, "      if (freinPage(st) && Date.now() - at < 60000) return { sorte: 'document'", "      if (false) return { sorte: 'document'"],
   // inject.js range à nouveau les pages par numéro seulement.
