@@ -41,6 +41,23 @@ const SCRIPT_PAGE = (dec) => `(() => { const dec = ${Number(dec) || 0}; if (!dec
   window.Date = DateBanc; })();`;
 const figer = async (ctxOuPage) => { if (DECALAGE && ctxOuPage) await ctxOuPage.addInitScript({ content: SCRIPT_PAGE(DECALAGE) }); return ctxOuPage; };
 
+// Requis par NODE_OPTIONS (`--require=…/_horloge.cjs`) pour juger aux bords un banc qui ne l'appelle pas lui-même : chaque
+// contexte de navigateur ouvert reçoit le même décalage (rien sans BANC_MAINTENANT).
+if (DECALAGE) {
+  try {
+    const pw = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
+    const poser = (b) => { const P = b && Object.getPrototypeOf(b); if (P && !P.__vrmHorloge) { P.__vrmHorloge = true; const nc = P.newContext; P.newContext = async function (...x) { return figer(await nc.apply(this, x)); }; } return b; };
+    for (const t of ['chromium', 'webkit', 'firefox']) {
+      const P = pw[t] && Object.getPrototypeOf(pw[t]);
+      if (!P || P.__vrmHorloge) continue;
+      P.__vrmHorloge = true;
+      const l = P.launch, lp = P.launchPersistentContext;
+      P.launch = async function (...a) { return poser(await l.apply(this, a)); };
+      if (lp) P.launchPersistentContext = async function (...a) { return figer(await lp.apply(this, a)); };
+    }
+  } catch (_) { /* pas de playwright : node seul */ }
+}
+
 const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
 const jourParis = (t = Date.now()) => fmt.format(new Date(t));
 const moisParis = (t = Date.now()) => jourParis(t).slice(0, 7);
