@@ -460,6 +460,7 @@ sans la fonction.
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
+| `aussifile` | `aussiFileTick` | **5.471.0** (30 nov. ; 5.469 jamais servie pour elle) | « Autres sites » d’un article En attente : une tâche par site et N° (`vrm_aussi_file`), publiée à l’ouverture du site, jamais deux |
 | `serveur` | `serveurTick` | **5.470.0** (30 nov. ; 5.457, 5.468 et 5.469 jamais servies pour elle) | « Mode ordinateur allumé » : un profil Chrome par compte, veille de la boîte 1 min 30–3 min au hasard (« veille rapide », lecture 40/h pour CE compte ; normale 4–7 min, 20/h), notification avec le TEXTE et le compte, l'e-mail d'après se tait, tour d'écriture entre profils (champ `ecriture` de `discretion_partagee`, la ligne de `verroupartage`), page « Ordinateur serveur » — `2026-11-28-ordinateur-serveur.md` |
 | `lbcaccepteroffre` | `repondreOffreLbc` | **5.466.0** (30 nov.) | offre Leboncoin acceptée / refusée par la page (bouton appris), « fait » vu à l'écran |
 | `verroupartage` | `prendreTourPartage` | **5.468.0** (30 nov.) | « un compte à la fois » et « la même série pas partout » tenus entre TOUS les navigateurs du même compte VRM (ligne `discretion_partagee`, comparer-échanger sur `rev`, site par site) ; gestes automatiques seulement, « pas su » ⇒ attend, tour de 10 min qui expire seul — `2026-11-30-ordi-tous-comptes.md` |
@@ -491,6 +492,7 @@ sans la fonction.
 - **30 nov. · Panneau : fiche En attente → Vestiaire, supprimer UNE annonce Vinted (ext. 5.471.0)** (`fichevc`, `supprimervinted`) : sur SON toucher + confirmation. `2026-11-29-en-attente.md` (PR 5). Geste : installer 5.471.0.
 - **30 nov. · Phrase des photos juste** : la voix d'un bandeau ne compte que s'il est visible ; à l'arrivée sur Aujourd'hui, décidée sur ce que la session a mesuré ; banc photos-vinted O/N refaits. `2026-11-30-photos-phrase.md`. Geste : aucun.
 - **30 nov. · Copie fraîche** : chaud complet ~1,5 s, froid utile ~9,9→7,4 s. `2026-11-30-copie-fraiche.md`. Geste : aucun.
+- **30 nov. · Publier sans risque, branché sur « En attente », ext. 5.471.0** (`aussifile`) : avant de publier (achat par SON toucher, prix du reçu, prix mini par N°), « Autres sites » en file ; dossier « À publier » retiré (doublon). `2026-11-30-publier-achat-prixmini.md`. Geste : installer 5.469.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

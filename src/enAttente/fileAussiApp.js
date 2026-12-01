@@ -1,0 +1,53 @@
+// ── LA FILE « PUBLIER AUSSI » CÔTÉ APP (28 nov. ; branchée sur « En attente » le 30 nov., ext. 5.471.0 `aussifile`) ──────
+// La règle est src/enAttente/fileAussi.js (bloc recopié dans l'extension). Ici : la LECTURE de la ligne dédiée
+// `vrm_aussi_file` (projetée : `data->jobs`, jamais `select=data`, cloisonnée par `owner`) et SON « Mettre en file »
+// (comparer-et-échanger : une lecture ratée n'écrit rien ; une tâche active pour ce site et ce N° ⇒ refus, jamais deux).
+// `M` : ce que l'app fournit (SUPABASE_URL, sbAuth, withOwner, cleNum, AUTH) — absent (banc sans base) ⇒ rien lu, rien écrit.
+import React from 'react';
+import { FA_ID, faLigne, faDemande } from './fileAussi.js';
+
+const proprio = (M) => (M && M.AUTH && M.AUTH.user && M.AUTH.user.id) || '';
+const filtreDe = (M) => { const o = proprio(M); return o ? `&owner=eq.${encodeURIComponent(o)}` : ''; };
+
+export async function lireFileAussi(M) {
+  if (M && typeof M.lireFileAussi === 'function') { try { const j = await M.lireFileAussi(); return j ? faLigne({ jobs: j }).jobs : null; } catch (_) { return null; } }   // le banc (base inventée)
+  if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return null;
+  try {
+    const r = await fetch(`${M.SUPABASE_URL}/rest/v1/app_data?id=eq.${FA_ID}${filtreDe(M)}&select=jobs:data->jobs`, { headers: M.sbAuth(), cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return Array.isArray(j) ? faLigne({ jobs: j[0] && j[0].jobs }).jobs : null;
+  } catch (_) { return null; }
+}
+
+// `demandes` : [{ site, brouillon (id de la fiche), numero, reponses, pct }] ⇒ { ok } | { ok: false, raison }.
+export async function mettreEnFileAussi(M, demandes) {
+  if (M && typeof M.mettreEnFileAussi === 'function') return M.mettreEnFileAussi(demandes);   // le banc (base inventée)
+  if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return { ok: false, raison: 'session' };
+  const { modifierLigneCas } = await import('../ligneCas.js');
+  let refus = '';
+  const r = await modifierLigneCas({ base: M.SUPABASE_URL, id: FA_ID, filtre: filtreDe(M), entetes: (x) => M.sbAuth(x), estampille: (o) => (typeof M.withOwner === 'function' ? M.withOwner(o) : o),
+    modifier: (actuel) => {
+      const L = faLigne(actuel); refus = '';
+      for (const d of demandes || []) { const x = faDemande(d, L, Date.now(), M.cleNum); if (!x.ok) { refus = x.code; return undefined; } L.jobs[x.cle] = x.job; }
+      return { ...(actuel || {}), v: 1, jobs: L.jobs, at: Date.now() };
+    } });
+  if (!r || !r.ok || r.inchange || refus) return { ok: false, raison: refus || (r && r.raison) || 'ecriture' };
+  return { ok: true };
+}
+
+// Les tâches, relues à l'ouverture, au retour sur l'onglet et quand l'extension dit qu'une tâche a bougé.
+// undefined : en cours · null : pas su · { [cle]: tâche }.
+export function useFileAussi(M) {
+  const [taches, setTaches] = React.useState(undefined);
+  const relire = React.useCallback(() => { lireFileAussi(M).then((t) => setTaches(t)); }, [M]);
+  React.useEffect(() => {
+    relire();
+    const v = () => { if (document.visibilityState === 'visible') relire(); };
+    const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relire(); };
+    document.addEventListener('visibilitychange', v); window.addEventListener('vrm:ext', e);
+    return () => { document.removeEventListener('visibilitychange', v); window.removeEventListener('vrm:ext', e); };
+  }, [relire]);
+  const mettre = React.useCallback(async (demandes) => { const r = await mettreEnFileAussi(M, demandes); relire(); return r; }, [M, relire]);
+  return { taches, relire, mettre };
+}
