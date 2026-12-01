@@ -55,6 +55,7 @@ export default {
   "rf.bloque.extension": "Braucht die VRM-Erweiterung {v} oder neuer.",
   "rf.bloque.compte": "VRM weiß nicht, zu welchem Konto diese Anzeige gehört.",
   "rf.note": "Nichts geht ohne dein „Senden“ raus.",
+  "rf.ecrire": "Schreiben",
   "rf.plus": {"one": "und {n} weitere Anzeige", "other": "und {n} weitere Anzeigen"},
   "vp.loupe.stock": "Lager",
   "vp.loupe.retour": "Rücksendungen",

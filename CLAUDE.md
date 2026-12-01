@@ -489,6 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Barre latérale ordi refaite** : nom une fois, actif enfoncé + diode, outils nommés. `2026-11-30-coque-ordi-boutons.md`. Geste : aucun.
 - **30 nov. · Chargements + « Gestes automatiques » en interrupteur** : `2026-11-30-chargements-aujourdhui.md`. Geste : aucun.
 - **30 nov. · Annonces Vestiaire redessinées** : une carte par annonce (photo entière, plaque N°, état en étiquette, « motif pas dit », UN geste), grille à l'ordinateur, « Outils Vestiaire » (clé Photoroom). `2026-11-30-vestiaire-design.md`. Geste : aucun.
 - **30 nov. · eBay : publication complète, livraison, retrait app fermée** : caractéristiques vérifiées avant l'envoi, « l'acheteur paie le port à eBay », « Bordereau eBay », vendue Vinted/Vestiaire ⇒ retirée d'eBay par le serveur. `2026-11-30-ebay-publication-complete.md`. Geste : voir la passation.
