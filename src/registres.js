@@ -288,7 +288,7 @@ export const eurosTexte = (x) => {
   return (c < 0 ? '−' : '') + String(Math.floor(n / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + String(n % 100).padStart(2, '0') + '\u00a0€';
 };
 const tableurNb = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : (Math.round(Number(x) * 100) / 100).toFixed(2).replace('.', ','));
-const SOURCE = { recu: 'Reçu', saisi: 'Saisi', article: 'Article seul', site: 'Total lu sur le site' };
+const SOURCE = { recu: 'Reçu', saisi: 'Saisi', article: 'Article seul', site: 'Lu sur le site' };
 export const titreRegistre = (R) => `${R.type === 'recettes' ? 'Livre des recettes' : 'Registre des achats'} — ${libellePeriode(R.periode)}`;
 export const nomFichierRegistre = (R, ext) => `${R.type === 'recettes' ? 'Livre-des-recettes' : 'Registre-des-achats'}-${R.periode}.${ext}`;
 // Le résumé : [libellé, valeur, clé]. Le total dit « au moins » dès qu'une ligne
