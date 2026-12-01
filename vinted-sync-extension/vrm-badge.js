@@ -4052,31 +4052,119 @@ function vrmVerifVisible(sel) {
     const d = lbcOff.data, l = d.liste;
     const etat = lbcOffEtat ? `<p class="note5" role="status" data-lbc-offre-etat="${lbcOffEtat.ok ? 'ok' : 'ko'}">${esc(lbcOffEtat.texte)}</p>` : '';
     const appris = d.appris || {};
-    return `<section class="geste6" data-lbc-offres="${l.length}"><h3>${esc(TU('lo_titre', { n: l.length }))}</h3>${etat}${appris.accepter ? '' : `<p class="note5" data-lbc-offre-pas-appris>${esc(TU('lo_pas_appris'))}</p>`}${l.map((o) => {
+    return `<section class="geste6" data-lbc-offres="${l.length}"><h3>${esc(TU('lo_titre', { n: l.length }))}</h3>${etat}${appris.accepter ? '' : `<p class="note5" data-lbc-offre-pas-appris>${esc(TU('lo_pas_appris'))}</p>`}${appris.contrer ? '' : `<p class="note5" data-lbc-contre-pas-appris>${esc(TU('op_contre_pas_appris_lbc'))}</p>`}${l.map((o) => {
       const k = o.conv + ':' + o.offre, c = lbcOff.conf && lbcOff.conf.k === k ? lbcOff.conf : null;
       const pct = Number(o.affiche) > 0 && Number(o.prix) > 0 && o.prix < o.affiche ? Math.round((1 - o.prix / o.affiche) * 100) : null;
       const chiffres = [pct != null ? TU('g6_sous_prix', { n: pct, p: euroTxt(o.affiche) }) : '', Number(o.mini) > 0 ? TU('g6_mini', { p: euroTxt(o.mini) }) : ''].filter(Boolean).join(' · ');
       const garde = c && c.garde ? c.garde : null;
       const q = garde ? (garde.plancherC && garde.prixC < garde.plancherC ? TU('g6_garde_q', { pl: euroTxt(garde.plancherC / 100), p: euroTxt(garde.prixC / 100) }) : TU('g6_garde_chute', { p: euroTxt(garde.prixC / 100), n: garde.chutePct != null ? garde.chutePct : '?' }))
-        : c ? (c.verbe === 'accepter' ? TU('g6_accepter_vend', { p: euroTxt(o.prix) }) : TU('g6_refuser_q', { p: euroTxt(o.prix) })) : '';
+        : c ? (c.verbe === 'accepter' ? TU('g6_accepter_vend', { p: euroTxt(o.prix) }) : c.verbe === 'contrer' ? TU('op_contre_q', { p: euroTxt(c.prix) }) : TU('g6_refuser_q', { p: euroTxt(o.prix) })) : '';
       return `<div class="rg6 offre6" data-lbc-offre="${esc(k)}"${o.incertaine ? ' data-offre-incertaine' : ''}><span><b>${esc(euroTxt(o.prix))}</b><small>${esc(o.titre || '')}</small>${chiffres ? `<small data-offre-chiffres${pct != null ? ` data-offre-pct="${pct}"` : ''}${Number(o.mini) > 0 ? ` data-offre-mini="${esc(String(o.mini))}"` : ''}>${esc(chiffres)}</small>` : ''}${o.incertaine ? `<small>${esc(TU('lo_pas_sur'))}</small>` : ''}</span><span class="outils">`
-        + (c ? `<span class="conf5" role="alertdialog" data-lbc-offre-confirme="${esc(c.verbe)}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(q)}</span><button type="button" class="vu-btn vu-plein" data-lbc-offre-oui${geste6EnVol ? ' disabled' : ''}>${esc(garde ? TU('g6_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU(c.verbe === 'accepter' ? 'g6_accepter' : 'g6_refuser'))}</button><button type="button" class="vu-btn" data-lbc-offre-non>${esc(TU('ra_annuler'))}</button>${geste6EnVol ? `<small role="status" data-lbc-offre-en-cours>${esc(TU('lo_en_cours'))}</small>` : ''}</span>`
-          : o.incertaine ? '' : `<button type="button" class="vu-btn" data-lbc-offre-quoi="accepter" data-lbc-offre-k="${esc(k)}"${appris.accepter ? '' : ' disabled'}>${esc(TU('g6_accepter'))}</button><button type="button" class="vu-btn" data-lbc-offre-quoi="refuser" data-lbc-offre-k="${esc(k)}"${appris.refuser ? '' : ' disabled'}>${esc(TU('g6_refuser'))}</button>`)
+        + (c ? `<span class="conf5" role="alertdialog" data-lbc-offre-confirme="${esc(c.verbe)}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(q)}</span><button type="button" class="vu-btn vu-plein" data-lbc-offre-oui${geste6EnVol ? ' disabled' : ''}>${esc(garde ? TU(c.verbe === 'contrer' ? 'op_garde_oui' : 'g6_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU(c.verbe === 'accepter' ? 'g6_accepter' : c.verbe === 'contrer' ? 'op_proposer' : 'g6_refuser'))}</button><button type="button" class="vu-btn" data-lbc-offre-non>${esc(TU('ra_annuler'))}</button>${geste6EnVol ? `<small role="status" data-lbc-offre-en-cours>${esc(TU('lo_en_cours'))}</small>` : ''}</span>`
+          : o.incertaine ? '' : `<button type="button" class="vu-btn" data-lbc-offre-quoi="accepter" data-lbc-offre-k="${esc(k)}"${appris.accepter ? '' : ' disabled'}>${esc(TU('g6_accepter'))}</button><button type="button" class="vu-btn" data-lbc-offre-quoi="refuser" data-lbc-offre-k="${esc(k)}"${appris.refuser ? '' : ' disabled'}>${esc(TU('g6_refuser'))}</button>`
+            // 5.474 (`offrespanneau`) : la contre-offre — SON prix, par le geste APPRIS de sa contre-offre à la main (sinon éteint, dit).
+            + `<input type="text" inputmode="decimal" class="prix6" data-lbc-contre-prix="${esc(k)}" value="${esc((lbcOff.contre || {})[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"${appris.contrer ? '' : ' disabled'}><button type="button" class="vu-btn" data-lbc-offre-quoi="contrer" data-lbc-offre-k="${esc(k)}"${appris.contrer ? '' : ' disabled'}>${esc(TU('g6_contre'))}</button>`)
         + `</span></div>`; }).join('')}</section>`;
   }
   function brancherLbcOff(R) {
-    R.querySelectorAll('[data-lbc-offre-quoi]').forEach((b) => b.addEventListener('click', () => { lbcOff.conf = { k: b.getAttribute('data-lbc-offre-k'), verbe: b.getAttribute('data-lbc-offre-quoi') }; rendre(); }));
+    R.querySelectorAll('[data-lbc-contre-prix]').forEach((c) => c.addEventListener('input', () => { (lbcOff.contre = lbcOff.contre || {})[c.getAttribute('data-lbc-contre-prix')] = c.value; }));
+    R.querySelectorAll('[data-lbc-offre-quoi]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-lbc-offre-k'), verbe = b.getAttribute('data-lbc-offre-quoi');
+      // 5.474 : la contre-offre — un montant lisible, au-dessus de l'offre, sinon rien ne s'ouvre (la phrase le dit).
+      if (verbe === 'contrer') { const o = (lbcOff.data.liste || []).find((x) => x.conv + ':' + x.offre === k); const p = prixTape6((lbcOff.contre || {})[k]); if (!o || p == null || p <= o.prix) { lbcOffEtat = { ok: false, texte: TU('g6_contre_prix') + ' ?' }; rendre(); return; } lbcOff.conf = { k, verbe, prix: p }; rendre(); return; }
+      lbcOff.conf = { k, verbe }; rendre(); }));
     const non = R.querySelector('[data-lbc-offre-non]'); if (non) non.addEventListener('click', () => { lbcOff.conf = null; rendre(); });
     const oui = R.querySelector('[data-lbc-offre-oui]'); if (oui) oui.addEventListener('click', () => {
       const c = lbcOff.conf; if (!c) return;
       const o = (lbcOff.data.liste || []).find((x) => x.conv + ':' + x.offre === c.k); if (!o) return;
-      envoyer6({ action: 'lbcOffreCarte', conv: o.conv, offre: o.offre, verbe: c.verbe, prix: o.prix, confirme: true, ...(c.garde ? { gardeConfirmeC: c.garde.prixC } : {}) }, (r) => {
+      envoyer6({ action: 'lbcOffreCarte', conv: o.conv, offre: o.offre, verbe: c.verbe, prix: o.prix, confirme: true, ...(c.verbe === 'contrer' ? { contreC: Math.round(c.prix * 100) } : {}), ...(c.garde ? { gardeConfirmeC: c.garde.prixC } : {}) }, (r) => {
         if (r && r.code === 'garde-confirmer' && r.garde) { lbcOff.conf = Object.assign({}, c, { garde: r.garde }); return; }
         lbcOff.conf = null;
-        lbcOffEtat = r && r.accepte === true && r.etape === 'fait' ? { ok: true, texte: TU(c.verbe === 'accepter' ? 'lo_accepte_vu' : 'lo_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: (r.raison || TU('lo_pas_sur')) } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        lbcOffEtat = r && r.accepte === true && r.etape === 'fait' ? { ok: true, texte: TU(c.verbe === 'accepter' ? 'lo_accepte_vu' : c.verbe === 'contrer' ? 'op_contre_vu' : 'lo_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: (r.raison || TU('lo_pas_sur')) } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
         lbcOff = null;   // relue : une offre tranchée disparaît, une « peut-être faite » se dit
       });
     });
+  }
+  // 5.474 (`offrespanneau`) : un prix TAPÉ par lui (« 45 », « 45,50 », « 45 € ») en euros, sinon null (jamais deviné).
+  const prixTape6 = (v) => { const t = String(v == null ? '' : v).replace(/[\s  €]/g, '').replace(',', '.'); if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return null; const n = Number(t); return n >= 1 && n < 100000 ? n : null; };
+  // 5.474 (`offrespanneau`, 1er déc., Julien : « ajoute la possibilité de faire une offre depuis l'extension, d'accepter
+  //    etc ») — VESTIAIRE : les offres qui attendent la réponse du compte de l'onglet (lecture : `offresVc`) — le montant,
+  //    −N % sous le prix affiché, son prix mini ; « Accepter » (SA confirmation), « Refuser », « Contre-offre » (SON prix).
+  //    L'extension ouvre l'offre dans un onglet de travail, touche le VRAI bouton de Vestiaire (appris de SON geste) et le
+  //    VOIT fait — le même chemin que depuis VRM.
+  let vcOff = null, vcOffEtat = null;
+  function offresVcHtml() {
+    if (!listes || listes.plateforme !== 'vestiaire') return '';
+    if (!vcOff) { vcOff = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'offresVc' }, (r) => { void chrome.runtime.lastError; vcOff = { data: r && r.ok ? r : null, conf: null, contre: {} }; rendre(); }); } catch (_) {} return ''; }
+    const etat = vcOffEtat ? `<p class="note5" role="status" data-vc-offre-etat="${vcOffEtat.ok ? 'ok' : 'ko'}">${esc(vcOffEtat.texte)}</p>` : '';
+    if (vcOff.charge || !vcOff.data || !(vcOff.data.liste || []).length) return vcOffEtat ? `<section class="geste6" data-vc-offres="0">${etat}</section>` : '';
+    const d = vcOff.data, l = d.liste, appris = d.appris || {};
+    return `<section class="geste6" data-vc-offres="${l.length}"><h3>${esc(TU('op_vc_titre', { n: l.length }))}</h3>${etat}${appris.accepter ? '' : `<p class="note5" data-vc-offre-pas-appris>${esc(TU('op_vc_pas_appris'))}</p>`}${appris.contre ? '' : `<p class="note5" data-vc-contre-pas-appris>${esc(TU('op_contre_pas_appris_vc'))}</p>`}${l.map((o) => {
+      const k = o.nego, c = vcOff.conf && vcOff.conf.k === k ? vcOff.conf : null;
+      const pct = Number(o.affiche) > 0 && Number(o.prix) > 0 && o.prix < o.affiche ? Math.round((1 - o.prix / o.affiche) * 100) : null;
+      const chiffres = [pct != null ? TU('g6_sous_prix', { n: pct, p: euroTxt(o.affiche) }) : '', Number(o.mini) > 0 ? TU('g6_mini', { p: euroTxt(o.mini) }) : ''].filter(Boolean).join(' · ');
+      const garde = c && c.garde ? c.garde : null;
+      const q = garde ? (garde.plancherC && garde.prixC < garde.plancherC ? TU('g6_garde_q', { pl: euroTxt(garde.plancherC / 100), p: euroTxt(garde.prixC / 100) }) : TU('g6_garde_chute', { p: euroTxt(garde.prixC / 100), n: garde.chutePct != null ? garde.chutePct : '?' }))
+        : c ? (c.avis ? c.avis : c.geste === 'accepter' ? TU('g6_accepter_vend', { p: euroTxt(o.prix) }) : c.geste === 'contre' ? TU('op_contre_q', { p: euroTxt(c.prix) }) : TU('g6_refuser_q', { p: euroTxt(o.prix) })) : '';
+      return `<div class="rg6 offre6" data-vc-offre="${esc(k)}"${o.incertaine ? ' data-offre-incertaine' : ''}><span><b>${esc(euroTxt(o.prix))}</b><small>${esc(o.titre || '')}</small>${chiffres ? `<small data-offre-chiffres${pct != null ? ` data-offre-pct="${pct}"` : ''}${Number(o.mini) > 0 ? ` data-offre-mini="${esc(String(o.mini))}"` : ''}>${esc(chiffres)}</small>` : ''}${o.incertaine ? `<small>${esc(TU('op_pas_sur'))}</small>` : ''}</span><span class="outils">`
+        + (c ? `<span class="conf5" role="alertdialog" data-vc-offre-confirme="${esc(c.geste)}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(q)}</span>${c.bloque ? '' : `<button type="button" class="vu-btn vu-plein" data-vc-offre-oui${geste6EnVol ? ' disabled' : ''}>${esc(garde ? TU(c.geste === 'contre' ? 'op_garde_oui' : 'g6_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU(c.geste === 'accepter' ? (c.avis ? 'g6_verifie_accepter' : 'g6_accepter') : c.geste === 'contre' ? 'op_proposer' : 'g6_refuser'))}</button>`}<button type="button" class="vu-btn" data-vc-offre-non>${esc(TU('ra_annuler'))}</button>${geste6EnVol ? `<small role="status" data-vc-offre-en-cours>${esc(TU('op_vc_en_cours'))}</small>` : ''}</span>`
+          : o.incertaine ? '' : `<button type="button" class="vu-btn" data-vc-offre-quoi="accepter" data-vc-offre-k="${esc(k)}"${appris.accepter ? '' : ' disabled'}>${esc(TU('g6_accepter'))}</button><button type="button" class="vu-btn" data-vc-offre-quoi="refuser" data-vc-offre-k="${esc(k)}"${appris.refuser ? '' : ' disabled'}>${esc(TU('g6_refuser'))}</button>`
+            + `<input type="text" inputmode="decimal" class="prix6" data-vc-contre-prix="${esc(k)}" value="${esc((vcOff.contre || {})[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"${appris.contre ? '' : ' disabled'}><button type="button" class="vu-btn" data-vc-offre-quoi="contre" data-vc-offre-k="${esc(k)}"${appris.contre ? '' : ' disabled'}>${esc(TU('g6_contre'))}</button>`)
+        + `</span></div>`; }).join('')}</section>`;
+  }
+  function brancherVcOff(R) {
+    if (!vcOff || !vcOff.data) return;
+    R.querySelectorAll('[data-vc-contre-prix]').forEach((c) => c.addEventListener('input', () => { (vcOff.contre = vcOff.contre || {})[c.getAttribute('data-vc-contre-prix')] = c.value; }));
+    R.querySelectorAll('[data-vc-offre-quoi]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-vc-offre-k'), geste = b.getAttribute('data-vc-offre-quoi');
+      const o = (vcOff.data.liste || []).find((x) => x.nego === k); if (!o) return;
+      if (geste === 'contre') { const p = prixTape6((vcOff.contre || {})[k]); if (p == null || p <= o.prix || (Number(o.affiche) > 0 && p >= o.affiche)) { vcOffEtat = { ok: false, texte: TU('g6_contre_prix') + ' ?' }; rendre(); return; } vcOff.conf = { k, geste, prix: p }; vcOffEtat = null; rendre(); return; }
+      vcOff.conf = { k, geste }; vcOffEtat = null; rendre(); }));
+    const non = R.querySelector('[data-vc-offre-non]'); if (non) non.addEventListener('click', () => { vcOff.conf = null; rendre(); });
+    const oui = R.querySelector('[data-vc-offre-oui]'); if (oui) oui.addEventListener('click', () => {
+      const c = vcOff.conf; if (!c) return;
+      const o = (vcOff.data.liste || []).find((x) => x.nego === c.k); if (!o) return;
+      envoyer6({ action: 'vcOffreCarte', nego: o.nego, geste: c.geste, prixVu: Math.round(o.prix * 100), confirme: true, ...(c.geste === 'contre' ? { prixCents: Math.round(c.prix * 100) } : {}), ...(c.garde ? { gardeConfirmeC: c.garde.prixC } : {}), ...(c.avisVu ? { avisVu: true } : {}) }, (r) => {
+        if (r && r.code === 'garde-confirmer' && r.garde) { vcOff.conf = Object.assign({}, c, { garde: r.garde }); return; }
+        // « Pas su » si l'article est vendu ailleurs : SON second toucher accepte (la règle d'accepter) ; vendu ailleurs PROUVÉ ⇒ jamais.
+        if (r && r.code === 'avis') { vcOff.conf = Object.assign({}, c, { avis: r.avis || r.raison, avisVu: true }); return; }
+        if (r && r.code === 'vendue-ailleurs') { vcOff.conf = Object.assign({}, c, { avis: r.raison, bloque: true }); return; }
+        vcOff.conf = null;
+        vcOffEtat = r && r.accepte === true && !r.pasVu ? { ok: true, texte: TU(c.geste === 'accepter' ? 'op_vc_accepte_vu' : c.geste === 'contre' ? 'op_contre_vu' : 'op_vc_refuse_vu') } : r && r.accepte === true ? { ok: false, texte: r.raison || TU('op_pas_sur') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+        vcOff = null;   // relue : une offre tranchée disparaît, une « peut-être faite » se dit
+      });
+    });
+  }
+  // 5.474 (`offreacheteur`) — VINTED · « FAIRE UNE OFFRE » dans la conversation choisie, quand l'acheteur n'a AUCUNE offre en
+  //    attente (sinon la carte de SON offre : accepter, refuser, contre-offre). SON prix, SA confirmation ; l'extension ouvre la
+  //    conversation, tape le prix dans « Faire une offre » de Vinted, touche « Proposer » et le VOIT dans le fil. Garde du prix
+  //    (plancher, chute, ×10) ⇒ la confirmation du chiffre exact ; une tentative par prix ; vendue ailleurs ⇒ jamais.
+  const offreAch = {};
+  function offreAcheteurHtml(x) {
+    if (!listes || (listes.plateforme && listes.plateforme !== 'vinted')) return '';
+    if (Array.isArray(listes.offres) && listes.offres.some((o) => String(o.conv) === String(x.conv))) return '';
+    const a = offreAch[x.conv] || {};
+    const etat = a.etat ? `<p class="note5" role="status" data-offre-ach-etat="${a.etat.ok ? 'ok' : 'ko'}">${esc(a.etat.texte)}</p>` : '';
+    const garde = a.garde || null;
+    const q = garde ? (garde.plancherC && garde.prixC < garde.plancherC ? TU('g6_garde_q', { pl: euroTxt(garde.plancherC / 100), p: euroTxt(garde.prixC / 100) }) : TU('g6_garde_chute', { p: euroTxt(garde.prixC / 100), n: garde.chutePct != null ? garde.chutePct : '?' })) : a.conf ? TU('op_contre_q', { p: euroTxt(a.prix) }) : '';
+    return `<div class="geste6 offre-ach6" data-offre-acheteur="${esc(x.conv)}"><h3>${esc(TU('op_faire'))}</h3><p class="note5">${esc(TU('op_faire_note'))}</p>${etat}<div class="outils">`
+      + (a.conf ? `<span class="conf5" role="alertdialog" data-offre-ach-confirme="${esc(String(Math.round(a.prix * 100)))}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(q)}</span><button type="button" class="vu-btn vu-plein" data-offre-ach-oui="${esc(x.conv)}"${geste6EnVol || a.enVol ? ' disabled' : ''}>${esc(garde ? TU('op_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU('op_proposer'))}</button><button type="button" class="vu-btn" data-offre-ach-non="${esc(x.conv)}">${esc(TU('ra_annuler'))}</button>${a.enVol ? `<small role="status" data-offre-ach-en-cours>${esc(TU('op_en_cours'))}</small>` : ''}</span>`
+        : `<input type="text" inputmode="decimal" class="prix6" data-offre-ach-prix="${esc(x.conv)}" value="${esc(a.saisi || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><button type="button" class="vu-btn" data-offre-ach-proposer="${esc(x.conv)}">${esc(TU('op_proposer'))}</button>`)
+      + `</div></div>`;
+  }
+  function brancherOffreAch(R) {
+    R.querySelectorAll('[data-offre-ach-prix]').forEach((c) => c.addEventListener('input', () => { const k = c.getAttribute('data-offre-ach-prix'); offreAch[k] = Object.assign(offreAch[k] || {}, { saisi: c.value }); }));
+    R.querySelectorAll('[data-offre-ach-proposer]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-proposer'); const a = offreAch[k] = offreAch[k] || {};
+      const p = prixTape6(a.saisi); if (p == null) { a.etat = { ok: false, texte: TU('g6_contre_prix') + ' ?' }; rendre(); return; }
+      Object.assign(a, { conf: true, prix: p, garde: null, etat: null }); rendre(); }));
+    R.querySelectorAll('[data-offre-ach-non]').forEach((b) => b.addEventListener('click', () => { const a = offreAch[b.getAttribute('data-offre-ach-non')]; if (a) { a.conf = false; a.garde = null; } rendre(); }));
+    R.querySelectorAll('[data-offre-ach-oui]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-oui'); const a = offreAch[k]; if (!a || !a.conf || a.enVol) return;
+      a.enVol = true;
+      envoyer6({ action: 'offreAcheteurCarte', conv: k, prix: a.prix.toFixed(2), confirme: true, ...(a.garde && Number.isInteger(a.garde.prixC) ? { gardeConfirmeC: a.garde.prixC } : {}) }, (r) => {
+        a.enVol = false;
+        if (r && r.code === 'garde-confirmer' && r.garde) { a.garde = r.garde; return; }
+        a.conf = false; a.garde = null;
+        if (r && r.ok) { a.saisi = ''; a.etat = { ok: true, texte: TU('op_faire_ok') }; chargerListes(true); }
+        else a.etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+      }); }));
   }
   function brancherLbcInt(R) {
     R.querySelectorAll('[data-lbc-int-voir]').forEach((b) => b.addEventListener('click', () => { lbcInt.annonce = b.getAttribute('data-lbc-int-voir'); lbcInt.coches = new Set((lbcInt.data.liste || []).filter((x) => x.annonce === lbcInt.annonce && !x.dejaEcrit && !x.exclu).map((x) => x.conv)); lbcInt.conf = false; rendre(); }));
@@ -4217,6 +4305,8 @@ function vrmVerifVisible(sel) {
     const R = racine;
     try { brancherLbcInt(R); } catch (_) {}
     try { brancherLbcOff(R); } catch (_) {}   // 5.466
+    try { brancherVcOff(R); } catch (_) {}   // 5.474
+    try { brancherOffreAch(R); } catch (_) {}   // 5.474
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
@@ -4311,15 +4401,17 @@ function vrmVerifVisible(sel) {
     // Offres
     R.querySelectorAll('[data-offre-contre-prix]').forEach((c) => c.addEventListener('input', () => { offreContre[c.getAttribute('data-offre-contre-prix')] = c.value; }));
     R.querySelectorAll('[data-offre-quoi]').forEach((b) => b.addEventListener('click', () => { const k = b.closest('[data-offre]').getAttribute('data-offre'); const quoi = b.getAttribute('data-offre-quoi');
-      if (quoi === 'contre') { const [tx, oid] = k.split(':'); envoyer6({ action: 'offreCarte', quoi: 'contre', tx, oid, prix: String(offreContre[k] || '').replace(',', '.'), confirme: true }, (r) => { offreEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('g6_contre_ok') : (r && r.raison) || TU('ra_ko') }; if (r && r.ok) chargerListes(true); }); return; }
+      // 5.474 (`offrespanneau`) : la contre-offre passe par la garde du prix — sous SON plancher, chute, ×10 ⇒ la confirmation
+      //    du chiffre exact s'ouvre (le même bandeau qu'accepter), rien ne part sans SON second toucher.
+      if (quoi === 'contre') { const [tx, oid] = k.split(':'); const prix = String(offreContre[k] || '').replace(',', '.'); envoyer6({ action: 'offreCarte', quoi: 'contre', tx, oid, prix, confirme: true }, (r) => { if (r && r.code === 'garde-confirmer' && r.garde) { offreConf = { k, quoi: 'contre', prix, garde: r.garde }; offreEtat = null; rendre(); return; } offreEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('g6_contre_ok') : (r && r.raison) || TU('ra_ko') }; if (r && r.ok) chargerListes(true); }); return; }
       offreConf = { k, quoi }; offreEtat = null; rendre(); }));
     const on = R.querySelector('[data-offre-non]'); if (on) on.addEventListener('click', () => { offreConf = null; rendre(); });
     const oo = R.querySelector('[data-offre-oui]'); if (oo) oo.addEventListener('click', () => { const c = offreConf; if (!c || c.enVol) return; const [tx, oid] = c.k.split(':');
       // 5.463 : UN toucher — l'extension ouvre la conversation dans l'onglet de travail, touche « Accepter » de Vinted, et le VOIT accepté.
       c.enVol = true; rendre();
-      envoyer6({ action: 'offreCarte', quoi: c.quoi, tx, oid, confirme: true, ...(c.avisGarde ? { avisVu: true } : {}), ...(c.noteAvis ? { noteVue: true } : {}), ...(c.garde && Number.isInteger(c.garde.prixC) ? { gardeConfirmeC: c.garde.prixC } : {}) }, (r) => {
+      envoyer6({ action: 'offreCarte', quoi: c.quoi, tx, oid, confirme: true, ...(c.quoi === 'contre' ? { prix: c.prix } : {}), ...(c.avisGarde ? { avisVu: true } : {}), ...(c.noteAvis ? { noteVue: true } : {}), ...(c.garde && Number.isInteger(c.garde.prixC) ? { gardeConfirmeC: c.garde.prixC } : {}) }, (r) => {
         c.enVol = false;
-        if (r && r.ok) { offreConf = null; offreEtat = { ok: true, texte: TU(c.quoi === 'accept' ? 'g6_accepte_vu' : 'g6_refuse_ok') }; chargerListes(true); }
+        if (r && r.ok) { offreConf = null; offreEtat = { ok: true, texte: TU(c.quoi === 'accept' ? 'g6_accepte_vu' : c.quoi === 'contre' ? 'g6_contre_ok' : 'g6_refuse_ok') }; chargerListes(true); }
         else if (r && r.code === 'garde-confirmer' && r.garde) { offreConf = Object.assign({}, c, { garde: r.garde, avis: '' }); }
         else if (r && r.code === 'avis') { offreConf = Object.assign({}, c, { avis: r.avis || r.raison, avisGarde: true, noteAvis: false }); }
         // 5.430 : la note de l'acheteur (≤ SON seuil, compte neuf qu'il n'accepte pas, ou pas lue) — SON second toucher accepte quand même.
@@ -4395,7 +4487,7 @@ function vrmVerifVisible(sel) {
     const tout = vus.length && vus.every((x) => annSel.has(x.id));
     const depot = depotVue();
     if (depot && site === 'vinted') depot.charger(false);
-    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + aussiIciHtml6() + conf + res + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + interessesLbcHtml() + ligneN;
+    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + aussiIciHtml6() + conf + res + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
       return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
@@ -4993,6 +5085,7 @@ function vrmVerifVisible(sel) {
       // 5.409 : répondre ICI, sur SON toucher — le même chemin que la réponse depuis l'app (garde stricte, 50/h, réserve,
       // pause, compte de l'onglet ; `repondreCarte` dans le fond). Le fil complet reste sur Vinted (« Ouvrir »).
       // 5.421 : SES réponses rapides, reconnues dans la question de l'acheteur (mots-clés, sans IA), remplies par identité.
+      + (vc ? '' : offreAcheteurHtml(x))   // 5.474 (`offreacheteur`) : « Faire une offre » (Vinted, aucune offre reçue en attente)
       + rrHtml(x)
       + `<div class="rep5"><textarea data-rep-texte="${esc(x.conv)}" rows="3" maxlength="1000" placeholder="${esc(TU('m_ecrire'))}" aria-label="${esc(TU('m_ecrire'))}">${esc(brouillons.get(x.conv) || '')}</textarea>` + tradRepHtml(x.conv)
       + `${repConv[x.conv] ? `<div class="${repConv[x.conv].ok ? 'val' : 'err'}" role="status" data-rep-etat="${repConv[x.conv].ok ? 'ok' : 'refus'}">${esc(repConv[x.conv].texte)}</div>${repConv[x.conv].url ? `<a class="vu-btn vu-sec" href="${esc(repConv[x.conv].url)}" target="_top" data-vc-ouvrir="${esc(x.conv)}">${esc(TU('vc_ouvrir_conv'))}</a>` : ''}` : ''}`
@@ -5042,7 +5135,7 @@ function vrmVerifVisible(sel) {
     const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? ' · ' + esc(TU('c_lu', { quand: lu })) : ''}</div>`;
     if (LISTES) return tete + liste;
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? offresHtml(choisie.conv) + convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && !LISTES ? offresHtml() : ''}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
+    return `${carte.hasAttribute('data-grand') && !LISTES ? offresHtml() + offresLbcHtml() + offresVcHtml() : ''}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),
