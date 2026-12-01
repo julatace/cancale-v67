@@ -32,6 +32,14 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., republier-main, ext. 5.483.0 `repubmain`) docs/passation/2026-12-01-republier-main.md : sans extension, d'un compte à l'autre, marque vérifiée.
   { id: 'republier-main-sans-extension', date: '2026-12-01', titre: 'Republier à la main, même sans extension', phrase: 'Photos réglées et marquées, puis suppression sur ton toucher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
+  { id: 'avis-recus', date: '2026-12-01', titre: 'Prévenu à chaque avis reçu', phrase: 'Note, date et la vente si Vinted la dit.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot nouveautes-publique) docs/passation/2026-12-01-nouveautes-publique.md : la page publique, refaite à chaque mise en ligne.
+  { id: 'nouveautes-publique', date: '2026-12-01', titre: 'Les nouveautés, aussi sur vrm.center/nouveautes', phrase: 'Semaine par semaine, à montrer à qui hésite encore.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot tableau-entreprise) docs/passation/2026-12-01-tableau-entreprise.md : le tableau du propriétaire complété.
+  { id: 'tableau-entreprise', date: '2026-12-01', titre: 'Ton entreprise : passages en payant et départs', phrase: 'Inscrits du jour, conversion des essais, revenu récurrent même sans Stripe.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
+  // (1er déc., lot import-autre-outil-2) docs/passation/2026-12-01-import-autre-outil.md : ses annonces d'un autre outil, par identité.
+  { id: 'import-autre-outil-2', date: '2026-12-01', titre: 'Importer ses annonces d’un autre outil', phrase: 'Marque, taille, lien : jamais deux fois la même annonce.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
   { id: 'installer-iphone', date: '2026-12-01', titre: 'VRM sur l’écran d’accueil, puis les notifications', phrase: 'Le geste montré en dessin ; ensuite, un toucher active les notifications.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot partenaires-2) docs/passation/2026-12-01-partenaires.md : récompense réglable (vide = fermé), clics suivis.

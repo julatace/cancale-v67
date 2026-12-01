@@ -491,7 +491,6 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er déc. · Republier à la main sans extension (5.484.0)** : autre compte, 1–20 photos, marque relue, accord de 3 photos (98,9 %, 0 fausse), suppression sur SON clic. `2026-12-01-republier-main.md`.
-- **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
