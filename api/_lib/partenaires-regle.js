@@ -10,7 +10,8 @@
 // api/_lib/partenaires.js ; les tables dans supabase/migrations/043-partenaires.sql.
 //
 // LA COMMISSION :
-//   · 3,00 € (300 centimes), Solo comme Pro (le montant ne dépend JAMAIS du prix) ;
+//   · la RÉCOMPENSE posée par Julien (`recompenseDe`, 3 € décidés le 15 nov.), Solo comme Pro (le montant
+//     ne dépend JAMAIS du prix) ; pas posée ⇒ programme fermé ;
 //   · seulement sur une facture d'abonnement PAYÉE pour de vrai : statut « paid »,
 //     `amount_paid` > 0, en euros, motif `subscription_create` ou
 //     `subscription_cycle` (jamais la facture à 0 € de l'essai, jamais une facture
@@ -35,7 +36,27 @@
 // Ce qui sort vers le partenaire : des NOMBRES, jamais un nom, un e-mail, un pseudo.
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const COMMISSION_CENTIMES = 300;
+// (1er déc., lot partenaires-2) LA RÉCOMPENSE EST UN RÉGLAGE DU PROPRIÉTAIRE (Julien), jamais une valeur
+// écrite ici : `vrm_reglages.partenaire_recompense` (centimes, 1 à RECOMPENSE_MAX). Vide ou illisible ⇒ le
+// programme est FERMÉ (aucun rattachement, aucune commission). La commission rangée garde le montant du
+// jour du paiement : changer le réglage ne réécrit jamais le passé. (Décision du 15 nov. : 3 € ; Julien
+// la confirme en la posant.)
+export const RECOMPENSE_MAX = 10000;
+export const CLE_RECOMPENSE = 'partenaire_recompense';
+export function recompenseDe(valeur) {
+  const t = String(valeur == null ? '' : valeur).trim();
+  if (!/^\d{1,5}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= RECOMPENSE_MAX ? n : null;
+}
+// « 3,00 » ou « 3 » ou « 3 € » (saisi par Julien) ⇒ 300 ; vide ⇒ '' (fermer) ; illisible ⇒ null.
+export function centimesSaisis(brut) {
+  const t = String(brut == null ? '' : brut).replace(/€|\s/g, '').replace(',', '.');
+  if (!t) return '';
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return null;
+  const c = Math.round(Number(t) * 100);
+  return c >= 1 && c <= RECOMPENSE_MAX ? c : null;
+}
 export const DELAI_DUE_JOURS = 14;
 export const MOTIFS_ABONNEMENT = ['subscription_create', 'subscription_cycle'];
 export const RAISONS_ANNULATION = ['remboursement', 'litige', 'avoir'];
@@ -107,7 +128,9 @@ export function factureReelle(f) {
 //   existantes     les commissions DÉJÀ rangées de ce filleul : [{ facture, mois, annulee_le }] ;
 //   annulee        une annulation déjà reçue pour cette facture ou son paiement (raison) ou null.
 // Rend { creer: ligne } ou { rien: raison }.
-export function decisionCommission({ facture, rattachement, partenaire, existantes = [], annulee = null, signaux = [] }) {
+export function decisionCommission({ facture, rattachement, partenaire, existantes = [], annulee = null, signaux = [], montant = null }) {
+  // (1er déc.) Programme fermé (récompense pas posée) ⇒ rien. Jamais un montant inventé.
+  if (recompenseDe(montant) == null) return { rien: 'ferme' };
   const r = factureReelle(facture);
   if (!r.ok) return { rien: r.raison };
   if (!rattachement || !rattachement.filleul) return { rien: 'pas-rattache' };
@@ -123,7 +146,7 @@ export function decisionCommission({ facture, rattachement, partenaire, existant
     facture: facture.id,
     partenaire: rattachement.partenaire,
     filleul: rattachement.filleul,
-    montant_centimes: COMMISSION_CENTIMES,
+    montant_centimes: recompenseDe(montant),
     facture_centimes: Number(facture.amount_paid),
     paye_le: new Date(paye).toISOString(),
     mois,
@@ -226,7 +249,8 @@ export function etatCommission(c, maintenant = Date.now()) {
 // Par mois : commissions dues, en attente (< 14 j), annulées, versé, reste à verser.
 // `reste` = dû − versé (peut être négatif : une commission annulée après versement
 // est à reprendre — dit, jamais caché).
-export function chiffresPartenaire({ commissions = [], versements = [], inscrits = 0, actifs = null, maintenant = Date.now() }) {
+// (1er déc.) clics : [{ jour: 'AAAA-MM-JJ', n }] — les ouvertures du lien (une par appareil et par jour).
+export function chiffresPartenaire({ commissions = [], versements = [], inscrits = 0, actifs = null, maintenant = Date.now(), clics = null }) {
   const mois = new Map();
   const m = (k) => { if (!mois.has(k)) mois.set(k, { mois: k, clients: new Set(), nDues: 0, nAttente: 0, nAnnulees: 0, nReduites: 0, dueCentimes: 0, attenteCentimes: 0, verseCentimes: 0, versements: [] }); return mois.get(k); };
   const payeurs = new Set();
@@ -252,7 +276,16 @@ export function chiffresPartenaire({ commissions = [], versements = [], inscrits
   const payantsActifs = actifs instanceof Set ? [...payeurs].filter((f) => actifs.has(f)).length : null;
   // La ligne de Julien : le mois le plus ANCIEN dont il reste quelque chose à verser.
   const aVerser = liste.filter((x) => x.resteCentimes > 0).sort((a, b) => a.mois.localeCompare(b.mois));
+  // Les clics : total, 30 derniers jours ; `null` = pas su (table absente ou pas lue), jamais 0.
+  let clicsBloc = null;
+  if (Array.isArray(clics)) {
+    const seuil = maintenant - 30 * 86400000;
+    let total = 0, j30 = 0;
+    for (const c of clics) { const n = Number(c && c.n) || 0; total += n; const t = Date.parse(String(c && c.jour) + 'T12:00:00Z'); if (Number.isFinite(t) && t >= seuil) j30 += n; }
+    clicsBloc = { total, j30 };
+  }
   return {
+    clics: clicsBloc,
     inscrits: Number(inscrits) || 0, payantsActifs, clientsAyantPaye: payeurs.size,
     mois: liste,
     totaux: { dueCentimes: somme('dueCentimes'), attenteCentimes: somme('attenteCentimes'), verseCentimes: somme('verseCentimes'), resteCentimes: somme('resteCentimes') },
