@@ -46,6 +46,7 @@ import { motTaille } from '../vocabulaireVendeur.js';
 import { CONVERSATIONS_RETIREES, cleConversation, conversationRetiree, retirerConversation, remettreConversations, majAuGeste, phraseRetour } from '../conversationsRetirees.js';
 import { conversationNonLue, conversationNonLueAncienne } from '../messagesNonLus.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
+import { DonneesDu } from '../DonneesDu.jsx';   // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé
 import { noterGesteFait } from '../suiviTravail.js';
 import { useJournalRepub } from '../HistoriqueRepub.jsx';
 import { etatEnLigneLbc, lectureCompleteLbc, idCompteLbcPur } from '../enLigneLbc.js';
@@ -25421,6 +25422,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       })()}
       {curSub==='ventes' && (<>
         {!dansPlateforme && <ScreenHead icon="cash" title={tr('historiqueSites.type.ventes')} desc="Tout ce que tu as vendu : bénéfice par article, expédition, et tes documents comptables."/>}
+        <DonneesDu flux={['ventes', 'commandes']}/>
         {/* (11 nov., anti double vente) EN TÊTE : vendu ici, encore en ligne ailleurs — un toucher. */}
         {!baseKO && blocRetirerAilleurs(false)}
         {/* (2 nov., style « Fusion », son choix : « la première photo avec les stats
@@ -26327,6 +26329,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {!dansPlateforme && (modeRetraits
           ? <ScreenHead icon="qr" title={tr('achats.colisRetirer2')} desc="Les colis à aller chercher : code de retrait, date limite, point relais." right={gestesRetraitAchats()}/>
           : <ScreenHead icon="bag" title={tr('historiqueSites.type.achats')} desc="En route, reçus, et le prix payé." right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonCalculette}{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
+        {!modeRetraits && <DonneesDu flux={['achats']}/>}
         {/* (9 nov.) Pas dans Colis → À retirer : ce bloc y est rendu SOUS la liste (avant « Argent à vérifier ») et Colis porte
             déjà « Scanner » en tête de l'onglet (mode retrait) ; il ne reste que dans l'espace plateforme → Achats. */}
         {/* (11 nov., lot DJ3) « Scanner » au point relais vit dans la barre de la section « À retirer », en tête
