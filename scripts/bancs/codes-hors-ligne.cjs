@@ -138,7 +138,10 @@ async function main() {
         await pg.screenshot({ path: path.join(__dirname, 'captures', `codes-hors-ligne-reseau-${vp.width}.png`) }).catch(() => {});
         dit(rouvert && hl.code, `${T} phase 3 : réseau COUPÉ, app rouverte : le code 1234 est lisible`, hl.t);
         // (1er déc.) « vus à hh:mm » : l'heure de la dernière lecture complète, dite à côté des codes.
-        const vuA = await pg.evaluate(() => { const b = document.querySelector('[data-codes-hors-ligne]'); const v = b && b.querySelector('[data-codes-hl-vu-a]'); return { ms: b ? Number(b.getAttribute('data-codes-hl-vu')) : 0, t: v ? v.innerText : '' }; }).catch(() => ({ ms: 0, t: '' }));
+        // (Les codes seuls : `[data-codes-hl-vu-a]` ; la photo de la journée : sa ligne « dernier état du … à hh:mm ».)
+        const vuA = await pg.evaluate(() => { const b = document.querySelector('[data-codes-hors-ligne]'); const v = b && b.querySelector('[data-codes-hl-vu-a]');
+          if (b && v) return { ms: Number(b.getAttribute('data-codes-hl-vu')), t: v.innerText, ou: 'codes' };
+          const l = document.querySelector('[data-hors-ligne-ligne]'); return { ms: l ? Date.parse(l.getAttribute('data-hors-ligne-date') || '') : 0, t: l ? l.innerText : '', ou: 'photo' }; }).catch(() => ({ ms: 0, t: '' }));
         const hh = vuA.ms ? new Date(vuA.ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '?';
         dit(!!vuA.ms && vuA.t.includes(hh), `${T} phase 3 : « vus à ${hh} » à côté des codes`, JSON.stringify(vuA));
         await ctx.setOffline(false);
