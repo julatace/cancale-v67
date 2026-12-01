@@ -33,6 +33,11 @@ import '../republier-guide.css';
 import '../republication.css';   // (17 nov., 5.408) chaîne, plan, bilan
 import '../republier-feuille.css';   // (23 nov.) Republier / Publier à la main refaits : une étape à la fois, curseurs propres
 import { numeroACopier, texteKit, couvertureKit } from '../republierKit.js';
+// (1er déc.) Republier à la main sans extension : l'ordre, la suppression, l'identité par la marque à clé (src/republierMain.js).
+import { photosChezLui, etatSuppression } from '../republierMain.js';
+import { poserMarqueCle } from '../enAttente/filigraneCle.js';
+import { usePeutAgir, useSuiviCommande } from '../agir/porte.js';
+import { voieSuppression } from '../republierMain.js';
 import { annoncerFicheAPublier, ACTIONS_REPUB, AUTH, Avancement, Bouton, C, ChipsModeles, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, FermeAuRetour, Icon, NAV, PhotoVinted, Pourquoi, SUPABASE_URL, Segmente, SheetShell, askConfirm, chargerPhotoBoite, demanderQuestionRepub, ecrireJournalRepub, extSait, ilYaBr, load, onCloudReady, poserRepubVivant, prixCourt, questionRepubOk, save, sbAuth, toast, verifierAvantPublication } from '../App.jsx';
 
 // (9 nov., direction artistique 4) LE VOILE DES ATELIERS : un PORTAIL sur <body> (§7 :
@@ -1138,7 +1143,14 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
   );
 }
 
-function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebut, onLier, onDelier, onRelire, onFini, onClose, onToutes = null, rang = null, onSuivante = null, encours = null }) {
+// (1er déc., republier-main — Julien : « même quand l'extension n'est pas connectée », « d'un compte à l'autre »,
+// « absolument parfait ») : `comptes` [{ uid, nom, domain }] et `dest` / `onDest` (le compte où il republie, le même par
+// défaut) ; `marque` { cle, id } | 'manque' (la marque à clé OBLIGATOIRE sur chaque photo préparée) ; `onPhotos` (ses
+// photos enregistrées : le suivi le retient) et `onPhotosOui` (SA confirmation « j'ai déjà mes photos ») ; `onSupprimer(voie)`
+// ('ext' · 'differe' · 'moi' — SON clic, confirmé « sans retour » par l'appelant). L'ORDRE (§3) : la suppression n'est
+// proposée qu'une fois ses photos chez lui (`photosChezLui`).
+function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebut, onLier, onDelier, onRelire, onFini, onClose, onToutes = null, rang = null, onSuivante = null, encours = null,
+  comptes = null, dest = '', onDest = null, marque = null, onPhotos = null, onPhotosOui = null, onSupprimer = null }) {
   useLangue();
   const mode = paire.annulee ? 'remettre' : 'republier';
   const [fiche, setFiche] = useState(undefined);   // undefined lecture · null pas su · objet lu (vide si rien rangé)
@@ -1214,10 +1226,25 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const placeN = (PLACES_ETIQUETTE.find((x) => x.v === etq.place) || PLACES_ETIQUETTE[0]);
   // ── Les photos : le MÊME dessin que l'atelier (`dessinerPhotoReglee`), préparées dès que la fiche est lue.
   const nPh = choisies.length;
-  const { ph, pretes, enregistrer, libelle: libellePhotos } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid } });
+  const { ph, pretes, enregistrer, libelle: libellePhotos, sansMarque } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (marque || 'manque') : marque });
+  // Ses photos ENREGISTRÉES (partage réussi ou téléchargées) : le suivi le retient — c'est la clé de l'étape « Supprimer ».
+  const enregistreRef = React.useRef(false);
+  useEffect(() => {
+    if (!ph || !ph.enregistre || !ph.marquees || enregistreRef.current || typeof onPhotos !== 'function') return;
+    enregistreRef.current = true; onPhotos({ n: ph.envoyees || ph.fichiers.length, voie: ph.enregistre });
+  }, [ph && ph.enregistre, ph && ph.marquees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const photosOk = photosChezLui(suivi) || !!(ph && ph.enregistre && ph.marquees);
+  // La suppression : la voie (extension connectée à CE compte ⇒ tout de suite ; sinon différée) et son état relu.
+  const porteSupp = usePeutAgir('vinted', paire.uid, 'supprimer', 'file');
+  const voieSupp = voieSuppression(porteSupp);
+  const vueSupp = useSuiviCommande(suivi && suivi.supp && suivi.supp.cmd ? suivi.supp.cmd : null);
+  const etatSupp = etatSuppression(suivi, { vue: suivi && suivi.supp && suivi.supp.cmd ? vueSupp : undefined, ancienne });
+  const compteDest = (Array.isArray(comptes) ? comptes : []).find((c) => String(c.uid) === String(dest || paire.uid)) || null;
   // ── Ce qui est fait (la progression en tête) : un geste fait ou une preuve lue, jamais deviné.
   const nouvelle = etatSuivi === 'fait' && (paire.numero || paire.annulee) ? 'fait' : etatSuivi === 'lie' ? 'lie' : 'attente';
-  const etats = etatsEtapes(mode, { photos: { n: nPh, pretes: pretes ? ph.fichiers.length : 0, envoyees: ph && ph.envoyees ? ph.envoyees : 0 }, ancienne, ancienneOuverte: ouvertes.has('ancienne'), copies: cvC.faits, vintedOuvert: ouvertes.has('vinted'), nouvelle });
+  const etats0 = etatsEtapes(mode, { photos: { n: nPh, pretes: pretes ? ph.fichiers.length : 0, envoyees: ph && ph.envoyees ? ph.envoyees : 0 }, ancienne: etatSupp === 'faite' || etatSupp === 'moi' ? 'partie' : ancienne, ancienneOuverte: ouvertes.has('ancienne') || etatSupp === 'attente', copies: cvC.faits, vintedOuvert: ouvertes.has('vinted'), nouvelle });
+  // Enregistrées lors d'une ouverture précédente (le suivi le dit) : l'étape Photos reste faite.
+  const etats = mode === 'republier' && photosChezLui(suivi) && nPh > 0 ? { ...etats0, photos: 'fait' } : etats0;
   const l = etapesGuide(mode);
   const iE = Math.max(0, l.indexOf(etape));
   const aller = (k) => setEtape(k);
@@ -1247,7 +1274,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     : { prix: { ...c.prix, base: 'pct', delta: v } }));
   const regNeutre = photoNeutre(regs.photo);
   const neutreTout = regNeutre && !prixChange(regs) && !titreChange(regs) && !regs.lettre;
-  const nouvelleUrl = `https://${paire.domain || 'www.vinted.fr'}/items/new`;
+  const nouvelleUrl = `https://${(compteDest && compteDest.domain) || paire.domain || 'www.vinted.fr'}/items/new`;
   const ancienneUrl = `https://${paire.domain || 'www.vinted.fr'}/items/${encodeURIComponent(String(paire.id))}`;
   const nomNouvelle = suivi && suivi.nouvelId ? (((candidats || []).find((c) => String(c.id) === String(suivi.nouvelId)) || {}).titre || suivi.nouveauTitre || '') : '';
   const numVu = paire.numero || paire.numAffiche || '';
@@ -1269,7 +1296,14 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const ouvrirVinted = () => { debut(); setOuvertes((o) => new Set(o).add('vinted')); if (ann.titre) copier('titre', ann.titre); };
   const gesteEtape = faitIci ? null
     : etape === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes ? ph.fichiers.length : 0} occupe={!!(ph && ph.encours)} disabled={!!(ph && ph.encours) || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && ph.rate)} onClick={enregistrer}>{libellePhotos}</Bouton> : null)
-    : etape === 'supprimer' ? <Bouton variante="primaire" plein icone="link" data-rg-ouvrir-ancienne="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirAncienne}>{tr('rg2.supprimer.ouvrir')}</Bouton>
+    // (1er déc.) L'ORDRE (§3) : tant que ses photos ne sont pas chez lui, le seul geste est de les enregistrer ; ensuite
+    // « Supprimer » (SON clic, confirmé « sans retour » par l'appelant) : tout de suite si l'extension est connectée à CE
+    // compte, sinon à la prochaine ouverture de CE compte avec l'extension. Jamais de suppression sans son toucher.
+    : etape === 'supprimer' ? (mode === 'republier' && !photosOk ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-rgm-photos-dabord="" onClick={() => aller('photos')}>{tr('rgm.supp.photosDabord')}</Bouton> : null)
+      : typeof onSupprimer !== 'function' ? <Bouton variante="primaire" plein icone="link" data-rg-ouvrir-ancienne="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirAncienne}>{tr('rg2.supprimer.ouvrir')}</Bouton>
+      : etatSupp === 'a-faire' ? <Bouton variante="primaire" plein icone="trash" data-rgm-supprimer={voieSupp} onClick={() => { debut(); onSupprimer(voieSupp); }}>{tr(voieSupp === 'ext' ? 'rgm.supp.maintenant' : 'rgm.supp.plusTard')}</Bouton>
+      : etatSupp === 'perimee' || etatSupp === 'refusee' ? <Bouton variante="primaire" plein icone="sync" data-rgm-redemander={voieSupp} onClick={() => onSupprimer(voieSupp, { refaire: true })}>{tr('rgm.supp.redemander')}</Bouton>
+      : null)
     : etape === 'creer' ? <Bouton variante="primaire" plein icone="link" data-main-ouvrir-vinted="" href={nouvelleUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirVinted}>{tr('rg2.creer.ouvrir')}</Bouton>
     : null;
   const suite = suivante ? { data: { 'data-main-suivant': suivante }, onClick: () => aller(suivante), lib: tr('rg2.suivant') }
@@ -1293,11 +1327,31 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       {fiche === undefined && <p className="rg2-muet" data-main-lecture="">{tr('rg2.lecture')}</p>}
       {fiche === null && <p className="rg2-ligne" data-main-passu="">{tr('rg2.ficheRatee')}</p>}
 
-      {section('photos', <SectionPhotos photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} mode={mode}/>)}
+      {mode === 'republier' && Array.isArray(comptes) && comptes.length > 1 && typeof onDest === 'function' && etape === 'photos' ? (
+        // (1er déc.) Le compte où il republie : le même par défaut, ou un autre de SES comptes vendeurs (un toucher, la liste native).
+        <label className="rg2-dest" data-rgm-dest={String(dest || paire.uid)}>
+          <span className="rg2-dest-lib"><Icon name="user" size={16}/>{tr('rgm.dest')}</span>
+          <select value={String(dest || paire.uid)} aria-label={tr('rgm.dest')} onChange={(ev) => onDest(ev.target.value)}>
+            {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}{String(c.uid) === String(paire.uid) ? ` · ${tr('rgm.dest.meme')}` : ''}</option>)}
+          </select>
+        </label>) : null}
+      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}<SectionPhotos photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} mode={mode}/></>)}
 
       {mode === 'republier' && section('supprimer', <>
-        <p className="rg2-ligne" data-acc-avant="republier.main">{tr('rg2.supprimer.ligne', { compte: paire.compte || '' })}</p>
-        {etats.photos !== 'fait' && nPh > 0 ? <p className="rg2-ligne rg2-fort" data-rg-garde="photos">{tr('rg2.supprimer.photosAvant')}</p> : null}
+        {/* (1er déc.) L'ORDRE : photos chez lui d'abord ; puis SA suppression (VRM ou lui-même), et son état relu. */}
+        {!photosOk ? <div className="rg2-etat" data-rgm-supp-garde="photos">
+            <p className="rg2-ligne rg2-fort" data-rg-garde="photos">{tr('rgm.supp.photosAvant')}</p>
+            {typeof onPhotosOui === 'function' ? <Bouton variante="discret" icone="check" data-rgm-photos-oui="" onClick={onPhotosOui}>{tr('rgm.supp.jaiMesPhotos')}</Bouton> : null}
+          </div>
+          : typeof onSupprimer === 'function' ? <div className="rg2-etat" data-rgm-supp-etat={etatSupp} data-rgm-supp-voie={voieSupp}>
+            <p className="rg2-ligne">{etatSupp === 'a-faire' ? tr(voieSupp === 'ext' ? 'rgm.supp.ligneExt' : 'rgm.supp.ligneDiffere', { compte: paire.compte || '' }) : tr(`rgm.supp.etat.${etatSupp}`, { compte: paire.compte || '' })}</p>
+            {etatSupp === 'a-faire' || etatSupp === 'perimee' || etatSupp === 'refusee' ? <div className="rg2-rangee">
+              <Bouton variante="discret" icone="check" data-rgm-moi="" onClick={() => { debut(); onSupprimer('moi'); }}>{tr('rgm.supp.moi')}</Bouton>
+              <Bouton variante="discret" icone="link" data-rg-ouvrir-ancienne="" href={ancienneUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirAncienne}>{tr('rg2.supprimer.ouvrir')}</Bouton>
+            </div> : null}
+            {(etatSupp === 'refusee' || etatSupp === 'pas-su') && vueSupp && vueSupp.raison ? <p className="rg2-muet" data-rgm-supp-raison="">{String(vueSupp.raison).slice(0, 200)}</p> : null}
+          </div> : null}
+        {typeof onSupprimer !== 'function' ? <p className="rg2-ligne" data-acc-avant="republier.main">{tr('rg2.supprimer.ligne', { compte: paire.compte || '' })}</p> : null}
         {fiche === null || (fiche && !String(f.desc || '').trim()) ? <p className="rg2-ligne rg2-fort" data-rg-garde="description">{tr('rg2.supprimer.descAvant')}</p> : null}
         <div className="rg2-etat" data-rg-ancienne={ancienne === undefined ? 'pas-su' : ancienne}>
           {ancienne === 'partie' ? <AccApres geste="republier.main" ensuite={null} texte={tr(ligneAncienne)}/> : <span className="rg2-muet">{tr(ligneAncienne)}</span>}
@@ -1366,6 +1420,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         {nouvelle === 'fait' ? <p className="rg2-muet" data-rg-journal="">{tr('rg2.fini.journal')}</p> : null}
         {paire.annulee && !paire.numero && nouvelle !== 'fait' ? <p className="rg2-muet" data-main-num-neuf={paire.archive ? 'archive' : 'sans'}>{paire.archive ? tr('rg.num.archive', { num: paire.numAffiche || '' }) : tr('rg.num.venteSans')}</p> : null}
         {!paire.numero && !paire.annulee ? <p className="rg2-muet" data-main-sans-num="">{tr('rg.num.sansNouvelle')}</p> : null}
+        {suivi && suivi.par === 'marque' && suivi.nouvelId ? <p className="rg2-ligne" data-rgm-par-marque={suivi.nouvelId}>{tr('rgm.fini.parMarque')}</p> : null}
         {nouvelle === 'lie' ? <div className="vrm-rm-lie" data-main-lie={suivi.nouvelId}>
             <span>{nomNouvelle ? tr('rg.fini.designee', { titre: nomNouvelle }) : ''}</span>
             <div className="rg2-rangee"><Bouton variante="discret" icone="undo" data-main-delier="" onClick={onDelier}>{tr('rg.fini.pasElle')}</Bouton></div>
@@ -1410,15 +1465,21 @@ const empreinteToile = (cv) => {
     return empreinteDepuisPixels(x.getImageData(0, 0, n, n).data, n, n);
   } catch (_) { return null; }
 };
-function usePhotosReglees(photos, reglage, numero, { auto = false, source = null } = {}) {
+// (1er déc., republier-main) `marque` : la marque À CLÉ (src/enAttente/filigraneCle.js) posée sur CHAQUE photo APRÈS le réglage —
+// { cle, id } (SA clé, l'identifiant opaque de CETTE republication). OBLIGATOIRE pour « Republier à la main » : 'manque'
+// (pas de clé, pas d'identifiant) ⇒ aucune photo n'est préparée sans elle, l'écran le dit. Absente (null) : le kit et
+// « Publier à la main » restent comme avant. Ce n'est pas une modification « anti-doublon » : c'est NOTRE identité de l'article.
+function usePhotosReglees(photos, reglage, numero, { auto = false, source = null, marque = null } = {}) {
   const [ph, setPh] = useState(null);   // { fichiers, parIndice, unes, fait, rate, total, encours, envoi, envoyees, erreur, pour }
-  const clePhoto = JSON.stringify(reglage || PHOTO_NEUTRE) + '|' + photos.join('|');
+  const marqueOk = !!(marque && typeof marque === 'object' && marque.cle && marque.id);
+  const clePhoto = JSON.stringify(reglage || PHOTO_NEUTRE) + '|' + (marqueOk ? 'k' + marque.id : marque === 'manque' ? 'manque' : '') + '|' + photos.join('|');
   // (15 nov.) Une préparation par réglage : un réglage changé pendant qu’elle tourne en relance une, l’ancienne est jetée.
   const enCours = React.useRef(null);
   const cleCourante = React.useRef(clePhoto); cleCourante.current = clePhoto;
   useEffect(() => { setPh((p) => (p && p.pour !== clePhoto ? null : p)); }, [clePhoto]);
   const preparer = async () => {
     if (enCours.current && enCours.current.pour === clePhoto) return enCours.current.tache;
+    if (marque === 'manque') { setPh({ fichiers: [], parIndice: [], unes: new Set(), fait: 0, rate: photos.length, total: photos.length, encours: false, pour: clePhoto, envoyees: 0, sansMarque: true }); return []; }
     const total = photos.length, pour = clePhoto, r = reglage || PHOTO_NEUTRE; const fichiers = []; const parIndice = []; let rate = 0;
     setPh({ fichiers: [], parIndice: [], unes: new Set(), fait: 0, rate: 0, total, encours: true, pour, envoyees: 0 });
     const tache = (async () => {
@@ -1432,6 +1493,8 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
           const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
           const ctx = cv.getContext('2d');
           if (dessinerPhotoReglee(ctx, img, w, h, r) === 'pixels') { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, w, h); appliquerCouleursPixels(id.data, r); ctx.putImageData(id, 0, 0); }
+          // La marque à clé, posée APRÈS le réglage (elle n'est donc jamais tournée ni recadrée par lui) ; pas posée ⇒ photo refusée.
+          if (marqueOk) { ctx.setTransform(1, 0, 0, 1, 0, 0); const dm = ctx.getImageData(0, 0, w, h); if (!poserMarqueCle(dm.data, w, h, { cle: marque.cle, id: Number(marque.id) })) throw new Error('marque'); ctx.putImageData(dm, 0, 0); }
           const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
           if (!blob) throw new Error('toile');
           if (numero) { const h = empreinteToile(cv); if (h) registre.push({ h, n: String(numero), src: source && source.id ? String(source.id) : '', uid: source && source.uid ? String(source.uid) : '' }); }
@@ -1442,6 +1505,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
         setPh((p) => (p && p.pour !== pour ? p : { fichiers: fichiers.slice(), parIndice: parIndice.slice(), unes: new Set(), fait: fichiers.length, rate, total, encours: i < total - 1, pour, envoyees: 0 }));
       }
       if (registre.length) { try { const r = ajouterAuRegistre(load(CLE_PHOTOS_VRM, {}), registre); if (r) save(CLE_PHOTOS_VRM, r); } catch (_) {} }
+      if (marqueOk) setPh((p) => (p && p.pour === pour ? { ...p, marquees: fichiers.length > 0 } : p));
       return fichiers;
     })();
     enCours.current = { pour, tache };
@@ -1487,7 +1551,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
     : pretes ? trN('rg.photos.telecharger', nPretes)
     : partageRepublierPossible() ? trN('rg.photos.preparer', nPh)
     : trN('rg.photos.telecharger', nPh);
-  return { ph, pretes, enregistrer, enregistrerUne, libelle };
+  return { ph, pretes, enregistrer, enregistrerUne, libelle, marquees: !!(ph && ph.marquees), sansMarque: !!(ph && ph.sansMarque) };
 }
 // ══ PUBLIER À LA MAIN, GUIDÉ (15 nov.) — une fiche « À publier » ════════════════════════
 // Julien (15 nov.) : « tout doit être beaucoup mieux, accompagné, même la publication tout

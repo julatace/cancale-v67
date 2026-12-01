@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.482.0';
+const CODE_VERSION = '5.483.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -10096,13 +10096,21 @@ function adresseMarque(src, url) {
 // L'horizon : la date de la plus ancienne fiche MARQUÉE encore ouverte, moins 2 jours. null = aucune (rien à lire) ;
 // undefined = pas su (lecture ratée : rien ne part).
 async function horizonMarques() {
-  const m = await lireMain(['vrm_fiches_neuves']);
+  const m = await lireMain(['vrm_fiches_neuves', 'vrm_repub_main']);
   if (m === null) return undefined;
   let min = null;
   for (const f of Object.values((m && m.vrm_fiches_neuves) || {})) {
     if (!f || !f.marquees || f.retireeAt) continue;
     const t = dateMs(f.creeAt);
     if (t != null && (min == null || t < min)) min = t;
+  }
+  // 5.483 (`repubmain`) : une republication À LA MAIN dont les photos portent la marque à clé (`marquees`, `marqueId`) et
+  // dont la nouvelle annonce n'est pas encore désignée — ses photos enregistrées (`photosAt`) ouvrent l'horizon, 14 jours.
+  for (const s of Object.values((m && m.vrm_repub_main) || {})) {
+    if (!s || !s.marquees || !s.marqueId || s.nouvelId) continue;
+    const t = dateMs(s.photosAt || s.photosOuiAt);
+    if (t == null || Date.now() - t > 14 * 24 * 3600 * 1000) continue;
+    if (min == null || t < min) min = t;
   }
   return min == null ? null : min - MARQUES_MARGE_MS;
 }
@@ -26392,6 +26400,14 @@ async function supprimerVintedCarte(msg, sender) {
   let domaine = 'www.vinted.fr'; try { domaine = new URL(o.url).hostname || domaine; } catch (_) {}
   const uid = await compteConnecte(domaine);
   if (!uid) return { accepte: false, code: 'vinted-absent', raison: "aucun compte Vinted lisible dans ce Chrome — rien n'est parti" };
+  return supprimerVintedCoeur(uid, id, msg);
+}
+// 5.483 (`repubmain`) : le CŒUR de la suppression, partagé par le panneau (compte de l'onglet du panneau) et la file « À
+// distance » (geste `supprimer`, SA confirmation donnée dans VRM ; le compte de la commande doit être celui que ce Chrome
+// a connecté à Vinted — sinon la commande ATTEND). Mêmes gardes, mêmes phrases, une suppression à la fois.
+async function supprimerVintedCoeur(uid, id, msg) {
+  if (!/^\d{4,15}$/.test(String(id || ''))) return { accepte: false, code: 'invalide', raison: 'annonce inconnue — rien n’est parti' };
+  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: "la suppression n'a pas été confirmée — rien n'est parti" };
   const acc = (await getStoredAccounts()).find((a) => String(a && a.vinted_user_id) === String(uid));
   if (!acc) return { accepte: false, code: 'compte', raison: "ce compte Vinted n'est pas relié à VRM — rien n'est parti" };
   // L'annonce, relue EN BASE dans le dressing du compte de l'onglet (le panneau n'envoie qu'un identifiant).
@@ -31914,7 +31930,7 @@ const ADIST_REPORTS = 40;                      // remise en attente au plus 40 f
 const ADIST_RE_ID = /^cmd_dist_[a-z0-9]{8,40}$/;
 const ADIST_RE_PRESENCE = /^presence_[a-f0-9]{16}$/;
 const ADIST_SITES = ['vinted', 'leboncoin', 'vestiaire'];
-// Les gestes permis, et sur quels sites. Rien d'autre ne part (jamais une suppression seule,
+// Les gestes permis, et sur quels sites. Rien d'autre ne part (jamais une suppression sans SA confirmation,
 // jamais une requête arbitraire, jamais un achat).
 const ADIST_GESTES = {
   repondre: ['vinted', 'leboncoin', 'vestiaire'],
@@ -31929,7 +31945,11 @@ const ADIST_GESTES = {
   // pause, suppression (confirmée, sans retour), publication ; Vestiaire réponse à une offre, offre aux « aimés » (recettes
   // APPRISES de son propre geste). Publier sur Vestiaire n'y est PAS : VRM n'y clique jamais « Publier » à sa place.
   favoris: ['vinted'], vacances: ['vinted'], creer: ['vinted'],
-  pause: ['leboncoin'], supprimer: ['leboncoin'], publier: ['leboncoin'],
+  pause: ['leboncoin'], supprimer: ['leboncoin', 'vinted'], publier: ['leboncoin'],
+  // 5.483 (1er déc., `repubmain` — Julien : « je supprime moi-même, ou VRM le fait la prochaine fois que j'ouvre ») : UNE
+  // annonce Vinted supprimée sur SON clic confirmé « sans retour » (`confirme`), depuis « Republier à la main », APRÈS ses
+  // photos enregistrées (src/republierMain.js). Exécutée par le chemin du clic du panneau (`supprimerVintedCoeur`, mêmes
+  // gardes : compte de l'onglet, dressing relu, vendue / fermée / brouillon refusées, 10 par heure, captcha, pause 403/429).
   offre: ['vestiaire'], aimes: ['vestiaire'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
@@ -32075,7 +32095,7 @@ function adistCommande(d) {
   }
   if (geste === 'supprimer') {
     const id = String(a.id == null ? '' : a.id);
-    if (!/^\d{6,12}$/.test(id)) return { refus: 'arguments' };
+    if (!(site === 'vinted' ? /^\d{4,15}$/ : /^\d{6,12}$/).test(id)) return { refus: 'arguments' };
     return out({ id, numero: String(a.numero || '').slice(0, 12), titre: String(a.titre || '').slice(0, 120) }, id);
   }
   if (geste === 'offre') {
@@ -32305,6 +32325,18 @@ async function distanceExecuter(c, d) {
       return distSens(x && x.ok ? { accepte: true } : Object.assign({ accepte: false }, x || {}));
     }
     if (c.geste === 'republier') return distSens(await executerCommande(Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, d.num ? { num: String(d.num) } : {})));
+    // 5.483 (`repubmain`) : la suppression de l'ancienne annonce d'une republication À LA MAIN — SON clic confirmé « sans
+    // retour » dans VRM (ADIST_CONFIRMER exige `confirme`), APRÈS ses photos enregistrées. Le compte de la commande doit être
+    // celui que ce Chrome a ouvert sur Vinted : sinon rien ne part et la commande attend (`vinted-autre`).
+    if (c.geste === 'supprimer') {
+      const ouvert = await compteConnecte('www.vinted.fr');
+      if (!ouvert) return distSens({ accepte: false, rienParti: true, code: 'vinted-absent', raison: 'aucun compte Vinted ouvert dans ce Chrome' });
+      if (String(ouvert) !== String(uid)) return distSens({ accepte: false, rienParti: true, code: 'vinted-autre', raison: 'un autre compte Vinted est ouvert dans ce Chrome' });
+      const r = await supprimerVintedCoeur(uid, a.id, { confirme: d.confirme === true, sansRetour: d.confirme === true, numero: a.numero || '', titre: a.titre || '' });
+      // « Peut-être supprimée » n'est ni « fait » ni « refusé » : pas sûr (il regarde son dressing ; rien n'est renvoyé).
+      if (r && r.code === 'incertaine') return { etat: 'incertain', code: 'incertain', raison: String(r.raison || '').slice(0, 300) };
+      return distSens(r);
+    }
     if (c.geste === 'bordereau') {
       const r = await executerCommande({ cmd: 'bordereau', uid, tx: a.tx });
       if (!r || !r.accepte) return distSens(r);

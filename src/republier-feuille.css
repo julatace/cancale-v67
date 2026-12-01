@@ -133,3 +133,10 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rg2-feuille .vrm-rm-ambre { color: var(--n-encre, #16181D) !important; font-weight: 600; background: none !important; }
 /* L'échec (photo pas lue, partage refusé) : un point gris foncé, pas ambre — la phrase dit ce qu'il faut faire. */
 .rg2-feuille .vrm-acc-point { background: var(--n-encre-2, #5F636A) !important; }
+
+/* (1er déc., republier-main) Le compte où il republie : une rangée de 44 px, la liste native (16 px : pas de zoom iOS). */
+.rg2-feuille .rg2-dest { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 8px;
+  padding: 0 12px; border: .5px solid var(--n-trait, #E4E4E7); border-radius: 8px; background: var(--n-carte, #fff); }
+.rg2-feuille .rg2-dest-lib { display: inline-flex; align-items: center; gap: 8px; font: var(--n-t-corps, 400 14px/1.4 system-ui); color: var(--n-encre, #16181D); }
+.rg2-feuille .rg2-dest select { font-size: 16px; min-height: 36px; max-width: 60%; border: 0; background: transparent; color: var(--n-encre, #16181D); text-align: right; }
+.rg2-feuille .rg2-etat[data-rgm-supp-etat], .rg2-feuille .rg2-etat[data-rgm-supp-garde] { flex-direction: column; align-items: stretch; }
