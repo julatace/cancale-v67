@@ -117,7 +117,7 @@ export default function EcranServeur({ onNav = null, base = `${SUPABASE_URL}/res
       ) : null}
       {/* Aucun profil : le chiffre clé le dit déjà (« 0 compte branché ») — pas de rangée qui le répète. */}
       {/* Le reste (la vitesse mesurée sur la règle, par mode ; les règles de discrétion) : sous « Pourquoi ? ». */}
-      <Groupe attrs={{ 'data-srv-latence': String(Math.round(SRV_LATENCE_RAPIDE.moyenneMs / 1000)), 'data-srv-pire': String(Math.round(SRV_LATENCE_RAPIDE.pireMs / 1000)) }}>
+      <div className="n-br-libre" data-srv-latence-bloc="" {...{ 'data-srv-latence': String(Math.round(SRV_LATENCE_RAPIDE.moyenneMs / 1000)), 'data-srv-pire': String(Math.round(SRV_LATENCE_RAPIDE.pireMs / 1000)) }}>
         <Pourquoi attrs={{ 'data-srv-pourquoi': 'vitesse' }}>
           <p data-srv-vitesse="rapide">{tr('srv.v.rapide', { moy: duree(SRV_LATENCE_RAPIDE.moyenneMs) })} · {tr('srv.v.rapideSous', { pire: duree(SRV_LATENCE_RAPIDE.pireMs) })}</p>
           {Array.isArray(servis) && servis.some((l) => l.code !== 'eteint' && l.code !== 'off' && !l.rapide)
@@ -128,7 +128,7 @@ export default function EcranServeur({ onNav = null, base = `${SUPABASE_URL}/res
           <p>{tr('srv.e.regle1')}</p>
           <p>{tr('srv.e.regle2')}</p>
         </Pourquoi>
-      </Groupe>
+      </div>
     </Page>
   );
 }

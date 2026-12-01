@@ -45,6 +45,7 @@ export default {
   "br.e.afaire": "Zu tun",
   "br.e.passu": "Unbekannt",
   "br.e.lecture": "Prüfe",
+  "br.e.attente": "Danach",
   "br.e.facultatif": "Optional",
   "br.e.branche": "Verbunden",
   "br.e.aouvrir": "Zu öffnen",

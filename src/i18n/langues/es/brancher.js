@@ -45,6 +45,7 @@ export default {
   "br.e.afaire": "Pendiente",
   "br.e.passu": "No se sabe",
   "br.e.lecture": "Comprobando",
+  "br.e.attente": "Después",
   "br.e.facultatif": "Opcional",
   "br.e.branche": "Conectada",
   "br.e.aouvrir": "Por abrir",

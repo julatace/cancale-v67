@@ -45,6 +45,7 @@ export default {
   "br.e.afaire": "To do",
   "br.e.passu": "Unknown",
   "br.e.lecture": "Checking",
+  "br.e.attente": "Next",
   "br.e.facultatif": "Optional",
   "br.e.branche": "Connected",
   "br.e.aouvrir": "To open",

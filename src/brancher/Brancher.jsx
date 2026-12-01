@@ -73,7 +73,8 @@ export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {}
     <Groupe titre={tr('br.groupe.etapes')} attrs={{ 'data-br-etapes': String(etat.etapes.length) }}>
       {etat.etapes.map((e, i) => {
         const fait = e.etat === 'fait';
-        const etiquette = e.cle === 'serveur' && !fait && e.etat !== 'afaire' && e.etat !== 'passu' ? 'facultatif' : e.etat;
+        // Une étape qui attend la précédente dit « Ensuite » (gris), sans bouton ni « Pourquoi ? » : un seul geste à la fois.
+        const etiquette = e.attend && e.etat === 'afaire' ? 'attente' : e.cle === 'serveur' && !fait && e.etat !== 'afaire' && e.etat !== 'passu' ? 'facultatif' : e.etat;
         const k = BOUTONS[e.geste];
         // Un bouton par étape à régler (jamais sur une étape qui attend la précédente) ; l'étape 4 a toujours le sien.
         // Le bouton de l'étape que le verdict nomme est DÉJÀ en tête (le plein) : jamais deux fois le même geste à l'écran.
@@ -82,10 +83,11 @@ export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {}
         ) : null;
         // « Pourquoi ? » seulement là où il y a quelque chose à comprendre (une étape pas faite, ou la facultative) ; le détail
         // des étapes faites est rangé UNE fois, en bas du groupe (jamais quatre « Pourquoi ? » empilés).
-        const lignes = !fait || e.cle === 'serveur' ? details[e.cle] || [] : [];
-        const pied = (bouton || lignes.length || plus[e.cle]) ? (
+        const lignes = (!fait && !e.attend) || e.cle === 'serveur' ? details[e.cle] || [] : [];
+        const extra = e.attend ? null : plus[e.cle] || null;
+        const pied = (bouton || lignes.length || extra) ? (
           <div className="n-br-pied">
-            {bouton || plus[e.cle] ? <div className="n-br-gestes">{bouton}{plus[e.cle] || null}</div> : null}
+            {bouton || extra ? <div className="n-br-gestes">{bouton}{extra}</div> : null}
             {lignes.length ? <Pourquoi attrs={{ 'data-br-pourquoi': e.cle }}>{lignes.map((l, j) => <p key={j}>{l}</p>)}</Pourquoi> : null}
           </div>
         ) : null;
