@@ -5,6 +5,7 @@
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_accueil_points from './fr/accueilPoints.js';   // (1er déc.) points de l'ancienne page d'accueil
+import ecran_installer from './fr/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './fr/rangement.js';
 import ecran_factures_acheteur from './fr/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -2552,4 +2553,5 @@ export default {
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
   ...ecran_accueil_points,
+  ...ecran_installer,
 };

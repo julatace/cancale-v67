@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Page d'accueil publique refaite (`claude/accueil-public`)** : identité en service, six bénéfices, captures et film actuels, bouton collant iPhone, avis = API publique seulement. `2026-12-01-accueil-public.md`. Geste : valider les captures.
+- **1er déc. · Accueil public refait** : gris, « Vends. VRM s'occupe du reste. », 3 idées en captures fixes ; vidéo, simulations, mouvement éteints (`src/accueil-reglages.js`). `2026-12-01-accueil-public.md`. Geste : activer Vercel Analytics.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
