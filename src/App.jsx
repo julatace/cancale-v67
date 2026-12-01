@@ -492,12 +492,39 @@ const Operations = lazySur(() => import("./operations/Operations.jsx"));
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
-import { ouvrirPreparerPhotos, EVT_PREPARER } from "./enAttente/preparer.js";
+import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE } from "./enAttente/preparer.js";
 function HotePreparerPhotos() {
-  const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
-  React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false, appareil: false, fichiers: null });
+  React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setEtat({ monte: true, ouverte: true, appareil: !!d.appareil, fichiers: Array.isArray(d.fichiers) ? d.fichiers : null }); }; window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
   if (!etat.monte) return null;
-  return <React.Suspense fallback={null}><PreparerPhotos ouverte={etat.ouverte} onFermer={() => setEtat({ monte: true, ouverte: false })}/></React.Suspense>;
+  return <React.Suspense fallback={null}><PreparerPhotos ouverte={etat.ouverte} appareil={etat.appareil} fichiers={etat.fichiers} onFermer={() => setEtat({ monte: true, ouverte: false, appareil: false, fichiers: null })}/></React.Suspense>;
+}
+// (1er déc., rafale-plus — Julien : « Fusionne tout avec le bouton + du milieu, mais fais un truc plus beau ») LE « + » : UNE feuille
+// d'actions (src/enAttente/Nouveau.jsx), chargée au 1er toucher. Publier = le geste qu'avait Ma journée (retiré de Ma journée).
+const Nouveau = lazySur(() => import("./enAttente/Nouveau.jsx"));
+const relierDepuisPlus = () => { try { window.__vrmRelierCible = { cible: '', retour: '', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} };
+function actionsNouveau() {
+  return [
+    { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirPreparerPhotos({ appareil: true }), attrs: { 'data-preparer-photos': '' } },
+    { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirPreparerPhotos({ fichiers: l }) },
+    { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: () => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }, attrs: { 'data-v2-publier': '' } },
+    { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
+    { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
+  ];
+}
+function HoteNouveau() {
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
+  React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener(EVT_NOUVEAU, f); return () => window.removeEventListener(EVT_NOUVEAU, f); }, []);
+  if (!etat.monte) return null;
+  return <React.Suspense fallback={null}><Nouveau ouverte={etat.ouverte} actions={actionsNouveau()} load={load} onEnAttente={ouvrirEnAttente} onFermer={() => setEtat({ monte: true, ouverte: false })}/></React.Suspense>;
+}
+// (1er déc., rafale-plus) « Mes N° en attente » du « + » : la feuille du dossier En attente SEULE, au-dessus de l'écran courant.
+const DossierEnAttenteSeul = lazySur(() => import("./enAttente/EnAttente.jsx"));
+function HoteEnAttente() {
+  const [etat, setEtat] = React.useState({ monte: false, n: 0 });
+  React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, n: o.n + 1 })); window.addEventListener(EVT_EN_ATTENTE, f); return () => window.removeEventListener(EVT_EN_ATTENTE, f); }, []);
+  if (!etat.monte) return null;
+  return <React.Suspense fallback={null}><DossierEnAttenteSeul key={etat.n} seul onFermerSeul={() => setEtat((o) => ({ ...o, monte: false }))}/></React.Suspense>;
 }
 // (5 nov.) L'écran « E-mails » : boîte de réception + « Relier ma boîte » (src/BoiteEmails.jsx).
 const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
@@ -18858,7 +18885,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
     <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
       tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={28} anim={false}/>
         {/* (30 nov., marque-lue — Julien : « un plus […] même sur téléphone ») À l'ordinateur, le « + » de « Préparer mes photos » : un rond dans la tête de la colonne. */}
-        <button type="button" className="n-laterale-plus sb-rond" data-preparer-photos="" data-nav-plus="" aria-label={tr('ea.prep.plus')} title={tr('ea.prep.plus')} onClick={ouvrirPreparerPhotos}><Icon name="plus" size={22}/></button></div>}
+        {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier). */}
+        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         <button type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="parametres" data-nav-entree="settings" data-n-entree="settings" aria-current={tab === 'settings' ? 'page' : undefined}
           aria-label={`${nomCoque.texte} ${sousCompte} — ${tr('menu.parametres')}`} onClick={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }}>
@@ -19146,7 +19174,7 @@ function BottomBar({tab,setTab,sites,badges}) {
     if(!vise&&(id===ID_PAIRES?tab==='annonces':groupeBarre(tab,BAR_GROUPE)===id)) remonterEnHaut(); else { revenirSurOnglet(); allerA(cible); } };
   return (
     <Natif.BarreOnglets onglets={ongletsNatifs} actif={allume} onChoisir={choisirNatif}
-      centre={{ libelle: tr('ea.prep.plus'), icone: <Icon name="plus" size={26}/>, onClick: ouvrirPreparerPhotos, attrs: { 'data-preparer-photos': '', 'data-nav-plus': '' } }}
+      centre={{ libelle: tr('nv.nouveau'), icone: <Icon name="plus" size={26}/>, onClick: ouvrirNouveau, attrs: { 'data-nav-plus': '', 'data-nv-ouvrir': '' } }}
       libelle={tr('coque.navigationPrincipale')} attrs={{ ref:navRef, hidden:kbOpen||undefined, 'data-en-cours':enCours?'1':undefined, 'data-barre-native':'' }}/>
   );
 }
@@ -37547,6 +37575,8 @@ function AppCoeur() {
       <div className="n-place-bas" data-place-bas="" ref={poserPlaceBas}/>
       {ordi ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
       <HotePreparerPhotos/>
+      <HoteNouveau/>
+      <HoteEnAttente/>
       {showBackup&&<GardeEcran nom="sauvegarde" feuille onFermer={()=>setShowBackup(false)}><BackupModal
         catalog={catalog} sales={sales} garageGrid={garageGrid} blockedCells={blockedCells}
         onClose={()=>setShowBackup(false)}

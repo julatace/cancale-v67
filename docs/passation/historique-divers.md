@@ -2827,3 +2827,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Vestiaire nickel** : versée = liste OU frise (`vcArgentVerse`), date écrite lue (`dateEcriteVc`), le tout en tête des ventes. `historique-vestiaire.md`. Geste : ouvrir Vestiaire avec l'extension à jour.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion d’integration-stock dans rafale-plus, pour rester sous 60 Ko)
+- **1er déc. · Plusieurs articles dans une case (`claude/etagere-plusieurs`)** : la PLACE se partage (« la case tient N »), chacun garde SON N° ; pleine ⇒ demande. `2026-12-01-etagere-plusieurs.md`. Geste : aucun.

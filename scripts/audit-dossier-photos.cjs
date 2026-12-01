@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // AUDIT « UN DOSSIER GARDE TOUTES SES PHOTOS » (1er déc. 2026, lot etagere-a-poster) — Julien : « aucune limite de 12 photos ».
 // EXÉCUTE src/studioPhoto.js (pages de la ligne studio) avec un `fetch` simulé (données INVENTÉES), puis lit le code :
-//   P1  25 photos ⇒ 3 pages (12 + 12 + 1), relues dans l'ordre : les 25, aucune perdue ;
-//   P2  la ligne `studio_photos_{N°}` garde ses 12 premières (lecteurs d'hier inchangés) ; une autre paire (N°120) jamais mêlée ;
+//   P1  25 photos ⇒ 2 pages (20 + 5 : PHOTOS_MAX_PAR_PAIRE, la seule constante, fusion rafale-plus), relues dans l'ordre : les 25, aucune perdue ;
+//   P2  la ligne `studio_photos_{N°}` garde ses 20 premières (lecteurs d'hier inchangés) ; une autre paire (N°120) jamais mêlée ;
 //   P3  une lecture ratée n'écrit RIEN ;
 //   P4  aucun plafond de 12 dans la création d'un dossier (App.jsx) ni dans la feuille « Préparer » (EnAttente.jsx).
 // `--mutation` : remet le plafond (slice 12) dans la relecture ⇒ rouge.
@@ -37,13 +37,20 @@ const code = `
   const ${MUT ? 'l0 = t.photos.slice(0, 12)' : 'l0 = t.photos'};
   const r = { a, n: l0.length, ordre: l0.map((p) => p.id).join(',') === nouvelles.map((p) => p.id).join(','), pages: Object.keys(lignes).filter((k) => /^studio_photos_12(_s\\d+)?$/.test(k)).sort(),
     premiere: (lignes.studio_photos_12 && lignes.studio_photos_12.photos || []).length, autre: (lignes.studio_photos_120.photos || []).length };
+  // P5 (fusion rafale-plus) un dossier rangé en pages de 12 (3 pages : 12 + 12 + 1) reçoit 1 photo ⇒ redécoupé en 20 + 6, la 3e page
+  // VIDÉE : 26 photos relues, aucune en double.
+  const vieux = Array.from({ length: 25 }, (_, i) => ({ id: 'v' + i, img: 'data:image/jpeg;base64,v' + i }));
+  lignes.studio_photos_77 = { photos: vieux.slice(0, 12) }; lignes.studio_photos_77_s2 = { photos: vieux.slice(12, 24) }; lignes.studio_photos_77_s3 = { photos: vieux.slice(24) };
+  await S.ajouterPhotosDossier(base, '77', '77', [{ id: 'neuve', img: 'data:image/jpeg;base64,n' }]);
+  const t77 = await S.lireStudioTout(base, '77'); r.p5 = { n: t77.photos.length, uniques: new Set(t77.photos.map((p) => p.id)).size };
   panne = true; const av = ecritures; const b = await S.ajouterPhotosDossier(base, '12', '12', nouvelles); r.panneOk = b.ok; r.panneEcrit = ecritures - av;
   console.log(JSON.stringify(r));`;
 let r; try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message).slice(0, 400) }; }
 let ko = 0; const dit = (c, m) => { if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (c ? '' : ' — ' + JSON.stringify(r))); };
-dit(r.a && r.a.ok && r.n === 25 && r.ordre && JSON.stringify(r.pages) === '["studio_photos_12","studio_photos_12_s2","studio_photos_12_s3"]', 'P1 25 photos ⇒ 3 pages, relues toutes, dans l\'ordre');
-dit(r.premiere === 12 && r.autre === 1, 'P2 la ligne du N° garde ses 12 premières ; la paire N°120 jamais mêlée');
+dit(r.a && r.a.ok && r.n === 25 && r.ordre && JSON.stringify(r.pages) === '["studio_photos_12","studio_photos_12_s2"]', 'P1 25 photos ⇒ 2 pages de 20 au plus, relues toutes, dans l\'ordre');
+dit(r.premiere === 20 && r.autre === 1, 'P2 la ligne du N° garde ses 20 premières (PHOTOS_MAX_PAR_PAIRE) ; la paire N°120 jamais mêlée');
 dit(r.panneOk === false && r.panneEcrit === 0, 'P3 lecture ratée ⇒ rien écrit');
+dit(r.p5 && r.p5.n === 26 && r.p5.uniques === 26, 'P5 des pages plus grandes qu\'avant : la page en trop est vidée, aucune photo en double');
 const sans = (f) => fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const app = sans('src/App.jsx'); const bloc = (app.match(/async function creerArticleEnAttente[\s\S]*?\n}\n/) || [''])[0];
 const ea = sans('src/enAttente/EnAttente.jsx'); const creer = (ea.match(/export function Creer\([\s\S]*?\n}\n/) || [''])[0];
