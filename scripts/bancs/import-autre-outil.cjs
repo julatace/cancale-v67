@@ -129,6 +129,8 @@ const nums = (l) => (Array.isArray(l) ? l.map(String) : []);
 
 async function main() {
   let b;
+  // (1er déc.) « Quoi de neuf » déjà vu : sa feuille couvrait la carte du guide (le toucher n'arrivait pas).
+  try { const { NOUVEAUTES } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href); ROWS[0].data.vrm_nouveautes_vues = { vues: Object.fromEntries(NOUVEAUTES.map((n) => [n.id, '2026-12-01T00:00:00Z'])) }; } catch (_) {}
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
