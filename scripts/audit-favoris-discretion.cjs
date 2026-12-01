@@ -61,14 +61,17 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   const carte = src.slice(src.indexOf('async function tickFavorisCarte'), src.indexOf('async function favorisPourCarte'));
   dit(r403 === 'vinted_frein' && r429 === 'pause_vinted' && rcap === 'vinted_robot' && r200 === '' && /raison === 'vinted_robot'[\s\S]{0,1200}st2\.robot = \{ at: Date\.now\(\) \}/.test(carte),
     'D4 403 ⇒ pause, 429 ⇒ pause, vérification ⇒ arrêt et la file en pause jusqu’à SON « Reprendre » ; une réponse normale n’est jamais un frein', JSON.stringify({ r403, r429, rcap, r200 }));
-  // D5 : une requête à la fois, le compte de l'onglet, la garde avant chaque écriture (revue 3 : le bail revérifié dans la file, avant la page). 5.459.1 (reprise) : 4 appels, toujours les 3
-  //    mêmes écritures — la demande refaite UNE fois après la page ramenée (rien n'était parti) ; tous par `vintedPageFavori`,
-  //    aucun autre chemin d'écriture (le « message d'abord » a été retiré après la revue du 28 nov.).
-  const vpf = src.slice(src.indexOf('async function vintedPageFavori('), src.indexOf('async function telephoneAVerifierVinted('));
-  const chemin = src.slice(src.indexOf("if((await cheminFavoris())==='requetes'){"), src.indexOf("// 5.410.8 (export de l'Observateur, 21 nov. : « Bleam appuie sur la cloche »)"));
-  const ecritures = (chemin.match(/vintedPageFavori\(/g) || []).length, autres = (chemin.match(/vintedPage\(acc,'(POST|PUT|DELETE)'/g) || []).length;
-  dit(/return requeteVinted\('api', async \(\) => \{\s*(?:\/\/[^\n]*\s*)*(?:if \(!bailFavoriVivant\(\)\)[^\n]*\s*)?const pg = await pageVintedPour\(acc\);/.test(vpf) && ecritures === 4 && autres === 0 && (chemin.match(/await garde\(\)/g) || []).length >= 3 && /if \(!ecritureFavoriPermise\(adresse\)\)/.test(vpf),
-    `D5 les 3 écritures (demande, offre, message) passent par la file Vinted (une requête à la fois) depuis l’onglet du compte, la garde de l’onglet relue avant chacune, liste blanche`, JSON.stringify({ ecritures, autres }));
+  // D5 (5.476, `favorispage`, Julien, 1er déc. : « aucune requête directe à Vinted ») : un favori passe TOUT ENTIER par la page —
+  //    chaque geste et chaque lecture par `interfaceVinted` (la file des gestes, puis la file Vinted UNE à la fois, depuis
+  //    l'onglet de travail du compte de l'onglet, le compte relu juste avant le geste) ; le chemin d'envoi ne contient plus aucun
+  //    `vintedPage(`, `vintedPageFavori(`, ni `fetch(` vers Vinted ; la garde de l'onglet relue avant l'offre et avant le message.
+  const fnSrc = (nom) => { const i = src.indexOf('async function ' + nom + '('); if (i < 0) return ''; const j = src.indexOf('\nasync function ', i + 10), k = src.indexOf('\nfunction ', i + 10); return src.slice(i, Math.min(j < 0 ? 1e9 : j, k < 0 ? 1e9 : k)); };
+  const chemin = ['executerMessageFavori', 'sequenceFavoriBleam', 'lireConversationPage', 'lirePageVinted', 'lireArticlePage', 'prixFavoriVivant', 'verifierFavorisAVerifier'].map(fnSrc).join('\n').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  const iv = fnSrc('interfaceVinted');
+  const requetes = (chemin.match(/\bvintedPage(?:Favori)?\(|\bvintedGetHtml\(|fetch\(\s*[`'"]https:\/\/(?:www|api)\.vinted/g) || []).length;
+  const gestes = (chemin.match(/interfaceVinted\(acc,\s*'(?:offre|message|favoriOuvrir|favoriListe|favoriLien|favoriAccueil)'/g) || []).length;
+  dit(requetes === 0 && gestes >= 6 && /requeteVinted\('page', async \(\) => \{/.test(iv) && /compteConnecte\(domaine\)/.test(iv) && (chemin.match(/gardeStricte\(uid,\s*acc,\s*\{\s*lecture:\s*true\s*\}\)/g) || []).length >= 3,
+    `D5 un favori passe tout entier par la page (gestes et lectures par l’interface, une à la fois, compte de l’onglet relu) : aucune requête de VRM vers Vinted dans le chemin d’envoi`, JSON.stringify({ requetes, gestes }));
   // D6 : un compte à la fois (une seule file menée par ce navigateur)
   const lancer = src.slice(src.indexOf("if (quoi === 'lancer') {"), src.indexOf("if (quoi === 'arreter') {"));
   // 5.459.1 : une 2ᵉ sélection du MÊME compte s'AJOUTE à la file menée (une seule file, une requête à la fois) ; un AUTRE compte
