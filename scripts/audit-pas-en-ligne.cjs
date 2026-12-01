@@ -26,6 +26,18 @@ const MUTATIONS = {
   seuil_libre: (s) => s.replace('export const seuilValide = (s) => (SEUILS_PAS_EN_LIGNE.includes(Number(s)) ? Number(s) : SEUIL_DEFAUT);', 'export const seuilValide = (s) => Number(s) || SEUIL_DEFAUT;'),
   connu_garde: (s) => s.replace('const exclu = (k) => (connus && connus.has(k)) || (vendus && vendus.has(k));', 'const exclu = (k) => (vendus && vendus.has(k));'),
   doublon_deux: (s) => s.replace('const deja = parCle.get(c.cle);', 'const deja = null;'),
+  // (1er déc.) Les achats vendus, les comptes Leboncoin d'autrui, le nombre et le manque en une ligne.
+  ventes_ignorees: (s) => s.replace("if (c.sorte === 'achat' && !(ventesSu && !(derniereVenteLibre >= minuit(c.depuis)))) { peutEtreVendus++; continue; }", ''),
+  ventes_passu_oui: (s) => s.replace("if (c.sorte === 'achat' && !(ventesSu && !(derniereVenteLibre >= minuit(c.depuis))))", "if (c.sorte === 'achat' && ventesSu && derniereVenteLibre >= minuit(c.depuis))"),
+  vente_liee_libre: (s) => s.replace('if (o && o.buyFromId != null && str(o.buyFromId)) continue;', ''),
+  vente_annulee_libre: (s) => s.replace('if (!v || v.transaction_id == null || ANNULE.test(str(v.status))) continue;', 'if (!v || v.transaction_id == null) continue;'),
+  lbc_comptes_des_annonces: (s) => s.replace('if (!ad || ad.id == null || !siens.has(id(ad.account || ad.lbcUser))) continue;', 'if (!ad || ad.id == null) continue; poser(ad.account || ad.lbcUser, \'\');'),
+  lbc_exclus_nommes: (s) => s.replace('if (!ecartes.has(k)) out.push(', 'out.push('),
+  lbc_prefixe_double: (s) => s.replace("const id = (x) => str(x).replace(/^lbc-account:/i, '');", 'const id = (x) => str(x);'),
+  sources_doublees: (s) => s.replace('const etats = dedoublerSources(arr(sources)', 'const etats = (arr(sources)'),
+  au_moins_absent: (s) => s.replace('return { n: r.liste.length, auMoins: doute };', 'return { n: r.liste.length, auMoins: false };'),
+  zero_au_lieu_de_tiret: (s) => s.replace('if (!r.liste.length) return { n: doute ? null : 0, auMoins: false };', 'if (!r.liste.length) return { n: 0, auMoins: doute };'),
+  manque_par_compte: (s) => s.replace('const x = par.get(e.plateforme) ||', 'const x = par.get(e.plateforme + e.nom) ||').replace('par.set(e.plateforme, x); }', 'par.set(e.plateforme + e.nom, x); }'),
 };
 
 async function charger(src) {
@@ -41,7 +53,7 @@ const jour = (n) => { const d = new Date(NOW - n * J); return `${d.getFullYear()
 const frais = (nom, plat = 'vinted') => ({ plateforme: plat, nom, ok: true, lu: NOW - 2 * 3600e3, complet: true });
 
 async function verifier(src) {
-  const M = await charger(src);
+  const M = { ...(await charger(src)) };
   const fautes = [];
   const dit = (ok, quoi) => { if (!ok) fautes.push(quoi); };
 
@@ -95,9 +107,9 @@ async function verifier(src) {
   const cv = M.candidatsPasEnLigne({ achats, liens }).candidats;
   dit(cv.length === 48, `48 achats candidats (1 relié, 1 remboursé), ${cv.length}`);
   dit(!cv.some((c) => c.tx === '91000007') && !cv.some((c) => c.tx === '91000003'), 'le relié et le remboursé sont écartés par LEUR n°');
-  const tous = M.jugerPasEnLigne({ candidats: cv, presents: [{ cles: ['5'], txs: ['91000007'] }], sources, seuilJours: 14, maintenant: NOW });
+  const tous = M.jugerPasEnLigne({ candidats: cv, presents: [{ cles: ['5'], txs: ['91000007'] }], sources, ventesLibres: [], seuilJours: 14, maintenant: NOW });
   dit(tous.liste.length === 48, `achats prouvés quand tout est rattaché, ${tous.liste.length}`);
-  const doute = M.jugerPasEnLigne({ candidats: cv, presents: [{ cles: ['5'], txs: ['91000007'] }, { cles: ['6'], txs: [] }], sources, seuilJours: 14, maintenant: NOW });
+  const doute = M.jugerPasEnLigne({ candidats: cv, presents: [{ cles: ['5'], txs: ['91000007'] }, { cles: ['6'], txs: [] }], sources, ventesLibres: [], seuilJours: 14, maintenant: NOW });
   dit(doute.liste.length === 0 && doute.manques.pasRelies === 1 && doute.aConfirmer[0].raisons.some((x) => x.sorte === 'pas-relie'), 'une annonce pas reliée ⇒ achats à confirmer');
   // Un lot de 3 relié une fois : il en reste 2.
   const lot = M.candidatsPasEnLigne({ achats: [{ transaction_id: 5, title: 'Lot de 3 paires', date: jour(40), status: '' }], liens: new Map([['5', 1]]) }).candidats;
@@ -117,6 +129,70 @@ async function verifier(src) {
   dit(M.seuilValide(30) === 30 && M.seuilValide(999) === M.SEUIL_DEFAUT, 'seuil hors liste ⇒ défaut');
   const r30 = M.jugerPasEnLigne({ candidats, presents, sources, seuilJours: 30, maintenant: NOW });
   dit(r30.liste.length === 21, `≥ 30 j : 21 attendus (30..50), ${r30.liste.length}`);
+
+  // Sur le code d'avant (fonctions absentes), le banc rapporte et continue : il juge le COMPORTEMENT du jugement.
+  const absente = (n, repli) => { if (typeof M[n] === 'function') return; dit(false, `${n} absente`); M[n] = repli; };
+  absente('ventesLibresDe', ({ ventes }) => (Array.isArray(ventes) ? ventes.map((v) => Date.parse(v.date)) : null));
+  absente('nombrePasEnLigne', (x) => ({ n: x && x.su ? x.liste.length : null, auMoins: false }));
+  absente('manquePrincipal', (x) => (x && x.su && x.manques.sources.length ? { sorte: 'sources', sites: x.manques.sources.map((e) => ({ plateforme: e.plateforme, nom: e.nom, n: 1 })) } : null));
+  absente('preuveLbcDe', ({ items, comptes }) => (comptes ? { comptes: [...new Set(Object.values(items || {}).map((a) => a.account).filter(Boolean))].map((c) => ({ compte: c, nom: '', lu: null })), sansIdentite: 0 } : null));
+  // ── 8. (1er déc.) LES ACHATS DÉJÀ VENDUS NE SONT PAS « PAS EN LIGNE ». 2 000 achats finalisés, achetés il y a
+  //       20 à 1 019 jours, aucun relié (sa base : 40 liens en tout) ; il vend chaque jour (ventes pas reliées).
+  const vieux2000 = Array.from({ length: 2000 }, (_, i) => ({ transaction_id: 50000000 + i, title: 'Paire identique 42', date: new Date(NOW - (20 + Math.floor(i / 2)) * J).toISOString(), status: 'Transaction finalisée', prix: 50 }));
+  const c8 = M.candidatsPasEnLigne({ achats: vieux2000, liens: new Map() }).candidats;
+  const ventes8 = Array.from({ length: 2000 }, (_, i) => ({ transaction_id: 70000000 + i, date: new Date(NOW - i * 12 * 3600e3).toISOString(), status: 'Transaction finalisée' }));
+  ventes8.push({ transaction_id: 79999999, date: new Date(NOW).toISOString(), status: 'Remboursement validé' });
+  const libres8 = M.ventesLibresDe({ ventes: ventes8, saleOv: { 70000000: { buyFromId: '50000000' } } });
+  dit(Array.isArray(libres8) && libres8.length === 1999, `ventes libres : la reliée et l'annulée écartées (${libres8 && libres8.length})`);
+  dit(M.ventesLibresDe({ ventes: null }) === null, 'ventes pas lues ⇒ null (pas su)');
+  const r8 = M.jugerPasEnLigne({ candidats: c8, presents: [], sources, ventesLibres: libres8, seuilJours: 14, maintenant: NOW });
+  dit(r8.liste.length === 0 && r8.aConfirmer.length === 0, `achats vendus depuis : ni prouvés ni « à confirmer » (${r8.liste.length}/${r8.aConfirmer.length})`);
+  dit(r8.peutEtreVendus === 2000, `2 000 « peut-être vendus », comptés à part (${r8.peutEtreVendus})`);
+  // Les ventes pas lues : rien de jugé, dit.
+  const r8b = M.jugerPasEnLigne({ candidats: c8, presents: [], sources, ventesLibres: null, seuilJours: 14, maintenant: NOW });
+  dit(r8b.liste.length === 0 && r8b.aConfirmer.length === 0 && r8b.manques.ventesSu === false, 'ventes pas lues ⇒ aucun achat sans N° jugé');
+  dit(M.manquePrincipal(r8b) && M.manquePrincipal(r8b).sorte === 'ventes-pas-lues', 'le manque dit « ventes pas lues »');
+  // Un achat fait APRÈS la dernière vente pas reliée : aucune vente ne peut être lui ⇒ jugé (prouvé si tout est lu).
+  const neuf = M.candidatsPasEnLigne({ achats: [{ transaction_id: 1, title: 'Paire identique 42', date: new Date(NOW - 20 * J).toISOString(), status: 'Transaction finalisée' }] }).candidats;
+  const r8c = M.jugerPasEnLigne({ candidats: neuf, presents: [], sources, ventesLibres: [NOW - 25 * J], seuilJours: 14, maintenant: NOW });
+  dit(r8c.liste.length === 1 && r8c.peutEtreVendus === 0, 'achat après la dernière vente libre : jugé, prouvé');
+  const r8d = M.jugerPasEnLigne({ candidats: neuf, presents: [], sources, ventesLibres: [NOW - 20 * J], seuilJours: 14, maintenant: NOW });
+  dit(r8d.liste.length === 0 && r8d.peutEtreVendus === 1, 'une vente libre le jour même de l’achat peut être lui');
+  // Les articles à N° ne dépendent pas des ventes (leur N° est leur identité).
+  const r8e = M.jugerPasEnLigne({ candidats, presents, sources, ventesLibres: null, seuilJours: 14, maintenant: NOW });
+  dit(r8e.liste.length === 36, `articles à N° : jugés sans les ventes (${r8e.liste.length})`);
+
+  // ── 9. LE NOMBRE : le prouvé ; « au moins » s'il y a un doute ; « — » si rien n'est prouvé (jamais « au moins 0 »).
+  const mix = M.jugerPasEnLigne({ candidats: [...candidats, ...c8], presents, sources, ventesLibres: libres8, seuilJours: 14, maintenant: NOW });
+  const nb = M.nombrePasEnLigne(mix);
+  dit(nb.n === 36 && nb.auMoins === true, `prouvés + achats peut-être vendus ⇒ « au moins 36 » (${JSON.stringify(nb)})`);
+  dit(JSON.stringify(M.nombrePasEnLigne(r))  === JSON.stringify({ n: 36, auMoins: false }), 'tout lu, rien en doute ⇒ « 36 »');
+  dit(M.nombrePasEnLigne(vieux).n === null, 'rien de prouvé + doute ⇒ « — » (null), jamais 0');
+  dit(M.nombrePasEnLigne(M.jugerPasEnLigne({ candidats: [], presents: [], sources, ventesLibres: [], maintenant: NOW })).n === 0, 'rien à juger, tout lu ⇒ 0');
+
+  // ── 10. LEBONCOIN : 47 comptes d'AUTRES vendeurs dans les annonces relevées, 2 comptes à lui (dont un écrit deux fois,
+  //        « 8442 » et « lbc-account:8442 »), 1 écarté. Seuls SES comptes non écartés sont nommés, avec leur NOM.
+  const items = {};
+  for (let i = 0; i < 47; i++) items['x' + i] = { id: 'x' + i, account: `0000${i}-aaaa-bbbb-cccc-${String(i).padStart(12, '0')}`, status: 'active' };
+  for (let i = 0; i < 5; i++) items['m' + i] = { id: 'm' + i, account: 'lbc-account:11111111-1111-1111-1111-111111111111', status: 'active', ref: i < 2 ? 'VRM-' + i : '' };
+  for (let i = 0; i < 40; i++) items['n' + i] = { id: 'n' + i, status: 'active' };
+  const comptesLbc = { '11111111-1111-1111-1111-111111111111': { name: 'Boutique A' }, 'lbc-account:11111111-1111-1111-1111-111111111111': { id: 'lbc-account:11111111-1111-1111-1111-111111111111', name: 'Boutique A' },
+    '22222222-2222-2222-2222-222222222222': { name: 'Boutique B' }, '33333333-3333-3333-3333-333333333333': { name: 'Écartée' } };
+  const pl = M.preuveLbcDe({ items, comptes: comptesLbc, lectures: { 'lbc-account:11111111-1111-1111-1111-111111111111': { at: 'x' } }, exclus: ['lbc-account:33333333-3333-3333-3333-333333333333'],
+    enVente: (ad) => ad.status === 'active', etatDe: () => 'aconfirmer', lectureDe: (c) => (c.startsWith('1111') ? NOW - 8 * J : null) });
+  dit(pl && pl.comptes.length === 2, `2 comptes Leboncoin à lui, ni ceux d'autrui ni l'écarté (${pl && pl.comptes.length})`);
+  dit(pl && pl.comptes.map((c) => c.nom).sort().join(',') === 'Boutique A,Boutique B', 'leurs NOMS lus, jamais un bout d’identifiant');
+  dit(pl && pl.sansIdentite === 3, `annonces sans identité : les SIENNES seulement (${pl && pl.sansIdentite})`);
+  dit(M.preuveLbcDe({ items, comptes: null }) === null, '« Mes comptes » pas lu ⇒ pas su');
+  // Ses deux comptes non relus, plus la même source écrite deux fois : UNE ligne (« Leboncoin (2 comptes) »), jamais 47.
+  const srcLbc = [frais('shop_a'), ...pl.comptes.map((c) => ({ plateforme: 'leboncoin', nom: 'Leboncoin · ' + c.nom, ok: true, lu: c.lu, complet: true })),
+    { plateforme: 'leboncoin', nom: 'Leboncoin · Boutique B', ok: true, lu: null, complet: true }, { plateforme: 'vestiaire', nom: 'Vestiaire', ok: true, lu: NOW - 3600e3, complet: false }];
+  const r10 = M.jugerPasEnLigne({ candidats, presents, sources: srcLbc, ventesLibres: [], seuilJours: 14, maintenant: NOW });
+  dit(r10.manques.sources.length === 3, `un compte = une ligne de détail (${r10.manques.sources.length})`);
+  const mp = M.manquePrincipal(r10);
+  const lbc = mp && mp.sorte === 'sources' && mp.sites.find((x) => x.plateforme === 'leboncoin');
+  dit(mp && mp.sites.length === 2 && lbc && lbc.n === 2, `le manque en UNE ligne : Leboncoin (2 comptes), Vestiaire (${JSON.stringify(mp)})`);
+  dit(r10.liste.length === 0 && M.nombrePasEnLigne(r10).n === null, 'lectures manquantes : rien compté, « — »');
   return fautes;
 }
 
@@ -126,10 +202,16 @@ function branchement() {
   const APP = require('./_source-app.cjs').sourceAppDe(path.join(R, 'src', 'App.jsx'));
   const UI = fs.readFileSync(path.join(R, 'src', 'PasEnLigne.jsx'), 'utf8');
   dit(/jugerPasEnLigne\(/.test(APP) && /candidatsPasEnLigne\(/.test(APP), 'App appelle la règle');
+  // (1er déc.) Les ventes et SES comptes Leboncoin passent par la règle ; jamais « Leboncoin ·xxxx ».
+  dit(/jugerPasEnLigne\(\{[^}]*ventesLibres/.test(APP) && /ventesLibresDe\(/.test(APP), 'les ventes pas reliées sont passées au jugement');
+  dit(/preuveLbcDe\(/.test(APP) && !/Leboncoin ·\$\{String\(c\.compte\)\.slice\(-4\)\}/.test(APP), 'Leboncoin : SES comptes (preuveLbcDe), jamais la fin d’un identifiant');
+  dit(!/aConfirmer', \{ n: pasEnLigneJ\.aConfirmer\.length/.test(APP) && /texteNombrePasEnLigne\(pasEnLigneJ\)/.test(APP), 'l’entrée d’Achats écrit le prouvé (« au moins »), jamais « N à confirmer »');
+  const iP = UI.indexOf('vrm-pel-pourquoi'), iM = UI.indexOf('data-pel-manques=');
+  dit(iP > 0 && iM > iP, 'le détail compte par compte est sous « Pourquoi ? »');
   dit(/'pas-en-ligne': *pasEnLigneJ && pasEnLigneJ\.liste\.length \? \[/.test(APP), 'la carte de Ma journée n’existe que s’il y en a');
   dit(!/[>"'`]\s*(Achetés|à confirmer|Ouvrir l’achat)/.test(UI.replace(/\/\/.*$/gm, '')), 'les textes de la liste passent par tr()');
   const langues = ['fr', 'en', 'es', 'it', 'de'].map((l) => fs.readFileSync(path.join(R, 'src', 'i18n', 'langues', l + '.js'), 'utf8'));
-  for (const k of ['pasEnLigne.titre', 'pasEnLigne.carte.titre', 'pasEnLigne.aConfirmer', 'pasEnLigne.ouvrirAchat']) dit(langues.every((t) => t.includes(`"${k}"`)), `clé ${k} dans les 5 langues`);
+  for (const k of ['pasEnLigne.titre', 'pasEnLigne.carte.titre', 'pasEnLigne.aConfirmer', 'pasEnLigne.ouvrirAchat', 'pasEnLigne.auMoins', 'pasEnLigne.rienProuve', 'pasEnLigne.aucun', 'pasEnLigne.pourquoiTitre', 'pasEnLigne.court.site', 'pasEnLigne.court.sources', 'pasEnLigne.court.ventes', 'pasEnLigne.court.ventesPasLues', 'pasEnLigne.carte.titreAuMoins']) dit(langues.every((t) => t.includes(`"${k}"`)), `clé ${k} dans les 5 langues`);
   return fautes;
 }
 
