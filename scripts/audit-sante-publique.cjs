@@ -74,12 +74,12 @@ const faireRes = () => { const x = { code: null, corps: null, entetes: {} }; x.s
   delete process.env.VAPID_PRIVATE_KEY;
   const compte = await import('file://' + path.join(R, 'api', 'compte.js'));
   const sante = async (jeton) => { const res = faireRes(); await compte.default({ method: 'GET', query: { mode: 'sante' }, headers: jeton ? { authorization: 'Bearer ' + jeton } : {} }, res); return res; };
-  const PUBLIQUES = ['etat', 'ok', 'owner', 'serviceKey', 'statut'];
+  const PUBLIQUES = ['captures', 'etat', 'ok', 'owner', 'serviceKey', 'statut'];   // (1er déc.) + captures : des types et des dates (sonde des captures)
   const CONFIG = ['detourage', 'relancesEssai', 'stripe', 'stripeWebhook'];
 
   const p = await sante(null);
   const cles = Object.keys(p.corps || {}).sort();
-  dit(p.code === 200 && JSON.stringify(cles) === JSON.stringify(PUBLIQUES), 'P1 sans session : ok, serviceKey, owner, etat, statut — rien d’autre', cles);
+  dit(p.code === 200 && JSON.stringify(cles) === JSON.stringify(PUBLIQUES), 'P1 sans session : ok, serviceKey, owner, etat, statut, captures — rien d’autre', cles);
   dit(['ok', 'serviceKey', 'owner'].every((k) => typeof p.corps[k] === 'boolean'), 'P1 des oui/non');
   dit(/s-maxage=30/.test(p.entetes['Cache-Control'] || '') && /public/.test(p.entetes['Cache-Control'] || ''), 'P1 gardée 30 s au cache partagé', p.entetes);
   const texte = JSON.stringify(p.corps);

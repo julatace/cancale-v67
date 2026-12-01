@@ -1,0 +1,304 @@
+// api/_lib/sonde-captures.js
+// ════════════════════════════════════════════════════════════════════════════
+// LA SONDE DES CAPTURES (1er déc. 2026) — « ça ne doit plus se reproduire sans alerte »
+// ════════════════════════════════════════════════════════════════════════════
+// Le 23 nov., Vinted a retiré `GET /api/v2/my_orders` (404). Pendant 8 jours,
+// AUCUNE vente ni AUCUN achat n'a été enregistré, pour tous les comptes, sans que
+// personne ne le voie : les profils, annonces, boîtes et relevés continuaient
+// d'arriver à la même seconde (mesuré : `docs/passation/2026-12-01-commandes-panne.md`).
+// Un nouveau client a vu Ventes, Achats et Argent vides.
+//
+// Ici, au cron du MATIN et du SOIR (api/ship-reminders.js — PAS une 13ᵉ fonction) :
+//   1. pour chaque TYPE de capture (ventes, achats, annonces, profil, boîte, argent,
+//      favoris), la date de la dernière écriture réussie sur l'ensemble des comptes
+//      ACTIFS (un compte est actif si l'un de ses types a été écrit depuis moins de
+//      24 h) — `capturedAt` (`harvestTs`, `updated_at` ment), projections scalaires
+//      seulement, toutes les pages (§4.4, §4.5) ;
+//   2. les réponses que la page Vinted a reçues, par adresse (`harvest_*_seen_urls`
+//      → `reponses["GET /api/v2/my_orders"] = { st: 404, at }`) et les compteurs de
+//      lecture de chaque navigateur (`ext_appareil_*.diag`, `lecture_commandes_absentes_*`) ;
+//   3. LA RÈGLE D'ALERTE :
+//      · TYPE MUET : au moins 2 comptes actifs qui ont DÉJÀ eu ce type, et AUCUN
+//        d'eux ne l'a reçu depuis plus de 24 h — alors que leurs autres types
+//        arrivent (c'est ce qui définit « actif ») ;
+//      · ADRESSE MORTE : une adresse Vinted dont la DERNIÈRE réponse est 404 ou 410
+//        sur au moins 2 comptes dans les 72 h, et plus de comptes en erreur qu'en
+//        succès sur la même fenêtre — ou le compteur « commandes absentes » publié
+//        par au moins 2 navigateurs. Une adresse qui finit par `{id}` (un objet
+//        demandé par son numéro : annonce supprimée, colis…) n'est jamais jugée :
+//        son 404 dit que L'OBJET est parti, pas l'adresse.
+//   4. UNE notification au PROPRIÉTAIRE (journal des alertes de production, type
+//      `captures`) et UN e-mail si l'envoi est configuré, une fois par jour au plus
+//      et par problème : le mémo est écrit AVANT d'envoyer (comparer-et-échanger sur
+//      `rev`) — un mémo pas écrit ⇒ rien n'est envoyé.
+// « PAS SU » N'EST PAS UNE ALERTE (§5) : une lecture ratée ⇒ rien n'est jugé, rien
+// n'est écrit, rien n'est envoyé ; moins de 2 comptes ⇒ « pas su » pour ce type.
+// LA LIGNE `sonde_captures` est au propriétaire NEUTRE (l'état de VRM, pas une donnée
+// d'un vendeur, comme `statut_sondes`) : seule la clé de service la lit. `/api/sante`
+// n'en rend que `capturesPubliques` (des mots fixes et des dates) ; le propriétaire
+// voit le détail par `/api/compte?mode=alertes` (`capturesProprietaire`).
+// Pur, sauf `passageSondeCaptures` dont les lectures, écritures et envois sont injectés.
+// ════════════════════════════════════════════════════════════════════════════
+
+export const ID_SONDE = 'sonde_captures';
+export const NEUTRE = '00000000-0000-0000-0000-000000000000';
+// Les types : le nom dit à l'écran (clé) → le suffixe de la ligne `harvest_{uid}_*`.
+// (Les avis, `feedbacks`, ne sont pas relus à chaque visite — mesuré le 1er déc. : 5/7 —
+// ils n'entrent pas dans la règle, sinon ils sonneraient pour rien.)
+export const TYPES = Object.freeze({
+  ventes: 'orders_sold', achats: 'orders_purchased', annonces: 'listings', profil: 'profile',
+  boite: 'inbox', argent: 'billing', favoris: 'notifications',
+});
+export const NOMS = Object.freeze({
+  ventes: 'les ventes', achats: 'les achats', annonces: 'les annonces', profil: 'le profil',
+  boite: 'les messages', argent: 'le porte-monnaie', favoris: 'les favoris',
+});
+// Les adresses que la capture d'un type demande (forme normalisée de `seen_urls`).
+export const ADRESSES_TYPES = Object.freeze({
+  'GET /api/v2/my_orders': ['ventes', 'achats'],
+  'GET /api/v2/wardrobe/{id}/items': ['annonces'],
+  'GET /api/v2/users/current': ['profil'],
+  'GET /api/v2/inbox': ['boite'],
+  'GET /api/v2/wallet/invoices/current': ['argent'],
+  'GET /inbox-notifications/v1/notifications': ['favoris'],
+});
+// Les compteurs de lecture publiés par navigateur (extension 5.485.0 et plus).
+export const DIAG_TYPES = Object.freeze({ lecture_commandes_absentes_sold: 'ventes', lecture_commandes_absentes_purchased: 'achats' });
+export const DIAG_ADRESSE = Object.freeze({ lecture_commandes_absentes_sold: 'GET /api/v2/my_orders', lecture_commandes_absentes_purchased: 'GET /api/v2/my_orders' });
+
+export const MUET_MS = 24 * 3600e3;
+export const ACTIF_MS = 24 * 3600e3;
+export const MIN_COMPTES = 2;
+export const FENETRE_ADRESSE_MS = 72 * 3600e3;
+export const PERIME_MS = 36 * 3600e3;          // deux passages par jour : au-delà, l'état n'est plus su
+export const ADRESSES_MAX = 10;
+
+const ms = (v) => { const t = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(t) && t > 0 ? t : null; };
+const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const iso = (t) => (t ? new Date(t).toISOString() : null);
+
+// La date d'une ligne : `capturedAt` (meta), sinon `updated_at` (la règle `harvestTs`).
+export const dateLigne = (r) => ms(r && r.cap) || ms(r && r.updated_at);
+// `harvest_{uid}_{suffixe}` → { uid, type } (seulement nos types).
+const SUFFIXES = Object.fromEntries(Object.entries(TYPES).map(([k, v]) => [v, k]));
+export function typeDeLigne(id) {
+  const m = /^harvest_(\d+)_([a-z_]+)$/.exec(String(id || ''));
+  if (!m || !SUFFIXES[m[2]]) return null;
+  return { uid: m[1], type: SUFFIXES[m[2]] };
+}
+const cleCompte = (owner, uid) => `${String(owner || '')}:${uid}`;
+// Une adresse jugeable : pas un objet demandé par son numéro.
+export const adresseJugeable = (cle) => /^[A-Z]+ \//.test(String(cle || '')) && !/\{id\}\/?$/.test(String(cle || ''));
+const estErreur = (st) => st === 404 || st === 410;
+const estSucces = (st) => st >= 200 && st < 300;
+
+// ── LE JUGEMENT (pur) ───────────────────────────────────────────────────────
+//   lignes   : [{ id, owner, cap, updated_at }] des 7 types · null (pas su)
+//   reponses : [{ id, owner, rep }] des `harvest_*_seen_urls` · null (pas su)
+//   diags    : [{ id, owner, diag }] des `ext_appareil_*` · null (pas su)
+// Rend null si une lecture manque (« pas su » : rien n'est jugé).
+export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now() } = {}) {
+  if (!Array.isArray(lignes) || !Array.isArray(reponses) || !Array.isArray(diags)) return null;
+  // 1. Les comptes et leurs types.
+  const comptes = new Map();   // cle → { [type]: ms }
+  for (const r of lignes) {
+    const t = typeDeLigne(r && r.id); if (!t) continue;
+    const d = dateLigne(r); if (!d) continue;
+    const c = cleCompte(r.owner, t.uid);
+    const x = comptes.get(c) || {}; if (!x[t.type] || d > x[t.type]) x[t.type] = d; comptes.set(c, x);
+  }
+  const actifs = [...comptes.entries()].filter(([, x]) => Object.values(x).some((d) => maintenant - d <= ACTIF_MS));
+  const types = {};
+  for (const type of Object.keys(TYPES)) {
+    const avec = actifs.filter(([, x]) => x[type]);
+    const frais = avec.filter(([, x]) => maintenant - x[type] <= MUET_MS);
+    const dernier = avec.reduce((m, [, x]) => Math.max(m, x[type]), 0) || null;
+    const etat = avec.length < MIN_COMPTES ? (frais.length ? 'ok' : 'pas_su') : (frais.length ? 'ok' : 'panne');
+    types[type] = { etat, dernier: iso(dernier), comptes: avec.length, frais: frais.length };
+  }
+  // 2. Les adresses (dernière réponse par compte, dans la fenêtre).
+  const parAdresse = new Map();   // cle → { erreurs: Set, succes: Set, st, dernier }
+  for (const r of reponses) {
+    const m = /^harvest_(\d+)_seen_urls$/.exec(String((r && r.id) || '')); if (!m) continue;
+    const c = cleCompte(r.owner, m[1]);
+    for (const [cle, v] of Object.entries(objet(r && r.rep))) {
+      if (!adresseJugeable(cle)) continue;
+      const at = ms(objet(v).at); const st = Number(objet(v).st);
+      if (!at || maintenant - at > FENETRE_ADRESSE_MS || !Number.isFinite(st)) continue;
+      const a = parAdresse.get(cle) || { erreurs: new Set(), succes: new Set(), st: null, dernier: 0, navs: new Set() };
+      if (estErreur(st)) { a.erreurs.add(c); if (at >= a.dernier) { a.st = st; a.dernier = at; } }
+      else if (estSucces(st)) a.succes.add(c);
+      parAdresse.set(cle, a);
+    }
+  }
+  // Les compteurs « commandes absentes » de chaque navigateur (aujourd'hui ou hier).
+  const diagTypes = {};
+  for (const r of diags) {
+    const dg = objet(r && r.diag);
+    const n = { ...objet(objet(dg.hier).n), ...objet(objet(dg.auj).n) };
+    for (const [k, type] of Object.entries(DIAG_TYPES)) {
+      if (!(Number(n[k]) > 0)) continue;
+      (diagTypes[type] = diagTypes[type] || new Set()).add(String(r.id));
+      const cle = DIAG_ADRESSE[k];
+      const a = parAdresse.get(cle) || { erreurs: new Set(), succes: new Set(), st: null, dernier: 0, navs: new Set() };
+      a.navs.add(String(r.id)); if (!a.st) a.st = 404;
+      parAdresse.set(cle, a);
+    }
+  }
+  const adresses = [];
+  for (const [cle, a] of parAdresse) {
+    const parComptes = a.erreurs.size >= MIN_COMPTES && a.erreurs.size > a.succes.size;
+    const parNavs = a.navs.size >= MIN_COMPTES;
+    if (!parComptes && !parNavs) continue;
+    adresses.push({ cle, st: a.st || 404, comptes: a.erreurs.size, succes: a.succes.size, navigateurs: a.navs.size, types: ADRESSES_TYPES[cle] || [], dernier: iso(a.dernier) });
+  }
+  adresses.sort((x, y) => y.comptes - x.comptes || x.cle.localeCompare(y.cle));
+  // 3. Les problèmes.
+  const problemes = [];
+  for (const [type, t] of Object.entries(types)) if (t.etat === 'panne') problemes.push({ cle: `type:${type}`, sorte: 'type', type, depuis: t.dernier, comptes: t.comptes });
+  for (const a of adresses.slice(0, ADRESSES_MAX)) problemes.push({ cle: `adresse:${a.cle}`, sorte: 'adresse', adresse: a.cle, st: a.st, comptes: a.comptes, navigateurs: a.navigateurs, types: a.types });
+  return { at: iso(maintenant), actifs: actifs.length, types, adresses: adresses.slice(0, ADRESSES_MAX), problemes, diag: Object.fromEntries(Object.entries(diagTypes).map(([k, s]) => [k, s.size])) };
+}
+
+// ── LES TEXTES (fixes, sans aucune donnée d'un vendeur) ─────────────────────
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+export function jourCourt(v) {
+  const t = ms(v); if (!t) return '';
+  try {
+    const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'numeric' }).formatToParts(new Date(t));
+    const j = Number((p.find((x) => x.type === 'day') || {}).value), m = Number((p.find((x) => x.type === 'month') || {}).value);
+    return j && m ? `${j} ${MOIS[m - 1]}` : '';
+  } catch (_) { return ''; }
+}
+const liste = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`);
+const chemin = (cle) => String(cle || '').replace(/^[A-Z]+ /, '');
+// « Les ventes ne sont plus lues depuis le 23 nov. : Vinted a changé une adresse (… répond 404 sur 8 comptes). »
+export function texteProblemes(problemes) {
+  const l = Array.isArray(problemes) ? problemes : [];
+  if (!l.length) return null;
+  const tps = l.filter((p) => p.sorte === 'type');
+  const adr = l.filter((p) => p.sorte === 'adresse');
+  const preuve = (a) => `${chemin(a.adresse)} répond ${a.st}${a.comptes ? ` sur ${a.comptes} compte${a.comptes > 1 ? 's' : ''}` : a.navigateurs ? ` dans ${a.navigateurs} navigateurs` : ''}`;
+  const phrases = [];
+  const adrUtilisees = new Set();
+  if (tps.length) {
+    const noms = tps.map((p) => NOMS[p.type]);
+    const pluriel = tps.length > 1 || /^les /.test(noms[0]);
+    const depuis = tps.map((p) => ms(p.depuis)).filter(Boolean).reduce((m, t) => Math.max(m, t), 0);
+    const tete = `${liste(noms).replace(/^./, (c) => c.toUpperCase())} ne ${pluriel ? 'sont' : 'est'} plus ${accordLu(tps)} depuis le ${jourCourt(depuis) || 'dernier passage'}`;
+    const liees = adr.filter((a) => (a.types || []).some((t) => tps.some((p) => p.type === t)));
+    liees.forEach((a) => adrUtilisees.add(a.cle));
+    phrases.push(liees.length ? `${tete} : Vinted a changé une adresse (${liees.map(preuve).join(' ; ')}).` : `${tete}, sur aucun compte actif.`);
+  }
+  for (const a of adr) if (!adrUtilisees.has(a.cle)) phrases.push(`Vinted a changé une adresse : ${preuve(a)}.`);
+  const titre = tps.length ? 'Lectures de Vinted en panne' : 'Une adresse de Vinted a changé';
+  return { title: titre, body: phrases.join(' ').slice(0, 240) };
+}
+// « lues » (féminin pluriel), « lus » (masculin pluriel), « lu » (singulier).
+function accordLu(tps) {
+  const fem = { ventes: true, achats: false, annonces: true, profil: false, boite: false, argent: false, favoris: false };
+  if (tps.length === 1) { const t = tps[0].type; return t === 'profil' || t === 'argent' ? 'lu' : fem[t] ? 'lues' : 'lus'; }
+  return tps.every((p) => fem[p.type]) ? 'lues' : 'lus';
+}
+
+// ── LE MÉMO « une fois par jour et par problème » (pur) ─────────────────────
+export function problemesADire(etat, problemes, jour) {
+  const dits = objet(objet(etat).dits);
+  return (Array.isArray(problemes) ? problemes : []).filter((p) => dits[p.cle] !== jour);
+}
+export function etatApres(precedent, jugement, aDire, jour) {
+  const p = objet(precedent);
+  const dits = {};
+  // On ne garde que les problèmes encore en cours : un problème réglé qui revient se redit.
+  const encore = new Set((jugement.problemes || []).map((x) => x.cle));
+  for (const [k, v] of Object.entries(objet(p.dits))) if (encore.has(k)) dits[k] = v;
+  for (const x of aDire) dits[x.cle] = jour;
+  const debuts = {};
+  for (const x of jugement.problemes || []) debuts[x.cle] = objet(p.debuts)[x.cle] || jugement.at;
+  return { v: 1, rev: Number(p.rev) || 0, at: jugement.at, actifs: jugement.actifs, types: jugement.types, adresses: jugement.adresses, problemes: jugement.problemes, diag: jugement.diag, dits, debuts };
+}
+
+// ── LA PROJECTION PUBLIQUE (/api/sante → les écrans de TOUS les clients) ────
+// Des mots fixes et des dates : quels types sont en panne et depuis quand. Un état de
+// plus de 36 h n'est plus su (`perime`) : il ne dit RIEN, ni panne ni feu vert.
+export function capturesPubliques(data, maintenant = Date.now()) {
+  const d = objet(data);
+  const at = ms(d.at);
+  if (!at) return null;
+  const perime = maintenant - at > PERIME_MS;
+  const pannes = [];
+  if (!perime) for (const type of Object.keys(TYPES)) {
+    const t = objet(objet(d.types)[type]);
+    if (t.etat === 'panne') pannes.push({ type, depuis: ms(t.dernier) ? iso(ms(t.dernier)) : null });
+  }
+  return { at: iso(at), perime, pannes };
+}
+// Ce que voit le propriétaire (Paramètres → Tout va bien ?, ses alertes) : chaque type,
+// sa dernière écriture et son état, les adresses en erreur.
+export function capturesProprietaire(data, maintenant = Date.now()) {
+  const d = objet(data);
+  const at = ms(d.at);
+  if (!at) return null;
+  const perime = maintenant - at > PERIME_MS;
+  const types = Object.keys(TYPES).map((type) => {
+    const t = objet(objet(d.types)[type]);
+    return { type, etat: perime ? 'pas_su' : (['ok', 'panne', 'pas_su'].includes(t.etat) ? t.etat : 'pas_su'), dernier: ms(t.dernier) ? iso(ms(t.dernier)) : null, comptes: Number(t.comptes) || 0, frais: Number(t.frais) || 0 };
+  });
+  const adresses = perime ? [] : (Array.isArray(d.adresses) ? d.adresses : []).slice(0, ADRESSES_MAX).map((a) => ({ cle: String(objet(a).cle || '').slice(0, 160), st: Number(objet(a).st) || null, comptes: Number(objet(a).comptes) || 0, navigateurs: Number(objet(a).navigateurs) || 0 }));
+  return { at: iso(at), perime, actifs: Number(d.actifs) || 0, types, adresses };
+}
+
+// ── LE PASSAGE (entrées et sorties injectées) ───────────────────────────────
+//   lireLignes()   → [{ id, owner, cap, updated_at }] · null
+//   lireReponses() → [{ id, owner, rep }] · null
+//   lireDiags()    → [{ id, owner, diag }] · null
+//   lireEtat()     → objet · null (absente) · undefined (pas su)
+//   ecrireEtat(precedent, etat) → true seulement si la base a confirmé (comparer-et-échanger)
+//   alerter(signal) → { notifiees } (le journal des alertes de production, au propriétaire)
+//   courriel({ sujet, texte }) → { issue } · null (envoi pas configuré : rien)
+//   jourDe(ms)     → 'AAAA-MM-JJ' (Paris)
+export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes, lireReponses, lireDiags, lireEtat, ecrireEtat, alerter, courriel, jourDe }) {
+  const [lignes, reponses, diags] = await Promise.all([lireLignes(), lireReponses(), lireDiags()]);
+  const jugement = jugerCaptures({ lignes, reponses, diags, maintenant });
+  if (!jugement) return { fait: false, raison: 'lecture ratée : rien jugé, rien envoyé' };
+  const precedent = await lireEtat();
+  if (precedent === undefined) return { fait: false, raison: 'état illisible : rien envoyé', problemes: jugement.problemes.length };
+  const jour = jourDe(maintenant);
+  const aDire = problemesADire(precedent, jugement.problemes, jour);
+  const suite = etatApres(precedent, jugement, aDire, jour);
+  if (!(await ecrireEtat(precedent, suite))) return { fait: false, raison: 'état pas écrit : rien envoyé (sinon à chaque passage)', problemes: jugement.problemes.length };
+  if (!aDire.length) return { fait: true, problemes: jugement.problemes.length, envoye: false, types: jugement.types };
+  const t = texteProblemes(aDire);
+  let notif = null, mail = null;
+  try { notif = await alerter({ type: 'captures', cle: `captures:${jour}:${aDire.map((p) => p.cle).join('|')}`.replace(/[^\w:.-]/g, '').slice(0, 60), titre: t.title, corps: t.body, compteur: false, tag: 'vrm-sonde-captures' }); } catch (e) { notif = { erreur: String((e && e.message) || e).slice(0, 120) }; }
+  try { mail = typeof courriel === 'function' ? await courriel({ sujet: `VRM : ${t.title}`, texte: `${t.body}\n\nDétail : vrm.center, Paramètres → Tout va bien ?\n\nCette alerte part une fois par jour au plus tant que le problème dure.` }) : null; } catch (e) { mail = { erreur: String((e && e.message) || e).slice(0, 120) }; }
+  return { fait: true, problemes: jugement.problemes.length, envoye: true, dits: aDire.map((p) => p.cle), texte: t.body, notif, mail };
+}
+
+// Les lectures de la base (le cron les branche sur `fetchPaginated`) : projections seules.
+export const SELECT_LIGNES = 'id,owner,updated_at,cap:meta->>capturedAt';
+export const requetesLignes = () => Object.values(TYPES).map((s) => `app_data?id=like.harvest_*_${s}&select=${SELECT_LIGNES}`);
+export const REQ_REPONSES = 'app_data?id=like.harvest_*_seen_urls&select=id,owner,rep:data->reponses';
+export const REQ_DIAGS = 'app_data?id=like.ext_appareil_*&select=id,owner,diag:data->diag';
+
+// ── LA LECTURE DE LA LIGNE D'ÉTAT POUR LES ROUTES (/api/sante, ?mode=alertes) ──
+// Trois états : objet · null (absente ou illisible : la route dit « pas su », jamais
+// « tout va bien »). Gardée 30 s par instance, comme `statutPourSante`.
+import { sbCle as sbCleSonde } from './cle.js';
+import { fetchAvecDelai as fetchSonde } from './fetch-delai.js';
+let memoSonde = null;
+export async function lireSondeCaptures({ env = process.env, fetcher = fetchSonde, maintenant = Date.now() } = {}) {
+  if (memoSonde && maintenant - memoSonde.t < 30e3) return memoSonde.v;
+  const service = env.SUPABASE_SERVICE_KEY || '';
+  let v = null;
+  if (service) {
+    try {
+      const url = env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
+      const r = await fetcher(`${url}/rest/v1/app_data?owner=eq.${NEUTRE}&id=eq.${ID_SONDE}&select=data&limit=1`, { headers: sbCleSonde(service) });
+      if (r && r.ok) { const j = await r.json().catch(() => null); v = Array.isArray(j) && j[0] && j[0].data && typeof j[0].data === 'object' ? j[0].data : null; }
+    } catch (_) { v = null; }
+  }
+  memoSonde = { t: maintenant, v };
+  return v;
+}
+export const oublierSondeCaptures = () => { memoSonde = null; };
