@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (30 nov., copie fraîche — décision de Julien « ok fais tout ») docs/passation/2026-11-30-copie-fraiche.md : à l'ouverture, l'écran de la dernière fois tout de suite, daté, puis relu en place.
+  { id: 'copie-fraiche', date: '2026-11-30', titre: 'Ouverture : ton écran tout de suite', phrase: 'Les valeurs de la dernière fois, datées, puis relues en place.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (28-30 nov., ext. 5.470.0 `serveur`, « Mode ordinateur allumé ») docs/passation/2026-11-28-ordinateur-serveur.md
   { id: 'ordinateur-serveur', date: '2026-11-30', titre: 'Ordinateur allumé : chaque message, tout de suite', phrase: 'Sa vraie question et le compte, en quelques minutes.', tab: 'serveur', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.469.0 `marquelue`) docs/passation/2026-11-29-en-attente.md (PR 4) : le « + » de la barre ouvre « Préparer mes photos » ; l'extension lit la marque invisible.

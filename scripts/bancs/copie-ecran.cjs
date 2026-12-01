@@ -15,6 +15,9 @@
 //      connecte sur le même navigateur : de la navigation au calme, AUCUNE copie n'apparaît (ni avant l'app, ni dedans).
 //   C) UNE LECTURE RATÉE GARDE LA COPIE — la liste des comptes répond 503 (base injoignable) : la copie reste, « pas à
 //      jour » (`data-copie-etat="pas-a-jour"`) avec SON bouton Réessayer, 6 s plus tard toujours là, jamais un écran vide.
+//   D) LA COPIE FRAÎCHE (30 nov.) — D1 la copie de Ma journée est rangée PAGE OUVERTE (main : jamais, sauf à la sortie) ;
+//      D2 lectures tenues, un toucher sur la copie dit « Relecture en cours » et n'écrit rien ; D3 une copie d'un AUTRE build
+//      qui écrit un numéro de version (« installe la 5.465.0 ») le masque, sa place gardée.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -137,6 +140,45 @@ async function visiter(ctx, ecran) {
       relacher();
       const remplacee = await pg.waitForFunction(() => !document.querySelector('#root [data-copie-ecran="annonces"]') && !!document.querySelector('[data-attente-ecran="annonces"][data-attente="pret"]'), null, { timeout: 60000 }).then(() => true, () => false);
       dit(remplacee, 'lectures rendues : l\'écran vrai la REMPLACE');
+      await pg.close();
+    }
+
+    // ── D) La copie fraîche (30 nov., docs/passation/2026-11-30-copie-fraiche.md) ──
+    console.log('D) la copie fraîche : Ma journée rangée page ouverte, un toucher dit pourquoi, une version d\'un autre build masquée');
+    {
+      // D1 — Ma journée retenue par ses lectures de tête : sa copie était prise UNE fois écran caché (ratée) et plus jamais
+      // page ouverte (main : seulement à la sortie de page, souvent jamais). Ici on lit la base des copies PAGE OUVERTE.
+      const nJ = await visiter(ctx, 'journee');
+      dit(nJ === 1, `D1 Ma journée : sa copie est rangée pendant que l'écran est ouvert (${nJ})`);
+      // D1' — les montants de l'app sont des <bdi> (« 8 680 € ») : la copie les garde (main : retirés avec leur contenu, le grand
+      // chiffre d'Argent et de Ma journée manquait à la copie puis poussait l'écran de 20 px à l'arrivée de l'écran vrai).
+      const nA2 = await visiter(ctx, 'compta');
+      const pgB = await ctx.newPage(); await pgB.goto(`http://localhost:${PORT}/vide-banc`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+      const bdi = await pgB.evaluate(() => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try { const g = rq.result.transaction('copies', 'readonly').objectStore('copies').getAll(); g.onsuccess = () => { const c = g.result.find((x) => x.ecran === 'compta'); ok(c ? (c.html.match(/<bdi[^>]*>\s*\d/g) || []).length : -1); }; } catch (_) { ok(-1); } }; rq.onerror = () => ok(-1); } catch (_) { ok(-1); } }));
+      await pgB.close();
+      dit(nA2 === 1 && bdi > 0, `D1' la copie d'Argent garde ses montants <bdi> (${bdi})`);
+      // D2 — lectures tenues : la copie de Ma journée est montrée ; un toucher dessus n'envoie rien et dit « relecture en cours ».
+      etat.ecritures = []; etat.tenir = true;
+      const pg = await ctx.newPage();
+      await pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      const vue = await pg.waitForSelector('#root [data-copie-ecran="journee"][data-copie-contenu]', { timeout: 60000 }).then(() => true, () => false);
+      dit(vue, 'D2 lectures tenues : la copie de Ma journée est à l\'écran dans l\'app');
+      const c = await pg.evaluate(() => { const e = document.querySelector('#root [data-copie-ecran="journee"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(r.top + 260, innerHeight - 120) }; });
+      if (c) { await pg.touchscreen.tap(c.x, c.y).catch(() => {}); await attendre(300); }
+      const rappel = await pg.evaluate(() => !!document.querySelector('#root [data-copie-rappel]'));
+      dit(!!c && rappel, 'D2 un toucher sur la copie : la mention dit « Relecture en cours » (le geste attend la relecture)');
+      dit(etat.ecritures.length === 0, `D2 … et AUCUNE écriture (${etat.ecritures.length}${etat.ecritures.length ? ' : ' + etat.ecritures.slice(0, 3).join(' | ') : ''})`);
+      // D3 — la copie d'un AUTRE build qui écrit un numéro de version : la phrase est masquée (sa place gardée).
+      const pose = await pg.evaluate(() => new Promise((ok) => { try { const rq = indexedDB.open('vrm-copies-ecrans', 1); rq.onsuccess = () => { try { const st = rq.result.transaction('copies', 'readwrite').objectStore('copies'); const g = st.getAll(); g.onsuccess = () => { const cj = g.result.find((x) => x.ecran === 'journee'); if (!cj) return ok(false); cj.html = '<p data-banc-version="" style="height:20px">installe la 5.465.0</p>' + cj.html; cj.build = 'build-d-avant'; st.put(cj).onsuccess = () => ok(true); }; } catch (_) { ok(false); } }; rq.onerror = () => ok(false); } catch (_) { ok(false); } }));
+      dit(pose, 'D3 copie d\'un autre build posée (inventée : « installe la 5.465.0 »)');
+      await pg.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+      await pg.waitForSelector('#root [data-copie-ecran="journee"][data-copie-contenu]', { timeout: 60000 }).catch(() => {});
+      const v = await pg.evaluate(() => { const e = document.querySelector('#root [data-copie-ecran="journee"] [data-banc-version]'); return e ? { masque: e.hasAttribute('data-copie-version-masquee'), vis: getComputedStyle(e).visibility, h: e.getBoundingClientRect().height } : null; });
+      dit(!!v && v.masque && v.vis === 'hidden' && v.h >= 19, `D3 la version écrite par l'autre build n'est pas montrée, sa place reste (${JSON.stringify(v)})`);
+      dit(etat.ecritures.length === 0, `D3 … toujours aucune écriture (${etat.ecritures.length})`);
+      relacher();
+      const remplacee = await pg.waitForFunction(() => !document.querySelector('#root [data-copie-ecran="journee"]') && !!document.querySelector('[data-attente-ecran="journee"][data-attente="pret"]'), null, { timeout: 60000 }).then(() => true, () => false);
+      dit(remplacee, 'D lectures rendues : l\'écran vrai prend la place');
       await pg.close();
     }
 
