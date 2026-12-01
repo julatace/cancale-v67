@@ -40,7 +40,7 @@ payée (une par client et par mois, due 14 j après, annulée / réduite au pror
 | `audit-partenaires-sql` (043 sur un Postgres jetable) | 72 verts ; `--prouve` 13/13 (2 neuves : clics lisibles, clic ouvert à tous) |
 | banc `partenaires-serveur --prouve` | 16/16 (4 neuves : fermé qui rattache, clic en pause, clic fermé, récompense libre) |
 | banc `partenaires-serveur` (vrai `api/compte.js`) | 112 verts dont P10 : clics comptés sans session (rien d'autre gardé), fermé ⇒ ni rattachement ni commission ni clic, rouvert à 4,50 € ⇒ commission de 4,50 €, 403 pour un autre compte |
-| banc `partenaires-ecran` | voir PR (390/1512, clair/sombre, fermé) |
+| banc `partenaires-ecran` | 133 verts : 390/1512 clair/sombre, récompense montrée / changée « 4,50 » / fermée sur SON clic, fermé ⇒ champ ouvert, 150 clics, « lien partenaire », page fermée sans montant ; banc réparé (Paramètres en catégories, forme du parrainage du 25 nov., « Parrains à verser ») — il rougissait sur main |
 
 ## Ce que Julien doit faire
 1. Appliquer la migration **043** (Supabase → éditeur SQL), puis abonner le webhook Stripe aux événements

@@ -116,3 +116,7 @@ html[data-vrm-d24] body::before { content: ""; position: fixed; inset: 0; z-inde
 /* (1er déc., lot partenaires-2) La récompense : le champ du montant reste étroit, à côté de son bouton. */
 .vrm-pt-recompense-champ { flex: 0 1 132px; min-width: 112px; }
 .vrm-pt-recompense .vrm-pt-gestes { align-items: center; }
+.vrm-pt-recompense { padding: 14px 16px; box-shadow: inset 0 -.5px 0 rgb(var(--sb-o, 20 40 60) / .12); }
+.vrm-pt-recompense .vrm-pt-bloc-tete { flex-wrap: wrap; align-items: baseline; }
+.vrm-pt-recompense .vrm-pt-bloc-tete b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.vrm-pt-recompense .vrm-pt-gestes { gap: 8px 16px; }

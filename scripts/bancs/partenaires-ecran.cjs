@@ -45,7 +45,9 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); r.end(fs.readFileSync(p));
 });
 
+let VUES = [];   // (1er déc.) « Quoi de neuf » marqué vu : sa feuille couvrait l'écran
 async function donnees() {
+  try { VUES = (await import(pathToFileURL(path.join(__dirname, '..', '..', 'src', 'nouveautes.js')).href)).NOUVEAUTES.map((n) => n.id); } catch (_) {}
   const R = await import(pathToFileURL(path.join(__dirname, '..', '..', 'api', '_lib', 'partenaires-regle.js')).href);
   const f = (i) => `99999999-0000-4000-8000-${String(i).padStart(12, '0')}`;
   const leOct = NOW - 17 * J, leNov = NOW - 3 * J;
@@ -76,7 +78,8 @@ async function ouvrirReglages(nav, { largeur, sombre, abo, D }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: mobile ? 844 : 950 }, isMobile: mobile, hasTouch: mobile, colorScheme: sombre ? 'dark' : 'light', deviceScaleFactor: mobile ? 2 : 1 });
   const pg = await ctx.newPage();
   const erreurs = []; pg.on('pageerror', (e) => erreurs.push(e.message));
-  await pg.addInitScript(({ s, sombre }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vrm_reglages_vue', 'abonnement'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); const t = new Date().toISOString(); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t })); } catch (_) {} }, { s: SESSION, sombre });
+  if (process.env.BANC_DEBUG) pg.on('console', (m) => { if (m.type() === 'error') erreurs.push('console:' + m.text().slice(0, 600)); });
+  await pg.addInitScript(({ s, sombre }) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_mfa_plus_tard_' + s.user.id, String(Date.now())); localStorage.setItem('vrm_reglages_vue', 'abonnement'); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false'); localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 })); const t = new Date().toISOString(); localStorage.setItem('vrm_parcours_plus_tard', JSON.stringify({ extension: t, emails: t, vinted: t, premiere: t, configuration: t })); localStorage.setItem('vrm_nouveautes_vues', JSON.stringify({ vues: Object.fromEntries((s.vues || []).map((id) => [id, 'banc'])) })); } catch (_) {} }, { s: { ...SESSION, vues: VUES }, sombre });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => ['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'jeton-de-banc', refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   await pg.route('**/rest/v1/**', (r) => {
@@ -92,16 +95,25 @@ async function ouvrirReglages(nav, { largeur, sombre, abo, D }) {
     if (/mode=factures/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, factures: [], carte: null }) });
     if (/mode=partenaires/.test(u)) {
       appels.push({ m, corps: r.request().postData() || '' });
+      // (1er déc.) « Parrains à verser » (25 nov.) lit la même route avec `vue=parrains` : sa forme à elle.
+      if (m === 'GET' && /vue=parrains/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, totalCentimes: 0, seuilCentimes: 5000, tous: [], parrains: [] }) });
       if (m === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(D.liste) });
       let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (_) {}
       if (b.action === 'recompense') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.montant === '' ? { ok: true, commissionCentimes: null, ferme: true } : { ok: true, commissionCentimes: Math.round(Number(String(b.montant).replace(',', '.')) * 100), ferme: false }) });
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
     }
-    if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: { parraine: false } }) });
+    // (1er déc.) Le parrainage a grandi depuis (gains, 25 nov.) : la forme du 15 nov. faisait tomber son écran.
+    if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: null, gains: { installe: true, mode: 'credit', iban: null, filleuls: [], potentiel: { estimation: true, moisCentimes: 0, siTousCentimes: 0, nPayants: 0, nPossibles: 0 }, chiffres: { filleulsPayants: 0, filleulsAyantPaye: 0, moisCentimes: 0, totalCentimes: 0, attenteCentimes: 0, crediteCentimes: 0, parMois: [], historique: [] } } }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(3500);
+  // (1er déc.) Paramètres est rangé en catégories : l'abonnement (et ses partenaires) vit dans la sienne.
+  if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-categorie-contient*=" abonnement "]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
+  await pg.waitForTimeout(600);
+  // …puis la rangée « Mon abonnement » (un panneau qui s'ouvre).
+  if (!(await pg.$('[data-abonnement]'))) await pg.evaluate(() => { const e = [...document.querySelectorAll('[data-reglage-abonnement]')].find((x) => x.getBoundingClientRect().height > 0); if (e) e.click(); });
+  await pg.waitForTimeout(800);
   await pg.waitForFunction(() => { const w = document.querySelector('[data-abonnement]'); return !!w && w.getAttribute('data-abonnement') !== 'chargement'; }, null, { timeout: 15000 }).catch(() => {});
   return { ctx, pg, erreurs, appels };
 }
@@ -128,6 +140,7 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
       await essaie('réglages ' + nom, async () => {
         const { ctx, pg, erreurs, appels } = await ouvrirReglages(nav, { largeur, sombre, abo: ABO_PROPRIO, D });
         await pg.waitForSelector('[data-partenaires="lu"]', { timeout: 15000 }).catch(() => {});
+        if (process.env.BANC_DEBUG) { await pg.screenshot({ path: path.join(CAPTURES, `debug-${nom}.png`) }); console.log(JSON.stringify(erreurs)); console.log(await pg.evaluate(() => (window.__vrmDerniereErreur && String(window.__vrmDerniereErreur.stack || window.__vrmDerniereErreur)) || "")); console.log(await pg.evaluate(() => [...document.querySelectorAll('[data-categorie-ouvrir]')].map((e) => e.getAttribute('data-categorie-ouvrir') + ':' + e.getAttribute('data-categorie-contient')).join(' | '))); process.exit(0); }
         const etat = await pg.evaluate(() => {
           const r = document.querySelector('[data-partenaires]');
           const leo = document.querySelector('[data-partenaire="LEO"]'), max = document.querySelector('[data-partenaire="MAXIMILIEN2026"]');
