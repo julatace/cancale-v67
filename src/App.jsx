@@ -4016,7 +4016,7 @@ const SYNC_KEYS = [
   // réponses « Non, c'est une autre paire » et la première fois qu'une annonce a attendu (borne de 24 h).
   'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente',
   // (29 nov., src/enAttente.js) SES réponses « C'est celle-ci ? » d'un article en attente, et « Marquer mes photos ».
-  'vrm_en_attente_reponses', 'vrm_marquer_photos',
+  'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_cle_marque',
   // (6 nov.) LES réglages de Republier (photos, prix, titre, lettre) : les mêmes pour
   // l'atelier et « Republier à la main », sur tous ses appareils (src/republierReglages.js).
   'vrm_republier_reglages',
@@ -17622,7 +17622,8 @@ async function creerArticleEnAttente(champs) {
   if (ep != null && !pool.some((x) => cleNum(x) === cleNum(ep))) pool.push(ep);
   save('vinted_used_numeros', pool.sort(triPool));
   const str = (v) => String(v == null ? '' : v).trim();
-  const photos = (Array.isArray(c.photos) ? c.photos : []).filter((x) => typeof x === 'string' && /^data:image\//.test(x)).slice(0, 12);
+  // (1er déc., etagere-a-poster) AUCUN plafond : toutes ses photos sont gardées (pages de la ligne studio, src/studioPhoto.js).
+  const photos = (Array.isArray(c.photos) ? c.photos : []).filter((x) => typeof x === 'string' && /^data:image\//.test(x));
   const ids = photos.map((_, i) => id + '-' + i);
   const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: str(c.titre).slice(0, 200), marque: str(c.marque).slice(0, 60),
     description: String(c.description == null ? '' : c.description).slice(0, 5000), ...(str(c.compte) ? { compte: str(c.compte) } : {}),
@@ -17632,6 +17633,13 @@ async function creerArticleEnAttente(champs) {
     ...((() => { const pv = Number(str(c.prix).replace(',', '.')); return Number.isFinite(pv) && pv > 0 && pv < 100000 ? { prix: Math.round(pv * 100) / 100 } : {}; })()),
     empreintes: (Array.isArray(c.empreintes) ? c.empreintes : []).filter((h) => /^[0-9a-f]{96}$/.test(String(h))).slice(0, 6),
     photos: [], depot: { photos: ids, couverture: ids[0] || '' } };
+  // (1er déc., etagere-a-poster) L'IDENTIFIANT DE MARQUE du dossier : 20 bits tirés au hasard (src/enAttente/filigraneCle.js),
+  // jamais le N°, jamais un compteur, jamais celui d'un autre de SES dossiers. La correspondance identifiant → N° est CETTE fiche.
+  if (photos.length && typeof c.photosDe === 'function') {
+    try { const { nouvelId } = await import('./enAttente/filigraneCle.js');
+      const pris = new Set(Object.values(load('vrm_fiches_neuves', {}) || {}).map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
+      const mid = nouvelId(pris); if (mid) fiche.marqueId = mid; } catch (_) {}
+  }
   save('vrm_fiches_neuves', { ...(load('vrm_fiches_neuves', {}) || {}), [id]: fiche });
   // Le prix d'achat qu'IL a tapé (§2.5 : une saisie, jamais devinée), sur SON N° — seulement s'il n'y en a aucun.
   const pa = Number(str(c.prixAchat).replace(',', '.'));
@@ -17640,16 +17648,35 @@ async function creerArticleEnAttente(champs) {
   let photosOk = !photos.length;
   // « Marquer mes photos » : la marque porte l'id de CETTE fiche — posée après la réservation (`photosDe`).
   let finales = photos;
-  if (photos.length && typeof c.photosDe === 'function') { try { const m = await c.photosDe(fiche); if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; } }
+  // (1er déc., etagere-a-poster) « Marquer mes photos » : la marque À CLÉ du vendeur (src/enAttente/filigraneCle.js) — sa clé
+  // (`vrm_cle_marque`, tirée une fois, rangée dans SA ligne) et l'identifiant opaque du dossier. L'ancienne marque (le N°, une
+  // graine commune) n'est plus posée ; elle reste LUE pour les photos déjà marquées.
+  if (photos.length && typeof c.photosDe === 'function' && fiche.marqueId) {
+    try { const cle = cleMarqueVendeur(); const { marquerPhotosCle } = await import('./enAttente/photos.js');
+      const m = cle ? await marquerPhotosCle(photos, { cle, id: fiche.marqueId }) : null;
+      if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
+  }
   // Marquée pour de vrai (toutes les photos) : la fiche le dit — seule une fiche marquée peut être reconnue par sa marque.
   if (finales !== photos) { const t2 = load('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
   if (photos.length) {
-    try { const { modifierStudio } = await import('./studioPhoto.js');
-      const r = await modifierStudio(STUDIO_BASE, cleNum(numero), numero, (l) => [...l, ...finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt }))].slice(-12));
+    try { const { ajouterPhotosDossier } = await import('./studioPhoto.js');
+      const r = await ajouterPhotosDossier(STUDIO_BASE, cleNum(numero), numero, finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt })));
       photosOk = !!(r && r.ok); } catch (_) { photosOk = false; }
   }
   try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}
   return { ok: true, numero, id, fiche, photosOk };
+}
+// (1er déc., etagere-a-poster) LA CLÉ DE MARQUE DU VENDEUR : 32 octets du générateur cryptographique du navigateur, tirés UNE
+// fois (le nuage déjà relu : `creerArticleEnAttente` l'exige) et rangés dans SA ligne (`vrm_cle_marque`, synchronisée, jamais
+// partagée ni lue pour un autre vendeur). Une clé posée ne change jamais (sinon ses photos déjà marquées ne se reliraient plus).
+function cleMarqueVendeur() {
+  const lu = load('vrm_cle_marque', null);
+  if (lu && typeof lu === 'object' && /^[0-9a-f]{64}$/.test(String(lu.cle || ''))) return lu.cle;
+  if (!isCloudReady()) return null;
+  let cle = '';
+  try { const a = new Uint8Array(32); crypto.getRandomValues(a); cle = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join(''); } catch (_) { return null; }
+  save('vrm_cle_marque', { v: 1, cle, at: new Date().toISOString() }); emettreClesRelues(['vrm_cle_marque']);
+  return cle;
 }
 // Un champ de SA fiche en attente (« J'ai posté », le lien collé, la description…) : par SON id, champ par champ.
 function modifierArticleEnAttente(id, champs) {

@@ -2800,6 +2800,11 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
 - **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
 
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., etagere-plusieurs, pour rester sous 60 Ko)
+- **1er déc. · Étagère « À poster » (`claude/etagere-a-poster`)** : dossiers rangés avant publication, étagère en photos ; publié ⇒ « En ligne » seul, même N°, même place. `2026-12-01-etagere-a-poster.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., etagere-a-poster, pour rester sous 60 Ko)
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
 - **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
 
@@ -2819,3 +2824,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Fiabilité** : litige payé clos, 440 périmé « à confirmer », N° des ventes par identité. `2026-12-01-fiabilite-julien.md`.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Vestiaire nickel** : versée = liste OU frise (`vcArgentVerse`), date écrite lue (`dateEcriteVc`), le tout en tête des ventes. `historique-vestiaire.md`. Geste : ouvrir Vestiaire avec l'extension à jour.
