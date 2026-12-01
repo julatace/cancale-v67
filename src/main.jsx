@@ -19,7 +19,7 @@ import { poserComparaisonsRapides } from './comparaisonsRapides.js';
 poserComparaisonsRapides();
 // (19 nov.) Les drapeaux de racine (à la place des `:has()` portés par html, body, la coque) : posés avant le premier rendu.
 import './drapeauxRacine.js';
-import { garderCodePartenaire } from './partenaires/lien.js';
+import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
 import { installerJournalLectures } from './lecturesRecentes.js';
@@ -240,6 +240,8 @@ const veutLApp = () => {
 // (15 nov.) Le code d'un partenaire est GARDÉ sur l'appareil dès l'arrivée (même règle que l'app : src/partenaires/lien.js),
 // pour survivre à un détour par la vitrine ou par « Découvrir avec des exemples » avant l'inscription.
 try { garderCodePartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
+// (1er déc.) Et l'arrivée par ce lien est comptée : une fois par appareil et par jour, le nombre seulement.
+try { envoyerClicPartenaire(localStorage, window.location.search, window.location.pathname); } catch (_) {}
 const versApp = () => aUneSession() || veutLApp();
 const filmDemande = /[?&]film(=|&|$)/.test(window.location.search || '');
 // (14 nov., lot argent-prix — 115) Le lien de son COMPTABLE (`/c/<jeton>` → `?comptable=`) : une page en lecture
