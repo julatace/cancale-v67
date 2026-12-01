@@ -1508,7 +1508,7 @@ export function ListeFacturesPro({ deps }) {
               <Rangee vignette={<Vignette src={photo} alt="" taille={44}/>} titre={x.designation || x.numero} lignes={2}
                 valeur={x.ttc != null ? euros(x.ttc) : '—'} valeurForte
                 pastilleSous={<Pastille ton={puce === 'envoyee' ? 'accent' : 'neutre'}>{tr('fb.puce.' + puce)}</Pastille>}
-                note={<>{x.numero}{x.avoir ? ` · ${tr('fa.avoirDe', { numero: x.origine })}` : ''} · <span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour}</>}
+                note={<>{x.designation ? `${x.numero} · ` : ''}{x.avoir ? `${tr('fa.avoirDe', { numero: x.origine })} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour}</>}
                 fin={aRenvoyer
                   ? <BoutonBase variante="secondaire" taille="petit" data-fa-renvoyer={tx} onClick={() => setEnvoyerTx(tx)}>{e.cle === 'echec' ? tr('fa.renvoyer') : tr('fa.ligne.envoyer')}</BoutonBase>
                   : <BoutonBase variante="secondaire" taille="petit" data-fa-voir={x.id} disabled={occupe === x.id} onClick={() => ouvrir(x)} aria-label={`${tr('fa.ligne.voir')} ${x.numero}`}>{tr('fa.ligne.voir')}</BoutonBase>}
