@@ -453,7 +453,7 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
   // ── L'APP ──
   await essai('A', async () => {
     const appTxt = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
-    dit(/contreoffrepage:\s*'5\.471\.0'/.test(appTxt) && /lbccontreoffre:\s*'5\.471\.0'/.test(appTxt) && /vccontreoffre:\s*'5\.471\.0'/.test(appTxt), 'A1 EXT_CAPACITES : la contre-offre des trois sites à la 5.472.0');
+    dit(/contreoffrepage:\s*'5\.472\.0'/.test(appTxt) && /lbccontreoffre:\s*'5\.472\.0'/.test(appTxt) && /vccontreoffre:\s*'5\.472\.0'/.test(appTxt), 'A1 EXT_CAPACITES : la contre-offre des trois sites à la 5.472.0');
     const PA = await import(require('url').pathToFileURL(path.join(RACINE, 'src', 'agir', 'peutAgir.js')).href);
     const g = PA.GESTES_AGIR || {};
     dit(g.vinted && g.vinted.contre && g.vinted.contre.cap === 'contreoffrepage' && g.vinted.contre.dist === 'contreOffre' && g.leboncoin && g.leboncoin.contre && g.leboncoin.contre.cap === 'lbccontreoffre' && g.leboncoin.contre.dist === 'contreOffre'
