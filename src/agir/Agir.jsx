@@ -129,30 +129,11 @@ export function phraseCourteRo(v, site) {
   if (cle === 'deb2.ro.ouvrir') return compte ? tr('deb2.ro.ouvrir', { site: nom, compte }) : tr('deb2.ro.ouvrirSans', { site: nom });
   return tr(cle || 'deb2.ro.autre');
 }
-function BarreLectureSeule({ v, vp, site, compte, conv, lien }) {
-  const [pourquoi, setPourquoi] = React.useState(false);
-  const nom = NOMS_SITES_AGIR[site] || '';
-  const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
-  const geste = v.geste === 'ouvrir-site' && lien ? <a className="vrm-mp-compose-ro-a" href={lien} target="_blank" rel="noreferrer" data-mp-ouvrir={site}>{tr('mpro.ouvrir', { site: nom })}</a>
-    : v.geste === 'mettre-a-jour' || v.geste === 'brancher' ? <button type="button" className="vrm-mp-compose-ro-a" data-mp-ro-geste={v.geste} onClick={() => aller('?tab=extension')}>{tr('deb2.statut.voir')}</button>
-    : v.geste === 'ouvrir-comptes' ? <button type="button" className="vrm-mp-compose-ro-a" data-mp-ro-geste={v.geste} onClick={() => aller('?tab=vintedaccounts')}>{tr('commun.relierCompte')}</button> : null;
-  return (
-    <>
-      {pourquoi ? <p className="vrm-mp-compose-ro-pq" data-mp-raison-entiere="">{texteRaison(v)}</p> : null}
-      <div className="vrm-mp-compose-ro-l">
-        <span className="vrm-mp-compose-ro-ic" aria-hidden="true"><Glyphe nom="lock" taille={15}/></span>
-        <span className="vrm-mp-compose-ro-t" data-mp-compose-ro="raison" data-mp-raison="">{phraseCourteRo(v, site)}</span>
-        <button type="button" className="vrm-mp-compose-ro-q" aria-expanded={pourquoi ? 'true' : 'false'} aria-label={tr('natif.pourquoi')} data-mp-ro-pourquoi="" onClick={() => setPourquoi((x) => !x)}><span className="vrm-mp-q" aria-hidden="true">?</span></button>
-        {geste}
-        {vp.ok && conv != null ? <BoutonPanneauConv site={site} compte={compte} conv={conv} action="repondre" libelle={tr('mparf.panneau.repondre')}/> : null}
-      </div>
-    </>
-  );
-}
 export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '' }) {
   const [texte, setTexte] = React.useState('');
   const [issue, setIssue] = React.useState(null);
   const [enCours, setEnCours] = React.useState(false);   // déposé, issue pas encore écrite : pas de second envoi
+  const [pourquoi, setPourquoi] = React.useState(false);   // (1er déc., debutant-2) la raison entière, sous « ? »
   const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; if (v.etat === 'fait') setTexte(''); setEnCours(!suiviTermine(v)); }, []);
   const champ = React.useRef(null);
   const v = usePeutAgir(site, compte, 'repondre', 'file');
@@ -177,9 +158,19 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   };
   const nom = NOMS_SITES_AGIR[site] || '';
   const attrs = { 'data-agir-composer': site, 'data-agir-compte': String(compte == null ? '' : compte), 'data-agir': v.ok ? 'ok' : 'lecture' };
+  const allerA = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
   if (!v.ok) return (
     <div className="vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro" {...attrs} id={decrit || undefined}>
-      <BarreLectureSeule v={v} vp={vp} site={site} compte={compte} conv={conv} lien={lien}/>
+      {pourquoi ? <p className="vrm-mp-compose-ro-pq" data-mp-raison-entiere="">{texteRaison(v)}</p> : null}
+      <div className="vrm-mp-compose-ro-l">
+        <span className="vrm-mp-compose-ro-ic" aria-hidden="true"><Glyphe nom="lock" taille={15}/></span>
+        <span className="vrm-mp-compose-ro-t" data-mp-compose-ro="raison" data-mp-raison="">{phraseCourteRo(v, site)}</span>
+        <button type="button" className="vrm-mp-compose-ro-q" aria-expanded={pourquoi ? 'true' : 'false'} aria-label={tr('natif.pourquoi')} data-mp-ro-pourquoi="" onClick={() => setPourquoi((x) => !x)}><span className="vrm-mp-q" aria-hidden="true">?</span></button>
+        {v.geste === 'ouvrir-site' && lien ? <a className="vrm-mp-compose-ro-a" href={lien} target="_blank" rel="noreferrer" data-mp-ouvrir={site}>{tr('mpro.ouvrir', { site: nom })}</a>
+          : v.geste === 'mettre-a-jour' || v.geste === 'brancher' ? <button type="button" className="vrm-mp-compose-ro-a" data-mp-ro-geste={v.geste} onClick={() => allerA('?tab=extension')}>{tr('deb2.statut.voir')}</button>
+          : v.geste === 'ouvrir-comptes' ? <button type="button" className="vrm-mp-compose-ro-a" data-mp-ro-geste={v.geste} onClick={() => allerA('?tab=vintedaccounts')}>{tr('commun.relierCompte')}</button> : null}
+        {vp.ok && conv != null ? <BoutonPanneauConv site={site} compte={compte} conv={conv} action="repondre" libelle={tr('mparf.panneau.repondre')}/> : null}
+      </div>
     </div>
   );
   return (

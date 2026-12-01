@@ -290,12 +290,11 @@ export function FeuillePlacer({ meuble, place, aRanger, rangesAilleurs, rendrePh
       <div className="vrm-placer-liste">
         {aRanger.length ? <section data-placer-groupe="aranger"><h4>{tr('deb2.placer.aRanger', { n: a.length })}</h4>{a.map((f) => ligne(f, f.cle))}</section>
           : <p className="vrm-placer-vide">{tr('stock.tousArticlesSont')}</p>}
-        {rangesAilleurs.length ? <section data-placer-groupe="ranges" data-placer-ouvert={autres || mots.length ? '1' : '0'}>
-          <button type="button" className="vrm-placer-plier" aria-expanded={autres || mots.length ? 'true' : 'false'} onClick={() => setAutres((x) => !x)}>
-            <span>{tr('deb2.placer.ranges', { n: b.length })}</span><Icon name="chevron" size={16}/>
-          </button>
+        {rangesAilleurs.length ? <details data-placer-groupe="ranges" data-placer-ouvert={autres || mots.length ? '1' : '0'} open={!!(autres || mots.length)}
+          onToggle={(e) => { const o = e.currentTarget.open; if (!mots.length && o !== autres) setAutres(o); }}>
+          <summary className="vrm-placer-plier"><span>{tr('deb2.placer.ranges', { n: b.length })}</span><Icon name="chevron" size={16}/></summary>
           {autres || mots.length ? b.map((f) => ligne(f, f.cle)) : null}
-        </section> : null}
+        </details> : null}
         {mots.length && !a.length && !b.length ? <p className="vrm-placer-vide" data-placer-rien="">{tr('deb2.placer.rien')}</p> : null}
       </div>
     </div>
