@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.480.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2556,6 +2556,18 @@ function diagNavAjoute(etat, cle, jour) {
   if (Object.keys(n).length < 80 || n[cle]) n[cle] = (n[cle] || 0) + 1;
   return { auj: { jour, n }, hier };
 }
+// 5.480 (1er déc.) — LA LISTE DES COMMANDES QUE VINTED NE SERT PLUS, COMPTÉE. Depuis le 23 nov. environ, `/api/v2/my_orders`
+// répond 404 : rien ne le comptait, la garde de fraîcheur du serveur (api/_lib/garde-fraicheur.js, `RE_DIAG_CASSE`) ne
+// pouvait pas dire « Vinted a changé » avec certitude. Un 404 / 410 sur la liste des ventes ou des achats ⇒ le compteur
+// `lecture_orders_sold_404` (… `_purchased_`, `_410`) : préfixe `lecture_` (compté par navigateur, publié dans
+// `ext_appareil_{id}`), la famille dans le nom, le code à la fin. Rien d'autre ne change : la lecture fait ce qu'elle faisait.
+function cleCasseCommandes(chemin, status) {
+  const s = Number(status);
+  if (s !== 404 && s !== 410) return null;
+  const m = /\/api\/v2\/my_orders\?(?:[^#]*&)?type=(sold|purchased)(?:&|$)/.exec(String(chemin || ''));
+  return m ? `lecture_orders_${m[1]}_${s}` : null;
+}
+function noterCasseCommandes(chemin, status) { const k = cleCasseCommandes(chemin, status); if (k) noterDiag(k); return k; }
 async function noterDiag(cle) {
   _diagRecents = _diagRecents.then(async () => {
     let l = []; try { l = (await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents; } catch (_) {}
@@ -7740,6 +7752,7 @@ async function vintedGet(acc, endpoint, options = {}) {
       let brut = ''; try { brut = await res.text(); } catch (_) {}
       let json = null; try { json = brut ? JSON.parse(brut) : null; } catch (_) {}
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: res.status, json, texte: json == null ? brut.slice(0, 3000) : '', entetes: ent });
+      noterCasseCommandes(endpoint, res.status);   // 5.480 : la liste des commandes en 404/410, comptée (rien d'autre ne change)
       return { status: res.status, ok: res.ok, json, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
   }, acc, formeRequete('GET', `https://${acc.domain || 'www.vinted.fr'}${endpoint}`));
@@ -12955,6 +12968,7 @@ async function vintedGetCookie(domain, endpoint) {
           'Accept-Language': 'fr-FR,fr;q=0.9',
         },
       });
+      noterCasseCommandes(endpoint, res.status);   // 5.480
       let json = null; try { json = await res.json(); } catch (_) {}
       return { status: res.status, ok: res.ok, json };
     } catch (_) { return { status: 0, ok: false, json: null }; }
@@ -13006,12 +13020,15 @@ async function pageActiveFetch() {
         // Hors de Chrome (sans monde MAIN), ses requêtes partent par la page.
         const fetch = __relais ? __relais.fetch : globalThis.fetch;
         let frein = 0;                        // Vinted a dit « ralentis » : plus rien ne part
+        const casse = [];                     // 5.480 : [chemin, statut] des listes de commandes en 404/410
         const get = async (p) => {
           if (frein) return null;
           try {
             const h = { accept: 'application/json' };
             if (csrfTok) h['x-csrf-token'] = csrfTok;
             const r = await fetch(p, { credentials: 'include', headers: h });
+            // 5.480 : la liste des commandes en 404/410 notée (compteur posé par le fond, `noterCasseCommandes`).
+            if (r && (r.status === 404 || r.status === 410) && /\/api\/v2\/my_orders\?/.test(p)) casse.push([p, r.status]);
             if (r && (r.status === 429 || r.status === 403)) { frein = r.status; return null; }
             if (!r || !r.ok) return null;
             return await r.json();
@@ -13092,9 +13109,10 @@ async function pageActiveFetch() {
         //    (toujours UN appel, le même que la page) — le relevé du mois en cours
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
-        return { who: who || null, listings: listings || null, listingsComplet, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin };
+        return { who: who || null, listings: listings || null, listingsComplet, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin, casse: casse.slice(0, 4) };
       }, [csrf, knownPid, incPage]);
     const o = res && res[0] && res[0].result;
+    if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.480
     // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
     return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
    } catch (_) { return { status: 0, ok: false, out: null }; }
@@ -23671,6 +23689,85 @@ async function choixMessageFavori(x) {
   if (r.ok) noterDiag('favori_perso_' + r.source + '_' + r.cas);
   return Object.assign(r, { op });
 }
+// ══ 5.480 (`favorisia`, 1er déc.) — LE MESSAGE ÉCRIT PAR L'IA DU VENDEUR (PR #1570, `api/_lib/favoris-ia.js`) ═════════════
+// Julien : « une clé API (Gemini, Claude, ChatGPT), comme ça les messages aux favoris se créent automatiquement ». La clé est
+// la SIENNE, rangée chiffrée sur le serveur ; l'extension ne la voit jamais. Pour CE favori, une demande `generer` à VRM
+// (pas à Vinted : ce n'est PAS une action Vinted, ni une place du plafond) avec l'article SEUL — titre, taille, prix, l'offre
+// qui partira, la langue du site, la devise — JAMAIS le pseudo ni la conversation. 200 `{ok:true, message}` ⇒ ce texte
+// (relu ensuite par les MÊMES règles : `texteSurVinted`, jamais deux fois le même, garde du prix, rythme, plafonds, captcha,
+// compte de l'onglet). Tout le reste (pas de clé, éteint, plafond, 4xx/5xx, 8 s dépassées, réseau) ⇒ SES modèles
+// habituels, exactement comme avant, en silence. Jamais pour un texte qu'il a écrit lui-même (`texteEnvoi`), un message de
+// lot, ni un envoi repris après une offre déjà faite.
+const FAV_IA_API = 'https://vrm.center/api/compte?mode=favoris-ia';
+const FAV_IA_DELAI_MS = 8000;
+const FAV_IA_MAX = 400;
+// Pas de clé, IA éteinte, plafond du jour, abonnement : la réponse ne changera pas d'un favori à l'autre ⇒ plus demandé
+// pendant un moment (simple économie ; perdu au réveil du worker, ce qui ne coûte qu'une demande de plus).
+const FAV_IA_MUET_MS = { 'pas-de-cle': 15 * 60000, eteint: 15 * 60000, plafond: 60 * 60000, abonnement: 30 * 60000, session: 5 * 60000 };
+let _favIaMuetJusqua = 0;
+// La langue du SITE de la conversation (une conversation neuve n'a encore aucun mot de l'acheteur).
+function langueDomaineVinted(dom) {
+  const d = String(dom || '').toLowerCase();
+  if (/\.(de|at)$/.test(d)) return 'de';
+  if (/\.it$/.test(d)) return 'it';
+  if (/\.es$/.test(d)) return 'es';
+  if (/\.(co\.uk|com|ie)$/.test(d)) return 'en';
+  return 'fr';
+}
+// Le corps de la demande (pur) : l'article et l'offre seulement ; sans titre ⇒ null (rien n'est demandé).
+function corpsFavoriIa({ titre, taille, prix, offrePct, prixOffre, langue, devise } = {}) {
+  const t = String(titre || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!t) return null;
+  const article = { titre: t };
+  const tl = String(taille || '').trim().slice(0, 30); if (tl) article.taille = tl;
+  if (Number(prix) > 0 && Number(prix) < 100000) article.prix = Math.round(Number(prix) * 100) / 100;
+  const c = { action: 'generer', article, langue: ['fr', 'en', 'es', 'it', 'de'].includes(langue) ? langue : 'fr', devise: /^[A-Z]{3}$/.test(String(devise || '')) ? String(devise) : 'EUR' };
+  if (Number.isInteger(offrePct) && offrePct >= 1 && offrePct <= 90) c.offrePct = offrePct;
+  if (Number(prixOffre) > 0 && Number(prixOffre) < 100000) c.prixOffre = Math.round(Number(prixOffre) * 100) / 100;
+  return c;
+}
+// La réponse (pure) : { message } seulement si 200 et `ok: true` avec un texte sain ; sinon { repli, muet }.
+function lireReponseFavoriIa(status, json) {
+  const j = json && typeof json === 'object' ? json : {};
+  if (Number(status) === 200 && j.ok === true) {
+    const m = typeof j.message === 'string' ? j.message.replace(/\r\n?/g, '\n').trim() : '';
+    if (m && m.length <= FAV_IA_MAX && !/[{}]/.test(m)) return { message: m };
+    return { repli: 'illisible' };
+  }
+  const raison = Number(status) === 200 ? String(j.raison || 'refus') : Number(status) === 402 ? 'abonnement' : Number(status) === 401 ? 'session' : 'http_' + (Number(status) || 0);
+  return { repli: raison.replace(/[^a-z0-9_-]/gi, '').slice(0, 30) || 'refus', muet: FAV_IA_MUET_MS[raison] || 0 };
+}
+// L'appel : rend le texte de l'IA, ou null (les modèles habituels partent). Ne lève jamais.
+async function messageFavoriIa(x, deps) {
+  const d = deps && typeof deps === 'object' ? deps : {};
+  const maintenant = typeof d.maintenant === 'function' ? d.maintenant() : Date.now();
+  try {
+    if (_favIaMuetJusqua > maintenant) { noterDiag('favori_ia_muet'); return null; }
+    const corps = corpsFavoriIa(x);
+    if (!corps) { noterDiag('favori_ia_sans_titre'); return null; }
+    const session = await authToken();
+    if (!session || !session.access_token) { noterDiag('favori_ia_sans_session'); return null; }
+    const f = typeof d.fetch === 'function' ? d.fetch : fetch;
+    const r = await f(FAV_IA_API, { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corps), signal: AbortSignal.timeout(FAV_IA_DELAI_MS) });
+    let json = null; try { json = await r.json(); } catch (_) {}
+    const l = lireReponseFavoriIa(r.status, json);
+    if (l.message) { noterDiag('favori_ia_ok'); return l.message; }
+    if (l.muet) _favIaMuetJusqua = maintenant + l.muet;
+    noterDiag('favori_ia_repli_' + l.repli);
+    return null;
+  } catch (_) { noterDiag('favori_ia_injoignable'); return null; }
+}
+// Le raccord (une fois, après le choix des modèles) : la version de l'IA remplace celle des modèles, sinon rien ne change.
+async function versionFavoriIa(x) {
+  const { uid, body, c, choixP, offre, repriseMoitie, texteEnvoi, prixAnnonce, devise, domaine } = x;
+  if (!choixP || !choixP.ok || !choixP.version || choixP.version.lot || texteEnvoi || repriseMoitie) return null;
+  const fiche = await ficheAnnonceFavori(uid, body.itemId).catch(() => ({ marque: '', taille: '' }));
+  const prixOffre = offre && choixP.op && Number(choixP.op.prix) > 0 ? Number(choixP.op.prix) : null;
+  const msg = await messageFavoriIa({ titre: String((c && c.transaction && c.transaction.item_title) || ''), taille: fiche && fiche.taille, prix: prixAnnonce,
+    offrePct: offre ? pctOffreEnvoi(body) : null, prixOffre, langue: langueDomaineVinted(domaine), devise });
+  if (!msg || !texteSurVinted(msg).ok) { if (msg) noterDiag('favori_ia_texte_interdit'); return null; }
+  return { cle: 'ia', n: null, modele: msg, texte: msg, ia: true };
+}
 async function noterChoixFavori(uid, body, conv, version, offreFaite) {
   if (!version) return;
   if (version.lot) { await noterLotEnvoye(uid, body.recipientId); }
@@ -24277,6 +24374,8 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    elle reçoit `version` ({ cle, n, lot, modele, texte }) comme avant.
   const choixP=await choixMessageFavori({uid,body,c,prixAnnonce,offre,tx,perso:persoF,lotPermis:!texteEnvoi&&!!cbF.favoris&&Number(body.aimes)>=2&&!(await lotDejaEnvoye(uid,body.recipientId)),lotTexte:cbF.messageLot,refusees:refuseesIci});
   if(!choixP.ok){noterDiag('favori_perso_'+choixP.raison);const rv=raisonChoixFavori(choixP);return rep('refuse',0,rv.raison,rv.cause);}
+  // 5.480 (`favorisia`) : SA clé d'IA écrit le message de CE favori (article seul) ; sinon ses modèles, comme avant, en silence.
+  {const vIa=await versionFavoriIa({uid,body,c,choixP,offre,repriseMoitie,texteEnvoi,prixAnnonce,devise,domaine:acc&&acc.domain});if(vIa)choixP.version=vIa;}
   if(cbF.favoris){
     const versionB=choixP.version;
     // 5.476 (`favorispage`) : une OFFRE demandée suit TOUJOURS l'ordre de sa décision du 27–28 nov. (« comme Vintex ») — l'offre
@@ -42876,7 +42975,7 @@ async function rangerVcVentesMaintenant(m) {
       limite: x.limite || prev.limite || '', suivi: x.suivi || prev.suivi || '', transporteur: x.transporteur || prev.transporteur || '',
       // 5.316 : le titre affiché et la photo ; et ce que la page « suivi » a appris (gardé).
       titre: x.titre || prev.titre || '', photo: x.photo || prev.photo || '',
-      ...(prev.bordereau ? { bordereau: prev.bordereau } : {}), ...(prev.statutVc ? { statutVc: prev.statutVc } : {}), ...(prev.paiementEstime ? { paiementEstime: prev.paiementEstime } : {}), ...(prev.etapesVc ? { etapesVc: prev.etapesVc } : {}),
+      ...(prev.bordereau ? { bordereau: prev.bordereau } : {}), ...(prev.statutVc ? { statutVc: prev.statutVc } : {}), ...(prev.paiementEstime ? { paiementEstime: prev.paiementEstime } : {}), ...(verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(prev.verseLe) } : {}), ...(prev.etapesVc ? { etapesVc: prev.etapesVc } : {}),
       // 5.383 (15 nov.) — L'ÉTAT LE PLUS FRAIS GAGNE (§5) : chaque fait porte SON heure. `aExpedierAt` = la
       // dernière lecture de « à expédier » qui la LISTAIT ; `etapesAt` (posé par la frise, `rangerVcTimeline`)
       // gardé. L'app (api/_lib/vestiaire-regle.js `aExpedierVc`) compare les deux : une frise « envoi fait »
@@ -43115,6 +43214,8 @@ try { chrome.storage.local.remove(['vrmVcBrutIds', 'vrmVcBrutAutres']); } catch 
 // un bordereau Vinted, §3 « générer un bordereau et récupérer son PDF »), vérifie
 // « %PDF » et le range dans `vc_label_{produit}` ; la vente porte
 // `bordereau: { id, at }`. Une adresse expirée ou illisible ⇒ rien rangé, dit.
+// 5.480 — la date de versement d'une vente Vestiaire, telle que Vestiaire l'écrit (≤ 40 car.) ; vide ou autre chose ⇒ ''.
+function verseLeVc(v) { const t = typeof v === 'string' ? v.trim() : ''; return t && t.length <= 40 ? t : ''; }
 async function rangerVcTimeline(m, compte) {
   const pid = String(m.productId || '');
   if (!/^\d{3,15}$/.test(pid)) return false;
@@ -43142,6 +43243,9 @@ async function rangerVcTimeline(m, compte) {
       // 5.383 : l'heure où CETTE frise a été lue (comparée à `aExpedierAt` par l'app : l'état le plus frais gagne).
       ...((m.etapes && Object.keys(m.etapes).length) || m.statut ? { etapesAt: new Date().toISOString() } : {}),
       paiementEstime: m.paiementEstime || prev.paiementEstime || '',
+      // 5.480 : la date de VERSEMENT lue sur la frise (paiement fait), à côté de l'estimation ; gardée d'une lecture à
+      //    l'autre, jamais effacée par une frise qui ne la dit pas (texte vide ou absent).
+      ...(verseLeVc(m.verseLe) || verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(m.verseLe) || verseLeVc(prev.verseLe) } : {}),
       // 5.435 (choix 2b) le colis RETOUR que la frise nomme : le n° et le transporteur gardés, la 1re fois vue datée
       // (le début du retour pour la règle `api/_lib/retour-vente-suivi.js`), jamais effacés par une lecture qui ne les dit pas.
       ...(m.retour && typeof m.retour === 'object' && (m.retour.suivi || m.retour.statut || m.retour.cle) ? { retourVc: {
