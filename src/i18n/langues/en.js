@@ -167,6 +167,7 @@ import ecran_loupe_num from './en/loupeNum.js';   // (26 nov.) « Tout sur le N�
 import ecran_banque_factures from './en/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './en/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
 import ecran_baisse_prop from './en/baisseProp.js';   // (1er déc., lot baisse-notif)
+import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -2550,6 +2551,7 @@ export default {
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
   ...ecran_baisse_prop,
+  ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,
   ...ecran_installer,
