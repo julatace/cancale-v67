@@ -490,7 +490,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er déc. · « Écrire avec l’IA » : SEULE exception à « aucune IA serveur » (28 nov.)** : SA clé (Claude, ChatGPT, Gemini), chiffrée, jamais relue, plafond du jour, `mode=favoris-ia`. `2026-12-01-ia-messages-favoris.md`. Geste : aucun.
-- **1er déc. · Offres partout (ext. 5.474.0)** : « Faire une offre » Vinted (app + panneau), offres Vestiaire et contre-offre Leboncoin au panneau. `historique-favoris-messages.md`. Geste : installer 5.474.0.
+- **1er déc. · Statistiques plus visuelles** : panorama (écarts en puce, jauge de couverture, évolution vendu/reçu/brut jour·semaine·mois, répartition site/compte), aucun chiffre neuf. `historique-interface-stock.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
