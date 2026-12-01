@@ -49,6 +49,10 @@
   background: var(--n-gris-fond, rgb(118 118 128 / .12)); color: var(--n-encre, #1D1D1F); max-width: 220px; }
 :root:root:root:root:root:root body .vrm-mp-contre-champ input { flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: 500 16px/1.2 var(--n-police, system-ui); outline: none; font-variant-numeric: tabular-nums; }
 :root:root:root:root:root:root body .vrm-mp-contre-regle { color: var(--n-encre-2, #3C3C43); font-size: 13px; line-height: 1.4; }
+/* (30 nov., 5.472) La saisie de la contre-offre des trois sites (`GesteContreOffre`). */
+:root:root:root:root:root:root body .vrm-mp-contre-saisie { display: flex; flex-direction: column; gap: 8px; }
+:root:root:root:root:root:root body .vrm-mp-contre-saisie[data-agir-contre-autre="sousPlancher"] .vrm-mp-contre-regle,
+:root:root:root:root:root:root body .vrm-mp-contre-saisie[data-agir-contre-autre="sansPlancher"] .vrm-mp-contre-regle,
 :root:root:root:root:root:root body .vrm-mp-contre-autre[data-agir-contre-autre="sousPlancher"] .vrm-mp-contre-regle,
 :root:root:root:root:root:root body .vrm-mp-contre-autre[data-agir-contre-autre="sansPlancher"] .vrm-mp-contre-regle { color: var(--n-ambre, currentColor); }
 :root:root:root:root:root:root body .vrm-mp-contre-forcer { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--n-encre, #1D1D1F); }

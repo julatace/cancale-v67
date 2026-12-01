@@ -11,7 +11,7 @@
 // pastille « offre 180 € » de la liste reste neutre. Les offres VINTED n'expirent pas :
 // rien de tel pour elles. Vignette vide = `PhotoVide`, N° = `Numero`, liens au style du pied.
 import { BoutonExtension } from './BoutonExtension.jsx';
-import { BoutonAgir, issueTexte, LigneSuivi, texteRaison } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)
+import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)   // (30 nov., 5.472) la contre-offre par la page
 import { usePeutAgir, envoyerGeste } from './agir/porte.js';   // (20 nov.) « Répondre à l'offre dans l'extension »
 import React from 'react';
 import { GESTES_OFFRE, etatGeste, prixContre, euros, resteAvant, etiquetteOffre, expireBientot, ecartOffreVc } from './offresVestiaire.js';
@@ -93,20 +93,18 @@ function GestesAccepterVc({ o, plancher, compte }) {
   );
 }
 
-function CarteOffre({ o, recettes, cap, numDe, envoyer, Photo, maintenant, plancherDe }) {
-  const [enCours, setEnCours] = React.useState('');
-  const [contre, setContre] = React.useState(null);      // null fermé · texte
+function CarteOffre({ o, recettes, cap, numDe, envoyer, Photo, maintenant, plancherDe, apprisContre = null }) {
   const [res, setRes] = React.useState(null);
   const num = numDe ? numDe(o.produit) : '';
   const etats = Object.fromEntries(GESTES_OFFRE.map((g) => [g, etatGeste(recettes, g, cap)]));
   const prets = GESTES_OFFRE.filter((g) => etats[g].etat === 'pret');
-  const pc = contre != null ? prixContre(contre, o) : null;
   const lien = o.lien || 'https://fr.vestiairecollective.com/';
   const bientot = expireBientot(o, maintenant);
-  const [issue, setIssue] = React.useState(null);
   const agirOk = usePeutAgir('vestiaire', o.compte || '', 'offre', 'file').ok;
   const plancher = plancherDe ? plancherDe(o.produit) : null;
-  const partir = async (geste, cents = null) => { setContre(null); setIssue(await envoyerGeste({ site: 'vestiaire', compte: o.compte || '', geste: 'offre', distGeste: 'offre', args: Object.assign({ nego: String(o.id), geste }, cents ? { prix: cents / 100 } : {}), num: num || '' })); };
+  // (30 nov., 5.472 `vccontreoffre`) La contre-offre par la PAGE : SON prix, l'offre VUE (`vuC`), SA confirmation sous la garde.
+  const contrer = (c, confirmeC) => envoyerGeste({ site: 'vestiaire', compte: o.compte || '', geste: 'contre', distGeste: 'offre', num: num || '',
+    args: Object.assign({ nego: String(o.id), geste: 'contre', prix: c / 100 }, Number.isInteger(o.offre) ? { vuC: o.offre } : {}, confirmeC ? { confirmeC } : {}) });
   return (
     <li className="vrm-of-carte" data-vc-offre={o.id} data-vc-offre-produit={o.produit} data-vc-offre-prets={prets.join(',')} data-vc-offre-bientot={bientot ? '1' : undefined}>
       <div className="vrm-of-tete">
@@ -130,12 +128,8 @@ function CarteOffre({ o, recettes, cap, numDe, envoyer, Photo, maintenant, planc
         <div className="vrm-of-gestes" data-vc-offre-app={o.id}>
           {/* (30 nov., 5.467) Accepter / Refuser : par la PAGE de Vestiaire (l'extension touche le vrai bouton, le voit fait). */}
           <GestesAccepterVc o={o} plancher={plancher} compte={o.compte || ''}/>
-          {/* La contre-offre garde son chemin (recette apprise de SON geste, 5.319). */}
-          {contre == null ? <BoutonAgir site="vestiaire" compte={o.compte || ''} geste="offre" par="file" variante="texte" onClick={() => setContre('')} attrs={{ 'data-vc-offre-geste': 'contre' }}>{NOM.contre()}</BoutonAgir>
-            : <span className="vrm-of-contre"><input inputMode="decimal" value={contre} onChange={(e) => setContre(e.target.value)} aria-label={NOM.contre()} data-vc-offre-contre="" style={{ fontSize: 16 }}/>
-              <BoutonAgir site="vestiaire" compte={o.compte || ''} geste="offre" par="file" onClick={() => { if (pc && pc.cents) partir('contre', pc.cents); }} attrs={{ 'data-vc-offre-contre-envoyer': '' }}>{tr('agir.repondre.envoyer')}</BoutonAgir>
-              {pc && pc.erreur ? <small>{pc.erreur}</small> : null}</span>}
-          {issue ? <p className="vrm-agir-issue" role="status" data-agir-issue={issue.ok ? 'ok' : issue.raison || 'non'}>{issueTexte(issue)}</p> : null}
+          {/* (30 nov., 5.472) La contre-offre : par la PAGE aussi (champ et bouton appris de SA contre-offre à la main). */}
+          {Number.isInteger(o.offre) ? <GesteContreOffre site="vestiaire" compte={o.compte || ''} offre={o.offre / 100} affiche={Number.isInteger(o.initial) ? o.initial / 100 : null} plancher={plancher} appris={apprisContre} envoyer={contrer}/> : null}
         </div>
       ) : <div className="vrm-of-gestes" data-vc-offre-panneau={o.id}><BoutonExtension className="vrm-of-btn" action="offres" site="vestiaire" compte={o.compte || '*'} ids={[String(o.id)]}/></div>}
       {res ? <div className="vrm-of-resultat" data-vc-offre-resultat={res.ton}>{res.ton === 'ok' ? <AccApres geste="offre.vestiaire" texte={res.texte} ensuite={null}/> : <AccEchec geste="offre.vestiaire" erreur={res.ton === 'muet' ? { sansReponse: true, raison: res.texte } : res.texte}/>}</div> : null}
@@ -143,7 +137,7 @@ function CarteOffre({ o, recettes, cap, numDe, envoyer, Photo, maintenant, planc
   );
 }
 
-export default function OffresVestiaire({ etat, recettes, cap, numDe, envoyer, Photo, plancherDe = null }) {
+export default function OffresVestiaire({ etat, recettes, cap, numDe, envoyer, Photo, plancherDe = null, apprisContre = null }) {
   // Le temps restant reste vrai écran ouvert : relu chaque minute (rien n'est relu sur le réseau).
   const [maintenant, setMaintenant] = React.useState(() => Date.now());
   React.useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 60000); return () => clearInterval(t); }, []);
@@ -155,7 +149,7 @@ export default function OffresVestiaire({ etat, recettes, cap, numDe, envoyer, P
       {A.length > 0 && <>
         <h3 className="vrm-of-titre">{tr('vcOffres.offresRecues')}<span className="vrm-of-n">{A.length}</span></h3>
         <AccAvant geste="offre.vestiaire"/>
-        <ul className="vrm-of-liste">{A.map((o) => <CarteOffre key={o.id} o={o} recettes={recettes} cap={cap} numDe={numDe} envoyer={envoyer} Photo={Photo} maintenant={maintenant} plancherDe={plancherDe}/>)}</ul>
+        <ul className="vrm-of-liste">{A.map((o) => <CarteOffre key={o.id} o={o} recettes={recettes} cap={cap} numDe={numDe} envoyer={envoyer} Photo={Photo} maintenant={maintenant} plancherDe={plancherDe} apprisContre={apprisContre}/>)}</ul>
       </>}
       {W.length > 0 && (<>
         <h3 className="vrm-of-titre vrm-of-titre-second">{tr('vcOffres.offresEnvoyees')}<span className="vrm-of-n">{W.length}</span></h3>

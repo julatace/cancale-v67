@@ -2735,3 +2735,8 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 - **30 nov. · Barre latérale ordi refaite** : nom une fois, actif enfoncé + diode, outils nommés. `2026-11-30-coque-ordi-boutons.md`. Geste : aucun.
 - **30 nov. · Ventes « 3 » au lieu de 2** : le serveur lit aussi le n° de l'ÉTIQUETTE et les étiquettes captées chez le transporteur ; déposé ⇒ sort partout ; imprimé = « à déposer » (`etapeEnvoiVente`) ; « à confirmer » seulement sans suivi lisible ; litige relié par n° de transaction. `2026-11-30-ventes-a-imprimer-juste.md`. Geste : aucun.
 - **30 nov. · Ventes et bénéfice par jour fiables** : une règle de jour (Paris, `src/ventesJours.js`), bénéfice publié = population de Vendu (compte perso hors, LBC/Vestiaire en cours, dates LBC, prix pas lu hors couverture), widget au mois de Paris. `2026-11-30-benefices-jours-fiables.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion de main 5.472)
+- **30 nov. · Phrase des photos juste** : la voix d'un bandeau ne compte que s'il est visible ; à l'arrivée sur Aujourd'hui, décidée sur ce que la session a mesuré ; banc photos-vinted O/N refaits. `2026-11-30-photos-phrase.md`. Geste : aucun.
+- **30 nov. · Panneau : fiche En attente → Vestiaire, supprimer UNE annonce Vinted (ext. 5.471.0)** (`fichevc`, `supprimervinted`) : sur SON toucher + confirmation. `2026-11-29-en-attente.md` (PR 5). Geste : installer 5.471.0.
+- **30 nov. · « Envoyer la facture » sur chaque vente Pro** : toujours le bouton (manque nommé dessous), fiche « À envoyer », conversation ; preuve aussi par la transaction/conversation Vinted (même pseudo) ; Factures refait. `2026-11-30-facture-acheteur-pro.md`. Geste : compléter « Ma facture ».
