@@ -57,7 +57,7 @@
 // bouton n'est plus bleu (#0071e3) mais d'encre (mot blanc 16,9:1), le gris est #3F5468.
 // 
 
-import { VERRE, teteVerre, boutonVerre, enveloppeVerre } from './mail-verre.js';
+import { VERRE, VISUELS, CHAPITRES, teteVerre, phraseVerre, boutonVerre, ecranVerre, visuelVerre, chapitreVerre, enveloppeVerre } from './mail-verre.js';
 import { tm, langueMail } from './mail-textes.js';
 
 export const SITE = 'https://vrm.center';
@@ -107,83 +107,79 @@ export function lignesEditeur(E = globalThis.VRM_EDITEUR) {
 // outil de revente · vrm.center » (jamais sur la facture d'un vendeur : `marque`), puis
 // pourquoi on le reçoit. Le bouton est « à toute épreuve » sous Outlook (VML, mail-verre.js).
 // editeur   : (facultatif) l'objet VRM_EDITEUR (défaut : globalThis)
-export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chiffres = [], suite = [], bouton = null, apres = '', pied = null, facultatif = false, marque = null, editeur, langue = 'fr' } = {}) {
+// visuel    : (facultatif) la clé d'un écran de l'app (VISUELS de mail-verre.js : accueil, abonnement, paiement,
+//             extension, securite) — défaut « accueil » ; null ⇒ aucun ; jamais sur la facture d'un vendeur.
+//             Des `chiffres` remplacent l'image par un écran en HTML (ses VRAIS chiffres).
+// chapitres : (facultatif) au plus DEUX clés (CHAPITRES : colis, numeros, ventes) — un e-mail de sécurité n'en a aucun.
+// (1er déc. soir, lot mails-neuf — Julien choisit la direction C « App ») LA FORME : le haut graphite (logo blanc,
+// titre, UNE phrase, le bouton vert), un visuel, le bas blanc (le reste, puis les chapitres), un pied court.
+export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chiffres = [], suite = [], bouton = null, apres = '', pied = null, facultatif = false, marque = null, editeur, langue = 'fr', visuel = 'accueil', chapitres = [], titreEcran = '' } = {}) {
   const urlBouton = bouton ? urlSure(bouton.url) : '';
   const lienPied = pied ? urlSure(pied.lien) : '';
   const mentions = marque ? [] : lignesEditeur(editeur === undefined ? globalThis.VRM_EDITEUR : editeur);
   const apercu = String(preentete || paras[0] || titre || '').replace(/\s+/g, ' ').trim().slice(0, 140);
   const lang = langueMail(langue);
   const signature = marque ? '' : tm(lang, 'g.signature');
+  const chaps = marque ? [] : [...new Set(chapitres)].filter((c) => CHAPITRES[c]).slice(0, 2);
+  const vis = marque || chiffres.length || !VISUELS[visuel] ? null : visuel;
 
   // ── Le texte brut : le même contenu, dans le même ordre ───────────────────
   // (1er déc., lot mails-cycle — Julien : « il ne doit pas y avoir de frictions ») LE BOUTON D'ABORD : une seule
-  // phrase (le 1er paragraphe) avant lui, puis le reste (paragraphes suivants, liste, chiffres, suite). Le même ordre
-  // dans le texte brut et dans le HTML.
+  // phrase (le 1er paragraphe) avant lui, puis le reste. Le même ordre dans le texte brut et dans le HTML.
   const [tete1, ...reste1] = paras;
+  const deuxPoints = lang === 'fr' ? ' :' : ':';
   const lignes = [titre, '', ...(tete1 ? [tete1, ''] : [])];
-  if (bouton && urlBouton) lignes.push(`${bouton.mot}${lang === 'fr' ? ' :' : ':'} ${urlBouton}`, '');
+  if (bouton && urlBouton) lignes.push(`${bouton.mot}${deuxPoints} ${urlBouton}`, '');
+  if (chiffres.length && titreEcran) lignes.push(titreEcran, '');
+  if (chiffres.length) lignes.push(...chiffres.map(([l, v, n]) => `${l}${deuxPoints} ${v}${n ? ` (${n})` : ''}`), '');
   lignes.push(...reste1.flatMap((p) => [p, '']));
   if (liste.length) lignes.push(...liste.map((x) => `· ${x}`), '');
-  if (chiffres.length) lignes.push(...chiffres.map(([l, v, n]) => `${l}${lang === 'fr' ? ' :' : ':'} ${v}${n ? ` (${n})` : ''}`), '');
   lignes.push(...suite.flatMap((x) => [x, '']));
   if (apres) lignes.push(apres, '');
-  // (1er déc., « le pied tient sur une ligne ») Le pied : SA phrase courte · « Ne plus recevoir » (lien signé) · vrm.center
-  // — « Gérer mes e-mails » seulement pour un facultatif sans lien de désinscription ; les mentions de l'éditeur dessous.
-  const deuxPoints = lang === 'fr' ? ' :' : ':';
+  for (const c of chaps) lignes.push(`${tm(lang, CHAPITRES[c].t)} ${tm(lang, CHAPITRES[c].p)}`, '');
+  // Le pied : SA phrase · « Ne plus recevoir » (lien signé) · « Gérer mes e-mails » (facultatif), puis QUI envoie
+  // (« Envoyé par VRM… · vrm.center »), puis les mentions de l'éditeur si elles sont remplies.
   const piedTxt = [];
   const morceaux = [];
   if (pied && pied.texte) morceaux.push(pied.texte);
   if (pied && lienPied) morceaux.push(`${majuscule(pied.motLien || tm(lang, 'g.lien'))}${deuxPoints} ${lienPied}`);
-  else if (facultatif) morceaux.push(`${tm(lang, 'g.gerer')}${deuxPoints} ${LIEN_GERER}`);
-  if (signature) morceaux.push('vrm.center');
+  if (facultatif) morceaux.push(`${tm(lang, 'g.gerer')}${deuxPoints} ${LIEN_GERER}`);
   if (morceaux.length) piedTxt.push(morceaux.join(' · '));
+  if (signature) piedTxt.push(signature);
   if (mentions.length) piedTxt.push(mentions.join(' · '));
   if (piedTxt.length) lignes.push('—', ...piedTxt);
   const texte = lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
-  // ── Le HTML : la forme « Verre dépoli » commune (api/_lib/mail-verre.js) ───────
-  // (15 nov., Julien : « J'aime la 9 ») Le fond bleu profond, le logo et le TITRE en blanc
-  // sur le bleu, la carte blanche (texte à l'encre), UN plein d'encre, le pied en clair.
+  // ── Le HTML (api/_lib/mail-verre.js) ───────────────────────────────────────
   const V = VERRE, P = V.police;
-  // (1er déc., v4) Une phrase 15 px grise, alignée à gauche (l'encre est pour le titre et les chiffres).
-  const p = (t, style = '') => `<p class="vv-gris" style="margin:0 0 16px;font-family:${P};font-size:15px;line-height:22px;color:${V.gris};${style}">${para(t)}</p>`;
-  // En tête : le logo et « VRM » ; pour la facture d'un vendeur, le NOM de sa boutique
-  // (rien de VRM : Julien, 11 nov.). Un nom long se coupe.
-  const tete = teteVerre({ titreHtml: echapperHtml(titre), marqueHtml: marque ? echapperHtml(marque.nom || '') : '' });
-  // (1er déc., v4) Les chiffres : un reçu à filets fins (libellé gris, valeur à l'encre, chiffres tabulaires), sans fond.
-  const tableChiffres = chiffres.length
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:8px 0 24px;border-collapse:collapse;border-bottom:1px solid ${V.filet}" class="vv-filet">`
-      + chiffres.map(([l, v, n]) => {
-        const haut = n ? '12px 0 2px' : '12px 0';
-        return `<tr><td class="vv-filet vv-gris" style="padding:${haut};border-top:1px solid ${V.filet};vertical-align:top;text-align:left;font-family:${P};font-size:14px;line-height:20px;color:${V.gris}">${echapperHtml(l)}</td>`
-          + `<td class="vv-filet vv-encre" align="right" style="padding:${haut};border-top:1px solid ${V.filet};text-align:right;vertical-align:top;white-space:nowrap;font-family:${P};font-size:14px;line-height:20px;font-weight:600;color:${V.encre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum'">${echapperHtml(v)}</td></tr>`
-          + (n ? `<tr><td colspan="2" class="vv-gris" style="padding:0 0 12px;text-align:left;font-family:${P};font-size:12px;line-height:16px;color:${V.gris}">${echapperHtml(n)}</td></tr>` : '');
-      }).join('')
-      + `</table>`
-    : '';
-  const btn = bouton && urlBouton ? boutonVerre({ urlHtml: echapperHtml(urlBouton), motHtml: echapperHtml(bouton.mot) }) : '';
-  // Le pied, en clair sur le bleu (hors de la carte) ; ses liens en blanc souligné.
-  const petit = (t) => `<p class="vv-pied" style="margin:0 0 4px;font-family:${P};font-size:12px;line-height:16px;color:${V.surBleu2}">${t}</p>`;
-  const lienDoux = (url, mot) => `<a href="${echapperHtml(url)}" style="color:${V.surBleu2};text-decoration:underline">${echapperHtml(mot)}</a>`;
+  const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
+  const p = (t, style = '') => `<p class="vv-gris" style="margin:0;font-family:${P};font-size:16px;line-height:24px;color:${V.gris};${style}">${para(t)}</p>`;
+  // (Le numéro d'une facture ne se coupe pas à son tiret : trait d'union insécable, dans le titre HTML seulement.)
+  const haut = teteVerre({ titreHtml: marque ? echapperHtml(titre).replace(/(\w)-(?=\w)/g, '$1\u2011') : echapperHtml(titre), marqueHtml: marque ? echapperHtml(marque.nom || '') : '' })
+    + (tete1 ? phraseVerre(para(tete1)) : '')
+    + (bouton && urlBouton ? rang(boutonVerre({ urlHtml: echapperHtml(urlBouton), motHtml: echapperHtml(bouton.mot) }), '28px 40px 0') : '')
+    + (chiffres.length && titreEcran ? rang(`<p style="margin:0;font-family:${P};font-size:15px;line-height:20px;font-weight:600;color:${V.titre}">${echapperHtml(titreEcran.replace(/\s*:\s*$/, ''))}</p>`, '36px 40px 0') : '')
+    + (chiffres.length ? rang(ecranVerre(chiffres.map(([l, v, n]) => [echapperHtml(l), echapperHtml(v), n ? echapperHtml(n) : ''])), `${titreEcran ? '12px' : '36px'} 40px 44px`)
+      : vis ? visuelVerre(vis, echapperHtml(tm(lang, VISUELS[vis].alt)))
+        : rang('', '0 40px 44px'));
+  const corps = reste1.map((t) => rang(p(t), '0 40px 16px')).join('')
+    + (liste.length ? rang(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">${liste.map((x) => `<tr><td class="vv-encre" valign="top" style="width:18px;padding:0 0 10px;font-family:${P};font-size:16px;line-height:24px;color:${V.encre}">•</td><td class="vv-encre" style="padding:0 0 10px;font-family:${P};font-size:16px;line-height:24px;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>`, '0 40px 8px') : '')
+    + suite.map((t) => rang(p(t), '0 40px 16px')).join('')
+    + (apres ? rang(p(apres, 'font-size:14px;line-height:20px'), '0 40px 16px') : '')
+    + (chaps.length && (reste1.length || liste.length || suite.length || apres) ? rang('', '0 0 24px') : '')
+    + chaps.map((c) => chapitreVerre(c, { titreHtml: echapperHtml(tm(lang, CHAPITRES[c].t)), texteHtml: echapperHtml(tm(lang, CHAPITRES[c].p)), altHtml: echapperHtml(tm(lang, CHAPITRES[c].alt)) })).join('');
+  // Le pied, petit et gris ; ses liens soulignés.
+  const petit = (t) => `<p class="vv-pied" style="margin:0 0 6px;font-family:${P};font-size:12px;line-height:18px;color:${V.gris}">${t}</p>`;
+  const lienDoux = (url, mot) => `<a href="${echapperHtml(url)}" style="color:${V.gris};text-decoration:underline">${echapperHtml(mot)}</a>`;
   const blocsPied = [];
-  // (1er déc., v4 — « pas d'URL brute ») le lien en clair reste dans le texte brut seulement.
   const bouts = [];
   if (pied && pied.texte) bouts.push(echapperHtml(pied.texte));
   if (pied && lienPied) bouts.push(lienDoux(lienPied, majuscule(pied.motLien || 'lien')));
-  else if (facultatif) bouts.push(lienDoux(LIEN_GERER, tm(lang, 'g.gerer')));
-  if (signature) bouts.push(lienDoux(SITE, 'vrm.center'));
+  if (facultatif) bouts.push(lienDoux(LIEN_GERER, tm(lang, 'g.gerer')));
   if (bouts.length) blocsPied.push(petit(bouts.join(' · ')));
+  if (signature) { const [avant] = signature.split(' · vrm.center'); blocsPied.push(petit(`${echapperHtml(avant)} · ${lienDoux(SITE, 'vrm.center')}`)); }
   if (mentions.length) blocsPied.push(petit(mentions.map(echapperHtml).join('<br>')));
-
-  const corps = (tete1 ? p(tete1) : '')
-    + btn
-    + reste1.map((t) => p(t)).join('')
-    + (liste.length ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px">${liste.map((x) => `<tr><td class="vv-gris" valign="top" style="width:16px;padding:0 0 8px;font-family:${P};font-size:15px;line-height:22px;color:${V.gris}">•</td><td class="vv-encre" style="padding:0 0 8px;font-family:${P};font-size:15px;line-height:22px;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>` : '')
-    + tableChiffres
-    + suite.map((t) => p(t)).join('')
-    + (apres ? p(apres, 'font-size:13px;line-height:20px') : '');
-  // (Un e-mail sans rien dans la carte garde sa carte : le titre seul dit ce que c'est.)
-  const html = enveloppeVerre({ lang, titreDoc: echapperHtml(titre), apercuHtml: echapperHtml(apercu), teteHtml: tete, corpsHtml: corps, piedHtml: blocsPied.join('') });
+  const html = enveloppeVerre({ lang, titreDoc: echapperHtml(titre), apercuHtml: echapperHtml(apercu), hautHtml: haut, corpsHtml: corps, piedHtml: blocsPied.join('') });
   return { texte, html };
 }
 

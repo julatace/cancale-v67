@@ -109,6 +109,12 @@ function cycle(CY, RP, SM, L, fin) {
     { id: 'cycle-resiliation', nom: 'Résiliation confirmée', m: m('resiliation', { date: FIN + 20 * 864e5 }), bouton: 1 },
     { id: 'cycle-resiliation-essai', nom: 'Résiliation confirmée (essai)', m: m('resiliation', { date: FIN + 3 * 864e5, essai: true }), bouton: 1 },
     { id: 'cycle-parti-j30', nom: 'Tes données sont toujours là (J+30)', m: m('parti-j30', {}), facultatif: true, bouton: 1 },
+    // (1er déc. soir, lot mails-neuf) « Inscrit sans abonnement » (api/_lib/inscrits-mails.js), toutes facultatives.
+    { id: 'ins-j1', nom: 'Inscrit · J+1 (premier compte)', m: m('ins-j1', {}), facultatif: true, bouton: 1 },
+    { id: 'ins-j3', nom: 'Inscrit · J+3 (ce que VRM a trouvé)', m: m('ins-j3', { semaine: SEM }), facultatif: true, bouton: 1, montants: [612.4, 214.3] },
+    { id: 'ins-j7', nom: 'Inscrit · J+7 (7 jours offerts)', m: m('ins-j7', {}), facultatif: true, bouton: 1 },
+    { id: 'ins-j14', nom: 'Inscrit · J+14 (tes données)', m: m('ins-j14', {}), facultatif: true, bouton: 1 },
+    { id: 'ins-j30', nom: 'Inscrit · J+30 (dernier mot)', m: m('ins-j30', {}), facultatif: true, bouton: 1 },
     { id: 'ta-semaine', nom: 'Ta semaine (lundi matin)', m: SM.texteSemaine(SEM, { lien: 'https://vrm.center/api/compte?mode=bilan-semaine-mail&d=demonstration', langue: L }), bouton: 1, montants: [612.4, 214.3], facultatif: true },
   ];
 }

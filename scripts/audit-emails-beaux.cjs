@@ -68,7 +68,7 @@ const PIED = 'data-vv="pied"';
         const h = m.html, t = m.texte;
         const sansOutlook = h.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, '');
         // B1
-        exige(h.includes(FEUILLE) && h.includes('data-vv="fond"') && h.includes('data-vv="carte"') && h.includes('data-vv="tete"'), `B1 ${n} : la forme commune (mail-verre.js) n’est pas utilisée`);
+        exige(h.includes(FEUILLE) && h.includes('data-vv="fond"') && h.includes('data-vv="haut"') && h.includes('data-vv="carte"') && h.includes('data-vv="tete"'), `B1 ${n} : la forme commune (mail-verre.js) n’est pas utilisée`);
         // B2
         const corps = sansOutlook.split(PIED)[0];
         const liens = (corps.match(/<a\s/g) || []).length;
@@ -83,9 +83,11 @@ const PIED = 'data-vv="pied"';
         exige(t.trim().length > 30 && (m.marque || t.includes(dec(titre))) && (!m.bouton || (aHref[0] && t.includes(dec(aHref[0][1])))), `B3 ${n} : texte brut vide, ou sans le titre / l’adresse du bouton`);
         // B4
         const imgs = [...h.matchAll(/<img\b[^>]*>/gi)].map((x) => x[0]);
-        // (1er déc., v4) Le logo du jour ET sa version de nuit (mot blanc), rien d'autre.
-        const bonnes = imgs.filter((i) => (i.includes(`src="${V.logo}"`) || i.includes(`src="${V.logoNuit}"`)) && !/width="1"|height="1"/.test(i));
-        exige(m.marque ? imgs.length === 0 : (imgs.length === 2 && bonnes.length === 2), `B4 ${n} : image(s) en trop (pixel espion ?) : ${imgs.map((i) => i.slice(0, 80)).join(' | ')}`);
+        // (1er déc. soir, direction C) Le logo blanc, puis les écrans de l'app hébergés sur vrm.center/mails/ (un visuel,
+        // au plus deux chapitres), chacun avec son texte alternatif et sa hauteur réservée ; rien d'autre (aucun pixel).
+        const ecrans = Object.values(MV.VISUELS).concat(Object.values(MV.CHAPITRES)).map((v) => V.images + v.f);
+        const bonnes = imgs.filter((i) => (i.includes(`src="${V.logo}"`) || ecrans.some((u) => i.includes(`src="${u}"`))) && /alt="[^"]+"/.test(i) && /height="\d{2,}"/.test(i) && !/width="1"|height="1"/.test(i));
+        exige(m.marque ? imgs.length === 0 : (imgs.length >= 1 && imgs[0].includes(`src="${V.logo}"`) && bonnes.length === imgs.length && imgs.length <= 4), `B4 ${n} : image(s) en trop (pixel espion ?) : ${imgs.map((i) => i.slice(0, 80)).join(' | ')}`);
         exige(!/background(-image)?\s*[:=]\s*["']?url\(/i.test(h.replace(FEUILLE, '')) && !/<(?:iframe|object|embed|script)\b/i.test(h), `B4 ${n} : ressource distante ou script`);
         // B5
         const attendus = [...(m.montants || []).map((x) => MT.eurosMail(x, l)), ...(m.montantsCentimes || []).map((c) => MT.eurosFr(c / 100))];
@@ -133,9 +135,10 @@ const PIED = 'data-vv="pied"';
     const T2 = JSON.parse(JSON.stringify(MT.TEXTES_MAIL));
     const mutations = [
       ['B1 forme commune retirée', () => regles(muter((m) => (m.id === 'preuve' ? { ...m, html: m.html.split('data-vv="carte"').join('data-x="carte"') } : m)))],
-      ['B2 deux boutons', () => regles(muter((m) => (m.id === 'essai-j1' ? { ...m, html: m.html.replace(/(<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px">[\s\S]*?<\/table>)/, '$1$1') } : m)))],
+      ['B2 deux boutons', () => regles(muter((m) => (m.id === 'essai-j1' ? { ...m, html: m.html.replace(/(<td data-vv="plein"[\s\S]*?<\/td>)/, '$1$1') } : m)))],
       ['B2 bouton VML d’Outlook retiré', () => regles(muter((m) => (m.id === 'bilan' ? { ...m, html: m.html.replace(/<!--\[if mso\]><v:roundrect[\s\S]*?<!\[endif\]-->/g, '') } : m)))],
       ['B3 texte brut vide', () => regles(muter((m) => (m.id === 'mail-essai' ? { ...m, texte: '' } : m)))],
+      ['B4 écran sans texte alternatif', () => regles(muter((m) => (m.id === 'cycle-impaye-j0' ? { ...m, html: m.html.replace(/(<img class="vv-img"[^>]*)alt="[^"]*"/, '$1alt=""') } : m)))],
       ['B4 pixel espion', () => regles(muter((m) => (m.id === 'demande' ? { ...m, html: m.html.replace('</body>', '<img src="https://suivi.exemple.test/o.gif" width="1" height="1" alt=""></body>') } : m)))],
       ['B5 montant changé (bilan)', () => regles(muter((m) => (m.id === 'bilan' ? { ...m, texte: m.texte.split(MT.eurosMail(1842.5, 'fr')).join(MT.eurosMail(1842, 'fr')) } : m)))],
       ['B5 montant inventé', () => regles(muter((m) => (m.id === 'essai-j6' ? { ...m, texte: m.texte + '\nPrix : 16,99 €' } : m)))],

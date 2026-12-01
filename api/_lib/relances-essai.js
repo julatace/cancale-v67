@@ -181,7 +181,10 @@ export function texteRelance(etape, { fin, annule = false, relie = {}, lien = ''
     paras = annule ? [T('j6.annule1', { quand }), T('j6.annule2')] : [T('j6.suite1', { quand }), T('j6.suite2')];
   } else return null;
   // (8 nov.) E-mail FACULTATIF : « Gérer mes e-mails » au pied (Réglages → Notifications).
-  const { texte, html } = gabaritEmail({ titre, preentete, paras, liste, suite, bouton, pied, facultatif: true, langue: L });
+  // (1er déc. soir, direction C) Le visuel et les chapitres : bienvenue ⇒ l'accueil, les colis, les N° ; ce qui n'est pas
+  // relié ⇒ l'extension ; la veille de la fin ⇒ l'abonnement.
+  const forme = etape === 'j1' ? { visuel: 'accueil', chapitres: ['colis', 'numeros'] } : etape === 'j3' ? { visuel: 'extension', chapitres: ['ventes'] } : { visuel: 'abonnement' };
+  const { texte, html } = gabaritEmail({ titre, preentete, paras, liste, suite, bouton, pied, facultatif: true, langue: L, ...forme });
   return { sujet, texte, html };
 }
 

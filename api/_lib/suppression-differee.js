@@ -137,6 +137,7 @@ export function mailDemande({ effaceLe, contact = '', langue = 'fr' }) {
   const quand = L === 'fr' ? jourLong(Date.parse(effaceLe)) : dateMail(Date.parse(effaceLe), L, { day: 'numeric', month: 'long', year: 'numeric' });
   const T = (k, v = {}) => tm(L, k, { quand, contact, ...v });
   const { texte, html } = gabaritMail({
+    visuel: 'securite',   // (1er déc. soir, direction C) l'écran de l'app qui parle de ce sujet
     titre: T('demande.sujet'),
     preentete: T('demande.apercu'),
     paras: [T('demande.p1'), T('demande.p2'), T('demande.p3')],

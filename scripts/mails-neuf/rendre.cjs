@@ -34,7 +34,7 @@ const PNG = new Set(['a-plateformes', 'b-ventes', 'b-colis', 'b-numeros', 'b-com
     if (voulu.length && !voulu.includes(s)) continue;
     const brut = path.join(TMP, `${s}.png`);
     await (await page.$(`[data-scene="${s}"]`)).screenshot({ path: brut });
-    const fin = path.join(SORTIE, `${s}.${PNG.has(s) ? 'png' : 'jpg'}`);
+    const fin = path.join(/^(v|ch)-/.test(s) ? path.join(RACINE, 'public/mails') : SORTIE, `${s}.${PNG.has(s) ? 'png' : 'jpg'}`);
     const r = execFileSync('python3', ['-I', path.join(ICI, 'compresser.py'), brut, fin], { encoding: 'utf8' }).trim();
     console.log(r);
   }

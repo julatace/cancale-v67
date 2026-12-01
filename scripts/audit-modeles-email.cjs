@@ -17,7 +17,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { MODELES, fichiers, DOSSIER, LIEN_RECUPERATION, LIEN_SECURITE, LANGUES, blocsLangues, SECOURS } = require('./modeles-email.cjs');
 // (15 nov., « Verre dépoli ») la forme commune de TOUS les e-mails : chaque modèle doit la porter telle quelle.
-const { VERRE, styleVerre } = require('../api/_lib/mail-verre.js');
+const { VERRE, VISUELS, styleVerre } = require('../api/_lib/mail-verre.js');
 
 const RACINE = path.join(__dirname, '..');
 
@@ -35,7 +35,7 @@ function regles(id, src) {
     exige(LANGUES.every((x) => x === l || m[x].titre === m[l].titre || !B[l].includes(`>${m[x].titre}<`)), `${l} : langues mélangées`);
   }
   for (const [nom, bloc] of LANGUES.map((l) => [l, B[l]])) {
-    if (m.code) exige(bloc.includes('{{ .Token }}') && /data-vv="code"[\s\S]{0,500}font-size:3[0-9]px[^>]*user-select:all/.test(bloc), `${nom} : le code {{ .Token }} manque (en GRAND, copiable)`);
+    if (m.code) exige(bloc.includes('{{ .Token }}') && /data-vv="code"[\s\S]{0,500}font-size:[34][0-9]px[^>]*user-select:all/.test(bloc), `${nom} : le code {{ .Token }} manque (en GRAND, copiable)`);
     if (m.lien) {
       // (17 nov.) Trois liens : le bouton VML d'Outlook, le bouton HTML, le lien de secours.
       // (1er déc., v4) Deux liens : le bouton VML d'Outlook et le bouton HTML — plus de lien brut de secours.
@@ -51,8 +51,13 @@ function regles(id, src) {
     // le titre sur le bleu, la carte, le pied — rien d’autre ne peut la remplacer.
     exige(bloc.includes(styleVerre()), `${nom} : la feuille commune (styleVerre) n’y est pas telle quelle`);
     // (1er déc., lot mails-cycle) La forme suit l'app : fond GRIS CLAIR uni (VERRE.fond), plus de dégradé.
-    exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${VERRE.fond}"[^>]*background-color:${VERRE.fond};background-image:none`).test(bloc) && ['tete', 'titre', 'carte', 'pied'].every((x) => bloc.includes(`data-vv="${x}"`)), `${nom} : la forme commune (fond gris clair, tête, titre, carte, pied) manque`);
-    exige(bloc.includes(`src="${VERRE.logo}"`) && bloc.includes(`src="${VERRE.logoNuit}"`) && !/src="data:/.test(bloc), `${nom} : logo hébergé (jour et nuit) absent (ou en base64)`);
+    // (1er déc. soir, direction C « App », choisie par Julien) le haut GRAPHITE (logo blanc, titre, phrase, code ou bouton
+    // vert), un visuel, le bas blanc, le pied ; un e-mail de compte reste COURT : aucun chapitre.
+    exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${VERRE.fond}"`).test(bloc) && new RegExp(`data-vv="haut"[^>]*bgcolor="${VERRE.haut}"`).test(bloc) && ['tete', 'titre', 'phrase', 'carte', 'pied'].every((x) => bloc.includes(`data-vv="${x}"`)), `${nom} : la forme commune (haut graphite, tête, titre, phrase, bas, pied) manque`);
+    const imgs = [...bloc.matchAll(/<img\b[^>]*src="([^"]*)"/g)].map((x) => x[1]);
+    const visuels = imgs.filter((x) => Object.values(VISUELS).some((v) => x === VERRE.images + v.f));
+    exige(imgs[0] === VERRE.logo && !/src="data:/.test(bloc) && imgs.length === 1 + visuels.length && visuels.length === (m.code ? 0 : 1) && (!m.code || bloc.includes('data-vv="code"')), `${nom} : logo blanc hébergé, puis UN visuel (le code en tient lieu) : ${JSON.stringify(imgs)}`);
+    exige(!bloc.includes('data-vv="chapitre"'), `${nom} : un e-mail de compte ou de sécurité n’a aucun chapitre`);
     exige(new RegExp(`<html lang="${nom}"`).test(bloc), `${nom} : lang du document`);
   }
   if (id === 'recovery') exige(m.lien === LIEN_RECUPERATION && src.includes('https://vrm.center/recuperation.html#token_hash={{ .TokenHash }}&amp;type=recovery'), 'le lien de récupération n’a plus la forme qui marche');
@@ -84,7 +89,7 @@ const sources = lireSources(DOSSIER);
 const fautes = audit(sources);
 for (const f of fautes) console.error('✗ ' + f);
 rouge += fautes.length;
-if (!fautes.length) console.log(`✓ ${MODELES.length} modèles : FR par défaut, EN/ES/IT/DE si la langue la vaut, bons liens, la forme commune (v4 sobre : fond uni, à gauche, bouton 44 px, code 32 px), 600 px, < 100 Ko, pas de violet`);
+if (!fautes.length) console.log(`✓ ${MODELES.length} modèles : FR par défaut, EN/ES/IT/DE si la langue la vaut, bons liens, la forme commune (direction C : haut graphite, code ou bouton vert 50 px, un visuel, aucun chapitre), 600 px, < 100 Ko, pas de violet`);
 
 // 3. le vrai moteur de Go
 let go = null;
@@ -130,6 +135,9 @@ if (process.argv.includes('--prouve')) {
     ['sécurité : bouton vers un lien à jeton', (s) => ({ ...s, identity_linked: s.identity_linked.split(LIEN_SECURITE).join('{{ .ConfirmationURL }}') })],
     ['fond redevenu bleu', (s) => ({ ...s, password_changed: s.password_changed.split(`bgcolor="${VERRE.fond}"`).join('bgcolor="#174C88"') })],
     ['URL brute de secours revenue', (s) => ({ ...s, invite: s.invite.replace('</body>', `<p style="margin:0">${SECOURS.en}</p></body>`) })],
+    ['chapitre marketing dans une notification de sécurité', (s) => ({ ...s, password_changed: s.password_changed.replace('<tr><td class="vv-px" data-vv="pied"', '<tr><td class="vv-px" data-vv="chapitre" style="padding:0">x</td></tr><tr><td class="vv-px" data-vv="pied"') })],
+    ['visuel retiré (sécurité)', (s) => ({ ...s, email_change: s.email_change.replace(/<img class="vv-img"[^>]*>/g, '') })],
+    ['haut redevenu blanc', (s) => ({ ...s, recovery: s.recovery.split(`data-vv="haut" align="center" bgcolor="${VERRE.haut}"`).join('data-vv="haut" align="center" bgcolor="#FFFFFF"') })],
     ['pied italien retiré', (s) => ({ ...s, invite: s.invite.split('Ricevi questa e-mail perché').join('') })],
   ];
   for (const [nom, f] of mutations) {

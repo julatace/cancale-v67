@@ -154,7 +154,7 @@ function cablage() {
       ['relié pas su pris pour non relié', 'in', (s) => s.replace("if (type === 'ins-j1') return faits.relie === false;", "if (type === 'ins-j1') return faits.relie !== true;")],
       ['propriétaire non écarté', 'in', (s) => s.replace("if (p.has(owner)) { ign('proprietaire'); continue; }", '')],
       ['fenêtre sans fin (rattrapage)', 'in', (s) => s.replace("{ type: 'ins-j30', de: 30, a: 45 },", "{ type: 'ins-j30', de: 30, a: 9999 },")],
-      ['désinscription non exigée (cycle)', 'cy', (s) => s.replace("'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true },", "'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit' },")],
+      ['désinscription non exigée (cycle)', 'cy', (s) => s.replace("'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true ,", "'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit' ,")],
     ];
     const fics = [];
     try {

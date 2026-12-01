@@ -261,25 +261,30 @@ const TETE = '{{- $l := printf "%v" .Data.langue -}}';
 // fond bleu profond (couleur unie #174C88 + dégradé en image de fond), logo hébergé + « VRM » et
 // le TITRE en blanc sur le bleu, carte blanche arrondie, code EN GRAND, UN plein d'encre, pied en
 // clair. Un document entier par langue (`{{ if $en }}…{{ else }}…{{ end }}`) : le `lang` suit.
-const { VERRE, teteVerre, boutonVerre, codeVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
+const { VERRE, VISUELS, teteVerre, phraseVerre, boutonVerre, codeVerre, visuelVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
 const SECOURS = { fr: 'Le bouton ne marche pas ? Copie ce lien dans ton navigateur :', en: 'Button not working? Copy this link into your browser:',
   es: '¿El botón no funciona? Copia este enlace en tu navegador:', it: 'Il pulsante non funziona? Copia questo link nel browser:', de: 'Der Button funktioniert nicht? Kopiere diesen Link in deinen Browser:' };
+// Le texte alternatif des visuels, par langue (les mêmes mots que api/_lib/mail-textes.js).
+const ALT = {
+  accueil: { fr: 'Trois écrans de VRM : Colis, Aujourd’hui, Ventes', en: 'Three VRM screens: Parcels, Today, Sales', es: 'Tres pantallas de VRM: Paquetes, Hoy, Ventas', it: 'Tre schermate di VRM: Pacchi, Oggi, Vendite', de: 'Drei VRM-Bildschirme: Pakete, Heute, Verkäufe' },
+  securite: { fr: 'L’écran Sécurité de VRM : appareils et comptes reliés', en: 'The VRM Security screen: devices and linked accounts', es: 'La pantalla Seguridad de VRM: dispositivos y cuentas vinculadas', it: 'La schermata Sicurezza di VRM: dispositivi e account collegati', de: 'Der VRM-Bildschirm Sicherheit: Geräte und verknüpfte Konten' },
+};
 
 const bloc = (m, l) => {
-  // (1er déc., v4 sobre — Julien : « plus simple », « le code + le bouton ») À gauche : une phrase grise, le code (32 px,
-  // creux léger), UN bouton à la largeur de son texte, une note ; plus de lien brut de secours.
+  // (1er déc. soir, direction C « App », choisie par Julien) Le haut graphite : logo blanc, titre, UNE phrase, puis le
+  // CODE en grand (c'est le visuel d'un e-mail de code) et LE bouton vert ; sans code, l'écran Sécurité de l'app
+  // (l'invitation : l'accueil). Un e-mail de compte reste COURT : aucun chapitre. Le bas : la note, puis le pied.
   const t = m[l], P = VERRE.police;
-  const ligne = (html, pad = '0 0 16px') => `<tr><td style="padding:${pad}">${html}</td></tr>`;
-  const corps = [
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">`,
-    ligne(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.texte}</p>`, '0 0 24px'),
-    m.code ? ligne(codeVerre({ codeHtml: m.code, legendeHtml: t.legende }), '0 0 24px') : '',
-    m.lien ? ligne(boutonVerre({ urlHtml: m.lien, motHtml: t.bouton }), '0') : '',
-    t.note ? ligne(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:13px;line-height:20px;color:${VERRE.gris}">${t.note}</p>`, '0') : '',
-    `</table>`,
-  ].join('');
-  const pied = `<p style="margin:0;font-family:${P};font-size:12px;line-height:16px;color:${VERRE.surBleu2}">${t.pied}</p>`;
-  return enveloppeVerre({ lang: l, titreDoc: 'VRM', apercuHtml: t.apercu, teteHtml: teteVerre({ titreHtml: t.titre }), corpsHtml: corps, piedHtml: pied });
+  const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
+  const vis = m.code ? null : (m.id === 'invite' ? 'accueil' : 'securite');
+  const haut = teteVerre({ titreHtml: t.titre })
+    + phraseVerre(t.texte)
+    + (m.code ? rang(codeVerre({ codeHtml: m.code, legendeHtml: t.legende }), '28px 40px 0') : '')
+    + (m.lien ? rang(boutonVerre({ urlHtml: m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
+    + (vis ? visuelVerre(vis, ALT[vis][l]) : rang('', '0 40px 44px'));
+  const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note}</p>`, '0 40px 16px') : '';
+  const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:12px;line-height:18px;color:${VERRE.gris}">${t.pied}</p>`;
+  return enveloppeVerre({ lang: l, titreDoc: 'VRM', apercuHtml: t.apercu, hautHtml: haut, corpsHtml: corps, piedHtml: pied });
 };
 
 // (17 nov.) Un document entier par langue : `{{ if eq $l "en" }}` … `{{ else if eq $l "es" }}` …

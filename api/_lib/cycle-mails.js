@@ -148,32 +148,32 @@ export function lignesChiffres(ch, langue = 'fr') {
 // pied : abo | essai | relance ; desinscription : relance facultative (lien + List-Unsubscribe) ;
 // transactionnel : un état de SON abonnement (jamais coupé par la désinscription).
 export const MODELES = {
-  'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true },
-  'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true },
-  'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true },
-  'essai-j1-resilie': { k: 'a1', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true },
-  'essai-j1': { k: 's1', bouton: 'c.gerer', action: 'portail', p2: 's1.p2', pied: 'essai', chiffres: true, transactionnel: true },
-  'essai-fini': { k: 'f0', bouton: 'c.continuer', action: 'reprendre', p2: 'f0.p2', pied: 'relanceSans', transactionnel: true },
-  'essai-fini-j3': { k: 'f3', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', chiffres: true, desinscription: true },
-  'essai-fini-j10': { k: 'f10', bouton: 'c.reprendre', action: 'reprendre', p2: 'f10.p2', pied: 'relance', desinscription: true },
-  'impaye-j0': { k: 'i0', bouton: 'c.payer', action: 'payer', p2: 'i0.p2', pied: 'abo', transactionnel: true, sansMontant: 'i0.p1sans' },
-  'impaye-j3': { k: 'i3', bouton: 'c.payer', action: 'payer', p2: 'i3.p2', pied: 'abo', transactionnel: true, sansMontant: 'i3.p1sans' },
-  'impaye-j7': { k: 'i7', bouton: 'c.payer', action: 'payer', p2: 'i7.p2', pied: 'abo', transactionnel: true },
-  'impaye-apercu': { k: 'ia', bouton: 'c.payer', action: 'payer', p2: 'ia.p2', pied: 'abo', transactionnel: true },
-  'carte-expire': { k: 'ca', bouton: 'c.carte', action: 'portail', p2: 'ca.p2', pied: 'abo', transactionnel: true },
-  'regle': { k: 'ok', bouton: 'c.facture', action: 'facture', p2: 'ok.p2', pied: 'abo', transactionnel: true },
-  'recu': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2', pied: 'abo', transactionnel: true },
-  'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' },
-  'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true },
-  'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true },
+  'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'] },
+  'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['numeros'] },
+  'essai-j1-resilie': { k: 'a1', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil' },
+  'essai-j1': { k: 's1', bouton: 'c.gerer', action: 'portail', p2: 's1.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil' },
+  'essai-fini': { k: 'f0', bouton: 'c.continuer', action: 'reprendre', p2: 'f0.p2', pied: 'relanceSans', transactionnel: true , visuel: 'accueil', chap: ['ventes'] },
+  'essai-fini-j3': { k: 'f3', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', chiffres: true, desinscription: true , visuel: 'accueil', chap: ['colis'] },
+  'essai-fini-j10': { k: 'f10', bouton: 'c.reprendre', action: 'reprendre', p2: 'f10.p2', pied: 'relance', desinscription: true , visuel: 'accueil' },
+  'impaye-j0': { k: 'i0', bouton: 'c.payer', action: 'payer', p2: 'i0.p2', pied: 'abo', transactionnel: true, sansMontant: 'i0.p1sans' , visuel: 'paiement', chap: ['ventes'] },
+  'impaye-j3': { k: 'i3', bouton: 'c.payer', action: 'payer', p2: 'i3.p2', pied: 'abo', transactionnel: true, sansMontant: 'i3.p1sans' , visuel: 'paiement' },
+  'impaye-j7': { k: 'i7', bouton: 'c.payer', action: 'payer', p2: 'i7.p2', pied: 'abo', transactionnel: true , visuel: 'paiement' },
+  'impaye-apercu': { k: 'ia', bouton: 'c.payer', action: 'payer', p2: 'ia.p2', pied: 'abo', transactionnel: true , visuel: 'paiement' },
+  'carte-expire': { k: 'ca', bouton: 'c.carte', action: 'portail', p2: 'ca.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'regle': { k: 'ok', bouton: 'c.facture', action: 'facture', p2: 'ok.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'recu': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
+  'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' , visuel: 'abonnement' },
+  'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true , visuel: 'accueil' },
+  'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
   // (1er déc., lot mails-neuf) « Inscrit sans abonnement » : un compte créé qui n'a JAMAIS démarré d'essai
   // (aucune ligne `abonnements`). Les décisions vivent dans api/_lib/inscrits-mails.js ; toutes facultatives
   // (désinscription en un clic, List-Unsubscribe), une clé par compte et par étape, dans CE registre.
-  'ins-j1': { k: 'n1', bouton: 'c.brancher', action: 'extension', p2: 'n1.p2', pied: 'inscrit', desinscription: true },
-  'ins-j3': { k: 'n3', bouton: 'c.essai', action: 'abonnement', p2: 'n3.p2', pied: 'inscrit', semaine: true, desinscription: true },
-  'ins-j7': { k: 'n7', bouton: 'c.essai', action: 'abonnement', p2: 'n7.p2', pied: 'inscrit', desinscription: true },
-  'ins-j14': { k: 'n14', bouton: 'c.ouvrir', action: 'app', p2: 'n14.p2', pied: 'inscrit', desinscription: true },
-  'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true },
+  'ins-j1': { k: 'n1', bouton: 'c.brancher', action: 'extension', p2: 'n1.p2', pied: 'inscrit', desinscription: true , visuel: 'extension', chap: ['ventes', 'colis'] },
+  'ins-j3': { k: 'n3', bouton: 'c.essai', action: 'abonnement', p2: 'n3.p2', pied: 'inscrit', semaine: true, desinscription: true , visuel: 'accueil', chap: ['colis'] },
+  'ins-j7': { k: 'n7', bouton: 'c.essai', action: 'abonnement', p2: 'n7.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil', chap: ['numeros'] },
+  'ins-j14': { k: 'n14', bouton: 'c.ouvrir', action: 'app', p2: 'n14.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil', chap: ['ventes'] },
+  'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true , visuel: 'accueil' },
 };
 
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
@@ -204,11 +204,11 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const { texte, html } = gabaritMail({
     titre: T(`${M.k}.titre`, vars),
     preentete: p1,
-    paras: [p1, ...(/^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? [T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ')] : []), ...(lignes.length && !M.semaine ? [T('c.chIntro')] : [])],
+    paras: [p1, ...(/^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? [T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ')] : []), ],
     chiffres: lignes,
     suite: p2 ? [p2] : [],
     bouton: { mot: T(M.bouton), url: urlBouton },
-    pied, facultatif: !!M.desinscription, langue: L,
+    pied, facultatif: !!M.desinscription, langue: L, visuel: M.visuel || 'accueil', chapitres: M.chap || [], titreEcran: lignes.length && !M.semaine ? T('c.chIntro') : '',
   });
   return { sujet: T(`${M.k}.sujet`, vars), texte, html, bouton: T(M.bouton), lien: urlBouton };
 }

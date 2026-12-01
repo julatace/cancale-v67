@@ -231,12 +231,45 @@ body{background:#777;font-family:"Inter","Helvetica Neue",Arial,sans-serif;color
   <div class="tel" style="width:300px;height:620px;left:150px;top:48px"><div class="ile"></div><div class="ecran" data-ecran="ventes"></div></div>
 </div>
 
+<!-- ═════════════════ LE GABARIT (direction C choisie) : bandeaux graphite 600×300 et chapitres 520×260 ═════════════════ -->
+<div data-scene="v-accueil" style="width:600px;height:300px;background:#22262B;perspective:1400px">
+  <div class="tel" style="width:210px;height:430px;left:40px;top:58px;transform:translateZ(-60px) rotateY(34deg);padding:8px;border-radius:38px"><div class="ile" style="width:66px;height:20px"></div><div class="ecran nuit" data-ecran="colis" style="border-radius:31px"></div></div>
+  <div class="tel" style="width:210px;height:430px;left:350px;top:58px;transform:translateZ(-60px) rotateY(-34deg);padding:8px;border-radius:38px"><div class="ile" style="width:66px;height:20px"></div><div class="ecran nuit" data-ecran="ventes" style="border-radius:31px"></div></div>
+  <div class="tel" style="width:232px;height:480px;left:184px;top:26px;padding:9px;border-radius:42px"><div class="ile"></div><div class="ecran nuit" data-ecran="aujourdhui" style="border-radius:34px"></div></div>
+</div>
+<div data-scene="v-abonnement" style="width:600px;height:300px;background:#22262B">
+  <div class="tel" style="width:250px;height:520px;left:175px;top:26px;padding:9px;border-radius:44px"><div class="ile"></div><div class="ecran nuit" data-ecran="abo" style="border-radius:36px"></div></div>
+</div>
+<div data-scene="v-paiement" style="width:600px;height:300px;background:#22262B">
+  <div class="tel" style="width:250px;height:520px;left:175px;top:26px;padding:9px;border-radius:44px"><div class="ile"></div><div class="ecran nuit" data-ecran="abonnement" style="border-radius:36px"></div></div>
+</div>
+<div data-scene="v-extension" style="width:600px;height:300px;background:#22262B">
+  <div class="tel" style="width:250px;height:520px;left:175px;top:26px;padding:9px;border-radius:44px"><div class="ile"></div><div class="ecran nuit" data-ecran="extension" style="border-radius:36px"></div></div>
+</div>
+<div data-scene="v-securite" style="width:600px;height:300px;background:#22262B">
+  <div class="tel" style="width:250px;height:520px;left:175px;top:26px;padding:9px;border-radius:44px"><div class="ile"></div><div class="ecran nuit" data-ecran="securite" style="border-radius:36px"></div></div>
+</div>
+<div data-scene="ch-colis" style="width:520px;height:260px;background:#F3F3F3">
+  <div class="tel" style="width:270px;height:560px;left:125px;top:30px"><div class="ile"></div><div class="ecran" data-ecran="colis"></div></div>
+</div>
+<div data-scene="ch-numeros" style="width:520px;height:260px;background:#F3F3F3">
+  <div class="tel" style="width:270px;height:560px;left:125px;top:30px"><div class="ile"></div><div class="ecran" data-ecran="numeros"></div></div>
+</div>
+<div data-scene="ch-ventes" style="width:520px;height:260px;background:#F3F3F3">
+  <div class="tel" style="width:270px;height:560px;left:125px;top:30px"><div class="ile"></div><div class="ecran" data-ecran="ventes"></div></div>
+</div>
+
 <script>
 const B = (c = '#22262B') => `<svg viewBox="0 0 200 92" style="color:${c}"><use href="#basket"/></svg>`;
 const rg = (n, titre, sous, pil) => `<div class="rg"><div class="vg">${B(['#22262B','#8A8A8A','#000','#555'][n.length % 4])}</div><div class="tx"><b>${titre}</b><i>${sous}</i></div>${pil ? `<span class="pil ${pil[0]}">${pil[1]}</span>` : `<span class="plaque">${n}</span>`}</div>`;
 const barre = '<div class="barre"><span>9:41</span><span>●●●</span></div>';
 const onglets = (k) => `<div class="onglets">${[0,1,2,3,4].map((i) => `<span class="${i === k ? 'on' : ''}"></span>`).join('')}</div>`;
+const rgC = (titre, sous) => `<div class="rg"><div class="tx"><b>${titre}</b>${sous ? `<i>${sous}</i>` : ''}</div><span style="color:#8C958F;font-size:18px;font-weight:600">›</span></div>`;
 const ECRANS = {
+  abo: '<div class="barre"><span>9:41</span><span>●●●</span></div><h3>Abonnement</h3>'
+    + '<div class="grp">' + rgC('VRM Solo', 'Toutes tes plateformes') + rgC('Factures', 'Chez Stripe') + rgC('Moyen de paiement', 'Carte, Apple Pay, Google Pay') + rgC('Gérer', 'Résilier en un toucher') + '</div>',
+  securite: '<div class="barre"><span>9:41</span><span>●●●</span></div><h3>Sécurité</h3>'
+    + '<div class="grp">' + rgC('Appareils connectés', 'Cet iPhone, ton ordinateur') + rgC('Double vérification', 'App d’authentification') + rgC('Comptes reliés', 'Google, Discord') + rgC('Mot de passe', 'Changer') + '</div>',
   aujourdhui: barre + '<h3>Aujourd’hui</h3>'
     + '<div class="grp">' + rg('42', 'Basket basse cuir', 'À envoyer avant demain', ['v', 'Prêt']) + rg('17', 'Montante toile', 'Au point relais', ['g', 'À retirer']) + rg('B125', 'Basse daim', 'Vendue ce matin') + '</div>'
     + '<div class="btn">Imprimer les bordereaux</div>'
