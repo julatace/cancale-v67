@@ -189,7 +189,9 @@ export function jugerPasEnLigne({ candidats, presents, sources = [], ventesLibre
   const etats = dedoublerSources(arr(sources).map((s) => etatSource(s, maintenant)));
   const sourcesKO = etats.filter((e) => e.etat !== 'ok');
   const ventesSu = Array.isArray(ventesLibres);
-  const derniereVenteLibre = ventesSu ? ventesLibres.reduce((m, t) => (Number.isFinite(t) && t > m ? t : m), -Infinity) : null;
+  // (1er déc., tout-compter) +∞ (une vente SANS date) compte : `Number.isFinite` l'écartait, et une vente sans date ne rendait
+  // aucun achat « peut-être vendu » — le contraire de la règle écrite au § 5.
+  const derniereVenteLibre = ventesSu ? ventesLibres.reduce((m, t) => (typeof t === 'number' && !Number.isNaN(t) && t > m ? t : m), -Infinity) : null;
   const vide = { su: false, seuil, liste: [], aConfirmer: [], peutEtreVendus: 0, recents: 0, sansDate: 0, enLigne: 0, manques: { sources: sourcesKO, sansNumero: 0, pasRelies: 0, ventesSu } };
   if (!Array.isArray(presents)) return vide;
   const presentCles = new Set(), presentTxs = new Set();
