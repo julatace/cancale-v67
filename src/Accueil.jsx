@@ -434,7 +434,7 @@ export default function Accueil({ onEntrer }) {
                   : tr('accueil.prereq.souris', { navigateurs: navsOrdi })}
               </div>
               <p className="av-note" data-ordinateur-necessaire="">{tr('accueil.note.ordinateur')}</p>
-              <p className="av-note">{tr('accueil.note.telephone')}</p>
+              {/* (1er déc., revue) « Le téléphone consulte… » retiré d'ici : il redisait la note du dessus et la FAQ « Faut-il un ordinateur ? ». */}
               {SERVIS.essai.length > 0 && <p className="av-note" data-navigateurs-essai={SERVIS.essai.join(',')}>{tr('accueil.note.essai', { essai: SERVIS.essai.join(', '), pasEncore: SERVIS.pasEncore.join(', ') })}</p>}
             </div>
           </div>

@@ -469,22 +469,28 @@
    1. Les trois grandes idées, IMMOBILES : une plaque par idée, le texte d'un côté, l'app réelle de l'autre (capture 3×),
       le téléphone qui sort par le bas de la plaque ; l'ordre alterne d'une idée à l'autre (à l'ordinateur). */
 .av-idees{display:flex;flex-direction:column;gap:24px;margin-top:72px}
-.av-idee{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:600px;border-radius:32px;background:var(--carte);overflow:hidden;isolation:isolate}
+.av-idee{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;border-radius:32px;background:var(--carte);overflow:hidden;isolation:isolate}
 .av-idee-texte{padding:64px 32px 64px 72px;max-width:520px}
 .av-idee-titre{font-size:clamp(28px,3vw,42px);line-height:1.06;font-weight:700;letter-spacing:-.035em;color:var(--encre);text-wrap:balance}
 .av-idee-texte p{margin-top:18px;font-size:19px;line-height:1.5;color:var(--gris);text-wrap:pretty;max-width:26em}
-.av-idee-image{align-self:end;display:flex;justify-content:center;height:560px;padding:0 48px;overflow:hidden}
-.av-tel-idee{width:340px;align-self:flex-start;border-radius:48px 48px 0 0;padding:8px 8px 0}
-.av-tel-idee img{border-radius:40px 40px 0 0}
-.av-tel-idee .av-fenetre-vide{display:block;aspect-ratio:780/1688;border-radius:40px 40px 0 0;background:var(--carte2)}
+/* Le téléphone ENTIER (le geste clé est souvent en bas : « Imprimer 1 bordereau »), jamais rogné. */
+.av-idee-image{display:flex;justify-content:center;padding:56px 48px}
+.av-tel-idee{width:300px;border-radius:46px;padding:7px}
+.av-tel-idee img{border-radius:39px}
+.av-tel-idee .av-fenetre-vide{display:block;aspect-ratio:780/1688;border-radius:39px;background:var(--carte2)}
 .av-idee:nth-child(even) .av-idee-texte{order:2;padding:64px 72px 64px 32px;justify-self:start}
 .av-idee:nth-child(even) .av-idee-image{order:1}
 .av-bento-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:1023px){
-  .av-idee{grid-template-columns:1fr;min-height:0}
-  .av-idee-texte,.av-idee:nth-child(even) .av-idee-texte{order:0;padding:48px 40px 0;max-width:640px}
+  .av-idee-texte{padding:40px 8px 40px 40px}
+  .av-idee:nth-child(even) .av-idee-texte{padding:40px 40px 40px 8px}
+  .av-idee-image{padding:40px 32px}
+  .av-tel-idee{width:250px}
+}
+@media (max-width:759px){
+  .av-idee{grid-template-columns:1fr}
+  .av-idee-texte,.av-idee:nth-child(even) .av-idee-texte{order:0;max-width:640px}
   .av-idee:nth-child(even) .av-idee-image{order:1}
-  .av-idee-image{height:460px;padding-top:40px}
 }
 @media (max-width:759px){
   .av-idees{gap:14px;margin-top:48px}
@@ -492,8 +498,9 @@
   .av-idee-texte,.av-idee:nth-child(even) .av-idee-texte{padding:28px 24px 0}
   .av-idee-titre{font-size:26px}
   .av-idee-texte p{font-size:16px;margin-top:10px}
-  .av-idee-image{height:380px;padding:28px 24px 0}
-  .av-tel-idee{width:min(270px,78%)}
+  .av-idee-image{padding:24px 24px 28px}
+  .av-tel-idee{width:min(250px,72%);border-radius:40px;padding:6px}
+  .av-tel-idee img{border-radius:34px}
   .av-bento-2{grid-template-columns:1fr}
 }
 
@@ -509,4 +516,23 @@
 @media (hover:hover) and (pointer:fine){
   .av[data-mouvement="non"] .av-tuile:hover .av-fenetre picture{transform:translateX(-50%)}
   .av[data-mouvement="non"] .av-offre:hover{transform:none}
+}
+
+/* 3. (1er déc., revue web 390 / 820 / 1512) — le bazar « avant » ne déborde plus de sa plaque au téléphone ; l'offre Pro
+      ne s'étire plus en un grand vide ; « Recommandé » au-dessus du nom, aligné. */
+.av-offres{align-items:start}
+.av-recommande{margin:0 0 10px}
+/* Le bazar « avant » reste dans SA moitié (sous la plaque « avec », il paraissait coupé). */
+@media (min-width:760px) and (max-width:1023px){.av-chaos-note-1{right:14%;max-width:42%}}
+@media (max-width:759px){
+  /* Au téléphone, le bazar tient dans SA moitié (à gauche du curseur, 50 %), sans réduction ni débord. */
+  .av-cmp-avant{justify-content:flex-start;padding:76px 0 0 10px}
+  .av-cmp .av-chaos{transform:none;width:calc(50% - 16px);height:380px;margin-left:0}
+  .av-cmp .av-chaos > span{font-size:12px;padding:8px 9px;white-space:normal;line-height:1.3}
+  .av-cmp .av-chaos-tableur{left:0;top:4%;width:100%}
+  .av-cmp .av-chaos-tableur i{font-size:12px;padding:6px 4px;letter-spacing:-.04em}
+  .av-cmp .av-chaos-note-1{right:0;top:-6%;max-width:80%}
+  .av-cmp .av-chaos-note-2{left:2%;top:46%}
+  .av-cmp .av-chaos-capture{right:2%!important;top:58%!important;width:48%!important}
+  .av-cmp .av-chaos-erreur{left:0;bottom:0;max-width:100%}
 }
