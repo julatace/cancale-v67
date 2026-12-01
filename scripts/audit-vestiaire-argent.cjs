@@ -40,6 +40,8 @@ if (process.argv.includes('--prouve')) {
       "if (!v || !v.id || vcVenteAnnulee(v) || !vcArgentVerse(v) || vus.has('vestiaire:' + v.id)) continue;", "if (!v || !v.id || vcVenteAnnulee(v) || !['versee', 'terminee'].includes(etapeMotVc(v)) || vus.has('vestiaire:' + v.id)) continue;"],
     ['bénéfice en cours garde une vente versée', 'src/ecrans/Comptabilite.jsx',
       "if (!v || !v.id || vcVenteAnnulee(v) || vcArgentVerse(v) || vus.has('vestiaire:' + v.id)) continue;", "if (!v || !v.id || vcVenteAnnulee(v) || ['versee', 'terminee'].includes(etapeMotVc(v)) || vus.has('vestiaire:' + v.id)) continue;"],
+    ['résumé : finalisée par le mot seulement', 'src/resumeVentesVc.js', '    if (vcArgentVerse(v)) {', "    if (['COMPLETED'].includes(String(v.etat))) {"],
+    ['résumé : bénéfice sans achat compté 0', 'src/resumeVentesVc.js', 'if (cVerse != null && a != null && Number.isFinite(Number(a)))', 'if (cVerse != null)'],
     ['annulée comptée versée', 'api/_lib/vestiaire-regle.js',
       'export const vcArgentVerse = (v) => !!v && !vcVenteAnnulee(v) && (', 'export const vcArgentVerse = (v) => !!v && ('],
   ];
@@ -160,6 +162,23 @@ const dit = (ok, quoi, detail = '') => { console.log(`${ok ? '✅' : '❌'} ${qu
   dit(fr.lu && fr.frais === 30 && fr.pct === 15, 'A : 200 − 170 = 30 € (15 %)', JSON.stringify(fr));
   const sansPrix = VC.fraisVc({ ...par.a1, prixVente: null });
   dit(!sansPrix.lu && sansPrix.raison, 'prix pas lu ⇒ « frais pas lus », jamais 0');
+
+  console.log('\n── 7. Le RÉSUMÉ de « Tes ventes Vestiaire » (src/resumeVentesVc.js) — les mêmes règles');
+  let RS = null; try { RS = await import('file://' + path.join(R, 'src', 'resumeVentesVc.js')); } catch (_) {}
+  dit(!!(RS && RS.resumeVentesVc), 'src/resumeVentesVc.js existe (le tout des ventes Vestiaire)');
+  if (RS && RS.resumeVentesVc) {
+    const achats = { 11: 90, 12: 30, 13: 20, 14: 50 };   // 16 (e1) : prix d'achat pas saisi
+    const r = RS.resumeVentesVc(ventes, { achat: (n) => (achats[n] != null ? achats[n] : null) });
+    dit(r.annulees === 2 && r.enCours === 1 && r.finalisees === 4, '2 annulées · 1 en cours · 4 finalisées (frise comprise)', JSON.stringify({ a: r.annulees, c: r.enCours, f: r.finalisees }));
+    dit(r.vendu.eur === 170 + 80 + 60 + 120 + 40 && r.vendu.manque === 0, 'vendu = 470 € versés, annulées exclues', String(r.vendu.eur));
+    dit(r.benefice.eur === (170 - 90) + (80 - 30) + (60 - 20) && r.benefice.n === 3 && r.benefice.sur === 4, 'bénéfice des finalisées = 170 € sur 3 des 4 (achat manquant dit, jamais 0)', JSON.stringify(r.benefice));
+    dit(r.aVenir.eur === 120 && jour(r.aVenir.prevu) === '2026-12-05', 'à venir = 120 € vers le 5 décembre — le même que argentAVenir', JSON.stringify(r.aVenir));
+    dit(r.aVenir.eur === av.total, 'résumé et argent à venir : le même nombre');
+    const pasSur = RS.resumeVentesVc([{ ...par.c1, montant: { cle: 'total', devise: 'EUR', valeur: 99 } }]);
+    dit(pasSur.vendu.manque === 1 && pasSur.vendu.eur === 0 && pasSur.aVenir.manque === 1, 'montant pas sûr ⇒ compté à part (« au moins »), jamais additionné');
+    const sansDate = RS.resumeVentesVc([par.c1, { ...par.c1, id: 'x', paiementEstime: '' }]);
+    dit(sansDate.aVenir.prevu === null, 'une vente à venir sans date ⇒ pas de date pour le tout');
+  }
 
   console.log(`\n${rouges ? `❌ ${rouges} rouge(s)` : '✅ tout est vert'}`);
   process.exit(rouges ? 1 : 0);
