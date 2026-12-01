@@ -222,3 +222,54 @@ Tout reste vrai (§2.3) : aucun chiffre, avis ni logo de client inventé.
   vendeur-generaliste, sans-carte, accueil-video, aide-videos, style-vintex). Clavier seul : tout s'atteint (menu,
   boutons, curseur avant/après, vidéo, repli du temps gagné, FAQ, pied), contour visible. Pages regardées en 390, 820,
   1512, mouvement réduit. Films des 4 simulations à 390 (série de captures 2× → MP4, scratchpad, pas dans le dépôt).
+
+## SANS VIDÉO, SANS SIMULATIONS, SANS MOUVEMENT (1er déc., soir)
+
+Julien : « les vidéos, c'est nul, on les fera plus tard » puis « les motion design, c'est nul, on les fera plus tard ;
+en attendant, continue à améliorer l'accueil ». Rien n'est supprimé : trois interrupteurs ÉTEINTS dans
+`src/accueil-reglages.js`.
+
+| interrupteur | éteint (aujourd'hui) | pour rallumer |
+|---|---|---|
+| `VIDEO_ACCUEIL` | ni la section, ni le morceau `AccueilVideo-*.js`, ni l'affiche, ni un `.mp4`/`.webm`/`.vtt` | `true`, puis banc `SEUL=video` (les anciens contrôles du lecteur reviennent d'eux-mêmes) |
+| `SIMULATIONS_ACCUEIL` | ni le morceau `Simulations-*` (JS + CSS), ni l'observateur d'approche ; à la place, **les trois grandes idées** en captures fixes | `true` : les simulations reviennent et les cinq tuiles « L'app, telle qu'elle est » aussi (les idées s'effacent) |
+| `MOUVEMENT_ACCUEIL` | `data-mouvement="non"` sur la page : aucune animation ni apparition, titre posé d'emblée, iPhone immobile (pas de flottement ni de pivot au défilement), curseur avant/après sans glissement (toujours manipulable : doigt, souris, flèches), bouton de la barre et bouton collant sans entrée, défilement direct vers les ancres | `true`, puis banc `SEUL=immobile` (il se tait) et `SEUL=reduit` |
+
+Restent quand tout est éteint : survol/appui des boutons (≤ 200 ms), ouverture du repli « Le temps que VRM te fait gagner ».
+
+**Les trois grandes idées** (section `#fonctions`) : une plaque par idée, titre + une phrase (les clés
+`accueil.moment.expedier|numeros|compta.*`, déjà traduites), le téléphone ENTIER à côté (le geste clé « Imprimer 1
+bordereau » est en bas de l'écran), l'ordre alterne à l'ordinateur et à la tablette, empilé au téléphone. Captures
+`expedier`, `numeros`, `compta` refaites en **3×** (ffmpeg/libwebp q28, 25–49 Ko, registre à jour). Le chapeau dit
+« L'app réelle, sur des données d'exemple. » (`accueil.idees.chapo`, 5 langues). Les tuiles gardent retraits et comptes.
+Écarté : une capture « fiche de vente » (`vente`) — en mode exemple, elle dit « Pas d'article relié à cette ligne » :
+le contraire de l'idée ; non générée dans `public/`. Limite connue : la capture Argent montre « Reçu en novembre : dates
+en lecture » (l'app en mode exemple) — à refaire le jour où le mode exemple date les versements.
+
+**Contrôles**
+- `scripts/audit-accueil-video.cjs` V8 (+ 6 mutations, toutes vues) : trois booléens ; vidéo rendue seulement sous
+  `{VIDEO_ACCUEIL && …}` ; simulations seulement sous `SIMULATIONS_ACCUEIL ? … : …` (observateur compris) ;
+  `data-mouvement` + `moinsSysteme || !MOUVEMENT_ACCUEIL` ; la règle CSS qui coupe toute animation ; le curseur.
+- Banc `accueil`, bloc `video` (éteint) : 390 et 1512, page entière descendue — aucune section ni lecteur, aucune
+  simulation, aucun morceau ni fichier du film demandé ; trois idées dans l'ordre, chacune SA capture chargée en ≥ 1 000 px,
+  titre à ≥ 20 px du bord, alternance à 1512 ; aucune tuile vide à l'arrivée (les captures sont demandées dès l'approche
+  des idées, marge 60 %).
+- Banc `accueil`, bloc `immobile` (nouveau) : sans « Réduire les animations », aucune animation en cours ni texte
+  transparent ni `.av-reveil` (en haut puis toute la page), transform de l'iPhone identique à 0 et 420 px, le curseur
+  ne prend AUCUNE autre position que 50 % pendant 2,6 s (relevé par MutationObserver : l'ancienne invitation revenait à
+  50 % au bout de 1,9 s, un relevé final ne la voyait pas), puis suit les flèches.
+- Preuve par mutation (code rebâti) : vidéo sans interrupteur ⇒ 4 rouges ; mouvement non coupé ⇒ 6 rouges ; invitation
+  du curseur remise ⇒ 2 rouges (« 50 %, 72 %, 34 % »).
+- Banc complet : 227+ verts ; restent les 2 rouges DÉJÀ sur `main` (fichier d'entrée 35,3 Ko > 26 ; film « fonction pure
+  du temps »). `accueil-temps` 48/0. Audits accueil, traduction, sans-carte, aide-videos, navigateurs, rouge, style : verts.
+  Banc `traduction` : 25 KO, tous dans la navigation et les Paramètres DE L'APP (rien sur l'accueil), hors de ce lot.
+
+**Revue web (390 / 820 / 1512) — corrigé**
+- à corriger absolument : téléphones des idées rognés à mi-écran (le bouton « Imprimer » invisible, un écran vide) ⇒
+  téléphone entier ; bazar « avant » coupé par le bord et par la moitié « avec » au téléphone et à 820 ⇒ il tient dans sa
+  moitié, texte ≥ 12 px.
+- à corriger : offre Pro étirée en un grand vide ⇒ hauteur naturelle ; « Recommandé » décalé ⇒ aligné au-dessus du nom ;
+  idées sur une colonne à 820 (texte loin de l'image) ⇒ deux colonnes dès 760 px ; note « Le téléphone consulte… » qui
+  redisait la note du dessus et la FAQ ⇒ retirée (les contrats `data-prerequis`, `data-ordinateur-necessaire` restent).
+- noté, pas fait : les notes sous les étapes redisent encore deux fois l'ordinateur (contrats d'audits) ; la capture Argent
+  (« dates en lecture »).
