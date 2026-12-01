@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « IMPORTER DES PHOTOS PRÉPARÉES » — L'ONGLET VRM DE LA PAGE « VENDRE » (ext. 5.479.0, 1er déc. — `importerphotos`)
+//  « IMPORTER DES PHOTOS PRÉPARÉES » — L'ONGLET VRM DE LA PAGE « VENDRE » (ext. 5.480.0, 1er déc. — `importerphotos`)
 //
 //  Julien (1er déc.) : « je veux être sûr que l'app reconnaisse l'annonce. Quand on est sur Vinted et qu'on publie, je
 //  veux un onglet qui propose d'importer les photos qu'on avait préparées dans VRM. » Puis : « après, quand on publie,

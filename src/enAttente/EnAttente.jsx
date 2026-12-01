@@ -139,7 +139,7 @@ export default function DossierEnAttente({ deps = null }) {
 const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.par.marque', toucher: 'ea.par.toucher', import: 'ea.par.import' };
 // (en-attente-design) Les mêmes, sans le N° (la plaque le porte déjà : un nombre ne s'écrit pas deux fois).
 const PAR_COURT = { lien: 'ea.parCourt.lien', reference: 'ea.parCourt.reference', marque: 'ea.parCourt.marque', toucher: 'ea.parCourt.toucher', import: 'ea.parCourt.import' };
-// (1er déc., ext. 5.479 `importerphotos`) SA réponse à « Publier aussi ailleurs ? » (ligne `vrm_import_suite`, écrite par
+// (1er déc., ext. 5.480 `importerphotos`) SA réponse à « Publier aussi ailleurs ? » (ligne `vrm_import_suite`, écrite par
 // l'extension) : un dossier reconnu sur Vinted mais gardé pour un autre site le dit (« À publier sur Leboncoin »).
 const NOMS_SITES_SUITE = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
 async function lireSuiteImport(M) {

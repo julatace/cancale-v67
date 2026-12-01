@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.479.0';
+const CODE_VERSION = '5.480.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4088,7 +4088,7 @@ async function commandeParcours(msg,sender){return parcoursSerie(async()=>{
 });}
 
 // --- Messages venant de content.js ----------------------------------------
-const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie']);
+const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie', 'photoImport']);
 function canalPageDouteux(msg) {
   if (msg && msg.canal === 'douteux') return true;
   let orion = false; try { orion = !!globalThis.__vrmOrionCompat; } catch (_) {}
@@ -4722,7 +4722,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // CE QUI RESTE SUR VINTED (vinted-capture.js, 5.130) : la date, la
     // description et les photos LUES sur la page d'une annonce. Le panneau
     // (bouton orange, 14 onglets) est retiré — tout se pilote dans l'app.
-    // 5.479 (`importerphotos`) : l'onglet « Importer des photos préparées » de la page « Vendre » (vrm-importer.js).
+    // 5.480 (`importerphotos`) : l'onglet « Importer des photos préparées » de la page « Vendre » (vrm-importer.js).
     if (msg && msg.from === 'vrm-importer') {
       (async () => { try { sendResponse(await importerMessage(msg, sender)); } catch (e) { sendResponse({ ok: false, code: 'erreur', raison: String((e && e.message) || e).slice(0, 120) }); } })();
       return true;
@@ -5442,7 +5442,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   } else if (msg.kind === 'suppression' && msg.itemId) {
     noterSuppression(domain, msg.itemId, msg.status, msg.at);
   } else if (msg.kind === 'photoImport') {
-    // 5.479 : l'identifiant rendu par Vinted pour UN fichier importé par VRM (son nom `vrm-imp-…`), dans CET onglet.
+    // 5.480 : l'identifiant rendu par Vinted pour UN fichier importé par VRM (son nom `vrm-imp-…`), dans CET onglet.
     noterPhotoImport(sender && sender.tab ? sender.tab.id : null, msg.nom, msg.photoId).catch(() => {});
   } else if (msg.kind === 'publication') {
     if (msg.itemId) noterPublication(sender && sender.tab ? sender.tab.id : null, msg.itemId, msg.status);
@@ -5463,7 +5463,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 10 nov. (5.338) : SON geste « vacances » sur vinted.fr (2xx) — VRM apprend la recette (`apprendreVacances`).
     apprendreVacances(msg, sender, domain);
   } else if (msg.kind === 'fiche') {
-    // 5.479 : les photos de l'annonce publiée (hors de la file : `noterPublication` les attend un instant).
+    // 5.480 : les photos de l'annonce publiée (hors de la file : `noterPublication` les attend un instant).
     if (msg.via === 'publication') noterPhotosPubliees(msg.itemId, msg.corps).catch(() => {});
     // 22 oct. : la description et les codes qu'il vient d'ENREGISTRER sur Vinted
     // (2xx, identifiant de l'adresse ou de la réponse) — voir `noterFicheVinted`.
@@ -6037,7 +6037,7 @@ async function reserverNumeroPourOnglet(tabId, domain) {
 async function noterPublication(tabId, itemId, status) {
   const id = String(itemId || ''), st = Number(status);
   if (tabId == null || !/^\d{4,15}$/.test(id) || !(st >= 200 && st < 300)) { noterDiag('publication_refusee_forme'); return; }
-  // 5.479 (`importerphotos`) : un dossier importé dans CET onglet — la décision AVANT la file (elle attend les photos du corps).
+  // 5.480 (`importerphotos`) : un dossier importé dans CET onglet — la décision AVANT la file (elle attend les photos du corps).
   let dec = null;
   try { dec = await deciderImportPublication(tabId, id); } catch (_) { dec = null; }
   return unResaALaFois(async () => {
@@ -6056,7 +6056,7 @@ async function noterPublication(tabId, itemId, status) {
     await noterOngletFiche(PUBLIS_ONGLETS, tabId, id);
     noterDiag('publication_vue');
     const lies = await lierPublicationsEnAttente();
-    // 5.479 : reliée à SON dossier ⇒ LA question, une fois (« Publier aussi ailleurs ? »).
+    // 5.480 : reliée à SON dossier ⇒ LA question, une fois (« Publier aussi ailleurs ? »).
     if (r.par === 'import' && lies && lies.has(id)) { try { await chrome.storage.local.set({ [IMPORT_QUESTION]: { fiche: String(dec.fiche), numero: String(dec.numero), itemId: id, uid: String(r.uid || ''), at: Date.now() } }); } catch (_) {} notifierApp({ type: 'maj', quoi: 'numeros' }); }
   });
 }
@@ -6099,7 +6099,7 @@ async function lierPublicationsEnAttente() {
     const r = resaPropre(d);
     lies = new Set();
     for (const [, v] of aLier) {
-      // 5.479 : le N° d'un dossier importé déjà relié à une AUTRE annonce ⇒ rien (deux paires sous un N°, §5).
+      // 5.480 : le N° d'un dossier importé déjà relié à une AUTRE annonce ⇒ rien (deux paires sous un N°, §5).
       if (v.par === 'import' && Object.entries(r.items).some(([iid, e]) => iid !== String(v.item) && e && cleNum(e.numero) === cleNum(v.numero))) { noterDiag('import_numero_deja_lie'); continue; }
       if (!r.items[v.item]) { r.items[v.item] = { numero: v.numero, at: new Date().toISOString(), uid: v.uid, ...(v.fiche ? { fiche: String(v.fiche) } : {}), ...(v.par === 'import' ? { par: 'import' } : {}) }; lies.add(String(v.item)); }
       delete r.attente[v.numero];
@@ -20693,7 +20693,7 @@ async function depotTick(maintenant = Date.now()) {
     return { etat: 'brouillon-arret', id };
   } finally { _depotEnVol = false; }
 }
-// ══ 5.479.0 (`importerphotos`) — « IMPORTER DES PHOTOS PRÉPARÉES » SUR LA PAGE « VENDRE » ══════════════════════════════
+// ══ 5.480.0 (`importerphotos`) — « IMPORTER DES PHOTOS PRÉPARÉES » SUR LA PAGE « VENDRE » ══════════════════════════════
 // Julien (1er déc.) : « je veux être sûr que l'app reconnaisse l'annonce. Quand on est sur Vinted et qu'on publie, je veux
 // un onglet qui propose d'importer les photos qu'on avait préparées dans VRM. » Puis : « après, quand on publie, l'app
 // demande si on va mettre sur un autre site, sinon elle supprime ».
@@ -20730,7 +20730,7 @@ const IMPORT_QUESTION_MS = 24 * 3600e3;
 const IMPORT_MAX = Object.freeze({ vinted: 20, leboncoin: 10, vestiaire: 10 });
 const IMPORT_SITES_SUITE = Object.freeze(['leboncoin', 'ebay', 'vestiaire']);
 const IMPORT_ORIGINES = Object.freeze(['en-attente', 'arrivee']);
-const IMPORT_LISTE_MAX = 30;
+const IMPORT_LISTE_MAX = 60;   // l'affichage seulement (la vérification d'un import regarde TOUS ses dossiers)
 const NOM_IMPORT = /^vrm-imp-([A-Z0-9]{1,10})-(\d{1,2})\.(?:jpe?g|png|webp)$/i;
 // La page « Vendre » de chaque site (son adresse) ; '' sinon.
 function pageVenteImport(url) {
@@ -20766,7 +20766,7 @@ function dossiersImportables({ fiches, site, uid, porteVinted = () => false, sui
     out.push({ id: String(f.id), numero: String(f.numero).trim().slice(0, 12), titre: String(f.titre || '').slice(0, 120), marque: String(f.marque || '').slice(0, 60),
       nPhotos: Math.min(nPhotos, IMPORT_MAX[site] || 20), nTotal: nPhotos, prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, at: String(f.creeAt || '') });
   }
-  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)) || a.id.localeCompare(b.id)).slice(0, IMPORT_LISTE_MAX);
+  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)) || a.id.localeCompare(b.id));
 }
 // Pure : la description à poser (la RÉFÉRENCE « Réf. VRM-N » en DERNIÈRE ligne quand `avecRef`, la forme lue par l'app).
 function descriptionImport(description, numero, avecRef) {
@@ -20859,12 +20859,13 @@ async function importerMessage(msg, sender) {
   if (action === 'dossiers') {
     // La couverture de chaque dossier : UNE image par ligne (projection), jamais la ligne entière.
     let vig = {};
-    if (cx.dossiers.length) {
-      const ids = cx.dossiers.map((d) => 'studio_photos_' + cleNum(d.numero));
+    const montres = cx.dossiers.slice(0, IMPORT_LISTE_MAX);
+    if (montres.length) {
+      const ids = montres.map((d) => 'studio_photos_' + cleNum(d.numero));
       let r; try { r = await sbGet(`app_data?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,p:data->photos->0->>img`); } catch (_) { r = null; }
       if (Array.isArray(r)) for (const x of r) if (x && typeof x.p === 'string' && /^(data:image\/|https:\/\/)/.test(x.p)) vig[String(x.id).replace(/^studio_photos_/, '')] = x.p;
     }
-    return { ok: true, site, uid: cx.uid, max: IMPORT_MAX[site], dossiers: cx.dossiers.map((d) => Object.assign({}, d, { vignette: vig[cleNum(d.numero)] || '' })) };
+    return { ok: true, site, uid: cx.uid, max: IMPORT_MAX[site], total: cx.dossiers.length, dossiers: montres.map((d) => Object.assign({}, d, { vignette: vig[cleNum(d.numero)] || '' })) };
   }
   const d = cx.dossiers.find((x) => x.id === String((msg && msg.fiche) || ''));
   if (!d) return { ok: false, code: 'dossier', raison: 'dossier' };

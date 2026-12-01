@@ -27,7 +27,7 @@
   const LISERE_TRANSP = "<rect x=\".5\" y=\".5\" width=\"31\" height=\"31\" rx=\"7.6\" fill=\"none\" stroke=\"#7F7F7F\" stroke-opacity=\".3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/>";
   // </logos-transporteurs>
   const MOTS = {
-    // 5.479 (`importerphotos`) — l'onglet « Importer des photos préparées » de la page « Vendre » (vrm-importer.js)
+    // 5.480 (`importerphotos`) — l'onglet « Importer des photos préparées » de la page « Vendre » (vrm-importer.js)
     im_onglet: { fr: "Importer", en: "Import", es: "Importar", it: "Importa", de: "Importieren" },
     im_onglet_aria: { fr: "Importer des photos préparées dans VRM", en: "Import photos prepared in VRM", es: "Importar fotos preparadas en VRM", it: "Importa foto preparate in VRM", de: "In VRM vorbereitete Fotos importieren" },
     im_titre: { fr: "Importer des photos préparées", en: "Import prepared photos", es: "Importar fotos preparadas", it: "Importa foto preparate", de: "Vorbereitete Fotos importieren" },

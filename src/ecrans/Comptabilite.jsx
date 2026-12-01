@@ -15592,7 +15592,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let num = numeroReprenable(numVentesParIdentite.parItem[String(it.id)])
              || numeroReprenable(pk && numVentesParIdentite.parPhoto[pk])
              || null;
-      // (1er déc., ext. 5.479 `importerphotos`) L'ANNONCE PUBLIÉE DANS L'ONGLET OÙ SON DOSSIER A ÉTÉ IMPORTÉ (l'extension l'a
+      // (1er déc., ext. 5.480 `importerphotos`) L'ANNONCE PUBLIÉE DANS L'ONGLET OÙ SON DOSSIER A ÉTÉ IMPORTÉ (l'extension l'a
       // reliée par l'identifiant que Vinted rend et les photos envoyées — `par: 'import'`) : le N° DU DOSSIER, même quand il
       // numérote lui-même (c'est SON dossier, pas un N° neuf) ; jamais s'il est déjà porté par une autre annonce.
       const impEA = reservesNum.importParItem ? reservesNum.importParItem[String(it.id)] : null;
