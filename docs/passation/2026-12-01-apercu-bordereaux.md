@@ -63,14 +63,28 @@ le PDF rangé jamais modifié.
   (`scripts/bancs/_bordereaux-inventes.cjs` : Vinted Go, Mondial Relay, Relais Colis, Chronopost A4 paysage, Colissimo
   10×15 ; consignes gris clair et jaune pâle, adresse inventée, code-barres et QR factices). Juge sur le RENDU de la page
   d'origine : 0 pixel imprimé (min RGB < 245) et 0 boîte de texte sous le tampon, tampon sur l'étiquette quand elle a
-  un blanc : **24 verts**. Code d'avant (origin/main) : **11 rouges** (Chronopost 1 321 px de texte sous le tampon,
-  Colissimo 1 244 px). Mutations : `sansBoites` 2 rouges, `sansBoites+seuilAncien` rouge, `sansCadre` 3 rouges.
+  un blanc : **23 verts**. Code d'avant (origin/main) : **11 rouges** (Chronopost 1 321 px de texte sous le tampon,
+  Colissimo 1 244 px). Mutations : `sansBoites` 2 rouges, `sansBoites+seuilAncien` rouge, `sansCadre` 3 rouges. L'encre stricte (< 235) ne joue que sur une page qui porte du texte lisible : un scan garde la règle de toujours (banc `tampon-bordereau` : 188 verts).
 - `scripts/bancs/apercu-bordereaux.cjs` (NOUVEAU) — l'app construite, 1512 souris et 390 iPhone tactile, clair et
   sombre ; la lecture du 4ᵉ PDF TENUE (requête retenue, §6.5) : 3 lus / 2 en attente / « 3/5 », rien ne bouge tant
   qu'elle est tenue, relâchée ⇒ l'aperçu (5 diapositives, la 1ʳᵉ cadrée sur l'étiquette, ruban de 5 N°, une phrase,
   un plein « Imprimer 5 bordereaux », rien d'ouvert), vignette ⇒ son bordereau, « Page entière », « Imprimer » ⇒ PDF de
   5 pages chacune SON N° ; un PDF en 503 ⇒ 4 en aperçu + « N°262 » nommé, raison, « Réessayer » ⇒ 5.
-- Captures et vidéos (scratchpad de la session, non versionnées) : voir le rapport de la session.
+- Voisins : `tampons-apercu` 48 verts, 8 rouges — les MÊMES 8 (B0–B3, « Imprimer » d'une vente seule) que sur origin/main
+  (28 verts, 8 rouges sur l'arbre d'avant) ; P2/P5 portés : le N° par défaut est sur l'étiquette, le glisser vise le blanc
+  entre notice et étiquette. `audit-selection-bordereaux` 5e porté (`suivi` dans la signature de `composerLot`).
+- Captures (données inventées) : `img/2026-12-01-apercu/` ; vidéos (non versionnées) dans le scratchpad de la session.
+
+| | |
+|---|---|
+| Attente, 1512 (le 4ᵉ PDF tenu) | ![](img/2026-12-01-apercu/apercu-01-1512-attente.png) |
+| Aperçu, 1512 | ![](img/2026-12-01-apercu/apercu-02-1512-apercu.png) |
+| Aperçu, 1512 sombre | ![](img/2026-12-01-apercu/apercu-02-1512-apercu-sombre.png) |
+| Un bordereau manque, 1512 | ![](img/2026-12-01-apercu/apercu-05-1512-manque.png) |
+| Attente, 390 | ![](img/2026-12-01-apercu/apercu-06-390-attente.png) |
+| Aperçu, 390 | ![](img/2026-12-01-apercu/apercu-07-390-apercu.png) |
+| Tampon AVANT (sur la consigne jaune pâle) | ![](img/2026-12-01-apercu/tampon-chronopost-avant.png) |
+| Tampon APRÈS | ![](img/2026-12-01-apercu/tampon-chronopost-apres.png) |
 - Portés sur la règle : `audit-tampons` T6 (l'état de l'aperçu porte aussi `reessayer`).
 
 ## ÉTAT À LA REPRISE
