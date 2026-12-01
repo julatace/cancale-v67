@@ -134,7 +134,12 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const [vue, setVue] = React.useState('etiquette');
   const [actif, setActif] = React.useState(0);
   const [vignettes, setVignettes] = React.useState({});
-  const piste = React.useRef(null);
+  const piste = React.useRef(null), pied = React.useRef(null);
+  // Le pied collant prend le fond de SA feuille (clair ou sombre) : rien ne transparaît dessous quand on fait défiler.
+  React.useLayoutEffect(() => {
+    const el = pied.current; const f = el && el.closest('.vrm-fs'); if (!el || !f) return;
+    try { const c = getComputedStyle(f).backgroundColor; if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') el.style.background = c; } catch (_) {}
+  });
   const [largeurPiste, setLargeurPiste] = React.useState(0);
   const res = vu;
   const enCours = !entree || entree.etat === 'encours';
@@ -208,6 +213,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
               ))}
             </div>
           </div>
+          <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
           {refus ? <p role="alert" data-tampons-refus={refus} className="vrm-apx-note">{tr(`tampons.refus.${['qr', 'code', 'adresse'].includes(refus) ? refus : 'code'}`)}</p> : null}
           {entree && entree.etat === 'echec' ? <p role="alert" className="vrm-apx-note">{tr('tampons.apercu.ko')}</p> : null}
           <div className="vrm-apx-scene">
@@ -257,10 +263,9 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
               })}
             </div>
           ) : null}
-          <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
         </div>
       )}
-      <div className="vrm-tampons-apercu-pied vrm-apx-pied">
+      <div ref={pied} className="vrm-tampons-apercu-pied vrm-apx-pied">
         {res ? (
           <label className="vrm-tampon-case vrm-apx-tous">
             <input type="checkbox" data-impr-apercu-tous={etat.tous ? '1' : '0'} checked={!!etat.tous} onChange={(e) => onTous(e.target.checked)}/>

@@ -13803,10 +13803,13 @@ const chercherPlaceTampon = async (pdf, bold, reg, numero, titre, rendu = null, 
   const W = rendu.w / s, H = rendu.h / s, e = o.cadre;
   const horsCadre = e ? [{ x: 0, y: 0, w: W, h: e.y }, { x: 0, y: e.y + e.h, w: W, h: H }, { x: 0, y: 0, w: e.x, h: H }, { x: e.x + e.w, y: 0, w: W, h: H }]
     .filter((z) => z.w > 0 && z.h > 0).map((z) => ({ x: z.x * s, y: z.y * s, w: z.w * s, h: z.h * s })) : [];
+  // Une page SANS texte lisible (un scan, une image) : l'encre stricte y verrait le grain du papier partout — la règle de
+  // toujours seule (< 200).
+  const strict = (rendu.boitesTexte || []).length ? TAMPON_STRICT : TAMPON.encre;
   const passes = [];
-  if (e && !cible && !o.seulementCadre) passes.push({ zone: 'etiquette', encre: TAMPON_STRICT, hors: horsCadre });
+  if (e && !cible && !o.seulementCadre) passes.push({ zone: 'etiquette', encre: strict, hors: horsCadre });
   if (o.seulementCadre) passes.push({ zone: 'etiquette', encre: TAMPON.encre, hors: horsCadre });
-  else passes.push({ zone: 'page', encre: TAMPON_STRICT, hors: [] }, { zone: 'page', encre: TAMPON.encre, hors: [] });
+  else passes.push({ zone: 'page', encre: strict, hors: [] }, { zone: 'page', encre: TAMPON.encre, hors: [] });
   for (const ps of passes) {
     for (let v = 0; v < CARTOUCHES.length; v++) {
       const c = cartoucheTampon(bold, reg, numero, titre, varianteTampon(CARTOUCHES[v], o.k), !!o.retour); if (!c) continue;
