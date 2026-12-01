@@ -296,4 +296,7 @@ export default {
   "rgm.prep.e.echec": "Not verified",
   "rgm.prep.e.rate": "Not read",
   "rgm.photos.lot": "Save photos {a} to {b}",
+  "rgm.prep.compteUne": "{n}/{m} photo",
+  "rgm.prep.recapUne": "1 photo ready · watermark verified on {v}/{m}",
+  "rgm.prep.recapUneNum": "1 photo ready · watermark verified on {v}/{m} · No. {num}",
 };

@@ -297,4 +297,7 @@ export default {
   "rgm.prep.e.echec": "Pas vérifiée",
   "rgm.prep.e.rate": "Pas lue",
   "rgm.photos.lot": "Enregistrer les photos {a} à {b}",
+  "rgm.prep.compteUne": "{n}/{m} photo",
+  "rgm.prep.recapUne": "1 photo prête · filigrane vérifié sur {v}/{m}",
+  "rgm.prep.recapUneNum": "1 photo prête · filigrane vérifié sur {v}/{m} · N°{num}",
 };

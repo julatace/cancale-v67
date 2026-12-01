@@ -1494,7 +1494,7 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
           <circle cx="28" cy="28" r={R} className="rgm-anneau-plein" strokeDasharray={L} strokeDashoffset={L * (1 - part)} transform="rotate(-90 28 28)"/>
         </svg>
         <div className="rgm-prep-texte">
-          <b className="rgm-prep-compte">{tr('rgm.prep.compte', { n: finies, m: n })}</b>
+          <b className="rgm-prep-compte">{tr(n === 1 ? 'rgm.prep.compteUne' : 'rgm.prep.compte', { n: finies, m: n })}</b>
           <span className="rg2-muet" data-rgm-duree={duree}>{encours ? tr('rgm.prep.encours', { s: duree }) : tr('rgm.prep.duree', { s: duree })}</span>
         </div>
         {encours && onAnnuler ? <Bouton variante="discret" data-rgm-prep-annuler="" onClick={onAnnuler}>{tr('rgm.prep.annuler')}</Bouton> : null}
@@ -1510,7 +1510,7 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'
-        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{numero ? tr('rgm.prep.recapNum', { n: ph.fichiers.length, v: verif, m: n, num: numero }) : tr('rgm.prep.recap', { n: ph.fichiers.length, v: verif, m: n })}</p>
+        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{tr(`rgm.prep.recap${ph.fichiers.length === 1 ? 'Une' : ''}${numero ? 'Num' : ''}`, { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs}>
             <p className="rg2-ligne rg2-fort">{echecs ? tr('rgm.prep.echecs', { n: echecs }) : tr('rg.photos.rate', { n: ph.rate })}</p>
             {onRefaire ? <Bouton variante="secondaire" icone="sync" data-rgm-refaire="" onClick={onRefaire}>{tr('rgm.prep.refaire')}</Bouton> : null}

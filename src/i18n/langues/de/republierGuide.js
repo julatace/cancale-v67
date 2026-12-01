@@ -296,4 +296,7 @@ export default {
   "rgm.prep.e.echec": "Nicht geprüft",
   "rgm.prep.e.rate": "Nicht gelesen",
   "rgm.photos.lot": "Fotos {a} bis {b} speichern",
+  "rgm.prep.compteUne": "{n}/{m} Foto",
+  "rgm.prep.recapUne": "1 Foto bereit · Wasserzeichen geprüft auf {v}/{m}",
+  "rgm.prep.recapUneNum": "1 Foto bereit · Wasserzeichen geprüft auf {v}/{m} · Nr. {num}",
 };

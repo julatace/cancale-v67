@@ -296,4 +296,7 @@ export default {
   "rgm.prep.e.echec": "No verificada",
   "rgm.prep.e.rate": "No leída",
   "rgm.photos.lot": "Guardar las fotos {a} a {b}",
+  "rgm.prep.compteUne": "{n}/{m} foto",
+  "rgm.prep.recapUne": "1 foto lista · marca verificada en {v}/{m}",
+  "rgm.prep.recapUneNum": "1 foto lista · marca verificada en {v}/{m} · N.º {num}",
 };
