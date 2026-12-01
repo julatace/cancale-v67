@@ -27,10 +27,10 @@ const { metaVersData } = require('./_meta.cjs');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4631;
 const SHOTS = process.env.SHOTS || '';
-const JEUX = String(process.env.JEUX || 'J,F,N').split(',');
+const JEUX = String(process.env.JEUX || 'J,F,N,G').split(',');
 process.env.TZ = 'Europe/Paris';
 const ATTENDUE = (/const EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1];
-const QUAND = { J: new Date(2027, 0, 15, 10), F: new Date(2027, 1, 10, 10), N: new Date(2026, 10, 11, 10) };
+const QUAND = { J: new Date(2027, 0, 15, 10), F: new Date(2027, 1, 10, 10), N: new Date(2026, 10, 11, 10), G: new Date(2026, 11, 1, 15) };
 const iso = (d) => new Date(d).toISOString();
 const D = (y, m, j, h = 12) => new Date(y, m, j, h);
 const accounts = [
@@ -43,23 +43,37 @@ const VENTES = [
   [92003, 60, D(2026, 10, 25), D(2026, 11, 2), 25],
   [92004, 50, D(2026, 11, 28), null, 20],            // vendue en décembre, pas encore datée
 ];
+// (1er déc., cloture-simple) G : une GROSSE année inventée, regardée le 1er décembre 2026 — des centaines de ventes,
+// beaucoup sans date de versement (vendues en 2026 et en 2025), des prix d'achat manquants : la forme à grande échelle.
+const VENTES_G = (() => {
+  let g = 7; const h = () => { g = (g * 48271) % 2147483647; return g / 2147483647; };
+  const out = [];
+  for (let i = 0; i < 520; i++) {
+    const an = i < 400 ? 2026 : 2025, mois = an === 2026 ? Math.min(10, Math.floor(Math.pow(h(), 0.6) * 11)) : 3 + Math.floor(h() * 9);
+    const vente = D(an, mois, 1 + Math.floor(h() * 27));
+    const date = an === 2026 && h() < 0.62 ? new Date(vente.getTime() + (4 + Math.floor(h() * 6)) * 864e5) : null;
+    out.push([93000 + i, 40 + Math.round(h() * 160), vente, date && date.getTime() < D(2026, 11, 1).getTime() ? date : null, h() < 0.35 ? 20 + Math.round(h() * 60) : null]);
+  }
+  return out;
+})();
 const CA_2026 = VENTES.filter((v) => v[3] && v[3].getFullYear() === 2026).reduce((t, v) => t + v[1], 0);
 const jeu = (nom) => {
   const now = QUAND[nom].getTime();
+  const VENTES_J = nom === 'G' ? VENTES_G : VENTES;
   const cap = iso(now - 30 * 60e3);
   const rows = [];
-  rows.push({ id: 'harvest_111_orders_sold', data: { capturedAt: cap, payload: { my_orders: VENTES.map((v) => ({ transaction_id: v[0], id: v[0], title: 'Baskets inventées ' + v[0], price: { amount: String(v[1]), currency_code: 'EUR' }, status: 'Commande finalisée', transaction_user_status: 'completed', date: iso(v[2]) })) } } });
+  rows.push({ id: 'harvest_111_orders_sold', data: { capturedAt: cap, payload: { my_orders: VENTES_J.map((v) => ({ transaction_id: v[0], id: v[0], title: 'Baskets inventées ' + v[0], price: { amount: String(v[1]), currency_code: 'EUR' }, status: 'Commande finalisée', transaction_user_status: 'completed', date: iso(v[2]) })) } } });
   rows.push({ id: 'harvest_111_orders_purchased', data: { capturedAt: cap, payload: { my_orders: [] } } });
   rows.push({ id: 'harvest_111_listings', data: { capturedAt: cap, payload: { items: [] } } });
   rows.push({ id: 'harvest_111_profile', data: { capturedAt: cap, payload: {} } });
   rows.push({ id: 'harvest_111_billing', data: { capturedAt: cap, payload: { escrow: { amount: '0.0' }, main: { amount: '0.0' } } } });
-  for (const v of VENTES) if (v[3]) rows.push({ id: `harvest_111_txn_${v[0]}`, data: { capturedAt: cap, payload: { transaction: { id: v[0], item_id: v[0] + 500000, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(v[3]) } } } });
+  for (const v of VENTES_J) if (v[3]) rows.push({ id: `harvest_111_txn_${v[0]}`, data: { capturedAt: cap, payload: { transaction: { id: v[0], item_id: v[0] + 500000, status: 450, status_title: 'Commande finalisée', status_updated_at: iso(v[3]) } } } });
   rows.push({ id: 'lbc_ventes', data: { ventes: {} } }, { id: 'ebay_orders', data: { orders: [] } }, { id: 'vc_ventes', data: { ventes: {} } });
   rows.push({ id: 'panel_comptes_etat', data: { comptes: {} } });
   rows.push({ id: 'ext_appareil_0f1e2d3c4b5a6978', data: { v: 1, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' }, ver: ATTENDUE, code: ATTENDUE, at: cap, atMs: now - 5 * 60e3, flux: { vinted: { okAt: now - 5 * 60e3, koAt: null, refus: [] } }, vus: {} } });
   rows.push({ id: 'panel_diag_capture', data: { ver: ATTENDUE, verCode: ATTENDUE, majAt: cap, n: {}, rates: {} } });
   const ov = {};
-  for (const v of VENTES) if (v[4] != null) ov[String(v[0])] = { buyPrice: v[4] };
+  for (const v of VENTES_J) if (v[4] != null) ov[String(v[0])] = { buyPrice: v[4] };
   const decl = {}; for (let m = 1; m <= 9; m++) decl[`2026-${String(m).padStart(2, '0')}`] = { ids: [], ca: 0, at: iso(D(2026, m, 5)) };
   const main = { vinted_regime: 'micro', vinted_urssaf_freq: 'trimestriel', vrm_urssaf_declare: decl, vrm_micro_options: { liberatoire: 'non', acre: false, at: now - J },
     vinted_sale_overrides: ov, vrm_compta: { depenses: [], abonnements: [], fixes: [], packs: [] } };
@@ -137,7 +151,17 @@ const couleurs = (pg, sel) => pg.evaluate((s) => {
   return [...new Set(out)];
 }, sel);
 const motsParBloc = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t.split(' ').length > 12), sel);
-const capture = async (pg, nom, sel) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); const e = sel ? await pg.$(sel) : null; if (e) { await e.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(200); await e.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); } else await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }); };
+// (1er déc.) Une carte plus haute que l'écran : la fenêtre s'agrandit le temps de la capture (sinon le bas reste vide).
+const capture = async (pg, nom, sel) => {
+  if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true });
+  const e = sel ? await pg.$(sel) : null;
+  if (!e) { await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }); return; }
+  const vp = pg.viewportSize(); const bb = await e.boundingBox().catch(() => null);
+  if (vp && bb && bb.height > vp.height - 40) { await pg.setViewportSize({ width: vp.width, height: Math.min(6000, Math.ceil(bb.height) + 200) }); await pg.waitForTimeout(400); }
+  await e.scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(200);
+  await e.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {});
+  if (vp) await pg.setViewportSize(vp);
+};
 const lignesCa = (pg) => pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-cloture-etape]')].map((e) => [e.getAttribute('data-cloture-etape'), { etat: e.getAttribute('data-cloture-etape-etat'), n: e.getAttribute('data-n'), porte: e.hasAttribute('data-cloture-porte'), txt: e.innerText.replace(/\s+/g, ' ').trim() }])));
 const attendreCa = (pg) => pg.waitForFunction(() => { const e = document.querySelector('[data-cloture-annee]'); return e && e.getAttribute('data-cloture-etat') !== 'encours'; }, null, { timeout: 40000 }).catch(() => {});
 
@@ -152,7 +176,7 @@ const attendreCa = (pg) => pg.waitForFunction(() => { const e = document.querySe
   ];
   for (const nomJeu of JEUX) {
     const J0 = jeu(nomJeu);
-    const tailles = nomJeu === 'J' ? TAILLES : TAILLES.filter((t) => t.nom === '390-clair' || t.nom === '1512-sombre');
+    const tailles = nomJeu === 'J' || nomJeu === 'G' ? TAILLES : TAILLES.filter((t) => t.nom === '390-clair' || t.nom === '1512-sombre');
     for (const T of tailles) {
       const nom = `${nomJeu} ${T.nom}`;
       console.log(`── ${nom} (${QUAND[nomJeu].toLocaleDateString('fr-FR')})`);
@@ -161,9 +185,9 @@ const attendreCa = (pg) => pg.waitForFunction(() => { const e = document.querySe
       await essaie(`Ma journée ${nom}`, async () => {
         await aller(pg, 'journee', '.vrm-main', 3500);
         const job = await pg.$('[data-job="cloture-annee"]');
-        if (nomJeu === 'J') dit(!!job, `${nom} : la carte « Clôturer 2026 » est dans Ma journée (janvier)`);
+        if (nomJeu === 'J' || nomJeu === 'G') dit(!!job, `${nom} : la carte « Clôturer 2026 » est dans Ma journée (${nomJeu === 'G' ? 'décembre' : 'janvier'})`);
         else dit(!job, `${nom} : pas de carte dans Ma journée (${nomJeu === 'F' ? 'février' : 'novembre'})`);
-        if (job && T.nom === '390-clair') {
+        if (job && T.nom === '390-clair' && nomJeu === 'J') {
           await capture(pg, `cloture-journee-${T.nom}`, '[data-job="cloture-annee"]');
           await job.click(); await pg.waitForTimeout(1500);
           await attendreCa(pg);
@@ -178,6 +202,18 @@ const attendreCa = (pg) => pg.waitForFunction(() => { const e = document.querySe
         await aller(pg, 'argent_declarer', nomJeu === 'N' ? '.vrm-main' : '[data-cloture-annee]', 1200);
         if (nomJeu === 'N') { dit(!(await pg.$('[data-cloture-annee]')), `${nom} : en novembre, pas de liste`); return; }
         await attendreCa(pg);
+        if (nomJeu === 'G') {
+          await pg.waitForTimeout(1500);
+          const compte = await pg.evaluate(() => { const s = document.querySelector('[data-cloture-annee]'); if (!s) return null; const p = s.querySelector('[data-cloture-progression]');
+            return { sur: s.getAttribute('data-cloture-sur'), rendues: s.querySelectorAll('[data-cloture-comptee]').length, txt: p ? p.innerText : '' }; });
+          dit(compte && Number(compte.sur) === compte.rendues && new RegExp('sur ' + compte.sur + '\\b').test(compte.txt), `${nom} : grosse année — « ${compte && compte.txt} » = les étapes rendues`, JSON.stringify(compte));
+          dit(T.vp.width > 500 || (await deborde(pg)) <= 1, `${nom} : aucun débordement à 390 px`, String(await deborde(pg)));
+          const p44 = await petits(pg, '[data-cloture-annee] button, [data-cloture-annee] summary');
+          dit(!p44.length, `${nom} : cibles ≥ 44 px`, JSON.stringify(p44));
+          dit(!(await pg.evaluate(() => /999\+|Huit étapes|encaiss/i.test(document.querySelector('[data-cloture-annee]').innerText))), `${nom} : ni « 999+ », ni « Huit étapes », ni « encaissé »`);
+          await capture(pg, `cloture-G-${T.nom}`, '[data-cloture-annee]');
+          return;
+        }
         const A = await attrs(pg, '[data-cloture-annee]');
         const L = await lignesCa(pg);
         const H = await attrs(pg, '[data-cloture-ca]');

@@ -9,7 +9,8 @@
    ════════════════════════════════════════════════════════════════════════════ */
 @layer vrm-premium {
 /* ── La tête : l'anneau, le titre, le compte, une phrase ── */
-:root:root body .vrm-cl { gap: 4px !important; container-type: inline-size; }
+:root:root body .vrm-cl { gap: 4px !important; container-type: inline-size; text-align: start !important; }
+:root:root body .vrm-cl .vrm-cl-corps, :root:root body .vrm-cl .vrm-cl-tete-txt { align-items: flex-start !important; text-align: start !important; }
 :root:root body .vrm-cl .vrm-cl-tete { display: flex !important; align-items: center !important; gap: 14px !important; padding-bottom: 8px !important; }
 :root:root body .vrm-cl .vrm-cl-tete-txt { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }
 :root:root body .vrm-cl .vrm-cl-progres { margin: 0 !important; font: 600 15px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; }
@@ -20,28 +21,29 @@
 :root:root body .vrm-cl .vrm-cl-anneau-plein { stroke: var(--n-vert, #17744A) !important; transition: stroke-dashoffset 400ms cubic-bezier(.2,.8,.2,1); }
 :root:root body .vrm-cl .vrm-cl-anneau-centre { position: absolute !important; inset: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important;
   font: 500 13px/1 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; font-variant-numeric: tabular-nums !important; }
-:root:root body .vrm-cl .vrm-cl-anneau-centre b { font: 700 20px/1 var(--mb-police) !important; color: var(--mb-encre) !important; }
+:root:root body .vrm-cl .vrm-cl-anneau-centre { color: var(--n-vert, #17744A) !important; }
 
 /* ── Les groupes ── */
-:root:root body .vrm-cl .vrm-cl-groupe { display: flex !important; flex-direction: column !important; gap: 0 !important; padding-top: 10px !important; }
+:root:root body .vrm-cl .vrm-cl-groupe { display: flex !important; flex-direction: column !important; gap: 0 !important; padding-top: 16px !important; }
 :root:root body .vrm-cl .vrm-cl-groupe-titre { margin: 0 0 2px !important; font: 600 13px/1.3 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; letter-spacing: 0 !important; text-transform: none !important; }
 :root:root body .vrm-cl .vrm-cl-liste { list-style: none !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
-:root:root body .vrm-cl .vrm-cl-etape { padding: 10px 0 !important; border-top: 1px solid var(--n-trait, var(--mb-sep)) !important; min-width: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-etape { padding: 12px 0 4px !important; border-top: 1px solid var(--n-trait, var(--mb-sep)) !important; min-width: 0 !important; }
 :root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape:first-child { border-top: 0 !important; }
 :root:root body .vrm-cl .vrm-cl-ligne { display: grid !important; grid-template-columns: 40px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: start !important; }
 :root:root body .vrm-cl .vrm-cl-med { width: 40px !important; height: 40px !important; border-radius: 12px !important; display: flex !important; align-items: center !important; justify-content: center !important;
-  background: var(--n-teinte, var(--mb-remplir)) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
+  background: var(--n-gris-fond, var(--mb-remplir)) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
 :root:root body .vrm-cl .vrm-cl-etape.is-fait .vrm-cl-med { background: var(--n-vert-fond, #DDF4E6) !important; color: var(--n-vert, #17744A) !important; }
 :root:root body .vrm-cl .vrm-cl-etape.is-afaire .vrm-cl-med { color: var(--mb-encre) !important; }
 :root:root body .vrm-cl .vrm-cl-corps { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }
-:root:root body .vrm-cl .vrm-cl-haut { display: flex !important; align-items: center !important; gap: 8px !important; flex-wrap: wrap !important; }
-:root:root body .vrm-cl .vrm-cl-nom { margin: 0 !important; font: 600 15px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; }
+:root:root body .vrm-cl .vrm-cl-haut { display: flex !important; align-items: center !important; gap: 4px 8px !important; flex-wrap: wrap !important; }
+:root:root body .vrm-cl .vrm-cl-haut > * { flex: 0 1 auto !important; width: auto !important; }
+:root:root body .vrm-cl .vrm-cl-nom { margin: 0 !important; font: 600 15px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; white-space: normal !important; overflow-wrap: anywhere !important; min-width: 0 !important; }
 :root:root body .vrm-cl .vrm-cl-chiffre { margin: 2px 0 0 !important; font: 700 22px/1.15 var(--mb-police) !important; letter-spacing: -.01em !important; color: var(--mb-encre) !important; font-variant-numeric: tabular-nums !important; overflow-wrap: anywhere !important; }
 :root:root body .vrm-cl .vrm-cl-etape.is-attente .vrm-cl-chiffre, :root:root body .vrm-cl .vrm-cl-etape.is-passu .vrm-cl-chiffre { color: var(--n-encre-2, var(--mb-gris)) !important; }
 :root:root body .vrm-cl .vrm-cl-sous { margin: 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; overflow-wrap: anywhere !important; }
 /* La couverture (§5) : à côté du chiffre, jamais repliée. */
 :root:root body .vrm-cl .vrm-cl-couv { list-style: none !important; margin: 2px 0 0 !important; padding: 0 !important; display: flex !important; flex-wrap: wrap !important; gap: 4px 6px !important; }
-:root:root body .vrm-cl .vrm-cl-couv li { font: 500 12px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; padding: 3px 8px !important; border-radius: 999px !important; background: var(--n-teinte, var(--mb-remplir)) !important; }
+:root:root body .vrm-cl .vrm-cl-couv li { font: 500 12px/1.3 var(--mb-police) !important; color: var(--mb-encre) !important; padding: 3px 8px !important; border-radius: 8px !important; background: var(--n-gris-fond, var(--mb-remplir)) !important; }
 
 /* ── Les étiquettes d'état : vert = fait, gris = attente / pas su, « à faire » = gras + filet ── */
 :root:root body .vrm-cl .vrm-cl-etiquette { display: inline-flex !important; align-items: center !important; min-height: 20px !important; padding: 0 8px !important; border-radius: 999px !important;
@@ -54,12 +56,13 @@
 :root:root body .vrm-cl .vrm-cl-verbe { min-height: 44px !important; min-width: 44px !important; padding: 0 14px !important; border-radius: 10px !important; border: 1px solid var(--n-bord-controle, #8A8A8A) !important;
   background: transparent !important; color: var(--mb-encre) !important; font: 600 14px/1 var(--mb-police) !important; cursor: pointer; white-space: nowrap !important; }
 :root:root body .vrm-cl .vrm-cl-etape.is-afaire .vrm-cl-verbe { border-color: var(--mb-encre) !important; border-width: 1.5px !important; }
-:root:root body .vrm-cl .vrm-cl-verbe:hover { background: var(--n-teinte, var(--mb-remplir)) !important; }
+:root:root body .vrm-cl .vrm-cl-verbe:hover { background: var(--n-gris-fond, var(--mb-remplir)) !important; }
 :root:root body .vrm-cl .vrm-cl-verbe:active { transform: scale(.97); }
 :root:root body .vrm-cl .vrm-cl-verbe:focus-visible { outline: 3px solid var(--mb-encre) !important; outline-offset: 2px !important; }
 
 /* ── « Pourquoi ? » sous l'étape, aligné sur le texte ── */
-:root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi { padding: 0 0 0 52px !important; }
+:root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi { padding: 0 0 0 52px !important; margin: 0 !important; }
+:root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi { margin-top: -4px !important; }
 :root:root body .vrm-cl .n-pourquoi > summary { min-height: 44px !important; font: 600 13px/1.3 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
 :root:root body .vrm-cl .n-pourquoi > summary:focus-visible { outline: 3px solid var(--mb-encre) !important; outline-offset: 2px !important; border-radius: 6px; }
 :root:root body .vrm-cl .n-pourquoi-texte p { margin: 0 0 6px !important; font: 400 13px/1.45 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
@@ -81,6 +84,13 @@
   :root:root body .vrm-cl .vrm-cl-mois-lettre { display: none !important; }
   :root:root body .vrm-cl .vrm-cl-piste { max-width: 40px !important; height: 110px !important; }
   :root:root body .vrm-cl .vrm-cl-graphe { gap: 8px !important; }
+  :root:root body .vrm-cl .vrm-cl-ca > .n-pourquoi { display: none !important; }   /* les montants sont déjà au-dessus des barres */
+}
+@container (min-width: 900px) {
+  :root:root body .vrm-cl .vrm-cl-liste { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 32px !important; }
+  :root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape:nth-child(2) { border-top: 0 !important; }
+  :root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape[data-cloture-etape="ca"] { grid-column: 1 / -1 !important; }
+  :root:root body .vrm-cl .vrm-cl-liste > .vrm-cl-etape[data-cloture-etape="ca"] + .vrm-cl-etape { border-top: 1px solid var(--n-trait, var(--mb-sep)) !important; }
 }
 :root:root body .vrm-cl .vrm-cl-meilleur { margin: 8px 0 0 !important; font: 400 13px/1.35 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; }
 :root:root body .vrm-cl .vrm-cl-ca > .n-pourquoi { padding: 0 !important; }
@@ -101,7 +111,7 @@
 :root:root body .vrm-ca-cloture .vrm-ca-rouvrir { align-self: flex-start !important; min-height: 44px !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--mb-accent) !important; font: 600 15px/1 var(--mb-police) !important; cursor: pointer; }
 :root:root body .vrm-ca-cloture .vrm-mb-etat.is-pret { gap: 4px !important; }
 @media (max-width: 420px) {
-  :root:root body .vrm-cl .vrm-cl-etape > .n-pourquoi, :root:root body .vrm-cl .vrm-cl-ca { padding-left: 0 !important; }
+  :root:root body .vrm-cl .vrm-cl-ca { padding-left: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root:root body .vrm-cl .vrm-cl-anneau-plein { transition: none; }

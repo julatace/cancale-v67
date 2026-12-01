@@ -138,7 +138,8 @@ export function contenu(e, K) {
   }
 }
 
-// L'anneau du haut : `faites` sur `sur`, jamais plein sur un compte inconnu.
+// L'anneau du haut : `faites` sur `sur`, jamais plein sur un compte inconnu. Aucun nombre dedans (le même nombre ne
+// s'écrit pas deux fois, §7 : la phrase à côté le dit) ; une coche quand tout est fait.
 function AnneauCloture({ faites, sur }) {
   const t = 64, ep = 7, r = (t - ep) / 2, c = 2 * Math.PI * r;
   const part = sur > 0 ? Math.max(0, Math.min(1, faites / sur)) : 0;
@@ -149,7 +150,7 @@ function AnneauCloture({ faites, sur }) {
         {part > 0 ? <circle className="vrm-cl-anneau-plein" cx={t / 2} cy={t / 2} r={r} strokeWidth={ep} fill="none" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - part)} transform={`rotate(-90 ${t / 2} ${t / 2})`}/> : null}
       </svg>
-      <span className="vrm-cl-anneau-centre"><b>{faites}</b>/{sur}</span>
+      {part >= 1 ? <span className="vrm-cl-anneau-centre"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg></span> : null}
     </span>
   );
 }
@@ -168,7 +169,7 @@ function GrapheMois({ mois, annee }) {
           const h = m.ca == null ? 0 : max > 0 ? Math.max(2, Math.round((m.ca / max) * 100)) : 2;
           return (
             <div key={m.ym} className="vrm-cl-col" data-cloture-ym={m.ym} data-cts={m.ca == null ? '' : String(Math.round(m.ca * 100))} data-max={i === iMax ? '' : undefined} aria-hidden="true">
-              <span className="vrm-cl-val">{m.ca == null ? '—' : eur(m.ca)}</span>
+              <span className="vrm-cl-val">{m.ca == null ? '\u00a0' : eur(m.ca)}</span>
               <span className={'vrm-cl-piste' + (m.ca == null ? ' is-passu' : '')}>
                 {m.ca == null ? <span className="vrm-cl-tiret">—</span> : <span className="vrm-cl-barre" style={{ height: h + '%' }}/>}
               </span>
