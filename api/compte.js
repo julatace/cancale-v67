@@ -134,7 +134,7 @@ import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, aper
 // (api/_lib/parrainage-gains.js, règle api/_lib/parrainage-regle.js, migration 049).
 import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regleAffichee, poserChoix, poserIban, listeAVerser, noterVerseParrain, remiseFilleul, lireMontrer, poserMontrer, vueParrainAdmin } from './_lib/parrainage-gains.js';
 import { creditSemaine } from './_lib/parrainage-regle.js';
-import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire } from './_lib/partenaires.js';
+import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
 import { planDeLAbonnement, prochainChangement, uidValide, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO, META_VENDEUR, idCompteVendeur, PRIX_COMPTE_SUP_CENTIMES, CLE_PRIX_COMPTE_SUP, COMPTES_INCLUS_SOLO, META_COMPTES_SUP, MAX_COMPTES_SUP, estPrixCompteSup } from './_lib/plan-regle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -1298,9 +1298,11 @@ async function partenaire(req, res) {
     const v = await vuePartenaire(req.query && req.query.j);
     return repondre(res, v.http, v.corps);
   }
+  const corps = await lireCorpsJson(req);
+  // (1er déc.) Un clic sur le lien d'un partenaire : SANS session (le visiteur n'a pas de compte), le nombre du jour seulement.
+  if (corps && corps.action === 'clic' && typeof corps.code === 'string' && corps.code.length <= 40) { const c = await enregistrerClic(corps.code); return repondre(res, c.http, c.corps); }
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { ok: false, raison: 'session' });
-  const corps = await lireCorpsJson(req);
   if (!corps || corps.action !== 'rattacher' || typeof corps.code !== 'string' || corps.code.length > 40) return repondre(res, 400, { ok: false, raison: 'action' });
   const [ligne, idsVinted, proprio] = await Promise.all([ligneDe(req), lireVintedIds(u.id), proprioAlertes()]);
   if (idsVinted === null) return repondre(res, 503, { ok: false, raison: 'pas-su', message: 'Pas vérifié. Réessaie dans un instant.' });
@@ -2481,7 +2483,7 @@ export default async function handler(req, res) {
     if (!utilisateur) return;
     res.setHeader('Cache-Control', 'no-store');
     // (15 nov.) `&quoi=parcours` : Réglages → Nouveaux comptes (api/_lib/parcours-comptes.js), même garde.
-    const r = req.query && req.query.quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : await routePilotage({ utilisateur });
+    const r = req.query && req.query.quoi === 'parcours' ? await routeParcoursComptes({ utilisateur }) : await routePilotage({ utilisateur, prix: { solo: PRIX_CGV.centimes, pro: PRIX_PRO_CGV.centimes } });
     return repondre(res, r.code, r.corps);
   }
   if (mode === 'mesures') return (m === 'GET' || m === 'POST') ? mesures(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });

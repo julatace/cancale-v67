@@ -2743,7 +2743,52 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 - **30 nov. · Ventes et bénéfice par jour fiables** : une règle de jour (Paris, `src/ventesJours.js`), bénéfice publié = population de Vendu (compte perso hors, LBC/Vestiaire en cours, dates LBC, prix pas lu hors couverture), widget au mois de Paris. `2026-11-30-benefices-jours-fiables.md`. Geste : aucun.
 - **30 nov. · « Envoyer la facture » sur chaque vente Pro** : toujours le bouton (manque nommé dessous), fiche « À envoyer », conversation ; preuve aussi par la transaction/conversation Vinted (même pseudo) ; Factures refait. `2026-11-30-facture-acheteur-pro.md`. Geste : compléter « Ma facture ».
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., stats-visuelles + fusion 5.474, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train : fusion favoris-pause-claire 5.473.0, pour rester sous 60 Ko)
+- **1er déc. · Ext. 5.472.0 = #1532 + #1533 + #1535** (5.471 déjà servie) : `aussifile`, favoris classés par ventes, contre-offres par la page. Détail : les passations du 30 nov. Geste : installer 5.472.0, UNE contre-offre à la main sur Leboncoin et Vestiaire.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion de main 5.474 dans favoris-pause-claire, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.472.0 = #1532 + #1533 + #1535** (5.471 déjà servie) : `aussifile`, favoris classés par ventes, contre-offres par la page. Détail : les passations du 30 nov. Geste : installer 5.472.0, UNE contre-offre à la main sur Leboncoin et Vestiaire.
 - **1er déc. · Offres partout (ext. 5.474.0)** : « Faire une offre » Vinted (app + panneau), offres Vestiaire et contre-offre Leboncoin au panneau. `historique-favoris-messages.md`. Geste : installer 5.474.0.
 - **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
+- **1er déc. · Statistiques plus visuelles** : panorama (écarts en puce, jauge de couverture, évolution vendu/reçu/brut jour·semaine·mois, répartition site/compte), aucun chiffre neuf. `historique-interface-stock.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., favoris-par-page 5.476.0, pour rester sous 60 Ko)
+- **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
+## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
+- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
+- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
+## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
+- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
+- **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
+- **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
+- **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
+- **1er déc. · Import d'un autre outil, par identité** : marque, taille, identifiant et lien d'annonce ; doublon par lien/identifiant (jamais le titre) ; ligne sans N° ⇒ N° neuf à la suite du plus haut. `2026-12-01-import-autre-outil.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
+- **1er déc. · Ton entreprise complété** (propriétaire seul) : inscrits jour/7/30 j, passés en payant et départs refaits depuis Stripe, essai → payant, revenu récurrent sur la base si Stripe muet (« au moins »), 5 langues. `2026-12-01-tableau-entreprise.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., avis-recus, pour rester sous 60 Ko)
+- **1er déc. · Page publique `/nouveautes`** : refaite à chaque build depuis `src/nouveautes.js` (semaines, sans propriétaire ni cuisine ni n° de version), lien en pied d'accueil. `2026-12-01-nouveautes-publique.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., ia-messages-favoris, pour rester sous 60 Ko)
+- **1er déc. · Tous les avis reçus notifiés** : `avisTous`, aucune lecture neuve. `2026-12-01-avis-recus.md`. Geste : aucun.

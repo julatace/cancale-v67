@@ -40,7 +40,7 @@ export default {
   "favia.utilises": "Today",
   "favia.utilisesN": "{n} of {max}",
   "favia.essayer": "Try",
-  "favia.essai.exemple": "Example: Nike Air Max 90, 42, €60, offer −10%.",
+  "favia.essai.exemple": "Example: denim jacket, size M, €30, offer −10%.",
   "favia.pourquoi": "VRM only uses YOUR key: your account with the provider pays for each message (a few cents for hundreds). It is encrypted on VRM’s server and never comes back to your browser. The provider only receives the title, size, price and offer, never the buyer’s name. VRM checks every message: nothing over 220 characters, no links, no invented price or size. No key, AI off, limit reached or provider down: your usual messages are sent.",
   "favia.raison.ok": "Your key works.",
   "favia.raison.refusee": "The provider rejects this key (wrong, deleted or disabled).",

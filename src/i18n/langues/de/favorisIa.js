@@ -40,7 +40,7 @@ export default {
   "favia.utilises": "Heute",
   "favia.utilisesN": "{n} von {max}",
   "favia.essayer": "Ausprobieren",
-  "favia.essai.exemple": "Beispiel: Nike Air Max 90, 42, 60 €, Angebot −10 %.",
+  "favia.essai.exemple": "Beispiel: Jeansjacke, Größe M, 30 €, Angebot −10 %.",
   "favia.pourquoi": "VRM nutzt nur DEINEN Schlüssel: dein Konto beim Anbieter zahlt jede Nachricht (wenige Cent für Hunderte). Er ist auf dem VRM-Server verschlüsselt und kommt nie zurück in deinen Browser. Der Anbieter erhält nur Titel, Größe, Preis und Angebot, nie den Namen des Käufers. VRM prüft jede Nachricht: nichts über 220 Zeichen, keine Links, kein erfundener Preis und keine erfundene Größe. Ohne Schlüssel, KI aus, Limit erreicht oder Anbieter gestört: deine üblichen Nachrichten gehen raus.",
   "favia.raison.ok": "Dein Schlüssel funktioniert.",
   "favia.raison.refusee": "Der Anbieter lehnt diesen Schlüssel ab (falsch, gelöscht oder deaktiviert).",

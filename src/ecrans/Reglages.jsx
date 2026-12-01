@@ -118,7 +118,7 @@ import { grouperAppareils } from '../appareilsGroupes.js';
 import { useProfilFiscal } from '../App.jsx';
 import { useExemplesVendeur, vendActuel } from '../App.jsx';   // (11 nov., lot DJ2) exemples selon ce qu'il vend
 import {FAMILLES as FAMILLES_NOTIF,familleActive as familleNotifActive,reglageCalme,heureValide,reglageSoir,HEURES_SOIR,reglageJours,JOURS_SEMAINE,jourCalme,CAPTE_TYPES,capteActif} from '../../api/_lib/notif-textes.js';
-import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
+import {reglageSeuilAvis,SEUILS_AVIS,SEUIL_AVIS_DEFAUT,avisTousAllume} from '../avisNegatif.js';   // (11 nov.) le seuil « avis négatif » (push_prefs.avisSeuil)
 import {apercuFamille as apercuFamilleNotif} from '../../api/_lib/notif-apercus.js';
 import {embellir as embellirNotif,ICONE_FAMILLE as ICONE_FAMILLE_NOTIF} from '../../api/_lib/notif-belle.js';
 import {fenetreGroupe,FENETRES as FENETRES_GROUPE} from '../../api/_lib/notif-groupe.js';
@@ -1722,6 +1722,13 @@ function PushPrefsSetting({ comptes, onMuets }) {
                 <span className="vrm-np-lib">{nom}<small>{tr('ess.notif.desc')}</small></span>
                 <Interrupteur on={on} onClick={() => ecrirePrefs({ ...(prefs || {}), essouffle: !on }, `« ${nom} »`)} disabled={!prefs || busy} label={tr(on ? 'ess.notif.on' : 'ess.notif.off', { quoi: nom })}/>
               </div>); })()}
+            {/* (1er déc., lot baisse-notif) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : ALLUMÉE par défaut
+                (seul `push_prefs.baisse === false` l'éteint), une par annonce et par période — décidé par le serveur (api/_lib/baisse-notif.js). */}
+            {(() => { const on = !(prefs && prefs.baisse === false); const nom = tr('baisseProp.notif.titre'); return (
+              <div className="vrm-np-ligne" data-np-baisse={on ? 'on' : 'off'}>
+                <span className="vrm-np-lib">{nom}<small>{tr('baisseProp.notif.desc')}</small></span>
+                <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.baisse = false; else delete suite.baisse; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'baisseProp.notif.on' : 'baisseProp.notif.off', { quoi: nom })}/>
+              </div>); })()}
           </div>
         </section>
       </div>
@@ -1791,6 +1798,13 @@ function PushPrefsSetting({ comptes, onMuets }) {
             options={SEUILS_AVIS.map((n)=>({ v: String(n), l: `${n}★`, data: { 'data-np-avis-opt': String(n) } }))}/>
         </div>
       </div>
+      {/* (1er déc., lot avis-recus) « Tous les avis reçus » : ALLUMÉ par défaut (seul `push_prefs.avisTous === false` l'éteint),
+          lu par le serveur (api/_lib/avis-negatif.js, `avisTousAllume`). Une notification par avis neuf, aucune carte. */}
+      {(() => { const on = avisTousAllume(prefs || {}); const nom = tr('avisRecus.titre'); return (
+        <div className="vrm-np-ligne" data-np-avis-tous={on ? 'on' : 'off'}>
+          <span className="vrm-np-lib">{nom}<small>{tr('avisRecus.desc')}</small></span>
+          <Interrupteur on={on} onClick={() => { const suite = { ...(prefs || {}) }; if (on) suite.avisTous = false; else delete suite.avisTous; ecrirePrefs(suite, `« ${nom} »`); }} disabled={!prefs || busy} label={tr(on ? 'avisRecus.on' : 'avisRecus.off', { quoi: nom })}/>
+        </div>); })()}
       {/* (11 nov., lot `notifs-groupees`) La fenêtre du résumé (api/_lib/notif-groupe.js) :
           la première sonne, les suivantes partent ensemble. L'urgent passe tout de suite. */}
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-regrouper={regroupe?'on':'off'} data-np-fenetre={fenetre}>

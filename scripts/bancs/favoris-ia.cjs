@@ -109,7 +109,7 @@ global.fetch = async (url, opts = {}) => {
     B.sorties.push(k);
     if (k !== CLE) return new Response('{"type":"error","error":{"type":"authentication_error"}}', { status: 401, headers: { 'content-type': 'application/json' } });
     const corps = JSON.parse(opts.body || '{}');
-    const texte = corps.output_config && corps.output_config.format ? JSON.stringify({ principal: 'Bonjour ! Les Nike Air Max 90 en 42 te plaisent ? Je te les laisse à -10 % aujourd’hui.', variante1: 'Coucou, tes Air Max 90 taille 42 t’attendent : -10 % pour toi.', variante2: 'Salut ! Elles sont à 60 €, je te fais 10 % si tu les prends.' }) : 'OK';
+    const texte = corps.output_config && corps.output_config.format ? JSON.stringify({ principal: 'Bonjour ! La veste en jean en M te plaît ? Je te la laisse à -10 % aujourd’hui.', variante1: 'Coucou, la veste en jean taille M t’attend : -10 % pour toi.', variante2: 'Salut ! Elle est à 30 €, je te fais 10 % si tu la prends.' }) : 'OK';
     return new Response(JSON.stringify({ id: 'msg_banc', type: 'message', role: 'assistant', model: corps.model, stop_reason: 'end_turn', content: [{ type: 'text', text: texte }] }), { status: 200, headers: { 'content-type': 'application/json' } });
   }
   if (/openai\.com|googleapis\.com|api\.stripe\.com/.test(s)) return new Response('{}', { status: 404 });

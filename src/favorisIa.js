@@ -13,7 +13,7 @@ export const FOURNISSEURS = Object.freeze([
 export const TONS = Object.freeze(['poli', 'court', 'decontracte']);
 export const nomFournisseur = (c) => (FOURNISSEURS.find((f) => f.cle === c) || { nom: '' }).nom;
 // L'exemple de « Essayer » : écrit ici, jamais rangé nulle part (aucune donnée inventée en base).
-export const EXEMPLE = Object.freeze({ article: { titre: 'Nike Air Max 90', taille: '42', prix: 60 }, offrePct: 10, langue: 'fr' });
+export const EXEMPLE = Object.freeze({ article: { titre: 'Veste en jean', taille: 'M', prix: 30 }, offrePct: 10, langue: 'fr' });
 
 // TROIS états : `undefined` en cours (posé par l'appelant) · `null` pas su · l'objet du serveur.
 export async function lireFavorisIa(entete) {

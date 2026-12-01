@@ -49,6 +49,15 @@ if (process.argv.includes('--prouve')) {
     ['proposition d’une autre marque', 'src/importStock.js', 'if (bi && ba && bi !== ba) continue;', ''],
     ['l’écriture ne relit plus les N° servis', 'src/App.jsx', 'const pris2 = w.items.filter((x) => pris.has(cleNum(x.numero)));', 'const pris2 = [];'],
     ['l’aperçu d’un bloc (sans tranches)', 'src/importStock.js', 'export const TRANCHE = 250;', 'export const TRANCHE = 100000;'],
+    // (1er déc., lot import-autre-outil-2) l'identité de l'annonce, les N° neufs
+    ['annonce déjà dans VRM importée', 'src/importStock.js', "if (deja) return { ...L, etat: 'double'", "if (false) return { ...L, etat: 'double'"],
+    ['même annonce deux fois dans le fichier', 'src/importStock.js', "for (const k of ids) if (idsFichier.has(k)) return", "for (const k of ids) if (false) return"],
+    ['identité par le titre', 'src/importStock.js', "const ids = identitesLigne({ annonce, lien });", "const ids = [...identitesLigne({ annonce, lien }), ...(titre ? ['titre:' + titre.toLowerCase()] : [])];"],
+    ['« id » seul lu comme identifiant d’annonce', 'src/importStock.js', "['annonce', /^(id annonce|", "['annonce', /^(id|id annonce|"],
+    ['N° neuf qui part d’un trou', 'src/App.jsx', 'const departNeuf = (pris) => {', 'const departNeuf = (pris) => 1 || {'],
+    ['N° neufs avec un trou', 'src/importStock.js', 'neufs.push(rec.numero); suivant += 1;', 'neufs.push(rec.numero); suivant += 2;'],
+    ['ligne sans N° qui part sans N° neuf', 'src/importStock.js', '    if (l.neuf && suivant == null) continue;\n', ''],
+    ['le lien Vinted lu comme une adresse', 'src/importStock.js', "if (/(^|\\.)vinted\\.[a-z.]+$/.test(h) && (m = /\\/items\\/(\\d{5,})/.exec(p))) return", "if (false) return"],
   ];
   let rouges = 0;
   const sauf = new Map();
@@ -127,7 +136,8 @@ async function reglesApp() {
     const cE = M.reconnaitreColonnes('stock', ['SKU', 'Product', 'Cost', 'Purchase date', 'Location', 'Notes']);
     dit(cE.join() === 'numero,titre,prix,date,emplacement,notes', 'en-têtes EN reconnus', cE);
     dit(M.reconnaitreColonnes('stock', ['N°', 'Prix'])[1] === '', '« Prix » seul n’est PAS lu comme prix d’achat (il le choisit)');
-    dit(M.colonnesManquantes('stock', ['titre']).join() === 'numero', 'le N° manquant est NOMMÉ');
+    // (1er déc.) Le stock exige le N° OU la description (une ligne sans N° reçoit un N° NEUF).
+    dit(M.colonnesManquantes('stock', ['prix', 'date']).join() === 'numero' && M.colonnesManquantes('stock', ['titre']).length === 0, 'ni N° ni description ⇒ le N° est NOMMÉ ; la description seule suffit', [M.colonnesManquantes('stock', ['prix']), M.colonnesManquantes('stock', ['titre'])]);
     dit(M.changerColonne(['numero', 'titre'], 1, 'numero').join() === ',numero', 'un champ choisi quitte l’autre colonne (un geste)');
 
     // Un fichier FR « ; », encodage d'Excel Windows, dates JJ/MM/AAAA, « 12,50 € ».
@@ -184,6 +194,53 @@ async function reglesApp() {
   });
 
   // ── V ─────────────────────────────────────────────────────────────────────
+  console.log('\n── I. (1er déc.) ses annonces d’un autre outil : identité, marque, taille, N° neufs');
+  await essaie('I', async () => {
+    const cI = M.reconnaitreColonnes('stock', ['Titre', 'Marque', 'Pointure', 'URL', 'ID annonce', 'Prix d achat', 'id']);
+    dit(cI.join() === 'titre,marque,taille,lien,annonce,prix,', 'en-têtes : marque, taille, lien, identifiant ; « id » seul ignoré', cI);
+    dit(JSON.stringify(M.identitesLigne({ lien: 'https://www.vinted.fr/items/4567890123-nike?ref=x' })) === JSON.stringify(['vinted:4567890123', 'id:4567890123']), 'lien Vinted ⇒ vinted:id');
+    dit(M.identiteDuLien('https://www.leboncoin.fr/ad/chaussures/2890123456').cle === 'lbc:2890123456' && M.identiteDuLien('https://www.ebay.fr/itm/123456789012').cle === 'ebay:123456789012' && M.identiteDuLien('https://fr.vestiairecollective.com/x/y-12345678.shtml').cle === 'vestiaire:12345678', 'Leboncoin, eBay, Vestiaire : leur identifiant');
+    dit(M.identiteDuLien('https://www.monoutil.fr/stock/12/?a=1#b').cle === 'url:monoutil.fr/stock/12', 'autre lien : l’adresse nettoyée');
+    dit(M.idAnnonceDe('12') === '' && M.idAnnonceDe(' 4567890123 ') === '4567890123', 'identifiant de moins de 6 caractères : pas une identité');
+    const ent = ['N°', 'Titre', 'Marque', 'Taille', 'Lien', 'Prix d’achat'];
+    const rows = [ent,
+      ['', 'Nike Air Max 90 42', 'Nike', '42', 'https://www.vinted.fr/items/1111111111-a', '20'],       // annonce déjà dans VRM ⇒ déjà là
+      ['', 'Nike Air Max 90 42', 'Nike', '42', 'https://www.vinted.fr/items/2222222222-b', '21'],       // même titre, AUTRE annonce ⇒ importée (N° neuf)
+      ['', 'Nike Air Max 90 42', 'Nike', '42', 'https://vinted.fr/items/2222222222', '22'],              // même annonce que la ligne 3 ⇒ conflit
+      ['', 'Adidas Samba 40', 'Adidas', '40', '', '15'],                                                  // sans lien ⇒ importée (N° neuf)
+      ['31', 'Asics Gel 41', 'Asics', '41', 'https://www.ebay.fr/itm/123456789012', ''],                 // N° du fichier
+      ['', '', '', '', '', ''],
+    ];
+    const prises = new Map([['vinted:1111111111', 'annonce Vinted en ligne'], ['id:1111111111', 'annonce Vinted en ligne']]);
+    const colsI = M.reconnaitreColonnes('stock', ent);
+    const lignes = M.apercu('stock', { rows, colonnes: colsI, numeroDe: (b) => b, numeroPris: () => '', identitesPrises: prises, numerosNeufs: true });
+    const et = lignes.map((l) => l.etat + (l.neuf ? '+neuf' : '')).join(',');
+    dit(et === 'double,ok+neuf,conflit,ok+neuf,ok,ecartee', 'déjà dans VRM · même titre autre annonce importée · même annonce deux fois · N° neuf · ligne vide', et);
+    dit(lignes[1].rec.marque === 'Nike' && lignes[1].rec.taille === '42' && lignes[1].rec.identites.includes('vinted:2222222222'), 'marque, taille et identité gardées', lignes[1].rec);
+    const r = M.resume(lignes);
+    dit(r.ok === 3 && r.neufs === 2 && r.doubles === 1 && r.conflits === 1, 'résumé : 3 à importer dont 2 N° neufs', r);
+    let k = 0;
+    const w = M.ecritures('stock', lignes, { nouvelId: () => 'x' + (k++), importId: 'imp1', depart: 58 });
+    dit(w.items.map((x) => x.numero).join() === '58,59,31' && w.neufs.join() === '58,59' && w.journal.neufs.join() === '58,59', 'N° neufs à la suite du plus haut, sans trou, dans l’ordre du fichier ; dits au journal', w.items.map((x) => x.numero));
+    const sans = M.ecritures('stock', lignes, { nouvelId: () => 'y' + (k++), importId: 'imp2' });
+    dit(sans.items.map((x) => x.numero).join() === '31', 'sans N° de départ relu : aucune ligne sans N° ne part', sans.items.map((x) => x.numero));
+    const off = M.apercu('stock', { rows, colonnes: colsI, numeroDe: (b) => b, numeroPris: () => '', identitesPrises: prises });
+    dit(off[1].etat === 'ecartee', 'N° neufs pas permis ⇒ la ligne sans N° est écartée (dite)');
+    const A2 = M.annulerImport(w.journal, { stock: w.items, imports: [w.journal] });
+    dit(A2.stock.length === 0 && A2.retires === 3, 'annuler : les N° neufs importés retirés (le pool, lui, ne rétrécit pas)');
+  });
+  await essaie('I · App', async () => {
+    const app = require('./_source-app.cjs').sourceApp();
+    const dep = /const departNeuf = \(pris\) => \{[\s\S]*?\n\};/.exec(app);
+    dit(!!dep, 'App : le N° de départ est calculé (departNeuf)');
+    if (dep) {
+      const f = vm.runInNewContext('(' + dep[0].replace('const departNeuf = ', '').replace(/;\s*$/, '') + ')', { Number, Math });
+      dit(f(new Map([['3', 'x'], ['57', 'x'], ['B230', 'x'], ['12', 'x']])) === 58, 'départ = le plus haut N° servi + 1 (jamais un trou, l’archive B ignorée)', f(new Map([['3', 'x'], ['57', 'x']])));
+      dit(f(new Map()) === 1, 'rien de servi ⇒ 1');
+    }
+    dit(/identitesPrises: identitesPrisesImport\(\)/.test(app) && /numerosNeufs: true/.test(app), 'App : identités de VRM et N° neufs passés à l’aperçu');
+  });
+
   console.log('\n── V. les ventes passées');
   await essaie('V', async () => {
     const cV = M.reconnaitreColonnes('ventes', ['Date de vente', 'Article', 'Prix de vente', 'Plateforme', 'Date de versement', 'N° de commande', 'N°']);
