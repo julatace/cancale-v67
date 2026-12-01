@@ -182,7 +182,7 @@ async function ouvrirVentes(nav, { W, sombre, b }) {
           const ann = [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length && /^annuler$/i.test(b.textContent.trim()));
           return { etat: vr ? (vr === 'connu' ? 'relie' : vr) : a ? a.getAttribute('data-vt-achat') : '', texte: vr ? 'achet' : a ? a.textContent.trim() : '', annuler: ann.length, ferme: !document.querySelector('[data-relier-feuille]') }; }, selL);
         await pg.screenshot({ path: path.join(SHOTS, `lier-${W}-${th}-relie.png`) });
-        dit(apres.ferme && apres.etat === 'relie' && /achet/i.test(apres.texte), `L « Oui » ⇒ reliée (« ${apres.texte} »)`, apres);
+        dit(apres.ferme && apres.etat === 'relie' && /achet|reli/i.test(apres.texte), `L « Oui » ⇒ reliée (« ${apres.texte} »)`, apres);
         dit(apres.annuler >= 1, `L le geste s'annule (« Annuler » visible : ${apres.annuler})`);
         if (apres.annuler) {
           await pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.getClientRects().length && /^annuler$/i.test(x.textContent.trim())); if (b) b.click(); });

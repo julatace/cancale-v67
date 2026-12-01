@@ -21,6 +21,7 @@ import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, ch
 import { filtrerRelier, compterRelier, couleursDevinees, nombreActifs, basculerType, typesChoisis, choixPropre, lireChoixGardes, garderChoix,
   STATUTS_ACHAT, STATUTS_CIBLE, TYPES_CIBLE, DANS_FILTRES, PAS_SU, CLE_FILTRES_RELIER } from './relierFiltres.js';
 import { TEINTES } from './couleurPhoto.js';
+import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà reliés » : « ✓ Relié » en vert
 import { lotDe } from './suggestionsAchat.js';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
 import { faitsAchat, sansTailleLue } from './faitsAchat.js';
@@ -355,7 +356,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <span className="vrm-rg-titre">{a.title || '—'}</span>
           <span className="vrm-rg-sous">{sous}</span>
           {x.pour && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
-          {x.relie ? <span className="vrm-rg-propose" data-glisser-deja-relie="">{tr('glisser.dejaRelie')}</span> : null}
+          {x.relie ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
         </span>
         <span className="vrm-rg-prix">{lot ? tr('glisser.lot') : px != null ? montant(px) : '—'}</span>
       </>

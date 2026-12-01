@@ -17776,6 +17776,38 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     setPickerFor(null);
     toast('Achat délié');
   };
+  // (1er déc., lot relier-filtres — Julien : « quand un article est déjà relié, le bouton Relier doit être VERT ») Le toucher sur
+  // « Relié » MONTRE l'achat relié (son instantané `buyFrom` : titre, prix, date, compte) et permet de DÉLIER, confirmé en une
+  // phrase puis annulable (`gesteVrm`) : le lien part (le prix posé PAR le lien aussi, `patchDelier` — un prix tapé reste) et le
+  // couple est rangé dans « Ce n'est pas lui » (la même proposition ne revient pas). La même écriture que « Délier » de la fiche.
+  // l = { k: clé de la carte, id, e: l'entrée LUE, num, keys: [clés d'article pour le refus] }.
+  const voirRelie = async (l) => {
+    if (!l || !l.e || l.e.buyFromId == null || String(l.e.buyFromId) === '') return;
+    const bf = l.e.buyFrom && typeof l.e.buyFrom === 'object' ? l.e.buyFrom : {};
+    const titre = String(bf.title || '').slice(0, 80) || '—';
+    const px = Number(bf.price); const d = Date.parse(bf.date || '');
+    const desc = [titre, Number.isFinite(px) && px > 0 ? prixCourt(px) : '', Number.isFinite(d) ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '', bf.account || ''].filter(Boolean).join(' · ');
+    const choix = await askChoix({ title: tr('relie.titre'), desc, options: [['delier', tr('relie.delier')]], cancel: VERBES.annuler });
+    if (choix !== 'delier') return;
+    const ok = await askConfirm({ title: tr('fd.delier.titre'), desc: tr(l.num ? 'fd.delier.phrase' : 'fd.delier.phrase.art', { titre: titre.slice(0, 60), n: l.num || '—' }), ok: tr('fd.delier.ok'), cancel: VERBES.annuler });
+    if (ok !== true) return;
+    const patch = patchDelier(l.e); if (!patch) return;
+    const ops = [{ k: l.k, type: 'champs', id: String(l.id), apres: patch, avant: { buyPrice: l.e.buyPrice, buyFromId: l.e.buyFromId, buyFrom: l.e.buyFrom } }];
+    const refus = load('vrm_liaison_refus', {}) || {};
+    for (const key of (l.keys || [])) { const id = cleRefusLiaison(key, String(l.e.buyFromId)); if (!refus[id]) ops.push({ k: 'vrm_liaison_refus', type: 'cle', id, apres: new Date().toISOString(), avant: undefined }); }
+    gesteVrm(tr('fd.delier.fait', { n: l.num || '—' }), ops, {}, () => { setTimeout(() => { try { emettreClesRelues([l.k, 'vrm_liaison_refus']); } catch (_) {} signalerAchatsVentes(); }, 700); });
+  };
+  // La vente Vinted reliée : le lien vit sur la VENTE (`vinted_sale_overrides`) ou sur la FICHE de son annonce (identité).
+  const lienDeVente = (o) => {
+    if (!o || o.transaction_id == null) return null;
+    const tx = String(o.transaction_id); const ov = load('vinted_sale_overrides', {}) || {}; const fiches = load('vinted_annonce_numeros', {}) || {};
+    const r = (e) => !!(e && e.buyFromId != null && String(e.buyFromId) !== '');
+    let idf = null; try { idf = identiteAnnonce(o); } catch (_) { idf = null; }
+    const keys = [cleArticleVente(tx), ...(idf ? [cleArticleAnnonce(idf)] : [])];
+    if (r(ov[tx])) return { k: 'vinted_sale_overrides', id: tx, e: ov[tx], num: String(ov[tx].numero || ''), keys };
+    if (idf && r(fiches[String(idf)])) return { k: 'vinted_annonce_numeros', id: String(idf), e: fiches[String(idf)], num: String(fiches[String(idf)].numero || ''), keys };
+    return null;
+  };
   // (6 nov., vague 2 · point 4) « Relier » depuis la file « Sans achat relié » : SON tap, sur CETTE annonce.
   const relierAchatAnnonce = async (it, a) => {
     const w = await ecritureRelierAchat(a); if (!w) return;
@@ -21628,6 +21660,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return 'ok';
     } : null;
     return { relie, prix: p != null ? montant(p) : '', titre: (o && o.title) || '', saisir,
+      voir: relie ? () => voirRelie(lienDeVente(o)) : null,
       ouvrir: () => { let idf = null; try { idf = identiteAnnonce(o); } catch (_) { idf = null; } choisirAchatVente({ o, idf }, null, { triArrivee: true, bleam: true }); } };
   };
   // (21 nov.) L'ACHAT d'une vente des AUTRES sites, avec les règles de CHAQUE site :
@@ -21642,7 +21675,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const fait = faitSiteDe(site, annonce);
     const relie = !!(fait && fait.buyFromId != null && String(fait.buyFromId).trim());
     const ouvrir = annonce != null && annonce !== '' ? () => ouvrirGlisser({ cible: 's:' + cleSiteAchat(site, annonce) }) : null;
-    if (relie) { const pr = prixEntreeVente(fait); return { relie: true, prix: pr != null ? montant(pr) : '', titre, ouvrir, saisir: null }; }
+    if (relie) { const pr = prixEntreeVente(fait); return { relie: true, prix: pr != null ? montant(pr) : '', titre, ouvrir, saisir: null,
+      voir: () => voirRelie({ k: 'vrm_articles_sites', id: cleSiteAchat(site, annonce), e: fait, num: String(num || ''), keys: ['s:' + cleSiteAchat(site, annonce)] }) }; }
     if (site === 'ebay') {
       if (!ordre || ordre.orderId == null) return null;
       const cle = JSON.stringify([ordre._compte || 'principal', String(ordre.orderId)]);
@@ -28782,6 +28816,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             lignesV2.push(<LigneAnnonceV2 key={'v2:' + cleCarte} cle={'v2:' + cleCarte} variante={ligneV2} attrs={flAnn} photo={it.photo || null} Photo={PhotoVinted} Icon={Icon} Plaque={PlaqueJ}
               titre={it.title || it.brand || ''} num={num} taille={tfV2 ? tfV2.taille : (it.size || '')} jours={age} prix={prix(it.price, it.currency) || ''}
               favoris={Number.isFinite(it.favourites) ? it.favourites : null} vues={Number.isFinite(it.views) ? it.views : null} aRelier={aRelierV2}
+              relie={e.buyFromId != null && String(e.buyFromId) !== ''} onVoirRelie={() => voirRelie({ k: 'vinted_annonce_numeros', id: String(it.id), e: (load('vinted_annonce_numeros', {}) || {})[String(it.id)] || e, num: String(num || ''), keys: [cleArticleAnnonce(it.id)] })}
               etat={it.condition ? String(it.condition) : ''} achat={achatConnu ? prixCourt(achat) : ''} marge={achatConnu && marge != null ? (marge > 0 ? '+' : marge < 0 ? '−' : '') + prixCourt(Math.abs(marge)) : ''} relierMot={annSort === 'sansachat'}
               onRelier={() => openPicker(item)} LigneGlissable={LigneGlissable}
               onPlus={() => { try { const el = document.querySelector(`[data-v2l][data-fiche-ligne="${CSS.escape(flAnn['data-fiche-ligne'])}"]`); const l = el ? lireLigne(el) : null; if (l) ouvrirLigne(l); } catch (_) {} }}/>);
