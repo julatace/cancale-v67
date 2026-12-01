@@ -32,7 +32,9 @@ const maintenant=new Date();
 const AN=maintenant.getFullYear();
 const iso=(d)=>d.toISOString();
 // Une date de CETTE année, jamais dans le futur : le mois m (0-11) borné au mois courant.
-const cetteAnnee=(m,j)=>{ const mm=Math.min(m,maintenant.getMonth()); const d=new Date(AN,mm,Math.min(j,28),12); return d>maintenant?new Date(maintenant.getTime()-3600e3):d; };
+// ⚠️ (1er déc., bancs-mois) Le 1er janvier avant 1 h, « maintenant − 1 h » était l'année d'AVANT : une date du futur se pose
+// entre minuit du 1er janvier (Paris) et maintenant, dans l'ordre de j (le versement reste après la vente).
+const cetteAnnee=(m,j)=>{ const mm=Math.min(m,maintenant.getMonth()); const d=new Date(AN,mm,Math.min(j,28),12); if(d<=maintenant) return d; const deb=new Date(AN,0,1).getTime(); return new Date(deb+(maintenant-deb)*Math.min(j,28)/30); };
 const accounts=[
   { id:1, vinted_user_id:'111', login:'atelier_sneak', domain:'www.vinted.fr', updated_at:iso(maintenant), created_at:iso(new Date(AN,0,2)), owner:null },
   { id:2, vinted_user_id:'222', login:'paris_kicks', domain:'www.vinted.fr', updated_at:iso(maintenant), created_at:iso(new Date(AN,0,2)), owner:null },
