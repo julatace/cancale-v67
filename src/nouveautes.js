@@ -30,6 +30,16 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot baisse-notif) docs/passation/2026-12-01-baisse-notif.md : « Personne n'a vu cette annonce depuis N jours → baisser à X € ? ».
+  { id: 'baisse-proposee', date: '2026-12-01', titre: 'Baisse proposée aux annonces jamais vues', phrase: 'Jamais sous ton plancher ; Baisser ou Ne plus proposer.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
+  { id: 'avis-recus', date: '2026-12-01', titre: 'Prévenu à chaque avis reçu', phrase: 'Note, date et la vente si Vinted la dit.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot nouveautes-publique) docs/passation/2026-12-01-nouveautes-publique.md : la page publique, refaite à chaque mise en ligne.
+  { id: 'nouveautes-publique', date: '2026-12-01', titre: 'Les nouveautés, aussi sur vrm.center/nouveautes', phrase: 'Semaine par semaine, à montrer à qui hésite encore.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot tableau-entreprise) docs/passation/2026-12-01-tableau-entreprise.md : le tableau du propriétaire complété.
+  { id: 'tableau-entreprise', date: '2026-12-01', titre: 'Ton entreprise : passages en payant et départs', phrase: 'Inscrits du jour, conversion des essais, revenu récurrent même sans Stripe.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
+  // (1er déc., lot import-autre-outil-2) docs/passation/2026-12-01-import-autre-outil.md : ses annonces d'un autre outil, par identité.
+  { id: 'import-autre-outil-2', date: '2026-12-01', titre: 'Importer ses annonces d’un autre outil', phrase: 'Marque, taille, lien : jamais deux fois la même annonce.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
   // (1er déc., lot debutant-2) docs/passation/2026-12-01-debutant-2.md : une ligne d'état, « À faire » replié, trois chiffres.
   { id: 'debutant-messages-stock', date: '2026-12-01', titre: 'Messages et Stock, plus simples', phrase: 'Une ligne d’état discrète ; les N° à écrire rangés dans « À faire ».', tab: 'garage', pour: 'tous', mode: 'tous' },
