@@ -218,8 +218,10 @@ async function emails(nav, { W, sombre, grand = false, nom, ancien = null }) {
   dit(m.zones >= 2 && !m.tronques.length && !m.coupes.length, `${nom} E : rien de tronqué sans « … », aucun mot coupé`, { tronques: m.tronques.slice(0, 6), coupes: m.coupes });
   // (19 nov.) Le segmenté en haut, sur toute la largeur, sans débordement ; le compte dans la barre (ordinateur) ou dans « ⋯ »
   // (téléphone) ; « Sélectionner » dans « ⋯ ».
+  // (1er déc., coque-logo-nom) Les natures en pastilles PEUVENT défiler au téléphone, à condition d'un fondu au bord (mask).
   const seg = await pg.evaluate(() => { const g = document.querySelector('.n-mail-seg'); if (!g) return null; const h = document.querySelector('[data-v2-mail-tete]');
-    return { deborde: g.scrollWidth > g.clientWidth + 1, pleine: h ? g.getBoundingClientRect().width >= h.getBoundingClientRect().width - 1 : false,
+    const st = getComputedStyle(g); const fondu = /gradient/.test(st.maskImage || st.webkitMaskImage || '');
+    return { deborde: g.scrollWidth > g.clientWidth + 1 && !fondu, pleine: h ? g.getBoundingClientRect().width >= h.getBoundingClientRect().width - 1 : false,
       compte: !!document.querySelector('[data-v2-mail-compte] select, [data-v2-mail-compte-feuille] select, [data-v2-mail-plus]'), selectionnerSeul: !!document.querySelector('.vrm-serie-entree') }; });
   dit(seg && !seg.deborde && seg.pleine && seg.compte && !seg.selectionnerSeul, `${nom} E : segmenté pleine largeur sans débordement, compte dans la barre ou « ⋯ », « Sélectionner » dans « ⋯ »`, seg);
   const paE = await pg.evaluate((f) => eval('(' + f + ')')(), PASTILLE.toString());

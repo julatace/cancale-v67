@@ -170,7 +170,8 @@ if (arg.includes('--prouve')) {
   dit(/const d = capsMax > 0 \? \{ at: capsMax,/.test(A) && /data-etat-derniere-source=\{capsMax > 0 \? 'comptes' : 'diagnostic'\}/.test(A), 'la pastille : « Dernière capture » lit la même source que la liste des comptes');
   // La cloche.
   const C = sansCommentaires(src.centre);
-  dit(/<SheetShell onClose=\{onFermer\} titre="Notifications"/.test(C) && !/createPortal/.test(C) && !/vrm-cn-voile/.test(C), 'la cloche passe par SheetShell (poignée, croix, portail) — plus de calque fait main');
+  // (1er déc., coque-logo-nom) Le titre passe par `tr()` ; à l'ordinateur, la MÊME feuille en panneau de droite (`cote="droite"`).
+  dit(/<SheetShell onClose=\{onFermer\} titre=\{tr\('cn\.p\.titre'\)\}/.test(C) && /<SheetShell onClose=\{onFermer\} titre=\{tr\('cn\.p\.titre'\)\} cote="droite"/.test(C) && !/createPortal/.test(C) && !/vrm-cn-voile/.test(C), 'la cloche passe par SheetShell (poignée, croix, portail ; panneau de droite à l’ordinateur) — plus de calque fait main');
   // (15 nov.) La cloche ne lit plus les achats pour proposer une case : plus de `calculerOuRanger`, rien des propositions gardées.
   const coque = bloc('function CentreNotifsCoque(', '\n}\n');
   dit(!!coque && !/calculerOuRanger|aRanger|enPlus|vrm_ranger_/.test(coque) && !/function calculerOuRanger/.test(A), 'la cloche ne calcule plus rien sur les achats (aucune case proposée à un achat arrivé)', coque.slice(0, 80));

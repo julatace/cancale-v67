@@ -145,9 +145,11 @@ async function partieE(nav, W, th) {
   const plus = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-mail-choix]')].map((e) => e.getAttribute('data-v2-mail-choix')));
   dit(plus.includes('ventes') && plus.includes('achats'), `${T} E4 « Ventes » et « Achats » dans « Plus de filtres »`, plus);
   await capture(pg, `e-plus-${W}-${th}`);
-  await pg.locator('[data-v2-mail-choix="ventes"]').first().click().catch(() => {});
+  // (1er déc., coque-logo-nom) « Ventes » est une PASTILLE de nature (au-dessus de la liste) : elle s'allume (aria-pressed) et filtre.
+  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+  await pg.locator('[data-mail-filtre-nature="ventes"]').first().click().catch(() => {});
   await pg.waitForTimeout(1500);
-  const f = await pg.evaluate(() => ({ chip: (document.querySelector('[data-v2-mail-filtre]') || {}).innerText || '', n: document.querySelectorAll('[data-boite-email]').length }));
+  const f = await pg.evaluate(() => { const c = document.querySelector('[data-mail-filtre-nature="ventes"]'); return { chip: c && c.getAttribute('aria-pressed') === 'true' ? (c.innerText || '') : '', n: document.querySelectorAll('[data-boite-email]').length }; });
   dit(/Ventes/.test(f.chip) && f.n === 1, `${T} E4 le filtre « Ventes » s'applique et se dit`, f);
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();

@@ -35,6 +35,7 @@ import ecran_essouffle from './de/essouffle.js';   // (28 nov.) « S’essouffle
 import ecran_sneakers from './de/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
 import ecran_transp_depenses from './de/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './de/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
+import ecran_coque_logo_nom from './de/coqueLogoNom.js';
 import ecran_a_distance from './de/aDistance.js';
 import ecran_serveur from './de/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './de/agir.js';
@@ -2565,4 +2566,5 @@ export default {
   ...ecran_import_autre_outil,
   ...ecran_garde_fraicheur,
   ...ecran_installer,
+  ...ecran_coque_logo_nom,
 };
