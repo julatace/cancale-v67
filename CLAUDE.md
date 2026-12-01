@@ -468,7 +468,7 @@ sans la fonction.
 | `fichevc` `supprimervinted` | `publierFicheCarte` · `supprimerVintedCarte` | **5.471.0** (30 nov.) | panneau : fiche « En attente » publiée sur Vestiaire (agent, ses questions, photos du studio) ; UNE annonce Vinted supprimée, SA confirmation « sans retour », jamais auto — `2026-11-29-en-attente.md` (PR 5) |
 | `marquelue` | `marquesUnTour` | **5.469.0** (30 nov.) | marque invisible LUE (pixels dans le worker, `<filigrane-regle>`) sur les photos 1–3 du dressing (vendues comprises), Leboncoin, Vestiaire ⇒ `photo_marque_*` ; budget de LECTURE, jamais relue — `2026-11-29-en-attente.md` (PR 4) |
 | `connexionpanneau` | `ouvrirPanneauConnexion` | **5.460.0** (29 nov.) | pas connecté : grand panneau flouté, connexion dedans ; mot de passe et code avec le jeton anti-robot de vrm.center |
-| `favorislisteentiere` | `listeClocheJusqua` | **5.440.2** (24 nov.) | « pas trouvé dans tes notifications » seulement liste de Vinted lue jusqu'au bout ; sinon le favori attend |
+| `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
 | `favorislienapp` `favoriscommande` | `lienFavoriProfond` · `identiteParCommande` | **5.440.1** (23 nov. nuit) | favoris : la notification au lien d'application (`vintedfr://messaging?item_id=&user_id=`) reconnue par ses DEUX identités ; conversation sans article ⇒ identité par SA commande (uuid, n°, acheteur, côté vendeur, article), forme inconnue notée (clés/types), sinon rien ne part |
 | `reperage` `clocheauto` `messagerieuuid` `fenetrefavoris` | `vrm-trouver.js:trouver` · `pageNotifsConnue` · `retenirRouteConv` · `lignesFavoris` | **5.440.0** (23 nov.) | favoris sans geste, messagerie uuid, fenêtre ligne par ligne |
 | `vcfavmessages` | `envoyerVcFav` | **5.459.0** (28 nov.) | Vestiaire · J'aime : cloche lue par la page, message (Stream) et offre bornée minOffer/maxOffer aux personnes qui ont aimé, tableau du panneau, sur SON clic ; Leboncoin « Leur écrire » respecte `vrm_crm_exclus` — `2026-11-28-vestiaire-favoris.md` |
@@ -489,12 +489,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · E-mails d'abonnement, « Ta semaine », modèles Supabase (`claude/mails-cycle`)** : cycle complet à registre (essai, impayé, carte, reçu, résiliation), liens signés vers Stripe, « Ta semaine » le lundi, 6 notifications de sécurité ; style en attente du choix de Julien. `docs/passation/2026-12-01-mails-cycle.md`. Geste : `STRIPE_SECRET_KEY`, webhook `invoice.payment_failed`, e-mails Stripe coupés, modèles Supabase recollés.
+- **1er déc. · E-mails d'abonnement (`mails-cycle`)** : cycle à registre, liens signés vers Stripe, « Ta semaine », 6 notifications Supabase ; style en attente. `2026-12-01-mails-cycle.md`. Geste : `STRIPE_SECRET_KEY`, webhook `invoice.payment_failed`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.475.0** (1er déc., pause des favoris en clair ; avant 5.474.0 offres partout, 5.472.0, 5.470.0 mode ordinateur allumé, 5.469.0, 5.468.0, 5.467.0, 5.466.0, 5.465.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.476.0** (1er déc., favoris par la page ; avant 5.475.0 pause en clair, 5.474.0 offres partout, 5.472.0, 5.470.0 mode ordinateur allumé, 5.469.0, 5.468.0, 5.467.0, 5.466.0, 5.465.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
