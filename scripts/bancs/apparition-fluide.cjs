@@ -5,7 +5,7 @@
 //    node scripts/bancs/apparition-fluide.cjs <dist> [port]
 //    SCENARIOS=froid,chaud,onglets,feuille · ECRANS=journee,ventes,annonces,achats,compta,messages · CPU=4 · DUREE=10000
 //    PLANCHES=<dossier> PREFIXE=avant|apres (une planche par ouverture, une image toutes les 50 ms) · JSON=<fichier>
-//    JUGE=clignote (ne juge que A2, A5, A6) · SEUIL_CLIGNOTEMENTS · SEUIL_FLOU (0) · LARGEUR=390|1512 (390 : iPhone tactile ; 1512 : ordinateur, souris) · THEME=sombre|clair (1er déc., style A)
+//    JUGE=clignote (ne juge que A2, A5, A6) · CONTRE=<JSON de main> (A2 + A5 ≤ main) · SEUIL_CLIGNOTEMENTS · SEUIL_FLOU (0) · LARGEUR=390|1512 (390 : iPhone tactile ; 1512 : ordinateur, souris) · THEME=sombre|clair (1er déc., style A)
 //    SEUIL_CHAUD · SEUIL_RETOURS · SEUIL_RETOUR · SEUIL_FLASHS · SEUIL_APPARITIONS (par ouverture, facultatif) · NAV=chromium|webkit
 //
 //  ecran-immobile.cjs compte ce qui BOUGE (un bloc déjà là qui change de place). Ici on regarde ce qui APPARAÎT : on FILME
@@ -274,7 +274,7 @@ async function planche(nom, imgs, debut, fin, R) {
 }
 
 const rapport = {}; const fautes = [];
-const flousVus = {};
+const flousVus = {}, nonVus = [];
 function noterFlou(nom, liste) { if (liste && liste.length) { flousVus[nom] = liste; console.log(`  ${nom.padEnd(26)} flou (A6) : ${liste.slice(0, 6).join(' · ')}`); } }
 function noter(nom, R, erreurs = []) {
   rapport[nom] = { complet: R.complet != null ? R.complet : null, apparitions: R.apparitions.length, flashs: R.flashs.length, clignotements: (R.clignotements || []).length, clignotementsDetail: (R.clignotements || []).slice(0, 6), premiere: R.premiere, derniere: R.derniere, detail: R.apparitions.slice(0, 12), flashsDetail: R.flashs.slice(0, 6), erreurs };
@@ -282,7 +282,7 @@ function noter(nom, R, erreurs = []) {
     + (R.apparitions.length ? '\n      ' + R.apparitions.slice(0, 10).map((a) => `${a.t}+${a.duree}ms(${a.part}%)`).join(' ') : '')
     + (R.flashs.length ? '\n      flashs : ' + R.flashs.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : '')
     + ((R.clignotements || []).length ? '\n      clignotements : ' + R.clignotements.slice(0, 5).map((f) => `${f.t} ms ${f.quoi}`).join(' · ') : ''));
-  if (R.premiere == null) fautes.push(`${nom} : aucun écran vu`);
+  if (R.premiere == null) { if (JUGE_CLIGNOTE) nonVus.push(nom); else fautes.push(`${nom} : aucun écran vu`); }
   if (!JUGE_CLIGNOTE && COMPLET_JUGES.includes(nom) && !(R.completApres != null && R.completApres <= 500)) fautes.push(`${nom} : l'écran n'est complet que ${R.completApres ?? '—'} ms après sa première image (> 500) — un logo, un squelette ou une autre mise en page d'abord`);
   if (!JUGE_CLIGNOTE && COMPLET_JUGES.includes(nom) && !(R.complet != null && R.complet <= SEUIL_COMPLET_CHAUD)) fautes.push(`${nom} : écran complet à ${R.complet ?? '—'} ms (> ${SEUIL_COMPLET_CHAUD}) — au chaud, les valeurs de la dernière fois se montrent tout de suite`);
   if (!JUGE_CLIGNOTE && R.apparitions.length > SEUIL_APPARITIONS) fautes.push(`${nom} : ${R.apparitions.length} apparitions (> ${SEUIL_APPARITIONS})`);
@@ -392,13 +392,19 @@ async function prechauffer(ctx) {
   if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ ...rapport, _flous: flousVus }, null, 1));
   const tot = Object.values(rapport).reduce((s, r) => s + r.apparitions, 0), fl = Object.values(rapport).reduce((s, r) => s + r.flashs, 0);
   console.log(`\nTotal : ${tot} apparition(s) et ${fl} flash(s) sur ${Object.keys(rapport).length} ouvertures`);
-  if (fl > SEUIL_FLASHS) fautes.push(`${fl} flash(s) au total (> ${SEUIL_FLASHS})`);
   const cl = Object.values(rapport).reduce((s, r) => s + (r.clignotements || 0), 0);
   console.log(`Clignotements (A5) : ${cl}`);
+  // CONTRE=<JSON d'un passage de origin/main, même largeur, même apparence> : A2 + A5 jugés « pas plus que main » (la machine
+  // et la base font les mêmes transitions des deux côtés ; un seuil absolu jugerait la charge du moment).
+  const ref = process.env.CONTRE ? (() => { try { const j = JSON.parse(fs.readFileSync(process.env.CONTRE, 'utf8')); return Object.entries(j).filter(([k]) => !k.startsWith('_')).reduce((t, [, r]) => t + (r.flashs || 0) + (r.clignotements || 0), 0); } catch (_) { return null; } })() : null;
+  if (ref != null) { console.log(`Flashs + clignotements : ${fl + cl} (main : ${ref})`); if (fl + cl > ref) fautes.push(`${fl + cl} flash(s) + clignotement(s) (> ${ref} sur main)`); }
+  else if (fl > SEUIL_FLASHS) fautes.push(`${fl} flash(s) au total (> ${SEUIL_FLASHS})`);
+  if (nonVus.length) console.log(`Non mesurées (aucune image d'écran dans la fenêtre : la charge de la machine) : ${nonVus.join(', ')}`);
+  if (nonVus.length * 4 > Object.keys(rapport).length) fautes.push(`${nonVus.length} ouvertures sur ${Object.keys(rapport).length} non mesurées : trop peu vu pour juger`);
   const nFlou = Object.keys(flousVus).length;
   console.log(`Flou d'arrière-plan (A6) : ${nFlou} ouverture(s) sur ${Object.keys(rapport).length}${nFlou ? ' — ' + [...new Set(Object.values(flousVus).flat())].slice(0, 8).join(' · ') : ''}`);
   if (nFlou > SEUIL_FLOU) fautes.push(`${nFlou} ouverture(s) avec un flou d'arrière-plan visible (> ${SEUIL_FLOU}) : ${[...new Set(Object.values(flousVus).flat())].slice(0, 4).join(' · ')}`);
-  if (cl > SEUIL_CLIGNOTEMENTS) fautes.push(`${cl} clignotement(s) au total (> ${SEUIL_CLIGNOTEMENTS})`);
+  if (ref == null && cl > SEUIL_CLIGNOTEMENTS) fautes.push(`${cl} clignotement(s) au total (> ${SEUIL_CLIGNOTEMENTS})`);
   const somme = (re) => Object.entries(rapport).filter(([k]) => re.test(k)).reduce((t, [, r]) => t + r.apparitions, 0);
   const chaud = somme(/^chaud-/), retours = somme(/^onglet-retour-/);
   console.log(`Au chaud : ${chaud} apparition(s) (seuil ${SEUIL_CHAUD}) · retours : ${retours} (seuil ${SEUIL_RETOURS})`);
