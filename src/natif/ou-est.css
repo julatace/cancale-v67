@@ -40,3 +40,7 @@
     @keyframes n-oe-entre { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
   }
 }
+/* Les formes de bouton communes (`.sb-touche`, `.sb-rond`, src/design/studio.css) sont posées hors couche et fortes : ici, la
+   cible au doigt reste ≥ 44 px (48 pour le geste du pied). */
+:root:root:root:root:root:root:root:root body .n-oe .n-oe-fermer { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; padding: 0 !important; }
+:root:root:root:root:root:root:root:root body .n-oe .n-oe-stock { min-height: 48px !important; padding: 0 20px !important; font-size: 16px !important; gap: 8px !important; }

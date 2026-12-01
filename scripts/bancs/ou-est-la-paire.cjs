@@ -5,7 +5,7 @@
 //      du N°12 avec SA case (rangée 2, case 3), le N° en très grand (≥ 60 px), le mini-plan à UNE case allumée ;
 //   O2 « Voir dans le Stock » ferme la feuille et ouvre le Stock ;
 //   O3 un N° sans case (99) : « Pas rangée », sa raison, « Ranger dans le Stock » ; jamais une case ;
-//   O4 un N° porté par deux paires (30) : aucune case, aucun geste vers le Stock ;
+//   O4 un N° porté par deux paires (991, la liste `vrm_num_doublons` posée sur l'appareil) : aucune case, aucun geste vers le Stock ;
 //   O5 Échap ferme ; cibles ≥ 44 px ; rien ne déborde ; aucune erreur JS ; rien d'écrit en base.
 //  Jugé sur data-* et nombres (jamais un libellé). 390 tactile ET 1512, clair ET sombre. `SHOTS=dossier` (à REGARDER).
 // ════════════════════════════════════════════════════════════════════════════
@@ -35,19 +35,23 @@ function baseOuEst() {
   const b = base();
   const m = b.main[0].data;
   m.vrm_meubles = [{ id: 'mA', name: 'Étagère A', type: 'etagere', cols: 4, rows: 3 }];
-  m.vrm_slots = { 12: { m: 'mA', i: 6 }, 30: { m: 'mA', i: 1 } };
-  m.vrm_num_doublons = { nums: ['30'], at: Date.now() };
+  // N°12 est une vente à expédier de la base ; N°991 n'est porté par aucune vente (la sortie automatique ne libère pas sa case).
+  m.vrm_slots = { 12: { m: 'mA', i: 6 }, 991: { m: 'mA', i: 1 } };
   return b;
 }
 
 async function passe(nav, W, sombre, b) {
   const T = `[${W}px ${sombre ? 'sombre' : 'clair'}]`;
   const o = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=ventes' });
-  const ecrits = [];
-  o.pg.on('request', (r) => { const u = decodeURIComponent(r.url()); if (/\/rest\/v1\/app_data/.test(u) && /POST|PATCH|DELETE/.test(r.method())) { try { const x = JSON.parse(r.postData() || 'null'); const s = JSON.stringify(x); if (/vrm_slots|vrm_meubles/.test(s) && !/"id":"main"/.test(s)) ecrits.push(u.slice(0, 120)); } catch (_) {} } });
+  // Une écriture qui CHANGE les cases ou les meubles (la synchronisation de `main` qui les renvoie tels quels n'en est pas une).
+  const ecrits = []; const m0 = b.main[0].data; const meme = (a, x) => JSON.stringify(a) === JSON.stringify(x);
+  o.pg.on('request', (r) => { const u = decodeURIComponent(r.url()); if (!/\/rest\/v1\/app_data/.test(u) || !/POST|PATCH|DELETE/.test(r.method())) return;
+    try { const x = JSON.parse(r.postData() || 'null'); for (const l of (Array.isArray(x) ? x : [x])) { const d = l && (l.data || l); if (!d || typeof d !== 'object') continue;
+      if (('vrm_slots' in d && !meme(d.vrm_slots, m0.vrm_slots)) || ('vrm_meubles' in d && !meme(d.vrm_meubles, m0.vrm_meubles))) ecrits.push(u.slice(0, 120)); } } catch (_) {} });
   await o.pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {});
   await attendre(o.pg, () => o.pg.evaluate(() => { try { return !!JSON.parse(localStorage.getItem('vrm_slots') || 'null'); } catch (_) { return false; } }), 15000);
-  await o.pg.waitForTimeout(1500); o.erreurs.length = 0;
+  await o.pg.waitForSelector('[data-vn-rang], [data-vn-route], .vrm-main [data-ps-bloc], [data-vv-rang]', { timeout: 30000 }).catch(() => {});
+  await o.pg.waitForTimeout(2500); o.erreurs.length = 0;
   // O1 — la pop-up d'une vente
   await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:evenement', { detail: { title: 'Vendu ! Nike Air Max 90', body: 'N°12 · 75 €', tag: 'sale-banc-1', numero: '12', url: '/?tab=ventes' } })));
   const pop = await attendre(o.pg, () => visible(o.pg, '[data-n-pop-ou-est="12"]'), 8000);
@@ -84,7 +88,7 @@ async function passe(nav, W, sombre, b) {
   await o.pg.keyboard.press('Escape'); await o.pg.waitForTimeout(400);
   dit(!(await visible(o.pg, '[data-oe]')), `${T} O5 Échap ferme la feuille`);
   // O4 — N° en double
-  await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ou-est', { detail: { num: '30' } })));
+  await o.pg.evaluate(() => { localStorage.setItem('vrm_num_doublons', JSON.stringify({ nums: ['991'], at: Date.now() })); window.dispatchEvent(new CustomEvent('vrm:ou-est', { detail: { num: '991' } })); });
   await attendre(o.pg, () => visible(o.pg, '[data-oe]'), 6000);
   const r4 = await lire(o.pg);
   dit(!!r4 && r4.etat === 'doublon' && r4.cibles === 0 && !r4.stock, `${T} O4 N° porté par deux paires : aucune case, aucun geste vers le Stock`, JSON.stringify(r4));
