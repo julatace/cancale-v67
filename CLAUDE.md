@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Formule annuelle « 2 mois offerts » (`claude/formule-annuelle`)** : Solo 169,90 €, Pro 199,90 € / an, cachée tant que les prix Stripe `vrm_solo_annuel` / `vrm_pro_annuel` n'existent pas ; aucune remise à l'année. `2026-12-01-formule-annuelle.md`. Geste : créer les 2 prix + portail.
+- **1er déc. · Formule annuelle (`claude/formule-annuelle`)** : Solo 169,90 €, Pro 199,90 € / an, cachée sans les prix Stripe `vrm_solo_annuel`/`vrm_pro_annuel`. `2026-12-01-formule-annuelle.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
