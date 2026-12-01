@@ -210,8 +210,8 @@ function analyser(imgs, { debut = 0, fin = Infinity, geste = false } = {}) {
   if (L.length < 3) return R;
   let i0 = 0;
   // (les premières images de la vidéo, avant la page — le gris ou le noir uni de Playwright, hors des gris du thème sombre — ne comptent pas)
-  //  (en clair : le blanc pur de la page vide, hors du gris clair du thème)
-  const avantPage = (g) => { const m = mediane(g); return (CLAIR ? m >= 250 : (m >= 100 || m < 24)) || contenu(g) < 0.06; };
+  //  (en clair : le gris de Playwright avant la page ; une page vide, blanche ou non, n'a pas de contenu)
+  const avantPage = (g) => { const m = mediane(g); return (CLAIR ? (m >= 100 && m < 200) : (m >= 100 || m < 24)) || contenu(g) < 0.06; };
   if (!geste) { while (i0 < L.length && avantPage(L[i0].gris)) i0++; if (i0 >= L.length) return R; R.premiere = L[i0].t; }
   const d = []; for (let i = 1; i < L.length; i++) d.push(diff(L[i - 1].gris, L[i].gris));
   // Les suites d'images qui changent, séparées par au moins une image immobile.
