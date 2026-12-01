@@ -165,3 +165,5 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
 .vrm-rf-puce .vrm-rg-n { font-weight: 500; color: var(--rg-gris, #6e6e73); }
 .vrm-rf-puce[aria-pressed="true"] .vrm-rg-n { color: inherit; opacity: .75; }
 .vrm-rg-texte > .vrm-relie { align-self: flex-start; margin-top: 4px; }
+/* Au téléphone, la rangée Compte · Statut · Filtres défile de côté : un fondu au bord droit dit qu'il y a une suite. */
+@media (max-width: 899px) { .vrm-rg-facettes[data-rf-rangee] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; } }
