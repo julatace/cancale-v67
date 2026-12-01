@@ -376,6 +376,8 @@ function attenduVentesMois() {
         const c = B.creations[0] || {};
         dit(c.p_nom === 'Académie Revente — Promo 2026' && c.p_visibilite === 'public' && c.p_createur === 'Coach Alice' && /Respect et bienveillance/.test(c.p_regles || ''), 'la base reçoit exactement ce qui a été saisi', JSON.stringify(c).slice(0, 200));
         dit(!!(await pg.$('[data-gp-copier-lien]')) && !!(await pg.$('[data-gp-copier-code]')) && !!(await pg.$('[data-gp-qr]')), 'ensuite : lien, code, QR');
+        const horsEcran = await pg.$$eval('[data-gp-copier-lien], [data-gp-copier-code]', (l) => l.map((b) => Math.round(b.getBoundingClientRect().right)).filter((r) => r > window.innerWidth));
+        dit(horsEcran.length === 0, '« Copier » (lien et code) reste dans l’écran, même avec un long lien', JSON.stringify(horsEcran));
         await capture(pg, `apres-creer-5-inviter-${tag}`);
         const pc = await cibles(pg, '.gp-feuille button, .gp-feuille input[type=radio]');
         dit(pc.filter((x) => !/^$/.test(x.t)).length === 0, 'cibles ≥ 44 px dans la feuille', JSON.stringify(pc));

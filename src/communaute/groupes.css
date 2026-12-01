@@ -298,7 +298,8 @@
 @media (max-width: 480px) { .gp-inv-grille { grid-template-columns: minmax(0, 1fr); } .gp-qr { width: 160px; margin: 0 auto; } }
 .gp-qr { width: 148px; border-radius: 12px; overflow: hidden; border: 1px solid var(--gp-bord); background: #fff; }
 .gp-qr svg { display: block; width: 100%; height: auto; }
-.gp-inv-champs { display: grid; gap: 12px; min-width: 0; }
+.gp-inv-champs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.gp-inv-champs > *, .gp-invitation, .gp-inv-grille > * { min-width: 0; }
 .gp-inv-libelle { display: block; font-size: 12px; font-weight: 600; color: var(--gp-encre-2); margin: 0 0 4px; }
 .gp-inv-valeur { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .gp-inv-valeur output { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: var(--n-r-bouton, 8px); background: var(--gp-carte); border: 1px solid var(--gp-bord); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
@@ -309,7 +310,7 @@
 .gp-page-tete { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
 .gp-page-titre { min-width: 0; }
 .gp-page-titre h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; line-height: 1.2; }
-.gp-page-titre p { margin: 4px 0 0; color: var(--gp-encre-2); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.gp-page-titre p { margin: 4px 0 0; color: var(--gp-encre-2); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .gp-page-actions { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 560px) {
   .gp-page-tete { gap: 10px; } .gp-page-tete .gp-logo-l { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; }
@@ -360,7 +361,7 @@
 .gp-recherche { position: relative; display: block; }
 .gp-recherche svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gp-encre-2); pointer-events: none; }
 .vrm-communaute .gp-recherche input { padding-left: 38px; }
-.vrm-communaute .gp-tri-choix select { width: auto; min-width: 0; max-width: 150px; }
+.vrm-communaute .gp-tri-choix select { width: auto; min-width: 0; max-width: 132px; }
 .gp-puces { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
 .gp-puces::-webkit-scrollbar { display: none; }
 .vrm-communaute .gp-puce { flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--gp-carte); color: var(--gp-encre); border: 1px solid var(--gp-bord); font-size: 14px; font-weight: 600; gap: 6px; position: relative; }

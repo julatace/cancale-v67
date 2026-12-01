@@ -235,7 +235,7 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
       <Logo photo={photo} nom={g.nom} taille="l" />
       <div className="gp-page-titre">
         <h2>{g.nom}</h2>
-        <p><span data-gp-acces-page={g.visibilite}>{tr('gp.acces.' + g.visibilite + '.t')}</span> · <PuceRole role={g.role} /></p>
+        <p><span data-gp-acces-page={g.visibilite}>{tr('gp.acces.' + g.visibilite + '.t')}</span><PuceRole role={g.role} /></p>
       </div>
       <div className="gp-page-actions">
         <button type="button" className="gp-btn gp-btn-2" onClick={() => onFeuille({ type: 'inviter', g })} data-gp-inviter>{tr('gp.inv.bouton')}</button>

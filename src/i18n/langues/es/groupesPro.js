@@ -134,7 +134,7 @@ export default {
  "gp.onglet.partage": "Lo que comparto",
  "gp.m.chercher": "Buscar un miembro",
  "gp.m.tri": "Ordenar",
- "gp.m.tri.recent": "Más recientes",
+ "gp.m.tri.recent": "Recientes",
  "gp.m.tri.nom": "Nombre",
  "gp.m.tri.actif": "Actividad",
  "gp.m.filtre": "Filtrar miembros",
