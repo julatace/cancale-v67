@@ -115,6 +115,21 @@ const memoire = () => { const m = new Map(); return { getItem: (k) => (m.has(k) 
       && !/askConfirm|vmrCmd|fetch\(|vinted_annonces_vendues/.test(corps + corpsG), '9 · « Tu l’as encore ? » : trois réponses en geste annulable, rien d’autre (ni confirmation, ni Vinted, ni vente inventée)', corps.slice(0, 120));
   }
 
+  // ── 10. (1er déc.) La ligne de Ma journée ATTEND la carte qui peut dire une source (`attendSesCartes`) ──
+  // Mesuré : « Au moins 2 choses à trancher » montré puis retiré 1,3 s plus tard (banc scripts/bancs/a-trancher-stable.cjs).
+  {
+    const L = (o) => ({ lignes: Object.entries(o).map(([cle, n]) => ({ cle, n })) });
+    dit(A.attendSesCartes(L({ 'achats-sans-prix': 2, 'sms-pickup': 0 }), ['achats-sans-prix']) === true, '10 · une source comptée qu’une carte pas décidée peut dire ⇒ la ligne attend');
+    dit(A.attendSesCartes(L({ 'achats-sans-prix': undefined, 'sms-pickup': 1 }), new Set(['achats-sans-prix'])) === true, '10 · pas encore comptée (undefined) ⇒ attend aussi (sinon montrée puis cachée quand le nombre arrive)');
+    dit(A.attendSesCartes(L({ 'achats-sans-prix': null }), ['achats-sans-prix']) === true, '10 · pas su (null) tant que la carte n’est pas décidée ⇒ attend (la borne de 8 s est dans l’écran)');
+    dit(A.attendSesCartes(L({ 'achats-sans-prix': 0, 'sms-pickup': 1 }), ['achats-sans-prix']) === false, '10 · une source à 0 ne fait rien attendre');
+    dit(A.attendSesCartes(L({ 'achats-sans-prix': 2 }), []) === false && A.attendSesCartes(null, ['achats-sans-prix']) === false, '10 · aucune carte en attente ⇒ rien n’attend ; état absent ⇒ rien');
+    dit(A.JOB_SOURCE.completer === 'achats-sans-prix', '10 · l’entrée « Compléter » dit bien la source « annonces sans prix d’achat »');
+    const comptaSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8').replace(/\/\/.*$/gm, '');
+    dit(/const aTrAttend = [^;]*attendSesCartesTrancher\(aTrJ, \[JOB_SOURCE_TRANCHER\.completer\]\)/.test(comptaSrc) && /if \(aTrJ && aTrJ\.total > 0 && !aTrAttend\)/.test(comptaSrc),
+      '10 · Ma journée pose la carte « à trancher » seulement quand elle n’attend plus (`aTrAttend`)');
+  }
+
   console.log(ko ? `\n${ko} rouge(s)` : '\nÀ trancher : chaque nombre vient de son écran, pas su ≠ 0.');
   process.exit(ko ? 1 : 0);
 })();
