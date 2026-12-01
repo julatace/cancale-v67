@@ -135,7 +135,7 @@ const DANS_PAGE = () => {
   window.__banc = { lister, etat, agir, couvertPar, brutes, debord, ouverte: () => { if (window.__bancFenetre) return true; const r = racine(); const c = r && r.querySelector('.carte'); return !!(c && c.classList.contains('on')); }, page: () => { const r = racine(); const v = r && r.querySelector('[data-vx]'); return v ? v.getAttribute('data-page') : null; } };
 };
 
-const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'notifications', 'automatisations', 'file', 'sante', 'parametres', 'etat-deconnecte', 'etat-choix', 'etat-sans-compte', 'etat-leboncoin', 'etat-vestiaire', 'fenetre-reliee', 'fenetre-pas-reliee', 'fenetre-onglet-etat', 'fenetre-reparer'];
+const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres', 'etat-deconnecte', 'etat-choix', 'etat-sans-compte', 'etat-leboncoin', 'etat-vestiaire', 'fenetre-reliee', 'fenetre-pas-reliee', 'fenetre-onglet-etat', 'fenetre-reparer'];
 const FORME_REFUSEE = new Set(['invalide', 'quoi', 'action', 'cle', 'geste', 'inconnu', 'forme']);
 
 async function calme(pg, max = 4000) {
