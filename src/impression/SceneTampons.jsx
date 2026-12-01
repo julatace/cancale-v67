@@ -33,7 +33,15 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
   React.useEffect(() => {
     let vivant = true; setEnCours(true);
     if (!octets || !pose) return undefined;
-    dessiner(cv.current, octets, { page: (page != null ? page : pose.page) + 1, largeur }).then(() => { if (vivant) { setDessins((n) => n + 1); setEnCours(false); if (onDessine) { try { onDessine(cv.current); } catch (_) {} } } }).catch(() => { if (vivant) setEnCours(false); });
+    // (1er déc.) Dessiné À PART puis recopié seulement s'il est le dernier demandé : un dessin plus ancien qui finissait après
+    // un plus récent laissait la page à l'ancienne taille, décalée sous ses tampons.
+    const tmp = document.createElement('canvas');
+    dessiner(tmp, octets, { page: (page != null ? page : pose.page) + 1, largeur }).then(() => {
+      if (!vivant || !cv.current) return;
+      const c = cv.current; c.width = tmp.width; c.height = tmp.height; c.style.width = tmp.style.width; c.style.height = tmp.style.height;
+      try { c.getContext('2d').drawImage(tmp, 0, 0); } catch (_) {}
+      setDessins((n) => n + 1); setEnCours(false); if (onDessine) { try { onDessine(c); } catch (_) {} }
+    }).catch(() => { if (vivant) setEnCours(false); });
     return () => { vivant = false; };
   }, [octets, pose, page, largeur]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { setBoites({ n: pose && pose.place ? { ...pose.place } : null, m: pose && pose.mentionBoite ? { ...pose.mentionBoite } : null }); }, [pose]);

@@ -80,7 +80,7 @@ function AttenteBordereaux({ lignes, progression, onReessayer }) {
   const part = total ? (lus + poses + ko.length * 2) / (2 * total) : 0;
   const MAX = 8, vus = lignes.slice(0, MAX), reste = total - vus.length;
   return (
-    <div className="vrm-apx-attente" data-impr-apercu-prepare="" data-impr-attente={phase} data-impr-attente-fait={prets} data-impr-attente-total={total}>
+    <div className="vrm-apx-attente" data-acc-pendant="colis.imprimer" data-impr-apercu-prepare="" data-impr-attente={phase} data-impr-attente-fait={prets} data-impr-attente-total={total}>
       <div className="vrm-apx-pile" aria-hidden="true">
         {vus.map((l, i) => {
           const e = etats[l.cle] || 'attente';
@@ -143,24 +143,35 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const plages = res ? (res.plages || []) : [];
   const items = res ? (res.items || []) : [];
   const largeurEcran = typeof window !== 'undefined' ? window.innerWidth : 420;
-  const hauteurEcran = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const [hauteurEcran] = React.useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800));
   const mobile = largeurEcran < 640;
   const largeurDispo = Math.max(200, (largeurPiste || Math.min(680, largeurEcran - 48)) - 16);
-  const hauteurMax = Math.max(260, Math.round(hauteurEcran * (mobile ? 0.5 : 0.56)));
-  // La largeur de la piste, mesurée (la feuille change de taille avec la fenêtre).
-  React.useEffect(() => {
+  const hauteurMax = Math.max(240, mobile ? Math.round(hauteurEcran * 0.42) : Math.min(560, hauteurEcran - 540));
+  // La largeur de la piste, mesurée UNE fois puis au redimensionnement de la fenêtre seulement (arrondie à 8 px) : une
+  // largeur qui bouge redessine chaque page, et un dessin plus ancien qui finit après un plus récent décalerait la page
+  // sous ses tampons.
+  React.useLayoutEffect(() => {
     const el = piste.current; if (!el) return undefined;
-    const m = () => setLargeurPiste(el.clientWidth || 0); m();
-    let ro = null; try { ro = new ResizeObserver(m); ro.observe(el); } catch (_) { window.addEventListener('resize', m); }
-    return () => { if (ro) ro.disconnect(); else window.removeEventListener('resize', m); };
+    let t = null;
+    const m = () => { const w = Math.floor((el.clientWidth || 0) / 8) * 8; setLargeurPiste((x) => (Math.abs(x - w) >= 16 ? w : x)); };
+    m();
+    const r = () => { clearTimeout(t); t = setTimeout(m, 180); };
+    window.addEventListener('resize', r);
+    return () => { clearTimeout(t); window.removeEventListener('resize', r); };
   }, [!!res]);   // eslint-disable-line react-hooks/exhaustive-deps
   const allerA = (i) => {
     const el = piste.current; if (!el) return;
     const k = Math.max(0, Math.min(plages.length - 1, i));
     setActif(k);
-    try { el.scrollTo({ left: k * el.clientWidth, behavior: reduit() ? 'auto' : 'smooth' }); } catch (_) { el.scrollLeft = k * el.clientWidth; }
+    const it = el.children[k]; const x = it ? it.offsetLeft - el.children[0].offsetLeft : k * el.clientWidth;
+    try { el.scrollTo({ left: x, behavior: reduit() ? 'auto' : 'smooth' }); } catch (_) { el.scrollLeft = x; }
   };
-  const surDefile = () => { const el = piste.current; if (!el || !el.clientWidth) return; const k = Math.round(el.scrollLeft / el.clientWidth); if (k !== actif) setActif(k); };
+  const surDefile = () => {
+    const el = piste.current; if (!el || !el.children.length) return;
+    const o = el.children[0].offsetLeft; let k = 0, d = Infinity;
+    for (let i = 0; i < el.children.length; i++) { const dd = Math.abs(el.children[i].offsetLeft - o - el.scrollLeft); if (dd < d) { d = dd; k = i; } }
+    if (k !== actif) setActif(k);
+  };
   // La vignette du ruban : l'étiquette copiée du rendu de la diapositive (aucun second rendu du PDF).
   const surVignette = (cle, cv, pose, cadre) => {
     try {
@@ -180,21 +191,23 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const poseCourante = plageCourante ? ((plageCourante.poses || [])[0] || null) : null;
   const etatFeuille = pret ? 'pret' : enCours ? 'encours' : (entree && entree.etat) || 'encours';
   return (
-    <Feuille onClose={onFermer} maxWidth={720} z={Z_APERCU_IMPRESSION} titre={tr('tampons.apercu.titre', { n })} data-impr-apercu={etatFeuille} data-impr-apercu-n={n} data-noswipe="1" className="vrm-impr-feuille vrm-tampons-apercu vrm-apx">
+    <Feuille onClose={onFermer} maxWidth={720} z={Z_APERCU_IMPRESSION} titre={tr('tampons.apx.titre', { n })} data-impr-apercu={etatFeuille} data-impr-apercu-n={n} data-noswipe="1" className="vrm-impr-feuille vrm-tampons-apercu vrm-apx">
       {!res ? (
         entree && entree.etat === 'echec' ? <p role="alert" className="vrm-impr-sous">{tr('tampons.apercu.ko')}</p>
           : <AttenteBordereaux lignes={lignesAttente} progression={progression} onReessayer={etat.reessayer || null}/>
       ) : (
         <div className="vrm-apx-corps" data-impr-apercu-vue={vue} data-impr-apercu-actif={actif}>
           <div className="vrm-apx-tete">
-            <p className="vrm-apx-phrase">{tr('tampons.apx.phrase')}</p>
+            <div className="vrm-apx-tete-texte">
+              <p className="vrm-apx-phrase">{tr('tampons.apx.phrase')}</p>
+              <Pourquoi attrs={{ 'data-impr-apercu-pourquoi': '' }}>{tr('tampons.apx.pourquoi')}</Pourquoi>
+            </div>
             <div className="vrm-apx-vues" role="group" aria-label={tr('tampons.apx.vueAria')}>
               {['etiquette', 'page'].map((v) => (
                 <button key={v} type="button" className="sb-touche vrm-apx-vue" aria-pressed={vue === v ? 'true' : 'false'} data-impr-apercu-vue-btn={v} onClick={() => setVue(v)}>{tr(`tampons.apx.${v}`)}</button>
               ))}
             </div>
           </div>
-          <Pourquoi attrs={{ 'data-impr-apercu-pourquoi': '' }}>{tr('tampons.apx.pourquoi')}</Pourquoi>
           {refus ? <p role="alert" data-tampons-refus={refus} className="vrm-apx-note">{tr(`tampons.refus.${['qr', 'code', 'adresse'].includes(refus) ? refus : 'code'}`)}</p> : null}
           {entree && entree.etat === 'echec' ? <p role="alert" className="vrm-apx-note">{tr('tampons.apercu.ko')}</p> : null}
           <div className="vrm-apx-scene">
@@ -213,12 +226,14 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                 );
               })}
             </div>
-            {plages.length > 1 && !mobile ? <>
-              <button type="button" className="sb-rond vrm-apx-fleche vrm-apx-fleche-g" aria-label={tr('tampons.apx.precedent')} disabled={actif <= 0} onClick={() => allerA(actif - 1)} data-impr-apercu-precedent=""><span aria-hidden="true">‹</span></button>
-              <button type="button" className="sb-rond vrm-apx-fleche vrm-apx-fleche-d" aria-label={tr('tampons.apx.suivant')} disabled={actif >= plages.length - 1} onClick={() => allerA(actif + 1)} data-impr-apercu-suivant=""><span aria-hidden="true">›</span></button>
-            </> : null}
           </div>
           <div className="vrm-apx-legende">
+            {plages.length > 1 && !mobile ? (
+              <div className="vrm-apx-fleches">
+                <button type="button" className="sb-rond vrm-apx-fleche" aria-label={tr('tampons.apx.precedent')} disabled={actif <= 0} onClick={() => allerA(actif - 1)} data-impr-apercu-precedent=""><span aria-hidden="true">‹</span></button>
+                <button type="button" className="sb-rond vrm-apx-fleche" aria-label={tr('tampons.apx.suivant')} disabled={actif >= plages.length - 1} onClick={() => allerA(actif + 1)} data-impr-apercu-suivant=""><span aria-hidden="true">›</span></button>
+              </div>
+            ) : null}
             <div className="vrm-apx-legende-texte">
               {itCourant.numero ? <b className="vrm-apx-num">N°{itCourant.numero}</b> : null}
               <span className="vrm-apx-titre">{itCourant.title || ''}</span>
@@ -242,14 +257,16 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
               })}
             </div>
           ) : null}
-          <label className="vrm-tampon-case vrm-apx-tous">
-            <input type="checkbox" data-impr-apercu-tous={etat.tous ? '1' : '0'} checked={!!etat.tous} onChange={(e) => onTous(e.target.checked)}/>
-            {tr('tampons.apercu.tous')}
-          </label>
           <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
         </div>
       )}
       <div className="vrm-tampons-apercu-pied vrm-apx-pied">
+        {res ? (
+          <label className="vrm-tampon-case vrm-apx-tous">
+            <input type="checkbox" data-impr-apercu-tous={etat.tous ? '1' : '0'} checked={!!etat.tous} onChange={(e) => onTous(e.target.checked)}/>
+            {tr('tampons.apercu.tous')}
+          </label>
+        ) : <span/>}
         <Bouton variante="primaire" plein icone="printer" data-impr-apercu-imprimer="" data-imprime="1" disabled={occupe || !res} onClick={onImprimer}>{tr('tampons.apx.imprimer', { n: nImprime })}</Bouton>
       </div>
     </Feuille>

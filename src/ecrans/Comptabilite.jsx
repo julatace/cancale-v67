@@ -20831,10 +20831,23 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [choixPapier, setChoixPapier] = useState(null); // { puis: null | [cles] } — la question du papier
   const imprAccRef = React.useRef(null);   // la pilule « pendant » de l'impression en cours (accompagner)
   const [imprBusy, setImprBusy] = useState(null);       // null | { fait, total } : le bouton plein reste enfoncé, « Préparation… »
-  React.useEffect(() => { const a = imprAccRef.current; if (a && imprBusy) a.pendant(imprBusy.fait || 0); }, [imprBusy]);   // la pilule suit la lecture des PDF
+  React.useEffect(() => { const a = imprAccRef.current; if (a && imprBusy && !apercuRef.current) a.pendant(imprBusy.fait || 0); }, [imprBusy]);   // (1er déc.) l'aperçu ouvert montre SA progression : pas de pilule en double   // la pilule suit la lecture des PDF
   const [tamponsPerso, setTamponsPerso] = useState({}); // cle → tampon choisi APRÈS, pour CE bordereau (cette séance)
   const [, setPrepVu] = useState(0);
   const prepsRef = React.useRef(new Map());              // signature → { etat: 'encours'|'pret'|'vide'|'echec', res, promesse }
+  // (1er déc., lot apercu-bordereaux) La progression RÉELLE de chaque préparation, par signature : { etats: { cle: 'lu'|'pose'|'ko' },
+  // raisons, fait } — l'attente animée de l'aperçu la montre (une préparation d'avance du téléphone comprise).
+  const progresRef = React.useRef(new Map());
+  const [, setProgresVu] = useState(0);
+  const suiviPour = (sig, total) => (ev) => {
+    const m = progresRef.current; const p = m.get(sig) || { etats: {}, raisons: {}, fait: 0, total };
+    const etats = { ...p.etats }, raisons = { ...p.raisons };
+    if (ev.type === 'lu') { etats[ev.cle] = ev.ok ? 'lu' : 'ko'; if (!ev.ok) raisons[ev.cle] = ev.raison || 'pasLu'; }
+    else if (ev.type === 'pose') { etats[ev.cle] = ev.ok ? 'pose' : 'ko'; if (!ev.ok) raisons[ev.cle] = ev.raison || 'illisible'; }
+    const fait = Object.keys(etats).length;
+    m.set(sig, { etats, raisons, fait, total }); if (m.size > 12) m.delete(m.keys().next().value);
+    if (apercuRef.current && apercuRef.current.sig === sig) { setProgresVu((x) => x + 1); setImprBusy((b) => (b ? { ...b, fait } : b)); }
+  };
   const imprEtatRef = React.useRef(null); imprEtatRef.current = imprEtat;
   // Les octets d'un bordereau, par la règle de chaque site (celle de « Tout imprimer » d'avant, recopiée d'un bloc) ;
   // gardés en mémoire pour la séance (`_octetsLot`, par clé ET empreinte : un N° changé ⇒ relu).
@@ -20940,7 +20953,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     plan.t = setTimeout(() => {
       plan.t = null;
       if (cache() || lotDefautRef.current.sig !== sig) { plan.sig = ''; setPrepVu((x) => x + 1); return; }
-      preparer(sig, () => composerLot(lignes, format, tampons));
+      preparer(sig, () => composerLot(lignes, format, tampons, { suivi: suiviPour(sig, lignes.length) }));
       if (lignes.some((l) => l.num) && !(_verNum.etat === 'ok' && Date.now() - _verNum.at < 50000)) verifierVersionNumerotation();
     }, 600);
   });
@@ -20998,19 +21011,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // La lecture des PDF se voit (« Préparation… 1/3 », `imprBusy`) ; une panne est DITE avec « Réessayer » (la même
     // sélection, l'aperçu rouvert) ; rien choisi n'est lisible : dit ; le compte change pendant la lecture : rien.
     const proprio = AUTH.user?.id || null, total = choisies.length;
-    const acc = accompagner('colis.imprimer', { total, arretable: false }).pendant(0);
+    const acc = accompagner('colis.imprimer', { total, arretable: false });   // (1er déc.) sans pilule « pendant » : la feuille d'aperçu, ouverte au toucher, montre la progression ; la pilule dit seulement un échec
     imprAccRef.current = acc;
     // (1er déc., lot apercu-bordereaux) La progression RÉELLE de chaque bordereau (lu, tamponné, ou pas su et pourquoi) :
     // l'attente animée de l'aperçu la montre une pile à la fois, rien n'est simulé.
-    const etats = {}, raisonsKo = {};
-    const avancer = (ev) => {
-      if (ev.type === 'lu') { etats[ev.cle] = ev.ok ? 'lu' : 'ko'; if (!ev.ok) raisonsKo[ev.cle] = ev.raison || 'pasLu'; }
-      else if (ev.type === 'pose') { etats[ev.cle] = ev.ok ? 'pose' : 'ko'; if (!ev.ok) raisonsKo[ev.cle] = ev.raison || 'illisible'; }
-      const fait = Object.keys(etats).length;
-      setImprBusy({ fait, total, etats: { ...etats }, raisons: { ...raisonsKo } });
-    };
-    setImprBusy({ fait: 0, total, etats: {}, raisons: {} });
-    const e = preparer(sig, () => composerLot(choisies, format, tampons, { suivi: avancer }));
+    // (Une préparation d'avance du téléphone, déjà en route pour ce lot, a SA progression : `progresRef`, par signature.)
+    setImprBusy({ fait: (progresRef.current.get(sig) || { fait: 0 }).fait, total });
+    const e = preparer(sig, () => composerLot(choisies, format, tampons, { suivi: suiviPour(sig, total) }));
     const reessayer = () => { if (prepsRef.current.get(sig) === e) prepsRef.current.delete(sig); setApercuImpr(null); lancerImpression(cles, format, tampons, { retours }); };
     setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio, reessayer });
     Promise.resolve(e.promesse).then(() => {
@@ -30189,7 +30196,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <button type="button" className="vrm-impr-lien" data-lot-ouvrir="1" data-impr-autres={resLot.autres} disabled={!!imprBusy || batchBusy} onClick={ouvrirLot}>{resLot.autres > 0 ? tr('impr.choisirAutres', { n: resLot.autres }) : tr('impr.choisir')}</button>
             </div> : null}
             {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => setChoixPapier(null)}/> : null}
-            {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={imprBusy}
+            {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={progresRef.current.get(apercuImpr.sig) || null}
               onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}/> : null}
             {imprEtat ? <FeuilleImpression Feuille={SheetShell} Bouton={Bouton} etat={imprEtat} dessiner={dessinerPdf} occupe={!!imprBusy}
               pretManque={!!(imprEtat.manque && imprEtat.manque.size && pretPour(sigManque(imprEtat, imprEtat.manque)))}

@@ -13778,6 +13778,20 @@ const varianteTampon = (v, k) => (k && k !== 1 ? { tn: v.tn * k, tt: v.tt * k, l
 // et dans TOUTES : chaque texte lu dans le PDF (`rendu.boitesTexte`, + 1,5 pt) compte comme de l'encre, quelle que soit
 // sa couleur. Rien n'est trouvé ⇒ null (l'appelant essaie la marge de l'étiquette, puis la fiche colis).
 const TAMPON_STRICT = 235;
+// L'encre d'une zone (points, page affichée) : la boîte de ce qui y est imprimé — l'aperçu cadre l'étiquette sur elle,
+// pas sur la marge de découpe. null si la zone est vide.
+const boiteEncreDans = (rendu, z) => {
+  if (!rendu || !z) return null;
+  const { pixels: d, w, h, s } = rendu, x0 = Math.max(0, Math.floor(z.x * s)), y0 = Math.max(0, Math.floor(z.y * s)), x1 = Math.min(w, Math.ceil((z.x + z.w) * s)), y1 = Math.min(h, Math.ceil((z.y + z.h) * s));
+  // Une colonne (une rangée) compte si elle porte au moins 3 points d'encre : un filet de découpe en pointillés, fin, ne
+  // tire pas le cadre jusqu'au bord de la feuille.
+  const cols = new Uint16Array(x1), rangs = new Uint16Array(y1);
+  for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const i = (y * w + x) * 4; if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < TAMPON_STRICT) { cols[x]++; rangs[y]++; } }
+  let a = -1, b = -1, c = -1, e = -1;
+  for (let x = x0; x < x1; x++) if (cols[x] >= 3) { if (a < 0) a = x; b = x; }
+  for (let y = y0; y < y1; y++) if (rangs[y] >= 3) { if (c < 0) c = y; e = y; }
+  return b < 0 || e < 0 ? null : { x: a / s, y: c / s, w: (b - a + 2) / s, h: (e - c + 2) / s };
+};
 const chercherPlaceTampon = async (pdf, bold, reg, numero, titre, rendu = null, bloques = [], o = {}) => {
   rendu = rendu || await rendrePremierePage(pdf); const s = rendu.s;
   const marge = o.marge ? { mx: Math.round(o.marge * s), my: Math.round(o.marge * s) } : { mx: Math.round(TAMPON.mx * s), my: Math.round(TAMPON.my * s) };
@@ -13797,7 +13811,8 @@ const chercherPlaceTampon = async (pdf, bold, reg, numero, titre, rendu = null, 
     for (let v = 0; v < CARTOUCHES.length; v++) {
       const c = cartoucheTampon(bold, reg, numero, titre, varianteTampon(CARTOUCHES[v], o.k), !!o.retour); if (!c) continue;
       const bw = Math.ceil(c.w * s), bh = Math.ceil(c.h * s);
-      const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : null;
+      // Sur l'étiquette : le blanc le plus proche de SON centre (dans son cadre, pas dans la marge de découpe).
+      const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : ps.zone === 'etiquette' && e ? { x: (e.x + e.w / 2) * s, y: (e.y + e.h / 2) * s } : null;
       const p = trouverZoneBlanche(rendu.pixels, rendu.w, rendu.h, bw, bh, marge, { bloques: [...bl, ...ps.hors], vers, encre: ps.encre });
       if (p) return { x: p.x / s, y: p.y / s, c, v, zone: ps.zone };
     }
@@ -14360,7 +14375,8 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
   const interditsM = [...zi.interditsMention, ...bloquesVrais.filter((z) => z.quoi !== 'code')];
   // (Sur une imprimante thermique, même la page entière : la mention en noir fin — une tête thermique tramerait le gris.)
   const mentionO = { th: !!th || !!thermique, marge: th && th.marge, sens: th ? th.sens : null, k: 1, place: 'qr', libre: null, codes: zi.codes, interdits: interditsM, cadre, adresses };
-  const fin = (r, mb) => ({ ...r, mention: !!mb, mentionBoite: mb || null, interdits, interditsMention: interditsM, codes: zi.codes });
+  const encreEtiquette = cadre && rendu ? boiteEncreDans(rendu, cadre) : null;
+  const fin = (r, mb) => ({ ...r, mention: !!mb, mentionBoite: mb || null, interdits, interditsMention: interditsM, codes: zi.codes, etiquette: encreEtiquette || cadre || null });
   // ① Le cartouche posé À LA MAIN : à sa place (fond blanc dessous, même sur du texte — son choix), repoussé hors
   // des codes, des QR et de l'adresse ; la mention vient ensuite, à côté de lui.
   if ((n || t || retour) && choixTamponValide(choix)) {
@@ -15051,7 +15067,7 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
   const { w: Wa, h: Ha } = tailleAffichee(src.getPages()[0]);
   // (1er déc., lot apercu-bordereaux) `etiquette` : la partie utile de la page (points, page affichée) — l'aperçu la montre
   // en grand, les consignes du transporteur restent derrière (« Page entière »). `zone` : où le tampon a trouvé sa place.
-  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: geo.cadre || null, zone: t.zone || '' };
+  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '' };
   (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
   return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille };
 };

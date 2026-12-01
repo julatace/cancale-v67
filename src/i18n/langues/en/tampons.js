@@ -107,6 +107,7 @@ export default {
   "tampons.editeur.phrase2": "Drag the number; pull the handle to enlarge it. Saved right away. “Créé par vrm.center” stays above the QR code.",
   "tampons.el.mVerrou": "“Créé par vrm.center”: fixed, just above the QR code",
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
+  "tampons.apx.titre": {"one": "{n} label to print", "other": "{n} labels to print"},
   "tampons.apx.phrase": "Check the number on each label.",
   "tampons.apx.pourquoi": "Drag a number to move it: never onto a barcode, QR code or the address. “Apply to all” keeps the spot for this carrier. The carrier’s instructions stay in the PDF: “Full page” shows them. Nothing prints before “Print”.",
   "tampons.apx.etiquette": "Label",

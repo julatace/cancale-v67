@@ -107,6 +107,7 @@ export default {
   "tampons.editeur.phrase2": "Ziehe die Nr.; zieh am Griff, um sie zu vergrößern. Sofort gespeichert. „Créé par vrm.center“ bleibt über dem QR-Code.",
   "tampons.el.mVerrou": "„Créé par vrm.center“: fest, direkt über dem QR-Code",
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
+  "tampons.apx.titre": {"one": "{n} Etikett zum Drucken", "other": "{n} Etiketten zum Drucken"},
   "tampons.apx.phrase": "Prüfe die Nr. auf jedem Etikett.",
   "tampons.apx.pourquoi": "Ziehe eine Nr., um sie zu verschieben: nie auf einen Barcode, QR-Code oder die Adresse. „Auf alle anwenden“ merkt sich die Stelle für diesen Versanddienst. Die Hinweise des Versanddienstes bleiben im PDF: „Ganze Seite“ zeigt sie. Nichts wird vor „Drucken“ gedruckt.",
   "tampons.apx.etiquette": "Etikett",
