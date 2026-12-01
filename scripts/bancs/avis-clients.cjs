@@ -10,6 +10,11 @@ require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 const path = require('path'), fs = require('fs'), os = require('os');
 const H = require('./_ux-harnais.cjs');
+
+// Les nouveautés déjà vues et les aides d'accueil coupées (comme ux-reglages.cjs) : rien ne se pose par-dessus l'écran jugé.
+let DEJA_IDS = [];
+try { DEJA_IDS = require('child_process').execFileSync(process.execPath, ['-e', "import(process.argv[1]).then((N)=>console.log(JSON.stringify(N.NOUVEAUTES.map((n)=>n.id))))", require('url').pathToFileURL(require('path').join(__dirname, '..', '..', 'src', 'nouveautes.js')).href]).toString().trim() ? JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', "import(process.argv[1]).then((N)=>console.log(JSON.stringify(N.NOUVEAUTES.map((n)=>n.id))))", require('url').pathToFileURL(require('path').join(__dirname, '..', '..', 'src', 'nouveautes.js')).href]).toString()) : []; } catch (_) {}
+const dejaVus = () => ({ vrm_aides_accueil: { v: 1, off: { visite: true, glossaire: true, conseil: true }, vues: {} }, vrm_nouveau_feuille: { ids: DEJA_IDS, at: new Date(Date.now() - 864e5).toISOString() }, vrm_nouveautes_vues: { vues: Object.fromEntries(DEJA_IDS.map((id) => [id, new Date(Date.now() - 864e5).toISOString()])) } });
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || (25800 + Math.floor(Math.random() * 400));
@@ -28,7 +33,7 @@ const LISTE = { ok: true, avis: [
 
 async function ouvrir(nav, { W = 390, sombre = false, avis = DEMANDER, tab = 'journee', proprio = false }) {
   const posts = [];
-  const o = await H.ouvrir(nav, { PORT, W, sombre, tab, base: { lignes: [H.MAIN({})], comptes: H.COMPTE, panne: null },
+  const o = await H.ouvrir(nav, { PORT, W, sombre, tab, base: { lignes: [H.MAIN({ ...dejaVus(), vrm_parcours_nouveau: { etape: 'pret', fini: true, finiLe: H.iso(1), at: H.iso(1) }, vrm_je_vends: { choix: 'sneakers', at: H.iso(1) }, vrm_configuration: { etat: 'fait', at: H.iso(1), statut: null, version: 1 } }), { id: 'vrm_comptes_relies', data: { v: 1, bases: { vinted: Date.now() - 864e5 }, connus: { 'vinted:9001': { at: Date.now() - 864e5, accueilli: Date.now() - 864e5, notifie: Date.now() - 864e5 } } } }], comptes: H.COMPTE, panne: null },
     api: (u) => (/mode=avis/.test(u) ? (/vue=tous/.test(u) ? { body: LISTE } : avis === null ? { status: 503, body: { ok: false } } : { body: avis })
       : /mode=abonnement/.test(u) ? { body: { ok: true, proprietaire: proprio, configure: true, actif: true, acces: true, statut: 'active' } } : null) });
   o.pg.on('request', (q) => { if (/mode=avis/.test(q.url()) && q.method() === 'POST') { try { posts.push(JSON.parse(q.postData() || '{}')); } catch (_) {} } });
