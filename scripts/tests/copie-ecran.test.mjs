@@ -56,6 +56,21 @@ dit(M.copieMontrable({ ...copie(A, 'annonces'), v: 0 }, { owner: A, ecran: 'anno
 dit(M.copieMontrable(copie(A, 'ventes'), { owner: A, ecran: 'annonces', maintenant: T, largeur: 390 }) === null, 'la copie d\'un autre écran : pas montrée');
 // 5) Rien de lourd : un HTML trop gros n'est pas montré.
 dit(M.copieMontrable({ ...copie(A, 'annonces'), html: 'x'.repeat(M.MAX_HTML + 1) }, { owner: A, ecran: 'annonces', maintenant: T, largeur: 390 }) === null, `au-delà de ${M.MAX_HTML} caractères : jamais`);
+// 7) (30 nov., copie fraîche) Un changement AU MILIEU de l'écran, de même longueur (« À envoyer 2 » → « 5 »), est réécrit :
+//    avant, l'empreinte ne regardait que la longueur et les deux bouts — l'ouverture suivante montrait le 2, puis le 5.
+{
+  const st = M.stockageMemoireCopies();
+  const milieu = (n) => ({ ...copie(A, 'journee'), html: '<div>' + 'a'.repeat(300) + `<b>À envoyer ${n}</b>` + 'z'.repeat(600) + '</div>' });
+  await M.ecrireCopie(milieu(2), st);
+  await M.ecrireCopie(milieu(5), st);
+  const lu = await st.lire(A, 'journee');
+  dit(!!lu && lu.html.includes('À envoyer 5'), 'un chiffre changé au milieu de l\'écran (même longueur) est réécrit : la copie dit 5, pas 2');
+  // 8) La version du code : une copie prise par un autre build est reconnue (ses numéros de version ne sont pas montrés).
+  if (typeof M.copieAutreBuild === 'function') {
+    dit(M.copieAutreBuild({ build: 'x' }, 'y') && !M.copieAutreBuild({ build: 'y' }, 'y'), 'une copie d\'un autre build est reconnue, celle du même build non');
+    dit(M.RE_VERSION_CODE.test('installe la 5.465.0') && !M.RE_VERSION_CODE.test('8 680 €') && !M.RE_VERSION_CODE.test('Semaine du 23 nov.'), 'un numéro de version se reconnaît (pas un prix, pas une date)');
+  } else dit(false, 'la copie retient le build qui l\'a prise (copieAutreBuild absent)');
+}
 // 6) Le module n'exporte rien qui rende une donnée à décider (un N°, un prix) : seulement des copies À MONTRER.
 const exportes = Object.keys(M).sort();
 dit(!exportes.some((k) => /prix|numero|num\b|envoi|ecrireLigne|save/i.test(k)), 'aucune fonction de décision exportée (' + exportes.length + ' exports)');
