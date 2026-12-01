@@ -154,17 +154,18 @@ export async function pdfFacture(contenu, { PDFLib, facturx = true } = {}) {
   y -= Math.max(hLogo, estAvoir ? 52 : 40) + 22;
 
   // ── Les cases : émission · vente · référence · nature ────────────────────
-  const cases = [[B("Date d'émission"), contenu.emiseJour], [B('Date de la vente'), contenu.venteJour],
-    ...(contenu.reference ? [[B('Référence'), contenu.reference]] : []),
-    [B('Nature'), lg !== 'fr' && T_(contenu.nature) ? `${contenu.nature} / ${T_(contenu.nature)}` : contenu.nature]];
+  // Le libellé : le français, puis sa traduction sur la ligne d'en dessous (jamais coupé au milieu d'un mot).
+  const cases = [["Date d'émission", contenu.emiseJour], ['Date de la vente', contenu.venteJour],
+    ...(contenu.reference ? [['Référence', contenu.reference]] : []),
+    ['Nature', lg !== 'fr' && T_(contenu.nature) ? `${contenu.nature} / ${T_(contenu.nature)}` : contenu.nature]];
   const gap = 8; const wCase = (W - 2 * M - gap * (cases.length - 1)) / cases.length;
-  const contenuCases = cases.map(([lib, val]) => ({ lib: couper(lib, f, 7.5, wCase - 16).slice(0, 2), val: couper(val, fb, 9.5, wCase - 16).slice(0, 3) }));
+  const contenuCases = cases.map(([fr, val]) => ({ lib: [fr, T_(fr)].filter(Boolean).map((l) => ({ l, t: taillePour(l, f, 7.5, wCase - 16, 6) })), val: couper(val, fb, 9.5, wCase - 16).slice(0, 3) }));
   const hCase = 14 + Math.max(...contenuCases.map((k) => k.lib.length * 9.5 + k.val.length * 11.5));
   contenuCases.forEach((k, i) => {
     const x = M + i * (wCase + gap);
     rond(x, y - hCase, wCase, hCase, 7, { color: c(FOND) });
     let yy = y - 13;
-    k.lib.forEach((l) => { ecrire(l, x + 8, yy, { t: 7.5, couleur: GRIS }); yy -= 9.5; });
+    k.lib.forEach((x0) => { ecrire(x0.l, x + 8, yy, { t: x0.t, couleur: GRIS }); yy -= 9.5; });
     yy -= 2;
     k.val.forEach((l) => { ecrire(l, x + 8, yy, { font: fb, t: 9.5 }); yy -= 11.5; });
   });
