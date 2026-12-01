@@ -34,6 +34,8 @@ export default {
   "uxr.bd.enCours": "In progress",
   "uxr.bd.lectureAttend": "Once the account is linked",
   "uxr.bd.extensionPasSu": "Checking…",
+  "uxr.bd.extConnecter": "Connect it to your VRM account",
+  "uxr.bd.pret": "All set",
   "uxr.acct.raisonEmail": "First type the new address",
   "uxr.acct.raisonMdp": "First type the new password",
 };
