@@ -5846,7 +5846,7 @@ const save = (k,v,quand,opts) => {
     // écran en retard numérotait une 2e fois une annonce déjà numérotée (banc achats-sourcing : N°7 puis N°8).
     // (1er déc., relier-achats-enregistre) Les lignes des ventes et le prix par N° aussi : un écran resté sur l'ancienne carte
     // la réécrivait en entier par-dessus le lien posé ailleurs.
-    if (k === 'vinted_annonce_numeros' || k === 'vinted_used_numeros' || k === 'vinted_sale_overrides' || k === 'vinted_buyprice_by_num') { const s = _clesRelues.get(k); if (s) [...s].forEach((fn) => { try { fn(); } catch (_) {} }); }
+    if (k === 'vinted_annonce_numeros' || k === 'vinted_used_numeros' || ((k === 'vinted_sale_overrides' || k === 'vinted_buyprice_by_num') && !globalThis.__vrmSansReveilVentes)) { const s = _clesRelues.get(k); if (s) [...s].forEach((fn) => { try { fn(); } catch (_) {} }); }
     // (11 nov.) Hors ligne : le geste est noté dans la file des gestes (src/gestesHorsLigne.js),
     // sous-valeur par sous-valeur ; en ligne aussi quand il prolonge un geste encore en attente.
     if (owner && REGLES_GESTES[k] && !r.conflit && (horsLigneMaintenant() || gesteHLEnAttenteSur(k))) noterGesteHL(owner, k, _lireJson(avantTxt), r.v);
