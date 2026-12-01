@@ -2317,3 +2317,13 @@ eBay au panneau : sans objet (eBay passe par l'API officielle, jamais par l'exte
 
 ### Geste de Julien
 Installer la **5.474.0** (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+### 1er déc. (suite) — « non fais pas de suggestion de prix, juste mets le bouton proposer une offre »
+Julien, devant la feuille : plus AUCUN prix proposé ni pré-rempli dans les gestes d'offre. VRM et le panneau montrent UN bouton
+« Proposer une offre » (5 langues ; « Contre-offre » sur une offre reçue) ; touché ⇒ un champ VIDE où il tape SON montant ; le
+bouton dit ensuite « Proposer 82 € ». Retirés : le « Proposer N € » suggéré par le prix mini (`suggere`, plus rendu nulle part), et
+la phrase « Au-dessus de ton plancher (…) » quand le montant va (rien n'est dit). Restent seulement les gardes : la feuille de
+confirmation, et sous le plancher (prix mini, sinon achat + 10 %) l'avertissement avec SA case. Après la fusion de main, le
+composant vit dans `src/agir/ContreOffre.jsx` (chargé à la demande). Preuves : `audit-offres-partout` A5/A5b (46 verts ; mutations
+« champ pré-rempli » app et panneau, « conseil quand ça va », « champ ouvert d'office » ⇒ rouges), bancs `offres-partout` (72 verts)
+et `offres-panneau` (64 verts ; un prix pré-rempli ⇒ rouge). Captures refaites : `livraison/offres-partout/`.
