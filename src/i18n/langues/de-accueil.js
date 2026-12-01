@@ -196,6 +196,8 @@ export default {
   "accueil.offres.sansAbonnement": "Ohne Abo (Test vorbei oder gekündigt) bleiben deine Daten: VRM öffnet sich als Vorschau – der Anfang jeder Liste, der Rest unscharf, keine Aktionen. Nichts wird gelöscht.",
   // (20 nov., affichage instantané) La mention de la copie d’un écran, peinte AVANT l’app (src/CopieEcran.jsx).
   "natif.copie.misAJour": "Aktualisiert {age}",
+  "natif.copie.vuA": "Gesehen um {heure}",
+  "fraicheur.verification": "Deine Daten werden geprüft",
   "natif.copie.relecture": "Wird neu geladen, einen Moment",
   "natif.copie.instant": "gerade eben",
   "natif.copie.minutes": {"one": "vor {n} Min.", "other": "vor {n} Min."},
