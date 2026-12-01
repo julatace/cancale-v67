@@ -69,7 +69,9 @@ import { ecrireLocal } from '../stockageSur.js';   // (11 nov.) Safari privé / 
 import { tr, nombre as nombreI18n } from '../i18n/index.js';
 import { useLectureBornee } from '../attenteBornee.js';
 import { trj } from '../i18n/react.js';
-import ComptesVinted from '../ComptesVinted.jsx';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
+import ComptesVinted from '../ComptesVinted.jsx';
+import { EcartPuce, JaugeCouverture, EvolutionCarte, RepartitionCarte } from '../natif/ecrans/StatsPanorama.jsx';   // (1er déc.) « plus visuel »
+import { serieEvolution, repartitionSites, ecartSur, GRAINS } from '../statsPanorama.js';   // (13 nov., lot 36-27) « Tes comptes Vinted » sur 30 j / 90 j / année
 
 // ⟦← App.jsx #6⟧
 // « Annonces en ligne » : UNE règle d'écriture pour chaque écran qui la montre
@@ -1914,6 +1916,29 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   // comptent au mois) : la tuile dit alors « Bénéfice brut », un autre nom.
   const [comptaS] = useLigneSynchro('vrm_compta', lireComptaSynchro);
   const { etat: etatBP, B: BP } = useBeneficeCalcul(comptaS, b.type === 'annee' ? 'annee' : 'mois');
+  const regimeStats = useRegimeFiscal();
+  // (1er déc., « plus visuel ») L'ÉCART DU BÉNÉFICE avec la période d'avant, AU MÊME JOUR, par la règle de chaque tuile :
+  //   semaine ⇒ le brut des jours publiés (`beneficeDesJours` + `chiffreBrut`, la tuile) ;
+  //   mois    ⇒ `beneficeDuMoisPub` (la règle de « Comparer deux mois ») — montré SEULEMENT si, pour ce mois-ci, elle
+  //             redonne exactement le chiffre de la tuile (sinon deux règles se compareraient : rien n'est dit) ;
+  //   année   ⇒ aucun écart (aucune règle « année d'avant au même jour » publiée).
+  // Un côté « — » ou partiel ⇒ aucun écart (§5 : un minimum ne se compare pas).
+  const ecartBenef = React.useMemo(() => {
+    if (!benef || !benef.jours) return null;
+    const finJour = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); };
+    if (b.type === 'semaine') {
+      const cur = chiffreBrut(beneficeDesJours(benef.jours, new Date(b.de), new Date(b.a)));
+      const prec = chiffreBrut(beneficeDesJours(benef.jours, new Date(b.prevDe), b.prevCoupe < b.prevA ? finJour(b.prevCoupe) : new Date(b.prevA)));
+      return ecartSur(cur.valeur, prec.valeur, { partiel: cur.partiel || prec.partiel || !(cur.n > 0) || !(prec.n > 0) });
+    }
+    if (b.type !== 'mois' || etatBP !== 'lu' || !BP) return null;
+    const ctx = { pub: benef, compta: comptaS, ligneUrssaf: ligneUrssafPlus, regime: regimeStats };
+    const tuileV = chiffreBenefice(BP, etatBP).valeur;
+    const curB = beneficeDuMoisPub(ctx, ymCourant(maintenant), null), precB = beneficeDuMoisPub(ctx, ymCourant(b.prevDe), b.prevCoupe < b.prevA ? b.prevCoupe : null);
+    const cur = curB ? chiffreBenefice(curB, 'lu').valeur : null, prec = precB ? chiffreBenefice(precB, 'lu').valeur : null;
+    if (cur == null || tuileV == null || Math.round(cur * 100) !== Math.round(tuileV * 100)) return null;
+    return ecartSur(cur, prec);
+  }, [benef, b, BP, etatBP, comptaS, ligneUrssafPlus, regimeStats, maintenant]);
   const dansP = (l) => l && dansBornes(l.ts, b.de, b.a);
   const lp = React.useMemo(() => (lignes ? lignes.filter(dansP) : null), [lignes, b]); // eslint-disable-line react-hooks/exhaustive-deps
   const datesPasSu = extras !== undefined && (!extras || extras.items == null || extras.txn == null);
@@ -2042,17 +2067,22 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const auMemePoint = b.prevCoupe < b.prevA;
 
   // ── Les 4 tuiles ──
-  const tuile = (k, lib, val, sous, attrs, titre) => (
-    <div className="vrm-sv-tuile" data-sv-tuile={k} title={titre || undefined} {...(attrs || {})}>
-      <div className="vrm-sv-tuile-lib">{lib}</div>
-      <GrandChiffre className="vrm-display vrm-sv-tuile-val" plancher={16} data-vide={val === '—' ? '1' : undefined}>{typeof val === 'string' ? val.replace(/ (€|%)/g, '\u00a0$1') : val}</GrandChiffre>
-      <div className="vrm-sv-tuile-sous">{sous}</div>
-    </div>
-  );
+  // (1er déc., « plus visuel ») `extra` : une jauge ou une puce sous le chiffre ; `onClick` : la tuile ENTIÈRE se touche.
+  const tuile = (k, lib, val, sous, attrs, titre, extra = null, onClick = null) => {
+    const Balise = onClick ? 'button' : 'div';
+    return (
+      <Balise className="vrm-sv-tuile" data-sv-tuile={k} title={titre || undefined} {...(onClick ? { type: 'button', onClick } : {})} {...(attrs || {})}>
+        <div className="vrm-sv-tuile-lib">{lib}{onClick ? <span className="vrm-pano-chevron" aria-hidden="true">›</span> : null}</div>
+        <GrandChiffre className="vrm-display vrm-sv-tuile-val" plancher={16} data-vide={val === '—' ? '1' : undefined}>{typeof val === 'string' ? val.replace(/ (€|%)/g, '\u00a0$1') : val}</GrandChiffre>
+        {extra}
+        <div className="vrm-sv-tuile-sous">{sous}</div>
+      </Balise>
+    );
+  };
   const tVendu = V == null
     ? tuile('vendu', 'Vendu', '—', vendu === null ? 'ventes pas pu être lues' : 'je lis tes ventes…', { 'data-sv-etat': vendu === null ? 'passu' : 'encours' })
     : tuile('vendu', 'Vendu', `${partielVendu ? 'au moins ' : ''}${fmt(V.eur)}`,
-      <>{pl(V.n, 'vente')}{V.ecart != null && !partielVendu ? <span title={`Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`}>{tr('stats.rapport', { x: String(V.ecart > 0 ? '+' : ''), ecart: String(V.ecart), nomPrec: String(nomPrec) })}</span> : null}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
+      <>{V.ecart != null && !partielVendu ? <EcartPuce ecart={ecartSur(V.eur, V.prec.eur)} versQui={nomPrec} attrs={{ title: `Comparé à ${nomPrec}${auMemePoint ? ', au même jour' : ''} : ${fmt(V.prec.eur)}`, 'data-pano-ecart-de': 'vendu' }}/> : null}{pl(V.n, 'vente')}{manque.length ? tr('stats.sans', { x: String(manque.join(', ')) }) : ''}{ncPeriode.length ? tr('stats.nonComptees', { n: String(ncPeriode.length) }) : ''}</>,
       { 'data-sv-etat': 'lu', 'data-sv-n': V.n, 'data-sv-eur': cents(V.eur), 'data-sv-prec': cents(V.prec.eur), 'data-sv-ecart': V.ecart == null ? '' : V.ecart, 'data-sv-partiel': partielVendu ? '1' : '0', 'data-sv-non-comptees': ncPeriode.length || undefined }, ncPeriode.length ? `Pas dans ce montant : ${phraseNonComptees(ncPeriode)}` : undefined);
   // (7 nov., demande de Julien) LE CA DEPUIS LE DÉBUT : la MÊME source que « Vendu »
   // (`ventesFaites`, date de vente, toutes plateformes, comptes sélectionnés), sans borne
@@ -2079,7 +2109,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
         : `vente − prix d’achat, sur ${pl(B.n, 'vente finalisée', 'ventes finalisées')}`;
       return tuile('benefice', NOM_BENEFICE_BRUT, R.valeur == null ? '—' : fmt(R.valeur), sous,
         { 'data-sv-etat': B ? 'lu' : 'passu', 'data-sv-n': B ? B.n : undefined, 'data-sv-ncout': B ? B.nCout : undefined, 'data-sv-brut': R.valeur == null ? '' : cents(R.valeur), ...R.attrs },
-        tr('stats.beneficeBrutVente'));
+        tr('stats.beneficeBrutVente'),
+        <>{R.valeur != null && ecartBenef ? <EcartPuce ecart={ecartBenef} versQui={nomPrec} attrs={{ 'data-pano-ecart-de': 'benefice' }}/> : null}{B ? <JaugeCouverture k={B.nCout} n={B.n}/> : null}</>);
     }
     const CB = chiffreBenefice(BP, etatBP);
     const manquent = BP ? BP.n - BP.nCout : 0;
@@ -2092,7 +2123,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       : `${BP.n === 0 ? 'aucune vente finalisée · ' : ''}après prix d’achat, frais${BP.depenses === 'jamais' ? '' : ', dépenses'}${BP.sansCotis ? '' : ' et URSSAF'}${BP.depenses === 'jamais' ? ' · avant tes dépenses' : ''}`;
     return tuile('benefice', NOM_BENEFICE, CB.valeur == null ? '—' : fmt(CB.valeur), sous,
       { 'data-sv-etat': BP ? 'lu' : etatBP, 'data-sv-n': BP ? BP.n : undefined, 'data-sv-ncout': BP ? BP.nCout : undefined, 'data-sv-brut': BP && BP.nCout > 0 ? cents(BP.brut) : '', ...CB.attrs },
-      `Bénéfice : tes ventes finalisées moins le prix d’achat des ${motsVendeur().noms}, les frais de vente, tes dépenses et l’URSSAF — la même règle que Comptabilité et Ma journée.`);
+      `Bénéfice : tes ventes finalisées moins le prix d’achat des ${motsVendeur().noms}, les frais de vente, tes dépenses et l’URSSAF — la même règle que Comptabilité et Ma journée.`,
+      <>{CB.valeur != null && ecartBenef ? <EcartPuce ecart={ecartBenef} versQui={nomPrec} attrs={{ 'data-pano-ecart-de': 'benefice' }}/> : null}{BP ? <JaugeCouverture k={BP.nCout} n={BP.n}/> : null}</>);
   })();
   const tDelai = !releve
     ? tuile('delai', tr('stats.tempsVendre'), '—', 'pas encore calculé', { 'data-sv-etat': 'passu' })
@@ -2106,7 +2138,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   const tEnLigne = tuile('enligne', tr('stock.ligne'),
     <span data-dash-stat="online">{enLigneTxt === '—' ? '—' : <><b style={{ fontWeight: 'inherit' }}>{enLigneTxt}</b> {tr('annonces.annonce')}{liveStats && liveStats.online === 1 && !(liveStats.annAConfirmer || []).length ? '' : 's'}</>}</span>,
     dort == null ? 'aujourd’hui' : dort === 0 ? 'aucune depuis 30 jours ou plus' : `dont ${dort} depuis 30 jours ou plus`,
-    { 'data-sv-etat': enLigneTxt === '—' ? 'passu' : 'lu', 'data-sv-dort': dort == null ? '' : dort }, tr('stats.aujourdHuiQuelle'));
+    { 'data-sv-etat': enLigneTxt === '—' ? 'passu' : 'lu', 'data-sv-dort': dort == null ? '' : dort, ...(dort > 0 && onGo ? { 'data-pano-vers-dorment': '' } : {}) }, tr('stats.aujourdHuiQuelle'),
+    null, dort > 0 && onGo ? () => { demanderVue('dorment'); onGo('vinted_annonces'); } : null);
 
   // ── Les barres ──
   const maxB = barres ? Math.max(1, ...barres.map((x) => x.eur)) : 1;
@@ -2120,13 +2153,32 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
   // aucune donnée sur la période) se REPLIE en une ligne : son titre et la raison, rien d'autre.
   const carte = (k, titre, droite, corps, attrs, cls) => <CarteStatsVitrine k={k} titre={titre} droite={droite} corps={corps} attrs={attrs} cls={cls}/>;
   const vide = videStatsVitrine;
+  // (1er déc., « plus visuel ») Le panorama : évolution par jour · semaine · mois et répartition par site / compte.
+  const [grainPano, setGrainPanoEtat] = React.useState(() => { try { const v = localStorage.getItem('vrm_pano_grain'); return GRAINS[v] ? v : 'semaine'; } catch (_) { return 'semaine'; } });
+  const setGrainPano = (v) => { const x = GRAINS[v] ? v : 'semaine'; setGrainPanoEtat(x); try { localStorage.setItem('vrm_pano_grain', x); } catch (_) {} };
+  const evolution = React.useMemo(() => serieEvolution({
+    lignes: vendu, grain: grainPano, maintenant,
+    recuEntre: (de, a) => (ligneUrssafPlus === undefined ? { valeur: null, raison: 'encours' } : recuPublieEntre(ligneUrssafPlus, { de, a }, maintenant)),
+    brutEntre: (de, a) => (benef && benef.jours ? beneficeDesJours(benef.jours, new Date(de), new Date(a)) : null),
+  }), [vendu, grainPano, maintenant, ligneUrssafPlus, benef]);
+  const repartition = React.useMemo(() => (vendu === undefined ? undefined : !Array.isArray(vendu) ? null
+    : repartitionSites(vendu.filter(dansP), manque, ncPeriode)), [vendu, b, manque, ncPeriode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const CarteFn = (o) => carte(o.k, o.titre, o.droite, o.corps, o.attrs, o.cls);
   const maxRapide = rapides && rapides.length ? Math.max(...rapides.map((g) => g.mediane), 1) : 1;
   const maxTaille = tailles && tailles.groupes.length ? Math.max(...tailles.groupes.map((g) => g.n), 1) : 1;
 
   return (
     <div className="vrm-stats-vitrine" data-sv-periode={b.type} data-sv-de={b.de} data-sv-a={b.a}>
       <div className="vrm-sv-sous-titre" data-sv-sous-titre="">{titrePeriodeStats(b)}{auMemePoint ? <span className="vrm-sv-note"> {tr('stats.memeJour')}</span> : null}</div>
-      <div className="vrm-sv-tuiles">{tVendu}{tBenef}{tDelai}{tEnLigne}{tTotal}</div>
+      {/* (1er déc., Julien : « fais de meilleures stats, je veux que tout soit plus visuel ») LE PANORAMA : les deux
+          chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles
+          et la répartition. Les tuiles sont LES MÊMES (mêmes data-sv-*) : rien n'est recalculé (src/statsPanorama.js). */}
+      <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
+        {tVendu}{tBenef}
+        <EvolutionCarte S={evolution} grain={grainPano} setGrain={setGrainPano} fmt={fmt} Segmente={Segmente} Carte={CarteFn} vide={vide}/>
+        {tDelai}{tEnLigne}{tTotal}
+        <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
+      </section>
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
       {apresTuiles}
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
