@@ -91,7 +91,8 @@ async function essai(b, { largeur, semer, nom }) {
         const r = await essai(b, { largeur, semer: true, nom: 'vraie' });
         const T = `S2 ${largeur} px #${i + 1}`;
         const dire = r.j.map((x) => `${x.t} ms ${x.type}${x.n != null ? ' ' + x.n : ''}${x.avant != null ? ' (avant ' + x.avant + ')' : ''}${x.texte ? ' « ' + x.texte + ' »' : ''}`).join(' │ ');
-        dit(r.feuille && r.donnees, `${T} la feuille s'ouvre et les données arrivent`);
+        dit(r.feuille, `${T} la feuille « Tout va bien ? » s'ouvre`);
+        dit(r.donnees, `${T} les données sont arrivées (« N infos à compléter » posée)`);
         dit(!!(r.fin && r.fin.n === '1' && /^(Au moins )?1 chose à trancher/.test(r.fin.texte || '')), `${T} la vraie chose à trancher est montrée : « 1 chose à trancher » (« au moins » : d'autres sources pas comptées ici)`, JSON.stringify(r.fin));
         dit(!r.j.some((x) => x.type === 'retrait'), `${T} la carte n'est jamais retirée`, dire);
         const ajouts = r.j.filter((x) => x.type === 'ajout');

@@ -6585,7 +6585,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (11 nov., lot DJ4) La carte « N choses à trancher » de Ma journée s'ouvre EN PLACE (plus d'écran exprès).
   // (11 nov., DJ4 — « PRATIQUE : gagner du temps ») Peu de choses (≤ 3) ⇒ ouverte d'office : la
   // réponse est à UN toucher. Au-delà, fermée (Ma journée reste courte) ; son toucher l'emporte.
-  const [trancherChoix, setTrancherChoix] = useState(() => { try { if (sessionStorage.getItem('vrm_trancher_ouvrir') === '1') { sessionStorage.removeItem('vrm_trancher_ouvrir'); return true; } } catch (_) {} return null; });
+  // (1er déc., banc a-trancher-stable) Le lien `?tab=trancher` (SMS, notifications) laisse `vrm_trancher_ouvrir` : il est LU au
+  // rendu mais RETIRÉ seulement après le montage (effet) — un rendu jeté (Ma journée qui attend un morceau, Suspense, sous charge)
+  // le consommait sans rien monter, et la feuille « Tout va bien ? » ne s'ouvrait pas (mesuré : 5 essais sur 24, CPU ×6).
+  const [trancherChoix, setTrancherChoix] = useState(() => { try { if (only === 'journee' && sessionStorage.getItem('vrm_trancher_ouvrir') === '1') return true; } catch (_) {} return null; });
+  useEffect(() => { if (only === 'journee' && trancherChoix === true) { try { sessionStorage.removeItem('vrm_trancher_ouvrir'); } catch (_) {} } /* eslint-disable-next-line */ }, []);
   const trancherOuvert = trancherChoix != null ? trancherChoix : !!(aTrancher && Number(aTrancher.total) > 0 && Number(aTrancher.total) <= 3);
   const setTrancherOuvert = (f) => setTrancherChoix(typeof f === 'function' ? f(trancherOuvert) : f);
   useEffect(() => { const f = () => setTrancherOuvert(true); window.addEventListener('vrm:trancher-ouvrir', f); return () => window.removeEventListener('vrm:trancher-ouvrir', f); }, []);
