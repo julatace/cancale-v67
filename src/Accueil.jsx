@@ -17,7 +17,7 @@
 //   dès que celui du haut est sorti (jamais deux pleins à l'écran).
 //
 // ⚠️ AUCUNE PREUVE INVENTÉE (§2.3) : ni témoignage, ni nombre de vendeurs, ni note,
-//    ni logo de presse ou de client. Les avis : src/accueil/avis.js, VIDE ⇒ rien n'est rendu.
+//    ni logo de presse ou de client. Les avis : ceux de l'API (src/accueil/avis.js), vide ou erreur ⇒ rien n'est rendu.
 //    Chaque image est l'app réelle sur des données INVENTÉES et le dit (« Données d'exemple »).
 // ⚠️ Le prix et l'essai viennent de src/accueil-reglages.js, comparés par le banc
 //    aux CGV et au serveur (scripts/bancs/accueil.cjs).
@@ -39,7 +39,7 @@ import { OFFRES, prixCompteSupTexte } from '../api/_lib/plan-offres.js';   // (1
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
 import { lienEntree } from './accueil/lienEntree.js';
-import { AVIS } from './accueil/avis.js';
+import { lireAvis } from './accueil/avis.js';   // (1er déc.) les VRAIS avis (api/compte ?mode=avis&vue=publics), sinon rien
 // (11 nov., lot temps-gagne) Le calculateur « le temps que VRM te fait gagner » : un morceau à
 // part, demandé à l'approche de sa section (le fichier d'entrée a un budget de poids).
 const TempsGagne = lazySur(() => import('./accueil/TempsGagne.jsx'));
@@ -174,6 +174,18 @@ export default function Accueil({ onEntrer }) {
       const t = document.getElementById('temps'); if (t) io.observe(t);
     } catch (_) { setTempsPret(true); }
     return () => { try { io && io.disconnect(); } catch (_) {} };
+  }, []);
+
+  // (1er déc.) Les avis : demandés à l'approche des offres (jamais au premier affichage) ; vide ou erreur ⇒ rien.
+  const [avis, setAvis] = React.useState([]);
+  React.useEffect(() => {
+    let io = null, vivant = true;
+    const lire = () => lireAvis().then((l) => { if (vivant) setAvis(l); });
+    try {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); lire(); } }, { rootMargin: '0px 0px 40% 0px' });
+      const t = document.getElementById('prix'); if (t) io.observe(t);
+    } catch (_) { lire(); }
+    return () => { vivant = false; try { io && io.disconnect(); } catch (_) {} };
   }, []);
 
   // Apparition au défilement — seulement si le mouvement est permis ET qu'un
@@ -380,14 +392,14 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        {/* « Ils utilisent VRM » : seulement de VRAIS avis, recueillis avec l'accord de leur auteur
-            (src/accueil/avis.js). Liste vide ⇒ la section n'existe pas (§2.3). */}
-        {AVIS.length > 0 && (
-          <section className="av-avis" data-section="avis" data-avis={AVIS.length}>
+        {/* « Ils utilisent VRM » : seulement de VRAIS avis, choisis par Julien et acceptés par leur auteur
+            (src/accueil/avis.js ⇐ api/compte ?mode=avis&vue=publics). Vide ou erreur ⇒ la section n'existe pas (§2.3). */}
+        {avis.length > 0 && (
+          <section className="av-avis" data-section="avis" data-avis={avis.length}>
             <div className="av-in">
               <h2 className="av-h2">{tr('accueil.avis.titre')}</h2>
               <div className="av-avis-grille">
-                {AVIS.map((a) => <figure key={a.nom + a.texte} className="av-avis-carte"><p>{a.texte}</p><figcaption>{a.nom}</figcaption></figure>)}
+                {avis.map((a) => <figure key={a.prenom + a.texte} className="av-avis-carte" data-avis-carte=""><p>{a.texte}</p><figcaption>{a.prenom}{a.mois ? ` · ${new Intl.DateTimeFormat(langue, { month: 'long', year: 'numeric' }).format(new Date(a.mois + '-15'))}` : ''}</figcaption></figure>)}
               </div>
             </div>
           </section>

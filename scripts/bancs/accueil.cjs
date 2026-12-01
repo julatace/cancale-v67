@@ -261,7 +261,11 @@ async function controlesRendu(nav, nom, opt, S) {
     dit(couleurs.violets.length === 0, `${nom} : aucun violet (refusé)`, couleurs.violets.slice(0, 4).join(', '));
     dit(!scripts.some((s) => /^App-/.test(s)), `${nom} : le visiteur ne télécharge PAS l'application`, scripts.join(', '));
     dit(!scripts.some((s) => /^AccueilFilm-/.test(s)), `${nom} : le visiteur ne télécharge PAS le film`, scripts.filter((s) => /Film/.test(s)).join(', '));
-    dit(lectures.length === 0, `${nom} : la page publique ne lit rien en base`, lectures.slice(0, 3).join(' · '));
+    // (1er déc., accueil-public) UNE lecture publique permise, et une seule : les VRAIS avis choisis par Julien
+    // (`/api/compte?mode=avis&vue=publics`, sans session, demandés à l'approche des offres). Rien d'autre.
+    const autres = lectures.filter((u) => !/\/api\/compte\?mode=avis&vue=publics$/.test(u));
+    dit(autres.length === 0, `${nom} : la page publique ne lit rien en base (seule lecture permise : les avis publics)`, autres.slice(0, 3).join(' · '));
+    dit(lectures.length - autres.length <= 1, `${nom} : les avis publics sont demandés une fois au plus`, `${lectures.length - autres.length} demande(s)`);
     dit(erreurs.length === 0, `${nom} : aucune erreur de page`, erreurs.join(' | '));
     // Un seul bouton principal à la fois ; « Se connecter » reste joignable.
     await pg.evaluate(() => window.scrollTo(0, 0)); await pg.waitForTimeout(400);
@@ -460,6 +464,56 @@ async function controlesRendu(nav, nom, opt, S) {
       });
     }
 
+    if (veut('avis')) {
+      console.log('\n── LES AVIS : SEULEMENT CEUX DE L’API, SINON RIEN (1er déc.)');
+      await essaie('avis', async () => {
+        // Le même banc, mais l'API répond : des avis valides (rendus, sans étoile), puis une erreur (rien).
+        const servir = async (corps, statut) => {
+          const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'fr-FR', serviceWorkers: 'block' });
+          const vues = [];
+          await ctx.route(/supabase\.co|\/api\//, (rt) => { const u = rt.request().url(); vues.push(u); rt.fulfill({ status: /mode=avis&vue=publics/.test(u) ? statut : 200, contentType: 'application/json', body: /mode=avis&vue=publics/.test(u) ? JSON.stringify(corps) : '[]' }); });
+          await ctx.route(/^https?:\/\/(?!localhost)/, (rt) => rt.abort());
+          const pg = await ctx.newPage();
+          await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
+          await pg.waitForSelector('[data-accueil]', { timeout: 15000 }).catch(() => {});
+          const avantDefile = vues.filter((u) => /mode=avis/.test(u)).length;
+          await pg.evaluate(() => { const p = document.getElementById('prix'); if (p) p.scrollIntoView(); });
+          await pg.waitForTimeout(1200);
+          const r = await pg.evaluate(() => { const s = document.querySelector('[data-section="avis"]'); return s ? { n: s.querySelectorAll('[data-avis-carte]').length, t: s.innerText } : null; });
+          await ctx.close();
+          return { r, avantDefile };
+        };
+        const bon = await servir({ ok: true, avis: [{ prenom: 'Camille', note: 5, texte: 'Je retrouve mes colis en deux secondes.', mois: '2026-11' }, { prenom: '', note: 4, texte: 'sans prénom' }, { prenom: 'Léo', note: 5, texte: '   ' }] }, 200);
+        dit(bon.avantDefile === 0, 'les avis ne sont pas demandés au premier affichage', `${bon.avantDefile} demande(s) avant le défilement`);
+        dit(!!bon.r && bon.r.n === 1 && /Camille/.test(bon.r.t) && /colis en deux secondes/.test(bon.r.t), 'l’API répond : seuls les avis complets (prénom + texte) sont montrés, mot pour mot', JSON.stringify(bon.r));
+        dit(!!bon.r && !/★|⭐|\/\s*5/.test(bon.r.t), 'aucune note en étoiles à côté d’un avis');
+        const ko = await servir({ ok: false }, 503);
+        dit(ko.r === null, 'l’API refuse (503) : aucune section d’avis', JSON.stringify(ko.r));
+        const vide = await servir({ ok: true, avis: [] }, 200);
+        dit(vide.r === null, 'l’API répond une liste vide : aucune section d’avis', JSON.stringify(vide.r));
+      });
+    }
+    if (veut('collant')) {
+      console.log('\n── IPHONE : LE BOUTON PRINCIPAL RESTE SOUS LE POUCE, JAMAIS DEUX (1er déc.)');
+      await essaie('collant', async () => {
+        const { ctx, pg } = await page(nav, TEL);
+        const etat = () => pg.evaluate(() => {
+          const c = document.querySelector('[data-cta-collant]'); const b = c && c.querySelector('a');
+          const vis = (e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.bottom > 0 && r.top < innerHeight && r.width > 0 && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.5; };
+          const pleins = [...document.querySelectorAll('[data-accueil] .av-btn:not(.av-btn-exemple)')].filter((e) => vis(e) && !e.closest('[aria-hidden="true"]')).length;
+          return { collant: !!b && vis(b) && !c.closest('[aria-hidden="true"]') && c.getAttribute('aria-hidden') !== 'true', tab: b ? b.tabIndex : null, h: b ? Math.round(b.getBoundingClientRect().height) : 0, pleins };
+        });
+        const haut = await etat();
+        dit(!haut.collant && haut.tab === -1 && haut.pleins === 1, 'en haut : un seul plein (celui du premier écran), pas de bouton collant', JSON.stringify(haut));
+        await pg.evaluate(() => window.scrollTo(0, 2200)); await pg.waitForTimeout(700);
+        const milieu = await etat();
+        dit(milieu.collant && milieu.tab === 0 && milieu.h >= 44 && milieu.pleins === 1, 'au milieu : « Essayer gratuitement » collant en bas, 44 px au moins, seul plein à l’écran', JSON.stringify(milieu));
+        await pg.evaluate(() => document.querySelector('[data-section="fin"]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(700);
+        const fin = await etat();
+        dit(!fin.collant && fin.pleins === 1, 'à la fin : le bouton de la fin seul, le collant s’efface', JSON.stringify(fin));
+        await ctx.close();
+      });
+    }
     if (veut('reduit')) {
       console.log('\n── « RÉDUIRE LES ANIMATIONS » : RIEN NE BOUGE, TOUT EST LÀ');
       await essaie('réduit', async () => {
