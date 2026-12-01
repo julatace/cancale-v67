@@ -135,7 +135,8 @@ const mesurer = () => {
   const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   const t1 = [];
   const corps = jeton('--n-t-corps'), grand = jeton('--n-t-grand');
-  const titres = [...document.querySelectorAll('.n-rangee-titre')].filter(visible);
+  // (exception documentée, DESIGN.md §2) la rangée compacte d'une vente (.n-vr) garde 14/19 : colonne étroite à 390
+  const titres = [...document.querySelectorAll('.n-rangee:not(.n-vr) .n-rangee-titre')].filter(visible);
   const fauxCorps = titres.filter((e) => Math.abs(parseFloat(getComputedStyle(e).fontSize) - corps) > .1);
   if (fauxCorps.length) t1.push(`${fauxCorps.length}/${titres.length} .n-rangee-titre ≠ ${corps}px (ex. ${getComputedStyle(fauxCorps[0]).fontSize})`);
   const grands = [...document.querySelectorAll('.n-grand-titre')].filter(visible);

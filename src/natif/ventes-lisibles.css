@@ -171,9 +171,9 @@
   .n-rangee.n-vr .n-rangee-corps { align-items: center; gap: 12px; min-height: 76px; padding-block: 10px; }
   .n-rangee.n-vr .n-vignette { width: 56px; height: 56px; border-radius: var(--n-r-vignette); }
   .n-rangee.n-vr .n-rangee-bloc { align-self: center; row-gap: 6px; column-gap: 10px; }
-  .n-rangee.n-vr .n-rangee-titre { font: var(--n-t-corps); line-height: 20px; color: var(--n-encre); text-wrap: pretty; }   /* (1er déc., typo-15) 14/19 600 ⇒ le corps 15 (400, comme une rangée d'Annonces : le prix porte le gras), serré à 20 ; jamais un mot seul sur la 2ᵉ ligne */
-  .n-rangee.n-vr .n-rangee-valeurs { align-self: start; min-height: 20px; }
-  .n-vr-prix { font: var(--n-t-corps-fort); line-height: 20px; font-variant-numeric: var(--n-chiffres); color: var(--n-encre); white-space: nowrap; }
+  .n-rangee.n-vr .n-rangee-titre { font: var(--n-t-second-fort); font-size: 14px; line-height: 19px; color: var(--n-encre); }   /* (1er déc., typo-15) EXCEPTION GARDÉE : à 390 la colonne du titre (case + photo 56 + prix) ne tient pas « New Balance xt-6 taille 40 » en 15 ; au corps 15 la rangée passait de 84 à 106 px (banc natif-ventes). À revoir avec l'écran Ventes (prix sur la ligne du bas). */
+  .n-rangee.n-vr .n-rangee-valeurs { align-self: start; min-height: 19px; }
+  .n-vr-prix { font: var(--n-t-corps-fort); line-height: 19px; font-variant-numeric: var(--n-chiffres); color: var(--n-encre); white-space: nowrap; }
   .n-rangee.n-vr .n-rangee-sous { grid-column: 1 / -1; flex-wrap: wrap; overflow: visible; white-space: normal; }
   .n-vr-meta { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-vr-meta > * { flex: none; white-space: nowrap; }

@@ -165,6 +165,10 @@ Chiffres tabulaires (`--n-chiffres` = `tabular-nums`) pour les montants, les N°
 | `--n-t-legende` (`-fort` 600) | 12 / 16 | 400 | méta : date, compteur, étiquette | le plus petit texte de l'app ; gris `--n-encre-2` ≥ 5,8:1, donc 12 suffit (13 inutile) |
 | `--n-t-onglet` | 10,5 / 12 | 500 | barre d'onglets seulement | hors échelle : cinq libellés sous leurs icônes, comme iOS (10) |
 
+**Une exception, nommée** : la rangée compacte d'une vente au téléphone (`.n-vr`, `src/natif/ventes-lisibles.css`) garde son
+titre 14/19 semi-gras — à 390 sa colonne (case, photo 56, prix) ne tient pas un titre courant en 15 et la rangée passait de
+84 à 106 px (banc `natif-ventes`). À revoir avec l'écran Ventes (prix sur la ligne du bas), pas en grossissant la rangée.
+
 Les composants natifs (`Page`, `Groupe`, `Rangee`, `Bouton`, `Pastille`, `Faits`, `Affiche`, `Feuille`, la fiche) lisent ces
 jetons ; les écrans d'avant les lisent par `src/natif/echelle-dense.css`. Une taille ne s'écrit plus en dur dans
 `src/natif/` quand un jeton la dit. Garde : `node scripts/audit-design-md.cjs` (D4–D6) et le banc `scripts/bancs/typo-15.cjs`.
