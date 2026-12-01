@@ -6,14 +6,40 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Progression, BoutonIcone, Glyphe } from '../natif/index.js';
 import { nombreFaites } from './regle.js';
+import './accompagnement.css';
+
+// (1er déc., lot demarrage-visible) Les étapes qui viennent de passer « faites » SOUS SES YEUX (pas celles déjà faites à
+// l'ouverture) : leur coche entre en douceur (`data-ux-bd-neuf`, CSS, ≤ 420 ms ; mouvement réduit ⇒ posée).
+function useNouvellesFaites(etapes) {
+  const avant = React.useRef(null);
+  const [neuves, setNeuves] = React.useState(() => new Set());
+  const cle = etapes.map((e) => e.cle + ':' + e.etat).join('|');
+  React.useEffect(() => {
+    const prec = avant.current;
+    avant.current = new Map(etapes.map((e) => [e.cle, e.etat]));
+    if (!prec) return;
+    const n = etapes.filter((e) => e.etat === 'fait' && prec.get(e.cle) && prec.get(e.cle) !== 'fait').map((e) => e.cle);
+    if (n.length) setNeuves((s) => new Set([...s, ...n]));
+  }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
+  return neuves;
+}
 
 // (23 nov., lot demarrage-guide) `onGuider(cle)` : toucher une étape OUVRE l'accompagnement (src/bienDemarrer/Accompagnement.jsx)
 // sur elle ; « Continuer » l'ouvre sur la première pas faite (la reprise). Sans `onGuider`, l'écran du geste comme avant.
-export default function BienDemarrer({ etapes, onEtape, onMasquer, onGuider = null, Icon = null }) {
+export default function BienDemarrer({ etapes, onEtape, onMasquer, onGuider = null, Icon = null, fini = false }) {
   const n = nombreFaites(etapes), total = etapes.length;
+  const neuves = useNouvellesFaites(etapes);
   const courante = (etapes.find((e) => e.etat !== 'fait') || {}).cle || null;
   const ouvrir = onGuider || onEtape;
   const ICONES = { extension: 'device', compte: 'link', lecture: 'sync', numeros: 'tag', fiscal: 'receipt' };
+  // (1er déc.) Tout vient d'être prouvé sous ses yeux : « Tout est prêt » un instant, puis la carte part (l'appelant).
+  if (fini) {
+    return (
+      <Groupe attrs={{ 'data-ux-bien-demarrer': `${total}/${total}`, 'data-ux-bd-fini': '' }}>
+        <Rangee icone={<span className="bd-fini-coche" aria-hidden="true"><Glyphe nom="check" taille={20}/></span>} titre={tr('uxr.bd.pret')} attrs={{ role: 'status' }}/>
+      </Groupe>
+    );
+  }
   return (
     <Groupe titre={tr('uxr.bd.titre') + ' · ' + tr('uxr.bd.rang', { n, total })}
       action={onMasquer ? <BoutonIcone libelle={tr('uxr.bd.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-ux-bd-masquer': '' }}/> : null}
@@ -26,7 +52,7 @@ export default function BienDemarrer({ etapes, onEtape, onMasquer, onGuider = nu
         return (
           <Rangee key={e.cle} icone={Icon ? <Icon name={ICONES[e.cle] || 'check'} size={22}/> : null} titre={tr('uxr.bd.' + e.cle)} sousTitre={sous}
             fin={fait ? 'coche' : (ouvrir ? 'chevron' : undefined)} onClick={!fait && ouvrir ? () => ouvrir(e.cle) : undefined}
-            attrs={{ 'data-ux-bd-etape': e.cle, 'data-ux-bd-etat': e.etat }}/>
+            attrs={{ 'data-ux-bd-etape': e.cle, 'data-ux-bd-etat': e.etat, ...(fait && neuves.has(e.cle) ? { 'data-ux-bd-neuf': '' } : {}) }}/>
         );
       })}
     </Groupe>

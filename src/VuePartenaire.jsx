@@ -51,6 +51,7 @@ export default function VuePartenaire() {
       <p className="sb-surtitre">{tr('partenaires.page.titre')}</p>
       <h1 className="sb-ecran-titre">{tr('partenaires.page.bonjour', { nom: R.nom })}</h1>
       <p className="vrm-pp-note">{tr('partenaires.page.sous', { date: dateLoc(R.au) })}</p>
+      {R.ferme && !R.pause ? <p className="vrm-pp-pause" role="status" data-ferme="1"><span className="sb-point-ambre" aria-hidden="true"/>{tr('partenaires.page.ferme')}</p> : null}
       {R.pause ? <p className="vrm-pp-pause" role="status" data-pause="1"><span className="sb-point-ambre" aria-hidden="true"/>{tr('partenaires.page.pause')}</p> : null}
 
       <section className="vrm-pp-carte vrm-pp-tete">
@@ -59,6 +60,7 @@ export default function VuePartenaire() {
           <span className="vrm-pp-libelle">{tr('partenaires.page.aRecevoir')}</span>
         </div>
         <div className="sb-bande vrm-pt-bande">
+          <span><b data-chiffre="clics" data-n={c.clics ? c.clics.total : ''}>{c.clics ? c.clics.total : '—'}</b><span>{tr('partenaires.bande.clics')}</span></span>
           <span><b data-chiffre="inscrits">{c.inscrits}</b><span>{tr('partenaires.bande.inscrits')}</span></span>
           <span><b data-chiffre="payants">{c.payantsActifs ?? '—'}</b><span>{tr('partenaires.bande.payants')}</span></span>
           <span><b data-chiffre="attente" data-centimes={tot.attenteCentimes}>{eur(tot.attenteCentimes)}</b><span>{tr('partenaires.bande.attente')}</span></span>
@@ -69,6 +71,7 @@ export default function VuePartenaire() {
         <p className="vrm-pp-libelle">{tr('partenaires.page.tonLien')} · {tr('partenaires.page.ton.code', { code: R.code })}</p>
         <div className="vrm-pt-lien"><code data-lien-partenaire="">{R.lien}</code>
           <button type="button" className="sb-touche" onClick={copier} aria-pressed={copie} data-copier="">{copie ? tr('partenaires.copie') : tr('partenaires.copier')}</button></div>
+        <p className="vrm-pp-note" data-mention-lien="">{tr('partenaires.page.mention')}</p>
       </section>
 
       <h2 className="vrm-pp-h2">{tr('partenaires.historique')}</h2>
@@ -84,7 +87,7 @@ export default function VuePartenaire() {
           </table>
         </div>
       )}
-      <p className="vrm-pp-note">{tr('partenaires.page.regle', { m: eur(R.commissionCentimes), j: R.delaiJours })}</p>
+      {R.commissionCentimes != null ? <p className="vrm-pp-note">{tr('partenaires.page.regle', { m: eur(R.commissionCentimes), j: R.delaiJours })}</p> : null}
       <p className="vrm-pp-note vrm-pp-loi" data-loi-influence="">{tr('partenaires.page.loi')}</p>
     </main>
   );
