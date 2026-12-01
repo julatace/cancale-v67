@@ -96,6 +96,10 @@
       "destination": "/statut.html"
     },
     {
+      "source": "/nouveautes",
+      "destination": "/nouveautes.html"
+    },
+    {
       "source": "/tarifs",
       "destination": "/index.html"
     },
