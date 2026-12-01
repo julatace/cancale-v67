@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot baisse-notif) docs/passation/2026-12-01-baisse-notif.md : « Personne n'a vu cette annonce depuis N jours → baisser à X € ? ».
+  { id: 'baisse-proposee', date: '2026-12-01', titre: 'Baisse proposée aux annonces jamais vues', phrase: 'Jamais sous ton plancher ; Baisser ou Ne plus proposer.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
   { id: 'avis-recus', date: '2026-12-01', titre: 'Prévenu à chaque avis reçu', phrase: 'Note, date et la vente si Vinted la dit.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot nouveautes-publique) docs/passation/2026-12-01-nouveautes-publique.md : la page publique, refaite à chaque mise en ligne.
