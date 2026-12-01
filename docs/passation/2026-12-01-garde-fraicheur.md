@@ -30,6 +30,14 @@ Chaque flux jugé à part, compte par compte. Une CASSURE, jamais un simple âge
 | e-mails reçus | serveur | 72 h | après au moins 10 reçus en 21 j |
 | suivi transporteur | serveur, toutes les 15 min | rythme + 24 h | un colis au point relais ou en route, pas fini |
 
+Ajouté après l'audit des données du 1er déc. :
+- **annonces d'un compte actif** pas relues (ex. depuis le 11 août) alors que profil, messages ou ventes arrivent ⇒
+  « Annonces de {compte} en retard » ; un compte inactif depuis août ne crie pas (le rappel « pas relu » en parle) ;
+- **« en ligne » du widget** (`widget_stats.onlineAt`, figé au 17 nov. avec « annonces pas lues (2 comptes) ») :
+  la route du widget sert le nombre ET sa date (`onlineAt`, `onlineAge`, `onlineRaison`) ; compté il y a plus
+  de 2 jours, ou sans date ⇒ `online: null` (« — ») (`api/_lib/enligne-widget.js`) ; plus de 3 jours ⇒ incident
+  « Nombre « en ligne » figé · Compté le 17 nov. : annonces pas lues sur 2 comptes », geste : Comptes liés.
+
 Pas surveillés, exprès : offres et détail des transactions (captés au passage d'une
 page, leur absence est normale), Leboncoin (lectures par compte : `garde-capture.js`).
 
