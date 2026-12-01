@@ -32,7 +32,7 @@ import { fetchAvecDelai } from './fetch-delai.js';
 import { emailCanon, verdictVinted, FILLEUL_MAX_JOURS } from './parrainage.js';
 import {
   codePartenaire, decisionCommission, factureReelle, paiementsDeFacture, annulationDeLEvenement, remboursementDe,
-  chiffresPartenaire, csvPartenaire, RE_MOIS, COMMISSION_CENTIMES, DELAI_DUE_JOURS,
+  chiffresPartenaire, csvPartenaire, RE_MOIS, DELAI_DUE_JOURS, recompenseDe, centimesSaisis, CLE_RECOMPENSE,
 } from './partenaires-regle.js';
 
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -72,6 +72,13 @@ async function lireTout(chemin, ordre) {
     if (r.lignes.length < 1000) return { ok: true, lignes: tout };
   }
   return { ok: false, absent: false };
+}
+// (1er déc., lot partenaires-2) LA RÉCOMPENSE posée par Julien (`vrm_reglages.partenaire_recompense`) :
+// { ok:true, centimes } (null = programme FERMÉ) · { ok:false } pas su (jamais « fermé » à la place).
+async function lireRecompense() {
+  const r = await lireT(`vrm_reglages?cle=eq.${CLE_RECOMPENSE}&select=valeur&limit=1`);
+  if (!r.ok) return { ok: false };
+  return { ok: true, centimes: r.lignes[0] ? recompenseDe(r.lignes[0].valeur) : null };
 }
 async function ecrire(methode, chemin, corps, prefer) {
   try {
@@ -146,6 +153,9 @@ export async function rattacherPartenaire(brut, ctx, maintenant = Date.now()) {
   const p = lu.p;
   if (!p) return { ok: false, http: 404, raison: 'inconnu', message: "Ce code partenaire n'existe pas." };
   if (p.pause_le) return { ok: false, http: 409, raison: 'pause', message: "Ce code partenaire n'est plus actif." };
+  const rec = await lireRecompense();
+  if (!rec.ok) return pasSu;
+  if (rec.centimes == null) return { ok: false, http: 409, raison: 'ferme', message: "Le programme partenaire n'est pas encore ouvert." };
   // (Le propriétaire est de toute façon un compte ancien : « pas su » ici ne bloque rien, la règle des 30 jours tient.)
   if (ctx.proprio && String(ctx.proprio) === String(u.id)) return { ok: false, http: 400, raison: 'proprietaire', message: 'Le compte propriétaire de VRM ne se rattache à aucun code.' };
   if (p.compte && String(p.compte) === String(u.id)) return soiMeme;
@@ -190,11 +200,13 @@ export async function commissionFacturePayee(owner, facture, maintenant = Date.n
   if (!ratt.ok) return ratt.absent ? { ok: true, rien: 'non-installe' } : { ok: false };
   const rattachement = ratt.lignes[0] || null;
   if (!rattachement) return { ok: true, rien: 'pas-rattache' };
-  const [lp, ex] = await Promise.all([
+  const [lp, ex, rec] = await Promise.all([
     partenaireDId(rattachement.partenaire),
     lireT(`partenaire_commissions?filleul=eq.${enc(owner)}&select=facture,mois,annulee_le`),
+    lireRecompense(),
   ]);
-  if (!lp.ok || !ex.ok) return { ok: false };
+  if (!lp.ok || !ex.ok || !rec.ok) return { ok: false };
+  if (rec.centimes == null) return { ok: true, rien: 'ferme' };
   // Les identifiants du paiement : dans la facture (anciennes formes), sinon chez Stripe.
   let fac = facture;
   const p0 = paiementsDeFacture(facture);
@@ -209,7 +221,7 @@ export async function commissionFacturePayee(owner, facture, maintenant = Date.n
   if (!an.ok && !an.absent) return { ok: false };
   // (16 nov.) TOUS les signaux reçus avant (remboursements partiels compris) : la commission
   // naît annulée (toute la facture rendue, litige) ou réduite au prorata.
-  const d = decisionCommission({ facture: fac, rattachement, partenaire: lp.p, existantes: ex.lignes, signaux: an.ok ? an.lignes : [] });
+  const d = decisionCommission({ facture: fac, rattachement, partenaire: lp.p, existantes: ex.lignes, signaux: an.ok ? an.lignes : [], montant: rec.centimes });
   if (!d.creer) return { ok: true, rien: d.rien };
   const w = await ecrire('POST', 'partenaire_commissions?on_conflict=facture', [d.creer], 'resolution=ignore-duplicates,return=minimal');
   if (w.ok) return { ok: true, cree: d.creer };
@@ -280,16 +292,19 @@ async function abonnementsVivants(owners) {
 // Pour UN partenaire (sa page) ou TOUS (`id` absent, Julien). Rend { ok, parPartenaire: Map } · { ok:false, absent }.
 async function lireChiffres(id, maintenant) {
   const f = id ? `partenaire=eq.${enc(id)}` : 'partenaire=not.is.null';
-  const [fil, com, ver] = await Promise.all([
+  const [fil, com, ver, cl] = await Promise.all([
     lireTout(`partenaire_filleuls?${f}&select=partenaire,filleul`, 'filleul.asc'),
     lireTout(`partenaire_commissions?${f}&select=facture,partenaire,filleul,mois,montant_centimes,facture_centimes,rembourse_centimes,paye_le,due_le,annulee_le,annulee_raison`, 'facture.asc'),
     lireTout(`partenaire_versements?${f}&select=id,partenaire,mois,montant_centimes,verse_le`, 'id.asc'),
+    // (1er déc.) Les clics : lus à part — pas lus ⇒ « — » sur l'écran, le reste des chiffres tient.
+    lireTout(`partenaire_clics?${f}&select=partenaire,jour,n`, 'jour.asc'),
   ]);
   if (!fil.ok || !com.ok || !ver.ok) return { ok: false, absent: fil.absent || com.absent || ver.absent };
   const owners = [...new Set(com.lignes.map((c) => c.filleul).filter((x) => UUID.test(String(x || ''))))];
   const actifs = owners.length ? await abonnementsVivants(owners) : new Set();
   const par = new Map();
-  const de = (pid) => { if (!par.has(pid)) par.set(pid, { inscrits: 0, commissions: [], versements: [] }); return par.get(pid); };
+  const de = (pid) => { if (!par.has(pid)) par.set(pid, { inscrits: 0, commissions: [], versements: [], clics: cl.ok ? [] : null }); return par.get(pid); };
+  if (cl.ok) for (const x of cl.lignes) de(String(x.partenaire)).clics.push(x);
   for (const x of fil.lignes) de(String(x.partenaire)).inscrits++;
   for (const x of com.lignes) de(String(x.partenaire)).commissions.push(x);
   for (const x of ver.lignes) de(String(x.partenaire)).versements.push(x);
@@ -297,7 +312,27 @@ async function lireChiffres(id, maintenant) {
   for (const [pid, d] of par) chiffres.set(pid, { ...d, chiffres: chiffresPartenaire({ ...d, actifs, maintenant }) });
   return { ok: true, chiffres };
 }
-const vide = (maintenant) => ({ inscrits: 0, commissions: [], versements: [], chiffres: chiffresPartenaire({ maintenant, actifs: new Set() }) });
+const vide = (maintenant, clicsLus = true) => ({ inscrits: 0, commissions: [], versements: [], chiffres: chiffresPartenaire({ maintenant, actifs: new Set(), clics: clicsLus ? [] : null }) });
+
+// ── (1er déc.) UN CLIC SUR LE LIEN D'UN PARTENAIRE (sans session) ────────────
+// Le navigateur l'envoie UNE fois par appareil et par jour (src/partenaires/lien.js) ; le serveur
+// ne garde QUE le nombre du jour (aucune adresse, aucun appareil, aucun identifiant). Code inconnu,
+// en pause, programme fermé ⇒ rien compté. Les clics ne rapportent rien (seul un client payant
+// rapporte) : les gonfler ne paie personne.
+export async function enregistrerClic(brut, maintenant = Date.now()) {
+  const code = codePartenaire(brut);
+  if (!code) return { http: 400, corps: { ok: false, raison: 'code' } };
+  if (!service()) return { http: 503, corps: { ok: false } };
+  const lu = await partenaireDeCode(code);
+  if (!lu.ok) return lu.absent ? { http: 200, corps: { ok: true, compte: false } } : { http: 503, corps: { ok: false } };
+  if (!lu.p || lu.p.pause_le) return { http: 200, corps: { ok: true, compte: false } };
+  const rec = await lireRecompense();
+  if (!rec.ok) return { http: 503, corps: { ok: false } };
+  if (rec.centimes == null) return { http: 200, corps: { ok: true, compte: false } };
+  const jour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(maintenant));
+  const w = await ecrire('POST', 'rpc/partenaire_clic', { p_partenaire: lu.p.id, p_jour: jour }, 'return=minimal');
+  return w.ok ? { http: 200, corps: { ok: true, compte: true } } : { http: 503, corps: { ok: false } };
+}
 
 // ── LA PAGE DU PARTENAIRE (lecture seule, sans session) ─────────────────────
 // Rend { http, corps }. Jamais : un nom de client, un e-mail, un pseudo, un
@@ -316,9 +351,11 @@ export async function vuePartenaire(jeton, maintenant = Date.now()) {
   const c = await lireChiffres(p.id, maintenant);
   if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
   const d = c.chiffres.get(String(p.id)) || vide(maintenant);
+  const rec = await lireRecompense();
+  if (!rec.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
   return { http: 200, corps: {
     ok: true, nom: p.nom, code: p.code, lien: lienCode(p.code), pause: !!p.pause_le,
-    commissionCentimes: COMMISSION_CENTIMES, delaiJours: DELAI_DUE_JOURS, au: new Date(maintenant).toISOString(),
+    commissionCentimes: rec.centimes, ferme: rec.centimes == null, delaiJours: DELAI_DUE_JOURS, au: new Date(maintenant).toISOString(),
     chiffres: d.chiffres,
   } };
 }
@@ -336,8 +373,10 @@ export async function listeAdmin(maintenant = Date.now()) {
   if (!r.ok) return r.absent ? { http: 200, corps: { ok: true, installe: false } } : { http: 503, corps: { ok: false, raison: 'pas-su' } };
   const c = await lireChiffres(null, maintenant);
   if (!c.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
+  const rec = await lireRecompense();
+  if (!rec.ok) return { http: 503, corps: { ok: false, raison: 'pas-su' } };
   const liste = r.lignes.map((p) => ligneAdmin({ ...p, jeton_pose: !!p.jeton_empreinte }, c.chiffres.get(String(p.id)) || vide(maintenant)));
-  return { http: 200, corps: { ok: true, installe: true, au: new Date(maintenant).toISOString(), commissionCentimes: COMMISSION_CENTIMES, delaiJours: DELAI_DUE_JOURS, stripe: stripePret(), partenaires: liste } };
+  return { http: 200, corps: { ok: true, installe: true, au: new Date(maintenant).toISOString(), commissionCentimes: rec.centimes, ferme: rec.centimes == null, delaiJours: DELAI_DUE_JOURS, stripe: stripePret(), partenaires: liste } };
 }
 export async function csvAdmin(id, maintenant = Date.now()) {
   const lp = await partenaireDId(id);
@@ -351,6 +390,13 @@ export async function csvAdmin(id, maintenant = Date.now()) {
 // Une action de Julien. Rend { http, corps }.
 export async function actionAdmin(corps, maintenant = Date.now()) {
   const a = corps && corps.action;
+  if (a === 'recompense') {
+    // (1er déc.) LA RÉCOMPENSE, posée par Julien : « 3,00 » ⇒ 300 centimes ; vide ⇒ programme FERMÉ.
+    const c = centimesSaisis(corps.montant);
+    if (c === null) return { http: 400, corps: { ok: false, raison: 'montant' } };
+    const w = await ecrire('POST', 'vrm_reglages?on_conflict=cle', [{ cle: CLE_RECOMPENSE, valeur: c === '' ? '' : String(c) }], 'resolution=merge-duplicates,return=minimal');
+    return w.ok ? { http: 200, corps: { ok: true, commissionCentimes: c === '' ? null : c, ferme: c === '' } } : { http: 503, corps: { ok: false, raison: 'ecriture' } };
+  }
   if (a === 'creer') {
     const nom = nomValide(corps.nom), code = codePartenaire(corps.code), contact = contactValide(corps.contact);
     if (!nom) return { http: 400, corps: { ok: false, raison: 'nom' } };
