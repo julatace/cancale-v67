@@ -6462,7 +6462,9 @@ const lirePhotosHorsPasEnLigne = async (ids) => {
 };
 // (1er déc., tout-compter) `autresVentes` : `ventesFaites` des AUTRES sites (Leboncoin, eBay, Vestiaire, ailleurs,
 // importées) — `undefined` en cours, `null` un site pas lu, sinon la sortie de la règle.
-function usePasEnLigne({ actif = false, accounts = [], achats = null, ventes = null, autresVentes = null, hors = [], horsMasques = [] } = {}) {
+// (1er déc., tout-compter) `autresAchats` : ses achats LEBONCOIN et VESTIAIRE (forme `achatsAutresPourRelier`, identité
+// `lbc:{n°}` / `vc:{n°}`) — jugés comme ses achats Vinted (relié par SON clic = déjà mis en ligne). `null` = pas lus : aucun.
+function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAchats = null, ventes = null, autresVentes = null, hors = [], horsMasques = [] } = {}) {
   const [seuil, setSeuilEtat] = useStateCle(CLE_SEUIL_PAS_EN_LIGNE, () => seuilValidePasEnLigne(load(CLE_SEUIL_PAS_EN_LIGNE, SEUIL_PAS_EN_LIGNE_DEFAUT)));
   const setSeuil = (v) => { const x = seuilValidePasEnLigne(v); setSeuilEtat(x); save(CLE_SEUIL_PAS_EN_LIGNE, x); };
   const [lecture, setLecture] = useState(undefined);
@@ -6475,11 +6477,12 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, ventes = n
     const connus = new Set(Object.values(numeros).map((f) => (f && f.numero != null ? cleNum(f.numero) : '')).filter(Boolean));
     const venduSig = load('vrm_stock_vendus', null);
     const vendus = new Set((venduSig && Array.isArray(venduSig.nums) ? venduSig.nums : []).map((x) => cleNum(x)).filter(Boolean));
-    const A = Array.isArray(achats) ? achats.map((o) => ({ transaction_id: o && o.transaction_id, title: o && o.title, date: o && o.date, status: o && o.status, photo: orderPhoto(o) || null, prix: montantCommande(o) })) : null;
+    const A = Array.isArray(achats) ? [...achats.map((o) => ({ transaction_id: o && o.transaction_id, title: o && o.title, date: o && o.date, status: o && o.status, photo: orderPhoto(o) || null, prix: montantCommande(o) })),
+      ...(Array.isArray(autresAchats) ? autresAchats : []).map((o) => ({ transaction_id: o.transaction_id, title: o.title, date: o.date, status: o.status, photo: o.photo || null, prix: o.price ? o.price.amount : null }))] : null;
     return candidatsPasEnLigne({ hors, masquesHors: new Set((horsMasques || []).map(String)), importes: lireStockImporte(), achats: A,
       liens: liensParAchat(numeros, load('vinted_sale_overrides', {}) || {}), connus, vendus, prixParNum: load('vinted_buyprice_by_num', {}) || {}, cle: cleNum });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actif, achats, hors, horsMasques, tic]);
+  }, [actif, achats, autresAchats, hors, horsMasques, tic]);
   const besoin = !!actif && cand.candidats.length > 0;
   const cleComptes = (accounts || []).map((a) => String((a && a.vinted_user_id) || '')).filter(Boolean).sort().join(',');
   useEffect(() => {
@@ -16425,8 +16428,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (src/pasEnLigne.js). Les achats Vinted ne sont jugés que LUS (pas su ⇒ aucun).
   // (16 nov., lot achats-retour) Un achat en retour / litige / remboursé n'est pas « acheté, pas en ligne ».
   const buysAJuger = useMemo(() => buysBase.filter((o) => !achatHorsRelier(o, achatsHorsRelierRes)), [buysBase, achatsHorsRelierRes]);
+  const pelAutresAchats = useMemo(() => { if (lbcLu !== true) return null; try { return achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, annulee: lbcAnnulee }); } catch (_) { return null; } }, [lbcLu, lbcVentes, vcEtat, vcBrut]);
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait (`modeRetraits`) : il ne montre pas « Achetés, pas en ligne ».
   const pasEnLigne = usePasEnLigne({ actif: (curSub === 'journee' || curSub === 'achats') && !modeRetraits, accounts, achats: Array.isArray(buys.items) && !buys.error ? buysAJuger : null,
+    // (1er déc., tout-compter) + ses achats Leboncoin et Vestiaire, LUS (Leboncoin pas lu ⇒ aucun : jamais deviné).
+    autresAchats: pelAutresAchats,
     ventes: Array.isArray(sales.items) && !sales.error && !(sales.failedUids || []).length ? sales.items : null,
     // (1er déc., tout-compter) Les ventes des autres sites, par LA règle de « vendu » (`vendus`, `ventesFaites`) : en cours tant
     // qu'un site se lit, `null` si un site n'a pas pu être lu (pas su ⇒ aucun achat sans N° n'est jugé).

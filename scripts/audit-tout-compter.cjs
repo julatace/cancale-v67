@@ -109,6 +109,13 @@ async function lancer(mut) {
   const r11 = juger([achat('t1', 40)], [], vf({ lbc: [lbcVente('L5', 10)], excluAutre: (p, v) => p === 'leboncoin' && v.account === 'moi' }));
   dit(r11.liste.length === 1, 'A11 · vente d\'un compte Leboncoin écarté ⇒ ni comptée ni « peut-être vendu »', { liste: r11.liste.length });
 
+  // A12. Un achat LEBONCOIN (forme `achatsAutresPourRelier`) est jugé comme un achat Vinted ; relié par SON clic
+  // (`buyFromId` = « lbc:{n°} ») il a déjà été mis en ligne une fois : il n'est pas ici.
+  const lbcA = A.achatsAutresPourRelier({ lbcAchats: [{ isSeller: false, txId: '41', title: 'Paire LBC', dateVente: jour(40), prixListe: 5000, stepStatus: 'validation', stepLabel: 'Terminé' }, { isSeller: false, txId: '42', title: 'Paire LBC', dateVente: jour(40), prixListe: 5000, stepStatus: 'validation', stepLabel: 'Terminé' }], annulee: V.lbcAnnulee })
+    .map((o) => ({ transaction_id: o.transaction_id, title: o.title, date: o.date, status: o.status, prix: o.price ? o.price.amount : null }));
+  const c12 = P.candidatsPasEnLigne({ achats: lbcA, liens: new Map([['lbc:42', 1]]) });
+  const r12 = P.jugerPasEnLigne({ candidats: c12.candidats, presents: [], sources, ventesLibres: [], seuilJours: 14, maintenant: MAINTENANT });
+  dit(r12.liste.length === 1 && r12.liste[0].tx === 'lbc:41' && r12.liste[0].prix === 50, 'A12 · achat Leboncoin pas relié : jugé (50 €) ; relié par SON clic : pas ici', r12.liste.map((c) => c.tx));
   // B. §5 — 50 IDENTIQUES : 50 articles à N° au même titre, 50 ventes Leboncoin au MÊME titre : aucun n'est sorti par le titre.
   const hors50 = Array.from({ length: 50 }, (_, i) => ({ id: 'h' + i, title: 'Nike Air Max 90 blanche 42', price: '30', date: jour(40).slice(0, 10), numero: String(100 + i) }));
   const lbc50 = Array.from({ length: 50 }, (_, i) => lbcVente('M' + i, 10));
@@ -157,6 +164,7 @@ async function lancer(mut) {
   dit(/lbcVentes && lbcVentes\.achats[\s\S]{0,200}isSeller !== false[\s\S]{0,4000}save\('vrm_achats_jours'/.test(comp) && /if \(lbcLu !== true\) return;/.test(comp), 'E3 · `vrm_achats_jours` compte les achats Leboncoin (et attend leur lecture)');
   const compta = sansCommentaires(lire('src/ecrans/Compta.jsx'));
   dit(/id=eq\.lbc_ventes&select=ventes:data->ventes/.test(compta) && /id=eq\.vc_achats&select=achats:data->achats/.test(compta) && !/vc_achats&select=data[&`]/.test(compta), 'E4 · le registre lit `lbc_ventes` et `vc_achats` PROJETÉS (jamais `select=data`)');
+  dit(/autresAchats: pelAutresAchats,/.test(comp) && /const pelAutresAchats = useMemo\(\(\) => \{ if \(lbcLu !== true\) return null; try \{ return achatsAutresPourRelier\(/.test(comp), 'E6 · « Achetés, pas en ligne » juge aussi ses achats Leboncoin et Vestiaire LUS');
   dit(/autres: \(achats && achats\._autres && achats\._autres\.achats\) \|\| \[\], autresManque:/.test(compta), 'E5 · `registreAchatsDe` passe les achats des autres sites et leur manque');
   return { rouges, verts };
 }
