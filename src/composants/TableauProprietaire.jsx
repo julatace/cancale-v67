@@ -10,6 +10,11 @@
 // série chacune, le titre la nomme, survol/doigt/flèches donnent la valeur du
 // jour, et « Voir les chiffres » donne le tableau (lecteur d'écran, impression).
 import React from 'react';
+import { tr, localeCourante } from '../i18n/index.js';
+import { useLangue } from '../i18n/react.js';
+// (1er déc., lot tableau-entreprise) Tout texte par tr() (cinq langues, src/i18n/langues/*/tableauEntreprise.js) ;
+// inscrits du jour / de la semaine / du mois, passages en payant et départs (refaits depuis Stripe),
+// taux de conversion essai → payant, revenu récurrent calculé sur la base quand Stripe ne se lit pas.
 
 const S = {
   muet: { color: 'var(--vrm-muted)', fontSize: 13, lineHeight: 1.45, margin: 0 },
@@ -19,22 +24,16 @@ const S = {
   chiffre: { fontSize: 28, fontWeight: 600, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', color: 'var(--vrm-ink)', margin: '6px 0 2px', overflowWrap: 'anywhere' },
   lib: { fontSize: 13, color: 'var(--vrm-muted)', margin: 0 },
 };
-const RAISONS = {
-  'comptes-illisibles': 'la liste des comptes n’a pas répondu',
-  'signes-illisibles': 'les signes de vie n’ont pas été lus',
-  base: 'la base n’a pas répondu',
-  'stripe-muet': 'Stripe n’a pas répondu',
-  'sondes-absentes': 'les sondes de /statut n’ont encore rien rangé',
-  concurrence: 'écrit en même temps ailleurs',
-  'migration-041': 'migration 041 pas appliquée (Supabase, éditeur SQL)',
-};
-const NOMS_COMPOSANTS = { base: 'la base', connexion: 'la connexion', emails: 'la réception des e-mails', envoi: 'l’envoi des e-mails', notifications: 'les notifications', extension: 'l’extension' };
-const nombre = (n) => new Intl.NumberFormat('fr-FR').format(n);
-const euros = (c) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
-const jourCourt = (j) => { try { return new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''); } catch (_) { return j; } };
-const jourLong = (j) => { try { return new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return j; } };
-const dateHeure = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
-const pasSu = (raisons, cle) => `Pas su : ${RAISONS[(raisons || {})[cle]] || 'pas lu'}.`;
+const RAISONS = ['comptes-illisibles', 'signes-illisibles', 'base', 'stripe-muet', 'stripe-absent', 'sondes-absentes', 'concurrence', 'migration-041'];
+const NOMS_COMPOSANTS = ['base', 'connexion', 'emails', 'envoi', 'notifications', 'extension'];
+const composant = (c) => (NOMS_COMPOSANTS.includes(c) ? tr('tp.composant.' + c) : c);
+const nombre = (n) => new Intl.NumberFormat(localeCourante()).format(n);
+const euros = (c) => new Intl.NumberFormat(localeCourante(), { style: 'currency', currency: 'EUR', maximumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
+const pourcent = (x) => new Intl.NumberFormat(localeCourante(), { maximumFractionDigits: 1 }).format(x) + '\u00a0%';
+const jourCourt = (j) => { try { return new Date(j + 'T12:00:00Z').toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short' }).replace('.', ''); } catch (_) { return j; } };
+const jourLong = (j) => { try { return new Date(j + 'T12:00:00Z').toLocaleDateString(localeCourante(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return j; } };
+const dateHeure = (iso) => { try { return new Date(iso).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+const pasSu = (raisons, cle) => { const r = (raisons || {})[cle]; return tr('tp.pasSu', { raison: tr(RAISONS.includes(r) ? 'tp.raison.' + r : 'tp.raison.pasLu') }); };
 
 function Tuile({ cle, lib, valeur, sous, alerte = false }) {
   const inconnu = valeur == null;
@@ -49,6 +48,7 @@ function Tuile({ cle, lib, valeur, sous, alerte = false }) {
 
 // Une courbe, une série. `points` : [{ jour, n }] ; `format(n)` pour la valeur.
 export function Courbe({ cle, titre, points, format = nombre, vide }) {
+  useLangue();
   const n = Array.isArray(points) ? points.length : 0;
   const [i, setI] = React.useState(null);
   const ref = React.useRef(null);
@@ -87,7 +87,7 @@ export function Courbe({ cle, titre, points, format = nombre, vide }) {
           <b style={{ color: 'var(--vrm-ink)', fontWeight: 600 }}>{format(p.n)}</b> · {jourCourt(p.jour)}
         </p>
       </div>
-      <div ref={ref} role="img" tabIndex={0} aria-label={`${titre} : ${format(points[n - 1].n)} le ${jourLong(points[n - 1].jour)}. Flèches gauche et droite pour parcourir.`}
+      <div ref={ref} role="img" tabIndex={0} aria-label={tr('tp.courbe.aria', { titre, v: format(points[n - 1].n), jour: jourLong(points[n - 1].jour) })}
         onPointerMove={sous} onPointerDown={sous} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setI(null); }} onKeyDown={clavier}
         style={{ position: 'relative', marginTop: 8, touchAction: 'pan-y', outlineOffset: 2, cursor: 'crosshair' }}>
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} style={{ display: 'block', overflow: 'visible' }} aria-hidden="true">
@@ -99,13 +99,13 @@ export function Courbe({ cle, titre, points, format = nombre, vide }) {
         <span aria-hidden="true" style={{ position: 'absolute', left: `${(x(choisi) / W) * 100}%`, top: y(p.n) - 5, width: 10, height: 10, marginLeft: -5, borderRadius: '50%', background: 'var(--vrm-accent)', boxShadow: '0 0 0 2px var(--vrm-surface)' }}/>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', ...S.muet, fontSize: 12, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-        <span>{jourCourt(points[0].jour)}</span><span>max {format(max)}</span><span>{jourCourt(points[n - 1].jour)}</span>
+        <span>{jourCourt(points[0].jour)}</span><span>{tr('tp.max', { v: format(max) })}</span><span>{jourCourt(points[n - 1].jour)}</span>
       </div>
       <details style={{ marginTop: 6 }}>
-        <summary style={{ ...S.muet, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>Voir les chiffres</summary>
+        <summary style={{ ...S.muet, cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center' }}>{tr('tp.voirChiffres')}</summary>
         <div style={{ maxHeight: 220, overflowY: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-            <thead><tr><th style={{ textAlign: 'left', fontWeight: 600, color: 'var(--vrm-muted)', padding: '4px 0' }}>Jour</th><th style={{ textAlign: 'right', fontWeight: 600, color: 'var(--vrm-muted)', padding: '4px 0' }}>{titre}</th></tr></thead>
+            <thead><tr><th style={{ textAlign: 'left', fontWeight: 600, color: 'var(--vrm-muted)', padding: '4px 0' }}>{tr('tp.jour')}</th><th style={{ textAlign: 'right', fontWeight: 600, color: 'var(--vrm-muted)', padding: '4px 0' }}>{titre}</th></tr></thead>
             <tbody>{points.slice().reverse().map((q) => <tr key={q.jour}><td style={{ padding: '3px 0', color: 'var(--vrm-ink)' }}>{jourCourt(q.jour)}</td><td style={{ padding: '3px 0', textAlign: 'right', color: 'var(--vrm-ink)' }}>{format(q.n)}</td></tr>)}</tbody>
           </table>
         </div>
@@ -114,9 +114,10 @@ export function Courbe({ cle, titre, points, format = nombre, vide }) {
   );
 }
 
-const mo = (o) => `${(o / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: o < 10485760 ? 1 : 0 })} Mo`;
+const mo = (o) => `${(o / 1048576).toLocaleString(localeCourante(), { maximumFractionDigits: o < 10485760 ? 1 : 0 })} Mo`;
 
 export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'function' ? fetch : null), PanneEl = null }) {
+  useLangue();
   const [d, setD] = React.useState(undefined);
   const [raison, setRaison] = React.useState('');
   const lire = React.useCallback(async () => {
@@ -125,48 +126,58 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
       const r = await fetcher('/api/compte?mode=pilotage', { headers: entetes ? entetes() : {}, cache: 'no-store' });
       const j = await r.json().catch(() => null);
       if (r.ok && j && j.ok === true) { setD(j); return; }
-      setRaison(r.status === 403 ? 'Réservé au propriétaire de l’installation.' : 'Le serveur n’a pas rendu le tableau.');
-    } catch (_) { setRaison('Pas de connexion.'); }
+      setRaison(tr(r.status === 403 ? 'tp.panne.proprio' : 'tp.panne.serveur'));
+    } catch (_) { setRaison(tr('tp.panne.reseau')); }
     setD(null);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { lire(); }, [lire]);
 
   const tete = (
     <header style={{ marginBottom: 4 }}>
-      <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0', color: 'var(--vrm-ink)' }}>Ton entreprise</h2>
-      <p style={S.muet}>Les vendeurs de VRM en comptes et en totaux — jamais un nom, jamais une adresse.</p>
+      <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0', color: 'var(--vrm-ink)' }}>{tr('tp.titre')}</h2>
+      <p style={S.muet}>{tr('tp.sous')}</p>
     </header>
   );
-  if (d === undefined) return <div data-pilotage="lecture">{tete}<p style={{ ...S.muet, marginTop: 12 }}>Lecture…</p></div>;
-  if (d === null) return <div data-pilotage="pas-su">{tete}{PanneEl ? <PanneEl quoi="Le tableau de ton entreprise" raison={raison} onReessayer={lire}/> : <p style={S.muet}>Pas su pour l’instant. {raison} <button type="button" className="vrm-lien-action" onClick={lire}>Réessayer</button></p>}</div>;
+  if (d === undefined) return <div data-pilotage="lecture">{tete}<p style={{ ...S.muet, marginTop: 12 }}>{tr('tp.lecture')}</p></div>;
+  if (d === null) return <div data-pilotage="pas-su">{tete}{PanneEl ? <PanneEl quoi={tr('tp.titre')} raison={raison} onReessayer={lire}/> : <p style={S.muet}>{tr('tp.pasSuInstant')} {raison} <button type="button" className="vrm-lien-action" onClick={lire}>{tr('tp.reessayer')}</button></p>}</div>;
 
   const R = d.raisons || {};
-  const ins = d.inscrits, act = d.actifs, ab = d.abonnes, es = d.essais, rev = d.revenus || {}, des = d.desabonnements, inc = d.incidents, pl = d.plantages, sat = d.satisfaction, h = d.historique;
-  const revValeur = rev.etat === 'ok' ? euros(rev.mensuelCentimes) : null;
-  const revSous = rev.etat === 'stripe-absent' ? 'Stripe pas branché'
+  const ins = d.inscrits, act = d.actifs, ab = d.abonnes, es = d.essais, rev = d.revenus || {}, des = d.desabonnements, inc = d.incidents, pl = d.plantages, sat = d.satisfaction, h = d.historique, mv = d.mouvements;
+  const revLue = rev.etat === 'ok' || rev.etat === 'base';
+  const revValeur = revLue ? euros(rev.mensuelCentimes) : null;   // « au moins » est dit dessous (le chiffre reste net)
+  const revSous = rev.etat === 'stripe-absent' ? tr('tp.rev.stripeAbsent')
     : rev.etat === 'pas-su' ? pasSu(R, 'revenus')
-    : [`${nombre(rev.abonnements)} abonnement${rev.abonnements > 1 ? 's' : ''} payé${rev.abonnements > 1 ? 's' : ''}`, rev.modeTest ? 'mode test' : '', rev.avecRemise ? `${rev.avecRemise} avec remise, comptés avant remise` : '', rev.ecartes ? `${rev.ecartes} écarté${rev.ecartes > 1 ? 's' : ''} (autre devise)` : ''].filter(Boolean).join(' · ');
-  const depuis = h && h.depuis ? `Un point par jour depuis le ${jourLong(h.depuis)} ; la courbe se dessine dès le deuxième.` : 'Un point par jour à partir d’aujourd’hui ; la courbe se dessine dès le deuxième.';
+    : rev.etat === 'base' ? [tr('tp.rev.auMoins'), tr('tp.rev.base.' + (rev.pourquoi === 'stripe-muet' ? 'muet' : 'absent')), tr('tp.rev.abonnements', { n: rev.abonnements }), rev.sansPlan ? tr('tp.rev.sansPlan', { n: rev.sansPlan }) : '', rev.modeTest ? tr('tp.rev.testEcartes', { n: rev.modeTest }) : ''].filter(Boolean).join(' · ')
+    : [tr('tp.rev.abonnements', { n: rev.abonnements }), rev.modeTest ? tr('tp.rev.modeTest') : '', rev.avecRemise ? tr('tp.rev.remise', { n: rev.avecRemise }) : '', rev.ecartes ? tr('tp.rev.ecartes', { n: rev.ecartes }) : ''].filter(Boolean).join(' · ');
+  const depuis = h && h.depuis ? tr('tp.depuis', { jour: jourLong(h.depuis) }) : tr('tp.depuisAujourdhui');
+  const mvSous = (bloc) => (mv ? tr('tp.surSept', { n: mv[bloc].j7 }) : pasSu(R, 'mouvements'));
 
   return (
     <div data-pilotage="lu" data-pilotage-at={d.at}>
       {tete}
-      <p style={{ ...S.muet, marginTop: 2 }}>Lu le {dateHeure(d.at)} · <button type="button" data-pilotage-relire="" onClick={lire} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 0, color: 'var(--vrm-accent)', fontSize: 13, cursor: 'pointer' }}>Relire</button></p>
+      <p style={{ ...S.muet, marginTop: 2 }}>{tr('tp.luLe', { quand: dateHeure(d.at) })} · <button type="button" data-pilotage-relire="" onClick={lire} style={{ minHeight: 44, padding: '0 4px', background: 'none', border: 0, color: 'var(--vrm-accent)', fontSize: 13, cursor: 'pointer' }}>{tr('tp.relire')}</button></p>
 
-      <h3 style={S.titre}>Vendeurs</h3>
+      <h3 style={S.titre}>{tr('tp.g.vendeurs')}</h3>
       <div style={S.grille}>
-        <Tuile cle="inscrits" lib="Inscrits" valeur={ins ? nombre(ins.total) : null} sous={ins ? `+${nombre(ins.nouveaux30)} en 30 jours` : pasSu(R, 'inscrits')}/>
-        <Tuile cle="actifs7" lib="Actifs sur 7 jours" valeur={act ? nombre(act.j7) : null} sous={act ? (ins ? `sur ${nombre(ins.total)} inscrits` : null) : pasSu(R, 'actifs')}/>
-        <Tuile cle="actifs30" lib="Actifs sur 30 jours" valeur={act ? nombre(act.j30) : null} sous={act ? 'app ouverte, extension ou connexion' : pasSu(R, 'actifs')}/>
+        <Tuile cle="inscrits" lib={tr('tp.inscrits')} valeur={ins ? nombre(ins.total) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
+        <Tuile cle="inscrits-jour" lib={tr('tp.inscritsJour')} valeur={ins && ins.aujourdhui != null ? nombre(ins.aujourdhui) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
+        <Tuile cle="inscrits-7" lib={tr('tp.inscrits7')} valeur={ins && ins.j7 != null ? nombre(ins.j7) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
+        <Tuile cle="inscrits-30" lib={tr('tp.inscrits30')} valeur={ins ? nombre(ins.nouveaux30) : null} sous={ins ? null : pasSu(R, 'inscrits')}/>
+        <Tuile cle="actifs7" lib={tr('tp.actifs7')} valeur={act ? nombre(act.j7) : null} sous={act ? (ins ? tr('tp.surInscrits', { n: nombre(ins.total) }) : null) : pasSu(R, 'actifs')}/>
+        <Tuile cle="actifs30" lib={tr('tp.actifs30')} valeur={act ? nombre(act.j30) : null} sous={act ? tr('tp.actifsQuoi') : pasSu(R, 'actifs')}/>
       </div>
 
-      <h3 style={S.titre}>Abonnements</h3>
+      <h3 style={S.titre}>{tr('tp.g.abonnements')}</h3>
       <div style={S.grille}>
-        <Tuile cle="essais" lib="Essais en cours" valeur={es ? nombre(es.enCours) : null} sous={es ? `${nombre(es.finis)} fini${es.finis > 1 ? 's' : ''} · ${nombre(es.convertis)} devenu${es.convertis > 1 ? 's' : ''} abonné${es.convertis > 1 ? 's' : ''}` : pasSu(R, 'essais')}/>
-        <Tuile cle="abonnes" lib="Abonnés" valeur={ab ? nombre(ab.total) : null} alerte={!!(ab && ab.impayes)}
-          sous={ab ? [ab.impayes ? `${ab.impayes} impayé${ab.impayes > 1 ? 's' : ''}` : '', ab.resiliationsProgrammees ? `${ab.resiliationsProgrammees} ${ab.resiliationsProgrammees > 1 ? 'partiront' : 'partira'} en fin de période` : ''].filter(Boolean).join(' · ') || 'aucun impayé' : pasSu(R, 'abonnes')}/>
-        <Tuile cle="revenus" lib="Revenus mensuels récurrents" valeur={revValeur} sous={revSous}/>
-        <Tuile cle="desabonnements" lib="Désabonnements ce mois" valeur={des ? nombre(des.n) : null} sous={des ? (des.source === 'stripe' ? 'lus chez Stripe' : 'lus dans VRM') : pasSu(R, 'desabonnements')}/>
+        <Tuile cle="revenus" lib={tr('tp.revenus')} valeur={revValeur} sous={revSous}/>
+        <Tuile cle="essais" lib={tr('tp.essais')} valeur={es ? nombre(es.enCours) : null} sous={es ? null : pasSu(R, 'essais')}/>
+        <Tuile cle="passages" lib={tr('tp.passages')} valeur={mv ? nombre(mv.passages.j30) : null} sous={mvSous('passages')}/>
+        <Tuile cle="departs" lib={tr('tp.departs')} valeur={mv ? nombre(mv.departs.j30) : null} sous={mvSous('departs')}/>
+        <Tuile cle="conversion" lib={tr('tp.conversion')} valeur={es && es.taux != null ? pourcent(es.taux) : null}
+          sous={!es ? pasSu(R, 'essais') : es.finis ? tr('tp.conversionSur', { n: es.finis, c: nombre(es.convertis) }) : tr('tp.conversionAucun')}/>
+        <Tuile cle="abonnes" lib={tr('tp.abonnes')} valeur={ab ? nombre(ab.total) : null} alerte={!!(ab && ab.impayes)}
+          sous={ab ? [ab.impayes ? tr('tp.impayes', { n: ab.impayes }) : '', ab.resiliationsProgrammees ? tr('tp.partiront', { n: ab.resiliationsProgrammees }) : ''].filter(Boolean).join(' · ') || tr('tp.aucunImpaye') : pasSu(R, 'abonnes')}/>
+        <Tuile cle="desabonnements" lib={tr('tp.desabMois')} valeur={des ? nombre(des.n) : null} sous={des ? tr(des.source === 'stripe' ? 'tp.luStripe' : 'tp.luVrm') : pasSu(R, 'desabonnements')}/>
       </div>
       {ab && Array.isArray(ab.parPlan) && ab.parPlan.length ? (
         <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0', ...S.carte }} data-pilotage-plans={ab.parPlan.length}>
@@ -174,32 +185,34 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
         </ul>
       ) : null}
 
-      <h3 style={S.titre}>90 derniers jours</h3>
+      <h3 style={S.titre}>{tr('tp.g.courbes')}</h3>
       <div style={{ ...S.grille, gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))' }}>
-        <Courbe cle="inscrits" titre="Inscrits" points={ins ? ins.courbe : []} vide={pasSu(R, 'inscrits')}/>
-        <Courbe cle="actifs7" titre="Actifs sur 7 jours" points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
-        <Courbe cle="abonnes" titre="Abonnés" points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
-        {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <Courbe cle="revenus" titre="Revenus mensuels récurrents" points={h ? h.mensuelCentimes : []} format={euros} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
+        <Courbe cle="inscrits" titre={tr('tp.inscrits')} points={ins ? ins.courbe : []} vide={pasSu(R, 'inscrits')}/>
+        <Courbe cle="passages" titre={tr('tp.courbe.passages')} points={mv ? mv.passages.courbe : []} vide={pasSu(R, 'mouvements')}/>
+        <Courbe cle="departs" titre={tr('tp.courbe.departs')} points={mv ? mv.departs.courbe : []} vide={pasSu(R, 'mouvements')}/>
+        <Courbe cle="actifs7" titre={tr('tp.actifs7')} points={h ? h.actifs7 : []} vide={h ? depuis : pasSu(R, 'historique')}/>
+        <Courbe cle="abonnes" titre={tr('tp.abonnes')} points={h ? h.abonnes : []} vide={h ? depuis : pasSu(R, 'historique')}/>
+        {rev.etat === 'ok' || (h && h.mensuelCentimes && h.mensuelCentimes.length) ? <Courbe cle="revenus" titre={tr('tp.revenus')} points={h ? h.mensuelCentimes : []} format={euros} vide={h ? depuis : pasSu(R, 'historique')}/> : null}
       </div>
 
-      <h3 style={S.titre}>Fiabilité</h3>
+      <h3 style={S.titre}>{tr('tp.g.fiabilite')}</h3>
       <div style={S.grille}>
-        <Tuile cle="incidents" lib="Incidents ouverts" valeur={inc ? nombre(inc.ouverts.length) : null} alerte={!!(inc && inc.ouverts.length)}
+        <Tuile cle="incidents" lib={tr('tp.incidents')} valeur={inc ? nombre(inc.ouverts.length) : null} alerte={!!(inc && inc.ouverts.length)}
           sous={!inc ? pasSu(R, 'incidents')
-            : inc.ouverts.length ? inc.ouverts.map((o) => `${NOMS_COMPOSANTS[o.composant] || o.composant} depuis ${dateHeure(o.debut)}`).join(' · ')
-            : inc.sondesArretees ? 'les sondes ne tournent plus : pas su au-delà'
-            : `${nombre(inc.fermes30)} fermé${inc.fermes30 > 1 ? 's' : ''} en 30 jours${inc.dernier ? ` · dernier : ${NOMS_COMPOSANTS[inc.dernier.composant] || inc.dernier.composant}, ${inc.dernier.dureeMin || '?'} min` : ''}`}/>
-        <Tuile cle="plantages" lib="Plantages sur 7 jours" valeur={pl ? nombre(pl.n) : null} alerte={!!(pl && pl.tombes)}
-          sous={pl ? (pl.n ? `${nombre(pl.types)} sorte${pl.types > 1 ? 's' : ''} d’erreur${pl.tombes ? ` · ${nombre(pl.tombes)} écran${pl.tombes > 1 ? 's' : ''} tombé${pl.tombes > 1 ? 's' : ''}` : ''} · détail : Sécurité des données` : 'aucun remonté') : pasSu(R, 'plantages')}/>
+            : inc.ouverts.length ? inc.ouverts.map((o) => tr('tp.incidentDepuis', { quoi: composant(o.composant), quand: dateHeure(o.debut) })).join(' · ')
+            : inc.sondesArretees ? tr('tp.sondesArretees')
+            : [tr('tp.fermes30', { n: inc.fermes30 }), inc.dernier ? tr('tp.dernier', { quoi: composant(inc.dernier.composant), min: inc.dernier.dureeMin || '?' }) : ''].filter(Boolean).join(' · ')}/>
+        <Tuile cle="plantages" lib={tr('tp.plantages')} valeur={pl ? nombre(pl.n) : null} alerte={!!(pl && pl.tombes)}
+          sous={pl ? (pl.n ? [tr('tp.sortes', { n: pl.types }), pl.tombes ? tr('tp.tombes', { n: pl.tombes }) : '', tr('tp.detailSecurite')].filter(Boolean).join(' · ') : tr('tp.aucunPlantage')) : pasSu(R, 'plantages')}/>
       </div>
 
-      <h3 style={S.titre}>Usage par vendeur</h3>
+      <h3 style={S.titre}>{tr('tp.g.usage')}</h3>
       {!d.usage ? <p style={S.muet} data-pilotage-usage="pas-su">— {pasSu(R, 'usage')}</p> : (
         <div style={S.carte} data-pilotage-usage={d.usage.lignes.length} data-usage-vendeurs={d.usage.vendeurs == null ? '' : d.usage.vendeurs}>
-          <p style={S.lib}>Les plus gros d’abord · {d.usage.vendeurs == null ? '—' : nombre(d.usage.vendeurs)} vendeurs · {d.usage.octetsTotal == null ? '—' : mo(d.usage.octetsTotal)} en tout</p>
+          <p style={S.lib}>{tr('tp.usage.tete', { n: d.usage.vendeurs == null ? '—' : nombre(d.usage.vendeurs), total: d.usage.octetsTotal == null ? '—' : mo(d.usage.octetsTotal) })}</p>
           {d.usage.lignes.length ? (
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, fontVariantNumeric: 'tabular-nums', marginTop: 6 }}>
-              <thead><tr>{['Vendeur', 'Lignes', 'Stocké', 'Part'].map((t, k) => <th key={t} style={{ textAlign: k ? 'right' : 'left', fontWeight: 600, color: 'var(--vrm-muted)', padding: '4px 0' }}>{t}</th>)}</tr></thead>
+              <thead><tr>{['tp.usage.vendeur', 'tp.usage.lignes', 'tp.usage.stocke', 'tp.usage.part'].map((t, k) => <th key={t} style={{ textAlign: k ? 'right' : 'left', fontWeight: 600, color: 'var(--vrm-muted)', padding: '4px 0' }}>{tr(t)}</th>)}</tr></thead>
               <tbody>{d.usage.lignes.map((u) => (
                 <tr key={u.vendeur} data-usage-ligne={u.vendeur} data-usage-octets={u.octets == null ? '' : u.octets} style={{ borderTop: '.5px solid var(--vrm-line)' }}>
                   <td style={{ padding: '6px 0', color: 'var(--vrm-ink)' }}>{u.vendeur}</td>
@@ -208,16 +221,16 @@ export function TableauProprietaire({ entetes, fetcher = (typeof fetch === 'func
                   <td style={{ padding: '6px 0', textAlign: 'right', color: 'var(--vrm-muted)' }}>{u.octets == null || !d.usage.octetsTotal ? '—' : `${Math.round((u.octets / d.usage.octetsTotal) * 100)} %`}</td>
                 </tr>))}</tbody>
             </table>
-          ) : <p style={S.muet}>Aucun vendeur pour l’instant.</p>}
+          ) : <p style={S.muet}>{tr('tp.usage.aucun')}</p>}
         </div>
       )}
 
-      <h3 style={S.titre}>Satisfaction</h3>
+      <h3 style={S.titre}>{tr('tp.g.satisfaction')}</h3>
       {!sat ? <p style={S.muet} data-pilotage-satisfaction="pas-su">— {pasSu(R, 'satisfaction')}</p> : (
         <div style={S.carte} data-pilotage-satisfaction={sat.n} data-moyenne={sat.moyenne == null ? '' : sat.moyenne}>
-          <p style={S.lib}>« VRM t’aide-t-il ? » — demandé une fois, après 14 jours d’usage</p>
-          <p style={S.chiffre}>{sat.moyenne == null ? '—' : `${String(sat.moyenne).replace('.', ',')} / 5`}</p>
-          <p style={S.muet}>{sat.n ? `${nombre(sat.n)} réponse${sat.n > 1 ? 's' : ''}` : 'Aucune réponse pour l’instant.'}</p>
+          <p style={S.lib}>{tr('tp.sat.question')}</p>
+          <p style={S.chiffre}>{sat.moyenne == null ? '—' : `${new Intl.NumberFormat(localeCourante()).format(sat.moyenne)} / 5`}</p>
+          <p style={S.muet}>{sat.n ? tr('tp.sat.reponses', { n: sat.n }) : tr('tp.sat.aucune')}</p>
           {sat.n ? (
             <div style={{ marginTop: 10 }} data-pilotage-repartition={sat.repartition.join(',')}>
               {[5, 4, 3, 2, 1].map((note) => {
