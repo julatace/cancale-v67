@@ -215,7 +215,7 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
       </div>
       {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
-      {vContre.ok || vOffre.ok ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} suggere={contre} decrit={decrit}
+      {vContre.ok || vOffre.ok ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} decrit={decrit}
         envoyer={(prixC, confirmeC) => envoyerGeste({ site: 'vinted', compte, geste: 'contre', distGeste: 'contreOffre', args: { tx: String(tx), oid: String(oid), prix: prixC / 100, vuC: prixC0, ...(conv != null ? { conv: String(conv) } : {}), ...(item != null && /^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}), ...(confirmeC ? { confirmeC } : {}) } })}/> : null}
       {!vOffre.ok && vPanneau.ok && conv != null ? <BoutonPanneauConv site="vinted" compte={compte} conv={conv} action="offre" libelle={tr('mparf.panneau.offre')}/> : null}
       <IssueOuSuivi issue={issue} onVue={surVue}/>
@@ -236,6 +236,20 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
 const GesteContreOffreDiffere = lazySur(() => import('./ContreOffre.jsx'));
 export function GesteContreOffre(props) {
   return <React.Suspense fallback={null}><GesteContreOffreDiffere {...props}/></React.Suspense>;
+}
+
+// ── (1er déc., ext. 5.474 `offreacheteur` — Julien : « faire une offre depuis l'extension, d'accepter etc », « pareil dans vrm ») ──
+// « FAIRE UNE OFFRE » à l'acheteur d'une conversation Vinted (aucune offre reçue en attente) : SON prix, jugé (sous le prix
+// affiché, plancher ⇒ SA case, garde du prix ⇒ SA confirmation du chiffre), SA confirmation, puis l'extension relit le fil,
+// tape SON prix dans « Faire une offre » de Vinted, touche « Proposer » et la VOIT partie. La file : `contreOffre` + `proactif`
+// (clé : CETTE conversation à CE prix). `avisNote` : l'avertissement sur la note de l'acheteur, dans la feuille.
+export function GesteFaireOffreVinted({ compte, tx, conv, item = null, affiche = null, plancher = null, decrit = '', avisNote = null }) {
+  return (
+    <div className="vrm-agir-offre vrm-mp-faire-offre" data-agir-faire-offre-conv={String(conv)}>
+      <GesteContreOffre mode="offrir" site="vinted" compte={compte} offre={null} affiche={affiche} plancher={plancher} decrit={decrit} avis={avisNote}
+        envoyer={(prixC, confirmeC) => envoyerGeste({ site: 'vinted', compte, geste: 'offrir', distGeste: 'contreOffre', args: { tx: String(tx), conv: String(conv), prix: prixC / 100, proactif: true, ...(item != null && /^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}), ...(confirmeC ? { confirmeC } : {}) } })}/>
+    </div>
+  );
 }
 
 // « Republier » d'UNE annonce Vinted depuis l'app (l'atelier de l'extension, `recreerVinted` : coffre → brouillon →
