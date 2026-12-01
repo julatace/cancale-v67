@@ -39,7 +39,12 @@ const remplace = (s, a, b, nom) => { const n = s.split(a).length - 1; if (n !== 
 // Chaque mutation réaffaiblit UNE règle : l'audit doit rougir.
 const MUTATIONS = {
   'zero-compte': (s) => remplace(s, "if (!Number.isInteger(paye) || paye <= 0) return { ok: false, raison: 'zero' };", "if (!Number.isInteger(paye) || paye < 0) return { ok: false, raison: 'zero' };", 'zc'),
-  'montant-du-prix': (s) => remplace(s, '    montant_centimes: COMMISSION_CENTIMES,\n', '    montant_centimes: Math.round(Number(facture.amount_paid) * 0.18),\n', 'mp'),
+  'montant-du-prix': (s) => remplace(s, '    montant_centimes: recompenseDe(montant),\n', '    montant_centimes: Math.round(Number(facture.amount_paid) * 0.18),\n', 'mp'),
+  // (1er déc.) la récompense : un réglage de Julien ; pas posée ⇒ fermé ; les clics jamais 0 « pas su »
+  'ferme-ouvert': (s) => remplace(s, "  if (recompenseDe(montant) == null) return { rien: 'ferme' };\n", '', 'fo'),
+  'montant-invente': (s) => remplace(s, "  return n >= 1 && n <= RECOMPENSE_MAX ? n : null;", "  return n >= 1 && n <= RECOMPENSE_MAX ? n : 300;", 'mi'),
+  'clics-zero': (s) => remplace(s, "  let clicsBloc = null;", "  let clicsBloc = { total: 0, j30: 0 };", 'cz'),
+  'saisie-mal-lue': (s) => remplace(s, "  const c = Math.round(Number(t) * 100);", "  const c = Math.round(Number(t));", 'sml'),
   'rejeu-double': (s) => remplace(s, "  if (existantes.some((c) => c && c.facture === facture.id)) return { rien: 'deja' };\n", '', 'rd'),
   'deux-par-mois': (s) => remplace(s, "  if (existantes.some((c) => c && c.mois === mois && !c.annulee_le)) return { rien: 'mois-deja' };\n", '', 'dm'),
   'motif-libre': (s) => remplace(s, "  if (!MOTIFS_ABONNEMENT.includes(String(f.billing_reason || ''))) return { ok: false, raison: 'motif' };\n", '', 'ml'),
@@ -104,7 +109,7 @@ const J = 86400000;
     process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} });
   }
   const R = await import(pathToFileURL(fichier).href);
-  const decide = (f, o = {}) => R.decisionCommission({ facture: f, rattachement: o.ratt === undefined ? RATT : o.ratt, partenaire: o.part === undefined ? PART : o.part, existantes: o.ex || [], annulee: o.annulee || null, signaux: o.signaux || [] });
+  const decide = (f, o = {}) => R.decisionCommission({ facture: f, rattachement: o.ratt === undefined ? RATT : o.ratt, partenaire: o.part === undefined ? PART : o.part, existantes: o.ex || [], annulee: o.annulee || null, signaux: o.signaux || [], montant: o.montant === undefined ? 300 : o.montant });
 
   console.log('── R1 · R3 : un paiement réel ⇒ 300 centimes, Solo comme Pro');
   const solo = decide(facture({ montant: 1699 }));
@@ -231,6 +236,16 @@ const J = 86400000;
   dit(lignes.length === 5 && lignes.filter((l) => l.startsWith('commission;')).length === 3 && lignes[4].startsWith('versement;'), '3 commissions puis 1 versement');
   dit(lignes[1].includes(';Client 1;3,00;due;'), 'client anonyme « Client 1 », montant « 3,00 », état « due »', lignes[1]);
   dit(!/aaaaaaaa-/.test(csv), "le CSV ne porte AUCUN identifiant de client");
+
+  console.log('── (1er déc.) La récompense, réglage de Julien ; les clics');
+  dit(R.recompenseDe('300') === 300 && R.recompenseDe('') === null && R.recompenseDe('0') === null && R.recompenseDe('10001') === null && R.recompenseDe('abc') === null && R.recompenseDe(null) === null, 'réglage lu : 1 à 10 000 centimes, sinon null (programme fermé)');
+  dit(R.centimesSaisis('3,00') === 300 && R.centimesSaisis('3 €') === 300 && R.centimesSaisis('2.5') === 250 && R.centimesSaisis('') === '' && R.centimesSaisis('0') === null && R.centimesSaisis('trois') === null && R.centimesSaisis('101') === null, 'saisie de Julien : « 3,00 » ⇒ 300, vide ⇒ fermer, illisible ⇒ refusé');
+  const sol = facture({ id: 'in_rec' });
+  dit(decide(sol, { montant: null }).rien === 'ferme' && decide(sol, { montant: '' }).rien === 'ferme', 'récompense pas posée ⇒ aucune commission (programme fermé), jamais un montant inventé');
+  dit(decide(sol, { montant: 450 }).creer.montant_centimes === 450, 'la commission prend la récompense posée (450 ⇒ 4,50 €)');
+  const cc = R.chiffresPartenaire({ commissions: [], inscrits: 0, actifs: new Set(), maintenant: AU, clics: [{ jour: '2026-11-10', n: 4 }, { jour: '2026-09-01', n: 6 }] });
+  dit(cc.clics && cc.clics.total === 10 && cc.clics.j30 === 4, 'clics : 10 en tout, 4 sur 30 jours', JSON.stringify(cc.clics));
+  dit(R.chiffresPartenaire({ commissions: [], maintenant: AU }).clics === null, 'clics pas lus ⇒ null (« — »), jamais 0');
 
   console.log('── Le code partenaire');
   dit(R.codePartenaire(' leo ') === 'LEO' && R.codePartenaire('Léo') === 'LEO' && R.codePartenaire('LE') === '' && R.codePartenaire('LEO!') === '' && R.codePartenaire('A'.repeat(17)) === '', '« leo » = « LEO » ; trop court, trop long, signes ⇒ refusé');
