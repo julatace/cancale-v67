@@ -32,6 +32,7 @@ import { codeDeForme } from './forme-code-retrait.js';
 import { etatRetrait, lieuDepuisExtrait, lieuLisibleDepuisExtrait, limiteRetraitDepuisTexte, LIEU_AU_FUTUR, joursAvantLimite, jourParis } from './retrait-colis.js';
 import { codeRetraitTournure, codeImpossible } from './code-retrait-email.js';
 import { preuveDeLigne, preuveDeTransp, contredit, lectureEnRetard, etatProuve } from './etat-colis.js';
+import { statutRetourneExpediteur } from './colis-non-retire.js';
 import { horairesValides, HORAIRES_TRANSP_VALIDES_MS } from './horaires-relais.js';
 // (24 oct.) LE STATUT LU CHEZ LE TRANSPORTEUR (api/_lib/transporteurs.js) : une
 // ligne `transp_{transporteur}_{n°}` par n°, écrite par le SERVEUR seul. Elle se
@@ -138,7 +139,8 @@ export function relireLigneMeta(x) {
 // `isAtRelayStatus` de l'app, ou le résumé de l'extension, la même — §11).
 const RETOUR_OUVERT = /retour\s+(?:initi|demand|en\s+cours)/i;
 export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false, retour = false } = {}) {
-  if (etat && /non\s+r[ée]clam/i.test(etat.ss || '')) return 'reparti';
+  // (30 nov., lot colis-non-retire) « non réclamée » / « retournée à l'expéditeur » : LA règle (api/_lib/colis-non-retire.js).
+  if (etat && statutRetourneExpediteur(etat.ss)) return 'reparti';
   if (etat && etat.s >= 500 && etat.s < 600) return 'reparti';
   if (etat && etat.s === 450) return 'retire';
   // (14 nov., Julien : « j'ai fait un litige dessus car la taille n'était pas bonne, elle a donc été retirée ») UN
@@ -157,7 +159,7 @@ export function finDeCommandeAchat({ statut = '', etat = null, auRelais = false,
   if (auRelais === true) return null;
   const st = String(statut || '');
   if (RETOUR_OUVERT.test(st)) return 'retire';
-  if (/non\s+r[ée]clam|rembours|annul/i.test(st)) return 'reparti';
+  if (statutRetourneExpediteur(st) || /rembours|annul/i.test(st)) return 'reparti';
   if (/finalis|termin|commande\s+livr|a\s+[ée]t[ée]\s+livr|re[çc]u\s+(?:sa|ta|la)\s+commande/i.test(st)) return 'retire';
   return null;
 }

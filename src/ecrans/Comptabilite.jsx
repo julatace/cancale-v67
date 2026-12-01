@@ -56,6 +56,7 @@ import { SqLignes } from '../Squelette.jsx';
 import { usePreparation, useEnPreparation } from '../preparations.js';
 import { souvenir, retenir } from '../memoireEcrans.js';
 import { TeteStudio, BoutonPlein, Rond, TuilesFiltres } from '../design/StudioVentes.jsx';
+import { statutRetourneExpediteur, cleReparti } from '../../api/_lib/colis-non-retire.js';
 import { sortiParSuivis, sortiParSuivi, suiviDeLigne, lienSuivi, codePostalLu, nouvelleVinted, transporteurDeForme, colisInternational, suiviValide, TRANSPORTEURS_SAISIE, normaliserCodePostal, idSuiviManuel, finDeCommandeAchat, txAchatsEnRetour, achatEnRetour, fusionTransporteur, ligneDuTransporteur, ligneDeSuiviTransporteur, leverGarde, incidentDeSuivis, incidentDeLigne, repartiAffichable, nomTransporteurSuivi } from '../../api/_lib/suivi-colis.js';
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from '../repriseNumero.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
@@ -9426,7 +9427,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const garde = sortis.filter((x) => !montres.has(x.cle) && !(x.kind === 'vinted' && x.o && montres.has('v:' + x.o.transaction_id)));
       garde.sort((a, b) => ((b.fin && b.fin.at) || 0) - ((a.fin && a.fin.at) || 0));
       sortis.splice(0, sortis.length, ...garde); }
-    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, enDouble, repartis, sortis, horsDelai, urgents, sansCode, sansCodeEmail, comptesSansCode, lieux, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
+    // (30 nov., lot colis-non-retire) Les ACHATS dont le colis est reparti chez l'expéditeur, par SA preuve (identité) :
+    // l'étiquette d'Achats (`etapeAchat`, `reparti`) ne les dit plus « À retirer » quand la liste Vinted, plus ancienne,
+    // dit encore « déposé en point relais ». Un retiré prouvé (`txFinis`) gagne toujours.
+    const txRepartis = new Map();
+    for (const r of repartis) { const tx = r && r.o && r.o.transaction_id != null ? String(r.o.transaction_id) : ''; if (!tx || txFinis.has(tx) || txRepartis.has(tx)) continue;
+      txRepartis.set(tx, r.statut === 'transporteur' ? 'transporteur' : r.statut === 'retour' ? 'email' : 'vinted'); }
+    return { emailList, extra, aConfirmer, attente, attenteMail, aVerifier, enDouble, repartis, txRepartis, sortis, horsDelai, urgents, sansCode, sansCodeEmail, comptesSansCode, lieux, cmdParColis, txFinis, finis: [...finis].sort().slice(0, 300),
              prets: (emailList.length - sansCodeEmail) + (extra.length - sansCode),
              total: emailList.length + extra.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -13016,13 +13023,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lu = (st, base) => st.items === null ? undefined : (st.error ? null : base);
     return litigesEnCours({
       ventes: lu(sales, (sales.items || []).filter(o => !acctOffOf(o))),
-      achats: lu(buys, (buys.items || []).filter(o => !acctOffOf(o))),
+      // (30 nov., lot colis-non-retire — Julien, Autry : « j'ai reçu le remboursement aujourd'hui… même si je n'ai pas réactualisé
+      // Vinted, ça doit être en automatique ») LES ACHATS AVEC LEURS REMBOURSEMENTS PROUVÉS (`buysBase`, src/coutAchatNet.js : l'e-mail
+      // « … a été remboursée » au même n°, la transaction annulée lue) : un litige / retour d'achat remboursé est CLOS (`commandeClose`
+      // lit « Remboursement effectué »), sans attendre que l'extension relise « Mes commandes ».
+      achats: lu(buys, buysBase),
       emails: emailsLitiges, etats: TXN_ETATS_LU === false ? null : etatTxn,
       numeroDe: (o) => numeroDuRetourVinted(o, { txnItem, numeros, numeroVente: (tx) => { const v = saleOv[tx]; return v && String(v.numero || '').trim() ? String(v.numero).trim() : null; } }).num,
       ebay: retoursEbayLus === undefined ? undefined : retoursEbayLus,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, sales.error, buys.items, buys.error, emailsLitiges, txnItem, numeros, saleOv, retoursEbayLus, accounts]);
+  }, [sales.items, sales.error, buys.items, buys.error, buysBase, emailsLitiges, txnItem, numeros, saleOv, retoursEbayLus, accounts]);
   // (29 nov., lot parcours-recherche) « RETOURS ET LITIGES PAR COMPTE » (Statistiques) : CE groupe-ci est la source unique —
   // les lignes de `retoursSuivis` et de `litigesSuivis` sont PUBLIÉES sur cet appareil (src/retoursParCompte.js
   // `publicationRetours`, aucune règle neuve) ; Statistiques les compte par compte et par période. Seulement quand la valeur
@@ -15008,7 +15019,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // lieu, le code et le QR de retrait (ils ne s'affichent qu'à l'étape 3) —
   // 4 achats ce jour-là. `phaseReception` avait déjà la parade ; l'étiquette
   // ne l'avait jamais reprise.
-  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat) });   // la règle : niveau module (§11)
+  const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) || '' });   // la règle : niveau module (§11)
   // (21 nov., lot relier-retires — Julien : « quand je veux relier, ça me propose des paires que je n'ai pas retirées ») UN ACHAT
   // CHEZ LUI, PAR SES PREUVES (src/achatChezMoi.js, la seule règle) : finalisé, SON toucher (« Je l'ai retiré », « Arrivé »),
   // le transporteur qui le dit retiré par SON n° (`pickupUnion.txFinis`), livré ; au point relais (statut, ou suivi « disponible »)
@@ -15144,7 +15155,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     .map(o => { const tk = trackForBuy(o); return { o, tk, st: achatStage(o, tk) }; });
     // (17 nov., Julien : les achats ANNULÉS cachés par défaut) Nouveau design : ils ne sont que dans « Annulés · N ».
     // `designV2Actif()` (lu ici, pas le crochet `designV2` déclaré plus bas : piège TDZ, §4.6).
-    if (designV2Actif()) arr = arr.filter((x) => aFilter === 'annules' ? x.st.step === 0 : x.st.step !== 0);
+    // (30 nov., lot colis-non-retire) Un colis pas retiré, « Retourné · remboursement en attente » (`nonRetire`), n'est PAS un
+    // annulé : de l'argent est attendu, il reste dans la liste (un remboursé, lui, est fini : « Annulés »).
+    if (designV2Actif()) arr = arr.filter((x) => { const mort = x.st.step === 0 && x.st.nonRetire !== 'retourne'; return aFilter === 'annules' ? mort : !mort; });
     // ⚠️⚠️ (5 nov., Julien : « dans achat en route c'est le plus récent qui s'affiche en haut peu importe
     // le compte et le filtre ») puis (9 nov., soir, lot AJ — « du plus récent en haut au plus vieux en bas,
     // peu importe le compte ») PARTOUT : le plus RÉCENT en haut (date d'achat lue), et RIEN d'autre ne
@@ -16400,6 +16413,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [retoursAchatLus, retoursEmails, retoursDeposes, retoursTrack, vcLoc0.departsCle, sales.items, buys.items, buys.error, buysBase, transp, transpMap, buyNumByTxn, accounts]);
   const retoursClasses = useMemo(() => classerRetoursAchat(retoursAchatRes, { regles: retoursRegles }), [retoursAchatRes, retoursRegles]);
+  // (30 nov., lot colis-non-retire — Autry) Les achats qui ont une CARTE de retour (en cours, remboursée ou ancienne), par SON n° :
+  // le litige du même achat n'en refait pas une 2e ligne « à faire » dans Ma journée (la carte dit où il en est ; remboursée,
+  // elle n'y est plus).
+  const txAvecRetourAchat = useMemo(() => { const m = new Set(); if (retoursAchatRes && retoursAchatRes.etat === 'lu') for (const c of [...(retoursAchatRes.cartes || []), ...(retoursAchatRes.anciennes || [])]) if (c && c.tx) m.add(String(c.tx)); return m; }, [retoursAchatRes]);
   const retoursAchatVus = useMemo(() => (retoursAchatRes && retoursAchatRes.etat === 'lu'
     ? { ...retoursAchatRes, cartes: retoursClasses.actifs, aRenvoyer: retoursClasses.actifs.filter((c) => c.etape === 'a-deposer') } : retoursAchatRes), [retoursAchatRes, retoursClasses]);
   // Imprimer le bordereau de retour : SON PDF (par son n°).
@@ -23028,7 +23045,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // retour d'achat sans e-mail est déjà dit par « Renvoyer … (litige) » (§7).
         if (litigesSuivis.etat === 'lu') {
           // (15 nov., lot retours) Le retour d'ACHAT (commande OU e-mail) vit dans « À renvoyer » : plus de ligne ici.
-          const cartes = litigesSuivis.lignes.filter(l => !l.ancien && !(l.sens === 'achat' && l.genre === 'retour')).slice(0, 8);
+          const cartes = litigesSuivis.lignes.filter(l => !l.ancien && !(l.sens === 'achat' && l.genre === 'retour') && !(l.sens === 'achat' && l.tx && txAvecRetourAchat.has(String(l.tx)))).slice(0, 8);
           for (const l of cartes) {
             const lim = texteLimiteLitige(l);
             const compte = l.compte ? accNameOf(l.compte) : '';
@@ -24548,7 +24565,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   geste: { txt: tr('rl.geste.voir'), faire: () => { if (onNav) onNav('cat_bord'); } } });
             }
             if (litigesSuivis && litigesSuivis.etat === 'lu') {
-              for (const l of litigesSuivis.lignes.filter((x) => !x.ancien && !(x.sens === 'achat' && x.genre === 'retour')).slice(0, 8)) {
+              for (const l of litigesSuivis.lignes.filter((x) => !x.ancien && !(x.sens === 'achat' && x.genre === 'retour') && !(x.sens === 'achat' && x.tx && txAvecRetourAchat.has(String(x.tx)))).slice(0, 8)) {
                 const lim = texteLimiteLitige(l);
                 L.push({ cle: 'l:' + (l.cle || l.tx || l.titre), sens: 'litige', num: l.num || '', titre: l.titre || '', photo: l.commande ? orderPhoto(l.commande) : null,
                   etapeTexte: [LIBELLE_LITIGE[l.genre] || 'Litige', lim ? tr('rl.avantLe', { d: lim }) : l.genre === 'suspendue' ? tr('litige.suspendue.detail') : ''].filter(Boolean).join(' · '),
@@ -27183,7 +27200,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // réclamée » alors que la liste des achats disait encore « déposé ».
           // Le statut affiché est celui de Vinted ou du transporteur, tel quel.
           const vus = new Set(); const rendus = [];
-          for (const o of (buysBase || []).filter(o => /non r[ée]clam/i.test(o.status || ''))) { vus.add(String(o.transaction_id)); rendus.push({ o, statut: String(o.status || '') }); }
+          // (30 nov., lot colis-non-retire) La forme Vinted par LA règle (api/_lib/colis-non-retire.js) ; un achat REMBOURSÉ prouvé
+          // (`_rembourse` : e-mail « … a été remboursée » ou transaction annulée lue — sans relire Vinted) dont le statut lu disait
+          // « non réclamée » reste dit 30 jours, « Remboursé », hors du montant à vérifier.
+          for (const o of (buysBase || []).filter(o => statutRetourneExpediteur(o.status || '') || (o._rembourse && statutRetourneExpediteur(o._statutLu || '') && repartiAffichable(new Date(o.date || 0).getTime(), Date.now())))) { vus.add(String(o.transaction_id)); rendus.push({ o, statut: String(o._statutLu || o.status || '') }); }
           for (const r of (pickupUnion.repartis || [])) {
             if (r.o) { const k = String(r.o.transaction_id); if (vus.has(k)) continue; vus.add(k); }
             else if (r.t) { const k = 'suivi:' + normaliserSuivi(r.t.suivi); if (vus.has(k)) continue; vus.add(k); }
@@ -27197,15 +27217,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           if (!rendus.length) return null;
           // (11 nov., lot DJ3) Sur Achats, « Argent à vérifier » est dit une fois : sous « À retirer » (ses outils).
           if (modeListeAchats) return null;
-          const avecMontant = rendus.filter(r => r.o && montantCommande(r.o) > 0);
+          const rembourseR = (r) => !!(r && r.o && r.o._rembourse);
+          const avecMontant = rendus.filter(r => r.o && !rembourseR(r) && montantCommande(r.o) > 0);
           const tot = avecMontant.reduce((t,r) => t + montantCommande(r.o), 0);
-          const auMoins = avecMontant.length < rendus.length;
+          const auMoins = avecMontant.length < rendus.filter(r => !rembourseR(r)).length;
           // (3 nov., Julien : « beaucoup trop brouillon ») Sous Colis → À retirer : une carte « À faire » courte
           // par colis reparti — sa photo (l'achat lui-même), « Remboursement à vérifier · 19,64 € », « Ouvrir »
           // (la conversation de LA commande). Mêmes listes, même montant (`montantCommande`), aucune phrase.
           if (retraitsOutils) return (
             <section className="vrm-rpf-section" data-rp-section="argent" data-rp-section-n={rendus.length}>
-            <h3 className="vrm-rpf-section-titre" data-rp-section-titre="argent">{tr('achats.argentVerifier')}<span className="vrm-rpf-section-n">{rendus.length}</span></h3>
+            <h3 className="vrm-rpf-section-titre" data-rp-section-titre="argent">{tr('achats.argentVerifier')}<span className="vrm-rpf-section-n" data-argent-attente="">{rendus.filter((r) => !rembourseR(r)).length}</span></h3>
             <div className="vrm-repartis-courts" data-repartis={rendus.length} data-repartis-total={tot > 0 ? tot.toFixed(2) : ''}>
               {rendus.map((r, ix) => { const o = r.o, t = r.t; const ph = o ? orderPhoto(o) : null; const m = o ? montantCommande(o) : 0;
                 const href = o ? lienConv(o) : (t && t.suivi ? trackUrl(t.carrier || '', String(t.suivi)) : '');
@@ -27217,12 +27238,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     {(() => { const corps = (<>
                       <span className={'vrm-rpf-vignette' + (ph && !imgMortes.has(ph) ? '' : ' is-sans')} aria-hidden="true">{ph && !imgMortes.has(ph) ? <PhotoVinted src={ph} alt="" loading="lazy" onError={() => noterImgMorte(ph)}/> : null}</span>
                       <span className="vrm-rpf-quoi"><span className="vrm-rpf-titre">{o ? (o.title || tr('ventes.achat')) : `${carrierName(t && t.carrier)} · n° ${(t && t.suivi) || ''}`}</span>
-                        <span className="vrm-rpf-puces"><span className="vrm-rpf-puce is-ambre">{tr('achats.remboursementVerifier')}</span></span></span>
+                        <span className="vrm-rpf-puces" data-non-retire={rembourseR(r) ? 'rembourse' : 'retourne'}>{rembourseR(r)
+                          ? <span className="vrm-rpf-puce">{tr('colisnr.rembourse')}</span>
+                          // (30 nov.) Deux puces courtes (390 px : la phrase entière débordait sur le montant) : « Retourné » · « Remboursement en attente ».
+                          : <><span className="vrm-rpf-puce">{tr('tableau.achat.retourne')}</span><span className="vrm-rpf-puce is-ambre">{tr('colisnr.puce.retourne')}</span></>}</span></span>
                       {m > 0 ? <b className="vrm-rpf-montant" data-montant="">{montant(m)}</b> : null}
                       {href ? <span className="vrm-rpf-sortie" aria-hidden="true">↗</span> : null}
                     </>);
                     return href
-                      ? <a className="vrm-rpf-rang vrm-rpf-rang-lien" href={href} target="_blank" rel="noreferrer" data-reparti-ouvrir="" aria-label={`Ouvrir la conversation : ${o ? (o.title || 'achat') : 'colis'}, remboursement à vérifier${m > 0 ? ' ' + montant(m) : ''}`}>{corps}</a>
+                      ? <a className="vrm-rpf-rang vrm-rpf-rang-lien" href={href} target="_blank" rel="noreferrer" data-reparti-ouvrir="" aria-label={`${o ? (o.title || tr('ventes.achat')) : carrierName(t && t.carrier)} · ${tr(cleReparti(rembourseR(r) ? 'rembourse' : null))}${m > 0 ? ' ' + montant(m) : ''}`}>{corps}</a>
                       : <div className="vrm-rpf-rang" style={{cursor:'default'}}>{corps}</div>; })()}
                   </div>); })}
             </div>
@@ -27247,7 +27271,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <div key={'nrt'+(t.suivi||ix)} data-reparti-suivi={t.suivi||''} className="vrm-achats-bloc-ligne" style={{borderColor:C.border}}>
                         <div style={{flex:1,minWidth:0}}>
                           <div style={{fontSize:15,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{carrierName(t.carrier)} · n° {t.suivi}</div>
-                          <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.statut==='transporteur'?tr('achats.transporteurDitSite'):tr('achats.transporteurEcritRepart')}{compteDuColisEmail(t)?` · ${compteDuColisEmail(t)}`:''}</div>
+                          <div style={{fontSize:12,color:C.muted,marginTop:2}} data-non-retire="retourne">{tr('colisnr.retourne')} · {r.statut==='transporteur'?tr('achats.transporteurDitSite'):tr('achats.transporteurEcritRepart')}{compteDuColisEmail(t)?` · ${compteDuColisEmail(t)}`:''}</div>
                           <LigneTransporteur transp={transpMap} suivi={suiviDeLigne(t)} carrier={t.carrier}/>
                         </div>
                         {t.suivi && <Bouton variante="discret" className="vrm-pickup-lien" href={trackUrl(t.carrier||'', String(t.suivi))} target="_blank" rel="noreferrer" style={{flexShrink:0}}>{tr('achats.suivi')}</Bouton>}
@@ -27262,8 +27286,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     <div key={'nr'+o.transaction_id} data-reparti-tx={String(o.transaction_id)} className="vrm-achats-bloc-ligne" style={{borderColor:C.border}}>
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{fontSize:15,fontWeight:600,color:C.text,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{o.title||tr('ventes.achat')}</div>
-                        <div style={{fontSize:12,color:C.muted,marginTop:2}}>
-                          {montant(montantCommande(o))}{isFinite(j) ? tr('achats.commandeJours', { n: String(j) }) : ''}{st?` · ${st}`:''}
+                        <div style={{fontSize:12,color:C.muted,marginTop:2}} data-non-retire={rembourseR(r) ? 'rembourse' : 'retourne'}>
+                          {tr(cleReparti(rembourseR(r) ? 'rembourse' : null))} · {montant(montantCommande(o))}{isFinite(j) ? tr('achats.commandeJours', { n: String(j) }) : ''}{st?` · ${st}`:''}
                         </div>
                         {(()=>{ const su = r.t ? suiviDeLigne(r.t) : suivisAchat(o, indexSuivisAchats)[0]; const e = entreeSuiviAchat(o); return su ? <LigneTransporteur transp={transpMap} suivi={su} carrier={(r.t && r.t.carrier) || (e && e.transporteur) || transporteurDeForme(su) || ''}/> : null; })()}
                       </div>
@@ -27409,7 +27433,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           <ParPaquets items={tranche} rendre={(x,i)=>{
             if (achatsGroupees && x.ligne === undefined) return x.sansDate != null ? <LigneSansDate key={'gc-sd-' + i} n={x.sansDate}/> : teteGroupe(x, i, 'achat');
             const {o,tk,st} = achatsGroupees ? x.ligne : x;
-            const cancelled = st.step===0;
+            const cancelled = st.step===0 && st.nonRetire !== 'retourne';   // (30 nov.) « Retourné · remboursement en attente » n'est pas éteint : de l'argent est attendu
             const suivi = tk && tk.suivi ? String(tk.suivi) : '';
             const rc = receiptFor(o);
             const numA = buyNumByTxn[String(o.transaction_id)];

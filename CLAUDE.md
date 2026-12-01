@@ -489,6 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **30 nov. · Colis pas retiré : « Retourné à l'expéditeur · remboursement en attente », puis « Remboursé »** (règle unique `api/_lib/colis-non-retire.js` ; Autry : retour remboursé hors « à faire »). `2026-11-30-colis-non-retire.md`. Geste : aucun.
+- **30 nov. · « + » Préparer mes photos, marque lue (ext. 5.469.0)** (`marquelue`) : rond « + » au milieu de la barre ; l'extension lit la marque. `2026-11-29-en-attente.md` (PR 4). Geste : installer 5.469.0.
 - **30 nov. · Fiabilité des données** : retrait Vinted compté deux fois au rapprochement bancaire ; `limit` sans `order=` (présences, extensions, journal « ce que VRM a fait ») ⇒ les plus récentes d'abord (`audit-limite-ordonnee`). `2026-11-30-fiabilite-donnees.md`. Geste : aucun.
 - **30 nov. · Apparition fluide + alertes en une ligne** (Julien : « ok fais tout ») : photos gardées, entrées en un fondu de 150 ms, retour par la barre sans saut ; alertes d'Aujourd'hui dans « N choses à régler ». `2026-11-30-apparition-fluide.md`. Geste : aucun.
 - **30 nov. · Moteur sans recalcul inutile (S2b)** : pose ou calcul au même contenu ⇒ même identité (`src/poseEgale.js`) ; recalculs de Comptabilite −50 à −65 %. `2026-11-30-structure-s2b.md`. Geste : aucun.
