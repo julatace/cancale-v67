@@ -82,3 +82,42 @@ Script : scratchpad `outils/touchers.cjs` (faux service d'inscription, aucune re
   lente 1 960 ms (main 2 592 ms). Aucun débordement 390/1512, contraste 4,5:1, aucun texte < 12 px, 44 px au doigt.
 - ⚠️ Disque de la machine plein à 99–100 % pendant le lot (autres agents) : un second arbre pour main n'a pas
   pu être créé ; les mesures « avant » ont été faites dans le même arbre.
+
+## REPRISE DU 1er DÉC. APRÈS-MIDI — corrections, puis « un accueil incroyable » (Julien)
+1. **Corrections validées** (avant le changement de cap) : UNE ligne sous les boutons, « 7 jours gratuits, puis
+   16,99 €/mois · sans engagement » (`accueil.prix.ligneCourte`, plurielle) ; le prérequis (l'extension sur
+   l'ordinateur) descendu dans les étapes (`data-prerequis` gardé, en bloc) ; les étiquettes ne cachent plus aucun
+   écran (posées sous la scène ; une seule sur iPhone). Banc et audit-accueil-navigateurs portés sur cette décision.
+2. **Changement de cap — NE PAS FUSIONNER** : « vraiment incroyable, irréprochable, parfait », vidéo à voix plus tard.
+   - **Titre** (≤ 6 mots), trois propositions : « Vends plus. Range sans erreur. » (écarté : « vends plus » est une
+     promesse que l'app ne prouve pas) · « Ta revente, sans jamais te tromper. » · **« Toute ta revente, enfin
+     rangée. »** (gardé : vrai, court, double sens « rangée » = en ordre / dans son carton). Clé `accueil.hero.titre`
+     (même clé : banc `traduction`), 5 langues ; la phrase dessous nomme les quatre plateformes et ce que VRM couvre.
+     Le banc juge désormais « h1 ≤ 6 mots » et « Vinted, Leboncoin, colis, compta » dans la phrase du premier écran.
+   - **Direction** (references-design) : produit en musée et une idée par section (Apple), page = prolongement de
+     l'app à filets fins (Raycast), titres serrés à forte échelle (Linear), profondeur douce (Stripe) — couleurs de
+     l'app seulement. Héros centré (h1 jusqu'à 104 px, −0,055 em, `text-wrap: balance`), scène ordinateur + iPhone avec
+     halo, ombre au sol et reflet sur le verre ; apparitions 8 px ; parallaxe discrète liée au défilement
+     (`animation-timeline: view()`, CSS seul, rien sans elle) ; micro-interactions (survol −1 px + ombre, appui 0,97).
+   - **Trois idées en grand** (numéros, bordereaux, compta : une ligne chacune, une grande image), puis trois tuiles
+     (retraits, vrai bénéfice, plusieurs comptes).
+   - **Section vidéo** sous le héros (`src/accueil/AccueilVideo.jsx`, morceau à part) : affiche (image du film), gros
+     rond lecture, durée, fenêtre `<dialog>`, `playsInline`, `preload="none"`, WebM puis MP4, 5 pistes WebVTT (UNE
+     montrée : celle de la page), transcription (texte des sous-titres) sous un repli. **Une constante**
+     `src/accueil/video.js` ; en attendant : le film de 45 s (40 s, sans voix), dit « Voir VRM en 40 s ». WebM fabriqué
+     (`film-45s.webm`, VP9, 1,25 Mo), affiche `film-45s-affiche.webp`. `audit-accueil-video.cjs` (+ `--mutation`,
+     7 mutations rouges ; rouge sur main : la constante n'existe pas) ; `audit-aide-videos` porté sur la constante.
+   - **docs/video/** : `script-voix-off.md` (~270 mots, 9 blocs), `decoupage.md` (plans + liste de tournage),
+     `README.md` (voix de Julien au téléphone ou synthèse LOCALE, musique, pipeline), `echantillons/` : 3 voix de
+     ~10 s faites ici sans clé ni service — Kokoro-82M `ff_siwis` posée et naturelle, Piper `fr-siwis-medium`
+     (ancienne voix : nasales abîmées ; Hugging Face est bloqué ici).
+3. **Preuves** : banc accueil **212 verts, 2 rouges** — les deux déjà rouges sur main (fichier d'entrée 34,1 Ko > 26 ;
+   main ~34,0 · « film fonction pure du temps ») ; 4G lente : 388 Ko avant défilement (main 430), LCP 2,2–2,6 s
+   (main 2,59 s). Nouveaux contrôles : `video` (rouge avant la correction des pistes : `fr,en` montrées), `collant`,
+   `avis`. Audits verts : traduction, accueil-video (+ mutations), aide-videos, accueil-navigateurs,
+   confiance-publique, vendeur-generaliste, plans-solo-pro, comptes-sup, temps-gagne, textes-courts,
+   vocabulaire-article, chrome-en-dur, style-vintex, accueil-nouveaux, accueil-demo, stockage-sur, ia-sans-cle,
+   fonctions-api. Captures 390/1512 clair et sombre regardées (pleine page assemblée écran par écran : la capture
+   « fullPage » de Chromium répète le haut de la page sur cette longueur).
+4. **ÉTAT** : PR #1593 ouverte, **non fusionnée** (attente de Julien : captures + voix). Le jour J : remplir
+   `src/accueil/video.js` et suivre `docs/video/README.md`.
