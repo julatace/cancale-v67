@@ -16,6 +16,7 @@ cette session l'a reprise (branche `claude/bancs-mois-suite` = #1551 + les rouge
 | `audit-benefice` « aucune vente aujourd'hui ⇒ — » (−12,5) | banc | la dépense du jeu est datée du 1er : LE 1er c'est une dépense d'aujourd'hui, que la règle déduit (« net du jour », 21 nov.) | dépense d'hier (cette session) |
 | `audit-donnees-ecrans` « 128 € · 2 ventes » | banc | vente eBay « il y a 1 h » = mois d'avant le 1er avant 1 h | au plus la moitié du chemin depuis le début du mois (cette session) |
 | `audit-carte-chiffres` « bénéfice de novembre » | banc | jeu figé au 18 nov., mais `beneficeDe` de l'app lit l'heure réelle | les règles de l'app tournent dans le vm à l'heure du jeu (cette session) |
+| `dac7-comptes` (1er janvier) | banc | `cetteAnnee` reculait d'1 h dans l'année d'AVANT le 1er janvier avant 1 h | entre minuit du 1er janvier et maintenant (cette session) |
 
 Aucun contrôle sauté, assoupli ni mis en quarantaine. Chaque correction de cette session échoue sur l'ancien code à la
 date qui le cassait (`audit-benefice` le 1er à midi, `audit-donnees-ecrans` le 1er à 1 h 30, `audit-carte-chiffres` le
