@@ -2776,3 +2776,15 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - `audit-stock-etiquetage` : vert sur `main` (rouge seulement sur la branche qui l'a signalé). `audit-garde-fous-capture` : vert
   dans un arbre complet (les .zip/.xpi manquaient d'un arbre « sparse »). `scripts/tests/numeros-reglage-interface.cjs` : vert avec
   `VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium` (la CI le pose ; le défaut `/usr/bin/chromium` n'existe pas dans les sessions).
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
+- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
+## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
+- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
+- **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
