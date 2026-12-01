@@ -485,3 +485,22 @@
   .av-simulations-attente{min-height:3000px}
   .av-temps{padding:0 18px}
 }
+/* (1er déc.) Le héros aligné à gauche : coches, prix et « Marche avec » suivent le texte ; la scène contient le téléphone. */
+.av-hero .av-prix-ligne{align-items:flex-start}
+.av-hero .av-risque{justify-content:flex-start}
+.av-hero .av-h1{max-width:none;font-size:clamp(44px,5.6vw,86px)}
+.av-scene-plateau{aspect-ratio:1/1}
+.av-scene .av-ecran-bureau{margin-top:16%}
+@media (max-width:759px){.av-scene-plateau{aspect-ratio:auto}.av-scene .av-ecran-bureau{margin-top:0}}
+/* Le titre en deux temps : « Vends. » puis la suite en bloc équilibré (« VRM s'occupe / du reste. »), à toute largeur. */
+.av-hero .av-h1-suite{display:block;text-wrap:balance}
+.av-droite .av-lien{white-space:nowrap}
+@media (max-width:1023px) and (min-width:760px){
+  .av-hero-grille{grid-template-columns:1fr;gap:24px;min-height:0}
+  .av-scene{max-width:640px;width:100%;margin:0 auto}
+  .av-liens a{padding:12px 8px}
+}
+@media (min-width:1024px){
+  .av-hero-grille{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+  .av-hero .av-h1{font-size:clamp(56px,5.2vw,80px)}
+}
