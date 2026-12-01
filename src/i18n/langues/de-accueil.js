@@ -87,7 +87,7 @@ export default {
   "accueil.moment.colis.alt": "Abzuholende Pakete in VRM: der Paketshop, Codes 582 913 und K48 291. Beispieldaten.",
   "accueil.moment.colis.texte": "Jedes Paket im Paketshop, mit Code und QR, nach Abholpunkt sortiert – auch offline.",
   "accueil.moment.colis.titre": "Deine Abholcodes, bereit am Paketshop.",
-  "accueil.moment.compta.alt": "Geld in VRM: 272 € im November verkauft, Gewinn „—“, solange 2 Einkaufspreise fehlen. Beispieldaten.",
+  "accueil.moment.compta.alt": "VRMs Anmelden-Ansicht: November, 148 € Umsatz zum Auszahlungstag datiert und 18,35 € URSSAF-Beiträge. Beispieldaten.",
   "accueil.moment.compta.texte": "Der Umsatz zum Tag der Auszahlung datiert, und was du der URSSAF meldest.",
   "accueil.moment.compta.titre": "Buchhaltung und URSSAF, ohne Tabelle.",
   "accueil.moment.numeros.alt": "Das Lager in VRM: jeder Artikel, Foto und Lagernummer. Beispieldaten.",

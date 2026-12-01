@@ -87,7 +87,7 @@ export default {
   "accueil.moment.colis.alt": "Pacchi da ritirare in VRM: il punto, codici 582 913 e K48 291. Dati di esempio.",
   "accueil.moment.colis.texte": "Ogni pacco arrivato al punto di ritiro, con il suo codice e il QR, raggruppato per punto — anche offline.",
   "accueil.moment.colis.titre": "I tuoi codici di ritiro, pronti al punto di ritiro.",
-  "accueil.moment.compta.alt": "Soldi in VRM: 272 € venduti a novembre, guadagno «—» finché mancano 2 prezzi d’acquisto. Dati di esempio.",
+  "accueil.moment.compta.alt": "La schermata Dichiarare di VRM: novembre, 148 € di fatturato datato all’accredito e 18,35 € di contributi URSSAF. Dati di esempio.",
   "accueil.moment.compta.texte": "Il fatturato datato al giorno dell’accredito, e cosa dichiarare all’URSSAF.",
   "accueil.moment.compta.titre": "La tua contabilità e l’URSSAF, senza fogli di calcolo.",
   "accueil.moment.numeros.alt": "Il Magazzino di VRM: ogni articolo, la foto e il numero. Dati di esempio.",

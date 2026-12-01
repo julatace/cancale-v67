@@ -87,7 +87,7 @@ export default {
   "accueil.moment.colis.alt": "Paquetes por recoger en VRM: el punto, códigos 582 913 y K48 291. Datos de ejemplo.",
   "accueil.moment.colis.texte": "Cada paquete que espera en un punto, con su código y su QR, agrupado por punto — incluso sin conexión.",
   "accueil.moment.colis.titre": "Tus códigos de recogida, listos en el punto.",
-  "accueil.moment.compta.alt": "Dinero en VRM: 272 € vendidos en noviembre, beneficio «—» mientras faltan 2 precios de compra. Datos de ejemplo.",
+  "accueil.moment.compta.alt": "La pantalla Declarar de VRM: noviembre, 148 € de facturación fechada al cobro y 18,35 € de cotizaciones URSSAF. Datos de ejemplo.",
   "accueil.moment.compta.texte": "La facturación fechada el día del pago, y lo que hay que declarar a la URSSAF.",
   "accueil.moment.compta.titre": "Tu contabilidad y la URSSAF, sin hoja de cálculo.",
   "accueil.moment.numeros.alt": "El Stock de VRM: cada artículo, su foto y su número. Datos de ejemplo.",

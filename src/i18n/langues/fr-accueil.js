@@ -87,7 +87,7 @@ export default {
   "accueil.moment.colis.alt": "Les colis à retirer de VRM : le relais, les codes 582 913 et K48 291. Données d’exemple.",
   "accueil.moment.colis.texte": "Chaque colis arrivé au relais, avec son code et son QR, rangé par point — même sans réseau.",
   "accueil.moment.colis.titre": "Tes codes de retrait, prêts au relais.",
-  "accueil.moment.compta.alt": "L’écran Argent de VRM : 272 € vendus en novembre, bénéfice « — » tant que 2 prix d’achat manquent. Données d’exemple.",
+  "accueil.moment.compta.alt": "L’écran Déclarer de VRM : novembre, 148 € de chiffre d’affaires daté au versement et 18,35 € de cotisations URSSAF. Données d’exemple.",
   "accueil.moment.compta.texte": "Le chiffre d’affaires daté au jour du versement, et ce qu’il faut déclarer à l’URSSAF.",
   "accueil.moment.compta.titre": "Ta compta et l’URSSAF, sans tableur.",
   "accueil.moment.numeros.alt": "Le Stock de VRM : chaque article, sa photo et son N° de rangement. Données d’exemple.",

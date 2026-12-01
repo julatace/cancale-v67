@@ -273,3 +273,16 @@ en lecture » (l'app en mode exemple) — à refaire le jour où le mode exemple
   redisait la note du dessus et la FAQ ⇒ retirée (les contrats `data-prerequis`, `data-ordinateur-necessaire` restent).
 - noté, pas fait : les notes sous les étapes redisent encore deux fois l'ordinateur (contrats d'audits) ; la capture Argent
   (« dates en lecture »).
+
+### L'image de la compta refaite (1er déc., Julien : « oui, mets en ligne, et refais l'image de la compta »)
+- Capture `compta` = Argent → **Déclarer**, la carte « Déclarer novembre 2026 » : chiffre d'affaires **148 €** daté au
+  versement, cotisations **18,35 €** (12,4 %), « Ce qui manque : Rien ». Horloge de CETTE capture au 3 décembre
+  (novembre = le mois à déclarer), carte posée au bas de l'écran (`versBas`, scripts/accueil-captures.cjs).
+- Données d'exemple complétées (mode démo seulement, en mémoire, src/exempleDonnees.js) : statut `micro` + rythme
+  `mensuel` dans `main` ; le DÉTAIL des deux ventes finalisées (`harvest_{uid}_txn_{tx}`, statut 450 = la date de
+  versement, `item_id`) ; les fiches de ces deux paires vendues (N° 12 et 13, prix d'achat inventés ≈ 45 %). Plus de
+  « dates en lecture », plus de « prix d'achat à saisir » dans Déclarer.
+- Écartés : Déclarer à la date du 26 nov. (période d'octobre, vide), Statistiques (« journal de l'extension pas encore
+  lu »), la carte « Mois bouclé » (« Comptes à relire … » : la ligne de fraîcheur attend l'extension, coupée en exemple).
+- Vu dans la capture, côté app (pas corrigé ici) : à ce défilement, le titre compact « Argent » de la barre touche
+  l'icône du scanner.

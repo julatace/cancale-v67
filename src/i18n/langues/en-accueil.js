@@ -87,7 +87,7 @@ export default {
   "accueil.moment.colis.alt": "VRM parcels to pick up: the pickup point, codes 582 913 and K48 291. Sample data.",
   "accueil.moment.colis.texte": "Every parcel waiting at a pickup point, with its code and QR, grouped by point — even offline.",
   "accueil.moment.colis.titre": "Your pickup codes, ready at the pickup point.",
-  "accueil.moment.compta.alt": "VRM’s Money screen: €272 sold in November, profit “—” while 2 purchase prices are missing. Sample data.",
+  "accueil.moment.compta.alt": "VRM’s Declare screen: November, €148 of revenue dated on payout and €18.35 of URSSAF contributions. Sample data.",
   "accueil.moment.compta.texte": "Revenue dated on the payout day, and what to declare to URSSAF.",
   "accueil.moment.compta.titre": "Your accounting and URSSAF, no spreadsheet.",
   "accueil.moment.numeros.alt": "VRM’s Stock: each item, its photo and storage number. Sample data.",
