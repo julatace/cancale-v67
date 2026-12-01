@@ -210,7 +210,11 @@ export function versementsVintedDe({ billing, releves }) {
     const uid = String((/harvest_(\d+)_releve_/.exec(String((r && r.id) || '')) || [])[1] || '');
     for (const x of (Array.isArray(r && r.l) ? r.l : [])) {
       if (!x || x.quoi !== 'payout') continue;
-      poser(uid, x.id || x.entity_id, x.montant, x.devise, x.date, x.attente);
+      // (30 nov., fiabilite-donnees) LA MÊME IDENTITÉ que `billing` : le retrait est `entity_id`, rangé par l'extension sous
+      // `ref` (background.js `ligneReleve` ; `id` y est le n° de LA LIGNE du porte-monnaie). La même réponse de Vinted est
+      // rangée DEUX fois (`harvest_{uid}_billing` et `harvest_{uid}_releve_{mois}`) : clé de la ligne ⇒ chaque retrait
+      // comptait deux fois (« plusieurs possibles » au lieu d'une proposition, puis un faux « versement sans virement »).
+      poser(uid, x.ref || x.entity_id || x.id, x.montant, x.devise, x.date, x.attente);
     }
   }
   return out;

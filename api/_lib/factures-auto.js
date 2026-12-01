@@ -92,7 +92,7 @@ export async function factureAutoVendeur(owner, { maintenant = Date.now(), env =
     if (deja && deja.issue !== 'pas-prouvee') continue;
     const lu = await lirePreuveEtCommandes(owner, tx, facture);
     if (lu === undefined) return { fait: false, raison: 'pas-su' };
-    const it = etatVentePro({ tx, mails: lu.mails, facture, avoir, commandes: lu.commandes, classer: classifyOrderStatus, adresseLisible: adresseVintedLisible });
+    const it = etatVentePro({ tx, mails: lu.mails, facture, avoir, commandes: lu.commandes, transactions: lu.transactions || [], classer: classifyOrderStatus, adresseLisible: adresseVintedLisible });
     if (!eligibleAuto(it, { cfg, essai: deja || null, maintenant })) {
       // (29 nov.) Re-noter une attente ne compte pas dans les 5 envois du passage (elle n'envoie rien) ; `premier` garde
       // le jour où elle a commencé d'attendre.

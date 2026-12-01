@@ -159,7 +159,11 @@ function appli() {
   {
     const app = require('./_source-app.cjs').sourceApp().replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     const n = (re) => (app.match(re) || []).length;
-    dit(n(/const e = entreeVenteLot\(o, effEntry\(o\)\);/g) === 2 && /achat: \(o\) => achatDe\(entreeVenteLot\(o, effEntry\(o\)\)\)/.test(app), 'bénéfice (totaux, publication jour par jour, relevé) : le prix d’achat du LOT');
+    // (30 nov., lot benefices-jours) La publication jour par jour passe par `joursBenefice` (src/ventesJours.js) : l'écran lui
+    // donne la lecture du prix d'achat du LOT (`achat: (o) => achatDe(entreeVenteLot(o, effEntry(o)))`), comme le relevé —
+    // deux appels, plus la lecture des totaux (`const e = entreeVenteLot(...)`).
+    const pubJours = /joursBenefice\(\{[\s\S]{0,600}?achat: \(o\) => achatDe\(entreeVenteLot\(o, effEntry\(o\)\)\)/.test(app);
+    dit(n(/const e = entreeVenteLot\(o, effEntry\(o\)\);/g) === 1 && n(/achat: \(o\) => achatDe\(entreeVenteLot\(o, effEntry\(o\)\)\)/g) === 2 && pubJours, 'bénéfice (totaux, publication jour par jour, relevé) : le prix d’achat du LOT');
     dit(/if \(!lotsTx\) return;/.test(app), 'la publication du bénéfice attend les transactions des lots (pas su ⇒ rien publié)');
     dit(/const l = lotDeVente\(o\);\s*if \(l && l\.lu\) for \(const a of l\.articles\) if \(a\.item\) ids\.add\(String\(a\.item\)\);/.test(app), 'chaque article prouvé sort du stock (annoncesVendues)');
     dit(/const num = enLot \? lot\.tampon :/.test(app) && /enLot \? \{ numeros: lot\.nums \} : undefined/.test(app) && /Array\.isArray\(opts\.numeros\) \? opts\.numeros : \[numero\]/.test(app), 'le bordereau d’un lot : tampon des N°, chaque N° vérifié');

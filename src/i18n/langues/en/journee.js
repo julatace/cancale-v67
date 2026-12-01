@@ -102,6 +102,8 @@ export default {
   "journee.dontDemain": "incl. {x} tomorrow",
   "journee.limiteAVerifier": "check the real deadline on Vinted",
   "journee.limiteAVerifierCourt": "Check on Vinted",
+  "journee.pasDepose": "not dropped off yet, according to {nom}",
+  "journee.pasDeposeCourt": "Not dropped off yet",
   "journee.verifier2": "+ {aVerifier} to check",
   "journee.nomsEtAutres": { one: "{noms} and {n} other", other: "{noms} and {n} others" },
   "journee.emballer": "Pack",

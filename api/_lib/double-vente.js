@@ -114,7 +114,7 @@ export function annoncesEbayParNumero(lignes, idsActifs, mk, fiches, liensEbay) 
       const n = numeroAnnonceEbay(a, mk, fiches, liensEbay);
       if (!n) continue;                                    // pas de SKU, ou un SKU qui ne désigne plus sûrement une paire (§5)
       if (!out.has(n)) out.set(n, []);
-      out.get(n).push({ itemId: String(a.itemId), titre: String(a.title || '') });
+      out.get(n).push({ itemId: String(a.itemId), titre: String(a.title || ''), ligne: String(l.id) });   // (30 nov.) la ligne = le compte eBay (retrait serveur)
     }
   }
   return out;

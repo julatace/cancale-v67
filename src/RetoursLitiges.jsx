@@ -373,7 +373,7 @@ export function RetoursAchatBloc({ r: rBrut, onImprimer, onPreparer = null, onDe
       <div className="vrm-rt-grille">{r.cartes.map((c, i) => <CarteRenvoyer key={c.cle} c={c} onImprimer={onImprimer} onPreparer={onPreparer} onDepose={onDepose} Photo={Photo} now={now} principal={i === ip}/>)}</div>
       {r.anciennes.length ? (
         <details className="vrm-rt-anciens" data-retours-anciens={r.anciennes.length}>
-          <summary>{tr('retours.anciens', { n: r.anciennes.length })}</summary>
+          <summary>{tr('retours.finis', { n: r.anciennes.length })}</summary>
           <div className="vrm-rt-grille">{r.anciennes.map((c) => <CarteRenvoyer key={c.cle} c={c} onImprimer={onImprimer} Photo={Photo} now={now}/>)}</div>
         </details>
       ) : null}

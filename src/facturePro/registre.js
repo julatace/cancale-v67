@@ -23,7 +23,7 @@ import { jourParis } from './regle.js';
 const txt = (v) => String(v == null ? '' : v).trim();
 const etatEnvoi = (f) => (f && f.envoi && typeof f.envoi === 'object' ? String(f.envoi.etat || '') : '');
 
-export function etatVentePro({ tx, mails = [], facture = null, avoir = null, commandes, classer = () => 'pending', adresseLisible = (a) => a } = {}) {
+export function etatVentePro({ tx, mails = [], facture = null, avoir = null, commandes, transactions = [], classer = () => 'pending', adresseLisible = (a) => a } = {}) {
   const t = txt(tx);
   const emise = !!(facture && facture.emiseLe);
   const mail = (Array.isArray(mails) ? mails : [])[0] || null;
@@ -43,7 +43,7 @@ export function etatVentePro({ tx, mails = [], facture = null, avoir = null, com
   if (e === 'envoyee') return { ...base, etat: 'envoyee' };
   if (e === 'incertaine' || e === 'en-cours') return { ...base, etat: 'a-verifier', raison: e === 'incertaine' ? 'un envoi précédent est incertain : regarde tes messages envoyés' : 'un envoi est en cours' };
   if (emise && !facture.preuve) return { ...base, etat: 'sans-preuve', raison: 'émise sans preuve de l’acheteur : VRM ne l’envoie pas' };
-  const preuve = preuveAcheteur({ tx: t, mails, commandes, brouillon: facture, adresseLisible });
+  const preuve = preuveAcheteur({ tx: t, mails, commandes, transactions, brouillon: facture, adresseLisible });
   if (!preuve.prouve) return { ...base, etat: 'pas-prouvee', code: preuve.code, raison: phraseRefus(preuve) };
   return { ...base, etat: 'a-envoyer', preuve, refusee: e === 'refusee', venteLe: preuve.venteLe, designation: preuve.designation || base.designation };
 }
@@ -54,13 +54,13 @@ export const A_MONTRER = new Set(['a-envoyer', 'pas-prouvee', 'a-annuler', 'a-ve
 // La liste, le plus récent en haut (une date absente va en bas).
 // `ventesPro` : Map tx → [e-mails Pro] · `factures` / `avoirs` : Map tx → ligne projetée ·
 // `commandesParTx` : Map tx → [ventes Vinted portant ce n°] (ou null = pas su).
-export function listeAEnvoyer({ ventesPro, factures, avoirs, commandesParTx, classer, adresseLisible, txsEnPlus = [] }) {
+export function listeAEnvoyer({ ventesPro, factures, avoirs, commandesParTx, transactions = [], classer, adresseLisible, txsEnPlus = [] }) {
   const txs = new Set([...(ventesPro ? ventesPro.keys() : []), ...[...(factures ? factures.values() : [])].filter((f) => f && f.emiseLe).map((f) => String(f.transaction)), ...txsEnPlus.map(String)]);
   const out = [];
   for (const tx of txs) {
     if (!/^\d{4,20}$/.test(tx)) continue;
     const commandes = commandesParTx === undefined ? undefined : commandesParTx === null ? null : (commandesParTx.get(tx) || []);
-    const it = etatVentePro({ tx, mails: (ventesPro && ventesPro.get(tx)) || [], facture: (factures && factures.get(tx)) || null, avoir: (avoirs && avoirs.get(tx)) || null, commandes, classer, adresseLisible });
+    const it = etatVentePro({ tx, mails: (ventesPro && ventesPro.get(tx)) || [], facture: (factures && factures.get(tx)) || null, avoir: (avoirs && avoirs.get(tx)) || null, commandes, transactions, classer, adresseLisible });
     if (A_MONTRER.has(it.etat) || it.etat === 'lecture') out.push(it);
   }
   const t = (x) => { const n = Date.parse(x.venteLe || ''); return Number.isFinite(n) ? n : -Infinity; };

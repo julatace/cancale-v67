@@ -38,8 +38,15 @@ EOF
   # 29 nov. : plugin nommé EN ENTIER (groupe:artefact:version) — le préfixe « dependency: » se résout par les
   #    métadonnées de groupe de Central ; une lecture ratée y restait en cache dans ~/.m2 et les 3 essais retombaient
   #    tous sur « No plugin found for prefix 'dependency' ». `-U` force la relecture à chaque essai.
-  (cd "$pom" && essayer mvn -q -B -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$4")
+  # (1er déc.) Maven Central répond souvent 429 aux runners (« Saxon-HE introuvable » sur les PR #1555, #1559, #1560) :
+  #    après Central, le MIROIR de Central chez Google (mêmes fichiers, mêmes sommes de contrôle vérifiées par Maven).
+  (cd "$pom" && essayer mvn -q -B -U org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$4") \
+    || (cd "$pom" && essayer mvn -q -B -U -s "$DOSSIER/miroir-central.xml" org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory="$4")
 }
+cat > "$DOSSIER/miroir-central.xml" <<'EOF2'
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"><mirrors><mirror><id>google-maven-central</id><name>Miroir Google de Maven Central</name>
+<url>https://maven-central.storage-download.googleapis.com/maven2/</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>
+EOF2
 deja "$DOSSIER/saxon" || jars net.sf.saxon Saxon-HE "$SAXON_VERSION" "$DOSSIER/saxon" || { echo "ci-installer-facturx : Saxon-HE introuvable" >&2; exit 1; }
 deja "$DOSSIER/vera" || jars org.verapdf.apps greenfield-apps "$VERAPDF_VERSION" "$DOSSIER/vera" || { echo "ci-installer-facturx : veraPDF introuvable" >&2; exit 1; }
 

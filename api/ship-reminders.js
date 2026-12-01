@@ -68,7 +68,8 @@ import { SELECT_DEPART_META, departsParSuivi, txVintedParties } from './_lib/dep
 import { ventesPartiesParPreuve, lirePreuvesDepart } from './_lib/depart-vente.js';
 import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/colis-ventes-email.js';
 import { relireCommandesVendeur } from './_lib/ebay-relecture.js';
-import { passerCrmVendeur } from './_lib/ebay-crm.js';   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
+import { passerCrmVendeur } from './_lib/ebay-crm.js';
+import { veilleEbayVendeur, vendeursAvecEbay } from './_lib/ebay-veille.js';   // (30 nov., lot ebay-complet-lecture) la veille eBay de chaque heure   // (28 nov., lot ebay-crm) les automatismes du CRM eBay, app fermée
 import { avecSuiviDuSujet, relireLigneMeta } from './_lib/suivi-colis.js';
 import { rappelsRetraitDuJour, texteRappelRetrait, SELECT_SUIVI_META, txDuColis, liensDesLignes, finDesTransactions, txAchatsEnRetour, SELECT_TRANSP_META, ligneTranspDeMeta } from './_lib/suivi-colis.js';
 import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titreDuColis } from './_lib/commande-colis.js';   // (13 nov.) le nom de la paire
@@ -1590,6 +1591,30 @@ async function notifsVentesSites(maintenant = Date.now()) {
     return { etat: 'envoye', n: r.nouvelles.length, envoyees };
   } catch (e) { return { etat: 'echec' }; }
 }
+// (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : seuls les vendeurs qui ont un jeton principal ou un registre eBay
+// (projection `owner,id`, §4.4) ; un abonnement coupé ⇒ rien ; `VENDEURS_EN_PARALLELE` à la fois, 80 s pour commencer un lot, 40 s par vendeur. La réponse
+// ne porte que des NOMBRES (aucun vendeur, aucun acheteur, aucun titre).
+async function passageVeilleEbay() {
+  const debut = Date.now();
+  // Ids EXACTS (jamais un balayage du préfixe gardé `ebay_tokens…`, où vit aussi le compteur des recherches :
+  // audit-ebay-recherche « I ») : le jeton du compte principal et le registre des comptes eBay.
+  const lignes = await fetchPaginated('app_data?or=(id.eq.ebay_tokens,id.eq.ebay_comptes)&select=owner,id');
+  const owners = vendeursAvecEbay(lignes, [PROPRIETAIRE_NEUTRE]);
+  if (!owners) return { fait: false, raison: 'pas su' };
+  let comptes = 0, lus = 0, aReconnecter = 0, poussees = 0, echecs = 0, budgetAtteint = false;
+  for (let i = 0; i < owners.length; i += VENDEURS_EN_PARALLELE) {
+    if (Date.now() - debut > 80000) { budgetAtteint = true; break; }
+    const out = await Promise.all(owners.slice(i, i + VENDEURS_EN_PARALLELE).map((o) => contexteVendeur.run({ owner: o }, async () => {
+      if ((await accesVendeur(o)) === false) return { fait: false, raison: 'abonnement' };
+      return veilleEbayVendeur(o, { pousser: (n) => sendPushToAll(n), budgetMs: 40000 });
+    }).catch(() => ({ fait: false, raison: 'erreur' }))));
+    for (const r of out) {
+      if (!r || !r.fait) { if (r && r.raison !== 'abonnement') echecs++; continue; }
+      for (const c of r.comptes || []) { comptes++; if (c.commandes) lus++; if (['reconnecter', 'refuse-ebay', 'refresh-failed'].includes(c.raison)) aReconnecter++; poussees += c.poussees || 0; }
+    }
+  }
+  return { fait: true, vendeurs: owners.length, comptes, lus, aReconnecter, poussees, echecs, budgetAtteint };
+}
 async function passageVentesSites(maintenant = Date.now()) {
   const debut = Date.now();
   const lignes = await fetchPaginated('app_data?or=(id.eq.lbc_ventes,id.eq.vc_ventes,id.like.ebay_orders*)&select=owner');
@@ -1983,8 +2008,13 @@ async function passageDuCron(req, res, moment, bailEtat) {
         lireComptes: lireComptesEbay, comptesActifs, acces: accesVendeur, exclus: [PROPRIETAIRE_NEUTRE], maintenant: Date.now(), budgetMs: 100000,
       });
     } catch (e) { r = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; }
+    // (30 nov., lot ebay-complet-lecture) LA VEILLE eBAY : commandes, messages, offres, retours de CHAQUE vendeur
+    // qui a un eBay relié, chaque heure, app fermée (api/_lib/ebay-veille.js). Un échec n'empêche rien d'autre ;
+    // elle ne change pas le code de réponse des automatismes (sa panne se lit dans `veille`).
+    let veille = null;
+    try { veille = await passageVeilleEbay(); } catch (e) { veille = { fait: false, raison: String((e && e.message) || e).slice(0, 120) }; }
     const { fait, ...nombres } = r || {};
-    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres });
+    res.status(fait ? (r.echecs ? 500 : 200) : 503).json({ ok: !!fait && !r.echecs, moment: 'ebayauto', ...nombres, veille });
     return;
   }
   const soir = moment === 'soir';
