@@ -419,6 +419,9 @@ html body .vrm-cx-boite .vrm-cx-qr > summary { color: var(--ap-bleu-teinte) !imp
 :root body [data-pm-cat] { width: 32px !important; height: 32px !important; }
 :root body .vrm-ic-tuile { width: var(--ic-tuile-taille, 32px) !important; height: var(--ic-tuile-taille, 32px) !important; }
 :root body :is(.vrm-ic-tuile, [data-pm-cat], .vrm-set-ic, .vg-pm-tuile-ic, .v2-pm-ic, .vrm-pm-cat-ic) svg { color: inherit !important; stroke: currentColor; display: block; }
+/* À l'ordinateur, le titre d'une section n'a pas de tuile : la rangée active du sommaire la montre déjà (un seul point
+   focal ; le titre s'aligne sur les cartes). */
+:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat-h [data-pm-cat] { display: none !important; }
 /* L'état actif : la seule place de l'accent dans une tuile. */
 :root body :is([aria-current="true"], [aria-current="page"], [aria-pressed="true"], .is-actif) > :is(.vrm-ic-tuile, [data-pm-cat], .vrm-set-ic, .vrm-pm-cat-ic) {
   background: var(--n-accent) !important; color: var(--n-sur-plein) !important; box-shadow: none !important;
