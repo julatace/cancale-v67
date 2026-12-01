@@ -255,7 +255,7 @@ const charger = async (src, nom) => {
     const app = sans(S.app);
     const sync = (/const SYNC_KEYS = \[([\s\S]*?)\n\];/.exec(app) || [])[1] || '';
     dit(/'vrm_numeros_journal'/.test(sync), 'le journal des N° est synchronisé (`main`, comparer-et-échanger sur `data.rev`)');
-    const dSave = app.indexOf('const save = (k,v,quand,opts) => {');
+    const dSave = app.indexOf('const save = (k,v,quand) => {');
     const corps = dSave >= 0 ? app.slice(dSave, app.indexOf('\n};\n', dSave)) : '';
     dit(/if \(k === 'vinted_annonce_numeros' && !r\.conflit\) noterJournalNumeros\(_lireJson\(avantTxt\), r\.v\);/.test(corps), 'chaque écriture des fiches note ses changements de N° au moment même (`save`), jamais sur un conflit');
     dit(/historiqueNumero\(\{ cle: rn\.cle, fiches: numeros/.test(app) && /histoNum=\{histoNum\}/.test(app), 'la fiche d’une paire reçoit l’histoire de SON N° (par sa clé)');
