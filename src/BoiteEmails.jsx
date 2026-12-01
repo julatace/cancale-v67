@@ -59,6 +59,7 @@ const reduitMvt = () => { try { return window.matchMedia('(prefers-reduced-motio
 const VIEILLE = 60e3;
 // (1er déc., coque-logo-nom) Les natures, dans l'ordre où on les cherche.
 const NATURES_MAIL = ['tout', 'atraiter', 'nonlus', 'ventes', 'colis', 'codes', 'offres', 'achats'];
+const NATURES_NOMBREES = ['tout', 'atraiter', 'nonlus', 'ventes', 'colis', 'achats'];
 function raisonPanne(err, statut) {
   try { if (typeof navigator !== 'undefined' && navigator.onLine === false) return tr('mail.panne.horsLigne'); } catch (_) { /* rien */ }
   if (err && err.name === 'AbortError') return tr('mail.panne.delai');
@@ -681,7 +682,8 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
               data-mail-filtre-nature={k} data-boite-rubrique-v2={SEGMENTS_EMAILS.includes(k) ? k : undefined} data-boite-n={SEGMENTS_EMAILS.includes(k) && N[k] != null ? String(N[k]) : undefined}
               data-v2-mail-choix={SEGMENTS_EMAILS.includes(k) ? undefined : k} aria-pressed={on ? 'true' : 'false'}>
               {k === 'nonlus' ? <span className="n-mail-nature-point" aria-hidden="true"/> : null}
-              <span>{MOT_NATURE[k]}</span>{montre ? <span className="n-mail-nature-n">{nombre(n) + (k === 'atraiter' && N.plus ? '+' : '')}</span> : null}
+              {/* La place du nombre est GARDÉE dès le premier rendu (les natures qui en ont un) : rien ne bouge quand il arrive. */}
+              <span>{MOT_NATURE[k]}</span>{NATURES_NOMBREES.includes(k) ? <span className="n-mail-nature-n" data-vide={montre ? undefined : '1'}>{montre ? nombre(n) + (k === 'atraiter' && N.plus ? '+' : '') : ''}</span> : null}
             </button>;
           })}
         </div>

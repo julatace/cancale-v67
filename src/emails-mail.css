@@ -38,7 +38,8 @@
     transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out; }
   .n-mail-nature:active { transform: scale(.97); }
   .n-mail-nature.is-actif { background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
-  .n-mail-nature-n { font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-mail-nature-n { min-width: 1.4em; font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; color: var(--n-encre-2); text-align: start; }
+  .n-mail-nature-n[data-vide] { min-width: 1.4em; }
   .n-mail-nature.is-actif .n-mail-nature-n { color: inherit; opacity: .8; }
   .n-mail-nature-point { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   @media (hover: hover) and (pointer: fine) { .n-mail-nature:not(.is-actif):hover { background-color: var(--n-carte-2); } }
