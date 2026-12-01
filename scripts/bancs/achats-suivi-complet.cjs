@@ -101,6 +101,16 @@ async function monter(nav, W, th, b, url) {
   await o.pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
   return o;
 }
+// Toucher l'élément VISIBLE dont le texte est exactement l'un de `noms` (onglet, segment, lien de la barre).
+async function aller(pg, noms) {
+  const ok = await pg.evaluate((N) => {
+    const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const c = [...document.querySelectorAll('a, button, [role="tab"], [role="radio"]')].filter(vis).find((e) => N.includes((e.textContent || '').replace(/\s+/g, ' ').trim()));
+    if (!c) return false; c.click(); return true;
+  }, noms).catch(() => false);
+  if (!ok) console.log('  (navigation : « ' + noms.join(' / ') + ' » introuvable)');
+  return ok;
+}
 const relevePR = (sel) => {
   const s = document.querySelector(sel); if (!s) return null;
   const pts = [...s.querySelectorAll('[data-pr-point]')].map((e) => ({ cle: e.getAttribute('data-pr-point'), n: e.getAttribute('data-pr-n'), part: e.getAttribute('data-pr-part'), nom: (e.querySelector('.n-pr-nom') || {}).textContent || '' }));
@@ -179,13 +189,14 @@ const relevePR = (sel) => {
       if (tel) { const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); dit(deb <= 0, `tél. : points relais sans défilement horizontal (${deb})`); }
       dit(erreurs.length === 0, `aucune erreur de page (${erreurs.length})`, erreurs);
       // P2 — Statistiques → Transporteurs (la publication d'Achats, sur cet appareil)
-      await pg.goto(`http://127.0.0.1:${PORT}/?tab=stats`, { waitUntil: 'domcontentloaded' });
+      // Navigation DANS l'app (la publication est sur cet appareil ; un rechargement complet n'est pas le geste de Julien).
+      await aller(pg, ['Argent']); await pg.waitForTimeout(1200); await aller(pg, ['Statistiques']); await pg.waitForTimeout(800); await aller(pg, ['Livreurs', 'Transporteurs']);
       const vuS = await attendre(pg, () => !!document.querySelector('[data-pr-depuis-stats="1"][data-pr="lu"]'), 60000);
       const S2 = await pg.evaluate(relevePR, '[data-pr-depuis-stats="1"]');
       dit(vuS && S2 && S2.total === '13' && S2.pts.map((x) => x.n).join(',') === '3,2,1', `P2 Statistiques → Transporteurs : les mêmes points (${S2 && S2.total} · ${S2 && S2.pts.map((x) => x.n).join(',')})`, S2);
       { await pg.evaluate(() => { const s = document.querySelector('[data-pr-depuis-stats="1"]'); if (s) s.scrollIntoView({ block: 'start' }); }); await pg.waitForTimeout(300); await pg.screenshot({ path: path.join(SHOTS, `stats-points-${W}-${th}.png`) }); }
       // A1 — Argent
-      await pg.goto(`http://127.0.0.1:${PORT}/?tab=argent`, { waitUntil: 'domcontentloaded' });
+      await aller(pg, ['Mois']);
       const vuA = await attendre(pg, () => !!document.querySelector('[data-rv-tuile="lu"]'), 60000);
       const A1 = await pg.evaluate(() => { const s = document.querySelector('[data-rv-tuile]'); return s ? { eur: s.getAttribute('data-rv-eur'), n: s.getAttribute('data-rv-n'), txt: s.innerText.replace(/\s+/g, ' ').trim() } : null; });
       dit(vuA && A1 && A1.eur === '3850' && A1.n === '1' && /38,50/.test(A1.txt), `A1 Argent : « ${A1 && A1.txt} »`, A1);

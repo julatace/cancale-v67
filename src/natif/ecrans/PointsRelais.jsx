@@ -30,9 +30,13 @@ export function lirePubAchats(owner) {
 export function usePubAchats(owner) {
   const [L, setL] = React.useState(() => lirePubAchats(owner));
   React.useEffect(() => {
-    const relire = () => setL(lirePubAchats(owner));
+    // La publication passe par `save` (src/App.jsx), qui écrit l'appareil APRÈS un court délai : le signal arrive avant
+    // l'écriture. On relit tout de suite, puis une fois l'écriture faite.
+    let minuteurs = [];
+    const lireMaintenant = () => setL(lirePubAchats(owner));
+    const relire = () => { lireMaintenant(); minuteurs.forEach(clearTimeout); minuteurs = [400, 1500].map((ms) => setTimeout(lireMaintenant, ms)); };
     relire(); window.addEventListener('vrm:stats-transporteurs', relire); window.addEventListener('storage', relire);
-    return () => { window.removeEventListener('vrm:stats-transporteurs', relire); window.removeEventListener('storage', relire); };
+    return () => { minuteurs.forEach(clearTimeout); window.removeEventListener('vrm:stats-transporteurs', relire); window.removeEventListener('storage', relire); };
   }, [owner]);
   return L;
 }

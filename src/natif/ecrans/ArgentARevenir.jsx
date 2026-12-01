@@ -84,9 +84,13 @@ const lirePub = (owner) => { try { const v = JSON.parse(localStorage.getItem(CLE
 export function usePubARevenir(owner) {
   const [P, setP] = React.useState(() => lirePub(owner));
   React.useEffect(() => {
-    const relire = () => setP(lirePub(owner));
+    // La publication passe par `save` (src/App.jsx), qui écrit l'appareil APRÈS un court délai : le signal arrive avant
+    // l'écriture. On relit tout de suite, puis une fois l'écriture faite.
+    let minuteurs = [];
+    const lireMaintenant = () => setP(lirePub(owner));
+    const relire = () => { lireMaintenant(); minuteurs.forEach(clearTimeout); minuteurs = [400, 1500].map((ms) => setTimeout(lireMaintenant, ms)); };
     relire(); window.addEventListener(EVT_A_REVENIR, relire); window.addEventListener('storage', relire);
-    return () => { window.removeEventListener(EVT_A_REVENIR, relire); window.removeEventListener('storage', relire); };
+    return () => { minuteurs.forEach(clearTimeout); window.removeEventListener(EVT_A_REVENIR, relire); window.removeEventListener('storage', relire); };
   }, [owner]);
   return P;
 }
