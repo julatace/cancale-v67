@@ -128,7 +128,7 @@ const places = (f) => ((f.store.vrmActions || {})[UID] || []).length;
   }
   { const f = monterFavori({ message: 'Version un', variantes: ['Version deux', 'Version trois'] });
     const vers = [];
-    for (let i = 0; i < 8; i++) { const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }); vers.push(r && r.json && r.json.variante); }
+    for (let i = 0; i < 8; i++) { delete f.store.vrmFavorisFaits;   /* 5.476 : le registre « jamais deux fois » oublié : chaque tour joue un AUTRE favori */ const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }); vers.push(r && r.json && r.json.variante); }
     const txt = replies(f);
     const suite = txt.every((x, i) => i === 0 || x !== txt[i - 1]);
     dit(txt.length === 8 && suite && new Set(txt).size >= 2 && txt.every((x) => ['Version un', 'Version deux', 'Version trois'].includes(x)), 'favoris en série : jamais la même version que le message précédent, seulement SES textes', JSON.stringify(txt));

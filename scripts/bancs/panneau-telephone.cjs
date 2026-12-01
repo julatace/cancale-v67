@@ -161,7 +161,7 @@ const montrer = async (pg, mobile) => {
   if (mobile) await pg.touchscreen.tap(b.x, b.y); else { await pg.mouse.move(5, 5); await pg.mouse.move(b.x, b.y); await pg.mouse.click(b.x, b.y); }
   await pg.waitForTimeout(400);
 };
-const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'notifications', 'automatisations', 'sante', 'parametres'];
+const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée
 
 (async () => {
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -180,11 +180,11 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'notifica
         await montrer(t.pg, o.mobile);
         const N = (k) => `${T.replace(/\s+/g, '-').toLowerCase()}-${k}`;
         for (const p of PAGES) {
-          if (o.mobile && ['favoris', 'notifications', 'automatisations', 'sante', 'parametres'].includes(p)) {
+          if (o.mobile && ['favoris', 'automatisations', 'sante', 'parametres'].includes(p)) {
             // Au téléphone : « Plus » ⇒ la feuille du bas ⇒ la page.
             await toucher(t.pg, '[data-vx-plus]');
             const f = await mesurer(t.pg);
-            if (p === 'favoris') { await cap(t.pg, N('plus')); dit(f.feuillePlus && f.feuillePlus.b <= 844 && f.feuillePlus.w >= 389 && f.barre.filter((b) => ['favoris', 'notifications', 'automatisations', 'parametres'].includes(b.k)).length === 4, `${T} : « Plus » ouvre une feuille du bas pleine largeur avec Favoris · Notifications · Automatisations · Paramètres`, JSON.stringify(f.feuillePlus)); }
+            if (p === 'favoris') { await cap(t.pg, N('plus')); dit(f.feuillePlus && f.feuillePlus.b <= 844 && f.feuillePlus.w >= 389 && f.barre.filter((b) => ['favoris', 'automatisations', 'parametres'].includes(b.k)).length === 3 && !f.barre.some((b) => b.k === 'notifications'), `${T} : « Plus » ouvre une feuille du bas pleine largeur avec Favoris · Automatisations · Paramètres (plus de Notifications)`, JSON.stringify(f.feuillePlus)); }
             await toucher(t.pg, `[data-vx-plus-feuille] [data-onglet-b="${p}"]`);
           } else await clic(t.pg, `.side6 [data-onglet-b="${p}"]`);
           await t.pg.waitForTimeout(250);
@@ -211,7 +211,7 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'notifica
               await clic(t.pg, 'details.cols5[open] > summary');
             }
           } else {
-            dit(m.side && m.side.w >= 220 && m.side.w <= 240 && m.barre.length === 10 && !m.plusVisible, `${T} · ${p} : barre latérale inchangée (232 px, dix entrées, Santé (5.420) et File d’actions (5.433) comprises, pas de « Plus »)`, JSON.stringify([m.side, m.barre.length, m.plusVisible]));
+            dit(m.side && m.side.w >= 220 && m.side.w <= 240 && m.barre.length === 9 && !m.barre.some((b) => b.k === 'notifications') && !m.plusVisible, `${T} · ${p} : barre latérale (232 px, neuf entrées : Santé (5.420), File d’actions (5.433) ; plus de Notifications depuis 5.473), pas de « Plus »`, JSON.stringify([m.side, m.barre.length, m.plusVisible]));
             if (p === 'annonces' || p === 'ventes') dit(m.enTete && m.libelles === 0, `${T} · ${p} : le tableau garde ses en-têtes de colonnes`, JSON.stringify([m.enTete, m.libelles]));
           }
         }
