@@ -1,31 +1,30 @@
 // ══════════════════════════════════════════════════════════════════════════
 // LA PAGE D'ACCUEIL PUBLIQUE — ce que voit quelqu'un qui ne connaît pas VRM
 // ══════════════════════════════════════════════════════════════════════════
-// (8 nov., refaite pour VENDRE ; 11 nov., pour TOUT revendeur.)
-// (15 nov., lot site-public — Julien : « améliore tout le site, là il est pas ouf ».)
-// Refaite au studio (bleu clair éclairé du haut, porcelaine, encre, Inter) :
-//   1. le PREMIER ÉCRAN dit en 3 secondes ce qu'est VRM et pour qui : la phrase
-//      (« Tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit »), ce
-//      qu'elle couvre (numéros, colis, retraits, compta), UN bouton plein
-//      (« Essayer gratuitement »), « Découvrir avec des exemples », le prix, le
-//      prérequis — et une VRAIE capture de l'app (mode exemple) déjà à l'écran,
-//      au téléphone comme à l'ordinateur ;
-//   2. LES FONCTIONS MONTRÉES : six tuiles (numéros, bordereaux, retraits, comptes
-//      et plateformes, compta, extension), chacune sa capture réelle ;
-//   3. le calculateur du temps gagné, la confiance et les trois étapes, les deux
-//      offres (montants des CGV), les questions, la fin, le pied (non-affiliation).
+// (8 nov., refaite pour VENDRE ; 11 nov., pour TOUT revendeur ; 15 nov., au studio.)
+// (1er déc. 2026, lot accueil-public — Julien : « commence à faire l'écran d'accueil ».)
+// Refaite à l'identité EN SERVICE de l'app (src/natif/jetons.css, 26 nov. : CLAIR = monochrome,
+// blanc pur, cartes #F3F3F3, encre noire ; SOMBRE = graphite #22262B, cartes #2E3339, accent vert) :
+//   1. le PREMIER ÉCRAN : pour qui, la phrase, ce qu'elle couvre, UN bouton plein
+//      (« Essayer gratuitement · 7 jours »), « Voir en exemple » (la vraie app, données
+//      inventées, sans compte), le prix, le prérequis — et l'app d'aujourd'hui (mode
+//      exemple) à l'écran, au téléphone comme à l'ordinateur, avec un mouvement léger ;
+//   2. SIX BÉNÉFICES, courts, chacun montré : numéros, bordereaux, retraits, bénéfice réel,
+//      compta/URSSAF, plusieurs comptes ;
+//   3. trois étapes, le temps gagné (estimation), la confiance, les deux offres (montants des
+//      CGV), les questions, la fin, le pied légal.
+//   Sans friction (Julien, 1er déc.) : sur iPhone, le bouton principal reste joignable en bas
+//   dès que celui du haut est sorti (jamais deux pleins à l'écran).
 //
 // ⚠️ AUCUNE PREUVE INVENTÉE (§2.3) : ni témoignage, ni nombre de vendeurs, ni note,
-//    ni logo de presse ou de client. Chaque image est l'app réelle sur des données
-//    INVENTÉES et le dit (« Données d'exemple »). Les marques des plateformes sont
-//    citées en texte ; leurs pictogrammes monochromes (public/brands/, fabriqués
-//    depuis src/plateformes/marques.js) ne servent qu'à les reconnaître.
+//    ni logo de presse ou de client. Les avis : src/accueil/avis.js, VIDE ⇒ rien n'est rendu.
+//    Chaque image est l'app réelle sur des données INVENTÉES et le dit (« Données d'exemple »).
 // ⚠️ Le prix et l'essai viennent de src/accueil-reglages.js, comparés par le banc
 //    aux CGV et au serveur (scripts/bancs/accueil.cjs).
 // ⚠️ LÉGÈRE : cette page se charge AVANT l'app ; elle ne télécharge ni l'app ni le
 //    film. Les captures sont en WebP (~40 Ko), au double de leur taille affichée,
 //    chargées paresseusement sauf celles du premier écran. Le style vit dans
-//    src/accueil/accueil.css (une feuille, pas une chaîne dans le fichier d'entrée).
+//    src/accueil/accueil.css. Le mouvement est en CSS seul (aucune bibliothèque).
 // ⚠️ Les contrats `data-*` (prérequis, navigateurs, ordinateur nécessaire, accès
 //    offert, contact, confiance) sont lus par les audits et les bancs : ne pas les retirer.
 import React from 'react';
@@ -34,12 +33,13 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, EXTENSION_SUR_LE_STORE, VESTIAIRE_BRANCHE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS } from './accueil-reglages.js';
+import { ACCES_OFFERT, EXTENSION_SUR_LE_STORE, VESTIAIRE_BRANCHE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES, prixCompteSupTexte } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
 // (15 nov.) Les liens d'entrée portent la suite de l'adresse (code d'un partenaire, utm…) jusqu'au formulaire.
 import { lienEntree } from './accueil/lienEntree.js';
+import { AVIS } from './accueil/avis.js';
 // (11 nov., lot temps-gagne) Le calculateur « le temps que VRM te fait gagner » : un morceau à
 // part, demandé à l'approche de sa section (le fichier d'entrée a un budget de poids).
 const TempsGagne = lazySur(() => import('./accueil/TempsGagne.jsx'));
@@ -49,7 +49,7 @@ import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigat
 // (14 nov., idée d'accueil 146) « Voir VRM en 45 s » : rien n'est téléchargé avant le toucher.
 import AccueilVideo from './accueil/AccueilVideo.jsx';
 import './design/studio-polices.css';        // Inter, la police de l'app (swap : jamais bloquante)
-import './accueil/accueil.css';               // (15 nov.) le style de la page, au studio (src/design/studio-reste-public.css reste aux tarifs)
+import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 const SERVIS = navigateursServis();
 
 // ── Les captures (public/accueil/, scripts/accueil-captures.cjs) ────────────
@@ -71,18 +71,29 @@ function Capture({ nom, alt, taille = TEL, paresseuse = true, prioritaire = fals
 const PLATEFORMES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 const Picto = ({ site }) => <i className={`av-picto av-picto-${site}`} aria-hidden="true" />;
 
-// ── Les fonctions, montrées ─────────────────────────────────────────────────
-// (11 nov., lot traduction) Les textes vivent dans les dictionnaires (src/i18n/langues/)
+// ── Les bénéfices, montrés ──────────────────────────────────────────────────
+// Les textes vivent dans les dictionnaires (src/i18n/langues/*-accueil.js)
 // (`accueil.moment.<id>.titre|texte|alt|point1|point2`) : ici, l'ordre et les captures.
-// (15 nov.) Six tuiles au lieu de cinq moments : la sixième (l'extension) n'a pas de capture.
+// (1er déc.) Six bénéfices : cinq captures + « ton vrai bénéfice » (un schéma, aucun chiffre).
+// `numeros` montre le Stock (« À ranger », chaque plaque N°) ; `comptes`, Annonces (plateformes, comptes).
 const MOMENTS = [
   { id: 'numeros', capture: 'numeros' },
   { id: 'expedier', capture: 'expedier' },
   { id: 'colis', capture: 'retirer' },
-  { id: 'comptes', capture: 'messages' },
   { id: 'compta', capture: 'compta' },
+  { id: 'comptes', capture: 'comptes' },
 ];
 const texteMoment = (id, champ) => tr(`accueil.moment.${id}.${champ}`);
+// Les icônes des bénéfices (trait fin, comme l'app) : décor, le titre dit la chose.
+const ICONES = {
+  numeros: 'M5 4h14v6H5zM5 14h14v6H5zM9 7h2M9 17h2',
+  expedier: 'M7 8V4h10v4M5 8h14a1 1 0 011 1v7h-4v4H8v-4H4V9a1 1 0 011-1zM8 14h8',
+  colis: 'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+  benefice: 'M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3',
+  compta: 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3',
+  comptes: 'M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 2.2-5 5-5s5 2 5 5M13 15.5c.9-.3 1.9-.5 3-.5 2.8 0 5 2 5 5',
+};
+const Icone = ({ id }) => <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES[id]} /></svg>;
 
 // ── Les questions : une question (h3), sa réponse. Une réponse ne promet que
 //    ce que le code fait ; `si` cache une question quand elle n'a plus lieu d'être.
@@ -109,34 +120,40 @@ export default function Accueil({ onEntrer }) {
   const langue = useLangue();
   const moins = useMoinsDeMouvement();
   const sansSouris = useSansSouris();
-  // Le fond du DOCUMENT suit la page (sinon iOS peint un autre fond au rebond) : le haut du bleu clair.
+  // Le fond du DOCUMENT suit la page (sinon iOS peint un autre fond au rebond).
   React.useEffect(() => {
     const avant = document.body.style.background, titre = document.title;
     let mq = null;
-    const poser = () => { document.body.style.background = mq && mq.matches ? '#27272B' : '#F4F5F7'; };
+    const poser = () => { document.body.style.background = mq && mq.matches ? '#22262B' : '#FFFFFF'; };
     try { mq = window.matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener && mq.addEventListener('change', poser); } catch (_) {}
     poser();
     document.title = tr('accueil.titrePage');
     return () => { try { mq && mq.removeEventListener && mq.removeEventListener('change', poser); } catch (_) {} document.body.style.background = avant; document.title = titre; };
   }, [langue]);
 
-  // La barre : le verre dès 8 px ; « Essayer gratuitement » n'y paraît que quand le
-  // bouton du haut est sorti de l'écran (un seul bouton plein à la fois).
-  const sentinelle = React.useRef(null), ctaHaut = React.useRef(null);
+  // La barre : le verre dès 8 px ; « Essayer gratuitement » n'y paraît (ordinateur) — ou en bas
+  // de l'écran (téléphone) — que quand le bouton du haut est sorti, et plus quand celui de la fin
+  // est à l'écran (un seul bouton plein à la fois).
+  const sentinelle = React.useRef(null), ctaHaut = React.useRef(null), ctaFin = React.useRef(null);
   const [defile, setDefile] = React.useState(false);
-  const [ctaNav, setCtaNav] = React.useState(false);
+  const [hautSorti, setHautSorti] = React.useState(false);
+  const [finVue, setFinVue] = React.useState(false);
   React.useEffect(() => {
     const obs = [];
     try {
       const a = new IntersectionObserver((es) => setDefile(!es[es.length - 1].isIntersecting));
       if (sentinelle.current) { a.observe(sentinelle.current); obs.push(a); }
-      const b = new IntersectionObserver((es) => setCtaNav(!es[es.length - 1].isIntersecting), { rootMargin: '-56px 0px 0px 0px' });
+      const b = new IntersectionObserver((es) => setHautSorti(!es[es.length - 1].isIntersecting), { rootMargin: '-56px 0px 0px 0px' });
       if (ctaHaut.current) { b.observe(ctaHaut.current); obs.push(b); }
+      const c = new IntersectionObserver((es) => setFinVue(es[es.length - 1].isIntersecting));
+      if (ctaFin.current) { c.observe(ctaFin.current); obs.push(c); }
     } catch (_) {}
     return () => obs.forEach((o) => { try { o.disconnect(); } catch (_) {} });
   }, []);
+  const ctaNav = hautSorti;
+  const collant = hautSorti && !finVue;
 
-  // Les captures des fonctions ne se demandent qu'à l'approche de leur section (sinon le chargement
+  // Les captures des bénéfices ne se demandent qu'à l'approche de leur section (sinon le chargement
   // paresseux du navigateur, qui anticipe de plusieurs écrans, les tirerait au premier affichage).
   const [fonctionsPretes, setFonctionsPretes] = React.useState(false);
   React.useEffect(() => {
@@ -179,16 +196,17 @@ export default function Accueil({ onEntrer }) {
   // sans script ; avec, l'app s'ouvre sans recharger la page.
   const entrer = (mode) => (e) => { if (!onEntrer || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onEntrer(mode); };
   const hrefInscription = lienEntree('inscription'), hrefConnexion = lienEntree('connexion');
+  const texteEssayer = tr('accueil.cta.essayerJours', { n: ESSAI_JOURS });
   // ⚠️ Des fonctions qui RENDENT un bouton, pas des composants déclarés ici
   //    (un composant redéfini à chaque rendu perdrait le focus clavier).
   const creer = (extra) => (
-    <a href={hrefInscription} className="av-btn" data-cta="inscription" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('up')} {...extra}>{tr('accueil.cta.essayer')}</a>
+    <a href={hrefInscription} className="av-btn" data-cta="inscription" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('up')} {...extra}>{texteEssayer}</a>
   );
   // (13 nov., lot 48) VRM rempli de données INVENTÉES, sans compte : un vrai lien
-  // (`/?exemple`, src/modeExemple.js) — rien n'est enregistré, rien n'est envoyé.
-  // (15 nov.) Une TOUCHE en porcelaine, jamais un second bouton plein.
+  // (`/?exemple`, src/modeExemple.js) — rien n'est enregistré, rien n'est envoyé ; le bandeau
+  // « Exemple » de l'app propose « Créer mon compte » (exempleSansCompte). Une TOUCHE, jamais un second plein.
   const exemple = (extra) => (
-    <a href="/?exemple" className="av-btn av-btn-exemple" data-cta="exemple" onPointerEnter={prepare} onFocus={prepare} {...extra}>{tr('accueil.cta.exemple')}</a>
+    <a href="/?exemple" className="av-btn av-btn-exemple" data-cta="exemple" onPointerEnter={prepare} onFocus={prepare} {...extra}>{tr('accueil.cta.voirExemple')}</a>
   );
   const connexion = (extra) => (
     <a href={hrefConnexion} className="av-lien" onPointerEnter={prepare} onFocus={prepare} onClick={entrer('in')} {...extra}>{tr('auth.titre.in')}<span aria-hidden="true">›</span></a>
@@ -200,6 +218,17 @@ export default function Accueil({ onEntrer }) {
   // Le prix : la valeur des CGV (« 16,99 », src/accueil-reglages.js) écrite telle quelle en
   // français, et dans le format de la langue ailleurs (« €16.99 ») — jamais une autre valeur.
   const prixLu = (p) => (langue === 'fr' ? <>{p}&nbsp;€</> : monnaie(Number(String(p).replace(',', '.'))));
+  const tuile = (m) => (
+    <article key={m.id} className={`av-tuile av-tuile-${m.id}`} data-moment={m.id} data-reveil="">
+      <div className="av-tuile-texte">
+        <Icone id={m.id} />
+        <h3>{texteMoment(m.id, 'titre')}</h3>
+        <p>{texteMoment(m.id, 'texte')}</p>
+        {m.id === 'comptes' && <span className="av-pictos av-pictos-grands" aria-hidden="true">{PLATEFORMES.map((p) => <Picto key={p} site={p} />)}</span>}
+      </div>
+      <span className="av-fenetre">{fonctionsPretes ? <Capture nom={m.capture} alt={texteMoment(m.id, 'alt')} /> : <span className="av-fenetre-vide" />}</span>
+    </article>
+  );
 
   return (
     <div className="av" data-accueil="">
@@ -251,8 +280,15 @@ export default function Accueil({ onEntrer }) {
               </div>
             </div>
             <figure className="av-scene" data-scene-haut="">
-              <span className="av-ecran-bureau"><Capture nom="bureau" taille={BUREAU} paresseuse={sansSouris} alt={tr('accueil.capture.bureau')} /></span>
+              <span className="av-ecran-bureau"><span className="av-ecran-barre" aria-hidden="true"><i /><i /><i /></span><Capture nom="bureau" taille={BUREAU} paresseuse={sansSouris} alt={tr('accueil.capture.bureau')} /></span>
               <span className="av-tel av-tel-haut"><Capture nom="journee" paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
+              {/* Le mouvement : trois étiquettes qui arrivent l'une après l'autre (décor, CSS seul ;
+                  « Réduire les animations » ⇒ posées, immobiles). Chacune nomme une fonction réelle. */}
+              <span className="av-bulles" aria-hidden="true">
+                <span className="av-bulle av-bulle-1"><i className="av-point av-point-vert" />{tr('accueil.bulle.bordereau')}</span>
+                <span className="av-bulle av-bulle-2"><i className="av-point" />{tr('accueil.bulle.retrait')}</span>
+                <span className="av-bulle av-bulle-3"><b className="av-plaque">N°</b>{tr('accueil.bulle.numero')}</span>
+              </span>
               <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>
             </figure>
           </div>
@@ -266,40 +302,45 @@ export default function Accueil({ onEntrer }) {
               <p className="av-chapo">{tr('accueil.journee.chapo')}</p>
             </div>
             <div className="av-bento">
-              {/* L'ordre de la grille (3 colonnes) : numéros (large) · bordereaux / retraits · comptes · extension /
-                  compta (toute la largeur). */}
-              {MOMENTS.filter((m) => m.id !== 'compta').map((m) => (
-                <article key={m.id} className={`av-tuile av-tuile-${m.id}`} data-moment={m.id} data-reveil="">
-                  <div className="av-tuile-texte">
-                    {m.id === 'comptes' && <span className="av-pictos av-pictos-grands" aria-hidden="true">{PLATEFORMES.map((p) => <Picto key={p} site={p} />)}</span>}
-                    <h3>{texteMoment(m.id, 'titre')}</h3>
-                    <p>{texteMoment(m.id, 'texte')}</p>
-                    <ul>{[texteMoment(m.id, 'point1'), texteMoment(m.id, 'point2')].map((x) => <li key={x}>{x}</li>)}</ul>
-                  </div>
-                  <span className="av-fenetre">{fonctionsPretes ? <Capture nom={m.capture} alt={texteMoment(m.id, 'alt')} /> : <span className="av-fenetre-vide" />}</span>
-                </article>
-              ))}
-              <article className="av-tuile av-tuile-extension" data-moment="extension" data-reveil="">
+              {MOMENTS.slice(0, 3).map(tuile)}
+              {/* Ton vrai bénéfice : un schéma, AUCUN chiffre (la vente − l'achat ; un prix d'achat
+                  qui manque est dit, jamais deviné — §5 « au moins »). */}
+              <article className="av-tuile av-tuile-benefice" data-moment="benefice" data-reveil="">
                 <div className="av-tuile-texte">
-                  <h3>{tr('accueil.moment.extension.titre')}</h3>
-                  <p>{tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}</p>
-                  <ul>
-                    <li>{tr('accueil.moment.extension.point1')}</li>
-                    <li>{tr('accueil.moment.extension.point2')}</li>
-                  </ul>
-                  <a className="av-lien av-lien-tuile" href="/aide/extension">{tr('accueil.faq.extension.lien')}<span aria-hidden="true">›</span></a>
+                  <Icone id="benefice" />
+                  <h3>{tr('accueil.b.benefice.titre')}</h3>
+                  <p>{tr('accueil.b.benefice.texte')}</p>
+                </div>
+                <div className="av-calcul" aria-hidden="true">
+                  <span className="av-calcul-l"><span>{tr('accueil.b.vente')}</span><i className="av-barre av-barre-vente" /></span>
+                  <span className="av-calcul-l"><span>{tr('accueil.b.achat')}</span><i className="av-barre av-barre-achat" /></span>
+                  <span className="av-calcul-l av-calcul-total"><span>{tr('accueil.b.resultat')}</span><i className="av-barre av-barre-benefice" /></span>
+                  <span className="av-calcul-note">{tr('accueil.b.manque')}</span>
                 </div>
               </article>
-              {MOMENTS.filter((m) => m.id === 'compta').map((m) => (
-                <article key={m.id} className={`av-tuile av-tuile-${m.id}`} data-moment={m.id} data-reveil="">
-                  <div className="av-tuile-texte">
-                    <h3>{texteMoment(m.id, 'titre')}</h3>
-                    <p>{texteMoment(m.id, 'texte')}</p>
-                    <ul>{[texteMoment(m.id, 'point1'), texteMoment(m.id, 'point2')].map((x) => <li key={x}>{x}</li>)}</ul>
-                  </div>
-                  <span className="av-fenetre">{fonctionsPretes ? <Capture nom={m.capture} alt={texteMoment(m.id, 'alt')} /> : <span className="av-fenetre-vide" />}</span>
-                </article>
-              ))}
+              {MOMENTS.slice(3).map(tuile)}
+            </div>
+            <p className="av-extension" data-moment="extension">
+              <b>{tr('accueil.moment.extension.titre')}</b> {tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}{' '}
+              <a className="av-lien" href="/aide/extension">{tr('accueil.faq.extension.lien')}<span aria-hidden="true">›</span></a>
+            </p>
+          </div>
+        </section>
+
+        <section className="av-etapes-section" id="comment" data-section="comment">
+          <div className="av-in">
+            <div className="av-tete" data-reveil="">
+              <h2 className="av-h2" data-prerequis-ordinateur="">{tr('accueil.etapes.titre')}</h2>
+            </div>
+            <ol className="av-etapes" data-reveil="">
+              <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.etape1.texte')}{ACCES_OFFERT && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
+              <li><span className="n">2</span><div><h3>{tr('accueil.etape2.titre')}</h3><p>{tr(EXTENSION_SUR_LE_STORE ? 'accueil.etape2.store' : 'accueil.etape2.guide', { navigateurs: navsOrdi })}</p></div></li>
+              <li><span className="n">3</span><div><h3>{tr('accueil.etape3.titre')}</h3><p>{tr('accueil.etape3.texte')}</p></div></li>
+            </ol>
+            <div className="av-notes">
+              <p className="av-note" data-ordinateur-necessaire="">{tr('accueil.note.ordinateur')}</p>
+              <p className="av-note">{tr('accueil.note.telephone')}</p>
+              {SERVIS.essai.length > 0 && <p className="av-note" data-navigateurs-essai={SERVIS.essai.join(',')}>{tr('accueil.note.essai', { essai: SERVIS.essai.join(', '), pasEncore: SERVIS.pasEncore.join(', ') })}</p>}
             </div>
           </div>
         </section>
@@ -318,34 +359,39 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
 
-        <section className="av-bande" id="comment" data-section="comment">
-          <div className="av-in av-deux">
+        <section className="av-bande" data-section="confiance">
+          <div className="av-in">
             <div className="av-panneau av-conf" data-confiance="" data-reveil="">
               <h2 className="av-h2">{tr('accueil.confiance.titre')}</h2>
-              <p>{tr('accueil.confiance.1')}</p>
-              <p>{tr('accueil.confiance.2')}</p>
-              <ul className="av-auto">
-                <li data-automatisme="">{tr('accueil.confiance.auto1')}</li>
-                <li data-automatisme="">{tr('accueil.confiance.auto2')}</li>
-              </ul>
-              <p>{tr('accueil.confiance.3')}</p>
-              <p>{tr('accueil.confiance.4')}</p>
-              <p>{tr('accueil.confiance.5')}</p>
-              <p className="av-note"><a href="/confiance" data-lien-confiance="">{tr('legal.confiance')}<span aria-hidden="true"> ›</span></a></p>
-            </div>
-            <div className="av-panneau" data-reveil="">
-              <h2 className="av-h2" data-prerequis-ordinateur="">{tr('accueil.etapes.titre')}</h2>
-              <ol className="av-etapes">
-                <li><span className="n">1</span><div><h3>{tr('accueil.etape1.titre')}</h3><p>{tr('accueil.etape1.texte')}{ACCES_OFFERT && <span data-sans-carte="">{tr('accueil.etape1.sansCarte')}</span>}</p></div></li>
-                <li><span className="n">2</span><div><h3>{tr('accueil.etape2.titre')}</h3><p>{tr(EXTENSION_SUR_LE_STORE ? 'accueil.etape2.store' : 'accueil.etape2.guide', { navigateurs: navsOrdi })}</p></div></li>
-                <li><span className="n">3</span><div><h3>{tr('accueil.etape3.titre')}</h3><p>{tr('accueil.etape3.texte')}</p></div></li>
-              </ol>
-              <p className="av-note" data-ordinateur-necessaire="">{tr('accueil.note.ordinateur')}</p>
-              <p className="av-note">{tr('accueil.note.telephone')}</p>
-              {SERVIS.essai.length > 0 && <p className="av-note" data-navigateurs-essai={SERVIS.essai.join(',')}>{tr('accueil.note.essai', { essai: SERVIS.essai.join(', '), pasEncore: SERVIS.pasEncore.join(', ') })}</p>}
+              <div className="av-conf-grille">
+                <p>{tr('accueil.confiance.1')}</p>
+                <div>
+                  <p>{tr('accueil.confiance.2')}</p>
+                  <ul className="av-auto">
+                    <li data-automatisme="">{tr('accueil.confiance.auto1')}</li>
+                    <li data-automatisme="">{tr('accueil.confiance.auto2')}</li>
+                  </ul>
+                </div>
+                <p>{tr('accueil.confiance.3')} {tr('accueil.confiance.4')}</p>
+                <p>{tr('accueil.confiance.5')}</p>
+              </div>
+              <p className="av-note"><a className="av-lien" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}<span aria-hidden="true">›</span></a></p>
             </div>
           </div>
         </section>
+
+        {/* « Ils utilisent VRM » : seulement de VRAIS avis, recueillis avec l'accord de leur auteur
+            (src/accueil/avis.js). Liste vide ⇒ la section n'existe pas (§2.3). */}
+        {AVIS.length > 0 && (
+          <section className="av-avis" data-section="avis" data-avis={AVIS.length}>
+            <div className="av-in">
+              <h2 className="av-h2">{tr('accueil.avis.titre')}</h2>
+              <div className="av-avis-grille">
+                {AVIS.map((a) => <figure key={a.nom + a.texte} className="av-avis-carte"><p>{a.texte}</p><figcaption>{a.nom}</figcaption></figure>)}
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="av-prix" id="prix" data-section="prix">
           <div className="av-in">
@@ -373,11 +419,13 @@ export default function Accueil({ onEntrer }) {
             <div className="av-prix-pied" data-reveil="">
               {ACCES_OFFERT && <p className="av-offert" data-acces-offert="">{tr('accueil.offres.gratuitLong')}</p>}
               <p><span data-essai={ESSAI_JOURS}>{ligneEssai}</span>{tr('accueil.offres.essai')}</p>
+              {/* (1er déc.) Le parrainage : la règle d'api/_lib/parrainage-regle.js (−10 % sur le 1er mois
+                  payé du filleul), seulement tant que le programme est ouvert (PARRAINAGE_PUBLIC). */}
+              {PARRAINAGE_PUBLIC && <p className="petit" data-parrainage="">{tr('accueil.parrain.ligne')}</p>}
               <p className="petit">{tr('accueil.offres.sansAbonnement')}</p>
               <p className="petit">{tr('accueil.offres.paiement')}<a href="/legal/cgv.html">{tr('accueil.offres.cgv')}</a>.</p>
               {/* (14 nov., n° 144) Tout le détail : la page publique des tarifs. */}
               <p className="petit"><a href="/tarifs" data-lien-tarifs="">{tr('accueil.offres.tarifs')}</a></p>
-              {creer()}
             </div>
           </div>
         </section>
@@ -401,7 +449,7 @@ export default function Accueil({ onEntrer }) {
             <div className="av-fin-plaque">
               <p>{tr('accueil.fin')}</p>
               <div className="av-actions">
-                {creer()}
+                {creer({ ref: ctaFin })}
                 {exemple({ 'data-cta': 'exemple-fin' })}
               </div>
               <p className="av-fin-connexion">{connexion({ 'data-cta': 'connexion' })}</p>
@@ -409,6 +457,12 @@ export default function Accueil({ onEntrer }) {
           </div>
         </section>
       </main>
+
+      {/* (1er déc., « aucune friction ») Sur téléphone, le bouton principal reste sous le pouce dès que
+          celui du haut est sorti — et s'efface quand celui de la fin arrive (un seul plein à l'écran). */}
+      <div className={`av-collant${collant ? ' la' : ''}`} data-cta-collant="" aria-hidden={collant ? undefined : 'true'}>
+        <a href={hrefInscription} className="av-btn" data-cta="inscription-collant" tabIndex={collant ? 0 : -1} onPointerEnter={prepare} onFocus={prepare} onClick={entrer('up')}>{texteEssayer}</a>
+      </div>
 
       <footer className="av-pied">
         <div className="av-in">

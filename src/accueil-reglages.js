@@ -44,3 +44,10 @@ export const PRO_OUVERT = false;
 // `DUREE_ESSAI_JOURS`) et que disent les CGV (« essai gratuit de 7 jours »).
 // Le banc compare les trois : la page ne peut pas promettre une autre durée.
 export const ESSAI_JOURS = '7';
+
+// (1er déc., accueil-public) `true` tant que le programme de parrainage est OUVERT
+// (`vrm_reglages.parrainage` = '1' — MESURÉ le 1er déc. 2026 en lecture seule : '1').
+// La page publique ne lit rien en base : le jour où Julien le ferme, mettre `false` ici
+// et la ligne « Invité par un vendeur ? » disparaît. Ce que la ligne dit vient de la règle
+// (api/_lib/parrainage-regle.js : REMISE_FILLEUL_POURCENT, −10 % sur le 1er mois payé).
+export const PARRAINAGE_PUBLIC = true;

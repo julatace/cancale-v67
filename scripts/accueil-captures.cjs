@@ -37,14 +37,16 @@ const ECRANS = [
   // Depuis la refonte d'Achats, « À retirer » est replié : on l'ouvre par le chemin de l'app (`vrm:retirer-ouvrir`) et on amène sa section en haut.
   { nom: 'retirer', tab: 'achats', w: 390, h: 844, evenement: 'vrm:retirer-ouvrir', vers: '[data-retirer-repli]' },
   // (15 nov.) Sans défilement : la liste des annonces dès son haut (au défilement, la barre de recherche en verre passait sur les rangées).
-  { nom: 'numeros', tab: process.env.TAB_NUMEROS || 'annonces', w: 390, h: 844 },
+  { nom: 'numeros', tab: process.env.TAB_NUMEROS || 'garage', w: 390, h: 844 },
   // (15 nov., lot site-public) Argent → Résumé, après Ventes : vendu du mois, reçu et bénéfice dits « — » AVEC leur
   // raison (ventes à dater, prix d'achat manquants), « à déclarer ». (« Déclarer » disait « Pas encore calculé » en exemple.)
   { nom: 'compta', tab: 'ventes', w: 390, h: 844, attente: 6000, gestes: [/^\s*Argent\s*$/] },
-  { nom: 'messages', tab: 'messages', w: 390, h: 844 },
   // (15 nov., lot site-public) « Imprimer en un toucher » : Ventes, « À expédier » en tête avec le plein « Imprimer N ».
   { nom: 'expedier', tab: 'ventes', w: 390, h: 844 },
   { nom: 'bureau', tab: 'journee', w: 1440, h: 900 },
+  // (1er déc., accueil-public) « Plusieurs comptes, plusieurs plateformes » : Annonces dès son haut (Toutes · Vinted ·
+  // Leboncoin, le compte, les N°). Les numéros, eux, se montrent par le Stock (« À ranger », chaque plaque N°).
+  { nom: 'comptes', tab: 'annonces', w: 390, h: 844 },
 ];
 const CATALOGUE_VARIE = [
   ['Veste en jean bleue', "Levi's", 'M'], ['Air Max 90 blanche', 'Nike', '42'], ['Sac cabas en cuir camel', 'Sézane', ''],
@@ -52,6 +54,7 @@ const CATALOGUE_VARIE = [
   ['Samba OG noire', 'Adidas', '39'], ['Jean droit brut', 'A.P.C.', 'W32'], ['Doudoune sans manches noire', 'Uniqlo', 'M'],
   ['Lunettes de soleil écaille', 'Persol', ''], ['Chemise en lin blanche', 'Arket', 'L'], ['Bottines en cuir marron', 'Clarks', '40'],
 ];
+const HORLOGE_DEFAUT = '2026-11-26T10:30:00+01:00';
 const SEUL = liste('SEUL', ECRANS.map((e) => e.nom).join(','));
 
 const srv = http.createServer((q, r) => {
@@ -80,6 +83,10 @@ async function capturer(nav, e, theme) {
   // public, src/exemplePhotos.js) — celui que montre « Découvrir avec des exemples ». CATALOGUE=varie rend le
   // catalogue mélangé d'avant (sans photo : une photo n'est jamais prêtée à un autre article).
   }, { sombre, catalogue: process.env.CATALOGUE === 'varie' ? CATALOGUE_VARIE : null });
+  // (1er déc., accueil-public) Une HORLOGE FIXE (milieu de mois) : les données d'exemple sont datées depuis
+  // « maintenant » ; un 1er du mois laissait Argent presque vide (« rien à compter »). Mêmes données
+  // inventées, seulement un autre jour. HORLOGE=non : l'heure réelle ; HORLOGE=2026-11-20T09:00:00+01:00 : une autre.
+  if (process.env.HORLOGE !== 'non') await ctx.clock.setFixedTime(new Date(process.env.HORLOGE || HORLOGE_DEFAUT));
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (x) => erreurs.push(String(x.message || x).slice(0, 200)));
