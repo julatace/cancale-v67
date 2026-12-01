@@ -186,7 +186,7 @@ async function telephone(nav, b, sombre, erreursTout) {
   await pg.waitForTimeout(300);
   const o5 = await pg.evaluate(() => ({ ouvertes: window.__ouvertes || [], ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
   dit(o5.ouvertes.length === 2 && /[?&]vrm=panneau&page=favoris/.test(o5.ouvertes[0]) && /[?&]vrm=panneau&page=automatisations/.test(o5.ouvertes[1]) && o5.ecran === 'menu',
-    `O5 ${t} : les tuiles « Dans l’extension » ouvrent le panneau de l’extension (favoris, automatisations)`, o5);
+    `O5 ${t} : « Favoris » et « Automatismes » ouvrent le panneau de l’extension (favoris, automatisations)`, o5);
   // O6 + O7 — joignable (barre + en-tête + Menu), sans double
   const o6 = await pg.evaluate(() => {
     const barre = [...document.querySelectorAll('[data-n-onglets] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree'));
@@ -216,7 +216,8 @@ async function ordinateur(nav, b, sombre, erreursTout) {
     const barreBas = [...document.querySelectorAll('[data-n-onglets]')].filter((x) => x.getClientRects().length).length;
     return { groupes, pied: !!pied, barreBas, deborde: lat.scrollHeight > lat.clientHeight + 1 && getComputedStyle(lat).overflowY === 'visible' };
   });
-  const attendu = [['journee', 'annonces', 'ventes', 'achats', 'compta'], ['garage', 'messages', 'emails'], ['favoris-ext', 'automatisations-ext'], ['notifications', 'extension', 'communaute']];
+  // (1er déc., nav-favoris — Julien : « enlève les notifications, ça doit être favoris ») « Favoris » dans Gestion, à la place de « Notifications ».
+  const attendu = [['journee', 'annonces', 'ventes', 'achats', 'compta'], ['garage', 'messages', 'favoris-ext', 'emails'], ['automatisations-ext'], ['extension', 'communaute']];
   const vu = o8 ? o8.groupes.map((g) => g.entrees.filter((x) => x !== 'parrainage' && x !== 'etat-actions')) : [];
   const conforme = o8 && vu.length === 4 && attendu.every((a, i) => a.filter((x) => x !== 'garage').every((x) => vu[i].includes(x)) && vu[i].every((x) => a.includes(x)));
   dit(conforme && o8.pied && o8.barreBas === 0, `O8 ${t} : la barre latérale suit les groupes du Menu, Paramètres en pied, pas de barre du bas`, o8);
