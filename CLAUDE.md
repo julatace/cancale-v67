@@ -489,8 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Ext. 5.485.0 : panne des commandes** — Vinted répond **404 sur `/api/v2/my_orders` depuis le 23 nov.** (mesuré : `seen_urls`, 9 comptes) : plus aucune vente ni aucun achat lu, en silence (la route `mode=commandes` n'y est pour rien). 404 noté par jour (`ext_appareil.diag`), lecture morte en pause 24 h, forme de la nouvelle liste apprise (`panel_formes_suivi.listecmd`) ; la nouvelle lecture n'est PAS devinée. `2026-12-01-commandes-panne.md`. Geste : installer 5.485.0 puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr.
-- **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
+- **1er déc. · Ext. 5.485.0 : panne des commandes** — Vinted répond **404 sur `/api/v2/my_orders` depuis le 23 nov.** (`seen_urls`) : plus aucune vente ni aucun achat lu, en silence (route `mode=commandes` hors de cause). 404 noté par jour (`ext_appareil.diag`), lecture en pause 24 h, forme de la nouvelle liste apprise (`panel_formes_suivi.listecmd`) ; la nouvelle lecture n'est PAS devinée. `2026-12-01-commandes-panne.md`. Geste : installer 5.485.0 puis ouvrir « Mes commandes » (Ventes, Achats) sur vinted.fr.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -500,7 +499,7 @@ vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.475.0** (pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted ; 5.470.0 mode ordinateur allumé ; 5.469.0 marque des photos lue ; 5.468.0 profils qui se relaient ; 5.467.0 offres Vestiaire ; 5.466.0 offres Leboncoin : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.485.0** (commandes : 404 de Vinted vu et dit) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le
