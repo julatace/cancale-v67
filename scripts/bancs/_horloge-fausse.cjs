@@ -40,7 +40,7 @@ if (Number.isFinite(cible)) {
   try {
     const pw = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
     const regler = async (ctx) => {
-      try { await ctx.clock.install({ time: maintenant() }); } catch (e) { console.log('horloge-fausse : contexte sans horloge —', String(e && e.message || e).slice(0, 120)); }
+      try { await ctx.clock.install({ time: maintenant() }); } catch (e) { console.error('horloge-fausse : contexte sans horloge —', String(e && e.message || e).slice(0, 120)); }
       return ctx;
     };
     for (const nom of ['chromium', 'firefox', 'webkit']) {
@@ -56,5 +56,5 @@ if (Number.isFinite(cible)) {
       };
     }
   } catch (_) { /* pas de playwright : Node seul */ }
-  console.log(`horloge-fausse : maintenant = ${new VraieDate(maintenant()).toISOString()}`);
+  console.error(`horloge-fausse : maintenant = ${new VraieDate(maintenant()).toISOString()}`);
 }
