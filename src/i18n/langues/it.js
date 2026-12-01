@@ -163,6 +163,7 @@ import ecran_achats_hors_vinted from './it/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './it/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './it/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './it/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_baisse_prop from './it/baisseProp.js';   // (1er déc., lot baisse-notif)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -2545,4 +2546,5 @@ export default {
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_baisse_prop,
 };
