@@ -126,7 +126,15 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   // de macOS — il glisse du bord droit et y repart, la page reste visible à gauche (voile léger, un clic ferme), Échap ferme,
   // le retour du navigateur ferme. Le contenu est LE MÊME qu'au téléphone (rangé par jour, icône, point des non-lues, filtres,
   // « Tout marquer lu ») : une seule liste, deux contenants. Banc : scripts/bancs/coque-logo-nom.cjs (N1–N3).
-  const filtresEtTout = (nonLuesToutes > 0 && lu !== null) || types.length > 1 ? (
+  // La barre d'outils, la même au téléphone et à l'ordinateur : combien de non-lues, et « Tout marquer lu » (un bouton, pas un
+  // lien perdu au bout des filtres).
+  const outils = entrees && lu !== null && (nonLues > 0 || nonLuesToutes > 0) ? (
+    <div className="vrm-cn-outils" data-centre-outils="">
+      <span className="vrm-cn-outils-n" data-centre-panneau-n={nonLues}>{tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}</span>
+      {nonLuesToutes > 0 ? <button type="button" className="vrm-cn-panneau-btn" data-centre-tout-lu="" onClick={toutMarquer}><Icon name="check" size={16}/><span>{tr('cn.p.toutLu')}</span></button> : null}
+    </div>
+  ) : null;
+  const filtresEtTout = types.length > 1 ? (
     <div className="vrm-cn-barre">
       {types.length > 1 ? (
         <div className="vrm-cn-filtres" role="tablist" aria-label={tr('cn.p.types')}>
@@ -134,7 +142,6 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
           {types.map((t) => <button key={t.id} type="button" role="tab" aria-selected={filtre === t.id} data-centre-filtre={t.id} className={'vrm-cn-filtre' + (filtre === t.id ? ' is-actif' : '')} onClick={() => setFiltre(filtre === t.id ? '' : t.id)}>{t.titre}</button>)}
         </div>
       ) : <span/>}
-      {!ordinateur && nonLuesToutes > 0 && lu !== null ? <button type="button" className="vrm-cn-lien" data-centre-tout-lu="" onClick={toutMarquer}>{tr('cn.p.toutLu')}</button> : null}
     </div>
   ) : null;
   const liste = (
@@ -170,12 +177,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
     return (
       <SheetShell onClose={onFermer} titre={tr('cn.p.titre')} cote="droite" maxWidth={400} z={z} FermeAuRetour={Fermer}
         className="vrm-cn-feuille vrm-cn-panneau" aria-label={tr('cn.p.titre')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
-        {entrees && lu !== null && (nonLues > 0 || nonLuesToutes > 0) ? (
-          <div className="vrm-cn-outils" data-centre-outils="">
-            <span className="vrm-cn-outils-n" data-centre-panneau-n={nonLues}>{tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}</span>
-            {nonLuesToutes > 0 ? <button type="button" className="vrm-cn-panneau-btn" data-centre-tout-lu="" onClick={toutMarquer}><Icon name="check" size={16}/><span>{tr('cn.p.toutLu')}</span></button> : null}
-          </div>
-        ) : null}
+        {outils}
         {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
         {reste.length ? resume : null}
         {filtresEtTout}
@@ -187,8 +189,9 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   return (
     <SheetShell onClose={onFermer} titre={tr('cn.p.titre')} maxWidth={560} z={z} FermeAuRetour={Fermer}
       className="vrm-cn-feuille" aria-label={tr('cn.p.titre')} data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
+      {outils}
       {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
-      {resume}
+      {reste.length ? resume : null}
       {filtresEtTout}
       {liste}
       {pied}
