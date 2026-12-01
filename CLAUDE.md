@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
+- **1er déc. · E-mails d'abonnement, « Ta semaine », modèles Supabase (`claude/mails-cycle`)** : cycle complet à registre (essai, impayé, carte, reçu, résiliation), liens signés vers Stripe, « Ta semaine » le lundi, 6 notifications de sécurité ; style en attente du choix de Julien. `docs/passation/2026-12-01-mails-cycle.md`. Geste : `STRIPE_SECRET_KEY`, webhook `invoice.payment_failed`, e-mails Stripe coupés, modèles Supabase recollés.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
