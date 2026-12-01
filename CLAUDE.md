@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · « À trancher » ne clignote plus au chargement** : attend l'entrée « Compléter » (`attendSesCartes`), lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md` (1er déc.). Geste : aucun.
+- **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
 - **1er déc. · Ext. 5.472.0 = #1532 + #1533 + #1535** (5.471 déjà servie) : `aussifile`, favoris classés par ventes, contre-offres par la page. Détail : les passations du 30 nov. Geste : installer 5.472.0, UNE contre-offre à la main sur Leboncoin et Vestiaire.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

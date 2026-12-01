@@ -3746,7 +3746,24 @@ sources COMPTÉES cachait puis remontrait la carte quand la source se comptait.
 - Captures regardées (390 et 1512) : S2 montre « Au moins 1 chose à trancher — Colis » ouverte dans la feuille, S1 une feuille
   sans carte (rien à trancher que Ma journée ne dise déjà).
 
-**Vu, pas traité ici** : (1) la carte « N annonces sans numéro » de la liste À faire (`sans-numero`) a le même motif (montrée
-tant que `compteursCpl` n'est pas su, retirée ensuite) ; (2) la carte ouverte dans la feuille montre l'état COMPLET
-(`ATrancher etat={aTrancher}` : « Annonces 2 » y figure) sous un en-tête qui ne compte que ce que Ma journée ne dit pas
-(« Au moins 1 chose ») — deux nombres pour la même carte.
+**Suite, même PR (les deux points vus, traités par la même méthode)** :
+1. **« N annonces sans numéro » (`sans-numero`, liste À faire) clignotait aussi** : elle ne se taisait que si l'entrée
+   « Compléter » était là (`questions > 0`), donc se montrait tant que les compteurs n'étaient pas sus, puis disparaissait.
+   Mesuré sur origin/main (banc S1, nouvelle assertion sur la PRÉSENCE de `[data-job="sans-numero"]` après chaque lot de
+   mutations) : « sn-present » à 6,9–8,5 s, « sn-absent » 1,4–3,2 s plus tard, aux deux largeurs. Correction : la même borne
+   à trois états, `nCplBorne` — `undefined` ⇒ la carte attend ; un nombre > 0 ⇒ l'entrée la dit, elle se tait ; 0 ou `null`
+   (pas su, ou 8 s passées) ⇒ elle se montre.
+2. **Deux nombres sur la même carte (§7)** : l'en-tête comptait l'état RÉDUIT (`sansSourcesDites` : « Au moins 1 chose »), le
+   corps ouvert recevait l'état COMPLET (`ATrancher etat={aTrancher}` : « Annonces 2 » en plus). Mesuré sur origin/main (S2) :
+   en-tête 1, corps `data-a-trancher` 3 (colis 1 + paires 2, ligne `achats-sans-prix`). Correction : le job « a-trancher »
+   porte son état (`etat: aTrJ`) et le corps reçoit `j.etat` — une seule source pour l'en-tête et le corps. Les annonces sans
+   prix d'achat restent dans « N infos à compléter » (dites une fois) et dans Paramètres → Tout va bien. `audit-stock-juste`
+   D3 suit ce corps réduit (il exigeait `etat={aTrancher}`).
+- Banc : S1 juge aussi « sans numéro » (présente puis absente = rouge) ; S2 juge en-tête = total du corps = somme des
+  groupes, et le corps sans `achats-sans-prix`. Après : **56 ✅ · 0 ❌** (2 essais par largeur). origin/main : 12 ❌ dont les
+  nouvelles (sn 2×, en-tête 1 / corps 3). Mutations : ancienne condition `sans-numero` ⇒ 2 ❌ ; corps `etat={aTrancher}` ⇒ 4 ❌.
+  `audit-a-trancher` §10 : 2 contrôles de plus. Captures regardées (390, 1512) : « Au moins 1 chose à trancher — Colis »,
+  corps « Colis 1 » + « Pas encore compté » (ce qui fait le « au moins ») ; derrière, « 4 infos à compléter », pas de
+  « sans numéro ».
+- Reste : l'ouverture d'office de la carte (≤ 3 choses, `trancherOuvert`) se décide encore sur l'état complet — ce n'est
+  pas un nombre affiché.
