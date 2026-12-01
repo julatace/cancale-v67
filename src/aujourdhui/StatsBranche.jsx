@@ -15,6 +15,7 @@ import { rentabiliteParSource, lireMeilleures, CLE_MEILLEURES, EVT_MEILLEURES } 
 import { gainsReels } from '../gainsReels.js';   // (24 nov.) « Ce que tu gagnes vraiment »
 import { vraiBenefice } from '../vraiBenefice.js';   // (27 nov.) le vrai bénéfice par mois et par compte
 import { moisRecents } from '../dateParis.js';
+import { noterReleveGroupe } from '../communaute/groupesPro.js';   // (1er déc.) groupes pro : délai et marques, rangés sur CET appareil
 import { retoursParCompte, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche)
 
 const SEL_TOUT = { site: 'toutes', compte: null, periode: null };
@@ -37,6 +38,13 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
   const [seg, setSeg] = React.useState(() => lire('vrm_stats_seg', SEGMENTS_STATS, 'pilotage'));
   const [f, setF] = React.useState(() => lire('vrm_stats_fenetre', FENETRES, '30'));
   const L = useLectures(outils, { avecCapte: false });
+  // (1er déc., groupes pro) Le relevé du groupe (délai mise en ligne → vente, marque et modèle LUS) : rangé sur cet
+  // appareil seulement ; rien ne part tant que le membre ne partage rien (src/communaute/groupesPro.js `publierPro`).
+  React.useEffect(() => {
+    if (L.extras === undefined || L.releve === undefined) return;
+    try { const r = lignesReleve(L.releve, L.extras, outils && outils.enLigne); if (Array.isArray(r)) noterReleveGroupe(r); } catch (_) { /* pas su : rien rangé */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [L.extras, L.releve]);
   // (21 nov., ext. 5.420) Les réponses aux messages des favoris, publiées par l'extension (`favoris_reponses_{uid}_{nav}`,
   // scalaires) : `undefined` on lit · `null` pas su · lignes.
   const [repFav, setRepFav] = React.useState(undefined);
@@ -120,7 +128,7 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
   }, [f, L.journal, L.extras, L.releve, lignes, valeurSel, repFav]);
   return <StatsPilotage retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
     sources={sources} gains={gains} vraiBenefice={VB} transporteurs={T} etatsTransp={{ ventes: pubT.ventes ? 'lu' : 'passu', achats: pubT.achats ? 'lu' : 'passu', nonRetires: pubT.nonRetires ? 'lu' : 'passu', pasLus: { ventes: pubR.ventes.pasLus, achats: pubR.achats.pasLus },
-      site: siteT, setSite: (x) => { setSiteT(x); garder('vrm_stats_transp_site', x); } }} nonRetires={NR}
+      site: siteT, setSite: (x) => { setSiteT(x); garder('vrm_stats_transp_site', x); } }} nonRetires={NR} pointsRelais={pubT.achats}
     seg={seg} setSeg={(x) => { setSeg(x); garder('vrm_stats_seg', x); }} f={f} setF={(x) => { setF(x); garder('vrm_stats_fenetre', x); }}
     onJournal={onNav ? () => onNav('settings') : null}/>;
 }

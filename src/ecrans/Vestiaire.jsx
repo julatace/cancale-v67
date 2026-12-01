@@ -28,6 +28,7 @@ import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil
 import { VC_MODERATION, vcModerationGeste, compteursVc, VC_VENTE_ETAPES, VC_ANNONCE_ETATS, etapeMotVc, vcVenteAnnulee, numVcVente, numVcAnnonce, montantRecuVc, departsVc, etatAnnonceVcBrut, fraisVc, venteVcFraiche } from '../../api/_lib/vestiaire-regle.js';
 import { etatVenteVc, RANG_ETAT_VC } from '../etatVenteVc.js';   // (15 nov.) l'état d'une vente Vestiaire PAR SES ÉTAPES (jamais le code machine)
 import { texteEtatVc } from '../etatVenteVcTexte.js';
+import { resumeVentesVc } from '../resumeVentesVc.js';   // (1er déc.) annulées · en cours · finalisées, vendu, bénéfice, à venir
 import PastilleTransporteur from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { texteBenefice, euros as eurosLigne } from '../beneficeLigne.js';
@@ -730,6 +731,42 @@ const etatLigneVc = (v, fait) => {
 // (`montantRecuVc`) en second. Aucun total ne lit ceci : l'affichage seulement.
 const prixVenteLu = (v) => { const p = v && v.prixVente; return p && typeof p === 'object' && p.cle === 'sellerPrice' && String(p.devise || '').toUpperCase() === 'EUR' && typeof p.valeur === 'number' && Number.isFinite(p.valeur) && p.valeur > 0 ? Math.round(p.valeur * 100) / 100 : null; };
 // ⟦← App.jsx #12⟧
+// (1er déc., « Vestiaire nickel ») LE TOUT, en tête de « Tes ventes Vestiaire » : combien d'annulées, en cours,
+// finalisées ; ce qui est vendu, le bénéfice des finalisées (couverture dite), l'argent à venir et sa date estimée.
+// Les règles partagées (`resumeVentesVc`) ; un montant pas sûr n'est jamais 0 (« au moins »), un bénéfice sans
+// prix d'achat est « — ». Chaque nombre porte son attribut (`data-vc-res-*`) : les bancs jugent le nombre.
+function ResumeVentesVc({ liste }) {
+  const r = resumeVentesVc(liste, { achat: achatVc });
+  const eur = (x) => `${eurosLigne(x)}\u00a0€`;
+  const tuile = { background: C.bg2 || 'transparent', border: `1px solid ${C.border}`, borderRadius: 12, padding: '8px 10px', minHeight: 44, display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 };
+  const lib = { fontSize: 12, color: C.muted, lineHeight: 1.3 };
+  const val = { fontSize: 17, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums', lineHeight: 1.25, overflowWrap: 'anywhere' };
+  const pied = { fontSize: 11.5, color: C.muted, lineHeight: 1.3 };
+  const grille = { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 };
+  return (
+    <div data-vc-ventes-res="" style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+      <div style={grille}>
+        <div style={tuile} data-vc-res-encours={r.enCours}><span style={lib}>{tr('vcventes.res.enCours')}</span><span style={val}>{r.enCours}</span></div>
+        <div style={tuile} data-vc-res-finalisees={r.finalisees}><span style={lib}>{tr('vcventes.res.finalisees')}</span><span style={val}>{r.finalisees}</span></div>
+        <div style={tuile} data-vc-res-annulees={r.annulees}><span style={lib}>{tr('vcventes.res.annulees')}</span><span style={val}>{r.annulees}</span></div>
+      </div>
+      <div style={grille}>
+        <div style={tuile} data-vc-res-vendu={Math.round(r.vendu.eur * 100)} data-vc-res-vendu-manque={r.vendu.manque}>
+          <span style={lib}>{tr('vcventes.res.vendu')}</span><span style={val}>{r.vendu.n || !r.vendu.manque ? eur(r.vendu.eur) : PAS_SU.vide}</span>
+          {r.vendu.manque ? <span style={pied}>{tr('vcventes.res.auMoins')}</span> : null}
+        </div>
+        <div style={tuile} data-vc-res-benefice={r.benefice.eur == null ? '' : Math.round(r.benefice.eur * 100)} data-vc-res-benefice-sur={r.benefice.sur} data-vc-res-benefice-n={r.benefice.n}>
+          <span style={lib}>{tr('vcventes.res.benefice')}</span><span style={val}>{r.benefice.eur == null ? PAS_SU.vide : eur(r.benefice.eur)}</span>
+          {r.benefice.sur && r.benefice.n < r.benefice.sur ? <span style={pied}>{tr('vcventes.res.sur', { n: r.benefice.n, total: r.benefice.sur })}</span> : null}
+        </div>
+        <div style={tuile} data-vc-res-avenir={Math.round(r.aVenir.eur * 100)} data-vc-res-avenir-prevu={r.aVenir.prevu ? new Date(r.aVenir.prevu).toISOString().slice(0, 10) : ''}>
+          <span style={lib}>{tr('vcventes.res.aVenir')}</span><span style={val}>{r.aVenir.n || !r.aVenir.manque ? eur(r.aVenir.eur) : PAS_SU.vide}</span>
+          {r.aVenir.prevu ? <span style={pied}>{tr('vcventes.res.vers', { date: dateCourteVc(new Date(r.aVenir.prevu).toISOString()) })}</span> : r.aVenir.manque ? <span style={pied}>{tr('vcventes.res.auMoins')}</span> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
 // UNE LIGNE DE VENTE VESTIAIRE (écran Ventes) — `LigneVenteCompacte`, comme Vinted.
 function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
   const lb = beneficeVc(v, fait);
@@ -909,6 +946,7 @@ function VentesVestiaire({ comptes }) {
           {liste.length} vente{liste.length > 1 ? 's' : ''} vue{liste.length > 1 ? 's' : ''} · <b data-vc-a-expedier={aExp.length} style={{ color: C.text }}>{tr('vcventes.aExpedierTete', { n: aExp.length })}</b>{lue && !lue.complet ? ' ' + tr('vcventes.auMoins') : ''}{derniere ? `, lues ${ageCourtVc(derniere)}` : ''}.
           {!lue ? <> La liste « Articles à expédier » n'a pas encore été lue : {geste}.</> : null}
         </div>
+        <ResumeVentesVc liste={liste}/>
         {/* La liste groupée de Vinted (`vrm-ventes-liste`) : une ligne par vente, filet fin. */}
         <div className="vrm-ventes-liste" data-vc-ventes-liste="" style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,overflow:'hidden',boxShadow:C.shadow||'none'}}>
           <div className="vrm-ledger-heading" aria-hidden="true"><span>Article</span><span className="vrm-ledger-state-heading">État</span><span>Montant</span></div>
@@ -1231,7 +1269,7 @@ function OffresVestiaireMessages() {
     </div>
   );
 }
-export { PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
+export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,
 // par compte : en attente de validation · en attente de photos (un geste : ambre) · refusées. Les nombres viennent de

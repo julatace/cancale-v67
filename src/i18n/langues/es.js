@@ -1,10 +1,14 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
+import ecran_tableau_entreprise from './es/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_import_autre_outil from './es/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
+import ecran_installer from './es/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './es/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './es/rangement.js';
 import ecran_factures_acheteur from './es/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
 import ecran_ebay_crm from './es/ebayCrm.js';   // (28 nov.) le CRM eBay   // (28 nov.) l'assistant de rangement
 import ecran_accessibilite from './es/accessibilite.js';   // (17 nov.) audit d'accessibilité
 import ecran_groupes from './es/groupes.js';   // (17 nov.) Communauté → Groupes : créer en trois étapes, le coucou
+import ecran_groupesPro from './es/groupesPro.js';   // (1er déc.) Communauté → Groupes « pro » : création en quatre étapes, membres, classement, analyses
 import ecran_suivi_vente from './es/suiviVente.js';
 import ecran_envois from './es/envois.js';   // (24 nov.) le suivi d’un envoi, « Mes envois »   // (16 nov.) le suivi des colis vendus
 import ecran_perso from './es/perso.js';   // (16 nov.) « Modifier ma journée » simple
@@ -32,6 +36,7 @@ import ecran_essouffle from './es/essouffle.js';   // (28 nov.) « S’essouffle
 import ecran_sneakers from './es/sneakers.js';   // (28 nov.) « Sneakers » : référence, cote VRM, étiquettes, en masse
 import ecran_transp_depenses from './es/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './es/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
+import ecran_coque_logo_nom from './es/coqueLogoNom.js';
 import ecran_a_distance from './es/aDistance.js';
 import ecran_serveur from './es/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './es/agir.js';
@@ -39,6 +44,7 @@ import ecran_contre_offre from './es/contreOffre.js';   // (30 nov., ext. 5.472)
 import ecran_offres_partout from './es/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
 import ecran_vc_accepter_offre from './es/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_stats_panorama from './es/statsPanorama.js';   // (1er déc.) Statistiques plus visuelles
+import ecran_garde_fraicheur from './es/gardeFraicheur.js';   // (1er déc.) un flux cassé dit une fois, « données du … »
 import ecran_messagesPro from './es/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './es/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
@@ -56,6 +62,7 @@ import ecran_ext5428 from './es/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './es/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './es/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './es/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
+import ecran_achats_suivi_complet from './es/achatsSuiviComplet.js';   // (1er déc.) transporteur de chaque achat, argent à revenir, points relais
 import ecran_verre2 from './es/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './es/fiched.js';
 import ecran_vente_mail from './es/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -164,6 +171,7 @@ import ecran_achats_hors_vinted from './es/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './es/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './es/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './es/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_avis_recus from './es/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -172,6 +180,7 @@ export default {
   ...ecran_factures_acheteur,
   ...ecran_accessibilite,
   ...ecran_groupes,
+  ...ecran_groupesPro,
   ...ecran_perso,
   ...ecran_ventesVerre,
   ...ecran_studio_paires,
@@ -2121,6 +2130,7 @@ export default {
   "pasEnLigne.titre": "Comprados, sin publicar",
   "pasEnLigne.sousTitre": "En ningún sitio",
   "pasEnLigne.carte.titre": { one: "{n} artículo comprado sin publicar", other: "{n} artículos comprados sin publicar" },
+  "pasEnLigne.carte.titreAuMoins": { one: "Al menos {n} artículo comprado sin publicar", other: "Al menos {n} artículos comprados sin publicar" },
   "pasEnLigne.carte.detail": { one: "Desde hace más de {n} día, en ningún sitio", other: "Desde hace más de {n} días, en ningún sitio" },
   "pasEnLigne.seuil": "Desde hace más de",
   "pasEnLigne.seuilJours": { one: "{n} d", other: "{n} d" },
@@ -2144,7 +2154,16 @@ export default {
   "pasEnLigne.manque.sansNumero": { one: "{n} anuncio publicado sin N.º", other: "{n} anuncios publicados sin N.º" },
   "pasEnLigne.manque.pasRelies": { one: "{n} anuncio sin vincular a una compra", other: "{n} anuncios sin vincular a una compra" },
   "pasEnLigne.voirAnnonces": "Vincular mis anuncios",
-  "pasEnLigne.pourquoi": "Un artículo cuenta aquí solo si la lectura completa de cada una de tus cuentas, de menos de 24 h, no lo muestra en ninguna parte — por su N.º o la compra vinculada, nunca por el título.",
+  // (1er déc., achetés-pas-en-ligne) un nombre, une phrase, un manque en une ligne
+  "pasEnLigne.auMoins": "Al menos {n}",
+  "pasEnLigne.rienProuve": "Nada probado por ahora",
+  "pasEnLigne.aucun": { one: "Ninguno desde hace más de {n} día", other: "Ninguno desde hace más de {n} días" },
+  "pasEnLigne.pourquoiTitre": "¿Por qué?",
+  "pasEnLigne.court.site": "{site} ({n} cuentas)",
+  "pasEnLigne.court.sources": "Por releer entero: {sites}",
+  "pasEnLigne.court.ventes": { one: "{n} compra quizá vendida (venta sin vincular)", other: "{n} compras quizá vendidas (ventas sin vincular)" },
+  "pasEnLigne.court.ventesPasLues": { one: "{n} compra sin juzgar: ventas no leídas", other: "{n} compras sin juzgar: ventas no leídas" },
+  "pasEnLigne.pourquoi": "Un artículo cuenta aquí solo si la lectura completa de cada una de tus cuentas, de menos de 24 h, no lo muestra en ninguna parte — por su N.º o la compra vinculada, nunca por el título. Una compra sin número que una venta sin vincular podría ser no se cuenta: quizá se vendió. Vincular tus ventas y anuncios a sus compras permite juzgarla.",
   // ── alertesEbay (11 nov., lot alertes-ebay)
   "alertesEbay.titre": "Nuevos anuncios para tus búsquedas",
   "alertesEbay.lectureRecherches": "Leyendo tus búsquedas…",
@@ -2541,10 +2560,17 @@ export default {
   ...ecran_sneakers,
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
+  ...ecran_achats_suivi_complet,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_avis_recus,
+  ...ecran_tableau_entreprise,
+  ...ecran_import_autre_outil,
+  ...ecran_garde_fraicheur,
+  ...ecran_installer,
+  ...ecran_coque_logo_nom,
 };

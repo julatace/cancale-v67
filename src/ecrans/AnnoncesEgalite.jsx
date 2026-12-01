@@ -18,8 +18,11 @@
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
 import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
-import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir } from '../agir/porte.js';   // (24 nov., lot agir-tout)
-import { texteRaison } from '../agir/Agir.jsx';
+import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles } from '../agir/porte.js';   // (24 nov., lot agir-tout)
+import { texteRaison, texteCourt } from '../agir/Agir.jsx';
+// (1er déc., agir-connecte-partout) Le refus de la PORTE d'une action de sélection : la ligne courte (la même partout), le code et
+// la phrase longue (infobulle) — `porte: true` éteint le geste d'avance sur la rangée et dans « ⋯ » (src/natif/ecrans/Annonces.jsx).
+const refusPorte = (v) => ({ ok: false, porte: true, raison: texteCourt(v), code: (v && v.raison) || '', long: texteRaison(v), verdict: v });
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
 import React from 'react';
@@ -37,7 +40,7 @@ import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES } from '../articles/modele.js';
-import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues } from '../articles/sources.js';
+import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce } from '../articles/sources.js';
 // (1er déc., ebay-parite) eBay comme Vinted dans Annonces : l'heure de capture lue juste, « Retirées », « Vendues », et ses gestes.
 import { tsCapture, inactivesEnAnnonces, venduesEnAnnonces, relanceDansAnnonces, annoncesEbayDe, terminerSurEbay, remettreSurEbay } from '../ebayParite.js';
 import { relanceProposable, numeroSorti } from '../ebayRelance.js';
@@ -218,7 +221,9 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
       etatDe: etatDeVc({ capturedAt: L.capturedAt, ventesLues: vcv }),
       numeroDe: (id, it) => numVcAnnonce(id, it, { ...(L.liens || {}) }, auto),
       vintedDe: (id) => { const x = liensVc[String(id)]; return x && typeof x === 'object' && x.item ? String(x.item) : ''; },
-      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR) }));
+      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR),
+      // (1er déc.) Le compte d'une annonce lue sans compte : celui de SA vente (même article), sinon « Sans compte » dit.
+      compteDe: (id, it) => compteVcAnnonce(id, it, Array.isArray(vcv) && vcv[0] ? vcv[0].ventes : null) }));
   } else manque.push('vestiaire');
   // (22 nov.) Les ventes Vinted (second temps, après les preuves) : les comptes lus et leurs annonces fermées « vendue ».
   const vendusCtx = { comptes: Object.fromEntries(vinted.filter((c) => c.ok || c.bloque).map((c) => [c.uid, c.pseudo])), dressing: Object.fromEntries(vinted.map((c) => [c.uid, c.vendusDressing || []])) };
@@ -495,11 +500,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const r = await republierDansApp((ids || []).map((id) => ({ compte: String(compte || ''), id: String(id) })), confirmerRepub);
     if (r.ok) { dire(tr('agir.envoi.ici') + (r.n > 1 ? ' · ' + r.n : '')); return; }
     if (!r.annule) ouvrirPanneau({ site: 'vinted', compte: compte ? String(compte) : '*', page: a.page, ids, action: a.action }); })(); };
+  // (1er déc., agir-connecte-partout) Republier, sur CE compte : par la file (VRM) ou par le panneau — sinon éteint d'avance.
+  const porteRepub = (compte) => { const j = jugerCibles([{ site: 'vinted', compte: String(compte == null ? '' : compte) }], 'republier'); return j.ok ? null : refusPorte(j.verdict); };
   const priorite = {
     n: prio ? prio.liste.length : undefined,
-    plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio}/> : null,
+    plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio} porte={porteRepub}/> : null,
     contenu: <RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
-      onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })}
+      onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })} porte={porteRepub}
       plusVue={{ jours: joursPV, de: (l) => plusVueAnnonce(l.article.annonces.find((x) => x.site === 'vinted' && String(x.id) === String(l.annonce.id)) || null), autres: plusVuesHorsPrio, republier: republierUne }}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/>,
   };
@@ -550,8 +557,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       if (PANNEAU_DE_SELECTION[A.cle]) {
         const X = ACTIONS_EXTENSION[PANNEAU_DE_SELECTION[A.cle]] || {}, g = gesteDuPanneau(X.page, X.action);
         const comptes = [...new Set(sel.map((a) => (vintedDe(a) || {}).compte).filter((c) => c != null && c !== ''))];
-        const verdicts = comptes.map((c) => agirMaintenant('vinted', String(c), g, 'file')).concat(comptes.map((c) => agirMaintenant('vinted', String(c), g, 'panneau')));
-        if (comptes.length && !verdicts.some((v) => v && v.ok)) return { ok: false, raison: texteRaison(verdicts[0]) };
+        const j = jugerCibles(comptes.map((c) => ({ site: 'vinted', compte: String(c) })), g);
+        if (comptes.length && !j.ok) return refusPorte(j.verdict);
       }
       return { ok: true };
     },
@@ -568,7 +575,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     // (20 nov., décision de Julien) La pause Leboncoin se fait dans le panneau de l'extension, sur leboncoin.fr.
     { cle: 'pauseLbc', libelle: tr('actionsExt.pause'), icone: 'archive', phrase: tr('actionsExt.phrase', { site: 'Leboncoin' }),
       pour: (a) => lbcEnLigne(a).length > 0,
-      juger: (sel) => (!sel.length ? { ok: false, raison: tr('egalite.selection.aucune') } : panneauEnRetard() ? { ok: false, raison: panneauEnRetard() } : { ok: true }) });
+      juger: (sel) => { if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
+        if (panneauEnRetard()) return { ok: false, raison: panneauEnRetard() };
+        // (1er déc.) aucun compte Leboncoin de la sélection connecté (ni file, ni panneau) ⇒ éteint d'avance, la ligne courte.
+        const j = jugerCibles(sel.flatMap((a) => lbcEnLigne(a).map((x) => ({ site: 'leboncoin', compte: String(x.compte || '').replace(/^lbc-account:/i, '') }))), 'pause');
+        return j.ok ? { ok: true } : refusPorte(j.verdict); } });
+  // (1er déc., ebay-parite) Ces deux gestes passent par l'API eBay (les routes de l'onglet eBay), PAS par l'extension : la porte
+  // `peutAgir` (extension connectée) ne s'y applique pas ; ils suivent les règles de l'onglet eBay (SA confirmation, une à la fois).
   // (1er déc., ebay-parite — Julien : « tout comme Vinted pour eBay ») Les gestes qu'eBay PERMET, par les chemins de l'onglet eBay
   // (src/ebayParite.js) : « Terminer sur eBay » (une annonce en ligne, SA confirmation, sans retour côté eBay) et « Remettre en
   // vente » (une terminée sans vente : la règle `relanceProposable`, frais dits, SA confirmation). Une à la fois, jamais seul.
@@ -741,7 +754,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       enAttente={<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense>}
       onEcranSite={onEcranSite} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
-    <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteRaison}
+    <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onRepublier={republierPlan} onBaisser={baisserPlan} onFavoris={favorisPlan} onAchat={(l) => { setPlanOuvert(false); setSaisiePlan({ article: l.article, champ: 'buyPrice' }); }}/>
     <FeuilleFait cible={saisiePlan} euros={(n) => fmt(n)} onFait={onFait} onFermer={() => { setSaisiePlan(null); setPlanOuvert(true); }}/>

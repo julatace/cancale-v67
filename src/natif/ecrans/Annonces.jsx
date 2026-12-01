@@ -338,8 +338,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const vueG = vueTel === 'grille';
   const lesGestes = (a) => {
     if (!a) return [];
-    const enGeste = (x) => ({ cle: 'action:' + x.cle, libelle: x.libelle, icone: x.icone,
-      onClick: () => { const j = x.juger ? x.juger([a]) : { ok: true }; if (j && j.ok) onAction(x.cle, [a]); else setDit({ id: Date.now(), message: (j && j.raison) || tr('egalite.selection.aucune') }); } });
+    // (1er déc., agir-connecte-partout) Un geste que la porte refuse pour le compte de CET article (`juger` rend `porte: true`) est
+    // ÉTEINT d'avance, la ligne courte dessous — avant, il restait allumé et ne disait la raison qu'au toucher.
+    const enGeste = (x) => { const j0 = x.juger ? x.juger([a]) : { ok: true };
+      return { cle: 'action:' + x.cle, libelle: x.libelle, icone: x.icone, porte: j0 && !j0.ok && j0.porte ? j0 : null,
+        onClick: () => { const j = x.juger ? x.juger([a]) : { ok: true }; if (j && j.ok) onAction(x.cle, [a]); else setDit({ id: Date.now(), message: (j && j.raison) || tr('egalite.selection.aucune') }); } }; };
     // (1er déc., ebay-parite) Terminée sur eBay, sans vente : « Remettre en vente » seulement (s'il est permis), rien d'autre.
     if (seulementBloque(a)) return ebayTermineeSeule(a) ? actions.filter((x) => x.cle === 'remettreEbay' && (!x.pour || x.pour(a))).map(enGeste) : [];
     const l = lienDe(a);
@@ -376,7 +379,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     const out = [];
     for (const cle of ['baisser', 'recreer']) {
       const x = actions.find((y) => y.cle === cle); if (!x || (x.pour && !x.pour(a))) continue;
-      out.push({ cle, libelle: cle === 'baisser' ? tr('inv.rapide.baisser') : tr('inv.rapide.republier'), icone: x.icone || (cle === 'baisser' ? 'tag' : 'sync'),
+      const j0 = x.juger ? x.juger([a]) : { ok: true };
+      out.push({ cle, libelle: cle === 'baisser' ? tr('inv.rapide.baisser') : tr('inv.rapide.republier'), icone: x.icone || (cle === 'baisser' ? 'tag' : 'sync'), porte: j0 && !j0.ok && j0.porte ? j0 : null,
         onClick: () => { const j = x.juger ? x.juger([a]) : { ok: true }; if (j && j.ok) onAction(x.cle, [a]); else setDit({ id: Date.now(), message: (j && j.raison) || tr('egalite.selection.aucune') }); } });
     }
     return out.length ? out : null;
@@ -413,6 +417,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           {!bloque && eg ? <span className="n-ad-etiquette" data-ad-bandeau={eg.cle} data-ad-etat-groupe={String(eg.n)}>{tr('tableau.etat.' + eg.cle) + (eg.tous ? '' : ' · ' + eg.n)}</span> : null}
           <span className="n-ad-chevron" data-ouvert={ouvertG ? '1' : '0'} aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
         </button>
+        {/* (1er déc., fiabilité — « une annonce Vestiaire sans compte ») Jamais en silence : UNE phrase dit pourquoi et le geste. */}
+        {g.cle === 'sans' && ouvertG ? <p className="n-ad-phrase" data-ad-phrase-sans-compte="">{tr('egalite.groupe.sansCompteRaison')}</p> : null}
         {bloque && ouvertG ? <p className="n-ad-phrase" data-ad-phrase-bloque="">{trace ? tr('egalite.d.bloque.phraseDate', { d: texteTrace(trace) }) : tr('egalite.d.bloque.phrase')}</p> : null}
       </div>
     );
@@ -498,8 +504,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       <Feuille ouverte={!!articleGestes} onFermer={() => setGestesDe('')} titre={articleGestes ? (articleGestes.numero ? tr('egalite.numeroCourt', { n: articleGestes.numero }) + ' · ' : '') + (articleGestes.titre || '') : ''} attrs={{ 'data-ad-feuille-gestes': articleGestes ? articleGestes.cle : undefined }}>
         {articleGestes ? <>
           {seulementBloque(articleGestes) && !gestesOuverts.length ? <Groupe nu pied={tr('egalite.d.bloque.aucunGeste')} attrs={{ 'data-ad-aucun-geste': '' }}/> : null}
-          {gestesOuverts.length ? <Groupe>{gestesOuverts.map((x) => <Rangee key={x.cle} icone={Icon && x.icone ? <Icon name={x.icone} size={22}/> : null} titre={x.libelle} ton={x.ambre ? 'ambre' : 'neutre'} fin="chevron"
-            onClick={() => { setGestesDe(''); x.onClick(); }} attrs={{ 'data-ad-geste': x.cle }}/>)}</Groupe> : null}
+          {gestesOuverts.length ? <Groupe>{gestesOuverts.map((x) => <Rangee key={x.cle} icone={Icon && x.icone ? <Icon name={x.icone} size={22}/> : null} titre={x.libelle} ton={x.ambre ? 'ambre' : 'neutre'} fin={x.porte ? undefined : 'chevron'}
+            indisponible={!!x.porte} raison={x.porte ? x.porte.raison : ''} onClick={x.porte ? undefined : () => { setGestesDe(''); x.onClick(); }}
+            attrs={{ 'data-ad-geste': x.cle, ...(x.porte ? { 'data-agir': 'lecture', 'data-agir-raison': x.porte.code || '', 'aria-disabled': 'true', title: x.porte.long || '' } : {}) }}/>)}</Groupe> : null}
           <Groupe><Rangee icone={Icon ? <Icon name="list" size={22}/> : null} titre={tr(articleGestes.numero && onFiche ? 'egalite.touteLaFiche' : 'egalite.d.ouvrir')} fin="chevron"
             onClick={() => { const a = articleGestes; setGestesDe(''); ouvrir(a); }} attrs={{ 'data-ad-geste': 'fiche' }}/></Groupe>
         </> : null}

@@ -3,6 +3,26 @@
 .vrm-agir-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
   line-height: 18px; color: var(--n-encre-2, #6e6e73); background: var(--n-inactif, rgba(118,118,128,0.12)); white-space: nowrap; vertical-align: middle; }
 .vrm-agir-badge-point { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+/* (1er déc., agir-connecte-partout — Julien : « floute le bouton ou rends-le impossible à appuyer, avec un petit message à côté »)
+   Un geste que la porte refuse : estompé, sans réaction au toucher, et LA ligne courte dessous (`PasConnectee`), la même partout.
+   Gris seulement : aucun orange, aucun rouge. Le texte de la ligne garde le contraste AA (encre 2 sur le fond, pas d'opacité). */
+button[data-agir="lecture"], [role="button"][data-agir="lecture"], a[data-agir="lecture"] { cursor: not-allowed; }
+button[data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee), [role="button"][data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee), a[data-agir="lecture"]:not(.n-rangee) { opacity: .45; filter: grayscale(1); }
+/* Une RANGÉE refusée (natif `Rangee indisponible`) : son titre s'estompe, sa ligne courte (le sous-titre) garde son contraste. */
+.n-rangee[data-agir="lecture"] .n-rangee-titre, .n-rangee[data-agir="lecture"] .n-rangee-icone { opacity: .45; }
+.n-ar-rapide > .vrm-agir-pc { color: inherit; font-size: 10px; line-height: 12px; justify-content: center; text-align: center; }
+/* La règle générale des boutons éteints de l'app (styles-finition : `opacity: 1 !important` sur tout bouton `aria-disabled` de
+   .vrm-main, spécificité d'un id) ramenait le bouton de la porte à pleine opacité : ici deux `:not(#_)` la passent, et SEULEMENT
+   pour un geste que la porte refuse (data-agir="lecture"). */
+html body button[data-agir="lecture"]:not([data-agir-ligne="dedans"]):not(.n-rangee):not(#_):not(#_) { opacity: .45 !important; filter: grayscale(1) !important; }
+/* La ligne courte DANS le bouton (une rangée de feuille) : seul le reste s'estompe, la ligne garde son contraste. */
+[data-agir="lecture"][data-agir-ligne="dedans"] > :not(.vrm-agir-pc) { opacity: .45; filter: grayscale(1); }
+button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active { transform: none; }
+.vrm-agir-pc { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: 12px; line-height: 16px; font-weight: 500;
+  color: var(--n-encre-2, #3C3C43); white-space: normal; text-align: start; vertical-align: middle; }
+.vrm-agir-pc-ic { flex: none; display: inline-flex; width: 12px; height: 12px; }
+.vrm-agir-pc-t { min-width: 0; }
+.n-bouton-raison > .vrm-agir-pc { justify-content: center; }
 .vrm-agir-composer { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 0; }
 .vrm-agir-composer textarea { width: 100%; box-sizing: border-box; min-height: 64px; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px;
   border: 1px solid var(--n-filet, rgba(60,60,67,0.18)); background: var(--n-carte, #fff); color: var(--n-encre, #1d1d1f); resize: vertical; }
@@ -107,3 +127,5 @@
 
 /* (28 nov., ia-sans-cle) la rangée de puces sans réponse rapide ni IA du navigateur prête : rien ne se dessine */
 .vrm-mp-puces:empty { display: none; }
+/* (1er déc.) Dans le bandeau « Lecture seule », le cadenas est déjà en tête : la ligne courte n'en répète pas un second. */
+.vrm-mp-bandeau .vrm-agir-pc-ic { display: none; }

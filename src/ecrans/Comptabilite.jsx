@@ -13,9 +13,9 @@ import { joursBenefice, jourVente } from '../ventesJours.js';   // (30 nov., lot
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau } from '../agir/Agir.jsx';
+import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteCourt as texteCourtAgir, PasConnectee as PasConnecteeAgir, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau } from '../agir/Agir.jsx';
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
-import { republierDansApp, envoyerSerie, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
+import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as jugerCiblesC, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
 const BaisseSerie = (props) => <Suspense fallback={null}><BaisseSerieParesseuse {...props}/></Suspense>;
@@ -46,6 +46,7 @@ import { motTaille } from '../vocabulaireVendeur.js';
 import { CONVERSATIONS_RETIREES, cleConversation, conversationRetiree, retirerConversation, remettreConversations, majAuGeste, phraseRetour } from '../conversationsRetirees.js';
 import { conversationNonLue, conversationNonLueAncienne } from '../messagesNonLus.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
+import { DonneesDu } from '../DonneesDu.jsx';   // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé
 import { noterGesteFait } from '../suiviTravail.js';
 import { useJournalRepub } from '../HistoriqueRepub.jsx';
 import { etatEnLigneLbc, lectureCompleteLbc, idCompteLbcPur } from '../enLigneLbc.js';
@@ -106,7 +107,7 @@ import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay } from '../../api/_lib/ebay-a-expedier.js';
-import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
+import { stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
 import { publierDepartsVinted } from '../departVente.js';
 import { quandRelu } from '../fraicheurComptes.js';
@@ -496,8 +497,9 @@ import { lotDeLAchat, totalADiviser, repartirParts, planDivision, planNouvelleRe
 import { libererCasesPartis, remettreCase, resteAuStock, etatCase, partieDuStock } from "../stockSortie.js";
 // ⟦← App.jsx #92⟧
 import { annoncesActuelles, annoncesVcStock, classerRangees } from "../stockAnnonces.js";
-import { PasEnLigneDetail, texteCartePasEnLigne } from "../PasEnLigne.jsx";   // (11 nov., lot pas-en-ligne)
-import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, presentsDe as presentsPasEnLigne, seuilValide as seuilValidePasEnLigne, SEUIL_DEFAUT as SEUIL_PAS_EN_LIGNE_DEFAUT, CLE_SEUIL_PAS_EN_LIGNE } from "../pasEnLigne.js";
+import { PasEnLigneDetail, texteCartePasEnLigne, texteNombrePasEnLigne } from "../PasEnLigne.jsx";   // (11 nov., lot pas-en-ligne)
+import { CLE_COMPTES_EXCLUS as CLE_COMPTES_EXCLUS_PEL, exclusNormes as exclusNormesPel, excluAutreDe as excluAutreDeAchats } from "../../api/_lib/comptes-exclus.js";   // (1er déc.) comptes écartés : jamais nommés
+import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, preuveLbcDe, ventesLibresDe, ventesAutresLibres, presentsDe as presentsPasEnLigne, seuilValide as seuilValidePasEnLigne, SEUIL_DEFAUT as SEUIL_PAS_EN_LIGNE_DEFAUT, CLE_SEUIL_PAS_EN_LIGNE } from "../pasEnLigne.js";
 // ⟦← App.jsx #93⟧
 import { enLigneDeuxFois, texteCarte as texteEnLigneDeuxFois, raisonPasSu as raisonPasSuEnLigne } from "../enLigneDeuxFois.js";
 import { useAvisBas, AvisBasDetail, titreAvisBas, detailAvisBas } from "../AvisNegatifJournee.jsx";   // (11 nov., lot avis-negatif) la carte « Avis 2★ reçu »
@@ -556,6 +558,10 @@ import MarqueSite from "../plateformes/Marque.jsx";
 // ⟦← App.jsx #110⟧
 import { etapesTrajet } from "../retraitTrajet.js";   // (20 nov.) la barre du trajet d'un colis à retirer, étapes LUES seulement
 import { ligneVente, ligneAchat, JOURS_PUB_TRANSP, clePubTransp, lignePubliee, ligneVenteLbc, ligneVenteVc, ligneVenteEbay, ligneAchatVc, ligneAchatLbc, listeSite, suivisPartages, memoTrajet, trajetDeMemo, memoArrivee, ligneNonRetire, CLE_PUB_NON_RETIRES } from "../statsTransporteurs.js";   // (21 nov., lot journee-stats) les colis par transporteur, publiés pour Statistiques
+import ArgentARevenir from '../natif/ecrans/ArgentARevenir.jsx';
+import PointsRelais, { usePubAchats } from '../natif/ecrans/PointsRelais.jsx';
+import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
+import { suiviRetourAchat, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
 import { colisDuPoint } from "../retraitsVue.js";   // (20 nov.) rétention : comptés + « à vérifier » qui ont encore un code ou un QR
 import { prevoirRetraits } from "../relaisPrevision.js";   // (21 nov., ext. 5.411) « Demain : 3 colis chez Relais X »
 import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture, horairesDuJour } from "../../api/_lib/horaires-relais.js";
@@ -569,6 +575,8 @@ import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "..
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
 import { achatsAutresPourRelier, siteDeAchat } from "../achatsAutresRelier.js";
+import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
+const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
 // ⟦← App.jsx #115⟧   // (11 nov., lot vinted-pro)
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from "../AlerteArnaque.jsx";
 import { motifDeLApercu } from "../antiArnaque.js";
@@ -642,6 +650,7 @@ const PreparerFiche = aLaDemande(() => import('../depot/PreparerFiche.jsx'));   
 import { poserOutilsAchat } from '../publier/outilsAchat.js';
 import { heritageAvant, liensAvecFiches } from '../publier/avantPublier.js';
 import { poserPrixMiniLigne } from '../App.jsx';
+import { lienVoulu } from '../App.jsx';   // (1er déc., relier-achats-enregistre) un lien changé EXPRÈS (src/gardeLiens.js)
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
 // ⟦← App.jsx #39⟧
 // (11 nov., lot DJ8) Messages → Favoris & offres → « Offres auto » (src/OffresAuto.jsx).
@@ -1816,7 +1825,8 @@ const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, nu
       out.push({ plateforme: 'Leboncoin', id: 'lbc:' + v.txId, ts: Date.parse(v.dateVente || ''), eur, achat: achatDuNumE(nL), frais: fraisDuNumE(nL, 'Leboncoin'), num: nL ? String(nL) : '', enCours: true });
     }
     for (const v of (vestiaire || [])) {
-      if (!v || !v.id || vcVenteAnnulee(v) || ['versee', 'terminee'].includes(etapeMotVc(v)) || vus.has('vestiaire:' + v.id)) continue;
+      // (1er déc.) versée selon la règle partagée (`vcArgentVerse` : mot de la liste OU frise « paiement fait ») ⇒ plus « en cours ».
+      if (!v || !v.id || vcVenteAnnulee(v) || vcArgentVerse(v) || vus.has('vestiaire:' + v.id)) continue;
       if (excluAutre && excluAutre('vestiaire', v)) continue;
       const eur = montantRecuVc(v).eur;
       if (eur == null) continue;
@@ -1860,7 +1870,8 @@ const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, nu
   // identité (`num`, `ventesVcDe`). Montant pas sûr ⇒ hors du bénéfice, et
   // compté par l'appelant pour le DIRE (jamais deviné).
   for (const v of (vestiaire || [])) {
-    if (!v || !v.id || vcVenteAnnulee(v) || !['versee', 'terminee'].includes(etapeMotVc(v)) || vus.has('vestiaire:' + v.id)) continue;
+    // (1er déc.) Finalisée = l'argent versé selon la règle partagée (`vcArgentVerse`), la même que le reçu et l'argent à venir.
+    if (!v || !v.id || vcVenteAnnulee(v) || !vcArgentVerse(v) || vus.has('vestiaire:' + v.id)) continue;
     if (excluAutre && excluAutre('vestiaire', v)) continue;
     const eur = montantRecuVc(v).eur;
     if (eur == null) continue;
@@ -3437,7 +3448,10 @@ function ChoixAnnoncesVinted({ filtre = 'tout', annonces, sel, setSel, charge, b
       {comparer ? <ComparerFeuille paires={comparer} onClose={() => setComparer(null)} Photo={PhotoVinted}/> : null}
       {rep
         ? (aRepublier.length > 0 && <div className="vrm-sel-barre vrm-sel-barre-deux">
-            <Bouton variante="secondaire" data-republier-lancer={aRepublier.length} onClick={() => onRepublier && onRepublier(aRepublier)}>{trj('annonces.vrm', { aRepublierN: aRepublier.length })}</Bouton>
+            {/* (1er déc., agir-connecte-partout) la porte des comptes de ces annonces (file ou panneau) : sinon éteint, la ligne courte. */}
+            <SuitPorteC>{() => { const jR = jugerCiblesC([...new Set(aRepublier.map((a) => String(a.uid)))].map((u) => ({ site: 'vinted', compte: u })), 'republier'); return <>
+            <Bouton variante="secondaire" data-republier-lancer={aRepublier.length} disabled={!jR.ok} {...(jR.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': jR.verdict.raison })} onClick={() => jR.ok && onRepublier && onRepublier(aRepublier)}>{trj('annonces.vrm', { aRepublierN: aRepublier.length })}</Bouton>
+            {jR.ok ? null : <PasConnecteeAgir verdict={jR.verdict}/>}</>; }}</SuitPorteC>
             <Bouton variante="primaire" icone="shield" data-republier-main-lancer={aRepublier.length} onClick={() => onALaMain && onALaMain(aRepublier)}>{trj('annonces.main', { aRepublierN: aRepublier.length })}</Bouton>
           </div>)
         : (nCoches > 0 && <div className="vrm-sel-barre vrm-sel-barre-actions">
@@ -3496,9 +3510,10 @@ function ActionsSelectionFeuille({ choisies, actions, onLancer, onClose }) {
         <div className="vrm-act-tuiles">
           {tuiles.map((x) => { const sous = parTuile[x.k] || ''; return (
             <button key={x.k} type="button" className="vrm-act-choix" data-action-sel={x.k} data-action-sel-ok={x.ok ? 'oui' : 'non'} aria-disabled={x.ok ? undefined : 'true'} title={x.ok ? undefined : x.raison}
+              {...(x.porte ? { 'data-agir': 'lecture', 'data-agir-ligne': 'dedans', 'data-agir-raison': x.porte } : {})}
               onClick={() => { if (!x.ok) { toast(x.raison); return; } onLancer(x.k); }}>
               <b>{x.titre}</b>
-              {sous ? <span>{sous}</span> : null}
+              {sous ? <span className={x.porte ? 'vrm-agir-pc' : undefined}>{sous}</span> : null}
             </button>
           ); })}
         </div>
@@ -6459,7 +6474,11 @@ const lirePhotosHorsPasEnLigne = async (ids) => {
     return m;
   } catch (_) { return null; }
 };
-function usePasEnLigne({ actif = false, accounts = [], achats = null, hors = [], horsMasques = [] } = {}) {
+// (1er déc., tout-compter) `autresVentes` : `ventesFaites` des AUTRES sites (Leboncoin, eBay, Vestiaire, ailleurs,
+// importées) — `undefined` en cours, `null` un site pas lu, sinon la sortie de la règle.
+// (1er déc., tout-compter) `autresAchats` : ses achats LEBONCOIN et VESTIAIRE (forme `achatsAutresPourRelier`, identité
+// `lbc:{n°}` / `vc:{n°}`) — jugés comme ses achats Vinted (relié par SON clic = déjà mis en ligne). `null` = pas lus : aucun.
+function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAchats = null, ventes = null, autresVentes = null, hors = [], horsMasques = [] } = {}) {
   const [seuil, setSeuilEtat] = useStateCle(CLE_SEUIL_PAS_EN_LIGNE, () => seuilValidePasEnLigne(load(CLE_SEUIL_PAS_EN_LIGNE, SEUIL_PAS_EN_LIGNE_DEFAUT)));
   const setSeuil = (v) => { const x = seuilValidePasEnLigne(v); setSeuilEtat(x); save(CLE_SEUIL_PAS_EN_LIGNE, x); };
   const [lecture, setLecture] = useState(undefined);
@@ -6472,11 +6491,12 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, hors = [],
     const connus = new Set(Object.values(numeros).map((f) => (f && f.numero != null ? cleNum(f.numero) : '')).filter(Boolean));
     const venduSig = load('vrm_stock_vendus', null);
     const vendus = new Set((venduSig && Array.isArray(venduSig.nums) ? venduSig.nums : []).map((x) => cleNum(x)).filter(Boolean));
-    const A = Array.isArray(achats) ? achats.map((o) => ({ transaction_id: o && o.transaction_id, title: o && o.title, date: o && o.date, status: o && o.status, photo: orderPhoto(o) || null, prix: montantCommande(o) })) : null;
+    const A = Array.isArray(achats) ? [...achats.map((o) => ({ transaction_id: o && o.transaction_id, title: o && o.title, date: o && o.date, status: o && o.status, photo: orderPhoto(o) || null, prix: montantCommande(o) })),
+      ...(Array.isArray(autresAchats) ? autresAchats : []).map((o) => ({ transaction_id: o.transaction_id, title: o.title, date: o.date, status: o.status, photo: o.photo || null, prix: o.price ? o.price.amount : null }))] : null;
     return candidatsPasEnLigne({ hors, masquesHors: new Set((horsMasques || []).map(String)), importes: lireStockImporte(), achats: A,
       liens: liensParAchat(numeros, load('vinted_sale_overrides', {}) || {}), connus, vendus, prixParNum: load('vinted_buyprice_by_num', {}) || {}, cle: cleNum });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actif, achats, hors, horsMasques, tic]);
+  }, [actif, achats, autresAchats, hors, horsMasques, tic]);
   const besoin = !!actif && cand.candidats.length > 0;
   const cleComptes = (accounts || []).map((a) => String((a && a.vinted_user_id) || '')).filter(Boolean).sort().join(',');
   useEffect(() => {
@@ -6492,7 +6512,7 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, hors = [],
   }, [besoin, cleComptes, tic]);
   const r = useMemo(() => {
     if (!besoin) return { su: true, seuil, liste: [], aConfirmer: [], recents: 0, sansDate: 0, enLigne: 0, manques: { sources: [], sansNumero: 0, pasRelies: 0 }, vide: true };
-    if (lecture === undefined) return undefined;
+    if (lecture === undefined || autresVentes === undefined) return undefined;
     if (lecture === null) return null;
     const numeros = load('vinted_annonce_numeros', {}) || {};
     const pairsLost = load('vinted_pairs_lost', {}) || {};
@@ -6513,15 +6533,19 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, hors = [],
       for (const c of lecture.ebay.comptes || []) sources.push({ plateforme: 'ebay', nom: c.nom, ok: true, lu: Number.isFinite(c.lu) ? c.lu : null, complet: true });
     }
     if (!lecture.lbcPreuve) sources.push({ plateforme: 'leboncoin', nom: 'Leboncoin', ok: false });
-    else { const L = lecture.lbcPreuve.comptes; for (const c of L) sources.push({ plateforme: 'leboncoin', nom: L.length > 1 ? `Leboncoin ·${String(c.compte).slice(-4)}` : 'Leboncoin', ok: true, lu: c.lu, complet: true }); }
+    // (1er déc.) SES comptes seulement (`preuveLbcDe`), avec leur NOM lu (jamais la fin d'un identifiant).
+    else for (const c of lecture.lbcPreuve.comptes) sources.push({ plateforme: 'leboncoin', nom: c.nom ? `Leboncoin · ${c.nom}` : 'Leboncoin', ok: true, lu: c.lu, complet: true });
     if (lecture.vc === null) sources.push({ plateforme: 'vestiaire', nom: 'Vestiaire', ok: false });
     else if (lecture.vc && lecture.vc.lst && lecture.vc.lst.items) { const t = Date.parse(lecture.vc.lst.capturedAt || ''); sources.push({ plateforme: 'vestiaire', nom: 'Vestiaire', ok: true, lu: Number.isFinite(t) ? t : null, complet: lecture.vc.lst.complet === true }); }
-    const j = jugerPasEnLigne({ candidats: cand.candidats, presents, sources, seuilJours: seuil, maintenant: Date.now(), cle: cleNum });
+    // (1er déc.) Les ventes pas reliées à un achat : un achat sans N° qu'elles peuvent être est « peut-être vendu ».
+    // (1er déc., tout-compter) + les ventes Leboncoin, eBay, Vestiaire, ailleurs et importées (`ventesAutresLibres`).
+    const ventesLibres = ventesLibresDe({ ventes, saleOv: load('vinted_sale_overrides', {}) || {}, autres: ventesAutresLibres(autresVentes) });
+    const j = jugerPasEnLigne({ candidats: cand.candidats, presents, sources, ventesLibres, seuilJours: seuil, maintenant: Date.now(), cle: cleNum });
     // L'emplacement : sa case dans « Mes meubles » (par N°), sinon celui écrit dans le fichier importé.
     const ou = (c) => { if (!c.cle) return c.ou || ''; const o = ouDansMeubles(c.cle); return o ? `${o.meuble.name || 'Meuble'} · ${o.libelle}` : (c.ou || ''); };
     return { ...j, liste: j.liste.map((c) => ({ ...c, ou: ou(c) })), aConfirmer: j.aConfirmer.map((c) => ({ ...c, ou: ou(c) })), achatsSu: cand.achatsSu };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [besoin, lecture, seuil, cand]);
+  }, [besoin, lecture, seuil, cand, ventes, autresVentes]);
   return { r, seuil, setSeuil, relire: () => { setLecture(undefined); setTic((x) => x + 1); } };
 }
 // ⟦← App.jsx #256⟧
@@ -6604,6 +6628,21 @@ function retenirAlertesHaut(el, aucune = false) {
 function placeAlertesHaut() {
   const h = Number(lireAlertesHaut()[String(largeurAlertes())]) || 0;
   return h > 0 ? <section className="sj-alertes" aria-hidden="true" data-sj-alertes-place={h} style={{ height: h }}/> : null;
+}
+// (1er déc., lot achats-suivi-complet) Achats → « Points relais » : repliée par défaut (un geste l'ouvre, gardé sur cet appareil),
+// la publication des achats lue ici (src/natif/ecrans/PointsRelais.jsx) — la même que Statistiques → Transporteurs.
+function PointsRelaisAchats() {
+  const [ouvert, setOuvert] = useState(() => { try { return localStorage.getItem('vrm_pr_ouvert') === '1'; } catch (_) { return false; } });
+  const L = usePubAchats(AUTH.user?.id || null);
+  const basculer = () => setOuvert((v) => { const n = !v; try { localStorage.setItem('vrm_pr_ouvert', n ? '1' : '0'); } catch (_) {} return n; });
+  return (
+    <div className="vrm-achats-pr" data-achats-pr={ouvert ? 'ouvert' : 'ferme'} id="vrm-points-relais">
+      <button type="button" className="vrm-achats-pr-bouton" aria-expanded={ouvert} onClick={basculer} data-achats-pr-bouton="">
+        <Icon name="pin" size={18}/><span>{tr('pr.titre')}</span><Icon name="chevron" size={16} style={{ transform: ouvert ? 'rotate(90deg)' : 'none' }}/>
+      </button>
+      {ouvert ? <PointsRelais lignes={L} enTete={false}/> : null}
+    </div>
+  );
 }
 function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate, onStore, onNav, onFreeNum, liveStats, accountsReady, baseKO, premierJour: premierJourProp, compteSel = '', setCompteSel = null, compteConnecte = '', alertes = null, alertesLues = true, cycle = null, onCycle = null, panelOff = null, dansPlateforme = false, vueAchats, siteColisDemande = null, onColisLeboncoin = null, sitesPresents = null, ongletColis = null, onOngletColis = null, onOngletVu = null, retraitsOutils = false, aTrancher = null, onAllerTrancher = null, onTrancherAT = null, filTous = false, colisDans = null, completer = null, onCompleterFermer = null, sectionsAutres = null }) {
   // (20 nov., bugs-terrain) LES LECTURES ASYNCHRONES DU MOTEUR, RENDUES PAR VAGUES. Mesuré (12 comptes, processeur ×4) : ~40
@@ -8166,11 +8205,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
 
   // Numéros : édition depuis l'onglet Annonces.
   const updatePair = (item, patch) => {
+    // (1er déc.) Le lien de CETTE fiche change exprès (relier, délier, un prix tapé) : la garde des liens la laisse faire.
+    if (patch && ('buyFromId' in patch)) lienVoulu('vinted_annonce_numeros', item && item.id);
     setNumeros(prev => {
       const u = { ...prev }; const c = u[item.id] || {};
       const next = { ...c, ...patch, title:item.title, photo:item.photo||null, photoK: photoKey(item.photo) || c.photoK || null, price:item.price??null, size:item.size ?? c.size ?? null, accountId:item._acc?.vinted_user_id };
       const emptyNum = !String(next.numero||'').trim();
       const emptyBuy = next.buyPrice==null || String(next.buyPrice).trim()==='';
+      // (1er déc., relier-achats-enregistre) Un ACHAT RELIÉ compte comme une valeur : un lot relié « prix à saisir » (ou un
+      // achat au prix illisible) sur une annonce sans N° effaçait la fiche — donc le lien — à la ligne suivante, sans un mot.
+      const emptyLien = !(next.buyFromId != null && String(next.buyFromId).trim() !== '') && !(next.buyGros && next.buyGros.id);
       // ⚠️ `mp` compte comme une valeur : sans ça, cocher « aussi sur Leboncoin »
       //    sur une annonce sans numéro ni prix d'achat effaçait l'entrée entière
       //    — donc le choix — à la ligne suivante, sans un mot.
@@ -8192,7 +8236,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       //    appareil… »), et plus rien ne se synchronisait. On garde la fiche,
       //    son N° vide — elle compte exactement comme une fiche absente partout.
       const etaitNumerotee = !!String(c.numero || '').trim();
-      if (emptyNum && emptyBuy && emptyMp && emptyMin && emptyRefuse && emptyFees && !(etaitNumerotee && archiveNumeros())) delete u[item.id]; else u[item.id] = next;
+      if (emptyNum && emptyBuy && emptyLien && emptyMp && emptyMin && emptyRefuse && emptyFees && !(etaitNumerotee && archiveNumeros())) delete u[item.id]; else u[item.id] = next;
       save('vinted_annonce_numeros', u); return u;
     });
     // Miroir DURABLE du prix d'achat par NUMÉRO (survit à la vente/republication).
@@ -8266,7 +8310,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (16 nov., lot plateformes-restes) + ses achats Leboncoin et Vestiaire, sous leur identité
     // (`lbc:{n°}`, `vc:{n°}` — src/achatsAutresRelier.js). Seulement à la feuille (jamais à la saisie en série).
     let autresSites = [];
-    try { autresSites = achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, annulee: lbcAnnulee }); } catch (_) { autresSites = []; }
+    // (1er déc., tout-compter-2) + ses achats eBay rangés (`ebay:{ligne achetée}`) : c'est toujours SON clic qui relie.
+    try { autresSites = achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { autresSites = []; }
     // (20 nov., Julien : depuis une VENTE, « côté achats triés arrivés, le plus récent d'abord ») ouvert depuis la colonne « Achat »
     // de Ventes (`_triArrivee`) : les achats ARRIVÉS d'abord (date de réception lue, `receptionAchatMs`), du plus récent au plus
     // ancien, puis les autres par date d'achat. Ailleurs : la pertinence, comme avant. Aucun achat n'est choisi pour lui.
@@ -8783,6 +8828,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const buysBase = useMemo(() => { const l = avecRemboursements((buys.items || []).filter(o => !acctOffOf(o)), { remb: rembAchatsParTx, txn: etatTxn, montantDe: montantCommandeLu }); publierRemboursements(l); return l; },
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [buys.items, hiddenAccts, blockedAccts, rembAchatsParTx, vMemTxn]);
+  // (1er déc., tout-compter-2 — Julien : « comptabilise toutes les ventes, les achats ») SES ACHATS eBAY, rangés par le serveur
+  // (`ebay_achats{suffixe}`, api/_lib/ebay-achats.js), chaque compte actif, PROJETÉS (`data->achats`). Lus seulement quand ses
+  // achats Vinted le sont (même écran). Trois états : undefined en cours · null pas su (un compte illisible) · la liste.
+  const [ebayAchats, setEbayAchats] = useState(undefined);
+  const achatsLusIci = Array.isArray(buys.items);
+  useEffect(() => {
+    if (!achatsLusIci) return;
+    let vivant = true;
+    lireEbayTous('ebay_achats', 'achats:data->achats', 'achats').then((r) => { if (vivant) setEbayAchats((!r || r.illisibles.length) ? null : r.items); }).catch(() => { if (vivant) setEbayAchats(null); });
+    return () => { vivant = false; };
+  }, [achatsLusIci, ebayTick]);
   // (29 nov., lot achats-plus) « À VÉRIFIER AVANT LA DATE LIMITE » : les achats LIVRÉS (prouvé par SON suivi Vinted,
   // `harvest_{uid}_suivi_{tx}`, étape « delivered ») dont les 48 h pour signaler un problème courent (src/achatsAVerifier.js,
   // mesuré). Lu une fois sur Achats (scalaires : le nom de la ligne et la dernière étape) ; pas lu ⇒ rien n'est montré.
@@ -8803,11 +8859,39 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // propriétaire est cet écran (§11). CONSOMMÉS par le partage des groupes
   // d'accompagnement (src/communaute/accompagnement.js), qui ne relit aucun achat.
   // Un compte non lu ⇒ on ne publie RIEN : la dernière publication, complète, reste (§5).
+  // (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») + ses achats LEBONCOIN (côté acheteur,
+  // non annulés, au total payé LU `prixListe` — sinon comptés sans argent) et ses achats HORS PLATEFORME (au prix SAISI,
+  // doubles masqués retirés). Leboncoin pas encore lu ⇒ on attend ; pas lisible ⇒ on ne publie RIEN (la dernière reste).
   useEffect(() => {
     if (!Array.isArray(buys.items) || buys.error) return;
     if ((Array.isArray(buys.failedUids) ? buys.failedUids : []).some(u => !acctOff(u))) return;
+    if (lbcLu !== true) return;
+    // (1er déc., tout-compter-2) eBay : en cours ⇒ on attend ; illisible ⇒ on ne publie RIEN (la dernière publication reste).
+    if (!Array.isArray(ebayAchats)) return;
     try {
       const an0 = new Date().getFullYear() - 1, jours = {}, l = [];
+      const poser = (t, eur, compte, titre) => {
+        if (isNaN(t) || new Date(t).getFullYear() < an0) return;
+        const k = jourClef(new Date(t)), j = jours[k] || (jours[k] = [0, 0]);
+        j[0] += 1; if (eur != null && Number.isFinite(eur)) j[1] += Math.round(eur * 100);
+        l.push([t, compte, titre, eur]);
+      };
+      const exclusLbc = excluAutreDeAchats(load(CLE_COMPTES_EXCLUS_PEL, {}), null);
+      for (const o of ((lbcVentes && lbcVentes.achats) || [])) {
+        if (!o || o.isSeller !== false || lbcAnnulee(o) || (exclusLbc && exclusLbc('leboncoin', o))) continue;
+        const c = Number(o.prixListe);
+        poser(Date.parse(o.dateVente || ''), Number.isInteger(c) && c > 0 ? c / 100 : null, 'Leboncoin', String(o.title || ''));
+      }
+      // (1er déc., tout-compter-2) Ses achats eBay : l'article × la quantité en EUROS ; une autre devise compte l'achat SANS argent.
+      for (const o of achatsAutresPourRelier({ ebayAchats })) {
+        if (exclusLbc && exclusLbc('ebay', o)) continue;
+        poser(Date.parse(o.date || ''), o.price ? Number(o.price.amount) : null, 'eBay', String(o.title || ''));
+      }
+      for (const b of horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || [])) {
+        if (!b) continue;
+        const d = String(b.date || '');
+        poser(/^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T12:00:00') : Date.parse(d), prixAchatHorsNombre(b), 'Hors plateforme', String(b.title || ''));
+      }
       for (const o of buysBase) {
         if (achatAnnule(o)) continue;
         const t = o && o.date ? Date.parse(o.date) : NaN;
@@ -8824,7 +8908,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(l300))) save('vrm_achats_releve', { v: 1, l: l300, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buys.items, buys.error, buys.failedUids, buysBase]);
+  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats]);
   // (29 oct.) Combien de reçus reçus par email se relient à un achat AFFICHÉ, par
   // son n° de transaction (la même règle que la ligne, §11). `null` tant que les
   // reçus ou les achats ne sont pas lus — jamais un « 0 » inventé.
@@ -9705,8 +9789,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           const garde = ln && !lu ? trajetDeMemo(trajets[ln.id], ln.etatAt) : null;
           const trajet = garde || etapesTrajet({ payeAt: o.date, evenements: lu ? (evsTransp.get(ln.id) || []) : [], transporteur: ln ? ln.carrier : '',
             arriveesAt: Number.isFinite(ev.arriveeSure) ? [ev.arriveeSure] : [], retireAt: ln && ln.etat === 'retire' ? ln.etatAt : null });
-          L.push(ligneAchat({ tr: transporteurDuColis({ declare: r.transporteur || '', suivi: su, transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null }),
-            payeAt: t, ligne: ln, trajet, status: o.status }));
+          // (1er déc., achats-suivi-complet) + le point (identité : SON n° chez le transporteur, sinon le point écrit par Vinted sur
+          // le suivi de SA transaction) et le compte d'achat — les statistiques par point relais (src/statsPointsRelais.js).
+          const eS = entreeSuiviAchat(o) || {};
+          L.push(ligneAchat({ tr: transporteurAchat({ declares: [eS.transporteur, r.transporteur], suivi: su, transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null }),
+            payeAt: t, ligne: ln, trajet, status: [o.status, (etatTxn(String(o.transaction_id)) || {}).ss || ''].join(' '), lieu: eS.relais || null, compte: o._acc ? accNameOf(o._acc) : '' }));   // + SA transaction « non réclamée » (la liste peut être en retard)
         }
         publier('achats', 'vinted', L);
         if (vcD && typeof vcD === 'object' && vcD.achats !== undefined) publier('achats', 'vestiaire', listeSite(vcD.achats).filter((a) => a && dansFenetre(a.date)).map((a) => ligneAchatVc(a, { transp: transpMap, trajetDe, partages })));
@@ -10704,6 +10791,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [offresConv, lectureOffres, vcEtat, listings.items, numeros, accountUids, hiddenAccts, panelAcctOff]);
   // Le toucher : la conversation dans le PANNEAU de l'extension (page « offres », l'identifiant de la conversation ou de
   // l'offre Vestiaire) — c'est là qu'il accepte, refuse ou fait une contre-offre (§3). Rien ne part d'ici.
+  // (1er déc., agir-connecte-partout) La porte du compte de CETTE offre (le panneau de l'extension d'ici) : sinon éteinte d'avance.
+  const porteOffreSR = (l) => { const site = l && l.site === 'vestiaire' ? 'vestiaire' : 'vinted'; const v = agirMaintenantC(site, String((l && (l.uid || l.compte)) || '*'), 'offre', 'panneau');
+    return v.ok ? null : { raison: texteCourtAgir(v), code: v.raison, long: texteRaisonAgir(v) }; };
   const ouvrirOffreSR = (l) => { if (!l) return; ouvrirPanneau({ site: l.site === 'vestiaire' ? 'vestiaire' : 'vinted', compte: l.uid || l.compte || '*', page: 'offres', ids: [l.site === 'vestiaire' ? l.oid : l.conv], action: 'repondre' }); };
   // ── (22 nov., Julien — choix n° 35) LA MÊME PHOTO SUR DEUX ANNONCES EN LIGNE (src/photoEnDouble.js) ──────────────
   // Les annonces que <enligne-regle> dit EN LIGNE (`listings.items`, jamais « à confirmer » ni masquées), la VRAIE clé de
@@ -10819,6 +10909,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return s; }, [numeros, saleOv, divisionsAchats]);
   const setSaleOverride = (tid, patch) => {
     const k = String(tid);
+    if (patch && ('buyFromId' in patch)) lienVoulu('vinted_sale_overrides', k);   // (1er déc.) le lien de CETTE vente change exprès
     setSaleOv(prev => {
       const cur = { ...(prev[k] || {}), ...patch };
       // Nettoie les champs vides ; supprime l'entrée si plus rien.
@@ -11390,7 +11481,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (w.etat !== 'ok') return w;
     const k = String(cible && typeof cible === 'object' ? cible.id : cible);
     if (cible && typeof cible === 'object') updatePair(cible, w.patch);
-    else setNumeros(prev => { const u = { ...prev, [k]: { ...(prev[k] || {}), ...w.patch } }; save('vinted_annonce_numeros', u); return u; });
+    else { if ('buyFromId' in w.patch) lienVoulu('vinted_annonce_numeros', k); setNumeros(prev => { const u = { ...prev, [k]: { ...(prev[k] || {}), ...w.patch } }; save('vinted_annonce_numeros', u); return u; }); }
     const num = String((numero != null ? numero : (numeros[k] || {}).numero) || '').trim();
     if (num) setBuyByNum(prev => { const u = { ...prev, [num]: w.patch.buyPrice }; save('vinted_buyprice_by_num', u); return u; });
     return w;
@@ -11523,6 +11614,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         price: item.price ?? null, accountId: item._acc?.vinted_user_id,
         auto: false, repriseAt: new Date().toISOString(), manuelAt, repriseDe: String(autres[0]), ...changeAMain(item, avant, n, manuelAt, opts) };
       delete u[autres[0]];                       // l'ancienne fiche devient celle-ci (`repriseDe` le dit à la base)
+      lienVoulu('vinted_annonce_numeros', autres[0]);   // (1er déc.) son lien d'achat part AVEC elle (repris ci-dessus)
       save('vinted_annonce_numeros', u); return u;
     });
     recordUsed(n);
@@ -11995,16 +12087,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // illisibles) ⇒ on ne publie pas, on garde la dernière valeur connue ; une
   // vente annulée/remboursée sort d'`annoncesVendues` ⇒ n'est plus publiée ⇒
   // halo éteint et la paire RESTE (jamais de retrait automatique).
-  useEffect(() => {
-    if (!sales.items) return;                                   // pas su : on ne touche pas
+  // (1er déc., tout-compter-2) La part VINTED seulement (`null` = ventes pas lues) ; la publication, plus bas (après les
+  // lectures Leboncoin / eBay / Vestiaire), y ajoute les ventes des autres sites PAR IDENTITÉ (src/stockVendus.js).
+  const stockVendusVinted = useMemo(() => {
+    if (!sales.items) return null;                              // pas su : on ne touche pas
     const nums = new Set();
     annoncesVendues.forEach((id) => { const n = cleNum((numeros[id] || {}).numero); if (n) nums.add(n); });
-    const liste = [...nums].sort();
-    try {
-      const avant = load('vrm_stock_vendus', null);
-      const meme = avant && Array.isArray(avant.nums) && avant.nums.length === liste.length && avant.nums.every((x, i) => x === liste[i]);
-      if (!meme) save('vrm_stock_vendus', { nums: liste, at: Date.now() });
-    } catch (_) {}
+    return nums;
   }, [annoncesVendues, numeros, sales.items]);
   // (6 nov.) PUBLIÉ pour l'inventaire du Stock (src/inventaire.js) : les N° portés
   // par deux paires présentes (`conflitsNum`, §11 — un seul propriétaire, ici), le
@@ -12610,8 +12699,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         <div className="sb-avant-c" data-sb-avant-chiffre="favoris" data-val={fav != null ? String(fav) : ''}><b>{fav != null ? fav : '—'}</b><span>{tr('studio.paires.favoris')}</span></div>
       </div>
       <div className="sb-avant-gestes" data-sb-avant-gestes="">
-        <button type="button" className="sb-touche" data-sb-avant-baisser={String(it.id)} onClick={baisser}><Icon name="tag" size={16}/>{tr('studio.paires.baisser')}</button>
-        <button type="button" className="sb-touche" data-sb-avant-republier={String(it.id)} onClick={republier}><Icon name="sync" size={16}/>{tr('annonces.republier2')}</button>
+        {/* (1er déc., agir-connecte-partout) Baisser et Republier : la porte du compte de CETTE annonce, sinon éteints, la ligne courte. */}
+        <SuitPorteC>{() => { const cA = [{ site: 'vinted', compte: String(it._acc.vinted_user_id) }]; const jB = jugerCiblesC(cA, 'baisser'), jR = jugerCiblesC(cA, 'republier'); const non = !jB.ok ? jB.verdict : !jR.ok ? jR.verdict : null; return <>
+        <button type="button" className="sb-touche" data-sb-avant-baisser={String(it.id)} {...(jB.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': jB.verdict.raison, 'aria-disabled': 'true', title: texteRaisonAgir(jB.verdict) })} onClick={jB.ok ? baisser : undefined}><Icon name="tag" size={16}/>{tr('studio.paires.baisser')}</button>
+        <button type="button" className="sb-touche" data-sb-avant-republier={String(it.id)} {...(jR.ok ? {} : { 'data-agir': 'lecture', 'data-agir-raison': jR.verdict.raison, 'aria-disabled': 'true', title: texteRaisonAgir(jR.verdict) })} onClick={jR.ok ? republier : undefined}><Icon name="sync" size={16}/>{tr('annonces.republier2')}</button>
+        {non ? <PasConnecteeAgir verdict={non} attrs={{ style: { flexBasis: '100%' } }}/> : null}</>; }}</SuitPorteC>
         <button type="button" className="sb-rond" data-sb-avant-plus="" aria-label={tr('studio.paires.plus')} onClick={() => { if (!ouvrirFicheDe(cle)) toast(tr('studio.paires.ficheIntrouvable')); }}><Icon name="more" size={21}/></button>
       </div>
     </>);
@@ -13123,9 +13215,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       emails: emailsLitiges, etats: TXN_ETATS_LU === false ? null : etatTxn,
       numeroDe: (o) => numeroDuRetourVinted(o, { txnItem, numeros, numeroVente: (tx) => { const v = saleOv[tx]; return v && String(v.numero || '').trim() ? String(v.numero).trim() : null; } }).num,
       ebay: retoursEbayLus === undefined ? undefined : retoursEbayLus,
+      // (1er déc., fiabilité) L'argent VERSÉ (la règle `datesDeVersement`) clôt le litige : « Litige » sur une vente payée, plus jamais.
+      versee: (tx) => !!(versements && tx != null && versements[String(tx)]),
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, sales.error, buys.items, buys.error, buysBase, emailsLitiges, txnItem, numeros, saleOv, retoursEbayLus, accounts]);
+  }, [sales.items, sales.error, buys.items, buys.error, buysBase, emailsLitiges, txnItem, numeros, saleOv, retoursEbayLus, accounts, versements]);
   // (29 nov., lot parcours-recherche) « RETOURS ET LITIGES PAR COMPTE » (Statistiques) : CE groupe-ci est la source unique —
   // les lignes de `retoursSuivis` et de `litigesSuivis` sont PUBLIÉES sur cet appareil (src/retoursParCompte.js
   // `publicationRetours`, aucune règle neuve) ; Statistiques les compte par compte et par période. Seulement quand la valeur
@@ -13338,6 +13432,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const u = { ...prev };
       u[r.item.id] = { ...(u[r.item.id] || {}), ...r.orphan.e, numero: oldNum, title: r.item.title, photo: r.item.photo || null, photoK: photoKey(r.item.photo) || null, price: r.item.price ?? null, accountId: r.item._acc?.vinted_user_id, auto: false, repriseAt: new Date().toISOString(), manuelAt: new Date().toISOString(), repriseDe: String(r.orphan.key) };
       delete u[r.orphan.key]; // l'ancienne fiche devient l'annonce actuelle
+      lienVoulu('vinted_annonce_numeros', r.orphan.key);   // (1er déc.) son lien d'achat part avec elle (repris ci-dessus)
       save('vinted_annonce_numeros', u);
       return u;
     });
@@ -15112,6 +15207,38 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // 4 achats ce jour-là. `phaseReception` avait déjà la parade ; l'étiquette
   // ne l'avait jamais reprise.
   const achatStage = (o, tk) => etapeAchat(o, tk && tk.horsRetrait ? { ...tk, status: 'fini' } : tk, { fini: !!(o && pickupUnion.txFinis && pickupUnion.txFinis.has(String(o.transaction_id))), retour: achatEnRetour(o, txRetourAchat), reparti: (o && pickupUnion.txRepartis && pickupUnion.txRepartis.get(String(o.transaction_id))) || '' });   // la règle : niveau module (§11)
+  // (1er déc., lot achats-suivi-complet — « fais vraiment le suivi du retour, ainsi que de l'argent dont je vais me faire rembourser »)
+  // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
+  // transporteur de SON n°, la preuve de la règle des retraits) et son argent (payé lu, remboursement LU par e-mail sous SON n°).
+  // `undefined` en lecture · `null` pas su (achats ou e-mails de remboursement pas lus : un « retourné » peut être remboursé).
+  const retoursArgent = useMemo(() => {
+    if (buys.error || rembAchatsParTx === null) return null;
+    if (!Array.isArray(buys.items) || rembAchatsParTx === undefined) return undefined;
+    const L = [];
+    for (const o of buysBase) {
+      if (!o || o.transaction_id == null) continue;
+      const tx = String(o.transaction_id);
+      const su = normaliserSuivi(suivisAchat(o, indexSuivisAchats)[0] || '');
+      const ln = su && transpMap && typeof transpMap.get === 'function' ? (transpMap.get(su) || null) : null;
+      const r = suiviRetourAchat(o, { txn: etatTxn(tx), transporteur: ln, remb: rembAchatsParTx.get(tx) || null, paye: montantCommandeLu(o), prouve: (pickupUnion.txRepartis && pickupUnion.txRepartis.get(tx)) || '' });
+      if (r) L.push({ ...r, o });
+    }
+    return L;
+  }, [buysBase, buys.items, buys.error, transpMap, rembAchatsParTx, pickupUnion, indexSuivisAchats]);
+  // Le total publié pour Argent (sur cet appareil, de CE compte VRM) : nombres seulement, aucun titre ni n°.
+  useEffect(() => {
+    if (!(only === 'achats' || curSub === 'achats') || retoursArgent === undefined) return;
+    try {
+      const owner = AUTH.user?.id; if (!owner) return;
+      const T = retoursArgent ? argentARevenir(retoursArgent, { depuis: Date.now() - 30 * 86400000 }) : null;
+      const v = T ? { n: T.n, eurC: T.eurC, connus: T.connus, pasSu: T.pasSu, revenus: T.revenus } : null;
+      const avant = load(CLE_PUB_A_REVENIR, null);
+      if (avant && avant.owner === owner && JSON.stringify(avant.P) === JSON.stringify(v)) return;
+      save(CLE_PUB_A_REVENIR, { owner, at: Date.now(), P: v });
+      try { window.dispatchEvent(new Event(EVT_A_REVENIR)); } catch (_) {}
+    } catch (_) { /* rien d'écrit : la publication d'avant reste */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retoursArgent, only, curSub]);
   // (21 nov., lot relier-retires — Julien : « quand je veux relier, ça me propose des paires que je n'ai pas retirées ») UN ACHAT
   // CHEZ LUI, PAR SES PREUVES (src/achatChezMoi.js, la seule règle) : finalisé, SON toucher (« Je l'ai retiré », « Arrivé »),
   // le transporteur qui le dit retiré par SON n° (`pickupUnion.txFinis`), livré ; au point relais (statut, ou suivi « disponible »)
@@ -16121,7 +16248,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const lbcBesoinAnnonces = useMemo(() => {
     if (lbcLu !== true) return false;
     const liens = load('vrm_lbc_liens', {}) || {};
-    return (lbcVentes.ventes || []).some(v => v && v.isSeller === true && v.itemId != null && !lbcAnnulee(v) && lbcFinalisee(v) && !(liens[String(v.itemId)] != null && String(liens[String(v.itemId)]).trim()));
+    // (1er déc., fiabilité) + les ventes PAS ENCORE finalisées (un colis à envoyer porte son N° par la même identité).
+    return (lbcVentes.ventes || []).some(v => v && v.isSeller === true && v.itemId != null && !lbcAnnulee(v) && !(liens[String(v.itemId)] != null && String(liens[String(v.itemId)]).trim()));
   }, [lbcLu, lbcVentes]);
   const [lbcItemsLus, setLbcItemsLus] = useState(undefined);
   useEffect(() => {
@@ -16135,6 +16263,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // qui en dépend (bénéfice par jour, relevé des ventes, sources, meilleures) à CHAQUE rendu — mesuré à 20 000
   // ventes : ~0,3 à 0,6 s de calcul (×4) refait à chacun des ~25 rendus du chargement de Ma journée.
   const lbcItemsBenef = lbcLu === undefined ? undefined : lbcLu === null ? null : !lbcBesoinAnnonces ? LBC_AUCUNE_ANNONCE : lbcItemsLus;
+  // <num-vente-lbc> (1er déc., fiabilité — « des paires vendues n'ont pas de numéro ») LE N° D'UNE VENTE LEBONCOIN = LA règle
+  // d'identité de Leboncoin (`numeroLbcIdentite` : le lien posé à la main, la référence « VRM-n » lue sur SON annonce, le N°
+  // de la paire que VRM a publiée). Avant, Colis lisait `vinted_annonce_numeros[id Leboncoin]` — les fiches VINTED, où un
+  // identifiant Leboncoin n'est jamais : une vente Leboncoin reliée (lien, référence) partait SANS N°. Annonces pas lues ⇒
+  // le lien seul (jamais un N° deviné). </num-vente-lbc>
+  const numVenteLbc = (itemId) => { if (itemId == null || itemId === '') return ''; try { return numeroLbcIdentite({ itemId }, lbcItemsBenef && typeof lbcItemsBenef === 'object' ? lbcItemsBenef : null, load('vrm_lbc_liens', {}) || {}) || ''; } catch (_) { return ''; } };
   // `null` tant qu'une source n'est pas lue (ou a raté) : jamais un bénéfice
   // partiel présenté comme complet. Une liste sinon.
   const autresBenefice = useMemo(() => {
@@ -16167,6 +16301,27 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     } catch (_) { return null; }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lbcLu, lbcVentes, lbcItemsBenef, numeros, buyByNum, ventesVc, excluAutre, forfaitSig, datesLbc]);
+  // (1er déc., tout-compter-2 — Julien : « comptabilise toutes les ventes ») LE HALO « VENDUE » DU STOCK (`vrm_stock_vendus`) :
+  // Vinted (ci-dessus) + les ventes Leboncoin, eBay, Vestiaire des 60 derniers jours, chacune vers SON N° par LES règles
+  // d'identité de l'app (`numLigneEbay` avec la coupure du 11 oct., `numeroLbcIdentite`, `ventesVcDe`) — jamais le titre.
+  // Un site pas lu n'allume rien (et n'éteint rien d'un autre). Vinted pas lu ⇒ on ne publie pas (la dernière valeur reste).
+  useEffect(() => {
+    try {
+      const liensLbc = load('vrm_lbc_liens', {}) || {};
+      const sites = numerosVendusSites({
+        ebay: Array.isArray(ebayCmd) ? ebayCmd : null, ebayEngagee: commandeEbayEngagee, numEbayLigne: (o, li) => numLigneEbay(o, li),
+        lbc: lbcLu === true && lbcItemsBenef ? avecDatesLbc(lbcVentes.ventes || [], datesLbc) : null, lbcAnnulee,
+        numLbc: (v) => numeroLbcIdentite(v, lbcItemsBenef || {}, liensLbc), dateLbc: (v) => Date.parse((v && v.dateVente) || ''),
+        vestiaire: Array.isArray(ventesVc) ? ventesVc : null, vcAnnulee: vcVenteAnnulee, dateVc: (v) => { const t = dateVenteVc(v); return t ? Number(t) : NaN; }, cleNum,
+      });
+      const liste = stockVendusPublie(stockVendusVinted, sites);
+      if (!liste) return;
+      const avant = load('vrm_stock_vendus', null);
+      const meme = avant && Array.isArray(avant.nums) && avant.nums.length === liste.length && avant.nums.every((x, i) => x === liste[i]);
+      if (!meme) save('vrm_stock_vendus', { nums: liste, at: Date.now() });
+    } catch (_) {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockVendusVinted, ebayCmd, lbcLu, lbcVentes, lbcItemsBenef, ventesVc, datesLbc]);
   // (11 nov., parité) Les ventes Leboncoin, eBay, Vestiaire reliées à leur paire, par leur id
   // (le même que celui des lignes de `declarables`) : le rapport du mois et le registre
   // annuel y lisent le prix d'achat et le N°. `autresBenefice` pas su ⇒ carte vide (rien inventé).
@@ -16397,8 +16552,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (src/pasEnLigne.js). Les achats Vinted ne sont jugés que LUS (pas su ⇒ aucun).
   // (16 nov., lot achats-retour) Un achat en retour / litige / remboursé n'est pas « acheté, pas en ligne ».
   const buysAJuger = useMemo(() => buysBase.filter((o) => !achatHorsRelier(o, achatsHorsRelierRes)), [buysBase, achatsHorsRelierRes]);
+  // (1er déc., tout-compter-2) + ses achats eBay rangés (pas encore lus ou illisibles ⇒ sans eux : jamais devinés).
+  const pelAutresAchats = useMemo(() => { if (lbcLu !== true) return null; try { return achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, ebayAchats: Array.isArray(ebayAchats) ? ebayAchats : null, annulee: lbcAnnulee }); } catch (_) { return null; } }, [lbcLu, lbcVentes, vcEtat, vcBrut, ebayAchats]);
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait (`modeRetraits`) : il ne montre pas « Achetés, pas en ligne ».
-  const pasEnLigne = usePasEnLigne({ actif: (curSub === 'journee' || curSub === 'achats') && !modeRetraits, accounts, achats: Array.isArray(buys.items) && !buys.error ? buysAJuger : null, hors: offBuysTous, horsMasques });
+  const pasEnLigne = usePasEnLigne({ actif: (curSub === 'journee' || curSub === 'achats') && !modeRetraits, accounts, achats: Array.isArray(buys.items) && !buys.error ? buysAJuger : null,
+    // (1er déc., tout-compter) + ses achats Leboncoin et Vestiaire, LUS (Leboncoin pas lu ⇒ aucun : jamais deviné).
+    autresAchats: pelAutresAchats,
+    ventes: Array.isArray(sales.items) && !sales.error && !(sales.failedUids || []).length ? sales.items : null,
+    // (1er déc., tout-compter) Les ventes des autres sites, par LA règle de « vendu » (`vendus`, `ventesFaites`) : en cours tant
+    // qu'un site se lit, `null` si un site n'a pas pu être lu (pas su ⇒ aucun achat sans N° n'est jugé).
+    autresVentes: (lbcLu === undefined || ebayCmd === undefined || ventesVc === undefined) ? undefined : (lbcLu === null || ebayCmd === null || ventesVc === null) ? null : vendus,
+    hors: offBuysTous, horsMasques });
   const pasEnLigneJ = pasEnLigne.r && pasEnLigne.r.su ? pasEnLigne.r : null;
   const [feuillePasEnLigne, setFeuillePasEnLigne] = useState(false);
   const ouvrirPasEnLigne = (c) => {
@@ -17614,7 +17778,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const appliquerProposition = (cle, p) => {
     const w = ecritureProposition(p, { accNom: p.achat && p.achat._acc ? accNameOf(p.achat._acc) : '', photoDe: orderPhoto });
     if (cle.startsWith('v:')) setSaleOverride(cle.slice(2), w);
-    else setNumeros(prev => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; });
+    else { lienVoulu('vinted_annonce_numeros', cle.slice(2)); setNumeros(prev => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; }); }
   };
   const validerPropositions = async (cles) => {
     const choix = new Map([...propositionsPrix.m].filter(([c]) => !cles || cles.includes(c)));
@@ -17757,7 +17921,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (16 nov.) Un geste annulable qui dit le bénéfice et offre le reçu (`confirmerLiaison`) ; « Déplacer ici » dans le même geste.
     const o = cible._saleTx ? (sales.items || []).find((x) => String(x.transaction_id) === String(cible._saleTx)) || null : null;
     const ok = confirmerLiaison(a, cible._saleTx ? { genre: 'vente', tx: String(cible._saleTx), o } : { genre: 'annonce', id: String(cible.id), item: cible }, w, autres);
-    if (!ok) { for (const x of autres) { if (x.ou === 'vente') setSaleOverride(x.cle, x.patch); else setNumeros((prev) => { const u = { ...prev, [x.cle]: { ...(prev[x.cle] || {}), ...x.patch } }; save('vinted_annonce_numeros', u); return u; }); }
+    if (!ok) { for (const x of autres) { if (x.ou === 'vente') setSaleOverride(x.cle, x.patch); else { lienVoulu('vinted_annonce_numeros', x.cle); } if (x.ou !== 'vente') setNumeros((prev) => { const u = { ...prev, [x.cle]: { ...(prev[x.cle] || {}), ...x.patch } }; save('vinted_annonce_numeros', u); return u; }); }
       if (cible._saleTx) setSaleOverride(cible._saleTx, w); else updatePair(cible, w); }
     // (21 nov., lot relier-code) En SÉRIE : la vente (ou l'annonce) suivante tout de suite ; le geste reste annulable (sa pilule).
     if (cible._serie && serieRelRef.current) { const S = serieRelRef.current; ouvrirSerieA({ ...S, faits: S.faits + 1 }, S.i + 1); return; }
@@ -18130,6 +18294,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const relierAchatCle = async (key, a) => {
     const w = await ecritureRelierAchat(a); if (!w) return;
+    lienVoulu('vinted_annonce_numeros', key);
     setNumeros(prev => { const u = { ...prev, [key]: { ...(prev[key] || {}), ...w } }; save('vinted_annonce_numeros', u); return u; });
   };
 
@@ -18480,7 +18645,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Les écritures — chacune sur SON clic.
   const poserPatchAchat = (cle, patch) => {
     if (cle.startsWith('v:')) setSaleOverride(cle.slice(2), patch);
-    else setNumeros((prev) => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...patch } }; save('vinted_annonce_numeros', u); return u; });
+    else { if (patch && ('buyFromId' in patch)) lienVoulu('vinted_annonce_numeros', cle.slice(2)); setNumeros((prev) => { const k = cle.slice(2); const u = { ...prev, [k]: { ...(prev[k] || {}), ...patch } }; save('vinted_annonce_numeros', u); return u; }); }
   };
   const asoRelier = (tx, f) => {
     const a = buysBase.find((o) => String(o.transaction_id) === String(tx)); if (!a || !f) return;
@@ -18846,6 +19011,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lus = garder.map((w) => ({ w, e: ecriturePrixSaisi(w.prix) })).filter((x) => x.e.etat === 'ok');
     if (lus.length) {
       pointAvant('collage', `Collage de ${lus.length} prix d’achat`);   // revenir en arrière (Paramètres)
+      for (const { w } of lus) lienVoulu('vinted_annonce_numeros', w.key);   // (1er déc.) un prix collé remplace le lien, exprès
       setNumeros((prev) => { const u = { ...prev }; for (const { w, e } of lus) u[w.key] = { ...(u[w.key] || {}), ...e.patch }; save('vinted_annonce_numeros', u); return u; });
       setBuyByNum((prev) => { const u = { ...prev }; for (const { w, e } of lus) u[w.numero] = e.patch.buyPrice; save('vinted_buyprice_by_num', u); return u; });
     }
@@ -21644,6 +21810,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const r = coutReelVente({ plateforme: 'Vinted', prix: o.price && o.price.amount, fiche: entreeVenteLot(o, effEntry(o)), annulee: st === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
         return { c: r.net, etat: r.etat };
       }
+      // (1er déc., « Vestiaire nickel ») Le net d'une vente VESTIAIRE ne dépend que d'elle : rangée par la MÊME règle
+      // (`ventesAutresBenefice`, finalisée ou en cours selon `vcArgentVerse`, même prix d'achat, mêmes frais de fiche) —
+      // avant, il attendait que Leboncoin ET eBay soient lus (`autresBenefice` null ⇒ « — » partout) et une vente en
+      // cours n'avait jamais de net. Annulée ⇒ rien.
+      if (x.site === 'vestiaire') {
+        const v = (ventesVc || []).find((y) => y && String(y.id) === String(x.id));
+        if (!v || vcVenteAnnulee(v)) return null;
+        let r = null;
+        try { r = ventesAutresBenefice({ enCours: !vcArgentVerse(v), vestiaire: [v], lbc: [], ebay: [], numeros, achat: (f) => achatDe(withBuyByNum(f)),
+          frais: (f, pl) => coutsVente(ficheDeLaRegle(pl, f)).total, numLbc: () => '', numEbayLigne: () => '', excluAutre })[0] || null; } catch (_) { r = null; }
+        if (!r) return null;
+        const c = netDeVenteRangee(r);
+        return { c, etat: c == null ? 'achat' : 'ok' };
+      }
       const id = x.site === 'leboncoin' ? 'lbc:' + x.id : x.site + ':' + x.id;
       const v = autresParIdRapport.get(id);
       if (!v) return null;
@@ -21687,7 +21867,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const x = e.x || {}, v = e.v || {}, o = e.o || {};
         let num = '';
         try { if (e.__autre === 'eb') num = x.ordre ? (numLigneEbay(x.ordre, (x.ordre.lineItems || [])[0]) || '') : '';
-          else if (e.__autre === 'lbc') { const f = x.itemId ? (load('vinted_annonce_numeros', {}) || {})[x.itemId] : null; num = f && f.numero != null ? String(f.numero).trim() : ''; }
+          else if (e.__autre === 'lbc') num = numVenteLbc(x.itemId);
           else num = v.num || ''; } catch (_) { num = ''; }
         const titre = e.__autre === 'vc' ? (v.titre || '') : (x.titre || o.title || '');
         const photo = e.__autre === 'eb' ? (x.ordre ? photoCommande(x.ordre) : null) : e.__autre === 'lbc' ? photoArticle(o) : (v.photo || null);
@@ -23068,14 +23248,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (30 nov., capture de Julien : « 1 colis · À vérifier sur Vinted » — « ne me demande pas de vérifier sur Vinted, lis le
             // suivi ») Le transporteur a RÉPONDU pour le n° de SON bordereau sans dépôt : c'est lui qui le dit, plus Vinted.
             const luSansDepot = verif ? (() => { try { const k = suiviIdentiteVente(String(o.transaction_id || ''), bordsParTxn[String(o.transaction_id)] || null); const d = k && vcLoc0.departs instanceof Map ? vcLoc0.departs.get(k) : null; return d && d.essaiRes === 'ok' && !d.priseAt ? d : null; } catch (_) { return null; } })() : null;
-            const quandJ = luSansDepot ? tr('journee.pasDepose', { nom: nomTransporteur(luSansDepot.carrier) }) : verif ? tr('journee.limiteAVerifier') : quand;
+            // <colis-a-verifier-inconnu> (1er déc., fiabilité — « colis à vérifier sur Vinted » bloqué) Ce qui reste INCONNU, dit
+            // exactement, jamais « vérifie sur Vinted » : (a) la liste des ventes de SON compte n'est plus relue (> 24 h) — l'état du
+            // colis n'est pas su, le geste est d'ouvrir Vinted sur CE compte (la relecture tranche seule) ; (b) liste fraîche, toujours
+            // « à envoyer » : seule la vraie date limite manque (aucun e-mail de bordereau ne l'a donnée). </colis-a-verifier-inconnu>
+            const fraisV = verif && !luSansDepot ? fraicheurVentesColis(o) : null;
+            const quandJ = luSansDepot ? tr('journee.pasDepose', { nom: nomTransporteur(luSansDepot.carrier) }) : fraisV ? tr('envois.aConfirmer', { compte: fraisV.compte, heures: fraisV.heures == null ? '—' : fraisV.heures }) : verif ? tr('journee.limiteInconnue') : quand;
             const titreL = presses.length===1 ? `1 colis${verif?' :':''} ${quandJ}` : `${presses.length} colis pressés — le plus urgent${verif?' :':''} ${quandJ}`;
             const subL = `${num}${o.title||''}${qui?` · ${qui}`:''}${p.limite==='estimee'?' · date estimée (vente + 7 j)':''}`;
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
             const courtL = presses.length===1 ? '1 colis' : `${presses.length} colis pressés`;
-            const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : verif ? tr('journee.limiteAVerifierCourt') : limiteCourte(quand);
+            const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC.charAt(0).toUpperCase() + quandC.slice(1), plein: `${titreL} — ${subL}`,
               tab:'cat_bord', prio:p.depasse?0.15:0.6, limiteHeure:p.heure||'',
@@ -23852,9 +24037,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             <button type="button" className="vrm-day-task-ouvrir" aria-label={plein.replace(/\n/g, ' — ')} onClick={()=>{ if (j.avant) j.avant(); if (onNav && j.tab) onNav(j.tab); }}>
               {corpsTache(j, x)}
             </button>
-            <Bouton variante="secondaire" className="vrm-b-petit vrm-day-task-geste" title={tr('journee.supprimerLeboncoin')} aria-label={tr('journee.supprimerLeboncoin')} data-lbc-supprimer-journee={j.lbcSuppr.map((r) => r.id).join(' ')} disabled={!!lbcSupprEnVol} onClick={() => supprimerLbcJournee(j.lbcSuppr)}>
+            {/* (1er déc., agir-connecte-partout) la porte des comptes Leboncoin de ces annonces : sinon éteint, la ligne courte. */}
+            <SuitPorteC>{()=>{ const jgL = jugerCiblesC(j.lbcSuppr.map((r)=>({ site:'leboncoin', compte:String(r.compte||r.account||r.lbcUser||'').replace(/^lbc-account:/i,'') })), 'supprimer'); return <>
+            <Bouton variante="secondaire" className="vrm-b-petit vrm-day-task-geste" title={tr('journee.supprimerLeboncoin')} aria-label={tr('journee.supprimerLeboncoin')} data-lbc-supprimer-journee={j.lbcSuppr.map((r) => r.id).join(' ')} disabled={!!lbcSupprEnVol || !jgL.ok} {...(jgL.ok ? {} : { 'data-agir':'lecture', 'data-agir-raison': jgL.verdict.raison })} onClick={() => supprimerLbcJournee(j.lbcSuppr)}>
               {lbcSupprEnVol ? '…' : tr('journee.supprimer')}
             </Bouton>
+            {jgL.ok ? null : <PasConnecteeAgir verdict={jgL.verdict}/>}</>; }}</SuitPorteC>
           </div>
         ); };
         // (3 nov.) Une carte de litige : la carte ouvre la vente (ou l'achat) par sa
@@ -24876,8 +25064,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 ouvrir: () => { demanderVue('photodouble'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'photodouble' })); } catch (_) {} if (onNav) onNav('cat_annonces'); } } : null}
               haut={!baseKO ? <><RepriseAppareil titreDe={(id) => { const f = ficheUniqueDuNumero(numeros, cleNum(id)); if (!f) return ''; const t = String(f.title || '').trim(), z = String(f.size || '').trim(); return t && z && !t.includes(z) ? tr('af.rep.taille', { titre: t, taille: z }) : t; }}
                 onOuvrir={(id) => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(id) })); } catch (_) {} }}/><BienDemarrerApp comptes={accounts} comptesLus={!!accountsReady} onNav={onNav}
-                lecture={(Array.isArray(listings.items) && listings.items.length > 0) || (Array.isArray(sales.items) && sales.items.length > 0) ? true : null}
-                numeros={(usedNumeros || []).length > 0 || Object.values(numeros || {}).some((e) => e && String(e.numero || '').trim())}/></> : null}
+                lecture={(Array.isArray(listings.items) && listings.items.length > 0) || (Array.isArray(sales.items) && sales.items.length > 0) ? true : null}/></> : null}
               pret={baseKO || [xE, xR, xM, xP].every((x) => !!x && !x.pasSu)}
               affiche={{ n: nE, pasSu: nE == null, sous: ecart, ambre: colisJournee.some((c) => c.e && c.e.ambre), prets: nE == null || !em ? null : { n: nPrets, exact: em.exact !== false } }}
               // (19 nov., fiche directe) Un colis de la bande désigne un article : le toucher ouvre SA fiche, par identité (son N°,
@@ -24899,9 +25086,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   ouvrir: () => { demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null,
                 verifications: verifCeMatin === undefined ? undefined : verifCeMatin === null ? null : { n: verifCeMatin, ouvrir: () => { if (onNav) onNav('extension'); } },
               }}
-              // (23 nov., style-clarte-3) « Publier » : le parcours existant (choisir l'article dans la feuille, `vrm:publier-ailleurs`) ;
-              // « Relier » : Achats et sa feuille « Relier achats et ventes » (la même que son bouton).
-              onPublier={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}
+              // « Relier » : Achats et sa feuille « Relier achats et ventes » (la même que son bouton). (1er déc., rafale-plus) « Publier »
+              // est dans la feuille du « + » de la barre (src/enAttente/Nouveau.jsx), plus sur Ma journée.
               onRelier={() => demanderRelier(onNav)}
               aEcrire={<CarteNumerosAEcrire/>}
               onColis={() => { if (onNav && xE) onNav(xE.tab); }}
@@ -25343,6 +25529,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       })()}
       {curSub==='ventes' && (<>
         {!dansPlateforme && <ScreenHead icon="cash" title={tr('historiqueSites.type.ventes')} desc="Tout ce que tu as vendu : bénéfice par article, expédition, et tes documents comptables."/>}
+        <DonneesDu flux={['ventes', 'commandes']}/>
         {/* (11 nov., anti double vente) EN TÊTE : vendu ici, encore en ligne ailleurs — un toucher. */}
         {!baseKO && blocRetirerAilleurs(false)}
         {/* (2 nov., style « Fusion », son choix : « la première photo avec les stats
@@ -26249,6 +26436,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {!dansPlateforme && (modeRetraits
           ? <ScreenHead icon="qr" title={tr('achats.colisRetirer2')} desc="Les colis à aller chercher : code de retrait, date limite, point relais." right={gestesRetraitAchats()}/>
           : <ScreenHead icon="bag" title={tr('historiqueSites.type.achats')} desc="En route, reçus, et le prix payé." right={<div className="vrm-achats-gestes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>{boutonCalculette}{boutonGlisser}{gestesRetraitAchats}</div>}/>)}
+        {!modeRetraits && <DonneesDu flux={['achats']}/>}
         {/* (9 nov.) Pas dans Colis → À retirer : ce bloc y est rendu SOUS la liste (avant « Argent à vérifier ») et Colis porte
             déjà « Scanner » en tête de l'onglet (mode retrait) ; il ne reste que dans l'espace plateforme → Achats. */}
         {/* (11 nov., lot DJ3) « Scanner » au point relais vit dans la barre de la section « À retirer », en tête
@@ -26428,6 +26616,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           onImprimer={imprimerRetourAchat} onPreparer={preparerRetourPdf} onDepose={basculerRetourDepose} Photo={PhotoVinted}/>}
         {/* (15 nov., refonte-journee) Les retours sans nouvelles (date limite passée de plus de 7 jours, aucun fait) : « À vérifier ». */}
         {!modeRetraits && <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>}
+        {/* (1er déc., achats-suivi-complet) Le retour d'un colis pas retiré, puis l'argent qui revient : chaque étape sur sa preuve. */}
+        {!modeRetraits && !baseKO ? <div className="vrm-achats-rv" data-achats-rv=""><ArgentARevenir suivis={retoursArgent} lienDe={lienConv}/></div> : null}
+        {/* (1er déc., achats-suivi-complet) Achats → Points relais : par point (identité), %, délais, pas retirés. Replié, à un geste. */}
+        {!modeRetraits && !baseKO && !achatsVidePur ? <PointsRelaisAchats/> : null}
         {/* ⚠️ SUR « À RETIRER », CES TROIS COMMANDES N'AGISSENT SUR RIEN.
             Cet onglet n'affiche AUCUNE liste de commandes (`aFilter==='attente'`
             renvoie faux dans le filtre plus bas) : il montre les colis groupés
@@ -27545,8 +27737,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               // reliée PAR IDENTITÉ (le colis de SA transaction, de SA conversation ou de SON n° ; la ligne de suivi de SA
               // transaction) ; « autre » (l'e-mail de Vinted, qui ne nomme pas le transporteur) n'en est pas un.
               const e = entreeSuiviAchat(o); const carTk = tk && tk.carrier && tk.carrier !== 'autre' ? tk.carrier : '';
-              const car = carTk || (e && e.transporteur) || (su ? transporteurDeForme(su) : '') || '';
-              const trA = car || su ? transporteurColis(car, su) : null;
+              // (1er déc., achats-suivi-complet — « je veux vraiment tous les transporteurs ») LA règle d'un achat (src/transporteurAchat.js) :
+              // toutes les sources reliées par identité (SA ligne de suivi Vinted, le colis de SA transaction/conversation, SON n°) ;
+              // rien ⇒ « Transporteur pas encore dit » et SA raison, jamais une case vide.
+              const trA = transporteurAchat({ declares: [e && e.transporteur, carTk, (relaisDe(o) || {}).transporteur], suivi: su, transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null, etape: st });
+              const car = trA.cle || carTk || (e && e.transporteur) || (su ? transporteurDeForme(su) : '') || '';
               const ls = su && st.step !== 0 ? ligneSuiviAchat(o, su, car, trA, !st.retour && st.step >= 1 && st.step < 4) : null;
               const m = montantCommande(o);
               // Le POINT où il attend (ou a été retiré) : le lieu LU dans l'e-mail relié par identité (`trackForBuy`). Le code et la
@@ -27559,7 +27754,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               return { cle: String(o.transaction_id), o, tk, titre: o.title || '', photo: orderPhoto(o) || (photosTxAchats[String(o.transaction_id)] && photosTxAchats[String(o.transaction_id)].photo) || '',
                 prix: m != null ? montant(m, { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' }) : '', prixNombre: m,
                 t: quandCommandeVinted(o), num: buyNumByTxn[String(o.transaction_id)] || '', compte: o._acc ? accNameOf(o._acc) : '', etape: st,
-                transporteur: ls && ls.nom ? { nom: ls.nom, logo: ls.logo } : trA && trA.cle && trA.nom ? { nom: trA.nom, logo: <LogoTransporteur cle={trA.cle} taille={18}/> } : null,
+                transporteur: ls && ls.nom ? { nom: ls.nom, logo: ls.logo, cle: trA.cleStat } : trA.dit ? { nom: trA.nom, logo: trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>, cle: trA.cleStat }
+                  : { nom: tr('asc.pasDitCourt'), logo: <LogoInconnu taille={18}/>, cle: 'pas-dit', raison: trA.raison },
                 code: st.step === 3 && tk ? codeRetrait(tk.code) : '', point, limite, manque,
                 // (20 nov., Julien : « comme Ventes ») Le N° DE SUIVI de l'achat (lu par l'extension : `suivisVinted`, `suiviCourant`,
                 // ou le colis relié par SON n° de transaction) et le lien chez SON transporteur (`ligneSuiviAchat`, la ligne du téléphone).
@@ -27584,9 +27780,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const lusEnCours = lusDe(uidsDe(enCoursA)), lusTous = lusDe(uidsDe(buysBase));
             const statutsLusLe = !Array.isArray(lignesA) ? achatsLusLe : lusEnCours.length ? Math.min(...lusEnCours) : lusTous.length ? Math.max(...lusTous) : achatsLusLe;
             const joursStatuts = lusEnCours.length && Number.isFinite(statutsLusLe) ? Math.floor((Date.now() - statutsLusLe) / 86400000) : 0;
+            // (1er déc., Julien : « Mis à jour il y a 20 jours… aucun sens ») La date est VRAIE (la lecture de « Mes commandes »
+            // la plus ancienne parmi les comptes qui ont un achat en cours, `harvestTs`) ; la note dit DE QUEL compte (le plus vieux).
+            const uidVieux = joursStatuts >= 1 ? uidsDe(enCoursA).find((u) => Number(_harvestSeen[`${u}_orders_purchased`]) === statutsLusLe) : null;
+            const accVieux = uidVieux ? (accounts || []).find((a) => String(a && a.vinted_user_id) === uidVieux) : null;
+            const nomVieux = accVieux ? accNameOf(accVieux) : '';
             const nSansSuivi = Array.isArray(lignesA) ? lignesA.filter((l) => l.manque === 'suivi-pas-lu').length : 0;
             const hautA = joursStatuts >= 1 || nSansSuivi > 0 ? <div className="n-tt-notes" data-achats-notes="">
-              {joursStatuts >= 1 ? <p className="n-tt-note" data-achats-statuts-vieux={String(joursStatuts)} data-ton="geste">{tr('as.statutsVieux', { n: joursStatuts })}</p> : null}
+              {joursStatuts >= 1 ? <p className="n-tt-note" data-achats-statuts-vieux={String(joursStatuts)} data-achats-statuts-compte={nomVieux ? '1' : '0'} data-ton="geste">{nomVieux ? tr('as.statutsVieuxCompte', { n: joursStatuts, compte: nomVieux }) : tr('as.statutsVieux', { n: joursStatuts })}</p> : null}
               {nSansSuivi > 0 ? <p className="n-tt-note" data-achats-manque-phrase="suivi-pas-lu" data-n={String(nSansSuivi)}>{tr('as.phrase.suivi', { n: nSansSuivi })}</p> : null}
             </div> : null;
             return <AchatsTableau lignes={lignesA} filtres={filtresA} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
@@ -27681,12 +27882,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     pleine largeur. L'incohérence prouvée (ambre) seulement en route (au relais ⇒ « À retirer »). */}
                 {!cancelled && (()=>{ const su = suivi || suivisAchat(o, indexSuivisAchats)[0]; const e = entreeSuiviAchat(o);
                   // (29 nov., achats-suivi) Sans n° : le transporteur NOMMÉ par une source reliée par identité (jamais « autre », l'e-mail de Vinted).
-                  if (!su) { const c0 = (tk && tk.carrier && tk.carrier !== 'autre' ? tk.carrier : '') || (e && e.transporteur) || ''; const t0 = c0 ? transporteurColis(c0, '') : null;
-                    return t0 && t0.cle && t0.nom ? <div className="vrm-buy-transp" data-achat-transporteur={cleStatTransporteur(t0)} style={{display:'flex',alignItems:'center',gap:6,fontSize:13,color:C.muted}}><LogoTransporteur cle={t0.cle} taille={18}/><span>{t0.nom}</span></div> : null; }
-                  const car = (tk && tk.carrier) || (e && e.transporteur) || transporteurDeForme(su) || '';
-                  const trA = transporteurColis((tk && tk.carrier) || (e && e.transporteur) || '', su);
+                  // (1er déc., achats-suivi-complet) LA règle d'un achat (src/transporteurAchat.js) ; rien de nommé ⇒ « Transporteur pas encore
+                  // dit » en UNE ligne (pictogramme neutre, la raison en infobulle) — jamais une rangée muette, jamais un transporteur deviné.
+                  const trA = transporteurAchat({ declares: [e && e.transporteur, tk && tk.carrier, (relaisDe(o) || {}).transporteur], suivi: su || '', transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null, etape: st });
+                  const ligneCourte = () => <div className="vrm-buy-transp" data-achat-transporteur={trA.dit ? trA.cleStat : 'pas-dit'} data-achat-transporteur-raison={trA.dit ? undefined : trA.raison}
+                    title={trA.dit ? undefined : tr('asc.raison.' + trA.raison)} style={{display:'flex',alignItems:'center',gap:6,fontSize:13,color:C.muted}}>
+                    {trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>}<span>{trA.dit ? trA.nom : tr('asc.pasDit')}</span></div>;
+                  if (!su) return ligneCourte();
+                  const car = trA.cle || (tk && tk.carrier) || (e && e.transporteur) || transporteurDeForme(su) || '';
                   const enCours = !st.retour && st.step>=1 && st.step<4;
-                  const ls = ligneSuiviAchat(o, su, car, trA, enCours); if (!ls) return null;
+                  const ls = ligneSuiviAchat(o, su, car, trA, enCours); if (!ls) return ligneCourte();
                   return <div className="vrm-buy-transp" data-achat-transporteur={cleStatTransporteur(trA)}>
                     <LigneSuivi C={C} cle={'a:' + o.transaction_id} suivi={ls.su} logo={ls.logo} nom={ls.nom} lien={ls.lien} court={ls.court} quand={ls.quand}
                       source={ls.source} etat={ls.etat} incoherences={ls.inc} toast={toast}
@@ -27820,7 +28025,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 52, padding: '8px 14px', marginBottom: 12, border: `1px solid ${C.border}`, borderRadius: 12, background: C.card, color: C.text, fontFamily: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
             <Icon name="box" size={18} style={{ color: C.muted, flexShrink: 0 }}/>
             <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{tr('pasEnLigne.titre')}</span>
-            <span style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap' }}>{[pasEnLigneJ.liste.length ? String(pasEnLigneJ.liste.length) : null, pasEnLigneJ.aConfirmer.length ? tr('pasEnLigne.aConfirmer', { n: pasEnLigneJ.aConfirmer.length }) : null].filter(Boolean).join(' · ')} ›</span>
+            {/* (1er déc.) Le PROUVÉ seul, « au moins » s'il y a un doute, « — » si rien n'est prouvé (jamais « 2 001 à confirmer »). */}
+            <span data-pel-entree-nombre="" style={{ fontSize: 13, color: C.muted, whiteSpace: 'nowrap' }}>{texteNombrePasEnLigne(pasEnLigneJ)} ›</span>
           </button>
         ) : null}
         {curSub === 'achats' && feuillePasEnLigne ? (
@@ -29228,7 +29434,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (11 nov., lot DJ8) « Offres auto » : l'interrupteur, ce que le moteur ferait, les seuils par paire, l'historique. */}
         {!designV2 && <div className="vrm-fav-zones"><Segmente label="Favoris ou offres automatiques" value={zoneFav} onChange={setZoneFav} options={[{ v: 'favoris', l: 'Favoris' }, { v: 'offres', l: 'Offres auto' }]}/></div>}
         {/* (22 nov., choix n° 33) Les offres reçues restées sans réponse, la plus ancienne d'abord ; un toucher ouvre le panneau. */}
-        {zoneMessages==='favoris' && zoneFav==='offres' && <div className="vrm-osr" data-osr-messages=""><OffresSansReponseListe res={offresSR} euros={(x)=>fmt(x)} onOuvrir={ouvrirOffreSR} Note={NoteAcheteurApp} Icon={Icon}/></div>}
+        {zoneMessages==='favoris' && zoneFav==='offres' && <div className="vrm-osr" data-osr-messages=""><SuitPorteC>{()=><OffresSansReponseListe res={offresSR} euros={(x)=>fmt(x)} onOuvrir={ouvrirOffreSR} porte={porteOffreSR} Note={NoteAcheteurApp} Icon={Icon}/>}</SuitPorteC></div>}
         {zoneMessages==='favoris' && zoneFav==='offres' && <OffresAuto actif={offresAuto} virguleLue={extSait('offrespage')==='ok'} eteindreOffres={()=>{ setOffresAuto(false); save('vinted_offres_auto', false); }}
           refusMsg={refusMsg}
           refusVariantes={refusVariantes} variantesOk={extSait('variantes')==='ok'}
@@ -30103,7 +30309,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // (22 nov., dernière passe — banc ventes-relances 390) Au téléphone, « À régler » et les retours vivent dans une feuille
                     // ouverte par une ligne d'accès qui ne compte pas les relances : « À relancer » n'y paraissait JAMAIS (ni sa lecture).
                     // Il est rendu à part (`relances`), sous la ligne d'accès ; à l'ordinateur il reste dans le haut du tableau.
-                    const relancesN = voitSite('vinted') ? <RelancesVentes lire={lireRelancesVentes} nomDe={(uid) => { const a0 = (accounts || []).find((x) => String(x && x.vinted_user_id) === String(uid)); return a0 ? accNameOf(a0) : ''; }} onRelancer={() => ouvrirPanneau({ site: 'vinted', page: 'commandes', action: 'relancer' })}/> : null;
+                    const relancesN = voitSite('vinted') ? <SuitPorteC>{() => <RelancesVentes lire={lireRelancesVentes} nomDe={(uid) => { const a0 = (accounts || []).find((x) => String(x && x.vinted_user_id) === String(uid)); return a0 ? accNameOf(a0) : ''; }} onRelancer={(uid) => ouvrirPanneau({ site: 'vinted', compte: uid ? String(uid) : '*', page: 'commandes', action: 'relancer' })}
+                      porte={(uid) => { const v = agirMaintenantC('vinted', uid ? String(uid) : '*', 'automatisations', 'panneau'); return v.ok ? null : { raison: texteCourtAgir(v), code: v.raison, long: texteRaisonAgir(v) }; }}/>}</SuitPorteC> : null;
                     const retoursRangsN = !baseKO ? retoursNatif() : [];
                     // (21 nov., lot 77) « Retours en route · N » : les colis retour qui ROULENT vers lui (expédiés, en transit, au point).
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
@@ -30978,8 +31185,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const att = attenteColis(x);
                   if (x.__autre === 'vc') return faitsVc[x.v.id] ? null : { cle: 'vc:' + x.v.id, site: 'vestiaire', v: x.v, num: x.v.num || '', titre: x.v.titre || 'Article Vestiaire', photo: x.v.photo || null, att, pret: !!(x.v.bordereau || x.v.etiquette), x };
                   if (x.__autre === 'eb') return { cle: x.key, site: 'ebay', num: x.x.ordre ? (numLigneEbay(x.x.ordre, (x.x.ordre.lineItems || [])[0]) || '') : '', titre: x.x.titre || `Commande ${x.x.orderId}`, photo: x.x.ordre ? photoCommande(x.x.ordre) : null, lien: lienCommandeEbay(x.x.orderId, x.x.compte), att, pret: true, x };
-                  if (x.__autre === 'lbc') { if (faitsLbc[x.x.txId]) return null; const f = x.x.itemId ? (load('vinted_annonce_numeros', {}) || {})[x.x.itemId] : null;
-                    return { cle: 'lbc:' + x.x.txId, site: 'leboncoin', txId: x.x.txId, num: (f && f.numero != null) ? String(f.numero).trim() : '', titre: x.x.titre || (x.o && x.o.title) || '(sans titre)', photo: photoArticle(x.o || {}), att, pret: !!(x.o && x.o.label && x.o.label.voucherUrl), qr: (x.o && x.o.label && /^https?:\/\//.test(String(x.o.label.qrUrl || ''))) ? x.o.label.qrUrl : '', x }; }
+                  if (x.__autre === 'lbc') { if (faitsLbc[x.x.txId]) return null;
+                    return { cle: 'lbc:' + x.x.txId, site: 'leboncoin', txId: x.x.txId, num: numVenteLbc(x.x.itemId), titre: x.x.titre || (x.o && x.o.title) || '(sans titre)', photo: photoArticle(x.o || {}), att, pret: !!(x.o && x.o.label && x.o.label.voucherUrl), qr: (x.o && x.o.label && /^https?:\/\//.test(String(x.o.label.qrUrl || ''))) ? x.o.label.qrUrl : '', x }; }
                   const o = x.o, b = x.b; if (o ? isShipDone(o) : isBordShippedManual(b)) return null;
                   return { cle: 'v:' + (x.txn || x.key), site: 'vinted', o, b, num: (b ? numForBord(b) : '') || (o ? (effEntry(o)?.numero || '') : ''), titre: (o && o.title) || (b && (b.modele || b.article)) || 'Colis', photo: o ? orderPhoto(o) : bordPhoto(b), att, pret: !!x.pret, x };
                 }).filter(Boolean);
@@ -31113,11 +31320,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   // (5 nov.) Leboncoin : son QR DE DÉPÔT (« sans imprimer ») sur la carte, comme le bordereau — mesuré,
                   // `label.qrUrl` (api.leboncoin.fr/api/shippingproxy…) sur 2 des 3 ventes ; l'image si elle vient,
                   // sinon « Voir le QR ↗ » (`QrColis`) ; absent ⇒ rien de plus (le bordereau suffit).
-                  // Leboncoin : le N° par l'identifiant de l'annonce (`vinted_annonce_numeros[itemId]`, la règle
-                  // de l'écran Colis Leboncoin) ; le bordereau s'imprime, tamponné, depuis l'écran Colis Leboncoin.
+                  // Leboncoin : le N° par SON identité (`numVenteLbc`, <num-vente-lbc> — jamais les fiches Vinted), la règle
+                  // de l'écran Colis Leboncoin ; le bordereau s'imprime, tamponné, depuis l'écran Colis Leboncoin.
                   const x = e.x, o = e.o || {};
-                  const f = x.itemId ? (load('vinted_annonce_numeros', {}) || {})[x.itemId] : null;
-                  const num = (f && f.numero != null && String(f.numero).trim()) ? String(f.numero).trim() : '';
+                  const num = numVenteLbc(x.itemId);
                   const fait = load('vrm_lbc_colis_done', {}) || {};
                   return <CarteColisSite ident={e.key} site="leboncoin" photo={photoArticle(o)} titre={x.titre || o.title || '(sans titre)'} num={num}
                     sous={o.label && o.label.voucherUrl ? 'Leboncoin' : 'Leboncoin · bordereau à générer'} transporteur={e.tr} frise={friseColisFusion({}, {})}
@@ -31805,7 +32011,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onPasCelle={cibleRelier && cibleRelier.key && cibleRelier.key !== '_' ? (a)=>refuserLiaison(cibleRelier.key, String(a.transaction_id)) : null}
                 serie={pickerFor._serie && serieRel ? { i: serieRel.i, n: serieRel.liste.length, onPasser: passerSerie } : null}/>
               : <RelierAchatCorps C={C} cible={cibleRelier} achats={purchasesPick.loading ? null : purchasesPick.items} liens={liensAchats}
-                curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [st === 'leboncoin' ? 'Leboncoin' : 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
+                curTx={(entreePicker(pickerFor) || {}).buyFromId || ''} compteDe={(a)=>{ const st = siteDeAchat(a); return st === 'vinted' ? (accNameOf(a._acc)||'') : [NOM_SITE_ACHAT[st] || 'Vestiaire', a.compteSite || ''].filter(Boolean).join(' · '); }} prixDe={prixPayeAchat} onRelier={relierAchat}
                 autre={!!pickerFor._autre} actuel={achatRelie(entreePicker(pickerFor))} onDelier={delierAchatPicker}
                 dejaRelie={(a)=>detenteursAchat(a && a.transaction_id, { numeros, saleOv })}
                 receptionDe={receptionAchatMs} receptionEtat={receptionsRelierEtat} onFiltres={()=>setBesoinInfosRelier(true)}
@@ -33191,10 +33397,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <h2 className="vrm-qd-menu-titre">{a.numero ? `N°${a.numero} · ` : ''}{a.titre}</h2>
                 <button type="button" className="vrm-qd-fermer" aria-label="Fermer" onClick={()=>setDortAgir(null)}>✕</button>
               </div>
-              {choix.map(c=>{ const raison = c.bloque || ''; return (
-                <button key={c.k} type="button" className="vrm-qd-choix" data-qd-choix-geste={c.k} aria-disabled={raison?'true':undefined} title={raison||c.sous||undefined}
-                  onClick={()=>{ if (raison) { toast(raison); return; } c.go(); }}><span className="vrm-qd-choix-t">{c.t}</span>{c.sous ? <span className="vrm-qd-sous vrm-qd-choix-sous" data-qd-choix-sous="">{c.sous}</span> : null}</button>
-              ); })}
+              <SuitPorteC>{()=>choix.map(c=>{
+                // (1er déc., agir-connecte-partout) Republier, baisser, écrire aux favoris : la PORTE du compte de CETTE annonce
+                // (file ou panneau) — refusée ⇒ éteint d'avance, la ligne courte, rien ne part au toucher.
+                const gP = { republier:'republier', prix:'prix', favoris:'favoris' }[c.k];
+                const uidA = String((a.it && a.it._acc && a.it._acc.vinted_user_id) || '');
+                const vP = gP ? (()=>{ const v1 = agirMaintenantC('vinted', uidA, gP, 'file'); return v1.ok ? v1 : agirMaintenantC('vinted', uidA, gP, 'panneau'); })() : null;
+                const porteNon = vP && !vP.ok ? vP : null;
+                const raison = c.bloque || (porteNon ? texteCourtAgir(porteNon) : ''); return (
+                <button key={c.k} type="button" className="vrm-qd-choix" data-qd-choix-geste={c.k} aria-disabled={raison?'true':undefined} title={porteNon ? texteRaisonAgir(porteNon) : (raison||c.sous||undefined)}
+                  {...(porteNon ? { 'data-agir':'lecture', 'data-agir-ligne':'dedans', 'data-agir-raison': porteNon.raison } : {})}
+                  onClick={()=>{ if (raison) { toast(raison); return; } c.go(); }}><span className="vrm-qd-choix-t">{c.t}</span>{porteNon ? <PasConnecteeAgir verdict={porteNon}/> : c.sous ? <span className="vrm-qd-sous vrm-qd-choix-sous" data-qd-choix-sous="">{c.sous}</span> : null}</button>
+              ); })}</SuitPorteC>
             </div>
           </SheetShell>
         );
@@ -33212,8 +33426,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const vc = vintedDeChrome();
         const actions = actionsPossibles({ selection: choisies.map(a=>({ id:a.id, uid:a.uid, etat:a.etat })), chrome: vc === undefined ? undefined : (vc ? String(vc.uid||'') : null),
           capOk: (cap)=>extSait(cap)==='ok', nomCompte: (u)=>{ const a=(accounts||[]).find(x=>String(x.vinted_user_id)===String(u)); return a ? accNameOf(a) : ''; } });
-        return <ActionsSelectionFeuille choisies={choisies} actions={actions} onClose={()=>setActionsSelOpen(false)}
-          onLancer={(k)=>{ setActionsSelOpen(false); lancerActionSel(k, choisies); }}/>;
+        // (1er déc., agir-connecte-partout) Une action qui part par l'extension : la PORTE des comptes de la sélection (file ou
+        // panneau) — aucun compte connecté ⇒ éteinte d'avance, la ligne courte (src/agir/court.js).
+        const GESTE_SEL = { recreer:'republier', modifier:'prix', versBrouillon:'republier', enLigne:'republier', baisser:'baisser', masquer:'masquer', afficher:'masquer' };
+        const jugees = (cibles) => actions.map((x)=>{ if (!x.ok || !GESTE_SEL[x.k]) return x; const j = jugerCiblesC(cibles, GESTE_SEL[x.k]);
+          return j.ok ? x : { ...x, ok:false, raison: texteCourtAgir(j.verdict), porte: j.verdict.raison }; });
+        const cibles = [...new Set(choisies.map(a=>String(a.uid)))].map((u)=>({ site:'vinted', compte:u }));
+        return <SuitPorteC>{()=><ActionsSelectionFeuille choisies={choisies} actions={jugees(cibles)} onClose={()=>setActionsSelOpen(false)}
+          onLancer={(k)=>{ setActionsSelOpen(false); lancerActionSel(k, choisies); }}/>}</SuitPorteC>;
       })()}
       {catalogueOuvert && (
         // (14 nov., lot messages-achats-plus, 110) Le catalogue privé : il choisit, le SERVEUR projette (jamais le prix d'achat).
@@ -33545,23 +33765,25 @@ const poserLecturesEcrit = (l) => { _lecturesEcrit.liste = Array.isArray(l) ? l 
 // le nombre d'annonces en vente qui ne portent AUCUNE identité VRM (ni référence, ni lien posé à
 // la main) — chacune pourrait être n'importe quel article. Les ventes ne sont pas relues ici : une
 // annonce vendue encore comptée en vente ne fait que retenir la preuve (le côté sûr).
-// Rend `{ comptes: [{ compte, lu }], sansIdentite }`, ou `null` = pas su.
+// Rend `{ comptes: [{ compte, nom, lu }], sansIdentite }`, ou `null` = pas su (la règle : `preuveLbcDe`, src/pasEnLigne.js, 1er déc.).
 async function lireLbcPreuve() {
   try {
     const ls = await lbcListingsSession();
     if (!ls || !ls.items) return null;
-    const liens = { ...(load('vrm_lbc_liens', {}) || {}) };
-    const comptes = new Set();
-    let sansIdentite = 0;
-    for (const ad of Object.values(ls.items || {})) {
-      if (!ad || ad.id == null) continue;
-      const c = idCompteLbcPur(ad.account || ad.lbcUser); if (c) comptes.add(c);
-      if (!annonceLbcEnVente(ad, new Set())) continue;
-      if (etatEnLigneLbc(ad, { enVente: (x) => annonceLbcEnVente(x, new Set()), lectures: ls.lectures || {}, maintenant: Date.now() }).etat === 'sortie') continue;
-      if (!(ad.ref || ad.customRef || (liens[String(ad.id)] != null && String(liens[String(ad.id)]).trim()))) sansIdentite++;
-    }
-    for (const k of Object.keys(ls.lectures || {})) { const c = idCompteLbcPur(k); if (c) comptes.add(c); }
-    return { comptes: [...comptes].map((c) => { const L = lectureCompleteLbc(ls.lectures || {}, c); return { compte: c, lu: L ? L.at : null }; }), sansIdentite };
+    // (1er déc.) SES comptes : « Mes comptes » (`lbc_accounts`, projeté), ses lectures complètes, ses ventes ; jamais le
+    // compte porté par une annonce relevée chez un autre vendeur (48 sur 49 chez lui). Pas lu ⇒ pas su.
+    const [ra, rv] = await Promise.all([
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_accounts&select=a:data->accounts`).catch(() => null),
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`).catch(() => null),
+    ]);
+    if (!Array.isArray(ra)) return null;
+    const lectures = ls.lectures || {};
+    const enVente = (x) => annonceLbcEnVente(x, new Set());
+    return preuveLbcDe({ items: ls.items, comptes: (ra[0] && ra[0].a) || {}, lectures,
+      prouves: Array.isArray(rv) ? [...comptesLbcProuves((rv[0] && rv[0].ventes) || {}, ls.items)] : [],
+      exclus: exclusNormesPel(load(CLE_COMPTES_EXCLUS_PEL, {})).leboncoin, liens: { ...(load('vrm_lbc_liens', {}) || {}) },
+      enVente, etatDe: (ad) => etatEnLigneLbc(ad, { enVente, lectures, maintenant: Date.now() }).etat,
+      lectureDe: (c) => { const L = lectureCompleteLbc(lectures, c); return L ? L.at : null; } });
   } catch (_) { return null; }
 }
 // ⟦← App.jsx #260⟧
