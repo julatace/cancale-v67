@@ -7531,6 +7531,16 @@ async function pauseVinted() {
 // 5.452 (`envoisurs`) : l'heure de reprise dite en clair (« 14 h 10 »), heure de CET ordinateur.
 function heureReprise(ms) { const d = new Date(Date.now() + Math.max(0, Number(ms) || 0)); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; }
 const RAISON_SESSION_EXPIREE = "ta session Vinted a expiré sur ce compte : reconnecte-toi sur vinted.fr (ce compte) — rien n'est parti, VRM reprendra ensuite";
+// 5.473 : la cause d'une pause, telle qu'elle a été POSÉE (pour la fenêtre des favoris) : le code HTTP de Vinted, la
+//    famille de la requête refusée (`favori` = un envoi de message aux favoris, sinon une lecture ou un autre geste), le
+//    palier et sa durée. Des codes, jamais un texte ; un champ inconnu reste vide (la fenêtre ne dit alors que l'heure).
+function causePauseVinted(p) {
+  if (!p || typeof p !== 'object') return null;
+  const statut = [403, 429].includes(Number(p.statut)) ? Number(p.statut) : 0;
+  const quoi = String(p.quoi || '').replace(/[^a-z]/gi, '').slice(0, 20);
+  const niveau = Math.max(0, Math.min(PAUSE_PALIERS_MIN.length, Number(p.niveau) || 0));
+  return { statut, quoi, niveau, minutes: niveau ? PAUSE_PALIERS_MIN[niveau - 1] : 0, depuis: Number(p.depuis) || 0 };
+}
 function raisonPauseVinted(p) {
   const min = Math.max(1, Math.ceil(Number((p && p.resteMs) || 0) / 60000));
   return `Vinted demande de ralentir — réessaie dans ${min} min`;
@@ -17432,7 +17442,8 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
   // 5.459.1 (revue 2, défaut 3 ; revue 3) : le bail de la tentative perdu (refusé, trop vieux) ⇒ RIEN ne part — vérifié DANS la
   //    file des requêtes, au moment où celle-ci part (plus bas), jamais seulement à l'entrée de la file.
   if (!ecritureFavoriPermise(adresse)) { noterDiag('favori_req_adresse_refusee'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'ecriture', raison: RAISON_ECRITURE_REQUETE }; }
-  return requeteVinted('api', async () => {
+  // 5.473 : la famille `favori` (au lieu de `api`) — une pause posée par un refus de CET envoi se dit « en envoyant un message ».
+  return requeteVinted('favori', async () => {
     // 5.459.1 (revue 3) : revérifié AU MOMENT où la requête part (une écriture tenue dans la file une-par-une ne part jamais sur un bail perdu).
     if (!bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { status: 0, ok: false, json: null, rienParti: true, sansPage: 'bail', bailPerdu: true }; }
     const pg = await pageVintedPour(acc);
@@ -24816,7 +24827,9 @@ async function poserActionEnCours(st) {
     enCours: !!st.enCours, prochain: Number(st.prochain) || null, quoi: String(st.quoi || ''), attente: String(st.attente || ''),
     verification: st.attente === 'verification', robot: !!st.robot, robotAt: st.robot ? Number(st.robot.at) || null : null, item,
     // 5.450 : « En pause (Vinted) jusqu'à … » — l'heure de la pause POSÉE (`vrmPauseVinted`), jamais devinée.
-    pauseVintedJusqua: st.attente === 'pause' ? await (async () => { try { const p = await pauseVinted(); return p && Number(p.jusqua) > Date.now() ? Number(p.jusqua) : null; } catch (_) { return null; } })() : null,
+    // 5.473 (Julien, 1er déc. : « c'est quoi la pause ») : et SA CAUSE telle qu'elle a été posée (le code de Vinted, la
+    //    famille de la requête refusée, le palier) — la fenêtre la dit en clair ; rien n'est deviné, absente ⇒ rien dit.
+    ...(st.attente === 'pause' ? await (async () => { try { const p = await pauseVinted(); return p && Number(p.jusqua) > Date.now() ? { pauseVintedJusqua: Number(p.jusqua), pauseVintedCause: causePauseVinted(p) } : { pauseVintedJusqua: null }; } catch (_) { return { pauseVintedJusqua: null }; } })() : { pauseVintedJusqua: null }),
     // Les 3 suivants (photo, titre), dans l'ordre de la file : ni passés ni en cours.
     suivants: (Array.isArray(st.items) ? st.items : []).filter((x) => !(Array.isArray(st.passes) && st.passes.includes(x.id)) && !(item && item.id === x.id)).slice(0, 3) });
 }
@@ -27046,7 +27059,17 @@ async function tickFavorisCarte() {
         return;
       }
       if (horsLigne()) return attendre('reseau');
-      if (await pauseVinted()) return attendre('pause');
+      // ⚠️ 5.473 (Julien, 1er déc., capture 10:01 « En pause (Vinted) jusqu'à 10:15 ») : la pause RÉELLE de Vinted (429/403,
+      //    `vrmPauseVinted`, inchangée) — mais l'heure montrée suit la pause EN COURS : une pause reposée ou montée d'un palier
+      //    pendant que la file attendait déjà gardait l'ANCIENNE heure (l'attente ne changeait pas de code ⇒ rien réécrit),
+      //    puis « En pause (Vinted) » sans heure, une pause qui semblait ne jamais finir. La file repart à l'alarme
+      //    suivante (30 s au plus) ; la fenêtre dit « reprise… » dès l'heure passée.
+      { const pv = await pauseVinted();
+        if (pv) {
+          const jq = Number(pv.jusqua) || 0;
+          if (st.attente !== 'pause' || Number(st.pauseJ) !== jq) { st.attente = 'pause'; st.attenteAt = Date.now(); st.pauseJ = jq; await poserEtatFavorisCarte(st); }
+          return;
+        } }
       const actif = await compteConnecte(st.dom || 'www.vinted.fr');
       if (!actif || String(actif) !== st.uid) return attendre('autre_compte');
       let tabs = [];
