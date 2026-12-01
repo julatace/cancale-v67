@@ -3701,3 +3701,58 @@ R rouges ; tri par âge ⇒ L rouge). Ajouté à la CI (part 2 ; `ci-controles -
 entrée, plan, lecture seule à 390 et 1512, clair et sombre — « Baisser à 61 € » prend toute la largeur au téléphone (le prix
 coupé à trois colonnes), et un bouton éteint se voit enfin en clair (la règle de `finitions.css` le redessinait comme allumé :
 corrigé ici seulement, à regarder pour toute l'app).
+
+### Statistiques plus visuelles — le panorama (1er déc. 2026, branche `claude/stats-visuelles`)
+Julien : « améliore l'onglet stat, fais de meilleures stats, je veux que tout soit plus visuel ».
+
+**Ce qu'on voyait** (banc stats-vitrine, 390 et 1512) : cinq tuiles de texte (Vendu, Bénéfice, Temps pour vendre, En ligne,
+CA depuis le début) avec l'écart noyé dans une phrase (« +213 % par rapport à septembre »), puis une longue suite de cartes.
+Aucun graphique en tête, aucune vue « d'où vient l'argent ».
+
+**Ce qui change** (Argent → Statistiques, en tête de la vitrine, `src/natif/ecrans/StatsPanorama.jsx`, `stats-panorama.css`) :
+- **Le héros** : Vendu et Bénéfice en grand (28 px au téléphone, 36 px à l'ordinateur). L'écart avec la période d'avant AU
+  MÊME JOUR devient une **puce** (flèche + %, VERTE seulement pour une hausse, neutre sinon, jamais rouge — §7). La couverture
+  du bénéfice (« 3 prix d'achat sur 4 ») devient une **jauge** fine. Écart du bénéfice : semaine = le brut des jours publiés
+  (`beneficeDesJours` + `chiffreBrut`, la règle de la tuile) ; mois = `beneficeDuMoisPub` (la règle de « Comparer deux mois »),
+  montré SEULEMENT si elle redonne exactement le chiffre de la tuile ; année : aucun écart (aucune règle publiée) ; un côté
+  « — » ou partiel ⇒ aucun écart.
+- **Évolution** : vendu (barre forte), reçu (barre claire) et bénéfice brut (LA ligne verte, `--n-graphe-ligne`) par
+  **Jour (30 j) · Semaine (12) · Mois (12)**, un seul axe en euros. Toucher / survol / clavier ⇒ la valeur exacte de la
+  barre ; rien n'est choisi au départ (la barre en cours redirait la tuile : un nombre, une fois). Reçu pas su = filet
+  pointillé ; bénéfice pas su = la ligne se COUPE (jamais tirée vers 0) ; « Voir le tableau » pour les lecteurs d'écran.
+  Le grain est retenu sur l'appareil (`vrm_pano_grain`, confort).
+- **D'où vient le vendu** : barre empilée par site (ordre FIXE Vinted, Leboncoin, eBay, Vestiaire ; gris étagés + logo + nom),
+  montant et part ; un site illisible a sa ligne « — pas lu » (jamais 0) ; un total incomplet ne donne aucune part en %.
+  « Comptes {site} » seulement pour un site à plusieurs comptes (un compte seul redirait la ligne du site).
+- **En ligne** se touche ⇒ Annonces, vue « Paires qui dorment » (`demanderVue('dorment')`).
+- Les tuiles restent LES MÊMES éléments (`data-sv-*` inchangés, ordre vendu, benefice, delai, enligne, total) : les bancs
+  d'avant les lisent toujours. Grille : téléphone Vendu | Bénéfice, l'évolution, puis les trois autres et la répartition ;
+  ordinateur (≥ 1100 px) les cinq tuiles sur une ligne, l'évolution (3/5) et la répartition (2/5) dessous.
+
+**Aucun chiffre neuf** (`src/statsPanorama.js`, pur) : vendu par grain = `barresGrain` (nouvelle, src/statsVentes.js, la MÊME
+`somme` que `barresPeriode`, sur `ventesFaites`) ; reçu = `venduEtRecu` + `recuPublieEntre` (`vinted_urssaf_mois`, date de
+VERSEMENT) ; brut = `chiffreBrut(beneficeDesJours(...))` (`vrm_benefice_jours`) ; répartition = `ventesPar` sur les lignes
+de la tuile (la somme = la tuile) ; un site dont des ventes ne sont pas comptées (`venduNonComptees`) ⇒ « au moins » (et « — »
+s'il n'a rien d'autre : jamais « au moins 0 € »). Les marges par marque, ce qui part vite, les favoris → ventes restaient déjà
+dans leurs cartes (Ce qui rapporte le plus, Ce qui part vite, Pilotage) : rien n'est redit.
+
+**Deux pièges trouvés en regardant les captures** : (1) la règle globale « 44 px » des boutons (`styles-mineral.css`
+`button[aria-label]`) élargissait chaque colonne du graphique à 44 px — à 30 jours, les barres se chevauchaient et les points
+débordaient sur l'axe ; forcé à `min-width: 0` (le doigt vise le graphique ENTIER, `onPointerDown` choisit la colonne) ;
+(2) un `-0` possible dans les graduations (`+ 0`, §4.12).
+
+**Preuve** : banc `scripts/bancs/stats-visuelles.cjs` (232 verts, 390 tactile et 1512, clair et sombre) — A tout lu avec une
+vente Leboncoin (vendu par barre et par grain calculé à la main ; reçu re-sommé depuis la ligne publiée ; brut à la main avec
+« — » ; tableau = graphique ; toucher / survol / Tab ; sites et comptes, somme = tuile ; chaque montant écrit une fois ;
+colonnes dans le graphique, aucun point sur l'axe) · B tous les prix connus (écart du bénéfice semaine +63 % à la main, mois =
+« Comparer deux mois ») · P un compte illisible (« au moins », aucune puce, aucune part) · L Leboncoin illisible (« — »,
+jamais 0) · C ventes illisibles (« pas su », aucun montant). Rouge sur `origin/main` (32 rouges, `git archive`), rouge par
+mutation (bénéfice pas su ⇒ 0 : 4 rouges ; site illisible omis + écart faussé : 6 rouges). `npm run build`, audits
+traduction, quoi-de-neuf, icônes, carte-chiffres, bénéfice, données-écrans, style-vintex, studio, cohérence : verts.
+Bancs voisins (stats-vitrine, stats-plus, stats-premium, stats-detail, stats-categories, stats-compta, gains-reels,
+emails-stats-clairs, benefice-*, vendu-recu, outils-stats, stats-pilotage-place) : MÊMES rouges que `origin/main` le
+1er déc. (rouges d'avant, liés au changement de mois — voir `2026-12-01-bancs-mois.md`), aucun nouveau. budget-vitesse
+(journée, Argent) : vert ; morceau Stats +15 Ko JS / +12 Ko CSS non compressés, `index` inchangé.
+Captures : `livraison/stats-*.png` (hors dépôt).
+À faire plus tard (pas fait, bancs d'avant liés) : « Vendu par semaine » et « Vendu et reçu », plus bas, redisent une partie de
+l'évolution ; les replier demanderait de réécrire stats-vitrine et vendu-recu.
