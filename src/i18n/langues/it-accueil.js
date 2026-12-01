@@ -79,8 +79,8 @@ export default {
   "accueil.fin": "Domattina saprai cosa spedire, cosa ritirare e cosa dichiarare.",
   "accueil.gratuit": "Gratis per ora",
   "accueil.hautDePage": "VRM — inizio pagina",
-  "accueil.hero.sous": "Numeri di magazzino, pacchi, codici di ritiro e contabilità: ogni mattina VRM ti dice cosa fare, senza confondere gli articoli.",
-  "accueil.hero.titre": "Le tue vendite Vinted, Leboncoin, eBay e Vestiaire in un unico posto.",
+  "accueil.hero.sous": "Vinted, Leboncoin, eBay e Vestiaire in un solo posto: pacchi, codici di ritiro, numeri e contabilità.",
+  "accueil.hero.titre": "La tua rivendita, finalmente in ordine.",
   "accueil.journee.chapo": "Mostrato nell’app così com’è, con dati di esempio.",
   "accueil.journee.titre": "Tutto ciò che segue una vendita, in ordine.",
   "accueil.moment.colis.alt": "Pacchi da ritirare in VRM: il punto, codici 582 913 e K48 291. Dati di esempio.",
@@ -165,9 +165,8 @@ export default {
   "accueil.temps.moinsDUne": "< 1 min",
   "accueil.temps.note": "Stima: durate di riferimento ragionate gesto per gesto (a mano → con VRM), non risultati di clienti. Il tuo tempo reale può essere più breve o più lungo.",
   // (14 nov., idée d’accueil 146) la vidéo de 45 s en tête de la page
-  "accueil.video.voir": "Guarda VRM in 45 s",
   "accueil.video.legende": "La vera app, con dati di esempio. Senza audio, sottotitolata.",
-  "accueil.video.titre": "VRM in 45 secondi",
+  "accueil.video.titre": "Il video di VRM",
   "accueil.video.fermer": "Chiudi il video",
   // ── (15 nov., lot site-public) la page publique refaite au studio
   "accueil.moment.expedier.titre": "Le tue etichette di spedizione, con un tocco.",
@@ -203,4 +202,9 @@ export default {
   "accueil.parrain.ligne": "Invitato da un venditore? Con il suo link, −10 % sul tuo primo mese pagato.",
   "accueil.avis.titre": "Usano VRM",
   "accueil.prix.ligneCourte": { one: "{n} giorno gratis, poi {prix}/mese · senza impegno", other: "{n} giorni gratis, poi {prix}/mese · senza impegno" },
+  "accueil.video.titreDuree": "Guarda VRM in {duree}",
+  "accueil.video.chapo": "Una giornata di rivendita, dal primo pacco alla contabilità.",
+  "accueil.video.legendeVoix": "L’app vera, con dati di esempio. Sottotitolata in 5 lingue.",
+  "accueil.video.lire": "Guarda il video ({duree})",
+  "accueil.video.transcription": "Trascrizione",
 };

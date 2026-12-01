@@ -154,9 +154,12 @@ async function controlesRendu(nav, nom, opt, S) {
     const h1 = await pg.evaluate(() => { const l = document.querySelectorAll('[data-accueil] h1'); if (l.length !== 1) return { n: l.length }; const r = l[0].getBoundingClientRect(); return { n: 1, top: r.top, bottom: r.bottom, t: l[0].innerText }; });
     // (15 nov., lot site-public) La promesse : « Tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit » (h1),
     // ce qu'elle couvre juste dessous (numéros, colis, retraits, compta).
-    dit(h1.n === 1 && h1.bottom <= H && /ventes/i.test(h1.t) && /Vinted/.test(h1.t), `${nom} : un seul h1, dans le premier écran, la promesse (tes ventes Vinted…)`, JSON.stringify(h1));
+    // (1er déc., Julien : « un accueil incroyable », titre court) Un seul h1, dans le premier écran, de 6 mots au plus ;
+    // les plateformes (Vinted…) sont nommées juste dessous, dans le premier écran (la phrase).
+    const mots = (h1.t || '').trim().split(/\s+/).filter((m) => /[\p{L}\d]/u.test(m)).length;
+    dit(h1.n === 1 && h1.bottom <= H && mots >= 2 && mots <= 6, `${nom} : un seul h1, dans le premier écran, court (≤ 6 mots)`, JSON.stringify({ ...h1, mots }));
     const hautTexte = await pg.evaluate(() => { const s = document.querySelector('[data-section="hero"] .av-sous'); const r = s && s.getBoundingClientRect(); return s ? { t: s.innerText, bas: r.bottom } : null; });
-    dit(!!hautTexte && hautTexte.bas <= H && /colis/i.test(hautTexte.t) && /compta/i.test(hautTexte.t), `${nom} : sous le titre, dans le premier écran, ce qu'elle couvre (colis, compta…)`, JSON.stringify(hautTexte));
+    dit(!!hautTexte && hautTexte.bas <= H && /colis/i.test(hautTexte.t) && /compta/i.test(hautTexte.t) && /Vinted/.test(hautTexte.t) && /Leboncoin/.test(hautTexte.t), `${nom} : sous le titre, dans le premier écran, les plateformes et ce qu'elle couvre (Vinted, Leboncoin, colis, compta…)`, JSON.stringify(hautTexte));
     const prix = await pg.evaluate((p) => {
       // (1er déc., Julien : « 7 jours gratuits, puis 16,99 €/mois ») « par mois » ou « /mois ».
       const re = new RegExp(`${p.replace(',', '\\,')}\\s*€\\s*(?:par mois|\\/\\s*mois)`);

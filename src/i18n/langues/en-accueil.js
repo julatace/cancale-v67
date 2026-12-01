@@ -79,8 +79,8 @@ export default {
   "accueil.fin": "Tomorrow morning, you’ll know what to ship, what to pick up and what to declare.",
   "accueil.gratuit": "Free for now",
   "accueil.hautDePage": "VRM — top of page",
-  "accueil.hero.sous": "Storage numbers, parcels, pickup codes and bookkeeping: every morning, VRM tells you what to do, without mixing up items.",
-  "accueil.hero.titre": "Your Vinted, Leboncoin, eBay and Vestiaire sales in one place.",
+  "accueil.hero.sous": "Vinted, Leboncoin, eBay and Vestiaire in one place: your parcels, pickup codes, storage numbers and accounts.",
+  "accueil.hero.titre": "All your reselling, finally sorted.",
   "accueil.journee.chapo": "Shown in the app as it is, with sample data.",
   "accueil.journee.titre": "Everything after a sale, sorted.",
   "accueil.moment.colis.alt": "VRM parcels to pick up: the pickup point, codes 582 913 and K48 291. Sample data.",
@@ -165,9 +165,8 @@ export default {
   "accueil.temps.moinsDUne": "< 1 min",
   "accueil.temps.note": "Estimate: reference durations reasoned task by task (by hand → with VRM), not customer results. Your real time may be shorter or longer.",
   // (14 nov., idée d’accueil 146) la vidéo de 45 s en tête de la page
-  "accueil.video.voir": "Watch VRM in 45 s",
   "accueil.video.legende": "The real app, on sample data. No sound, subtitled.",
-  "accueil.video.titre": "VRM in 45 seconds",
+  "accueil.video.titre": "The VRM video",
   "accueil.video.fermer": "Close the video",
   // ── (15 nov., lot site-public) la page publique refaite au studio
   "accueil.moment.expedier.titre": "Your shipping labels, in one tap.",
@@ -203,4 +202,9 @@ export default {
   "accueil.parrain.ligne": "Invited by a seller? With their link, 10% off your first paid month.",
   "accueil.avis.titre": "They use VRM",
   "accueil.prix.ligneCourte": { one: "{n} day free, then {prix}/month · no commitment", other: "{n} days free, then {prix}/month · no commitment" },
+  "accueil.video.titreDuree": "See VRM in {duree}",
+  "accueil.video.chapo": "A reselling day, from the first parcel to the accounts.",
+  "accueil.video.legendeVoix": "The real app, with sample data. Subtitled in 5 languages.",
+  "accueil.video.lire": "Play the video ({duree})",
+  "accueil.video.transcription": "Transcript",
 };

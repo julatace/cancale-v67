@@ -84,6 +84,8 @@ const MOMENTS = [
   { id: 'comptes', capture: 'comptes' },
 ];
 const texteMoment = (id, champ) => tr(`accueil.moment.${id}.${champ}`);
+// (1er déc.) Trois idées en grand (une ligne chacune, une grande image), puis trois tuiles.
+const GRANDS = ['numeros', 'expedier', 'compta'];
 // Les icônes des bénéfices (trait fin, comme l'app) : décor, le titre dit la chose.
 const ICONES = {
   numeros: 'M5 4h14v6H5zM5 14h14v6H5zM9 7h2M9 17h2',
@@ -160,7 +162,7 @@ export default function Accueil({ onEntrer }) {
     let io = null;
     try {
       io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 5% 0px' });
-      const f = document.querySelector('#fonctions .av-bento'); if (f) io.observe(f);
+      const f = document.querySelector('#fonctions .av-lignes'); if (f) io.observe(f);
     } catch (_) { setFonctionsPretes(true); }
     return () => { try { io && io.disconnect(); } catch (_) {} };
   }, []);
@@ -266,49 +268,67 @@ export default function Accueil({ onEntrer }) {
 
       <main>
         <section className="av-hero" data-section="hero">
-          <div className="av-in av-hero-grille">
-            <div className="av-hero-texte">
-              <p className="av-pour" data-pour-qui="">
-                <span className="av-pictos" aria-hidden="true">{PLATEFORMES.map((p) => <Picto key={p} site={p} />)}</span>
-                <span>{tr('accueil.hero.pour')}</span>
-              </p>
-              <h1 className="av-h1" data-definition="">{tr('accueil.hero.titre')}</h1>
-              <p className="av-sous">{tr('accueil.hero.sous')}</p>
-              <div className="av-actions">
-                {creer({ ref: ctaHaut })}
-                {exemple()}
-              </div>
-              {/* (1er déc., Julien : « moins de texte sous les boutons ») UNE ligne : l'essai et le prix des CGV, sans
-                  engagement. Le prérequis (l'extension sur l'ordinateur) est descendu dans les étapes. */}
-              <p className="av-prix-ligne" data-prix-ligne="">
-                <span data-essai={ESSAI_JOURS}>{tr('accueil.prix.ligneCourte', { n: ESSAI_JOURS, prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</span>
-              </p>
+          <div className="av-in av-hero-texte">
+            <p className="av-pour" data-pour-qui="">
+              <span className="av-pictos" aria-hidden="true">{PLATEFORMES.map((p) => <Picto key={p} site={p} />)}</span>
+              <span>{tr('accueil.hero.pour')}</span>
+            </p>
+            {/* (1er déc., Julien : « incroyable, irréprochable ») un titre court (≤ 6 mots) ; les plateformes et ce
+                que VRM couvre sont dits juste dessous, en une phrase. */}
+            <h1 className="av-h1" data-definition="">{tr('accueil.hero.titre')}</h1>
+            <p className="av-sous">{tr('accueil.hero.sous')}</p>
+            <div className="av-actions">
+              {creer({ ref: ctaHaut })}
+              {exemple()}
             </div>
-            <figure className="av-scene" data-scene-haut="">
+            {/* (1er déc., Julien : « moins de texte sous les boutons ») UNE ligne : l'essai et le prix des CGV, sans
+                engagement. Le prérequis (l'extension sur l'ordinateur) est descendu dans les étapes. */}
+            <p className="av-prix-ligne" data-prix-ligne="">
+              <span data-essai={ESSAI_JOURS}>{tr('accueil.prix.ligneCourte', { n: ESSAI_JOURS, prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</span>
+            </p>
+          </div>
+          {/* La scène : l'ordinateur au centre, l'iPhone devant, un reflet et une ombre douce ; au défilement, le
+              téléphone remonte à peine (CSS seul, « Réduire les animations » ⇒ immobile). Les étiquettes ne
+              cachent JAMAIS un écran : posées dessous, une seule sur iPhone. */}
+          <figure className="av-scene" data-scene-haut="">
+            <span className="av-scene-plateau">
               <span className="av-ecran-bureau"><span className="av-ecran-barre" aria-hidden="true"><i /><i /><i /></span><Capture nom="bureau" taille={BUREAU} paresseuse={sansSouris} alt={tr('accueil.capture.bureau')} /></span>
               <span className="av-tel av-tel-haut"><Capture nom="journee" paresseuse={false} prioritaire alt={tr('accueil.capture.iphone')} /></span>
-              {/* Le mouvement : trois étiquettes qui arrivent l'une après l'autre (décor, CSS seul ;
-                  « Réduire les animations » ⇒ posées, immobiles). Chacune nomme une fonction réelle.
-                  (1er déc., Julien) Elles ne cachent JAMAIS un écran : posées sous l'ordinateur, une seule sur iPhone. */}
-              <span className="av-bulles" aria-hidden="true">
-                <span className="av-bulle av-bulle-1"><i className="av-point av-point-vert" />{tr('accueil.bulle.bordereau')}</span>
-                <span className="av-bulle av-bulle-2"><i className="av-point" />{tr('accueil.bulle.retrait')}</span>
-                <span className="av-bulle av-bulle-3"><b className="av-plaque">N°</b>{tr('accueil.bulle.numero')}</span>
-              </span>
-              <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>
-            </figure>
-          </div>
-          <div className="av-in av-video-ligne"><AccueilVideo /></div>
+            </span>
+            <span className="av-bulles" aria-hidden="true">
+              <span className="av-bulle av-bulle-1"><i className="av-point av-point-vert" />{tr('accueil.bulle.bordereau')}</span>
+              <span className="av-bulle av-bulle-2"><i className="av-point" />{tr('accueil.bulle.retrait')}</span>
+              <span className="av-bulle av-bulle-3"><b className="av-plaque">N°</b>{tr('accueil.bulle.numero')}</span>
+            </span>
+            <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>
+          </figure>
         </section>
+
+        <AccueilVideo />
 
         <section className="av-fonctions" id="fonctions" data-section="fonctions">
           <div className="av-in">
-            <div className="av-tete" data-reveil="">
+            <div className="av-tete av-tete-centre" data-reveil="">
               <h2 className="av-h2">{tr('accueil.journee.titre')}</h2>
               <p className="av-chapo">{tr('accueil.journee.chapo')}</p>
             </div>
+            {/* Une idée par ligne, une grande image de l'app ; puis trois tuiles. */}
+            <div className="av-lignes">
+              {MOMENTS.filter((m) => GRANDS.includes(m.id)).map((m, i) => (
+                <article key={m.id} className={`av-ligne${i % 2 ? ' av-ligne-inverse' : ''}`} data-moment={m.id}>
+                  <div className="av-ligne-texte" data-reveil="">
+                    <Icone id={m.id} />
+                    <h3>{texteMoment(m.id, 'titre')}</h3>
+                    <p>{texteMoment(m.id, 'texte')}</p>
+                  </div>
+                  <span className="av-ligne-image" data-reveil="">
+                    <span className="av-tel av-tel-grand">{fonctionsPretes ? <Capture nom={m.capture} alt={texteMoment(m.id, 'alt')} /> : <span className="av-fenetre-vide" />}</span>
+                  </span>
+                </article>
+              ))}
+            </div>
             <div className="av-bento">
-              {MOMENTS.slice(0, 3).map(tuile)}
+              {MOMENTS.filter((m) => m.id === 'colis').map(tuile)}
               {/* Ton vrai bénéfice : un schéma, AUCUN chiffre (la vente − l'achat ; un prix d'achat
                   qui manque est dit, jamais deviné — §5 « au moins »). */}
               <article className="av-tuile av-tuile-benefice" data-moment="benefice" data-reveil="">
@@ -324,7 +344,7 @@ export default function Accueil({ onEntrer }) {
                   <span className="av-calcul-note">{tr('accueil.b.manque')}</span>
                 </div>
               </article>
-              {MOMENTS.slice(3).map(tuile)}
+              {MOMENTS.filter((m) => m.id === 'comptes').map(tuile)}
             </div>
             <p className="av-extension" data-moment="extension">
               <b>{tr('accueil.moment.extension.titre')}</b> {tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}{' '}

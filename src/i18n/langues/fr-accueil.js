@@ -79,8 +79,8 @@ export default {
   "accueil.fin": "Demain matin, tu sauras quoi poster, quoi retirer et quoi déclarer.",
   "accueil.gratuit": "Gratuit pour l’instant",
   "accueil.hautDePage": "VRM — haut de la page",
-  "accueil.hero.sous": "Numéros de rangement, colis, codes de retrait et compta : chaque matin, VRM te dit quoi faire, sans te tromper d’article.",
-  "accueil.hero.titre": "Tes ventes Vinted, Leboncoin, eBay et Vestiaire au même endroit.",
+  "accueil.hero.sous": "Vinted, Leboncoin, eBay et Vestiaire au même endroit : tes colis, tes codes de retrait, tes numéros et ta compta.",
+  "accueil.hero.titre": "Toute ta revente, enfin rangée.",
   "accueil.journee.chapo": "Montré dans l’app telle qu’elle est, sur des données d’exemple.",
   "accueil.journee.titre": "Tout ce qui suit une vente, rangé.",
   "accueil.moment.colis.alt": "Les colis à retirer de VRM : le relais, les codes 582 913 et K48 291. Données d’exemple.",
@@ -165,9 +165,8 @@ export default {
   "accueil.temps.moinsDUne": "< 1 min",
   "accueil.temps.note": "Estimation : des durées de référence raisonnées geste par geste (à la main → avec VRM), pas des résultats de clients. Ton temps réel peut être plus court ou plus long.",
   // (14 nov., idée d’accueil 146) la vidéo de 45 s en tête de la page
-  "accueil.video.voir": "Voir VRM en 45 s",
   "accueil.video.legende": "La vraie app, sur des données d’exemple. Sans son, sous-titrée.",
-  "accueil.video.titre": "VRM en 45 secondes",
+  "accueil.video.titre": "La vidéo de VRM",
   "accueil.video.fermer": "Fermer la vidéo",
   // ── (15 nov., lot site-public) la page publique refaite au studio
   "accueil.moment.expedier.titre": "Tes bordereaux, en un toucher.",
@@ -203,4 +202,9 @@ export default {
   "accueil.parrain.ligne": "Invité par un vendeur ? Avec son lien, −10 % sur ton premier mois payé.",
   "accueil.avis.titre": "Ils utilisent VRM",
   "accueil.prix.ligneCourte": { one: "{n} jour gratuit, puis {prix}/mois · sans engagement", other: "{n} jours gratuits, puis {prix}/mois · sans engagement" },
+  "accueil.video.titreDuree": "Voir VRM en {duree}",
+  "accueil.video.chapo": "Une journée de revente, du premier colis à la compta.",
+  "accueil.video.legendeVoix": "La vraie app, sur des données d’exemple. Sous-titrée en 5 langues.",
+  "accueil.video.lire": "Lire la vidéo ({duree})",
+  "accueil.video.transcription": "Transcription",
 };

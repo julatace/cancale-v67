@@ -1,53 +1,91 @@
-// ── « VOIR VRM EN 45 S » (14 nov., idée d'accueil 146) ─────────────────────
-// En tête de la page d'accueil : un bouton discret sous les deux gestes du haut.
-// RIEN n'est téléchargé avant son toucher (ni la vidéo, ni l'affiche) : la page
-// garde son budget de poids. Au toucher : l'affiche, puis la vidéo (720 × 1280,
-// ≤ 2 Mo, `preload="metadata"`), lue en silence (aucune piste audio), avec ses
-// commandes (jamais en boucle) ; les sous-titres de la langue de la page sont montrés
-// (pistes fr, en, es, it, de). Tournée dans la vraie app sur des données inventées
-// (scripts/films/accueil-video.cjs), et la légende le dit.
+// ── « VOIR VRM EN … » — LA SECTION VIDÉO DE LA PAGE D'ACCUEIL (1er déc., accueil-public) ──────────
+// (14 nov., idée d'accueil 146 : un bouton discret ; 1er déc., Julien : « une vidéo explicative à voix
+// magnifique » — la section est prête, la vidéo se tournera quand l'app sera finie.)
+// Tout vient d'UNE constante (src/accueil/video.js) : fichiers, affiche, durée, sous-titres.
+//  • L'affiche (une vraie image du film, l'app en mode exemple) ne se demande qu'à l'approche de la
+//    section ; la vidéo, seulement au toucher (`preload="none"`) : la page garde son budget de poids.
+//  • Au toucher : une fenêtre (<dialog> natif : Échap, focus gardé), la vidéo lue en ligne sur iPhone
+//    (`playsInline`), WebM puis MP4, la piste de sous-titres de la langue de la page (cinq pistes),
+//    et la transcription (le texte des sous-titres) sous un repli.
+//  • Jamais en boucle, jamais lue toute seule hors du toucher ; « Réduire les animations » respecté.
 import React from 'react';
 import { tr, langueCourante, LANGUES, NOMS_LANGUES as NOMS } from '../i18n/index.js';
+import { VIDEO, dureeDite, transcriptionDe } from './video.js';
 
-// Les styles de la page (`.av`, ses variables) : ici, pour ne rien ajouter au bloc de la page.
-const CSS = `
-.av-video-voir{display:flex;align-items:center;gap:8px;min-height:44px;margin:16px auto 0;padding:0 4px;border:0;background:none;color:var(--accent-texte);font:inherit;font-size:17px;font-weight:600;cursor:pointer}
-.av-video-voir:active{transform:scale(.97)}
-.av-video{margin:24px auto 0;max-width:320px;text-align:center}
-.av-video-film{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:28px;background:var(--fond2);box-shadow:var(--ombre)}
-.av-video .av-legende{text-align:center}
-.av-video-fermer{min-height:44px;padding:0 6px;border:0;background:none;color:var(--accent-texte);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-@media (prefers-reduced-motion:reduce){.av-video-voir:active{transform:none}}
-`;
+const mmss = (s) => { const n = Math.round(Number(s) || 0); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+
 export default function AccueilVideo() {
   const [ouverte, setOuverte] = React.useState(false);
-  const ref = React.useRef(null);
+  const [vue, setVue] = React.useState(false);          // l'affiche, demandée à l'approche
+  const [transcription, setTranscription] = React.useState(null);
+  const section = React.useRef(null), dlg = React.useRef(null), film = React.useRef(null), bouton = React.useRef(null);
   const l = langueCourante();
+  const duree = dureeDite(VIDEO.duree);
+
   React.useEffect(() => {
-    if (!ouverte || !ref.current) return;
-    try { const v = ref.current; for (const t of v.textTracks || []) t.mode = t.language === l ? 'showing' : 'disabled'; v.play && v.play().catch(() => {}); } catch (_) {}
+    let io = null;
+    try {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setVue(true); io.disconnect(); } }, { rootMargin: '0px 0px 5% 0px' });
+      if (section.current) io.observe(section.current);
+    } catch (_) { setVue(true); }
+    return () => { try { io && io.disconnect(); } catch (_) {} };
+  }, []);
+
+  React.useEffect(() => {
+    const d = dlg.current; if (!d) return;
+    if (ouverte) {
+      try { if (!d.open) (d.showModal ? d.showModal() : d.setAttribute('open', '')); } catch (_) { d.setAttribute('open', ''); }
+      const v = film.current;
+      try { for (const t of (v && v.textTracks) || []) t.mode = t.language === l ? 'showing' : 'disabled'; } catch (_) {}
+      try { v && v.play && v.play().catch(() => {}); } catch (_) {}
+    } else if (d.open) { try { d.close(); } catch (_) { d.removeAttribute('open'); } }
   }, [ouverte, l]);
-  if (!ouverte) {
-    return (
-      <>
-      <style>{CSS}</style>
-      <button type="button" className="av-video-voir" data-accueil-video="" onClick={() => setOuverte(true)}>
-        <svg viewBox="0 0 20 20" aria-hidden="true" width="20" height="20"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M8 6.5v7l5.5-3.5z" fill="currentColor" /></svg>
-        {tr('accueil.video.voir')}
-      </button>
-      </>
-    );
-  }
+
+  const fermer = () => { try { film.current && film.current.pause(); } catch (_) {} setOuverte(false); try { bouton.current && bouton.current.focus(); } catch (_) {} };
+  const lireTranscription = (e) => {
+    if (!e.currentTarget.open || transcription) return;
+    const src = VIDEO.sousTitres[l] || VIDEO.sousTitres.fr;
+    fetch(src).then((r) => (r.ok ? r.text() : '')).then((t) => setTranscription(transcriptionDe(t))).catch(() => setTranscription([]));
+  };
+  const ratio = `${VIDEO.largeur} / ${VIDEO.hauteur}`;
+
   return (
-    <figure className="av-video" data-accueil-video="ouverte">
-      <style>{CSS}</style>
-      <video ref={ref} className="av-video-film" src="/accueil/film-45s.mp4" poster="/accueil/film-45s.jpg" width={720} height={1280}
-        controls muted playsInline preload="metadata" aria-label={tr('accueil.video.titre')} data-accueil-video-film="">
-        {LANGUES.map((x) => <track key={x} kind="subtitles" srcLang={x} label={NOMS[x]} src={`/accueil/film-45s.${x}.vtt`} default={x === l} />)}
-      </video>
-      <figcaption className="av-legende">{tr('accueil.video.legende')}
-        {' '}<button type="button" className="av-video-fermer" data-accueil-video-fermer="" onClick={() => setOuverte(false)}>{tr('accueil.video.fermer')}</button>
-      </figcaption>
-    </figure>
+    <section className="av-video" id="video" data-section="video" data-video-etat={VIDEO.etat} ref={section}>
+      <div className="av-in av-video-grille">
+        <div className="av-video-texte" data-reveil="">
+          <h2 className="av-h2">{tr('accueil.video.titreDuree', { duree })}</h2>
+          <p className="av-chapo">{tr('accueil.video.chapo')}</p>
+          <p className="av-note">{VIDEO.voix ? tr('accueil.video.legendeVoix') : tr('accueil.video.legende')}</p>
+        </div>
+        <button type="button" ref={bouton} className="av-video-carte" data-accueil-video="" aria-haspopup="dialog"
+          aria-label={tr('accueil.video.lire', { duree })} onClick={() => setOuverte(true)}>
+          <span className="av-video-cadre" style={{ aspectRatio: ratio }}>
+            {vue ? <img src={VIDEO.affiche} alt="" width={VIDEO.largeur} height={VIDEO.hauteur} decoding="async" /> : null}
+          </span>
+          <span className="av-video-lecture" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg></span>
+          <span className="av-video-duree" aria-hidden="true">{mmss(VIDEO.duree)}</span>
+        </button>
+      </div>
+      <dialog ref={dlg} className="av-video-fenetre" aria-label={tr('accueil.video.titre')} onClose={() => setOuverte(false)}
+        onClick={(e) => { if (e.target === dlg.current) fermer(); }}>
+        {ouverte && (
+          <div className="av-video-boite">
+            <video ref={film} className="av-video-film" poster={VIDEO.affiche} width={VIDEO.largeur} height={VIDEO.hauteur}
+              controls playsInline preload="none" muted={!VIDEO.voix} data-accueil-video-film="" style={{ aspectRatio: ratio }}>
+              {VIDEO.webm && <source src={VIDEO.webm} type="video/webm" />}
+              <source src={VIDEO.mp4} type="video/mp4" />
+              {LANGUES.filter((x) => VIDEO.sousTitres[x]).map((x) => <track key={x} kind="subtitles" srcLang={x} label={NOMS[x]} src={VIDEO.sousTitres[x]} default={x === l} />)}
+            </video>
+            <details className="av-video-transcription" onToggle={lireTranscription} data-video-transcription="">
+              <summary>{tr('accueil.video.transcription')}</summary>
+              {transcription === null ? null : <ol>{transcription.map((t, i) => <li key={i}>{t}</li>)}</ol>}
+            </details>
+            <button type="button" className="av-video-fermer" data-accueil-video-fermer="" onClick={fermer} aria-label={tr('accueil.video.fermer')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+          </div>
+        )}
+      </dialog>
+    </section>
   );
 }
