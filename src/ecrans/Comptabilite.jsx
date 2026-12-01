@@ -21646,6 +21646,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const r = coutReelVente({ plateforme: 'Vinted', prix: o.price && o.price.amount, fiche: entreeVenteLot(o, effEntry(o)), annulee: st === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
         return { c: r.net, etat: r.etat };
       }
+      // (1er déc., « Vestiaire nickel ») Le net d'une vente VESTIAIRE ne dépend que d'elle : rangée par la MÊME règle
+      // (`ventesAutresBenefice`, finalisée ou en cours selon `vcArgentVerse`, même prix d'achat, mêmes frais de fiche) —
+      // avant, il attendait que Leboncoin ET eBay soient lus (`autresBenefice` null ⇒ « — » partout) et une vente en
+      // cours n'avait jamais de net. Annulée ⇒ rien.
+      if (x.site === 'vestiaire') {
+        const v = (ventesVc || []).find((y) => y && String(y.id) === String(x.id));
+        if (!v || vcVenteAnnulee(v)) return null;
+        let r = null;
+        try { r = ventesAutresBenefice({ enCours: !vcArgentVerse(v), vestiaire: [v], lbc: [], ebay: [], numeros, achat: (f) => achatDe(withBuyByNum(f)),
+          frais: (f, pl) => coutsVente(ficheDeLaRegle(pl, f)).total, numLbc: () => '', numEbayLigne: () => '', excluAutre })[0] || null; } catch (_) { r = null; }
+        if (!r) return null;
+        const c = netDeVenteRangee(r);
+        return { c, etat: c == null ? 'achat' : 'ok' };
+      }
       const id = x.site === 'leboncoin' ? 'lbc:' + x.id : x.site + ':' + x.id;
       const v = autresParIdRapport.get(id);
       if (!v) return null;

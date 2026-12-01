@@ -940,6 +940,11 @@ annulées / en cours / finalisées), vrais bénéfices, total vendu, argent à v
   finalisées · annulées ; vendu (versé, annulées exclues, « au moins » si un montant n'est pas sûr) ; bénéfice des
   finalisées (versé − achat de SA fiche, « N sur M » si un achat manque, « — » si aucun) ; à venir (versé attendu, date
   estimée par Vestiaire si chaque vente l'a). Textes `vcventes.res.*` en 5 langues, Quoi de neuf `vestiaire-ventes-tout`.
+- **Le net de chaque vente Vestiaire** dans Ventes → Toutes (colonne « Net », `NET_VENTES.de`, Comptabilite.jsx) : il
+  attendait que Leboncoin ET eBay soient lus (`autresBenefice` null ⇒ « — » partout) et une vente en cours n'avait jamais de
+  net. Il est rangé par la même règle (`ventesAutresBenefice`, finalisée ou en cours selon `vcArgentVerse`), pour CETTE vente.
+  Constat du banc avant le correctif : les cinq ventes Vestiaire à « — » (capture `vc-tout-1512-clair-KO.png`).
+- La carte « Tes ventes Vestiaire » (et son résumé) s'ouvre en touchant une vente Vestiaire de Ventes → Toutes.
 - Preuves : `scripts/audit-vestiaire-argent.cjs` (reçu, à dater, à venir, bénéfice, frais, résumé : chaque vente vivante
   dans UN seul de reçu / à dater / à venir) — 11 rouges sur `origin/main`, `--prouve` 9/9 ; banc
   `scripts/bancs/vestiaire-ventes-tout.cjs` (390 / 1512, clair / sombre). Audits voisins (bilan-semaine, vestiaire-partout,

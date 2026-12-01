@@ -42,7 +42,8 @@ const VENTES = {
 };
 const LIENS = { '72000001': '11', '72000002': '13', '72000003': '14', '72000005': '16' };
 const jeu = () => [
-  { id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vrm_numerotation: { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z' }, vinted_buyprice_by_num: { 11: '90', 13: '20', 14: '50' } } },
+  { id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vrm_numerotation: { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z' }, vinted_buyprice_by_num: { 11: '90', 13: '20', 14: '50' },
+    vinted_annonce_numeros: { vc11: { numero: '11' }, vc13: { numero: '13' }, vc14: { numero: '14' }, vc16: { numero: '16' } } } },
   { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: [] } } },
   { id: 'harvest_222_orders_sold', data: { capturedAt: iso(0.02), payload: { my_orders: [] } } },
   { id: 'vc_session', data: { capturedAt: iso(0.01), compte: '' } },
@@ -55,8 +56,23 @@ async function passe(nav, { W, theme }) {
   const o = await NV.ouvrir(nav, { W, sombre, base: { lignes: jeu(), comptes: NV.JEU_COMPTES, ecritures: 0 }, tab: 'ventes&site=vestiaire' });
   const pg = o.pg; await pg.waitForTimeout(1500);
   await pg.locator('[data-selecteur-logos] button[data-site="vestiaire"]').first().click().catch(() => {});
+  // (natif) Ventes s'ouvre sur « À envoyer » : la liste des ventes est la vue « Toutes ».
+  await pg.getByRole('button', { name: /^Toutes$/ }).first().click().catch(() => {});
+  await pg.getByRole('radio', { name: /^Toutes$/ }).first().click().catch(() => {});
+  // N · le NET de chaque vente Vestiaire dans la liste « Toutes » (tableau à l'ordinateur) : versé − achat, en cours compris.
+  if (W >= 1000) {
+    await pg.waitForSelector('[data-toutes-id="72000001"]', { timeout: 25000 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    const nets = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-toutes-vente="vestiaire"]')].map((r) => { const n = r.querySelector('[data-vt-net]'); return [r.getAttribute('data-toutes-id'), n ? n.getAttribute('data-vt-net') + '|' + n.getAttribute('data-vt-net-etat') : '']; })));
+    dit(nets['72000001'] === '8000|ok' && nets['72000002'] === '4000|ok' && nets['72000003'] === '7000|ok', `${T} N · net des ventes Vestiaire : 80 € (finalisée), 40 € (frise payée), 70 € (en cours)`, JSON.stringify(nets));
+    dit(/\|achat$/.test(nets['72000005'] || '') && !nets['72000004'], `${T} N · achat manquant ⇒ « à saisir », annulée ⇒ aucun net (jamais 0)`, JSON.stringify(nets));
+    if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `vc-tout-${W}-${theme}-toutes.png`) }).catch(() => {}); }
+  }
+  // La vue Vestiaire : on touche une vente Vestiaire de la liste (elle ouvre son site).
+  if (!(await pg.$('[data-vc-ventes-res]'))) { await pg.locator('[data-toutes-id="72000001"]').first().click().catch(() => {}); await pg.waitForTimeout(800); }
   const lu = await pg.waitForSelector('[data-vc-ventes-res]', { timeout: 25000 }).then(() => true).catch(() => false);
-  dit(lu, `${T} R · la tête « le tout » est rendue`);
+  dit(lu, `${T} R · la tête « le tout » est rendue`, lu ? '' : await pg.evaluate(() => location.search + ' | ' + [...document.querySelectorAll('[data-vc-ventes],[data-vc-vente]')].map((e) => e.getAttribute('data-vc-ventes') || 'v').join(',') + ' | ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)).catch(() => ''));
+  if (!lu && SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `vc-tout-${W}-${theme}-KO.png`) }).catch(() => {}); }
   if (lu) {
     const r = await pg.evaluate(() => {
       const e = document.querySelector('[data-vc-ventes-res]'); const a = (k) => { const x = e.querySelector(`[${k}]`); return x ? x.getAttribute(k) : null; };
