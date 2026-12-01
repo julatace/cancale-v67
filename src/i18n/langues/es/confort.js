@@ -135,8 +135,6 @@ export default {
   "confort.aide.v.bonjour": "¡Hola!",
   "confort.aide.v.intro": "Esto es lo que hay que hacer hoy.",
   "confort.aide.v.liste": "Lista del {quand}",
-  "confort.aide.v.mPreparer": {"one": "Preparar y enviar {n} paquete", "other": "Preparar y enviar {n} paquetes"},
-  "confort.aide.v.mRetirer": {"one": "Recoger {n} paquete", "other": "Recoger {n} paquetes"},
   "confort.aide.v.trouver": "El N° está escrito en la caja.",
   "confort.aide.v.montrer": "Enseña el código en el mostrador.",
   "confort.aide.v.toutImprimer": "Imprimir todas las etiquetas",
@@ -179,4 +177,8 @@ export default {
   "confort.aide.r.autreActif": "Otro enlace, activo hasta {quand}",
   "confort.aide.r.jetonPerdu": "Enlace activo; crea otro para compartirlo.",
   "confort.aide.r.pourquoi": "Tu ayudante abre el enlace en su móvil, sin cuenta: los paquetes por preparar con su foto y su N°, las etiquetas por imprimir, los paquetes por recoger con su código. Ningún importe, ningún mensaje, ningún ajuste. El enlace funciona 24 h; «Desactivar el enlace» lo detiene al momento, y puedes crear otro. Cada apertura queda anotada aquí.",
+  "confort.aide.v.tPreparer": {"one": "paquete por preparar y enviar", "other": "paquetes por preparar y enviar"},
+  "confort.aide.v.tRetirer": {"one": "paquete por recoger", "other": "paquetes por recoger"},
+  "confort.aide.v.sPreparer": "Preparar y enviar",
+  "confort.aide.v.sRetirer": "Recoger",
 };

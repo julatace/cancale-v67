@@ -37,7 +37,7 @@ const dit = (c, m, d) => { if (c) ok++; else ko++; console.log(`${c ? '✅' : '�
 const MUTATIONS = {
   'aide-montant': ['src/lienAideProjection.js', ".replace(SANS_MONTANT, '')", ''],
   'aide-photo-libre': ['src/lienAideProjection.js', 'return PHOTO_OK.test(t) ? t : \'\';', "return /^https:/.test(t) ? t : '';"],
-  'aide-message': ['src/lienAideProjection.js', 'photo: photo(e && e.photo),\n  }));', 'photo: photo(e && e.photo), message: e && e.message,\n  }));'],
+  'aide-message': ['src/lienAideProjection.js', 'photo: photoPublique(e && e.photo),\n  }));', 'photo: photoPublique(e && e.photo), message: e && e.message,\n  }));'],
 };
 const lireMute = (rel) => { let s = fs.readFileSync(path.join(RACINE, rel), 'utf8'); const m = MUTATIONS[MUTATION]; if (m && m[0] === rel) { if (!s.includes(m[1])) { console.error('mutation introuvable'); process.exit(2); } s = s.replace(m[1], m[2]); } return s; };
 
@@ -88,7 +88,7 @@ function batir(dirMute) {
   const plug = path.join(out, 'plug.cjs');
   fs.writeFileSync(plug, `const fs = require('fs'); module.exports = { name: 'mutation', setup(b) { b.onLoad({ filter: /src[\\\\/]lienAideProjection\\.js$/ }, () => ({ contents: fs.readFileSync(${JSON.stringify(path.join(dirMute, 'src', 'lienAideProjection.js'))}, 'utf8'), loader: 'js' })); } };`);
   const script = path.join(out, 'b.cjs');
-  fs.writeFileSync(script, `require(${JSON.stringify(path.join(NM, 'esbuild'))}).build({ entryPoints: [${JSON.stringify(path.join(RACINE, 'scripts/bancs/lien-aide/harnais.jsx'))}], bundle: true, outdir: ${JSON.stringify(out)}, entryNames: 'h', jsx: 'automatic', loader: { '.js': 'jsx', '.woff2': 'empty', '.woff': 'empty', '.svg': 'dataurl', '.png': 'dataurl' }, nodePaths: [${JSON.stringify(NM)}], define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false' }, plugins: [require(${JSON.stringify(plug)})], logLevel: 'error' }).catch((e) => { console.error(e); process.exit(1); });`);
+  fs.writeFileSync(script, `require(${JSON.stringify(path.join(NM, 'esbuild'))}).build({ entryPoints: [${JSON.stringify(path.join(RACINE, 'scripts/bancs/lien-aide/harnais.jsx'))}], bundle: true, outdir: ${JSON.stringify(out)}, entryNames: 'h', jsx: 'automatic', loader: { '.js': 'jsx', '.woff2': 'empty', '.woff': 'empty', '.svg': 'dataurl', '.png': 'dataurl' }, nodePaths: [${JSON.stringify(NM)}], define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false' }, plugins: [require(${JSON.stringify(plug)})], external: ['/brands/*', '/fonts/*'], logLevel: 'error' }).catch((e) => { console.error(e); process.exit(1); });`);
   execFileSync(process.execPath, [script], { stdio: 'inherit' });
   return out;
 }
@@ -153,6 +153,7 @@ const SVG_PAIRE = (teinte) => `<svg xmlns="http://www.w3.org/2000/svg" width="24
         const v = await p.evaluate(() => ({
           t: document.body.innerText, html: document.body.innerHTML, h1: (document.querySelector('.vrm-lav-tete h1') || {}).textContent,
           missions: [...document.querySelectorAll('[data-aide-mission]')].map((m) => m.getAttribute('data-aide-mission') + ':' + m.getAttribute('data-aide-n')),
+          tuiles: [...document.querySelectorAll('[data-aide-mission]')].map((m) => m.innerText.replace(/\s+/g, ' ').trim()),
           env: [...document.querySelectorAll('[data-aide-envoyer]')].map((e) => e.getAttribute('data-aide-envoyer')),
           plaques: [...document.querySelectorAll('[data-aide-envoyer] .n-plaque')].map((e) => e.textContent),
           photos: [...document.querySelectorAll('.vrm-lav-photo img')].map((i) => i.getAttribute('src')),
@@ -165,7 +166,7 @@ const SVG_PAIRE = (teinte) => `<svg xmlns="http://www.w3.org/2000/svg" width="24
           codeTaille: (() => { const c = document.querySelector('[data-aide-code-grand]'); return c ? parseFloat(getComputedStyle(c).fontSize) : 0; })(),
         }));
         dit(v.h1 === 'Bonjour !' && /Voici ce qu'il y a à faire aujourd'hui/.test(v.t), `${tag} l'aide est accueillie : « Bonjour ! Voici ce qu'il y a à faire aujourd'hui »`, v.h1);
-        dit(v.missions.join() === 'envoyer:7,retirer:3' && /Préparer et envoyer 7 colis/.test(v.t) && /Retirer 3 colis au relais/.test(v.t), `${tag} deux missions comptées : préparer et envoyer 7, retirer 3`, v.missions);
+        dit(v.missions.join() === 'envoyer:7,retirer:3' && v.tuiles.join('|') === '7 colis à préparer et envoyer|3 colis à retirer au relais' && !/Préparer et envoyer 7|Retirer 3/.test(v.t), `${tag} deux missions comptées (7 · 3), chaque nombre écrit UNE fois`, { m: v.missions, t: v.tuiles });
         dit(!INTERDIT.test(v.t) && !INTERDIT.test(v.html) && v.champs === 0, `${tag} AUCUN montant, message, compte, acheteur ni adresse d'acheteur — ni dans le texte, ni dans le HTML ; aucun champ`, (v.t.match(INTERDIT) || v.html.match(INTERDIT) || [])[0]);
         dit(v.env.length === 7 && v.plaques.join() === 'N°118,N°125,N°132,N°139,N°146,N°153,N°B230', `${tag} une carte par colis, le N° en plaque, tel quel (B230 compris)`, v.plaques);
         dit(v.photos.length === 5 && v.photos.every((s) => /^https:\/\/images1\.vinted\.net\//.test(s)) && window_pirate === 0, `${tag} la photo de l'article : seulement l'image PUBLIQUE de Vinted (l'hôte étranger et le data: écartés, jamais chargés)`, { photos: v.photos, pirate: window_pirate });

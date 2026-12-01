@@ -142,8 +142,6 @@ export default {
   "confort.aide.v.bonjour": "Bonjour !",
   "confort.aide.v.intro": "Voici ce qu'il y a à faire aujourd'hui.",
   "confort.aide.v.liste": "Liste du {quand}",
-  "confort.aide.v.mPreparer": {"one": "Préparer et envoyer {n} colis", "other": "Préparer et envoyer {n} colis"},
-  "confort.aide.v.mRetirer": {"one": "Retirer {n} colis au relais", "other": "Retirer {n} colis au relais"},
   "confort.aide.v.trouver": "Le N° est écrit sur la boîte.",
   "confort.aide.v.montrer": "Montre le code au comptoir.",
   "confort.aide.v.toutImprimer": "Imprimer tous les bordereaux",
@@ -186,4 +184,8 @@ export default {
   "confort.aide.r.autreActif": "Autre lien, actif jusqu'à {quand}",
   "confort.aide.r.jetonPerdu": "Lien actif, à recréer pour le partager.",
   "confort.aide.r.pourquoi": "Ton aide ouvre le lien sur son téléphone, sans compte : les colis à préparer avec leur photo et leur N°, les bordereaux à imprimer, les colis à retirer avec leur code. Aucun montant, aucun message, aucun réglage. Le lien marche 24 h ; « Couper le lien » l'arrête tout de suite, et tu peux en créer un autre. Chaque ouverture est notée ici.",
+  "confort.aide.v.tPreparer": {"one": "colis à préparer et envoyer", "other": "colis à préparer et envoyer"},
+  "confort.aide.v.tRetirer": {"one": "colis à retirer au relais", "other": "colis à retirer au relais"},
+  "confort.aide.v.sPreparer": "Préparer et envoyer",
+  "confort.aide.v.sRetirer": "Retirer au relais",
 };

@@ -18,7 +18,7 @@ const qr = (q) => { const t = String(q || ''); return /^https:\/\/[^\s<>"']{4,15
 // (1er déc., lien-aide) La photo de l'article, pour que l'aide TROUVE la paire : seulement une image publique des serveurs
 // d'images de Vinted ou d'eBay (https, aucun autre hôte, ni data:, ni blob:, ni adresse de VRM) — sinon rien.
 export const PHOTO_OK = /^https:\/\/(?:images\d{0,2}\.vinted\.net|i\.ebayimg\.com)\/[A-Za-z0-9._~\/%:=&?+-]{1,600}$/;
-const photo = (u) => { const t = String(u || ''); return PHOTO_OK.test(t) ? t : ''; };
+const photoPublique = (u) => { const t = String(u || ''); return PHOTO_OK.test(t) ? t : ''; };
 const code = (c) => String(c == null ? '' : c).replace(/[^A-Za-z0-9 -]/g, '').trim().slice(0, 16);
 
 // LA PROJECTION — liste blanche, champ par champ. Rien d'autre ne sort.
@@ -28,7 +28,7 @@ export function projectionLienAide(photo, maintenant = Date.now()) {
     numero: txtSansMontant(e && e.numero, 12), titre: txtSansMontant(e && e.titre), limite: jour(e && (e.jour || e.limite)), heure: heure(e && e.heure),
     plateforme: e && e.plateforme === 'ebay' ? 'ebay' : 'vinted', transporteur: txtSansMontant(e && (e.trNom || e.transporteur), 30),
     pdf: (Array.isArray(e && e.pdf) ? e.pdf : []).map(String).filter((r) => PDF_OK.test(r)).slice(0, 2),
-    photo: photo(e && e.photo),
+    photo: photoPublique(e && e.photo),
   }));
   const retirer = (Array.isArray(p.retirer) ? p.retirer : []).slice(0, MAX_LIGNES).map((r) => ({
     titre: txtSansMontant(r && r.titre), lieu: txtSansMontant(r && r.lieu, 120), code: code(r && r.code), qr: qr(r && r.qr),

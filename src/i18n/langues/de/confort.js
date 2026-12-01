@@ -135,8 +135,6 @@ export default {
   "confort.aide.v.bonjour": "Hallo!",
   "confort.aide.v.intro": "Das ist heute zu tun.",
   "confort.aide.v.liste": "Liste vom {quand}",
-  "confort.aide.v.mPreparer": {"one": "{n} Paket packen und senden", "other": "{n} Pakete packen und senden"},
-  "confort.aide.v.mRetirer": {"one": "{n} Paket abholen", "other": "{n} Pakete abholen"},
   "confort.aide.v.trouver": "Die Nr. steht auf der Schachtel.",
   "confort.aide.v.montrer": "Zeig den Code am Schalter.",
   "confort.aide.v.toutImprimer": "Alle Etiketten drucken",
@@ -179,4 +177,8 @@ export default {
   "confort.aide.r.autreActif": "Weiterer Link, aktiv bis {quand}",
   "confort.aide.r.jetonPerdu": "Link aktiv; zum Teilen neu erstellen.",
   "confort.aide.r.pourquoi": "Dein Helfer öffnet den Link auf seinem Handy, ohne Konto: die zu packenden Pakete mit Foto und Nr., die zu druckenden Etiketten, die abzuholenden Pakete mit Code. Keine Beträge, keine Nachrichten, keine Einstellungen. Der Link gilt 24 h; „Link abschalten“ stoppt ihn sofort, und du kannst einen neuen erstellen. Jeder Aufruf wird hier notiert.",
+  "confort.aide.v.tPreparer": {"one": "Paket zum Packen und Senden", "other": "Pakete zum Packen und Senden"},
+  "confort.aide.v.tRetirer": {"one": "Paket zum Abholen", "other": "Pakete zum Abholen"},
+  "confort.aide.v.sPreparer": "Packen und senden",
+  "confort.aide.v.sRetirer": "Abholen",
 };

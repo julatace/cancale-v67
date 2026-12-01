@@ -135,8 +135,6 @@ export default {
   "confort.aide.v.bonjour": "Ciao!",
   "confort.aide.v.intro": "Ecco cosa c'è da fare oggi.",
   "confort.aide.v.liste": "Elenco del {quand}",
-  "confort.aide.v.mPreparer": {"one": "Preparare e spedire {n} pacco", "other": "Preparare e spedire {n} pacchi"},
-  "confort.aide.v.mRetirer": {"one": "Ritirare {n} pacco", "other": "Ritirare {n} pacchi"},
   "confort.aide.v.trouver": "Il N° è scritto sulla scatola.",
   "confort.aide.v.montrer": "Mostra il codice al banco.",
   "confort.aide.v.toutImprimer": "Stampa tutte le etichette",
@@ -179,4 +177,8 @@ export default {
   "confort.aide.r.autreActif": "Altro link, attivo fino a {quand}",
   "confort.aide.r.jetonPerdu": "Link attivo; creane un altro per condividerlo.",
   "confort.aide.r.pourquoi": "Il tuo aiutante apre il link sul telefono, senza account: i pacchi da preparare con foto e N°, le etichette da stampare, i pacchi da ritirare con il codice. Nessun importo, nessun messaggio, nessuna impostazione. Il link funziona 24 h; «Disattiva il link» lo ferma subito, e puoi crearne un altro. Ogni apertura viene annotata qui.",
+  "confort.aide.v.tPreparer": {"one": "pacco da preparare e spedire", "other": "pacchi da preparare e spedire"},
+  "confort.aide.v.tRetirer": {"one": "pacco da ritirare", "other": "pacchi da ritirare"},
+  "confort.aide.v.sPreparer": "Preparare e spedire",
+  "confort.aide.v.sRetirer": "Ritirare",
 };

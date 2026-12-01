@@ -60,6 +60,7 @@ const TRACES = {
   eye: <><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></>,
   stop: <><circle cx="12" cy="12" r="8.5"/><path d="M8.5 8.5l7 7"/></>,
   check: <path d="M5 12.5 10 17l9-10"/>,
+  link: <><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></>,
 };
 const Ic = ({ n, t = 18 }) => <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{TRACES[n]}</svg>;
 
@@ -147,7 +148,7 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
       {!jeton && liens !== undefined ? <Bouton variante="plein" icone={<Ic n="qr"/>} indisponible={!photo} onClick={creer} attrs={{ 'data-lien-aide-creer': '' }}>{tr('confort.aide.r.creer')}</Bouton> : null}
       {principal ? <section className="vrm-lar-carte" data-lien-aide-neuf={url} data-lien-aide-ligne="actif" data-acc-apres="lien.partage" aria-label={tr('confort.aide.r.lienCourt')}>
         {jeton ? <>
-          <p className="vrm-lar-lien"><span className="vrm-lar-lien-ic" aria-hidden="true"><Ic n="share" t={16}/></span><code data-lien-aide-court="">{lienCourt(jeton)}</code></p>
+          <p className="vrm-lar-lien"><span className="vrm-lar-lien-ic" aria-hidden="true"><Ic n="link" t={16}/></span><code data-lien-aide-court="">{lienCourt(jeton)}</code></p>
           <div className="n-actions vrm-lar-actions" data-n-actions="3">
             <Bouton icone={<Ic n="copy"/>} onClick={copier} attrs={{ 'data-lien-aide-copier': '' }}>{tr('confort.aide.r.copier')}</Bouton>
             <Bouton icone={<Ic n="share"/>} onClick={partager} attrs={{ 'data-lien-aide-partager': '' }}>{tr('confort.aide.r.partager')}</Bouton>
@@ -159,7 +160,7 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
           <span className="vrm-lar-diode" aria-hidden="true"/>
           <span>{tr('confort.aide.r.actif', { quand: quandLong(principal.exp) })} · {tr('confort.aide.r.ouvert', { n: principal.ouvertures })}</span>
         </p>
-        <div className="n-actions vrm-lar-actions" data-n-actions={photo ? 2 : 1}>
+        <div className="n-actions vrm-lar-actions vrm-lar-pile" data-n-actions={photo ? 2 : 1}>
           {photo ? <Bouton icone={<Ic n="eye"/>} onClick={() => setApercu(true)} attrs={{ 'data-lien-aide-apercu': '' }}>{tr('confort.aide.r.voir')}</Bouton> : null}
           <Bouton icone={<Ic n="stop"/>} onClick={() => couper(principal.id)} attrs={{ 'data-lien-aide-couper': principal.id }}>{tr('confort.aide.r.couper')}</Bouton>
         </div>
@@ -246,16 +247,16 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
           <a href="#aide-envoyer" className="vrm-lav-mission" data-aide-mission="envoyer" data-aide-n={nEnv} aria-disabled={nEnv ? undefined : 'true'}>
             <span className="vrm-lav-mission-ic" aria-hidden="true"><Ic n="box" t={22}/></span>
             <b className="vrm-lav-mission-n">{nEnv}</b>
-            <span className="vrm-lav-mission-t">{tr('confort.aide.v.mPreparer', { n: nEnv })}</span>
+            <span className="vrm-lav-mission-t">{tr('confort.aide.v.tPreparer', { n: nEnv })}</span>
           </a>
           <a href="#aide-retirer" className="vrm-lav-mission" data-aide-mission="retirer" data-aide-n={nRet} aria-disabled={nRet ? undefined : 'true'}>
             <span className="vrm-lav-mission-ic" aria-hidden="true"><Ic n="store" t={22}/></span>
             <b className="vrm-lav-mission-n">{nRet}</b>
-            <span className="vrm-lav-mission-t">{tr('confort.aide.v.mRetirer', { n: nRet })}</span>
+            <span className="vrm-lav-mission-t">{tr('confort.aide.v.tRetirer', { n: nRet })}</span>
           </a>
         </nav>
         {envoyer.length ? <section id="aide-envoyer" className="vrm-lav-section" data-aide-section="envoyer">
-          <h2>{tr('confort.aide.v.mPreparer', { n: nEnv })}</h2>
+          <h2>{tr('confort.aide.v.sPreparer')}</h2>
           <p className="vrm-lav-aide">{tr('confort.aide.v.trouver')}</p>
           {avecBord.length ? <Bouton variante="plein" icone={<Ic n="printer" t={20}/>} indisponible={apercu} raison={apercu ? tr('confort.aide.v.apercuBord') : ''} onClick={imprimerTout} attrs={{ 'data-aide-tout-imprimer': avecBord.length }}>{tr('confort.aide.v.toutImprimer')}</Bouton> : null}
           <ul className="vrm-lav-liste">{envoyer.map((e, i) => {
@@ -279,7 +280,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
           })}</ul>
         </section> : null}
         {points.length ? <section id="aide-retirer" className="vrm-lav-section" data-aide-section="retirer">
-          <h2>{tr('confort.aide.v.mRetirer', { n: nRet })}</h2>
+          <h2>{tr('confort.aide.v.sRetirer')}</h2>
           <p className="vrm-lav-aide">{tr('confort.aide.v.montrer')}</p>
           {points.map((pt) => {
             const { nom, adresse } = nomEtAdresse(pt);
@@ -301,7 +302,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
                     <div className={'vrm-lav-billet-code' + (r.qr ? ' avec-qr' : '')}>
                       <div className="vrm-lav-code-col">
                         <span className="vrm-lav-code-mot">{tr('confort.aide.v.code')}</span>
-                        {r.code ? <code className="vrm-lav-code" data-aide-code-grand="">{grouperCode(r.code).map((m, k) => <span key={k}>{m}</span>)}</code>
+                        {r.code ? <code className="vrm-lav-code" data-aide-code-grand="">{(/^\d+$/.test(r.code) ? grouperCode(r.code) : [r.code]).map((m, k) => <span key={k}>{m}</span>)}</code>
                           : <span className="vrm-lav-code-absent">{tr('confort.aide.v.codePasLu')}</span>}
                       </div>
                       {r.qr ? <img className="vrm-lav-qr" src={r.qr} alt={tr('confort.aide.v.qr')} width="112" height="112" loading="lazy" decoding="async" referrerPolicy="no-referrer" data-aide-qr=""/> : null}

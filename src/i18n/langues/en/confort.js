@@ -135,8 +135,6 @@ export default {
   "confort.aide.v.bonjour": "Hello!",
   "confort.aide.v.intro": "Here's what needs doing today.",
   "confort.aide.v.liste": "List from {quand}",
-  "confort.aide.v.mPreparer": {"one": "Pack and send {n} parcel", "other": "Pack and send {n} parcels"},
-  "confort.aide.v.mRetirer": {"one": "Pick up {n} parcel", "other": "Pick up {n} parcels"},
   "confort.aide.v.trouver": "The number is written on the box.",
   "confort.aide.v.montrer": "Show the code at the counter.",
   "confort.aide.v.toutImprimer": "Print all labels",
@@ -179,4 +177,8 @@ export default {
   "confort.aide.r.autreActif": "Other link, active until {quand}",
   "confort.aide.r.jetonPerdu": "Link active; create a new one to share it.",
   "confort.aide.r.pourquoi": "Your helper opens the link on their phone, no account needed: parcels to pack with their photo and number, labels to print, parcels to pick up with their code. No amounts, no messages, no settings. The link works for 24 h; “Turn off the link” stops it at once, and you can create another. Each visit is logged here.",
+  "confort.aide.v.tPreparer": {"one": "parcel to pack and send", "other": "parcels to pack and send"},
+  "confort.aide.v.tRetirer": {"one": "parcel to pick up", "other": "parcels to pick up"},
+  "confort.aide.v.sPreparer": "Pack and send",
+  "confort.aide.v.sRetirer": "Pick up",
 };

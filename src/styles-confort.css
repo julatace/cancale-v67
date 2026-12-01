@@ -114,7 +114,7 @@
 .vrm-lav-mission-n { font: var(--n-t-affiche); font-size: 32px; line-height: 36px; font-variant-numeric: tabular-nums; justify-self: end; }
 .vrm-lav-mission-t { grid-column: 1 / -1; font: var(--n-t-second-fort); font-size: 14px; line-height: 19px; }
 .vrm-lav-section { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }
-.vrm-lav-section > h2 { margin: 8px 0 0; font: var(--n-t-section); font-size: 19px; line-height: 24px; }
+.vrm-la .vrm-lav-section > h2, .vrm-lav-section > h2 { margin: 8px 0 0; font: var(--n-t-section); font-size: 19px; line-height: 24px; color: var(--n-encre); }
 .vrm-lav-aide { margin: -6px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
 .vrm-lav-liste, .vrm-lav-billets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 /* Un colis à envoyer : la photo pour le reconnaître, la plaque du N° pour le TROUVER, puis le bordereau. */
@@ -148,7 +148,7 @@ a.n-bouton.vrm-lav-bord, .vrm-lav-bord { display: flex; align-items: center; jus
 .vrm-lav-code-absent { font: var(--n-t-corps-fort); color: #55555C; }
 .vrm-lav-qr { width: 112px; height: 112px; border-radius: 6px; background: #FFFFFF; image-rendering: pixelated; }
 .vrm-lav-vide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 40px 16px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte), inset 0 0 0 1px var(--n-bord); }
-.vrm-lav-vide h2 { margin: 6px 0 0; font: var(--n-t-grand); font-size: 20px; line-height: 26px; }
+.vrm-la .vrm-lav-vide h2, .vrm-lav-vide h2 { color: var(--n-encre); margin: 6px 0 0; font: var(--n-t-grand); font-size: 20px; line-height: 26px; }
 .vrm-lav-vide p { margin: 0 0 6px; font: var(--n-t-corps); color: var(--n-encre-2); }
 .vrm-lav-vide-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--n-vert-fond); color: var(--n-vert); }
 .vrm-lav-vide-ic.is-fin { background: var(--n-teinte); color: var(--n-encre-2); }
@@ -165,6 +165,8 @@ a.n-bouton.vrm-lav-bord, .vrm-lav-bord { display: flex; align-items: center; jus
 .vrm-lar-lien-ic { flex: none; display: grid; color: var(--n-encre-2); }
 .vrm-lar-lien code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 15px; font-weight: 600; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .vrm-lar-actions.n-actions { padding: 0; }
+.vrm-lar-actions.vrm-lar-pile { grid-template-columns: 1fr; }
+.vrm-lav[data-aide-apercu] { padding: 0 16px 24px; }
 .vrm-lar-qr { display: grid; place-items: center; padding: 12px; border-radius: 12px; background: #FFFFFF; }
 .vrm-lar-qr img { width: 208px; height: 208px; image-rendering: pixelated; }
 .vrm-lar-etat { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
