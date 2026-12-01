@@ -953,7 +953,7 @@
       if (refus && !ancien && !nouveau) return { ok: false, code: 'refus', status: refus.st, chemin: location.pathname };
       const c0 = ancien && ancien.conversation && typeof ancien.conversation === 'object' ? ancien.conversation : null;
       const n0 = nouveau ? (nouveau.conversation && typeof nouveau.conversation === 'object' ? nouveau.conversation : nouveau) : null;
-      const txId = String((d && d.tx) || (c0 && c0.transaction && c0.transaction.id) || (n0 && (n0.transaction_id || (n0.data && n0.data.transaction_id))) || '');
+      const txId = String((d && d.tx) || (c0 && c0.transaction && c0.transaction.id) || (n0 && (n0.transaction_id || (n0.data && n0.data.transaction_id) || (n0.transaction && n0.transaction.id))) || '');
       const cmdId = String((n0 && n0.data && n0.data.escrow_order_id) || '');
       let tx = /^[1-9]\d{0,19}$/.test(txId) ? prendre('tx', txId) : null, cmd = /^[1-9]\d{0,19}$/.test(cmdId) ? prendre('cmd', cmdId) : null;
       const fin2 = Date.now() + 3000;

@@ -77,7 +77,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
     const env = jobs.filter((j) => j.etat === 'envoye').sort((a, b) => a.envoyeLe - b.envoyeLe);
     const ecarts = env.slice(1).map((j, i) => j.envoyeLe - env[i].envoyeLe);
     console.log(`     mesuré : ${dem.length} conversations · ${off.length} offres · ${msg.length} messages · écarts ${ecarts.map((x) => (x / 60000).toFixed(1) + ' min').join(', ')} · tours ${vus.join(',')}`);
-    dit(dem.length === 3 && new Set(dem.map((x) => String(x.receiver_id))).size === 3 && off.length === 3 && off.every((x) => x.offer && x.offer.price === '49.5') && msg.length === 3, 'A1 3 envois : 3 conversations (3 personnes), 3 offres à 49,50 €, 3 messages', JSON.stringify({ dem: dem.length, off: off.map((x) => x.offer && x.offer.price), msg: msg.length, vus }));
+    dit(dem.length === 3 && new Set(dem.map((x) => String(x.receiver_id))).size === 3 && off.length === 3 && off.every((x) => x.offer && Number(x.offer.price) === 49.5) && msg.length === 3, 'A1 3 envois : 3 conversations (3 personnes), 3 offres à 49,50 €, 3 messages', JSON.stringify({ dem: dem.length, off: off.map((x) => x.offer && x.offer.price), msg: msg.length, vus }));
     // L'écart PROTÉGÉ de l'agent (CLAUDE.md §3, défaut jamais changé sans lui) : 3 à 12 min tirés au hasard, un MINIMUM (une garde
     //    de l'extension peut ajouter son attente) ; jamais la pause de 20–60 s de ses envois à la main.
     const tirages = (await import(path.join(racine, 'src', 'favorisAuto.js') + '?r=' + Math.random())).ecartAutoMs;

@@ -13,18 +13,26 @@
 //  manqueEtape } (élément introuvable), { captcha:true }, { favoriConv: id } (conversation déjà là) ; 5.429 : { ordreMelange:true }
 //  (la page range les photos à l'envers dans son brouillon), { sansNoms:true } (la page n'a pas rendu les noms des fichiers).
 //  `fetchPage(chemin, opts)` : la requête de la page (par défaut `ctx.fetch` avec un chemin relatif).
+//  5.476 (`favorispage`) : chaque requête que la PAGE envoie est marquée `parPage` (non énumérable) dans `j.vinted` — un audit
+//  distingue ainsi ce que la page fait d'elle-même de ce que le code de VRM enverrait (il ne doit plus rien envoyer). Étapes de
+//  lecture : `lireConversation` (la page relit la conversation qu'elle montre ; sa transaction si le fil ne dit pas le prix),
+//  `lireArticle` (le prix montré : `opt.prixArticle`, sinon ce que la page de l'annonce a reçu). `opt.notifsLues` : la liste des
+//  notifications que la page a reçue (rendue quand une ligne n'est pas montrée) ; `opt.texteVu` : le texte cherché est-il affiché.
 // ════════════════════════════════════════════════════════════════════════════
 function fabriquerFaussePage({ ctx, j, tab, fetchPage }) {
   const envoyerPage = fetchPage || ((p, o) => ctx.fetch(p, o));
   const st = ctx.__vrmPageEtat = ctx.__vrmPageEtat || { champs: {} };
   const emule = async (etape, d0) => {
-    const d = d0 || {}, opt = ctx.__vrmPage || {};
+    const d = d0 || {}, opt = Object.assign({ messagerie: ctx.__vrmMessagerieDefaut || '' }, ctx.__vrmPage || {});
     const chemin = (() => { try { return new URL(tab.url).pathname; } catch (_) { return '/'; } })();
     (j.etapesPage = j.etapesPage || []).push({ etape, quoi: d.quoi, chemin, ...(d.taper === true ? { taper: true } : {}) });
     if (opt.captcha) return { ok: false, code: 'captcha', chemin };
     if (opt.manque && (opt.manqueEtape ? opt.manqueEtape === etape : true)) return { ok: false, code: 'selecteur', manque: opt.manque, chemin };
     const envoi = async (m, p, corps) => {
+      const n0 = Array.isArray(j.vinted) ? j.vinted.length : 0;
+      const marquer = () => { try { for (const e of (j.vinted || []).slice(n0)) if (e && !e.parPage) Object.defineProperty(e, 'parPage', { value: true, enumerable: false }); } catch (_) {} };
       const r = await envoyerPage(p, { method: m, credentials: 'include', headers: { 'content-type': 'application/json' }, body: corps == null ? undefined : (typeof corps === 'string' ? corps : JSON.stringify(corps)) });
+      marquer();
       let json = null; try { json = await r.json(); } catch (_) { json = null; }
       let ra = ''; try { ra = (r.headers && typeof r.headers.get === 'function' && r.headers.get('retry-after')) || ''; } catch (_) {}
       let dd = false; try { dd = !!(r.headers && typeof r.headers.get === 'function' && r.headers.get('x-datadome')); } catch (_) {}
@@ -48,16 +56,75 @@ function fabriquerFaussePage({ ctx, j, tab, fetchPage }) {
         //   'absente'    : la ligne du favori n'y est pas, elle est sur la page complète (« Voir tout ») ;
         //   'nulle-part' : elle n'est ni dans la liste ni sur la page complète.
         if ((etape === 'favoriOuvrir' || etape === 'favoriAccueil') && (opt.cloche === 'absente' || opt.cloche === 'nulle-part')) return { ok: false, code: 'selecteur', manque: 'favori-notification', absent: true, cloche: true, voirTout: opt.voirTout === undefined ? '/member/notifications' : opt.voirTout, chemin };
-        if (etape === 'favoriListe') { if (!/notif/.test(chemin)) return { ok: false, code: 'identite', chemin }; if (opt.cloche === 'nulle-part') return { ok: false, code: 'selecteur', manque: 'favori-notification', absent: true, liste: true, chemin }; }
+        if (etape === 'favoriListe') { if (!/notif/.test(chemin)) return { ok: false, code: 'identite', chemin }; if (opt.cloche === 'nulle-part') return { ok: false, code: 'selecteur', manque: 'favori-notification', absent: true, liste: true, chemin, ...(Array.isArray(opt.notifsLues) ? { notifsLues: opt.notifsLues } : {}) }; }
         if (opt.favoriConv) { tab.url = `https://www.vinted.fr/inbox/${opt.favoriConv}`; return { ok: true, rep: null, conv: String(opt.favoriConv), envoye: false }; }
+        // 5.476 : la NOUVELLE messagerie (mesurée le 23 nov.), comme la vraie page : `inquiries`, puis la page montre `/inbox/{uuid}`
+        //    et relit la conversation (qui porte l'ancien n°, `core_id_deprecated`). `opt.messagerie: 'nouvelle'`.
+        if (opt.messagerie === 'nouvelle') {
+          const rq = await envoi('POST', 'https://api.vinted.fr/messaging/main/inquiries', { item_ids: [String(d.itemId)], receiver_id: String(d.receiverId) });
+          if (!rq.ok) return { ok: true, rep: rq, conv: '', envoye: true };
+          const uuid = rq.json && typeof rq.json.conversation_id === 'string' ? rq.json.conversation_id.toLowerCase() : '';
+          const txN = rq.json && /^[1-9]\d{0,19}$/.test(String(rq.json.transaction_id || '')) ? String(rq.json.transaction_id) : '';
+          if (!uuid) return { ok: true, rep: rq, conv: '', envoye: true, nonProuvee: true };
+          tab.url = `https://www.vinted.fr/inbox/${uuid}`;
+          const g = await envoi('GET', `https://api.vinted.fr/messaging/main/conversations/${uuid}`, null);
+          const cv = g.ok && g.json ? (g.json.conversation || g.json) : null;
+          const core = cv && Number(cv.core_id_deprecated) > 0 ? String(cv.core_id_deprecated) : '';
+          st.nouvelles = st.nouvelles || {}; if (g.ok) st.nouvelles[uuid] = g.json;
+          return { ok: true, rep: rq, conv: core, route: uuid, tx: txN, envoye: true, ...(core ? {} : { nonProuvee: true }) };
+        }
         const rep = await envoi('POST', '/api/v2/conversations', { initiator: 'seller_enters_notification', item_id: String(d.itemId), opposite_user_id: String(d.receiverId) });
         const conv = rep && rep.json && rep.json.conversation && id(rep.json.conversation.id) ? String(rep.json.conversation.id) : '';
         if (conv) tab.url = `https://www.vinted.fr/inbox/${conv}`;
         return { ok: true, rep, conv, envoye: true };
       }
       // 5.453 (`favorishumains`) : `taper` = le texte tapé dans le champ, RIEN n'est envoyé (le fond revoit ses gardes, puis rappelle l'étape).
-      case 'message': if (!new RegExp(`^/inbox/${d.conv}/?$`).test(chemin)) return { ok: false, code: 'identite', chemin }; if (d.taper === true) { st.tape = String(d.texte); return { ok: true, tape: true, vu: true, chemin }; } { const rep = await envoi('POST', `/api/v2/conversations/${d.conv}/replies`, { reply: { body: String(d.texte), photo_temp_uuids: null, is_personal_data_sharing_check_skipped: false } }); return { ok: true, rep, vu: rep.ok && opt.vu !== false }; }
-      case 'offre': if (!new RegExp(`^/inbox/${d.conv}/?$`).test(chemin)) return { ok: false, code: 'identite', chemin }; { const p = Number(d.prix); const rep = await envoi('POST', `/api/v2/transactions/${d.tx}/offers`, { offer: { currency: 'EUR', price: Math.round(p * 100) % 100 ? p.toFixed(2) : String(Math.round(p)) } }); return { ok: true, rep, vu: rep.ok && opt.vu !== false && opt.offreVue !== false }; }
+      case 'message': if (!new RegExp(`^/inbox/(?:${d.conv}${d.route ? '|' + d.route : ''})/?$`).test(chemin)) return { ok: false, code: 'identite', chemin }; if (d.taper === true) { st.tape = String(d.texte); return { ok: true, tape: true, vu: true, chemin }; } {
+        const nouvelle = !!(d.route && chemin.includes(d.route));
+        const rep = nouvelle ? await envoi('POST', `https://api.vinted.fr/messaging/main/conversations/${d.route}/replies`, { content: String(d.texte), is_personal_data_sharing_check_skipped: false, photo_temp_uuids: null }) : await envoi('POST', `/api/v2/conversations/${d.conv}/replies`, { reply: { body: String(d.texte), photo_temp_uuids: null, is_personal_data_sharing_check_skipped: false } });
+        if (nouvelle && rep.ok && rep.json && typeof rep.json === 'object' && rep.json.code == null) rep.json = Object.assign({}, rep.json, { code: 0, nouvelle: true, conversation: { id: Number(d.conv) } });   // comme `repMessageNormale` de la vraie étape
+        const vu = rep.ok && opt.vu !== false;
+        if (vu) (st.affiches = st.affiches || []).push(String(d.texte));
+        return { ok: true, rep, vu }; }
+      // 5.476 (`favorispage`) : LIRE la conversation montrée — la page relit d'elle-même la conversation (et sa transaction quand le
+      //    fil ne dit pas le prix) ; ce qu'elle a reçu est rendu (`lu`). `opt.lireRien` : la page n'a rien reçu.
+      case 'lireConversation': {
+        if (!new RegExp(`^/inbox/(?:${d.conv}${d.route ? '|' + d.route : ''})/?$`).test(chemin)) return { ok: false, code: 'identite', chemin };
+        (j.lectures = j.lectures || []).push({ etape, conv: String(d.conv), recharger: d.recharger === true });
+        if (opt.lireRien) return { ok: true, chemin, conv: String(d.conv), lu: { ancien: null, nouveau: null, tx: null, cmd: null } };
+        if (d.route && chemin.includes(d.route)) {
+          const g = await envoi('GET', `https://api.vinted.fr/messaging/main/conversations/${d.route}`, null);
+          if (g.status === 429 || g.status === 403) return { ok: false, code: 'refus', status: g.status, chemin };
+          const nouveau = g.ok && g.json && typeof g.json === 'object' ? g.json : null;
+          const cv = nouveau ? (nouveau.conversation || nouveau) : null;
+          const cmdId = cv && cv.data && /^[1-9]\d{0,19}$/.test(String(cv.data.escrow_order_id || '')) ? String(cv.data.escrow_order_id) : '';
+          let cmd = null; if (cmdId) { const c2 = await envoi('GET', `https://api.vinted.fr/escrow-orders/api/v2/escrow-orders/${cmdId}`, null); cmd = c2.ok ? c2.json : null; }
+          const txId = String(d.tx || (cv && (cv.transaction_id || (cv.data && cv.data.transaction_id) || (cv.transaction && cv.transaction.id))) || '');
+          let tx = null; if (/^[1-9]\d{0,19}$/.test(txId) && opt.pageLitTx !== false) { const t = await envoi('GET', `/api/v2/transactions/${txId}`, null); if (t.status === 429 || t.status === 403) return { ok: false, code: 'refus', status: t.status, chemin }; tx = t.ok ? t.json : null; }
+          const cherche = String(d.cherche || '');
+          return { ok: true, chemin, conv: String(d.conv), route: d.route, lu: { ancien: null, nouveau, tx, cmd, ...(cherche ? { texteVu: opt.texteVu != null ? !!opt.texteVu : (st.affiches || []).includes(cherche) } : {}) } };
+        }
+        const r = await envoi('GET', `/api/v2/conversations/${d.conv}`, null);
+        if (r.status === 429 || r.status === 403) return { ok: false, code: 'refus', status: r.status, chemin };
+        const ancien = r.ok && r.json && typeof r.json === 'object' ? r.json : null;
+        const c = ancien && ancien.conversation;
+        const trC = c && c.transaction && typeof c.transaction === 'object' ? c.transaction : null;
+        const aPrix = trC && [trC.item && trC.item.price, trC.offer && trC.offer.original_price, trC.item_price, trC.price].some((v) => Number(v && typeof v === 'object' ? v.amount : v) > 0);
+        const txId = String(d.tx || (trC && trC.id) || '');
+        let tx = null; if (/^[1-9]\d{0,19}$/.test(txId) && !aPrix) { const t = await envoi('GET', `/api/v2/transactions/${txId}`, null); if (t.status === 429 || t.status === 403) return { ok: false, code: 'refus', status: t.status, chemin }; tx = t.ok ? t.json : null; }
+        const cherche = String(d.cherche || '');
+        return { ok: true, chemin, conv: String(d.conv), lu: { ancien, nouveau: null, tx, cmd: null, ...(cherche ? { texteVu: opt.texteVu != null ? !!opt.texteVu : (st.affiches || []).includes(cherche) } : {}) } };
+      }
+      case 'lireArticle': {
+        if (!new RegExp(`^/items/${d.id}(?:-[^/]*)?/?$`).test(chemin)) return { ok: false, code: 'identite', chemin };
+        (j.lectures = j.lectures || []).push({ etape, id: String(d.id) });
+        if (opt.prixArticle !== undefined) return { ok: true, chemin, lu: { prix: opt.prixArticle, devise: 'EUR' } };
+        const r = await envoi('GET', `/api/v2/items/${d.id}`, null);
+        const it = r.ok && r.json ? (r.json.item || r.json) : null;
+        const v = it && it.price; const px = Number(v && typeof v === 'object' ? v.amount : v);
+        return { ok: true, chemin, lu: { prix: px > 0 ? px : null, devise: 'EUR' } };
+      }
+      case 'offre': if (!new RegExp(`^/inbox/(?:${d.conv}${d.route ? '|' + d.route : ''})/?$`).test(chemin)) return { ok: false, code: 'identite', chemin }; { const p = Number(d.prix); const rep = await envoi('POST', `/api/v2/transactions/${d.tx}/offers`, { offer: { currency: 'EUR', price: Math.round(p * 100) % 100 ? p.toFixed(2) : String(Math.round(p)) } }); return { ok: true, rep, vu: rep.ok && opt.vu !== false && opt.offreVue !== false }; }
       case 'repondreOffre': if (!new RegExp(`^/inbox/${d.conv}/?$`).test(chemin)) return { ok: false, code: 'identite', chemin }; { const rep = await envoi('PUT', `/api/v2/transactions/${d.tx}/offer_requests/${d.oid}/${d.accepter ? 'accept' : 'reject'}`, null); (j.offresTouchees = j.offresTouchees || []).push({ chemin, accepter: !!d.accepter, oid: String(d.oid) }); return { ok: true, rep, vu: rep.ok && !(d.accepter && opt.acceptVue === false), autre: false }; }   // 5.463 : `acceptVue:false` — la page ne MONTRE pas l'offre acceptée
       case 'masquer': if (!new RegExp(`^/items/${d.id}(?:-[^/]*)?/?$`).test(chemin)) return { ok: false, code: 'identite', chemin }; return { ok: true, rep: await envoi('PUT', `/api/v2/items/${d.id}/is_hidden`, { is_hidden: !!d.voulu }), vu: true };
       case 'prix': if (!new RegExp(`^/items/${d.id}/edit/?$`).test(chemin)) return { ok: false, code: 'identite', chemin }; return { ok: true, tape: opt.pasTape !== true, rep: await envoi('PUT', `/api/v2/item_upload/items/${d.id}`, d.corpsPage && (typeof d.corpsPage === 'object' || typeof d.corpsPage === 'string') ? d.corpsPage : { item: { id: Number(d.id), price: String(d.prix), ...(d.titre ? { title: String(d.titre) } : {}) } }) };   // `corpsPage` : ce que la VRAIE page « Modifier » enverrait (l'annonce entière, le prix changé)
