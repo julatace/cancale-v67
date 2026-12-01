@@ -500,6 +500,26 @@ async function controlesRendu(nav, nom, opt, S) {
         dit(vide.r === null, 'l’API répond une liste vide : aucune section d’avis', JSON.stringify(vide.r));
       });
     }
+    if (veut('video')) {
+      console.log('\n── LA VIDÉO : RIEN AVANT LE TOUCHER, UNE FENÊTRE, LUE EN LIGNE (1er déc.)');
+      await essaie('video', async () => {
+        for (const opt of [TEL, ORDI]) {
+          const { ctx, pg } = await page(nav, opt);
+          const medias = []; pg.on('request', (rq) => { if (/\.(mp4|webm|vtt)(\?|$)/.test(rq.url())) medias.push(rq.url().split('/').pop()); });
+          await pg.evaluate(() => document.getElementById('video').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(900);
+          const avant = await pg.evaluate(() => { const b = document.querySelector('[data-accueil-video]'); const i = b && b.querySelector('img'); return { bouton: !!b, h: b ? Math.round(b.getBoundingClientRect().height) : 0, affiche: !!(i && i.complete && i.naturalWidth), titre: (document.querySelector('#video h2') || {}).innerText || '' }; });
+          dit(avant.bouton && avant.affiche && avant.h >= 44 && /\d+\s*(s|min)/.test(avant.titre), `${opt.mobile ? '390' : '1512'} : l’affiche est là, la durée est dite`, JSON.stringify(avant));
+          dit(medias.length === 0, `${opt.mobile ? '390' : '1512'} : aucune vidéo ni sous-titre chargé avant le toucher`, medias.join(', '));
+          await pg.click('[data-accueil-video]'); await pg.waitForTimeout(1200);
+          const apres = await pg.evaluate(() => { const d = document.querySelector('dialog.av-video-fenetre'); const v = d && d.querySelector('video'); return { ouverte: !!(d && d.open), preload: v && v.getAttribute('preload'), inline: !!(v && v.playsInline), pistes: v ? v.querySelectorAll('track').length : 0, sources: v ? [...v.querySelectorAll('source')].map((x) => x.type) : [] }; });
+          dit(apres.ouverte && apres.preload === 'none' && apres.inline && apres.pistes === 5 && apres.sources.join() === 'video/webm,video/mp4', `${opt.mobile ? '390' : '1512'} : au toucher, une fenêtre, la vidéo en ligne (WebM puis MP4), cinq pistes`, JSON.stringify(apres));
+          if (CAPT) await pg.screenshot({ path: path.join(CAPT, `accueil-video-ouverte-${opt.largeur}.png`) });
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
+          dit(await pg.evaluate(() => !document.querySelector('dialog.av-video-fenetre').open), `${opt.mobile ? '390' : '1512'} : Échap ferme la fenêtre`);
+          await ctx.close();
+        }
+      });
+    }
     if (veut('collant')) {
       console.log('\n── IPHONE : LE BOUTON PRINCIPAL RESTE SOUS LE POUCE, JAMAIS DEUX (1er déc.)');
       await essaie('collant', async () => {

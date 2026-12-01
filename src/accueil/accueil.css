@@ -88,7 +88,7 @@
 /* ── Le premier écran : le texte au centre, puis la scène. */
 .av-hero{padding:56px 0 24px;position:relative}
 .av-hero-texte{display:flex;flex-direction:column;align-items:center;text-align:center}
-.av-pour{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 12px;font-size:15px;font-weight:500;color:var(--gris)}
+.av-pour{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 12px;font-size:15px;font-weight:500;color:var(--gris);text-wrap:balance}
 .av-pictos{display:inline-flex;align-items:center;gap:6px}
 .av-picto{display:inline-block;width:28px;height:28px;border-radius:8px;background:var(--carte);position:relative}
 .av-picto:after{content:"";position:absolute;inset:7px;background:var(--encre);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
