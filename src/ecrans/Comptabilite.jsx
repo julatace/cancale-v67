@@ -14315,9 +14315,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           if (dv.action === 'relier') {
             const at = new Date().toISOString();
             ovNext[tid] = { ...(cur||{}), numero: String(dv.numero), autoAssigned: false, enAttente: { fiche: String(dv.fiche.id), par: dv.par, at } };
-            // (1er déc., lot relier-filtres) L'HÉRITAGE, comme pour l'annonce (`heritageAvant`) : la vente reconnue PAR IDENTITÉ prend
-            // l'achat relié et le prix de SA fiche — rien d'écrasé (un lien ou un prix déjà posé sur la vente reste).
-            { const fEA = (load(CLE_FICHES_EA, {}) || {})[String(dv.fiche.id)]; if (fEA && cleNum(fEA.numero) === cleNum(dv.numero)) { const h = heritageAvant(fEA, ovNext[tid]); delete h.min; delete h.minAt; if (Object.keys(h).length) ovNext[tid] = { ...ovNext[tid], ...h }; } }
             eaReconnuesV.push({ cible: cibleVenteEA(tid), sorte: 'vente', numero: String(dv.numero), par: dv.par, titre: o.title || '', at });
             changed = true;
           } else if (dv.action === 'attendre') {
@@ -14337,6 +14334,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     }
     poserAConfirmerEA('ventes', eaAttenteV); poserReconnuesEA(eaReconnuesV);
+    // (1er déc., lot relier-filtres) L'HÉRITAGE DES VENTES, comme pour l'annonce (`heritageAvant`) : une vente reconnue PAR IDENTITÉ
+    // comme un article « En attente » (`enAttente.fiche`, <en-attente-vente>) prend l'achat relié et le prix de SA fiche — rien
+    // d'écrasé (un lien ou un prix déjà posé sur la vente reste) ; jamais par ressemblance : sans `enAttente.fiche`, rien.
+    { const fichesEAV = load(CLE_FICHES_EA, {}) || {};
+      for (const [tid, e] of Object.entries(ovNext)) { const fid = e && e.enAttente && e.enAttente.fiche; const fEA = fid ? fichesEAV[fid] : null;
+        if (!fEA || cleNum(fEA.numero) !== cleNum(e.numero)) continue;
+        const h = heritageAvant(fEA, e); delete h.min; delete h.minAt;
+        if (Object.keys(h).length) { ovNext[tid] = { ...e, ...h }; changed = true; } } }
     if (changed) {
       setSaleOv(ovNext); save('vinted_sale_overrides', ovNext);
     }
@@ -18184,7 +18189,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const relierGlisseAttente = async (a, cible) => {
     const w = await ecritureRelierAchat(a); if (!w) return false;
     const toutes = load(CLE_FICHES_EA, {}) || {}; const f = toutes[cible.ficheId];
-    if (!f || f.retireeAt || (f.buyFromId != null && String(f.buyFromId) !== '') || String(f.numero) !== String(cible.num)) { toast(tr('glisser.pasEcrit'), 'error'); return false; }
+    if (!f || f.retireeAt || (f.buyFromId != null && String(f.buyFromId) !== '') || cleNum(f.numero) !== cleNum(cible.num)) { toast(tr('glisser.pasEcrit'), 'error'); return false; }
     const prixParNum = load('vinted_buyprice_by_num', {}) || {};
     const wc = champsLien(ficheAvecSaisie(f, prixParNum, cleNum), w); if (!wc) return false;
     const ops = [{ k: CLE_FICHES_EA, type: 'champs', id: String(f.id), apres: wc, avant: { buyFromId: f.buyFromId, buyFrom: f.buyFrom, buyPrice: f.buyPrice, buyPriceSource: f.buyPriceSource, buyPriceRecuTx: f.buyPriceRecuTx } }];
