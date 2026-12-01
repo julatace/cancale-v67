@@ -39,7 +39,9 @@
   .n-br-pied .n-pourquoi { padding: 0; }
   .n-br-gestes { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0; }
   .n-rangee[data-br-etape] .n-rangee-pied { justify-content: flex-start; }
-  .n-br-details { padding: 0 16px 4px; }
+  .n-br-details { padding: 0 16px 4px var(--n-retrait, 52px); }
+  /* Ordinateur : le verdict et son bouton sur UNE ligne (jamais un plein de 1 100 px de large). */
+  @media (min-width: 700px) { .n-br-tete { grid-template-columns: 44px 1fr auto; } .n-br-tete > .n-bouton-bloc { grid-column: auto; min-width: 200px; } }
   .n-br-entete { margin: 0 var(--n-marge, 16px) 16px; padding: 0 4px; font-size: 15px; line-height: 20px; color: var(--n-encre-2); }
   .n-br-cle { display: flex; flex-direction: column; gap: 0; min-width: 0; }
   .n-br-cle-n { font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }

@@ -40,7 +40,8 @@ function sousEtape(e) {
   const v = e.vars || {};
   if (e.cle === 'comptes') {
     if (e.etat === 'fait') return tr('br.s.comptes.fait', { n: e.n || 0 });
-    return tr('br.s.comptes.' + (e.raison || 'aucun'), { compte: v.compte || '' });
+    const jamais = e.raison === 'aouvrir' && e.compte && !e.compte.lu;   // jamais lu ≠ « pas lu depuis 24 h »
+    return tr('br.s.comptes.' + (jamais ? 'jamais' : e.raison || 'aucun'), { compte: v.compte || '' });
   }
   if (e.cle === 'serveur') return tr('br.s.serveur.' + (e.etat === 'fait' ? 'fait' : e.etat === 'afaire' ? 'arret' : e.etat === 'passu' ? 'presences' : 'facultatif'), { n: e.n || 0 });
   const r = (e.raison === 'ailleurs' && !v.ou) ? 'ailleursSans' : e.raison;

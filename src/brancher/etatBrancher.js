@@ -147,7 +147,9 @@ export function etatBrancher(vm, f = {}) {
   const autres = vm && Array.isArray(vm.autres) ? vm.autres : [];
   const e1 = etapeInstaller(nav, f, autres);
   const e2 = etapeConnecter(nav, f, autres, e1);
-  const e3 = etapeComptes(vm, f);
+  let e3 = etapeComptes(vm, f);
+  // Tant que l'extension n'est pas installée et connectée, ouvrir un compte ne lirait rien : l'étape 3 ATTEND (sans bouton).
+  if (e2.etat !== 'fait' && e3.etat === 'afaire') e3 = { ...e3, raison: 'attend', geste: null, attend: true };
   const e4 = etapeServeur(f.serveur);
   const etapes = [e1, e2, e3, e4];
   const arret = !!(vm && Array.isArray(vm.avertissements) && vm.avertissements.some((a) => a.code === 'tout-arrete'));

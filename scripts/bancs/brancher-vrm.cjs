@@ -124,7 +124,7 @@ const ATTENDU = { rien: ['afaire', 'installer'], 'pas-connecte': ['afaire', 'con
       if (sc === 'pret') {
         // « Mes comptes » : la même règle, une rangée par compte avec SON étiquette.
         await pg.goto('https://vrm.center/?tab=adistance', { waitUntil: 'domcontentloaded' });
-        const c = await attendreEcran(pg, '[data-ecran-adistance]', (x) => x.comptes.length >= 2 && x.comptes.every((y) => y[1] && y[1] !== 'lecture'));
+        const c = await attendreEcran(pg, '[data-ecran-adistance]', (x) => x.comptes.length >= 2 && x.comptes.every((y) => y[1] && y[1] !== 'lecture') && /VRM lit ces comptes/.test(x.texte), 70000);
         await attendre(600); await photo(pg, 'comptes-' + nom);
         dit(!!c && c.comptes.length === 2 && c.comptes.every((y) => y[1] === 'branche'), `${nom} : « Mes comptes » dit « Branché » pour les deux comptes (la même règle que « Prêt »)`, JSON.stringify(c && c.comptes));
         dit(!!c && (c.texte.match(/VRM lit ces comptes pour toi/g) || []).length === 1 && !/profil pas encore lu/.test(c.texte), `${nom} : la phrase commune UNE fois, rien de répété sur chaque rangée`, c && c.texte.slice(0, 200));
