@@ -156,6 +156,7 @@ import ecran_offres_photos from './fr/offresPhotos.js';   // (22 nov.) offres sa
 import ecran_actions_ext from './fr/actionsExt.js';
 import ecran_ebay_series from './fr/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './fr/parrainage.js';   // (25 nov.) le parrainage à 20 %
+import ecran_une_question from './fr/uneQuestion.js';   // (1er déc.) « Une question ? »
 import ecran_ameliorations27 from './fr/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
 import ecran_sites_soignes from './fr/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
@@ -2532,6 +2533,7 @@ export default {
   ...ecran_ebay_series,
   ...ecran_offres_photos,
   ...ecran_parrainage20,
+  ...ecran_une_question,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
   ...ecran_sites_soignes,
