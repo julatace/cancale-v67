@@ -38,6 +38,10 @@ const MUTATIONS = {
   'etiquette-jamais-relue': [['api/_lib/depart-colis.js', "export const cpsAJour = (t) => !!t && !!t.cpsLu && Number(t.cpsV) >= CPS_REGLE_V;", "export const cpsAJour = (t) => !!t && !!t.cpsLu;"]],
   'retour-perime-imprime': [['src/impression/retoursLot.js', " || c.etape !== 'a-deposer' || c.depassee === true) continue;", " || c.etape !== 'a-deposer') continue;"]],
   'note-ambre': [['src/natif/ecrans/Ventes.jsx', 'titre={n.texte} lignes={2} ton="neutre"', 'titre={n.texte} lignes={2} ton="ambre"']],
+  'escrow-valeurs-gardees': [['vinted-sync-extension/background.js', "    out.push(`${pre || '(racine)'}:${x === null ? 'null' : typeof x}`);", "    out.push(`${pre || '(racine)'}:${x === null ? 'null' : typeof x}=${String(x)}`);"]],
+  'escrow-sans-certitude': [['vinted-sync-extension/background.js', " && typeof el.status === 'string' && el.status.trim() !== ''", ''], ['vinted-sync-extension/background.js', "    const ok = RE_ID_ESCROW.test(String(el.transaction_id == null ? '' : el.transaction_id))", "    const ok = true || RE_ID_ESCROW.test(String(el.transaction_id == null ? '' : el.transaction_id))"]],
+  'escrow-complete-ecrase': [['vinted-sync-extension/background.js', "      await storeHarvestRow(uid, type, { my_orders: c[type] }, domain || 'www.vinted.fr');", "      await storeHarvestRow(uid, type, { my_orders: c[type], pagination: parsed.pagination }, domain || 'www.vinted.fr');"]],
+  'escrow-non-capte': [['vinted-sync-extension/inject.js', "type: 'escrow_orders' },", "type: 'escrow_orders_x' },"]],
 };
 if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS, ['vinted-sync-extension']); return; }
 
@@ -98,6 +102,34 @@ const detail = (tx, ss, s = 230) => ({ transaction: { id: Number(tx), user_side:
     const f = faireFond({ src: SRC, lignes: lignes(), connecte: UID, vinted: (req) => (/my_orders/.test(req.chemin) ? { status: 404, body: {} } : /transactions\//.test(req.chemin) ? { status: 200, body: detail('24000000099', 310) } : { status: 404, body: {} }) });
     await f.ctx.rafraichirVentes(UID);
     dit(!f.lignes[`harvest_${UID}_txn_${TX_ENVOI}`] && !f.lignes[`harvest_${UID}_txn_24000000099`], 'E6 un détail rendu sous un AUTRE n° n’est jamais rangé (l’identité prime)', J(Object.keys(f.lignes).filter((k) => /_txn_/.test(k))));
+  });
+
+  // ── S : la nouvelle liste de la page (`escrow-orders`), captée en passant ──
+  await essaie('S', async () => {
+    const URL_ESCROW = 'https://www.vinted.fr/escrow-orders/api/v2/current-user/escrow-orders?type=sold&page=1&per_page=20';
+    // Une réponse PLAUSIBLE (forme jamais captée chez lui) : des champs personnels à côté des champs connus.
+    const SECRETS = ['acheteur_secret', 'secret@exemple.fr', '12 rue Secrète', 'Baskets du banc', '24000000011', '7000000001', '35999'];
+    const certaine = { escrow_orders: [{ transaction_id: 24000000011, item_id: 7000000001, status: 'Bordereau d’envoi envoyé', title: 'Baskets du banc', current_user_side: 'seller',
+      price: { amount: '40.0', currency_code: 'EUR' }, buyer: { login: 'acheteur_secret', email: 'secret@exemple.fr' }, address: { line1: '12 rue Secrète', postal_code: '35999' } }], pagination: { total_entries: 1, total_pages: 1 } };
+    const ancienne = { type: 'orders_sold', uid: UID, capturedAt: jourAvant(9), nItems: 1, payload: { my_orders: [{ transaction_id: 23000000000, title: 'Ancienne', status: 'Commande finalisée', item_id: 6000000000 }] } };
+    const f = faireFond({ src: SRC, lignes: { [`harvest_${UID}_orders_sold`]: ancienne }, connecte: UID, vinted: () => ({ status: 404, body: {} }) });
+    await f.ctx.storeHarvest('www.vinted.fr', 'escrow_orders', null, JSON.stringify(certaine), URL_ESCROW);
+    await new Promise((r) => setTimeout(r, 30));
+    const forme = f.lignes[`harvest_${UID}_forme_escrow_orders`];
+    const texte = JSON.stringify(forme || {});
+    dit(!!forme && Array.isArray(forme.forme) && forme.forme.some((x) => /escrow_orders:liste\[1\]/.test(x)) && forme.forme.some((x) => /buyer\.login:string/.test(x)), 'S1 la FORME de la liste est rangée (chemins, types, longueurs)', J(forme && forme.forme && forme.forme.slice(0, 6)));
+    dit(!!forme && !SECRETS.some((v) => texte.includes(v)) && /type=sold/.test(texte), 'S2 rien de personnel dans la ligne de forme (ni pseudo, ni e-mail, ni adresse, ni titre, ni n°)', SECRETS.filter((v) => texte.includes(v)).join(',') || 'aucune valeur');
+    const os = f.lignes[`harvest_${UID}_orders_sold`];
+    const txs = ((os && os.payload && os.payload.my_orders) || []).map((o) => String(o.transaction_id));
+    dit(txs.includes('24000000011') && txs.includes('23000000000'), 'S3 champs connus et certains (n°, état texte, annonce, côté) ⇒ FUSIONNÉE dans les ventes, sans rien effacer', J(txs));
+    const incertaine = { escrow_orders: [{ transaction_id: 24000000012, status: 230, item: { id: 7000000002 }, current_user_side: 'seller', buyer: { login: 'acheteur_secret' } }] };
+    const g = faireFond({ src: SRC, lignes: { [`harvest_${UID}_orders_sold`]: ancienne }, connecte: UID, vinted: () => ({ status: 404, body: {} }) });
+    await g.ctx.storeHarvest('www.vinted.fr', 'escrow_orders', null, JSON.stringify(incertaine), URL_ESCROW);
+    await new Promise((r) => setTimeout(r, 30));
+    const os2 = g.lignes[`harvest_${UID}_orders_sold`];
+    dit(!!g.lignes[`harvest_${UID}_forme_escrow_orders`] && J(os2) === J(ancienne), 'S4 forme incertaine (état en nombre, aucun item_id) ⇒ la forme SEULE, les ventes rangées intactes');
+    const inj = lire('vinted-sync-extension/inject.js');
+    dit(/escrow-orders\\\/api\\\/v\\d\+\\\/current-user\\\/escrow-orders[^\n]*type: 'escrow_orders'/.test(inj) && /h\.type === 'escrow_orders' && \(String\(method\)\.toUpperCase\(\) !== 'GET'/.test(inj), 'S5 la page la capte en passant (GET réussi seulement, aucune requête de plus)');
   });
 
   // ── R : la règle ──

@@ -3204,6 +3204,81 @@ function verifFormeObjet(type, parsed, id) {
   } catch (_) { /* une sentinelle ne casse jamais la capture */ }
 }
 
+// ══ 5.477 (1er déc.) — LA NOUVELLE LISTE DES COMMANDES DE LA PAGE, CAPTÉE EN PASSANT ═════════════════════════════
+// `my_orders` répond 404 depuis le 23 nov. ; la page « Mes ventes » / « Mes achats » charge
+// `GET /escrow-orders/api/v2/current-user/escrow-orders` (relevé des chemins vus : 200), dont la forme n'a jamais été
+// captée. Quand SA page la charge (aucune requête de plus) :
+//   · sa FORME est rangée dans `harvest_{uid}_forme_escrow_orders` : chemins des clés, types, longueur des listes, noms
+//     des paramètres de l'adresse — JAMAIS une valeur (une clé faite de chiffres ou d'un « @ » devient « # ») ;
+//   · elle n'est rangée comme commandes (`storeHarvestRow` ⇒ la fusion par n° de transaction, `fusionnerCommandes`)
+//     que si CHAQUE élément porte, avec certitude, les champs que lisent les règles : `transaction_id` (identifiant),
+//     `status` (TEXTE, comme `my_orders`), `item_id`, et un CÔTÉ connu (paramètre `type=sold|purchased` de l'adresse,
+//     sinon `current_user_side` / `user_side` = seller|buyer de l'élément). Sinon : la forme seule.
+const ESCROW_FORME_MAX = 80;
+function formeSansValeur(v) {
+  const out = [];
+  const nom = (k) => { const t = String(k); return /\d{3,}|@/.test(t) ? '#' : t.slice(0, 40); };
+  const walk = (x, pre, prof) => {
+    if (out.length >= ESCROW_FORME_MAX) return;
+    if (Array.isArray(x)) { out.push(`${pre || '(racine)'}:liste[${Math.min(x.length, 9999)}]`); const o = x.find((e) => e != null); if (o !== undefined && prof < 5) walk(o, `${pre}[]`, prof + 1); return; }
+    if (x && typeof x === 'object') { const ks = Object.keys(x); out.push(`${pre || '(racine)'}:objet`); if (prof < 5) for (const k of ks.slice(0, 40)) walk(x[k], pre ? `${pre}.${nom(k)}` : nom(k), prof + 1); return; }
+    out.push(`${pre || '(racine)'}:${x === null ? 'null' : typeof x}`);
+  };
+  try { walk(v, '', 0); } catch (_) {}
+  return [...new Set(out)].slice(0, ESCROW_FORME_MAX);
+}
+// Les noms des paramètres de l'adresse ; une valeur n'est gardée que si elle est un mot connu ou un petit nombre.
+function parametresSansValeur(url) {
+  try {
+    const u = new URL(String(url || ''), 'https://www.vinted.fr/');
+    return [...u.searchParams.entries()].slice(0, 12).map(([k, v]) => `${String(k).slice(0, 30)}=${/^(?:sold|purchased|seller|buyer|all|active|completed|\d{1,3})$/i.test(v) ? v.toLowerCase() : '…'}`);
+  } catch (_) { return []; }
+}
+// La liste d'éléments de la réponse : la racine si c'est un tableau, sinon la PREMIÈRE clé de tête qui porte un tableau d'objets.
+function listeEscrow(p) {
+  if (Array.isArray(p)) return { cle: '(racine)', l: p };
+  if (!p || typeof p !== 'object') return null;
+  for (const k of Object.keys(p)) if (Array.isArray(p[k]) && p[k].every((x) => x && typeof x === 'object' && !Array.isArray(x))) return { cle: k, l: p[k] };
+  return null;
+}
+const RE_ID_ESCROW = /^[1-9]\d{0,19}$/;
+function coteEscrow(url, el) {
+  try { const t = (new URL(String(url || ''), 'https://www.vinted.fr/').searchParams.get('type') || '').toLowerCase(); if (t === 'sold') return 'orders_sold'; if (t === 'purchased') return 'orders_purchased'; } catch (_) {}
+  const s = String((el && (el.current_user_side || el.user_side)) || '').toLowerCase();
+  return s === 'seller' ? 'orders_sold' : s === 'buyer' ? 'orders_purchased' : null;
+}
+// Rend { sold: [...], purchased: [...] } si CHAQUE élément est certain, sinon null.
+function commandesEscrowCertaines(url, p) {
+  const L = listeEscrow(p);
+  if (!L || !L.l.length) return null;
+  const out = { orders_sold: [], orders_purchased: [] };
+  for (const el of L.l) {
+    const ok = RE_ID_ESCROW.test(String(el.transaction_id == null ? '' : el.transaction_id)) && typeof el.status === 'string' && el.status.trim() !== ''
+      && RE_ID_ESCROW.test(String(el.item_id == null ? '' : el.item_id));
+    const cote = ok ? coteEscrow(url, el) : null;
+    if (!cote) return null;
+    out[cote].push(el);
+  }
+  return out;
+}
+async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
+  try {
+    const L = listeEscrow(parsed);
+    const c = commandesEscrowCertaines(sourceUrl, parsed);
+    const data = { type: 'forme_escrow_orders', uid: String(uid), capturedAt: new Date().toISOString(), version: CODE_VERSION,
+      parametres: parametresSansValeur(sourceUrl), liste: L ? String(L.cle).slice(0, 40) : null, n: L ? L.l.length : 0,
+      forme: formeSansValeur(parsed), rangee: !!c };
+    await supabaseUpsert('app_data', [{ id: `harvest_${uid}_forme_escrow_orders`, data }], 'id');
+    noterDiag(c ? 'escrow_orders_rangees' : 'escrow_orders_forme_seule');
+    if (!c) return;
+    // SANS pagination : cette liste ne couvre peut-être que les commandes EN COURS — jamais « complète », elle se
+    // FUSIONNE par n° de transaction (loi 2 : une lecture partielle n'efface rien de la liste rangée).
+    for (const type of ['orders_sold', 'orders_purchased']) {
+      if (!c[type].length) continue;
+      await storeHarvestRow(uid, type, { my_orders: c[type] }, domain || 'www.vinted.fr');
+    }
+  } catch (_) { noterDiag('escrow_orders_erreur'); }
+}
 // ══ 5.357 (11 nov., validé par Julien) — LA FORME DES RÉPONSES DE VINTED ══════
 // « Alerte si Vinted change sa façon de répondre. » Les sentinelles ci-dessus
 // NOTENT une dérive, puis la capture est rangée quand même : un prix devenu un
@@ -3797,6 +3872,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     return;
   }
   if (estErreurVinted(parsed)) { noterDiag(`ignore_erreur_vinted_${type || 'inconnu'}`); return; }
+  // 5.477 : la nouvelle liste des commandes de la page (forme gardée, rangée seulement si certaine).
+  if (type === 'escrow_orders') { await rangerEscrowOrders(uid, domain, parsed, sourceUrl); return; }
   // (5.366) Sa page Vinted a rendu ses données : la vérification anti-robot est passée.
   secuLectureNormale('vinted', String(uid)).catch(() => {});
   // 5.357 : une forme inattendue sur un champ dont dépend une règle ⇒ rien n'est rangé (dit à l'app).

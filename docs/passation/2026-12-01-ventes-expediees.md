@@ -36,6 +36,13 @@ coupé, « Déposé » sans coche, « Retours à imprimer : Autry donna » coch�
   de LECTURE (`gardeLecture` 'suivi' : 20/h, réserve argent/colis, prudence, pause 429/403), 4 au plus par passage, chaque
   détail au plus toutes les 2 h, jamais une vente déjà partie ou finie, jamais un détail rendu sous un autre n°. Une liste en
   404 n'est plus redemandée pendant 6 h. Le détail est rangé comme ailleurs (`harvest_{uid}_txn_{n°}`).
+- **La nouvelle liste de la page, captée en passant (5.477, `rangerEscrowOrders`)** : quand SA page vinted.fr charge
+  `GET /escrow-orders/api/v2/current-user/escrow-orders` (« Mes ventes », « Mes achats »), aucune requête de plus : sa FORME
+  est rangée dans `harvest_{uid}_forme_escrow_orders` (chemins, types, longueurs des listes, noms des paramètres — jamais une
+  valeur) ; elle n'est fusionnée dans les ventes/achats (par n° de transaction, jamais « complète », rien d'effacé) que si
+  CHAQUE élément porte `transaction_id`, `status` en texte, `item_id` et un côté connu (`type=sold|purchased` ou
+  `current_user_side`). Sinon la forme seule : la session suivante lit cette ligne et finit le lecteur. Geste : ouvrir une
+  fois « Mes ventes » et « Mes achats » sur vinted.fr avec 5.477.0.
 - **La règle du départ (api/_lib/depart-vente.js)** : `expedieesParVinted` + type `vinted` dans `raisonDepartVente` — le détail
   lu côté VENDEUR à `shipment.status` 300/310/350/400/600 (formes relevées dans sa base) ⇒ la vente est partie (« Expédiée
   d'après Vinted le … »), hors de « à envoyer », « à imprimer », du compte du bouton ; la frise coche « Déposé ». 200/230
@@ -52,7 +59,7 @@ coupé, « Déposé » sans coche, « Retours à imprimer : Autry donna » coch�
   (« Mondial Relay · n° ») passe sous « Bordereau », plus coupée.
 
 ## Preuves
-- `node scripts/audit-ventes-expediees.cjs` : 20 verts (vrai background.js, liste 404 ⇒ détail par la page ; identité ; 429 ;
+- `node scripts/audit-ventes-expediees.cjs` : 25 verts (dont S1–S5 : la liste `escrow-orders` plausible, forme sans aucune valeur personnelle, fusion certaine sans effacer, forme incertaine ⇒ forme seule) ; 18/18 mutations (les 4 dernières par une copie légère, disque plein). Avant : 20 verts (vrai background.js, liste 404 ⇒ détail par la page ; identité ; 429 ;
   règle ; app ; codes postaux ; retours ; détail) ; sur `git archive origin/main` : 10 rouges ; `--prouve` : 14/14 mutations.
 - Verts : audit-suivi-ventes-mr, audit-ventes-a-imprimer-juste, audit-impression-retours, audit-traduction,
   audit-calcul-par-version, audit-coherence, audit-extension-zip, audit-quoi-de-neuf ; `npm run build`.
