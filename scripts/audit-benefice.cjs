@@ -232,7 +232,13 @@ essaie('net final complet', () => {
   const cotisJ = Math.round(cents(80) * 13.5 / 100) / 100;
   dit(J.n === 1 && J.brut === 50 && J.charges === 0 && J.chargesAuMois === true && J.cotis === cotisJ && Math.abs(J.netFinal - (cents(80) - cents(30) - cents(2) - cents(cotisJ)) / 100) < 0.005,
     '(21 nov.) aujourd’hui : la vente du jour seule (pas celle d’hier), frais et URSSAF de CETTE vente, aucune dépense du mois (dit `chargesAuMois`)', `${J.n} · ${J.brut} · ${J.charges} · ${J.netFinal}`);
-  const J0 = F.beneficePeriode({ jours: {}, compta, ligneUrssaf: ligne, taux: 13.5, periode: 'jour', maintenant: now.getTime() });
+  // (1er déc., bancs-minuit-morceau) La dépense « du mois » était datée du 1er : le 1er, c'est une dépense d'AUJOURD'HUI, et la
+  // règle (voir le cas d'avant) la compte à raison dans le jour (CI du 1er déc. 00:00 UTC : « -12.5 »). Une dépense de CE mois
+  // qui n'est pas aujourd'hui — ni le jour de la machine ni celui de Paris (entre 22 h et minuit UTC, ils diffèrent).
+  const jParis = Number(now.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }).slice(8, 10));
+  const jourDep = String([1, 2, 3].find((d) => d !== now.getDate() && d !== jParis)).padStart(2, '0');
+  const compta0 = { ...compta, depenses: [{ date: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${jourDep}`, montant: 12.5 }] };
+  const J0 = F.beneficePeriode({ jours: {}, compta: compta0, ligneUrssaf: ligne, taux: 13.5, periode: 'jour', maintenant: now.getTime() });
   dit(J0.netFinal === null && J0.raison === 'rien', '(21 nov.) aucune vente aujourd’hui ⇒ « — » (jamais −les dépenses du mois)', `${J0.netFinal} · ${J0.raison}`);
 });
 

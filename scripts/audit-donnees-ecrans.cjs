@@ -174,7 +174,9 @@ const charger = (noms, ctx) => {
     const debutMois = new Date(); debutMois.setHours(0, 0, 0, 0); debutMois.setDate(1);
     const lignes = [
       { plateforme: 'Vinted', ts: debutMois.getTime() + 60e3, eur: 40 },
-      { plateforme: 'eBay', ts: now - 3600e3, eur: 88 },
+      // (1er déc., bancs-minuit-morceau) « il y a 1 h » le 1er avant 01:00 tombait le mois d'avant (CI du 1er déc. 00:00 UTC) :
+      // l'app avait raison. La vente reste dans CE mois et avant maintenant.
+      { plateforme: 'eBay', ts: Math.min(now, Math.max(debutMois.getTime() + 120e3, now - 3600e3)), eur: 88 },
       { plateforme: 'Leboncoin', ts: debutMois.getTime() - 60e3, eur: 999 },   // la veille du 1er, à 23 h 59
     ];
     const r = c.resumeVendu(lignes, now);
