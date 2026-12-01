@@ -152,5 +152,5 @@ export default {
   "aides.revoir.ok": "Die Touren kommen wieder.",
   "aides.revoirEcran": "Tour dieses Bildschirms erneut zeigen",
   "reglages.aidesAccueil.lib": "Touren, erklärte Wörter, Tipp des Tages",
-  "reglages.aidesAccueil.desc": "Die Hilfe der ersten Tage, ein- oder ausschalten.",
+  "reglages.aidesAccueil.desc": "Hilfen der ersten Tage, an oder aus.",
 };

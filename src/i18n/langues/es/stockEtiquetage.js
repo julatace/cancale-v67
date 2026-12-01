@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "En un hueco · {n}",
   "sm.lancer": "Guardar {n} {mot}",
   "etq.lib": "Método de etiquetado",
-  "etq.desc": "Quién numera, el formato de los próximos números, tu etiqueta",
+  "etq.desc": "Quién numera, el formato y la etiqueta.",
   "etq.val.aChoisir": "Por elegir",
   "etq.resume.moi": "Numero yo mismo",
   "etq.resume.lettre": "VRM · {l}1, {l}2…",

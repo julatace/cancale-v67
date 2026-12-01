@@ -91,7 +91,7 @@ export default {
   "dm.pret.groupe": "Deine Schritte",
   "dm.pret.ouvrir": "VRM öffnen",
   "dm.reglage.lib": "Gut starten",
-  "dm.reglage.desc": "Die 5-Minuten-Tour: Seiten, Erweiterung, Konten, Etiketten, Import",
+  "dm.reglage.desc": "Der Einstieg in 5 Minuten.",
   "tvb.verif": "Ich prüfe…",
   "tvb.verifie": "Geprüft {quand}",
   "tvb.resume.points": {"one": "{n} Sache zu erledigen", "other": "{n} Sachen zu erledigen"},

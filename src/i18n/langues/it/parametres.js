@@ -32,7 +32,7 @@ export default {
   "parametres.g.sauvegarde": "Backup",
   "parametres.plateformesAffichees.lib": "Piattaforme mostrate",
   "parametres.securiteDonnees.lib": "Sicurezza dei dati",
-  "parametres.securiteDonnees.desc": "Verifica che solo tu possa leggere e scrivere i tuoi dati.",
+  "parametres.securiteDonnees.desc": "Verifica che solo tu legga i tuoi dati.",
   "parametres.val.comptes": { one: "{n} account", other: "{n} account" },
   "parametres.val.sauvegarde": "Salvato {quand}",
   "parametres.val.jamaisSauve": "Mai salvato",

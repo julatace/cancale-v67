@@ -153,5 +153,5 @@ export default {
   "aides.revoir.ok": "Les visites reviendront.",
   "aides.revoirEcran": "Revoir la visite de cet écran",
   "reglages.aidesAccueil.lib": "Visite, mots expliqués, conseil du jour",
-  "reglages.aidesAccueil.desc": "Les aides des premiers jours, à allumer ou couper.",
+  "reglages.aidesAccueil.desc": "Les aides des premiers jours, allumées ou non.",
 };

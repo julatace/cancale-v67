@@ -152,5 +152,5 @@ export default {
   "adist.jour.eteint": "Ordinateur éteint · {heure}",
   "adist.jour.attente": {"one": "{n} geste attend ton ordinateur", "other": "{n} gestes attendent ton ordinateur"},
   "adist.jour.sous": "Tes comptes à distance : messages, offres, prix, bordereaux",
-  "adist.reglages.desc": "Chaque compte depuis ton téléphone : ton ordinateur exécute, rien ne passe par le cloud."
+  "adist.reglages.desc": "Agir sur tes comptes depuis ton téléphone."
 };

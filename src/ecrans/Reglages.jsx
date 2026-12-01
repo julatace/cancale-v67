@@ -2335,7 +2335,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (1er déc., parametres-pro — Julien : « le mode streaming en bas à gauche… met-le dans Paramètres : je fais du streaming
       // oui / non ») UNE rangée « Streaming et vidéos · Oui/Non » : la question, puis, si oui, ce qu'il cache (src/modeStream.js).
       // La présentation et l'interrupteur du stream sont DANS ce panneau ; les anciens liens (`presentation`, `stream-on`) y mènent.
-      { id:'stream', type:'panneau', nu:true, ic:'stream', lib:tr('stream.pro.lib'), desc:tr('stream.pro.desc'), val: reglesStreamP.bouton ? tr('stream.pro.oui') : tr('stream.pro.non'), data:{ 'data-reglage-stream': streamOn ? 'on' : 'off', 'data-reglage-je-streame': reglesStreamP.bouton ? 'oui' : 'non', 'data-reglage-presentation': presentationOn ? 'on' : 'off' }, el:<ReglagesStream/> },
+      { id:'stream', type:'panneau', nu:true, ic:'stream', lib:tr('stream.pro.lib'), desc:tr('stream.pro.desc'), val: reglesStreamP.bouton ? tr('stream.pro.oui') : tr('stream.pro.non'), data:{ 'data-reglage-stream': streamOn ? 'on' : 'off', 'data-reglage-je-streame': reglesStreamP.bouton ? 'oui' : 'non' }, el:<ReglagesStream/> },
       // (15 nov.) Au téléphone, « Taille du texte » (ci-dessus) remplace ce réglage : il ne reste que s'il porte une valeur à défaire.
       (!etroit || readZoom() !== '1') && { id:'zoom', type:'panneau', nu:true, ic:'agrandir', lib:tr('reglages.zoom.lib'), desc:tr('reglages.zoom.desc'), val:valZoom, el:<ZoomSetting nu/> },
       urlWidget && { id:'widget', type:'panneau', nu:true, ic:'device', lib:tr('reglages.widget.lib'), desc:tr('reglages.widget.desc'), el:widget },
@@ -4849,7 +4849,8 @@ function ReglagesStream() {
       <div className="vrm-set-liste">
         {ligneInter({ id: 'question', lib: tr('stream.pro.question'), desc: tr(oui ? 'stream.pro.question.oui' : 'stream.pro.question.non'), actif: oui, onClick: () => changer({ bouton: !oui }), data: { 'data-stream-option': 'bouton', 'data-stream-bouton': oui ? '1' : '0' } })}
         {oui || on ? ligneInter({ id: 'maintenant', lib: tr('stream.pro.maintenant'), desc: tr('stream.pro.maintenant.desc'), actif: on, onClick: () => poserStream(!on), data: { 'data-stream-reglage': on ? 'on' : 'off' } }) : null}
-        {oui || presentation ? ligneInter({ id: 'presentation', lib: tr('stream.pro.presentation'), desc: tr('stream.pro.presentation.desc'), actif: presentation, onClick: () => poserPresentation(!presentation), data: { 'data-reglage-presentation': presentation ? 'on' : 'off' } }) : null}
+        {/* La présentation (montrer VRM à quelqu'un) reste proposée même sans streaming : un réglage de l'appareil. */}
+        {ligneInter({ id: 'presentation', lib: tr('stream.pro.presentation'), desc: tr('stream.pro.presentation.desc'), actif: presentation, onClick: () => poserPresentation(!presentation), data: { 'data-reglage-presentation': presentation ? 'on' : 'off' } })}
       </div>
       {oui ? <>
       <h3 className="vrm-stream-h" style={{color:C.muted}}>{tr('stream.pro.cache')}</h3>

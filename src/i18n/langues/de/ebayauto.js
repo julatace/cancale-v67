@@ -2,7 +2,7 @@
 export default {
   "nav.sous.ebay.auto": "Automatiken",
   "eauto.titre": "eBay-Automatiken",
-  "eauto.reglages.desc": "Preissenkung nach Regel, Angebote, Gegenangebote, Wiedereinstellen — standardmäßig aus",
+  "eauto.reglages.desc": "Senkungen, Angebote, Neueinstellung: standardmäßig aus.",
   "eauto.lecture": "Deine Automatiken werden gelesen…",
   "eauto.panne": "Ich konnte deine eBay-Automatiken nicht lesen",
   "eauto.panne.pied": "Nichts hat sich geändert: nur das Lesen ist fehlgeschlagen.",

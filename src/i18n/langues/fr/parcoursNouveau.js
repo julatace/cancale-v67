@@ -119,7 +119,7 @@ export default {
   "pn.abonnement.sans": "Sans abonnement : un extrait net, le reste flouté. Rien n’est supprimé.",
 
   "nc.lib": "Nouveaux comptes",
-  "nc.desc": "Ce que voit un nouvel inscrit, et où ils s’arrêtent",
+  "nc.desc": "Ce que voit un nouvel inscrit.",
   "nc.apercu": "Le parcours d’un nouveau",
   "nc.apercu.note": "Un bac à sable : aucun compte créé, rien écrit, ni ta session ni tes données.",
   "nc.etape": "Étape {n} / {total} · {nom}",

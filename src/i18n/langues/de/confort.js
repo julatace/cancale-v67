@@ -8,7 +8,7 @@ export default {
   "confort.reessayer": "Erneut versuchen",
   "confort.sansTitre": "Ohne Titel",
   "confort.atelier.lib": "Werkstatt-Bildschirm",
-  "confort.atelier.desc": "Vollbild, bleibt an: Pakete und Zahl des Tages.",
+  "confort.atelier.desc": "Vollbild: Pakete und Zahl des Tages.",
   "confort.atelier.titre": "Werkstatt-Bildschirm",
   "confort.atelier.aEnvoyer": "zu versenden",
   "confort.atelier.aEnvoyerRetard": {"one": "zu versenden · {n} verspätet", "other": "zu versenden · {n} verspätet"},

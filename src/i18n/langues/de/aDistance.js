@@ -152,5 +152,5 @@ export default {
   "adist.jour.eteint": "Computer aus · {heure}",
   "adist.jour.attente": {"one": "{n} Aktion wartet auf deinen Computer", "other": "{n} Aktionen warten auf deinen Computer"},
   "adist.jour.sous": "Deine Konten aus der Ferne: Nachrichten, Angebote, Preise, Etiketten",
-  "adist.reglages.desc": "Jedes Konto vom Telefon aus: dein Computer führt aus, nichts läuft über die Cloud."
+  "adist.reglages.desc": "Deine Konten vom Handy aus steuern."
 };

@@ -2,7 +2,7 @@
 export default {
   "nav.sous.ebay.auto": "Automations",
   "eauto.titre": "eBay automations",
-  "eauto.reglages.desc": "Rule-based price drops, offers, counter-offers, relisting — off by default",
+  "eauto.reglages.desc": "Price drops, offers, relists: off by default.",
   "eauto.lecture": "Reading your automations…",
   "eauto.panne": "I couldn't read your eBay automations",
   "eauto.panne.pied": "Nothing has changed: only the reading failed.",

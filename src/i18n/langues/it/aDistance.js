@@ -152,5 +152,5 @@ export default {
   "adist.jour.eteint": "Computer spento · {heure}",
   "adist.jour.attente": {"one": "{n} azione aspetta il tuo computer", "other": "{n} azioni aspettano il tuo computer"},
   "adist.jour.sous": "I tuoi account a distanza: messaggi, offerte, prezzi, etichette",
-  "adist.reglages.desc": "Ogni account dal telefono: il tuo computer esegue, niente passa dal cloud."
+  "adist.reglages.desc": "Agisci sui tuoi account dal telefono."
 };

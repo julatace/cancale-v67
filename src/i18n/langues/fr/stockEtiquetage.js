@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "Dans une case · {n}",
   "sm.lancer": "Ranger {n} {mot}",
   "etq.lib": "Méthode d'étiquetage",
-  "etq.desc": "Qui numérote, la forme des prochains N°, ton étiquette",
+  "etq.desc": "Qui numérote, la forme des N°, l’étiquette.",
   "etq.val.aChoisir": "À choisir",
   "etq.resume.moi": "Je numérote moi-même",
   "etq.resume.lettre": "VRM · {l}1, {l}2…",

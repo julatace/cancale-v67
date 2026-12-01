@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "In a slot · {n}",
   "sm.lancer": "Store {n} {mot}",
   "etq.lib": "Labelling method",
-  "etq.desc": "Who numbers, the next numbers' format, your label",
+  "etq.desc": "Who numbers, number format, the label.",
   "etq.val.aChoisir": "To choose",
   "etq.resume.moi": "I number myself",
   "etq.resume.lettre": "VRM · {l}1, {l}2…",

@@ -91,7 +91,7 @@ export default {
   "dm.pret.groupe": "I tuoi passaggi",
   "dm.pret.ouvrir": "Apri VRM",
   "dm.reglage.lib": "Per iniziare",
-  "dm.reglage.desc": "Il percorso di 5 minuti: siti, estensione, account, etichettatura, importazione",
+  "dm.reglage.desc": "Il percorso iniziale, in 5 minuti.",
   "tvb.verif": "Verifico…",
   "tvb.verifie": "Verificato {quand}",
   "tvb.resume.points": {"one": "{n} cosa da sistemare", "other": "{n} cose da sistemare"},

@@ -33,7 +33,7 @@ export default {
   "sm.dansCase": "In un posto · {n}",
   "sm.lancer": "Riponi {n} {mot}",
   "etq.lib": "Metodo di etichettatura",
-  "etq.desc": "Chi numera, il formato dei prossimi numeri, la tua etichetta",
+  "etq.desc": "Chi numera, il formato, l’etichetta.",
   "etq.val.aChoisir": "Da scegliere",
   "etq.resume.moi": "Numero io",
   "etq.resume.lettre": "VRM · {l}1, {l}2…",

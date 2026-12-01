@@ -112,7 +112,7 @@ export default {
   "lt.src.clicRetour": "ton clic",
   "lt.pasSu.moderation": "les masquages Vinted",
   "reglages.tailleTexte.lib": "Taille du texte",
-  "reglages.tailleTexte.desc": "Toute l’app grandit avec le texte. Propre à cet appareil.",
+  "reglages.tailleTexte.desc": "Toute l’app grandit, sur cet appareil.",
   "reglages.tailleTexte.normal": "Normal",
   "reglages.tailleTexte.grand": "Grand",
   "reglages.tailleTexte.plusGrand": "Plus grand",
