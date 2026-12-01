@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
