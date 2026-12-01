@@ -46,7 +46,7 @@ async function pdfAvec(texte) {
 function baseEbay() {
   const b = base();
   b.rows.push({ id: 'ebay_orders', data: { capturedAt: maint - 60000, orders: [
-    cmd(ID(1), { dj: 3 }), cmd(ID(2), { dj: 4 }), cmd(ID(3), { dj: 5 }),
+    cmd(ID(1), { dj: 3 }), cmd(ID(2), { dj: 4 }), cmd(ID(3), { dj: 5, x: { totalMarketplaceFee: undefined } }),
     cmd(ID(4), { st: 'FULFILLED', cree: iso(-6), x: { fulfillmentHrefs: ['x'] } }), cmd(ID(5), { st: 'FULFILLED', cree: iso(-20), x: { fulfillmentHrefs: ['x'] } }),
   ] } });
   b.rows.push({ id: 'ebay_suivis', data: { capturedAt: maint, parCommande: {
@@ -60,7 +60,8 @@ const lire = (pg) => pg.evaluate(() => {
   const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('[hidden]');
   const cles = [...document.querySelectorAll('[data-vn-rang], [data-vn-route], [data-tt-ligne]')].filter(vis).map((e) => e.getAttribute('data-vn-rang') || e.getAttribute('data-vn-route') || e.getAttribute('data-tt-ligne'));
   const de = (id) => { const e = [...document.querySelectorAll(`[data-vn-rang="${id}"], [data-tt-ligne="${id}"]`)].filter(vis)[0]; if (!e) return null;
-    const c = e.querySelector('input'); return { coche: c ? !c.disabled : null, cochee: c ? !!c.checked : null }; };
+    const c = e.querySelector('input'); const p = e.querySelector('[data-vt-prix]') || e.querySelector('[data-tt-col="prix"]');
+    return { coche: c ? !c.disabled : null, cochee: c ? !!c.checked : null, prix: p ? p.textContent.replace(/\s+/g, ' ').trim() : (e.innerText.match(/\d+\s?€|—/g) || []).join('|') }; };
   const route = (id) => { const e = [...document.querySelectorAll(`[data-vn-route="${id}"], [data-tt-ligne="${id}"]`)].filter(vis)[0]; return e ? (e.getAttribute('data-vt-statut') || (e.querySelector('[data-vt-statut]') || { getAttribute: () => '' }).getAttribute('data-vt-statut') || e.innerText.replace(/\s+/g, ' ')) : null; };
   return { cles, c1: de('e:principal:12-34567-89001'), c2: de('e:principal:12-34567-89002'), c3: de('e:principal:12-34567-89003'), r4: route('e:principal:12-34567-89004'), r5: route('e:principal:12-34567-89005'), deb: document.documentElement.scrollWidth - innerWidth };
 });
@@ -114,6 +115,8 @@ const deposer = async (pg, fichier) => {
       const n = (id) => m.cles.filter((c) => c === 'e:principal:' + id).length;
       dit(n(ID(1)) === 1 && n(ID(2)) === 1 && n(ID(3)) === 1, 'À envoyer : les trois commandes à poster, une fois chacune (même titre, n° différents)', m.cles.filter((c) => /^e:/.test(c)));
       dit(m.c1 && m.c1.coche === true && m.c1.cochee === false, '89001 (étiquette déjà imprimée) : cochable, PAS recochée d\'office', m.c1);
+      // (revu avec #1608) Le prix de la rangée = l'argent REÇU (80 € dus − 10 € de frais = 70 €), jamais le brut ; frais inconnus ⇒ « — ».
+      dit(m.c1 && /70\s?€/.test(m.c1.prix) && !/80\s?€/.test(m.c1.prix) && m.c3 && /—/.test(m.c3.prix) && !/€/.test(m.c3.prix), 'prix de la rangée eBay : l\'argent reçu (70 €), frais inconnus ⇒ « — »', [m.c1 && m.c1.prix, m.c3 && m.c3.prix]);
       dit(m.c2 && m.c2.coche !== true && m.c3 && m.c3.coche !== true, '89002 et 89003 (sans étiquette) : case grisée', [m.c2, m.c3]);
 
       // Le PDF d'une AUTRE commande sur 89003 : refusé, rien n'est écrit.
@@ -144,8 +147,13 @@ const deposer = async (pg, fichier) => {
 
       // En route : livrée PAR eBAY, et une expédiée ancienne jamais « livrée » par un délai.
       await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(3000);
-      await pg.locator('[data-vn="ventes"] .n-segmente button, [data-vn="ventes"] .n-segmente [role="tab"], .n-vt-segment .n-segmente button, .n-vt-segment .n-segmente [role="tab"]').nth(1).click({ timeout: 8000 }).catch(() => {});
-      await attendre(pg, () => !!document.querySelector('[data-vn-route="e:principal:12-34567-89004"], [data-tt-ligne="e:principal:12-34567-89004"]'), 20000);
+      // Le segment « En route » : touché quand il est là, retouché si la liste n'a pas changé (machine chargée).
+      const SEG = '[data-vn="ventes"] .n-segmente button, [data-vn="ventes"] .n-segmente [role="tab"], .n-vt-segment .n-segmente button, .n-vt-segment .n-segmente [role="tab"]';
+      for (let i = 0; i < 3; i++) {
+        await pg.locator(SEG).nth(1).waitFor({ timeout: 20000 }).catch(() => {});
+        await pg.locator(SEG).nth(1).click({ timeout: 8000 }).catch(() => {});
+        if (await attendre(pg, () => !!document.querySelector('[data-vn-route="e:principal:12-34567-89004"], [data-tt-ligne="e:principal:12-34567-89004"]'), 15000)) break;
+      }
       await pg.waitForTimeout(800);
       const r = await lire(pg);
       await pg.screenshot({ path: path.join(SHOTS, `route-${nom}.png`) });
