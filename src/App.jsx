@@ -1,6 +1,7 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
+import { EtatLecture } from './EtatLecture.jsx';   // (1er déc., lot sonde-captures)
 import { lireValeur } from './memoireLocale.js';
 import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
@@ -37392,6 +37393,13 @@ function AppCoeur() {
             ailleurs. Les écrans détaillés restent aussi joignables seuls (menu
             « Dans Vinted »), donc rien n'est perdu (§4.11). */}
         {tab==='ventes'&&!baseKO&&carteConnexionEbayVisible(comptesEbay)&&<GardeEcran nom="ventes:connexion-ebay"><CarteConnexionEbay lire={lireStatutEbayCarte} onReconnecter={allerComptesEbay} onReessayer={reessayerLectureEbay}/></GardeEcran>}
+        {/* (1er déc., lot sonde-captures) « Rien lu » ne vaut pas « rien » : un compte relié dont les ventes (achats, porte-monnaie,
+            messages) n'ont pas encore été lues, ou une lecture que la sonde du serveur dit en panne pour TOUS (src/etatLecture.js),
+            se DIT en une ligne au-dessus de l'écran — jamais une liste vide présentée comme sue. */}
+        {['ventes','achats','compta','messages'].includes(tab) && !baseKO && accountsLoaded && Array.isArray(vintedAccounts) && vintedAccounts.length
+          ? <GardeEcran nom="etat-lecture"><EtatLecture ecran={tab} lire={(q)=>lireTout(q,{ strict: true }).catch(()=>null)}
+              comptes={(()=>{ const masques=new Set((load('vinted_accounts_hidden',[])||[]).map(String)); return vintedAccounts.filter(a=>a && !compteEcarteChoix(a.vinted_user_id, masques, panelOffCoque)).map(a=>({ uid: String(a.vinted_user_id), nom: (accountLabels && accountLabels[a.vinted_user_id]) || a.login || '' })); })()}/></GardeEcran>
+          : null}
         {tab==='ventes'&&<GardeEcran nom="ventes">{rendreTache('ventes')}</GardeEcran>}
         {/* (19 nov., Annonces à égalité — Julien : « tout doit être comme Vinted […] sur chaque application ») UNE liste pour
             tous les sites (src/ecrans/AnnoncesEgalite.jsx, design natif). L'écran Annonces Vinted d'hier reste MONTÉ, caché : il
