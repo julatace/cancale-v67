@@ -206,6 +206,10 @@ function branchement() {
   dit(/jugerPasEnLigne\(\{[^}]*ventesLibres/.test(APP) && /ventesLibresDe\(/.test(APP), 'les ventes pas reliées sont passées au jugement');
   dit(/preuveLbcDe\(/.test(APP) && !/Leboncoin ·\$\{String\(c\.compte\)\.slice\(-4\)\}/.test(APP), 'Leboncoin : SES comptes (preuveLbcDe), jamais la fin d’un identifiant');
   dit(!/aConfirmer', \{ n: pasEnLigneJ\.aConfirmer\.length/.test(APP) && /texteNombrePasEnLigne\(pasEnLigneJ\)/.test(APP), 'l’entrée d’Achats écrit le prouvé (« au moins »), jamais « N à confirmer »');
+  // (1er déc.) « Mis à jour il y a 20 jours » : la note des statuts d'achats nomme LE compte lu le plus anciennement.
+  dit(/tr\('as\.statutsVieuxCompte', \{ n: joursStatuts, compte: nomVieux \}\)/.test(APP), 'la note des statuts vieux nomme le compte');
+  const suivi = ['fr', 'en', 'es', 'it', 'de'].map((l) => fs.readFileSync(path.join(R, 'src', 'i18n', 'langues', l, 'achatsSuivi.js'), 'utf8'));
+  dit(suivi.every((t) => t.includes('"as.statutsVieuxCompte"') && /statutsVieuxCompte"[^\n]*\{compte\}/.test(t)), 'as.statutsVieuxCompte dans les 5 langues, avec {compte}');
   const iP = UI.indexOf('vrm-pel-pourquoi'), iM = UI.indexOf('data-pel-manques=');
   dit(iP > 0 && iM > iP, 'le détail compte par compte est sous « Pourquoi ? »');
   dit(/'pas-en-ligne': *pasEnLigneJ && pasEnLigneJ\.liste\.length \? \[/.test(APP), 'la carte de Ma journée n’existe que s’il y en a');
