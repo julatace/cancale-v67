@@ -72,7 +72,7 @@ const PLATEFORMES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];
 const Picto = ({ site }) => <i className={`av-picto av-picto-${site}`} aria-hidden="true" />;
 
 // ── Les bénéfices, montrés ──────────────────────────────────────────────────
-// Les textes vivent dans les dictionnaires (src/i18n/langues/*-accueil.js)
+// Les textes vivent dans les dictionnaires (src/i18n/langues/fr-accueil.js et ses quatre traductions)
 // (`accueil.moment.<id>.titre|texte|alt|point1|point2`) : ici, l'ordre et les captures.
 // (1er déc.) Six bénéfices : cinq captures + « ton vrai bénéfice » (un schéma, aucun chiffre).
 // `numeros` montre le Stock (« À ranger », chaque plaque N°) ; `comptes`, Annonces (plateformes, comptes).
