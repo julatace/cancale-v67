@@ -199,6 +199,11 @@
   .nf-etape-montant { font-weight: 400; color: var(--n-encre-2); }
   .nf-etape-detail { font: var(--n-t-legende); color: var(--n-encre-2); overflow-wrap: anywhere; }
   .nf-etape[data-nf-ton="ambre"] .nf-etape-detail { color: var(--n-ambre); }
+  /* (1er déc., lot frise) Le plus récent EN HAUT : son point est plein (là où en est la paire). Une date pas sue se dit en
+     toutes lettres, sur deux lignes au besoin, en gris — jamais une date inventée. La source pas lue, sous la frise. */
+  .nf-frise-section .nf-etape:first-child .nf-etape-point::after { box-shadow: none; background: var(--n-encre); }
+  .nf-etape-date[data-nf-sans-date] { white-space: normal; font-style: italic; line-height: 15px; }
+  .nf-frise-passu { margin: 6px var(--n-marge) 0; padding: 0 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
   .nf-liens { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px var(--n-marge) 0; padding: 0 16px; }
   .nf-tout { display: block; margin: 0 var(--n-marge); padding: 0 8px; }   /* (20 nov.) « Tout voir », « Reçu », « Délier » : le Bouton texte natif */
 
@@ -214,7 +219,7 @@
     .nf[data-nf-ordi] .nf-choisir-long { display: inline; }
     .nf[data-nf-ordi] .nf-choisir-court { display: none; }
     .nf[data-nf-ordi] .nf-situe, .nf[data-nf-ordi] .nf-section-titre, .nf[data-nf-ordi] .nf-tableau, .nf[data-nf-ordi] .nf-sites,
-    .nf[data-nf-ordi] .nf-frise, .nf[data-nf-ordi] .nf-liens, .nf[data-nf-ordi] .nf-tout, .nf[data-nf-ordi] .nf-pied, .nf[data-nf-ordi] .nf-vide { margin-left: 0; margin-right: 0; }
+    .nf[data-nf-ordi] .nf-frise, .nf[data-nf-ordi] .nf-frise-passu, .nf[data-nf-ordi] .nf-liens, .nf[data-nf-ordi] .nf-tout, .nf[data-nf-ordi] .nf-pied, .nf[data-nf-ordi] .nf-vide { margin-left: 0; margin-right: 0; }
     .nf[data-nf-ordi] .nf-infos > .n-groupe > .n-groupe-tete, .nf[data-nf-ordi] .nf-infos > .n-groupe > .n-groupe-carte, .nf[data-nf-ordi] .nf-infos > .n-herite { margin-left: 0; margin-right: 0; }
     /* Les sites en vrai tableau : Site · Compte · Prix · Vues · Favoris · État. */
     .nf[data-nf-ordi] .nf-sites { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto auto auto auto auto; column-gap: 8px; }

@@ -215,4 +215,13 @@ export default {
   "veille.versement.pourquoiN": "Vinted nennt dieses Datum nur, wenn man jeden Verkauf öffnet: Die Erweiterung liest sie, solange vinted.fr in jedem dieser Konten offen ist. Bis dahin sind sie in keinem Monat; keines wird geraten.",
   "veille.versement.heures": { one: "Etwa {n} Std. mit offenem vinted.fr.", other: "Etwa {n} Std. mit offenem vinted.fr." },
   "veille.versement.geste": "Details ansehen",
+  // (1er déc., lot une / frise de la fiche)
+  "une.poster": { one: "dringendes Paket", other: "dringende Pakete" },
+  "une.posterQuand": { one: "Paket · {quand}", other: "Pakete · {quand}" },
+  "une.retirer": { one: "Paket heute oder morgen abholen", other: "Pakete heute oder morgen abholen" },
+  "une.retour": { one: "Rücksendung heute oder morgen abgeben", other: "Rücksendungen heute oder morgen abgeben" },
+  "une.vendu.lu": "heute verkauft",
+  "une.vendu.auMoins": "mindestens · heute verkauft",
+  "une.vendu.rien": "heute nichts verkauft",
+  "une.vendu.passu": "heute verkauft · noch nicht gelesen",
 };
