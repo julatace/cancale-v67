@@ -1330,7 +1330,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       {mode === 'republier' && Array.isArray(comptes) && comptes.length > 1 && typeof onDest === 'function' && etape === 'photos' ? (
         // (1er déc.) Le compte où il republie : le même par défaut, ou un autre de SES comptes vendeurs (un toucher, la liste native).
         <label className="rg2-dest" data-rgm-dest={String(dest || paire.uid)}>
-          <span className="rg2-dest-lib"><Icon name="user" size={16}/>{tr('rgm.dest')}</span>
+          <span className="rg2-dest-lib"><Icon name="users" size={16}/>{tr('rgm.dest')}</span>
           <select value={String(dest || paire.uid)} aria-label={tr('rgm.dest')} onChange={(ev) => onDest(ev.target.value)}>
             {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}{String(c.uid) === String(paire.uid) ? ` · ${tr('rgm.dest.meme')}` : ''}</option>)}
           </select>

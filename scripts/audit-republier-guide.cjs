@@ -178,7 +178,10 @@ async function auditer(src) {
     ...fonctions(ecranSans, ['function usePhotosReglees', 'function SectionPhotos', 'function CurseursPresentation', 'const valeurCurseur'])];
   const absentes = corpsPhotos.filter((x) => !x.corps).map((x) => x.n);
   // L'horloge ne sert qu'au double-toucher des barres (une interface) : interdite partout ailleurs.
-  const hasard = corpsPhotos.filter((x) => x.corps && (/Math\.random|getRandomValues|randomUUID|tirerLettre|alea/i.test(x.corps) || (!/CurseursPresentation/.test(x.n) && /Date\.now\(\)|performance\.now/.test(x.corps)))).map((x) => x.n);
+  // (1er déc., republier-main) La DURÉE affichée de la préparation (début, fin) lit l'horloge : ce n'est pas un hasard du
+  // dessin — ces deux lectures exactes sont ôtées avant de chercher ; toute autre horloge reste interdite.
+  const sansDuree = (c) => String(c || '').replace('const t0 = Date.now();', '').replace('tFin: encours ? 0 : Date.now()', '');
+  const hasard = corpsPhotos.filter((x) => x.corps && (/Math\.random|getRandomValues|randomUUID|tirerLettre|alea/i.test(x.corps) || (!/CurseursPresentation/.test(x.n) && /Date\.now\(\)|performance\.now/.test(sansDuree(x.corps))))).map((x) => x.n);
   dit(!absentes.length && !hasard.length, 'C1 la retouche des photos n’a AUCUN hasard (dessin, couleurs, bornes, aperçu, préparation des fichiers)', [...absentes.map((n) => `${n} introuvable`), ...hasard.map((n) => `${n} : hasard`)].join(' ; '));
   let R = null; try { R = await charger(src.regle, 'republierReglages'); } catch (e) { dit(false, 'C0 src/republierReglages.js se charge', e.message); }
   if (R) {
@@ -207,7 +210,7 @@ async function auditer(src) {
   const iM = ecran.indexOf('function RepublierALaMain'), jM = ecran.indexOf('\nfunction CarteKit');
   const main = iM >= 0 ? ecran.slice(iM, jM < 0 ? undefined : jM) : '';
   dit(/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setRepubMainOuvert\(choisies\[0\]\)/.test(app) && !/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setKitMain\(choisies/.test(app), 'D1 « À la main » ouvre la feuille guidée tout de suite (le kit reste à un toucher dedans)');
-  dit(/navigator\.share\(\{ files/.test(main) && /usePhotosReglees\(choisies, regs\.photo, paire\.numero, \{ auto: fiche !== undefined && detail !== undefined(?:, source: \{[^}]*\})? \}\)/.test(main) && /if \(auto && photos\.length && !ph\) preparer\(\);/.test(main), 'D2 les photos préparées d’avance, puis UN toucher ouvre le partage de fichiers dans le geste');
+  dit(/navigator\.share\(\{ files/.test(main) && /usePhotosReglees\(choisies, regs\.photo, paire\.numero, \{ auto: fiche !== undefined && detail !== undefined(?:, source: \{[^}]*\})?(?:, marque: [^}]*?)? \}\)/.test(main) && /if \(auto && photos\.length && !ph(?: && !annulee)?\) preparer\(\);/.test(main), 'D2 les photos préparées d’avance, puis UN toucher ouvre le partage de fichiers dans le geste');
   dit(/const lecturePh = photosDeLAnnonce\(\{ coffre: f\.photos, detail, liste: paire\.photos, couverture: paire\.photo/.test(main) && /id=eq\.vinted_item_details&select=ph:data->/.test(main) && !/select=data[&`]/.test(main)
     && /const choisies = photosChoisies\(photos, exclues\)/.test(main) && !/paire\.photo \? \[paire\.photo\]/.test(main) && /photos: \(Array\.isArray\(it\.photosDetail\)/.test(app),
     'D6 la feuille prend TOUTES les photos (coffre, fiche de la page en projection, dressing), plus jamais la vignette seule par défaut ; il peut en retirer');

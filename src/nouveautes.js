@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., republier-main, ext. 5.483.0 `repubmain`) docs/passation/2026-12-01-republier-main.md : sans extension, d'un compte à l'autre, marque vérifiée.
+  { id: 'republier-main-sans-extension', date: '2026-12-01', titre: 'Republier à la main, même sans extension', phrase: 'Photos réglées et marquées, puis suppression sur ton toucher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot demarrage-visible) docs/passation/2026-12-01-demarrage-visible.md : trois étapes cochées sur preuve.
   { id: 'demarrage-trois-etapes', date: '2026-12-01', titre: 'Bien démarrer en trois étapes', phrase: 'Extension connectée, compte relié, premiers chiffres : chacune se coche seule.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
