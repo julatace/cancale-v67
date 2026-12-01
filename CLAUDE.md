@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
+- **1er déc. · Page d'accueil publique refaite (`claude/accueil-public`, PR à valider par Julien sur captures)** : identité en service, six bénéfices, captures et film de l'app actuelle, bouton collant iPhone, avis = API publique seulement. `docs/passation/2026-12-01-accueil-public.md`. Geste : valider les captures.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

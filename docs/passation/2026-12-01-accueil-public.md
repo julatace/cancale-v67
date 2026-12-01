@@ -1,0 +1,75 @@
+# 1er déc. 2026 — La page d'accueil publique refaite (`claude/accueil-public`)
+
+Julien : « commence à faire l'écran d'accueil ». La page publique de vrm.center (src/Accueil.jsx) montrait
+encore l'ancienne « Ma journée » bleu nuit (captures du 15 nov.), un film de 45 s de la même époque, et une
+image de partage bleue. Ajouts validés par Julien en cours de lot (via la coordination) : « aucune friction »,
+« Voir en exemple » = la vraie app en mode exemple, un emplacement « Ils utilisent VRM » pour de VRAIS avis
+seulement, une ligne parrainage, pas de code promo.
+
+## Ce qui est fait
+1. **Identité EN SERVICE** (src/natif/jetons.css, décision du 26 nov. « 14 en sombre, 15 en clair ») recopiée
+   dans `src/accueil/accueil.css` (réécrite) : clair = monochrome (blanc, cartes #F3F3F3, encre #000,
+   secondaire #555, plein à l'encre) ; sombre = graphite #22262B, cartes #2E3339, plein vert #5BD68F. Plus
+   aucun bleu, ni violet, ni rouge, ni capitales. Inter (déjà chargée par la page).
+2. **Premier écran** : pour qui (pictos des 4 sites), la phrase (h1 inchangé : le banc la lit), ce qu'elle
+   couvre, UN plein « Essayer gratuitement · 7 jours » (`accueil.cta.essayerJours`, pluriel), « Voir en exemple »
+   (`/?exemple`, la vraie app sur données inventées ; le bandeau de l'app propose déjà « Créer mon compte »
+   quand on y entre sans compte — `exempleSansCompte`), le prix des CGV, l'essai, le prérequis ; à droite
+   l'ordinateur (fenêtre) + l'iPhone devant + trois étiquettes animées en CSS (bordereau, code de retrait,
+   N° de rangement : chacune une fonction réelle). « Voir VRM en 45 s » gardé.
+3. **Six bénéfices** (grille de tuiles, texte d'une phrase + l'app qui dépasse) : numéros (écran **Stock**,
+   « À ranger » et les plaques N°), bordereaux (Ventes · À envoyer), codes de retrait (Achats · À retirer),
+   **ton vrai bénéfice** (un schéma vente / achat / bénéfice SANS AUCUN CHIFFRE, « prix manquant : au moins »),
+   compta et URSSAF (Argent), plusieurs comptes (Annonces : Toutes · Vinted · Leboncoin). Les textes
+   `accueil.moment.*.texte` raccourcis à une phrase (5 langues) ; les anciens `point1/point2` ne sont plus
+   affichés et vivent maintenant avec l'app (`src/i18n/langues/<l>/accueilPoints.js`, hors du fichier
+   d'entrée ; audit-traduction C3 les exige toujours).
+4. **Trois étapes** (Crée ton compte · Ajoute l'extension · **Vois tes chiffres**), trait qui se dessine ;
+   le calculateur du temps gagné (estimation) ; la confiance resserrée (4 phrases, les 2 automatismes) ;
+   les offres Solo 16,99 € / Pro 19,99 € (montants des CGV, phrases d'OFFRES) ; FAQ ; plaque de fin ; pied légal.
+5. **Aucune friction** : sur iPhone, `data-cta-collant` = le plein en bas d'écran dès que celui du haut est
+   sorti, effacé quand celui de la fin arrive (jamais deux pleins à l'écran) ; sur ordinateur, la barre du
+   haut le propose (inchangé). L'inscription était déjà en UN écran (prénom facultatif, e-mail, mot de passe,
+   Google/Discord si activés), sans carte bancaire (`ACCES_OFFERT`, mesuré : `abonnement_obligatoire` = '0').
+6. **Parrainage** : « Invité par un vendeur ? Avec son lien, −10 % sur ton premier mois payé. » — la règle
+   d'`api/_lib/parrainage-regle.js` (`REMISE_FILLEUL_POURCENT`). Montrée tant que `PARRAINAGE_PUBLIC` (nouveau,
+   src/accueil-reglages.js) vaut `true` : programme MESURÉ ouvert le 1er déc. (`vrm_reglages.parrainage` = '1',
+   lecture seule). Le jour où il ferme : `false`.
+7. **Avis** : seulement ceux de `GET /api/compte?mode=avis&vue=publics` (PR #1589, lot avis-clients : choisis
+   par Julien ET acceptés par leur auteur), lus par `src/accueil/avis.js` à l'approche des offres, jamais au
+   premier affichage, sans session ; vide, refus, mal formé ⇒ la section n'existe pas. Prénom + texte + mois,
+   jamais d'étoile. Tant que #1589 n'est pas en ligne, la route répond autre chose ⇒ rien n'est montré.
+8. **Formule annuelle** : absente du code au 1er déc. (aucune `annuel` dans `api/_lib/plan-offres.js`) ⇒ pas
+   de Mensuel/Annuel. À ajouter quand le lot de la formule annuelle sera sur main (cartes `data-offre`).
+9. **Captures refaites** (`scripts/accueil-captures.cjs`, mode exemple, réseau coupé) avec une **horloge fixe**
+   (`HORLOGE_DEFAUT` 26 nov. 10:30 : le 1er du mois laissait Argent vide ; `HORLOGE=non` pour l'heure réelle).
+   `messages` retirée (l'encart « Extension pas joignable » de l'exemple), `numeros` = Stock, `comptes` =
+   Annonces. **Image de partage** (`scripts/accueil-og.cjs`) au blanc/encre. **Film de 45 s** retourné dans
+   l'app actuelle (cibles reprises de la PR #1320 : `[data-vn-plus]`, `[data-eg-article="vinted#7103"]` ;
+   scène des films au blanc dans `scripts/films/_commun.cjs`) — 39,6 s, 1,23 Mo, sous-titres 5 langues.
+
+## PR #1320 (`claude/tutos-design`)
+Pas fusionnée dans ce lot : elle refait aussi les e-mails, le centre d'aide et 5 tutos sur l'apparence « gris
+clair » du 24 nov., remplacée depuis par le monochrome du 26 nov. ; ses images seraient à refaire. Repris
+d'elle : les cibles du film de 45 s. `audit-captures-a-jour` n'existe que sur elle (pas sur main).
+
+## Preuves
+- Banc `scripts/bancs/accueil.cjs` (390/1512, clair/sombre) : voir « ÉTAT À LA REPRISE » pour les chiffres.
+  Nouveaux blocs : `avis` (seuls les avis complets de l'API, aucune étoile, rien sur 503 ni sur liste vide, rien
+  demandé avant le défilement) et `collant` (un seul plein en haut, au milieu, à la fin ; collant ≥ 44 px). La
+  règle « la page ne lit rien en base » est portée : UNE lecture permise, les avis publics, une fois au plus.
+- Poids (mesuré sur le même arbre, fichiers de main remis le temps d'une construction) : main = entrée 34,0 Ko
+  gzip, 430 Ko avant défilement (4G lente), LCP 4G 2 592 ms — déjà rouges sur main (budgets 26 Ko / 400 Ko).
+  Ce lot : voir ci-dessous (jamais pire que main).
+- Audits verts : traduction, confiance-publique, accueil-navigateurs, vendeur-generaliste, plans-solo-pro,
+  comptes-sup, temps-gagne, textes-courts, vocabulaire-article, chrome-en-dur, style-vintex, accueil-nouveaux,
+  accueil-demo, lancement, stockage-sur. `audit-coherence` rouge sur main aussi (capacités d'extension, sans lien).
+
+## Touchers de l'accueil à « Aujourd'hui » (compte neuf, iPhone, base inventée)
+Voir « ÉTAT À LA REPRISE ».
+
+## ÉTAT À LA REPRISE
+- Branche `claude/accueil-public`, PR ouverte, **NON fusionnée** : attendre la validation de Julien sur les
+  captures (consigne de la coordination).
+- ⚠️ Disque de la machine plein à 99–100 % pendant le lot (autres agents) : un second arbre pour main n'a pas
+  pu être créé ; les mesures « avant » ont été faites dans le même arbre.
