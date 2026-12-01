@@ -120,6 +120,7 @@ export default {
   "accueil.pied.contact": "Contacto",
   "accueil.pied.informations": "Información",
   "accueil.pied.statut": "Estado del servicio",
+  "accueil.pied.nouveautes": "Novedades",
   "accueil.prereq.souris": "La extensión se instala una vez en tu ordenador, en {navigateurs} — sigue siendo necesario para leer Vinted. Tu móvil lo sigue todo.",
   "accueil.prereq.tactile": "Crea tu cuenta aquí y luego instala la extensión una vez en tu ordenador: {navigateurs}.",
   "accueil.prix.apres": "tras",
