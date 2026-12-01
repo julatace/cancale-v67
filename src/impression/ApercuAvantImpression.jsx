@@ -191,7 +191,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const poseCourante = plageCourante ? ((plageCourante.poses || [])[0] || null) : null;
   const etatFeuille = pret ? 'pret' : enCours ? 'encours' : (entree && entree.etat) || 'encours';
   return (
-    <Feuille onClose={onFermer} maxWidth={720} z={Z_APERCU_IMPRESSION} titre={tr('tampons.apx.titre', { n })} data-impr-apercu={etatFeuille} data-impr-apercu-n={n} data-noswipe="1" className="vrm-impr-feuille vrm-tampons-apercu vrm-apx">
+    <Feuille onClose={onFermer} maxWidth={720} z={Z_APERCU_IMPRESSION} titre={tr('tampons.apx.titre')} data-impr-apercu={etatFeuille} data-impr-apercu-n={n} data-noswipe="1" className="vrm-impr-feuille vrm-tampons-apercu vrm-apx">
       {!res ? (
         entree && entree.etat === 'echec' ? <p role="alert" className="vrm-impr-sous">{tr('tampons.apercu.ko')}</p>
           : <AttenteBordereaux lignes={lignesAttente} progression={progression} onReessayer={etat.reessayer || null}/>
@@ -235,7 +235,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
               </div>
             ) : null}
             <div className="vrm-apx-legende-texte">
-              {itCourant.numero ? <b className="vrm-apx-num">N°{itCourant.numero}</b> : null}
+              {itCourant.numero && plages.length <= 1 ? <b className="vrm-apx-num">N°{itCourant.numero}</b> : null}
               <span className="vrm-apx-titre">{itCourant.title || ''}</span>
             </div>
             {poseCourante ? <button type="button" className="sb-lien vrm-apx-origine" data-impr-apercu-origine={`${plageCourante.cle}:n`} disabled={occupe} onClick={() => onOrigine(plageCourante.cle, 'n', poseCourante)}>{tr('tampons.apercu.origine.n')}</button> : null}

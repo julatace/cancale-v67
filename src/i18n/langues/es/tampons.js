@@ -107,7 +107,7 @@ export default {
   "tampons.editeur.phrase2": "Arrastra el N.º; tira del asa para agrandarlo. Se guarda al instante. «Créé par vrm.center» queda encima del código QR.",
   "tampons.el.mVerrou": "«Créé par vrm.center»: fijo, justo encima del código QR",
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
-  "tampons.apx.titre": {"one": "{n} etiqueta para imprimir", "other": "{n} etiquetas para imprimir"},
+  "tampons.apx.titre": "Vista previa de impresión",
   "tampons.apx.phrase": "Comprueba el N° en cada etiqueta.",
   "tampons.apx.pourquoi": "Arrastra un N° para moverlo: nunca sobre un código de barras, un código QR o la dirección. «Aplicar a todos» guarda el sitio para este transportista. Las instrucciones del transportista siguen en el PDF: «Página entera» las muestra. Nada se imprime antes de «Imprimir».",
   "tampons.apx.etiquette": "Etiqueta",

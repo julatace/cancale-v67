@@ -107,7 +107,7 @@ export default {
   "tampons.editeur.phrase2": "Trascina il N°; tira la maniglia per ingrandirlo. Salvato subito. «Créé par vrm.center» resta sopra il codice QR.",
   "tampons.el.mVerrou": "«Créé par vrm.center»: fisso, appena sopra il codice QR",
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
-  "tampons.apx.titre": {"one": "{n} etichetta da stampare", "other": "{n} etichette da stampare"},
+  "tampons.apx.titre": "Anteprima di stampa",
   "tampons.apx.phrase": "Controlla il N° su ogni etichetta.",
   "tampons.apx.pourquoi": "Trascina un N° per spostarlo: mai su un codice a barre, un codice QR o l’indirizzo. «Applica a tutte» tiene il posto per questo corriere. Le istruzioni del corriere restano nel PDF: «Pagina intera» le mostra. Nulla si stampa prima di «Stampa».",
   "tampons.apx.etiquette": "Etichetta",

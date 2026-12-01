@@ -107,7 +107,7 @@ export default {
   "tampons.editeur.phrase2": "Glisse le N° ; tire la poignée pour l’agrandir. Enregistré tout de suite. « Créé par vrm.center » reste au-dessus du QR code.",
   "tampons.el.mVerrou": "« Créé par vrm.center » : fixe, juste au-dessus du QR code",
   // (1er déc., lot apercu-bordereaux) l’aperçu refait : l’attente, l’étiquette en grand, le ruban.
-  "tampons.apx.titre": {"one": "{n} bordereau à imprimer", "other": "{n} bordereaux à imprimer"},
+  "tampons.apx.titre": "Aperçu avant impression",
   "tampons.apx.phrase": "Vérifie le N° sur chaque étiquette.",
   "tampons.apx.pourquoi": "Glisse un N° pour le déplacer : jamais sur un code-barres, un QR code ou l’adresse. « Appliquer à tous » garde la place pour ce transporteur. Les consignes du transporteur restent dans le PDF : « Page entière » les montre. Rien ne part avant « Imprimer ».",
   "tampons.apx.etiquette": "Étiquette",
