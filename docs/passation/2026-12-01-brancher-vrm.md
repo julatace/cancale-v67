@@ -1,7 +1,7 @@
 # 1er déc. 2026 — « Brancher VRM » : un parcours, un état juste (lot brancher-vrm)
 
-Branche `claude/brancher-vrm` (depuis `origin/main` 270e642d3). **PR ouverte, PAS fusionnée** : Julien valide d'abord les
-captures (consigne). Aucune règle métier ni de sécurité ne change ; l'extension n'est pas touchée (aucune version).
+Branche `claude/brancher-vrm` (depuis `origin/main` 270e642d3, puis deux vrais merges d'`origin/main`). **PR #1639 ouverte,
+PAS fusionnée** : consigne de Julien du 1er déc. au soir (« ne fusionne rien tant que l'autre session n'a pas fini »). Aucune règle métier ni de sécurité ne change ; l'extension n'est pas touchée (aucune version).
 
 ## 1. La demande
 
@@ -72,13 +72,16 @@ Celles de l'ancienne page Extension (projections, jamais `select=data`), déplac
 | contrôle | résultat |
 |---|---|
 | `audit-brancher-vrm` (NEUF, la VRAIE `peutFaire.js`) | **52 verts** : A1–A28 (cinq états, téléphone, vérification, tout arrêté, eBay, facultatif, compte retiré) ; **B1 invariant sur 4 000 combinaisons au hasard** (graine fixe) : jamais « prêt » si une étape requise n'est pas faite ; B2 le verdict nomme la première étape pas faite ; C les phrases dans 5 langues ; D les écrans (plus de « Lié », plus de « Tout est à jour » dans le panneau…) ; N la navigation (routes montées, appels de navigation, tuiles du Menu, Paramètres, l'ancienne route, 43 écrans montés comme sur main). `--prouve` : **9/9 mutations rouges**. Sur l'arbre d'`origin/main` : **11 rouges** (la règle absente, D1–D9 dont la contradiction D2/D3, N5) |
-| banc `brancher-vrm` (NEUF ; vrai `dist/`, extension simulée, données inventées) | voir §4 |
+| banc `brancher-vrm` (NEUF ; vrai `dist/`, extension simulée, données inventées ; 5 états × 390 tactile / 1512 × clair / sombre, plus Mes comptes, l'ancienne route Comptes liés, la fiche, Ordinateur serveur et sa feuille, Tout va bien) | **156 verts, 0 rouge** sur le build du dernier merge ; sur le `dist/` d'`origin/main` : **46 rouges** |
 | bancs portés sur la RÈGLE (data-br-*) | `extension-claire`, `extension-attente`, `ordinateur-serveur` (vitesse sous « Pourquoi ? », étapes dans la feuille), `tout-va-bien-sondes` (le repli se déplie) |
 | audits voisins | traduction, quoi-de-neuf, extension-claire 75, icones, boutons-natifs, textes-courts, parametres 19/19, deja-relie, comptes-emails-ligne, ordinateur-serveur 63, a-distance 73, ext-5438 65, pastilles-menu, coherence, style-vintex : verts |
 
 ## 4. Captures (à regarder par Julien avant la fusion)
 
-Voir la PR : `docs/design/avant-apres/brancher-*.png` (390 tactile ×2 et 1512, clair et sombre).
+`docs/design/avant-apres/brancher-*-avant.png` / `-apres.png` (données inventées, < 70 Ko chacune) : Brancher VRM (prêt, rien
+installé), Mes comptes, Comptes liés → fiche, Ordinateur serveur, Tout va bien ; plus des « après » seuls (1512 clair, sombre,
+pas su, feuille pas à pas). Passe de finition faite après la 1re série (marges, un seul plein, pas de doublon de bouton,
+« Pourquoi ? » seulement où il sert, étapes en attente « Ensuite » sans bouton, Ordinateur serveur sans rangée qui répète le chiffre).
 
 ## 5. ÉTAT À LA REPRISE
 
