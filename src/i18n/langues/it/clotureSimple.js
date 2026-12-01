@@ -59,8 +59,8 @@ export default {
   "clo.prixManque": "senza prezzo d’acquisto",
   "clo.prixPourquoi": "Senza prezzo d’acquisto, VRM non può calcolare il guadagno. Inseriscili in Annunci: VRM li riprende qui.",
   "clo.invAujourdhui": "oggi: {val}",
-  "clo.invVal": "{montant} · {paires}",
-  "clo.invValMin": "almeno {montant} · {paires}",
+  "clo.invVal": "{montant} · {nombre}",
+  "clo.invValMin": "almeno {montant} · {nombre}",
   "clo.paires": {
     "one": "{n} paio",
     "other": "{n} paia"

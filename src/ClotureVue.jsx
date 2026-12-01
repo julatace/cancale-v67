@@ -58,7 +58,7 @@ export function etiquette(e) {
 
 const paires = (n) => tr('clo.paires', { n: Number(n) || 0 });
 const valInventaire = (e) => (e.v && e.v.centimes != null
-  ? tr(e.v.nSans > 0 || e.partiel ? 'clo.invValMin' : 'clo.invVal', { montant: eur(e.v.centimes / 100), paires: paires(e.v.n) }) : '');
+  ? tr(e.v.nSans > 0 || e.partiel ? 'clo.invValMin' : 'clo.invVal', { montant: eur(e.v.centimes / 100), nombre: paires(e.v.n) }) : '');
 
 // Le contenu d'une étape : { chiffre, sous, couv (la couverture, VISIBLE), pourquoi (replié) }.
 export function contenu(e, K) {

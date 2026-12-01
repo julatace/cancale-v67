@@ -59,8 +59,8 @@ export default {
   "clo.prixManque": "without purchase price",
   "clo.prixPourquoi": "Without a purchase price, VRM cannot compute your profit. Enter them in Listings: VRM picks them up here.",
   "clo.invAujourdhui": "today: {val}",
-  "clo.invVal": "{montant} · {paires}",
-  "clo.invValMin": "at least {montant} · {paires}",
+  "clo.invVal": "{montant} · {nombre}",
+  "clo.invValMin": "at least {montant} · {nombre}",
   "clo.paires": {
     "one": "{n} pair",
     "other": "{n} pairs"

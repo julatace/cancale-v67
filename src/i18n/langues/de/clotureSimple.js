@@ -59,8 +59,8 @@ export default {
   "clo.prixManque": "ohne Einkaufspreis",
   "clo.prixPourquoi": "Ohne Einkaufspreis kann VRM deinen Gewinn nicht berechnen. Trage sie in Anzeigen ein: VRM übernimmt sie hier.",
   "clo.invAujourdhui": "heute: {val}",
-  "clo.invVal": "{montant} · {paires}",
-  "clo.invValMin": "mindestens {montant} · {paires}",
+  "clo.invVal": "{montant} · {nombre}",
+  "clo.invValMin": "mindestens {montant} · {nombre}",
   "clo.paires": {
     "one": "{n} Paar",
     "other": "{n} Paare"
