@@ -137,7 +137,7 @@ async function reglages(b, largeur, sombre) {
   try {
     await pg.waitForSelector('[data-sous-ouvrir="numeros"]', { timeout: 20000 });
     await toucher(pg, '[data-sous-ouvrir="numeros"]', mobile);
-    const vu = await pg.waitForSelector('[data-num-vinted]', { timeout: 6000 }).then(() => true).catch(() => false);
+    const vu = await pg.waitForSelector('[data-num-vinted]', { timeout: 6000, state: 'attached' })   // (1er déc., debutant-5) sous « Autres réglages », replié : présent, déplié juste après.then(() => true).catch(() => false);
     dit(vu, `${tag} : « Le N° sur tes annonces Vinted » est dans le réglage des numéros`);
     if (!vu) { await capture(pg, `A-${largeur}-${sombre ? 'sombre' : 'clair'}-absent`); return; }
     await deplier(pg, 'data-numeros-plus', mobile);
