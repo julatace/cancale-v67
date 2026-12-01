@@ -153,18 +153,22 @@ async function captures(pg, vp, sombre, etiquette) {
   await pg.evaluate(() => { for (const e of [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main')]) if (e) e.scrollTop = 0; });
 }
 
+// (1er déc., lot argent-simple) Les rapports du Résumé vivent dans trois groupes repliés : le groupe s'ouvre d'abord, d'un toucher.
+const ouvrirGroupe = async (pg, id) => { const g = await pg.evaluate((id) => { const d = document.getElementById(id); const p = d && d.parentElement && d.parentElement.closest('details'); return p && !p.open ? p.id : null; }, id); if (g) { await pg.locator(`#${g} > summary`).first().click(); await pg.waitForTimeout(150); } };
 async function regleEcran(pg, nom, tel, errs) {
   // ── Q. trois questions, dans l'ordre
   // (27 nov.) Les réponses d'Argent, visibles, dans l'ordre de src/argent.js (`questionsArgent`) ; « Le détail »
   // (les replis) ensuite, la carte « gagne » dans le premier d'entre eux (« Ton bénéfice »).
   const qs = await pg.evaluate(() => [...document.querySelectorAll('[data-argent-questions] [data-argent-q]')].filter((e) => e.checkVisibility()).map((e) => e.getAttribute('data-argent-q')));
   check(JSON.stringify(qs) === JSON.stringify(['vendu', 'recu', 'benefice', 'declarer']), `${nom} — Q les réponses d'Argent, dans l'ordre : ${JSON.stringify(qs)}`);
-  const premier = await pg.evaluate(() => { const d = document.querySelector('[data-compta-q="detail"] .vrm-compta-replis > details'); return d ? d.id : null; });
+  // (1er déc., lot argent-simple) Les rapports sont rangés en trois groupes : « Ton bénéfice » est le premier du premier groupe.
+  const premier = await pg.evaluate(() => { const d = document.querySelector('[data-compta-q="detail"] .vrm-compta-sous-replis > details'); return d ? d.id : null; });
   check(premier === 'compta-benefice' && await avant(pg, '[data-argent-questions]', '#compta-benefice') && !!(await pg.$('#compta-benefice [data-compta-q="gagne"]')), `${nom} — Q « Le détail » vient après, « Ton bénéfice » (la carte « gagne ») en premier : ${premier}`);
   // Les intitulés « 1 · Combien j'ai gagné ? »… ne s'affichent plus — retiré à la demande de Julien, 2 nov. 22 h (maquette FusionCompta).
   for (const q of ['gagne', 'declarer', 'detail']) check(!(await visible(pg, `[data-compta-question="${q}"]`)), `${nom} — Q l'intitulé « ${q} » n'est plus affiché (retiré à la demande de Julien, 2 nov. 22 h (maquette FusionCompta))`);
   // (C et la carte « gagne » : jugés à la fin, une fois « Ton bénéfice » ouvert — R exige d'abord tout replié.)
   const cartGagne = async () => {
+  await ouvrirGroupe(pg, 'compta-benefice');
   await pg.locator('#compta-benefice > summary').first().click();
   await pg.waitForFunction(() => { const d = document.getElementById('compta-benefice'); return !!(d && d.open); }, null, { timeout: 5000 }).catch(() => {});
   check(await visible(pg, '[data-compta-q="gagne"] [data-fu-carte]'), `${nom} — Q un toucher sur « Ton bénéfice » : la carte « Ce que tu as gagné » est là`);
@@ -248,7 +252,8 @@ async function scenarioComplet(b, vp, sombre) {
     // (la phrase de la carte URSSAF du mois n'est plus affichée — retiré à la demande de Julien, 2 nov. 22 h (maquette FusionCompta) ; son chiffre reste vérifié ci-dessus)
     // ── G. « Ajouter une dépense » ouvre le repli et le formulaire
     // (« Ajouter une dépense » n'est plus sur la carte du bénéfice — retiré à la demande de Julien, 2 nov. 22 h (maquette FusionCompta) : il est dans « Tes dépenses ».)
-    await pg.locator('#compta-charges > summary').first().click();
+    await ouvrirGroupe(pg, 'compta-charges');
+  await pg.locator('#compta-charges > summary').first().click();
     await pg.locator('[data-dep-ouvrir]').first().click();
     await pg.waitForFunction(() => { const d = document.getElementById('compta-charges'); const f = document.querySelector('[data-dep-form]'); return !!(d && d.open && f && f.checkVisibility()); }, null, { timeout: 5000 }).catch(() => {});
     check(await pg.evaluate(() => { const d = document.getElementById('compta-charges'); return !!(d && d.open); }) && await visible(pg, '[data-dep-libelle]'), `${nom} — G « Ajouter une dépense » ouvre « Tes dépenses » et son formulaire`);
@@ -276,7 +281,8 @@ async function scenarioPartiel(b, vp, sombre) {
     // ── G. « dater dans « Vendu et reçu » » ouvre ce repli
     // (Le renvoi « dater dans Vendu et reçu » vivait dans la carte URSSAF du mois, qui n'est plus
     // affichée — retiré à la demande de Julien, 2 nov. 22 h. « Vendu et reçu » s'ouvre de lui-même.)
-    await pg.locator('#compta-ca > summary').first().click();
+    await ouvrirGroupe(pg, 'compta-ca');
+  await pg.locator('#compta-ca > summary').first().click();
     await pg.waitForFunction(() => { const d = document.getElementById('compta-ca'); return !!(d && d.open); }, null, { timeout: 5000 }).catch(() => {});
     check(await visible(pg, '[data-ca-cur="vendu"]'), `${nom} — G « Vendu et reçu » s'ouvre d'un toucher (la vente Leboncoin s'y date)`);
     check(!errs.length, `${nom} — aucune erreur après le geste${errs.length ? ' : ' + errs[0].slice(0, 160) : ''}`);
