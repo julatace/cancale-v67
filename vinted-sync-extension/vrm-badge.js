@@ -946,6 +946,23 @@ function vrmVerifVisible(sel) {
   .st10 .st10-l { display: grid; grid-template-columns: 1fr repeat(4, auto); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--n-trait, #E5E5EA); font: 400 14px/18px -apple-system, Inter, system-ui, sans-serif; }
   .st10 .st10-l .lc5 { display: block; font-style: normal; font-size: 11px; color: var(--n-encre-2, #6E6E73); }
   .st10 .seg6 button { min-height: 44px; }
+  /* 5.470 : quel message, quelle réduction vend le mieux (une phrase, des rangées, « Pourquoi ? » fermé) */
+  .fcl6 { margin: 4px 0 12px; }
+  .fcl6 .fcl6-p { margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  .fcl6 .fcl6-g { margin: 10px 0 2px; font: 600 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2, #6E6E73); text-transform: uppercase; letter-spacing: .02em; }
+  .fcl6 .fcl6-l { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; min-height: 44px; border-bottom: .5px solid var(--n-trait, #E5E5EA); font: 400 14px/18px -apple-system, Inter, system-ui, sans-serif; }
+  .fcl6 .fcl6-n { min-width: 0; }
+  .fcl6 .fcl6-n b { font-weight: 600; }
+  .fcl6 .fcl6-n small, .fcl6 .fcl6-v small { display: block; color: var(--n-encre-2, #6E6E73); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fcl6 .fcl6-v { text-align: right; }
+  .fcl6 .fcl6-v b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fcl6 .fcl6-m { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid currentColor; border-radius: 6px; font: 700 11px/16px -apple-system, Inter, system-ui, sans-serif; font-style: normal; vertical-align: 1px; }
+  .fcl6 .fcl6-l[data-fcl-meilleure] .fcl6-n b, .fcl6 .fcl6-l[data-fcl-meilleure] .fcl6-v b { font-weight: 800; }
+  .fcl6 .fcl6-btn { margin: 8px 0 0; min-height: 44px; }
+  .fcl6 .conf5 { margin: 8px 0 0; }
+  .fp-z { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: .5px solid var(--n-trait); }
+  .fp-z small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--n-encre-2, #6E6E73); }
+  .fp-z button { min-height: 44px; }
   .auto10 { margin: 0 0 8px; padding: 6px 16px; }
   .auto10 .vu-btn, .sa10 .vu-btn { min-height: 44px; }
   /* 5.459.1 : l'agent des favoris — un interrupteur (la rangée entière se touche), la ligne en direct, le journal. */
@@ -1827,6 +1844,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .pq6 > summary > span:first-child { flex: 0 1 auto; min-width: 0; }
   .carte[data-grand] .pq6 .pq6-l { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font: 500 13px/18px var(--n-police); color: var(--n-encre-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--n-trait); }
   .carte[data-grand] .pq6[open] .pq6-l { color: var(--n-encre); }
+  .carte[data-grand] .fcl6 .pq6 { margin: 4px 0 0; }   /* 5.470 : « Pourquoi ? » sous le classement, aligné sur les rangées */
   .carte[data-grand] .pq6 > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 8px; }
   .carte[data-grand] .pq6-c { margin: 4px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-trait); }
   .carte[data-grand] .pq6-c .note5 { margin: 0 0 6px; padding: 0; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
@@ -2981,10 +2999,13 @@ function vrmVerifVisible(sel) {
   // version, puis la répartition des ventes attribuées — la règle <favoris-ventes-regle> du fond (la même que l'app).
   // Moins de 3 cas ⇒ « — » ; une vente sans date sûre ⇒ « au moins » ; CA et bénéfice : dans l'app (règle Compta).
   let favStJours = 30, favSt;
+  // 5.470 : « Garder la meilleure » — la question (SON toucher), l'écriture en vol, ce qui en est sorti.
+  let favGarder = null, favGarderVol = false, favGarderEtat = null;
+  const fclVu = () => { try { const R = fpInit(); return { un: R.un.map((v) => ({ id: v.id, texte: v.texte })), lot: R.lot.map((v) => ({ id: v.id, texte: v.texte })) }; } catch (_) { return null; } };
   function lireStatsFav(frais) {
     if (!frais && favSt !== undefined) return;
     favSt = null;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'ventes', jours: favStJours }, (r) => { void chrome.runtime.lastError; favSt = r && r.ok ? r : { ok: false }; if (favFeuille === 'stats') rendre(); }); } catch (_) { favSt = { ok: false }; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'ventes', jours: favStJours, reglage: fclVu() }, (r) => { void chrome.runtime.lastError; favSt = r && r.ok ? r : { ok: false }; if (favFeuille === 'stats') rendre(); }); } catch (_) { favSt = { ok: false }; }
   }
   function statsFavHtml() {
     const seg = `<div class="vu-seg seg6" role="group" aria-label="${esc(TU('e10_periode'))}">${[7, 30, 90].map((j) => `<button type="button" data-fav-st-jours="${j}" aria-pressed="${favStJours === j}">${esc(TU('e10_jours', { n: j }))}</button>`).join('')}</div>`;
@@ -2995,19 +3016,74 @@ function vrmVerifVisible(sel) {
     const ent = (o, k) => `<div class="tr6 st10-l" data-fav-st-ligne="${esc(k)}"><span class="ti">${esc(k)}</span>${['contactes', 'reponses', 'offresAcceptees', 'ventes'].map((c) => `<span data-col="${c}" data-n="${o[c]}"><i class="lc5">${esc(TU('e10_c_' + c))}</i>${nbFr(o[c])}</span>`).join('')}</div>`;
     const T = favSt.total || {};
     const comptes = Object.entries(favSt.parCompte || {}).map(([u, o]) => ent(o, (favSt.noms && favSt.noms[u]) || u)).join('');
-    const versions = Object.entries(favSt.parVersion || {}).map(([k, o], i) => ent(o, k ? TU('fp_message_n', { n: i + 1 }) : TU('e10_version_inconnue'))).join('');
     const rp = favSt.repartition, at = favSt.attribuees;
     const cat = (k) => `<div class="rg6" data-fav-st-cat="${k}"><span><b>${esc(TU('e10_cat_' + k))}</b></span><span class="v6">${rp ? (k === 'sans_contact' && !favSt.sansContactLu ? '—' : nbFr(rp[k])) : '—'}</span></div>`;
     return `<section class="fav st10" data-fav-stats="lu" data-jours="${favSt.jours}">${tete}
       <div class="tuiles6" data-fav-st-entonnoir>${['contactes', 'reponses', 'offresAcceptees', 'ventes'].map((c) => `<div class="tu6" data-fav-st="${c}"><span>${esc(TU('e10_c_' + c))}</span><b>${nbFr(T[c] || 0)}</b></div>`).join('')}</div>
       <p class="note5" data-fav-st-taux>${esc(TU('e10_taux_rep', { p: pc(favSt.tauxReponse), l: nbFr(T.relues || 0) }))} · ${esc(TU('e10_taux_vente', { p: pc(favSt.tauxVente) }))}${T.auto ? ' · ' + esc(TU('e10_dont_auto', { n: T.auto })) : ''}</p>
       <h3>${esc(TU('e10_par_compte'))}</h3>${comptes || '<p class="note5">—</p>'}
-      <h3>${esc(TU('e10_par_version'))}</h3>${versions || '<p class="note5">—</p>'}
+      ${classementFavHtml()}
       <h3>${esc(TU('e10_ventes_attribuees'))}</h3>${favSt.ventesLues ? '' : `<p class="note5 ambre6">${esc(TU('fp_stats_sans_ventes', { n: T.contactes || 0 }))}</p>`}
       ${cat('message_seul')}${cat('message_offre')}${cat('offre_acheteur')}${cat('sans_contact')}
       ${favSt.incertaines ? `<p class="note5" data-fav-st-incertaines="${favSt.incertaines}">${esc(TU('e10_incertaines', { n: favSt.incertaines }))}</p>` : ''}
       <div class="rg6" data-fav-st="delai"><span><b>${esc(TU('e10_delai'))}</b></span><span class="v6">${at && at.delaiMoyenJours != null ? esc(TU('e10_j', { n: at.delaiMoyenJours })) : '—'}</span></div>
       <p class="note5">${esc(TU('e10_stats_note'))}</p></section>`;
+  }
+  // ══ 5.470 (« messages aux favoris classés par ventes ») — PAR MESSAGE ET PAR RÉDUCTION, SUR LE COMPTE DE L'ONGLET ═════
+  // Le classement vient du fond (`classerFavoris`, la règle <favoris-ventes-regle>) : ici, rien n'est recompté. UNE phrase
+  // par bloc (« Message 2 » vend le mieux / Pas assez pour conclure), les rangées (ventes pour 100 envoyés, « N ventes sur M
+  // envoyés »), la règle et la couverture sous « Pourquoi ? » (fermé). « Garder la meilleure » : SA question, puis SON « Oui ».
+  function fclNom(cle, g, R) {
+    const ex = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (g === 'un' || g === 'lot') { const l = g === 'un' ? R.un : R.lot; const i = l.findIndex((v) => v.id === cle); if (i >= 0) return { nom: TU(g === 'un' ? 'fp_message_n' : 'fcl_lot_n', { n: i + 1 }), texte: ex(l[i].texte) }; }
+    if (g.startsWith('r:')) { const ri = R.regles.findIndex((r) => 'r:' + r.id === g); const r = R.regles[ri]; const i = r ? r.textes.findIndex((v) => v.id === cle) : -1; if (i >= 0) return { nom: TU('fp_regle_n', { n: ri + 1 }) + ' · ' + TU('fp_message_n', { n: i + 1 }), texte: ex(r.textes[i].texte) }; }
+    const z = (R.reserve || []).find((v) => v.id === cle); if (z) return { nom: TU('fcl_en_reserve'), texte: ex(z.texte) };
+    if (cle === 'envoi') return { nom: TU('fcl_envoi'), texte: '' };
+    if (/^a[1-5]$/.test(cle)) return { nom: TU('fp_message_n', { n: Number(cle.slice(1)) }), texte: '' };
+    return { nom: TU('e10_version_inconnue'), texte: '' };
+  }
+  const fclPhrase = (c, nomDe) => (c.meilleure ? TU('fcl_gagne', { v: nomDe(c.meilleure) }) : TU('fcl_pas_assez'));
+  // Les clés écrites EN ENTIER (audit-extension-feuille L3).
+  const FCL_R = { aucun: 'fcl_r_aucun', une_seule: 'fcl_r_une_seule', peu_envois: 'fcl_r_peu_envois', peu_ventes: 'fcl_r_peu_ventes', egalite: 'fcl_r_egalite', ecart: 'fcl_r_ecart' };
+  const fclRaison = (c) => (c.raison && FCL_R[c.raison] ? TU(FCL_R[c.raison], { e: 20, v: 3 }) : '');
+  function fclLignes(c, nomDe, texteDe, g) {
+    return c.lignes.map((l) => `<div class="fcl6-l" data-fcl-ligne="${esc(l.cle)}" data-fcl-groupe="${esc(g)}" data-fcl-rang="${l.rang || ''}" data-fcl-envoyes="${l.contactes}" data-fcl-ventes="${l.ventes}" data-fcl-taux="${l.assez ? l.taux : ''}"${l.meilleure ? ' data-fcl-meilleure' : ''}>`
+      + `<span class="fcl6-n"><b>${esc(nomDe(l.cle))}</b>${l.meilleure ? `<em class="fcl6-m">${esc(TU('fcl_meilleur'))}</em>` : ''}${texteDe(l.cle) ? `<small>${esc(texteDe(l.cle))}</small>` : ''}</span>`
+      + `<span class="fcl6-v"><b>${esc(l.assez ? TU('fcl_taux', { p: String(l.taux).replace('.', ',') }) : TU('fcl_peu'))}</b><small>${esc(TU(l.ventes === 1 ? 'fcl_ligne_1' : 'fcl_ligne', { v: nbFr(l.ventes), n: nbFr(l.contactes) }))}</small></span></div>`).join('');
+  }
+  function classementFavHtml() {
+    const C = favSt && favSt.classement;
+    const tete = `<h3>${esc(TU('fcl_titre'))}</h3>`;
+    if (!C) return `${tete}<section class="fcl6" data-fcl="pas-su"><p class="fcl6-p" data-fcl-verdict="pas-su">${esc(TU('fcl_pas_su'))}</p></section>`;
+    let R; try { R = fpInit(); } catch (_) { R = { un: [], lot: [], regles: [] }; }
+    const etat = favGarderEtat ? `<p class="note5" role="status" data-fcl-etat="${favGarderEtat.ok ? 'ok' : 'ko'}">${esc(favGarderEtat.texte)}</p>` : '';
+    const plusieurs = C.groupes.length > 1;
+    const blocs = C.groupes.map((c) => {
+      const nomDe = (k) => fclNom(k, c.g, R).nom, texteDe = (k) => fclNom(k, c.g, R).texte;
+      const titreG = c.g === 'un' ? TU('fcl_g_un') : c.g === 'lot' ? TU('fcl_g_lot') : c.g === 'autre' ? TU('fcl_g_autre') : TU('fp_regle_n', { n: Math.max(1, R.regles.findIndex((r) => 'r:' + r.id === c.g) + 1) });
+      const autres = c.lignes.filter((l) => l.classable && l.cle !== c.meilleure).length;
+      const q = favGarder && favGarder.g === c.g ? `<div class="conf5" role="alertdialog" data-fcl-question="${esc(c.g)}"><span>${esc(TU('fcl_garder_q', { v: nomDe(favGarder.cle), n: autres }))}</span><div class="outils"><button type="button" class="vu-btn vu-plein" data-fcl-oui${favGarderVol ? ' disabled' : ''}>${esc(TU('fcl_oui'))}</button><button type="button" class="vu-btn" data-fcl-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
+      const bouton = c.meilleure && c.g !== 'autre' && autres > 0 && !(favGarder && favGarder.g === c.g) ? `<button type="button" class="vu-btn fcl6-btn" data-fcl-garder="${esc(c.g)}" data-fcl-cle="${esc(c.meilleure)}">${esc(TU('fcl_garder'))}</button>` : '';
+      return `<div class="fcl6-b" data-fcl-bloc="${esc(c.g)}" data-fcl-classees="${c.classees}" data-fcl-raison="${esc(c.raison || '')}">${plusieurs ? `<p class="fcl6-g">${esc(titreG)}</p>` : ''}`
+        + (c.g === 'autre' ? '' : `<p class="fcl6-p" data-fcl-verdict="${c.meilleure ? 'meilleure' : 'non'}">${esc(fclPhrase(c, nomDe))}</p>`)
+        + fclLignes(c, nomDe, texteDe, c.g) + bouton + q
+        + (c.g === 'autre' ? '' : `<details class="pq6" data-fcl-pourquoi="${esc(c.g)}"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c">${fclRaison(c) ? `<p class="note5" data-fcl-raison-texte>${esc(fclRaison(c))}</p>` : ''}<p class="note5">${esc(TU('fcl_regle', { e: 20, v: 3 }))}</p><p class="note5" data-fcl-couv="${c.envoyes}">${esc(TU('fcl_couv', { n: nbFr(c.envoyes), j: C.jours }))}</p></div></details>`) + '</div>';
+    }).join('');
+    const O = C.offres;
+    const nomO = (k) => (k === 'sans' ? TU('fcl_sans_offre') : k === 'inconnu' ? TU('fcl_pct_inconnu') : TU('fcl_pct', { p: k }));
+    const offres = O && O.lignes.length ? `<h3>${esc(TU('fcl_offres_titre'))}</h3><section class="fcl6" data-fcl="offres" data-fcl-raison="${esc(O.raison || '')}"><p class="fcl6-p" data-fcl-verdict="${O.meilleure ? 'meilleure' : 'non'}">${esc(fclPhrase(O, nomO))}</p>${fclLignes(O, nomO, () => '', 'offre')}`
+      + `<details class="pq6" data-fcl-pourquoi="offre"><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c">${fclRaison(O) ? `<p class="note5">${esc(fclRaison(O))}</p>` : ''}<p class="note5">${esc(TU('fcl_regle', { e: 20, v: 3 }))}</p><p class="note5">${esc(TU('fcl_r_offre'))}</p><p class="note5">${esc(TU('fcl_couv', { n: nbFr(O.envoyes), j: C.jours }))}</p></div></details></section>` : '';
+    return `${tete}<section class="fcl6" data-fcl="lu" data-fcl-compte="${esc(C.compte)}">${etat}${blocs || `<p class="fcl6-p" data-fcl-verdict="non">${esc(TU('fcl_pas_assez'))}</p><p class="note5">${esc(TU('fcl_r_aucun'))}</p>`}</section>${offres}`;
+  }
+  function garderMeilleureFav() {
+    if (!favGarder || favGarderVol) return;
+    favGarderVol = true; favGarderEtat = null; rendre();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'garder', confirme: true, groupe: favGarder.g, cle: favGarder.cle, jours: favStJours, reglage: fclVu() }, (r) => {
+      void chrome.runtime.lastError; favGarderVol = false; favGarder = null;
+      favGarderEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('fcl_garde_ok') : ((r && r.raison) || TU('ra_ko')) };
+      if (r && r.ok) { chargerListes(true); apercuFavAt = 0; lireStatsFav(true); }
+      rendre();
+    }); } catch (_) { favGarderVol = false; favGarderEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
   }
   function favorisGrandHtml(e) {
     const st = fileVue6(e), actif = !!(st && st.actif);
@@ -3092,10 +3168,10 @@ function vrmVerifVisible(sel) {
     const au = (listes && listes.automatisations) || {}, f = au.favoris || {}, fm = au.bleam && au.bleam.favMessages;
     const of = f.offre || null;
     const offre = { pct: of && of.mode === 'pct' && of.pct ? of.pct : '', arrondi: !!(of && of.arrondi), mode: of ? of.mode : null, valeur: of ? of.valeur : null };
-    if (fm && Array.isArray(fm.un) && fm.un.length) return { source: 'perso', un: fm.un.map((v) => ({ id: v.id, texte: v.texte })), lot: (fm.lot || []).map((v) => ({ id: v.id, texte: v.texte })), regles: (fm.regles || []).map(fpRegleLue), offre };
+    if (fm && Array.isArray(fm.un) && fm.un.length) return { source: 'perso', un: fm.un.map((v) => ({ id: v.id, texte: v.texte })), lot: (fm.lot || []).map((v) => ({ id: v.id, texte: v.texte })), regles: (fm.regles || []).map(fpRegleLue), reserve: (Array.isArray(fm.reserve) ? fm.reserve : []).map((v) => ({ id: v.id, texte: v.texte, g: v.g })), offre };
     // Rien d'écrit ici : SES textes d'avant deviennent « Message 1, 2… » (mêmes n° : leurs statistiques suivent).
     const lotAvant = cbEtat && cbEtat.reglages && typeof cbEtat.reglages.messageLot === 'string' ? cbEtat.reglages.messageLot.trim() : '';
-    return { source: 'ancien', un: (Array.isArray(f.textes) ? f.textes : []).map((t, i) => ({ id: 'a' + (i + 1), texte: String(t || '') })).filter((v) => v.texte.trim()), lot: lotAvant ? [{ id: 'lot', texte: lotAvant }] : [], regles: [], offre };
+    return { source: 'ancien', un: (Array.isArray(f.textes) ? f.textes : []).map((t, i) => ({ id: 'a' + (i + 1), texte: String(t || '') })).filter((v) => v.texte.trim()), lot: lotAvant ? [{ id: 'lot', texte: lotAvant }] : [], regles: [], reserve: [], offre };
   }
   const fpListe = (cle) => (cle === 'un' ? fpBr.un : cle === 'lot' ? fpBr.lot : ((fpBr.regles.find((r) => 'r:' + r.id === cle) || {}).textes || []));
   const fpTrouver = (cleId) => { const i = cleId.lastIndexOf(':'); const cle = cleId.slice(0, i), id = cleId.slice(i + 1); return { cle, id, l: fpListe(cle), v: fpListe(cle).find((x) => x.id === id) }; };
@@ -3174,6 +3250,15 @@ function vrmVerifVisible(sel) {
     return sel + `<div class="fp-ap" data-fp-ap-cas="${esc(ap && ap.ok ? ap.cas : ap ? 'rien' : 'calcul')}" data-fp-ap-regle="${esc(ap && ap.regle || '')}" data-fp-ap-cle="${esc(ap && ap.cle || '')}"><small data-fp-ap-titre>${esc(TU('fp_ap_recevrait') + ' · ' + casTxt + hasard)}</small>`
       + `<p class="fp-bulle" data-fp-ap-texte${ap && ap.ok ? '' : ' data-vide'}>${esc(ap && ap.ok ? ap.texte : ap ? TU('fp_ap_rien_note') : '…')}</p><small data-fp-ap-offre="${o && !o.sans ? o.v : ''}">${esc(offreTxt)}</small>${lot}</div>`;
   }
+  // 5.470 : les versions EN RÉSERVE (« Garder la meilleure ») — elles ne partent plus ; « Remettre » les rend à leur groupe
+  //    (sinon « 1 article ») s'il reste de la place ; rien n'est écrit avant « Enregistrer ».
+  function fpPlace(g) { const max = g === 'un' || g === 'lot' ? FP_VERSIONS : FP_RV; const r = g.startsWith('r:') ? fpBr.regles.find((x) => 'r:' + x.id === g) : null; if (g.startsWith('r:') && !r) return null; const l = fpListe(g); return l.length < max ? g : null; }
+  function fpReserveHtml() {
+    const z = Array.isArray(fpBr.reserve) ? fpBr.reserve : [];
+    if (!z.length) return '';
+    return `<h3>${esc(TU('fcl_reserve_t'))}</h3><p class="fp-sous">${esc(TU('fcl_reserve_note'))}</p><div data-fp-reserve="${z.length}">${z.map((v) => { const ou = fpPlace(v.g) || fpPlace('un');
+      return `<div class="fp-z" data-fp-z="${esc(v.id)}"><span><small>${esc(String(v.texte).replace(/\s+/g, ' ').slice(0, 120))}</small></span><button type="button" class="vu-btn" data-fp-remettre="${esc(v.id)}"${ou ? '' : ' disabled'}>${esc(TU('fcl_remettre'))}</button></div>`; }).join('')}</div>`;
+  }
   function fpEditeurHtml(a) {
     if (!fpBr) fpBr = fpInit();
     const au = (listes && listes.automatisations) || {}, f = au.favoris || null;
@@ -3191,6 +3276,7 @@ function vrmVerifVisible(sel) {
       + `<h3>${esc(TU('fp_t_un'))}</h3><p class="fp-sous">${esc(TU('fp_un_note'))}</p>${sureKo}<div data-fp-cas="un">${fpVersionsHtml('un', FP_VERSIONS)}</div>`
       + `<h3>${esc(TU('fp_t_lot'))}</h3><p class="fp-sous">${esc(TU('fp_lot_note'))}</p><div data-fp-cas="lot">${fpVersionsHtml('lot', FP_VERSIONS)}</div>`
       + `<h3>${esc(TU('fp_t_regles'))}</h3><p class="fp-sous">${esc(TU('fp_regles_note'))}</p><div data-fp-regles="${fpBr.regles.length}">${fpReglesHtml()}</div>`
+      + fpReserveHtml()
       + `<h3>${esc(TU('fp_t_offre'))}</h3><p class="fp-sous">${esc(TU('fp_offre_note'))}</p>${autreOffre}`
       + `<div class="rg6"><span><b>${esc(TU('fp_offre_pct'))}</b></span><span class="cd6-l"><input type="number" min="1" max="90" step="1" inputmode="numeric" data-fp-offre-pct value="${esc(fpNb(of.pct))}" aria-label="${esc(TU('fp_offre_pct'))}"> %</span></div>`
       + `<div class="rg6"><span><b>${esc(TU('fp_arrondi'))}</b></span><div class="vu-seg vue5" role="group">${[['non', 'fp_arrondi_non'], ['oui', 'fp_arrondi_oui']].map(([k, l]) => `<button type="button" data-fp-arrondi="${k}" aria-pressed="${(k === 'oui') === !!of.arrondi}">${esc(TU(l))}</button>`).join('')}</div></div>`
@@ -3240,7 +3326,7 @@ function vrmVerifVisible(sel) {
     const pct = Number(fpBr.offre.pct);
     const offre = Number.isInteger(pct) && pct >= 1 && pct <= 90 && (fpBr.offre.changee || fpBr.offre.mode === 'pct') ? { pct, arrondi: !!fpBr.offre.arrondi } : null;
     const rythme = raBrouillon.favoris && raBrouillon.favoris.rythme;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: fpBr.un, lot: fpBr.lot, regles: fpBr.regles }, ...(offre ? { offre } : {}), ...(rythme ? { rythme } : {}) }, (r) => {
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: fpBr.un, lot: fpBr.lot, regles: fpBr.regles, reserve: fpBr.reserve || [] }, ...(offre ? { offre } : {}), ...(rythme ? { rythme } : {}) }, (r) => {
       void chrome.runtime.lastError; fpEnVol = false;
       fpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
       if (r && r.ok) { if (raBrouillon.favoris) delete raBrouillon.favoris.rythme; chargerListes(true); apercuFavAt = 0; if (bmBrouillon.favoris) bmEnvoyer('favoris', bmVal('favoris').actif === true, false); }
@@ -3269,6 +3355,7 @@ function vrmVerifVisible(sel) {
       f.v.texte = (avant + sep + mot + sep2 + apres).slice(0, FP_MAX); fpActif = { k, pos: (avant + sep + mot).length, t: Date.now() }; fpRestaurer = true;
       rendre(); fpVerifier(a, false);
     }));
+    r.querySelectorAll('[data-fp-remettre]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-fp-remettre'); const z = fpBr.reserve || []; const i = z.findIndex((v) => v.id === id); if (i < 0) return; const ou = fpPlace(z[i].g) || fpPlace('un'); if (!ou) return; fpListe(ou).push({ id: z[i].id, texte: z[i].texte }); z.splice(i, 1); fpVerifier(a, true); rendre(); }));
     r.querySelectorAll('[data-fp-ajouter]').forEach((b) => b.addEventListener('click', () => { const c = b.getAttribute('data-fp-ajouter'), l = fpListe(c); const id = fpNouvelId(c === 'un' ? 'u' : c === 'lot' ? 'l' : 'v'); l.push({ id, texte: '' }); fpActif = { k: c + ':' + id, pos: 0, t: Date.now() }; fpRestaurer = true; rendre(); }));
     r.querySelectorAll('[data-fp-retirer]').forEach((b) => b.addEventListener('click', () => { const f = fpTrouver(b.getAttribute('data-fp-retirer')); const i = f.l.indexOf(f.v); if (i >= 0) f.l.splice(i, 1); fpActif = null; rendre(); fpVerifier(a, false); }));
     const ra = r.querySelector('[data-fp-regle-ajouter]'); if (ra) ra.addEventListener('click', () => { fpBr.regles.push({ id: fpNouvelId('r'), heures: null, jours: null, prix: null, marques: null, textes: [{ id: fpNouvelId('v'), texte: '' }] }); rendre(); });
@@ -3364,8 +3451,12 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-fav6-un]').forEach((bt) => bt.addEventListener('click', (ev) => { ev.stopPropagation(); const id = bt.getAttribute('data-fav6-un'); selFav = new Set([id]); garderSelection(uid); if (favRefus) favRefus.ids.delete(id); favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer'; envInit(apercuFav); favEnv.etape = 4; if (!listes || !listes.automatisations) chargerListes(true); rendre(); envDemander(apercuFav, true); }));   // 5.459.1 : directement « Envoyer » (récapitulatif : offre, message, rythme ; « Retour » pour changer)
     const env = racine.querySelector('[data-fav-envoyer]'); if (env) env.addEventListener('click', () => { const p = piedFl(apercuFav); if (!p.k || p.attente) return; favRefus = null; favErreur = ''; vueFav = 'recap'; favFeuille = 'confirmer'; envInit(apercuFav); favEnv.etape = 4; if (!listes || !listes.automatisations) chargerListes(true); rendre(); envDemander(apercuFav, true); });
     if (favFeuille === 'confirmer') brancherEnv(apercuFav);   // 5.419
-    { const sb = racine.querySelector('[data-fav6-stats]'); if (sb) sb.addEventListener('click', () => { favFeuille = 'stats'; lireStatsFav(true); rendre(); }); }
-    carte.querySelectorAll('[data-fav-st-jours]').forEach((b) => b.addEventListener('click', () => { favStJours = Number(b.getAttribute('data-fav-st-jours')); lireStatsFav(true); rendre(); }));
+    { const sb = racine.querySelector('[data-fav6-stats]'); if (sb) sb.addEventListener('click', () => { favFeuille = 'stats'; favGarder = null; favGarderEtat = null; if (!listes || !listes.automatisations) chargerListes(true); lireStatsFav(true); rendre(); }); }
+    carte.querySelectorAll('[data-fav-st-jours]').forEach((b) => b.addEventListener('click', () => { favStJours = Number(b.getAttribute('data-fav-st-jours')); favGarder = null; favGarderEtat = null; lireStatsFav(true); rendre(); }));
+    // 5.470 : « Garder la meilleure » ⇒ SA question ; « Oui, garder » ⇒ le fond refait le classement et écrit ; « Annuler » ⇒ rien.
+    carte.querySelectorAll('[data-fcl-garder]').forEach((b) => b.addEventListener('click', () => { favGarder = { g: b.getAttribute('data-fcl-garder'), cle: b.getAttribute('data-fcl-cle') }; favGarderEtat = null; rendre(); }));
+    { const o = carte.querySelector('[data-fcl-oui]'); if (o) o.addEventListener('click', () => garderMeilleureFav()); }
+    { const n = carte.querySelector('[data-fcl-non]'); if (n) n.addEventListener('click', () => { favGarder = null; rendre(); }); }
     { const am = racine.querySelector('[data-fav-auto-modifier]'); if (am) am.addEventListener('click', () => ouvrirAutoEtapes(apercuFav)); }   // 5.420
     // 5.459.1 : l'agent — l'interrupteur (allumer demande SON « Allumer »), Pause / Reprendre, Arrêter.
     { const envAuto = (actif) => { if (agEnVol) return; agEnVol = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisAuto', actif, ...(actif ? { confirme: true } : {}) }, (x) => { void chrome.runtime.lastError; agEnVol = false; agConfirme = false; favErreur = x && x.ok ? '' : ((x && x.raison) || TU('ra_ko')); chargerListes(true); rafraichir(); }); } catch (_) { agEnVol = false; rendre(); } };
