@@ -67,7 +67,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   const vpf = src.slice(src.indexOf('async function vintedPageFavori('), src.indexOf('async function telephoneAVerifierVinted('));
   const chemin = src.slice(src.indexOf("if((await cheminFavoris())==='requetes'){"), src.indexOf("// 5.410.8 (export de l'Observateur, 21 nov. : « Bleam appuie sur la cloche »)"));
   const ecritures = (chemin.match(/vintedPageFavori\(/g) || []).length, autres = (chemin.match(/vintedPage\(acc,'(POST|PUT|DELETE)'/g) || []).length;
-  dit(/return requeteVinted\('api', async \(\) => \{\s*(?:\/\/[^\n]*\s*)*(?:if \(!bailFavoriVivant\(\)\)[^\n]*\s*)?const pg = await pageVintedPour\(acc\);/.test(vpf) && ecritures === 4 && autres === 0 && (chemin.match(/await garde\(\)/g) || []).length >= 3 && /if \(!ecritureFavoriPermise\(adresse\)\)/.test(vpf),
+  dit(/return requeteVinted\('(?:api|favori)', async \(\) => \{\s*(?:\/\/[^\n]*\s*)*(?:if \(!bailFavoriVivant\(\)\)[^\n]*\s*)?const pg = await pageVintedPour\(acc\);/.test(vpf) && ecritures === 4 && autres === 0 && (chemin.match(/await garde\(\)/g) || []).length >= 3 && /if \(!ecritureFavoriPermise\(adresse\)\)/.test(vpf),
     `D5 les 3 écritures (demande, offre, message) passent par la file Vinted (une requête à la fois) depuis l’onglet du compte, la garde de l’onglet relue avant chacune, liste blanche`, JSON.stringify({ ecritures, autres }));
   // D6 : un compte à la fois (une seule file menée par ce navigateur)
   const lancer = src.slice(src.indexOf("if (quoi === 'lancer') {"), src.indexOf("if (quoi === 'arreter') {"));
