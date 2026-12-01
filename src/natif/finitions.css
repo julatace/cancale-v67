@@ -145,6 +145,12 @@
 :root:root:not([data-theme="dark"]):is(#vrm-contenu, html) .n-segmente { border-radius: 14px; background: #E1E5E9; box-shadow: inset 0 1px 2px rgb(20 26 34 / .10); }
 :root:root:not([data-theme="dark"]):is(#vrm-contenu, html) .n-segmente-curseur { border-radius: 10px; background: #FFFFFF; box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 6px -2px rgb(20 26 34 / .35); }
 :root:root:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"] { border-radius: var(--n-r-plein); background: var(--n-plein-fond); color: var(--n-sur-plein); box-shadow: var(--n-plein-ombre); }
+/* (1er déc.) l'ENFONCÉ du plein : un aplat un cran plus sombre (le dégradé de la perle / du graphite cachait l'état enfoncé de
+   chaque style au choix — styles-choix F) ; et le choix « 7 j · 30 j » du héros la nuit, écrit sombre sur son curseur perle
+   (il prenait la couleur du héros du style choisi : blanc sur blanc — styles-choix B). */
+:root:root:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"]:active,
+:root:root:is(#vrm-contenu, html) .n-bouton[data-n-variante="plein"][data-n-force="appui"] { background: var(--n-plein-appui); }
+:root:root[data-theme="dark"]:is(#vrm-contenu, html) .n-heros-action .n-segmente-choix[aria-checked="true"] { color: var(--n-sur-plein); }
 
 /* ── barre d'onglets : un aplat opaque (1er déc. : plus de flou) ; l'onglet actif dans un galet neutre (aucune couleur) ── */
 @media (max-width: 759px) {

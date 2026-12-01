@@ -327,7 +327,9 @@ async function poserMutation(pg) {
         await o.pg.screenshot({ path: path.join(SHOTS, 'tuiles-nuit.png') });
         const a = await o.pg.$('[data-style-tuile="actuel"]'); if (a) { const c = await a.evaluate((e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); await o.pg.touchscreen.tap(c.x, c.y); await o.pg.waitForTimeout(300); }
         const retour = await o.pg.evaluate(() => ({ st: document.documentElement.getAttribute('data-style'), lu: localStorage.getItem('vrm_style'), fond: getComputedStyle(document.documentElement).getPropertyValue('--n-fond').trim() }));
-        dit(retour.st === null && retour.lu === null && /^#FFFFFF$/i.test(retour.fond), `T « Actuel » revient au défaut en un toucher`, retour);
+        // (1er déc., style A) le défaut est le `--n-fond` clair de src/natif/jetons.css (#E8EBEE depuis Velours ; #FFFFFF avant), lu, jamais recopié
+        const FOND_DEFAUT = (/:root\s*\{[^}]*?--n-fond:\s*(#[0-9A-Fa-f]{6})/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'natif', 'jetons.css'), 'utf8')) || [])[1] || '#FFFFFF';
+        dit(retour.st === null && retour.lu === null && retour.fond.toUpperCase() === FOND_DEFAUT.toUpperCase(), `T « Actuel » revient au défaut en un toucher (--n-fond ${FOND_DEFAUT})`, retour);
         const tailles = await o.pg.$$eval('[data-style-tuile]', (x) => x.map((e) => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height); }));
         dit(tailles.length && Math.min(...tailles) >= 44, `T chaque tuile est une cible ≥ 44`, tailles);
         await o.pg.screenshot({ path: path.join(SHOTS, 'tuiles-actuel.png') });
