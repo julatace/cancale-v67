@@ -31,4 +31,15 @@ export function prixContreOffre({ saisi, offre, affiche = null, plancher = null 
   if (c < p) return { ok: true, code: 'sousPlancher', prix: c / 100, sous: true };
   return { ok: true, code: 'ok', prix: c / 100 };
 }
+// (1er déc., ext. 5.474 `offreacheteur`) « Faire une offre » à l'acheteur (aucune offre reçue) : SON prix, jugé avant tout envoi —
+// la même règle que la contre-offre (lisible, ≥ 1 €, plancher), et SOUS le prix affiché (au prix ou au-dessus, ce n'est pas une
+// offre : `pasSousAffiche`). Sans prix affiché lu, la règle ne le devine pas (l'extension relit le prix avant de taper).
+export function prixOffreAcheteur({ saisi, affiche = null, plancher = null } = {}) {
+  const j = prixContreOffre({ saisi, offre: null, affiche, plancher });
+  if (!j.ok && j.code !== 'dessusAffiche') return j;
+  const a = affiche != null && Number.isFinite(Number(affiche)) && Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null;
+  const c = centimesSaisis(saisi);
+  if (a != null && c != null && c >= a) return { ok: false, code: 'pasSousAffiche' };
+  return j;
+}
 export default prixContreOffre;

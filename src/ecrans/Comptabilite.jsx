@@ -12,7 +12,7 @@ import { offresSansReponse } from '../offresSansReponse.js';
 import { photosEnDouble, numerosEnExemplaires, CLE_PHOTO_DOUBLE_NON } from '../photoEnDouble.js';
 import OffresSansReponseListe from '../natif/ecrans/OffresSansReponse.jsx';
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse, GestesOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau } from '../agir/Agir.jsx';
+import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau } from '../agir/Agir.jsx';
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
 import { republierDansApp, envoyerSerie, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
@@ -22134,6 +22134,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {offreMsg && (offreMsg.err ? <AccEchec geste="offre.vinted" erreur={offreMsg.err}/> : <AccApres geste="offre.vinted" texte={offreMsg.ok} ensuite={null}/>)}
       </div>) };
   };
+  // (1er déc., ext. 5.474 `offreacheteur` — Julien : « faire une offre depuis l'extension, d'accepter etc », « pareil dans vrm »)
+  // « FAIRE UNE OFFRE » à l'acheteur du fil, quand AUCUNE offre de lui n'attend (sinon la carte de SON offre : accepter, refuser,
+  // contre-offre) : seulement côté vendeur, l'annonce de la transaction ENCORE dans son dressing lu (identité, §5), aucune vente
+  // sur cette transaction, en euros. Le prix affiché et le plancher par l'item_id ; la note de l'acheteur dans la feuille.
+  const faireOffreDuFil=()=>{
+    if(!openConv||openConv.loading||openConv.error||offreDuFil(openConv)||offrePartieDuFil(openConv)) return null;
+    const t=openConv.conversation&&openConv.conversation.transaction; if(!t||t.id==null||t.item_id==null||t.current_user_side==='buyer') return null;
+    if(annonceDuFilPartie(openConv)||venteParTx.get(String(t.id))) return null;
+    const ann=annonceParId.get(String(t.item_id)); if(!ann||(ann.currency&&ann.currency!=='EUR')) return null;
+    const pA=Number(ann.price); const uid=String(openConv.acc?.vinted_user_id||'');
+    return <div className="vrm-chat-faire-offre" data-cible="faire-offre" data-faire-offre-fil={String(openConv.convId||'')}>
+      <GesteFaireOffreVinted compte={uid} tx={String(t.id)} conv={String(openConv.convId||'')} item={String(t.item_id)} affiche={isFinite(pA)&&pA>0?pA:null}
+        plancher={plancherBaisse(numeros[String(t.item_id)]||null,null)} decrit={idBandeau('vinted',openConv.convId)}
+        avisNote={openConv.conversation?.opposite_user?<NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={bleamDe(load('vinted_bleam', null), uid).noteAcheteurs}/>:null}/>
+    </div>;
+  };
   const rendreConversation=()=>{ if(!openConv) return openConv; const carteOffre=carteOffreDuFil(); let carteOffrePosee=false; return (
 <ResponsiveChatPortal><div role={curSub==='messages'?'region':'dialog'} aria-modal={curSub==='messages'?undefined:'true'} aria-label={tr('nav.messages')} className={curSub==='messages'?'vrm-chat-overlay vrm-chat-inline':'vrm-chat-overlay'} onClick={()=>setOpenConv(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.5)',zIndex:1000,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
   <FermeAuRetour fermer={()=>setOpenConv(null)}/>
@@ -22264,6 +22280,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       </>}/>
               )}</React.Fragment>; })}
               {carteOffre && !carteOffrePosee ? carteOffre.el : null}
+              {!carteOffre ? faireOffreDuFil() : null}
               {/* (21 nov., ext. 5.430) Navigateur sans traducteur intégré : UNE ligne dit pourquoi il n'y a pas « Traduire ». */}
               {!openConv.loading && !openConv.error && <TraductionAbsente textes={(openConv.messages||[]).filter((m)=>m && !m.mine && m.kind!=='event' && m.kind!=='offer' && m.body).slice(-6).map((m)=>String(m.body))}/>}
               {/* (11 nov.) L'ENVOI SE VOIT DANS LE FIL : la bulle « Envoi… » pendant, « Envoyé ✓ » quand Vinted l'a
