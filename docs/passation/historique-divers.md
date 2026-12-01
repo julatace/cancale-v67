@@ -2776,6 +2776,22 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - `audit-stock-etiquetage` : vert sur `main` (rouge seulement sur la branche qui l'a signalé). `audit-garde-fous-capture` : vert
   dans un arbre complet (les .zip/.xpi manquaient d'un arbre « sparse »). `scripts/tests/numeros-reglage-interface.cjs` : vert avec
   `VRM_CHROMIUM_PATH=/opt/pw-browsers/chromium` (la CI le pose ; le défaut `/usr/bin/chromium` n'existe pas dans les sessions).
+- **`/brands/*` et esbuild** : 5 bancs ne se construisaient plus sur `main` (actions-extension, annonces-egalite, app-tableaux,
+  aujourdhui-natif, publier-agent : « Could not resolve /brands/vinted.svg », src/natif/logo-site.css du 20 nov.). Une règle
+  partagée, `scripts/bancs/_esbuild-app.cjs` (la même que #1606 : `/brands/*` externe ; `/modeles/*` aussi), prise par 21 bancs.
+  Une fois construits, ils montraient des contrôles en retard sur des décisions : annonces-egalite V (liste du téléphone
+  virtualisée depuis le 24 nov.), publier-agent P (publier passe par le panneau de l'extension depuis le 20/24 nov.),
+  app-tableaux (Automatisations.jsx retiré le 20 nov., barre de sélection à actions directes du 23 nov., rangées à icône 44–56
+  de NATIF.md §1 bis) ; `contrastes` (aujourdhui-propre.cjs) pendait sur des fondus jamais réglés : n'attend plus que les
+  animations finies, 3 s au plus. Chacun : mutation rouge.
+- **Restent rouges (sim-extension, déjà rouges sur `main`)** : F1T, F1T2, F1X (« liste-pas-lue » : la page reçoit la cloche
+  `per_page=5` et la page complète `per_page=15` ; `clocheDesPagesLues` range les pages par NUMÉRO seulement, les deux tailles se
+  mélangent ⇒ jamais « lue jusqu'au bout » ; prudent — rien ne part — mais à décider : banc ou produit, la taille réelle de
+  Vinted n'est pas mesurée) ; **F5** (produit, 5.476) : un 429 reçu par la PAGE sur la liste de la cloche ne pose pas la pause —
+  `favoriOuvrir` (vrm-formulaire.js) ne lit pas `__vrmLuPage.refus`, seul `lireConversation` le fait ; le favori finit
+  « bouton introuvable » au lieu de « Vinted demande une pause » (règle §3 : pause sur tout 403/429) ; correction = version
+  d'extension ≥ 5.483, pas faite ici ; F8 vert seul, rouge en suite derrière F5 ; **F9** (le service worker ne redémarre pas
+  après `chrome.runtime.reload()` au banc) puis tous les scénarios suivants « pas de service worker ».
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
