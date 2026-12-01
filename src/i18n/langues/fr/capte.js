@@ -19,7 +19,7 @@ export default {
   "capte.lu.offres": {"one": "{n} offre lue", "other": "{n} offres lues"},
   "capte.reglage.lib": "Dire ce que l’extension capte",
   "capte.reglage.desc": "Un petit message près du logo VRM sur le site, et ici quand l’app est ouverte : nouvelles ventes, bordereaux, messages…",
-  "capte.reglage.pasSu": "L’extension n’a pas encore répondu : le réglage s’appliquera à son prochain passage.",
+  "capte.reglage.pasSu": "S’appliquera au prochain passage de l’extension.",
   // (19 nov., ext. 5.409) « Depuis ta dernière visite » — src/capteNotif/FeuilleArrivee.jsx
   "capte.arrivee.titre": "Depuis ta dernière visite",
   "capte.arrivee.cestVu": "C’est vu",
