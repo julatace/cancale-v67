@@ -9,6 +9,9 @@
 //      la courbe des inscrits (90 points) suit le doigt / la souris, une courbe
 //      à un seul point dit depuis quand, rien ne déborde ;
 //  P2  propriétaire, Stripe branché : les revenus s'écrivent en euros, les plans ;
+//  E   (1er déc., lot tableau-entreprise) inscrits aujourd'hui / 7 j / 30 j ; passés en payant et départs
+//      sur 30 j (Stripe, sinon « — » et pourquoi) et leurs courbes ; taux essai → payant ; sans Stripe,
+//      le revenu calculé sur la base se dit « au moins » ;
 //  P3  propriétaire : AUCUNE question de satisfaction sur Ma journée ;
 //  V1  vendeur (pas propriétaire) : l'entrée n'existe pas dans Réglages ;
 //  V2  vendeur, compte de 30 jours, sans abonnement payé : la question est en bas
@@ -50,17 +53,18 @@ const srv = http.createServer((q, r) => {
 const courbe = (n0) => Array.from({ length: 90 }, (_, k) => ({ jour: jour(89 - k), n: n0 + Math.floor(k / 9) }));
 const PILOTAGE = (stripe) => ({
   ok: true, at: iso(0),
-  inscrits: { total: 42, nouveaux30: 7, courbe: courbe(32) },
+  inscrits: { total: 42, aujourdhui: 2, j7: 4, nouveaux30: 7, courbe: courbe(32) },
   actifs: { j7: 18, j30: 29 },
-  essais: { enCours: 3, finis: 11, convertis: 6 },
+  essais: { enCours: 3, finis: 11, convertis: 6, taux: 54.5 },
   abonnes: { total: 9, impayes: 1, resiliationsProgrammees: 2, parPlan: stripe ? [{ plan: 'Mensuel', n: 8 }, { plan: 'Pro annuel avec un nom de plan vraiment très long', n: 1 }] : null },
-  revenus: stripe ? { etat: 'ok', mensuelCentimes: 14592, devise: 'eur', abonnements: 9, ecartes: 0, avecRemise: 1, modeTest: false } : { etat: 'stripe-absent' },
+  revenus: stripe ? { etat: 'ok', mensuelCentimes: 14592, devise: 'eur', abonnements: 9, ecartes: 0, avecRemise: 1, modeTest: false } : { etat: 'base', pourquoi: 'stripe-absent', mensuelCentimes: 13592, devise: 'eur', abonnements: 8, sansPlan: 1, modeTest: 0, parPlan: { solo: 8, pro: 0 }, auMoins: true },
+  mouvements: stripe ? { passages: { j7: 1, j30: 5, total: 12, courbe: courbe(0).map((p, k) => ({ jour: p.jour, n: k % 17 === 0 ? 1 : 0 })) }, departs: { j7: 0, j30: 2, total: 3, courbe: courbe(0).map((p, k) => ({ jour: p.jour, n: k % 31 === 0 ? 1 : 0 })) } } : null,
   desabonnements: { n: 1, source: stripe ? 'stripe' : 'base' },
   incidents: { ouverts: [], fermes30: 2, dernier: { composant: 'emails', debut: iso(3), fin: iso(2.9), dureeMin: 40 }, sondesA: iso(0), sondesArretees: false },
   plantages: { types: 2, n: 5, tombes: 0 },
   satisfaction: { n: 6, moyenne: 4.2, repartition: [0, 1, 0, 2, 3], commentaires: [{ note: 5, mot: 'Les numéros de rangement m’ont sauvé la mise, je ne me trompe plus de carton.', jour: jour(1) }, { note: 2, mot: 'Écris-moi à …', jour: jour(4) }] },
   historique: { depuis: jour(0), actifs7: [{ jour: jour(0), n: 18 }], abonnes: [{ jour: jour(0), n: 9 }], mensuelCentimes: stripe ? [{ jour: jour(0), n: 14592 }] : [] },
-  raisons: {},
+  raisons: stripe ? {} : { mouvements: 'stripe-absent' },
 });
 
 async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, creeIlYa = 30, statut = null }) {
@@ -143,7 +147,10 @@ async function proprietaire(nav, W, theme, stripe) {
     if (!p) return null;
     const tuile = (k) => { const e = p.querySelector(`[data-pilotage-tuile="${k}"]`); return e ? { v: e.getAttribute('data-valeur'), txt: e.textContent } : null; };
     const c = p.querySelector('[data-pilotage-courbe="inscrits"]');
-    return { inscrits: tuile('inscrits'), actifs7: tuile('actifs7'), essais: tuile('essais'), abonnes: tuile('abonnes'), revenus: tuile('revenus'), desab: tuile('desabonnements'), incidents: tuile('incidents'), plantages: tuile('plantages'),
+    return { jour: tuile('inscrits-jour'), sept: tuile('inscrits-7'), trente: tuile('inscrits-30'), passages: tuile('passages'), departs: tuile('departs'), conversion: tuile('conversion'),
+      cPassages: (p.querySelector('[data-pilotage-courbe="passages"]') || { getAttribute: () => null }).getAttribute('data-points'), cDeparts: (p.querySelector('[data-pilotage-courbe="departs"]') || { getAttribute: () => null }).getAttribute('data-points'),
+      cles: (p.textContent.match(/\btp\.[a-z.]+/g) || []).length,
+      inscrits: tuile('inscrits'), actifs7: tuile('actifs7'), essais: tuile('essais'), abonnes: tuile('abonnes'), revenus: tuile('revenus'), desab: tuile('desabonnements'), incidents: tuile('incidents'), plantages: tuile('plantages'),
       courbe: c ? { points: c.getAttribute('data-points'), choisi: c.getAttribute('data-choisi') } : null,
       actifsCourbe: (p.querySelector('[data-pilotage-courbe="actifs7"]') || { textContent: '' }).textContent,
       plans: p.querySelector('[data-pilotage-plans]') ? p.querySelector('[data-pilotage-plans]').getAttribute('data-pilotage-plans') : null,
@@ -153,12 +160,17 @@ async function proprietaire(nav, W, theme, stripe) {
   });
   dit(!!t, `${T} P1 le tableau est rendu`);
   if (t) {
-    dit(t.inscrits && t.inscrits.v === '42' && /\+7 en 30 jours/.test(t.inscrits.txt), `${T} P1 inscrits : 42, +7 en 30 jours`, JSON.stringify(t.inscrits));
+    dit(t.inscrits && t.inscrits.v === '42', `${T} P1 inscrits : 42`, JSON.stringify(t.inscrits));
+    dit(t.jour && t.jour.v === '2' && t.sept && t.sept.v === '4' && t.trente && t.trente.v === '7', `${T} E inscrits aujourd'hui 2 · 7 jours 4 · 30 jours 7`, JSON.stringify([t.jour, t.sept, t.trente]));
+    dit(t.conversion && /54,5/.test(t.conversion.v) && /6 sur 11 essais finis/.test(t.conversion.txt), `${T} E essai → payant : 54,5 %, 6 sur 11 essais finis`, JSON.stringify(t.conversion));
+    if (stripe) dit(t.passages && t.passages.v === '5' && /1 sur 7 jours/.test(t.passages.txt) && t.departs && t.departs.v === '2' && t.cPassages === '90' && t.cDeparts === '90', `${T} E passés en payant 5 et départs 2 sur 30 jours (Stripe), leurs courbes de 90 jours`, JSON.stringify([t.passages, t.departs, t.cPassages, t.cDeparts]));
+    else dit(t.passages && t.passages.v === '' && /Stripe pas branché/.test(t.passages.txt) && t.departs && t.departs.v === '', `${T} E sans Stripe : passages et départs « — Stripe pas branché », jamais 0`, JSON.stringify([t.passages, t.departs]));
+    dit(t.cles === 0, `${T} E aucune clé de traduction brute`, t.cles);
     dit(t.actifs7 && t.actifs7.v === '18', `${T} P1 actifs sur 7 jours : 18`, JSON.stringify(t.actifs7));
-    dit(t.essais && t.essais.v === '3' && /6 devenus abonnés/.test(t.essais.txt), `${T} P1 essais en cours et convertis`, JSON.stringify(t.essais));
+    dit(t.essais && t.essais.v === '3', `${T} P1 essais en cours : 3`, JSON.stringify(t.essais));
     dit(t.abonnes && t.abonnes.v === '9' && /1 impayé/.test(t.abonnes.txt), `${T} P1 abonnés : 9, l'impayé dit`, JSON.stringify(t.abonnes));
     if (stripe) dit(t.revenus && /145,92/.test(t.revenus.v.replace(/\s/g, ' ')) && /€/.test(t.revenus.v), `${T} P2 revenus mensuels récurrents en euros (Stripe)`, JSON.stringify(t.revenus));
-    else dit(t.revenus && t.revenus.v === '' && /—/.test(t.revenus.txt) && /Stripe pas branché/.test(t.revenus.txt), `${T} P1 revenus : « — Stripe pas branché », aucun montant`, JSON.stringify(t.revenus));
+    else dit(t.revenus && /^au moins 135,92/.test(t.revenus.v.replace(/\s/g, ' ')) && /d’après VRM \(Stripe pas branché\)/.test(t.revenus.txt) && /1 sans plan connu/.test(t.revenus.txt), `${T} E revenus sans Stripe : « au moins », d'après VRM, le plan pas su dit`, JSON.stringify(t.revenus));
     if (stripe) dit(t.plans === '2', `${T} P2 les plans sont listés`, t.plans);
     dit(t.desab && t.desab.v === '1', `${T} P1 désabonnements du mois`, JSON.stringify(t.desab));
     dit(t.incidents && t.incidents.v === '0' && /2 fermés en 30 jours/.test(t.incidents.txt), `${T} P1 incidents (statut_sondes)`, JSON.stringify(t.incidents));
