@@ -21,4 +21,8 @@ export default {
   "fraich.tvb.extension": "Estensione non aperta",
   "fraich.tvb.extension.sous": "I tuoi dati si fermano al {date}",
   "fraich.tvb.resume": "Alcuni dati sono in ritardo",
+  "fraich.tvb.enligne": "Numero «online» bloccato",
+  "fraich.tvb.enligne.sous": {"one": "Contato il {date}: {n} account non letto", "other": "Contato il {date}: {n} account non letti"},
+  "fraich.tvb.enligne.sousSans": "Contato il {date}: annunci non tutti letti",
+  "fraich.flux.enligne": "Online",
 };

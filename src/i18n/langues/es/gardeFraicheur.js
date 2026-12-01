@@ -21,4 +21,8 @@ export default {
   "fraich.tvb.extension": "Extensión sin abrir",
   "fraich.tvb.extension.sous": "Tus datos se detienen el {date}",
   "fraich.tvb.resume": "Hay datos con retraso",
+  "fraich.tvb.enligne": "Número «en línea» congelado",
+  "fraich.tvb.enligne.sous": {"one": "Contado el {date}: {n} cuenta sin leer", "other": "Contado el {date}: {n} cuentas sin leer"},
+  "fraich.tvb.enligne.sousSans": "Contado el {date}: anuncios sin leer",
+  "fraich.flux.enligne": "En línea",
 };

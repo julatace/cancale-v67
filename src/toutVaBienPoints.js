@@ -61,7 +61,7 @@ export function pointsEcran(p = {}) {
   // changé (« On corrige »), le geste sinon (ouvrir le navigateur de l'extension, ouvrir le compte, reconnecter eBay).
   for (const g of Array.isArray(p.fraicheur) ? p.fraicheur : []) {
     if (!g || !g.cle) continue;
-    const aFaire = g.type === 'extension' || g.cause === 'compte' || g.site === 'ebay' || g.site === 'emails';
+    const aFaire = g.type === 'extension' || g.cause === 'compte' || g.cause === 'enligne' || g.site === 'ebay' || g.site === 'emails';
     out.push({ cle: g.cle, type: 'fraicheur', rang: RANGS.fraicheur, incident: g, ton: aFaire ? 'geste' : 'neutre' });
   }
   const versionDe = typeof p.versionDe === 'function' ? p.versionDe : () => 'pas-su';
@@ -97,6 +97,7 @@ export function gestePoint(pt, { inst = null, liensSite = {}, lienPaquet = null,
     const g = pt.incident || {};
     if (g.type === 'extension') return { code: 'page-extension' };
     if (g.site === 'ebay') return { code: 'aller', aller: '?tab=plat_ebay&section=compte' };
+    if (g.cause === 'enligne') return { code: 'aller', aller: '?tab=vintedaccounts' };
     if (g.cause === 'compte') { const l = liensSite[g.site]; return l ? { code: 'ouvrir-site', lien: l } : null; }
     return null;
   }

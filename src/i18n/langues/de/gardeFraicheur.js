@@ -21,4 +21,8 @@ export default {
   "fraich.tvb.extension": "Erweiterung nicht geöffnet",
   "fraich.tvb.extension.sous": "Deine Daten enden am {date}",
   "fraich.tvb.resume": "Einige Daten sind im Rückstand",
+  "fraich.tvb.enligne": "Zahl „online“ eingefroren",
+  "fraich.tvb.enligne.sous": {"one": "Gezählt am {date}: {n} Konto nicht gelesen", "other": "Gezählt am {date}: {n} Konten nicht gelesen"},
+  "fraich.tvb.enligne.sousSans": "Gezählt am {date}: nicht alle Anzeigen gelesen",
+  "fraich.flux.enligne": "Online",
 };

@@ -21,4 +21,8 @@ export default {
   "fraich.tvb.extension": "Extension pas ouverte",
   "fraich.tvb.extension.sous": "Tes données s’arrêtent au {date}",
   "fraich.tvb.resume": "Des données sont en retard",
+  "fraich.tvb.enligne": "Nombre « en ligne » figé",
+  "fraich.tvb.enligne.sous": {"one": "Compté le {date} : {n} compte pas lu", "other": "Compté le {date} : {n} comptes pas lus"},
+  "fraich.tvb.enligne.sousSans": "Compté le {date} : annonces pas toutes lues",
+  "fraich.flux.enligne": "En ligne",
 };

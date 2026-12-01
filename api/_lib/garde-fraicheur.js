@@ -64,6 +64,12 @@ export const INDICE_MIN = 3;                   // 3 refus 404/410 ou formes inco
 export const INDICE_RETARD_MS = 24 * H;        // …et rien rangé depuis 24 h
 export const EMAILS_SILENCE_MS = 72 * H, EMAILS_FENETRE_MS = 21 * J, EMAILS_VOLUME = 10;
 export const SUIVI_RETARD_MS = 24 * H;
+// (1er déc., audit des données) « En ligne » du widget : la règle vit dans api/_lib/enligne-widget.js (la route
+// du widget l'importe sans tirer ce module).
+export { enLigneWidget, ENLIGNE_WIDGET_MS, ENLIGNE_INCIDENT_MS } from './enligne-widget.js';
+import { ENLIGNE_INCIDENT_MS } from './enligne-widget.js';
+// Le nombre de comptes dans « annonces pas lues (2 comptes) » (le texte de l'app), sinon null.
+const comptesDeRaison = (r) => { const m = /\((\d+) comptes?\)/.exec(String(r || '')); return m ? Number(m[1]) : null; };
 
 // Les flux Vinted d'un compte : la famille `harvest_{uid}_{fam}` et le retard admis.
 export const FLUX_VINTED = Object.freeze([
@@ -95,6 +101,7 @@ export const REQ = Object.freeze({
   appareils: 'app_data?id=like.ext_appareil_%25&select=id,at:data->>atMs,vus:data->vus,diag:data->diag',
   vc: 'app_data?id=in.(vc_ventes,vc_listings,vc_messages)&select=id,cap:meta->>capturedAt,updated_at',
   ebay: 'app_data?id=like.ebay_orders%25&select=id,cap:data->>capturedAt',
+  widget: ['widget_stats', ['onlineAt', 'onlineRaison']],
   transp: 'app_data?id=like.transp_%25&select=id,etat:meta->>etat,lu:meta->>lu,essai:meta->>essai,fini:meta->>fini',
   emails: (depuisIso) => `app_data?id=like.email_reception_%25&updated_at=gte.${encodeURIComponent(depuisIso)}&select=updated_at`,
 });
@@ -141,7 +148,7 @@ export function indicesCasse(appareils, formes) {
 // Entrées LUES (tableaux / objets ; l'appelant a déjà rendu `null` si une lecture a raté).
 // Rend [{ cle, type:'casse'|'extension', site, flux, cause:'site'|'compte'|'serveur'|'extension',
 //         depuis (ms), comptes (n), nom (un compte seul) }].
-export function incidentsFraicheur({ comptes = [], captures = [], appareils = [], formes = [], vc = [], ebay = null, transp = [], emails = null, maintenant = Date.now() } = {}) {
+export function incidentsFraicheur({ comptes = [], captures = [], appareils = [], formes = [], vc = [], ebay = null, transp = [], emails = null, widget = null, maintenant = Date.now() } = {}) {
   const out = [];
   // Les lignes de chaque compte Vinted : uid → { fam → ms }.
   const parUid = {};
@@ -215,6 +222,13 @@ export function incidentsFraicheur({ comptes = [], captures = [], appareils = []
     if (ts.length >= EMAILS_VOLUME && maintenant - dernier > EMAILS_SILENCE_MS) out.push({ cle: 'casse:emails:reception', type: 'casse', site: 'emails', flux: ['emails'], cause: 'serveur', depuis: dernier, comptes: 1 });
   }
 
+  // 5 bis. « En ligne » du widget figé : les annonces d'au moins un compte ne se lisent plus (la photo n'est
+  //    réécrite que sur des annonces TOUTES lues). Aucune photo, ou jamais datée ⇒ rien (pas su).
+  if (widget && widget.oa) {
+    const t = Date.parse(String(widget.oa) + 'T12:00:00+01:00');
+    if (Number.isFinite(t) && maintenant - t > ENLIGNE_INCIDENT_MS) out.push({ cle: 'casse:vinted:enligne', type: 'casse', site: 'vinted', flux: ['enligne'], cause: 'enligne', depuis: t, comptes: comptesDeRaison(widget.r) || 0 });
+  }
+
   // 6. Le suivi chez le transporteur : un colis actif pas relu depuis 24 h au-delà de son rythme.
   let pire = 0;
   for (const t of transp || []) {
@@ -267,13 +281,14 @@ export function texteIncidents(neufs, maintenant = Date.now()) {
   for (const i of l) {
     const k = `${i.site}:${i.cause}:${i.nom || ''}`;
     let g = groupes.find((x) => x.k === k);
-    if (!g) groupes.push((g = { k, site: i.site, cause: i.cause, nom: i.nom, flux: [], depuis: 0 }));
-    g.flux.push(...i.flux); g.depuis = Math.max(g.depuis, i.depuis);
+    if (!g) groupes.push((g = { k, site: i.site, cause: i.cause, nom: i.nom, flux: [], depuis: 0, comptes: 0 }));
+    g.flux.push(...i.flux); g.depuis = Math.max(g.depuis, i.depuis); g.comptes = Math.max(g.comptes, i.comptes || 0);
   }
   const phrase = (g) => {
     const date = fin(dateCourte(g.depuis));   // « 23 nov. » finit déjà la phrase
     if (g.site === 'ebay') return `eBay ne répond plus à VRM depuis le ${date} Reconnecte eBay dans Réglages.`;
     if (g.site === 'emails') return `Plus aucun e-mail Vinted reçu depuis le ${date} Vérifie le transfert de ta boîte.`;
+    if (g.cause === 'enligne') return `Compté le ${date} : ${g.comptes ? `annonces pas lues sur ${g.comptes} compte${g.comptes > 1 ? 's' : ''}` : 'annonces pas toutes lues'}. Ouvre-les sur Vinted ou masque-les.`;
     if (g.site === 'suivi') return `Pas relu chez le transporteur depuis le ${date} On corrige.`;
     // Le titre dit déjà quoi (« Ventes et Achats en retard ») : le corps dit pourquoi, depuis quand, et le geste (90 car.).
     if (g.cause === 'compte') return `VRM ne les lit plus depuis le ${date} Ouvre ${NOM_SITE[g.site] || g.site} sur ce compte.`;
@@ -281,6 +296,7 @@ export function texteIncidents(neufs, maintenant = Date.now()) {
   };
   const titre = (g) => {
     const noms = et(g.flux.map((f) => NOM_FLUX[f] || f));
+    if (g.cause === 'enligne') return 'Nombre « en ligne » figé';
     return g.cause === 'compte' ? `${noms} de ${g.nom} en retard` : `${g.site === 'vestiaire' ? 'Vestiaire : ' : ''}${g.site === 'vestiaire' ? minuscule(noms) : noms} en retard`;
   };
   if (groupes.length === 1) return { title: titre(groupes[0]), body: phrase(groupes[0]) };
@@ -295,15 +311,16 @@ export function texteIncidents(neufs, maintenant = Date.now()) {
 //   ecrireMemo(data) → vrai si la base a confirmé ; envoyer(notif) (famille et heures calmes : `sendPushToAll`).
 export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecrireMemo, envoyer, normaliserRegistre, comptesActifs, maintenant = Date.now() }) {
   const depuisEmails = new Date(maintenant - EMAILS_FENETRE_MS).toISOString();
-  const [comptesL, m, panneau, etats, noirs, captures, formes, appRows, vc, ebayRows, reg, transp, emails] = await Promise.all([
+  const [comptesL, m, panneau, etats, noirs, captures, formes, appRows, vc, ebayRows, reg, transp, emails, wst] = await Promise.all([
     lireToutes(REQ.comptes), lireLigne('main', ['vinted_accounts_hidden']), lireDonnee('panel_accounts_off'),
     lireLigne('panel_comptes_etat', ['comptes']), lireLigne('vrm_blocked_accounts', ['uids']),
     Promise.all(FAMILLES_LUES.map((f) => lireToutes(REQ.captures(f)))).then((l) => (l.every(Array.isArray) ? l.flat() : null)), lireToutes(REQ.formes), lireToutes(REQ.appareils), lireToutes(REQ.vc),
     lireToutes(REQ.ebay), lireLigne('ebay_comptes', ['comptes']), lireToutes(REQ.transp), lireToutes(REQ.emails(depuisEmails)),
+    lireLigne(...REQ.widget),
   ]);
   const appareils = lireAppareilsFraicheur(appRows);
   if (!Array.isArray(comptesL) || m === undefined || panneau === undefined || etats === undefined || noirs === undefined || !Array.isArray(captures)
-    || !Array.isArray(formes) || !appareils || !Array.isArray(vc) || !Array.isArray(ebayRows) || reg === undefined || !Array.isArray(transp) || !Array.isArray(emails)) {
+    || !Array.isArray(formes) || !appareils || !Array.isArray(vc) || !Array.isArray(ebayRows) || reg === undefined || !Array.isArray(transp) || !Array.isArray(emails) || wst === undefined) {
     return { fait: false, raison: 'lecture ratée — rien écrit ni envoyé' };
   }
   const masques = ensemble(m && m.vinted_accounts_hidden), supprimes = ensemble(noirs && noirs.uids), et_ = objet(etats && etats.comptes);
@@ -323,7 +340,7 @@ export async function passageFraicheur({ lireToutes, lireLigne, lireDonnee, ecri
       if (caps.has(id)) ebay.push({ id, t: caps.get(id) });
     }
   }
-  const liste = incidentsFraicheur({ comptes, captures, appareils, formes, vc, ebay, transp, emails, maintenant });
+  const liste = incidentsFraicheur({ comptes, captures, appareils, formes, vc, ebay, transp, emails, widget: wst ? { oa: wst.onlineAt, r: wst.onlineRaison } : null, maintenant });
   const memo = await lireDonnee(LIGNE_FRAICHEUR);
   const d = decisionFraicheur({ liste, memo, maintenant });
   if (!d.ecrire) return { fait: true, raison: d.raison, n: liste.length, neufs: 0, finis: 0 };

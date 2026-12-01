@@ -21,4 +21,8 @@ export default {
   "fraich.tvb.extension": "Extension not opened",
   "fraich.tvb.extension.sous": "Your data stops at {date}",
   "fraich.tvb.resume": "Some data is behind",
+  "fraich.tvb.enligne": "“Online” count frozen",
+  "fraich.tvb.enligne.sous": {"one": "Counted {date}: {n} account not read", "other": "Counted {date}: {n} accounts not read"},
+  "fraich.tvb.enligne.sousSans": "Counted {date}: not all listings read",
+  "fraich.flux.enligne": "Online",
 };

@@ -32,6 +32,7 @@ import { venteHorsPlan } from './_lib/plan-regle.js';
 import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compte personnel hors des totaux, la règle de l'app
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
+import { enLigneWidget } from './_lib/enligne-widget.js';   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
 // api/widget.js
 // ────────────────────────────────────────────────────────────────────────────
 // DONNÉES DU WIDGET écran d'accueil (app Scriptable sur iPhone).
@@ -1035,7 +1036,9 @@ export default async function handler(req, res) {
 
       ...recu,
       pending: snap && snap.enAttente != null ? snap.enAttente : null,
-      online: snap && snap.online != null ? snap.online : null,
+      // (1er déc., audit des données : « 21 en ligne » affiché au 17 nov., 14 jours plus tard) Le nombre et SA date ;
+      // compté il y a plus de 2 jours, ou sans date ⇒ `online: null` (« — »), la date et la raison à côté.
+      ...enLigneWidget(snap),
       unread: snap && snap.unread != null ? snap.unread : null,
       appSyncedAt: snap ? snap.updatedAt : null,
       updatedAt: new Date().toISOString(),

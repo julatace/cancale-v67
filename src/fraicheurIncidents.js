@@ -16,7 +16,7 @@ export const LIGNE_FRAICHEUR = 'vrm_fraicheur';
 // L'extension fermée arrête tout ce qu'elle lit sur Vinted.
 export const FLUX_EXTENSION = Object.freeze(['ventes', 'achats', 'annonces', 'messages', 'avis']);
 const SITES = new Set(['vinted', 'vestiaire', 'ebay', 'emails', 'suivi']);
-const CAUSES = new Set(['site', 'compte', 'serveur', 'extension']);
+const CAUSES = new Set(['site', 'compte', 'serveur', 'extension', 'enligne']);
 
 export function incidentsDeLaLigne(d) {
   if (d === undefined) return undefined;

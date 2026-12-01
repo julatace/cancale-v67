@@ -189,6 +189,7 @@ function textesPoint(pt) {
     const g = pt.incident || {};
     const jour = dateLangue(g.depuis, { day: 'numeric', month: 'short' });
     if (g.type === 'extension') return { titre: tr('fraich.tvb.extension'), sous: tr('fraich.tvb.extension.sous', { date: jour }), geste: tr('tvb.g.voir') };
+    if (g.cause === 'enligne') return { titre: tr('fraich.tvb.enligne'), sous: g.comptes ? tr('fraich.tvb.enligne.sous', { date: jour, n: g.comptes }) : tr('fraich.tvb.enligne.sousSans', { date: jour }), geste: tr('tvb.g.voir') };
     const noms = (g.flux || []).map((f) => tr('fraich.flux.' + f));
     const quoi = noms.length > 1 ? noms.slice(0, -1).join(', ') + tr('fraich.et') + noms[noms.length - 1] : noms.join('');
     const lieu = g.site === 'ebay' || g.site === 'emails' || g.site === 'suivi' ? g.site : g.cause === 'compte' ? 'compte' : 'site';

@@ -57,6 +57,9 @@ if (process.argv.includes('--prouve')) {
     ['envoi hors catégorie', CRON, 'sendPushToAll({ cat: CAT_CAPTURE, ...notif,', 'sendPushToAll({ ...notif,'],
     ['moisson lue entière', LIB, "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=${SELECT_CAPTURES}`", "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=data,${SELECT_CAPTURES}`"],
     ['toutes les moissons lues', LIB, "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&", "captures: (fam) => `app_data?id=like.harvest_%25&"],
+    ['widget : nombre vieux montré', path.join(R, 'api', '_lib', 'enligne-widget.js'), 'if (maintenant - t > ENLIGNE_WIDGET_MS) return', 'if (false) return'],
+    ['widget : nombre sans date montré', path.join(R, 'api', '_lib', 'enligne-widget.js'), "if (!t) return { online: null,", "if (false) return { online: null,"],
+    ['en ligne figé jamais dit', LIB, 'if (Number.isFinite(t) && maintenant - t > ENLIGNE_INCIDENT_MS) out.push(', 'if (false) out.push('],
     ['app : incident sans clé montré', APP, "if (!inc || typeof inc !== 'object' || !inc.cle) continue;", "if (!inc || typeof inc !== 'object') continue;"],
     ['app : date « données du » sur le mauvais écran', APP, 'if (!fluxDe(i).some((f) => voulus.has(f))) continue;', ''],
   ];
@@ -386,6 +389,39 @@ function scene23nov() {
     dit(pushes.length === 1 && /^2 données en retard/.test(pushes[0].title), 'S9f deux incidents neufs ⇒ UNE notification qui les compte', JSON.stringify(pushes[0]));
   });
 
+  await essaie('S11', async () => {
+    // Annonces d'un compte ACTIF pas relues depuis le 11 août (profil, messages, ventes frais) ⇒ « Annonces de … en retard ».
+    prepare(); compteFrais(UID_A); compteFrais(UID_B); moisson(UID_B, 'listings', Date.parse('2026-08-11T09:00:00Z'));
+    appareil(AP1, T - H);
+    await lancer();
+    const p = pushes[0] || {};
+    dit(pushes.length === 1 && p.title === 'Annonces de boutique_b en retard' && /depuis le 11 août/.test(p.body || '') && cles() === 'casse:vinted:annonces', 'S11 annonces d’un compte actif pas relues depuis le 11 août ⇒ « Annonces de boutique_b en retard »', `${p.title} / ${p.body}`);
+    // Le même compte, mais INACTIF (tout vieux depuis août) ⇒ rien : c'est « compte pas relu », pas une cassure.
+    prepare(); compteFrais(UID_A); compteFrais(UID_B, Date.parse('2026-08-11T09:00:00Z')); appareil(AP1, T - H);
+    await lancer();
+    dit(pushes.length === 0 && cles() === '', 'S11b un compte inactif depuis août ⇒ rien (le rappel « pas relu » en parle)', cles());
+    // « En ligne » du widget figé au 17 nov. (annonces pas lues sur 2 comptes) ⇒ un incident, une fois.
+    prepare(); compteFrais(UID_A); compteFrais(UID_B); appareil(AP1, T - H);
+    poser('widget_stats', { online: 21, onlineAt: '2026-11-17', onlineRaison: 'annonces pas lues (2 comptes)', updatedAt: iso(T - H), caMois: 0 });
+    await lancer();
+    const q = pushes[0] || {};
+    dit(pushes.length === 1 && q.title === 'Nombre « en ligne » figé' && /^Compté le 17 nov\. : annonces pas lues sur 2 comptes\./.test(q.body || '') && cles() === 'casse:vinted:enligne', 'S11c widget : « en ligne » compté le 17 nov. ⇒ « Nombre « en ligne » figé »', `${q.title} / ${q.body}`);
+    await lancer(T + 12 * H);
+    dit(pushes.length === 0, 'S11d rejoué ⇒ rien');
+    poser('widget_stats', { online: 23, onlineAt: '2026-12-01', updatedAt: iso(T), caMois: 0 });
+    await lancer(T + 13 * H);
+    dit(pushes.length === 0 && cles() === '', 'S11e recompté aujourd’hui ⇒ l’incident s’efface', cles());
+    // La route du widget : le nombre et SA date ; plus de 2 jours ou sans date ⇒ « — » (null), la date et la raison.
+    const W = await import('file://' + path.join(R, 'api', '_lib', 'enligne-widget.js'));
+    const w1 = W.enLigneWidget({ online: 21, onlineAt: '2026-11-17', onlineRaison: 'annonces pas lues (2 comptes)' }, T);
+    const w2 = W.enLigneWidget({ online: 23, onlineAt: '2026-12-01' }, T);
+    const w3 = W.enLigneWidget({ online: 23 }, T);
+    dit(w1.online === null && w1.onlineAt === '2026-11-17' && w1.onlineAge === 14 && /2 comptes/.test(w1.onlineRaison), 'S11f widget : compté il y a 14 jours ⇒ « — », la date (17 nov.) et la raison', JSON.stringify(w1));
+    dit(w2.online === 23 && w2.onlineAge === 0 && w3.online === null, 'S11g widget : compté aujourd’hui ⇒ le nombre et sa date ; sans date ⇒ « — »', JSON.stringify([w2, w3]));
+    const wsrc = fs.readFileSync(path.join(R, 'api', 'widget.js'), 'utf8');
+    dit(/\.\.\.enLigneWidget\(snap\)/.test(wsrc) && !/online: snap && snap\.online != null \? snap\.online : null/.test(wsrc), 'S11h la route du widget sert le nombre par cette règle');
+  });
+
   await essaie('S10', async () => {
     scene23nov(); await lancer();
     const lourdes = requetes.filter((x) => /id=like\.harvest_|ext_appareil|email_reception|transp_/.test(x) && /select=([^&]*,)?data(,|&|$)/.test(x));
@@ -415,7 +451,8 @@ function scene23nov() {
     const src = fs.readFileSync(path.join(R, 'src', 'DonneesDu.jsx'), 'utf8');
     dit(/select=incidents:data->incidents/.test(src) && !/select=data\b/.test(src), 'A5 l’app lit la ligne en projection');
     const compta = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
-    dit(/<DonneesDu flux=\{\['ventes', 'commandes'\]\}/.test(compta) && /<DonneesDu flux=\{\['achats'\]\}/.test(compta), 'A6 Ventes et Achats portent « données du … »');
+    const vn = fs.readFileSync(path.join(R, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
+    dit((vn.match(/<DonneesDu flux=\{\['ventes', 'commandes'\]\}/g) || []).length === 2 && /<DonneesDu flux=\{\['ventes', 'commandes'\]\}/.test(compta) && /<DonneesDu flux=\{\['achats'\]\}/.test(compta), 'A6 Ventes (les deux écrans, chaque onglet) et Achats portent « données du … »');
     const tvb = fs.readFileSync(path.join(R, 'src', 'ToutVaBien.jsx'), 'utf8');
     dit(/useIncidentsFraicheur\(/.test(tvb) && /type === 'fraicheur'/.test(tvb), 'A7 « Tout va bien ? » dit l’incident');
   });

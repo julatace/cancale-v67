@@ -121,15 +121,18 @@ async function scenario(b, scen, largeur, sombre) {
   // 2. Ventes, puis Achats.
   for (const [tab, flux] of [['ventes', 'ventes'], ['achats', 'achats']]) {
     await pg.goto(`http://localhost:${PORT}/?tab=${tab}`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForTimeout(2500);
-    const d = pg.locator('[data-donnees-du]');
+    if (scen === 'casse') await pg.waitForSelector('[data-donnees-du]', { state: 'visible', timeout: 40000 }).catch(() => {});
+    else { await pg.waitForSelector('[data-ecran-achats], .vrm-main h1, [data-screen-head]', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(3000); }
+    await pg.waitForTimeout(600);
+    const d = pg.locator('[data-donnees-du]:visible');
     const m = await d.count();
     if (scen === 'casse') {
-      const t = m ? (await d.first().innerText()).trim() : '';
+      const t = m ? ((await d.first().textContent()) || '').trim() : '';
       dit(m >= 1 && t === 'données du 23 nov.', `${nom} : ${tab} porte « données du 23 nov. »`, `${m} · ${t}`);
       if (m) {
         const c = await d.first().evaluate((e) => getComputedStyle(e).color);
-        const rgb = (/(\d+),\s*(\d+),\s*(\d+)/.exec(c) || []).slice(1).map(Number);
+        const f = /srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(c);
+        const rgb = f ? f.slice(1).map((x) => Number(x) * 255) : (/(\d+),\s*(\d+),\s*(\d+)/.exec(c) || []).slice(1).map(Number);
         dit(rgb.length === 3 && Math.max(...rgb) - Math.min(...rgb) <= 24, `${nom} : ${tab} — la date est NEUTRE (gris, ni ambre ni rouge)`, c);
         await d.first().scrollIntoViewIfNeeded().catch(() => {});
       }
