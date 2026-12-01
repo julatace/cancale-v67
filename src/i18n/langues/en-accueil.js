@@ -82,6 +82,7 @@ export default {
   "accueil.hero.sous": "Vinted, Leboncoin, eBay and Vestiaire in one place: your parcels, storage numbers and accounts are ready every morning.",
   "accueil.hero.titre": "Sell. VRM handles the rest.",
   "accueil.journee.chapo": "What VRM does for you, simulated with sample data.",
+  "accueil.idees.chapo": "The real app, on sample data.",
   "accueil.journee.titre": "Everything after a sale, sorted.",
   "accueil.moment.colis.alt": "VRM parcels to pick up: the pickup point, codes 582 913 and K48 291. Sample data.",
   "accueil.moment.colis.texte": "Every parcel waiting at a pickup point, with its code and QR, grouped by point — even offline.",

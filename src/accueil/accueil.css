@@ -347,7 +347,7 @@
 .av-inclus li{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--texte)}
 @media (prefers-reduced-motion:no-preference){
   .av-chaos > span{transition:transform 500ms var(--courbe)}
-  @media (hover:hover) and (pointer:fine){.av-avant-chaos:hover .av-chaos-note-1{transform:rotate(9deg) translateY(-4px)}.av-avant-chaos:hover .av-chaos-capture-1{transform:rotate(12deg)}}
+  @media (hover:hover) and (pointer:fine){.av[data-mouvement="oui"] .av-avant-chaos:hover .av-chaos-note-1{transform:rotate(9deg) translateY(-4px)}.av[data-mouvement="oui"] .av-avant-chaos:hover .av-chaos-capture-1{transform:rotate(12deg)}}
 }
 @media (max-width:1023px){.av-assure-liste{grid-template-columns:1fr}}
 @media (max-width:759px){
@@ -464,3 +464,49 @@
 .av-droite .av-btn:not(.la){display:none}
 .av-droite .av-btn.la{animation:av-monte 220ms var(--courbe) both}
 .av-scene .av-ecran-bureau{opacity:.9;transform:rotateY(-10deg) rotateX(4deg) translateZ(-60px)}
+
+/* ── (1er déc., Julien : « les vidéos et le motion design, c'est nul, on les fera plus tard ») ─────────────────────────
+   1. Les trois grandes idées, IMMOBILES : une plaque par idée, le texte d'un côté, l'app réelle de l'autre (capture 3×),
+      le téléphone qui sort par le bas de la plaque ; l'ordre alterne d'une idée à l'autre (à l'ordinateur). */
+.av-idees{display:flex;flex-direction:column;gap:24px;margin-top:72px}
+.av-idee{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:600px;border-radius:32px;background:var(--carte);overflow:hidden;isolation:isolate}
+.av-idee-texte{padding:64px 32px 64px 72px;max-width:520px}
+.av-idee-titre{font-size:clamp(28px,3vw,42px);line-height:1.06;font-weight:700;letter-spacing:-.035em;color:var(--encre);text-wrap:balance}
+.av-idee-texte p{margin-top:18px;font-size:19px;line-height:1.5;color:var(--gris);text-wrap:pretty;max-width:26em}
+.av-idee-image{align-self:end;display:flex;justify-content:center;height:560px;padding:0 48px;overflow:hidden}
+.av-tel-idee{width:340px;align-self:flex-start;border-radius:48px 48px 0 0;padding:8px 8px 0}
+.av-tel-idee img{border-radius:40px 40px 0 0}
+.av-tel-idee .av-fenetre-vide{display:block;aspect-ratio:780/1688;border-radius:40px 40px 0 0;background:var(--carte2)}
+.av-idee:nth-child(even) .av-idee-texte{order:2;padding:64px 72px 64px 32px;justify-self:start}
+.av-idee:nth-child(even) .av-idee-image{order:1}
+.av-bento-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1023px){
+  .av-idee{grid-template-columns:1fr;min-height:0}
+  .av-idee-texte,.av-idee:nth-child(even) .av-idee-texte{order:0;padding:48px 40px 0;max-width:640px}
+  .av-idee:nth-child(even) .av-idee-image{order:1}
+  .av-idee-image{height:460px;padding-top:40px}
+}
+@media (max-width:759px){
+  .av-idees{gap:14px;margin-top:48px}
+  .av-idee{border-radius:24px}
+  .av-idee-texte,.av-idee:nth-child(even) .av-idee-texte{padding:28px 24px 0}
+  .av-idee-titre{font-size:26px}
+  .av-idee-texte p{font-size:16px;margin-top:10px}
+  .av-idee-image{height:380px;padding:28px 24px 0}
+  .av-tel-idee{width:min(270px,78%)}
+  .av-bento-2{grid-template-columns:1fr}
+}
+
+/* 2. AUCUN MOUVEMENT tant que MOUVEMENT_ACCUEIL est éteint (src/accueil-reglages.js pose data-mouvement="non") :
+      ni animation, ni apparition, ni flottement, ni pivot au défilement, ni glissement du curseur, ni entrée du bouton
+      de la barre ou du bouton collant. Restent : survol et appui des boutons (≤ 200 ms) et l'ouverture des repliés. */
+.av[data-mouvement="non"] *,.av[data-mouvement="non"] *:before,.av[data-mouvement="non"] *:after{animation:none!important}
+.av[data-mouvement="non"] .av-reveil{opacity:1!important;transform:none!important}
+.av[data-mouvement="non"] .av-etapes:before{transform:none!important;transition:none!important}
+.av[data-mouvement="non"] .av-fenetre picture,.av[data-mouvement="non"] .av-offre,.av[data-mouvement="non"] .av-chaos > span,
+.av[data-mouvement="non"] .av-cmp-avec,.av[data-mouvement="non"] .av-cmp-poignee,.av[data-mouvement="non"] .av-droite .av-btn,
+.av[data-mouvement="non"] .av-collant,.av[data-mouvement="non"] .av-collant.la,.av[data-mouvement="non"] .av-nav{transition:none!important}
+@media (hover:hover) and (pointer:fine){
+  .av[data-mouvement="non"] .av-tuile:hover .av-fenetre picture{transform:translateX(-50%)}
+  .av[data-mouvement="non"] .av-offre:hover{transform:none}
+}

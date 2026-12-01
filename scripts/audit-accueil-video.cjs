@@ -14,6 +14,11 @@
 //   V6 le jour J (`etat: 'definitive'`) : une piste audio (voix ou musique), 60 à 180 s, plus le film provisoire ;
 //      le lecteur coupe le son SEULEMENT d'une vidéo sans piste audio (`muted={!VIDEO.son}`), une voix suppose du son ;
 //   V7 les règles pures : la durée dite (« 40 s », « 2 min »), la transcription (texte des sous-titres).
+//   V8 (1er déc., Julien : « les vidéos, c'est nul, on les fera plus tard » ; « les motion design, c'est nul ») les trois
+//      interrupteurs de src/accueil-reglages.js (VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL) sont des booléens et
+//      la page leur obéit : la section vidéo et les simulations ne sont rendues (donc leur morceau demandé) QUE sous leur
+//      interrupteur ; le mouvement : l'attribut data-mouvement, la règle CSS qui coupe toute animation quand il vaut « non »,
+//      le curseur avant/après sans invitation. Le banc (blocs `video`, `immobile`) juge la page RENDUE.
 //  --mutation : chaque règle rougit sur une copie affaiblie (rien n'est écrit sur le disque).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -48,7 +53,9 @@ const repliques = (t) => (String(t || '').match(/-->/g) || []).length;
 async function etat() {
   const M = await import(pathToFileURL(path.join(R, 'src', 'accueil', 'video.js')).href + '?v=' + Math.random());
   const V = JSON.parse(JSON.stringify(M.VIDEO));
-  return { V, M, lecteur: (lire('src/accueil/AccueilVideo.jsx') || '').toString(), fichiers: {} };
+  return { V, M, lecteur: (lire('src/accueil/AccueilVideo.jsx') || '').toString(), fichiers: {},
+    reglages: (lire('src/accueil-reglages.js') || '').toString(), page: (lire('src/Accueil.jsx') || '').toString(),
+    css: (lire('src/accueil/accueil.css') || '').toString(), avant: (lire('src/accueil/AccueilAvant.jsx') || '').toString() };
 }
 
 function juger(x) {
@@ -91,10 +98,31 @@ function juger(x) {
   dit(M.dureeDite(39.6) === '40 s' && M.dureeDite(124) === '2 min' && M.dureeDite(0) === null, 'V7 la durée dite (« 40 s », « 2 min », rien sans durée)', [M.dureeDite(39.6), M.dureeDite(124), M.dureeDite(0)].join(' · '));
   const tr = M.transcriptionDe('WEBVTT\n\n1\n00:00:00.000 --> 00:00:02.000\nBonjour.\n\n2\n00:00:02.000 --> 00:00:04.000\nBonjour.\n\n3\n00:00:04.000 --> 00:00:05.000\nFin.\n');
   dit(JSON.stringify(tr) === '["Bonjour.","Fin."]', 'V7 la transcription : le texte, sans horodatage ni doublon', JSON.stringify(tr));
+  console.log('── V8. les interrupteurs (vidéo, simulations, mouvement)');
+  const sansCom = (t) => String(t).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^\s*\/\/.*$/gm, '');
+  const val = (n) => { const m = new RegExp(`export const ${n}\\s*=\\s*(true|false)\\s*;`).exec(sansCom(x.reglages)); return m ? m[1] : null; };
+  const vI = val('VIDEO_ACCUEIL'), sI = val('SIMULATIONS_ACCUEIL'), mI = val('MOUVEMENT_ACCUEIL');
+  dit(vI !== null && sI !== null && mI !== null, 'V8 trois interrupteurs booléens dans src/accueil-reglages.js', `vidéo ${vI} · simulations ${sI} · mouvement ${mI}`);
+  const P = sansCom(x.page);
+  const rendus = (balise) => [...P.matchAll(new RegExp(`<${balise}\\b`, 'g'))].map((m) => P.slice(Math.max(0, m.index - 260), m.index));
+  const video = rendus('AccueilVideo'), sims = rendus('Simulations');
+  dit(video.length >= 1 && video.every((av) => /\{VIDEO_ACCUEIL\s*&&[^{}]*$/.test(av.replace(/\{[^{}]*\}/g, ''))), 'V8 la section vidéo n’est rendue que sous VIDEO_ACCUEIL (sinon ni section ni morceau)', `${video.length} rendu(s)`);
+  dit(sims.length >= 1 && sims.every((av) => /\{SIMULATIONS_ACCUEIL\s*\?/.test(av)), 'V8 les simulations ne sont rendues que sous SIMULATIONS_ACCUEIL', `${sims.length} rendu(s)`);
+  dit(/IntersectionObserver/.test(P) && /SIMULATIONS_ACCUEIL\s*&&\s*new IntersectionObserver/.test(P), 'V8 l’approche des simulations n’est même pas guettée quand elles sont éteintes');
+  dit(/data-mouvement=\{MOUVEMENT_ACCUEIL\s*\?\s*'oui'\s*:\s*'non'\}/.test(P) && /moinsSysteme\s*\|\|\s*!MOUVEMENT_ACCUEIL/.test(P), 'V8 la page pose data-mouvement et se comporte, éteinte, comme sous « Réduire les animations »');
+  const C = sansCom(x.css);
+  dit(/\.av\[data-mouvement="non"\] \*[^{]*\{animation:none!important\}/.test(C) && /\.av\[data-mouvement="non"\] \.av-reveil\{opacity:1!important/.test(C), 'V8 la feuille coupe toute animation et toute apparition quand data-mouvement vaut « non »');
+  dit(/useMoinsDeMouvement\(\)\s*\|\|\s*!MOUVEMENT_ACCUEIL/.test(sansCom(x.avant)), 'V8 le curseur avant/après ne glisse pas seul quand le mouvement est éteint');
   return ko;
 }
 
 const MUTATIONS = {
+  'vidéo rendue sans interrupteur': (x) => { x.page = x.page.replace('{VIDEO_ACCUEIL && <React.Suspense', '{<React.Suspense'); },
+  'simulations rendues sans interrupteur': (x) => { x.page = x.page.replace('{SIMULATIONS_ACCUEIL ? (', '{true ? ('); },
+  'interrupteur absent': (x) => { x.reglages = x.reglages.replace('export const MOUVEMENT_ACCUEIL = false;', ''); },
+  'mouvement ignoré par la page': (x) => { x.page = x.page.replace('moinsSysteme || !MOUVEMENT_ACCUEIL', 'moinsSysteme'); },
+  'feuille qui laisse les animations': (x) => { x.css = x.css.replace('{animation:none!important}', '{}'); },
+  'curseur qui glisse seul': (x) => { x.avant = x.avant.replace('useMoinsDeMouvement() || !MOUVEMENT_ACCUEIL', 'useMoinsDeMouvement()'); },
   'durée fausse': (x) => { x.V.duree = 120; },
   'WebM absent': (x) => { x.fichiers[x.V.webm] = null; },
   'affiche aux mauvaises dimensions': (x) => { x.V.largeur = 1080; },

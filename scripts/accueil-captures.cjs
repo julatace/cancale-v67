@@ -38,12 +38,14 @@ const ECRANS = [
   // Depuis la refonte d'Achats, « À retirer » est replié : on l'ouvre par le chemin de l'app (`vrm:retirer-ouvrir`) et on amène sa section en haut.
   { nom: 'retirer', tab: 'achats', w: 390, h: 844, evenement: 'vrm:retirer-ouvrir', vers: '[data-retirer-repli]' },
   // (15 nov.) Sans défilement : la liste des annonces dès son haut (au défilement, la barre de recherche en verre passait sur les rangées).
-  { nom: 'numeros', tab: process.env.TAB_NUMEROS || 'garage', w: 390, h: 844 },
+  // (1er déc., sans mouvement) Les trois grandes idées s'affichent en GRAND, côte à côte avec leur texte : capturées en 3×
+  // (nettes sur un écran Retina), encodées par ffmpeg/libwebp (≤ 80 Ko, contrôlé par le banc).
+  { nom: 'numeros', tab: process.env.TAB_NUMEROS || 'garage', w: 390, h: 844, dsf: 3, qualite: 28 },
   // (15 nov., lot site-public) Argent → Résumé, après Ventes : vendu du mois, reçu et bénéfice dits « — » AVEC leur
   // raison (ventes à dater, prix d'achat manquants), « à déclarer ». (« Déclarer » disait « Pas encore calculé » en exemple.)
-  { nom: 'compta', tab: 'ventes', w: 390, h: 844, attente: 6000, gestes: [/^\s*Argent\s*$/] },
+  { nom: 'compta', tab: 'ventes', w: 390, h: 844, attente: 6000, gestes: [/^\s*Argent\s*$/], dsf: 3, qualite: 28 },
   // (15 nov., lot site-public) « Imprimer en un toucher » : Ventes, « À expédier » en tête avec le plein « Imprimer N ».
-  { nom: 'expedier', tab: 'ventes', w: 390, h: 844 },
+  { nom: 'expedier', tab: 'ventes', w: 390, h: 844, dsf: 3, qualite: 28 },
   { nom: 'bureau', tab: 'journee', w: 1440, h: 900 },
   // (1er déc., accueil-public) « Plusieurs comptes, plusieurs plateformes » : Annonces dès son haut (Toutes · Vinted ·
   // Leboncoin, le compte, les N°). Les numéros, eux, se montrent par le Stock (« À ranger », chaque plaque N°).

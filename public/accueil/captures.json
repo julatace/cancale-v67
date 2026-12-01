@@ -12,13 +12,13 @@
   "modeExemple": true
  },
  "compta-clair.webp": {
-  "sha256": "6c0bd04417a9e8b3a46d3b9d2f780130e7863ef5f38a4a6db517edc7d2fef231",
+  "sha256": "54dda52173f6cd6c5d5479f5c3f8a8531dce1c3ab8715e2d20ff2a20a83ea68b",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "compta-sombre.webp": {
-  "sha256": "71db4e9b0258b3e084eaab94faf9c9ea5585e6d4671d3f6a76c12eac565eb5b6",
+  "sha256": "f601b1ca3cfa181465f243acc51e5b6879397dc371e45cfbf9a1838f4235be78",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
@@ -36,13 +36,13 @@
   "modeExemple": true
  },
  "expedier-clair.webp": {
-  "sha256": "1a6d84b14c8d93ac7202763afa3ccd8baa55fb224ae248859e415b5806f87467",
+  "sha256": "6bc8f073817bdde697edb734e2f6ddeac1b43eb102f06993eb60f78b9cc0e869",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
  },
  "expedier-sombre.webp": {
-  "sha256": "430996d2240d48558d7fba5a4f60f1d57e562c09d5a655a27a362dfdcbf7a271",
+  "sha256": "84ac15dac447fdb3ce1fad94e9113656ff774b186ec484c3bf565c3df9d98323",
   "ecran": "ventes",
   "largeur": 390,
   "modeExemple": true
@@ -60,13 +60,13 @@
   "modeExemple": true
  },
  "numeros-clair.webp": {
-  "sha256": "2534ef5d707f4056e541dab1e11bc03f8fa30b7ae52cbf072c3f2aaa3e7bc0b6",
+  "sha256": "b9f00050038f2f7eb7fca3bf3c97bcddcb41447ff40675011951ac1698f82a90",
   "ecran": "garage",
   "largeur": 390,
   "modeExemple": true
  },
  "numeros-sombre.webp": {
-  "sha256": "f211c641873f1567bc2315ea45bbd953ae843994aa4e4b41fb23fe4443723d69",
+  "sha256": "cf2fda859174a204d3497d2f4c4a75d3f5018b147863633c682bbe465eeb0396",
   "ecran": "garage",
   "largeur": 390,
   "modeExemple": true

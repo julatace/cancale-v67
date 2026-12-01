@@ -93,9 +93,11 @@ export default function Simulations() {
           <div className="s1-zone"><small>{t.expediteur}</small><b>{t.vendeur}</b><span>{t.adresseVendeur}</span></div>
           <div className="s1-zone s1-dest"><small>{t.destinataire}</small><b>{t.acheteur}</b><span>{t.relaisDest}</span><span>{t.adresseRelais}</span></div>
           <div className="s1-code"><span className="s1-barres">{BARRES.map((b) => <i key={b.id} style={{ flexGrow: b.w, opacity: b.noir ? 1 : 0 }} />)}</span><span>{t.colis} XB 0000 4817 2209 FR</span></div>
-          <div className="s1-tampon"><b>N° 10</b><small>{t.article}</small></div>
+          {/* Comme dans l'app (tamponnerBordereau, src/App.jsx) : jamais par-dessus l'étiquette — une zone blanche libre,
+              sinon une BANDE blanche ajoutée dessous, où VRM écrit le N° et le titre, droit, dans un cadre. */}
+          <div className="s1-bande"><div className="s1-tampon"><b>N° 10</b><small>{t.article}</small></div></div>
         </div>
-        <div className="s1-pile"><span className="s1-pile-carte" /><span className="s1-pile-carte" /><b>{t.aEnvoyer} · <span className="s1-n"><span className="s1-avant">2</span><span className="s1-apres">3</span></span></b></div>
+        <div className="s1-pile"><span className="s1-pile-carte"><i className="s1-mini-tete" /><i /><i /><i className="s1-mini-code" /></span><span className="s1-pile-carte"><i className="s1-mini-tete" /><i /><i /><i className="s1-mini-code" /></span><b>{t.aEnvoyer} · <span className="s1-n"><span className="s1-avant">2</span><span className="s1-apres">3</span></span></b></div>
       </>} />
 
       {/* 2 · Le reliage par identité, puis le bénéfice */}

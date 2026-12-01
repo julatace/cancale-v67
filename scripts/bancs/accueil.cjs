@@ -304,7 +304,7 @@ async function controlesRendu(nav, nom, opt, S) {
   if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.log('❌ dist/ absent — lance npm run build'); process.exit(1); }
   // Les sources de vérité : les réglages, les CGV, le serveur, le registre des captures.
   const srcReglages = lire('src/accueil-reglages.js') || '';
-  const reglages = { ACCES_OFFERT: constante(srcReglages, 'ACCES_OFFERT'), VESTIAIRE_BRANCHE: constante(srcReglages, 'VESTIAIRE_BRANCHE'), DETOURAGE_POUR_TOUS: constante(srcReglages, 'DETOURAGE_POUR_TOUS'), PRIX_MOIS: (constante(srcReglages, 'PRIX_MOIS') || '').replace(/['"]/g, ''), PRIX_PRO_MOIS: (constante(srcReglages, 'PRIX_PRO_MOIS') || '').replace(/['"]/g, ''), ESSAI_JOURS: (constante(srcReglages, 'ESSAI_JOURS') || '').replace(/['"]/g, '') };
+  const reglages = { ACCES_OFFERT: constante(srcReglages, 'ACCES_OFFERT'), VESTIAIRE_BRANCHE: constante(srcReglages, 'VESTIAIRE_BRANCHE'), DETOURAGE_POUR_TOUS: constante(srcReglages, 'DETOURAGE_POUR_TOUS'), PRIX_MOIS: (constante(srcReglages, 'PRIX_MOIS') || '').replace(/['"]/g, ''), PRIX_PRO_MOIS: (constante(srcReglages, 'PRIX_PRO_MOIS') || '').replace(/['"]/g, ''), ESSAI_JOURS: (constante(srcReglages, 'ESSAI_JOURS') || '').replace(/['"]/g, ''), VIDEO_ACCUEIL: constante(srcReglages, 'VIDEO_ACCUEIL'), SIMULATIONS_ACCUEIL: constante(srcReglages, 'SIMULATIONS_ACCUEIL'), MOUVEMENT_ACCUEIL: constante(srcReglages, 'MOUVEMENT_ACCUEIL') };
   const cgv = lire('public/legal/cgv.html') || '';
   const prixCgv = (/abonnement à (\d+,\d{2})\s€ par mois/i.exec(cgv) || [])[1] || null;
   const prixProCgv = (/Offre Pro : (\d+,\d{2}) € par mois/.exec(cgv) || [])[1] || null;
@@ -500,7 +500,44 @@ async function controlesRendu(nav, nom, opt, S) {
         dit(vide.r === null, 'l’API répond une liste vide : aucune section d’avis', JSON.stringify(vide.r));
       });
     }
-    if (veut('video')) {
+    // (1er déc., Julien : « les vidéos, c'est nul, on les fera plus tard ») VIDEO_ACCUEIL / SIMULATIONS_ACCUEIL éteints ⇒ on juge
+    // l'état « caché proprement » : ni section, ni morceau, ni fichier demandé, en descendant TOUTE la page ; et, à la place des
+    // simulations, les trois grandes idées en captures fixes (chargées, alternées, aucun titre collé au bord).
+    if (veut('video') && reglages.VIDEO_ACCUEIL !== 'true') {
+      console.log('\n── VIDÉO ET SIMULATIONS ÉTEINTES : RIEN DE RENDU, RIEN DE TÉLÉCHARGÉ (1er déc.)');
+      await essaie('video', async () => {
+        for (const opt of [TEL, ORDI]) {
+          const nom = opt.mobile ? '390' : '1512';
+          const { ctx, pg } = await page(nav, opt);
+          const demandes = []; pg.on('request', (rq) => { const u = rq.url().split('?')[0].split('/').pop(); if (/^(AccueilVideo|Simulations)-|film-45s|\.(mp4|webm|vtt)$/.test(u)) demandes.push(u); });
+          const H = await pg.evaluate(() => document.documentElement.scrollHeight);
+          for (let y = 0; y <= H; y += 600) { await pg.evaluate((v) => window.scrollTo(0, v), y); await pg.waitForTimeout(120); }
+          await pg.waitForTimeout(600);
+          const r = await pg.evaluate(() => ({ video: !!document.querySelector('#video, [data-section="video"], [data-accueil-video], dialog.av-video-fenetre, video'), sims: !!document.querySelector('[data-sim], .av-simulations, .av-simulations-zone') }));
+          dit(!r.video, `${nom} : aucune section vidéo, aucun lecteur dans la page`, JSON.stringify(r));
+          if (reglages.SIMULATIONS_ACCUEIL !== 'true') dit(!r.sims, `${nom} : aucune simulation dans la page`, JSON.stringify(r));
+          dit(demandes.length === 0, `${nom} : ni le morceau vidéo, ni celui des simulations, ni un fichier du film n'est téléchargé (page entière descendue)`, demandes.join(', '));
+          if (reglages.SIMULATIONS_ACCUEIL !== 'true') {
+            await pg.evaluate(() => document.querySelector('[data-idee]') && document.querySelector('[data-idee]').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(900);
+            const id = await pg.evaluate(() => [...document.querySelectorAll('[data-idee]')].map((a) => {
+              const img = a.querySelector('img'), h = a.querySelector('h3'), ra = a.getBoundingClientRect(), rh = h ? h.getBoundingClientRect() : null, ri = img ? img.getBoundingClientRect() : null;
+              return { id: a.dataset.idee, image: !!(img && img.complete && img.naturalWidth >= 1000), capture: img ? img.closest('[data-capture]').dataset.capture : null, marge: rh ? Math.round(Math.min(rh.left - ra.left, ra.right - rh.right)) : -1, cote: ri ? Math.sign((ri.left + ri.width / 2) - (ra.left + ra.width / 2)) : 0, texte: (h && h.innerText.trim().length > 3) && (a.querySelector('p') || {}).innerText.trim().length > 10 };
+            }));
+            dit(id.length === 3 && id.map((x) => x.id).join() === 'expedier,numeros,compta', `${nom} : trois grandes idées (bordereau tamponné, N° qui relie, compta datée au versement)`, JSON.stringify(id.map((x) => x.id)));
+            dit(id.length === 3 && id.every((x) => x.image && x.capture === x.id), `${nom} : chaque idée montre SA capture de l'app, chargée, en 3× (≥ 1 000 px de large)`, JSON.stringify(id.map((x) => [x.id, x.image])));
+            dit(id.every((x) => x.texte && x.marge >= 20), `${nom} : un titre et une phrase par idée, aucun titre à moins de 20 px du bord`, JSON.stringify(id.map((x) => x.marge)));
+            if (!opt.mobile) dit(id.length === 3 && id[0].cote !== 0 && id[1].cote === -id[0].cote && id[2].cote === id[0].cote, '1512 : l’image alterne de côté d’une idée à l’autre', JSON.stringify(id.map((x) => x.cote)));
+            const vides = await pg.evaluate(() => { document.querySelector('[data-section="app"]').scrollIntoView({ block: 'start' }); return null; });
+            await pg.waitForTimeout(900);
+            const t = await pg.evaluate(() => [...document.querySelectorAll('.av-tuile')].map((x) => !!x.querySelector('[data-capture] img') && !x.querySelector('.av-fenetre-vide')));
+            dit(t.length >= 2 && t.every(Boolean), `${nom} : aucune tuile vide à l'arrivée`, JSON.stringify(t) + (vides || ''));
+          }
+          if (CAPT) await pg.screenshot({ path: path.join(CAPT, `accueil-idees-${opt.largeur}.png`) });
+          await ctx.close();
+        }
+      });
+    }
+    if (veut('video') && reglages.VIDEO_ACCUEIL === 'true') {
       console.log('\n── LA VIDÉO : RIEN AVANT LE TOUCHER, UNE FENÊTRE, LUE EN LIGNE (1er déc.)');
       await essaie('video', async () => {
         for (const opt of [TEL, ORDI]) {
@@ -539,6 +576,49 @@ async function controlesRendu(nav, nom, opt, S) {
         const fin = await etat();
         dit(!fin.collant && fin.pleins === 1, 'à la fin : le bouton de la fin seul, le collant s’efface', JSON.stringify(fin));
         await ctx.close();
+      });
+    }
+    // (1er déc., Julien : « les motion design, c'est nul ») MOUVEMENT_ACCUEIL éteint ⇒ sans « Réduire les animations », RIEN ne
+    // bouge : aucune animation en cours (en haut, puis toute la page descendue), aucun texte transparent, aucune apparition,
+    // l'iPhone ne pivote pas au défilement, le curseur avant/après ne glisse pas seul — mais suit encore la main (clavier).
+    if (veut('immobile') && reglages.MOUVEMENT_ACCUEIL !== 'true') {
+      console.log('\n── MOUVEMENT ÉTEINT : RIEN NE BOUGE, MÊME SANS « RÉDUIRE LES ANIMATIONS » (1er déc.)');
+      await essaie('immobile', async () => {
+        for (const opt of [TEL, ORDI]) {
+          const nom = opt.mobile ? '390' : '1512';
+          const { ctx, pg } = await page(nav, opt);
+          await pg.waitForTimeout(400);
+          const lire = () => pg.evaluate(() => ({
+            anim: document.getAnimations ? document.getAnimations().filter((a) => a.playState === 'running').length : 0,
+            caches: [...document.querySelectorAll('[data-accueil] h1, [data-accueil] h2, [data-accueil] h3, [data-accueil] p')].filter((e) => Number(getComputedStyle(e).opacity) < 0.99).length,
+            reveils: document.querySelectorAll('.av-reveil').length,
+            tel: (() => { const t = document.querySelector('.av-tel-haut'); return t ? getComputedStyle(t).transform : ''; })(),
+            plateau: (() => { const t = document.querySelector('.av-scene-plateau'); return t ? getComputedStyle(t).transform : ''; })(),
+          }));
+          const haut = await lire();
+          dit(haut.anim === 0 && haut.caches === 0 && haut.reveils === 0, `${nom} : au premier écran, aucune animation, aucun texte transparent, aucune apparition`, JSON.stringify(haut));
+          await pg.evaluate(() => window.scrollTo(0, 420)); await pg.waitForTimeout(500);
+          const bas = await lire();
+          dit(bas.tel === haut.tel && bas.plateau === haut.plateau, `${nom} : l’iPhone ne pivote ni ne flotte au défilement`, `${haut.tel} → ${bas.tel}`);
+          // (l'ancienne invitation revenait à 50 % au bout de 1,9 s : on relève TOUTES les positions prises, pas la dernière)
+          await pg.evaluate(() => document.querySelector('.av-cmp') && document.querySelector('.av-cmp').scrollIntoView({ block: 'center' }));
+          await pg.waitForFunction(() => !!document.querySelector('.av-cmp-curseur'), null, { timeout: 8000 }).catch(() => {});
+          await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); window.__positions = [c.style.getPropertyValue('--x')]; new MutationObserver(() => window.__positions.push(c.style.getPropertyValue('--x'))).observe(c, { attributes: true, attributeFilter: ['style'] }); });
+          await pg.waitForTimeout(2600);
+          const x0 = await pg.evaluate(() => [...new Set(window.__positions || [])]);
+          dit(x0.length === 1 && x0[0] === '50%', `${nom} : le curseur avant/après ne glisse pas tout seul`, JSON.stringify(x0));
+          await pg.focus('.av-cmp-curseur').catch(() => {}); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(200);
+          const x1 = await pg.evaluate(() => { const c = document.querySelector('.av-cmp'); return c ? c.style.getPropertyValue('--x') : null; });
+          dit(x1 && x1 !== '50%', `${nom} : il suit encore la main (flèches du clavier)`, String(x1));
+          const H = await pg.evaluate(() => document.documentElement.scrollHeight);
+          let pire = { anim: 0, caches: 0, reveils: 0 };
+          for (let y = 0; y <= H; y += 700) {
+            await pg.evaluate((v) => window.scrollTo(0, v), y); await pg.waitForTimeout(150);
+            const r = await lire(); if (r.anim + r.caches + r.reveils > pire.anim + pire.caches + pire.reveils) pire = { y, ...r };
+          }
+          dit(pire.anim === 0 && pire.caches === 0 && pire.reveils === 0, `${nom} : page entière descendue, rien n’apparaît ni ne bouge`, JSON.stringify(pire));
+          await ctx.close();
+        }
       });
     }
     if (veut('reduit')) {

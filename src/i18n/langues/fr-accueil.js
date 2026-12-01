@@ -82,6 +82,7 @@ export default {
   "accueil.hero.sous": "Vinted, Leboncoin, eBay et Vestiaire au même endroit : tes colis, tes numéros et ta compta sont prêts chaque matin.",
   "accueil.hero.titre": "Vends. VRM s’occupe du reste.",
   "accueil.journee.chapo": "Ce que VRM fait pour toi, simulé sur des données d’exemple.",
+  "accueil.idees.chapo": "L’app réelle, sur des données d’exemple.",
   "accueil.journee.titre": "Tout ce qui suit une vente, rangé.",
   "accueil.moment.colis.alt": "Les colis à retirer de VRM : le relais, les codes 582 913 et K48 291. Données d’exemple.",
   "accueil.moment.colis.texte": "Chaque colis arrivé au relais, avec son code et son QR, rangé par point — même sans réseau.",

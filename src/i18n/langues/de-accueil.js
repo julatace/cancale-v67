@@ -82,6 +82,7 @@ export default {
   "accueil.hero.sous": "Vinted, Leboncoin, eBay und Vestiaire an einem Ort: Pakete, Lagernummern und Buchhaltung, jeden Morgen bereit.",
   "accueil.hero.titre": "Verkaufe. VRM erledigt den Rest.",
   "accueil.journee.chapo": "Was VRM für dich tut, simuliert mit Beispieldaten.",
+  "accueil.idees.chapo": "Die echte App, mit Beispieldaten.",
   "accueil.journee.titre": "Alles nach einem Verkauf, geordnet.",
   "accueil.moment.colis.alt": "Abzuholende Pakete in VRM: der Paketshop, Codes 582 913 und K48 291. Beispieldaten.",
   "accueil.moment.colis.texte": "Jedes Paket im Paketshop, mit Code und QR, nach Abholpunkt sortiert – auch offline.",

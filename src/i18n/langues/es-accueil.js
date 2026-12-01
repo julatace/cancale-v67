@@ -82,6 +82,7 @@ export default {
   "accueil.hero.sous": "Vinted, Leboncoin, eBay y Vestiaire en un solo lugar: tus paquetes, tus números y tus cuentas, listos cada mañana.",
   "accueil.hero.titre": "Vende. VRM se encarga del resto.",
   "accueil.journee.chapo": "Lo que VRM hace por ti, simulado con datos de ejemplo.",
+  "accueil.idees.chapo": "La app real, con datos de ejemplo.",
   "accueil.journee.titre": "Todo lo que sigue a una venta, ordenado.",
   "accueil.moment.colis.alt": "Paquetes por recoger en VRM: el punto, códigos 582 913 y K48 291. Datos de ejemplo.",
   "accueil.moment.colis.texte": "Cada paquete que espera en un punto, con su código y su QR, agrupado por punto — incluso sin conexión.",

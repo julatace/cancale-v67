@@ -7,9 +7,11 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { useMoinsDeMouvement } from '../accueil-media.js';
+import { MOUVEMENT_ACCUEIL } from '../accueil-reglages.js';
 
 export default function AccueilAvant({ Capture }) {
-  const moins = useMoinsDeMouvement();
+  // (1er déc.) MOUVEMENT_ACCUEIL éteint ⇒ aucune invitation : le curseur ne bouge que sous la main du visiteur, sans transition.
+  const moins = useMoinsDeMouvement() || !MOUVEMENT_ACCUEIL;
   const [x, setX] = React.useState(50);
   const [touche, setTouche] = React.useState(false);
   const zone = React.useRef(null);

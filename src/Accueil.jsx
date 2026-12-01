@@ -33,7 +33,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, EXTENSION_SUR_LE_STORE, VESTIAIRE_BRANCHE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, EXTENSION_SUR_LE_STORE, VESTIAIRE_BRANCHE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC, VIDEO_ACCUEIL, SIMULATIONS_ACCUEIL, MOUVEMENT_ACCUEIL } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES, prixCompteSupTexte } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
@@ -86,6 +86,11 @@ const MOMENTS = [
   { id: 'compta', capture: 'compta' },
   { id: 'comptes', capture: 'comptes' },
 ];
+// (1er déc., sans vidéo ni simulation) Les trois grandes idées, en GRAND et immobiles : le bordereau tamponné de son N°,
+// le N° qui relie l'annonce, la vente et l'achat, la compta datée au versement. Les captures 3× (scripts/accueil-captures.cjs).
+// Elles sortent des tuiles : les tuiles gardent ce qui reste (retraits, comptes). Simulations rallumées ⇒ les cinq tuiles reviennent.
+const IDEES = SIMULATIONS_ACCUEIL ? [] : ['expedier', 'numeros', 'compta'];
+const TUILES = MOMENTS.filter((m) => !IDEES.includes(m.id));
 const texteMoment = (id, champ) => tr(`accueil.moment.${id}.${champ}`);
 // Les icônes des bénéfices (trait fin, comme l'app) : décor, le titre dit la chose.
 const ICONES = {
@@ -131,7 +136,10 @@ const LEGAL = [
 
 export default function Accueil({ onEntrer }) {
   const langue = useLangue();
-  const moins = useMoinsDeMouvement();
+  const moinsSysteme = useMoinsDeMouvement();
+  // (1er déc., Julien : « aucun mouvement pour l'instant ») MOUVEMENT_ACCUEIL éteint ⇒ la page se comporte comme sous
+  // « Réduire les animations » : rien n'apparaît, ne glisse ni ne flotte (src/accueil-reglages.js).
+  const moins = moinsSysteme || !MOUVEMENT_ACCUEIL;
   const sansSouris = useSansSouris();
   // Le fond du DOCUMENT suit la page (sinon iOS peint un autre fond au rebond).
   React.useEffect(() => {
@@ -179,10 +187,11 @@ export default function Accueil({ onEntrer }) {
   React.useEffect(() => {
     const obs = [];
     try {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 5% 0px' });
-      const f = document.querySelector('[data-section="app"] .av-bento'); if (f) { io.observe(f); obs.push(io); }
-      const sim = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSimulationsPretes(true); sim.disconnect(); } }, { rootMargin: '0px 0px 30% 0px' });
-      if (zoneSimulations.current) { sim.observe(zoneSimulations.current); obs.push(sim); }
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setFonctionsPretes(true); io.disconnect(); } }, { rootMargin: '0px 0px 60% 0px' });
+      // (1er déc.) Demandées dès que les grandes idées approchent : aucune tuile ne reste vide à l'arrivée.
+      const f = document.querySelector('[data-section="fonctions"]') || document.querySelector('[data-section="app"] .av-bento'); if (f) { io.observe(f); obs.push(io); }
+      const sim = SIMULATIONS_ACCUEIL && new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSimulationsPretes(true); sim.disconnect(); } }, { rootMargin: '0px 0px 30% 0px' });
+      if (sim && zoneSimulations.current) { sim.observe(zoneSimulations.current); obs.push(sim); }
     } catch (_) { setFonctionsPretes(true); setSimulationsPretes(true); }
     return () => obs.forEach((o) => { try { o.disconnect(); } catch (_) {} });
   }, []);
@@ -258,7 +267,7 @@ export default function Accueil({ onEntrer }) {
   );
 
   return (
-    <div className="av" data-accueil="">
+    <div className="av" data-accueil="" data-mouvement={MOUVEMENT_ACCUEIL ? 'oui' : 'non'}>
       <div className="av-sentinelle" ref={sentinelle} />
       <header className={`av-nav${defile ? ' defile' : ''}`}>
         <div className="av-in">
@@ -349,7 +358,8 @@ export default function Accueil({ onEntrer }) {
         <React.Suspense fallback={<section className="av-avant av-avant-attente" data-section="avant" />}><AccueilAvant Capture={Capture} /></React.Suspense>
 
         {/* 4 · LA VIDÉO */}
-        <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>
+        {/* Éteinte (VIDEO_ACCUEIL) : ni la section ni son morceau ne sont demandés. */}
+        {VIDEO_ACCUEIL && <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>}
 
         {/* 5 · VRM S'OCCUPE DU RESTE — quatre simulations animées (bordereau tamponné, reliage et bénéfice, compta datée
             au versement, code de retrait), données d'exemple de l'app ; un morceau à part, demandé à l'approche. */}
@@ -357,13 +367,29 @@ export default function Accueil({ onEntrer }) {
           <div className="av-in">
             <div className="av-tete av-tete-centre" data-reveil="">
               <h2 className="av-h2">{tr('accueil.journee.titre')}</h2>
-              <p className="av-chapo">{tr('accueil.journee.chapo')}</p>
+              <p className="av-chapo">{tr(SIMULATIONS_ACCUEIL ? 'accueil.journee.chapo' : 'accueil.idees.chapo')}</p>
             </div>
-            <div className="av-simulations-zone" ref={zoneSimulations}>
-              {simulationsPretes
-                ? <React.Suspense fallback={<div className="av-simulations-attente" />}><Simulations /></React.Suspense>
-                : <div className="av-simulations-attente" />}
-            </div>
+            {SIMULATIONS_ACCUEIL ? (
+              <div className="av-simulations-zone" ref={zoneSimulations}>
+                {simulationsPretes
+                  ? <React.Suspense fallback={<div className="av-simulations-attente" />}><Simulations /></React.Suspense>
+                  : <div className="av-simulations-attente" />}
+              </div>
+            ) : (
+              <div className="av-idees">
+                {IDEES.map((id) => (
+                  <article key={id} className="av-idee" data-idee={id} data-reveil="">
+                    <div className="av-idee-texte">
+                      <h3 className="av-idee-titre">{texteMoment(id, 'titre')}</h3>
+                      <p>{texteMoment(id, 'texte')}</p>
+                    </div>
+                    <div className="av-idee-image">
+                      <span className="av-tel av-tel-idee">{fonctionsPretes ? <Capture nom={id} alt={texteMoment(id, 'alt')} /> : <span className="av-fenetre-vide" />}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -373,8 +399,8 @@ export default function Accueil({ onEntrer }) {
             <div className="av-tete av-tete-centre" data-reveil="">
               <h2 className="av-h2">{tr('accueil.app.titre')}</h2>
             </div>
-            <div className="av-bento">
-              {MOMENTS.map(tuile)}
+            <div className={`av-bento av-bento-${TUILES.length}`}>
+              {TUILES.map(tuile)}
             </div>
             <p className="av-extension" data-moment="extension">
               <b>{tr('accueil.moment.extension.titre')}</b> {tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}{' '}
