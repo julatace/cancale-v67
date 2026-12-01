@@ -162,3 +162,6 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
 .vrm-rf-borne:focus-within, .vrm-rf-select:focus-within { border-color: var(--rg-accent, #16181D); }
 .vrm-rf-pied { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 12px; border-top: 1px solid var(--rg-filet, rgba(0,0,0,.12)); }
 .vrm-rf-voir { min-width: 140px; }
+.vrm-rf-puce .vrm-rg-n { font-weight: 500; color: var(--rg-gris, #6e6e73); }
+.vrm-rf-puce[aria-pressed="true"] .vrm-rg-n { color: inherit; opacity: .75; }
+.vrm-rg-texte > .vrm-relie { align-self: flex-start; margin-top: 4px; }

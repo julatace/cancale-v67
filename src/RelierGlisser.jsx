@@ -420,10 +420,11 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
               : !achatsVus.length ? <li className="vrm-rg-vide" data-glisser-vide="achats">{qA || nombreActifs(choixA) ? tr('glisser.aucuneFiltre') : filtreA === 'relies' ? tr('glisser.aucunRelie') : tr('glisser.aucunAchat')}</li>
               : achatsVus.slice(0, nVusA).map((x) => (x.relie ? (
                 <li key={'r' + x.tx}>
-                  <div className="vrm-rg-carte vrm-rg-achat is-relie" data-glisser-relie={x.tx}>{carteAchat(x)}</div>
+                  <div className="vrm-rg-carte vrm-rg-achat is-relie" data-glisser-relie={x.tx} data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}>{carteAchat(x)}</div>
                 </li>) : (
                 <li key={x.tx}>
                   <button type="button" className="vrm-rg-carte vrm-rg-achat" data-glisser-achat={x.tx} data-glisser-ts={Date.parse((x.a && x.a.date) || '') || undefined} aria-pressed={choisi === x.tx}
+                    data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}
                     data-glisser-source={leve && leve.tx === x.tx ? '1' : undefined}
                     onPointerDown={(e) => debut(e, x)} onContextMenu={(e) => e.preventDefault()}
                     onClick={() => toucherAchat(x)}>
@@ -444,7 +445,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             // En ligne / Vendues) ; le compteur de chacune vient du même calcul que la liste.
             <div className="vrm-rg-filtres" role="group" aria-label={tr('rlf.type')} data-glisser-filtre-cibles={typesC.join(',')} data-rf-types={typesC.join(',')}>
               {TYPES_CIBLE.map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
-                if (!f && !on) return null;
+                if (!on && !L.cibles.some((c) => c && c.genre === t)) return null;   // un type absent de la liste n'est pas proposé
                 return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0}
                   onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span></button>; })}
             </div>

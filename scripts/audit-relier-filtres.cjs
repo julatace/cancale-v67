@@ -235,7 +235,7 @@ export { createElement } from 'react';
   const fond = (v, sous) => { if (/^#/.test(v)) return v; const m = /rgb\((\d+) (\d+) (\d+) \/ \.?(\d+)\)/.exec(v); if (!m) return null; const a = Number('0.' + m[4]); const s = [1, 3, 5].map((i) => parseInt(sous.slice(i, i + 2), 16));
     return '#' + [1, 2, 3].map((i, j) => Math.round(Number(m[i]) * a + s[j] * (1 - a)).toString(16).padStart(2, '0')).join(''); };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const rs = tous.slice(0, 2).map(([c, f], i) => ratio(c, fond(f, i ? '#18181B' : '#FFFFFF') || '#000000'));
+  const rs = tous.slice(0, 2).map(([c, f], i) => ratio(c, fond(f, i ? '#2E3339' : '#FFFFFF') || '#000000'));
   dit(rs.length === 2 && rs.every((r) => r >= 4.5), `G7 contraste AA du « Relié » : clair ${rs[0] && rs[0].toFixed(2)}, sombre ${rs[1] && rs[1].toFixed(2)} (≥ 4,5)`);
 
   // ═══ M · LA MÉMOIRE ═══
