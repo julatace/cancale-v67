@@ -79,7 +79,8 @@ async function auditer() {
     const ret = (store.vrmVersionsRefusees || {})[UID] || [];
     dit(ret.length === 1 && !JSON.stringify(ret).includes('dispo') && !JSON.stringify(ret).includes('attend'), 'M4b — la version refusée est retenue par son EMPREINTE (jamais le texte)', JSON.stringify(ret));
     let change = true;
-    for (let i = 0; i < 8; i++) { const f2 = monter({ message: 'Bonjour ! Toujours dispo si tu veux.', variantes: ['Hello ! Elle t’attend encore.'], store }); await envoyer(f2); const b2 = corpsReponse(f2.j); const base = (x) => String(x || '').replace(/^(Bonjour|Salut|Hello)\s*!?\s*/i, ''); if (!b2 || base(b2) === base(b1)) { change = false; break; } }
+    for (let i = 0; i < 8; i++) { delete store.vrmFavorisFaits;   /* 5.476 : le registre « jamais deux fois » (même article, même acheteur) est oublié : chaque tour joue un AUTRE favori */
+      const f2 = monter({ message: 'Bonjour ! Toujours dispo si tu veux.', variantes: ['Hello ! Elle t’attend encore.'], store }); await envoyer(f2); const b2 = corpsReponse(f2.j); const base = (x) => String(x || '').replace(/^(Bonjour|Salut|Hello)\s*!?\s*/i, ''); if (!b2 || base(b2) === base(b1)) { change = false; break; } }
     dit(change, 'M3 — ensuite, la version refusée n’est plus jamais tirée (8 envois sur 8 : l’autre version)'); }
   // M5 — annonce vendue : sauté, rien chez Vinted
   { const f = monter({ listings: [{ id: 101, is_closed: true, item_closing_action: 'sold' }] }); const r = await envoyer(f);

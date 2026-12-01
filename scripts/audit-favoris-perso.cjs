@@ -132,13 +132,12 @@ async function verifier(SRC, BG) {
     const a2 = await c.__o('1', 60, { mode: 'pct', valeur: 20, arrondi: false });
     dit(a1.prix === '50.00' && a2.prix === '48.00', 'P8 offre : remontée au plancher / au % réglé sans plancher : ' + JSON.stringify([a1, a2]));
     const ex = fonction(BG, 'executerMessageFavori');
-    // 26 nov. (5.455, `favorisvintex`) : DEUX chemins exclusifs (Vintex par défaut, l'interface en réserve) — une fois CHACUN.
-    const kV = ex.indexOf("(await cheminFavoris())==='requetes'"), kC = ex.indexOf("etape('cloche')");
-    const nbV = kV >= 0 && kC > kV ? (ex.slice(kV, kC).match(/choixMessageFavori\(/g) || []).length : -1;
+    // 5.476 (`favorispage`) : UN seul chemin (la page) — le texte choisi UNE fois.
     const nb = (ex.match(/choixMessageFavori\(/g) || []).length;
-    dit(nbV === 1 && nb === 2, 'P10 executerMessageFavori doit appeler choixMessageFavori une fois par chemin (Vintex : ' + nbV + ', total : ' + nb + ')');
+    dit(nb === 1, 'P10 executerMessageFavori doit appeler choixMessageFavori une fois (total : ' + nb + ')');
     dit(!/choisirVariante\(envoyables/.test(ex), 'P10 le moteur tire encore le texte par choisirVariante(envoyables, …) (hors de la règle)');
-    dit(/annonceOffreFavori\(versionB\.modele\)/.test(ex), 'P10 l’annonce d’une offre n’est pas jugée sur le modèle choisi');
+    // 5.476 : une offre demandée part TOUJOURS avant le message (l'ordre de sa décision) — la séquence « message seul » n'a jamais d'offre.
+    dit(/if\(versionB&&!offre\)\{/.test(ex), 'P10 une offre demandée doit partir avant le message (la séquence « message seul » sans offre)');
     const ann = vm.runInNewContext(BG.slice(BG.indexOf('const annonceOffreFavori'), BG.indexOf('\n', BG.indexOf('const annonceOffreFavori'))) + ';annonceOffreFavori');
     dit(ann('À {prix_offre} pour toi') && ann('{remise} de moins') && !ann('Elle te plaît {prénom} ?'), 'P10 {prix_offre} / {remise} n’annoncent pas l’offre (elle partirait APRÈS le texte qui la dit)');
     const cm = fonction(BG, 'choixMessageFavori');

@@ -5,6 +5,9 @@
 //  a été remplacé exprès : 5.414 (`toutinterface`, docs/passation/2026-11-21-extension-interface.md), puis 5.455 (26 nov. soir,
 //  Julien : « A, fais comme Vintex ») — inquiries → conversation relue → transaction → offre → message, depuis la page,
 //  seules écritures permises (`ECRITURES_FAVORI`). Le test restait rouge sans être lancé par aucun workflow.
+//  ⚠️ 5.476 (`favorispage`, Julien, 1er déc. : « aucune requête directe à Vinted ») : le même moteur, PAR LA PAGE — la page
+//  (scripts/_fausse-page-vinted.cjs, nouvelle messagerie) ouvre la conversation, la relit, tape et envoie ; chaque requête vers
+//  Vinted est celle de la PAGE (`parPage`), aucune ne vient de VRM.
 //  Mêmes garanties, sur le VRAI `executerMessageFavori` de background.js (scripts/_fond-vm.cjs : fausse base, faux Vinted
 //  qui compte chaque requête, fausse page) ; seuls le serveur VRM (autorisation à usage unique) et Vinted sont simulés.
 //  Le canal direct de Chrome (`onMessageExternal`) est jugé sur le contexte d'audit-exec.cjs, comme avant.
@@ -52,7 +55,7 @@ function monter(o = {}) {
   f.evenements = [];
   f.ctx.notifierApp = async (e) => { f.evenements.push({ ...e, ecritsAvant: f.j.vinted.filter((x) => x.methode !== 'GET').length }); };
   if (o.sansOnglet) f.ctx.pageVintedPour = async () => ({ refus: 'onglet' });
-  f.clics = []; f.ctx.interfaceVinted = async (acc, geste) => { f.clics.push(geste); return { ok: false, rienParti: true, sansPage: 'element' }; };
+  f.clics = []; { const iv = f.ctx.interfaceVinted; f.ctx.interfaceVinted = async (acc, geste, d, op) => { f.clics.push(geste); return iv(acc, geste, d, op); }; }
   f.grants = grants;
   return f;
 }
@@ -70,7 +73,7 @@ const court = (f, r) => JSON.stringify({ r, v: f.j.vinted.map((x) => x.methode +
     const at = (n) => (f.evenements.find((e) => e.etape === n) || {}).ecritsAvant;
     check(at('autorisation') === 0 && at('conversation') <= 1 && at('envoi') === 1 && at('confirmation') === 2, 'les étapes émises suivent les écritures réelles (rien avant la conversation, le message avant la confirmation)', JSON.stringify(f.evenements.map((e) => [e.etape, e.ecritsAvant])));
     check(f.evenements.every((e) => !JSON.stringify(e).includes(JETON) && !JSON.stringify(e).includes(TEXTE)), 'aucun ticket ou texte privé dans les événements de progression');
-    check(ecrits(f).length === 2 && f.grants[0] === 'consommer' && !f.clics.length, 'une consommation ; deux écritures (autorisation sans offre) : conversation, message ; aucun clic', court(f, r));
+    check(ecrits(f).length === 2 && f.grants[0] === 'consommer' && f.j.vinted.every((v) => v.parPage) && f.clics.includes('message'), 'une consommation ; deux écritures (autorisation sans offre) : conversation, message — toutes par la PAGE, aucune requête de VRM', court(f, r));
     const [q, m] = ecrits(f).map((x) => JSON.parse(x.corps));
     check(JSON.stringify(q) === JSON.stringify({ item_ids: ['101'], receiver_id: '201' }), 'format de la conversation observé chez Vinted, sans champ inventé', JSON.stringify(q));
     check(m.content === TEXTE, 'texte exact de l’autorisation serveur', JSON.stringify(m)); }
