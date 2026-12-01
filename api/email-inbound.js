@@ -35,7 +35,7 @@ import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
-import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse } from './_lib/notif-apercus.js';
+import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse } from './_lib/notif-apercus.js';
 import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
 import { stampBordereau } from './_lib/stamp.js';
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
@@ -76,6 +76,7 @@ import { estEmailVestiaire, lireEmailVenteVc, fusionnerVenteEmailVc } from './_l
 // (9 nov.) Les autres e-mails Vestiaire (rappel d'envoi, annonce en attente / en ligne, offres, marketing).
 import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiaire-email-autres.js';
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
+import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
 import { lireEmailAchat, fusionAchatEmail, idAchatEmail, PREFIXE_A_VERIFIER } from './_lib/achats-email.js';
 import { estConfirmationTransfert, lireConfirmationTransfert, authentifieGoogle, sansLienConfirmation, idCodeGmail } from './_lib/transfert-gmail.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
@@ -3484,6 +3485,23 @@ export async function traiterEmail(req, res) {
         await garderInconnu(corpsBrut, mail, 'connu, notifié', famille);
         await logEmail({ type: 'action', subject, from: mail.from, famille, account: acc.login || '' });
         await repondre(res, 200, { ok: true, type: 'action', famille });
+        return;
+      }
+    }
+
+    // 7 bis) (1er déc., bug-litige-email) UN ACHETEUR A SIGNALÉ UN PROBLÈME : Vinted SUSPEND la vente et
+    //    attend une solution sous 48 h (api/_lib/litige-email.js). Mesuré : 3 e-mails en novembre, tous
+    //    « aucune règle ne le reconnaît », sans notification. La conversation (identité) est lue dans le lien
+    //    « Voir le litige » ; l'e-mail est gardé (famille connue) ; UNE notification « à trancher » par e-mail.
+    {
+      const lit = lireLitigeVinted({ subject, text: corpsTexte, recuLe: new Date().toISOString() });
+      if (lit) {
+        const conv = conversationVinted(mail);
+        const key = shortHash(subject + corpsTexte.replace(/\s+/g, ' ').slice(0, 400));
+        try { await pushOnce({ ...texteLitige(lit), tag: `litige-${conv || key}`, url: DESTINATIONS.message({ conv, compte: acc.uid }) }, 'action'); } catch (_) {}
+        await garderInconnu(corpsBrut, mail, 'connu, notifié', FAMILLE_LITIGE);
+        await logEmail({ type: 'action', subject, from: mail.from, famille: FAMILLE_LITIGE, account: acc.login || '' });
+        await repondre(res, 200, { ok: true, type: 'action', famille: FAMILLE_LITIGE });
         return;
       }
     }
