@@ -72,7 +72,8 @@ function sondes() {
   const CHROME = 'nav, [data-n-onglets], [data-n-onglet], h1, .vrm-tache-tete, .n-grand-titre, .n-titre-barre, header, #vrm-demarrage:not(:has(#vrm-apercu))';
   const nom = (el) => { const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40); return el.localName + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '') + (txt ? ' « ' + txt + ' »' : ''); };
   const visible = (el) => { const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) return null; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity === 0) return null; return r; };
-  const cache = (el) => !!el.closest('.vrm-attente-cache, [hidden], [aria-hidden="true"]:not([data-copie-contenu]):not(.vrm-ce)');
+  // (un squelette est `aria-hidden` pour le lecteur d'écran, mais il se VOIT : seul ce qui est caché à l'œil est écarté)
+  const cache = (el) => !!el.closest('.vrm-attente-cache, [hidden]');
   let prec = new Map(); let contenuMontre = false; let videDepuis = null;
   const echantillon = () => {
     const t = Math.round(performance.now() - M.t0);
@@ -145,6 +146,9 @@ function sondes() {
     }
     prec = vu;
   };
+  // (CAUSE=1) les blocs AJOUTÉS dans la page : la cause d'un saut
+  M.ajouts = [];
+  try { new MutationObserver((ms) => { const t = Math.round(performance.now() - M.t0); for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1 || M.ajouts.length > 600) continue; requestAnimationFrame(() => { try { if (!n.isConnected) return; const r = n.getBoundingClientRect(); if (r.height < 8 || r.top >= innerHeight || r.bottom <= 0) return; const ch = []; let c = n; while (c && c !== document.body && ch.length < 4) { ch.push(c.localName + (typeof c.className === 'string' && c.className.trim() ? '.' + c.className.trim().split(/\s+/).slice(0, 2).join('.') : '')); c = c.parentElement; } M.ajouts.push({ t, h: Math.round(r.height), y: Math.round(r.top), txt: (n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40), ch: ch.join(' < ') }); } catch (_) {} }); } }).observe(document, { childList: true, subtree: true }); } catch (_) {}
   const boucle = () => { try { echantillon(); } catch (_) {} requestAnimationFrame(boucle); };
   requestAnimationFrame(boucle);
 }
@@ -203,7 +207,7 @@ const aller = (pg, id) => pg.evaluate((e) => window.dispatchEvent(new CustomEven
     await p.screenshot({ path: path.join(FILM, `${nomF}.png`), fullPage: true });
     await p.close();
   };
-  const relever = async (pg) => pg.evaluate(() => { const M = window.__vrmCsv; const sh = M.shifts.filter((s) => s.t >= M.depuis); return { ...M, cls: sh.reduce((s, x) => s + x.v, 0), shifts: sh.slice(0, 12) }; }).catch(() => null);
+  const relever = async (pg) => pg.evaluate(() => { const M = window.__vrmCsv; const sh = M.shifts.filter((s) => s.t >= M.depuis); return { ...M, ajouts: (M.ajouts || []).slice(0, 600), cls: sh.reduce((s, x) => s + x.v, 0), shifts: sh.slice(0, 12) }; }).catch(() => null);
   const noter = (nomR, M, erreurs, debut = 0) => {
     if (!M) { console.log(`  ${nomR}: pas de relevé`); fautes.push(`${nomR} : pas de relevé`); return; }
     const pas = M.echantillons ? 1 : 0;
@@ -215,6 +219,7 @@ const aller = (pg, id) => pg.evaluate((e) => window.dispatchEvent(new CustomEven
     for (const x of r.nues.slice(0, 4)) console.log(`      nue ${x.t}→${x.fin} ms « ${x.txt} » ${x.el}`);
     for (const s of r.saut1.slice(0, 4)) console.log(`      saut ${s.t - debut} ms ${s.el} dy ${s.dy} dh ${s.dh}`);
     for (const s of r.shifts.slice(0, 3)) console.log(`      cls ${s.t - debut} ms ${s.v.toFixed(4)} ${s.src}`);
+    if (process.env.CAUSE) for (const s of [...r.saut1, ...r.shifts].slice(0, 6)) for (const a of (M.ajouts || []).filter((a) => Math.abs(a.t - s.t) < 250 && a.h >= 12).slice(0, 4)) console.log(`        + ${a.t - debut} ms ${a.h} px à y=${a.y} ${a.ch} « ${a.txt} »`);
     for (const e of erreurs.slice(0, 2)) console.log('      ✗ ' + e);
     if (r.vides) fautes.push(`${nomR} : écran vide ${r.vides} image(s)`);
     if (r.nues.length) fautes.push(`${nomR} : ${r.nues.length} attente(s) nue(s) (« ${r.nues[0].txt} »)`);

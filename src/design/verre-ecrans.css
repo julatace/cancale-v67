@@ -61,6 +61,7 @@
 /* (1er déc., chargement sans écran vide) UNE ligne, toujours : la note « lecture… » qui s'y ajoute le temps d'une lecture la faisait
    passer sur deux lignes, puis revenir à une — tout Argent remontait de 16 px (CLS 0,07 à 390, 0,17 à 1512, banc chargement-sans-vide). */
 :root:root:root body .vg-a-vendu-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root:root body .vg-a-vendu-sous .vrm-argent-w-note { display: inline !important; }
 :root:root:root body .vg-a-vendu-sous .vrm-argent-w-note { color: var(--sv-clair-2) !important; font-weight: 500; }
 /* Reçu · Bénéfice : deux verres côte à côte (12/14, chiffre 22/750). */
 :root:root:root body .vg-a-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
