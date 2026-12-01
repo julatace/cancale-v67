@@ -32,6 +32,10 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot avis-clients) docs/passation/2026-12-01-avis-clients.md : la question 0–10 après 30 jours, l'écran du propriétaire.
   { id: 'avis-clients', date: '2026-12-01', titre: 'Ton avis compte : une question, une fois', phrase: 'Après un mois : une note, un mot, ton prénom si tu veux.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
+  { id: 'installer-iphone', date: '2026-12-01', titre: 'VRM sur l’écran d’accueil, puis les notifications', phrase: 'Le geste montré en dessin ; ensuite, un toucher active les notifications.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot partenaires-2) docs/passation/2026-12-01-partenaires.md : récompense réglable (vide = fermé), clics suivis.
+  { id: 'partenaires-recompense-clics', date: '2026-12-01', titre: 'Partenaires : ta récompense, leurs clics', phrase: 'Pose le montant (vide = fermé) ; chaque lien compte ses clics.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (1er déc., lot demarrage-visible) docs/passation/2026-12-01-demarrage-visible.md : trois étapes cochées sur preuve.
   { id: 'demarrage-trois-etapes', date: '2026-12-01', titre: 'Bien démarrer en trois étapes', phrase: 'Extension connectée, compte relié, premiers chiffres : chacune se coche seule.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
