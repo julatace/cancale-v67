@@ -34,3 +34,57 @@ rien n'y est refait.
   sur un second build : machine partagée).
 - `audit-identite` (§23 ajouté par la PR 2), `audit-traduction`, `audit-quoi-de-neuf`, `audit-icones`, `audit-marque-lue` ;
   `npm run build`.
+
+---
+
+## PR 2 — la marque d'identification par vendeur (branche `claude/marque-cle`)
+
+### Pourquoi (ce qui manquait à la marque du 29 nov.)
+Julien (1er déc.) : aucun motif commun à tous les utilisateurs de VRM, aucun contenu qui se suit. La marque du 29 nov.
+(`src/enAttente/filigrane.js`) avait une graine FIXE pour tout le monde (« VRM1 »), une tuile de même taille pour tout le
+monde, et portait le N° lui-même (suivi, deviné d'un dossier à l'autre). Elle n'est plus POSÉE ; elle reste LUE (photos déjà
+marquées, extension 5.469.0). `filigrane.js` n'est pas modifié (son bloc recopié dans l'extension reste identique, C1 vert).
+
+### Ce qui change (`src/enAttente/filigraneCle.js`, JS pur sans import)
+- **Clé du vendeur** (`vrm_cle_marque`, 32 octets du générateur cryptographique du navigateur, tirée une fois après la relecture
+  du nuage, rangée dans SA ligne, synchronisée, jamais changée) : elle décide de la taille de case (3–5), de la tuile (14–19),
+  des 41 motifs, du motif de synchronisation et de la somme de contrôle. Rien de commun à VRM dans le signal.
+  ⚠️ Écart à la consigne « générée côté serveur » : tirée dans SON navigateur (aléa cryptographique), pas par une route
+  serveur — même secret, même cloisonnement (sa ligne, RLS). Une route serveur demanderait une fonction `api/` (plafond 12).
+- **Contenu** = identifiant opaque de 20 bits tiré au hasard par dossier (`marqueId` sur la fiche, jamais celui d'un autre de
+  ses dossiers) ; somme de contrôle de 20 bits tirée de la clé. Code rangé par la lecture : « k<id> ».
+- **Lecture** : deux orientations × cinq échelles (recadrage 0 à 10 %).
+- **Reconnaissance** (`src/enAttente.js`) : `identiteEnAttente` et `liaisonsParMarque` relient « k<id> » au SEUL dossier de cet
+  identifiant (marqué) ; deux annonces au même code ⇒ aucune ; un code inconnu ⇒ rien. Le dossier passe « reconnu » (retiré de
+  « à publier ») et l'étagère le dit « En ligne » (PR 1). `src/enAttente/marquesLues.js` accepte le code « k… ».
+- **Pose** : `creerArticleEnAttente` (src/App.jsx) tire `marqueId`, puis `marquerPhotosCle` (src/enAttente/photos.js) — même
+  encodeur et même qualité que les photos non marquées. L'écran de capture n'est pas touché.
+
+### Mesures (`node scripts/bancs/marque-cle.cjs`, Chromium réel, 8 photos INVENTÉES, 2 vendeurs inventés)
+- Lecture **88/88 = 100 %** : JPEG 60/70/80/85 % × grand côté 800 et 1280, recadrage 5 % de chaque bord (seul, et suivi de
+  1280 px JPEG 75 %), double passage 1280 → 800 (`marque-cle.resultat.json`).
+- Faux positifs : **0** (photos sans marque ; photos du vendeur A lues avec la clé de B).
+- Qualité : PSNR ≥ **46,3 dB**, SSIM ≥ **0,993** ; capture `docs/design/avant-apres/marque-cle-cote-a-cote.jpg` — sur un fond
+  studio UNI et synthétique, un grain léger se devine de près (comme la marque du 29 nov., même amplitude) : à regarder sur
+  une de SES photos.
+- Deux vendeurs : corrélation des signaux **|r| ≤ 0,023** ; la moyenne des signaux de 16 vendeurs garde **0,061** de l'énergie
+  d'un signal (indépendants : 0,0625) ⇒ aucune composante commune.
+- Identifiants : 2 000 tirés, **0** suivant, corrélation rang ↔ valeur **0,007**.
+- Fichiers : marqué et non marqué passés par le même encodeur ⇒ mêmes segments, mêmes tables de quantification, aucun octet
+  « VRM », aucun EXIF ajouté.
+- `--mutation=cle` (le signal ne dépend plus de la clé) et `--mutation=somme` (somme retirée) ⇒ rouges.
+- `node scripts/audit-identite.cjs` §23 : 50 dossiers identiques × 50 annonces Vinted + 50 Leboncoin ⇒ chacune SON dossier ;
+  code inconnu, nombre nu, code en double ⇒ rien ; sans identité ⇒ 50 « à poster », aucun N° touché.
+- Pas mesuré : la vraie recompression des sites et le HEIC de l'iPhone (comme le 29 nov.).
+
+### Ce que l'extension doit ajouter (`vinted-sync-extension/` pas touché)
+1. Recopier `src/enAttente/filigraneCle.js` tel quel (sans `export`) dans un bloc `<filigrane-cle-regle>` du fond, avec un
+   audit de recopie comme C1 d'`audit-marque-lue`.
+2. Lire la clé : `lireMain` projeté `data->vrm_cle_marque->>cle` (64 hex), en plus de `vrm_fiches_neuves` (le déclencheur
+   « une fiche marquée existe » reste).
+3. Dans `marqueDeBlob` : d'abord `lireMarqueCle(rgba, w, h, cle)` ; lu ⇒ ranger `'k' + id` ; sinon l'ancienne
+   `lireFiligraneImage` (photos marquées avant le 1er déc.) ⇒ le N°. Même budget de LECTURE, mêmes lignes `photo_marque_*`.
+   La lecture à clé coûte jusqu'à 10 essais par image (≈ 0,5 s chacun) : une image par tour comme aujourd'hui.
+4. Monter la version (CODE_VERSION, manifeste, `EXT_ATTENDUE`), capacité `marquecle` dans `EXT_CAPACITES`, zip régénéré.
+Tant que ce n'est pas fait : les dossiers marqués à clé sont reconnus par la référence, le SKU, le lien, ou proposés par
+l'empreinte (SON « Oui ») — pas encore par la marque.
