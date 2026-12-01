@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Tout compter** : ventes Leboncoin/eBay/Vestiaire/ailleurs dans « Achetés, pas en ligne », achats Leboncoin/Vestiaire aux registres. `2026-12-01-tout-compter.md`. Geste : Leboncoin → changer de compte → pro → « Mes annonces ».
+- **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
