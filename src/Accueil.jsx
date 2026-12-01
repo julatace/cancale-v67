@@ -347,11 +347,11 @@ export default function Accueil({ onEntrer }) {
               {/* Ce qui est VRAI (1er et 5 nov.) : VRM lit Vinted par l'extension, dans le navigateur de l'ordinateur ;
                   le téléphone consulte et commande. Pas « Chrome obligatoire » : la liste des navigateurs SERVIS.
                   (1er déc.) Descendu du premier écran dans les étapes, à la demande de Julien. */}
-              <p className="av-note av-prereq" data-prerequis="" data-variante={sansSouris ? 'tactile' : 'souris'} data-navigateurs={SERVIS.ordinateur.join(',')} data-lecture-telephone={SERVIS.lectureTelephone ? 'oui' : 'non'}>
+              <div className="av-note av-prereq" data-prerequis="" data-variante={sansSouris ? 'tactile' : 'souris'} data-navigateurs={SERVIS.ordinateur.join(',')} data-lecture-telephone={SERVIS.lectureTelephone ? 'oui' : 'non'}>
                 {sansSouris
                   ? tr('accueil.prereq.tactile', { navigateurs: navsOrdi })
                   : tr('accueil.prereq.souris', { navigateurs: navsOrdi })}
-              </p>
+              </div>
               <p className="av-note" data-ordinateur-necessaire="">{tr('accueil.note.ordinateur')}</p>
               <p className="av-note">{tr('accueil.note.telephone')}</p>
               {SERVIS.essai.length > 0 && <p className="av-note" data-navigateurs-essai={SERVIS.essai.join(',')}>{tr('accueil.note.essai', { essai: SERVIS.essai.join(', '), pasEncore: SERVIS.pasEncore.join(', ') })}</p>}
