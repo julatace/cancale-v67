@@ -43,7 +43,10 @@ export function lundiDe(date) {
   if (!Number.isFinite(t)) return '';
   const j = new Date(t).getUTCDay();   // 0 = dimanche
   const recul = (j + 6) % 7;
-  return new Date(t - recul * 864e5).toISOString().slice(0, 10);
+  // Une date de CALENDRIER (midi UTC, aucun fuseau en jeu) : ses champs UTC, écrits à la main.
+  const d = new Date(t - recul * 864e5);
+  const z = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}`;
 }
 export function libelleSemaine(lundi) {
   const [a, m, j] = String(lundi).split('-').map(Number);
