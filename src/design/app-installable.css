@@ -61,7 +61,7 @@ body[data-vrm-d3]:not(._) .vrm-maj { display: none; }
 
 /* (1er déc., lot installer-iphone) Le geste dessiné qui bouge (iPhone) et la carte des notifications. */
 .vrm-inst-corps-large { padding-right: 28px; }
-.vrm-inst-anim { display: block; width: 100%; max-width: 240px; height: auto; margin: 2px 0 2px; }
+.vrm-inst-anim { display: block; width: 100%; max-width: 240px; height: auto; margin: 2px auto; }
 .vrm-inst-anim .ia-ecran, .vrm-inst-anim .ia-ecran-accueil { fill: var(--vrm-card2, #F2F2F7); }
 .vrm-inst-anim .ia-contour { fill: none; stroke: var(--vrm-line-strong, rgba(0,0,0,.16)); stroke-width: 1.5; }
 .vrm-inst-anim .ia-ligne { fill: var(--vrm-muted, #6E6E73); opacity: .45; }
