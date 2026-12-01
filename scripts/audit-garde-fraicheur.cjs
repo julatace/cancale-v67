@@ -58,7 +58,7 @@ if (process.argv.includes('--prouve')) {
     ['moisson lue entière', LIB, "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=${SELECT_CAPTURES}`", "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&meta->>supprime=is.null&select=data,${SELECT_CAPTURES}`"],
     ['toutes les moissons lues', LIB, "captures: (fam) => `app_data?id=like.harvest_%25_${fam}&", "captures: (fam) => `app_data?id=like.harvest_%25&"],
     ['widget : nombre vieux montré', path.join(R, 'api', '_lib', 'enligne-widget.js'), 'if (maintenant - t > ENLIGNE_WIDGET_MS) return', 'if (false) return'],
-    ['widget : nombre sans date montré', path.join(R, 'api', '_lib', 'enligne-widget.js'), "if (!t) return { online: null,", "if (false) return { online: null,"],
+    ['widget : nombre sans date montré', path.join(R, 'api', '_lib', 'enligne-widget.js'), "if (!t) return { online: null,", "if (!t) return { online: n,"],
     ['en ligne figé jamais dit', LIB, 'if (Number.isFinite(t) && maintenant - t > ENLIGNE_INCIDENT_MS) out.push(', 'if (false) out.push('],
     ['app : incident sans clé montré', APP, "if (!inc || typeof inc !== 'object' || !inc.cle) continue;", "if (!inc || typeof inc !== 'object') continue;"],
     ['app : date « données du » sur le mauvais écran', APP, 'if (!fluxDe(i).some((f) => voulus.has(f))) continue;', ''],
