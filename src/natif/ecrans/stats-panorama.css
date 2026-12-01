@@ -73,9 +73,10 @@
 .vrm-pano .vrm-pano-grille { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--n-trait, rgb(128 128 128 / .2)); pointer-events: none; }
 .vrm-pano .vrm-pano-grille[data-zero] { border-top-color: var(--n-bord, rgb(128 128 128 / .45)); }
 .vrm-pano .vrm-pano-cols { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.vrm-pano .vrm-pano-col { all: unset; box-sizing: border-box; position: relative; height: 100%; cursor: pointer; border-radius: 4px; }
-.vrm-pano .vrm-pano-col:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: -1px; }
-.vrm-pano .vrm-pano-col[aria-pressed="true"] { background: rgb(128 128 128 / .12); }
+.vrm-pano .vrm-pano-col { display: block; box-sizing: border-box; position: relative; height: 100%; border-radius: 4px; }
+.vrm-pano .vrm-pano-col[data-choisie] { background: rgb(128 128 128 / .12); }
+.vrm-pano .vrm-pano-plot { cursor: crosshair; border-radius: 4px; }
+.vrm-pano .vrm-pano-plot:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: 4px; }
 .vrm-pano .vrm-pano-b { position: absolute; width: 34%; max-width: 14px; border-radius: 3px 3px 0 0; }
 .vrm-pano .vrm-pano-b.is-vendu { right: 50%; margin-right: 1px; background: var(--n-graphe-barre-fort, #555); }
 .vrm-pano .vrm-pano-b.is-recu { left: 50%; margin-left: 1px; background: var(--n-graphe-barre, #BDBDBD); }

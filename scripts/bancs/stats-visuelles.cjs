@@ -310,9 +310,11 @@ const captureP=async(pg,nom)=>{
           await pg.waitForTimeout(200);
           r=await lirePano(pg);
           dit(r.choisi==='5' && /80 €/.test(r.lu.replace(/[  ]/g,' ')) && /semaine du 14 septembre/.test(r.lu),`${T.hasTouch?'un toucher':'un survol'} sur la semaine du 14 sept. dit « Vendu 80 € »`,r.lu.replace(/\n/g,' | '));
-          await col.focus(); await pg.keyboard.press('Tab'); await pg.waitForTimeout(150);
+          await pg.locator('.vrm-pano-plot').focus(); await pg.keyboard.press('ArrowRight'); await pg.waitForTimeout(150);
           r=await lirePano(pg);
-          dit(r.choisi==='6','au clavier, Tab passe à la barre suivante et la lit',r.choisi);
+          const cible=await pg.evaluate(()=>{ const p=document.querySelector('.vrm-pano-plot'); const r=p.getBoundingClientRect(); return { role:p.getAttribute('role'), tab:p.tabIndex, vt:p.getAttribute('aria-valuetext'), l:Math.round(r.width), h:Math.round(r.height), boutons:document.querySelectorAll('.vrm-pano-plot button').length }; });
+          dit(r.choisi==='6' && /21 septembre/.test(cible.vt||''),'au clavier, → passe à la barre suivante et la lit (aria-valuetext)',`${r.choisi} · ${cible.vt}`);
+          dit(cible.role==='slider' && cible.tab===0 && cible.l>=44 && cible.h>=44 && cible.boutons===0,'UNE cible au doigt : le graphique entier (≥ 44 × 44 px), aucun bouton de 23 px par colonne',JSON.stringify(cible));
           // ── La répartition : par site, par compte ; la somme = la tuile
           const S=Object.fromEntries(r.sites.map((s)=>[s.k,s]));
           dit(S.Vinted && S.Vinted.eur==='25000' && S.Vinted.n==='5' && S.Leboncoin && S.Leboncoin.eur==='4000' && S.Leboncoin.n==='1' && r.sites.length===2,'par site : Vinted 250 € (5), Leboncoin 40 € (1)',JSON.stringify(r.sites));

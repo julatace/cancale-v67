@@ -84,6 +84,7 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
   const graduations = []; for (let v = E.lo; v <= E.hi + 1e-9; v += E.pas) graduations.push(Math.round(v * 100) / 100 + 0);   // + 0 : jamais « -0 » (§4.12)
   const val = (v, partiel) => (v == null ? '—' : `${partiel ? tr('pano.auMoins') + ' ' : ''}${fmt(v)}`);
   const brutTxt = (x) => (x.brut == null ? '—' : fmt(x.brut));
+  const ariaDe = (x) => `${libLong(x, S.grain)} : ${tr('pano.vendu')} ${val(x.vendu, false)}, ${tr('pano.recu')} ${val(x.recu, x.recuPartiel)}, ${tr('pano.brut')} ${brutTxt(x)}`;
   const choisirAuPointeur = (e) => {
     const el = refPlot.current; if (!el) return;
     const r = el.getBoundingClientRect(); const largeur = r.width; if (!(largeur > 0)) return;
@@ -113,28 +114,38 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
         </>}
       </div>
       <div className="vrm-pano-cadre">
-        <div className="vrm-pano-plot" ref={refPlot} role="group" aria-label={tr('pano.grapheAria', { grain: tr(`pano.grain.${S.grain}`) })}
+        {/* (1er déc., banc accessibilite) UNE cible : le graphique entier (30 jours ne tiennent pas en colonnes de 44 px).
+            Le doigt ou la souris choisit la barre la plus proche ; au clavier, ← → (Début, Fin) la déplacent ; la valeur est
+            lue (aria-valuetext + la ligne « aria-live ») ; le tableau reste pour les lecteurs d'écran. */}
+        <div className="vrm-pano-plot" ref={refPlot} role="slider" tabIndex={0} aria-label={tr('pano.grapheAria', { grain: tr(`pano.grain.${S.grain}`) })}
+          aria-valuemin={0} aria-valuemax={n - 1} aria-valuenow={i0 == null ? n - 1 : i0} aria-valuetext={x0 == null ? tr('pano.toucheBarre') : ariaDe(x0)}
+          onKeyDown={(e) => {
+            const cur = i0 == null ? n : i0;
+            const vers = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? Math.min(n - 1, i0 == null ? n - 1 : cur + 1)
+              : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? Math.max(0, cur - 1)
+                : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+            if (vers == null) return;
+            e.preventDefault(); setChoisi(vers);
+          }}
           onPointerMove={(e) => { if (e.pointerType === 'mouse') choisirAuPointeur(e); }}
           onPointerDown={choisirAuPointeur}>
           {graduations.map((g) => <span key={g} className="vrm-pano-grille" data-zero={g === 0 ? '1' : undefined} style={{ bottom: `${pctY(g)}%` }} aria-hidden="true"/>)}
           <div className="vrm-pano-cols">
             {B.map((x, i) => {
-              const aria = `${libLong(x, S.grain)} : ${tr('pano.vendu')} ${val(x.vendu, false)}, ${tr('pano.recu')} ${val(x.recu, x.recuPartiel)}, ${tr('pano.brut')} ${brutTxt(x)}`;
               return (
-                <button key={i} type="button" className="vrm-pano-col" aria-label={aria} aria-pressed={i === i0} data-pano-col={i}
-                  onFocus={() => setChoisi(i)} onClick={() => setChoisi(i)}>
+                <span key={x.debut} className="vrm-pano-col" aria-hidden="true" data-choisie={i === i0 ? '1' : undefined} data-pano-col={i}>
                   <span className="vrm-pano-b is-vendu" style={{ bottom: `${zero}%`, height: `${hBarre(x.vendu)}%` }} aria-hidden="true"/>
                   {x.recu == null
                     ? <span className="vrm-pano-b is-recu is-passu" style={{ bottom: `${zero}%`, height: `${100 - zero}%` }} aria-hidden="true"/>
                     : <span className="vrm-pano-b is-recu" style={{ bottom: `${zero}%`, height: `${hBarre(x.recu)}%` }} aria-hidden="true"/>}
                   {x.brut != null && (x.n > 0 || i === i0) ? <span className="vrm-pano-point" style={{ bottom: `${pctY(x.brut)}%` }} aria-hidden="true"/> : null}
-                </button>
+                </span>
               );
             })}
           </div>
           <svg className="vrm-pano-ligne" viewBox={`0 0 ${n} 100`} preserveAspectRatio="none" aria-hidden="true">
             {segments.map((s, k) => (s.length > 1
-              ? <polyline key={k} points={s.join(' ')} fill="none" vectorEffect="non-scaling-stroke"/>
+              ? <polyline key={s[0]} points={s.join(' ')} fill="none" vectorEffect="non-scaling-stroke"/>
               : null))}
           </svg>
         </div>
@@ -145,7 +156,7 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
       <div className="vrm-pano-libs" aria-hidden="true">
         {B.map((x, i) => {
           const depuisFin = n - 1 - i;
-          return <span key={i} data-tel={depuisFin % pasTel === 0 ? '1' : undefined} data-ordi={depuisFin % pasOrdi === 0 ? '1' : undefined} data-choisi={i === i0 ? '1' : undefined} data-en-cours={x.enCours ? '1' : undefined}>{libCourt(x, S.grain)}</span>;
+          return <span key={x.debut} data-tel={depuisFin % pasTel === 0 ? '1' : undefined} data-ordi={depuisFin % pasOrdi === 0 ? '1' : undefined} data-choisi={i === i0 ? '1' : undefined} data-en-cours={x.enCours ? '1' : undefined}>{libCourt(x, S.grain)}</span>;
         })}
       </div>
       <div className="vrm-pano-legende" aria-hidden="true">
@@ -160,7 +171,7 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
           <thead><tr><th scope="col">{tr(`pano.grain.${S.grain}`)}</th><th scope="col">{tr('pano.vendu')}</th><th scope="col">{tr('pano.recu')}</th><th scope="col">{tr('pano.brut')}</th></tr></thead>
           <tbody>
             {B.map((x, i) => (
-              <tr key={i} data-pano-ligne={i}>
+              <tr key={x.debut} data-pano-ligne={i}>
                 <th scope="row">{libLong(x, S.grain)}</th>
                 <td>{val(x.vendu, false)}</td>
                 <td>{val(x.recu, x.recuPartiel)}</td>

@@ -3762,6 +3762,10 @@ dans leurs cartes (Ce qui rapporte le plus, Ce qui part vite, Pilotage) : rien n
 `button[aria-label]`) élargissait chaque colonne du graphique à 44 px — à 30 jours, les barres se chevauchaient et les points
 débordaient sur l'axe ; forcé à `min-width: 0` (le doigt vise le graphique ENTIER, `onPointerDown` choisit la colonne) ;
 (2) un `-0` possible dans les graduations (`+ 0`, §4.12).
+**Retouches de CI (#1564)** : clés React par identité (début de la barre, site, compte — `audit-stockage-sur`, aucune clé
+d'index) ; les colonnes ne sont plus des boutons de 23 px (banc accessibilite, 44 px) : le graphique ENTIER est UNE cible
+(`role="slider"`, focusable ; le doigt / la souris choisit la barre la plus proche, ← → Début Fin au clavier, `aria-valuetext`
+et la ligne `aria-live` disent la valeur ; le tableau reste).
 
 **Preuve** : banc `scripts/bancs/stats-visuelles.cjs` (232 verts, 390 tactile et 1512, clair et sombre) — A tout lu avec une
 vente Leboncoin (vendu par barre et par grain calculé à la main ; reçu re-sommé depuis la ligne publiée ; brut à la main avec
