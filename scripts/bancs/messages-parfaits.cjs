@@ -20,6 +20,8 @@ const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
 const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
 const pw = chargerPw();
 const RACINE = path.join(__dirname, '..', '..');
+// « à jour » = la version que l'app attend AUJOURD'HUI (EXT_ATTENDUE de src/App.jsx) : un numéro figé vieillit à chaque extension publiée.
+const EXT_A_JOUR = (/const EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.463.0';
 const CHROME = process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium';
 const PORT = Number(process.env.BANC_PORT) || 4861;
 const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
@@ -117,7 +119,7 @@ async function contexte(nav, { mobile, sombre, ext }) {
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(numeros)); } } catch (_) {}
   }, { s: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }, uid: U.id, sombre, numeros: NUMEROS });
   await ctx.addInitScript(TEMPS);
-  const V = { 'a-jour': { version: '5.463.0', uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
+  const V = { 'a-jour': { version: EXT_A_JOUR, uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
   await ctx.addInitScript(PONT, { ...V, convs });
   return ctx;
 }
