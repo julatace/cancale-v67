@@ -112,6 +112,9 @@ const appComp = charge('src/App.jsx', ['etapeVente', 'phaseAchat', 'etapeAchat',
   pickupUnion: { txFinis: new Set() },
   // (15 nov.) … et les achats EN RETOUR (bordereau de retour reçu, api/_lib/suivi-colis.js) : aucun ici.
   achatEnRetour: () => false, txRetourAchat: new Set(),
+  // (30 nov., lot colis-non-retire) LA règle des colis pas retirés, chargée de son fichier.
+  ...(() => { try { return charge('api/_lib/colis-non-retire.js', ['str', 'RE_RETOURNE_EXPEDITEUR', 'statutRetourneExpediteur', 'etatColisNonRetire'], {}, { sourceType: 'module', plugins: [] }); } catch (_) { return { etatColisNonRetire: () => null }; } })(),
+  tr: (k) => k,
 }));
 const ext = charge('vinted-sync-extension/background.js', ['AWAITING_SHIP', 'AT_RELAY', 'PAS_UN_ENVOI', 'COLIS_DEJA_BOUGE', 'besoinBordereauTexte', 'A_EXPEDIER', 'resumeCommandes'], {}, { sourceType: 'script', plugins: [] });
 const wid = charge('api/widget.js', ['awaitingShip', 'PAS_UN_ENVOI', 'besoinBordereauTexte', 'COLIS_DEJA_BOUGE', 'aExpedier'], {});

@@ -194,6 +194,7 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'TeteEquipe :: "/vrm-logo-96.png"': 'logo de l’app (fichier du site, logo officiel)',
       'VrmLogo :: "/vrm-logo-192.png"': 'logo de l’app (fichier du site, logo officiel)',
       'VrmLogo :: "/logo-vrm-192.png"': 'logo de l’app (fichier du site)',
+      'EbayFavoris :: a.photo': 'photo d’un article qu’il suit sur eBay (Mes favoris eBay, lot ebay-complet-lecture) : https://i.ebayimg.com seulement (filtrée par le serveur, photoAchat dans favorisEbay), referrerPolicy posé',
       'EbayAchats :: a.photo': 'photo de l’annonce eBay achetée : https://i.ebayimg.com seulement (filtrée par le serveur, photoAchat)',
       'Resultat :: x.photo': 'photo d’une annonce eBay trouvée par la recherche : https://i.ebayimg.com seulement (filtrée par le serveur, photoSure dans api/_lib/ebay-recherche.js)',
       'QrColis :: url': 'QR de retrait (adresse du transporteur, extraite de l’email)',
