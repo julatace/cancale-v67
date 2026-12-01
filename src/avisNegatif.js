@@ -30,6 +30,8 @@
 //  (1re page, une fois par 24 h, budget de lecture). Aucun rappel d'évaluation.
 // ══════════════════════════════════════════════════════════════════════════════
 
+import { jourParis } from './dateParis.js';
+
 export const LIGNE_AVIS_BAS = 'vrm_avis_bas';          // la mémoire du SERVEUR (seul écrivain)
 export const LIGNE_AVIS_BAS_VUS = 'vrm_avis_bas_vus';  // les « C'est vu » de l'APP (seul écrivain)
 export const CAT_AVIS = 'avis';
@@ -79,9 +81,13 @@ export function avisDeLaLigne(liste) {
 export function jourDeLAvis(f) {
   if (!f || typeof f !== 'object') return '';
   const ts = Number(f.created_at_ts);
-  if (f.created_at_ts != null && f.created_at_ts !== '' && Number.isFinite(ts) && ts > 1e9 && ts < 1e11) return new Date(ts * 1000).toISOString().slice(0, 10);
+  if (f.created_at_ts != null && f.created_at_ts !== '' && Number.isFinite(ts) && ts > 1e9 && ts < 1e11) return jourParis(ts * 1000) || '';
   const s = typeof f.created_at === 'string' ? f.created_at : '';
-  return /^\d{4}-\d{2}-\d{2}/.test(s) && Number.isFinite(Date.parse(s.slice(0, 10))) ? s.slice(0, 10) : '';
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return '';
+  // Une heure donnée ⇒ le jour de PARIS de cet instant (jamais le jour UTC) ; une date seule ⇒ telle quelle.
+  const t = s.length > 10 ? Date.parse(s) : NaN;
+  if (Number.isFinite(t)) return jourParis(t) || '';
+  return Number.isFinite(Date.parse(s.slice(0, 10))) ? s.slice(0, 10) : '';
 }
 
 // La mémoire, rebâtie champ par champ (liste blanche : jamais un texte, jamais un pseudo).

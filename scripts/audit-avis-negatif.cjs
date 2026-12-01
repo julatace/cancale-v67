@@ -63,8 +63,8 @@ function batterieRegle(M, noter) {
   v(vide.etat === 'lu' && vide.bas.length === 1, 'R13 un compte sans avis à la base : le premier 2★ sonne');
   v(M.detecterAvisBas(b.compte, M.avisDeLaLigne(page([8, 3], [5, 1])), 2, t0).bas.length === 0 && M.detecterAvisBas(b.compte, M.avisDeLaLigne(page([8, 3], [5, 1])), 3, t0).bas.length === 1, 'R14 seuil 2★ : un 3★ ne sonne pas ; seuil 3★ : il sonne');
   if (typeof M.texteAvisRecus === 'function' || noter) {
-    const jr = M.avisDeLaLigne([{ id: 'a1', rating: 5, created_at: '2026-11-30T18:02:00+01:00' }, { id: 'a2', rating: 4, created_at_ts: 1764520800 }, { id: 'a3', rating: 4, created_at: 'hier' }]);
-    v(jr && jr[0].jour === '2026-11-30' && jr[1].jour === '2025-11-30' && jr[2].jour === undefined, 'R16 la date de l’avis LUE (created_at, created_at_ts), sinon aucune — jamais devinée', JSON.stringify(jr));
+    const jr = M.avisDeLaLigne([{ id: 'a1', rating: 5, created_at: '2026-11-30T18:02:00+01:00' }, { id: 'a2', rating: 4, created_at_ts: 1764520800 }, { id: 'a3', rating: 4, created_at: 'hier' }, { id: 'a4', rating: 3, created_at: '2026-11-30T23:30:00Z' }]);
+    v(jr && jr[0].jour === '2026-11-30' && jr[1].jour === '2025-11-30' && jr[2].jour === undefined && jr[3].jour === '2026-12-01', 'R16 la date de l’avis LUE (created_at, created_at_ts), sinon aucune — jamais devinée', JSON.stringify(jr));
     const t1 = M.texteAvisRecus ? M.texteAvisRecus({ nom: 'shop_x', avis: [{ id: 'a', note: 5, tx: '', jour: '2026-11-30' }] }) : null;
     v(t1 && t1.title === 'Avis 5★ reçu sur shop_x' && /Laissé le 30 nov\./.test(t1.body) && /lire sur Vinted/.test(t1.body), 'R17 « Avis 5★ reçu » : note, date lue, Vinted (sans transaction)', JSON.stringify(t1));
     const t2 = M.texteAvisRecus ? M.texteAvisRecus({ nom: '', avis: [{ id: 'a', note: 4, tx: '123' }] }) : null;
@@ -383,7 +383,8 @@ async function batterieExtension(src, noter) {
       ['n° de transaction pris tel quel', "tx: RE_TX.test(t) ? t : ''", 'tx: t'],
       ['alerte ajoutée deux fois', 'if (x && !cles.has(cleAlerte(x)))', 'if (x)'],
       ['un avis qui reparaît compte comme neuf', 'neufs = avis.slice(0, i).filter((a) => !set.has(a.id));', 'neufs = avis.filter((a) => !set.has(a.id) || a.id === "99");'],
-      ['date de lecture prise pour celle de l’avis', "return /^\\d{4}-\\d{2}-\\d{2}/.test(s) && Number.isFinite(Date.parse(s.slice(0, 10))) ? s.slice(0, 10) : '';", "return new Date().toISOString().slice(0, 10);"],
+      ['date de lecture prise pour celle de l’avis', "if (!/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return '';", "if (!/^\\d{4}-\\d{2}-\\d{2}/.test(s)) return jourParis(Date.now());"],
+      ['jour UTC au lieu du jour de Paris', "if (Number.isFinite(t)) return jourParis(t) || '';", "if (Number.isFinite(t)) return s.slice(0, 10);"],
       ['« Tous les avis » allumé même éteint', 'export const avisTousAllume = (prefs) => !(prefs && typeof prefs === \'object\' && prefs.avisTous === false);', 'export const avisTousAllume = (prefs) => true;'],
       ['vente promise sans transaction', "${a.tx ? 'Touche pour voir la vente.' : 'Touche pour le lire sur Vinted.'}", "${'Touche pour voir la vente.'}"],
       ['vente devinée sans n°', "lienVenteAvis = (tx) => (RE_TX.test(String(tx || '')) ?", 'lienVenteAvis = (tx) => (true ?'],
@@ -392,7 +393,7 @@ async function batterieExtension(src, noter) {
     for (const [nom, de, vers] of MUT) {
       if (!src.includes(de)) { dit(false, `M · « ${nom} » : motif introuvable`, de); continue; }
       const f = path.join(tmp, `m${MUT.indexOf([nom, de, vers])}-${Math.random().toString(36).slice(2)}.mjs`);
-      fs.writeFileSync(f, src.replace(de, vers));
+      fs.writeFileSync(f, src.replace(de, vers).replace(/from '\.\/(\w+\.js)'/g, (m0, x) => `from '${'file://' + path.join(R, 'src', x)}'`));   // (1er déc.) les imports relatifs du module, depuis le dossier temporaire
       const M = await import('file://' + f);
       let e; try { e = batterieRegle(M, false); } catch (_) { e = 1; }
       dit(e > 0, `M · « ${nom} » ⇒ rouge`, `${e} contrôle(s)`);
