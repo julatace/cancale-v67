@@ -2219,3 +2219,101 @@ refusées, contre-offres, remise moyenne accordée, et ce que les offres ont « 
 - Geste de Julien : aucun — mais tant que la capture des conversations Vinted est arrêtée,
   les offres reçues d'une période récente restent « — » (les remises des ventes, elles, sont
   lues).
+
+## 1er déc. 2026 — Offres partout : accepter, refuser, contre-offre et « Faire une offre », dans le panneau ET dans VRM (ext. 5.474.0)
+
+Capacités : `offreacheteur` (« Faire une offre » Vinted, `offreVintedMain`) · `offrespanneau` (offres du panneau, `offresVcPanneau`), toutes deux à la **5.474.0**. Branche `claude/offres-partout`, partie de `claude/extension-1dec` (5.472.0 = #1532 + #1533 + #1535) : elle se fusionne APRÈS elle.
+
+### La demande
+Julien (1er déc.) : « ajoute la possibilité de faire une offre depuis l'extension, d'accepter etc » et « et pareil dans vrm ».
+Déjà dit : « c'est à l'extension d'aller appuyer sur accepter, elle doit tout faire ».
+
+### Ce qui existait (mesuré dans le code avant de toucher)
+
+| geste | panneau Vinted | panneau Leboncoin | panneau Vestiaire | VRM Vinted | VRM Leboncoin | VRM Vestiaire | VRM eBay |
+|---|---|---|---|---|---|---|---|
+| accepter | oui (5.463) | oui (5.466) | **non** (aucune offre au panneau) | oui (5.463) | oui (5.466) | oui (5.467) | oui (API, sa confirmation) |
+| refuser | oui | oui | **non** | oui | oui | oui | oui (API) |
+| contre-offre | oui, mais par l'ANCIENNE voie (sans l'offre nommée : ni fil relu, ni « offre changée », ni vendue ailleurs, ni garde du prix confirmable) | **non** | **non** | oui (5.472) | oui (5.472, apprise) | oui (5.472, apprise) | oui (Counter), **sans** garde du prix ni « au-dessus de l'offre » |
+| faire une offre à l'acheteur | **non** | le site ne le permet pas (le vendeur ne propose pas le premier : jamais vu chez lui, rien deviné) | « offre aux j'aime » (5.459, ailleurs) | **non** (la file savait `contreOffre` sans offre, sans garde ni mémo) | — | offre aux j'aime (Vestiaire → J'aime) | offre aux observateurs (existant) |
+| état de l'offre | « Offres · N », pas sûr dit | idem | **non** | carte + suivi | carte + suivi | carte + suivi | liste + « plus active » |
+
+eBay au panneau : sans objet (eBay passe par l'API officielle, jamais par l'extension).
+
+### Ce qui est fait (5.474.0)
+
+**Extension — `background.js`**
+- `offreVintedMain` : SON « Faire une offre » dans une conversation où l'acheteur n'a AUCUNE offre en attente. Avant tout geste : une
+  tentative par offre (`vrmContreFaites`, clé `vinted:offre:{conv}:{prix}` posée AVANT ; « peut-être faite » ⇒ jamais retouchée), un
+  geste à la fois par conversation ; le fil RELU (CETTE conversation, SA transaction — celle du toucher —, et aucune offre de
+  l'acheteur en attente, sinon « réponds-y ») ; SON prix SOUS le prix affiché lu ; vendue ailleurs PROUVÉE ⇒ jamais ; la garde du prix
+  à la main (`gardePrixEcriture`) ⇒ rien sans `confirmeC` = ce chiffre. Puis `interfaceVinted('offre')` (le formulaire « Faire une
+  offre » de la conversation, « Proposer ») ; « fait » seulement si le prix est VU dans le fil. Appelé par `gesteAppParInterface`
+  quand l'app (ou le panneau) dit `proactif: true` sans offre nommée.
+- La file (`src/aDistance.js`, recopiée) : `contreOffre` + `proactif` (conversation obligatoire, jamais avec une offre reçue nommée),
+  clé `vinted:{compte}:contreOffre:{tx}:offre:{centimes}` — deux touchers au même prix = une commande, un autre prix = une autre offre.
+- Panneau Vinted : la contre-offre (`offreCarte`) nomme CETTE offre (`oid`, prix vu, article, SA confirmation du chiffre) ⇒
+  `contreOffreVintedMain` (l'ancienne voie sans offre nommée n'est plus prise par le panneau). `offreAcheteurCarte` : « Faire une
+  offre » depuis la conversation choisie (la transaction lue dans la conversation rangée, revérifiée sur le fil ; SA confirmation exigée).
+- Panneau Leboncoin : `lbcOffreCarte` transmet SON montant (`contreC`) ⇒ `repondreOffreLbc` verbe `contrer` (le geste APPRIS de sa
+  contre-offre à la main) ; `offresLbc` dit `appris.contrer`.
+- Panneau Vestiaire : `offresVcPanneau` (les offres « à toi » du compte de CET onglet seulement, prix, −N %, prix mini, appris) et
+  `vcOffreCarte` (l'offre doit être du compte de CET onglet, SA confirmation) ⇒ `repondreOffreVcInterface` (la chaîne de l'app : onglet
+  de travail, le vrai bouton appris, preuve à l'écran, une tentative, garde du prix, vendue ailleurs).
+
+**Extension — `vrm-badge.js` / `vrm-ui.js`** (textes `op_*`, 5 langues)
+- Conversation Vinted choisie sans offre reçue : bloc « Faire une offre » (prix, « Proposer », confirmation « Proposer N € à
+  l'acheteur ? », garde ⇒ « Oui, proposer N € »).
+- Offres Leboncoin : + prix et « Contre-offre » (éteint et dit tant que pas appris).
+- Offres Vestiaire (nouvelle section, page Messages et haut des annonces sur vestiairecollective.com) : Accepter (confirmation,
+  « pas su » vendue ailleurs ⇒ second toucher, vendue ⇒ bloqué) · Refuser · Contre-offre.
+- La contre-offre Vinted du panneau ouvre la confirmation du chiffre quand la garde le demande.
+
+**L'app**
+- `peutAgir` : geste `offrir` (Vinted, capacité `offreacheteur`, par la file) — une extension plus ancienne ⇒ bouton éteint, la raison.
+- `GesteContreOffre` `mode="offrir"` + `GesteFaireOffreVinted` (src/agir/Agir.jsx) ; `prixOffreAcheteur` (src/messages/contreOffre.js :
+  sous le prix affiché ; plancher ⇒ SA case) ; la feuille TOUJOURS (l'acheteur peut payer à ce prix), avec la note de l'acheteur.
+- Messages · Vinted (`faireOffreDuFil`, src/ecrans/Comptabilite.jsx) : seulement côté vendeur, l'annonce de la transaction ENCORE dans
+  son dressing lu (identité), aucune vente sur cette transaction, aucune offre en attente, en euros.
+- eBay (`EbayOffres`) : la contre-offre doit être au-dessus de l'offre reçue et passe par `gardePrixRegle` (×10 / ÷10 face à l'offre
+  ⇒ la confirmation le dit). Accept / Decline / Counter restent SES touchers confirmés (inchangé).
+- Textes `src/i18n/langues/*/offresPartout.js` ; « Quoi de neuf » `offres-partout`.
+
+### Après (la même table)
+
+| geste | panneau Vinted | panneau Leboncoin | panneau Vestiaire | VRM Vinted | VRM Leboncoin | VRM Vestiaire | VRM eBay |
+|---|---|---|---|---|---|---|---|
+| accepter | oui | oui | **oui** | oui | oui | oui | oui |
+| refuser | oui | oui | **oui** | oui | oui | oui | oui |
+| contre-offre | **oui, CETTE offre** (chaîne de l'app) | **oui** (apprise) | **oui** (apprise) | oui | oui | oui | oui, **gardée** |
+| faire une offre | **oui** | — (le site ne le permet pas) | offre aux j'aime (existant) | **oui** | — | offre aux j'aime (existant) | offre aux observateurs (existant) |
+| état | oui | oui | **oui** | oui | oui | oui | oui |
+
+### Preuves
+- `node scripts/audit-offres-partout.cjs` — **44 verts** sur le VRAI background.js (et le VRAI vc-offre-ui.js) : P1–P12 « Faire une
+  offre » (vu ⇒ fait · pas vu ⇒ jamais fait ni renvoyé · autre compte · sous le plancher, confirmé, autre chiffre · offre de l'acheteur
+  en attente · double toucher, même clé · vendue ailleurs · au prix affiché · vérification · sans article / autre transaction · file
+  mal formée), K1–K6 panneau Vinted, L1–L5 panneau Leboncoin, C1–C6 panneau Vestiaire, A1–A4 l'app. **Arbre d'avant**
+  (`git archive origin/claude/extension-1dec`) : **32 rouges**. `--prouve` : **16/16** mutations rouges (chaque mutation doit compiler).
+  La fausse page Vestiaire (reprise d'audit-contre-offre-page) perd parfois une course de minuteries (~1 fois sur 6, aussi sur l'arbre
+  d'avant, audit d'origine compris) : C2 et C5 rejouent UNE fois dans un monde neuf.
+- `scripts/bancs/offres-partout.cjs` — la vraie app à 390 (tactile) et 1512, clair et sombre : « Faire une offre » allumé (5.474.0) /
+  éteint (5.472.0), 82 € ⇒ feuille ⇒ UNE commande (CETTE conversation, SA transaction, l'article) ; 75 € sous le mini ⇒ SA case, la
+  feuille « sous ton plancher (80 €) », la commande porte SA confirmation ; 85 € (prix affiché) ⇒ rien ; une offre en attente ⇒
+  Refuser · Accepter · Contre-offre, pas « Faire une offre ». Captures : `livraison/offres-partout/`.
+- Relancés verts : `npm run build`, `audit-coherence`, `audit-extension-zip`, `audit-traduction`, `audit-actions-app`,
+  `audit-offres-auto`, `audit-moteur-offres`, `audit-a-distance`, `audit-agir-si-connecte`, `audit-contre-offre-page`,
+  `audit-garde-prix`, `audit-quoi-de-neuf`, `audit-icones`, `scripts/tests/orion-base-validee.py`.
+
+### Ce qui est SUPPOSÉ (jamais vu chez lui)
+- Vinted : que le « Faire une offre » du VENDEUR, sans offre de l'acheteur, est le même formulaire que la contre-offre (déjà mesuré
+  pour elle : « Faire une offre », le prix, « Proposer », le prix vu une fois de plus dans le fil). Sinon : « pas sûr », jamais « fait ».
+- Leboncoin : que le vendeur ne peut pas proposer le premier (aucun écran vu) — rien n'est construit, rien n'est deviné.
+
+### Limites
+- Le panneau Vinted juge le prix seulement par l'extension (pas de « je le veux quand même » : la garde demande la confirmation du
+  chiffre) ; l'app garde SA case sous le plancher.
+- « Faire une offre » n'apparaît dans VRM que si l'annonce est dans le dressing LU (sinon rien : pas su ≠ oui).
+
+### Geste de Julien
+Installer la **5.474.0** (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
