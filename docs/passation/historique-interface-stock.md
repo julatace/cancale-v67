@@ -3714,3 +3714,12 @@ armé en `useLayoutEffect` (plus d'instant où la feuille est là et le piège p
 une feuille ouverte compte HORS de la feuille (il était sauté) ; K4 joue le cas sans course (bouton du banc retiré sous le
 focus). Preuves : K4 rouge sur origin/main et sous mutation « observateur sans `focus` » ; K2/K3 rouges (37 arrêts) sous
 mutation « piège Tab retiré ».
+
+### 1er déc. — Français du démarrage : les gabarits lus en paire (intégration #1559)
+`audit-francais-differe` rougissait à 80,6 Ko (limite 80) sur l'intégration du 1er déc. Cause : les gabarits du démarrage
+(`nouveaux.parcours.${k}.titre`, `'acc.' + cle + '.titre'`, `vide.${cle}.geste`…) étaient lus comme un SUFFIXE seul :
+toute clé de l'app finissant par `.titre`, `.geste`, `.pourquoi` restait au démarrage. `scripts/_francais-differe.cjs` lit
+maintenant un début ET une fin connus comme une PAIRE (la clé doit avoir les deux). Mesuré : 80,6 → 64,8 Ko ; le reste
+190 Ko. Témoins `zzpaire.k.zzfin` / `zzgab.k.zzfin2` (restent) et `zzautre.k.zzfin` (part) ; mutations « les paires
+oubliées » et « une paire lue comme un suffixe seul » rouges (10/10). Banc `francais-differe` vert (aucune clé brute sur
+14 écrans, fr-reste pas téléchargé sur Ma journée). La limite ne bouge pas.
