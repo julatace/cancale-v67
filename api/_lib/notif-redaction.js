@@ -272,6 +272,8 @@ const TXT = {
     messageCorps: 'Réponds dans Messages',
     annulation: 'Annulation demandée',
     annulationCorps: (r) => `L’acheteur veut annuler${r ? ` (« ${r} »)` : ''} · accepte ou refuse sur Vinted`,
+    litige: 'Litige ouvert',
+    litigeCorps: (av, h) => `Vente suspendue · propose une solution sur Vinted${av ? ` ${av}` : h ? ` sous ${h} h` : ''}`,
     laPlusRecente: 'la plus récente',
     // (15 nov., lot fiabilite-auto) Le contrôle de nuit : un écart réel, avec son geste.
     ctlTitre: (n) => (n > 1 ? `Tout va bien ? · ${n} points à voir` : 'Tout va bien ? · 1 point à voir'),
@@ -327,6 +329,8 @@ const TXT = {
     messageCorps: 'Reply in Messages',
     annulation: 'Cancellation requested',
     annulationCorps: (r) => `The buyer wants to cancel${r ? ` (“${r}”)` : ''} · accept or decline on Vinted`,
+    litige: 'Dispute opened',
+    litigeCorps: (av, h) => `Sale on hold · offer a solution on Vinted${av ? ` ${av}` : h ? ` within ${h} h` : ''}`,
     laPlusRecente: 'latest',
     ctlTitre: (n) => (n > 1 ? `All good? · ${n} things to check` : 'All good? · 1 thing to check'),
     ctlVoir: 'Tap to see.',
@@ -381,6 +385,8 @@ const TXT = {
     messageCorps: 'Responde en Mensajes',
     annulation: 'Cancelación solicitada',
     annulationCorps: (r) => `El comprador quiere cancelar${r ? ` («${r}»)` : ''} · acepta o rechaza en Vinted`,
+    litige: 'Disputa abierta',
+    litigeCorps: (av, h) => `Venta suspendida · propón una solución en Vinted${av ? ` ${av}` : h ? ` en ${h} h` : ''}`,
     laPlusRecente: 'la más reciente',
     ctlTitre: (n) => (n > 1 ? `¿Todo bien? · ${n} puntos que ver` : '¿Todo bien? · 1 punto que ver'),
     ctlVoir: 'Toca para ver.',
@@ -435,6 +441,8 @@ const TXT = {
     messageCorps: 'Rispondi in Messaggi',
     annulation: 'Annullamento richiesto',
     annulationCorps: (r) => `L’acquirente vuole annullare${r ? ` («${r}»)` : ''} · accetta o rifiuta su Vinted`,
+    litige: 'Controversia aperta',
+    litigeCorps: (av, h) => `Vendita sospesa · proponi una soluzione su Vinted${av ? ` ${av}` : h ? ` entro ${h} h` : ''}`,
     laPlusRecente: 'la più recente',
     ctlTitre: (n) => (n > 1 ? `Tutto bene? · ${n} punti da vedere` : 'Tutto bene? · 1 punto da vedere'),
     ctlVoir: 'Tocca per vedere.',
@@ -489,6 +497,8 @@ const TXT = {
     messageCorps: 'Antworte in Nachrichten',
     annulation: 'Stornierung angefragt',
     annulationCorps: (r) => `Der Käufer möchte stornieren${r ? ` („${r}“)` : ''} · annehmen oder ablehnen auf Vinted`,
+    litige: 'Streitfall eröffnet',
+    litigeCorps: (av, h) => `Verkauf ausgesetzt · biete auf Vinted eine Lösung an${av ? ` ${av}` : h ? ` innerhalb von ${h} h` : ''}`,
     laPlusRecente: 'das neueste',
     ctlTitre: (n) => (n > 1 ? `Alles gut? · ${n} Punkte prüfen` : 'Alles gut? · 1 Punkt prüfen'),
     ctlVoir: 'Tippe zum Ansehen.',
@@ -650,6 +660,13 @@ const SORTES = {
     const a = nomCourt(d.article);
     const { title, reste } = titreAvecObjet(T.annulation, a, d.article);
     return { title, body: joindre(reste, T.annulationCorps(d.raison ? couperMot(d.raison, 30) : '')), ligne: a };
+  },  // (1er déc., bug-litige-email) L'acheteur a signalé un problème : Vinted SUSPEND la vente (api/_lib/litige-email.js).
+  // L'échéance est celle LUE : l'instant écrit dans le sujet (`limite`, ISO), sinon « dans les 48 heures » du corps, sinon rien.
+  litige: (d, T, ctx) => {
+    const a = nomCourt(d.article);
+    const h = Number.isInteger(d.delaiH) && d.delaiH > 0 ? d.delaiH : null;
+    const { title, reste } = titreAvecObjet(T.litige, a, d.article);
+    return { title, body: joindre(reste, T.litigeCorps(d.limite ? avantClair(d.limite, ctx) : '', h)), ligne: a };
   },
 };
 // (15 nov., lot fiabilite-auto) Le contrôle de nuit : `lignes` = [{ cle, n }] — des clés et des
