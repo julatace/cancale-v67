@@ -75,8 +75,9 @@ export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {}
         const etiquette = e.cle === 'serveur' && !fait && e.etat !== 'afaire' && e.etat !== 'passu' ? 'facultatif' : e.etat;
         const k = BOUTONS[e.geste];
         // Un bouton par étape à régler (jamais sur une étape qui attend la précédente) ; l'étape 4 a toujours le sien.
-        const bouton = k && !e.attend && e.geste !== 'extensions' && (e.etat === 'afaire' || e.etat === 'passu' || e.cle === 'serveur') ? (
-          <Bouton variante={e.cle === premier ? 'teinte' : 'texte'} onClick={() => onGeste && onGeste(e.geste, e)} attrs={{ 'data-br-etape-bouton': e.cle }}>{tr(k)}</Bouton>
+        // Le bouton de l'étape que le verdict nomme est DÉJÀ en tête (le plein) : jamais deux fois le même geste à l'écran.
+        const bouton = k && !e.attend && e.cle !== premier && e.geste !== 'extensions' && (e.etat === 'afaire' || e.etat === 'passu' || e.cle === 'serveur') ? (
+          <Bouton variante="teinte" onClick={() => onGeste && onGeste(e.geste, e)} attrs={{ 'data-br-etape-bouton': e.cle }}>{tr(k)}</Bouton>
         ) : null;
         const lignes = details[e.cle] || [];
         const pied = (bouton || lignes.length || plus[e.cle]) ? (
