@@ -175,10 +175,9 @@ const journal = (appels) => appels.filter((a) => a.chemin === '/api/email-rattac
         // Les jours : Aujourd'hui, Hier, puis la date.
         const jours = await b.locator('[data-boite-jour]').evaluateAll((l) => l.map((x) => x.dataset.boiteJour));
         dit(jours[0] === 'Aujourd’hui' && jours.includes('Hier'), `${nom} : groupées par jour (Aujourd’hui, Hier…)`, jours.join(' | '));
-        // ⚠️ (1er déc., coque-logo-nom — Julien : « tu peux faire 10 fois mieux ») Règle REMPLACÉE : à l'ordinateur, DEUX VOLETS
-        // EN PERMANENCE (la liste à largeur fixe, le volet de lecture vide qui le dit) ; au téléphone, la liste prend toute la place.
-        const place = await pg.evaluate(() => { const e = document.querySelector('[data-boite-emails]'), c = e.querySelector('[data-boite-liste-col]'); const cs = getComputedStyle(e); return { part: c.getBoundingClientRect().width / (e.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), volet: !!e.querySelector('[data-boite-lecture-col] [data-mail-volet-vide]') }; });
-        dit(large ? place.part <= 0.45 && place.volet : place.part >= 0.92 && !place.volet, large ? `${nom} : deux volets dès l'arrivée (la liste, le volet vide qui le dit)` : `${nom} : au téléphone, la liste prend toute la place`, JSON.stringify(place));
+        // Sans sélection, la liste prend toute la place ; aucune colonne de lecture vide.
+        const place = await pg.evaluate(() => { const e = document.querySelector('[data-boite-emails]'), c = e.querySelector('[data-boite-liste-col]'); const cs = getComputedStyle(e); return { part: c.getBoundingClientRect().width / (e.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), vide: !!e.querySelector('[data-boite-vide-lecture], [data-boite-lecture-col]') }; });
+        dit(place.part >= 0.92 && !place.vide, `${nom} : sans sélection, la liste prend toute la place`, JSON.stringify(place));
         // Les segments envoient la rubrique à la route ; « À traiter » = les « à vérifier ».
         const n0 = journal(appels).length;
         await b.locator('[data-boite-rubrique-v2="ventes"]').click();

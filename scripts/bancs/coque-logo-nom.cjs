@@ -14,8 +14,8 @@
 //       jamais une fenêtre centrée de 1 080 px : bord droit = bord de la fenêtre, largeur ≤ 440 ;
 //   N2  rangé par jour (en-têtes), une icône par entrée, non-lues marquées (point), « Tout marquer lu » présent ;
 //   N3  toucher une entrée ⇒ le panneau se ferme et l'écran de la cible s'ouvre ;
-//   E1  E-mails à l'ordinateur : liste + volet de lecture côte à côte (le volet existe avant tout toucher, vide dit) ;
-//       ouvrir un e-mail le montre DANS le volet, la liste reste visible ;
+//   E1  E-mails à l'ordinateur : sans sélection la liste prend toute la largeur (Julien, 19 nov.) ; ouvrir un e-mail le
+//       montre dans un volet de lecture À CÔTÉ, la liste reste visible ;
 //   E2  chaque rangée : logo de l'expéditeur, sujet, aperçu d'UNE ligne, date, et la nature en étiquette ;
 //   E3  filtres par nature et par compte, et une recherche, en tête de la liste ;
 //   E4  au téléphone : la lecture POUSSE un écran plein (la liste disparaît), retour ⇒ la liste ;
@@ -89,7 +89,7 @@ const reponseBoite = (q) => {
 const CSS_MUT = {
   carre: 'html body [data-n-marque] [data-marque-vrm] { background: #444 !important; border-radius: 8px !important; padding: 6px !important; }',
   popup: 'html body [data-centre-notifs] { left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: 1080px !important; max-width: 1080px !important; }',
-  volet: 'html body [data-mail-volet] { display: none !important; }',
+  volet: 'html body [data-boite-lecture-col] { display: none !important; }',
 }[MUT] || '';
 
 async function ouvrir(nav, { W, theme, tab }) {
@@ -207,11 +207,12 @@ async function partieEmails(nav, { W, theme }) {
     const volet = document.querySelector('[data-mail-volet]');
     const filtres = { nature: [...document.querySelectorAll('[data-mail-filtre-nature]')].filter(vis).length, compte: !!document.querySelector('[data-mail-filtre-compte]'), recherche: !!document.querySelector('[data-mail-recherche]') };
     const petits = [...document.querySelectorAll('.vrm-main button, .vrm-main input, .vrm-main select')].filter(vis).filter((n) => !n.closest('.n-laterale')).map((n) => { const r = n.getBoundingClientRect(); return { k: (n.innerText || n.getAttribute('aria-label') || n.getAttribute('placeholder') || '').trim().slice(0, 18), h: Math.round(r.height), w: Math.round(r.width) }; }).filter((x) => x.h < 44 || x.w < 44);
-    return { rangs, volet: volet && vis(volet) ? Math.round(volet.getBoundingClientRect().width) : 0, filtres, petits, cote: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
+    const col = document.querySelector('[data-boite-liste-col]'), boite = document.querySelector('.n-mail-boite');
+    return { rangs, volet: volet && vis(volet) ? Math.round(volet.getBoundingClientRect().width) : 0, listeL: col && boite ? col.getBoundingClientRect().width / boite.getBoundingClientRect().width : 0, filtres, petits, cote: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
   });
   dit(m.rangs.length >= 5 && m.rangs.every((r) => r.logo && r.sujet && r.apercu === 1 && r.date && r.nature), `${T} E2 chaque rangée : logo, sujet, aperçu d'une ligne, date, nature en étiquette`, JSON.stringify(m.rangs));
   dit(m.filtres.nature >= 3 && m.filtres.compte && m.filtres.recherche, `${T} E3 filtres par nature et compte, recherche`, JSON.stringify(m.filtres));
-  if (W >= 600) dit(m.volet >= 420, `${T} E1 le volet de lecture est là, à côté de la liste`, String(m.volet));
+  if (W >= 600) dit(m.volet === 0 && m.listeL >= 0.9, `${T} E1 sans sélection, la liste prend toute la largeur (pas de volet vide)`, JSON.stringify({ volet: m.volet, liste: m.listeL }));
   // ouvrir un e-mail
   await pg.locator('[data-boite-email]').nth(0).click({ timeout: 5000 }).catch(() => {});
   await pg.waitForSelector('[data-boite-lecture]', { timeout: 8000 }).catch(() => {});
@@ -226,7 +227,7 @@ async function partieEmails(nav, { W, theme }) {
     const b = lec && vis(lec) ? lec.getBoundingClientRect() : null;
     return { lec: !!b, dansVolet, listeVue, plein: b ? Math.round(b.width) >= innerWidth - 2 : false };
   });
-  if (W >= 600) dit(l.lec && l.dansVolet && l.listeVue, `${T} E1 la lecture s'ouvre dans le volet, la liste reste visible`, JSON.stringify(l));
+  if (W >= 600) dit(l.lec && l.dansVolet && l.listeVue, `${T} E1 la lecture s'ouvre dans un volet à côté, la liste reste visible`, JSON.stringify(l));
   else {
     dit(l.lec && l.plein && !l.listeVue, `${T} E4 la lecture pousse un écran plein`, JSON.stringify(l));
     await pg.goBack().catch(() => {}); await attendre(900);

@@ -41,8 +41,10 @@ s'ouvre par la cloche et `vrm:centre-notifs`.
 
 ## 4. Les e-mails
 
-- À l'ordinateur : DEUX VOLETS EN PERMANENCE (liste 340–400 px | lecture). Rien d'ouvert ⇒ le volet le dit (« Choisis un
-  e-mail », ↑ ↓). La liste ne change plus de forme quand on ouvre un e-mail.
+- À l'ordinateur : la liste prend toute la largeur tant que rien n'est ouvert, la lecture s'ouvre dans un volet À CÔTÉ
+  (liste 340–400 px | lecture) — sa décision du 19 nov. (« quand je ne clique sur rien tout est regroupé à gauche,
+  condensé »). « Deux volets en permanence » a été essayé ici puis RETIRÉ pour cette raison (les bancs `boite-emails`,
+  `emails-mail`, `emails-densite` la gardent) : ne pas le remettre sans lui.
 - Les NATURES en pastilles qui défilent : Tout · À traiter · Non lus · Ventes · Colis · Retraits · Offres · Achats (mêmes
   requêtes qu'avant : `boite`, `etat`, `nonlus`) ; nombres lus de la route seulement. La feuille « ⋯ » ne les répète plus.
 - Le COMPTE : menu dans la barre (ordinateur) ; au téléphone, première pastille (« Tous les comptes ▾ »).
@@ -56,7 +58,7 @@ s'ouvre par la cloche et `vrm:centre-notifs`.
 
 - Banc `scripts/bancs/coque-logo-nom.cjs` (L1–L2, N1–N3, E1–E4, X ; 390 tactile et 1512, clair et sombre) : **20 rouges sur
   le build d'avant**, vert après (54 contrôles). Mutations : `MUTATION=carre` (tuile sous la marque) ⇒ L1 rouge,
-  `MUTATION=nom` ⇒ L2, `MUTATION=popup` ⇒ N1, `MUTATION=volet` ⇒ E1.
+  `MUTATION=nom` ⇒ L2, `MUTATION=popup` ⇒ N1, `MUTATION=volet` (volet de lecture caché) ⇒ E1.
 - `audit-coque-parametres` mis à jour : la cloche passe par `SheetShell` (titre par `tr()`, `cote="droite"` à l'ordinateur),
   jamais un calque fait main.
 - Textes : `src/i18n/langues/{fr,en,es,it,de}/coqueLogoNom.js` ; Quoi de neuf : `coque-logo-nom`.

@@ -600,7 +600,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   // relue au défilement de la page et au redimensionnement (il est collant : son haut remonte jusqu'à 12 px).
   useEffect(() => {
     const n = lectureCol.current;
-    if (!large || !n) return undefined;
+    if (!large || !ouvert || !n) return undefined;
     let defile = null;
     for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') { defile = p; break; } }
     let raf = 0;
@@ -651,9 +651,10 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   };
   const filtreHorsSeg = aVerif && rubrique;
   const emailOuvert = ouvert && pages ? pages.emails.find((x) => x.id === ouvert) : null;
-  // ⚠️ (1er déc., coque-logo-nom) À l'ordinateur, DEUX VOLETS EN PERMANENCE, comme un client de messagerie : la liste à gauche
-  // (largeur fixe), la lecture à droite — vide tant que rien n'est choisi (elle le dit), jamais une liste qui change de largeur.
-  const deuxVolets = !!large;
+  // ⚠️ Deux volets SEULEMENT quand un e-mail est ouvert (Julien, 19 nov. : « quand je ne clique sur rien tout est regroupé à
+  // gauche, condensé ») : sans sélection, la liste prend toute la largeur. (1er déc., coque-logo-nom : essayé « deux volets en
+  // permanence », retiré pour cette décision — ne pas le remettre sans lui.)
+  const deuxVolets = !!(large && ouvert);
   const lectureProps = { onRelier, id: ouvert, entetes, delies, onFermer: () => setOuvert(''), photoDe, onLu, lu: emailOuvert ? luDe(emailOuvert) : null, range: emailOuvert ? estRange(ranges, emailOuvert.id) : null, onRanger: emailOuvert ? onRanger : null };
   return (
     <div className="n-mail-boite" data-boite-large={large ? '1' : '0'} data-boite-ouvert={ouvert ? '1' : '0'} data-deux-volets={deuxVolets ? '1' : '0'} onKeyDown={auClavier}>
@@ -758,9 +759,8 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           {pages && pages.suite && !pages.suiteKO ? <div className="n-mail-plus"><Bouton variante="texte" chargement={lecture} onClick={() => charger((pages.page || 0) + 1)} attrs={{ 'data-boite-plus': '' }}>{tr('achats.voirPlus')}</Bouton></div> : null}
           {pages && !pages.suite && pages.emails.length > 0 ? <p className="n-mail-fin" data-boite-fin="">{tr('mail.fin', { n: pages.emails.length })}</p> : null}
         </div>
-        {deuxVolets ? <div ref={lectureCol} className="n-mail-lecture-col" data-boite-lecture-col="" data-mail-volet={ouvert ? 'lecture' : 'vide'}>
-          {ouvert ? <Lecture key={ouvert} {...lectureProps} onAller={onAller} onNum={onNum} plein={false}/>
-            : <div className="n-mail-volet-vide" data-mail-volet-vide=""><Glyphe nom="mail" taille={40}/><p>{tr('mail.v.choisis')}</p><span>{tr('mail.v.clavier')}</span></div>}
+        {deuxVolets ? <div ref={lectureCol} className="n-mail-lecture-col" data-boite-lecture-col="" data-mail-volet="lecture">
+          <Lecture key={ouvert} {...lectureProps} onAller={onAller} onNum={onNum} plein={false}/>
         </div> : null}
       </div>
       {!large && ouvert ? <Lecture key={ouvert} {...lectureProps} onAller={(u) => { setOuvert(''); onAller && onAller(u); }} onNum={(n) => { setOuvert(''); onNum && onNum(n); }} plein FermeAuRetour={FermeAuRetour}/> : null}

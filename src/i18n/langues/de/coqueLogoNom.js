@@ -7,6 +7,4 @@ export default {
   "cn.p.aucuneType": "Keine dieser Art.",
   "cn.p.reglages": "Mitteilungseinstellungen",
   "mail.n.retraits": "Abholungen",
-  "mail.v.choisis": "Wähle eine E-Mail",
-  "mail.v.clavier": "↑ ↓ zum Wechseln",
 };

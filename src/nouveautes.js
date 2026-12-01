@@ -30,8 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (1er déc., coque-logo-nom) docs/passation/2026-12-01-coque-logo-nom.md : la marque dessinée (plus de carré), le centre de notifications en panneau à droite, les e-mails en deux volets.
-  { id: 'coque-logo-nom', date: '2026-12-01', titre: 'E-mails en deux volets, notifications en panneau', phrase: 'Trie par nature ; lis à droite sans quitter la liste.', tab: 'emails', pour: 'tous', mode: 'tous' },
+  // (1er déc., coque-logo-nom) docs/passation/2026-12-01-coque-logo-nom.md : la marque dessinée (plus de carré), le centre de notifications en panneau à droite, les e-mails triés par nature.
+  { id: 'coque-logo-nom', date: '2026-12-01', titre: 'E-mails triés par nature, notifications à droite', phrase: 'Ventes, colis, retraits, offres : un toucher filtre.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (1er déc., nav-favoris) Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ». L'entrée « Notifications » du menu
   // et de la barre latérale est remplacée par « Favoris » (le panneau de l'extension) ; les réglages restent dans Paramètres → Notifications.
   { id: 'nav-favoris', date: '2026-12-01', titre: '« Favoris » remplace « Notifications » dans le menu', phrase: 'Un toucher ouvre tes favoris ; les réglages restent dans Paramètres.', tab: 'favoris', pour: 'tous', mode: 'tous' },

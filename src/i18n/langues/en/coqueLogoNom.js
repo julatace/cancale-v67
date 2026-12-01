@@ -7,6 +7,4 @@ export default {
   "cn.p.aucuneType": "None of this type.",
   "cn.p.reglages": "Notification settings",
   "mail.n.retraits": "Pickups",
-  "mail.v.choisis": "Choose an email",
-  "mail.v.clavier": "↑ ↓ to move between them",
 };
