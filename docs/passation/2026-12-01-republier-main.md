@@ -150,6 +150,14 @@ versionnée).
 - §6.1 : le banc copié dans l'arbre de base, construit : **11 rouges** (P1 compte ×2, P2 ×2, P3, P4, P5 ×4, P6) — sur le code d'avant, l'étape Supprimer n'avait que « Ouvrir l'annonce ».
 - 1512 : « Republier à la main » s'ouvre par la case de la ligne puis l'action (le « ⋯ » de la ligne ne la propose pas).
 
+- Passe complète `node scripts/lancer-audits.cjs` (après le vrai merge de `main`) : rouges restants **hérités de la base #1600**
+  (`audit-actions-gardees` : 16 fonctions de la règle enfermée `FILIGRANE_CLE` non vues ; `audit-stock-etiquetage` S1/A1 —
+  rouges aussi sur l'arbre de `claude/marque-cle-extension`, verts sur `main`) ; `audit-contre-offre-page` et
+  `audit-photos-vinted` instables en parallèle, verts seuls ; `audit-facturx` « ◐ » comme sur `main`. Portés par ce lot :
+  `audit-agir-si-connecte` (capacité du geste `supprimer`), `audit-annonces-actions` F2 (`repubMainEff`), `audit-bancs`
+  (mesures rangées dans docs/passation), `audit-photos-vinted` (l'aperçu `blob:` de la préparation, avec sa raison),
+  `audit-variables` (`globalThis.createImageBitmap`).
+
 ## ÉTAT À LA REPRISE
 
 - Branche `claude/republier-main` poussée, PR ouverte, **PAS fusionnée** (le coordinateur montre d'abord les captures 390 à
