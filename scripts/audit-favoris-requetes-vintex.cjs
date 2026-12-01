@@ -61,7 +61,7 @@ const MUTATIONS = {
   'dressing-ancien': ["const frais = lu && Date.now() - Date.parse(String(lu.capturedAt || '')) < DRESSING_FRAIS_MS;", "const frais = !!lu;"],
   'sans-article-vivant': ["const r = await vintedPage(acc, 'GET', `/api/v2/items/${itemId}`, null, { timeoutMs: 12000 });", "const r = null;"],
   'sans-page-annonce': ["const h = await vintedGetHtml(acc, `/items/${encodeURIComponent(itemId)}`);", "const h = null;"],
-  'sans-jeton-lecture': ["+(raw&&k<2?'?read_after_write_token='+encodeURIComponent(raw):'')", ""],
+  'jeton-dans-adresse': ["ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000});", "ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid)+(q.json&&q.json.read_after_write_token?'?read_after_write_token='+encodeURIComponent(q.json.read_after_write_token):''),null,{timeoutMs:12000});"],
   'sans-prix-demande': ["const b = prixDansObjet(reponseDemande); if (b) return Object.assign(b, { source: 'demande' });", ""],
   'sans-bail': ["  tour();\n  try { return await fn(); }", "  try { return await fn(); }"],
   'carte-sans-bail': ["try { r = await avecBailFavori(st.uid, t.jeton, () => executerPourAppCoeur(", "try { r = await ((u, j, fn) => fn())(st.uid, t.jeton, () => executerPourAppCoeur("],
@@ -103,7 +103,7 @@ function monter(o = {}) {
   const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, store,
     vinted: (e) => {
       if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') return o.inquiry || { status: 201, body: { id: UUID, conversation_id: UUID, transaction_id: 5001 } };
-      if (e.methode === 'GET' && e.chemin.split('?')[0] === `/messaging/main/conversations/${UUID}`) { lectures++; if (o.convJamais || lectures <= (o.conv404 || 0)) return { status: 404, body: { code: 404 } }; return { status: 200, body: o.convPlate ? conv : { conversation: conv } }; }
+      if (e.methode === 'GET' && e.chemin.split('?')[0] === `/messaging/main/conversations/${UUID}`) { if (o.refuseParametre && e.chemin.includes('?')) return { status: 403, body: { code: 403 } }; lectures++; if (o.convJamais || lectures <= (o.conv404 || 0)) return { status: 404, body: { code: 404 } }; return { status: 200, body: o.convPlate ? conv : { conversation: conv } }; }
       if (e.methode === 'GET' && e.chemin === '/api/v2/conversations/301') return o.ancienne404 ? { status: 404, body: { code: 404 } } : { status: 200, body: { conversation: { id: 301, opposite_user: { id: 201 }, transaction: { id: 5001, item_id: 101 } } } };
       if (e.methode === 'GET' && /^\/api\/v2\/transactions\/\d+$/.test(e.chemin)) { if (o.tx404) return { status: 404, body: { code: 404 } }; return { status: 200, body: { transaction: o.txBrute || Object.assign({ id: 5001, item_id: 101, buyer_id: 201, item_title: 'Baskets banc', item: { id: 101, price: { amount: '50.0', currency_code: 'EUR' } } }, o.tx || {}) } }; }
       if (e.methode === 'POST' && /^\/api\/v2\/transactions\/\d+\/offers$/.test(e.chemin)) return o.offre || { status: 200, body: { code: 0 } };
@@ -247,7 +247,11 @@ const court = (f, r) => JSON.stringify({ r: r && (r.json || r.erreur), v: f.j.vi
     const o = ecr(f).find((x) => /\/offers$/.test(x.chemin)); let px = ''; try { px = JSON.parse(o.corps).offer.price; } catch (_) {}
     dit(res(r).resultat === 'envoye' && px === '54.0', 'V18 transaction illisible, article et page muets ⇒ le prix de SON dressing lu À L’INSTANT (60 € − 10 % = 54), offre + message', court(f, r) + ' prix=' + px); }
   { const f = monter(MESUREE); const r = await jouer(f); const lu = f.j.vinted.find((x) => x.methode === 'GET' && /\/messaging\/main\/conversations\//.test(x.chemin));
-    dit(res(r).resultat === 'envoye' && lu && /[?&]read_after_write_token=eyJhbGc\.x\.y/.test(lu.chemin), 'V41 (C4) la relecture porte le `read_after_write_token` rendu par la demande', court(f, r)); }
+    dit(res(r).resultat === 'envoye' && lu && !lu.chemin.includes('?'), 'V41 (5.475) la relecture est celle de la PAGE : `GET …/conversations/{uuid}` sans paramètre (le jeton n’est plus mis dans l’adresse)', court(f, r)); }
+  // 5.475 (Julien, 1er déc. 12:11 : pause de 15 min juste après le 1er favori) : un Vinted qui REFUSE (403) une adresse que la page
+  //    n'emploie pas (la relecture avec `?read_after_write_token=`) — la relecture de VRM ne la demande plus : envoyé, aucune pause.
+  { const f = monter(Object.assign({}, MESUREE, { refuseParametre: true })); const r = await jouer(f); const p = f.store.vrmPauseVinted;
+    dit(res(r).resultat === 'envoye' && !(p && Number(p.jusqua) > Date.now()), 'V42 (5.475) Vinted refuse l’adresse avec paramètre ⇒ la relecture ne la demande plus : envoyé, aucune pause', court(f, r) + ' pause=' + JSON.stringify(p)); }
   // 5.455.4 (Julien, 19:40 : « il doit voir le prix ») : les sources, dans l'ordre ; « prix introuvable » seulement si TOUTES échouent.
   const SANS_PRIX = { txBrute: { id: 5002, item_id: 101, buyer_id: 201, seller_id: 111, item_title: 'Baskets banc', item: { id: 101 } } };
   const prixOffre = (f) => { const o = ecr(f).find((x) => /\/offers$/.test(x.chemin)); try { return JSON.parse(o.corps).offer.price; } catch (_) { return ''; } };

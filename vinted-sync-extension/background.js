@@ -7543,7 +7543,8 @@ function causePauseVinted(p) {
   const statut = [403, 429].includes(Number(p.statut)) ? Number(p.statut) : 0;
   const quoi = String(p.quoi || '').replace(/[^a-z]/gi, '').slice(0, 20);
   const niveau = Math.max(0, Math.min(PAUSE_PALIERS_MIN.length, Number(p.niveau) || 0));
-  return { statut, quoi, niveau, minutes: niveau ? PAUSE_PALIERS_MIN[niveau - 1] : 0, depuis: Number(p.depuis) || 0 };
+  const rq = p.req && typeof p.req === 'object' && p.req.c ? { m: String(p.req.m || '').slice(0, 7), h: String(p.req.h || '').slice(0, 12), c: String(p.req.c || '').slice(0, 90) } : null;
+  return { statut, quoi, niveau, minutes: niveau ? PAUSE_PALIERS_MIN[niveau - 1] : 0, depuis: Number(p.depuis) || 0, ...(rq ? { req: rq } : {}) };
 }
 function raisonPauseVinted(p) {
   const min = Math.max(1, Math.ceil(Number((p && p.resteMs) || 0) / 60000));
@@ -7554,7 +7555,7 @@ function raisonPauseVinted(p) {
 let _pauseChaine = Promise.resolve();
 // (5.366) `retryMs` : le Retry-After de Vinted — la pause dure AU MOINS ce délai (le palier
 // reste le plancher ; borné à 24 h par `secuRetryAfterMs`).
-function poserPauseVinted(statut, quoi, retryMs = 0) {
+function poserPauseVinted(statut, quoi, retryMs = 0, req = null) {
   _pauseChaine = _pauseChaine.then(async () => {
     const t = Date.now();
     const cur = await lirePauseVinted();
@@ -7563,11 +7564,13 @@ function poserPauseVinted(statut, quoi, retryMs = 0) {
     const niveau = recent ? Math.min(Number(cur.niveau || 0) + 1, PAUSE_PALIERS_MIN.length) : 1;
     const minutes = Math.max(PAUSE_PALIERS_MIN[niveau - 1], Math.ceil((Number(retryMs) || 0) / 60000));
     const famille = String(quoi || 'api').replace(/[^a-z]/gi, '').slice(0, 20) || 'api';
-    try { await chrome.storage.local.set({ [PAUSE_VINTED]: { jusqua: t + minutes * 60000, niveau, statut: Number(statut) || 0, depuis: t, quoi: famille } }); } catch (_) {}
+    const rq = req && typeof req === 'object' && req.c ? { m: String(req.m || ''), h: String(req.h || ''), c: String(req.c || '') } : null;
+    try { await chrome.storage.local.set({ [PAUSE_VINTED]: { jusqua: t + minutes * 60000, niveau, statut: Number(statut) || 0, depuis: t, quoi: famille, ...(rq ? { req: rq } : {}) } }); } catch (_) {}
     noterDiag(`vinted_frein_${Number(statut) || 0}`);
+    if (rq) noterDiag(`vinted_frein_${Number(statut) || 0}_${famille}_${rq.m}_${rq.h}${rq.c}`.replace(/[^\w:.-]/g, '_').slice(0, 120));
     noterDiag(`vinted_pause_palier_${niveau}`);
     majTampon((buf) => { buf.rates.vinted_pause = { statut: Number(statut) || 0, niveau, minutes, quoi: famille, at: new Date(t).toISOString() }; });
-    logActivity(`⏸ Vinted demande de ralentir (${statut}) — plus aucune requête pendant ${minutes} min`);
+    logActivity(`⏸ Vinted demande de ralentir (${statut}${rq ? ` sur ${rq.m} ${rq.h} ${rq.c}` : ''}) — plus aucune requête pendant ${minutes} min`);
   }).catch(() => {});
   return _pauseChaine;
 }
@@ -7668,7 +7671,16 @@ function delaiFile(p, ms) {
     Promise.resolve(p).then((v) => { if (!fini) { fini = true; ok(v); } }, (e) => { if (!fini) { fini = true; ko(e); } });
   });
 }
-function requeteVinted(quoi, fn, qui) {
+// 5.475 (Julien, 1er déc., 12:11 : une 2ᵉ pause de 15 min juste après le 1er favori) : la FORME de la requête refusée —
+//    méthode, hôte court, chemin sans identifiants (`:n`, `:uuid`), jamais une requête ni une valeur — gardée avec la pause,
+//    dite dans la fenêtre (« Pourquoi ? ») et au journal, pour savoir QUELLE demande Vinted a refusée.
+function formeRequete(methode, adresse) {
+  let u = null; try { u = new URL(String(adresse || ''), 'https://www.vinted.fr'); } catch (_) { return null; }
+  const hote = /^([a-z0-9-]+)\.vinted\./i.exec(u.hostname); const h = hote ? hote[1].toLowerCase() : 'autre';
+  const c = u.pathname.split('/').map((x) => (/^\d+$/.test(x) ? ':n' : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) ? ':uuid' : x.replace(/[^\w.-]/g, '').slice(0, 40))).join('/').slice(0, 90);
+  return { m: String(methode || 'GET').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 7) || 'GET', h, c };
+}
+function requeteVinted(quoi, fn, qui, req) {
   const tour = async () => {
     const p = await pauseVinted();
     if (p) { noterDiag('vinted_pause_refus'); return { status: 0, ok: false, json: null, text: '', pause: true, raison: raisonPauseVinted(p) }; }
@@ -7684,7 +7696,7 @@ function requeteVinted(quoi, fn, qui) {
     if (rb) { noterDiag('vinted_robot_refus_file'); return { status: 0, ok: false, json: null, text: '', pause: true, robot: true, raison: rb }; }
     const r = await delaiFile(fn(), quoi === 'page' ? FILE_VINTED.maxMoissonMs : FILE_VINTED.maxMs);
     if (r && r.delai) noterDiag(`file_vinted_delai_${String(quoi || '').replace(/[^a-z]/g, '').slice(0, 12)}`);
-    if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()));
+    if (r && freinVinted(r.status)) await poserPauseVinted(r.status, quoi, secuRetryAfterMs(r.retryAfter, Date.now()), req || null);
     // (Un 403 sur le dressing PUBLIC d'un autre membre parle de CE membre — profil fermé —, pas de la
     //  session qui lit : il a sa propre règle, `vrmEnLigneFreins`. Un 429 ou un captcha, si.)
     const surAutreMembre = quoi === 'public' && Number(r && r.status) === 403;
@@ -7730,7 +7742,7 @@ async function vintedGet(acc, endpoint, options = {}) {
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: res.status, json, texte: json == null ? brut.slice(0, 3000) : '', entetes: ent });
       return { status: res.status, ok: res.ok, json, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, acc);
+  }, acc, formeRequete('GET', `https://${acc.domain || 'www.vinted.fr'}${endpoint}`));
 }
 
 // Renouvelle le token d'un compte — MAIS uniquement s'il est celui actuellement
@@ -7807,7 +7819,7 @@ async function vintedSend(acc, method, endpoint, body, options = {}) {
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: res.status, json, texte: json == null ? brut.slice(0, 3000) : '', entetes: ent });
       return { status: res.status, ok: res.ok, json, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, acc);
+  }, acc, formeRequete(method, `https://${domain}${endpoint}`));
   let rep = await doCall();
   if (rep.status === 401 && !options.sansRejeu) { const r = await refreshIfActive(acc); if (r) rep = await doCall(); }
   return rep;
@@ -17346,7 +17358,7 @@ async function vintedPage(acc, method, endpoint, body, options = {}) {
       try { sansRejet(tracerRepub(acc, String(method || 'POST').toUpperCase(), endpoint, body, o), 'trace_repub'); } catch (_) {}   // 5.408 : la FORME (jamais les valeurs)
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null }; }
-  }, acc);
+  }, acc, formeRequete('GET', /^https:/.test(String(endpoint || '')) ? endpoint : `https://${domain}${endpoint}`));
 }
 // ══ 5.455 (`favorisrequetes`, Julien, 26 nov. soir : « A, fais comme Vintex ») — LES FAVORIS PAR LES REQUÊTES DE LA PAGE ══
 //  Remplace, pour les SEULS messages aux favoris, la règle du 21 nov. « on ne fait plus les requêtes » (5.414), sur SA
@@ -17485,7 +17497,7 @@ async function vintedPageFavori(acc, adresse, corps, options = {}) {
       await secuObserver('vinted', acc && acc.vinted_user_id, { status: o.status, json: o.json, texte: o.texte, entetes: ent });
       return { status: o.status, ok: o.ok, json: o.json, viaPage: true, incertain: !!o.reseau, retryAfter: ent['retry-after'] || null };
     } catch (_) { return { status: 0, ok: false, json: null, incertain: true }; }
-  }, acc);
+  }, acc, formeRequete('POST', /^https:/.test(String(adresse || '')) ? adresse : `https://${(acc && acc.domain) || 'www.vinted.fr'}${adresse}`));
 }
 // ══ 5.459.1 (Julien, 28 nov. : « si l'agent ne parvient pas à le faire, il doit se débrouiller, trouver le chemin ») ══════
 //  LA REPRISE D'UN ENVOI AUX FAVORIS, sans cul-de-sac ni doublon :
@@ -19186,7 +19198,7 @@ async function constaterFormulaire(acc, rep) {
   if (!rep || typeof rep !== 'object') return;
   const r = { status: Number(rep.status) || 0, ok: !!rep.ok, json: rep.json == null ? null : rep.json, text: String(rep.texte || ''), viaPage: true };
   try { await secuObserver('vinted', acc && acc.vinted_user_id, { status: r.status, json: r.json, texte: r.text, entetes: rep.dd ? { 'x-datadome': '1' } : {} }); } catch (_) {}
-  if (freinVinted(r.status)) await poserPauseVinted(r.status, 'formulaire', secuRetryAfterMs(rep.ra || null, Date.now()));   // 5.414 : le Retry-After que la page a reçu
+  if (freinVinted(r.status)) await poserPauseVinted(r.status, 'formulaire', secuRetryAfterMs(rep.ra || null, Date.now()), rep.chemin ? formeRequete(rep.methode || 'PAGE', rep.chemin) : null);   // 5.475 : la demande de la PAGE refusée, nommée   // 5.414 : le Retry-After que la page a reçu
   if (refusDeVinted(r)) await poserPrudence(acc, r.status, 'formulaire');
   if (rep.captcha || estCaptchaVinted(r)) await poserCaptcha(acc, r.status);
 }
@@ -24163,10 +24175,12 @@ async function executerMessageFavori(uid,acc,body,opts={}){
     let ln=null,cv=null;
     for(let k=0;k<3&&!cv;k++){
       if(k)await pauseFavori('relire',uid);
-      // C4 : le `read_after_write_token` rendu par la demande accompagne la relecture (la lecture « après écriture » de Vinted) ;
-      //    refusé (4xx) ⇒ la lecture simple, et toujours jusqu'à 3 essais.
-      const raw=q.json&&typeof q.json.read_after_write_token==='string'&&/^[\w.\-]{8,2000}$/.test(q.json.read_after_write_token)?q.json.read_after_write_token:'';
-      ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid)+(raw&&k<2?'?read_after_write_token='+encodeURIComponent(raw):''),null,{timeoutMs:12000});
+      // ⚠️ 5.475 (Julien, 1er déc. : « ce n'est pas des requêtes qui sont envoyées donc on ne devrait pas se prendre de refus ») :
+      //    la relecture se fait EXACTEMENT comme la page la fait (relevé du 23 nov. : `GET api.vinted.fr/messaging/main/conversations/
+      //    {uuid}`, sans paramètre). Le `?read_after_write_token=` ajouté le 27 nov. (C4) n'a JAMAIS été vu dans une requête de la
+      //    page : une adresse que la page n'emploie pas est une demande que Vinted peut refuser (un 403 met TOUT Vinted en pause —
+      //    règle inchangée). La lecture peut retarder : 3 essais espacés, comme avant.
+      ln=await vintedPage(acc,'GET',adresseMessagerieVinted(acc.domain,uuid),null,{timeoutMs:12000});
       if(!frein)frein=freinFavoriAuto(ln);
       if(ln.sansPage)return rep('refuse',0,'onglet_vinted');
       if(frein)return rep('refuse',ln.status);
@@ -24839,6 +24853,12 @@ async function favorisCarte(msg, sender) {
     const avant = await lireEtatFavorisCarte();
     if (avant && avant.actif && avant.uid !== o.uid) return refuse('deja', 'Des messages partent déjà sur un autre compte Vinted : attends la fin, puis renvoie.');
     const ajout = !!(avant && avant.actif && avant.uid === o.uid);
+    // ⚠️ 5.475 (Julien, 1er déc. : « quand je fais tout arrêter, après il faut que je rappuie sur le bouton reprendre si j'en
+    //    sélectionne d'autres ») : SON « Confirmer » d'un NOUVEL envoi part tout de suite. Ce qui survivait à l'envoi d'avant et le
+    //    retenait est levé ici : l'arrêt « Tout arrêter » de la carte du logo (`secuPoserArret`, que l'envoi ne levait pas — le
+    //    message était refusé `tout_arrete`) et SA pause de la file d'avant (`vrmFile.pause`, « Pause après celui-ci »). La pause
+    //    de Vinted (429/403), les plafonds et la vérification ne sont PAS levés : la file attend, et la fenêtre le dit.
+    { const lev = await leverArretsNouvelEnvoi(!ajout); if (!lev.ok) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); }
     // 5.410.8 : « Annuler l'ancienne file et envoyer ces N » (SON choix, dans la confirmation) : la file restée active
     //    chez VRM est arrêtée d'abord (ses favoris en attente deviennent annulés, donc à nouveau à envoyer), puis la nouvelle part.
     if (msg.remplacer === true) { const ar = await apiFavorisCarte(o.uid, 'arreter'); if (!ar.ok) return refuse('serveur', (ar.json && ar.json.message) || 'VRM n’a pas arrêté l’ancienne file : rien n’est parti.'); }
@@ -24874,6 +24894,7 @@ async function favorisCarte(msg, sender) {
   if (quoi === 'arreter') {
     const r = await apiFavorisCarte(o.uid, 'arreter');
     const st = await lireEtatFavorisCarte();
+    await leverPauseFile();   // 5.475 : un envoi arrêté ne garde aucune pause de file
     if (st && st.uid === o.uid) { st.actif = false; st.attente = null; st.fin = { at: Date.now(), raison: 'arret', ...((await pauseVinted().catch(() => null)) ? { pendantPause: true } : {}) }; if (r.json && r.json.carte) st.file = r.json.carte; await poserEtatFavorisCarte(st); }
     await finirActionEnCours('arret');
     return { ok: !!r.ok, etat: st, raison: r.ok ? '' : ((r.json && r.json.message) || 'VRM n’a pas confirmé l’arrêt. Réessaie.') };
@@ -25420,11 +25441,25 @@ async function reprendreModif(msg, sender) {
 }
 // « Tout arrêter » depuis l'écran : la MÊME porte que celle de la carte (tout le navigateur,
 // jusqu'à « Reprendre »), plus la file des favoris de ce compte arrêtée chez VRM.
+// 5.475 : un envoi aux favoris FINI (« Tout arrêter ») ne laisse aucune pause de file derrière lui ; un NOUVEL envoi (son
+//    « Confirmer ») lève l'arrêt de la carte du logo et la pause de la file d'avant. Rend { ok }.
+async function leverArretsNouvelEnvoi(nouveau) {
+  try {
+    const s = await secuLire();
+    if (s && secuArretEffectif(s.evts).arrete) { const r = await secuPoserArret(false, 'carte'); if (!(r && r.accepte)) return { ok: false }; logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».'); }
+  } catch (_) { return { ok: false }; }
+  if (nouveau) { const r = await leverPauseFile(); if (!r.ok) return r; }
+  return { ok: true };
+}
+async function leverPauseFile() {
+  try { if (!(await filePausee())) return { ok: true, r: 'rien' }; const r = await modifierFile((f) => { if (f.pause) { f.pause = ''; f.pauseAt = 0; return 'levee'; } return 'rien'; }); return { ok: !(r && r.erreur), r }; } catch (_) { return { ok: false }; }
+}
 async function arreterDepuisEcran(sender) {
   const st = await lireEtatFavorisCarte();
   let favoris = null;
   if (st && st.actif) favoris = await favorisCarte({ quoi: 'arreter', uid: st.uid }, sender).catch(() => null);
   let tout = null; try { tout = await poserToutArrete(true); } catch (_) { tout = null; }
+  await leverPauseFile();   // 5.475 : l'envoi est FINI — aucune pause de file ne lui survit
   await finirActionEnCours('arret');
   return { ok: true, favoris: !!(favoris && favoris.ok), tout: !!(tout && (tout.accepte || tout.ok)) };
 }
