@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot nouveautes-publique) docs/passation/2026-12-01-nouveautes-publique.md : la page publique, refaite à chaque mise en ligne.
+  { id: 'nouveautes-publique', date: '2026-12-01', titre: 'Les nouveautés, aussi sur vrm.center/nouveautes', phrase: 'Semaine par semaine, à montrer à qui hésite encore.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot tableau-entreprise) docs/passation/2026-12-01-tableau-entreprise.md : le tableau du propriétaire complété.
   { id: 'tableau-entreprise', date: '2026-12-01', titre: 'Ton entreprise : passages en payant et départs', phrase: 'Inscrits du jour, conversion des essais, revenu récurrent même sans Stripe.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
   // (1er déc., lot import-autre-outil-2) docs/passation/2026-12-01-import-autre-outil.md : ses annonces d'un autre outil, par identité.

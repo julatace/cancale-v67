@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Ton entreprise complété** (propriétaire seul) : inscrits jour/7/30 j, passés en payant et départs refaits depuis Stripe, essai → payant, revenu récurrent sur la base si Stripe muet (« au moins »), 5 langues. `2026-12-01-tableau-entreprise.md`. Geste : aucun.
+- **1er déc. · Page publique `/nouveautes`** : refaite à chaque build depuis `src/nouveautes.js` (semaines, sans propriétaire ni cuisine ni n° de version), lien en pied d'accueil. `2026-12-01-nouveautes-publique.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
