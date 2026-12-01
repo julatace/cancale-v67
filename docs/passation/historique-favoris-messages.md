@@ -2490,6 +2490,11 @@ introuvables »), aucune pause posée. Rien n'était envoyé à tort, mais la r�
 - Le document d'une page autre que l'annonce (conversation, notifications) rendu en 429 est vu aussi (même règle), mais la
   forme réelle d'un 429 de Vinted sur un document n'est pas mesurée (Datadome rend souvent 403 + captcha, déjà arrêté).
 - La fenêtre de 60 s : un refus plus ancien sur la même page n'arrête plus rien (la pause posée, elle, dure son palier).
+- **F1T, F1T2, F1X restent rouges** (sim-extension, comme sur `main`) : le rangement par taille est juste mais ne suffit pas.
+  Dans le banc, la page complète tourne dans l'onglet de travail en ARRIÈRE-PLAN : la suite (page 2 et après) ne se charge pas
+  au défilement, la série de 15 n'est jamais lue jusqu'au bout ⇒ `notification_pas_trouvee/liste-pas-lue` (prudent : rien ne
+  part) ; F1T a aussi `offre_prix_inconnu` sur le 1er favori. À trancher avec une mesure de la vraie page (la suite se
+  charge-t-elle sans rendu ?) : pas fait ici.
 
 ### Geste de Julien
 Installer 5.484.0.
