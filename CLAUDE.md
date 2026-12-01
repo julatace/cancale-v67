@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Bancs du changement de mois** : 4 rouges de minuit = 1 défaut app (widget, mois UTC → Paris) + bancs datés « hier »/UTC ; horloge fausse pour rejouer. `2026-12-01-bancs-mois.md`. Geste : aucun.
 - **30 nov. · Régression à froid = #1529 ; échelle du texte lue une fois (S2c)** : écran utile froid 7,0 → 10,1 s (attente lecture/photos, transmis) ; `echelleTexte` gardée (~0,1–0,25 s au montage). `2026-11-30-structure-s2c.md`. Geste : aucun.
-- **30 nov. · Mode ordinateur allumé, ext. 5.470.0** (`serveur`) : un profil Chrome par compte, veille rapide 1 min 30–3 min, push avec texte et compte (un par événement) ; l'écriture « une à la fois » passe par la ligne `discretion_partagee` de la 5.468. `2026-11-28-ordinateur-serveur.md` §9–10. Geste : installer 5.469.0 dans chaque profil, « Allumer ».
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
