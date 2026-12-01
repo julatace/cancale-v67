@@ -17,8 +17,8 @@ export default {
   "deb2.ro.autre": "Non puoi rispondere per ora.",
   "deb2.stock.enLigne": "online",
   "deb2.stock.aEcrire": "da scrivere",
-  "deb2.stock.luRecent": "Ultima lettura: meno di 1 h fa",
-  "deb2.stock.luH": "Ultima lettura: {n} h fa",
-  "deb2.stock.luJ": "Ultima lettura: {n} g fa",
-  "deb2.stock.pasLu": "Non ancora letto: {liste}",
+  "deb2.stock.luRecent": "Letto meno di 1 h fa",
+  "deb2.stock.luH": "Letto {n} h fa",
+  "deb2.stock.luJ": "Letto {n} g fa",
+  "deb2.stock.pasLu": "Non letto: {liste}",
 };

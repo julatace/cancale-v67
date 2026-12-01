@@ -17,8 +17,8 @@ export default {
   "deb2.ro.autre": "You can’t reply right now.",
   "deb2.stock.enLigne": "listed",
   "deb2.stock.aEcrire": "to write",
-  "deb2.stock.luRecent": "Last read: under 1 h ago",
-  "deb2.stock.luH": "Last read: {n} h ago",
-  "deb2.stock.luJ": "Last read: {n} d ago",
-  "deb2.stock.pasLu": "Not read yet: {liste}",
+  "deb2.stock.luRecent": "Read under 1 h ago",
+  "deb2.stock.luH": "Read {n} h ago",
+  "deb2.stock.luJ": "Read {n} d ago",
+  "deb2.stock.pasLu": "Not read: {liste}",
 };

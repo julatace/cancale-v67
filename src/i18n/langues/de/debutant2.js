@@ -17,8 +17,8 @@ export default {
   "deb2.ro.autre": "Antworten ist gerade nicht möglich.",
   "deb2.stock.enLigne": "online",
   "deb2.stock.aEcrire": "zu schreiben",
-  "deb2.stock.luRecent": "Zuletzt gelesen: vor unter 1 Std.",
-  "deb2.stock.luH": "Zuletzt gelesen: vor {n} Std.",
-  "deb2.stock.luJ": "Zuletzt gelesen: vor {n} T.",
-  "deb2.stock.pasLu": "Noch nicht gelesen: {liste}",
+  "deb2.stock.luRecent": "Vor unter 1 Std. gelesen",
+  "deb2.stock.luH": "Vor {n} Std. gelesen",
+  "deb2.stock.luJ": "Vor {n} T. gelesen",
+  "deb2.stock.pasLu": "Nicht gelesen: {liste}",
 };

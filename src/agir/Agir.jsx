@@ -142,7 +142,7 @@ function BarreLectureSeule({ v, vp, site, compte, conv, lien }) {
       <div className="vrm-mp-compose-ro-l">
         <span className="vrm-mp-compose-ro-ic" aria-hidden="true"><Glyphe nom="lock" taille={15}/></span>
         <span className="vrm-mp-compose-ro-t" data-mp-compose-ro="raison" data-mp-raison="">{phraseCourteRo(v, site)}</span>
-        <button type="button" className="vrm-mp-compose-ro-q" aria-expanded={pourquoi ? 'true' : 'false'} aria-label={tr('natif.pourquoi')} data-mp-ro-pourquoi="" onClick={() => setPourquoi((x) => !x)}>?</button>
+        <button type="button" className="vrm-mp-compose-ro-q" aria-expanded={pourquoi ? 'true' : 'false'} aria-label={tr('natif.pourquoi')} data-mp-ro-pourquoi="" onClick={() => setPourquoi((x) => !x)}><span className="vrm-mp-q" aria-hidden="true">?</span></button>
         {geste}
         {vp.ok && conv != null ? <BoutonPanneauConv site={site} compte={compte} conv={conv} action="repondre" libelle={tr('mparf.panneau.repondre')}/> : null}
       </div>

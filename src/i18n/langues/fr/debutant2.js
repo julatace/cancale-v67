@@ -17,8 +17,8 @@ export default {
   "deb2.ro.autre": "Réponse impossible pour l’instant.",
   "deb2.stock.enLigne": "en ligne",
   "deb2.stock.aEcrire": "à écrire",
-  "deb2.stock.luRecent": "Dernière lecture : il y a moins d’1 h",
-  "deb2.stock.luH": "Dernière lecture : il y a {n} h",
-  "deb2.stock.luJ": "Dernière lecture : il y a {n} j",
-  "deb2.stock.pasLu": "Pas encore lu : {liste}",
+  "deb2.stock.luRecent": "Lu il y a moins d’1 h",
+  "deb2.stock.luH": "Lu il y a {n} h",
+  "deb2.stock.luJ": "Lu il y a {n} j",
+  "deb2.stock.pasLu": "Pas lu : {liste}",
 };

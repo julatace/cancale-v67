@@ -1158,7 +1158,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           { cle: 'enligne', garderVide: true, attrs: { className: 'vrm-ui-bande-item vrm-s2d-resume-n' },
             // (1er déc., debutant-2) « au moins 1 024 » devient « 1 024+ » (la même convention que les autres écrans, `ru.stock.auMoins`) :
             // le « + » reste collé au chiffre, la lecture qui manque est NOMMÉE juste dessous (la ligne de fraîcheur).
-            n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? <span className="vrm-ms-au-moins" data-stock-plus="" aria-label={tr('journee.moins') + ' ' + nombre(nAffiche)}>{tr('ru.stock.auMoins', { n: nombre(nAffiche) })}</span> : nombre(nAffiche)) : null),
+            n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? <span className="vrm-ms-plus" data-stock-plus="" aria-label={tr('journee.moins') + ' ' + nombre(nAffiche)}>{tr('ru.stock.auMoins', { n: nombre(nAffiche) })}</span> : nombre(nAffiche)) : null),
             l: <>{tr('deb2.stock.enLigne')}{filtreActif ? tr('stock.filtrees') : ''}</> },
           aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger') } : null,
           // (1er déc., debutant-2) Le 3e chiffre clé : les N° à écrire (la liste vit dans « À faire », un toucher l'ouvre). Le nombre de
