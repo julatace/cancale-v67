@@ -31,6 +31,9 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
+  // (1er déc., ext. 5.486.0 `lirecloche`) docs/passation/2026-12-01-client-complet.md : la liste des favoris lue par la page ; Argent sans ventes lues.
+  { id: 'lire-tous-favoris', date: '2026-12-01', titre: 'Tous tes favoris, lus par l’extension', phrase: 'Extension 5.486.0 : « Lire tous mes favoris ».', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'argent-attente-vinted', date: '2026-12-01', titre: 'Argent : l’attente lue chez Vinted', phrase: 'Même sans ventes lues, ton porte-monnaie s’affiche.', tab: 'argent', pour: 'tous', mode: 'tous' },
   { id: 'avis-recus', date: '2026-12-01', titre: 'Prévenu à chaque avis reçu', phrase: 'Note, date et la vente si Vinted la dit.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot nouveautes-publique) docs/passation/2026-12-01-nouveautes-publique.md : la page publique, refaite à chaque mise en ligne.
   { id: 'nouveautes-publique', date: '2026-12-01', titre: 'Les nouveautés, aussi sur vrm.center/nouveautes', phrase: 'Semaine par semaine, à montrer à qui hésite encore.', tab: 'journee', pour: 'tous', mode: 'tous' },
