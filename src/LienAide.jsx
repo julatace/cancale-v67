@@ -312,7 +312,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
           })}
         </section> : null}
       </>}
-      {exp ? <p className="vrm-lav-pied">{tr('confort.aide.v.pied', { quand: quand(exp) })}{p && p.at ? ` · ${tr('confort.aide.v.liste', { quand: quandListe(p.at) })}` : ''}</p> : null}
+      {exp ? <p className="vrm-lav-pied"><span>{tr('confort.aide.v.pied', { quand: quand(exp) })}</span>{p && p.at ? <span>{tr('confort.aide.v.liste', { quand: quandListe(p.at) })}</span> : null}</p> : null}
     </div>
   );
 }

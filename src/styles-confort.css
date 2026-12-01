@@ -153,7 +153,7 @@ a.n-bouton.vrm-lav-bord, .vrm-lav-bord { display: flex; align-items: center; jus
 .vrm-lav-vide-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--n-vert-fond); color: var(--n-vert); }
 .vrm-lav-vide-ic.is-fin { background: var(--n-teinte); color: var(--n-encre-2); }
 .vrm-lav-tiret { font: var(--n-t-affiche); font-size: 40px; color: var(--n-encre-2); }
-.vrm-lav-pied { margin: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); }
+.vrm-lav-pied { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; row-gap: 2px; margin: 0; text-align: center; font: var(--n-t-legende); color: var(--n-encre-2); }
 @media (min-width: 1024px) { .vrm-lav-tete h1 { font-size: 32px; line-height: 38px; } .vrm-lav-liste { display: grid; grid-template-columns: 1fr 1fr; } }
 /* Le réglage du vendeur : une phrase, LE bouton, puis le lien court et ses trois gestes. */
 .vrm-lar { display: flex; flex-direction: column; gap: 12px; }
