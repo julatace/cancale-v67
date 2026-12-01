@@ -42,6 +42,8 @@ const BOUTONS = [
   ['Paires qui dorment (Republier, Baisser, Favoris)', 'natif/ecrans/PairesDorment.jsx', "onClick: g.ok ? faire : undefined, indisponible: !g.ok", 'onClick: faire, indisponible: false'],
   ['Offres sans réponse (rangée)', 'natif/ecrans/OffresSansReponse.jsx', "onClick={onOuvrir && !refus ? () => onOuvrir(l) : null}", 'onClick={onOuvrir ? () => onOuvrir(l) : null}'],
   ['À relancer (rangée)', 'natif/ecrans/RelancesVentes.jsx', "onClick={refus ? undefined : () => onRelancer && onRelancer(c.uid)}", 'onClick={() => onRelancer && onRelancer(c.uid)}'],
+  ['Annonces : « Baisser à X € » (baisses proposées)', 'natif/ecrans/BaissesProposees.jsx', "onClick={v.ok ? () => onBaisser(p) : undefined}", 'onClick={() => onBaisser(p)}'],
+  ['Annonces : « Baisser à X € » jugé par la porte', 'ecrans/AnnoncesEgalite.jsx', "juger={jugerBaisse} texteRaison={texteCourt}", 'texteRaison={texteCourt}'],
   ['Ancien écran : gestes d\'une paire qui dort', 'ecrans/Comptabilite.jsx', "const porteNon = vP && !vP.ok ? vP : null;", 'const porteNon = null;'],
   ['Ancien écran : offres sans réponse', 'ecrans/Comptabilite.jsx', "porte={porteOffreSR}", ''],
   ['Ancien écran : actions de la sélection', 'ecrans/Comptabilite.jsx', "actions={jugees(cibles)}", 'actions={actions}'],
@@ -71,7 +73,7 @@ const BOUTONS = [
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 9, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi

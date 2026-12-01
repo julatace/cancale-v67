@@ -489,7 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Agir seulement si connecté** : bouton éteint + « Extension pas connectée sur ce compte » (`PasConnectee`) ; Messages : puces plateformes (eBay) et comptes. `2026-12-01-agir-connecte-partout.md`. Geste : aucun.
+- **1er déc. · Agir seulement si connecté** : bouton éteint et sa raison ; Messages : puces par compte. `2026-12-01-agir-connecte-partout.md`. Geste : aucun.
+- **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

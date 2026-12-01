@@ -58,3 +58,45 @@ html[data-theme="dark"] .vrm-maj, html[data-theme="dark"] .vrm-inst { background
 /* (11 nov., capture de Julien : la pilule couvrait la liste et le pied de « Bordereaux à imprimer »)
    Une feuille ou une fenêtre est ouverte ⇒ la pilule se range ; elle revient à la fermeture. */
 body[data-vrm-d3]:not(._) .vrm-maj { display: none; }
+
+/* (1er déc., lot installer-iphone) Le geste dessiné qui bouge (iPhone) et la carte des notifications. */
+.vrm-inst-corps-large { padding-right: 28px; }
+.vrm-inst-anim { display: block; width: 100%; max-width: 240px; height: auto; margin: 2px auto; }
+.vrm-inst-anim .ia-ecran, .vrm-inst-anim .ia-ecran-accueil { fill: var(--vrm-card2, #F2F2F7); }
+.vrm-inst-anim .ia-contour { fill: none; stroke: var(--vrm-line-strong, rgba(0,0,0,.16)); stroke-width: 1.5; }
+.vrm-inst-anim .ia-ligne { fill: var(--vrm-muted, #6E6E73); opacity: .45; }
+.vrm-inst-anim .ia-pale { opacity: .2; }
+.vrm-inst-anim .ia-barre { fill: var(--vrm-card, #FFFFFF); stroke: var(--vrm-line, rgba(0,0,0,.08)); }
+.vrm-inst-anim .ia-encre { fill: none; stroke: var(--vrm-accent-texte, #16181D); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vrm-inst-anim .ia-encre-plein { fill: var(--vrm-accent-texte, #16181D); }
+.vrm-inst-anim .ia-blanc { fill: none; stroke: var(--vrm-card, #FFFFFF); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.vrm-inst-anim .ia-halo { fill: var(--vrm-accent-texte, #16181D); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.vrm-inst-anim .ia-feuille-fond { fill: var(--vrm-card, #FFFFFF); stroke: var(--vrm-line, rgba(0,0,0,.08)); }
+.vrm-inst-anim .ia-choix { fill: var(--vrm-card2, #F2F2F7); stroke: var(--vrm-accent-texte, #16181D); stroke-width: 1.5; }
+.vrm-inst-anim .ia-app { fill: var(--vrm-muted, #6E6E73); opacity: .25; }
+.vrm-inst-anim .ia-feuille, .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm { transform-box: fill-box; transform-origin: center; }
+/* 6 s : Partager s'allume (0–30 %), la feuille monte et « Sur l'écran d'accueil » est choisi (30–60 %),
+   l'écran d'accueil et l'icône VRM qui se pose (60–95 %). */
+.vrm-inst-anim .ia-halo { animation: iaHalo 6s ease-in-out infinite; }
+.vrm-inst-anim .ia-feuille { animation: iaFeuille 6s cubic-bezier(.2,.8,.2,1) infinite; }
+.vrm-inst-anim .ia-choix { animation: iaChoix 6s ease infinite; }
+.vrm-inst-anim .ia-accueil { animation: iaAccueil 6s ease infinite; }
+.vrm-inst-anim .ia-vrm { animation: iaVrm 6s cubic-bezier(.3,1.4,.5,1) infinite; }
+@keyframes iaHalo { 0%, 4% { opacity: 0; transform: scale(.6); } 14% { opacity: .18; transform: scale(1); } 26% { opacity: .18; transform: scale(1.1); } 32%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes iaFeuille { 0%, 30% { opacity: 0; transform: translateY(60px); } 38%, 60% { opacity: 1; transform: translateY(0); } 64%, 100% { opacity: 0; transform: translateY(0); } }
+@keyframes iaChoix { 0%, 44% { fill-opacity: 0; stroke-opacity: 0; } 50%, 60% { fill-opacity: 1; stroke-opacity: 1; } 100% { fill-opacity: 1; stroke-opacity: 1; } }
+@keyframes iaAccueil { 0%, 60% { opacity: 0; } 66%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes iaVrm { 0%, 68% { opacity: 0; transform: scale(.3); } 76%, 95% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+/* Sans mouvement : la dernière image (l'icône posée), immobile. */
+@media (prefers-reduced-motion: reduce) {
+  .vrm-inst-anim .ia-halo, .vrm-inst-anim .ia-feuille, .vrm-inst-anim .ia-choix, .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm { animation: none; }
+  .vrm-inst-anim .ia-feuille { opacity: 0; }
+  .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm { opacity: 1; }
+}
+.vrm-push-cloche { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--vrm-card2, #F2F2F7); color: var(--vrm-accent-texte, #16181D); }
+html[data-theme="dark"] .vrm-push-inst .vrm-push-cloche, html[data-theme="dark"] .vrm-inst-anim .ia-ecran, html[data-theme="dark"] .vrm-inst-anim .ia-ecran-accueil { fill: #2C2C2E; background: #2C2C2E; }
+html[data-theme="dark"] .vrm-inst-anim .ia-barre, html[data-theme="dark"] .vrm-inst-anim .ia-feuille-fond { fill: #3A3A3C; stroke: rgba(255,255,255,.1); }
+html[data-theme="dark"] .vrm-inst-anim .ia-choix { fill: #2C2C2E; }
+/* La carte des notifications se pose AU-DESSUS de la place de « Mettre à jour » : les deux peuvent se croiser. */
+.vrm-push-inst { bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 900px) { .vrm-push-inst { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); } }
