@@ -3868,6 +3868,8 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (1er déc., lot baisse-notif) « Ne plus proposer » une baisse (SON toucher) et la période de chaque proposition (src/baisseProposee.js) — par identité vinted:compte:id.
+  'vrm_baisse_jamais', 'vrm_baisse_proposees',
   // (28 nov., lot sneakers-cote) La référence fabricant, la pointure, la marque et les étiquettes de SES N° (src/sneakers/stockage.js) — SON geste seulement.
   'vrm_sneakers',
   // (22 nov., choix n° 35) « Ce n'est pas un doublon » (Annonces · Photo en double) : { [ids du groupe]: at } — SON toucher, sur tous ses appareils (src/photoEnDouble.js).
@@ -6418,6 +6420,25 @@ async function numerosServisImport() {
   (load('vinted_used_numeros', []) || []).forEach((v) => add(v, 'a déjà servi dans VRM (il ne se redonne jamais)'));
   return pris;
 }
+// (1er déc., lot import-autre-outil-2) LES ANNONCES QUE VRM CONNAÎT DÉJÀ, par identité (src/importStock.js
+// `identitesLigne`) : une ligne du fichier qui en désigne une est « déjà là », jamais importée deux fois.
+// Jamais un titre. Clé ⇒ la raison dite sur la ligne.
+const identitesPrisesImport = () => {
+  const m = new Map();
+  const add = (k, raison) => { if (k && !m.has(k)) m.set(k, raison); };
+  try { for (const x of ((_acctCache.listings && _acctCache.listings.items) || [])) if (x && x.id != null) { add('vinted:' + x.id, 'annonce Vinted'); add('id:' + x.id, 'annonce Vinted'); } } catch (_) {}
+  Object.keys(load('vinted_annonce_numeros', {}) || {}).forEach((id) => { if (/^\d{5,}$/.test(id)) { add('vinted:' + id, 'annonce Vinted numérotée'); add('id:' + id, 'annonce Vinted numérotée'); } });
+  Object.keys(load('vrm_lbc_liens', {}) || {}).forEach((id) => { if (/^\d{6,}$/.test(id)) { add('lbc:' + id, 'annonce Leboncoin reliée'); add('id:' + id, 'annonce Leboncoin reliée'); } });
+  lireStockImporte().forEach((x) => (Array.isArray(x && x.identites) ? x.identites : []).forEach((k) => add(k, 'déjà importée')));
+  return m;
+};
+// Le premier N° NEUF d'un import : le plus haut N° NUMÉRIQUE servi + 1 (§5 : on part du plus haut, jamais
+// d'un trou ; l'archive « B… » n'est pas une série de nouveaux N°). `pris` : les N° servis (cleNum ⇒ raison).
+const departNeuf = (pris) => {
+  let haut = 0;
+  for (const k of pris.keys()) { const n = Number(k); if (/^\d+$/.test(String(k)) && Number.isFinite(n) && n > haut) haut = n; }
+  return haut + 1;
+};
 // Les ventes déjà lues par VRM, par identité (`plateforme:n°`), sur cet appareil. Le vrai
 // garde-fou est dans `ventesDeclarables`/`ventesFaites` : une vente importée dont le n°
 // est lu n'y compte pas (une lecture arrivée APRÈS l'import ne compte pas deux fois).
@@ -6448,7 +6469,7 @@ const outilsImport = {
     }
     const pris = await numerosServisImport();
     if (!pris) return null;
-    return { numeroDe: numeroDImport, numeroPris: (n) => pris.get(cleNum(n)) || '', archive: archiveNumeros() };
+    return { numeroDe: numeroDImport, numeroPris: (n) => pris.get(cleNum(n)) || '', archive: archiveNumeros(), identitesPrises: identitesPrisesImport(), numerosNeufs: true, depart: departNeuf(pris) };
   },
   ecrire: async (mode, w) => {
     if (!isCloudReady()) return { ok: false, raison: 'Tes données ne sont pas encore chargées : réessaie dans un instant.' };
@@ -15899,7 +15920,11 @@ function TitreDocument({ tab }) {
 //   · les N° CHANGÉS (doublon réglé, changé à la main, ancien N° archivé : `reattribueAEcrire` sur la fiche) — « C'est fait »
 //     pose `reattribue.ecrit` + `cartonVerifie` (le geste « C'est écrit » d'Annonces, annulable), jamais le N° lui-même.
 // La liste reste jusqu'à ces touchers ; rien ne change un numéro ici.
-const lignesNumerosAEcrire = (d, fiches) => {
+// (1er déc., Julien : « il y a presque que des articles vendus ») Seuls les N° d'articles ENCORE CHEZ LUI sont montrés : la liste des
+// paires présentes publiée par Annonces (`numsPresents` : annonce présente, vente pas encore partie, retour remis en stock — §11).
+// Un article vendu et parti n'a plus de carton à numéroter. `presents` null (liste jamais publiée ⇒ « pas su ») : rien n'est caché.
+// Rien n'est effacé : la ligne revient si l'article revient (retour).
+const lignesNumerosAEcrire = (d, fiches, presents = null) => {
   const L = []; const vus = new Set();
   for (const [id, f] of Object.entries(fiches || {})) {
     if (!reattribueAEcrire(f)) continue;
@@ -15912,14 +15937,14 @@ const lignesNumerosAEcrire = (d, fiches) => {
     const f = x.id != null ? (fiches || {})[String(x.id)] || null : null;
     L.push({ cle: 'n:' + x.numero, id: x.id != null ? String(x.id) : '', numero: String(x.numero), ancien: '', raison: 'neuf', titre: String((f && f.title) || ''), photo: (f && f.photo) || '', sorte: 'neuf' });
   }
-  return L;
+  return presents instanceof Set ? L.filter((l) => presents.has(cleNum(l.numero))) : L;
 };
 function useNumerosAEcrire() {
   const lire = () => ({ d: load(CLE_A_ECRIRE, null), fiches: load('vinted_annonce_numeros', {}) || {} });
   const [st, setSt] = React.useState(lire);
   React.useEffect(() => { const f = () => setSt(lire()); window.addEventListener('vrm:save', f); window.addEventListener('storage', f); const off = onCloudReady(f);
     return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', f); if (typeof off === 'function') off(); }; }, []);
-  const lignes = lignesNumerosAEcrire(st.d, st.fiches);
+  const lignes = lignesNumerosAEcrire(st.d, st.fiches, numsPresents());
   const fait = (ls) => {
     const neufs = new Set(ls.filter((l) => l.sorte === 'neuf').map((l) => cleNum(l.numero)));
     if (neufs.size) { const d = load(CLE_A_ECRIRE, null); const items = d && Array.isArray(d.items) ? d.items : []; save(CLE_A_ECRIRE, { v: 1, items: items.filter((x) => !neufs.has(cleNum(x && x.numero))) }); }
