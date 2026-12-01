@@ -56,7 +56,7 @@ const ACHAT_DE = new Map(VENTES.map((v, i) => [v.transaction_id, ACHATS[i].trans
 // Ce que l'extension écrira ensuite (X) : une vente À EXPÉDIER (elle reçoit un N°) et un achat neuf.
 const VENTE_NEUVE = sc.ordre({ tx: '96199999', titre: 'Nike Vomero 5 gris taille 42', prix: 80, statut: sc.STATUT_AEXP, tus: 'needs_action', dateMs: NOW - 3600e3 });
 const VENTE_NEUVE2 = sc.ordre({ tx: '96199998', titre: 'Adidas Campus 00s gris taille 40', prix: 70, statut: sc.STATUT_AEXP, tus: 'needs_action', dateMs: NOW - 1800e3 });
-const ACHAT_NEUF = sc.ordre({ tx: '91199999', conv: '97199999', titre: 'Nike Vomero 5 gris 42', prix: 30, statut: sc.STATUT_RELAIS, dateMs: NOW - 2 * J });
+const ACHAT_NEUF = { ...sc.ordre({ tx: '91199999', conv: '97199999', titre: 'Nike Vomero 5 gris 42', prix: 30, statut: sc.STATUT_FINAL, dateMs: NOW - 12 * J }), size_title: '42' };
 
 function fabriquer() {
   const at = '2026-11-01T10:00:00.000Z';
@@ -285,9 +285,16 @@ async function unLien(pg) {
       await pC.pg.locator('[data-vn-plus]').first().click({ timeout: 8000 }).catch(() => {});
       await attendrePg(pC.pg, () => !!document.querySelector('[data-vn-serie-relier]'), 8000);
       await pC.pg.locator('[data-vn-serie-relier]').first().click().catch(() => {});
-      await attendrePg(pC.pg, () => !!document.querySelector('[data-la-meilleure] [data-la-relier]'), 15000);
-      await pC.pg.locator('[data-la-meilleure] [data-la-relier]').click().catch(() => {}); await pC.pg.waitForTimeout(250);
-      await pC.pg.locator('[data-la-oui]').click({ timeout: 5000 }).catch(() => {});
+      let relieF = false;
+      for (let k = 0; k < 12 && !relieF; k++) {
+        if (!await attendrePg(pC.pg, () => !!document.querySelector('[data-la-serie]') && !!document.querySelector('[data-la-grille] [data-la-achat]'), 15000)) break;
+        await pC.pg.waitForTimeout(300);
+        if (!await pC.pg.locator('[data-la-meilleure] [data-la-relier]').count()) { await pC.pg.locator('[data-la-passer]').click().catch(() => {}); await pC.pg.waitForTimeout(600); continue; }
+        await pC.pg.locator('[data-la-meilleure] [data-la-relier]').click(); await pC.pg.waitForTimeout(250);
+        await pC.pg.locator('[data-la-oui]').click({ timeout: 5000 }).catch(() => {});
+        relieF = true;
+      }
+      dit(relieF, 'F « Relier » + « Oui » pendant le refus de la base');
       await pC.pg.waitForTimeout(400);
       await pC.pg.locator('[data-relier-fermer]').first().click({ timeout: 3000 }).catch(() => {});
       const vu = await attendrePg(pC.pg, () => !!document.querySelector('[data-pilule-etat="echec"] [data-pilule-reessayer]'), 20000);
@@ -298,7 +305,7 @@ async function unLien(pg) {
       C.etat.faute = null;
       await pC.pg.locator('[data-pilule-reessayer]').first().click({ timeout: 4000 }).catch(() => {});
       await H.attendre(() => n(liensDe(H.dataMain(base))) === n(avant) + 1, 15000);
-      dit(n(liensDe(H.dataMain(base))) === n(avant) + 1 && justes(liensDe(H.dataMain(base))), `F « Réessayer », la panne levée : le lien est en base (${n(liensDe(H.dataMain(base)))})`);
+      dit(n(liensDe(H.dataMain(base))) === n(avant) + 1 && justes(liensDe(H.dataMain(base))), `F « Réessayer », la panne levée : le lien est en base (${n(avant)} → ${n(liensDe(H.dataMain(base)))})`);
       await C.fermer();
     }
     await A.fermer();
