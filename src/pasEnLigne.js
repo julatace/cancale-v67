@@ -340,9 +340,13 @@ export function presentsDe({ articles, fiches = {}, horsArticles = 0, cle = cleD
 // Une vente est RELIÉE à un achat par SON lien (`vinted_sale_overrides[tx].buyFromId`, posé par SON clic) ;
 // une vente annulée, remboursée ou en retour n'a rien vendu (la paire est revenue). Rend [ms] (sans date : +∞,
 // la plus prudente : elle peut être n'importe quel achat).
-export function ventesLibresDe({ ventes, saleOv = {} } = {}) {
-  if (!Array.isArray(ventes)) return null;
-  const out = [];
+// (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») `autres` : les dates des ventes des
+// AUTRES sites (Leboncoin, eBay, Vestiaire, vendu ailleurs, ventes importées), sorties de `ventesAutresLibres` ;
+// `null` = un de ces sites pas lu (pas su ⇒ `null`), `undefined` = aucune (l'ancien appel, Vinted seul).
+// Avant, une paire achetée sur Vinted et vendue sur Leboncoin restait « pas en ligne » pour toujours.
+export function ventesLibresDe({ ventes, saleOv = {}, autres } = {}) {
+  if (!Array.isArray(ventes) || autres === null) return null;
+  const out = Array.isArray(autres) ? autres.filter((t) => typeof t === 'number' && !Number.isNaN(t)) : [];
   for (const v of ventes) {
     if (!v || v.transaction_id == null || ANNULE.test(str(v.status))) continue;
     const o = saleOv && saleOv[str(v.transaction_id)];
@@ -350,5 +354,22 @@ export function ventesLibresDe({ ventes, saleOv = {} } = {}) {
     const t = dateMs(v.date);
     out.push(t == null ? Infinity : t);
   }
+  return out;
+}
+
+// ── 5 bis. LES VENTES DES AUTRES SITES → `autres` (1er déc., tout-compter) ─────────────────
+// `vendus` : la sortie de `ventesFaites` (src/App.jsx, LA règle de « vendu », toutes plateformes : Leboncoin prouvée
+// `isSeller`, non annulée ; eBay payée, engagée ; Vestiaire non annulée ; vendu ailleurs ; importées ; comptes écartés
+// déjà retirés) — jamais une seconde règle. On en garde les ventes qui ne sont PAS une vente Vinted lue (celles-là
+// passent par `ventes`, avec leur lien `buyFromId`) : leur date de vente, et +∞ pour une vente sans date ou au
+// montant pas lu sans date (la plus prudente : elle peut être n'importe quel achat). Aucune n'est reliée à un achat
+// par un lien de SON clic aujourd'hui : chacune peut être un achat sans N°. `null` (pas su) ⇒ `null`.
+export function ventesAutresLibres(vendus) {
+  if (!vendus || !Array.isArray(vendus.lignes)) return null;
+  const out = [];
+  const tsOk = (t) => (Number.isFinite(t) && t > 0 ? t : Infinity);
+  for (const l of vendus.lignes) if (l && (l.plateforme !== 'Vinted' || l.importee)) out.push(tsOk(l.ts));
+  for (const l of arr(vendus.nonComptees)) if (l && (l.plateforme !== 'Vinted' || l.importee)) out.push(tsOk(l.ts));
+  for (let i = 0; i < Math.max(0, Number(vendus.sansDate) || 0); i++) out.push(Infinity);
   return out;
 }
