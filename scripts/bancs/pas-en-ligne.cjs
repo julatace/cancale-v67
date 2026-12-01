@@ -21,6 +21,10 @@
 //      « Leboncoin ·xxxx », sous « Pourquoi ? » ses 2 comptes par leur NOM, 300 « peut-être vendus » ;
 //   I  (vendus) tout lu : « Au moins 36 » (36 prouvés, 300 achats peut-être vendus), la ligne « 300 achats peut-être
 //      vendus », « Relier mes annonces », Ma journée « Au moins 36 articles… ».
+// (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») :
+//   J  (ailleurs) les 300 achats Vinted, AUCUNE vente Vinted, UNE vente LEBONCOIN avant-hier (pas reliée) : les 300 sont
+//      « peut-être vendus » (la vente Leboncoin peut être n'importe lequel), jamais « à confirmer » ni comptés — sur le
+//      code d'avant, la vente Leboncoin n'existait pas pour cette règle : « 300 à confirmer ».
 // Lancer : BANC_PORT=84xx node scripts/bancs/pas-en-ligne.cjs   (SHOT=prefixe pour les captures)
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -58,7 +62,7 @@ const lignesLbc = (scenario) => {
   return [
     { id: 'lbc_listings', data: { items, lectures: { ['lbc-account:' + LBC_SIEN]: { at: ISO(lu), total: 3, n: 3, ids: Object.keys(items).filter((k) => k.startsWith('41')) } } } },
     { id: 'lbc_accounts', data: { accounts } },
-    { id: 'lbc_ventes', data: { ventes: {} } },
+    { id: 'lbc_ventes', data: { ventes: scenario === 'ailleurs' ? { '777001': { txId: '777001', isSeller: true, title: TITRE, price: 9000, dateVente: ISO(AUJ - 2 * J), stepStatus: 'validation', stepLabel: 'Paiement effectué', account: LBC_SIEN, itemId: 4100000000 } } : {} } },
   ];
 };
 // 300 achats Vinted finalisés (il y a 20 à 319 jours), jamais reliés ; 300 ventes pas reliées (aujourd'hui à il y a 299 j).
@@ -70,6 +74,11 @@ const lignes = (scenario) => {
   if (scenario === 'julien' || scenario === 'vendus') {
     L.push({ id: 'harvest_111_orders_purchased', data: { capturedAt: ISO(AUJ - 3600000), nItems: ACHATS_V.length, payload: { my_orders: ACHATS_V, pagination: { total_entries: ACHATS_V.length } } } });
     L.push({ id: 'harvest_111_orders_sold', data: { capturedAt: ISO(AUJ - 3600000), nItems: VENTES_V.length, payload: { my_orders: VENTES_V, pagination: { total_entries: VENTES_V.length } } } });
+    L.push(...lignesLbc(scenario));
+  }
+  if (scenario === 'ailleurs') {
+    L.push({ id: 'harvest_111_orders_purchased', data: { capturedAt: ISO(AUJ - 3600000), nItems: ACHATS_V.length, payload: { my_orders: ACHATS_V, pagination: { total_entries: ACHATS_V.length } } } });
+    L.push({ id: 'harvest_111_orders_sold', data: { capturedAt: ISO(AUJ - 3600000), nItems: 0, payload: { my_orders: [], pagination: { total_entries: 0 } } } });
     L.push(...lignesLbc(scenario));
   }
   return L;
@@ -271,6 +280,23 @@ const lignesFeuille = (pg) => pg.evaluate(() => [...document.querySelectorAll('[
         dit(/Au moins 36 articles achetés pas en ligne/.test(c), `${t} : I — Ma journée : « Au moins 36 articles achetés pas en ligne »`, c.slice(0, 120));
         await finPage(r3.pg, r3.errs, t, 'vendus journée');
         await r3.ctx.close();
+      });
+      await essaie(t + ' ailleurs', async () => {
+        const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'ailleurs', tab: 'achats' });
+        await pg.waitForSelector('[data-pel-entree]', { timeout: 40000 }).catch(() => {});
+        const e = await pg.evaluate(() => { const el = document.querySelector('[data-pel-entree]'); return el ? { n: el.getAttribute('data-pel-entree'), t: el.innerText.replace(/\s+/g, ' ') } : null; });
+        if (e) {
+          await toucher(pg, tel, '[data-pel-entree]');
+          await pg.waitForSelector('[data-feuille-pas-en-ligne] [data-pel="lu"]', { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(500);
+          await shot(pg, nomShot + '-ailleurs-feuille');
+          const v = await pg.evaluate(() => { const el = document.querySelector('[data-pel="lu"]'); const p = document.querySelector('[data-pel-manque-principal]');
+            return el ? { n: el.getAttribute('data-pel-n'), pe: el.getAttribute('data-pel-peut-etre-vendus'), ac: el.getAttribute('data-pel-a-confirmer'), v: el.querySelector('.vrm-pel-nombre').innerText, p: p ? p.getAttribute('data-pel-manque-principal') + ':' + p.innerText : '' } : null; });
+          dit(!!v && v.pe === '300' && v.ac === '0' && v.n === '36', `${t} : J — une vente LEBONCOIN pas reliée : les 300 achats Vinted « peut-être vendus », 0 à confirmer, 36 prouvés`, JSON.stringify(v));
+          dit(!!v && /^ventes:.*300 achats peut-être vendus/.test(v.p), `${t} : J — la ligne « 300 achats peut-être vendus »`, v && v.p);
+        } else dit(false, `${t} : J — l'entrée d'Achats existe`, 'absente');
+        await finPage(pg, errs, t, 'ailleurs');
+        await ctx.close();
       });
       await essaie(t + ' rien', async () => {
         const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'rien', tab: 'achats' });

@@ -497,8 +497,8 @@ import { libererCasesPartis, remettreCase, resteAuStock, etatCase, partieDuStock
 // ⟦← App.jsx #92⟧
 import { annoncesActuelles, annoncesVcStock, classerRangees } from "../stockAnnonces.js";
 import { PasEnLigneDetail, texteCartePasEnLigne, texteNombrePasEnLigne } from "../PasEnLigne.jsx";   // (11 nov., lot pas-en-ligne)
-import { CLE_COMPTES_EXCLUS as CLE_COMPTES_EXCLUS_PEL, exclusNormes as exclusNormesPel } from "../../api/_lib/comptes-exclus.js";   // (1er déc.) comptes écartés : jamais nommés
-import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, preuveLbcDe, ventesLibresDe, presentsDe as presentsPasEnLigne, seuilValide as seuilValidePasEnLigne, SEUIL_DEFAUT as SEUIL_PAS_EN_LIGNE_DEFAUT, CLE_SEUIL_PAS_EN_LIGNE } from "../pasEnLigne.js";
+import { CLE_COMPTES_EXCLUS as CLE_COMPTES_EXCLUS_PEL, exclusNormes as exclusNormesPel, excluAutreDe as excluAutreDeAchats } from "../../api/_lib/comptes-exclus.js";   // (1er déc.) comptes écartés : jamais nommés
+import { DEMANDE_OUVRIR_ACHAT, candidatsPasEnLigne, jugerPasEnLigne, preuveLbcDe, ventesLibresDe, ventesAutresLibres, presentsDe as presentsPasEnLigne, seuilValide as seuilValidePasEnLigne, SEUIL_DEFAUT as SEUIL_PAS_EN_LIGNE_DEFAUT, CLE_SEUIL_PAS_EN_LIGNE } from "../pasEnLigne.js";
 // ⟦← App.jsx #93⟧
 import { enLigneDeuxFois, texteCarte as texteEnLigneDeuxFois, raisonPasSu as raisonPasSuEnLigne } from "../enLigneDeuxFois.js";
 import { useAvisBas, AvisBasDetail, titreAvisBas, detailAvisBas } from "../AvisNegatifJournee.jsx";   // (11 nov., lot avis-negatif) la carte « Avis 2★ reçu »
@@ -6460,7 +6460,11 @@ const lirePhotosHorsPasEnLigne = async (ids) => {
     return m;
   } catch (_) { return null; }
 };
-function usePasEnLigne({ actif = false, accounts = [], achats = null, ventes = null, hors = [], horsMasques = [] } = {}) {
+// (1er déc., tout-compter) `autresVentes` : `ventesFaites` des AUTRES sites (Leboncoin, eBay, Vestiaire, ailleurs,
+// importées) — `undefined` en cours, `null` un site pas lu, sinon la sortie de la règle.
+// (1er déc., tout-compter) `autresAchats` : ses achats LEBONCOIN et VESTIAIRE (forme `achatsAutresPourRelier`, identité
+// `lbc:{n°}` / `vc:{n°}`) — jugés comme ses achats Vinted (relié par SON clic = déjà mis en ligne). `null` = pas lus : aucun.
+function usePasEnLigne({ actif = false, accounts = [], achats = null, autresAchats = null, ventes = null, autresVentes = null, hors = [], horsMasques = [] } = {}) {
   const [seuil, setSeuilEtat] = useStateCle(CLE_SEUIL_PAS_EN_LIGNE, () => seuilValidePasEnLigne(load(CLE_SEUIL_PAS_EN_LIGNE, SEUIL_PAS_EN_LIGNE_DEFAUT)));
   const setSeuil = (v) => { const x = seuilValidePasEnLigne(v); setSeuilEtat(x); save(CLE_SEUIL_PAS_EN_LIGNE, x); };
   const [lecture, setLecture] = useState(undefined);
@@ -6473,11 +6477,12 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, ventes = n
     const connus = new Set(Object.values(numeros).map((f) => (f && f.numero != null ? cleNum(f.numero) : '')).filter(Boolean));
     const venduSig = load('vrm_stock_vendus', null);
     const vendus = new Set((venduSig && Array.isArray(venduSig.nums) ? venduSig.nums : []).map((x) => cleNum(x)).filter(Boolean));
-    const A = Array.isArray(achats) ? achats.map((o) => ({ transaction_id: o && o.transaction_id, title: o && o.title, date: o && o.date, status: o && o.status, photo: orderPhoto(o) || null, prix: montantCommande(o) })) : null;
+    const A = Array.isArray(achats) ? [...achats.map((o) => ({ transaction_id: o && o.transaction_id, title: o && o.title, date: o && o.date, status: o && o.status, photo: orderPhoto(o) || null, prix: montantCommande(o) })),
+      ...(Array.isArray(autresAchats) ? autresAchats : []).map((o) => ({ transaction_id: o.transaction_id, title: o.title, date: o.date, status: o.status, photo: o.photo || null, prix: o.price ? o.price.amount : null }))] : null;
     return candidatsPasEnLigne({ hors, masquesHors: new Set((horsMasques || []).map(String)), importes: lireStockImporte(), achats: A,
       liens: liensParAchat(numeros, load('vinted_sale_overrides', {}) || {}), connus, vendus, prixParNum: load('vinted_buyprice_by_num', {}) || {}, cle: cleNum });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actif, achats, hors, horsMasques, tic]);
+  }, [actif, achats, autresAchats, hors, horsMasques, tic]);
   const besoin = !!actif && cand.candidats.length > 0;
   const cleComptes = (accounts || []).map((a) => String((a && a.vinted_user_id) || '')).filter(Boolean).sort().join(',');
   useEffect(() => {
@@ -6493,7 +6498,7 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, ventes = n
   }, [besoin, cleComptes, tic]);
   const r = useMemo(() => {
     if (!besoin) return { su: true, seuil, liste: [], aConfirmer: [], recents: 0, sansDate: 0, enLigne: 0, manques: { sources: [], sansNumero: 0, pasRelies: 0 }, vide: true };
-    if (lecture === undefined) return undefined;
+    if (lecture === undefined || autresVentes === undefined) return undefined;
     if (lecture === null) return null;
     const numeros = load('vinted_annonce_numeros', {}) || {};
     const pairsLost = load('vinted_pairs_lost', {}) || {};
@@ -6519,13 +6524,14 @@ function usePasEnLigne({ actif = false, accounts = [], achats = null, ventes = n
     if (lecture.vc === null) sources.push({ plateforme: 'vestiaire', nom: 'Vestiaire', ok: false });
     else if (lecture.vc && lecture.vc.lst && lecture.vc.lst.items) { const t = Date.parse(lecture.vc.lst.capturedAt || ''); sources.push({ plateforme: 'vestiaire', nom: 'Vestiaire', ok: true, lu: Number.isFinite(t) ? t : null, complet: lecture.vc.lst.complet === true }); }
     // (1er déc.) Les ventes pas reliées à un achat : un achat sans N° qu'elles peuvent être est « peut-être vendu ».
-    const ventesLibres = ventesLibresDe({ ventes, saleOv: load('vinted_sale_overrides', {}) || {} });
+    // (1er déc., tout-compter) + les ventes Leboncoin, eBay, Vestiaire, ailleurs et importées (`ventesAutresLibres`).
+    const ventesLibres = ventesLibresDe({ ventes, saleOv: load('vinted_sale_overrides', {}) || {}, autres: ventesAutresLibres(autresVentes) });
     const j = jugerPasEnLigne({ candidats: cand.candidats, presents, sources, ventesLibres, seuilJours: seuil, maintenant: Date.now(), cle: cleNum });
     // L'emplacement : sa case dans « Mes meubles » (par N°), sinon celui écrit dans le fichier importé.
     const ou = (c) => { if (!c.cle) return c.ou || ''; const o = ouDansMeubles(c.cle); return o ? `${o.meuble.name || 'Meuble'} · ${o.libelle}` : (c.ou || ''); };
     return { ...j, liste: j.liste.map((c) => ({ ...c, ou: ou(c) })), aConfirmer: j.aConfirmer.map((c) => ({ ...c, ou: ou(c) })), achatsSu: cand.achatsSu };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [besoin, lecture, seuil, cand, ventes]);
+  }, [besoin, lecture, seuil, cand, ventes, autresVentes]);
   return { r, seuil, setSeuil, relire: () => { setLecture(undefined); setTic((x) => x + 1); } };
 }
 // ⟦← App.jsx #256⟧
@@ -8807,11 +8813,32 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // propriétaire est cet écran (§11). CONSOMMÉS par le partage des groupes
   // d'accompagnement (src/communaute/accompagnement.js), qui ne relit aucun achat.
   // Un compte non lu ⇒ on ne publie RIEN : la dernière publication, complète, reste (§5).
+  // (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») + ses achats LEBONCOIN (côté acheteur,
+  // non annulés, au total payé LU `prixListe` — sinon comptés sans argent) et ses achats HORS PLATEFORME (au prix SAISI,
+  // doubles masqués retirés). Leboncoin pas encore lu ⇒ on attend ; pas lisible ⇒ on ne publie RIEN (la dernière reste).
   useEffect(() => {
     if (!Array.isArray(buys.items) || buys.error) return;
     if ((Array.isArray(buys.failedUids) ? buys.failedUids : []).some(u => !acctOff(u))) return;
+    if (lbcLu !== true) return;
     try {
       const an0 = new Date().getFullYear() - 1, jours = {}, l = [];
+      const poser = (t, eur, compte, titre) => {
+        if (isNaN(t) || new Date(t).getFullYear() < an0) return;
+        const k = jourClef(new Date(t)), j = jours[k] || (jours[k] = [0, 0]);
+        j[0] += 1; if (eur != null && Number.isFinite(eur)) j[1] += Math.round(eur * 100);
+        l.push([t, compte, titre, eur]);
+      };
+      const exclusLbc = excluAutreDeAchats(load(CLE_COMPTES_EXCLUS_PEL, {}), null);
+      for (const o of ((lbcVentes && lbcVentes.achats) || [])) {
+        if (!o || o.isSeller !== false || lbcAnnulee(o) || (exclusLbc && exclusLbc('leboncoin', o))) continue;
+        const c = Number(o.prixListe);
+        poser(Date.parse(o.dateVente || ''), Number.isInteger(c) && c > 0 ? c / 100 : null, 'Leboncoin', String(o.title || ''));
+      }
+      for (const b of horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || [])) {
+        if (!b) continue;
+        const d = String(b.date || '');
+        poser(/^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T12:00:00') : Date.parse(d), prixAchatHorsNombre(b), 'Hors plateforme', String(b.title || ''));
+      }
       for (const o of buysBase) {
         if (achatAnnule(o)) continue;
         const t = o && o.date ? Date.parse(o.date) : NaN;
@@ -8828,7 +8855,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(l300))) save('vrm_achats_releve', { v: 1, l: l300, at: Date.now() });
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buys.items, buys.error, buys.failedUids, buysBase]);
+  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes]);
   // (29 oct.) Combien de reçus reçus par email se relient à un achat AFFICHÉ, par
   // son n° de transaction (la même règle que la ligne, §11). `null` tant que les
   // reçus ou les achats ne sont pas lus — jamais un « 0 » inventé.
@@ -16401,9 +16428,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (src/pasEnLigne.js). Les achats Vinted ne sont jugés que LUS (pas su ⇒ aucun).
   // (16 nov., lot achats-retour) Un achat en retour / litige / remboursé n'est pas « acheté, pas en ligne ».
   const buysAJuger = useMemo(() => buysBase.filter((o) => !achatHorsRelier(o, achatsHorsRelierRes)), [buysBase, achatsHorsRelierRes]);
+  const pelAutresAchats = useMemo(() => { if (lbcLu !== true) return null; try { return achatsAutresPourRelier({ lbcAchats: (lbcVentes && lbcVentes.achats) || null, vcAchats: ((vcEtat || vcBrut) && (vcEtat || vcBrut).achats) || null, annulee: lbcAnnulee }); } catch (_) { return null; } }, [lbcLu, lbcVentes, vcEtat, vcBrut]);
   // (20 nov., bugs-terrain) Pas dans le moteur des outils de retrait (`modeRetraits`) : il ne montre pas « Achetés, pas en ligne ».
   const pasEnLigne = usePasEnLigne({ actif: (curSub === 'journee' || curSub === 'achats') && !modeRetraits, accounts, achats: Array.isArray(buys.items) && !buys.error ? buysAJuger : null,
-    ventes: Array.isArray(sales.items) && !sales.error && !(sales.failedUids || []).length ? sales.items : null, hors: offBuysTous, horsMasques });
+    // (1er déc., tout-compter) + ses achats Leboncoin et Vestiaire, LUS (Leboncoin pas lu ⇒ aucun : jamais deviné).
+    autresAchats: pelAutresAchats,
+    ventes: Array.isArray(sales.items) && !sales.error && !(sales.failedUids || []).length ? sales.items : null,
+    // (1er déc., tout-compter) Les ventes des autres sites, par LA règle de « vendu » (`vendus`, `ventesFaites`) : en cours tant
+    // qu'un site se lit, `null` si un site n'a pas pu être lu (pas su ⇒ aucun achat sans N° n'est jugé).
+    autresVentes: (lbcLu === undefined || ebayCmd === undefined || ventesVc === undefined) ? undefined : (lbcLu === null || ebayCmd === null || ventesVc === null) ? null : vendus,
+    hors: offBuysTous, horsMasques });
   const pasEnLigneJ = pasEnLigne.r && pasEnLigne.r.su ? pasEnLigne.r : null;
   const [feuillePasEnLigne, setFeuillePasEnLigne] = useState(false);
   const ouvrirPasEnLigne = (c) => {

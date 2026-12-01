@@ -152,7 +152,13 @@ export const achatAnnule = (o) => /annul|rembours|refus/i.test(String((o && o.st
 // cleNum(n)    : l'identité d'un N° (« 007 » = « 7 »)
 const cleNumDefaut = (n) => { const s = String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
 const lienGros = (e) => (e && e.buyGros && typeof e.buyGros === 'object' && String(e.buyGros.id || '').trim() ? String(e.buyGros.id).trim() : '');
-export function registreDesAchats({ achats = null, hors = [], fiches = null, ventilationDe = () => null, exclu = null, periode, manque = [], montantHors = null, sourceHors = null, gros = null, cleNum = cleNumDefaut } = {}) {
+// autres       : (1er déc., tout-compter) les achats LEBONCOIN et VESTIAIRE, sous la forme de `achatsAutresPourRelier`
+//                (src/achatsAutresRelier.js : identité `lbc:{tx}` / `vc:{commande}`, annulés retirés, prix = le total payé
+//                LU — `prixListe` Leboncoin — sinon aucun). `null` = pas lus (le manque est NOMMÉ, le total dit « au moins »).
+//                Chacun a SA ligne : jamais deux fois (identité), jamais rapproché d'un achat Vinted par le titre (§5).
+// autresManque : les sites dont les achats n'ont pas pu être lus (['Leboncoin'], …)
+// excluAutre(site, brut) : un compte Leboncoin / Vestiaire écarté par SON choix (api/_lib/comptes-exclus.js)
+export function registreDesAchats({ achats = null, hors = [], fiches = null, ventilationDe = () => null, exclu = null, periode, manque = [], montantHors = null, sourceHors = null, gros = null, cleNum = cleNumDefaut, autres = [], autresManque = [], excluAutre = null } = {}) {
   if (!PERIODE_OK.test(String(periode || ''))) return null;
   // Les fiches reliées à un achat PAR SON CLIC : n° de transaction → fiches ;
   // id d'achat en gros → fiches (`buyGros`).
@@ -209,6 +215,29 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
     if (l.ts == null) { sansDate.push(l); continue; }
     if (dansPeriode(ymLocal(l.ts), periode)) lignes.push(l);
   }
+  // ── (1er déc., tout-compter) LES ACHATS LEBONCOIN ET VESTIAIRE ───────────────
+  // Le montant : le total payé LU sur la ligne du site ; sinon la somme des prix SAISIS des fiches reliées à CET
+  // achat par SON clic (`buyFromId` = son identité) ; sinon « prix pas lu » (la ligne reste, le total dit « au moins »).
+  const NOM_SITE = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
+  for (const o of (Array.isArray(autres) ? autres : [])) {
+    const ident = o && o.transaction_id != null ? String(o.transaction_id) : '';
+    const site = o && NOM_SITE[o._site];
+    if (!ident || !site || vus.has(ident)) continue;
+    vus.add(ident);
+    if (typeof excluAutre === 'function' && excluAutre(o._site, o._brut || o)) { exclues += 1; continue; }
+    const liees = parTx.get(ident) || [];
+    const nums = liees.map((e) => String(e.numero == null ? '' : e.numero).trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+    const lu = o.price && o.price.amount != null ? centimesTexte(o.price.amount) : null;
+    const saisisC = liees.map((e) => (lienGros(e) ? null : centimesTexte(e.buyPrice)));
+    const saisi = liees.length && saisisC.every((c) => c != null) ? saisisC.reduce((t, c) => t + c, 0) / 100 : null;
+    const montant = lu != null ? lu / 100 : saisi;
+    const ts = Date.parse(o.date || '');
+    const l = { id: ident, ts: Number.isFinite(ts) ? ts : null, date: jourFr(ts), plateforme: site, fournisseur: site, montant, source: lu != null ? 'site' : (saisi != null ? 'saisi' : ''),
+      raison: montant == null ? 'prix pas lu' : '', saisi, rembourse: null, rembAttente: '', reglement: 'Paiement ' + site, reference: ident.replace(/^(lbc|vc):/, ''), num: nums.join(' + '),
+      compte: String(o.compteSite || ''), titre: String(o.title || ''), uid: '' };
+    if (l.ts == null) { sansDate.push(l); continue; }
+    if (dansPeriode(ymLocal(l.ts), periode)) lignes.push(l);
+  }
   let aVerifier = 0;
   const horsVus = new Set();
   for (const b of (Array.isArray(hors) ? hors : [])) {
@@ -248,7 +277,7 @@ export function registreDesAchats({ achats = null, hors = [], fiches = null, ven
   const total = lignes.reduce((s, l) => s + (l.montant == null ? 0 : Math.round(l.montant * 100)), 0) / 100;
   const sansMontant = lignes.filter((l) => l.montant == null).length;
   const articleSeul = lignes.filter((l) => l.source === 'article').length;
-  const manques = [...(achats == null ? ['achats Vinted'] : []), ...(Array.isArray(manque) ? manque : [])].filter(Boolean).map(String);
+  const manques = [...(achats == null ? ['achats Vinted'] : []), ...(Array.isArray(autresManque) ? autresManque : []).map((x) => 'achats ' + x), ...(Array.isArray(manque) ? manque : [])].filter(Boolean).map(String);
   return { type: 'achats', periode: String(periode), lignes, n: lignes.length, total, sansMontant, articleSeul, aVerifier, nGros, horsPeriode: sansDate, exclues, manque: manques, complet: !sansMontant && !articleSeul && !manques.length };
 }
 
@@ -259,7 +288,7 @@ export const eurosTexte = (x) => {
   return (c < 0 ? '−' : '') + String(Math.floor(n / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + String(n % 100).padStart(2, '0') + '\u00a0€';
 };
 const tableurNb = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : (Math.round(Number(x) * 100) / 100).toFixed(2).replace('.', ','));
-const SOURCE = { recu: 'Reçu', saisi: 'Saisi', article: 'Article seul' };
+const SOURCE = { recu: 'Reçu', saisi: 'Saisi', article: 'Article seul', site: 'Lu sur le site' };
 export const titreRegistre = (R) => `${R.type === 'recettes' ? 'Livre des recettes' : 'Registre des achats'} — ${libellePeriode(R.periode)}`;
 export const nomFichierRegistre = (R, ext) => `${R.type === 'recettes' ? 'Livre-des-recettes' : 'Registre-des-achats'}-${R.periode}.${ext}`;
 // Le résumé : [libellé, valeur, clé]. Le total dit « au moins » dès qu'une ligne
