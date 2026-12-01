@@ -53,6 +53,10 @@ export const GESTES_AGIR = Object.freeze({
     // 5.472 (`contreoffrepage`, 30 nov.) : la CONTRE-OFFRE au niveau d'« Accepter » (CETTE offre relue, offre changée, vendue
     //    ailleurs, garde du prix, une tentative, « fait » sur preuve) ; une extension plus ancienne ne le promet pas.
     contre: { cap: 'contreoffrepage', dist: 'contreOffre', distCap: 'contreoffrepage' },
+    // 5.474 (`offreacheteur`, 1er déc. — Julien : « faire une offre depuis l'extension […] et pareil dans vrm ») : SON « Faire une
+    //    offre » à l'acheteur d'une conversation (aucune offre reçue en attente) — l'extension relit le fil, tape SON prix dans
+    //    « Faire une offre » de Vinted, touche « Proposer », la VOIT partie ; une extension plus ancienne ne le promet pas.
+    offrir: { cap: 'offreacheteur', dist: 'contreOffre', distCap: 'offreacheteur' },
     favoris: { cap: 'favoris', dist: 'favoris', distCap: 'favorisdistance' },   // 5.453.1 : avant, la commande « favoris » ne choisissait jamais rien (distFavoris)
     republier: { cap: 'republierpage', dist: 'republier' },
     baisser: { cap: 'baisseprix', dist: 'prix' },
