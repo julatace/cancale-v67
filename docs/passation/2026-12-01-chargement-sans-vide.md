@@ -125,7 +125,15 @@ icônes réels, rangées aux mêmes hauteurs) ; à 1512, barre latérale et rang
 
 ## 4. Chiffres identiques avant / après
 
-Banc `chiffres-volume` (base inventée, 1512) : voir la ligne ajoutée en fin de lot ci-dessous.
+Banc `chiffres-volume` (base inventée, 1512), `dist` de `main` contre celui du lot : 10 726 relevés chacun (Aujourd'hui 11 €
+· 8 n, Ventes 70 € · 3 n, Achats 102 € · 4 n, Argent 12 € · 2 n, Déclarer 23 € · 2 n, Statistiques 49 € · 46 n, 12 publiés,
+0 erreur) — **identiques** à l'exception des 140 `data-rp-verifie` (une date fabriquée au lancement de la base, qui change
+à chaque exécution, déjà notée dans `2026-11-30-lecture-demarrage.md`).
+
+Audits : passe complète `lancer-audits` 939 audits — 937 verts, `audit-vc-accepter-offre` instable (vert seul),
+`audit-facturx` rouge (code 2 « non vérifié par les validateurs officiels », rouge pareil sur `main`). Bancs de la CI
+`parcours-critiques` rejoués sur le build du lot : session-reveil, confidentialite (26/26), recuperation-auth (11),
+recuperation-retour, connexion-claire — verts.
 
 ## 5. Ce qui reste (rien n'a été affaibli)
 
