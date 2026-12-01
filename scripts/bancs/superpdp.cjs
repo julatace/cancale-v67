@@ -166,7 +166,10 @@ const attendre = async (pg, f, ms = 9000) => { const t0 = Date.now(); for (;;) {
       console.log(`── ${vp.width} px · A : connexion`);
       const { ctx, pg, errs } = await ouvrir(vp);
       const r0 = await attendre(pg, (r) => r.etat === 'deconnecte' && r.l1);
-      dit(r0.etat === 'deconnecte' && r0.form, 'pas connecté ⇒ le formulaire de connexion', r0.etat);
+      // (1er déc., lot factures-belles) Pas connecté : une ligne et « Connecter Super PDP » ; le formulaire s'ouvre sur SON toucher.
+      dit(r0.etat === 'deconnecte' && !r0.form && await pg.locator('[data-spdp-ouvrir]').count() === 1, 'pas connecté ⇒ une ligne calme et « Connecter Super PDP » (formulaire replié)', r0.etat);
+      await pg.click('[data-spdp-ouvrir]').catch(() => {});
+      dit(await pg.locator('[data-spdp-secret]').count() === 1, '« Connecter Super PDP » ⇒ le formulaire de connexion');
       dit(r0.nEnvoyer === 0, 'pas connecté ⇒ aucun bouton « Envoyer à Super PDP »', String(r0.nEnvoyer));
       try {
         await pg.click('[data-spdp-choix="sandbox"]');
