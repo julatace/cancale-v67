@@ -18,8 +18,11 @@
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
 import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
-import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir } from '../agir/porte.js';   // (24 nov., lot agir-tout)
-import { texteRaison } from '../agir/Agir.jsx';
+import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles } from '../agir/porte.js';   // (24 nov., lot agir-tout)
+import { texteRaison, texteCourt } from '../agir/Agir.jsx';
+// (1er déc., agir-connecte-partout) Le refus de la PORTE d'une action de sélection : la ligne courte (la même partout), le code et
+// la phrase longue (infobulle) — `porte: true` éteint le geste d'avance sur la rangée et dans « ⋯ » (src/natif/ecrans/Annonces.jsx).
+const refusPorte = (v) => ({ ok: false, porte: true, raison: texteCourt(v), code: (v && v.raison) || '', long: texteRaison(v), verdict: v });
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
 import React from 'react';
@@ -479,11 +482,13 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const r = await republierDansApp((ids || []).map((id) => ({ compte: String(compte || ''), id: String(id) })), confirmerRepub);
     if (r.ok) { dire(tr('agir.envoi.ici') + (r.n > 1 ? ' · ' + r.n : '')); return; }
     if (!r.annule) ouvrirPanneau({ site: 'vinted', compte: compte ? String(compte) : '*', page: a.page, ids, action: a.action }); })(); };
+  // (1er déc., agir-connecte-partout) Republier, sur CE compte : par la file (VRM) ou par le panneau — sinon éteint d'avance.
+  const porteRepub = (compte) => { const j = jugerCibles([{ site: 'vinted', compte: String(compte == null ? '' : compte) }], 'republier'); return j.ok ? null : refusPorte(j.verdict); };
   const priorite = {
     n: prio ? prio.liste.length : undefined,
-    plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio}/> : null,
+    plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio} porte={porteRepub}/> : null,
     contenu: <RepublierPriorite res={prio} lignes={lignesPrio} coches={selPrio.coches} onBasculer={selPrio.onBasculer} onTout={selPrio.onTout} onReglage={(r) => { if (r && r.plusVue != null) { poserJoursPV(r.plusVue); return; } poserRegPrio(r); }}
-      onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })}
+      onRepublierUne={(l) => republierPrio({ ids: [l.annonce.id], compte: l.annonce.compte })} porte={porteRepub}
       plusVue={{ jours: joursPV, de: (l) => plusVueAnnonce(l.article.annonces.find((x) => x.site === 'vinted' && String(x.id) === String(l.annonce.id)) || null), autres: plusVuesHorsPrio, republier: republierUne }}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>} Logo={logoDuSite} euros={(n) => fmt(n)} Icon={Icon}/>,
   };
@@ -534,8 +539,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       if (PANNEAU_DE_SELECTION[A.cle]) {
         const X = ACTIONS_EXTENSION[PANNEAU_DE_SELECTION[A.cle]] || {}, g = gesteDuPanneau(X.page, X.action);
         const comptes = [...new Set(sel.map((a) => (vintedDe(a) || {}).compte).filter((c) => c != null && c !== ''))];
-        const verdicts = comptes.map((c) => agirMaintenant('vinted', String(c), g, 'file')).concat(comptes.map((c) => agirMaintenant('vinted', String(c), g, 'panneau')));
-        if (comptes.length && !verdicts.some((v) => v && v.ok)) return { ok: false, raison: texteRaison(verdicts[0]) };
+        const j = jugerCibles(comptes.map((c) => ({ site: 'vinted', compte: String(c) })), g);
+        if (comptes.length && !j.ok) return refusPorte(j.verdict);
       }
       return { ok: true };
     },
@@ -552,7 +557,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     // (20 nov., décision de Julien) La pause Leboncoin se fait dans le panneau de l'extension, sur leboncoin.fr.
     { cle: 'pauseLbc', libelle: tr('actionsExt.pause'), icone: 'archive', phrase: tr('actionsExt.phrase', { site: 'Leboncoin' }),
       pour: (a) => lbcEnLigne(a).length > 0,
-      juger: (sel) => (!sel.length ? { ok: false, raison: tr('egalite.selection.aucune') } : panneauEnRetard() ? { ok: false, raison: panneauEnRetard() } : { ok: true }) });
+      juger: (sel) => { if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
+        if (panneauEnRetard()) return { ok: false, raison: panneauEnRetard() };
+        // (1er déc.) aucun compte Leboncoin de la sélection connecté (ni file, ni panneau) ⇒ éteint d'avance, la ligne courte.
+        const j = jugerCibles(sel.flatMap((a) => lbcEnLigne(a).map((x) => ({ site: 'leboncoin', compte: String(x.compte || '').replace(/^lbc-account:/i, '') }))), 'pause');
+        return j.ok ? { ok: true } : refusPorte(j.verdict); } });
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
   // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
@@ -704,7 +713,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       enAttente={<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense>}
       onEcranSite={onEcranSite} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
-    <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteRaison}
+    <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteCourt}
       Photo={(src, o) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async" className={o && o.className} style={o && o.style}/>}
       onRepublier={republierPlan} onBaisser={baisserPlan} onFavoris={favorisPlan} onAchat={(l) => { setPlanOuvert(false); setSaisiePlan({ article: l.article, champ: 'buyPrice' }); }}/>
     <FeuilleFait cible={saisiePlan} euros={(n) => fmt(n)} onFait={onFait} onFermer={() => { setSaisiePlan(null); setPlanOuvert(true); }}/>

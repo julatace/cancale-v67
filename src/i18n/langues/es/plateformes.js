@@ -35,4 +35,9 @@ export default {
   "fp.libelle": "Filtrar por plataforma",
   "fp.toutes": "Todas",
   "fp.seulement": "Solo {site}",
+  // (1er déc., messages-comptes) Le badge d'une puce de Messages compte les CONVERSATIONS ; le nom d'un compte sans nom lu.
+  "msgf.conversations": { one: "{n} conversación", other: "{n} conversaciones" },
+  "msgf.ebayPrincipal": "Cuenta principal",
+  "msgf.vcOnglet": "Cuenta de la pestaña",
+  "msgf.autreCompte": "Otra cuenta"
 };
