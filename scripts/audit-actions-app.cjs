@@ -218,9 +218,13 @@ function juger(t) {
       && /tr\('agir\.offre\.vend\.art', \{ prix: eur\(prix\) \}\)/.test(lbc) && /geste="accepter" par="file"/.test(lbc) && /\{confirmer && vAccepter\.ok \?/.test(lbc) && /site: 'leboncoin'/.test(lbc),
       'M2b Leboncoin : Refuser · Accepter seulement ; Accepter part après SA confirmation (« vend l’article à X € »), par la capacité `lbcaccepteroffre`'); }
   // (30 nov., 5.472) La contre-offre des trois sites : `GesteContreOffre` — sa case d'abord, puis la feuille (la garde du prix).
-  verif(/const bloque = !j \|\| !j\.ok \|\| \(\(j\.sous \|\| j\.sansPlancher\) && !force\);/.test(msg) && /onClick=\{bloque \? undefined : \(\) => proposer\(Math\.round\(j\.prix \* 100\), j\.sansPlancher === true\)\}/.test(msg)
-    && /const proposer = \(prixC, sans = false\) => \{ const g = juger\(prixC\); if \(sans \|\| \(!g\.ok && g\.aConfirmer\)\) setFeuille/.test(msg)
-    && /prixContreOffre\(\{ saisi, offre, affiche, plancher: pl \}\)/.test(msg), 'M3 « Autre prix » : jamais sous le plancher sans SA case « je le veux quand même » ET sa confirmation');
+  // (1er déc., extension-1dec) le composant vit dans src/agir/ContreOffre.jsx (chargé à la demande par `GesteContreOffre` d'Agir.jsx :
+  // ses phrases hors du français du démarrage) — la règle est jugée là, et le branchement dans Agir.jsx.
+  const contreSrc = sansCommentaires(t.src['src/agir/ContreOffre.jsx'] || '');
+  verif(/lazySur\(\(\) => import\('\.\/ContreOffre\.jsx'\)\)/.test(agir) && /export function GesteContreOffre\(props\) \{\s*return <React\.Suspense fallback=\{null\}><GesteContreOffreDiffere \{\.\.\.props\}\/><\/React\.Suspense>;/.test(agir)
+    && /const bloque = !j \|\| !j\.ok \|\| \(\(j\.sous \|\| j\.sansPlancher\) && !force\);/.test(contreSrc) && /onClick=\{bloque \? undefined : \(\) => proposer\(Math\.round\(j\.prix \* 100\), j\.sansPlancher === true\)\}/.test(contreSrc)
+    && /const proposer = \(prixC, sans = false\) => \{ const g = juger\(prixC\); if \(sans \|\| \(!g\.ok && g\.aConfirmer\)\) setFeuille/.test(contreSrc)
+    && /prixContreOffre\(\{ saisi, offre, affiche, plancher: pl \}\)/.test(contreSrc), 'M3 « Autre prix » : jamais sous le plancher sans SA case « je le veux quand même » ET sa confirmation');
   verif(/vp\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /!vOffre\.ok && vPanneau\.ok && conv != null \? <BoutonPanneauConv/.test(msg) && /ouvrirPanneau\(\{ site, compte: String\(compte\), page: 'messages', ids: \[String\(conv\)\], action \}\)/.test(agir),
     'M4 l\'extension qui ne sait pas recevoir le geste d\'ici ⇒ son panneau, sur CETTE conversation');
   const porteSrc = sansCommentaires(t.src['src/agir/porte.js'] || '');
@@ -257,7 +261,8 @@ const MUTATIONS = {
   // (28 nov., messages-parfaits) la messagerie depuis l'app
   'messagerie : un geste de plus (masquer)': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("partir('refuser', ids)", "partir('masquer', ids)"); },
   'messagerie : Accepter sans confirmation': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("onClick={() => setConfirmer(true)} attrs={{ 'data-agir-accepter'", "onClick={() => partir('accepter', { ...ids, prix }, true)} attrs={{ 'data-agir-accepter'"); },
-  'messagerie : contre-offre sous le plancher sans forcer': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("const bloque = !j.ok || ((j.sous || j.sansPlancher) && !force);", 'const bloque = !j.ok;'); },
+  'messagerie : contre-offre sous le plancher sans forcer': (t) => { t.src['src/agir/ContreOffre.jsx'] = t.src['src/agir/ContreOffre.jsx'].replace("const bloque = !j || !j.ok || ((j.sous || j.sansPlancher) && !force);", 'const bloque = !j || !j.ok;'); },
+  'messagerie : contre-offre rendue sans son module': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("lazySur(() => import('./ContreOffre.jsx'))", "lazySur(() => import('./Autre.jsx'))"); },
   'messagerie : plus de panneau en repli': (t) => { t.src['src/agir/Agir.jsx'] = t.src['src/agir/Agir.jsx'].replace("{vp.ok && conv != null ? <BoutonPanneauConv", "{false ? <BoutonPanneauConv"); },
   'messagerie : plus de revérification avant le geste': (t) => { t.src['src/agir/porte.js'] = t.src['src/agir/porte.js'].replace("if (reverif && site !== 'ebay')", 'if (false)'); },
   'messagerie : l\'écran envoie lui-même': (t) => { t.src['src/ecrans/FilsTous.jsx'] += "\nconst x = () => envoyerGeste({ site: 'vinted', geste: 'repondre' });\n"; },

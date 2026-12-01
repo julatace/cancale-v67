@@ -417,7 +417,8 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
     const ok1 = typeof p === 'function' && p({ saisi: '45', affiche: 50, plancher: { c: 4000, de: 'mini' } }).code === 'ok' && p({ saisi: '50', affiche: 50 }).code === 'pasSousAffiche'
       && p({ saisi: '60', affiche: 50 }).ok === false && p({ saisi: '35', affiche: 50, plancher: { c: 4000, de: 'mini' } }).sous === true && p({ saisi: '45', affiche: 50 }).sansPlancher === true && p({ saisi: 'x' }).ok === false;
     dit(ok1, 'A3 SON prix jugé avant tout envoi : sous le prix affiché, sous le plancher ⇒ SA case, sans plancher ⇒ SA case, illisible ⇒ rien');
-    const agir = fs.readFileSync(path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8'), eb = fs.readFileSync(path.join(RACINE, 'src', 'ebayGestion.jsx'), 'utf8');
+    const coP = path.join(RACINE, 'src', 'agir', 'ContreOffre.jsx');
+    const agir = fs.readFileSync(path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8') + (fs.existsSync(coP) ? fs.readFileSync(coP, 'utf8') : ''), eb = fs.readFileSync(path.join(RACINE, 'src', 'ebayGestion.jsx'), 'utf8');
     dit(/geste: 'offrir', distGeste: 'contreOffre', args: \{ tx: String\(tx\), conv: String\(conv\), prix: prixC \/ 100, proactif: true/.test(agir) && /else if \(g\.ok && offrir\) setFeuille/.test(agir)
       && /gardePrixRegle\(\{prixC:pc,actuelC:oc/.test(eb) && /pc<=oc\)\{setMessage\(trEbt\('ebay\.offre\.contreSous'\)\)/.test(eb),
       'A4 l’app dépose « Faire une offre » par la porte après SA feuille de confirmation ; la contre-offre eBay est au-dessus de l’offre et passe par la garde du prix');
@@ -425,8 +426,10 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
 
   // ── (1er déc., Julien : « non fais pas de suggestion de prix, juste mets le bouton proposer une offre ») ──
   await essai('A5', async () => {
-    const agirSrc = fs.readFileSync(process.env.AGIR_SRC || path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\/[^\n]*/g, '');
-    const i = agirSrc.indexOf('export function GesteContreOffre('), k = agirSrc.indexOf('\nexport function', i + 10);
+    // (1er déc., merge de main) le composant vit dans src/agir/ContreOffre.jsx (chargé à la demande).
+    const coF = process.env.CONTRE_SRC || path.join(RACINE, 'src', 'agir', 'ContreOffre.jsx');
+    const agirSrc = (fs.existsSync(coF) ? fs.readFileSync(coF, 'utf8') : '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\/[^\n]*/g, '');
+    const i = agirSrc.indexOf('export default function GesteContreOffre('), k = agirSrc.indexOf('\nexport function', i + 10);
     const g = i >= 0 ? agirSrc.slice(i, k > 0 ? k : undefined) : '';
     dit(/const \[saisi, setSaisi\] = React\.useState\(''\);/.test(g) && !/suggere\s*!=\s*null\s*\?/.test(g) && !/data-contre-suggere/.test(g) && !/tr\('agir\.offre\.contre'/.test(g)
       && /\{offrir \? tr\('offre\.bouton'\) : tr\('contre\.bouton'\)\}/.test(g) && /j\.code === 'ok' \|\| j\.code === 'vide' \? null :/.test(g),
@@ -472,8 +475,8 @@ async function prouver() {
   let bien = true;
   // L'app et le panneau : un prix PRÉ-REMPLI ou SUGGÉRÉ ⇒ rouge.
   const AUTRES = [
-    ['app-champ-prerempli', 'AGIR_SRC', path.join(__dirname, '..', 'src', 'agir', 'Agir.jsx'), "  const [saisi, setSaisi] = React.useState('');", "  const [saisi, setSaisi] = React.useState(affiche != null ? String(affiche) : '');"],
-    ['app-conseil-ok', 'AGIR_SRC', path.join(__dirname, '..', 'src', 'agir', 'Agir.jsx'), "{j.code === 'ok' || j.code === 'vide' ? null :", "{j.code === 'vide' ? null :"],
+    ['app-champ-prerempli', 'CONTRE_SRC', path.join(__dirname, '..', 'src', 'agir', 'ContreOffre.jsx'), "  const [saisi, setSaisi] = React.useState('');", "  const [saisi, setSaisi] = React.useState(affiche != null ? String(affiche) : '');"],
+    ['app-conseil-ok', 'CONTRE_SRC', path.join(__dirname, '..', 'src', 'agir', 'ContreOffre.jsx'), "{j.code === 'ok' || j.code === 'vide' ? null :", "{j.code === 'vide' ? null :"],
     ['panneau-champ-prerempli', 'BADGE_SRC', path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-badge.js'), "data-offre-ach-prix=\"${esc(x.conv)}\" value=\"${esc(a.saisi || '')}\"", "data-offre-ach-prix=\"${esc(x.conv)}\" value=\"${esc(a.saisi || '45')}\""],
     ['panneau-champ-direct', 'BADGE_SRC', path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-badge.js'), "    if (!a.ouvert && !a.conf) return", "    if (false) return"],
   ];
