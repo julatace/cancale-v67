@@ -414,7 +414,7 @@
 .av-chaos > span{position:absolute;display:block;background:var(--fond);color:var(--texte);border:1px solid var(--bord);box-shadow:var(--ombre-douce);border-radius:12px;font-size:14px;font-weight:600;padding:12px 14px}
 .av-chaos-tableur{left:4%;top:6%;width:62%;transform:rotate(-3deg);display:grid!important;grid-template-columns:repeat(3,1fr);gap:0;padding:0!important;overflow:hidden}
 .av-chaos-tableur b{grid-column:1/-1;padding:8px 10px;font-size:13px;background:var(--carte2);border-bottom:1px solid var(--bord);color:var(--encre)}
-.av-chaos-tableur i{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:8px 10px;border-right:1px solid var(--filet);border-bottom:1px solid var(--filet);color:var(--texte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-chaos-tableur i{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:8px 10px;border-right:1px solid var(--filet);border-bottom:1px solid var(--filet);color:var(--texte);overflow-wrap:anywhere}   /* rien de coupé : le texte passe à la ligne */
 .av-chaos-note-1{right:4%;top:2%;transform:rotate(5deg)}
 .av-chaos-note-2{left:10%;top:44%;transform:rotate(-6deg)}
 .av-chaos-capture{width:34%;aspect-ratio:9/16;display:flex!important;align-items:flex-end;font-size:12px!important;color:var(--gris)!important;background:linear-gradient(180deg,var(--carte2),var(--fond))!important}
@@ -442,7 +442,9 @@
   .av-avant{padding-top:112px}
   .av-avant-grille{grid-template-columns:1fr;gap:14px;margin-top:32px}
   .av-avant-cote{min-height:0;padding:64px 16px 28px;border-radius:26px}
-  .av-chaos{height:380px}
+  .av-chaos{height:400px}
+  .av-chaos-tableur{width:84%;left:0}
+  .av-chaos-note-1{top:-4%}
   .av-fondateur{padding-top:112px}
   .av-fondateur-plaque{padding:48px 22px;border-radius:28px}
   .av-offre h3{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
