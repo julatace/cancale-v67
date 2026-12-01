@@ -159,6 +159,25 @@ const attendre = (pg, sel, ms = 15000) => pg.waitForSelector(sel, { timeout: ms 
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
 
+// Aujourd'hui « peuplé » (un compte relié, comme ux-reglages.cjs) : le harnais commun, la route du parrainage servie ici.
+const H = require('./_ux-harnais.cjs');
+async function ouvrirJ(nav, { largeur = 390, sombre = false, parrain = PARRAIN, partage = true, chemin = '' } = {}) {
+  const o = await H.ouvrir(nav, { PORT, W: largeur, sombre, tab: 'journee', base: { lignes: [H.MAIN({})], comptes: H.COMPTE, panne: null },
+    api: (u) => (/mode=parrainage/.test(u) ? { body: parrain } : /mode=abonnement/.test(u) ? { body: ABO } : null) });
+  await o.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: `http://localhost:${PORT}` }).catch(() => {});
+  await o.pg.addInitScript((partage) => {
+    window.__partages = [];
+    try {
+      if (partage) Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: function (d) { window.__partages.push(d); return Promise.resolve(); } });
+      else Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: undefined });
+    } catch (_) {}
+  }, partage);
+  await o.pg.reload({ waitUntil: 'domcontentloaded' });
+  const appels = [];
+  o.pg.on('request', (q) => { if (/\/api\/compte\?mode=parrainage/.test(q.url())) appels.push({ m: q.method(), u: q.url() }); });
+  return { ctx: o.ctx, pg: o.pg, erreurs: o.journal.erreurs, appels };
+}
+
 const sonde = (pg) => pg.evaluate(() => {
   const c = document.querySelector('[data-parrainage-carte]'); if (!c) return null;
   const n = (k) => { const e = c.querySelector(`[data-pc-n="${k}"]`); return e ? e.textContent.trim() : null; };
@@ -175,7 +194,7 @@ const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector
     console.log('\n── C1/C2 Aujourd’hui : la carte, la vraie règle, partager en un toucher');
     for (const [largeur, sombre] of [[390, false], [390, true], [1512, false]]) {
       await essaie(`aujourd’hui ${largeur}${sombre ? ' sombre' : ''}`, async () => {
-        const { ctx, pg, erreurs, appels } = await ouvrir(nav, { largeur, sombre, chemin: '/?tab=journee' });
+        const { ctx, pg, erreurs, appels } = await ouvrirJ(nav, { largeur, sombre });
         const vu = await attendre(pg, '[data-parrainage-carte]', 20000);
         await pg.locator('[data-parrainage-carte]').scrollIntoViewIfNeeded().catch(() => {});
         const r = await sonde(pg);
@@ -194,7 +213,7 @@ const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector
       });
     }
     await essaie('sans partage natif', async () => {
-      const { ctx, pg } = await ouvrir(nav, { chemin: '/?tab=journee', partage: false });
+      const { ctx, pg } = await ouvrirJ(nav, { partage: false });
       await attendre(pg, '[data-parrainage-carte]', 20000);
       await pg.locator('[data-pc-partager]').scrollIntoViewIfNeeded().catch(() => {});
       await pg.click('[data-pc-partager]'); await pg.waitForTimeout(400);
@@ -203,7 +222,7 @@ const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector
       await ctx.close();
     });
     await essaie('autre règle', async () => {
-      const { ctx, pg } = await ouvrir(nav, { chemin: '/?tab=journee', parrain: { ...PARRAIN, regle: { ...REGLE, pourcent: 25, remise: 15 } } });
+      const { ctx, pg } = await ouvrirJ(nav, { parrain: { ...PARRAIN, regle: { ...REGLE, pourcent: 25, remise: 15 } } });
       await attendre(pg, '[data-parrainage-carte]', 20000);
       const r = await sonde(pg);
       dit(r && /25 %/.test(r.texte) && /−15 %/.test(r.texte) && !/20 %/.test(r.texte), 'la règle vient du serveur (25 % / −15 % rendus ⇒ 25 % / −15 % écrits)', r && r.texte);
@@ -212,14 +231,14 @@ const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector
 
     console.log('\n── C3/C4 pas su, fermé');
     await essaie('pas su', async () => {
-      const { ctx, pg } = await ouvrir(nav, { chemin: '/?tab=journee', parrain: { ...PARRAIN, suivi: { inscrits: 2 }, gains: { installe: false } } });
+      const { ctx, pg } = await ouvrirJ(nav, { parrain: { ...PARRAIN, suivi: { inscrits: 2 }, gains: { installe: false } } });
       await attendre(pg, '[data-parrainage-carte]', 20000);
       const r = await sonde(pg);
       dit(r && r.invites === '2' && r.payants === '—' && r.gains === '—', 'gains pas installés ⇒ « — », jamais 0', r && [r.invites, r.payants, r.gains].join(' · '));
       await ctx.close();
     });
     await essaie('fermé', async () => {
-      const { ctx, pg } = await ouvrir(nav, { chemin: '/?tab=journee', parrain: { ...PARRAIN, ouvert: false } });
+      const { ctx, pg } = await ouvrirJ(nav, { parrain: { ...PARRAIN, ouvert: false } });
       await pg.waitForTimeout(9000);
       dit(!(await sonde(pg)), 'programme fermé ⇒ aucune carte, aucune promesse');
       await ctx.close();
@@ -227,7 +246,7 @@ const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector
 
     console.log('\n── C5/C6 ouvrir, masquer');
     await essaie('ouvrir', async () => {
-      const { ctx, pg } = await ouvrir(nav, { chemin: '/?tab=journee' });
+      const { ctx, pg } = await ouvrirJ(nav, {});
       await attendre(pg, '[data-parrainage-carte]', 20000);
       await pg.locator('[data-pc-ouvrir]').scrollIntoViewIfNeeded().catch(() => {});
       await pg.click('[data-pc-ouvrir]');
@@ -236,7 +255,7 @@ const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector
       await ctx.close();
     });
     await essaie('masquer', async () => {
-      const { ctx, pg } = await ouvrir(nav, { chemin: '/?tab=journee', largeur: 1512 });
+      const { ctx, pg } = await ouvrirJ(nav, { largeur: 1512 });
       await attendre(pg, '[data-parrainage-carte]', 20000);
       await pg.locator('[data-pc-masquer]').scrollIntoViewIfNeeded().catch(() => {});
       await pg.click('[data-pc-masquer]'); await pg.waitForTimeout(600);
