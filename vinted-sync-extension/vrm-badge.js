@@ -2074,6 +2074,8 @@ function vrmVerifVisible(sel) {
     .carte[data-grand] .fav6-table .act6 .un6:not(.vu-plein) { opacity: 0; transition: opacity 120ms ease-out; }
     .carte[data-grand] .fav6-table li:hover .act6 .un6, .carte[data-grand] .fav6-table .act6 .un6:focus-visible { opacity: 1; }
   }
+  /* Relecture 2 : la feuille d'offre ouverte est LE geste de l'écran — « Envoyer » de la réponse redevient une touche. */
+  .carte[data-grand] .vx6:has(.ov7) .vu-btn.vu-plein[data-rep-envoyer] { background-image: none !important; background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; }
   @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after { transition: none !important; } .carte[data-grand] .vx6 *:active { transform: none !important; } }
   /* ══ fin 5.477 ══ */
 </style>
@@ -4334,7 +4336,7 @@ function vrmVerifVisible(sel) {
     const prixArt = Number(x.prix) > 0 ? euroTxt(Number(x.prix)) : '';
     return `<div class="geste6 offre-ach6 ov7" data-offre-acheteur="${esc(x.conv)}" role="group" aria-label="${esc(TU('ov7_titre'))}">
       <div class="ov7-t"><b>${esc(TU('ov7_titre'))}</b><button type="button" class="ov7-x" data-offre-ach-annuler="${esc(x.conv)}" aria-label="${esc(TU('ra_annuler'))}">×</button></div>
-      ${x.photo || x.titre ? `<div class="ov7-art">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span><b>${esc(x.titre || '')}</b>${prixArt ? `<small>${esc(TU('ov7_prix_article', { p: prixArt }))}</small>` : ''}</span></div>` : ''}
+      ${x.titre ? `<div class="ov7-art">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span><b>${esc(x.titre || '')}</b>${prixArt ? `<small>${esc(TU('ov7_prix_article', { p: prixArt }))}</small>` : ''}</span></div>` : ''}
       <label class="ov7-champ"><span>${esc(TU('ov7_ton_prix'))}</span><span class="ov7-p"><input type="text" inputmode="decimal" class="prix6" data-offre-ach-prix="${esc(x.conv)}" value="${esc(a.saisi || '')}" placeholder="0,00" aria-label="${esc(TU('g6_contre_prix'))}"${a.enVol ? ' disabled' : ''}><i aria-hidden="true">€</i></span></label>
       ${etat}
       ${garde ? `<div class="ov7-garde" role="alert" data-offre-ach-confirme="${esc(String(Math.round(a.prix * 100)))}" data-offre-garde="${esc(String(garde.prixC))}"><p>${esc(gardeOffre6(garde))}</p><button type="button" class="vu-btn vu-plein ov7-env" data-offre-ach-oui="${esc(x.conv)}"${geste6EnVol || a.enVol ? ' disabled' : ''}>${esc(TU('op_garde_oui', { p: euroTxt(garde.prixC / 100) }))}</button></div>`
