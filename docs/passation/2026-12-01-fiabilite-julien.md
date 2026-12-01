@@ -2,7 +2,7 @@
 
 Quatre défauts signalés par Julien. Chaque cause a été MESURÉE dans sa base (lecture seule, comptes et formes
 seulement, aucune valeur personnelle recopiée ici), puis corrigée, puis gardée par `scripts/audit-fiabilite-1dec.cjs`
-(20 contrôles ; rouge sur le code d'avant : 14 rouges ; `--prouve` : 10/10 mutations attrapées).
+(23 contrôles ; rouge sur le code d'avant ; `--prouve` : 11/11 mutations attrapées).
 
 ## 0. La cause commune (à l'extension, pas corrigée ici)
 
@@ -56,9 +56,28 @@ sans n° de suivi, aucun e-mail transporteur). Ma journée dit maintenant EXACTE
 pas relu sur {compte} depuis {n} h » (le geste : ouvrir Vinted sur ce compte, la relecture tranche), sinon « date limite
 inconnue : aucun e-mail de bordereau ». Plus jamais « à vérifier sur Vinted ».
 
+## 5. Suite à l'audit des données (coordinateur)
+
+**« 88 annonces fermées vendues sans clé dans `vinted_annonce_numeros` »** — re-mesuré par transaction (lecture seule) :
+les détails `harvest_*_txn_*` mélangent VENTES et ACHATS (`user_side`). Côté **acheteur** : 46 lignes, jamais
+numérotées (normal : ce sont ses achats). Côté **vendeur** (230/440/450) : 522 ; 268 sans fiche d'annonce, mais
+121 d'entre elles portent leur N° SUR LA VENTE (`vinted_sale_overrides`, c'est le dessin : `autoShip`, saisie, identité) ;
+**147 sans aucun N°, toutes d'avant la remise à zéro du 9 oct. et finalisées (146 × 450, 1 × 440 remboursée)** — parties
+depuis longtemps, jamais numérotées, aucun carton à la maison. **Après la coupure : 0 vente vendeur sans N°.** Rien n'est
+donc posé seul (un N° neuf sur une paire partie gonflerait le compteur, l'incident de juillet) ; une vente À ENVOYER
+sans N° dit « N° en attente » sur tous les sites (§1).
+
+**« 9 détails figés à 440 (Retour initié) »** — mesuré : 9 ventes, 440 lu entre août et le 15 oct. ; la liste, plus
+récente, les dit toutes finalisées ou remboursées (donc déjà exclues des litiges par `commandeClose`). Mais la liste
+n'est plus relue depuis le 23 nov. : un 440 seul n'était pas protégé. Corrigé (`<litige-etat-perime>`, src/litiges.js) :
+quand SEUL le détail de transaction dit le retour / la suspension et qu'il a été lu il y a plus de 7 j (ou à une date
+inconnue), la ligne est « À confirmer · lu il y a N j » (`aConfirmer`, `ageEtatJ`, `data-litige-a-confirmer`), jamais
+« Litige » ; la frise d'une vente ne bifurque plus sur ce 440 (`bifurcationVente`). Un e-mail de litige relié reste
+une preuve. Audit : 3 contrôles de plus, mutation `etat-perime-sur`.
+
 ## Ce que Julien verra
 
-- Une vente payée ne reste plus dans « Litiges ».
+- Une vente payée ne reste plus dans « Litiges » ; un vieux « Retour initié » jamais relu dit « À confirmer · lu il y a N j ».
 - Une vente Leboncoin reliée montre son N° dans Colis ; une vente de n'importe quel site sans N° dit « N° en attente ».
 - L'annonce Vestiaire rejoint son compte ; s'il en reste une sans compte, une phrase dit quoi faire.
 - Ma journée dit ce qui manque au lieu de « à vérifier sur Vinted ».

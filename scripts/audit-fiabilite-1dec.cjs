@@ -3,6 +3,7 @@
 // Julien : « ça ne doit plus arriver ». Exécute les VRAIES règles sur des données
 // INVENTÉES à la forme mesurée dans sa base le 1er déc. (lecture seule, aucune vraie
 // donnée ici) et lit les écrans pour les gardes qui vivent dans le JSX.
+//   1bis. Un 440/430 lu il y a plus de 7 j (liste muette) est « à confirmer » avec son âge, jamais « Litige ».
 //   1. Une vente PAYÉE (argent versé, ou détail 450) n'est jamais un litige ouvert —
 //      même quand la liste « Mes ventes » (pas relue) dit encore « Retour initié » et
 //      qu'un e-mail « Action requise : problème » est relié (src/litiges.js
@@ -36,6 +37,7 @@ const MUTATIONS = {
   'versee-ignoree': ['litiges', '  if (versee === true) return true;\n', ''],
   '450-ignore': ['litiges', '  if (etat && Number(etat.s) === 450) return true;\n', ''],
   'email-payee': ['litiges', "      if (V.includes(o) && commandeClose(o, { etat: etatDe(o), versee: payee(o) })) continue;", ''],
+  'etat-perime-sur': ['litiges', '    const aConfirmer = !parListe && (age == null || age > LITIGE_ETAT_PERIME_J);', '    const aConfirmer = false;'],
   'vc-compte-ignore': ['sources', "    const compte = str(it.compte) || str(typeof compteDe === 'function' ? compteDe(id, it) : '');", '    const compte = str(it.compte);'],
   'vc-deux-comptes': ['sources', "  return vus.size === 1 ? [...vus][0] : '';", "  return vus.size ? [...vus][0] : '';"],
   'num-attendu-vinted': ['modele', 'numAttendu: !str(f.num),', 'numAttendu: !str(f.num) && !autreSite,'],
@@ -101,6 +103,15 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       dit(!t450m.lignes.some((l) => l.tx === '9001'), 'détail 450 + e-mail « problème » relié ⇒ aucun litige', t450m.lignes.map((l) => l.cle));
       const autre = L.litigesEnCours({ ...base, versee: (tx) => tx === '9999' });
       dit(autre.lignes.some((l) => l.tx === '9001'), 'l’argent d’une AUTRE vente ne clôt rien (identité : le n° de transaction)', autre.lignes.map((l) => l.cle));
+      // (1er déc., audit des données) Un 440 lu il y a des semaines, la liste muette : « à confirmer » avec son âge, jamais « Litige ».
+      const venteMuette = { ...vente, transaction_id: 9003, conversation_id: 'c-9003', status: 'Le paiement a été validé' };
+      const vieux = L.litigesEnCours({ ventes: [venteMuette], achats: [], emails: [], etats: () => ({ s: 440, cap: '2026-10-15T12:00:00Z' }), maintenant: now });
+      const lv = vieux.lignes.find((l) => l.tx === '9003');
+      dit(lv && lv.aConfirmer === true && lv.ageEtatJ === 47, '440 lu il y a 47 j, liste muette ⇒ « à confirmer » avec son âge', lv && { a: lv.aConfirmer, j: lv.ageEtatJ });
+      const frais = L.litigesEnCours({ ventes: [venteMuette], achats: [], emails: [], etats: () => ({ s: 440, cap: '2026-11-30T12:00:00Z' }), maintenant: now });
+      dit(frais.lignes.some((l) => l.tx === '9003' && !l.aConfirmer), '440 lu hier ⇒ litige (retour) sûr', frais.lignes.map((l) => [l.cle, l.aConfirmer]));
+      const sansDate = L.litigesEnCours({ ventes: [venteMuette], achats: [], emails: [], etats: () => ({ s: 440 }), maintenant: now });
+      dit(sansDate.lignes.some((l) => l.tx === '9003' && l.aConfirmer && l.ageEtatJ == null), '440 sans date de lecture ⇒ « à confirmer » (pas su ≠ oui)');
       const achat = L.litigesEnCours({ ventes: [], achats: [{ ...vente, transaction_id: 9002 }], emails: [], etats: () => null, versee: () => true, maintenant: now });
       dit(achat.lignes.some((l) => l.tx === '9002'), 'un ACHAT en retour n’est pas clos par « argent versé » (notion de vendeur)', achat.lignes.map((l) => l.cle));
     });

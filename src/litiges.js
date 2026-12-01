@@ -210,6 +210,16 @@ export function commandeClose(o, { etat = null, versee = false } = {}) {
   return tus === 'completed' || tus === 'failed' || tus === 'canceled' || tus === 'cancelled' || RE_CLOS.test(str(o.status));
 }
 // </litige-clos-regle>
+// <litige-etat-perime> (1er déc., audit des données) UN 440/430 LU IL Y A LONGTEMPS N'EST PAS UN LITIGE SÛR. Mesuré chez
+// Julien : 9 détails de transaction (vendeur) figés à « Retour initié » (440) depuis août–octobre — tous finalisés ou
+// remboursés depuis, d'après la liste. Quand SEUL le détail de transaction dit le litige (la liste ne le dit pas) et
+// que ce détail a été lu il y a plus de LITIGE_ETAT_PERIME_J jours (ou à une date inconnue), la ligne est « à confirmer »
+// avec son âge — jamais « Litige » avec assurance. La relecture du détail (ou de la liste) tranche. </litige-etat-perime>
+export const LITIGE_ETAT_PERIME_J = 7;
+export function ageEtatJours(etat, maintenant = Date.now()) {
+  const t = etat ? Date.parse(str(etat.cap || etat.su || '')) : NaN;
+  return isFinite(t) ? Math.max(0, Math.floor((maintenant - t) / 86400000)) : null;
+}
 // Le genre de litige que la commande dit ELLE-MÊME (liste, puis transaction).
 export function genreDeCommande(o, etat, versee = false) {
   if (!o || commandeClose(o, { etat, versee })) return null;
@@ -287,7 +297,16 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
   // 1. Ce que la commande dit d'elle-même.
   const payee = (o) => typeof versee === 'function' && o && o.transaction_id != null && versee(str(o.transaction_id)) === true;
   const etatDe = (o) => (etats && o && o.transaction_id != null ? etats(str(o.transaction_id)) : null);
-  for (const o of V) { const g = genreDeCommande(o, etatDe(o), payee(o)); if (g && o.transaction_id != null) poser(ligneCommande(o, 'vente', g)); }
+  for (const o of V) {
+    const e = etatDe(o), g = genreDeCommande(o, e, payee(o));
+    if (!g || o.transaction_id == null) continue;
+    // La liste elle-même dit le retour / la suspension : un fait de la liste (sa fraîcheur est dite ailleurs). Sinon, seul
+    // le détail de transaction le dit : périmé (ou non daté) ⇒ « à confirmer », avec son âge.
+    const parListe = RE_RETOUR.test(str(o.status)) || RE_SUSPENDUE.test(str(o.status));
+    const age = parListe ? null : ageEtatJours(e, now);
+    const aConfirmer = !parListe && (age == null || age > LITIGE_ETAT_PERIME_J);
+    poser(ligneCommande(o, 'vente', g, aConfirmer ? { aConfirmer: true, ageEtatJ: age } : {}));
+  }
   for (const o of A) { const g = genreDeCommande(o, null); if (g && o.transaction_id != null) poser(ligneCommande(o, 'achat', g)); }
   // 2. Les e-mails : reliés par leur conversation, sinon seuls.
   for (const row of (Array.isArray(emails) ? emails : [])) {
@@ -301,7 +320,7 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
       // Une annulation demandée sur une vente déjà partie : la question est passée.
       if (e.genre === 'annulation' && RE_PARTI.test(str(o.status))) continue;
       const sens = V.includes(o) ? 'vente' : 'achat';
-      poser({ ...ligneCommande(o, sens, e.genre), source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article });
+      poser({ ...ligneCommande(o, sens, e.genre), aConfirmer: false, ageEtatJ: null, source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article });
       continue;
     }
     const cle = e.conv ? 'c:' + e.conv : 'e:' + e.emailId;
