@@ -2400,3 +2400,55 @@ merde et fait la même couleur que l'app ».
   « Reprendre » seul, « Relancer » ne propose que ceux qu'elle ne tient plus. Banc : `UNE seule façon de reprendre`
   (mutations : sans `tenus`, sans bilan, sans nombres ⇒ rouge).
 - Geste de Julien : installer 5.475.0.
+
+## 1er déc. · Favoris PAR LA PAGE — aucune requête directe à Vinted (ext. 5.476.0, `favorispage` ; branche `claude/favoris-par-page`, sur #1561)
+
+### La demande
+Julien, après qu'on lui a dit que la file des favoris envoyait encore des `fetch` depuis la page vinted.fr (« comme Vintex »,
+5.455) et que chaque 403 met tout en pause : VRM ne fait plus AUCUNE requête directe à Vinted. Messages aux favoris par la
+PAGE (clics, frappe) ; lectures par la page (ce qu'elle montre, ce qu'elle a reçu, capture passive) ; ce qui n'est pas à
+l'écran : la page ouverte dans l'onglet de travail, comme une personne.
+
+### Ce qui est fait
+- Retiré : le chemin des requêtes de la 5.455 (`vintedPageFavori`, `ECRITURES_FAVORI`, `cheminFavoris`, `vrmFavorisChemin`),
+  la lecture de la cloche par `fetch` (`listeClocheJusqua`, `adresseClocheVinted`), les relectures par `vintedPage` du fil
+  (`GET /api/v2/conversations/{n°}`, `…/messaging/main/conversations/{uuid}`, `…/escrow-orders/{n°}`), de la transaction et
+  de l'article (`GET /api/v2/items/{id}`, page publique), `telephoneAVerifierVinted`. Le chemin par l'interface (5.414,
+  `sequenceFavoriBleam`) est le seul.
+- inject.js garde DANS LA PAGE ce qu'elle a reçu (`__vrmLuPage` : conversation ancienne/nouvelle, transaction, commande,
+  pages des notifications, refus 429/403), borné, sans rien envoyer. vrm-formulaire.js (7.6) : `lireConversation`,
+  `lireArticle` (prix montré), `favoriListe` rend `notifsLues` ; `message` n'est plus « vu » par la réponse de Vinted.
+- background.js : `lireConversationPage` / `lireArticlePage` (`interfaceVinted`, lectures dans la file, page rouverte une
+  fois si rien n'a été reçu) ; `clocheDesPagesLues` (« trop ancien » seulement sur toutes les pages de 1 à la dernière
+  reçues par la page) ; la nouvelle messagerie jugée par `messagesEcritsMessagerie` (système seul ⇒ on continue) ;
+  transaction de la conversation prise seulement PROUVÉE (cet article, cette personne) ; conversation rouverte sur un autre
+  article ⇒ message seul, jamais d'offre sur l'autre ; offre TOUJOURS avant le message, texte jugé avant l'offre ; registre
+  « jamais deux fois » lu avant, écrit au geste (offre, message AVANT « Envoyer », effacé si rien n'est parti) ; bail
+  revérifié AU MOMENT où le geste part (dans la file) ; un refus reçu par la page pendant un favori ⇒ pause `favoripage`.
+- « À vérifier » relu par la page : `verifierFavorisAVerifier` (réveil de 30 s) — conversation de CE favori rouverte et
+  lue ; texte montré ⇒ `trancher` parti (preuve `page`, raison `vu_page`), conversation entière sans message de lui ⇒ pas
+  parti (`pas_vu_page`, registre effacé), sinon rien. Serveur : `trancherIncertain(..., preuve)`.
+- Fenêtre : « Pourquoi ? » dit « VRM envoie par la page de Vinted (clics et frappe), jamais par ses propres requêtes » ;
+  un refus reçu par la page pendant un favori se dit comme tel (`fp_pq_page`).
+- Capacités : `favorispage` 5.476.0 (`lireConversationPage`) ; `favorisrequetes` et `favorislisteentiere` retirées (fonctions
+  disparues, l'app ne les citait pas).
+
+### Preuves
+- `audit-favoris-par-page.cjs` : 33 verts ; A (vrai fond) zéro requête de VRM (ancienne et nouvelle messagerie, agent
+  compris), envoyé seulement vu, captcha ⇒ arrêt, plafonds, identité, une chose à la fois, « à vérifier » relu par la page,
+  plus de chemin des requêtes ; B (vrais inject.js et vrm-formulaire.js dans Chromium) lecture de ce que la page a reçu sans
+  requête de plus, `vu:false` quand la réponse porte le texte mais l'écran ne le montre pas, prix montré, liste reçue.
+  21 rouges sur la 5.475 (`--racine`), 11 mutations rouges (`--prouve`).
+- Audits des favoris mis à la page (fausse page : `parPage`, nouvelle messagerie, `lireConversation`/`lireArticle`,
+  `pageMaxEnVol`) ; `audit-favoris-requetes-vintex.cjs` retiré (il jugeait le chemin retiré ; ses règles vivent dans
+  `audit-favoris-revue`, `-reprise`, `-identite`, `-par-page`). `scripts/tests/favoris-extension.cjs` porté sur la page.
+- Bancs : `favoris-envoi-direct` (le vrai panneau ; aucune requête de VRM entre « Lancer » et la fin), `favoris-pause-claire`
+  (W5, rouge 16 fois sur la 5.475).
+
+### Ce qui reste (phase 2)
+L'inventaire des autres requêtes directes (moisson, transactions, formulaire de republication, profils, relevés,
+bordereaux, adresses, import, « compléter la liste des favoris », photos du CDN) et leur remplacement par la page, avec le
+coût : `docs/passation/2026-12-01-lecture-par-page.md`. Rien n'y est changé.
+
+### Geste de Julien
+Installer 5.476.0 ; un petit envoi (2–3 favoris) en regardant l'onglet de travail.

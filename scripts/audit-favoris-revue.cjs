@@ -23,7 +23,7 @@
 //      l'acheteur lu dans toutes ses formes (buyer_user_id, opposite_user côté vendeur, offer_request.user_id).
 //  Revue 3 (sur ac9f704f9) :
 //   V12 la reprise d'un message après un redémarrage reprend le BAIL chez VRM avant d'écrire, le tient, le revérifie à l'écriture ;
-//   V13 le bail se revérifie DANS la file des requêtes, au moment où l'écriture part ;
+//   V13 le bail se revérifie DANS la file, au moment où le geste de la page part (5.476 : plus de requête) ;
 //   V14 jamais une 2ᵉ offre : notre offre reconnue sous toutes ses formes (et sans montant lisible) ; l'acheteur n'est jamais le vendeur.
 //  `--prouve` : chaque mutation rend l'audit rouge. Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
@@ -32,15 +32,16 @@ const path = require('path'), fs = require('fs'), os = require('os'), cp = requi
 const RACINE = process.env.FAV_REVUE_RACINE ? path.resolve(process.env.FAV_REVUE_RACINE) : path.join(__dirname, '..');
 const BG = 'vinted-sync-extension/background.js';
 const MUTATIONS = {
-  'tx-conv-sans-preuve': [BG, "if(txDeConv&&!(artTx===body.itemId&&achTx===body.recipientId))", "if(txDeConv&&artTx&&artTx!==body.itemId)"],
-  'sans-tx-message-quand-meme': [BG, "    if(offreIci&&!tx){noterDiag('favori_offre_sans_transaction');return repRien(0,'offre_prix_inconnu');}\n", "    if(offreIci&&!tx){op=null;}\n"],
+  // 5.476 (`favorispage`) : les mêmes règles, sur le chemin par la PAGE.
+  'tx-conv-sans-preuve': [BG, "if(lt&&String(lt.id)===t2.tx&&art===body.itemId&&acheteurTransactionFavori(lt,uid)===body.recipientId)", "if(lt&&String(lt.id)===t2.tx)"],
+  'sans-tx-message-quand-meme': [BG, "  if(offre&&!repriseMoitie){\n", "  if(offre&&!repriseMoitie&&id(tx)){\n"],
   // Revue 2 (re-relecture de 15887d1f8)
   'agent-occupe-file-en-attente': ['api/_lib/favoris-auto.js', "    if(j&&j.auto===true&&!g.jobs.some(x=>x.etat==='reserve')){", "    if(false){"],
   'agent-ignore-a-reserver': [BG, "const aReserver = !t.json.ajoute && t.json.etat === 'a_reserver'", "const aReserver = false && t.json.etat === 'a_reserver'"],
   'reserve-malgre-pause': ['api/_lib/favoris-file.js', "  if(j.auto&&g.auto?.pauseAgent)return {valeur:", "  if(false)return {valeur:"],
   'consomme-malgre-pause': ['api/_lib/favoris-file.js', "  if(j.auto&&g.auto?.pauseAgent)throw new RefusFavoris(", "  if(false)throw new RefusFavoris("],
   'grace-sans-refus': ['api/_lib/favoris-file.js', "const finBail=e=>Math.max(depuisBail(e),Number(e.refuseLe)||0);", "const finBail=e=>depuisBail(e);"],
-  'ecrit-sur-bail-perdu': [BG, "    if (!bailFavoriVivant()) { noterDiag('favori_bail_perdu_file');", "    if (false) { noterDiag('favori_bail_perdu_file');"],
+  'ecrit-sur-bail-perdu': [BG, "    if (x.favori && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_file');", "    if (false) { noterDiag('favori_bail_perdu_file');"],
   // Revue 3 (sur ac9f704f9)
   'reprise-sans-bail': [BG, "        if (!repris || !repris.ok) { noterDiag('favori_reprise_bail_refuse');", "        if (false) { noterDiag('favori_reprise_bail_refuse');"],
   'reprise-bail-pas-tenu': [BG, "        await avecBailFavori(e.uid, jeton, suite);", "        await suite();"],
@@ -49,11 +50,11 @@ const MUTATIONS = {
   'acheteur-vendeur-pris': [BG, "  const pasVendeur = (v) => (v && v !== String(moi || '') && v !== p(tr.seller_id) && v !== p(tr.seller) ? v : '');", "  const pasVendeur = (v) => v;"],
   'bail-local-sans-borne': [BG, "BAIL_LOCAL_RENOUVELLEMENT_MS = 100000,", "BAIL_LOCAL_RENOUVELLEMENT_MS = 3600000,"],
   'refus-mort-pour-toujours': ['api/_lib/favoris-file.js', "&&!(x.etat==='refuse'&&x.aucunEnvoi===true)&&(x.etat!=='refuse'||", "&&(x.etat!=='refuse'||"],
-  'refus-sans-aucun-envoi': [BG, "if(!repriseMoitie)x.json.aucunEnvoi=true;return x;", "return x;"],
+  'refus-sans-aucun-envoi': [BG, "const repRien=(st,raison)=>{const x=rep('refuse',st,raison);x.json.aucunEnvoi=true;return x;};", "const repRien=(st,raison)=>rep('refuse',st,raison);"],
   'acheteur-buyer-seul': [BG, "  const direct = p(tr.buyer_id) || p(tr.buyer) || p(tr.buyer_user_id) || (vendeur ? p(tr.opposite_user) : '');", "  const direct = p(tr.buyer_id) || p(tr.buyer) || ('' && vendeur);"],
-  'reprise-ignore-acheteur': [BG, "      if(acheteurAEcritFavori(cv.messages,body.recipientId)===true)", "      if(false)"],
+  'reprise-ignore-acheteur': [BG, "const aa=acheteurAEcritFavori(bruts,body.recipientId);", "const aa=false;"],
   'auteur-user-id-seul': [BG, "  for (const v of [m.user_id, m.sender_id, m.author_id, e.user_id, e.sender_id, e.author_id,", "  for (const v of [m.user_id, e.user_id,"],
-  'reprise-prix-affiche': [BG, "prix:op?Number(op.prix):repriseMoitie?pxFait:prixAnnonce};", "prix:op?Number(op.prix):prixAnnonce};"],
+  'reprise-prix-affiche': [BG, "if(offre&&repriseMoitie){const px=Number(((await faitsFavoris(uid))[String(body.notificationId||'')]||{}).px);if(px>0)prixOffreFait=px;}", ""],
   'agent-occupe-pour-toujours': ['api/_lib/favoris-auto.js', "const enVol=(d.enCours&&!d.enCours.abandonne)||abandonRetient(d.enCours,maintenant);", "const enVol=!!d.enCours;"],
   'sans-grace': ['api/_lib/favoris-file.js', "  if(abandonRetient(d.enCours,maintenant))return {valeur:{vue:vueFile(d,owner)}};", ''],
   'lancement-annule': ['api/_lib/favoris-file.js', "  if(!g.active&&g.jobs.some(j=>j.etat==='attente'))", "  if(g.jobs.some(j=>j.etat==='attente'))"],
@@ -102,7 +103,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
     for (const [nom, txConv, prouvee] of [['sans article, et sa relecture ne dit ni l’article ni la personne', 6001, false], ['prouvée par sa relecture', 6000, true]]) {
       const m = await monde(racine, { n: 1, avant: async ({ b }) => reglagesPrix(b), vinted: (e) => {
         if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') return { status: 201, body: { inquiry_id: 'q0', conversation_id: UU } };
-        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, allow_reply: true, opposite_users: [{ id: 3000000001 }], transaction: { id: txConv }, data: {}, messages: [] } } };
+        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, core_id_deprecated: 7000000, allow_reply: true, opposite_users: [{ id: 3000000001 }], transaction: { id: txConv }, data: { items: [{ id: 7000000180 }] }, messages: [] } } };
         // 6001 relue NE DIT ni l'article ni la personne (forme jamais mesurée) : pas une preuve.
         if (e.methode === 'GET' && e.chemin === '/api/v2/items/7000000180') return { status: 200, body: { item: { id: 7000000180, price: { amount: '55.0', currency_code: 'EUR' }, is_closed: false, is_reserved: false, is_hidden: false } } };   // le prix connu : seule l'absence de transaction prouvée retient l'offre
         if (e.methode === 'GET' && e.chemin === '/api/v2/transactions/6001') return { status: 200, body: { transaction: { id: 6001, seller_id: 123, item: { price: { amount: '80.0', currency_code: 'EUR' } } } } };
@@ -141,7 +142,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
         if (forme === 'moi_autheur') base.push({ entity_type: 'message', entity: { author_id: 123, body: 'Bonjour, il te plaît toujours ?' } });
         return base; };
       const m = await monde(racine, { n: 1, store: { vrmFavorisFaits: { 123: { '7000000180:3000000001': { o: Date.now() - 60000 } } }, vrmFavorisFaitsN: { 123: { jn0: { o: Date.now() - 60000, px: 47 } } } }, avant: async ({ b }) => reglagesPrix(b),
-        vinted: (e) => (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU ? { status: 200, body: { conversation: { id: UU, allow_reply: true, opposite_users: [{ id: 3000000001 }], data: {}, messages: msgs() } } } : null) });
+        vinted: (e) => (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU ? { status: 200, body: { conversation: { id: UU, core_id_deprecated: 7000000, allow_reply: true, opposite_users: [{ id: 3000000001 }], data: { items: [{ id: 7000000180 }] }, messages: msgs() } } } : null) });
       const r = await envoyer(m, 'jn0'); const w = W(m).filter((x) => x.c !== '/messaging/main/inquiries');
       if (forme === 'acheteur') dit(r && r.resultat === 'ignore' && r.raison === 'acheteur_a_repondu' && !w.length, 'V3 l’acheteur a répondu ⇒ ni message ni offre, « l’acheteur a répondu »', JSON.stringify({ r, w }));
       else if (forme === 'rien') dit(r && r.resultat === 'envoye' && w.length === 1 && /replies$/.test(w[0].c) && /47( |,00)/.test(w[0].b) && !/49,50/.test(w[0].b), 'V3 repris : le message seul, au prix de l’offre RÉELLEMENT faite (47 €), jamais une 2ᵉ offre', JSON.stringify({ r, w }));
@@ -304,7 +305,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
     for (const [nom, forme] of [['buyer_user_id', (tx) => ({ id: tx, item_id: 7000000180, buyer_user_id: 3000000001 })], ['opposite_user (côté vendeur)', (tx) => ({ id: tx, item_id: 7000000180, current_user_side: 'seller', opposite_user: { id: 3000000001 } })], ['offer_request.user_id', (tx) => ({ id: tx, item: { id: 7000000180 }, offer_request: { user_id: 3000000001 } })]]) {
       const m = await monde(racine, { n: 1, avant: async ({ b }) => reglagesPrix(b), vinted: (e) => {
         if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') return { status: 201, body: { inquiry_id: 'q0', conversation_id: UU } };
-        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, allow_reply: true, opposite_users: [{ id: 3000000001 }], transaction: { id: 6000 }, data: {}, messages: [] } } };
+        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, core_id_deprecated: 7000000, allow_reply: true, opposite_users: [{ id: 3000000001 }], transaction: { id: 6000 }, data: { items: [{ id: 7000000180 }] }, messages: [] } } };
         if (e.methode === 'GET' && e.chemin === '/api/v2/transactions/6000') return { status: 200, body: { transaction: Object.assign(forme(6000), { item_title: 'salomon XT-6' }) } };
         if (e.methode === 'GET' && e.chemin === '/api/v2/items/7000000180') return { status: 200, body: { item: { id: 7000000180, price: { amount: '55.0', currency_code: 'EUR' }, is_closed: false, is_reserved: false, is_hidden: false } } };
         return null; } });
@@ -321,7 +322,9 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
         const s1 = await m.call('suivant'); const tr = s1.body.travail;
         await m.call('consommer', { jeton: tr.jeton, version: '5.459.1' });
         // L'offre partie, le worker meurt : son attente « offre → message » reste dans le stockage (la vraie forme posée par attendreOffreMessage).
-        m.f.store.vrmFavoriAttente = { [tr.jeton]: { uid: '123', convId: m.UUIDS[0], texte: 'Bonjour, je te propose 49,50 € !', variante: 1, itemId: m.ITEMS[0], recipientId: m.ACH[0], requetes: true, jusqua: m.h.t + 5000, s: 5, v: '5.459.1' } };
+        // 5.476 (`favorispage`) : l'attente de la page porte le n° de la conversation ; son uuid a été retenu quand la page l'a ouverte.
+        m.f.store.vrmFavoriAttente = { [tr.jeton]: { uid: '123', convId: '7000000', texte: 'Bonjour, je te propose 49,50 € !', variante: 1, itemId: m.ITEMS[0], recipientId: m.ACH[0], jusqua: m.h.t + 5000, s: 5, v: '5.476.0' } };
+        await m.f.ctx.retenirRouteConv('7000000', m.UUIDS[0]);
         m.f.store.vrmFavorisFaits = { 123: { [m.ITEMS[0] + ':' + m.ACH[0]]: { o: m.h.t } } };
         if (cas === 'expire') { m.h.t += 150000; await m.call('suivant'); }   // VRM a constaté l'abandon (120 s sans renouvellement)
         let n409 = 0; const f0 = m.f.ctx.fetch;
@@ -343,22 +346,23 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
       let n409 = 0; const f0 = m.f.ctx.fetch;
       m.f.ctx.fetch = async (url, op = {}) => { if (/vrm\.center\/api\/compte/.test(String(url)) && op.body && JSON.parse(op.body).action === 'prolonger') { n409++; return { ok: false, status: 409, json: async () => ({}) }; } return f0(url, op); };
       m.f.ctx.__vrmBailFavoriMs = 1;
-      let libere; const bouchon = m.f.ctx.requeteVinted('api', () => new Promise((ok) => { libere = ok; }));
+      // 5.476 (`favorispage`) : plus de requête — le GESTE de la page (« Envoyer ») tenu dans la file Vinted, une à la fois.
+      let libere; const bouchon = m.f.ctx.requeteVinted('page', () => new Promise((ok) => { libere = ok; }));
       const r = await m.f.ctx.avecBailFavori('123', '00000000-0000-4000-8000-0000000000c1', async () => {
-        const p = m.f.ctx.vintedPageFavori({ vinted_user_id: '123', domain: 'www.vinted.fr' }, m.f.ctx.adresseMessagerieApi('www.vinted.fr', 'inquiries'), { item_ids: ['7000000180'], receiver_id: '3000000001' });
+        const p = m.f.ctx.interfaceVinted({ vinted_user_id: '123', domain: 'www.vinted.fr' }, 'message', { conv: '7000000', texte: 'Bonjour', favori: true });
         // L'écriture est ENTRÉE dans la file (le bail était bon) ; le refus de VRM tombe pendant qu'elle attend son tour.
         for (let k = 0; k < 50 && !n409; k++) await new Promise((ok) => setTimeout(ok, 2));
         libere(); return p; });
       await bouchon;
       const post = m.f.j.vinted.filter((v) => v.methode === 'POST').length;
-      dit(n409 > 0 && r && r.bailPerdu === true && post === 0, 'V13 une écriture tenue dans la file ne part pas si le bail est perdu pendant l’attente', JSON.stringify({ n409, r, post }));
+      dit(n409 > 0 && r && r.bailPerdu === true && post === 0 && !(m.f.j.etapesPage || []).some((x) => x.etape === 'message'), 'V13 un geste de la page tenu dans la file ne part pas si le bail est perdu pendant l’attente', JSON.stringify({ n409, r, post }));
       m.fin(); } catch (x) { dit(false, 'V13 a levé', String(x && x.stack || x)); }
 
     console.log('\nV14. Jamais une 2ᵉ offre : NOTRE offre se reconnaît sous toutes ses formes ; l’acheteur n’est jamais le vendeur');
     for (const [nom, forme] of [['entity.offer.price (sans auteur)', { entity_type: 'offer_message', entity: { offer: { price: { amount: '49.5' } } } }], ['offer_request.price (sans auteur)', { entity_type: 'offer_request_message', entity: { offer_request: { price: { amount: '49.5' } } } }], ['sans montant lisible (de nous)', { entity_type: 'offer_message', entity: { user_id: 123, statut: 'en_attente' } }]]) {
       let faite = false; const m = await monde(racine, { n: 1, avant: async ({ b }) => reglagesPrix(b), vinted: (e) => {
         if (e.methode === 'POST' && /\/offers$/.test(e.chemin)) { faite = true; return { status: 400, body: { code: 1, message: 'Erreur' } }; }   // Vinted a FAIT l'offre mais répond 400
-        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, allow_reply: true, opposite_users: [{ id: 3000000001 }], data: {}, messages: faite ? [forme] : [] } } };
+        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, core_id_deprecated: 7000000, allow_reply: true, opposite_users: [{ id: 3000000001 }], data: { items: [{ id: 7000000180 }] }, messages: faite ? [forme] : [] } } };
         if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') return { status: 201, body: { inquiry_id: 'q0', transaction_id: 6000, conversation_id: UU } };
         return null; } });
       await envoyer(m, 'jn0'); m.h.t += 3600000; const r2 = await envoyer(m, 'jn0');

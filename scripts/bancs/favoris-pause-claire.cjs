@@ -11,6 +11,8 @@
 //   W4. fin : ✓ Envoyé, aucune pastille verte ni orange (couleurs de l'app) ;
 //   P1. panneau, fin d'envoi arrêtée pendant la pause : une ligne (vrai pluriel), « pendant la pause de Vinted » (jamais
 //       « comme tu l'as demandé »), « Relancer les 3 » ;
+//   W5. (5.476, `favorispage`) « Pourquoi ? » dit que VRM envoie PAR LA PAGE ; un refus reçu par la page pendant un favori est
+//       dit comme tel (« La page de Vinted a reçu un refus (403) »), jamais « une lecture de ton compte » ;
 //   G. cibles ≥ 44 px, contraste ≥ 4,5:1, aucune erreur — 1280 et 390, sombre et clair. Captures : BANC_CAPTURES.
 //  `BANC_RACINE=<arbre d'avant>` : les captures « avant » (rouge attendu).
 // ════════════════════════════════════════════════════════════════════════════
@@ -170,6 +172,8 @@ const ETATS_W = {
   envoi: () => baseA({ enCours: true, etapeFav: 'ecriture', lignes: L_ENVOI }),
   pause: () => baseA({ attente: 'pause', pauseVintedJusqua: T0 + 14 * MIN, pauseVintedCause: { statut: 429, quoi: 'api', niveau: 1, minutes: 15, depuis: T0 - MIN, req: { m: 'GET', h: 'api', c: '/messaging/main/conversations/:uuid' } }, lignes: L_PAUSE }),
   plafond: () => baseA({ prochain: T0 + 37 * MIN, quoi: 'sorte', lignes: L_PAUSE }),
+  // 5.476 (`favorispage`) : le refus a été reçu PAR LA PAGE pendant un favori (VRM n'envoie plus de requête à lui).
+  pausePage: () => baseA({ attente: 'pause', pauseVintedJusqua: T0 + 14 * MIN, pauseVintedCause: { statut: 403, quoi: 'favoripage', niveau: 1, minutes: 15, depuis: T0 - MIN, req: { m: 'POST', h: 'api', c: '/messaging/main/conversations/:uuid/replies' } }, lignes: L_PAUSE }),
   toi: () => baseA({ lignes: L_PAUSE }),
   fin: () => baseA({ actif: false, fait: 6, lignes: lignes([['7001', NIKE, 'envoye', 1], ['7001', NIKE, 'envoye', 1], ['7001', NIKE, 'envoye', 1], ['7002', ADI, 'envoye'], ['7002', ADI, 'envoye'], ['7003', 'Mocassins daim 40', 'envoye']]), fin: { at: Date.now(), raison: 'fini' } }),
 };
@@ -204,7 +208,7 @@ const vif = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return 
         await pg.waitForTimeout(500);
         // La fin se montre après un envoi (comme chez lui) : l'état actif, puis l'état fini.
         if (nom === 'fin') { await pg.evaluate((a) => window.__poserAction(a), ETATS_W.fin()); await pg.waitForTimeout(700); }
-        if (nom === 'pause') { await pg.evaluate(() => { const d = document.getElementById('vrm-action').shadowRoot.querySelector('.fp-pq'); if (d) d.open = true; }); await pg.waitForTimeout(150); }
+        if (nom === 'pause' || nom === 'pausePage') { await pg.evaluate(() => { const d = document.getElementById('vrm-action').shadowRoot.querySelector('.fp-pq'); if (d) d.open = true; }); await pg.waitForTimeout(150); }
         await cap(pg, `fenetre-${nom}-${tag}`);
         const m = await pg.evaluate(MESURE_W);
         console.log(`\nFenêtre · ${nom} · ${tag}`);
@@ -222,6 +226,9 @@ const vif = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return 
           dit(m.boutonPause === 0, 'W2 · aucun bouton « Pause » pendant la pause de Vinted', m.boutonPause);
           dit(m.pills.some((p) => p.e === 'pause') && !m.pills.some((p) => p.e === 'attente'), 'W2 · ce qui attend porte « En pause »', JSON.stringify(m.pills.map((p) => p.e)));
         }
+        // 5.476 (`favorispage`) : « Pourquoi ? » dit que VRM envoie PAR LA PAGE (toute pause), et qui a reçu le refus (la page).
+        if (nom === 'pause' || nom === 'plafond' || nom === 'pausePage') dit(!!m.pause && m.pause.pq.some((x) => /par la page de Vinted/.test(x) && /jamais par ses propres requêtes/.test(x)), 'W5 · « Pourquoi ? » dit « VRM envoie par la page de Vinted (clics et frappe), jamais par ses propres requêtes »', JSON.stringify(m.pause && m.pause.pq));
+        if (nom === 'pausePage') dit(!!m.pause && m.pause.k === 'vinted' && m.pause.pq.some((x) => /La page de Vinted a reçu un refus \(.*403/.test(x)) && !m.pause.pq.some((x) => /une lecture de ton compte/.test(x)) && m.boutonPause === 0, 'W5 · refus reçu par la PAGE pendant un favori : dit comme tel (403), jamais « une lecture de ton compte »', JSON.stringify(m.pause && m.pause.pq));
         if (nom === 'plafond') dit(!!m.pause && m.pause.k === 'sorte' && /15\/h/.test(m.pause.titre) && m.boutonPause === 0, 'W2 · plafond de l’heure : « Plafond de l’heure atteint (15/h) », pas de « Pause »', JSON.stringify(m.pause));
         if (nom === 'toi') dit(m.reprendre && m.pleins.length === 1 && /Reprendre/.test(m.pleins[0]) && !!m.pause && m.pause.k === 'toi', 'W3 · pause par lui : « Reprendre » est le seul plein', JSON.stringify({ p: m.pleins, k: m.pause && m.pause.k }));
         if (nom === 'fin' || nom === 'envoi') {
