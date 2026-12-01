@@ -19,7 +19,12 @@ Il manquait :
 - « vente Nike d'hier » : « d'hier » était cherché comme un mot (le jour n'était pas compris) ;
 - aucun arrêt au silence piloté par VRM (Safari iPhone n'arrête pas toujours seul), pas de « rien entendu » dans ce cas ;
 - « service-not-allowed » (iPhone : app de l'écran d'accueil, dictée coupée) disait « Micro refusé… cadenas » : faux conseil ;
-- textes en dur en français (ligne de la loupe, erreurs) ; pas d'onde.
+- textes en dur en français (ligne de la loupe, erreurs) ; pas d'onde ;
+- ⚠️ **plus aucun micro là où il regarde** (mesuré au banc) : à l'ordinateur, la seule recherche montée
+  (le champ ouvert par ⌘K, « / ») n'avait pas `{micLoupe}` — il vivait dans `champRechercheOrdi`, rendu nulle
+  part (§4.11) ; et ce champ débordait l'écran (264 → 1624 px sur 1512 : la règle « largeur de contenu » des
+  enfants de `.vrm-main` le prenait pour une colonne) ; les champs NATIFS d'Annonces, Ventes et du tableau
+  (`src/natif/Page.jsx`) n'avaient pas de micro (le `ChampRecherche` à micro d'Annonces est monté à 0×0).
 
 ## Ce qui change
 
@@ -32,6 +37,8 @@ Il manquait :
 | `src/composants/ChampRecherche.jsx` | l'onde remplace la loupe pendant l'écoute, erreur traduite, langue de l'app |
 | `src/App.jsx` | `MicDictee` et l'appui long : langue de l'app, erreur traduite |
 | `src/i18n/langues/*/rechercheVoix.js` | 14 textes × 5 langues (le français = les phrases du moteur, contrôlé) |
+| `src/natif/Page.jsx`, `src/natif/icones.jsx` | le micro des champs natifs (par défaut ; seulement si la voix existe ; pas sur un champ qui ouvre la loupe) |
+| `src/App.jsx` (zone `vrm-recherche-volets`), `src/styles-recherche.css`, `src/design/fusion.css`, `src/design/jetons.css` | le micro dans la recherche ouverte à l'ordinateur ; la zone tient dans la fenêtre (`:not(.vrm-recherche-volets)` sur les deux règles de largeur) |
 | `src/nouveautes.js` | « Chercher à la voix, sans friction » |
 
 Rien ne part ailleurs qu'à la reconnaissance du navigateur : aucun `fetch`, `getUserMedia`,
@@ -47,7 +54,18 @@ micro une seconde fois gênerait la reconnaissance sur iPhone). Un N° n'ouvre u
   ancres de mutation périmées sur main (`loupe_sans_fiche`, `champ_brut`) réparées : `--prouve` 15/15 (13/15 sur main).
 - `audit-recherche-vocale` vert, 8/8 ; `audit-traduction`, `audit-quoi-de-neuf`, `audit-listes-recherche`,
   `audit-vendeur-generaliste`, `audit-vocabulaire-article`, `audit-raccourcis-siri`, `audit-saisie-rapide`, `audit-inventaire` verts.
-- Banc `scripts/bancs/voix-parfaite.cjs` (nouveau, reconnaissance simulée) et `parler-loupe` : voir ÉTAT À LA REPRISE.
+- Banc `scripts/bancs/voix-parfaite.cjs` (nouveau, reconnaissance simulée, 390 tactile et 1512 sombre) : **tout vert**
+  (onde et « Je t'écoute… », onde « parle », « Hey, cherche le numéro cent vingt-quatre s'il te plaît » ⇒ fiche 124,
+  « un deux quatre » ⇒ 124, silence ⇒ arrêt seul et fiche B125, « vente Nike d'hier » ⇒ capsules Ventes · Nike · Hier,
+  rien entendu ⇒ dit, `service-not-allowed` ⇒ sa phrase, VRM en anglais ⇒ en-GB, « Listening… », « number one hundred
+  twenty-four please » ⇒ 124, champ natif d'Annonces : onde puis « 124 »). Avant les corrections (même banc) :
+  12 rouges (aucun micro à 1512, aucun dans le champ d'Annonces) ; puis 7 avec le micro rendu mais hors de l'écran.
+- Banc `parler-loupe` porté (champ natif d'Annonces, loupe déjà ouverte après une fiche, attribut de l'appui long lu
+  avant d'ouvrir, relâcher sur une loupe que la recherche ouverte a remplacée) : de 12 rouges à **tout vert**.
+- Captures regardées (`$TMPDIR/vrm-bancs/voix-parfaite/`) : écoute 1512 (onde, « Je t'écoute… », micro et scanner
+  visibles dans le champ), « vente Nike d'hier » 390 (capsules), Annonces 390 (onde dans le champ), service 1512.
+- Passe complète `lancer-audits` : 937/939, les 2 rouges = `audit-facturx` (« non vérifié », code 2, sans lien)
+  et `audit-vendeur-generaliste` (mes exemples « Samba 42 » hors Sneakers) — corrigé (« chemise bleue »), vert.
 
 ## Ce qui reste
 
@@ -61,3 +79,9 @@ micro une seconde fois gênerait la reconnaissance sur iPhone). Un N° n'ouvre u
 Aucun.
 
 ## ÉTAT À LA REPRISE
+
+Build, audits du lot, passe complète et les deux bancs verts ; branche poussée ; PR ouverte vers `main`
+(numéro et CI : voir la PR). Si la PR n'est pas fusionnée : vrai `git merge origin/main`, `npm run build`,
+`node scripts/audit-voix-parfaite.cjs`, `node scripts/bancs/voix-parfaite.cjs`, `node scripts/bancs/parler-loupe.cjs`,
+puis comparer la CI à celle de `main` et fusionner. Rien à faire chez Julien ; à essayer en vrai sur Chrome
+ordinateur et Safari iPhone.
