@@ -3714,7 +3714,6 @@ armé en `useLayoutEffect` (plus d'instant où la feuille est là et le piège p
 une feuille ouverte compte HORS de la feuille (il était sauté) ; K4 joue le cas sans course (bouton du banc retiré sous le
 focus). Preuves : K4 rouge sur origin/main et sous mutation « observateur sans `focus` » ; K2/K3 rouges (37 arrêts) sous
 mutation « piège Tab retiré ».
-
 ### 1er déc. — Français du démarrage : les gabarits lus en paire (intégration #1559)
 `audit-francais-differe` rougissait à 80,6 Ko (limite 80) sur l'intégration du 1er déc. Cause : les gabarits du démarrage
 (`nouveaux.parcours.${k}.titre`, `'acc.' + cle + '.titre'`, `vide.${cle}.geste`…) étaient lus comme un SUFFIXE seul :
@@ -3723,6 +3722,65 @@ maintenant un début ET une fin connus comme une PAIRE (la clé doit avoir les d
 190 Ko. Témoins `zzpaire.k.zzfin` / `zzgab.k.zzfin2` (restent) et `zzautre.k.zzfin` (part) ; mutations « les paires
 oubliées » et « une paire lue comme un suffixe seul » rouges (10/10). Banc `francais-differe` vert (aucune clé brute sur
 14 écrans, fr-reste pas téléchargé sur Ma journée). La limite ne bouge pas.
+## 1er déc. 2026 · « À trancher » n'apparaît plus pour disparaître au chargement (branche `claude/a-trancher-stable`)
+**Le défaut** (vu en réparant le banc clavier K2, PR #1558) : sous charge, la feuille « Tout va bien ? » (`?tab=trancher`)
+montrait « Au moins 2 choses à trancher » (`.vrm-at-journee`), puis la RETIRAIT ~1,3 s plus tard. Une carte qui apparaît puis
+disparaît montre un état AVANT que les données soient sues (§5 « pas su ne vaut pas oui »), et elle emportait le focus clavier.
+**Reproduit d'abord** (sonde : morceau principal `Comptabilite-<hash>.js` servi 5,5 s plus tard, CPU ×6 par CDP, un
+`MutationObserver` posé avant l'app) : 3 essais sur 3 sur origin/main — `AJOUT « Au moins 2 choses à trancher — Annonces »`
+puis `RETIRE` 0,8 à 1,5 s après. Les publications (`vrm_a_trancher`) et les cartes présentes, notées à chaque mutation, ont
+donné la cause.
+**Cause** : la ligne de Ma journée ne compte que ce qu'aucune autre carte ne dit (`sansSourcesDites`, 16 nov.). La source
+« annonces sans prix d'achat » (`achats-sans-prix` = 2, publiée par Ma journée elle-même) est dite par l'entrée « N infos à
+compléter » (`JOB_SOURCE.completer`). Or les compteurs de cette entrée (src/completer/porte.js) arrivent APRÈS : `undefined`
+600 ms puis un import, puis posés une première fois sur une lecture PARTIELLE (`questions: null` tant que les annonces ou les
+ventes se lisent). Pendant ce temps l'entrée est absente ⇒ la source n'est « dite » par personne ⇒ « À trancher » se montre ;
+quand `questions` devient 2, l'entrée arrive et la carte s'en va. Le banc a montré une seconde forme : avec une vraie chose à
+trancher (1 colis Pickup), le nombre passait 1 → 3 → 1 sous les yeux, et une première correction qui n'attendait que les
+sources COMPTÉES cachait puis remontrait la carte quand la source se comptait.
+**Correction** :
+- `src/aTrancher.js` `attendSesCartes(etat, enAttente)` (pur) : vrai si une source qu'une carte pas encore décidée peut dire
+  est comptée (n > 0) ou pas encore comptée (pas un entier) ; une source à 0 ne fait rien attendre.
+- `src/ecrans/Comptabilite.jsx` : `nCplDecide` = le nombre de l'entrée « Compléter » à trois états (`undefined` tant que les
+  compteurs manquent ou ne sont posés que sur une lecture partielle ; `null` lecture ratée ; sinon le nombre), borné à 8 s par
+  `useLectureBornee` (src/attenteBornee.js) : au-delà la carte se montre, rien ne disparaît en silence (§4.11). La carte
+  « À trancher » n'est posée que si `!aTrAttend`. Rien d'autre ne lit `nCplBorne`. Import des règles raté ⇒ compteurs `null`
+  (plus d'« en cours » sans fin).
+- **Trouvé par le banc, corrigé aussi** : le lien `?tab=trancher` (SMS, notifications) n'ouvrait parfois PAS la feuille
+  (5 essais sur 24 sous charge, et sur origin/main) : `vrm_trancher_ouvrir` était retiré dans l'initialiseur de `useState`, et
+  un rendu jeté (Ma journée qui attend un morceau) le consommait sans rien monter ; l'événement était déjà parti. Il est
+  maintenant lu au rendu et retiré après le montage (effet), et seulement par l'instance `only="journee"`. 0 sur 12 après.
+**Preuves** :
+- Banc `scripts/bancs/a-trancher-stable.cjs` (nouveau, hors CI — aucun workflow touché), 390 et 1512 px, S1 « dite ailleurs »
+  (jamais ajoutée puis retirée ; l'entrée « Compléter » bien arrivée, sinon le contrôle ne prouve rien) et S2 « vraie »
+  (`sms-pickup` = 1 semé : montrée, jamais retirée, nombre bon dès la première image) : **66 ✅ · 0 ❌** (3 essais par largeur).
+- Sur origin/main (`git archive` + le banc copié dedans, lancé depuis cet arbre) : **10 ❌** — S1 « ajout 2 … │ retrait 2 »,
+  S2 « nombre 3 (avant 1) │ nombre 1 (avant 3) », et la feuille pas ouverte 3 fois.
+- Mutations : `attendSesCartes` → `return false` ⇒ 4 ❌ (S1 et S2 aux deux largeurs) ; sans l'attente des sources pas encore
+  comptées ⇒ 2 ❌ (S2 « retrait 1 … ajout 1 »). `audit-a-trancher` §10 (7 contrôles purs) rougit sur la seconde mutation.
+- Captures regardées (390 et 1512) : S2 montre « Au moins 1 chose à trancher — Colis » ouverte dans la feuille, S1 une feuille
+  sans carte (rien à trancher que Ma journée ne dise déjà).
+**Suite, même PR (les deux points vus, traités par la même méthode)** :
+1. **« N annonces sans numéro » (`sans-numero`, liste À faire) clignotait aussi** : elle ne se taisait que si l'entrée
+   « Compléter » était là (`questions > 0`), donc se montrait tant que les compteurs n'étaient pas sus, puis disparaissait.
+   Mesuré sur origin/main (banc S1, nouvelle assertion sur la PRÉSENCE de `[data-job="sans-numero"]` après chaque lot de
+   mutations) : « sn-present » à 6,9–8,5 s, « sn-absent » 1,4–3,2 s plus tard, aux deux largeurs. Correction : la même borne
+   à trois états, `nCplBorne` — `undefined` ⇒ la carte attend ; un nombre > 0 ⇒ l'entrée la dit, elle se tait ; 0 ou `null`
+   (pas su, ou 8 s passées) ⇒ elle se montre.
+2. **Deux nombres sur la même carte (§7)** : l'en-tête comptait l'état RÉDUIT (`sansSourcesDites` : « Au moins 1 chose »), le
+   corps ouvert recevait l'état COMPLET (`ATrancher etat={aTrancher}` : « Annonces 2 » en plus). Mesuré sur origin/main (S2) :
+   en-tête 1, corps `data-a-trancher` 3 (colis 1 + paires 2, ligne `achats-sans-prix`). Correction : le job « a-trancher »
+   porte son état (`etat: aTrJ`) et le corps reçoit `j.etat` — une seule source pour l'en-tête et le corps. Les annonces sans
+   prix d'achat restent dans « N infos à compléter » (dites une fois) et dans Paramètres → Tout va bien. `audit-stock-juste`
+   D3 suit ce corps réduit (il exigeait `etat={aTrancher}`).
+- Banc : S1 juge aussi « sans numéro » (présente puis absente = rouge) ; S2 juge en-tête = total du corps = somme des
+  groupes, et le corps sans `achats-sans-prix`. Après : **56 ✅ · 0 ❌** (2 essais par largeur). origin/main : 12 ❌ dont les
+  nouvelles (sn 2×, en-tête 1 / corps 3). Mutations : ancienne condition `sans-numero` ⇒ 2 ❌ ; corps `etat={aTrancher}` ⇒ 4 ❌.
+  `audit-a-trancher` §10 : 2 contrôles de plus. Captures regardées (390, 1512) : « Au moins 1 chose à trancher — Colis »,
+  corps « Colis 1 » + « Pas encore compté » (ce qui fait le « au moins ») ; derrière, « 4 infos à compléter », pas de
+  « sans numéro ».
+- Reste : l'ouverture d'office de la carte (≤ 3 choses, `trancherOuvert`) se décide encore sur l'état complet — ce n'est
+  pas un nombre affiché.
 
 ### Statistiques plus visuelles — le panorama (1er déc. 2026, branche `claude/stats-visuelles`)
 Julien : « améliore l'onglet stat, fais de meilleures stats, je veux que tout soit plus visuel ».

@@ -61,7 +61,7 @@ import { statutRetourneExpediteur, cleReparti } from '../../api/_lib/colis-non-r
 import { sortiParSuivis, sortiParSuivi, suiviDeLigne, lienSuivi, codePostalLu, nouvelleVinted, transporteurDeForme, colisInternational, suiviValide, TRANSPORTEURS_SAISIE, normaliserCodePostal, idSuiviManuel, finDeCommandeAchat, txAchatsEnRetour, achatEnRetour, fusionTransporteur, ligneDuTransporteur, ligneDeSuiviTransporteur, leverGarde, incidentDeSuivis, incidentDeLigne, repartiAffichable, nomTransporteurSuivi } from '../../api/_lib/suivi-colis.js';
 import { repriseNumerosRecreation, tableRecrees, archivesAEcrire } from '../repriseNumero.js';
 import { etatAnnonceVinted, raisonPasSelectionnable, actionsPossibles, raisonCommune, ACTIONS_TUILES, ETATS_ANNONCE, liensRepubMain, fusionLiensRecrees, candidatsNouvelle, etatSuiviMain, minisSelection, ecritureMini } from '../annoncesActions.js';
-import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher } from '../aTrancher.js';
+import { phraseJournee as phraseATrancher, photosJournee as photosATrancher, typesJournee as typesATrancher, sansSourcesDites as sansSourcesDitesTrancher, sourcesDitesPar as sourcesDitesParTrancher, attendSesCartes as attendSesCartesTrancher, JOB_SOURCE as JOB_SOURCE_TRANCHER } from '../aTrancher.js';
 import ATrancher from '../ATrancher.jsx';
 import { retoursAchat, avecRemboursementsProuves, remboursementsParTx, bordereauDuGarde, classerRetoursAchat } from '../retoursAchat.js';
 import { CLE_SOLDES, soldesARemettre } from '../soldes.js';
@@ -85,7 +85,7 @@ import { masqueesParCompte } from '../annoncesMasquees.js';
 import { rythmeVendu, ecartPct, stockQuiDort } from '../statsVentes.js';
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useMemoParesseux, useLecteurParesseux, paresseux, compterCalcul, useMemeContenu, useCalculParVersion, memeContenu } from '../calculParesseux.js';
-import { useAttenteDepassee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
+import { useAttenteDepassee, useLectureBornee } from '../attenteBornee.js';   // (22 nov., chasse P2-5)
 import { lazySur } from '../chargementSur.js';
 import { createPortal } from 'react-dom';
 import { montant, fmtE as fmtEMontant, fmtE0 as fmtE0Montant, prixTxt as prixTxtMontant } from '../format.js';
@@ -6639,7 +6639,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (11 nov., lot DJ4) La carte « N choses à trancher » de Ma journée s'ouvre EN PLACE (plus d'écran exprès).
   // (11 nov., DJ4 — « PRATIQUE : gagner du temps ») Peu de choses (≤ 3) ⇒ ouverte d'office : la
   // réponse est à UN toucher. Au-delà, fermée (Ma journée reste courte) ; son toucher l'emporte.
-  const [trancherChoix, setTrancherChoix] = useState(() => { try { if (sessionStorage.getItem('vrm_trancher_ouvrir') === '1') { sessionStorage.removeItem('vrm_trancher_ouvrir'); return true; } } catch (_) {} return null; });
+  // (1er déc., banc a-trancher-stable) Le lien `?tab=trancher` (SMS, notifications) laisse `vrm_trancher_ouvrir` : il est LU au
+  // rendu mais RETIRÉ seulement après le montage (effet) — un rendu jeté (Ma journée qui attend un morceau, Suspense, sous charge)
+  // le consommait sans rien monter, et la feuille « Tout va bien ? » ne s'ouvrait pas (mesuré : 5 essais sur 24, CPU ×6).
+  const [trancherChoix, setTrancherChoix] = useState(() => { try { if (only === 'journee' && sessionStorage.getItem('vrm_trancher_ouvrir') === '1') return true; } catch (_) {} return null; });
+  useEffect(() => { if (only === 'journee' && trancherChoix === true) { try { sessionStorage.removeItem('vrm_trancher_ouvrir'); } catch (_) {} } /* eslint-disable-next-line */ }, []);
   const trancherOuvert = trancherChoix != null ? trancherChoix : !!(aTrancher && Number(aTrancher.total) > 0 && Number(aTrancher.total) <= 3);
   const setTrancherOuvert = (f) => setTrancherChoix(typeof f === 'function' ? f(trancherOuvert) : f);
   useEffect(() => { const f = () => setTrancherOuvert(true); window.addEventListener('vrm:trancher-ouvrir', f); return () => window.removeEventListener('vrm:trancher-ouvrir', f); }, []);
@@ -18141,6 +18145,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [completerSans, setCompleterSans] = useStateCle('vrm_completer_sans', () => { const v = load('vrm_completer_sans', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
   const [completerTick, setCompleterTick] = useState(0);
   const compteursCpl = React.useSyncExternalStore(abonnerCompteursCpl, lireCompteursCpl);
+  // (1er déc.) Le nombre de l'entrée « N infos à compléter », DÉCIDÉ ou pas, pour la ligne « À trancher » de Ma journée :
+  // `undefined` tant qu'il se calcule — compteurs pas encore posés, OU posés sur une lecture partielle (`questions` null
+  // pendant que les annonces ou les ventes se lisent encore : mesuré, c'est le cas qui faisait « apparaître puis
+  // disparaître » la ligne) — ; `null` pas su (lecture ratée, ou 8 s sans réponse : src/attenteBornee.js, la ligne se
+  // montre alors, rien ne disparaît en silence §4.11) ; sinon le nombre. Les autres usages lisent `compteursCpl` tel quel.
+  const nCplDecide = compteursCpl === undefined ? undefined
+    : compteursCpl && Number.isInteger(compteursCpl.questions) ? compteursCpl.questions
+    : (compteursCpl === null || listings.error || sales.error) ? null : undefined;
+  const nCplBorne = useLectureBornee(nCplDecide);
   useEffect(() => { if (!enCompleter || !accounts.length) return; if (listings.items === null && !listings.loading) loadListings(); if (!fillBuyAchats.items) chargerAchats(); if (achEmails === undefined) fetchEmailAchats().then(setAchEmails); /* eslint-disable-next-line */ }, [enCompleter, accounts.length]);
   // (29 nov., idees-29) « SANS PHOTO » : les fiches « À publier » sans photo dans la fiche — leur studio relu en UNE requête projetée
   // (src/idees29/photosFiches.js) ; pas lu ⇒ aucune carte photo (« pas su » ne vaut pas « sans »).
@@ -18183,7 +18196,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (entreesCompleter === undefined || cache()) return undefined;
     if (entreesCompleter === null) { poserCompteursCpl(null); return undefined; }
     let mort = false;
-    const id = setTimeout(() => { import('../completer/regles.js').then((m) => { if (!mort) poserCompteursCpl(m.compteurs(m.fileCompleter(entreesCompleter))); }).catch(() => {}); }, enCompleter ? 0 : 600);
+    const id = setTimeout(() => { import('../completer/regles.js').then((m) => { if (!mort) poserCompteursCpl(m.compteurs(m.fileCompleter(entreesCompleter))); }).catch(() => { if (!mort && lireCompteursCpl() === undefined) poserCompteursCpl(null); }); }, enCompleter ? 0 : 600);   // (1er déc.) morceau pas chargé ⇒ « pas su », jamais « en cours » sans fin
     return () => { mort = true; clearTimeout(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entreesCompleter]);
@@ -23300,7 +23313,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // « l'outil doit être pratique, pas chiant ») les annonces sans numéro sont UN des trois manques de cette entrée
           // (src/designV2/aRegler.js `SUJETS_COMPLETER`) — la carte de la cloche la redisait juste au-dessus (§7, jamais deux fois).
           // Sans l'entrée (rien à compléter selon l'atelier), la carte reste : rien ne disparaît en silence (§4.11).
-          if (a.job === 'sans-numero' && compteursCpl && Number.isInteger(compteursCpl.questions) && compteursCpl.questions > 0) continue;
+          // (1er déc., a-trancher-stable) … et pas AVANT de le savoir : tant que ce nombre n'est pas décidé (`nCplBorne` undefined :
+          // compteurs absents ou posés sur une lecture partielle, 8 s au plus), la carte attend — mesuré : montrée puis retirée au
+          // chargement quand l'entrée arrivait. Décidé à 0 ou pas su (`null`) ⇒ la carte se montre (rien ne disparaît en silence).
+          if (a.job === 'sans-numero' && (nCplBorne === undefined || (Number.isInteger(nCplBorne) && nCplBorne > 0))) continue;
           // (15 nov., retrait-ailleurs) Déjà dans « À retirer ailleurs » (en tête, avec son geste) : pas redite ici.
           if (a.dv && a.retrait && alerteCouverte(fusionPlan(RA.plan, RA.gardes), a.retrait.plat, a.retrait.nums, cleNum)) continue;
           if (a.dv) jobs.push({id:'double-vente', n:a.n, icon:a.ic||'alert', color:a.dv==='num'?C.doublon:C.warn, urgent:true, title:a.text, tab:a.tab, prio:-1, avant:a.avant, lbcSuppr:Array.isArray(a.lbcSuppr)&&a.lbcSuppr.length?a.lbcSuppr:null, photos:a.photos});
@@ -23509,12 +23525,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (16 nov., captures de Julien) Sans ce que les cartes CI-DESSUS disent déjà (src/aTrancher.js `JOB_SOURCE`) :
         // le même nombre ne s'écrit pas deux fois sur Ma journée (§7). L'écran « À trancher » garde tout.
         const aTrJ = aTrancher ? sansSourcesDitesTrancher(aTrancher, sourcesDitesParTrancher(jobs)) : null;
-        if (aTrJ && aTrJ.total > 0) {
+        // (1er déc.) … et pas AVANT de savoir : une source comptée que l'entrée « N infos à compléter » dira peut-être (ses
+        // compteurs encore `undefined`) ⇒ la ligne attend (rien d'affiché puis retiré : banc a-trancher-stable).
+        const aTrAttend = aTrJ && nCplBorne === undefined && entreesCompleter !== null
+          ? attendSesCartesTrancher(aTrJ, [JOB_SOURCE_TRANCHER.completer]) : false;
+        if (aTrJ && aTrJ.total > 0 && !aTrAttend) {
           const t = phraseATrancher(aTrJ);
           // (10 nov., cartes) Le même style que l'écran : les photos des premières choses (par
           // identité, publiées par leurs écrans) en pile, et les types — plus de phrase.
           const ph = photosATrancher(aTrJ);
-          jobs.push({ id: 'a-trancher', n: aTrJ.total, icon: 'help', color: C.text, court: t, detail: typesATrancher(aTrJ), title: t, prio: 1.9, photos: ph.length ? ph : null, action: 'Trancher' });
+          // (1er déc., §7) `etat` : le MÊME état réduit que l'en-tête, pour le corps ouvert de la carte (src/ATrancher.jsx) — avant,
+          // le corps recevait l'état complet : « Au moins 1 chose » au-dessus de « Annonces 2 » (dites par « Compléter »).
+          jobs.push({ id: 'a-trancher', n: aTrJ.total, icon: 'help', color: C.text, court: t, detail: typesATrancher(aTrJ), title: t, prio: 1.9, photos: ph.length ? ph : null, action: 'Trancher', etat: aTrJ });
         }
         // (11 nov., saisie rapide) VENDUE SANS PRIX D'ACHAT (vente PROUVÉE de moins de 3 jours,
         // src/prixAchatVente.js) : ambre, un geste — « Saisir » ouvre la petite feuille du prix.
@@ -24448,7 +24470,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       <span className="vrm-day-task-action"><span className="vrm-day-task-action-mot">{trancherOuvert ? tr('creerVinted.fermer') : tr('journee.trancher')}</span></span>
                     </button>
                     </div>
-                    {trancherOuvert && aTrancher ? <div className="vrm-at-journee-corps" data-at-journee-corps=""><ATrancher etat={aTrancher} onAller={onAllerTrancher} onTrancher={onTrancherAT} Photo={PhotoVinted} vend={PROFIL_VENDEUR.vend || vendActuel()} resume={false}/></div> : null}
+                    {trancherOuvert && j.etat ? <div className="vrm-at-journee-corps" data-at-journee-corps=""><ATrancher etat={j.etat} onAller={onAllerTrancher} onTrancher={onTrancherAT} Photo={PhotoVinted} vend={PROFIL_VENDEUR.vend || vendActuel()} resume={false}/></div> : null}
                   </div>
                 );
               };
