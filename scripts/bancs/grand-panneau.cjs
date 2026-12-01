@@ -185,7 +185,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
   const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SORTIE, nom + '.png') }); } catch (_) {} };
-  const NAV_ATTENDU = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'notifications', 'automatisations', 'file', 'sante', 'parametres'];   // 5.433 : la page « File d’actions »
+  const NAV_ATTENDU = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée (Julien, 1er déc.)   // 5.433 : la page « File d’actions »
   try {
     for (const [largeur, hauteur, mobile, orion] of [[1512, 900, false, false], [1280, 800, false, false], [390, 844, true, false], [390, 844, true, true]]) for (const scheme of (orion || largeur === 1280 ? ['light'] : ['light', 'dark'])) {
       const T = `${largeur}${orion ? ' Orion' : ''} ${scheme}`;
@@ -468,11 +468,9 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(pr && JSON.stringify(pr.valeur.tranches) === '[{"de":20,"a":40,"baisse":6}]' && pr.valeur.flexible && pr.valeur.flexible.actif === true, `${T} : la tranche « 20-40:6 » et « rester flexible » partent à « Enregistrer »`, JSON.stringify(pr && pr.valeur));
         dit(/30\s*€\s*:\s*24\s*€/.test(ex2) || /€30: €24/.test(ex2), `${T} : l’exemple « Article à 30 € : 24 € au plus bas »`, ex2);
         dit(/42/.test(sv), `${T} : Sauvegarde : la dernière sauvegarde dite (heure, nombre)`, sv);
-        // Notifications.
-        await clic(t.pg, '[data-onglet-b="notifications"]');
+        // 5.473 (Julien, 1er déc. : « non enlève ») : la page Notifications n'existe plus — aucun bouton ne l'ouvre, aucune ligne.
         a = await lire(t.pg);
-        await cap(t.pg, N('notifications'));
-        dit(a.notifs.join('|') === 'ventes:nouveau|codes:nouveau|messages:vu|refus:vu', `${T} : Notifications : 4 lignes, « nouveau » après le marqueur`, JSON.stringify(a.notifs));
+        dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="notifications"]'))) && !a.notifs.length, `${T} : plus de page « Notifications » (ni bouton, ni lignes)`, JSON.stringify(a.notifs));
         // Paramètres.
         await clic(t.pg, '[data-onglet-b="parametres"]');
         a = await lire(t.pg);

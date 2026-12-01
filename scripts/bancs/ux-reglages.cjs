@@ -288,7 +288,8 @@ async function partieB(nav, W, th) {
   let o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
   await o.pg.waitForTimeout(7000);
   let s = await sondeBD(o.pg);
-  dit(!!s && s.n === '0/5' && s.etats.compte === 'afaire' && s.etats.fiscal === 'afaire', `${T} B1 compte neuf : « Bien démarrer 0/5 », rien coché sans preuve`, s);
+  // (1er déc., lot demarrage-visible) TROIS étapes : extension (installée ET connectée), compte, premiers chiffres.
+  dit(!!s && s.n === '0/3' && s.etats.compte === 'afaire' && s.etats.extension === 'afaire' && !('fiscal' in s.etats) && !('numeros' in s.etats), `${T} B1 compte neuf : « Bien démarrer 0/3 », rien coché sans preuve`, s);
   await capture(o.pg, `b-neuf-${W}-${th}`);
   // (23 nov., lot demarrage-guide) L'ACCOMPAGNEMENT : « Me guider » ouvre la feuille sur la 1re étape pas faite, une scène
   // animée, « Passer » la fige, « Étape suivante » mène à la suivante pas faite, aucune coche posée par un toucher.
@@ -306,13 +307,36 @@ async function partieB(nav, W, th) {
   const apres = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); return f ? f.getAttribute('data-acc-feuille') : null; });
   dit(!!apres && apres !== avant, `${T} B8 « Étape suivante » mène à l'étape d'après`, [avant, apres]);
   s = await sondeBD(o.pg);
-  dit(!!s && s.n === '0/5', `${T} B9 aucune coche posée par un toucher`, s);
+  dit(!!s && s.n === '0/3', `${T} B9 aucune coche posée par un toucher`, s);
   await o.ctx.close();
-  // 2. Compte relié + statut fiscal choisi (preuves) : 3/5 (extension par le compte, compte, fiscal).
+  // 1 bis. (1er déc.) L'extension RÉPOND mais n'est pas connectée à VRM ⇒ « à faire », avec la raison ; connectée à CE
+  // compte ⇒ cochée (1/3). Le faux pont répond à `ping` et `etat` comme la vraie (bridge.js).
+  for (const connecte of [false, true]) {
+    o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: baseVide(), tab: 'journee', creeLe: new Date().toISOString() });
+    await o.pg.addInitScript(([uid, connecte]) => {
+      const post = (m) => window.postMessage(m, '*');
+      window.addEventListener('message', (e) => {
+        const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
+        if (d.__vmr === 'ping') post({ __vmr: 'ready', version: '5.450.0' });
+        if (d.__vmr === 'etat') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version: '5.450.0', code: '5.450.0', vrm: connecte ? { ok: true, connecte: true, user_id: uid } : { ok: true, connecte: false }, vinted: null, cmds: {} } });
+      });
+      post({ __vmr: 'ready', version: '5.450.0' });
+    }, [H.UID, connecte]);
+    await o.pg.reload({ waitUntil: 'domcontentloaded' });
+    await H.attendre(o.pg, async () => { const x = await sondeBD(o.pg); return !!x && (connecte ? x.etats.extension === 'fait' : true); }, 12000);
+    await o.pg.waitForTimeout(connecte ? 300 : 4000);
+    s = await sondeBD(o.pg);
+    const sous = await o.pg.evaluate(() => { const r = document.querySelector('[data-ux-bd-etape="extension"]'); return r ? r.textContent : ''; });
+    if (connecte) dit(!!s && s.n === '1/3' && s.etats.extension === 'fait', `${T} B10b extension connectée à CE compte VRM ⇒ cochée, 1/3`, s);
+    else dit(!!s && s.n === '0/3' && s.etats.extension === 'afaire' && /VRM/.test(sous), `${T} B10a extension qui répond sans être connectée ⇒ « à faire » + « Connecte-la à ton compte VRM »`, { s, sous });
+    if (connecte) await capture(o.pg, `b-ext-connectee-${W}-${th}`);
+    await o.ctx.close();
+  }
+  // 2. Compte relié (preuve) : 2/3 (extension par le compte, compte).
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro' }), RELIES], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });
   await o.pg.waitForTimeout(7500);
   s = await sondeBD(o.pg);
-  dit(!!s && s.n === '3/5' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.fiscal === 'fait' && s.etats.numeros !== 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié + statut choisi ⇒ 3/5, cochés par les preuves`, s);
+  dit(!!s && s.n === '2/3' && s.etats.compte === 'fait' && s.etats.extension === 'fait' && s.etats.lecture !== 'fait', `${T} B2 compte relié ⇒ 2/3, cochés par les preuves`, s);
   await capture(o.pg, `b-trois-${W}-${th}`);
   // « × » : partie, et rechargée elle ne revient pas.
   await o.pg.locator('[data-ux-bd-masquer]').first().click().catch(() => {});
@@ -321,7 +345,7 @@ async function partieB(nav, W, th) {
   await o.pg.reload({ waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(7000);
   dit(!(await sondeBD(o.pg)), `${T} B3 rechargée : elle ne revient pas`);
   await o.ctx.close();
-  // 4. Tout prouvé (dressing lu, N° posé) : 5/5 ⇒ partie d'elle-même.
+  // 4. Tout prouvé (dressing lu) : 3/3 ⇒ partie d'elle-même.
   const cap = new Date(Date.now() - 600e3).toISOString();
   const DRESSING = { id: 'harvest_9001_listings', data: { type: 'listings', uid: '9001', capturedAt: cap, nItems: 1, complete: true, payload: { items: [{ id: 70001, title: 'Baskets essai A', price: { amount: '45.00', currency_code: 'EUR' }, photos: [], is_hidden: false }] } }, meta: { capturedAt: cap } };
   o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({ vinted_regime: 'micro', vinted_annonce_numeros: { 70001: { numero: '1' } }, vinted_used_numeros: ['1'] }), RELIES, DRESSING], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: new Date().toISOString() });

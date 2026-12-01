@@ -34,6 +34,8 @@ export default {
   "uxr.bd.enCours": "En curso",
   "uxr.bd.lectureAttend": "Tras vincular la cuenta",
   "uxr.bd.extensionPasSu": "Comprobando…",
+  "uxr.bd.extConnecter": "Conéctala a tu cuenta VRM",
+  "uxr.bd.pret": "Todo listo",
   "uxr.acct.raisonEmail": "Escribe primero la nueva dirección",
   "uxr.acct.raisonMdp": "Escribe primero la nueva contraseña",
 };

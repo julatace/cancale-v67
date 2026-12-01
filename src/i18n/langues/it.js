@@ -1,4 +1,7 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
+import ecran_tableau_entreprise from './it/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_import_autre_outil from './it/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
+import ecran_installer from './it/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './it/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './it/rangement.js';
 import ecran_factures_acheteur from './it/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
@@ -39,6 +42,7 @@ import ecran_agir from './it/agir.js';
 import ecran_contre_offre from './it/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './it/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
 import ecran_vc_accepter_offre from './it/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
+import ecran_stats_panorama from './it/statsPanorama.js';   // (1er déc.) Statistiques plus visuelles
 import ecran_messagesPro from './it/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './it/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
 import ecran_apresFinale from './it/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
@@ -163,6 +167,8 @@ import ecran_achats_hors_vinted from './it/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './it/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './it/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './it/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_baisse_prop from './it/baisseProp.js';   // (1er déc., lot baisse-notif)
+import ecran_avis_recus from './it/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -2545,4 +2551,10 @@ export default {
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_coque_logo_nom,
+  ...ecran_stats_panorama,
+  ...ecran_baisse_prop,
+  ...ecran_avis_recus,
+  ...ecran_tableau_entreprise,
+  ...ecran_import_autre_outil,
+  ...ecran_installer,
 };

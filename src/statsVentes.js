@@ -275,6 +275,29 @@ export const barresPeriode = (lignes, type, maintenant = Date.now()) => {
   return out;
 };
 
+// (1er déc., « stats plus visuelles ») LES BARRES PAR GRAIN, indépendantes de la période : la MÊME
+// somme (`somme`, les lignes de `ventesFaites`, [de, a[ en minuit LOCAL) découpée en
+//   jour    ⇒ les 30 derniers jours (aujourd'hui compris) ;
+//   semaine ⇒ les 12 dernières semaines (lundi → lundi, la semaine en cours comprise) ;
+//   mois    ⇒ les 12 derniers mois (le mois en cours compris).
+// Aucune barre à venir : la dernière est toujours celle « en cours ». `null` = ventes pas lues.
+export const GRAINS = { jour: 30, semaine: 12, mois: 12 };
+export const barresGrain = (lignes, grain, maintenant = Date.now()) => {
+  if (!Array.isArray(lignes)) return null;
+  const g = GRAINS[grain] ? grain : 'semaine', n = GRAINS[g];
+  const L = lignes.filter(valide).map((l) => ({ ...l, eur: Number(l.eur) }));
+  const m0 = minuitLocal(maintenant), d0 = new Date(m0), out = [];
+  for (let k = n - 1; k >= 0; k--) {
+    let de, a;
+    if (g === 'jour') { de = minuitLocal(m0, -k); a = minuitLocal(m0, -k + 1); }
+    else if (g === 'mois') { de = new Date(d0.getFullYear(), d0.getMonth() - k, 1).getTime(); a = new Date(d0.getFullYear(), d0.getMonth() - k + 1, 1).getTime(); }
+    else { const lundi = minuitLocal(m0, -((d0.getDay() + 6) % 7)); de = minuitLocal(lundi, -7 * k); a = minuitLocal(de, 7); }
+    const s = somme(L, de, a);
+    out.push({ debut: de, fin: a, n: s.n, eur: s.eur, enCours: maintenant >= de && maintenant < a, avenir: false });
+  }
+  return out;
+};
+
 // Combien de ventes (et quel montant) par groupe — pour « Par compte » : les
 // MÊMES lignes que la tuile « Vendu », donc la somme des comptes = la tuile.
 export const ventesPar = (lignes, cle) => {

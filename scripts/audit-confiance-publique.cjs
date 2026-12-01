@@ -181,7 +181,8 @@ const PREUVES = {
   dit(Array.isArray(permis) && permis.length >= 5 && supprime.length === 0, 'G6 aucune commande de l’app ne supprime une annonce Vinted (EXEC_PERMIS exécuté)', supprime && supprime.map((p) => p.methode + ' ' + p.chemin));
   const fonctions = [...lire('api/ebay.js').matchAll(/\/sell\/logistics|createShippingQuote|purchaseShippingLabel|shipping_label/gi)].map((m) => m[0]);
   dit(!fonctions.length && /if \(port == null\) return \{ err: 'Frais de port : un montant en euros, non nul/.test(lire('api/ebay.js')), 'G7 eBay : aucun achat d’étiquette, et un port à 0 est refusé (jamais « livraison gratuite »)', fonctions);
-  const tour = (/function requeteVinted\(quoi, fn, qui\) \{[\s\S]*?\n\}/.exec(bg) || [''])[0];
+  // 5.475 : `requeteVinted` reçoit aussi la FORME de la requête (`req`, pour nommer celle qu'un 429/403 refuse) — la règle jugée ne change pas.
+  const tour = (/function requeteVinted\(quoi, fn, qui(?:, req)?\) \{[\s\S]*?\n\}/.exec(bg) || [''])[0];
   dit(/const p = await pauseVinted\(\);\s*\n\s*if \(p\) \{[^\n]*return \{[^\n]*pause: true/.test(tour) && /_fileRequetes = suite\.then/.test(tour) && /if \(r && freinVinted\(r\.status\)\) await poserPauseVinted/.test(tour), 'G8 une requête Vinted à la fois ; pendant une pause, rien ne part ; un 429/403 pose la pause');
   dit(/const freinVinted = \(s\) => s === 429 \|\| s === 403;/.test(bg), 'G9 « Vinted refuse » = 429 ou 403');
   // La carte VRM porte UN champ de mot de passe : celui de VRM (« Mot de passe VRM »), dans sa
@@ -254,6 +255,8 @@ const PREUVES = {
       ['TÉMOIN : la copie sans mutation doit rester VERTE', 'public/confiance.html', '<main data-confiance="">', '<main data-confiance="">'],
       ['plafond d’actions monté à 60 sans changer la page', BG, 'const ACTIONS_MAX_HEURE = 50', 'const ACTIONS_MAX_HEURE = 60'],
       ['pause de 5 min au lieu de 15', BG, 'const PAUSE_PALIERS_MIN = [15,', 'const PAUSE_PALIERS_MIN = [5,'],
+      ['G8 : une requête part pendant la pause', BG, "if (p) { noterDiag('vinted_pause_refus');", "if (false) { noterDiag('vinted_pause_refus');"],
+      ['G8 : un 403 ne pose plus la pause', BG, 'if (r && freinVinted(r.status)) await poserPauseVinted(', 'if (r && false) await poserPauseVinted('],
       ['mode auto des favoris allumé par défaut', 'src/favorisAuto.js', 'Object.freeze({ actif: false,', 'Object.freeze({ actif: true,'],
       ['offres auto allumées si le réglage manque', BG, 'const actif = m.vinted_offres_auto === true;', 'const actif = m.vinted_offres_auto !== false;'],
       ['un clic simulé sur Vinted', 'vinted-sync-extension/content.js', '(function', '(function(){try{document.body.dispatchEvent(new MouseEvent("click"));}catch(_){}})();\n(function'],
