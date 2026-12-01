@@ -71,13 +71,14 @@ export function semaineVide(s) {
 }
 
 // ── LE TEXTE ────────────────────────────────────────────────────────────────
-export function texteSemaine(s, { lien = '', langue = 'fr' } = {}) {
+// Les lignes de chiffres (partagées avec l'e-mail « pendant ton absence » de l'essai, api/_lib/cycle-mails.js).
+export function lignesSemaine(s, langue = 'fr') {
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
   const eur = (x) => eurosMail(x, L);
   const auMoins = (x) => T('c.auMoins', { x });
   const v = s.vendu, be = s.benefice;
   const val = (x, f) => (!x || x.etat === 'pas-su' ? '—' : x.etat === 'partiel' ? (Number(f.n) > 0 ? auMoins(f.txt) : '—') : f.txt);
-  const chiffres = [
+  return [
     [T('sem.ventes'), val(v, { n: v && v.n, txt: String(v && v.n) }), v && v.etat === 'pas-su' ? T('sem.pasSu') : ''],
     [T('sem.vendu'), val(v, { n: v && v.eur, txt: eur(v && v.eur) }), ''],
     [T('sem.benefice'), be.etat === 'pas-su' ? '—' : eur(be.brut),
@@ -85,6 +86,17 @@ export function texteSemaine(s, { lien = '', langue = 'fr' } = {}) {
     [T('sem.aEnvoyer'), val(s.aEnvoyer, { n: s.aEnvoyer.n, txt: String(s.aEnvoyer.n) }), ''],
     [T('sem.aRetirer'), s.aRetirer && s.aRetirer.etat === 'su' ? String(s.aRetirer.n) : '—', ''],
   ];
+}
+// Des chiffres SÛRS (l'e-mail de l'essai « pendant ton absence ») : ventes, colis à envoyer et à retirer tous LUS en
+// entier (jamais un partiel, jamais un « pas su »), et au moins une chose à dire. Le bénéfice peut être partiel : sa
+// couverture est écrite à côté.
+export const chiffresSurs = (s) => !!s && ['vendu', 'aEnvoyer', 'aRetirer'].every((k) => s[k] && s[k].etat === 'su') && !semaineVide(s);
+
+export function texteSemaine(s, { lien = '', langue = 'fr' } = {}) {
+  const L = langueMail(langue), T = (k, v) => tm(L, k, v);
+  const eur = (x) => eurosMail(x, L);
+  const v = s.vendu;
+  const chiffres = lignesSemaine(s, L);
   const suite = [];
   if (v && v.etat === 'partiel') suite.push(T('sem.manque'));
   suite.push(T('sem.regles'));

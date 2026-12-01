@@ -12,6 +12,11 @@
 
 export const TEXTES_CYCLE = {
   fr: {
+    "c.ouvrir": "Ouvrir VRM",
+    "in.sujet": "Ce qui t’attend dans VRM",
+    "in.titre": "Pendant ton absence",
+    "in.p1": "Voici ce qui t’attend dans VRM, en vrais chiffres.",
+    "in.p2": "Les mêmes règles que les écrans de VRM. On ne t’envoie ce message qu’une fois.",
     'c.gerer': 'Gérer mon abonnement',
     'c.continuer': 'Continuer avec VRM',
     'c.payer': 'Régler maintenant',
@@ -125,6 +130,11 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'ne plus recevoir « Ta semaine »',
   },
   en: {
+    "c.ouvrir": "Open VRM",
+    "in.sujet": "What’s waiting for you in VRM",
+    "in.titre": "While you were away",
+    "in.p1": "Here’s what’s waiting for you in VRM, in real numbers.",
+    "in.p2": "The same rules as VRM’s screens. We only send this message once.",
     'c.gerer': 'Manage my subscription',
     'c.continuer': 'Continue with VRM',
     'c.payer': 'Pay now',
@@ -230,6 +240,11 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'stop receiving “Your week”',
   },
   es: {
+    "c.ouvrir": "Abrir VRM",
+    "in.sujet": "Lo que te espera en VRM",
+    "in.titre": "Mientras no estabas",
+    "in.p1": "Esto es lo que te espera en VRM, en cifras reales.",
+    "in.p2": "Las mismas reglas que las pantallas de VRM. Este mensaje solo se envía una vez.",
     'c.gerer': 'Gestionar mi suscripción',
     'c.continuer': 'Seguir con VRM',
     'c.payer': 'Pagar ahora',
@@ -335,6 +350,11 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'no recibir más «Tu semana»',
   },
   it: {
+    "c.ouvrir": "Apri VRM",
+    "in.sujet": "Cosa ti aspetta su VRM",
+    "in.titre": "Mentre eri via",
+    "in.p1": "Ecco cosa ti aspetta su VRM, in cifre vere.",
+    "in.p2": "Le stesse regole delle schermate di VRM. Questo messaggio arriva una sola volta.",
     'c.gerer': 'Gestisci il mio abbonamento',
     'c.continuer': 'Continua con VRM',
     'c.payer': 'Paga ora',
@@ -440,6 +460,11 @@ export const TEXTES_CYCLE = {
     'sem.desinscrire': 'non ricevere più «La tua settimana»',
   },
   de: {
+    "c.ouvrir": "VRM öffnen",
+    "in.sujet": "Was in VRM auf dich wartet",
+    "in.titre": "Während du weg warst",
+    "in.p1": "Das wartet in VRM auf dich, in echten Zahlen.",
+    "in.p2": "Dieselben Regeln wie in den VRM-Ansichten. Diese Nachricht kommt nur einmal.",
     'c.gerer': 'Mein Abo verwalten',
     'c.continuer': 'Mit VRM weitermachen',
     'c.payer': 'Jetzt bezahlen',

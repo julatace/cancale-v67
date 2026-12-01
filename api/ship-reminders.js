@@ -81,7 +81,7 @@ import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
 import { passageCycle } from './_lib/cycle-mails.js';
-import { semaineVendeur, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
+import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
 // (8 nov.) Le bilan du mois par e-mail, pour qui l'a ACTIVÉ (api/_lib/bilan-mois.js).
@@ -888,6 +888,23 @@ async function chiffresEssai(owner, debut, fin) {
       if (!d) return null;
       const b = calculerBilan({ ...d, debut, fin, seuilCapture: fin, maintenant: Date.now() });
       return { debut, ventes: b.vendu, comptes: Array.isArray(d.comptes) ? d.comptes.length : null };
+    });
+  } catch (_) { return null; }
+}
+// (1er déc., ajout validé par Julien) « Pendant ton absence » (essai inactif 7 jours) : les chiffres de « Ta semaine »
+// (ventes, bénéfice et sa couverture, colis à envoyer et à retirer) sur la période de l'essai, par les MÊMES règles.
+async function semaineEssai(owner, debut, fin) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(owner || '')) || !Number.isFinite(debut) || !(debut > 0) || fin <= debut) return null;
+  try {
+    return await contexteVendeur.run({ owner }, async () => {
+      const d = await lireDonneesBilan();
+      if (!d) return null;
+      const [m, main] = await Promise.all([getRowProjete('main', ['vrm_benefice_jours']), getRowProjete('main', MAIN_RESUME_MOIS)]);
+      const n = colisAExpedier(d);
+      const lundi = new Date(debut).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+      const dimanche = new Date(fin).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+      return calculerSemaine({ d, pub: (m && m.vrm_benefice_jours) || null, main, colis: Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null,
+        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now() });
     });
   } catch (_) { return null; }
 }
@@ -2102,7 +2119,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // J-1, essai fini J0/J+3/J+10, paiement en attente J+3/J+7, accès en aperçu, carte qui expire, « toujours là ».
     // Sans STRIPE_SECRET_KEY ni envoi configuré : rien ne part, et la réponse du cron le dit.
     let cycleMails = null;
-    if (!soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (!soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai, semaineDe: semaineEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).

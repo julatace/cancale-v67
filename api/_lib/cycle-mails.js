@@ -19,6 +19,7 @@
 //   · c'est réglé / reçu ................ webhook `invoice.paid` (UNE clé par facture : jamais les deux)
 //   · résiliation confirmée ............. webhook `customer.subscription.updated` (false → true) — ICI
 //   · « tes données sont toujours là » .. cron, 30 j après la fin d'un abonnement PAYÉ — ICI
+//   · « pendant ton absence » (essai) ... cron, aucune session depuis 7 jours, chiffres SÛRS seulement — ICI, une fois
 //   · avis 11 mois avant effacement ..... cron — clients-partis.js
 //
 // ⚠️ LE REGISTRE : la ligne `cycle_mails` du vendeur (`envois[clé] = { at, issue }`), RÉSERVÉE par
@@ -46,11 +47,15 @@ import { configurationRelances, proprietaires as proprietairesReels, adresseDuCo
 import { reserverMemo, modifierLigneCas } from './cas.js';
 import { stripeApi as stripeReel, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
+import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
 
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
 export const VALIDITE_LIEN_JOURS = 45;
 export const MAX_PAR_PASSAGE = 60;
+// (1er déc., ajout validé par Julien) « Pendant ton absence » : en essai, aucune session VRM (app ou extension) active
+// depuis 7 jours de Paris ⇒ UN e-mail (clé par abonnement), seulement sur des chiffres SÛRS (`chiffresSurs`).
+export const JOURS_INACTIF = 7;
 export const LIEN_ABONNEMENT = `${SITE}/?tab=settings&vue=abonnement`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -63,7 +68,7 @@ export const ecartJours = (a, b) => Math.round((Date.parse(`${jourParis(b)}T12:0
 
 // ── LES LIENS VERS STRIPE (signés, à durée limitée) ─────────────────────────
 // `<owner>.<action>.<ref|->.<expiration base 36>.<signature>` ; `ref` = une facture Stripe (`in_…`).
-export const ACTIONS = ['portail', 'payer', 'facture', 'reprendre'];
+export const ACTIONS = ['portail', 'payer', 'facture', 'reprendre'];   // (+ « app » : le bouton ouvre VRM, aucun lien signé)
 const b64url = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const cleLien = (service) => (service ? crypto.createHmac('sha256', String(service)).update('vrm-lien-stripe-v1').digest() : null);
 const signer = (k, corps) => b64url(crypto.createHmac('sha256', k).update(corps).digest()).slice(0, 32);
@@ -159,13 +164,14 @@ export const MODELES = {
   'regle': { k: 'ok', bouton: 'c.facture', action: 'facture', p2: 'ok.p2', pied: 'abo', transactionnel: true },
   'recu': { k: 're', bouton: 'c.facture', action: 'facture', p2: 're.p2', pied: 'abo', transactionnel: true },
   'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' },
+  'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true },
   'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true },
 };
 
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
 // liens : { action: url } (déjà signés) ; desinscription : url. Rend { sujet, texte, html, bouton, lien } ou null.
 export const nomOffre = (plan) => (plan === 'pro' ? 'VRM Pro' : plan === 'solo' ? 'VRM Solo' : 'VRM');
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, essai = false, lien = '', desinscription = '' } = {}) {
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, lien = '', desinscription = '' } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
@@ -177,7 +183,9 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   if (/\{montant\}/.test(tm('fr', `${M.k}.p1`)) && !montantTxt && !M.sansMontant) return null;
   if (/\{date\}/.test(tm('fr', `${M.k}.p1`) + tm('fr', `${M.k}.sujet`)) && !vars.date) return null;
   const p1 = essai && M.variante ? T(M.variante, vars) : (!montantTxt && M.sansMontant ? T(M.sansMontant, vars) : T(`${M.k}.p1`, vars));
-  const lignes = M.chiffres ? lignesChiffres(chiffres, L) : [];
+  // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
+  if (M.semaine && !chiffresSurs(semaine)) return null;
+  const lignes = M.semaine ? lignesSemaine(semaine, L) : M.chiffres ? lignesChiffres(chiffres, L) : [];
   const p2 = M.p2 ? T(M.p2, vars) : '';
   if (M.p2 && /\{date\}/.test(tm('fr', M.p2)) && !vars.date) return null;
   const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : T('c.piedRelance');
@@ -186,7 +194,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const { texte, html } = gabaritMail({
     titre: T(`${M.k}.titre`, vars),
     preentete: p1,
-    paras: [p1, ...(lignes.length ? [T('c.chIntro')] : [])],
+    paras: [p1, ...(lignes.length && !M.semaine ? [T('c.chIntro')] : [])],
     chiffres: lignes,
     suite: p2 ? [p2] : [],
     bouton: { mot: T(M.bouton), url: urlBouton },
@@ -235,6 +243,12 @@ export function etapeEssai({ subId, fin, annule, maintenant = Date.now(), envois
     : null;
   return cand && !fait(envois, cand.cle) ? cand : null;
 }
+// Inactif en essai : la dernière activité (sessions VRM) a 7 jours de Paris ou plus, l'essai court encore.
+export function etapeInactif({ subId, derniere, fin, maintenant = Date.now(), envois = {} }) {
+  if (!subId || !Number.isFinite(derniere) || !Number.isFinite(fin) || fin <= maintenant || derniere > maintenant) return null;
+  const cle = `essai-inactif:${subId}`;
+  return ecartJours(derniere, maintenant) >= JOURS_INACTIF && !fait(envois, cle) ? { type: 'essai-inactif', cle } : null;
+}
 // La carte expire : la fin de son mois d'expiration tombe AVANT le prochain prélèvement, dans les 30 jours.
 export function carteAExpirer({ expMois, expAnnee, prochain, maintenant = Date.now() }) {
   if (!Number.isInteger(expMois) || !Number.isInteger(expAnnee) || expMois < 1 || expMois > 12 || !Number.isFinite(prochain)) return null;
@@ -280,6 +294,18 @@ export function depsReelles(env = process.env) {
       } catch (_) { return undefined; }
     },
     lireChoix: lireChoixReel,
+    // La dernière activité : la plus récente de SES sessions (app ou extension, `vrm_sessions_de`, migration 024).
+    // undefined = pas su ; null = aucune session vivante (pas sûr non plus : rien ne part).
+    derniereActivite: async (owner) => {
+      try {
+        const r = await fetchAvecDelai(`${SUPABASE_URL()}/rest/v1/rpc/vrm_sessions_de`, { method: 'POST', headers: { ...sbCle(SERVICE()), 'Content-Type': 'application/json' }, body: JSON.stringify({ p_user: owner }) });
+        if (!r.ok) return undefined;
+        const j = await r.json();
+        if (!Array.isArray(j)) return undefined;
+        const ts = j.map((x) => Date.parse((x && x.actif_le) || '')).filter(Number.isFinite);
+        return ts.length ? Math.max(...ts) : null;
+      } catch (_) { return undefined; }
+    },
     service: env.SUPABASE_SERVICE_KEY || '',
   };
 }
@@ -296,7 +322,7 @@ export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = D
   }
   const adr = await deps.adresse(owner);
   if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
-  const lien = M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
+  const lien = M.action === 'app' ? `${SITE}/` : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
   const desinscription = M.desinscription ? lienDesinscription(owner, deps.service) : '';
   const m = mailCycle(type, { ...vars, langue: adr.langue, lien, desinscription });
   if (!m) return 'texte impossible (donnée manquante)';
@@ -363,7 +389,7 @@ async function listerAbonnements() {
   }
   return out;
 }
-export async function passageCycle({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), stripe = stripeReel, pret = stripePret(), lister = listerAbonnements, proprio, chiffres = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
+export async function passageCycle({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), stripe = stripeReel, pret = stripePret(), lister = listerAbonnements, proprio, chiffres = async () => null, semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
   if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
   if (!pret) return { pret: false, manque: ['STRIPE_SECRET_KEY'], envoyes: 0 };
   const p = proprio === undefined ? await proprietairesReels() : proprio;
@@ -397,6 +423,13 @@ export async function passageCycle({ maintenant = Date.now(), env = process.env,
     } else if (sub.status === 'trialing') {
       etape = etapeEssai({ subId: sub.id, fin: Number(sub.trial_end) * 1000, annule: !!(sub.cancel_at_period_end || sub.cancel_at), maintenant, envois });
       if (etape) vars = { chiffres: await chiffres(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) };
+      else if (deps.derniereActivite) {
+        // Pas de J-3 / J-1 aujourd'hui : « pendant ton absence » si plus aucune session depuis 7 jours.
+        const derniere = await deps.derniereActivite(owner);
+        const e = etapeInactif({ subId: sub.id, derniere, fin: Number(sub.trial_end) * 1000, maintenant, envois });
+        const sem = e ? await semaineDe(owner, Number(sub.trial_start) * 1000, maintenant).catch(() => null) : null;
+        if (e && chiffresSurs(sem)) { etape = e; vars = { semaine: sem }; }
+      }
     } else if (VIVANTS.has(sub.status)) {
       const pm = sub.default_payment_method && sub.default_payment_method.card;
       const prochain = Number(sub.current_period_end || (sub.items && sub.items.data && sub.items.data[0] && sub.items.data[0].current_period_end)) * 1000;
