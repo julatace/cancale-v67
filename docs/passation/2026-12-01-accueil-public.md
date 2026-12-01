@@ -176,7 +176,7 @@ Tout reste vrai (§2.3) : aucun chiffre, avis ni logo de client inventé.
   A n'était ni dans `<title>` ni dans l'Open Graph (ils gardent la phrase avec les quatre plateformes, utile au
   référencement) ; l'image de partage (`scripts/accueil-og.cjs`) porte le nouveau titre.
 - **Statistiques (Vercel Web Analytics, sans cookie)** — décision de Julien « active les stats » :
-  - code : `public/stats.js` (chargé par `index.html`, `defer`, même origine — la CSP `script-src 'self'` /
+  - code : `public/stats.js` (demandé par `src/main.jsx` SEULEMENT sur vrm.center — ni les bancs ni les copies ne le chargent —, même origine — la CSP `script-src 'self'` /
     `connect-src 'self'` le couvre déjà, aucun hôte ajouté) ; **seulement sur vrm.center** ; avant tout envoi,
     l'adresse est nettoyée (`beforeSend`) : jamais la requête (`?tab=`, `?exemple`, code, jeton) ni l'ancre, tout morceau
     de chemin portant un chiffre ou long ⇒ `:x`, `/r/<code>` ⇒ `/r/:x` ; aucun événement personnalisé ; aucun cookie ;

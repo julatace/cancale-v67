@@ -1,12 +1,5 @@
-// ── LA MESURE D'AUDIENCE DE vrm.center (1er déc. 2026, décision de Julien : « active les stats ») ──
-// Vercel Web Analytics, servi par vrm.center lui-même (/_vercel/insights/script.js) : AUCUN cookie, aucun
-// identifiant stocké sur l'appareil, aucun service tiers, aucun événement personnalisé. Seulement des pages vues,
-// agrégées. Ce qui part, et seulement ça : l'ADRESSE de la page, nettoyée ici avant tout envoi —
-//   • jamais la suite de l'adresse (`?tab=…`, `?exemple`, un code de parrainage, un jeton) ni l'ancre (`#…`) ;
-//   • tout morceau de chemin qui porte un chiffre ou est long (un N°, un identifiant) devient « :x » ;
-//   • un lien de parrainage `/r/<code>` devient `/r/:x`.
-// Seulement sur vrm.center (ni les bancs, ni les copies locales). Le taux visite → inscription se lit en comparant
-// les pages vues de « / » (Vercel → Analytics) aux nouveaux comptes de l'onglet admin (récit du 1er déc.).
+// Mesure d'audience sans cookie (Vercel Web Analytics, même origine), vrm.center seul ; adresse nettoyée avant
+// l'envoi (ni requête, ni ancre, ni N°/identifiant). Détail : docs/passation/2026-12-01-accueil-public.md.
 (function () {
   try {
     if (location.hostname !== 'vrm.center') return;
@@ -23,5 +16,5 @@
     var s = document.createElement('script');
     s.defer = true; s.src = '/_vercel/insights/script.js';
     document.head.appendChild(s);
-  } catch (e) { /* une mesure qui rate ne gêne jamais la page */ }
+  } catch (e) { /* jamais gênant */ }
 })();
