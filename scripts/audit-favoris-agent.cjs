@@ -73,6 +73,8 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
     const m = await nouveauMonde();
     const vus = await tours(m, 40, () => W(m, /replies$/).length >= 3);
     const dem = W(m, /inquiries$/), off = W(m, /\/offers$/), msg = W(m, /replies$/);
+    // 5.476 (`favorispage`) : les envois de l'agent passent PAR LA PAGE — aucune requête de VRM vers Vinted (chaque requête est celle de la page).
+    { const deVrm = m.f.j.vinted.filter((v) => !v.parPage); dit(m.f.j.vinted.length > 0 && !deVrm.length, 'A1 les envois de l’agent passent par la PAGE : aucune requête de VRM vers Vinted', JSON.stringify(deVrm.map((v) => v.methode + ' ' + v.chemin).slice(0, 8))); }
     const fs0 = m.fileServeur(), jobs = (fs0 && Object.values(fs0.groupes)[0].jobs) || [];
     const env = jobs.filter((j) => j.etat === 'envoye').sort((a, b) => a.envoyeLe - b.envoyeLe);
     const ecarts = env.slice(1).map((j, i) => j.envoyeLe - env[i].envoyeLe);
