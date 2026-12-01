@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Accueil public refait** : 3 idées en captures fixes ; vidéo, simulations, mouvement éteints (`src/accueil-reglages.js`). `2026-12-01-accueil-public.md`.
+- **1er déc. · Accueil public refait** : 3 idées en captures fixes ; vidéo, simulations, mouvement éteints. `2026-12-01-accueil-public.md`.
 - **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
