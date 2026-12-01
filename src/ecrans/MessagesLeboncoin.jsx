@@ -97,6 +97,17 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme 
     lbcListingsSession().then((l) => { if (!vivant) return; const it = l && l.items ? l.items[annonceFil] : null; const p = it ? Number(Array.isArray(it.price) ? it.price[0] : it.price) : NaN; setPrixAnnonce(Number.isFinite(p) && p > 0 ? p : null); }).catch(() => {});
     return () => { vivant = false; };
   }, [annonceFil]);
+  // (30 nov., 5.472 `lbccontreoffre`) La contre-offre n'existe que si l'extension l'a APPRISE de SA contre-offre à la main
+  // (`lbc_offres_ui.contrer.appris`) : true · false (éteinte, le geste à faire une fois) · null (pas su : la porte décide).
+  const [apprisContre, setApprisContre] = React.useState(null);
+  React.useEffect(() => {
+    let vivant = true;
+    const lire = () => lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_offres_ui&select=c:data->contrer->appris`).then((j) => { if (vivant && Array.isArray(j)) setApprisContre(j[0] ? j[0].c === true : false); }).catch(() => {});
+    lire();
+    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'lbc') lire(); };
+    window.addEventListener('vrm:ext', f);
+    return () => { vivant = false; window.removeEventListener('vrm:ext', f); };
+  }, []);
   const offreAtt = fil && Array.isArray(fil.offres) ? offreLbcEnAttente(fil.offres) : null;
   const offreFin = !offreAtt && fil && Array.isArray(fil.offres) ? offreLbcTranchee(fil.offres) : null;
   const offreSansMontant = !offreAtt && !offreFin && fil && Array.isArray(fil.offres) && fil.offres.length > 0 && (() => { const d = fil.offres[fil.offres.length - 1]; return d && d.deMoi === false && !Number.isInteger(d.c); })();
@@ -106,7 +117,7 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme 
   const carteOffre = offreAtt ? (
     <div className="vrm-chat-offre-traiter vrm-mp-offre-fil" data-cible="offre" data-offre="attente" data-offre-lbc={offreAtt.id} data-offre-mini={miniLbc != null ? String(miniLbc) : undefined}>
       <CarteOffre offre={offreAtt.c / 100} affiche={prixAnnonce} mini={miniLbc} fmt={fmtE} quand={Date.parse(offreAtt.at || '') || null}
-        gestes={<div className="vrm-chat-offre-actions" data-offre-app={conv}><GestesOffreLbc compte={compteFil} conv={conv} offre={offreAtt.id} prix={offreAtt.c / 100} plancher={plancherLbc || null} affiche={prixAnnonce}/></div>}/>
+        gestes={<div className="vrm-chat-offre-actions" data-offre-app={conv}><GestesOffreLbc compte={compteFil} conv={conv} offre={offreAtt.id} prix={offreAtt.c / 100} plancher={plancherLbc || null} affiche={prixAnnonce} apprisContre={apprisContre}/></div>}/>
     </div>
   ) : offreFin ? <p className="vrm-agir-issue" role="status" data-offre-lbc-tranchee={offreFin.etat}>{tr('agir.lbc.offre.' + offreFin.etat)}{offreFin.c ? ' · ' + fmtE(offreFin.c / 100) : ''}</p>
     : offreSansMontant ? <p className="vrm-agir-issue" role="status" data-offre-lbc-sans-montant="">{tr('agir.lbc.offre.sansMontant')}</p> : null;

@@ -43,6 +43,7 @@ function construire(mutation) {
     b.onLoad({ filter: /src[\\/]enAttente(\.js|[\\/]EnAttente\.jsx)$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
       if (mutation === 'proposition') s = s.replace("if (aConfirmer.has(String(f.id))) return 'a-confirmer';", '');
+      if (mutation === 'saisie-ignoree') s = s.replace('<BlocAvantPublier fiche={fv}', '<BlocAvantPublier fiche={f}');   // (30 nov.) le prix tapé à la création oublié
       if (mutation === 'deux-pleins') s = s.replace("{conf.length ? <Groupe titre={tr('ea.g.aConfirmer')}", "<Bouton variante=\"plein\">x</Bouton>{conf.length ? <Groupe titre={tr('ea.g.aConfirmer')}");
       return { contents: s, loader: 'jsx' };
     });
@@ -137,6 +138,36 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `article-${nom}.png`) });
   dit(m2.pleins === 1, `${nom} P. un seul plein sur l'article`, m2.pleins);
   if (tactile) dit(!m2.cibles.length, `${nom} T. cibles ≥ 44 (article)`, m2.cibles);
+  // (30 nov., publier-achat-prixmini) AVANT DE PUBLIER sur l'article N°215 : l'achat, le prix mini, la file « Autres sites ».
+  await page.waitForSelector('[data-ea-avant="215"]', { timeout: 6000 }).catch(() => {});
+  const ap0 = await page.evaluate(() => { const b = document.querySelector('[data-ea-avant="215"]'); const l = document.querySelector('[data-ea-article] [data-ea-site="leboncoin"]');
+    return b ? { achat: b.getAttribute('data-ap-achat'), c: b.getAttribute('data-ap-achat-c'), mini: b.getAttribute('data-ap-mini'), lb: l ? l.getAttribute('data-ea-site-file') : null } : null; });
+  dit(ap0 && ap0.achat === 'saisi' && ap0.c === '3000' && ap0.mini === '' && ap0.lb === 'attente', `${nom} V. avant de publier : son prix tapé (30 €) compte, prix mini vide, Leboncoin « en file »`, ap0);
+  if (!PROUVE) { await page.evaluate(() => { const b = document.querySelector('[data-ea-avant="215"]'); if (b) b.scrollIntoView({ block: 'center' }); }); await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, `avant-${nom}.png`) }); }
+  // Le prix mini : 20 € (sous l'achat) ⇒ SA confirmation, puis la ligne par N° (celle que lit l'extension), puis la fiche.
+  await page.locator('[data-ea-avant="215"] input').first().fill('20');
+  await page.click('[data-ea-avant="215"] [data-ap-mini-ok]');
+  await page.waitForFunction(() => window.__mini && window.__mini.length, null, { timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  const mi = await page.evaluate(() => ({ mini: window.__mini, conf: window.__confirme, f: window.__lireStore('vrm_fiches_neuves').e1banc.min }));
+  dit(mi.conf && mi.conf.length === 1 && mi.mini && mi.mini.length === 1 && mi.mini[0].num === '215' && mi.mini[0].min === '20' && mi.f === '20', `${nom} V. prix mini 20 € sous l'achat : SA confirmation, posé par N° puis sur la fiche`, mi);
+  // Relier : rien avant SON choix ; puis CET achat ; la saisie (30 €) gardée.
+  await page.click('[data-ea-avant="215"] [data-ap-relier]');
+  await page.waitForSelector('[data-ap-achat-choix="9000002"]', { timeout: 6000 }).catch(() => {});
+  const r0 = await page.evaluate(() => window.__lireStore('vrm_fiches_neuves').e1banc.buyFromId || null);
+  await page.click('[data-ap-achat-choix="9000002"]'); await page.click('[data-ap-relier-ok]');
+  await page.waitForTimeout(400);
+  const r1 = await page.evaluate(() => ({ f: window.__lireStore('vrm_fiches_neuves').e1banc, p: window.__lireStore('vinted_buyprice_by_num') }));
+  dit(r0 === null && r1.f.buyFromId === '9000002' && r1.f.buyPrice === undefined && r1.p['215'] === '30', `${nom} V. relier : rien avant SON choix, puis CET achat ; son prix tapé (30 €) jamais écrasé par le reçu`, { r0, id: r1.f.buyFromId, bp: r1.f.buyPrice, p: r1.p });
+  // « Autres sites » : la feuille ; Leboncoin déjà en file (jamais deux), Vestiaire proposé, rien écrit avant « Mettre en file ».
+  await page.click('[data-ea-aussi="215"]');
+  await page.waitForSelector('[data-fa-feuille]', { timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const fa = await page.evaluate(() => { const l = document.querySelector('[data-fa-site="leboncoin"]'), v = document.querySelector('[data-fa-site="vestiaire"]');
+    return { lb: l && l.getAttribute('data-fa-etat'), vc: v && v.getAttribute('data-fa-choisi'), ecrit: !!window.__file }; });
+  dit(fa.lb === 'attente' && fa.vc === '1' && !fa.ecrit, `${nom} F. « Autres sites » : Leboncoin déjà en file (jamais deux), Vestiaire proposé, rien mis en file avant son toucher`, fa);
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `aussi-${nom}.png`) });
+  await fermerHaut(page);
   // (29 nov., en-attente-2) L'état sur CHAQUE site, par identité : Vinted posté (pas vu), Leboncoin lien posé mais pas dans la
   // liste lue (posté), Vestiaire proposition par la photo (à confirmer), eBay à publier.
   await page.waitForSelector('[data-ea-site="vestiaire"][data-ea-site-etat="a-confirmer"]', { timeout: 6000 }).catch(() => {});
@@ -225,7 +256,7 @@ async function tout(mutation = null) {
 (async () => {
   if (PROUVE) {
     let ok = true;
-    for (const mu of ['proposition', 'deux-pleins']) { const r = await tout(mu); console.log(r ? `  ✅ mutation « ${mu} » : ${r} rouge(s) — le banc sait échouer` : `  ❌ mutation « ${mu} » : aucun rouge`); if (!r) ok = false; }
+    for (const mu of ['proposition', 'deux-pleins', 'saisie-ignoree']) { const r = await tout(mu); console.log(r ? `  ✅ mutation « ${mu} » : ${r} rouge(s) — le banc sait échouer` : `  ❌ mutation « ${mu} » : aucun rouge`); if (!r) ok = false; }
     process.exit(ok ? 0 : 1);
   }
   const r = await tout();
