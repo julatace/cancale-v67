@@ -946,7 +946,7 @@ function vrmVerifVisible(sel) {
   .st10 .st10-l { display: grid; grid-template-columns: 1fr repeat(4, auto); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--n-trait, #E5E5EA); font: 400 14px/18px -apple-system, Inter, system-ui, sans-serif; }
   .st10 .st10-l .lc5 { display: block; font-style: normal; font-size: 11px; color: var(--n-encre-2, #6E6E73); }
   .st10 .seg6 button { min-height: 44px; }
-  /* 5.470 : quel message, quelle réduction vend le mieux (une phrase, des rangées, « Pourquoi ? » fermé) */
+  /* 5.472 : quel message, quelle réduction vend le mieux (une phrase, des rangées, « Pourquoi ? » fermé) */
   .fcl6 { margin: 4px 0 12px; }
   .fcl6 .fcl6-p { margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   .fcl6 .fcl6-g { margin: 10px 0 2px; font: 600 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2, #6E6E73); text-transform: uppercase; letter-spacing: .02em; }
@@ -1844,7 +1844,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .pq6 > summary > span:first-child { flex: 0 1 auto; min-width: 0; }
   .carte[data-grand] .pq6 .pq6-l { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font: 500 13px/18px var(--n-police); color: var(--n-encre-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--n-trait); }
   .carte[data-grand] .pq6[open] .pq6-l { color: var(--n-encre); }
-  .carte[data-grand] .fcl6 .pq6 { margin: 4px 0 0; }   /* 5.470 : « Pourquoi ? » sous le classement, aligné sur les rangées */
+  .carte[data-grand] .fcl6 .pq6 { margin: 4px 0 0; }   /* 5.472 : « Pourquoi ? » sous le classement, aligné sur les rangées */
   .carte[data-grand] .pq6 > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 8px; }
   .carte[data-grand] .pq6-c { margin: 4px 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-trait); }
   .carte[data-grand] .pq6-c .note5 { margin: 0 0 6px; padding: 0; font: 400 13px/18px var(--n-police); color: var(--n-encre-2); }
@@ -2999,7 +2999,7 @@ function vrmVerifVisible(sel) {
   // version, puis la répartition des ventes attribuées — la règle <favoris-ventes-regle> du fond (la même que l'app).
   // Moins de 3 cas ⇒ « — » ; une vente sans date sûre ⇒ « au moins » ; CA et bénéfice : dans l'app (règle Compta).
   let favStJours = 30, favSt;
-  // 5.470 : « Garder la meilleure » — la question (SON toucher), l'écriture en vol, ce qui en est sorti.
+  // 5.472 : « Garder la meilleure » — la question (SON toucher), l'écriture en vol, ce qui en est sorti.
   let favGarder = null, favGarderVol = false, favGarderEtat = null;
   const fclVu = () => { try { const R = fpInit(); return { un: R.un.map((v) => ({ id: v.id, texte: v.texte })), lot: R.lot.map((v) => ({ id: v.id, texte: v.texte })) }; } catch (_) { return null; } };
   function lireStatsFav(frais) {
@@ -3029,7 +3029,7 @@ function vrmVerifVisible(sel) {
       <div class="rg6" data-fav-st="delai"><span><b>${esc(TU('e10_delai'))}</b></span><span class="v6">${at && at.delaiMoyenJours != null ? esc(TU('e10_j', { n: at.delaiMoyenJours })) : '—'}</span></div>
       <p class="note5">${esc(TU('e10_stats_note'))}</p></section>`;
   }
-  // ══ 5.470 (« messages aux favoris classés par ventes ») — PAR MESSAGE ET PAR RÉDUCTION, SUR LE COMPTE DE L'ONGLET ═════
+  // ══ 5.472 (« messages aux favoris classés par ventes ») — PAR MESSAGE ET PAR RÉDUCTION, SUR LE COMPTE DE L'ONGLET ═════
   // Le classement vient du fond (`classerFavoris`, la règle <favoris-ventes-regle>) : ici, rien n'est recompté. UNE phrase
   // par bloc (« Message 2 » vend le mieux / Pas assez pour conclure), les rangées (ventes pour 100 envoyés, « N ventes sur M
   // envoyés »), la règle et la couverture sous « Pourquoi ? » (fermé). « Garder la meilleure » : SA question, puis SON « Oui ».
@@ -3250,7 +3250,7 @@ function vrmVerifVisible(sel) {
     return sel + `<div class="fp-ap" data-fp-ap-cas="${esc(ap && ap.ok ? ap.cas : ap ? 'rien' : 'calcul')}" data-fp-ap-regle="${esc(ap && ap.regle || '')}" data-fp-ap-cle="${esc(ap && ap.cle || '')}"><small data-fp-ap-titre>${esc(TU('fp_ap_recevrait') + ' · ' + casTxt + hasard)}</small>`
       + `<p class="fp-bulle" data-fp-ap-texte${ap && ap.ok ? '' : ' data-vide'}>${esc(ap && ap.ok ? ap.texte : ap ? TU('fp_ap_rien_note') : '…')}</p><small data-fp-ap-offre="${o && !o.sans ? o.v : ''}">${esc(offreTxt)}</small>${lot}</div>`;
   }
-  // 5.470 : les versions EN RÉSERVE (« Garder la meilleure ») — elles ne partent plus ; « Remettre » les rend à leur groupe
+  // 5.472 : les versions EN RÉSERVE (« Garder la meilleure ») — elles ne partent plus ; « Remettre » les rend à leur groupe
   //    (sinon « 1 article ») s'il reste de la place ; rien n'est écrit avant « Enregistrer ».
   function fpPlace(g) { const max = g === 'un' || g === 'lot' ? FP_VERSIONS : FP_RV; const r = g.startsWith('r:') ? fpBr.regles.find((x) => 'r:' + x.id === g) : null; if (g.startsWith('r:') && !r) return null; const l = fpListe(g); return l.length < max ? g : null; }
   function fpReserveHtml() {
@@ -3453,7 +3453,7 @@ function vrmVerifVisible(sel) {
     if (favFeuille === 'confirmer') brancherEnv(apercuFav);   // 5.419
     { const sb = racine.querySelector('[data-fav6-stats]'); if (sb) sb.addEventListener('click', () => { favFeuille = 'stats'; favGarder = null; favGarderEtat = null; if (!listes || !listes.automatisations) chargerListes(true); lireStatsFav(true); rendre(); }); }
     carte.querySelectorAll('[data-fav-st-jours]').forEach((b) => b.addEventListener('click', () => { favStJours = Number(b.getAttribute('data-fav-st-jours')); favGarder = null; favGarderEtat = null; lireStatsFav(true); rendre(); }));
-    // 5.470 : « Garder la meilleure » ⇒ SA question ; « Oui, garder » ⇒ le fond refait le classement et écrit ; « Annuler » ⇒ rien.
+    // 5.472 : « Garder la meilleure » ⇒ SA question ; « Oui, garder » ⇒ le fond refait le classement et écrit ; « Annuler » ⇒ rien.
     carte.querySelectorAll('[data-fcl-garder]').forEach((b) => b.addEventListener('click', () => { favGarder = { g: b.getAttribute('data-fcl-garder'), cle: b.getAttribute('data-fcl-cle') }; favGarderEtat = null; rendre(); }));
     { const o = carte.querySelector('[data-fcl-oui]'); if (o) o.addEventListener('click', () => garderMeilleureFav()); }
     { const n = carte.querySelector('[data-fcl-non]'); if (n) n.addEventListener('click', () => { favGarder = null; rendre(); }); }

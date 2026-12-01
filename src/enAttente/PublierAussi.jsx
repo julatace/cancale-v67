@@ -1,4 +1,4 @@
-// ── « PUBLIER AUSSI SUR… » DEPUIS « EN ATTENTE » (28 nov. ; 30 nov., ext. 5.471.0 `aussifile`) — la règle : src/enAttente/fileAussi.js ──
+// ── « PUBLIER AUSSI SUR… » DEPUIS « EN ATTENTE » (28 nov. ; 30 nov., ext. 5.472.0 `aussifile`) — la règle : src/enAttente/fileAussi.js ──
 // Un article « En attente » (son N° réservé à sa création, src/enAttente/) vers Leboncoin et Vestiaire : la feuille avant / après (la règle de « Publier aussi »,
 // src/publier/aussi.js), SES réponses aux champs « à choisir », puis « Mettre en file » : une tâche PAR SITE, que
 // l'extension lance seule quand un onglet de ce site est ouvert et connecté — sans limite de temps, jamais deux fois.

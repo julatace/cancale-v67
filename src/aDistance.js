@@ -41,7 +41,7 @@ const ADIST_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 // jamais une requête arbitraire, jamais un achat).
 const ADIST_GESTES = {
   repondre: ['vinted', 'leboncoin', 'vestiaire'],
-  accepter: ['vinted', 'leboncoin'], refuser: ['vinted', 'leboncoin'], contreOffre: ['vinted', 'leboncoin'],   // 5.466 (`lbcaccepteroffre`) : + Leboncoin   // 5.471 (`lbccontreoffre`) : la contre-offre Leboncoin
+  accepter: ['vinted', 'leboncoin'], refuser: ['vinted', 'leboncoin'], contreOffre: ['vinted', 'leboncoin'],   // 5.466 (`lbcaccepteroffre`) : + Leboncoin   // 5.472 (`lbccontreoffre`) : la contre-offre Leboncoin
   prix: ['vinted', 'leboncoin', 'vestiaire'],
   masquer: ['vinted'], afficher: ['vinted'],
   republier: ['vinted'],
@@ -131,7 +131,7 @@ function adistCommande(d) {
     return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
       geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}, geste === 'accepter' && a.item != null ? { item: String(a.item) } : {}), a.tx + ':' + a.oid);
   }
-  // 5.471 (`contreoffrepage` / `lbccontreoffre`) — SA contre-offre (le chiffre est le SIEN) à UNE offre reçue : l'offre par son
+  // 5.472 (`contreoffrepage` / `lbccontreoffre`) — SA contre-offre (le chiffre est le SIEN) à UNE offre reçue : l'offre par son
   //    identité (`oid` Vinted, `offre` Leboncoin), le prix de l'offre VU à son toucher (`vuC`, centimes : changée ⇒ rien), SA
   //    confirmation du chiffre exact sous la garde du prix (`confirmeC`). Clé : CETTE offre reçue (deux touchers = une commande).
   if (geste === 'contreOffre' && site === 'leboncoin') {
@@ -207,7 +207,7 @@ function adistCommande(d) {
     if (g2 === 'accepter' && d.confirme !== true) return { refus: 'confirmation' };
     const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
     if ((vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
-    // 5.471 (`vccontreoffre`) : la contre-offre aussi porte le prix VU de l'offre (`vuC`) et SA confirmation du chiffre (`confirmeC`).
+    // 5.472 (`vccontreoffre`) : la contre-offre aussi porte le prix VU de l'offre (`vuC`) et SA confirmation du chiffre (`confirmeC`).
     return out(Object.assign({ nego, geste: g2 }, g2 === 'contre' ? { prix: c / 100 } : {}, vuC != null ? { vuC } : {}, (g2 === 'accepter' || g2 === 'contre') && cC != null ? { confirmeC: cC } : {},
       g2 === 'accepter' && a.avisVu === true ? { avisVu: true } : {}), nego + ':' + g2);
   }

@@ -156,7 +156,7 @@ function fpRegles(l) {
   }
   return out;
 }
-// (30 nov., ext. 5.470) « Garder la meilleure » : les autres versions d'un groupe passent EN RÉSERVE (`reserve`, rien n'est
+// (30 nov., ext. 5.472) « Garder la meilleure » : les autres versions d'un groupe passent EN RÉSERVE (`reserve`, rien n'est
 // effacé) — elles ne partent plus (la règle du choix ne lit que `un`, `lot`, `regles`) et se remettent d'un toucher dans
 // l'éditeur. `g` = le groupe d'origine ('un' · 'lot' · 'r:{id}'). Seize au plus, ids uniques face aux versions actives.
 const FP_RESERVE_MAX = 16;

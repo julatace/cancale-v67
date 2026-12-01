@@ -1048,7 +1048,7 @@ function MessagesVestiaire() {
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre,favori:data->favori`),
         // 5.392 : les personnes qui ont aimé, en NOMBRES par article (jamais qui : l'extension les garde dans son navigateur).
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_aimes&select=produits:data->produits,envoi:data->envoi,capturedAt:data->>capturedAt`),
-        // 5.471 (`vccontreoffre`) : la contre-offre apprise de SA contre-offre à la main (oui / non) — sinon « Contre-offre » éteint.
+        // 5.472 (`vccontreoffre`) : la contre-offre apprise de SA contre-offre à la main (oui / non) — sinon « Contre-offre » éteint.
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),
       ]);
       if (!Array.isArray(jm) || !Array.isArray(jl)) throw new Error('lecture');
@@ -1184,7 +1184,7 @@ function OffresVestiaireMessages() {
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres&select=offres:data->offres,lecture:data->lecture,capturedAt:data->>capturedAt`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),   // 5.471
+      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),   // 5.472
     ]);
     if (!Array.isArray(jo)) { setD(null); return; }
     setD({ offres: jo[0] || {}, recettes: Array.isArray(jr) ? (jr[0] || {}) : null, apprisContre: Array.isArray(ju) ? (ju[0] ? ju[0].c === true : false) : null, liens: (Array.isArray(jl) && jl[0] && jl[0].liens) || {} });

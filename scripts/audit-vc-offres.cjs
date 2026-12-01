@@ -231,7 +231,7 @@ function systeme({ lectureKO, rep } = {}) {
   // (audit-vc-accepter-offre.cjs). Les règles de la recette (encore celle de la contre-offre) sont jugées ici sur la
   // fonction elle-même ; `cmdApp` garde le vrai chemin de la commande.
   const cmdApp = (msg) => fond.envoyer(Object.assign({ from: 'vmr-bridge', action: 'cmd' }, msg), { origin: 'https://vrm.center', url: 'https://vrm.center/' });
-  // (30 nov., 5.471 `vccontreoffre`) La contre-offre aussi passe par la PAGE : la recette (l'ancien chemin) est jugée sur la fonction.
+  // (30 nov., 5.472 `vccontreoffre`) La contre-offre aussi passe par la PAGE : la recette (l'ancien chemin) est jugée sur la fonction.
   const cmd = (msg) => (msg && msg.cmd === 'vcOffre' && (msg.geste === 'accepter' || msg.geste === 'refuser' || msg.geste === 'contre') && typeof fond.ctx.repondreOffreVcInterface === 'function' ? fond.ctx.repondreOffreVestiaire(msg) : cmdApp(msg));
   return { ch, fond, ordres, cmd, cmdApp };
 }
@@ -257,7 +257,7 @@ async function o4o5() {
     const rx = await S.cmdApp({ cmd: 'vcOffre', nego: N1, geste: 'accepter' });
     dit(rx && rx.accepte !== true && S.ch.appels.length === avant && !S.ordres.some((x) => x.m && x.m.action === 'vcOffre'), 'O5 · la commande « accepter » ne rejoue AUCUNE requête (5.467 : par la page)', JSON.stringify(rx));
     const rc = await S.cmdApp({ cmd: 'vcOffre', nego: N1, geste: 'contre', prixCents: 22500 });
-    dit(rc && rc.accepte !== true && S.ch.appels.length === avant && !S.ordres.some((x) => x.m && x.m.action === 'vcOffre'), 'O5 · la commande « contre » ne rejoue AUCUNE requête (5.471 : par la page)', JSON.stringify(rc));
+    dit(rc && rc.accepte !== true && S.ch.appels.length === avant && !S.ordres.some((x) => x.m && x.m.action === 'vcOffre'), 'O5 · la commande « contre » ne rejoue AUCUNE requête (5.472 : par la page)', JSON.stringify(rc));
   }
   // Répondre sans recette : rien ne part.
   const r0 = await S.cmd({ cmd: 'vcOffre', nego: N1, geste: 'accepter' });

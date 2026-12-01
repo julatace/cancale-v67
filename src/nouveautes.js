@@ -34,7 +34,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., copie fraîche — décision de Julien « ok fais tout ») docs/passation/2026-11-30-copie-fraiche.md : à l'ouverture, l'écran de la dernière fois tout de suite, daté, puis relu en place.
   { id: 'copie-fraiche', date: '2026-11-30', titre: 'Ouverture : ton écran tout de suite', phrase: 'Les valeurs de la dernière fois, datées, puis relues en place.', tab: 'journee', pour: 'tous', mode: 'tous' },
-  // (30 nov., ext. 5.471.0 `aussifile`) docs/passation/2026-11-30-publier-achat-prixmini.md : avant de publier (achat, prix mini), « Autres sites » en file.
+  // (30 nov., ext. 5.472.0 `aussifile`) docs/passation/2026-11-30-publier-achat-prixmini.md : avant de publier (achat, prix mini), « Autres sites » en file.
   { id: 'avant-publier-achat-mini', date: '2026-11-30', titre: 'Avant de publier : achat et prix mini', phrase: 'Relie l’achat, dis le prix le plus bas accepté.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   { id: 'publier-aussi-file', date: '2026-11-30', titre: 'Leboncoin et Vestiaire, mis en file', phrase: 'L’extension publie dès que tu ouvres le site.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (28-30 nov., ext. 5.470.0 `serveur`, « Mode ordinateur allumé ») docs/passation/2026-11-28-ordinateur-serveur.md
@@ -45,9 +45,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'apparition-fluide', date: '2026-11-30', titre: 'Écrans plus calmes, alertes en une ligne', phrase: 'Photos gardées, blocs ensemble ; les alertes d’Aujourd’hui dans « À régler ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.468.0 `verroupartage`) docs/passation/2026-11-30-ordi-tous-comptes.md : un ordinateur, un profil Chrome par compte — un seul compte agit seul à la fois.
   { id: 'verrou-partage', date: '2026-11-30', titre: 'Plusieurs profils : un compte agit à la fois', phrase: 'Extension 5.468.0 : les profils Chrome d’un même VRM se relaient.', tab: 'extension', pour: 'tous', mode: 'tous' },
-  // (30 nov., ext. 5.470.0) docs/passation/2026-11-30-favoris-messages-ventes.md : Favoris → Statistiques, quel message et quelle réduction vendent le mieux (par identité), « Garder la meilleure » après son « Oui ».
+  // (30 nov., ext. 5.472.0) docs/passation/2026-11-30-favoris-messages-ventes.md : Favoris → Statistiques, quel message et quelle réduction vendent le mieux (par identité), « Garder la meilleure » après son « Oui ».
   { id: 'favoris-messages-ventes', date: '2026-11-30', titre: 'Favoris : quel message vend le mieux', phrase: 'Ventes par message envoyé ; garde la meilleure d’un toucher.', tab: 'extension', pour: 'tous', mode: 'tous' },
-  // (30 nov., ext. 5.471.0 `contreoffrepage` · `lbccontreoffre` · `vccontreoffre`) docs/passation/2026-11-30-contre-offres-page.md : la contre-offre d'un toucher, l'extension tape le prix et la vérifie, sur Vinted, Leboncoin et Vestiaire.
+  // (30 nov., ext. 5.472.0 `contreoffrepage` · `lbccontreoffre` · `vccontreoffre`) docs/passation/2026-11-30-contre-offres-page.md : la contre-offre d'un toucher, l'extension tape le prix et la vérifie, sur Vinted, Leboncoin et Vestiaire.
   { id: 'contre-offres-page', date: '2026-11-30', titre: 'Contre-offre d’un toucher, trois sites', phrase: 'L’extension tape ton prix, l’envoie et vérifie.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.467.0 `vcaccepteroffre`) docs/passation/2026-11-30-vc-accepter-offre.md : accepter / refuser une offre Vestiaire, l'extension touche le bouton de la page et le vérifie.
   { id: 'vc-accepter-offre', date: '2026-11-30', titre: 'Vestiaire : accepter une offre d’un toucher', phrase: 'L’extension touche « Accepter » sur Vestiaire et le vérifie.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },

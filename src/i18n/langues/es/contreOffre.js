@@ -1,4 +1,4 @@
-// es · Contre-offres par la page, les trois sites (30 nov., ext. 5.471) — docs/passation/2026-11-30-contre-offres-page.md
+// es · Contre-offres par la page, les trois sites (30 nov., ext. 5.472) — docs/passation/2026-11-30-contre-offres-page.md
 export default {
   "contre.bouton": "Contraoferta",
   "contre.champ": "Tu precio",

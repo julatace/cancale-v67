@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.471.0';
+  const CAPTEUR_VERSION='5.472.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -1340,7 +1340,7 @@
     } catch (_) {}
   }
   const MOT_OFFRE_GESTE_LBC = /offer|offre|proposal|proposition|bargain|negotiat/i;
-  // Le montant d'une écriture (5.471) : UN seul montant dont la clé dit l'unité, cherché jusqu'à 3 niveaux ; deux différents ⇒ rien.
+  // Le montant d'une écriture (5.472) : UN seul montant dont la clé dit l'unité, cherché jusqu'à 3 niveaux ; deux différents ⇒ rien.
   function montantGesteLbc(obj) {
     const vus = new Set();
     const marche = (o, prof) => {
@@ -1368,7 +1368,7 @@
     if (obj && typeof obj === 'object') marche(obj, '', 0);
     if (!mots.some((m) => MOT_OFFRE_GESTE_LBC.test(m))) return null;
     const acc = mots.some((m) => /accept/i.test(m)), ref = mots.some((m) => /declin|refus|reject/i.test(m));
-    // 5.471 (`lbccontreoffre`) — UNE CONTRE-OFFRE envoyée par la page : ni accepter ni refuser, et un MONTANT lu (clé qui dit
+    // 5.472 (`lbccontreoffre`) — UNE CONTRE-OFFRE envoyée par la page : ni accepter ni refuser, et un MONTANT lu (clé qui dit
     //    son unité : `…cents…`, `…euros…`). ⚠️ Jamais mesurée : rien en dur ; sans montant lisible ce n'est pas un geste.
     const ctr = !acc && !ref ? montantGesteLbc(obj) : null;
     if (acc === ref && ctr == null) return null;

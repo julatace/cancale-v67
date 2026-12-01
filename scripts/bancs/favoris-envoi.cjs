@@ -403,7 +403,7 @@ const lireS = (pg) => pg.evaluate(() => {
           petits: Array.from(f.querySelectorAll('button')).filter(vis).filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.slice(0, 20)), debord: f.scrollWidth > f.clientWidth + 1 }; });
       const att = VENTES_FAV(30);
       dit(st && st.etat === 'lu' && st.contactes === String(att.total.contactes) && st.reponses === String(att.total.reponses) && st.ventes === String(att.total.ventes) && st.seul === String(att.repartition.message_seul) && st.offre === String(att.repartition.message_offre) && st.acheteur === String(att.repartition.offre_acheteur) && st.sans === '—', `${T} V1 — Statistiques : l’entonnoir et la répartition = la règle (src/favorisVentes.js), « sans contact » non lu ⇒ « — »`, JSON.stringify({ st, att: { t: att.total, r: att.repartition } }));
-      dit(st && st.incert === '1' && st.comptes >= 2 && st.fcl === 'pas-su', `${T} V2 — la vente à date incertaine est dite à part ; une ligne par compte ; (5.470) les versions passent dans « Quel message vend le mieux » (sans classement du fond ⇒ « — ventes pas lues »)`, JSON.stringify(st));
+      dit(st && st.incert === '1' && st.comptes >= 2 && st.fcl === 'pas-su', `${T} V2 — la vente à date incertaine est dite à part ; une ligne par compte ; (5.472) les versions passent dans « Quel message vend le mieux » (sans classement du fond ⇒ « — ventes pas lues »)`, JSON.stringify(st));
       dit(st && !st.petits.length && !st.debord, `${T} G — Statistiques : cibles ≥ 44 px, rien ne déborde`, JSON.stringify(st && st.petits));
       await cap(t.pg, N('4-statistiques'));
       dit(!t.erreurs.length, `${T} G — aucune erreur de page`, t.erreurs.join(' | '));

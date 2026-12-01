@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.471.0';
+const CODE_VERSION = '5.472.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -19127,7 +19127,7 @@ async function marquerOngletTravail(tabId, raison) {
   } catch (_) {}
 }
 // Le voile reposé à CHAQUE page chargée dans l'onglet de travail (une navigation efface la page, donc le voile).
-// 5.471.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
+// 5.472.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
 try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); if (!/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; setTimeout(() => { aussiFileTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
 try { chrome.tabs.onUpdated.addListener((tabId, info) => { if (!info || info.status !== 'complete') return; (async () => { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId === tabId && !(Number(m.fermeAt) > 0)) await marquerOngletTravail(tabId, m.raison || ''); })().catch(() => {}); }); } catch (_) {}
 async function ongletTravailVinted(acc, uid, opts = {}) {
@@ -19219,7 +19219,7 @@ const REESSAIS_MAX = 2;
 const REESSAI_MS = [2000, 6000];
 // Les éléments qu'on peut apprendre de son clic : des boutons et des champs SANS identité (jamais une option de liste,
 // une notification, une conversation, une annonce — ceux-là se trouvent par leurs identifiants, §5).
-const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre', 'vc-offre-contre-champ', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer']);   // 5.471 : la contre-offre Vestiaire
+const APPRENABLES = new Set(['vendre', 'titre', 'description', 'prix', 'photos', 'brouillon', 'ajouter', 'supprimer', 'supprimer-confirmation', 'enregistrer', 'message-champ', 'message-envoyer', 'offre-bouton', 'offre-prix', 'offre-valider', 'offre-accepter', 'offre-refuser', 'masquer', 'afficher', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-bouton', 'evaluation-envoyer', 'evaluation-texte', 'vacances-interrupteur', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre', 'vc-offre-contre-champ', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer']);   // 5.472 : la contre-offre Vestiaire
 // Les gestes qui ne se défont pas : un élément appris ne sert qu'après « C'est bien ce bouton ? Oui ».
 const IRREVERSIBLES_APPRIS = new Set(['supprimer', 'supprimer-confirmation', 'ajouter', 'brouillon', 'message-envoyer', 'offre-valider', 'offre-accepter', 'offre-refuser', 'bordereau-bouton', 'bordereau-confirmer', 'evaluation-envoyer', 'enregistrer', 'vc-offre-accepter', 'vc-offre-refuser', 'vc-offre-confirmer', 'vc-offre-contre-envoyer', 'vc-offre-contre-confirmer']);
 const LIBELLES_APPRIS = { vendre: 'Vendre', titre: 'Titre', description: 'Décris ton article', prix: 'Prix', photos: 'Ajoute des photos', brouillon: 'Sauvegarder le brouillon', ajouter: 'Ajouter', supprimer: 'Supprimer', 'supprimer-confirmation': 'Confirmer et supprimer', enregistrer: 'Enregistrer', cloche: 'Notifications', 'message-champ': 'Écris ton message', 'message-envoyer': 'Envoyer', 'offre-bouton': 'Faire une offre', 'offre-prix': 'Prix de l’offre', 'offre-valider': 'Proposer', 'offre-accepter': 'Accepter', 'offre-refuser': 'Refuser', masquer: 'Masquer', afficher: 'Afficher', 'bordereau-bouton': 'Obtenir le bordereau', 'bordereau-confirmer': 'Confirmer', 'evaluation-bouton': 'Laisser une évaluation', 'evaluation-envoyer': 'Envoyer', 'evaluation-texte': 'Ton avis', 'vacances-interrupteur': 'Mode vacances', 'vc-offre-accepter': 'Accepter', 'vc-offre-refuser': 'Refuser', 'vc-offre-confirmer': 'Confirmer', 'vc-offre-contre': 'Contre-offre', 'vc-offre-contre-champ': 'Prix de la contre-offre', 'vc-offre-contre-envoyer': 'Envoyer la contre-offre', 'vc-offre-contre-confirmer': 'Confirmer' };
@@ -20039,7 +20039,7 @@ async function repondreOffreInterface(acc, { conv, tx, oid, accepter, relue = fa
   if (r.ok && r.autre) { noterDiag('interface_offre_autre'); return { ...r, ok: false, incertain: true }; }
   return r;
 }
-// ══ 5.471 (`contreoffrepage`, 30 nov.) — LA CONTRE-OFFRE, AU MÊME NIVEAU QUE « ACCEPTER » ═════════════════════════════
+// ══ 5.472 (`contreoffrepage`, 30 nov.) — LA CONTRE-OFFRE, AU MÊME NIVEAU QUE « ACCEPTER » ═════════════════════════════
 // Julien : « c'est à l'extension d'aller appuyer, elle doit tout faire ». SA contre-offre (le chiffre est le SIEN) à UNE offre
 // reçue, sur les trois sites, d'UN toucher : l'extension ouvre la page, tape SON prix, touche le vrai bouton et VOIT la
 // contre-offre partie. Les mêmes gardes qu'une acceptation, AVANT tout geste :
@@ -23058,7 +23058,7 @@ async function gesteAppParInterface(acc, uid, methode, endpoint, msg) {
     if (!(prix > 0)) return rien('prix de l’offre illisible — rien n’est parti');
     const conv = ID_INTERFACE.test(String((msg && msg.conv) || '')) ? String(msg.conv) : await convDeTransaction(uid, m[1], acc);
     if (!conv) return { ...rien('la conversation de cette transaction n’est pas connue de VRM : rien n’est parti'), sansPage: 'identite' };
-    // 5.471 (`contreoffrepage`) : SA contre-offre à UNE offre reçue (l'app dit laquelle : `oid`) — la chaîne complète d'une
+    // 5.472 (`contreoffrepage`) : SA contre-offre à UNE offre reçue (l'app dit laquelle : `oid`) — la chaîne complète d'une
     //    acceptation (fil relu, offre changée, vendue ailleurs, garde du prix, une tentative par offre, « fait » sur preuve).
     if (ID_INTERFACE.test(String((msg && msg.oid) || '')) && msg.auto !== true) return contreOffreVintedMain(acc, uid, { conv, tx: m[1], oid: String(msg.oid), prixC: Math.round(prix * 100), vuC: msg.vuC, item: msg.itemId || msg.item, confirmeC: msg.gardeConfirmeC });
     // 5.432 (`gardeprix`) : une offre de l'app ou d'une relance passe par la garde — le billet de l'appelant (relance, déjà
@@ -23407,9 +23407,9 @@ const FV_JOURS = 14;
 const FV_MIN_CAS = 3;
 const FV_CATEGORIES = ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'];
 function fvEntonnoir() { return { contactes: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
-// (30 nov., ext. 5.470 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
-// partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.470 quand l'offre est PARTIE), ou 'inconnu' (offre
-// partie avant la 5.470 : le % n'était pas noté — jamais deviné, jamais classé).
+// (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
+// partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.472 quand l'offre est PARTIE), ou 'inconnu' (offre
+// partie avant la 5.472 : le % n'était pas noté — jamais deviné, jamais classé).
 function fvOffreCle(e) { if (!(e && (e.o === 1 || e.o === true))) return 'sans'; const p = Number(e.p); return Number.isInteger(p) && p >= 1 && p <= 90 ? String(p) : 'inconnu'; }
 function fvTaux(n, d) { return d >= FV_MIN_CAS ? Math.round((n * 100) / d) : null; }
 function fvNum(v) { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? n : null; }
@@ -23482,7 +23482,7 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     },
   };
 }
-// ── LE CLASSEMENT (30 nov., ext. 5.470 — « messages aux favoris classés par ventes ») ─────────────────────────────
+// ── LE CLASSEMENT (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») ─────────────────────────────
 // `par` : { clé → entonnoir } (le `parVersion` ou le `parOffre` d'`attribuerVentesFavoris`, d'UN compte, d'UN groupe de
 // versions comparables) ; `exclure` : les clés jamais classées (version inconnue, « % pas noté »).
 // Une ligne par clé : envoyés, réponses, ventes, ventes pour 100 envoyés (`taux`, ventes / envoyés). Une clé n'est CLASSÉE
@@ -23642,9 +23642,9 @@ async function noterChoixFavori(uid, body, conv, version, offreFaite) {
   if (!version) return;
   if (version.lot) { await noterLotEnvoye(uid, body.recipientId); }
   await noterVersionCle(uid, body.recipientId, version.cle);
-  await noterEnvoiFavori(uid, conv, Number.isInteger(version.n) ? version.n : 0, body.itemId, body.recipientId, { k: version.cle, o: offreFaite === true, au: !!(body && body.auto === true), ...(offreFaite === true ? { p: pctOffreEnvoi(body) } : {}) });   // 5.420 : « auto » dans les statistiques ; 5.470 : le % réglé de l'offre PARTIE
+  await noterEnvoiFavori(uid, conv, Number.isInteger(version.n) ? version.n : 0, body.itemId, body.recipientId, { k: version.cle, o: offreFaite === true, au: !!(body && body.auto === true), ...(offreFaite === true ? { p: pctOffreEnvoi(body) } : {}) });   // 5.420 : « auto » dans les statistiques ; 5.472 : le % réglé de l'offre PARTIE
 }
-// 5.470 (« messages aux favoris classés par ventes ») : le % de réduction QU'IL avait réglé pour cet envoi (le réglage, pas
+// 5.472 (« messages aux favoris classés par ventes ») : le % de réduction QU'IL avait réglé pour cet envoi (le réglage, pas
 //    le prix final : une offre remontée au plancher garde le % qu'il a choisi) ; une offre en € ou à prix fixe ⇒ null (pas noté).
 function pctOffreEnvoi(body) {
   const o = body && body.offre && typeof body.offre === 'object' ? body.offre : null;
@@ -26459,7 +26459,7 @@ async function publierAussiEtat(msg) {
   return { ok: true, job: { etat: j.etat, sites: j.sites, at: j.at, articles: j.articles.map((a) => ({ id: a.id, numero: a.numero, titre: a.titre,
     sites: Object.fromEntries(Object.entries(a.sites).map(([st, x]) => [st, { etat: x.etat, raison: x.raison || '', code: x.code || '', ecarts: x.ecarts || null, id: x.id || '', lien: x.lien || '', frise: GARDES_APP.friseAussi(x.etapes) }])) })) } };
 }
-// ══ 5.471.0 (`aussifile`) — « PUBLIER PARTOUT » DEPUIS « EN ATTENTE » : UNE FILE PAR SITE ══════════════════════
+// ══ 5.472.0 (`aussifile`) — « PUBLIER PARTOUT » DEPUIS « EN ATTENTE » : UNE FILE PAR SITE ══════════════════════
 // Julien (28 nov.) : « imagine que les onglets Vinted et Vestiaire ne sont pas allumés en même temps ». L'app écrit, sur SON
 // toucher, une tâche par site dans la ligne `vrm_aussi_file` (src/enAttente/fileAussi.js, bloc recopié ci-dessous ; 30 nov. : l'article est une fiche « En attente »). Ici :
 // dès qu'un onglet du site est ouvert, connecté (le compte voulu s'il l'a choisi), la plus ancienne tâche de CE site part
@@ -26874,7 +26874,7 @@ function fpApercu(reglage, ancien, favori, offre, lot, derniere) {
   const texte = personnaliserMessageFavori(r.version.texte, fav.pseudo, () => 0, { article: fav.article, prix: of ? of.prix : fav.prix }).slice(0, 2000);
   return { ok: true, source: r.source, cas: r.cas, regle: r.regle, cle: r.version.cle, possibles: r.possibles, texte };
 }
-// 5.470 (« messages aux favoris classés par ventes ») — LE CLASSEMENT DES MESSAGES DU COMPTE DE L'ONGLET : la règle
+// 5.472 (« messages aux favoris classés par ventes ») — LE CLASSEMENT DES MESSAGES DU COMPTE DE L'ONGLET : la règle
 //    <favoris-ventes-regle> (`attribuerVentesFavoris` puis `classerFavoris`) sur SES envois et SES ventes prouvées, par
 //    groupe de versions comparables (« 1 article », « lot », chaque règle) — une clé n'a de sens que sur SON compte. Les
 //    versions d'aujourd'hui : `favMessages` du compte ; sinon les textes d'avant (`a1`…`a5` = « 1 article », `lot`), avec
@@ -26936,7 +26936,7 @@ async function favorisPersoCarte(msg, sender) {
   // 5.420 (`favorisreponses`) : les ventes obtenues par les messages aux favoris, sur 7 / 30 / 90 j, PAR COMPTE de ce
   //    navigateur — la règle <favoris-ventes-regle> (la même que l'app). Ventes : celles PROUVÉES des annonces contactées
   //    (`fpVentesDatees`, lecture scalaire) ; le montant et le bénéfice ne sont pas lus ici (l'app les a : « — »).
-  // 5.470 (« messages aux favoris classés par ventes ») : « Garder la meilleure » — SON toucher, puis SON « Oui ». Le fond
+  // 5.472 (« messages aux favoris classés par ventes ») : « Garder la meilleure » — SON toucher, puis SON « Oui ». Le fond
   //    REFAIT le classement (la même règle, la même période) et refuse si la version touchée n'est plus la meilleure de son
   //    groupe ; les autres versions du groupe passent EN RÉSERVE (rien n'est effacé), puis le chemin « Enregistrer » de
   //    l'éditeur (mêmes contrôles des textes, même copie). Aucune règle d'envoi, aucun rythme, aucun plafond ne change.
@@ -30962,7 +30962,7 @@ async function executerCommande(msg) {
   if (msg && msg.cmd === 'vcRepondre') return await repondreVestiaire(msg);
   // 4 nov. (5.319) : répondre à UNE offre Vestiaire, sur son clic (voir `repondreOffreVestiaire`).
   // 5.467 (`vcaccepteroffre`) : accepter / refuser PAR LA PAGE ; la contre-offre garde son chemin (recette apprise).
-  if (msg && msg.cmd === 'vcOffre' && (msg.geste === 'accepter' || msg.geste === 'refuser' || msg.geste === 'contre')) return await repondreOffreVcInterface(msg);   // 5.471 (`vccontreoffre`) : la contre-offre aussi par la PAGE
+  if (msg && msg.cmd === 'vcOffre' && (msg.geste === 'accepter' || msg.geste === 'refuser' || msg.geste === 'contre')) return await repondreOffreVcInterface(msg);   // 5.472 (`vccontreoffre`) : la contre-offre aussi par la PAGE
   if (msg && msg.cmd === 'vcOffre') return await repondreOffreVestiaire(msg);
   // 15 nov. (5.392) : UNE offre aux personnes qui ont aimé un article Vestiaire, sur son clic (`offrirAuxAimesVc`).
   if (msg && msg.cmd === 'vcOffreAimes') return await offrirAuxAimesVc(msg);
@@ -31686,7 +31686,7 @@ const ADIST_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 // jamais une requête arbitraire, jamais un achat).
 const ADIST_GESTES = {
   repondre: ['vinted', 'leboncoin', 'vestiaire'],
-  accepter: ['vinted', 'leboncoin'], refuser: ['vinted', 'leboncoin'], contreOffre: ['vinted', 'leboncoin'],   // 5.466 (`lbcaccepteroffre`) : + Leboncoin   // 5.471 (`lbccontreoffre`) : la contre-offre Leboncoin
+  accepter: ['vinted', 'leboncoin'], refuser: ['vinted', 'leboncoin'], contreOffre: ['vinted', 'leboncoin'],   // 5.466 (`lbcaccepteroffre`) : + Leboncoin   // 5.472 (`lbccontreoffre`) : la contre-offre Leboncoin
   prix: ['vinted', 'leboncoin', 'vestiaire'],
   masquer: ['vinted'], afficher: ['vinted'],
   republier: ['vinted'],
@@ -31776,7 +31776,7 @@ function adistCommande(d) {
     return out(Object.assign({ tx: String(a.tx), oid: String(a.oid) }, a.conv != null ? { conv: String(a.conv) } : {}, Number.isInteger(prixC) ? { prix: prixC / 100 } : {},
       geste === 'accepter' && Number.isInteger(cC) ? { confirmeC: cC } : {}, geste === 'accepter' && a.item != null ? { item: String(a.item) } : {}), a.tx + ':' + a.oid);
   }
-  // 5.471 (`contreoffrepage` / `lbccontreoffre`) — SA contre-offre (le chiffre est le SIEN) à UNE offre reçue : l'offre par son
+  // 5.472 (`contreoffrepage` / `lbccontreoffre`) — SA contre-offre (le chiffre est le SIEN) à UNE offre reçue : l'offre par son
   //    identité (`oid` Vinted, `offre` Leboncoin), le prix de l'offre VU à son toucher (`vuC`, centimes : changée ⇒ rien), SA
   //    confirmation du chiffre exact sous la garde du prix (`confirmeC`). Clé : CETTE offre reçue (deux touchers = une commande).
   if (geste === 'contreOffre' && site === 'leboncoin') {
@@ -31852,7 +31852,7 @@ function adistCommande(d) {
     if (g2 === 'accepter' && d.confirme !== true) return { refus: 'confirmation' };
     const vuC = a.vuC == null ? null : Number(a.vuC), cC = a.confirmeC == null ? null : Number(a.confirmeC);
     if ((vuC != null && !(Number.isInteger(vuC) && vuC >= 100 && vuC < 10000000)) || (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000))) return { refus: 'arguments' };
-    // 5.471 (`vccontreoffre`) : la contre-offre aussi porte le prix VU de l'offre (`vuC`) et SA confirmation du chiffre (`confirmeC`).
+    // 5.472 (`vccontreoffre`) : la contre-offre aussi porte le prix VU de l'offre (`vuC`) et SA confirmation du chiffre (`confirmeC`).
     return out(Object.assign({ nego, geste: g2 }, g2 === 'contre' ? { prix: c / 100 } : {}, vuC != null ? { vuC } : {}, (g2 === 'accepter' || g2 === 'contre') && cC != null ? { confirmeC: cC } : {},
       g2 === 'accepter' && a.avisVu === true ? { avisVu: true } : {}), nego + ':' + g2);
   }
@@ -32063,7 +32063,7 @@ async function distanceExecuter(c, d) {
       return distSens(r, a.prix != null ? { apres: a.prix } : null);
     }
     if (c.geste === 'contreOffre') return distSens(await viaApp(Object.assign({ method: 'POST', endpoint: `/api/v2/transactions/${a.tx}/offers`, body: { offer: { price: a.prix, currency: 'EUR' } } },
-      a.conv ? { conv: a.conv } : {}, a.itemId ? { itemId: a.itemId } : {}, a.oid ? { oid: a.oid } : {}, a.vuC != null ? { vuC: a.vuC } : {}, a.confirmeC != null ? { gardeConfirmeC: a.confirmeC } : {})), { apres: a.prix });   // 5.471 : CETTE offre, son prix vu, SA confirmation
+      a.conv ? { conv: a.conv } : {}, a.itemId ? { itemId: a.itemId } : {}, a.oid ? { oid: a.oid } : {}, a.vuC != null ? { vuC: a.vuC } : {}, a.confirmeC != null ? { gardeConfirmeC: a.confirmeC } : {})), { apres: a.prix });   // 5.472 : CETTE offre, son prix vu, SA confirmation
     if (c.geste === 'masquer' || c.geste === 'afficher') {
       const r = await masquerCoeur('www.vinted.fr', [a.id], c.geste === 'masquer');
       const x = r && Array.isArray(r.faits) && r.faits[0] ? r.faits[0] : r;
@@ -32096,7 +32096,7 @@ async function distanceExecuter(c, d) {
   if (c.geste === 'relire' && c.site === 'leboncoin') { const r = await relireLbcPourApp({}); return distSens(r && r.accepte ? { accepte: true } : r); }
   if (c.site === 'leboncoin' && c.geste === 'pause') return distSens(await executerCommande({ cmd: 'lbcPause', id: a.id }));
   // 5.466 (`lbcaccepteroffre`) : SA confirmation a été donnée dans VRM (ADIST_CONFIRMER exige `confirme` pour accepter).
-  // 5.471 (`lbccontreoffre`) : SA contre-offre Leboncoin — le geste APPRIS de sa contre-offre à la main, rien de deviné.
+  // 5.472 (`lbccontreoffre`) : SA contre-offre Leboncoin — le geste APPRIS de sa contre-offre à la main, rien de deviné.
   if (c.site === 'leboncoin' && c.geste === 'contreOffre') return distSens(await executerCommande(Object.assign({ cmd: 'lbcOffre', conv: a.conv, offre: a.offre, verbe: 'contrer', prix: Number(a.vuC) / 100, contreC: Math.round(Number(a.prix) * 100) }, a.confirmeC != null ? { confirmeC: a.confirmeC } : {})), { apres: a.prix });
   if (c.site === 'leboncoin' && (c.geste === 'accepter' || c.geste === 'refuser')) return distSens(await executerCommande(Object.assign({ cmd: 'lbcOffre', conv: a.conv, offre: a.offre, verbe: c.geste, prix: a.prix, confirme: c.geste === 'accepter' ? d.confirme === true : true }, a.confirmeC != null ? { confirmeC: a.confirmeC } : {})));
   // Supprimer : SA confirmation « sans retour » a été donnée dans VRM (ADIST_CONFIRMER exige `confirme`) — la même phrase.
@@ -37998,7 +37998,7 @@ function fpRegles(l) {
   }
   return out;
 }
-// (30 nov., ext. 5.470) « Garder la meilleure » : les autres versions d'un groupe passent EN RÉSERVE (`reserve`, rien n'est
+// (30 nov., ext. 5.472) « Garder la meilleure » : les autres versions d'un groupe passent EN RÉSERVE (`reserve`, rien n'est
 // effacé) — elles ne partent plus (la règle du choix ne lit que `un`, `lot`, `regles`) et se remettent d'un toucher dans
 // l'éditeur. `g` = le groupe d'origine ('un' · 'lot' · 'r:{id}'). Seize au plus, ids uniques face aux versions actives.
 const FP_RESERVE_MAX = 16;
@@ -43888,7 +43888,7 @@ const VC_OFFRE_ADRESSE = 'vrmVcOffreAdresse';   // LOCAL : { [geste]: { modele }
 const VC_OFFRE_FAITS = 'vrmVcOffreFaits';       // LOCAL : { [nego]: { at, etat } }
 const VC_OFFRE_FAIT_MS = 7 * 864e5;
 const ONGLET_TRAVAIL_VC = 'vrmOngletTravailVc';
-const GESTES_UI_VC = { accepter: 'vc-offre-accepter', refuser: 'vc-offre-refuser', contre: 'vc-offre-contre-envoyer' };   // 5.471 : + la contre-offre (le bouton qui ENVOIE)
+const GESTES_UI_VC = { accepter: 'vc-offre-accepter', refuser: 'vc-offre-refuser', contre: 'vc-offre-contre-envoyer' };   // 5.472 : + la contre-offre (le bouton qui ENVOIE)
 const RAISONS_OFFRE_UI_VC = {
   'pas-appris': "VRM ne connaît pas encore le bouton de Vestiaire pour ce geste : réponds UNE fois toi-même à une offre sur vestiairecollective.com (dans ce navigateur), ou touche le bouton quand VRM te le demande dans l'onglet de travail — rien n'est parti",
   'conv-inconnue': "VRM ne sait pas encore quelle page de Vestiaire montre cette offre : ouvre tes offres sur vestiairecollective.com dans ce navigateur, puis réessaie — rien n'est parti",
@@ -43905,7 +43905,7 @@ const RAISONS_OFFRE_UI_VC = {
   'script': "la page Vestiaire n'a pas chargé le script de VRM — recharge-la, puis réessaie (rien n'a été touché)",
   'en-cours': "VRM touche déjà une offre dans cette page — une à la fois",
   'stockage': RAISON_STOCKAGE,
-  // 5.471 (`vccontreoffre`)
+  // 5.472 (`vccontreoffre`)
   'pas-appris-contre': "VRM ne connaît pas encore le champ et le bouton de Vestiaire pour une contre-offre : fais UNE contre-offre toi-même sur vestiairecollective.com (dans ce navigateur) — VRM l'apprend ; rien n'est parti",
   'champ-introuvable': "le champ du prix appris n'est pas sur la page : Vestiaire a peut-être changé — fais ta contre-offre sur Vestiaire (rien n'est parti)",
   'champ-ambigu': "plusieurs champs pareils sur la page : VRM ne choisit pas au hasard (rien n'est parti)",
@@ -43949,7 +43949,7 @@ async function noterOffreUiVc(m) {
   if (!GESTES_UI_VC[geste]) return false;
   const sigOk = (s) => s && typeof s === 'object' && /^[a-z]{1,10}$/.test(String(s.tag || '')) && JSON.stringify(s).length < 600;
   if (geste === 'contre') {
-    // 5.471 (`vccontreoffre`) : SA contre-offre à la main — le champ du prix et le bouton qui l'envoie (obligatoires), le bouton
+    // 5.472 (`vccontreoffre`) : SA contre-offre à la main — le champ du prix et le bouton qui l'envoie (obligatoires), le bouton
     //    qui l'ouvre et la confirmation (s'il y en avait). Un essai incomplet n'efface jamais ce qui est appris.
     if (!sigOk(m.champ) || !sigOk(m.envoyer) || !/^(input|textarea)$/.test(String(m.champ.tag))) return false;
     if (!(await retenirAppris('vestiaire', 'vc-offre-contre-champ', m.champ, true))) return false;
@@ -43969,7 +43969,7 @@ async function noterOffreUiVc(m) {
   return true;
 }
 // Ce que VRM sait faire sur la page des offres de Vestiaire (oui / non, jamais une signature) : l'app éteint « Contre-offre »
-// tant que ce n'est pas appris, et dit le geste à faire une fois (5.471).
+// tant que ce n'est pas appris, et dit le geste à faire une fois (5.472).
 async function publierOffresUiVc(ap) {
   const a = ap || await apprisPour('vestiaire');
   const ok = await supabaseUpsert('app_data', [{ id: 'vc_offres_ui', data: { v: 1, accepter: { appris: !!a['vc-offre-accepter'] }, refuser: { appris: !!a['vc-offre-refuser'] }, confirmation: !!a['vc-offre-confirmer'],
@@ -43992,7 +43992,7 @@ async function repondreOffreVcInterface(msg) {
   if (!/^\d{3,15}$/.test(nego) || !GESTES_UI_VC[geste]) return { accepte: false, code: 'invalide', raison: 'offre ou geste inconnu' };
   const vuC = msg.prixVu == null || msg.prixVu === '' ? null : Number(msg.prixVu);
   if (vuC != null && !(Number.isInteger(vuC) && vuC > 0)) return { accepte: false, code: 'invalide', raison: 'prix vu invalide' };
-  // 5.471 (`vccontreoffre`) : SON prix de contre-offre (centimes), jamais deviné.
+  // 5.472 (`vccontreoffre`) : SON prix de contre-offre (centimes), jamais deviné.
   const contreC = geste === 'contre' ? Number(msg.prixCents) : null;
   if (geste === 'contre' && !(Number.isInteger(contreC) && contreC >= 100 && contreC < 10000000)) return { accepte: false, code: 'invalide', raison: 'prix de la contre-offre invalide' };
   if (VC_REPONSE_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une autre action Vestiaire part en ce moment — une à la fois' };
@@ -44016,7 +44016,7 @@ async function repondreOffreVcInterface(msg) {
     if (vuC != null && offreC !== vuC) return { accepte: false, code: 'offre-changee', raison: RAISONS_OFFRE_UI_VC['offre-changee'] };
     const compteOffre = String(o.compte || '');
     if (!compteOffre) return { accepte: false, code: 'session', raison: "je ne sais pas à quel compte Vestiaire appartient cette offre — recharge tes offres sur Vestiaire, puis réessaie" };
-    // 5.471 : la contre-offre à CETTE offre reçue (n° et prix de l'acheteur) — une tentative, jamais deux (fait, ou peut-être fait).
+    // 5.472 : la contre-offre à CETTE offre reçue (n° et prix de l'acheteur) — une tentative, jamais deux (fait, ou peut-être fait).
     const cleFait = geste === 'contre' ? `${nego}:contre:${offreC}` : nego;
     if (geste === 'contre') {
       const dj = faits[cleFait];
@@ -44040,7 +44040,7 @@ async function repondreOffreVcInterface(msg) {
     const ap = await apprisPour('vestiaire');
     let bouton = ap[GESTES_UI_VC[geste]] ? ap[GESTES_UI_VC[geste]].sig : null;
     const confirmation = geste === 'contre' ? (ap['vc-offre-contre-confirmer'] ? ap['vc-offre-contre-confirmer'].sig : null) : ap['vc-offre-confirmer'] ? ap['vc-offre-confirmer'].sig : null;
-    // 5.471 : la contre-offre — le champ et l'envoi APPRIS de sa contre-offre à la main ; jamais au bandeau, jamais devinés.
+    // 5.472 : la contre-offre — le champ et l'envoi APPRIS de sa contre-offre à la main ; jamais au bandeau, jamais devinés.
     const champC = geste === 'contre' && ap['vc-offre-contre-champ'] ? ap['vc-offre-contre-champ'].sig : null;
     const ouvreC = geste === 'contre' && ap['vc-offre-contre'] ? ap['vc-offre-contre'].sig : null;
     if (geste === 'contre' && (!champC || !bouton)) return { accepte: false, code: 'pas-appris', raison: RAISONS_OFFRE_UI_VC['pas-appris-contre'] };
@@ -45092,7 +45092,7 @@ const RAISON_OFFRE_LBC = {
   'offre-pas-su': "Leboncoin ne montre pas le montant de cette offre — VRM ne peut pas vérifier : rien n'est parti, réponds sur Leboncoin",
 };
 // `msg` : { conv, offre, verbe: 'accepter' | 'refuser' | 'contrer', prix (euros VUS à son toucher), confirme, confirmeC?, contreC? }.
-// 5.471 (`lbccontreoffre`) : `contrer` — SA contre-offre (`contreC`, centimes, SON chiffre) à CETTE offre, par le geste APPRIS de
+// 5.472 (`lbccontreoffre`) : `contrer` — SA contre-offre (`contreC`, centimes, SON chiffre) à CETTE offre, par le geste APPRIS de
 //    sa contre-offre à la main (`offre-contrer`) ; jamais devinée. Vendue ailleurs PROUVÉE ⇒ jamais (« pas su » ne bloque pas :
 //    une contre-offre n'est pas une vente) ; garde du prix à la main sur SON chiffre.
 async function repondreOffreLbc(msg) {
@@ -46210,7 +46210,7 @@ async function noterPauseLbc(id, statut) {
 // avec lui). Les garde-fous d'avant restent tous : son clic / sa confirmation, compte de l'onglet, une action
 // à la fois, plafonds (50/h par compte, réserve 5), sécurité du compte, pause 30 min sur 403/429.
 const LBC_UI = 'vrmLbcUi';
-const LBC_UI_QUOI = ['pause', 'supprime', 'prix', 'message', 'reprise', 'offre-accepter', 'offre-refuser', 'offre-contrer'];   // 5.471 (`lbccontreoffre`) : + la contre-offre   // 5.466 (`lbcaccepteroffre`) : + répondre à une offre   // 5.426 : + « reprise » (réactiver une annonce mise en pause)
+const LBC_UI_QUOI = ['pause', 'supprime', 'prix', 'message', 'reprise', 'offre-accepter', 'offre-refuser', 'offre-contrer'];   // 5.472 (`lbccontreoffre`) : + la contre-offre   // 5.466 (`lbcaccepteroffre`) : + répondre à une offre   // 5.426 : + « reprise » (réactiver une annonce mise en pause)
 const LBC_UI_PRET_MS = 15000;
 const GESTE_MAIN_LBC = {
   pause: 'mets UNE annonce en pause toi-même sur leboncoin.fr (« Mes annonces »), dans ce Chrome',
@@ -46269,7 +46269,7 @@ async function noterUiLbc(msg) {
   if (ui === undefined) return false;
   const appris = !!(msg.appris === true && ui);
   if (!appris && ui) return true;                          // un essai raté n'efface jamais une interface apprise
-  // 5.471 (`lbccontreoffre`) : répondre à une offre — l'app éteint « Contre-offre » tant que ce n'est pas appris (oui / non).
+  // 5.472 (`lbccontreoffre`) : répondre à une offre — l'app éteint « Contre-offre » tant que ce n'est pas appris (oui / non).
   if (/^offre-/.test(quoi)) {
     const u = {}; for (const q of ['offre-accepter', 'offre-refuser', 'offre-contrer']) { const x = await uiLbc(q); u[q.slice(6)] = { appris: !!x }; }
     const ok = await supabaseUpsert('app_data', [{ id: 'lbc_offres_ui', data: Object.assign({ v: 1, at: new Date().toISOString(), ver: CODE_VERSION }, u) }], 'id');
@@ -48884,7 +48884,7 @@ function entreesReponsesFavoris(l) {
     const x = { t: Math.round(Number(e.t)) };
     if (typeof e.k === 'string' && /^[a-z0-9]{1,16}$/.test(e.k)) x.k = e.k; else if (Number.isInteger(Number(e.v)) && Number(e.v) >= 0 && Number(e.v) <= 20) x.k = Number(e.v) > 0 ? 'a' + Number(e.v) : 'lot';
     if (e.o === 1 || e.o === true) x.o = 1;
-    if (x.o && Number.isInteger(e.p) && e.p >= 1 && e.p <= 90) x.p = e.p;   // 5.470 : le % réglé de l'offre partie
+    if (x.o && Number.isInteger(e.p) && e.p >= 1 && e.p <= 90) x.p = e.p;   // 5.472 : le % réglé de l'offre partie
     if (/^\d{1,20}$/.test(String(e.i || ''))) x.i = String(e.i);
     if (Number(e.r) > 0) x.r = Math.round(Number(e.r));
     if (e.oa === 1 || e.oa === true) x.oa = 1;

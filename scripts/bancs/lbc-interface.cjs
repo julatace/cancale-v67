@@ -31,7 +31,7 @@
 //       montant ; O2 l'ordre ⇒ CETTE offre acceptée par la page, VUE à l'écran (« vu ») ; O3 la page envoie mais l'écran ne
 //       change pas ⇒ pas « vu » ; O4 la page montre un autre montant ⇒ rien ; O5 offre déjà acceptée ⇒ rien ; O6 autre compte
 //       ⇒ rien ; O7 double ordre ⇒ une action, puis « déjà » ; O8 le clic ne fait rien partir ⇒ « pas vu »
-//   C1  (5.471, `lbccontreoffre`) SA contre-offre à la main ⇒ apprise (« Contre-offre », le champ, « Envoyer la contre-offre »),
+//   C1  (5.472, `lbccontreoffre`) SA contre-offre à la main ⇒ apprise (« Contre-offre », le champ, « Envoyer la contre-offre »),
 //       jamais le montant ni l'offre ; C2 l'ordre ⇒ SON montant tapé, RELU, envoyé par la page, VU à l'écran ; C3 envoyé sans
 //       écran ⇒ pas « vu » ; C4 la page montre un autre montant d'offre ⇒ rien ; C5 autre compte ⇒ rien ; C6 double ordre ⇒ une
 //       action ; C7 jamais appris ⇒ rien ; C8 vérification visible ⇒ rien ; C9 un montant pas au-dessus de l'offre ⇒ rien
@@ -484,7 +484,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       dit(L.ecrits.length === 1 && !appris.length, 'O9 — un MESSAGE qui dit « j’accepte votre offre » n’est pas une réponse à l’offre (le texte n’est jamais lu pour ça)', JSON.stringify(appris));
       await L.fin(); }
 
-    // ── C1–C9 (5.471, `lbccontreoffre`) : la contre-offre par la page, apprise de SON geste ──
+    // ── C1–C9 (5.472, `lbccontreoffre`) : la contre-offre par la page, apprise de SON geste ──
     { const URLO = 'https://www.leboncoin.fr/messages/id/' + C3;
       const sansContre = () => { const s0 = JSON.parse(JSON.stringify(store)); if (s0.vrmLbcUi) delete s0.vrmLbcUi['offre-contrer']; return s0; };
       store = sansContre();

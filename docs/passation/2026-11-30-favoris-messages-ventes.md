@@ -1,4 +1,4 @@
-# 30 nov. — Messages aux favoris classés par ventes (ext. 5.470.0)
+# 30 nov. — Messages aux favoris classés par ventes (ext. 5.472.0)
 
 Branche `claude/favoris-messages-ventes` (depuis `origin/main` 00a5b4a76). Données des bancs et audits INVENTÉES.
 
@@ -19,7 +19,7 @@ est remplacée) :
   « Autres textes (jamais classés) ».
 - **« Garder la meilleure »** (seulement quand il y a un gagnant) ⇒ « Garder « Message 1 » seul ? Les 2 autres passent en
   réserve (rien n'est effacé). » ⇒ « Oui, garder » / « Annuler ».
-- **« Quelle réduction vend le mieux »** — « Sans offre », « −10 % »… ; « Offre, % pas noté (avant la 5.470) » montré,
+- **« Quelle réduction vend le mieux »** — « Sans offre », « −10 % »… ; « Offre, % pas noté (avant la 5.472) » montré,
   jamais classé. Pas de bouton : la réduction se règle dans Réglages.
 - **« Pourquoi ? »** (fermé) : la raison quand personne ne gagne (« Moins de deux versions ont 20 envois », « L'écart est
   trop petit pour être sûr »…), la règle (identité, 14 jours, même acheteur, 20 envois, 3 ventes, test à 95 %) et la
@@ -77,7 +77,7 @@ captcha, compte de l'onglet. Aucune bascule automatique : seul SON « Oui, garde
   `audit-quoi-de-neuf`, `audit-identite`, `audit-reglages-auto` ; `npm run build`.
 
 ## Limites
-- Les offres parties avant la 5.470 n'ont pas leur % : « % pas noté », montrées, jamais classées — le classement par
+- Les offres parties avant la 5.472 n'ont pas leur % : « % pas noté », montrées, jamais classées — le classement par
   réduction se remplit au fil des nouveaux envois.
 - Le classement est celui du compte de l'onglet (les autres comptes : ouvrir leur onglet).
 - L'app (Statistiques › Pilotage) garde ses totaux ; elle ne montre pas le classement par version (les textes des versions
@@ -86,4 +86,4 @@ captcha, compte de l'onglet. Aucune bascule automatique : seul SON « Oui, garde
   exige une version sûre) : le refus est dit, rien ne change.
 
 ## Geste de Julien
-Installer **5.470.0**, puis Favoris → Statistiques.
+Installer **5.472.0**, puis Favoris → Statistiques.

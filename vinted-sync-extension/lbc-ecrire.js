@@ -57,7 +57,7 @@
       const g = { quoi: String(d.quoi || ''), ids: Array.isArray(d.ids) ? d.ids.map(String) : [], conv: String(d.conv || ''), texte: typeof d.texte === 'string' ? d.texte : '',
         ad: String(d.ad || ''), euros: Number(d.euros), statut: Number(d.statut) || 0, moi: String(d.moi || ''), defi: d.defi === true, at: Date.now(),
         verbe: d.verbe === 'accepter' || d.verbe === 'refuser' || d.verbe === 'contrer' ? d.verbe : '', offre: String(d.offre || ''),   // 5.466 : la réponse à une offre
-        c: Number.isInteger(d.c) ? d.c : null };   // 5.471 (`lbccontreoffre`) : le montant de SA contre-offre, lu dans l'écriture
+        c: Number.isInteger(d.c) ? d.c : null };   // 5.472 (`lbccontreoffre`) : le montant de SA contre-offre, lu dans l'écriture
       vus.push(g); while (vus.length > 40) vus.shift();
       for (const a of attentes.slice()) if (a.test(g)) { attentes.splice(attentes.indexOf(a), 1); a.ok(g); }
       if (!ordreEnCours && g.statut >= 200 && g.statut < 300) apprendre(g).catch(() => {});
@@ -172,7 +172,7 @@
       if (!e.isTrusted || !editable(e.target)) return;
       const der = actes[actes.length - 1];
       const sep = /,/.test(String(e.target.value || '')) ? ',' : '.';
-      const valeur = String((e.target.isContentEditable ? e.target.innerText : e.target.value) || '').slice(0, 40);   // 5.471 : le montant tapé (relu pour la contre-offre ; jamais envoyé)
+      const valeur = String((e.target.isContentEditable ? e.target.innerText : e.target.value) || '').slice(0, 40);   // 5.472 : le montant tapé (relu pour la contre-offre ; jamais envoyé)
       if (der && der.type === 'saisie' && der.el === e.target) { der.at = Date.now(); der.sep = sep; der.valeur = valeur; return; }
       pousser({ type: 'saisie', el: e.target, sig: signature(e.target, false), sep, valeur, at: Date.now() });
     }, true);
@@ -237,7 +237,7 @@
     // 5.466 (`lbcaccepteroffre`) — SA réponse à une offre, à la main : les clics VRAIS faits dans CETTE conversation (après que
     // la page l'a chargée), juste avant que la page envoie la réponse ; tous « page » (le fil, une confirmation). L'adresse de la
     // conversation doit porter son identifiant (`{conv}`), sinon rien n'est appris (on ne pourrait pas vérifier le destinataire).
-    // 5.471 (`lbccontreoffre`) — SA contre-offre à la main : le champ où il a tapé CE montant (≤ 30 s), les clics VRAIS faits
+    // 5.472 (`lbccontreoffre`) — SA contre-offre à la main : le champ où il a tapé CE montant (≤ 30 s), les clics VRAIS faits
     // dans CETTE conversation avant (ouvrir) et après (envoyer). Sans champ, sans envoi, ou une adresse sans `{conv}` : rien.
     if (g.quoi === 'offre' && g.verbe === 'contrer') {
       if (!g.conv || !Number.isInteger(g.c)) return;
@@ -409,7 +409,7 @@ function offreLbcTranchee(offres) {
     try { const c = document.body.cloneNode(true); c.querySelectorAll('#vrm-badge,[data-vrm],script,style').forEach((x) => x.remove()); t = c.textContent || ''; } catch (_) { t = ''; }
     return (t.match(RE_ECRAN_OFFRE_LBC[verbe] || /$^/) || []).length;
   }
-  // 5.471 (`lbccontreoffre`) — SA CONTRE-OFFRE : CETTE conversation (adresse ET page chargée), CETTE offre de l'acheteur (son
+  // 5.472 (`lbccontreoffre`) — SA CONTRE-OFFRE : CETTE conversation (adresse ET page chargée), CETTE offre de l'acheteur (son
   // n°) au montant vu à son toucher, encore en attente ; les étapes APPRISES de sa contre-offre à la main (ouvrir, le champ, SON
   // montant tapé et RELU, envoyer). « Fait » seulement si la page a envoyé (2xx) une contre-offre de CE montant dans CETTE
   // conversation ET que l'écran la montre (le fil rechargé avec SA contre-offre à ce montant, ou ce montant écrit une fois de plus).
@@ -486,7 +486,7 @@ function offreLbcTranchee(offres) {
       if (String(msg.compte || '') !== et.moi) return arret('autre-compte');
       let tout = null;
       try { tout = (await chrome.storage.local.get(CLE_UI))[CLE_UI] || {}; } catch (_) { return arret('stockage'); }
-      const ui = tout[quoi === 'offre' ? (msg.verbe === 'refuser' ? 'offre-refuser' : msg.verbe === 'contrer' ? 'offre-contrer' : 'offre-accepter') : quoi];   // 5.466 : le bouton appris de CE sens   // 5.471 : + la contre-offre
+      const ui = tout[quoi === 'offre' ? (msg.verbe === 'refuser' ? 'offre-refuser' : msg.verbe === 'contrer' ? 'offre-contrer' : 'offre-accepter') : quoi];   // 5.466 : le bouton appris de CE sens   // 5.472 : + la contre-offre
       if (!ui) return arret('pas-appris');
       const moiOk = (g) => g.moi === et.moi;
 

@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  « PUBLIER PARTOUT » DEPUIS « EN ATTENTE » : UNE FILE PAR SITE (28 nov. 2026 ; branché sur « En attente » le 30 nov.,
-//  ext. 5.471.0 — `aussifile`)
+//  ext. 5.472.0 — `aussifile`)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien : « Publier partout depuis le dossier À publier » ; « imagine que les onglets Vinted et Vestiaire ne sont pas
 // allumés en même temps ».

@@ -97,7 +97,7 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme 
     lbcListingsSession().then((l) => { if (!vivant) return; const it = l && l.items ? l.items[annonceFil] : null; const p = it ? Number(Array.isArray(it.price) ? it.price[0] : it.price) : NaN; setPrixAnnonce(Number.isFinite(p) && p > 0 ? p : null); }).catch(() => {});
     return () => { vivant = false; };
   }, [annonceFil]);
-  // (30 nov., 5.471 `lbccontreoffre`) La contre-offre n'existe que si l'extension l'a APPRISE de SA contre-offre à la main
+  // (30 nov., 5.472 `lbccontreoffre`) La contre-offre n'existe que si l'extension l'a APPRISE de SA contre-offre à la main
   // (`lbc_offres_ui.contrer.appris`) : true · false (éteinte, le geste à faire une fois) · null (pas su : la porte décide).
   const [apprisContre, setApprisContre] = React.useState(null);
   React.useEffect(() => {

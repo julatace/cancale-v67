@@ -11,7 +11,7 @@
 // pastille « offre 180 € » de la liste reste neutre. Les offres VINTED n'expirent pas :
 // rien de tel pour elles. Vignette vide = `PhotoVide`, N° = `Numero`, liens au style du pied.
 import { BoutonExtension } from './BoutonExtension.jsx';
-import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)   // (30 nov., 5.471) la contre-offre par la page
+import { BoutonAgir, issueTexte, LigneSuivi, texteRaison, GesteContreOffre } from './agir/Agir.jsx';   // (24 nov., lot agir-tout)   // (30 nov., 5.472) la contre-offre par la page
 import { usePeutAgir, envoyerGeste } from './agir/porte.js';   // (20 nov.) « Répondre à l'offre dans l'extension »
 import React from 'react';
 import { GESTES_OFFRE, etatGeste, prixContre, euros, resteAvant, etiquetteOffre, expireBientot, ecartOffreVc } from './offresVestiaire.js';
@@ -102,7 +102,7 @@ function CarteOffre({ o, recettes, cap, numDe, envoyer, Photo, maintenant, planc
   const bientot = expireBientot(o, maintenant);
   const agirOk = usePeutAgir('vestiaire', o.compte || '', 'offre', 'file').ok;
   const plancher = plancherDe ? plancherDe(o.produit) : null;
-  // (30 nov., 5.471 `vccontreoffre`) La contre-offre par la PAGE : SON prix, l'offre VUE (`vuC`), SA confirmation sous la garde.
+  // (30 nov., 5.472 `vccontreoffre`) La contre-offre par la PAGE : SON prix, l'offre VUE (`vuC`), SA confirmation sous la garde.
   const contrer = (c, confirmeC) => envoyerGeste({ site: 'vestiaire', compte: o.compte || '', geste: 'contre', distGeste: 'offre', num: num || '',
     args: Object.assign({ nego: String(o.id), geste: 'contre', prix: c / 100 }, Number.isInteger(o.offre) ? { vuC: o.offre } : {}, confirmeC ? { confirmeC } : {}) });
   return (
@@ -128,7 +128,7 @@ function CarteOffre({ o, recettes, cap, numDe, envoyer, Photo, maintenant, planc
         <div className="vrm-of-gestes" data-vc-offre-app={o.id}>
           {/* (30 nov., 5.467) Accepter / Refuser : par la PAGE de Vestiaire (l'extension touche le vrai bouton, le voit fait). */}
           <GestesAccepterVc o={o} plancher={plancher} compte={o.compte || ''}/>
-          {/* (30 nov., 5.471) La contre-offre : par la PAGE aussi (champ et bouton appris de SA contre-offre à la main). */}
+          {/* (30 nov., 5.472) La contre-offre : par la PAGE aussi (champ et bouton appris de SA contre-offre à la main). */}
           {Number.isInteger(o.offre) ? <GesteContreOffre site="vestiaire" compte={o.compte || ''} offre={o.offre / 100} affiche={Number.isInteger(o.initial) ? o.initial / 100 : null} plancher={plancher} appris={apprisContre} envoyer={contrer}/> : null}
         </div>
       ) : <div className="vrm-of-gestes" data-vc-offre-panneau={o.id}><BoutonExtension className="vrm-of-btn" action="offres" site="vestiaire" compte={o.compte || '*'} ids={[String(o.id)]}/></div>}

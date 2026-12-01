@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC « CONTRE-OFFRE D'UN TOUCHER » (30 nov., ext. 5.471.0 `lbccontreoffre` · `vccontreoffre`)
+//  BANC « CONTRE-OFFRE D'UN TOUCHER » (30 nov., ext. 5.472.0 `lbccontreoffre` · `vccontreoffre`)
 //  Julien : « c'est à l'extension d'aller appuyer, elle doit tout faire ». La vraie app (dist/), un monde inventé :
 //    · Leboncoin : une conversation avec UNE offre de l'acheteur (40 €) sur une annonce affichée 50 €, prix mini 45 € ;
 //    · Vestiaire : une offre de 200 € sur un article affiché 249 €, prix mini 250 €.
 //  L'ordinateur du vendeur (« À distance ») a CES comptes dans ses onglets :
-//    · extension 5.471.0, contre-offre APPRISE : « Contre-offre » allumé ; 46 € (au-dessus du mini) ⇒ « Proposer 46 € » ⇒ UNE
+//    · extension 5.472.0, contre-offre APPRISE : « Contre-offre » allumé ; 46 € (au-dessus du mini) ⇒ « Proposer 46 € » ⇒ UNE
 //      commande (CETTE conversation, CETTE offre, 46 €, l'offre vue 40 €) ; 42 € (sous le mini) ⇒ SA case, puis la feuille
 //      « sous ton plancher (45 €) » et « Oui, proposer 42 € » ⇒ la commande porte SA confirmation du chiffre ;
 //    · contre-offre PAS apprise : « Contre-offre » éteint, la phrase dit le geste à faire une fois à la main ;
@@ -139,7 +139,7 @@ async function sousMini(pg, { site, sel, nom, attendu }) {
     const formes = COURT ? [[true, false]] : [[true, false], [true, true], [false, false], [false, true]];
     for (const [mobile, sombre] of formes) {
       const nom = `${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
-      for (const [ver, appris] of [['5.471.0', true], ['5.471.0', false], ['5.467.0', true]]) {
+      for (const [ver, appris] of [['5.472.0', true], ['5.472.0', false], ['5.467.0', true]]) {
         console.log(`\n── ${nom} · extension ${ver} · contre-offre ${appris ? 'apprise' : 'pas apprise'}`);
         semer(ver, appris);
         let ctx = await contexte(nav, { mobile, sombre }); let pg = await ctx.newPage();
@@ -152,8 +152,8 @@ async function sousMini(pg, { site, sel, nom, attendu }) {
         await attendre(900);
         const b2 = (await pg.evaluate(BLOC, LB.sel).catch(() => null)) || b;
         dit(lu && b2 && b2.h >= 44 && b2.deb <= 0, `${nom} Leboncoin : « Contre-offre » sous l'offre, au moins 44 px, aucun débordement`, JSON.stringify(b2));
-        if (ver === '5.471.0' && appris) {
-          dit(b2 && b2.agir === 'ok' && b2.appris === 'oui', `${nom} Leboncoin : 5.471.0, apprise ⇒ « Contre-offre » allumé`, JSON.stringify(b2));
+        if (ver === '5.472.0' && appris) {
+          dit(b2 && b2.agir === 'ok' && b2.appris === 'oui', `${nom} Leboncoin : 5.472.0, apprise ⇒ « Contre-offre » allumé`, JSON.stringify(b2));
           await photo(pg, `contre-leboncoin-carte-${nom}`);
           await scenario(pg, Object.assign({ nom }, LB));
           const sui = await pg.evaluate((s) => { const p = document.querySelector(`${s} [data-contre-site] [data-agir-suivi]`); return p ? p.innerText : ''; }, LB.sel);
@@ -162,7 +162,7 @@ async function sousMini(pg, { site, sel, nom, attendu }) {
           await pg.goto('https://vrm.center/?tab=messages', { waitUntil: 'domcontentloaded' });
           await ouvrirFil(pg, C1); await attendreQue(pg, BLOC, LB.sel, 20000); await attendre(900);
           await sousMini(pg, Object.assign({ nom }, LB));
-        } else if (ver === '5.471.0') {
+        } else if (ver === '5.472.0') {
           dit(b2 && b2.appris === 'non' && /une fois/.test(b2.txt || '') && /Leboncoin/.test(b2.txt || ''), `${nom} Leboncoin : pas apprise ⇒ « Contre-offre » éteint, le geste à faire une fois dit`, JSON.stringify(b2));
           await pg.click(`${LB.sel} [data-contre-ouvrir]`).catch(() => {}); await attendre(800);
           dit(!(await pg.$(`${LB.sel} [data-contre-saisi]`)) && !commandes().length, `${nom} Leboncoin : toucher éteint ⇒ rien ne s'ouvre, rien ne part`, JSON.stringify(commandes()));
@@ -179,14 +179,14 @@ async function sousMini(pg, { site, sel, nom, attendu }) {
         await attendreQue(pg, BLOC, VE.sel, 20000); await attendre(900);
         const v2 = await pg.evaluate(BLOC, VE.sel).catch(() => null);
         dit(vu && v2 && v2.h >= 44 && v2.deb <= 0, `${nom} Vestiaire : « Contre-offre » sous l'offre, au moins 44 px, aucun débordement`, JSON.stringify(v2));
-        if (ver === '5.471.0' && appris) {
-          dit(v2 && v2.agir === 'ok' && v2.appris === 'oui', `${nom} Vestiaire : 5.471.0, apprise ⇒ « Contre-offre » allumé`, JSON.stringify(v2));
+        if (ver === '5.472.0' && appris) {
+          dit(v2 && v2.agir === 'ok' && v2.appris === 'oui', `${nom} Vestiaire : 5.472.0, apprise ⇒ « Contre-offre » allumé`, JSON.stringify(v2));
           await photo(pg, `contre-vestiaire-carte-${nom}`);
           await sousMini(pg, Object.assign({ nom }, VE));
           const c = commandes().filter(VE.attendu.filtre)[0];
           dit(c && c.compte === VC && String(c.args.nego) === NEGO && Number(c.args.prix) === 230 && Number(c.args.vuC) === 20000, `${nom} Vestiaire : la commande nomme CETTE négociation, 230 €, l'offre vue 200 €`, JSON.stringify(c));
           await photo(pg, `contre-vestiaire-envoye-${nom}`);
-        } else if (ver === '5.471.0') {
+        } else if (ver === '5.472.0') {
           dit(v2 && v2.appris === 'non' && /Vestiaire/.test(v2.txt || ''), `${nom} Vestiaire : pas apprise ⇒ « Contre-offre » éteint, le geste dit`, JSON.stringify(v2));
           await photo(pg, `contre-vestiaire-pasappris-${nom}`);
         } else {

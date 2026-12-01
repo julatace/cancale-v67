@@ -5,7 +5,7 @@
 //   <BadgeLectureSeule site compte/>                       « Lecture seule » à côté d'un compte qui ne peut rien faire
 //   <ComposerReponse site compte conv/>                     le champ « Répondre » d'une conversation (Vinted, Leboncoin, Vestiaire)
 //   <GestesOffreVinted compte tx oid conv prix contre/>     Accepter (confirmé) · Refuser · Proposer N €
-//   <GesteContreOffre site compte offre …/>                 la contre-offre (5.471), trois sites
+//   <GesteContreOffre site compte offre …/>                 la contre-offre (5.472), trois sites
 // Un bouton éteint ne cache RIEN et n'envoie RIEN : le toucher ne fait que dire la raison (lecteur d'écran compris).
 // Tout ce qui part passe par `envoyerGeste` (src/agir/porte.js) ⇒ la file `cmd_dist_*` exécutée par l'extension.
 import React from 'react';
@@ -19,7 +19,7 @@ import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (28 nov., messages-par
 import { prixContreOffre } from '../messages/contreOffre.js';
 import { gardePrixRegle } from '../gardePrix.js';   // (29 nov., 5.463 `accepteroffre`) la garde du prix, à la main, AVANT d'accepter
 import './agir.css';
-import '../messages/messages-parfaits.css';   // (30 nov., 5.471) la saisie de la contre-offre (`GesteContreOffre`), où qu'elle soit montrée
+import '../messages/messages-parfaits.css';   // (30 nov., 5.472) la saisie de la contre-offre (`GesteContreOffre`), où qu'elle soit montrée
 
 // La phrase d'un « non » : la raison ET le geste, en une phrase (« Connecte l'extension sur shop_x : ouvre Vinted dans {nav} »).
 export const remplirReponse = (site, conv, texte) => { try { window.dispatchEvent(new CustomEvent('vrm:agir-remplir', { detail: { site, conv: String(conv), texte } })); } catch (_) {} };
@@ -213,7 +213,7 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
       </div>
-      {/* (30 nov., 5.471 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
+      {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
       {vContre.ok || vOffre.ok ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} suggere={contre} decrit={decrit}
         envoyer={(prixC, confirmeC) => envoyerGeste({ site: 'vinted', compte, geste: 'contre', distGeste: 'contreOffre', args: { tx: String(tx), oid: String(oid), prix: prixC / 100, vuC: prixC0, ...(conv != null ? { conv: String(conv) } : {}), ...(item != null && /^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}), ...(confirmeC ? { confirmeC } : {}) } })}/> : null}
@@ -231,7 +231,7 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   );
 }
 
-// ── (30 nov., ext. 5.471 — Julien : « c'est à l'extension d'aller appuyer, elle doit tout faire ») LA CONTRE-OFFRE, trois sites ──
+// ── (30 nov., ext. 5.472 — Julien : « c'est à l'extension d'aller appuyer, elle doit tout faire ») LA CONTRE-OFFRE, trois sites ──
 // UN composant pour Vinted, Leboncoin et Vestiaire : SON chiffre (saisi, ou le prix suggéré par son prix mini), jugé AVANT
 // tout envoi (`prixContreOffre` : au-dessus de l'offre, pas au-dessus du prix affiché) ; la garde du prix à la main
 // (`gardePrixRegle` : sous le plancher, chute, ×10 / ÷10) ⇒ une feuille qui DIT le chiffre et part avec SA confirmation du
@@ -323,10 +323,10 @@ export function BoutonRepublierAgir({ compte, id, num = '', libelle = '' }) {
 // (un toucher) et « Accepter N € » (SON toucher puis SA confirmation : « Accepter vend l'article à N € ») — l'extension ouvre
 // CETTE conversation (son identifiant) dans un onglet de travail leboncoin.fr, touche le vrai bouton de Leboncoin (appris de
 // SON geste à la main) et le VOIT fait à l'écran ; jamais une requête. Sous son plancher (ou une chute suspecte) la feuille le
-// DIT avec le chiffre et part avec SA confirmation du prix exact (`confirmeC`). La contre-offre (5.471) : apprise de SA
+// DIT avec le chiffre et part avec SA confirmation du prix exact (`confirmeC`). La contre-offre (5.472) : apprise de SA
 // contre-offre à la main (rien n'est deviné). Une extension plus ancienne que la capacité : boutons éteints, la raison.
 const CLES_SUIVI_LBC = { 'agir.suivi.attente': 'agir.lbc.offre.suivi.attente', 'agir.suivi.pris': 'agir.lbc.offre.suivi.pris', 'agir.suivi.fait': 'agir.lbc.offre.suivi.fait', 'agir.suivi.incertain': 'agir.lbc.offre.suivi.incertain' };
-// (30 nov., 5.471 `lbccontreoffre`) + « Contre-offre » : seulement par le geste APPRIS de SA contre-offre à la main
+// (30 nov., 5.472 `lbccontreoffre`) + « Contre-offre » : seulement par le geste APPRIS de SA contre-offre à la main
 // (`apprisContre` : la ligne `lbc_offres_ui` ; false ⇒ éteint avec le geste à faire une fois ; jamais deviné).
 export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, affiche = null, decrit = '', apprisContre = null }) {
   const [issue, setIssue] = React.useState(null);

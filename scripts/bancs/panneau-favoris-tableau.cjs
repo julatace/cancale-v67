@@ -193,7 +193,7 @@ const lireF = (pg) => pg.evaluate(() => {
   };
 });
 // ── V (5.465, Julien : « améliore le visuel et le côté pratique des favoris ») : ce que la liste MONTRE, jugé sur le rendu ──
-// ── C (5.470, « messages aux favoris classés par ventes ») : la feuille Statistiques — quel message, quelle réduction
+// ── C (5.472, « messages aux favoris classés par ventes ») : la feuille Statistiques — quel message, quelle réduction
 //    vend le mieux. Le classement vient de la VRAIE règle (`classerFavoris`, src/favorisVentes.js) sur des envois inventés.
 const CL = (() => { try { const src = fs.readFileSync(path.join(RACINE, 'src', 'favorisVentes.js'), 'utf8'); const a = src.indexOf('// <favoris-ventes-regle>'), b = src.indexOf('// </favoris-ventes-regle>'); const c = {}; vm.runInNewContext(src.slice(a, b) + '\n;globalThis.__f = { classerFavoris };', c); return c.__f.classerFavoris; } catch (_) { return null; } })();
 const entC = (contactes, ventes, reponses = 0) => ({ contactes, relues: reponses, reponses, offresAcceptees: 0, ventes, auto: 0 });
@@ -428,7 +428,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(!t.erreurs.length && !t2.erreurs.length, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs.concat(t2.erreurs)));
     });
     await t2.ctx.close();
-    // ── C (5.470) : Favoris → Statistiques → « Quel message vend le mieux » ──
+    // ── C (5.472) : Favoris → Statistiques → « Quel message vend le mieux » ──
     const t3 = await ouvrir(nav, Object.assign({}, o, { AP: AP2 }));
     await t3.pg.evaluate((e) => { window.__etatBase = e; }, ETAT);
     await essaie(T + ' classement', async () => {
@@ -470,7 +470,7 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(!t3.erreurs.length, `${T} : C — aucune erreur de page`, JSON.stringify(t3.erreurs));
     });
     await t3.ctx.close();
-    // ── C7 (5.470) : la RÉSERVE dans Réglages — montrée, « Remettre » la rend au groupe, « Enregistrer » l'écrit ──
+    // ── C7 (5.472) : la RÉSERVE dans Réglages — montrée, « Remettre » la rend au groupe, « Enregistrer » l'écrit ──
     const L7 = JSON.parse(JSON.stringify(LISTES));
     L7.automatisations.bleam.favMessages = { actif: false, v: 1, un: [{ id: 'ua', texte: 'Bonjour {pseudo}, une offre rien que pour toi.' }], lot: [], regles: [], reserve: [{ id: 'zz', texte: 'Salut {pseudo} ! Je te fais un prix.', g: 'un' }] };
     const t4 = await ouvrir(nav, Object.assign({}, o, { AP: AP2, L: L7 }));

@@ -23,9 +23,9 @@ const FV_JOURS = 14;
 const FV_MIN_CAS = 3;
 const FV_CATEGORIES = ['message_seul', 'message_offre', 'offre_acheteur', 'sans_contact'];
 function fvEntonnoir() { return { contactes: 0, relues: 0, reponses: 0, offresAcceptees: 0, ventes: 0, auto: 0 }; }
-// (30 nov., ext. 5.470 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
-// partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.470 quand l'offre est PARTIE), ou 'inconnu' (offre
-// partie avant la 5.470 : le % n'était pas noté — jamais deviné, jamais classé).
+// (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») La réduction d'un envoi : 'sans' (aucune offre
+// partie), le % qu'il avait réglé ('10' — noté `p` par l'extension 5.472 quand l'offre est PARTIE), ou 'inconnu' (offre
+// partie avant la 5.472 : le % n'était pas noté — jamais deviné, jamais classé).
 function fvOffreCle(e) { if (!(e && (e.o === 1 || e.o === true))) return 'sans'; const p = Number(e.p); return Number.isInteger(p) && p >= 1 && p <= 90 ? String(p) : 'inconnu'; }
 function fvTaux(n, d) { return d >= FV_MIN_CAS ? Math.round((n * 100) / d) : null; }
 function fvNum(v) { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? n : null; }
@@ -98,7 +98,7 @@ function attribuerVentesFavoris({ envois, ventes, de, a }) {
     },
   };
 }
-// ── LE CLASSEMENT (30 nov., ext. 5.470 — « messages aux favoris classés par ventes ») ─────────────────────────────
+// ── LE CLASSEMENT (30 nov., ext. 5.472 — « messages aux favoris classés par ventes ») ─────────────────────────────
 // `par` : { clé → entonnoir } (le `parVersion` ou le `parOffre` d'`attribuerVentesFavoris`, d'UN compte, d'UN groupe de
 // versions comparables) ; `exclure` : les clés jamais classées (version inconnue, « % pas noté »).
 // Une ligne par clé : envoyés, réponses, ventes, ventes pour 100 envoyés (`taux`, ventes / envoyés). Une clé n'est CLASSÉE

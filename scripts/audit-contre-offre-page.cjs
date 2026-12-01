@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  LA CONTRE-OFFRE PAR LA PAGE, TROIS SITES (30 nov. 2026, ext. 5.471.0 — `contreoffrepage` · `lbccontreoffre` · `vccontreoffre`)
+//  LA CONTRE-OFFRE PAR LA PAGE, TROIS SITES (30 nov. 2026, ext. 5.472.0 — `contreoffrepage` · `lbccontreoffre` · `vccontreoffre`)
 //        node scripts/audit-contre-offre-page.cjs [--prouve]
 //
 //  Julien : « c'est à l'extension d'aller appuyer, elle doit tout faire ». SA contre-offre (le chiffre est le SIEN), d'UN
@@ -18,7 +18,7 @@
 //   C1–C11  Vestiaire : idem + appris de SA contre-offre à la main (et seulement elle) · jamais appris ⇒ rien · le prix
 //                       relu par la page · « Vestiaire » renvoie un AUTRE prix ⇒ jamais « fait »
 //   L1–L10  Leboncoin : idem + jamais appris ⇒ aucun onglet, le geste à faire une fois dit
-//   A1–A3   l'app     : capacités 5.471.0, le geste `contre` de chaque site, la clé de file de CETTE offre
+//   A1–A3   l'app     : capacités 5.472.0, le geste `contre` de chaque site, la clé de file de CETTE offre
 //
 //  `BG_SRC=` / `PAGE_SRC=` : la même preuve sur une autre copie (le code d'avant, une mutation). `--prouve` : chaque mutation
 //  ⇒ au moins un rouge. Tout est inventé (dépôt public).
@@ -453,7 +453,7 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
   // ── L'APP ──
   await essai('A', async () => {
     const appTxt = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
-    dit(/contreoffrepage:\s*'5\.471\.0'/.test(appTxt) && /lbccontreoffre:\s*'5\.471\.0'/.test(appTxt) && /vccontreoffre:\s*'5\.471\.0'/.test(appTxt), 'A1 EXT_CAPACITES : la contre-offre des trois sites à la 5.471.0');
+    dit(/contreoffrepage:\s*'5\.471\.0'/.test(appTxt) && /lbccontreoffre:\s*'5\.471\.0'/.test(appTxt) && /vccontreoffre:\s*'5\.471\.0'/.test(appTxt), 'A1 EXT_CAPACITES : la contre-offre des trois sites à la 5.472.0');
     const PA = await import(require('url').pathToFileURL(path.join(RACINE, 'src', 'agir', 'peutAgir.js')).href);
     const g = PA.GESTES_AGIR || {};
     dit(g.vinted && g.vinted.contre && g.vinted.contre.cap === 'contreoffrepage' && g.vinted.contre.dist === 'contreOffre' && g.leboncoin && g.leboncoin.contre && g.leboncoin.contre.cap === 'lbccontreoffre' && g.leboncoin.contre.dist === 'contreOffre'

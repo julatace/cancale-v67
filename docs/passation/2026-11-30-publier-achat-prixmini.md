@@ -3,7 +3,7 @@
 Suite de `2026-11-28-publier-achat-prixmini.md` (le travail du 28 nov., jamais fusionné). Entre-temps `main` a reçu
 **« En attente de publication »** (`2026-11-29-en-attente.md`, trois PR + design) qui fait déjà le dossier, le N° réservé
 avant de publier et la reconnaissance de l'annonce. Ce lot **retire le doublon** et **branche** le reste dessus.
-Extension **5.469.0** (`aussifile`) — au-dessus de 5.467.0 servie ; 5.468.0 est réservée à une autre branche.
+Extension **5.472.0** (`aussifile`) — servie avec les contre-offres et les favoris classés par ventes (`claude/extension-1dec`) ; 5.471.0 est déjà servie par `main` (panneau Vestiaire / supprimer).
 
 ## Ce qui était déjà sur `main` — et a été RETIRÉ de la branche
 | fait le 28 nov. ici | déjà sur main (29 nov.) | décision |
@@ -29,7 +29,7 @@ Extension **5.469.0** (`aussifile`) — au-dessus de 5.467.0 servie ; 5.468.0 es
    `</numerotation-passage>`) : rien d'écrasé, le prix mini le plus récent gagne, une fois (la passe suivante ne change rien).
 3. **« Autres sites »** (bouton de « Pour le poster ») : la feuille avant / après de « Publier aussi » (Leboncoin, Vestiaire),
    SES réponses aux champs « à choisir », puis **« Mettre en file »** — une tâche par site et par N° dans `vrm_aussi_file`.
-   L'extension 5.469.0 la publie **seule, un site à la fois, dès qu'un onglet de ce site est ouvert** sur son ordinateur
+   L'extension 5.472.0 la publie **seule, un site à la fois, dès qu'un onglet de ce site est ouvert** sur son ordinateur
    (même depuis le téléphone : la file attend l'ordinateur), par la page (`publierUnAussi` : gardes, plafonds, formulaire,
    relu avant « Publier »). **Jamais deux** (une tâche active par site et N° ; « en cours » noté AVANT le dépôt) ; vendue
    entre-temps (preuve) ⇒ annulée et dite ; « pas su » ⇒ « À vérifier », jamais relancée ; un refus dit quoi faire
@@ -65,4 +65,4 @@ Extension **5.469.0** (`aussifile`) — au-dessus de 5.467.0 servie ; 5.468.0 es
   (`vinted_buyprice_by_num`), pas le lien d'achat.
 
 ## Gestes de Julien
-- Installer l'extension **5.469.0** (la file « Autres sites »).
+- Installer l'extension **5.472.0** (la file « Autres sites »).

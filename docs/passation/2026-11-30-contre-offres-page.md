@@ -1,6 +1,6 @@
-# 30 nov. 2026 — La contre-offre d'un toucher, trois sites, par la page (extension 5.471.0)
+# 30 nov. 2026 — La contre-offre d'un toucher, trois sites, par la page (extension 5.472.0)
 
-Capacités : `contreoffrepage` (Vinted) · `lbccontreoffre` (Leboncoin) · `vccontreoffre` (Vestiaire), toutes à la **5.471.0**.
+Capacités : `contreoffrepage` (Vinted) · `lbccontreoffre` (Leboncoin) · `vccontreoffre` (Vestiaire), toutes à la **5.472.0**.
 
 ## La demande
 
@@ -21,7 +21,7 @@ la garde du prix s'applique (sous le plancher ⇒ confirmation du chiffre exact 
   — contraire à « on ne fait plus les requêtes » (5.414).
 - **Leboncoin** : aucune contre-offre (l'écran n'a jamais été vu).
 
-## Ce qui est fait (5.471.0)
+## Ce qui est fait (5.472.0)
 
 ### Vinted — au niveau d'« Accepter »
 `background.js` `contreOffreVintedMain` (appelé quand l'app nomme l'offre reçue, `oid`) — AVANT tout geste :
@@ -94,7 +94,7 @@ compte de l'onglet revérifié, captcha ⇒ arrêt) ; « fait » seulement si le
   double ordre, jamais appris, vérification, montant pas au-dessus, champ qui ne garde pas le montant). Sur les lbc-*.js
   d'avant : **8 rouges**. `MUT_FILTRE=^contre --prouve` : **4/4** mutations rouges.
 - `scripts/bancs/contre-offre-page.cjs` — la vraie app à 390 (tactile) et 1512, clair et sombre : **120 verts** — Leboncoin
-  et Vestiaire, 5.471.0 apprise / pas apprise / extension 5.467.0 ; la commande déposée, la feuille sous le plancher, le suivi
+  et Vestiaire, 5.472.0 apprise / pas apprise / extension 5.467.0 ; la commande déposée, la feuille sous le plancher, le suivi
   aux mots du site ; captures regardées. `messages-lbc-offre`, `vc-accepter-offre`, `messages-accepter-offre` (--court) verts.
 - Audits relancés verts : `audit-*offre*`, `audit-accepter-offre-messages`, `audit-lbc-accepter-offre`,
   `audit-vc-accepter-offre`, `audit-vc-offres` (O5 : la contre-offre ne rejoue plus de requête), `audit-garde-prix`,
@@ -124,7 +124,7 @@ compte de l'onglet revérifié, captcha ⇒ arrêt) ; « fait » seulement si le
 
 ## Gestes de Julien (une fois)
 
-1. Installer la **5.471.0** (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
+1. Installer la **5.472.0** (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
 2. Sur **leboncoin.fr**, dans ce Chrome : faire UNE contre-offre à la main dans une conversation.
 3. Sur **vestiairecollective.com**, dans ce Chrome : faire UNE contre-offre à la main sur une offre reçue.
 Ensuite « Contre-offre » dans VRM le fait pour lui, sur les trois sites.

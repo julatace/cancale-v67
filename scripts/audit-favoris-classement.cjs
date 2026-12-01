@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « MESSAGES AUX FAVORIS CLASSÉS PAR VENTES » (30 nov., ext. 5.470) — la règle `classerFavoris` (bloc
+//  « MESSAGES AUX FAVORIS CLASSÉS PAR VENTES » (30 nov., ext. 5.472) — la règle `classerFavoris` (bloc
 //  <favoris-ventes-regle>, src/favorisVentes.js = background.js) et son raccord dans le fond. EXÉCUTE le vrai code :
 //   K1. le bloc est le même dans l'app et l'extension ; `classerFavoris` y est ;
 //   K2. un gagnant net (10 ventes sur 40 contre 1 sur 40) est désigné, rangé 1er, avec la couverture (envoyés, ventes) ;
@@ -8,7 +8,7 @@
 //   K4. égalité ⇒ personne (« egalite »), et un écart trop petit ⇒ personne (« ecart », test de deux proportions) ;
 //   K5. attribution PAR IDENTITÉ : 50 annonces au même titre, des ventes d'annonces non contactées et une vente de
 //       l'annonce contactée à un AUTRE acheteur ne donnent rien à la version ;
-//   K6. par réduction : le % noté (`p`) classe ; « % pas noté » (offre d'avant la 5.470) est montré, jamais classé ;
+//   K6. par réduction : le % noté (`p`) classe ; « % pas noté » (offre d'avant la 5.472) est montré, jamais classé ;
 //   K7. le fond note le % réglé SEULEMENT pour une offre partie, et le publie pour l'app (`entreesReponsesFavoris`) ;
 //   K8. le classement du fond : le compte de l'ONGLET seul, par groupe (1 article · règle), une version en réserve
 //       ou inconnue montrée jamais classée ; ventes pas lues ⇒ null (« pas su ») ;

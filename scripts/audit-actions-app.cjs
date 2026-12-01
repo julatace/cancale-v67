@@ -217,7 +217,7 @@ function juger(t) {
     verif(lbc && gL.size === 2 && gL.has('accepter') && gL.has('refuser') && (lbc.match(/partir\('accepter'/g) || []).length === 1 && /pied=\{<Bouton variante="plein" onClick=\{\(\) => \{ setConfirmer\(false\); partir\('accepter'/.test(lbc)
       && /tr\('agir\.offre\.vend\.art', \{ prix: eur\(prix\) \}\)/.test(lbc) && /geste="accepter" par="file"/.test(lbc) && /\{confirmer && vAccepter\.ok \?/.test(lbc) && /site: 'leboncoin'/.test(lbc),
       'M2b Leboncoin : Refuser · Accepter seulement ; Accepter part après SA confirmation (« vend l’article à X € »), par la capacité `lbcaccepteroffre`'); }
-  // (30 nov., 5.471) La contre-offre des trois sites : `GesteContreOffre` — sa case d'abord, puis la feuille (la garde du prix).
+  // (30 nov., 5.472) La contre-offre des trois sites : `GesteContreOffre` — sa case d'abord, puis la feuille (la garde du prix).
   verif(/const bloque = !j \|\| !j\.ok \|\| \(\(j\.sous \|\| j\.sansPlancher\) && !force\);/.test(msg) && /onClick=\{bloque \? undefined : \(\) => proposer\(Math\.round\(j\.prix \* 100\), j\.sansPlancher === true\)\}/.test(msg)
     && /const proposer = \(prixC, sans = false\) => \{ const g = juger\(prixC\); if \(sans \|\| \(!g\.ok && g\.aConfirmer\)\) setFeuille/.test(msg)
     && /prixContreOffre\(\{ saisi, offre, affiche, plancher: pl \}\)/.test(msg), 'M3 « Autre prix » : jamais sous le plancher sans SA case « je le veux quand même » ET sa confirmation');

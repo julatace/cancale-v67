@@ -11,7 +11,7 @@
 //      que la page n'envoie la réponse), soit du bandeau de vrm-appris.js (« Touche le bouton … », puis « Oui ») ;
 //   3. VÉRIFIE À L'ÉCRAN : la page a reçu de Vestiaire CETTE offre avec TON geste en dernier (`vcoffregestevu`, après le
 //      clic), elle n'est plus « à toi », ET le bouton touché n'est plus affiché. Sinon jamais « fait » (« Pas sûr »).
-// 5.471 (`vccontreoffre`) : la CONTRE-OFFRE aussi (plus jamais une requête rejouée) — SON prix tapé dans le champ APPRIS de sa
+// 5.472 (`vccontreoffre`) : la CONTRE-OFFRE aussi (plus jamais une requête rejouée) — SON prix tapé dans le champ APPRIS de sa
 // contre-offre faite à la main (le bouton qui ouvre, le champ, le bouton qui envoie, la confirmation s'il y en a une), relu
 // avant l'envoi ; preuve : la page a reçu de Vestiaire CETTE offre avec TA contre-offre À CE PRIX après l'envoi, elle n'est
 // plus « à toi », le bouton d'envoi n'est plus affiché. Jamais appris au bandeau (un champ à taper ne se désigne pas d'un clic).
@@ -41,7 +41,7 @@
         const nego = String(d.nego || ''), action = String(d.action || '');
         if (!ID_NEGO.test(nego) || !/^(accept|decline|offer)$/.test(action)) return;
         const cents = Number.isInteger(d.cents) ? d.cents : null;
-        if (action === 'offer' && cents == null) return;   // 5.471 : une contre-offre sans prix lu ne prouve rien
+        if (action === 'offer' && cents == null) return;   // 5.472 : une contre-offre sans prix lu ne prouve rien
         gestesVus.push({ nego, action, cents, t: Date.now() }); if (gestesVus.length > 30) gestesVus.shift();
         if (!ordreEnCours) (action === 'offer' ? apprendreSaContre(nego, cents) : apprendreDeSonGeste(nego, action)).catch(() => {});
         return;
@@ -109,7 +109,7 @@
       clics.push({ sig, t: Date.now() }); if (clics.length > 6) clics.shift();
     }, true);
   } catch (_) {}
-  const saisies = [];   // { el, sig, t, valeur } — 5.471 : ses frappes VRAIES dans un champ (la contre-offre)
+  const saisies = [];   // { el, sig, t, valeur } — 5.472 : ses frappes VRAIES dans un champ (la contre-offre)
   try {
     document.addEventListener('input', (e) => {
       if (!e.isTrusted || ordreEnCours) return;
@@ -253,7 +253,7 @@
       const href = String(location.href);
       if (!((et.conv && href.includes(et.conv)) || href.includes(nego))) return { ok: true, statut: 0, erreur: 'pas-ouverte' };
       if (msg.verifier === true) return { ok: true, statut: 0, erreur: '', pret: true };
-      if (geste === 'contre') return await contrer(msg, nego, et);   // 5.471 : la contre-offre, par SON champ appris
+      if (geste === 'contre') return await contrer(msg, nego, et);   // 5.472 : la contre-offre, par SON champ appris
       // 2. Le bouton APPRIS, unique et visible (sinon rien n'est touché).
       if (!msg.bouton) return { ok: true, statut: 0, erreur: 'pas-appris' };
       const b = await attendreElement(msg.bouton, 8000);
