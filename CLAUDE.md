@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Coque : marque, notifications, e-mails** : « VRM. » dessiné (plus de carré), nom une fois en pied, centre de notifications = panneau de droite (`SheetShell cote="droite"`), e-mails : natures en pastilles + aperçu d'une ligne (deux volets seulement e-mail ouvert, sa règle du 19 nov.) ; banc `coque-logo-nom`. `2026-12-01-coque-logo-nom.md`. Geste : aucun.
+- **1er déc. · Agir seulement si connecté** : bouton éteint + « Extension pas connectée sur ce compte » (`PasConnectee`) ; Messages : puces plateformes (eBay) et comptes. `2026-12-01-agir-connecte-partout.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

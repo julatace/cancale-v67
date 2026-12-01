@@ -25,6 +25,29 @@ export function agirMaintenant(site, compte, geste, par = '') {
   return peutAgir({ ...faits, maintenant: Date.now() }, { site, compte, geste, par });
 }
 
+// (1er déc., agir-connecte-partout) UN geste sur PLUSIEURS cibles (une sélection, une rangée de plusieurs annonces) :
+// `cibles` = [{ site, compte }] (l'identité de CHAQUE annonce, jamais un titre). Le bouton est allumé si AU MOINS UNE cible
+// passe la porte (par la file OU par le panneau, `pars`) ; sinon éteint, avec le verdict de la première (sa ligne courte).
+// Aucune cible ⇒ « pas su » (jamais « ok »). Chaque envoi repasse ensuite la porte, cible par cible (`envoyerGeste`).
+export function jugerCibles(cibles, geste, pars = ['file', 'panneau']) {
+  const l = (Array.isArray(cibles) ? cibles : []).filter((c) => c && c.compte != null && String(c.compte) !== '');
+  if (!l.length) return { ok: false, verdict: agirMaintenant((cibles && cibles[0] && cibles[0].site) || 'vinted', '', geste, pars[0]) };
+  let premier = null;
+  for (const c of l) for (const par of pars) { const v = agirMaintenant(c.site || 'vinted', String(c.compte), geste, par); if (v.ok) return { ok: true, verdict: v }; if (!premier) premier = v; }
+  return { ok: false, verdict: premier };
+}
+export function useJugerCibles(cibles, geste, pars) {
+  React.useSyncExternalStore(abonner, lireVersion, lireVersion);
+  return jugerCibles(cibles, geste, pars);
+}
+
+// (1er déc.) Un morceau d'un grand écran qui juge la porte au rendu (`agirMaintenant`) se rejuge quand elle change, SANS
+// rerendre tout l'écran : <SuitPorte>{() => …}</SuitPorte>.
+export function SuitPorte({ children }) {
+  React.useSyncExternalStore(abonner, lireVersion, lireVersion);
+  return typeof children === 'function' ? children() : children;
+}
+
 export function useFaitsAgir() {
   React.useSyncExternalStore(abonner, lireVersion, lireVersion);
   return faits;
