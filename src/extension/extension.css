@@ -15,3 +15,38 @@
 .n-ext-observation-frise li { padding: 2px 0; overflow-wrap: anywhere; }
 .n-ext-observation-frise time { color: var(--n-texte-2, #6e6e73); font-variant-numeric: tabular-nums; margin-right: 6px; }
 .n-ext-observation-frise li[data-obs-ton="refus"] span { color: var(--n-ambre, var(--n-ambre)); }
+
+/* (1er déc., lot brancher-vrm) « Brancher VRM » : le verdict (une icône, trois mots, un bouton), la checklist et les
+   étiquettes d'état — partagés par la page, « Mes comptes », « Ordinateur serveur » et « Tout va bien ? ».
+   Aucune teinte d'accent : « fait » = l'étiquette verte, « à faire » = l'encre et le gras, « pas su » = écrit. */
+@layer vrm-natif {
+  .n-br-tete { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 12px; margin: 4px 0 16px; padding: 16px;
+    background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 14px); box-shadow: var(--n-ombre-carte); }
+  .n-br-tete-icone { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
+    background: var(--n-gris-fond); color: var(--n-encre); border: 1px solid var(--n-gris-bord); }
+  .n-br-tete-icone[data-br-ton="pret"] { background: var(--n-vert-fond); color: var(--n-vert); border-color: var(--n-vert-bord); }
+  .n-br-tete-titre { margin: 0; font-size: 17px; line-height: 22px; font-weight: 700; color: var(--n-encre); overflow-wrap: anywhere; }
+  .n-br-tete > .n-bouton { grid-column: 1 / -1; }
+  .n-br-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px;
+    font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--n-encre); background: var(--n-gris-fond); border: 1px solid var(--n-gris-bord); }
+  .n-br-num[data-br-fait="1"] { background: var(--n-vert-fond); color: var(--n-vert); border-color: var(--n-vert-bord); }
+  .n-br-etiq { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1;
+    white-space: nowrap; background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
+  .n-br-etiq[data-br-etiq="fait"], .n-br-etiq[data-br-etiq="branche"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
+  .n-br-etiq[data-br-etiq="afaire"], .n-br-etiq[data-br-etiq="aouvrir"], .n-br-etiq[data-br-etiq="verif"], .n-br-etiq[data-br-etiq="delie"] {
+    background: var(--n-carte); color: var(--n-encre); font-weight: 700; box-shadow: inset 0 0 0 1px var(--n-bord-controle); }
+  .n-br-pied { display: flex; flex-direction: column; gap: 4px; padding: 0 0 8px; }
+  .n-br-gestes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .n-br-gestes .n-bouton { min-height: 44px; }
+  .n-br-entete { margin: 0 0 12px; font-size: 15px; line-height: 20px; color: var(--n-encre-2); }
+  .n-br-cle { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 4px; }
+  .n-br-cle-n { font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  .n-br-cle-sous { font-size: 15px; color: var(--n-encre-2); }
+}
+[data-ecran-extension] .n-br-tete-titre, [data-ecran-adistance] .n-br-tete-titre { -webkit-line-clamp: unset; }
+/* (1er déc.) « Brancher un compte » (Ordinateur serveur) : les six points d'avancement de la feuille. */
+@layer vrm-natif {
+  .n-srv-points { display: flex; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0 16px; }
+  .n-srv-points li { flex: 1; height: 4px; border-radius: 2px; background: var(--n-gris-bord); }
+  .n-srv-points li[data-srv-etape-fait="1"], .n-srv-points li[data-srv-etape-fait="ici"] { background: var(--n-encre); }
+}
