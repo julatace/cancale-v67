@@ -53,7 +53,7 @@ function useAppareils(actif) {
   React.useEffect(() => {
     if (!actif) return undefined;
     let mort = false;
-    const lire = () => fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme,vus:data->vus&limit=30`, { headers: sbAuth(), cache: 'no-store' })
+    const lire = () => fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme,vus:data->vus&order=meta->>atMs.desc.nullslast,id.asc&limit=30`, { headers: sbAuth(), cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null)).catch(() => null)
       .then((rows) => { if (mort) return; setV(Array.isArray(rows) ? rows.map((x) => ({ id: String(x.id || '').replace(/^ext_appareil_/, ''), ver: String(x.ver || ''), atMs: Number(x.atMs) || 0,
         nom: [NOMS_NAV[x.nav] || '', NOMS_SYS[x.sys] || ''].filter(Boolean).join(' · '), vus: x.vus && typeof x.vus === 'object' ? x.vus : {} })).filter((x) => x.atMs > 0) : null); });

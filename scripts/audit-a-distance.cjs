@@ -198,6 +198,26 @@ async function controles({ bg, appTexte, notif = path.join(RACINE, 'api', '_lib'
     const o = A.ordinateurPour([p1, pr('cccccccccccccccc', 1000, [{ site: 'vinted', id: UID2 }])], 'vinted', UID2);
     dit(o && o.ouvert && o.p.id === 'cccccccccccccccc', 'B6 un geste part de l’ordinateur qui a CE compte ouvert', o);
     dit(A.ordinateurPour([p2], 'vinted', UID) === null, 'B7 aucun ordinateur allumé ⇒ personne (le geste attend)');
+    // B8 (30 nov., fiabilite-donnees) Une présence n'est jamais effacée : 40 navigateurs éteints (anciens profils, autres
+    // appareils) et UN allumé, rangé en dernier dans la table. Le faux PostgREST rend l'ordre de la table sans `order=`
+    // (comme Postgres : l'ordre physique), applique `order=meta->>atMs.desc` s'il est demandé, puis `limit`.
+    const lignes = [];
+    for (let i = 0; i < 40; i++) lignes.push({ id: 'presence_' + (1e15 + i).toString(16).padStart(16, '0').slice(-16), atMs: String(t - (2 + i) * 86400000), appareil: { nav: 'chrome' }, comptes: [{ site: 'vinted', id: UID2 }] });
+    lignes.push({ id: 'presence_ffffffffffffffff', atMs: String(t - 20000), appareil: { nav: 'chrome' }, comptes: [{ site: 'vinted', id: UID }] });
+    let urlVue = '';
+    const fauxFetch = async (u) => {
+      urlVue = String(u);
+      const q = new URL(String(u)).searchParams;
+      let r = lignes.slice();
+      if (/^meta->>atMs\.desc/.test(q.get('order') || '')) r.sort((a, b) => Number(b.atMs) - Number(a.atMs));
+      const lim = Number(q.get('limit') || 1000);
+      r = r.slice(0, Math.min(lim, 1000));
+      return { ok: true, status: 200, json: async () => r };
+    };
+    const vues = await A.lirePresences({ base: 'https://base.test/rest/v1', entetes: () => ({}), fetch: fauxFetch }, t);
+    const ici = Array.isArray(vues) ? A.ordinateurPour(vues, 'vinted', UID) : null;
+    dit(ici && ici.p && ici.p.id === 'ffffffffffffffff' && A.etatOrdinateurs(vues, t).niveau === 'allume',
+      'B8 40 navigateurs éteints + 1 allumé : l’allumé est lu (présences les plus récentes d’abord, jamais N au hasard)', { url: urlVue.slice(0, 200), n: vues && vues.length });
   });
 
   // ══ C : LE MIROIR ══
@@ -496,6 +516,7 @@ const MUT = {
   'app : offre 30 en attente': ['app', "enAttente: e.current === true && Number(e.status) === 10,", 'enAttente: e.current === true,'],
   'serveur : sans issue, notifie': ['api', "if (!l || !FINIS.includes(String(l.etat || ''))) return null;", 'if (!l) return null;'],
   'serveur : autre vendeur lu': ['api', "&owner=eq.${encodeURIComponent(owner)}&select=", '&select='],
+  'app : présences au hasard': ['app', "&order=${PRESENCES_ORDRE}&limit=${PRESENCES_MAX}", '&limit=20'],
   'app : boîte entière': ['app', "  const champs = ['cap:data->>capturedAt'];", "  const champs = ['cap:data->>capturedAt', 'data'];"],
 };
 

@@ -2693,6 +2693,8 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 
 ### Déplacé tel quel de CLAUDE.md §9 (30 nov., structure-s2b, pour rester sous 60 Ko)
 - **30 nov. · Ouverture robuste** : pilule et aide d'installation ratées ⇒ cachées seules (plus l'app entière) ; « nouvelle version » seulement si le serveur en sert une autre, sinon « Cet écran ne s'est pas chargé » + Recharger ; banc WebKit réparé (il relançait la page). `2026-11-30-robustesse-ouverture.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (30 nov., fiabilite-donnees, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (30 nov., fusion fiabilite-donnees)
 ### Déplacé tel quel de CLAUDE.md §9 (30 nov., ordinateur serveur 5.468.0, pour rester sous 60 Ko)
 - **30 nov. · Stockage lu une fois (S5)** : `localStorage` en mémoire (`src/memoireLocale.js`), ~15 000 → ~450 lectures à l'ouverture. `2026-11-30-structure-s5-s2a.md`. Geste : aucun.
 

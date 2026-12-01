@@ -352,11 +352,14 @@ export async function lireJournal({ userId, lireVendeur, lireService, neutre }) 
     sources[nom] = r.map(map);
   };
   const compteEbay = (id, prefixe) => { const k = String(id).slice(prefixe.length).replace(/^_/, ''); return k || 'principal'; };
-  await lignes('ebayAgent', 'app_data?id=like.ebay_agent_journal*&select=id,items:data->items&limit=50', (r) => ({ compte: compteEbay(r.id, 'ebay_agent_journal'), items: Array.isArray(r.items) ? r.items : [] }));
-  await lignes('ebayRetraits', 'app_data?id=like.ebay_retraits_auto*&select=id,items:data->items&limit=50', (r) => ({ compte: compteEbay(r.id, 'ebay_retraits_auto'), items: Array.isArray(r.items) ? r.items : [] }));
-  await lignes('brouillons', 'app_data?id=like.vinted_brouillon_*&select=uid:data->>uid,etat:data->>etat,at:data->>at,publieLe:data->>publieLe,itemId:data->>itemId,ancienId:data->>ancienId,parVRM:data->parVRM&limit=500', (r) => r);
+  await lignes('ebayAgent', 'app_data?id=like.ebay_agent_journal*&select=id,items:data->items&order=id.asc&limit=50', (r) => ({ compte: compteEbay(r.id, 'ebay_agent_journal'), items: Array.isArray(r.items) ? r.items : [] }));
+  await lignes('ebayRetraits', 'app_data?id=like.ebay_retraits_auto*&select=id,items:data->items&order=id.asc&limit=50', (r) => ({ compte: compteEbay(r.id, 'ebay_retraits_auto'), items: Array.isArray(r.items) ? r.items : [] }));
+  await lignes('brouillons', 'app_data?id=like.vinted_brouillon_*&select=uid:data->>uid,etat:data->>etat,at:data->>at,publieLe:data->>publieLe,itemId:data->>itemId,ancienId:data->>ancienId,parVRM:data->parVRM&order=meta->>at.desc.nullslast,id.desc&limit=500', (r) => r);
   // ⚠️ Jamais `select=data` : la ligne d'un bordereau porte son PDF (§4.4).
-  await lignes('bordereaux', 'app_data?id=like.harvest_*_label_*&select=id,uid:data->>uid,tx:data->>tx,item:data->>item,capturedAt:data->>capturedAt&limit=500', (r) => (/_label_\d+$/.test(String(r && r.id || '')) ? r : null));
+  // ⚠️ (30 nov., fiabilite-donnees) LES PLUS RÉCENTS d'abord (`order=`) : une famille de milliers de lignes (un bordereau par
+  //    vente, une republication par brouillon) coupée par `limit` SANS ordre rendait 500 lignes AU HASARD — le journal « ce
+  //    que VRM a fait » pouvait taire les bordereaux et les republications d'hier (scripts/audit-comptes-securite.cjs 4.23).
+  await lignes('bordereaux', 'app_data?id=like.harvest_*_label_*&select=id,uid:data->>uid,tx:data->>tx,item:data->>item,capturedAt:data->>capturedAt&order=meta->>capturedAt.desc.nullslast,id.desc&limit=500', (r) => (/_label_\d+$/.test(String(r && r.id || '')) ? r : null));
   if (Array.isArray(sources.bordereaux)) sources.bordereaux = sources.bordereaux.filter(Boolean);
   // (8 nov.) Les commandes du téléphone : le geste, jamais son corps (`args.body`
   // porte le texte d'un message) — projeté champ par champ.
@@ -364,8 +367,8 @@ export async function lireJournal({ userId, lireVendeur, lireService, neutre }) 
   // (19 nov., ext. 5.409) Les baisses de prix rangées en attente : scalaires seulement.
   await lignes('prixAttente', 'app_data?id=like.cmd_prix_*&select=site:data->>site,etat:data->>etat,demandeLe:data->>demandeLe,finiLe:data->>finiLe,uid:data->args->>uid,id:data->args->>id,prix:data->>prix,prixAvant:data->>prixAvant,prixVu:data->>prixVu&order=id.desc&limit=200', (r) => r);
   // (10 nov., lot G) Les gestes notés par l'extension 5.337 : `e` seulement (jamais `data`).
-  await lignes('extension', 'app_data?id=like.journal_vrm_*&select=id,e:data->e&limit=200', (r) => r);
+  await lignes('extension', 'app_data?id=like.journal_vrm_*&select=id,e:data->e&order=meta->>at.desc.nullslast,id.asc&limit=200', (r) => r);
   // (11 nov., 5.350) Les alertes de modération : `e` seulement.
-  await lignes('moderation', `app_data?id=like.moderation_vinted_*&select=${SELECT_MODERATION}&limit=100`, (r) => r);
+  await lignes('moderation', `app_data?id=like.moderation_vinted_*&select=${SELECT_MODERATION}&order=id.asc&limit=100`, (r) => r);
   return { evenements: evenementsJournal(sources), pasLu, nonJournalise: NON_JOURNALISE.map(([id, texte]) => ({ id, texte })) };
 }
