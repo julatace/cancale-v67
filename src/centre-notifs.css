@@ -150,9 +150,13 @@ html body .vrm-cn-panneau .vrm-cn-filtre.is-actif { background: var(--n-plein); 
 html body .vrm-cn-panneau .vrm-cn-pied button.vrm-cn-lien { color: var(--n-encre-2); font: var(--n-t-second-fort); min-height: 44px; }
 /* Le panneau touche le bord : aucun coin, aucun liseré (ni anneau de focus sur le CONTENEUR, qui reçoit le focus à l'ouverture
    sans être un contrôle — chaque contrôle garde le sien) ; le voile assombrit sans flouter. */
-:root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite.vrm-cn-panneau { border-radius: 0 !important; border: 0 !important; border-left: .5px solid var(--n-trait) !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; background: var(--n-fond) !important; background-image: none !important; color: var(--n-encre) !important; }
-:root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus, :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus-visible { outline: none !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; }
-:root:root:root:root:root:root:root:root body .vrm-fs-cadre[data-feuille-cote="droite"] > .vrm-fs-voile { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(0,0,0,.18) !important; }
+/* Dans `@layer vrm-vintex` (la PREMIÈRE couche nommée, index.html) : un `!important` d'une couche passe avant celui
+   des couches suivantes (studio-verre pose ses feuilles à 30 px de rayon et un liseré dans `vrm-verre`). */
+@layer vrm-vintex {
+  :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite.vrm-cn-panneau { border-radius: 0 !important; border: 0 !important; border-left: .5px solid var(--n-trait) !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; background: var(--n-fond) !important; background-image: none !important; color: var(--n-encre) !important; }
+  :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus, :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus-visible { outline: none !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; }
+  :root:root:root:root:root:root:root:root body .vrm-fs-cadre[data-feuille-cote="droite"] > .vrm-fs-voile { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(0,0,0,.18) !important; }
+}
 /* (1er déc.) Au téléphone aussi : moins de mots — le chevron dit « ça ouvre », la ligne « Voir la vente » ne se répète plus ;
    les filtres sont DESSINÉS à 32 dans une cible de 44 (plus de capsules grises de 44). */
 .vrm-cn-geste { display: none; }
