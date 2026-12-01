@@ -60,6 +60,10 @@ const espaces = (s) => str(s).replace(/[   ]/g, ' ').replace(/\s+/g, ' ').t
 const TETE = String.raw`^\s*(?:(?:TR|Fwd?|Re)\s*:\s*)*`;
 
 export const SUJET_PROBLEME = new RegExp(TETE + String.raw`Action requise\s*:\s*probl[èe]me avec (?:la|ta) commande\s*[«"“]\s*(.+?)\s*[»"”]\s*$`, 'i');
+// (1er déc., bug-litige-email) LA FORME DE NOVEMBRE, mesurée (3 e-mails depuis le 13 nov., tous « aucune règle ») :
+// « L'acheteur a signalé un problème avec la commande <article> : réponds d'ici le <mois> <jour>, <HH:MM> » — Vinted
+// suspend la vente et donne 48 h. L'échéance est ÉCRITE (mois en toutes lettres AVANT le jour, puis l'heure de Paris).
+export const SUJET_SIGNALE = new RegExp(TETE + String.raw`L['’]acheteur a signal[ée] un probl[èe]me avec (?:la|ta) commande\s+(.+?)(?:\s*:\s*r[ée]ponds d['’]ici (?:le\s+)?(.+?))?\s*$`, 'i');
 export const SUJET_ANNULATION = new RegExp(TETE + String.raw`L['’]acheteur souhaite annuler son achat`, 'i');
 export const SUJET_RETOUR_ACHAT = new RegExp(TETE + String.raw`Retourne ta commande d['’]ici le\s+(\d{1,2})\s+([a-zéèûô]+)\.?\s*:\s*(.+?)\s*$`, 'i');
 
@@ -101,6 +105,25 @@ export function limiteDuJour(jour, mois, recuLe) {
   const ms = finUtc - decalageParis(midi(y)) * 60000;
   const jourIso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   return { iso: new Date(ms).toISOString(), jour: jourIso };
+}
+
+// (1er déc.) « novembre 15, 13:21 » (mois puis jour, l'heure de Paris) ou « 15 nov. [13:21] » ⇒ `{ iso, jour }` — l'instant
+// ÉCRIT (l'heure lue, sinon la fin du jour), l'année la plus proche de la réception. Illisible ⇒ null (jamais deviné).
+export function limiteDuSignalement(texte, recuLe) {
+  const t = espaces(texte).replace(/\.$/, '');
+  const m = /^([a-zéèûô]+)\.?\s+(\d{1,2})(?:\s*,?\s*(\d{1,2})\s*[:h]\s*(\d{2}))?$/i.exec(t) || null;
+  const n = m ? null : /^(\d{1,2})\s+([a-zéèûô]+)\.?(?:\s*,?\s*(?:à\s*)?(\d{1,2})\s*[:h]\s*(\d{2}))?$/i.exec(t);
+  const jour = m ? m[2] : n ? n[1] : null, mois = m ? m[1] : n ? n[2] : null;
+  const hh = m ? m[3] : n ? n[3] : null, mi = m ? m[4] : n ? n[4] : null;
+  if (!jour || !mois) return null;
+  const l = limiteDuJour(jour, mois, recuLe);
+  if (!l) return null;
+  if (hh == null) return l;
+  const H = Number(hh), M = Number(mi);
+  if (!(H >= 0 && H <= 23 && M >= 0 && M <= 59)) return null;
+  const [y, mo, d] = l.jour.split('-').map(Number);
+  const local = Date.UTC(y, mo - 1, d, H, M);
+  return { iso: new Date(local - decalageParis(local) * 60000).toISOString(), jour: l.jour };
 }
 
 // ── La conversation d'un e-mail Vinted : directe ou dans un lien de suivi ──
@@ -160,6 +183,10 @@ export function litigeDEmail(row) {
   if ((m = SUJET_PROBLEME.exec(sujet))) {
     return { source: 'email', emailId: str(r.id), genre: 'probleme', sens: 'vente', article: m[1].slice(0, 140), qui: '', raison: '', conv, txMail: txM, limite: null, recuLe: recu };
   }
+  if ((m = SUJET_SIGNALE.exec(sujet))) {
+    const l = m[2] ? limiteDuSignalement(m[2], recu) : null;
+    return { source: 'email', emailId: str(r.id), genre: 'probleme', sens: 'vente', article: m[1].replace(/^[«"“\s]+|[»"”\s]+$/g, '').slice(0, 140), qui: '', raison: '', conv, txMail: txM, limite: l ? l.iso : null, limiteJour: l ? l.jour : null, recuLe: recu };
+  }
   if (SUJET_ANNULATION.test(sujet)) {
     const a = /(\S+)\s+souhaiterait annuler l['’]achat de l['’]article\s+(.+?)\s+pour la raison suivante\s*:\s*["«“]?\s*([^"»”]{0,140}?)\s*["»”]/i.exec(texte)
       || /(\S+)\s+souhaiterait annuler l['’]achat de l['’]article\s+(.+?)(?:\s+pour la raison|\.\s|$)/i.exec(texte);
@@ -182,7 +209,7 @@ export const requeteEmailsLitiges = (maintenant = Date.now()) => {
   const depuis = new Date(maintenant - 90 * 86400000).toISOString();
   return 'or=(id.like.email_inconnu_*,id.like.email_achat_*,id.like.email_retourdemande_*)'
     + `&data->>receivedAt=gte.${encodeURIComponent(depuis)}`
-    + '&data->>subject=match.' + encodeURIComponent('(Action requise.{1,4}probl|souhaite annuler son achat|Retourne ta commande|Bordereau de retour)')
+    + '&data->>subject=match.' + encodeURIComponent('(Action requise.{1,4}probl|a signal. un probl|souhaite annuler son achat|Retourne ta commande|Bordereau de retour)')
     + '&select=id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut,type:data->>type'
     + ',article:data->>article,limiteIso:data->>limiteIso,limiteJour:data->>limiteJour,conv:data->>conv,uid:data->>uid,account:data->>account'
     + `&order=id.asc&limit=${MAX_EMAILS_LITIGES}`;
