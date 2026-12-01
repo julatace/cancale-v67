@@ -50,17 +50,18 @@ const MUTATIONS = {
   // L'offre pas vue n'arrête plus le message.
   'offre-pas-vue-ignoree': [`${EXT}/background.js`, "    if(o.ok&&o.vu!==true&&(o.json?.code==null||Number(o.json.code)===0)){noterDiag('favori_offre_pas_vue');return rep('incertain',o.status,'offre_incertaine');}", ""],
   // Le captcha du message n'arrête plus.
-  'captcha-ignore': [`${EXT}/background.js`, "  if(r.pause)return rep('refuse',0,r.robot?'vinted_robot':'pause_vinted');\n  if(r.incertain)return rep('incertain',0,'reponse_inconnue');", "  if(r.incertain)return rep('incertain',0,'reponse_inconnue');"],
+  'captcha-ignore': [`${EXT}/background.js`, "  if (o.code === 'captcha') return { ...base, status: 0, ok: false, json: null, captcha: true, robot: true,", "  if (false) return { ...base, status: 0, ok: false, json: null, captcha: true, robot: true,"],
   // Les plafonds ne retiennent plus.
   'plafond-ignore': [`${EXT}/background.js`, "  if(arretPlafond)return rep('refuse',0,", "  if(false)return rep('refuse',0,"],
   // L'identité de la conversation n'est plus vérifiée.
-  'identite-ignoree': [`${EXT}/background.js`, "  if(String(c?.id)!==convId||String(c?.opposite_user?.id)!==body.recipientId||article!==body.itemId||c?.allow_reply===false)return rep('refuse',lu.status,'identite_non_confirmee');", ""],
+  'identite-ignoree': [`${EXT}/background.js`, "  if(String(c?.id)!==convId||String(c?.opposite_user?.id)!==body.recipientId||(article!==body.itemId&&!autreArticle)||c?.allow_reply===false)return rep('refuse',lu.status,'identite_non_confirmee');", ""],
   // Les gestes de la page ne passent plus par la file (une à la fois).
   'sans-file': [`${EXT}/background.js`, "() => requeteVinted('page', async () => {\n    // 5.476 (`favorispage`) : le bail", "() => ((_f, g) => g())('page', async () => {\n    // 5.476 (`favorispage`) : le bail"],
   // Le « à vérifier » conclu sans lire la page.
   'verifier-sans-page': [`${EXT}/background.js`, "    if (L.texteVu === true) parti = true;", "    parti = true;"],
-  // La relecture d'un « à vérifier » pendant une pause de Vinted.
-  'verifier-pendant-pause': [`${EXT}/background.js`, "    if (await pauseVinted().catch(() => null)) return null;\n    if ((await toutArreteDepuis(null)) > 0) return null;\n    const actif = await compteConnecte(st.dom", "    const actif = await compteConnecte(st.dom"],
+  // La relecture d'un « à vérifier » sans ses gardes (pause de Vinted, budget de lecture — deux gardes, ôtées ensemble).
+  'verifier-pendant-pause': [`${EXT}/background.js`, [["    if (await pauseVinted().catch(() => null)) return null;\n    if ((await toutArreteDepuis(null)) > 0) return null;\n    const actif = await compteConnecte(st.dom", "    const actif = await compteConnecte(st.dom"],
+    ["    if (await gardeLecture(String(st.uid), acc, 'enligne').catch(() => ({ ok: false }))) return null;\n", ""]]],
   // inject.js ne garde plus ce que la page a reçu.
   'sans-capture': [`${EXT}/inject.js`, "            noteLuePage(method, url, res.status, () => res.clone().text());", ""],
 };
@@ -79,9 +80,10 @@ if (argMut) {
   const M = MUTATIONS[argMut]; if (!M) { console.log('mutation inconnue : ' + argMut); process.exit(2); }
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'favpage-mut-'));
   fs.cpSync(path.join(RACINE, EXT), path.join(dest, EXT), { recursive: true });
-  const f = path.join(dest, M[0]), s = fs.readFileSync(f, 'utf8');
-  if (!s.includes(M[1])) { console.log('mutation introuvable : ' + argMut); process.exit(2); }
-  fs.writeFileSync(f, s.split(M[1]).join(M[2]));
+  const f = path.join(dest, M[0]); let s = fs.readFileSync(f, 'utf8');
+  const paires = Array.isArray(M[1]) ? M[1] : [[M[1], M[2]]];   // une mutation peut ôter plusieurs morceaux d'une même règle
+  for (const [a, b2] of paires) { if (!s.includes(a)) { console.log('mutation introuvable : ' + argMut); process.exit(2); } s = s.split(a).join(b2); }
+  fs.writeFileSync(f, s);
   RACINE = dest;
   process.on('exit', () => { try { fs.rmSync(dest, { recursive: true, force: true }); } catch (_) {} });
 }
