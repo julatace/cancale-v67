@@ -148,7 +148,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = 20 }) {
 
 // ── LA GRILLE ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 // photos : [{ cle, apercu (url), img (dataURL traitée, facultative), etat, erreur }]
-//   etat : 'analyse' · 'pret' · 'erreur' · 'marquage' · 'marque' · 'erreur-marque' · 'enregistrement' · 'enregistre' · 'erreur-enreg'
+//   etat : 'file' (attend son tour) · 'analyse' · 'pret' · 'erreur' · 'marquage' · 'marque' · 'erreur-marque' · 'enregistrement' · 'enregistre' · 'erreur-enreg'
 const EN_COURS = new Set(['analyse', 'marquage', 'enregistrement']);
 const EN_ERREUR = new Set(['erreur', 'erreur-marque', 'erreur-enreg']);
 const FAIT = new Set(['pret', 'marque', 'enregistre']);

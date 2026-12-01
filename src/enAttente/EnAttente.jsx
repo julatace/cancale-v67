@@ -101,10 +101,21 @@ export async function relierParMarques(M, { lu = null } = {}) {
 
 // `deps` : ce que l'app fournit (load, save, emettreClesRelues, cleNum, STUDIO_BASE, creerArticleEnAttente,
 // modifierArticleEnAttente) — par défaut le module App, chargé une fois ; le banc passe les siens (base inventée).
-export default function DossierEnAttente({ deps = null }) {
+// (1er déc., rafale-plus — Julien : « quand je touche +, je dois retrouver mes N° en attente ») Le nombre de la rangée du dossier,
+// par la MÊME règle que la rangée (la feuille du « + » l'affiche : src/enAttente/Nouveau.jsx). Rend un nombre.
+export function compterEnAttente(load) {
+  const etat = lireEtat(load); const aConf = lireAConfirmer();
+  const conf = [...(aConf.annonces || []), ...(aConf.ventes || [])];
+  const ficheConf = new Set(conf.flatMap((x) => (x.candidats || []).map((c) => String(c.fiche.id))));
+  const d = dossierEnAttente(etat.neuves, { portes: etat.portes, aConfirmer: ficheConf, reconnues: etat.reconnues, cle: etat.cle });
+  return d['a-confirmer'].length + d['a-poster'].length + d['pas-vue'].length;
+}
+
+// `seul` (1er déc., rafale-plus) : la feuille du dossier SEULE, ouverte, sans la rangée (montée par la coque depuis le « + »).
+export default function DossierEnAttente({ deps = null, seul = false, onFermerSeul = null }) {
   const [M, setM] = React.useState(deps);
   const [, maj] = React.useReducer((x) => x + 1, 0);
-  const [ouvert, setOuvert] = React.useState(false);
+  const [ouvert, setOuvert] = React.useState(!!seul);
   const [aConf, setAConf] = React.useState(lireAConfirmer());
   const cbTete = (deps && deps.useComptesBloques ? deps.useComptesBloques : useComptesBloques)();   // (en-attente-3) un compte bloqué se dit sur la rangée
   React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -129,6 +140,7 @@ export default function DossierEnAttente({ deps = null }) {
   const nBloques = cbTete && cbTete.bloques instanceof Set ? cbTete.bloques.size : 0;
   const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
     : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : tr('ea.rangee.vide');
+  if (seul) return <Dossier M={M} ouvert={ouvert} onFermer={() => { setOuvert(false); if (onFermerSeul) onFermerSeul(); }} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>;
   return (
     <>
       <Groupe attrs={{ 'data-ea-dossier': String(total), 'data-ea-confirmer': String(enAttenteConf.length) }}>
@@ -180,8 +192,10 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   };
   const vig = (f) => vignettes[etat.cle(f.numero)] || (Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || '';
   // (29 nov., en-attente-design) Une rangée = la photo, le N°, le titre, UN état court, le prix à droite (d'un coup d'œil).
+  // (1er déc., rafale-plus) « · 7 photos » : le nombre posé sur la fiche à sa création (`depot.photos`) ; pas su ⇒ rien.
+  const nPh = (f) => (f && f.depot && Array.isArray(f.depot.photos) && f.depot.photos.length ? f.depot.photos.length : 0);
   const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
-    <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
+    <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={nPh(f) ? `${sousTitre} · ${tr('ea.raf.nPhotos', { n: nPh(f) })}` : sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
       valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
   );
   return (
@@ -346,7 +360,7 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 // « Prendre » ouvre l'appareil de VRM (src/enAttente/Rafale.jsx, repli : l'entrée fichier de l'appareil du téléphone) ; la grille
 // range, retire, met en couverture ; chaque photo montre SON état réel (analyse, marque, enregistrement) jusqu'à la fiche.
 export const marquerActif = (M) => { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
-export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false }) {
+export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {
   // [{ cle, source (Blob/File), apercu (URL), etat, img, empreinte, essai }] — l'état de CHAQUE photo (src/enAttente/Rafale.jsx `GrillePhotos`)
   const [photos, setPhotos] = React.useState([]);
   const [v, setV] = React.useState({ titre: '', marque: '', prixAchat: '', prix: '', description: '' });
@@ -380,6 +394,9 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // « Photos » du « + » : l'appareil s'ouvre tout de suite (sinon, sans appareil, la feuille reste sur ses deux gestes).
   React.useEffect(() => { if (ouverte && appareil && cameraPossible()) setCam(true); }, [ouverte, appareil]);
   React.useEffect(() => () => libererApercus(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Depuis mes photos » du « + » : les photos choisies arrivent avec l'ouverture (une fois par choix) et la préparation part.
+  const refFichiersVus = React.useRef(null);
+  React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
   const changer = (cle, champs) => setPhotos((o) => o.map((p) => (p.cle === cle ? { ...p, ...champs } : p)));
   const tous = (etat, sauf = null) => setPhotos((o) => o.map((p) => (sauf && sauf.has(p.etat) ? p : { ...p, etat })));
@@ -393,6 +410,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
         const { cle, essai } = refFile.current.shift();
         const p = refPhotos.current.find((x) => x.cle === cle) || null;
         if (!p || p.essai !== essai) continue;
+        setPhotos((o) => o.map((x) => (x.cle === cle && x.essai === essai ? { ...x, etat: 'analyse' } : x)));   // CELLE-CI, maintenant
         let r = null; try { r = await preparerPhoto(p.source); } catch (_) { r = null; }
         setPhotos((o) => o.map((x) => (x.cle !== cle || x.essai !== essai ? x : r ? { ...x, etat: 'pret', img: r.img, empreinte: r.empreinte } : { ...x, etat: 'erreur' })));
       }
@@ -404,7 +422,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const pris = fichiers.slice(0, Math.max(0, place));
     if (fichiers.length > pris.length) setRaison(tr('ea.raf.plafond', { n: PHOTOS_MAX_PAR_PAIRE })); else setRaison('');
     if (!pris.length) return;
-    const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'analyse', essai: 1 }; });
+    const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
     refPhotos.current = [...refPhotos.current, ...neuves];
     setPhotos((o) => [...o, ...neuves]);
     refFile.current.push(...neuves.map((p) => ({ cle: p.cle, essai: 1 })));
@@ -414,7 +432,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
   const reessayer = (cle) => {
     const p = refPhotos.current.find((x) => x.cle === cle); if (!p) return;
-    if (p.etat === 'erreur') { const essai = (p.essai || 1) + 1; refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? { ...x, etat: 'analyse', essai } : x)); changer(cle, { etat: 'analyse', essai }); refFile.current.push({ cle, essai }); traiter(); return; }
+    if (p.etat === 'erreur') { const essai = (p.essai || 1) + 1; refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? { ...x, etat: 'file', essai } : x)); changer(cle, { etat: 'file', essai }); refFile.current.push({ cle, essai }); traiter(); return; }
     if (p.etat === 'erreur-marque') { const r = refReponse.current; refReponse.current = null; if (r) r('reessayer:' + cle); return; }
     if (p.etat === 'erreur-enreg') reenregistrer();
   };
@@ -426,7 +444,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   // mouvement réduit : rien ne vole, la fiche s'affiche.
   const ranger = async () => {
     const carte = refCarte.current;
-    const tuiles = carte ? [...document.querySelectorAll('[data-ea-trt] .ea-tuile')] : [];
+    const tuiles = carte ? [...document.querySelectorAll('[data-ea-trt] .ea-tuile')].filter((t) => { const q = t.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; }).slice(0, 24) : [];   // 25+ photos : seules celles À L'ÉCRAN volent
     if (!carte || !tuiles.length || mouvementReduit() || typeof tuiles[0].animate !== 'function') return;
     const c = carte.getBoundingClientRect(); const cx = c.left + 52, cy = c.top + c.height / 2;
     const pas = Math.min(18, 160 / Math.max(1, tuiles.length));
@@ -538,7 +556,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   }
   const total = photos.length;
   const nPrets = photos.filter((p) => p.etat === 'pret').length;
-  const nAnalyse = photos.filter((p) => p.etat === 'analyse').length;
+  const nAnalyse = photos.filter((p) => p.etat === 'analyse' || p.etat === 'file').length;
   const nErreurs = photos.filter((p) => p.etat === 'erreur').length;
   const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Math.max(0, PHOTOS_MAX_PAR_PAIRE - total)} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {

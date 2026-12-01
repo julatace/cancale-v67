@@ -47,6 +47,9 @@ function png(seed, w = 360, h = 480) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(raw)), bloc('IEND', Buffer.alloc(0))]);
 }
 const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer: png(i) });
+// Le plafond de la ligne studio (src/studioPhoto.js, propriété du lot « étagère ») : 25 photos si le plafond le permet, sinon le plafond.
+const PLAFOND = (() => { const m = /export const PHOTOS_MAX_PAR_PAIRE = ([^;]+);/.exec(fs.readFileSync(path.join(RACINE, 'src', 'studioPhoto.js'), 'utf8')); const v = m ? Number(m[1].trim()) : NaN; return Number.isFinite(v) ? v : Infinity; })();
+const NGAL = Math.min(25, PLAFOND);
 
 // La caméra : celle, simulée, de Chromium (`--use-fake-device-for-media-stream` : une mire animée, inventée, aucune vraie image) ;
 // `refus` : getUserMedia rejette comme un refus d'autorisation (NotAllowedError).
@@ -142,19 +145,19 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await toucher(page, tactile, '[data-nv-ouvrir]');
   await page.waitForSelector('[data-nv-feuille]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(450);
-  const nv = await page.evaluate(() => { const L = [...document.querySelectorAll('[data-nv-action]')]; return { cles: L.map((x) => x.getAttribute('data-nv-action')), principal: L.filter((x) => x.classList.contains('is-principal')).map((x) => x.getAttribute('data-nv-action')),
+  const nv = await page.evaluate(() => { const L = [...document.querySelectorAll('[data-nv-action]')]; const g = document.querySelector('[data-nv-en-attente]'); return { attente: g ? g.getAttribute('data-nv-en-attente') : null, cles: L.map((x) => x.getAttribute('data-nv-action')), principal: L.filter((x) => x.classList.contains('is-principal')).map((x) => x.getAttribute('data-nv-action')),
     debord: document.scrollingElement.scrollWidth - innerWidth }; });
   await shot('nouveau');
-  dit(['photos', 'preparer', 'publier', 'scanner', 'relier'].every((k) => nv.cles.includes(k)) && nv.cles[0] === 'photos' && nv.principal.join() === 'photos' && nv.debord <= 0,
-    `${nom} N. la feuille du « + » : Photos (en grand, la 1re), Préparer, Publier, Scanner, Relier — aucune action perdue`, nv);
+  dit(['photos', 'galerie', 'publier', 'scanner', 'relier', 'en-attente'].every((k) => nv.cles.includes(k)) && nv.cles[0] === 'photos' && nv.principal.join() === 'photos' && nv.debord <= 0 && nv.attente === '2',
+    `${nom} N. la feuille du « + » : Photos (en grand, la 1re), Depuis mes photos, Publier, Scanner, Relier, « Mes N° en attente · 2 » — aucune action perdue`, nv);
   dit(!(await page.evaluate(CIBLES, '[data-nv-feuille]')).length, `${nom} N. tuiles ≥ 44`, await page.evaluate(CIBLES, '[data-nv-feuille]'));
   // Chaque geste part (Publier, Scanner, Relier : notés ; Photos : l'appareil, plus bas).
-  for (const k of ['publier', 'scanner', 'relier']) {
+  for (const k of ['publier', 'scanner', 'relier', 'en-attente']) {
     await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
     await toucher(page, tactile, `[data-nv-action="${k}"]`); await page.waitForTimeout(380);
   }
   const gestes = await page.evaluate(() => window.__gestes.slice());
-  dit(gestes.join() === 'publier,scanner,relier', `${nom} N. Publier, Scanner, Relier partent de la feuille (et la ferment)`, gestes);
+  dit(gestes.join() === 'publier,scanner,relier,en-attente', `${nom} N. Publier, Scanner, Relier, « Mes N° en attente » partent de la feuille (et la ferment)`, gestes);
   // A · Photos ⇒ l'appareil ; 15 prises
   await page.evaluate(() => window.dispatchEvent(new Event('vrm:nouveau'))); await page.waitForTimeout(380);
   await toucher(page, tactile, '[data-nv-action="photos"]');
@@ -181,7 +184,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   // T · tenu : rien n'est fini
   const t0 = await page.evaluate(GRILLE);
   await shot('analyse');
-  dit(t0.n === 15 && t0.prets === 0 && t0.etats.every((e) => e === 'analyse') && t0.balayages === 15 && !t0.coches.some(Boolean), `${nom} T. tenu : 15 photos, 0 / 15 prêtes, chacune « analyse » (balayage), aucune coche`, t0);
+  dit(t0.n === 15 && t0.prets === 0 && t0.etats[0] === 'analyse' && t0.etats.slice(1).every((e) => e === 'file') && t0.balayages === 1 && !t0.coches.some(Boolean), `${nom} T. tenu : 15 photos, 0 / 15 prêtes, la 1re « analyse » (balayée), les 14 autres attendent leur tour, aucune coche`, t0);
   const suite = [];
   for (let k = 1; k <= 15; k++) {
     await page.waitForFunction(() => window.__portes.length > 0, null, { timeout: 8000 }).catch(() => {});
@@ -271,6 +274,18 @@ async function passeRefus(nav, theme) {
   const page = await ctx.newPage(); const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   await page.goto(`http://127.0.0.1:${PORT}/?theme=${theme}`);
   await page.waitForSelector('[data-nv-ouvrir]', { timeout: 15000 });
+  // « Depuis mes photos » du « + » : la galerie s'ouvre DU geste ; 25 photos ⇒ la préparation de TOUTES (aucun plafond d'écran).
+  await page.tap('[data-nv-ouvrir]'); await page.waitForTimeout(450);
+  const capte = await page.evaluate(() => { const i = document.querySelector('[data-nv-action="galerie"] input[type="file"]'); return i ? { multiple: i.multiple, capture: i.getAttribute('capture') } : null; });
+  dit(capte && capte.multiple && capte.capture === null, `390-${theme} G. « Depuis mes photos » est l'entrée fichier elle-même (plusieurs, sans capture)`, capte);
+  await page.setInputFiles('[data-nv-action="galerie"] input[type="file"]', Array.from({ length: NGAL }, (_, i) => fichier(40 + i)));
+  await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  if (!PROUVE) await page.screenshot({ path: path.join(SHOTS, `galerie25-390-${theme}.png`) });
+  await page.waitForFunction((n) => { const c = document.querySelector('[data-ea-compte-photos]'); return c && c.getAttribute('data-ea-prets') === String(n); }, NGAL, { timeout: 60000 }).catch(() => {});
+  const g25 = await page.evaluate(GRILLE);
+  dit(g25.n === NGAL && g25.prets === NGAL && g25.coches.filter(Boolean).length === NGAL, `390-${theme} G. ${NGAL} photos choisies ⇒ ${NGAL} tuiles, ${NGAL} / ${NGAL} prêtes, ${NGAL} coches (plafond de la ligne : ${PLAFOND})`, { n: g25.n, prets: g25.prets });
+  await page.keyboard.press('Escape').catch(() => {}); await page.evaluate(() => { const b = document.querySelector('[data-n-feuille-couche] .n-voile'); if (b) b.click(); }); await page.waitForTimeout(450);
   await page.tap('[data-nv-ouvrir]'); await page.waitForTimeout(450);
   await page.tap('[data-nv-action="photos"]');
   await page.waitForSelector('[data-ea-raf-repli]', { timeout: 6000 }).catch(() => {});

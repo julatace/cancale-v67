@@ -41,8 +41,9 @@ function verifier(src) {
   dit(/className="n-laterale-plus"[^\n]*onClick=\{ouvrirNouveau\}/.test(app), 'P1 « Nouveau » de la barre latérale ouvre la même feuille');
   dit((app.match(/<HoteNouveau\/>/g) || []).length === 1, 'P1 la feuille est montée une fois dans la coque');
   // P2
-  dit(plus.join() === 'photos,preparer,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirPreparerPhotos\(\{ appareil: true \}\)/.test(fn),
-    'P2 la feuille : Photos (l\'appareil, en grand), Préparer, Publier, Scanner, Relier', plus);
+  dit(plus.join() === 'photos,galerie,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirPreparerPhotos\(\{ appareil: true \}\)/.test(fn) && /cle: 'galerie', fichiers: true[^\n]*ouvrirPreparerPhotos\(\{ fichiers: l \}\)/.test(fn),
+    'P2 la feuille : Photos (l\'appareil, en grand), Depuis mes photos (la galerie, du geste), Publier, Scanner, Relier', plus);
+  dit(/onEnAttente=\{ouvrirEnAttente\}/.test(app) && (app.match(/<HoteEnAttente\/>/g) || []).length === 1, 'P2 « Mes N° en attente » : la feuille du « + » ouvre le dossier (monté une fois)');
   dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');
   // R1
   dit(/export const PHOTOS_MAX_PAR_PAIRE = 20;/.test(studio), 'R1 PHOTOS_MAX_PAR_PAIRE = 20 (le plafond de Vinted)');

@@ -22,7 +22,9 @@ const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) retu
 poserIcone(Icon);
 const P = new URLSearchParams(location.search);
 document.documentElement.setAttribute('data-theme', P.get('theme') === 'dark' ? 'dark' : 'light');
-const store = { vrm_fiches_neuves: {}, vinted_used_numeros: ['1', '2', '5', '230'], vrm_lbc_liens: {}, vrm_vc_liens: {} };
+// Deux dossiers déjà préparés (inventés), pas encore publiés : « Mes N° en attente · 2 ».
+const store = { vrm_fiches_neuves: { e228: { id: 'e228', numero: '228', origine: 'en-attente', titre: 'Asics Gel 1130', creeAt: '2026-11-30T10:00:00Z' }, e229: { id: 'e229', numero: '229', origine: 'en-attente', titre: 'New Balance 530', creeAt: '2026-11-30T11:00:00Z' } },
+  vinted_used_numeros: ['1', '2', '5', '228', '229', '230'], vrm_lbc_liens: {}, vrm_vc_liens: {} };
 const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
 window.__gestes = [];
 const deps = {
@@ -51,19 +53,19 @@ window.__lireStore = (k) => store[k];
 const noter = (k) => () => window.__gestes.push(k);
 const ACTIONS = [
   { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirPreparerPhotos({ appareil: true }) },
-  { cle: 'preparer', libelle: tr('nv.preparer'), sous: tr('nv.preparerSous'), icone: <Icon name="image" size={24}/>, onChoisir: () => ouvrirPreparerPhotos() },
+  { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirPreparerPhotos({ fichiers: l }) },
   { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: noter('publier') },
   { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: noter('scanner') },
   { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: noter('relier') },
 ];
 function Hotes() {
-  const [prep, setPrep] = React.useState({ ouverte: false, appareil: false });
+  const [prep, setPrep] = React.useState({ ouverte: false, appareil: false, fichiers: null });
   const [nv, setNv] = React.useState(false);
-  React.useEffect(() => { const f = (e) => setPrep({ ouverte: true, appareil: !!(e && e.detail && e.detail.appareil) }); const g = () => setNv(true);
+  React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setPrep({ ouverte: true, appareil: !!d.appareil, fichiers: d.fichiers || null }); }; const g = () => setNv(true);
     window.addEventListener(EVT_PREPARER, f); window.addEventListener(EVT_NOUVEAU, g); return () => { window.removeEventListener(EVT_PREPARER, f); window.removeEventListener(EVT_NOUVEAU, g); }; }, []);
   return (<>
-    <Nouveau ouverte={nv} onFermer={() => setNv(false)} actions={ACTIONS}/>
-    <Creer M={deps} ouverte={prep.ouverte} appareil={prep.appareil} onFermer={() => setPrep({ ouverte: false, appareil: false })} global onCree={() => {}}/>
+    <Nouveau ouverte={nv} onFermer={() => setNv(false)} actions={ACTIONS} load={deps.load} onEnAttente={noter('en-attente')}/>
+    <Creer M={deps} ouverte={prep.ouverte} appareil={prep.appareil} fichiers={prep.fichiers} onFermer={() => setPrep({ ouverte: false, appareil: false, fichiers: null })} global onCree={() => {}}/>
   </>);
 }
 const ONGLETS = [['journee', 'Aujourd’hui', 'home'], ['paires', 'Annonces', 'tag'], ['ventes', 'Ventes', 'truck'], ['achats', 'Achats', 'bag'], ['compta', 'Argent', 'euro']]
