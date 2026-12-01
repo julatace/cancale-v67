@@ -27,7 +27,7 @@ export const NOMS_TRANSPORTEURS = {
 export function transporteurDAchat(sources) {
   for (const s of Array.isArray(sources) ? sources : []) {
     const k = String((s && s.carrier) || '').toLowerCase().trim();
-    if (!k || k === 'autre' || k === 'inconnu' || !/^[a-z0-9]{2,20}$/.test(k)) continue;
+    if (!k || k === 'autre' || k === 'inconnu' || !/^[a-z0-9][a-z0-9 _.-]{1,29}$/.test(k)) continue;
     return k;
   }
   return '';
