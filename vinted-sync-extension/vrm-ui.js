@@ -1488,6 +1488,58 @@
     fa_article: { fr: 'Article', en: 'Item', es: 'Artículo', it: 'Articolo', de: 'Artikel' },
     fa_liste: { fr: 'Les favoris de cet envoi', en: 'Favourites in this run', es: 'Favoritos de este envío', it: 'Preferiti di questo invio', de: 'Favoriten dieses Versands' },
     fa_e_preparation: { fr: 'Préparation…', en: 'Getting ready…', es: 'Preparando…', it: 'Preparazione…', de: 'Vorbereitung …' },
+    // 5.473 (Julien, 1er déc. : « c'est quoi la pause ») — la pause dite en clair, la fin d'un envoi, l'accueil des freins.
+    fp_etape: { fr: 'En pause · rien ne part', en: 'Paused · nothing is sent', es: 'En pausa · no se envía nada', it: 'In pausa · non parte nulla', de: 'Pausiert · nichts wird gesendet' },
+    fp_v_429: { fr: 'Vinted demande de ralentir', en: 'Vinted asks to slow down', es: 'Vinted pide ir más despacio', it: 'Vinted chiede di rallentare', de: 'Vinted bittet, langsamer zu machen' },
+    fp_v_403: { fr: 'Vinted a refusé une demande', en: 'Vinted refused a request', es: 'Vinted rechazó una solicitud', it: 'Vinted ha rifiutato una richiesta', de: 'Vinted hat eine Anfrage abgelehnt' },
+    fp_v: { fr: 'Vinted demande une pause', en: 'Vinted asks for a pause', es: 'Vinted pide una pausa', it: 'Vinted chiede una pausa', de: 'Vinted bittet um eine Pause' },
+    fp_toi: { fr: 'En pause par toi', en: 'Paused by you', es: 'En pausa por ti', it: 'In pausa da te', de: 'Von dir pausiert' },
+    fp_toi_sous: { fr: 'Rien n’est perdu · « Reprendre » quand tu veux', en: 'Nothing is lost · “Resume” whenever you like', es: 'No se pierde nada · «Reanudar» cuando quieras', it: 'Non si perde nulla · «Riprendi» quando vuoi', de: 'Nichts geht verloren · „Fortsetzen“, wann du willst' },
+    fp_sous: { fr: 'Rien n’est perdu · reprise seule à {h}', en: 'Nothing is lost · resumes by itself at {h}', es: 'No se pierde nada · se reanuda sola a las {h}', it: 'Non si perde nulla · riprende da sola alle {h}', de: 'Nichts geht verloren · geht um {h} von selbst weiter' },
+    fp_sous_reprise: { fr: 'Rien n’est perdu · reprise en cours…', en: 'Nothing is lost · resuming…', es: 'No se pierde nada · reanudando…', it: 'Non si perde nulla · in ripresa…', de: 'Nichts geht verloren · wird fortgesetzt …' },
+    fp_dans: { fr: 'dans {dans}', en: 'in {dans}', es: 'en {dans}', it: 'tra {dans}', de: 'in {dans}' },
+    fp_reprise: { fr: 'reprise…', en: 'resuming…', es: 'reanudando…', it: 'in ripresa…', de: 'geht weiter …' },
+    fp_code_429: { fr: '« trop de demandes », 429', en: '“too many requests”, 429', es: '«demasiadas solicitudes», 429', it: '«troppe richieste», 429', de: '„zu viele Anfragen“, 429' },
+    fp_code_403: { fr: '« refusé », 403', en: '“forbidden”, 403', es: '«rechazado», 403', it: '«rifiutato», 403', de: '„verweigert“, 403' },
+    fp_code_inconnu: { fr: 'code non dit', en: 'code not given', es: 'código no indicado', it: 'codice non indicato', de: 'Code nicht angegeben' },
+    fp_pq_envoi: { fr: 'Vinted a refusé l’envoi d’un message aux favoris ({code}).', en: 'Vinted refused to send a message to a favourite ({code}).', es: 'Vinted rechazó el envío de un mensaje a un favorito ({code}).', it: 'Vinted ha rifiutato l’invio di un messaggio a un preferito ({code}).', de: 'Vinted hat das Senden einer Nachricht an einen Favoriten abgelehnt ({code}).' },
+    fp_pq_autre: { fr: 'Vinted a refusé une autre demande de VRM ({code}) : une lecture de ton compte, pas un message.', en: 'Vinted refused another VRM request ({code}): a read of your account, not a message.', es: 'Vinted rechazó otra solicitud de VRM ({code}): una lectura de tu cuenta, no un mensaje.', it: 'Vinted ha rifiutato un’altra richiesta di VRM ({code}): una lettura del tuo account, non un messaggio.', de: 'Vinted hat eine andere VRM-Anfrage abgelehnt ({code}): ein Lesen deines Kontos, keine Nachricht.' },
+    fp_pq_req: { fr: 'Demande refusée : {r}.', en: 'Refused request: {r}.', es: 'Solicitud rechazada: {r}.', it: 'Richiesta rifiutata: {r}.', de: 'Abgelehnte Anfrage: {r}.' },
+    fp_pq_palier: { fr: 'Après chaque refus, VRM n’envoie plus rien à Vinted pendant {m} min, puis reprend seul.', en: 'After each refusal, VRM sends nothing to Vinted for {m} min, then resumes by itself.', es: 'Tras cada rechazo, VRM no envía nada a Vinted durante {m} min y luego se reanuda solo.', it: 'Dopo ogni rifiuto, VRM non invia nulla a Vinted per {m} min, poi riprende da solo.', de: 'Nach jeder Ablehnung schickt VRM {m} Min. lang nichts an Vinted und macht dann von selbst weiter.' },
+    fp_pq_pas_toi: { fr: 'Ce n’est pas ton bouton « Pause » : c’est Vinted.', en: 'It isn’t your “Pause” button: it’s Vinted.', es: 'No es tu botón «Pausa»: es Vinted.', it: 'Non è il tuo pulsante «Pausa»: è Vinted.', de: 'Das ist nicht dein „Pause“-Knopf, sondern Vinted.' },
+    fp_pq_toi: { fr: 'Tu as touché « Pause » : le message en cours a fini, rien d’autre ne part.', en: 'You tapped “Pause”: the current message finished, nothing else is sent.', es: 'Tocaste «Pausa»: el mensaje en curso terminó, no sale nada más.', it: 'Hai toccato «Pausa»: il messaggio in corso è finito, non parte altro.', de: 'Du hast „Pause“ getippt: Die laufende Nachricht ist fertig, sonst geht nichts raus.' },
+    fp_pq_sorte: { fr: 'Vinted limite les messages aux favoris à 15 par heure et par compte ; ta cadence peut être plus basse (Paramètres).', en: 'Vinted limits messages to favourites to 15 per hour per account; your pace may be lower (Settings).', es: 'Vinted limita los mensajes a favoritos a 15 por hora y cuenta; tu ritmo puede ser menor (Ajustes).', it: 'Vinted limita i messaggi ai preferiti a 15 all’ora per account; il tuo ritmo può essere più basso (Impostazioni).', de: 'Vinted begrenzt Nachrichten an Favoriten auf 15 pro Stunde und Konto; dein Tempo kann niedriger sein (Einstellungen).' },
+    fp_pq_heure: { fr: 'Ton plafond d’actions de l’heure est atteint (Paramètres → Cadence).', en: 'Your hourly action cap is reached (Settings → Pace).', es: 'Se alcanzó tu límite de acciones por hora (Ajustes → Ritmo).', it: 'Hai raggiunto il limite di azioni all’ora (Impostazioni → Ritmo).', de: 'Dein Stundenlimit für Aktionen ist erreicht (Einstellungen → Tempo).' },
+    fp_pq_jour: { fr: 'Ton plafond du jour est atteint : la suite part à l’heure dite.', en: 'Your daily cap is reached: the rest goes at the time shown.', es: 'Se alcanzó tu límite diario: el resto sale a la hora indicada.', it: 'Hai raggiunto il limite giornaliero: il resto parte all’ora indicata.', de: 'Dein Tageslimit ist erreicht: Der Rest geht zur angezeigten Zeit raus.' },
+    fp_pq_rien_perdu: { fr: 'Rien n’est perdu : les favoris en attente partiront dans l’ordre.', en: 'Nothing is lost: waiting favourites will go out in order.', es: 'No se pierde nada: los favoritos en espera saldrán en orden.', it: 'Non si perde nulla: i preferiti in attesa partiranno in ordine.', de: 'Nichts geht verloren: Wartende Favoriten gehen der Reihe nach raus.' },
+    fp_h_sorte: { fr: 'Plafond de l’heure atteint (15/h)', en: 'Hourly cap reached (15/h)', es: 'Límite por hora alcanzado (15/h)', it: 'Limite orario raggiunto (15/h)', de: 'Stundenlimit erreicht (15/h)' },
+    fp_h_heure: { fr: 'Plafond d’actions de l’heure atteint', en: 'Hourly action cap reached', es: 'Límite de acciones por hora alcanzado', it: 'Limite di azioni orario raggiunto', de: 'Stundenlimit für Aktionen erreicht' },
+    fp_h_jour: { fr: 'Plafond du jour atteint', en: 'Daily cap reached', es: 'Límite diario alcanzado', it: 'Limite giornaliero raggiunto', de: 'Tageslimit erreicht' },
+    fp_personnes: { fr: '{n} personnes', en: '{n} people', es: '{n} personas', it: '{n} persone', de: '{n} Personen' },
+    fp_avec_offre: { fr: 'avec offre', en: 'with an offer', es: 'con oferta', it: 'con offerta', de: 'mit Angebot' },
+    fp_avec_offre_n: { fr: '{n} avec offre', en: '{n} with an offer', es: '{n} con oferta', it: '{n} con offerta', de: '{n} mit Angebot' },
+    fp_l_pause: { fr: 'En pause', en: 'Paused', es: 'En pausa', it: 'In pausa', de: 'Pausiert' },
+    fp_sur_envoyes: { fr: 'sur {t} envoyés', en: 'of {t} sent', es: 'de {t} enviados', it: 'su {t} inviati', de: 'von {t} gesendet' },
+    fp_mettre_pause: { fr: 'Mettre en pause', en: 'Pause', es: 'Pausar', it: 'Metti in pausa', de: 'Pausieren' },
+    nq_pause: { fr: 'Vinted a demandé une pause', en: 'Vinted asked for a pause', es: 'Vinted pidió una pausa', it: 'Vinted ha chiesto una pausa', de: 'Vinted hat um eine Pause gebeten' },
+    nq_pause_quoi: { fr: 'VRM a attendu, puis repris seul', en: 'VRM waited, then resumed by itself', es: 'VRM esperó y luego siguió solo', it: 'VRM ha atteso, poi è ripartito da solo', de: 'VRM hat gewartet und dann selbst weitergemacht' },
+    nq_prudence: { fr: 'Compte ralenti 24 h', en: 'Account slowed for 24 h', es: 'Cuenta ralentizada 24 h', it: 'Account rallentato per 24 h', de: 'Konto 24 Std. verlangsamt' },
+    nq_prudence_quoi: { fr: 'après un refus de Vinted', en: 'after a refusal from Vinted', es: 'tras un rechazo de Vinted', it: 'dopo un rifiuto di Vinted', de: 'nach einer Ablehnung durch Vinted' },
+    nq_captcha: { fr: 'Vinted demande une vérification', en: 'Vinted asks for a check', es: 'Vinted pide una verificación', it: 'Vinted chiede una verifica', de: 'Vinted verlangt eine Prüfung' },
+    nq_captcha_quoi: { fr: 'fais-la sur vinted.fr', en: 'do it on vinted.fr', es: 'hazla en vinted.fr', it: 'falla su vinted.fr', de: 'erledige sie auf vinted.fr' },
+    nq_moderation: { fr: 'Vinted vérifie une annonce', en: 'Vinted is reviewing a listing', es: 'Vinted revisa un anuncio', it: 'Vinted sta verificando un annuncio', de: 'Vinted prüft eine Anzeige' },
+    nq_moderation_quoi: { fr: 'VRM attend sa décision', en: 'VRM waits for its decision', es: 'VRM espera su decisión', it: 'VRM attende la sua decisione', de: 'VRM wartet auf die Entscheidung' },
+    nq_deconnecte: { fr: 'Session Vinted expirée', en: 'Vinted session expired', es: 'Sesión de Vinted caducada', it: 'Sessione Vinted scaduta', de: 'Vinted-Sitzung abgelaufen' },
+    nq_deconnecte_quoi: { fr: 'reconnecte-toi sur vinted.fr', en: 'sign back in on vinted.fr', es: 'vuelve a iniciar sesión en vinted.fr', it: 'riaccedi su vinted.fr', de: 'melde dich auf vinted.fr wieder an' },
+    f_fin_arret_toi: { fr: 'Arrêté par « Tout arrêter ». Le reste n’est pas parti.', en: 'Stopped by “Stop everything”. The rest was not sent.', es: 'Detenido con «Detener todo». El resto no se envió.', it: 'Fermato con «Ferma tutto». Il resto non è partito.', de: 'Mit „Alles stoppen“ angehalten. Der Rest wurde nicht gesendet.' },
+    f_fin_arret_pause: { fr: 'Arrêté pendant la pause de Vinted. Le reste n’est pas parti.', en: 'Stopped during Vinted’s pause. The rest was not sent.', es: 'Detenido durante la pausa de Vinted. El resto no se envió.', it: 'Fermato durante la pausa di Vinted. Il resto non è partito.', de: 'Während der Vinted-Pause angehalten. Der Rest wurde nicht gesendet.' },
+    f_envoye_a_1: { fr: 'Envoyé à 1 personne', en: 'Sent to 1 person', es: 'Enviado a 1 persona', it: 'Inviato a 1 persona', de: 'An 1 Person gesendet' },
+    f_envoye_a_n: { fr: 'Envoyé à {n} personnes', en: 'Sent to {n} people', es: 'Enviado a {n} personas', it: 'Inviato a {n} persone', de: 'An {n} Personen gesendet' },
+    f_rien_parti: { fr: 'Aucun message envoyé', en: 'No message sent', es: 'Ningún mensaje enviado', it: 'Nessun messaggio inviato', de: 'Keine Nachricht gesendet' },
+    f_relancer_1: { fr: 'Relancer le favori restant', en: 'Restart the remaining favourite', es: 'Relanzar el favorito restante', it: 'Rilancia il preferito rimasto', de: 'Verbleibenden Favoriten neu starten' },
+    f_relancer_n: { fr: 'Relancer les {n}', en: 'Restart the {n}', es: 'Relanzar los {n}', it: 'Rilancia i {n}', de: 'Die {n} neu starten' },
+    fa_ailleurs_court: { fr: 'Ventes ailleurs pas revérifiées récemment', en: 'Sales elsewhere not rechecked lately', es: 'Ventas en otros sitios sin revisar', it: 'Vendite altrove non ricontrollate', de: 'Verkäufe anderswo nicht neu geprüft' },
+    fa_ailleurs_pq: { fr: 'Tes ventes sur les autres sites n’ont pas été revérifiées récemment : assure-toi que ces articles ne sont pas vendus ailleurs.', en: 'Your sales on the other sites have not been rechecked recently: make sure these items are not sold elsewhere.', es: 'Tus ventas en los otros sitios no se han revisado recientemente: asegúrate de que estos artículos no se hayan vendido en otro sitio.', it: 'Le tue vendite sugli altri siti non sono state ricontrollate di recente: assicurati che questi articoli non siano venduti altrove.', de: 'Deine Verkäufe auf den anderen Seiten wurden länger nicht geprüft: Stell sicher, dass diese Artikel nicht anderswo verkauft sind.' },
     fa_e_pause_vinted: { fr: 'En pause (Vinted) jusqu’à {h}', en: 'Paused (Vinted) until {h}', es: 'En pausa (Vinted) hasta las {h}', it: 'In pausa (Vinted) fino alle {h}', de: 'Pause (Vinted) bis {h}' },
     fa_e_pause_vinted_sans: { fr: 'En pause (Vinted)', en: 'Paused (Vinted)', es: 'En pausa (Vinted)', it: 'In pausa (Vinted)', de: 'Pause (Vinted)' },
     f6_parti: { fr: 'C’est parti', en: 'It went out', es: 'Se envió', it: 'È partito', de: 'Ist raus' },
@@ -1563,7 +1615,7 @@
     fa_r_offre_incertaine: { fr: 'Regarde l’offre sur Vinted', en: 'Check the offer on Vinted', es: 'Revisa la oferta en Vinted', it: 'Controlla l’offerta su Vinted', de: 'Prüfe das Angebot auf Vinted' },
     fa_pause: { fr: 'Pause', en: 'Pause', es: 'Pausa', it: 'Pausa', de: 'Pause' },
     fa_pause_apres: { fr: 'Pause après celui-ci…', en: 'Pausing after this one…', es: 'Pausa después de este…', it: 'Pausa dopo questo…', de: 'Pause nach diesem …' },
-    fa_verrou: { fr: 'Vinted est en pause pendant l’envoi. « Réduire » pour continuer à naviguer.', en: 'Vinted is paused while sending. “Minimise” to keep browsing.', es: 'Vinted está en pausa durante el envío. «Reducir» para seguir navegando.', it: 'Vinted è in pausa durante l’invio. «Riduci» per continuare a navigare.', de: 'Vinted ist während des Versands pausiert. „Verkleinern“, um weiterzusurfen.' },
+    fa_verrou: { fr: 'La page Vinted est bloquée pendant l’envoi. « Réduire » pour continuer à naviguer.', en: 'The Vinted page is locked while sending. “Minimise” to keep browsing.', es: 'La página de Vinted está bloqueada durante el envío. «Reducir» para seguir navegando.', it: 'La pagina di Vinted è bloccata durante l’invio. «Riduci» per continuare a navigare.', de: 'Die Vinted-Seite ist während des Versands gesperrt. „Verkleinern“, um weiterzusurfen.' },
     fa_fin: { fr: 'Envoi terminé', en: 'Sending finished', es: 'Envío terminado', it: 'Invio terminato', de: 'Versand beendet' },
     fa_verif_1: { fr: '1 à vérifier', en: '1 to check', es: '1 por comprobar', it: '1 da verificare', de: '1 zu prüfen' },
     fa_verif_n: { fr: '{n} à vérifier', en: '{n} to check', es: '{n} por comprobar', it: '{n} da verificare', de: '{n} zu prüfen' },
@@ -2328,7 +2380,7 @@
   /* 5.430 — l'étiquette de NOTE d'un acheteur : douce, neutre ; ambre seulement quand il y a quelque chose à surveiller. */
   .vu-note { display: inline-flex; align-items: center; flex: none; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--vu-socle); color: var(--vu-muet);
     font: 600 12px/1 var(--vu-police); white-space: nowrap; font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
-  .vu-note[data-k="ambre"] { color: var(--vu-ambre); background: rgb(224 138 18/.13); }
+  .vu-note[data-k="ambre"] { color: var(--vu-ambre); background: var(--vu-ambre-fond); font-weight: 700; }
   /* 5.430 — un texte TRADUIT sur l'appareil, sous l'original : un filet à gauche, la provenance en petit. */
   .vu-trad { margin: 6px 0 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--vu-filet); font: 400 14px/1.4 var(--vu-police); white-space: pre-wrap; overflow-wrap: anywhere; }
   .vu-trad small { display: block; margin-top: 3px; font-size: 12px; color: var(--vu-muet); }
@@ -2353,7 +2405,7 @@
   .vu-frise [data-etat="faite"] .vu-fr-t b, .vu-frise [data-etat="encours"] .vu-fr-t b { color: var(--n-encre, currentColor); }
   .vu-frise [data-etat="erreur"] .vu-fr-t { color: var(--vu-ambre); }
   .vu-fr-t small { display: block; font-size: 11px; font-weight: 500; }
-  @keyframes vu-fr-pouls { 0%, 100% { box-shadow: 0 0 0 2px var(--vu-barre); } 50% { box-shadow: 0 0 0 5px rgb(15 107 76/.12); } }
+  @keyframes vu-fr-pouls { 0%, 100% { box-shadow: 0 0 0 2px var(--vu-barre); } 50% { box-shadow: 0 0 0 5px var(--vu-teinte); } }
   .vu-aa, .vu-bl { max-width: 880px; }
   .vu-aa { display: grid; gap: 10px; font: 400 14px/1.35 var(--vu-police); color: var(--n-encre, var(--vu-encre)); }
   .vu-aa-tot { font: 650 15px/1.3 var(--vu-police); }
@@ -2415,12 +2467,60 @@
   .vu-toast { border-radius: 10px; font: 500 14px/1.4 var(--vu-police); }
   /* ══ fin 5.427 (feuille commune) ══ */
   `;
+  // ══ 5.473 (Julien, 1er déc. : « fait la même couleur que l'app ») — LES COULEURS DE L'APP, RECOPIÉES ══════════════════
+  //  Les valeurs de src/natif/jetons.css (clair = `:root`, sombre = `:root[data-theme="dark"]`), recopiées telles quelles
+  //  pour le fond, les cartes, les filets, l'encre et ses gris, l'appui, l'inverse, le doublon ; `audit-couleurs-app.cjs`
+  //  les compare à jetons.css (elles ne peuvent plus dériver). Exceptions VOULUES (même audit) : AUCUN vert ni orange dans
+  //  le panneau — l'accent, le plein, la teinte et les états « fait » / « en route » sont l'ENCRE et ses gris (une pastille
+  //  « Envoyé » est neutre, avec ✓) ; le rouge reste au seul doublon de N°. Sombre par défaut (comme l'app) ; clair quand
+  //  l'app est en « Clair » (`data-theme="clair"` recopié par le pont), sinon le système décide.
+  const APP_CLAIR = { 'n-fond': '#FFFFFF', 'n-carte': '#F3F3F3', 'n-carte-2': '#E9E9E9', 'n-bord': '#D6D6D6', 'n-trait': '#E2E2E2',
+    'n-encre': '#000000', 'n-texte': '#111111', 'n-encre-2': '#555555', 'n-encre-3': '#8A8A8A', 'n-appui': '#E6E6E6',
+    'n-ambre': '#000000', 'n-ambre-fond': '#EDEDED', 'n-ambre-bord': '#D6D6D6', 'n-gris': '#4A4A4A', 'n-gris-fond': '#F0F0F0', 'n-gris-bord': '#E2E2E2',
+    'n-inverse': '#000000', 'n-sur-inverse': '#FFFFFF', 'n-doublon': '#BF2A21',
+    'n-accent': '#000000', 'n-plein': '#000000', 'n-sur-plein': '#FFFFFF', 'n-teinte': 'rgb(0 0 0 / .08)', 'n-neutre': '#EDEDED', 'n-filet': '#E2E2E2',
+    'n-vert': '#000000', 'n-vert-fond': '#EDEDED', 'n-vert-bord': '#D6D6D6', 'n-teal': '#4A4A4A', 'n-teal-fond': '#F0F0F0', 'n-teal-bord': '#E2E2E2' };
+  const APP_SOMBRE = { 'n-fond': '#22262B', 'n-carte': '#2E3339', 'n-carte-2': '#383E45', 'n-bord': '#474E56', 'n-trait': '#3B4148',
+    'n-encre': '#F1F4F2', 'n-texte': '#E9EDEA', 'n-encre-2': '#A8B1AC', 'n-encre-3': '#8C958F', 'n-appui': '#383E45',
+    'n-ambre': '#F1F4F2', 'n-ambre-fond': 'rgb(244 244 245 / .10)', 'n-ambre-bord': 'rgb(244 244 245 / .24)', 'n-gris': '#D0D0D7', 'n-gris-fond': '#383E45', 'n-gris-bord': '#474E56',
+    'n-inverse': '#F4F4F5', 'n-sur-inverse': '#16181D', 'n-doublon': '#FF7A6E',
+    'n-accent': '#F1F4F2', 'n-plein': '#F1F4F2', 'n-sur-plein': '#22262B', 'n-teinte': 'rgb(244 244 245 / .10)', 'n-neutre': '#383E45', 'n-filet': '#3B4148',
+    'n-vert': '#F1F4F2', 'n-vert-fond': '#383E45', 'n-vert-bord': '#474E56', 'n-teal': '#D0D0D7', 'n-teal-fond': '#383E45', 'n-teal-bord': '#474E56' };
+  // Les jetons de l'extension (`--vu-*`, et ceux de la petite carte) tirés des mêmes valeurs.
+  const derives = (c) => ({ 'vu-coque-uni': c['n-fond'], 'vu-coque': 'none', 'vu-sur': c['n-encre'], 'vu-sur-2': c['n-encre-2'], 'vu-plaque': c['n-carte'], 'vu-plaque-2': c['n-carte-2'],
+    'vu-encre': c['n-encre'], 'vu-muet': c['n-encre-2'], 'vu-filet': c['n-trait'], 'vu-plein': c['n-plein'], 'vu-plein-appui': c['n-encre-2'], 'vu-plein-encre': c['n-sur-plein'],
+    'vu-plein-sur-plaque': c['n-plein'], 'vu-plein-sur-plaque-encre': c['n-sur-plein'], 'vu-teinte': c['n-teinte'], 'vu-teinte-appui': c['n-appui'], 'vu-teinte-encre': c['n-encre'],
+    'vu-lien': c['n-encre'], 'vu-anneau': `0 0 0 3px ${c['n-encre-3']}`, 'vu-ambre': c['n-encre'], 'vu-ambre-point': c['n-encre'], 'vu-ambre-fond': c['n-ambre-fond'], 'vu-ok': c['n-encre'],
+    'vu-socle': c['n-appui'], 'vu-barre': c['n-encre'], 'vu-kraft': c['n-carte-2'], 'vu-kraft-encre': c['n-encre'], 'vu-kraft-doux': c['n-encre-2'], 'vu-kraft-bord': c['n-bord'],
+    'vu-toast': c['n-inverse'], 'vu-toast-encre': c['n-sur-inverse'], 'vu-chg': c['n-appui'], 'vu-chg-encre': c['n-encre'],
+    fond: c['n-fond'], carte: c['n-carte'], texte: c['n-encre'], doux: c['n-encre-2'], pale: c['n-encre-3'], accent: c['n-encre'], ambre: c['n-encre'], diode: c['n-encre'],
+    verre: c['n-carte'], anneau: c['n-encre-3'], 'fond-carte': c['n-carte'], porc1: c['n-carte'], porc2: c['n-carte'], creux: c['n-appui'], 'plaque-t': c['n-encre'] });
+  const decl = (c) => Object.entries(Object.assign({}, c, derives(c))).map(([k, v]) => `--${k}:${v};`).join('');
+  const CLAIR_APP = decl(APP_CLAIR), SOMBRE_APP = decl(APP_SOMBRE);
+  // Posée EN DERNIER dans une racine (après les feuilles de la carte et de l'écran plein) : elle gagne partout où les
+  // anciennes valeurs (vert sapin, ambre, bleu-nuit) étaient écrites.
+  const CSS_COULEURS_APP = `
+  /* (Sélecteurs aussi précis que ceux d'avant — \`:host(:not([data-theme=…])) .carte[data-grand]\`, \`.vu-racine:not(…)\` — et posés après : ils gagnent.) */
+  :host(:not([data-theme="vrm-aucun"])), :host(:not([data-theme="vrm-aucun"])) .carte[data-grand], .vu-racine.vu-racine.vu-racine { ${SOMBRE_APP} }
+  @media (prefers-color-scheme: light) { :host(:not([data-theme="sombre"])), :host(:not([data-theme="sombre"])) .carte[data-grand], .vu-racine.vu-racine.vu-racine:not([data-theme="sombre"]) { ${CLAIR_APP} } }
+  :host([data-theme="sombre"]), :host([data-theme="sombre"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="sombre"] { ${SOMBRE_APP} }
+  :host([data-theme="clair"]), :host([data-theme="clair"]) .carte[data-grand], .vu-racine.vu-racine.vu-racine[data-theme="clair"] { ${CLAIR_APP} }
+  .vu-point { background: var(--vu-sur-2); box-shadow: none; }
+  .vu-point[data-k="geste"] { background: var(--vu-sur); box-shadow: none; }
+  `;
+  function couleursApp(racine) {
+    try {
+      if (!racine || (racine.querySelector && racine.querySelector('style[data-vrm-couleurs-app]'))) return;
+      const st = document.createElement('style'); st.setAttribute('data-vrm-couleurs-app', ''); st.textContent = CSS_COULEURS_APP;
+      racine.appendChild(st);
+    } catch (_) {}
+  }
   // La même feuille pour un élément de PAGE (bandeaux et messages brefs de lbc.js, vc-depot.js,
   // ebay.js) : un seul <style id="vrm-ui-page"> dans le document, des sélecteurs à nous seuls.
   const CSS_PAGE = `
   [data-vrm-ui] { all: initial; }
-  [data-vrm-ui] { ${JOUR} --vu-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
-  @media (prefers-color-scheme: dark) { [data-vrm-ui] { ${NUIT} } }
+  [data-vrm-ui] { ${SOMBRE_APP} --vu-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+  @media (prefers-color-scheme: light) { [data-vrm-ui] { ${CLAIR_APP} } }
   [data-vrm-ui="toast"] { position: fixed !important; left: 50% !important; bottom: 24px !important; transform: translateX(-50%) !important; z-index: 2147483646 !important;
     display: block; max-width: min(460px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 14px; background: var(--vu-toast); color: var(--vu-toast-encre);
     font: 600 14px/1.4 var(--vu-police); box-shadow: 0 1px 2px rgb(0 0 0/.25), 0 16px 36px -12px rgb(0 0 0/.55); transition: opacity .2s ease; }
@@ -2480,6 +2580,7 @@
       const st = document.createElement('style'); st.setAttribute('data-vrm-ui-css', ''); st.textContent = CSS;
       racine.insertBefore ? racine.insertBefore(st, racine.firstChild) : racine.appendChild(st);
     } catch (_) {}
+    couleursApp(racine);   // 5.473 : les couleurs de l'app, posées EN DERNIER (elles gagnent sur les feuilles d'avant)
   }
   // Un élément de PAGE (à nous : un id `vrm-…`) habillé par la feuille commune — plus de style en ligne.
   function habiller(el, sorte) {
@@ -2734,5 +2835,5 @@
   }
   const PM_CSS = '.pm7-g{margin:10px 0;padding:0}.pm7-g h4{margin:0 0 4px;font-size:13px}.pm7{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--vu-filet,rgba(0,0,0,.08));padding:4px 0}.pm7-t{flex:1;min-width:0;display:flex;flex-direction:column}.pm7-t b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}.pm7-t small{color:var(--vu-gris,#6b6b70)}.pm7 .prix6{width:72px;min-height:36px}.pm7 .vu-btn{min-height:44px}';
   const PRIX_MINI = Object.freeze({ html: prixMiniHtml, lier: prixMiniLier, reponses: prixMiniReponses, cle: pmCle });
-  globalThis.VRM_UI = Object.freeze({ T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  globalThis.VRM_UI = Object.freeze({ T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();
