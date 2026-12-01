@@ -54,6 +54,16 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KE
 const HEADERS = { ...sbCle(SUPABASE_KEY) };
 
 const parisDate = (off = 0) => new Date(Date.now() + off * 86400000).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+// (1er déc., bancs-mois) Le mois de PARIS d'un instant (ISO, ms). ⚠️ `receivedAt.slice(0, 7)` lisait le mois UTC : un
+// e-mail de vente reçu le 1er décembre à 0 h 25 à Paris (le 30 novembre à 23 h 25 UTC) tombait en novembre, et le
+// widget disait « 0 vente ce mois » le 1er après minuit (`audit-routes-revue` D, rouge à minuit). Instant illisible ⇒
+// les 7 premiers caractères (une date déjà écrite « AAAA-MM… »), jamais un mois inventé.
+const moisParisDe = (t) => {
+  const brut = String(t == null ? '' : t);
+  const d = new Date(/^\d+$/.test(brut) ? Number(brut) : brut);
+  if (!brut || !Number.isFinite(d.getTime())) return brut.slice(0, 7);
+  return d.toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }).slice(0, 7);
+};
 
 // ⚠️ §4.5 — SUPABASE PLAFONNE UNE RÉPONSE À 1000 LIGNES SANS LE DIRE. À
 // 1000 utilisateurs, un balayage `email_bord_*` / `harvest_%25_*` dépasse le
@@ -944,7 +954,7 @@ export default async function handler(req, res) {
     // (`vrm_roles_comptes`) — `comptesHorsTotaux`, la règle de l'app (Ma journée, Comptabilité). Compte pas relevé ⇒ compté.
     const horsTotaux = comptesHorsTotaux(Array.isArray(m.vinted_accounts_hidden) ? m.vinted_accounts_hidden : [], m.vrm_roles_comptes);
     for (const s of sales) {
-      if (String(s.receivedAt || '').slice(0, 7) !== ym) continue;
+      if (moisParisDe(s.receivedAt) !== ym) continue;
       // (9 nov., suites serveur) SOLO : la vente d'un compte d'achat (son `uid`, rangé
       // avec l'e-mail par l'adresse de réception) n'entre dans aucun total — la règle
       // de l'app (`venteHorsPlan`). Offre pas sue, compte pas relevé ⇒ comptée.
@@ -958,7 +968,7 @@ export default async function handler(req, res) {
       else sansPrixEmails += 1;
     }
     let moneySource = 'emails';
-    const snapMois = snap && snap.updatedAt ? String(snap.updatedAt).slice(0, 7) : null;
+    const snapMois = snap && snap.updatedAt ? moisParisDe(snap.updatedAt) : null;
     if (snap && snapMois === ym && snap.caMois != null) {
       moneyMonth = Number(snap.caMois) || 0;
       salesMonth = snap.ventesMois != null ? Number(snap.ventesMois) || 0 : salesMonth;

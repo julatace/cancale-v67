@@ -29,6 +29,8 @@ const { chromium } = PW;
 // (6 nov., filet 6) `NAVIGATEUR=webkit` : le moteur de Safari (_navigateur.cjs).
 const { lancer } = require('./_navigateur.cjs');
 const { metaVersData } = require('./_meta.cjs');
+// (1er déc., bancs-mois) L'horloge du banc (`BANC_MAINTENANT` la fige, node et pages ; fuseau de Paris) : _horloge.cjs.
+const HORLOGE = require('./_horloge.cjs');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4983;
 const SHOTS = process.env.SHOTS || '';
@@ -105,6 +107,7 @@ const projette = (row, sel) => {
 async function ouvrir(nav, { W, sombre, base, tab = 'journee', bienvenue = true }) {
   const tel = W < 600;
   const ctx = await nav.newContext({ ...(tel ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+  await HORLOGE.figer(ctx);
   const pg = await ctx.newPage();
   const journal = { erreurs: [], console: [], http: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 240)));
@@ -335,7 +338,8 @@ if (require.main === module) (async () => {
       const sombre = theme === 'sombre';
       if (SCENARIOS.includes('vide')) {
         // 1. L'inscription.
-        const ctx = await nav.newContext({ ...(W < 600 ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR' });
+        const ctx = await nav.newContext({ ...(W < 600 ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : { viewport: { width: 1512, height: 950 } }), colorScheme: sombre ? 'dark' : 'light', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+  await HORLOGE.figer(ctx);
         const pg = await ctx.newPage(); const errs = [];
         pg.on('pageerror', (e) => errs.push(e.message));
         await pg.addInitScript((s) => { try { localStorage.setItem('vinted_dark', s ? 'true' : 'false'); } catch (_) {} }, sombre);

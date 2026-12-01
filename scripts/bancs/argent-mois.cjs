@@ -27,6 +27,8 @@ const SHOTS = process.env.SHOTS || '';
 // Les bornes du jeu doivent suivre le même lundi que le navigateur à Paris.
 // À 23 h UTC le dimanche, Paris est déjà lundi.
 process.env.TZ = 'Europe/Paris';
+// (1er déc., bancs-mois) L'horloge du banc (`BANC_MAINTENANT` la fige ; node et pages, _horloge.cjs).
+const HORLOGE = require('./_horloge.cjs');
 const MAINT = new Date();
 const iso = (d) => new Date(d).toISOString();
 // La semaine passée (lundi → dimanche, heure de l'appareil = Paris au banc).
@@ -34,7 +36,10 @@ const lundiCourant = (() => { const d = new Date(MAINT); d.setHours(0, 0, 0, 0);
 const lundiPasse = new Date(lundiCourant); lundiPasse.setDate(lundiPasse.getDate() - 7);
 const jourSemPassee = (k, h = 12) => { const d = new Date(lundiPasse); d.setDate(d.getDate() + k); d.setHours(h, 0, 0, 0); return d; };
 // Ce mois-ci, AVANT maintenant (le banc peut tourner un 1er) ; le mois d'avant au même quantième.
-const ceMoisAvant = (h) => { const d = new Date(MAINT.getFullYear(), MAINT.getMonth(), 1, 0, 30); return d.getTime() + Math.min(h * 3600e3, Math.max(0, MAINT - d - 60e3)); };
+// ⚠️ (1er déc., bancs-mois) Le 1er entre 0 h et 0 h 30, l'ancien départ (« le 1er à 0 h 30 ») était dans le FUTUR :
+// les ventes « de ce mois » n'avaient pas encore eu lieu (rouge « C : ventes 1 face à 0 » à minuit). Elles sont posées
+// entre le début du mois de Paris et maintenant (au plus h heures après le début), toujours dans le passé.
+const ceMoisAvant = (h) => { const d = HORLOGE.debutMoisParis(MAINT.getTime()); return d + Math.min(h * 3600e3, (MAINT - d) * h / 10); };
 const moisAvant = (j, h = 12) => new Date(MAINT.getFullYear(), MAINT.getMonth() - 1, j, h);
 const accounts = [
   { id: 1, vinted_user_id: '111', login: 'atelier_sneak', domain: 'www.vinted.fr', updated_at: iso(MAINT), created_at: iso(moisAvant(1)), owner: null },
@@ -93,6 +98,7 @@ const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom
 
 async function contexte(b, T, sombre, etat) {
   const ctx = await b.newContext({ viewport: T.vp, isMobile: !!T.isMobile, hasTouch: !!T.hasTouch, timezoneId: 'Europe/Paris' });
+  await HORLOGE.figer(ctx);
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   await pg.addInitScript((s) => { try { if (!sessionStorage.getItem('banc_init')) { sessionStorage.setItem('banc_init', '1'); localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', JSON.stringify(s)); } } catch (_) {} }, !!sombre);

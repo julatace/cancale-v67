@@ -50,6 +50,8 @@
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 process.env.BANC_PORT = process.env.BANC_PORT || '9121';
+// (1er déc., bancs-mois) L'horloge du banc, AVANT le jeu de nouveau-vendeur.cjs (daté au chargement) : `BANC_MAINTENANT` la fige.
+const HORLOGE = require('./_horloge.cjs');
 const path = require('path'), fs = require('fs');
 const NV = require('./nouveau-vendeur.cjs');
 const TIENT = require('./_journee-tient.cjs');
@@ -79,8 +81,11 @@ const jeu = (scenario) => {
   const main = l.find((x) => x.id === 'main');
   const v1 = l.find((x) => x.id === 'harvest_111_orders_sold');
   // Les transactions des deux ventes finalisées (62002, 62005) : reliées à leur annonce.
-  // `plein` : sans date de versement (« à dater ») ; `calme` : versées hier.
-  const versee = scenario === 'calme' ? iso(1) : null;
+  // `plein` : sans date de versement (« à dater ») ; `calme` : versées CE MOIS-CI (à Paris), avant maintenant.
+  // ⚠️ (1er déc., bancs-mois) « Versées hier » : un 1er du mois, hier est le mois d'AVANT — « Reçu · mois : 0 € » est alors
+  // la bonne réponse de l'app (dates sues, rien versé ce mois-ci) et E7 était rouge à minuit. Hier, ou la moitié du chemin
+  // depuis le début du mois de Paris si le mois a commencé il y a moins d'un jour.
+  const versee = scenario === 'calme' ? new Date(now - Math.min(86400000, (now - HORLOGE.debutMoisParis(now)) / 2)).toISOString() : null;
   // La vraie forme (data.payload.transaction, lue par `meta->>` : _meta.cjs).
   const txn = (uid, tx, item) => ({ id: `harvest_${uid}_txn_${tx}`, data: { capturedAt: iso(0.01), payload: { transaction: { id: tx, item_id: item, status: 450, status_title: 'Commande finalisée', ...(versee ? { status_updated_at: versee } : {}), shipment: { status_title: 'Livré' } } } } });
   if (scenario === 'plein') {

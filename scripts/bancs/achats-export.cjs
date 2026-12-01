@@ -27,8 +27,14 @@ const NM=fs.realpathSync(path.join(__dirname,'..','..','node_modules'));
 const DIST=path.join(__dirname,'..','..','dist');
 const PORT=Number(process.env.BANC_PORT)||4513;
 const CAP=process.env.BANC_CAPTURE||'';
+// (1er déc., bancs-mois) Le jeu est daté à l'heure de PARIS (le fuseau de node l'est, comme le navigateur du banc) et
+// suit l'horloge du banc (`BANC_MAINTENANT` la fige, _horloge.cjs). Avant : le fuseau de la machine (UTC en CI) — à
+// 0 h 25 le 1er décembre à Paris, le banc attendait octobre quand l'app (à l'heure de Paris) disait novembre.
+const HORLOGE=require('./_horloge.cjs');
 const maintenant=new Date();
-const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); return d>maintenant?new Date(maintenant.getTime()-3600e3):d; };
+// Ce mois-ci, avant maintenant : un 1er à 0 h 30, « maintenant − 1 h » tombait le mois d'AVANT ; posé entre le début du
+// mois de Paris et maintenant.
+const ceMois=(j,h=12)=>{ const d=new Date(maintenant.getFullYear(),maintenant.getMonth(),Math.min(j,Math.max(1,maintenant.getDate())),h); if(d<=maintenant) return d; const deb=HORLOGE.debutMoisParis(maintenant.getTime()); return new Date(deb+(maintenant-deb)*Math.min(j,28)/30); };
 const moisPasse=(j)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-1,j,12);
 const ilYa=(m,j)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-m,j,12);
 const iso=(d)=>d.toISOString();
@@ -109,7 +115,8 @@ srv.listen(PORT);
 
 let ko=0, ok=0; const dit=(c,m,d)=>{ if(c) ok++; else ko++; console.log((c?'  ✅ ':'  ❌ ')+m+(d?' — '+d:'')); };
 async function page(b, T, opts={}){
-  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, acceptDownloads:true, colorScheme:T.sombre?'dark':'light'});
+  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, acceptDownloads:true, colorScheme:T.sombre?'dark':'light', timezoneId:'Europe/Paris'});
+  await HORLOGE.figer(ctx);
   const pg=await ctx.newPage();
   const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('vrm_acces_direct','1');}catch(_){}});
