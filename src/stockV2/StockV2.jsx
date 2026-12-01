@@ -499,7 +499,7 @@ function Etagere({ s, statut }) {
         // Toutes les planches à la MÊME mesure (la plus large) : une place a la même taille d'un étage à l'autre.
         const planches = etages.map((places, r) => <div key={r} className="et-etage" data-et-etage={r + 1} style={{ '--et-cols': unitesMax }} role="group" aria-label={tr('et.etage', { r: r + 1 })}>{places}</div>);
         return (
-          <article key={m.id} className="et-meuble" data-et-meuble={m.id}>
+          <article key={m.id} className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 6 ? '' : undefined}>
             <header className="et-tete">
               <h2 className="et-nom">{m.name}</h2>
               <span className="et-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}</span>

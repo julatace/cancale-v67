@@ -402,7 +402,10 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-case { position: relative; display: grid; grid-template-columns: repeat(var(--et-w, 2), minmax(0, 1fr)); gap: 4px; padding: 4px; margin: -4px;
     border-radius: 15px; box-shadow: inset 0 0 0 1px var(--n-trait); background: var(--n-carte-2); }
   .et-case > .et-place { min-width: 0; }
-  .et-place.is-reste .et-creux { inset: 4px; }
+  .et-place.is-reste { background: var(--n-carte); border-radius: 12px; }
+  .et-place.is-reste .et-creux { inset: 5px; opacity: 1; }
+  /* Un meuble élargi par ses cases partagées prend toute la largeur à l'ordinateur (il ne cache pas ses dernières places). */
+  @media (min-width: 1100px) { .et-meuble[data-et-large] { grid-column: 1 / -1; } }
   .et-cap { position: absolute; right: 8px; top: 8px; padding: 1px 6px; border-radius: 999px; font: 650 11px/16px var(--n-police); font-variant-numeric: tabular-nums;
     background: var(--n-fond); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .2); pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .et-place, .et-statut { transition: none; } .et-place:active, .et-statut:active { transform: none; } }
