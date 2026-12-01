@@ -1,0 +1,5 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:600px;height:338px;overflow:hidden;background:#1C1C20;font-family:-apple-system,'SF Pro Display',Inter,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.scene{position:relative;width:600px;height:338px;overflow:hidden;background:radial-gradient(120% 90% at 70% 110%,#2A2F35 0%,#1C1C20 55%,#151619 100%)}
+.halo{position:absolute;border-radius:50%;filter:blur(60px);background:#5BD68F;opacity:.28}
+.logo{position:absolute;left:28px;top:26px;height:22px;opacity:1}
