@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
+  { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., lot facture-acheteur-pro-bouton) docs/passation/2026-11-30-facture-acheteur-pro.md : le bouton partout, la preuve par la transaction.
