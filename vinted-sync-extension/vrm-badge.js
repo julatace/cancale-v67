@@ -2069,7 +2069,8 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .plaque::before { display: none; }
   .carte[data-grand] .et6 { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font: 600 12px/1 var(--n-police); white-space: nowrap; background: var(--n-carte-2); color: var(--n-encre); }
   .carte[data-grand] .et6[data-statut="nouveau"], .carte[data-grand] .et6[data-statut="a_expedier"] { background: transparent; box-shadow: inset 0 0 0 1px var(--n-encre-3); }
-  .carte[data-grand] .vx6 input[type=checkbox]:not(.sw7) { width: 20px !important; height: 20px !important; accent-color: var(--n-perle-1, var(--n-encre)); }
+  .carte[data-grand] .vx6 input[type=checkbox]:not(.sw7) { accent-color: var(--n-perle-1, var(--n-encre)); }
+  @media (max-width: 760px) { .carte[data-grand] .fav6-table .rangs > li > .tr6 { grid-template-columns: 44px minmax(0, 1fr) auto !important; } .carte[data-grand] .fav6-table .rangs > li > .tr6 > .case5, .carte[data-grand] .fav6-table .case5 input { width: 44px !important; min-width: 44px; } }
   @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
     .carte[data-grand] .fav6-table .act6 .un6:not(.vu-plein) { opacity: 0; transition: opacity 120ms ease-out; }
     .carte[data-grand] .fav6-table li:hover .act6 .un6, .carte[data-grand] .fav6-table .act6 .un6:focus-visible { opacity: 1; }
