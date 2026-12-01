@@ -56,11 +56,12 @@ const dit = (c, m, d) => { if (c) { verts++; console.log('  ✓ ' + m); } else {
 
     console.log('── B. « Bien démarrer »');
     const e0 = B.etapesBienDemarrer({});
-    dit(e0.length === 5 && e0.every((e) => e.etat === 'passu'), 'B1 rien lu ⇒ cinq « pas su », aucune coche', e0);
-    const e1 = B.etapesBienDemarrer({ comptes: true, fiscal: true, lecture: null, numeros: false });
+    // (1er déc., lot demarrage-visible) trois étapes : extension (installée ET connectée), compte, premiers chiffres.
+    dit(e0.length === 3 && e0.every((e) => e.etat === 'passu'), 'B1 rien lu ⇒ trois « pas su », aucune coche', e0);
+    const e1 = B.etapesBienDemarrer({ comptes: true, lecture: null });
     const et = Object.fromEntries(e1.map((e) => [e.cle, e.etat]));
-    dit(et.extension === 'fait' && et.compte === 'fait' && et.fiscal === 'fait' && et.lecture === 'passu' && et.numeros === 'afaire' && B.nombreFaites(e1) === 3, 'B2 compte relié ⇒ extension prouvée ; 3/5', et);
-    const tous = B.etapesBienDemarrer({ extension: true, comptes: true, lecture: true, numeros: true, fiscal: true });
+    dit(et.extension === 'fait' && et.compte === 'fait' && et.lecture === 'passu' && B.nombreFaites(e1) === 2, 'B2 compte relié ⇒ extension prouvée ; 2/3', et);
+    const tous = B.etapesBienDemarrer({ extension: true, comptes: true, lecture: true });
     const ok = { etapes: e1, proprietaire: false, inscritLe: '2026-11-22T08:00:00Z' };
     dit(B.bienDemarrerAMontrer(ok) === true, 'B3 compte neuf, pas fini ⇒ montrée');
     dit(B.bienDemarrerAMontrer({ ...ok, proprietaire: true }) === false && B.bienDemarrerAMontrer({ ...ok, proprietaire: null }) === false, 'B4 propriétaire (Julien) ou pas su ⇒ cachée');
