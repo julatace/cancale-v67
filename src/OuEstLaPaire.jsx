@@ -29,7 +29,6 @@ export function FeuilleOuEst({ r, titre = '', photo = '', Icon = null, onFermer,
   const boutonFermer = React.useRef(null);
   React.useEffect(() => { try { boutonFermer.current && boutonFermer.current.focus({ preventScroll: true }); } catch (_) { /* rien */ } }, []);
   const L = r.lieu;
-  const aide = r.aide ? tr(r.aide.cle, { r: r.aide.r, c: r.aide.c }) : '';
   const raison = !L ? (r.raison === 'rienRange' ? tr('oe.rienRange') : (r.raison === 'pasRange' ? tr('oe.inconnu.pasRange', { num: r.num }) : tr('sortir.inconnu.' + r.raison, { num: r.num }))) : '';
   const corps = (
     <div className="n-oe-voile" data-oe-voile="" data-noswipe="1" onClick={(e) => { if (e.target === e.currentTarget) fermerMaintenant(); }}>
@@ -56,7 +55,6 @@ export function FeuilleOuEst({ r, titre = '', photo = '', Icon = null, onFermer,
                 <div className="n-oe-tuile"><span>{tr('oe.case')}</span><b data-oe-v="case">{L.colonne}</b></div>
               </>}
             </div>
-            {aide ? <p className="n-oe-aide" data-oe-aide="">{aide}</p> : null}
             <Plan plan={r.plan}/>
           </section>
         ) : (

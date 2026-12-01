@@ -8,8 +8,8 @@ Une vente arrive. D'**un toucher**, une feuille montre en très grand :
 
 - le **N°** (plaque gravée, 64 à 128 px selon l'écran) ;
 - le **meuble**, puis deux grandes tuiles **Rangée** et **Case** (pour une pile : **Colonne** et **Boîte**, comptée depuis le bas) ;
-- la phrase courte (« tout en haut, case 3 depuis la gauche » — les clés `sortir.aide.*` de « la paire à sortir ») ;
-- le **mini-plan** du meuble, SA case allumée à l'encre ;
+- le **mini-plan** du meuble, SA case seule allumée à l'encre (les autres cases, prises ou vides, se ressemblent — revue du coordinateur : rien de gris à expliquer) ;
+- aucune phrase qui redit les tuiles (la phrase « rangée 2 depuis le haut… » est retirée : une phrase par bloc) ;
 - **Voir dans le Stock** : l'écran Stock s'ouvre sur ce N° (la surbrillance du Stock, `locate`).
 
 Sans place connue : **Pas rangée**, la raison (pas de case notée, meuble disparu, case hors du meuble, aucun meuble créé) et
