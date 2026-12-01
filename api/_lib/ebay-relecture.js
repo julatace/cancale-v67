@@ -21,7 +21,7 @@ import crypto from 'crypto';
 import { accessToken, modifierDonnee, lireDonnee, lireComptes, comptesActifs, keysReady } from './ebay.js';
 import { fusionPageCommandesEbay } from './ebay-synchronisation.js';
 import { fetchAvecDelai } from './fetch-delai.js';
-import { commandesASuivre, suivisDeFulfillments, fusionSuivis } from './ebay-livraison.js';   // (11 nov.) chaque appel sortant a un délai
+import { commandesASuivre, suivisDeFulfillments, fusionSuivis, commandesALivrer, xmlGetOrdersLivraison, livraisonsDeGetOrders, fusionLivraisons } from './ebay-livraison.js';   // (11 nov.) chaque appel sortant a un délai
 
 const EBAY_API = 'https://api.ebay.com';
 // ⚠️⚠️ (30 nov., lot ebay-complet-lecture) LA CAUSE DES VENTES eBAY INVISIBLES. La documentation de
@@ -151,17 +151,35 @@ export async function relireSuivisCompte({ owner, suffixe = '', token, orders, m
   const id = 'ebay_suivis' + suffixe;
   const d = await lireDonnee(id, owner);
   if (d === undefined) return { ok: false, reason: 'base', lus: 0 };
-  const aLire = commandesASuivre(orders, (d && d.parCommande) || {}, maintenant);
-  if (!aLire.length) return { ok: true, lus: 0 };
+  const deja = (d && d.parCommande) || {};
+  const aLire = commandesASuivre(orders, deja, maintenant);
   const lus = [];
   for (const o of aLire) {
     const f = await ebayJson(`${EBAY_API}/sell/fulfillment/v1/order/${encodeURIComponent(o.orderId)}/shipping_fulfillment`, token);
     const s = f.ok ? suivisDeFulfillments(f.data) : null;
     if (s) lus.push({ orderId: String(o.orderId), suivis: s, n: Array.isArray(o.fulfillmentHrefs) ? o.fulfillmentHrefs.length : 0 });
   }
-  if (!lus.length) return { ok: false, reason: 'ebay', lus: 0 };
-  const w = await modifierDonnee(id, owner, (dd) => fusionSuivis(dd, lus, maintenant));
-  return { ok: w === true, lus: lus.length, reason: w === true ? undefined : (w === null ? 'base' : 'ecriture') };
+  // (1er déc., ebay-envoi) « LIVRÉE » DITE PAR eBAY : un `GetOrders` (Trading, LECTURE, par n° de commande, au plus
+  // 20, chacune au plus une fois par heure tant qu'elle n'est pas livrée) ⇒ `ActualDeliveryTime` (api/_lib/ebay-livraison.js).
+  // eBay muet ou réponse illisible ⇒ rien n'est écrit pour la livraison (« pas su »).
+  const aLivrer = commandesALivrer(orders, deja, maintenant);
+  let livs = null;
+  if (aLivrer.length) livs = await ebayLivraisons(aLivrer.map((o) => String(o.orderId)), token);
+  if (!lus.length && !livs) return aLire.length || aLivrer.length ? { ok: false, reason: 'ebay', lus: 0 } : { ok: true, lus: 0 };
+  const w = await modifierDonnee(id, owner, (dd) => {
+    const a = lus.length ? fusionSuivis(dd, lus, maintenant) : undefined;
+    const b = livs ? fusionLivraisons(a || dd, livs, aLivrer.map((o) => String(o.orderId)), maintenant) : undefined;
+    return b || a;
+  });
+  return { ok: w === true, lus: lus.length, livraisons: livs ? Object.values(livs).filter((x) => x && x.livreLe).length : null, reason: w === true ? undefined : (w === null ? 'base' : 'ecriture') };
+}
+// Le seul appel Trading de la relecture : `GetOrders` en lecture. Rend la carte des livraisons, ou null.
+async function ebayLivraisons(ids, token) {
+  try {
+    const r = await fetchAvecDelai(`${EBAY_API}/ws/api.dll`, { method: 'POST', headers: { 'X-EBAY-API-CALL-NAME': 'GetOrders', 'X-EBAY-API-SITEID': '71', 'X-EBAY-API-COMPATIBILITY-LEVEL': '1149', 'X-EBAY-API-IAF-TOKEN': token, 'Content-Type': 'text/xml' }, body: xmlGetOrdersLivraison(ids) });
+    if (!r.ok) return null;
+    return livraisonsDeGetOrders(await r.text());
+  } catch (_) { return null; }
 }
 
 // Toutes les commandes eBay d'UN vendeur (ses comptes ACTIFS, chacun avec SON

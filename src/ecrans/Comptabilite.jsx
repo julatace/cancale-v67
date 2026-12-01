@@ -122,7 +122,7 @@ import { casesEnSerie, caseHabitude, achatsARanger, CLE_FICHES as CLE_FICHES_RAN
 import { CLE_ATELIER } from '../atelierArrivee.js';
 import { lienCommande as lienCommandeMarche, lienEtiquette as lienEtiquetteMarche } from '../../api/_lib/ebay-marches-table.js';
 // (28 nov., ebay-livraison) La livraison eBay : limite lue, transporteur lu, suivis lus chez eBay, port de l'acheteur (pour info).
-import { limiteEbay, transporteurEbay, etatEnvoiEbay, portAcheteurEbay, idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY } from '../../api/_lib/ebay-livraison.js';
+import { limiteEbay, transporteurEbay, etatEnvoiEbay, portAcheteurEbay, idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY, verdictEtiquetteDeposee } from '../../api/_lib/ebay-livraison.js';
 import { finDeLigne as finDeLigneSuivi, finDeLigneTransporteur as finDeTranspSuivi } from '../../api/_lib/suivi-colis.js';
 import { arriveeColisEmail, arriveeColisVinted, jourLocal, texteArrivee } from '../../api/_lib/arrivee-colis.js';
 import { indexRecusParTransaction, recuDeLAchat, bilanRecusAchat } from '../../api/_lib/recu-achat.js';
@@ -5048,6 +5048,14 @@ function LigneDestinationEbay({ d }) {
 const lienCommandeEbay = (orderId, ref) => lienCommandeMarche(marcheEbayDeRef(ref), orderId);
 // (28 nov., ebay-livraison) La page « expédier » de CETTE commande chez eBay (l'étiquette prépayée par l'acheteur s'y imprime).
 const lienEtiquetteEbay = (orderId, ref) => lienEtiquetteMarche(marcheEbayDeRef(ref), orderId);
+// (1er déc., ebay-envoi) Les étiquettes eBay IMPRIMÉES (par n° de commande, sur cet appareil comme les retours) : la case
+// d'« Imprimer N bordereaux » ne les recoche plus d'office ; elles restent choisissables pour réimprimer.
+function marquerEbayImprimes(ids) {
+  const L = (Array.isArray(ids) ? ids : []).map((x) => String(x || '').trim()).filter(Boolean);
+  if (!L.length) return;
+  try { const u = { ...(load('vrm_ebay_imprimes', {}) || {}) }; const at = new Date().toISOString(); L.forEach((k) => { u[k] = at; });
+    const cles = Object.keys(u).sort((a, b) => (Date.parse(u[b]) || 0) - (Date.parse(u[a]) || 0)).slice(0, 400); save('vrm_ebay_imprimes', Object.fromEntries(cles.map((k) => [k, u[k]]))); } catch (_) {}
+}
 // ⟦← App.jsx #223⟧
 // (9 nov., retraits frais) La dernière lecture RÉUSSIE chez un transporteur (ms) parmi les lignes `transp_`
 // lues, ou null (rien lu, ou pas su). Et l'âge en mots, une règle pour la ligne « Suivi vérifié … ».
@@ -6954,19 +6962,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // les étiquettes reçues par e-mail (`email_bordebay_{n° de commande}`, projetées : le PDF n'est lu qu'à l'impression)
     // sont posés sur la commande (`_suivisEbay`, `_etiquetteEbay`) — par SON n° de commande, jamais par le titre.
     // Une ligne illisible ⇒ rien n'est posé (la commande reste comme avant : « pas su » n'est pas « aucun suivi »).
-    let suivisE = {}, etiqE = {};
+    let suivisE = {}, etiqE = {}, livreE = {};
     if (r && !r.illisibles.length) {
       try { const rs = await lireEbayParCompte('ebay_suivis', 'p:data->parCommande', r.comptes);
-        for (const { compte, ligne } of ((rs && rs.lignes) || [])) { const pc = ligne && ligne.p && typeof ligne.p === 'object' ? ligne.p : null; if (pc) for (const [k, v] of Object.entries(pc)) if (v && Array.isArray(v.suivis)) suivisE[compte.ref + ':' + k] = v.suivis; }
-      } catch (_) { suivisE = {}; }
+        for (const { compte, ligne } of ((rs && rs.lignes) || [])) { const pc = ligne && ligne.p && typeof ligne.p === 'object' ? ligne.p : null; if (pc) for (const [k, v] of Object.entries(pc)) { if (v && Array.isArray(v.suivis)) suivisE[compte.ref + ':' + k] = v.suivis;
+          // (1er déc., ebay-envoi) « Livrée » DITE PAR eBAY (`ActualDeliveryTime`, lu par la relecture) : `_livreEbay`.
+          if (v && typeof v.livreLe === 'string' && v.livreLe) livreE[compte.ref + ':' + k] = v.livreLe; } }
+      } catch (_) { suivisE = {}; livreE = {}; }
       try { const le = await lireTout(`id=like.${PREFIXE_ETIQUETTE_EBAY}*&select=id,pdf:meta->>_pdf,suivi:meta->>suiviPdf,transporteur:meta->>transporteurPdf`, { strict: true });
         for (const x of (Array.isArray(le) ? le : [])) { const k = String(x.id || '').slice(PREFIXE_ETIQUETTE_EBAY.length); if (k && x.pdf) etiqE[k] = { suivi: x.suivi || '', transporteur: x.transporteur || '' }; }
       } catch (_) { etiqE = {}; }
     }
     setEbayCmd((!r || r.illisibles.length) ? null : r.items.map((o) => {
       if (!o || !o.orderId) return o;
-      const su = suivisE[(o._compte || 'principal') + ':' + o.orderId], et = etiqE[String(o.orderId)];
-      return (datesV[o.orderId] || su || et) ? { ...o, ...(datesV[o.orderId] ? { _versementEbay: datesV[o.orderId] } : {}), ...(su ? { _suivisEbay: su } : {}), ...(et ? { _etiquetteEbay: et } : {}) } : o;
+      const su = suivisE[(o._compte || 'principal') + ':' + o.orderId], et = etiqE[String(o.orderId)], lv = livreE[(o._compte || 'principal') + ':' + o.orderId];
+      return (datesV[o.orderId] || su || et || lv) ? { ...o, ...(datesV[o.orderId] ? { _versementEbay: datesV[o.orderId] } : {}), ...(su ? { _suivisEbay: su } : {}), ...(et ? { _etiquetteEbay: et } : {}), ...(lv ? { _livreEbay: lv } : {}) } : o;
     }));
     if (r && !r.illisibles.length) {
       const ts = r.lignes.filter((x) => x.ligne).map((x) => Number(x.ligne.capturedAt) || Date.parse(x.ligne.capturedAt || '')).filter((t) => Number.isFinite(t) && t > 0);
@@ -19929,13 +19939,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // Leboncoin ») Chaque colis des autres sites a SA ligne (`ligneLotAutre`, src/lotSelection.js) :
     // Vestiaire et Leboncoin cochables même sans PDF (le lot les nomme « sans bordereau »), eBay grisé.
     const imprimesVc = vcCarte('vrm_vc_imprimes') || {};
+    // (1er déc., ebay-envoi) Une étiquette eBay imprimée n'est plus cochée d'office (comme Vinted et Vestiaire), par SON n° de commande.
+    const imprimesEb = load('vrm_ebay_imprimes', {}) || {};
     const lbcPdf = extSait('lbcpdf') === 'ok';
     const numD = load('vinted_annonce_numeros', {}) || {};
     const numLbc = (x) => { const f = x.x && x.x.itemId ? numD[x.x.itemId] : null; return (f && f.numero != null && String(f.numero).trim()) ? String(f.numero).trim() : ''; };
     ranges.forEach((x, i) => {
       if (!x.__autre) return;
       const extra = x.__autre === 'lbc' ? { photo: photoArticle(x.o || {}) } : x.__autre === 'eb' ? { num: x.x && x.x.ordre ? (numLigneEbay(x.x.ordre, (x.x.ordre.lineItems || [])[0]) || '') : '', photo: x.x && x.x.ordre ? photoCommande(x.x.ordre) : null } : {};
-      const l = ligneLotAutre({ ...x, ...extra }, i, { imprimesVc, lbcPdf, numLbc });
+      const l = ligneLotAutre({ ...x, ...extra }, i, { imprimesVc, imprimesEb, lbcPdf, numLbc });
       if (l) L.push(l);
     });
     return ordonnerLot(L, ordre, (l) => l.trNom);
@@ -20958,6 +20970,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (vinted.length) setBordsPrinted((prev) => { const u = { ...prev }; const at = new Date().toISOString(); vinted.forEach((k) => { u[k] = at; }); save('vinted_bords_printed', u); return u; });
     noterImprimeSansNum(its.filter((it) => it.site === 'vinted' && !String(it.numero || '').trim()).map((it) => it.ligne && it.ligne.e && it.ligne.e.txn));
     its.filter((it) => it.site === 'vestiaire').forEach((it) => { try { marquerVc('vrm_vc_imprimes', it.ligne.v.id, true); } catch (_) {} });
+    marquerEbayImprimes(its.filter((it) => it.site === 'ebay').map((it) => it.ligne && it.ligne.orderId));
     // (16 nov.) Un retour imprimé n'est plus coché d'office (sur cet appareil) ; il reste choisissable pour réimprimer.
     const rets = its.filter((it) => it.retour).map((it) => String(it.cle));
     if (rets.length) { try { const u = { ...(load('vrm_retours_imprimes', {}) || {}) }; const at = new Date().toISOString(); rets.forEach((k) => { u[k] = at; }); save('vrm_retours_imprimes', u); } catch (_) {} }
@@ -21675,6 +21688,37 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const lu = await lirePdfLigne(idEtiquetteEbay(orderId));
     if (!lu || !lu.octets) { libererOngletPdf(); toast(messagePdfManquant(lu)); return; }
     await processBordereau(num, titre, lu.octets);
+    marquerEbayImprimes([orderId]);
+  };
+  // (1er déc., ebay-envoi) L'ÉTIQUETTE PRISE DANS eBAY, DÉPOSÉE SUR CETTE VENTE. Aucune API d'eBay ne rend l'étiquette
+  // prépayée (§2.8 : VRM n'en achète jamais) : il la télécharge dans eBay puis la dépose ici ; SON toucher sur CETTE
+  // commande relie (§5). La règle (`verdictEtiquetteDeposee`) refuse un fichier qui n'est pas un PDF, l'étiquette d'une
+  // AUTRE commande (son n° lu dans le PDF) ou un n° de suivi déjà rangé sur une autre ; une étiquette déjà rangée n'est
+  // jamais écrasée. Une lecture ratée de la base ⇒ rien n'est écrit. Rangée sous l'identité de l'e-mail
+  // (`email_bordebay_{n° de commande}`) : « Imprimer N bordereaux » la prend comme celles reçues par e-mail.
+  const deposerEtiquetteEbay = async (orderId, fichier) => {
+    const id = String(orderId || '').trim();
+    if (!id || !fichier) return;
+    let octets = null; try { octets = new Uint8Array(await fichier.arrayBuffer()); } catch (_) { octets = null; }
+    const deja = await lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(idEtiquetteEbay(id))}&select=id,pdf:meta->>_pdf`);
+    let autres = null; try { const le = await lireTout(`id=like.${PREFIXE_ETIQUETTE_EBAY}*&select=id,suivi:meta->>suiviPdf`, { strict: true }); autres = Array.isArray(le) ? le.map((x) => ({ orderId: String(x.id || '').slice(PREFIXE_ETIQUETTE_EBAY.length), suivi: x.suivi || '' })) : null; } catch (_) { autres = null; }
+    if (!Array.isArray(deja) || !autres) { toast(tr('ebEnv.depot.pasLu')); return; }
+    let texte = null, dec = null;
+    if (octets && octets.length) {
+      try { texte = await import('../../api/_lib/texte-pdf.js').then((m) => m.texteDuPdf(octets)); } catch (_) { texte = null; }
+      try { if (typeof texte === 'string') dec = await import('../../api/_lib/transporteur-pdf.js').then((m) => m.decisionTexteBordereau(texte)); } catch (_) { dec = null; }
+    }
+    const v = verdictEtiquetteDeposee({ octets, texte, orderId: id, suiviPdf: dec && dec.s, autres, deja: deja.length > 0 });
+    if (!v.ok) { toast(tr('ebEnv.depot.refus.' + v.raison)); return; }
+    let b64 = ''; try { let bin = ''; for (let i = 0; i < octets.length; i += 8192) bin += String.fromCharCode.apply(null, Array.from(octets.subarray(i, i + 8192))); b64 = btoa(bin); } catch (_) { b64 = ''; }
+    if (!b64) { toast(tr('ebEnv.depot.refus.vide')); return; }
+    const data = { type: 'etiquette-ebay', orderId: id, source: 'deposee', verifiee: !!v.verifiee, pdfB64: b64, filename: String(fichier.name || '').slice(0, 120) || `Etiquette-eBay-${id}.pdf`,
+      ...(dec ? { pdfLu: dec.etat, transporteurPdf: dec.t || '', suiviPdf: dec.s || '' } : {}), receivedAt: new Date().toISOString() };
+    let ok = false;
+    try { const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?on_conflict=${SB_CONFLICT}`, { method: 'POST', headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' }), body: JSON.stringify(withOwner({ id: idEtiquetteEbay(id), data })) }); ok = r.ok; } catch (_) { ok = false; }
+    if (!ok) { toast(tr('ebEnv.depot.echec')); return; }
+    toast(tr(v.verifiee ? 'ebEnv.depot.okVerifiee' : 'ebEnv.depot.ok'));
+    try { window.dispatchEvent(new Event('vrm:ebay-maj')); } catch (_) {}
   };
   const rangsEnvoyerNatif = (Ltous, coches) => {
     const lotPar = new Map((Ltous || []).map((l) => [String(l.cle), l]));
@@ -21705,6 +21749,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             lien: e.__autre === 'eb' ? { sorte: 'etiquette-ebay', url: lienEtiquetteEbay(x.orderId, x.compte) } : e.__autre === 'lbc' && !(o.label && o.label.voucherUrl) && x.txId ? { sorte: 'generer-lbc', url: `https://www.leboncoin.fr/compte/part/transaction/${encodeURIComponent(x.txId)}` } : null,
             imprimer: e.__autre === 'lbc' && o.label && o.label.voucherUrl ? () => onColisLeboncoin && onColisLeboncoin() : e.__autre === 'eb' && e.etiquette ? (ev) => occuperPendant(ev && ev.currentTarget, () => imprimerEtiquetteEbay(x.orderId, num, titre)) : null,
             commandeEbay: e.__autre === 'eb' ? lienCommandeEbay(x.orderId, x.compte) : null,
+            // (1er déc., ebay-envoi) Sans étiquette rangée : la déposer (le PDF pris dans eBay) sur CETTE commande.
+            deposerEtiquette: e.__autre === 'eb' && !e.etiquette && x.orderId ? (f) => deposerEtiquetteEbay(x.orderId, f) : null,
           } });
       }
       const o = e.o, b = e.b;

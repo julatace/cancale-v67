@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., ebay-envoi) docs/passation/2026-12-01-ebay-envoi.md : l'étiquette prépayée d'eBay déposée sur la vente, « Livrée » lue chez eBay.
+  { id: 'ebay-etiquette-vente', date: '2026-12-01', titre: 'Étiquette eBay : dans Imprimer, avec Vinted', phrase: 'Dépose le PDF pris sur eBay ; « Livrée » vient d’eBay.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
