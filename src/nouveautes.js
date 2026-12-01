@@ -31,7 +31,7 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot avis-clients) docs/passation/2026-12-01-avis-clients.md : la question 0–10 après 30 jours, l'écran du propriétaire.
-  { id: 'avis-clients', date: '2026-12-01', titre: 'Ton avis compte : une question, une fois', phrase: 'Après un mois : une note, un mot ; ton prénom seulement si tu veux.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'avis-clients', date: '2026-12-01', titre: 'Ton avis compte : une question, une fois', phrase: 'Après un mois : une note, un mot, ton prénom si tu veux.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
