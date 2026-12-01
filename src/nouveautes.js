@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., lot chargements-aujourdhui) docs/passation/2026-11-30-chargements-aujourdhui.md : « Gestes automatiques » en interrupteur, chargements à la forme des écrans.
+  { id: 'gestes-auto-interrupteur', date: '2026-11-30', titre: 'Gestes automatiques : un interrupteur clair', phrase: 'Un toucher relance tout ; les chargements ont la forme de l’écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (30 nov., lot vestiaire-design) docs/passation/2026-11-30-vestiaire-design.md : les annonces Vestiaire redessinées.
   { id: 'vestiaire-design', date: '2026-11-30', titre: 'Annonces Vestiaire plus belles et lisibles', phrase: 'Photo d’abord, état en étiquette, un seul geste par annonce.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
   // (30 nov., lot ebay-publication-complete) docs/passation/2026-11-30-ebay-publication-complete.md : caractéristiques de toute
