@@ -13,6 +13,7 @@
 //    · l'ordre C T O R, tout depuis la page, sans `Authorization` ;
 //    · le prix de l'offre = prix de l'annonce − la réduction (« 45.00 ») ;
 //    · sans réduction : C T R (aucune offre) ; prix illisible : ni offre ni message (X2) ;
+//    · 5.476 (`favorispage`) : tout PAR LA PAGE — la relecture (L) et la transaction (T) sont celles que la page lit d'elle-même ;
 //    · les pauses tirées dans les plages mesurées ;
 //    · le fil n'est relu que si la réponse de création ne suffit pas ;
 //    · sans onglet Vinted : RIEN ne part (`onglet_vinted`) ;
@@ -75,7 +76,9 @@ const seq = (j) => j.vinted.map((v) => /conversations$/.test(v.chemin) ? 'C' : /
   }
   { const { f, r } = await run();
     dit(r.ok && r.json && r.json.resultat === 'envoye', 'chemin positif : le message est confirmé', JSON.stringify(r));
-    dit(seq(f.j) === 'CTOR', "l'ordre est celui de Vintex : conversation, transaction, offre, message", seq(f.j));
+    // 5.476 (`favorispage`) : tout est envoyé PAR LA PAGE — la conversation qu'elle ouvre, sa relecture (L) et sa transaction (T) qu'elle
+    //    lit d'elle-même, puis l'offre et le message tapés ; aucune requête de VRM (chaque requête est marquée `parPage`).
+    dit(seq(f.j) === 'CLTOR' && f.j.vinted.every((v) => v.parPage), "l'ordre : conversation, sa relecture et sa transaction (lues par la page), offre, message — tout par la page", seq(f.j));
     dit(f.j.vinted.every((v) => v.origine === 'page' && v.credentials === 'include'), 'tout part de la page Vinted, avec les cookies du site');
     dit(f.j.vinted.every((v) => !Object.keys(v.entetes || {}).some((k) => /authorization/i.test(k))), 'aucun en-tête Authorization (comme le site)');
     const o = f.j.vinted.find((v) => /offers$/.test(v.chemin));
@@ -95,11 +98,11 @@ const seq = (j) => j.vinted.map((v) => /conversations$/.test(v.chemin) ? 'C' : /
     dit(de('reponse').length === 1 && de('reponse')[0] >= 400 && de('reponse')[0] <= 550, 'pause offre → message entre 0,4 et 0,55 s');
   }
   { const { f, r } = await run({ pourcentage: null });
-    dit(r.ok && seq(f.j) === 'CTR', 'sans réduction : conversation, transaction, message — aucune offre', seq(f.j)); }
+    dit(r.ok && seq(f.j) === 'CR' && f.j.vinted.every((v) => v.parPage), 'sans réduction : conversation, message — aucune offre, aucune lecture de plus (5.476 : la page)', seq(f.j)); }
   { const { f, r } = await run({ prix: null });
     // 1er nov. (audit X2) : une offre DEMANDÉE dont le prix ne se lit pas n'est pas
     // faite — et le message qui l'annonce ne part PAS (« refusé », raison dite).
-    dit(!r.ok && r.json && r.json.raison === 'offre_prix_inconnu' && seq(f.j) === 'CT', "prix de l'annonce illisible : aucune offre inventée, et le message qui l'annoncerait ne part pas", seq(f.j) + ' ' + JSON.stringify(r.json)); }
+    dit(!r.ok && r.json && r.json.raison === 'offre_prix_inconnu' && /^CLT$/.test(seq(f.j)) && f.j.vinted.every((v) => v.parPage), "prix de l'annonce illisible : aucune offre inventée, et le message qui l'annoncerait ne part pas", seq(f.j) + ' ' + JSON.stringify(r.json)); }
   { const { f, r } = await run({ creationComplete: false });
     dit(r.ok && seq(f.j) === 'CLTOR', 'réponse de création incomplète : le fil est relu avant tout envoi', seq(f.j)); }
   { const { f, r } = await run({ onglets: [] });

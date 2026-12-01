@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.478.0) docs/passation/2026-12-01-panneau-refait.md : le panneau refait (gris de l'app, boutons nets, Paramètres sans texte inutile, offre comme Vinted, tous les comptes).
   { id: 'panneau-refait', date: '2026-12-01', titre: 'Le panneau de l’extension, refait', phrase: 'Extension 5.478.0 : plus simple, tous tes comptes, offre comme Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
+  { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
