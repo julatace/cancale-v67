@@ -2728,7 +2728,7 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 - **30 nov. · Phrase des photos juste** : la voix d'un bandeau ne compte que s'il est visible ; à l'arrivée sur Aujourd'hui, décidée sur ce que la session a mesuré ; banc photos-vinted O/N refaits. `2026-11-30-photos-phrase.md`. Geste : aucun.
 - **30 nov. · Panneau : fiche En attente → Vestiaire, supprimer UNE annonce Vinted (ext. 5.471.0)** (`fichevc`, `supprimervinted`) : sur SON toucher + confirmation. `2026-11-29-en-attente.md` (PR 5). Geste : installer 5.471.0.
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., a-trancher-stable, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., offres-partout 5.474.0, pour rester sous 60 Ko)
 - **1er déc. · Bancs du changement de mois** : 4 rouges de minuit = 1 défaut app (widget, mois UTC → Paris) + bancs datés « hier »/UTC ; horloge fausse pour rejouer. `2026-12-01-bancs-mois.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion de main)
@@ -2742,4 +2742,7 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 - **30 nov. · Ventes « 3 » au lieu de 2** : le serveur lit aussi le n° de l'ÉTIQUETTE et les étiquettes captées chez le transporteur ; déposé ⇒ sort partout ; imprimé = « à déposer » (`etapeEnvoiVente`) ; « à confirmer » seulement sans suivi lisible ; litige relié par n° de transaction. `2026-11-30-ventes-a-imprimer-juste.md`. Geste : aucun.
 - **30 nov. · Ventes et bénéfice par jour fiables** : une règle de jour (Paris, `src/ventesJours.js`), bénéfice publié = population de Vendu (compte perso hors, LBC/Vestiaire en cours, dates LBC, prix pas lu hors couverture), widget au mois de Paris. `2026-11-30-benefices-jours-fiables.md`. Geste : aucun.
 - **30 nov. · « Envoyer la facture » sur chaque vente Pro** : toujours le bouton (manque nommé dessous), fiche « À envoyer », conversation ; preuve aussi par la transaction/conversation Vinted (même pseudo) ; Factures refait. `2026-11-30-facture-acheteur-pro.md`. Geste : compléter « Ma facture ».
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., stats-visuelles + fusion 5.474, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.472.0 = #1532 + #1533 + #1535** (5.471 déjà servie) : `aussifile`, favoris classés par ventes, contre-offres par la page. Détail : les passations du 30 nov. Geste : installer 5.472.0, UNE contre-offre à la main sur Leboncoin et Vestiaire.
+- **1er déc. · Offres partout (ext. 5.474.0)** : « Faire une offre » Vinted (app + panneau), offres Vestiaire et contre-offre Leboncoin au panneau. `historique-favoris-messages.md`. Geste : installer 5.474.0.
