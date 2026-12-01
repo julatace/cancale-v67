@@ -127,7 +127,7 @@ function juger(depot = {}, { sousAudits = true } = {}) {
   const val = (bloc, nom) => { const m = new RegExp('--n-' + nom + '\\s*:\\s*([^;]+);').exec(bloc); return m ? m[1].trim().toLowerCase() : null; };
   const attendus = [
     [blocClair, 'clair', { accent: '#1b1f24', fond: '#e8ebee', carte: '#f8f9fa', bord: '#d5dadf' }],   // (30 nov., style A « Velours ») clair = gris clair étagé, accent graphite   // (26 nov., Julien : « 14 en sombre, 15 en clair ») clair = monochrome   // (25 nov., Julien : « gris moyen c'est d'accord ») ; avant (23 nov.) gris clair #dfe1e5, accent ardoise #3d4b5b
-    [blocSombre, 'sombre', { accent: '#eef2f1', fond: '#14161a', carte: '#1d2126' }],   // (30 nov., style A « Velours ») sombre = graphite, accent et plein = la perle (plus de vert)   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
+    [blocSombre, 'sombre', { accent: '#eef2f1', fond: '#22262b', carte: '#2e3339' }],   // (1er déc., Julien : « laisse la couleur gris foncé là ») sombre = le gris de vrm.center ; (30 nov., style A « Velours ») accent, accent et plein = la perle (plus de vert)   // (26 nov.) sombre = graphite et vert   // (23 nov., Julien) la nuit = le gris de vrm.center
   ];
   for (const [bloc, nom, att] of attendus) {
     for (const [k, v] of Object.entries(att)) dit(val(bloc, k) === v, `S2 --n-${k} (${nom}) vaut ${v}`, val(bloc, k));

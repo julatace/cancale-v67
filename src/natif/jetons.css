@@ -138,16 +138,17 @@
   }
 
   :root[data-theme="dark"] {
-    /* (30 nov., Velours) le graphite profond : page #14161A éclairée d'en haut, cartes de verre fumé #1D2126 */
-    --n-fond: #14161A;
+    /* (1er déc., Julien : « laisse la couleur gris foncé là, j'aime bien ») les GRIS de fond, de cartes et de barres sont ceux
+       de vrm.center (main avant Velours : page #22262B, cartes #2E3339, rail #383E45) ; le reste de Velours garde (perle, menthe, métal). */
+    --n-fond: #22262B;
     --n-fond-degrade: none;
-    --n-laterale: #181B20;
-    --n-carte: #1D2126;
-    --n-carte-2: #292E36;
-    --n-bord: #343A42;
-    --n-bord-controle: #7F8884;       /* ≥ 3:1 sur la carte #1D2126 et le fond #14161A */
-    --n-bord-choix: #8A938F;          /* sur le rail #2A3038 */
-    --n-trait: #2B3038;
+    --n-laterale: #2E3339;
+    --n-carte: #2E3339;
+    --n-carte-2: #383E45;
+    --n-bord: #474E56;
+    --n-bord-controle: #8C958F;       /* ≥ 3:1 sur la carte #2E3339 (4,13:1) et le fond #22262B */
+    --n-bord-choix: #8C958F;          /* sur le rail #383E45 : 3,51:1 */
+    --n-trait: #3B4148;
     --n-encre: #F5F7F6;
     --n-texte: #ECEFEE;
     --n-encre-2: #A3ABA8;
@@ -162,39 +163,39 @@
     --n-doublon: #FF7A6E;
     --n-vert: #8BE3B5; --n-vert-fond: rgb(139 227 181 / .13); --n-vert-bord: rgb(139 227 181 / .26);
     --n-teal: #6ED6D6; --n-teal-fond: rgb(45 190 190 / .14); --n-teal-bord: rgb(45 190 190 / .26);
-    --n-gris: #D0D5D3; --n-gris-fond: #292E36; --n-gris-bord: #343A42;
+    --n-gris: #D0D5D3; --n-gris-fond: #383E45; --n-gris-bord: #474E56;
 
     --n-sur-teinte: #F5F7F6;
     --n-sur-ambre: #14161A;
     --n-sur-doublon: #1A0000;
-    --n-inactif: #292E36;
+    --n-inactif: #383E45;
     --n-sur-inactif: #B4BCB9;
     --n-inverse: #EEF2F1;
     --n-sur-inverse: #14161A;
-    --n-appui: #2A3038;
-    --n-barre: rgb(20 22 26 / .78);
+    --n-appui: #383E45;
+    --n-barre: rgb(34 38 43 / .94);
     --n-voile: rgb(0 0 0 / .60);
     --n-ombre: 0 30px 60px -24px rgb(0 0 0 / .9);
     --n-ombre-carte: inset 0 1px 0 rgb(255 255 255 / .06), 0 1px 1px rgb(0 0 0 / .35), 0 18px 40px -22px rgb(0 0 0 / .9);
     --n-ombre-xs: none;
     --n-squelette: rgb(235 240 245 / .06);
     --n-squelette-reflet: rgb(235 240 245 / .025);
-    --n-curseur: #3A414B;
+    --n-curseur: #474E56;
     --n-pouce: #FFFFFF;
-    --n-graphe-barre: #39404A;
+    --n-graphe-barre: #4A5058;
     --n-graphe-barre-fort: #8A938F;
     --n-graphe-ligne: #8BE3B5;
     --n-graphe-courbe: #8BE3B5;
-    --n-heros: #222831; --n-heros-2: #171A1F; --n-sur-heros: #FFFFFF; --n-sur-heros-2: #AEB6B3; --n-heros-trait: rgb(255 255 255 / .08); --n-heros-ligne: #2B3038; --n-heros-hausse: #8BE3B5;
+    --n-heros: #2E3339; --n-heros-2: #2E3339; --n-sur-heros: #FFFFFF; --n-sur-heros-2: #AEB6B3; --n-heros-trait: rgb(255 255 255 / .14); --n-heros-ligne: #3B4148; --n-heros-hausse: #8BE3B5;
     --n-lueur: radial-gradient(110% 55% at 50% -12%, rgb(120 160 150 / .16) 0%, rgb(60 80 90 / .07) 40%, transparent 70%);
-    --n-page-degrade: linear-gradient(180deg, #191C21 0%, #14161A 38%, #101215 100%);
+    --n-page-degrade: linear-gradient(180deg, #22262B 0%, #22262B 100%);   /* l'aplat de vrm.center */
     --n-verre: linear-gradient(180deg, rgb(255 255 255 / .04) 0%, rgb(255 255 255 / .012) 100%);
-    --n-metal: linear-gradient(180deg, #3A414A 0%, #2B3038 100%);
+    --n-metal: linear-gradient(180deg, #4A515A 0%, #3B4148 100%);   /* un cran au-dessus de la carte #2E3339 */
     --n-sur-metal: #F5F7F6;
     --n-metal-ombre: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(0 0 0 / .5);
     --n-plein-fond: linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%);
     --n-plein-ombre: inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 14px 28px -14px rgb(0 0 0 / .9);
-    --n-galet: linear-gradient(180deg, #2A3038 0%, #1E2228 100%);
+    --n-galet: linear-gradient(180deg, #3D434A 0%, #33383F 100%);   /* sur la carte #2E3339 */
     --n-galet-ombre: inset 0 1px 0 rgb(255 255 255 / .10), inset 0 0 0 1px rgb(255 255 255 / .05), 0 10px 22px -12px rgb(0 0 0 / .9);
   }
 

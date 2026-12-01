@@ -70,18 +70,19 @@ export const MINERAL = Object.freeze({
 // La nuit du studio : bleu-nuit profond (#0C1829), la porcelaine #16273C, le creux #091320, l'encre
 // #EAF2FB, le gris #9CB0C6 (≥ 6,8:1), l'aplat d'accent #1F6FD6 au texte blanc (5,0:1), les liens #6CB4FF.
 // (30 nov., style A « Velours ») LA NUIT = le graphite profond (page #14161A, cartes #1D2126, encre #F5F7F6, gris #A3ABA8) ; le plein
+// (1er déc., Julien : « laisse la couleur gris foncé là ») les gris de fond/cartes/barres restent ceux de vrm.center (#22262B, #2E3339).
 // et l'accent = la PERLE #EEF2F1 (texte #14161A), plus aucun vert sur un bouton ; la menthe #8BE3B5 ne dessine que les données (s2).
 export const MINERAL_DARK = Object.freeze({
- bg:'#14161A',haut:'#191C21',surface:'#1D2126',card:'#1D2126',card2:'#292E36',
- border:'#343A42',text:'#F5F7F6',muted:'#A3ABA8',faint:'#A3ABA8',
+ bg:'#22262B',haut:'#22262B',surface:'#2E3339',card:'#2E3339',card2:'#383E45',
+ border:'#474E56',text:'#F5F7F6',muted:'#A3ABA8',faint:'#A3ABA8',
  accent:'#EEF2F1',accentTexte:'#EEF2F1',accentSoft:'#C9D0CE',onAccent:'#14161A',
- danger:'#F5F7F6',doublon:'#FF7A6E',warn:'#F5F7F6',onWarn:'#14161A',warnSoft:'#292E36',gold:'#F5F7F6',blue:'#A3ABA8',purple:'#A3ABA8',
+ danger:'#F5F7F6',doublon:'#FF7A6E',warn:'#F5F7F6',onWarn:'#14161A',warnSoft:'#383E45',gold:'#F5F7F6',blue:'#A3ABA8',purple:'#A3ABA8',
  shadow:'none',shadowMd:'inset 0 1px 0 rgba(255,255,255,.06), 0 18px 40px -22px rgba(0,0,0,.9)',shadowLg:'0 30px 60px -24px rgba(0,0,0,.9)',
- ring:'rgba(238,242,241,.30)',glass:'#1D2126',bar:'#14161A',hair:'rgba(255,255,255,.08)',
- sidebar:'#181B20',chrome:'#14161A',onChrome:'#F5F7F6',chromeMuted:'#A3ABA8',chromeLine:'#343A42',
- chromeGradient:'#14161A',photo:'#292E36',
+ ring:'rgba(238,242,241,.30)',glass:'#2E3339',bar:'#22262B',hair:'rgba(255,255,255,.08)',
+ sidebar:'#2E3339',chrome:'#22262B',onChrome:'#F5F7F6',chromeMuted:'#A3ABA8',chromeLine:'#474E56',
+ chromeGradient:'#22262B',photo:'#383E45',
  s1:'#F5F7F6',s2:'#8BE3B5',selection:'#EEF2F1',
- carteSombre:'linear-gradient(165deg, #222831 0%, #171A1F 100%)',carteSombreClair:'#222831',
+ carteSombre:'radial-gradient(120% 90% at 100% 0%, #3D4B5B 0%, #1C1D22 60%, #15161A 100%)',carteSombreClair:'#3D4B5B',
  caseSombre:'rgba(255,255,255,.08)',surSombre:'#FFFFFF',surSombre2:'rgba(255,255,255,.80)'
 });
 // (6 nov., vague 3) LA CARTE SOMBRE (`CarteStats` / `CarteMois`, la tête de Ma journée) : son fond
