@@ -89,7 +89,7 @@ export function rangeeEnvoyer(f = {}) {
     // Leboncoin, Vestiaire ou eBay sans N° le dit aussi (avant, elle se taisait). Jamais un N° deviné.
     num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num),
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
-    prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
+    prix: str(f.prix), prixRaison: str(f.prixRaison), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
     coche: caseDeRangee(f.ligneLot || null, f.coches || null, !!f.lotEnLecture),

@@ -70,7 +70,7 @@ const echeanceCourte = (e) => (!e ? '' : e.code !== 'date' ? e.texte : e.sorte =
 // l'achat se fait au balayage (seulement quand il manque), dans la fiche et dans le tableau de l'ordinateur.
 const tailleSeule = (r) => morceauxMarqueTaille({ titre: r.titre, taille: r.taille }, (t) => tr('vv.taille', { t }))[0] || '';
 const transporteurDe = (r) => (r && r.transporteurCle ? { cle: r.transporteurCle, nom: r.transporteur || '', logo: logoTr(r, 18) } : null);
-const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="">{r.prix}</span> : null);
+const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="" title={r.prixRaison || undefined} data-vt-prix-raison={r.prixRaison || undefined}>{r.prix}</span> : null);
 
 // (28 nov., boutons-donnees — capture de Julien : « À confirmer : Vinted pas relu » sous CHAQUE ligne) LA NOTE UNE FOIS : les ventes
 // dont la liste Vinted de LEUR compte a plus de 24 h (règle `fraicheurVentesColis`, inchangée), regroupées par compte, l'âge de la
@@ -93,6 +93,12 @@ function NoteAConfirmer({ rangs }) {
     <strong>{x.titre}</strong> {x.texte} {x.geste}</p>;
 }
 
+// (1er déc., ebay-envoi) Choisir le PDF de l'étiquette prise sur eBay (un champ fichier ouvert dans SON geste).
+function choisirPdf(rendre) {
+  try { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/pdf,.pdf';
+    i.addEventListener('change', () => { const f = i.files && i.files[0]; if (f) rendre(f); }); i.click(); } catch (_) {}
+}
+
 function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
   const ech = echeanceCourte(r.echeance);
   const achat = useAchatRange(r.achat, r.titre, Icon);
@@ -100,6 +106,7 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
     ...achat.actions,
     r.gestes.depose ? { cle: 'depose', libelle: tr('vn.b.depose'), ton: 'neutre', icone: <Icon name="check" size={20}/>, onClick: r.gestes.depose } : null,
     r.gestes.imprimer ? { cle: 'imprimer', libelle: tr('vn.b.imprimer'), icone: <Icon name="printer" size={20}/>, onClick: () => r.gestes.imprimer(), franc: true } : null,
+    r.gestes.deposerEtiquette ? { cle: 'etiquette', libelle: tr('ebEnv.ajouter'), icone: <Icon name="doc" size={20}/>, onClick: () => choisirPdf(r.gestes.deposerEtiquette), franc: true } : null,
   ].filter(Boolean);
   // « À expédier » est l'onglet lui-même : la rangée ne le répète pas ; elle dit ce qui RESTE à savoir (N° à poser, sans bordereau,
   // la date limite) — chaque morceau entier.
@@ -197,6 +204,7 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
         {G.imprimer ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer')} onClick={(ev) => G.imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer' }}/> : null}
         {G.lien ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vn.g.lien.' + G.lien.sorte)} href={G.lien.url} fin="chevron" attrs={{ 'data-vn-geste': 'lien' }}/> : null}
+        {G.deposerEtiquette ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebEnv.ajouter')} sousTitre={tr('ebEnv.ajouter.sous')} onClick={() => choisirPdf(G.deposerEtiquette)} attrs={{ 'data-vn-geste': 'deposer-etiquette' }}/> : null}
         {G.commandeEbay ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={G.commandeEbay} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
         {G.depose ? <Rangee icone={<Icon name="check" size={22}/>} titre={tr(r.depose ? 'vv.volet.pasDepose' : 'vn.g.depose')} onClick={G.depose} attrs={{ 'data-vn-geste': 'depose' }}/> : null}
         {G.pasDepose ? <Rangee icone={<Icon name="undo" size={22}/>} titre={tr('vv.volet.pasDepose')} onClick={G.pasDepose} attrs={{ 'data-vn-geste': 'pas-depose' }}/> : null}
