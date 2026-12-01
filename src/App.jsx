@@ -1587,7 +1587,7 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 // (6 nov., vitesse 2) FichePaire : à la demande ; ses feuilles de style restent ICI (même ordre).
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
-import { etapesBienDemarrer, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
+import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
 import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
@@ -6418,6 +6418,25 @@ async function numerosServisImport() {
   (load('vinted_used_numeros', []) || []).forEach((v) => add(v, 'a déjà servi dans VRM (il ne se redonne jamais)'));
   return pris;
 }
+// (1er déc., lot import-autre-outil-2) LES ANNONCES QUE VRM CONNAÎT DÉJÀ, par identité (src/importStock.js
+// `identitesLigne`) : une ligne du fichier qui en désigne une est « déjà là », jamais importée deux fois.
+// Jamais un titre. Clé ⇒ la raison dite sur la ligne.
+const identitesPrisesImport = () => {
+  const m = new Map();
+  const add = (k, raison) => { if (k && !m.has(k)) m.set(k, raison); };
+  try { for (const x of ((_acctCache.listings && _acctCache.listings.items) || [])) if (x && x.id != null) { add('vinted:' + x.id, 'annonce Vinted'); add('id:' + x.id, 'annonce Vinted'); } } catch (_) {}
+  Object.keys(load('vinted_annonce_numeros', {}) || {}).forEach((id) => { if (/^\d{5,}$/.test(id)) { add('vinted:' + id, 'annonce Vinted numérotée'); add('id:' + id, 'annonce Vinted numérotée'); } });
+  Object.keys(load('vrm_lbc_liens', {}) || {}).forEach((id) => { if (/^\d{6,}$/.test(id)) { add('lbc:' + id, 'annonce Leboncoin reliée'); add('id:' + id, 'annonce Leboncoin reliée'); } });
+  lireStockImporte().forEach((x) => (Array.isArray(x && x.identites) ? x.identites : []).forEach((k) => add(k, 'déjà importée')));
+  return m;
+};
+// Le premier N° NEUF d'un import : le plus haut N° NUMÉRIQUE servi + 1 (§5 : on part du plus haut, jamais
+// d'un trou ; l'archive « B… » n'est pas une série de nouveaux N°). `pris` : les N° servis (cleNum ⇒ raison).
+const departNeuf = (pris) => {
+  let haut = 0;
+  for (const k of pris.keys()) { const n = Number(k); if (/^\d+$/.test(String(k)) && Number.isFinite(n) && n > haut) haut = n; }
+  return haut + 1;
+};
 // Les ventes déjà lues par VRM, par identité (`plateforme:n°`), sur cet appareil. Le vrai
 // garde-fou est dans `ventesDeclarables`/`ventesFaites` : une vente importée dont le n°
 // est lu n'y compte pas (une lecture arrivée APRÈS l'import ne compte pas deux fois).
@@ -6448,7 +6467,7 @@ const outilsImport = {
     }
     const pris = await numerosServisImport();
     if (!pris) return null;
-    return { numeroDe: numeroDImport, numeroPris: (n) => pris.get(cleNum(n)) || '', archive: archiveNumeros() };
+    return { numeroDe: numeroDImport, numeroPris: (n) => pris.get(cleNum(n)) || '', archive: archiveNumeros(), identitesPrises: identitesPrisesImport(), numerosNeufs: true, depart: departNeuf(pris) };
   },
   ecrire: async (mode, w) => {
     if (!isCloudReady()) return { ok: false, raison: 'Tes données ne sont pas encore chargées : réessaie dans un instant.' };
@@ -20776,11 +20795,10 @@ function GuideDemarrageApp(props) {
 // les PREUVES, lues par les chemins de toujours (aucune nouvelle requête) — l'extension de CE navigateur (`useExtVivante`),
 // la liste des comptes LUE, le dressing ou les ventes LUS, le pool de N°, le statut fiscal (`useRegimeFiscal`). Rien n'est
 // coché par un toucher. Le « × » range `vrm_bien_demarrer` (SYNC_KEYS). Julien (propriétaire, compte d'avant) ne la voit pas.
-function BienDemarrerApp({ comptes, comptesLus, lecture, numeros, onNav }) {
+function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
   useLangue();
   const proprio = useEstProprietaire();
   const ext = useExtVivante();
-  const regime = useRegimeFiscal();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   const nComptes = Array.isArray(comptes) ? comptes.length : null;
   // (23 nov., lot demarrage-guide) Un compte Leboncoin, Vestiaire ou eBay relié compte aussi (lu par le chemin de
@@ -20790,13 +20808,29 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, numeros, onNav }) {
   const listes = [autresLus.leboncoin, autresLus.vestiaire, autresLus.ebay];
   const autres = listes.some((x) => Array.isArray(x) && x.length > 0) ? true : listes.every((x) => Array.isArray(x)) ? false : null;
   const [guide, setGuide] = React.useState(null);
+  // (1er déc., lot demarrage-visible) TROIS étapes : l'extension installée ET connectée à CE compte VRM (sa dernière
+  // réponse le dit), un compte relié, les premiers chiffres lus. Une extension qui répond sans être connectée : « à faire »
+  // avec la raison (`uxr.bd.extConnecter`), jamais cochée.
+  const extConnectee = preuveExtensionConnectee({ present: ext.present, etat: ext.etat, uid: AUTH.user && AUTH.user.id });
   const etapes = etapesBienDemarrer({
-    extension: ext.present ? true : null,
+    extension: extConnectee,
     comptes: comptesLus ? nComptes > 0 : null, autres,
     lecture: comptesLus && nComptes === 0 ? (autres === true ? true : false) : lecture,
-    numeros, fiscal: regime === undefined ? null : regime != null,
-  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
-  if (!bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() })) return null;
+  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat !== 'fait' && ext.present ? { ...e, etat: 'afaire', attente: 'uxr.bd.extConnecter' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
+  const montrer = bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() });
+  // (1er déc., lot demarrage-visible) Vue inachevée PUIS tout prouvé sous ses yeux : « Tout est prêt » 4 s, puis elle part.
+  const vueInachevee = React.useRef(false);
+  const [fini, setFini] = React.useState(false);
+  const toutFait = etapes.every((e) => e.etat === 'fait');
+  if (montrer) vueInachevee.current = true;
+  React.useEffect(() => {
+    if (!toutFait || !vueInachevee.current) return undefined;
+    vueInachevee.current = false; setFini(true);
+    const t = setTimeout(() => setFini(false), 4000);
+    return () => clearTimeout(t);
+  }, [toutFait]);
+  if (fini) return <BienDemarrer etapes={etapes} fini/>;
+  if (!montrer) return null;
   const allerA = (cle) => {
     if (!onNav) return;
     if (cle === 'extension' || cle === 'lecture') return onNav('extension');
