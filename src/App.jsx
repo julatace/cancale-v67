@@ -764,6 +764,9 @@ const OffresVestiaireMessages = aLaDemande(() => import('./ecrans/Vestiaire.jsx'
 // (10 nov., lot AB) Messages · Tous : un fil par acheteur et par paire (src/filUnique.js).
 const FilsTous = aLaDemande(() => import('./ecrans/FilsTous.jsx').then((m) => ({ default: m.FilsTous })));
 const VentesVestiaire = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.VentesVestiaire })));
+// (1er déc., « Vestiaire nickel ») Le tout des ventes Vestiaire (en cours · finalisées · annulées, vendu, bénéfice, à venir) :
+// en tête de Ventes → Toutes quand le filtre de plateforme est sur Vestiaire (la carte d'avant n'est plus rendue depuis le 20 nov.).
+const ResumeVentesVcParesseux = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.ResumeVentesVc })));
 const ClePhotoroom = aLaDemande(() => import('./ecrans/Vestiaire.jsx').then((m) => ({ default: m.ClePhotoroom })));
 const Dashboard = aLaDemande(() => import('./ecrans/Stats.jsx').then((m) => ({ default: m.Dashboard })));
 const ComptaPro = aLaDemande(() => import('./ecrans/Compta.jsx').then((m) => ({ default: m.ComptaPro })));
@@ -942,7 +945,7 @@ import { motsInsecables } from "./motsInsecables.jsx";   // (14 nov.) un modèle
 import { apparenceDe, sombreEffectif, prochainChangement, ecrituresApparence } from "./apparence.js";
 // ⟦→ ecrans/Comptabilite.jsx #53⟧
 import {colisEbay} from '../api/_lib/ebay-a-expedier.js';
-import {annoncesVcEnLigne,stockVestiaire,retraitsVestiaire,VC_VENTE_ETAPES,VC_ANNONCE_ETATS,etapeMotVc,vcVenteAnnulee,vcVentePartie,numVcVente,numVcAnnonce,numerosVcAvecLiens,montantRecuVc,dateVersementVc,dateVenteVc,tempsVc,ventesVcDe,colisVcAPoster,colisVcPartisLus,departsVc,resumeColisVc,etatAnnonceVcBrut,aExpedierVc,expeditionVc,fraisVc} from '../api/_lib/vestiaire-regle.js';
+import {annoncesVcEnLigne,stockVestiaire,retraitsVestiaire,VC_VENTE_ETAPES,VC_ANNONCE_ETATS,etapeMotVc,vcVenteAnnulee,vcVentePartie,numVcVente,numVcAnnonce,numerosVcAvecLiens,montantRecuVc,dateVersementVc,vcArgentVerse,dateVenteVc,tempsVc,ventesVcDe,colisVcAPoster,colisVcPartisLus,departsVc,resumeColisVc,etatAnnonceVcBrut,aExpedierVc,expeditionVc,fraisVc} from '../api/_lib/vestiaire-regle.js';
 // ⟦→ ecrans/FichePaire.jsx #2⟧
 import { etatVenteVc } from './etatVenteVc.js';   // (15 nov.) l'état d'une vente Vestiaire en mots (jamais « IN_PROGRESS »)
 import { texteEtatVc } from './etatVenteVcTexte.js';
@@ -1864,6 +1867,7 @@ import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentab
 import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
+import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
@@ -10349,7 +10353,9 @@ const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu, exclu
     const recu = montantRecuVc(v);
     if (recu.eur == null) { vus.add(id); ecartees.push({ id, plateforme: 'Vestiaire', raison: recu.raison, titre: '', manque: true, tsVente: dateVenteVc(v) || null }); continue; }
     const t = dateVersementVc(v);
-    if (!t) { const et = etapeMotVc(v); if (et === 'versee' || et === 'terminee') { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, titre: '', masquee: false }); } continue; }
+    // (1er déc.) VERSÉE selon la règle partagée (`vcArgentVerse` : le mot de la liste OU l'étape « paiement » de la frise) :
+    // avant, une vente payée selon la frise seule n'était ni reçue, ni « à dater », ni « à venir ».
+    if (!t) { if (vcArgentVerse(v)) { vus.add(id); aDaterOuDeclaree({ id, plateforme: 'Vestiaire', eur: recu.eur, titre: '', masquee: false }); } continue; }
     const l = { id, plateforme: 'Vestiaire', ts: t, ym: ymDeTs(t), eur: recu.eur, titre: '', masquee: false };
     if (garde(l)) lignes.push(place(l));
   }
@@ -31589,6 +31595,7 @@ function LigneSansDate({ n }) {
 }
 function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro }) {
   const [, majRelier] = React.useReducer((n) => n + 1, 0);
+  const ventesVcResume = useVentesVestiaire();   // (1er déc.) la liste partagée (N° par identité), pour le tout Vestiaire
   React.useEffect(() => { window.addEventListener('vrm:relier-ventes', majRelier); return () => window.removeEventListener('vrm:relier-ventes', majRelier); }, []);
   // (19 nov., Ventes « comme avant ») La liste d'avant pour tout le monde (les rangées A du 17 nov. sont retirées).
   // (8 nov.) Les départs prouvés chez le transporteur : la ligne d'une vente Vestiaire partie se redessine.
@@ -31727,6 +31734,9 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const [choixP, choisirP] = useFiltrePlateforme('ventes');
   const optionsP = React.useMemo(() => optionsPlateformes(nombresPlateformes(lignesTous)), [lignesTous]);
   const effP = choixPlateformeEffectif(choixP, optionsP);
+  // Vestiaire choisi dans le filtre, ou Vestiaire SEUL site vendu (le filtre n'existe qu'à partir de deux sites).
+  const seulVc = !optionsP.length && lignesTous.length > 0 && lignesTous.every((l) => l && l.site === 'vestiaire');
+  const resumeVc = (effP === 'vestiaire' || seulVc) && Array.isArray(ventesVcResume) && ventesVcResume.length ? <ResumeVentesVcParesseux liste={ventesVcResume}/> : null;
   const lignesP = React.useMemo(() => filtrerPlateforme(lignesTous, effP), [lignesTous, effP]);
   // (27 nov., Julien : rendre au téléphone le filtre « Compte » du tableau) UNE règle avec l'ordinateur (src/filtrePlateforme.js :
   // le compte que SA lecture a posé sur la ligne, jamais le titre) ; « Tous les comptes » par défaut ; retenu PAR VENDEUR sur cet
@@ -31885,6 +31895,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     return (
       <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)}>
         {repliJamais ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
+        {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={filtreT.compte ? ((cptsT.find((x) => x.cle === filtreT.compte) || {}).libelle || '') : ''} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}
@@ -31900,6 +31911,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   return (
     <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)} style={{ padding: '4px 16px 16px' }}>
       <FiltrePlateformes ecran="ventes" options={optionsP} valeur={effP} onChange={choisirP} className="n-fp-nu"/>
+      {resumeVc}
       {filtreCompteTel ? <div className="n-vt-compte-tel" data-ventes-compte-tel={effC || 'tous'}><FiltreSeulVentes filtre={filtreCompteTel}/></div> : null}
       {visibles.length > 0 && (
         <div className="vrm-toutes-etats" style={{ display: 'flex', flexDirection: 'column', gap: 2, margin: '4px 0 10px', fontSize: 13, color: C.muted, lineHeight: 1.45 }}>
@@ -34409,20 +34421,12 @@ function AppCoeur() {
         if(actif && conv.ok){ ok=true; const ret=load(CONVERSATIONS_RETIREES,{}); for(const c of conv.items){ if(!c.unread) continue; unreadConvs.push({uid:String(a.vinted_user_id),id:c.id,updated_at:c.updated_at}); if(!conversationRetiree(ret,String(a.vinted_user_id),c) && messageRecent(c.updated_at)) unread++; } }
       }
       // Paires en stock = nb de numéros réellement étiquetés dans le garage (3D).
-      // Un numéro peut être posé sur une boîte seule (it.num), dans une case de
-      // grille (it.slots) ou dans une pile (it.nums).
-      let pairesStock=0;
-      try{
-        const plan=normalizePlan(load('vrm_room_plan',null));
-        const seen=new Set();
-        for(const rm of (plan.rooms||[])) for(const it of (rm.items||[])){
-          const add=v=>{ const t=String(v||'').trim(); if(t) seen.add(t.toLowerCase()); };
-          if(it.num) add(it.num);
-          if(Array.isArray(it.nums)) it.nums.forEach(add);
-          for(const cell in (it.slots||{})) (it.slots[cell]||[]).forEach(add);
-        }
-        pairesStock=seen.size;
-      }catch(_){/* plan illisible → 0 */}
+      // (1er déc., audit fiabilité des données) LA règle : src/pairesGarage.js — le plan du NUAGE
+      // (`vrm_room`, ~2 Ko, celui que montre l'écran Stock) d'abord, sinon la copie de l'appareil ;
+      // rien de lu ou plan illisible ⇒ null (« — »), jamais 0 (mesuré : 0 publié pour 76 N° rangés).
+      let pairesStock=null;
+      try{ const nuagePlan=await loadRoomPlan(); pairesStock=pairesAuGarage({ nuage:nuagePlan, local:load('vrm_room_plan',null), normaliser:normalizePlan }); }
+      catch(_){ pairesStock=null; }
       // (Ancien recalcul du CA du mois à partir des emails email_sale : SUPPRIMÉ.
       // Toutes les données viennent maintenant de la moisson Vinted/extension —
       // choix de Julien, août 2026. Le CA/ventes du mois est calculé plus haut

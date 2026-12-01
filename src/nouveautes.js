@@ -36,6 +36,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achetes-pas-en-ligne-vrai', date: '2026-12-01', titre: 'Achetés, pas en ligne : un nombre vrai', phrase: 'Les achats déjà vendus ne comptent plus ; un manque, une ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot import-autre-outil-2) docs/passation/2026-12-01-import-autre-outil.md : ses annonces d'un autre outil, par identité.
   { id: 'import-autre-outil-2', date: '2026-12-01', titre: 'Importer ses annonces d’un autre outil', phrase: 'Marque, taille, lien : jamais deux fois la même annonce.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (1er déc., Julien : « Vestiaire parfait, nickel ») docs/passation/historique-vestiaire.md (« Vestiaire nickel ») : le tout des ventes Vestiaire en tête de la carte.
+  { id: 'vestiaire-ventes-tout', date: '2026-12-01', titre: 'Ventes Vestiaire : en cours, finalisées, annulées', phrase: 'Filtre Vestiaire : vendu, bénéfice, à venir en tête.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
   { id: 'installer-iphone', date: '2026-12-01', titre: 'VRM sur l’écran d’accueil, puis les notifications', phrase: 'Le geste montré en dessin ; ensuite, un toucher active les notifications.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot partenaires-2) docs/passation/2026-12-01-partenaires.md : récompense réglable (vide = fermé), clics suivis.
@@ -49,6 +51,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
+  // (1er déc., lot fiabilite-julien) docs/passation/2026-12-01-fiabilite-julien.md : litige payé, N° des ventes, compte Vestiaire.
+  { id: 'fiabilite-1dec', date: '2026-12-01', titre: 'Plus de litige sur une vente payée', phrase: 'Et chaque vente sans N° le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'offres-partout', date: '2026-12-01', titre: 'Faire une offre à l’acheteur', phrase: 'Dans VRM et le panneau : l’extension tape ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., Julien : « fais de meilleures stats, plus visuel ») docs/passation/historique-interface-stock.md (« Statistiques plus visuelles »).
   { id: 'stats-visuelles', date: '2026-12-01', titre: 'Statistiques : évolution, écarts et répartition', phrase: 'Vendu, reçu et bénéfice par jour, semaine ou mois.', tab: 'dashboard', pour: 'tous', mode: 'tous' },

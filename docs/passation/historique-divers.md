@@ -2814,3 +2814,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **1er déc. · Import d'un autre outil, par identité** : marque, taille, identifiant et lien d'annonce ; doublon par lien/identifiant (jamais le titre) ; ligne sans N° ⇒ N° neuf à la suite du plus haut. `2026-12-01-import-autre-outil.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., tout-compter, pour rester sous 60 Ko)
 - **1er déc. · Achetés, pas en ligne** : ses comptes Leboncoin seuls (pas ceux des annonces d'autrui), achats peut-être vendus hors compte, « au moins N », un manque en une ligne. `2026-12-01-achetes-pas-en-ligne.md`. Geste : aucun.
+- **1er déc. · Fiabilité** : litige clos si argent versé/450 ; N° Leboncoin par identité, « N° en attente » partout ; compte Vestiaire par sa vente ; « à vérifier » nomme l'inconnu. « Mes ventes » en HTML depuis le 23 nov. `2026-12-01-fiabilite-julien.md`. Geste : aucun.
+- Extension servie (déplacé de CLAUDE.md le 1er déc.) : 5.470.0 mode ordinateur allumé, 5.469.0 marque des photos lue, 5.468.0 profils qui se relaient, 5.467.0 offres Vestiaire, 5.466.0 offres Leboncoin, 5.465.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Fiabilité** : litige payé clos, 440 périmé « à confirmer », N° des ventes par identité. `2026-12-01-fiabilite-julien.md`.
