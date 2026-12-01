@@ -63,6 +63,13 @@ const projette = (row, sel) => {
 };
 
 async function main() {
+  // (1er déc.) La liste des morceaux rangés pour le hors-ligne tient sous la borne du service worker (sinon les derniers ne
+  // sont jamais rangés : l'écran rouvert sans réseau tombe sur « Mettre à jour VRM »).
+  try {
+    const liste = JSON.parse(fs.readFileSync(path.join(DIST, 'hors-ligne-assets.json'), 'utf8'));
+    const borne = Number((/const MAX_MORCEAUX_HL = (\d+)/.exec(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8')) || [])[1]);
+    dit(Array.isArray(liste.fichiers) && borne > 0 && liste.fichiers.length <= borne, `les ${liste.fichiers.length} morceaux du hors-ligne tiennent sous la borne du service worker (${borne})`);
+  } catch (e) { dit(false, 'la liste des morceaux du hors-ligne se lit', String(e && e.message)); }
   let b;
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -97,7 +104,9 @@ async function main() {
         await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: /mode=abonnement/.test(r.request().url()) ? JSON.stringify({ ok: true, acces: true, statut: 'active', configure: true }) : '{"pret":true}' }));
 
         // ── Phase 1 : base UP, on ouvre « À retirer » → le cache s'écrit ───────
-        await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
+        // (1er déc.) « À retirer » vit en tête d'Achats (11 nov., lot DJ3) : `?tab=cat_bord` mène désormais à Ventes, où rien n'est
+        // à retirer — le banc était rouge sur main pour cette seule raison.
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
         // (3 nov.) On attend l'ÉTAT (la copie écrite), jamais un délai fixe : sous
         // charge l'écran Colis met plus de 2,5 s à publier (le banc était rouge
         // sur main pour cette seule raison).
@@ -110,7 +119,7 @@ async function main() {
 
         // ── Phase 2 : base KO, on recharge → BaseInjoignable montre le code ────
         baseDown = true;
-        await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
         // On attend l'ÉTAT (la panne dite), jamais un délai fixe : sous charge,
         // les trois essais de la sonde de schéma dépassent 2,5 s.
         await pg.waitForFunction(() => /joindre tes données/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
@@ -127,7 +136,7 @@ async function main() {
         // page déjà ouverte doit garder les codes, et la page rouverte par le
         // service worker aussi, s'il l'a gardée.
         baseDown = false;
-        await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' });
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' });
         await pg.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
         await ctx.setOffline(true);
         await pg.evaluate(() => { try { window.dispatchEvent(new Event('offline')); } catch (_) {} });
@@ -149,7 +158,7 @@ async function main() {
         // la règle de la déconnexion : la copie ET sa clé partent ; la base reste injoignable (rien n'est réécrit).
         baseDown = true;
         await pg.evaluate(() => { try { localStorage.setItem('vrm_local_owner', 'un-autre-compte'); } catch (_) {} });
-        await pg.goto(`http://localhost:${PORT}/?tab=cat_bord`, { waitUntil: 'domcontentloaded' }).catch(() => {});
+        await pg.goto(`http://localhost:${PORT}/?tab=achats`, { waitUntil: 'domcontentloaded' }).catch(() => {});
         await pg.waitForFunction(() => localStorage.getItem('vrm_local_owner') !== 'un-autre-compte', null, { timeout: 15000 }).catch(() => {});
         await pg.waitForTimeout(1500);
         const apres = await pg.evaluate(() => new Promise((ok) => { const reste = !!localStorage.getItem('vrm_codes_hors_ligne'); const vu = /1234/.test(document.body.innerText); try { indexedDB.databases().then((d) => ok({ reste, vu, base: d.some((x) => x.name === 'vrm-coffre') })); } catch (_) { ok({ reste, vu, base: null }); } })).catch(() => ({ reste: null, base: null }));
