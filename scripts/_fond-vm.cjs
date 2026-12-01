@@ -81,9 +81,9 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
   // par défaut ; les audits d'avant jugent la méthode DIRECTE (toujours choisissable) — sauf ceux qui demandent le défaut.
   if (store.vrmCommeBleam === undefined && !store.__commeBleamDefaut) store.vrmCommeBleam = { methode: 'formulaire', favoris: false };   // 5.414 : le formulaire est la seule méthode
   delete store.__commeBleamDefaut;
-  // 26 nov. (ext. 5.455, `favorisvintex`) : les favoris partent par défaut par le chemin de Vintex (requêtes de la page) ; les
-  // audits d'avant jugent le chemin par l'INTERFACE (gardé en réserve, `vrmFavorisChemin: 'interface'`) — sauf ceux qui demandent le défaut.
-  if (store.vrmFavorisChemin === undefined && !store.__favorisVintex) store.vrmFavorisChemin = 'interface';
+  // 5.476 (`favorispage`) : les favoris passent par la PAGE seulement (le chemin des requêtes de la 5.455 est retiré) ;
+  // `vrmFavorisChemin` n'est plus lu. `__favorisVintex` (ancien drapeau des audits) est simplement ôté.
+  const messagerieNouvelle = !!store.__favorisVintex;   // ces audits servent la NOUVELLE messagerie (inquiries, uuid) : la fausse page l'emploie
   delete store.__favorisVintex;
   if (store.vrmSession === undefined && !store.__sansSession) store.vrmSession = { access_token: 'jeton.banc.defaut', refresh_token: 'r', user_id: 'owner-banc', email: 'banc@vrm.test', expires_at: Date.now() + 365*864e5 };
 
@@ -316,6 +316,7 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     };
   }
   ctx.self = ctx; ctx.globalThis = ctx; ctx.window = undefined;
+  if (messagerieNouvelle) ctx.__vrmMessagerieDefaut = 'nouvelle';
   // 5.361 : `self.addEventListener` du service worker (ex. `unhandledrejection`), noté dans `j.globales`.
   j.globales = {};
   ctx.addEventListener = (type, fn) => { (j.globales[type] = j.globales[type] || []).push(fn); };
