@@ -26,10 +26,10 @@ const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { r
 const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 const lire = (pg) => pg.evaluate(() => { const d = document.querySelector('[data-oe]'); if (!d) return null;
   const g = d.querySelector('[data-oe-grand]'); const cibles = d.querySelectorAll('[data-oe-case="cible"]');
-  const petits = [...d.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }).length;
+  const petitsL = [...d.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.height < 44 || r.width < 44); }); const petits = petitsL.length; const quiPetit = petitsL.map((b) => [...b.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).join(',') + ' ' + Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height)).join(' ; ');
   return { num: d.getAttribute('data-oe-num'), etat: d.getAttribute('data-oe-etat'), rangee: d.getAttribute('data-oe-rangee'), colonne: d.getAttribute('data-oe-colonne'),
     haut: g ? Math.round(g.getBoundingClientRect().height) : 0, cibles: cibles.length, cibleR: cibles[0] ? cibles[0].getAttribute('data-r') : '', cibleC: cibles[0] ? cibles[0].getAttribute('data-c') : '',
-    stock: !!d.querySelector('[data-oe-stock]'), petits }; });
+    stock: !!d.querySelector('[data-oe-stock]'), petits, quiPetit }; });
 
 function baseOuEst() {
   const b = base();
@@ -63,11 +63,12 @@ async function passe(nav, W, sombre, b) {
     await o.pg.click('[data-n-pop-ou-est="12"]');
   }
   const ouvert = await attendre(o.pg, () => visible(o.pg, '[data-oe]'), 8000);
+  if (ouvert) await o.pg.waitForTimeout(350);   // l'entrée (120 ms, légère mise à l'échelle) finie : on mesure la feuille posée
   const r1 = ouvert ? await lire(o.pg) : null;
   dit(!!r1 && r1.num === '12' && r1.etat === 'range' && r1.rangee === '2' && r1.colonne === '3', `${T} O1 la feuille dit la case du N°12 : rangée 2, case 3`, JSON.stringify(r1));
   dit(!!r1 && r1.haut >= 60, `${T} O1 le N° en très grand (≥ 60 px)`, r1 && r1.haut);
   dit(!!r1 && r1.cibles === 1 && r1.cibleR === '2' && r1.cibleC === '3', `${T} O1 le mini-plan allume UNE case, la bonne`, r1 && `${r1.cibles} ${r1.cibleR}/${r1.cibleC}`);
-  dit(!!r1 && r1.petits === 0, `${T} O5 cibles ≥ 44 px dans la feuille`, r1 && r1.petits);
+  dit(!!r1 && r1.petits === 0, `${T} O5 cibles ≥ 44 px dans la feuille`, r1 && r1.quiPetit);
   dit(!(await deborde(o.pg)), `${T} O5 rien ne déborde (feuille ouverte)`);
   await capture(o.pg, `ou-est-feuille-${W}-${sombre ? 'sombre' : 'clair'}`);
   // O2 — « Voir dans le Stock »
@@ -80,7 +81,7 @@ async function passe(nav, W, sombre, b) {
   } else dit(false, `${T} O2 « Voir dans le Stock » présent`);
   // O3 — pas rangée
   await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:ou-est', { detail: { num: '99' } })));
-  await attendre(o.pg, () => visible(o.pg, '[data-oe]'), 6000);
+  await attendre(o.pg, () => visible(o.pg, '[data-oe]'), 6000); await o.pg.waitForTimeout(350);
   const r3 = await lire(o.pg);
   dit(!!r3 && r3.etat === 'pasRange' && r3.cibles === 0 && r3.rangee === '' && r3.stock, `${T} O3 N° sans case : « Pas rangée », aucune case, « Ranger dans le Stock »`, JSON.stringify(r3));
   if (!sombre) await capture(o.pg, `ou-est-pas-rangee-${W}`);
