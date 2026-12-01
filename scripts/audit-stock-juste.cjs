@@ -162,7 +162,9 @@ async function main(dir) {
     const groupes = (/const GROUPES_PLUS=\[([\s\S]*?)\n\];/.exec(app) || [])[1] || '';
     dit(groupes && !/id:'trancher'/.test(groupes), 'D1 · « À trancher » n’est plus une entrée du menu');
     dit(!/tab==='trancher'&&<GardeEcran/.test(app) && /if\(tab==='trancher'\)\{[\s\S]{0,260}?setTab\('journee'\)/.test(app), 'D2 · plus d’écran « À trancher » : un ancien lien ouvre Ma journée');
-    dit(/data-job="a-trancher"/.test(app) && /<ATrancher etat=\{aTrancher\}/.test(app) && /setTrancherOuvert\(\(o\) => !o\)/.test(app), 'D3 · Ma journée : la carte « à trancher » s’ouvre EN PLACE sur les mêmes cartes');
+    // (1er déc., a-trancher-stable, §7) Le corps reçoit l'état RÉDUIT de son en-tête (`etat: aTrJ`), plus l'état complet :
+    // « Au moins 1 chose » ne se pose plus au-dessus de « Annonces 2 ».
+    dit(/data-job="a-trancher"/.test(app) && /<ATrancher etat=\{j\.etat\}/.test(app) && /id: 'a-trancher'[^\n]*etat: aTrJ \}/.test(app) && /setTrancherOuvert\(\(o\) => !o\)/.test(app), 'D3 · Ma journée : la carte « à trancher » s’ouvre EN PLACE sur les mêmes cartes');
     dit(/questionChezToiFiche\(p\.num\)/.test(app), 'D4 · la même question sur la fiche de la paire');
     const menu = (/\{k:'studio', icon:'camera'[\s\S]{0,200}/.exec(app) || [''])[0];
     dit(!!menu && !/lab:'Répartir un lot'|lab:'Inventaire physique'|lab:'Audit du stock'/.test(app), 'D5 · « Répartir un lot », « Inventaire physique », « Audit du stock » : hors du menu');
