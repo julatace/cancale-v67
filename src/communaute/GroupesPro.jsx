@@ -92,7 +92,7 @@ function Membres({ api, g, version, onMembre, onFait }) {
     <div className="gp-outils-liste">
       <label className="gp-recherche"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         <span className="gp-sr">{tr('gp.m.chercher')}</span>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('gp.m.chercherExemple', { n: nombre(compte.accepte + compte.attente) })} maxLength={40} autoComplete="off" data-gp-chercher /></label>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('gp.m.chercher')} maxLength={40} autoComplete="off" data-gp-chercher /></label>
       <label className="gp-tri-choix"><span className="gp-sr">{tr('gp.m.tri')}</span>
         <select value={tri} onChange={(e) => { setTri(e.target.value); setPage(0); }} data-gp-tri-membres>
           {['recent', 'nom', 'actif'].map((k) => <option key={k} value={k}>{tr('gp.m.tri.' + k)}</option>)}</select></label>

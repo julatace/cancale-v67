@@ -422,6 +422,8 @@ function attenduVentesMois() {
         await pg.waitForFunction(() => document.querySelectorAll('[data-gp-membre]').length === 50, null, { timeout: 8000 });
         const h1 = await html(pg);
         dit(!FUITES.test(h1), 'la liste ne rend NI e-mail NI identifiant de compte (le faux en glisse dans ses réponses)', (h1.match(FUITES) || [])[0]);
+        const haut = await pg.evaluate(() => { window.scrollTo(0, 0); const r = document.querySelector('[data-gp-membre]').getBoundingClientRect(); return Math.round(r.top); });
+        console.log(`     (mesuré : 1re rangée de membre à ${haut} px du haut, écran de ${largeur < 600 ? 844 : 950} px)`);
         await capture(pg, `apres-membres-${tag}`);
         if (largeur === 1512 && !sombre) {
           await pg.click('[data-gp-membre-ouvrir]');

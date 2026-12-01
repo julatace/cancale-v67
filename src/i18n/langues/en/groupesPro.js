@@ -133,7 +133,6 @@ export default {
  "gp.onglet.regles": "Rules",
  "gp.onglet.partage": "My sharing",
  "gp.m.chercher": "Search members",
- "gp.m.chercherExemple": "Search among {n}",
  "gp.m.tri": "Sort",
  "gp.m.tri.recent": "Most recent",
  "gp.m.tri.nom": "Name",

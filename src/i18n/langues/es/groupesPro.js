@@ -133,7 +133,6 @@ export default {
  "gp.onglet.regles": "Reglas",
  "gp.onglet.partage": "Lo que comparto",
  "gp.m.chercher": "Buscar un miembro",
- "gp.m.chercherExemple": "Buscar entre {n}",
  "gp.m.tri": "Ordenar",
  "gp.m.tri.recent": "Más recientes",
  "gp.m.tri.nom": "Nombre",
