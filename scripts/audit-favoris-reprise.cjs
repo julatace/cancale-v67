@@ -87,18 +87,18 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
     { const UU = '00a1fdff-71a1-4c2b-9d3e-0123456789ab';
       const m = await monde(racine, { n: 1, vinted: (e) => {
         if (e.methode === 'POST' && e.chemin === '/messaging/main/inquiries') return { status: 201, body: { inquiry_id: 'q0', conversation_id: UU } };
-        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, allow_reply: true, opposite_users: [{ id: 3000000001 }], transaction: { id: 6000, item_id: 7000000180 }, data: {}, messages: [] } } };
+        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, core_id_deprecated: 7000000, allow_reply: true, opposite_users: [{ id: 3000000001 }], transaction: { id: 6000, item_id: 7000000180 }, data: { items: [{ id: 7000000180 }] }, messages: [] } } };
         return null; } });
       const r = await envoyer(m, 'jn0');
       const off = corps(m, /\/offers$/);
-      dit(r && r.resultat === 'envoye' && off.length === 1 && off[0].offer.price === '49.5' && m.f.j.vinted.some((v) => v.methode === 'POST' && v.chemin === '/api/v2/transactions/6000/offers') && m.f.store.vrmFavorisRoutes === undefined, 'R3 la transaction de la conversation (même article) porte l’offre ; aucune route « retenue » (revue 2)', JSON.stringify({ r, w: ecr(m), routes: m.f.store.vrmFavorisRoutes }));
+      dit(r && r.resultat === 'envoye' && off.length === 1 && Number(off[0].offer.price) === 49.5 && m.f.j.vinted.some((v) => v.methode === 'POST' && v.chemin === '/api/v2/transactions/6000/offers') && m.f.store.vrmFavorisRoutes === undefined, 'R3 la transaction de la conversation (même article) porte l’offre ; aucune route « retenue » (revue 2)', JSON.stringify({ r, w: ecr(m), routes: m.f.store.vrmFavorisRoutes }));
       m.fin(); }
 
     console.log('\nR4. Un envoi à moitié fait (l’offre partie, le message pas) : repris sans doublon');
     { const UU = '00a1fdff-71a1-4c2b-9d3e-0123456789ab'; let avecMonMessage = false;
       const msgs = () => [{ entity_type: 'offer_request_message', user_id: 123, entity: { user_id: 123, price: { amount: '49.5' } } }, ...(avecMonMessage ? [{ entity_type: 'message', user_id: 123, content: 'Bonjour, il te plaît toujours ?' }] : [])];
       const m = await monde(racine, { n: 1, store: { vrmFavorisFaits: { 123: { '7000000180:3000000001': { o: Date.now() - 60000 } } } }, vinted: (e) => {
-        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, allow_reply: true, opposite_users: [{ id: 3000000001 }], data: {}, messages: msgs() } } };
+        if (e.methode === 'GET' && e.chemin.split('?')[0] === '/messaging/main/conversations/' + UU) return { status: 200, body: { conversation: { id: UU, core_id_deprecated: 7000000, allow_reply: true, opposite_users: [{ id: 3000000001 }], data: { items: [{ id: 7000000180 }] }, messages: msgs() } } };
         return null; } });
       const r = await envoyer(m, 'jn0');
       const w = ecr(m);

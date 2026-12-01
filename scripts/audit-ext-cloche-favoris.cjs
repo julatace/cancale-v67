@@ -19,6 +19,9 @@
 //   K6  le champ du message introuvable ⇒ « élément introuvable » (PAS « Vinted a refusé »), l'ÉTAPE et la CAUSE sur la
 //       ligne, la file CONTINUE ; K7 pareil pour la cloche, et pour l'accusé d'une extension déjà installée ;
 //   K8  trois de suite ⇒ la file s'arrête et dit quoi faire ; K9 les causes globales arrêtent toujours.
+//  ⚠️ 5.476 (`favorispage`, Julien, 1er déc. : « aucune requête directe à Vinted ») : la liste de la cloche n'est plus lue par
+//  `fetch` ; K3b–K3h jugent la liste telle que la PAGE l'a reçue en défilant (`__vrmPage.notifsLues`, inject.js) — et qu'AUCUNE
+//  lecture de la cloche ne part de VRM (`lectures` reste vide). Une offre part toujours AVANT le message (« COM »).
 //  `--bg <background.js>` : une autre copie ; `--mutation nom` ; `--prouve`. Données inventées.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -28,9 +31,11 @@ const RACINE = path.join(__dirname, '..');
 const argBg = (() => { const i = process.argv.indexOf('--bg'); return i > 0 ? process.argv[i + 1] : ''; })();
 let BG = argBg ? path.resolve(argBg) : path.join(RACINE, 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
-  'sans-signal': ["...(neuve||lues>(ix0&&ix0.pages?Object.keys(ix0.pages).length:0)?{vrmFavorisListeLue:{uid,at:Date.now(),pages:lues}}:{})", ""],
   'sans-lien-direct': ["if(page&&!profond){noterDiag('favori_lien_direct');", "if(false){"],
-  'liste-premiere-page': ["for(let page=2;;page++){", "for(let page=2;;page++){ix.bout=true;return {bout:true};"],
+  // 5.476 : « trop ancien » conclu sans que la page ait lu TOUTES les pages de la liste.
+  'liste-premiere-page': ["for(let k=1;k<=jusqua;k++)if(!par[k])return {};", ""],
+  // 5.476 : la liste reçue par la page n'est plus consultée (la ligne absente n'est jamais retrouvée par son lien).
+  'sans-liste-page': ["if(creation.rienParti&&!creation.pause&&creation.absent===true&&Array.isArray(creation.notifsLues)){", "if(false){"],
   'page-trop-ancien': ["return rep('refuse',0,'notification_pas_trouvee',rangCloche>=0?", "return rep('ignore',0,'favori_trop_ancien',rangCloche>=0?"],
   // La page complète n'est plus ouverte : un favori absent de la liste courte est refusé (la file se met en pause).
   'sans-voir-tout': ['  if(creation.rienParti&&creation.absent===true&&!creation.pause){', '  if(false){'],
@@ -120,10 +125,10 @@ const jouer = (f) => f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }).cat
 
 (async () => {
   { const f = monter(); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'CMO' && pas(f).join() === 'favoriOuvrir', 'K1 témoin : la ligne est dans la cloche ⇒ conversation, message, offre', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM' && pas(f).join() === 'favoriOuvrir', 'K1 témoin : la ligne est dans la cloche ⇒ conversation, offre, message (5.476 : l’offre d’abord)', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
 
   { const f = monter({ cloche: 'absente' }); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'CMO', 'K2 absente de la liste de la cloche ⇒ trouvée sur la page complète : le message et l’offre partent, UNE conversation', `${seq(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 300)}`);
+    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM', 'K2 absente de la liste de la cloche ⇒ trouvée sur la page complète : le message et l’offre partent, UNE conversation', `${seq(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 300)}`);
     dit(pas(f).join() === 'favoriOuvrir,favoriListe', 'K2 la cloche est lue UNE fois, puis la page complète (aucun réessai de la liste courte)', pas(f).join());
     dit(navs(f).some((u) => u === 'https://www.vinted.fr/member/notifications'), 'K2 la page complète est ouverte dans l’onglet de travail, sur vinted.fr', JSON.stringify(navs(f))); }
 
@@ -152,23 +157,23 @@ const jouer = (f) => f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }).cat
     //    ATTENDRE la file — le favori repart, rien n'est refusé ; la file n'est jamais arrêtée pour ça.
     dit(vRefus.active === true && attente(vRefus) === 4 && (vRefus.jobs || []).find((j) => j.notificationId === 'n1').etat === 'attente', 'K3 (témoin) une cause GLOBALE (onglet de travail fermé) fait ATTENDRE la file : le favori repart, rien n’est refusé', JSON.stringify({ a: vRefus.active, r: vRefus.raison })); }
 
-  // ── K3b–K3e (5.440.2) : « trop ancien » SEULEMENT sur la liste de Vinted lue jusqu'à sa dernière page.
-  const lst = (ids, page, tot) => ({ notifications: ids.map((id) => ({ id, entry_type: 20 })), pagination: { current_page: page, total_pages: tot, per_page: 20, total_entries: tot * 20 } });
-  { const f = monter({ cloche: 'nulle-part' }, (pg) => lst(pg === 1 ? ['n-x1', 'n-x2'] : ['n-x3'], pg, 2)); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'ignore' && r.json.raison === 'favori_trop_ancien' && seq(f) === '' && f.lectures.length === 2 && pas(f).length === 0, 'K3b la liste de Vinted lue jusqu’à sa DERNIÈRE page (2/2) sans lui ⇒ sauté, « pas trouvé dans tes notifications », sans rien ouvrir', `${seq(f)} ${f.lectures.join(' ')} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
-  { const f = monter({ cloche: 'absente' }, (pg) => lst(pg === 1 ? ['n-x1', 'n-x2'] : ['n-x3', 'n-banc'], pg, 3)); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'CMO' && f.lectures.length === 2 && /[?&]page=2(&|$)/.test(f.lectures[1]), 'K3c sur la PAGE 2 de la liste de Vinted ⇒ trouvé (page 2 lue, pas la 3), le message part', `${seq(f)} ${f.lectures.join(' ')} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`);
-    dit(f.store.vrmFavorisListeLue && f.store.vrmFavorisListeLue.uid === UID && f.store.vrmFavorisListeLue.pages === 2, 'K3c la liste lue est SIGNALÉE (`vrmFavorisListeLue`, 2 pages) : la carte ouverte se redessine seule', JSON.stringify(f.store.vrmFavorisListeLue)); }
-  { const f = monter({ cloche: 'nulle-part' }, (pg) => lst(['n-x' + pg], pg, 40)); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'refuse' && r.json.raison === 'notification_pas_trouvee' && seq(f) === '' && f.lectures.length <= 6, 'K3d 40 pages annoncées, pas trouvé dans les 6 lues ⇒ PAS « trop ancien » : il attend, au plus 6 lectures', `${f.lectures.length} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
-  { const f = monter({ cloche: 'absente' }, (pg) => ({ notifications: [{ id: 'autre-id', entry_type: 20, link: '/items/101/want_it/new?offering_id=201' }], pagination: { current_page: 1, total_pages: 1 } })); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'CMO', 'K3e l’id de notification a changé mais UNE ligne porte l’article ET la personne du favori (lien web) ⇒ c’est elle', `${seq(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
-  { const f = monter({ cloche: 'nulle-part' }, (pg) => ({ notifications: [{ id: 'autre-id', entry_type: 20, link: '/items/101/want_it/new?offering_id=999' }], pagination: { current_page: 1, total_pages: 1 } })); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'ignore' && seq(f) === '', 'K3f une ligne du même article mais d’une AUTRE personne n’est jamais prise pour lui', `${seq(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
-
-  { const f = monter({ cloche: 'nulle-part' }, () => ({ notifications: [{ id: 'n-banc', entry_type: 20, link: '/items/101/want_it/new?offering_id=201' }], pagination: { current_page: 1, total_pages: 1 } })); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'CMO' && pas(f).join() === 'favoriOuvrir,favoriLien' && navs(f).includes('https://www.vinted.fr/items/101/want_it/new?offering_id=201'), 'K3g (Julien : « c’est à l’extension d’aller capter les favoris ») la ligne n’est pas montrée ⇒ l’adresse NATIVE du favori (lien web de sa notification) ouverte dans l’onglet de travail : la page ouvre la conversation, le message part — ni défilement, ni page complète', `${seq(f)} ${pas(f)} ${JSON.stringify(navs(f))} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
-  { const f = monter({ cloche: 'nulle-part' }, () => ({ notifications: [{ id: 'n-banc', entry_type: 20, link: '/items/101/want_it/new?offering_id=999' }], pagination: { current_page: 1, total_pages: 1 } })); const r = await jouer(f);
+  // ── K3b–K3h (5.440.2, 5.476) : « trop ancien » SEULEMENT sur la liste de Vinted lue jusqu'à sa dernière page — telle que la PAGE
+  //    l'a reçue en défilant (`notifsLues`), jamais une lecture de VRM (`lectures` vide).
+  const pages = (fn, tot, n) => Array.from({ length: n }, (_, k) => ({ page: k + 1, tot, l: fn(k + 1) }));
+  const ln = (id, link) => ({ id, link: link || '' });
+  { const f = monter({ cloche: 'nulle-part', notifsLues: pages((pg) => (pg === 1 ? [ln('n-x1'), ln('n-x2')] : [ln('n-x3')]), 2, 2) }); const r = await jouer(f);
+    dit(r && r.json && r.json.resultat === 'ignore' && r.json.raison === 'favori_trop_ancien' && seq(f) === '' && f.lectures.length === 0 && pas(f).join() === 'favoriOuvrir,favoriListe', 'K3b la liste lue PAR LA PAGE jusqu’à sa DERNIÈRE page (2/2) sans lui ⇒ sauté, « pas trouvé dans tes notifications » ; aucune lecture de VRM', `${seq(f)} ${f.lectures.join(' ')} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+  { const f = monter({ cloche: 'nulle-part', notifsLues: pages((pg) => (pg === 1 ? [ln('n-x1')] : [ln('n-x3')]), 3, 2) }); const r = await jouer(f);
+    dit(r && r.json && r.json.resultat === 'refuse' && r.json.raison === 'notification_pas_trouvee' && seq(f) === '' && f.lectures.length === 0, 'K3c 3 pages annoncées, 2 reçues par la page ⇒ PAS « trop ancien » : il attend (rien n’est écrit)', `${seq(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+  { const f = monter({ cloche: 'nulle-part', notifsLues: pages((pg) => [ln('n-x' + pg)], 40, 6) }); const r = await jouer(f);
+    dit(r && r.json && r.json.resultat === 'refuse' && r.json.raison === 'notification_pas_trouvee' && seq(f) === '' && f.lectures.length === 0, 'K3d 40 pages annoncées, pas trouvé dans les 6 reçues ⇒ PAS « trop ancien » : il attend', `${f.lectures.length} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+  { const f = monter({ cloche: 'nulle-part', notifsLues: [{ page: 1, tot: 1, l: [ln('autre-id', '/items/101/want_it/new?offering_id=201')] }] }); const r = await jouer(f);
+    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM' && pas(f).join() === 'favoriOuvrir,favoriListe,favoriLien', 'K3e l’id de notification a changé mais UNE ligne reçue par la page porte l’article ET la personne du favori (lien web) ⇒ c’est elle, son adresse ouverte', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+  { const f = monter({ cloche: 'nulle-part', notifsLues: [{ page: 1, tot: 1, l: [ln('autre-id', '/items/101/want_it/new?offering_id=999')] }] }); const r = await jouer(f);
+    dit(r && r.json && r.json.resultat === 'ignore' && seq(f) === '' && !navs(f).some((u) => /want_it/.test(u)), 'K3f une ligne du même article mais d’une AUTRE personne n’est jamais prise pour lui', `${seq(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+  { const f = monter({ cloche: 'nulle-part', notifsLues: [{ page: 1, tot: 1, l: [ln('n-banc', '/items/101/want_it/new?offering_id=201')] }] }); const r = await jouer(f);
+    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM' && pas(f).join() === 'favoriOuvrir,favoriListe,favoriLien' && navs(f).includes('https://www.vinted.fr/items/101/want_it/new?offering_id=201') && f.lectures.length === 0, 'K3g (Julien : « c’est à l’extension d’aller capter les favoris ») la ligne n’est pas montrée ⇒ l’adresse NATIVE du favori (lien de sa notification, reçue par la page) ouverte dans l’onglet de travail : la page ouvre la conversation, le message part', `${seq(f)} ${pas(f)} ${JSON.stringify(navs(f))} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+  { const f = monter({ cloche: 'nulle-part', notifsLues: [{ page: 1, tot: 1, l: [ln('n-banc', '/items/101/want_it/new?offering_id=999')] }] }); const r = await jouer(f);
     dit(r && r.json && seq(f) === '' && !navs(f).some((u) => /want_it/.test(u)), 'K3h le lien de la notification dit une AUTRE personne ⇒ jamais ouvert, rien n’est écrit', `${seq(f)} ${JSON.stringify(navs(f))} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
 
   for (const mauvais of ['//evil.example/notifications', '/../admin/notifications', 'https://evil.example/notif', '/settings/profile', '/member/notifications?x=<script>']) {
@@ -207,7 +212,8 @@ const jouer = (f) => f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }).cat
   { // K6 — le champ du message est introuvable sur la page de la conversation.
     const f = monter({ manque: 'message-champ', manqueEtape: 'message' }); const r = await jouer(f); const j = (r && r.json) || {};
     dit(j.resultat === 'refuse' && j.raison === 'element_introuvable' && j.raison !== 'vinted_refus', 'K6 champ du message introuvable ⇒ « élément introuvable » — PAS « Vinted a refusé »', JSON.stringify(j));
-    dit(j.etape === 'envoi' && j.cause === 'element_absent:message-champ' && !/M|O/.test(seq(f)), 'K6 l’accusé dit l’ÉTAPE (envoi) et la CAUSE (élément absent : message-champ) ; ni message ni offre ne sont partis', `${seq(f)} ${JSON.stringify(j)}`);
+    // 5.476 : l'offre part d'abord (VUE), puis le champ du message manque : aucun message parti ; l'offre est au registre (jamais une 2ᵉ).
+    dit(j.etape === 'envoi' && j.cause === 'element_absent:message-champ' && !/M/.test(seq(f)) && seq(f) === 'CO', 'K6 l’accusé dit l’ÉTAPE (envoi) et la CAUSE (élément absent : message-champ) ; aucun message n’est parti (l’offre, faite d’abord, reste seule)', `${seq(f)} ${JSON.stringify(j)}`);
     const t = P.traduireResultatFavori(brutDe(r));
     dit(t.raison === 'element_introuvable' && t.etape === 'envoi' && t.cause === 'element_absent:message-champ', 'K6 la règle du serveur garde la raison, l’étape et la cause (liste blanche)', JSON.stringify(t));
     const v = derouler([brutDe(r)])[0]; const job = (v.jobs || []).find((x) => x.etat === 'refuse') || {};
@@ -225,7 +231,7 @@ const jouer = (f) => f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }).cat
   { // K10 (5.440, Julien 23 nov. : « l'app doit s'adapter toute seule ») — la cloche absente de la MESSAGERIE (nouvelle page de Vinted) :
     //    l'accueil (en-tête complet) la montre ⇒ le message part, sans aucune question ni apprentissage.
     const f = monter({ manque: 'cloche', manqueEtape: 'favoriOuvrir' }); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'CMO' && pas(f).join() === 'favoriOuvrir,favoriAccueil', 'K10 cloche absente de la messagerie ⇒ l’accueil de Vinted : conversation, message, offre', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`);
+    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM' && pas(f).join() === 'favoriOuvrir,favoriAccueil', 'K10 cloche absente de la messagerie ⇒ l’accueil de Vinted : conversation, offre, message', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`);
     dit(navs(f).some((u) => u === 'https://www.vinted.fr/'), 'K10 l’onglet de travail va sur l’accueil de vinted.fr', JSON.stringify(navs(f)));
     dit(!f.j.diags.some((d) => /appris|apprendre/.test(d)) && !Object.keys((f.store.vrmAppris || {}).el || {}).length, 'K10 aucun « touche le bouton » demandé', f.j.diags.filter((d) => /appr/.test(d)).join()); }
   { // K11 (5.440) — la cloche nulle part dans l'en-tête (messagerie ET accueil) ⇒ la page complète des notifications, où le favori est trouvé.
@@ -237,7 +243,7 @@ const jouer = (f) => f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON }).cat
     const r = await (async () => { const P0 = f.ctx.__vrmPage; f.ctx.__vrmPage = { manque: 'cloche', manqueEtape: 'favoriOuvrir' }; const bg = f.ctx.interfaceVinted; let n = 0;
       f.ctx.interfaceVinted = async (acc, geste, d, o) => { if (geste === 'favoriAccueil') { n++; f.ctx.__vrmPage = { manque: 'cloche', manqueEtape: 'favoriAccueil' }; const x = await bg(acc, geste, d, o); f.ctx.__vrmPage = P0; return x; } return bg(acc, geste, d, o); };
       const x = await jouer(f); f.ctx.interfaceVinted = bg; return x; })();
-    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'CMO' && pas(f).join() === 'favoriOuvrir,favoriAccueil,favoriListe', 'K11 cloche nulle part dans l’en-tête ⇒ la page complète des notifications : le message part', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
+    dit(r && r.json && r.json.resultat === 'envoye' && seq(f) === 'COM' && pas(f).join() === 'favoriOuvrir,favoriAccueil,favoriListe', 'K11 cloche nulle part dans l’en-tête ⇒ la page complète des notifications : le message part', `${seq(f)} ${pas(f)} ${JSON.stringify(r && (r.json || r.erreur)).slice(0, 200)}`); }
 
   { // K8 — trois de suite ⇒ la file s'arrête et dit quoi faire ; un envoi réussi remet le compteur à zéro.
     const el = { ok: false, data: { resultat: 'refuse', raison: 'element_introuvable', ecrits: 0, etape: 'conversation', cause: 'element_absent:cloche' } }, okE = { ok: true, data: { resultat: 'envoye', ecrits: 2 } };
