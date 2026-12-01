@@ -2283,4 +2283,12 @@ merde et fait la même couleur que l'app ».
   sombre et clair : W1–W4, P1, cibles 44 px, contraste), `audit-couleur-panneau` (C3 mis à jour : l'accent = l'encre),
   bancs `grand-panneau`, `grand-panneau-sites`, `panneau-telephone`, `panneau-tout-toucher` : ils exigent maintenant que la
   page Notifications soit ABSENTE.
+- Reprise de la PR #1561 (rouge du train, banc `panneau-favoris-tableau` scénario Z, 8 rouges) : le lot n'avait rien
+  retiré qu'il voulait — la phrase finit toujours par « Reprendre », les nombres (« 3 pas envoyés · 2 en attente ») sont
+  maintenant sur SA ligne (le banc lisait toute la ligne) et le bilan est sous « Pourquoi ? » (le banc lisait un détail
+  fermé). Le banc lit la phrase sans les nombres et ouvre « Pourquoi ? ». Vrai défaut trouvé au passage : une fin
+  « interrompu » dont la file reste en pause montrait « Relancer les N » (plein) À CÔTÉ du « Reprendre » de la file ⇒ deux
+  façons de reprendre. Corrigé (`vrm-badge.js`, `tenus`) : les favoris encore tenus par la file se reprennent par
+  « Reprendre » seul, « Relancer » ne propose que ceux qu'elle ne tient plus. Banc : `UNE seule façon de reprendre`
+  (mutations : sans `tenus`, sans bilan, sans nombres ⇒ rouge).
 - Geste de Julien : installer 5.473.0.

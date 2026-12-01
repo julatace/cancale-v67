@@ -459,7 +459,9 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
     const ap = C.apercuCarte({ prefs: { version: 1, envoisActifs: false, message: 'Bonjour', pourcentage: 5, offreMode: 'pct', intervalleMinutes: 1 }, capture: { payload: { notifications: notifs }, domain: 'www.vinted.fr' }, vue, dressing: { cap: new Date(T0 - 10 * MIN).toISOString(), pg: { total_entries: 8 }, items }, prouve: () => true, maintenant: T0 });
     const carte = C.resumeFileCarte(vue, T0);
     const fin = { at: Date.now(), raison: 'interrompu', texte: vue.raison, code: vue.raisonCode, refus: vue.raisonRefus, n: vue.raisonN, bilan: P.phraseBilanFavoris(vue.bilan) };
-    return { favZ: ap, finZ: { actif: false, total: 5, file: carte, fin } };
+    // 5.473 : les états de CHAQUE favori du lot, comme le fond les tient (`st.jobs`) — deux encore EN ATTENTE dans la file en pause.
+    const jobs = (vue.jobs || []).filter((j) => j && j.notificationId).map((j) => [String(j.notificationId), j.etat]);
+    return { favZ: ap, finZ: { actif: false, total: 5, file: carte, fin, jobs } };
   })();
   for (const o of TAILLES) {
     const T = o.T + ' Z', N = (x) => o.T.replace(' ', '-') + '-Z-' + x;
@@ -472,7 +474,13 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
         const fin = q('[data-fav="fini"]'), ban = q('[data-fav6-file]');
         const vis = (el) => !!(el && el.getClientRects().length);
         const deb = (el) => { if (!el) return 0; const b = el.getBoundingClientRect(); return [...el.querySelectorAll('*')].filter((x) => { const c = x.getBoundingClientRect(); return c.width && c.right > b.right + 1; }).length; };
-        return { fin: fin ? fin.innerText : '', comptes: fin && q('[data-fav="fini"] [data-fav-comptes]') ? q('[data-fav="fini"] [data-fav-comptes]').getAttribute('data-fav-comptes') : '', raison: q('[data-fav-raison-fin]') ? q('[data-fav-raison-fin]').innerText : '',
+        // 5.473 : les nombres sont posés À CÔTÉ de la phrase (même ligne) et la cause détaillée sous « Pourquoi ? » :
+        //    la phrase se lit sans les nombres, le bilan après avoir ouvert « Pourquoi ? » (atteignable, jamais caché).
+        const sansNombres = (el) => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('[data-fav-comptes]').forEach((x) => x.remove()); r.appendChild(c); c.style.cssText = 'position:absolute;left:-9999px'; const t = c.innerText; c.remove(); return t; };
+        const pq = fin && fin.querySelector('details'); if (pq) pq.open = true;
+        const repr = [...r.querySelectorAll('button')].filter((b) => vis(b) && /^\s*Reprendre\s*$/.test(b.textContent));
+        return { pq: !!pq, relancer: fin && fin.querySelector('[data-fav-relancer]') ? fin.querySelector('[data-fav-relancer]').textContent : '', reprendre: repr.length, reprendreFile: repr.filter((b) => b.hasAttribute('data-fav6-continuer')).length,
+          fin: fin ? fin.innerText : '', comptes: fin && q('[data-fav="fini"] [data-fav-comptes]') ? q('[data-fav="fini"] [data-fav-comptes]').getAttribute('data-fav-comptes') : '', raison: sansNombres(q('[data-fav-raison-fin]')),
           bilan: q('[data-fav-bilan]') ? q('[data-fav-bilan]').innerText : '', ban: ban ? ban.innerText : '', banRaison: q('[data-fav6-file-raison]') ? q('[data-fav6-file-raison]').innerText : '', banK: ban ? ban.getAttribute('data-fav6-file') + ':' + ban.getAttribute('data-fav6-attente') : '',
           visibles: vis(fin) && vis(ban), deborde: deb(fin) + deb(ban), larg: innerWidth, sw: document.documentElement.scrollWidth }; });
       if (process.env.DEBUG_Z) console.log(JSON.stringify({ etat: favZ.etat, raison: favZ.raison, file: favZ.file, ban: z.ban }).slice(0, 900));
@@ -480,7 +488,8 @@ const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SOR
       dit(fini(z.raison) && /^Interrompu : 3 favoris de suite ne sont pas partis \(le dernier : article ou destinataire pas confirmé\)/.test(z.raison) && !/plusieurs/.test(z.raison), `${T} : la fin dit « 3 favoris de suite … (le dernier : article ou destinataire pas confirmé) » ENTIÈRE, finie par « Reprendre »`, z.raison);
       dit(fini(z.banRaison) && z.banK === 'pause:2', `${T} : la file en pause (2 en attente) répète la phrase ENTIÈRE, finie par « Reprendre »`, z.banK + ' ' + z.banRaison);
       dit(z.comptes === '3:0:2:0' && /3 pas envoyés · 2 en attente/.test(z.fin) && !/sauté|refusé|pas envoyé\(s\)/.test(z.fin.split('\n').slice(0, 2).join(' ')), `${T} : les nombres de la règle du bilan, un mot par état : « 0 envoyé · 3 pas envoyés · 2 en attente »`, z.comptes + ' | ' + z.fin.split('\n').slice(0, 2).join(' / '));
-      dit(/^0 envoyé · 3 pas envoyés : article ou destinataire pas confirmé$/.test(z.bilan), `${T} : le bilan dit « pas envoyés » (plus « refusé »)`, z.bilan);
+      dit(z.pq && /^0 envoyé · 3 pas envoyés : article ou destinataire pas confirmé$/.test(z.bilan), `${T} : le bilan (sous « Pourquoi ? ») dit « pas envoyés » (plus « refusé »)`, z.pq + ' ' + z.bilan);
+      dit(!z.relancer && z.reprendre === 1 && z.reprendreFile === 1, `${T} : UNE seule façon de reprendre — « Reprendre » de la file en pause, aucun « Relancer » pour les 2 qu’elle tient`, JSON.stringify({ relancer: z.relancer, reprendre: z.reprendre, file: z.reprendreFile }));
       dit(z.visibles && !z.deborde && z.sw <= z.larg, `${T} : tout est visible, rien ne déborde`, JSON.stringify({ v: z.visibles, d: z.deborde, sw: z.sw, l: z.larg }));
       dit(!t.erreurs.length, `${T} : aucune erreur de page`, JSON.stringify(t.erreurs));
       await cap(t.pg, N('fin-pause'));

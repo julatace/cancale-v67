@@ -2304,7 +2304,10 @@ function vrmVerifVisible(sel) {
         : r === 'interrompu' ? (st.fin.texte || st.fin.code ? TU('f_fin_interrompu_t', { t: U.raisonFileFav(st.fin) }) : TU('f_fin_interrompu'))
         : TU('a_fini');
       const pl = (n, a, b) => TU(n === 1 ? a : b, { n });
-      const relancer = (Array.isArray(st.jobs) ? st.jobs : []).filter((j) => j && (j[1] === 'annule' || (j[1] === 'attente' && r !== 'fini'))).map((j) => String(j[0])).filter(Boolean);
+      // UNE seule façon de reprendre : des favoris encore TENUS par la file en pause (attente > 0) se reprennent par
+      //    « Reprendre » (le bandeau de la file, que la phrase nomme) ; « Relancer » ne propose que ceux qu'elle ne tient plus.
+      const tenus = !fi.active && Number(fi.attente) > 0;
+      const relancer = (Array.isArray(st.jobs) ? st.jobs : []).filter((j) => j && (j[1] === 'annule' || (j[1] === 'attente' && r !== 'fini' && !tenus))).map((j) => String(j[0])).filter(Boolean);
       const titre = env > 0 ? pl(env, 'f_envoye_a_1', 'f_envoye_a_n') : TU('f_rien_parti');
       return `<section class="fav principal" data-fav="fini" data-fav-fin="${esc(r)}" data-fav-envoyes="${env}"${st.fin.pendantPause ? ' data-fav-fin-pause' : ''}>
         <div class="p-t fav-l" role="status"><span class="p-nom">${esc(TU('f_titre'))}</span><b class="p-n">${env > 0 ? '✓ ' : ''}${esc(titre)}</b></div>
