@@ -166,6 +166,14 @@ export const MODELES = {
   'resiliation': { k: 'rs', bouton: 'c.garder', action: 'portail', p2: 'rs.p2', pied: 'abo', transactionnel: true, variante: 'rs.p1essai' },
   'essai-inactif': { k: 'in', bouton: 'c.ouvrir', action: 'app', p2: 'in.p2', pied: 'relance', semaine: true, desinscription: true },
   'parti-j30': { k: 'p30', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', desinscription: true },
+  // (1er déc., lot mails-neuf) « Inscrit sans abonnement » : un compte créé qui n'a JAMAIS démarré d'essai
+  // (aucune ligne `abonnements`). Les décisions vivent dans api/_lib/inscrits-mails.js ; toutes facultatives
+  // (désinscription en un clic, List-Unsubscribe), une clé par compte et par étape, dans CE registre.
+  'ins-j1': { k: 'n1', bouton: 'c.brancher', action: 'extension', p2: 'n1.p2', pied: 'inscrit', desinscription: true },
+  'ins-j3': { k: 'n3', bouton: 'c.essai', action: 'abonnement', p2: 'n3.p2', pied: 'inscrit', semaine: true, desinscription: true },
+  'ins-j7': { k: 'n7', bouton: 'c.essai', action: 'abonnement', p2: 'n7.p2', pied: 'inscrit', desinscription: true },
+  'ins-j14': { k: 'n14', bouton: 'c.ouvrir', action: 'app', p2: 'n14.p2', pied: 'inscrit', desinscription: true },
+  'ins-j30': { k: 'n30', bouton: 'c.offres', action: 'abonnement', p2: 'n30.p2', pied: 'inscrit', desinscription: true },
 };
 
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
@@ -190,7 +198,7 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const lignes = M.semaine ? lignesSemaine(semaine, L) : M.chiffres ? lignesChiffres(chiffres, L) : [];
   const p2 = M.p2 ? T(M.p2, vars) : '';
   if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
-  const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : T('c.piedRelance');
+  const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : M.pied === 'inscrit' ? T('c.piedInscrit') : T('c.piedRelance');
   const pied = { texte: piedTexte, ...(M.desinscription && desinscription ? { lien: desinscription, motLien: T('c.desinscrire') } : {}) };
   if (M.desinscription && !desinscription) return null;            // une relance sans « ne plus recevoir » ne part pas
   const { texte, html } = gabaritMail({
@@ -342,7 +350,7 @@ export async function envoyerCycle({ owner, type, cle, vars = {}, maintenant = D
   }
   const adr = await deps.adresse(owner);
   if (!adr || adr.etat !== 'ok') return `adresse ${adr ? adr.etat : 'pas su'}`;
-  const lien = M.action === 'app' ? `${SITE}/` : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
+  const lien = M.action === 'app' ? `${SITE}/` : M.action === 'extension' ? `${SITE}/?tab=extension` : M.action === 'abonnement' ? LIEN_ABONNEMENT : M.action === 'facture' && vars.ref ? lienStripe(owner, 'facture', { ref: vars.ref, maintenant, service: deps.service }) : lienStripe(owner, M.action === 'facture' ? 'portail' : M.action, { maintenant, service: deps.service });
   const desinscription = M.desinscription ? lienDesinscription(owner, deps.service) : '';
   const m = mailCycle(type, { ...vars, langue: adr.langue, lien, desinscription });
   if (!m) return 'texte impossible (donnée manquante)';
