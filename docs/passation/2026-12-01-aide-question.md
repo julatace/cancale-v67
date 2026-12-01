@@ -33,7 +33,7 @@ donnée personnelle vers Discord sans l'accord explicite du vendeur.
 - `node scripts/audit-une-question.cjs` : 27 verts ; `--prouve` 7/7 (relais sans la case, webhook rendu, mentions, lien
   libre, case cochée par défaut, entrée retirée, plus posées oubliées). `audit-aide-videos` 143, `audit-aide-client`,
   `audit-aide-signalement`, `audit-centre-aide`, `audit-csp`, `audit-fonctions-api`, `audit-traduction` verts.
-- Banc `scripts/bancs/une-question.cjs` (390 clair/sombre, 1512).
+- Banc `scripts/bancs/une-question.cjs` : **19 verts, 0 rouge** (390 clair/sombre, 1512). Captures regardées.
 
 ## ÉTAT À LA REPRISE
 - PR par REST, fusion selon la règle. Gestes de Julien : les deux variables Discord (facultatives).

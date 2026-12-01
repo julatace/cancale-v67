@@ -156,3 +156,6 @@
 .vrm-question-reponse .vrm-aide-fiche-etapes { margin: 0; }
 .vrm-question-reponse .n-bouton { width: 100%; }
 .vrm-question > .vrm-aide-rien { margin: 0 16px; }
+/* Le champ de « Une question ? » : l'anneau est celui du cadre (:focus-within ci-dessus), pas un second sur le champ. */
+.vrm-question-cherche input:focus-visible { outline: none; box-shadow: none; }
+.vrm-question-cherche:focus-within { box-shadow: 0 0 0 2px var(--n-accent, var(--vrm-accent, #16181D)); }
