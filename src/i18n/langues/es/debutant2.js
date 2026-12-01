@@ -21,4 +21,10 @@ export default {
   "deb2.stock.luH": "Leído hace {n} h",
   "deb2.stock.luJ": "Leído hace {n} d",
   "deb2.stock.pasLu": "Sin leer: {liste}",
+  "deb2.placer.titre": "Guardar en fila {r}, columna {c}",
+  "deb2.placer.cherche": "N.º o modelo",
+  "deb2.placer.aRanger": "Por guardar · {n}",
+  "deb2.placer.ranges": "Ya guardados · {n}",
+  "deb2.placer.rien": "Ningún artículo coincide.",
+  "deb2.placer.taille": "Talla {t}",
 };

@@ -241,6 +241,67 @@ function PhotoStockHl({ src, style, initiale }) {
   if (!a || ko) return <span className="vrm-s2d-sansphoto" aria-hidden="true" data-photo-hl="absente" data-sans-photo=""><Icon name="box" size={18} /></span>;
   return <img src={a} alt="" decoding="async" style={style} data-photo-hl="gardee" onError={() => setKo(true)} />;
 }
+// (1er déc., debutant-2 — Julien, capture à l'ordinateur : la feuille « Ranger dans … » est « trop serrée, pas ouf ») LA FEUILLE
+// « RANGER EN RANGÉE R, COLONNE C » : en-tête clair + un mini-plan du meuble (la case visée allumée), une recherche (N° ou
+// modèle), « À ranger » d'abord (les articles présents sans case — la même liste `aRanger`), puis « Déjà rangés » REPLIÉS
+// (les poser ici les DÉPLACE, par le même `poser`, avec ses questions sur l'occupant). Rangées de 64 px : vignette 48 aux coins
+// arrondis SANS pastille « N° » superposée, titre sur une ligne, la taille dessous, le N° sur sa plaque à droite. Aucune règle de
+// rangement ni de numéro ne change : le toucher appelle `onChoisir(cle)` (= `poser(cle, meuble, case)`), comme avant.
+function MiniPlan({ cols, rows, rangee, colonne }) {
+  const C2 = Math.max(1, Math.min(14, Number(cols) || 1)), R2 = Math.max(1, Math.min(14, Number(rows) || 1));
+  const t = Math.floor(Math.min(64 / C2, 64 / R2)); const w = C2 * t, h = R2 * t;
+  const cases = [];
+  for (let r = 0; r < R2; r++) for (let c = 0; c < C2; c++) {
+    const vise = r === rangee - 1 && c === colonne - 1;
+    cases.push(<rect key={r + ':' + c} x={c * t + 1} y={r * t + 1} width={t - 2} height={t - 2} rx={Math.min(3, t / 4)} className={vise ? 'is-vise' : undefined}/>);
+  }
+  return <svg className="vrm-placer-plan" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" data-placer-plan={`${rangee}:${colonne}`}>{cases}</svg>;
+}
+export function FeuillePlacer({ meuble, place, aRanger, rangesAilleurs, rendrePhoto, taille, onChoisir }) {
+  const [q, setQ] = React.useState('');
+  const [autres, setAutres] = React.useState(false);
+  const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const qNum = /^[a-z]{0,3}\d+$/i.test(q.trim()) ? cleNum(q.trim()) : '';
+  const garde = (f) => !mots.length || (qNum ? String(cleNum(f.numero)).startsWith(qNum) : mots.every((m) => String(f.title || '').toLowerCase().includes(m)));
+  const a = aRanger.filter(garde), b = rangesAilleurs.filter(garde);
+  const ligne = (f, k) => {
+    const t = taille(f);
+    return (
+      <button type="button" key={f.id} className="vrm-placer-ligne" data-placer-article={k} data-placer-num={String(f.numero)} onClick={() => onChoisir(k)}>
+        <span className="vrm-placer-vig">{rendrePhoto(f)}</span>
+        <span className="vrm-placer-txt"><span className="vrm-placer-titre">{f.title || '—'}</span>{t ? <span className="vrm-placer-sous">{tr('deb2.placer.taille', { t })}</span> : null}</span>
+        <span className="n-plaque" aria-label={'N° ' + f.numero}>{f.numero}</span>
+      </button>
+    );
+  };
+  return (
+    <div className="vrm-placer" data-placer="">
+      <div className="vrm-placer-tete">
+        {meuble ? <MiniPlan cols={meuble.cols} rows={meuble.rows} rangee={place.rangee} colonne={place.colonne}/> : null}
+        <div className="vrm-placer-tete-t">
+          <h3 data-placer-case={place ? `${place.rangee}:${place.colonne}` : ''}>{place ? tr('deb2.placer.titre', { r: place.rangee, c: place.colonne }) : tr('stock.case')}</h3>
+          <span className="vrm-placer-meuble">{meuble ? meuble.name : ''}</span>
+        </div>
+      </div>
+      {aRanger.length + rangesAilleurs.length > 6 ? <label className="vrm-placer-cherche">
+        <Icon name="search" size={18}/>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('deb2.placer.cherche')} aria-label={tr('deb2.placer.cherche')} autoComplete="off" enterKeyHint="search" data-placer-cherche=""/>
+      </label> : null}
+      <div className="vrm-placer-liste">
+        {aRanger.length ? <section data-placer-groupe="aranger"><h4>{tr('deb2.placer.aRanger', { n: a.length })}</h4>{a.map((f) => ligne(f, f.cle))}</section>
+          : <p className="vrm-placer-vide">{tr('stock.tousArticlesSont')}</p>}
+        {rangesAilleurs.length ? <section data-placer-groupe="ranges" data-placer-ouvert={autres || mots.length ? '1' : '0'}>
+          <button type="button" className="vrm-placer-plier" aria-expanded={autres || mots.length ? 'true' : 'false'} onClick={() => setAutres((x) => !x)}>
+            <span>{tr('deb2.placer.ranges', { n: b.length })}</span><Icon name="chevron" size={16}/>
+          </button>
+          {autres || mots.length ? b.map((f) => ligne(f, f.cle)) : null}
+        </section> : null}
+        {mots.length && !a.length && !b.length ? <p className="vrm-placer-vide" data-placer-rien="">{tr('deb2.placer.rien')}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 function StockMeubles({ locate = null, placeNum = null, onPlaced = null, accounts = null, comptesLus = false, aEcrire = null } = {}) {
   const motsStock = useMotsArticle();
   const designV2 = useDesignV2();   // (17 nov., lot stock-rangement) éteint : l'écran d'avant, à l'identique   // (11 nov., lot DJ2) « paire » seulement pour Sneakers
@@ -1012,19 +1073,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       } : null} />;
     } else if (modal.type === 'placer') {
       const m = meubles.find((x) => x.id === modal.m);
-      corps = (<>
-        <h3 style={{ margin: '0 0 2px', fontSize: 17, color: C.text }}>{trj('stock.rangerDans', { x: m ? m.name : '' })}</h3>
-        <div data-placer-case={m ? `${placeDansMeubles(modal.i, m).rangee}:${placeDansMeubles(modal.i, m).colonne}` : ''} style={{ color: C.muted, fontSize: 13, marginBottom: 12 }}>{m ? <>{tr('stock.rangee2')} {placeDansMeubles(modal.i, m).rangee}{tr('stock.colonne')} {placeDansMeubles(modal.i, m).colonne}</> : tr('stock.case')} {tr('stock.choisisArticlePoser')}</div>
-        {aRanger.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '52vh', overflowY: 'auto' }}>
-          {aRanger.map((f) => (
-            <button type="button" key={f.id} onClick={() => { poser(cleDeFiche(f), modal.m, modal.i); fermerModal(); }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px', borderRadius: 12, border: 'none', background: 'transparent', color: C.text, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
-              <span style={{ position: 'relative', width: 46, height: 46, borderRadius: 12, overflow: 'hidden', flex: 'none', background: C.card2 }}>{Vignette({ f: f, sold: estVendu(f) })}</span>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.title || '—'}</span>
-              <span style={{ fontWeight: 700, color: estVendu(f) ? C.accent : C.muted }}>N°{f.numero}</span>
-            </button>
-          ))}
-        </div> : <div style={{ color: C.muted, padding: '22px 0', textAlign: 'center' }}>{tr('stock.tousArticlesSont')}</div>}
-      </>);
+      const pl = m ? placeDansMeubles(modal.i, m) : null;
+      const ailleurs = Object.keys(slots).filter((k) => slots[k] && !(slots[k].m === modal.m && slots[k].i === modal.i)).map((k) => ficheParCle[k]).filter((f) => f && !estVendu(f)).sort((x, y) => triNum(x.numero, y.numero));
+      corps = <FeuillePlacer meuble={m} place={pl} aRanger={aRanger.map((f) => ({ ...f, cle: cleDeFiche(f) }))} rangesAilleurs={ailleurs.map((f) => ({ ...f, cle: cleDeFiche(f) }))}
+        taille={(f) => (motsStock.nom === 'paire' ? extractSize(f.title || '') : null)}
+        rendrePhoto={(f) => (f.photo && etatHl ? <PhotoStockHl src={f.photo} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} initiale={String(f.title || '').trim().slice(0, 1).toUpperCase() || '·'}/>
+          : f.photo ? <PhotoVinted src={f.photo} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}/> : <span className="vrm-s2d-sansphoto" aria-hidden="true"><Icon name="box" size={18}/></span>)}
+        onChoisir={(cle) => { fermerModal(); poser(cle, modal.m, modal.i); }}/>;
     } else if (modal.type === 'fiche') {
       const f = ficheParCle[modal.cle]; if (!f) { fermerModal(); return null; }
       const sold = estVendu(f); const s = slots[modal.cle]; const m = s && meubles.find((x) => x.id === s.m);
@@ -1063,7 +1118,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     }
     if (modal.type === 'fiche') return <DansFiche cle={cleFicheStock} place="contexte" seulementFiche><div className="vrm-stock-dans-fiche" data-stock-fiche={modal.cle}>{corps}</div></DansFiche>;
     return (
-      <ModaleAccessible onFermer={fermerModal} data-stock-modale="" onClick={fermerModal} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9400, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <ModaleAccessible onFermer={fermerModal} data-stock-modale="" data-stock-modale-type={modal.type} onClick={fermerModal} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9400, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         {/* (23 nov., robot chaque-bouton) Une vraie feuille : rôle de dialogue (lu comme tel, le reste en dessous ne se touche plus),
             fermée par le geste retour et Échap (FermeAuRetour), × de 44 px au doigt. */}
         <FermeAuRetour fermer={fermerModal}/>

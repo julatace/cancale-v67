@@ -21,4 +21,10 @@ export default {
   "deb2.stock.luH": "Vor {n} Std. gelesen",
   "deb2.stock.luJ": "Vor {n} T. gelesen",
   "deb2.stock.pasLu": "Nicht gelesen: {liste}",
+  "deb2.placer.titre": "Ablegen in Reihe {r}, Spalte {c}",
+  "deb2.placer.cherche": "Nr. oder Modell",
+  "deb2.placer.aRanger": "Abzulegen · {n}",
+  "deb2.placer.ranges": "Schon abgelegt · {n}",
+  "deb2.placer.rien": "Kein Artikel passt.",
+  "deb2.placer.taille": "Größe {t}",
 };

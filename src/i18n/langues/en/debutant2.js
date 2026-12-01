@@ -21,4 +21,10 @@ export default {
   "deb2.stock.luH": "Read {n} h ago",
   "deb2.stock.luJ": "Read {n} d ago",
   "deb2.stock.pasLu": "Not read: {liste}",
+  "deb2.placer.titre": "Store in row {r}, column {c}",
+  "deb2.placer.cherche": "No. or model",
+  "deb2.placer.aRanger": "To store · {n}",
+  "deb2.placer.ranges": "Already stored · {n}",
+  "deb2.placer.rien": "No item matches.",
+  "deb2.placer.taille": "Size {t}",
 };

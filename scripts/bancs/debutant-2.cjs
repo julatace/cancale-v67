@@ -10,6 +10,8 @@ require('./_porte-banc.cjs');
 //       premier écran ; la bande porte le chiffre « à écrire » (36).
 //   S2  Stock : la ligne ouverte montre la liste (au moins une rangée « Écris N° … » et son « C'est fait »).
 //   S3  Stock : la fraîcheur est DITE (`data-stock-lu` ou `data-stock-pas-lu`) — plus la puce « Pas tout lu ».
+//   P1  Stock : la feuille « Ranger en rangée R, colonne C » (case vide touchée) — mini-plan, rangées ≥ 64 px, aucune
+//       pastille « N° » sur les vignettes, le N° sur sa plaque, « Déjà rangés » REPLIÉ, la recherche par N° trouve la paire.
 //   M1  Messages : le statut de l'extension tient sur UNE ligne (≤ 56 px) ; sa phrase est sous « Pourquoi ? ».
 //   M2  Messages : aucune pastille « Lecture seule » dans la liste (un cadenas, nommé au lecteur d'écran).
 //   M3  Conversation fermée : le champ dit pourquoi et le geste (`data-mp-compose-ro="raison"`), aucun bandeau en tête.
@@ -31,6 +33,9 @@ const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'banc-debut
 fs.mkdirSync(SHOTS, { recursive: true });
 function base() {
   const b = B.baseVolume();
+  // (P) Un meuble de 6 × 10 et trois paires déjà rangées : la feuille « Ranger en rangée 10, colonne 6 ».
+  b.main[0].data.vrm_meubles = [{ id: 'm1', name: 'Étagère du garage', cols: 6, rows: 10, ordre: 0 }];
+  b.main[0].data.vrm_slots = { '1300': { m: 'm1', i: 0 }, '1301': { m: 'm1', i: 1 }, '1302': { m: 'm1', i: 2 } };
   b.main[0].data.vrm_numeros_a_ecrire = { v: 1, items: Array.from({ length: 36 }, (_, i) => ({ numero: String(1200 + i), id: String(7600000000 + i), at: new Date().toISOString() })) };
   return b;
 }
@@ -69,6 +74,24 @@ const VIS = `const vis = (e) => { if (!e || !e.isConnected) return false; if (e.
           return { lignes: [...f.querySelectorAll('[data-numero-a-ecrire]')].filter(vis).length, fait: [...f.querySelectorAll('[data-numeros-fait]')].filter(vis).length };`));
         await o.pg.screenshot({ path: path.join(SHOTS, `stock-afaire-${suf}.png`) });
         dit(ouv.lignes >= 1 && ouv.fait >= 1, `S2 ${suf} : la ligne ouverte montre les N° à écrire et leur « C'est fait »`, JSON.stringify(ouv));
+        // P1 — la feuille « Ranger en rangée 10, colonne 6 »
+        await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(600);
+        const vide = o.pg.locator('[data-case-ici="m1:59"]').first();
+        await vide.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {});
+        await vide.click({ timeout: 8000 }).catch(() => {});
+        await o.pg.waitForSelector('[data-placer], [data-stock-modale]', { timeout: 10000 }).catch(() => {}); await o.pg.waitForTimeout(900);
+        const pl = await o.pg.evaluate(new Function(`${VIS} const f = document.querySelector('[data-placer]'); if (!f) return null;
+          const l = [...f.querySelectorAll('.vrm-placer-ligne')].filter(vis);
+          return { plan: !!f.querySelector('[data-placer-plan] .is-vise'), case: (f.querySelector('[data-placer-case]') || {}).getAttribute ? f.querySelector('[data-placer-case]').getAttribute('data-placer-case') : '',
+            n: l.length, hMin: l.length ? Math.min(...l.map((x) => Math.round(x.getBoundingClientRect().height))) : 0, pastilles: f.querySelectorAll('.vrm-s2d-num').length,
+            plaques: l.filter((x) => x.querySelector('.n-plaque')).length, ranges: (f.querySelector('[data-placer-groupe="ranges"]') || {}).getAttribute ? f.querySelector('[data-placer-groupe="ranges"]').getAttribute('data-placer-ouvert') : null };`));
+        await o.pg.screenshot({ path: path.join(SHOTS, `stock-placer-${suf}.png`) });
+        dit(!!pl && pl.plan && pl.n >= 3 && pl.hMin >= 64 && pl.pastilles === 0 && pl.plaques === pl.n && pl.ranges === '0', `P1 ${suf} : la feuille « Ranger en rangée R, colonne C » aérée, plaques, « Déjà rangés » replié`, JSON.stringify(pl));
+        if (pl) {
+          await o.pg.fill('[data-placer-cherche]', '1201').catch(() => {}); await o.pg.waitForTimeout(400);
+          const tr1 = await o.pg.evaluate(() => [...document.querySelectorAll('[data-placer] .vrm-placer-ligne')].map((x) => x.getAttribute('data-placer-num')));
+          dit(tr1.length >= 1 && tr1.every((x) => x.startsWith('1201')), `P1 ${suf} : la recherche « 1201 » trouve la paire`, JSON.stringify(tr1.slice(0, 5)));
+        }
         if (o.erreurs.length) dit(false, `${suf} stock : aucune erreur JS`, o.erreurs.join(' | '));
       } catch (e) { dit(false, `ÉCHEC stock ${suf}`, e.message); } finally { if (o) await o.ctx.close().catch(() => {}); }
     }

@@ -21,4 +21,10 @@ export default {
   "deb2.stock.luH": "Lu il y a {n} h",
   "deb2.stock.luJ": "Lu il y a {n} j",
   "deb2.stock.pasLu": "Pas lu : {liste}",
+  "deb2.placer.titre": "Ranger en rangée {r}, colonne {c}",
+  "deb2.placer.cherche": "N° ou modèle",
+  "deb2.placer.aRanger": "À ranger · {n}",
+  "deb2.placer.ranges": "Déjà rangés · {n}",
+  "deb2.placer.rien": "Aucun article ne correspond.",
+  "deb2.placer.taille": "Taille {t}",
 };

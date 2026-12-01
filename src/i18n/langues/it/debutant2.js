@@ -21,4 +21,10 @@ export default {
   "deb2.stock.luH": "Letto {n} h fa",
   "deb2.stock.luJ": "Letto {n} g fa",
   "deb2.stock.pasLu": "Non letto: {liste}",
+  "deb2.placer.titre": "Riponi in fila {r}, colonna {c}",
+  "deb2.placer.cherche": "N° o modello",
+  "deb2.placer.aRanger": "Da riporre · {n}",
+  "deb2.placer.ranges": "Già riposti · {n}",
+  "deb2.placer.rien": "Nessun articolo corrisponde.",
+  "deb2.placer.taille": "Taglia {t}",
 };
