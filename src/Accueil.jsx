@@ -46,8 +46,9 @@ const TempsGagne = lazySur(() => import('./accueil/TempsGagne.jsx'));
 // (5 nov.) Les navigateurs où l'extension SERVIE s'installe : une source, la même
 // que l'app — jamais « Chrome obligatoire ». Module léger.
 import { navigateursServis, NAVS_ORDINATEUR_TEXTE as NAVS_ORDI } from './navigateursServis.js';
-// (14 nov., idée d'accueil 146) « Voir VRM en 45 s » : rien n'est téléchargé avant le toucher.
-import AccueilVideo from './accueil/AccueilVideo.jsx';
+// (14 nov., idée d'accueil 146 ; 1er déc. : la section vidéo) Un morceau à part, sous la ligne de flottaison :
+// il ne pèse rien dans le fichier d'entrée ; la vidéo elle-même n'est demandée qu'au toucher.
+const AccueilVideo = lazySur(() => import('./accueil/AccueilVideo.jsx'));
 import './design/studio-polices.css';        // Inter, la police de l'app (swap : jamais bloquante)
 import './accueil/accueil.css';               // le style de la page (1er déc. : l'identité en service)
 const SERVIS = navigateursServis();
@@ -304,7 +305,7 @@ export default function Accueil({ onEntrer }) {
           </figure>
         </section>
 
-        <AccueilVideo />
+        <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>
 
         <section className="av-fonctions" id="fonctions" data-section="fonctions">
           <div className="av-in">

@@ -132,6 +132,7 @@
 
 /* La vidéo : le texte à gauche, l'affiche à droite, un grand rond « lecture ». */
 .av-video{padding-top:176px}
+.av-video-attente{min-height:816px}
 .av-video-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center}
 .av-video-texte .av-note{margin-top:14px}
 .av-video-carte{position:relative;display:block;justify-self:center;width:min(360px,100%);padding:0;border:0;background:none;cursor:pointer;font:inherit;color:inherit;border-radius:32px}
@@ -348,6 +349,7 @@
   .av-bulles{margin-top:28px}
   .av-bulle-2,.av-bulle-3{display:none}
   .av-video{padding-top:112px}
+  .av-video-attente{min-height:900px}
   .av-video-grille{grid-template-columns:1fr;gap:32px}
   .av-video-carte{width:min(300px,80vw)}
   .av-video-fermer{top:-54px;right:0}
