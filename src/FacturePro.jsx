@@ -1219,6 +1219,16 @@ export async function envoyerFacturesSerie(deps, txs, ventes) {
   relireFactures(deps); relireEtatEnvoi(deps);
   return { faits, pasFaits };
 }
+// (1er déc., lot argent-simple — Julien : « simple mais beau ») Le bouton plein « Nouvelle facture » n'a de sens que s'il y a
+// une vente Pro (un e-mail « vente à un professionnel » LU, ou une facture Pro déjà rangée) : `oui` alors, sinon `non` —
+// lecture en cours ou pas su compris (« pas su » ne vaut pas « oui », CLAUDE.md §5). Aucune règle neuve : les MÊMES lectures
+// que « À envoyer » (`useFactures`). Un attribut `data-fac-ventes-pro` dit ce qui a été lu (vide = pas su).
+export const nVentesPro = (d) => (!d ? null : new Set([...(d.ventesPro ? d.ventesPro.keys() : []), ...(d.factures ? d.factures.keys() : [])]).size);
+export function SiVentePro({ deps, oui = null, non = null }) {
+  const d = useFactures(deps);
+  const n = nVentesPro(d);
+  return <>{n > 0 ? oui : non}<span hidden data-fac-ventes-pro={n == null ? '' : String(n)}/></>;
+}
 export function FacturesAEnvoyer({ deps }) {
   const d = useFactures(deps);
   const cfg = useFicheFacturation(deps);

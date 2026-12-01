@@ -4,7 +4,8 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
-import ecran_cloture_simple from './fr/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
+import ecran_cloture_simple from './fr/clotureSimple.js';
+import ecran_argent_simple from './fr/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_installer from './fr/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './fr/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './fr/rangement.js';
@@ -2494,6 +2495,7 @@ export default {
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
   ...ecran_cloture_simple,
+  ...ecran_argent_simple,
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,

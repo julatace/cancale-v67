@@ -145,6 +145,7 @@ const ListeFacturesPro = aLaDemande(() => import('../FacturePro.jsx').then((m) =
 const BanqueCarteL = aLaDemande(() => import('../banque/BanqueCarte.jsx'));   // (28 nov., lot banque-factures)
 const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesCarte.jsx'));
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
+const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
 // Le taux est un RÉGLAGE, pas une constante : il dépend de l'activité et de
 // l'option pour le versement libératoire, et lui seul connaît le sien.
@@ -1164,20 +1165,24 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
   // recherche (+ « ⋯ » : relire, Excel, ma facture, réglages — les mêmes gestes, la même feuille), UN segmenté
   // En attente · Comptabilisées, la liste (le même tableau) ou un état vide dessiné ; les cartes d'hier dessous.
   // (20 nov., lot argent-natif) Au téléphone, « Argent » est le grand titre de la coque : l'écran ne le redit pas.
+  const pleinFacture = <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} titre={tr('compta.nouvelleFacture')} attrs={{ 'data-v2-principal': 'facture', 'data-fac-principal': '' }} onClick={()=>setShowForm(true)}>{tr('v2.fac.nouvelle')}</BoutonV2>;
   if (designV2 && argentNav) return (
     <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
       <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
+        {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
+            geste vit dans l'état vide et dans « ⋯ ». */}
         {ordiFac ? <div className="v2-titre-ligne"><h1>{L.argent}</h1>
-          <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} titre={tr('compta.nouvelleFacture')} attrs={{ 'data-v2-principal': 'facture', 'data-fac-principal': '' }} onClick={()=>setShowForm(true)}>{tr('v2.fac.nouvelle')}</BoutonV2></div> : null}
+          <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/></div> : null}
         {argentNav}
       </header>
       <div className="v2-fac-outils" data-v2-fac-outils="">
         <div className="v2-fac-champ"><ChampRecherche valeur={searchInput} onChange={(v)=>{ setSearchInput(v); setSearch(v); setPage(null); }} placeholder={tr('v2.fac.chercher')} label={tr('v2.fac.chercher')} data-v2-fac-recherche=""/></div>
-        {ordiFac ? null : <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} titre={tr('compta.nouvelleFacture')} attrs={{ 'data-v2-principal': 'facture', 'data-fac-principal': '' }} onClick={()=>setShowForm(true)}>{tr('v2.fac.nouvelle')}</BoutonV2>}
+        {ordiFac ? null : <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/>}
         <BoutonIconeV2 icone={<Icon name="more" size={22}/>} label={tr('compta.autresActionsFactures')} onClick={()=>setMenuFac(true)} attrs={{ 'data-fac-plus': '', 'aria-haspopup': 'dialog', 'aria-expanded': menuFac }}/>
       </div>
       {menuFac && <SheetShell onClose={()=>setMenuFac(false)} maxWidth={420} titre={tr('compta.factures')} data-fac-menu="">
         <div className="vrm-fiche-menu" onClickCapture={(ev)=>{ const b = ev.target && ev.target.closest && ev.target.closest('button'); if (b) setTimeout(()=>setMenuFac(false), 0); }}>
+          <button type="button" data-fac-menu-geste="nouvelle" onClick={()=>setShowForm(true)}><Icon name="plus" size={16}/>{tr('compta.nouvelleFacture')}</button>
           <button type="button" data-fac-menu-geste="relire" disabled={fetching} onClick={relireFacturesClic}><Icon name="sync" size={16}/>{fetching?tr('reglages.langue.chargement'):tr('compta.relireFactures')}</button>
           <button type="button" data-fac-menu-geste="excel" onClick={exportExcel}><Icon name="save" size={16}/>{tr('compta.exporterExcel')}</button>
           <button type="button" data-fac-menu-geste="fiche" onClick={()=>setShowPro(v=>!v)}><Icon name="receipt" size={16}/>{tr('compta.maFacture')}</button>
@@ -1191,7 +1196,15 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       <SegmentV2 label={tr('compta.factures')} value={zone} onChange={(z)=>{ setZone(z); setPage(null); }} attrs={{ 'data-fac-zones': '' }}
         options={[{ v: 'attente', l: tr('compta.attente'), n: counters.attente }, { v: 'comptabilisees', l: tr('compta.comptabilisees'), n: counters.comptabilisees }]}/>
       {search.trim() ? <p className="v2-ar-reste" style={{margin:0}}>{trj('compta.resultatsDansToutes', { n: fullList.length, search: search })}</p> : null}
-      {list.length === 0
+      {/* (1er déc., lot argent-simple) « En attente » vide, sans recherche : un état vide beau, UNE phrase, UN geste (secondaire
+          s'il n'y a aucune vente Pro — le plein reste au titre quand il y en a une). */}
+      {list.length === 0 && !search.trim() && zone === 'attente'
+        ? <div className="v2-fac-vide v2-fac-vide-beau" data-factures-vide={zone} data-fac-vide-beau="">
+            <span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={28}/></span>
+            <b>{tr('ars.fac.vide')}</b>
+            <span>{tr('ars.fac.videDetail')}</span>
+            <SiVentePro deps={DEPS_FACTURE} non={<Bouton variante="secondaire" icone="plus" onClick={()=>setShowForm(true)} data-fac-vide-geste="">{tr('ars.fac.creer')}</Bouton>}/></div>
+      : list.length === 0
         ? <div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span>
             <b>{search.trim() ? <>{tr('compta.aucuneFactureTrouvee')} {search} ».</> : zone === 'attente' ? tr('compta.aucuneFactureAttente') : tr('compta.aucuneFactureComptabilisee')}</b>
             {!search.trim() && zone !== 'attente' ? <span>{tr('compta.factureArriveIci')}</span> : null}</div>
@@ -2951,6 +2964,8 @@ const ouvrirRepliCompta = (id, essai = 0) => {
       return;
     }
     if (!d.open) d.open = true;
+    // (1er déc., lot argent-simple) La carte est rangée dans un groupe replié : il s'ouvre aussi.
+    for (let p = d.parentElement && d.parentElement.closest('details'); p; p = p.parentElement && p.parentElement.closest('details')) if (!p.open) p.open = true;
     requestAnimationFrame(() => { try { d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} });
   } catch (_) {}
 };
@@ -5105,8 +5120,6 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
         </>)}
       </div>}
       <div className="vrm-argent-partie" data-argent-vue="resume" hidden={vue !== 'resume'}>
-        {/* (15 nov., lot argent-plus) Un seuil de l'année à 80 % ou 100 % : en tête, jusqu'à « Compris » (rien sinon). */}
-        <AlertesSeuilsArgent />
         {/* (17 nov., nouveau design · phase 2) Allumé : « Mois » (src/designV2/ArgentMois.jsx) à la place des réponses, de
             « À venir » et des six mois — qui restent MONTÉS, cachés (mêmes lectures, mêmes data-*). Éteint : rien ne change. */}
         {designV2 ? <ARegler onglet="argent" Icon={Icon}/> : null}
@@ -5127,6 +5140,10 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
             <h2 className="vrm-compta-question" data-compta-question="detail">{tr('compta.detail')}</h2>
           </div>
           <div className="vrm-compta-replis">
+            {/* (1er déc., lot argent-simple — Julien : « simple mais beau ») Les huit rapports en TROIS rangées : ce que tu gagnes
+                et reçois, tes frais, les rapports à partager. Les mêmes cartes, montées dedans (`ouvrirRepliCompta` ouvre le groupe). */}
+            <ComptaRepli id="compta-groupe-gains" titre={tr('ars.gr.gains')} resume={tr('ars.gr.gainsSous')} attrs={{ 'data-compta-groupe': 'gains' }}>
+            <div className="vrm-compta-replis vrm-compta-sous-replis">
             {/* (10 nov.) Le bénéfice ligne par ligne : son chiffre est en tête (widget « Bénéfice »), son calcul ici. */}
             <ComptaRepli id="compta-benefice" titre={tr('compta.benefice')} resume="Le calcul, ligne par ligne">
       <BeneficeCompta compta={data} onNav={onNav} sansCompte={comptesLus && Array.isArray(accounts) && accounts.length === 0}
@@ -5136,14 +5153,6 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           <ComptaRepli id="compta-ca" titre={TITRE_CARTE_CA} resume="Par période : jour de la vente, puis jour du versement">
             <CaParPeriodeCarte dansRepli lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
-          {/* (5 nov., chantier F) Le bilan du mois en une page, et le délai de paiement par site. */}
-          <ComptaRepli id="compta-bilan" titre={tr('compta.bilanMois')} resume="Vendu, reçu, dépensé, bénéfice, meilleur compte — en PDF">
-            <BilanMoisCarte liveStats={liveStats} compta={data} />
-          </ComptaRepli>
-          {/* (11 nov., lot rapport-mois) Le rapport du mois en PDF, à partager. */}
-          <ComptaRepli id="compta-rapport" titre={tr('compta.rapportMois')} resume="Un PDF de 2 à 4 pages, à partager">
-            <RapportMoisCarte liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} />
-          </ComptaRepli>
           <ComptaRepli id="compta-delai" titre={tr('compta.delaiPaiement')} resume="Combien de jours entre la vente et le versement, site par site">
             <DelaiPaiementCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
@@ -5151,6 +5160,10 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
           <ComptaRepli id="compta-porte-monnaie" titre={tr('compta.porteMonnaie')} resume="Disponible et en attente, compte par compte">
             <PorteMonnaieCompta accounts={accounts} panelOff={panelOff}/>
           </ComptaRepli>
+            </div>
+            </ComptaRepli>
+            <ComptaRepli id="compta-groupe-frais" titre={tr('ars.gr.frais')} resume={tr('ars.gr.fraisSous')} attrs={{ 'data-compta-groupe': 'frais' }}>
+            <div className="vrm-compta-replis vrm-compta-sous-replis">
           <ComptaRepli id="compta-charges" titre={tr('compta.depenses2')} resume={(depenses.length || abonnements.length || packs.length || fixes.length)
               ? [depenses.length ? `${depenses.length} dépense${depenses.length > 1 ? 's' : ''}` : null, abonnements.length ? `${abonnements.length} abonnement${abonnements.length > 1 ? 's' : ''}` : null, packs.length ? `${packs.length} pack${packs.length > 1 ? 's' : ''}` : null].filter(Boolean).join(' · ')
               : 'Cartons, abonnements, frais : rien de noté'}>
@@ -5318,8 +5331,25 @@ function ComptaPro({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, pan
 
               </div>
             </ComptaRepli>
+            </div>
+            </ComptaRepli>
+            <ComptaRepli id="compta-groupe-rapports" titre={tr('ars.gr.rapports')} resume={tr('ars.gr.rapportsSous')} attrs={{ 'data-compta-groupe': 'rapports' }}>
+            <div className="vrm-compta-replis vrm-compta-sous-replis">
+          {/* (5 nov., chantier F) Le bilan du mois en une page, et le délai de paiement par site. */}
+          <ComptaRepli id="compta-bilan" titre={tr('compta.bilanMois')} resume="Vendu, reçu, dépensé, bénéfice, meilleur compte — en PDF">
+            <BilanMoisCarte liveStats={liveStats} compta={data} />
+          </ComptaRepli>
+          {/* (11 nov., lot rapport-mois) Le rapport du mois en PDF, à partager. */}
+          <ComptaRepli id="compta-rapport" titre={tr('compta.rapportMois')} resume="Un PDF de 2 à 4 pages, à partager">
+            <RapportMoisCarte liveStats={liveStats} compta={data} panelOff={panelOff} accounts={accounts} />
+          </ComptaRepli>
+            </div>
+            </ComptaRepli>
           </div>
         </section>
+        {/* (15 nov., lot argent-plus) Un seuil de l'année à 80 % ou 100 %, jusqu'à « Compris » (rien sinon).
+            (1er déc., lot argent-simple) EN BAS : le chiffre du mois passe devant (Julien : « simple mais beau »). */}
+        <AlertesSeuilsArgent />
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="declarer" hidden={vue !== 'declarer'}>

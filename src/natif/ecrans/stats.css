@@ -7,6 +7,26 @@
   /* (reprise) La barre s'aligne sur les cartes (même marge), au téléphone comme à l'ordinateur. */
   .n-ps-barre { margin: 0 var(--n-marge) 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   .n-ps-barre > * { flex: 1 1 220px; min-width: 0; max-width: 420px; }
+  /* (1er déc., lot argent-simple) UN niveau de choix : les rubriques s'étirent, la période est un menu compact sur la même
+     ligne (jamais une 2e rangée de segments). Le chiffre du mois passe devant, en grand, sans carte. */
+  .n-ps-barre { flex-wrap: nowrap; }
+  .n-ps-barre > .n-ps-fenetre { flex: 0 0 auto; max-width: none; }
+  .n-ps-fenetre { position: relative; display: inline-flex; align-items: center; min-height: 44px; border: 1px solid var(--n-trait); border-radius: 8px; background: var(--n-carte); color: var(--n-encre); }
+  .n-ps-fenetre select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: var(--n-t-controle); padding: 0 28px 0 12px; min-height: 42px; cursor: pointer; border-radius: 8px; }
+  .n-ps-fenetre select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-ps-fenetre-fleche { position: absolute; right: 10px; top: 50%; transform: translateY(-60%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
+  .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .n-ps-mois { margin: 0 var(--n-marge) 16px; display: flex; flex-direction: column; gap: 2px; }
+  .n-ps-mois-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-ps-mois-v { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .n-ps-mois-moins { font: var(--n-t-corps-fort); color: var(--n-encre-2); letter-spacing: 0; }
+  /* Argent → Prix qui marche : le chiffre, sa ligne « sur N annonces », « Pourquoi ? » replié ; la taille à l'encre. */
+  .n-pm-tete { display: flex; flex-direction: column; gap: 2px; padding: 16px; }
+  .n-pm-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-pm-v { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .n-pm-sur { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-pm-taille { color: var(--n-encre-2); font-weight: 600; }
+  .n-ps-mois-raison { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-ps-serie { padding: 4px 0 0; }
   .n-ps-serie + .n-ps-serie { border-top: 1px solid var(--n-trait); }
   .n-ps-serie-tete { display: flex; justify-content: space-between; gap: 12px; margin: 8px 16px 0; font: var(--n-t-legende); color: var(--n-encre-2); }

@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot argent-simple) docs/passation/2026-12-01-argent-simple.md : Argent plus simple (chiffre du mois d'abord, un seul choix, prix habituel).
+  { id: 'argent-simple', date: '2026-12-01', titre: 'Argent plus simple à lire', phrase: 'Le chiffre du mois d’abord, un seul choix, le détail sous « Pourquoi ? ».', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (1er déc., lot cloture-simple) docs/passation/2026-12-01-cloture-simple.md : « Clôturer l'année » en étapes claires.
   { id: 'cloture-simple', date: '2026-12-01', titre: 'Clôturer l’année, étape par étape', phrase: 'Un anneau, une étiquette par étape et le détail sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous' },
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.

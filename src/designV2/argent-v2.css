@@ -335,3 +335,17 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 :root[data-theme="dark"] .v2-fac .v2-fac-vide b { color: var(--v2-muet); }
 .v2-fac .v2-fac-vide-ic { width: 28px; height: 28px; border-radius: 8px; }
 .v2-fac .v2-fac-vide-ic svg { width: 16px; height: 16px; }
+/* (1er déc., lot argent-simple — Julien : « simple mais beau ») « Aucune facture à faire » : une carte basse, l'icône en
+   médaillon neutre, UNE phrase et sa ligne, le geste à droite (secondaire : le plein n'existe que s'il y a une vente Pro). */
+.v2-fac .v2-fac-vide.v2-fac-vide-beau { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center;
+  padding: 14px 16px; border-radius: 14px; background: var(--v2-carte); box-shadow: var(--v2-carte-ombre); }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-ic { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 12px; background: var(--n-appui, var(--v2-teinte-fond)); color: var(--n-encre-2, var(--v2-muet)); }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-ic svg { width: 20px; height: 20px; }
+.v2-fac .v2-fac-vide-beau b { grid-column: 2; font: var(--n-t-corps-fort); color: var(--n-encre, var(--sv-encre)); }
+:root[data-theme="dark"] .v2-fac .v2-fac-vide-beau b { color: var(--n-encre, #F6F7F9); }
+.v2-fac .v2-fac-vide-beau > span:not(.v2-fac-vide-ic) { grid-column: 2; font: var(--n-t-second); color: var(--n-encre-2, var(--v2-muet)); }
+.v2-fac .v2-fac-vide-beau > button, .v2-fac .v2-fac-vide-beau > a { grid-column: 3; grid-row: 1 / 3; }
+@media (max-width: 420px) {
+  .v2-fac .v2-fac-vide.v2-fac-vide-beau { grid-template-columns: auto 1fr; }
+  .v2-fac .v2-fac-vide-beau > button, .v2-fac .v2-fac-vide-beau > a { grid-column: 1 / 3; grid-row: 3; justify-self: stretch; margin-top: 10px; }
+}
