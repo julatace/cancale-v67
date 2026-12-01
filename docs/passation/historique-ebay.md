@@ -1991,3 +1991,11 @@ le cas « en envoi ») : 3 rouges sur l'avant-revue, vert après ; mutation « s
 envois » ⇒ rouge. Build ; `ebay-form`, `ebay-annonces`, `ebay-relecture`, `ebay-visuel`,
 `ebay-photo-route`, `agent-ebay-push` verts ; `ebay-un-clic` rouge à l'identique sur la base
 33200ec6 (navigation `tab=plat_ebay`, sans rapport).
+
+
+### L'envoi eBay « comme Vinted » : étiquette déposée sur la vente, « Livrée » lue chez eBay (1er déc.)
+Julien : « les étiquettes doivent arriver dans Imprimer, dans les ventes ». Aucune API publique ne rend l'étiquette
+prépayée (Logistics ACHÈTE, interdite §2.8) : « Ajouter l'étiquette » (PDF pris sur eBay, refusé s'il porte le n° d'une
+autre commande, jamais écrasé) ⇒ `email_bordebay_{n°}` ⇒ « Imprimer N bordereaux » ; imprimée ⇒ `vrm_ebay_imprimes` ;
+« Livrée » = `GetOrders` → `ActualDeliveryTime` (relecture, ≤ 20, 1/h), jamais un délai. Détail et preuves :
+`docs/passation/2026-12-01-ebay-envoi.md` (audit `audit-ebay-envoi`, banc `ebay-envoi`).
