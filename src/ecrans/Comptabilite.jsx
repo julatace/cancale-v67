@@ -292,6 +292,10 @@ import { litigesEtRetours } from '../litigesTousSites.js';   // (23 nov., lot li
 const chargerRetours = () => import('../RetoursLitiges.jsx');
 const RetoursAchatBloc = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.RetoursAchatBloc })));
 const RetoursAImprimer = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.RetoursAImprimer })));
+// (30 nov., lot facture-acheteur-pro-bouton) « Envoyer la facture » d'une vente d'un compte Pro, dans la fiche d'une vente de Ventes
+// (« À envoyer », « En route ») et dans la conversation de Messages — la MÊME cellule que « Terminées » (src/FactureAcheteur.jsx).
+const CelluleFactureVenteC = aLaDemandeDiscret(() => import('../FactureAcheteur.jsx'));
+const factureDeRang = (r) => (r && (r.site || 'vinted') === 'vinted' && /^\d{4,20}$/.test(String(r.tx || '')) ? <CelluleFactureVenteC ligne={{ site: 'vinted', id: String(r.tx), compte: r.compte || '', titre: r.titre || '' }} deps={DEPS_FACTURE} forme="fiche"/> : null);
 const RetoursLot = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.RetoursLot })));
 const PasAPasRetour = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.PasAPasRetour })));
 const ARenvoyerJournee = aLaDemandeDiscret(() => chargerRetours().then((m) => ({ default: m.ARenvoyerJournee })));
@@ -22198,6 +22202,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 SON seuil ou moins, la phrase dit que VRM n'accepte jamais seul — c'est à lui. */}
             {!openConv.loading && !openConv.error && openConv.conversation?.opposite_user && (()=>{ const regNa = bleamDe(load('vinted_bleam', null), String(openConv.acc?.vinted_user_id||'')).noteAcheteurs;
               return <div className="vrm-fil-note" data-fil-note=""><NoteAcheteurApp u={openConv.conversation.opposite_user} reglage={regNa}/><NoteAcheteurAvis u={openConv.conversation.opposite_user} reglage={regNa}/></div>; })()}
+            {/* (30 nov., lot facture-acheteur-pro-bouton) La FACTURE de la vente de ce fil (compte Pro seulement : la cellule se tait
+                sinon), par SA transaction (identité, §5) — jamais un achat (côté acheteur). Rien ne part sans son toucher dans la feuille. */}
+            {!openConv.loading && !openConv.error && (()=>{ const tF=openConv.conversation&&openConv.conversation.transaction; const txF=tF&&tF.id!=null?String(tF.id):''; if(!/^\d{4,20}$/.test(txF)||(tF.current_user_side&&tF.current_user_side!=='seller')) return null;
+              return <div className="vrm-fil-facture" data-fil-facture={txF}><CelluleFactureVenteC ligne={{ site: 'vinted', id: txF, compteCle: 'vinted:'+String(openConv.acc?.vinted_user_id||''), conv: String(openConv.convId||''), compte: accName(openConv.acc) }} deps={DEPS_FACTURE} forme="fiche"/></div>; })()}
             {/* (19 nov. soir) L'ARTICLE en tête du fil : photo, N°, prix, prix mini — par IDENTITÉ (`paireDeConv`, l'item de la
                 transaction), jamais par le titre ; sans article relié, rien. */}
             {(()=>{ if(openConv.loading||openConv.error) return null; const pcA=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation); const fA=ficheDeConv(pcA,openConv.acc); if(!fA) return null;
@@ -30020,7 +30028,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
                     const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
                     return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? 'toutes' : onglet}>
-                      <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
+                      <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
                         Generer={BoutonGenererNatif} avantRoute={avantRouteN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
                     </div>);

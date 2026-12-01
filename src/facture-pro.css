@@ -254,3 +254,42 @@ li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--
 .vrm-fp-langues { display: flex; flex-wrap: wrap; gap: 6px; }
 .vrm-fp-langues > button { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--vrm-line); background: var(--vrm-bg); color: var(--vrm-ink); font: inherit; font-size: 14px; cursor: pointer; }
 .vrm-fp-langues > button[aria-checked="true"] { border-color: var(--vrm-accent); box-shadow: inset 0 0 0 1px var(--vrm-accent); font-weight: 600; }
+
+/* ── (30 nov., lot facture-acheteur-pro-bouton) « Envoyer la facture » TOUJOURS là sur une vente Pro ; ce qui manque, en
+   petit dessous (« Il manque : ton SIRET »). Le bouton garde sa forme (touche secondaire) ; en attente, le texte reste
+   l'encre (pas d'accent : rien ne part d'un toucher). « Revoir » à côté d'une facture émise. */
+.vrm-fa-envoyer:has(> small), .vrm-fa-envoyer.is-attente { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
+  white-space: normal; text-align: left; padding: 6px 12px; max-width: 100%; min-height: 44px; }
+.vrm-fa-envoyer.is-attente { color: var(--n-encre); }
+.vrm-fa-envoyer-t { line-height: 1.2; }
+.vrm-fa-envoyer-s { font-size: 12px; font-weight: 500; line-height: 1.25; color: var(--n-encre-2); overflow-wrap: anywhere; }
+.vrm-fa-revoir { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--n-accent); flex: none; }
+[data-fa-cellule="fiche"] .vrm-fa-envoyer { flex: 0 1 auto; }
+.vrm-fp-lien-geste { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--n-gris-fond);
+  color: var(--n-encre); font-weight: 600; font-size: 15px; text-decoration: none; }
+.vrm-fp-lien-geste:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+/* (30 nov., Julien sur sa capture d'Argent → Factures : « c'est atroce, on dirait une liste de courses ») « À envoyer » en
+   rangées natives : photo, titre, prix, pastille d'état, N°, compte · Pro · acheteur · date, UN geste à droite. Les refus
+   communs en tête, une fois chacun (« Pourquoi ? » replié). Aucune couleur nouvelle : les jetons natifs. */
+.vrm-fa-n { font-size: 15px; font-weight: 600; color: var(--n-encre-2); font-variant-numeric: tabular-nums; margin-left: 4px; }
+.vrm-fa-raison { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 10px 0 0;
+  padding: 10px 12px; border-radius: 12px; background: var(--n-gris-fond); color: var(--n-encre); font-size: 14px; line-height: 1.35; }
+.vrm-fa-raison > span { flex: 1 1 220px; min-width: 0; }
+.vrm-fa-raisons { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.vrm-fa-raisons > li { padding: 10px 12px; border-radius: 12px; background: var(--n-gris-fond); color: var(--n-encre); font-size: 14px; line-height: 1.35; }
+.vrm-fa-raisons > li > b { font-variant-numeric: tabular-nums; }
+.vrm-fa-raisons .n-pourquoi { margin-top: 2px; }
+.vrm-fa-liste { margin: 12px -16px -16px; display: grid; border-top: .5px solid var(--n-trait, var(--vrm-line)); }
+.vrm-fa-ligne + .vrm-fa-ligne { border-top: .5px solid var(--n-trait, var(--vrm-line)); margin-left: 76px; }
+.vrm-fa-ligne + .vrm-fa-ligne > .n-rangee { margin-left: -76px; }
+.vrm-fa-ligne .n-rangee-fin { flex: none; }
+.vrm-fa-pro { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  letter-spacing: .02em; background: var(--n-encre); color: var(--n-fond); flex: none; }
+.vrm-fil-facture { padding: 8px 12px 0; }
+.vrm-fa-raisons > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.vrm-fa-raisons > li > .n-pourquoi { margin: 0 0 0 auto; padding: 0; }
+.vrm-fa-raisons > li > .n-pourquoi[open] { flex-basis: 100%; margin-left: 0; }
+.vrm-fa-raisons > li { padding: 2px 4px 2px 12px; align-items: center; }
+.vrm-fa-ligne .vrm-fa-pro { margin: 0 4px; }
+.vrm-vn-facture { padding: 0 16px; }
+.vrm-vn-facture:empty { display: none; }

@@ -327,3 +327,11 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"][data-grand-texte] body .vrm-argent :is([data-compta-echeance], [data-prevision-urssaf]) span[style*="nowrap"] { white-space: normal !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"][data-grand-texte] body .vrm-argent .vrm-compta-carte .vrm-compta-hero { font-size: 28px !important; line-height: 1.15 !important; }
 }
+/* (30 nov., Julien sur sa capture de Factures : « c'est moche ») « Aucune facture en attente. » n'est plus une grande carte vide
+   au-dessus de ce qui compte : UNE ligne calme (icône 28, texte à gauche), la liste « À envoyer » prend la place. */
+.v2-fac .v2-fac-vide { flex-direction: row; justify-content: flex-start; align-items: center; min-height: 0; padding: 10px 14px; gap: 10px;
+  border-radius: 14px; box-shadow: none; text-align: left; font-size: 14px; }
+.v2-fac .v2-fac-vide b { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--v2-muet); }
+:root[data-theme="dark"] .v2-fac .v2-fac-vide b { color: var(--v2-muet); }
+.v2-fac .v2-fac-vide-ic { width: 28px; height: 28px; border-radius: 8px; }
+.v2-fac .v2-fac-vide-ic svg { width: 16px; height: 16px; }
