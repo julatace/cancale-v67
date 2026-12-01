@@ -11,7 +11,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
   // passe par le Segmente commun (posé en boutons natifs). La copie locale est la VRAIE `ecrireCopieLocale` d'App.jsx (plus bas).
   window.Pourquoi=({children})=>React.createElement('details',null,React.createElement('summary',null,'Pourquoi ?'),children);window.NumeroEcritSetting=()=>null;window.NumeroSurVinted=()=>null;window.Bouton=({variante,style,children,...p})=>React.createElement('button',{type:'button',...p},children);window.VerifCoupeesSetting=()=>null;window._saveTimers={};
   window.Segmente=({label,value,onChange,options})=>React.createElement('div',{role:'group','aria-label':label},options.map(o=>React.createElement('button',{key:o.v,type:'button','aria-pressed':value===o.v,onClick:()=>onChange(o.v)},o.l)));});
- const s=fs.readFileSync('src/App.jsx','utf8');const copie=s.slice(s.indexOf('const _avantCopieLocale = {};'),s.indexOf('const save = (k,v,quand) =>'));assert.ok(copie.includes('const ecrireCopieLocale'));
+ const s=fs.readFileSync('src/App.jsx','utf8');const copie=s.slice(s.indexOf('const _avantCopieLocale = {};'),s.indexOf('const save = (k,v,quand,opts) =>'));assert.ok(copie.includes('const ecrireCopieLocale'));
  const code=copie+'\n'+s.slice(s.indexOf('function NumerosSetting('),s.indexOf("// ── LE N° DANS LE TEXTE DE L'ANNONCE VINTED"));
  await p.addScriptTag({content:esbuild.transformSync(code+';window.NumerosSetting=NumerosSetting;',{loader:'jsx'}).code});
  await p.evaluate(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(NumerosSetting,{nu:true})));

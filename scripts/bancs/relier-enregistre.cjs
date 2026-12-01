@@ -54,6 +54,7 @@ const ACHATS = MODELES.map((m, i) => ({ ...sc.ordre({ tx: String(91100001 + i), 
 const ACHAT_DE = new Map(VENTES.map((v, i) => [v.transaction_id, ACHATS[i].transaction_id]));
 // Ce que l'extension écrira ensuite (X) : une vente À EXPÉDIER (elle reçoit un N°) et un achat neuf.
 const VENTE_NEUVE = sc.ordre({ tx: '96199999', titre: 'Nike Vomero 5 gris taille 42', prix: 80, statut: sc.STATUT_AEXP, tus: 'needs_action', dateMs: NOW - 3600e3 });
+const VENTE_NEUVE2 = sc.ordre({ tx: '96199998', titre: 'Adidas Campus 00s gris taille 40', prix: 70, statut: sc.STATUT_AEXP, tus: 'needs_action', dateMs: NOW - 1800e3 });
 const ACHAT_NEUF = sc.ordre({ tx: '91199999', conv: '97199999', titre: 'Nike Vomero 5 gris 42', prix: 30, statut: sc.STATUT_RELAIS, dateMs: NOW - 2 * J });
 
 function fabriquer() {
@@ -172,7 +173,7 @@ async function unLien(pg) {
       await pA.pg.screenshot({ path: path.join(CAPT, 'X-apres-extension.png') });
     }
     // ── A : « N achats arrivés sans vente · Les relier en série » (Achats), l'écran Ventes resté monté derrière ─────────
-    if (joue('A') || joue('P')) {
+    if (joue('A') || joue('Y') || joue('P')) {
       const avant = liensDe(H.dataMain(base));
       // Dans l'app (sans recharger) : la barre ▸ Achats. Ventes reste montée (écran gardé), avec SA carte des ventes.
       await pA.pg.evaluate(() => { const x = [...document.querySelectorAll('a, button, [role="tab"], [role="link"]')].find((e) => e.getClientRects().length && /^\s*Achats\s*\d*\s*$/.test(e.textContent || '')); if (x) x.click(); });
@@ -199,32 +200,58 @@ async function unLien(pg) {
       const l = liensDe(H.dataMain(base));
       await pA.pg.screenshot({ path: path.join(CAPT, 'A-achats-serie.png') });
       dit(faits === 3 && n(l) === n(avant) + 3 && justes(l), `A trois achats reliés depuis Achats, en base (${n(avant)} → ${n(l)})`, l);
+      // Y — toujours sur Achats : l'extension capte une 2ᵉ vente à expédier ; tous les écrans montés relisent les ventes
+      // (Achats, ses colis, « À retirer ») et la numérotent — leurs cartes des ventes réécrites ne retirent aucun lien.
+      if (joue('Y') || joue('P')) {
+        const avantY = liensDe(H.dataMain(base));
+        const sold = base.lignes.get(`harvest_${UID}_orders_sold`);
+        sold.data = { ...sold.data, capturedAt: iso(Date.now()), nItems: sold.data.payload.my_orders.length + 1, payload: { my_orders: [VENTE_NEUVE2, ...sold.data.payload.my_orders] } }; sold.updated_at = iso(Date.now());
+        const t0 = Date.now();
+        await pA.pg.evaluate((uid) => { for (const quoi of ['ventes', 'achats']) window.dispatchEvent(new CustomEvent('vrm:ext', { detail: { type: 'maj', quoi, uid } })); }, UID);
+        await H.attendre(() => { const o = (H.dataMain(base) || {}).vinted_sale_overrides || {}; return !!(o['96199998'] && o['96199998'].numero); }, 20000);
+        await pA.pg.waitForTimeout(4000);
+        const lY = liensDe(H.dataMain(base));
+        const o2 = ((H.dataMain(base) || {}).vinted_sale_overrides || {})['96199998'];
+        dit(!!(o2 && o2.numero), `Y la 2ᵉ vente captée est relue sur Achats et reçoit son N° (${o2 && o2.numero})`);
+        dit(Object.keys(avantY).every((k) => lY[k] === avantY[k]), `Y les ${n(avantY)} liens restent en base (${n(lY)})`, { perdus: Object.keys(avantY).filter((k) => lY[k] !== avantY[k]), ecritures: H.ecrituresMain(base, t0).map((e) => e.page + ':' + e.meth + '→' + e.resultat).join(', ') });
+      }
       // Retour à Ventes, dans l'app : l'écran gardé reprend.
       await pA.pg.evaluate(() => { const x = [...document.querySelectorAll('a, button, [role="tab"], [role="link"]')].find((e) => e.getClientRects().length && /^\s*Ventes\s*\d*\s*$/.test(e.textContent || '')); if (x) x.click(); });
       await attendrePg(pA.pg, () => !!document.querySelector('[data-vt-plus-prix]'), 20000);
       await pA.pg.waitForTimeout(1500);
     }
-    // ── P : un prix tapé sur la vente à expédier (« À envoyer », l'écran monté AVANT les liens) ─────────────
+    // ── P : retour à Ventes (l'écran monté AVANT les liens d'Achats) : « + prix » sur une vente libre ───────────
     if (joue('P')) {
       const avant = liensDe(H.dataMain(base));
       const t0 = Date.now();
-      const ouvert = await pA.pg.evaluate(() => {
-        const b = [...document.querySelectorAll('[data-vt-plus-prix]')].find((y) => { if (!y.getClientRects().length) return false; let p = y; for (let i = 0; i < 12 && p; i++, p = p.parentElement) if (/Vomero/.test(p.textContent || '') && !/Samba|Spezial/.test(p.textContent || '')) return true; return false; });
-        if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true;
+      // La ligne : celle d'une vente libre (pas une vente à expédier, qui a un N°) ; son n° se lit par son TITRE inventé, unique ici.
+      const titre = await pA.pg.evaluate(() => {
+        for (const b of document.querySelectorAll('[data-vt-plus-prix]')) {
+          if (!b.getClientRects().length) continue;
+          let r = b; for (let i = 0; i < 10 && r && !/taille \d+/.test(r.textContent || ''); i++) r = r.parentElement;
+          const t = r ? ((r.textContent || '').match(/([A-Z][^\n]*? taille \d+)/) || [])[1] || '' : '';
+          if (!t || /Vomero|Campus/.test(t)) continue;
+          b.scrollIntoView({ block: 'center' }); b.click(); return t;
+        }
+        return '';
       });
+      const vente = VENTES.find((v) => titre && titre.includes(v.title));
+      const cible = vente ? vente.transaction_id : '';
       let tape = false;
-      if (ouvert && await attendrePg(pA.pg, () => !!document.querySelector('[data-vt-prix-champ]'), 6000)) {
+      if (cible && await attendrePg(pA.pg, () => !!document.querySelector('[data-vt-prix-champ]'), 6000)) {
         const ch = pA.pg.locator('[data-vt-prix-champ]').first();
         await ch.fill('30'); await ch.press('Enter'); tape = true;
       }
-      dit(tape, 'P « + prix » sur la vente à expédier : il tape 30 €');
-      await H.attendre(() => { const o = ((H.dataMain(base) || {}).vinted_sale_overrides || {})['96199999']; return !!(o && /30/.test(String(o.buyPrice || ''))); }, 10000);
+      dit(tape, `P « + prix » sur une vente libre de Ventes (${cible}) : il tape 30 €`);
+      await H.attendre(() => { const o = ((H.dataMain(base) || {}).vinted_sale_overrides || {})[cible]; return !!(o && /30/.test(String(o.buyPrice || ''))); }, 10000);
       await pA.pg.waitForTimeout(2500);
       const l = liensDe(H.dataMain(base));
-      const o = ((H.dataMain(base) || {}).vinted_sale_overrides || {})['96199999'] || {};
+      const o = ((H.dataMain(base) || {}).vinted_sale_overrides || {})[cible] || {};
       await pA.pg.screenshot({ path: path.join(CAPT, 'P-prix-tape.png') });
       dit(/30/.test(String(o.buyPrice || '')), `P son prix est en base (${o.buyPrice})`);
       dit(Object.keys(avant).every((k) => l[k] === avant[k]), `P les ${n(avant)} liens posés avant RESTENT (${n(l)} en base)`, { perdus: Object.keys(avant).filter((k) => l[k] !== avant[k]), ecritures: H.ecrituresMain(base, t0).map((e) => e.page + ':' + e.meth + '→' + e.resultat).join(', ') });
+      const loc = await liensLocaux(pA.pg);
+      dit(loc && Object.keys(avant).every((k) => loc[k] === avant[k]), 'P … et dans le navigateur');
     }
     // ── R : rechargé ────────────────────────────────────────────────────────
     if (joue('R')) {
