@@ -28,7 +28,7 @@ if (Number.isFinite(cible)) {
   vm.createContext = function (...a) {
     const c = creer.apply(this, a);
     try {
-      vm.runInContext(`(() => { const V = Date, d = ${decalage}; const m = () => V.now() + d;
+      vm.runInContext(`(() => { if (!/\\[native code\\]/.test(Function.prototype.toString.call(Date.now))) return; /* (1er déc.) une Date déjà posée (heure du jeu, ou la fausse de node) reste */ const V = Date, d = ${decalage}; const m = () => V.now() + d;
         class F extends V { constructor(...a) { if (a.length === 0) super(m()); else super(...a); } static now() { return m(); } }
         globalThis.Date = F; })();`, c);
     } catch (_) { /* contexte fermé à l'écriture : laissé tel quel */ }
