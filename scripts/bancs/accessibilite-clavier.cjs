@@ -139,7 +139,7 @@ const saboter = (pg) => (!MUTATION ? null : pg.evaluate((m) => {
 // Les 40 premiers arrêts de Tab : où va le focus. Le CONTENU de l'écran = <main>, ou la feuille MODALE ouverte
 // (`role=dialog aria-modal`, rendue par portail hors de <main>) quand il y en a une.
 async function parcourir(pg) {
-  const pbVisibles = [], pbIndic = [], vus = new Set(); let dansContenu = 0, horsModale = 0, modale = false;
+  const pbVisibles = [], pbIndic = [], vus = new Set(), hors = []; let dansContenu = 0, horsModale = 0, modale = false;
   for (let i = 0; i < 40; i++) {
     await pg.keyboard.press('Tab'); await pg.waitForTimeout(40);
     const f = await lireFocus(pg);
@@ -147,12 +147,12 @@ async function parcourir(pg) {
     if (vus.has(f.html)) continue; vus.add(f.html);
     if (process.env.BANC_DUMP) console.log('       → ' + f.html);
     const o = await pg.evaluate(() => { const a = document.activeElement; const m = document.querySelector('[role="dialog"][aria-modal="true"]'); return { main: !!(a && a.closest('main')), modale: !!m, dansModale: !!(a && m && m.contains(a)) }; });
-    if (o.modale) { modale = true; if (!o.dansModale) horsModale++; }
+    if (o.modale) { modale = true; if (!o.dansModale) { horsModale++; hors.push(`n°${i + 1} ${f.html}`); } }   // (1er déc.) le diagnostic : OÙ le focus est sorti
     if (o.modale ? o.dansModale : o.main) dansContenu++;
     if (!f.visible || f.cache) pbVisibles.push(`${f.cache ? 'caché au lecteur' : 'invisible'} : ${f.html}`);
     else if (f.contraste < 3) pbIndic.push(`${f.contraste ? f.contraste + ':1 (' + f.quoi + ')' : 'aucun contour'} : ${f.html}`);
   }
-  return { pbVisibles, pbIndic, vus, dansContenu, horsModale, modale };
+  return { pbVisibles, pbIndic, vus, dansContenu, horsModale, modale, hors };
 }
 async function main() {
   A.srv.listen(A.PORT);
@@ -233,7 +233,7 @@ async function main() {
         // (30 nov.) Rouge : ce que <main> portait à ce moment-là (le diagnostic, jamais une excuse).
         const etatMain = dansMain > 0 ? '' : await pg.evaluate(() => { const m = document.querySelector('main'); if (!m) return 'pas de <main>'; const f = [...m.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"]),summary')]; const inertes = f.filter((e) => e.closest('[inert]')).length; return `<main data-ecran=${m.getAttribute('data-ecran')}> ${f.length} focusables (${f.filter((e) => !e.disabled && e.getClientRects().length).length} visibles, ${inertes} sous [inert]) ; modale ouverte : ${document.querySelectorAll('[role="dialog"][aria-modal="true"]').length} ; actif = ${document.activeElement ? document.activeElement.tagName + '.' + (document.activeElement.className || '') : '—'} ; texte = ${(m.innerText || '').slice(0, 120).replace(/\s+/g, ' ')}`; }).catch((e) => 'lecture impossible : ' + e.message);
         dit(dansMain > 0, `${T} ${nom} · K2 Tab entre dans le contenu de l'écran`, `${vus.size} arrêts, aucun dans <main> ni dans une feuille ouverte${etatMain ? ' — ' + etatMain : ''}`);
-        if (p.modale) dit(p.horsModale === 0, `${T} ${nom} · K2 une feuille ouverte garde le focus (Tab n'en sort pas)`, `${p.horsModale} arrêts hors de la feuille`);
+        if (p.modale) dit(p.horsModale === 0, `${T} ${nom} · K2 une feuille ouverte garde le focus (Tab n'en sort pas)`, `${p.horsModale} arrêts hors de la feuille : ${p.hors.join(' ║ ')}`);
         dit(pbVisibles.length === 0, `${T} ${nom} · K2 le focus ne va jamais sur un élément invisible ou caché`, `${pbVisibles.length} : ` + pbVisibles.slice(0, 4).join(' ║ '));
         dit(pbIndic.length === 0, `${T} ${nom} · K2 le focus est toujours visible (contour ≥ 3:1)`, `${pbIndic.length} : ` + pbIndic.slice(0, 5).join(' ║ '));
         if (process.env.BANC_DUMP) [...pbVisibles, ...pbIndic].forEach((x) => console.log('       · ' + x));
@@ -254,7 +254,7 @@ async function main() {
         const ouverte = await pg.waitForSelector('[role="dialog"][aria-modal="true"]', { timeout: 10000 }).then(() => true, () => false);
         dit(ouverte, `${T} K3 « À trancher » ouvert après le chargement : la feuille est là`);
         const p = await parcourir(pg);
-        dit(p.dansContenu > 0 && p.horsModale === 0, `${T} K3 Tab entre dans la feuille ouverte tard et n'en sort pas`, `${p.vus.size} arrêts, ${p.dansContenu} dans la feuille, ${p.horsModale} hors`);
+        dit(p.dansContenu > 0 && p.horsModale === 0, `${T} K3 Tab entre dans la feuille ouverte tard et n'en sort pas`, `${p.vus.size} arrêts, ${p.dansContenu} dans la feuille, ${p.horsModale} hors${p.hors.length ? ' : ' + p.hors.join(' ║ ') : ''}`);
         dit(p.pbIndic.length === 0 && p.pbVisibles.length === 0, `${T} K3 dans la feuille, le focus est visible`, [...p.pbVisibles, ...p.pbIndic].slice(0, 4).join(' ║ '));
         dit(errs.length === 0, `${T} K3 aucune erreur de page`, errs.slice(0, 2).join(' | '));
         await ctx.close();
