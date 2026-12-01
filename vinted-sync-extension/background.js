@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.475.0';
+const CODE_VERSION = '5.478.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2547,7 +2547,7 @@ let _diagRecents = Promise.resolve();
 // place, import) sont aussi comptées dans CE navigateur, par jour (aujourd'hui + hier), et publiées dans SA ligne
 // `ext_appareil_{id}` (`diag`). Des compteurs seulement : aucun n°, aucun texte.
 const DIAG_NAV = 'vrmDiagNav';
-const RE_DIAG_NAV = /^(?:suivi_|lecture_|versement_laisse|versement_plafond|import_|lectures_)/;
+const RE_DIAG_NAV = /^(?:suivi_|lecture_|versement_|import_|lectures_)/;   // 5.478 : tous les `versement_*` (refus, sans page, priorités)
 function diagNavAjoute(etat, cle, jour) {
   const e = etat && typeof etat === 'object' ? etat : {};
   let auj = e.auj && e.auj.jour === jour ? e.auj : null, hier = e.hier || null;
@@ -34992,6 +34992,62 @@ async function rangerVersementConversation(uid, v, domain) {
 let _versementEnCours = null;
 // `opts.fond` : le passage de fond — aucune part ordinaire, tout est rattrapage
 // (sous la réserve des autres lecteurs).
+// ══ 5.478 (1er déc., « versements rattrapage ») — PAR LA PAGE, ET LES DÉTAILS QUI MENTENT D'ABORD ═══════════════
+// MESURÉ (lecture seule, sa base, 1er déc.) :
+//  · 1 825 ventes « finalisées » dans la liste sans détail 450 (aucune date de versement : « à dater », URSSAF et « Reçu »
+//    par mois faussés), dont 1 731 sur son grand compte ; ce compte n'a reçu qu'UN détail depuis le 21 nov. alors que son
+//    onglet est ouvert chaque jour. Les détails partaient par `vintedGet` (jeton, sans cookie) : `ventes_lecture_ratee_401`
+//    ×770 sur la même famille de requêtes ; un refus marque la vente pour 24 h et ARRÊTE le passage ;
+//  · le relevé du porte-monnaie (`wallet/invoices/current`) de ce compte porte `invoice_lines: []` et `history: []` : AUCUNE
+//    source en lot (la ligne `forme_releve` vue chez lui est celle d'un autre chemin, `payments/public/api/payouts/new`) ;
+//  · des détails PÉRIMÉS : finalisée dans la liste, détail encore 230/440 ; remboursée avec un détail 230 ; livrée ou
+//    expédiée avec un détail 230 ; des détails 230 jamais relus depuis plus de 14 jours ;
+//  · des bons de RETOUR (achats) dont la date limite est passée sans dépôt lu.
+// ⇒ Les détails partent de la PAGE vinted.fr du compte (`vintedPage` GET : cookies, csrf, anon-id — la forme de la page) ;
+//   sans onglet de CE compte, l'ancien chemin (jeton) seulement. Et l'ORDRE : d'abord les détails que la liste (plus
+//   fraîche) contredit, puis les retours d'achats en cours, puis les détails 230 de plus de 14 jours, puis les dates de
+//   versement (la plus récente d'abord, la règle du 15 nov.). Mêmes budgets : 20/h, une à la fois, pause 429/403, prudence,
+//   compte de l'onglet. L'état le plus frais gagne (§5) : le détail relu remplace l'ancien.
+const DETAIL_PERIME_MS = 14 * 86400000;
+const RETOUR_FENETRE_MS = 30 * 86400000;
+async function lireParPage(acc, chemin) {
+  const p = await vintedPage(acc, 'GET', chemin, null, { timeoutMs: 15000, travail: false });
+  if (p && !p.sansPage && !p.horsVinted) return { status: p.status, ok: !!p.ok, json: p.json, parPage: true };
+  noterDiag('versement_sans_page');
+  return vintedGet(acc, chemin);
+}
+// L'étape que dit le TEXTE de la liste (`my_orders[].status`) et celle que dit le CODE du détail (+ le titre de l'envoi).
+const etapeListe = (t) => { const s = String(t || ''); return /rembours|annul|refus/i.test(s) ? 'annule' : /finalis/i.test(s) ? 'fin' : /livr/i.test(s) ? 'livre' : /exp[ée]di|achemin|d[ée]pos/i.test(s) ? 'route' : null; };
+const etapeDetail = (code, titreEnvoi) => { const c = String(code == null ? '' : code); if (c === '450') return 'fin'; if (/^5\d\d$/.test(c)) return 'annule'; if (c === '440') return 'retour';
+  if (/^2\d\d$/.test(c)) return /livr/i.test(String(titreEnvoi || '')) ? 'livre' : /achemin|d[ée]pos/i.test(String(titreEnvoi || '')) ? 'route' : 'paye'; return null; };
+// Les détails à relire EN PRIORITÉ. `ventes` : la liste ; `det` : Map tx → { s, ss, cap } ; `listeCap` : l'heure de la liste ;
+// `retours` : [{ tx, at }] (bons de retour de ses achats). Rend [{ tx, raison }] dans l'ordre.
+function detailsPrioritaires(ventes, det, listeCap, retours, maintenant = Date.now()) {
+  const out = [], vus = new Set();
+  const pousse = (tx, raison) => { const t = String(tx); if (!/^\d{6,20}$/.test(t) || vus.has(t)) return; vus.add(t); out.push({ tx: t, raison }); };
+  for (const o of ventes || []) {
+    if (!o || o.transaction_id == null) continue;
+    const d = det.get(String(o.transaction_id));
+    if (!d) continue;
+    const el = etapeListe(o.status), ed = etapeDetail(d.s, d.ss);
+    if (!el || !ed || el === ed) continue;
+    if (Number.isFinite(listeCap) && Number.isFinite(d.cap) && d.cap >= listeCap) continue;   // le détail est déjà le plus frais
+    if (ed === 'fin' || (ed === 'annule' && el !== 'fin')) continue;                          // un état final du détail ne recule pas
+    pousse(o.transaction_id, 'desaccord');
+  }
+  for (const r of retours || []) {
+    if (!(maintenant - Number(r.at || 0) < RETOUR_FENETRE_MS)) continue;
+    const d = det.get(String(r.tx));
+    if (d && (/^5\d\d$/.test(String(d.s)) || String(d.s) === '450')) continue;
+    if (d && Number.isFinite(d.cap) && maintenant - d.cap < 6 * 3600000) continue;
+    pousse(r.tx, 'retour');
+  }
+  for (const [tx, d] of det) {
+    if (String(d.s) !== '230' || !Number.isFinite(d.cap) || maintenant - d.cap < DETAIL_PERIME_MS) continue;
+    pousse(tx, 'perime');
+  }
+  return out;
+}
 async function capterDatesVersement(uid) {
   const opts = arguments[1] || {};
   if (_versementEnCours) { try { noterDiag('versement_deja_en_cours'); } catch (_) {} return 0; }
@@ -35004,14 +35060,20 @@ async function capterDatesVersementUn(uid, opts) {
     const accts = await getStoredAccounts();
     const acc = accts.find(a => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
-    const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=v:data->payload->my_orders`);
+    const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=v:data->payload->my_orders,cap:data->>capturedAt`);
     if (!Array.isArray(rows)) return 0;                                   // pas su
     const ventes = (rows[0] && Array.isArray(rows[0].v)) ? rows[0].v : [];
     const finalisees = ordrePlusRecentes(ventes.filter(o => o && o.transaction_id != null
       && /finalis/i.test(String(o.status || '')) && !/annul|cancel|refus|rembours|retour|suspend/i.test(String(o.status || ''))));
-    if (!finalisees.length) { await noterLecturesDues(uid, 'versement', 0, { nonDatees: 0 }); return 0; }
-    const det = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at`);
+    const det = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`);
     if (det === null) return 0;                                           // pas su
+    // 5.478 : les détails que la liste contredit, les retours en cours, les 230 périmés — relus d'abord.
+    const detParTx = new Map();
+    for (const r of det) { const t = (/_txn_(\d+)$/.exec(String((r && r.id) || '')) || [])[1]; if (t) detParTx.set(t, { s: r.s, ss: r.ss, cap: Date.parse(String(r.cap || '')) }); }
+    let retours = [];
+    try { const rr = await sbGetTout(`app_data?id=like.email_bordretour_*&meta->>uid=eq.${encodeURIComponent(String(uid))}&select=tx:meta->>transaction,at:meta->>receivedAt`); if (Array.isArray(rr)) retours = rr.map((r) => ({ tx: String((r && r.tx) || ''), at: Date.parse(String((r && r.at) || '')) })).filter((r) => /^\d{6,20}$/.test(r.tx)); } catch (_) {}
+    const prio = detailsPrioritaires(ventes, detParTx, Date.parse(String((rows[0] && rows[0].cap) || '')), retours);
+    if (!finalisees.length && !prio.length) { await noterLecturesDues(uid, 'versement', 0, { nonDatees: 0 }); return 0; }
     const datees = new Set();
     for (const r of det) {
       const tx = (/_txn_(\d+)$/.exec(String((r && r.id) || '')) || [])[1];
@@ -35026,12 +35088,15 @@ async function capterDatesVersementUn(uid, opts) {
     // dans les 24 dernières heures).
     const aLire = (o) => {
       const tx = String(o.transaction_id);
-      if (!/^\d+$/.test(tx) || datees.has(tx)) return false;
+      if (!/^\d+$/.test(tx) || (datees.has(tx) && !o._prio)) return false;
       return !(memo[tx] && Date.now() - Number(memo[tx]) < VERSEMENT_RETRY_MS);
     };
     const part = opts.fond ? 0 : VERSEMENT_PART_VISITE;
     let n = 0, ecrites = 0;
-    for (const o of finalisees) {
+    const parTxListe = new Map(ventes.filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
+    const enPrio = new Set(prio.map((p) => p.tx));
+    const aParcourir = [...prio.map((p) => ({ ...(parTxListe.get(p.tx) || {}), transaction_id: p.tx, _prio: p.raison })), ...finalisees.filter((o) => !enPrio.has(String(o.transaction_id)))];
+    for (const o of aParcourir) {
       if (n >= VERSEMENT_MAX_PAR_VISITE) break;
       if (!aLire(o)) continue;
       const tx = String(o.transaction_id);
@@ -35054,7 +35119,8 @@ async function capterDatesVersementUn(uid, opts) {
       await noterVersementLu(uid);
       memo[tx] = Date.now();
       n++;
-      const rep = await vintedGet(acc, `/api/v2/transactions/${encodeURIComponent(tx)}`);
+      if (o._prio) noterDiag(`versement_prio_${o._prio}`);
+      const rep = await lireParPage(acc, `/api/v2/transactions/${encodeURIComponent(tx)}`);
       // 5.376 : le détail ne répond pas (404, 410, sans transaction) ⇒ la conversation de
       // CETTE vente, dans les mêmes budgets (une lecture de plus, comptée).
       const parLaConversation = async () => {
@@ -35067,7 +35133,7 @@ async function capterDatesVersementUn(uid, opts) {
         const refus2 = await gardeLecture(uid, acc, 'argent', plafond2);
         if (refus2) return 'stop';
         await noterVersementLu(uid);
-        const rc = await vintedGet(acc, `/api/v2/conversations/${encodeURIComponent(cid)}`);
+        const rc = await lireParPage(acc, `/api/v2/conversations/${encodeURIComponent(cid)}`);
         if (!rc.ok || !rc.json) { noterDiag(`versement_conv_refuse_${rc.status}`); return memoApresEchec(memo, tx, rc, VERSEMENT_RETRY_MS) ? 'stop' : 'rien'; }
         const v = versementDeConversation(rc.json);
         if (!v) { noterDiag('versement_conv_sans_date'); return 'rien'; }
