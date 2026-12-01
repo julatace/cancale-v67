@@ -79,6 +79,8 @@ export const texteOffre = ({ montant = '', qui: _qui = '', article = '', compte:
 export const texteMessage = ({ paire = '', qui: _qui = '', compte = '', extrait = '' } = {}) => fabrique('message', { paire, compte, extrait });
 // Une annulation demandée (e-mail « … souhaiterait annuler l'achat … »). Sans pseudo (15 nov.).
 export const texteAnnulation = ({ qui: _qui = '', article = '', raison = '', compte: _compte = '' } = {}) => fabrique('annulation', { article, raison });
+// (1er déc., bug-litige-email) Un litige ouvert par l'acheteur (vente suspendue par Vinted) : api/_lib/litige-email.js.
+export const texteLitige = ({ article = '', delaiH = null, limite = '' } = {}) => fabrique('litige', { article, delaiH: Number.isInteger(delaiH) ? delaiH : null, limite: String(limite || '') });
 // (15 nov.) Le bordereau de retour d'un ACHAT (api/email-inbound.js) : « À renvoyer : <article> ».
 // `limite` : l'instant LU dans l'e-mail (ISO), dit en clair heure de Paris.
 export const texteRetourAchat = ({ article = '', limite = '' } = {}) => fabrique('retourAchat', { article, limite });
@@ -191,6 +193,7 @@ export const APERCUS_NOTIF = {
     exemples: [
       { ...texteMessage({ paire: EX.article, qui: 'acheteur_92', compte: EX.compte }), mene: 'Messages · la conversation, ouverte' },
       { ...texteAnnulation({ qui: 'acheteur_92', article: 'Air Max 90', compte: EX.compte }), mene: 'Messages · la conversation' },
+      { ...texteLitige({ article: 'Air Max 90', delaiH: 48 }), mene: 'Messages · la conversation du litige' },
     ],
   },
   rappels: {
