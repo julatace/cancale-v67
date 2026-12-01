@@ -16,7 +16,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 // `x` = un colis « autre site » de l'écran (`colisAEnvoyerRanges` : __autre vc · lbc · eb).
-export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = () => '' } = {}) {
+export function ligneLotAutre(x, i, { imprimesVc = {}, imprimesEb = {}, lbcPdf = false, numLbc = () => '' } = {}) {
   if (!x || !x.__autre) return null;
   if (x.__autre === 'vc') {
     const v = x.v || {};
@@ -36,7 +36,9 @@ export function ligneLotAutre(x, i, { imprimesVc = {}, lbcPdf = false, numLbc = 
     // `x.etiquette`) part avec les bordereaux Vinted ; sans elle, la ligne reste grisée (l'étiquette se prend dans eBay).
     // VRM n'achète jamais d'étiquette (§2.8).
     const pdf = !!x.etiquette;
-    return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: null,
+    // (1er déc., ebay-envoi) Imprimée (par SON n° de commande) ⇒ plus cochée d'office, comme Vinted et Vestiaire.
+    const imp = (imprimesEb && e.orderId && imprimesEb[String(e.orderId)]) || null;
+    return { cle: x.key, site: 'ebay', orderId: String(e.orderId || ''), trNom: x.trNom, rang: i, age: null, ancienne: false, imprime: pdf ? imp : null,
       pdf, cochable: pdf, num: x.num || '', titre: e.titre || `Commande ${e.orderId || ''}`.trim(), photo: x.photo || null, sous: 'eBay' };
   }
   return null;

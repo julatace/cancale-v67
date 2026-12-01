@@ -70,6 +70,7 @@ import ecran_vcventes from './it/vcventes.js';   // (15 nov.) ventes Vestiaire :
 import ecran_transporteur_connu from './it/transporteurConnu.js';   // (15 nov.) « À expédier » : transporteur connu
 import ecran_vendre from './it/vendre.js';   // (15 nov., vendre plus) baisses conseillées, relance des favoris, loupe
 import ecran_ebayPublication from './it/ebayPublication.js';   // (30 nov.) eBay : publication complète, livraison gérée, retrait serveur
+import ecran_ebayEnvoi from './it/ebayEnvoi.js';   // (1er déc.) eBay : étiquette déposée, livrée lue chez eBay
 import ecran_ebaytableau from './it/ebaytableau.js';   // (15 nov., eBay complet 2) Tableau, Argent, Trafic, Santé
 import ecran_ebayParite from './it/ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted
 import ecran_ebaylecture from './it/ebayLecture.js';   // (30 nov., lot ebay-complet-lecture) connexion eBay, favoris eBay
@@ -2483,6 +2484,7 @@ export default {
   ...ecran_ebaytableau,
   ...ecran_ebayParite,
   ...ecran_ebayPublication,
+  ...ecran_ebayEnvoi,
   ...ecran_ebaylecture,
   ...ecran_ebayauto,
   ...ecran_scan_retrouver,

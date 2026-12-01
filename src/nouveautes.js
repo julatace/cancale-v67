@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., ebay-envoi) docs/passation/2026-12-01-ebay-envoi.md : l'étiquette prépayée d'eBay déposée sur la vente, « Livrée » lue chez eBay.
+  { id: 'ebay-etiquette-vente', date: '2026-12-01', titre: 'Étiquette eBay : dans Imprimer, avec Vinted', phrase: 'Dépose le PDF pris sur eBay ; « Livrée » vient d’eBay.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., ebay-parite) docs/passation/2026-12-01-ebay-parite.md : eBay comme Vinted dans Annonces et Ventes.
   { id: 'ebay-parite', date: '2026-12-01', titre: 'eBay dans Annonces comme Vinted', phrase: 'En ligne, vendues, terminées ; terminer ou remettre en vente.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
