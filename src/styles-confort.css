@@ -129,7 +129,7 @@
 .vrm-lav-colis-txt small { font: var(--n-t-second); color: var(--n-encre-2); }
 a.n-bouton.vrm-lav-bord, .vrm-lav-bord { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: var(--n-cible, 44px); text-decoration: none; font: var(--n-t-controle); font-weight: 600; }
 .vrm-lav-bord-off { border-radius: var(--n-r-bouton, 8px); background: var(--n-teinte); color: var(--n-encre-2); }
-.vrm-lav-bord-absent { display: block; padding: 4px 2px 0; font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-lav-bord-absent { display: flex; align-items: center; min-height: 32px; padding: 0 0 0 84px; font: var(--n-t-second); color: var(--n-encre-2); }
 /* Un point relais = une carte ; dedans, chaque colis est un billet (code en grand, QR à côté s'il est vrai). */
 .vrm-lav-point { display: flex; flex-direction: column; gap: 12px; padding: 14px 12px 12px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte); box-shadow: var(--n-ombre-carte), inset 0 0 0 1px var(--n-bord); min-width: 0; }
 .vrm-lav-point-tete { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
@@ -166,6 +166,7 @@ a.n-bouton.vrm-lav-bord, .vrm-lav-bord { display: flex; align-items: center; jus
 .vrm-lar-lien code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 15px; font-weight: 600; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .vrm-lar-actions.n-actions { padding: 0; }
 .vrm-lar-actions.vrm-lar-pile { grid-template-columns: 1fr; }
+.vrm-lar > .n-bouton-bloc:not(.n-bouton-bloc-large) { align-self: flex-start; margin-inline-start: -8px; }
 .vrm-lav[data-aide-apercu] { padding: 0 16px 24px; }
 .vrm-lar-qr { display: grid; place-items: center; padding: 12px; border-radius: 12px; background: #FFFFFF; }
 .vrm-lar-qr img { width: 208px; height: 208px; image-rendering: pixelated; }
