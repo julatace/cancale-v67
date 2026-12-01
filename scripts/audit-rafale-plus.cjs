@@ -1,0 +1,79 @@
+// ═══════════════════════════════════════════════════════════
+//  AUDIT — LE « + » UNIQUE ET LA RAFALE (1er déc., lot rafale-plus)
+//  Julien : « Je n'aime pas trop le bouton + pour publier. Enlève-le de Ma journée. Fusionne tout avec le bouton + du milieu » ;
+//  « une rafale de 15 photos d'affilée ». Règles lues dans le SOURCE (commentaires retirés), jamais un libellé :
+//   J1 Ma journée ne porte plus « Publier » (+) : ni l'élément `publier`, ni `data-v2-publier`, ni la prop `onPublier` (écran et appelant) ;
+//   J2 AUCUNE action perdue : (gestes de Ma journée) ∪ (feuille du « + ») ⊇ les gestes de Ma journée d'avant
+//      (imprimer, scanner, publier, relier, messages) ; Publier dans la feuille ouvre LE même parcours (`vrm:publier-ailleurs`) ;
+//   P1 le « + » de la barre du bas ET « Nouveau » de la barre latérale ouvrent la feuille (`ouvrirNouveau`), montée une fois (`HoteNouveau`) ;
+//   P2 la feuille : Photos (l'appareil, en premier, en grand), Préparer, Publier, Scanner, Relier ;
+//   R1 20 photos par article (le plafond de Vinted) partout où la ligne studio est écrite — plus de « 12 » en dur ;
+//   R2 l'appareil ARRÊTE son flux à la fermeture ; ses textes passent par tr().
+//  `--mutation` : Publier remis sur Ma journée, Relier retiré de la feuille, le plafond remis à 12 ⇒ l'audit DOIT rougir.
+// ═══════════════════════════════════════════════════════════
+'use strict';
+const fs = require('fs'), path = require('path');
+const R = path.join(__dirname, '..');
+const lire = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+let rouges = 0, verts = 0;
+const MUT = process.argv.includes('--mutation');
+const dit = (ok, quoi, d) => { if (ok) { verts++; if (!MUT) console.log('  ✅ ' + quoi); } else { rouges++; if (!MUT) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 400) : '')); } };
+
+function verifier(src) {
+  const auj = sansCommentaires(src.auj), compta = sansCommentaires(src.compta), app = sansCommentaires(src.app), raf = sansCommentaires(src.raf), studio = sansCommentaires(src.studio);
+  // J1
+  dit(!/cle: 'publier'/.test(auj) && !/data-v2-publier/.test(auj) && !/\bonPublier\b/.test(auj), 'J1 Ma journée : plus de « Publier » (+), ni sa prop');
+  const appel = compta.slice(compta.indexOf('ceMatin={baseKO'), compta.indexOf('aEcrire={<CarteNumerosAEcrire/>}'));
+  dit(appel.length > 0 && !/onPublier=/.test(appel), 'J1 Comptabilite ne passe plus `onPublier` à Ma journée');
+  // J2
+  const bloc = auj.slice(auj.indexOf('<ActionsRondes'), auj.indexOf('].filter(Boolean)}/>', auj.indexOf('<ActionsRondes')));
+  const journee = new Set([...bloc.matchAll(/cle: '([a-z]+)'/g)].map((m) => m[1]));
+  const fn = app.slice(app.indexOf('function actionsNouveau()'), app.indexOf('function HoteNouveau()'));
+  const plus = [...fn.matchAll(/cle: '([a-z]+)'/g)].map((m) => m[1]);
+  const avant = ['imprimer', 'scanner', 'publier', 'relier', 'messages'];
+  const perdus = avant.filter((k) => !journee.has(k) && !plus.includes(k));
+  dit(!perdus.length, `J2 aucune action perdue (Ma journée : ${[...journee].join(', ')} · « + » : ${plus.join(', ')})`, perdus);
+  dit(/cle: 'publier'[^\n]*vrm:publier-ailleurs/.test(fn), 'J2 Publier du « + » ouvre le même parcours (`vrm:publier-ailleurs`)');
+  // P1
+  const barre = app.slice(app.indexOf('function BottomBar('), app.indexOf('/* ── Sparkline'));
+  dit(/centre=\{\{[^\n]{0,300}?onClick: ouvrirNouveau/.test(barre), 'P1 le « + » de la barre du bas ouvre la feuille d\'actions');
+  dit(/className="n-laterale-plus"[^\n]*onClick=\{ouvrirNouveau\}/.test(app), 'P1 « Nouveau » de la barre latérale ouvre la même feuille');
+  dit((app.match(/<HoteNouveau\/>/g) || []).length === 1, 'P1 la feuille est montée une fois dans la coque');
+  // P2
+  dit(plus.join() === 'photos,preparer,publier,scanner,relier' && /cle: 'photos', principal: true[^\n]*ouvrirPreparerPhotos\(\{ appareil: true \}\)/.test(fn),
+    'P2 la feuille : Photos (l\'appareil, en grand), Préparer, Publier, Scanner, Relier', plus);
+  dit(/ouvrirRetrouver\('plus'\)/.test(fn) && /relierDepuisPlus/.test(fn), 'P2 Scanner et Relier ouvrent leurs parcours existants');
+  // R1
+  dit(/export const PHOTOS_MAX_PAR_PAIRE = 20;/.test(studio), 'R1 PHOTOS_MAX_PAR_PAIRE = 20 (le plafond de Vinted)');
+  const creer = app.slice(app.indexOf('async function creerArticleEnAttente('), app.indexOf("window.dispatchEvent(new CustomEvent('vrm:en-attente'))", app.indexOf('async function creerArticleEnAttente(')));
+  dit(/\.slice\(0, 20\)/.test(creer) && /slice\(-PHOTOS_MAX_PAR_PAIRE\)/.test(creer) && !/slice\(-?12\)|slice\(0, 12\)/.test(creer), 'R1 `creerArticleEnAttente` garde jusqu\'à 20 photos (aucun 12 en dur)');
+  const ea = sansCommentaires(src.ea);
+  dit(!/12 - photos\.length|\.slice\(0, 12\)/.test(ea) && /PHOTOS_MAX_PAR_PAIRE - refPhotos\.current\.length/.test(ea), 'R1 la feuille « Préparer » prend jusqu\'à PHOTOS_MAX_PAR_PAIRE photos');
+  // R2
+  dit(/getTracks\(\)\.forEach\(\(t\) => t\.stop\(\)\)/.test(raf), 'R2 l\'appareil arrête son flux à la fermeture');
+  const textes = [...raf.matchAll(/>([^<>{}\n]*[A-Za-zÀ-ÿ]{3,}[^<>{}\n]*)</g)].map((m) => m[1].trim()).filter(Boolean);
+  dit(!textes.length, 'R2 aucun texte visible en dur dans l\'appareil et la grille (tout par tr())', textes);
+}
+
+const src = { auj: lire('src/natif/ecrans/Aujourdhui.jsx'), compta: lire('src/ecrans/Comptabilite.jsx'), app: lire('src/App.jsx'), raf: lire('src/enAttente/Rafale.jsx'), studio: lire('src/studioPhoto.js'), ea: lire('src/enAttente/EnAttente.jsx') };
+if (MUT) {
+  const muts = {
+    'publier-revient': { ...src, auj: src.auj.replace("onRelier ? { cle: 'relier'", "{ cle: 'publier', libelle: 'P', onClick: onPublier, attrs: { 'data-v2-publier': '' } },\n            onRelier ? { cle: 'relier'") },
+    'relier-perdu': { ...src, auj: src.auj.replace("onRelier ? { cle: 'relier'", "false ? { cle: 'xrelier'"), app: src.app.replace("{ cle: 'relier', libelle: tr('nv.relier')", "{ cle: 'xx', libelle: tr('nv.relier')") },
+    'plafond-12': { ...src, studio: src.studio.replace('export const PHOTOS_MAX_PAR_PAIRE = 20;', 'export const PHOTOS_MAX_PAR_PAIRE = 12;') },
+    'flux-pas-arrete': { ...src, raf: src.raf.split('getTracks().forEach((t) => t.stop())').join('getTracks()') },
+  };
+  let tout = true;
+  for (const [nom, s] of Object.entries(muts)) {
+    if (JSON.stringify(s) === JSON.stringify(src)) { console.log(`  ❌ mutation « ${nom} » non appliquée`); tout = false; continue; }
+    rouges = 0; verifier(s);
+    console.log(rouges ? `  ✅ mutation « ${nom} » : ${rouges} rouge(s)` : `  ❌ mutation « ${nom} » : rien n'a rougi`);
+    if (!rouges) tout = false;
+  }
+  console.log(tout ? '\n✅ l\'audit sait échouer' : '\n❌ une mutation passe');
+  process.exit(tout ? 0 : 1);
+}
+verifier(src);
+console.log(`\n${rouges ? '❌' : '✅'} audit-rafale-plus : ${verts} vert(s), ${rouges} rouge(s)`);
+process.exit(rouges ? 1 : 0);

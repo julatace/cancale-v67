@@ -588,7 +588,7 @@
   /* (1er déc., rafale-plus — Julien : « fais un truc plus beau ») « Nouveau » en tête de la barre latérale : une pilule PERLE
      (le plein de Velours quand il est là — `--n-plein-fond` —, sinon le graphite le jour, la perle la nuit), le disque « + » et le mot ;
      elle ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). Appui : scale(.96), 120 ms. */
-  .n-laterale-plus { appearance: none; -webkit-appearance: none; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 36px; min-width: 44px; margin-inline-start: auto; padding: 0 14px 0 5px; border: 0; border-radius: var(--n-r-rond);
+  .n-laterale-plus { appearance: none; -webkit-appearance: none; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; min-width: 44px; margin-inline-start: auto; padding: 0 14px 0 5px; border: 0; border-radius: var(--n-r-rond);
     background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .14), 0 6px 14px -8px rgb(20 26 34 / .6));
     font: 600 14px/1 var(--n-police); letter-spacing: -.1px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   :root[data-theme="dark"] .n-laterale-plus { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A; box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 10px 22px -12px rgb(0 0 0 / .9)); }
