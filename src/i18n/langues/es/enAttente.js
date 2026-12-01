@@ -249,7 +249,6 @@ export default {
   "ea.grille.erreur.erreur": "Ilegible",
   "ea.grille.erreur.erreur-marque": "Marca fallida",
   "ea.grille.erreur.erreur-enreg": "No guardada",
-  "ea.trt.titre": "Preparación",
   "ea.trt.dossier": "Carpeta del artículo",
   "ea.trt.numeroAttente": "N.º en curso…",
   "ea.trt.numero": "N.º {n}",

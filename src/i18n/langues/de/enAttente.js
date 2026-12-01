@@ -249,7 +249,6 @@ export default {
   "ea.grille.erreur.erreur": "Nicht lesbar",
   "ea.grille.erreur.erreur-marque": "Markierung fehlgeschlagen",
   "ea.grille.erreur.erreur-enreg": "Nicht gespeichert",
-  "ea.trt.titre": "Vorbereitung",
   "ea.trt.dossier": "Artikelordner",
   "ea.trt.numeroAttente": "Nr. kommt…",
   "ea.trt.numero": "Nr. {n}",

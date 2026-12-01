@@ -249,7 +249,6 @@ export default {
   "ea.grille.erreur.erreur": "Illisible",
   "ea.grille.erreur.erreur-marque": "Marque ratée",
   "ea.grille.erreur.erreur-enreg": "Pas enregistrée",
-  "ea.trt.titre": "Préparation",
   "ea.trt.dossier": "Dossier de l’article",
   "ea.trt.numeroAttente": "N° en cours…",
   "ea.trt.numero": "N°{n}",

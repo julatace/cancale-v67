@@ -122,8 +122,8 @@
 .ea-tuile[data-etat="enregistrement"] .ea-tuile-balayage::before { animation-duration: 1500ms; }
 .ea-tuile-coche { position: absolute; right: 6px; bottom: 6px; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 999px;
   background: var(--ea-perle); color: var(--ea-sur-perle); box-shadow: 0 1px 3px rgb(0 0 0 / .3); animation: ea-pop 200ms var(--ea-ease) both; }
-/* La couverture se dit en HAUT à gauche (la place du ☆, qu'elle n'a pas) : la coche garde le bas à droite, rien ne se chevauche. */
-.ea-tuile-couverture { position: absolute; left: 8px; top: 10px; padding: 3px 7px; border-radius: 999px; background: rgb(14 16 20 / .66); color: #FFFFFF; font: 600 10px/1.2 var(--n-police); letter-spacing: .1px; white-space: nowrap; }
+/* La couverture se dit en bas à gauche, sans jamais toucher la coche (bas droite) ni × / ☆ (haut) : tronquée s'il le faut. */
+.ea-tuile-couverture { position: absolute; left: 6px; bottom: 8px; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; padding: 3px 7px; border-radius: 999px; background: rgb(14 16 20 / .66); color: #FFFFFF; font: 600 10px/1.2 var(--n-police); letter-spacing: .1px; white-space: nowrap; }
 .ea-tuile-erreur { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; border-radius: 12px;
   background: rgb(14 16 20 / .74); color: #FFFFFF; text-align: center; animation: ea-fondu 160ms ease both; }
 .ea-tuile-erreur-texte { font: 600 13px/1.25 var(--n-police); }

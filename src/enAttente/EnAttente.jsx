@@ -582,7 +582,7 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
     const resume = e.dossier === 'attente' ? tr('ea.trt.prets', { n: nPretsT, total }) : e.enreg === 'erreur' ? tr('ea.trt.resumeErreur') : mq && typeof mq === 'object' && etatMarque !== 'fait' ? tr('ea.trt.resumeMarque', { n: mq.fait, total: mq.total })
       : e.enreg === 'fait' ? tr('ea.trt.resumeFini', { n: total }) : e.enreg === 'encours' ? tr('ea.trt.resumeEnreg', { n: total }) : tr('ea.trt.resumeDossier');
     return (<>
-      <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.trt.titre')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
+      <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
         pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
           : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
         <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={e.numero || ''}>

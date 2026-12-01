@@ -249,7 +249,6 @@ export default {
   "ea.grille.erreur.erreur": "Unreadable",
   "ea.grille.erreur.erreur-marque": "Mark failed",
   "ea.grille.erreur.erreur-enreg": "Not saved",
-  "ea.trt.titre": "Preparing",
   "ea.trt.dossier": "Item folder",
   "ea.trt.numeroAttente": "No. on its way…",
   "ea.trt.numero": "No. {n}",

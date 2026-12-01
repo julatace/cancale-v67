@@ -176,7 +176,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   dit(cam.vignettes === 15 && cam.prises === '15' && cam.compte === '15' && cam.terminer === '15' && cam.ouvert, `${nom} A. 15 touchers ⇒ 15 vignettes, l'appareil reste ouvert, « Terminer (15) »`, cam);
   dit(!(await page.evaluate(CIBLES, '[data-ea-rafale]')).length, `${nom} A. commandes de l'appareil ≥ 44`, await page.evaluate(CIBLES, '[data-ea-rafale]'));
   // F · le décalage de mise en page compté pendant toute la préparation
-  await page.evaluate(() => { window.__cls = 0; window.__longues = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: false }); } catch (_) {}
+  await page.evaluate(() => { window.__cls = 0; window.__longues = []; try { window.__sauts = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; window.__sauts.push({ v: Math.round(e.value * 1e4) / 1e4, qui: (e.sources || []).map((x) => x.node && x.node.nodeType === 1 ? (x.node.className || x.node.tagName) + '[' + Math.round(x.previousRect.top) + '→' + Math.round(x.currentRect.top) + ']' : String(x.node && x.node.nodeName)).slice(0, 4) }); } }).observe({ type: 'layout-shift', buffered: false }); } catch (_) {}
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__longues.push(Math.round(e.duration)); }).observe({ type: 'longtask' }); } catch (_) {} });
   await toucher(page, tactile, '[data-ea-raf-terminer]');
   await page.waitForFunction(() => !document.querySelector('[data-ea-rafale]'), null, { timeout: 4000 }).catch(() => {});
@@ -248,7 +248,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await shot('fiche');
   dit(recu.n === 14 && recu.cles.join('|') === ordreImgs.join('|'), `${nom} O. l'ordre ENREGISTRÉ = l'ordre de la grille (14 photos, la retirée absente)`, { n: recu.n });
   dit(recu.marquees && recu.fait === '231', `${nom} M. les 14 enregistrées marquées, la fiche N°231 s'affiche`, recu.fait);
-  const perf = await page.evaluate(() => ({ cls: Math.round((window.__cls || 0) * 10000) / 10000, longues: (window.__longues || []).slice(0, 40) }));
+  const perf = await page.evaluate(() => ({ cls: Math.round((window.__cls || 0) * 10000) / 10000, sauts: (window.__sauts || []).slice(0, 8), longues: (window.__longues || []).slice(0, 40) }));
   dit(perf.cls === 0, `${nom} F. aucun décalage de mise en page pendant toute la préparation (CLS ${perf.cls})`, perf);
   if (!PROUVE) console.log(`     (longues tâches : ${perf.longues.length}, max ${perf.longues.length ? Math.max(...perf.longues) : 0} ms — la mise au format tourne sur le fil principal)`);
   if (complet) {
@@ -311,7 +311,7 @@ async function passeRefus(nav, theme) {
       let tout = true;
       for (const mut of ['coche-erreur', 'faux-progres', 'declencheur', 'sans-publier']) {
         await construire(mut); rouges = 0; verts = 0;
-        await passe(nav, passes[0]);
+        try { await passe(nav, passes[0]); } catch (e) { rouges++; }   // une mutation qui casse le parcours compte comme rouge
         console.log(rouges ? `  ✅ mutation « ${mut} » : ${rouges} rouge(s)` : `  ❌ mutation « ${mut} » : rien n'a rougi`);
         if (!rouges) tout = false;
       }

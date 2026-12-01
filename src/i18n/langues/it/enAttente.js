@@ -249,7 +249,6 @@ export default {
   "ea.grille.erreur.erreur": "Illeggibile",
   "ea.grille.erreur.erreur-marque": "Marchio non riuscito",
   "ea.grille.erreur.erreur-enreg": "Non salvata",
-  "ea.trt.titre": "Preparazione",
   "ea.trt.dossier": "Cartella dell’articolo",
   "ea.trt.numeroAttente": "N. in corso…",
   "ea.trt.numero": "N. {n}",
