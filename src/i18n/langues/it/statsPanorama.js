@@ -28,10 +28,11 @@ export default {
   "pano.legVendu": "Venduto (data di vendita)",
   "pano.legRecu": "Incassato (data del pagamento)",
   "pano.legBrut": "Utile lordo",
+  "pano.toucheBarre": "Tocca una barra per vedere i suoi numeri.",
   "pano.voirTableau": "Mostra la tabella",
   "pano.repartition": "Da dove arriva il venduto",
   "pano.aucuneVente": "Nessuna vendita nel periodo.",
   "pano.pasLu": "non letto",
-  "pano.parCompte": "Per account",
+  "pano.parCompteDe": "Account {site}",
   "pano.autresComptes": {"one": "+ {n} altro account", "other": "+ {n} altri account"}
 };

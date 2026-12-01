@@ -28,10 +28,11 @@ export default {
   "pano.legVendu": "Verkauft (Verkaufsdatum)",
   "pano.legRecu": "Erhalten (Auszahlungsdatum)",
   "pano.legBrut": "Bruttogewinn",
+  "pano.toucheBarre": "Tippe auf einen Balken für seine Zahlen.",
   "pano.voirTableau": "Tabelle anzeigen",
   "pano.repartition": "Woher die Verkäufe kommen",
   "pano.aucuneVente": "Keine Verkäufe im Zeitraum.",
   "pano.pasLu": "nicht gelesen",
-  "pano.parCompte": "Nach Konto",
+  "pano.parCompteDe": "{site}-Konten",
   "pano.autresComptes": {"one": "+ {n} weiteres Konto", "other": "+ {n} weitere Konten"}
 };

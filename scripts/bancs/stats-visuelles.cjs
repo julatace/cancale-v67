@@ -213,10 +213,15 @@ const lirePano=(pg)=>pg.evaluate(()=>{
     pano:!!q('[data-pano]'),
     evoEtat:A(evo,'data-pano-etat'), grain:A(ev,'data-pano-grain'), vendu:A(ev,'data-pano-vendu'), recu:A(ev,'data-pano-recu'), brut:A(ev,'data-pano-brut'), ventes:A(ev,'data-pano-ventes'),
     debuts:ev?[...ev.querySelectorAll('[data-pano-col]')].length:0,
+    axe:[...document.querySelectorAll('.vrm-pano-axe > span')].map((e)=>e.textContent),
+    colonnes:(()=>{ const p=document.querySelector('.vrm-pano-plot'); if(!p) return null; const P=p.getBoundingClientRect(); const c=[...document.querySelectorAll('[data-pano-col]')].map((x)=>x.getBoundingClientRect()); return { dedans:c.every((r)=>r.left>=P.left-0.5 && r.right<=P.right+0.5), chevauche:c.some((r,i)=>i>0 && r.left<c[i-1].right-0.5) }; })(),
+    geo:(()=>{ const p=document.querySelector('.vrm-pano-plot'), a=document.querySelector('.vrm-pano-axe'), pts=[...document.querySelectorAll('.vrm-pano-point')]; if(!p||!a) return null; const P=p.getBoundingClientRect(), A2=a.getBoundingClientRect(); return { plotDroite:Math.round(P.right), axeGauche:Math.round(A2.left), pointMax:Math.round(Math.max(0,...pts.map((x)=>x.getBoundingClientRect().right))) }; })(),
     tableau:[...document.querySelectorAll('[data-pano-tableau] tbody tr')].map((tr)=>[...tr.children].map((c)=>c.textContent.trim())),
     lu:(q('.vrm-pano-lu')||{}).innerText||'', choisi:A(q('.vrm-pano-lu'),'data-pano-choisi'),
+    enCours:(()=>{ const l=[...document.querySelectorAll('.vrm-pano-libs > span')]; const i=l.findIndex((x)=>x.hasAttribute('data-en-cours')); return i<0?null:String(i); })(),
     repEtat:A(q('[data-pano-carte="repartition"]'),'data-pano-etat'), sitesAttr:A(q('.vrm-pano-rep'),'data-pano-sites'), sitesTotal:A(q('.vrm-pano-rep'),'data-pano-sites-total'),
-    sites:[...document.querySelectorAll('[data-pano-site]')].map((e)=>({ k:e.getAttribute('data-pano-site'), eur:e.getAttribute('data-pano-eur'), n:e.getAttribute('data-pano-n'), auMoins:e.getAttribute('data-pano-au-moins'), texte:e.innerText.replace(/\s+/g,' ') })),
+    sites:[...document.querySelectorAll('[data-pano-site]')].map((e)=>({ k:e.getAttribute('data-pano-site'), eur:e.getAttribute('data-pano-eur'), ecrit:e.getAttribute('data-pano-montant-ecrit'), n:e.getAttribute('data-pano-n'), auMoins:e.getAttribute('data-pano-au-moins'), texte:e.innerText.replace(/\s+/g,' ') })),
+    groupes:[...document.querySelectorAll('[data-pano-comptes-site]')].map((e)=>e.getAttribute('data-pano-comptes-site')),
     comptes:[...document.querySelectorAll('[data-pano-compte]')].map((e)=>({ k:e.getAttribute('data-pano-compte'), eur:e.getAttribute('data-pano-eur'), texte:e.innerText.replace(/\s+/g,' ') })),
     tVendu:tile('vendu'), tBenef:tile('benefice'), tEnLigne:tile('enligne'),
     cm:cm?{ a:cm.getAttribute('data-a'), b:cm.getAttribute('data-b'), aP:cm.getAttribute('data-a-partiel'), bP:cm.getAttribute('data-b-partiel') }:null,
@@ -285,6 +290,9 @@ const captureP=async(pg,nom)=>{
             dit(r.grain===g && r.vendu===VENDU[g],`${g} : vendu par barre = la main (${VENDU[g].split(',').filter((x)=>x!=='0').length} barres non nulles)`,`${r.grain} · ${r.vendu}`);
             const att=recuAttendu(r.recuPub,g);
             dit(att!=null && r.recu===att,`${g} : reçu par barre = la ligne publiée par Ventes (date de versement)`,`${r.recu} ⇐ ${att}`);
+            dit(r.axe.length>=2 && r.axe.every((t)=>/^\d[\d\s\u202f\u00a0]*\s?€$/.test(t)) && r.axe[0].startsWith('0'),`${g} : l’axe est gradué en euros depuis 0 (« ${r.axe.join(' · ')} »)`,JSON.stringify(r.axe));
+            dit(r.colonnes && r.colonnes.dedans && !r.colonnes.chevauche,`${g} : chaque colonne tient dans le graphique, sans chevaucher sa voisine`,JSON.stringify(r.colonnes));
+            dit(r.geo && r.geo.pointMax<=r.geo.axeGauche && r.geo.plotDroite<=r.geo.axeGauche,`${g} : aucun point du graphique ne couvre l’axe`,JSON.stringify(r.geo));
             dit(r.recu!==r.vendu,`${g} : vendu et reçu restent deux séries distinctes`,'');
             if(BRUT[g]) dit(r.brut===BRUT[g],`${g} : bénéfice brut par barre = la main, « — » là où aucun prix n'est connu`,`${r.brut}`);
             const nTab=r.tableau.length, dern=r.tableau[nTab-1]||[];
@@ -293,7 +301,7 @@ const captureP=async(pg,nom)=>{
             const sp=(s)=>String(s||'').replace(/[  ]/g,' ');
             const okTab=r.tableau.every((l,i)=>sp(l[1])===sp(eur(r.vendu.split(',')[i])) && (r.brut.split(',')[i]==='' ? l[3]==='—' : sp(l[3]).startsWith(sp(eur(r.brut.split(',')[i])))));
             dit(okTab,`${g} : le tableau écrit les mêmes montants (« — » pour un bénéfice pas su, jamais 0)`,JSON.stringify(dern));
-            dit(r.choisi===String(nTab-1) && sp(r.lu).includes(sp(eur(r.vendu.split(',')[nTab-1]))),`${g} : la lecture montre la barre en cours`,r.lu.replace(/\n/g,' | '));
+            dit(r.choisi==='' && !/\d\s*€/.test(sp(r.lu)) && r.enCours===String(nTab-1),`${g} : rien de choisi au départ (la barre en cours redirait la tuile), la dernière barre marquée « en cours »`,`${r.choisi} · ${r.enCours} · ${r.lu}`);
           }
           // Un toucher / un survol sur une barre donne SA valeur exacte.
           await choisirGrain(pg,'semaine');
@@ -313,8 +321,10 @@ const captureP=async(pg,nom)=>{
           dit(String(somSites)===v['data-sv-eur'] && r.sitesTotal===v['data-sv-eur'],'la somme des sites = la tuile Vendu (290 €)',`${somSites} · ${r.sitesTotal}`);
           dit(/86,2 %/.test(S.Vinted.texte.replace(/[  ]/g,' ')) && /13,8 %/.test(S.Leboncoin.texte.replace(/[  ]/g,' ')),'parts : 86,2 % et 13,8 %',`${S.Vinted.texte} / ${S.Leboncoin.texte}`);
           const C=Object.fromEntries(r.comptes.map((c)=>[c.k,c.eur]));
-          dit(C['Vinted|atelier_sneak']==='16000' && C['Vinted|paris_kicks']==='9000' && r.comptes.reduce((t,c)=>t+Number(c.eur),0)===29000,'par compte : atelier_sneak 160 €, paris_kicks 90 €, Leboncoin 40 € — somme = la tuile',JSON.stringify(r.comptes));
-          dit(!r.texteRep.replace(/[  ]/g,' ').includes('290 €'),'le total de la tuile n’est pas réécrit dans la répartition (un nombre, une fois)',r.texteRep.slice(0,120));
+          dit(C['Vinted|atelier_sneak']==='16000' && C['Vinted|paris_kicks']==='9000' && r.comptes.length===2 && r.comptes.reduce((t,c)=>t+Number(c.eur),0)===Number(S.Vinted.eur),'comptes Vinted : atelier_sneak 160 € + paris_kicks 90 € = la ligne Vinted (250 €)',JSON.stringify(r.comptes));
+          dit(r.groupes.join(',')==='Vinted','« par compte » seulement pour un site à plusieurs comptes (Leboncoin seul : sa ligne de site suffit)',r.groupes.join(','));
+          const fois=(t,m)=>(t.replace(/[\u00a0\u202f]/g,' ').match(new RegExp('(^|[^\\d,])'+m,'g'))||[]).length;
+          dit(fois(r.textePano,'290 €')===1 && fois(r.textePano,'250 €')===1 && fois(r.textePano,'40 €')===1,'un nombre, une fois : 290 € (la tuile), 250 € (Vinted), 40 € (Leboncoin) écrits une seule fois dans le panorama',`${fois(r.textePano,'290 €')} · ${fois(r.textePano,'250 €')} · ${fois(r.textePano,'40 €')}`);
           dit(r.bordsPlot && r.bordsPlot.dans && r.bordsPlot.h>=150,'le graphique tient dans sa carte',JSON.stringify(r.bordsPlot));
           dit(r.deb<=1,'aucun débordement horizontal',`${r.deb}px`);
           dit(!/\bNaN\b|undefined|pano\./.test(r.textePano),'aucun « NaN », « undefined » ni clé de traduction à l’écran',r.textePano.slice(0,100));
@@ -348,6 +358,7 @@ const captureP=async(pg,nom)=>{
         dit(bs['data-sv-brut']==='6500' && bs.ecart==='63' && bs.sens==='hausse','semaine : bénéfice brut 65 € (2 sur 2) contre 40 € au même jour ⇒ +63 %',JSON.stringify({brut:bs['data-sv-brut'],ecart:bs.ecart}));
         dit(vs['data-sv-eur']==='14000' && vs.ecart==='100','semaine : Vendu 140 € contre 70 € ⇒ +100 %',JSON.stringify({eur:vs['data-sv-eur'],ecart:vs.ecart}));
         dit(r.vendu===VENDU_SANS_LBC.semaine,'sans Leboncoin, la dernière semaine retombe à 140 €',r.vendu);
+        dit(r.sites.length===1 && r.sites[0].k==='Vinted' && r.sites[0].ecrit==='0' && r.sites[0].eur==='14000','un site seul : sa ligne ne redit pas le montant de la tuile',JSON.stringify(r.sites));
         dit(errs.length===0,'aucune erreur d’app',errs.join(' | ').slice(0,200));
         await ctx.close();
       });

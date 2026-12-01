@@ -28,10 +28,11 @@ export default {
   "pano.legVendu": "Vendu (date de vente)",
   "pano.legRecu": "Reçu (date du versement)",
   "pano.legBrut": "Bénéfice brut",
+  "pano.toucheBarre": "Touche une barre pour voir ses chiffres.",
   "pano.voirTableau": "Voir le tableau",
   "pano.repartition": "D’où vient le vendu",
   "pano.aucuneVente": "Aucune vente sur la période.",
   "pano.pasLu": "pas lu",
-  "pano.parCompte": "Par compte",
+  "pano.parCompteDe": "Comptes {site}",
   "pano.autresComptes": {"one": "+ {n} autre compte", "other": "+ {n} autres comptes"}
 };

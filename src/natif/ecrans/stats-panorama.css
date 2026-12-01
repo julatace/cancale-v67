@@ -86,13 +86,15 @@
 .vrm-pano .vrm-pano-evo[data-pano-grain="jour"] .vrm-pano-point { width: 6px; height: 6px; margin: 0 0 -3px -3px; }
 .vrm-pano .vrm-pano-ligne { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
 .vrm-pano .vrm-pano-ligne polyline { stroke: var(--n-graphe-ligne, #17744A); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.vrm-pano .vrm-pano-axe { position: relative; width: 52px; height: 168px; font: 400 11px/14px var(--n-police, inherit); color: var(--vrm-muted); font-variant-numeric: tabular-nums; }
+.vrm-pano .vrm-pano-axe { position: relative; z-index: 3; padding-left: 4px; width: 52px; height: 168px; font: 400 11px/14px var(--n-police, inherit); color: var(--vrm-muted); font-variant-numeric: tabular-nums; }
 @media (min-width: 1100px) { .vrm-pano .vrm-pano-axe { height: 200px; } }
-.vrm-pano .vrm-pano-axe > span { position: absolute; left: 0; transform: translateY(50%); white-space: nowrap; }
+.vrm-pano .vrm-pano-axe > span { position: absolute; left: 4px; transform: translateY(50%); white-space: nowrap; }
 .vrm-pano .vrm-pano-libs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-right: 60px; font: 400 11px/14px var(--n-police, inherit); color: var(--vrm-muted); font-variant-numeric: tabular-nums; }
 .vrm-pano .vrm-pano-libs > span { visibility: hidden; white-space: nowrap; text-align: center; overflow: visible; display: flex; justify-content: center; }
 .vrm-pano .vrm-pano-libs > span[data-tel] { visibility: visible; }
-.vrm-pano .vrm-pano-libs > span[data-choisi] { color: var(--vrm-ink); font-weight: 600; }
+.vrm-pano .vrm-pano-libs > span[data-choisi], .vrm-pano .vrm-pano-libs > span[data-en-cours] { color: var(--vrm-ink); font-weight: 600; }
+.vrm-pano .vrm-pano-libs > span[data-en-cours] { visibility: visible; }
+.vrm-pano .vrm-pano-lu-aide { flex-basis: 100%; }
 @media (min-width: 1100px) {
   .vrm-pano .vrm-pano-libs > span { visibility: hidden; }
   .vrm-pano .vrm-pano-libs > span[data-ordi] { visibility: visible; }
@@ -140,3 +142,8 @@
   .vrm-pano .vrm-pano-b.is-recu { background: none; border: 1px solid CanvasText; }
   .vrm-pano .vrm-pano-ligne polyline { stroke: Highlight; }
 }
+
+/* Une colonne du graphique n'est PAS une cible au doigt à elle seule (30 jours tiennent dans 300 px) : la règle globale
+   des 44 px l'élargissait et décalait les barres. Le doigt vise le graphique ENTIER (`onPointerDown` choisit la colonne la
+   plus proche) ; le clavier passe de colonne en colonne. */
+:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-cols > .vrm-pano-col { min-width: 0 !important; width: auto !important; min-height: 0 !important; height: 100% !important; padding: 0 !important; margin: 0 !important; border: 0 !important; }

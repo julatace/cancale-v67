@@ -28,10 +28,11 @@ export default {
   "pano.legVendu": "Vendido (fecha de venta)",
   "pano.legRecu": "Cobrado (fecha del pago)",
   "pano.legBrut": "Beneficio bruto",
+  "pano.toucheBarre": "Toca una barra para ver sus cifras.",
   "pano.voirTableau": "Ver la tabla",
   "pano.repartition": "De dónde viene lo vendido",
   "pano.aucuneVente": "Ninguna venta en el periodo.",
   "pano.pasLu": "no leído",
-  "pano.parCompte": "Por cuenta",
+  "pano.parCompteDe": "Cuentas {site}",
   "pano.autresComptes": {"one": "+ {n} cuenta más", "other": "+ {n} cuentas más"}
 };

@@ -28,10 +28,11 @@ export default {
   "pano.legVendu": "Sold (sale date)",
   "pano.legRecu": "Received (payout date)",
   "pano.legBrut": "Gross profit",
+  "pano.toucheBarre": "Tap a bar to see its numbers.",
   "pano.voirTableau": "Show the table",
   "pano.repartition": "Where sales come from",
   "pano.aucuneVente": "No sales in this period.",
   "pano.pasLu": "not read",
-  "pano.parCompte": "By account",
+  "pano.parCompteDe": "{site} accounts",
   "pano.autresComptes": {"one": "+ {n} other account", "other": "+ {n} other accounts"}
 };

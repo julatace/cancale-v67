@@ -71,8 +71,9 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
     return Carte({ k: 'pano-evolution', titre, droite: null, corps: vide(S === null ? tr('pano.ventesPasLues') : tr('pano.lecture'), { 'data-sv-etat': S === null ? 'passu' : 'encours' }), attrs: { 'data-pano-carte': 'evolution', 'data-pano-etat': S === null ? 'passu' : 'encours' }, cls: 'vrm-sv-large' });
   }
   const B = S.barres, n = B.length;
-  const i0 = choisi != null && choisi < n ? choisi : n - 1;
-  const x0 = B[i0];
+  // Rien de choisi au départ : la barre en cours redirait le chiffre de la tuile (un nombre, une fois — §7).
+  const i0 = choisi != null && choisi < n ? choisi : null;
+  const x0 = i0 == null ? null : B[i0];
   const vals = [];
   for (const x of B) { vals.push(x.vendu || 0); if (x.recu != null) vals.push(x.recu); if (x.brut != null) vals.push(x.brut); }
   const E = echelleRonde(Math.min(0, ...vals), Math.max(0, ...vals));
@@ -80,7 +81,7 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
   const pctY = (v) => ((v - E.lo) / etendue) * 100;
   const zero = pctY(0);
   const hBarre = (v) => (v == null || !(v > 0) ? 0 : Math.max(1.2, (v / etendue) * 100));
-  const graduations = []; for (let v = E.lo; v <= E.hi + 1e-9; v += E.pas) graduations.push(Math.round(v * 100) / 100);
+  const graduations = []; for (let v = E.lo; v <= E.hi + 1e-9; v += E.pas) graduations.push(Math.round(v * 100) / 100 + 0);   // + 0 : jamais « -0 » (§4.12)
   const val = (v, partiel) => (v == null ? '—' : `${partiel ? tr('pano.auMoins') + ' ' : ''}${fmt(v)}`);
   const brutTxt = (x) => (x.brut == null ? '—' : fmt(x.brut));
   const choisirAuPointeur = (e) => {
@@ -103,11 +104,13 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
       data-pano-vendu={B.map((x) => c100(x.vendu)).join(',')} data-pano-recu={B.map((x) => c100(x.recu)).join(',')}
       data-pano-brut={B.map((x) => c100(x.brut)).join(',')} data-pano-ventes={B.map((x) => x.n).join(',')}>
       {segment}
-      <div className="vrm-pano-lu" aria-live="polite" data-pano-choisi={i0}>
+      <div className="vrm-pano-lu" aria-live="polite" data-pano-choisi={i0 == null ? '' : i0}>
+        {x0 == null ? <span className="vrm-pano-lu-aide">{tr('pano.toucheBarre')}</span> : <>
         <span className="vrm-pano-lu-quand">{libLong(x0, S.grain)}{x0.enCours ? ` · ${tr('pano.enCours')}` : ''}</span>
         <span className="vrm-pano-lu-val" data-pano-lu="vendu"><i className="vrm-pano-cle is-vendu" aria-hidden="true"/>{tr('pano.vendu')} <b>{val(x0.vendu, false)}</b>{x0.n ? <small> · {tr('pano.nVentes', { n: String(x0.n) })}</small> : null}</span>
         <span className="vrm-pano-lu-val" data-pano-lu="recu"><i className="vrm-pano-cle is-recu" aria-hidden="true"/>{tr('pano.recu')} <b>{val(x0.recu, x0.recuPartiel)}</b></span>
         <span className="vrm-pano-lu-val" data-pano-lu="brut"><i className="vrm-pano-cle is-brut" aria-hidden="true"/>{tr('pano.brut')} <b>{brutTxt(x0)}</b>{x0.brutPartiel && x0.brut != null ? <small> · {tr('pano.couv', { k: String(x0.brutNCout), n: String(x0.brutN) })}</small> : null}</span>
+        </>}
       </div>
       <div className="vrm-pano-cadre">
         <div className="vrm-pano-plot" ref={refPlot} role="group" aria-label={tr('pano.grapheAria', { grain: tr(`pano.grain.${S.grain}`) })}
@@ -124,7 +127,7 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
                   {x.recu == null
                     ? <span className="vrm-pano-b is-recu is-passu" style={{ bottom: `${zero}%`, height: `${100 - zero}%` }} aria-hidden="true"/>
                     : <span className="vrm-pano-b is-recu" style={{ bottom: `${zero}%`, height: `${hBarre(x.recu)}%` }} aria-hidden="true"/>}
-                  {x.brut != null ? <span className="vrm-pano-point" style={{ bottom: `${pctY(x.brut)}%` }} aria-hidden="true"/> : null}
+                  {x.brut != null && (x.n > 0 || i === i0) ? <span className="vrm-pano-point" style={{ bottom: `${pctY(x.brut)}%` }} aria-hidden="true"/> : null}
                 </button>
               );
             })}
@@ -142,7 +145,7 @@ export function EvolutionCarte({ S, grain, setGrain, fmt, Segmente, Carte, vide 
       <div className="vrm-pano-libs" aria-hidden="true">
         {B.map((x, i) => {
           const depuisFin = n - 1 - i;
-          return <span key={i} data-tel={depuisFin % pasTel === 0 ? '1' : undefined} data-ordi={depuisFin % pasOrdi === 0 ? '1' : undefined} data-choisi={i === i0 ? '1' : undefined}>{libCourt(x, S.grain)}</span>;
+          return <span key={i} data-tel={depuisFin % pasTel === 0 ? '1' : undefined} data-ordi={depuisFin % pasOrdi === 0 ? '1' : undefined} data-choisi={i === i0 ? '1' : undefined} data-en-cours={x.enCours ? '1' : undefined}>{libCourt(x, S.grain)}</span>;
         })}
       </div>
       <div className="vrm-pano-legende" aria-hidden="true">
@@ -183,7 +186,13 @@ export function RepartitionCarte({ R, comptes, partiel, fmt, Carte, vide, droite
     return Carte({ k: 'pano-sites', titre, droite: null, corps: vide(tr('pano.aucuneVente'), { 'data-sv-etat': 'lu' }), attrs: { 'data-pano-carte': 'repartition', 'data-pano-etat': 'vide' } });
   }
   const lus = R.sites.filter((s) => s.lu && s.eur > 0);
-  const maxC = Array.isArray(comptes) && comptes.length ? Math.max(...comptes.map((c) => c.eur), 0.01) : 1;
+  // Un nombre s'écrit UNE fois (§7) : un site seul porte le montant de la tuile ⇒ pas de montant sur sa ligne ;
+  // « Par compte » ne montre que les sites à PLUSIEURS comptes (un compte seul redirait le montant de son site).
+  const seul = R.sites.length === 1 && lus.length === 1 && !R.partiel;
+  const parSite = {};
+  for (const c of (Array.isArray(comptes) ? comptes : [])) (parSite[c.plat] = parSite[c.plat] || []).push(c);
+  const groupes = Object.entries(parSite).filter(([, L]) => L.length > 1);
+  const maxC = groupes.length ? Math.max(...groupes.flatMap(([, L]) => L.map((c) => c.eur)), 0.01) : 1;
   const corps = (
     <div className="vrm-pano-rep" data-pano-sites={R.sites.map((s) => `${s.k}:${s.lu ? c100(s.eur) : '—'}`).join(',')} data-pano-sites-total={c100(R.total)} data-pano-partiel={partiel ? '1' : '0'}>
       {lus.length ? (
@@ -193,27 +202,27 @@ export function RepartitionCarte({ R, comptes, partiel, fmt, Carte, vide, droite
       ) : null}
       <ul className="vrm-pano-sites">
         {R.sites.map((s) => (
-          <li key={s.k} data-pano-site={s.k} data-pano-eur={!s.lu || (s.auMoins && !(s.eur > 0)) ? '' : c100(s.eur)} data-pano-au-moins={s.auMoins ? '1' : undefined} data-pano-n={s.lu ? s.n : ''}>
+          <li key={s.k} data-pano-site={s.k} data-pano-eur={!s.lu || (s.auMoins && !(s.eur > 0)) ? '' : c100(s.eur)} data-pano-montant-ecrit={seul ? '0' : '1'} data-pano-au-moins={s.auMoins ? '1' : undefined} data-pano-n={s.lu ? s.n : ''}>
             <i className="vrm-pano-pastille" data-site={s.k} aria-hidden="true"/>
             <LogoSite site={s.k.toLowerCase()}/>
             <span className="vrm-pano-site-nom">{NOM_SITE[s.k] || s.k}<small>{s.lu ? tr('pano.nVentes', { n: String(s.n) }) : tr('pano.pasLu')}</small></span>
-            <span className="vrm-pano-site-val"><b>{!s.lu || (s.auMoins && !(s.eur > 0)) ? '—' : `${s.auMoins ? tr('pano.auMoins') + ' ' : ''}${fmt(s.eur)}`}</b>{s.lu && s.part != null && !partiel ? <small>{String(s.part).replace('.', ',')}&nbsp;%</small> : null}</span>
+            <span className="vrm-pano-site-val">{seul ? null : <b>{!s.lu || (s.auMoins && !(s.eur > 0)) ? '—' : `${s.auMoins ? tr('pano.auMoins') + ' ' : ''}${fmt(s.eur)}`}</b>}{!seul && s.lu && s.part != null && !partiel ? <small>{String(s.part).replace('.', ',')}&nbsp;%</small> : null}</span>
           </li>
         ))}
       </ul>
-      {Array.isArray(comptes) && comptes.length > 1 ? (
-        <div className="vrm-pano-comptes" data-pano-comptes={comptes.length}>
-          <h3 className="vrm-pano-sous-titre">{tr('pano.parCompte')}</h3>
-          {comptes.slice(0, 8).map((c) => (
+      {groupes.map(([plat, L]) => (
+        <div key={plat} className="vrm-pano-comptes" data-pano-comptes={L.length} data-pano-comptes-site={plat}>
+          <h3 className="vrm-pano-sous-titre">{tr('pano.parCompteDe', { site: NOM_SITE[plat] || plat })}</h3>
+          {L.slice(0, 8).map((c) => (
             <div key={c.k} className="vrm-pano-compte" data-pano-compte={c.k} data-pano-eur={c100(c.eur)}>
               <span className="vrm-pano-compte-nom" title={c.nom}>{c.nom}</span>
               <span className="vrm-pano-compte-piste" aria-hidden="true"><span style={{ width: `${Math.max(2, c.eur / maxC * 100)}%` }}/></span>
               <span className="vrm-pano-compte-val">{fmt(c.eur)}</span>
             </div>
           ))}
-          {comptes.length > 8 ? <div className="vrm-sv-note">{tr('pano.autresComptes', { n: String(comptes.length - 8) })}</div> : null}
+          {L.length > 8 ? <div className="vrm-sv-note">{tr('pano.autresComptes', { n: String(L.length - 8) })}</div> : null}
         </div>
-      ) : null}
+      ))}
     </div>
   );
   return Carte({ k: 'pano-sites', titre, droite: droite || null, corps, attrs: { 'data-pano-carte': 'repartition', 'data-pano-etat': 'lu' } });
