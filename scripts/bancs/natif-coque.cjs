@@ -48,9 +48,10 @@ const CLE_BARRE = (id) => (id === 'annonces' ? 'paires' : id);
 // (onglets-menu, src/App.jsx `groupesMenu`/`EcranMenu`) : Messages est la bulle de la barre du haut, « Tout va bien ? » et
 // « Mon profil » sont dans Paramètres (la carte du compte en tête du Menu y mène). L'attente d'avant (9 entrées dont ces
 // trois) était périmée : le banc était rouge sur une décision, pas sur un défaut. Messages se juge par sa bulle (K4, K6).
-const PLUS = ['garage', 'emails', 'notifications', 'settings', 'communaute', 'montants'];
+// (1er déc., nav-favoris) « Notifications » retirée du menu, « Favoris » à sa place (Julien : « ça doit être favoris »).
+const PLUS = ['garage', 'emails', 'favoris', 'settings', 'communaute', 'montants'];
 // « Tout va bien ? » est dans Paramètres depuis le 21 nov. (même décision, `groupesMenu` sert aussi la barre latérale).
-const LATERALE = [...ONGLETS, 'garage', 'messages', 'emails', 'notifications', 'settings', 'communaute'];
+const LATERALE = [...ONGLETS, 'garage', 'messages', 'emails', 'favoris', 'settings', 'communaute'];
 
 const CSS_MUT = {
   dessous: 'html body .n-coque > .vrm-main.n-coque-ecran { margin-bottom: -60px !important; }',
@@ -144,6 +145,7 @@ async function telephone(nav, b, sombre, nomBase, erreursTout) {
   const k4 = await pg.evaluate(() => { const f = document.querySelector('[data-n-feuille-plus]'); if (!f) return null;
     const e = [...f.querySelectorAll('[data-n-plus-entree]')]; return { cles: e.map((x) => x.getAttribute('data-n-plus-entree')), petites: e.filter((x) => x.getBoundingClientRect().height < 44).map((x) => x.getAttribute('data-n-plus-entree')) }; });
   const manque = k4 ? PLUS.filter((c) => !k4.cles.includes(c)) : PLUS;
+  dit(k4 && !k4.cles.includes('notifications') && k4.cles.filter((c) => c === 'favoris').length === 1 && !k4.cles.includes('favoris-ext'), `K4b ${t} : plus d’entrée « Notifications » au Menu, « Favoris » une seule fois`, k4 && k4.cles);
   dit(k4 && !manque.length && !k4.petites.length, `K4 ${t} : « Plus » complet (${k4 ? k4.cles.length : 0} entrées), rangées ≥ 44`, { manque, petites: k4 && k4.petites });
   if (!sombre && nomBase === 'volume') await pg.screenshot({ path: path.join(SHOTS, 'coque-390-plus.png') });
   // K6 (écrans de Plus) — chacun ouvert depuis « Plus », sans erreur.
@@ -213,6 +215,7 @@ async function ordinateur(nav, b, W, sombre, nomBase, erreursTout) {
       ile: visibles('header.vrm-app-header'), barreBas: visibles('[data-n-onglets], .vrm-tabbar'), deborde: document.documentElement.scrollWidth > innerWidth + 1, H: innerHeight };
   });
   const manque = k7 ? LATERALE.filter((c) => !k7.entrees.includes(c)) : LATERALE;
+  dit(k7 && !k7.entrees.includes('notifications') && k7.entrees.filter((c) => c === 'favoris').length === 1 && !k7.entrees.includes('favoris-ext'), `K7b ${t} : barre latérale sans « Notifications », « Favoris » une seule fois`, k7 && k7.entrees);
   dit(k7 && k7.lat[0] === 0 && k7.lat[2] >= k7.H - 1 && k7.main >= k7.lat[1] - 0.5 && k7.ile === 0 && k7.barreBas === 0 && !k7.deborde,
     `K7 ${t} : barre latérale (${k7 && k7.lat[1]} px, pleine hauteur) + l’écran à côté (${k7 && k7.main}), sans île ni barre du bas, sans débordement`, k7);
   dit(k7 && !manque.length && k7.entrees.slice(0, 5).join(',') === ONGLETS.join(','), `K7 ${t} : les 5 onglets en tête puis tout « Plus »`, { manque, entrees: k7 && k7.entrees });

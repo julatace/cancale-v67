@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., nav-favoris) Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ». L'entrée « Notifications » du menu
+  // et de la barre latérale est remplacée par « Favoris » (le panneau de l'extension) ; les réglages restent dans Paramètres → Notifications.
+  { id: 'nav-favoris', date: '2026-12-01', titre: '« Favoris » remplace « Notifications » dans le menu', phrase: 'Un toucher ouvre tes favoris ; les réglages restent dans Paramètres.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
   { id: 'offres-partout', date: '2026-12-01', titre: 'Faire une offre à l’acheteur', phrase: 'Dans VRM et le panneau : l’extension tape ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
