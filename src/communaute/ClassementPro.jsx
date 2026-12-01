@@ -22,12 +22,17 @@ export const formatValeur = (m, v) => {
   if (m === 'vitesse') return tr('gp.jours', { n: v < 10 ? Math.round(v * 10) / 10 : Math.round(v) });
   return monnaie(v, 'EUR', { maximumFractionDigits: 0 });
 };
-const initiales = (nom) => Array.from(String(nom || '').trim()).filter((c) => /[\p{L}\p{N}]/u.test(c)).slice(0, 2).join('').toLocaleUpperCase() || '·';
+// Les initiales : la 1re lettre (ou le 1er chiffre) des deux premiers mots — « Membre 1931 » ⇒ « M1 », « Bruno » ⇒ « BR ».
+export const initiales = (nom) => {
+  const mots = String(nom || '').trim().split(/[\s\-—–_.]+/).map((m) => Array.from(m).filter((c) => /[\p{L}\p{N}]/u.test(c))).filter((m) => m.length);
+  const t = mots.length >= 2 ? mots[0][0] + mots[1][0] : mots.length ? mots[0].slice(0, 2).join('') : '';
+  return t.toLocaleUpperCase() || '·';
+};
 export function Pastille({ nom, moi = false }) { return <span className={'gp-pastille' + (moi ? ' moi' : '')} aria-hidden="true">{initiales(nom)}</span>; }
 
 function Segments({ valeur, options, onChange, libelle, data }) {
   return <div className="gp-segments" role="radiogroup" aria-label={libelle} {...data}>
-    {options.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={valeur === k} className={valeur === k ? 'pris' : ''} onClick={() => onChange(k)} data-gp-seg={k}>{t}</button>)}
+    {options.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={valeur === k} className={'gp-seg' + (valeur === k ? ' pris' : '')} onClick={() => onChange(k)} data-gp-seg={k}>{t}</button>)}
   </div>;
 }
 
@@ -90,7 +95,7 @@ export function Courbe({ cles, series, mediane, metrique, titre, data }) {
       <svg width={l} height={H} role="img" aria-label={tr('gp.cl.courbeAria', { titre })} onPointerMove={bouger} onPointerLeave={sortir} onPointerDown={bouger} data-gp-courbe-max={haut}>
         {[0, 1, 2, 3, 4].map((k) => <g key={k}><line x1={G} x2={l - D} y1={y(k * pas)} y2={y(k * pas)} className="gp-grille" />
           <text x={G - 8} y={y(k * pas)} dy="0.32em" textAnchor="end" className="gp-axe">{metrique === 'ca' ? nombre(k * pas) : nombre(k * pas)}</text></g>)}
-        {cles.map((k, i) => (i % (cles.length > 8 ? 2 : 1) === 0 || i === cles.length - 1) && <text key={k} x={x(i)} y={H - 8} textAnchor="middle" className="gp-axe">{libCle(k)}</text>)}
+        {cles.map((k, i) => ((cles.length - 1 - i) % (l < 520 && cles.length > 6 ? 3 : cles.length > 8 ? 2 : 1) === 0) && <text key={k} x={x(i)} y={H - 8} textAnchor="middle" className="gp-axe">{libCle(k)}</text>)}
         {mediane && <path d={chemin(mediane)} className="gp-ligne-mediane" />}
         {series.map((s, i) => <path key={s.id} d={chemin(s.points)} className="gp-ligne" style={{ stroke: SERIES[i] }} data-gp-serie={s.id} />)}
         {series.map((s, i) => { const j = derniere(s.points); return j < 0 ? null : <g key={'f' + s.id}>
@@ -146,7 +151,10 @@ export function ClassementGroupe({ api, groupe, role, maintenant: mFixe }) {
 
   if (lu === undefined) return <div className="gp-squelette" role="status" aria-label={tr('gp.lecture')} data-gp-classement="charge"><span /><span /><span /></div>;
   if (lu === null) return <p className="gp-erreur gp-erreur-bloc" role="alert" data-gp-classement="pas-su">{msg}</p>;
-  const series = courbes ? courbes.series.map((s) => ({ id: s.id, nom: s.moi ? tr('gp.toi') : s.nom, points: pointsCourbe(s, cles, metC, debutCle) })) : [];
+  // L'entité garde SA couleur : l'ordre est celui des deux choix (A puis B), jamais celui de la réponse.
+  const ordreIds = [choixA, choixB];
+  const series = courbes ? courbes.series.slice().sort((p, q) => ordreIds.indexOf(p.id) - ordreIds.indexOf(q.id))
+    .map((s) => ({ id: s.id, nom: s.moi ? tr('gp.toi') : s.nom, points: pointsCourbe(s, cles, metC, debutCle) })) : [];
   const med = courbes && courbes.mediane ? cles.map((cle, i) => ({ cle, v: courbes.mediane[i] ? (metC === 'ca' ? courbes.mediane[i][1] / 100 : courbes.mediane[i][0]) : null })) : null;
   const visibles = C.classes.slice(3, n);
   const ligne = (x) => <li key={x.id} className={x.moi ? 'moi' : ''} data-gp-rang={x.rang} data-gp-ligne={x.id} data-gp-valeur={String(x.valeur)}>
@@ -168,6 +176,7 @@ export function ClassementGroupe({ api, groupe, role, maintenant: mFixe }) {
     </p>
     {C.classes.length === 0 ? <div className="gp-vide-bloc" data-gp-classement-vide><b>{tr('gp.cl.videT')}</b><p>{tr(role === 'membre' ? 'gp.cl.videMembre' : 'gp.cl.videEquipe')}</p></div> : <>
       <Podium marches={marches} metrique={metrique} />
+      {(() => { const n1 = C.classes.filter((x) => x.rang === 1).length; return n1 > 1 ? <p className="gp-aide gp-ex-aequo" data-gp-ex-aequo={n1}>{tr('gp.cl.exAequo', { n: n1 })}</p> : null; })()}
       {moi && moi.rang > 3 && n <= C.classes.indexOf(moi) && <ul className="gp-liste-classee gp-moi-epingle" aria-label={tr('gp.cl.taPlace')}>{ligne(moi)}</ul>}
       {visibles.length > 0 && <ol className="gp-liste-classee" aria-label={tr('gp.cl.liste')} start={4} data-gp-liste={visibles.length}>{visibles.map(ligne)}</ol>}
       {C.classes.length > n && <button type="button" className="gp-btn gp-btn-2 gp-btn-large" onClick={() => setN((k) => k + LOT)} data-gp-plus>{tr('gp.cl.voirPlus', { n: Math.min(LOT, C.classes.length - n), reste: C.classes.length - n })}</button>}
@@ -175,7 +184,7 @@ export function ClassementGroupe({ api, groupe, role, maintenant: mFixe }) {
     {C.horsClasse.length > 0 && <details className="gp-repli" data-gp-hors={C.horsClasse.length}>
       <summary>{tr('gp.cl.horsClasse', { n: C.horsClasse.length })}</summary>
       <ul className="gp-liste-classee">{C.horsClasse.slice(0, 200).map((x) => <li key={x.id} data-gp-hors-ligne={x.id} data-gp-raison={x.raison}>
-        <span className="gp-rang">—</span><Pastille nom={x.nom} moi={x.moi} /><span className="gp-ligne-nom"><b>{x.nom}</b><small>{tr('gp.cl.raison.' + x.raison)}</small></span><span className="gp-ligne-valeur">{PAS_SU}</span></li>)}</ul>
+        <span className="gp-rang" aria-hidden="true" /><Pastille nom={x.nom} moi={x.moi} /><span className="gp-ligne-nom"><b>{x.nom}</b><small>{tr('gp.cl.raison.' + x.raison)}</small></span><span className="gp-ligne-valeur">{PAS_SU}</span></li>)}</ul>
     </details>}
     {C.classes.length > 0 && <section className="gp-section" aria-labelledby="gp-prog-t">
       <div className="gp-section-tete"><h3 id="gp-prog-t">{tr('gp.cl.progression')}</h3>
@@ -234,7 +243,7 @@ export function AnalysesGroupe({ api, groupe, maintenant: mFixe }) {
         <caption className="gp-sr">{tr(axe === 'modele' ? 'gp.an.captionModeles' : 'gp.an.captionMarques')}</caption>
         <thead><tr>
           <th scope="col">{tr(axe === 'modele' ? 'gp.an.modele' : 'gp.an.marque')}</th>
-          {TRIS_AN.map((k) => <th key={k} scope="col" aria-sort={tri === k ? (k === 'delai' ? 'ascending' : 'descending') : 'none'}>
+          {TRIS_AN.map((k) => <th key={k} scope="col" className="gp-th-tri" aria-sort={tri === k ? (k === 'delai' ? 'ascending' : 'descending') : 'none'}>
             <button type="button" className="gp-tri" onClick={() => setTri(k)} data-gp-tri={k}>{tr('gp.an.col.' + k)}{tri === k ? <span aria-hidden="true"> {k === 'delai' ? '↑' : '↓'}</span> : null}</button></th>)}
           <th scope="col" className="gp-num">{tr('gp.an.col.vendeurs')}</th>
         </tr></thead>

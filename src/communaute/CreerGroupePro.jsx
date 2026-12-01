@@ -25,8 +25,10 @@ const copier = async (t) => { try { await navigator.clipboard.writeText(t); retu
 const partagePossible = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
 export function Logo({ photo, nom, taille = 'm' }) {
-  const init = Array.from(String(nom || '').trim()).filter((c) => /[\p{L}\p{N}]/u.test(c)).slice(0, 2).join('').toLocaleUpperCase();
-  return <span className={'gp-logo gp-logo-' + taille} aria-hidden="true">{photo ? <img src={photo} alt="" /> : <span>{init || '·'}</span>}</span>;
+  const mots = String(nom || '').trim().split(/[\s\-—–_.]+/).map((m) => Array.from(m).filter((c) => /[\p{L}\p{N}]/u.test(c))).filter((m) => m.length);
+  const init = (mots.length >= 2 ? mots[0][0] + mots[1][0] : mots.length ? mots[0].slice(0, 2).join('') : '').toLocaleUpperCase();
+  return <span className={'gp-logo gp-logo-' + taille} aria-hidden="true">{photo ? <img src={photo} alt="" /> : init ? <span>{init}</span>
+    : <svg viewBox="0 0 24 24" width="40%" height="40%"><rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" strokeWidth="1.5" /><circle cx="9" cy="10" r="1.8" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>}</span>;
 }
 
 export function Qr({ texte }) {
@@ -145,7 +147,7 @@ export default function CreerGroupePro({ api, prenom = '', photoPossible = false
 
   return <div className="gp-voile" onClick={(e) => { if (e.target === e.currentTarget && !occupe) onFerme(); }}>
     {FermeAuRetour ? <FermeAuRetour fermer={onFerme} /> : null}
-    <div className="gp-feuille gp-assistant" role="dialog" aria-modal="true" aria-labelledby="gp-creer-titre" data-gp-creer={cree ? 'fait' : ETAPES[etape]}>
+    <div className="gp-feuille gp-assistant" role="dialog" aria-modal="true" aria-labelledby="gp-creer-titre" data-gp-assistant={cree ? 'fait' : ETAPES[etape]}>
       <header className="gp-feuille-tete">
         <div>
           <p className="gp-surtitre">{cree ? tr('gp.creer.surtitreFait') : tr('gp.creer.surtitre', { n: etape + 1, total: ETAPES.length })}</p>

@@ -178,7 +178,7 @@
 .vrm-communaute .gp-petit { min-height: 36px; padding: 0 12px; font-size: 14px; position: relative; }
 .vrm-communaute .gp-petit::after { content: ''; position: absolute; inset: -4px 0; }   /* zone de 44 px autour d'un contrôle dessiné à 36 */
 .vrm-communaute .gp-btn-large { width: 100%; }
-.vrm-communaute .gp-lien { min-height: 32px; padding: 0; background: transparent; color: var(--gp-encre); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.vrm-communaute .gp-lien { min-height: 44px; padding: 0; background: transparent; color: var(--gp-encre); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .vrm-communaute .gp-rond { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 999px; background: transparent; color: var(--gp-encre); border: 1px solid var(--gp-bord); }
 @media (hover: hover) and (pointer: fine) {
   .vrm-communaute .gp-btn-2:not(:disabled):hover, .vrm-communaute .gp-btn-danger:not(:disabled):hover, .vrm-communaute .gp-rond:hover { background: var(--gp-carte-2); filter: none; }
@@ -187,7 +187,8 @@
 .gp-rangee-btn { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* ── L'accueil des groupes ── */
-.gp-accueil-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 20px; }
+.gp-sous-ecran { margin: 0; font-size: 15px; color: var(--gp-encre); }
+.gp-accueil-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 4px 0 20px; }
 .gp-titre-ecran { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
 .gp-section { margin: 24px 0 0; }
 .gp-section-titre { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--gp-encre-2); }
@@ -205,6 +206,8 @@
 .gp-pied-note { margin-top: 20px; }
 
 /* ── Logo, pastille, puce de rôle ── */
+.gp-logo { color: var(--gp-encre-2); }
+.gp-logo span { color: var(--gp-encre); }
 .gp-logo { flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; background: var(--gp-carte-2); color: var(--gp-encre); font-weight: 700; border: 1px solid var(--gp-bord); }
 .gp-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gp-logo-m { width: 40px; height: 40px; border-radius: 10px; font-size: 15px; }
@@ -283,7 +286,7 @@
 .gp-recap-bloc dt { grid-column: 1; font-size: 12px; font-weight: 600; color: var(--gp-encre-2); }
 .gp-recap-bloc dd { grid-column: 1 / -1; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .gp-recap-bloc dd p { margin: 2px 0 0; }
-.gp-recap-bloc > .gp-btn { grid-column: 2; grid-row: 1; min-height: 32px; padding: 0 4px; font-size: 13px; }
+.gp-recap-bloc > .gp-btn { grid-column: 2; grid-row: 1; min-height: 44px; margin: -10px -4px -10px 0; padding: 0 4px; font-size: 13px; }
 .gp-recap-identite { display: flex; gap: 12px; align-items: center; }
 .gp-recap-regles { white-space: pre-wrap; max-height: 7.5em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .gp-recap-ensuite ul { margin: 4px 0 0; padding-left: 18px; color: var(--gp-encre-2); font-size: 13px; }
@@ -302,13 +305,17 @@
 .gp-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 18px !important; font-weight: 700; letter-spacing: .12em; }
 
 /* ── La page d'un groupe ── */
-.vrm-communaute .gp-retour { min-height: 44px; padding: 0 6px 0 0; background: transparent; color: var(--gp-encre); font-size: 15px; font-weight: 600; gap: 2px; margin: 0 0 8px; }
+.vrm-communaute .gp-retour { min-height: 44px; padding: 0 6px 0 0; margin-left: -4px; background: transparent; border: 0; color: var(--gp-encre); font-size: 15px; font-weight: 600; gap: 2px; margin: 0 0 8px; }
 .gp-page-tete { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
 .gp-page-titre { min-width: 0; }
 .gp-page-titre h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; line-height: 1.2; }
 .gp-page-titre p { margin: 4px 0 0; color: var(--gp-encre-2); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
 .gp-page-actions { display: flex; gap: 8px; align-items: center; }
-@media (max-width: 560px) { .gp-page-tete { grid-template-columns: auto 1fr; } .gp-page-actions { grid-column: 1 / -1; } .gp-page-actions .gp-btn-2 { flex: 1 1 auto; } }
+@media (max-width: 560px) {
+  .gp-page-tete { gap: 10px; } .gp-page-tete .gp-logo-l { width: 44px; height: 44px; border-radius: 12px; font-size: 16px; }
+  .gp-page-titre h2 { font-size: 19px; } .vrm-communaute .gp-page-actions .gp-btn-2 { padding: 0 12px; }
+  .gp-page-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; color: var(--gp-encre-2); }
+}
 .gp-page-description { margin: 12px 0 0; font-size: 14px; color: var(--gp-encre); overflow-wrap: anywhere; white-space: pre-wrap; }
 .gp-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin: 20px 0 0; background: var(--gp-bord); border: 1px solid var(--gp-bord); border-radius: var(--n-r-carte, 12px); overflow: hidden; }
 .gp-kpi > div { background: var(--gp-carte); padding: 12px 14px; min-width: 0; }
@@ -316,7 +323,10 @@
 .gp-kpi dd { margin: 2px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
 .gp-kpi small { display: block; font-size: 12px; color: var(--gp-encre-2); min-height: 1.4em; }
 .gp-kpi .gp-kpi-geste dd { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-@media (max-width: 560px) { .gp-kpi { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) {
+  .gp-kpi { margin-top: 14px; } .gp-kpi > div { padding: 8px 10px; } .gp-kpi dt { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gp-kpi dd { font-size: 18px; } .gp-kpi small { display: none; } .gp-kpi .vrm-communaute .gp-lien, .gp-kpi .gp-lien { display: none; }
+}
 .gp-onglets { display: flex; gap: 2px; margin: 20px 0 0; border-bottom: 1px solid var(--gp-bord); overflow-x: auto; scrollbar-width: none; }
 .gp-onglets::-webkit-scrollbar { display: none; }
 .vrm-communaute .gp-onglets button { min-height: 44px; padding: 0 12px; border-radius: 0; background: transparent; color: var(--gp-encre-2); font-size: 15px; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; flex: 0 0 auto; }
@@ -376,8 +386,9 @@
 .gp-segments { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--gp-carte-2); border: 1px solid var(--gp-bord); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .vrm-communaute .gp-segments button { min-height: 36px; padding: 0 12px; border-radius: 8px; background: transparent; color: var(--gp-encre-2); font-size: 14px; font-weight: 600; flex: 0 0 auto; position: relative; }
 .vrm-communaute .gp-segments button::after { content: ''; position: absolute; inset: -4px 0; }
-.vrm-communaute .gp-segments button.pris { background: var(--gp-carte); color: var(--gp-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .12); border: 1px solid var(--gp-bord-ctl); }
+.vrm-communaute .gp-segments button.pris { background: var(--gp-encre); color: var(--gp-fond); }
 @media (max-width: 480px) { .gp-filtres .gp-segments { width: 100%; } .vrm-communaute .gp-filtres .gp-segments button { flex: 1 1 0; padding: 0 6px; } }
+.gp-ex-aequo { margin: -8px 0 16px; text-align: center; }
 .gp-couverture { margin: 0 0 16px; font-size: 13px; color: var(--gp-encre-2); font-variant-numeric: tabular-nums; }
 .gp-podium { list-style: none; margin: 8px 0 20px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
 .gp-marche { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
@@ -431,11 +442,14 @@
 .vrm-communaute .gp-comparer select { width: auto; max-width: 46vw; min-width: 120px; font-size: 14px; }
 .gp-tableau-defile { overflow-x: auto; margin: 8px 0 0; border: 1px solid var(--gp-bord); border-radius: var(--n-r-carte, 12px); background: var(--gp-carte); }
 .gp-tableau { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.gp-tableau th, .gp-tableau td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--gp-bord); white-space: nowrap; }
+.gp-tableau th, .gp-tableau td { padding: 10px 12px;
+}
+.gp-tableau thead th.gp-th-tri { padding-top: 0; padding-bottom: 0; }
+.gp-tableau th, .gp-tableau td { text-align: right; border-bottom: 1px solid var(--gp-bord); white-space: nowrap; }
 .gp-tableau thead th { font-size: 12px; font-weight: 600; color: var(--gp-encre-2); background: var(--gp-carte); position: sticky; top: 0; }
 .gp-tableau th[scope="row"], .gp-tableau thead th:first-child { text-align: left; font-weight: 600; color: var(--gp-encre); }
 .gp-tableau tbody tr:last-child > * { border-bottom: 0; }
-.vrm-communaute .gp-tri { min-height: 32px; padding: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; }
+.vrm-communaute .gp-tri { min-height: 44px; padding: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; }
 
 /* ── Analyses : barres (une teinte), intervalle p25–p75 avec la médiane ── */
 .gp-tableau-an td:nth-child(2) { min-width: 140px; }

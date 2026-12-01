@@ -252,7 +252,7 @@ function PageGroupe({ api, g, photo, onRetour, onFeuille, version }) {
       <div><dt>{tr('gp.kpi.coachs')}</dt><dd className="gp-num">{nombre(g.coachs)}</dd><small>{proprio ? tr('gp.kpi.coachsAide') : ' '}</small></div>
     </dl>
     <div className="gp-onglets" role="tablist" aria-label={g.nom}>
-      {ONGLETS_EQUIPE.map((k) => <button key={k} type="button" role="tab" id={'gp-t-' + k} aria-selected={onglet === k} aria-controls={'gp-p-' + k} className={onglet === k ? 'pris' : ''} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
+      {ONGLETS_EQUIPE.map((k) => <button key={k} type="button" role="tab" id={'gp-t-' + k} aria-selected={onglet === k} aria-controls={'gp-p-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
     </div>
     <section role="tabpanel" id={'gp-p-' + onglet} aria-labelledby={'gp-t-' + onglet} className="gp-panneau">
       {onglet === 'membres' && <Membres api={api} g={g} version={version} onMembre={(m) => onFeuille({ type: 'membre', g, m })} onFait={(t) => onFeuille({ type: 'fait', t })} />}
@@ -290,7 +290,7 @@ function PageAdhesion({ api, a, photo, onRetour, onFait }) {
     </header>
     {a.statut === 'attente' && <p className="gp-bandeau" role="status" data-gp-attente>{tr('gp.a.attente', { nom: a.createur })}</p>}
     <div className="gp-onglets" role="tablist" aria-label={a.nom}>
-      {onglets.map((k) => <button key={k} type="button" role="tab" id={'gp-ta-' + k} aria-selected={onglet === k} aria-controls={'gp-pa-' + k} className={onglet === k ? 'pris' : ''} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
+      {onglets.map((k) => <button key={k} type="button" role="tab" id={'gp-ta-' + k} aria-selected={onglet === k} aria-controls={'gp-pa-' + k} className={'gp-onglet' + (onglet === k ? ' pris' : '')} onClick={() => setOnglet(k)} data-gp-onglet={k}>{tr('gp.onglet.' + k)}</button>)}
     </div>
     <section role="tabpanel" id={'gp-pa-' + onglet} aria-labelledby={'gp-ta-' + onglet} className="gp-panneau">
       {onglet === 'classement' && <ClassementGroupe api={api} groupe={a.groupe} role="membre" />}
@@ -420,7 +420,7 @@ export default function GroupesPro({ api, headers, prenom = '', codeLien = '', p
   const aValider = d.equipe.reduce((s, g) => s + (Number(g.attente) || 0), 0);
   return <div className="gp" data-gp="lu" data-gp-equipe={d.equipe.length} data-gp-rejoints={d.rejoints.length}>
     <div className="gp-accueil-tete">
-      <div><h2 className="gp-titre-ecran">{tr('gp.titre')}</h2><p className="gp-aide">{aucun ? tr('gp.sousVide') : aValider ? tr('gp.sousAValider', { n: aValider }) : tr('gp.sous')}</p></div>
+      <div><p className="gp-aide gp-sous-ecran">{aucun ? tr('gp.sousVide') : aValider ? tr('gp.sousAValider', { n: aValider }) : tr('gp.sous')}</p></div>
       <div className="gp-rangee-btn">
         <button type="button" className="gp-btn gp-btn-2" onClick={() => setFeuille({ type: 'rejoindre', code: '' })} data-gp-rejoindre>{tr('gp.rejoindre')}</button>
         <button type="button" className="gp-btn gp-btn-1" onClick={() => setFeuille({ type: 'creer' })} data-gp-creer>{tr('gp.creer')}</button>

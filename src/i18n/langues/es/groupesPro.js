@@ -1,6 +1,5 @@
 // es · groupesPro (1er déc. 2026) — Communauté → Groupes « pro » : création en quatre étapes, membres paginés, classement, analyses.
 export default {
- "gp.titre": "Grupos",
  "gp.sous": "Tus grupos de acompañamiento, en un solo lugar.",
  "gp.sousVide": "Crea tu grupo o únete al de tu coach.",
  "gp.sousAValider": {
@@ -269,6 +268,10 @@ export default {
  "gp.cl.pourquoi.ca": "Importe vendido de las ventas finalizadas. «≥»: cifras publicadas hace más de 24 h.",
  "gp.cl.pourquoi.benefice": "Vendido menos coste, solo en ventas con coste conocido (se indica la cobertura). Sin coste conocido: sin clasificar.",
  "gp.cl.pourquoi.vitesse": "Plazo medio entre la publicación y la venta, a partir de 3 ventas fechadas. Más corto = mejor.",
+ "gp.cl.exAequo": {
+  "one": "{n} empatados en el 1.er puesto",
+  "other": "{n} empatados en el 1.er puesto"
+ },
  "gp.cl.podium": "Podio",
  "gp.cl.rangSr": "Puesto {rang}",
  "gp.cl.auMoinsAide": "Como mínimo: cifras publicadas hace más de 24 h.",
