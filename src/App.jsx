@@ -31697,7 +31697,9 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
   const [choixP, choisirP] = useFiltrePlateforme('ventes');
   const optionsP = React.useMemo(() => optionsPlateformes(nombresPlateformes(lignesTous)), [lignesTous]);
   const effP = choixPlateformeEffectif(choixP, optionsP);
-  const resumeVc = effP === 'vestiaire' && Array.isArray(ventesVcResume) && ventesVcResume.length ? <ResumeVentesVcParesseux liste={ventesVcResume}/> : null;
+  // Vestiaire choisi dans le filtre, ou Vestiaire SEUL site vendu (le filtre n'existe qu'à partir de deux sites).
+  const seulVc = !optionsP.length && lignesTous.length > 0 && lignesTous.every((l) => l && l.site === 'vestiaire');
+  const resumeVc = (effP === 'vestiaire' || seulVc) && Array.isArray(ventesVcResume) && ventesVcResume.length ? <ResumeVentesVcParesseux liste={ventesVcResume}/> : null;
   const lignesP = React.useMemo(() => filtrerPlateforme(lignesTous, effP), [lignesTous, effP]);
   // (27 nov., Julien : rendre au téléphone le filtre « Compte » du tableau) UNE règle avec l'ordinateur (src/filtrePlateforme.js :
   // le compte que SA lecture a posé sur la ligne, jamais le titre) ; « Tous les comptes » par défaut ; retenu PAR VENDEUR sur cet
@@ -31856,7 +31858,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     return (
       <div className="vrm-ventes-toutes" data-ventes-toutes={enCours ? 'lecture' : 'lu'} data-n={String(lignes.length)}>
         {repliJamais ? <div style={{ padding: '0 16px' }}>{repliJamais}</div> : null}
-        {resumeVc ? <div style={{ padding: '0 16px' }}>{resumeVc}</div> : null}
+        {resumeVc ? <div style={{ padding: '12px 16px 0' }}>{resumeVc}</div> : null}
         <VentesTableau achatDe={achatToutes} netDe={(l) => (NET_VENTES.de ? NET_VENTES.de(l) : null)} euros={(c) => montant(c / 100)} lignes={lignesT} pied={etatsT} majLe={majLeT} onRafraichir={() => { setMajLeT(undefined); try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }}
           compte={filtreT.compte ? ((cptsT.find((x) => x.cle === filtreT.compte) || {}).libelle || '') : ''} filtres={filtresT} prix={prix} motEtat={motEtatVente} nomSite={(x) => NOM[x] || x} logoSite={(x) => <LogoSite site={x}/>}
           logoTransporteur={(t) => (t && t.cle ? <LogoTransporteur cle={t.cle} taille={24}/> : null)} Icon={Icon}

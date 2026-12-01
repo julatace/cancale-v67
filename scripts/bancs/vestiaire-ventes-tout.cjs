@@ -45,7 +45,7 @@ const LIENS = { '72000001': '11', '72000002': '13', '72000003': '14', '72000005'
 const jeu = () => [
   { id: 'main', data: { vrm_bienvenue_vue: { at: iso(0) }, vrm_visite_vue: { at: iso(0) }, vrm_numerotation: { version: 2, archive: 'B', coupure: '2026-10-09T00:00:00Z' }, vinted_buyprice_by_num: { 11: '90', 13: '20', 14: '50' },
     vinted_annonce_numeros: { vc11: { numero: '11' }, vc13: { numero: '13' }, vc14: { numero: '14' }, vc16: { numero: '16' } } } },
-  { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: [] } } },
+  { id: 'harvest_111_orders_sold', data: { capturedAt: iso(0.01), payload: { my_orders: [{ transaction_id: 9301, conversation_id: 10301, title: 'Vente Vinted', price: { amount: '30.00', currency_code: 'EUR' }, status: 'Commande finalisée', transaction_user_status: 'completed', date: iso(2) }] } } },   // une vente Vinted : le filtre de plateforme existe (≥ 2 sites)
   { id: 'harvest_222_orders_sold', data: { capturedAt: iso(0.02), payload: { my_orders: [] } } },
   { id: 'vc_session', data: { capturedAt: iso(0.01), compte: '' } },
   { id: 'vc_ventes', data: { capturedAt: iso(0.01), ventes: VENTES, lectures: { ventes: { at: iso(0.01), complet: true } } } },
