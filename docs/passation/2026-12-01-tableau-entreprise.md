@@ -31,7 +31,7 @@ identifiant ne sort (test).
 | contrôle | résultat |
 |---|---|
 | `node --test scripts/tests/pilotage.test.mjs` (la VRAIE route, faux Supabase + faux Stripe) | 10/10 (3 neufs) ; mutations à la main : 12/12 rougissent (essai résilié compté, fin d'essai à venir, client du propriétaire, taux sur les essais en cours, plan deviné, test compté, inscrits du jour à 0, prix pas passés…) ; 403 pour un autre compte, rien lu avant la garde |
-| banc `scripts/bancs/tableau-proprietaire.cjs` | voir la PR (390/1512, clair/sombre, avec et sans Stripe ; V1 : un vendeur ne voit pas l'entrée) |
+| banc `scripts/bancs/tableau-proprietaire.cjs` | 224 verts, rien à signaler (390/1512, clair/sombre, avec et sans Stripe ; V1 un vendeur ne voit ni l’entrée ni sa catégorie) ; banc réparé (Paramètres en catégories, feuilles de démarrage devant l’écran — il rougissait sur main) |
 
 ## ÉTAT À LA REPRISE
 Fini. Geste de Julien : aucun (Stripe branché ⇒ les passages et départs s'affichent).
