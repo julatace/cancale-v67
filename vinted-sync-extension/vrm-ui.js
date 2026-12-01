@@ -253,6 +253,8 @@
     op_contre_vu: { fr: "Contre-offre envoyée : vue sur le site.", en: "Counter-offer sent: seen on the site.", es: "Contraoferta enviada: vista en el sitio.", it: "Controfferta inviata: vista sul sito.", de: "Gegenangebot gesendet: auf der Seite gesehen." },
     op_pas_sur: { fr: "Pas sûr : regarde sur le site avant de refaire.", en: "Not sure: check the site before trying again.", es: "No es seguro: mira el sitio antes de repetir.", it: "Non è sicuro: controlla il sito prima di riprovare.", de: "Nicht sicher: prüfe die Seite, bevor du es wiederholst." },
     op_contre_q: { fr: "Proposer {p} à l’acheteur ?", en: "Offer {p} to the buyer?", es: "¿Proponer {p} al comprador?", it: "Proporre {p} all’acquirente?", de: "{p} dem Käufer anbieten?" },
+    op_garde_q: { fr: "Sous ton plancher ({pl}) : proposer quand même {p} ?", en: "Below your floor ({pl}): offer {p} anyway?", es: "Por debajo de tu mínimo ({pl}): ¿proponer {p} igualmente?", it: "Sotto il tuo minimo ({pl}): proporre comunque {p}?", de: "Unter deinem Minimum ({pl}): trotzdem {p} anbieten?" },
+    op_garde_chute: { fr: "{p}, c’est {n} % sous le prix affiché : proposer quand même ?", en: "{p} is {n}% under the listed price: offer anyway?", es: "{p} está {n} % por debajo del precio: ¿proponer igualmente?", it: "{p} è il {n}% sotto il prezzo: proporre comunque?", de: "{p} liegt {n} % unter dem Preis: trotzdem anbieten?" },
     op_garde_oui: { fr: "Oui, proposer {p}", en: "Yes, offer {p}", es: "Sí, proponer {p}", it: "Sì, proponi {p}", de: "Ja, {p} anbieten" },
     op_proposer: { fr: "Proposer", en: "Offer", es: "Proponer", it: "Proponi", de: "Anbieten" },
     op_faire: { fr: "Faire une offre", en: "Make an offer", es: "Hacer una oferta", it: "Fai un’offerta", de: "Angebot machen" },
