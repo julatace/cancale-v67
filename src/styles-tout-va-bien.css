@@ -86,3 +86,6 @@
 .vrm-tvb-sonde-point[data-ton="lecture"] { background: transparent; }
 .vrm-tvb-sonde[data-tvb-sonde-etat="geste"] .n-rangee-valeur { font-weight: 600; color: var(--n-ambre, var(--d-encre)); }
 .vrm-tvb-sonde-raison { margin: 0 0 4px; }
+/* (1er déc., brancher-vrm) « Pourquoi ? » sous une rangée : collé à sa phrase (aucun vide de 30 px entre deux soucis). */
+.vrm-tvb-sonde .n-rangee-pied .n-pourquoi { padding: 0; }
+.vrm-tvb-sonde .n-rangee-pied { padding-bottom: 4px; }

@@ -38,7 +38,10 @@ function etatPont(sc, t) {
   const ici = { v: 1, appareil: 'aaaaaaaaaaaaaaaa', onglets: { vinted: 1, leboncoin: 0, vestiaire: 0 }, comptesOnglets: sc === 'pret' ? [A] : [], vus: { vinted: vus }, verrou: null, ouverture: null };
   const vrm = sc === 'pas-connecte' ? { ok: true, connecte: false } : sc === 'passu' ? undefined : { ok: true, connecte: true, expiree: false, email: U.email, user_id: U.id, cloisonne: true };
   return { ok: true, version: VERSION, code: VERSION, ext: 'abcdefghijklmnopabcdefghijklmnop', vrm,
-    vinted: sc === 'pret' ? { uid: A, login: 'boutique_a' } : null, cmds: {}, ici, fileReseau: [], rapport: true, origine: 'zip', capte: { coupe: false } };
+    vinted: sc === 'pret' ? { uid: A, login: 'boutique_a' } : null, cmds: {}, ici, fileReseau: [], rapport: true, origine: 'zip', capte: { coupe: false },
+    // une extension à jour dit aussi ce qu'elle fait en ce moment (5.428) et la santé de chaque compte (5.420)
+    direct: { tout: 0, action: null, arret: null },
+    sante: { comptes: [{ uid: A, nom: 'boutique_a', sante: { etat: 'bon', raison: 'bon' }, h: 4, maxH: 50, j: 12, maxJ: 190, favJour: 3 }, { uid: B, nom: 'atelier_b', sante: { etat: 'bon', raison: 'bon' }, h: 0, maxH: 50, j: 2, maxJ: 190, favJour: 0 }] } };
 }
 async function contexte(nav, sc, { mobile, sombre }) {
   const ctx = await nav.newContext(Object.assign({ viewport: mobile ? { width: 390, height: 844 } : { width: 1512, height: 950 }, timezoneId: 'Europe/Paris', locale: 'fr-FR', ignoreHTTPSErrors: true },
@@ -62,9 +65,11 @@ async function contexte(nav, sc, { mobile, sombre }) {
   return ctx;
 }
 let M;
-function semer() {
+function semer(sc) {
   const t = Date.now();
-  M.st.tables.app_data = M.st.tables.app_data.filter((r) => !/^(actions_compte_|ext_appareil_|presence_)/.test(r.id));
+  M.st.tables.app_data = M.st.tables.app_data.filter((r) => !/^(actions_compte_|ext_appareil_|presence_|harvest_)/.test(r.id));
+  // « prêt » : les deux comptes lus il y a moins de 24 h (la vraie trace d'une lecture : ses lignes `harvest_*`).
+  if (sc === 'pret') for (const [uid, age] of [[A, 3 * 60000], [B, 2 * 3600000]]) M.st.tables.app_data.push({ id: `harvest_${uid}_listings`, owner: U.id, updated_at: new Date(t - age).toISOString(), data: { capturedAt: new Date(t - age).toISOString(), nItems: 3, payload: { items: [] } } });
   M.st.tables.vinted_accounts = [{ vinted_user_id: A, login: 'boutique_a', domain: 'www.vinted.fr', owner: U.id }, { vinted_user_id: B, login: 'atelier_b', domain: 'www.vinted.fr', owner: U.id }];
 }
 const lireEcran = (pg, sel) => pg.evaluate((sel) => {
@@ -96,12 +101,12 @@ const ATTENDU = { rien: ['afaire', 'installer'], 'pas-connecte': ['afaire', 'con
   M.USERS.set(U.email, { id: U.id, email: U.email, mdp: U.mdp });
   try { await M.ecouter(); } catch (e) { console.log(`❌ le port ${PORT} est pris (${e.code}) — BANC_PORT=…`); process.exit(1); }
   const nav = await pw.chromium.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors', `--host-resolver-rules=${regles()}`, '--use-angle=swiftshader'] });
-  semer();
   const SCENARIOS = (process.env.SCENARIOS || 'rien,pas-connecte,sans-compte,pret,passu').split(',');
   try {
     for (const sc of SCENARIOS) for (const [mobile, sombre] of [[true, false], [true, true], [false, false], [false, true]]) {
       const nom = `${sc}-${mobile ? '390' : '1512'}-${sombre ? 'sombre' : 'clair'}`;
       console.log(`\n── ${nom}`);
+      semer(sc);
       const ctx = await contexte(nav, sc, { mobile, sombre }); const pg = await ctx.newPage();
       const errs = []; pg.on('pageerror', (e) => errs.push(String(e && e.message || e)));
       await pg.goto('https://vrm.center/?tab=extension', { waitUntil: 'domcontentloaded' });

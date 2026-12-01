@@ -1,6 +1,7 @@
 // de · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/
 export default {
   "br.titre": "VRM verbinden",
+  "br.details": "Details",
   "br.groupe.etapes": "Die Schritte",
   "br.g.lecture": "Ich prüfe…",
   "br.g.pret": {"one": "Bereit: {n} Konto verbunden", "other": "Bereit: {n} Konten verbunden"},
@@ -103,7 +104,7 @@ export default {
   "br.comptes.legende": "Verbunden: vor weniger als 24 h gelesen. Zu öffnen: öffne dieses Konto auf der Seite, im Browser mit der Erweiterung. Tippe auf ein Konto für seine Einstellungen.",
   "br.comptes.reglages": "Kontoeinstellungen",
   "br.comptes.aucun": "Noch kein Konto",
-  "br.ordi.aucun": "Kein Computer verbunden",
+  "br.ordi.aucun": "Kein Computer eingeschaltet",
   "br.ordi.aucunPourquoi": "Um von hier zu handeln, muss die VRM-Erweiterung (5.436 oder neuer) im Browser deines Computers laufen, mit deinem VRM-Konto verbunden, Browser offen.",
   "br.panneau.lus": {"one": "{n} Konto gelesen · Aktionen vom Computer", "other": "{n} Konten gelesen · Aktionen vom Computer"},
   "srv.cle.n": {"one": "{n} Konto verbunden", "other": "{n} Konten verbunden"},

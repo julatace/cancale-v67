@@ -1,6 +1,7 @@
 // en · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/
 export default {
   "br.titre": "Connect VRM",
+  "br.details": "Details",
   "br.groupe.etapes": "The steps",
   "br.g.lecture": "Checking…",
   "br.g.pret": {"one": "Ready: {n} account connected", "other": "Ready: {n} accounts connected"},
@@ -103,7 +104,7 @@ export default {
   "br.comptes.legende": "Connected: read less than 24 h ago. To open: open this account on the site, in the browser with the extension. Tap an account for its settings.",
   "br.comptes.reglages": "Account settings",
   "br.comptes.aucun": "No account yet",
-  "br.ordi.aucun": "No computer connected",
+  "br.ordi.aucun": "No computer switched on",
   "br.ordi.aucunPourquoi": "To act from here, the VRM extension (5.436 or newer) must run in your computer’s browser, connected to your VRM account, with the browser open.",
   "br.panneau.lus": {"one": "{n} account read · act from the computer", "other": "{n} accounts read · act from the computer"},
   "srv.cle.n": {"one": "{n} account connected", "other": "{n} accounts connected"},

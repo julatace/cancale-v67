@@ -67,7 +67,7 @@ function FeuilleBrancherCompte({ ouverte, onFermer }) {
       <ol className="n-srv-points" aria-label={tr('srv.feuille.etape', { i: i + 1, n: ETAPES.length })}>
         {ETAPES.map((x, j) => <li key={x} data-srv-etape={x} data-srv-etape-fait={j < i ? '1' : j === i ? 'ici' : '0'} aria-current={j === i ? 'step' : undefined}/>)}
       </ol>
-      <Groupe titre={tr('srv.feuille.etape', { i: i + 1, n: ETAPES.length })}>
+      <Groupe>
         <Rangee icone={<span className="n-br-num" aria-hidden="true">{i + 1}</span>} titre={tr('srv.e.' + k)} lignes={2} sousTitre={tr('srv.e.' + k + 'Sous')} sousLignes={2} attrs={{ 'data-srv-detail': k }}/>
       </Groupe>
       {i > 0 ? <div className="n-br-gestes"><Bouton variante="texte" onClick={() => setI(i - 1)} attrs={{ 'data-srv-feuille-precedent': '' }}>{tr('srv.feuille.precedent')}</Bouton></div> : null}
@@ -115,7 +115,7 @@ export default function EcranServeur({ onNav = null, base = `${SUPABASE_URL}/res
           })}
         </Groupe>
       ) : null}
-      {Array.isArray(servis) && !servis.length ? <Groupe><Rangee titre={tr('srv.aucun')} attrs={{ 'data-srv-aucun': '' }}/></Groupe> : null}
+      {/* Aucun profil : le chiffre clé le dit déjà (« 0 compte branché ») — pas de rangée qui le répète. */}
       {/* Le reste (la vitesse mesurée sur la règle, par mode ; les règles de discrétion) : sous « Pourquoi ? ». */}
       <Groupe attrs={{ 'data-srv-latence': String(Math.round(SRV_LATENCE_RAPIDE.moyenneMs / 1000)), 'data-srv-pire': String(Math.round(SRV_LATENCE_RAPIDE.pireMs / 1000)) }}>
         <Pourquoi attrs={{ 'data-srv-pourquoi': 'vitesse' }}>

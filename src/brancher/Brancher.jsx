@@ -79,7 +79,9 @@ export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {}
         const bouton = k && !e.attend && e.cle !== premier && e.geste !== 'extensions' && (e.etat === 'afaire' || e.etat === 'passu' || e.cle === 'serveur') ? (
           <Bouton variante="teinte" onClick={() => onGeste && onGeste(e.geste, e)} attrs={{ 'data-br-etape-bouton': e.cle }}>{tr(k)}</Bouton>
         ) : null;
-        const lignes = details[e.cle] || [];
+        // « Pourquoi ? » seulement là où il y a quelque chose à comprendre (une étape pas faite, ou la facultative) ; le détail
+        // des étapes faites est rangé UNE fois, en bas du groupe (jamais quatre « Pourquoi ? » empilés).
+        const lignes = !fait || e.cle === 'serveur' ? details[e.cle] || [] : [];
         const pied = (bouton || lignes.length || plus[e.cle]) ? (
           <div className="n-br-pied">
             {bouton || plus[e.cle] ? <div className="n-br-gestes">{bouton}{plus[e.cle] || null}</div> : null}
@@ -93,6 +95,8 @@ export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {}
             attrs={{ 'data-br-etape': e.cle, 'data-br-etat': e.etat, 'data-br-raison': e.raison || '' }}/>
         );
       })}
+      {(() => { const faits = etat.etapes.filter((e) => e.etat === 'fait' && e.cle !== 'serveur').flatMap((e) => details[e.cle] || []);
+        return faits.length ? <div className="n-br-details"><Pourquoi libelle={tr('br.details')} attrs={{ 'data-br-pourquoi': 'faites' }}>{faits.map((l, j) => <p key={j}>{l}</p>)}</Pourquoi></div> : null; })()}
     </Groupe>
   );
 }

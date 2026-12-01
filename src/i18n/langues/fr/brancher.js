@@ -1,6 +1,7 @@
 // fr · « Brancher VRM » : un seul parcours, un seul état (1er déc., lot brancher-vrm) — src/brancher/, docs/passation/2026-12-01-brancher-vrm.md
 export default {
   "br.titre": "Brancher VRM",
+  "br.details": "Détails",
   "br.groupe.etapes": "Les étapes",
   // Le verdict (une icône, trois mots, un bouton)
   "br.g.lecture": "Je vérifie…",
@@ -111,7 +112,7 @@ export default {
   "br.comptes.legende": "Branché : lu il y a moins de 24 h. À ouvrir : ouvre ce compte sur le site, dans le navigateur où est l’extension. Touche un compte pour ses réglages.",
   "br.comptes.reglages": "Réglages du compte",
   "br.comptes.aucun": "Aucun compte encore",
-  "br.ordi.aucun": "Aucun ordinateur branché",
+  "br.ordi.aucun": "Aucun ordinateur allumé",
   "br.ordi.aucunPourquoi": "Pour agir d’ici, l’extension VRM (5.436 ou plus récente) doit tourner dans le navigateur de ton ordinateur, connectée à ton compte VRM, navigateur ouvert.",
   // Le panneau de la pastille : une phrase qui ne contredit pas le geste
   "br.panneau.lus": { "one": "{n} compte lu · agir depuis l’ordinateur", "other": "{n} comptes lus · agir depuis l’ordinateur" },
