@@ -31,6 +31,8 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
+  // (1er déc., lot debutant-2) docs/passation/2026-12-01-debutant-2.md : une ligne d'état, « À faire » replié, trois chiffres.
+  { id: 'debutant-messages-stock', date: '2026-12-01', titre: 'Messages et Stock, plus simples', phrase: 'Une ligne d’état discrète ; les N° à écrire rangés dans « À faire ».', tab: 'garage', pour: 'tous', mode: 'tous' },
   { id: 'installer-iphone', date: '2026-12-01', titre: 'VRM sur l’écran d’accueil, puis les notifications', phrase: 'Le geste montré en dessin ; ensuite, un toucher active les notifications.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot partenaires-2) docs/passation/2026-12-01-partenaires.md : récompense réglable (vide = fermé), clics suivis.
   { id: 'partenaires-recompense-clics', date: '2026-12-01', titre: 'Partenaires : ta récompense, leurs clics', phrase: 'Pose le montant (vide = fermé) ; chaque lien compte ses clics.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },

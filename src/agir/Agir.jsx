@@ -47,11 +47,15 @@ export function BoutonAgir({ site, compte, geste, par = '', onClick, children, v
 // est d'ouvrir le site, « Ouvrir Vinted ». Les boutons éteints dessous ne la répètent pas (`decrit`). Rien n'est envoyé
 // d'ici : ouvrir le site est un lien. La porte dit oui pour répondre ET pour l'offre ⇒ rien (ou `repli`, l'ancienne note).
 export const idBandeau = (site, conv) => `vrm-mp-ro-${site}-${String(conv || '').replace(/[^A-Za-z0-9_-]/g, '')}`;
-export function BandeauLectureSeule({ site, compte, conv, lien = '', gestes = ['repondre'], repli = null }) {
+// (1er déc., debutant-2 — revue « débutant ») `parLeChamp` : le champ de réponse est montré sous le fil et dit LUI-MÊME pourquoi
+// il est fermé, avec le geste (`ComposerReponse`, son id = celui du bandeau) ⇒ le bandeau ne se pose plus en tête quand c'est
+// la réponse qui est fermée (la raison une fois par écran, là où l'on veut écrire). Il reste si seule l'offre est fermée.
+export function BandeauLectureSeule({ site, compte, conv, lien = '', gestes = ['repondre'], repli = null, parLeChamp = false }) {
   const v1 = usePeutAgir(site, compte, gestes[0], 'file');
   const v2 = usePeutAgir(site, compte, gestes[1] || gestes[0], 'file');
   const v = !v1.ok ? v1 : (!v2.ok ? v2 : null);
   if (!v) return repli;
+  if (parLeChamp && !v1.ok) return null;
   const nom = NOMS_SITES_AGIR[site] || '';
   return (
     <div className="vrm-mp-bandeau" role="status" id={idBandeau(site, conv)} data-mp-bandeau={site} data-agir-raison={v.raison} data-agir-compte={String(compte == null ? '' : compte)}>
@@ -62,12 +66,16 @@ export function BandeauLectureSeule({ site, compte, conv, lien = '', gestes = ['
   );
 }
 
-export function BadgeLectureSeule({ site, compte }) {
+// (1er déc., debutant-2) `forme="icone"` : le cadenas seul (le nom « Lecture seule » et la raison au lecteur d'écran et au survol),
+// pour l'en-tête d'un groupe de la liste Messages où la pastille répétée sur chaque compte faisait du bruit.
+export function BadgeLectureSeule({ site, compte, forme = '' }) {
   const e = useCompteAgir(site, compte);
   // 5.469 : un compte servi par l'ordinateur allumé, prêt ⇒ « ordinateur allumé · compte X prêt » (neutre, aucune couleur).
   if (e && !e.lecture && e.serveur) return <span className="vrm-agir-badge" data-agir-badge="serveur" data-agir-site={site} data-agir-compte={String(compte == null ? '' : compte)}>{tr(e.cle, e.vars)}</span>;
   if (!e || !e.lecture) return null;
   const raison = texteRaison(e.raison);
+  if (forme === 'icone') return <span className="vrm-agir-badge-ic" role="img" data-agir-badge="lecture" data-agir-badge-forme="icone" data-agir-site={site} data-agir-compte={String(compte == null ? '' : compte)} title={tr('agir.badge') + ' · ' + raison} aria-label={tr('agir.badge') + ' · ' + raison}>
+    <Glyphe nom="lock" taille={14}/></span>;
   return <span className="vrm-agir-badge" data-agir-badge="lecture" data-agir-site={site} data-agir-compte={String(compte == null ? '' : compte)} title={raison} aria-label={tr('agir.badge') + ' · ' + raison}>
     <span aria-hidden="true" className="vrm-agir-badge-point"/>{tr('agir.badge')}</span>;
 }
@@ -110,7 +118,38 @@ export const IssueOuSuivi = ({ issue, onVue, cles = null }) => (!issue ? null : 
 // `puces` : SES réponses rapides en puces défilantes au-dessus (un toucher REMPLIT le champ, rien ne part) — seulement quand
 // on peut répondre. Lecture seule : PAS de champ géant gris — une barre fine qui dit pourquoi ; si un bandeau le dit déjà
 // en tête du fil (`decrit` = son id), la barre ne le répète pas (la raison une fois par écran).
-export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '' }) {
+// (1er déc., debutant-2) Fermé : UNE phrase courte qui dit quoi faire (« Pour répondre, ouvre Vinted sur atelier_b. »), le geste
+// à côté (« Ouvrir Vinted » quand `lien` est connu, sinon la page qui règle), la raison entière sous « Pourquoi ? ». La barre porte
+// l'id du bandeau (`decrit`) : les boutons éteints du fil la désignent au lecteur d'écran, rien n'est écrit deux fois.
+const COURT_RO = { 'ouvrir-site': 'deb2.ro.ouvrir', 'mettre-a-jour': 'deb2.ro.maj', brancher: 'deb2.ro.brancher', 'ouvrir-comptes': 'deb2.ro.comptes', reprendre: 'deb2.ro.reprendre' };
+export function phraseCourteRo(v, site) {
+  const nom = NOMS_SITES_AGIR[site] || '';
+  const compte = v && v.vars && v.vars.compte && v.vars.compte !== '—' ? String(v.vars.compte) : '';
+  const cle = v && COURT_RO[v.geste];
+  if (cle === 'deb2.ro.ouvrir') return compte ? tr('deb2.ro.ouvrir', { site: nom, compte }) : tr('deb2.ro.ouvrirSans', { site: nom });
+  return tr(cle || 'deb2.ro.autre');
+}
+function BarreLectureSeule({ v, vp, site, compte, conv, lien }) {
+  const [pourquoi, setPourquoi] = React.useState(false);
+  const nom = NOMS_SITES_AGIR[site] || '';
+  const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
+  const geste = v.geste === 'ouvrir-site' && lien ? <a className="vrm-mp-compose-ro-a" href={lien} target="_blank" rel="noreferrer" data-mp-ouvrir={site}>{tr('mpro.ouvrir', { site: nom })}</a>
+    : v.geste === 'mettre-a-jour' || v.geste === 'brancher' ? <button type="button" className="vrm-mp-compose-ro-a" data-mp-ro-geste={v.geste} onClick={() => aller('?tab=extension')}>{tr('deb2.statut.voir')}</button>
+    : v.geste === 'ouvrir-comptes' ? <button type="button" className="vrm-mp-compose-ro-a" data-mp-ro-geste={v.geste} onClick={() => aller('?tab=vintedaccounts')}>{tr('commun.relierCompte')}</button> : null;
+  return (
+    <>
+      {pourquoi ? <p className="vrm-mp-compose-ro-pq" data-mp-raison-entiere="">{texteRaison(v)}</p> : null}
+      <div className="vrm-mp-compose-ro-l">
+        <span className="vrm-mp-compose-ro-ic" aria-hidden="true"><Glyphe nom="lock" taille={15}/></span>
+        <span className="vrm-mp-compose-ro-t" data-mp-compose-ro="raison" data-mp-raison="">{phraseCourteRo(v, site)}</span>
+        <button type="button" className="vrm-mp-compose-ro-q" aria-expanded={pourquoi ? 'true' : 'false'} aria-label={tr('natif.pourquoi')} data-mp-ro-pourquoi="" onClick={() => setPourquoi((x) => !x)}>?</button>
+        {geste}
+        {vp.ok && conv != null ? <BoutonPanneauConv site={site} compte={compte} conv={conv} action="repondre" libelle={tr('mparf.panneau.repondre')}/> : null}
+      </div>
+    </>
+  );
+}
+export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '' }) {
   const [texte, setTexte] = React.useState('');
   const [issue, setIssue] = React.useState(null);
   const [enCours, setEnCours] = React.useState(false);   // déposé, issue pas encore écrite : pas de second envoi
@@ -139,10 +178,8 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   const nom = NOMS_SITES_AGIR[site] || '';
   const attrs = { 'data-agir-composer': site, 'data-agir-compte': String(compte == null ? '' : compte), 'data-agir': v.ok ? 'ok' : 'lecture' };
   if (!v.ok) return (
-    <div className="vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro" {...attrs} aria-describedby={decrit || undefined}>
-      <span className="vrm-mp-compose-ro-ic" aria-hidden="true"><Glyphe nom="lock" taille={15}/></span>
-      <span className="vrm-mp-compose-ro-t" data-mp-compose-ro={decrit ? 'bandeau' : 'raison'}>{decrit ? tr('mpro.compose.ro') : texteRaison(v)}</span>
-      {vp.ok && conv != null ? <BoutonPanneauConv site={site} compte={compte} conv={conv} action="repondre" libelle={tr('mparf.panneau.repondre')}/> : null}
+    <div className="vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro" {...attrs} id={decrit || undefined}>
+      <BarreLectureSeule v={v} vp={vp} site={site} compte={compte} conv={conv} lien={lien}/>
     </div>
   );
   return (

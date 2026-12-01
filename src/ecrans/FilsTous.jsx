@@ -377,7 +377,17 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
       <span className="n-fil-article-texte"><span className="n-fil-article-titre">{titre}</span>
         <span className="n-fil-article-sous">{[f.num ? 'N°' + f.num : '', o ? tr('verre2.msg.offreDe', { m: montantCourt(o.prix) }) : '', mini != null ? tr('egalite.mini', { p: montantCourt(mini) }) : tr('tableau.msg.sansMini')].filter(Boolean).join(' · ')}</span></span></div>; };
   const panneau = () => {
-    if (!choisi) return <div className="vrm-chat-empty"><Icon name="chat" size={28}/><span>{tr('messages.choisisFil')}</span></div>;
+    // (1er déc., debutant-2) L'état vide de l'ordinateur : une illustration légère (deux bulles au trait), la phrase qui dit
+    // où toucher, et ce que ce volet montrera — plus un « Choisis un fil » seul dans un cadre pointillé.
+    if (!choisi) return <div className="vrm-chat-empty n-msg-vide" data-msg-vide="">
+      <svg className="n-msg-vide-ill" width="120" height="84" viewBox="0 0 120 84" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 10h56a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H38l-12 10V48H14a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z"/>
+        <path d="M86 34h20a8 8 0 0 1 8 8v18a8 8 0 0 1-8 8h-4v10l-12-10H62a8 8 0 0 1-8-8v-4" opacity=".55"/>
+        <path d="M22 24h40M22 34h26"/>
+      </svg>
+      <b className="n-msg-vide-t">{tr('deb2.msg.vide')}</b>
+      <span className="n-msg-vide-s">{tr('deb2.msg.videSous')}</span>
+    </div>;
     if (!conv) return <FilFusionne key={choisi.cle} fil={choisi} vintedDe={vintedDe} lireVinted={lireVinted} ebayDe={(e) => (ebayTous && ebayTous.messages ? ebayTous.messages.get(e.compte + ':' + e.conv) : null)} onRepondre={repondre} onFermer={fermer} nomDe={nomDe}
       onDelier={choisi.convs.some((c) => Object.values(relies.liens || {}).some((l) => l && (l.a === c.cle || l.b === c.cle))) ? () => { ecrire(delierFil(relies, choisi.convs.map((c) => c.cle))); setOuvert(''); } : null}/>;
     const fermerConv = () => (via ? (setVia(''), fermerVinted()) : fermer());
@@ -463,8 +473,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                       {g.plateforme ? <span className="vg-ms-logo" aria-hidden="true"><LogoSite site={g.plateforme}/></span> : null}
                       <b className={g.plateforme === 'vinted' ? 'vrm-sensible' : undefined}>{g.nom || NOM_SITE[g.plateforme] || tr('avenir.compteSans')}</b>
                       {g.onglet ? <span className="vg-ms-onglet">{tr('verre2.msg.compteOnglet')}</span> : null}
-                      {/* (24 nov.) « Lecture seule » : aucune extension n'a ce compte dans un onglet — ses fils restent lisibles. */}
-                      {['vinted', 'leboncoin', 'vestiaire'].includes(g.plateforme) && g.compte ? <BadgeLectureSeule site={g.plateforme} compte={String(g.compte).replace(/^lbc-account:/, '')}/> : null}
+                      {/* (24 nov.) « Lecture seule » : aucune extension n'a ce compte dans un onglet — ses fils restent lisibles. (1er déc., debutant-2)
+                          Un cadenas discret (nommé au lecteur d'écran, la raison au survol) : plus une pastille sur chaque compte. */}
+                      {['vinted', 'leboncoin', 'vestiaire'].includes(g.plateforme) && g.compte ? <BadgeLectureSeule forme="icone" site={g.plateforme} compte={String(g.compte).replace(/^lbc-account:/, '')}/> : null}
                     </h3>
                     <div className="vrm-msg-list vg-ms-liste">
                       {vus.map((f, i) => {

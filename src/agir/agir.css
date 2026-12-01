@@ -83,8 +83,16 @@
 .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer, .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer.vrm-mp-envoyer { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background-clip: border-box; gap: 0; }
 .vrm-mp-compose .n-bouton.vrm-mp-envoyer .n-bouton-icone { margin: 0; }
 .vrm-chat-panel .vrm-mp-compose .n-bouton.vrm-mp-envoyer.vrm-mp-envoyer[data-mp-vide] { background: var(--n-inactif); color: var(--n-sur-inactif); box-shadow: none; }
-.vrm-mp-compose-ro { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--n-carte-2);
-  color: var(--n-encre-2); font-size: 14px; line-height: 18px; font-weight: 500; }
+.vrm-mp-compose-ro { flex-direction: column; align-items: stretch; gap: 4px; padding: 0; color: var(--n-encre-2); font-size: 14px; line-height: 20px; font-weight: 500; }
+/* (1er déc., debutant-2) La barre fermée : cadenas · la phrase qui dit quoi faire · « ? » · le geste — une pilule, 44 px. */
+.vrm-mp-compose-ro-l { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 16px; border-radius: 22px; background: var(--n-carte-2); min-width: 0; }
+.vrm-mp-compose-ro-l > .vrm-mp-compose-ro-t { flex: 1 1 auto; }
+.vrm-mp-compose-ro-q { flex: none; width: 44px; height: 44px; margin: 0 -8px; display: inline-grid; place-items: center; border: 0; background: none; color: var(--n-encre-2);
+  font: 600 13px/1 var(--n-police, system-ui); cursor: pointer; touch-action: manipulation; }
+.vrm-mp-compose-ro-a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--n-encre);
+  font: 600 14px/1 var(--n-police, system-ui); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.vrm-mp-compose-ro-q:focus-visible, .vrm-mp-compose-ro-a:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -4px; border-radius: 12px; }
+.vrm-mp-compose-ro-pq { margin: 0; padding: 8px 16px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--n-encre-2); text-wrap: pretty; }
 .vrm-mp-compose-ro-ic { display: inline-flex; flex: none; }
 .vrm-mp-compose-ro-t { min-width: 0; text-wrap: pretty; }
 .vrm-mp-compose .vrm-agir-issue { padding: 0 4px; }
@@ -107,3 +115,5 @@
 
 /* (28 nov., ia-sans-cle) la rangée de puces sans réponse rapide ni IA du navigateur prête : rien ne se dessine */
 .vrm-mp-puces:empty { display: none; }
+/* (1er déc., debutant-2) Le cadenas discret de l'en-tête d'un groupe (Messages) : la même information que la pastille, sans bruit. */
+.vrm-agir-badge-ic { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--n-encre-2, #6B7280); flex: none; }
