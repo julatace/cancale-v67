@@ -2760,3 +2760,8 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., marque-cle-extension 5.482.0, pour rester sous 60 Ko)
 - **1er déc. · Étagère « À poster » (`claude/etagere-a-poster`)** : dossiers rangés avant publication, étagère en photos ; publié ⇒ « En ligne » seul, même N°, même place. `2026-12-01-etagere-a-poster.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., republier-main 5.483.0, pour rester sous 60 Ko)
+- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
+- **1er déc. · Ext. 5.482.0 `marquecle`** : l'extension lit la marque À CLÉ (« k »+id, `<filigrane-cle-regle>`), pages studio. `2026-12-01-marque-cle-extension.md`. Geste : installer 5.482.0.
+- Installer l’extension **5.475.0** (pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted ; 5.470.0 mode ordinateur allumé ; 5.469.0 marque des photos lue ; 5.468.0 profils qui se relaient ; 5.467.0 offres Vestiaire ; 5.466.0 offres Leboncoin : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.

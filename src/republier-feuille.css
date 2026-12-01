@@ -172,3 +172,6 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
   .rg2-feuille .rgm-tuile, .rg2-feuille .rgm-tuile-apres, .rg2-feuille .rgm-tuile-img { animation: none !important; }
   .rg2-feuille .rgm-anneau-plein { transition: none; }
 }
+/* (1er déc.) « Retour » et « Passer » côte à côte ne se touchent plus (vu sur la capture 390 de l'étape Supprimer). */
+.rg2-feuille .rg2-pied > :not(:last-child) + :not(:last-child) { margin-left: 6px; }
+.rg2-feuille .rg2-pied > :last-child .n-bouton-libelle { overflow: hidden; text-overflow: ellipsis; }

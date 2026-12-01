@@ -123,7 +123,8 @@ if (MUTATION) {
   if (res.erreurs.length) console.log(res.erreurs.slice(0, 10).join('\n'));
   if (MUTATION) { if (res.faux > 0) { console.log('MUTATION : fausses lectures apparues sans somme de contrôle ⇒ le banc sait rougir (vert)'); process.exit(0); } console.log('MUTATION : aucune fausse lecture — le banc ne prouve rien (ROUGE)'); process.exit(1); }
   const dos = path.join(RACINE, 'docs/design/avant-apres');
-  if (res.avant) { fs.mkdirSync(dos, { recursive: true }); fs.writeFileSync(path.join(dos, 'republier-main-marque-avant.jpg'), Buffer.from(res.avant.split(',')[1], 'base64')); fs.writeFileSync(path.join(dos, 'republier-main-marque-apres.jpg'), Buffer.from(res.apres.split(',')[1], 'base64')); }
+  // Les captures avant / après : au réglage de la marque par défaut seulement (celui qui part).
+  if (res.avant && !process.argv.some((a) => a.startsWith('--amp='))) { fs.mkdirSync(dos, { recursive: true }); fs.writeFileSync(path.join(dos, 'republier-main-marque-avant.jpg'), Buffer.from(res.avant.split(',')[1], 'base64')); fs.writeFileSync(path.join(dos, 'republier-main-marque-apres.jpg'), Buffer.from(res.apres.split(',')[1], 'base64')); }
   fs.writeFileSync(path.join(__dirname, `republier-main-marque${process.argv.find((a) => a.startsWith('--amp=')) ? '-amp' + process.argv.find((a) => a.startsWith('--amp=')).slice(6) : ''}.resultat.json`), JSON.stringify({ images: 2 * NB, chaines: res.chaines, lecture: pct(lusT, totT), vignette: res.vignette, faux: res.faux, sans: res.sans, psnrMin: min(res.psnr), ssimMin: min(res.ssim), msMoy: Math.round(moy(res.ms)) }, null, 1));
   // La forme servie par Vinted (f800 WebP) : par photo, puis l'estimation par ANNONCE (l'extension lit jusqu'à 3 photos
   // d'une annonce, `MARQUES_PAR_ANNONCE` ; toutes portent la même marque — une seule lue suffit, jamais une autre).

@@ -49,8 +49,9 @@ const IMAGES = Array.from({ length: 6 }, (_, k) => pngInvente(k));
 const ann = (id, o) => Object.assign({ id, price: { amount: '79.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, brand_title: 'Nike', size_title: '42', status: 'Très bon état', view_count: 10, favourite_count: 1, nPhotos: 6, descLen: 60, color1: 'Blanc', catalog_id: 1242, created_at_ts: s - 40 * 86400 }, o);
 const SIX = Array.from({ length: 6 }, (_, i) => `https://images1.vinted.net/t/r/f800/${i}.jpeg`);
 const VIEILLE = ann(9210, { title: 'Nike Air Max 90 blanc taille 42', photo: SIX[0], photoCount: 6 });
-const NOUVELLE = ann(9290, { title: 'Nike Air Max 90 blanc taille 42', photo: SIX[0], photoCount: 6, created_at_ts: s - 60 });
-const JUMELLE = ann(9291, { title: 'Nike Air Max 90 blanc taille 42', photo: SIX[0], photoCount: 6, created_at_ts: s - 50 });
+// La nouvelle annonce : de NOUVEAUX fichiers photo (Vinted renomme chaque envoi) — la même image, une autre adresse.
+const NOUVELLE = ann(9290, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/n/f800/0.jpeg', photoCount: 6, created_at_ts: s - 60 });
+const JUMELLE = ann(9291, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/j/f800/0.jpeg', photoCount: 6, created_at_ts: s - 50 });
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_principal', domain: 'www.vinted.fr', updated_at: auj.toISOString() }, { id: 2, vinted_user_id: '222', login: 'compte_deux', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 const CLE = 'ab'.repeat(32);
 const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [] };
@@ -123,6 +124,7 @@ async function contexte(b, vp, sombre, video) {
     if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
     const rows = lignes();
+    if (process.env.DEBUG_RM && etat.phase === 2 && /photo_marque|harvest_222|harvest_%|harvest_\*/.test(u)) console.log('    GET ' + u.slice(u.indexOf('app_data'), u.indexOf('app_data') + 140));
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && !/^id,data|^data$|^data,/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: new Date().toISOString(), cap: r.data.capturedAt });
     const eq = /[?&]id=eq\.([^&]*)/.exec(u);
@@ -131,7 +133,11 @@ async function contexte(b, vp, sombre, video) {
     if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map(forme)); }
     return j([]);
   });
-  await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' }));
+  // SANS extension, la page lit les photos Vinted par la route du serveur (`/api/compte?mode=photo`, api/compte.js) : servie ici.
+  await pg.route('**/api/**', (r) => {
+    if (/mode=photo/.test(r.request().url())) { let u = ''; try { u = JSON.parse(r.request().postData() || '{}').url || ''; } catch (_) {} const m = /\/f800\/(\d)\.jpeg/.exec(u); etat.photosServeur = (etat.photosServeur || 0) + 1; return r.fulfill({ status: 200, contentType: 'image/png', body: IMAGES[m ? Number(m[1]) : 0] }); }
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' });
+  });
   return { ctx, pg, errs };
 }
 const attendre = async (pg, f, ms = 8000, arg) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await pg.evaluate(f, arg).catch(() => null); if (v) return v; await pg.waitForTimeout(200); } return v; };
@@ -142,9 +148,16 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth >
 const ouvrir = async (pg, id) => {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   const g = `[data-ad-gestes="vinted#${id}"]`;
-  await pg.waitForSelector(`${g}, [data-eg-actions], [data-tt-ouvre="action"]`, { timeout: 30000 });
+  await pg.waitForSelector(`${g}, [data-eg-actions], [data-tt-ouvre="action"], [data-tt-ligne^="vinted#${id}"]`, { timeout: 30000 });
   await pg.waitForTimeout(500);
-  if (await pg.$(g)) {
+  const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
+  if (!(await pg.$(g)) && await pg.$(coche)) {
+    // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
+    await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
+    await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
+    if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
+    await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
+  } else if (await pg.$(g)) {
     await clic(pg, g);
     const r = pg.locator('button.n-rangee-corps', { hasText: 'Republier à la main' }).first();
     await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(() => {});
@@ -197,6 +210,9 @@ const ouvrir = async (pg, id) => {
         await pg.screenshot({ path: cap('2-compte-preparation') });
         const fin = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), n: p.getAttribute('data-rgm-prep-n'), v: p.getAttribute('data-rgm-verifiees'), recap: (p.querySelector('[data-rgm-recap]') || {}).textContent || '', duree: (p.querySelector('[data-rgm-duree]') || { getAttribute: () => null }).getAttribute('data-rgm-duree'), tuiles: [...p.querySelectorAll('[data-rgm-tuile]')].map((t) => t.getAttribute('data-rgm-tuile')) } : null; }, 120000, F);
         dit(fin && fin.etat === 'pret' && fin.v === '6/6' && fin.tuiles.every((x) => x === 'verifie') && /6 photos prêtes · filigrane vérifié sur 6\/6 · N°127/.test(fin.recap) && fin.duree != null, `P2 ${T} finie : 6/6 vérifiées (marque RELUE), récapitulatif « 6 photos prêtes · filigrane vérifié sur 6/6 · N°127 », durée réelle`, fin);
+        const pleinPret = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rg-pied] [data-main-telecharger]`); return x ? { dis: x.disabled || x.getAttribute('aria-disabled') === 'true', bloque: x.getAttribute('data-rgm-bloque') } : null; }, F);
+        dit(pleinPret && !pleinPret.dis && !pleinPret.bloque, `P2 ${T} vérifiées : « Enregistrer » est disponible (bloqué seulement sur un échec de relecture)`, pleinPret);
+        await pg.waitForTimeout(900);   // les fondus finis (capture nette)
         await pg.screenshot({ path: cap('3-photos-pretes') });
         // P3 l'ORDRE : à l'étape Supprimer avant d'enregistrer, aucun bouton de suppression.
         await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
@@ -217,6 +233,7 @@ const ouvrir = async (pg, id) => {
         const v = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-supprimer]`); return x ? x.getAttribute('data-rgm-supprimer') : null; }, F);
         dit(v === 'differe', `P5 ${T} sans extension : « Supprimer à la prochaine ouverture »`, v);
         dit((await pleinsVus(pg, F)).length === 1, `P7 ${T} un seul plein à l’étape Supprimer`, await pleinsVus(pg, F));
+        await pg.waitForTimeout(500);
         await pg.screenshot({ path: cap('6-suppression') });
         await clic(pg, `${F} [data-rgm-supprimer]`);
         const conf = await attendre(pg, () => { const t = document.body.innerText; return /sans retour/i.test(t) && /Oui, supprimer de Vinted/.test(t) ? 1 : null; }, 6000);
@@ -235,14 +252,19 @@ const ouvrir = async (pg, id) => {
         // P6 phase 2 : la nouvelle annonce sur compte_deux porte la marque (lue par l'extension) ; la jumelle, un autre identifiant.
         etat.phase = 2;
         // L'ancienne est encore en ligne (la suppression attend l'extension) : la feuille se rouvre depuis Annonces.
+        // Une NOUVELLE visite (la mémoire de session des lectures est vidée, comme à la prochaine ouverture de l'app).
+        await pg.evaluate(() => { try { sessionStorage.clear(); } catch (_) {} });
         const F2 = await ouvrir(pg, 9210);
         const lien = F2 ? await attendre(pg, (f) => { const fin = document.querySelector(`${f} [data-main-aller="fini"]`); if (fin && document.querySelector(f).getAttribute('data-main-etape') !== 'fini') fin.click(); const x = document.querySelector(`${f} [data-rgm-par-marque]`); return x ? x.getAttribute('data-rgm-par-marque') : null; }, 20000, F2) : null;
         const s2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']);
+        if (process.env.DEBUG_RM) console.log('    DBG ' + JSON.stringify(await pg.evaluate(() => window.__rmDebug || null)).slice(0, 600));
         dit(lien === '9290', `P6 ${T} la nouvelle annonce de compte_deux reconnue par SA marque (9290), jamais la jumelle (9291)`, { lien, s2: s2 && { marqueId: s2.marqueId, dest: s2.dest } });
+        const deuxSous127 = await pg.evaluate(() => { const t = document.querySelector('[data-rg-fin]'); return t ? t.getAttribute('data-rg-fin') : null; });
+        dit(deuxSous127 !== 'fait', `P6 ${T} l’ancienne encore en ligne : le N°127 attend (jamais deux annonces présentes sous un N°)`, deuxSous127);
         if (lien) await pg.screenshot({ path: cap('10-reconnue') });
         dit(!(await deborde(pg)), `P7 ${T} rien ne déborde`);
         dit(!errs.length, `P7 ${T} aucune erreur de page`, errs.slice(0, 3));
-      } catch (e) { dit(false, `${T} le parcours se joue`, e.message); }
+      } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }
       finally { await ctx.close(); if (video) { const f = fs.readdirSync(video).filter((x) => x.endsWith('.webm')).map((x) => path.join(video, x)); if (f.length) console.log('    vidéo : ' + f[f.length - 1]); } }
     }
   } finally { await b.close(); srv.close(); }

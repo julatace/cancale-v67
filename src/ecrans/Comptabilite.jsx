@@ -10981,7 +10981,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!eaMarques) return repubMain;
     const uidDe = new Map();
     for (const it of Array.isArray(listings.items) ? listings.items : []) if (it && it.id != null && it._acc) uidDe.set(String(it.id), String(it._acc.vinted_user_id || ''));
-    return suivisAvecMarques(repubMain, liensParMarque(repubMain, { marques: eaMarques, compteDe: (id) => uidDe.get(String(id)) || '', fiches: load('vrm_fiches_neuves', {}) || {} }));
+    const lM = liensParMarque(repubMain, { marques: eaMarques, compteDe: (id) => uidDe.get(String(id)) || '', fiches: load('vrm_fiches_neuves', {}) || {} });
+    return suivisAvecMarques(repubMain, lM);
   }, [repubMain, eaMarques, listings.items]);
   const recreesEff = useMemo(() => {
     const pres = new Set();
