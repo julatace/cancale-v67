@@ -157,7 +157,10 @@ function fauxVinted({ jetonVinted, lireJwt }) {
 
 // ── LA PAGE (une SPA minimale qui fait ce que fait Vinted quand on clique) ────────────────────────────────────
 function PAGE(st, uid) {
-  const O = { lienWeb: st.lienWeb, captcha: st.captchaSur ? st.captchaSur.source : '', clocheN: st.clocheN, pageTaille: st.pageTaille, suiteMs: st.suiteMs, offreAuFavori: !!st.offreAuFavori, champRiche: !!st.champRiche };
+  // 1er déc. (5.476, « favorispage ») : la page d'une annonce MONTRE son prix (`lireArticle` le lit à l'écran, plus aucune requête de
+  //    VRM) — le prix des annonces simulées, par identifiant (les annonces de tous les comptes, données inventées).
+  const prixAnnonces = {}; for (const c of Object.values(st.comptes || {})) for (const a of (c && c.annonces) || []) prixAnnonces[String(a.id)] = a.prix;
+  const O = { prixAnnonces, lienWeb: st.lienWeb, captcha: st.captchaSur ? st.captchaSur.source : '', clocheN: st.clocheN, pageTaille: st.pageTaille, suiteMs: st.suiteMs, offreAuFavori: !!st.offreAuFavori, champRiche: !!st.champRiche };
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Vinted (simulation)</title><style>
 body{margin:0;font-family:system-ui,sans-serif;background:#f6f6f6;color:#111}header{display:flex;gap:14px;align-items:center;height:60px;padding:0 20px;background:#fff;border-bottom:1px solid #ddd}
 header .logo{color:#09b1ba;font-weight:700;font-size:24px;margin-right:auto}header button,header a{min-width:44px;height:44px;display:inline-grid;place-items:center;background:none;border:0;color:#111;text-decoration:none;font-size:15px}
@@ -176,6 +179,11 @@ textarea{width:420px;min-height:44px;display:block;margin:8px 0}.btn{height:44px
   const captcha = () => { if (O.captcha && new RegExp(O.captcha).test(location.pathname) && !document.getElementById('ddc')) { const f = document.createElement('iframe'); f.id = 'ddc'; f.src = 'https://geo.captcha-delivery.com/captcha/?initialCid=sim'; f.style.cssText = 'position:fixed;top:80px;left:40px;width:400px;height:300px;border:2px solid #c00;background:#fff;z-index:99'; document.body.appendChild(f); } };
   const rendreFil = async (u) => {
     const r = await api('/messaging/main/conversations/' + u); const j = await r.json(); const c = j.conversation || {};
+    // 1er déc. (5.476, « favorispage » : VRM ne relit plus rien lui-même, il lit ce que la PAGE a reçu) — la conversation de la
+    //    nouvelle messagerie sans data.items mais avec data.escrow_order_id : la page lit ALORS sa commande
+    //    (relevé passif MESURÉ le 23 nov., background.js « L'IDENTITÉ PAR LA COMMANDE »). La transaction, elle, n'est PAS lue ici
+    //    (« pas mesuré », docs/passation/2026-12-01-lecture-par-page.md) : le prix vient du dressing ou de la page de l'annonce.
+    if (c.data && c.data.escrow_order_id && !Array.isArray(c.data.items)) { try { await api('/escrow-orders/api/v2/escrow-orders/' + c.data.escrow_order_id); } catch (_) {} }
     // 26 nov. (Julien, 5.453.1) — « champRiche » : le champ du message est un éditeur riche (contenteditable) qui ne garde QUE ce que
     //    le navigateur y tape (événements d'édition de confiance : frappe, execCommand) ; une valeur posée à la main est remise
     //    à l'état de l'éditeur au rendu suivant (comme un éditeur React). « Envoyer » envoie l’ÉTAT, éteint s’il est vide.
@@ -223,6 +231,8 @@ textarea{width:420px;min-height:44px;display:block;margin:8px 0}.btn{height:44px
     if (/want_it/.test(location.pathname)) return ouvrirFavori(new URL(location.href));
     const u = (location.pathname.match(/^\\/inbox\\/([0-9a-f-]{36})/) || [])[1];
     if (u) return rendreFil(u);
+    const ia = (location.pathname.match(/^\\/items\\/(\\d+)(?:-[^/]*)?\\/?$/) || [])[1];
+    if (ia) { const px = O.prixAnnonces[ia]; m.innerHTML = '<h1>Annonce</h1>' + (px != null ? '<div data-testid="item-price">' + Number(px).toFixed(2).replace('.', ',') + '\u00a0€</div>' : '<p>Annonce introuvable</p>'); return; }
     if (/^\\/member\\/notifications/.test(location.pathname)) { m.innerHTML = '<h1>Notifications</h1><div id="tout"></div><div id="bas" style="height:40px"></div>'; return pageComplete(document.getElementById('tout')); }
     if (/^\\/inbox/.test(location.pathname)) m.innerHTML = '<h1>Messages</h1><p>Choisis une conversation.</p>';
   };

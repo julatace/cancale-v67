@@ -95,5 +95,12 @@ export default {
   "agir.lbc.offre.refusee": "Angebot abgelehnt",
   "agir.lbc.offre.expiree": "Angebot abgelaufen",
   "agir.lbc.offre.inconnu": "Angebot: Status nicht erkannt, antworte auf Leboncoin",
-  "agir.lbc.offre.sansMontant": "Angebot erhalten: Betrag nicht gelesen, antworte auf Leboncoin"
+  "agir.lbc.offre.sansMontant": "Angebot erhalten: Betrag nicht gelesen, antworte auf Leboncoin",
+  // (1er déc., agir-connecte-partout) LA ligne courte sous un bouton éteint par la porte (src/agir/court.js)
+  "agir.court.connexion": "Erweiterung nicht mit diesem Konto verbunden",
+  "agir.court.maj": "Erweiterung muss aktualisiert werden",
+  "agir.court.pause": "Erweiterung bei diesem Konto pausiert",
+  "agir.court.arret": "Aktionen gestoppt: fortsetzen",
+  "agir.court.lecture": "Erweiterung wird geprüft…",
+  "agir.court.ebay": "eBay nicht mit diesem Konto verbunden"
 };

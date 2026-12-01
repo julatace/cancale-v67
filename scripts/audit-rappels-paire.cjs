@@ -222,8 +222,11 @@ const tr = (cle, o) => base.set(`${A}|email_track_${cle}`, { status: 'available'
       'un n° relié à DEUX achats : personne (mieux vaut un blanc qu’un faux)', d4.title);
     dit(/Dernier jour · Titre écrit dans l’e-mail$/.test(d6.title || ''), 'pas d’achat relié : l’article écrit dans l’e-mail de CE colis', d6.title);
     const lAchats = lus.filter((u) => /orders_purchased/.test(u));
-    dit(lAchats.length > 0 && lAchats.every((u) => /select=id,orders:data->payload->my_orders/.test(u) && !/select=data(&|$)/.test(u)),
-      'lecture légère : les achats en projection `my_orders`, jamais `select=data`', lAchats.slice(0, 2).join(' | '));
+    // (1er déc., garde de fraîcheur) La date de lecture des achats (`select=id,updated_at,cap:meta->>capturedAt`, des
+    // scalaires de `meta`, api/_lib/garde-fraicheur.js) est encore plus légère : admise ; jamais `select=data` ni un autre chemin de `data`.
+    const datesSeules = (u) => /[?&]select=id,updated_at,cap:meta->>capturedAt(&|$)/.test(u);
+    dit(lAchats.some((u) => /select=id,orders:data->payload->my_orders/.test(u)) && lAchats.every((u) => (/select=id,orders:data->payload->my_orders/.test(u) || datesSeules(u)) && !/select=data(&|$)/.test(u)),
+      'lecture légère : les achats en projection `my_orders` (ou leur seule date de lecture), jamais `select=data`', lAchats.filter((u) => !/select=id,orders:data->payload->my_orders/.test(u) && !datesSeules(u)).slice(0, 2).join(' | '));
     // LE SOIR, même jour : le colis 40000001 a eu son « Demain dernier jour » ce matin ⇒ pas redit.
     const avant = pushes.length;
     const r2 = await lancer(SOIR, { moment: 'soir' });

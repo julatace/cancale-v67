@@ -24,4 +24,13 @@ export default {
   "vcventes.aExpedierTete": "{n} zu versenden",
   "vcventes.auMoins": "(mindestens)",
   "vcventes.colPrix": "Preis",
+  "vcventes.res.enCours": "Laufend",
+  "vcventes.res.finalisees": "Abgeschlossen",
+  "vcventes.res.annulees": "Storniert",
+  "vcventes.res.vendu": "Verkauft",
+  "vcventes.res.benefice": "Gewinn",
+  "vcventes.res.aVenir": "Ausstehend",
+  "vcventes.res.auMoins": "mindestens",
+  "vcventes.res.sur": "{n} von {total}",
+  "vcventes.res.vers": "um den {date}",
 };
