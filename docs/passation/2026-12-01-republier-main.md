@@ -235,3 +235,20 @@ gardé (couverture en 1re). Banc de parcours, section Q : 1, 6, 14, 20 photos.
 
 Extension **5.484.0** (`marqueaccord` ; la 5.483.0 n'a jamais été servie) : CODE_VERSION, manifeste, EXT_ATTENDUE,
 EXT_CAPACITES, audit-coherence, paquets refaits.
+
+### Vérification locale complète (file de CI saturée : les runs de la PR restaient « queued » ou étaient annulés par le push suivant)
+
+`node scripts/lancer-audits.cjs` sur la branche (après le vrai merge de `main`) : **944 audits, 940 verts**. Rouges examinés un à un :
+`audit-actions-gardees` (hérité de #1600 : la règle enfermée `FILIGRANE_CLE` n'est pas une globale — l'audit ignore
+désormais ce bloc, 13/13) ; `audit-a-distance` et `audit-vc-accepter-offre` instables sous charge (verts seuls : 73/73 et
+32/32 ×4 quand la machine respire) ; `audit-facturx` « ◐ » comme sur `main`. Bancs : `republier-main-parcours` 91 verts
+(4 vues + 1/6/14/20 photos), puis 31 verts (390 clair, singulier corrigé) ; bancs de la marque ci-dessus.
+
+### ÉTAT À LA REPRISE (fin de soirée du 1er déc.)
+
+- **RIEN n'est fusionné** (consigne de Julien : attendre que l'autre session dise avoir fini). PR prêtes, dans l'ordre :
+  #1572 (`claude/etagere-a-poster`), #1581 (`claude/marque-cle`), #1600 (`claude/marque-cle-extension`), puis **#1619**
+  (cette branche, qui les CONTIENT toutes les trois et `main` fusionnés, conflits réglés). #1572 et #1581 sont en conflit
+  avec `main` aujourd'hui (« dirty ») ; #1600 n'a jamais eu de CI. Fusionner #1619 seule les fermerait toutes (leurs têtes
+  sont dans la branche) : à décider par Julien quand l'autre session (`session_012bX…`) aura fini.
+- Extension à installer une fois fusionnée : **5.484.0**.
