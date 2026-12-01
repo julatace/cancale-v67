@@ -127,3 +127,5 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 
 /* (28 nov., ia-sans-cle) la rangée de puces sans réponse rapide ni IA du navigateur prête : rien ne se dessine */
 .vrm-mp-puces:empty { display: none; }
+/* (1er déc.) Dans le bandeau « Lecture seule », le cadenas est déjà en tête : la ligne courte n'en répète pas un second. */
+.vrm-mp-bandeau .vrm-agir-pc-ic { display: none; }
