@@ -489,6 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · E-mails « neuf »** : trois directions riches (A Nike, B Airbnb, C App) à choisir, + série « inscrit sans abonnement » (éteinte, `RELANCES_INSCRITS=1`) — `2026-12-01-mails-neuf.md`. Geste : choisir A, B ou C.
 - **1er déc. · E-mails d'abonnement (`mails-cycle`)** : cycle à registre, liens signés vers Stripe, « Ta semaine », 6 notifications Supabase ; style v4 sobre (choisi). `2026-12-01-mails-cycle.md`. Geste : `STRIPE_SECRET_KEY`, webhook `invoice.payment_failed`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<!-- Les images des e-mails « neuf » (1er déc., lot mails-neuf) : chaque [data-scene] est photographié à 2x par
+     rendre.cjs puis compressé dans public/mails/neuf/. Aucune photo réelle, aucun chiffre réel : des rendus
+     HTML/CSS/SVG aux couleurs de VRM (encre, blanc, graphite #22262B, vert #5BD68F rare). -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#777;font-family:"Inter","Helvetica Neue",Arial,sans-serif;color:#000;-webkit-font-smoothing:antialiased;padding:20px;display:flex;flex-direction:column;gap:20px;align-items:flex-start}
+[data-scene]{position:relative;overflow:hidden;flex:none}
+.disp{font-family:"Inter Display","Inter",sans-serif}
+/* ── le téléphone ── */
+.tel{position:absolute;border-radius:48px;background:#0E0F11;padding:10px;box-shadow:0 30px 60px rgba(0,0,0,.28),0 8px 18px rgba(0,0,0,.18),inset 0 0 0 2px #2b2e33}
+.tel .ecran{width:100%;height:100%;border-radius:39px;overflow:hidden;position:relative;background:#fff}
+.tel .ile{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:88px;height:26px;border-radius:14px;background:#000;z-index:3}
+.ecran .barre{height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 4px;font-size:13px;font-weight:600}
+.ecran h3{font-size:28px;font-weight:700;letter-spacing:-.02em;padding:10px 18px 12px}
+.ecran .grp{margin:0 12px 12px;border-radius:14px;background:#F3F3F3;overflow:hidden}
+.ecran .rg{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #E2E2E2}
+.ecran .rg:first-child{border-top:0}
+.ecran .vg{width:46px;height:46px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.ecran .vg svg{width:40px}
+.ecran .tx{flex:1;min-width:0}
+.ecran .tx b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ecran .tx i{display:block;font-style:normal;font-size:11.5px;color:#555;margin-top:2px}
+.plaque{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:26px;padding:0 7px;border-radius:6px;background:#22262B;color:#fff;font-weight:700;font-size:13px;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.4)}
+.pil{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid}
+.pil.v{color:#17744A;background:#DDF4E6;border-color:#B6E5C8}
+.pil.g{color:#4A4A4A;background:#F0F0F0;border-color:#DCDCDC}
+.ecran .btn{margin:6px 12px;height:42px;border-radius:10px;background:#000;color:#fff;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center}
+.ecran .onglets{position:absolute;bottom:0;left:0;right:0;height:64px;display:flex;justify-content:space-around;align-items:flex-start;padding-top:10px;border-top:1px solid #E2E2E2;background:#fff}
+.ecran .onglets span{width:22px;height:22px;border-radius:6px;background:#D6D6D6}
+.ecran .onglets span.on{background:#000}
+/* sombre (l'app s'ouvre en sombre) */
+.ecran.nuit{background:#22262B;color:#F1F4F2}
+.ecran.nuit .grp{background:#2E3339}
+.ecran.nuit .rg{border-color:#3B4148}
+.ecran.nuit .vg{background:#383E45}
+.ecran.nuit .tx i{color:#A8B1AC}
+.ecran.nuit .plaque{background:#F1F4F2;color:#13241A;box-shadow:none}
+.ecran.nuit .pil.v{color:#7BE8BE;background:rgba(91,214,143,.14);border-color:rgba(91,214,143,.35)}
+.ecran.nuit .pil.g{color:#D0D0D7;background:#383E45;border-color:#474E56}
+.ecran.nuit .btn{background:#5BD68F;color:#13241A}
+.ecran.nuit .onglets{background:#22262B;border-color:#3B4148}
+.ecran.nuit .onglets span{background:#474E56}.ecran.nuit .onglets span.on{background:#5BD68F}
+/* ── la boîte à chaussures ── */
+.boite{position:absolute;width:132px;height:84px}
+.boite .cv{position:absolute;left:-4px;right:-4px;top:0;height:20px;background:#000;border-radius:3px 3px 1px 1px}
+.boite .co{position:absolute;left:0;right:0;top:18px;bottom:0;background:#fff;border-radius:0 0 3px 3px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.05)}
+.boite .plaque{position:absolute;left:50%;top:38px;transform:translateX(-50%);height:30px;min-width:58px;font-size:16px;border-radius:6px}
+.gb{position:absolute;width:176px;height:112px}
+.gb .cv{position:absolute;left:-5px;right:-5px;top:0;height:28px;background:#000;border-radius:4px}
+.gb .co{position:absolute;left:0;right:0;top:26px;bottom:0;background:#fff;border-radius:0 0 4px 4px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.05)}
+.gb .plaque{position:absolute;left:50%;top:52px;transform:translateX(-50%);height:40px;min-width:78px;font-size:22px;border-radius:8px}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- une basket basse, de profil (dessin VRM, aucune marque) -->
+    <symbol id="basket" viewBox="0 0 200 92">
+      <path d="M10 66 L12 52 Q14 42 28 40 L66 35 Q80 22 98 19 L116 16 Q125 15 130 23 L137 36 Q152 42 172 47 Q192 52 193 66 Z" fill="currentColor"/>
+      <path d="M98 19 L116 16 Q125 15 130 23 L134 31 Q118 33 104 30 Z" fill="#000" opacity=".22"/>
+      <path d="M66 35 Q80 22 98 19 L104 30 Q86 34 76 44 Z" fill="#fff" opacity=".14"/>
+      <path d="M150 44 Q172 48 186 56 L188 64 L150 64 Z" fill="#000" opacity=".12"/>
+      <path d="M70 40 L82 54 M80 36 L92 50 M90 33 L101 46" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+      <path d="M6 64 L196 64 Q198 72 192 78 L16 80 Q6 80 6 70 Z" fill="#fff" stroke="#000" stroke-opacity=".18" stroke-width="2"/>
+      <path d="M8 76 L194 74 Q193 80 186 82 L18 84 Q9 84 8 78 Z" fill="#000" opacity=".85"/>
+    </symbol>
+    <symbol id="coche" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ═════════════════ A « NIKE » : studio gris, objets en grand, rognés au bord ═════════════════ -->
+
+<!-- A · fin d'essai : l'app sur iPhone, dans une main -->
+<div data-scene="a-iphone-main" style="width:600px;height:640px;background:#ECECEC">
+  <!-- le téléphone posé en biais, rogné en bas : un portrait de produit en studio -->
+  <div style="position:absolute;left:60px;top:470px;width:520px;height:200px;background:radial-gradient(closest-side,rgba(0,0,0,.20),rgba(0,0,0,0))"></div>
+  <div class="tel" style="left:146px;top:58px;width:308px;height:640px;transform:rotate(-12deg);box-shadow:inset 0 0 0 2px #2b2e33"><div class="ile"></div><div class="ecran" data-ecran="aujourdhui"></div></div>
+  <span class="plaque" style="position:absolute;left:400px;top:70px;height:58px;min-width:116px;font-size:30px;border-radius:12px;transform:rotate(8deg);box-shadow:0 14px 28px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.18)">42</span>
+</div>
+
+<!-- A · l'étagère rangée, chaque boîte sous son N° -->
+<div data-scene="a-etagere" style="width:600px;height:440px;background:#F3F3F3" id="etagere"></div>
+
+<!-- A · un colis prêt, son bordereau -->
+<div data-scene="a-colis" style="width:290px;height:360px;background:#ECECEC">
+  <div style="position:absolute;left:20px;right:20px;bottom:22px;height:40px;background:radial-gradient(closest-side,rgba(0,0,0,.18),rgba(0,0,0,0))"></div>
+  <svg style="position:absolute;left:0;top:0" width="290" height="360" viewBox="0 0 290 360">
+    <polygon points="34,112 70,82 262,82 226,112" fill="#F8F8F8"/>
+    <polygon points="226,112 262,82 262,292 226,322" fill="#DADADA"/>
+    <rect x="34" y="112" width="192" height="210" fill="#fff"/>
+    <polygon points="116,112 152,82 176,82 140,112" fill="#000"/>
+    <rect x="116" y="112" width="24" height="210" fill="#000"/>
+  </svg>
+  <div style="position:absolute;left:48px;top:150px;width:150px;height:106px;background:#fff;border-radius:5px;box-shadow:0 0 0 1.5px #000,0 4px 10px rgba(0,0,0,.08);padding:10px 12px">
+    <div style="font-weight:800;font-size:11px;letter-spacing:.02em">BORDEREAU</div>
+    <div style="display:flex;gap:2px;margin-top:8px;height:30px" id="cb"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px"><span style="width:56px;height:6px;border-radius:3px;background:#D6D6D6"></span><span class="plaque" style="height:24px;min-width:48px;font-size:13px">42</span></div>
+  </div>
+</div>
+
+<!-- A · l'extension, reliée -->
+<div data-scene="a-extension" style="width:290px;height:360px;background:#22262B">
+  <div style="position:absolute;left:28px;top:54px;width:234px;height:256px;background:#fff;border-radius:16px;box-shadow:0 24px 50px rgba(0,0,0,.45);padding:18px">
+    <div style="display:flex;align-items:center;justify-content:space-between"><img data-mot="encre" style="height:16px"><span class="pil v">Relié</span></div>
+    <div class="disp" style="font-weight:800;font-size:24px;letter-spacing:-.03em;margin-top:18px;line-height:1">Tout se range<br>tout seul.</div>
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:9px" id="ext-lignes"></div>
+  </div>
+</div>
+
+<!-- A · paiement : la carte, en très grand, rognée -->
+<div data-scene="a-carte" style="width:600px;height:560px;background:#ECECEC">
+  <div style="position:absolute;left:40px;top:380px;width:600px;height:120px;background:radial-gradient(closest-side,rgba(0,0,0,.22),rgba(0,0,0,0))"></div>
+  <div style="position:absolute;left:200px;top:46px;width:520px;height:330px;border-radius:28px;background:#5B636C;transform:rotate(-17deg);box-shadow:0 10px 30px rgba(0,0,0,.15)"></div>
+  <div style="position:absolute;left:96px;top:120px;width:540px;height:340px;border-radius:30px;background:linear-gradient(135deg,#2a2e34 0%,#0c0d0f 70%);transform:rotate(-8deg);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)">
+    <div style="position:absolute;left:52px;top:96px;width:72px;height:54px;border-radius:10px;background:linear-gradient(135deg,#d9d9d9,#9a9a9a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)"><div style="position:absolute;inset:14px 0;border-top:1.5px solid rgba(0,0,0,.25);border-bottom:1.5px solid rgba(0,0,0,.25)"></div></div>
+    <svg style="position:absolute;left:142px;top:104px" width="34" height="40" viewBox="0 0 34 40" fill="none" stroke="#8a8f96" stroke-width="3" stroke-linecap="round"><path d="M6 10q8 10 0 20M15 5q12 15 0 30M24 1q16 19 0 38"/></svg>
+    <div style="position:absolute;left:52px;bottom:70px;color:#8a8f96;font-size:30px;letter-spacing:.18em;font-weight:600">•••• &nbsp;•••• &nbsp;•••• &nbsp;••••</div>
+  </div>
+</div>
+
+<!-- A · inscrit : le navigateur, l'extension reliée par-dessus -->
+<div data-scene="a-navigateur" style="width:600px;height:560px;background:#ECECEC">
+  <div style="position:absolute;left:60px;top:70px;width:620px;height:560px;background:#fff;border-radius:14px;box-shadow:0 30px 60px rgba(0,0,0,.18)">
+    <div style="height:40px;background:#F3F3F3;border-radius:14px 14px 0 0;display:flex;align-items:center;gap:7px;padding:0 16px">
+      <i style="width:11px;height:11px;border-radius:50%;background:#D6D6D6"></i><i style="width:11px;height:11px;border-radius:50%;background:#D6D6D6"></i><i style="width:11px;height:11px;border-radius:50%;background:#D6D6D6"></i>
+      <span style="margin-left:18px;width:260px;height:22px;border-radius:11px;background:#fff"></span>
+      <span style="margin-left:auto;margin-right:46px;width:26px;height:26px;border-radius:7px;background:#000;display:flex;align-items:center;justify-content:center"><img data-mot="blanc" style="width:18px"></span>
+    </div>
+    <div style="padding:22px;display:grid;grid-template-columns:repeat(3,150px);gap:16px" id="grille-annonces"></div>
+  </div>
+  <div style="position:absolute;left:250px;top:120px;width:300px;background:#fff;border-radius:18px;box-shadow:0 30px 70px rgba(0,0,0,.30),0 0 0 1px rgba(0,0,0,.06);padding:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between"><img data-mot="encre" style="height:18px"><span class="pil v">Compte relié</span></div>
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:10px" id="nav-lignes"></div>
+  </div>
+</div>
+
+<!-- A · les plateformes (logos en couleur, sur blanc) -->
+<div data-scene="a-plateformes" style="width:600px;height:120px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 34px" id="plateformes"></div>
+
+<!-- ═════════════════ B « AIRBNB » : illustrations douces, cartes arrondies ═════════════════ -->
+
+<div data-scene="b-essai" style="width:552px;height:340px;background:#DDF4E6">
+  <div style="position:absolute;left:84px;top:60px;width:190px;height:214px;background:#fff;border-radius:24px;box-shadow:0 18px 40px rgba(23,116,74,.18);overflow:hidden;transform:rotate(-4deg)">
+    <div style="height:56px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;letter-spacing:.06em">DÉC.</div>
+    <div class="disp" style="text-align:center;font-size:96px;font-weight:800;letter-spacing:-.05em;line-height:150px">10</div>
+    <div style="position:absolute;left:30px;top:-8px;width:12px;height:28px;border-radius:6px;background:#22262B"></div><div style="position:absolute;right:30px;top:-8px;width:12px;height:28px;border-radius:6px;background:#22262B"></div>
+  </div>
+  <div class="boite" style="left:300px;top:168px;transform:scale(1.3);transform-origin:left top"><div class="cv"></div><div class="co"></div><span class="plaque">42</span></div>
+  <svg style="position:absolute;left:300px;top:66px;color:#22262B" width="150" height="70"><use href="#basket"/></svg>
+  <div style="position:absolute;left:256px;top:50px;width:46px;height:46px;border-radius:50%;background:#5BD68F;display:flex;align-items:center;justify-content:center;color:#13241A;box-shadow:0 6px 14px rgba(23,116,74,.25)"><svg width="24" height="24"><use href="#coche"/></svg></div>
+</div>
+
+<div data-scene="b-paiement" style="width:552px;height:340px;background:#F3F3F3">
+  <div style="position:absolute;left:118px;top:76px;width:300px;height:190px;border-radius:22px;background:#22262B;transform:rotate(-6deg);box-shadow:0 22px 44px rgba(0,0,0,.20)">
+    <div style="position:absolute;left:28px;top:56px;width:48px;height:36px;border-radius:8px;background:#C9C9C9"></div>
+    <div style="position:absolute;left:28px;bottom:34px;width:150px;height:10px;border-radius:5px;background:#474E56"></div>
+    <div style="position:absolute;left:28px;bottom:54px;width:90px;height:10px;border-radius:5px;background:#474E56"></div>
+  </div>
+  <div style="position:absolute;left:330px;top:150px;width:120px;height:120px;border-radius:60px;background:#fff;box-shadow:0 14px 30px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center">
+    <svg width="54" height="62" viewBox="0 0 54 62"><path d="M27 3 L50 11 V29 Q50 49 27 59 Q4 49 4 29 V11 Z" fill="#DDF4E6" stroke="#17744A" stroke-width="3.5" stroke-linejoin="round"/><path d="M16 31 l7.5 7.5 L39 23" fill="none" stroke="#17744A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+
+<div data-scene="b-inscrit" style="width:552px;height:340px;background:#DDF4E6">
+  <div style="position:absolute;left:70px;top:58px;width:330px;height:226px;background:#fff;border-radius:18px;box-shadow:0 18px 40px rgba(23,116,74,.18);overflow:hidden">
+    <div style="height:30px;background:#F3F3F3;display:flex;align-items:center;gap:6px;padding:0 12px"><i style="width:9px;height:9px;border-radius:50%;background:#D6D6D6"></i><i style="width:9px;height:9px;border-radius:50%;background:#D6D6D6"></i><i style="width:9px;height:9px;border-radius:50%;background:#D6D6D6"></i></div>
+    <div style="padding:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px" id="b-mini-grille"></div>
+  </div>
+  <!-- la prise : l'extension qui se branche -->
+  <div style="position:absolute;left:356px;top:112px;width:126px;height:126px;border-radius:30px;background:#22262B;box-shadow:0 18px 36px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center"><img data-mot="blanc" style="width:76px"></div>
+  <div style="position:absolute;left:330px;top:150px;width:30px;height:14px;border-radius:4px;background:#22262B"></div>
+  <div style="position:absolute;left:330px;top:186px;width:30px;height:14px;border-radius:4px;background:#22262B"></div>
+  <div style="position:absolute;left:458px;top:96px;width:40px;height:40px;border-radius:50%;background:#5BD68F;display:flex;align-items:center;justify-content:center;color:#13241A"><svg width="22" height="22"><use href="#coche"/></svg></div>
+</div>
+
+<!-- la grille 2×2 : ce que VRM fait pour toi -->
+<div data-scene="b-ventes" style="width:256px;height:176px;background:#F3F3F3">
+  <div style="position:absolute;left:44px;top:34px;width:170px;height:44px;background:#fff;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.08);transform:rotate(-5deg)"></div>
+  <div style="position:absolute;left:40px;top:58px;width:176px;height:86px;background:#fff;border-radius:14px;box-shadow:0 10px 22px rgba(0,0,0,.10);display:flex;align-items:center;gap:10px;padding:0 12px">
+    <div style="width:58px;height:58px;border-radius:12px;background:#F3F3F3;display:flex;align-items:center;justify-content:center;color:#22262B"><svg width="50" height="24"><use href="#basket"/></svg></div>
+    <div style="flex:1"><div style="height:8px;width:64px;border-radius:4px;background:#22262B"></div><div style="height:7px;width:44px;border-radius:4px;background:#D6D6D6;margin-top:8px"></div></div>
+    <div style="width:26px;height:26px;border-radius:50%;background:#5BD68F;color:#13241A;display:flex;align-items:center;justify-content:center"><svg width="15" height="15"><use href="#coche"/></svg></div>
+  </div>
+</div>
+<div data-scene="b-colis" style="width:256px;height:176px;background:#F3F3F3">
+  <div style="position:absolute;left:62px;top:40px;width:132px;height:100px;background:#fff;border-radius:12px;box-shadow:0 10px 22px rgba(0,0,0,.10)">
+    <div style="position:absolute;left:54px;top:0;width:24px;bottom:0;background:#22262B"></div>
+    <div style="position:absolute;left:12px;top:46px;width:56px;height:38px;border-radius:5px;background:#fff;box-shadow:0 0 0 1.5px #22262B;display:flex;gap:1.5px;padding:7px 6px" class="cb-mini"></div>
+  </div>
+  <div style="position:absolute;left:178px;top:28px;width:40px;height:40px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></div>
+</div>
+<div data-scene="b-numeros" style="width:256px;height:176px;background:#F3F3F3">
+  <div style="position:absolute;left:28px;top:60px;display:flex;gap:10px">
+    <span class="plaque" style="height:52px;min-width:58px;font-size:22px;border-radius:9px;transform:rotate(-4deg)">41</span>
+    <span class="plaque" style="height:52px;min-width:58px;font-size:22px;border-radius:9px;transform:translateY(-10px)">42</span>
+    <span class="plaque" style="height:52px;min-width:58px;font-size:22px;border-radius:9px;transform:rotate(4deg)">43</span>
+  </div>
+</div>
+<div data-scene="b-compta" style="width:256px;height:176px;background:#F3F3F3">
+  <div style="position:absolute;left:48px;top:36px;width:160px;height:106px;background:#fff;border-radius:14px;box-shadow:0 10px 22px rgba(0,0,0,.10);display:flex;align-items:flex-end;gap:10px;padding:16px 18px">
+    <i style="flex:1;height:30%;border-radius:5px;background:#D6D6D6"></i><i style="flex:1;height:52%;border-radius:5px;background:#D6D6D6"></i><i style="flex:1;height:44%;border-radius:5px;background:#D6D6D6"></i><i style="flex:1;height:78%;border-radius:5px;background:#17744A"></i>
+  </div>
+  <div style="position:absolute;left:186px;top:22px;width:42px;height:42px;border-radius:50%;background:#22262B;color:#fff;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center">€</div>
+</div>
+
+<!-- ═════════════════ C « APP » : trois écrans, du graphite au blanc ═════════════════ -->
+
+<div data-scene="c-ecrans" style="width:600px;height:600px;background:#fff;perspective:1400px">
+  <div style="position:absolute;left:0;right:0;top:0;height:340px;background:#22262B"></div>
+  <div class="tel" style="width:230px;height:470px;left:-6px;top:84px;transform:translateZ(-60px) rotateY(34deg);padding:8px;border-radius:40px"><div class="ile" style="width:70px;height:22px"></div><div class="ecran nuit" data-ecran="colis" style="border-radius:33px"></div></div>
+  <div class="tel" style="width:230px;height:470px;left:376px;top:84px;transform:translateZ(-60px) rotateY(-34deg);padding:8px;border-radius:40px"><div class="ile" style="width:70px;height:22px"></div><div class="ecran nuit" data-ecran="ventes" style="border-radius:33px"></div></div>
+  <div class="tel" style="width:250px;height:520px;left:175px;top:48px;padding:9px;border-radius:44px"><div class="ile"></div><div class="ecran nuit" data-ecran="aujourdhui" style="border-radius:36px"></div></div>
+</div>
+<div data-scene="c-paiement" style="width:600px;height:560px;background:#fff">
+  <div style="position:absolute;left:0;right:0;top:0;height:330px;background:#22262B"></div>
+  <div class="tel" style="width:250px;height:520px;left:175px;top:44px;padding:9px;border-radius:44px"><div class="ile"></div><div class="ecran nuit" data-ecran="abonnement" style="border-radius:36px"></div></div>
+</div>
+<div data-scene="c-inscrit" style="width:600px;height:560px;background:#fff">
+  <div style="position:absolute;left:0;right:0;top:0;height:330px;background:#22262B"></div>
+  <div class="tel" style="width:250px;height:520px;left:175px;top:44px;padding:9px;border-radius:44px"><div class="ile"></div><div class="ecran nuit" data-ecran="extension" style="border-radius:36px"></div></div>
+</div>
+<!-- les chapitres : un écran net, rogné en bas -->
+<div data-scene="c-chap-colis" style="width:600px;height:400px;background:#F3F3F3">
+  <div class="tel" style="width:300px;height:620px;left:150px;top:48px"><div class="ile"></div><div class="ecran" data-ecran="colis"></div></div>
+</div>
+<div data-scene="c-chap-numeros" style="width:600px;height:400px;background:#F3F3F3">
+  <div class="tel" style="width:300px;height:620px;left:150px;top:48px"><div class="ile"></div><div class="ecran" data-ecran="numeros"></div></div>
+</div>
+<div data-scene="c-chap-ventes" style="width:600px;height:400px;background:#F3F3F3">
+  <div class="tel" style="width:300px;height:620px;left:150px;top:48px"><div class="ile"></div><div class="ecran" data-ecran="ventes"></div></div>
+</div>
+
+<script>
+const B = (c = '#22262B') => `<svg viewBox="0 0 200 92" style="color:${c}"><use href="#basket"/></svg>`;
+const rg = (n, titre, sous, pil) => `<div class="rg"><div class="vg">${B(['#22262B','#8A8A8A','#000','#555'][n.length % 4])}</div><div class="tx"><b>${titre}</b><i>${sous}</i></div>${pil ? `<span class="pil ${pil[0]}">${pil[1]}</span>` : `<span class="plaque">${n}</span>`}</div>`;
+const barre = '<div class="barre"><span>9:41</span><span>●●●</span></div>';
+const onglets = (k) => `<div class="onglets">${[0,1,2,3,4].map((i) => `<span class="${i === k ? 'on' : ''}"></span>`).join('')}</div>`;
+const ECRANS = {
+  aujourdhui: barre + '<h3>Aujourd’hui</h3>'
+    + '<div class="grp">' + rg('42', 'Basket basse cuir', 'À envoyer avant demain', ['v', 'Prêt']) + rg('17', 'Montante toile', 'Au point relais', ['g', 'À retirer']) + rg('B125', 'Basse daim', 'Vendue ce matin') + '</div>'
+    + '<div class="btn">Imprimer les bordereaux</div>'
+    + '<div class="grp" style="margin-top:12px">' + rg('31', 'Runner mesh', 'En ligne sur 3 sites') + rg('8', 'Basse vernie', 'Offre reçue', ['g', 'À voir']) + '</div>' + onglets(0),
+  colis: barre + '<h3>Colis</h3>'
+    + '<div class="grp">' + rg('42', 'Basket basse cuir', 'Bordereau prêt', ['v', 'Prêt']) + rg('9', 'Runner mesh', 'Bordereau prêt', ['v', 'Prêt']) + rg('23', 'Montante toile', 'En route', ['g', 'Parti']) + '</div>'
+    + '<div class="btn">Imprimer</div>'
+    + '<div class="grp" style="margin-top:12px">' + rg('B88', 'Basse daim', 'Déposé ce matin', ['g', 'Parti']) + rg('14', 'Haute cuir', 'Livré', ['g', 'Livré']) + '</div>' + onglets(2),
+  ventes: barre + '<h3>Ventes</h3>'
+    + '<div class="grp">' + rg('42', 'Basket basse cuir', 'Vinted · ce matin') + rg('B125', 'Basse daim', 'eBay · hier') + rg('31', 'Runner mesh', 'Leboncoin · hier') + rg('17', 'Montante toile', 'Vestiaire · lundi') + rg('6', 'Basse vernie', 'Vinted · lundi') + '</div>' + onglets(1),
+  numeros: barre + '<h3>Stock</h3>'
+    + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px">' + ['40','41','42','43','44','45','46','47','48','B12','B13','B14'].map((n, i) => `<div style="aspect-ratio:1;border-radius:12px;background:#F3F3F3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">${B(['#22262B','#8A8A8A','#000'][i % 3]).replace('<svg', '<svg width="54"')}<span class="plaque" style="height:22px;min-width:38px;font-size:12px">${n}</span></div>`).join('') + '</div>' + onglets(3),
+  abonnement: barre + '<h3>Abonnement</h3>'
+    + '<div class="grp" style="padding:16px"><div style="font-size:13px;color:#A8B1AC">VRM Solo</div><div style="font-size:20px;font-weight:700;margin-top:4px;letter-spacing:-.01em">Paiement en attente</div><div style="font-size:12.5px;color:#A8B1AC;margin-top:6px;line-height:1.4">Tout reste ouvert.<br>Rien n’est supprimé.</div></div>'
+    + '<div class="btn" style="height:46px">Régler</div>'
+    + '<div class="grp" style="margin-top:14px">' + rg('42', 'Tes ventes', 'Gardées') + rg('B1', 'Tes numéros', 'Gardés') + '</div>' + onglets(4),
+  extension: barre + '<h3>Extension</h3>'
+    + '<div class="grp" style="padding:16px;display:flex;align-items:center;gap:12px"><div style="width:44px;height:44px;border-radius:12px;background:#383E45;display:flex;align-items:center;justify-content:center"><img data-mot="blanc" style="width:30px"></div><div style="flex:1"><div style="font-weight:700;font-size:15px">Compte relié</div><div style="font-size:12px;color:#A8B1AC;margin-top:3px">Vinted · Chrome</div></div></div>'
+    + '<div class="grp">' + rg('42', 'Ventes', 'Rangées seules', ['v', 'Oui']) + rg('9', 'Colis', 'Suivis seuls', ['v', 'Oui']) + rg('B1', 'Numéros', 'Posés seuls', ['v', 'Oui']) + '</div>'
+    + '<div class="btn">Ajouter un compte</div>' + onglets(4),
+};
+document.querySelectorAll('[data-ecran]').forEach((e) => {
+  const k = e.clientWidth / 300;
+  e.innerHTML = `<div style="position:absolute;left:0;top:0;width:300px;height:${Math.ceil(e.clientHeight / k)}px;transform:scale(${k});transform-origin:0 0">${ECRANS[e.dataset.ecran]}</div>`;
+});
+// l'étagère : deux rangées de grandes boîtes rognées au bord, une boîte tirée en avant, ouverte
+(() => {
+  const et = document.getElementById('etagere');
+  const gb = (x, y, n, extra = '') => `<div class="gb" style="left:${x}px;top:${y}px;${extra}"><div class="cv"></div><div class="co"></div><span class="plaque">${n}</span></div>`;
+  let h = '';
+  [[-70, 'B12'], [126, 'B13'], [322, 'B14'], [518, 'B15']].forEach(([x, n]) => { h += gb(x, 36, n); });
+  h += '<div style="position:absolute;left:0;right:0;top:148px;height:12px;background:#000"></div><div style="position:absolute;left:0;right:0;top:160px;height:22px;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,0))"></div>';
+  [[-28, '40'], [168, '41'], [560, '43']].forEach(([x, n]) => { h += gb(x, 244, n); });
+  h += '<div style="position:absolute;left:0;right:0;top:356px;height:12px;background:#000"></div><div style="position:absolute;left:0;right:0;top:368px;height:22px;background:linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,0))"></div>';
+  // la boîte « 42 », tirée en avant : plus grande, couvercle levé, la paire dedans
+  h += '<div style="position:absolute;left:338px;top:402px;width:230px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.22),rgba(0,0,0,0))"></div>';
+  h += `<div class="gb" style="left:350px;top:262px;width:206px;height:150px"><div class="co" style="top:0;border-radius:4px"></div><span class="plaque" style="top:70px;height:46px;min-width:92px;font-size:26px">42</span></div>`;
+  h += `<svg style="position:absolute;left:356px;top:188px;color:#22262B" width="196" height="90"><use href="#basket"/></svg>`;
+  et.innerHTML = h;
+})();
+// code-barres
+(() => { const cb = document.getElementById('cb'); let h = ''; for (let i = 0; i < 34; i++) h += `<i style="flex:${[1, 2, 1, 3, 1][i % 5]};background:#000"></i>`; cb.innerHTML = h; cb.style.gap = '2px';
+  document.querySelectorAll('.cb-mini').forEach((x) => { let k = ''; for (let i = 0; i < 16; i++) k += `<i style="flex:${[1, 2, 1, 3][i % 4]};background:#22262B"></i>`; x.innerHTML = k; }); })();
+const ligneCoche = (t) => `<div style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><span style="width:24px;height:24px;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="14" height="14"><use href="#coche"/></svg></span>${t}</div>`;
+document.getElementById('ext-lignes').innerHTML = ['Ventes', 'Colis', 'Numéros'].map(ligneCoche).join('');
+document.getElementById('nav-lignes').innerHTML = ['Ventes rangées', 'Colis suivis', 'Numéros posés'].map(ligneCoche).join('');
+document.getElementById('grille-annonces').innerHTML = Array.from({ length: 9 }, (_, i) => `<div><div style="height:150px;border-radius:10px;background:#F3F3F3;display:flex;align-items:center;justify-content:center">${B(['#22262B','#8A8A8A','#000','#555'][i % 4]).replace('<svg', '<svg width="120"')}</div><div style="height:8px;width:${70 + (i % 3) * 20}px;border-radius:4px;background:#D6D6D6;margin-top:10px"></div><div style="height:8px;width:40px;border-radius:4px;background:#000;margin-top:6px"></div></div>`).join('');
+document.getElementById('b-mini-grille').innerHTML = Array.from({ length: 6 }, (_, i) => `<div style="height:76px;border-radius:10px;background:#F3F3F3;display:flex;align-items:center;justify-content:center">${B(['#22262B','#8A8A8A','#000'][i % 3]).replace('<svg', '<svg width="68"')}</div>`).join('');
+</script>
+</body></html>
