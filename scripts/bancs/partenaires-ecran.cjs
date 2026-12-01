@@ -10,6 +10,9 @@ require('./_porte-banc.cjs');
 //    · la page privée du partenaire (`?espace-partenaire=`) : ses nombres, le tableau
 //      mois par mois, la phrase « Publicité » / « Collaboration commerciale », aucun
 //      e-mail ni identifiant ; un lien mort ⇒ « Ce lien n'est plus valable » ;
+//    · (1er déc., lot partenaires-2) la RÉCOMPENSE, réglage de Julien : montrée, changée (« 4,50 ») et fermée
+//      (vide) sur SON clic ; fermée ⇒ le champ s'ouvre seul ; les CLICS dans la bande (fiche et page) ; la page
+//      dit « écris “lien partenaire” à côté du lien » ; programme fermé ⇒ la page le dit, aucun montant ;
 //    · 390 px tactile et 1512 px, clair et sombre : rien ne déborde de la page ; les
 //      boutons du programme sont aux quatre formes, aucun « plein » ; aucun rouge.
 //  Les chiffres servis sont calculés par la VRAIE règle (api/_lib/partenaires-regle.js)
@@ -54,7 +57,8 @@ async function donnees() {
   const avant = { mois: R.moisParis(NOW - 50 * J), montant_centimes: 1800, verse_le: new Date(NOW - 30 * J).toISOString().slice(0, 10) };
   for (let i = 1; i <= 6; i++) com.push({ filleul: f(i), mois: avant.mois, montant_centimes: 300, paye_le: new Date(NOW - 50 * J).toISOString(), due_le: new Date(NOW - 36 * J).toISOString(), annulee_le: null });
   const actifs = new Set(Array.from({ length: 23 }, (_, i) => f(i + 1)));
-  const leo = R.chiffresPartenaire({ commissions: com, versements: [avant], inscrits: 31, actifs, maintenant: NOW });
+  const jourIl = (n) => new Date(NOW - n * J).toISOString().slice(0, 10);
+  const leo = R.chiffresPartenaire({ commissions: com, versements: [avant], inscrits: 31, actifs, maintenant: NOW, clics: [{ jour: jourIl(2), n: 120 }, { jour: jourIl(60), n: 30 }] });
   const max = R.chiffresPartenaire({ commissions: [], versements: [], inscrits: 2, actifs: new Set(), maintenant: NOW });
   const au = new Date(NOW).toISOString();
   const liste = { ok: true, installe: true, au, commissionCentimes: 300, delaiJours: 14, stripe: true, partenaires: [
@@ -62,7 +66,9 @@ async function donnees() {
     { id: 'bbbbbbbb-0000-4000-8000-00000000000b', nom: 'Maximilien-Alexandre du Pont', code: 'MAXIMILIEN2026', contact: null, pause: true, pauseLe: au, coupon: null, lienPrivePose: true, cree: au, lien: 'https://vrm.center/p/MAXIMILIEN2026', chiffres: max },
   ] };
   const page = { ok: true, nom: 'Leo', code: 'LEO', lien: 'https://vrm.center/p/LEO', pause: false, commissionCentimes: 300, delaiJours: 14, au, chiffres: leo };
-  return { liste, page, leo, R };
+  const listeFermee = { ...liste, commissionCentimes: null, ferme: true };
+  const pageFermee = { ...page, commissionCentimes: null, ferme: true };
+  return { liste, page, leo, R, listeFermee, pageFermee };
 }
 
 async function ouvrirReglages(nav, { largeur, sombre, abo, D }) {
@@ -87,6 +93,8 @@ async function ouvrirReglages(nav, { largeur, sombre, abo, D }) {
     if (/mode=partenaires/.test(u)) {
       appels.push({ m, corps: r.request().postData() || '' });
       if (m === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(D.liste) });
+      let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (_) {}
+      if (b.action === 'recompense') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b.montant === '' ? { ok: true, commissionCentimes: null, ferme: true } : { ok: true, commissionCentimes: Math.round(Number(String(b.montant).replace(',', '.')) * 100), ferme: false }) });
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
     }
     if (/mode=parrainage/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 0, payes: 0, moisOfferts: 0, enAttente: 0 }, filleuls: [], filleul: { parraine: false } }) });
@@ -133,9 +141,10 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
         const fiche = await pg.evaluate(() => {
           const f = document.querySelector('[data-partenaire-fiche="LEO"]');
           const v = (k) => { const x = f.querySelector(`[data-chiffre="${k}"]`); return x ? x.textContent.trim() : null; };
-          return { inscrits: v('inscrits'), payants: v('payants'), reste: f.querySelector('[data-chiffre="reste"]').getAttribute('data-centimes'), lien: (f.querySelector('[data-lien-partenaire]') || {}).textContent, mois: [...f.querySelectorAll('[data-mois]')].map((m) => [m.getAttribute('data-mois'), m.getAttribute('data-reste')]), verse: f.querySelectorAll('[data-verse-ouvrir]').length, annulees: !!f.querySelector('[data-annulees]') };
+          return { clics: v('clics'), inscrits: v('inscrits'), payants: v('payants'), reste: f.querySelector('[data-chiffre="reste"]').getAttribute('data-centimes'), lien: (f.querySelector('[data-lien-partenaire]') || {}).textContent, mois: [...f.querySelectorAll('[data-mois]')].map((m) => [m.getAttribute('data-mois'), m.getAttribute('data-reste')]), verse: f.querySelectorAll('[data-verse-ouvrir]').length, annulees: !!f.querySelector('[data-annulees]') };
         });
         dit(fiche.inscrits === '31' && fiche.payants === '23', 'la bande : 31 inscrits · 23 clients payants', JSON.stringify(fiche));
+        dit(fiche.clics === '150', 'la bande : 150 clics sur son lien', fiche.clics);
         dit(fiche.lien === 'https://vrm.center/p/LEO', 'son lien vrm.center/p/LEO, à copier');
         dit(fiche.mois.length >= 2 && fiche.mois.some(([, r]) => r === '0') && fiche.mois.some(([, r]) => r === '6900'), 'mois par mois : le mois soldé (versé) et 69,00 € à verser', JSON.stringify(fiche.mois));
         dit(fiche.annulees, 'la commission annulée (remboursement) est dite');
@@ -156,8 +165,21 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
         if (largeur < 600) dit(!R1.cibles.length, 'cibles au doigt ≥ 40 px', JSON.stringify(R1.cibles));
         await pg.click(`[data-verse-form="${mois69}"] [data-verse-confirmer]`);
         await pg.waitForTimeout(400);
-        const post = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps));
+        const post = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action !== 'recompense');
         dit(post.length === 1 && post[0].action === 'verse' && post[0].mois === mois69 && post[0].centimes === 6900 && /^\d{4}-\d{2}-\d{2}$/.test(post[0].le), 'son clic envoie « verse » : mois, 6900 centimes, la date', JSON.stringify(post));
+        // (1er déc.) La récompense : montrée, changée puis fermée sur SON clic.
+        const rec0 = await pg.getAttribute('[data-recompense]', 'data-recompense');
+        dit(rec0 === '300' && /3,00/.test(await pg.innerText('[data-recompense-valeur]')), 'la récompense posée est montrée (3,00 €)', rec0);
+        await pg.click('[data-recompense-changer]');
+        await pg.fill('[data-champ="recompense"]', '4,50');
+        await pg.click('[data-recompense-poser]');
+        await pg.waitForTimeout(400);
+        const recs = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action === 'recompense');
+        dit(recs.length === 1 && recs[0].montant === '4,50', 'son clic envoie la récompense « 4,50 »', JSON.stringify(recs));
+        await pg.click('[data-recompense-fermer]').catch(() => {});
+        await pg.waitForTimeout(400);
+        const recs2 = appels.filter((a) => a.m === 'POST').map((a) => JSON.parse(a.corps)).filter((x) => x.action === 'recompense');
+        dit(recs2.length === 2 && recs2[1].montant === '', '« Fermer le programme » envoie une récompense vide', JSON.stringify(recs2));
         await pg.click('[data-partenaire-nouveau]');
         await pg.waitForSelector('[data-partenaire-form]');
         await pg.screenshot({ path: path.join(CAPTURES, `reglages-nouveau-${nom}.png`), fullPage: false });
@@ -165,6 +187,20 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
         await ctx.close();
       });
     }
+    console.log('\n── Programme fermé (récompense pas posée)');
+    for (const largeur of [390, 1512]) await essaie('fermé ' + largeur, async () => {
+      const { ctx, pg, erreurs, appels } = await ouvrirReglages(nav, { largeur, sombre: false, abo: ABO_PROPRIO, D: { ...D, liste: D.listeFermee } });
+      await pg.waitForSelector('[data-partenaires="lu"]', { timeout: 15000 }).catch(() => {});
+      const x = await pg.evaluate(() => ({ r: (document.querySelector('[data-recompense]') || { getAttribute: () => null }).getAttribute('data-recompense'), champ: !!document.querySelector('[data-champ="recompense"]'), txt: (document.querySelector('[data-recompense]') || {}).innerText || '' }));
+      dit(x.r === 'fermee' && x.champ && /Programme fermé/.test(x.txt), `${largeur} fermé : « Programme fermé », le champ du montant est ouvert`, JSON.stringify(x));
+      dit(appels.filter((a) => a.m === 'POST').length === 0, `${largeur} fermé : rien n’est envoyé sans SON clic`);
+      await pg.locator('[data-recompense]').scrollIntoViewIfNeeded();
+      await pg.screenshot({ path: path.join(CAPTURES, `reglages-ferme-${largeur}.png`), fullPage: false });
+      const R3 = await regles(pg, '[data-partenaires]');
+      dit(R3.page && !R3.deborde.length && !R3.formes.length && R3.pleins === 0 && R3.rouges === 0, `${largeur} fermé : rien ne déborde, quatre formes, aucun plein, aucun rouge`, JSON.stringify(R3));
+      dit(erreurs.length === 0, `${largeur} fermé : aucune erreur JavaScript`, erreurs.join(' | '));
+      await ctx.close();
+    });
     console.log('\n── Un vendeur (pas propriétaire)');
     await essaie('vendeur', async () => {
       const { ctx, pg, appels } = await ouvrirReglages(nav, { largeur: 390, sombre: false, abo: ABO_VENDEUR, D });
@@ -194,10 +230,11 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
         dit(theme === (sombre ? 'dark' : 'light'), 'la page suit le clair / sombre du téléphone du partenaire', theme);
         const v = await pg.evaluate(() => {
           const m = document.querySelector('[data-vue-partenaire]');
-          return { txt: m.innerText, reste: m.querySelector('[data-chiffre="reste"]').getAttribute('data-centimes'), lignes: m.querySelectorAll('tbody tr').length, loi: (m.querySelector('[data-loi-influence]') || {}).textContent || '', app: !!document.querySelector('.vrm-app-shell') };
+          return { clics: (m.querySelector('[data-chiffre="clics"]') || {}).textContent, mention: (m.querySelector('[data-mention-lien]') || {}).textContent || '', txt: m.innerText, reste: m.querySelector('[data-chiffre="reste"]').getAttribute('data-centimes'), lignes: m.querySelectorAll('tbody tr').length, loi: (m.querySelector('[data-loi-influence]') || {}).textContent || '', app: !!document.querySelector('.vrm-app-shell') };
         });
         dit(/Bonjour Leo/.test(v.txt) && v.reste === String(D.leo.totaux.resteCentimes), 'ses chiffres : « Bonjour Leo », le reste à recevoir', v.reste);
         dit(v.lignes === D.leo.mois.length, 'le tableau mois par mois', String(v.lignes));
+        dit(v.clics === '150' && /lien partenaire/.test(v.mention), 'ses 150 clics ; « écris “lien partenaire” à côté du lien »', JSON.stringify({ c: v.clics, m: v.mention }));
         dit(/«\s?Publicité\s?»/.test(v.loi) && /«\s?Collaboration commerciale\s?»/.test(v.loi), 'la phrase de la loi influenceurs (« Publicité » / « Collaboration commerciale »)', v.loi);
         dit(!/@/.test(v.txt) && !/99999999-/.test(v.txt), 'aucun e-mail, aucun identifiant de client');
         dit(!v.app && !appels.includes('rest') && appels.every((u) => /mode=partenaire&j=/.test(u)), "sans l'app ni session : une seule lecture, celle de la page", JSON.stringify(appels.slice(0, 3)));
@@ -209,6 +246,19 @@ const regles = (pg, racine) => pg.evaluate((sel) => {
         await ctx.close();
       });
     }
+    console.log('\n── La page, programme fermé');
+    await essaie('page fermée', async () => {
+      const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const pg = await ctx.newPage();
+      await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
+      await pg.route('**/api/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(D.pageFermee) }));
+      await pg.goto(`http://localhost:${PORT}/?espace-partenaire=${JETON}`, { waitUntil: 'domcontentloaded' });
+      await pg.waitForSelector('[data-vue-partenaire="lu"]', { timeout: 20000 });
+      const t = await pg.innerText('[data-vue-partenaire]');
+      dit((await pg.$('[data-ferme="1"]')) && !/par mois et par client payant/.test(t), 'programme fermé : la page le dit, aucun montant inventé');
+      await pg.screenshot({ path: path.join(CAPTURES, 'page-fermee-390.png') });
+      await ctx.close();
+    });
     console.log('\n── Un lien mort');
     await essaie('lien mort', async () => {
       const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

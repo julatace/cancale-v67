@@ -113,3 +113,6 @@ html[data-vrm-d24] body::before { content: ""; position: fixed; inset: 0; z-inde
   color: var(--sb-encre); background: var(--pp-verre); -webkit-backdrop-filter: blur(26px) saturate(1.4); backdrop-filter: blur(26px) saturate(1.4); border: 1px solid var(--pp-verre-bord); box-shadow: var(--pp-verre-ombre); }
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { .vrm-pp-carte:not(.vrm-pp-tete) { background: var(--pp-verre-o); } }
 @media (prefers-reduced-transparency: reduce) { .vrm-pp-carte:not(.vrm-pp-tete) { background: var(--pp-verre-o); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* (1er déc., lot partenaires-2) La récompense : le champ du montant reste étroit, à côté de son bouton. */
+.vrm-pt-recompense-champ { flex: 0 1 132px; min-width: 112px; }
+.vrm-pt-recompense .vrm-pt-gestes { align-items: center; }
