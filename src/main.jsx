@@ -143,6 +143,7 @@ function secondaireSur(charger, nom) {
 }
 const PiluleMiseAJour = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PiluleMiseAJour })), 'PiluleMiseAJour');
 const AideInstallation = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.AideInstallation })), 'AideInstallation');
+const PushInstallee = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PushInstallee })), 'PushInstallee');   // (1er déc.) installée ⇒ les notifications en un toucher
 import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
@@ -310,7 +311,7 @@ function Racine() {
   }
   return <>
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
-    <PiluleMiseAJour /><AideInstallation actif={aUneSession()} />
+    <PiluleMiseAJour /><AideInstallation actif={aUneSession()} /><PushInstallee actif={aUneSession()} />
   </>;
 }
 
