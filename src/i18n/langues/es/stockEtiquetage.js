@@ -71,7 +71,7 @@ export default {
   "et.statut.enligne": "Publicado",
   "et.statut.aposter": "Por publicar",
   "et.statut.vendue": "Vendido, por enviar",
-  "et.case.vendue": "Por enviar",
+  "et.case.vendue": "Vendido",
   "et.libre": "Hueco libre — balda {r}, hueco {c}",
   "et.ou": "balda {r}, hueco {c}",
   "et.etage": "Balda {r}"

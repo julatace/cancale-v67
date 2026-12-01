@@ -390,7 +390,7 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-mot { position: absolute; left: 5px; top: 5px; max-width: calc(100% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     padding: 2px 7px; border-radius: 999px; font: 650 11.5px/16px var(--n-police); background: var(--n-fond); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .2); }
   /* À POSTER : un pointillé autour de la photo, le mot sur papier pointillé — se voit d'un coup d'œil, sans couleur. */
-  .et-place[data-et-statut="aposter"] .et-photo { box-shadow: inset 0 0 0 1px var(--n-trait); outline: 2px dashed var(--n-encre); outline-offset: -2px; }
+  .et-place[data-et-statut="aposter"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px dashed var(--n-encre); pointer-events: none; }
   .et-place[data-et-statut="aposter"] .et-photo > img { filter: saturate(.55) brightness(1.04); }
   .et-mot[data-et-mot="aposter"] { box-shadow: inset 0 0 0 1px var(--n-encre); border: 0; }
   .et-mot[data-et-mot="vendue"] { background: var(--n-encre); color: var(--n-fond); }
