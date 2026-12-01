@@ -45,7 +45,19 @@ async function scenario(nav, { W, panne, jsSeul = false }) {
   const tel = W < 600;
   // Le « déploiement » : un drapeau ; tant qu'il est levé, tout /assets/ que la
   // page n'a pas DÉJÀ chargé répond 404. `panne` : il reste levé après le rechargement.
-  const etat = { deploye: false, charges: new Set(), refus: [], ancienApres: [] };
+  const etat = { deploye: false, charges: new Set(), refus: [], ancienApres: [], ratees: [], ferme: false };
+  // (30 nov., bancs-minuit-morceau) UN GESTIONNAIRE DE ROUTE NE TUE JAMAIS LE BANC. Rouge de la CI (PR #1537, #1538) :
+  // « apiResponse.text: Response has been disposed » — le service worker relisait `/version-app.json` pendant que le
+  // contexte se fermait ; la promesse rejetée du gestionnaire, jamais attrapée, tuait node avant le passage suivant.
+  // Chaque gestionnaire passe par `sur` : un échec est NOTÉ (ligne « note »), la requête retombe sur le serveur
+  // (`fallback`, ou rien si le contexte est déjà fermé). Rien n'est affaibli : une page relue servie sans renommage
+  // demanderait l'ancien script principal, et le contrôle `ancienApres` le dirait en rouge.
+  const sur = (gerer) => async (route) => {
+    try { return await gerer(route); } catch (e) {
+      etat.ratees.push((etat.ferme ? 'fermeture : ' : '') + String(e && e.message || e).split('\n')[0].slice(0, 160));
+      try { await route.fallback(); } catch (_) { /* contexte fermé ou requête déjà traitée */ }
+    }
+  };
   const nc = nav.newContext.bind(nav);
   nav.newContext = async (...a) => {
     const ctx = await nc(...a);
@@ -77,22 +89,22 @@ async function scenario(nav, { W, panne, jsSeul = false }) {
     const alias = !!process.env.MV_MUTATION_ALIAS;
     const neuf = (f) => (/^index-/.test(f) ? 'index-NEUF' + f.slice(6) : alias ? f : 'NEUF' + f);
     const renommer = (t) => t.replace(/(\.\/|assets\/)([A-Za-z0-9_.~-]+\.js)\b/g, (m, pre, f) => (JS.has(f) ? pre + neuf(f) : m));
-    await ctx.route((u) => { const x = new URL(u); return /^localhost$|^127\./.test(x.hostname) && (x.pathname === '/' || x.pathname === '/index.html' || !/\.\w+$/.test(x.pathname)); }, async (route) => {
+    await ctx.route((u) => { const x = new URL(u); return /^localhost$|^127\./.test(x.hostname) && (x.pathname === '/' || x.pathname === '/index.html' || !/\.\w+$/.test(x.pathname)); }, sur(async (route) => {
       // La nouvelle version reste en ligne après le rechargement (une mise en ligne ne revient pas en arrière).
       if (!etat.nouvelle || panne || route.request().method() !== 'GET') return route.fallback();
       const r = await route.fetch(); const html = await r.text();
       return route.fulfill({ response: r, body: renommer(html) });
-    });
+    }));
     // (22 nov., latence-totale) La version en 60 octets (`/version-app.json`, lue d'abord) dit la même chose que la page.
     // (26 nov.) La liste des morceaux du service worker (`/hors-ligne-assets.json`) aussi : une vraie mise en ligne la renomme.
-    await ctx.route((u) => { const x = new URL(u); return /^localhost$|^127\./.test(x.hostname) && (x.pathname === '/version-app.json' || x.pathname === '/hors-ligne-assets.json'); }, async (route) => {
+    await ctx.route((u) => { const x = new URL(u); return /^localhost$|^127\./.test(x.hostname) && (x.pathname === '/version-app.json' || x.pathname === '/hors-ligne-assets.json'); }, sur(async (route) => {
       if (!etat.nouvelle || panne || route.request().method() !== 'GET') return route.fallback();
       const r = await route.fetch(); const t = await r.text();
       return route.fulfill({ response: r, body: renommer(t) });
-    });
-    await ctx.route(/\/assets\/(index-)?NEUF/, (route) => route.fulfill({ status: 200, contentType: 'text/javascript',
-      body: renommer(fs.readFileSync(path.join(DIST, new URL(route.request().url()).pathname.replace('NEUF', '')), 'utf8')) }));
-    await ctx.route(/\/assets\//, (route) => {
+    }));
+    await ctx.route(/\/assets\/(index-)?NEUF/, sur((route) => route.fulfill({ status: 200, contentType: 'text/javascript',
+      body: renommer(fs.readFileSync(path.join(DIST, new URL(route.request().url()).pathname.replace('NEUF', '')), 'utf8')) })));
+    await ctx.route(/\/assets\//, sur((route) => {
       const p = new URL(route.request().url()).pathname;
       if (/\/assets\/(index-)?NEUF/.test(p)) return route.fallback();
       // (26 nov., zero-rouge-bancs) La PAGE relue seulement : le service worker range en fond, UN PAR UN, les morceaux de
@@ -105,7 +117,7 @@ async function scenario(nav, { W, panne, jsSeul = false }) {
       if (etat.deploye && !etat.charges.has(p) && !(jsSeul && /\.css$/.test(p))) { etat.refus.push(p); return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' }); }
       etat.charges.add(p);
       return route.fallback();
-    });
+    }));
     // Le nouveau déploiement est en ligne dès que la page se RECHARGE (Vercel bascule
     // d'un coup) : la page relue vise alors des fichiers qui existent. En « panne »,
     // les fichiers restent introuvables même après.
@@ -117,10 +129,10 @@ async function scenario(nav, { W, panne, jsSeul = false }) {
     // `ev.preventDefault()` et Vite rendait `undefined` au lieu du module. La page relue arrive
     // donc ici 2,5 s plus tard (le premier chargement, lui, tout de suite).
     let documents = 0;
-    await ctx.route('**/*', async (route) => {
+    await ctx.route('**/*', sur(async (route) => {
       if (route.request().resourceType() === 'document' && route.request().frame() === route.request().frame().page().mainFrame() && documents++ > 0) await new Promise((ok) => setTimeout(ok, 2500));
       return route.fallback();
-    });
+    }));
     return ctx;
   };
   const bv = base();
@@ -177,7 +189,11 @@ async function scenario(nav, { W, panne, jsSeul = false }) {
   }
   // `SHOTS=dossier` : la page APRÈS le rechargement, à regarder (§6.2 — le dernier filet ne se voit pas dans un compte).
   if (process.env.SHOTS) await o.pg.screenshot({ path: path.join(process.env.SHOTS, `morceau-perime-${W}-${panne ? 'panne' : jsSeul ? 'css-la' : 'deploiement'}.png`) }).catch(() => {});
-  await o.ctx.close();
+  // Une requête ratée par un gestionnaire n'est pas un verdict (la règle jugée est au-dessus) : le banc la DIT.
+  for (const r of etat.ratees.splice(0)) console.log(`note ${T} un gestionnaire de route n'a pas pu aller au bout (requête rendue au serveur) — ${r}`);
+  etat.ferme = true;
+  await o.ctx.close().catch(() => {});
+  for (const r of etat.ratees.splice(0)) console.log(`note ${T} ${r}`);
 }
 
 (async () => {

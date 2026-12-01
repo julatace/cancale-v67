@@ -174,7 +174,9 @@ const charger = (noms, ctx) => {
     const debutMois = new Date(); debutMois.setHours(0, 0, 0, 0); debutMois.setDate(1);
     const lignes = [
       { plateforme: 'Vinted', ts: debutMois.getTime() + 60e3, eur: 40 },
-      { plateforme: 'eBay', ts: now - 3600e3, eur: 88 },
+      // ⚠️ (1er déc., bancs-mois) « il y a 1 h » : le 1er avant 1 h, c'est le mois d'AVANT (rouge à minuit) — au plus la
+      // moitié du chemin depuis le début du mois, toujours ce mois-ci, toujours dans le passé.
+      { plateforme: 'eBay', ts: now - Math.min(3600e3, (now - debutMois.getTime()) / 2), eur: 88 },
       { plateforme: 'Leboncoin', ts: debutMois.getTime() - 60e3, eur: 999 },   // la veille du 1er, à 23 h 59
     ];
     const r = c.resumeVendu(lignes, now);

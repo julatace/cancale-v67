@@ -34,7 +34,10 @@ const lundiCourant = (() => { const d = new Date(MAINT); d.setHours(0, 0, 0, 0);
 const lundiPasse = new Date(lundiCourant); lundiPasse.setDate(lundiPasse.getDate() - 7);
 const jourSemPassee = (k, h = 12) => { const d = new Date(lundiPasse); d.setDate(d.getDate() + k); d.setHours(h, 0, 0, 0); return d; };
 // Ce mois-ci, AVANT maintenant (le banc peut tourner un 1er) ; le mois d'avant au même quantième.
-const ceMoisAvant = (h) => { const d = new Date(MAINT.getFullYear(), MAINT.getMonth(), 1, 0, 30); return d.getTime() + Math.min(h * 3600e3, Math.max(0, MAINT - d - 60e3)); };
+// (30 nov., bancs-minuit-morceau) Le 1er à 00:01 de Paris (CI du 30 nov. 23:01 UTC), « 1er à 00:30 » était dans le FUTUR :
+// l'app (au même point = jusqu'à maintenant) ne la comptait pas, le banc si. Le point part de minuit pile et ne dépasse
+// jamais « maintenant » : toujours dans CE mois de Paris, toujours avant maintenant.
+const ceMoisAvant = (h) => { const d = new Date(MAINT.getFullYear(), MAINT.getMonth(), 1, 0, 0); return d.getTime() + Math.min(h * 3600e3, Math.max(0, MAINT - d - 60e3)); };
 const moisAvant = (j, h = 12) => new Date(MAINT.getFullYear(), MAINT.getMonth() - 1, j, h);
 const accounts = [
   { id: 1, vinted_user_id: '111', login: 'atelier_sneak', domain: 'www.vinted.fr', updated_at: iso(MAINT), created_at: iso(moisAvant(1)), owner: null },
@@ -226,7 +229,9 @@ const capture = async (pg, nom, sel) => { if (!SHOTS) return; fs.mkdirSync(SHOTS
       const auj = MAINT.getDate();
       const avantVentes = VENTES.filter((v) => v[4].getMonth() === moisAvant(1).getMonth() && v[4].getFullYear() === moisAvant(1).getFullYear() && v[4] <= new Date(MAINT.getFullYear(), MAINT.getMonth() - 1, auj, MAINT.getHours(), MAINT.getMinutes()));
       const semDansMoisA = VENTES.filter((v) => v[4].getMonth() === MAINT.getMonth() && v[4] <= MAINT);
-      const nA = semDansMoisA.length + 1, nB = avantVentes.length + VENTES.filter((v) => false).length;
+      // La Vestiaire (montant sûr) compte si elle est, elle aussi, avant maintenant.
+      const vcA = new Date(rows.find((r) => r.id === 'vc_ventes').data.ventes[72900001].date);
+      const nA = semDansMoisA.length + (vcA.getMonth() === MAINT.getMonth() && vcA <= MAINT ? 1 : 0), nB = avantVentes.length + VENTES.filter((v) => false).length;
       dit(meme && meme['comparer-meme-point'] === '1', 'C : ce mois en cours se compare au même point', JSON.stringify(meme));
       dit(C.ventes && Number(C.ventes.a) === nA && Number(C.ventes.b) === nB, `C : ventes ${nA} face à ${nB}`, JSON.stringify(C.ventes));
       dit(C.vendu && C.vendu.ecart !== '' && C.recu && C.benefice && C.paires, 'C : cinq lignes (paires achetées comprises), l’écart du vendu écrit', JSON.stringify(C));

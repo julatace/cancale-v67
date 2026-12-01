@@ -25,6 +25,10 @@ const NM=fs.realpathSync(path.join(__dirname,'..','..','node_modules'));
 const DIST=path.join(__dirname,'..','..','dist');
 const PORT=Number(process.env.BANC_PORT)||4627;
 const CAP=process.env.BANC_CAPTURE||'';
+// (30 nov., bancs-minuit-morceau) Le calendrier du jeu est celui de PARIS, comme l'app (§5 chiffres) : la machine de la CI
+// est en UTC — le 1er décembre entre 00:00 et 01:00 de Paris, le jeu croyait encore être en novembre (« dernier mois fini »
+// octobre) quand l'app, à raison, déclarait novembre. Fixé ici avant toute date ; le navigateur aussi (timezoneId).
+process.env.TZ='Europe/Paris';
 const maintenant=new Date();
 const ilYa=(m,j,h=12)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-m,j,h);
 const iso=(d)=>d.toISOString();
@@ -91,7 +95,7 @@ srv.listen(PORT);
 
 let ko=0, ok=0; const dit=(c,m,d)=>{ if(c) ok++; else ko++; console.log((c?'  ✅ ':'  ❌ ')+m+(d?' — '+d:'')); };
 async function page(b, T, opts={}){
-  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, acceptDownloads:true, colorScheme:T.sombre?'dark':'light'});
+  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, acceptDownloads:true, timezoneId:'Europe/Paris', colorScheme:T.sombre?'dark':'light'});
   const pg=await ctx.newPage();
   const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('vrm_acces_direct','1');}catch(_){}});

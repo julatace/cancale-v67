@@ -24,6 +24,9 @@ const { ouvrirAvanceCompta } = require('./_compta.cjs');
 const DIST=process.env.BANC_DIST?path.resolve(process.env.BANC_DIST):path.join(__dirname,'..','..','dist');
 const PORT=Number(process.env.BANC_PORT)||4631;
 const CAP=process.env.BANC_CAPTURE||'';
+// (30 nov., bancs-minuit-morceau) Le calendrier du jeu est celui de PARIS, comme l'app (§5 chiffres) : la CI est en UTC, et le
+// 1er du mois entre 00:00 et 01:00/02:00 de Paris le jeu se croyait au mois d'avant. Fixé avant toute date (le navigateur aussi).
+process.env.TZ='Europe/Paris';
 const maintenant=new Date();
 const ilYa=(m,j,h=12)=>new Date(maintenant.getFullYear(),maintenant.getMonth()-m,j,h);
 const iso=(d)=>d.toISOString();
@@ -85,7 +88,7 @@ srv.listen(PORT);
 
 let ko=0, ok=0; const dit=(c,m,d)=>{ if(c) ok++; else ko++; console.log((c?'  ✅ ':'  ❌ ')+m+(d?' — '+d:'')); };
 async function page(b, T, opts={}){
-  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, colorScheme:T.sombre?'dark':'light'});
+  const ctx=await b.newContext({viewport:T.vp, isMobile:!!T.isMobile, hasTouch:!!T.hasTouch, timezoneId:'Europe/Paris', colorScheme:T.sombre?'dark':'light'});
   const pg=await ctx.newPage();
   const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{ localStorage.setItem('vrm_acces_direct','1'); localStorage.setItem('vrm_design_v2','1'); localStorage.setItem('vrm_stats_seg','gains'); localStorage.setItem('vrm_stats_fenetre','90'); if(!localStorage.getItem('vrm_stats_gains_vue')) localStorage.setItem('vrm_stats_gains_vue','mois'); }catch(_){}});
