@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.483.0';
+const CODE_VERSION = '5.484.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -9881,7 +9881,11 @@ const COTE_NORME_CLE = 512;
 const BITS_ID = 20;
 const BITS_SOMME_CLE = 20;
 const NB_BITS_CLE = BITS_ID + BITS_SOMME_CLE;
-const AMPLITUDE_CLE = 2.5;
+// (1er déc., republier-main — décision de Julien : « renforce avant la mise en ligne ») 2,5 → 3,2 : mesuré par
+// scripts/bancs/republier-main-marque*.cjs — invisible (SSIM ≥ 0,99, PSNR ≥ 44 dB sur l'image ET sur les aplats), lue
+// bien mieux sur la forme servie par Vinted (f800 WebP). Une case plus grosse a été ESSAYÉE et lit MOINS bien (moins de
+// répétitions de la tuile à replier) : la forme tirée de la clé ne change pas.
+const AMPLITUDE_CLE = 3.2;
 const POIDS_SYNC_CLE = 2;
 const SEUIL_SYNC_CLE = 0.45;
 // Les échelles essayées à la lecture : photo entière, puis recadrée de 3, 5, 7, 10 % (le petit côté a rétréci).
@@ -10038,9 +10042,12 @@ function lireMarqueCleNorme(gris, w, h, cle) {
     }
   }
   const score = Math.round(meilleur.score * 1000) / 1000;
-  if (!(meilleur.score >= SEUIL_SYNC_CLE)) return { etat: 'rien', score };
+  // (1er déc., republier-main) Les coefficients du meilleur décalage, ramenés à l'énergie de la tuile : ils servent la
+  // lecture COMBINÉE de plusieurs photos de la même annonce (`accordMarques`), jamais une lecture seule.
+  const pr = meilleur.proj ? (() => { const n = Math.sqrt(meilleur.proj.reduce((a, b) => a + b * b, 0)) || 1; return Array.from(meilleur.proj, (v) => Math.round(v / n * 1e4) / 1e4); })() : null;
+  if (!(meilleur.score >= SEUIL_SYNC_CLE)) return { etat: 'rien', score, proj: pr };
   const id = lireId(f, Array.from(meilleur.proj).slice(1));
-  return id == null ? { etat: 'rien', score, somme: 'fausse' } : { etat: 'lu', id, score };
+  return id == null ? { etat: 'rien', score, somme: 'fausse', proj: pr } : { etat: 'lu', id, score, proj: pr };
 }
 // LIRE une image (octets `rgba`, `w` × `h`) avec SA clé : les deux orientations × les échelles de recadrage, dans cet ordre ;
 // la première lecture juste gagne. Chaque essai garde son seuil ET sa somme de contrôle (20 bits, tirée de la clé).
@@ -10056,12 +10063,40 @@ function lireMarqueCle(rgba, w, h, cle) {
   }
   return dernier;
 }
+
+// ── L'ACCORD DE PLUSIEURS PHOTOS D'UNE MÊME ANNONCE (1er déc. 2026, republier-main — décision de Julien) ─────────────
+// Toutes les photos d'une annonce publiée par VRM portent la MÊME marque. L'extension en lit jusqu'à 3 ; l'annonce est
+// reconnue SEULE si :
+//   · deux lectures concordent (même identifiant, chacune avec sa somme juste) ;
+//   · ou UNE lecture intègre et AUCUNE contradiction (les autres ne lisent rien) ;
+//   · ou, aucune ne lisant seule, la lecture COMBINÉE (les coefficients des photos additionnés : le bruit se moyenne, la
+//     marque s'ajoute) passe le seuil ET la somme de contrôle — une lecture intègre de plus, jamais une ressemblance.
+// Deux identifiants différents lus ⇒ RIEN (contradiction : « pas su »). Rend { id, par } ou { id: null, raison }.
+// `lectures` : [{ etat, id, proj }] (sorties de `lireMarqueCle`, `proj` : coefficients normés du meilleur essai).
+function accordMarques(lectures, cle) {
+  const l = (Array.isArray(lectures) ? lectures : []).filter((x) => x && typeof x === 'object');
+  const lus = l.filter((x) => x.etat === 'lu' && idValide(Number(x.id))).map((x) => Number(x.id));
+  const distincts = [...new Set(lus)];
+  if (distincts.length > 1) return { id: null, raison: 'contradiction' };
+  if (distincts.length === 1) return { id: distincts[0], par: lus.length >= 2 ? 'deux' : 'une' };
+  const f = formeDe(cle);
+  const projs = l.map((x) => x.proj).filter((p) => Array.isArray(p) && p.length === NB_BITS_CLE + 1 && p.every(Number.isFinite));
+  if (!f || projs.length < 2) return { id: null, raison: 'rien' };
+  const somme = new Array(NB_BITS_CLE + 1).fill(0);
+  for (const p of projs) for (let k = 0; k <= NB_BITS_CLE; k++) somme[k] += p[k];
+  // La synchronisation doit être de bon signe et dominer comme pour une photo seule (part de l'énergie expliquée).
+  const e = somme.reduce((a, b) => a + b * b, 0) || 1;
+  // (marquée : la synchro porte ≈ 0,30 de la norme ; on exige la moitié, et le bon signe)
+  if (!(somme[0] > 0) || !(somme[0] / Math.sqrt(e) >= 0.5 * POIDS_SYNC_CLE / Math.sqrt(POIDS_SYNC_CLE * POIDS_SYNC_CLE + NB_BITS_CLE))) return { id: null, raison: 'rien' };
+  const id = lireId(f, somme.slice(1));
+  return id == null ? { id: null, raison: 'rien' } : { id, par: 'combinee' };
+}
 // Le code rangé par la lecture (`photo_marque_*`) pour une marque À CLÉ : « k » + l'identifiant (jamais confondu avec un N°
 // lu par l'ancienne marque, qui reste un nombre seul).
 const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');
 function idDuCode(code) { const m = /^k(\d{1,7})$/.exec(String(code == null ? '' : code).trim()); const id = m ? Number(m[1]) : null; return idValide(id) ? id : null; }
 // </filigrane-cle-regle>
-return { lireMarqueCle, codeMarqueCle, cleValide };
+return { lireMarqueCle, codeMarqueCle, cleValide, accordMarques };
 })();
 // SA clé : la chaîne (64 hexadécimaux) · '' (aucune clé posée : l'ancienne marque seule) · null (lecture ratée : pas su).
 async function cleMarqueVendeurLue() {
@@ -10077,6 +10112,7 @@ const MARQUES_PLAN = 'vrmMarquesPlan';          // { at, photos: [{ src, uid, co
 const MARQUES_MEMO = 'vrmMarquesMemo';          // { [adresse]: [ms, 1 lu · 0 rien · -1 raté] }
 const MARQUES_MEMO_MAX = 4000;
 const MARQUES_FILE = 'vrmMarquesFile';          // [{ ligne, id, n, at }] — lus, pas encore rangés
+const MARQUES_ACCORD = 'vrmMarquesAccord';      // 5.484 : { [ligne|id]: { nb, l: [{ k, etat, id, proj }], at } } — les lectures d'une annonce en attente de leur accord
 const MARQUES_DERNIERE = 'vrmMarquesDerniere';
 const MARQUES_FREIN = 'vrmMarquesFrein';        // { vinted|lbc|vc: ms }
 const MARQUES_BASCULE = 'vrmMarquesBascule';
@@ -10139,15 +10175,17 @@ async function planMarques() {
   const rangs = [[], [], []];
   const ajoute = (base, urls) => {
     if (lus.has(`${ligneMarques(base)}|${base.id}`)) return;
-    const vues = new Set();
+    const vues = new Set(), poses = [];
     for (const u0 of urls) {
       if (vues.size >= MARQUES_PAR_ANNONCE) break;
       const url = adresseMarque(base.src, typeof u0 === 'string' ? u0 : (u0 && (u0.full_size_url || u0.url)));
       const k = clePhotoEmpreinte(url);
       const ok = base.src === 'vinted' ? urlImageVinted(url) : urlImageSite(base.src, url);
       if (!k || !ok || vues.has(k)) continue;
-      rangs[vues.size].push(Object.assign({}, base, { k, url })); vues.add(k);
+      const e = Object.assign({}, base, { k, url }); rangs[vues.size].push(e); poses.push(e); vues.add(k);
     }
+    // 5.484 : combien de photos de CETTE annonce sont lues (l'accord des lectures attend qu'elles le soient toutes).
+    for (const e of poses) e.nb = poses.length;
   };
   for (const r of dressings || []) {
     const m = /^harvest_(\d+)_listings$/.exec(String(r && r.id || ''));
@@ -10203,13 +10241,16 @@ async function marqueDeBlob(blob, cle) {
     x.drawImage(bmp, 0, 0, w, h);
     try { bmp.close && bmp.close(); } catch (_) {}
     const px = x.getImageData(0, 0, w, h).data;
+    // 5.484 (`marqueaccord`) : la lecture à clé est RENDUE (état, identifiant, coefficients) — l'annonce n'est reconnue que par
+    // l'ACCORD de ses photos (`accordMarques`, la règle), jamais par une photo seule qui contredirait une autre.
+    let lecture = null;
     if (FILIGRANE_CLE.cleValide(cle)) {
       const k = FILIGRANE_CLE.lireMarqueCle(px, w, h, cle);
-      const code = k && k.etat === 'lu' ? FILIGRANE_CLE.codeMarqueCle(k.id) : '';
-      if (/^k\d{1,7}$/.test(code)) return code;
+      lecture = k ? { etat: k.etat, id: k.etat === 'lu' ? k.id : null, proj: Array.isArray(k.proj) ? k.proj : null } : null;
+      if (k && k.etat === 'lu') return { code: '', lecture };
     }
     const r = lireFiligraneImage(px, w, h);
-    return r && r.etat === 'lu' && /^\d{1,7}$/.test(String(r.numero || '')) ? String(r.numero) : '';
+    return { code: r && r.etat === 'lu' && /^\d{1,7}$/.test(String(r.numero || '')) ? String(r.numero) : '', lecture };
   } catch (_) { return null; }
 }
 // Les N° lus partent dans leur ligne, fusionnés sur la ligne RELUE ; une lecture ratée n'écrit rien (la file reste).
@@ -10307,9 +10348,27 @@ async function marquesUnTour() {
     if (rep && [403, 429].includes(Number(rep.http))) { try { await chrome.storage.local.set({ [MARQUES_FREIN]: Object.assign({}, frein, { [cible.src]: Date.now() }) }); } catch (_) {} }
     return 0;
   }
-  const n = await marqueDeBlob(rep.blob, cleVendeur);
-  if (n == null) { noterDiag('marques_image_illisible'); return 0; }
+  const lu = await marqueDeBlob(rep.blob, cleVendeur);
+  if (lu == null) { noterDiag('marques_image_illisible'); return 0; }
   const cleAnnonce = `${ligneMarques(cible)}|${cible.id}`;
+  // 5.484 : l'ancienne marque (le N°) se range comme avant ; la marque À CLÉ attend l'ACCORD des photos de l'annonce
+  // (jusqu'à 3) : deux lectures concordantes, ou une intègre sans contradiction, ou la lecture combinée intègre.
+  let n = lu.code;
+  if (!n && lu.lecture) {
+    let acc = {}; try { acc = (await chrome.storage.local.get(MARQUES_ACCORD))[MARQUES_ACCORD] || {}; } catch (_) { return 0; }
+    const ent = acc[cleAnnonce] && Array.isArray(acc[cleAnnonce].l) ? acc[cleAnnonce] : { nb: 0, l: [], at: Date.now() };
+    ent.nb = Math.max(1, Math.min(MARQUES_PAR_ANNONCE, Number(cible.nb) || 1));
+    if (!ent.l.some((x) => x.k === cible.k)) ent.l.push({ k: cible.k, etat: lu.lecture.etat, id: lu.lecture.id, proj: lu.lecture.proj });
+    if (ent.l.length >= ent.nb) {
+      const a = FILIGRANE_CLE.accordMarques(ent.l, cleVendeur);
+      delete acc[cleAnnonce];
+      if (a && a.id != null) { n = FILIGRANE_CLE.codeMarqueCle(a.id); noterDiag('marques_accord_' + a.par); }
+      else noterDiag('marques_accord_' + ((a && a.raison) || 'rien'));
+    } else acc[cleAnnonce] = ent;
+    // Borné : une annonce dont les autres photos ne viennent jamais sort après 7 jours.
+    for (const [c, e] of Object.entries(acc)) if (!e || Date.now() - Number(e.at || 0) > 7 * 86400e3) delete acc[c];
+    try { await chrome.storage.local.set({ [MARQUES_ACCORD]: acc }); } catch (_) {}
+  }
   memo[cible.k] = n ? [Date.now(), 1, cleAnnonce] : [Date.now(), 0];
   // Le mémo reste borné (les plus anciennes adresses sortent ; une marque trouvée reste).
   const cles = Object.keys(memo);
@@ -18554,18 +18613,15 @@ async function refaireBrouillon(msg) {
   }
   let o = null; try { o = JSON.parse(vb.corps); } catch (_) { o = null; }
   const d = o && o.draft && typeof o.draft === 'object' ? o.draft : null;
-  // (28 oct.) Un brouillon enregistré avec une description vide (« \n\ne » : la seule
-  // lettre ajoutée — Vinted refuse moins de 5 caractères) : on reprend la
-  // description de la fiche de l'annonce (apprise depuis), la lettre au bout.
+  // (28 oct.) Un brouillon enregistré avec une description trop courte (Vinted refuse moins de 5 caractères) : on reprend
+  // la description de la fiche de l'annonce, mot pour mot (1er déc. : plus aucune lettre ajoutée ni retirée).
   if (d) {
     const brute = String(d.description || '').trim();
-    const lettre = /\n\n([a-z])$/i.exec(brute) ? brute.slice(-1) : (/^[a-z]$/i.test(brute) ? brute : '');
-    const base = lettre ? brute.slice(0, -1).trimEnd() : brute;
-    if (base.length < DESCRIPTION_MIN) {
+    if (brute.length < DESCRIPTION_MIN) {
       const fiche = await lireFicheAnnonce(id);
-      const cand = [fiche && fiche.description, sauve && sauve.desc].map((t) => { const x = String(t || '').trim(); return /\n\n[a-z]$/i.test(x) ? x.slice(0, -3).trimEnd() : (/^[a-z]$/i.test(x) ? '' : x); }).find((x) => x.length >= DESCRIPTION_MIN);
+      const cand = [fiche && fiche.description, sauve && sauve.desc].map((t) => String(t || '').trim()).find((x) => x.length >= DESCRIPTION_MIN);
       if (!cand) { noterDiag('refaire_sans_description'); return { accepte: false, code: 'description-absente', raison: "VRM n'a pas la description de cette annonce, et Vinted refuse un brouillon sans description (5 caractères au moins). Rien n'a été touché." }; }
-      d.description = lettre ? `${cand}\n\n${lettre}` : cand;
+      d.description = cand;
       noterDiag('refaire_description_reprise');
     }
   }
@@ -18604,7 +18660,7 @@ async function refaireBrouillon(msg) {
     //    le brouillon », relu contre ce qui est enregistré), sans supprimer (l'ancienne est déjà partie, ou il ne voulait
     //    qu'un brouillon) ; mis en ligne seulement si l'ancienne est retirée À COUP SÛR (`enLigneApres`).
     const titreR = String(d.title).replace(/\s+/g, ' ').trim();
-    const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), item: d, titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: Array.isArray(sauve.photos) ? sauve.photos : urls, versB: !enLigneApres, lettreFin: null, sansSuppression: true, dejaSupprimee: enLigneApres });
+    const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), item: d, titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: Array.isArray(sauve.photos) ? sauve.photos : urls, versB: !enLigneApres, sansSuppression: true, dejaSupprimee: enLigneApres });
     if (!(Number(rf.envoyes) > 0) && recuR.at) await rendreActions(uid, recuR.at, 1);
     const rr = rf.r || { accepte: true, etape: 'echec', raison: "le formulaire n'a pas répondu — rien n'a été créé" };
     return rr.etape === 'echec' ? { ...rr, refaire: true } : rr;
@@ -18979,16 +19035,11 @@ async function recreerVinted(msg) {
   const second = uniques.autres;
   if (!urls.length) return { accepte: false, code: 'coffre-absent', raison: "aucune photo de cette annonce n'est sauvegardée — passe sur Vinted une fois pour la capturer, puis réessaie (rien n'a été touché)" };
   // La description est reprise TELLE QUELLE (sa demande : « absolument tout »).
-  // (28 oct.) Option : UNE lettre au hasard tout en bas (`msg.lettre`, choisie
-  // et montrée par l'app). La lettre d'une recréation précédente (notée dans le
-  // coffre, `lettreVRM`) est retirée d'abord : les lettres ne s'empilent jamais.
-  // (28 oct.) Une description sauvée qui n'est QUE la lettre d'une recréation
-  // précédente (« \n\ne ») ne compte pas : on prend la fiche, sinon le coffre.
-  const ancienneLettre = sauve && /^[a-z]$/i.test(String(sauve.lettreVRM || '')) ? String(sauve.lettreVRM) : '';
-  const sansLettre = (t) => { const x = String(t || '').trim(); if (/^[a-z]$/i.test(x)) return ''; return /\n\n[a-z]$/i.test(x) ? x.slice(0, -3).trimEnd() : x; };
-  let descBase = [details.description, sauve && sauve.desc].map(sansLettre).find((x) => x.length >= DESCRIPTION_MIN) || sansLettre(details.description || (sauve && sauve.desc) || '');
-  const lettreFin = /^[a-z]$/i.test(String(msg.lettre || '')) ? String(msg.lettre) : '';
-  let description = lettreFin ? `${descBase}\n\n${lettreFin}` : descBase;
+  // (1er déc., décision de Julien) « Une lettre au hasard tout en bas » est RETIRÉE : la description part MOT POUR MOT, et
+  // une description enregistrée n'est jamais réécrite (une lettre d'avant n'est pas retirée non plus).
+  const motPourMot = (t) => String(t || '').trim();
+  let descBase = [details.description, sauve && sauve.desc].map(motPourMot).find((x) => x.length >= DESCRIPTION_MIN) || motPourMot(details.description || (sauve && sauve.desc) || '');
+  let description = descBase;
   // 2. La recette de CETTE annonce.
   const modele = await lireModeleRepub(id);
   if (modele === null) return { accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" };
@@ -19011,8 +19062,8 @@ async function recreerVinted(msg) {
   let appris = null;
   if (descBase.length < DESCRIPTION_MIN) {
     appris = await apprendreRecetteVinted(acc, uid, id);
-    const d2 = sansLettre(appris && appris.description);
-    if (d2.length >= DESCRIPTION_MIN) { descBase = d2; description = lettreFin ? `${descBase}\n\n${lettreFin}` : descBase; if (appris.codes) details.codes = { ...(details.codes || {}), ...appris.codes }; }
+    const d2 = motPourMot(appris && appris.description);
+    if (d2.length >= DESCRIPTION_MIN) { descBase = d2; description = descBase; if (appris.codes) details.codes = { ...(details.codes || {}), ...appris.codes }; }
     else { noterDiag('recreer_sans_description'); return { accepte: false, code: 'description-absente', raison: "VRM ne connaît pas la description de cette annonce, et Vinted refuse une annonce sans description (5 caractères au moins). Ouvre-la sur Vinted → « Modifier » → « Enregistrer » une fois : l'extension l'apprend. Rien n'a été touché." }; }
   }
   // Une recréation dont l'issue est INCONNUE (création partie sans réponse) bloque
@@ -19056,7 +19107,7 @@ async function recreerVinted(msg) {
   // 5.410 (`repubfidele`) Le formulaire de l'annonce EN LIGNE, recopié tel quel (seules les photos sont renvoyées) ;
   // sa description vivante gagne sur une copie rangée plus ancienne (la lettre de l'atelier reste posée en bas).
   const recette = appris && appris.recette && appris.recette.recette ? appris.recette : null;
-  { const dV = sansLettre(appris && appris.description); if (dV.length >= DESCRIPTION_MIN && dV !== descBase) { descBase = dV; description = lettreFin ? `${descBase}\n\n${lettreFin}` : descBase; noterDiag('recreer_description_vivante'); } }
+  { const dV = motPourMot(appris && appris.description); if (dV.length >= DESCRIPTION_MIN && dV !== descBase) { descBase = dV; description = descBase; noterDiag('recreer_description_vivante'); } }
   let essai = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x' });
   // (28 oct., « j'ai modifié, corrige et fais ça bien ») La recette manque : on la
   // LIT chez Vinted, comme le fait sa page « Modifier » (une lecture, aucun geste).
@@ -19168,7 +19219,7 @@ async function recreerVinted(msg) {
       const essaiF = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x', partiel: !!manqueRecette });
       if (essaiF.item && corrige) for (const k of Object.keys(corrige)) if (corrige[k] != null) essaiF.item[k] = corrige[k];
       const dupliquer = msg.dupliquer === true;   // 5.410.4 « Stock auto » : l'annonce VENDUE reste, rien n'est supprimé
-      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, description, descBase, sauve, photosC, versB, lettreFin, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}) });
+      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}) });
       envoyes += Number(rf.envoyes) || 0;
       return rf.r;
     }
@@ -19689,7 +19740,7 @@ async function nomCategorieVinted(catalogId) {
 // après ses gardes (coffre, recette, taille, refus déjà vu, quota du jour, paire réservée). Rend
 // { r, envoyes } : `envoyes` = les gestes réservés partis chez Vinted (le reste est rendu par l'appelant).
 async function recreerParFormulaire(c) {
-  const { acc, uid, id, msg, urls, second, reglages, item, titre, prix, description, descBase, sauve, photosC, versB, lettreFin } = c;
+  const { acc, uid, id, msg, urls, second, reglages, item, titre, prix, description, descBase, sauve, photosC, versB } = c;
   // 5.414 : `sansSuppression` — l'ancienne n'est PAS supprimée (Stock auto : elle porte la vente, `dupliquee` ; brouillon
   //    refait depuis le coffre : elle l'est déjà, `dejaSupprimee`). Le brouillon puis la mise en ligne, par le formulaire.
   const sansSupp = c.sansSuppression === true;
@@ -19816,7 +19867,7 @@ async function recreerParFormulaire(c) {
     if (versB) return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre });
     etapeRepub(id, 'attente');
     await pauseFormulaire('apresSuppression', uid);
-    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, lettreFin, urls, num, corpsB: rb && rb.corps });
+    const rp0 = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps });
     if (rp0.parti) envoyes++;
     return fin(rp0.r);
   }
@@ -19833,7 +19884,7 @@ async function recreerParFormulaire(c) {
   // 8. Le brouillon : « Ajouter » (la mise en ligne), 15 à 40 s après la suppression.
   etapeRepub(id, 'attente');
   await pauseFormulaire('apresSuppression', uid);
-  const rp = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, lettreFin, urls, num, corpsB: rb && rb.corps });
+  const rp = await publierParFormulaire(acc, uid, id, tab, draftId, { titre, prix, nPhotos: ph.photos.length, sauve, description, urls, num, corpsB: rb && rb.corps });
   if (rp.parti) envoyes++;
   return fin(rp.r);
 }
@@ -19895,7 +19946,7 @@ async function publierParFormulaire(acc, uid, id, tab, draftId, j) {
   const nouvelId = itV && itV.id != null && /^\d{4,15}$/.test(String(itV.id)) ? String(itV.id) : draftId;
   await preuveModif(id, 'enligne', { nouvelId, draftId });   // 5.423 : Vinted a accepté « Ajouter » (réponse de la page)
   try { await rangerBrouillon(draftId, { uid, titre: j.titre, prix: j.prix, nPhotos: j.nPhotos, parVRM: true, ancienId: id, etat: 'publie', publieLe: new Date().toISOString(), itemId: nouvelId, methode: 'formulaire' }); } catch (_) {}
-  try { await coffreDeLaNouvelle(uid, nouvelId, id, { ...(j.sauve || {}), title: j.titre, price: j.prix, desc: j.description, lettreVRM: j.lettreFin || null, photos: j.urls }); } catch (_) {}
+  try { await coffreDeLaNouvelle(uid, nouvelId, id, { ...(j.sauve || {}), title: j.titre, price: j.prix, desc: j.description, photos: j.urls }); } catch (_) {}
   // La recette de la NOUVELLE annonce : le brouillon tel que la PAGE l'a envoyé (la prochaine recréation n'a rien à réapprendre).
   if (j.corpsB) { try { const e = JSON.parse(j.corpsB); const d = e && (e.draft || e.item); if (d && typeof d === 'object') await noterModeleRepub(nouvelId, JSON.stringify({ item: { ...d, id: null } }), uid, domaine); } catch (_) {} }
   await majVersBrouillon(uid, id, { etat: 'fait', draftId, nouvelId });
@@ -19948,9 +19999,8 @@ async function reprendreParFormulaire(msg, acc, vb0) {
     // Ce que la nouvelle annonce recopie dans SON coffre (photos, description, lettre) — celui de l'ancienne, jamais vide.
     let corpsD = null; try { const o = JSON.parse(vb.corps || 'null'); corpsD = o && o.draft && typeof o.draft === 'object' ? o.draft : null; } catch (_) { corpsD = null; }
     const descR = String((corpsD && corpsD.description) || sauve.desc || '');
-    const lettreR = /\n\n([a-z])$/i.exec(descR) ? descR.slice(-1) : null;
     const urlsR = photosUniques([Array.isArray(sauve.photos) ? sauve.photos : []], 20).urls;
-    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, lettreFin: lettreR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || '') };
+    const j = { titre: vb.titre || sauve.title, prix: Number(vb.prix) || Number(sauve.price) || null, nPhotos: urlsR.length, sauve, description: descR, urls: urlsR, num: msg.num ? String(msg.num) : String(vb.num || '') };
     // 2. Un brouillon parti sans réponse lue : la réponse que la page a rangée dans l'onglet de travail.
     if (!draftId) {
       const o = await etapeFormulaireBrute(acc, tab, 'reponse', { cle: 'b' + id });
@@ -20021,7 +20071,7 @@ async function reprendreParFormulaire(msg, acc, vb0) {
     if (b.enLigne) {
       await leverVerrouRecreer('b' + draftId);
       try { await rangerBrouillon(draftId, { uid, titre: j.titre, prix: j.prix, parVRM: true, ancienId: id, etat: 'publie', publieLe: new Date().toISOString(), itemId: draftId, methode: 'formulaire' }); } catch (_) {}
-      try { await coffreDeLaNouvelle(uid, draftId, id, { ...sauve, title: j.titre, price: j.prix, desc: j.description, lettreVRM: j.lettreFin, photos: j.urls }); } catch (_) {}
+      try { await coffreDeLaNouvelle(uid, draftId, id, { ...sauve, title: j.titre, price: j.prix, desc: j.description, photos: j.urls }); } catch (_) {}
       await majVersBrouillon(uid, id, { etat: 'fait', draftId, nouvelId: draftId, envoi: null });
       try { await noterJournal(uid, 'republiee', { a: String(id), b: draftId, vers: j.prix }); } catch (_) {}
       noterDiag('reprise_deja_en_ligne');
@@ -20048,7 +20098,7 @@ async function relancerRepub(msg, vb) {
   noterDiag('reprise_relance');
   const r = await recreerVinted({ uid, id, confirme: true, num: msg.num || (vb && vb.num) || undefined, reglages: msg.reglages || (vb && vb.reglages) || undefined,
     ...(msg.plancher != null ? { plancher: msg.plancher } : {}), ...(msg.reponses ? { reponses: msg.reponses } : {}), ...(vb && vb.publier === false ? { versBrouillon: true } : {}),
-    ...(msg.lettre ? { lettre: msg.lettre } : {}), ...(msg.programme === true ? { programme: true } : {}) });
+    ...(msg.programme === true ? { programme: true } : {}) });
   return r && typeof r === 'object' ? Object.assign({ reprise: true, relance: true }, r) : r;
 }
 // ══ 5.414 (`toutinterface`, 21 nov.) — PLUS AUCUNE ÉCRITURE PAR REQUÊTE : TOUT PAR L'INTERFACE ═══════════════
@@ -21220,7 +21270,7 @@ async function relireBrouillonRepris(job) {
   } catch (_) { return null; }
 }
 async function finRepubBrouillon(acc, job) {
-  const { id, uid, draftId, titre, prix, urls, lettreFin, sauve, description } = job;
+  const { id, uid, draftId, titre, prix, urls, sauve, description } = job;
     // Sa place est réservée depuis le départ de la paire : ici on ne revérifie que le
     // compte connecté et la pause de Vinted, jamais le plafond (l'ancienne est partie).
     const rendre1 = async () => { if (job.tRes) await rendreActions(String(uid), job.tRes, 1); };
@@ -21294,7 +21344,7 @@ async function finRepubBrouillon(acc, job) {
     const nouvelIdV = itV && itV.id != null && /^\d{4,15}$/.test(String(itV.id)) ? String(itV.id) : draftId;
     try { await rangerBrouillon(draftId, { uid, titre, prix, nPhotos: job.nPhotos, parVRM: true, ancienId: id, etat: 'publie', publieLe: new Date().toISOString(), itemId: nouvelIdV }); } catch (_) {}
     try { await noterModeleRepub(nouvelIdV, job.corps, uid, acc.domain || 'www.vinted.fr'); } catch (_) {}
-    try { await coffreDeLaNouvelle(uid, nouvelIdV, id, { ...(sauve || {}), title: titre, price: prix, desc: description, lettreVRM: lettreFin || null, photos: urls }); } catch (_) {}
+    try { await coffreDeLaNouvelle(uid, nouvelIdV, id, { ...(sauve || {}), title: titre, price: prix, desc: description, photos: urls }); } catch (_) {}
     await majVersBrouillon(uid, id, { etat: 'fait', draftId, nouvelId: nouvelIdV });
     noterDiag('republier_ok');
     return { accepte: true, etape: 'fait', nouvelId: nouvelIdV, draftId, ancien: sauve && Number(sauve.price), nouveau: prix, nouveauTitre: titre };
@@ -25751,12 +25801,12 @@ async function atelierPreparer(msg, uid) {
   const mn = Math.round(Number(e.min)), mx = Math.round(Number(e.max != null ? e.max : e.min));
   if (!(mn >= ATELIER_ESPACE_MIN[0] && mn <= ATELIER_ESPACE_MIN[1] && mx >= mn && mx <= ATELIER_ESPACE_MIN[1])) return { ok: false, code: 'espacement', raison: 'Espacement : de 1 à 120 min.' };
   const espacement = e.mode === 'aleatoire' && mx > mn ? { mode: 'aleatoire', min: mn, max: mx } : { mode: 'fixe', min: mn, max: mn };
-  return { ok: true, prep: { ids, espacement, photo: reglagesPhotoSurs(msg.photo), lettre: msg.lettre === true, reponses } };
+  return { ok: true, prep: { ids, espacement, photo: reglagesPhotoSurs(msg.photo), reponses } };
 }
 // La file de l'atelier, posée comme « Lancer » la pose (déroulée par `atelierRepubTick`, mêmes gardes).
 async function atelierDemarrer(uid, prep, extra = null) {
   const now = Date.now();
-  const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice(), i: 0, espacement: Object.assign({}, prep.espacement), photo: prep.photo, lettre: prep.lettre === true, reponses: Object.assign({}, prep.reponses || {}), etat: 'cours', prochain: now, lanceLe: now, paires: {} }, extra || {});
+  const a = Object.assign({ v: 1, uid: String(uid), ids: prep.ids.slice(), i: 0, espacement: Object.assign({}, prep.espacement), photo: prep.photo, reponses: Object.assign({}, prep.reponses || {}), etat: 'cours', prochain: now, lanceLe: now, paires: {} }, extra || {});
   try { await chrome.storage.local.set({ [ATELIER_CLE]: a }); } catch (_) { return { ok: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   try { Promise.resolve(atelierRepubTick()).catch(() => {}); } catch (_) {}
   return { ok: true, atelier: a };
@@ -25875,7 +25925,7 @@ async function atelierRepubTick(maintenant = Date.now()) {
     a.paires[id] = { etape: 'cours', at: maintenant };
     await chrome.storage.local.set({ [ATELIER_CLE]: a });
     let r = null;
-    try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}), ...(a.lettre ? { lettre: 'abcdefghijklmnopqrstuvwxyz'[tirerEntre(0, 25)] } : {}) }); } catch (_) { r = null; }
+    try { r = await executerCommande({ cmd: 'recreerVinted', uid: a.uid, id, confirme: true, total: a.ids.length, serie: 'atelier:' + (Number(a.lanceLe) || 0), ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(pl ? { plancher: pl.c / 100 } : {}), reglages: a.photo, ...(a.reponses && a.reponses[id] ? { reponses: a.reponses[id] } : {}) }); } catch (_) { r = null; }
     const a2 = (await atelierEtat()) || a;
     const fait = !!(r && r.accepte && ['fait', 'double', 'attente'].includes(r.etape));
     // 5.464 : l'étape PROUVÉE où elle s'est arrêtée (le coffre relu), et le code de l'arrêt (« Reprendre » relance ce qui n'a rien touché).
@@ -27549,7 +27599,7 @@ async function executerProgrammeRepub(p, opts = {}) {
     if (ap.invalide || ap.tropLong) continue;   // le titre réglé ne tient pas : cette paire ne part pas (jamais coupé)
     const msg = { cmd, uid: String(p.uid), id, programme: true, total: partent.length, confirme: true,
       ...(fiche.numero ? { num: String(fiche.numero) } : {}), ...(ap.prix != null ? { prix: ap.prix } : {}), ...(ap.titre != null ? { titre: ap.titre } : {}),
-      ...(floor != null ? { plancher: floor } : {}), ...(p.action === 'versBrouillon' ? { versBrouillon: true } : {}), ...(p.reglages && p.reglages.lettre ? { lettre: GARDES_APP.tirerLettre() } : {}), ...(p.reglages && p.reglages.photo && !GARDES_APP.photoNeutre(p.reglages.photo) ? { reglages: reglagesPhotoSurs(p.reglages.photo) } : {}),
+      ...(floor != null ? { plancher: floor } : {}), ...(p.action === 'versBrouillon' ? { versBrouillon: true } : {}), ...(p.reglages && p.reglages.photo && !GARDES_APP.photoNeutre(p.reglages.photo) ? { reglages: reglagesPhotoSurs(p.reglages.photo) } : {}),
       ...(p.action === 'enLigne' ? { draftId: id } : {}) };
     let r = null; try { r = await executerCommande(msg); } catch (_) { r = null; }
     if (r && r.accepte && ['fait', 'double', 'attente'].includes(r.etape)) {
@@ -38638,7 +38688,6 @@ var __gardesApp = (() => {
     reponsesDe: () => reponsesDe,
     resumeVerif: () => resumeVerif,
     retenirReponses: () => retenirReponses,
-    tirerLettre: () => tirerLettre,
     validerAutoFavoris: () => validerAutoFavoris,
     validerReglagesFavoris: () => validerReglagesFavoris
   });
@@ -39450,7 +39499,7 @@ ${lettre[1]}`;
     }
     return t.replace(/\s{2,}/g, " ").trim();
   }
-  var REGLAGES_DEFAUT = Object.freeze({ photo: PHOTO_NEUTRE, prix: PRIX_NEUTRE, titre: TITRE_NEUTRE, lettre: false });
+  var REGLAGES_DEFAUT = Object.freeze({ photo: PHOTO_NEUTRE, prix: PRIX_NEUTRE, titre: TITRE_NEUTRE });
   var prixChange = (reg) => {
     const p = reg && reg.prix || PRIX_NEUTRE;
     return p.base !== "aucun" || p.arrondi !== "aucun" || p.fin !== "aucune";
@@ -39464,9 +39513,6 @@ ${lettre[1]}`;
     const prix = np && np.prix > 0 && np.prix !== a.prix ? np.prix : null;
     const titre = nt && nt !== a.titre ? nt : null;
     return { titre, prix, plancher: !!(np && np.sousPlancher), tropLong: !!(titre && titre.length > TITRE_VINTED_MAX), invalide: !!(changeT && !nt) };
-  }
-  function tirerLettre(alea = Math.random) {
-    return "abcdefghijklmnopqrstuvwxyz"[Math.min(25, Math.floor(alea() * 26))];
   }
 
   // src/favorisMessage.js

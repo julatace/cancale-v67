@@ -21,6 +21,16 @@ const RACINE = path.join(__dirname, '..', '..');
 const MUTATION = process.argv.includes('--mutation');
 const NB = Number((process.argv.find((a) => a.startsWith('--n=')) || '--n=15').slice(4)) || 15;
 let src = fs.readFileSync(path.join(RACINE, 'src/enAttente/filigraneCle.js'), 'utf8').replace(/^export /gm, '');
+// Essais de forme (`--cas=6-8`, `--rayon=10`) : la règle telle qu'elle serait, pour choisir AVANT de l'écrire.
+{ const c = (process.argv.find((a) => a.startsWith('--cas=')) || '').slice(6), r = (process.argv.find((a) => a.startsWith('--rayon=')) || '').slice(8);
+  if (c) { const [a, b] = c.split('-').map(Number); src = src.replace(/const cas = [^;]*;/, `const cas = ${a} + Math.floor(r() * ${b - a + 1});`); }
+  const g = (process.argv.find((a) => a.startsWith('--grille=')) || '').slice(9);
+  if (g) { const [a, b] = g.split('-').map(Number); src = src.replace(/const grille = [^;]*;/, `const grille = ${a} + Math.floor(r() * ${b - a + 1});`); }
+  const su = (process.argv.find((a) => a.startsWith('--seuil=')) || '').slice(8);
+  if (su) src = src.replace(/export const SEUIL_SYNC_CLE = [\d.]+;|const SEUIL_SYNC_CLE = [\d.]+;/, `const SEUIL_SYNC_CLE = ${Number(su)};`);
+  const pl = (process.argv.find((a) => a.startsWith('--plancher=')) || '').slice(11);
+  if (pl) src = src.replace('const mod = Math.max(0.6, Math.min(1.6, 0.6 + ', `const mod = Math.max(${Number(pl)}, Math.min(1.6, ${Number(pl)} + `);
+  if (r) src = src.replace(/const R = \d+, W1/, `const R = ${Number(r)}, W1`); }
 if (MUTATION) {
   const avant = src;
   src = src.replace(/(function lireId\(f, b\) \{[\s\S]*?return )([^;]*);/, (_, a) => a + '(id > 0 ? id : null);');
@@ -89,6 +99,9 @@ if (MUTATION) {
           let se = 0; const W = m.width, H = m.height, la = new Float32Array(W * H), lb = new Float32Array(W * H);
           for (let i = 0; i < W * H; i++) { la[i] = 0.299 * o[i * 4] + 0.587 * o[i * 4 + 1] + 0.114 * o[i * 4 + 2]; lb[i] = 0.299 * d.data[i * 4] + 0.587 * d.data[i * 4 + 1] + 0.114 * d.data[i * 4 + 2]; se += (la[i] - lb[i]) ** 2; }
           out.psnr.push(10 * Math.log10(255 * 255 / (se / (W * H))));
+          // Sur les APLATS seulement (écart au voisin < 2 niveaux sur l'original) : là où un grain se verrait.
+          { let sa = 0, na = 0; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (Math.abs(la[i] - la[i - 1]) < 2 && Math.abs(la[i] - la[i + 1]) < 2 && Math.abs(la[i] - la[i - W]) < 2 && Math.abs(la[i] - la[i + W]) < 2) { sa += (la[i] - lb[i]) ** 2; na++; } }
+            if (na > 1000) (out.psnrAplats = out.psnrAplats || []).push(10 * Math.log10(255 * 255 / Math.max(1e-9, sa / na))); }
           let ss = 0, ns = 0; const C1 = 6.5025, C2 = 58.5225;
           for (let y = 0; y + 8 <= H; y += 16) for (let x = 0; x + 8 <= W; x += 16) { let ma = 0, mb = 0; for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) { ma += la[(y + yy) * W + x + xx]; mb += lb[(y + yy) * W + x + xx]; } ma /= 64; mb /= 64; let va = 0, vb = 0, cv = 0; for (let yy = 0; yy < 8; yy++) for (let xx = 0; xx < 8; xx++) { const a = la[(y + yy) * W + x + xx] - ma, b = lb[(y + yy) * W + x + xx] - mb; va += a * a; vb += b * b; cv += a * b; } va /= 63; vb /= 63; cv /= 63; ss += ((2 * ma * mb + C1) * (2 * cv + C2)) / ((ma * ma + mb * mb + C1) * (va + vb + C2)); ns++; }
           out.ssim.push(ss / ns);
@@ -119,13 +132,14 @@ if (MUTATION) {
   console.log(`TOTAL lecture exacte ${lusT}/${totT} = ${pct(lusT, totT)} %`);
   console.log(`vignette 310×430 (non lue par l'extension) : ${res.vignette.lus}/${res.vignette.total} = ${pct(res.vignette.lus, res.vignette.total)} %`);
   console.log(`fausses lectures : ${res.faux} (sur ${totT + res.vignette.total} marquées et ${res.sans} sans marque)`);
+  if (res.psnrAplats && res.psnrAplats.length) console.log(`PSNR sur les aplats : min ${min(res.psnrAplats).toFixed(1)} dB (${res.psnrAplats.length} photos)`);
   console.log(`PSNR min ${min(res.psnr).toFixed(1)} dB · SSIM min ${min(res.ssim).toFixed(4)} · lecture ${Math.round(moy(res.ms))} ms en moyenne`);
   if (res.erreurs.length) console.log(res.erreurs.slice(0, 10).join('\n'));
   if (MUTATION) { if (res.faux > 0) { console.log('MUTATION : fausses lectures apparues sans somme de contrôle ⇒ le banc sait rougir (vert)'); process.exit(0); } console.log('MUTATION : aucune fausse lecture — le banc ne prouve rien (ROUGE)'); process.exit(1); }
   const dos = path.join(RACINE, 'docs/design/avant-apres');
   // Les captures avant / après : au réglage de la marque par défaut seulement (celui qui part).
   if (res.avant && !process.argv.some((a) => a.startsWith('--amp='))) { fs.mkdirSync(dos, { recursive: true }); fs.writeFileSync(path.join(dos, 'republier-main-marque-avant.jpg'), Buffer.from(res.avant.split(',')[1], 'base64')); fs.writeFileSync(path.join(dos, 'republier-main-marque-apres.jpg'), Buffer.from(res.apres.split(',')[1], 'base64')); }
-  fs.writeFileSync(path.join(RACINE, 'docs', 'passation', `2026-12-01-republier-main-marque${process.argv.find((a) => a.startsWith('--amp=')) ? '-amp' + process.argv.find((a) => a.startsWith('--amp=')).slice(6) : ''}.resultat.json`), JSON.stringify({ images: 2 * NB, chaines: res.chaines, lecture: pct(lusT, totT), vignette: res.vignette, faux: res.faux, sans: res.sans, psnrMin: min(res.psnr), ssimMin: min(res.ssim), msMoy: Math.round(moy(res.ms)) }, null, 1));
+  fs.writeFileSync(path.join(RACINE, 'docs', 'passation', `2026-12-01-republier-main-marque${process.argv.find((a) => a.startsWith('--amp=')) ? '-amp' + process.argv.find((a) => a.startsWith('--amp=')).slice(6) : ''}.resultat.json`), JSON.stringify({ images: 2 * NB, chaines: res.chaines, lecture: pct(lusT, totT), vignette: res.vignette, faux: res.faux, sans: res.sans, psnrMin: min(res.psnr), psnrAplatsMin: res.psnrAplats && res.psnrAplats.length ? min(res.psnrAplats) : null, ssimMin: min(res.ssim), msMoy: Math.round(moy(res.ms)) }, null, 1));
   // La forme servie par Vinted (f800 WebP) : par photo, puis l'estimation par ANNONCE (l'extension lit jusqu'à 3 photos
   // d'une annonce, `MARQUES_PAR_ANNONCE` ; toutes portent la même marque — une seule lue suffit, jamais une autre).
   const w80 = res.chaines['f800-webp80'] || { lus: 0, total: 1 };
@@ -133,7 +147,8 @@ if (MUTATION) {
   console.log(`f800 WebP 80 % (forme servie) : ${pct(w80.lus, w80.total)} % par photo · estimation sur 3 photos d'une annonce : ${pct(1 - (1 - p1) ** 3, 1)} %`);
   if (pct(lusT, totT) < 95) console.log('⚠️  LECTURE INSUFFISANTE (< 95 %) : la marque ne relie pas toujours — le lien attend alors SON clic (jamais deviné).');
   // Vert = la SÛRETÉ : aucune fausse lecture, marque invisible. Le taux de lecture est RAPPORTÉ, il ne se cache pas.
-  const ok = res.faux === 0 && min(res.psnr) >= 38 && min(res.ssim) >= 0.98;
-  console.log(ok ? 'VERT (sûreté) : 0 fausse lecture, marque invisible (PSNR ≥ 38 dB, SSIM ≥ 0,98)' : 'ROUGE');
+  // (1er déc., décision de Julien) invisible = SSIM ≥ 0,99 et PSNR ≥ 44 dB, sur l'image et sur les aplats.
+  const ok = res.faux === 0 && min(res.psnr) >= 44 && min(res.ssim) >= 0.99 && (!res.psnrAplats || !res.psnrAplats.length || min(res.psnrAplats) >= 44);
+  console.log(ok ? 'VERT (sûreté) : 0 fausse lecture, marque invisible (SSIM ≥ 0,99, PSNR ≥ 44 dB, aplats compris)' : 'ROUGE');
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(2); });

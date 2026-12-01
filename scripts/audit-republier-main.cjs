@@ -8,8 +8,9 @@
 //         main copie (`annonceRepubliee`) — baisse en %, en €, arrondi, prix commun,
 //         plancher (jamais sous le prix d'achat), titre modifié ;
 //      A2 le N° est posé selon `vrm_num_vinted` (bas/haut de la description, fin du
-//         titre), la lettre reste la dernière ligne, un titre trop long n'est jamais coupé ;
-//      A3 la lettre : la fonction de l'EXTENSION (`sansLettre` de `recreerVinted`,
+//         titre), un titre trop long n'est jamais coupé ;
+//      A3 (1er déc.) la « lettre au hasard » est RETIRÉE : la description part mot pour mot — une lettre d'avant n'est
+//         ni retirée ni remplacée (une description enregistrée n'est jamais réécrite) ; ancien texte : (`sansLettre` de `recreerVinted`,
 //         extraite de background.js et exécutée) et celle de l'app rendent la même base ;
 //      A4 la photo : `photoReglee` + `reglagesPhotoSurs` de l'EXTENSION, exécutées sur une
 //         fausse toile, font les MÊMES gestes (filtre, rotation, zoom, bornes) que
@@ -66,9 +67,9 @@ const MUTATIONS = {
   reglages_locaux_main: { f: 'app', m: (s) => { const i = s.indexOf('function RepublierALaMain'); return s.slice(0, i) + s.slice(i).replace('const [regs, poserRegs] = useReglagesRepub(encours);', "const [regs, poserRegs] = useState(() => lireReglagesRepub(load('vrm_main_reglages', null)));"); } },
   // (6 nov.) Une baisse (ou un titre) GARDÉE d'une ouverture à l'autre : rouge.
   baisse_gardee_regle: { f: 'regle', m: (s) => s.replace('prix: e ? e.prix : { ...PRIX_NEUTRE }, titre: e ? e.titre : { ...TITRE_NEUTRE } };', 'prix: e ? e.prix : g.prix, titre: e ? e.titre : g.titre };') },
-  baisse_gardee_ecrite: { f: 'regle', m: (s) => s.replace('return { photo: r.photo, lettre: r.lettre };', 'return { photo: r.photo, lettre: r.lettre, prix: r.prix, titre: r.titre };') },
+  baisse_gardee_ecrite: { f: 'regle', m: (s) => s.replace('return { photo: r.photo };', 'return { photo: r.photo, prix: r.prix, titre: r.titre };') },
   baisse_gardee_app: { f: 'app', m: (s) => s.replace('save(CLE_REGLAGES_REPUB, reglagesGardes(n));', 'save(CLE_REGLAGES_REPUB, n);') },
-  baisse_relue_nuage: { f: 'app', m: (s) => s.replace('const n = { ...courant.current, photo: g.photo, lettre: g.lettre };', 'const n = lireReglagesRepub(load(CLE_REGLAGES_REPUB, null));') },
+  baisse_relue_nuage: { f: 'app', m: (s) => s.replace('const n = { ...courant.current, photo: g.photo };', 'const n = lireReglagesRepub(load(CLE_REGLAGES_REPUB, null));') },
   serie_oublie_prix: { f: 'app', m: (s) => s.replace('onClick: () => onSuivante({ prix: regs.prix, titre: regs.titre })', 'onClick: () => onSuivante(null)') },
   reglages_locaux_atelier: { f: 'app', m: (s) => s.replace('const [regsP, poserRegsP] = useReglagesRepub();', 'const [regsP, poserRegsP] = useState(() => lireReglagesRepub(null));') },
   cle_pas_synchro: { f: 'app', m: (s) => s.replace("  'vrm_republier_reglages',\n", '') },
@@ -79,7 +80,10 @@ const MUTATIONS = {
   sans_rotation: { f: 'regle', m: (s) => s.replace('ctx.rotate(f.rot * Math.PI / 180); ', '') },
   prix_main_sans_baisse: { f: 'regle', m: (s) => s.replace('prix: ap.prix != null ? ap.prix : prixAvant, prixAvant,', 'prix: prixAvant, prixAvant,') },
   sans_numero: { f: 'regle', m: (s) => s.replace('const titre = e.pose ? e.titre : titre0;', 'const titre = titre0;').replace('let description = e.pose ? e.description : desc0;', 'let description = desc0;') },
-  lettre_empilee: { f: 'regle', m: (s) => s.replace('const base = sansLettre(desc);', "const base = String(desc || '').trim();") },
+  // (1er déc.) La lettre RETIRÉE qui reviendrait (un réglage, une lettre posée, une description réécrite) : rouge.
+  lettre_revient_regle: { f: 'regle', m: (s) => s.replace("export const REGLAGES_DEFAUT = Object.freeze({ photo: PHOTO_NEUTRE, prix: PRIX_NEUTRE, titre: TITRE_NEUTRE });", "export const REGLAGES_DEFAUT = Object.freeze({ photo: PHOTO_NEUTRE, prix: PRIX_NEUTRE, titre: TITRE_NEUTRE, lettre: false });\nexport function tirerLettre() { return 'k'; }") },
+  lettre_revient_texte: { f: 'regle', m: (s) => s.replace("const desc0 = String(a.description == null ? '' : a.description).trim();", "const desc0 = String(a.description == null ? '' : a.description).trim().replace(/\\n\\n[a-z]$/i, '');") },
+  lettre_revient_ext: { f: 'ext', m: (s) => s.replace('let description = descBase;', "let description = msg.lettre ? `${descBase}\\n\\n${msg.lettre}` : descBase;") },
   plancher_oublie: { f: 'regle', m: (s) => s.replace('if (floor != null && isFinite(floor) && p < floor)', 'if (false)') },
   prix_pas_lu_zero: { f: 'regle', m: (s) => s.replace('const prixAvant = a.prix != null && Number(a.prix) > 0 ? Number(a.prix) : null;', 'const prixAvant = Number(a.prix) || 0;') },
   inconnu_garde: { f: 'regle', m: (s) => s.replace("base: BASES_PRIX.includes(p.base) ? p.base : 'aucun',", "base: p.base || 'aucun',") },
@@ -92,6 +96,7 @@ const MUTATIONS = {
   marque_collision: { f: 'main', m: (s) => s.replace("if ((nb.get(m) || 0) > 1) { out[anc] = { doute: 'collision' }; continue; }", '') },
   marque_refus_ignore: { f: 'main', m: (s) => s.replace(" || String(s.marqueRefusee || '') === x.nouvelId) continue;", ') continue;') },
   cle_somme_ignoree: { f: 'cle', m: (s) => s.replace(/(function lireId\(f, b\) \{[\s\S]*?return )([^;]*);/, (_, a) => a + "(id > 0 ? id : null);") },
+  accord_contradiction_ignoree: { f: 'cle', m: (s) => s.replace("if (distincts.length > 1) return { id: null, raison: 'contradiction' };", '') },
   dist_sans_confirmation: { f: 'adist', m: (s) => s.replace("const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer'];", "const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris'];") },
   ext_autre_compte: { f: 'ext', m: (s) => s.replace("if (String(ouvert) !== String(uid)) return distSens(", "if (false) return distSens(") },
   ext_horizon_oublie: { f: 'ext', m: (s) => s.replace("const m = await lireMain(['vrm_fiches_neuves', 'vrm_repub_main']);", "const m = await lireMain(['vrm_fiches_neuves']);") },
@@ -166,10 +171,9 @@ async function auditer(src) {
       dit(m.prix === 44.1 && m.prixAvant === 49, 'A1b −10 % sur 49 € ⇒ 44,10 € à copier', `${m.prixAvant} → ${m.prix}`); }
     { const m = R.annonceRepubliee({ titre: 'Nike Dunk', description: 'x', prix: 49, floor: 47, numero: '42' }, REG({ prix: { base: 'pct', delta: '-10' } }), { etiquette: { place: 'aucune' } });
       dit(m.prix === 47 && m.plancher, 'A1c jamais sous le prix d’achat (47 €) : ramené et dit', `${m.prix} plancher=${m.plancher}`); }
-    // A2 — le N° selon `vrm_num_vinted`, la lettre reste la dernière ligne.
-    { const reg = REG({ lettre: true });
-      const bas = R.annonceRepubliee({ titre: 'Salomon XT-6', description: 'Portées deux fois.', prix: 49, numero: '42' }, reg, { lettre: 'k', etiquette: { place: 'desc_fin', forme: 'numero' } });
-      dit(/Portées deux fois\.\n\nN°42\n\nk$/.test(bas.description) && bas.etiquette.pose, 'A2 N° en bas de la description, la lettre reste la dernière ligne', JSON.stringify(bas.description));
+    // A2 — le N° selon `vrm_num_vinted` ; la description sinon mot pour mot (1er déc. : plus aucune lettre).
+    { const bas = R.annonceRepubliee({ titre: 'Salomon XT-6', description: 'Portées deux fois.', prix: 49, numero: '42' }, REG({}), { etiquette: { place: 'desc_fin', forme: 'numero' } });
+      dit(/Portées deux fois\.\n\nN°42$/.test(bas.description) && bas.etiquette.pose, 'A2 N° en bas de la description, rien d’autre ajouté', JSON.stringify(bas.description));
       const haut = R.annonceRepubliee({ titre: 'Salomon XT-6', description: 'Portées deux fois.', prix: 49, numero: 'B125' }, REG({}), { etiquette: { place: 'desc_debut', forme: 'ref' } });
       dit(haut.description === 'Réf B125\n\nPortées deux fois.', 'A2b N° en haut, sous la forme choisie (« Réf B125 »)', JSON.stringify(haut.description));
       const titre = R.annonceRepubliee({ titre: 'Salomon XT-6', description: 'x', prix: 49, numero: '42' }, REG({ titre: { mode: 'suffixe', valeur: ' neuves' } }), { etiquette: { place: 'titre_fin', forme: 'parentheses' } });
@@ -178,12 +182,16 @@ async function auditer(src) {
       dit(long.titre.length === 98 && !long.etiquette.pose && /100/.test(long.etiquette.refus), 'A2d un titre qui dépasserait 100 : rien n’est coupé, le refus est dit', long.etiquette.refus);
       const rien = R.annonceRepubliee({ titre: 'Salomon', description: 'Portées.', prix: 49, numero: '42' }, REG({}), { etiquette: { place: 'aucune' } });
       dit(rien.description === 'Portées.' && rien.titre === 'Salomon', 'A2e « Nulle part » : le texte ne change pas'); }
-    // A3 — la lettre : la fonction de l'extension, exécutée.
-    { let ext = null; try { const m = /const sansLettre = (\(t\) => \{[^\n]*\});/.exec(src.ext); ext = m ? vm.runInNewContext(`(${m[1]})`) : null; } catch (_) { ext = null; }
-      const entrees = ['Portées deux fois.\n\nk', 'Portées deux fois.', 'k', '  Bon état  \n\nZ', 'Taille 42\n\nAB', ''];
-      const ko = ext ? entrees.filter((t) => R.descriptionAvecLettre(t, '') !== ext(t)) : entrees;
-      dit(ext && !ko.length, 'A3 la description sans l’ancienne lettre : la règle de l’extension (exécutée) et celle de l’app rendent la même base', ko.map((t) => JSON.stringify(t)).join(' ; '));
-      dit(R.descriptionAvecLettre('Portées.\n\nq', 'k') === 'Portées.\n\nk', 'A3b une nouvelle lettre remplace l’ancienne (jamais deux)'); }
+    // A3 — (1er déc., décision de Julien) LA LETTRE AU HASARD EST RETIRÉE, et ne revient pas.
+    { const lettreDans = ['lireReglagesRepub', 'reglagesGardes', 'reglagesAOuverture'].map((n) => R[n]({ photo: { zoom: 1.2 }, lettre: true })).filter((x) => x && 'lettre' in x);
+      const d1 = R.annonceRepubliee({ titre: 'A', description: 'Portées.\n\nq', prix: 49, numero: '' }, R.lireReglagesRepub({ lettre: true }), { lettre: 'k', etiquette: { place: 'aucune' } });
+      dit(!lettreDans.length && !('lettre' in R.REGLAGES_DEFAUT) && typeof R.tirerLettre === 'undefined' && typeof R.descriptionAvecLettre === 'undefined' && typeof R.sansLettre === 'undefined',
+        'A3 plus de réglage « lettre » (une valeur rangée est ignorée), plus de lettre tirée', JSON.stringify(lettreDans));
+      dit(d1.description === 'Portées.\n\nq', 'A3b une description enregistrée part MOT POUR MOT : aucune lettre ajoutée, une lettre d’avant n’est ni retirée ni remplacée', JSON.stringify(d1.description));
+      const ext = String(src.ext || ''), app0 = sansCommentaires(String(src.app || ''));
+      const traces = [/msg\.lettre\b/, /lettreFin\b/, /tirerLettre\b/, /lettreVRM\s*:/, /sansLettre\s*\(/, /\.lettre\s*===\s*true/].filter((re) => re.test(ext)).map(String)
+        .concat([/data-(main|republier|atelier)-lettre/, /tirerLettre\b/, /regsP?\.lettre\b/, /rg\.lettre/].filter((re) => re.test(app0)).map((r) => 'app ' + r));
+      dit(!traces.length, 'A3c GARDE : ni l’extension ni l’app ne posent plus de lettre (ni réglage, ni case, ni texte)', traces.join(' ; ')); }
     // A4 — la photo : les gestes de l'extension (exécutée) = ceux de la toile « à la main ».
     { let E = null; try { E = photoExtension(src.ext); } catch (e) { dit(false, 'A4 la photo réglée de l’extension s’exécute', e.message); }
       if (E) {
@@ -206,19 +214,19 @@ async function auditer(src) {
     { const m = R.annonceRepubliee({ titre: 'Nike', description: '', prix: null, numero: '' }, REG({ prix: { base: 'pct', delta: '-10' } }), { etiquette: { place: 'aucune' } });
       dit(m.prix === null && m.prixAvant === null && m.description === '', 'A5 prix pas lu ⇒ null (jamais 0), description absente ⇒ vide (dite par l’écran)', JSON.stringify({ p: m.prix, d: m.description })); }
     // A6 — l'objet synchronisé.
-    { const pose = REG({ photo: { zoom: 1.2 }, prix: { base: 'pct', delta: '-15', arrondi: 'euro' }, titre: { mode: 'prefixe', valeur: 'Neuf ' }, lettre: true });
+    { const pose = REG({ photo: { zoom: 1.2 }, prix: { base: 'pct', delta: '-15', arrondi: 'euro' }, titre: { mode: 'prefixe', valeur: 'Neuf ' } });
       const relu = R.lireReglagesRepub(JSON.parse(JSON.stringify(pose)));
       dit(JSON.stringify(relu) === JSON.stringify(pose), 'A6 ce que l’atelier enregistre, la main le relit à l’identique');
       const bizarre = R.lireReglagesRepub({ prix: { base: 'tout-gratuit', delta: '-90' }, titre: { mode: 'effacer' }, photo: { zoom: 'x' }, lettre: 'oui' });
-      dit(!R.prixChange(bizarre) && !R.titreChange(bizarre) && bizarre.photo.zoom === 1 && bizarre.lettre === false, 'A6b une valeur inconnue retombe au neutre (un prix ne change jamais sur un doute)');
+      dit(!R.prixChange(bizarre) && !R.titreChange(bizarre) && bizarre.photo.zoom === 1 && !('lettre' in bizarre), 'A6b une valeur inconnue retombe au neutre (un prix ne change jamais sur un doute)');
       const ancien = R.lireReglagesRepub(null, { zoom: 1.25, rot: 3 });
       dit(ancien.photo.zoom === 1.25 && ancien.photo.rot === 3 && !R.prixChange(ancien), 'A6c l’ancien réglage photo de « à la main » est repris une fois, rien d’autre');
       dit(R.CLE_REGLAGES_REPUB === 'vrm_republier_reglages', 'A6d une seule clé', R.CLE_REGLAGES_REPUB);
       // A7 — ce qui est GARDÉ, ce qui repart de zéro.
       const ecrit = R.reglagesGardes(pose);
-      dit(!('prix' in ecrit) && !('titre' in ecrit) && ecrit.photo.zoom === 1.2 && ecrit.lettre === true, 'A7 la clé commune ne reçoit que la photo et la lettre, jamais un prix ni un titre', JSON.stringify(ecrit));
+      dit(!('prix' in ecrit) && !('titre' in ecrit) && ecrit.photo.zoom === 1.2 && !('lettre' in ecrit), 'A7 la clé commune ne reçoit que la photo, jamais un prix ni un titre', JSON.stringify(ecrit));
       const ouvre = R.reglagesAOuverture(JSON.parse(JSON.stringify({ ...ecrit, prix: pose.prix, titre: pose.titre })));
-      dit(!R.prixChange(ouvre) && !R.titreChange(ouvre) && ouvre.photo.zoom === 1.2 && ouvre.lettre === true, 'A7b à l’ouverture : prix « Garder », titre « Ne pas changer » (même si une baisse traînait dans la clé) ; photo et lettre gardées', JSON.stringify(ouvre.prix));
+      dit(!R.prixChange(ouvre) && !R.titreChange(ouvre) && ouvre.photo.zoom === 1.2 && !('lettre' in ouvre), 'A7b à l’ouverture : prix « Garder », titre « Ne pas changer » (même si une baisse traînait dans la clé) ; photo et lettre gardées', JSON.stringify(ouvre.prix));
       const serie = R.reglagesAOuverture(ecrit, null, { prix: pose.prix, titre: pose.titre });
       dit(serie.prix.base === 'pct' && serie.prix.delta === '-15' && serie.titre.mode === 'prefixe', 'A7c dans la même série « à la main », la paire suivante garde la baisse et le titre choisis');
       const r1 = R.annonceRepubliee({ titre: 'Nike', description: 'x', prix: 49, numero: '' }, ouvre, { etiquette: { place: 'aucune' } });
@@ -233,8 +241,8 @@ async function auditer(src) {
   dit(main && atelier, 'B0 les deux feuilles sont dans l’app', `${main.length} / ${atelier.length}`);
   dit(/const \[regs, poserRegs\] = useReglagesRepub\(encours\);/.test(main) && /const \[regsP, poserRegsP\] = useReglagesRepub\(\);/.test(atelier), 'B1 la main et l’atelier lisent LA même source (`useReglagesRepub`)');
   { const crochet = tranche(app, 'function useReglagesRepub(', '\nfunction ');
-    dit(/save\(CLE_REGLAGES_REPUB, reglagesGardes\(n\)\)/.test(crochet) && !/save\(CLE_REGLAGES_REPUB, n\)/.test(crochet), 'B1b le crochet n’écrit dans la clé commune que ce qui est gardé (photo, lettre)');
-    dit(/reglagesAOuverture\(load\(CLE_REGLAGES_REPUB/.test(app) && /const n = \{ \.\.\.courant\.current, photo: g\.photo, lettre: g\.lettre \};/.test(crochet), 'B1c à l’ouverture et à la relecture du nuage, le prix et le titre ne viennent jamais de la clé'); }
+    dit(/save\(CLE_REGLAGES_REPUB, reglagesGardes\(n\)\)/.test(crochet) && !/save\(CLE_REGLAGES_REPUB, n\)/.test(crochet), 'B1b le crochet n’écrit dans la clé commune que ce qui est gardé (la photo)');
+    dit(/reglagesAOuverture\(load\(CLE_REGLAGES_REPUB/.test(app) && /const n = \{ \.\.\.courant\.current, photo: g\.photo \};/.test(crochet), 'B1c à l’ouverture et à la relecture du nuage, le prix et le titre ne viennent jamais de la clé'); }
   dit(/onSuivante\(\{ prix: regs\.prix, titre: regs\.titre \}\)/.test(main) && /encours=\{fileM \? fileM\.encours \|\| null : null\}/.test(app), 'B1d la paire suivante d’une série garde le prix et le titre de CETTE ouverture');
   dit(/const apercu = \(a\) => apercuRepub\(a, regs\);/.test(atelier) && /cssApercuPhoto\(reg\)/.test(atelier) && /CURSEURS_PHOTO\.map/.test(atelier) && /REDUCTIONS_RAPIDES/.test(atelier) && /MODES_TITRE\.map/.test(atelier), 'B2 l’atelier calcule et règle par la règle commune (aperçu, photo, curseurs, réductions, titres)');
   dit(/const ann = annonceRepubliee\(/.test(main) && /dessinerPhotoReglee\(ctx, img, w, h, r\)/.test(main) && /cssApercuPhoto\((?:regs\.photo|regsPhoto \|\| PHOTO_NEUTRE)\)/.test(mainPh) && /CURSEURS_PHOTO\.map/.test(mainPh) && /REDUCTIONS_RAPIDES/.test(main) && /MODES_TITRE\.map/.test(main), 'B2b la main copie et dessine par la même règle (texte, toile, aperçu, curseurs, réductions, titres)');
@@ -338,6 +346,14 @@ async function sectionC(src, dit, app) {
     const lm = K.lireMarqueCle(melange, W, H, cle), lbr = K.lireMarqueCle(bruit, W, H, cle), lc = K.lireMarqueCle(a, W, H, autre), l0 = K.lireMarqueCle(base, W, H, cle);
     dit(lm.etat === 'rien' && lc.etat === 'rien' && l0.etat === 'rien' && (lbr.etat === 'rien' || lbr.id === 4242),
       'C4b marque ABÎMÉE (deux marques mêlées, bruit fort), clé d’un autre vendeur, image sans marque ⇒ « pas su », jamais un autre article', JSON.stringify({ lm: lm.etat, lbr, lc: lc.etat, l0: l0.etat }));
+  }
+  // C4c (1er déc., décision de Julien) l'ACCORD des photos d'une annonce (`accordMarques`, LA règle de l'app et de l'extension).
+  if (K) {
+    const C = 'a1'.repeat(32), A = (l) => K.accordMarques(l, C);
+    const lu = (id) => ({ etat: 'lu', id, proj: null }), rien = { etat: 'rien', proj: null };
+    const r1 = A([lu(5), lu(5), rien]), r2 = A([lu(5), rien, rien]), r3 = A([lu(5), lu(6)]), r4 = A([lu(5), lu(5), lu(6)]), r5 = A([rien, rien]), r6 = A([]);
+    dit(typeof K.accordMarques === 'function' && r1.id === 5 && r1.par === 'deux' && r2.id === 5 && r2.par === 'une' && r3.id === null && r3.raison === 'contradiction' && r4.id === null && r5.id === null && r6.id === null,
+      'C4c l’accord : deux concordantes ⇒ l’identifiant, une intègre sans contradiction ⇒ l’identifiant, deux identifiants différents ⇒ RIEN, rien lu ⇒ rien', JSON.stringify({ r1, r2, r3, r4, r5, r6 }));
   }
   // C5 la commande différée (src/aDistance.js, la règle des deux côtés)
   if (A) {

@@ -151,7 +151,7 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rg2-feuille .rgm-anneau-fond { fill: none; stroke: var(--n-trait, #E4E4E7); stroke-width: 4; }
 .rg2-feuille .rgm-anneau-plein { fill: none; stroke: var(--n-plein, #16181D); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 320ms cubic-bezier(.2,.8,.2,1); }
 .rg2-feuille .rgm-prep[data-rgm-prep="pret"] .rgm-anneau-plein { stroke: var(--n-vert, #0F6B4C); }
-.rg2-feuille .rgm-prep-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rg2-feuille .rgm-prep-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .rg2-feuille .rgm-tuile { position: relative; display: grid; gap: 4px; animation: rgm-entre 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
 .rg2-feuille .rgm-tuile-img { position: relative; display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--n-fond, #F1F3F6); }
 .rg2-feuille .rgm-tuile-apres { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: rgm-fondu 420ms ease-out both; }

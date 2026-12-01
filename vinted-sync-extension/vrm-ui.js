@@ -146,7 +146,6 @@
     g6_saturation: { fr: "Saturation", en: "Saturation", es: "Saturación", it: "Saturazione", de: "Sättigung" },
     g6_zoom: { fr: "Zoom", en: "Zoom", es: "Zoom", it: "Zoom", de: "Zoom" },
     g6_rotation: { fr: "Rotation", en: "Rotation", es: "Rotación", it: "Rotazione", de: "Drehung" },
-    g6_lettre: { fr: "Une lettre au hasard en bas de la description", en: "A random letter at the end of the description", es: "Una letra al azar al final de la descripción", it: "Una lettera a caso in fondo alla descrizione", de: "Ein zufälliger Buchstabe am Ende der Beschreibung" },
     g6_lancer: { fr: "Lancer", en: "Start", es: "Lanzar", it: "Avvia", de: "Starten" },
     g6_atelier_suivi: { fr: "Republier en cours · {i}/{n}", en: "Relisting · {i}/{n}", es: "Republicando · {i}/{n}", it: "Ripubblicazione · {i}/{n}", de: "Neu einstellen · {i}/{n}" },
     g6_e_attente: { fr: "En attente", en: "Waiting", es: "En espera", it: "In attesa", de: "Wartet" },

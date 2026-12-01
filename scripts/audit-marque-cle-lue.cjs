@@ -46,6 +46,7 @@ if (process.argv.includes('--recopie')) {
 const MUTATIONS = {
   'cle-ignoree': ['    if (FILIGRANE_CLE.cleValide(cle)) {', '    if (false) {'],
   'pages-ignorees': ['...pages.flatMap((x) => x.photos)]', ']'],
+  'accord-ignore': ['    if (ent.l.length >= ent.nb) {', '    if (ent.l.length >= 1) {'],
   'cle-pas-lue': ["  if (!Array.isArray(r)) return null;\n  const c = r[0] && typeof r[0].cle", "  if (!Array.isArray(r)) return '';\n  const c = r[0] && typeof r[0].cle"],
 };
 
@@ -171,6 +172,20 @@ async function banc(src, titre) {
     const ml = marques(g, 'photo_marque_lbc'), mc = marques(g, 'photo_marque_vc');
     dit(ml['77001'] === 'k51000' && !('77002' in ml), 'K5 · Leboncoin : marque à clé ⇒ `photo_marque_lbc` k51000 ; sans marque ⇒ rien', JSON.stringify(ml));
     dit(mc['41234567'] === 'k52000', 'K5 · Vestiaire : marque à clé ⇒ `photo_marque_vc` k52000', JSON.stringify(mc)); }
+  // K8 · (5.484, `marqueaccord` — décision de Julien) L'ACCORD des photos d'une annonce : deux lectures concordantes, ou une
+  //      intègre sans contradiction ⇒ « k »+id ; deux identifiants différents ⇒ RIEN (contradiction) ; rien n'est rangé tant
+  //      que toutes les photos lues de l'annonce ne l'ont pas été.
+  { servir('d1', aCle(photo(11), 7001)); servir('d2', aCle(photo(12), 7001));
+    servir('e1', aCle(photo(13), 7002)); servir('e2', aCle(photo(14), 7003));
+    servir('h1', aCle(photo(15), 7004)); servir('h2', photo(16));
+    const g = nouveau({ items: [item(2001, 'd1'), item(2002, 'e1'), item(2003, 'h1')],
+      lignes: { vinted_item_details: { 2001: { photos: [uV('d2')] }, 2002: { photos: [uV('e2')] }, 2003: { photos: [uV('h2')] } } } });
+    await tours(g, 3);
+    const m3 = Object.assign({}, marques(g, 'photo_marque_111'));
+    await tours(g, 6);
+    const m = marques(g, 'photo_marque_111');
+    dit(!Object.keys(m3).length && m['2001'] === 'k7001' && !('2002' in m) && m['2003'] === 'k7004' && g.images.length === 6,
+      'K8 · l’ACCORD des photos d’une annonce : deux concordantes ⇒ k7001 ; une intègre sans contradiction ⇒ k7004 ; deux identifiants différents ⇒ RIEN ; rien rangé avant la dernière photo', JSON.stringify({ apres3: m3, m, img: g.images.length })); }
   // P1 · les pages du dossier
   { const ph = (n, k) => Array.from({ length: n }, (_, i) => ({ id: `${k}-${i}`, img: 'data:image/jpeg;base64,QUFB' }));
     const lignes = { studio_photos_12: { photos: ph(12, 'a') }, studio_photos_12_s2: { photos: ph(12, 'b') }, studio_photos_12_s3: { photos: ph(1, 'c') }, studio_photos_120: { photos: ph(3, 'x') }, studio_photos_120_s2: { photos: ph(2, 'y') } };

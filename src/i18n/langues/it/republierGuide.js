@@ -138,8 +138,6 @@ export default {
   "rg.titreTexte": "Testo",
   "rg.titreVide": "titolo vuoto",
   "rg.titreTropLong": "{n}/{max}: Vinted lo rifiuterà, accorcialo",
-  "rg.lettre": "Aggiungi una lettera a caso in fondo",
-  "rg.lettreIci": "(qui: «{lettre}»)",
   "rg.zero": "Azzera tutto",
   "rg.fini.republieNum": "Ripubblicato: il nuovo annuncio porta il N. {num}, riletto da VRM.",
   "rg.fini.republie": "Ripubblicato, riletto da VRM.",
@@ -297,4 +295,5 @@ export default {
   "rgm.prep.e.pret": "Pronta",
   "rgm.prep.e.echec": "Non verificata",
   "rgm.prep.e.rate": "Non letta",
+  "rgm.photos.lot": "Salva le foto da {a} a {b}",
 };

@@ -138,8 +138,6 @@ export default {
   "rg.titreTexte": "Text",
   "rg.titreVide": "empty title",
   "rg.titreTropLong": "{n}/{max}: Vinted will refuse it, shorten it",
-  "rg.lettre": "Add a random letter at the very bottom",
-  "rg.lettreIci": "(here: “{lettre}”)",
   "rg.zero": "Reset everything",
   "rg.fini.republieNum": "Relisted: the new listing carries No. {num}, read back by VRM.",
   "rg.fini.republie": "Relisted, read back by VRM.",
@@ -297,4 +295,5 @@ export default {
   "rgm.prep.e.pret": "Ready",
   "rgm.prep.e.echec": "Not verified",
   "rgm.prep.e.rate": "Not read",
+  "rgm.photos.lot": "Save photos {a} to {b}",
 };

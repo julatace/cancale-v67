@@ -138,8 +138,6 @@ export default {
   "rg.titreTexte": "Text",
   "rg.titreVide": "leerer Titel",
   "rg.titreTropLong": "{n}/{max}: Vinted wird ihn ablehnen, kürze ihn",
-  "rg.lettre": "Ganz unten einen zufälligen Buchstaben anfügen",
-  "rg.lettreIci": "(hier: „{lettre}“)",
   "rg.zero": "Alles zurücksetzen",
   "rg.fini.republieNum": "Neu eingestellt: die neue Anzeige trägt die Nr. {num}, von VRM gelesen.",
   "rg.fini.republie": "Neu eingestellt, von VRM gelesen.",
@@ -297,4 +295,5 @@ export default {
   "rgm.prep.e.pret": "Bereit",
   "rgm.prep.e.echec": "Nicht geprüft",
   "rgm.prep.e.rate": "Nicht gelesen",
+  "rgm.photos.lot": "Fotos {a} bis {b} speichern",
 };

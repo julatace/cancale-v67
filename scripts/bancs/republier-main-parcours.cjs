@@ -48,6 +48,10 @@ function pngInvente(k) {
 const IMAGES = Array.from({ length: 6 }, (_, k) => pngInvente(k));
 const ann = (id, o) => Object.assign({ id, price: { amount: '79.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, brand_title: 'Nike', size_title: '42', status: 'Très bon état', view_count: 10, favourite_count: 1, nPhotos: 6, descLen: 60, color1: 'Blanc', catalog_id: 1242, created_at_ts: s - 40 * 86400 }, o);
 const SIX = Array.from({ length: 6 }, (_, i) => `https://images1.vinted.net/t/r/f800/${i}.jpeg`);
+// (1er déc., Julien : « il peut y avoir plus de 6 photos ») 1, 6, 14 et 20 photos (le maximum de Vinted).
+const NOMBRES = [1, 6, 14, 20];
+const PHOTOS_N = (n, k) => Array.from({ length: n }, (_, i) => `https://images1.vinted.net/t/r/f800/${k * 100 + i}.jpeg`);
+const ANN_N = NOMBRES.map((n, k) => ann(9301 + k, { title: `Asics Gel ${n} photos taille 4${k}`, brand_title: 'Asics', photo: PHOTOS_N(n, k + 1)[0], photoCount: n, nPhotos: n }));
 const VIEILLE = ann(9210, { title: 'Nike Air Max 90 blanc taille 42', photo: SIX[0], photoCount: 6 });
 // La nouvelle annonce : de NOUVEAUX fichiers photo (Vinted renomme chaque envoi) — la même image, une autre adresse.
 const NOUVELLE = ann(9290, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/n/f800/0.jpeg', photoCount: 6, created_at_ts: s - 60 });
@@ -55,13 +59,13 @@ const JUMELLE = ann(9291, { title: 'Nike Air Max 90 blanc taille 42', photo: 'ht
 const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_principal', domain: 'www.vinted.fr', updated_at: auj.toISOString() }, { id: 2, vinted_user_id: '222', login: 'compte_deux', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
 const CLE = 'ab'.repeat(32);
 const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [] };
-const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' } }, vinted_used_numeros: [127], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: CLE, at: auj.toISOString() } });
+const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9301: { numero: '131' }, 9302: { numero: '132' }, 9303: { numero: '133' }, 9304: { numero: '134' } }, vinted_used_numeros: [127, 131, 132, 133, 134], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: CLE, at: auj.toISOString() } });
 const lignes = () => {
   const l = [
     { id: 'main', data: MAIN() },
-    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: [VIEILLE], pagination: { total_entries: 1 } } } },
+    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 3 ? [VIEILLE, ...ANN_N] : [VIEILLE], pagination: { total_entries: etat.phase === 3 ? 5 : 1 } } } },
     { id: 'harvest_222_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 1 ? [] : [NOUVELLE, JUMELLE], pagination: { total_entries: etat.phase === 1 ? 0 : 2 } } } },
-    { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', photos: SIX } } },
+    { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', photos: SIX }, ...Object.fromEntries(NOMBRES.map((n, k) => [9301 + k, { description: `Gel portées une fois, ${n} photos, boîte d’origine.`, photos: PHOTOS_N(n, k + 1) }])) } },
     { id: 'coffre_111_9210', data: { title: 'Nike Air Max 90 blanc taille 42', desc: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', brand: 'Nike', size: '42', etat: 'Très bon état', price: 79, photos: SIX } },
   ];
   // Phase 2 : l'extension a lu la marque sur la nouvelle annonce (compte 222) ; la jumelle porte un AUTRE identifiant.
@@ -96,6 +100,7 @@ async function contexte(b, vp, sombre, video) {
   const ctx = await b.newContext({ acceptDownloads: true, serviceWorkers: 'block', locale: 'fr-FR', viewport: vp, deviceScaleFactor: vp.width < 600 ? 2 : 1, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}), ...(video ? { recordVideo: { dir: video, size: { width: 390, height: 844 } } } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  if (process.env.DEBUG_RM) pg.on('console', (m) => { if (m.type() === 'error') console.log('    console : ' + m.text().slice(0, 300)); });
   await pg.addInitScript((sb) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', sb ? 'true' : 'false'); } catch (_) {} }, sombre);
   await pg.addInitScript((tel) => {
     window.__partages = [];
@@ -106,8 +111,8 @@ async function contexte(b, vp, sombre, video) {
   }, vp.width < 600);
   await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
     const t = r.request().resourceType(), u = r.request().url();
-    const m = /images1\.vinted\.net\/t\/r\/f800\/(\d)\.jpeg/.exec(u);
-    if (m) return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: IMAGES[Number(m[1])] });
+    const m = /images1\.vinted\.net\/t\/r\/f800\/(\d+)\.jpeg/.exec(u);
+    if (m) return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: IMAGES[Number(m[1]) % 6] });
     if (t === 'document') return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>vinted (banc)</title>' });
     if (/vinted\.net/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: IMAGES[0] });
     if (['image', 'media', 'font'].includes(t)) return r.abort();
@@ -135,7 +140,7 @@ async function contexte(b, vp, sombre, video) {
   });
   // SANS extension, la page lit les photos Vinted par la route du serveur (`/api/compte?mode=photo`, api/compte.js) : servie ici.
   await pg.route('**/api/**', (r) => {
-    if (/mode=photo/.test(r.request().url())) { let u = ''; try { u = JSON.parse(r.request().postData() || '{}').url || ''; } catch (_) {} const m = /\/f800\/(\d)\.jpeg/.exec(u); etat.photosServeur = (etat.photosServeur || 0) + 1; return r.fulfill({ status: 200, contentType: 'image/png', body: IMAGES[m ? Number(m[1]) : 0] }); }
+    if (/mode=photo/.test(r.request().url())) { let u = ''; try { u = JSON.parse(r.request().postData() || '{}').url || ''; } catch (_) {} const m = /\/f800\/(\d+)\.jpeg/.exec(u); etat.photosServeur = (etat.photosServeur || 0) + 1; return r.fulfill({ status: 200, contentType: 'image/png', body: IMAGES[m ? Number(m[1]) % 6 : 0] }); }
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' });
   });
   return { ctx, pg, errs };
@@ -150,6 +155,9 @@ const ouvrir = async (pg, id) => {
   const g = `[data-ad-gestes="vinted#${id}"]`;
   await pg.waitForSelector(`${g}, [data-eg-actions], [data-tt-ouvre="action"], [data-tt-ligne^="vinted#${id}"]`, { timeout: 30000 });
   await pg.waitForTimeout(500);
+  // La copie gardée de l'écran s'affiche d'abord (« Dernière copie de cet écran… ») : on attend la lecture fraîche.
+  await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
+  await pg.waitForTimeout(800);
   const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
   if (!(await pg.$(g)) && await pg.$(coche)) {
     // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
@@ -159,8 +167,10 @@ const ouvrir = async (pg, id) => {
     await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
   } else if (await pg.$(g)) {
     await clic(pg, g);
-    const r = pg.locator('button.n-rangee-corps', { hasText: 'Republier à la main' }).first();
-    await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(() => {});
+    if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
+    const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
+    if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
+    await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(async () => { if (process.env.DEBUG_RM) console.log('    menu : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.map((x) => x.textContent.trim().slice(0, 40))))); });
   } else if (await pg.$('[data-tt-ouvre="action"]')) {
     await clic(pg, '[data-tt-ouvre="action"]');
     await pg.waitForSelector('[data-tt-action="main"]', { timeout: 8000 }).catch(() => {});
@@ -178,7 +188,10 @@ const ouvrir = async (pg, id) => {
     await clic(pg, '[data-eg-lancer="main"]');
   }
   const F = `[data-repub-main="${id}"]`;
-  return (await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 10000, F)) ? F : null;
+  const ok = await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 10000, F);
+  if (!ok && process.env.DEBUG_RM) { console.log('    toasts : ' + JSON.stringify(await pg.evaluate(() => window.__toasts || null))); }
+  if (!ok && process.env.DEBUG_RM) { await pg.screenshot({ path: path.join(SHOTS, `ouvrir-${id}.png`) }).catch(() => {}); console.log('    feuilles : ' + JSON.stringify(await pg.$$eval('[data-repub-main]', (l) => l.map((x) => x.getAttribute('data-repub-main'))))); }
+  return ok ? F : null;
 };
 
 (async () => {
@@ -266,6 +279,47 @@ const ouvrir = async (pg, id) => {
         dit(!errs.length, `P7 ${T} aucune erreur de page`, errs.slice(0, 3));
       } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }
       finally { await ctx.close(); if (video) { const f = fs.readdirSync(video).filter((x) => x.endsWith('.webm')).map((x) => path.join(video, x)); if (f.length) console.log('    vidéo : ' + f[f.length - 1]); } }
+      // ── Q (1er déc., « il peut y avoir plus de 6 photos ») : 1, 6, 14 et 20 photos, un contexte NEUF (clair seulement) ──
+      if (!sombre) {
+        etat.phase = 3; etat.ecrites = new Map(); etat.posts = [];
+        const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
+        try {
+        // ── Q : 1, 6, 14 et 20 photos (le maximum de Vinted) — 390 clair et 1512 clair ──
+          for (const [k, n] of NOMBRES.entries()) {
+            const id = 9301 + k; await pg.evaluate(() => { window.__partages = []; });
+            const FQ = await ouvrir(pg, id);
+            if (!FQ) { dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
+            const finQ = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), v: p.getAttribute('data-rgm-verifiees'), compte: (p.querySelector('.rgm-prep-compte') || {}).textContent, tuiles: p.querySelectorAll('[data-rgm-tuile]').length } : null; }, 240000, FQ);
+            dit(finQ && finQ.etat === 'pret' && finQ.v === `${n}/${n}` && finQ.tuiles === n && finQ.compte === `${n}/${n} photos`, `Q ${T} ${n} photo(s) : toutes réglées, marquées et VÉRIFIÉES (« ${n}/${n} photos »)`, finQ);
+            const geom = await pg.evaluate((f) => { const g = document.querySelector(`${f} .rgm-prep-grille`); const fe = document.querySelector(f); const r = g && g.getBoundingClientRect(); const tu = [...g.querySelectorAll('.rgm-tuile')].map((t) => t.getBoundingClientRect()); return { dehors: tu.filter((t) => t.right > r.right + 0.5 || t.left < r.left - 0.5).length, larg: Math.round(Math.min(...tu.map((t) => t.width))), deb: document.documentElement.scrollWidth > innerWidth + 1, feuille: fe ? fe.scrollWidth > fe.clientWidth + 1 : null }; }, FQ);
+            dit(geom && !geom.dehors && !geom.deb && geom.larg >= 80, `Q ${T} ${n} photo(s) : la grille s’adapte, rien ne déborde (miniatures ≥ 80 px)`, geom);
+            await pg.waitForTimeout(700);
+            await pg.screenshot({ path: cap(`q-${n}-photos`), fullPage: false });
+            if (tel) {
+              await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
+              const s1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'));
+              if (n > 10) {
+                const lib = await pg.evaluate((f) => (document.querySelector(`${f} [data-main-telecharger]`) || {}).textContent || '', FQ);
+                dit(!(s1[String(id)] && s1[String(id)].photosAt) && /11 à /.test(lib), `Q ${T} ${n} photos : un 1er partage de 10, « enregistrées » pas encore (bouton « … 11 à ${n} »)`, { lib, photosAt: s1[String(id)] && s1[String(id)].photosAt });
+                await pg.screenshot({ path: cap(`q-${n}-photos-lot2`) });
+                await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
+              }
+              const parts = await pg.evaluate(() => window.__partages);
+              const noms = parts.flatMap((p) => p.noms);
+              const attendus = Array.from({ length: n }, (_, i) => `VRM-${131 + k}-${String(i + 1).padStart(2, '0')}.jpg`);
+              const s2 = await attendre(pg, (i) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')[i]; return r && r.photosAt ? r : null; }, 5000, String(id));
+              dit(JSON.stringify(noms) === JSON.stringify(attendus) && parts.every((p) => p.noms.length <= 10) && parts.length === Math.ceil(n / 10) && !!s2, `Q ${T} ${n} photo(s) : ${Math.ceil(n / 10)} partage(s) de 10 au plus, TOUTES dans l’ordre (couverture en 1re), puis « enregistrées »`, { parts: parts.map((p) => p.noms.length), premier: noms[0], dernier: noms[noms.length - 1], ok: !!s2 });
+            } else if (n === 20) {
+              const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), clic(pg, `${FQ} [data-main-telecharger]`)]);
+              const nom = dl ? dl.suggestedFilename() : '';
+              dit(/^VRM-134-photos\.zip$/.test(nom), `Q ${T} 20 photos à l’ordinateur : UN zip`, nom);
+            }
+            await clic(pg, `${FQ} button[aria-label="Fermer"]`); await pg.waitForTimeout(300);
+          }
+
+        } catch (e) { dit(false, `Q ${T} les photos se jouent`, e.message); }
+        finally { await ctx.close(); }
+      }
     }
   } finally { await b.close(); srv.close(); }
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s)` : '\n✅ republier à la main sans extension : parcours vert');

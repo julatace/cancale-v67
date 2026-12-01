@@ -138,8 +138,6 @@ export default {
   "rg.titreTexte": "Texto",
   "rg.titreVide": "título vacío",
   "rg.titreTropLong": "{n}/{max}: Vinted lo rechazará, acórtalo",
-  "rg.lettre": "Añadir una letra al azar al final del todo",
-  "rg.lettreIci": "(aquí: «{lettre}»)",
   "rg.zero": "Volver todo a cero",
   "rg.fini.republieNum": "Vuelto a publicar: el anuncio nuevo lleva el N.º {num}, releído por VRM.",
   "rg.fini.republie": "Vuelto a publicar, releído por VRM.",
@@ -297,4 +295,5 @@ export default {
   "rgm.prep.e.pret": "Lista",
   "rgm.prep.e.echec": "No verificada",
   "rgm.prep.e.rate": "No leída",
+  "rgm.photos.lot": "Guardar las fotos {a} a {b}",
 };
