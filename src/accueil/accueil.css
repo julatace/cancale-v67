@@ -97,7 +97,8 @@
 .av-picto-ebay{--m:url(/brands/ebay.svg);width:44px}
 .av-picto-ebay:after{inset:0 6px;-webkit-mask-size:100% auto;mask-size:100% auto}
 .av-picto-vestiaire{--m:url(/brands/vestiaire.svg)}
-.av-h1{margin-top:22px;max-width:13ch;font-size:clamp(44px,7.2vw,104px);line-height:.96;font-weight:700;letter-spacing:-.055em;color:var(--encre);text-wrap:balance}
+.av-h1{margin-top:22px;max-width:16ch;font-size:clamp(44px,7.2vw,104px);line-height:.96;font-weight:700;letter-spacing:-.055em;color:var(--encre);text-wrap:balance}
+.av-h1-suite{display:inline-block;text-wrap:balance}
 .av-sous{margin-top:24px;max-width:38em;font-size:clamp(17px,1.5vw,20px);line-height:1.5;color:var(--gris);text-wrap:balance}
 .av-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px}
 .av-prix-ligne{margin-top:16px;font-size:15px;color:var(--gris)}

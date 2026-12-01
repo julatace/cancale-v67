@@ -292,7 +292,9 @@ export default function Accueil({ onEntrer }) {
             </p>
             {/* (1er déc., Julien : « incroyable, irréprochable ») un titre court (≤ 6 mots) ; les plateformes et ce
                 que VRM couvre sont dits juste dessous, en une phrase. */}
-            <h1 className="av-h1" data-definition="">{tr('accueil.hero.titre')}</h1>
+            {/* (1er déc., titre choisi par Julien : « Vends. VRM s'occupe du reste. ») La 1re phrase seule sur sa ligne, la
+                suite en bloc équilibré (aucune ligne orpheline) ; le texte lu reste la phrase entière. */}
+            <h1 className="av-h1" data-definition="">{(() => { const t = tr('accueil.hero.titre'); const i = t.indexOf('. '); return i > 0 ? <>{t.slice(0, i + 1)} <span className="av-h1-suite">{t.slice(i + 2)}</span></> : t; })()}</h1>
             <p className="av-sous">{tr('accueil.hero.sous')}</p>
             <div className="av-actions">
               {creer({ ref: ctaHaut })}
