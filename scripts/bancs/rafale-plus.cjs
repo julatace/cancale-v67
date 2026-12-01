@@ -4,8 +4,8 @@
 //  "Utiliser". Pouvoir les mettre dans l'ordre » ; « Fusionne tout avec le bouton + du milieu, mais fais un truc plus beau » ;
 //  « quand on reçoit les photos, que ça fasse une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ».
 //  Construit outils/en-attente/rafale.jsx (esbuild, hors paquet de prod) : la VRAIE barre, la VRAIE feuille du « + », la VRAIE feuille
-//  « Préparer mes photos » (`Creer`) et son appareil, sur une base INVENTÉE ; la caméra est un flux de canvas INVENTÉ (getUserMedia
-//  simulé), les photos de la galerie sont des PNG fabriqués ici. Mesures (data-* et nombres, jamais un libellé) :
+//  « Préparer mes photos » (`Creer`) et son appareil, sur une base INVENTÉE ; la caméra est la caméra simulée de Chromium (une mire
+//  inventée), les photos de la galerie sont des PNG fabriqués ici. Mesures (data-* et nombres, jamais un libellé) :
 //   N. le « + » ouvre UNE feuille : Photos (en grand), Préparer, Publier, Scanner, Relier — chacune part (aucune perdue) ; ≥ 44 ;
 //   A. « Photos » ouvre l'appareil DANS VRM ; 15 touchers du déclencheur ⇒ 15 vignettes, l'appareil reste ouvert ; le compteur dit 15 ;
 //      « Terminer (15) » ferme et garde les 15 ;
@@ -48,18 +48,9 @@ function png(seed, w = 360, h = 480) {
 }
 const fichier = (i) => ({ name: `photo-${i}.png`, mimeType: 'image/png', buffer: png(i) });
 
-// La caméra INVENTÉE : un canvas animé (un disque qui tourne, le n° d'image) ⇒ captureStream. `refus` : l'autorisation refusée.
-const CAMERA = (refus) => `(() => {
-  const md = navigator.mediaDevices || (navigator.mediaDevices = {});
-  md.getUserMedia = async () => {
-    if (${refus ? 'true' : 'false'}) { const e = new Error('refusé'); e.name = 'NotAllowedError'; throw e; }
-    const c = document.createElement('canvas'); c.width = 960; c.height = 1280; const g = c.getContext('2d'); let t = 0;
-    const dessiner = () => { t++; g.fillStyle = '#E9ECEF'; g.fillRect(0, 0, 960, 1280); g.fillStyle = 'hsl(' + ((t * 7) % 360) + ' 20% 35%)';
-      g.beginPath(); g.ellipse(480 + 180 * Math.cos(t / 20), 700, 300, 160, t / 40, 0, 7); g.fill(); g.fillStyle = '#222'; g.font = '120px sans-serif'; g.fillText(String(t), 60, 160); };
-    dessiner(); setInterval(dessiner, 33);
-    return c.captureStream(30);
-  };
-})();`;
+// La caméra : celle, simulée, de Chromium (`--use-fake-device-for-media-stream` : une mire animée, inventée, aucune vraie image) ;
+// `refus` : getUserMedia rejette comme un refus d'autorisation (NotAllowedError).
+const CAMERA = (refus) => (refus ? `(() => { const md = navigator.mediaDevices; if (md) md.getUserMedia = async () => { const e = new Error('refusé'); e.name = 'NotAllowedError'; throw e; }; })();` : '');
 
 function construire(mutation) {
   const app = fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8');
@@ -137,7 +128,7 @@ const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }
 
 async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme });
-  await ctx.addInitScript(CAMERA(false));
+  await ctx.grantPermissions(['camera']).catch(() => {});
   const page = await ctx.newPage();
   const erreurs = []; page.on('pageerror', (e) => erreurs.push(String(e.message || e)));
   const nom = `${largeur}-${theme}`;
@@ -297,7 +288,7 @@ async function passeRefus(nav, theme) {
 
 (async () => {
   const serveur = await servir();
-  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  const nav = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   const passes = [{ largeur: 390, hauteur: 844, tactile: true, theme: 'light', complet: true }, { largeur: 390, hauteur: 844, tactile: true, theme: 'dark' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'light' }, { largeur: 1512, hauteur: 900, tactile: false, theme: 'dark' }];
   try {
     if (PROUVE) {
