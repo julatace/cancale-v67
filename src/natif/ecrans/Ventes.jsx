@@ -217,7 +217,7 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
         {G.masquer ? <Rangee icone={<Icon name="eyeOff" size={22}/>} titre={tr('vn.g.masquer')} onClick={G.masquer} attrs={{ 'data-vn-geste': 'masquer' }}/> : null}
       </Groupe>
       {/* (30 nov., ebay-publication-complete) Le bordereau d'une vente eBay : PRÉPAYÉ par l'acheteur (§2.8), dit une fois. */}
-      {G.lien && G.lien.sorte === 'etiquette-ebay' ? <Groupe nu attrs={{ 'data-vn-bordereau-ebay': r.cle }}><Pourquoi>{tr('ebEnv.pourquoi')}</Pourquoi></Groupe> : null}
+      {G.lien && G.lien.sorte === 'etiquette-ebay' ? <Groupe nu attrs={{ 'data-vn-bordereau-ebay': r.cle }}><Pourquoi>{tr('ebpub.bordereau.pourquoi')}</Pourquoi></Groupe> : null}
       {G.generer && Generer ? <Groupe nu attrs={{ 'data-vn-generer': r.cle }}><Generer {...G.generer}/></Groupe> : null}
     </>
   );

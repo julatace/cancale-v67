@@ -13,5 +13,4 @@ export default {
   "ebEnv.depot.refus.pasPdf": "Das ist kein PDF.",
   "ebEnv.depot.refus.autreCommande": "Das ist das Etikett einer anderen Bestellung.",
   "ebEnv.depot.refus.suiviAilleurs": "Diese Sendungsnummer gehört schon zu einem anderen Verkauf.",
-  "ebEnv.pourquoi": "Der Käufer zahlt das Porto an eBay; eBay gibt dir das vorbezahlte Etikett; VRM kauft nie eines. Schickt eBay es per E-Mail, kommt es von selbst. Sonst öffnet „eBay-Versandetikett“ seine Seite: PDF herunterladen, dann „Etikett hinzufügen“. Es geht mit „N Etiketten drucken“ raus, mit seiner Nr. gestempelt. „Zugestellt“ sagt eBay, nie eine Frist.",
 };
