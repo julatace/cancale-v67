@@ -215,4 +215,16 @@ export default {
   "veille.versement.pourquoiN": "Vinted ne donne cette date qu’en ouvrant chaque vente : l’extension les lit quand vinted.fr est ouvert sur chacun de ces comptes. D’ici là, elles ne sont dans aucun mois ; aucune n’est devinée.",
   "veille.versement.heures": { one: "Environ {n} h avec vinted.fr ouvert.", other: "Environ {n} h avec vinted.fr ouvert." },
   "veille.versement.geste": "Voir le détail",
+  // (1er déc., lot retraits-hors-ligne) les codes gardés, chiffrés, « vus à hh:mm » (src/App.jsx `BlocCodesHorsLigne`).
+  "hl.codes.titre": "Tes codes de retrait",
+  "hl.codes.vuA": "vus à {h}",
+  "hl.codes.vuLe": "vus le {d} à {h}",
+  "hl.codes.sous": "Gardés sur cet appareil, chiffrés. Donne le code au comptoir.",
+  "hl.codes.modeRelais": "Mode relais",
+  "hl.codes.note": "Codes gardés sur cet appareil",
+  "hl.codes.colis": "Colis",
+  "hl.codes.suivi": "n°{n}",
+  "hl.codes.deux": "2 codes : {x}",
+  "hl.codes.qrPasGarde": "QR pas gardé ici — donne le code",
+  "hl.codes.qrAlt": "QR de retrait",
 };

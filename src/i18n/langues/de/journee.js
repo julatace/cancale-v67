@@ -215,4 +215,16 @@ export default {
   "veille.versement.pourquoiN": "Vinted nennt dieses Datum nur, wenn man jeden Verkauf öffnet: Die Erweiterung liest sie, solange vinted.fr in jedem dieser Konten offen ist. Bis dahin sind sie in keinem Monat; keines wird geraten.",
   "veille.versement.heures": { one: "Etwa {n} Std. mit offenem vinted.fr.", other: "Etwa {n} Std. mit offenem vinted.fr." },
   "veille.versement.geste": "Details ansehen",
+  // (1er déc., lot retraits-hors-ligne) les codes gardés, chiffrés, « vus à hh:mm » (src/App.jsx `BlocCodesHorsLigne`).
+  "hl.codes.titre": "Deine Abholcodes",
+  "hl.codes.vuA": "gesehen um {h}",
+  "hl.codes.vuLe": "gesehen am {d} um {h}",
+  "hl.codes.sous": "Auf diesem Gerät gespeichert, verschlüsselt. Nenne den Code am Schalter.",
+  "hl.codes.modeRelais": "Abholmodus",
+  "hl.codes.note": "Auf diesem Gerät gespeicherte Codes",
+  "hl.codes.colis": "Paket",
+  "hl.codes.suivi": "Nr. {n}",
+  "hl.codes.deux": "2 Codes: {x}",
+  "hl.codes.qrPasGarde": "QR hier nicht gespeichert — nenne den Code",
+  "hl.codes.qrAlt": "Abhol-QR",
 };
