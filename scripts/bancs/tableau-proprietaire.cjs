@@ -41,6 +41,7 @@ const iso = (j) => new Date(Date.now() - j * 86400000).toISOString();
 const jour = (j) => iso(j).slice(0, 10);
 
 let ko = 0;
+let VUES = [];   // les ids de « Quoi de neuf », marqués vus (lus au lancement dans src/nouveautes.js)
 const dit = (bon, quoi, det) => { if (!bon) ko++; console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det ? ' — ' + String(det).slice(0, 400) : ''}`); };
 
 const srv = http.createServer((q, r) => {
@@ -83,10 +84,14 @@ async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, cree
         localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
         localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' }));
         localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'banc' }));
+        // (1er déc.) La configuration de départ déjà faite : sa feuille couvrait Ma journée (la note n'était plus touchable).
+        localStorage.setItem('vrm_configuration', JSON.stringify({ etat: 'fait', at: '2026-11-01T10:00:00.000Z', statut: null, version: 1 }));
+        // (1er déc.) « Quoi de neuf » déjà vu : sa feuille couvrait l'écran (le banc rougissait sur main).
+        localStorage.setItem('vrm_nouveautes_vues', JSON.stringify({ vues: Object.fromEntries(s.vues.map((id) => [id, 'banc'])) }));
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [SESSION, sombre]);
+  }, [{ ...SESSION, vues: VUES }, sombre]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user }) }));
   await pg.route('**/rest/v1/**', (route) => {
@@ -138,7 +143,10 @@ async function proprietaire(nav, W, theme, stripe) {
   const sombre = theme === 'sombre', T = `[propriétaire${stripe ? ' + Stripe' : ''} ${W}px ${theme}]`;
   const base = { lignes: [MAIN], comptes: COMPTE };
   const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', proprio: true, stripe });
-  await attendre(o.pg, () => visible(o.pg, '[data-reglage-pilotage]'), 15000);
+  // (1er déc.) Paramètres est rangé en catégories : « Ton entreprise » vit dans celle du propriétaire.
+  await attendre(o.pg, () => visible(o.pg, '[data-categorie-contient*=" pilotage "], [data-reglage-pilotage]'), 15000);
+  if (!(await visible(o.pg, '[data-reglage-pilotage]'))) await cliquerVisible(o.pg, '[data-categorie-contient*=" pilotage "]');
+  await attendre(o.pg, () => visible(o.pg, '[data-reglage-pilotage]'), 8000);
   dit(await visible(o.pg, '[data-reglage-pilotage]'), `${T} P1 Réglages porte « Ton entreprise »`);
   await cliquerVisible(o.pg, '[data-reglage-pilotage]');
   await attendre(o.pg, () => visible(o.pg, '[data-pilotage="lu"]'), 10000);
@@ -207,9 +215,9 @@ async function vendeur(nav, W, theme) {
   {
     const base = { lignes: [MAIN], comptes: COMPTE };
     const o = await ouvrir(nav, { W, sombre, base, tab: 'settings', proprio: false });
-    await attendre(o.pg, () => visible(o.pg, '[data-reglage-signaler]'), 15000);
+    await attendre(o.pg, () => visible(o.pg, '[data-categorie-ouvrir]'), 15000);
     await o.pg.waitForTimeout(1200);
-    dit(await visible(o.pg, '[data-reglage-signaler]') && !(await o.pg.$('[data-reglage-pilotage]')), `${T} V1 un vendeur ne voit pas « Ton entreprise »`);
+    dit(await visible(o.pg, '[data-categorie-ouvrir]') && !(await o.pg.$('[data-categorie-contient*=" pilotage "]')) && !(await o.pg.$('[data-reglage-pilotage]')), `${T} V1 un vendeur ne voit pas « Ton entreprise » (ni sa catégorie)`);
     dit(!o.journal.erreurs.length, `${T} V1 aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
     await o.ctx.close();
   }
@@ -261,6 +269,7 @@ async function vendeur(nav, W, theme) {
 }
 
 (async () => {
+  try { VUES = (await import(require("url").pathToFileURL(path.join(__dirname, "..", "..", "src", "nouveautes.js")).href)).NOUVEAUTES.map((n) => n.id); } catch (_) {}
   await new Promise((ok) => srv.listen(PORT, ok));
   const nav = await chromium.launch({ executablePath: process.env.BANC_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   try {
