@@ -27,6 +27,9 @@ if (Number.isFinite(cible)) {
   const creer = vm.createContext;
   vm.createContext = function (...a) {
     const c = creer.apply(this, a);
+    // Un contexte qui reçoit SA `Date` (celle de Node, déjà fausse, ou une horloge figée par l'audit) la garde : sinon le
+    // décalage s'appliquerait deux fois, ou l'horloge figée serait remise en marche.
+    if (a[0] && typeof a[0] === 'object' && Object.prototype.hasOwnProperty.call(a[0], 'Date')) return c;
     try {
       vm.runInContext(`(() => { const V = Date, d = ${decalage}; const m = () => V.now() + d;
         class F extends V { constructor(...a) { if (a.length === 0) super(m()); else super(...a); } static now() { return m(); } }
