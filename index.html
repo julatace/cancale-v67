@@ -597,12 +597,12 @@
     .vrm-boot-sq .bs-r{display:flex;align-items:center;gap:12px;height:56px;padding:6px 14px;box-sizing:border-box}
     .vrm-boot-sq .bs-r + .bs-r{box-shadow:inset 70px 1px 0 -70px var(--bs-carte),inset 0 1px 0 0 var(--bs-bord)}
     .vrm-boot-sq .bs-r > i{width:44px;height:44px;border-radius:10px}
-    .vrm-boot-sq .bs-r > span{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-content:center}
+    .vrm-boot-sq .bs-r > span{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-content:center}
     .vrm-boot-sq .bs-r > span i:nth-child(1){width:52%;height:14px;margin:4px 0}
     .vrm-boot-sq .bs-r > span i:nth-child(2){width:44px;height:14px;margin:4px 0}
-    .vrm-boot-sq .bs-r > span i:nth-child(3){width:40%;height:12px;margin:4px 0;flex-basis:40%}
+    .vrm-boot-sq .bs-r > span i:nth-child(3){grid-column:1;width:40%;height:12px;margin:4px 0}
     .vrm-boot-sq .bs-r:nth-child(2n) > span i:nth-child(1){width:66%}
-    .vrm-boot-sq .bs-r:nth-child(3n) > span i:nth-child(3){flex-basis:28%}
+    .vrm-boot-sq .bs-r:nth-child(3n) > span i:nth-child(3){width:28%}
     .vrm-boot-sq .bs-grande .bs-r{height:72px;padding:8px 14px}
     .vrm-boot-sq .bs-grande .bs-r > i{width:56px;height:56px}
     .vrm-boot-sq .bs-sans .bs-r{height:44px}
