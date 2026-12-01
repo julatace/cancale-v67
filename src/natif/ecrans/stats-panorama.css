@@ -5,19 +5,35 @@
    jamais de rouge ni d'orange (§7). Les sélecteurs sont lourds exprès : la vitrine porte des
    règles `!important` (styles-design-2026, styles-premium, studio-reste).
    ═══════════════════════════════════════════════════════════════════════════ */
-.vrm-pano { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
-/* ── Le héros : Vendu et Bénéfice, deux grandes tuiles ── */
-:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
-:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros > .vrm-sv-tuile { padding: 16px !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
-:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-lib { font: 600 13px/18px var(--n-police, inherit) !important; }
-:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val { font-size: 30px !important; line-height: 36px !important; letter-spacing: -.03em !important; font-weight: 700 !important; }
-:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val[data-vide] { font-weight: 400 !important; }
-@media (min-width: 1024px) {
-  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val { font-size: 40px !important; line-height: 46px !important; }
+/* ── La grille : au téléphone, Vendu | Bénéfice, l'évolution, puis les trois autres tuiles et la répartition ;
+      à l'ordinateur, les cinq tuiles sur une ligne (les deux premières plus larges), l'évolution et la répartition dessous. ── */
+:root:root:root:root:root:root:root body .vrm-pano { display: grid !important; gap: 12px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-areas: "v b" "evo evo" "d e" "t t" "rep rep" !important; align-items: stretch !important; }
+.vrm-pano > [data-sv-tuile="vendu"] { grid-area: v; }
+.vrm-pano > [data-sv-tuile="benefice"] { grid-area: b; }
+.vrm-pano > [data-sv-tuile="delai"] { grid-area: d; }
+.vrm-pano > [data-sv-tuile="enligne"] { grid-area: e; }
+.vrm-pano > [data-sv-tuile="total"] { grid-area: t; }
+.vrm-pano > [data-pano-carte="evolution"] { grid-area: evo; }
+.vrm-pano > [data-pano-carte="repartition"] { grid-area: rep; }
+@media (min-width: 1100px) {
+  :root:root:root:root:root:root:root body .vrm-pano { grid-template-columns: 1.35fr 1.35fr 1fr 1fr 1fr !important; grid-template-areas: "v b d e t" "evo evo evo rep rep" !important; align-items: start !important; }
+  :root:root:root:root:root:root:root body .vrm-pano > .vrm-sv-tuile { align-self: stretch !important; }
+}
+
+/* Les tuiles : Vendu et Bénéfice en grand (le héros), les trois autres à leur taille d'avant. */
+:root:root:root:root:root:root:root body .vrm-pano > .vrm-sv-tuile { padding: 14px 16px !important; display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; margin: 0 !important; }
+:root:root:root:root:root:root:root body .vrm-pano > :is([data-sv-tuile="vendu"], [data-sv-tuile="benefice"]) .vrm-sv-tuile-lib { font: 600 13px/18px var(--n-police, inherit) !important; }
+:root:root:root:root:root:root:root body .vrm-pano > :is([data-sv-tuile="vendu"], [data-sv-tuile="benefice"]) .vrm-sv-tuile-val { font-size: 28px !important; line-height: 34px !important; letter-spacing: -.03em !important; font-weight: 700 !important; }
+:root:root:root:root:root:root:root body .vrm-pano .vrm-sv-tuile-val[data-vide] { font-weight: 400 !important; }
+:root:root:root:root:root:root:root body .vrm-pano > :is([data-sv-tuile="delai"], [data-sv-tuile="enligne"], [data-sv-tuile="total"]) .vrm-sv-tuile-val { font-size: 20px !important; line-height: 26px !important; }
+@media (min-width: 1100px) {
+  :root:root:root:root:root:root:root body .vrm-pano > :is([data-sv-tuile="vendu"], [data-sv-tuile="benefice"]) .vrm-sv-tuile-val { font-size: 36px !important; line-height: 42px !important; }
+  :root:root:root:root:root:root:root body .vrm-pano > :is([data-sv-tuile="delai"], [data-sv-tuile="enligne"], [data-sv-tuile="total"]) .vrm-sv-tuile-val { font-size: 24px !important; line-height: 30px !important; }
 }
 @media (max-width: 380px) {
-  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-heros .vrm-sv-tuile-val { font-size: 24px !important; line-height: 30px !important; }
+  :root:root:root:root:root:root:root body .vrm-pano > :is([data-sv-tuile="vendu"], [data-sv-tuile="benefice"]) .vrm-sv-tuile-val { font-size: 24px !important; line-height: 30px !important; }
 }
 
 /* L'écart : une puce. Hausse = vert ; baisse et égalité = neutre (jamais rouge). */
@@ -30,31 +46,14 @@
 .vrm-pano .vrm-pano-ecart-qui { font: 400 12px/16px var(--n-police, inherit); color: var(--vrm-muted); }
 
 /* La couverture : une jauge fine (prix d'achat connus). */
-.vrm-pano .vrm-pano-jauge { display: block; margin: 6px 0 2px; }
+.vrm-pano .vrm-pano-jauge { display: block; margin: 8px 0 4px; }
 .vrm-pano .vrm-pano-jauge-piste { display: block; height: 4px; border-radius: 2px; background: var(--n-graphe-barre, rgb(128 128 128 / .3)); overflow: hidden; }
 .vrm-pano .vrm-pano-jauge-piste > span { display: block; height: 100%; border-radius: 2px; background: var(--n-graphe-barre-fort, var(--vrm-ink)); }
 
-/* Les trois petites tuiles sous le graphique. */
-:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
-:root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini .vrm-sv-tuile-val { font-size: 20px !important; line-height: 26px !important; }
-@media (max-width: 767px) {
-  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-mini > :last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
-}
 /* Une tuile qui se touche (« En ligne » ⇒ Paires qui dorment) : la tuile entière, 44 px au moins. */
-:root:root:root:root:root:root:root body .vrm-pano button.vrm-sv-tuile { all: unset; box-sizing: border-box; display: block; cursor: pointer; text-align: left; min-height: 44px; }
-.vrm-pano button.vrm-sv-tuile:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: 2px; }
+:root:root:root:root:root:root:root body .vrm-pano > button.vrm-sv-tuile { font: inherit !important; color: inherit !important; cursor: pointer !important; text-align: left !important; min-height: 44px !important; appearance: none !important; -webkit-appearance: none !important; }
+.vrm-pano > button.vrm-sv-tuile:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: 2px; }
 .vrm-pano .vrm-pano-chevron { float: right; color: var(--vrm-muted); font-weight: 400; }
-
-/* À l'ordinateur : le héros à gauche, le graphique à droite ; dessous, tuiles et répartition. */
-@media (min-width: 1100px) {
-  .vrm-pano .vrm-pano-haut { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2.1fr); gap: 12px; align-items: stretch; }
-  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-haut .vrm-pano-heros { grid-template-columns: 1fr !important; align-content: stretch !important; }
-  .vrm-pano .vrm-pano-bas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-  :root:root:root:root:root:root:root body .vrm-pano .vrm-pano-bas .vrm-pano-mini { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-}
-.vrm-pano .vrm-pano-haut, .vrm-pano .vrm-pano-bas { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-@media (min-width: 1100px) { .vrm-pano .vrm-pano-haut, .vrm-pano .vrm-pano-bas { display: grid; } }
 
 /* ── Évolution ── */
 .vrm-pano .vrm-pano-evo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -76,7 +75,7 @@
 .vrm-pano .vrm-pano-cols { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .vrm-pano .vrm-pano-col { all: unset; box-sizing: border-box; position: relative; height: 100%; cursor: pointer; border-radius: 4px; }
 .vrm-pano .vrm-pano-col:focus-visible { outline: 2px solid var(--vrm-accent, currentColor); outline-offset: -1px; }
-.vrm-pano .vrm-pano-col[aria-pressed="true"] { background: var(--n-teinte, rgb(128 128 128 / .10)); }
+.vrm-pano .vrm-pano-col[aria-pressed="true"] { background: rgb(128 128 128 / .12); }
 .vrm-pano .vrm-pano-b { position: absolute; width: 34%; max-width: 14px; border-radius: 3px 3px 0 0; }
 .vrm-pano .vrm-pano-b.is-vendu { right: 50%; margin-right: 1px; background: var(--n-graphe-barre-fort, #555); }
 .vrm-pano .vrm-pano-b.is-recu { left: 50%; margin-left: 1px; background: var(--n-graphe-barre, #BDBDBD); }

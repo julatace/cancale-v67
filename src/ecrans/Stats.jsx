@@ -2174,14 +2174,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
           chiffres de la période en grand (écart en puce, couverture en jauge), l'évolution, puis les trois autres tuiles
           et la répartition. Les tuiles sont LES MÊMES (mêmes data-sv-*) : rien n'est recalculé (src/statsPanorama.js). */}
       <section className="vrm-pano" data-pano="" aria-label={tr('pano.titre')}>
-        <div className="vrm-pano-haut">
-          <div className="vrm-pano-heros">{tVendu}{tBenef}</div>
-          <EvolutionCarte S={evolution} grain={grainPano} setGrain={setGrainPano} fmt={fmt} Segmente={Segmente} Carte={CarteFn} vide={vide}/>
-        </div>
-        <div className="vrm-pano-bas">
-          <div className="vrm-pano-mini">{tDelai}{tEnLigne}{tTotal}</div>
-          <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
-        </div>
+        {tVendu}{tBenef}
+        <EvolutionCarte S={evolution} grain={grainPano} setGrain={setGrainPano} fmt={fmt} Segmente={Segmente} Carte={CarteFn} vide={vide}/>
+        {tDelai}{tEnLigne}{tTotal}
+        <RepartitionCarte R={repartition} comptes={comptes} partiel={partielVendu} fmt={fmt} Carte={CarteFn} vide={vide} droite={titrePeriodeStats(b).split(' · ')[0]}/>
       </section>
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
       {apresTuiles}
