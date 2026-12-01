@@ -491,8 +491,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     setTic((t) => t + 1);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baisses]);
-  const baisserPropose = (p) => agirOuPanneau({ site: 'vinted', compte: p.compte, geste: 'baisser', distGeste: 'prix', args: { id: p.id, prix: p.vouluC / 100, prixAvant: p.prixC / 100 }, num: p.num || '', avant: p.prixC / 100,
-    confirmer: () => askConfirm({ title: tr('pdo.baisse.titre', { m: fmt(p.vouluC / 100) }), desc: tr('baisseProp.confirmer', { avant: fmt(p.prixC / 100), apres: fmt(p.vouluC / 100), plancher: p.plancher ? fmt(p.plancher.c / 100) : '—' }), ok: tr('pdo.baisse.oui') }),
+  const baisserPropose = (p) => agirOuPanneau({ site: 'vinted', compte: p.compte, distGeste: 'prix', geste: 'baisser', args: { id: p.id, prix: p.vouluC / 100, prixAvant: p.prixC / 100 }, num: p.num || '', avant: p.prixC / 100,
+    confirmer: () => askConfirm({ title: tr('baisseProp.confirmerTitre', { m: fmt(p.vouluC / 100) }), desc: tr('baisseProp.confirmer', { avant: fmt(p.prixC / 100), apres: fmt(p.vouluC / 100), plancher: p.plancher ? fmt(p.plancher.c / 100) : '—' }), ok: tr('baisseProp.oui') }),
     panneau: () => ouvrirPanneau({ site: 'vinted', compte: p.compte, page: 'prix', ids: [p.id], action: 'baisser' }),
     textes: { issue: (r) => issueTexteAgir(r) } });
   const jamaisPropose = (p) => { save(CLE_BAISSE_JAMAIS, avecJamais(load(CLE_BAISSE_JAMAIS, {}) || {}, p.cle)); setTic((t) => t + 1); dire(tr('baisseProp.jamaisFait')); };

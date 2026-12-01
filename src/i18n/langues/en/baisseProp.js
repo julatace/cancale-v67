@@ -17,6 +17,8 @@ export default {
     "other": "No one has viewed it for {n} days"
   },
   "baisseProp.baisser": "Lower to {m}",
+  "baisseProp.confirmerTitre": "Lower to {m}?",
+  "baisseProp.oui": "Lower",
   "baisseProp.jamais": "Stop suggesting",
   "baisseProp.jamaisFait": "No more suggestions for this listing.",
   "baisseProp.confirmer": "From {avant} to {apres} (your floor: {plancher}). The extension changes the price on Vinted, as the listing’s account, then reads the price back.",

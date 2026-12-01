@@ -119,7 +119,7 @@ async function batterieServeur(cheminLib, noter) {
   await essaie('A', async () => {
     const ae = lire('src/ecrans/AnnoncesEgalite.jsx').replace(/^\s*\/\/[^\n]*/gm, '');
     dit(/propositionsBaisse\(modele\.articles, \{ joursDe: plusVueAnnonce,/.test(ae) && /regles: load\(CLE_REGLE_BAISSE/.test(ae), 'A1 les propositions : « plus vue » (relevés lus) et SA règle de compte');
-    dit(/agirOuPanneau\(\{ site: 'vinted', compte: p\.compte, geste: 'baisser', distGeste: 'prix', args: \{ id: p\.id, prix: p\.vouluC \/ 100, prixAvant: p\.prixC \/ 100 \}/.test(ae) && /confirmer: \(\) => askConfirm\(/.test(ae) && /panneau: \(\) => ouvrirPanneau\(\{ site: 'vinted', compte: p\.compte, page: 'prix'/.test(ae), 'A2 « Baisser » : SA confirmation, puis LA porte (l’extension, ses plafonds) au nom du compte de l’annonce, sinon le panneau');
+    dit(/agirOuPanneau\(\{ site: 'vinted', compte: p\.compte, distGeste: 'prix', geste: 'baisser', args: \{ id: p\.id, prix: p\.vouluC \/ 100, prixAvant: p\.prixC \/ 100 \}/.test(ae) && /confirmer: \(\) => askConfirm\(/.test(ae) && /panneau: \(\) => ouvrirPanneau\(\{ site: 'vinted', compte: p\.compte, page: 'prix'/.test(ae), 'A2 « Baisser » : SA confirmation, puis LA porte (l’extension, ses plafonds) au nom du compte de l’annonce, sinon le panneau');
     dit(/save\(CLE_BAISSE_JAMAIS, avecJamais\(/.test(ae) && /enAttente=\{<>\{carteBaisses\}/.test(ae), 'A3 « Ne plus proposer » rangé par identité ; la carte en tête d’Annonces');
     dit(/save\(CLE_BAISSE_PROPOSEES, r\.proposees\);[\s\S]{0,400}action: 'baisse'/.test(ae), 'A4 la période s’ouvre AVANT l’appel au serveur (rejoué : rien ne repart)');
     const app = lire('src/App.jsx');

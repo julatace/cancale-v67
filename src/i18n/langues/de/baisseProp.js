@@ -17,6 +17,8 @@ export default {
     "other": "Seit {n} Tagen hat sie niemand angesehen"
   },
   "baisseProp.baisser": "Auf {m} senken",
+  "baisseProp.confirmerTitre": "Auf {m} senken?",
+  "baisseProp.oui": "Senken",
   "baisseProp.jamais": "Nicht mehr vorschlagen",
   "baisseProp.jamaisFait": "Keine Vorschläge mehr für diese Anzeige.",
   "baisseProp.confirmer": "Von {avant} auf {apres} (deine Untergrenze: {plancher}). Die Erweiterung ändert den Preis auf Vinted mit dem Konto der Anzeige und liest ihn danach neu.",

@@ -17,6 +17,8 @@ export default {
     "other": "Personne ne l’a vue depuis {n} jours"
   },
   "baisseProp.baisser": "Baisser à {m}",
+  "baisseProp.confirmerTitre": "Baisser à {m} ?",
+  "baisseProp.oui": "Baisser",
   "baisseProp.jamais": "Ne plus proposer",
   "baisseProp.jamaisFait": "Plus de proposition pour cette annonce.",
   "baisseProp.confirmer": "De {avant} à {apres} (ton plancher : {plancher}). L’extension change le prix sur Vinted, au nom du compte de l’annonce, puis relit le prix.",

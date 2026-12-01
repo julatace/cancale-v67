@@ -17,6 +17,8 @@ export default {
     "other": "Nessuno l’ha visto da {n} giorni"
   },
   "baisseProp.baisser": "Abbassa a {m}",
+  "baisseProp.confirmerTitre": "Abbassare a {m}?",
+  "baisseProp.oui": "Abbassa",
   "baisseProp.jamais": "Non proporre più",
   "baisseProp.jamaisFait": "Nessuna proposta in più per questo annuncio.",
   "baisseProp.confirmer": "Da {avant} a {apres} (la tua soglia: {plancher}). L’estensione cambia il prezzo su Vinted, con l’account dell’annuncio, poi rilegge il prezzo.",
