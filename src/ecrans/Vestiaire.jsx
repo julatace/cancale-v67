@@ -1269,7 +1269,7 @@ function OffresVestiaireMessages() {
     </div>
   );
 }
-export { PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
+export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,
 // par compte : en attente de validation · en attente de photos (un geste : ambre) · refusées. Les nombres viennent de

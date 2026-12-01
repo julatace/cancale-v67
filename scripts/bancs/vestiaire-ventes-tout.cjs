@@ -10,7 +10,8 @@
 //    T4 CANCELLED  · versé 999 € (jamais compté)
 //    T5 COMPLETED  · versé 40 €, prix d'achat pas saisi (N° 16)
 //  Il MESURE (data-* et nombres rendus, §6.4) :
-//   R  la tête de « Tes ventes Vestiaire » : 1 en cours · 3 finalisées · 1 annulée ; vendu 390 € ; bénéfice 120 € (2 sur 3) ;
+//   N  (1512) le net de chaque vente Vestiaire dans Ventes → Toutes : 80 € · 40 € · 70 € ; achat manquant « à saisir » ; annulée rien ;
+//   R  Ventes → Toutes filtré sur Vestiaire, en tête : 1 en cours · 3 finalisées · 1 annulée ; vendu 390 € ; bénéfice 120 € (2 sur 3) ;
 //      à venir 120 €, le 5 décembre ;
 //   G  aucune erreur JS, rien ne déborde, les tuiles font 44 px au moins.
 //  390 px tactile et 1512 px, clair et sombre. Réglages : `BANC_PORT`, `LARGEURS`, `THEMES`, `SHOTS`.
@@ -68,8 +69,9 @@ async function passe(nav, { W, theme }) {
     dit(/\|achat$/.test(nets['72000005'] || '') && !nets['72000004'], `${T} N · achat manquant ⇒ « à saisir », annulée ⇒ aucun net (jamais 0)`, JSON.stringify(nets));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `vc-tout-${W}-${theme}-toutes.png`) }).catch(() => {}); }
   }
-  // La vue Vestiaire : on touche une vente Vestiaire de la liste (elle ouvre son site).
-  if (!(await pg.$('[data-vc-ventes-res]'))) { await pg.locator('[data-toutes-id="72000001"]').first().click().catch(() => {}); await pg.waitForTimeout(800); }
+  // Le filtre de plateforme sur « Vestiaire » (le geste de la puce / du menu de filtres : le même événement).
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:filtre-plateforme', { detail: { ecran: 'ventes', choix: 'vestiaire' } })));
+  await pg.waitForTimeout(800);
   const lu = await pg.waitForSelector('[data-vc-ventes-res]', { timeout: 25000 }).then(() => true).catch(() => false);
   dit(lu, `${T} R · la tête « le tout » est rendue`, lu ? '' : await pg.evaluate(() => location.search + ' | ' + [...document.querySelectorAll('[data-vc-ventes],[data-vc-vente]')].map((e) => e.getAttribute('data-vc-ventes') || 'v').join(',') + ' | ' + document.body.innerText.replace(/\s+/g, ' ').slice(0, 300)).catch(() => ''));
   if (!lu && SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, `vc-tout-${W}-${theme}-KO.png`) }).catch(() => {}); }

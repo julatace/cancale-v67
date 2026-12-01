@@ -31,7 +31,7 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., Julien : « Vestiaire parfait, nickel ») docs/passation/historique-vestiaire.md (« Vestiaire nickel ») : le tout des ventes Vestiaire en tête de la carte.
-  { id: 'vestiaire-ventes-tout', date: '2026-12-01', titre: 'Ventes Vestiaire : en cours, finalisées, annulées', phrase: 'Vendu, bénéfice et argent à venir, en tête.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'vestiaire-ventes-tout', date: '2026-12-01', titre: 'Ventes Vestiaire : en cours, finalisées, annulées', phrase: 'Filtre Vestiaire : vendu, bénéfice, à venir en tête.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
   { id: 'offres-partout', date: '2026-12-01', titre: 'Faire une offre à l’acheteur', phrase: 'Dans VRM et le panneau : l’extension tape ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., Julien : « fais de meilleures stats, plus visuel ») docs/passation/historique-interface-stock.md (« Statistiques plus visuelles »).

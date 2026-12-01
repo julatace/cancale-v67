@@ -944,7 +944,9 @@ annulées / en cours / finalisées), vrais bénéfices, total vendu, argent à v
   attendait que Leboncoin ET eBay soient lus (`autresBenefice` null ⇒ « — » partout) et une vente en cours n'avait jamais de
   net. Il est rangé par la même règle (`ventesAutresBenefice`, finalisée ou en cours selon `vcArgentVerse`), pour CETTE vente.
   Constat du banc avant le correctif : les cinq ventes Vestiaire à « — » (capture `vc-tout-1512-clair-KO.png`).
-- La carte « Tes ventes Vestiaire » (et son résumé) s'ouvre en touchant une vente Vestiaire de Ventes → Toutes.
+- **Où Julien le voit** : la carte « Tes ventes Vestiaire » n'est plus rendue depuis le 20 nov. (« une tâche montre toujours
+  tous ses sites ») : le tout (`ResumeVentesVc`) est posé en tête de **Ventes → Toutes quand le filtre de plateforme est sur
+  Vestiaire** (puce au téléphone, menu de filtres à l'ordinateur) ; il reste aussi dans la carte d'avant.
 - Preuves : `scripts/audit-vestiaire-argent.cjs` (reçu, à dater, à venir, bénéfice, frais, résumé : chaque vente vivante
   dans UN seul de reçu / à dater / à venir) — 11 rouges sur `origin/main`, `--prouve` 9/9 ; banc
   `scripts/bancs/vestiaire-ventes-tout.cjs` (390 / 1512, clair / sombre). Audits voisins (bilan-semaine, vestiaire-partout,
