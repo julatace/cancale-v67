@@ -63,5 +63,16 @@ export default {
   "etq.format.a4-24": "A4-Bogen · 24 Etiketten",
   "etq.format.titreArticle": "Titelanfang hinzufügen",
   "etq.imprimer": "Etiketten drucken",
-  "etq.rate": "Auf diesem Gerät nicht gespeichert: versuch es erneut. Keine Nummer wurde geändert."
+  "etq.rate": "Auf diesem Gerät nicht gespeichert: versuch es erneut. Keine Nummer wurde geändert.",
+  // (1er déc., lot etagere-a-poster) l'étagère en photos et ses statuts
+  "et.vue.etagere": "Regal",
+  "et.statuts.libelle": "Nach Status filtern",
+  "et.statut.tout": "Alle",
+  "et.statut.enligne": "Online",
+  "et.statut.aposter": "Zu posten",
+  "et.statut.vendue": "Verkauft, zu versenden",
+  "et.case.vendue": "Verkauft",
+  "et.libre": "Freier Platz — Fach {r}, Platz {c}",
+  "et.ou": "Fach {r}, Platz {c}",
+  "et.etage": "Fach {r}"
 };

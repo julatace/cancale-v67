@@ -120,7 +120,14 @@ export function identiteEnAttente({ itemId, lecture, codePhoto, ouvertes = [], e
     if (parLien.length > 1) return { conflit: true };
     if (parLien.length) trouves.push({ fiche: parLien[0], par: 'lien' });
   }
-  const nm = numeroDeMarque(codePhoto);
+  // (1er déc., etagere-a-poster) La marque À CLÉ (src/enAttente/filigraneCle.js) porte un IDENTIFIANT opaque (« k601572 »),
+  // relié au dossier par SA fiche (`marqueId`) — jamais un N°. L'ancienne marque (29 nov.) porte encore le N°.
+  const idk = /^k(\d{1,7})$/.exec(str(codePhoto));
+  if (idk) {
+    const parId = ouvertes.filter((x) => x.marquees && x.marqueId != null && Number(x.marqueId) === Number(idk[1]));
+    if (parId.length === 1) trouves.push({ fiche: parId[0], par: 'marque' });
+  }
+  const nm = idk ? null : numeroDeMarque(codePhoto);
   if (nm) {
     const parMarque = ouvertes.filter((x) => x.marquees && cle(x.numero) === cle(nm));
     if (parMarque.length === 1) trouves.push({ fiche: parMarque[0], par: 'marque' });
@@ -333,7 +340,9 @@ export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {},
     const m = marquesSites[site], vus = presentes[site];
     if (!m || typeof m !== 'object' || !(vus instanceof Set)) continue;
     const parN = {};
-    for (const [id, n] of Object.entries(m)) { const k = cle(n); if (k && vus.has(String(id))) (parN[k] = parN[k] || []).push(String(id)); }
+    // (1er déc.) Un code « k… » (marque à clé) est rangé tel quel : il ne désigne que la fiche de CET identifiant.
+    const cleCode = (n) => (/^k\d{1,7}$/.test(str(n)) ? 'k' + Number(str(n).slice(1)) : cle(n));
+    for (const [id, n] of Object.entries(m)) { const k = cleCode(n); if (k && vus.has(String(id))) (parN[k] = parN[k] || []).push(String(id)); }
     const rel = relies[site] && typeof relies[site] === 'object' ? relies[site] : {};
     const numsRelies = new Set(Object.values(rel).map((v) => cle(v && typeof v === 'object' ? v.numero : v)).filter(Boolean));
     for (const f of fiches) {
@@ -341,7 +350,11 @@ export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {},
       if (site === 'leboncoin' && f.lienLbc && str(f.lienLbc.adId)) continue;
       if (site === 'vestiaire' && f.lienVc && str(f.lienVc.productId)) continue;
       const k = cle(f.numero);
-      const ids = parN[k] || [];
+      // (1er déc., marque-cle-extension) L'identifiant de marque ne désigne CETTE fiche que s'il est le sien SEUL : deux fiches
+      // ouvertes au même identifiant (deux appareils, une copie) ⇒ le code « k… » ne relie aucune des deux.
+      const mid = f.marqueId != null ? Number(f.marqueId) : null;
+      const sienSeul = mid != null && fiches.filter((x) => x && x.marquees && !x.retireeAt && x.marqueId != null && Number(x.marqueId) === mid).length === 1;
+      const ids = [...(parN[k] || []), ...(sienSeul ? parN['k' + mid] || [] : [])];
       if (ids.length !== 1 || numsRelies.has(k)) continue;
       const deja = rel[ids[0]];
       if (deja != null && str(deja && typeof deja === 'object' ? deja.numero : deja)) continue;

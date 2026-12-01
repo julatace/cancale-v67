@@ -63,5 +63,16 @@ export default {
   "etq.format.a4-24": "A4 sheet · 24 labels",
   "etq.format.titreArticle": "Add the start of the title",
   "etq.imprimer": "Print labels",
-  "etq.rate": "Not saved on this device: try again. No number has changed."
+  "etq.rate": "Not saved on this device: try again. No number has changed.",
+  // (1er déc., lot etagere-a-poster) l'étagère en photos et ses statuts
+  "et.vue.etagere": "Shelf",
+  "et.statuts.libelle": "Filter by status",
+  "et.statut.tout": "All",
+  "et.statut.enligne": "Listed",
+  "et.statut.aposter": "To post",
+  "et.statut.vendue": "Sold, to ship",
+  "et.case.vendue": "Sold",
+  "et.libre": "Empty spot — shelf {r}, spot {c}",
+  "et.ou": "shelf {r}, spot {c}",
+  "et.etage": "Shelf {r}"
 };
