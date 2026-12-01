@@ -1,9 +1,9 @@
 // (1er déc.) Voice search: the search line, the wave, the errors (src/composants/voix.jsx).
 export default {
   "voix.ecoute": "Listening…",
-  "voix.ecouteAide": "Say a No. (“one hundred twenty-four”, “B 125”) or words (“Samba 42”, “Nike sold yesterday”).",
+  "voix.ecouteAide": "Say a No. (“one hundred twenty-four”, “B 125”) or words (“blue shirt”, “sold yesterday”).",
   "voix.entends": "I hear:",
-  "voix.aide": "By voice: tap the mic and say a No. (“one hundred twenty-four”) or words (“Samba 42”).",
+  "voix.aide": "By voice: tap the mic and say a No. (“one hundred twenty-four”) or words (“blue shirt”).",
   "voix.aideMobile": "By voice: tap the mic (or hold your finger on the search icon) and say a No. or words.",
   "voix.pourquoiTitre": "Voice search",
   "voix.pourquoi": "Your voice is recognised by your browser, not by VRM: VRM records no sound and sends none. Depending on the browser, recognition may go through its maker’s service (Google for Chrome, Microsoft for Edge, Apple for Safari). Without recognition in the browser (Firefox, some Safari versions), there is no mic.",

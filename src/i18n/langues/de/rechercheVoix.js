@@ -1,9 +1,9 @@
 // (1er déc.) Sprachsuche: die Zeile der Lupe, die Welle, die Fehler (src/composants/voix.jsx).
 export default {
   "voix.ecoute": "Ich höre zu…",
-  "voix.ecouteAide": "Sag eine Nr. („hundertvierundzwanzig“, „B 125“) oder Wörter („Samba 42“, „Nike gestern verkauft“).",
+  "voix.ecouteAide": "Sag eine Nr. („hundertvierundzwanzig“, „B 125“) oder Wörter („blaues Hemd“, „gestern verkauft“).",
   "voix.entends": "Ich höre:",
-  "voix.aide": "Per Sprache: Tippe aufs Mikro und sag eine Nr. („hundertvierundzwanzig“) oder Wörter („Samba 42“).",
+  "voix.aide": "Per Sprache: Tippe aufs Mikro und sag eine Nr. („hundertvierundzwanzig“) oder Wörter („blaues Hemd“).",
   "voix.aideMobile": "Per Sprache: Tippe aufs Mikro (oder halte den Finger auf der Lupe) und sag eine Nr. oder Wörter.",
   "voix.pourquoiTitre": "Die Sprachsuche",
   "voix.pourquoi": "Deine Stimme erkennt dein Browser, nicht VRM: VRM nimmt keinen Ton auf und sendet keinen. Je nach Browser kann die Erkennung über den Dienst seines Herstellers laufen (Google bei Chrome, Microsoft bei Edge, Apple bei Safari). Ohne Erkennung im Browser (Firefox, manche Safari) gibt es kein Mikro.",

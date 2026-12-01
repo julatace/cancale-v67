@@ -161,3 +161,8 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
 :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-recherche-ligne.vrm-loupe-tuile::before { content: none !important; }
 :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-recherche-ligne.vrm-loupe-tuile:active { transform: scale(.97); background: var(--d-case) !important; }
 @media (prefers-reduced-motion: reduce) { :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-loupe-tuile:active { transform: none; } }
+/* (1er déc., recherche vocale) La recherche OUVERTE à l'ordinateur (⌘K, « / ») : le champ prend la place qui reste et
+   laisse visibles le micro et le scanner à sa droite (mesuré : le champ débordait l'écran, le micro était hors de vue). */
+.vrm-recherche-volets > .vrm-barre-recherche { display: flex; align-items: center; max-width: 100%; box-sizing: border-box; }
+.vrm-recherche-volets > .vrm-barre-recherche > .vrm-recherche-champ { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; }
+.vrm-recherche-volets > .vrm-barre-recherche > :not(.vrm-recherche-champ) { flex: none; }

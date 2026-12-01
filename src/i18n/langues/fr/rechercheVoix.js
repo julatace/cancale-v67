@@ -1,9 +1,9 @@
 // (1er déc.) La recherche à la voix : la ligne de la loupe, l'onde, les erreurs (src/composants/voix.jsx).
 export default {
   "voix.ecoute": "Je t’écoute…",
-  "voix.ecouteAide": "Dis un N° (« cent vingt-quatre », « B 125 ») ou des mots (« Samba 42 », « vente Nike d’hier »).",
+  "voix.ecouteAide": "Dis un N° (« cent vingt-quatre », « B 125 ») ou des mots (« chemise bleue », « ventes d’hier »).",
   "voix.entends": "J’entends :",
-  "voix.aide": "À la voix : touche le micro et dis un N° (« cent vingt-quatre ») ou des mots (« Samba 42 »).",
+  "voix.aide": "À la voix : touche le micro et dis un N° (« cent vingt-quatre ») ou des mots (« chemise bleue »).",
   "voix.aideMobile": "À la voix : touche le micro (ou garde le doigt sur la loupe) et dis un N° ou des mots.",
   "voix.pourquoiTitre": "La recherche à la voix",
   "voix.pourquoi": "La voix est reconnue par ton navigateur, pas par VRM : VRM n’enregistre aucun son et n’en envoie aucun. Selon le navigateur, la reconnaissance peut passer par le service de son éditeur (Google pour Chrome, Microsoft pour Edge, Apple pour Safari). Sans reconnaissance dans le navigateur (Firefox, certains Safari), il n’y a pas de micro.",

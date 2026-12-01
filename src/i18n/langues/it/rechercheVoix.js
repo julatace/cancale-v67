@@ -1,9 +1,9 @@
 // (1er déc.) Ricerca vocale: la riga della lente, l'onda, gli errori (src/composants/voix.jsx).
 export default {
   "voix.ecoute": "Ti ascolto…",
-  "voix.ecouteAide": "Di' un N. («centoventiquattro», «B 125») o parole («Samba 42», «vendute Nike ieri»).",
+  "voix.ecouteAide": "Di' un N. («centoventiquattro», «B 125») o parole («camicia blu», «vendute ieri»).",
   "voix.entends": "Sento:",
-  "voix.aide": "A voce: tocca il microfono e di' un N. («centoventiquattro») o parole («Samba 42»).",
+  "voix.aide": "A voce: tocca il microfono e di' un N. («centoventiquattro») o parole («camicia blu»).",
   "voix.aideMobile": "A voce: tocca il microfono (o tieni il dito sulla lente) e di' un N. o parole.",
   "voix.pourquoiTitre": "La ricerca vocale",
   "voix.pourquoi": "La voce è riconosciuta dal tuo browser, non da VRM: VRM non registra alcun suono e non ne invia. A seconda del browser, il riconoscimento può passare dal servizio del suo produttore (Google per Chrome, Microsoft per Edge, Apple per Safari). Senza riconoscimento nel browser (Firefox, alcuni Safari), il microfono non c'è.",

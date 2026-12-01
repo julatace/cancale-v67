@@ -1,9 +1,9 @@
 // (1er déc.) Búsqueda por voz: la línea de la lupa, la onda, los errores (src/composants/voix.jsx).
 export default {
   "voix.ecoute": "Te escucho…",
-  "voix.ecouteAide": "Di un N.º («ciento veinticuatro», «B 125») o palabras («Samba 42», «ventas Nike de ayer»).",
+  "voix.ecouteAide": "Di un N.º («ciento veinticuatro», «B 125») o palabras («camisa azul», «ventas de ayer»).",
   "voix.entends": "Oigo:",
-  "voix.aide": "Por voz: toca el micro y di un N.º («ciento veinticuatro») o palabras («Samba 42»).",
+  "voix.aide": "Por voz: toca el micro y di un N.º («ciento veinticuatro») o palabras («camisa azul»).",
   "voix.aideMobile": "Por voz: toca el micro (o mantén el dedo en la lupa) y di un N.º o palabras.",
   "voix.pourquoiTitre": "La búsqueda por voz",
   "voix.pourquoi": "Tu voz la reconoce tu navegador, no VRM: VRM no graba ningún sonido ni envía ninguno. Según el navegador, el reconocimiento puede pasar por el servicio de su editor (Google para Chrome, Microsoft para Edge, Apple para Safari). Sin reconocimiento en el navegador (Firefox, algunos Safari), no hay micro.",
