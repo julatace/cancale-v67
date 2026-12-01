@@ -55,7 +55,8 @@ function Duree({ d, cle }) {
   );
 }
 
-export default function PointsRelais({ lignes, depuisStats = false }) {
+// `enTete` : false sous la rangée « Points relais » d'Achats (qui porte déjà le titre) — la ligne de couverture reste, en tête.
+export default function PointsRelais({ lignes, depuisStats = false, enTete = true }) {
   const [per, setPer] = React.useState(() => lire('vrm_pr_periode', Object.keys(PERIODES), 'j90'));
   const [tra, setTra] = React.useState('tous');
   const [cpt, setCpt] = React.useState('tous');
@@ -70,15 +71,17 @@ export default function PointsRelais({ lignes, depuisStats = false }) {
   }, [lignes, per, tra, cpt]);
   const titre = tr('pr.titre');
   if (!S) {
-    return <Carte className="n-pr" titre={titre} sousTitre={lignes === undefined ? tr('v2.jour.lecture') : tr('pr.passu')} attrs={{ 'data-pr': lignes === undefined ? 'encours' : 'passu' }}/>;
+    const dit = lignes === undefined ? tr('v2.jour.lecture') : tr('pr.passu');
+    return <Carte className="n-pr" titre={enTete ? titre : ''} sousTitre={enTete ? dit : ''} attrs={{ 'data-pr': lignes === undefined ? 'encours' : 'passu' }}>{enTete ? null : <p className="n-pr-note">{dit}</p>}</Carte>;
   }
   const max = S.points.reduce((m, x) => Math.max(m, x.n), 0) || 1;
   const vus = tout ? S.points : S.points.slice(0, 10);
   const maxR = S.repartition.reduce((m, x) => Math.max(m, x.n), 0) || 1;
   const sous = [tr('pr.sous', { n: nombre(S.total), k: nombre(S.points.length) }), S.partiel ? tr('pr.partiel', { n: S.pasLu }) : ''].filter(Boolean).join(' · ');
   return (
-    <Carte className="n-pr" titre={titre} sousTitre={sous}
+    <Carte className="n-pr" titre={enTete ? titre : ''} sousTitre={enTete ? sous : ''}
       attrs={{ 'data-pr': 'lu', 'data-pr-total': String(S.total), 'data-pr-pas-lu': String(S.pasLu), 'data-pr-points': String(S.points.length), 'data-pr-depuis-stats': depuisStats ? '1' : undefined }}>
+      {enTete ? null : <p className="n-pr-note n-pr-couverture" data-pr-couverture="">{sous}</p>}
       <div className="n-pr-filtres" data-pr-filtres="">
         <Segmente libelle={tr('pr.filtre.periode')} valeur={per} onChange={(v) => { setPer(v); garder('vrm_pr_periode', v); }}
           options={[{ cle: 'j30', libelle: tr('pr.p.30') }, { cle: 'j90', libelle: tr('pr.p.90') }, { cle: 'tout', libelle: tr('pr.p.tout') }]}/>

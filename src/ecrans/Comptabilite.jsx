@@ -6620,7 +6620,7 @@ function PointsRelaisAchats() {
       <button type="button" className="vrm-achats-pr-bouton" aria-expanded={ouvert} onClick={basculer} data-achats-pr-bouton="">
         <Icon name="pin" size={18}/><span>{tr('pr.titre')}</span><Icon name="chevron" size={16} style={{ transform: ouvert ? 'rotate(90deg)' : 'none' }}/>
       </button>
-      {ouvert ? <PointsRelais lignes={L}/> : null}
+      {ouvert ? <PointsRelais lignes={L} enTete={false}/> : null}
     </div>
   );
 }
