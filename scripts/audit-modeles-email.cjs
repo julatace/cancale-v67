@@ -35,23 +35,24 @@ function regles(id, src) {
     exige(LANGUES.every((x) => x === l || m[x].titre === m[l].titre || !B[l].includes(`>${m[x].titre}<`)), `${l} : langues mélangées`);
   }
   for (const [nom, bloc] of LANGUES.map((l) => [l, B[l]])) {
-    if (m.code) exige(bloc.includes('{{ .Token }}') && /data-vv="code"[^>]*font-size:3[0-9]px[^>]*user-select:all/.test(bloc), `${nom} : le code {{ .Token }} manque (en GRAND, copiable)`);
+    if (m.code) exige(bloc.includes('{{ .Token }}') && /data-vv="code"[\s\S]{0,500}font-size:3[0-9]px[^>]*user-select:all/.test(bloc), `${nom} : le code {{ .Token }} manque (en GRAND, copiable)`);
     if (m.lien) {
       // (17 nov.) Trois liens : le bouton VML d'Outlook, le bouton HTML, le lien de secours.
+      // (1er déc., v4) Deux liens : le bouton VML d'Outlook et le bouton HTML — plus de lien brut de secours.
       const hrefs = [...bloc.matchAll(/href="([^"]+)"/g)].map((x) => x[1]).filter((h) => h !== 'https://vrm.center');
-      exige(hrefs.length === 3 && hrefs.every((h) => h === m.lien), `${nom} : bouton (VML + HTML) et lien de secours doivent pointer sur ${m.lien}`);
-      exige(new RegExp(`data-vv="plein"[^>]*bgcolor="${VERRE.plein}"`).test(bloc) && /line-height:48px/.test(bloc) && (bloc.match(/data-vv="plein"/g) || []).length === 1, `${nom} : UN plein d’encre de 48 px absent`);
+      exige(hrefs.length === 2 && hrefs.every((h) => h === m.lien), `${nom} : le bouton (VML + HTML) doit pointer sur ${m.lien}`);
+      exige(new RegExp(`data-vv="plein"[^>]*bgcolor="${VERRE.plein}"`).test(bloc) && new RegExp(`line-height:${VERRE.hauteurBouton}px`).test(bloc) && (bloc.match(/data-vv="plein"/g) || []).length === 1, `${nom} : UN bouton de ${VERRE.hauteurBouton} px absent`);
       exige(/<v:roundrect\b[^>]*href="/.test(bloc), `${nom} : le bouton à toute épreuve d’Outlook (VML) absent`);
-      exige(bloc.includes(SECOURS[nom]), `${nom} : lien en clair de secours absent`);
+      exige(!bloc.includes(SECOURS[nom]), `${nom} : une URL brute de secours est revenue (v4 : aucune)`);
     }
     exige(bloc.includes(m[nom].pied), `${nom} : pied « parce que » absent`);
-    exige(/max-width:600px/.test(bloc) && /<!--\[if mso\]><table role="presentation" width="600"/.test(bloc), `${nom} : largeur 600 absente`);
+    exige(new RegExp(`max-width:${VERRE.largeur}px`).test(bloc) && new RegExp(`<!--\\[if mso\\]><table role="presentation" width="${VERRE.largeur}"`).test(bloc), `${nom} : largeur ${VERRE.largeur} absente`);
     // La forme commune (api/_lib/mail-verre.js) : la même feuille, le fond bleu uni + dégradé, le logo hébergé,
     // le titre sur le bleu, la carte, le pied — rien d’autre ne peut la remplacer.
     exige(bloc.includes(styleVerre()), `${nom} : la feuille commune (styleVerre) n’y est pas telle quelle`);
     // (1er déc., lot mails-cycle) La forme suit l'app : fond GRIS CLAIR uni (VERRE.fond), plus de dégradé.
     exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${VERRE.fond}"[^>]*background-color:${VERRE.fond};background-image:none`).test(bloc) && ['tete', 'titre', 'carte', 'pied'].every((x) => bloc.includes(`data-vv="${x}"`)), `${nom} : la forme commune (fond gris clair, tête, titre, carte, pied) manque`);
-    exige(bloc.includes(`src="${VERRE.logo}"`) && !/src="data:/.test(bloc), `${nom} : logo hébergé sur vrm.center absent (ou en base64)`);
+    exige(bloc.includes(`src="${VERRE.logo}"`) && bloc.includes(`src="${VERRE.logoNuit}"`) && !/src="data:/.test(bloc), `${nom} : logo hébergé (jour et nuit) absent (ou en base64)`);
     exige(new RegExp(`<html lang="${nom}"`).test(bloc), `${nom} : lang du document`);
   }
   if (id === 'recovery') exige(m.lien === LIEN_RECUPERATION && src.includes('https://vrm.center/recuperation.html#token_hash={{ .TokenHash }}&amp;type=recovery'), 'le lien de récupération n’a plus la forme qui marche');
@@ -83,7 +84,7 @@ const sources = lireSources(DOSSIER);
 const fautes = audit(sources);
 for (const f of fautes) console.error('✗ ' + f);
 rouge += fautes.length;
-if (!fautes.length) console.log(`✓ ${MODELES.length} modèles : FR par défaut, EN/ES/IT/DE si la langue la vaut, bons liens, la forme commune (fond gris clair, carte, plein d’encre 48 px, code en grand), 600 px, < 100 Ko, pas de violet`);
+if (!fautes.length) console.log(`✓ ${MODELES.length} modèles : FR par défaut, EN/ES/IT/DE si la langue la vaut, bons liens, la forme commune (v4 sobre : fond uni, à gauche, bouton 44 px, code 32 px), 600 px, < 100 Ko, pas de violet`);
 
 // 3. le vrai moteur de Go
 let go = null;
@@ -128,6 +129,7 @@ if (process.argv.includes('--prouve')) {
     ['pied retiré', (s) => ({ ...s, email_change: s.email_change.split('Tu reçois cet e-mail parce qu').join('') })],
     ['sécurité : bouton vers un lien à jeton', (s) => ({ ...s, identity_linked: s.identity_linked.split(LIEN_SECURITE).join('{{ .ConfirmationURL }}') })],
     ['fond redevenu bleu', (s) => ({ ...s, password_changed: s.password_changed.split(`bgcolor="${VERRE.fond}"`).join('bgcolor="#174C88"') })],
+    ['URL brute de secours revenue', (s) => ({ ...s, invite: s.invite.replace('</body>', `<p style="margin:0">${SECOURS.en}</p></body>`) })],
     ['pied italien retiré', (s) => ({ ...s, invite: s.invite.split('Ricevi questa e-mail perché').join('') })],
   ];
   for (const [nom, f] of mutations) {

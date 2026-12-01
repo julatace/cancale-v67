@@ -177,8 +177,9 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
   const urlBouton = /^https:\/\//.test(String(lien || '')) ? lien : '';
   if (!urlBouton) return null;                                     // jamais un e-mail sans son geste
+  // (v4) Une date (« 10 décembre ») ne se coupe jamais en fin de ligne : espaces insécables.
   const montantTxt = Number.isSafeInteger(montant) && montant > 0 ? eurosMail(montant / 100, L) : '';
-  const vars = { date: Number.isFinite(date) ? dateMail(date, L) : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '' };
+  const vars = { date: Number.isFinite(date) ? dateMail(date, L).replace(/ /g, '\u00A0') : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '' };
   // Un trou sans valeur ne s'écrit jamais : la phrase sans montant, sinon rien.
   const brut = (k) => String(TEXTES_MAIL.fr[k] || '');                // la phrase AVANT remplissage (ses trous)
   if (/\{montant\}/.test(brut(`${M.k}.p1`)) && !montantTxt && !M.sansMontant) return null;

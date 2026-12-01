@@ -140,30 +140,28 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   // (15 nov., Julien : « J'aime la 9 ») Le fond bleu profond, le logo et le TITRE en blanc
   // sur le bleu, la carte blanche (texte à l'encre), UN plein d'encre, le pied en clair.
   const V = VERRE, P = V.police;
-  const p = (t, style = '') => `<p class="vv-encre" style="margin:0 0 18px;font-family:${P};font-size:17px;line-height:1.6;color:${V.encre};${style}">${para(t)}</p>`;
+  // (1er déc., v4) Une phrase 15 px grise, alignée à gauche (l'encre est pour le titre et les chiffres).
+  const p = (t, style = '') => `<p class="vv-gris" style="margin:0 0 16px;font-family:${P};font-size:15px;line-height:22px;color:${V.gris};${style}">${para(t)}</p>`;
   // En tête : le logo et « VRM » ; pour la facture d'un vendeur, le NOM de sa boutique
   // (rien de VRM : Julien, 11 nov.). Un nom long se coupe.
   const tete = teteVerre({ titreHtml: echapperHtml(titre), marqueHtml: marque ? echapperHtml(marque.nom || '') : '' });
+  // (1er déc., v4) Les chiffres : un reçu à filets fins (libellé gris, valeur à l'encre, chiffres tabulaires), sans fond.
   const tableChiffres = chiffres.length
-    ? `<table role="presentation" class="vv-puits" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:4px 0 20px;border-collapse:separate;background-color:${V.puits};border-radius:16px">`
-      + chiffres.map(([l, v, n], i) => {
-        const filet = i ? `border-top:1px solid ${V.filet};` : '';
-        // (8 nov., capture 390 px) La note passe SOUS le libellé et le chiffre, sur toute la
-        // largeur : au téléphone, la colonne du montant ne l'écrase plus en trois lignes.
-        const haut = n ? '13px 16px 2px' : '13px 16px';
-        return `<tr><td class="vv-filet" style="padding:${haut};${filet}vertical-align:top">`
-          + `<div class="vv-encre" style="font-family:${P};font-size:15px;line-height:1.35;color:${V.encre}">${echapperHtml(l)}</div>`
-          + `</td><td class="vv-filet vv-encre" align="right" style="padding:${haut};${filet}text-align:right;vertical-align:top;white-space:nowrap;font-family:${P};font-size:17px;line-height:1.35;font-weight:600;color:${V.encre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum'">${echapperHtml(v)}</td></tr>`
-          + (n ? `<tr><td colspan="2" class="vv-gris" style="padding:0 16px 13px;font-family:${P};font-size:14px;line-height:1.4;color:${V.gris}">${echapperHtml(n)}</td></tr>` : '');
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin:8px 0 24px;border-collapse:collapse;border-bottom:1px solid ${V.filet}" class="vv-filet">`
+      + chiffres.map(([l, v, n]) => {
+        const haut = n ? '12px 0 2px' : '12px 0';
+        return `<tr><td class="vv-filet vv-gris" style="padding:${haut};border-top:1px solid ${V.filet};vertical-align:top;text-align:left;font-family:${P};font-size:14px;line-height:20px;color:${V.gris}">${echapperHtml(l)}</td>`
+          + `<td class="vv-filet vv-encre" align="right" style="padding:${haut};border-top:1px solid ${V.filet};text-align:right;vertical-align:top;white-space:nowrap;font-family:${P};font-size:14px;line-height:20px;font-weight:600;color:${V.encre};font-variant-numeric:tabular-nums;font-feature-settings:'tnum'">${echapperHtml(v)}</td></tr>`
+          + (n ? `<tr><td colspan="2" class="vv-gris" style="padding:0 0 12px;text-align:left;font-family:${P};font-size:12px;line-height:16px;color:${V.gris}">${echapperHtml(n)}</td></tr>` : '');
       }).join('')
       + `</table>`
     : '';
   const btn = bouton && urlBouton ? boutonVerre({ urlHtml: echapperHtml(urlBouton), motHtml: echapperHtml(bouton.mot) }) : '';
   // Le pied, en clair sur le bleu (hors de la carte) ; ses liens en blanc souligné.
-  const petit = (t) => `<p class="vv-pied" style="margin:0 0 10px;font-family:${P};font-size:13px;line-height:1.55;color:${V.surBleu2}">${t}</p>`;
-  const lienDoux = (url, mot) => `<a href="${echapperHtml(url)}" style="color:${V.surBleu};text-decoration:underline">${echapperHtml(mot)}</a>`;
+  const petit = (t) => `<p class="vv-pied" style="margin:0 0 4px;font-family:${P};font-size:12px;line-height:16px;color:${V.surBleu2}">${t}</p>`;
+  const lienDoux = (url, mot) => `<a href="${echapperHtml(url)}" style="color:${V.surBleu2};text-decoration:underline">${echapperHtml(mot)}</a>`;
   const blocsPied = [];
-  if (bouton && urlBouton) blocsPied.push(petit(`${echapperHtml(tm(lang, 'g.secours'))}<br><span style="word-break:break-all;color:${V.surBleu}">${echapperHtml(urlBouton)}</span>`));
+  // (1er déc., v4 — « pas d'URL brute ») le lien en clair reste dans le texte brut seulement.
   if (pied) blocsPied.push(petit(`${echapperHtml(pied.texte)}${lienPied ? ` ${lienDoux(lienPied, majuscule(pied.motLien || 'lien'))}.` : ''}`));
   // (1er déc., « pied minimal ») La signature et « Gérer mes e-mails » sur UNE ligne.
   if (signature) blocsPied.push(petit(`${echapperHtml(signature.replace(/ · vrm\.center$/, ''))} · ${lienDoux(SITE, 'vrm.center')}${facultatif ? ` · ${lienDoux(LIEN_GERER, tm(lang, 'g.gerer'))}` : ''}`));
@@ -173,10 +171,10 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   const corps = (tete1 ? p(tete1) : '')
     + btn
     + reste1.map((t) => p(t)).join('')
-    + (liste.length ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px">${liste.map((x) => `<tr><td class="vv-gris" valign="top" style="width:18px;padding:0 0 10px;font-family:${P};font-size:16px;line-height:1.55;color:${V.gris}">•</td><td class="vv-encre" style="padding:0 0 10px;font-family:${P};font-size:16px;line-height:1.55;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>` : '')
+    + (liste.length ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px">${liste.map((x) => `<tr><td class="vv-gris" valign="top" style="width:16px;padding:0 0 8px;font-family:${P};font-size:15px;line-height:22px;color:${V.gris}">•</td><td class="vv-encre" style="padding:0 0 8px;font-family:${P};font-size:15px;line-height:22px;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>` : '')
     + tableChiffres
     + suite.map((t) => p(t)).join('')
-    + (apres ? p(apres, `font-size:14px;color:${V.gris}`).replace('class="vv-encre"', 'class="vv-gris"') : '');
+    + (apres ? p(apres, 'font-size:13px;line-height:20px') : '');
   // (Un e-mail sans rien dans la carte garde sa carte : le titre seul dit ce que c'est.)
   const html = enveloppeVerre({ lang, titreDoc: echapperHtml(titre), apercuHtml: echapperHtml(apercu), teteHtml: tete, corpsHtml: corps, piedHtml: blocsPied.join('') });
   return { texte, html };

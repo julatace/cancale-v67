@@ -83,8 +83,9 @@ const PIED = 'data-vv="pied"';
         exige(t.trim().length > 30 && (m.marque || t.includes(dec(titre))) && (!m.bouton || (aHref[0] && t.includes(dec(aHref[0][1])))), `B3 ${n} : texte brut vide, ou sans le titre / l’adresse du bouton`);
         // B4
         const imgs = [...h.matchAll(/<img\b[^>]*>/gi)].map((x) => x[0]);
-        const bonnes = imgs.filter((i) => i.includes(`src="${V.logo}"`) && !/width="1"|height="1"/.test(i));
-        exige(m.marque ? imgs.length === 0 : (imgs.length === 1 && bonnes.length === 1), `B4 ${n} : image(s) en trop (pixel espion ?) : ${imgs.map((i) => i.slice(0, 80)).join(' | ')}`);
+        // (1er déc., v4) Le logo du jour ET sa version de nuit (mot blanc), rien d'autre.
+        const bonnes = imgs.filter((i) => (i.includes(`src="${V.logo}"`) || i.includes(`src="${V.logoNuit}"`)) && !/width="1"|height="1"/.test(i));
+        exige(m.marque ? imgs.length === 0 : (imgs.length === 2 && bonnes.length === 2), `B4 ${n} : image(s) en trop (pixel espion ?) : ${imgs.map((i) => i.slice(0, 80)).join(' | ')}`);
         exige(!/background(-image)?\s*[:=]\s*["']?url\(/i.test(h.replace(FEUILLE, '')) && !/<(?:iframe|object|embed|script)\b/i.test(h), `B4 ${n} : ressource distante ou script`);
         // B5
         const attendus = [...(m.montants || []).map((x) => MT.eurosMail(x, l)), ...(m.montantsCentimes || []).map((c) => MT.eurosFr(c / 100))];

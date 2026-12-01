@@ -228,7 +228,7 @@ const notifsDe = (owner) => { const j = base.get(k(owner, 'push_journal')); cons
     // (1er déc., lot mails-cycle) La date en toutes lettres (le gabarit du cycle) ; le bouton ouvre le PORTAIL Stripe de
     // CE client par un lien signé (`stripe-lien`, action « portail ») — plus le chemin dans l'app.
     const dLong = dansJours(3).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' });
-    dit(new RegExp(`renouvelé le ${dLong}`).test(mA.sujet) && d3, 'R2 la date LUE chez Stripe (fin de période sur l’article), en toutes lettres', mA.sujet);
+    dit(new RegExp(`renouvelé le ${dLong.replace(/ /g, '[ \\u00A0]')}`).test(mA.sujet) && d3, 'R2 la date LUE chez Stripe (fin de période sur l’article), en toutes lettres', mA.sujet);
     dit(/résilier/i.test(mA.texte) && /Gérer mon abonnement : https:\/\/vrm\.center\/api\/compte\?mode=stripe-lien&j=a{8}-a{4}-[0-9a-f-]+\.portail\./.test(mA.texte), 'R3 « Gérer mon abonnement » : UN bouton vers le portail Stripe de CE client (lien signé), « résilier » dit');
     dit(aB.length === 1 && /essai VRM se termine le/.test(mB.sujet) && /19,99\s€/.test(mB.texte) && /VRM Pro/.test(mB.texte), 'R4 fin d’essai : « ton essai se termine le … », le montant et le plan Pro', mB.sujet + ' · ' + mB.texte.slice(0, 200));
     const nA = notifsDe(A);

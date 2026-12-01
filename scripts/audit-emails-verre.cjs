@@ -81,15 +81,16 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     exige(new RegExp(`data-vv="fond"[^>]*bgcolor="${V.fond}"[^>]*background-color:${V.fond};background-image:none`).test(html), 'F1 fond gris clair uni absent');
     exige(['tete', 'titre', 'carte'].concat(marque ? [] : ['pied']).every((x) => html.includes(`data-vv="${x}"`)), 'F1 tête, titre, carte ou pied absent');
     exige(new RegExp(`data-vv="titre"[\\s\\S]{0,200}<h1[^>]*color:${V.surFond}`).test(html), 'F1 le titre n’est pas à l’encre sur le gris');
-    exige(new RegExp(`data-vv="carte"[^>]*bgcolor="${V.carte}"[^>]*border:1px solid ${V.bordCarte};border-radius:18px[^>]*box-shadow`).test(html), 'F1 la carte blanche arrondie au filet fin manque');
+    // (1er déc., v4) Aucune carte : le contenu aligné à gauche sur le fond uni.
+    exige(new RegExp(`data-vv="carte"[^>]*bgcolor="${V.carte}"[^>]*text-align:left`).test(html), 'F1 le contenu aligné à gauche sur le fond uni (v4) manque');
     const pleins = (html.match(/<td[^>]*data-vv="plein"/g) || []).length;
-    exige(pleins <= 1 && (!pleins || new RegExp(`data-vv="plein"[^>]*bgcolor="${V.plein}"`).test(html) && /line-height:48px/.test(html)), `F2 ${pleins} plein(s) — au plus un, d’encre, 48 px`);
+    exige(pleins <= 1 && (!pleins || new RegExp(`data-vv="plein"[^>]*bgcolor="${V.plein}"`).test(html) && new RegExp(`line-height:${V.hauteurBouton}px`).test(html) && /display:inline-block;padding:0 20px/.test(html)), `F2 ${pleins} plein(s) — au plus un, d’encre, ${V.hauteurBouton} px, à la largeur de son texte`);
     exige(!/<link\b|@import|<script\b/i.test(html) && !/<style>[^<]*url\(/i.test(html), 'F3 feuille, police ou script externe');
     const sansStyle = [...html.replace(/<!--\[if mso\]>[\s\S]*?<!\[endif\]-->/g, "").matchAll(/<(td|p|a|h1)\b(?![^>]*\bstyle=)[^>]*>/g)].map((x) => x[0].slice(0, 60));
     exige(!sansStyle.length, `F3 sans style en ligne : ${sansStyle.slice(0, 3).join(' | ')}`);
-    exige(/max-width:600px/.test(html) && /<!--\[if mso\]><table role="presentation" width="600"/.test(html), 'F3 largeur 600 (et table fantôme d’Outlook) absente');
+    exige(new RegExp(`max-width:${V.largeur}px`).test(html) && new RegExp(`<!--\\[if mso\\]><table role="presentation" width="${V.largeur}"`).test(html), `F3 largeur ${V.largeur} (et table fantôme d’Outlook) absente`);
     const imgs = [...html.matchAll(/<img\b[^>]*src="([^"]*)"/g)].map((x) => x[1]);
-    exige(marque ? imgs.length === 0 : (imgs.length === 1 && imgs[0] === V.logo), `F4 images : ${JSON.stringify(imgs)}`);
+    exige(marque ? imgs.length === 0 : (imgs.length === 2 && imgs[0] === V.logo && imgs[1] === V.logoNuit), `F4 images : ${JSON.stringify(imgs)}`);
     exige(!/src="data:|url\(data:/i.test(html), 'F4 image en base64');
     exige(Buffer.byteLength(html) < 100 * 1024, `F5 poids ${Math.round(Buffer.byteLength(html) / 1024)} Ko`);
     exige(/@media \(prefers-color-scheme:dark\)/.test(html) && /\[data-ogsc\] \.vv-encre/.test(html), 'F6 sombre (prefers-color-scheme + data-ogsc) absent');
@@ -105,7 +106,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       const vars = [...html.matchAll(/\{\{\s*\.([A-Za-z]+)/g)].map((x) => x[1]);
       // (1er déc.) + les variables des notifications de sécurité (OldEmail, Provider, FactorType).
       exige(vars.every((x) => ['ConfirmationURL', 'Token', 'TokenHash', 'Email', 'NewEmail', 'Data', 'SiteURL', 'RedirectTo', 'OldEmail', 'Provider', 'FactorType'].includes(x)), `F7 variable inconnue de Supabase : ${vars.join(',')}`);
-      if (modele.code) exige(/data-vv="code"[^>]*font-size:3[0-9]px[^>]*user-select:all/.test(html), 'F7 le code n’est pas EN GRAND et sélectionnable');
+      if (modele.code) exige(/data-vv="code"[\s\S]{0,500}font-size:3[0-9]px[^>]*user-select:all/.test(html), 'F7 le code n’est pas EN GRAND et sélectionnable');
     }
     return f;
   }
@@ -125,7 +126,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   const paires = [
     ['encre/carte', V.encre, V.carte, 4.5], ['gris/carte', V.gris, V.carte, 4.5], ['lien/carte', V.lien, V.carte, 4.5], ['encre/puits', V.encre, V.puits, 4.5], ['gris/puits', V.gris, V.puits, 4.5],
     ['mot/plein', V.pleinMot, V.plein, 4.5], ['titre/fond', V.surFond, V.fond, 4.5], ['pied/fond', V.surFond2, V.fond, 4.5],
-    ['nuit encre/carte', N.encre, N.carte, 4.5], ['nuit gris/carte', N.gris, N.carte, 4.5], ['nuit lien/carte', N.lien, N.carte, 4.5], ['nuit gris/puits', N.gris, N.puits, 4.5], ['nuit mot/plein', N.pleinMot, N.plein, 4.5], ['nuit titre/fond', N.surFond, N.fond, 4.5], ['nuit pied/fond', N.surFond2, N.fond, 4.5], ['nuit encre/puits', N.encre, N.puits, 4.5],
+    ['nuit encre/carte', N.encre, N.carte, 4.5], ['nuit gris/carte', N.gris, N.carte, 4.5], ['nuit lien/carte', N.lien, N.carte, 4.5], ['nuit gris/puits', N.gris, N.puits, 4.5], ['nuit mot/plein', N.pleinMot, N.plein, 4.5], ['gris/blanc', V.gris, V.fond, 4.5], ['nuit titre/fond', N.surFond, N.fond, 4.5], ['nuit pied/fond', N.surFond2, N.fond, 4.5], ['nuit encre/puits', N.encre, N.puits, 4.5],
   ];
   const fautesC = paires.filter(([, a, b, s]) => C(a, b) < s).map(([n, a, b]) => `F8 ${n} ${C(a, b).toFixed(2)}:1 < 4,5`);
 
@@ -133,16 +134,16 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
   const fautes = tout(mails, supa).concat(fautesC);
   for (const f of fautes) console.error('✗ ' + f);
   rouge += fautes.length;
-  if (!fautes.length) console.log(`✓ ${Object.keys(mails).length} e-mails de VRM et ${MODELES.length} modèles Supabase (fr + en) : la forme commune (gris clair et encre, comme l’app), un plein d’encre, styles en ligne, 600 px, logo hébergé, < 100 Ko, sombre, variables Supabase, contrastes AA (${paires.map(([n, a, b]) => `${n} ${C(a, b).toFixed(1)}`).join(' · ')})`);
+  if (!fautes.length) console.log(`✓ ${Object.keys(mails).length} e-mails de VRM et ${MODELES.length} modèles Supabase (fr + en) : la forme commune (v4 sobre : fond uni, à gauche, 480 px), un plein d’encre, styles en ligne, 600 px, logo hébergé, < 100 Ko, sombre, variables Supabase, contrastes AA (${paires.map(([n, a, b]) => `${n} ${C(a, b).toFixed(1)}`).join(' · ')})`);
 
   if (process.argv.includes('--prouve')) {
     const muter = (fn) => { const M = Object.fromEntries(Object.entries(mails).map(([k, v]) => [k, fn(v, k)])); const S = Object.fromEntries(Object.entries(supa).map(([k, v]) => [k, fn(v, k)])); return tout(M, S).length; };
     const mutations = [
       ['F1 feuille commune changée', (h, k) => (k === 'bilan du mois' ? h.split('.vv-carte{').join('.vv-x{') : h)],
-      ['F1 titre sur la carte (encre)', (h, k) => (k === 'magic_link' ? h.split(`color:${V.surBleu};word-break`).join(`color:${V.encre};word-break`) : h)],
-      ['F2 deux pleins', (h, k) => (k === 'essai j1' ? h.replace(/(<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px">[\s\S]*?<\/table>)/, '$1$1') : h)],
+      ['F1 titre sur la carte (encre)', (h, k) => (k === 'magic_link' ? h.split(`color:${V.surBleu};word-break`).join('color:#FFFFFF;word-break') : h)],
+      ['F2 deux pleins', (h, k) => (k === 'essai j1' ? h.replace(/(<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">[\s\S]*?<\/table>)/, '$1$1') : h)],
       ['F3 feuille externe', (h, k) => (k === 'invite' ? h.replace('</head>', '<link rel="stylesheet" href="https://exemple.test/a.css"></head>') : h)],
-      ['F3 style en ligne retiré', (h, k) => (k === 'e-mail d’essai' ? h.replace(/<p class="vv-encre" style="[^"]*"/, '<p class="vv-encre"') : h)],
+      ['F3 style en ligne retiré', (h, k) => (k === 'e-mail d’essai' ? h.replace(/<p class="vv-gris" style="[^"]*"/, '<p class="vv-gris"') : h)],
       ['F4 logo en base64', (h, k) => (k === 'preuve d’adresse' ? h.split(`src="${V.logo}"`).join('src="data:image/png;base64,AAAA"') : h)],
       ['F4 logo VRM sur la facture d’un vendeur', (h, k) => (k === 'facture Pro' ? h.replace('<tr><td data-vv="tete"', `<tr><td><img src="${V.logo}" width="32" height="32" alt="" style="display:block"></td></tr><tr><td data-vv="tete"`) : h)],
       ['F5 trop lourd', (h, k) => (k === 'recovery' ? h.replace('</body>', `<p style="margin:0">${'x'.repeat(110 * 1024)}</p></body>`) : h)],
@@ -158,5 +159,5 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     }
   }
   if (rouge) { console.error(`${rouge} faute(s).`); process.exit(1); }
-  console.log('OK : tous les e-mails ont la forme commune (gris clair et encre).');
+  console.log('OK : tous les e-mails ont la forme commune (v4 sobre).');
 })().catch((e) => { console.error('✗ ' + (e && e.stack || e)); process.exit(1); });
