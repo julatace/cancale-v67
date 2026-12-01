@@ -179,6 +179,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
   try {
     const w = await sw();
     dit(!!w, 'le service worker de la vraie extension démarre');
+    if (process.env.TRACE_ONGLETS) await w.evaluate(() => { const n = (k, x) => chrome.storage.local.get('__tabsBanc').then((o) => chrome.storage.local.set({ __tabsBanc: [...((o && o.__tabsBanc) || []), new Date().toISOString().slice(11, 19) + ' ' + k + ' ' + JSON.stringify(x)].slice(-200) })); chrome.tabs.onRemoved.addListener((id, i) => n('removed', [id, i])); chrome.tabs.onReplaced.addListener((a, r) => n('replaced', [a, r])); chrome.tabs.onCreated.addListener((t) => n('created', [t.id, t.url || t.pendingUrl])); chrome.tabs.onUpdated.addListener((id, i) => { if (i.discarded != null || i.url) n('updated', [id, i]); }); });
     if (!w) throw new Error('pas de service worker');
     // ── Connexion de l'extension à VRM (sa session à elle, comme « Me connecter » de la carte) ──────────────────
     const s = M.ouvrir(M.USERS.get(U.email));
@@ -620,6 +621,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
     if (process.env.SIM_REQ) console.log('REQ\n' + V.st.req.filter((e) => !e.page || process.env.SIM_REQ === '2').map((e) => `${new Date(e.t).toISOString().slice(14, 23)} ${e.uid} ${e.m} ${e.h} ${e.p}${e.page ? ' (page)' : ''} → ${e.status} ${String(e.origine).slice(0, 30)}`).join('\n'));
     if (erreurs.length) note('erreurs de page : ' + [...new Set(erreurs)].slice(0, 5).join(' | '));
     { const e = await dansSW(async () => (await chrome.storage.local.get('__erreursBanc')).__erreursBanc || []); note('erreurs du worker : ' + JSON.stringify(e).slice(0, 1500)); note('workers vus : ' + ctx.serviceWorkers().map((x) => x.url().split('/').pop()).join(',')); }
+    if (process.env.TRACE_ONGLETS) { const t = await dansSW(async () => (await chrome.storage.local.get(['__tabsBanc', 'vrmOngletTravail']))); console.log('ONGLETS', JSON.stringify(t, null, 0).slice(0, 6000)); }
     if (process.env.SIM_DIAG) { const d = await dansSW(async () => { try { return ((await chrome.storage.local.get('vrmDiagRecents')).vrmDiagRecents || []).map((x) => x.k); } catch (_) { return null; } }); console.log('DIAG', JSON.stringify(d).slice(0, 3000)); }
     await ctx.close().catch(() => {}); await M.fermer().catch(() => {});
     try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {}

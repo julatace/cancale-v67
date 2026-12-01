@@ -2332,7 +2332,7 @@ function vrmVerifVisible(sel) {
         <div class="p-pour" data-fav-raison-fin>${esc(quoi)}${pas ? ` <span class="p-dans" data-fav-comptes="${cf.pas}:${cf.sautes}:${cf.attente}:${cf.annules}">· ${esc(motsComptesFav(cf, true))}</span>` : ''}</div>
         ${st.fin.bilan ? `<details class="p-pq"><summary>${esc(TU('f6_pourquoi'))}</summary><div class="p-pour" data-fav-bilan>${esc(st.fin.bilan)}</div>${env > 0 && r !== 'robot' ? `<div class="p-pour" data-fav-ensuite>${esc(TU('f_ensuite'))}</div>` : ''}</details>` : ''}
         ${inc ? `<div class="p-pour" data-fav-verifier="${inc}"><b>${esc(TU('f_verifier', { n: inc }))}</b></div>` : ''}
-        <div class="p-gestes">${relancer.length ? `<button class="vu-btn vu-plein" data-fav-relancer="${esc(relancer.join(','))}">${esc(pl(relancer.length, 'f_relancer_1', 'f_relancer_n'))}</button>` : ''}<button class="vu-btn vu-sec" data-fav-ok>OK</button></div>
+        <div class="p-gestes">${relancer.length ? `<button class="vu-btn vu-plein" data-fav-relancer="${esc(relancer.join(','))}">${esc(r === 'travail_ferme' ? TU('c_reprendre') : pl(relancer.length, 'f_relancer_1', 'f_relancer_n'))}</button>` : ''}<button class="vu-btn vu-sec" data-fav-ok>OK</button></div>
       </section>`;
     }
     return '';

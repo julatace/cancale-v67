@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.479.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -19097,19 +19097,62 @@ async function marquerOngletTravail(tabId, raison) {
 // 5.472.0 (`aussifile`) : un onglet Leboncoin ou Vestiaire qui finit de charger ⇒ une tâche de la file de CE site part peut-être (hors onglet de travail).
 try { chrome.tabs.onUpdated.addListener((tabId, info, tab) => { if (!info || info.status !== 'complete' || AUSSI_ONGLETS.has(tabId)) return; const u = String((tab && tab.url) || ''); if (!/^https:\/\/(?:[a-z0-9-]+\.)*(leboncoin\.fr|vestiairecollective\.com)\//i.test(u)) return; setTimeout(() => { aussiFileTick('onglet').catch(() => {}); }, 4000); }); } catch (_) {}
 try { chrome.tabs.onUpdated.addListener((tabId, info) => { if (!info || info.status !== 'complete') return; (async () => { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId === tabId && !(Number(m.fermeAt) > 0)) await marquerOngletTravail(tabId, m.raison || ''); })().catch(() => {}); }); } catch (_) {}
-async function ongletTravailVinted(acc, uid, opts = {}) {
+// ══ 5.479.0 (`travailtenu`, Julien, 1er déc. 14:41 : « Envoi arrêté : l'onglet de travail de VRM a été fermé », 0 sur 1, alors
+//  qu'il n'avait rien fermé — « corrige, elle ne marche pas ») — L'ONGLET DE TRAVAIL TENU, UN ENVOI NE MEURT PLUS À CAUSE DE LUI.
+//  Avant : toute disparition de son n° (vue par `tabs.onRemoved`) pendant une série valait « Julien l'a fermé » ⇒ arrêt, et un
+//  onglet déchargé par Chrome (économiseur de mémoire), en cours de chargement ou remplacé (`tabs.onReplaced`, nouveau n°) était
+//  abandonné pour un NOUVEL onglet — l'ancien n° restait celui de la file, la suivante le croyait fermé.
+//  Maintenant :
+//   · l'onglet ne se décharge plus pendant qu'il travaille (`autoDiscardable: false`, rendu à Chrome à la fin de la série) ;
+//     déchargé quand même ⇒ RECHARGÉ (même n°) ; en cours de chargement ⇒ attendu ; parti ailleurs ⇒ ramené sur Vinted ;
+//   · son n° change (`onReplaced`) ⇒ suivi, rien n'est dit ;
+//   · VRM le remplace lui-même (`remplacerOngletTravail`) ⇒ jamais compté comme fermé ;
+//   · il DISPARAÎT pendant que VRM s'en sert (navigation, geste, lecture : `occupe`) ⇒ ROUVERT UNE fois, la série continue à
+//     l'étape où elle était (le registre « jamais deux fois » et la conversation relue avant tout geste tiennent) ;
+//   · fermé HORS des gestes de VRM (le seul cas qu'une personne fait : un onglet tranquille qu'on ferme) — ou disparu une 2ᵉ fois
+//     dans la série ⇒ arrêt calme, rien de plus ne part, « Reprendre » dans le panneau.
+//  Gardes inchangées : SON onglet vinted.fr connecté sur CE compte, le compte revérifié avant chaque geste, une chose à la fois.
+const TRAVAIL_OCCUPE_MS = 2 * 60000;   // un geste de VRM dure moins que ça ; au-delà, l'onglet est « tranquille »
+let _travailChaine = Promise.resolve();
+// Une seule écriture du mémo à la fois (lire → changer → écrire) : jamais un mémo périmé réécrit par-dessus un plus frais.
+function majOngletTravail(fn) {
+  const p = _travailChaine.then(async () => {
+    let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
+    const n = fn(m && typeof m === 'object' ? m : null);
+    if (n && typeof n === 'object') { try { await chrome.storage.local.set({ [ONGLET_TRAVAIL]: n }); } catch (_) {} return n; }
+    return m;
+  });
+  _travailChaine = p.catch(() => {});
+  return p;
+}
+// VRM se sert de l'onglet (navigation, geste, lecture) : le marquer AVANT, le libérer APRÈS. Une disparition pendant ce temps
+//    n'est pas un geste de Julien.
+async function occuperOngletTravail(tabId, oui) {
+  if (tabId == null) return;
+  await majOngletTravail((m) => (m && m.tabId === tabId ? { ...m, occupe: oui ? Date.now() : 0 } : null));
+}
+// Pendant qu'il travaille, Chrome ne le décharge pas (économiseur de mémoire) ; rendu à Chrome quand la série est finie.
+async function tenirOngletTravail(tabId, tenir) {
+  if (tabId == null) return;
+  try { await chrome.tabs.update(tabId, { autoDiscardable: !tenir }); } catch (_) {}
+}
+async function rendreOngletTravail() {
+  let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
+  if (m && m.tabId != null) await tenirOngletTravail(m.tabId, false);
+}
+// VRM remplace lui-même l'onglet (déchargé qui ne se recharge pas, page morte) : le nouveau d'abord (le mémo pointe sur lui),
+//    l'ancien fermé ENSUITE — sa fermeture ne touche plus le mémo, jamais prise pour un geste de Julien.
+async function remplacerOngletTravail(acc, uid, opts = {}) {
+  let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
+  const ancien = m && m.tabId != null ? m.tabId : null;
+  const ot = await ouvrirOngletTravail(acc, uid, opts);
+  if (ancien != null && ot.tabId != null && ot.tabId !== ancien) { try { await chrome.tabs.remove(ancien); } catch (_) {} noterDiag('travail_remplace_vrm'); }
+  return ot;
+}
+async function ouvrirOngletTravail(acc, uid, opts = {}) {
   const domaine = (acc && acc.domain) || 'www.vinted.fr';
-  const pg = await pageVintedPour(acc);   // SON onglet vinted.fr, connecté sur CE compte : sans lui, rien ne part
+  const pg = await pageVintedPour(acc);
   if (pg.refus) return { refus: pg.refus };
-  let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
-  if (mem && mem.tabId != null) {
-    let t = null; try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; }
-    if (t && ongletDuDomaine(t, domaine)) { await poserOngletTravail({ ...mem, uid: String(uid), maj: Date.now(), fermeAt: 0, fermeDit: 0 }); marquerOngletTravail(t.id, opts.raison); return { tabId: t.id }; }
-    if (!t && Number(mem.fermeAt) > 0 && !mem.fermeDit && Number(mem.fermeAt) - Number(mem.maj || 0) < TRAVAIL_SERIE_MS && opts.serie !== false) {
-      // Fermé (vu par Chrome) pendant une série : on s'arrête et on le dit, une fois ; la suite (SON geste) en rouvrira un.
-      await poserOngletTravail({ ...mem, fermeDit: Date.now() }); noterDiag('travail_ferme'); return { refus: 'travail-ferme' };
-    }
-  }
   // 5.410.7 : un ONGLET vinted.fr dans SA fenêtre, juste à droite de l'onglet d'où il a touché (sinon de son onglet
   //    vinted.fr), épinglé, sans prendre le focus ; la petite fenêtre à part n'est plus qu'un repli.
   let ici = null; try { ici = await chrome.tabs.get(opts.depuis != null ? opts.depuis : pg.tabId); } catch (_) { ici = null; }
@@ -19120,14 +19163,69 @@ async function ongletTravailVinted(acc, uid, opts = {}) {
   try { t = await chrome.tabs.create({ url, active: false, pinned: true, ...(fen != null ? { windowId: fen } : {}), ...(ici && Number.isInteger(ici.index) ? { index: ici.index + 1 } : {}) }); } catch (_) { t = null; }
   if (!t || t.id == null) { try { if (chrome.windows && typeof chrome.windows.create === 'function') { const w = await chrome.windows.create({ url, type: 'popup', focused: false, ...TRAVAIL_FENETRE }); t = w && Array.isArray(w.tabs) && w.tabs[0] ? w.tabs[0] : null; fenetre = w && w.id != null ? w.id : null; } } catch (_) { t = null; } }
   if (!t || t.id == null) return { refus: 'onglet' };
-  await poserOngletTravail({ tabId: t.id, fenetre, uid: String(uid), depuis: Date.now(), maj: Date.now() });
-  if (!(await attendreOnglet(t.id))) return { refus: 'onglet' };
-  noterDiag('travail_ouvert');
+  const rouvert = opts.rouvrir === true;
+  await majOngletTravail((m) => ({ tabId: t.id, fenetre, uid: String(uid), depuis: Date.now(), maj: Date.now(), occupe: Date.now(),
+    ...(rouvert && m ? { serie: m.serie || 0, rouvertAt: Date.now() } : { serie: Date.now() }) }));
+  await tenirOngletTravail(t.id, true);
+  const charge = await attendreOnglet(t.id);
+  await occuperOngletTravail(t.id, false);   // ouvert et chargé : il redevient « tranquille » jusqu'au prochain geste
+  if (!charge) return { refus: 'onglet' };
+  noterDiag(rouvert ? 'travail_rouvert' : 'travail_ouvert');
   marquerOngletTravail(t.id, opts.raison);
-  return { tabId: t.id, cree: true };
+  return { tabId: t.id, cree: true, ...(rouvert ? { rouvert: true } : {}) };
 }
-try { chrome.tabs.onRemoved.addListener((tabId) => { (async () => { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; if (m && m.tabId === tabId) await poserOngletTravail({ ...m, fermeAt: Date.now() }); })().catch(() => {}); }); } catch (_) {}
-async function poserOngletTravail(o) { try { await chrome.storage.local.set({ [ONGLET_TRAVAIL]: o }); } catch (_) {} }
+async function ongletTravailVinted(acc, uid, opts = {}) {
+  const domaine = (acc && acc.domain) || 'www.vinted.fr';
+  const pg = await pageVintedPour(acc);   // SON onglet vinted.fr, connecté sur CE compte : sans lui, rien ne part
+  if (pg.refus) return { refus: pg.refus };
+  let mem = null; try { mem = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { mem = null; }
+  if (mem && mem.tabId != null) {
+    let t = null; try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; }
+    if (t) {
+      // Déchargé par Chrome (économiseur de mémoire) : rechargé, MÊME onglet, jamais un deuxième.
+      if (t.discarded || t.status === 'unloaded') { try { await chrome.tabs.reload(t.id); noterDiag('travail_recharge'); } catch (_) {} t = await attendreOnglet(t.id, null, 30000); }
+      // En train de charger (une page que VRM vient d'ouvrir) : attendu.
+      else if (t.status !== 'complete') t = (await attendreOnglet(t.id, null, 30000)) || t;
+      // Parti ailleurs (hors Vinted, autre domaine) : ramené sur la messagerie.
+      if (t && !ongletDuDomaine(t, domaine)) { const ok = await naviguerTravail(t.id, `https://${domaine}/inbox`, /^\/inbox(\/|$)/); noterDiag(ok ? 'travail_ramene' : 'travail_ramene_rate'); try { t = await chrome.tabs.get(mem.tabId); } catch (_) { t = null; } }
+      if (t && ongletDuDomaine(t, domaine)) {
+        await majOngletTravail((m) => (m && m.tabId === t.id ? { ...m, uid: String(uid), maj: Date.now(), fermeAt: 0, fermeDit: 0, ...(opts.serie === false ? { serie: Date.now(), rouvertAt: 0 } : {}) } : m));
+        if (t.autoDiscardable !== false) await tenirOngletTravail(t.id, true);
+        marquerOngletTravail(t.id, opts.raison); return { tabId: t.id };
+      }
+      // Toujours mort (déchargé qui ne revient pas) : VRM le remplace lui-même.
+      if (t) return remplacerOngletTravail(acc, uid, opts);
+    }
+    if (!t) {
+      const serieEnCours = opts.serie !== false && Number(mem.maj || 0) > Date.now() - TRAVAIL_SERIE_MS;
+      // Fermé HORS des gestes de VRM (vu par Chrome) pendant une série : on s'arrête et on le dit, une fois.
+      if (serieEnCours && Number(mem.fermeAt) > 0 && !mem.fermeDit) { await majOngletTravail((m) => (m ? { ...m, fermeDit: Date.now() } : null)); noterDiag('travail_ferme'); return { refus: 'travail-ferme' }; }
+      // Disparu PENDANT un geste de VRM (ou sans qu'on sache quand) : rouvert UNE fois dans la série, la suite repart de l'étape atteinte.
+      if (serieEnCours && Number(mem.perduAt) > 0) {
+        if (Number(mem.rouvertAt) > 0 && Number(mem.rouvertAt) >= Number(mem.serie || 0)) { await majOngletTravail((m) => (m ? { ...m, fermeAt: Date.now(), fermeDit: Date.now() } : null)); noterDiag('travail_perdu_deux_fois'); return { refus: 'travail-ferme' }; }
+        return ouvrirOngletTravail(acc, uid, { ...opts, rouvrir: true });
+      }
+    }
+  }
+  return ouvrirOngletTravail(acc, uid, opts);
+}
+// Le n° de l'onglet change (Chrome le remplace : `onReplaced`) : le mémo SUIT, rien n'est perdu ni dit.
+try { chrome.tabs.onReplaced.addListener((ajoute, retire) => { majOngletTravail((m) => (m && m.tabId === retire ? { ...m, tabId: ajoute, anciens: [...(Array.isArray(m.anciens) ? m.anciens : []), retire].slice(-5) } : null)).then((n) => { if (n && n.tabId === ajoute) { noterDiag('travail_renumerote'); tenirOngletTravail(ajoute, true); } }).catch(() => {}); }); } catch (_) {}
+// Disparu : remplacé par VRM (le mémo pointe déjà ailleurs : rien), pendant un geste de VRM (`perduAt` : rouvert une fois), sinon HORS de ses gestes (`fermeAt`).
+try { chrome.tabs.onRemoved.addListener((tabId) => { majOngletTravail((m) => {
+  if (!m || m.tabId !== tabId) return null;
+  const pendant = Number(m.occupe) > 0 && Date.now() - Number(m.occupe) < TRAVAIL_OCCUPE_MS;
+  return pendant ? { ...m, perduAt: Date.now() } : { ...m, fermeAt: Date.now() };
+}).catch(() => {}); }); } catch (_) {}
+async function poserOngletTravail(o) { await majOngletTravail(() => o); }
+// L'onglet utilisé par un geste a-t-il bougé pendant ce geste (perdu, renuméroté, déchargé) ?
+async function ongletTravailBouge(tabId, depuis) {
+  let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
+  if (m && (m.tabId !== tabId || Number(m.perduAt) >= Number(depuis))) return true;
+  let t = null; try { t = await chrome.tabs.get(tabId); } catch (_) { t = null; }
+  if (!t || !!t.discarded || t.status === 'unloaded') return true;
+  try { return !VINTED_HOTE.test(new URL(String(t.url || '')).hostname); } catch (_) { return true; }   // parti hors de Vinted
+}
 async function naviguerTravail(tabId, url, re) {
   try { await chrome.tabs.update(tabId, { url }); } catch (_) { return false; }
   return !!(await attendreOnglet(tabId, re));
@@ -19156,7 +19254,7 @@ async function etapeFormulaireBrute(acc, tabId, etape, d) {
   //    rien de relu ⇒ `perdu` (PAS « onglet » : le geste a peut-être eu lieu — jamais rejoué, toujours « incertain »).
   if ((!o || o.code === 'sans-reponse') && d && d.cle) { await attendreOnglet(tabId, null, 20000); if (await injecter()) { const o2 = await lancer('reponse', { cle: d.cle }); if (o2 && o2.ok) o = Object.assign({}, o2, etape === 'favoriOuvrir' || etape === 'favoriLien' || etape === 'favoriListe' || etape === 'favoriAccueil' ? { envoye: true } : {}); } }
   if (!o || typeof o !== 'object') o = { ok: false, code: 'perdu', parti: true };
-  try { await poserOngletTravail({ ...(((await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]) || {}), tabId, etape, maj: Date.now() }); } catch (_) {}
+  try { await majOngletTravail((m) => (m && m.tabId != null && m.tabId !== tabId ? null : { ...(m || {}), tabId, etape, maj: Date.now() })); } catch (_) {}
   if (o.code === 'captcha') { noterDiag('formulaire_captcha'); await poserCaptcha(acc, 0); }
   // 5.476 (`favorispage`) : un refus que la page a reçu pendant un FAVORI (geste ou lecture) est dit comme tel (« favoripage »).
   const familleRefus = (d && d.favori === true) || /^(favori|lire)/.test(String(etape || '')) ? 'favoripage' : 'formulaire';
@@ -19899,11 +19997,18 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     // 5.476 (`favorispage`) : le bail revérifié AU MOMENT où le geste part (un geste tenu dans la file ne part jamais sur un bail
     //    perdu pendant l'attente) — la garde que `vintedPageFavori` portait pour les requêtes (5.459.1, revue 3).
     if (x.favori && !bailFavoriVivant()) { noterDiag('favori_bail_perdu_file'); return { ok: false, status: 0, json: null, rienParti: true, bailPerdu: true, sansPage: 'bail' }; }
+    // 5.479 (`travailtenu`) : l'onglet de travail perdu, déchargé ou renuméroté PENDANT ce geste, alors que RIEN n'est parti
+    //    (ou que ce n'était qu'une lecture) ⇒ le geste est refait UNE fois dans l'onglet rouvert ; un geste peut-être parti ne se
+    //    refait JAMAIS (il reste « incertain » : la conversation est relue avant toute suite, le registre « jamais deux fois » tient).
+    let tabUtilise = null;
+    const corps = async () => {
+    if (x.favori && !bailFavoriVivant()) return { ok: false, status: 0, json: null, rienParti: true, bailPerdu: true, sansPage: 'bail' };
     const pg = await pageVintedPour(acc);
     if (pg.refus) { noterDiag('interface_' + pg.refus); return { status: 0, ok: false, json: null, rienParti: true, sansPage: pg.refus }; }
     const ot = await ongletTravailVinted(acc, uid, { chemin: g.route(x) });
     if (ot.refus) return { status: 0, ok: false, json: null, rienParti: true, sansPage: ot.refus === 'travail-ferme' ? 'onglet' : ot.refus, travailFerme: ot.refus === 'travail-ferme' };
     const tab = ot.tabId;
+    tabUtilise = tab; await occuperOngletTravail(tab, true);
     let chemin = ''; try { chemin = new URL(String((await chrome.tabs.get(tab)).url || '')).pathname; } catch (_) { chemin = ''; }
     // 5.476 : `recharger` (une lecture) ⇒ la page est rouverte même si elle est déjà montrée (la page relit d'elle-même).
     if (!g.re(x).test(chemin) || (x.lecture === true && x.recharger === true)) {
@@ -19926,6 +20031,16 @@ async function interfaceVinted(acc, geste, d, opts = {}) {
     //    jamais un « rien n'est parti » de VRM, jamais un doute : seulement SA réponse lue.
     { const sorteRefus = refusLuPourNote(r, geste); if (sorteRefus) noterCarnet(uid, sorteRefus); }
     if (r.rienParti && r.raison) { try { await marquerOngletTravail(tab, r.raison); } catch (_) {} }
+    return r;
+    };
+    let r = null, t0 = Date.now();
+    for (let essai = 0; ; essai++) {
+      t0 = Date.now(); tabUtilise = null;
+      try { r = await corps(); } finally { if (tabUtilise != null) await occuperOngletTravail(tabUtilise, false); }
+      const sur = r && !r.travailFerme && !r.bailPerdu && !r.captcha && !r.robot && !r.pause && (r.rienParti || (x.lecture === true && r.incertain));
+      if (essai >= 1 || !sur || tabUtilise == null || !(await ongletTravailBouge(tabUtilise, t0))) break;
+      noterDiag('interface_reprise_onglet');
+    }
     return r;
   }, acc));
 }
@@ -24485,6 +24600,8 @@ async function poserEtatFavorisCarte(st) {
   try { await chrome.storage.local.set({ [FAVORIS_CARTE_CLE]: st }); } catch (_) { return false; }
   // (5.406) L'écran « action en cours » suit la file (jamais l'inverse).
   try { await poserActionEnCours(st); } catch (_) {}
+  // 5.479 (`travailtenu`) : la série finie, l'onglet de travail est rendu à l'économiseur de mémoire de Chrome.
+  if (st && !st.actif && st.fin) { try { await rendreOngletTravail(); } catch (_) {} }
   return true;
 }
 // 5.407 : les favoris COCHABLES de l'aperçu montré (ceux que VRM a vérifiés : article encore en
@@ -24532,7 +24649,9 @@ function jobsDuLot(vue, sel) {
 // 5.410.7 : l'onglet de travail fermé (vu par Chrome) après le début de l'envoi ⇒ la file s'arrête, et c'est dit.
 async function travailFermeDepuis(depuis, tabId) {
   let m = null; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { m = null; }
-  if (!m || tabId == null || m.tabId !== tabId) return false;
+  // 5.479 (`travailtenu`) : l'onglet a pu être renuméroté ou rouvert depuis le début de la série — la fermeture HORS des gestes
+  //    de VRM compte, quel que soit son n° (avant : seul le n° du début comptait).
+  if (!m || tabId == null) return false;
   return Number(m.fermeAt) > Number(depuis || 0);
 }
 // Ce que la carte demande : `apercu` (lecture), `lancer` (SON clic), `arreter`.
