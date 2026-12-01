@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · eBay envoi** : étiquette prise sur eBay déposée sur la vente (refusée si autre commande), dans « Imprimer N » ; « Livrée » lue chez eBay (`GetOrders`), jamais d'un délai. `2026-12-01-ebay-envoi.md`. Geste : une vraie vente eBay.
 - **1er déc. · eBay comme Vinted** : Annonces (en ligne, terminées, vendues ; Terminer / Remettre en vente), Ventes (« À envoyer », montant reçu). `2026-12-01-ebay-parite.md`.
-- **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
