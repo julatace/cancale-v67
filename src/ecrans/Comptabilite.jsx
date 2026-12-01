@@ -17100,8 +17100,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // et le transporteur LU (son logo) — rien d'autre.
         let trV = null; try { trV = transporteurVente(b, tid); } catch (_) { trV = null; }
         return { titre: o.title, numero: (o && o._venteEmail) ? ((effEntry(o) || {}).numero || '') : (((saleOv[tid] || {}).numero) || (b && b.numero) || ''), compte: o._acc ? accNameOf(o._acc) : '', jours: t.daysLeft, plateforme: 'vinted', jour: t.jour, heure: t.heure, limiteAt: t.at, estimee: t.limite === 'estimee', tx: tid,
-          pdf: lignesPdfPhoto([cap && cap.row, b && b.hasPdf ? b._row : null]), suivi: (b && b.suivi) || '', tr: (trV && trV.cle) || '', trNom: (trV && trV.cle && trV.nom) || '' };
-      }).concat(colisEb.aPoster.map((x) => ({ titre: x.titre, numero: numDeSkuEbay(x.sku) || '', compte: x.pseudo || '', jours: x.jours, plateforme: 'ebay' })));
+          pdf: lignesPdfPhoto([cap && cap.row, b && b.hasPdf ? b._row : null]), suivi: (b && b.suivi) || '', tr: (trV && trV.cle) || '', trNom: (trV && trV.cle && trV.nom) || '',
+          // (1er déc., lien-aide) la photo de CETTE vente (sa transaction, puis son article — jamais par le titre)
+          photo: (() => { try { return (tid && photoVentePubliee(tid)) || photoCommande(o) || ''; } catch (_) { return ''; } })() };
+      }).concat(colisEb.aPoster.map((x) => ({ titre: x.titre, numero: numDeSkuEbay(x.sku) || '', compte: x.pseudo || '', jours: x.jours, plateforme: 'ebay', photo: (() => { try { return photoArticle(x) || ''; } catch (_) { return ''; } })() })));
       // ⚠️ (revue du 23 oct.) « À RETIRER » = EXACTEMENT ce que la tuile compte
       // en ligne (`pickupUnion.emailList` + `extra`, §11). Les colis « à
       // vérifier » (délai dépassé, garde du transporteur dépassée) étaient mêlés
