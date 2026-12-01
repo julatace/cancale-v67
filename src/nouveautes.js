@@ -32,8 +32,14 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot achats-suivi-complet) docs/passation/2026-12-01-achats-suivi-complet.md : tous les transporteurs, l'argent à revenir, les points relais.
   { id: 'achats-points-relais', date: '2026-12-01', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
+  { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
+  { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
   { id: 'offres-partout', date: '2026-12-01', titre: 'Faire une offre à l’acheteur', phrase: 'Dans VRM et le panneau : l’extension tape ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (1er déc., Julien : « fais de meilleures stats, plus visuel ») docs/passation/historique-interface-stock.md (« Statistiques plus visuelles »).
+  { id: 'stats-visuelles', date: '2026-12-01', titre: 'Statistiques : évolution, écarts et répartition', phrase: 'Vendu, reçu et bénéfice par jour, semaine ou mois.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., lot facture-acheteur-pro-bouton) docs/passation/2026-11-30-facture-acheteur-pro.md : le bouton partout, la preuve par la transaction.

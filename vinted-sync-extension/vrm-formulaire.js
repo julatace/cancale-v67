@@ -25,7 +25,7 @@
 //  formulaire et la réponse attendue.
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
-  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.5) return;
+  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.6) return;
   const SEL = Object.freeze({
     vendre: 'a[data-testid="header-upload-item-button"]',
     photos: 'input[data-testid="add-photos-input"]',
@@ -588,6 +588,35 @@
   const TROUVES = [];
   let MEMOIRE = {};
   function noterTrouve(nom, r) { try { if (!r) return; TROUVES.push({ nom, s: r.el ? String(r.strategie || '') : '', ambigu: !!r.ambigu, essais: (r.essais || []).map((e) => ({ s: e.s, n: e.n })).slice(0, 8) }); if (TROUVES.length > 12) TROUVES.shift(); } catch (_) {} }
+  // ══ 5.476 (`favorispage`, Julien, 1er déc. : « VRM ne fait plus AUCUNE requête directe à Vinted ») ═══════════════════════
+  //  Ce que la page de Vinted a REÇU elle-même (jamais une requête de VRM) : inject.js le garde en mémoire de la page
+  //  (`__vrmLuPage` : conversation, transaction, commande, liste des notifications), borné, sans rien envoyer ni stocker.
+  const luPage = () => { const L = globalThis.__vrmLuPage; return L && typeof L === 'object' ? L : null; };
+  // La liste des notifications telle que la page l'a reçue, page par page : { page, tot, l:[{id, link}] } (identifiants seulement).
+  function notifsLuesPage() {
+    try {
+      const L = luPage(); if (!L || !L.notifs) return [];
+      const out = [];
+      for (const e of Object.values(L.notifs).slice(-40)) {
+        const j = e && e.j; const l = j && Array.isArray(j.notifications) ? j.notifications : null; if (!l) continue;
+        const pg = j.pagination && typeof j.pagination === 'object' ? j.pagination : {};
+        const page = Number(pg.current_page) || Number(e.page) || 0, tot = Number(pg.total_pages);
+        if (!Number.isInteger(page) || page < 1 || page > 1000) continue;
+        out.push({ page, tot: Number.isInteger(tot) && tot >= 0 && tot <= 1000 ? tot : null, l: l.slice(0, 200).map((x) => ({ id: String((x && x.id) || '').slice(0, 40), link: typeof (x && x.link) === 'string' ? x.link.slice(0, 400) : '' })) });
+      }
+      return out;
+    } catch (_) { return []; }
+  }
+  // Le prix MONTRÉ sur la page d'une annonce : `data-testid="item-price"` (et ses variantes), sinon les méta `itemprop`.
+  //  Plusieurs valeurs différentes ⇒ rien (jamais un prix deviné entre deux).
+  function prixVuArticle() {
+    const vals = [];
+    const lire = (t) => { const m = /(\d{1,6}(?:[\s.  ]\d{3})*(?:[.,]\d{1,2})?)\s*€|€\s*(\d{1,6}(?:[.,]\d{1,2})?)/.exec(String(t || '')); if (!m) return null; const n = Number(String(m[1] || m[2]).replace(/[\s.  ](?=\d{3}\b)/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 && n < 100000 ? n : null; };
+    try { for (const el of document.querySelectorAll('[data-testid="item-price"], [data-testid$="item-price"], [data-testid*="item-price" i]')) { if (deVrm(el) || !visible(el)) continue; const n = lire(el.textContent); if (n != null) vals.push(n); } } catch (_) {}
+    if (!vals.length) { try { const m = document.querySelector('meta[itemprop="price"]'), c = document.querySelector('meta[itemprop="priceCurrency"]'); const n = m ? Number(String(m.getAttribute('content') || '').replace(',', '.')) : NaN; if (Number.isFinite(n) && n > 0 && (!c || /^EUR$/i.test(String(c.getAttribute('content') || 'EUR')))) vals.push(n); } catch (_) {} }
+    const u = [...new Set(vals.map((v) => Math.round(v * 100)))];
+    return u.length === 1 ? { montant: u[0] / 100, devise: 'EUR' } : null;
+  }
   const ETAPES = {
     async etat() { return { ok: true, chemin: location.pathname, captcha: captcha(), formulaire: !!document.querySelector(SEL.titre) }; },
     async ouvrirVente() {
@@ -827,7 +856,7 @@
         // 5.440 : « absent » ne se dit que sur une VRAIE liste de notifications (au moins une ligne de favori ou de notification
         //    native) ; une page qui n'en montre aucune n'est pas la liste (adresse changée, page d'erreur) ⇒ nommé, rien sauté.
         if (t.absent && !document.querySelector('a[href*="/want_it/"], a[href*="receiver_id="], a[href*="offering_id="], [data-testid*="notification" i]')) return manque('notifications-introuvables');
-        if (t.absent) return absent({ liste: true, fin, lignes: compte });
+        if (t.absent) return absent({ liste: true, fin, lignes: compte, notifsLues: notifsLuesPage() });
         try { t.el.scrollIntoView({ block: 'center' }); } catch (_) {}
         l = { el: t.el };
       } else if (!l.el) {
@@ -852,7 +881,7 @@
         if (t.captcha) return vuCaptcha(); if (t.ambigu) return manque('favori-notification-ambigue');
         // 5.440.2 : combien de lignes la cloche montre (lignes de favori ou de notification visibles) — le fond s'en sert pour
         //    aller DIRECTEMENT à la page complète quand la ligne d'un favori est plus bas dans la liste de Vinted.
-        if (t.absent) { const vues = [...document.querySelectorAll('a[href*="/want_it"], a[href*="receiver_id="], a[href*="offering_id="], a[href*="/items/"]')].filter((x) => visible(x) && !x.closest('header, footer, [role="banner"]')).length; return absent({ cloche: !!p, voirTout: (p && p.voirTout) || '', lignes: vues }); }
+        if (t.absent) { const vues = [...document.querySelectorAll('a[href*="/want_it"], a[href*="receiver_id="], a[href*="offering_id="], a[href*="/items/"]')].filter((x) => visible(x) && !x.closest('header, footer, [role="banner"]')).length; return absent({ cloche: !!p, voirTout: (p && p.voirTout) || '', lignes: vues, notifsLues: notifsLuesPage() }); }
         l = { el: t.el };
       }
       // 2. La ligne du favori (le lien porte l'article ET la personne) : un clic ; la page ouvre la conversation.
@@ -905,6 +934,47 @@
     async favoriAccueil(d) { return ETAPES.favoriOuvrir(Object.assign({}, d || {}, { liste: false })); },
     // 5.440.2 : l'adresse native du favori ouverte par le fond ⇒ la conversation que la page ouvre elle-même.
     async favoriLien(d) { return ETAPES.favoriOuvrir(Object.assign({}, d || {}, { direct: true })); },
+    // 5.476 (`favorispage`) — LIRE UNE CONVERSATION PAR LA PAGE (lecture seule : aucun clic, aucune requête de VRM).
+    //  La conversation MONTRÉE (identité : son n° dans l'adresse, ou son uuid dont la page a dit le n°), puis ce que la page a
+    //  reçu de Vinted pour elle (ancienne messagerie `n{n°}`, nouvelle `{uuid}`), sa transaction et sa commande si la page les a
+    //  lues. `cherche` : un texte dont on veut savoir s'il est AFFICHÉ dans le fil (la preuve d'un message parti).
+    async lireConversation(d) {
+      const conv = String((d && d.conv) || '');
+      if (!/^[1-9]\d{0,19}$/.test(conv)) return { ok: false, code: 'etape' };
+      if (captcha()) return vuCaptcha();
+      if (!(await attendreConv(conv, d, 15000))) return { ok: false, code: 'identite', chemin: location.pathname };
+      const u = uuidIci();
+      const prendre = (sorte, cle) => { const L = luPage(); const e = L && L[sorte] && cle ? L[sorte][cle] : null; return e && e.j && typeof e.j === 'object' ? e.j : null; };
+      const fin = Date.now() + Math.min(Math.max(Number(d && d.attendreMs) || 10000, 1000), 20000);
+      let ancien = prendre('conv', 'n' + conv), nouveau = u ? prendre('conv', u) : null;
+      while (!ancien && !nouveau && Date.now() < fin) { if (captcha()) return vuCaptcha(); await nap(250); ancien = prendre('conv', 'n' + conv); nouveau = u ? prendre('conv', u) : null; }
+      // Un refus de Vinted à la page (429/403) pendant la lecture : dit au fond (la même pause que pour toute page).
+      const L = luPage(); const refus = L && Array.isArray(L.refus) ? L.refus.filter((x) => x && (x.st === 429 || x.st === 403) && Date.now() - Number(x.at) < 60000).pop() : null;
+      if (refus && !ancien && !nouveau) return { ok: false, code: 'refus', status: refus.st, chemin: location.pathname };
+      const c0 = ancien && ancien.conversation && typeof ancien.conversation === 'object' ? ancien.conversation : null;
+      const n0 = nouveau ? (nouveau.conversation && typeof nouveau.conversation === 'object' ? nouveau.conversation : nouveau) : null;
+      const txId = String((d && d.tx) || (c0 && c0.transaction && c0.transaction.id) || (n0 && (n0.transaction_id || (n0.data && n0.data.transaction_id) || (n0.transaction && n0.transaction.id))) || '');
+      const cmdId = String((n0 && n0.data && n0.data.escrow_order_id) || '');
+      let tx = /^[1-9]\d{0,19}$/.test(txId) ? prendre('tx', txId) : null, cmd = /^[1-9]\d{0,19}$/.test(cmdId) ? prendre('cmd', cmdId) : null;
+      const fin2 = Date.now() + 3000;
+      while (((txId && !tx) || (cmdId && !cmd)) && Date.now() < fin2) { await nap(250); if (txId && !tx) tx = prendre('tx', txId); if (cmdId && !cmd) cmd = prendre('cmd', cmdId); }
+      const cherche = String((d && d.cherche) || '');
+      return { ok: true, chemin: location.pathname, conv, route: u, lu: { ancien: ancien || null, nouveau: nouveau || null, tx: tx || null, cmd: cmd || null, ...(cherche.trim() ? { texteVu: occurrences(cherche) > 0 } : {}) } };
+    },
+    // 5.476 (`favorispage`) — LE PRIX D'UNE ANNONCE LU SUR SA PAGE (ouverte par le fond dans l'onglet de travail, comme une personne).
+    async lireArticle(d) {
+      const id = String((d && d.id) || '');
+      if (!/^\d{4,15}$/.test(id)) return { ok: false, code: 'etape' };
+      if (!new RegExp(`^/items/${id}(?:-[^/]*)?/?$`).test(location.pathname)) return { ok: false, code: 'identite', chemin: location.pathname };
+      const fin = Date.now() + 15000;
+      for (;;) {
+        if (captcha()) return vuCaptcha();
+        const px = prixVuArticle();
+        if (px) return { ok: true, chemin: location.pathname, lu: { prix: px.montant, devise: px.devise } };
+        if (Date.now() > fin) return { ok: true, chemin: location.pathname, lu: { prix: null } };
+        await nap(300);
+      }
+    },
     async message(d) {
       const conv = String((d && d.conv) || ''), texte = String((d && d.texte) || '');
       if (!/^[1-9]\d{0,19}$/.test(conv) || !texte.trim()) return { ok: false, code: 'etape' };
@@ -966,10 +1036,10 @@
       // La preuve à l'écran : le message est apparu dans le fil (une occurrence de plus qu'avant l'envoi), relue jusqu'à 12 s.
       const v = await attendre(() => (horsChamp() > avant ? true : null), 12000);
       if (v.el === true) return { ok: true, rep: r, vu: true };
-      // 5.453.2 : sinon, la RÉPONSE de Vinted à CET envoi porte CE texte (le message enregistré chez Vinted) — une preuve aussi.
-      const j = r.json && typeof r.json === 'object' ? r.json : {};
-      const dit = [j.content, j.body, j.data && j.data.content, j.data && j.data.body, j.message && j.message.body, j.message && j.message.content, j.reply && j.reply.body].find((x) => typeof x === 'string');
-      return { ok: true, rep: r, vu: !!(dit && norm(dit) === norm(texte)), ...(dit && norm(dit) === norm(texte) ? { vuPar: 'reponse' } : {}) };
+      // ⚠️ 5.476 (`favorispage`, Julien, 1er déc.) : « envoyé » seulement VU dans la conversation. La réponse de Vinted qui porte
+      //    le texte n'est plus une preuve (5.453.2) : pas vu à l'écran ⇒ `vu: false` (« à vérifier »), et l'extension relit la
+      //    conversation elle-même plus tard (`verifierFavorisAVerifier`).
+      return { ok: true, rep: r, vu: false };
     },
     async offre(d) {
       const conv = String((d && d.conv) || ''), tx = String((d && d.tx) || ''), prix = Number(d && d.prix);
@@ -1211,7 +1281,7 @@
       return x ? { ok: true, rep: x } : { ok: false, code: 'sans-reponse' };
     },
   };
-  globalThis.__vrmFormulaireV = 7.5;   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
+  globalThis.__vrmFormulaireV = 7.6;   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
   globalThis.__vrmFormulaireSel = SEL;
   globalThis.__vrmFormulaire = async (etape, d) => {
     if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(location.hostname)) return { ok: false, code: 'hors-vinted' };
