@@ -62,7 +62,7 @@ export const MINERAL = Object.freeze({
  sidebar:'#EEF0F3',chrome:'#EEF0F3',onChrome:'#111316',chromeMuted:'#4C545D',chromeLine:'#D5DADF',
  chromeGradient:'#EEF0F3',photo:'#EEF0F2',
  s1:'#1B1F24',s2:'#1E8A61',selection:'#1B1F24',
- carteSombre:'radial-gradient(90% 70% at 100% 0%, rgba(139,227,181,.16) 0%, transparent 60%), linear-gradient(165deg, #2A3038 0%, #171A1F 100%)',carteSombreClair:'#2A3038',
+ carteSombre:'linear-gradient(165deg, #2A3038 0%, #171A1F 100%)',carteSombreClair:'#2A3038',
  caseSombre:'rgba(255,255,255,.1)',surSombre:'#FFFFFF',surSombre2:'rgba(255,255,255,.78)'
 });
 // (23 nov., Julien : « le gris de l'écran d'accueil ») LA NUIT = le gris-ardoise de vrm.center (fond #1C1C20, haut #27272B, cartes #2A2A2F,
@@ -81,7 +81,7 @@ export const MINERAL_DARK = Object.freeze({
  sidebar:'#181B20',chrome:'#14161A',onChrome:'#F5F7F6',chromeMuted:'#A3ABA8',chromeLine:'#343A42',
  chromeGradient:'#14161A',photo:'#292E36',
  s1:'#F5F7F6',s2:'#8BE3B5',selection:'#EEF2F1',
- carteSombre:'radial-gradient(90% 70% at 100% 0%, rgba(139,227,181,.16) 0%, transparent 60%), linear-gradient(165deg, #222831 0%, #171A1F 100%)',carteSombreClair:'#222831',
+ carteSombre:'linear-gradient(165deg, #222831 0%, #171A1F 100%)',carteSombreClair:'#222831',
  caseSombre:'rgba(255,255,255,.08)',surSombre:'#FFFFFF',surSombre2:'rgba(255,255,255,.80)'
 });
 // (6 nov., vague 3) LA CARTE SOMBRE (`CarteStats` / `CarteMois`, la tête de Ma journée) : son fond
