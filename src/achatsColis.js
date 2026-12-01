@@ -21,15 +21,14 @@ export const NOMS_TRANSPORTEURS = {
   mondialrelay: 'Mondial Relay', vinted: 'Vinted Go', chronopost: 'Chronopost', shop2shop: 'Chronopost Shop2Shop', relaiscolis: 'Relais Colis',
   colissimo: 'Colissimo', laposte: 'La Poste', ups: 'UPS Access Point', dpd: 'DPD Pickup', gls: 'GLS', inpost: 'InPost', dhl: 'DHL',
 };
-const CLES = new Set(Object.keys(NOMS_TRANSPORTEURS));
 
 // `sources` : [{ carrier }] dans l'ordre de confiance (le colis relié, la ligne de suivi lue par l'extension, la forme du n°).
 // Rend la clé du premier transporteur NOMMÉ, sinon ''.
 export function transporteurDAchat(sources) {
   for (const s of Array.isArray(sources) ? sources : []) {
     const k = String((s && s.carrier) || '').toLowerCase().trim();
-    if (!k || k === 'autre' || k === 'inconnu') continue;
-    if (CLES.has(k)) return k;
+    if (!k || k === 'autre' || k === 'inconnu' || !/^[a-z0-9]{2,20}$/.test(k)) continue;
+    return k;
   }
   return '';
 }
@@ -81,3 +80,18 @@ export function rangerAchats(lignes) {
   for (const l of histo.sort(recent)) out.push({ ...l, groupe: { cle: 'histo', sorte: 'histo', n: histo.length } });
   return out;
 }
+
+// (29 nov., déplacé ici le 1er déc.) L'étape déjà calculée (`etapeAchat` : Payé · En route · À retirer · Arrivé · À renvoyer · Annulé)
+// rangée dans sa case du filtre Statut : une mise en forme, jamais une règle neuve. 'retourne' : un colis pas retiré, reparti chez
+// l'expéditeur, remboursement pas encore prouvé (30 nov., lot colis-non-retire).
+export const CATEGORIES_ACHAT = ['retirer', 'renvoyer', 'retourne', 'route', 'paye', 'arrive', 'annule'];
+export const categorieAchat = (e) => {
+  if (!e) return 'paye';
+  if (e.retour) return 'renvoyer';
+  if (e.nonRetire === 'retourne') return 'retourne';
+  if (e.step === 0) return 'annule';
+  if (e.step === 4) return 'arrive';
+  if (e.step === 3) return 'retirer';
+  if (e.step === 2) return 'route';
+  return 'paye';
+};

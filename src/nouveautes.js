@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
+  { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
   { id: 'installer-iphone', date: '2026-12-01', titre: 'VRM sur l’écran d’accueil, puis les notifications', phrase: 'Le geste montré en dessin ; ensuite, un toucher active les notifications.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot partenaires-2) docs/passation/2026-12-01-partenaires.md : récompense réglable (vide = fermé), clics suivis.

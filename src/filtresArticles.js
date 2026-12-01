@@ -75,7 +75,7 @@ export function nombreChoisis(choix = {}, horsBadge = []) {
 
 // Le tri : { cle, sens } sur une valeur de `champs` (ou une fonction `valeur(l)` donnée). « Pas su » toujours en bas.
 export const TRIS_ARTICLES = ['date', 'prix', 'marque', 'taille', 'point', 'limite'];
-const valeurTri = (l, cle) => {
+export const valeurTriArticle = (l, cle) => {
   const c = (l && l.champs) || {};
   if (cle === 'date') return Number.isFinite(Number(c.date)) && c.date != null ? Number(c.date) : null;
   if (cle === 'prix') return c.prix != null && Number.isFinite(Number(c.prix)) ? Number(c.prix) : null;
@@ -88,7 +88,7 @@ export function trierArticles(lignes, tri) {
   const L = Array.isArray(lignes) ? lignes : [];
   if (!tri || !tri.cle || !TRIS_ARTICLES.includes(tri.cle)) return L;
   const s = tri.sens === 'asc' ? 1 : -1;
-  return L.map((l, i) => ({ l, i, v: valeurTri(l, tri.cle) })).sort((a, b) => {
+  return L.map((l, i) => ({ l, i, v: valeurTriArticle(l, tri.cle) })).sort((a, b) => {
     const an = a.v == null, bn = b.v == null;
     if (an || bn) return an && bn ? a.i - b.i : an ? 1 : -1;
     const r = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v), 'fr', { numeric: true, sensitivity: 'base' });
