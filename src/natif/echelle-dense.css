@@ -8,34 +8,36 @@
    corps 14. Couche `vrm-vintex`, déclarée la PREMIÈRE dans index.html : pour un `!important`, la première couche l'emporte sur toutes
    les autres et sur les règles hors couche ; aucun préfixe `:root` n’est donc nécessaire.
    Aucune couleur ici, aucune mise en page : des tailles.
+   (1er déc. 2026, typo-15, Julien : « Passe à 15 px ») Ces tailles ne sont plus écrites ici : elles LISENT les jetons
+   --n-t-* (src/natif/jetons.css) — l'échelle change à un seul endroit.
    ══════════════════════════════════════════════════════════════════════════ */
 
 @layer vrm-vintex {
-/* Titre d'écran : 22/28 700. */
+/* Titre d'écran : le jeton --n-t-grand (28/34 au téléphone, 26/32 à l'ordinateur ; 1er déc., typo-15). */
 body :is(.vrm-market-heading h1, .vrm-tache-tete h1, .vrm-set-h1, .vrm-screen-head h1,
   .vrm-screen-head .vrm-display, .vrm-fu-titre-tete, .sm-titre) {
-  font-size: 22px !important; line-height: 28px !important; font-weight: 700 !important; letter-spacing: -.3px !important;
+  font: var(--n-t-grand) !important; letter-spacing: var(--n-ap-grand) !important;
 }
 
-/* Chiffre d'affiche (le vendu du jour, du mois, la dépense) : 30/36 700 ; l'euro suit (en em). */
+/* Chiffre d'affiche (le vendu du jour, du mois, la dépense) : --n-t-affiche (34/40 700) ; l'euro suit (en em). */
 body :is(.vrm-jv2-grand, .vrm-fu-grand, .vrm-argent-w[data-argent-q="vendu"] .vrm-argent-w-n, .vg-a-vendu .vrm-argent-w-n) {
-  font-size: 30px !important; line-height: 36px !important; font-weight: 700 !important; letter-spacing: -.8px !important;
+  font: var(--n-t-affiche) !important; letter-spacing: var(--n-ap-affiche) !important;
 }
 
-/* Chiffre d'une case (Reçu, Bénéfice, En route, À venir…) : 20/28 600. */
+/* Chiffre d'une case (Reçu, Bénéfice, En route, À venir…) : --n-t-chiffre (22/28 600). */
 body :is(.vrm-fu-case b, .vrm-argent-w .vrm-argent-w-n, .vg-a-case .vrm-argent-w-n, .vg-a-urssaf .vrm-argent-w-n, .vg-a-venir-total, .vrm-av-resume-total,
   .vrm-ui-bande-n, .vrm-ca-periode-tuiles .vrm-display, .vrm-pm-total .vrm-pm-case b) {
-  font-size: 20px !important; line-height: 28px !important; font-weight: 600 !important; letter-spacing: -.2px !important;
+  font: var(--n-t-chiffre) !important; letter-spacing: var(--n-ap-section) !important;
 }
 
-/* Titre de section : 15/20 700, en minuscules. */
+/* Titre de section : --n-t-section (17/24 600), en minuscules. */
 body :is(.vrm-day-titre-section, .vrm-sx-titre) {
-  font-size: 15px !important; line-height: 20px !important; font-weight: 700 !important;
+  font: var(--n-t-section) !important; letter-spacing: var(--n-ap-section) !important;
 }
 
-/* Le corps d'une rangée d'avant : 14. */
+/* Le corps d'une rangée d'avant : --n-t-corps (15/22). */
 body :is(.vrm-achats-retirer-titre, .vrm-bilan-val, .vrm-delai-val) {
-  font-size: 14px !important; line-height: 20px !important;
+  font: var(--n-t-corps) !important;
 }
 }
 /* Le nombre et l'euro d'un chiffre d'affiche portent leur propre taille (60 px, `.sb-nb` / `.sb-eur`) : ils suivent le chiffre. */
@@ -43,7 +45,7 @@ body :is(.vrm-achats-retirer-titre, .vrm-bilan-val, .vrm-delai-val) {
 body :is(.vrm-jv2-grand, .vrm-fu-grand, .vrm-argent-w-n, .vrm-fu-case b) :is(.sb-nb, .vrm-roule) { font-size: inherit !important; line-height: inherit !important; letter-spacing: inherit !important; }
 body :is(.vrm-jv2-grand, .vrm-fu-grand, .vrm-argent-w-n) :is(.sb-eur, .eur) { font-size: .72em !important; vertical-align: baseline !important; }
 }
-/* Le libellé d'une case (« Bénéfice · mois ») : 12, sur deux lignes au besoin — jamais coupé (le contour fin des cartes lui a pris 2 px). */
+/* Le libellé d'une case (« Bénéfice · mois ») : --n-t-legende (12/16), sur deux lignes au besoin — jamais coupé (le contour fin des cartes lui a pris 2 px). */
 @layer vrm-vintex {
-body .vrm-fu-case > span:not(.vrm-roule) { font-size: 12px !important; line-height: 16px !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+body .vrm-fu-case > span:not(.vrm-roule) { font: var(--n-t-legende) !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 }

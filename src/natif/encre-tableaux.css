@@ -32,7 +32,7 @@
   :root:not([data-theme="dark"]) .n-tt-barre-sel .n-bouton[data-n-variante="teinte"] { background: rgb(255 255 255 / .7); color: var(--n-sur-heros); }
 
   /* LA FICHE D'UNE ANNONCE : le titre gros, le prix énorme (maquette « 89 € prix mini 75 € »). */
-  .nf[data-nf-ordi] .nf-titre { font: 700 28px/34px var(--n-police); letter-spacing: -.025em; }
+  .nf[data-nf-ordi] .nf-titre { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); }   /* (1er déc., typo-15) le titre d'écran de l'ordinateur (26/32) */
   .nf[data-nf-ordi] .nf-prix-valeur { font: 700 48px/52px var(--n-police); letter-spacing: -.035em; }   /* (28 nov.) l’affiche : 48/700 (vrm-design), plus de 44/750 hors échelle */
   .nf-prix-valeur { font-weight: 700; }
   .nf[data-nf-ordi] .nf-photo { border-radius: 20px; }
