@@ -17,7 +17,8 @@
 //   T. cibles ≥ 44 × 44 au doigt (390) ;
 //   D. aucun débordement horizontal ;
 //   A. « Actions » ⇒ la liste passe en sélection (cases), le plein « {Action} · N » ;
-//   V. vide ⇒ l'état vide dessiné ; volume ⇒ 60 rangées (au téléphone : 60 par compte, 20 nov.) puis « Voir N de plus ».
+//   V. vide ⇒ l'état vide dessiné ; volume ⇒ 60 rangées puis « Voir N de plus » à l'ordinateur ; au téléphone (24 nov., liste
+//      virtualisée) les 400 annonces dans leur compte, aucun « Voir N de plus ».
 //  `--prouve` : chaque mesure, faussée dans la page (un plein posé dans une rangée, une
 //  cellule vidée, une colonne retirée), doit rougir. SHOTS : le dossier des captures.
 // ═══════════════════════════════════════════════════════════
@@ -28,7 +29,7 @@ const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.jo
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const PORT = Number(process.env.BANC_PORT) || 8931;
 const PROUVE = process.argv.includes('--prouve');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-annonces-egalite');
@@ -78,6 +79,10 @@ const MESURE = () => {
   r.nRangees = document.querySelectorAll('[data-eg-article]').length;
   // (20 nov., « divise par comptes ») Au téléphone, chaque compte montre ses 60 premières annonces : le plus long des groupes.
   r.maxGroupe = Math.max(0, ...[...document.querySelectorAll('[data-eg-groupe]')].map((g) => g.querySelectorAll('[data-eg-article]').length));
+  // (1er déc.) Depuis le 24 nov. (lot visuel-annonces, src/natif/visuel/GrilleInventaire.jsx : « sans latence ») la liste du
+  // téléphone est VIRTUALISÉE : chaque compte porte TOUTES ses annonces (`data-eg-groupe-n`), seules les rangées proches de
+  // l'écran sont montées, et il n'y a plus de « Voir N de plus » au téléphone (le bouton reste à l'ordinateur, par 60).
+  r.groupesN = [...document.querySelectorAll('[data-eg-groupe]')].map((g) => ({ n: Number(g.getAttribute('data-eg-groupe-n')), montees: g.querySelectorAll('[data-eg-article]').length }));
   return r;
 };
 const COLS = ['article', 'numero', 'sites', 'prix', 'prixMini', 'achat', 'benefice', 'depuis'];
@@ -116,7 +121,9 @@ async function juger(nav, mutant = '') {
           dit(r.rangees.length > 0 && r.rangees.every((x) => x.faits && x.prix), `P ${ou} : chaque rangée dit son prix, et jamais « mini — » / « acheté — » (un manque est dit une fois, en tête du compte — 20 nov.)`, r.rangees.find((x) => !x.faits || !x.prix));
           dit(r.cibles.length === 0, `T ${ou} : cibles ≥ 44 × 44`, r.cibles.slice(0, 6));
         }
-        if (v === 'volume') dit((r.maxGroupe ? r.maxGroupe === 60 : r.nRangees === 60) && r.plus, `V ${ou} : 60 rangées (par compte au téléphone) puis « Voir N de plus »`, { n: r.nRangees, maxGroupe: r.maxGroupe });
+        if (v === 'volume' && r.groupesN.length) dit(r.groupesN.reduce((t, g) => t + g.n, 0) === 400 && r.groupesN.every((g) => g.n > 0 && g.montees <= g.n) && !r.plus,
+          `V ${ou} : téléphone — les 400 annonces, toutes dans leur compte (liste virtualisée, 24 nov.), aucun « Voir N de plus »`, r.groupesN);
+        else if (v === 'volume') dit(r.nRangees === 60 && r.plus, `V ${ou} : 60 rangées puis « Voir N de plus »`, { n: r.nRangees });
       }
       dit(r.contrastes.length === 0, `C ${ou} : contrastes ≥ 4,5:1`, r.contrastes.slice(0, 6));
       dit(r.debord <= 0, `D ${ou} : aucun débordement horizontal`, r.debord);
