@@ -1685,12 +1685,10 @@ async function handlePubInfo(b, ctx) {
   //    (SELECTION_ONLY) ou du texte libre, et SES valeurs autorisées. C'est ce
   //    qui rend le formulaire eBay « intelligent » ; VRM le rend à l'identique.
   //    Rien n'est inventé : ce sont les listes d'eBay (§5). ──
-  const attributs = asp.map(a => ({
-    nom: a.localizedAspectName,
-    requis: !!(a.aspectConstraint && a.aspectConstraint.aspectRequired),
-    mode: (a.aspectConstraint && a.aspectConstraint.aspectMode) || 'FREE_TEXT',   // SELECTION_ONLY | FREE_TEXT
-    valeurs: ((a.aspectValues) || []).map(v => v.localizedValue).filter(Boolean).slice(0, 80),
-  }));
+  // (30 nov., ebay-publication-complete) LA lecture partagée (`lireAspects`, celle de l'action `parametres`) : en plus,
+  // « recommandée » (`aspectUsage`), plusieurs valeurs (`MULTI`), longueur maximale, liste entière ou coupée, et
+  // jusqu'à 200 valeurs (80 avant : une liste coupée faisait passer une bonne valeur pour « hors liste »).
+  const attributs = lireAspects(aspects.data || null);
   // Les catégories qu'eBay PROPOSE pour ce titre (jusqu'à 5) — on laisse choisir
   // si la première n'est pas la bonne, comme sur eBay. Rien n'est deviné.
   const categories = ((sugg.data && sugg.data.categorySuggestions) || [])

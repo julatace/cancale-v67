@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., lot ebay-publication-complete) docs/passation/2026-11-30-ebay-publication-complete.md : caractéristiques de toute
+  // catégorie vérifiées avant l'envoi, livraison dite (l'acheteur paie), « Bordereau eBay », vendue ailleurs ⇒ retirée d'eBay app fermée.
+  { id: 'ebay-publication-complete', date: '2026-11-30', titre: 'eBay : toute catégorie, vérifiée avant l’envoi', phrase: 'Vendue sur Vinted : retirée d’eBay même VRM fermé.', titreArt: 'eBay : toute catégorie, vérifiée avant l’envoi', phraseArt: 'Vendu sur Vinted : retiré d’eBay même VRM fermé.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (30 nov., lot ebay-complet-lecture) docs/passation/2026-11-30-ebay-complet-lecture.md : toutes les commandes eBay lues, la connexion dite, messages / offres / retours notifiés.
   { id: 'ebay-complet-lecture', date: '2026-11-30', titre: 'eBay : toutes tes ventes, sans aller sur eBay', phrase: 'Messages, offres et retours eBay sonnent sur ton téléphone.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (30 nov., lot colis-non-retire) docs/passation/2026-11-30-colis-non-retire.md : un colis pas retiré n'est plus « disponible ».
