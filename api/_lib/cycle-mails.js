@@ -156,7 +156,7 @@ export const MODELES = {
   'essai-fini': { k: 'f0', bouton: 'c.continuer', action: 'reprendre', p2: 'f0.p2', pied: 'relanceSans', transactionnel: true , visuel: 'accueil', chap: ['ventes'] },
   'essai-fini-j3': { k: 'f3', bouton: 'c.reprendre', action: 'reprendre', pied: 'relance', chiffres: true, desinscription: true , visuel: 'accueil', chap: ['colis'] },
   'essai-fini-j10': { k: 'f10', bouton: 'c.reprendre', action: 'reprendre', p2: 'f10.p2', pied: 'relance', desinscription: true , visuel: 'accueil' },
-  'impaye-j0': { k: 'i0', bouton: 'c.payer', action: 'payer', p2: 'i0.p2', pied: 'abo', transactionnel: true, sansMontant: 'i0.p1sans' , visuel: 'paiement', chap: ['ventes'] },
+  'impaye-j0': { k: 'i0', bouton: 'c.payer', action: 'payer', pied: 'abo', transactionnel: true, sansMontant: 'i0.p1sans' , visuel: 'paiement', chap: ['ventes'] },
   'impaye-j3': { k: 'i3', bouton: 'c.payer', action: 'payer', p2: 'i3.p2', pied: 'abo', transactionnel: true, sansMontant: 'i3.p1sans' , visuel: 'paiement' },
   'impaye-j7': { k: 'i7', bouton: 'c.payer', action: 'payer', p2: 'i7.p2', pied: 'abo', transactionnel: true , visuel: 'paiement' },
   'impaye-apercu': { k: 'ia', bouton: 'c.payer', action: 'payer', p2: 'ia.p2', pied: 'abo', transactionnel: true , visuel: 'paiement' },

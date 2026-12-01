@@ -169,7 +169,7 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
     + (chaps.length && (reste1.length || liste.length || suite.length || apres) ? rang('', '0 0 24px') : '')
     + chaps.map((c) => chapitreVerre(c, { titreHtml: echapperHtml(tm(lang, CHAPITRES[c].t)), texteHtml: echapperHtml(tm(lang, CHAPITRES[c].p)), altHtml: echapperHtml(tm(lang, CHAPITRES[c].alt)) })).join('');
   // Le pied, petit et gris ; ses liens soulignés.
-  const petit = (t) => `<p class="vv-pied" style="margin:0 0 6px;font-family:${P};font-size:12px;line-height:18px;color:${V.gris}">${t}</p>`;
+  const petit = (t) => `<p class="vv-pied" style="margin:0 0 4px;font-family:${P};font-size:13px;line-height:19px;color:${V.gris}">${t}</p>`;
   const lienDoux = (url, mot) => `<a href="${echapperHtml(url)}" style="color:${V.gris};text-decoration:underline">${echapperHtml(mot)}</a>`;
   const blocsPied = [];
   const bouts = [];

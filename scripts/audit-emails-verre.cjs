@@ -103,7 +103,8 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
     exige(!/#(?:7c3aed|8b5cf6|6d28d9|a855f7|9333ea|5b21b6)/i.test(html) && !/violet|purple/i.test(html), 'F9 violet');
     exige(new RegExp(`<html lang="${langue}"`).test(html), `lang « ${langue} »`);
     if (modele) {
-      const att = ['{{ .Email }}'];
+      // (1er déc. soir) l'adresse seulement là où elle EST le sujet (changement d'adresse) : un e-mail de code n'en a pas besoin.
+      const att = ['email_change', 'email_changed'].includes(modele.id) ? ['{{ .Email }}'] : [];
       if (modele.lien) att.push(modele.lien);
       if (modele.code) att.push('{{ .Token }}');
       if (modele.id === 'email_change') att.push('{{ .NewEmail }}');
@@ -158,7 +159,7 @@ const C = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) /
       ['F5 trop lourd', (h, k) => (k === 'recovery' ? h.replace('</body>', `<p style="margin:0">${'x'.repeat(110 * 1024)}</p></body>`) : h)],
       ['F6 sombre retiré', (h, k) => (k === 'suppression faite' ? h.split('[data-ogsc] ').join('[data-x] ') : h)],
       ['F7 code retiré', (h, k) => (k === 'reauthentication' ? h.split('{{ .Token }}').join('') : h)],
-      ['F7 variable inventée', (h, k) => (k === 'confirmation' ? h.split('{{ .Email }}').join('{{ .Courriel }}') : h)],
+      ['F7 variable inventée', (h, k) => (k === 'email_change' ? h.split('{{ .Email }}').join('{{ .Courriel }}') : h)],
       ['F9 plein violet', (h, k) => (k === 'essai j3' ? h.split(`bgcolor="${V.plein}"`).join('bgcolor="#7C3AED"') : h)],
     ];
     for (const [nom, fn] of mutations) {

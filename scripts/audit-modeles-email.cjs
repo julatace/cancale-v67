@@ -58,6 +58,11 @@ function regles(id, src) {
     const visuels = imgs.filter((x) => Object.values(VISUELS).some((v) => x === VERRE.images + v.f));
     exige(imgs[0] === VERRE.logo && !/src="data:/.test(bloc) && imgs.length === 1 + visuels.length && visuels.length === (m.code ? 0 : 1) && (!m.code || bloc.includes('data-vv="code"')), `${nom} : logo blanc hébergé, puis UN visuel (le code en tient lieu) : ${JSON.stringify(imgs)}`);
     exige(!bloc.includes('data-vv="chapitre"'), `${nom} : un e-mail de compte ou de sécurité n’a aucun chapitre`);
+    // (1er déc. soir — « trop de texte ») la phrase sous le titre : 10 mots au plus (12 hors français) ; le code seul sur sa plaque.
+    const phrase = ((/data-vv="phrase"[^>]*>([\s\S]*?)<\/td>/.exec(bloc) || [])[1] || '').replace(/<[^>]+>/g, ' ').replace(/\{\{[^}]*\}\}/g, 'X');
+    const nMots = phrase.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    exige(nMots >= 3 && nMots <= (nom === 'fr' ? 10 : 12), `${nom} : la phrase sous le titre fait ${nMots} mots (10 au plus)`);
+    if (m.code) exige(!/data-vv="code"[\s\S]*?<div/.test(bloc.split('data-vv="code"')[1].split('</table>')[0] ? `data-vv="code"${bloc.split('data-vv="code"')[1].split('</table>')[0]}` : ''), `${nom} : une légende sous le code (le code seul)`);
     exige(new RegExp(`<html lang="${nom}"`).test(bloc), `${nom} : lang du document`);
   }
   if (id === 'recovery') exige(m.lien === LIEN_RECUPERATION && src.includes('https://vrm.center/recuperation.html#token_hash={{ .TokenHash }}&amp;type=recovery'), 'le lien de récupération n’a plus la forme qui marche');
@@ -108,7 +113,7 @@ if (go) {
       const ok = autres && fr.includes('lang="fr"') && en.includes('lang="en"') && fr.includes(rendT(m.fr.titre)) && !fr.includes(rendT(m.en.titre))
         && ['sans-langue', 'sans-donnees', 'sans-cle'].every((c) => lire(c) === fr)
         && !/\{\{|\}\}/.test(fr + en)
-        && (!m.code || (fr.includes('482913') && en.includes('482913')))
+        && (!m.code || [fr, en].every((h) => /482<span style="padding-left:14px">913<\/span>/.test(h)))   // (1er déc. soir) le code en deux groupes de trois
         && (!m.lien ? true : m.securite ? fr.includes('section=appareils') && !fr.includes('no value') : m.id === 'recovery' ? fr.includes('recuperation.html#token_hash=0123456789abcdef') : fr.includes('lgonxzrzjcqthjtbdpzo.supabase.co/auth/v1/verify'))
         && sujets[m.id].fr === m.sujet.fr && sujets[m.id].en === m.sujet.en && sujets[m.id]['sans-cle'] === m.sujet.fr;
       if (!ok) { console.error(`✗ ${m.id} : le rendu Go ne donne pas FR par défaut / EN si "en" / sujet par langue`); rouge++; }
@@ -131,14 +136,15 @@ if (process.argv.includes('--prouve')) {
     ['feuille externe', (s) => ({ ...s, invite: s.invite.replace('</head>', '<link rel="stylesheet" href="https://exemple.test/a.css"></head>') })],
     ['code absent', (s) => ({ ...s, reauthentication: s.reauthentication.split('{{ .Token }}').join('') })],
     ['code de connexion absent', (s) => ({ ...s, magic_link: s.magic_link.split('{{ .Token }}').join('') })],
-    ['pied retiré', (s) => ({ ...s, email_change: s.email_change.split('Tu reçois cet e-mail parce qu').join('') })],
+    ['pied retiré', (s) => ({ ...s, email_change: s.email_change.split('Pas toi ? Ignore ce mail et change ton mot de passe.').join('') })],
     ['sécurité : bouton vers un lien à jeton', (s) => ({ ...s, identity_linked: s.identity_linked.split(LIEN_SECURITE).join('{{ .ConfirmationURL }}') })],
     ['fond redevenu bleu', (s) => ({ ...s, password_changed: s.password_changed.split(`bgcolor="${VERRE.fond}"`).join('bgcolor="#174C88"') })],
     ['URL brute de secours revenue', (s) => ({ ...s, invite: s.invite.replace('</body>', `<p style="margin:0">${SECOURS.en}</p></body>`) })],
     ['chapitre marketing dans une notification de sécurité', (s) => ({ ...s, password_changed: s.password_changed.replace('<tr><td class="vv-px" data-vv="pied"', '<tr><td class="vv-px" data-vv="chapitre" style="padding:0">x</td></tr><tr><td class="vv-px" data-vv="pied"') })],
     ['visuel retiré (sécurité)', (s) => ({ ...s, email_change: s.email_change.replace(/<img class="vv-img"[^>]*>/g, '') })],
     ['haut redevenu blanc', (s) => ({ ...s, recovery: s.recovery.split(`data-vv="haut" align="center" bgcolor="${VERRE.haut}"`).join('data-vv="haut" align="center" bgcolor="#FFFFFF"') })],
-    ['pied italien retiré', (s) => ({ ...s, invite: s.invite.split('Ricevi questa e-mail perché').join('') })],
+    ['phrase bavarde (code)', (s) => ({ ...s, magic_link: s.magic_link.replace('À saisir dans VRM. Valable 1 heure.', 'Saisis ce code là où VRM te le demande pour te connecter sans mot de passe.') })],
+    ['pied italien retiré', (s) => ({ ...s, invite: s.invite.split('Non te l’aspettavi? Ignora questa e-mail.').join('') })],
   ];
   for (const [nom, f] of mutations) {
     const n = audit(f(sources)).length;

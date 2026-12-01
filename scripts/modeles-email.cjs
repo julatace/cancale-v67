@@ -252,6 +252,282 @@ const SECURITE = [
 ];
 for (const m of SECURITE) MODELES.push(m);
 
+// (1er déc. soir, lot mails-neuf — « trop de texte », Julien a rejeté plusieurs versions pour ça) LES MOTS COURTS :
+// une phrase de 10 mots au plus sous le titre, le code SEUL sur sa plaque (sans légende : la phrase dit déjà la durée),
+// un pied d'une ou deux lignes (« Pas toi ? Ignore ce mail. Ne donne jamais ce code. »). Ils remplacent ceux d'avant.
+const COURT = {
+ "confirmation": {
+  "fr": {
+   "texte": "À saisir dans VRM. Valable 1 heure.",
+   "pied": "Pas toi ? Ignore ce mail : rien ne sera activé."
+  },
+  "en": {
+   "texte": "Enter it in VRM. Valid for 1 hour.",
+   "pied": "Not you? Ignore this email: nothing will be activated."
+  },
+  "es": {
+   "texte": "Introdúcelo en VRM. Válido 1 hora.",
+   "pied": "¿No eres tú? Ignora este correo: nada se activará."
+  },
+  "it": {
+   "texte": "Inseriscilo in VRM. Valido 1 ora.",
+   "pied": "Non sei tu? Ignora questa e-mail: nulla verrà attivato."
+  },
+  "de": {
+   "texte": "In VRM eingeben. 1 Stunde gültig.",
+   "pied": "Nicht du? Ignoriere diese E-Mail: nichts wird aktiviert."
+  }
+ },
+ "invite": {
+  "fr": {
+   "texte": "Rejoins VRM : ventes, colis et chiffres rangés.",
+   "pied": "Pas attendu ? Ignore ce mail."
+  },
+  "en": {
+   "texte": "Join VRM: sales, parcels and numbers in order.",
+   "pied": "Not expected? Ignore this email."
+  },
+  "es": {
+   "texte": "Únete a VRM: ventas, paquetes y cifras en orden.",
+   "pied": "¿No lo esperabas? Ignora este correo."
+  },
+  "it": {
+   "texte": "Unisciti a VRM: vendite, pacchi e numeri in ordine.",
+   "pied": "Non te l’aspettavi? Ignora questa e-mail."
+  },
+  "de": {
+   "texte": "Komm zu VRM: Verkäufe, Pakete, Zahlen geordnet.",
+   "pied": "Nicht erwartet? Ignoriere diese E-Mail."
+  }
+ },
+ "magic_link": {
+  "fr": {
+   "texte": "À saisir dans VRM. Valable 1 heure.",
+   "pied": "Pas toi ? Ignore ce mail. Ne donne jamais ce code."
+  },
+  "en": {
+   "texte": "Enter it in VRM. Valid for 1 hour.",
+   "pied": "Not you? Ignore this email. Never share this code."
+  },
+  "es": {
+   "texte": "Introdúcelo en VRM. Válido 1 hora.",
+   "pied": "¿No eres tú? Ignora este correo. Nunca des este código."
+  },
+  "it": {
+   "texte": "Inseriscilo in VRM. Valido 1 ora.",
+   "pied": "Non sei tu? Ignora questa e-mail. Non dare mai questo codice."
+  },
+  "de": {
+   "texte": "In VRM eingeben. 1 Stunde gültig.",
+   "pied": "Nicht du? Ignoriere diese E-Mail. Gib den Code nie weiter."
+  }
+ },
+ "email_change": {
+  "fr": {
+   "texte": "<b>{{ .Email }}</b> devient <b>{{ .NewEmail }}</b>.",
+   "pied": "Pas toi ? Ignore ce mail et change ton mot de passe."
+  },
+  "en": {
+   "texte": "<b>{{ .Email }}</b> becomes <b>{{ .NewEmail }}</b>.",
+   "pied": "Not you? Ignore this email and change your password."
+  },
+  "es": {
+   "texte": "<b>{{ .Email }}</b> pasa a ser <b>{{ .NewEmail }}</b>.",
+   "pied": "¿No eres tú? Ignóralo y cambia tu contraseña."
+  },
+  "it": {
+   "texte": "<b>{{ .Email }}</b> diventa <b>{{ .NewEmail }}</b>.",
+   "pied": "Non sei tu? Ignorala e cambia la password."
+  },
+  "de": {
+   "texte": "<b>{{ .Email }}</b> wird zu <b>{{ .NewEmail }}</b>.",
+   "pied": "Nicht du? Ignorieren und Passwort ändern."
+  }
+ },
+ "recovery": {
+  "fr": {
+   "texte": "Un toucher pour choisir un nouveau mot de passe.",
+   "note": "Lien à usage unique : ouvre le plus récent.",
+   "pied": "Pas toi ? Ignore ce mail : rien ne change."
+  },
+  "en": {
+   "texte": "One tap to choose a new password.",
+   "note": "Single-use link: open the latest one.",
+   "pied": "Not you? Ignore this email: nothing changes."
+  },
+  "es": {
+   "texte": "Un toque para elegir una contraseña nueva.",
+   "note": "Enlace de un solo uso: abre el más reciente.",
+   "pied": "¿No eres tú? Ignóralo: nada cambia."
+  },
+  "it": {
+   "texte": "Un tocco per scegliere una nuova password.",
+   "note": "Link monouso: apri il più recente.",
+   "pied": "Non sei tu? Ignorala: nulla cambia."
+  },
+  "de": {
+   "texte": "Ein Tipp für ein neues Passwort.",
+   "note": "Einmal-Link: öffne den neuesten.",
+   "pied": "Nicht du? Ignorieren: nichts ändert sich."
+  }
+ },
+ "reauthentication": {
+  "fr": {
+   "texte": "À saisir dans VRM. Une seule fois.",
+   "pied": "Pas toi ? Ne donne jamais ce code. Change ton mot de passe."
+  },
+  "en": {
+   "texte": "Enter it in VRM. Single use.",
+   "pied": "Not you? Never share this code. Change your password."
+  },
+  "es": {
+   "texte": "Introdúcelo en VRM. Un solo uso.",
+   "pied": "¿No eres tú? Nunca des este código. Cambia tu contraseña."
+  },
+  "it": {
+   "texte": "Inseriscilo in VRM. Una sola volta.",
+   "pied": "Non sei tu? Non dare mai il codice. Cambia la password."
+  },
+  "de": {
+   "texte": "In VRM eingeben. Nur einmal.",
+   "pied": "Nicht du? Code nie weitergeben. Passwort ändern."
+  }
+ },
+ "password_changed": {
+  "fr": {
+   "texte": "Ton mot de passe VRM vient d’être changé.",
+   "pied": "Alerte de sécurité de ton compte VRM."
+  },
+  "en": {
+   "texte": "Your VRM password was just changed.",
+   "pied": "Security alert for your VRM account."
+  },
+  "es": {
+   "texte": "Tu contraseña de VRM acaba de cambiar.",
+   "pied": "Alerta de seguridad de tu cuenta VRM."
+  },
+  "it": {
+   "texte": "La tua password VRM è appena cambiata.",
+   "pied": "Avviso di sicurezza del tuo account VRM."
+  },
+  "de": {
+   "texte": "Dein VRM-Passwort wurde gerade geändert.",
+   "pied": "Sicherheitshinweis zu deinem VRM-Konto."
+  }
+ },
+ "email_changed": {
+  "fr": {
+   "texte": "<b>{{ .OldEmail }}</b> remplacée par <b>{{ .Email }}</b>.",
+   "pied": "Alerte de sécurité de ton compte VRM."
+  },
+  "en": {
+   "texte": "<b>{{ .OldEmail }}</b> replaced by <b>{{ .Email }}</b>.",
+   "pied": "Security alert for your VRM account."
+  },
+  "es": {
+   "texte": "<b>{{ .OldEmail }}</b> sustituida por <b>{{ .Email }}</b>.",
+   "pied": "Alerta de seguridad de tu cuenta VRM."
+  },
+  "it": {
+   "texte": "<b>{{ .OldEmail }}</b> sostituita da <b>{{ .Email }}</b>.",
+   "pied": "Avviso di sicurezza del tuo account VRM."
+  },
+  "de": {
+   "texte": "<b>{{ .OldEmail }}</b> ersetzt durch <b>{{ .Email }}</b>.",
+   "pied": "Sicherheitshinweis zu deinem VRM-Konto."
+  }
+ },
+ "identity_linked": {
+  "fr": {
+   "texte": "Ton compte s’ouvre maintenant avec <b>{{ .Provider }}</b>.",
+   "pied": "Alerte de sécurité de ton compte VRM."
+  },
+  "en": {
+   "texte": "Your account now opens with <b>{{ .Provider }}</b>.",
+   "pied": "Security alert for your VRM account."
+  },
+  "es": {
+   "texte": "Tu cuenta ahora se abre con <b>{{ .Provider }}</b>.",
+   "pied": "Alerta de seguridad de tu cuenta VRM."
+  },
+  "it": {
+   "texte": "Ora il tuo account si apre con <b>{{ .Provider }}</b>.",
+   "pied": "Avviso di sicurezza del tuo account VRM."
+  },
+  "de": {
+   "texte": "Dein Konto öffnet sich jetzt mit <b>{{ .Provider }}</b>.",
+   "pied": "Sicherheitshinweis zu deinem VRM-Konto."
+  }
+ },
+ "identity_unlinked": {
+  "fr": {
+   "texte": "<b>{{ .Provider }}</b> n’ouvre plus ton compte.",
+   "pied": "Alerte de sécurité de ton compte VRM."
+  },
+  "en": {
+   "texte": "<b>{{ .Provider }}</b> no longer opens your account.",
+   "pied": "Security alert for your VRM account."
+  },
+  "es": {
+   "texte": "<b>{{ .Provider }}</b> ya no abre tu cuenta.",
+   "pied": "Alerta de seguridad de tu cuenta VRM."
+  },
+  "it": {
+   "texte": "<b>{{ .Provider }}</b> non apre più il tuo account.",
+   "pied": "Avviso di sicurezza del tuo account VRM."
+  },
+  "de": {
+   "texte": "<b>{{ .Provider }}</b> öffnet dein Konto nicht mehr.",
+   "pied": "Sicherheitshinweis zu deinem VRM-Konto."
+  }
+ },
+ "mfa_factor_enrolled": {
+  "fr": {
+   "texte": "Double vérification ({{ .FactorType }}) activée sur ton compte.",
+   "pied": "Alerte de sécurité de ton compte VRM."
+  },
+  "en": {
+   "texte": "Two-step verification ({{ .FactorType }}) is on.",
+   "pied": "Security alert for your VRM account."
+  },
+  "es": {
+   "texte": "Verificación en dos pasos ({{ .FactorType }}) activada.",
+   "pied": "Alerta de seguridad de tu cuenta VRM."
+  },
+  "it": {
+   "texte": "Verifica in due passaggi ({{ .FactorType }}) attiva.",
+   "pied": "Avviso di sicurezza del tuo account VRM."
+  },
+  "de": {
+   "texte": "Zwei-Faktor-Prüfung ({{ .FactorType }}) aktiviert.",
+   "pied": "Sicherheitshinweis zu deinem VRM-Konto."
+  }
+ },
+ "mfa_factor_unenrolled": {
+  "fr": {
+   "texte": "Double vérification ({{ .FactorType }}) retirée de ton compte.",
+   "pied": "Alerte de sécurité de ton compte VRM."
+  },
+  "en": {
+   "texte": "Two-step verification ({{ .FactorType }}) removed.",
+   "pied": "Security alert for your VRM account."
+  },
+  "es": {
+   "texte": "Verificación en dos pasos ({{ .FactorType }}) quitada.",
+   "pied": "Alerta de seguridad de tu cuenta VRM."
+  },
+  "it": {
+   "texte": "Verifica in due passaggi ({{ .FactorType }}) rimossa.",
+   "pied": "Avviso di sicurezza del tuo account VRM."
+  },
+  "de": {
+   "texte": "Zwei-Faktor-Prüfung ({{ .FactorType }}) entfernt.",
+   "pied": "Sicherheitshinweis zu deinem VRM-Konto."
+  }
+ }
+};
+for (const m of MODELES) for (const l of ['fr', 'en', 'es', 'it', 'de']) { Object.assign(m[l], COURT[m.id][l]); delete m[l].legende; delete m[l].ou; }
+
 // Les langues, dans l'ordre des blocs du modèle ; le français est le bloc `else` (défaut).
 const LANGUES = ['en', 'es', 'it', 'de', 'fr'];
 const TETE = '{{- $l := printf "%v" .Data.langue -}}';
@@ -270,6 +546,9 @@ const ALT = {
   securite: { fr: 'L’écran Sécurité de VRM : appareils et comptes reliés', en: 'The VRM Security screen: devices and linked accounts', es: 'La pantalla Seguridad de VRM: dispositivos y cuentas vinculadas', it: 'La schermata Sicurezza di VRM: dispositivi e account collegati', de: 'Der VRM-Bildschirm Sicherheit: Geräte und verknüpfte Konten' },
 };
 
+// Le code en deux groupes de trois (« 482 913 ») : deux morceaux, un écart dessiné (une copie rend « 482913 ») ; un
+// jeton plus court que 6 s'écrit d'un bloc (jamais une erreur du moteur de Supabase).
+const CODE_EN_DEUX = '{{ if ge (len .Token) 6 }}{{ slice .Token 0 3 }}<span style="padding-left:14px">{{ slice .Token 3 }}</span>{{ else }}{{ .Token }}{{ end }}';
 const bloc = (m, l) => {
   // (1er déc. soir, direction C « App », choisie par Julien) Le haut graphite : logo blanc, titre, UNE phrase, puis le
   // CODE en grand (c'est le visuel d'un e-mail de code) et LE bouton vert ; sans code, l'écran Sécurité de l'app
@@ -279,7 +558,7 @@ const bloc = (m, l) => {
   const vis = m.code ? null : (m.id === 'invite' ? 'accueil' : 'securite');
   const haut = teteVerre({ titreHtml: t.titre })
     + phraseVerre(t.texte)
-    + (m.code ? rang(codeVerre({ codeHtml: m.code, legendeHtml: t.legende }), '28px 40px 0') : '')
+    + (m.code ? rang(codeVerre({ codeHtml: CODE_EN_DEUX }), '28px 40px 0') : '')
     + (m.lien ? rang(boutonVerre({ urlHtml: m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
     + (vis ? visuelVerre(vis, ALT[vis][l]) : rang('', '0 40px 44px'));
   const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note}</p>`, '0 40px 16px') : '';

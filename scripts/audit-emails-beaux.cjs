@@ -108,6 +108,19 @@ const PIED = 'data-vv="pied"';
             exige(fr && fr.sujet !== m.sujet && !t.includes(fr.texte.split('\n')[0]), `B7 ${n} : sujet ou titre resté en français`);
           }
         }
+        // B10 (1er déc. soir — Julien a rejeté plusieurs versions pour « trop de texte ») : la phrase sous le titre fait
+        // 10 mots au plus ; un chapitre : un titre de 3 mots, une phrase de 6 ; le pied tient en 2 lignes (+ les mentions
+        // de l'éditeur, si elles sont remplies) ; la facture d'un vendeur porte SON message, jamais raccourci.
+        if (!m.marque) {
+          const mots = (x) => dec(x.replace(/<[^>]+>/g, ' ')).replace(/&nbsp;|\u00a0/g, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+          const phrase = (/data-vv="phrase"[^>]*>([\s\S]*?)<\/td>/.exec(h) || [])[1] || '';
+          exige(mots(phrase) <= (l === 'fr' ? 10 : 12), `B10 ${n} : la phrase sous le titre fait ${mots(phrase)} mots (10 au plus)`);
+          for (const c of h.matchAll(/data-vv="chapitre"[^>]*>([\s\S]*?)<img/g)) {
+            const t2 = (/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(c[1]) || [])[1] || '', p2 = (/<p[^>]*>([\s\S]*?)<\/p>/.exec(c[1]) || [])[1] || '';
+            exige(mots(t2) <= 3 && mots(p2) <= 6, `B10 ${n} : chapitre trop long (${mots(t2)} + ${mots(p2)} mots ; 3 + 6 au plus)`);
+          }
+          exige(((sansOutlook.split(PIED)[1] || '').match(/<p class="vv-pied"/g) || []).length <= 2, `B10 ${n} : le pied fait plus de 2 lignes`);
+        }
         // B8
         const pied = sansOutlook.split(PIED)[1] || '';
         exige(m.marque ? !/VRM/.test(h.replace(/xmlns:[a-z]="[^"]*"/g, '')) : (/>vrm\.center<\/a>/.test(pied) && /VRM/.test(pied) && /vrm\.center$/m.test(t.split('\n—\n')[1] || '')), `B8 ${n} : ${m.marque ? 'VRM nommé dans la facture d’un vendeur' : 'qui envoie (VRM · vrm.center) absent du pied'}`);
@@ -138,6 +151,8 @@ const PIED = 'data-vv="pied"';
       ['B2 deux boutons', () => regles(muter((m) => (m.id === 'essai-j1' ? { ...m, html: m.html.replace(/(<td data-vv="plein"[\s\S]*?<\/td>)/, '$1$1') } : m)))],
       ['B2 bouton VML d’Outlook retiré', () => regles(muter((m) => (m.id === 'bilan' ? { ...m, html: m.html.replace(/<!--\[if mso\]><v:roundrect[\s\S]*?<!\[endif\]-->/g, '') } : m)))],
       ['B3 texte brut vide', () => regles(muter((m) => (m.id === 'mail-essai' ? { ...m, texte: '' } : m)))],
+      ['B10 phrase trop longue', () => regles(muter((m) => (m.id === 'cycle-impaye-j0' ? { ...m, html: m.html.replace(/(data-vv="phrase"[^>]*><p[^>]*>)/, '$1Le prélèvement n’est pas passé, règle-le en un toucher pour garder VRM. ') } : m)))],
+      ['B10 chapitre bavard', () => regles(muter((m) => (m.id === 'ins-j1' ? { ...m, html: m.html.replace(/(data-vv="chapitre"[\s\S]*?<p[^>]*>)/, '$1Lues sur chaque site, au même endroit, sans rien faire. ') } : m)))],
       ['B4 écran sans texte alternatif', () => regles(muter((m) => (m.id === 'cycle-impaye-j0' ? { ...m, html: m.html.replace(/(<img class="vv-img"[^>]*)alt="[^"]*"/, '$1alt=""') } : m)))],
       ['B4 pixel espion', () => regles(muter((m) => (m.id === 'demande' ? { ...m, html: m.html.replace('</body>', '<img src="https://suivi.exemple.test/o.gif" width="1" height="1" alt=""></body>') } : m)))],
       ['B5 montant changé (bilan)', () => regles(muter((m) => (m.id === 'bilan' ? { ...m, texte: m.texte.split(MT.eurosMail(1842.5, 'fr')).join(MT.eurosMail(1842, 'fr')) } : m)))],

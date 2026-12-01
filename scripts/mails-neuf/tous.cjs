@@ -21,7 +21,8 @@ const SEUL = (arg('--seulement', '') || '').split(',').filter(Boolean);
   const demo = { '{{ .ConfirmationURL }}': 'https://exemple.supabase.co/auth/v1/verify?token=demonstration&amp;type=signup', '{{ .Token }}': '482913', '{{ .TokenHash }}': 'demonstration', '{{ .Email }}': 'demo.vendeur@exemple.test', '{{ .NewEmail }}': 'nouvelle.adresse@exemple.test', '{{ .OldEmail }}': 'ancienne.adresse@exemple.test', '{{ .Provider }}': 'Google', '{{ .FactorType }}': 'TOTP' };
   for (const m of MODELES) {
     const b = blocsLangues(fs.readFileSync(path.join(RACINE, 'supabase', 'templates', `${m.id}.html`), 'utf8'));
-    let h = b.fr; for (const [x, y] of Object.entries(demo)) h = h.split(x).join(y);
+    let h = b.fr.replace(/\{\{ if ge \(len \.Token\) 6 \}\}([\s\S]*?)\{\{ else \}\}[\s\S]*?\{\{ end \}\}/g, '$1').split('{{ slice .Token 0 3 }}').join('482').split('{{ slice .Token 3 }}').join('913');
+    for (const [x, y] of Object.entries(demo)) h = h.split(x).join(y);
     mails.push({ id: `supabase-${m.id}`, nom: `Supabase · ${m.onglet}`, sujet: m.sujet.fr, html: h.replace(/\{\{[^}]*\}\}/g, '') });
   }
   fs.mkdirSync(SORTIE, { recursive: true });

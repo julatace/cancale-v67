@@ -103,10 +103,10 @@ export function boutonVerre({ urlHtml, motHtml }) {
 
 // Le code (connexion, confirmation) : EN GRAND sur une carte graphite, sélectionnable d'un geste (une copie rend
 // « 123456 », sans espace) ; sa légende dessous. C'est le visuel d'un e-mail de code.
-export function codeVerre({ codeHtml, legendeHtml }) {
+export function codeVerre({ codeHtml, legendeHtml = '' }) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td data-vv="code" bgcolor="${VERRE.hautCarte}" style="background-color:${VERRE.hautCarte};border-radius:16px;padding:22px 24px 20px">`
-    + `<span class="vv-code" style="font-family:${VERRE.policeCode};font-size:40px;line-height:48px;font-weight:700;letter-spacing:8px;font-variant-numeric:tabular-nums;font-feature-settings:'tnum';color:${VERRE.titre};-webkit-user-select:all;user-select:all">${codeHtml}</span>`
-    + `<div style="font-family:${VERRE.police};font-size:14px;line-height:20px;color:${VERRE.phrase};padding:8px 0 0">${legendeHtml}</div></td></tr></table>`;
+    + `<span class="vv-code" style="font-family:${VERRE.policeCode};font-size:40px;line-height:48px;font-weight:700;letter-spacing:4px;font-variant-numeric:tabular-nums;font-feature-settings:'tnum';color:${VERRE.titre};-webkit-user-select:all;user-select:all">${codeHtml}</span>`
+    + (legendeHtml ? `<div style="font-family:${VERRE.police};font-size:14px;line-height:20px;color:${VERRE.phrase};padding:8px 0 0">${legendeHtml}</div>` : '') + `</td></tr></table>`;
 }
 
 // L'écran en HTML : de VRAIS chiffres (« Ta semaine », bilan, essai), en rangées comme dans l'app, sur une carte
