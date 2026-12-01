@@ -94,30 +94,36 @@ function mesurer({ comptes, codes }) {
   const total = {};
   try {
     // ── Contrôle de vie : hors stream, des montants et des pseudos se lisent. ──
+    const attendreContenu = (pg) => pg.waitForFunction(() => /€/.test(document.body.innerText || '') || /•••/.test(document.body.innerText || ''), null, { timeout: 25000 }).catch(() => {});
     {
       const { b, jetons } = base();
       const o = await P.ouvrir(nav, { W: 1512, sombre: false, b, url: '/?tab=ventes' });
-      await P.pret(o.pg); await o.pg.waitForTimeout(1500);
+      await P.pret(o.pg); await attendreContenu(o.pg); await o.pg.waitForTimeout(1500);
       const f = await o.pg.evaluate(mesurer, jetons);
       const types = new Set(f.map((x) => x.type));
       dit(types.has('montant') && (types.has('compte') || types.has('acheteur')), 'vie : hors stream, Ventes montre des montants et des pseudos', [...types]);
+      if (!types.has('montant')) await o.pg.screenshot({ path: path.join(SHOTS, 'vie.png') });
       await o.ctx.close();
     }
-    for (const W of LARG) for (const t of THEMES) for (const ecran of ECRANS) {
+    // Une page par largeur et thème, le mode stream posé sur l'appareil ; chaque écran par son lien.
+    for (const W of LARG) for (const t of THEMES) {
       const { b, jetons } = base();
-      const o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: `/?tab=${ecran}` });
+      const o = await P.ouvrir(nav, { W, sombre: t === 'sombre', b, url: '/?tab=journee' });
       await o.pg.addInitScript(() => { try { localStorage.setItem('vrm_stream', '1'); } catch (_) {} });
-      await o.pg.evaluate(() => { try { localStorage.setItem('vrm_stream', '1'); } catch (_) {} });
-      await o.pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
-      await P.pret(o.pg); await o.pg.waitForTimeout(1800);
-      if (process.env.MUTATION === '1') await o.pg.evaluate(() => { document.querySelectorAll('[data-stream-type="code"]').forEach((e) => { e.removeAttribute('data-stream-type'); e.classList.remove('vrm-sensible'); }); });
-      const on = await o.pg.evaluate(() => document.documentElement.getAttribute('data-stream'));
-      const f = await o.pg.evaluate(mesurer, jetons);
-      const parType = {}; for (const x of f) parType[x.type] = (parType[x.type] || 0) + 1;
-      for (const [k, v] of Object.entries(parType)) total[k] = (total[k] || 0) + v;
-      dit(on === '1' && !f.length, `${ecran} ${W} ${t} : rien de lisible en stream (${f.length} fuite(s))`, { stream: on, parType, exemples: f.slice(0, 6) });
-      if (f.length) await o.pg.screenshot({ path: path.join(SHOTS, `fuite-${ecran}-${W}-${t}.png`) });
-      if (o.erreurs.length) dit(false, `${ecran} ${W} ${t} : aucune erreur JS`, o.erreurs);
+      for (const ecran of ECRANS) {
+        try {
+          await o.pg.goto(`http://localhost:${P.PORT}/?tab=${ecran}`, { waitUntil: 'domcontentloaded' });
+          await P.pret(o.pg); await attendreContenu(o.pg); await o.pg.waitForTimeout(1500);
+          if (process.env.MUTATION === '1') await o.pg.evaluate(() => { document.querySelectorAll('[data-stream-type="code"]').forEach((e) => { e.removeAttribute('data-stream-type'); e.classList.remove('vrm-sensible'); }); });
+          const on = await o.pg.evaluate(() => document.documentElement.getAttribute('data-stream'));
+          const f = await o.pg.evaluate(mesurer, jetons);
+          const parType = {}; for (const x of f) parType[x.type] = (parType[x.type] || 0) + 1;
+          for (const [k, v] of Object.entries(parType)) total[k] = (total[k] || 0) + v;
+          dit(on === '1' && !f.length, `${ecran} ${W} ${t} : rien de lisible en stream (${f.length} fuite(s))`, { stream: on, parType, exemples: f.slice(0, 6) });
+          if (f.length || on !== '1') await o.pg.screenshot({ path: path.join(SHOTS, `fuite-${ecran}-${W}-${t}.png`) });
+        } catch (e) { dit(false, `${ecran} ${W} ${t} : l'écran s'ouvre`, String(e && e.message || e).split('\n')[0]); }
+      }
+      if (o.erreurs.length) dit(false, `${W} ${t} : aucune erreur JS`, o.erreurs.slice(0, 4));
       await o.ctx.close();
     }
   } catch (e) { dit(false, 'le banc est allé au bout', String(e && e.stack || e).slice(0, 600)); }

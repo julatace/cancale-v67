@@ -10,7 +10,7 @@ export default {
   "stream.pro.maintenant": "Nascondi ora",
   "stream.pro.maintenant.desc": "Solo su questo dispositivo.",
   "stream.pro.presentation": "Modalità presentazione",
-  "stream.pro.presentation.desc": "Tutto nascosto, account numerati, foto nitide.",
+  "stream.pro.presentation.desc": "Tutto nascosto, account numerati.",
   "stream.pro.cache": "Cosa nascondo",
   "stream.pro.cat.montants": "Prezzi e importi",
   "stream.pro.cat.acheteurs": "Nomi e nickname degli acquirenti",

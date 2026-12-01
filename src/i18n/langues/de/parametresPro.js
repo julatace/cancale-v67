@@ -10,7 +10,7 @@ export default {
   "stream.pro.maintenant": "Jetzt verbergen",
   "stream.pro.maintenant.desc": "Nur auf diesem Gerät.",
   "stream.pro.presentation": "Präsentationsmodus",
-  "stream.pro.presentation.desc": "Alles verborgen, Konten nummeriert, Fotos scharf.",
+  "stream.pro.presentation.desc": "Alles verborgen, Konten nummeriert.",
   "stream.pro.cache": "Was ich verberge",
   "stream.pro.cat.montants": "Preise und Beträge",
   "stream.pro.cat.acheteurs": "Namen und Pseudonyme der Käufer",

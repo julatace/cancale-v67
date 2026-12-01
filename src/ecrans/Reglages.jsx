@@ -2335,7 +2335,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (1er déc., parametres-pro — Julien : « le mode streaming en bas à gauche… met-le dans Paramètres : je fais du streaming
       // oui / non ») UNE rangée « Streaming et vidéos · Oui/Non » : la question, puis, si oui, ce qu'il cache (src/modeStream.js).
       // La présentation et l'interrupteur du stream sont DANS ce panneau ; les anciens liens (`presentation`, `stream-on`) y mènent.
-      { id:'stream', type:'panneau', nu:true, ic:'stream', lib:tr('stream.pro.lib'), desc:tr('stream.pro.desc'), val: reglesStreamP.bouton ? tr('stream.pro.oui') : tr('stream.pro.non'), data:{ 'data-reglage-stream': streamOn ? 'on' : 'off', 'data-reglage-je-streame': reglesStreamP.bouton ? 'oui' : 'non' }, el:<ReglagesStream/> },
+      { id:'stream', type:'panneau', ic:'stream', lib:tr('stream.pro.lib'), desc:tr('stream.pro.desc'), val: reglesStreamP.bouton ? tr('stream.pro.oui') : tr('stream.pro.non'), data:{ 'data-reglage-stream': streamOn ? 'on' : 'off', 'data-reglage-je-streame': reglesStreamP.bouton ? 'oui' : 'non' }, el:<ReglagesStream/> },
       // (15 nov.) Au téléphone, « Taille du texte » (ci-dessus) remplace ce réglage : il ne reste que s'il porte une valeur à défaire.
       (!etroit || readZoom() !== '1') && { id:'zoom', type:'panneau', nu:true, ic:'agrandir', lib:tr('reglages.zoom.lib'), desc:tr('reglages.zoom.desc'), val:valZoom, el:<ZoomSetting nu/> },
       urlWidget && { id:'widget', type:'panneau', nu:true, ic:'device', lib:tr('reglages.widget.lib'), desc:tr('reglages.widget.desc'), el:widget },

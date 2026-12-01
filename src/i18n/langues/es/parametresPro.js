@@ -10,7 +10,7 @@ export default {
   "stream.pro.maintenant": "Ocultar ahora",
   "stream.pro.maintenant.desc": "Solo en este dispositivo.",
   "stream.pro.presentation": "Modo presentación",
-  "stream.pro.presentation.desc": "Todo oculto, cuentas numeradas, fotos nítidas.",
+  "stream.pro.presentation.desc": "Todo oculto, cuentas numeradas.",
   "stream.pro.cache": "Lo que oculto",
   "stream.pro.cat.montants": "Precios e importes",
   "stream.pro.cat.acheteurs": "Nombres y alias de compradores",

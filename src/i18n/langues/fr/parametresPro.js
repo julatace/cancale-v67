@@ -10,7 +10,7 @@ export default {
   "stream.pro.maintenant": "Cacher maintenant",
   "stream.pro.maintenant.desc": "Sur cet appareil seulement.",
   "stream.pro.presentation": "Mode présentation",
-  "stream.pro.presentation.desc": "Tout caché, comptes numérotés, photos nettes.",
+  "stream.pro.presentation.desc": "Tout caché, comptes numérotés.",
   "stream.pro.cache": "Ce que je cache",
   "stream.pro.cat.montants": "Prix et montants",
   "stream.pro.cat.acheteurs": "Noms et pseudos des acheteurs",

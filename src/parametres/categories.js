@@ -61,7 +61,7 @@ export const CATEGORIES = [
     { id: 'stream', titre: 'parametres.g.stream', items: ['stream'] },
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
   ] },
-  { id: 'securite-comptes', ic: 'lock', groupes: [
+  { id: 'securite-comptes', ic: 'shield', groupes: [
     { id: 'gardes', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes', 'copieannonces'] },
   ] },
   { id: 'aide', ic: 'help', groupes: [

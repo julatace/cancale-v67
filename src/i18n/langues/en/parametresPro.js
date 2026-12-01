@@ -10,7 +10,7 @@ export default {
   "stream.pro.maintenant": "Hide now",
   "stream.pro.maintenant.desc": "On this device only.",
   "stream.pro.presentation": "Presentation mode",
-  "stream.pro.presentation.desc": "All hidden, numbered accounts, sharp photos.",
+  "stream.pro.presentation.desc": "All hidden, accounts numbered.",
   "stream.pro.cache": "What I hide",
   "stream.pro.cat.montants": "Prices and amounts",
   "stream.pro.cat.acheteurs": "Buyers’ names and usernames",
