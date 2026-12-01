@@ -286,7 +286,9 @@ const ouvrir = async (b, vp, sombre) => {
           dit(m.relire === '1' && m.puce === 0, '« 1 compte à relire » : nommé par la ligne du haut, plus en puce sur Colis (lot AG)', `${m.relire} · puce ×${m.puce}`);
           // (6 nov., v36-visuel-2) La RÈGLE : la ligne dit « Remboursement à vérifier » (puce) ET son montant (`montantCommande`,
           // écrit par `montant()`), visible — la puce et le montant vivent à part (une puce ne se coupe plus sur 2 lignes).
-          dit(m.reparti.some((t) => /^Remboursement à vérifier · 19,64\u00a0?\s?€$/.test(t.replace(/\u202f/g, ' '))), '« Remboursement à vérifier » et son montant 19,64 €', m.reparti.join(' | '));
+          // (30 nov., lot colis-non-retire — Julien : « marqué retourné… en attente de remboursement ») La puce dit désormais
+          // « Remboursement en attente » (à côté de « Retourné », api/_lib/colis-non-retire.js) ; le montant ne change pas.
+          dit(m.reparti.some((t) => /^Remboursement en attente · 19,64\u00a0?\s?€$/.test(t.replace(/\u202f/g, ' '))), '« Remboursement en attente » et son montant 19,64 €', m.reparti.join(' | '));
           // Ouvrir « À vérifier » : le statut en puce.
           await pg.evaluate(() => { const d = document.querySelector('.vrm-rpf-verifier'); if (d) d.open = true; });
           await pg.waitForFunction(() => { const d = document.querySelector('.vrm-rpf-verifier'); return !!d && d.open && [...d.querySelectorAll('[data-rp-statut]')].some((x) => x.getBoundingClientRect().height > 0); }, null, { timeout: 15000 }).catch(() => {});

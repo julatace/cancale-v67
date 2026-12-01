@@ -1,0 +1,167 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  VENDUE AILLEURS ⇒ RETIRÉE D'eBAY PAR LE SERVEUR, APP FERMÉE
+//  (30 nov., lot `ebay-publication-complete`)
+//
+//  Julien (30 nov.) : « quand une annonce est vendue sur Vinted, on la supprime des
+//  autres plateformes bien comme il faut ». Le retrait automatique d'eBay
+//  (`vrm_ebay_retrait_auto`, ÉTEINT par défaut, allumé sur son clic confirmé) ne
+//  tournait que VRM OUVERT (`passageRetraitEbayAuto` dans l'app) : une vente Vinted
+//  à 9 h, VRM ouvert à 20 h ⇒ onze heures de double vente possible sur eBay. Le
+//  serveur ne faisait que SONNER (`notifierDoubleVente`, api/email-inbound.js).
+//
+//  Ici, le MÊME retrait, côté serveur, au moment où la vente arrive par e-mail
+//  (bordereau ou « vendu » de Vinted, vente Vestiaire) — avec des gardes AU MOINS
+//  aussi strictes que la route `retirer` en mode `auto` (api/ebay.js) :
+//    1. le réglage relu chez CE vendeur (illisible ⇒ rien ; éteint ⇒ rien) ;
+//    2. la vente PROUVÉE (§5) : Vinted — la transaction captée (`harvest_{uid}_txn_{tx}`)
+//       porte un état de commande non vide qui ne la fait pas revenir
+//       (`classifyOrderStatus` ≠ annulée/remboursée/échouée) ; Vestiaire — la vente
+//       de son e-mail, rangée (`vc_ventes`), N° par identité (`numeroVenteVc`) ;
+//    3. l'IDENTITÉ (§5) : Vinted — l'`item_id` de CETTE transaction ⇒ la fiche
+//       (`vinted_annonce_numeros`) ⇒ son N°, porté par UNE seule fiche ; le N° écrit
+//       dans le titre (`numeroLu`) doit être le MÊME, sinon rien (jamais par titre) ;
+//    4. eBay : UNE seule annonce active porte ce N° (`annoncesEbayParNumero` : SKU
+//       `VRM-{n°}` traduit par 013, liens posés) ; deux ⇒ rien (« à vérifier ») ;
+//    5. `GetItem` relu chez eBay : SKU toujours le même N°, annonce encore active,
+//       mise en ligne AVANT la vente (sinon c'est une paire revenue et republiée) ;
+//    6. `EndFixedPriceItem` (motif « plus disponible »), sortie de `ebay_listings`,
+//       journal `ebay_retraits_auto{_clé}` (`par: 'serveur'`) — le journal que l'app
+//       affiche déjà (« retirée d'eBay ✓ ») et que la notification relit.
+//  Tout ce qui n'a PAS pu partir est noté dans `ebay_retraits_echecs` (une ligne par
+//  vendeur, 50 derniers) avec SA raison : l'app le montre avec le geste (« Retire-la
+//  d'eBay », « Reconnecte eBay »…). Jamais un « retirée » sans la réponse d'eBay.
+//
+//  Vente ANNULÉE ensuite : une annonce eBay terminée ne revient pas d'elle-même (eBay
+//  crée une NOUVELLE annonce à la remise en vente) ; la règle existante reste : « Remettre
+//  en vente » depuis eBay → Inactives, sur SON clic (3 nov.). Rien n'est republié seul.
+//
+//  Toutes les lectures et écritures passent par `deps` (le banc sert un faux eBay et
+//  une fausse base : scripts/audit-ebay-publication-complete.cjs).
+// ════════════════════════════════════════════════════════════════════════════
+import { numDeSku } from './double-vente.js';
+import { numeroExterne, cleNum } from './numerotation.js';
+import { classifyOrderStatus } from './ventes-regle.js';
+
+export const ID_ECHECS = 'ebay_retraits_echecs';
+export const ECHECS_MAX = 50;
+const ID_EBAY = /^\d{9,19}$/;
+const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
+const balise = (src, t) => { const m = new RegExp('<' + t + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + t + '>').exec(String(src || '')); return m ? m[1].trim() : ''; };
+const sansVariations = (xml) => String(xml || '').replace(/<Variations>[\s\S]*?<\/Variations>/g, '');
+
+// Le geste de chaque raison (clé de traduction `ebpub.retrait.<raison>`, l'app la dit).
+export const RAISONS_RETRAIT = Object.freeze(['plusieurs-annonces', 'vente-pas-prouvee', 'numero-different', 'numero-ambigu', 'jeton', 'marche',
+  'sku-pas-su', 'sku-change', 'debut-pas-su', 'ebay-apres-vente', 'incertain', 'refus', 'annonces-pas-su', 'numerotation-pas-sue']);
+
+// ── LE N° D'UNE VENTE VINTED, PAR IDENTITÉ (pur) ──────────────────────────────
+// `txn` : la ligne captée projetée { it: item_id, ti: status_title } (ou null : pas captée) ;
+// `fiches` : `vinted_annonce_numeros` (item_id → { numero }) ; `numeroLu` : le N° du titre (facultatif).
+// Rend { numero } ou { raison }.
+export function numeroVenteVinted({ txn, fiches, numeroLu = '' }) {
+  if (!txn || !String(txn.ti || '').trim()) return { raison: 'vente-pas-prouvee' };            // conversation ou pas captée
+  if (classifyOrderStatus(String(txn.ti)) === 'cancelled') return { raison: 'vente-pas-prouvee' };   // annulée, remboursée, échouée
+  const itemId = String(txn.it || '').trim();
+  if (!/^\d{3,15}$/.test(itemId)) return { raison: 'vente-pas-prouvee' };
+  const f = fiches && typeof fiches === 'object' ? fiches : null;
+  if (!f) return { raison: 'numero-ambigu' };
+  const n = cleNum(f[itemId] && f[itemId].numero);
+  if (!n || !NUM_OK.test(n)) return { raison: 'numero-ambigu' };
+  let porteurs = 0;
+  for (const x of Object.values(f)) if (x && cleNum(x.numero) === n) porteurs++;
+  if (porteurs !== 1) return { raison: 'numero-ambigu' };                                      // 50 paires identiques : jamais
+  const lu = String(numeroLu || '').split('+').map(cleNum).filter(Boolean);
+  if (lu.length && !(lu.length === 1 && lu[0] === n)) return { raison: 'numero-different' };
+  return { numero: n };
+}
+
+// ── CE QUI EST À RETIRER (pur) ────────────────────────────────────────────────
+// `ebay` : Map N° → [{ itemId, titre, ligne }] (`annoncesEbayParNumero`) ou null (pas su).
+export function jugerRetraitServeur({ numeros, ebay }) {
+  const faire = [], sautes = [];
+  if (!ebay || typeof ebay.get !== 'function') return { faire, sautes: (numeros || []).map((numero) => ({ numero, raison: 'annonces-pas-su' })) };
+  for (const n of numeros || []) {
+    const hits = (ebay.get(n) || []).filter((a) => a && ID_EBAY.test(String(a.itemId || '')));
+    if (!hits.length) continue;                                                                  // pas sur eBay : rien à faire
+    if (hits.length > 1) { sautes.push({ numero: n, raison: 'plusieurs-annonces', itemIds: hits.map((h) => String(h.itemId)) }); continue; }
+    faire.push({ numero: n, itemId: String(hits[0].itemId), titre: String(hits[0].titre || ''), ligne: String(hits[0].ligne || 'ebay_listings') });
+  }
+  return { faire, sautes };
+}
+
+// ── LE RETRAIT, ÉTAPE PAR ÉTAPE ───────────────────────────────────────────────
+// deps : { owner, lireReglageVendeur(cle, owner), lireComptes(owner) → { comptes }, comptesActifs(reg),
+//          marcheDuCompte(compte), accessToken(owner, suffixe), client({ token, marche }) → { trading(appel, inner, ecrit) },
+//          modifierDonnee(id, owner, fn) → true | false | null, maintenant }
+// `vente` : { numeros: [N°], venteMs, ou: 'Vinted' | 'Vestiaire' | 'Leboncoin', ebay: Map | null, mk: marqueur 013 (objet | null),
+//             raisonAvant?: raison déjà connue (identité pas prouvée) }
+// Rend { eteint } | { faits: [...], echecs: [...] }.
+export async function retirerEbayServeur(deps, vente) {
+  const { owner } = deps;
+  const maintenant = Number(deps.maintenant) || Date.now();
+  const reglage = await deps.lireReglageVendeur('vrm_ebay_retrait_auto', owner);
+  if (reglage === undefined) return { eteint: false, faits: [], echecs: [], pasSu: 'reglage' };   // pas su ⇒ rien, rien noté
+  if (reglage !== 'true') return { eteint: true, faits: [], echecs: [] };
+  const ou = ['Vinted', 'Leboncoin', 'Vestiaire'].includes(String(vente.ou || '')) ? String(vente.ou) : 'Vinted';
+  const echecs = [], faits = [];
+  const noter = (e) => echecs.push({ ...e, ou, at: maintenant });
+  if (vente.raisonAvant) {
+    // L'identité n'est pas prouvée : rien ne part ; on le dit SEULEMENT si une annonce eBay porte ce N° (sinon rien à faire).
+    for (const n of vente.numeros || []) if (vente.ebay && typeof vente.ebay.get === 'function' && (vente.ebay.get(n) || []).length) noter({ numero: n, raison: vente.raisonAvant });
+    await noterEchecs(deps, echecs);
+    return { faits, echecs };
+  }
+  const venteMs = Number(vente.venteMs);
+  const j = jugerRetraitServeur({ numeros: vente.numeros, ebay: vente.ebay });
+  for (const s of j.sautes) noter(s);
+  if (j.faire.length && vente.mk === undefined) { for (const f of j.faire) noter({ numero: f.numero, itemId: f.itemId, raison: 'numerotation-pas-sue' }); j.faire = []; }
+  let reg = null;
+  if (j.faire.length) { reg = await deps.lireComptes(owner); if (reg === undefined) { for (const f of j.faire) noter({ numero: f.numero, itemId: f.itemId, raison: 'jeton' }); j.faire = []; } }
+  for (const f of j.faire) {
+    const suffixe = f.ligne.slice('ebay_listings'.length);
+    const compte = (deps.comptesActifs(reg) || []).find((c) => String((c && c.suffixe) || '') === suffixe);
+    const marche = compte ? deps.marcheDuCompte(compte) : null;
+    if (!compte || !marche || compte.siteInconnu) { noter({ numero: f.numero, itemId: f.itemId, raison: 'marche' }); continue; }
+    const at = await deps.accessToken(owner, suffixe);
+    if (!at || !at.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'jeton' }); continue; }
+    const cl = deps.client({ token: at.token, marche });
+    const g = await cl.trading('GetItem', `<ItemID>${f.itemId}</ItemID>`);
+    if (!g || g.status === 0 || !g.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'sku-pas-su' }); continue; }
+    const xml = sansVariations(g.xml);
+    const statut = balise(xml, 'ListingStatus');
+    if (statut && statut !== 'Active') continue;                                                // déjà terminée (l'autre e-mail de la même vente, ou lui) : rien
+    const lu = numeroExterne(numDeSku(balise(xml, 'SKU')), f.itemId, 'ebayAnnonces', null, vente.mk || null);
+    if (!lu || lu !== f.numero) { noter({ numero: f.numero, itemId: f.itemId, raison: 'sku-change' }); continue; }
+    const debut = Date.parse(balise(xml, 'StartTime') || '');
+    if (!Number.isFinite(debut) || !Number.isFinite(venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'debut-pas-su' }); continue; }
+    if (!(debut < venteMs)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'ebay-apres-vente' }); continue; }
+    const r = await cl.trading('EndFixedPriceItem', `<ItemID>${f.itemId}</ItemID><EndingReason>NotAvailable</EndingReason>`, true);
+    if (!r || r.status === 0 || (!r.ok && !r.ack)) { noter({ numero: f.numero, itemId: f.itemId, raison: 'incertain' }); continue; }
+    if (!r.ok) { noter({ numero: f.numero, itemId: f.itemId, raison: 'refus', message: String(r.err || '').slice(0, 200) }); continue; }
+    // Fait : sortie de la liste rangée (lire-fusionner-écrire gardé), puis le journal que l'app et la notification lisent.
+    await deps.modifierDonnee('ebay_listings' + suffixe, owner, (d) => (!d || !Array.isArray(d.items) || !d.items.some((x) => x && String(x.itemId) === f.itemId)) ? undefined : { ...d, items: d.items.filter((x) => !(x && String(x.itemId) === f.itemId)) });
+    const entree = { itemId: f.itemId, sku: 'VRM-' + f.numero, titre: f.titre.slice(0, 140), at: maintenant, ou, par: 'serveur' };
+    const w = await deps.modifierDonnee('ebay_retraits_auto' + suffixe, owner, (d) => ({ ...(d || {}), items: [entree, ...((d && Array.isArray(d.items)) ? d.items : [])].slice(0, 50) }));
+    faits.push({ ...entree, journal: w === true });
+  }
+  await noterEchecs(deps, echecs);
+  return { faits, echecs };
+}
+
+// Le registre des retraits qui n'ont pas pu se faire : comparer-et-échanger, le même (N°, annonce, raison) une fois.
+async function noterEchecs(deps, echecs) {
+  if (!echecs.length) return null;
+  return deps.modifierDonnee(ID_ECHECS, deps.owner, (d) => {
+    const l = d && Array.isArray(d.items) ? d.items : [];
+    const cle = (e) => [e.numero, e.itemId || '', e.raison].join('|');
+    const deja = new Set(l.map(cle));
+    const neufs = echecs.filter((e) => !deja.has(cle(e)));
+    if (!neufs.length) return undefined;
+    return { ...(d || {}), items: [...neufs, ...l].slice(0, ECHECS_MAX) };
+  });
+}
+
+// Ce que l'app montre d'un échec : la raison et le geste (clés `ebpub.retrait.<raison>` / `.geste`).
+export function echecVisible(e) {
+  const r = RAISONS_RETRAIT.includes(String(e && e.raison)) ? String(e.raison) : 'refus';
+  return { cle: 'ebpub.retrait.' + r, geste: 'ebpub.retrait.' + r + '.geste', vars: { n: String((e && e.numero) || ''), message: String((e && e.message) || '') } };
+}

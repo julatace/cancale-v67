@@ -34,6 +34,23 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'style-velours', date: '2026-11-30', titre: 'Nouveau style : graphite et verre', phrase: 'Grands chiffres, courbe menthe, bouton perle ; le clair en gris étagé.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.471.0 `fichevc` `supprimervinted`) docs/passation/2026-11-29-en-attente.md (PR 5).
   { id: 'panneau-vc-supprimer', date: '2026-11-30', titre: 'Vestiaire depuis En attente, supprimer sur Vinted', phrase: 'Extension 5.471.0 : publier un dossier sur Vestiaire, supprimer une annonce Vinted.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot facture-acheteur-pro-bouton) docs/passation/2026-11-30-facture-acheteur-pro.md : le bouton partout, la preuve par la transaction.
+  { id: 'facture-acheteur-pro', date: '2026-11-30', titre: '« Envoyer la facture » sur chaque vente Pro', phrase: 'Aussi dans la fiche de la vente et la conversation.', tab: 'ventes', pour: 'pro', mode: 'tous' },
+  // (30 nov., lot ventes-a-imprimer-juste) docs/passation/2026-11-30-ventes-a-imprimer-juste.md : le n° de l'étiquette lu chez le transporteur.
+  { id: 'ventes-depot-transporteur', date: '2026-11-30', titre: 'Colis déposé : le transporteur le dit', phrase: 'Un colis vu chez le transporteur quitte « à envoyer », partout.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (30 nov., coque-ordi-boutons) docs/passation/2026-11-30-coque-ordi-boutons.md : la barre latérale de l'ordinateur refaite.
+  { id: 'coque-ordi-boutons', date: '2026-11-30', titre: 'Ordinateur : une barre latérale plus nette', phrase: 'Ton nom une fois, outils nommés, tout tient à l’écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot chargements-aujourdhui) docs/passation/2026-11-30-chargements-aujourdhui.md : « Gestes automatiques » en interrupteur, chargements à la forme des écrans.
+  { id: 'gestes-auto-interrupteur', date: '2026-11-30', titre: 'Gestes automatiques : un interrupteur clair', phrase: 'Un toucher relance tout ; les chargements ont la forme de l’écran.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot vestiaire-design) docs/passation/2026-11-30-vestiaire-design.md : les annonces Vestiaire redessinées.
+  { id: 'vestiaire-design', date: '2026-11-30', titre: 'Annonces Vestiaire plus belles et lisibles', phrase: 'Photo d’abord, état en étiquette, un seul geste par annonce.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot ebay-publication-complete) docs/passation/2026-11-30-ebay-publication-complete.md : caractéristiques de toute
+  // catégorie vérifiées avant l'envoi, livraison dite (l'acheteur paie), « Bordereau eBay », vendue ailleurs ⇒ retirée d'eBay app fermée.
+  { id: 'ebay-publication-complete', date: '2026-11-30', titre: 'eBay : toute catégorie, vérifiée avant l’envoi', phrase: 'Vendue sur Vinted : retirée d’eBay même VRM fermé.', titreArt: 'eBay : toute catégorie, vérifiée avant l’envoi', phraseArt: 'Vendu sur Vinted : retiré d’eBay même VRM fermé.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot ebay-complet-lecture) docs/passation/2026-11-30-ebay-complet-lecture.md : toutes les commandes eBay lues, la connexion dite, messages / offres / retours notifiés.
+  { id: 'ebay-complet-lecture', date: '2026-11-30', titre: 'eBay : toutes tes ventes, sans aller sur eBay', phrase: 'Messages, offres et retours eBay sonnent sur ton téléphone.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (30 nov., lot colis-non-retire) docs/passation/2026-11-30-colis-non-retire.md : un colis pas retiré n'est plus « disponible ».
+  { id: 'colis-non-retire', date: '2026-11-30', titre: 'Colis pas retiré : retourné, puis remboursé', phrase: 'Plus jamais « à retirer » quand le colis est reparti.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (30 nov., copie fraîche — décision de Julien « ok fais tout ») docs/passation/2026-11-30-copie-fraiche.md : à l'ouverture, l'écran de la dernière fois tout de suite, daté, puis relu en place.
   { id: 'copie-fraiche', date: '2026-11-30', titre: 'Ouverture : ton écran tout de suite', phrase: 'Les valeurs de la dernière fois, datées, puis relues en place.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (30 nov., ext. 5.472.0 `aussifile`) docs/passation/2026-11-30-publier-achat-prixmini.md : avant de publier (achat, prix mini), « Autres sites » en file.

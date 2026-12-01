@@ -35,7 +35,7 @@ export function duree(ms) {
 function usePresencesServeur(base, entetes) {
   const [v, setV] = React.useState(undefined);
   const lire = React.useCallback(() => {
-    fetch(`${base}/app_data?id=like.presence_*&select=${SELECT_SERVEUR}&limit=20`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
+    fetch(`${base}/app_data?id=like.presence_*&select=${SELECT_SERVEUR}&order=id.asc&limit=20`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
       .then((r) => (r.ok ? r.json() : null)).then((x) => setV((avant) => (Array.isArray(x) ? x.map((p) => ({ ...p, id: String(p.id || '').replace(/^presence_/, '') })) : avant === undefined ? null : avant)))
       .catch(() => setV((avant) => (avant === undefined ? null : avant)));   // une relecture ratée ne fait pas oublier la précédente
   }, [base, entetes]);

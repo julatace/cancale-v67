@@ -7,7 +7,7 @@ export default {
   "bd.connexion.bientot": "Aún no disponible en VRM",
   "bd.mfa.code": "Código de 6 dígitos",
   "bd.pretsPasSu": "etiquetas aún no leídas: abre Ventas",
-  "bd.ac.titre": {"one": "{n} venta por confirmar.", "other": "{n} ventas por confirmar."},
+  "bd.ac.titre": {"one": "{n} venta sin seguimiento legible por confirmar.", "other": "{n} ventas sin seguimiento legible por confirmar."},
   "bd.ac.texte": "Vinted no se ha vuelto a leer en {qui} desde hace {depuis}: puede que un paquete ya haya salido.",
   "bd.ac.texteSans": "Vinted no se ha vuelto a leer desde hace {depuis}: puede que un paquete ya haya salido.",
   "bd.ac.geste": {"one": "Abre «Mis ventas» en vinted.fr con esta cuenta.", "other": "Abre «Mis ventas» en vinted.fr con cada una de estas cuentas."},

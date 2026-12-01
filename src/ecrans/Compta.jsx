@@ -1184,6 +1184,10 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           <button type="button" data-fac-menu-geste="reglages" onClick={()=>setShowSettings(true)}><Icon name="gear" size={16}/>{tr('compta.reglagesFactures')}</button>
         </div>
       </SheetShell>}
+      {/* (30 nov., lot facture-acheteur-pro-bouton — Julien : « c'est atroce, on dirait une liste de courses ») Ce qui demande un
+          geste d'abord : « À envoyer » (les factures Pro) en tête, avant la liste des reçus et son état vide (une ligne). */}
+      {showPro && <FicheFacturation deps={DEPS_FACTURE}/>}
+      <FacturesAEnvoyer deps={DEPS_FACTURE}/>
       <SegmentV2 label={tr('compta.factures')} value={zone} onChange={(z)=>{ setZone(z); setPage(null); }} attrs={{ 'data-fac-zones': '' }}
         options={[{ v: 'attente', l: tr('compta.attente'), n: counters.attente }, { v: 'comptabilisees', l: tr('compta.comptabilisees'), n: counters.comptabilisees }]}/>
       {search.trim() ? <p className="v2-ar-reste" style={{margin:0}}>{trj('compta.resultatsDansToutes', { n: fullList.length, search: search })}</p> : null}
@@ -1192,8 +1196,6 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
             <b>{search.trim() ? <>{tr('compta.aucuneFactureTrouvee')} {search} ».</> : zone === 'attente' ? tr('compta.aucuneFactureAttente') : tr('compta.aucuneFactureComptabilisee')}</b>
             {!search.trim() && zone !== 'attente' ? <span>{tr('compta.factureArriveIci')}</span> : null}</div>
         : tableauFactures}
-      {showPro && <FicheFacturation deps={DEPS_FACTURE}/>}
-      <FacturesAEnvoyer deps={DEPS_FACTURE}/>
       <ListeFacturesPro deps={DEPS_FACTURE}/>
       <SeuilTvaFactures deps={DEPS_FACTURE}/>
       <TvaMargeCarte deps={DEPS_FACTURE}/>

@@ -34,7 +34,7 @@ import {
   contenuFacture, contenuApercu, estTrou, euros, emailValide, LOGO_MAX, MESSAGE_DEFAUT, nomFichier, jourParis,
   adresseVintedLisible, numeroFacture, anneeParis, emailFacture, MENTIONS_OBLIGATOIRES, mentionsManquantes, refusMarge,
 } from './facturePro/regle.js';
-import { preuveAcheteur, phraseRefus, FENETRE_APRES_S } from './facturePro/rattachement.js';
+import { preuveAcheteur, phraseRefus, FENETRE_APRES_S, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from './facturePro/rattachement.js';
 import { listeAEnvoyer, autoAllume, lignesRegistre, periodesRegistre, dansPeriode, trousNumerotation, csvRegistre, totauxRegistre, nomZip, SELECT_FACTURES_PRO } from './facturePro/registre.js';
 import { useRechercheEntreprise, CarteVerifEntreprise, CarteMentionsForme } from './RechercheEntreprise.jsx';
 import { comptesConnus, avecCompte } from './facturePro/comptes.js';
@@ -42,10 +42,11 @@ import { comptesProFacture } from './vintedPro.js';   // (11 nov., lot vinted-pr
 import { AccAvant, AccPendant } from './ui/Accompagne.jsx';   // (14 nov.) ce qui va se passer, et ce qui ne se passera pas
 import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiConversation.jsx';   // (29 nov., lot factures-acheteur)
 import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesConversation.jsx';   // (29 nov., lot factures-acheteur-2)
-import { etatEnvoiFacture, bloqueFacture, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
+import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
 
 const ID_CFG = 'vrm_pro_facture';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { Rangee, Vignette, Plaque, Pastille, Pourquoi } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
 const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
 
 // ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
@@ -691,11 +692,25 @@ if (typeof document !== 'undefined') {
   try { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && _ecoutesDonnees.size && factures_perimees() && _depsDonnees) relireFactures(_depsDonnees); }); } catch (_) {}
 }
 let _depsDonnees = null;
+async function lireTransactionsPreuve(deps, txs) {
+  const liste = [...new Set((txs || []).map(String).filter((t) => /^\d{4,20}$/.test(t)))];
+  const lt = [], lc = [];
+  for (let i = 0; i < liste.length; i += 40) {
+    const part = liste.slice(i, i + 40).join(',');
+    const [a, b] = await Promise.all([
+      deps.lireTout(`id=like.harvest_%25_txn_%25&meta->>id=in.(${part})&${SELECT_TXN_PREUVE}`, { strict: true }),
+      deps.lireTout(`id=like.harvest_%25_conv_%25&data->payload->conversation->transaction->>id=in.(${part})&${SELECT_CONV_PREUVE}`, { strict: true }),
+    ]);
+    if (!Array.isArray(a) || !Array.isArray(b)) return null;
+    lt.push(...a); lc.push(...b);
+  }
+  return transactionsLues(lt, lc);
+}
 export function relireFactures(deps) {
   if (_enCours) return _enCours;
   _enCours = (async () => {
     const [ventes, profils, factures] = await Promise.all([
-      deps.lireTout('id=like.email_sale_*&data->>pro=eq.true&select=transaction:data->>transaction,nom:data->>nomComplet,adresse:data->>adresse,email:data->>email,account:data->>account,designation:data->>designation,prix:data->>prix,receivedAt:data->>receivedAt,uid:data->>uid', { strict: true }),
+      deps.lireTout('id=like.email_sale_*&data->>pro=eq.true&select=transaction:data->>transaction,nom:data->>nomComplet,adresse:data->>adresse,email:data->>email,account:data->>account,designation:data->>designation,prix:data->>prix,receivedAt:data->>receivedAt,uid:data->>uid,pseudo:data->>pseudo,photo:data->>photo', { strict: true }),
       deps.lireTout('id=like.harvest_*_profile&select=id,uid:data->>uid,business:data->payload->user->business,business_account_id:data->payload->user->business_account_id,business_account:data->payload->user->business_account'),
       deps.lireTout(`id=like.email_invoice_*&select=${SELECT_FACTURES_PRO}`, { strict: true }),
     ]);
@@ -720,6 +735,10 @@ export function relireFactures(deps) {
         toutes: factures.filter(Boolean),
       };
     })() : null;
+    // (30 nov., lot facture-acheteur-pro-bouton) La TRANSACTION et la CONVERSATION Vinted de chaque vente Pro (2e chemin
+    // de la preuve, src/facturePro/rattachement.js) : projetées, par paquets de 40 n°. `null` = pas su (jamais [] : une
+    // lecture ratée ne dit pas « Vinted n'a rien transmis »).
+    if (v) v.transactions = await lireTransactionsPreuve(deps, [...v.ventesPro.keys()]);
     // Une relecture ratée ne remplace pas une lecture réussie (« rien lu » ne vaut pas « rien »).
     if (v || _donnees === undefined) _donnees = v;
     _enCours = null; _luA = Date.now();
@@ -756,7 +775,7 @@ function refusDeLigne(vente, d) {
   const proCompte = vente.uid != null ? d.comptesPro.get(String(vente.uid)) : undefined;
   if (f && f.emiseLe) return null;
   if (!(mails.length > 0 || proCompte === true)) return null;
-  const preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], brouillon: f, adresseLisible: adresseVintedLisible });
+  const preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], transactions: (d && d.transactions) || [], brouillon: f, adresseLisible: adresseVintedLisible });
   if (preuve.prouve) return null;
   const phrase = phraseRefus(preuve);
   const parCompte = CODES_PAR_COMPTE.has(preuve.code);
@@ -819,7 +838,7 @@ export function FactureVente({ vente, deps, ligne = false, groupe = null }) {
       </button>
     );
   } else {
-    preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], brouillon: f, adresseLisible: adresseVintedLisible });
+    preuve = preuveAcheteur({ tx, mails, commandes: vente.commandes || [], transactions: (d && d.transactions) || [], brouillon: f, adresseLisible: adresseVintedLisible });
     // Le même refus sur d'autres lignes affichées : dit une fois en tête (`FactureRaisonsTete`).
     // Le bon de retour reste, lui, à côté de la vente.
     if (ligne && groupe && !preuve.prouve) { const r = refusDeLigne(vente, d); if (r && refusCommuns(groupe, d).has(r.cle)) return <div className="vrm-fp-ligne" data-fp-tx={tx} data-fp-forme="ligne"><BonRetour vente={vente} preuve={preuve} facture={f} deps={deps} ligne/></div>; }
@@ -852,6 +871,8 @@ export async function etatFacturePro(deps) {
 }
 const _commandesMemo = new WeakMap();
 const commandesMemo = (ventes) => { if (!Array.isArray(ventes)) return commandesDeCoque(ventes); let m = _commandesMemo.get(ventes); if (!m) { m = commandesDeCoque(ventes); _commandesMemo.set(ventes, m); } return m; };
+// Les refus qui ont leur phrase courte sous le bouton (le reste : « Acheteur pas prouvé », la raison entière dans la feuille).
+const PREUVE_COURT = new Set(['vinted', 'mail', 'compte', 'cote', 'statut', 'pseudo', 'heure', 'montant', 'acheteur', 'ventes', 'mails']);
 export function FactureCellule({ vente, deps, forme = 'cellule' }) {
   const d = useFactures(deps);
   const cfg = useFicheFacturation(deps);
@@ -872,7 +893,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
   const cs = commandesMemo(coque.ventes);
   const commandes = (cs && cs.get(tx)) || [];
   const c0 = commandes[0] || null;
-  const venteF = { ...vente, uid: vente.uid != null ? vente.uid : (c0 && c0.uid) || undefined, compte: vente.compte || (c0 && c0.compte) || '', conv: vente.conv || (c0 && c0.conv) || '', commandes };
+  const venteF = { ...vente, uid: vente.uid != null ? vente.uid : (c0 && c0.uid) || undefined, compte: vente.compte || (c0 && c0.compte) || '', conv: vente.conv || (c0 && c0.conv) || ((d.transactions || []).find((x) => x && String(x.transaction_id) === tx && x.conv) || {}).conv || '', commandes };
   const stop = (ev) => { try { ev.stopPropagation(); } catch (_) {} };
   const attrs = { 'data-fa-cellule': forme, 'data-fa-site': 'vinted', 'data-fa-tx': tx, 'data-fiche-ligne-ignore': '', 'data-sans-glisse': '',
     // Les clics et touches DANS la feuille (un portail) remontent l'arbre React : ils ne doivent pas ouvrir la rangée.
@@ -882,15 +903,27 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
     const e = etatEnvoiFacture(f, { avoir: av, vue: vues ? vues[`email_invoice_tx${tx}`] : null, lien: f.lienExp ? { exp: Number(f.lienExp) } : null });
     corps = <button type="button" className={`vrm-fa-cel is-${e.cle}${AMBRE.has(e.cle) ? ' is-ambre' : ''}`} data-fa-etat={e.cle} onClick={(ev) => { stop(ev); setOuverte(true); }} aria-label={`${tr('fa.facture', { numero: f.numero })} · ${phraseEtat(e)}`}>
       {e.cle === 'envoyee' || e.cle === 'lien-ouvert' ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> : null}
-      <span>{phraseEtat(e)}</span>
+      <span>{phraseEtat(e)}</span>{forme !== 'cellule' ? <small className="vrm-fa-revoir">{tr('fa.revoir')}</small> : null}
     </button>;
   } else {
-    const b = bloqueFacture(cfg);
-    const preuve = preuveAcheteur({ tx, mails, commandes, brouillon: f, adresseLisible: adresseVintedLisible });
-    if (b && b.code !== 'lecture') corps = <button type="button" className="vrm-fa-cel is-ambre" data-fa-etat="bloque" data-fa-bloque={b.code} title={b.texte} onClick={(ev) => { stop(ev); setFiche(b.champ || 'nom'); }}>{b.code === 'regime' ? tr('fa.choisirRegime') : tr('fa.completerFiche')}</button>;
-    else if (preuve.prouve) corps = <button type="button" className="vrm-fa-envoyer" data-n-famille="second" data-fa-etat="a-faire" onClick={(ev) => { stop(ev); setOuverte(true); }}>{tr('fa.envoyer')}</button>;
-    else corps = <span className="vrm-fa-cel is-muet" data-fa-etat="pas-prouvee" data-fa-preuve={preuve.code} title={`${tr('fa.pasProuvee')} — ${phraseRefus(preuve)}`}>{tr('fa.pasProuveeCourt')}</span>;
-    if (ouverte && preuve.prouve) return <span {...attrs}>{forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}{corps}<FeuilleFactureVente vente={venteF} preuve={preuve} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/></span>;
+    // (30 nov., lot facture-acheteur-pro-bouton — Julien : « J'ai toujours pas le bouton pour les comptes pro ») UNE vente
+    // d'un compte Pro a TOUJOURS « Envoyer la facture » ; ce qui manque est dit DESSOUS, et le toucher mène au geste qui le
+    // règle (la fiche « Ma facture » sur le champ, ou la feuille qui dit pourquoi l'acheteur n'est pas prouvé). Rien ne part
+    // sans son toucher dans la feuille ; le serveur refait la preuve et la fiche avant d'émettre (règle `boutonFactureVente`).
+    const preuve = preuveAcheteur({ tx, mails, commandes, transactions: d.transactions || [], brouillon: f, adresseLisible: adresseVintedLisible });
+    const bt = boutonFactureVente({ cfg, emise: false, preuve });
+    if (bt.cle === 'lecture') return null;
+    const sous = bt.cle === 'manque' ? tr('fa.ilManque', { quoi: bt.champs.map((c) => tr('fa.champ.' + c)).join(', ') })
+      : bt.cle === 'pas-su' ? tr('fa.ficheIllisible')
+      : bt.cle === 'pas-prouvee' ? (preuve.code === 'vinted' && d.transactions === null ? tr('fa.preuveCourt.lecture') : tr('fa.preuveCourt.' + (PREUVE_COURT.has(preuve.code) ? preuve.code : 'autre')))
+      : '';
+    const toucher = (ev) => { stop(ev); if (bt.cle === 'manque') setFiche(bt.champ); else if (bt.cle === 'pas-su') relireFactures(deps); else setOuverte(true); };
+    corps = <button type="button" className={`vrm-fa-envoyer${bt.cle === 'pret' ? '' : ' is-attente'}`} data-n-famille="second" data-fa-etat={bt.cle === 'pret' ? 'a-faire' : bt.cle}
+      data-fa-manque={bt.cle === 'manque' ? bt.champs.join(',') : undefined} data-fa-preuve={bt.cle === 'pas-prouvee' ? preuve.code : undefined} title={bt.cle === 'pas-prouvee' ? phraseRefus(preuve) : undefined}
+      aria-label={sous ? `${tr('fa.envoyer')} · ${sous}` : undefined} onClick={toucher}>
+      <span className="vrm-fa-envoyer-t">{tr('fa.envoyer')}</span>{sous ? <small className="vrm-fa-envoyer-s">{sous}</small> : null}
+    </button>;
+    if (ouverte) return <span {...attrs}>{forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}{corps}<FeuilleFactureVente vente={venteF} preuve={preuve} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/></span>;
   }
   return <span {...attrs}>
     {forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}
@@ -1063,14 +1096,24 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
           </section> : null}
           {avoir && avoir.emiseLe ? <BoutonBase variante="discret"  onClick={() => voirPdf(false, 'avoir')}>Voir l'avoir {avoir.numero}</BoutonBase>
             : <details className="vrm-fp-plus"><summary>Vente annulée ou remboursée ?</summary><p className="vrm-fp-muet">Une facture ne se supprime pas : elle s'annule par un avoir.</p><BoutonBase variante="discret"  disabled={!!occupe} onClick={faireAvoir} data-fp-avoir="">Annuler par un avoir</BoutonBase></details>}
-        </> : !prouve ? <div className="vrm-fp-etat is-manque" data-fp-preuve={preuve ? preuve.code : 'inconnu'}><b>Pas de facture pour cette vente</b><span>{phraseRefus(preuve) || 'acheteur pas prouvé'}.</span></div>
+        </> : !prouve ? <>
+          <div className="vrm-fp-etat is-manque" data-fp-preuve={preuve ? preuve.code : 'inconnu'}><b>{tr('fa.pasEncore')}</b><span>{phraseRefus(preuve) || tr('fa.pasProuvee')}.</span></div>
+          {/* (30 nov., lot facture-acheteur-pro-bouton) Ce qui la débloque, dit une fois : rien n'est envoyé d'ici. Vinted
+              n'a rien transmis ⇒ la conversation de la vente (ou « Mes ventes ») sur Vinted, que l'extension relit ; l'envoi
+              automatique allumé ⇒ elle partira seule dès la preuve (30 jours au plus). */}
+          {preuve && (preuve.code === 'vinted' || preuve.code === 'pseudo' || preuve.code === 'cote' || preuve.code === 'statut') ? <div className="vrm-fp-gestes" data-fp-debloquer={preuve.code}>
+            <a className="vrm-fp-lien-geste" href={vente.conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(vente.conv)}` : 'https://www.vinted.fr/my_orders/sold'} target="_blank" rel="noreferrer" data-fp-ouvrir-vinted={vente.conv ? 'conversation' : 'ventes'}>{tr(vente.conv ? 'fa.ouvrirConvVinted' : 'fa.ouvrirVentesVinted')}</a>
+          </div> : null}
+          {cfg && cfg.envoiAuto === true ? <p className="vrm-fp-muet" data-fp-partira-seule="">{tr('fa.partiraSeule')}</p> : null}
+        </>
         : <>
           {mv.length ? <div className="vrm-fp-etat is-manque" data-fp-etat={mv.length}><b>Ta fiche « Ma facture » n'est pas complète</b><span>Il manque {mv.map((m) => m.l).join(', ')}.</span>
             <BoutonBase variante="primaire"  onClick={() => setFiche(mv[0].champ)} data-fp-completer="">Compléter ma fiche</BoutonBase></div> : null}
           <section className="vrm-fp-section" data-fp-destinataire="">
             <h3>Destinataire</h3>
             <p className="vrm-fp-dest vrm-sensible" data-stream-type="acheteur"><b>{preuve.acheteur.nom}</b><span>{preuve.acheteur.email}</span></p>
-            <p className="vrm-fp-muet" data-fp-preuve="ok">Acheteur prouvé : le même n° de transaction ({tx}) sur la vente et l'e-mail Pro, arrivé {preuve.ecartS < 0 ? `${-preuve.ecartS} s avant` : preuve.ecartS < 120 ? `${preuve.ecartS} s après` : `${Math.round(preuve.ecartS / 60)} min après`} la vente, même montant.</p>
+            {preuve.ecartS == null ? <p className="vrm-fp-muet" data-fp-preuve="ok" data-fp-preuve-par={preuve.par || ''}>{tr(preuve.par === 'transaction' ? 'fa.prouveTransaction' : 'fa.prouveConversation', { tx, pseudo: preuve.pseudo || '' })}</p>
+            : <p className="vrm-fp-muet" data-fp-preuve="ok">Acheteur prouvé : le même n° de transaction ({tx}) sur la vente et l'e-mail Pro, arrivé {preuve.ecartS < 0 ? `${-preuve.ecartS} s avant` : preuve.ecartS < 120 ? `${preuve.ecartS} s après` : `${Math.round(preuve.ecartS / 60)} min après`} la vente, même montant.</p>}
           </section>
           <section className="vrm-fp-section">
             <h3>L'article</h3>
@@ -1120,7 +1163,7 @@ function commandesDeCoque(ventes) {
     if (!o || o.transaction_id == null) continue;
     const k = String(o.transaction_id);
     if (!m.has(k)) m.set(k, []);
-    m.get(k).push({ transaction_id: k, date: o.date || null, price: o.price || null, status: o.status || '', uid: String((o._acc && o._acc.vinted_user_id) || o._uid || ''), title: o.title || '', compte: (o._acc && o._acc.login) || '', conv: o.conversation_id != null ? String(o.conversation_id) : '' });
+    m.get(k).push({ transaction_id: k, date: o.date || null, price: o.price || null, status: o.status || '', uid: String((o._acc && o._acc.vinted_user_id) || o._uid || ''), title: o.title || '', compte: (o._acc && o._acc.login) || '', conv: o.conversation_id != null ? String(o.conversation_id) : '', photo: typeof o.photo === 'string' ? o.photo : (o.photo && o.photo.url) || '' });
   }
   return m;
 }
@@ -1141,7 +1184,7 @@ export async function envoyerFacturesSerie(deps, txs, ventes) {
   if (cfg === undefined || cfg === null) { try { const x = await deps.lireReglage(ID_CFG); cfg = x === null ? null : { ...VIDE, ...migrerAncienne(x) }; poserCfg(cfg); } catch (_) { cfg = null; } }
   if (!d) return { faits: [], pasFaits: voulues.map((tx) => ({ cle: tx, raison: 'ventes Pro pas lues' })) };
   const commandesParTx = commandesDeCoque(ventes) || new Map();
-  const liste = listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: voulues.filter((tx) => { const c = (commandesParTx.get(tx) || [])[0]; return c && d.comptesPro.get(c.uid) === true; }) });
+  const liste = listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, transactions: d.transactions || [], classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: voulues.filter((tx) => { const c = (commandesParTx.get(tx) || [])[0]; return c && d.comptesPro.get(c.uid) === true; }) });
   const parTx = new Map((liste || []).map((it) => [String(it.tx), it]));
   const prets = [], pasFaits = [];
   for (const tx of voulues) {
@@ -1193,16 +1236,20 @@ export function FacturesAEnvoyer({ deps }) {
       const limite = Date.now() - JOURS_COMPTE_PRO * 86400000;
       for (const [tx, cs] of commandesParTx) { const c = cs[0]; if (c && d.comptesPro.get(c.uid) === true && (Date.parse(c.date || '') || 0) >= limite) enPlus.push(tx); }
     }
-    return listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: enPlus });
+    return listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, transactions: d.transactions || [], classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: enPlus });
   }, [d, commandesParTx, deps]);
   if (d === undefined || cfg === undefined) return null;
   if (d === null) return <p className="vrm-fp-muet">Tes ventes Pro n'ont pas pu être lues — réessaie dans un instant.</p>;
   if (!liste || !liste.length) return null;
-  const prets = liste.filter((x) => x.etat === 'a-envoyer');
   const mv = cfg ? manquantsVendeur(cfg) : [];
   const bloque = bloqueEnvoi(cfg, etat);
   // (16 nov.) Boîte pas connectée, envoi VRM possible : « Tout envoyer avec VRM » (son clic, ces factures).
   const viaVrm = !!(bloque && bloque.vrm && !mv.length);
+  // (30 nov., lot facture-acheteur-pro-bouton — Julien : « c'est atroce, on dirait une liste de courses ») Le geste de série
+  // ne compte QUE ce qui peut vraiment partir (acheteur prouvé, fiche complète, envoi possible) — jamais « Tout envoyer (20) »
+  // au-dessus de 20 « pas prouvé » ; les refus communs sont dits UNE fois en tête (§7), pas sur chaque rangée.
+  const R = resumeAEnvoyer(liste, { champs: champsManquantsFacture(cfg), bloque: viaVrm ? null : bloque });
+  const prets = liste.filter((x) => R.envoyables.includes(String(x.tx)));
   const toutEnvoyer = async () => {
     if (!(await deps.askConfirm(viaVrm
       ? { title: tr('facturePro.serieVrmTitre', { n: prets.length }), desc: `${tr('facturePro.serieVrmDesc')} Elles reçoivent leur numéro définitif.`, ok: tr('facturePro.envoyerAvecVrm') }
@@ -1229,35 +1276,69 @@ export function FacturesAEnvoyer({ deps }) {
     setMsg(r.code === 200 ? { t: `Avoir ${r.j.avoir.numero} émis.` } : { ko: true, t: r.j.message || "L'avoir n'a pas pu être émis." });
     relireFactures(deps);
   };
-  const venteDe = (it) => { const cs = (commandesParTx && commandesParTx.get(it.tx)) || []; return { tx: it.tx, uid: cs[0] ? cs[0].uid : undefined, compte: (cs[0] && cs[0].compte) || it.compte || '', conv: (cs[0] && cs[0].conv) || '', titre: it.designation, venteLe: it.venteLe, commandes: cs }; };
-  let geste = null;
-  if (prets.length) {
-    geste = mv.length ? <BoutonBase variante="secondaire"  data-fp-geste-manque="fiche" onClick={() => setFiche(mv[0].champ)}>Compléter ma fiche</BoutonBase>
-      : viaVrm ? <span className="vrm-fp-gestes"><BoutonBase variante="secondaire"  data-fp-geste-manque="boite" onClick={() => setFiche('boite')}>{bloque.geste}</BoutonBase><BoutonBase variante="primaire"  data-fp-tout-envoyer-vrm={prets.length} disabled={!!lot} onClick={toutEnvoyer}>{lot ? `Envoi ${lot.i}/${lot.n}…` : tr('facturePro.toutEnvoyerVrm', { n: prets.length })}</BoutonBase></span>
-      : bloque && bloque.champ ? <BoutonBase variante="secondaire"  data-fp-geste-manque={bloque.champ} onClick={() => setFiche(bloque.champ)}>{bloque.geste}</BoutonBase>
-      : <BoutonBase variante="primaire"  data-fp-tout-envoyer={prets.length} disabled={!!lot || !!bloque} onClick={toutEnvoyer}>{lot ? `Envoi ${lot.i}/${lot.n}…` : `Tout envoyer (${prets.length})`}</BoutonBase>;
-  }
+  const venteDe = (it) => { const cs = (commandesParTx && commandesParTx.get(it.tx)) || []; return { tx: it.tx, uid: cs[0] ? cs[0].uid : ((d.ventesPro.get(String(it.tx)) || [])[0] || {}).uid, compte: (cs[0] && cs[0].compte) || it.compte || '', conv: (cs[0] && cs[0].conv) || ((d.transactions || []).find((x) => x && String(x.transaction_id) === String(it.tx) && x.conv) || {}).conv || '', titre: it.designation, venteLe: it.venteLe, commandes: cs }; };
+  const nPrets = R.prets;
+  const geste = prets.length
+    ? <BoutonBase variante="primaire" data-fp-tout-envoyer={prets.length} {...(viaVrm ? { 'data-fp-tout-envoyer-vrm': prets.length } : {})} disabled={!!lot} onClick={toutEnvoyer}>{lot ? tr('fa.lot.envoi', { i: lot.i, n: lot.n }) : tr(viaVrm ? 'fa.lot.toutVrm' : 'fa.lot.tout', { n: prets.length })}</BoutonBase>
+    : null;
+  const champs = champsManquantsFacture(cfg);
+  const mailDe = (tx) => ((d.ventesPro.get(String(tx)) || [])[0]) || null;
+  const transDe = (tx) => (d.transactions || []).filter((x) => x && String(x.transaction_id) === String(tx));
+  const ouvrirLigne = (it) => setOuverte(it);
   return (
-    <section className="vrm-fp-section vrm-fp-a-envoyer" data-fp-a-envoyer={liste.length} data-fp-prets={prets.length}>
-      <div className="vrm-fp-tete-ligne"><h3>À envoyer</h3>{geste}</div>
-      {prets.length && mv.length ? <p className="vrm-fp-muet is-ambre" data-fp-manque-fiche={mv.length}>Il manque {mv.map((m) => m.l).join(', ')}.</p> : null}
-      {prets.length && !mv.length && bloque && bloque.texte ? <p className="vrm-fp-muet is-ambre" data-fp-bloque="">{bloque.texte}</p> : null}
-      <ul className="vrm-fp-rangees">
+    <section className="vrm-fp-section vrm-fp-a-envoyer" data-fp-a-envoyer={liste.length} data-fp-prets={prets.length} data-fp-prouvees={nPrets}>
+      <div className="vrm-fp-tete-ligne"><h3>{tr('fa.aEnvoyer.titre')} <span className="vrm-fa-n">{liste.length}</span></h3>{geste}</div>
+      {/* Ce qui bloque TOUTES les factures (la fiche, l'envoi), puis les refus communs de preuve, chacun UNE fois. */}
+      {nPrets > 0 && champs.length ? <div className="vrm-fa-raison" data-fp-manque-fiche={champs.length}>
+        <span>{tr('fa.ilManque', { quoi: champs.map((c) => tr('fa.champ.' + c)).join(', ') })}</span>
+        <BoutonBase variante="secondaire" data-fp-geste-manque="fiche" onClick={() => setFiche(champs[0])}>{tr('fa.completerFiche')}</BoutonBase></div> : null}
+      {nPrets > 0 && !champs.length && bloque && !viaVrm && bloque.texte ? <div className="vrm-fa-raison" data-fp-bloque="">
+        <span>{bloque.texte}</span>{bloque.champ ? <BoutonBase variante="secondaire" data-fp-geste-manque={bloque.champ} onClick={() => setFiche(bloque.champ)}>{bloque.geste}</BoutonBase> : null}</div> : null}
+      {viaVrm && prets.length ? <div className="vrm-fa-raison" data-fp-bloque="boite"><span>{bloque.texte}</span><BoutonBase variante="secondaire" data-fp-geste-manque="boite" onClick={() => setFiche('boite')}>{bloque.geste}</BoutonBase></div> : null}
+      {R.groupes.length ? <ul className="vrm-fa-raisons" data-fa-raisons={R.groupes.length}>
+        {R.groupes.map((g) => <li key={g.code} data-fa-raison={g.code} data-n={g.n}>
+          <b>{tr('fa.groupe.n', { n: g.n })}</b> <span>{tr('fa.groupe.' + (GROUPES_DITS.has(g.code) ? g.code : 'autre'))}</span>
+          <Pourquoi>{tr('fa.pourquoi.' + (GROUPES_DITS.has(g.code) ? g.code : 'autre'))}{cfg && cfg.envoiAuto === true && g.code === 'vinted' ? ' ' + tr('fa.partiraSeule') : ''}</Pourquoi>
+        </li>)}
+      </ul> : null}
+      <div className="vrm-fa-liste" role="list">
         {liste.map((it) => {
-          const peutOuvrir = it.etat === 'a-envoyer' || it.etat === 'a-verifier' || it.etat === 'sans-preuve';
-          const corps = <span className="vrm-fp-rangee-txt"><b>{it.designation || `Vente ${it.tx}`}</b><span>{it.venteLe ? `${jourParis(it.venteLe)} · ` : ''}{motEtat(it)}</span></span>;
-          return <li key={it.tx} data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
-            {peutOuvrir ? <button type="button" className="vrm-fp-rangee is-chevron" onClick={() => setOuverte(it)}>{corps}</button>
-              : <div className="vrm-fp-rangee">{corps}{it.etat === 'a-annuler' ? <BoutonBase variante="secondaire"  data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>Émettre l'avoir</BoutonBase> : null}</div>}
-          </li>;
+          const m = mailDe(it.tx); const ts = transDe(it.tx);
+          const cs = (commandesParTx && commandesParTx.get(String(it.tx))) || [];
+          const centimes = it.preuve && it.preuve.centimes != null ? it.preuve.centimes : (centimesPrix(m && m.prix) ?? centimesPrix(cs[0] && cs[0].price && typeof cs[0].price === 'object' ? cs[0].price.amount : cs[0] && cs[0].price));
+          const item = (ts.find((x) => x.item) || {}).item || '';
+          const num = item && deps.numeroDeItem ? deps.numeroDeItem(item) : '';
+          const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (ts.find((x) => x.photo) || {}).photo || (cs[0] && cs[0].photo) || '';
+          const puce = PUCE_ETAT[it.etat === 'a-envoyer' && it.emise ? 'emise' : it.etat] || 'autre';
+          const action = it.etat === 'a-envoyer' ? { cle: 'envoyer', t: tr('fa.ligne.envoyer') }
+            : it.etat === 'pas-prouvee' ? { cle: 'pourquoi', t: tr('fa.ligne.pourquoi') }
+            : it.etat === 'a-annuler' ? { cle: 'avoir', t: tr('fa.ligne.avoir') }
+            : it.etat === 'a-verifier' || it.etat === 'sans-preuve' ? { cle: 'voir', t: tr('fa.ligne.voir') } : null;
+          const sous = [it.compte || (cs[0] && cs[0].compte) || '', m && m.nom ? m.nom : '', it.venteLe ? jourParis(it.venteLe) : ''].filter(Boolean).join(' · ');
+          return <div role="listitem" key={it.tx} className="vrm-fa-ligne" data-fp-a-envoyer-tx={it.tx} data-fp-a-envoyer-etat={it.etat} data-fp-preuve={it.code || (it.etat === 'a-envoyer' ? 'ok' : '')}>
+            <Rangee vignette={<Vignette src={photo} alt="" taille={48}/>} titre={it.designation || tr('fa.venteN', { tx: it.tx })} lignes={2}
+              valeur={centimes != null ? euros(centimes) : null} valeurForte
+              plaque={num ? <Plaque numero={num}/> : null}
+              pastilleSous={<><Pastille ton={puce === 'pret' ? 'accent' : 'neutre'}>{tr('fa.puce.' + puce)}</Pastille><span className="vrm-fa-pro" data-fa-pro="">{tr('fa.pro')}</span></>}
+              note={<span className="vrm-sensible" data-stream-type="acheteur">{sous}</span>}
+              fin={action ? (action.cle === 'avoir'
+                ? <BoutonBase variante="secondaire" taille="petit" data-fp-proposer-avoir={it.tx} onClick={() => faireAvoir(it)}>{action.t}</BoutonBase>
+                : <BoutonBase variante="secondaire" taille="petit" data-fa-ligne-geste={action.cle} onClick={() => ouvrirLigne(it)}>{action.t}</BoutonBase>) : null}
+              attrs={{ 'data-fa-ligne': it.tx }}/>
+          </div>;
         })}
-      </ul>
+      </div>
       {msg ? <p className={`vrm-fp-retour-msg${msg.ko ? ' is-ko' : ''}`} role="status" data-fp-lot={msg.ko ? 'ko' : 'ok'}>{msg.t}</p> : null}
-      {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || null} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
+      {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || preuveDeLigne(ouverte)} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
       {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
     </section>
   );
 }
+// (30 nov.) La pastille d'état d'une rangée « À envoyer » et les refus qui ont leur phrase de groupe.
+const PUCE_ETAT = { 'a-envoyer': 'pret', emise: 'emise', 'pas-prouvee': 'pasProuvee', 'a-annuler': 'avoir', 'a-verifier': 'verifier', 'sans-preuve': 'sansPreuve', 'pas-su': 'pasSu', lecture: 'pasSu' };
+const GROUPES_DITS = new Set(['vinted', 'mail', 'compte', 'cote', 'statut', 'pseudo', 'heure', 'montant', 'acheteur']);
+const preuveDeLigne = (it) => (it && it.etat === 'pas-prouvee' ? { prouve: false, code: it.code, raison: String(it.raison || '').replace(/^acheteur pas prouvé : /, '') } : null);
+const centimesPrix = (v) => { const n = Number(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
 // ════════════════════════════════════════════════════════════════════════════
 //  (10 nov., lot Q) LE REGISTRE DES FACTURES — une période, et son zip (PDF + CSV)

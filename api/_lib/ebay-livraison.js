@@ -180,3 +180,21 @@ export function lireEtiquetteEbay({ subject = '', text = '', attachments = [] } 
 }
 export const PREFIXE_ETIQUETTE_EBAY = 'email_bordebay_';
 export const idEtiquetteEbay = (orderId) => PREFIXE_ETIQUETTE_EBAY + String(orderId || '').replace(/[^0-9-]/g, '');
+
+// ── 9. CE QUE L'ANNONCE DIT DE LA LIVRAISON, À LA PUBLICATION (30 nov., `ebay-publication-complete`) ──
+// Julien : « on doit mettre un montant de livraison et après la personne paye et c'est à nous de commander le
+// bordereau, si j'ai bien compris ». §2.8 : son compte est en livraison GÉRÉE par eBay — eBay calcule le port d'après
+// le colis, l'ACHETEUR le paie à eBay, eBay fournit le bordereau PRÉPAYÉ. VRM ne pose donc aucun montant, jamais
+// « gratuite », et n'achète rien. Ce qui se dit avant de publier : qui paie (l'acheteur), d'après quoi (le colis
+// envoyé, ou « le colis réglé dans eBay » s'il est éteint), et le geste après la vente (« Bordereau eBay »).
+// `colis` : { poids, longueur, largeur, hauteur } (ce qui partira, `parametresServeur(…).colis`) ou null.
+// Rend { cle, vars } — jamais un montant inventé : le port exact n'est connu qu'une fois la commande payée
+// (`portAcheteurEbay`, « pour info »). ⚠️ eBay ne donne pas, par l'API, le tarif géré AVANT la vente (non mesuré :
+// aucune route publique documentée ne le rend pour une annonce pas encore vendue).
+export function livraisonPublication({ ebayGere = true, colis = null } = {}) {
+  if (ebayGere === false) return { cle: 'ebpub.liv.pasGeree', vars: {} };   // compte NON géré : jamais chez lui (itemDeBrouillon pose `ebayGere`)
+  const c = colis && typeof colis === 'object' ? colis : null;
+  const ok = c && [c.poids, c.longueur, c.largeur, c.hauteur].every((x) => Number.isInteger(Number(x)) && Number(x) > 0);
+  if (!ok) return { cle: 'ebpub.liv.gereeSansColis', vars: {} };
+  return { cle: 'ebpub.liv.geree', vars: { poids: String(Number(c.poids)), l: String(Number(c.longueur)), la: String(Number(c.largeur)), h: String(Number(c.hauteur)) } };
+}

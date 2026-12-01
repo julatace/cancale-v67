@@ -1,0 +1,28 @@
+name: Cache des validateurs Factur-X (main)
+# (1er déc.) Les caches d'une PR ne servent qu'à ELLE : `verifier.yml` ne tourne que sur les PR, donc chaque PR
+# retéléchargeait Saxon-HE / veraPDF de Maven Central, qui répond souvent 429 (« Saxon-HE introuvable », audits rouges).
+# Un cache posé par `main` est lu par toutes les PR : ce workflow le remplit, même clé, même dossier, mêmes versions.
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/ci-installer-facturx.sh
+      - .github/workflows/cache-facturx.yml
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  remplir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Garder les validateurs Factur-X (clé partagée avec verifier.yml)
+        uses: actions/cache@v4
+        with:
+          path: ~/vrm-facturx
+          key: vrm-facturx-7.10-saxon12.5-verapdf1.28.2-v1
+      - name: Installer les validateurs (rien si le cache est déjà là)
+        run: bash scripts/ci-installer-facturx.sh ~/vrm-facturx

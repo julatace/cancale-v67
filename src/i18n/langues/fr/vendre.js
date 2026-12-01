@@ -56,6 +56,7 @@ export default {
   "rf.bloque.extension": "Demande l’extension VRM {v} ou plus récente.",
   "rf.bloque.compte": "VRM ne sait pas à quel compte est cette annonce.",
   "rf.note": "Rien ne part sans ton « Envoyer ».",
+  "rf.ecrire": "Écrire",
   "rf.plus": {"one": "et {n} autre annonce", "other": "et {n} autres annonces"},
   "vp.loupe.stock": "Stock",
   "vp.loupe.retour": "Retours",

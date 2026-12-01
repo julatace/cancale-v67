@@ -55,6 +55,7 @@ export default {
   "rf.bloque.extension": "Needs the VRM extension {v} or newer.",
   "rf.bloque.compte": "VRM does not know which account this listing belongs to.",
   "rf.note": "Nothing goes out without your “Send”.",
+  "rf.ecrire": "Write",
   "rf.plus": {"one": "and {n} more listing", "other": "and {n} more listings"},
   "vp.loupe.stock": "Stock",
   "vp.loupe.retour": "Returns",
