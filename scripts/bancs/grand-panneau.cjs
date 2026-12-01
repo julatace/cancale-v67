@@ -538,7 +538,8 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         const pz = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad-pause]') || {}).textContent || '');
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="pauseMin"]'); c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(150);
-        await clic(t.pg, '[data-cad-enregistrer]'); await t.pg.waitForTimeout(400);
+        await clic(t.pg, '[data-cad-enregistrer]'); await t.pg.waitForTimeout(300);
+        await clic(t.pg, '[data-cad-oui]'); await t.pg.waitForTimeout(400);   // 70 actions/h (posé plus haut) redemande « Oui, aller plus vite »
         const cadP = (await lire(t.pg)).envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence').pop();
         await clic(t.pg, '[data-onglet-b="automatisations"]'); await clic(t.pg, '[data-auto-choix="favoris"]'); await t.pg.waitForTimeout(300);
         const ryA = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rf-hasard]') || {}).textContent || '');
