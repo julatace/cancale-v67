@@ -12,7 +12,11 @@ import React from 'react';
 import { lireFichierAchats } from '../importAchats.js';
 import { NOMS, champsDe, OBLIGATOIRES, reconnaitreColonnes, colonnesManquantes, changerColonne, apercuParTranches, resume, ecritures, propositionAnnonce } from '../importStock.js';
 import './import-stock.css';
-import { motsVendeur } from '../profilVendeur.js';   // (11 nov., intégration 5.355) « paire » / « article »
+import { motsVendeur } from '../profilVendeur.js';
+import { tr } from '../i18n/index.js';
+import { useLangue } from '../i18n/react.js';
+// (1er déc., lot import-autre-outil-2) marque, taille, identifiant et lien de l'annonce ; N° neufs ; textes neufs par tr().
+const CHAMPS_TR = ['marque', 'taille', 'annonce', 'lien'];   // (11 nov., intégration 5.355) « paire » / « article »
 
 const LIGNES_AFFICHEES = 150;
 const prixTexte = (p) => (p ? `${p} €` : '—');
@@ -26,7 +30,7 @@ function MetaLigne({ mode, l }) {
   const r = l.rec || {};
   const morceaux = mode === 'ventes'
     ? [dateTexte(r.date), r.plateforme && r.plateforme !== 'Autre' ? r.plateforme : r.site, r.versement ? 'versée le ' + dateTexte(r.versement) : '', r.ref ? 'n° ' + r.ref : '']
-    : [r.date ? 'acheté le ' + dateTexte(r.date) : '', r.emplacement, r.notes];
+    : [r.marque, r.taille ? tr('imps.taille', { t: r.taille }) : '', r.date ? 'acheté le ' + dateTexte(r.date) : '', r.emplacement, r.identites && r.identites.length ? tr('imps.annonceIdentifiee') : '', r.notes];
   if (l.etat === 'averifier') morceaux.push(l.raison);
   return (
     <span className="vrm-imps-meta">
@@ -37,6 +41,7 @@ function MetaLigne({ mode, l }) {
 }
 
 export function ImportStockReglage({ outils, Bouton, Segmente }) {
+  useLangue();
   const [mode, setMode] = React.useState('stock');
   const [fichier, setFichier] = React.useState(null);   // { nom, rows }
   const [colonnes, setColonnes] = React.useState([]);
@@ -106,10 +111,11 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
     setEcriture(true);
     try {
       const importId = nouvelId('imp_');
-      const w = ecritures(mode, lignes, { nouvelId: () => nouvelId(mode === 'ventes' ? 'vi_' : 'si_'), importId, nom: fichier.nom, coutExiste: outils.coutExiste });
+      const w = ecritures(mode, lignes, { nouvelId: () => nouvelId(mode === 'ventes' ? 'vi_' : 'si_'), importId, nom: fichier.nom, coutExiste: outils.coutExiste, depart: servis && Number.isInteger(servis.depart) ? servis.depart : null });
       const r = await outils.ecrire(mode, w);
       if (r && r.ok) {
         outils.toast(`${pl(w.items.length, mode === 'ventes' ? 'vente importée' : `${motsVendeur().nom} importé${motsVendeur().e}`, mode === 'ventes' ? 'ventes importées' : `${motsVendeur().noms} importé${motsVendeur().es}`)}`);
+        if (w.neufs && w.neufs.length) outils.toast(w.neufs.length === 1 ? tr('imps.neufsToast1', { n: w.neufs[0] }) : tr('imps.neufsToast', { de: w.neufs[0], a: w.neufs[w.neufs.length - 1] }));
         setFichier(null); setLignes(null); setEtat(outils.lireEtat());
       } else { setErreur((r && r.raison) || 'Rien n’a été écrit : réessaie.'); setRelire((x) => x + 1); }
     } finally { setEcriture(false); }
@@ -139,6 +145,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
   };
 
   const noms = NOMS[mode];
+  const nomDe = (c) => (mode === 'stock' && CHAMPS_TR.includes(c) ? tr('imps.champ.' + c) : noms[c]);
   const imports = (etat.imports || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
   return (
     <div className="vrm-imps" data-imps={fichier ? (lignes ? 'apercu' : 'calcul') : 'choisir'} data-imps-mode={mode}>
@@ -148,11 +155,11 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
         <>
           <p className="vrm-imps-phrase">{mode === 'ventes' ? 'Une ligne par vente. VRM lit ces colonnes :' : `Une ligne par ${motsVendeur().nom}. VRM lit ces colonnes :`}</p>
           <ul className="vrm-imps-puces" aria-label="Colonnes lues">
-            {champsDe(mode).map((c) => <li key={c} data-imps-attendue={c}>{noms[c]}{OBLIGATOIRES[mode].includes(c) ? '' : ' · facultatif'}</li>)}
+            {champsDe(mode).map((c) => <li key={c} data-imps-attendue={c}>{nomDe(c)}{OBLIGATOIRES[mode].includes(c) || (mode === 'stock' && c === 'numero') ? '' : ' · facultatif'}</li>)}
           </ul>
           <p className="vrm-imps-note">{mode === 'ventes'
             ? 'Le chiffre d’affaires déclaré reste daté au jour du versement : une vente sans date de versement n’est dans aucun mois tant que la date n’est pas lue.'
-            : 'Un N° qui existe déjà dans VRM n’est jamais écrasé ni renuméroté : il est montré en conflit.'} Rien n’est enregistré avant ton «&nbsp;Importer&nbsp;».</p>
+            : `${tr('imps.regleStock')}`} Rien n’est enregistré avant ton «&nbsp;Importer&nbsp;».</p>
         </>
       )}
       {erreur && <p className="vrm-imps-erreur" role="alert" data-imps-erreur="">{erreur}</p>}
@@ -164,13 +171,13 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
               <label key={i} className="vrm-imps-col">
                 <span className="vrm-imps-col-nom">{String(h || `Colonne ${i + 1}`).slice(0, 28)}</span>
                 <select value={colonnes[i] || ''} onChange={(e) => setColonnes((cs) => changerColonne(cs, i, e.target.value))} data-imps-col={i} data-imps-champ={colonnes[i] || ''}>
-                  {['', ...champsDe(mode)].map((c) => <option key={c} value={c}>{noms[c]}</option>)}
+                  {['', ...champsDe(mode)].map((c) => <option key={c} value={c}>{nomDe(c)}</option>)}
                 </select>
               </label>
             ))}
           </div>
           {manque.length > 0 ? (
-            <p className="vrm-imps-erreur" role="alert" data-imps-manque={manque.join(',')}>Choisis la colonne {manque.map((c) => `« ${noms[c]} »`).join(', ')}.</p>
+            <p className="vrm-imps-erreur" role="alert" data-imps-manque={manque.join(',')}>Choisis la colonne {manque.map((c) => `« ${nomDe(c)} »`).join(', ')}{mode === 'stock' ? tr('imps.ouDescription') : ''}.</p>
           ) : servis === null ? (
             <p className="vrm-imps-erreur" role="alert" data-imps-pas-su="">Je n’ai pas pu relire tes N° déjà servis : aucun aperçu, rien ne sera écrit. Réessaie dans un instant.</p>
           ) : !lignes ? (
@@ -179,6 +186,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
             <>
               <div className="vrm-imps-resume" data-imps-ok={res.ok} data-imps-conflits={res.conflits} data-imps-doubles={res.doubles} data-imps-averifier={res.averifier} data-imps-ecartees={res.ecartees} data-imps-adater={res.aDater}>
                 <span className="vrm-imps-pastille"><b>{res.ok.toLocaleString('fr-FR')}</b> à importer</span>
+                {res.neufs > 0 && <span className="vrm-imps-pastille" data-imps-neufs={res.neufs}>{tr('imps.neufs', { n: res.neufs })}</span>}
                 {res.conflits > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.conflits.toLocaleString('fr-FR')}</b> en conflit</span>}
                 {res.doubles > 0 && <span className="vrm-imps-pastille"><b>{res.doubles}</b> déjà là</span>}
                 {res.averifier > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.averifier}</b> à vérifier</span>}
@@ -196,7 +204,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
                   <li key={l.n} data-imps-ligne={l.n} data-imps-etat={l.etat} data-imps-num={l.numero || (l.rec && l.rec.numero) || ''} className={'vrm-imps-ligne vrm-imps-' + l.etat}>
                     <span className="vrm-imps-n">{l.n}</span>
                     <span className="vrm-imps-corps">
-                      <span className="vrm-imps-titre">{mode === 'stock' && (l.numero || (l.rec && l.rec.numero)) ? <b className="vrm-imps-num">N°{l.numero || l.rec.numero}</b> : null}{(l.rec && l.rec.titre) || l.apercu || '—'}</span>
+                      <span className="vrm-imps-titre">{mode === 'stock' && l.neuf ? <b className="vrm-imps-num" data-imps-neuf="">{tr('imps.neuf')}</b> : null}{mode === 'stock' && (l.numero || (l.rec && l.rec.numero)) ? <b className="vrm-imps-num">N°{l.numero || l.rec.numero}</b> : null}{(l.rec && l.rec.titre) || l.apercu || '—'}</span>
                       <MetaLigne mode={mode} l={l}/>
                     </span>
                     <span className="vrm-imps-prix" data-imps-prix={l.rec ? (l.rec.prix || '') : ''}>{l.etat === 'ok' ? prixTexte(l.rec.prix) : NOM_ETAT[l.etat]}</span>
