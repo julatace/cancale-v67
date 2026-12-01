@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.486.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4111,6 +4111,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.from === 'vrm-cookies') {
     if (msg.action === 'veux') { sendResponse({ ok: true, veux: !CAP.cookies }); return true; }
     recevoirCookiesPage(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  // 5.486 (`formetiers`) : la forme des pages d'un autre outil Vinted (tiers-relais.js), l'interrupteur du panneau,
+  // et « Autoriser » de tiers.html (page de l'extension, seule à pouvoir allumer).
+  if (msg && msg.from === 'vrm-tiers' && msg.action === 'forme') {
+    tiersRecevoirForme(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.from === 'vrm-badge' && msg.action === 'tiers') {
+    tiersCarte({ quoi: msg.quoi }).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.from === 'vrm-tiers-page' && msg.action === 'activer') {
+    const pageExt = !!(sender && sender.id === chrome.runtime.id && String(sender.url || '').startsWith(chrome.runtime.getURL('tiers.html')));
+    (pageExt ? tiersAllumer() : Promise.resolve({ ok: false, code: 'origine' })).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   }
   // 5.366 : il est LÀ — un vrai geste (isTrusted) dans un onglet du site (content.js, vc.js).
@@ -49557,4 +49572,146 @@ async function triConversationsCarte(msg, sender) {
   });
   const tri = rlTrier(lignes);
   return { ok: true, compte: u, lignes: tri.lignes, compteGroupes: tri.compte };
+}
+
+// ══ 5.486 (1er déc., `formetiers`) — LES ACHATS D'UN AUTRE OUTIL VINTED : PHASE 1, LA FORME ═══════════════════════════
+// Julien : des comptes d'ACHAT qu'il ne connecte pas à VRM, mais connectés à un autre outil Vinted (application web
+// multi-comptes) ; l'extension pourrait y lire les achats et les numéros de suivi. La forme des pages de ces outils n'a
+// JAMAIS été vue : rien n'est inventé. Phase 1 = apprendre la FORME, en passant, quand IL navigue sur l'outil :
+//   · éteint par défaut ; SON toucher dans Paramètres ouvre `tiers.html`, où Chrome lui demande le droit FACULTATIF
+//     sur les domaines de ces outils (`optional_host_permissions`, rien d'autre) ; accordé ⇒ le fond enregistre
+//     tiers-forme.js (monde de la page) et tiers-relais.js (monde isolé) sur CES domaines seulement ;
+//   · éteint ⇒ scripts désenregistrés et droit RENDU (`permissions.remove`) ; droit retiré dans chrome://extensions ⇒
+//     éteint aussi ;
+//   · ce qui arrive : des chemins de clés et des SORTES (jamais une valeur, jamais un pseudo), revérifiés ici, l'hôte lu
+//     sur l'ONGLET (jamais dicté par la page), fusionnés dans `chrome.storage.local` (§4.9) puis rangés dans
+//     `harvest_{compte VRM}_forme_tiers_{t1|t2}` ;
+//   · aucune requête de notre part vers l'outil, aucun cookie lu, rien écrit chez lui.
+// Phase 2 (import des achats) : `achatsTiersCertains` rend `null` (« pas su ») tant que la forme n'a pas été relevée
+// chez lui et le contrat écrit (docs/passation/2026-12-01-achats-outil-tiers.md). Preuve : audit-achats-outil-tiers.cjs.
+const TIERS_OUTILS = [
+  { code: 't1', motifs: ['https://getkops.com/*', 'https://*.getkops.com/*'], re: /^(?:[a-z0-9-]+\.)*getkops\.com$/ },
+  { code: 't2', motifs: ['https://v-tools.com/*', 'https://*.v-tools.com/*'], re: /^(?:[a-z0-9-]+\.)*v-tools\.com$/ },
+];
+const TIERS_MOTIFS = TIERS_OUTILS.flatMap((o) => o.motifs);
+const TIERS_ACTIF = 'vrmTiersActif';        // { on: true, at } — absent ⇒ éteint
+const TIERS_FORMES = 'vrmTiersFormes';      // { [code]: { hote, chemins: { [sig]: {...} }, ecrit } }
+const TIERS_SCRIPTS = ['vrm-tiers-forme', 'vrm-tiers-relais'];
+const TIERS_MAX_CHEMINS = 40;
+const RE_TIERS_LIGNE = /^[A-Za-z0-9_$#.\[\]()-]{1,200}:(?:objet|liste\[\d{1,4}\]|table\[\d{1,4}\]|null|texte|texte-vide|texte-chiffres|texte-uuid|texte-date|texte-adresse|texte-nombre|texte-code3|entier|nombre|booleen|autre)$/;
+const RE_TIERS_CHEMIN = /^\/(?:(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)(?:\/(?:[a-z][a-z_-]{0,29}|v\d{1,2}|:x)){0,11})?(?:\?[A-Za-z_][\w.-]{0,29}(?:&[A-Za-z_][\w.-]{0,29}){0,11})?$/;
+// Après users/profile… un segment est TOUJOURS « :x » (la même règle que tiers-forme.js et tiers-relais.js).
+const TIERS_APRES_NOM = /^(?:users?|members?|profiles?|profile|sellers?|buyers?|accounts?|comptes?|u|by|username|pseudo|login)$/;
+function tiersApresNomMasque(c) { const sg = String(c).split('?')[0].split('/').filter(Boolean); return sg.every((x, i) => i === 0 || !TIERS_APRES_NOM.test(sg[i - 1]) || x === ':x'); }
+function tiersOutilDe(hote) { const h = String(hote || '').toLowerCase(); return TIERS_OUTILS.find((o) => o.re.test(h)) || null; }
+const tiersSait = () => { try { return !!(chrome.permissions && chrome.permissions.contains && chrome.scripting && chrome.scripting.registerContentScripts); } catch (_) { return false; } };
+async function tiersPermis() { try { return tiersSait() ? !!(await chrome.permissions.contains({ origins: TIERS_MOTIFS })) : false; } catch (_) { return false; } }
+async function tiersActif() { try { const v = (await chrome.storage.local.get(TIERS_ACTIF))[TIERS_ACTIF]; return !!(v && v.on === true); } catch (_) { return false; } }
+async function tiersDesenregistrer() {
+  try { const deja = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (deja && deja.length) await chrome.scripting.unregisterContentScripts({ ids: deja.map((s) => s.id) }); } catch (_) {}
+}
+async function tiersEnregistrer() {
+  await tiersDesenregistrer();
+  await chrome.scripting.registerContentScripts([
+    { id: 'vrm-tiers-forme', matches: TIERS_MOTIFS, js: ['tiers-forme.js'], runAt: 'document_start', world: 'MAIN', allFrames: false, persistAcrossSessions: true },
+    { id: 'vrm-tiers-relais', matches: TIERS_MOTIFS, js: ['tiers-relais.js'], runAt: 'document_start', allFrames: false, persistAcrossSessions: true },
+  ]);
+}
+// Allumer : seulement si Chrome a accordé le droit (demandé par tiers.html, dans SON geste).
+async function tiersAllumer() {
+  if (!tiersSait()) return { ok: false, code: 'sait-pas' };
+  if (!(await tiersPermis())) return { ok: false, code: 'refuse' };
+  try { await tiersEnregistrer(); } catch (_) { return { ok: false, code: 'erreur' }; }
+  await chrome.storage.local.set({ [TIERS_ACTIF]: { on: true, at: Date.now() } });
+  noterDiag('tiers_allume');
+  return { ok: true };
+}
+async function tiersEteindre() {
+  await tiersDesenregistrer();
+  try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {}
+  try { if (tiersSait()) await chrome.permissions.remove({ origins: TIERS_MOTIFS }); } catch (_) {}
+  noterDiag('tiers_eteint');
+  return { ok: true };
+}
+// Au démarrage / à l'installation : l'état, les scripts et le droit restent d'accord (un droit retiré ⇒ éteint).
+async function tiersAccorder() {
+  if (!tiersSait()) return;
+  const on = await tiersActif(), permis = await tiersPermis();
+  if (on && permis) { try { const r = await chrome.scripting.getRegisteredContentScripts({ ids: TIERS_SCRIPTS }); if (!r || r.length !== TIERS_SCRIPTS.length) await tiersEnregistrer(); } catch (_) {} return; }
+  await tiersDesenregistrer();
+  if (on && !permis) { try { await chrome.storage.local.remove(TIERS_ACTIF); } catch (_) {} }
+}
+try { chrome.runtime.onStartup.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+try { chrome.runtime.onInstalled.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+try { if (chrome.permissions && chrome.permissions.onRemoved) chrome.permissions.onRemoved.addListener(() => { tiersAccorder().catch(() => {}); }); } catch (_) {}
+
+// Un relevé de forme, revérifié : rien qui ne soit un chemin ou une sorte ne passe.
+function tiersReleveNet(msg) {
+  const chemin = String((msg && msg.chemin) || '');
+  const hoteApi = String((msg && msg.hote) || '').toLowerCase();
+  if (!RE_TIERS_CHEMIN.test(chemin) || !tiersApresNomMasque(chemin) || !/^[a-z0-9.-]{3,80}$/.test(hoteApi)) return null;
+  const forme = (Array.isArray(msg.forme) ? msg.forme : []).slice(0, 120).map(String).filter((l) => RE_TIERS_LIGNE.test(l));
+  if (!forme.length) return null;
+  const methode = /^(?:GET|POST|PUT|PATCH|DELETE)$/.test(String(msg.methode)) ? String(msg.methode) : 'GET';
+  const op = /^[A-Za-z_]\w{0,59}$/.test(String(msg.op || '')) ? String(msg.op) : '';
+  const statut = Number.isInteger(msg.statut) && msg.statut >= 100 && msg.statut < 600 ? msg.statut : 0;
+  return { hoteApi, chemin, methode, op, statut, forme };
+}
+async function tiersRecevoirForme(msg, sender) {
+  if (!sender || sender.id !== chrome.runtime.id || !sender.tab || (sender.frameId || 0) !== 0) return { ok: false, code: 'origine' };
+  let hote = ''; try { hote = new URL(String(sender.tab.url || sender.url || '')).hostname.toLowerCase(); } catch (_) {}
+  const outil = tiersOutilDe(hote);
+  if (!outil) return { ok: false, code: 'hote' };
+  if (!(await tiersActif())) return { ok: false, code: 'eteint' };
+  const r = tiersReleveNet(msg);
+  // L'API relevée doit être du MÊME outil que l'onglet.
+  if (!r || tiersOutilDe(r.hoteApi) !== outil) return { ok: false, code: 'forme' };
+  let tout;
+  try { tout = (await chrome.storage.local.get(TIERS_FORMES))[TIERS_FORMES] || {}; } catch (_) { return { ok: false, code: 'stockage' }; }
+  const o = tout[outil.code] && typeof tout[outil.code] === 'object' ? tout[outil.code] : { chemins: {} };
+  o.hote = hote; o.chemins = o.chemins || {};
+  const sig = `${r.methode} ${r.hoteApi}${r.chemin} ${r.op}`;
+  const avant = o.chemins[sig];
+  const neuf = !avant || (avant.forme || []).join('|') !== r.forme.join('|');
+  o.chemins[sig] = { api: r.hoteApi, chemin: r.chemin, methode: r.methode, op: r.op, statut: r.statut, forme: r.forme, vu: Date.now(), fois: Math.min(9999, ((avant && avant.fois) || 0) + 1) };
+  const cles = Object.keys(o.chemins).sort((a, b) => (o.chemins[b].vu || 0) - (o.chemins[a].vu || 0));
+  for (const k of cles.slice(TIERS_MAX_CHEMINS)) delete o.chemins[k];
+  // Une écriture quand la forme est NOUVELLE, sinon au plus une toutes les 10 minutes.
+  const ecrire = neuf || !o.ecrit || Date.now() - o.ecrit > 10 * 60000;
+  tout[outil.code] = o;
+  try { await chrome.storage.local.set({ [TIERS_FORMES]: tout }); } catch (_) {}
+  if (!ecrire) return { ok: true, ecrit: false };
+  const ok = await tiersRangerForme(outil.code, o);
+  if (ok) { o.ecrit = Date.now(); tout[outil.code] = o; try { await chrome.storage.local.set({ [TIERS_FORMES]: tout }); } catch (_) {} }
+  return { ok: true, ecrit: !!ok };
+}
+async function tiersRangerForme(code, o) {
+  try {
+    const owner = ownerDeSession(await loadSession());
+    if (!/^[0-9a-f-]{20,40}$/i.test(owner)) { noterDiag('tiers_forme_sans_session'); return false; }
+    const chemins = Object.values(o.chemins || {}).sort((a, b) => (b.vu || 0) - (a.vu || 0)).map((c) => ({ api: c.api, chemin: c.chemin, methode: c.methode, op: c.op, statut: c.statut, forme: c.forme, vuLe: new Date(c.vu || Date.now()).toISOString(), fois: c.fois }));
+    const data = { type: 'forme_tiers', outil: code, hote: String(o.hote || ''), capturedAt: new Date().toISOString(), version: CODE_VERSION, phase: 1, chemins };
+    const r = await supabaseUpsert('app_data', [{ id: `harvest_${owner}_forme_tiers_${code}`, data }], 'id');
+    noterDiag(r === false ? 'tiers_forme_ratee' : 'tiers_forme_rangee');
+    return r !== false;
+  } catch (_) { noterDiag('tiers_forme_ratee'); return false; }
+}
+// PHASE 2 — l'import des achats. Contrat (quand il sera écrit, sur la forme RELEVÉE chez lui) : un achat n'est rendu que
+// s'il porte le n° de transaction Vinted et/ou l'identifiant d'article, le n° de suivi ET le transporteur, un montant en
+// EUR ; il rejoint les achats de ses comptes d'achat (dédoublonnés par n° de transaction / d'article, jamais par titre) ;
+// ni pseudo ni message d'autrui. Tant que la forme n'est pas connue : `null` (« pas su »), rien n'est rangé.
+function achatsTiersCertains(/* code, chemin, corps */) { return null; }
+// Le panneau (Paramètres) : l'état, allumer (ouvre tiers.html), éteindre.
+async function tiersCarte(msg) {
+  const quoi = String((msg && msg.quoi) || 'etat');
+  if (quoi === 'eteindre') await tiersEteindre();
+  if (quoi === 'allumer') {
+    if (!tiersSait()) return { ok: true, sait: false, on: false };
+    try { await chrome.tabs.create({ url: chrome.runtime.getURL('tiers.html'), active: true }); } catch (_) { return { ok: false }; }
+  }
+  const on = (await tiersActif()) && (await tiersPermis());
+  let tout = {}; try { tout = (await chrome.storage.local.get(TIERS_FORMES))[TIERS_FORMES] || {}; } catch (_) {}
+  const n = Object.values(tout).reduce((s, o) => s + Object.keys((o && o.chemins) || {}).length, 0);
+  const vu = Object.values(tout).flatMap((o) => Object.values((o && o.chemins) || {}).map((c) => c.vu || 0)).reduce((a, b) => Math.max(a, b), 0) || null;
+  return { ok: true, sait: tiersSait(), on, pages: n, vu, import: achatsTiersCertains() === null ? 'pas-su' : 'pret' };
 }
