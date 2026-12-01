@@ -36917,7 +36917,7 @@ function AppCoeur() {
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
           </button>
           {/* (1er déc., lot aide-question) « Une question ? » à l'ordinateur : un outil du pied de la colonne (la colonne ne s'allonge pas). */}
-          <button className="vrm-hbtn" type="button" data-question-ouvrir="" aria-label={tr('question.titre')} title={tr('question.titre')} onClick={() => ouvrirQuestion({ ecran: tab })}>
+          <button className="vrm-hbtn" type="button" data-question-ouvrir="" aria-label={tr('question.court') + ' — ' + tr('question.titre')} title={tr('question.titre')} onClick={() => ouvrirQuestion({ ecran: tab })}>
             <Icon name="help" size={21}/>
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('question.court')}</span>
           </button>
