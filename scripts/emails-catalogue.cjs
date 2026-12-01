@@ -49,6 +49,10 @@ async function catalogue(racine, langue = 'fr') {
   const SD = await imp('api/_lib/suppression-differee.js');
   const SC = await imp('api/_lib/suppression-compte.js');
   const CP = await imp('api/_lib/clients-partis.js');
+  // (1er déc., lot mails-cycle) le cycle d'abonnement, le rappel de prélèvement et « Ta semaine »
+  const CY = await imp('api/_lib/cycle-mails.js');
+  const RP = await imp('api/_lib/rappel-prelevement.js');
+  const SM = await imp('api/_lib/bilan-semaine-mail.js');
   globalThis.VRM_EDITEUR = undefined;          // l'éditeur pas rempli : rien d'inventé au pied
   const L = langue;
   const fin = new Date(FIN).toISOString();
@@ -68,11 +72,45 @@ async function catalogue(racine, langue = 'fr') {
     { id: 'avis', nom: 'Avis avant suppression (abonnement fini)', m: CP.mailAvis({ quand: '20/12/2026', quandMs: FIN + 30 * 864e5, langue: L }), bouton: 1 },
     { id: 'demande', nom: 'Suppression demandée (30 jours)', m: SD.mailDemande({ effaceLe, contact: 'contact@exemple.test', langue: L }), bouton: 1 },
     { id: 'supprime', nom: 'Compte supprimé', m: SC.mailSuppression({ fait: ['abonnement résilié (aucun nouveau prélèvement)', 'tes données effacées (1240 éléments)'], etapes, abonnement: 'resilie', contact: 'contact@exemple.test', maintenant: FIN, langue: L }), bouton: 0 },
+    // (1er déc., lot mails-cycle) Le cycle d'abonnement — données d'EXEMPLE, jamais la production.
+    ...cycle(CY, RP, SM, L, fin),
     // La facture et l'avoir : la langue de L'ACHETEUR (le PDF, bilingue ou non) — jamais celle du vendeur.
     { id: 'facture', nom: 'Facture Pro (au client du vendeur)', m: facture('facture'), bouton: 0, marque: true, montantsCentimes: [8990] },
     { id: 'avoir', nom: 'Avoir Pro (au client du vendeur)', m: facture('avoir'), bouton: 0, marque: true, montantsCentimes: [8990] },
   ];
   return liste.map(({ m, ...x }) => ({ ...x, sujet: (m && m.sujet) || '', texte: (m && m.texte) || '', html: (m && m.html) || '' }));
+}
+
+// (1er déc., lot mails-cycle) Le cycle d'abonnement (api/_lib/cycle-mails.js), le rappel de prélèvement et « Ta semaine ».
+const LIEN_STRIPE = 'https://vrm.center/api/compte?mode=stripe-lien&j=demonstration';
+const CH = { debut: FIN - 6 * 864e5, ventes: { etat: 'su', n: 7, eur: 412.5 }, comptes: 2 };
+const SEM = { lundi: '2026-11-23', dimanche: '2026-11-29', vendu: { etat: 'su', n: 9, eur: 612.4 }, benefice: { etat: 'partiel', brut: 214.3, n: 9, nCout: 7 }, aEnvoyer: { etat: 'su', n: 3 }, aRetirer: { etat: 'su', n: 2 } };
+function cycle(CY, RP, SM, L, fin) {
+  if (!CY || !CY.mailCycle) return [];
+  const m = (type, v) => CY.mailCycle(type, { langue: L, lien: LIEN_STRIPE, desinscription: LIEN_ESSAI, ...v });
+  const finMs = Date.parse(fin);
+  return [
+    { id: 'cycle-essai-j3', nom: 'Essai · J-3 (sera prélevé)', m: RP.texteRappel({ essai: true, plan: 'solo', centimes: 1699, date: fin, owner: '11111111-1111-4111-8111-111111111111', langue: L, chiffres: CH, service: 'demonstration' }), montants: [16.99, 412.5], bouton: 1 },
+    { id: 'cycle-renouvellement-j3', nom: 'Renouvellement · J-3', m: RP.texteRappel({ essai: false, plan: 'solo', centimes: 1699, date: fin, owner: '11111111-1111-4111-8111-111111111111', langue: L, service: 'demonstration' }), montants: [16.99], bouton: 1 },
+    { id: 'cycle-essai-j3-resilie', nom: 'Essai résilié · J-3', m: m('essai-j3-resilie', { date: finMs, chiffres: CH }), montants: [412.5], bouton: 1 },
+    { id: 'cycle-essai-j1', nom: 'Essai · J-1 (sera prélevé)', m: m('essai-j1', { chiffres: CH }), montants: [412.5], bouton: 1 },
+    { id: 'cycle-essai-j1-resilie', nom: 'Essai résilié · J-1', m: m('essai-j1-resilie', { chiffres: CH }), montants: [412.5], bouton: 1 },
+    { id: 'cycle-essai-inactif', nom: 'Essai · pendant ton absence (7 j sans VRM)', m: m('essai-inactif', { semaine: SEM }), bouton: 1, montants: [612.4, 214.3], facultatif: true },
+    { id: 'cycle-essai-fini', nom: 'Essai fini · J0', m: m('essai-fini', {}), bouton: 1 },
+    { id: 'cycle-essai-fini-j3', nom: 'Essai fini · J+3', m: m('essai-fini-j3', { chiffres: CH }), montants: [412.5], facultatif: true, bouton: 1 },
+    { id: 'cycle-essai-fini-j10', nom: 'Essai fini · J+10', m: m('essai-fini-j10', {}), facultatif: true, bouton: 1 },
+    { id: 'cycle-impaye-j0', nom: 'Paiement échoué · J0', m: m('impaye-j0', { montant: 1699 }), montants: [16.99], bouton: 1 },
+    { id: 'cycle-impaye-j3', nom: 'Paiement en attente · J+3', m: m('impaye-j3', { montant: 1699, date: FIN + 11 * 864e5 }), montants: [16.99], bouton: 1 },
+    { id: 'cycle-impaye-j7', nom: 'Paiement en attente · J+7', m: m('impaye-j7', { date: FIN + 7 * 864e5 }), bouton: 1 },
+    { id: 'cycle-impaye-apercu', nom: 'Accès en aperçu (impayé)', m: m('impaye-apercu', {}), bouton: 1 },
+    { id: 'cycle-carte-expire', nom: 'Carte qui expire', m: m('carte-expire', { mois: Date.UTC(2026, 11, 15), date: Date.UTC(2026, 11, 31) }), bouton: 1 },
+    { id: 'cycle-regle', nom: 'C’est réglé (après un échec)', m: m('regle', { montant: 1699 }), montants: [16.99], bouton: 1 },
+    { id: 'cycle-recu', nom: 'Reçu de paiement', m: m('recu', { montant: 1699, date: FIN, offre: 'VRM Solo' }), montants: [16.99], bouton: 1 },
+    { id: 'cycle-resiliation', nom: 'Résiliation confirmée', m: m('resiliation', { date: FIN + 20 * 864e5 }), bouton: 1 },
+    { id: 'cycle-resiliation-essai', nom: 'Résiliation confirmée (essai)', m: m('resiliation', { date: FIN + 3 * 864e5, essai: true }), bouton: 1 },
+    { id: 'cycle-parti-j30', nom: 'Tes données sont toujours là (J+30)', m: m('parti-j30', {}), facultatif: true, bouton: 1 },
+    { id: 'ta-semaine', nom: 'Ta semaine (lundi matin)', m: SM.texteSemaine(SEM, { lien: 'https://vrm.center/api/compte?mode=bilan-semaine-mail&d=demonstration', langue: L }), bouton: 1, montants: [612.4, 214.3], facultatif: true },
+  ];
 }
 
 module.exports = { catalogue, BILAN, BILAN_PARTIEL, FACTURE };

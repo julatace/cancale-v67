@@ -81,7 +81,7 @@ export function teteVerre({ titreHtml, marqueHtml = '' }) {
     : `<td width="40" style="width:40px;vertical-align:middle"><img src="${VERRE.logo}" width="32" height="32" alt="" style="display:block;border:0;border-radius:9px;outline:none;text-decoration:none"></td>`
       + `<td class="vv-sur" style="vertical-align:middle;font-family:${P};font-size:19px;line-height:24px;font-weight:700;color:${VERRE.surBleu};letter-spacing:-0.3px">VRM</td>`;
   return `<tr><td data-vv="tete" style="padding:0 6px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${marque}</tr></table></td></tr>`
-    + `<tr><td data-vv="titre" style="padding:0 6px 20px"><h1 class="vv-titre vv-sur" style="margin:0;font-family:${P};font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.6px;color:${VERRE.surBleu};word-break:break-word">${titreHtml}</h1></td></tr>`;
+    + `<tr><td data-vv="titre" style="padding:0 6px 20px"><h1 class="vv-titre vv-sur" style="margin:0;font-family:${P};font-size:30px;line-height:36px;font-weight:700;letter-spacing:-0.6px;color:${VERRE.surBleu};word-break:break-word">${titreHtml}</h1></td></tr>`;
 }
 
 // Le bouton plein : une cellule colorée + le lien en bloc. 48 px.
@@ -93,11 +93,11 @@ export function teteVerre({ titreHtml, marqueHtml = '' }) {
 export const largeurBoutonVml = (mot) => Math.max(200, Math.min(520, Math.round(String(mot || '').replace(/&[a-z#0-9]+;/gi, 'x').length * 9.5 + 64)));
 export function boutonVerre({ urlHtml, motHtml }) {
   const P = VERRE.police;
-  const vml = `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${urlHtml}" style="height:48px;v-text-anchor:middle;width:${largeurBoutonVml(motHtml)}px" arcsize="50%" stroke="f" fillcolor="${VERRE.plein}"><w:anchorlock/><center style="color:${VERRE.pleinMot};font-family:Arial,sans-serif;font-size:16px;font-weight:bold">${motHtml}</center></v:roundrect><![endif]-->`;
+  const vml = `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${urlHtml}" style="height:48px;v-text-anchor:middle;width:${largeurBoutonVml(motHtml)}px" arcsize="50%" stroke="f" fillcolor="${VERRE.plein}"><w:anchorlock/><center style="color:${VERRE.pleinMot};font-family:Arial,sans-serif;font-size:17px;font-weight:bold">${motHtml}</center></v:roundrect><![endif]-->`;
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 20px"><tr>`
     + `<td class="vv-plein" data-vv="plein" align="center" bgcolor="${VERRE.plein}" style="border-radius:999px;background-color:${VERRE.plein}">`
     + vml
-    + `<!--[if !mso]><!-- --><a class="vv-plein" href="${urlHtml}" style="display:inline-block;padding:0 28px;line-height:48px;min-height:48px;border-radius:999px;background-color:${VERRE.plein};color:${VERRE.pleinMot};font-family:${P};font-size:16px;font-weight:600;text-decoration:none">${motHtml}</a><!--<![endif]-->`
+    + `<!--[if !mso]><!-- --><a class="vv-plein" href="${urlHtml}" style="display:inline-block;padding:0 32px;line-height:48px;min-height:48px;border-radius:999px;background-color:${VERRE.plein};color:${VERRE.pleinMot};font-family:${P};font-size:17px;font-weight:600;text-decoration:none">${motHtml}</a><!--<![endif]-->`
     + `</td></tr></table>`;
 }
 
@@ -119,11 +119,11 @@ export function enveloppeVerre({ lang = 'fr', titreDoc = 'VRM', apercuHtml = '',
     + `<title>${titreDoc}</title>${styleVerre()}</head>`
     + `<body class="vv-fond" style="margin:0;padding:0;background-color:${VERRE.bleu};font-family:${P}">`
     + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${VERRE.bleu}">${apercuHtml}${'&#8199;&#65279;&#847; '.repeat(16)}</div>`
-    + `<table role="presentation" class="vv-fond" data-vv="fond" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${VERRE.bleu}" style="width:100%;background-color:${VERRE.bleu};background-image:none"><tr><td class="vv-ext" align="center" style="padding:32px 14px 40px">`
+    + `<table role="presentation" class="vv-fond" data-vv="fond" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${VERRE.bleu}" style="width:100%;background-color:${VERRE.bleu};background-image:none"><tr><td class="vv-ext" align="center" style="padding:40px 16px 48px">`
     + `<!--[if mso]><table role="presentation" width="${L}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${L}px">`
     + teteHtml
-    + `<tr><td class="vv-carte vv-carte-td" data-vv="carte" bgcolor="${VERRE.carte}" style="background-color:${VERRE.carte};border:1px solid ${VERRE.bordCarte};border-radius:18px;padding:30px 28px;box-shadow:${VERRE.ombre};font-family:${P}">${corpsHtml}</td></tr>`
+    + `<tr><td class="vv-carte vv-carte-td" data-vv="carte" bgcolor="${VERRE.carte}" style="background-color:${VERRE.carte};border:1px solid ${VERRE.bordCarte};border-radius:18px;padding:36px 32px;box-shadow:${VERRE.ombre};font-family:${P}">${corpsHtml}</td></tr>`
     + (piedHtml ? `<tr><td data-vv="pied" class="vv-sur2" style="padding:22px 8px 0;font-family:${P};font-size:13px;line-height:20px;color:${VERRE.surBleu2}">${piedHtml}</td></tr>` : '')
     + `</table>`
     + `<!--[if mso]></td></tr></table><![endif]-->`

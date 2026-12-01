@@ -140,7 +140,7 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   // (15 nov., Julien : « J'aime la 9 ») Le fond bleu profond, le logo et le TITRE en blanc
   // sur le bleu, la carte blanche (texte à l'encre), UN plein d'encre, le pied en clair.
   const V = VERRE, P = V.police;
-  const p = (t, style = '') => `<p class="vv-encre" style="margin:0 0 16px;font-family:${P};font-size:16px;line-height:1.55;color:${V.encre};${style}">${para(t)}</p>`;
+  const p = (t, style = '') => `<p class="vv-encre" style="margin:0 0 18px;font-family:${P};font-size:17px;line-height:1.6;color:${V.encre};${style}">${para(t)}</p>`;
   // En tête : le logo et « VRM » ; pour la facture d'un vendeur, le NOM de sa boutique
   // (rien de VRM : Julien, 11 nov.). Un nom long se coupe.
   const tete = teteVerre({ titreHtml: echapperHtml(titre), marqueHtml: marque ? echapperHtml(marque.nom || '') : '' });
@@ -165,8 +165,9 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   const blocsPied = [];
   if (bouton && urlBouton) blocsPied.push(petit(`${echapperHtml(tm(lang, 'g.secours'))}<br><span style="word-break:break-all;color:${V.surBleu}">${echapperHtml(urlBouton)}</span>`));
   if (pied) blocsPied.push(petit(`${echapperHtml(pied.texte)}${lienPied ? ` ${lienDoux(lienPied, majuscule(pied.motLien || 'lien'))}.` : ''}`));
-  if (facultatif) blocsPied.push(petit(lienDoux(LIEN_GERER, tm(lang, 'g.gerer'))));
-  if (signature) blocsPied.push(petit(`${echapperHtml(signature.replace(/ · vrm\.center$/, ''))} · ${lienDoux(SITE, 'vrm.center')}`));
+  // (1er déc., « pied minimal ») La signature et « Gérer mes e-mails » sur UNE ligne.
+  if (signature) blocsPied.push(petit(`${echapperHtml(signature.replace(/ · vrm\.center$/, ''))} · ${lienDoux(SITE, 'vrm.center')}${facultatif ? ` · ${lienDoux(LIEN_GERER, tm(lang, 'g.gerer'))}` : ''}`));
+  else if (facultatif) blocsPied.push(petit(lienDoux(LIEN_GERER, tm(lang, 'g.gerer'))));
   if (mentions.length) blocsPied.push(petit(mentions.map(echapperHtml).join('<br>')));
 
   const corps = (tete1 ? p(tete1) : '')

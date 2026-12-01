@@ -42,7 +42,7 @@ import crypto from 'node:crypto';
 import { sbCle } from './cle.js';
 import { envoyerSmtp } from './smtp.js';
 import { gabaritMail, SITE } from './mail-gabarit.js';
-import { tm, tmN, langueMail, dateMail, eurosMail } from './mail-textes.js';
+import { tm, langueMail, dateMail, eurosMail, TEXTES_MAIL } from './mail-textes.js';
 import { configurationRelances, proprietaires as proprietairesReels, adresseDuCompte as adresseReelle, lienDesinscription, lireChoix as lireChoixReel } from './relances-essai.js';
 import { reserverMemo, modifierLigneCas } from './cas.js';
 import { stripeApi as stripeReel, stripePret } from './stripe.js';
@@ -180,14 +180,15 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const montantTxt = Number.isSafeInteger(montant) && montant > 0 ? eurosMail(montant / 100, L) : '';
   const vars = { date: Number.isFinite(date) ? dateMail(date, L) : '', montant: montantTxt, offre, mois: Number.isFinite(mois) ? dateMail(mois, L, { month: 'long', year: 'numeric' }) : '' };
   // Un trou sans valeur ne s'écrit jamais : la phrase sans montant, sinon rien.
-  if (/\{montant\}/.test(tm('fr', `${M.k}.p1`)) && !montantTxt && !M.sansMontant) return null;
-  if (/\{date\}/.test(tm('fr', `${M.k}.p1`) + tm('fr', `${M.k}.sujet`)) && !vars.date) return null;
+  const brut = (k) => String(TEXTES_MAIL.fr[k] || '');                // la phrase AVANT remplissage (ses trous)
+  if (/\{montant\}/.test(brut(`${M.k}.p1`)) && !montantTxt && !M.sansMontant) return null;
+  if (/\{date\}/.test(brut(`${M.k}.p1`) + brut(`${M.k}.sujet`)) && !vars.date) return null;
   const p1 = essai && M.variante ? T(M.variante, vars) : (!montantTxt && M.sansMontant ? T(M.sansMontant, vars) : T(`${M.k}.p1`, vars));
   // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
   if (M.semaine && !chiffresSurs(semaine)) return null;
   const lignes = M.semaine ? lignesSemaine(semaine, L) : M.chiffres ? lignesChiffres(chiffres, L) : [];
   const p2 = M.p2 ? T(M.p2, vars) : '';
-  if (M.p2 && /\{date\}/.test(tm('fr', M.p2)) && !vars.date) return null;
+  if (M.p2 && /\{date\}/.test(brut(M.p2)) && !vars.date) return null;
   const piedTexte = M.pied === 'abo' ? T('c.piedAbo') : M.pied === 'essai' ? T('c.piedEssai') : T('c.piedRelance');
   const pied = { texte: piedTexte, ...(M.desinscription && desinscription ? { lien: desinscription, motLien: T('c.desinscrire') } : {}) };
   if (M.desinscription && !desinscription) return null;            // une relance sans « ne plus recevoir » ne part pas
@@ -415,7 +416,7 @@ export async function passageCycle({ maintenant = Date.now(), env = process.env,
     if (sub.status === 'past_due' || sub.status === 'unpaid') {
       if (!(a.statut === 'past_due' || a.statut === 'unpaid')) { ign('statut pas rangé'); continue; }
       const f = await stripe('GET', 'invoices', { customer: a.client_stripe, status: 'open', limit: 1 });
-      const ouverte = f && f.ok && f.data && Array.isArray(f.data.data) ? f.data.data[0] : undefined;
+      const ouverte = f && f.ok && f.data && Array.isArray(f.data.data) ? (f.data.data[0] || null) : undefined;
       if (ouverte === undefined) { ign('factures pas sues'); continue; }
       if (!ouverte) { ign('rien d’ouvert (à jour)'); continue; }
       etape = etapeImpaye({ subId: sub.id, impayeDepuis: a.impaye_depuis, maintenant, envois });

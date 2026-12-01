@@ -427,7 +427,11 @@ export function totalDocument(contenu) {
       : (avoir ? 'Montant à rembourser' : 'Total à payer');
   return [bi(lib, !!contenu.anglais), euros(T.ttc)];   // la traduction du PDF (./anglais.js)
 }
-export function emailFacture(cfg, contenu, { via = 'vrm' } = {}) {
+// (1er déc., lot mails-cycle — Julien : « améliorer aussi les e-mails de facture envoyés aux acheteurs ») `lien` :
+// l'adresse https du lien signé de CETTE pièce (`/f/<jeton>`, api/_lib/facture-lien.js) quand il existe déjà et n'a
+// pas expiré ⇒ UN bouton « Voir ma facture » (le PDF reste joint). Jamais créé ici ; absent ⇒ aucun bouton, comme avant.
+// Aucune règle de calcul ni de numérotation ne change : le numéro et le total viennent toujours du contenu.
+export function emailFacture(cfg, contenu, { via = 'vrm', lien = '' } = {}) {
   const { sujet, corps } = messageEmail(cfg, contenu);
   const nom = contenu.vendeur.nom;
   // (11 nov., lot DJ1 — Julien : « Cette facture vous est envoyée par VRM pour le compte
@@ -456,6 +460,7 @@ export function emailFacture(cfg, contenu, { via = 'vrm' } = {}) {
       ...(total ? [total] : []),
     ],
     apres: `${en('Pièce jointe', 'Attachment')} : ${nomFichier(contenu)}`,
+    ...(/^https:\/\/vrm\.center\/f\/[A-Za-z0-9_.-]{40,80}$/.test(String(lien || '')) ? { bouton: { mot: contenu.anglais ? 'Voir ma facture / View my invoice' : 'Voir ma facture', url: lien } } : {}),
     pied: null,
     marque: { nom },
   });

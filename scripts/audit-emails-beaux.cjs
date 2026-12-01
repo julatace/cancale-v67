@@ -108,7 +108,7 @@ const PIED = 'data-vv="pied"';
         // B8
         const pied = sansOutlook.split(PIED)[1] || '';
         exige(m.marque ? !/VRM/.test(h.replace(/xmlns:[a-z]="[^"]*"/g, '')) : (/>vrm\.center<\/a>/.test(pied) && /VRM/.test(pied) && /vrm\.center$/m.test(t.split('\n—\n')[1] || '')), `B8 ${n} : ${m.marque ? 'VRM nommé dans la facture d’un vendeur' : 'qui envoie (VRM · vrm.center) absent du pied'}`);
-        if (!m.marque) exige(/section=notifications/.test(pied) === FACULTATIFS.has(m.id), `B8 ${n} : « Gérer mes e-mails » ${FACULTATIFS.has(m.id) ? 'absent d’un e-mail facultatif' : 'sur un e-mail obligatoire'}`);
+        if (!m.marque) exige(/section=notifications/.test(pied) === (FACULTATIFS.has(m.id) || m.facultatif === true), `B8 ${n} : « Gérer mes e-mails » ${(FACULTATIFS.has(m.id) || m.facultatif === true) ? 'absent d’un e-mail facultatif' : 'sur un e-mail obligatoire'}`);
       }
     }
     return f;
