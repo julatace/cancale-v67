@@ -1671,6 +1671,8 @@ import EtatComptes from "./EtatComptes.jsx";   // (22 nov., style-clarte) la lis
 import { LogoSite as LogoSiteRang } from "./natif/LogoSite.jsx";
 import { EtatSite as EtatSiteSoigne, TeteSite } from "./sites/SiteSoigne.jsx";   // (28 nov.) les pages des sites soignées
 import { PopEvenements } from "./natif/PopEvenements.jsx";
+import OuEstLaPaireHote from "./OuEstLaPaireHote.jsx";
+import { doublonsDe as doublonsOuEst } from "./ouEstLaPaire.js";   // (1er déc., lot ou-est-la-paire) « Où est-elle ? » en très grand
 // (27 nov., budget-vitesse) GaleriePops : chargée au premier « vrm:galerie-pops » (GaleriePopsCoque, plus bas).
 // (23 nov.) « Voir tous les pop-ups », propriétaire seulement   // (23 nov., Julien : « un beau pop-up ») la carte d'un événement qui arrive, app ouverte   // (21 nov., prio-recherche) le logo du site sur chaque résultat de la recherche
 import { viderNombresAnnonces } from "./plateformes/nombresAnnonces.js";   // (20 nov.) les nombres par site de `FiltreSites` (retiré) ne sont plus lus ici
@@ -7420,6 +7422,9 @@ function masqueesPresentes(masquees, fiches, perdues) {
 const CYCLE_DECISIONS = 'vrm_cycle_decisions';
 const VUS_EN_LIGNE = 'vrm_vus_en_ligne';
 // ⟦→ ecrans/Comptabilite.jsx #135⟧
+// (1er déc., lot ou-est-la-paire) Ce que lit « Où est-elle ? » à l'ouverture : les cases, les meubles, les N° en double (la même
+// lecture que « la paire à sortir » de Ma journée).
+const lireOuEst = () => ({ slots: lireObjet('vrm_slots'), meubles: (() => { const m = load('vrm_meubles', []); return Array.isArray(m) ? m : []; })(), doublons: doublonsOuEst(load('vrm_num_doublons', null), cleNum) });
 const lireObjet = (cle) => { try { const v = load(cle, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (_) { return {}; } };
 // (15 nov., étagères) Une case du Stock vidée par SON geste (« Enlever du stock », « Vendu ailleurs ») : la case ET la
 // descente des cartons du dessus dans une pile (`opsSortieCases`, src/stockEtageres.js), en opérations annulables.
@@ -36884,6 +36889,10 @@ function AppCoeur() {
           restait à 80 % tant qu'UNE lecture traînait (4G) et faisait « site web ». Le compteur `onBusy` reste (diagnostic). */}
       <Toaster/>
       {AUTH.user && <PopEvenements Icon={Icon} photoDe={photoEvenement}/>}
+      {/* (1er déc., lot ou-est-la-paire) « Où est-elle ? » : le N° et sa place (meuble, rangée, case) en très grand, ouverte d'un
+          toucher (pop-up d'une vente, ligne, fiche) ; « Voir dans le Stock » = la surbrillance du Stock sur CE N° (`locate`). */}
+      {AUTH.user && <OuEstLaPaireHote Icon={Icon} cle={cleNum} lire={lireOuEst}
+        onStock={(n)=>{ setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
       {AUTH.user && <GaleriePopsCoque/>}
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
