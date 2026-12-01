@@ -1,7 +1,28 @@
 # 1er décembre 2026 — e-mails « neuf » : trois directions riches + série « inscrit sans abonnement » (lot `mails-neuf`)
 
-Branche `claude/mails-neuf` (depuis `claude/mails-cycle`, PR #1594). **Rien n'est posé sur le gabarit unique** : Julien
-choisit d'abord une direction. Aucun e-mail réel envoyé, aucune écriture en base.
+## ÉTAT (1er déc. soir)
+
+- **Julien a choisi C « App »** (« celui tout à droite, j'aime bien ») : posée sur le GABARIT UNIQUE (`api/_lib/mail-verre.js`,
+  `mail-gabarit.js`, `scripts/modeles-email.cjs`) pour TOUS les e-mails — règle dans DESIGN.md §8. Visuels de production :
+  `public/mails/v-*.jpg` (bandeaux graphite 600 × 300) et `public/mails/ch-*.jpg` (chapitres 520 × 260), logo
+  `public/mails/vrm-mot-blanc.png`. Chaque e-mail choisit son écran (`visuel`, `chapitres` : MODELES de cycle-mails.js,
+  relances-essai, preuve, suppression…) ; de vrais chiffres ou un code ⇒ un écran en HTML.
+- Puis « trop de texte » : phrase ≤ 10 mots, code seul en deux groupes (« 482 913 », copie « 482913 » ; Go
+  `slice`, repli d'un bloc), pied ≤ 2 lignes en 13 px, chapitres 3 + 6 mots — tenu par `audit-emails-beaux` B10 et
+  `audit-modeles-email` (mutations).
+- Fusion par la PR #1594 (`claude/mails-cycle`). Aperçus et PDF : `node scripts/mails-neuf/tous.cjs --sortie <dossier> --sombre`.
+- La série « inscrit sans abonnement » reste ÉTEINTE (`RELANCES_INSCRITS` non posé). Aucun e-mail réel envoyé.
+
+## Gestes de Julien (mis à jour)
+
+1. Vercel : `STRIPE_SECRET_KEY` (sans elle : ni rappel de prélèvement, ni relance de paiement, ni lien Stripe).
+2. Stripe → Webhooks : cocher `invoice.payment_failed` ; Stripe → E-mails clients : couper ceux que VRM envoie.
+3. Supabase → Authentication → Emails : RECOLLER les 6 modèles et leurs sujets (`supabase/templates/*.html`,
+   `sujets.json`) — nouvelle forme C — puis onglet « Security » : allumer et recoller les 6 notifications.
+4. Remplir `public/legal/editeur.js` (mentions au pied, paiement ouvert).
+5. Si la série « inscrits » est voulue : poser `RELANCES_INSCRITS=1` sur Vercel.
+
+Branche `claude/mails-neuf` (depuis `claude/mails-cycle`, PR #1594). Aucun e-mail réel envoyé, aucune écriture en base.
 
 ## Les trois directions (générateurs : `scripts/mails-neuf/`)
 
