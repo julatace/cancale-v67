@@ -7,7 +7,7 @@ export default {
   "bd.connexion.bientot": "Not offered on VRM yet",
   "bd.mfa.code": "6-digit code",
   "bd.pretsPasSu": "labels not read yet: open Sales",
-  "bd.ac.titre": {"one": "{n} sale to confirm.", "other": "{n} sales to confirm."},
+  "bd.ac.titre": {"one": "{n} sale without readable tracking to confirm.", "other": "{n} sales without readable tracking to confirm."},
   "bd.ac.texte": "Vinted not re-read on {qui} for {depuis}: a parcel may already have left.",
   "bd.ac.texteSans": "Vinted not re-read for {depuis}: a parcel may already have left.",
   "bd.ac.geste": {"one": "Open “My sales” on vinted.fr with this account.", "other": "Open “My sales” on vinted.fr with each of these accounts."},

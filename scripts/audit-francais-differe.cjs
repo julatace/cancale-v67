@@ -39,12 +39,12 @@ function charger(src) {
 
 // Les témoins : des clés et des lectures posées en mémoire, jamais dans le dépôt.
 const TEMOINS = {
-  'zzpre.a': 'x', 'zz.b.zzsuffixe': 'x', 'zzlit.c': 'x', 'zzapi.d': 'x', 'zzmain.e': 'x', 'zzlazy.f': 'x', 'zzmort.g': 'x',
+  'zzpre.a': 'x', 'zz.b.zzsuffixe': 'x', 'zzpaire.k.zzfin': 'x', 'zzgab.k.zzfin2': 'x', 'zzautre.k.zzfin': 'x', 'zzlit.c': 'x', 'zzapi.d': 'x', 'zzmain.e': 'x', 'zzlazy.f': 'x', 'zzmort.g': 'x',
 };
 function textesTemoins() {
   const ajout = (r, l) => [P(r), lireR(r) + '\n' + l + '\n'];
   return Object.fromEntries([
-    ajout('src/App.jsx', "const __zz1 = (x) => [tr('zzpre.' + x), tr(x + '.zzsuffixe'), tr('zzlit.c')];"),
+    ajout('src/App.jsx', "const __zz1 = (x) => [tr('zzpre.' + x), tr(x + '.zzsuffixe'), tr('zzlit.c'), tr('zzpaire.' + x + '.zzfin'), tr(`zzgab.${x}.zzfin2`)];"),
     ajout('src/tarifs/Tarifs.jsx', "export const __zz2 = (tr) => tr('zzmain.e');"),
     ajout('src/ecrans/Stats.jsx', "export const __zz3 = (tr) => tr('zzlazy.f');"),
   ]);
@@ -67,6 +67,9 @@ async function juger(src, dire, opts = {}) {
   for (const [k, comment] of [['zzpre.a', 'par un préfixe'], ['zz.b.zzsuffixe', 'par un suffixe'], ['zzlit.c', 'par un littéral'], ['zzapi.d', 'par un fichier de api/'], ['zzmain.e', 'par un module que main.jsx ouvre avant l’app']]) {
     dit(k in B, `une clé lue au démarrage ${comment} reste au démarrage`, k in B ? '' : `${k} est parti dans le reste`);
   }
+  // (1er déc.) Un début ET une fin connus : la paire seule (pas toute clé qui finit pareil).
+  dit('zzpaire.k.zzfin' in B && 'zzgab.k.zzfin2' in B, 'une clé lue par un début ET une fin (`a.` + x + `.fin`, gabarit) reste au démarrage');
+  dit('zzautre.k.zzfin' in Re, 'une clé qui n’a que la même FIN qu’une paire part dans le reste');
   dit('zzlazy.f' in Re, 'une clé lue seulement par un écran à la demande part dans le reste');
   dit('zzmort.g' in Re, 'une clé que personne ne lit part dans le reste');
   const inj = (r) => a.injecter.has(P(r));
@@ -76,6 +79,8 @@ async function juger(src, dire, opts = {}) {
   const gB = gz(B), gR = gz(Re);
   // (20 nov., intégration 5.410) 75 → 78 Ko : les clés des deux trains du 20 nov. (panneau, minimaliste, argent-natif) réunies ; rien n'est chargé deux fois.
   // (22 nov., dernière passe) 78 → 79 Ko : les phrases « pas su » de la chasse aux bugs (colis, journal, relevé, à dater), 5 langues.
+  // (1er déc., intégration) Mesuré 80,6 Ko : les gabarits `x.${k}.titre` du démarrage gardaient TOUTE clé finissant par
+  // .titre / .geste / .pourquoi. Lus en paire (début + fin), la part tombe à ~65 Ko. La limite ne bouge pas.
   // (22 nov. soir, style-clarte) 79 → 80 Ko : la feuille « Ton extension » en groupes (À relire · À jour · Bannis) et « Une mise à
   // jour est prête » vivent dans la coque (le panneau d'état, monté au démarrage) : leurs phrases y sont lues. Mesuré : 79,4 Ko.
   dit(gB <= 80 * 1024, `la part du démarrage pèse au plus 80 Ko compressés`, (gB / 1024).toFixed(1) + ' Ko');
@@ -97,8 +102,10 @@ async function juger(src, dire, opts = {}) {
       ['les suffixes oubliés', () => remplacer("if (/[._-]$/.test(v)) o.prefixes.add(v); if (/^[._-]/.test(v)) o.suffixes.add(v); return; }", "if (/[._-]$/.test(v)) o.prefixes.add(v); return; }"), {}],
       ['les fichiers de api/ oubliés', () => remplacer("for (const f of ailleurs) {", "for (const f of []) {"), {}],
       ['les modules ouverts par main.jsx oubliés', () => remplacer("if (d !== APP) for (const g of fermer([d])) demarrage.add(g);", ';'), {}],
-      ['aucun écran n’importe le reste', () => remplacer('if (clesReste.some((k) => lue(k, ex, PP, SS))) injecter.add(e);', ''), {}],
-      ['tout le français au démarrage', () => remplacer("(lue(k, exacts, P, S) ? base : reste)[k] = v;", '(k.startsWith("zz") && !lue(k, exacts, P, S) ? reste : base)[k] = v;'), {}],
+      ['aucun écran n’importe le reste', () => remplacer('if (clesReste.some((k) => lue(k, ex, PP, SS, PA))) injecter.add(e);', ''), {}],
+      ['les paires oubliées', () => remplacer("o.paires.add(v(q0) + '\\u0000' + v(qz));", ';').replace("o.paires.add(a.value + '\\u0000' + z.value);", ';'), {}],
+      ['une paire lue comme un suffixe seul', () => remplacer('/[A-Za-z0-9]/.test(a) && /[A-Za-z0-9]/.test(b);', 'false;'), {}],
+      ['tout le français au démarrage', () => remplacer("(lue(k, exacts, P, S, D) ? base : reste)[k] = v;", '(k.startsWith("zz") && !lue(k, exacts, P, S, D) ? reste : base)[k] = v;'), {}],
       ['Stats réimporté en statique dans App', () => SRC_ANALYSE, { textes: { [P('src/App.jsx')]: "import './ecrans/Stats.jsx';\nimport './ecrans/Compta.jsx';\nimport './ecrans/Ebay.jsx';\n" + textesTemoins()[P('src/App.jsx')] } }],
       ['App.jsx importe un autre fichier que fr.js', () => SRC_ANALYSE, { app: lireR('src/App.jsx').replace('import frApp from "./i18n/langues/fr.js";', 'import frApp from "./i18n/langues/fr-complet.js";') }],
     ];

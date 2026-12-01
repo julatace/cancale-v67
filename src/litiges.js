@@ -124,6 +124,27 @@ export function conversationDuCorps(texte) {
   return vus.size === 1 ? [...vus][0] : '';                        // deux conversations : on ne choisit pas
 }
 
+// (30 nov., capture de Julien : « Litige · délai non lu » SANS article à côté de « Litige · N°124 · … » — le même litige deux
+// fois) Le n° de TRANSACTION écrit dans l'e-mail (lien `…/transactions/<n°>`, en clair ou dans un lien de suivi) : une
+// identité (§5), comme la conversation. Deux n° différents ⇒ aucun (on ne choisit pas).
+const TX_LIEN = /vinted\.[a-z.]{2,8}(?:\/|%2F)(?:member(?:\/|%2F))?transactions?(?:\/|%2F)(\d{6,20})(?!\d)/gi;
+export function transactionDuCorps(texte) {
+  const t = str(texte).replace(/=\r?\n/g, '').replace(/&amp;/g, '&');
+  const vus = new Set();
+  for (const m of t.matchAll(TX_LIEN)) vus.add(m[1]);
+  for (const m of t.matchAll(SUIVI)) { const d = base64(m[1]); for (const k of d.matchAll(TX_LIEN)) vus.add(k[1]); }
+  return vus.size === 1 ? [...vus][0] : '';
+}
+// (30 nov.) Pourquoi une ligne n'a pas de date limite : Vinted n'en ÉCRIT aucune pour ces genres (mesuré le 3 nov. : ni
+// l'e-mail « problème », ni « annuler », ni la transaction 440/430 n'en portent) — l'écran le dit au lieu de « délai non lu ».
+// Rend 'vinted-aucun' · 'suspendue' · 'non-lu' (une date existe d'ordinaire mais n'a pas été lue) · null (date lue).
+export function raisonSansDelai(l) {
+  if (!l || (l.limite && isFinite(Date.parse(l.limite)))) return null;
+  if (l.genre === 'suspendue') return 'suspendue';
+  if (l.plateforme !== 'ebay' && (l.genre === 'probleme' || l.genre === 'annulation' || (l.genre === 'retour' && l.sens === 'vente'))) return 'vinted-aucun';
+  return 'non-lu';
+}
+
 // ── Un e-mail → une ligne brute (ou null si ce n'est pas un litige) ────────
 // `row` : { id, subject, receivedAt, brut? } (projection de `email_inconnu_*`
 // ou `email_achat_*` ; `brut` peut manquer).
@@ -134,18 +155,19 @@ export function litigeDEmail(row) {
   const recu = str(r.receivedAt);
   const texte = espaces(texteDuBrut(r.brut) || '');
   const conv = conversationDuCorps(texteDuBrut(r.brut) || r.brut || '');
+  const txM = transactionDuCorps(texteDuBrut(r.brut) || r.brut || '');
   let m;
   if ((m = SUJET_PROBLEME.exec(sujet))) {
-    return { source: 'email', emailId: str(r.id), genre: 'probleme', sens: 'vente', article: m[1].slice(0, 140), qui: '', raison: '', conv, limite: null, recuLe: recu };
+    return { source: 'email', emailId: str(r.id), genre: 'probleme', sens: 'vente', article: m[1].slice(0, 140), qui: '', raison: '', conv, txMail: txM, limite: null, recuLe: recu };
   }
   if (SUJET_ANNULATION.test(sujet)) {
     const a = /(\S+)\s+souhaiterait annuler l['’]achat de l['’]article\s+(.+?)\s+pour la raison suivante\s*:\s*["«“]?\s*([^"»”]{0,140}?)\s*["»”]/i.exec(texte)
       || /(\S+)\s+souhaiterait annuler l['’]achat de l['’]article\s+(.+?)(?:\s+pour la raison|\.\s|$)/i.exec(texte);
-    return { source: 'email', emailId: str(r.id), genre: 'annulation', sens: 'vente', article: a ? a[2].slice(0, 140) : '', qui: a ? a[1].slice(0, 60) : '', raison: a && a[3] ? a[3].slice(0, 140) : '', conv, limite: null, recuLe: recu };
+    return { source: 'email', emailId: str(r.id), genre: 'annulation', sens: 'vente', article: a ? a[2].slice(0, 140) : '', qui: a ? a[1].slice(0, 60) : '', raison: a && a[3] ? a[3].slice(0, 140) : '', conv, txMail: txM, limite: null, recuLe: recu };
   }
   if ((m = SUJET_RETOUR_ACHAT.exec(sujet))) {
     const l = limiteDuJour(m[1], m[2], recu);
-    return { source: 'email', emailId: str(r.id), genre: 'retour', sens: 'achat', article: m[3].slice(0, 140), qui: '', raison: '', conv, limite: l ? l.iso : null, limiteJour: l ? l.jour : null, recuLe: recu };
+    return { source: 'email', emailId: str(r.id), genre: 'retour', sens: 'achat', article: m[3].slice(0, 140), qui: '', raison: '', conv, txMail: txM, limite: l ? l.iso : null, limiteJour: l ? l.jour : null, recuLe: recu };
   }
   return null;
 }
@@ -212,6 +234,14 @@ function parConversation(conv, liste) {
   return vus.size === 1 ? [...vus.values()][0] : null;
 }
 
+// Le n° de transaction → LA commande.
+function parTransaction(tx, liste) {
+  const t = str(tx);
+  if (!t) return null;
+  for (const o of liste || []) if (o && o.transaction_id != null && str(o.transaction_id) === t) return o;
+  return null;
+}
+
 // ── LA RÈGLE ───────────────────────────────────────────────────────────────
 // `ventes`, `achats` : listes Vinted (`undefined` pas encore lu · `null` pas su).
 // `emails` : lignes d'e-mail (même convention). `etats(tx)` : l'état de la
@@ -247,7 +277,9 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
   // 2. Les e-mails : reliés par leur conversation, sinon seuls.
   for (const row of (Array.isArray(emails) ? emails : [])) {
     const e = litigeDEmail(row); if (!e) continue;
-    const o = e.conv ? (parConversation(e.conv, e.sens === 'vente' ? V : A) || parConversation(e.conv, e.sens === 'vente' ? A : V)) : null;
+    // (30 nov.) Le n° de transaction de l'e-mail d'abord (une identité), puis sa conversation.
+    const o = (e.txMail ? (parTransaction(e.txMail, e.sens === 'vente' ? V : A) || parTransaction(e.txMail, e.sens === 'vente' ? A : V)) : null)
+      || (e.conv ? (parConversation(e.conv, e.sens === 'vente' ? V : A) || parConversation(e.conv, e.sens === 'vente' ? A : V)) : null);
     if (o) {
       if (commandeClose(o)) continue;                                  // clos : la commande le PROUVE
       // Une annulation demandée sur une vente déjà partie : la question est passée.

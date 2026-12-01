@@ -24,6 +24,7 @@ export default {
   "renv.sansPdf.pdfAbsent": "Das PDF wurde nicht gespeichert: öffne die E-Mail vom {date} in deinem Postfach oder lade es auf Vinted neu.",
   "renv.sansPdf.contredit": "Diese Nummer ist einer deiner Verkäufe: prüfe auf Vinted, bevor du druckst.",
   "litige.suspendue.detail": "Vinted prüft die Bestellung: warte auf die Antwort",
+  "litige.sansDelaiVinted": "Vinted nennt keine Frist",
   "litige.compte": "Konto {c}",
   "renv.vente.titre": {"one": "{n} Rücksendung unterwegs zu dir", "other": "{n} Rücksendungen unterwegs zu dir"},
   "renv.fait.depose": "Abgegeben am {date} · unterwegs zum Verkäufer",

@@ -40,7 +40,9 @@ export function PhraseExtension({ site = 'vinted' }) {
 }
 
 // `className` : dans un ancien écran, le bouton garde la forme de ses voisins (un <button> de cette classe).
-export function BoutonExtension({ action, site = 'vinted', compte = '*', ids = [], variante = 'teinte', libelle = '', large = false, className = '', onOuvert = null, attrs = null }) {
+// `sansRaison` (30 nov., coque-ordi-boutons) : dans une LISTE de gestes pareils, la raison (ou « s'ouvre avec l'extension ») n'est
+// pas répétée dans chaque bouton — l'écran la dit UNE fois (règle §7 : une même phrase sur chaque ligne est UNE phrase).
+export function BoutonExtension({ action, site = 'vinted', compte = '*', ids = [], variante = 'teinte', libelle = '', large = false, className = '', onOuvert = null, attrs = null, sansRaison = false }) {
   const c = cibleDe(action, site, ids);
   const url = lienPanneau(c);
   const v = usePeutAgir(c.site, compte, gesteDe(action), 'panneau');
@@ -48,11 +50,11 @@ export function BoutonExtension({ action, site = 'vinted', compte = '*', ids = [
   const ouvrir = (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (!v.ok) return; if (!ouvrirPanneau({ ...c, compte })) return; if (onOuvert) { try { onOuvert(url); } catch (_) {} } };
   if (!v.ok) {
     const raison = texteRaison(v);
-    if (className) return <button type="button" className={className} aria-disabled="true" onClick={ouvrir} title={raison} {...attrsDe(action, c, url, attrs)} {...porte}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}<small style={{ display: 'block', opacity: 0.75, fontWeight: 400 }} data-agir-phrase="">{raison}</small></button>;
+    if (className) return <button type="button" className={className} aria-disabled="true" onClick={ouvrir} title={raison} {...attrsDe(action, c, url, attrs)} {...porte}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}{sansRaison ? null : <small style={{ display: 'block', opacity: 0.75, fontWeight: 400 }} data-agir-phrase="">{raison}</small>}</button>;
     return <span className="vrm-ext-geste" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><Bouton variante={variante} large={large} indisponible raison={raison} attrs={{ ...attrsDe(action, c, url, attrs), ...porte }}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}</Bouton></span>;
   }
   if (className) {
-    const ph = extensionIci() ? '' : tr('actionsExt.phrase', { site: NOMS_SITES[c.site] });
+    const ph = extensionIci() || sansRaison ? '' : tr('actionsExt.phrase', { site: NOMS_SITES[c.site] });
     return <button type="button" className={className} onClick={ouvrir} title={ph || undefined} {...attrsDe(action, c, url, attrs)} {...porte}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}{ph ? <small style={{ display: 'block', opacity: 0.7, fontWeight: 400 }} data-vrm-panneau-phrase="">{ph}</small> : null}</button>;
   }
   return (

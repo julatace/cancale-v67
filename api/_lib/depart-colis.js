@@ -255,6 +255,10 @@ export function idPdfDuSortant(cle) {
   if (!m) return null;
   return m[1] === 'vt' ? `email_bord_${m[2]}` : `email_bordretour_${m[2]}`;
 }
+// (30 nov.) La ligne qui porte le PDF d'un sortant : la sienne (`idPdf`, l'étiquette captée par l'extension
+// `harvest_{uid}_label_{tx}` quand aucun e-mail n'existe), sinon celle de SA clé.
+const RE_ID_LABEL = /^harvest_\d{1,20}_label_\d{3,20}$/;
+export const idPdfDe = (s) => (s && RE_ID_LABEL.test(String(s.idPdf || '')) ? String(s.idPdf) : idPdfDuSortant(s && s.cle));
 // Map n° → ligne (une ligne par n° : deux transporteurs pour le même n° ⇒
 // ambigu, aucun des deux ne compte).
 export function departsParSuivi(rows) {
@@ -341,10 +345,10 @@ export function departsAInterroger({ sortants = [], departs = new Map(), entrant
     if (t && t.carrier && t.carrier !== carrier) continue;
     // (16 nov.) Mondial Relay sans code postal prouvé ni étiquette à lire (une vente Vestiaire, un bordereau sans
     // n° de transaction) : rien à essayer, jamais deviné ⇒ pas choisi (aucune place prise, aucune ligne écrite).
-    if (carrier === 'mondialrelay' && !(t && t.cp) && !idPdfDuSortant(s.cle)) continue;
+    if (carrier === 'mondialrelay' && !(t && t.cp) && !idPdfDe(s)) continue;
     const quand = prochainEssaiDepart(t);
     if (!(quand <= maintenant)) continue;
-    items.push({ carrier, suivi: k, cle: String(s.cle == null ? '' : s.cle), quand, v: v == null ? Infinity : v, pris: !!(t && msDe(t.priseAt) != null) ? 1 : 0 });
+    items.push({ carrier, suivi: k, cle: String(s.cle == null ? '' : s.cle), ...(s.idPdf && idPdfDe(s) === s.idPdf ? { idPdf: s.idPdf } : {}), quand, v: v == null ? Infinity : v, pris: !!(t && msDe(t.priseAt) != null) ? 1 : 0 });
   }
   // (11 nov.) D'abord les colis PAS ENCORE pris en charge (ils ont une date
   // limite d'envoi), les plus anciens d'abord (la limite la plus proche) ; puis
@@ -356,7 +360,7 @@ export function departsAInterroger({ sortants = [], departs = new Map(), entrant
     parC[it.carrier] = (parC[it.carrier] || 0);
     if (parC[it.carrier] >= parTransporteur) continue;
     parC[it.carrier]++;
-    out.push({ carrier: it.carrier, suivi: it.suivi, cle: it.cle });
+    out.push({ carrier: it.carrier, suivi: it.suivi, cle: it.cle, ...(it.idPdf ? { idPdf: it.idPdf } : {}) });
   }
   return out;
 }
@@ -376,7 +380,18 @@ export function nomDuBordereau(v) {
   if (!t) return null;
   return /mondial|inpost/i.test(t) ? 'mondialrelay' : '';
 }
-export function sortantsDuVendeur({ vcVentes = null, bords = [], retours = [] } = {}) {
+// (30 nov., « ventes à imprimer juste ») Julien : « Il y en a 3. Bah non […] l'autre a été expédié. Tu me mets pas
+// à vérifier, tu vérifies sur le site du transporteur. » MESURÉ dans le code : le serveur ne lisait chez le
+// transporteur que le n° écrit dans l'E-MAIL du bordereau (`meta->>suivi`). Or le n° de la plupart des bordereaux
+// Vinted n'est QUE sur l'étiquette (`suiviPdf`, lu à la réception — 134 sur 237 le 11 nov.), et une étiquette
+// captée par l'extension sans e-mail n'avait AUCUN sortant : ces ventes n'étaient jamais lues, restaient « à
+// envoyer » partout (Ventes, Aujourd'hui, widget, rappels) et passaient « à vérifier » une fois la date estimée
+// dépassée. Le n° d'un bordereau est désormais celui de `suiviDuBord` (api/_lib/depart-vente.js : l'e-mail, sinon
+// SON étiquette), et chaque étiquette relue (`vrm_bord_transporteurs.pdf[tx]`, la même transaction) sans e-mail
+// devient le sortant de SA transaction. Identité seulement : un n° porté par deux ventes ou par un achat reste
+// ambigu (jamais lu), comme avant.
+export const suiviBordSortant = (b) => (b ? (String(b.suivi || '').trim() || String(b.suiviPdf || '').trim()) : '');
+export function sortantsDuVendeur({ vcVentes = null, bords = [], retours = [], etiquettes = null, labels = null } = {}) {
   const out = [];
   const vv = vcVentes && typeof vcVentes === 'object' ? vcVentes : {};
   for (const [id, v] of Object.entries(vv)) {
@@ -386,8 +401,11 @@ export function sortantsDuVendeur({ vcVentes = null, bords = [], retours = [] } 
     if (v.aExpedier !== true && !['en-route', 'controle'].includes(etapeMotVc(v))) continue;
     out.push({ cle: 'vc:' + id, suivi: v.suivi, transporteur: v.transporteur || '', venteMs: msDe(v.date) });
   }
+  const txAvecEmail = new Set();
   for (const b of Array.isArray(bords) ? bords : []) {
-    if (!b || !b.suivi) continue;
+    if (b && b.transaction) txAvecEmail.add(String(b.transaction));
+    const suivi = suiviBordSortant(b);
+    if (!suivi) continue;
     // (16 nov.) Le transporteur NOMMÉ par le bordereau (l'e-mail, sinon l'étiquette) : Mondial Relay n'est
     // jamais reconnu à la forme de son n° (8 chiffres, une forme banale).
     // Seuls ces noms-là sont repris (Chronopost et Vinted Go restent reconnus à la forme PROPRE de leur n°,
@@ -395,7 +413,26 @@ export function sortantsDuVendeur({ vcVentes = null, bords = [], retours = [] } 
     // Deux noms différents (l'e-mail dit l'un, l'étiquette l'autre) ⇒ aucun (jamais deviné).
     const noms = new Set([b.transporteur, b.transporteurPdf].map(nomDuBordereau).filter((x) => x !== null));
     const nomme = noms.size === 1 ? [...noms][0] : '';
-    out.push({ cle: 'vt:' + String(b.transaction || b.suivi), suivi: b.suivi, transporteur: nomme, venteMs: msDe(b.receivedAt) });
+    out.push({ cle: 'vt:' + String(b.transaction || suivi), suivi, transporteur: nomme, venteMs: msDe(b.receivedAt) });
+  }
+  // (30 nov.) Les étiquettes captées par l'extension SANS e-mail de bordereau : le n° et le transporteur lus sur
+  // SON PDF (par le n° de transaction), la date de capture borne la fenêtre ; le PDF est celui de la ligne captée.
+  const et = etiquettes && typeof etiquettes === 'object' ? etiquettes : {};
+  const parTxLabel = new Map();
+  for (const l of Array.isArray(labels) ? labels : []) {
+    const id = String((l && l.id) || ''); const tx = String((l && l.tx) || '');
+    if (!RE_ID_LABEL.test(id) || !/^\d{3,20}$/.test(tx) || parTxLabel.has(tx)) continue;
+    parTxLabel.set(tx, { id, cap: msDe(l.cap) });
+  }
+  for (const [tx, e] of Object.entries(et)) {
+    if (!/^\d{3,20}$/.test(tx) || txAvecEmail.has(tx)) continue;
+    const s = e && typeof e.s === 'string' ? e.s.trim() : '';
+    if (!s) continue;
+    // Sans sa ligne captée (ni date ni PDF) : rien ne borne la fenêtre ⇒ pas lu (jamais un vieux n° relu sans fin).
+    const lab = parTxLabel.get(tx) || null;
+    if (!lab || lab.cap == null) continue;
+    const nom = nomDuBordereau(e.t);
+    out.push({ cle: 'vt:' + tx, suivi: s, transporteur: nom == null ? '' : nom, venteMs: lab.cap, idPdf: lab.id, etiquetteSeule: true });
   }
   for (const r of Array.isArray(retours) ? retours : []) {
     if (!r || !r.suivi) continue;

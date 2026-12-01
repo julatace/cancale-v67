@@ -24,6 +24,7 @@ export default {
   "renv.sansPdf.pdfAbsent": "Il PDF non è stato salvato: apri l’e-mail del {date} nella tua casella, o scaricalo di nuovo su Vinted.",
   "renv.sansPdf.contredit": "Questo numero è una tua vendita: controlla su Vinted prima di stampare.",
   "litige.suspendue.detail": "Vinted sta verificando l’ordine: attendi la risposta",
+  "litige.sansDelaiVinted": "Vinted non indica una scadenza",
   "litige.compte": "account {c}",
   "renv.vente.titre": {"one": "{n} reso in arrivo da te", "other": "{n} resi in arrivo da te"},
   "renv.fait.depose": "Consegnato il {date} · in viaggio verso il venditore",

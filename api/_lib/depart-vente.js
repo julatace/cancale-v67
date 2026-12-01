@@ -258,6 +258,46 @@ export function ventesPartiesParPreuve({ txs = null, bordsParTx = {}, shipDone =
 // (la règle de son côté, passée en booléen) ET aucune preuve de départ.
 export const attendEnvoi = (aExpedierVinted, raison) => aExpedierVinted === true && !raison;
 
+// ── (30 nov., « ventes à imprimer juste ») L'ÉTAPE D'ENVOI D'UNE VENTE — UNE règle ──────────────
+// Julien (30 nov.) : « Tu me mets qu'il y en a 3. Bah non, il y en a 2 à envoyer. Il y en a un que j'ai
+// imprimé […] mais l'autre a été expédié. » Quatre étapes, dans cet ordre, et rien d'autre :
+//   · 'parti'          : une preuve de départ (`raisonDepartVente`) — hors de « à envoyer », partout ;
+//   · 'a-deposer'      : le bordereau est IMPRIMÉ (son clic) — compté « à déposer », jamais « à imprimer »
+//                        (imprimer ne prouve pas le dépôt : il reste à envoyer) ;
+//   · 'a-imprimer'     : le bordereau est là (PDF reçu ou capté), pas imprimé ;
+//   · 'sans-bordereau' : rien à imprimer encore.
+// `aExpedier` false (annulée, partie chez Vinted…) ⇒ null : ce n'est pas une vente à envoyer.
+export function etapeEnvoiVente({ aExpedier = false, raison = null, imprime = false, pret = false } = {}) {
+  if (aExpedier !== true) return null;
+  if (raison) return 'parti';
+  if (imprime) return 'a-deposer';
+  if (pret) return 'a-imprimer';
+  return 'sans-bordereau';
+}
+// Les comptes d'une liste d'étapes : « à envoyer » = à imprimer + à déposer + sans bordereau (jamais un parti).
+export function compterEnvois(etapes) {
+  const c = { aEnvoyer: 0, aImprimer: 0, aDeposer: 0, sansBordereau: 0, partis: 0 };
+  for (const e of etapes || []) {
+    if (e === 'parti') c.partis++;
+    else if (e === 'a-deposer') { c.aDeposer++; c.aEnvoyer++; }
+    else if (e === 'a-imprimer') { c.aImprimer++; c.aEnvoyer++; }
+    else if (e === 'sans-bordereau') { c.sansBordereau++; c.aEnvoyer++; }
+  }
+  return c;
+}
+// (30 nov.) Le transporteur a RÉPONDU pour le n° de SON bordereau sans prouver de départ, avec un libellé que la
+// règle ne reconnaît pas (« inconnu ») ou un incident : la ligne le DIT, avec le texte lu — « à vérifier »
+// n'est jamais muet. Rien lu, refusé, étiquette seule (« en préparation ») ⇒ null (rien à dire de plus).
+export function lectureAVerifier(depart) {
+  if (!depart || typeof depart !== 'object') return null;
+  if (depart.priseAt) return null;
+  if (depart.essaiRes !== 'ok') return null;
+  if (depart.etat !== 'inconnu' && depart.etat !== 'incident') return null;
+  const texte = String(depart.derLib || depart.libelle || '').trim().slice(0, 120);
+  if (!texte) return null;
+  return { carrier: String(depart.carrier || ''), nom: nomTransporteur(depart.carrier), texte, etat: depart.etat };
+}
+
 // ── LE SERVEUR : CE QU'IL LIT POUR CETTE RÈGLE (scalaires, §4.4) ────────────
 // Les lignes d'e-mail qui peuvent prouver un départ (jamais `select=data`), la
 // ligne du panneau de l'extension, et les n° d'ACHATS (les lignes `transp_`

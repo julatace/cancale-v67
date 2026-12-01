@@ -24,6 +24,7 @@ export default {
   "renv.sansPdf.pdfAbsent": "Le PDF n’a pas été rangé : ouvre l’e-mail du {date} dans ta boîte, ou retélécharge-le sur Vinted.",
   "renv.sansPdf.contredit": "Ce n° est une de tes ventes : vérifie sur Vinted avant d’imprimer.",
   "litige.suspendue.detail": "Vinted vérifie la commande : attends sa réponse",
+  "litige.sansDelaiVinted": "Vinted ne donne pas de délai",
   "litige.compte": "compte {c}",
   "renv.vente.titre": {"one": "{n} retour en route vers toi", "other": "{n} retours en route vers toi"},
   "renv.fait.depose": "Déposé le {date} · en route vers le vendeur",

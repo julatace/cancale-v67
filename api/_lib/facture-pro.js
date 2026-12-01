@@ -40,7 +40,7 @@ import { envoyerSmtp, FOURNISSEURS, fournisseurDe, hoteValide, emailSur } from '
 import { gabaritMail } from './mail-gabarit.js';
 import { tm, langueMail } from './mail-textes.js';
 import { refusMarge, manquantsVendeur, manquantsVente, contenuFacture, numeroFacture, anneeParis, jourParis, nomFichier, MESSAGE_DEFAUT, emailFacture, adresseVintedLisible, emailValide } from '../../src/facturePro/regle.js';
-import { preuveAcheteur } from '../../src/facturePro/rattachement.js';
+import { preuveAcheteur, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from '../../src/facturePro/rattachement.js';
 import { pdfFacture } from '../../src/facturePro/pdf.js';
 import { configurationRelances } from './relances-essai.js';
 // (11 nov., lot ventes-lot) Une vente de plusieurs articles : la règle de l'app (src/venteLot.js),
@@ -157,7 +157,7 @@ export async function lirePreuve(owner, tx, brouillon) {
 export async function lirePreuveEtCommandes(owner, tx, brouillon) {
   if (!/^\d{4,20}$/.test(String(tx))) return { preuve: preuveAcheteur({ tx }), commandes: [], mails: [] };
   const [mails, ventes] = await Promise.all([
-    lireListe(`id=like.email_sale_*&data->>transaction=eq.${tx}&data->>pro=eq.true&select=id,transaction:data->>transaction,receivedAt:data->>receivedAt,prix:data->>prix,email:data->>email,nom:data->>nomComplet,adresse:data->>adresse,uid:data->>uid,designation:data->>designation`, owner),
+    lireListe(`id=like.email_sale_*&data->>transaction=eq.${tx}&data->>pro=eq.true&select=id,transaction:data->>transaction,receivedAt:data->>receivedAt,prix:data->>prix,email:data->>email,nom:data->>nomComplet,adresse:data->>adresse,uid:data->>uid,designation:data->>designation,pseudo:data->>pseudo`, owner),
     lireListe(`id=like.harvest_*_orders_sold&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ transaction_id: Number(tx) }]))}&select=id,commandes:data->payload->my_orders`, owner),
   ]);
   if (mails === undefined || ventes === undefined) return undefined;
@@ -166,7 +166,19 @@ export async function lirePreuveEtCommandes(owner, tx, brouillon) {
     const uid = (String((v && v.id) || '').match(/^harvest_(\d+)_orders_sold$/) || [])[1] || '';
     for (const c of Array.isArray(v && v.commandes) ? v.commandes : []) if (c && String(c.transaction_id) === String(tx)) commandes.push({ ...c, uid });
   }
-  return { preuve: preuveAcheteur({ tx, mails, commandes, brouillon, adresseLisible: adresseVintedLisible }), commandes, mails };
+  // (30 nov., lot facture-acheteur-pro-bouton) Aucune vente de la liste ne porte ce n° (la liste n'est plus relue depuis
+  // le 23 nov.) : la transaction et la conversation de CE n°, déjà lues de Vinted (src/facturePro/rattachement.js, 2e
+  // chemin). Seulement quand il le faut ; une lecture ratée ⇒ pas su (503), rien d'émis.
+  let transactions = [];
+  if (!commandes.length && mails.length) {
+    const [lt, lc] = await Promise.all([
+      lireListe(`id=like.harvest_*_txn_${tx}&${SELECT_TXN_PREUVE}`, owner),
+      lireListe(`id=like.harvest_*_conv_*&data->payload->conversation->transaction->>id=eq.${tx}&${SELECT_CONV_PREUVE}`, owner),
+    ]);
+    if (lt === undefined || lc === undefined) return undefined;
+    transactions = transactionsLues(lt.filter((r) => new RegExp(`^harvest_\\d+_txn_${tx}$`).test(String((r && r.id) || ''))), lc);
+  }
+  return { preuve: preuveAcheteur({ tx, mails, commandes, transactions, brouillon, adresseLisible: adresseVintedLisible }), commandes, mails, transactions };
 }
 
 export const condRev = (rev) => (rev == null || rev === '' ? 'data->>rev=is.null' : `data->>rev=eq.${encodeURIComponent(String(rev))}`);
