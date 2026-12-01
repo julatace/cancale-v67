@@ -26,6 +26,7 @@ import { lignesCeMatin } from '../../aujourdhui/ceMatin.js';   // (27 nov., lot 
 import { publierARegler } from '../../designV2/aRegler.js';
 import { numsPhotoDouble } from './photoDoubleTexte.js';   // (22 nov.) « N°142 et N°157 »
 import { PlaceGardee } from '../PlaceGardee.jsx';   // (25 nov.) « Par site » : la place de la dernière fois
+import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er déc., lot debutant-1) « N choses à régler » SOUS le titre à l'ordinateur
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
@@ -315,6 +316,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   React.useEffect(() => { if (pretLu) return undefined; const t = setTimeout(() => setDelai(true), 10000); return () => clearTimeout(t); }, [pretLu]);
   if (pretLu || delai) dejaPret.current = true;
   const pret = dejaPret.current;
+  // (1er déc., lot debutant-1) Le geste du jour : true (des bordereaux prêts : le plein en tête) · 'place' (on lit : sa place tenue) · null.
+  const geste = plein && plein.n > 0 && typeof plein.faire === 'function' ? true : !pret ? 'place' : null;
   // (24 nov., livrable-2) Les places tenues (porte-monnaie, « Par site ») restent 3 s de plus après `pret` : leurs données
   // arrivent au rendu suivant — sans ce délai, la place disparaissait une seconde puis revenait (deux sauts au lieu d'aucun).
   const [graceFinie, setGraceFinie] = React.useState(false);
@@ -365,7 +368,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         : point && point.code ? tr('v2.retirer.code', { code: String(point.code).replace(/^(\d{3})(\d{3})$/, '$1 $2') }) : point ? point.lieu || tr('v2.retirer.pointInconnu') : '';
       // (25 nov., « trop de texte ») Avec le tableau de bord, la carte n'a plus de titre « Colis » : ses deux cases le disent.
       return (
-        <Carte titre={aPilotage ? undefined : tr('v2.af.titre')} action={plein && !aPilotage ? <Bouton variante="plein" onClick={plein.faire} attrs={{ 'data-v2-principal': String(plein.n), 'data-v2-principal-exact': plein.exact === false ? '0' : '1' }}>{tr('v2.imprimer', { n: plein.n })}</Bouton> : null}
+        <Carte titre={aPilotage ? undefined : tr('v2.af.titre')} action={null}
           attrs={{ 'data-v2-bloc': 'colis', 'data-v2-cj': lecture ? '' : [n == null ? '' : n, nRet == null ? '' : nRet].join(','), 'aria-busy': lecture ? 'true' : undefined }}>
           {/* (22 nov. soir, maquettes de Julien) DEUX CASES côte à côte : « 6 à envoyer » (l'échéance qui presse en ambre) |
               « 3 à retirer » (le point relais). Les mêmes nombres, les mêmes repères (`data-v2-cj-ligne`), le même toucher. */}
@@ -404,7 +407,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // Rien à envoyer ni à retirer : à la place d'« À envoyer », UNE carte qui le dit (jamais deux cartes vides).
     envoyer: () => (rien && !(n > 0) ? <Carte attrs={{ 'data-v2-bloc': 'rien', 'data-v2-rien': '' }}><Vide icone={<Icon name="check" size={40}/>} phrase={tr('v2.rien.titre')} detail={tr('v2.rien.sous')}/></Carte> : (
       <Carte titre={tr('v2.envoyer.titre')} n={nombre(n)} sousTitre={alerteEnv ? alerte.txt : (affiche.sous || '')} tonSous={alerteEnv ? 'ambre' : 'neutre'}
-        action={plein ? <Bouton variante="plein" onClick={plein.faire} attrs={{ 'data-v2-principal': String(plein.n), 'data-v2-principal-exact': plein.exact === false ? '0' : '1' }}>{tr('v2.imprimer', { n: plein.n })}</Bouton> : null}
+        action={null}   /* (1er déc., lot debutant-1) LE plein « Imprimer N » est le geste du jour, en tête de l'écran */
         attrs={{ 'data-v2-bloc': 'envoyer', 'data-v2-groupe': 'envoyer', 'data-v2-envoyer': String(n), 'data-v2-ecart': affiche.sous || '', 'data-v2-alerte': alerteEnv ? 'poster' : undefined, 'data-v2-bande': String(montres.length) }}>
         {montres.map((c) => (
           // (19 nov.) Le titre a SA ligne (2 au plus) et le prix à droite ; dessous « N° · échéance · transporteur ».
@@ -687,7 +690,17 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       {/* (23 nov., style-clarte-5) À l'ordinateur, « En direct » (la puce de l'extension, ou l'action en cours) vit DANS l'en-tête, à
           gauche de « Mis à jour » — plus une rangée à part au-dessus du héros. */}
       {ordinateur ? <header className="n-tb-tete"><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1><span className="n-tb-date">{dateLongue()}</span></div>{enDirect ? <div className="n-tb-direct" data-tb-direct="">{enDirect}</div> : null}{teteDroite}</header> : null}
+      {/* (1er déc., lot debutant-1 — revue « débutant ») À l'ordinateur, « N choses à régler » vient SOUS le titre (il passait au-dessus) ;
+          au téléphone, la coque le pose sous SON grand titre (src/App.jsx). */}
+      {ordinateur ? <LigneAlertes Icon={Icon}/> : null}
       <Colonnes className="n-colonnes-tb">
+        {/* (1er déc., lot debutant-1) LE GESTE DU JOUR EN PREMIER : « Imprimer N bordereaux », UN bouton plein (le seul de l'écran ;
+            le rond « Imprimer » des gestes n'est plus plein ; « Ce matin » garde sa liste, décision du 27 nov.). Sa place
+            est TENUE pendant la lecture (rien ne pousse l'écran) ; lu sans bordereau prêt, elle se rend. */}
+        {geste ? <Colonne pleine attrs={{ 'data-tb': 'geste', 'data-v2-geste-jour': geste === 'place' ? 'lecture' : 'imprimer' }}>
+          {geste === 'place' ? <div className="n-geste-jour-place" aria-hidden="true"/> : <Bouton variante="plein" large icone={<Icon name="printer" size={20}/>} onClick={plein.faire}
+            attrs={{ 'data-v2-principal': String(plein.n), 'data-v2-principal-exact': plein.exact === false ? '0' : '1' }}>{tr('v2.imprimer', { n: plein.n })}</Bouton>}
+        </Colonne> : null}
         {haut ? <Colonne pleine>{haut}</Colonne> : null}
         {/* (27 nov., lot scan-ce-matin) « Ce matin », en tête : la liste ordonnée de ce qui attend (src/aujourdhui/ceMatin.js). */}
         {ceMatin !== undefined ? <Colonne pleine attrs={{ 'data-tb': 'ce-matin' }}><CeMatin ceMatin={ceMatin || {}} lecture={!pret} Icon={Icon}/></Colonne> : null}
@@ -703,7 +716,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {/* (22 nov., « en noir ») LES GESTES DU JOUR en disques : Imprimer (LE plein, avec son nombre), Scanner, Annonces,
               Messages, Statistiques — le geste « Imprimer » n'est plus répété dans l'en-tête de Colis. */}
           <ActionsRondes libelle={tr('pil.a.libelle')} dock elements={[
-            { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: true, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-principal': String(plein.n), 'data-v2-principal-exact': plein.exact === false ? '0' : '1' } : { 'data-v2-imprimer-rien': '' } },
+            // (1er déc., lot debutant-1) Le plein est LE geste du jour, en tête ; ce rond n'est plus plein et n'en reporte plus le repère.
+            { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
             onScanner ? { cle: 'scanner', libelle: tr('pil.a.scanner'), icone: <Icon name="scan" size={22}/>, onClick: onScanner, attrs: { 'data-v2-scanner': '' } } : null,
             // (23 nov., maquettes de Julien) Publier (le parcours existant : choisir l'article) et Relier (la feuille d'Achats) ;
             // sans eux, Annonces et Statistiques comme avant.

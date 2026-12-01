@@ -102,6 +102,7 @@ export default {
   "journee.dontDemain": "di cui {x} domani",
   "journee.limiteAVerifier": "verifica la scadenza reale su Vinted",
   "journee.limiteAVerifierCourt": "Da verificare su Vinted",
+  "journee.pressesLimiteALire": {"one": "{n} pacco urgente: scadenza da leggere", "other": "{n} pacchi urgenti: scadenza da leggere"},
   "journee.pasDepose": "non ancora consegnato, secondo {nom}",
   "journee.pasDeposeCourt": "Non ancora consegnato",
   "journee.verifier2": "+ {aVerifier} da verificare",

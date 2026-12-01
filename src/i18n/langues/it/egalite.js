@@ -117,5 +117,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Account bloccato: non si fa nulla su questo account. Puoi aprire la scheda.",
   "egalite.d.regler.relier": "{n} da collegare",
   "egalite.d.regler.achat": "{n} prezzi d’acquisto",
-  "egalite.d.aReglerN": {"one": "{n} da sistemare", "other": "{n} da sistemare"}
+  "egalite.d.aReglerN": {"one": "{n} da sistemare", "other": "{n} da sistemare"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Pubblica",
+  "egm.g.vendre": "Prezzo e ripubblicazione",
+  "egm.nouvel": "Nuovo articolo",
+  "egm.partout": "Pubblica su un altro sito",
+  "egm.agent": "Pubblica sito per sito con l’assistente",
+  "egm.prixSites": "Cambia il prezzo ovunque",
+  "egm.relierSurs": "Collega lo stesso articolo tra i siti",
+  "egm.avance": "Avanzate",
+  "egm.avanceSous": {"one": "{n} altra azione", "other": "{n} altre azioni"}
 };

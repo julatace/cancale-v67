@@ -102,6 +102,7 @@ export default {
   "journee.dontDemain": "dont {x} demain",
   "journee.limiteAVerifier": "la vraie limite est à vérifier sur Vinted",
   "journee.limiteAVerifierCourt": "À vérifier sur Vinted",
+  "journee.pressesLimiteALire": {"one": "{n} colis pressé : date limite à lire", "other": "{n} colis pressés : date limite à lire"},
   "journee.pasDepose": "pas encore déposé, d’après {nom}",
   "journee.pasDeposeCourt": "Pas encore déposé",
   "journee.verifier2": "+ {aVerifier} à vérifier",

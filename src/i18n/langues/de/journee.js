@@ -102,6 +102,7 @@ export default {
   "journee.dontDemain": "davon {x} morgen",
   "journee.limiteAVerifier": "echte Frist auf Vinted prüfen",
   "journee.limiteAVerifierCourt": "Auf Vinted prüfen",
+  "journee.pressesLimiteALire": {"one": "{n} eiliges Paket: Frist noch zu lesen", "other": "{n} eilige Pakete: Frist noch zu lesen"},
   "journee.pasDepose": "laut {nom} noch nicht abgegeben",
   "journee.pasDeposeCourt": "Noch nicht abgegeben",
   "journee.verifier2": "+ {aVerifier} zu prüfen",

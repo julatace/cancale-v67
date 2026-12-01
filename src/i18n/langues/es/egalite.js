@@ -117,5 +117,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Cuenta bloqueada: no se hace nada en ella. Puedes abrir la ficha.",
   "egalite.d.regler.relier": "{n} por vincular",
   "egalite.d.regler.achat": "{n} precios de compra",
-  "egalite.d.aReglerN": {"one": "{n} por resolver", "other": "{n} por resolver"}
+  "egalite.d.aReglerN": {"one": "{n} por resolver", "other": "{n} por resolver"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Publicar",
+  "egm.g.vendre": "Precio y republicación",
+  "egm.nouvel": "Nuevo artículo",
+  "egm.partout": "Publicar en otro sitio",
+  "egm.agent": "Publicar sitio por sitio con el asistente",
+  "egm.prixSites": "Cambiar el precio en todas partes",
+  "egm.relierSurs": "Vincular el mismo artículo entre sitios",
+  "egm.avance": "Avanzado",
+  "egm.avanceSous": {"one": "{n} acción más", "other": "{n} acciones más"}
 };

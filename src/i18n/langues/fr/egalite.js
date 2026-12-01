@@ -117,5 +117,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Compte bloqué : rien n’est fait sur ce compte. Tu peux ouvrir la fiche.",
   "egalite.d.regler.relier": "{n} à relier",
   "egalite.d.regler.achat": "{n} prix d’achat",
-  "egalite.d.aReglerN": {"one": "{n} à régler", "other": "{n} à régler"}
+  "egalite.d.aReglerN": {"one": "{n} à régler", "other": "{n} à régler"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Publier",
+  "egm.g.vendre": "Prix et republication",
+  "egm.nouvel": "Nouvel article",
+  "egm.partout": "Publier sur un autre site",
+  "egm.agent": "Publier site par site avec l’assistant",
+  "egm.prixSites": "Changer le prix partout",
+  "egm.relierSurs": "Relier le même article entre sites",
+  "egm.avance": "Avancé",
+  "egm.avanceSous": {"one": "{n} autre geste", "other": "{n} autres gestes"}
 };

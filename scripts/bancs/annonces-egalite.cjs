@@ -130,7 +130,7 @@ async function juger(nav, mutant = '') {
   // A. « Actions » ⇒ sélection.
   for (const [nomV, opts] of [['390', TEL], ['1512', { viewport: { width: 1512, height: 900 } }]]) {
     const { ctx, pg } = await ouvrir(nav, opts, '?v=lbc');
-    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click('[data-eg-action]');
+    await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]'); await pg.click((await pg.$('[data-eg-action="recreer"]')) ? '[data-eg-action="recreer"]' : '[data-eg-action]');
     await pg.waitForTimeout(400);
     await pg.click('[data-eg-tout]'); await pg.waitForTimeout(200);
     const r = await pg.evaluate(() => ({ sel: document.querySelector('[data-eg-ecran]').getAttribute('data-eg-selection'), coches: document.querySelectorAll('[data-eg-coche="1"]').length, n: document.querySelector('[data-eg-lancer]')?.getAttribute('data-eg-n'), phrase: !!document.querySelector('[data-eg-phrase]') }));
