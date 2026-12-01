@@ -215,7 +215,7 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
       </div>
       {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
-      {vContre.ok || vOffre.ok ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} suggere={contre} decrit={decrit}
+      {vContre.ok || vOffre.ok ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} decrit={decrit}
         envoyer={(prixC, confirmeC) => envoyerGeste({ site: 'vinted', compte, geste: 'contre', distGeste: 'contreOffre', args: { tx: String(tx), oid: String(oid), prix: prixC / 100, vuC: prixC0, ...(conv != null ? { conv: String(conv) } : {}), ...(item != null && /^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}), ...(confirmeC ? { confirmeC } : {}) } })}/> : null}
       {!vOffre.ok && vPanneau.ok && conv != null ? <BoutonPanneauConv site="vinted" compte={compte} conv={conv} action="offre" libelle={tr('mparf.panneau.offre')}/> : null}
       <IssueOuSuivi issue={issue} onVue={surVue}/>
@@ -280,16 +280,18 @@ export function GesteContreOffre({ site, compte, offre, affiche = null, plancher
   const bloque = !j || !j.ok || ((j.sous || j.sansPlancher) && !force);   // sous son plancher (ou sans plancher) : SA case d'abord, puis la feuille
   return (
     <div className="vrm-mp-contre-autre" data-contre-site={site} data-contre-appris={appris === true ? 'oui' : 'passu'} data-contre-mode={mode}>
-      {!ouvert && suggere != null ? <BoutonAgir site={site} compte={compte} geste={gst} par="file" decrit={decrit} variante="texte" className="vrm-mp-contre" onClick={enCours ? undefined : () => proposer(Math.round(Number(suggere) * 100))} attrs={{ 'data-agir-contre': String(suggere), 'data-contre-suggere': String(suggere) }}>{tr('agir.offre.contre', { prix: eur(suggere) })}</BoutonAgir> : null}
-      {!ouvert ? <BoutonAgir site={site} compte={compte} geste={gst} par="file" decrit={decrit} variante={offrir ? 'teinte' : 'texte'} className="vrm-mp-autre-prix" icone={offrir ? <Glyphe nom="tag" taille={16}/> : null} onClick={enCours ? undefined : () => setOuvert(true)} attrs={{ 'data-contre-ouvrir': '', 'data-agir-autre-prix': '', ...(offrir ? { 'data-agir-faire-offre': '' } : {}) }}>{offrir ? tr('offre.bouton') : suggere != null ? tr('mparf.contre.autre') : tr('contre.bouton')}</BoutonAgir> : null}
+      {/* (1er déc., Julien : « non fais pas de suggestion de prix, juste mets le bouton proposer une offre ») AUCUN prix proposé
+          ni pré-rempli : UN bouton, puis un champ VIDE où il tape SON montant (`suggere` n'est plus rendu nulle part). */}
+      {!ouvert ? <BoutonAgir site={site} compte={compte} geste={gst} par="file" decrit={decrit} variante={offrir ? 'teinte' : 'texte'} className="vrm-mp-autre-prix" icone={offrir ? <Glyphe nom="tag" taille={16}/> : null} onClick={enCours ? undefined : () => setOuvert(true)} attrs={{ 'data-contre-ouvrir': '', 'data-agir-autre-prix': '', ...(offrir ? { 'data-agir-faire-offre': '' } : {}) }}>{offrir ? tr('offre.bouton') : tr('contre.bouton')}</BoutonAgir> : null}
       {ouvert && v.ok ? (
-        <div className="vrm-mp-contre-saisie" data-agir-contre-autre={j.code} data-agir-plancher={pl ? String(pl.c) : ''}>
+        <div className="vrm-mp-contre-saisie" data-agir-contre-autre={j.code} data-agir-contre-code={j.code} data-agir-plancher={pl ? String(pl.c) : ''}>
           <label className="vrm-mp-contre-champ">
             <span className="vrm-sr">{tr('contre.champ')}</span>
             <input type="text" inputMode="decimal" autoComplete="off" value={saisi} placeholder={tr('contre.champ')} onChange={(e) => { setSaisi(e.target.value.slice(0, 12)); setForce(false); }} data-agir-contre-saisi="" data-contre-saisi=""/>
             <span aria-hidden="true">€</span>
           </label>
-          <small className="vrm-mp-contre-regle" data-agir-contre-code={j.code}>{tr(cleRegle(j.code), { plancher: pl ? eurC(pl.c) : '', de: tr('mparf.contre.de.' + ((pl && pl.de) || 'aucun')), offre: eur(offre), affiche: affiche != null ? eur(affiche) : '' })}</small>
+          {/* Un montant qui va (`ok`) ou un champ vide : RIEN n'est dit (pas de conseil) ; seulement les gardes et les refus. */}
+          {j.code === 'ok' || j.code === 'vide' ? null : <small className="vrm-mp-contre-regle" data-agir-contre-code={j.code}>{tr(cleRegle(j.code), { plancher: pl ? eurC(pl.c) : '', de: tr('mparf.contre.de.' + ((pl && pl.de) || 'aucun')), offre: eur(offre), affiche: affiche != null ? eur(affiche) : '' })}</small>}
           {j.ok && (j.sous || j.sansPlancher) ? <label className="vrm-mp-contre-forcer"><input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} data-agir-contre-forcer=""/><span>{tr(j.sous ? 'mparf.contre.forcer' : 'mparf.contre.forcerSans')}</span></label> : null}
           <span className="vrm-mp-contre-l">
             <Bouton variante="texte" onClick={() => { setOuvert(false); setSaisi(''); setForce(false); }} attrs={{ 'data-agir-contre-annuler': '' }}>{tr('contre.annuler')}</Bouton>

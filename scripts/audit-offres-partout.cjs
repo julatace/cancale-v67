@@ -423,6 +423,25 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
       'A4 l’app dépose « Faire une offre » par la porte après SA feuille de confirmation ; la contre-offre eBay est au-dessus de l’offre et passe par la garde du prix');
   });
 
+  // ── (1er déc., Julien : « non fais pas de suggestion de prix, juste mets le bouton proposer une offre ») ──
+  await essai('A5', async () => {
+    const agirSrc = fs.readFileSync(process.env.AGIR_SRC || path.join(RACINE, 'src', 'agir', 'Agir.jsx'), 'utf8').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\/[^\n]*/g, '');
+    const i = agirSrc.indexOf('export function GesteContreOffre('), k = agirSrc.indexOf('\nexport function', i + 10);
+    const g = i >= 0 ? agirSrc.slice(i, k > 0 ? k : undefined) : '';
+    dit(/const \[saisi, setSaisi\] = React\.useState\(''\);/.test(g) && !/suggere\s*!=\s*null\s*\?/.test(g) && !/data-contre-suggere/.test(g) && !/tr\('agir\.offre\.contre'/.test(g)
+      && /\{offrir \? tr\('offre\.bouton'\) : tr\('contre\.bouton'\)\}/.test(g) && /j\.code === 'ok' \|\| j\.code === 'vide' \? null :/.test(g),
+      'A5 l’app : UN bouton (« Proposer une offre » / « Contre-offre »), le champ s’ouvre VIDE, aucun « Proposer N € » suggéré, aucune phrase de conseil quand le montant va');
+    const badge = fs.readFileSync(process.env.BADGE_SRC || path.join(RACINE, 'vinted-sync-extension', 'vrm-badge.js'), 'utf8');
+    const ctx = { esc: (x) => String(x), euroTxt: (x) => x + ' €', TU: (k, v) => k + (v ? JSON.stringify(v) : ''), listes: { plateforme: 'vinted', offres: [] } };
+    const a0 = badge.indexOf('  const offreAch = {};'), a1 = badge.indexOf('  function brancherOffreAch(R)');
+    let html0 = '', html1 = '';
+    try { vm.createContext(ctx); vm.runInContext(badge.slice(a0, a1).replace('const offreAch', 'var offreAch') + '\nthis.f = offreAcheteurHtml; this.o = offreAch;', ctx);
+      html0 = ctx.f({ conv: '301' }); ctx.o['301'] = { ouvert: true, saisi: '' }; html1 = ctx.f({ conv: '301' }); } catch (e) { html0 = 'erreur ' + e.message; }
+    dit(/data-offre-ach-ouvrir="301"/.test(html0) && !/data-offre-ach-prix/.test(html0) && (html0.match(/<button/g) || []).length === 1 && /op_proposer_offre/.test(html0)
+      && /data-offre-ach-prix="301" value=""/.test(html1) && !/\d+ €/.test(html1),
+      'A5b le panneau : UN bouton « Proposer une offre » ; touché ⇒ un champ VIDE, aucun montant écrit', JSON.stringify({ html0, html1 }).slice(0, 600));
+  });
+
   console.log(`\n${ko ? '❌' : '✅'} audit-offres-partout : ${ok} verts, ${ko} rouge(s)`);
   if (process.argv.includes('--prouve')) await prouver();
   process.exit(ko ? 1 : 0);
@@ -451,6 +470,21 @@ async function prouver() {
   ];
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'offres-partout-'));
   let bien = true;
+  // L'app et le panneau : un prix PRÉ-REMPLI ou SUGGÉRÉ ⇒ rouge.
+  const AUTRES = [
+    ['app-champ-prerempli', 'AGIR_SRC', path.join(__dirname, '..', 'src', 'agir', 'Agir.jsx'), "  const [saisi, setSaisi] = React.useState('');", "  const [saisi, setSaisi] = React.useState(affiche != null ? String(affiche) : '');"],
+    ['app-conseil-ok', 'AGIR_SRC', path.join(__dirname, '..', 'src', 'agir', 'Agir.jsx'), "{j.code === 'ok' || j.code === 'vide' ? null :", "{j.code === 'vide' ? null :"],
+    ['panneau-champ-prerempli', 'BADGE_SRC', path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-badge.js'), "data-offre-ach-prix=\"${esc(x.conv)}\" value=\"${esc(a.saisi || '')}\"", "data-offre-ach-prix=\"${esc(x.conv)}\" value=\"${esc(a.saisi || '45')}\""],
+    ['panneau-champ-direct', 'BADGE_SRC', path.join(__dirname, '..', 'vinted-sync-extension', 'vrm-badge.js'), "    if (!a.ouvert && !a.conf) return", "    if (false) return"],
+  ];
+  for (const [nom, env, fichier, de, vers] of AUTRES) {
+    const src = fs.readFileSync(fichier, 'utf8');
+    if (src.split(de).length !== 2) { console.log('❌ mutation ' + nom + ' : motif introuvable ou pas unique'); bien = false; continue; }
+    const p = path.join(tmp, nom + path.extname(fichier)); fs.writeFileSync(p, src.replace(de, vers));
+    const r = cp.spawnSync(process.execPath, [__filename], { env: Object.assign({}, process.env, { SILENCE: '1', [env]: p }), encoding: 'utf8', timeout: 900000 });
+    console.log(`${r.status !== 0 ? '✅' : '❌'} mutation ${nom} ⇒ ${r.status !== 0 ? 'rouge' : 'VERT'}`);
+    if (r.status === 0) bien = false;
+  }
   for (const [nom, de, vers] of M) {
     if (bg.split(de).length !== 2) { console.log('❌ mutation ' + nom + ' : motif introuvable ou pas unique'); bien = false; continue; }
     const mute = bg.replace(de, vers);

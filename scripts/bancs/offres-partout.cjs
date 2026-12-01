@@ -159,8 +159,8 @@ const offres = () => commandes().filter((c) => c.geste === 'contreOffre' && c.si
   const saisir = async (pg, v) => {
     if (!(await pg.$('[data-faire-offre-fil] [data-contre-saisi]'))) { await pg.click('[data-faire-offre-fil] [data-contre-ouvrir]').catch(() => {}); await attendreQue(pg, () => document.querySelector('[data-faire-offre-fil] [data-contre-saisi]') ? true : null, null, 8000); }
     await pg.fill('[data-faire-offre-fil] [data-contre-saisi]', v); await attendre(400);
-    return pg.evaluate(() => { const b = document.querySelector('[data-faire-offre-fil] [data-contre-envoyer]'); const r = document.querySelector('[data-faire-offre-fil] [data-agir-contre-code]'); const f = document.querySelector('[data-faire-offre-fil] [data-agir-contre-forcer]');
-      return { v: b && b.getAttribute('data-contre-envoyer'), dis: b && b.getAttribute('aria-disabled'), txt: b && b.innerText, code: r && r.getAttribute('data-agir-contre-code'), regle: r && r.innerText, forcer: !!f }; });
+    return pg.evaluate(() => { const b = document.querySelector('[data-faire-offre-fil] [data-contre-envoyer]'); const r = document.querySelector('[data-faire-offre-fil] [data-agir-contre-code]'); const conseil = document.querySelector('[data-faire-offre-fil] .vrm-mp-contre-regle'); const f = document.querySelector('[data-faire-offre-fil] [data-agir-contre-forcer]');
+      return { v: b && b.getAttribute('data-contre-envoyer'), dis: b && b.getAttribute('aria-disabled'), txt: b && b.innerText, code: r && r.getAttribute('data-agir-contre-code'), regle: r && r.innerText, phrase: conseil ? conseil.innerText : '', forcer: !!f }; });
   };
   const feuille = (pg) => attendreQue(pg, () => { const o = document.querySelector('[data-contre-confirmer]'); if (!o) return null; const g = document.querySelector('[data-contre-garde-raison]'); const p = document.querySelector('[data-contre-prix]'); const fp = document.querySelector('[data-contre-fait-par]');
     return { oui: o.innerText, val: o.getAttribute('data-contre-confirmer'), garde: g && g.getAttribute('data-contre-garde-raison'), gardeTxt: g && g.innerText, peut: p && p.innerText, faitPar: fp && fp.innerText }; }, null, 8000);
@@ -179,11 +179,18 @@ const offres = () => commandes().filter((c) => c.geste === 'contreOffre' && c.si
         const b = await pg.evaluate(BLOC);
         dit(lu && b && b.h >= 44 && b.deb <= 0, `${nom} ${ext} : « Faire une offre » dans le fil sans offre, au moins 44 px, aucun débordement`, JSON.stringify(b));
         if (ext === 'a-jour') {
-          dit(b && b.agir === 'ok' && /Faire une offre/.test(b.txt), `${nom} : extension 5.474.0 ⇒ « Faire une offre » allumé`, JSON.stringify(b));
+          dit(b && b.agir === 'ok' && b.txt.trim() === 'Proposer une offre', `${nom} : extension 5.474.0 ⇒ UN bouton « Proposer une offre », allumé`, JSON.stringify(b));
+          // (1er déc., Julien : « non fais pas de suggestion de prix ») : aucun prix proposé, aucun bouton « Proposer N € » ; le champ s'ouvre VIDE.
+          const vide = await pg.evaluate(() => { const z = document.querySelector('[data-faire-offre-fil]'); return { boutons: [...z.querySelectorAll('button')].map((x) => x.innerText.trim()), suggere: !!document.querySelector('[data-contre-suggere], [data-agir-contre]'), champ: !!z.querySelector('[data-contre-saisi]') }; });
+          await pg.click('[data-faire-offre-fil] [data-contre-ouvrir]').catch(() => {});
+          await attendreQue(pg, () => document.querySelector('[data-faire-offre-fil] [data-contre-saisi]') ? true : null, null, 8000);
+          const v0 = await pg.evaluate(() => { const i = document.querySelector('[data-faire-offre-fil] [data-contre-saisi]'); const z = document.querySelector('[data-faire-offre-fil]'); return { valeur: i ? i.value : null, ph: i ? i.placeholder : null, euros: (z.innerText.match(/\d+\s?€/g) || []) }; });
+          dit(JSON.stringify(vide.boutons) === '["Proposer une offre"]' && !vide.suggere && !vide.champ && v0.valeur === '' && !/\d/.test(v0.ph || '') && v0.euros.length === 0,
+            `${nom} : aucune suggestion — un seul bouton, puis un champ VIDE sans aucun montant écrit`, JSON.stringify({ vide, v0 }));
           await photo(pg, `faire-offre-fil-${nom}`);
           // 1) 82 € (au-dessus du mini, sous le prix affiché) ⇒ la feuille, puis UNE commande
           const s1 = await saisir(pg, '82');
-          dit(s1 && s1.v === '8200' && s1.dis !== 'true' && /82/.test(s1.txt || '') && s1.code === 'ok', `${nom} : 82 € ⇒ « Proposer 82 € » prêt, au-dessus du plancher`, JSON.stringify(s1));
+          dit(s1 && s1.v === '8200' && s1.dis !== 'true' && /Proposer 82/.test(s1.txt || '') && s1.code === 'ok' && s1.phrase === '', `${nom} : 82 € ⇒ « Proposer 82 € » prêt, et AUCUNE phrase de conseil (« au-dessus de ton plancher » n'est pas dit)`, JSON.stringify(s1));
           await photo(pg, `faire-offre-saisie-${nom}`);
           await pg.click('[data-faire-offre-fil] [data-contre-envoyer]').catch(() => {});
           const f1 = await feuille(pg);
@@ -223,9 +230,9 @@ const offres = () => commandes().filter((c) => c.geste === 'contreOffre' && c.si
           // 4) une offre EN ATTENTE : la carte (Refuser · Accepter · Contre-offre), jamais « Faire une offre »
           await ouvrirMessages(pg); await ouvrirFil(pg, C3);
           await attendreQue(pg, () => document.querySelector('[data-agir-accepter]') ? true : null, null, 20000); await attendre(1000);
-          const c3 = await pg.evaluate(() => ({ acc: document.querySelector('[data-agir-accepter]') && document.querySelector('[data-agir-accepter]').getAttribute('data-agir'), ref: document.querySelector('[data-agir-refuser]') && document.querySelector('[data-agir-refuser]').getAttribute('data-agir'),
+          const c3 = await pg.evaluate(() => ({ suggere: !!document.querySelector('[data-contre-suggere], [data-agir-contre]'), libelles: [...document.querySelectorAll('.vrm-chat-offre-actions button')].map((x) => x.innerText.trim()), acc: document.querySelector('[data-agir-accepter]') && document.querySelector('[data-agir-accepter]').getAttribute('data-agir'), ref: document.querySelector('[data-agir-refuser]') && document.querySelector('[data-agir-refuser]').getAttribute('data-agir'),
             contre: !!document.querySelector('.vrm-chat-offre-actions [data-contre-ouvrir]'), faire: !!document.querySelector('[data-faire-offre-fil]') }));
-          dit(c3.acc === 'ok' && c3.ref === 'ok' && c3.contre && !c3.faire, `${nom} : une offre en attente ⇒ Refuser · Accepter · Contre-offre, et pas « Faire une offre »`, JSON.stringify(c3));
+          dit(c3.acc === 'ok' && c3.ref === 'ok' && c3.contre && !c3.faire && !c3.suggere && !c3.libelles.some((t) => /^Proposer\s+\d/.test(t)), `${nom} : une offre en attente ⇒ Refuser · Accepter · Contre-offre, pas « Proposer une offre », aucun montant suggéré`, JSON.stringify(c3));
           await photo(pg, `offre-recue-carte-${nom}`);
         } else {
           dit(b && b.agir === 'lecture' && /retard/.test(b.raison || ''), `${nom} : extension 5.472.0 ⇒ « Faire une offre » ÉTEINT (mettre à jour)`, JSON.stringify(b));

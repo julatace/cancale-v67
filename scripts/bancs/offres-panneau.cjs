@@ -204,8 +204,12 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await montrer(t.pg, mobile);
         await clic(t.pg, '[data-onglet-b="messages"]');
         await clic(t.pg, '[data-conv-b="60001"]');
-        const bloc = await sr(t.pg, 'const b = r.querySelector("[data-offre-acheteur=\\"60001\\"]"); return b ? { titre: b.querySelector("h3").innerText, champ: !!b.querySelector("[data-offre-ach-prix]"), bouton: !!b.querySelector("[data-offre-ach-proposer]") } : null;');
-        dit(bloc && /Faire une offre/.test(bloc.titre) && bloc.champ && bloc.bouton, `${T} Vinted : une conversation sans offre reçue ⇒ « Faire une offre » (prix, Proposer)`, JSON.stringify(bloc));
+        const bloc = await sr(t.pg, 'const b = Array.from(r.querySelectorAll("[data-offre-acheteur=\\"60001\\"]")).find((x) => x.getClientRects().length); return b ? { boutons: Array.from(b.querySelectorAll("button")).map((x) => x.innerText.trim()), champ: !!b.querySelector("[data-offre-ach-prix]"), euros: (b.innerText.match(/\\d+[,.]?\\d*\\s?€/g) || []) } : null;');
+        dit(bloc && JSON.stringify(bloc.boutons) === '["Proposer une offre"]' && !bloc.champ && bloc.euros.length === 0, `${T} Vinted : une conversation sans offre reçue ⇒ UN bouton « Proposer une offre », aucun prix suggéré`, JSON.stringify(bloc));
+        await cap(t.pg, N('vinted-proposer-une-offre'));
+        await clic(t.pg, '[data-offre-ach-ouvrir="60001"]');
+        const champ = await sr(t.pg, 'const i = Array.from(r.querySelectorAll("[data-offre-ach-prix=\\"60001\\"]")).find((x) => x.getClientRects().length); return i ? { v: i.value, ph: i.placeholder } : null;');
+        dit(champ && champ.v === '' && !/\\d/.test(champ.ph || ''), `${T} Vinted : touché ⇒ un champ VIDE, rien de pré-rempli`, JSON.stringify(champ));
         const tb = await taille(t.pg, '[data-offre-ach-proposer="60001"]');
         dit(tb && tb.h >= 44, `${T} Vinted : « Proposer » ≥ 44 px`, JSON.stringify(tb));
         await cap(t.pg, N('vinted-faire-offre'));

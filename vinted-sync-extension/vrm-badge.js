@@ -4147,12 +4147,17 @@ function vrmVerifVisible(sel) {
     const etat = a.etat ? `<p class="note5" role="status" data-offre-ach-etat="${a.etat.ok ? 'ok' : 'ko'}">${esc(a.etat.texte)}</p>` : '';
     const garde = a.garde || null;
     const q = garde ? gardeOffre6(garde) : a.conf ? TU('op_contre_q', { p: euroTxt(a.prix) }) : '';
-    return `<div class="geste6 offre-ach6" data-offre-acheteur="${esc(x.conv)}"><h3>${esc(TU('op_faire'))}</h3><p class="note5">${esc(TU('op_faire_note'))}</p>${etat}<div class="outils">`
+    // (1er déc., Julien : « non fais pas de suggestion de prix, juste mets le bouton proposer une offre ») UN bouton ; touché ⇒ un
+    //    champ VIDE (aucun prix proposé ni pré-rempli) où il tape SON montant ; ensuite seulement la confirmation et la garde.
+    if (!a.ouvert && !a.conf) return `<div class="offre-ach6" data-offre-acheteur="${esc(x.conv)}">${etat}<div class="outils"><button type="button" class="vu-btn" data-offre-ach-ouvrir="${esc(x.conv)}">${esc(TU('op_proposer_offre'))}</button></div></div>`;
+    return `<div class="geste6 offre-ach6" data-offre-acheteur="${esc(x.conv)}">${etat}<div class="outils">`
       + (a.conf ? `<span class="conf5" role="alertdialog" data-offre-ach-confirme="${esc(String(Math.round(a.prix * 100)))}"${garde ? ` data-offre-garde="${esc(String(garde.prixC))}"` : ''}><span>${esc(q)}</span><button type="button" class="vu-btn vu-plein" data-offre-ach-oui="${esc(x.conv)}"${geste6EnVol || a.enVol ? ' disabled' : ''}>${esc(garde ? TU('op_garde_oui', { p: euroTxt(garde.prixC / 100) }) : TU('op_proposer'))}</button><button type="button" class="vu-btn" data-offre-ach-non="${esc(x.conv)}">${esc(TU('ra_annuler'))}</button>${a.enVol ? `<small role="status" data-offre-ach-en-cours>${esc(TU('op_en_cours'))}</small>` : ''}</span>`
-        : `<input type="text" inputmode="decimal" class="prix6" data-offre-ach-prix="${esc(x.conv)}" value="${esc(a.saisi || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><button type="button" class="vu-btn" data-offre-ach-proposer="${esc(x.conv)}">${esc(TU('op_proposer'))}</button>`)
+        : `<input type="text" inputmode="decimal" class="prix6" data-offre-ach-prix="${esc(x.conv)}" value="${esc(a.saisi || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><button type="button" class="vu-btn" data-offre-ach-annuler="${esc(x.conv)}">${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn" data-offre-ach-proposer="${esc(x.conv)}">${esc(TU('op_proposer'))}</button>`)
       + `</div></div>`;
   }
   function brancherOffreAch(R) {
+    R.querySelectorAll('[data-offre-ach-ouvrir]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-ouvrir'); offreAch[k] = Object.assign(offreAch[k] || {}, { ouvert: true, saisi: '', etat: null }); rendre(); }));
+    R.querySelectorAll('[data-offre-ach-annuler]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-annuler'); offreAch[k] = { ouvert: false }; rendre(); }));
     R.querySelectorAll('[data-offre-ach-prix]').forEach((c) => c.addEventListener('input', () => { const k = c.getAttribute('data-offre-ach-prix'); offreAch[k] = Object.assign(offreAch[k] || {}, { saisi: c.value }); }));
     R.querySelectorAll('[data-offre-ach-proposer]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-offre-ach-proposer'); const a = offreAch[k] = offreAch[k] || {};
       const p = prixTape6(a.saisi); if (p == null) { a.etat = { ok: false, texte: TU('g6_contre_prix') + ' ?' }; rendre(); return; }
@@ -4164,7 +4169,7 @@ function vrmVerifVisible(sel) {
         a.enVol = false;
         if (r && r.code === 'garde-confirmer' && r.garde) { a.garde = r.garde; return; }
         a.conf = false; a.garde = null;
-        if (r && r.ok) { a.saisi = ''; a.etat = { ok: true, texte: TU('op_faire_ok') }; chargerListes(true); }
+        if (r && r.ok) { a.saisi = ''; a.ouvert = false; a.etat = { ok: true, texte: TU('op_faire_ok') }; chargerListes(true); }
         else a.etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') };
       }); }));
   }

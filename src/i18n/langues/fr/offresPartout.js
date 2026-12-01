@@ -1,6 +1,6 @@
 // fr · Les offres partout : « Faire une offre » à l’acheteur, contre-offre eBay gardée (1er déc., ext. 5.474) — docs/passation/historique-favoris-messages.md
 export default {
-  "offre.bouton": "Faire une offre",
+  "offre.bouton": "Proposer une offre",
   "offre.regle.vide": "Tape le prix de ton offre.",
   "offre.regle.pasSousAffiche": "C’est le prix affiché ou plus : ce n’est pas une offre.",
   "offre.acheteurPeut": "L’acheteur pourra acheter à ce prix.",
