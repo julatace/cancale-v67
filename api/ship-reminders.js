@@ -78,7 +78,10 @@ import { passageTransporteurs, MAX_CRON, BUDGET_CRON_MS, MAX_DEPARTS_CRON } from
 import { passageSauvegarde, stockageSupabase, sourceCle } from './_lib/sauvegarde-quotidienne.js';   // (12 nov., agent2-fiabilite-prod)
 import { accesVendeur } from './_lib/abonnement.js';
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
-import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
+import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
+// (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
+import { passageCycle } from './_lib/cycle-mails.js';
+import { semaineVendeur, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_ENVOIS as ID_ENVOIS_SEMAINE_MAIL } from './_lib/bilan-semaine-mail.js';   // (16 nov.) abonnement sans surprise : 3 jours avant chaque prélèvement
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
 // (8 nov.) Le bilan du mois par e-mail, pour qui l'a ACTIVÉ (api/_lib/bilan-mois.js).
@@ -874,6 +877,42 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
       de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
   });
 }
+// (1er déc., lot mails-cycle) « CE QUE VRM A FAIT POUR TOI » pendant l'essai : les MÊMES lectures et la MÊME règle
+// que le bilan (`lireDonneesBilan` + `calculerBilan`, miroir de `ventesFaites`), au nom de CE vendeur, sur la période
+// de son essai. Rend { debut, ventes, comptes } ; une lecture ratée ⇒ null (l'e-mail n'a alors pas de chiffres).
+async function chiffresEssai(owner, debut, fin) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(owner || '')) || !Number.isFinite(debut) || !Number.isFinite(fin) || !(debut > 0) || fin <= debut) return null;
+  try {
+    return await contexteVendeur.run({ owner }, async () => {
+      const d = await lireDonneesBilan();
+      if (!d) return null;
+      const b = calculerBilan({ ...d, debut, fin, seuilCapture: fin, maintenant: Date.now() });
+      return { debut, ventes: b.vendu, comptes: Array.isArray(d.comptes) ? d.comptes.length : null };
+    });
+  } catch (_) { return null; }
+}
+// (1er déc., lot mails-cycle) « Ta semaine » par e-mail, au nom du vendeur du contexte (le lundi, rattrapage mardi).
+async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDonneesBilan) {
+  const owner = proprietaireCourant();
+  if (!owner) return null;
+  const store = contexteVendeur.getStore && contexteVendeur.getStore();
+  const compteur = store && store.compteurBilan;
+  if (!compteur) return null;
+  const cfg = configurationRelances();
+  return semaineVendeur({
+    owner, maintenant, compteur, config: cfg, service: process.env.SUPABASE_SERVICE_KEY || '',
+    lireChoix: () => getRow(ID_CHOIX_SEMAINE_MAIL), lireEnvois: () => getRow(ID_ENVOIS_SEMAINE_MAIL),
+    ecrireEnvois: (data) => ecrireDedup(ID_ENVOIS_SEMAINE_MAIL, data),
+    lireDonnees,
+    lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
+    lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
+    // Les colis à envoyer : la règle du widget et de Colis (la même que la notification du bilan).
+    colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null; },
+    adresse: () => adresseDuCompte(owner),
+    envoyer: (m) => envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE,
+      de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', ...m }),
+  });
+}
 // (9 nov. au soir) La passe des étiquettes au nom du vendeur du contexte — le matin ET au passage de 15 min.
 function etiquettesCron({ max, budgetMs }) {
   return passeTransporteursPdf({
@@ -957,6 +996,9 @@ async function traiterVendeur() {
   let memoBilan = null;
   const lireDonneesUneFois = () => (memoBilan || (memoBilan = lireDonneesBilan()));
   try { bilanMois = await bilanDuMoisVendeur(Date.now(), lireDonneesUneFois); } catch (e) { bilanMois = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
+  // (1er déc., lot mails-cycle) « Ta semaine » par e-mail (lundi, rattrapage mardi) : les mêmes lectures, une fois.
+  let semaineMail = null;
+  try { semaineMail = await semaineMailVendeur(Date.now(), lireDonneesUneFois); } catch (e) { semaineMail = 'échec : ' + String((e && e.message) || e).slice(0, 120); }
   // (15 nov., lot argent-plus) Le bilan de fin de mois en notification (le 1er, rattrapage au 7)
   // et les seuils de l'année (chaque matin) — api/_lib/argent-passes.js. Un échec n'empêche rien.
   let bilanMoisPush = null, seuils = null;
@@ -1027,7 +1069,7 @@ async function traiterVendeur() {
   try { suiviEnvoi = await notifsSuiviEnvoi(); } catch (e) { suiviEnvoi = { fait: false, raison: 'échec : ' + String((e && e.message) || e).slice(0, 120) }; }
   const out = await traiterVendeurApresRelecture();
   const rappels = await rappelsPersoSur();
-  return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle, veilleChiffres: { envoye: veilleChiffres.envoye, n: veilleChiffres.n || 0, raison: veilleChiffres.raison || null } };
+  return { ...out, rappels, retoursAchat, colisDanger, suiviEnvoi, ...(bilanMois ? { bilanMois } : {}), ...(semaineMail ? { semaineMail } : {}), ...(bilanMoisPush ? { bilanMoisPush } : {}), seuils, ebayRelu: resumeRelecture(relu), crmEbay, transporteurs: transp, transporteursAnciens, transporteursPdf, purgeBordereaux, controle, veilleChiffres: { envoye: veilleChiffres.envoye, n: veilleChiffres.n || 0, raison: veilleChiffres.raison || null } };
 }
 async function traiterVendeurApresRelecture() {
     const today = parisDate(0);
@@ -2055,11 +2097,16 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (16 nov., lot abonnement-clair) Le rappel 3 jours avant chaque prélèvement (renouvellement, fin d'essai) :
     // date et montant LUS chez Stripe (api/_lib/rappel-prelevement.js) ; sans STRIPE_SECRET_KEY rien ne part (dit).
     let rappelsPrelevement = null;
-    if (!soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)) }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    if (!soir && !reveil) { try { rappelsPrelevement = await passageRappelsPrelevement({ jusqua: debutCron + RELANCES_JUSQUA_MS + 30000, pousser: (owner, n) => contexteVendeur.run({ owner }, () => sendPushToAll(n)), chiffres: chiffresEssai }); } catch (e) { rappelsPrelevement = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (api/_lib/cycle-mails.js) : essai J-3 résilié et
+    // J-1, essai fini J0/J+3/J+10, paiement en attente J+3/J+7, accès en aperçu, carte qui expire, « toujours là ».
+    // Sans STRIPE_SECRET_KEY ni envoi configuré : rien ne part, et la réponse du cron le dit.
+    let cycleMails = null;
+    if (!soir && !reveil) { try { cycleMails = await passageCycle({ jusqua: debutCron + RELANCES_JUSQUA_MS + 60000, chiffres: chiffresEssai }); } catch (e) { cycleMails = { erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
-    const compteurBilan = { reste: !soir && !reveil ? partBilan({ dejaEnvoyes: relances && relances.envoyes }) : 0 };
+    const compteurBilan = { reste: !soir && !reveil ? partBilan({ dejaEnvoyes: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) }) : 0 };
     // (8 nov.) L'identité de l'éditeur au pied du bilan (public/legal/editeur.js), lue une fois.
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
     // (6 nov., filet 4) La veille des plantages.
@@ -2138,7 +2185,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     const { bilans, echecs } = lot;
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(cycleMails ? { cycleMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition

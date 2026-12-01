@@ -116,11 +116,16 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   const signature = marque ? '' : tm(lang, 'g.signature');
 
   // ── Le texte brut : le même contenu, dans le même ordre ───────────────────
-  const lignes = [titre, '', ...paras.flatMap((p) => [p, ''])];
+  // (1er déc., lot mails-cycle — Julien : « il ne doit pas y avoir de frictions ») LE BOUTON D'ABORD : une seule
+  // phrase (le 1er paragraphe) avant lui, puis le reste (paragraphes suivants, liste, chiffres, suite). Le même ordre
+  // dans le texte brut et dans le HTML.
+  const [tete1, ...reste1] = paras;
+  const lignes = [titre, '', ...(tete1 ? [tete1, ''] : [])];
+  if (bouton && urlBouton) lignes.push(`${bouton.mot}${lang === 'fr' ? ' :' : ':'} ${urlBouton}`, '');
+  lignes.push(...reste1.flatMap((p) => [p, '']));
   if (liste.length) lignes.push(...liste.map((x) => `· ${x}`), '');
   if (chiffres.length) lignes.push(...chiffres.map(([l, v, n]) => `${l}${lang === 'fr' ? ' :' : ':'} ${v}${n ? ` (${n})` : ''}`), '');
   lignes.push(...suite.flatMap((x) => [x, '']));
-  if (bouton && urlBouton) lignes.push(`${bouton.mot}${lang === 'fr' ? ' :' : ':'} ${urlBouton}`, '');
   if (apres) lignes.push(apres, '');
   const piedTxt = [];
   const deuxPoints = lang === 'fr' ? ' :' : ':';
@@ -164,11 +169,12 @@ export function gabaritMail({ titre, preentete = '', paras = [], liste = [], chi
   if (signature) blocsPied.push(petit(`${echapperHtml(signature.replace(/ · vrm\.center$/, ''))} · ${lienDoux(SITE, 'vrm.center')}`));
   if (mentions.length) blocsPied.push(petit(mentions.map(echapperHtml).join('<br>')));
 
-  const corps = paras.map((t) => p(t)).join('')
+  const corps = (tete1 ? p(tete1) : '')
+    + btn
+    + reste1.map((t) => p(t)).join('')
     + (liste.length ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 16px">${liste.map((x) => `<tr><td class="vv-gris" valign="top" style="width:18px;padding:0 0 10px;font-family:${P};font-size:16px;line-height:1.55;color:${V.gris}">•</td><td class="vv-encre" style="padding:0 0 10px;font-family:${P};font-size:16px;line-height:1.55;color:${V.encre}">${para(x)}</td></tr>`).join('')}</table>` : '')
     + tableChiffres
     + suite.map((t) => p(t)).join('')
-    + btn
     + (apres ? p(apres, `font-size:14px;color:${V.gris}`).replace('class="vv-encre"', 'class="vv-gris"') : '');
   // (Un e-mail sans rien dans la carte garde sa carte : le titre seul dit ce que c'est.)
   const html = enveloppeVerre({ lang, titreDoc: echapperHtml(titre), apercuHtml: echapperHtml(apercu), teteHtml: tete, corpsHtml: corps, piedHtml: blocsPied.join('') });

@@ -16,7 +16,9 @@
 //   « 1 842,50 € », celle de api/_lib/bilan-mois.js depuis le 8 nov.) ; dans les
 //   autres langues, celle de l'app traduite (`monnaie` de src/i18n :
 //   Intl.NumberFormat de la langue, en euros). L'argent reste en euros (§3).
-// Module PUR (aucun import) : session.js et les e-mails le lisent sans détour.
+// Module PUR (un seul import : les MOTS du cycle d'abonnement, données seules, api/_lib/mail-textes-cycle.js — 1er déc.) :
+// session.js et les e-mails le lisent sans détour.
+import { TEXTES_CYCLE } from './mail-textes-cycle.js';
 
 export const LANGUES_MAIL = ['fr', 'en', 'es', 'it', 'de'];
 export const LOCALES_MAIL = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
@@ -818,6 +820,9 @@ export const TEXTES_MAIL = {
     'fait.facturesGardees_n': '{n} Pro-Rechnungen 10 Jahre aufbewahrt (gesetzliche Pflicht), ohne Zugriff',
   },
 };
+
+// (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement et « Ta semaine » : mêmes clés dans les cinq langues.
+for (const l of LANGUES_MAIL) Object.assign(TEXTES_MAIL[l], TEXTES_CYCLE[l]);
 
 // La phrase d'une clé dans la langue (repli : le français, jamais une clé brute).
 export function tm(langue, cle, vars = {}) {

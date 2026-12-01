@@ -1,6 +1,7 @@
 // api/_lib/mail-verre.js
 // ════════════════════════════════════════════════════════════════════════════
-// LA FORME « VERRE DÉPOLI » DE TOUS LES E-MAILS (15 nov., Julien : « J'aime la 9 »,
+// LA FORME COMMUNE DE TOUS LES E-MAILS — « Verre dépoli » au départ (15 nov.,
+// ⚠️ 1er déc. : gris clair et encre, comme l'app — voir VERRE ci-dessous) (15 nov., Julien : « J'aime la 9 »,
 // puis « intègre les e-mails à l'agent design »). UNE source pour :
 //   · api/_lib/mail-gabarit.js — les e-mails que VRM envoie lui-même (essai, bilan,
 //     preuve d'adresse, facture Pro, suppression, e-mail d'essai…) ;
@@ -24,19 +25,28 @@
 // mot blanc sur le plein 17,0:1 ; la nuit : 14,4 · 8,3 · 7,4 · 11,5:1.
 // ════════════════════════════════════════════════════════════════════════════
 
+// ⚠️⚠️ (1er déc., lot mails-cycle — Julien : « les mails de relance… envoie les modèles », brief : « sobre, apparence
+// actuelle de l'app : gris clair, accent unique, pas d'orange ») LA FORME SUIT L'APP D'AUJOURD'HUI (src/natif/jetons.css,
+// 26 nov. « 15 en clair, 14 en sombre ») : un FOND GRIS CLAIR uni (#F3F3F3, les cartes de l'app), une carte BLANCHE au
+// filet fin, le titre à l'ENCRE (#000) sur le gris, UN plein d'encre noire (l'accent unique), le pied en gris #555.
+// La nuit : graphite #22262B, carte #2E3339, texte #F4F4F5, plein clair (mot à l'encre). Plus de bleu, plus de dégradé.
+// Les NOMS d'avant (`bleu`, `surBleu`, `surBleu2`, `degrade`) restent des alias : chaque appelant suit sans rien changer.
+// Contrastes (scripts/audit-emails-verre.cjs, F8) : encre/blanc 18,9:1 · gris #555/blanc 7,5:1 · titre #000/#F3F3F3 19,1:1 ·
+// pied #555/#F3F3F3 6,7:1 · mot blanc/plein 21:1 ; la nuit : 12,4 · 6,3 · 14,2 · 7,6 · 15,6:1.
+const FOND = '#F3F3F3', SUR = '#000000', SUR2 = '#555555';
 export const VERRE = Object.freeze({
   largeur: 600,
   police: "Inter,-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif",
   policeCode: "'SF Mono',ui-monospace,Menlo,Consolas,'Liberation Mono',monospace",
-  bleu: '#174C88',                      // le fond uni (repli sans image)
-  degrade: 'linear-gradient(170deg,#1E5DA4 0%,#174C88 45%,#0F2F57 100%)',
-  carte: '#FFFFFF', encre: '#0C1D30', gris: '#3F5468', filet: '#E2E8F0', puits: '#EEF3F9', lien: '#0055B8',
-  plein: '#0C1D30', pleinMot: '#FFFFFF',
-  surBleu: '#FFFFFF', surBleu2: '#D6E4F3',
-  ombre: '0 18px 40px -18px rgba(8,26,50,.55)',
+  fond: FOND, bleu: FOND,                 // le fond uni (`bleu` : l'ancien nom, gardé comme alias)
+  degrade: 'none',                        // plus de dégradé (alias gardé : `background-image:none`)
+  carte: '#FFFFFF', bordCarte: '#E2E2E2', encre: '#111111', gris: '#555555', filet: '#E2E2E2', puits: '#F3F3F3', lien: '#000000',
+  plein: '#000000', pleinMot: '#FFFFFF',
+  surFond: SUR, surFond2: SUR2, surBleu: SUR, surBleu2: SUR2,
+  ombre: '0 1px 2px rgba(26,26,30,.04),0 2px 6px rgba(26,26,30,.04)',
   logo: 'https://vrm.center/vrm-logo-v5-192.png',
-  // La nuit (Apple Mail, iOS, Outlook) : bleu-nuit, carte de verre sombre, texte clair.
-  nuit: { bleu: '#0C2848', carte: '#0E2139', encre: '#EAF2FB', gris: '#A9BBCF', filet: '#24364E', puits: '#08182C', lien: '#6CB4FF', plein: '#FFFFFF', pleinMot: '#0C1D30' },
+  // La nuit (Apple Mail, iOS, Outlook) : graphite, carte graphite clair, texte clair, plein clair.
+  nuit: { fond: '#22262B', bleu: '#22262B', carte: '#2E3339', bordCarte: '#3A4047', encre: '#F4F4F5', gris: '#B4B9C0', filet: '#3A4047', puits: '#22262B', lien: '#F4F4F5', plein: '#F4F4F5', pleinMot: '#16181D', surFond: '#F4F4F5', surFond2: '#B4B9C0' },
 });
 
 // La feuille : le sombre (deux syntaxes) et le téléphone. Les classes `vv-*` sont la
@@ -46,11 +56,12 @@ export function styleVerre() {
   const regles = (pre) => {
     const s = (sel) => sel.split(',').map((x) => `${pre}${x.trim()}`).join(',');
     return `${s('.vv-fond')}{background-color:${N.bleu}!important;background-image:none!important}`
-      + `${s('.vv-carte')}{background-color:${N.carte}!important}`
+      + `${s('.vv-carte')}{background-color:${N.carte}!important;border-color:${N.bordCarte}!important}`
       + `${s('.vv-encre')}{color:${N.encre}!important}${s('.vv-gris')}{color:${N.gris}!important}`
       + `${s('.vv-lien')}{color:${N.lien}!important}${s('.vv-filet')}{border-color:${N.filet}!important}`
       + `${s('.vv-puits')}{background-color:${N.puits}!important;color:${N.encre}!important}`
-      + `${s('.vv-plein')}{background-color:${N.plein}!important;color:${N.pleinMot}!important}`;
+      + `${s('.vv-plein')}{background-color:${N.plein}!important;color:${N.pleinMot}!important}`
+      + `${s('.vv-sur')}{color:${N.surFond}!important}${s('.vv-sur2,.vv-sur2 p,.vv-pied')}{color:${N.surFond2}!important}${s('.vv-sur2 a,.vv-sur2 span')}{color:${N.surFond}!important}`;
   };
   return `<style>`
     + `:root{color-scheme:light dark;supported-color-schemes:light dark}`
@@ -66,11 +77,11 @@ export function styleVerre() {
 export function teteVerre({ titreHtml, marqueHtml = '' }) {
   const P = VERRE.police;
   const marque = marqueHtml
-    ? `<td style="font-family:${P};font-size:18px;line-height:24px;font-weight:700;color:${VERRE.surBleu};letter-spacing:-0.2px;word-break:break-word">${marqueHtml}</td>`
+    ? `<td style="font-family:${P};font-size:18px;line-height:24px;font-weight:700;color:${VERRE.surBleu};letter-spacing:-0.2px;word-break:break-word" class="vv-sur">${marqueHtml}</td>`
     : `<td width="40" style="width:40px;vertical-align:middle"><img src="${VERRE.logo}" width="32" height="32" alt="" style="display:block;border:0;border-radius:9px;outline:none;text-decoration:none"></td>`
-      + `<td style="vertical-align:middle;font-family:${P};font-size:19px;line-height:24px;font-weight:700;color:${VERRE.surBleu};letter-spacing:-0.3px">VRM</td>`;
+      + `<td class="vv-sur" style="vertical-align:middle;font-family:${P};font-size:19px;line-height:24px;font-weight:700;color:${VERRE.surBleu};letter-spacing:-0.3px">VRM</td>`;
   return `<tr><td data-vv="tete" style="padding:0 6px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${marque}</tr></table></td></tr>`
-    + `<tr><td data-vv="titre" style="padding:0 6px 20px"><h1 class="vv-titre" style="margin:0;font-family:${P};font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.6px;color:${VERRE.surBleu};word-break:break-word">${titreHtml}</h1></td></tr>`;
+    + `<tr><td data-vv="titre" style="padding:0 6px 20px"><h1 class="vv-titre vv-sur" style="margin:0;font-family:${P};font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.6px;color:${VERRE.surBleu};word-break:break-word">${titreHtml}</h1></td></tr>`;
 }
 
 // Le bouton plein : une cellule colorée + le lien en bloc. 48 px.
@@ -108,12 +119,12 @@ export function enveloppeVerre({ lang = 'fr', titreDoc = 'VRM', apercuHtml = '',
     + `<title>${titreDoc}</title>${styleVerre()}</head>`
     + `<body class="vv-fond" style="margin:0;padding:0;background-color:${VERRE.bleu};font-family:${P}">`
     + `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${VERRE.bleu}">${apercuHtml}${'&#8199;&#65279;&#847; '.repeat(16)}</div>`
-    + `<table role="presentation" class="vv-fond" data-vv="fond" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${VERRE.bleu}" style="width:100%;background-color:${VERRE.bleu};background-image:${VERRE.degrade}"><tr><td class="vv-ext" align="center" style="padding:32px 14px 40px">`
+    + `<table role="presentation" class="vv-fond" data-vv="fond" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${VERRE.bleu}" style="width:100%;background-color:${VERRE.bleu};background-image:none"><tr><td class="vv-ext" align="center" style="padding:32px 14px 40px">`
     + `<!--[if mso]><table role="presentation" width="${L}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td><![endif]-->`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${L}px">`
     + teteHtml
-    + `<tr><td class="vv-carte vv-carte-td" data-vv="carte" bgcolor="${VERRE.carte}" style="background-color:${VERRE.carte};border-radius:22px;padding:30px 28px;box-shadow:${VERRE.ombre};font-family:${P}">${corpsHtml}</td></tr>`
-    + (piedHtml ? `<tr><td data-vv="pied" style="padding:22px 8px 0;font-family:${P};font-size:13px;line-height:20px;color:${VERRE.surBleu2}">${piedHtml}</td></tr>` : '')
+    + `<tr><td class="vv-carte vv-carte-td" data-vv="carte" bgcolor="${VERRE.carte}" style="background-color:${VERRE.carte};border:1px solid ${VERRE.bordCarte};border-radius:18px;padding:30px 28px;box-shadow:${VERRE.ombre};font-family:${P}">${corpsHtml}</td></tr>`
+    + (piedHtml ? `<tr><td data-vv="pied" class="vv-sur2" style="padding:22px 8px 0;font-family:${P};font-size:13px;line-height:20px;color:${VERRE.surBleu2}">${piedHtml}</td></tr>` : '')
     + `</table>`
     + `<!--[if mso]></td></tr></table><![endif]-->`
     + `</td></tr></table></body></html>`;
