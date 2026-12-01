@@ -2452,3 +2452,49 @@ coût : `docs/passation/2026-12-01-lecture-par-page.md`. Rien n'y est changé.
 
 ### Geste de Julien
 Installer 5.476.0 ; un petit envoi (2–3 favoris) en regardant l'onglet de travail.
+
+## 1er déc. · Ext. 5.484.0 — un 429/403 reçu par la PAGE pose la pause (branche `claude/favoris-pause-429`)
+
+### La panne (banc `sim-extension` F5, PR #1607)
+Depuis la 5.476 (`favorispage`), les favoris lisent par la page. inject.js note chaque refus que la page reçoit
+(`__vrmLuPage.refus` : sorte, statut, heure) mais seule `lireConversation` le lisait. Un 429 sur la liste de la cloche :
+`favoriOuvrir` cherchait la ligne jusqu'au bout, finissait `selecteur` (« bouton introuvable » / « notifications
+introuvables »), aucune pause posée. Rien n'était envoyé à tort, mais la règle §3 (pause sur TOUT 403/429) cassait.
+
+### La correction
+- `vrm-formulaire.js` (étapes 7.7) : `refusPageVu()` — un 429/403 que la page a reçu (cloche, page des notifications,
+  conversation, transaction, commande) ou le DOCUMENT de la page rendu en 429/403 (`PerformanceNavigationTiming.responseStatus`,
+  l'annonce ouverte pour lire le prix), les 60 dernières secondes. Toute étape (sauf `reponse` et `etat`) s'arrête AVANT de
+  commencer (`code: 'refus'`, `status`, `sorte`, `refusChemin`) ; `favoriOuvrir`/`favoriListe` le regardent à chaque tour de
+  leur recherche et avant le clic de la ligne ; `lireConversation` et `lireArticle` aussi. Un refus arrivé APRÈS le geste
+  d'une étape est rendu avec elle (`refusPage`).
+- `background.js` : `etapeFormulaireBrute` pose la MÊME pause (`constaterFormulaire` ⇒ `poserPauseVinted`, prudence, la
+  demande refusée nommée) pour `refus` et pour `refusPage` ; `resultatInterface` : `refus` 429/403 avant le geste ⇒
+  `pause` + `rienParti` ⇒ l'envoi dit `pause_vinted` (« Vinted demande une pause »), aucun autre chemin essayé. Le serveur
+  remet ce favori en attente (`ATTENTES_FILE`, 5.459.1), il repart seul après la pause.
+- F1T/F1X : inject.js range la liste reçue par la page sous `{per_page}x{page}` (la cloche demande 5 par page, la page
+  complète 15 : leurs « page 1 » s'écrasaient), `notifsLuesPage` rend `taille`, `clocheDesPagesLues` juge chaque taille à
+  part : ligne trouvée dans n'importe laquelle, « trop ancien » seulement quand UNE série est lue de 1 à sa dernière page.
+  Aucune mesure de Vinted nécessaire (la taille vient de la demande de la page elle-même).
+
+### Preuves
+- `scripts/audit-favoris-refus-page.cjs` : vrai background.js (A1 cloche 429/403 ⇒ `pause_vinted`, pause posée et nommée,
+  rien d'écrit, aucun autre chemin ; A2 refus après le geste ⇒ pause, ni offre ni message ; A3 annonce ; A4 règle de résultat ;
+  A5 séries par taille) + vrais scripts de page dans Chromium (B1 429 pendant la recherche, arrêt en ~1,7 s au lieu de ~13 s ;
+  B2 refus déjà reçu ⇒ rien ne commence ; B3 document 429 ; B4 deux tailles gardées). Rouge sur `main` (18 rouges),
+  `--prouve` : 7 mutations, toutes rouges.
+- `scripts/bancs/sim-extension.cjs` F5 (vraie extension) : vert ; rouge avec l'extension de `main` (4 rouges : pas de pause,
+  « element_introuvable »). Contrôle de ligne mis à la règle du serveur : « pas · pause » ou « en attente », jamais une autre raison.
+
+### Limites
+- Le document d'une page autre que l'annonce (conversation, notifications) rendu en 429 est vu aussi (même règle), mais la
+  forme réelle d'un 429 de Vinted sur un document n'est pas mesurée (Datadome rend souvent 403 + captcha, déjà arrêté).
+- La fenêtre de 60 s : un refus plus ancien sur la même page n'arrête plus rien (la pause posée, elle, dure son palier).
+- **F1T, F1T2, F1X restent rouges** (sim-extension, comme sur `main`) : le rangement par taille est juste mais ne suffit pas.
+  Dans le banc, la page complète tourne dans l'onglet de travail en ARRIÈRE-PLAN : la suite (page 2 et après) ne se charge pas
+  au défilement, la série de 15 n'est jamais lue jusqu'au bout ⇒ `notification_pas_trouvee/liste-pas-lue` (prudent : rien ne
+  part) ; F1T a aussi `offre_prix_inconnu` sur le 1er favori. À trancher avec une mesure de la vraie page (la suite se
+  charge-t-elle sans rendu ?) : pas fait ici.
+
+### Geste de Julien
+Installer 5.484.0.

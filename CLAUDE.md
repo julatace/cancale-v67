@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
+- **1er déc. · Ext. 5.484.0 : un 429/403 reçu par la PAGE pose la pause** (cloche, notifications, conversation, annonce ; avant : « bouton introuvable » sans pause) ; cloche et page complète rangées par taille. `historique-favoris-messages.md`. Geste : installer 5.484.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

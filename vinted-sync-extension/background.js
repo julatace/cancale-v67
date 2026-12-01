@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.484.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -19164,7 +19164,11 @@ async function etapeFormulaireBrute(acc, tabId, etape, d) {
   // 5.414 : la TRACE (forme seulement, jamais une valeur) de ce que la PAGE a envoyé et de ce que Vinted lui a répondu —
   //    brouillon, suppression, mise en ligne : la cause d'un refus se prouve au premier vrai essai, comme avant.
   if (o.rep && ['brouillon', 'supprimer', 'publier'].includes(etape)) { try { let b = null; try { b = typeof o.rep.corps === 'string' ? JSON.parse(o.rep.corps) : null; } catch (_) { b = null; } await tracerRepub(acc, 'POST', String(o.rep.chemin || ''), b, { status: o.rep.status, json: o.rep.json }); } catch (_) {} }
-  if (o.code === 'refus' && o.status) await constaterFormulaire(acc, { status: o.status, ok: false, json: o.json, texte: o.texte }, familleRefus);
+  // 5.483 : un refus (429/403) que la PAGE a reçu (cloche, notifications, conversation, annonce) arrête l'étape AVANT le geste
+  //    (`code: 'refus'`, `refusChemin` = la demande refusée) ou est rendu avec elle s'il est arrivé après (`refusPage`) : la
+  //    MÊME pause, le même mode prudence, le même nom de demande que pour toute réponse de Vinted (`constaterFormulaire`).
+  if (o.code === 'refus' && o.status) await constaterFormulaire(acc, { status: o.status, ok: false, json: o.json, texte: o.texte, ...(o.refusChemin ? { chemin: String(o.refusChemin), methode: 'GET' } : {}) }, familleRefus);
+  else if (o.refusPage && typeof o.refusPage === 'object' && freinVinted(Number(o.refusPage.st))) { noterDiag('formulaire_refus_page_apres_' + String(o.refusPage.sorte || '').replace(/[^a-z]/g, '').slice(0, 12)); await constaterFormulaire(acc, { status: Number(o.refusPage.st), ok: false, ...(o.refusPage.c ? { chemin: String(o.refusPage.c), methode: 'GET' } : {}) }, familleRefus); }
   if (o.code === 'selecteur') noterDiag('formulaire_selecteur_' + String(o.manque || '').replace(/[^a-z-]/g, '').slice(0, 30));
   return o;
 }
@@ -19871,6 +19875,9 @@ function resultatInterface(o, geste) {
   if (o.ok) return { ...base, status: 200, ok: true, json: null, sansRequete: true, vu: o.vu === true, conv: o.conv || '', route: RE_UUID_CONV.test(String(o.route || '')) ? o.route : '', envoye: false, ...(o.deja === true ? { deja: true } : {}), ...(typeof o.etat === 'boolean' ? { etat: o.etat } : {}) };
   const avant = !o.parti && AVANT_LE_GESTE.has(String(o.code || ''));
   if (o.code === 'captcha') return { ...base, status: 0, ok: false, json: null, captcha: true, robot: true, ...(avant ? { pause: true, rienParti: true } : { incertain: true }), raison: PHRASE_CAPTCHA };
+  // 5.483 : la page a reçu un 429/403 AVANT le geste (étape arrêtée sans rien toucher) ⇒ la pause (posée par `etapeFormulaireBrute`),
+  //    rien n'est parti : « Vinted demande une pause », jamais « bouton introuvable ».
+  if (o.code === 'refus' && !o.parti && freinVinted(Number(o.status))) return { ...base, status: Number(o.status), ok: false, json: null, pause: true, rienParti: true, refusPage: true, raison: 'Vinted demande une pause : rien n’est parti.' };
   if (avant) return { ...base, status: 0, ok: false, json: null, rienParti: true, sansPage: o.code === 'identite' ? 'identite' : o.code === 'hors-file' ? 'file' : 'element', manque: o.manque || o.code, ...(o.absent === true ? { absent: true, voirTout: typeof o.voirTout === 'string' ? o.voirTout : '' } : {}), ...(Number(o.essais) > 0 ? { essais: Number(o.essais) } : {}), raison: o.code === 'identite' ? PHRASE_IDENTITE : (typeof o.raison === 'string' && o.raison) ? o.raison : PHRASE_ELEMENT(o.manque || o.code) };
   return { ...base, status: 0, ok: false, json: null, incertain: true, code: o.code || 'perdu' };
 }
@@ -23943,19 +23950,30 @@ function ligneDuFavori(l,cherche,cible){
 //    faisait défiler (`notifsLues` de l'étape `favoriListe`, inject.js) : [{ page, tot, l:[{id, link}] }]. Rend { n, page }
 //    (la ligne de CE favori : son id de notification, sinon ses DEUX identités, une seule ligne), { bout:true } (TOUTES les pages
 //    de 1 à la dernière lues par la page, sans elle — la seule preuve qu'elle n'y est plus), ou {} (pas su : rien n'est conclu).
+// 5.483 : les pages sont rangées par TAILLE (`taille` = `per_page`) puis par numéro : la cloche (5 par page) et la page complète
+//    (15 par page) ont chacune leur « page 1 » ; mêlées, la liste n'était jamais « lue jusqu'au bout » (F1T/F1X du banc). Le
+//    favori trouvé dans n'importe quelle série (par identité) ; « trop ancien » seulement quand UNE série est lue de sa page 1
+//    à sa dernière page (son `total_pages`, ou sa première page vide), sans trou.
 function clocheDesPagesLues(pages,notificationId,cible){
-  const cherche=String(notificationId||''),par={};let tot=null,vide=0;
+  const cherche=String(notificationId||''),series={};
   for(const p of Array.isArray(pages)?pages:[]){
     if(!p||!Number.isInteger(p.page)||p.page<1||p.page>1000||!Array.isArray(p.l))continue;
-    par[p.page]=p.l.filter(x=>x&&typeof x==='object');if(Number.isInteger(p.tot)&&p.tot>=0)tot=Math.max(tot==null?0:tot,p.tot);
-    if(!p.l.length&&(!vide||p.page<vide))vide=p.page;
+    const t=Number.isInteger(p.taille)&&p.taille>0&&p.taille<=1000?p.taille:0;
+    const s=series[t]||(series[t]={par:{},tot:null,vide:0});
+    s.par[p.page]=p.l.filter(x=>x&&typeof x==='object');if(Number.isInteger(p.tot)&&p.tot>=0)s.tot=Math.max(s.tot==null?0:s.tot,p.tot);
+    if(!p.l.length&&(!s.vide||p.page<s.vide))s.vide=p.page;
   }
-  for(const k of Object.keys(par).map(Number).sort((x,y)=>x-y)){const i=ligneDuFavori(par[k],cherche,cible);if(i>=0)return {n:par[k][i],page:k};}
-  if(!par[1])return {};
-  const jusqua=vide?vide-1:tot;
-  if(jusqua==null)return {};
-  for(let k=1;k<=jusqua;k++)if(!par[k])return {};
-  return {bout:true};
+  const tailles=Object.keys(series).map(Number).sort((x,y)=>x-y);
+  for(const t of tailles){const par=series[t].par;for(const k of Object.keys(par).map(Number).sort((x,y)=>x-y)){const i=ligneDuFavori(par[k],cherche,cible);if(i>=0)return {n:par[k][i],page:k};}}
+  for(const t of tailles){
+    const {par,tot,vide}=series[t];
+    if(!par[1])continue;
+    const jusqua=vide?vide-1:tot;
+    if(jusqua==null)continue;
+    let complet=true;for(let k=1;k<=jusqua;k++)if(!par[k]){complet=false;break;}
+    if(complet)return {bout:true};
+  }
+  return {};
 }
 // Le chemin de la page complète des notifications, LU sur la page (« Voir tout » ou le lien de la cloche) et retenu.
 const PAGE_NOTIFS='vrmPageNotifs';

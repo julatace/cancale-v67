@@ -86,7 +86,7 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
     if (!u || u.sub !== U.id) return j(401, { message: 'session' });
     const owner = U.id, maintenant = Date.now();
     let c = {}; try { c = corps ? JSON.parse(corps) : {}; } catch (_) {}
-    S.appels.push({ m: req.method, action: c.action || (req.method === 'GET' ? 'lire' : ''), at: maintenant, jeton: c.jeton, brut: c.brut });
+    S.appels.push({ m: req.method, action: c.action || (req.method === 'GET' ? 'lire' : ''), at: maintenant, jeton: c.jeton, brut: c.brut, resultat: c.resultat, raison: c.raison });
     try {
       let r;
       if (req.method === 'GET') r = { valeur: FF.vueFile(FF.initialiserFile(S.d), owner) };
@@ -204,7 +204,11 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
     const parItem = () => Object.fromEntries(jobs().map((x) => [String(x.itemId || String(x.id || '').split(':')[0]), `${x.etat}${x.raison ? ':' + x.raison : ''}${x.cause ? '/' + x.cause : ''}${x.etape ? '@' + x.etape : ''}`]));
     const reset = async () => {
       S.d = null; V.st.req = []; V.st.ancienneConv = 200; V.st.sansLogin = false; Object.assign(V.st, { avant: 0, intercale: null, paginer: false, clocheN: 0, pageTaille: 20, suiteMs: 0, offreAuFavori: false, champRiche: false }); REGLAGES.message = MSG_PSEUDO; V.st.forcer = []; V.st.captchaSur = null; V.st.commande = {}; V.st.convs.clear(); seed();
-      await dansSW(async () => { await chrome.storage.local.remove(['vrmFavorisCarte', 'vrmActionEnCours', 'vrmPauseVinted', 'vrmCaptcha', 'vrmFavorisApercu', 'vrmTextesRecents', 'vrmToutArrete', 'vrmSortes', 'vrmActions']); });
+      await dansSW(async () => { await chrome.storage.local.remove(['vrmFavorisCarte', 'vrmActionEnCours', 'vrmPauseVinted', 'vrmCaptcha', 'vrmFavorisApercu', 'vrmTextesRecents', 'vrmToutArrete', 'vrmSortes', 'vrmActions', 'vrmFavorisFaits', 'vrmFavorisFaitsN']); });
+      // (1er déc.) `vrmFavorisFaits` / `vrmFavorisFaitsN` : le registre « jamais deux fois » (5.455.4) et ce qui a été fait par favori.
+      // Le faux Vinted repart d'un monde neuf à chaque scénario (conversations vidées) alors que les articles et les acheteurs
+      // sont les MÊMES : sans cette remise, le registre (à raison) disait « déjà en conversation » à tous les scénarios après F1
+      // dès que F1 envoyait vraiment (5.476 au banc). F9 (« rien ne part deux fois ») le juge DANS son scénario, rien n'est retiré.
       // (25 nov.) `vrmSortes` (15 favoris/h) et `vrmActions` (50 actions/h, réserve 5 ⇒ 45) : chaque scénario part d'une heure
       // vide — depuis que F1P réussit (5.450), F1…F1P font 15 favoris = 45 actions (ouverture, message, offre) et F1T restait
       // « en attente » du plafond d'actions de l'heure.
@@ -311,7 +315,12 @@ const extId = (dir) => crypto.createHash('sha256').update(path.resolve(dir)).dig
       // 5.450 : la ligne du favori dit « Pas envoyé · Vinted demande une pause » ; la fenêtre « En pause (Vinted) jusqu'à … ».
       const f5 = await attendreQue(async () => { const x = await fenetre(); return x.a && x.a.attente === 'pause' ? x : null; }, 30000, 1000) || f;
       const l5 = f5.a && Array.isArray(f5.a.lignes) ? f5.a.lignes : [];
-      dit(l5.some((l) => l.etat === 'pas' && l.r === 'pause_vinted') && !l5.some((l) => l.r === 'vinted_frein'), 'la ligne : « Pas envoyé · Vinted demande une pause »', JSON.stringify(l5.map((l) => [l.etat, l.r])));
+      // 5.484 : l'extension DIT au serveur « Vinted demande une pause » (`terminer`, raison `pause_vinted`) — jamais « bouton
+      //    introuvable ». La ligne : « Pas envoyé · Vinted demande une pause », ou « en attente » quand la file du serveur remet ce
+      //    favori à plus tard (`ATTENTES_FILE`, 5.459.1 : rien d'écrit, il repart seul après la pause) — jamais une autre raison.
+      const fins5 = S.appels.filter((x) => x.action === 'terminer').map((x) => (x.brut && typeof x.brut === 'object' ? FP.traduireResultatFavori(x.brut) : { resultat: x.resultat, raison: x.raison }));
+      dit(fins5.length >= 1 && fins5.every((t) => t.resultat === 'refuse' && t.raison === 'pause_vinted'), 'l’extension dit « Vinted demande une pause » (raison `pause_vinted`), pas « bouton introuvable »', JSON.stringify(fins5));
+      dit(l5.length === 3 && l5.every((l) => (l.etat === 'pas' && l.r === 'pause_vinted') || (l.etat === 'attente' && !l.r)), 'la ligne : « Pas envoyé · Vinted demande une pause » ou « en attente » (repart après la pause), jamais une autre raison', JSON.stringify(l5.map((l) => [l.etat, l.r])));
       dit(f5.a && f5.a.attente === 'pause' && Number(f5.a.pauseVintedJusqua) > Date.now(), 'la fenêtre : « En pause (Vinted) jusqu’à … » (l’heure de la pause posée)', JSON.stringify(f5.a && { attente: f5.a.attente, jusqua: f5.a.pauseVintedJusqua }));
       const tw5 = ctx.pages().find((p) => /vinted\.fr/.test(p.url()));
       const etape5 = tw5 ? await tw5.evaluate(() => { const h = document.querySelector('vrm-action, #vrm-action-hote'); const r = h && h.shadowRoot; const e = (r || document).querySelector('[data-fav-etape]'); return e ? { k: e.getAttribute('data-fav-etape'), t: e.textContent } : null; }).catch(() => null) : null;
