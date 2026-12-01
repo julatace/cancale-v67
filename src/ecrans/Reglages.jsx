@@ -182,6 +182,8 @@ import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
 import { TuileRadio as TuileRadioNatif } from '../natif/Segmente.jsx';   // (24 nov., style-graphite) les tuiles de style
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';   // (21 nov., ux-reglages) Paramètres en liste groupée native
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
+import { ListeAppareils } from '../connexions/Appareils.jsx';   // (1er déc., parametres-pro) les appareils, avec leur logo
+import { useFaitsConnexions, calculerVue } from '../connexions/EcranConnexions.jsx';
 import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleChoix.js';   // (24 nov., style-graphite) les dix styles à essayer
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
@@ -2038,6 +2040,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const etroit = useEtroitReglages();
   const streamOn = useStream();
   const presentationOn = usePresentation();
+  const reglesStreamP = useReglesStream();
   const [nMuetsPush, setNMuetsPush] = React.useState(null);
   const capte = useReglageCapte();   // (14 nov., ext. 5.377)
   const [rechercheReglage, setRechercheReglage] = React.useState('');
@@ -2329,9 +2332,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // haut : un réglage), et son programme dans un sous-écran à son nom — le titre
       // « Mode stream » n'est plus écrit deux fois dans le sous-écran.
       // (23 nov., Julien présente VRM) Le mode présentation (src/modeStream.js) : programme fixe, propre à l'appareil.
-      { id:'presentation', type:'switch', ic:'presentation', lib:tr('presentation.lib'), desc:tr('presentation.desc'), on:!!presentationOn, onClick:()=>poserPresentation(!presentationOn), data:{ 'data-reglage-presentation': presentationOn ? 'on' : 'off' } },
-      { id:'stream-on', type:'switch', ic:'stream', lib:tr('reglages.stream-on.lib'), desc:tr('reglages.stream-on.desc'), on:!!streamOn, onClick:()=>poserStream(!streamOn), data:{ 'data-reglage-stream-on': streamOn ? 'on' : 'off' } },
-      { id:'stream', type:'panneau', nu:true, ic:'filter', lib:tr('reglages.stream.lib'), desc:tr('reglages.stream.desc'), data:{ 'data-reglage-stream': streamOn ? 'on' : 'off' }, el:<ReglagesStream/> },
+      // (1er déc., parametres-pro — Julien : « le mode streaming en bas à gauche… met-le dans Paramètres : je fais du streaming
+      // oui / non ») UNE rangée « Streaming et vidéos · Oui/Non » : la question, puis, si oui, ce qu'il cache (src/modeStream.js).
+      // La présentation et l'interrupteur du stream sont DANS ce panneau ; les anciens liens (`presentation`, `stream-on`) y mènent.
+      { id:'stream', type:'panneau', nu:true, ic:'stream', lib:tr('stream.pro.lib'), desc:tr('stream.pro.desc'), val: reglesStreamP.bouton ? tr('stream.pro.oui') : tr('stream.pro.non'), data:{ 'data-reglage-stream': streamOn ? 'on' : 'off', 'data-reglage-je-streame': reglesStreamP.bouton ? 'oui' : 'non', 'data-reglage-presentation': presentationOn ? 'on' : 'off' }, el:<ReglagesStream/> },
       // (15 nov.) Au téléphone, « Taille du texte » (ci-dessus) remplace ce réglage : il ne reste que s'il porte une valeur à défaire.
       (!etroit || readZoom() !== '1') && { id:'zoom', type:'panneau', nu:true, ic:'agrandir', lib:tr('reglages.zoom.lib'), desc:tr('reglages.zoom.desc'), val:valZoom, el:<ZoomSetting nu/> },
       urlWidget && { id:'widget', type:'panneau', nu:true, ic:'device', lib:tr('reglages.widget.lib'), desc:tr('reglages.widget.desc'), el:widget },
@@ -2502,7 +2506,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const catsV2 = (() => {
     const par = new Map(categories.map((c) => [c.id, c]));
     const sc = par.get('securite-comptes'), dn = par.get('donnees');
-    const fus = sc || dn ? { id: 'securite-donnees', ic: 'shield', expert: false, groupes: [...((sc && sc.groupes) || []), ...((dn && dn.groupes) || [])], ids: [...((sc && sc.ids) || []), ...((dn && dn.ids) || [])] } : null;
+    const fus = sc || dn ? { id: 'securite-donnees', ic: 'lock', expert: false, groupes: [...((sc && sc.groupes) || []), ...((dn && dn.groupes) || [])], ids: [...((sc && sc.ids) || []), ...((dn && dn.ids) || [])] } : null;
     if (fus) par.set('securite-donnees', fus);
     // (17 nov., revue) Apparence et langue sans doublons : l'interrupteur « Mode sombre » fait la même chose que « Apparence »
     // (Clair / Sombre / comme l'appareil) — il n'est pas montré ici (le lot apparence-rangee, PR #1235, le retire pour tous) ;
@@ -2569,13 +2573,18 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   };
   // La rangée d'une catégorie : son icône, son nom, ce qu'on y trouve (une ligne), son état, le chevron.
   // `data-categorie-contient` : les rangées qu'elle range (la recherche et les bancs y trouvent un réglage).
+  // (1er déc., parametres-pro) L'icône d'une section : la MÊME que la barre latérale, au trait, sans médaillon coloré
+  // (Julien : « ça fait trop jeu vidéo ») ; « Mon compte » porte la photo du compte (comme le Mac), sinon son initiale.
+  const icCategorie = (c, classe) => (c.id === 'compte' && AUTH.user
+    ? <span className={classe + ' pm-pro-av'} aria-hidden="true" data-pm-ic={c.id}><AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/></span>
+    : <span className={classe} aria-hidden="true" data-pm-ic={c.id}><Icon name={c.ic} size={20}/></span>);
   const ligneCategorie = (c, { surClic, actif } = {}) => {
     const v = valeurCat(c);
     const ambre = c.id === 'donnees' && derniereSauvegarde.old;
     return (
       <button key={c.id} type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-categorie-ouvrir={c.id} data-categorie-contient={` ${c.ids.join(' ')} `}
         {...(c.id === 'compte' ? { 'data-vue': 'compte' } : {})} aria-current={actif ? 'true' : undefined} onClick={surClic}>
-        <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>
+        {icCategorie(c, 'vrm-pm-cat-ic')}
         <span className="vrm-set-lib"><b style={{color:C.text}}>{titreCat(c.id)}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr(`parametres.cat.${c.id}.desc`)}</small></span>
         {v && <span className="vrm-set-val" data-categorie-valeur={c.id} style={{color: ambre ? C.warn : C.muted}}>{v}</span>}
         {chevron}
@@ -2585,20 +2594,6 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (15 nov., maquette « Verre dépoli ») UNE TUILE de catégorie : l'icône dans sa pastille, le nom, la valeur
   // (celle de `valeurCat`, rien d'inventé : pas de valeur ⇒ rien). La phrase de la catégorie reste pour les
   // lecteurs d'écran. Toute la tuile se touche.
-  const tuileCategorie = (c) => {
-    const v = valeurCat(c);
-    const ambre = c.id === 'donnees' && derniereSauvegarde.old;
-    return (
-      <button key={c.id} type="button" className="vg-carte vg-pm-tuile" data-categorie-ouvrir={c.id} data-categorie-contient={` ${c.ids.join(' ')} `} onClick={() => ouvrirCategorie(c.id)}>
-        <span className="vg-pm-tuile-ic" aria-hidden="true"><Icon name={c.ic} size={20}/></span>
-        <b className="vg-pm-tuile-nom">{titreCat(c.id)}</b>
-        <small className="vg-sr">{tr(`parametres.cat.${c.id}.desc`)}</small>
-        {v ? <span className={'vg-pm-tuile-val' + (ambre ? ' is-ambre' : '')} data-categorie-valeur={c.id}>{v}</span> : null}
-      </button>
-    );
-  };
-  // (17 nov., nouveau design · phase 2) La rangée d'une catégorie, en `RangeeTouchable` : icône teintée, nom, la valeur de
-  // `valeurCat` (rien d'inventé), le chevron ; la phrase reste pour les lecteurs d'écran. Le même geste, les mêmes data-*.
   const allerAutomatisations = () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' });   // (20 nov.) dans l'extension
   const rangeeCatV2 = (c) => {
     const pl = c.id === 'compte' ? (reglePlanCourante() || {}).plan : null;
@@ -2606,7 +2601,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     const ambre = (c.id === 'donnees' || c.id === 'securite-donnees') && derniereSauvegarde.old;
     return (
       <RangeeTouchable key={c.id} className="v2-pm-rangee" onClick={() => ouvrirCategorie(c.id)} attrs={{ 'data-categorie-ouvrir': c.id, 'data-categorie-contient': ` ${c.ids.join(' ')} ` }}>
-        <span className="v2-pm-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={18}/></span>
+        {icCategorie(c, 'v2-pm-ic')}
         <span className="v2-pm-lib">{titreCat(c.id)}<span className="vg-sr">{' — ' + tr(`parametres.cat.${c.id}.desc`)}</span></span>
         {v ? <span className={'v2-pm-val' + (ambre ? ' is-ambre' : '')} data-categorie-valeur={c.id}>{v}</span> : null}
         <span className="v2-pm-chev" aria-hidden="true">{chevron}</span>
@@ -2632,7 +2627,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   };
   const ecranCategorie = (c, { avecTitre }) => (
     <section key={c.id} id={`parametres-${c.id}`} className="vrm-pm-cat" data-categorie-ecran={c.id}>
-      {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}><span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat={c.id}><Icon name={c.ic} size={17}/></span>{titreCat(c.id)}</h2>}
+      {avecTitre && <h2 className="vrm-pm-cat-h" style={{color:C.text}}>{titreCat(c.id)}</h2>}
       {c.expert && <p className="vrm-pm-expert" data-reglages-expert="" style={{color:C.muted}}>{tr('parametres.expert')}</p>}
       {teteCategorie(c.id)}
       {c.groupes.map((g) => groupe({ id: g.id, titre: g.titreCle ? tr(g.titreCle) : (g.titre || null), items: g.items, pied: g.pied }))}
@@ -2650,6 +2645,75 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const pageReglages = etroit && !q && (ouvert || catOuverte) ? (ouvert ? titreRetour : tr('ecran.settings')) : '';
   React.useEffect(() => { try { window.__vrmPageReglages = pageReglages || ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, [pageReglages]);
   React.useEffect(() => () => { try { window.__vrmPageReglages = ''; window.dispatchEvent(new Event('vrm:page-reglages')); } catch (_) {} }, []);
+
+  // ── (1er déc., parametres-pro — Julien : « quand on descend c'est le côté gauche qui descend pas celui de droite ») ──
+  // ORDINATEUR, comme les Réglages du Mac : DEUX volets de la hauteur de la fenêtre. À gauche, ce qui ne bouge pas (titre,
+  // recherche, les sections) ; à droite, la section ou le panneau ouvert, qui défile SEUL. Un panneau s'ouvre DANS le volet
+  // de droite (« ‹ Section » le referme), la liste de gauche reste en place. Les panneaux restent montés (`hidden`).
+  const bureauRef = React.useRef(null), droiteRef = React.useRef(null);
+  const [hautBureau, setHautBureau] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (etroit) return undefined;
+    const mesurer = () => {
+      const el = bureauRef.current; if (!el) return;
+      let p = el.parentElement;
+      while (p && p !== document.body && p !== document.documentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') break; p = p.parentElement; }
+      const fen = !p || p === document.body || p === document.documentElement;
+      const r = el.getBoundingClientRect();
+      const dessus = fen ? r.top + window.scrollY : r.top - p.getBoundingClientRect().top + p.scrollTop;
+      const visible = fen ? window.innerHeight : p.clientHeight;
+      const haut = Math.max(420, Math.round(visible - dessus - 12));
+      setHautBureau((h) => (h === haut ? h : haut));
+    };
+    mesurer();
+    window.addEventListener('resize', mesurer);
+    return () => window.removeEventListener('resize', mesurer);
+  }, [etroit]);
+  React.useEffect(() => { if (!etroit && droiteRef.current) droiteRef.current.scrollTop = 0; }, [etroit, sous, catActive, rechercheReglage]);
+  const bureauPro = () => {
+    const cats = designV2 ? catsV2 : categories;
+    const idActif = ouvert && catDuPanneau ? idV2(catDuPanneau) : idV2(catActive || cat || 'compte');
+    const section = cats.find((x) => x.id === idActif) || cats[0];
+    const choisir = (id) => { setSous(null); setRechercheReglage(''); setCatActive(id); setCat(null); };
+    return (
+      <div className="vrm-pm-bureau pm-pro" ref={bureauRef} data-pm-pro="" style={hautBureau ? { height: hautBureau } : undefined}>
+        <nav className="vrm-pm-sommaire pm-pro-cote" aria-label={tr('ecran.settings')} data-pm-cote="">
+          <div className="vrm-set-tete"><h2 className="vrm-set-h1" aria-hidden="true" data-titre-visuel="">{tr('ecran.settings')}</h2><StatutSauvegardeReglages/></div>
+          <ChampRecherche valeur={rechercheReglage} onChange={setRechercheReglage} placeholder={designV2 ? tr('v2.pm.chercher') : tr('parametres.recherche.placeholder')} label={tr('reglages.recherche.label')} micro voix="brut" className="vrm-set-recherche" data-recherche-reglages=""/>
+          <ReglagesPasLus/>
+          {MULTI_USER && !AUTH.user ? profil : null}
+          <AlerteParametres onVoir={() => allerAuReglage('toutvabien')}/>
+          <div className="vrm-set-liste pm-pro-liste" data-categories-reglages="" data-onglets-reglages="">
+            {cats.map((c) => ligneCategorie(c, { actif: !q && section && section.id === c.id, surClic: () => choisir(c.id) }))}
+            <button type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-auto-ouvrir="" onClick={allerAutomatisations}>
+              <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-ic="auto"><Icon name="spark" size={20}/></span><span className="vrm-set-lib"><b>{tr('auto.titre')}</b><small className="vrm-set-desc">{tr('auto.desc')}</small></span>{chevron}
+            </button>
+          </div>
+        </nav>
+        <div className="vrm-pm-contenu pm-pro-droite" ref={droiteRef} data-pm-droite="" tabIndex={-1}>
+          {ouvert ? (<>
+            <div className="vrm-set-nav ux-pm-barre" data-ux-pm-barre="">
+              <BoutonNatif variante="texte" className="vrm-set-retour ux-pm-retour" icone={<GlypheNatif nom="chevron" taille={22} className="n-barre-retour-fleche"/>} onClick={fermerSous} attrs={{ 'data-sous-retour': '', 'aria-label': tr('natif.retourVers', { ecran: catDuPanneau ? titreCat(idV2(catDuPanneau)) : tr('ecran.settings') }) }}>{catDuPanneau ? titreCat(idV2(catDuPanneau)) : tr('ecran.settings')}</BoutonNatif>
+            </div>
+            <h2 className="vrm-set-h1 vrm-set-sous-h ux-pm-titre pm-pro-titre" data-ux-pm-titre="">{ouvert.lib}</h2>
+          </>) : q ? (
+            resultats.length ? <>
+              <p className="vrm-settings-search-info" role="status" data-recherche-trouves={nTrouves}>{tr('reglages.recherche.trouves', { n: nTrouves })}</p>
+              {designV2 ? <div className="v2-pm-liste" data-v2-pm-resultats="">{resultats.flatMap((g) => g.items).filter((it) => it && it.lib).map((it) => (
+                <RangeeTouchable key={it.id} className="v2-pm-rangee" onClick={() => allerARangee(it.id)} attrs={{ 'data-v2-pm-resultat': it.id, 'data-reglage-id': it.id, ...(it.type === 'panneau' ? { 'data-sous-ouvrir': it.id } : {}) }}>
+                  <span className="v2-pm-lib">{it.lib}</span>
+                  {sectionDeRangee(it.id) ? <span className="v2-pm-val">{tr('v2.pm.trouve', { section: titreCat(sectionDeRangee(it.id)) })}</span> : null}
+                  <span className="v2-pm-chev" aria-hidden="true">{chevron}</span>
+                </RangeeTouchable>))}</div> : resultats.map(groupe)}
+            </> : <div role="status" className="vrm-set-rien" data-recherche-trouves="0"><p style={{ margin: '0 0 4px' }}>{tr('reglages.recherche.rien', { q })}</p><Bouton variante="discret" onClick={() => setRechercheReglage('')}>{tr('reglages.recherche.effacer')}</Bouton></div>
+          ) : section ? <div data-v2-pm-section={section.id}>{ecranCategorie(section, { avecTitre: true })}</div> : null}
+          {panneaux.map((it) => (it.paresseux && (!ouvert || ouvert.id !== it.id)) ? null : <div key={it.id} hidden={!ouvert || ouvert.id !== it.id} data-sous-ecran={it.id} className={it.titreInterne ? 'vrm-set-sans-titre' : undefined}>
+            {contenuPanneau(it, false)}
+          </div>)}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div ref={racine} className="vrm-set vrm-pm" data-espace="autres" data-reglages-disposition={etroit ? 'telephone' : 'ordinateur'} data-sous-ecran-ouvert={ouvert ? ouvert.id : ''}
@@ -2672,6 +2736,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           l'iPhone la referme (avant : il quittait Paramètres pour le Menu, la catégorie perdue). UNE entrée tant qu'une page
           est ouverte (passer de la catégorie à un de ses panneaux n'en ajoute pas ; le retour revient d'un cran). */}
       {etroit && !q && (ouvert || catOuverte) ? <FermeAuRetour fermer={() => { if (ouvert) fermerSous(); else fermerCategorie(); }}/> : null}
+      {etroit ? (<>
       {ouvert ? (
         // ── LE PANNEAU D'UN RÉGLAGE : « ‹ sa catégorie » (téléphone) ou « ‹ Paramètres » ──
         // (21 nov., ux-reglages, audit design n° 34) UN retour : « ‹ Paramètres » (ou « ‹ sa catégorie ») en texte accent,
@@ -2731,11 +2796,18 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               </div>
             </section>
             ) :
-            <section className="vrm-pm-racine vg-pm-racine">
-              <div className="vg-pm-cats" data-categories-reglages="" data-onglets-reglages="">
+            // (1er déc., parametres-pro — Julien : « ça fait trop jeu vidéo ») Plus de tuiles : la liste des Réglages d'iPhone —
+            // « Mon compte » en tête, puis une rangée par section (l'icône de la barre, le nom, la valeur, le chevron).
+            <section className="vrm-pm-racine pm-pro-tel">
+              <div className="pm-pro-tel-cats" data-categories-reglages="" data-onglets-reglages="">
                 {categories.filter((c) => c.id === 'compte').map((c) => carteCompte(c))}
-                <div className="vg-pm-grille">
-                  {categories.filter((c) => c.id !== 'compte' && !c.expert).concat(categories.filter((c) => c.expert)).map((c) => tuileCategorie(c))}
+                <div className="vrm-set-liste pm-pro-tel-liste">
+                  {categories.filter((c) => c.id !== 'compte' && !c.expert).concat(categories.filter((c) => c.expert)).map((c) => ligneCategorie(c, { surClic: () => ouvrirCategorie(c.id) }))}
+                </div>
+                <div className="vrm-set-liste pm-pro-tel-liste" data-auto-entree="">
+                  <button type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-auto-ouvrir="" onClick={allerAutomatisations}>
+                    <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-ic="auto"><Icon name="spark" size={20}/></span><span className="vrm-set-lib"><b>{tr('auto.titre')}</b><small className="vrm-set-desc">{tr('auto.desc')}</small></span>{chevron}
+                  </button>
                 </div>
               </div>
             </section>
@@ -2760,6 +2832,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!ouvert || ouvert.id!==it.id} data-sous-ecran={it.id} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}
       </div>)}
+      </>) : bureauPro()}
     </div>
   );
 }
@@ -4759,45 +4832,44 @@ function ReglagesStream() {
     ...(regles.contient[0] ? [`${regles.contient[0]} édition limitée · 120,00\u00a0€`] : []),
     ...(essai.trim() ? [essai] : []),
   ];
+  // (1er déc., parametres-pro — Julien : « Je fais du streaming / des vidéos : oui / non », puis il choisit ce qu'il cache)
+  // UNE question d'abord (`bouton` du programme, synchronisé : le bouton « Stream » n'existe dans la coque que si c'est
+  // « oui ») ; « oui » montre le reste : cacher maintenant (cet appareil), la présentation, ce qui est caché, les photos,
+  // puis les mots et l'aperçu repliés. Les mêmes clés qu'avant (`vrm_stream_regles`, `vrm_stream`, `vrm_presentation`).
+  const presentation = usePresentation();
+  const oui = !!regles.bouton;
+  const ligneInter = ({ id, lib, desc, actif, onClick, data }) => (
+    <div key={id} className="vrm-set-ligne" {...(data || {})}>
+      <span className="vrm-set-lib"><b style={{color:C.text}}>{lib}</b>{desc ? <small className="vrm-set-desc" style={{color:C.muted}}>{desc}</small> : null}</span>
+      <Interrupteur on={!!actif} label={lib} onClick={onClick}/>
+    </div>
+  );
   return (
-    <div className="vrm-stream-reglages" data-stream-reglages="">
-      <div className="vrm-set-ligne" data-stream-reglage={on ? 'on' : 'off'}>
-        <IconeReglage name="stream"/>
-        <span className="vrm-set-lib"><b style={{color:C.text}}>Mode stream</b><small style={{color:C.muted}}>{regles.bouton ? 'Sur cet appareil. Le bouton « Stream » en haut de l’écran fait la même chose.' : 'Sur cet appareil.'}</small></span>
-        <Interrupteur on={on} label="Mode stream" onClick={() => poserStream(!on)}/>
+    <div className="vrm-stream-reglages" data-stream-reglages="" data-stream-je-streame={oui ? 'oui' : 'non'}>
+      <div className="vrm-set-liste">
+        {ligneInter({ id: 'question', lib: tr('stream.pro.question'), desc: tr(oui ? 'stream.pro.question.oui' : 'stream.pro.question.non'), actif: oui, onClick: () => changer({ bouton: !oui }), data: { 'data-stream-option': 'bouton', 'data-stream-bouton': oui ? '1' : '0' } })}
+        {oui || on ? ligneInter({ id: 'maintenant', lib: tr('stream.pro.maintenant'), desc: tr('stream.pro.maintenant.desc'), actif: on, onClick: () => poserStream(!on), data: { 'data-stream-reglage': on ? 'on' : 'off' } }) : null}
+        {oui || presentation ? ligneInter({ id: 'presentation', lib: tr('stream.pro.presentation'), desc: tr('stream.pro.presentation.desc'), actif: presentation, onClick: () => poserPresentation(!presentation), data: { 'data-reglage-presentation': presentation ? 'on' : 'off' } }) : null}
       </div>
-      {/* (6 nov.) Julien : « pour le bouton stream tu peux faire une option qui
-          n'apparaît que si on le sélectionne dans les paramètres ». Éteint par défaut ;
-          synchronisé avec le programme. Sans lui, l'œil en haut cache les montants. */}
-      <div className="vrm-set-ligne" data-stream-option="bouton" data-stream-bouton={regles.bouton ? '1' : '0'}>
-        <span className="vrm-set-lib"><b style={{color:C.text}}>Afficher le bouton Stream</b><small style={{color:C.muted}}>{regles.bouton ? 'En haut de l’écran, à la place de l’œil des montants.' : 'Sinon, l’œil en haut de l’écran cache les montants.'}{on && !regles.bouton ? ' Le bouton reste affiché tant que le mode stream est allumé.' : ''}</small></span>
-        <Interrupteur on={!!regles.bouton} label="Afficher le bouton Stream" onClick={() => changer({ bouton: !regles.bouton })}/>
-      </div>
-      <h3 className="vrm-stream-h" style={{color:C.muted}}>Ce qui est caché</h3>
-      <div className="vrm-stream-cats">
-        {STREAM_CATEGORIES.map(([k, lib]) => (
+      {oui ? <>
+      <h3 className="vrm-stream-h" style={{color:C.muted}}>{tr('stream.pro.cache')}</h3>
+      <div className="vrm-stream-cats vrm-set-liste">
+        {['montants', 'acheteurs', 'adresses', 'codes', 'comptes', 'numeros', 'bordereaux'].filter((k) => STREAM_CATEGORIES.some(([c]) => c === k)).map((k) => (
           <div key={k} className="vrm-set-ligne" data-stream-cat={k} data-stream-cache={regles[k] ? '1' : '0'}>
-            <span className="vrm-set-lib"><b style={{color:C.text}}>{lib}</b></span>
-            <Interrupteur on={!!regles[k]} label={lib} onClick={() => changer({ [k]: !regles[k] })}/>
+            <span className="vrm-set-lib"><b style={{color:C.text}}>{tr('stream.pro.cat.' + k)}</b></span>
+            <Interrupteur on={!!regles[k]} label={tr('stream.pro.cat.' + k)} onClick={() => changer({ [k]: !regles[k] })}/>
           </div>
         ))}
       </div>
+      <h3 className="vrm-stream-h" style={{color:C.muted}}>{tr('stream.pro.photos')}</h3>
+      <div className="vrm-stream-cats vrm-set-liste">
+        {ligneInter({ id: 'photos', lib: tr('stream.pro.photosMots'), actif: regles.photos, onClick: () => changer({ photos: !regles.photos }), data: { 'data-stream-option': 'photos', 'data-stream-cache': regles.photos ? '1' : '0' } })}
+        {ligneInter({ id: 'photosToutes', lib: tr('stream.pro.photosToutes'), actif: regles.photosToutes, onClick: () => changer({ photosToutes: !regles.photosToutes }), data: { 'data-stream-option': 'photosToutes', 'data-stream-cache': regles.photosToutes ? '1' : '0' } })}
+      </div>
+      <details className="vrm-stream-plus" data-stream-plus="">
+      <summary>{tr('stream.pro.mots')}</summary>
       <h3 className="vrm-stream-h" style={{color:C.muted}}>Tes mots</h3>
       {STREAM_LISTES.map(([k, lib]) => <ListeMotsStream key={k} id={k} titre={lib} mots={regles[k]} onChange={(l) => changer({ [k]: l })}/>)}
-      {/* (6 nov.) Julien : « je veux que on puisse aussi flouter les photos en lien
-          avec ce que on veut cacher ». La règle des photos est celle du texte
-          (src/modeStream.js, `photoACacherSelon`). */}
-      <h3 className="vrm-stream-h" style={{color:C.muted}}>Photos</h3>
-      <div className="vrm-stream-cats">
-        <div className="vrm-set-ligne" data-stream-option="photos" data-stream-cache={regles.photos ? '1' : '0'}>
-          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter aussi les photos</b><small style={{color:C.muted}}>Articles avec une de tes marques ou un de tes mots.</small></span>
-          <Interrupteur on={!!regles.photos} label="Flouter aussi les photos" onClick={() => changer({ photos: !regles.photos })}/>
-        </div>
-        <div className="vrm-set-ligne" data-stream-option="photosToutes" data-stream-cache={regles.photosToutes ? '1' : '0'}>
-          <span className="vrm-set-lib"><b style={{color:C.text}}>Flouter toutes les photos</b><small style={{color:C.muted}}>Toutes les photos d’articles, quels que soient tes mots.</small></span>
-          <Interrupteur on={!!regles.photosToutes} label="Flouter toutes les photos" onClick={() => changer({ photosToutes: !regles.photosToutes })}/>
-        </div>
-      </div>
       <h3 className="vrm-stream-h" style={{color:C.muted}}>Aperçu</h3>
       <div className="vrm-stream-apercu" data-stream-apercu="" style={{background:C.bg,border:`1px solid ${C.border}`}}>
         {lignes.map((t, i) => {
@@ -4819,6 +4891,8 @@ function ReglagesStream() {
       </div>
       <textarea className="vrm-stream-essai" value={essai} onChange={(e) => setEssai(e.target.value)} rows={2} placeholder="Essaie un texte : il s’affiche ci-dessus comme à l’écran" aria-label="Essayer un texte"
         style={{background:C.bg,color:C.text,border:`1px solid ${C.border}`}}/>
+      </details>
+      </> : null}
     </div>
   );
 }
@@ -6046,12 +6120,31 @@ function ConnexionsSetting({comptes=[],onComptes,onPlateforme}) {
   const emails=etatDerniereLecture(mail),capture=etatDerniereLecture(capt);
   const lecture=[mail,capt,derniereExt,plantages].some(v=>v===undefined);
   const dateLisible=d=>{const t=Date.parse(d||'');return Number.isFinite(t)&&t<=Date.now()+300000?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'date non vérifiée';};
-  return <div data-connexions-panneau="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:14}}>
-    <div className="vrm-titre-panneau" style={{fontSize:15,fontWeight:600,color:C.text}}>État des connexions</div>
-    <div className="vrm-connexions-entete"><p style={{color:C.muted}}>Une donnée ancienne ne veut pas dire « déconnecté ».</p><Bouton variante="secondaire" icone="sync" onClick={actualiser} disabled={lecture}>{lecture?'Vérification…':'Actualiser les états'}</Bouton></div>
-    <section className="vrm-connexion-source" data-connexion="extension" style={{borderColor:C.border}}>
-      <h3>Extension · ce navigateur</h3><strong style={{color:extension.etat==='action'?C.warn:C.text}}>{extension.titre}</strong><p style={{color:C.muted}}>{extension.detail}</p>
-      {ext.on&&codePerime()&&<p style={{color:C.warn}}>{textePerime()}</p>}
+  // (1er déc., parametres-pro — Julien : « État des connexions : beaucoup mieux ») Une liste calme : TES APPAREILS (le logo
+  // du navigateur et du système, « Connecté il y a 3 min » / « Éteint depuis 2 j », le dernier connecté d'abord), puis les
+  // dernières lectures et chaque compte ; l'installation, la version et les incidents sont repliés sous « Détails ».
+  const appareils = useFaitsConnexions({ suivre: true, autresSites: false });
+  const vueApp = calculerVue({ ...appareils, sites: null }, { comptesVinted: comptes, maintenant: appareils.at || Date.now() });
+  const relireTout = () => { actualiser(); if (appareils.relire) appareils.relire(); };
+  const quand = (x) => (x.date ? dateLisible(x.date) : x.titre);
+  return <div data-connexions-panneau="" className="cx-pro">
+    <div className="cx-pro-tete">
+      <BoutonNatif variante="secondaire" taille="compact" icone={<Icon name="sync" size={16}/>} indisponible={lecture} onClick={relireTout} attrs={{ 'data-connexions-actualiser': '' }}>{lecture ? tr('reglages.cx.verif') : tr('reglages.cx.actualiser')}</BoutonNatif>
+      <BoutonNatif variante="texte" taille="compact" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=connexions' })); } catch (_) {} }} attrs={{ 'data-connexions-page': '' }}>{tr('reglages.cx.page')}</BoutonNatif>
+    </div>
+    <ListeAppareils vue={vueApp} maintenant={appareils.at || Date.now()} onRelire={relireTout}/>
+    <GroupeNatif titre={tr('reglages.cx.lectures')} attrs={{ 'data-connexions-lectures': '' }}>
+      <RangeeNatif titre={tr('reglages.cx.ici')} icone={<Icon name="link" size={20}/>} sousTitre={extension.titre} valeurForte={extension.etat === 'action'} attrs={{ 'data-connexion': 'extension', 'data-connexion-etat': extension.etat }}/>
+      <RangeeNatif titre={tr('reglages.cx.capture')} icone={<Icon name="box" size={20}/>} sousTitre={quand(capture)} attrs={{ 'data-connexion': 'capture', 'data-connexion-etat': capture.etat }}/>
+      <RangeeNatif titre={tr('reglages.cx.emails')} icone={<Icon name="mail" size={20}/>} sousTitre={quand(emails)} attrs={{ 'data-connexion': 'emails', 'data-connexion-etat': emails.etat }}/>
+    </GroupeNatif>
+    <SuiviComptes comptes={comptes} lignes={capt?.lignes||null} onComptes={onComptes}/>
+    {onPlateforme&&<div className="vrm-connexions-actions"><Bouton variante="secondaire" onClick={()=>onPlateforme('plat_leboncoin')}>Comptes Leboncoin</Bouton><Bouton variante="secondaire" onClick={()=>onPlateforme('plat_ebay')}>Comptes eBay</Bouton></div>}
+    <details className="vrm-connexion-source cx-pro-details" data-connexions-details="">
+      <summary>{tr('reglages.cx.details')}</summary>
+      <p style={{color:C.muted}}>{tr('reglages.cx.pourquoi')}</p>
+      <p style={{color:C.muted}}>{extension.detail}</p>
+      {ext.on&&codePerime()&&<p>{textePerime()}</p>}
       <details><summary>Installer ou mettre à jour l’extension</summary>
         <div className="vrm-connexions-actions">{(()=>{const b=installerExtensionIci();return b.boutique?<a href={b.lien} target="_blank" rel="noreferrer" data-ext-boutique={b.nav}>{b.nomBoutique} · mises à jour automatiques</a>:null;})()}<a href={`/VRM-extension.zip?v=${EXT_ATTENDUE}`} download>Ordinateur · version {EXT_ATTENDUE}</a>{boutiqueOrion()&&<a href={boutiqueOrion()} target="_blank" rel="noreferrer" data-orion-boutique="">Orion · depuis la boutique (mises à jour automatiques)</a>}<a href={`/VRM-Orion.xpi?v=${EXT_ATTENDUE}`} download>Orion · iPhone et iPad</a><a href={`/VRM-Orion-dossier.zip?v=${EXT_ATTENDUE}`} download data-orion-dossier="">Orion · en dossier</a></div>
         <p>Le zip se dézippe en un seul dossier : mets-le à la place de l'ancien, PUIS ⟳ sur VRM dans chaque navigateur (<code>chrome://extensions</code>, <code>edge://extensions</code>).</p>
@@ -6060,16 +6153,12 @@ function ConnexionsSetting({comptes=[],onComptes,onPlateforme}) {
         <a href="/VRM-Orion-installation.txt" target="_blank" rel="noopener noreferrer">Voir les instructions Orion</a>
       </details>
       <details><summary>Version qui a lu en dernier</summary><p>{derniereExt===undefined?'Lecture en cours…':derniereExt===null?'Cette information n’a pas pu être lue.':derniereExt==='aucune'?'Aucune version enregistrée.':`Version ${derniereExt.v} · ${dateLisible(derniereExt.at)}.`} Dernière capture, peut-être d’un autre appareil.</p></details>
-    </section>
-    <section className="vrm-connexion-source" data-connexion="capture" style={{borderColor:C.border}}><h3>Ce que l’extension a lu</h3><strong>{capture.titre}</strong>{capture.date&&<time dateTime={capture.date}>{dateLisible(capture.date)}</time>}<p style={{color:C.muted}}>Pour la rafraîchir : ouvre le compte sur sa plateforme, extension active.</p></section>
-    <SuiviComptes comptes={comptes} lignes={capt?.lignes||null} onComptes={onComptes}/>
-    {onPlateforme&&<div className="vrm-connexions-actions"><Bouton variante="secondaire" onClick={()=>onPlateforme('plat_leboncoin')}>Comptes Leboncoin</Bouton><Bouton variante="secondaire" onClick={()=>onPlateforme('plat_ebay')}>Comptes eBay</Bouton></div>}
-    <section className="vrm-connexion-source" data-connexion="emails" style={{borderColor:C.border}}><h3>E-mails reçus</h3><strong>{emails.titre}</strong>{emails.date&&<time dateTime={emails.date}>{dateLisible(emails.date)}</time>}<p style={{color:C.muted}}>Le dernier arrivé. Détail : « Réception des e-mails ».</p></section>
     {((Array.isArray(drift)&&drift.length>0)||(Array.isArray(plantages)&&plantages.length>0))&&<details className="vrm-connexion-source" style={{borderColor:C.border}}><summary>Incidents et détails pour l’assistance</summary>
       {Array.isArray(drift)&&drift.length>0&&<p>Le format de certaines réponses est à vérifier : {[...new Set(drift.map(x=>nomFamille(x.type)))].join(', ')}.</p>}
       {Array.isArray(plantages)&&plantages.length>0&&<p data-plantages={plantages.length}>{plantages.length} incident(s) observé(s) ces 7 derniers jours. Dernier : {plantages[0].message} · {dateLisible(plantages[0].at)}.</p>}
     </details>}
     <details className="vrm-connexion-source" style={{borderColor:C.border}}><summary>Version de l’application</summary><p>{BUILD_ID==='inconnue'?'Version non vérifiée.':`Compilation du ${BUILD_ID}.`}</p><Bouton variante="secondaire" onClick={()=>{if(window.__vrmForceUpdate)window.__vrmForceUpdate();else window.location.reload();}}>Recharger la dernière version</Bouton></details>
+    </details>
   </div>;
 }
 // ⟦← App.jsx #47⟧

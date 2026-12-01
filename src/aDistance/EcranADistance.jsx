@@ -22,6 +22,7 @@ import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, load, lireCap
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
 import { nomCompteLie } from '../comptesLies.js';
+import { usePhotosVinted, AvatarCompteSite } from '../comptesPhotos.jsx';   // (1er déc., parametres-pro) la photo de profil de chaque compte
 import {
   ADIST_ALLUME_MS, nouvelleCommandeDistance, deposerCommandeDistance, annulerCommandeDistance, lireCommandesDistance, lirePresences,
   groupesFile, etatOrdinateurs, ordinateurPour, selectBoite, conversationsDe, SELECT_FIL, filDe, vueCommandeDistance, signalFrais,
@@ -427,6 +428,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const [file, relireFile, ajouter, retirer] = useFile(rt);
   const [autres] = useComptesAutresSites(true);
   const [notes] = useNotes();   // 5.438 : la note de santé de chaque compte Vinted
+  const photos = usePhotosVinted(lireTout);   // { uid: url } — Vinted seulement ; les autres sites : leurs initiales
   const [lus, setLus] = React.useState(undefined);
   const [seg, setSeg] = React.useState('attente');
   const [guide, setGuide] = React.useState(false);
@@ -537,7 +539,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
           // 5.438 : la note du compte et, si elle a baissé sa cadence, la cadence appliquée — sur la rangée.
           const nt = c.site === 'vinted' && notes ? notes[c.id] : null;
           const sousNote = nt ? [tr('adist.note.court', { n: nt.n }), nt.reduite && nt.cap ? tr('adist.note.cap', { cap: nt.cap }) : '', nt.prec ? tr('adist.note.precieux') : ''].filter(Boolean).join(' · ') : '';
-          return <Rangee key={`${c.site}:${c.id}`} titre={c.nom || c.id} sousTitre={[sous, sousNote].filter(Boolean).join(' · ')} sousLignes={2} ton={vieux || (nt && nt.reduite) ? 'ambre' : 'neutre'} valeur={NOMS_SITES[c.site]} fin="chevron"
+          return <Rangee key={`${c.site}:${c.id}`} icone={<AvatarCompteSite nom={c.nom || c.id} photo={c.site === 'vinted' && photos ? photos[c.id] || '' : ''}/>} titre={c.nom || c.id} sousTitre={[sous, sousNote].filter(Boolean).join(' · ')} sousLignes={2} ton={vieux || (nt && nt.reduite) ? 'ambre' : 'neutre'} valeur={NOMS_SITES[c.site]} fin="chevron"
             onClick={() => setOuvert(c)}
             actions={vieux && ['vinted', 'leboncoin'].includes(c.site) ? [{ cle: 'relire', libelle: tr('adist.relire'), onClick: () => envoyer({ geste: 'relire', site: c.site, compte: c.id, args: {} }) }] : null}
             attrs={{ 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;

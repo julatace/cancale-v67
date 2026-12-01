@@ -11,3 +11,15 @@
 .cnx-journee-point { width: 8px; height: 8px; border-radius: 50%; background: var(--n-accent); flex: none; }
 .cnx-journee-texte { flex: 1 1 200px; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--n-encre); overflow-wrap: anywhere; }
 .cnx-journee .n-actions { margin: 0; padding: 0; flex: none; }
+/* (1er déc., parametres-pro) Les appareils : le logo du navigateur dans un disque neutre, le système en médaille. */
+.cnx-ic { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--n-gris-fond); color: var(--n-encre); flex: none; }
+.cnx-ic-sys { position: absolute; right: -3px; bottom: -3px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--n-carte); color: var(--n-encre-2); box-shadow: 0 0 0 1px var(--n-gris-bord); }
+.cnx-app-etat { display: inline-flex; align-items: center; gap: 6px; }
+.cnx-app-point { width: 7px; height: 7px; border-radius: 50%; background: var(--n-gris); flex: none; }
+.cnx-app-etat[data-cnx-app-etat="connecte"] .cnx-app-point { background: var(--n-vert); }
+/* Paramètres → État des connexions : deux boutons en tête, puis des groupes natifs ; les détails repliés en bas. */
+.cx-pro { display: flex; flex-direction: column; gap: 8px; }
+.cx-pro-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; }
+.cx-pro-details { margin-top: 8px; padding: 12px 16px; border: 1px solid var(--n-gris-bord); border-radius: var(--n-r-carte, 12px); background: var(--n-carte); color: var(--n-encre); }
+.cx-pro-details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.cx-pro-details p { margin: 6px 0; font-size: 13px; line-height: 18px; }

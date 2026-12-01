@@ -18,6 +18,7 @@ import { jaugeDuCompte } from '../jaugeActions.js';
 import { installerExtensionIci } from '../navigateurExtension.js';
 import { nomCompteLie } from '../comptesLies.js';
 import { Icon, AUTH, EXT_ATTENDUE, EXT_CAPACITES, lireTout, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useSansSouris } from '../App.jsx';
+import { IconeAppareil } from './Appareils.jsx';   // (1er déc., parametres-pro) le logo du navigateur et du système
 import './connexions.css';
 
 export const RELIRE_MS = 60000;
@@ -109,7 +110,7 @@ function RangeeNavigateur({ n, maintenant, iciVrm, homonyme = false }) {
   const sante = n.sante === undefined ? 'trop-ancienne' : n.sante === null ? 'pas-dit' : n.sante.every((s) => s.k === 'ok') ? 'ok' : 'probleme';
   return (
     <Rangee titre={nom} sousTitre={[vu, lienVrm ? tr('cnx.vrm.' + lienVrm) : ''].filter(Boolean).join(' · ')} valeur={valeur} valeurForte={v.etat === 'ancienne'}
-      icone={<Icon name={n.sys === 'iphone' || n.sys === 'android' || n.sys === 'ipad' ? 'device' : 'ecrans'} size={22}/>}
+      icone={<IconeAppareil nav={n.nav} sys={n.sys}/>}
       note={lit.length ? lit.map((t, i) => <React.Fragment key={'lit-' + t}>{i ? ' · ' : ''}<span>{t}</span></React.Fragment>) : tr('cnx.lit.rien')}
       pied={p ? (
         <div className="cnx-probleme" data-cnx-probleme={p.code}>

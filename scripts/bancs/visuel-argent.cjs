@@ -351,15 +351,16 @@ async function parametres(nav, taille, sombre) {
   try {
     await calme(pg);
     await pg.goto(`http://localhost:${P.PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' });
-    await pg.waitForSelector('[data-pm-cat]', { timeout: 40000 }).catch(() => {});
+    await pg.waitForSelector('[data-pm-ic]', { timeout: 40000 }).catch(() => {});
     await calme(pg);
     const m = await pg.evaluate(() => {
-      // Les médaillons des RANGÉES de sections (la tête d'une section à l'ordinateur garde son icône d'avant).
-      const med = [...document.querySelectorAll('[data-pm-cat]')].filter((e) => e.getClientRects().length && !e.closest('.vrm-pm-cat-h'));
-      const fond = (e) => (getComputedStyle(e).backgroundImage.match(/rgb\([^)]*\)/g) || ['aucun']).slice(-1)[0];
-      return { n: med.length, degrades: med.filter((e) => /gradient/.test(getComputedStyle(e).backgroundImage)).length, teintes: [...new Set(med.map(fond))].length };
+      // ⚠️ (1er déc., parametres-pro — Julien : « ça fait trop jeu vidéo, les icônes ne sont pas les mêmes que dans l'onglet à
+      // gauche ») Plus de médaillon teinté : l'icône de chaque section est au TRAIT, sans fond ni dégradé (celle de la barre).
+      const med = [...document.querySelectorAll('[data-pm-ic]')].filter((e) => e.getClientRects().length && e.getAttribute('data-pm-ic') !== 'compte');
+      const fond = (e) => { const cs = getComputedStyle(e); return /gradient/.test(cs.backgroundImage) || (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent'); };
+      return { n: med.length, degrades: med.filter(fond).length, teintes: 0 };
     });
-    dit(m.n >= 6 && m.degrades === m.n && m.teintes >= 4, `P ${ou} chaque section a son médaillon teinté (${m.degrades}/${m.n}, ${m.teintes} teintes)`, m);
+    dit(m.n >= 6 && m.degrades === 0, `P ${ou} chaque section porte l'icône de la barre, au trait, sans médaillon (${m.n} sections, ${m.degrades} avec fond)`, m);
     const orange = await pg.evaluate(ORANGE, ['.vrm-pm']);
     dit(!orange.length, `C ${ou} aucune couleur orange dans Paramètres`, orange);
     await photos(pg, `parametres-${taille}-${sombre ? 'sombre' : 'clair'}`);

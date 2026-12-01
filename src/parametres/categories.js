@@ -24,6 +24,8 @@
 // Chaque catégorie : son id (stable : liens, bancs), son icône (ICON_PATHS), sa clé de
 // titre et de phrase (tr), et ses groupes — un groupe = un titre (ou aucun) et ses
 // rangées, dans l'ordre. `pied` : l'id d'un groupe d'avant dont la note de bas se garde.
+// (1er déc., parametres-pro — Julien : « les icônes ne sont pas les mêmes que dans l'onglet à gauche ») UNE icône par
+// notion, la MÊME que la barre latérale : Ventes = bag, Stock = home, Argent = euro, comptes = users, Automatismes = spark.
 export const CATEGORIES = [
   { id: 'compte', ic: 'key', groupes: [
     { id: 'profil', items: ['prenom'], pied: 'profil' },
@@ -33,17 +35,17 @@ export const CATEGORIES = [
     { id: 'sortir', items: ['deconnexion'], pied: 'sortir' },
     { id: 'supprimer', items: ['fermer'] },
   ] },
-  { id: 'plateformes', ic: 'grid', groupes: [
+  { id: 'plateformes', ic: 'users', groupes: [
     { id: 'comptes', items: ['adistance', 'connexionsext', 'liens', 'connexions', 'verifier', 'ebay', 'ebay-automatismes', 'ebay-recherches'] },
     { id: 'onglets', titre: 'parametres.g.onglets', items: ['mes-plateformes', 'historique'] },
     { id: 'emails', titre: 'reglages.groupe.emails-reglages', items: ['adresses', 'adresse-vrm', 'import'] },
   ] },
-  { id: 'ventes', ic: 'truck', groupes: [
+  { id: 'ventes', ic: 'bag', groupes: [
     { id: 'impression', titre: 'reglages.groupe.impression', items: ['imprimante'] },
     { id: 'colis', titre: 'parametres.g.colis', items: ['sms-colis', 'carte-merci'] },
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['modeles'] },
   ] },
-  { id: 'stock', ic: 'tag', groupes: [
+  { id: 'stock', ic: 'home', groupes: [
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
     { id: 'stock', titre: 'reglages.groupe.stock', items: ['etiquetage', 'numeros', 'je-vends'], pied: 'stock' },
   ] },
@@ -56,10 +58,10 @@ export const CATEGORIES = [
   { id: 'apparence', ic: 'contraste', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'zoom', 'taille-texte'] },
     { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'ma-journee', 'configuration', 'atelier'] },
-    { id: 'stream', titre: 'parametres.g.stream', items: ['presentation', 'stream-on', 'stream'] },
+    { id: 'stream', titre: 'parametres.g.stream', items: ['stream'] },
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
   ] },
-  { id: 'securite-comptes', ic: 'shield', groupes: [
+  { id: 'securite-comptes', ic: 'lock', groupes: [
     { id: 'gardes', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes', 'copieannonces'] },
   ] },
   { id: 'aide', ic: 'help', groupes: [
@@ -141,7 +143,7 @@ export const LIENS_PROFONDS = [
   'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
 ];
 // Deux noms pour la même rangée : l'ancienne ligne « Mon abonnement » (un renvoi vers l'onglet) et la section.
-export const ALIAS_LIENS = { 'abonnement-ouvrir': 'abonnement', notifications: 'push' };
+export const ALIAS_LIENS = { 'abonnement-ouvrir': 'abonnement', notifications: 'push', presentation: 'stream', 'stream-on': 'stream' };   // (1er déc.) la présentation et l'interrupteur vivent dans « Streaming et vidéos »
 export const rangeeDuLien = (id) => { const k = String(id || ''); return ALIAS_LIENS[k] || SECTIONS_ANCIENNES[k] || k; };
 
 // ── L'ÉTAT DIT À DROITE D'UNE CATÉGORIE ─────────────────────────────────────

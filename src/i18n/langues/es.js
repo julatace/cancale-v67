@@ -40,6 +40,7 @@ import ecran_offres_partout from './es/offresPartout.js';   // (1er déc., ext. 
 import ecran_vc_accepter_offre from './es/vcAccepterOffre.js';   // (30 nov., ext. 5.467) accepter une offre Vestiaire par la page   // (24 nov.) agir seulement si l'extension est connectée
 import ecran_messagesPro from './es/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './es/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
+import parametres_pro from './es/parametresPro.js';   // (1er déc.) Paramètres pro : streaming, comptes, appareils
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './es/styleClarte.js';
 import ecran_moinsTexte from './es/moinsTexte.js';
@@ -2489,6 +2490,7 @@ export default {
   ...ecran_a_distance,
   ...ecran_serveur,
   ...ecran_connexions_ext,
+  ...parametres_pro,
   ...ecran_agir,
   ...ecran_messagesPro,
   ...ecran_apresFinale,
