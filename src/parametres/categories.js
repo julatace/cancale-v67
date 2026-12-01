@@ -140,6 +140,8 @@ export const LIENS_PROFONDS = [
   'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
   'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
+  // (1er déc.) « Écrire avec l’IA » : le lien que le panneau de l’extension ouvre (`?tab=settings&reglage=favoris-ia`).
+  'favoris-ia',
 ];
 // Deux noms pour la même rangée : l'ancienne ligne « Mon abonnement » (un renvoi vers l'onglet) et la section.
 export const ALIAS_LIENS = { 'abonnement-ouvrir': 'abonnement', notifications: 'push' };
