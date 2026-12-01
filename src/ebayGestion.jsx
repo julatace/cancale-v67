@@ -430,5 +430,37 @@ export function EbayAchats({compte='principal',headers,theme:C,sansTitre=false})
     <div className="vrm-buy-price" style={{color:C.text}}>{a.prix && Number.isFinite(Number(a.prix))?euros({value:Number(a.prix).toFixed(2),currency:a.devise || 'EUR'}):''}</div>
     <div className="vrm-buy-act"><a className="vrm-buy-quick" href={`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`} target="_blank" rel="noreferrer" title="Voir l’annonce sur eBay" aria-label="Voir l’annonce sur eBay" style={{color:C.muted,fontSize:13,fontWeight:600,textDecoration:'none'}}>↗</a></div>
    </div>;})}</div>}
+  <EbayFavoris compte={compte} headers={headers} theme={C}/>
+ </section>;
+}
+
+// (30 nov., lot ebay-complet-lecture) SES FAVORIS eBAY — les objets qu'il SUIT sur eBay (côté acheteur, Trading
+// GetMyeBayBuying → WatchList, action `favoris`). Julien : « sur l'application j'avais des favoris et ils se retrouvent
+// pas du tout dans VRM ». LECTURE seule : rien n'est acheté, ni enchéri, ni retiré d'ici. Pas lu ⇒ dit (jamais « aucun »).
+export function EbayFavoris({compte='principal',headers,theme:C}){
+ const [f,setF]=useState(undefined),[busy,setBusy]=useState(false);
+ async function charger(){setBusy(true);try{const j=await appelerEbay('favoris',{...(compte && compte!=='principal'?{compte}:{})},headers);setF(Array.isArray(j.favoris)?{l:j.favoris,total:j.total}:null);}catch(_){setF(null);}finally{setBusy(false);}}
+ useEffect(()=>{charger();},[compte]);
+ const l=f && Array.isArray(f.l)?f.l:null;
+ return <section data-ebay-favoris={f===undefined?'en-cours':l===null?'pas-su':l.length} style={{marginTop:16}}>
+  <div style={{display:'flex',alignItems:'center',gap:8,margin:'0 0 6px'}}><h3 data-ebay-favoris-titre="" style={{margin:0,fontSize:15,fontWeight:600,color:C.text}}>{trEbt('ebf.titre')}{l && l.length?` · ${f.total!=null && f.total>l.length?trEbt('ebf.surN',{n:l.length,total:f.total}):l.length}`:''}</h3><button type="button" onClick={charger} disabled={busy} style={{...styleUI(C).button,marginLeft:'auto'}} aria-label={trEbt('ebf.voir')}>↻</button></div>
+  <p style={{fontSize:12,color:C.muted,margin:'0 0 8px'}}>{trEbt('ebf.aide')}</p>
+  {f===null && <p style={{fontSize:12,color:C.muted}} data-pas-su="favoris">{trEbt('ebf.illisible')}</p>}
+  {l && !l.length && <p style={{fontSize:12,color:C.muted}}>{trEbt('ebf.vide')}</p>}
+  {l && l.length>0 && <div className="vrm-buy-list" style={{background:C.card,border:`1px solid ${C.border}`}}>{l.map((a)=>{
+   const fin=Date.parse(a.fin || '');
+   return <a key={a.itemId} className="vrm-buy-row" data-ebay-favori={a.itemId} href={`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`} target="_blank" rel="noreferrer" style={{textDecoration:'none'}}>
+    <div className="vrm-buy-ph" style={{background:C.card2 || C.bg}}>{a.photo?<img src={a.photo} alt="" data-vrm-vignette="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:null}</div>
+    <div className="vrm-buy-main">
+     <div className="vrm-buy-title" style={{color:C.text}} title={a.titre || ''}>{a.titre || a.itemId}</div>
+     <div className="vrm-buy-meta" style={{color:C.muted}}>
+      {Number.isFinite(fin) && <span style={{whiteSpace:'nowrap'}}>{trEbt('ebf.fin',{quand:new Date(fin).toLocaleDateString(undefined,{day:'numeric',month:'short'})})}</span>}
+      {a.enchere && <span>{trEbt('ebf.enchere')}</span>}
+      {a.vendeur && <span>{a.vendeur}</span>}
+     </div>
+    </div>
+    <div className="vrm-buy-price" style={{color:C.text}}>{a.prix!=null?euros({value:Number(a.prix).toFixed(2),currency:a.devise || 'EUR'}):'—'}</div>
+    <div className="vrm-buy-act" aria-hidden="true" style={{color:C.muted,fontSize:13,fontWeight:600}}>↗</div>
+   </a>;})}</div>}
  </section>;
 }

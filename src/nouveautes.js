@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (30 nov., lot ebay-complet-lecture) docs/passation/2026-11-30-ebay-complet-lecture.md : toutes les commandes eBay lues, la connexion dite, messages / offres / retours notifiés.
+  { id: 'ebay-complet-lecture', date: '2026-11-30', titre: 'eBay : toutes tes ventes, sans aller sur eBay', phrase: 'Messages, offres et retours eBay sonnent sur ton téléphone.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (30 nov., lot colis-non-retire) docs/passation/2026-11-30-colis-non-retire.md : un colis pas retiré n'est plus « disponible ».
   { id: 'colis-non-retire', date: '2026-11-30', titre: 'Colis pas retiré : retourné, puis remboursé', phrase: 'Plus jamais « à retirer » quand le colis est reparti.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (30 nov., copie fraîche — décision de Julien « ok fais tout ») docs/passation/2026-11-30-copie-fraiche.md : à l'ouverture, l'écran de la dernière fois tout de suite, daté, puis relu en place.

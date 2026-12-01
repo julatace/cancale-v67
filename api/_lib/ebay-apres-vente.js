@@ -134,6 +134,25 @@ export function achatsEbay(root){
   }).filter(a=>idNum(a.itemId));
 }
 
+// ── (30 nov., lot ebay-complet-lecture) SES FAVORIS eBAY (Trading GetMyeBayBuying → WatchList) ────────────
+// Julien : « sur l'application j'avais des favoris et ils se retrouvent pas du tout dans VRM ». Les « objets
+// suivis » de son compte eBay (côté acheteur) : LECTURE seule, rien n'est acheté ni enchéri. ⚠️ NON MESURÉ sur
+// son compte : la forme vient de la documentation d'eBay (WatchList.ItemArray.Item). Une forme inconnue ⇒ `null`
+// (« illisible »), jamais une liste vide.
+export function favorisEbay(root){
+  if(!root || typeof root!=='object')return null;
+  const wl=root.WatchList;
+  if(wl==null)return [];
+  if(typeof wl!=='object')return null;
+  const items=liste(wl.ItemArray?.Item);
+  return items.map(it=>{
+    const p=it.SellingStatus?.CurrentPrice ?? it.BuyItNowPrice ?? it.StartPrice;
+    const v=Number(texte(p));
+    return {itemId:texte(it.ItemID),titre:texte(it.Title).slice(0,160),prix:Number.isFinite(v) && v>0?v:null,devise:(p && p['@_currencyID']) || null,
+      fin:texte(it.ListingDetails?.EndTime) || null,photo:photoAchat(it),vendeur:texte(it.Seller?.UserID).slice(0,64),
+      enchere:/Chinese|Auction/i.test(texte(it.ListingType)),offres:Number(texte(it.SellingStatus?.BidCount)) || 0};
+  }).filter(f=>idNum(f.itemId));
+}
 // La commande rangée (`ebay_orders`) d'une annulation ACCEPTÉE : marquée
 // « CANCELED » — `etatCommandeEbay` la sort alors des colis à faire. Rend
 // `undefined` (rien à écrire) si la commande n'y est pas.
@@ -321,5 +340,16 @@ export function creerApresVenteEbay({accessToken,tradingCall,apiOrigin,fetcher=(
     if(!root || !['Success','Warning'].includes(texte(root.Ack).trim()))return echec('Réponse eBay illisible pour tes achats.',502,'illisible');
     return succes({achats:achatsEbay(root) || []});
   }
-  return {retours,annulations,deciderRetour,rembourserRetour,deciderAnnulation,promotion,promouvoir,changerTaux,arreterPromotion,achats};
+  async function favoris(b,ctx){
+    const a=await jeton(ctx);if(!a.token)return a;
+    const r=await tradingCall(a.token,'GetMyeBayBuying','<WatchList><Include>true</Include><Sort>EndTime</Sort><Pagination><EntriesPerPage>100</EntriesPerPage><PageNumber>1</PageNumber></Pagination></WatchList>');
+    if(!r.ok)return echec(r.err || 'eBay n’a pas rendu tes favoris.',r.status>=400?r.status:502,'pas-su');
+    const root=lireXmlEbay(r.xml,'GetMyeBayBuying');
+    if(!root || !['Success','Warning'].includes(texte(root.Ack).trim()))return echec('Réponse eBay illisible pour tes favoris.',502,'illisible');
+    const l=favorisEbay(root);
+    if(!l)return echec('eBay a rendu tes favoris sous une forme que VRM ne sait pas encore lire — regarde-les sur eBay.',502,'illisible');
+    const total=Number(texte(root.WatchList?.PaginationResult?.TotalNumberOfEntries));
+    return succes({favoris:l,total:Number.isInteger(total)&&total>=0?total:null});
+  }
+  return {retours,annulations,deciderRetour,rembourserRetour,deciderAnnulation,promotion,promouvoir,changerTaux,arreterPromotion,achats,favoris};
 }

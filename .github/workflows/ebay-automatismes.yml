@@ -31,5 +31,5 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             "https://vrm.center/api/ship-reminders?moment=ebayauto")
           echo "HTTP $code"
-          node -e "const r=require('./reponse.json'); console.log(JSON.stringify({ok:r.ok,vendeurs:r.vendeurs,comptes:r.comptes,gestes:r.gestes,baisse:r.baisse,offres:r.offres,paliers:r.paliers,relance:r.relance,incertains:r.incertains,refus:r.refus,echecs:r.echecs,raison:r.raison}))" || true
+          node -e "const r=require('./reponse.json'); console.log(JSON.stringify({ok:r.ok,vendeurs:r.vendeurs,comptes:r.comptes,gestes:r.gestes,baisse:r.baisse,offres:r.offres,paliers:r.paliers,relance:r.relance,incertains:r.incertains,refus:r.refus,echecs:r.echecs,raison:r.raison,veille:r.veille}))" || true
           test "$code" = "200"
