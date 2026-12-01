@@ -22,8 +22,9 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const RACINE = path.join(__dirname, '..', '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] || '';
 let src = fs.readFileSync(path.join(RACINE, 'src/enAttente/filigraneCle.js'), 'utf8').replace(/^export /gm, '');
-if (MUT === 'cle') src = src.replace("const r = hasard(motsCle(cle, 'forme'));", "cle = '0'.repeat(64); const r = hasard(motsCle(cle, 'forme'));").replace("const rm = hasard(motsCle(cle, 'motifs'));", "const rm = hasard(motsCle('0'.repeat(64), 'motifs'));");
+if (MUT === 'cle') src = src.replace("if (!cleValide(cle)) return null;\n  if (_formes.has(cle))", "if (!cleValide(cle)) return null;\n  cle = '0'.repeat(64);\n  if (_formes.has(cle))");
 if (MUT === 'somme') src = src.replace('return idValide(id) && sommeCle(f, id) === c ? id : null;', 'return idValide(id) ? id : null;').replace('if (!(meilleur.score >= SEUIL_SYNC_CLE))', 'if (false)');
+const MUTN = MUT ? 2 : 0;   // une mutation n'a besoin que de 2 photos pour rougir
 const CLES = Array.from({ length: 16 }, () => crypto.randomBytes(32).toString('hex'));
 
 (async () => {
@@ -32,7 +33,7 @@ const CLES = Array.from({ length: 16 }, () => crypto.randomBytes(32).toString('h
   page.on('console', (m) => { if (/^photo /.test(m.text())) process.stderr.write(m.text() + '\n'); });
   await page.setContent('<!doctype html><meta charset="utf-8"><body></body>');
   await page.addScriptTag({ content: src + '\nwindow.F = { poserMarqueCle, lireMarqueCle, nouvelId, formeDe };' });
-  const res = await page.evaluate(async (CLES) => {
+  const res = await page.evaluate(async ([CLES, MUTN]) => {
     const F = window.F;
     let graine = 11; const rnd = () => { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; };
     const photo = (k) => {
@@ -71,7 +72,7 @@ const CLES = Array.from({ length: 16 }, () => crypto.randomBytes(32).toString('h
     T['double-1280-800'] = async (m) => jpeg(grand(await jpeg(grand(m, 1280), 0.8), 800), 0.7);
     const out = { t: {}, faux: 0, sans: 0, autreCle: 0, psnr: [], ssim: [], corr: [], energie: null, meta: null, erreurs: [] };
     const A = CLES[0], B = CLES[1];
-    const N = 8;
+    const N = MUTN || 8;
     const signal = (o, d) => { const s = new Float32Array(o.length / 4); for (let i = 0; i < s.length; i++) s[i] = (0.299 * (d[i * 4] - o[i * 4]) + 0.587 * (d[i * 4 + 1] - o[i * 4 + 1]) + 0.114 * (d[i * 4 + 2] - o[i * 4 + 2])); return s; };
     const corr = (a, b) => { let sa = 0, sb = 0, n = a.length; for (let i = 0; i < n; i++) { sa += a[i]; sb += b[i]; } sa /= n; sb /= n; let c = 0, va = 0, vb = 0; for (let i = 0; i < n; i++) { const x = a[i] - sa, y = b[i] - sb; c += x * y; va += x * x; vb += y * y; } return c / Math.sqrt(va * vb || 1); };
     for (let k = 0; k < N; k++) {
@@ -119,7 +120,7 @@ const CLES = Array.from({ length: 16 }, () => crypto.randomBytes(32).toString('h
       }
     }
     return out;
-  }, CLES);
+  }, [CLES, MUTN]);
   await nav.close();
   // I : 2 000 identifiants (Node, même règle).
   const Fm = await import(require('url').pathToFileURL(path.join(RACINE, 'src/enAttente/filigraneCle.js')).href);
