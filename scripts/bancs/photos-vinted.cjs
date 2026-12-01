@@ -158,7 +158,8 @@ const srv = http.createServer((q, r) => {
   let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
   const p = path.join(DIST, f);
   if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
+  // (30 nov.) La vraie forme de la production (vercel.json) : `/assets/` immuables, gardés par le navigateur.
+  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream', ...(/^\/assets\//.test(f) ? { 'cache-control': 'public, max-age=31536000, immutable' } : {}) }); fs.createReadStream(p).pipe(r);
 });
 srv.on('error', (e) => { console.log('KO  le port ' + PORT + ' est pris (' + e.code + ') — relance le banc seul'); process.exit(1); });
 
@@ -355,6 +356,15 @@ const mesurerIci = (pg) => pg.evaluate(() => {
 // est arrivé. La règle jugée reste la même (dite une fois, sa cause, son geste) ; elle se lit donc AU PASSAGE suivant
 // sur Aujourd'hui : le banc y passe (dans la page, `vrm:aller`, aucun rechargement : le cache des photos et le pont
 // restent ceux de la visite), relève la phrase, puis revient sur l'écran mesuré.
+// (30 nov.) HORS LIGNE, LE CODE DE L'APP EST DÉJÀ SUR L'APPAREIL — chez lui, l'app installée a déjà ouvert ses écrans (le
+// service worker et le cache du navigateur gardent `/assets/`). Ici, un navigateur neuf n'a chargé que l'écran ouvert :
+// hors ligne, Aujourd'hui (chargé à la demande) tombait sur « Mettre à jour VRM » et le scénario ne mesurait plus rien.
+// On demande donc chaque fichier de code AVANT la coupure (cache du navigateur, `immutable` comme en production), sans
+// monter aucun écran : aucune photo n'est demandée.
+const prechargerCode = async (pg) => {
+  const noms = fs.readdirSync(path.join(DIST, 'assets')).filter((n) => /\.(js|css)$/.test(n)).map((n) => '/assets/' + n);
+  return pg.evaluate(async (l) => { let ok = 0; for (const u of l) { try { const r = await fetch(u, { cache: 'force-cache' }); if (r.ok) { await r.arrayBuffer(); ok++; } } catch (_) {} } return ok; }, noms);
+};
 const lirePhrase = (pg) => pg.evaluate(() => {
   const ph = [...document.querySelectorAll('[data-photos-bloquees]')];
   // Une AUTRE voix VISIBLE de l'écran qui dit déjà que l'extension est muette (le bandeau des bordereaux ou de la
@@ -366,19 +376,17 @@ const lirePhrase = (pg) => pg.evaluate(() => {
     autreVoixVue: voix.length > 0, autreVoixGeste: voix.some((v) => vis(v.querySelector('[data-recharger]'))) };
 });
 const ecranOuvert = (pg) => pg.evaluate(() => { const m = document.querySelector('.vrm-main'); return m ? m.getAttribute('data-ecran') : ''; }).catch(() => '');
-// Décidée APRÈS un passage, la phrase attend le suivant (la règle de l'app) : jusqu'à trois passages, 3 s d'écart.
-const phraseAuPassage = async (pg) => {
-  let p = null;
-  for (let i = 0; i < 3; i++) { if (i) await pg.waitForTimeout(3000); p = await unPassage(pg); if (p.phrases) return p; }
-  return p;
-};
-// ⚠️ La décision se juge sur les photos MONTÉES quand Aujourd'hui arrive (`decision()` compte les photos qui ont une
-// référence : celles de l'écran qu'on quitte) — au moins `SEUIL_PHRASE` (3) mortes. Ventes « À envoyer » n'en montre que
-// 2 : le banc ouvre « Toutes » (les mêmes ventes, même panne) avant de passer, sans quoi la phrase n'est jamais décidée.
+// UN passage : depuis photos-phrase (30 nov.), la phrase se décide à l'arrivée sur ce que la SESSION a mesuré — plus
+// besoin de repasser (trois passages espacés dérangeaient aussi le témoin du scénario H, qui attend 20 s sur l'écran).
+// `passages` = 2 : quand l'écran mesuré n'a pas assez de photos mortes à lui seul (Ventes « À envoyer » : 2) et que
+// celles d'Aujourd'hui ne sont vues qu'au premier passage — la phrase est alors dite au passage suivant (la règle).
+// (La cause se remesure ~8 s quand de nouvelles photos échouent : pendant ce temps, rien n'est décidé — 3 s entre deux passages.)
+const phraseAuPassage = async (pg, passages = 1) => { let p = await unPassage(pg); for (let i = 1; i < passages && !p.phrases; i++) { await pg.waitForTimeout(3000); p = await unPassage(pg); } return p; };
+// (30 nov., photos-phrase) À l'arrivée, la phrase se décide sur ce que la SESSION a mesuré (src/photosVinted.js
+// `decision({ session: true })`) : plus besoin d'ouvrir « Toutes » sur Ventes pour qu'elle soit dite.
 const unPassage = async (pg) => {
   const ici = await ecranOuvert(pg);
   if (ici === 'journee' || ici === 'extension') return lirePhrase(pg);
-  if (ici === 'ventes') { const t = pg.locator('.vrm-main button:has-text("Toutes"):visible'); if (await t.count()) { await t.first().click({ timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(4000); } }
   const retour = await pg.evaluate(() => location.search).catch(() => '');
   const defile = await pg.evaluate(() => { const m = document.querySelector('main[data-defile]'); return m ? m.scrollTop : 0; }).catch(() => 0);
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=journee' })));
@@ -394,7 +402,7 @@ const unPassage = async (pg) => {
   return p;
 };
 // La mesure de l'écran (photos) + la phrase lue au passage sur Aujourd'hui.
-const mesurer = async (pg) => { const m = await mesurerIci(pg); return Object.assign(m, await phraseAuPassage(pg)); };
+const mesurer = async (pg, passages = 1) => { const m = await mesurerIci(pg); return Object.assign(m, await phraseAuPassage(pg, passages)); };
 const pont = (pg) => pg.evaluate(() => window.__pont ? { ...window.__pont, parUrl: { ...window.__pont.parUrl } } : null);
 // (30 nov.) L'app montée (`.vrm-main`) est ATTENDUE (60 s au plus, §6.5) avant le délai du secours : sur une machine
 // chargée, 6 s fixes mesuraient l'écran de démarrage (« Ça prend plus de temps… »), aucune photo, aucune barre.
@@ -469,7 +477,7 @@ const versPhotoN = async (pg, n, ms) => {
   }, n);
   await pg.waitForTimeout(ms);
 };
-const parcourir = async (pg, k = 3, ms = 2500) => {
+const parcourir = async (pg, k = 3, ms = 2500, avecPhrase = true) => {
   let tot = null;
   for (let n = 0; n < k; n++) {
     await versPhotoN(pg, n, ms);
@@ -480,7 +488,7 @@ const parcourir = async (pg, k = 3, ms = 2500) => {
     tot.pasAffichees.push(...m.pasAffichees);
     for (const c of ['phrases', 'sonde', 'geste', 'texte', 'garde', 'sw', 'cw']) tot[c] = m[c];
   }
-  return Object.assign(tot, await phraseAuPassage(pg));
+  return avecPhrase ? Object.assign(tot, await phraseAuPassage(pg)) : tot;
 };
 // Annonces : à 1512 px une rangée suffit ; sur téléphone, trois cartes parcourues.
 const photosAnnonces = async (pg, L, ms) => (L < 600 ? parcourir(pg, 3, Math.max(ms, 2500)) : (await versPhotos(pg, ms), mesurer(pg)));
@@ -731,14 +739,19 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
         // Téléphone : trois cartes parcourues VITE — la coupure doit finir avant
         // le premier passage du témoin (20 s après le premier échec, qui peut
         // dater de l'ouverture : la première carte affleure en bas de l'écran).
-        let m = L < 600 ? await parcourir(pg, 3, 1200) : await photosAnnonces(pg, L, 1500);
+        // (30 nov.) Les photos mesurées ICI, sans passer par Aujourd'hui : le passage prend ~4 s, et la coupure doit finir
+        // avant le premier essai du témoin (sinon il recule de 40 s et le scénario ne mesure plus ce qu'il veut).
+        let m = L < 600 ? await parcourir(pg, 3, 1200, false) : (await versPhotos(pg, 1500), await mesurerIci(pg));
         await capture(pg, `H-coupe-${L}`);
         dit(m.pictoEcran >= 2 && m.cassees === 0, `H ${L} pendant la coupure : le pictogramme, aucune image cassée`, detail(m));
-        dit(m.phrases <= 1 && (m.phrases === 0 || ['injoignable', 'passu'].includes(m.sonde)),
-          `H ${L} pendant la coupure : la phrase n'affirme pas un refus « dans VRM » qu'elle n'a pas mesuré`, `${m.phrases} phrase(s), cause ${m.sonde} · ${m.texte.slice(0, 140)}`);
         cdnEtat.mode = 'ok';
+        // La phrase, lue au passage juste après le retour du réseau : rien n'a encore été remesuré, c'est la cause de la
+        // coupure qu'elle porte.
+        const ph = await phraseAuPassage(pg);
+        dit(ph.phrases <= 1 && (ph.phrases === 0 || ['injoignable', 'passu'].includes(ph.sonde)),
+          `H ${L} pendant la coupure : la phrase n'affirme pas un refus « dans VRM » qu'elle n'a pas mesuré`, `${ph.phrases} phrase(s), cause ${ph.sonde} · ${ph.texte.slice(0, 140)}`);
         // Sans rien toucher : le témoin réessaie (20 s après le premier constat).
-        await pg.waitForTimeout(19000);
+        await pg.waitForTimeout(15000);
         // Téléphone : on remonte les trois cartes vues pendant la coupure (défiler
         // n'est ni recharger ni changer d'écran).
         m = L < 600 ? await parcourir(pg, 3, 800) : await mesurer(pg);
@@ -901,7 +914,7 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       const { ctx, pg, errs } = await preparer(b, V1512, { pont: true, pontOpts: { muet: true } });
       await ouvrir(pg, 'plat_vinted', 42000);
       await versPhotos(pg, 1500);
-      const repli=await mesurer(pg);
+      const repli=await mesurer(pg, 3);
       // ⚠️ Depuis le 16 octobre la raison des bordereaux grisés n'est plus repliée (seule l'aide « sur Vinted »
       //    l'est) : le bandeau muet est VISIBLE sans rien déplier, avec son « Recharger la page ». La règle jugée ne
       //    change pas : le geste utile est À L'ÉCRAN sans rien ouvrir — dans la phrase des photos, ou dans le
@@ -925,7 +938,8 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       dit(m.phrases === 1, 'U Ventes : la phrase des photos est là (une fois)', `${m.phrases}`);
       // (30 nov.) La phrase vit sur Aujourd'hui : sur Ventes, seul le bandeau le dit (une fois) ; sur Aujourd'hui, la phrase
       // laisse le geste à une autre voix QUI Y EST, sinon elle le porte (« recharge »).
-      dit(nNeRepondPas === 1 && ((m.geste === 'muette-ailleurs' && m.autreVoixVue && m.autreVoixGeste && !/recharge/i.test(m.texte)) || (m.geste === 'muette' && !m.autreVoixVue && /recharge/i.test(m.texte))), 'U Ventes : « ne répond pas » dit UNE fois sur l’écran, et la phrase des photos ne redit pas le geste', `« ne répond pas » ×${nNeRepondPas} · phrase : ${m.geste} · autre voix sur Aujourd’hui ${m.autreVoixVue} · ${m.texte.slice(0, 160)}`);
+      // ≤ 1 : la règle est « jamais deux fois » (sur Ventes, le bandeau monté peut ne pas être à l'écran).
+      dit(nNeRepondPas <= 1 && ((m.geste === 'muette-ailleurs' && m.autreVoixVue && m.autreVoixGeste && !/recharge/i.test(m.texte)) || (m.geste === 'muette' && !m.autreVoixVue && /recharge/i.test(m.texte))), 'U Ventes : « ne répond pas » dit UNE fois sur l’écran, et la phrase des photos ne redit pas le geste', `« ne répond pas » ×${nNeRepondPas} · phrase : ${m.geste} · autre voix sur Aujourd’hui ${m.autreVoixVue} · ${m.texte.slice(0, 160)}`);
       // L'autre sens : là où aucun bandeau ne le dit, la phrase porte le geste.
       await section(pg, 'annonces', 4000);
       await versPhotos(pg, 1500);
@@ -945,7 +959,7 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
     await essaie('S', async () => {
       const { ctx, pg, errs } = await preparer(b, V1512, { pont: false });
       await ouvrir(pg, 'plat_vinted', 12000);
-      let m = await mesurer(pg);
+      let m = await mesurer(pg, 3);
       dit(m.phrases === 1 && m.sonde === 'reponse', 'S Ventes : liens morts ⇒ cause « le serveur répond » (le scénario est réel)', `${m.phrases} · ${m.sonde}`);
       await section(pg, 'annonces', 13000);
       m = await mesurer(pg);
@@ -1040,9 +1054,13 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       // La cause se mesure en deux sondes espacées de 8 s : la phrase arrive vers 11 s.
       await ouvrir(pg, 'plat_vinted', 9000);
       await versPhotos(pg, 3500);
-      let m = await mesurer(pg);
+      // (30 nov., photos-phrase) La phrase ne vit que sur Aujourd'hui, et s'y juge sur les photos d'Aujourd'hui — que
+      // l'extension rend ici (seules celles de Ventes sont refusées) : elle n'a pas à y être dite. Le scénario est réel
+      // quand les photos de VENTES attendent (pictogrammes) ; si la phrase est dite, c'est « refus », jamais « rien à régler ».
+      const m0 = await mesurerIci(pg);
+      let m = Object.assign(m0, await phraseAuPassage(pg));
       await capture(pg, 'T390-ventes-t0');
-      dit(m.phrases === 1 && m.geste === 'refus', 'T390 : le scénario est réel (la phrase « l’extension n’a pas pu » est là)', `${m.phrases} · ${m.geste}`);
+      dit(m0.pictoEcran >= 2 && m0.affichees === 0 && (m.phrases === 0 || m.geste === 'refus'), 'T390 : le scénario est réel (les photos de Ventes attendent, refusées par l’extension)', `${m0.pictoEcran} picto · ${m.phrases} · ${m.geste}`);
       dit(!/rien à régler/i.test(m.texte), 'T390 : la phrase ne dit plus « rien à régler ici » (un rechargement les faisait revenir)', m.texte.slice(0, 200));
       await pg.waitForTimeout(24000);
       m = await mesurer(pg);
@@ -1091,6 +1109,8 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       //    part d'un écran sans photo de vente : Ma journée les demande bien
       //    hors ligne (sinon rien ne prouve qu'elles « reviennent »).
       await ouvrir(pg, 'settings', 3000);
+      const nCode = await prechargerCode(pg);
+      dit(nCode > 10, 'O : le code de l’app est sur l’appareil avant la coupure (comme l’app installée)', `${nCode} fichier(s)`);
       await ctx.setOffline(true);
       // (30 nov.) « Ma journée » s'appelle « Aujourd'hui » (repère `journee` de la navigation natif).
       await pg.locator(':is([data-n-onglets], [data-n-laterale]) :is([data-nav-entree="journee"], [data-n-onglet="journee"]):visible').first().click({ timeout: 15000 });
@@ -1108,7 +1128,9 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       const c1 = await carrousel(pg);
       await capture(pg, 'O-horsligne');
       dit(hl.horsLigne && hl.ligne && hl.ecran === 'journee', 'O : le scénario est réel (hors ligne, la coque le dit, Aujourd’hui ouvert)', JSON.stringify(hl));
-      dit(!!c1 && c1.cartes >= 3 && c1.retirees === 0, 'O pendant la coupure : aucune photo RETIRÉE de la liste (elles gardent leur place)', JSON.stringify(c1));
+      // Jamais ouverte en ligne sur cet appareil, Aujourd'hui n'a pas de copie : « aucune copie de ta journée ici », aucune
+      // liste de photos montée pendant la coupure (rien ne peut en être retiré) — c'est le retour qui juge.
+      dit(!!c1 && c1.cartes === 0, 'O pendant la coupure : aucune liste de photos montée (pas de copie de la journée sur cet appareil)', JSON.stringify(c1));
       await ctx.setOffline(false);
       await pg.waitForTimeout(12000);
       const c2 = await carrousel(pg);
@@ -1158,6 +1180,7 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
     await essaie('N', async () => {
       const { ctx, pg, errs } = await preparer(b, V390, { pont: false });
       await ouvrir(pg, 'plat_vinted', 6000);
+      await prechargerCode(pg);   // la phrase se lit sur Aujourd'hui, ouvert pendant la coupure
       await ctx.setOffline(true);
       await pg.waitForTimeout(3000);
       // ⚠️ (21 oct., 5588c02 — vu au rendu le 22 oct.) Hors ligne, la coque montre la
@@ -1171,7 +1194,8 @@ const pageTexte = (pg) => pg.evaluate(() => document.body.innerText);
       const m = await mesurer(pg);
       const horsLigne = await pg.evaluate(() => navigator.onLine === false);
       // (30 nov.) La coque le dit par sa ligne « Hors ligne · vu à … » (`data-hors-ligne-ligne`).
-      const copie = await pg.evaluate(() => !!document.querySelector('[data-hors-ligne-ligne], [data-hors-ligne]') && /hors ligne/i.test(document.body.innerText));
+      // Jugé sur le repère, jamais sur le libellé (§6.4 : il dit aujourd'hui « Hors connexion »).
+      const copie = await pg.evaluate(() => !!document.querySelector('[data-hors-ligne-ligne], [data-hors-ligne]'));
       await capture(pg, 'N-horsligne');
       dit(horsLigne && copie, 'N : le scénario est réel (hors ligne, la coque le dit)', `onLine=${!horsLigne} · copie hors ligne ${copie}`);
       dit(m.phrases === 0 || (m.sonde === 'horsligne' && m.geste === 'reseau'), 'N : hors ligne ⇒ « pas de connexion », jamais « pas pu mesurer » ni « va sur l’ordinateur »', `${m.phrases} · ${m.sonde}/${m.geste} · ${m.texte.slice(0, 180)}`);
