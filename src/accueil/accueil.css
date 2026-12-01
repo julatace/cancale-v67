@@ -390,3 +390,61 @@
 }
 @media (max-width:359px){.av-marque b{display:none}}
 @media (prefers-reduced-transparency:reduce){.av-nav.defile,.av-collant{background:var(--fond);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* ── (1er déc., passe conversion) Le risque levé sous le bouton, les trois peurs, avant / avec, le fondateur, l'offre recommandée. */
+.av-coche{width:16px;height:16px;flex-shrink:0;fill:none;stroke:var(--vert);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.av-prix-ligne{display:flex;flex-direction:column;align-items:center;gap:8px}
+.av-risque{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px}
+.av-risque li{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--encre)}
+.av-prix-puis{font-size:14px;color:var(--gris)}
+.av-assure{padding-top:96px}
+.av-assure-liste{list-style:none;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.av-assure-liste li{display:flex;gap:14px;align-items:flex-start;padding:22px 24px;border-radius:22px;background:var(--carte)}
+.av-assure-liste .av-ic{width:26px;height:26px;flex-shrink:0;margin-top:2px}
+.av-assure-titre{font-size:17px;font-weight:700;letter-spacing:-.015em;color:var(--encre);line-height:1.3}
+.av-assure-liste p{margin-top:4px;font-size:15px;line-height:1.45;color:var(--gris)}
+.av-avant{padding-top:160px}
+.av-avant-grille{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:56px}
+.av-avant-cote{position:relative;margin:0;min-height:600px;border-radius:32px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:72px 24px 40px}
+.av-avant-chaos{background:var(--carte)}
+.av-avant-avec{background:var(--carte)}
+.av-avant-etiquette{position:absolute;top:22px;left:24px;padding:6px 12px;border-radius:999px;background:var(--fond);color:var(--encre);font-size:14px;font-weight:700;border:1px solid var(--bord)}
+.av-tel-avant{width:min(270px,64%)}
+.av-chaos{position:relative;display:block;width:min(440px,100%);height:440px}
+.av-chaos > span{position:absolute;display:block;background:var(--fond);color:var(--texte);border:1px solid var(--bord);box-shadow:var(--ombre-douce);border-radius:12px;font-size:14px;font-weight:600;padding:12px 14px}
+.av-chaos-tableur{left:4%;top:6%;width:62%;transform:rotate(-3deg);display:grid!important;grid-template-columns:repeat(3,1fr);gap:0;padding:0!important;overflow:hidden}
+.av-chaos-tableur b{grid-column:1/-1;padding:8px 10px;font-size:13px;background:var(--carte2);border-bottom:1px solid var(--bord);color:var(--encre)}
+.av-chaos-tableur i{font-style:normal;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:8px 10px;border-right:1px solid var(--filet);border-bottom:1px solid var(--filet);color:var(--texte);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av-chaos-note-1{right:4%;top:2%;transform:rotate(5deg)}
+.av-chaos-note-2{left:10%;top:44%;transform:rotate(-6deg)}
+.av-chaos-capture{width:34%;aspect-ratio:9/16;display:flex!important;align-items:flex-end;font-size:12px!important;color:var(--gris)!important;background:linear-gradient(180deg,var(--carte2),var(--fond))!important}
+.av-chaos-capture-1{right:20%;top:30%;transform:rotate(8deg)}
+.av-chaos-capture-2{right:2%;top:40%;transform:rotate(-4deg)}
+.av-chaos-erreur{left:16%;bottom:4%;transform:rotate(2deg);text-decoration:line-through;text-decoration-thickness:2px}
+.av-fondateur{padding-top:160px}
+.av-fondateur-plaque{text-align:center;max-width:860px;margin:0 auto;padding:72px 40px;border-radius:36px;background:var(--carte)}
+.av-fondateur-plaque .av-chapo{max-width:34em;margin-left:auto;margin-right:auto}
+.av-fondateur-plaque .av-actions{justify-content:center}
+.av-recommande{display:inline-block;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--plein);color:var(--sur-plein);font-size:12px;font-weight:700;vertical-align:middle;letter-spacing:0}
+.av-offre-solo{border-color:var(--encre)}
+.av-inclus{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.av-inclus li{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--texte)}
+@media (prefers-reduced-motion:no-preference){
+  .av-chaos > span{transition:transform 500ms var(--courbe)}
+  @media (hover:hover) and (pointer:fine){.av-avant-chaos:hover .av-chaos-note-1{transform:rotate(9deg) translateY(-4px)}.av-avant-chaos:hover .av-chaos-capture-1{transform:rotate(12deg)}}
+}
+@media (max-width:1023px){.av-assure-liste{grid-template-columns:1fr}}
+@media (max-width:759px){
+  .av-risque li{font-size:14px}
+  .av-assure{padding-top:56px}
+  .av-assure-liste{gap:10px}
+  .av-assure-liste li{padding:18px}
+  .av-avant{padding-top:112px}
+  .av-avant-grille{grid-template-columns:1fr;gap:14px;margin-top:32px}
+  .av-avant-cote{min-height:0;padding:64px 16px 28px;border-radius:26px}
+  .av-chaos{height:380px}
+  .av-fondateur{padding-top:112px}
+  .av-fondateur-plaque{padding:48px 22px;border-radius:28px}
+  .av-offre h3{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+  .av-recommande{margin-left:0}
+}

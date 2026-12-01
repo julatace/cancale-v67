@@ -51,3 +51,10 @@ export const ESSAI_JOURS = '7';
 // et la ligne « Invité par un vendeur ? » disparaît. Ce que la ligne dit vient de la règle
 // (api/_lib/parrainage-regle.js : REMISE_FILLEUL_POURCENT, −10 % sur le 1er mois payé).
 export const PARRAINAGE_PUBLIC = true;
+
+// (1er déc., passe conversion) « Sans carte bancaire », sous le bouton du haut. VRAI tant que l'abonnement n'est pas
+// exigé (`vrm_reglages.abonnement_obligatoire` = '0', MESURÉ le 1er déc.) : l'inscription ne passe alors par aucun
+// paiement. Le jour où l'abonnement est exigé, l'essai passe par Stripe, qui demande une carte : la phrase disparaît
+// avec ACCES_OFFERT. Une seule source (dérivée, elle ne peut pas diverger) ; scripts/audit-sans-carte.cjs relie la
+// phrase à la règle de la base (vrm_acces) et au paiement Stripe.
+export const SANS_CARTE_BANCAIRE = ACCES_OFFERT;

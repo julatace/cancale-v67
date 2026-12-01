@@ -33,7 +33,7 @@ import { tr, listeDansLaLangue, monnaie } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import ChoixLangue from './i18n/ChoixLangue.jsx';
 import { contactEmail, CONTACT_A_VENIR } from './contact.js';
-import { ACCES_OFFERT, EXTENSION_SUR_LE_STORE, VESTIAIRE_BRANCHE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC } from './accueil-reglages.js';
+import { ACCES_OFFERT, SANS_CARTE_BANCAIRE, EXTENSION_SUR_LE_STORE, VESTIAIRE_BRANCHE, PRIX_MOIS, PRIX_PRO_MOIS, PRO_OUVERT, ESSAI_JOURS, PARRAINAGE_PUBLIC } from './accueil-reglages.js';
 // (9 nov.) Deux offres : Solo (un compte vendeur par plateforme + comptes d'achat) et Pro (les ventes de tous les comptes).
 import { OFFRES, prixCompteSupTexte } from '../api/_lib/plan-offres.js';   // (16 nov.) le petit module des offres (plan-regle.js les ré-exporte)
 import { useMoinsDeMouvement, useSansSouris } from './accueil-media.js';
@@ -96,19 +96,29 @@ const ICONES = {
   compta: 'M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h3',
   comptes: 'M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-3 2.2-5 5-5s5 2 5 5M13 15.5c.9-.3 1.9-.5 3-.5 2.8 0 5 2 5 5',
 };
+// (1er déc.) Une coche fine (décor), et les trois peurs levées sous le héros.
+const Coche = () => <svg className="av-coche" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>;
+const ASSURANCES = ['compte', 'donnees', 'appareils'];
+const ICONES_ASSURANCE = {
+  compte: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6zM9 12l2 2 4-4',
+  donnees: 'M7 11V8a5 5 0 0110 0v3M6 11h12v9H6zM12 15v2',
+  appareils: 'M3 5h13v9H3zM1 17h17M19 8h3v11h-3z',
+};
 const Icone = ({ id }) => <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES[id]} /></svg>;
 
 // ── Les questions : une question (h3), sa réponse. Une réponse ne promet que
 //    ce que le code fait ; `si` cache une question quand elle n'a plus lieu d'être.
 // (11 nov., lot traduction) Les questions : `accueil.faq.<id>.q` et ses réponses dans les dictionnaires.
 const FAQ = [
+  // (1er déc., passe conversion) Dans l'ordre des peurs : le blocage, les données, l'ordinateur, l'arrêt, les comptes, le prix.
   { id: 'blocage', r: () => [tr('accueil.faq.blocage.r1'), tr('accueil.faq.blocage.r2')] },
   // (13 nov., lot 50) + la page publique « Ce que VRM fait — et ne fait jamais » (public/confiance.html).
   { id: 'securite', r: () => [tr('accueil.faq.securite.r1'), <a key="f" href="/confiance" data-lien-confiance="">{tr('legal.confiance')}</a>, <a key="c" href="/legal/confidentialite.html">{tr('accueil.faq.securite.lien')}</a>] },
+  { id: 'ordinateur', r: () => [tr('accueil.faq.ordinateur.r'), tr('accueil.faq.telephone.r2')] },
   { id: 'arret', r: () => [tr('accueil.faq.arret.r1'), tr('accueil.faq.arret.r2')] },
-  { id: 'extension', r: () => [<>{tr('accueil.faq.extension.r')}<a href="/aide/extension">{tr('accueil.faq.extension.lien')}</a>.</>] },
-  { id: 'telephone', r: () => [tr('accueil.faq.telephone.r1'), tr('accueil.faq.telephone.r2')] },
   { id: 'comptes', r: () => [tr('accueil.faq.comptes.r1'), tr('accueil.faq.comptes.r2'), tr('accueil.faq.comptes.r3')] },
+  { id: 'prix', r: (prixLu) => [<>{tr('accueil.faq.prix.solo')}{prixLu(PRIX_MOIS)} {tr('accueil.prix.parMois')}. {tr('accueil.faq.prix.pro')}{prixLu(PRIX_PRO_MOIS)} {tr('accueil.prix.parMois')}{PRO_OUVERT ? '' : tr('accueil.offres.bientot')}.</>, tr('accueil.faq.prix.essai', { n: ESSAI_JOURS })] },
+  { id: 'extension', r: () => [<>{tr('accueil.faq.extension.r')}<a href="/aide/extension">{tr('accueil.faq.extension.lien')}</a>.</>] },
   { id: 'baskets', r: () => [tr('accueil.faq.baskets.r')] },
   { id: 'vestiaire', si: () => !VESTIAIRE_BRANCHE, r: () => [tr('accueil.faq.vestiaire.r')] },
   { id: 'autre', r: () => [<><a href="/aide">{tr('accueil.faq.autre.aide')}</a> ; <a href="/statut">{tr('accueil.faq.autre.statut')}</a>.</>] },
@@ -137,10 +147,11 @@ export default function Accueil({ onEntrer }) {
   // La barre : le verre dès 8 px ; « Essayer gratuitement » n'y paraît (ordinateur) — ou en bas
   // de l'écran (téléphone) — que quand le bouton du haut est sorti, et plus quand celui de la fin
   // est à l'écran (un seul bouton plein à la fois).
-  const sentinelle = React.useRef(null), ctaHaut = React.useRef(null), ctaFin = React.useRef(null);
+  const sentinelle = React.useRef(null), ctaHaut = React.useRef(null), ctaFin = React.useRef(null), ctaMilieu = React.useRef(null);
   const [defile, setDefile] = React.useState(false);
   const [hautSorti, setHautSorti] = React.useState(false);
   const [finVue, setFinVue] = React.useState(false);
+  const [milieuVu, setMilieuVu] = React.useState(false);
   React.useEffect(() => {
     const obs = [];
     try {
@@ -150,11 +161,14 @@ export default function Accueil({ onEntrer }) {
       if (ctaHaut.current) { b.observe(ctaHaut.current); obs.push(b); }
       const c = new IntersectionObserver((es) => setFinVue(es[es.length - 1].isIntersecting));
       if (ctaFin.current) { c.observe(ctaFin.current); obs.push(c); }
+      const m = new IntersectionObserver((es) => setMilieuVu(es[es.length - 1].isIntersecting));
+      if (ctaMilieu.current) { m.observe(ctaMilieu.current); obs.push(m); }
     } catch (_) {}
     return () => obs.forEach((o) => { try { o.disconnect(); } catch (_) {} });
   }, []);
-  const ctaNav = hautSorti;
-  const collant = hautSorti && !finVue;
+  // (1er déc.) Un seul plein à l'écran : le bouton répété au milieu de la page et celui de la fin effacent ceux de la barre.
+  const ctaNav = hautSorti && !milieuVu && !finVue;
+  const collant = ctaNav;
 
   // Les captures des bénéfices ne se demandent qu'à l'approche de leur section (sinon le chargement
   // paresseux du navigateur, qui anticipe de plusieurs écrans, les tirerait au premier affichage).
@@ -211,7 +225,8 @@ export default function Accueil({ onEntrer }) {
   // sans script ; avec, l'app s'ouvre sans recharger la page.
   const entrer = (mode) => (e) => { if (!onEntrer || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onEntrer(mode); };
   const hrefInscription = lienEntree('inscription'), hrefConnexion = lienEntree('connexion');
-  const texteEssayer = tr('accueil.cta.essayerJours', { n: ESSAI_JOURS });
+  // (1er déc., passe conversion) Le bouton dit le bénéfice ; l'essai et « sans carte » sont dits juste dessous.
+  const texteEssayer = tr('accueil.cta.essayer');
   // ⚠️ Des fonctions qui RENDENT un bouton, pas des composants déclarés ici
   //    (un composant redéfini à chaque rendu perdrait le focus clavier).
   const creer = (extra) => (
@@ -284,9 +299,16 @@ export default function Accueil({ onEntrer }) {
             </div>
             {/* (1er déc., Julien : « moins de texte sous les boutons ») UNE ligne : l'essai et le prix des CGV, sans
                 engagement. Le prérequis (l'extension sur l'ordinateur) est descendu dans les étapes. */}
-            <p className="av-prix-ligne" data-prix-ligne="">
-              <span data-essai={ESSAI_JOURS}>{tr('accueil.prix.ligneCourte', { n: ESSAI_JOURS, prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</span>
-            </p>
+            {/* (1er déc., passe conversion) Lever le risque sous le bouton : sans carte (tant que l'abonnement n'est pas exigé,
+                SANS_CARTE_BANCAIRE — audit-sans-carte), l'essai, la résiliation ; puis le prix des CGV, sans engagement. */}
+            <div className="av-prix-ligne" data-prix-ligne="">
+              <ul className="av-risque">
+                {SANS_CARTE_BANCAIRE && <li data-sans-carte-haut=""><Coche />{tr('accueil.risque.carte')}</li>}
+                <li data-essai={ESSAI_JOURS}><Coche />{tr('accueil.risque.essai', { n: ESSAI_JOURS })}</li>
+                <li><Coche />{tr('accueil.risque.resiliable')}</li>
+              </ul>
+              <p className="av-prix-puis">{tr('accueil.prix.puisMois', { prix: langue === 'fr' ? `${PRIX_MOIS}\u00a0€` : monnaie(Number(String(PRIX_MOIS).replace(',', '.'))) })}</p>
+            </div>
           </div>
           {/* La scène : l'ordinateur au centre, l'iPhone devant, un reflet et une ombre douce ; au défilement, le
               téléphone remonte à peine (CSS seul, « Réduire les animations » ⇒ immobile). Les étiquettes ne
@@ -303,6 +325,46 @@ export default function Accueil({ onEntrer }) {
             </span>
             <figcaption className="av-legende">{tr('accueil.capture.legende')}</figcaption>
           </figure>
+        </section>
+
+        {/* (1er déc., passe conversion) Les trois peurs, juste après le héros — chacune vraie (CLAUDE.md §3) :
+            aucune suppression sans son accord, 50 actions/heure au plus ; aucun autre vendeur ne voit ses données ;
+            l'extension sur l'ordinateur, tout se consulte sur iPhone. */}
+        <section className="av-assure" data-section="assurances">
+          <ul className="av-in av-assure-liste">
+            {ASSURANCES.map((a) => (
+              <li key={a} data-assurance={a}>
+                <svg className="av-ic" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONES_ASSURANCE[a]} /></svg>
+                <div><h2 className="av-assure-titre">{tr(`accueil.assure.${a}.titre`)}</h2><p>{tr(`accueil.assure.${a}.texte`)}</p></div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* (1er déc.) Avant / Avec VRM : à gauche le bazar (dessiné, aucun vrai document), à droite Aujourd'hui (mode exemple). */}
+        <section className="av-avant" data-section="avant">
+          <div className="av-in">
+            <div className="av-tete av-tete-centre" data-reveil="">
+              <h2 className="av-h2">{tr('accueil.avant.titre')}</h2>
+            </div>
+            <div className="av-avant-grille">
+              <figure className="av-avant-cote av-avant-chaos" data-reveil="">
+                <figcaption className="av-avant-etiquette">{tr('accueil.avant.avant')}</figcaption>
+                <span className="av-chaos" aria-hidden="true">
+                  <span className="av-chaos-tableur"><b>{tr('accueil.avant.tableur')}</b><i>{tr('accueil.avant.formule')}</i><i>???</i><i>16,50</i><i>—</i><i>12</i><i>?</i></span>
+                  <span className="av-chaos-note av-chaos-note-1">{tr('accueil.avant.note1')}</span>
+                  <span className="av-chaos-note av-chaos-note-2">{tr('accueil.avant.note2')}</span>
+                  <span className="av-chaos-capture av-chaos-capture-1">{tr('accueil.avant.capture')} 14.32</span>
+                  <span className="av-chaos-capture av-chaos-capture-2">{tr('accueil.avant.capture')} 14.33</span>
+                  <span className="av-chaos-erreur">{tr('accueil.avant.erreur')}</span>
+                </span>
+              </figure>
+              <figure className="av-avant-cote av-avant-avec" data-reveil="">
+                <figcaption className="av-avant-etiquette">{tr('accueil.avant.avec')}</figcaption>
+                <span className="av-tel av-tel-avant"><Capture nom="journee" alt={tr('accueil.capture.iphone')} /></span>
+              </figure>
+            </div>
+          </div>
         </section>
 
         <React.Suspense fallback={<section className="av-video av-video-attente" data-section="video" />}><AccueilVideo /></React.Suspense>
@@ -351,6 +413,20 @@ export default function Accueil({ onEntrer }) {
               <b>{tr('accueil.moment.extension.titre')}</b> {tr('accueil.moment.extension.texte', { navigateurs: navsOrdi })}{' '}
               <a className="av-lien" href="/aide/extension">{tr('accueil.faq.extension.lien')}<span aria-hidden="true">›</span></a>
             </p>
+          </div>
+        </section>
+
+        {/* (1er déc.) Qui l'a fait (vrai, sans nom ni photo), et l'appel répété : « Voir en exemple » est l'essai sans inscription. */}
+        <section className="av-fondateur" data-section="fondateur">
+          <div className="av-in" data-reveil="">
+            <div className="av-fondateur-plaque">
+              <h2 className="av-h2">{tr('accueil.fondateur.titre')}</h2>
+              <p className="av-chapo">{tr('accueil.fondateur.texte')}</p>
+              <div className="av-actions">
+                {creer({ ref: ctaMilieu, 'data-cta': 'inscription-milieu' })}
+                {exemple({ 'data-cta': 'exemple-milieu' })}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -441,12 +517,13 @@ export default function Accueil({ onEntrer }) {
                   scripts/audit-plans-solo-pro.cjs et le banc accueil. */}
               {[['solo', PRIX_MOIS, true], ['pro', PRIX_PRO_MOIS, PRO_OUVERT]].map(([cle, prix, ouvert]) => (
                 <article key={cle} className={`av-offre av-offre-${cle}`} data-offre={cle} data-prix-offre={prix}>
-                  <h3>{OFFRES[cle].nom}</h3>
+                  <h3>{OFFRES[cle].nom}{cle === 'solo' && <span className="av-recommande" data-recommande="">{tr('accueil.offres.recommande')}</span>}</h3>
                   <div className="av-montant"><b>{prixLu(prix)}</b><span>{tr('accueil.prix.parMois')}{ouvert ? '' : tr('accueil.offres.bientot')}</span></div>
                   {/* La phrase : en français CELLE du serveur (OFFRES) ; ailleurs sa traduction
                       (audit-traduction D9 : la clé française = la phrase du serveur). */}
                   <p data-offre-phrase={cle}>{langue === 'fr' ? OFFRES[cle].phrase : tr(`accueil.offre.${cle}.phrase`)}{ouvert ? '' : tr('accueil.offres.ouverture')}</p>
                   {/* (13 nov., lot 56) Plusieurs comptes Vinted dès Solo : le supplément (une valeur, plan-regle.js). */}
+                  {cle === 'solo' && <ul className="av-inclus" data-inclus="">{[1, 2, 3, 4].map((k) => <li key={k}><Coche />{tr(`accueil.offres.inclus${k}`)}</li>)}</ul>}
                   {cle === 'solo' && <p className="av-supplement" data-solo-supplement="">{langue === 'fr' ? OFFRES.solo.supplement : tr('accueil.offre.solo.supplement').replace('{prix}', prixCompteSupTexte())}</p>}
                 </article>
               ))}
@@ -472,7 +549,7 @@ export default function Accueil({ onEntrer }) {
               {FAQ.filter((q) => !q.si || q.si()).map((q) => (
                 <div key={q.id} className="av-faq-q" data-question="">
                   <h3>{tr(`accueil.faq.${q.id}.q`)}</h3>
-                  {q.r().map((x, i) => <p key={i}>{x}</p>)}
+                  {q.r(prixLu).map((x, i) => <p key={i}>{x}</p>)}
                 </div>
               ))}
             </div>
