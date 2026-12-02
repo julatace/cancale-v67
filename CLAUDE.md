@@ -490,7 +490,6 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **2 déc. · Ext. 5.487.0 = #1568 + #1573 + #1582 + #1599** (lot du train ; 5.477 à 5.480 jamais servies). Geste : installer 5.487.0.
-- **1er déc. · Ventes expédiées (5.477.0)** : `my_orders` en 404 ⇒ détail de chaque vente relu. `2026-12-01-ventes-expediees.md`. Geste : installer 5.477.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

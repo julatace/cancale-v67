@@ -2863,3 +2863,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.480.0 : « Importer » sur la page Vendre** : dossiers du compte, photos dans son ordre, annonce reliée par onglet + photos envoyées, « Publier aussi ailleurs ? » (« Non » efface ses photos). `2026-12-01-importer-photos.md`. Geste : installer 5.480.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Ventes expédiées (5.477.0)** : `my_orders` en 404 ⇒ détail de chaque vente relu. `2026-12-01-ventes-expediees.md`. Geste : installer 5.477.0.

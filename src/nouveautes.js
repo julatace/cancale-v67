@@ -71,7 +71,7 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.477.0 `ventesdetail`) docs/passation/2026-12-01-ventes-expediees.md : la liste des ventes Vinted répond 404, chaque vente à envoyer est relue une par une.
-  { id: 'ventes-expediees', date: '2026-12-01', titre: 'Vente expédiée : Vinted le dit', phrase: 'Extension 5.477.0 : chaque vente à envoyer est relue chez Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-expediees', date: '2026-12-01', titre: 'Vente expédiée : Vinted le dit', phrase: 'Extension 5.487.0 : chaque vente à envoyer est relue chez Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
   // (1er déc., rafale-plus) l'appareil de VRM en rafale (15 photos d'affilée, rangées au doigt) ; le « + » réunit tout.
   { id: 'rafale-plus', date: '2026-12-01', titre: 'Photos en rafale, un seul « + »', phrase: 'Plusieurs photos d’affilée, rangées au doigt. Tout dans le « + ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
