@@ -490,7 +490,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **2 déc. · Ext. 5.489.0 : republier à la main sans extension (#1619, codée en 5.484.0)** : autre compte, 1-20 photos, marque relue, accord de 3 photos (98,9 %, 0 fausse), suppression à SON clic. `2026-12-01-republier-main.md`.
+- **2 déc. · Ext. 5.489.0 : republier à la main (#1619)** : sans extension, 1-20 photos, marque relue. `2026-12-01-republier-main.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
