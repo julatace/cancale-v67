@@ -81,7 +81,7 @@ export const CLES_CONTROLES = CONTROLES.map((c) => c.cle);
 export const CONTROLES_NOTIFIES = new Set(CONTROLES.filter((c) => c.notifie).map((c) => c.cle));
 
 // ── (15 nov., lot fiabilite-auto) LES NOUVELLES RÈGLES ─────────────────────────────
-const cleN = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleN = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const NUM_FORME = /^([A-Z]{1,3})?\d{1,6}$/;
 // Un N° porté par une fiche (« 12 », « B230 », un lot « 12+13 ») ⇒ ses parties.
 export const partiesNumero = (v) => String(v == null ? '' : v).split('+').map(cleN).filter((k) => NUM_FORME.test(k));

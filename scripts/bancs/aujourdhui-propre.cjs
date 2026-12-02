@@ -205,7 +205,13 @@ async function contrastes(pg, sel) {
   const { PNG } = (() => { try { return require(path.join(__dirname, '..', '..', 'node_modules', 'playwright-core', 'lib', 'utilsBundle')); } catch (_) { return {}; } })();
   if (!PNG) return { juges: 0, faibles: [{ t: 'décodeur PNG absent' }] };
   // Les fondus en cours (le titre de la barre qui revient à 0 après un défilement) finissent d'abord : on juge l'état posé.
-  await pg.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))).catch(() => {});
+  // (1er déc.) Seulement celles qui FINISSENT : une animation sans fin (`iterations: Infinity`, un indicateur qui tourne) ne
+  //    résout jamais `finished` — le banc app-tableaux restait pendu ici au téléphone jusqu'à la mort du navigateur.
+  //    Et au plus 3 s : mesuré le 1er déc. (app-tableaux, Annonces · volume · 390), 20 fondus `n-photo-arrive` de 240 ms dont
+  //    `finished` ne se réglait jamais (rangées de la liste virtualisée remontées pendant l'attente) : le banc restait pendu
+  //    jusqu'à la mort du navigateur. L'attente n'est qu'un « laisse finir » : ce qui bouge encore se juge tel quel (un écran
+  //    qui ne se pose jamais est le travail de ecran-immobile.cjs).
+  await pg.evaluate(() => Promise.race([new Promise((ok) => setTimeout(ok, 3000)), Promise.all(document.getAnimations().filter((a) => { try { return a.effect && isFinite(a.effect.getComputedTiming().endTime); } catch (_) { return false; } }).map((a) => a.finished.catch(() => {})))])).catch(() => {});
   await pg.waitForTimeout(80);
   const textes = await pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return [];
     const vis = (x) => x.getClientRects().length > 0 && getComputedStyle(x).visibility !== 'hidden';

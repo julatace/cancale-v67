@@ -25,6 +25,10 @@ const PORT = Number(process.env.BANC_PORT) || 4861;
 const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
 const CAPT = process.env.BANC_CAPTURE || '';
 const COURT = process.argv.includes('--court');
+// (2 déc.) « à jour » = la version que l'app attend, lue dans src/App.jsx (un numéro figé vieillissait à chaque extension :
+// 5.463.0 était devenue « différente » et rougissait tout le cas « à jour »).
+const EXT_ATTENDUE = (/const EXT_ATTENDUE = '([0-9.]+)'/.exec(fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8')) || [])[1];
+if (!EXT_ATTENDUE) { console.log('❌ EXT_ATTENDUE introuvable dans src/App.jsx'); process.exit(1); }
 process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 let ok = 0, ko = 0;
@@ -49,7 +53,7 @@ function semer() {
     { id: Number(C2), unread: false, updated_at: iso(t - 50 * 60000), description: 'Merci, bien reçu !', opposite_user: { id: 5002, login: 'marc_92', photo: { url: 'https://static.vinted.com/assets/no-photo/user-clothing/system-photo/default.png', width: 100, height: 100, thumbnails: [] } }, item_photos: [] },
     { id: Number(C3), unread: false, updated_at: iso(t - 300 * 60000), description: 'Vous faites un prix pour deux ?', opposite_user: { id: 5003, login: 'zoe.k' }, item_photos: [] },
   ]);
-  inbox(B, [{ id: Number(CB), unread: true, updated_at: iso(t - 20 * 60000), description: 'Toujours dispo ?', opposite_user: { id: 5004, login: 'hugo_sneak', photo: { url: AV('hugo') } }, item_photos: [] }]);
+  inbox(B, [{ id: Number(CB), unread: true, updated_at: iso(t - 2 * 60000), description: 'Toujours dispo ?', opposite_user: { id: 5004, login: 'hugo_sneak', photo: { url: AV('hugo') } }, item_photos: [] }]);
   const fil = (u, conv, opp, messages, tx, item) => app.push({ id: `harvest_${u}_conv_${conv}`, owner: U.id, updated_at: iso(t), data: { uid: u, type: 'conv', capturedAt: iso(t - 60000),
     payload: { conversation: { id: Number(conv), allow_reply: true, opposite_user: opp, transaction: tx ? { id: Number(tx), item_id: item } : null, messages } } } });
   fil(A, C1, { id: 5001, login: 'acheteuse_lea', photo: { url: AV('lea') } }, [
@@ -60,7 +64,7 @@ function semer() {
   ], TX1, ITEM1);
   fil(A, C2, { id: 5002, login: 'marc_92' }, [{ entity_type: 'message', created_at_ts: ts(50), entity: { id: 4, body: 'Merci, bien reçu !', user_id: 5002 } }]);
   fil(A, C3, { id: 5003, login: 'zoe.k' }, [{ entity_type: 'message', created_at_ts: ts(300), entity: { id: 5, body: 'Vous faites un prix pour deux ?', user_id: 5003 } }]);
-  fil(B, CB, { id: 5004, login: 'hugo_sneak', photo: { url: AV('hugo') } }, [{ entity_type: 'message', created_at_ts: ts(20), entity: { id: 6, body: 'Toujours dispo ?', user_id: 5004 } }]);
+  fil(B, CB, { id: 5004, login: 'hugo_sneak', photo: { url: AV('hugo') } }, [{ entity_type: 'message', created_at_ts: ts(2), entity: { id: 6, body: 'Toujours dispo ?', user_id: 5004 } }]);
   const item = (id, title, prix) => ({ id: Number(id), title, size: '42', price: { amount: String(prix), currency_code: 'EUR' }, is_hidden: false, is_closed: false, is_draft: false, is_reserved: false, photo: { url: 'https://images1.vinted.net/t/' + id + '/f800/photo.jpeg' } });
   for (const u of [A, B]) app.push({ id: `harvest_${u}_listings`, owner: U.id, updated_at: iso(t), data: { uid: u, type: 'listings', nItems: 1, capturedAt: iso(t - 2 * 60000), payload: { code: 0, pagination: {}, items: u === A ? [item(ITEM1, 'Nike P-6000 noire', 85)] : [item(91020002, 'Adidas Samba blanche', 60)] } } });
   // Leboncoin : un fil (scalaires `meta->>`), son compte nommé.
@@ -117,7 +121,7 @@ async function contexte(nav, { mobile, sombre, ext }) {
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(numeros)); } } catch (_) {}
   }, { s: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }, uid: U.id, sombre, numeros: NUMEROS });
   await ctx.addInitScript(TEMPS);
-  const V = { 'a-jour': { version: '5.463.0', uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
+  const V = { 'a-jour': { version: EXT_ATTENDUE, uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
   await ctx.addInitScript(PONT, { ...V, convs });
   return ctx;
 }
@@ -135,6 +139,8 @@ function lireListe() {
     compte: !!document.querySelector('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]'),
     statut: (() => { const s = document.querySelector('[data-msg-statut]'); return s ? { etat: s.getAttribute('data-msg-statut'), code: s.getAttribute('data-msg-statut-code'), compte: s.getAttribute('data-msg-statut-compte'), at: s.getAttribute('data-msg-statut-at'), texte: s.innerText } : null; })(),
     onglet: [...document.querySelectorAll('[data-msg-groupe-onglet="1"]')].map((g) => g.getAttribute('data-msg-groupe')),
+    groupes: [...document.querySelectorAll('[data-msg-groupe]')].map((g) => g.getAttribute('data-msg-groupe')),
+    libelleOnglet: [...document.querySelectorAll('[data-msg-groupe]')].filter((g) => g.querySelector('.vg-ms-onglet')).map((g) => g.getAttribute('data-msg-groupe')),
     pageDeb: document.documentElement.scrollWidth - document.documentElement.clientWidth,
   };
 }
@@ -186,7 +192,13 @@ async function ouvrirFil(pg, conv) {
         if (ext === 'a-jour') dit(S.etat === 'ok' && S.compte === A && Number(S.at) > 0 && /boutique_a/.test(S.texte) && /vérifié à/.test(S.texte), `${nom} : statut « Extension connectée · à jour · boutique_a », daté`, JSON.stringify(S));
         if (ext === 'ancienne') dit(S.etat === 'ecart' && S.code === 'maj' && /différente/.test(S.texte), `${nom} : statut « connectée, mais différente » (5.430 < 5.455.7)`, JSON.stringify(S));
         if (ext === 'absente') dit(S.etat === 'injoignable' && !S.compte, `${nom} : statut « pas joignable »`, JSON.stringify(S));
-        dit(ext === 'a-jour' ? L.onglet.join() === `vinted:${A}` : L.onglet.length === 0, `${nom} ${ext} : « Compte de l'onglet » seulement quand le statut est « ok » (une seule règle)`, JSON.stringify(L.onglet));
+        // (2 déc., Julien — règle du 12 nov.) Le compte de l'onglet garde sa PLACE en tête et son LIBELLÉ même avec une
+        // extension en retard (« ancienne » : « connectée, mais différente ») ; seuls les GESTES suivent la porte (plus bas :
+        // ils mènent au panneau, rien n'est déposé). atelier_b a la conversation la PLUS RÉCENTE : sans la règle, il passerait
+        // devant. Pas joignable ⇒ rien n'est affirmé.
+        const premierVinted = (L.groupes || []).find((g) => /^vinted:/.test(g));
+        if (ext === 'absente') dit(L.onglet.length === 0 && L.libelleOnglet.length === 0, `${nom} ${ext} : pas joignable ⇒ aucun « Compte de l'onglet » affirmé`, JSON.stringify(L.onglet));
+        else dit(L.onglet.join() === `vinted:${A}` && premierVinted === `vinted:${A}` && L.libelleOnglet.join() === `vinted:${A}`, `${nom} ${ext} : boutique_a (onglet) EN TÊTE et nommé « compte de l'onglet »${ext === 'ancienne' ? ' même avec une extension en retard' : ''}, malgré la conversation plus récente d'atelier_b`, JSON.stringify({ onglet: L.onglet, groupes: L.groupes, lib: L.libelleOnglet }));
 
         // Filtre : Leboncoin seul, puis Toutes ; Compte : atelier_b seul.
         await pg.click('[data-fp="messages"] [data-fp-site="leboncoin"]').catch(() => {});

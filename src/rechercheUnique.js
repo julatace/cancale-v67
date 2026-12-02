@@ -51,7 +51,7 @@ export const alnum = (s) => str(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
 // du 11 oct. désigne l'ANCIENNE paire (`numeroExterne`) — le SKU trouve SON annonce ou SA commande eBay, et le N° est celui que
 // la règle d'identité de l'app a donné à CET objet (jamais « 230 » pris tel quel). '' si ce n'est pas un SKU de VRM.
 export const cleSku = (v) => { const a = alnum(v); return /^VRM[A-Z]?\d{1,7}$/.test(a) && /^\s*vrm/i.test(str(v)) ? a : ''; };
-export const cleNumero = (v) => { let s = str(v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+export const cleNumero = (v) => { let s = str(v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // UN MONTANT TAPÉ, en centimes — seulement s'il se DIT montant : une virgule ou
 // un point suivi de 1-2 chiffres, ou le signe « € » / « eur ». « 52 » seul est un
 // N° (ou un mot du titre), jamais un prix. Rend null sinon.

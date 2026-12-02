@@ -8,7 +8,7 @@
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
 import React from 'react';
-import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, ListeOrdonnee, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe } from '../natif/index.js';
+import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { dossierEnAttente, descriptionAvecReference, texteReference, itemIdDuLien, repondre, CLE_FICHES, CLE_REPONSES, CLE_MARQUER,
   produitVcDuLien, lienVcEnAttente, propositionsAutresSites, etatsSitesFiche, SITES_EA, fichesOuvertes, liaisonsParMarque } from '../enAttente.js';
@@ -26,6 +26,10 @@ import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
 import './en-attente.css';
+// (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
+import { Appareil, GrillePhotos, cameraPossible } from './Rafale.jsx';
+import { mouvementReduit } from '../natif/outils.js';
+import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
 const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
@@ -45,8 +49,8 @@ function lireEtat(load) {
   const neuves = load(CLE_FICHES, {}) || {};
   const portes = new Set(), reconnues = {}, portesVinted = new Set();
   // (29 nov., en-attente-3) L'annonce d'ORIGINE d'une reprise (restée sur le compte bloqué) ne « reconnaît » pas sa fiche.
-  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; });
-  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; });
+  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   for (const [id, e] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero && origines[id] !== cle(e.numero)) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
   for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente && !reconnues[cle(e.numero)]) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'vente' }; }
   for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cle(n));
@@ -98,10 +102,21 @@ export async function relierParMarques(M, { lu = null } = {}) {
 
 // `deps` : ce que l'app fournit (load, save, emettreClesRelues, cleNum, STUDIO_BASE, creerArticleEnAttente,
 // modifierArticleEnAttente) — par défaut le module App, chargé une fois ; le banc passe les siens (base inventée).
-export default function DossierEnAttente({ deps = null }) {
+// (1er déc., rafale-plus — Julien : « quand je touche +, je dois retrouver mes N° en attente ») Le nombre de la rangée du dossier,
+// par la MÊME règle que la rangée (la feuille du « + » l'affiche : src/enAttente/Nouveau.jsx). Rend un nombre.
+export function compterEnAttente(load) {
+  const etat = lireEtat(load); const aConf = lireAConfirmer();
+  const conf = [...(aConf.annonces || []), ...(aConf.ventes || [])];
+  const ficheConf = new Set(conf.flatMap((x) => (x.candidats || []).map((c) => String(c.fiche.id))));
+  const d = dossierEnAttente(etat.neuves, { portes: etat.portes, aConfirmer: ficheConf, reconnues: etat.reconnues, cle: etat.cle });
+  return d['a-confirmer'].length + d['a-poster'].length + d['pas-vue'].length;
+}
+
+// `seul` (1er déc., rafale-plus) : la feuille du dossier SEULE, ouverte, sans la rangée (montée par la coque depuis le « + »).
+export default function DossierEnAttente({ deps = null, seul = false, onFermerSeul = null }) {
   const [M, setM] = React.useState(deps);
   const [, maj] = React.useReducer((x) => x + 1, 0);
-  const [ouvert, setOuvert] = React.useState(false);
+  const [ouvert, setOuvert] = React.useState(!!seul);
   const [aConf, setAConf] = React.useState(lireAConfirmer());
   const cbTete = (deps && deps.useComptesBloques ? deps.useComptesBloques : useComptesBloques)();   // (en-attente-3) un compte bloqué se dit sur la rangée
   React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -126,6 +141,7 @@ export default function DossierEnAttente({ deps = null }) {
   const nBloques = cbTete && cbTete.bloques instanceof Set ? cbTete.bloques.size : 0;
   const sous = enAttenteConf.length ? tr('ea.rangee.aConfirmer', { n: enAttenteConf.length }) : nBloques ? tr('ea.rangee.bloque', { n: nBloques })
     : d['pas-vue'].length ? tr('ea.rangee.pasVues', { n: d['pas-vue'].length }) : total ? tr('ea.rangee.aPoster', { n: d['a-poster'].length }) : tr('ea.rangee.vide');
+  if (seul) return <Dossier M={M} ouvert={ouvert} onFermer={() => { setOuvert(false); if (onFermerSeul) onFermerSeul(); }} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>;
   return (
     <>
       <Groupe attrs={{ 'data-ea-dossier': String(total), 'data-ea-confirmer': String(enAttenteConf.length) }}>
@@ -177,8 +193,10 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   };
   const vig = (f) => vignettes[etat.cle(f.numero)] || (Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || '';
   // (29 nov., en-attente-design) Une rangée = la photo, le N°, le titre, UN état court, le prix à droite (d'un coup d'œil).
+  // (1er déc., rafale-plus) « · 7 photos » : le nombre posé sur la fiche à sa création (`depot.photos`) ; pas su ⇒ rien.
+  const nPh = (f) => (f && f.depot && Array.isArray(f.depot.photos) && f.depot.photos.length ? f.depot.photos.length : 0);
   const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
-    <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
+    <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={nPh(f) ? `${sousTitre} · ${tr('ea.raf.nPhotos', { n: nPh(f) })}` : sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
       valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
   );
   return (
@@ -222,19 +240,8 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   );
 }
 
-// La 1re photo de chaque N° (projection : une image par ligne studio, jamais la ligne entière de toutes).
-async function lireVignettes(M, numeros) {
-  try {
-    const ids = [...new Set(numeros.map((n) => 'studio_photos_' + M.cleNum(n)))].slice(0, 60);
-    if (!ids.length) return {};
-    const r = await fetch(`${M.STUDIO_BASE.url}/rest/v1/app_data?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,p:data->photos->0->>img`, { headers: M.STUDIO_BASE.auth() });
-    if (!r.ok) return null;
-    const rows = await r.json();
-    const out = {};
-    for (const x of Array.isArray(rows) ? rows : []) if (x && typeof x.p === 'string') out[String(x.id).replace(/^studio_photos_/, '')] = x.p;
-    return out;
-  } catch (_) { return null; }
-}
+// La 1re photo de chaque N° : src/enAttente/vignettes.js (partagée avec l'étagère du Stock).
+const lireVignettes = (M, numeros) => lireVignettesStudio(M.STUDIO_BASE, M.cleNum, numeros);
 
 // ── « REPRENDRE SES ANNONCES » D'UN COMPTE BLOQUÉ (29 nov., en-attente-3, src/enAttente/reprise.js) ──────────────────
 // Chaque annonce encore présente ⇒ un article « En attente » : N° INCHANGÉ, photos d'origine (adresses, telles quelles,
@@ -339,46 +346,193 @@ export function ChoixOu({ M, ou, onChange, actif = true, sauf = '', titre = '', 
 // « Choisir dans mes photos » (plusieurs d'un coup) ; « Réserver le N° » (`prochainLibre`, jamais un trou, jamais réattribué) ;
 // `global` (le « + » de la barre, le Menu) : le N° réservé reste affiché, « Article suivant » ouvre un dossier neuf (nouveau N°).
 // « Marquer mes photos » est ALLUMÉ tant qu'il ne l'a pas éteint (sa demande : la photo modifiée pour être reconnue).
+// (1er déc., rafale-plus — Julien : « une rafale de 15 photos d'affilée, et après "Utiliser". Pouvoir les mettre dans l'ordre ») :
+// « Prendre » ouvre l'appareil de VRM (src/enAttente/Rafale.jsx, repli : l'entrée fichier de l'appareil du téléphone) ; la grille
+// range, retire, met en couverture ; chaque photo montre SON état réel (analyse, marque, enregistrement) jusqu'à la fiche.
 export const marquerActif = (M) => { const r = M.load(CLE_MARQUER, null); return r && typeof r === 'object' && 'actif' in r ? !!r.actif : true; };
-export function Creer({ M, ouverte, onFermer, onCree, global = false }) {
-  const [photos, setPhotos] = React.useState([]);   // [{ cle, img, empreinte }]
+export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil = false, fichiers = null }) {
+  // [{ cle, source (Blob/File), apercu (URL), etat, img, empreinte, essai }] — l'état de CHAQUE photo (src/enAttente/Rafale.jsx `GrillePhotos`)
+  const [photos, setPhotos] = React.useState([]);
   const [v, setV] = React.useState({ titre: '', marque: '', prixAchat: '', prix: '', description: '' });
   // (29 nov., en-attente-2) « Où le publier ? » : un compte Vinted, ou Leboncoin / Vestiaire / eBay — rien = pas encore choisi.
   // La proposition « C'est celle-ci ? » ne regarde alors que CE compte / CE site (src/enAttente.js `candidatsEnAttente`).
   const [ou, setOu] = React.useState({ site: '', compte: '' });
   const [fait, setFait] = React.useState(null);      // (global) l'article réservé : { numero, fiche, photosOk }
-  const [lecture, setLecture] = React.useState(false);
   const [raison, setRaison] = React.useState('');
   const [sortie, setSortie] = React.useState('');
+  const [cam, setCam] = React.useState(false);       // (1er déc., rafale-plus) l'appareil photo de VRM, ouvert
+  // (1er déc., rafale-plus — Julien : « une animation où ça analyse et ça modifie les photos jusqu'à la fin du processus ») La
+  // préparation montrée pas à pas, sur les VRAIS évènements : `phase` photos → traitement → fin ; `etapes` = le dossier (N°
+  // réservé), la marque (photo par photo), l'enregistrement (la ligne studio écrite). Aucun minuteur : une étape cochée est FAITE.
+  const [phase, setPhase] = React.useState('photos');
+  const [etapes, setEtapes] = React.useState(null);  // { numero, dossier, marque: { fait, total } | 'impossible' | 'sans' | null, enreg }
+  const [attendMarque, setAttendMarque] = React.useState(false);
   const marquer = marquerActif(M);
   const refFichier = React.useRef(null);
   const refPrise = React.useRef(null);
-  const vider = () => { setPhotos([]); setV({ titre: '', marque: '', prixAchat: '', prix: '', description: '' }); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie(''); };
-  React.useEffect(() => { if (!ouverte) vider(); }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refCarte = React.useRef(null);
+  const refFile = React.useRef([]);                 // la file d'analyse (cle:essai), lue par `traiter`
+  const refTourne = React.useRef(false);
+  const refReponse = React.useRef(null);            // la réponse attendue après une marque ratée (« Réessayer » / « sans la marque »)
+  const refCree = React.useRef(null);               // { numero, fiche, finales } : ce qui reste à réenregistrer si l'écriture rate
+  const refPhotos = React.useRef(photos); refPhotos.current = photos;
+  const urls = React.useRef(new Set());
+  const libererApercus = () => { for (const u of urls.current) { try { URL.revokeObjectURL(u); } catch (_) {} } urls.current.clear(); };
+  const vider = () => { libererApercus(); refFile.current = []; setPhotos([]); setV({ titre: '', marque: '', prixAchat: '', prix: '', description: '' }); setRaison(''); setOu({ site: '', compte: '' }); setFait(null); setSortie('');
+    setPhase('photos'); setEtapes(null); setAttendMarque(false); refCree.current = null; const r = refReponse.current; refReponse.current = null; if (r) r('ferme'); };
+  React.useEffect(() => { if (!ouverte) { vider(); setCam(false); } }, [ouverte]); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Photos » du « + » : l'appareil s'ouvre tout de suite (sinon, sans appareil, la feuille reste sur ses deux gestes).
+  React.useEffect(() => { if (ouverte && appareil && cameraPossible()) setCam(true); }, [ouverte, appareil]);
+  React.useEffect(() => () => libererApercus(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // « Depuis mes photos » du « + » : les photos choisies arrivent avec l'ouverture (une fois par choix) et la préparation part.
+  const refFichiersVus = React.useRef(null);
+  React.useEffect(() => { if (ouverte && Array.isArray(fichiers) && fichiers.length && refFichiersVus.current !== fichiers) { refFichiersVus.current = fichiers; ajouter(fichiers); } }, [ouverte, fichiers]); // eslint-disable-line react-hooks/exhaustive-deps
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
-  const choisir = async (e) => {
-    const fichiers = [...((e.target && e.target.files) || [])].filter((f) => /^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')).slice(0, 12 - photos.length);
-    e.target.value = '';
-    if (!fichiers.length) return;
-    setLecture(true);
-    const { preparerPhoto } = await import('./photos.js');
-    const prets = [];
-    for (const f of fichiers) { const p = await preparerPhoto(f); if (p) prets.push({ cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), img: p.img, empreinte: p.empreinte }); }
-    setPhotos((o) => [...o, ...prets].slice(0, 12)); setLecture(false);
+  const changer = (cle, champs) => setPhotos((o) => o.map((p) => (p.cle === cle ? { ...p, ...champs } : p)));
+  const tous = (etat, sauf = null) => setPhotos((o) => o.map((p) => (sauf && sauf.has(p.etat) ? p : { ...p, etat })));
+  // L'ANALYSE, une photo après l'autre (src/enAttente/photos.js `preparerPhoto` : la mise au format — 1200 px au plus, fond blanc
+  // sous la transparence, JPEG — et l'empreinte qui servira à reconnaître l'annonce). Chaque fin est un évènement réel.
+  const refFin = React.useRef(null);                // la promesse de l'analyse en cours (« Réserver » l'attend, jamais bloqué)
+  const traiter = () => { if (refTourne.current) return refFin.current; refTourne.current = true; refFin.current = traiter0(); return refFin.current; };
+  const traiter0 = async () => {
+    try {
+      const { preparerPhoto } = await import('./photos.js');
+      while (refFile.current.length) {
+        const { cle, essai } = refFile.current.shift();
+        const p = refPhotos.current.find((x) => x.cle === cle) || null;
+        if (!p || p.essai !== essai) continue;
+        setPhotos((o) => o.map((x) => (x.cle === cle && x.essai === essai ? { ...x, etat: 'analyse' } : x)));   // CELLE-CI, maintenant
+        let r = null; try { r = await preparerPhoto(p.source); } catch (_) { r = null; }
+        const fini = (x) => (x.cle !== cle || x.essai !== essai ? x : r ? { ...x, etat: 'pret', img: r.img, empreinte: r.empreinte } : { ...x, etat: 'erreur' });
+        refPhotos.current = refPhotos.current.map(fini);
+        setPhotos((o) => o.map(fini));
+      }
+    } finally { refTourne.current = false; }
   };
+  const ajouter = (liste) => {
+    const fichiers = [...(liste || [])].filter((f) => f && (/^image\//.test(f.type || '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name || '')));
+    // (1er déc., fusion étagère) AUCUN plafond pour le dossier : toutes ses photos, rangées par pages de PHOTOS_MAX_PAR_PAIRE
+    // (src/studioPhoto.js `ajouterPhotosDossier`) ; la préparation les montre TOUTES.
+    const pris = fichiers; setRaison('');
+    if (!pris.length) return;
+    const neuves = pris.map((f) => { const u = URL.createObjectURL(f); urls.current.add(u); return { cle: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), source: f, apercu: u, etat: 'file', essai: 1 }; });
+    refPhotos.current = [...refPhotos.current, ...neuves];
+    setPhotos((o) => [...o, ...neuves]);
+    refFile.current.push(...neuves.map((p) => ({ cle: p.cle, essai: 1 })));
+    traiter();
+  };
+  const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
+  const prendre = () => { if (cameraPossible()) { setCam(true); return ''; } if (refPrise.current) refPrise.current.click(); return ''; };
+  const reessayer = (cle) => {
+    const p = refPhotos.current.find((x) => x.cle === cle); if (!p) return;
+    if (p.etat === 'erreur') { const essai = (p.essai || 1) + 1; refPhotos.current = refPhotos.current.map((x) => (x.cle === cle ? { ...x, etat: 'file', essai } : x)); changer(cle, { etat: 'file', essai }); refFile.current.push({ cle, essai }); traiter(); return; }
+    if (p.etat === 'erreur-marque') { const r = refReponse.current; refReponse.current = null; if (r) r('reessayer:' + cle); return; }
+    if (p.etat === 'erreur-enreg') reenregistrer();
+  };
+  const deplacer = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); return l; });
+  const couverture = (cle) => setPhotos((o) => { const i = o.findIndex((p) => p.cle === cle); if (i <= 0) return o; const l = o.slice(); const [x] = l.splice(i, 1); l.unshift(x); return l; });
+  const retirer = (cle) => { const p = refPhotos.current.find((x) => x.cle === cle); if (p && p.apercu) { try { URL.revokeObjectURL(p.apercu); } catch (_) {} urls.current.delete(p.apercu); } setPhotos((o) => o.filter((x) => x.cle !== cle)); };
+
+  // LA FIN : les photos se rangent dans la carte du dossier (sa plaque N°), puis la fiche s'affiche. Transform + opacity, ≤ 420 ms ;
+  // mouvement réduit : rien ne vole, la fiche s'affiche.
+  const ranger = async () => {
+    const carte = refCarte.current;
+    const tuiles = carte ? [...document.querySelectorAll('[data-ea-trt] .ea-tuile')].filter((t) => { const q = t.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; }).slice(0, 24) : [];   // 25+ photos : seules celles À L'ÉCRAN volent
+    if (!carte || !tuiles.length || mouvementReduit() || typeof tuiles[0].animate !== 'function') return;
+    const c = carte.getBoundingClientRect(); const cx = c.left + 52, cy = c.top + c.height / 2;
+    const pas = Math.min(18, 160 / Math.max(1, tuiles.length));
+    const anims = tuiles.map((t, i) => { const q = t.getBoundingClientRect();
+      return t.animate([{ transform: 'none', opacity: 1 }, { transform: `translate3d(${cx - (q.left + q.width / 2)}px, ${cy - (q.top + q.height / 2)}px, 0) scale(.3)`, opacity: 0 }],
+        { duration: 340, delay: i * pas, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }); });
+    try { await Promise.all(anims.map((a) => a.finished)); } catch (_) {}
+    try { await carte.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).finished; } catch (_) {}
+  };
+  const finir = async (r, photosOk) => {
+    setPhase('fin');
+    if (photosOk) await ranger();
+    if (global) { setFait({ numero: r.numero, fiche: r.fiche, photosOk }); try { window.dispatchEvent(new Event('vrm:en-attente')); } catch (_) {} }
+    else onCree(r.fiche);
+  };
+  // L'enregistrement raté (la ligne studio pas écrite) : « Réessayer » réécrit les photos qui manquent, par le même chemin
+  // (src/studioPhoto.js `lireStudioTout` puis `ajouterPhotosDossier`, par pages : une lecture ratée n'écrit rien).
+  const reenregistrer = async () => {
+    const c = refCree.current; if (!c) return;
+    tous('enregistrement'); setEtapes((e) => ({ ...e, enreg: 'encours' }));
+    let ok = false;
+    try {
+      const { lireStudioTout, ajouterPhotosDossier } = await import('../studioPhoto.js');
+      const ids = (c.fiche && c.fiche.depot && c.fiche.depot.photos) || [];
+      const lu = await lireStudioTout(M.STUDIO_BASE, M.cleNum(c.numero));
+      if (lu) {
+        const deja = new Set(lu.photos.map((x) => x && x.id));
+        const neuves = c.finales.map((img, i) => ({ id: ids[i], img, at: c.fiche.creeAt })).filter((x) => x.id && !deja.has(x.id));
+        const w = neuves.length ? await ajouterPhotosDossier(M.STUDIO_BASE, M.cleNum(c.numero), c.numero, neuves) : { ok: true };
+        ok = !!(w && w.ok);
+      }
+    } catch (_) { ok = false; }
+    if (!ok) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return; }
+    tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
+    await finir({ numero: c.numero, fiche: c.fiche }, true);
+  };
+  // « Réserver » n'est jamais grisé : il ATTEND la fin de l'analyse (la préparation la montre), puis réserve. Une photo illisible
+  // ⇒ retour à la grille, dit (« Une photo est à reprendre ») : rien n'est réservé avec une photo en moins sans qu'il le voie.
   const reserver = async () => {
     setRaison('');
-    const imgs = photos.map((p) => p.img);
-    const r = await M.creerArticleEnAttente({ ...v, site: ou.site, compte: ou.compte, photos: imgs, empreintes: photos.map((p) => p.empreinte).filter(Boolean),
-      photosDe: marquer ? async (f) => (await import('./photos.js')).marquerPhotos(imgs, { numero: f.numero }) : null });
-    if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setRaison(t); return t; }
-    if (global) { setFait({ numero: r.numero, fiche: r.fiche, photosOk: !!r.photosOk }); try { window.dispatchEvent(new Event('vrm:en-attente')); } catch (_) {} }
-    else onCree(r.fiche);
-    return r.photosOk ? tr('ea.cree', { n: r.numero }) : tr('ea.creeSansPhotos', { n: r.numero });
+    if (refFile.current.length || refTourne.current) {
+      setPhase('traitement'); setEtapes({ numero: null, dossier: 'attente', marque: null, enreg: 'attente' });
+      try { await traiter(); } catch (_) {}
+    }
+    if (refPhotos.current.some((p) => p.etat === 'erreur')) { setPhase('photos'); setEtapes(null); const t = tr('ea.trt.reprendre'); setRaison(t); return t; }
+    const prets = refPhotos.current.filter((p) => p.etat === 'pret');
+    const imgs = prets.map((p) => p.img);
+    const avant = refPhotos.current;
+    setPhase('traitement');
+    setEtapes({ numero: null, dossier: 'encours', marque: null, enreg: imgs.length ? 'attente' : 'sans' });
+    let finales = imgs;
+    // Appelé par `creerArticleEnAttente` APRÈS la réservation du N° (le dossier existe) : la marque, photo par photo.
+    const photosDe = async (f) => {
+      setEtapes((e) => ({ ...e, numero: f.numero, dossier: 'fait' }));
+      if (!marquer) { tous('enregistrement'); setEtapes((e) => ({ ...e, marque: 'sans', enreg: 'encours' })); return null; }
+      const { marquerPhotos } = await import('./photos.js');
+      const { numeroPortable } = await import('./filigrane.js');
+      if (numeroPortable(f.numero) == null) { tous('enregistrement'); setEtapes((e) => ({ ...e, marque: 'impossible', enreg: 'encours' })); return null; }
+      const out = imgs.map(() => null);
+      let nFait = 0;
+      setEtapes((e) => ({ ...e, marque: { fait: 0, total: imgs.length } }));
+      const marquerUne = async (i) => {
+        changer(prets[i].cle, { etat: 'marquage' });
+        let m = null; try { m = await marquerPhotos([imgs[i]], { numero: f.numero }); } catch (_) { m = null; }
+        if (m && typeof m[0] === 'string') { out[i] = m[0]; nFait++; changer(prets[i].cle, { etat: 'marque', img: m[0] }); setEtapes((e) => ({ ...e, marque: { fait: nFait, total: imgs.length } })); return; }
+        changer(prets[i].cle, { etat: 'erreur-marque' });
+      };
+      for (let i = 0; i < imgs.length; i++) await marquerUne(i);
+      // Une marque ratée est DITE sur sa photo : « Réessayer », ou « Continuer sans la marque » (alors AUCUNE photo n'est dite marquée).
+      while (out.some((x) => !x)) {
+        setAttendMarque(true);
+        const rep = await new Promise((ok) => { refReponse.current = ok; });
+        setAttendMarque(false);
+        if (typeof rep === 'string' && rep.startsWith('reessayer:')) { const i = prets.findIndex((p) => p.cle === rep.slice(10)); if (i >= 0) await marquerUne(i); continue; }
+        tous('enregistrement'); setEtapes((e) => ({ ...e, marque: 'sans', enreg: 'encours' })); return null;
+      }
+      tous('enregistrement'); setEtapes((e) => ({ ...e, enreg: 'encours' }));
+      finales = out;
+      return out;
+    };
+    const r = await M.creerArticleEnAttente({ ...v, site: ou.site, compte: ou.compte, photos: imgs, empreintes: prets.map((p) => p.empreinte).filter(Boolean), photosDe: imgs.length ? photosDe : null });
+    if (!r || !r.ok) { const t = tr('ea.refus.' + ((r && r.raison) || 'numeros')); setPhotos(avant); setPhase('photos'); setEtapes(null); setRaison(t); return t; }
+    setEtapes((e) => ({ ...e, numero: r.numero, dossier: 'fait' }));
+    if (!imgs.length) { await finir(r, true); return tr('ea.cree', { n: r.numero }); }
+    refCree.current = { numero: r.numero, fiche: r.fiche, finales };
+    if (!r.photosOk) { tous('erreur-enreg'); setEtapes((e) => ({ ...e, enreg: 'erreur' })); return ''; }
+    tous('enregistre'); setEtapes((e) => ({ ...e, enreg: 'fait' }));
+    await finir(r, true);
+    return tr('ea.cree', { n: r.numero });
   };
+  const sansMarque = () => { const r = refReponse.current; refReponse.current = null; if (r) r('sans'); };
+  const continuerSansPhotos = async () => { const c = refCree.current; if (!c) return ''; await finir({ numero: c.numero, fiche: c.fiche }, false); return ''; };
   const enregistrer = async () => {
     const f = fait && fait.fiche; if (!f) return '';
-    let imgs = null; try { const { lireStudio } = await import('../studioPhoto.js'); const st = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
+    let imgs = null; try { const { lireStudioTout } = await import('../studioPhoto.js'); const st = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); imgs = st && Array.isArray(st.photos) ? st.photos.map((p) => p.img).filter(Boolean) : null; } catch (_) { imgs = null; }
     if (imgs == null) { setSortie(tr('ea.photosPasLues')); return ''; }
     if (!imgs.length) { setSortie(tr('ea.aucunePhoto')); return ''; }
     const { sortirPhotos } = await import('./photos.js'); const x = await sortirPhotos(imgs, 'N' + f.numero);
@@ -386,32 +540,74 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false }) {
   };
   const basculerMarque = (actif) => { M.save(CLE_MARQUER, { actif: !!actif, at: new Date().toISOString() }); M.emettreClesRelues([CLE_MARQUER]); setV((o) => ({ ...o })); };
   if (fait) {
-    return (
+    const premiere = photos.find((p) => p.img);
+    return (<>
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={tr('ea.prep.titre')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-fait': String(fait.numero) }}
         pied={<Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={vider} attrs={{ 'data-ea-suivant': '' }}>{tr('ea.prep.suivant')}</Bouton>}>
-        <EnteteArticle photo={photos[0] ? <img src={photos[0].img} alt=""/> : null} plaque={<Plaque numero={fait.numero} grand/>} titre={v.titre || tr('ea.sansTitre')}
-          etat={tr('ea.geste.carton')} ton="ambre" className="ea-tete" attrs={{ 'data-ea-numero': fait.numero }}/>
+        <div className="ea-fait-entree">
+          <EnteteArticle photo={premiere ? <img src={premiere.img} alt=""/> : null} plaque={<Plaque numero={fait.numero} grand/>} titre={v.titre || tr('ea.sansTitre')}
+            etat={tr('ea.geste.carton')} ton="ambre" className="ea-tete" attrs={{ 'data-ea-numero': fait.numero }}/>
+        </div>
         <Groupe>
           <Actions elements={[{ cle: 'photos', icone: <Glyphe nom="save" taille={18}/>, libelle: tr('ea.act.photos'), onClick: enregistrer, attrs: { 'data-ea-enregistrer': '' } }]}/>
           {sortie ? <p className="ea-raison" role="status" data-ea-sortie="">{sortie}</p> : null}
           <Pourquoi>{[fait.photosOk ? (fait.fiche && fait.fiche.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos')) : tr('ea.creeSansPhotos', { n: fait.numero }), tr('ea.prep.pied')].join(' ')}</Pourquoi>
         </Groupe>
       </Feuille>
+      {null}
+    </>);
+  }
+  const total = photos.length;
+  const nPrets = photos.filter((p) => p.etat === 'pret').length;
+  const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
+  if (phase !== 'photos') {
+    const e = etapes || {};
+    const ligne = (cle, titre, etat, valeur = '') => (
+      <li className="ea-etape" data-ea-etape={cle} data-etat={etat}>
+        <span className="ea-etape-signe" aria-hidden="true">{etat === 'fait' ? <Glyphe nom="check" taille={14}/> : null}</span>
+        <span className="ea-etape-titre">{titre}</span>
+        <span className="ea-etape-valeur">{valeur}</span>
+      </li>
     );
+    const mq = e.marque;
+    const etatMarque = mq && typeof mq === 'object' ? (mq.fait === mq.total ? 'fait' : attendMarque ? 'erreur' : 'encours') : mq === 'sans' || mq === 'impossible' ? 'saute' : 'attente';
+    const nPretsT = photos.filter((p) => p.etat === 'pret').length;
+    const resume = e.dossier === 'attente' ? tr('ea.trt.prets', { n: nPretsT, total }) : e.enreg === 'erreur' ? tr('ea.trt.resumeErreur') : mq && typeof mq === 'object' && etatMarque !== 'fait' ? tr('ea.trt.resumeMarque', { n: mq.fait, total: mq.total })
+      : e.enreg === 'fait' ? tr('ea.trt.resumeFini', { n: total }) : e.enreg === 'encours' ? tr('ea.trt.resumeEnreg', { n: total }) : tr('ea.trt.resumeDossier');
+    return (<>
+      <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
+        pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
+          : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
+        <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={e.numero || ''}>
+          <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
+          <span className="ea-dossier-textes">
+            <span className="ea-dossier-titre">{tr('ea.trt.dossier')}</span>
+            <span className="ea-dossier-n">{e.numero ? <Plaque numero={e.numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}</span>
+          </span>
+        </div>
+        <p className="ea-progres" role="status" aria-live="polite" data-ea-progres="">{resume}</p>
+        <ol className="ea-etapes" data-ea-etapes="">
+          {ligne('dossier', tr('ea.trt.etape.dossier'), e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', e.numero ? tr('ea.trt.numero', { n: e.numero }) : '')}
+          {ligne('marque', tr('ea.trt.etape.marque'), etatMarque, mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '')}
+          {ligne('enreg', tr('ea.trt.etape.enreg'), e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente')}
+        </ol>
+        <GrillePhotos photos={photos} verrou onReessayer={reessayer} attrs={{ 'data-ea-photos': String(total) }}/>
+      </Feuille>
+      {null}
+    </>);
   }
   return (
+    <>
     <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined }}
       pied={<Bouton variante="plein" large onClick={reserver} attrs={{ 'data-ea-reserver': '' }}>{tr('ea.reserver')}</Bouton>}>
-      <Groupe titre={tr('ea.photos')} pied={photos.length ? tr('ea.photosPiedCourt') : ''} attrs={{ 'data-ea-photos': String(photos.length) }}>
-        {photos.length ? <ListeOrdonnee mode="montrees" elements={photos.map((p, i) => ({ cle: p.cle, nom: tr('ea.photoN', { n: i + 1 }), apercu: <img src={p.img} alt="" className="ea-apercu"/> }))}
-          onBasculer={(cle) => setPhotos((o) => o.filter((p) => p.cle !== cle))}
-          onDeplacer={(de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); return l; })}
-          libelles={{ retirer: (n) => tr('ea.photoRetirer', { n }), deplacer: (n) => tr('ea.photoDeplacer', { n }) }}/> : null}
+      <Groupe titre={tr('ea.photos')} pied={total > 1 ? tr('ea.grille.pied') : ''} attrs={{ 'data-ea-photos': String(nPrets), 'data-ea-photos-total': String(total) }}>
+        {total ? <GrillePhotos photos={photos} onDeplacer={deplacer} onRetirer={retirer} onCouverture={couverture} onReessayer={reessayer}/> : null}
         <Actions elements={[
-          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: () => { if (refPrise.current) refPrise.current.click(); return ''; }, attrs: { 'data-ea-prendre': '', disabled: lecture || photos.length >= 12 || undefined } },
-          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '', disabled: lecture || photos.length >= 12 || undefined } },
+          { cle: 'prendre', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('ea.prep.prendre'), onClick: prendre, attrs: { 'data-ea-prendre': '' } },
+          { cle: 'choisir', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('ea.prep.choisir'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, attrs: { 'data-ea-choisir': '' } },
         ]}/>
-        <p className="ea-compte" data-ea-compte-photos="">{lecture ? tr('ea.photosLecture') : photos.length ? tr('ea.prep.nPhotos', { n: photos.length }) : tr('ea.photosChoisirSous')}</p>
+        <p className="ea-compte" role="status" aria-live="polite" data-ea-compte-photos="" data-ea-prets={String(nPrets)}>
+          {total ? tr('ea.trt.prets', { n: nPrets, total }) : tr('ea.photosChoisirSous')}</p>
         <input ref={refPrise} type="file" accept="image/*" capture="environment" multiple hidden onChange={choisir} data-ea-prise=""/>
         <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-ea-fichiers=""/>
       </Groupe>
@@ -427,6 +623,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false }) {
       <Pourquoi>{tr('ea.marquerPied')}</Pourquoi></Groupe>
       {raison ? <p className="ea-raison" role="status" data-ton="ambre">{raison}</p> : null}
     </Feuille>
+    {appareilPhoto}
+    </>
   );
 }
 
@@ -463,7 +661,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const texte = descriptionAvecReference([f.titre, f.description].filter(Boolean).join('\n\n'), f.numero);
   const copier = async () => { try { await navigator.clipboard.writeText(texte); return tr('ea.copie'); } catch (_) { setDit(texte); return tr('ea.copiePasPossible'); } };
   const photosStudio = async () => { if (Array.isArray(f.photosOrigine) && f.photosOrigine.length) return f.photosOrigine.slice();   // une reprise : les photos d'origine, telles quelles
-    const { lireStudio } = await import('../studioPhoto.js'); const s = await lireStudio(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
+    const { lireStudioTout } = await import('../studioPhoto.js'); const s = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); return s && Array.isArray(s.photos) ? s.photos.map((p) => p.img).filter(Boolean) : null; };
   const enregistrer = async () => { const imgs = await photosStudio(); if (imgs == null) return tr('ea.photosPasLues'); if (!imgs.length) return tr('ea.aucunePhoto');
     const { sortirPhotos } = await import('./photos.js'); const s = await sortirPhotos(imgs, 'N' + f.numero); return s === 'partage' || s === 'telecharge' ? tr('ea.photosSorties', { n: imgs.length }) : s === 'annule' ? '' : tr('ea.photosPasSorties'); };
   const poste = () => { modifier({ posteAt: new Date().toISOString() }); setLienOuvert(true); };
