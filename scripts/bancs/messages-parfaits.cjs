@@ -20,6 +20,8 @@ const { monde, certificat, HOTES } = require('./_e2e-monde.cjs');
 const chargerPw = () => { for (const p of [__dirname, process.cwd(), path.join(__dirname, '..', '..')]) { try { return require(require.resolve('playwright', { paths: [p] })); } catch (_) {} } return null; };
 const pw = chargerPw();
 const RACINE = path.join(__dirname, '..', '..');
+// « à jour » = la version que l'app attend AUJOURD'HUI (EXT_ATTENDUE de src/App.jsx) : un numéro figé vieillit à chaque extension publiée.
+const EXT_A_JOUR = (/const EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(RACINE, 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.463.0';
 const CHROME = process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium';
 const PORT = Number(process.env.BANC_PORT) || 4861;
 const DIST = path.resolve(process.env.BANC_DIST || path.join(RACINE, 'dist'));
@@ -117,7 +119,7 @@ async function contexte(nav, { mobile, sombre, ext }) {
       if (!localStorage.getItem('__banc_pose')) { localStorage.setItem('__banc_pose', '1'); localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vinted_annonce_numeros', JSON.stringify(numeros)); } } catch (_) {}
   }, { s: { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + 3600e3, user: s.user }, uid: U.id, sombre, numeros: NUMEROS });
   await ctx.addInitScript(TEMPS);
-  const V = { 'a-jour': { version: '5.463.0', uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
+  const V = { 'a-jour': { version: EXT_A_JOUR, uid: A, login: 'boutique_a' }, ancienne: { version: '5.430.0', uid: A, login: 'boutique_a' }, absente: { version: '' } }[ext];
   await ctx.addInitScript(PONT, { ...V, convs });
   return ctx;
 }
@@ -132,7 +134,9 @@ function lireListe() {
       img: !!b.querySelector('.vrm-av img'), ini: ((b.querySelector('.vrm-av-ini') || {}).textContent || '').trim(), bulle: !!b.querySelector('[data-n-glyphe="chat"], .n-tuile-paire') })),
     selects: document.querySelectorAll('select[data-msg-action], select[data-msg-site], [data-fils-tous] select').length,
     puces: [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((x) => x.getAttribute('data-fp-site')),
-    compte: !!document.querySelector('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]'),
+    // (1er déc., messages-comptes) « Compte » : la rangée de puces des comptes (une par compte), plus un bouton menu.
+    compte: !!document.querySelector('[data-fc="messages"] [data-fc-compte]'),
+    badges: [...document.querySelectorAll('[data-fp="messages"] [data-fp-site]')].map((x) => { const b = x.querySelector('[data-puce-badge]'); return b ? x.getAttribute('data-fp-site') + ':' + b.textContent : x.getAttribute('data-fp-site') + ':'; }),
     statut: (() => { const s = document.querySelector('[data-msg-statut]'); return s ? { etat: s.getAttribute('data-msg-statut'), code: s.getAttribute('data-msg-statut-code'), compte: s.getAttribute('data-msg-statut-compte'), at: s.getAttribute('data-msg-statut-at'), texte: s.innerText } : null; })(),
     onglet: [...document.querySelectorAll('[data-msg-groupe-onglet="1"]')].map((g) => g.getAttribute('data-msg-groupe')),
     pageDeb: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -179,7 +183,7 @@ async function ouvrirFil(pg, conv) {
         dit(L.rows.length >= 5 && L.rows.every((r) => !r.bulle), `${nom} ${ext} : plus aucune bulle générique sur les rangées`, JSON.stringify(L.rows.map((r) => r.bulle)));
         // 3. La sélection Site + Compte native
         dit(L.selects === 0, `${nom} ${ext} : plus de « Choisir une action ▾ » ni de liste « Vinted ▾ »`, L.selects);
-        dit(L.puces.join(',') === 'toutes,vinted,leboncoin' && L.compte, `${nom} ${ext} : le filtre Site (puces Toutes · Vinted · Leboncoin) et le bouton « Compte » des autres onglets`, JSON.stringify({ p: L.puces, c: L.compte }));
+        dit(['toutes', 'vinted', 'leboncoin', 'ebay', 'vestiaire'].every((p) => L.puces.includes(p)) && L.compte, `${nom} ${ext} : le filtre Site (puces Toutes · Vinted · Leboncoin) et le bouton « Compte » des autres onglets`, JSON.stringify({ p: L.puces, c: L.compte }));
         dit(L.pageDeb <= 0, `${nom} ${ext} : aucun débordement`, L.pageDeb);
         // 5. Le statut
         const S = L.statut || {};
@@ -195,15 +199,11 @@ async function ouvrirFil(pg, conv) {
         dit(fl.length === 1 && fl[0] === 'leboncoin', `${nom} ${ext} : la puce Leboncoin ne montre que le fil Leboncoin`, JSON.stringify(fl));
         await pg.click('[data-fp="messages"] [data-fp-site="toutes"]').catch(() => {});
         await attendre(300);
-        await pg.click('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]').catch(() => {});
-        await attendre(500);
-        await pg.click(`[data-tt-filtre-choix="compte:vinted:${B}"]`).catch(() => {});
+        await pg.click(`[data-fc="messages"] [data-fc-compte="vinted:${B}"]`).catch(() => {});
         await attendre(500);
         const fc = await pg.evaluate(() => [...document.querySelectorAll('[data-fils-tous] [data-msg-groupe]')].map((g) => g.getAttribute('data-msg-groupe')));
         dit(fc.join() === `vinted:${B}`, `${nom} ${ext} : « Compte » atelier_b ne montre que ses fils`, JSON.stringify(fc));
-        await pg.click('[data-msg-filtre-compte] button[data-tt-ouvre="filtre:compte"]').catch(() => {});
-        await attendre(400);
-        await pg.click('[data-tt-filtre-choix="compte:tous"]').catch(() => {});
+        await pg.click('[data-fc="messages"] [data-fc-compte="tous"]').catch(() => {});
         await attendre(500);
 
         // 2. Le fil : l'aperçu tout de suite, puis lisible ; l'en-tête porte la photo.

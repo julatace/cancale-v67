@@ -22,6 +22,15 @@ import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, load, lireCap
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
 import { nomCompteLie } from '../comptesLies.js';
+import { usePeutAgir } from '../agir/porte.js';
+import { PasConnectee, attrsPorte } from '../agir/Agir.jsx';
+// (1er déc., agir-connecte-partout — Julien : « je peux agir que si l'extension est connectée dessus ») Chaque geste d'ici passe la
+// PORTE (par la file, au nom de CE compte) : l'ordinateur qui a ce compte dans son onglet est allumé, à jour. Sinon le bouton est
+// éteint d'avance, la ligne courte dessous — rien n'est déposé pour « plus tard ».
+const GESTE_DIST_AGIR = { repondre: 'repondre', accepter: 'accepter', refuser: 'offre', contreOffre: 'contre', prix: 'baisser', masquer: 'masquer', afficher: 'masquer', republier: 'republier', bordereau: 'bordereau' };
+const useDist = (site, compte, g) => usePeutAgir(site, String(compte == null ? '' : compte), GESTE_DIST_AGIR[g] || g, 'file');
+const pDist = (v, site, g, autreNon = false) => ({ indisponible: !v.ok || autreNon, ...(v.ok ? {} : { raison: <PasConnectee verdict={v}/> }) });
+const aDist = (v, site, g) => (v.ok ? {} : attrsPorte(v, site, GESTE_DIST_AGIR[g] || g));
 import {
   ADIST_ALLUME_MS, nouvelleCommandeDistance, deposerCommandeDistance, annulerCommandeDistance, lireCommandesDistance, lirePresences,
   groupesFile, etatOrdinateurs, ordinateurPour, selectBoite, conversationsDe, SELECT_FIL, filDe, vueCommandeDistance, signalFrais,
@@ -244,6 +253,7 @@ function Fil({ compte, conv, envoyer, demanderAccepter, maintenant, gestes = [],
   const site = compte.site, uid = compte.id;
   const [texte, setTexte] = React.useState('');
   const [contre, setContre] = React.useState(null);   // { tx, prix }
+  const vRep = useDist(site, uid, 'repondre'), vAcc = useDist('vinted', uid, 'accepter'), vRef = useDist('vinted', uid, 'refuser'), vCon = useDist('vinted', uid, 'contreOffre');
   if (f === undefined) return <Attente forme="rangees" n={3}/>;
   if (f === null) return <Groupe><Rangee titre="—" sousTitre={tr('adist.fil.passu')} attrs={{ 'data-adist-fil': 'passu' }}/></Groupe>;
   if (f.vide) return <Groupe><Rangee titre={tr('adist.fil.vide')} lignes={2} attrs={{ 'data-adist-fil': 'vide' }}/></Groupe>;
@@ -265,9 +275,9 @@ function Fil({ compte, conv, envoyer, demanderAccepter, maintenant, gestes = [],
               {m.statut && !m.enAttente ? <span className="n-adist-statut">{m.statut}</span> : null}
               {m.enAttente && !m.moi && f.tx ? (
                 <span className="n-adist-gestes">
-                  <Bouton variante="teinte" taille="compact" onClick={() => demanderAccepter({ tx: f.tx, oid: m.id, prix: m.prix, conv })} attrs={{ 'data-adist-geste': 'accepter' }}>{tr('adist.offre.accepter', { prix: eur(m.prix) })}</Bouton>
-                  <Bouton variante="texte" taille="compact" onClick={() => envoyer({ geste: 'refuser', site: 'vinted', compte: uid, args: { tx: f.tx, oid: m.id, conv } })} attrs={{ 'data-adist-geste': 'refuser' }}>{tr('adist.offre.refuser')}</Bouton>
-                  <Bouton variante="texte" taille="compact" onClick={() => { calmer(); setContre({ tx: f.tx, prix: m.prix != null ? String(Math.round(m.prix)) : '' }); }} attrs={{ 'data-adist-geste': 'contre' }}>{tr('adist.offre.contre')}</Bouton>
+                  <Bouton variante="teinte" taille="compact" {...pDist(vAcc)} onClick={() => demanderAccepter({ tx: f.tx, oid: m.id, prix: m.prix, conv })} attrs={{ 'data-adist-geste': 'accepter', ...aDist(vAcc, 'vinted', 'accepter') }}>{tr('adist.offre.accepter', { prix: eur(m.prix) })}</Bouton>
+                  <Bouton variante="texte" taille="compact" {...pDist(vRef)} onClick={() => envoyer({ geste: 'refuser', site: 'vinted', compte: uid, args: { tx: f.tx, oid: m.id, conv } })} attrs={{ 'data-adist-geste': 'refuser', ...aDist(vRef, 'vinted', 'refuser') }}>{tr('adist.offre.refuser')}</Bouton>
+                  <Bouton variante="texte" taille="compact" {...pDist(vCon)} onClick={() => { calmer(); setContre({ tx: f.tx, prix: m.prix != null ? String(Math.round(m.prix)) : '' }); }} attrs={{ 'data-adist-geste': 'contre', ...aDist(vCon, 'vinted', 'contreOffre') }}>{tr('adist.offre.contre')}</Bouton>
                 </span>
               ) : null}
             </div>
@@ -280,7 +290,7 @@ function Fil({ compte, conv, envoyer, demanderAccepter, maintenant, gestes = [],
         <div className="n-adist-reponse" data-adist-reponse="">
           <label className="n-champ"><span className="n-champ-libelle">{tr('adist.fil.repondre')}</span>
             <textarea className="n-adist-saisie" rows={3} value={texte} onChange={(e) => setTexte(e.target.value)} maxLength={site === 'vestiaire' ? 1000 : 2000} data-adist-saisie=""/></label>
-          <div className="n-adist-envoyer"><Bouton variante="teinte" indisponible={!texte.trim()} onClick={envoyerTexte} attrs={{ 'data-adist-envoyer': '' }}>{tr('adist.fil.envoyer')}</Bouton></div>
+          <div className="n-adist-envoyer"><Bouton variante="teinte" {...pDist(vRep, site, 'repondre', !texte.trim())} onClick={envoyerTexte} attrs={{ 'data-adist-envoyer': '', ...aDist(vRep, site, 'repondre') }}>{tr('adist.fil.envoyer')}</Bouton></div>
         </div>
       ) : <Groupe><Rangee titre={tr('adist.fil.pasRepondre')} lignes={2}/></Groupe>}
       <Feuille ouverte={!!contre} onFermer={() => setContre(null)} titre={tr('adist.offre.contre')}
@@ -297,6 +307,7 @@ function FeuilleAnnonce({ compte, a, envoyer, onFermer, gestes, ordis, maintenan
   const [saisie, setSaisie] = React.useState('');
   const [prixOuvert, setPrixOuvert] = React.useState(false);
   React.useEffect(() => { setSaisie(a && a.prix != null ? String(Math.max(1, Math.floor(a.prix * 0.95))) : ''); setPrixOuvert(false); }, [a && a.id]);
+  const vPx = useDist(compte.site, compte.id, 'prix'), vMq = useDist(compte.site, compte.id, 'masquer'), vRp = useDist(compte.site, compte.id, 'republier');
   if (!a) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;
   const site = compte.site, permis = GESTES_ANNONCE[site] || [];
   const v = prixVoulu(saisie, { prix: a.prix, plancher: a.plancher });
@@ -308,7 +319,7 @@ function FeuilleAnnonce({ compte, a, envoyer, onFermer, gestes, ordis, maintenan
   const enCours = gestes.filter((c) => c.site === site && c.compte === compte.id && c.cle.endsWith(':' + a.id) && (c.etat === 'attente' || c.etat === 'pris'));
   return (
     <Feuille ouverte onFermer={onFermer} titre={(a.num ? 'N°' + a.num + ' · ' : '') + a.titre} attrs={{ 'data-adist-feuille-annonce': a.id }}
-      pied={prixOuvert ? <Bouton variante="plein" indisponible={!v.ok} raison={raison} onClick={envoyerPrix} attrs={{ 'data-adist-prix-envoyer': '' }}>{v.ok ? tr('adist.prix.envoyer', { avant: eur(a.prix), apres: eur(v.c / 100) }) : tr('adist.g.prix')}</Bouton> : null}>
+      pied={prixOuvert ? <Bouton variante="plein" indisponible={!v.ok || !vPx.ok} raison={!vPx.ok ? <PasConnectee verdict={vPx}/> : raison} onClick={envoyerPrix} attrs={{ 'data-adist-prix-envoyer': '', ...aDist(vPx, site, 'prix') }}>{v.ok ? tr('adist.prix.envoyer', { avant: eur(a.prix), apres: eur(v.c / 100) }) : tr('adist.g.prix')}</Bouton> : null}>
       {enCours.length ? <Groupe>{enCours.map((c) => <Rangee key={c.id} titre={tr('adist.g.' + c.geste)} sousTitre={phraseEtat(c, ordis, maintenant).texte} sousLignes={2} attrs={{ 'data-adist-annonce-geste': c.etat }}/>)}</Groupe> : null}
       {prixOuvert ? (
         <>
@@ -317,15 +328,16 @@ function FeuilleAnnonce({ compte, a, envoyer, onFermer, gestes, ordis, maintenan
         </>
       ) : (
         <Groupe>
-          {permis.includes('prix') && a.prix != null ? <Rangee titre={tr('adist.g.prix')} sousTitre={plancherTxt} valeur={eur(a.prix)} fin="chevron" onClick={() => setPrixOuvert(true)} attrs={{ 'data-adist-annonce-prix': a.id }}/> : null}
-          {permis.includes('masquer') ? <Rangee titre={tr(a.etat === 'masquee' ? 'adist.g.afficher' : 'adist.g.masquer')} sousTitre={tr(a.etat === 'masquee' ? 'adist.annonce.afficherSous' : 'adist.annonce.masquerSous')} onClick={masquer} attrs={{ 'data-adist-annonce-masquer': a.etat === 'masquee' ? 'afficher' : 'masquer' }}/> : null}
-          {permis.includes('republier') ? <div className="n-adist-destructif"><Bouton variante="destructif" large confirmation={tr('adist.annonce.republierConfirme')} onClick={republier} raison={tr('adist.annonce.republierSous')} attrs={{ 'data-adist-annonce-republier': a.id }}>{tr('adist.g.republier')}</Bouton></div> : null}
+          {permis.includes('prix') && a.prix != null ? <Rangee titre={tr('adist.g.prix')} sousTitre={plancherTxt} valeur={eur(a.prix)} fin={vPx.ok ? 'chevron' : undefined} indisponible={!vPx.ok} raison={vPx.ok ? '' : <PasConnectee verdict={vPx}/>} onClick={vPx.ok ? () => setPrixOuvert(true) : undefined} attrs={{ 'data-adist-annonce-prix': a.id, ...aDist(vPx, site, 'prix') }}/> : null}
+          {permis.includes('masquer') ? <Rangee titre={tr(a.etat === 'masquee' ? 'adist.g.afficher' : 'adist.g.masquer')} sousTitre={tr(a.etat === 'masquee' ? 'adist.annonce.afficherSous' : 'adist.annonce.masquerSous')} indisponible={!vMq.ok} raison={vMq.ok ? '' : <PasConnectee verdict={vMq}/>} onClick={vMq.ok ? masquer : undefined} attrs={{ 'data-adist-annonce-masquer': a.etat === 'masquee' ? 'afficher' : 'masquer', ...aDist(vMq, site, 'masquer') }}/> : null}
+          {permis.includes('republier') ? <div className="n-adist-destructif"><Bouton variante="destructif" large confirmation={tr('adist.annonce.republierConfirme')} onClick={republier} indisponible={!vRp.ok} raison={vRp.ok ? tr('adist.annonce.republierSous') : <PasConnectee verdict={vRp}/>} attrs={{ 'data-adist-annonce-republier': a.id, ...aDist(vRp, site, 'republier') }}>{tr('adist.g.republier')}</Bouton></div> : null}
         </Groupe>
       )}
     </Feuille>
   );
 }
 function FeuilleVente({ compte, v, envoyer, onFermer, dire, gestes, ordis, maintenant }) {
+  const vBd = useDist('vinted', compte.id, 'bordereau');
   if (!v) return <Feuille ouverte={false} onFermer={onFermer} titre=""/>;
   const cmd = gestes.find((c) => c.geste === 'bordereau' && c.compte === compte.id && c.cle.endsWith(':' + v.tx));
   const pret = v.pdf === true || (cmd && cmd.etat === 'fait' && cmd.pdf);
@@ -333,7 +345,7 @@ function FeuilleVente({ compte, v, envoyer, onFermer, dire, gestes, ordis, maint
   return (
     <Feuille ouverte onFermer={onFermer} titre={v.titre} attrs={{ 'data-adist-feuille-vente': v.tx }}
       pied={pret ? <Bouton variante="plein" onClick={() => ouvrirBordereau(compte.id, v.tx, dire)} attrs={{ 'data-adist-bord-ouvrir': v.tx }}>{tr('adist.bord.ouvrir')}</Bouton>
-        : <Bouton variante="plein" chargement={!!enVol} onClick={() => { if (!enVol) envoyer({ geste: 'bordereau', site: 'vinted', compte: compte.id, args: { tx: v.tx } }); }} attrs={{ 'data-adist-bord-generer': v.tx }}>{tr('adist.bord.generer')}</Bouton>}>
+        : <Bouton variante="plein" chargement={!!enVol} {...pDist(vBd)} onClick={() => { if (!enVol) envoyer({ geste: 'bordereau', site: 'vinted', compte: compte.id, args: { tx: v.tx } }); }} attrs={{ 'data-adist-bord-generer': v.tx, ...aDist(vBd, 'vinted', 'bordereau') }}>{tr('adist.bord.generer')}</Bouton>}>
       <Groupe>
         <Rangee titre={v.statut || '—'} valeur={eur(v.prix)} sousTitre={v.date ? dateLoc(v.date, { day: 'numeric', month: 'long' }) : ''}/>
         {cmd ? <Rangee titre={tr('adist.g.bordereau')} sousTitre={phraseEtat(cmd, ordis, maintenant).texte} sousLignes={2} attrs={{ 'data-adist-bord-etat': cmd.etat }}/> : null}

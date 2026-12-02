@@ -489,6 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Agir seulement si connecté** : bouton éteint et sa raison ; Messages : puces par compte. `2026-12-01-agir-connecte-partout.md`. Geste : aucun.
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
 - **1er déc. · « Écrire avec l’IA »** : SEULE exception à §2.9 du 28 nov., SA clé chiffrée (`mode=favoris-ia`). `2026-12-01-ia-messages-favoris.md`.
 

@@ -17,7 +17,7 @@ import { ACTIONS_EXTENSION, NOMS_SITES } from './actionsExtension.js';
 // `compte` : l'identité du compte visé (uid Vinted, id Leboncoin / Vestiaire). '*' = « le compte de l'onglet » (le panneau
 // agit au nom de SON onglet, sa garde refuse une annonce d'un autre compte) — à passer seulement quand l'écran ne le sait pas.
 import { usePeutAgir } from './agir/porte.js';
-import { texteRaison } from './agir/Agir.jsx';
+import { texteRaison, texteCourt, PasConnectee } from './agir/Agir.jsx';
 export const GESTE_DE_ACTION = { changerPrix: 'prix', baisser: 'baisser', remettrePrix: 'prix', republier: 'republier', republierMaintenant: 'republier',
   mettreEnLigne: 'republier', versBrouillon: 'republier', deposer: 'creer', creerVinted: 'creer', publier: 'publier', pause: 'pause', supprimer: 'supprimer',
   repondre: 'repondre', offres: 'offre', favoris: 'favoris', automatisations: 'automatisations', vacances: 'vacances' };
@@ -50,8 +50,9 @@ export function BoutonExtension({ action, site = 'vinted', compte = '*', ids = [
   const ouvrir = (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (!v.ok) return; if (!ouvrirPanneau({ ...c, compte })) return; if (onOuvert) { try { onOuvert(url); } catch (_) {} } };
   if (!v.ok) {
     const raison = texteRaison(v);
-    if (className) return <button type="button" className={className} aria-disabled="true" onClick={ouvrir} title={raison} {...attrsDe(action, c, url, attrs)} {...porte}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}{sansRaison ? null : <small style={{ display: 'block', opacity: 0.75, fontWeight: 400 }} data-agir-phrase="">{raison}</small>}</button>;
-    return <span className="vrm-ext-geste" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><Bouton variante={variante} large={large} indisponible raison={raison} attrs={{ ...attrsDe(action, c, url, attrs), ...porte }}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}</Bouton></span>;
+    // (1er déc., agir-connecte-partout) La ligne COURTE (`PasConnectee`), la même partout ; la phrase longue en infobulle.
+    if (className) return <span className="vrm-ext-geste" style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}><button type="button" className={className} aria-disabled="true" onClick={ouvrir} title={raison} {...attrsDe(action, c, url, attrs)} {...porte}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}</button>{sansRaison ? null : <PasConnectee verdict={v}/>}</span>;
+    return <span className="vrm-ext-geste" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><Bouton variante={variante} large={large} indisponible raison={sansRaison ? '' : <PasConnectee verdict={v}/>} attrs={{ ...attrsDe(action, c, url, attrs), ...porte, title: raison }}>{libelle || tr(c.cle, { site: NOMS_SITES[c.site] })}</Bouton></span>;
   }
   if (className) {
     const ph = extensionIci() || sansRaison ? '' : tr('actionsExt.phrase', { site: NOMS_SITES[c.site] });
@@ -70,9 +71,9 @@ export function RangeeExtension({ action, site = 'vinted', compte = '*', ids = [
   const url = lienPanneau(c);
   const v = usePeutAgir(c.site, compte, gesteDe(action), 'panneau');
   const porte = { 'data-agir': v.ok ? 'ok' : 'lecture', 'data-agir-site': c.site, 'data-agir-geste': gesteDe(action), 'data-agir-raison': v.ok ? undefined : v.raison };
-  const phrase = v.ok ? '' : texteRaison(v);
+  const phrase = v.ok ? '' : texteCourt(v);   // (1er déc.) la ligne courte, la même partout
   return (
-    <Rangee titre={libelle || tr(c.cle, { site: NOMS_SITES[c.site] })} sousTitre={[sousTitre, phrase].filter(Boolean).join(' · ')} sousLignes={2} fin={v.ok ? 'chevron' : undefined}
+    <Rangee titre={libelle || tr(c.cle, { site: NOMS_SITES[c.site] })} sousTitre={sousTitre} indisponible={!v.ok} raison={phrase} sousLignes={2} fin={v.ok ? 'chevron' : undefined}
       onClick={v.ok ? () => { if (!ouvrirPanneau({ ...c, compte })) return; if (onOuvert) { try { onOuvert(url); } catch (_) {} } } : undefined} attrs={{ ...attrsDe(action, c, url, attrs), ...porte, ...(v.ok ? {} : { 'aria-disabled': 'true' }) }}/>
   );
 }

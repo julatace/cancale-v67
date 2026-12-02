@@ -76,6 +76,9 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
+  // (1er déc., lot agir-connecte-partout) docs/passation/2026-12-01-agir-connecte-partout.md.
+  { id: 'agir-connecte-partout', date: '2026-12-01', titre: 'Un compte pas connecté : boutons éteints', phrase: 'Une ligne courte dit pourquoi ; tout reste visible.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  { id: 'messages-comptes', date: '2026-12-01', titre: 'Messages : une puce par compte', phrase: 'eBay toujours là ; le nombre de conversations à part.', tab: 'messages', pour: 'tous', mode: 'tous' },
   { id: 'favoris-ecrits-ia', date: '2026-12-01', titre: 'Messages aux favoris écrits par ton IA', phrase: 'Colle ta clé Claude, ChatGPT ou Gemini dans Paramètres.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot fiabilite-julien) docs/passation/2026-12-01-fiabilite-julien.md : litige payé, N° des ventes, compte Vestiaire.
   { id: 'fiabilite-1dec', date: '2026-12-01', titre: 'Plus de litige sur une vente payée', phrase: 'Et chaque vente sans N° le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
