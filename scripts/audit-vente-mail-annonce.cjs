@@ -36,7 +36,7 @@ if (process.argv.includes('--prouve')) {
     'image d’un autre compte admise': [[F, 'const memes = (parImage.get(k) || []).filter((a) => str(a.uid) === n.uid);', 'const memes = (parImage.get(k) || []);'], [F, "if (!a || str(a.uid) !== n.uid) return false;", 'if (!a) return false;']],
     'la lecture d’après l’e-mail ne fait plus foi': [[F, 'const lu = msLu(a.lu); if (!Number.isFinite(lu) || !(lu < n.t)) return false;', '']],
     'paire renumérotée après l’e-mail reliée': [[F, 'const tf = tsFiche(fiches && fiches[str(a.id)]); if (tf != null && tf > n.t) return false;', '']],
-    '« Délier » ignoré': [[F, 'if (lien && lien.aucun) continue;', '']],
+    'un lien posé à la main relit (2 déc. : plus lu)': [[F, "    const k = cleImageVinted(n.photo); if (!k) continue;\n    const memes", "    { const li = (liens || {})[n.cle]; if (li && li.item && parId.has(String(li.item))) { prendre(String(li.item), 'main', n); continue; } }\n    const k = cleImageVinted(n.photo); if (!k) continue;\n    const memes"]],
     'deux ventes pour une annonce : la première': [[F, 'if (choix.length !== 1) continue;', '']],
     'l’image sans son dossier (fichier seul)': [[F, "return (dossier + '/' + fichier).toLowerCase();", 'return fichier.toLowerCase();']],
     'l’écran refuse encore l’annonce en ligne': [['src/ecrans/Comptabilite.jsx', ".filter((id) => !venduesMail.has(id))), [listings.items, venduesMail]);", "), [listings.items, venduesMail]);"]],
@@ -105,16 +105,15 @@ const dit = (c, m, d) => { if (!c) ko++; console.log(`${c ? '✅' : '❌'} ${m}$
   // M5 — son clic
   const ID5 = String(10924548305);
   const cle = '24000000001';
+  // (2 déc., lot ventes-relier-achat) Les liens posés à la main (24 nov. → 2 déc.) ne sont PLUS lus : l'identité seule relie.
   let liens = M.relierVenteMail({}, cle, ID5, T_MAIL);
   r = relie({ ventes: [mail({ photo: '' })], annonces: annonces50, liens });
-  dit(r.size === 1 && r.has(ID5) && r.get(ID5).via === 'main', 'M5 SON « Relier » relie l’annonce choisie (sans photo)', JSON.stringify([...r]));
+  dit(r.size === 0, 'M5 (2 déc.) un lien posé à la main, sans photo : rien n’est relié (un blanc, jamais un faux)', JSON.stringify([...r]));
   r = relie({ ventes: [mail()], annonces: annonces50, liens });
-  dit(r.size === 1 && r.has(ID5), 'M5 son choix l’emporte sur la photo', JSON.stringify([...r]));
+  dit(r.size === 1 && r.has(ID37), 'M5 (2 déc.) la photo exacte relie SON annonce, quel que soit un lien d’avant', JSON.stringify([...r]));
   liens = M.delierVenteMail(liens, cle, T_MAIL);
   r = relie({ ventes: [mail()], annonces: annonces50, liens });
-  dit(r.size === 0, 'M5 « Délier » défait (et la photo ne relie plus cette vente)', JSON.stringify([...r]));
-  r = relie({ ventes: [mail({ photo: '' })], annonces: autreCompte, liens: M.relierVenteMail({}, cle, ID37) });
-  dit(r.size === 0, 'M5 un lien vers l’annonce d’un autre compte ne relie pas');
+  dit(r.size === 1 && r.has(ID37), 'M5 (2 déc.) un « Délier » d’avant ne retire plus l’identité de la photo (le geste n’existe plus)', JSON.stringify([...r]));
   const ventesLigne = V.ventesEmailFraiches({ mails: [mail()], comptes: [{ vinted_user_id: UID }], ventes: [], ko: [], lectures: { [UID]: LU_AVANT } });
   dit(ventesLigne.length === 1, 'M5 la ligne de Ventes de l’e-mail existe (la forme de Ventes)');
   dit(typeof M.candidatsRelier === 'undefined', 'M5 (2 déc.) plus aucune proposition vente → annonce par ressemblance (`candidatsRelier` retiré)');

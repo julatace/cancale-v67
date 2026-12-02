@@ -16,9 +16,8 @@
 //
 // LA RÈGLE (une seule, pour Ventes, Annonces et la fiche — §11) : une annonce EN LIGNE est « vendue · par e-mail, en
 // attente de Vinted » quand un e-mail de VENTE (le compte = l'adresse de RÉCEPTION, §5) la désigne par une IDENTITÉ :
-//   1. SON clic « Relier à l'annonce » (`liens[cle] = { item }`) — une proposition peut venir de la ressemblance, c'est
-//      son toucher qui relie ; « Délier » l'enlève (`liens[cle] = { aucun: true }` : plus rien de relié, même par la photo) ;
-//   2. sinon la PHOTO EXACTE : la même image (`cleImageVinted` : dossier + fichier, jamais une ressemblance visuelle) que
+//   1. (24 nov. → 2 déc. : SON clic « Relier à l'annonce » / « Délier » — RETIRÉS le 2 déc., les liens rangés ne sont plus lus) ;
+//   2. la PHOTO EXACTE : la même image (`cleImageVinted` : dossier + fichier, jamais une ressemblance visuelle) que
 //      l'annonce du MÊME compte — une seule annonce ; deux annonces à la même image ⇒ rien (pas su).
 // Et seulement tant que la lecture du dressing qui la montre en ligne est PLUS ANCIENNE que l'e-mail : une lecture faite
 // après l'e-mail fait foi (§5 « En ligne » — la vente a pu être annulée, l'annonce remise). Une annonce (re)numérotée
@@ -69,12 +68,12 @@ const tsFiche = (f) => { const t = Date.parse(str(f && (f.repriseAt || f.numbere
 //   ventes   : les e-mails de vente (lignes projetées et/ou lignes de Ventes) ; pas un tableau ⇒ rien (pas su) ;
 //   annonces : les annonces EN LIGNE de la dernière lecture complète — [{ id, uid, photo, lu }] (`lu` : l'heure de cette
 //              lecture, ms ; inconnue ⇒ l'annonce ne se relie pas : on ne sait pas si la lecture est d'avant l'e-mail) ;
-//   liens    : `vrm_vente_mail_liens` (ses clics) ; fiches : `vinted_annonce_numeros` (la date du N°).
-// Rend Map id d'annonce → { cle, tx, uid, t, via: 'main' | 'photo' }.
+//   liens    : `vrm_vente_mail_liens` — (2 déc.) PLUS LUS (le lien est l'identité seule) ; fiches : `vinted_annonce_numeros` (la date du N°).
+// Rend Map id d'annonce → { cle, tx, uid, t, via: 'photo' }.
 export function venduesParMail({ ventes, annonces, liens = {}, fiches = {} } = {}) {
   const out = new Map();
   if (!Array.isArray(ventes) || !Array.isArray(annonces)) return out;
-  const L = liens && typeof liens === 'object' ? liens : {};
+  void liens;   // (2 déc.) plus lus : voir plus bas
   const parCle = new Map();
   for (const v of ventes) { const n = venteMailNormale(v); if (!n) continue; const d = parCle.get(n.cle); if (!d || n.t < d.t || (!d.photo && n.photo)) parCle.set(n.cle, d ? { ...n, photo: n.photo || d.photo, t: Math.min(n.t, d.t) } : n); }
   const parId = new Map();
@@ -91,9 +90,11 @@ export function venduesParMail({ ventes, annonces, liens = {}, fiches = {} } = {
   const parImage = new Map();
   for (const a of parId.values()) { const k = cleImageVinted(a.photo); if (!k) continue; const l = parImage.get(k) || []; l.push(a); parImage.set(k, l); }
   for (const n of parCle.values()) {
-    const lien = L[n.cle];
-    if (lien && lien.aucun) continue;                                   // « Délier » : plus rien, même par la photo
-    if (lien && str(lien.item)) { const a = parId.get(str(lien.item)); if (admise(a, n)) prendre(str(a.id), 'main', n); continue; }
+    // (2 déc., lot ventes-relier-achat — Julien : « On ne relie jamais une vente à une annonce, puisque l'application le fait
+    // automatiquement ») Les liens posés à la main (« Relier à l'annonce » / « Délier », 24 nov. → 2 déc.) ne sont PLUS lus : le lien
+    // est l'identité seule (l'image exacte ici, l'identifiant de Vinted dans l'app). Mesuré le 2 déc. : la seule trace en base était
+    // un « Délier » posé le jour même sur une vente dont l'image désigne UNE annonce — il lui retirait son N° sans retour possible
+    // (le geste n'existe plus). Un lien « relié » à la main sans photo redevient « en attente » : un blanc, jamais un faux.
     const k = cleImageVinted(n.photo); if (!k) continue;
     const memes = (parImage.get(k) || []).filter((a) => str(a.uid) === n.uid);
     if (memes.length !== 1) continue;                                   // aucune, ou deux annonces à la même image : pas su

@@ -41,6 +41,8 @@ if (process.argv.includes('--prouve')) {
     'le modèle admet n’importe quel état': [[M, "const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');", "const annonceDe = (v) => (v ? String(v) : '');"]],
     'la fiche sans « Pourquoi ? »': [[L, "{an && !reliee ? <Groupe nu attrs={{ 'data-vl-pourquoi': 'attente' }}><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></Groupe> : null}", ""]],
     'le panneau devine l’annonce': [[C, "annonce: x.idf ? 'reliee' : 'attente',", "annonce: x.o.title ? 'reliee' : 'attente',"]],
+    '« Délier » rangé relu': [['src/venteMailAnnonce.js', "  for (const n of parCle.values()) {\n", "  for (const n of parCle.values()) {\n    if (liens && liens[n.cle] && liens[n.cle].aucun) continue;\n"]],
+    'lien manuel rangé relu': [['src/venteMailAnnonce.js', "  for (const n of parCle.values()) {\n", "  for (const n of parCle.values()) {\n    if (liens && liens[n.cle] && liens[n.cle].item) { prendre(String(liens[n.cle].item), 'main', n); continue; }\n"]],
     'un texte non traduit': [['src/i18n/langues/de/venteLiens.js', '"vl.attenteVinted": "Wartet auf Vinted",', '']],
   });
   return;
@@ -78,6 +80,10 @@ const tous = (dir, ext = /\.(jsx?|mjs)$/) => { const out = []; const pas = (d) =
     const r1 = Mod.venduesParMail({ ventes: [mail(`https://images1.vinted.net/t/05_Dossier37Abc/150x210/${(0x941d4700 + 37).toString(16)}.jpeg?s=y`)], annonces: ann, liens: {}, fiches: {} });
     dit(r0.size === 0, 'R2 50 paires identiques, e-mail sans photo : rien n’est relié', JSON.stringify([...r0]));
     dit(r1.size === 1 && r1.has('937'), 'R2 la photo exacte relie SON annonce (et aucune autre)', JSON.stringify([...r1]));
+    const r2 = Mod.venduesParMail({ ventes: [mail(`https://images1.vinted.net/t/05_Dossier37Abc/150x210/${(0x941d4700 + 37).toString(16)}.jpeg?s=y`)], annonces: ann, liens: { '24000000001': { aucun: true } }, fiches: {} });
+    const r3 = Mod.venduesParMail({ ventes: [mail('')], annonces: ann, liens: { '24000000001': { item: '905' } }, fiches: {} });
+    dit(r2.size === 1 && r2.has('937'), 'R2 un « Délier » rangé avant le 2 déc. ne retire plus l’identité de la photo', JSON.stringify([...r2]));
+    dit(r3.size === 0, 'R2 un lien rangé à la main, sans photo : rien (plus aucun lien manuel vente → annonce)', JSON.stringify([...r3]));
   }
 
   // ── R3 : « Relier un achat » ouvre le panneau sur CETTE vente ; les ventes e-mail sont des cibles ──
