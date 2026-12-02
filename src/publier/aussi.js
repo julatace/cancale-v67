@@ -30,7 +30,7 @@ const str = (v) => String(v == null ? '' : v).trim();
 const arr = (a) => (Array.isArray(a) ? a : []);
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const NUM_OK = /^[A-Z]{0,3}\d{1,6}$/;
-const cleNumero = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNumero = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 export const SITES_AUSSI = Object.freeze(['leboncoin', 'vestiaire']);
 // « +N % sur ce site » : les seuls choix (0 = le même prix).
