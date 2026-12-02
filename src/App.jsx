@@ -2,7 +2,6 @@
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
 import { lireValeur } from './memoireLocale.js';
-import { EtatLecture } from './EtatLecture.jsx';   // (1er déc., lot sonde-captures)
 import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
@@ -594,6 +593,9 @@ const RienARetirer = aLaDemandeDiscret(() => import('./natif/RetraitsPoints.jsx'
 // les tableaux de travail de l'ordinateur et Ventes natif, chargés quand ils s'affichent.
 // (20 nov., chasse-bugs) Montée HORS des portes (à côté du cœur) : sa lecture `capte_journal_*` n'a le droit de partir qu'une fois la
 // porte de confidentialité passée (`_confidentialiteUid`) — sinon « rien pas su », relu au `onCloudReady` (banc hors-ligne-froid B–H).
+// (1er déc., lot sonde-captures) La ligne « en cours de lecture / indisponible » (src/EtatLecture.jsx) : hors du démarrage,
+// chargée quand Ventes, Achats, Argent ou Messages l'affiche (budget de démarrage).
+const EtatLecture = aLaDemandeDiscret(() => import('./EtatLecture.jsx'));
 const FeuilleArrivee = aLaDemandeDiscret(() => import('./capteNotif/FeuilleArrivee.jsx'));
 // (25 nov., « jeu vidéo ») Ce que la feuille d'arrivée montre de chaque nouveauté vient des copies DÉJÀ captées du MÊME compte
 // (aucun appel à Vinted) : sa boîte (`inbox`) ou ses commandes (`sold`/`purchased`). Lecture ratée ⇒ `null` (la ligne reste nue) ;
