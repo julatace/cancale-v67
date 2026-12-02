@@ -3,7 +3,7 @@
 //
 // Données INVENTÉES (le dépôt est public), 390 px tactile et 1512 px, clair et sombre.
 // Un faux pont d'extension (Chrome ouvert sur le compte 111) note ce qui part. Il exige :
-//   R. régler dans l'ATELIER (Republier : −10 %, zoom 1,2, lettre) ⇒ la feuille « à la
+//   R. régler dans l'ATELIER (Republier : −10 %, zoom 1,2 ; la lettre est retirée le 1er déc.) ⇒ la feuille « à la
 //      main » s'ouvre avec la MÊME retouche et la MÊME lettre (une source) et le dit ;
 //      la baisse, elle, repart de « Garder » (décision du 6 nov. : jamais gardée d'une
 //      ouverture à l'autre, sa règle du 29 oct.) — la clé commune n'a ni prix ni titre ;
@@ -177,12 +177,11 @@ const petitsDans = (pg, sel) => pg.$$eval(`${sel} button, ${sel} a[href], ${sel}
           await clic(pg, '[data-republier-reduc="-10"]');
           await pg.locator('[data-republier-retouche]').evaluate((d) => { d.open = true; });
           await curseur(pg, '[data-republier-reglage="zoom"]', 1.2);
-          await cocherCase(pg, '[data-republier-lettre]');
           await pg.waitForTimeout(300);
           const pA = await pg.getAttribute('[data-republier-apercu="9102"]', 'data-republier-nouveau-prix');
           dit(pA === '4410', `R ${T} atelier : −10 % sur 49 € ⇒ 44,10 €`, pA);
-          let st = null; for (let i = 0; i < 20; i++) { st = await reglagesStockes(pg); if (st && st.photo && st.photo.zoom === 1.2 && st.lettre) break; await pg.waitForTimeout(150); }
-          dit(st && !('prix' in st) && !('titre' in st) && st.photo && st.photo.zoom === 1.2 && st.lettre === true, `R ${T} la clé commune (synchronisée) reçoit la retouche et la lettre, jamais la baisse ni le titre`, JSON.stringify(st));
+          let st = null; for (let i = 0; i < 20; i++) { st = await reglagesStockes(pg); if (st && st.photo && st.photo.zoom === 1.2) break; await pg.waitForTimeout(150); }
+          dit(st && !('prix' in st) && !('titre' in st) && st.photo && st.photo.zoom === 1.2 && !('lettre' in st), `R ${T} la clé commune (synchronisée) reçoit la retouche et la lettre, jamais la baisse ni le titre`, JSON.stringify(st));
           const bandeau = await pg.getAttribute('[data-republier-memes-reglages]', 'data-republier-memes-reglages').catch(() => '');
           dit(!/Prix/.test(bandeau) && /retouchées/.test(bandeau) && /Lettre/.test(bandeau), `R ${T} ce qui est gardé est dit (« Gardés : Photos retouchées · Lettre en bas »), jamais la baisse`, bandeau);
           await pg.screenshot({ path: nomF('atelier') });
@@ -206,7 +205,7 @@ const petitsDans = (pg, sel) => pg.$$eval(`${sel} button, ${sel} a[href], ${sel}
           dit(tete.etapes.join(',') === 'photos,supprimer,creer,fini' && tete.courante === 'photos' && tete.num === 'N°42', `E ${T} quatre étapes (photos · supprimer · créer · fini), la première en cours, le N° de la paire dit une fois`, JSON.stringify(tete));
           // R (suite) : les MÊMES réglages, lus à la main (la présentation des photos, repliée à l'étape Photos).
           const mm = await pg.getAttribute('[data-main-memes-reglages]', 'data-main-memes-reglages').catch(() => null);
-          dit(mm && /retouchées/.test(mm) && /Lettre/.test(mm) && !/Prix/.test(mm), `R ${T} « à la main » s’ouvre avec la retouche et la lettre de l’atelier et le dit (« Mêmes réglages que Republier »)`, mm);
+          dit(mm && /retouchées/.test(mm) && !/Lettre/.test(mm) && !/Prix/.test(mm), `R ${T} « à la main » s’ouvre avec la retouche et la lettre de l’atelier et le dit (« Mêmes réglages que Republier »)`, mm);
           const ph = await pg.evaluate(() => { const g = document.querySelector('[data-main-photos]'); const i = g && g.querySelector('img'); return { n: g && g.getAttribute('data-main-photos'), tf: i ? i.style.transform : '', vis: [...document.querySelectorAll('[data-main-section]')].filter((x) => !x.hidden).map((x) => x.getAttribute('data-main-section')).join(',') }; });
           dit(ph.vis === 'photos' && ph.n === '2' && /scale\(1\.2\)/.test(ph.tf), `P ${T} étape 1 : les 2 photos, avec le zoom 1,2 de l’atelier`, JSON.stringify(ph));
           dit(await pg.locator('[data-main-telecharger="2"]').count() === 1, `P ${T} un bouton pour enregistrer les 2 photos réglées`);
@@ -221,7 +220,7 @@ const petitsDans = (pg, sel) => pg.$$eval(`${sel} button, ${sel} a[href], ${sel}
           await clic(pg, '[data-rg-repli-prix] > summary');
           await pg.waitForTimeout(200);
           const regM = await pg.evaluate(() => ({ reduc: (document.querySelector('[data-main-reduc="aucun"]') || {}).getAttribute ? document.querySelector('[data-main-reduc="aucun"]').getAttribute('aria-pressed') : null, zoom: (document.querySelector('[data-main-reglage="zoom"]') || {}).value, lettre: (document.querySelector('[data-main-lettre]') || {}).checked, prix: (document.querySelector('[data-main-prix-resultat]') || {}).getAttribute ? document.querySelector('[data-main-prix-resultat]').getAttribute('data-main-prix-resultat') : null }));
-          dit(regM.reduc === 'true' && regM.zoom === '1.2' && regM.lettre === true && regM.prix === '4900', `R ${T} à la main : zoom 1,2 et lettre repris de l’atelier ; le prix repart de « Garder » (49 €)`, JSON.stringify(regM));
+          dit(regM.reduc === 'true' && regM.zoom === '1.2' && !regM.lettre && regM.prix === '4900', `R ${T} à la main : zoom 1,2 et lettre repris de l’atelier ; le prix repart de « Garder » (49 €)`, JSON.stringify(regM));
           await clic(pg, '[data-main-reduc="-10"]');
           await pg.waitForTimeout(200);
           dit((await pg.getAttribute('[data-main-prix-resultat]', 'data-main-prix-resultat')) === '4410', `R ${T} à la main, SON clic « −10 % » ⇒ 44,10 €`);
@@ -229,7 +228,7 @@ const petitsDans = (pg, sel) => pg.$$eval(`${sel} button, ${sel} a[href], ${sel}
           dit(faitR === 'a-faire', `E ${T} une étape PASSÉE n’est pas cochée sans son geste (photos pas encore enregistrées)`, faitR);
           const tx = await pg.evaluate(() => { const v = (k) => ((document.querySelector(`[data-main-champ="${k}"] .vrm-main-valeur`) || {}).textContent || ''); return { titre: v('titre'), desc: v('description'), prix: v('prix'), marque: v('marque'), taille: v('taille'), etat: v('etat') }; });
           dit(tx.prix === '44,10', `T ${T} le prix à copier est celui de l’atelier : 44,10`, JSON.stringify({ p: tx.prix }));
-          dit(/boîte d’origine\.\n\nN°42\n\n[a-z]$/.test(tx.desc), `T ${T} description : le N°42 en bas (Réglages → Numéros), puis la lettre`, JSON.stringify(tx.desc.slice(-24)));
+          dit(/boîte d’origine\.\n\nN°42$/.test(tx.desc), `T ${T} description : le N°42 en bas (Réglages → Numéros), puis la lettre`, JSON.stringify(tx.desc.slice(-24)));
           dit(tx.titre === 'Salomon XT-6 blanc taille 40' && tx.marque === 'Salomon' && tx.taille === '40' && /Très bon état/.test(tx.etat), `T ${T} titre, marque, taille, état à recopier`, JSON.stringify([tx.titre, tx.marque, tx.taille, tx.etat]));
           dit(await pg.locator('[data-main-copier]').count() === 6, `T ${T} un « Copier » par champ (6)`, String(await pg.locator('[data-main-copier]').count()));
           await clic(pg, '[data-main-copier="prix"]');

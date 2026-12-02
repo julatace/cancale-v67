@@ -3537,6 +3537,11 @@ export async function traiterEmail(req, res) {
     //    l'inverse : rejouer est EXACTEMENT ce qu'on veut quand on n'a pas pu
     //    ranger l'email. Un 200 le fait supprimer chez l'expéditeur ; un 500 le
     //    fait réessayer, et s'il finit par rebondir, au moins quelqu'un le voit.
-    await repondre(res, 500, { ok: false, erreur: 'panne', message: 'Le traitement a échoué. Le collecteur doit réessayer.' });
+    // (2 déc., chasse aux bugs n°3) 503, comme toute autre panne de rangement (§5 :
+    // « une écriture ratée ⇒ 503 ») : le collecteur rejoue, et la série de 503
+    // alerte le propriétaire (`noter503`) — un 500 rejoué en boucle ne prévenait
+    // personne. Le journal garde la cause.
+    console.log('[email-inbound] panne de traitement — email à renvoyer :', String((e && e.message) || e).slice(0, 200));
+    await repondre(res, 503, { ok: false, erreur: 'panne', message: 'Le traitement a échoué. Le collecteur doit réessayer.' });
   }
 }

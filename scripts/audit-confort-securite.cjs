@@ -48,6 +48,12 @@ const MUTATIONS = {
   'aide-journal-ecrase': ['api/_lib/lien-aide.js', ".slice(-MAX_JOURNAL) }, { siActif: true })", '.slice(-MAX_JOURNAL) })'],
   'aide-bord-libre': ['api/_lib/lien-aide.js', 'if (!permis || !PDF_OK.test(bord)) return NON_TROUVE;', 'if (!PDF_OK.test(bord)) return NON_TROUVE;'],
   'aide-sans-journal': ['api/_lib/lien-aide.js', "    await noter('ouvert');\n", ''],
+  // (1er déc., lien-aide) la photo de l'article : seulement l'image publique des sites ; un message ne sort jamais ;
+  // le jeton d'un lien n'est rendu qu'à SON vendeur, et seulement pour un lien ACTIF.
+  'aide-photo-libre': ['src/lienAideProjection.js', "return PHOTO_OK.test(t) ? t : '';", "return /^https:/.test(t) ? t : '';"],
+  'aide-message': ['src/lienAideProjection.js', 'photo: photoPublique(e && e.photo),\n  }));', 'photo: photoPublique(e && e.photo), message: e && e.message,\n  }));'],
+  'aide-jeton-coupe': ['api/_lib/lien-aide.js', 'const jeton = cle && actif && ID_OK.test(id)', 'const jeton = cle && ID_OK.test(id)'],
+  'aide-jeton-autre': ['api/_lib/lien-aide.js', 'liens: liste.filter((r) => r && r.owner === u.id).map(', 'liens: [...liste, ...(await depot.listerDe(\'u-julien\'))].map('],
   'code-en-clair': ['src/codeLocal.js', "return { v: 1, sel: selB64,", "return { v: 1, clair: String(code), sel: selB64,"],
   'code-sans-sel': ['src/codeLocal.js', 'const sel = new Uint8Array(16); alea(sel);', 'const sel = new Uint8Array(16);'],
   'code-sans-plafond': ['src/codeLocal.js', 'if (erreurs >= CODE_ERREURS_MAX) {', 'if (false) {'],
@@ -210,10 +216,13 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     const t0 = Date.parse('2026-11-14T09:00:00Z');
     const R = (o, maintenant = t0) => L.routeLienAide({ cle: CLE, depot, auth, maintenant, ...o });
     // Une photo de Ma journée avec TOUT ce qui ne doit pas sortir (inventé).
-    const photo = { v: 2, uid: 'u-julien', at: t0 - 60000, nEnvoyer: 2, nRetirer: 1,
+    const photo = { v: 2, uid: 'u-julien', at: t0 - 60000, nEnvoyer: 5, nRetirer: 1,
       envoyer: [
-        { titre: 'Nike Air Max 90 — 120 €', numero: '124', compte: 'shop_julien_long', plateforme: 'vinted', tx: '4001', prix: 120, price: { amount: '120.00' }, montant: 99, benefice: 40, pdf: ['email_bord_4001', 'harvest_77_label_latest'], jour: '2026-11-15', heure: '10:00', trNom: 'Mondial Relay', acheteur: 'pseudo_acheteur', adresse: '12 rue Inventée' },
-        { titre: 'Adidas Samba €85', numero: '007', compte: 'shop_2', plateforme: 'ebay', total: 85, limite: '2026-11-16' },
+        { titre: 'Nike Air Max 90 — 120 €', numero: '124', compte: 'shop_julien_long', plateforme: 'vinted', tx: '4001', prix: 120, price: { amount: '120.00' }, montant: 99, benefice: 40, pdf: ['email_bord_4001', 'harvest_77_label_latest'], jour: '2026-11-15', heure: '10:00', trNom: 'Mondial Relay', acheteur: 'pseudo_acheteur', adresse: '12 rue Inventée', message: 'Coucou secret inventé', photo: 'https://images1.vinted.net/t/inv/f800/1700000001.jpeg?s=abc' },
+        { titre: 'Adidas Samba €85', numero: '007', compte: 'shop_2', plateforme: 'ebay', total: 85, limite: '2026-11-16', photo: 'https://pirate.exemple.test/p.png?prix=85' },
+        { titre: 'Puma Suede', numero: '9', plateforme: 'vinted', photo: 'data:image/png;base64,AAAA' },
+        { titre: 'Reebok Club C', numero: '10', plateforme: 'ebay', photo: 'https://i.ebayimg.com/images/g/inv/s-l500.jpg' },
+        { titre: 'Vans Old Skool', numero: '11', plateforme: 'vinted', photo: 'https://images1.vinted.net.pirate.test/x.jpg' },
       ],
       retirer: [{ titre: 'Asics Gel', lieu: 'Relais Inventé, 10 place Test', code: 'AB12 CD', qr: 'https://exemple.test/qr.png', compte: 'shop_julien_long', transporteur: 'Vinted Go', suivi: 'XY123', limite: '2026-11-18', prix: 60 }],
       aVerifier: [{ titre: 'à vérifier', code: '9999' }] };
@@ -224,11 +233,13 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     const cles = new Set();
     const parcourir = (o) => { if (Array.isArray(o)) o.forEach(parcourir); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { cles.add(k); parcourir(v); } };
     parcourir(p);
-    const PERMIS = new Set(['v', 'at', 'envoyer', 'retirer', 'nEnvoyer', 'nRetirer', 'numero', 'titre', 'limite', 'heure', 'plateforme', 'transporteur', 'pdf', 'lieu', 'code', 'qr', 'suivi']);
+    const PERMIS = new Set(['v', 'at', 'envoyer', 'retirer', 'nEnvoyer', 'nRetirer', 'numero', 'titre', 'limite', 'heure', 'plateforme', 'transporteur', 'pdf', 'lieu', 'code', 'qr', 'suivi', 'photo']);
     ok(g.status === 200 && [...cles].every((k) => PERMIS.has(k)), 'L2 la projection n\'a QUE des clés de la liste blanche (' + [...cles].filter((k) => !PERMIS.has(k)).join(',') + ')');
     const texte = JSON.stringify(p);
     ok(!/€|\$|£|\beur\b|euros?\b/i.test(texte) && !/\b(120|99|85|60|40)\b/.test(texte.replace(/"numero":"[^"]*"/g, '')), 'L2 AUCUN montant, même glissé dans un titre (« 120 € », « €85 »)');
     ok(!/shop_julien|pseudo_acheteur|Inventée/.test(texte) && !('aVerifier' in p), 'L2 ni compte, ni acheteur, ni adresse ; rien d\'autre que les deux listes');
+    ok(!/Coucou|message/i.test(texte), 'L2 aucun message ne sort (ni sa clé, ni son texte)');
+    ok(p.envoyer && p.envoyer[0].photo === 'https://images1.vinted.net/t/inv/f800/1700000001.jpeg?s=abc' && p.envoyer[3].photo === 'https://i.ebayimg.com/images/g/inv/s-l500.jpg' && !p.envoyer[1].photo && !p.envoyer[2].photo && !p.envoyer[4].photo && !/pirate|data:/.test(texte), 'L2 la photo de l\'article : seulement l\'image PUBLIQUE de Vinted ou d\'eBay (hôte étranger, sous-domaine piégé, data: ⇒ rien)');
     ok(p.envoyer && p.envoyer[0].numero === '124' && p.envoyer[1].numero === '007' && p.retirer[0].code === 'AB12 CD' && p.envoyer[0].pdf.join() === 'email_bord_4001', 'L2 ce qui sert reste : N° tels quels, code de retrait, bordereau de CETTE vente (jamais label_latest)');
     const ligne = rows.get('lien_aide_' + cr.body.id);
     ok(ligne.data.journal.length === 1 && ligne.data.journal[0].quoi === 'ouvert' && ligne.data.journal[0].ua.length <= 40, 'L3 l\'ouverture est JOURNALISÉE (heure, navigateur en 40 caractères)');
@@ -247,6 +258,11 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     const crA = await R({ methode: 'POST', jeton: 'jeton-autre', corps: { action: 'creer', projection: photo } });
     const usurpe = await R({ methode: 'GET', query: { t: `${crA.body.id}.${crA.body.exp}.${L.fabriquerJeton(CLE, crA.body.id, 'u-julien', crA.body.exp).split('.')[2]}` } });
     ok(usurpe.status === 404, 'L4 une signature faite pour un autre vendeur que celui de la ligne ⇒ 404');
+    // (1er déc.) La liste du vendeur rend le jeton de SES liens ACTIFS (il retrouve son lien après un rechargement) ; jamais à un autre.
+    const listeJ = await R({ methode: 'GET', jeton: 'jeton-julien' });
+    const listeA = await R({ methode: 'GET', jeton: 'jeton-autre' });
+    const lJ = (listeJ.body.liens || []).find((l) => l.id === cr.body.id);
+    ok(lJ && lJ.jeton === cr.body.jeton && !(listeA.body.liens || []).some((l) => l.id === cr.body.id || l.jeton === cr.body.jeton), 'L5 la liste rend le jeton du lien actif à SON vendeur seulement (jamais à un autre)');
     const coupeAutre = await R({ methode: 'POST', jeton: 'jeton-autre', corps: { action: 'revoquer', id: cr.body.id } });
     ok(coupeAutre.status === 404 && !rows.get('lien_aide_' + cr.body.id).data.revoque, 'L5 un autre vendeur ne peut ni voir ni couper MON lien');
     // Révocation, puis un journal relu AVANT la révocation qui arrive APRÈS.
@@ -255,6 +271,9 @@ const jwt = (o) => `${b64u({ alg: 'HS256' })}.${b64u(o)}.signature`;
     await depot.modifier(lu.id, lu.owner, { ...lu.data, journal: [...lu.data.journal, { at: t0, quoi: 'ouvert', ua: '' }] }, { siActif: true });
     const apres = await R({ methode: 'GET', query: { t: cr.body.jeton } });
     ok(rv.status === 200 && apres.status === 404, 'L5 RÉVOQUÉ ⇒ 404 tout de suite');
+    const listeR = await R({ methode: 'GET', jeton: 'jeton-julien' });
+    const lR = (listeR.body.liens || []).find((l) => l.id === cr.body.id);
+    ok(lR && lR.revoque && !('jeton' in lR), 'L5 un lien COUPÉ ne rend plus son jeton (ni expiré)');
     // La route publique elle-même, lue juste avant la coupure : son journal ne ré-ouvre pas.
     const cr2 = await R({ methode: 'POST', jeton: 'jeton-julien', corps: { action: 'creer', projection: photo } });
     const lireOrig = depot.lire;

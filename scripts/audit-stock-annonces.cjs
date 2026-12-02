@@ -116,7 +116,7 @@ if (arg.includes('--prouve')) {
   let ko = 0, n = 0;
   const dit = (c, m, d) => { n++; if (!c) ko++; console.log((c ? '✅ ' : '❌ ') + m + (d != null && !c ? ' — ' + d : '')); };
   const essaie = (nom, f) => { try { f(); } catch (e) { dit(false, nom + ' : ' + e.message); } };
-  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   const clePhoto = (u) => (u ? String(u).split('?')[0] : '');
   const it = (id, title, photo = null) => ({ id, title, photo });
   const numeros = { 101: { numero: '1' }, 102: { numero: '2' }, 103: { numero: '3' }, 104: { numero: '04' }, 105: { numero: '5' }, 201: { numero: '21' } };

@@ -19,7 +19,7 @@ const NM = [path.join(RACINE, 'node_modules'), path.join(__dirname, '..', '..', 
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const PORT = Number(process.env.BANC_PORT) || 4797;
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-annonces-vendues');
 const DOSSIER = path.join(os.tmpdir(), 'banc-annonces-vendues-build-' + process.pid);

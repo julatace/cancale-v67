@@ -66,7 +66,7 @@ for (const [nom, brut] of [['MIME brut', mime], ['MIME emballé', { raw: mime }]
 // ── ⚠️ « HIDE MY EMAIL » D'iCLOUD (mesuré le 30 août sur la vraie base) ─────
 // Julien reçoit une partie de ses emails via un alias iCloud, qui RÉÉCRIT
 // l'expéditeur : `shipping@relay.vinted.com` devient
-// `shipping_at_relay_vinted_com_t9zx4089tn7g48_18rq1890@icloud.com`. Tout test
+// `shipping_at_relay_vinted_com_h8i9j0k1l2m3n4_exem0002@icloud.com`. Tout test
 // sur l'expéditeur échoue alors. Le cas réel trouvé était un VRAI email de
 // transporteur (SEUR, « Tu envío ha sido recogido ») qui n'a été reconnu par
 // AUCUNE règle et s'est retrouvé dans les emails « non compris ».
@@ -74,7 +74,7 @@ for (const [nom, brut] of [['MIME brut', mime], ['MIME emballé', { raw: mime }]
 //    `vinted` — vérifié.
 const { demasquerRelais } = await import('file://' + path.resolve(__dirname, '../api/_lib/lire-email.js'));
 {
-  const alias = 'SEUR via Vinted <shipping_at_relay_vinted_com_t9zx4089tn7g48_18rq1890@icloud.com>';
+  const alias = 'SEUR via Vinted <shipping_at_relay_vinted_com_h8i9j0k1l2m3n4_exem0002@icloud.com>';
   const reel = demasquerRelais(alias);
   /relay\.vinted/i.test(reel) ? ok('alias iCloud → le domaine réel redevient lisible')
     : nok('alias iCloud démasqué', 'obtenu ' + JSON.stringify(reel));
