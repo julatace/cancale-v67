@@ -2753,7 +2753,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
           {/* (2 déc., lot argent-v2) pas lu : un état discret, « — » et « Réessayer » en lien ; la phrase sous « Pourquoi ? ». */}
           {spdp === null && <div className="ars-fe-passu" data-spdp-passu="" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
             <span style={{ fontSize: 20, fontWeight: 700, color: C.text }}>—</span>
-            <button type="button" onClick={() => { setSpdp(undefined); relireSpdp(); }} className="sb-lien" data-spdp-reessayer="">{tr('ranger.reessayer')}</button>
+            <NBouton variante="texte" onClick={() => { setSpdp(undefined); relireSpdp(); }} attrs={{ 'data-spdp-reessayer': '' }}>{tr('ranger.reessayer')}</NBouton>
             <Pourquoi>{tr('compta.connexionSuperPdp')}</Pourquoi></div>}
           {spdp && spdp.connecte && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
             <div style={{ flex: '1 1 220px', fontSize: 13, color: C.text, lineHeight: 1.5 }} data-spdp-env={spdp.env}>
@@ -2765,7 +2765,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
           {/* Pas connecté : une ligne calme et un bouton ; le formulaire s'ouvre sur SON toucher. */}
           {spdp && !spdp.connecte && !spOuvert && <div data-spdp-ferme="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ flex: '1 1 180px', fontSize: 13, color: C.text }}>{tr('fe.pasConnecte')}</span>
-            <button type="button" data-spdp-ouvrir="" onClick={() => setSpOuvert(true)} className="sb-touche" style={{ ...btn2(true), minHeight: 44 }}>{tr('fe.connecter')}</button>
+            <NBouton variante="teinte" onClick={() => setSpOuvert(true)} attrs={{ 'data-spdp-ouvrir': '' }}>{tr('fe.connecter')}</NBouton>
           </div>}
           {spdp && !spdp.connecte && spOuvert && <div style={{ marginTop: 8 }}>
             {spdp.illisible && <div data-spdp-illisible style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginBottom: 8 }}>{tr('compta.connexionSuperPdp2')}</div>}
