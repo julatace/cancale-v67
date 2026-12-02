@@ -63,7 +63,7 @@ async function verifier(S) {
   dit(/navigator\.share\(\{[^}]*url: e\.lien \}\)/.test(J) && /return copier\(\)/.test(J) && /clipboard\.writeText\(e\.lien\)/.test(J), 'P4 partage natif avec LE lien, sinon copié');
   dit(/onClick=\{partager\}/.test(J) && /data-pc-partager/.test(J), 'P4b « Partager mon lien » : un toucher');
   const App = S.app, A = sansCommentaires(S.auj), C = sansCommentaires(S.compta), Rg = sansCommentaires(S.reglages);
-  dit(/bas=\{!baseKO \? <CarteParrainageApp onNav=\{onNav\} masquable\/> : null\}/.test(C) && /\{pret && bas \? <Colonne pleine/.test(A), 'P5 Aujourd’hui : la carte sous les cartes, posée avec elles (rien ne saute)');
+  dit(/bas=\{!baseKO \? (?:<>)?(?:<QuestionAvisApp\/>)?<CarteParrainageApp onNav=\{onNav\} masquable\/>(?:<\/>)? : null\}/.test(C) && /\{pret && bas \? <Colonne pleine/.test(A), 'P5 Aujourd’hui : la carte sous les cartes, posée avec elles (rien ne saute)');
   dit(/<CarteParrainageApp onNav=\{setTab\}\/>/.test(Rg) && !/<EntreeParrainage/.test(Rg), 'P5b Paramètres → Abonnement : la carte à la place de la rangée');
   dit(/'vrm_parrainage_carte',/.test(App) && /if \(masquable && reglage && reglage\.masque\) return null;/.test(App), 'P5c son « × » : rangé, synchronisé, respecté');
   dit(/proprio=\{masquable \? null : proprio\}/.test(App), 'P5d programme fermé : la rangée du propriétaire seulement dans Paramètres');

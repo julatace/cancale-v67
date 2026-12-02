@@ -150,7 +150,7 @@ async function app() {
   const J = lire('src/avisClients/AvisClients.jsx'), App = lire('src/App.jsx'), C = lire('src/ecrans/Comptabilite.jsx'), RG = lire('src/ecrans/Reglages.jsx');
   dit(/if \(!etat \|\| etat\.demander !== true\) return null;/.test(J), 'V7 la question n’apparaît que si le serveur dit « demander » (pas su ⇒ rien)');
   dit(/prenom: accord \? prenom : ''/.test(J), 'V7b le prénom ne part qu’avec la case cochée');
-  dit(/bas=\{!baseKO \? <QuestionAvisApp\/> : null\}/.test(C) && /if \(exempleActif\(\) \|\| !\(AUTH\.user && AUTH\.user\.id\)\) return null;/.test(App), 'V7c Aujourd’hui : la question en bas, jamais dans l’exemple');
+  dit(/bas=\{!baseKO \? (?:<>)?<QuestionAvisApp\/>(?:<CarteParrainageApp onNav=\{onNav\} masquable\/><\/>)? : null\}/.test(C) && /if \(exempleActif\(\) \|\| !\(AUTH\.user && AUTH\.user\.id\)\) return null;/.test(App), 'V7c Aujourd’hui : la question en bas, jamais dans l’exemple');
   dit(/proprioInst && \{ id:'avis-clients'/.test(RG) && /AUTH\.user && !proprioInst && \{ id:'mon-avis'/.test(RG), 'V7d Paramètres : « Avis des clients » au propriétaire, « Mon avis » aux vendeurs');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const t = lire(`src/i18n/langues/${l}/avisClients.js`);
