@@ -31,6 +31,8 @@ import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
 import { remettreCase, resteAuStock, etatCase } from '../stockSortie.js';
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
+import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
+import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
 import { LIGNE_INVENTAIRE, indexerAttendu } from '../inventaire.js';
 import InventaireTournant from '../InventaireTournant.jsx';   // (14 nov., lot 129) 10 N° par jour à vérifier
@@ -42,7 +44,7 @@ import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStock.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
-import { enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -487,7 +489,19 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const retoursStock = {};
   for (const a of (physRetours && Array.isArray(physRetours.retours) ? physRetours.retours : [])) { const k = cleNum(a && a.numero); if (k && !retoursStock[k]) retoursStock[k] = a; }
   const retoursANumeroter = physRetours ? (Number(physRetours.retoursANumeroter) || 0) : 0;
-  const etatsRangees = classerRangees({ slots, actuelles: actuellesCles, vendus, garder, jugeable, arrivees: new Set(Object.keys(neuvesArrivee)), retours: new Set(Object.keys(retoursStock)), cle: cleNum });
+  // (1er déc., lot etagere-a-poster) LES FICHES PRÉPARÉES « À POSTER » (src/etagereStatut.js) : rangées avant d'être publiées.
+  // Tant que les annonces actuelles ne sont pas lues, rien n'est dit « à poster » (pas su ≠ pas publiée).
+  const aPosterFiches = aa && aa.su ? fichesAPoster(load('vrm_fiches_neuves', {}) || {}, { actuelles: actuellesCles || new Set(), vendus, cle: cleNum }) : {};
+  const aPosterCles = new Set(Object.keys(aPosterFiches));
+  const [vigAP, setVigAP] = React.useState({});
+  const cleVigAP = [...aPosterCles].sort().join(',');
+  React.useEffect(() => {
+    if (!cleVigAP) return undefined; let vivant = true;
+    lireVignettesStudio(STUDIO_BASE, cleNum, cleVigAP.split(',')).then((v) => { if (vivant && v) setVigAP((o) => ({ ...o, ...v })); });
+    return () => { vivant = false; };
+  }, [cleVigAP]);
+  const photoAP = (k, f) => vigAP[k] || (f && Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || (f && f.photoAchat) || null;
+  const etatsRangees = classerRangees({ slots, actuelles: actuellesCles, vendus, garder, jugeable, arrivees: new Set(Object.keys(neuvesArrivee)), retours: new Set(Object.keys(retoursStock)), aPoster: aPosterCles, cle: cleNum });
   const correspondFiltre = (f) => (!filtrePlat || (f.plateformes || []).includes(filtrePlat)) && (!filtreCompte || (f.comptes || []).includes(filtreCompte));
   const filtreActif = !!(filtrePlat || filtreCompte);
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
@@ -508,8 +522,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     if (tout.length && tout.every((f) => horsCompte(f))) continue;   // compte écarté : pas montrée (comme avant)
     const f = tout.find((x) => !horsCompte(x)) || null; const j = (journal || {})[k];
     vus.add(k);
-    const na = neuvesArrivee[k] || null;
-    fiches.push({ id: f ? f.id : (na ? 'neuve:' + na.id : 'n:' + k), numero: f ? f.numero : (na && na.numero) || (j && j.num) || k, title: (f && f.title) || (na && na.titre) || (j && j.titre) || '', photo: (f && f.photo) || (na && na.photoAchat) || null, plateformes: [], comptes: f && f.accountId ? [String(f.accountId)] : [], aussi: [], actuelle: false, rangee: etatsRangees[k], retour: retoursStock[k] || null });
+    const na = neuvesArrivee[k] || aPosterFiches[k] || null;
+    fiches.push({ id: f ? f.id : (na ? 'neuve:' + na.id : 'n:' + k), numero: f ? f.numero : (na && na.numero) || (j && j.num) || k, title: (f && f.title) || (na && na.titre) || (j && j.titre) || '', photo: (f && f.photo) || (aPosterFiches[k] ? photoAP(k, aPosterFiches[k]) : null) || (na && na.photoAchat) || null, plateformes: [], comptes: f && f.accountId ? [String(f.accountId)] : [], aussi: [], actuelle: false, rangee: etatsRangees[k], retour: retoursStock[k] || null, aPoster: aPosterCles.has(k) });
+  }
+  // (1er déc., lot etagere-a-poster) Une fiche « À poster » SANS case : elle attend dans « À ranger », sous SON N° réservé.
+  for (const k of [...aPosterCles].sort(triNum)) {
+    if (vus.has(k) || slots[k]) continue;
+    const ea = aPosterFiches[k];
+    vus.add(k); fiches.push({ id: 'neuve:' + ea.id, numero: ea.numero, title: ea.titre || '', photo: photoAP(k, ea), plateformes: [], comptes: [], aussi: [], actuelle: false, aPoster: true });
   }
   // (13 nov., point 29) Un article REVENU d'un retour, sans case : il attend dans « À ranger », sous SON N°.
   for (const k of Object.keys(retoursStock)) {
@@ -557,7 +577,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // « À ranger » : les annonces actuelles SANS case (et les paires remises à la main).
   // (13 nov., point 29) « Retour du 2 oct. — à vérifier et remettre en ligne » : la date LUE, sinon rien.
   const libelleRetour = (a) => { const t = Date.parse((a && a.date) || ''); const d = isFinite(t) ? new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : ''; return `${d ? `Retour du ${d}` : 'Retour'} — à vérifier et remettre en ligne`; };
-  const aRanger = unParArticle(fiches.filter((f) => ((f.actuelle && f.etatAnnonce === 'enligne') || f.remise) && !f.doublure && correspondFiltre(f)).sort((a, b) => triNum(a.numero, b.numero)), { cle: cleNum, clePhoto: photoKey, estRangee: posee })
+  // (1er déc., etagere-a-poster) Une photo PRÉPARÉE (dataURL de la ligne studio) n'est jamais une identité de fichier : deux
+  // fiches aux photos identiques restent DEUX articles (§5 : jamais réunis par ressemblance).
+  const photoKeyStock = (p) => (/^data:/i.test(String(p || '')) ? null : photoKey(p));
+  const aRanger = unParArticle(fiches.filter((f) => ((f.actuelle && f.etatAnnonce === 'enligne') || f.remise || (f.aPoster && !filtreActif)) && !f.doublure && correspondFiltre(f)).sort((a, b) => triNum(a.numero, b.numero)), { cle: cleNum, clePhoto: photoKeyStock, estRangee: posee })
     .map((f) => ({ ...f, aussi: [...new Set([...((ficheParCle[cleNum(f.numero)] || {}).aussi || []), ...(f.aussi || [])])] }));
   // (15 nov., Julien : « on range une ANNONCE, pas un achat ») UNE CASE PROPOSÉE PAR ARTICLE à ranger, dans l'ordre
   // de la liste, jamais la même à deux (src/ouRanger.js, `casesProposees`). Un article hors de la liste (vendu, plus
@@ -1598,8 +1621,15 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     return { key: a.ids[0], cle: a.cle && f ? a.cle : '', numero: a.numero, titre: a.titre, photo: a.photo || (f && f.photo) || null, ou: fOu ? ouEst(fOu) : null,
       taille: motsStock.nom === 'paire' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
       // (29 nov., idees-29) « Par pointure » : la pointure d'un CHAMP (annonce, sinon une fiche de SON N°) — jamais du titre.
-      pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []) };
-  });
+      pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []),
+      statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne' };
+  }).concat(!designV2 || !(aa && aa.su) ? [] : fiches.filter((f) => (f.aPoster || rangeeEtat(f) === 'vendue') && !f.doublure && correspondFiltre(f)).map((f) => {
+    // (1er déc., lot etagere-a-poster) Les fiches PRÉPARÉES « À poster » (rangées ou pas) et les VENDUES encore sur l'étagère
+    // (« Vendu, à expédier ») : la même rangée, leur statut à côté (src/etagereStatut.js). Aucun N° n'est écrit ici.
+    const k = cleDeFiche(f);
+    return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: motsStock.nom === 'paire' ? extractSize(f.title) : null,
+      double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) };
+  }));
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
   const etatsV2 = !designV2 || !(aa && aa.su) ? [] : [
@@ -1636,7 +1666,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     // noté là mais pas montré (case PRISE), et son état (à sortir, plus en ligne, en double — le seul rouge).
     caseInfo: (mid, i) => {
       const o = occupant(mid, i);
-      if (o) { const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : '', double: doublonsStock.has(k), photo: o.photo || null }; }
+      if (o) { const k = cleDeFiche(o); const e = rangeeEtat(o); return { num: String(o.numero), cle: k, etat: estVendu(o) ? 'vendue' : e === 'plusenligne' ? 'plusenligne' : e === 'aposter' || (o.aPoster && !o.actuelle) ? 'aposter' : '', double: doublonsStock.has(k), photo: o.photo || null, titre: o.title || '',
+        statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) }; }
       const n = noteeIci(mid, i);
       return n ? { num: String(n), cle: String(n), etat: '', double: false, notee: true, photo: null } : null;
     },

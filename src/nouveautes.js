@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.
+  { id: 'etagere-a-poster', date: '2026-12-01', titre: 'L’étagère en photos, avec « À poster »', phrase: 'Range tes dossiers avant de les publier : ils passent en ligne seuls.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (1er déc., tout-compter) docs/passation/2026-12-01-tout-compter.md : Leboncoin, eBay, Vestiaire comptés partout.
   { id: 'tout-compter', date: '2026-12-01', titre: 'Toutes tes ventes et achats comptés', phrase: 'Leboncoin, eBay, Vestiaire et hors plateforme entrent aux registres.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., achetes-pas-en-ligne) docs/passation/2026-12-01-achetes-pas-en-ligne.md : un nombre vrai, un manque en une ligne.

@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Étagère « À poster » (`claude/etagere-a-poster`)** : dossiers rangés avant publication, étagère en photos ; publié ⇒ « En ligne » seul, même N°, même place. `2026-12-01-etagere-a-poster.md`. Geste : aucun.
 - **1er déc. · Fiabilité** : litige payé clos, 440 périmé « à confirmer », N° des ventes par identité. `2026-12-01-fiabilite-julien.md`.
-- **1er déc. · Tout compter** : ventes Leboncoin/eBay/Vestiaire/ailleurs dans « Achetés, pas en ligne », achats Leboncoin/Vestiaire aux registres. `2026-12-01-tout-compter.md`. Geste : Leboncoin → changer de compte → pro → « Mes annonces ».
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
