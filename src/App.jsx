@@ -492,12 +492,39 @@ const Operations = lazySur(() => import("./operations/Operations.jsx"));
 const Communaute = lazySur(() => import("./communaute/Communaute.jsx"));
 // (30 nov., marque-lue) « Préparer mes photos » d'un geste (le « + » de la barre, la barre latérale, le Menu) — chargé au 1er toucher.
 const PreparerPhotos = lazySur(() => import("./enAttente/PreparerPhotos.jsx"));
-import { ouvrirPreparerPhotos, EVT_PREPARER } from "./enAttente/preparer.js";
+import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU, ouvrirEnAttente, EVT_EN_ATTENTE } from "./enAttente/preparer.js";
 function HotePreparerPhotos() {
-  const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
-  React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false, appareil: false, fichiers: null });
+  React.useEffect(() => { const f = (e) => { const d = (e && e.detail) || {}; setEtat({ monte: true, ouverte: true, appareil: !!d.appareil, fichiers: Array.isArray(d.fichiers) ? d.fichiers : null }); }; window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
   if (!etat.monte) return null;
-  return <React.Suspense fallback={null}><PreparerPhotos ouverte={etat.ouverte} onFermer={() => setEtat({ monte: true, ouverte: false })}/></React.Suspense>;
+  return <React.Suspense fallback={null}><PreparerPhotos ouverte={etat.ouverte} appareil={etat.appareil} fichiers={etat.fichiers} onFermer={() => setEtat({ monte: true, ouverte: false, appareil: false, fichiers: null })}/></React.Suspense>;
+}
+// (1er déc., rafale-plus — Julien : « Fusionne tout avec le bouton + du milieu, mais fais un truc plus beau ») LE « + » : UNE feuille
+// d'actions (src/enAttente/Nouveau.jsx), chargée au 1er toucher. Publier = le geste qu'avait Ma journée (retiré de Ma journée).
+const Nouveau = lazySur(() => import("./enAttente/Nouveau.jsx"));
+const relierDepuisPlus = () => { try { window.__vrmRelierCible = { cible: '', retour: '', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} };
+function actionsNouveau() {
+  return [
+    { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirPreparerPhotos({ appareil: true }), attrs: { 'data-preparer-photos': '' } },
+    { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirPreparerPhotos({ fichiers: l }) },
+    { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: () => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }, attrs: { 'data-v2-publier': '' } },
+    { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
+    { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
+  ];
+}
+function HoteNouveau() {
+  const [etat, setEtat] = React.useState({ monte: false, ouverte: false });
+  React.useEffect(() => { const f = () => setEtat({ monte: true, ouverte: true }); window.addEventListener(EVT_NOUVEAU, f); return () => window.removeEventListener(EVT_NOUVEAU, f); }, []);
+  if (!etat.monte) return null;
+  return <React.Suspense fallback={null}><Nouveau ouverte={etat.ouverte} actions={actionsNouveau()} load={load} onEnAttente={ouvrirEnAttente} onFermer={() => setEtat({ monte: true, ouverte: false })}/></React.Suspense>;
+}
+// (1er déc., rafale-plus) « Mes N° en attente » du « + » : la feuille du dossier En attente SEULE, au-dessus de l'écran courant.
+const DossierEnAttenteSeul = lazySur(() => import("./enAttente/EnAttente.jsx"));
+function HoteEnAttente() {
+  const [etat, setEtat] = React.useState({ monte: false, n: 0 });
+  React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, n: o.n + 1 })); window.addEventListener(EVT_EN_ATTENTE, f); return () => window.removeEventListener(EVT_EN_ATTENTE, f); }, []);
+  if (!etat.monte) return null;
+  return <React.Suspense fallback={null}><DossierEnAttenteSeul key={etat.n} seul onFermerSeul={() => setEtat((o) => ({ ...o, monte: false }))}/></React.Suspense>;
 }
 // (5 nov.) L'écran « E-mails » : boîte de réception + « Relier ma boîte » (src/BoiteEmails.jsx).
 const BoiteEmails = lazySur(() => import("./BoiteEmails.jsx"));
@@ -1588,7 +1615,7 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 // (6 nov., vitesse 2) FichePaire : à la demande ; ses feuilles de style restent ICI (même ordre).
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
-import { etapesBienDemarrer, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
+import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
 import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
@@ -1865,6 +1892,7 @@ import ForfaitEmballage from "./ForfaitEmballage.jsx";   // (21 nov., lot rentab
 import RetraitsFiche from './RetraitsFiche.jsx';   // (21 nov., ext. 5.426) une paire vendue est retirée partout
 import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégration finale)
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
+import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
 // ⟦→ ecrans/Reglages.jsx #16⟧
 
 // Version visible, pour vérifier d'un coup d'œil si l'app a bien chargé la
@@ -3869,6 +3897,8 @@ const ENTREPRISE_VIDE = {
 // Compta, Vendu, Colis, widget, rappels). UNE règle pour tous les lecteurs (§11).
 const VENTES_MASQUEES_AUCUNE = () => [];
 const SYNC_KEYS = [
+  // (1er déc., lot baisse-notif) « Ne plus proposer » une baisse (SON toucher) et la période de chaque proposition (src/baisseProposee.js) — par identité vinted:compte:id.
+  'vrm_baisse_jamais', 'vrm_baisse_proposees',
   // (28 nov., lot sneakers-cote) La référence fabricant, la pointure, la marque et les étiquettes de SES N° (src/sneakers/stockage.js) — SON geste seulement.
   'vrm_sneakers',
   // (22 nov., choix n° 35) « Ce n'est pas un doublon » (Annonces · Photo en double) : { [ids du groupe]: at } — SON toucher, sur tous ses appareils (src/photoEnDouble.js).
@@ -4013,7 +4043,7 @@ const SYNC_KEYS = [
   // réponses « Non, c'est une autre paire » et la première fois qu'une annonce a attendu (borne de 24 h).
   'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente',
   // (29 nov., src/enAttente.js) SES réponses « C'est celle-ci ? » d'un article en attente, et « Marquer mes photos ».
-  'vrm_en_attente_reponses', 'vrm_marquer_photos',
+  'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_cle_marque',
   // (6 nov.) LES réglages de Republier (photos, prix, titre, lettre) : les mêmes pour
   // l'atelier et « Republier à la main », sur tous ses appareils (src/republierReglages.js).
   'vrm_republier_reglages',
@@ -6419,6 +6449,25 @@ async function numerosServisImport() {
   (load('vinted_used_numeros', []) || []).forEach((v) => add(v, 'a déjà servi dans VRM (il ne se redonne jamais)'));
   return pris;
 }
+// (1er déc., lot import-autre-outil-2) LES ANNONCES QUE VRM CONNAÎT DÉJÀ, par identité (src/importStock.js
+// `identitesLigne`) : une ligne du fichier qui en désigne une est « déjà là », jamais importée deux fois.
+// Jamais un titre. Clé ⇒ la raison dite sur la ligne.
+const identitesPrisesImport = () => {
+  const m = new Map();
+  const add = (k, raison) => { if (k && !m.has(k)) m.set(k, raison); };
+  try { for (const x of ((_acctCache.listings && _acctCache.listings.items) || [])) if (x && x.id != null) { add('vinted:' + x.id, 'annonce Vinted'); add('id:' + x.id, 'annonce Vinted'); } } catch (_) {}
+  Object.keys(load('vinted_annonce_numeros', {}) || {}).forEach((id) => { if (/^\d{5,}$/.test(id)) { add('vinted:' + id, 'annonce Vinted numérotée'); add('id:' + id, 'annonce Vinted numérotée'); } });
+  Object.keys(load('vrm_lbc_liens', {}) || {}).forEach((id) => { if (/^\d{6,}$/.test(id)) { add('lbc:' + id, 'annonce Leboncoin reliée'); add('id:' + id, 'annonce Leboncoin reliée'); } });
+  lireStockImporte().forEach((x) => (Array.isArray(x && x.identites) ? x.identites : []).forEach((k) => add(k, 'déjà importée')));
+  return m;
+};
+// Le premier N° NEUF d'un import : le plus haut N° NUMÉRIQUE servi + 1 (§5 : on part du plus haut, jamais
+// d'un trou ; l'archive « B… » n'est pas une série de nouveaux N°). `pris` : les N° servis (cleNum ⇒ raison).
+const departNeuf = (pris) => {
+  let haut = 0;
+  for (const k of pris.keys()) { const n = Number(k); if (/^\d+$/.test(String(k)) && Number.isFinite(n) && n > haut) haut = n; }
+  return haut + 1;
+};
 // Les ventes déjà lues par VRM, par identité (`plateforme:n°`), sur cet appareil. Le vrai
 // garde-fou est dans `ventesDeclarables`/`ventesFaites` : une vente importée dont le n°
 // est lu n'y compte pas (une lecture arrivée APRÈS l'import ne compte pas deux fois).
@@ -6449,7 +6498,7 @@ const outilsImport = {
     }
     const pris = await numerosServisImport();
     if (!pris) return null;
-    return { numeroDe: numeroDImport, numeroPris: (n) => pris.get(cleNum(n)) || '', archive: archiveNumeros() };
+    return { numeroDe: numeroDImport, numeroPris: (n) => pris.get(cleNum(n)) || '', archive: archiveNumeros(), identitesPrises: identitesPrisesImport(), numerosNeufs: true, depart: departNeuf(pris) };
   },
   ecrire: async (mode, w) => {
     if (!isCloudReady()) return { ok: false, raison: 'Tes données ne sont pas encore chargées : réessaie dans un instant.' };
@@ -10474,8 +10523,10 @@ const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre, import
     const pl = v.plateforme || 'Autre';
     const t = /^\d{4}-\d{2}-\d{2}$/.test(String(v.date || '')) ? Date.parse(v.date + 'T12:00:00') : 0;
     const eur = eurImp(v.prix);
-    if (eur == null) { nonComptees.push({ plateforme: pl, raison: 'montant vide dans ton fichier', ts: t || null }); continue; }
-    if (!t) { sansDate += 1; continue; }
+    if (eur == null) { nonComptees.push({ plateforme: pl, raison: 'montant vide dans ton fichier', ts: t || null, importee: true }); continue; }
+    // (1er déc., tout-compter) Sans date : NOMMÉE à son site (« vente pas datée »), plus comptée dans `sansDate` — que
+    // chaque écran dit « Leboncoin sans date » (une vente importée ou vendue ailleurs y était annoncée « Leboncoin »).
+    if (!t) { nonComptees.push({ plateforme: pl, raison: 'vente pas datée', ts: null, importee: true }); continue; }
     lignes.push({ plateforme: pl, ts: t, eur, compte: '', heureLue: false, importee: true });
   }
   // (11 nov., saisie rapide) VENDU AILLEURS, au jour SAISI (src/venteAilleurs.js).
@@ -10483,7 +10534,7 @@ const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre, import
     if (!m || !m.id || !garde('main:' + m.id)) continue;
     const eur = Number(m.eur), t = Number(m.ts) || 0;
     if (!isFinite(eur) || eur <= 0) continue;
-    if (!t) { sansDate += 1; continue; }
+    if (!t) { nonComptees.push({ plateforme: 'Ailleurs', raison: 'vente pas datée', ts: null }); continue; }
     lignes.push({ plateforme: 'Ailleurs', ts: t, eur, compte: '', tx: 'main:' + m.id });
   }
   return { lignes, sansDate, ecartees, nonComptees };
@@ -15843,7 +15894,11 @@ function TitreDocument({ tab }) {
 //   · les N° CHANGÉS (doublon réglé, changé à la main, ancien N° archivé : `reattribueAEcrire` sur la fiche) — « C'est fait »
 //     pose `reattribue.ecrit` + `cartonVerifie` (le geste « C'est écrit » d'Annonces, annulable), jamais le N° lui-même.
 // La liste reste jusqu'à ces touchers ; rien ne change un numéro ici.
-const lignesNumerosAEcrire = (d, fiches) => {
+// (1er déc., Julien : « il y a presque que des articles vendus ») Seuls les N° d'articles ENCORE CHEZ LUI sont montrés : la liste des
+// paires présentes publiée par Annonces (`numsPresents` : annonce présente, vente pas encore partie, retour remis en stock — §11).
+// Un article vendu et parti n'a plus de carton à numéroter. `presents` null (liste jamais publiée ⇒ « pas su ») : rien n'est caché.
+// Rien n'est effacé : la ligne revient si l'article revient (retour).
+const lignesNumerosAEcrire = (d, fiches, presents = null) => {
   const L = []; const vus = new Set();
   for (const [id, f] of Object.entries(fiches || {})) {
     if (!reattribueAEcrire(f)) continue;
@@ -15856,14 +15911,14 @@ const lignesNumerosAEcrire = (d, fiches) => {
     const f = x.id != null ? (fiches || {})[String(x.id)] || null : null;
     L.push({ cle: 'n:' + x.numero, id: x.id != null ? String(x.id) : '', numero: String(x.numero), ancien: '', raison: 'neuf', titre: String((f && f.title) || ''), photo: (f && f.photo) || '', sorte: 'neuf' });
   }
-  return L;
+  return presents instanceof Set ? L.filter((l) => presents.has(cleNum(l.numero))) : L;
 };
 function useNumerosAEcrire() {
   const lire = () => ({ d: load(CLE_A_ECRIRE, null), fiches: load('vinted_annonce_numeros', {}) || {} });
   const [st, setSt] = React.useState(lire);
   React.useEffect(() => { const f = () => setSt(lire()); window.addEventListener('vrm:save', f); window.addEventListener('storage', f); const off = onCloudReady(f);
     return () => { window.removeEventListener('vrm:save', f); window.removeEventListener('storage', f); if (typeof off === 'function') off(); }; }, []);
-  const lignes = lignesNumerosAEcrire(st.d, st.fiches);
+  const lignes = lignesNumerosAEcrire(st.d, st.fiches, numsPresents());
   const fait = (ls) => {
     const neufs = new Set(ls.filter((l) => l.sorte === 'neuf').map((l) => cleNum(l.numero)));
     if (neufs.size) { const d = load(CLE_A_ECRIRE, null); const items = d && Array.isArray(d.items) ? d.items : []; save(CLE_A_ECRIRE, { v: 1, items: items.filter((x) => !neufs.has(cleNum(x && x.numero))) }); }
@@ -17599,7 +17654,8 @@ async function creerArticleEnAttente(champs) {
   if (ep != null && !pool.some((x) => cleNum(x) === cleNum(ep))) pool.push(ep);
   save('vinted_used_numeros', pool.sort(triPool));
   const str = (v) => String(v == null ? '' : v).trim();
-  const photos = (Array.isArray(c.photos) ? c.photos : []).filter((x) => typeof x === 'string' && /^data:image\//.test(x)).slice(0, 12);
+  // (1er déc., etagere-a-poster) AUCUN plafond : toutes ses photos sont gardées (pages de la ligne studio, src/studioPhoto.js).
+  const photos = (Array.isArray(c.photos) ? c.photos : []).filter((x) => typeof x === 'string' && /^data:image\//.test(x));
   const ids = photos.map((_, i) => id + '-' + i);
   const fiche = { id, numero, origine: 'en-attente', creeAt: new Date().toISOString(), titre: str(c.titre).slice(0, 200), marque: str(c.marque).slice(0, 60),
     description: String(c.description == null ? '' : c.description).slice(0, 5000), ...(str(c.compte) ? { compte: str(c.compte) } : {}),
@@ -17609,6 +17665,13 @@ async function creerArticleEnAttente(champs) {
     ...((() => { const pv = Number(str(c.prix).replace(',', '.')); return Number.isFinite(pv) && pv > 0 && pv < 100000 ? { prix: Math.round(pv * 100) / 100 } : {}; })()),
     empreintes: (Array.isArray(c.empreintes) ? c.empreintes : []).filter((h) => /^[0-9a-f]{96}$/.test(String(h))).slice(0, 6),
     photos: [], depot: { photos: ids, couverture: ids[0] || '' } };
+  // (1er déc., etagere-a-poster) L'IDENTIFIANT DE MARQUE du dossier : 20 bits tirés au hasard (src/enAttente/filigraneCle.js),
+  // jamais le N°, jamais un compteur, jamais celui d'un autre de SES dossiers. La correspondance identifiant → N° est CETTE fiche.
+  if (photos.length && typeof c.photosDe === 'function') {
+    try { const { nouvelId } = await import('./enAttente/filigraneCle.js');
+      const pris = new Set(Object.values(load('vrm_fiches_neuves', {}) || {}).map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
+      const mid = nouvelId(pris); if (mid) fiche.marqueId = mid; } catch (_) {}
+  }
   save('vrm_fiches_neuves', { ...(load('vrm_fiches_neuves', {}) || {}), [id]: fiche });
   // Le prix d'achat qu'IL a tapé (§2.5 : une saisie, jamais devinée), sur SON N° — seulement s'il n'y en a aucun.
   const pa = Number(str(c.prixAchat).replace(',', '.'));
@@ -17617,16 +17680,35 @@ async function creerArticleEnAttente(champs) {
   let photosOk = !photos.length;
   // « Marquer mes photos » : la marque porte l'id de CETTE fiche — posée après la réservation (`photosDe`).
   let finales = photos;
-  if (photos.length && typeof c.photosDe === 'function') { try { const m = await c.photosDe(fiche); if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; } }
+  // (1er déc., etagere-a-poster) « Marquer mes photos » : la marque À CLÉ du vendeur (src/enAttente/filigraneCle.js) — sa clé
+  // (`vrm_cle_marque`, tirée une fois, rangée dans SA ligne) et l'identifiant opaque du dossier. L'ancienne marque (le N°, une
+  // graine commune) n'est plus posée ; elle reste LUE pour les photos déjà marquées.
+  if (photos.length && typeof c.photosDe === 'function' && fiche.marqueId) {
+    try { const cle = cleMarqueVendeur(); const { marquerPhotosCle } = await import('./enAttente/photos.js');
+      const m = cle ? await marquerPhotosCle(photos, { cle, id: fiche.marqueId }) : null;
+      if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
+  }
   // Marquée pour de vrai (toutes les photos) : la fiche le dit — seule une fiche marquée peut être reconnue par sa marque.
   if (finales !== photos) { const t2 = load('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
   if (photos.length) {
-    try { const { modifierStudio } = await import('./studioPhoto.js');
-      const r = await modifierStudio(STUDIO_BASE, cleNum(numero), numero, (l) => [...l, ...finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt }))].slice(-12));
+    try { const { ajouterPhotosDossier } = await import('./studioPhoto.js');
+      const r = await ajouterPhotosDossier(STUDIO_BASE, cleNum(numero), numero, finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt })));
       photosOk = !!(r && r.ok); } catch (_) { photosOk = false; }
   }
   try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}
   return { ok: true, numero, id, fiche, photosOk };
+}
+// (1er déc., etagere-a-poster) LA CLÉ DE MARQUE DU VENDEUR : 32 octets du générateur cryptographique du navigateur, tirés UNE
+// fois (le nuage déjà relu : `creerArticleEnAttente` l'exige) et rangés dans SA ligne (`vrm_cle_marque`, synchronisée, jamais
+// partagée ni lue pour un autre vendeur). Une clé posée ne change jamais (sinon ses photos déjà marquées ne se reliraient plus).
+function cleMarqueVendeur() {
+  const lu = load('vrm_cle_marque', null);
+  if (lu && typeof lu === 'object' && /^[0-9a-f]{64}$/.test(String(lu.cle || ''))) return lu.cle;
+  if (!isCloudReady()) return null;
+  let cle = '';
+  try { const a = new Uint8Array(32); crypto.getRandomValues(a); cle = Array.from(a, (x) => x.toString(16).padStart(2, '0')).join(''); } catch (_) { return null; }
+  save('vrm_cle_marque', { v: 1, cle, at: new Date().toISOString() }); emettreClesRelues(['vrm_cle_marque']);
+  return cle;
 }
 // Un champ de SA fiche en attente (« J'ai posté », le lien collé, la description…) : par SON id, champ par champ.
 function modifierArticleEnAttente(id, champs) {
@@ -18808,7 +18890,8 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
     <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
       tete={<div className="n-coque-marque" data-n-marque=""><VrmLogo size={28} anim={false}/>
         {/* (30 nov., marque-lue — Julien : « un plus […] même sur téléphone ») À l'ordinateur, le « + » de « Préparer mes photos » : un rond dans la tête de la colonne. */}
-        <button type="button" className="n-laterale-plus sb-rond" data-preparer-photos="" data-nav-plus="" aria-label={tr('ea.prep.plus')} title={tr('ea.prep.plus')} onClick={ouvrirPreparerPhotos}><Icon name="plus" size={22}/></button></div>}
+        {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier). */}
+        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
         <button type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="parametres" data-nav-entree="settings" data-n-entree="settings" aria-current={tab === 'settings' ? 'page' : undefined}
           aria-label={`${nomCoque.texte} ${sousCompte} — ${tr('menu.parametres')}`} onClick={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }}>
@@ -19096,7 +19179,7 @@ function BottomBar({tab,setTab,sites,badges}) {
     if(!vise&&(id===ID_PAIRES?tab==='annonces':groupeBarre(tab,BAR_GROUPE)===id)) remonterEnHaut(); else { revenirSurOnglet(); allerA(cible); } };
   return (
     <Natif.BarreOnglets onglets={ongletsNatifs} actif={allume} onChoisir={choisirNatif}
-      centre={{ libelle: tr('ea.prep.plus'), icone: <Icon name="plus" size={26}/>, onClick: ouvrirPreparerPhotos, attrs: { 'data-preparer-photos': '', 'data-nav-plus': '' } }}
+      centre={{ libelle: tr('nv.nouveau'), icone: <Icon name="plus" size={26}/>, onClick: ouvrirNouveau, attrs: { 'data-nav-plus': '', 'data-nv-ouvrir': '' } }}
       libelle={tr('coque.navigationPrincipale')} attrs={{ ref:navRef, hidden:kbOpen||undefined, 'data-en-cours':enCours?'1':undefined, 'data-barre-native':'' }}/>
   );
 }
@@ -20780,11 +20863,10 @@ function GuideDemarrageApp(props) {
 // les PREUVES, lues par les chemins de toujours (aucune nouvelle requête) — l'extension de CE navigateur (`useExtVivante`),
 // la liste des comptes LUE, le dressing ou les ventes LUS, le pool de N°, le statut fiscal (`useRegimeFiscal`). Rien n'est
 // coché par un toucher. Le « × » range `vrm_bien_demarrer` (SYNC_KEYS). Julien (propriétaire, compte d'avant) ne la voit pas.
-function BienDemarrerApp({ comptes, comptesLus, lecture, numeros, onNav }) {
+function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
   useLangue();
   const proprio = useEstProprietaire();
   const ext = useExtVivante();
-  const regime = useRegimeFiscal();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   const nComptes = Array.isArray(comptes) ? comptes.length : null;
   // (23 nov., lot demarrage-guide) Un compte Leboncoin, Vestiaire ou eBay relié compte aussi (lu par le chemin de
@@ -20794,13 +20876,29 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, numeros, onNav }) {
   const listes = [autresLus.leboncoin, autresLus.vestiaire, autresLus.ebay];
   const autres = listes.some((x) => Array.isArray(x) && x.length > 0) ? true : listes.every((x) => Array.isArray(x)) ? false : null;
   const [guide, setGuide] = React.useState(null);
+  // (1er déc., lot demarrage-visible) TROIS étapes : l'extension installée ET connectée à CE compte VRM (sa dernière
+  // réponse le dit), un compte relié, les premiers chiffres lus. Une extension qui répond sans être connectée : « à faire »
+  // avec la raison (`uxr.bd.extConnecter`), jamais cochée.
+  const extConnectee = preuveExtensionConnectee({ present: ext.present, etat: ext.etat, uid: AUTH.user && AUTH.user.id });
   const etapes = etapesBienDemarrer({
-    extension: ext.present ? true : null,
+    extension: extConnectee,
     comptes: comptesLus ? nComptes > 0 : null, autres,
     lecture: comptesLus && nComptes === 0 ? (autres === true ? true : false) : lecture,
-    numeros, fiscal: regime === undefined ? null : regime != null,
-  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
-  if (!bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() })) return null;
+  }).map((e) => (e.cle === 'lecture' && e.etat !== 'fait' && nComptes === 0 ? { ...e, etat: 'afaire', attente: 'uxr.bd.lectureAttend' } : e.cle === 'lecture' && e.etat !== 'fait' && nComptes > 0 ? { ...e, attente: 'uxr.bd.enCours' } : e.cle === 'extension' && e.etat !== 'fait' && ext.present ? { ...e, etat: 'afaire', attente: 'uxr.bd.extConnecter' } : e.cle === 'extension' && e.etat === 'passu' ? { ...e, etat: 'afaire' } : e));
+  const montrer = bienDemarrerAMontrer({ etapes, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() });
+  // (1er déc., lot demarrage-visible) Vue inachevée PUIS tout prouvé sous ses yeux : « Tout est prêt » 4 s, puis elle part.
+  const vueInachevee = React.useRef(false);
+  const [fini, setFini] = React.useState(false);
+  const toutFait = etapes.every((e) => e.etat === 'fait');
+  if (montrer) vueInachevee.current = true;
+  React.useEffect(() => {
+    if (!toutFait || !vueInachevee.current) return undefined;
+    vueInachevee.current = false; setFini(true);
+    const t = setTimeout(() => setFini(false), 4000);
+    return () => clearTimeout(t);
+  }, [toutFait]);
+  if (fini) return <BienDemarrer etapes={etapes} fini/>;
+  if (!montrer) return null;
   const allerA = (cle) => {
     if (!onNav) return;
     if (cle === 'extension' || cle === 'lecture') return onNav('extension');
@@ -34381,20 +34479,12 @@ function AppCoeur() {
         if(actif && conv.ok){ ok=true; const ret=load(CONVERSATIONS_RETIREES,{}); for(const c of conv.items){ if(!c.unread) continue; unreadConvs.push({uid:String(a.vinted_user_id),id:c.id,updated_at:c.updated_at}); if(!conversationRetiree(ret,String(a.vinted_user_id),c) && messageRecent(c.updated_at)) unread++; } }
       }
       // Paires en stock = nb de numéros réellement étiquetés dans le garage (3D).
-      // Un numéro peut être posé sur une boîte seule (it.num), dans une case de
-      // grille (it.slots) ou dans une pile (it.nums).
-      let pairesStock=0;
-      try{
-        const plan=normalizePlan(load('vrm_room_plan',null));
-        const seen=new Set();
-        for(const rm of (plan.rooms||[])) for(const it of (rm.items||[])){
-          const add=v=>{ const t=String(v||'').trim(); if(t) seen.add(t.toLowerCase()); };
-          if(it.num) add(it.num);
-          if(Array.isArray(it.nums)) it.nums.forEach(add);
-          for(const cell in (it.slots||{})) (it.slots[cell]||[]).forEach(add);
-        }
-        pairesStock=seen.size;
-      }catch(_){/* plan illisible → 0 */}
+      // (1er déc., audit fiabilité des données) LA règle : src/pairesGarage.js — le plan du NUAGE
+      // (`vrm_room`, ~2 Ko, celui que montre l'écran Stock) d'abord, sinon la copie de l'appareil ;
+      // rien de lu ou plan illisible ⇒ null (« — »), jamais 0 (mesuré : 0 publié pour 76 N° rangés).
+      let pairesStock=null;
+      try{ const nuagePlan=await loadRoomPlan(); pairesStock=pairesAuGarage({ nuage:nuagePlan, local:load('vrm_room_plan',null), normaliser:normalizePlan }); }
+      catch(_){ pairesStock=null; }
       // (Ancien recalcul du CA du mois à partir des emails email_sale : SUPPRIMÉ.
       // Toutes les données viennent maintenant de la moisson Vinted/extension —
       // choix de Julien, août 2026. Le CA/ventes du mois est calculé plus haut
@@ -37492,6 +37582,8 @@ function AppCoeur() {
       <div className="n-place-bas" data-place-bas="" ref={poserPlaceBas}/>
       {ordi ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
       <HotePreparerPhotos/>
+      <HoteNouveau/>
+      <HoteEnAttente/>
       {showBackup&&<GardeEcran nom="sauvegarde" feuille onFermer={()=>setShowBackup(false)}><BackupModal
         catalog={catalog} sales={sales} garageGrid={garageGrid} blockedCells={blockedCells}
         onClose={()=>setShowBackup(false)}

@@ -32,8 +32,16 @@
   @keyframes acc-trait { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
   /* « Passer » : la scène finale tout de suite. */
   .acc-scene.is-figee *, .acc-scene.is-figee { animation: none; }
+  /* (1er déc., lot demarrage-visible) La carte « Bien démarrer » : une coche qui vient d'être PROUVÉE sous ses yeux entre
+     en douceur (≤ 420 ms) ; la barre glisse jusqu'au nouveau rang ; « Tout est prêt » un instant. Rien d'autre ne bouge. */
+  [data-ux-bien-demarrer] .n-progres-plein { transition: width 420ms cubic-bezier(.2,.7,.2,1); }
+  [data-ux-bd-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); animation: bd-coche 420ms cubic-bezier(.2,.9,.3,1.25) both; }
+  .bd-fini-coche { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--n-vert, #0F6B4C); color: var(--n-carte, #fff); animation: bd-coche 420ms cubic-bezier(.2,.9,.3,1.25) both; }
+  @keyframes bd-coche { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     .acc-scene *, .acc-marche { animation: none; }
+    [data-ux-bien-demarrer] .n-progres-plein { transition: none; }
+    [data-ux-bd-neuf] .n-rangee-coche, .bd-fini-coche { animation: none; }
     .acc-scene-actions { display: none; }
   }
 }

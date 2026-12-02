@@ -410,6 +410,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           {!bloque && eg ? <span className="n-ad-etiquette" data-ad-bandeau={eg.cle} data-ad-etat-groupe={String(eg.n)}>{tr('tableau.etat.' + eg.cle) + (eg.tous ? '' : ' · ' + eg.n)}</span> : null}
           <span className="n-ad-chevron" data-ouvert={ouvertG ? '1' : '0'} aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>
         </button>
+        {/* (1er déc., fiabilité — « une annonce Vestiaire sans compte ») Jamais en silence : UNE phrase dit pourquoi et le geste. */}
+        {g.cle === 'sans' && ouvertG ? <p className="n-ad-phrase" data-ad-phrase-sans-compte="">{tr('egalite.groupe.sansCompteRaison')}</p> : null}
         {bloque && ouvertG ? <p className="n-ad-phrase" data-ad-phrase-bloque="">{trace ? tr('egalite.d.bloque.phraseDate', { d: texteTrace(trace) }) : tr('egalite.d.bloque.phrase')}</p> : null}
       </div>
     );

@@ -63,5 +63,25 @@ export default {
   "etq.format.a4-24": "Hoja A4 · 24 etiquetas",
   "etq.format.titreArticle": "Añadir el inicio del título",
   "etq.imprimer": "Imprimir etiquetas",
-  "etq.rate": "No guardado en este dispositivo: inténtalo de nuevo. Ningún número ha cambiado."
+  "etq.rate": "No guardado en este dispositivo: inténtalo de nuevo. Ningún número ha cambiado.",
+  // (1er déc., lot etagere-a-poster) l'étagère en photos et ses statuts
+  "et.vue.etagere": "Estantería",
+  "et.statuts.libelle": "Filtrar por estado",
+  "et.statut.tout": "Todo",
+  "et.statut.enligne": "Publicado",
+  "et.statut.aposter": "Por publicar",
+  "et.statut.vendue": "Vendido, por enviar",
+  "et.case.vendue": "Vendido",
+  "et.libre": "Hueco libre — balda {r}, hueco {c}",
+  "et.ou": "balda {r}, hueco {c}",
+  "et.etage": "Balda {r}",
+  "cap.aCote": "Al lado · el hueco tiene {n} artículos",
+  "cap.aCoteDe": "Al lado de {nums}.",
+  "cap.pleine": "{ici} está lleno",
+  "cap.pleineDesc": "{nums} ya están. El n.º {num} va al lado: cada uno conserva su número.",
+  "cap.case": "Hueco estante {r}, sitio {c} · {n} artículos de {t}",
+  "cap.placeLibre": "Sitio libre en el hueco estante {r}, sitio {c}",
+  "cap.compte": "{n}/{t}",
+  "cap.plus": "+{n}",
+  "cap.etAutres": "con {nums}"
 };
