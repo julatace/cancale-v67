@@ -157,6 +157,10 @@ const COUPLES = {
   'src/ToutVaBien.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » (un compte pas relu)'],
   'src/ToutVaBien.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » (un compte pas relu)'],
   'src/ToutVaBien.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » (un compte pas relu)'],
+  // (1er déc., brancher-vrm) « Brancher VRM » : le bouton d'une étape « ouvre ce compte » (un lien sur SON toucher, rien n'est contacté seul).
+  'src/brancher/Brancher.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » (Brancher VRM, un compte à ouvrir)'],
+  'src/brancher/Brancher.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » (Brancher VRM, un compte à ouvrir)'],
+  'src/brancher/Brancher.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » (Brancher VRM, un compte à ouvrir)'],
   'src/parcoursNouveau/regle.js|apps.apple.com': ['lien', LIEN + ' — « Installer Orion » (la fiche App Store déjà citée par l’app)'],
   'src/parcoursNouveau/regle.js|www.vinted.fr': ['lien', LIEN + ' — vinted.fr (le raccourci « Ouvrir les URL »)'],
   'src/registresConformes.js|www.legifrance.gouv.fr': ['lien', LIEN + ' — les textes cités sous les registres'],

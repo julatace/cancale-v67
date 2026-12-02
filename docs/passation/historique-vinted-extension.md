@@ -1287,3 +1287,10 @@ Récit : `historique-interface-stock.md` (« LES QUATRE OUTILS DES ANNONCES »).
 ## Ligne du §8 de CLAUDE.md déplacée telle quelle le 1er déc. 2026 (taille du fichier)
 
 | `relances` `triconversations` | `relancesAcheteursCarte` · `triConversationsCarte` | **5.425.0** (21 nov.) | Commandes → « À relancer » : livrée pas confirmée (≥ 2 j) / au point relais pas retirée (≥ 3 j, garde estimée par le transporteur LU), statuts PROUVÉS, litige jamais ; message poli prêt (ses versions, 5 langues, langue de la conversation), SON toucher ou lot confirmé ; une relance par commande et par motif (2ᵉ s'il l'autorise), registre `vrm_relances_{uid}` AVANT le geste, rappel relais de l'après-vente sans doublon ; automatique éteint ; Messagerie triée (lecture seule) — `2026-11-21-ext-5425.md` |
+
+## Lignes de la table §8 de CLAUDE.md déplacées le 2 déc. (telles quelles)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `alertemasquee` `courbeannonce` `endirect` | `masquesConnusLocaux` · `noterCourbes` · `etatDirectPourApp` | **5.428.0** (21 nov.) | masquée PAR VINTED seulement (ni par lui — sa requête vue —, ni par VRM — journal), titre, taille, raison si Vinted la donne (jamais vue en base : « ne dit pas pourquoi »), conseil, une alerte, levée ; courbe vues/favoris par annonce et par jour (`courbes_annonces_{uid}_{nav}`, 120 j, jamais interpolée) ; « En direct » (Aujourd'hui, Extension) + « Tout arrêter » — `2026-11-21-ext-5428.md` |
+| `retirerpartout` | `retirerPartoutTick` | **5.426.0** (21 nov.) | vendue PROUVÉE sur un site ⇒ ses autres annonces (identité) retirées, réversible : Leboncoin en pause par la page (réglage + confirmation), Vestiaire dit ; annulée ⇒ remise ; sonne à 30 min — `2026-11-21-ext-5426.md` |
