@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.489.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -7900,7 +7900,7 @@ const VRM_NUMERO_ECRIT = (() => {
 // rendent la même chose.
 const cleNumero = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
@@ -38023,7 +38023,7 @@ function bleamSection(nom, v) {
   if (nom === 'eval5') return { actif, textes: bleamTextes(o.textes) };
   if (nom === 'stockAuto') {
     const st = {}; const s0 = o.stock && typeof o.stock === 'object' ? o.stock : {};
-    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); /* = cleNum (app et extension) */ if (n != null && /^[A-Z]{0,3}\d{1,6}$/.test(c)) st[c] = n; }
+    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); else c = c.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); /* = cleNum (app et extension) */ if (n != null && /^[A-Z]{0,3}\d{1,6}$/.test(c)) st[c] = n; }
     return { actif, stock: st };
   }
   if (nom === 'cycle') {
@@ -38379,6 +38379,7 @@ var __gardesApp = (() => {
   var cleNumero = (v2) => {
     let s = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
     return s;
   };
   var NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
@@ -40084,6 +40085,7 @@ ${lettre[1]}`;
   var cleNumero2 = (v2) => {
     let s = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
     return s;
   };
   var CHAMPS_VINTED = Object.freeze(["size", "condition", "color", "brand"]);
@@ -40611,6 +40613,7 @@ ${lettre[1]}`;
   var cleNumero3 = (v2) => {
     let s = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
     return s;
   };
   var SITES_AUSSI = Object.freeze(["leboncoin", "vestiaire"]);
@@ -41969,7 +41972,7 @@ function buildLbcAd(raw, det, num, account) {
 // vaut « 7 ». Sans ça, « VRM-B125 » se lisait « 125 » — une AUTRE paire.
 function cleNum(v) {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 }
 // Le numéro porté par « VRM-B125 » / « VRM-125 » ; sans « VRM- », l'ancienne
