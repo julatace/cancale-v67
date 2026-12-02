@@ -489,11 +489,13 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Ext. 5.479.0 : l'onglet de travail tenu** : rechargé, ramené ou rouvert une fois ; arrêt seulement s'il le ferme lui-même. `2026-12-01-onglet-travail-tenu.md`. Geste : installer 5.479.0.
 - **2 déc. · Ext. 5.487.0 = #1568 + #1573 + #1582 + #1599** (lot du train ; 5.477 à 5.480 jamais servies). Geste : installer 5.487.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
+**Extension servie : 5.479.0** (1er déc., onglet de travail tenu ; avant 5.478.0 panneau refait, 5.476.0 favoris par la page, 5.475.0, 5.474.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 **Extension servie : 5.487.0** (2 déc., ventes relues + panneau refait + versements rattrapés + « Importer » ; 5.477–5.480 jamais servies ; avant 5.476.0 favoris par la page, 5.475.0 pause en clair, 5.474.0 offres partout, 5.472.0, 5.470.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 

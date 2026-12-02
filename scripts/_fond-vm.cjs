@@ -75,7 +75,7 @@ function filtreOk(row, u) {
 // `lectureKO(u)` → vrai pour faire échouer une LECTURE de la base (522).
 function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }), lectureKO = () => false, ecritureKO = () => false, retardLecture = () => 0,
   connecte = '111', comptes = null, store = {}, cdn = null, onglets = [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }], firefox = null, retirer = null,
-  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null } = {}) {
+  transporteur = null, vrm = null, permis = undefined, permisAccorde = undefined, vraisComptes = false, globales = null, ongletsVrais = false } = {}) {
   // 21 oct. : l'extension exige une session VRM pour toute lecture/écriture (main f9d3245) ; une session de banc par défaut, sauf si l'audit la règle lui-même.
   // 20 nov. (ext. 5.410.3) : la republication par le FORMULAIRE et la séquence des favoris « comme Bleam » sont la méthode
   // par défaut ; les audits d'avant jugent la méthode DIRECTE (toujours choisissable) — sauf ceux qui demandent le défaut.
@@ -195,6 +195,8 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
       scripting: { executeScript: async ({ target, func, args, files }) => {
         // Le document COURANT de l'onglet (aucune épingle d'origine, comme Chrome).
         const t = onglets.find((o) => o && target && o.id === target.tabId) || onglets[0];
+        // 5.479 (`ongletsVrais`, audit-onglet-travail-tenu) : comme Chrome, un onglet fermé ou déchargé refuse l'injection.
+        if (ongletsVrais && target && target.tabId != null) { const v = onglets.find((o) => o && o.id === target.tabId); if (!v) throw new Error('No tab with id: ' + target.tabId); if (v.discarded) throw new Error('Cannot access contents of the page. Extension manifest must request permission to access the respective host.'); }
         j.injections++;
         // 5.410.3 : un fichier injecté (vrm-formulaire.js) est NOTÉ ; l'audit sert lui-même la page (`globalThis.__vrmFormulaire`).
         // 5.414 (`toutinterface`) : sans page servie par l'audit, une FAUSSE PAGE vinted.fr minimale répond aux étapes
@@ -349,6 +351,21 @@ function faireFond({ src, lignes = {}, vinted = () => ({ status: 404, body: {} }
     } });
     ctx.browser = promesses;
     ctx.chrome = rappelsSeuls(promesses);
+  }
+  // 5.479 (`ongletsVrais`) : les gestes de Chrome sur un onglet — déchargé, rechargé, fermé, renuméroté — et leurs évènements.
+  if (ongletsVrais) {
+    const T = ctx.chrome.tabs;
+    let prochainId = 100; const cre0 = T.create; T.create = async (o = {}) => { const t0 = await cre0(o); const t = onglets.find((x) => x && x.id === t0.id && x.url === t0.url && !x.__n); prochainId = Math.max(prochainId + 1, 101); if (t) { t.__n = 1; t.id = prochainId; } const c = copie(t || t0); delete c.__n; return c; };   // un n° jamais redonné (comme Chrome)
+    j.surRemplace = j.surRemplace || [];
+    T.onReplaced = { addListener(fn) { j.surRemplace.push(fn); } };
+    T.reload = async (id) => { const t = onglets.find((x) => x && x.id === id); if (!t) throw new Error('No tab with id: ' + id); t.discarded = false; t.status = 'complete'; (j.recharges = j.recharges || []).push(id); return undefined; };
+    T.discard = async (id) => { const t = onglets.find((x) => x && x.id === id); if (!t) throw new Error('No tab with id: ' + id); t.discarded = true; t.status = 'unloaded'; return copie(t); };
+    T.remove = async (id) => { const i = onglets.findIndex((x) => x && x.id === id); if (i < 0) throw new Error('No tab with id: ' + id); onglets.splice(i, 1); (j.fermes = j.fermes || []).push(id); for (const f of (j.surFerme || []).slice()) { try { f(id, { windowId: 1, isWindowClosing: false }); } catch (_) {} } };
+    const upd0 = T.update; T.update = async (id, o = {}) => { const r = await upd0(id, o); const t = onglets.find((x) => x && x.id === id); if (t && o.autoDiscardable != null) { t.autoDiscardable = !!o.autoDiscardable; (j.tenus = j.tenus || []).push([id, !!o.autoDiscardable]); } if (t && o.url) { t.discarded = false; t.status = 'complete'; } return t ? copie(t) : r; };
+    // Chrome remplace l'onglet (nouveau n°) : le même document, un autre n°.
+    j.renumeroter = (ancien, nouveau) => { const t = onglets.find((x) => x && x.id === ancien); if (!t) return false; t.id = nouveau; for (const f of j.surRemplace.slice()) { try { f(nouveau, ancien); } catch (_) {} } return true; };
+    // Julien ferme l'onglet (onRemoved, rien d'autre).
+    j.fermerParLui = (id) => T.remove(id);
   }
   vm.createContext(ctx);
   if (firefox && firefox.compat) vm.runInContext(firefox.compat, ctx, { filename: 'compat-firefox.js' });
