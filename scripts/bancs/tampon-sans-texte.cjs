@@ -46,7 +46,7 @@ let code = [m(/const PAS_L_ETIQUETTE = \/[^\n]*\n/, 'PAS_L_ETIQUETTE'), m(/const
 const muter = (s, a, b, quoi) => { if (!s.includes(a)) { dit(false, `mutation « ${quoi} » applicable`, 'motif absent'); return s; } return s.split(a).join(b); };
 if (MUT.includes('sansBoites')) tampon = muter(tampon, 'const textes = (rendu.boitesTexte || [])', 'const textes = [].concat([])', 'sansBoites');
 if (MUT.includes('seuilAncien')) tampon = muter(tampon, 'const TAMPON_STRICT = 235;', 'const TAMPON_STRICT = 200;', 'seuilAncien');
-if (MUT.includes('sansCadre')) tampon = muter(tampon, 'if (e && !cible && !o.seulementCadre) passes.push(', 'if (false) passes.push(', 'sansCadre');
+if (MUT.includes('sansCadre')) { tampon = muter(tampon, 'if (e && !cible && !o.seulementCadre) passes.push(', 'if (false) passes.push(', 'sansCadre'); tampon = muter(tampon, '(ps.zone === \'etiquette\' || o.versCadre) && e ?', 'false ?', 'sansCadre (vers l’étiquette)'); }
 const opt = (re) => { const x = re.exec(APP); return x ? x[0] : ''; };
 const LIBRE = [opt(/const TYPES_BORDEREAU = \[[\s\S]*?\n\];/), /const typeBordereau = /.test(code) ? '' : opt(/const typeBordereau = \([\s\S]*?\n\};/),
   opt(/const TAMPON_ANNULE = [\s\S]*?\nconst choisirTampon = \([\s\S]*?\n\};/)].join('\n');
@@ -73,9 +73,13 @@ window.__mesurer = async (b64, numero, titre, captures) => {
   const src = await PL.PDFDocument.load(octets.slice()), out = await PL.PDFDocument.create();
   const r0 = await __vrm.poserBordereau(PL, out, src, { numero, title: titre, pos: null, thermique: false });
   const pose = (r0.poses || [])[0] || null;
-  const res = { mode: pose ? pose.mode : (r0.tampons || [])[0], place: pose && pose.place, zone: pose ? pose.zone || '' : '', etiquette: pose ? pose.etiquette || null : null, encre: null, textes: null };
+  const res = { surA4: !!r0.surA4, mode: pose ? pose.mode : (r0.tampons || [])[0], place: pose && pose.place, zone: pose ? pose.zone || '' : '', etiquette: pose ? pose.etiquette || null : null, encre: null, textes: null };
   // Le rendu de la page d'ORIGINE (sans tampon) : ce qu'il y avait sous la boîte du tampon.
-  const S = 2, d = await pdfjsLib.getDocument({ data: octets.slice(), isEvalSupported: false }).promise;
+  // (2 déc., lot bordereau-format) Une étiquette 10×15 en imprimante classique est posée sur une feuille A4 : la page
+  // d'origine est alors CETTE feuille, posée sans N° ni titre.
+  let ref = octets;
+  if (r0.surA4) { const s2 = await PL.PDFDocument.load(octets.slice()), o2 = await PL.PDFDocument.create(); await __vrm.poserBordereau(PL, o2, s2, { numero: '', title: '', pos: null, thermique: false }); ref = await o2.save(); }
+  const S = 2, d = await pdfjsLib.getDocument({ data: ref.slice(), isEvalSupported: false }).promise;
   try {
     const pg = await d.getPage(1), v = pg.getViewport({ scale: S });
     const c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
@@ -114,6 +118,16 @@ window.__mesurer = async (b64, numero, titre, captures) => {
     await pg.waitForFunction(() => !!window.pdfjsLib, null, { timeout: 30000 });
     await pg.addScriptTag({ content: SCRIPT });
     await pg.addScriptTag({ content: DANS_PAGE });
+    // (2 déc., lot bordereau-format) Une forme de plus : des consignes JAUNE PÂLE (luminance ≈ 237, au-dessus de l'encre
+    // stricte) remplissent la bande juste au-dessus de l'étiquette — le blanc le plus proche d'elle. Seules les boîtes de
+    // texte du PDF les protègent (mutation `sansBoites`).
+    { const { dessinerEtiquette } = await import(require('url').pathToFileURL(path.join(RACINE, 'src', 'impression', 'bordereauExemple.js')).href);
+      const d = await PL.PDFDocument.create(), p = d.addPage([595.28, 841.89]), f = await d.embedFont(PL.StandardFonts.Helvetica), fb = await d.embedFont(PL.StandardFonts.HelveticaBold);
+      p.drawText('Vinted Go : comment envoyer ton colis', { x: 36, y: 800, size: 15, font: fb, color: PL.rgb(0, 0, 0) });
+      for (let y = 452; y < 780; y += 13) p.drawText('Astuce : gardez la preuve de depot jusqu a la confirmation de la livraison du colis.', { x: 36, y, size: 11, font: f, color: PL.rgb(1, 0.953, 0.627) });
+      for (let t = 0; t < 575; t += 8) p.drawLine({ start: { x: 10 + t, y: 446 }, end: { x: 14 + t, y: 446 }, thickness: 0.6, color: PL.rgb(0, 0, 0) });
+      dessinerEtiquette(p, PL, require(path.join(NM, 'qrcode-generator')), f, fb, 155, 20, 283.46, 425.2, { transporteur: 'Vinted Go', suivi: '30123456789014', service: 'Point Relais · 24R' });
+      pdfs['vinted-go-jaune'] = await d.save(); ETIQUETTE_ATTENDUE['vinted-go-jaune'] = null; }
     for (const [nom, octets] of Object.entries(pdfs)) {
       console.log(`\n── ${nom} ──`);
       let r = null;
@@ -123,7 +137,10 @@ window.__mesurer = async (b64, numero, titre, captures) => {
         dit(r.encre === 0, `${nom} : S2 aucun pixel imprimé sous le tampon (mesuré sur le rendu)`, `${r.encre} px · boîte ${r.place.x.toFixed(0)},${r.place.y.toFixed(0)} ${r.place.w.toFixed(0)}×${r.place.h.toFixed(0)}`);
         dit((r.textes || []).length === 0, `${nom} : S3 aucun texte du PDF sous le tampon`, (r.textes || []).join(' | '));
       }
-      if (ETIQUETTE_ATTENDUE[nom]) dit(r.zone === 'etiquette' && r.etiquette && r.place && r.place.x >= r.etiquette.x - 1 && r.place.y >= r.etiquette.y - 1 && r.place.x + r.place.w <= r.etiquette.x + r.etiquette.w + 1 && r.place.y + r.place.h <= r.etiquette.y + r.etiquette.h + 1, `${nom} : S4 le tampon est SUR l'étiquette (visible dans l'aperçu)`, JSON.stringify({ zone: r.zone, etiquette: r.etiquette && [r.etiquette.x, r.etiquette.y, r.etiquette.w, r.etiquette.h].map(Math.round) }));
+      // (2 déc., lot bordereau-format) Le N° fait désormais 12 mm au moins (imprimante classique) : il va SUR l'étiquette
+      // quand il y tient, sinon dans le blanc le plus proche d'ELLE (≤ 25 mm de son bord), jamais au hasard de la page.
+      if (ETIQUETTE_ATTENDUE[nom]) { const e = r.etiquette, p = r.place, dedans = r.zone === 'etiquette' && e && p && p.x >= e.x - 1 && p.y >= e.y - 1 && p.x + p.w <= e.x + e.w + 1 && p.y + p.h <= e.y + e.h + 1; const ecart = e && p ? Math.max(0, e.x - (p.x + p.w), p.x - (e.x + e.w), e.y - (p.y + p.h), p.y - (e.y + e.h)) : Infinity;
+        dit(dedans || ecart <= 25 * 72 / 25.4, `${nom} : S4 le tampon est SUR l'étiquette, sinon à côté d'elle (visible dans l'aperçu)`, JSON.stringify({ zone: r.zone, ecartMm: Number.isFinite(ecart) ? +(ecart * 25.4 / 72).toFixed(1) : null, etiquette: e && [e.x, e.y, e.w, e.h].map(Math.round) })); }
       if (nom !== 'colissimo') dit(!!r.etiquette, `${nom} : S5 la pose dit où est l'étiquette`);
       if (CAPT && r.png) { fs.mkdirSync(CAPT, { recursive: true }); fs.writeFileSync(path.join(CAPT, `tampon-${nom}.png`), Buffer.from(r.png.split(',')[1], 'base64')); }
     }

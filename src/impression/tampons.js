@@ -96,7 +96,10 @@ export function modeDuContenu(c) {
 // Une place posée à la main : le cartouche { vx, vy, vw, v } (fractions de la page
 // AFFICHÉE, coin haut-gauche et largeur ; `v` la variante), la mention { vx, vy, vw }.
 export const placeValide = (p) => _objT(p) && [p.vx, p.vy, p.vw].every(_finiT) && p.vw > 0 && p.vw <= 1.0001 && p.vx > -0.0001 && p.vy > -0.0001 && p.vx < 1 && p.vy < 1;
-const placeLue = (p) => (placeValide(p) ? { vx: +p.vx.toFixed(5), vy: +p.vy.toFixed(5), vw: +p.vw.toFixed(5), v: (p.v | 0) >= 0 && (p.v | 0) <= 2 ? p.v | 0 : 0 } : null);
+// (2 déc., lot bordereau-format) 10 et 11 : les variantes LISIBLES de l'imprimante classique (le N° à 12 mm, App.jsx
+// `CARTOUCHES_LISIBLES`) — gardées telles quelles, sinon un tampon déplacé « pour tous » retomberait au petit cartouche.
+const VARIANTES_GARDEES = [0, 1, 2, 10, 11];
+const placeLue = (p) => (placeValide(p) ? { vx: +p.vx.toFixed(5), vy: +p.vy.toFixed(5), vw: +p.vw.toFixed(5), v: VARIANTES_GARDEES.includes(p.v | 0) ? p.v | 0 : 0 } : null);
 
 // LE réglage lu, toujours complet et valide. `brut` : `vrm_tampons` ; tant qu'il
 // n'a jamais été écrit (null), la MIGRATION reprend ses choix d'avant tels quels :
