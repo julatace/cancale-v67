@@ -195,6 +195,8 @@ const COUPLES = {
   'src/retraitsVue.js|www.google.com': ['lien', LIEN + ' — « Itinéraire » Google Maps vers le point de retrait (hors Apple)'],
   'src/relaisChange.js|maps.apple.com': ['lien', LIEN + ' — « Itinéraire » vers le nouveau point relais (adresse lue dans l’e-mail)'],
   'src/relaisChange.js|www.google.com': ['lien', LIEN + ' — « Itinéraire » (Google Maps) vers le nouveau point relais'],
+  'src/statsPointsRelais.js|maps.apple.com': ['lien', LIEN + ' — « Ouvrir sur la carte » d’un point relais (Points relais, 1er déc.)'],
+  'src/statsPointsRelais.js|www.google.com': ['lien', LIEN + ' — « Ouvrir sur la carte » (Google Maps) d’un point relais (Points relais, 1er déc.)'],
   'src/App.jsx|vercel.com': ['lien', LIEN],
   'src/App.jsx|www.autoentrepreneur.urssaf.fr': ['lien', LIEN],
   'src/App.jsx|fr.vestiairecollective.com': ['lien', LIEN],
