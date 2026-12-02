@@ -772,6 +772,25 @@ do $$ declare f text; begin
     execute 'revoke all on function ' || f || ' from public, anon, authenticated, service_role';
   end loop;
 end $$;
+-- Les mêmes retraits, écrits un par un (lisibles par le contrôle statique
+-- scripts/tests/rls-migrations.test.mjs) : sans effet après la boucle ci-dessus.
+revoke execute on function public.vrm_accomp_pro_lire() from public, anon;
+revoke execute on function public.vrm_accomp_pro_creer(text, text, text, text, text) from public, anon;
+revoke execute on function public.vrm_accomp_pro_reglages(uuid, text, text, text, text) from public, anon;
+revoke execute on function public.vrm_accomp_pro_apercu(text) from public, anon;
+revoke execute on function public.vrm_accomp_pro_demander(text, text, text) from public, anon;
+revoke execute on function public.vrm_accomp_pro_decider(uuid, boolean) from public, anon;
+revoke execute on function public.vrm_accomp_pro_retirer(uuid) from public, anon;
+revoke execute on function public.vrm_accomp_pro_role(uuid, text) from public, anon;
+revoke execute on function public.vrm_accomp_pro_membres(uuid, text, text, text, int, int) from public, anon;
+revoke execute on function public.vrm_accomp_pro_vue(uuid) from public, anon;
+revoke execute on function public.vrm_accomp_pro_ce_que_voit(uuid) from public, anon;
+revoke execute on function public.vrm_accomp_pro_vitrine(uuid, boolean, boolean) from public, anon;
+revoke execute on function public.vrm_accomp_pro_publier(jsonb, jsonb) from public, anon;
+revoke execute on function public.vrm_accomp_pro_classement(uuid, text) from public, anon;
+revoke execute on function public.vrm_accomp_pro_courbes(uuid, text[], uuid[]) from public, anon;
+revoke execute on function public.vrm_accomp_pro_analyses(uuid, text, int, int) from public, anon;
+revoke execute on function public.vrm_accomp_pro_effacer(uuid) from public, anon, authenticated;
 grant execute on function public.vrm_accomp_pro_lire() to authenticated;
 grant execute on function public.vrm_accomp_pro_creer(text, text, text, text, text) to authenticated;
 grant execute on function public.vrm_accomp_pro_reglages(uuid, text, text, text, text) to authenticated;
