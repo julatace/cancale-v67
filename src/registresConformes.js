@@ -181,7 +181,7 @@ export function completerAchats(A, { pseudos = null, recuDe = () => false, factu
   if (!A || A.type !== 'achats') return null;
   const une = (l) => {
     const vinted = l.plateforme === 'Vinted';
-    const site = l.source === 'site' || l.plateforme === 'Leboncoin' || l.plateforme === 'Vestiaire';   // payé par le site (1er déc.)
+    const site = l.source === 'site' || l.plateforme === 'Leboncoin' || l.plateforme === 'Vestiaire' || l.plateforme === 'eBay';   // payé par le site (1er déc.)
     const ps = vinted && pseudos ? pseudos.get(String(l.reference)) : null;
     const fournisseur = vinted ? (ps && ps.fournisseur ? ps.fournisseur : 'Particulier (Vinted)') : String(l.fournisseur || '').trim();
     const fournisseurSource = vinted ? (ps && ps.fournisseur ? 'pseudo' : 'defaut') : (fournisseur ? 'saisi' : '');
@@ -196,6 +196,8 @@ export function completerAchats(A, { pseudos = null, recuDe = () => false, factu
     else if (vinted && l.reference && recuDe(String(l.reference))) { pieceType = 'recu'; piece = `Reçu Vinted · transaction ${l.reference}`; }
     else if (vinted && l.reference) { pieceType = 'reference'; piece = `Transaction Vinted ${l.reference}`; }
     // (1er déc., tout-compter) Un achat Leboncoin ou Vestiaire : SA transaction sur le site (lue, jamais devinée).
+    // (1er déc., tout-compter-2) eBay : SA commande quand eBay en a fait une, sinon SA ligne d'achat (« ItemID-TransactionID »).
+    else if (site && l.plateforme === 'eBay' && (l.commande || l.reference)) { pieceType = 'reference'; piece = l.commande ? `Commande eBay ${l.commande}` : `Achat eBay ${l.reference}`; }
     else if (site && l.reference) { pieceType = 'reference'; piece = `Transaction ${l.plateforme} ${l.reference}`; }
     const manques = [];
     if (l.montant == null) manques.push('montant');
