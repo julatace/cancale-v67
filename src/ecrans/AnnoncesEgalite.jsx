@@ -38,6 +38,10 @@ import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp)
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES } from '../articles/modele.js';
 import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce } from '../articles/sources.js';
+// (1er déc., ebay-parite ; 2 déc. : budget de démarrage) eBay comme Vinted : terminées, vendues et ses gestes vivent dans
+// src/ebayAnnonces.js, chargé quand la liste se LIT (cet écran est préchargé au calme, ce module non).
+let _EB = null;
+const chargerEB = () => import('../ebayAnnonces.js').then((m) => { _EB = m; return m; });
 import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
@@ -47,7 +51,7 @@ import { etatEnLigneLbc } from '../enLigneLbc.js';
 import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
-import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, numEbayLu, numeroLbcIdentite,
+import { annonceLbcALui, comptesLbcProuves, comptesLbcSession, fetchVintedListings, lbcListingsSession, lireBaseRelue, SUPABASE_URL, lireEbayTous, SEL_EBAY_ANNONCES, SEL_EBAY_COMMANDES, commandeEbayEngagee, appelEbay, corpsCompteEbay, numEbayLu, numeroLbcIdentite,
   annonceLbcEnVente, annoncesLbcVendues, lienEbay, cleNum, fmt, gesteVrm, load, save, AUTH, Icon, PhotoVinted, lireTout, useVueSession, numerosVcEffectifs, comptesStockEcartes, toast, demanderActionAnnonces, askConfirm, ANNONCES_RETIREES, lirePreuvesVenteVinted, prendreVue, fetchTxnItemIds, ventesCoqueLues, ventesConnuesCoque, lireVentesEmail, photoKey, STUDIO_BASE } from '../App.jsx';
 import { ouvrirPanneau, panneauEnRetard, gesteDuPanneau } from '../ouvrirPanneau.js';
 // (22 nov., choix n° 35) « Photo en double » : la règle d'identité par le FICHIER photo exact (src/photoEnDouble.js).
@@ -136,7 +140,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   const accs = (accounts || []).filter((a) => { if (!a || a.vinted_user_id == null) return false; const u = String(a.vinted_user_id);
     return !horsCompte({ accountId: u }) || (!!bloqueDe(u) && !supprimes.has(u)); });
   const manque = [];
-  const [vinted, ls, vr, eb, vc, annu, vcv] = await Promise.all([
+  const [vinted, ls, vr, eb, vc, annu, vcv, ebSup] = await Promise.all([
     Promise.all(accs.map(async (acc) => {
       const uid = String(acc.vinted_user_id);
       let r; try { r = await borneLecture(fetchVintedListings(acc, 1, {})); } catch (_) { r = null; }
@@ -156,6 +160,9 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
     // (26 nov., fiabilité VC) Les ventes Vestiaire (projetées) : une vente lue, pas annulée, prouve « vendue » — comme l'écran
     // Vestiaire et le Stock. Avant, aucune n'était lue ici : une annonce vendue restait « En ligne » jusqu'à la relecture.
     borneLecture(lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`)),
+    // (1er déc., ebay-parite) eBay comme Vinted : ses annonces TERMINÉES sans vente (« Retirées ») et ses VENDUES (la commande
+    // engagée prouve la vente ; une annonce vendue quitte la liste en ligne d'eBay). Projetées ; pas lues ⇒ rien n'en est tiré.
+    borneLecture(chargerEB().then((m) => m.lireEbaySup({ lireEbayTous, SEL_EBAY_COMMANDES }), () => null)),
   ]);
   const journal = load('vrm_liaison_sites', {}) || {};
   const out = [];
@@ -187,8 +194,11 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   } else manque.push('leboncoin');
   // eBay
   if (eb && Array.isArray(eb.items)) {
-    const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? Date.parse(ligne.capturedAt) : NaN]));
-    out.push(...annoncesEbay(eb.items.map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < JOUR }; }), {
+    // (1er déc., ebay-parite — bug mesuré) `capturedAt` est un NOMBRE de millisecondes (api/ebay.js), projeté en TEXTE :
+    // `Date.parse` rendait NaN ⇒ chaque annonce eBay « à confirmer », hors des totaux. les deux formes sont lues (millisecondes d'abord).
+    const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => { const c = ligne && ligne.capturedAt; return [compte && compte.ref, c == null || c === '' ? NaN : (Number(c) || Date.parse(String(c)))]; }));
+    const extrasEb = ebSup && _EB ? _EB.extrasEbay(eb.items, ebSup, { engagee: commandeEbayEngagee }) : [];
+    out.push(...annoncesEbay([...eb.items, ...extrasEb].map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < JOUR }; }), {
       numeroDe: (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis) || '',
       vintedDe: (x) => { const l = lienEbay(x && x.itemId); return l ? String(l.pairId) : ''; },
       propreDe: (x) => propreJournal(journal, 'eBay', x && x.itemId) }));
@@ -586,6 +596,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     { cle: 'pauseLbc', libelle: tr('actionsExt.pause'), icone: 'archive', phrase: tr('actionsExt.phrase', { site: 'Leboncoin' }),
       pour: (a) => lbcEnLigne(a).length > 0,
       juger: (sel) => (!sel.length ? { ok: false, raison: tr('egalite.selection.aucune') } : panneauEnRetard() ? { ok: false, raison: panneauEnRetard() } : { ok: true }) });
+  // (1er déc., ebay-parite — Julien : « tout comme Vinted pour eBay ») Les gestes qu'eBay PERMET, par les routes de l'onglet eBay
+  // (src/ebayAnnonces.js) : « Terminer sur eBay » et « Remettre en vente » (`relanceProposable`, frais dits). L'API eBay, pas
+  // l'extension : SA confirmation, une à la fois.
+  const perduesEb = (() => { try { return load('vinted_pairs_lost', {}); } catch (_) { return null; } })();
+  if (_EB) actions.push(..._EB.actionsEbay({ tr, perdues: perduesEb }));
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
   // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
@@ -605,6 +620,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const onAction = (k, choisis) => {
     if (k === 'prixSites') { const a = choisis[0]; if (a && a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } return; }
     if (k === 'pauseLbc') { pauserLbc(choisis); return; }
+    if (_EB && _EB.GESTES_EBAY.includes(k)) { _EB.gesteEbay(k, choisis[0], { appel: appelEbay, confirmer: askConfirm, corps: corpsCompteEbay, t: tr, euros: (n) => fmt(n), perdues: perduesEb, dire,
+      relire: () => { try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {} } }); return; }
     if (k === 'masse') { poserPreselectionSneakers(choisis.flatMap((a) => a.annonces.filter((x) => x.etat === 'enligne').map((x) => x.site + ':' + x.id))); try { window.dispatchEvent(new CustomEvent('vrm:sneakers', { detail: 'masse' })); } catch (_) {} return; }
     if (k === 'agent') { setAgent(choisis); return; }
     if (k === 'partout') { const nums = choisis.map((a) => a.numero).filter(Boolean); if (nums.length) { try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} } return; }

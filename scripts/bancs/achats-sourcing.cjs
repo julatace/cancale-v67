@@ -184,7 +184,8 @@ async function passe(b, nom, ctxOpts, sombre) {
   const ok2 = pg.locator('button:not([data-aso-enregistrer])', { hasText: /^Enregistrer$/ });
   dit(await ok2.count() >= 1, `${nom} · une confirmation liste les montants avant d'écrire`);
   await ok2.last().click().catch(() => {});
-  await pg.waitForTimeout(700);
+  // (2 déc.) Attendre l'écriture elle-même (§6.5 : jamais un délai fixe) — 700 ms ne suffisaient pas toujours en CI (3 bancs à la fois).
+  await pg.waitForFunction(() => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); return !!(f.pa4 && f.pa4.buyPrice && f.pa4.buyPrice !== '12' && localStorage.getItem('vrm_repartitions_lots')); } catch (_) { return false; } }, null, { timeout: 8000 }).catch(() => {});
   const ecr = await pg.evaluate(() => { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); const j = JSON.parse(localStorage.getItem('vrm_repartitions_lots') || '{}'); return { a: f.pa3 && f.pa3.buyPrice, b: f.pa4 && f.pa4.buyPrice, lot: f.pa3 && f.pa3.buyFrom && f.pa3.buyFrom.lot, j: !!j['9100003'] }; });
   dit(ecr.a === '50,00' && ecr.b === '40,00' && ecr.lot === true && ecr.j, `${nom} · enregistré : N°3 50 €, N°4 40 €, journal gardé`, JSON.stringify(ecr));
   await pg.locator('[data-aso-repartir="9100003"]').waitFor({ timeout: 5000 }).catch(() => {});
