@@ -16,7 +16,8 @@
 //     marquée « estimée », qui ne dit JAMAIS « Dépassé » (§5 : une estimation n'est qu'un plancher) ; sinon rien.
 //   · `friseSuivi` — les événements DÉJÀ rangés (suivi Vinted `harvest_{uid}_suivi_{tx}.etapes` : { at, code, t } ;
 //     lecture du transporteur `transp_{transporteur}_{n°}.evenements` : { at, code, libelle, lieu, cp }), datés, du plus
-//     récent au plus ancien, sans doublon ; un événement sans date valable n'est pas montré ; rien n'est inventé.
+//     récent au plus ancien, sans doublon — ni dans une source, ni ENTRE les deux (le même moment dit par Vinted et par le
+//     transporteur n'est montré qu'une fois, 2 déc., lot frise-transporteur) ; un événement sans date n'est pas montré.
 // ═══════════════════════════════════════════════════════════════════════════
 import { joursAvantLimite, jourParis, limiteEstimee } from '../api/_lib/retrait-colis.js';
 
@@ -73,29 +74,58 @@ export function delaiRetrait({ limite = '', arriveeMs = null, transporteur = '' 
 // L'arrivée au point LUE dans la frise (le plus ancien « disponible / prêt à retirer » daté), sinon null.
 const ARRIVEE = /^(?:available_for_pickup|ready_for_pickup)$/;
 export function arriveeDeFrise(evs) {
-  const t = (Array.isArray(evs) ? evs : []).filter((e) => e && ARRIVEE.test(String(e.code || ''))).map((e) => e.ms).filter(Number.isFinite);
+  const t = (Array.isArray(evs) ? evs : []).filter((e) => e && [e.code, ...(Array.isArray(e.codes) ? e.codes : [])].some((c) => ARRIVEE.test(String(c || '')))).map((e) => e.ms).filter(Number.isFinite);
   return t.length ? Math.min(...t) : null;
 }
 
 const texte = (v, max = 120) => { const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return s.length > max ? s.slice(0, max - 1) + '…' : s; };
 const msDe = (v) => { const ms = Date.parse(String(v || '')); return Number.isFinite(ms) ? ms : null; };
-// vinted : [{ at, code, t }] · transporteur : [{ at, code, libelle, lieu, cp }]. Rend [{ cle, ms, at, libelle, code, lieu, source }],
-// du plus récent au plus ancien. Deux événements de la même source au même instant avec le même texte n'en font qu'un ;
-// les deux sources gardent chacune leurs événements (ce sont deux témoins différents), triés ensemble.
+// vinted : [{ at, code, t }] · transporteur : [{ at, code, libelle, lieu, cp }]. Rend [{ cle, ms, at, libelle, code, codes, lieu,
+// source, sources }], du plus récent au plus ancien. Deux événements de la même source au même instant avec le même texte
+// n'en font qu'un.
+// (2 déc., lot frise-transporteur) ENTRE LES DEUX SOURCES, UN MÊME MOMENT N'EST MONTRÉ QU'UNE FOIS. MESURÉ (base, lecture
+// seule) sur les colis qui ont les deux témoins : Chronopost 35 étapes Vinted sur 35 au MÊME instant qu'un événement du
+// transporteur (in_depot ↔ SC/SD, shipped ↔ DB, available_for_pickup ↔ AB, delivered ↔ D…) ; Mondial Relay 153 sur 233 à
+// moins d'une minute (le transporteur date à la minute, Vinted à la seconde) ; Vinted Go 61 sur 111 (in_depot ↔ in_transit,
+// available_for_pickup ↔ ready_for_pickup…). La fenêtre de #1664 les montrait DEUX fois. Règle : une étape Vinted et un
+// événement du transporteur à moins de `FRISE_MEME_MOMENT_MS` sont le même moment ; les paires se font une à une, la plus
+// proche d'abord (un événement du transporteur n'absorbe jamais deux étapes Vinted, aucun événement du transporteur n'est
+// retiré). L'événement gardé est celui du transporteur (il porte le lieu), marqué des deux sources ; son `code` est celui
+// du transporteur, sinon celui de Vinted, et `codes` garde les deux (l'arrivée au point se lit sur l'un ou l'autre).
+export const FRISE_MEME_MOMENT_MS = 60000;
 export function friseSuivi({ vinted = null, transporteur = null } = {}) {
-  const out = [], vus = new Set();
-  const ajouter = (e, source) => {
-    if (!e || typeof e !== 'object') return;
-    const ms = msDe(e.at); if (ms == null) return;
-    const libelle = texte(source === 'vinted' ? e.t : (e.libelle || e.t));
-    const code = texte(e.code, 40);
-    if (!libelle && !code) return;
-    const cle = source + '|' + ms + '|' + (libelle || code).toLowerCase();
-    if (vus.has(cle)) return; vus.add(cle);
-    const lieu = source === 'transporteur' ? texte([e.lieu, e.cp].filter(Boolean).join(' '), 80) : '';
-    out.push({ cle, ms, at: new Date(ms).toISOString(), libelle, code, lieu, source });
+  const lire = (liste, source) => {
+    const out = [], vus = new Set();
+    for (const e of Array.isArray(liste) ? liste.slice(0, 60) : []) {
+      if (!e || typeof e !== 'object') continue;
+      const ms = msDe(e.at); if (ms == null) continue;
+      const libelle = texte(source === 'vinted' ? e.t : (e.libelle || e.t));
+      const code = texte(e.code, 40);
+      if (!libelle && !code) continue;
+      const cle = source + '|' + ms + '|' + (libelle || code).toLowerCase();
+      if (vus.has(cle)) continue; vus.add(cle);
+      const lieu = source === 'transporteur' ? texte([e.lieu, e.cp].filter(Boolean).join(' '), 80) : '';
+      out.push({ cle, ms, at: new Date(ms).toISOString(), libelle, code, codes: code ? [code] : [], lieu, source, sources: [source] });
+    }
+    return out;
   };
-  for (const e of Array.isArray(vinted) ? vinted.slice(0, 60) : []) ajouter(e, 'vinted');
-  for (const e of Array.isArray(transporteur) ? transporteur.slice(0, 60) : []) ajouter(e, 'transporteur');
+  const V = lire(vinted, 'vinted'), T = lire(transporteur, 'transporteur');
+  const paires = [];
+  V.forEach((v, i) => T.forEach((t, j) => { const d = Math.abs(v.ms - t.ms); if (d < FRISE_MEME_MOMENT_MS) paires.push({ i, j, d }); }));
+  paires.sort((a, b) => a.d - b.d || a.j - b.j || a.i - b.i);
+  const vPris = new Set(), tPris = new Set();
+  for (const p of paires) {
+    if (vPris.has(p.i) || tPris.has(p.j)) continue;
+    vPris.add(p.i); tPris.add(p.j);
+    const t = T[p.j], v = V[p.i];
+    T[p.j] = { ...t, libelle: t.libelle || v.libelle, code: t.code || v.code, codes: [...new Set([...t.codes, ...v.codes])], sources: ['transporteur', 'vinted'], vinted: { ms: v.ms, libelle: v.libelle, code: v.code } };
+  }
+  const out = [...T, ...V.filter((_, i) => !vPris.has(i))];
   return out.sort((a, b) => b.ms - a.ms || (a.source === b.source ? 0 : a.source === 'transporteur' ? -1 : 1));
+}
+// Les témoins d'une frise (pour « Pourquoi ? ») : combien d'événements portent chaque source, et combien les deux.
+export function sourcesDeFrise(evs) {
+  const L = Array.isArray(evs) ? evs : [];
+  const a = (s) => L.filter((e) => e && Array.isArray(e.sources) && e.sources.includes(s)).length;
+  return { vinted: a('vinted'), transporteur: a('transporteur'), communs: L.filter((e) => e && Array.isArray(e.sources) && e.sources.length > 1).length };
 }
