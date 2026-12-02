@@ -489,10 +489,10 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Formule annuelle (`claude/formule-annuelle`) (#1588)** : Solo 169,90 €, Pro 199,90 € / an, cachée sans les prix Stripe `vrm_solo_annuel`/`vrm_pro_annuel`. `2026-12-01-formule-annuelle.md`.
 - **1er déc. · « Où est-elle ? » (#1605)** : un toucher (pop-up de vente, ligne, fiche) ⇒ N° et place en très grand, par le N° ; `2026-12-01-ou-est-la-paire.md` (+ constats tailles-marques, frais-annexes, liste-achats). Geste : aucun.
 - **1er déc. · Codes de retrait hors ligne, chiffrés (#1613)** : copie par compte (AES, clé non extractible), effacée à la déconnexion, « vus à hh:mm », QR gardés ; borne du service worker 400 → 800 ; `2026-12-01-retraits-hors-ligne.md`. Geste : aucun.
 - **1er déc. · Recherche vocale parfaite (#1609)** : 5 langues, chiffre par chiffre, politesse ignorée, « d'hier », arrêt au silence, onde, erreur iPhone ; micro rendu à l'ordinateur et aux champs natifs. `2026-12-01-recherche-vocale.md`. Geste : aucun.
-- **1er déc. · E-mails en direction C**, « inscrits » éteinte. `2026-12-01-mails-neuf.md`. Geste : `STRIPE_SECRET_KEY`, recoller Supabase.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

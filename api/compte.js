@@ -142,7 +142,7 @@ import { gainFacturePayee, annulerGains, reglerGains, parrainDe, vueGains, regle
 import { creditSemaine } from './_lib/parrainage-regle.js';
 import { rattacherPartenaire, commissionFacturePayee, annulerCommissions, vuePartenaire, listeAdmin, csvAdmin, actionAdmin, couponDuFilleul, rattacheAUnPartenaire, enregistrerClic } from './_lib/partenaires.js';
 // (9 nov.) Solo et Pro : la règle (api/_lib/plan-regle.js, la même que l'app).
-import { planDeLAbonnement, prochainChangement, uidValide, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO, META_VENDEUR, idCompteVendeur, PRIX_COMPTE_SUP_CENTIMES, CLE_PRIX_COMPTE_SUP, COMPTES_INCLUS_SOLO, META_COMPTES_SUP, MAX_COMPTES_SUP, estPrixCompteSup } from './_lib/plan-regle.js';
+import { planDeLAbonnement, prochainChangement, uidValide, PLAN_PRO, PLAN_SOLO, CLE_PRIX_SOLO, CLE_PRIX_SOLO_ANNUEL, CLE_PRIX_PRO_ANNUEL, MOIS_PAYES_ANNUEL, PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO, META_VENDEUR, idCompteVendeur, PRIX_COMPTE_SUP_CENTIMES, CLE_PRIX_COMPTE_SUP, COMPTES_INCLUS_SOLO, META_COMPTES_SUP, MAX_COMPTES_SUP, estPrixCompteSup } from './_lib/plan-regle.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { lienAppelPour } from './_lib/appel-bienvenue.js';   // (14 nov., idée 147) le lien de l'appel de bienvenue, aux comptes Pro
 import { routeQrConnexion, depotPostgrest, cleSignature } from './_lib/qr-connexion.js';   // (14 nov., lot 119) connexion par QR
@@ -313,6 +313,36 @@ async function offrePro() {
   const p = await lirePrixPro();
   if (!p) return { ouvert: false, raison: 'prix-illisible', texte: null };
   if (!prixProConforme(p)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
+  return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
+}
+// ── (1er déc., lot formule-annuelle) LES FORMULES ANNUELLES : « 2 MOIS OFFERTS » ────────────────────────────
+// Julien (validé le 1er déc.) : Solo et Pro annuels = 10 × le mensuel. La SEULE valeur est celle du mois (PRIX_CGV,
+// PRIX_PRO_CGV) multipliée par `MOIS_PAYES_ANNUEL` (api/_lib/plan-regle.js) : 16,99 € ⇒ 169,90 € / an, 19,99 € ⇒
+// 199,90 € / an. Chez Stripe : deux prix récurrents ANNUELS, clés de recherche `vrm_solo_annuel` et `vrm_pro_annuel`
+// (geste de Julien, aucun secret). L'option annuelle ne s'OUVRE (et ne se MONTRE) que si le prix existe, est actif et
+// dit exactement ce montant, en euros, une fois par an ; sinon elle reste cachée — jamais un bouton mort.
+export const PRIX_SOLO_ANNUEL_CGV = { centimes: PRIX_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
+export const PRIX_PRO_ANNUEL_CGV = { centimes: PRIX_PRO_CGV.centimes * MOIS_PAYES_ANNUEL, devise: 'eur', intervalle: 'year' };
+const CGV_ANNUEL = { solo: PRIX_SOLO_ANNUEL_CGV, pro: PRIX_PRO_ANNUEL_CGV };
+const CLE_ANNUEL = { solo: CLE_PRIX_SOLO_ANNUEL, pro: CLE_PRIX_PRO_ANNUEL };
+export const prixAnnuelConforme = (p, plan) => { const c = CGV_ANNUEL[plan]; return !!(c && p
+  && p.centimes === c.centimes
+  && String(p.devise || '').toLowerCase() === c.devise
+  && p.intervalle === c.intervalle
+  && (p.nIntervalles == null || p.nIntervalles === 1)); };
+async function lirePrixAnnuel(plan) {
+  const cle = CLE_ANNUEL[plan];
+  if (!cle) return null;
+  const r = await stripeApi('GET', 'prices', { 'lookup_keys[]': cle, active: 'true', limit: 1 });
+  const p = r.ok && r.data && Array.isArray(r.data.data) ? r.data.data[0] : null;
+  return p && p.id && p.active !== false && p.lookup_key === cle ? { id: p.id, lookup_key: p.lookup_key, ...lirePrixStripe(p) } : null;
+}
+// L'offre annuelle d'un plan : { ouvert, texte, id, raison, texteStripe } — fermée sans Stripe, sans prix, ou prix ≠ 10 × mois.
+async function offreAnnuelle(plan) {
+  if (!stripePret()) return { ouvert: false, raison: 'stripe', texte: null };
+  const p = await lirePrixAnnuel(plan);
+  if (!p) return { ouvert: false, raison: 'sans-prix-stripe', texte: null };
+  if (!prixAnnuelConforme(p, plan)) return { ouvert: false, raison: 'prix-different', texte: null, texteStripe: prixTexte(p) };
   return { ouvert: true, raison: null, texte: prixTexte(p), id: p.id };
 }
 // ── (13 nov., lot 56) LES COMPTES VINTED DE PLUS EN SOLO ────────────────────
@@ -771,6 +801,14 @@ async function webhook(req, res) {
   return repondre(res, 200, { recu: true });
 }
 
+// (1er déc., lot formule-annuelle) L'offre annuelle telle que l'app la reçoit : ouverte SEULEMENT si le mensuel du même
+// plan l'est aussi (on ne vend pas l'année d'une offre fermée) ; la raison et le prix de Stripe au propriétaire seul.
+function annuelApp(o, mensuelOuvert, proprietaire) {
+  const ouvert = !!(o && o.ouvert && mensuelOuvert);
+  return { ouvert, texte: ouvert ? o.texte : null, moisOfferts: 12 - MOIS_PAYES_ANNUEL,
+    raison: proprietaire ? (o && !o.ouvert ? o.raison : (!mensuelOuvert ? 'mensuel-ferme' : null)) : undefined,
+    texteStripe: proprietaire ? ((o && o.texteStripe) || null) : undefined };
+}
 async function abonnement(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -778,7 +816,7 @@ async function abonnement(req, res) {
   if (acc === undefined || ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   // Le prix de l'OFFRE (clé `vrm_mensuel`) et celui de SON abonnement, lus
   // ensemble : ce ne sont pas les mêmes quand l'offre a changé depuis.
-  const [prix, sub, pro, sup] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreCompteSup()]) : [null, null, await offrePro(), await offreCompteSup()];
+  const [prix, sub, pro, sup, anSolo, anPro] = stripePret() ? await Promise.all([lirePrix(), abonnementStripeDe(ligne), offrePro(), offreCompteSup(), offreAnnuelle(PLAN_SOLO), offreAnnuelle(PLAN_PRO)]) : [null, null, await offrePro(), await offreCompteSup(), await offreAnnuelle(PLAN_SOLO), await offreAnnuelle(PLAN_PRO)];
   const prixAbo = prixDeLAbonnement(sub);
   // (9 nov.) LE PLAN : lu du PRIX Stripe réel de son abonnement (jamais d'un
   // champ du navigateur). Propriétaire : Pro. Pas su ⇒ `null` (rien n'est bridé).
@@ -877,9 +915,9 @@ async function abonnement(req, res) {
     // chez Stripe et la liste (déjà bornée à cette quantité par la règle). Pro : rien.
     comptesSup: !acc.proprietaire && lu && lu.plan === PLAN_SOLO ? comptesSupApp(lu) : null,
     offres: {
-      solo: { texte: prix && conforme ? prixTexte(prix) : null, ouvert: !!(prix && conforme) },
+      solo: { texte: prix && conforme ? prixTexte(prix) : null, ouvert: !!(prix && conforme), annuel: annuelApp(anSolo, prix && conforme, acc.proprietaire) },
       // Le geste qui manque (`raison`) ne part qu'au propriétaire.
-      pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined },
+      pro: { ouvert: pro.ouvert, texte: pro.ouvert ? pro.texte : null, raison: acc.proprietaire ? pro.raison : undefined, texteStripe: acc.proprietaire ? (pro.texteStripe || null) : undefined, annuel: annuelApp(anPro, pro.ouvert, acc.proprietaire) },
       // (13 nov., lot 56) Un compte Vinted vendeur de plus, en Solo. Fermé ⇒ « bientôt ».
       compteSup: { ouvert: sup.ouvert, texte: sup.ouvert ? sup.texte : null, prixCentimes: sup.prixCentimes, inclus: COMPTES_INCLUS_SOLO, max: MAX_COMPTES_SUP,
         raison: acc.proprietaire ? sup.raison : undefined, cle: acc.proprietaire ? sup.cle : undefined, texteStripe: acc.proprietaire ? (sup.texteStripe || null) : undefined },
@@ -900,7 +938,7 @@ async function abonnement(req, res) {
 //   (les ventes de tous les comptes, prix à venir) — `CGV_PLANS_DEPUIS`.
 // 10 novembre (20 h, décision de Julien) : Pro = tous les comptes vendeurs, sans limite.
 // 13 novembre (lot 56) : option Solo « compte Vinted vendeur de plus » (3 € / mois, à confirmer).
-const CGV_VERSION = '2026-11-29';   // (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
+const CGV_VERSION = '2026-12-01';   // (1er déc.) formule annuelle « 2 mois offerts » (Solo 169,90 €, Pro 199,90 € / an). (29 nov.) parrainage : seuil du virement 50 €, gain réglé jamais repris, sans abonnement ⇒ virement (25 nov. : parrainage à 20 %)
 async function checkout(req, res) {
   const u = await utilisateurDe(req);
   if (!u) return repondre(res, 401, { erreur: 'session' });
@@ -946,6 +984,15 @@ async function checkout(req, res) {
   // (Stripe + `PRIX_PRO_CGV` + CGV) ; sinon rien ne part.
   const veutPro = corps.plan === PLAN_PRO;
   if (veutPro && !(await offrePro()).ouvert) return repondre(res, 503, { erreur: 'pro-ferme', message: "L'offre Pro n'est pas encore ouverte : rien n'a été prélevé." });
+  // (1er déc., lot formule-annuelle) « À l'année, 2 mois offerts » : le prix annuel du plan, seulement s'il est OUVERT
+  // (prix Stripe présent et = 10 × le mois). Sinon rien ne part — jamais un mensuel à la place de l'annuel demandé.
+  const veutAnnuel = corps.intervalle === 'annuel';
+  if (corps.intervalle != null && corps.intervalle !== 'annuel' && corps.intervalle !== 'mensuel') return repondre(res, 400, { erreur: 'intervalle', message: 'Formule inconnue.' });
+  let annuel = null;
+  if (veutAnnuel) {
+    annuel = await offreAnnuelle(veutPro ? PLAN_PRO : PLAN_SOLO);
+    if (!annuel.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "La formule annuelle n'est pas encore ouverte : rien n'a été prélevé." });
+  }
   const prix = veutPro ? await lirePrixPro() : await lirePrix();
   if (!prix) return repondre(res, 503, { erreur: 'prix', message: "Le prix de l'abonnement est introuvable chez Stripe." });
   // Le prix que Stripe facturerait n'est pas celui des CGV qu'il vient
@@ -966,7 +1013,7 @@ async function checkout(req, res) {
   const avecEssai = (await essaiDejaUtilise(u.email, idsVinted)) === false;
   const params = {
     mode: 'subscription',
-    line_items: [{ price: prix.id, quantity: 1 }],
+    line_items: [{ price: annuel ? annuel.id : prix.id, quantity: 1 }],
     success_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=merci`,
     cancel_url: `${APP_URL}/?tab=settings&vue=abonnement&abonnement=annule`,
     client_reference_id: u.id,
@@ -992,7 +1039,12 @@ async function checkout(req, res) {
   else if (u.email) params.customer_email = u.email;
   // (15 nov.) L'AVANTAGE D'UN CODE PARTENAIRE (éteint par défaut : aucun coupon posé) : le coupon
   // que Julien a choisi pour ce partenaire, seulement pour un PREMIER abonnement. Pas su ⇒ rien n'ouvre.
-  if (!(ligne && ligne.client_stripe)) {
+  // (1er déc., lot formule-annuelle) À l'ANNÉE : ni coupon partenaire, ni −10 % du filleul. Ces remises sont écrites « sur
+  // le 1er mois » ; posées sur une facture annuelle, elles retireraient 10 % d'une année entière — une autre règle, que
+  // Julien n'a pas décidée. L'app le dit à côté du choix ; le mensuel garde sa remise. Le parrain garde ses 20 % (règle
+  // inchangée : 20 % de chaque facture réellement payée).
+  if (veutAnnuel) { params.metadata.vrm_formule = 'annuel'; params.subscription_data.metadata.vrm_formule = 'annuel'; }
+  if (!(ligne && ligne.client_stripe) && !veutAnnuel) {
     const coupon = await couponDuFilleul(u.id);
     if (coupon === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu vérifier ton abonnement. Réessaie dans un instant." });
     if (coupon) { params.discounts = [{ coupon }]; params.metadata.partenaire_coupon = coupon; }
@@ -1033,7 +1085,19 @@ async function portail(req, res) {
   const ligne = await ligneDe(req);
   if (ligne === undefined) return repondre(res, 503, { erreur: 'base-injoignable', message: "Je n'ai pas pu lire ton abonnement. Réessaie dans un instant." });
   if (!ligne || !ligne.client_stripe) return repondre(res, 404, { erreur: 'aucun', message: "Tu n'as pas encore d'abonnement." });
-  const r = await stripeApi('POST', 'billing_portal/sessions', { customer: ligne.client_stripe, return_url: `${APP_URL}/?tab=settings&vue=abonnement` });
+  // (1er déc., lot formule-annuelle) `?flux=formule` : la page de gestion ouvre DIRECTEMENT le changement d'offre de SON
+  // abonnement (Mensuel ⇄ Annuel, Solo ⇄ Pro), tel que Julien l'a réglé dans le portail Stripe. Son abonnement est relu
+  // (le sien, vivant) ; pas su ⇒ la page de gestion ordinaire.
+  const corpsP = await lireCorpsJson(req).catch(() => null);
+  const flux = (req.query && req.query.flux) || (corpsP && corpsP.flux);
+  const sessionPortail = { customer: ligne.client_stripe, return_url: `${APP_URL}/?tab=settings&vue=abonnement` };
+  if (flux === 'formule' && ligne.abonnement_stripe && abonnementActif(ligne.statut)) {
+    const sub = await abonnementStripeDe(ligne);
+    if (sub && sub.id) sessionPortail.flow_data = { type: 'subscription_update', subscription_update: { subscription: sub.id } };
+  }
+  let r = await stripeApi('POST', 'billing_portal/sessions', sessionPortail);
+  // Le portail n'a pas le changement d'offre réglé (Julien ne l'a pas encore activé) : la page ordinaire.
+  if ((!r.ok || !r.data.url) && sessionPortail.flow_data) r = await stripeApi('POST', 'billing_portal/sessions', { customer: ligne.client_stripe, return_url: sessionPortail.return_url });
   if (!r.ok || !r.data.url) return repondre(res, 502, { erreur: 'stripe', message: "Stripe n'a pas pu ouvrir la page de gestion. Réessaie dans un instant." });
   return repondre(res, 200, { url: r.data.url });
 }
@@ -1151,6 +1215,9 @@ async function compteVendeurSup(req, res, u, corps) {
       // Une place DÉJÀ PAYÉE et libre : rien à facturer, seulement le choix rangé.
       params = { metadata: meta };
     } else {
+      // (1er déc., lot formule-annuelle) Le supplément est MENSUEL : Stripe refuse de le mêler à un Solo À L'ANNÉE.
+      const pa = prixDeLAbonnement(sub);
+      if (pa && pa.intervalle === 'year') return repondre(res, 409, { erreur: 'annuel', message: `Ton Solo est à l'année : pour plusieurs comptes qui vendent, passe à Pro (illimité). ${RIEN_CHANGE[0].toUpperCase() + RIEN_CHANGE.slice(1)}.` });
       const offre = await offreCompteSup();
       if (!offre.ouvert) return repondre(res, 503, { erreur: 'compte-sup-ferme', message: `Bientôt : un compte vendeur de plus ne s'achète pas encore. ${RIEN_CHANGE[0].toUpperCase() + RIEN_CHANGE.slice(1)}.` });
       if (corps.cgv !== true) return repondre(res, 400, { erreur: 'cgv', message: "Coche « J'accepte les conditions générales de vente » avant d'ajouter un compte." });
@@ -1249,6 +1316,14 @@ async function changerPlan(req, res) {
   if (!sub) return repondre(res, 409, { erreur: 'aucun', message: "Je ne trouve pas ton abonnement chez Stripe : rien n'a changé." });
   const lu = planDeLAbonnement(sub, optsPlan());
   if (!lu.articleId) return repondre(res, 409, { erreur: 'article', message: "Ton abonnement a une forme que je ne sais pas changer : rien n'a changé. Écris-nous." });
+  // (1er déc., lot formule-annuelle) Un abonnement À L'ANNÉE change d'offre en restant à l'année (le prix annuel du plan
+  // visé, s'il est ouvert) — jamais basculé en mensuel en silence.
+  const actuel = prixDeLAbonnement(sub);
+  if (actuel && actuel.intervalle === 'year') {
+    const an = await offreAnnuelle(cible);
+    if (!an.ouvert) return repondre(res, 503, { erreur: 'annuel-ferme', message: "Cette offre n'existe pas encore à l'année : rien n'a changé, rien n'a été prélevé." });
+    prix = { id: an.id };
+  }
   if (lu.prixId === prix.id) return repondre(res, 200, { ok: true, inchange: true, plan: cible });
   const le = new Date().toISOString();
   // (13 nov., lot 56) Vers Pro (illimité) : l'article des comptes Vinted de plus part
