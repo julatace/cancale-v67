@@ -2826,22 +2826,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               </div>
             </section>
           )
-        ) : (
-          // ── ORDINATEUR : le sommaire collant à gauche, toutes les catégories à droite ──
-          <div className="vrm-pm-bureau">
-            <nav className="vrm-pm-sommaire" aria-label={tr('ecran.settings')}>
-              <div className="vrm-set-liste" data-categories-reglages="" data-onglets-reglages="">
-                {(designV2 ? catsV2 : categories).map((c) => ligneCategorie(c, { actif: designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { setCatActive(c.id); try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} } }))}
-                <button type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-auto-ouvrir="" onClick={allerAutomatisations}>
-                  <span className="vrm-pm-cat-ic" aria-hidden="true"><Icon name="spark" size={17}/></span><span className="vrm-set-lib"><b style={{color:C.text}}>{tr('auto.titre')}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr('auto.desc')}</small></span>{chevron}
-                </button>
-              </div>
-            </nav>
-            <div className="vrm-pm-contenu">{designV2
-              ? (() => { const c = catsV2.find((x) => x.id === idV2(catActive || cat || 'compte')) || catsV2[0]; return c ? <div data-v2-pm-section={c.id}>{ecranCategorie(c, { avecTitre: true })}</div> : null; })()
-              : categories.map((c) => ecranCategorie(c, { avecTitre: true }))}</div>
-          </div>
-        )}
+        ) : null}
       </>}
       {panneaux.map(it=>(it.paresseux && (!ouvert || ouvert.id!==it.id)) ? null : <div key={it.id} hidden={!ouvert || ouvert.id!==it.id} data-sous-ecran={it.id} className={it.titreInterne?'vrm-set-sans-titre':undefined}>
         {contenuPanneau(it,false)}

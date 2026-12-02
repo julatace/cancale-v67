@@ -8,6 +8,7 @@
 // Lecture : projetée (jamais `select=data`), une fois par session de page, partagée par tous les écrans qui la demandent.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { PhotoVinted } from './App.jsx';   // la règle des photos Vinted (no-referrer, secours, bonne taille)
 
 let _cache = null;          // Promise<{ uid: url } | null>
 const _abonnes = new Set();
@@ -58,12 +59,10 @@ export function initialesCompte(nom) {
 
 // La pastille : la photo si elle est sue, sinon les initiales sur un disque neutre. Marquée sensible (mode stream).
 export function AvatarCompteSite({ nom, photo = '', taille = 36 }) {
-  const [rate, setRate] = React.useState(false);
-  const montrer = photo && !rate;
+  const ini = <span className="cpt-avatar-ini">{initialesCompte(nom)}</span>;
   return (
-    <span className="cpt-avatar vrm-sensible" data-stream-type="compte" data-cpt-avatar={montrer ? 'photo' : 'initiales'} aria-hidden="true" style={{ width: taille, height: taille }}>
-      {montrer ? <img src={photo} alt="" width={taille} height={taille} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setRate(true)}/>
-        : <span className="cpt-avatar-ini">{initialesCompte(nom)}</span>}
+    <span className="cpt-avatar vrm-sensible" data-stream-type="compte" data-cpt-avatar={photo ? 'photo' : 'initiales'} aria-hidden="true" style={{ width: taille, height: taille }}>
+      {photo ? <PhotoVinted src={photo} alt="" loading="lazy" repli={ini} style={{ width: taille, height: taille, objectFit: 'cover' }}/> : ini}
     </span>
   );
 }
