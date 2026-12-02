@@ -75,7 +75,10 @@ dernière écriture ou « plus lues depuis le … », et les adresses en 404 (`?
 - `scripts/audit-sante-publique.cjs` porté sur la règle : `captures` ajouté aux clés publiques (des types et des
   dates), 12 verts.
 - Banc `scripts/bancs/compte-neuf-lectures.cjs` (390 tactile / 1512, clair / sombre ; N neuf, P panne, O tout lu,
-  X pas su) : voir le résultat dans le rapport de PR ; captures regardées.
+  X pas su ; Ventes, Achats, Argent, Messages) : **184 verts, 0 rouge**. Sur `origin/main` (git archive, banc copié
+  dedans) : **8 rouges** (aucune ligne d'état). Captures regardées : un double point « 23 nov.. » vu et corrigé
+  (le banc le contrôle désormais). Sur un compte neuf, l'état vide de Ventes dessous dit encore « tes ventes n'ont pas
+  pu être lues » (le repli du relais serveur, inchangé) : la ligne du haut donne la vraie raison et le geste.
 
 ## Ce qui reste
 
