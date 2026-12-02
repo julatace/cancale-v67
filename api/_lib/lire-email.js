@@ -136,7 +136,30 @@ function depuisEnTetes(h) {
  * quand la forme le porte) — et `forme`,
  * le nom de la forme reconnue (pour le journal : savoir CE QU'ON A REÇU).
  */
-function normaliserEntrant(body, prof = 0) {
+// (2 déc., chasse aux bugs n°3) CHAQUE CHAMP RENDU EST DU TEXTE. Un collecteur qui
+// envoie un sujet en nombre, en tableau ou en objet faisait lever la route
+// (`subject.match` sur un nombre) ⇒ 500 rejoué À L'INFINI pour un e-mail qui ne
+// changera jamais. Un scalaire devient sa chaîne, un tableau de scalaires ses
+// morceaux joints, un objet ne se lit pas ('') — le corps reçu, lui, reste conservé
+// entier par la route (`garderInconnu`) : on ne jette aucun e-mail (§5).
+const texteChamp = (v) => {
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  if (typeof v === 'boolean' || typeof v === 'bigint') return String(v);
+  if (Array.isArray(v)) return v.filter((x) => ['string', 'number', 'boolean'].includes(typeof x)).map(String).join(' ');
+  return '';
+};
+const CHAMPS_TEXTE = ['from', 'to', 'subject', 'text', 'html', 'messageId'];
+function normaliserEntrant(body) {
+  const r = normaliserBrut(body);
+  const out = { ...r };
+  for (const k of CHAMPS_TEXTE) if (k in out) out[k] = texteChamp(out[k]);
+  out.attachments = (Array.isArray(r.attachments) ? r.attachments : []).filter((a) => a && typeof a === 'object')
+    .map((a) => ({ ...a, filename: texteChamp(a.filename), contentType: texteChamp(a.contentType), contentB64: texteChamp(a.contentB64) }));
+  return out;
+}
+
+function normaliserBrut(body, prof = 0) {
   const vide = { from: '', to: '', subject: '', text: '', html: '', attachments: [], forme: 'inconnue' };
   if (body == null || prof > 4) return vide;
 
@@ -144,12 +167,12 @@ function normaliserEntrant(body, prof = 0) {
   if (typeof body === 'string') {
     const s = body.trim();
     if (s.startsWith('{') || s.startsWith('[')) {
-      try { return normaliserEntrant(JSON.parse(s), prof + 1); } catch (_) { /* pas du JSON */ }
+      try { return normaliserBrut(JSON.parse(s), prof + 1); } catch (_) { /* pas du JSON */ }
     }
     if (ressembleAduMime(s)) return { ...lireMime(s), forme: 'mime-brut' };
     return { ...vide, text: s, forme: 'texte-nu' };
   }
-  if (Buffer.isBuffer(body)) return normaliserEntrant(body.toString('utf8'), prof + 1);
+  if (Buffer.isBuffer(body)) return normaliserBrut(body.toString('utf8'), prof + 1);
   if (typeof body !== 'object') return vide;
 
   const b = body;
@@ -168,7 +191,7 @@ function normaliserEntrant(body, prof = 0) {
       subject: b.Subject || '',
       text: b.TextBody || '', html: b.HtmlBody || '',
       messageId: String(depuisEnTetes(b.Headers)['message-id'] || '').trim(),
-      attachments: (b.Attachments || []).map(a => ({ filename: a.Name, contentType: a.ContentType, contentB64: a.Content })),
+      attachments: (Array.isArray(b.Attachments) ? b.Attachments : []).filter((a) => a && typeof a === 'object').map(a => ({ filename: a.Name, contentType: a.ContentType, contentB64: a.Content })),
       forme: 'postmark',
     };
   }
@@ -188,7 +211,7 @@ function normaliserEntrant(body, prof = 0) {
     html: b.html || b['body-html'] || b.htmlBody || b.HtmlBody || b['stripped-html'] || '',
   };
   const atts = b.attachments || b.Attachments || [];
-  plat.attachments = (Array.isArray(atts) ? atts : []).map(a => ({
+  plat.attachments = (Array.isArray(atts) ? atts : []).filter((a) => a && typeof a === 'object').map(a => ({
     filename: a.filename || a.name || a.Name || '',
     contentType: a.contentType || a.type || a.ContentType || a.mimeType || '',
     contentB64: a.contentB64 || a.content || a.Content || a.data || '',
@@ -201,7 +224,7 @@ function normaliserEntrant(body, prof = 0) {
   // 5) Emballé dans un sous-objet.
   for (const k of CLES_IMBRIQUEES) {
     if (b[k] && typeof b[k] === 'object') {
-      const r = normaliserEntrant(b[k], prof + 1);
+      const r = normaliserBrut(b[k], prof + 1);
       if (r.from || r.subject || r.text || r.html) return { ...r, forme: k + '>' + r.forme };
     }
   }
@@ -209,7 +232,7 @@ function normaliserEntrant(body, prof = 0) {
   //    fait que LIRE des champs).
   const sous = Object.keys(b).filter(k => b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]));
   if (sous.length === 1) {
-    const r = normaliserEntrant(b[sous[0]], prof + 1);
+    const r = normaliserBrut(b[sous[0]], prof + 1);
     if (r.from || r.subject || r.text || r.html) return { ...r, forme: sous[0] + '>' + r.forme };
   }
   return vide;
