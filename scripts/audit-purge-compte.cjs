@@ -72,6 +72,16 @@ const fabriquer = () => {
 };
 const siens = (id) => id.startsWith('harvest_35_') || id.startsWith('coffre_35_');
 
+// (1er déc.) La purge du démarrage lit `conserver` (« Tout supprimer » : la compta gardée) — les vraies fonctions.
+let TSC = {};
+async function chargerTsc() {
+  const f = path.join(__dirname, '..', 'src', 'compteToutSupprimer.js');
+  if (!fs.existsSync(f)) return;
+  const tmp = path.join(require('node:os').tmpdir(), `vrm-tsc-purge-${process.pid}.mjs`);
+  fs.writeFileSync(tmp, fs.readFileSync(f, 'utf8'));
+  const M = await import('file://' + tmp); fs.unlinkSync(tmp);
+  TSC = { comptaConservee: M.comptaConservee, estLigneCompta: M.estLigneCompta };
+}
 async function juger(app, bavard) {
   let ko = 0;
   const dit = (c, m, d) => { if (!c) ko++; if (bavard) console.log((c ? 'OK  ' : 'KO  ') + m + (d ? ' — ' + d : '')); };
@@ -89,7 +99,7 @@ async function juger(app, bavard) {
   ].join('\n');
   const lancer = async (quoi, panne) => {
     const b = base(fabriquer()); base.panne = panne || null;
-    const ctx = { console: { log() {}, warn() {}, error() {} }, SUPABASE_URL: 'https://x.test', AUTH: { user: { id: 'o' } }, sbAuth: (h) => ({ ...(h || {}) }), withOwner: (o) => o, sansComptesSupprimes: (r) => r.filter((x) => !String(x.id).startsWith('harvest_35_')), fetch: b.fetch, encodeURIComponent, Promise, Date, JSON, String, Number, Array, Object, Map, Set, RegExp, Error };
+    const ctx = { console: { log() {}, warn() {}, error() {} }, SUPABASE_URL: 'https://x.test', AUTH: { user: { id: 'o' } }, sbAuth: (h) => ({ ...(h || {}) }), withOwner: (o) => o, sansComptesSupprimes: (r) => r.filter((x) => !String(x.id).startsWith('harvest_35_')), fetch: b.fetch, ...TSC, encodeURIComponent, Promise, Date, JSON, String, Number, Array, Object, Map, Set, RegExp, Error };
     ctx.globalThis = ctx; vm.createContext(ctx);
     vm.runInContext(code, ctx, { filename: 'App.jsx' });
     // La liste noire et les comptes réautorisés, lus par la purge du démarrage.
@@ -117,6 +127,7 @@ async function juger(app, bavard) {
 }
 
 (async () => {
+  await chargerTsc();
   if (process.argv.includes('--prouve')) {
     const muts = [
       ['ni échappement ni garde de préfixe', (s) => s.replace("const rows = await lireTout(`id=like.${encodeURIComponent(echapperLike(prefixe))}*&select=${select}`", "const rows = await lireTout(`id=like.${prefixe}*&select=${select}`").replace('for (const x of rows) if (x && String(x.id).startsWith(prefixe)) out.push(x);', 'for (const x of rows) if (x) out.push(x);')],

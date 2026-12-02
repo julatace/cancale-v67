@@ -96,11 +96,13 @@ export const FAMILLES_COMPTA = Object.freeze(['ventes', 'achats', 'versements'])
 export const estLigneCompta = (id, uid, u = null) => FAMILLES_COMPTA.includes(familleDe(id, uid, u));
 // Ce que CETTE suppression efface (la compta gardée ou non).
 export const aEffacer = (l, uid, garderCompta) => !!l && ligneDuCompte(l.id, uid, l.u) && !(garderCompta && estLigneCompta(l.id, uid, l.u));
+// Ce qui RESTE à effacer : une ligne encore là et pas déjà vidée (`{supprime:true}`, le chemin de repli).
+export const resteAEffacer = (l, uid, garderCompta) => aEffacer(l, uid, garderCompta) && !l.vide;
 
 // ── LES LECTURES (toutes rendues par `lire(requete)` : un tableau, ou `null` = pas su) ──
 // Le motif LIKE est ÉCHAPPÉ (`_`, `%`, `\`) ; chaque id rendu est revérifié en entier.
 export const echapperLike = (t) => String(t).replace(/[\\%_]/g, (c) => '\\' + c);
-export const SELECT_INVENTAIRE = 'id,n:data->>nItems,u:data->>uid';
+export const SELECT_INVENTAIRE = 'id,n:data->>nItems,u:data->>uid,sup:data->>supprime';
 export function requetesInventaire(uid) {
   const c = String(uid).trim();
   const enc = (x) => encodeURIComponent(x);
@@ -122,7 +124,7 @@ export async function inventaireCompte(uid, lire) {
       if (!r || r.id == null) continue;
       const id = String(r.id);
       if (!ligneDuCompte(id, uid, r.u)) continue;
-      vus.set(id, { id, famille: familleDe(id, uid, r.u), n: r.n, u: r.u == null ? null : String(r.u) });
+      vus.set(id, { id, famille: familleDe(id, uid, r.u), n: r.n, u: r.u == null ? null : String(r.u), vide: String(r.sup) === 'true' });
     }
   }
   const lignes = [...vus.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -181,6 +183,7 @@ export const cartesANettoyer = (garderCompta) => (garderCompta ? [...CARTES_PAR_
 //   lireNoire()            → data | null        (vrm_blocked_accounts ; {} si la ligne n'existe pas)
 //   ecrireNoire(data)      → bool
 //   supprimer(ids)         → ids effacés | null (DELETE … return=representation)
+//   vider(ids, uid)        → bool  (repli : la ligne VIDÉE `{supprime:true}` si la base n'a pas effacé — facultatif)
 //   supprimerCompte(uid)   → bool               (vinted_accounts)
 //   nettoyerCartes(uid, cles) → bool
 // }
@@ -198,8 +201,8 @@ export async function toutSupprimerCompte({ uid, login = '', garderCompta = true
   // 2. Inventaire.
   const inv = await inventaireCompte(c, api.lire);
   if (!inv) { res.etape = 'lecture'; return res; }
-  const cibles = inv.lignes.filter((l) => aEffacer(l, c, garderCompta)).map((l) => l.id);
-  res.gardees = inv.lignes.length - cibles.length;
+  const cibles = inv.lignes.filter((l) => resteAEffacer(l, c, garderCompta)).map((l) => l.id);
+  res.gardees = inv.lignes.filter((l) => !aEffacer(l, c, garderCompta)).length;
   // 3. Effacer par lots ; seuls les ids que la base REND comme effacés comptent.
   const effaces = new Set();
   let lotRate = false;
@@ -210,13 +213,24 @@ export async function toutSupprimerCompte({ uid, login = '', garderCompta = true
     const demande = new Set(lot);
     for (const id of r) if (demande.has(String(id))) effaces.add(String(id));
   }
+  // Repli : ce que la base n'a pas effacé (droit DELETE absent, « 200 sans ligne ») est VIDÉ — le contenu part,
+  // il ne reste que `{ supprime: true, uid, purgedAt }` (le chemin historique de deleteVintedAccount).
+  const pasParties = cibles.filter((id) => !effaces.has(id));
+  if (pasParties.length && typeof api.vider === 'function') {
+    for (let i = 0; i < pasParties.length; i += LOT_SUPPRESSION) {
+      const lot = pasParties.slice(i, i + LOT_SUPPRESSION);
+      let ok = false; try { ok = !!(await api.vider(lot, c)); } catch (_) { ok = false; }
+      if (ok) lot.forEach((id) => effaces.add(id)); else lotRate = true;
+    }
+  } else if (pasParties.length) lotRate = true;
+  if (effaces.size === cibles.length) lotRate = false;
   res.effacees = effaces.size;
   // 4. Le compte (jetons) et les cartes de `main`.
   try { res.compte = !!(await api.supprimerCompte(c)); } catch (_) { res.compte = false; }
   try { res.cartes = !!(await api.nettoyerCartes(c, cartesANettoyer(garderCompta))); } catch (_) { res.cartes = false; }
   // 5. Relire : ce qui reste est nommé.
   const apres = await inventaireCompte(c, api.lire);
-  res.restantes = apres ? apres.lignes.filter((l) => aEffacer(l, c, garderCompta)).length : null;
+  res.restantes = apres ? apres.lignes.filter((l) => resteAEffacer(l, c, garderCompta)).length : null;
   res.ok = !lotRate && res.restantes === 0 && res.compte && res.cartes;
   res.etape = res.ok ? 'fini' : res.restantes == null ? 'verification' : res.restantes > 0 || lotRate ? 'effacement' : !res.compte ? 'compte' : 'cartes';
   return res;

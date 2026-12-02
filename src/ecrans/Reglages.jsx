@@ -368,6 +368,13 @@ const apiToutSupprimer = (() => {
         return Array.isArray(j) ? j.map((x) => String(x && x.id)) : null;
       } catch (_) { return null; }
     },
+    vider: async (ids, uid) => {
+      if (!moi() || !ids.length) return true;
+      try {
+        const w = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, { method: 'POST', headers: sbAuth({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(ids.map((id) => withOwner({ id, data: { supprime: true, uid: String(uid), purgedAt: new Date().toISOString() } }))) });
+        return !!w.ok;
+      } catch (_) { return false; }
+    },
     supprimerCompte: async (uid) => {
       if (!moi() || !estUid(uid)) return false;
       try {
