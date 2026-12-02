@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.
+  { id: 'achats-onglets-suivi', date: '2026-12-02', titre: 'Achats par statut, suivi en frise', phrase: 'Onglets à compteurs, code près de la date, étapes du colis.', titreArt: 'Achats par statut, suivi en frise', phraseArt: 'Onglets à compteurs, code près de la date, étapes du colis.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
   { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).

@@ -59,7 +59,8 @@ import ecran_ext5428 from './es/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './es/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './es/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './es/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
-import ecran_achats_colis from './es/achatsColis.js';   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_achats_colis from './es/achatsColis.js';
+import ecran_achats_kops from './es/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_verre2 from './es/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './es/fiched.js';
 import ecran_vente_mail from './es/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -2545,6 +2546,7 @@ export default {
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
   ...ecran_achats_colis,
+  ...ecran_achats_kops,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
