@@ -1233,7 +1233,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const lusMs = lecture && Array.isArray(lecture.vinted) ? lecture.vinted.filter((c) => c && c.ok && Number.isFinite(c.lu)).map((c) => c.lu) : [];
   const luPlusVieux = lusMs.length ? Math.min(...lusMs) : null;
   const puceLu = luPlusVieux != null ? (() => { const h = (Date.now() - luPlusVieux) / 3600000;
-    return { texte: h < 1 ? tr('deb2.stock.luRecent') : h < 48 ? tr('deb2.stock.luH', { n: Math.round(h) }) : tr('deb2.stock.luJ', { n: Math.round(h / 24) }), attrs: { 'data-stock-lu': String(luPlusVieux) } }; })() : null;
+    const t = h < 1 ? tr('deb2.stock.luRecent') : h < 48 ? tr('deb2.stock.luH', { n: Math.round(h) }) : tr('deb2.stock.luJ', { n: Math.round(h / 24) });
+    return { texte: <span className="vrm-ms-lu"><Icon name="clock" size={15}/><span>{t}</span></span>, attrs: { 'data-stock-lu': String(luPlusVieux), 'aria-label': tr('deb2.stock.luAria', { t }) } }; })() : null;
   const NOM_MANQUE = { ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
   const nomsManque = aa ? [...new Set(aa.manque.map((x) => (x.plateforme === 'vinted' ? String(x.nom || '') : (x.plateforme === 'ebay' && x.nom && x.nom !== 'eBay' ? x.nom : NOM_MANQUE[x.plateforme] || x.plateforme))).filter(Boolean))] : [];
   const pucePasLu = nomsManque.length ? { texte: tr('deb2.stock.pasLu', { liste: nomsManque.slice(0, 2).join(', ') + (nomsManque.length > 2 ? ' +' + (nomsManque.length - 2) : '') }), ton: 'ambre', attrs: { 'data-stock-pas-lu': nomsManque.join(',') } } : null;
@@ -1270,7 +1271,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           puces={nAffiche > 0
             ? [pucePasLu, puceLu, nAConf > 0 ? { texte: tr('stock.confirmer', { nAConf: String(nAConf) }), ton: 'ambre' } : null,
                nSansNum + sansNumAutres + vcSansNum.length > 0 ? { texte: tr('stock.sans', { x: String(nSansNum + sansNumAutres + vcSansNum.length) }) } : null,
-               { texte: tr('ms.stock.commentCompte') }].filter(Boolean).slice(0, 3)
+               { texte: tr('natif.pourquoi') }].filter(Boolean).slice(0, 3)
             : [{ texte: tr('stock.aucuneAnnonceLue') }, pucePasLu, puceLu].filter(Boolean).slice(0, 3)}
           phrase={aa.manque.length > 0 ? 'Une lecture manque : ouvre ce site avec l’extension.' : nAConf > 0 ? 'À confirmer : repasse sur ce compte pour le relire.' : nAffiche - nRangees - nSansNum > 0 ? `Range ${motsStock.chaque.toLowerCase()} : touche « Ranger » dans la liste.` : 'Tout ce qui est en ligne est rangé.'}>
         <div data-stock-resume-detail="">

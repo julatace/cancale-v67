@@ -386,7 +386,6 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
         <path d="M22 24h40M22 34h26"/>
       </svg>
       <b className="n-msg-vide-t">{tr('deb2.msg.vide')}</b>
-      <span className="n-msg-vide-s">{tr('deb2.msg.videSous')}</span>
     </div>;
     if (!conv) return <FilFusionne key={choisi.cle} fil={choisi} vintedDe={vintedDe} lireVinted={lireVinted} ebayDe={(e) => (ebayTous && ebayTous.messages ? ebayTous.messages.get(e.compte + ':' + e.conv) : null)} onRepondre={repondre} onFermer={fermer} nomDe={nomDe}
       onDelier={choisi.convs.some((c) => Object.values(relies.liens || {}).some((l) => l && (l.a === c.cle || l.b === c.cle))) ? () => { ecrire(delierFil(relies, choisi.convs.map((c) => c.cle))); setOuvert(''); } : null}/>;

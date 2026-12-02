@@ -86,7 +86,7 @@
 .vrm-mp-compose-ro { flex-direction: column; align-items: stretch; gap: 4px; padding: 0; color: var(--n-encre-2); font-size: 14px; line-height: 20px; font-weight: 500; }
 /* (1er déc., debutant-2) La barre fermée : cadenas · la phrase qui dit quoi faire · « ? » · le geste — une pilule, 44 px. */
 .vrm-mp-compose-ro-l { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px 0 16px; border-radius: 22px; background: var(--n-carte-2); min-width: 0; }
-.vrm-mp-compose-ro-l > .vrm-mp-compose-ro-t { flex: 1 1 auto; }
+.vrm-mp-compose-ro-l > .vrm-mp-compose-ro-vide { flex: 1 1 auto; }
 .vrm-mp-compose-ro-q { flex: none; width: 44px; height: 44px; margin: 0 -8px; display: inline-grid; place-items: center; border: 0; background: none; color: var(--n-encre-2);
   font: 600 13px/1 var(--n-police, system-ui); cursor: pointer; touch-action: manipulation; }
 .vrm-mp-q { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-separateur, #D4D4D8); font-size: 12px; }
