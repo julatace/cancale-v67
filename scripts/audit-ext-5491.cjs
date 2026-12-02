@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  EXTENSION 5.481.0 (1er déc.) — trois petits changements, jugés sur le VRAI code
+//  EXTENSION 5.491.0 (1er déc.) — deux petits changements, jugés sur le VRAI code
 //
 //  A. `favorisia` — le message aux favoris écrit par l'IA du vendeur (PR #1570, `POST /api/compte?mode=favoris-ia`) :
 //   A1  200 `{ok:true,message}` ⇒ CE texte part (offre puis message, comme avant), et rien d'autre de la séquence ne change ;
@@ -15,10 +15,7 @@
 //  B. `verseLe` — la date de versement Vestiaire, de la page (vrai vc-inject.js) au relais (vrai vc.js) au fond (vrai
 //     background.js) : posée seulement quand la frise dit le paiement FAIT, gardée d'une lecture à l'autre (frise sans elle,
 //     liste des ventes relue), jamais effacée par un vide.
-//  C. La liste des commandes que Vinted ne sert plus (404 / 410 sur `/api/v2/my_orders`) COMPTÉE `lecture_orders_{sold|
-//     purchased}_{404|410}` — par les trois chemins de lecture (jetons, cookie, page) — sous une forme que la garde de
-//     fraîcheur du serveur (PR #1577, `RE_DIAG_CASSE`, familles) reconnaît ; un 404 ailleurs, un 500, un 200 ne comptent
-//     rien ; la lecture fait ce qu'elle faisait.
+//  (La 5.481 comptait aussi le 404 de `my_orders` ; `main` 5.485 le compte déjà — `lecture_commandes_absentes_*` — : retiré.)
 //  Preuves (§6.1) : `--racine <arbre>` juge un autre arbre (main d'avant : rouge) ; `--prouve` joue chaque mutation (chacune
 //  doit rendre l'audit rouge). Données inventées (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -55,29 +52,21 @@ const MUTATIONS = {
   'verse-effacee': [`${EXT}/background.js`, "...(verseLeVc(m.verseLe) || verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(m.verseLe) || verseLeVc(prev.verseLe) } : {}),", "verseLe: verseLeVc(m.verseLe),"],
   // La liste des ventes relue l'efface.
   'verse-perdue-liste': [`${EXT}/background.js`, " ...(verseLeVc(prev.verseLe) ? { verseLe: verseLeVc(prev.verseLe) } : {}),", ""],
-  // Le 404 des commandes plus compté (jetons).
-  'casse-pas-comptee': [`${EXT}/background.js`, "      noterCasseCommandes(endpoint, res.status);   // 5.481 : la liste", "      // 5.481 : la liste"],
-  // Le 404 compté sous un nom que le serveur ne rattache à aucun flux.
-  'casse-sans-famille': [`${EXT}/background.js`, "return m ? `lecture_orders_${m[1]}_${s}` : null;", "return m ? `lecture_orders_${s}` : null;"],
-  // Tout statut compté (un 500 dirait « Vinted a changé »).
-  'casse-tout-statut': [`${EXT}/background.js`, "  if (s !== 404 && s !== 410) return null;\n  const m = /", "  if (!(s >= 400)) return null;\n  const m = /"],
-  // Le chemin de la page ne compte plus.
-  'casse-page-muette': [`${EXT}/background.js`, "    if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.481\n", ""],
 };
 const argMut = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 if (process.argv.includes('--prouve')) {
   let rate = 0;
   for (const m of Object.keys(MUTATIONS)) {
     const r = cp.spawnSync(process.execPath, [__filename, '--mutation=' + m, ...(arg('--racine') ? ['--racine', arg('--racine')] : [])], { encoding: 'utf8', timeout: 600000 });
-    const rouge = r.status === 1 && /❌ [ABC]\d/.test(r.stdout || '');
-    console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ⇒ ${rouge ? 'rouge (' + [...new Set((r.stdout || '').match(/❌ [ABC]\d+/g) || [])].join(' ') + ')' : 'PAS rouge'}`);
+    const rouge = r.status === 1 && /❌ [AB]\d/.test(r.stdout || '');
+    console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » ⇒ ${rouge ? 'rouge (' + [...new Set((r.stdout || '').match(/❌ [AB]\d+/g) || [])].join(' ') + ')' : 'PAS rouge'}`);
     if (!rouge) { rate++; console.log(String(r.stdout || '').slice(-900)); }
   }
   process.exit(rate ? 1 : 0);
 }
 if (argMut) {
   const M = MUTATIONS[argMut]; if (!M) { console.log('mutation inconnue : ' + argMut); process.exit(2); }
-  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ext5481-mut-'));
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ext5491-mut-'));
   fs.cpSync(path.join(RACINE, EXT), path.join(dest, EXT), { recursive: true });
   const f = path.join(dest, M[0]); let s = fs.readFileSync(f, 'utf8');
   if (!s.includes(M[1])) { console.log('mutation introuvable : ' + argMut); process.exit(2); }
@@ -245,39 +234,11 @@ async function partieB() {
   dit(t5 && t5.verseLe.length === 40, 'B5 un texte trop long est borné à 40 caractères', String(t5 && t5.verseLe && t5.verseLe.length));
 }
 
-// ── C. La liste des commandes en 404/410, comptée ────────────────────────────
-// La règle du consommateur (PR #1577, api/_lib/garde-fraicheur.js) — recopiée ici : le compteur doit y être reconnu.
-const RE_DIAG_CASSE = /(?:^|_)(?:404|410)$|^forme_(?:inconnue|bloquee)_|^ignore_commandes_sans_identite_/;
-const FAM_DE_DIAG = [['orders_sold', 'ventes'], ['orders_purchased', 'achats']];
-async function partieC() {
-  console.log('\nC. La liste des commandes que Vinted ne sert plus');
-  const monterC = (statut) => faireFond({ src: BG, connecte: UID, vinted: (e) => (/\/api\/v2\/my_orders\?/.test(e.chemin) ? { status: statut, body: { code: statut } } : /\/api\/v2\/users\/current/.test(e.chemin) ? { status: 200, body: { user: { id: Number(UID) } } } : { status: 404, body: {} }) });
-  const casse = (f) => f.j.diags.filter((k) => /^lecture_orders_/.test(k));
-  { const f = monterC(404); const r = await f.ctx.fetchAllOrders(ACC(), 'sold', 2, {});
-    dit(casse(f).join() === 'lecture_orders_sold_404' && r && Array.isArray(r.my_orders) && r.my_orders.length === 0, 'C1 jetons (`vintedGet`) : 404 sur les ventes ⇒ `lecture_orders_sold_404`, la lecture rend ce qu’elle rendait', JSON.stringify(f.j.diags)); }
-  { const f = monterC(410); await f.ctx.fetchAllOrders(ACC(), 'purchased', 2, {});
-    dit(casse(f).join() === 'lecture_orders_purchased_410', 'C1 jetons : 410 sur les achats ⇒ `lecture_orders_purchased_410`', JSON.stringify(f.j.diags)); }
-  { const f = monterC(404); await f.ctx.fetchAllOrdersCookie('www.vinted.fr', 'purchased', 2);
-    dit(casse(f).join() === 'lecture_orders_purchased_404', 'C2 cookie (`vintedGetCookie`) : 404 ⇒ compté', JSON.stringify(f.j.diags)); }
-  { const f = monterC(404); f.ctx.csrfDeLOnglet = async () => 'csrf'; let r = null; try { r = await f.ctx.pageActiveFetch(); } catch (e) { r = String(e); }
-    const k = casse(f);
-    dit(k.includes('lecture_orders_sold_404') && k.includes('lecture_orders_purchased_404') && f.j.vinted.some((v) => v.origine !== 'fond' && /my_orders\?type=sold/.test(v.chemin)), 'C3 page (`pageActiveFetch`) : les 404 vus DANS la page sont comptés par le fond', JSON.stringify({ diags: f.j.diags, r: String(r).slice(0, 80), req: f.j.vinted.map((v) => v.origine + ' ' + v.chemin) })); }
-  for (const st of [200, 500, 429]) { const f = monterC(st); await f.ctx.fetchAllOrders(ACC(), 'sold', 1, {});
-    dit(casse(f).length === 0, `C4 un ${st} ne compte rien (seuls 404 et 410 disent « la liste n’existe plus »)`, JSON.stringify(f.j.diags)); }
-  { const f = monterC(404); await f.ctx.vintedGet(ACC(), '/api/v2/wardrobe/111/items?page=1');
-    dit(casse(f).length === 0, 'C4 un 404 sur une autre adresse ne compte rien', JSON.stringify(f.j.diags)); }
-  { const f = monterC(404);
-    const k = f.ctx.cleCasseCommandes('/api/v2/my_orders?type=sold&page=1&per_page=40', 404);
-    const nav = vm.runInContext('RE_DIAG_NAV', f.ctx);
-    const fam = FAM_DE_DIAG.find(([x]) => String(k).includes(x));
-    dit(!!k && nav.test(k) && RE_DIAG_CASSE.test(k) && fam && fam[1] === 'ventes', 'C5 le compteur est publié par navigateur (`lecture_`) et la garde de fraîcheur le rattache au flux « ventes »', JSON.stringify({ k, fam })); }
-}
-
 (async () => {
-  console.log(`Extension 5.481.0 — ${RACINE === ICI ? 'cet arbre' : RACINE}`);
+  console.log(`Extension 5.491.0 — ${RACINE === ICI ? 'cet arbre' : RACINE}`);
   // `AbortSignal.timeout` tient une minuterie qui ne garde pas Node en vie : le banc s'en charge pendant qu'il joue.
   const vivant = setInterval(() => {}, 1000);
-  for (const p of [partieA, partieB, partieC]) { try { await p(); } catch (e) { dit(false, `${p.name} a levé`, e && e.stack); } }
+  for (const p of [partieA, partieB]) { try { await p(); } catch (e) { dit(false, `${p.name} a levé`, e && e.stack); } }
   clearInterval(vivant);
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
