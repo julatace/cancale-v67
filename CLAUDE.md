@@ -488,6 +488,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Ext. 5.482.0 `marquecle`** : l'extension lit la marque À CLÉ (« k »+id, `<filigrane-cle-regle>`), pages studio. `2026-12-01-marque-cle-extension.md`. Geste : installer 5.482.0.
 - **1er déc. · Ext. 5.481.0** : favoris écrits par l'IA du vendeur (repli : ses modèles), date de versement Vestiaire, 404 des commandes comptés. `historique-vinted-extension.md` (1er déc.). Geste : installer 5.481.0.
 - **1er déc. · Ext. 5.479.0 : l'onglet de travail tenu** : rechargé, ramené ou rouvert une fois ; arrêt seulement s'il le ferme lui-même. `2026-12-01-onglet-travail-tenu.md`. Geste : installer 5.479.0.
 - **2 déc. · Ext. 5.487.0 = #1568 + #1573 + #1582 + #1599** (lot du train ; 5.477 à 5.480 jamais servies). Geste : installer 5.487.0.
