@@ -293,3 +293,33 @@ li[data-fp-a-envoyer-etat="a-annuler"] .vrm-fp-rangee-txt > span { color: var(--
 .vrm-fa-ligne .vrm-fa-pro { margin: 0 4px; }
 .vrm-vn-facture { padding: 0 16px; }
 .vrm-vn-facture:empty { display: none; }
+
+/* ── (1er déc., lot factures-belles) L'article dans la feuille d'envoi, la puce de langue, le registre ── */
+.vrm-fb-art { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--n-gris-fond, var(--vrm-bg)); }
+.vrm-fb-art-t { display: grid; gap: 3px; min-width: 0; }
+.vrm-fb-art-t b { font-size: 15px; font-weight: 600; color: var(--vrm-ink); overflow-wrap: anywhere; }
+.vrm-fb-art-sous { font-size: 13px; color: var(--vrm-muted); overflow-wrap: anywhere; }
+.vrm-fb-art-prix { font-size: 17px; font-weight: 700; color: var(--vrm-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vrm-fb-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.vrm-fb-langue { display: grid; justify-items: start; gap: 4px; }
+.vrm-fb-puce { position: relative; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vrm-line); background: var(--vrm-surface, transparent); color: var(--vrm-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.vrm-fb-puce select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.vrm-fb-puce:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--vrm-accent) 30%, transparent); border-color: var(--vrm-accent); }
+.vrm-fb-langue-s { font-size: 12px; color: var(--vrm-muted); padding-left: 4px; }
+.vrm-fb-registre { list-style: none; margin: 0; padding: 0; display: grid; }
+.vrm-fb-registre > li + li { border-top: 1px solid var(--vrm-line); }
+.vrm-fp-a-des { display: block; font-weight: 600; }
+.vrm-fp-a-details { display: block; margin-top: 2px; font-size: 0.86em; color: #6E6E73; }
+/* L'aperçu à l'écran suit le dessin du PDF (bandeau, marque, cases, tampon « payée »). Papier blanc : couleurs fixes. */
+.vrm-fp-apercu { position: relative; overflow: hidden; }
+.vrm-fp-a-bandeau { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--fp-accent); }
+.vrm-fp-a-marque { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vrm-fp-a-marque b { font-size: 13px; overflow-wrap: anywhere; }
+.vrm-fp-a-ini { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--fp-accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+.vrm-fp-a-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.vrm-fp-a-cases > span { display: grid; gap: 2px; padding: 6px 8px; border-radius: 7px; background: color-mix(in srgb, var(--fp-accent) 7%, #fff); }
+.vrm-fp-a-cases small { font-size: 10px; color: #6E6E73; }
+.vrm-fp-a-cases b { font-size: 11.5px; color: #1d1d1f; }
+.vrm-fp-a-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.vrm-fp-a-tampon { flex: none; border: 1.5px solid var(--fp-accent); color: var(--fp-accent); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 11px; letter-spacing: .03em; }
+.vrm-fp-a-bas .vrm-fp-a-totaux { margin-left: 0; }
