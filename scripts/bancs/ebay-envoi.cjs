@@ -122,7 +122,7 @@ const deposer = async (pg, fichier) => {
       // Le PDF d'une AUTRE commande sur 89003 : refusé, rien n'est écrit.
       dit(await ouvrirDetail(pg, ID(3)), 'détail de 89003 ouvert');
       const g3 = await pg.evaluate(() => { const e = document.querySelector('[data-vn-geste="deposer-etiquette"]'); return e ? e.innerText.replace(/\s+/g, ' ') : null; });
-      dit(g3 && /Ajouter l’étiquette/.test(g3) && /PDF pris sur eBay/.test(g3), 'le geste « Ajouter l\'étiquette · Le PDF pris sur eBay » est dans le détail', g3);
+      dit(g3 && /Ajouter l’étiquette/.test(g3), 'le geste « Ajouter l\'étiquette » est dans le détail', g3);
       await pg.screenshot({ path: path.join(SHOTS, `detail-ajouter-${nom}.png`) });
       dit(await deposer(pg, mauvais), 'le sélecteur de fichier s\'ouvre au toucher');
       const refus = await attendre(pg, () => /autre commande/.test(document.body.innerText), 10000);

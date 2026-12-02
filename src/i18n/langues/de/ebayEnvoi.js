@@ -1,7 +1,6 @@
 // de · eBay: vorbezahltes Etikett beim Verkauf, „Zugestellt“ von eBay gelesen (1. Dez., ebay-envoi).
 export default {
   "ebEnv.ajouter": "Etikett hinzufügen",
-  "ebEnv.ajouter.sous": "Das PDF von eBay",
   "ebEnv.depot.pasLu": "Datenbank nicht gelesen: nichts gespeichert. Erneut versuchen.",
   "ebEnv.depot.echec": "Die Datenbank hat das Etikett nicht gespeichert. Erneut versuchen.",
   "ebEnv.depot.ok": "Etikett bei diesem Verkauf gespeichert.",

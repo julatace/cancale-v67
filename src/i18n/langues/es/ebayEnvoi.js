@@ -1,7 +1,6 @@
 // es · eBay: etiqueta prepagada añadida a la venta, «Entregado» leído en eBay (1 dic., ebay-envoi).
 export default {
   "ebEnv.ajouter": "Añadir la etiqueta",
-  "ebEnv.ajouter.sous": "El PDF de eBay",
   "ebEnv.depot.pasLu": "Base no leída: no se guarda nada. Reinténtalo.",
   "ebEnv.depot.echec": "La base no guardó la etiqueta. Reinténtalo.",
   "ebEnv.depot.ok": "Etiqueta guardada en esta venta.",

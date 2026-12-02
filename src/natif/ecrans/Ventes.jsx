@@ -202,7 +202,7 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           fin={<GestesAchat a={{ ...r.achat, ouvrir: null, titre: r.achat.titre || r.titre }} Icon={Icon} court/>} attrs={{ 'data-vn-geste': 'prix-achat' }}/> : null}
         {G.imprimer ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr(G.facture ? 'vn.g.imprimerFacture' : 'vn.g.imprimer')} onClick={(ev) => G.imprimer(ev)} attrs={{ 'data-vn-geste': 'imprimer' }}/> : null}
         {G.lien ? <Rangee icone={<Icon name="printer" size={22}/>} titre={tr('vn.g.lien.' + G.lien.sorte)} href={G.lien.url} fin="chevron" attrs={{ 'data-vn-geste': 'lien' }}/> : null}
-        {G.deposerEtiquette ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebEnv.ajouter')} sousTitre={tr('ebEnv.ajouter.sous')} onClick={() => choisirPdf(G.deposerEtiquette)} attrs={{ 'data-vn-geste': 'deposer-etiquette' }}/> : null}
+        {G.deposerEtiquette ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebEnv.ajouter')} onClick={() => choisirPdf(G.deposerEtiquette)} attrs={{ 'data-vn-geste': 'deposer-etiquette' }}/> : null}
         {G.commandeEbay ? <Rangee icone={<Icon name="doc" size={22}/>} titre={tr('ebayLiv.commande')} href={G.commandeEbay} fin="chevron" attrs={{ 'data-vn-geste': 'commande-ebay' }}/> : null}
         {G.depose ? <Rangee icone={<Icon name="check" size={22}/>} titre={tr(r.depose ? 'vv.volet.pasDepose' : 'vn.g.depose')} onClick={G.depose} attrs={{ 'data-vn-geste': 'depose' }}/> : null}
         {G.pasDepose ? <Rangee icone={<Icon name="undo" size={22}/>} titre={tr('vv.volet.pasDepose')} onClick={G.pasDepose} attrs={{ 'data-vn-geste': 'pas-depose' }}/> : null}
