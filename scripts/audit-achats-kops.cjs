@@ -26,8 +26,8 @@ const MUTATIONS = {
   'estimee-depasse': { 'src/achatsKops.js': [["return j < 0 ? { estimee: true, passee: true, jour: e.jour } : { jours: j, estimee: true, jour: e.jour };", "return j < 0 ? { estimee: true, depasse: true, sure: true, jour: e.jour } : { jours: j, estimee: true, jour: e.jour };"]] },
   'lue-jamais-depasse': { 'src/achatsKops.js': [['depasse: j < 0, jour: limite', 'depasse: false, jour: limite']] },
   'frise-ordre': { 'src/achatsKops.js': [['return out.sort((a, b) => b.ms - a.ms ||', 'return out.sort((a, b) => a.ms - b.ms ||']] },
-  'frise-sans-date': { 'src/achatsKops.js': [['const ms = msDe(e.at); if (ms == null) return;', 'const ms = msDe(e.at) ?? Date.now();']] },
-  'frise-doublon': { 'src/achatsKops.js': [['if (vus.has(cle)) return; vus.add(cle);', 'vus.add(cle);']] },
+  'frise-sans-date': { 'src/achatsKops.js': [['const ms = msDe(e.at); if (ms == null) continue;', 'const ms = msDe(e.at) ?? Date.now();']] },
+  'frise-doublon': { 'src/achatsKops.js': [['if (vus.has(cle)) continue; vus.add(cle);', 'vus.add(cle);']] },
   'liste-autre': { 'src/natif/ecrans/AchatsTableau.jsx': [['lignesDeLOnglet(rangees, onglet)', 'rangees']] },
 };
 

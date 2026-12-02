@@ -35,4 +35,11 @@ export default {
   "ak.etape.point": "Al punto di ritiro",
   "ak.frise.completer": "Le tappe datate arrivano quando apri l’ordine su Vinted («Traccia il pacco»): l’estensione salva ciò che la pagina riceve. Niente è inventato.",
   "ak.frise.passu": "La base non ha risposto: aggiorna tra poco.",
+  "ak.frise.leTransporteur": "il corriere",
+  "ak.frise.sources.les2": "Due fonti: Vinted («Traccia il pacco», letto il {v}) e {transporteur} (il suo tracciamento pubblico, letto da VRM con il numero di spedizione il {t}).",
+  "ak.frise.sources.transporteur": "Queste tappe vengono da {transporteur}: il suo tracciamento pubblico, letto da VRM con il numero di spedizione il {t}.",
+  "ak.frise.sources.vinted": "Queste tappe vengono da Vinted («Traccia il pacco», letto il {v}).",
+  "ak.frise.sources.communs": "{n} momento/i indicato/i da entrambi sono mostrati una sola volta.",
+  "ak.frise.sources.transpPasLu": "Il tracciamento del corriere non è letto per questo numero (corriere che VRM non legge, o non ancora letto).",
+  "ak.frise.sansNumero": "VRM non conosce ancora il numero di spedizione: viene da Vinted («Traccia il pacco»). Poi il corriere si legge da solo, con quel numero.",
 };
