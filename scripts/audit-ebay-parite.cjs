@@ -28,13 +28,13 @@ async function charger(racine, mut) {
   // Copie des modules dans un dossier temporaire (une mutation s'applique sur la copie, jamais sur le dépôt).
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ebpar-'));
   const copier = (rel) => { const d = path.join(tmp, rel); fs.mkdirSync(path.dirname(d), { recursive: true }); let s = fs.readFileSync(path.join(racine, rel), 'utf8'); if (mut && mut.fichier === rel) { if (!s.includes(mut.de)) throw new Error('mutation introuvable : ' + mut.nom); s = s.replace(mut.de, mut.vers); } fs.writeFileSync(d, s); };
-  for (const f of ['src/ebayParite.js', 'src/articles/sources.js', 'src/ebayRelance.js', 'api/_lib/ventes-regle.js', 'api/_lib/ebay-etat-commande.js']) {
+  for (const f of ['src/ebayParite.js', 'src/ebayPariteVentes.js', 'src/articles/sources.js', 'src/ebayRelance.js', 'api/_lib/ventes-regle.js', 'api/_lib/ebay-etat-commande.js']) {
     if (!fs.existsSync(path.join(racine, f))) throw new Error('absent : ' + f);
     copier(f);
   }
   // les dépendances des modules copiés
   const deps = (rel) => { const s = fs.readFileSync(path.join(tmp, rel), 'utf8'); return [...s.matchAll(/from\s+'(\.[^']+)'/g)].map((m) => path.normalize(path.join(path.dirname(rel), m[1]))); };
-  const vus = new Set(); const file = ['src/ebayParite.js', 'src/articles/sources.js', 'src/ebayRelance.js', 'api/_lib/ventes-regle.js', 'api/_lib/ebay-etat-commande.js'];
+  const vus = new Set(); const file = ['src/ebayParite.js', 'src/ebayPariteVentes.js', 'src/articles/sources.js', 'src/ebayRelance.js', 'api/_lib/ventes-regle.js', 'api/_lib/ebay-etat-commande.js'];
   while (file.length) { const f = file.shift(); if (vus.has(f)) continue; vus.add(f); if (!fs.existsSync(path.join(tmp, f))) copier(f); for (const d of deps(f)) if (!vus.has(d)) file.push(d); }
   fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const imp = (f) => import(pathToFileURL(path.join(tmp, f)).href);
@@ -121,7 +121,8 @@ async function controles(racine, mut) {
   // ── W : le câblage ──
   const lire = (f) => { try { let s = fs.readFileSync(path.join(racine, f), 'utf8'); if (mut && mut.fichier === f && s.includes(mut.de)) s = s.replace(mut.de, mut.vers); return s.replace(/\/\/.*$/gm, ''); } catch (_) { return ''; } };
   const ae = lire('src/ecrans/AnnoncesEgalite.jsx'), app = lire('src/App.jsx');
-  ok(/lireEbayTous\('ebay_inactives'/.test(ae), 'W1 Annonces lit ebay_inactives');
+  ok(/lireEbayTous\('ebay_inactives'/.test(ae) && /borneLecture\(lireInactivesEbay\(\)\)/.test(ae), 'W1 Annonces lit ebay_inactives');
+  ok(/from '\.\/ebayPariteVentes\.js'/.test(app) && !/from '\.\/ebayParite\.js'/.test(app), 'W9 le démarrage (App.jsx) n’emporte que la petite part');
   ok(/lireEbayTous\('ebay_orders'/.test(ae) && /venduesEnAnnonces\(/.test(ae), 'W2 Annonces lit les ventes eBay');
   ok(/tsCapture\(ligne && ligne\.capturedAt\)/.test(ae) && !/Date\.parse\(ligne\.capturedAt\)/.test(ae), 'W3 Annonces lit l’heure eBay par tsCapture (plus de Date.parse)');
   ok(/cle: 'terminerEbay'/.test(ae) && /cle: 'remettreEbay'/.test(ae) && /gesteEbay\(k, choisis\[0\]\)/.test(ae), 'W4 les gestes eBay sont dans Annonces');
@@ -134,15 +135,15 @@ async function controles(racine, mut) {
 }
 
 const MUTATIONS = [
-  { nom: 'tsCapture par Date.parse', fichier: 'src/ebayParite.js', de: "if (/^\\d{9,}$/.test(s)) { const n = Number(s); return n > 0 ? n : NaN; }", vers: '' },
+  { nom: 'tsCapture par Date.parse', fichier: 'src/ebayPariteVentes.js', de: "if (/^\\d{9,}$/.test(s)) { const n = Number(s); return n > 0 ? n : NaN; }", vers: '' },
   { nom: 'inactives redites', fichier: 'src/ebayParite.js', de: '    if (vus.has(k)) continue;\n    vus.add(k);\n    out.push({ ...x, _etat', vers: '    out.push({ ...x, _etat' },
   { nom: 'vendue sans engagement', fichier: 'src/ebayParite.js', de: "if (typeof engagee !== 'function' || !engagee(c)) continue;", vers: '' },
   { nom: 'source ignore _etat', fichier: 'src/articles/sources.js', de: "etat: x._etat === 'retiree' || x._etat === 'vendue' ? x._etat : vendu", vers: 'etat: vendu' },
-  { nom: 'Payée partout', fichier: 'src/ebayParite.js', de: "if (ok && e.peutExpedier) return 'À expédier';", vers: '' },
-  { nom: 'prix brut si frais inconnus', fichier: 'src/ebayParite.js', de: "return { prix: null, devise: 'EUR', vendu, deviseVendu, raison:", vers: "return { prix: vendu, devise: 'EUR', vendu, deviseVendu, raison:" },
+  { nom: 'Payée partout', fichier: 'src/ebayPariteVentes.js', de: "if (ok && e.peutExpedier) return 'À expédier';", vers: '' },
+  { nom: 'prix brut si frais inconnus', fichier: 'src/ebayPariteVentes.js', de: "return { prix: null, devise: 'EUR', vendu, deviseVendu, raison:", vers: "return { prix: vendu, devise: 'EUR', vendu, deviseVendu, raison:" },
   { nom: 'terminer sans confirmation', fichier: 'src/ebayParite.js', de: "  if (!oui) return { etat: 'annule' };\n  const r = await appel({ action: 'terminerannonce'", vers: "  const r = await appel({ action: 'terminerannonce'" },
   { nom: 'remettre vendue ailleurs', fichier: 'src/ebayParite.js', de: "const vendue = a.annonces.some((x) => x && x.etat === 'vendue');", vers: 'const vendue = false;' },
-  { nom: 'Annonces sans terminées', fichier: 'src/ecrans/AnnoncesEgalite.jsx', de: "borneLecture(lireEbayTous('ebay_inactives',", vers: "borneLecture(Promise.resolve(null) || lireEbayTous('x'," },
+  { nom: 'Annonces sans terminées', fichier: 'src/ecrans/AnnoncesEgalite.jsx', de: 'borneLecture(lireInactivesEbay()),', vers: 'borneLecture(Promise.resolve(null)),' },
 ];
 
 (async () => {

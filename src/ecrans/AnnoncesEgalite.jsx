@@ -43,6 +43,16 @@ import { tsCapture, inactivesEnAnnonces, venduesEnAnnonces, relanceDansAnnonces,
 import { relanceProposable, numeroSorti } from '../ebayRelance.js';
 // La fraîcheur de la lecture des annonces eBay TERMINÉES, par compte#objet (une lecture ancienne ne propose pas « Remettre en vente »).
 const EBAY_INA_ANCIENNE = new Map();
+// (2 déc., budget-vitesse) Les terminées eBay : UNE lecture pour les deux passages de l'écran à l'ouverture (la liste, puis sa
+// relecture) — gardée 15 s ; une lecture ratée (null) n'est pas gardée.
+let _inaEb = null;
+const lireInactivesEbay = () => {
+  if (_inaEb && Date.now() - _inaEb.at < 15000) return _inaEb.p;
+  const p = lireEbayTous('ebay_inactives', 'items:data->items,capturedAt:data->>capturedAt', 'items');
+  _inaEb = { at: Date.now(), p };
+  Promise.resolve(p).then((v) => { if (v == null && _inaEb && _inaEb.p === p) _inaEb = null; }, () => { if (_inaEb && _inaEb.p === p) _inaEb = null; });
+  return p;
+};
 import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
@@ -163,7 +173,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
     borneLecture(lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`)),
     // (1er déc., ebay-parite) eBay comme Vinted : ses annonces TERMINÉES sans vente (« Retirées ») et ses VENDUES (la commande
     // engagée prouve la vente ; une annonce vendue quitte la liste en ligne d'eBay). Projetées ; pas lues ⇒ rien n'en est tiré.
-    borneLecture(lireEbayTous('ebay_inactives', 'items:data->items,capturedAt:data->>capturedAt', 'items')),
+    borneLecture(lireInactivesEbay()),
     borneLecture(lireEbayTous('ebay_orders', SEL_EBAY_COMMANDES, 'orders')),
   ]);
   const journal = load('vrm_liaison_sites', {}) || {};
@@ -620,7 +630,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (!x) return;
     const r = k === 'terminerEbay' ? await terminerSurEbay(x, D) : await remettreSurEbay(x, a.numero, D);
     if (r.texte) dire(r.texte);
-    if (r.etat === 'ok') { try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {} }
+    if (r.etat === 'ok') { _inaEb = null; try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {} }
   })(); };
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
   // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).

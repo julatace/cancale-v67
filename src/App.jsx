@@ -6,7 +6,7 @@ import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
-import { tsCapture, etatVenteEbayLigne, argentVenteEbayLigne } from './ebayParite.js';   // (1er déc., ebay-parite) eBay comme Vinted : Ventes, fraîcheur
+import { tsCapture, etatVenteEbayLigne, argentVenteEbayLigne } from './ebayPariteVentes.js';   // (1er déc., ebay-parite ; 2 déc. : la petite part, le reste à la demande) eBay comme Vinted : Ventes, fraîcheur
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
 import ChoixPlateformes from './ChoixPlateformes.jsx';
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
