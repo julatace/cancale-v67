@@ -242,9 +242,11 @@
     // (11 nov., 5.353) « Je numérote moi-même » (`raison: 'ecrit'`, 5.324) : VRM ne réserve
     // rien et n'affiche RIEN à côté du bouton — la pastille « n'a pas pu réserver » mentait.
     if (resa && resa.raison === 'ecrit') { if (deja) deja.remove(); return; }
-    if (deja && b && deja.previousElementSibling === b) return;
+    if (deja && b && deja.previousElementSibling === b && deja.getAttribute('data-vrm-num-depot') === String(resa && resa.ok ? resa.numero : 'pas-su')) return;
     if (deja) deja.remove();
-    const texte = resa && resa.ok && resa.numero ? `N°${resa.numero} — écris-le sur le carton` : 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM';
+    // 5.480 (`importerphotos`) : un dossier importé ⇒ SON N° (déjà sur son carton), dit comme tel.
+    const T = globalThis.VRM_UI && globalThis.VRM_UI.T;
+    const texte = resa && resa.ok && resa.numero ? (resa.dossier && T ? T('im_pastille', { n: String(resa.numero) }) : `N°${resa.numero} — écris-le sur le carton`) : 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM';
     const e = pilule(texte, resa && resa.ok ? 'Ce numéro est réservé pour cette annonce : VRM le lui donnera après la publication.' : '');
     e.setAttribute('data-vrm-num-depot', resa && resa.ok ? String(resa.numero) : 'pas-su');
     e.style.whiteSpace = 'normal'; e.style.maxWidth = 'min(100%, 320px)'; e.style.lineHeight = '1.3';
@@ -252,6 +254,13 @@
     if (b && b.parentElement) { e.style.marginLeft = '10px'; b.insertAdjacentElement('afterend', e); }
     else { e.style.position = 'fixed'; e.style.left = '16px'; e.style.bottom = '16px'; e.style.zIndex = '2147483000'; document.body.appendChild(e); }
   }
+  // 5.480 : l'onglet « Importer » (vrm-importer.js, même monde isolé) annonce le N° du dossier posé dans CETTE page.
+  document.addEventListener('vrm-import-numero', (e) => {
+    const n = e && e.detail && String(e.detail.numero || '');
+    if (!n || !estDepot()) return;
+    resaDemandee = true; resa = { ok: true, numero: n, dossier: true };
+    poserNumeroDepot();
+  });
   // ── AVANT DE PUBLIER : L'ENCART « À VÉRIFIER » (11 nov., lot verif-publication, 5.353) ──
   // Sur le formulaire de dépôt seulement. La page LIT ce qui est tapé (description,
   // prix) et le fond rend les alertes (`alertesDepotVinted`, la base VRM seulement —

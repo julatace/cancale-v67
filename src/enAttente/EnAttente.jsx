@@ -152,9 +152,20 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
   );
 }
 
-const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.par.marque', toucher: 'ea.par.toucher' };
+const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.par.marque', toucher: 'ea.par.toucher', import: 'ea.par.import' };
 // (en-attente-design) Les mêmes, sans le N° (la plaque le porte déjà : un nombre ne s'écrit pas deux fois).
-const PAR_COURT = { lien: 'ea.parCourt.lien', reference: 'ea.parCourt.reference', marque: 'ea.parCourt.marque', toucher: 'ea.parCourt.toucher' };
+const PAR_COURT = { lien: 'ea.parCourt.lien', reference: 'ea.parCourt.reference', marque: 'ea.parCourt.marque', toucher: 'ea.parCourt.toucher', import: 'ea.parCourt.import' };
+// (1er déc., ext. 5.480 `importerphotos`) SA réponse à « Publier aussi ailleurs ? » (ligne `vrm_import_suite`, écrite par
+// l'extension) : un dossier reconnu sur Vinted mais gardé pour un autre site le dit (« À publier sur Leboncoin »).
+const NOMS_SITES_SUITE = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire Collective' };
+async function lireSuiteImport(M) {
+  try {
+    const r = await fetch(`${M.STUDIO_BASE.url}/rest/v1/app_data?id=eq.vrm_import_suite&select=f:data->fiches`, { headers: M.STUDIO_BASE.auth() });
+    if (!r.ok) return null;
+    const rows = await r.json();
+    return rows && rows[0] && rows[0].f && typeof rows[0].f === 'object' ? rows[0].f : {};
+  } catch (_) { return null; }
+}
 
 function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   const [creer, setCreer] = React.useState(false);
@@ -192,6 +203,13 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   };
   const vig = (f) => vignettes[etat.cle(f.numero)] || (Array.isArray(f.photosOrigine) && f.photosOrigine[0]) || '';
   // (29 nov., en-attente-design) Une rangée = la photo, le N°, le titre, UN état court, le prix à droite (d'un coup d'œil).
+  const [suite, setSuite] = React.useState({});
+  React.useEffect(() => { if (!ouvert) return undefined; let vivant = true; lireSuiteImport(M).then((s) => { if (vivant && s) setSuite(s); }); return () => { vivant = false; }; }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Un site gardé et pas encore relié là-bas (lien posé, ou SKU eBay lu) : « À publier sur … ».
+  const sitesAPublier = (f) => { const s = suite[f.id]; if (!s || s.non || !Array.isArray(s.sites)) return [];
+    return s.sites.filter((x) => NOMS_SITES_SUITE[x] && !(x === 'leboncoin' && f.lienLbc && f.lienLbc.adId) && !(x === 'vestiaire' && f.lienVc && f.lienVc.productId) && !(x === 'ebay' && f.ebay && f.ebay.publieAt)); };
+  const sousReconnue = (f) => { const l = sitesAPublier(f); if (l.length) return tr('ea.suite.aPublierSur', { site: l.map((x) => NOMS_SITES_SUITE[x]).join(', ') });
+    return f._reconnue && PAR_COURT[f._reconnue.par] ? tr(PAR_COURT[f._reconnue.par]) : tr('ea.etat.reconnueCourt'); };
   // (1er déc., rafale-plus) « · 7 photos » : le nombre posé sur la fiche à sa création (`depot.photos`) ; pas su ⇒ rien.
   const nPh = (f) => (f && f.depot && Array.isArray(f.depot.photos) && f.depot.photos.length ? f.depot.photos.length : 0);
   const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
@@ -228,7 +246,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
         {d['a-poster'].length ? <Groupe titre={tr('ea.g.aPoster')} attrs={{ 'data-ea-g': 'a-poster' }}>{d['a-poster'].map((f) => rangeeFiche({ ...f, _etat: 'a-poster' }, tr('ea.etat.aPoster')))}</Groupe> : null}
         {d['a-confirmer'].length ? <Groupe titre={tr('ea.g.proposees')} attrs={{ 'data-ea-g': 'proposees' }}>{d['a-confirmer'].map((f) => rangeeFiche({ ...f, _etat: 'a-confirmer' }, tr('ea.etat.aConfirmerCourt'), 'ambre'))}</Groupe> : null}
         {d['pas-vue'].length ? <Groupe titre={tr('ea.g.pasVues')} attrs={{ 'data-ea-g': 'pas-vue' }}>{d['pas-vue'].map((f) => rangeeFiche({ ...f, _etat: 'pas-vue' }, f.lien && f.lien.itemId ? tr('ea.etat.lienColleCourt') : tr('ea.etat.collerLien'), f.lien && f.lien.itemId ? 'neutre' : 'ambre'))}<Pourquoi>{tr('ea.g.pasVuesPied')}</Pourquoi></Groupe> : null}
-        {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, f._reconnue && PAR_COURT[f._reconnue.par] ? tr(PAR_COURT[f._reconnue.par]) : tr('ea.etat.reconnueCourt')))}</Groupe> : null}
+        {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, sousReconnue(f)))}</Groupe> : null}
         {!conf.length && !toutes.length && !bloques.length ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
       </Feuille>
       <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
