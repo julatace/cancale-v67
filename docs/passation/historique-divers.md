@@ -2933,3 +2933,5 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1655, pour rester sous 60 Ko)
 - **1er déc. · Client à 2 comptes · ext. 5.490.0 (#1638)** : « Lire tous mes favoris » par la page ; Argent sans ventes : « En attente chez Vinted », « ventes pas encore lues ». `2026-12-01-client-complet.md`. Geste : installer 5.490.0.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., lot frise-transporteur, pour rester sous 60 Ko)
+- **1er déc. · Achats par point relais exact, Filtres, « Relier » en série** (PR) ; commandes figées depuis le 23 nov. : `2026-12-01-achats-colis.md`.
