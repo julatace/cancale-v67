@@ -96,6 +96,7 @@ export default {
   "annonces.refaireDisparus": { one: "{n} borrador ya no está en Vinted: sale de la lista (VRM guarda su copia).", other: "{n} borradores ya no están en Vinted: salen de la lista (VRM guarda su copia)." },
   "annonces.refairePasSu": { one: "{n} borrador: VRM no sabe si sigue en Vinted (su armario no se ha releído entero). Abre vinted.fr en esta cuenta.", other: "{n} borradores: VRM no sabe si siguen en Vinted (sus armarios no se han releído enteros). Abre vinted.fr en estas cuentas." },
   "egalite.groupe.sansCompte": "Sin cuenta",
+  "egalite.groupe.sansCompteRaison": "Cuenta no leída: abre el sitio con ella.",
   "egalite.groupe.n": {"one": "{n} anuncio", "other": "{n} anuncios"},
   "egalite.groupe.achats": {"one": "{n} precio de compra por completar", "other": "{n} precios de compra por completar"},
   "egalite.groupe.aRelier": {"one": "{n} anuncio por vincular", "other": "{n} anuncios por vincular"},
@@ -117,5 +118,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Cuenta bloqueada: no se hace nada en ella. Puedes abrir la ficha.",
   "egalite.d.regler.relier": "{n} por vincular",
   "egalite.d.regler.achat": "{n} precios de compra",
-  "egalite.d.aReglerN": {"one": "{n} por resolver", "other": "{n} por resolver"}
+  "egalite.d.aReglerN": {"one": "{n} por resolver", "other": "{n} por resolver"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Publicar",
+  "egm.g.vendre": "Vender",
+  "egm.nouvel": "Nuevo artículo",
+  "egm.partout": "Otro sitio",
+  "egm.agent": "Asistente de publicación",
+  "egm.prixSites": "Precio en todas partes",
+  "egm.relierSurs": "Vincular entre sitios",
+  "egm.avance": "Avanzado",
+  "egm.avanceSous": {"one": "{n} acción más", "other": "{n} acciones más"}
 };

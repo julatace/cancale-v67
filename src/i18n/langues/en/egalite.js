@@ -96,6 +96,7 @@ export default {
   "annonces.refaireDisparus": { one: "{n} draft is no longer on Vinted: it leaves the list (VRM keeps its copy).", other: "{n} drafts are no longer on Vinted: they leave the list (VRM keeps their copy)." },
   "annonces.refairePasSu": { one: "{n} draft: VRM doesn't know if it's still on Vinted (its wardrobe wasn't fully re-read). Open vinted.fr on this account.", other: "{n} drafts: VRM doesn't know if they're still on Vinted (their wardrobes weren't fully re-read). Open vinted.fr on these accounts." },
   "egalite.groupe.sansCompte": "No account",
+  "egalite.groupe.sansCompteRaison": "Account not read: open the site on it.",
   "egalite.groupe.n": {"one": "{n} listing", "other": "{n} listings"},
   "egalite.groupe.achats": {"one": "{n} purchase price to fill in", "other": "{n} purchase prices to fill in"},
   "egalite.groupe.aRelier": {"one": "{n} listing to link", "other": "{n} listings to link"},
@@ -117,5 +118,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Blocked account: nothing is done on it. You can open the item sheet.",
   "egalite.d.regler.relier": "{n} to link",
   "egalite.d.regler.achat": "{n} purchase prices",
-  "egalite.d.aReglerN": {"one": "{n} to sort out", "other": "{n} to sort out"}
+  "egalite.d.aReglerN": {"one": "{n} to sort out", "other": "{n} to sort out"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Publish",
+  "egm.g.vendre": "Sell",
+  "egm.nouvel": "New item",
+  "egm.partout": "Another site",
+  "egm.agent": "Publishing assistant",
+  "egm.prixSites": "Price everywhere",
+  "egm.relierSurs": "Link across sites",
+  "egm.avance": "Advanced",
+  "egm.avanceSous": {"one": "{n} more action", "other": "{n} more actions"}
 };
