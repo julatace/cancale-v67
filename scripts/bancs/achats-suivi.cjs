@@ -90,9 +90,11 @@ const releveTableau = () => {
   const lignes = [...t.querySelectorAll('[data-achat-tx]')].filter(vis).map((r) => {
     const col = (k) => r.querySelector(`[data-tt-col="${k}"]`);
     const txt = (k) => ((col(k) || {}).innerText || '').trim();
-    return { tx: r.getAttribute('data-achat-tx'), transporteur: txt('transporteur'), logo: !!(col('transporteur') && col('transporteur').querySelector('svg, img')), suivi: txt('suivi'),
+    // (2 déc., lot achats-kops) Le n° de suivi vit DANS la cellule du transporteur (sous le logo), le prix sous le titre de l'article.
+    const cSuivi = col('suivi') || (col('transporteur') && col('transporteur').querySelector('[data-achat-suivi]'));
+    return { tx: r.getAttribute('data-achat-tx'), transporteur: txt('transporteur'), logo: !!(col('transporteur') && col('transporteur').querySelector('svg, img')), suivi: ((cSuivi || {}).innerText || '').trim(),
       // (1er déc., lot achats-colis) Sous l'intertitre de SON point, le point est écrit dans l'intertitre (une fois), la ligne garde le code.
-      lienSuivi: !!(col('suivi') && col('suivi').querySelector('a[href]')), retrait: [(() => { let p = r.previousElementSibling; while (p && !p.hasAttribute('data-tt-groupe')) p = p.previousElementSibling; const g = p && p.querySelector('[data-ac-point]'); return g ? g.textContent : ''; })(), txt('retrait') || txt('code')].filter(Boolean).join(' · '), prix: txt('prix'),
+      lienSuivi: !!(cSuivi && cSuivi.querySelector('a[href]')), retrait: [(() => { let p = r.previousElementSibling; while (p && !p.hasAttribute('data-tt-groupe')) p = p.previousElementSibling; const g = p && p.querySelector('[data-ac-point]'); return g ? g.textContent : ''; })(), txt('retrait') || txt('code')].filter(Boolean).join(' · '), prix: txt('prix') || (((r.querySelector('.n-tt-article-sous') || {}).innerText || '').match(/\d[\d\s]*,\d\d\s?€/) || [''])[0],
       manque: [...r.querySelectorAll('[data-achat-manque]')].map((e) => e.getAttribute('data-achat-manque')),
       photo: (() => { const i = r.querySelector('img'); return i ? i.getAttribute('src') || '' : ''; })() };
   });
@@ -180,8 +182,11 @@ async function monter(nav, W, th, b) {
         await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });
       } else {
         // ── Le téléphone : la rangée dit le transporteur (logo + nom), ou le point. Les rangées se montrent par paquets : on défile.
-        const trouve = async (tx) => { for (let i = 0; i < 25; i++) { const ok = await pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } const d = [...document.querySelectorAll('*')].find((x) => /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 2); (d || document.scrollingElement).scrollTop += 700; return false; }, tx); if (ok) return true; await pg.waitForTimeout(250); } return false; };
-        const ligneTel = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"]`); return e ? { txt: e.innerText.replace(/\s+/g, ' ').trim(), logo: !!e.querySelector('[data-achat-transporteur] svg, [data-achat-transporteur] img'), point: ((e.querySelector('[data-achat-point]') || {}).textContent || '') } : null; }, tx);
+        const trouve = async (tx) => { for (let i = 0; i < 25; i++) { const ok = await pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"], .ak-carte-tel[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } const d = [...document.querySelectorAll('*')].find((x) => /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 2); (d || document.scrollingElement).scrollTop += 700; return false; }, tx); if (ok) return true; await pg.waitForTimeout(250); } return false; };
+        // (2 déc., lot achats-kops) Au téléphone, une CARTE par achat ; sous l'intertitre de SON point, le point est dans l'intertitre.
+        const ligneTel = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.vrm-buy-row[data-achat-tx="${t}"], .ak-carte-tel[data-achat-tx="${t}"]`); if (!e) return null;
+          let p = e.previousElementSibling; while (p && !p.hasAttribute('data-tt-groupe')) p = p.previousElementSibling; const g = p && p.querySelector('[data-ac-point]');
+          return { txt: e.innerText.replace(/\s+/g, ' ').trim(), logo: !!e.querySelector('[data-achat-transporteur] svg, [data-achat-transporteur] img, .ak-ct-transp svg, .ak-ct-transp img'), point: ((e.querySelector('[data-achat-point]') || {}).textContent || '') || (g ? g.textContent : '') }; }, tx);
         await trouve(String(A.suivi.tx)); const ts = await ligneTel(String(A.suivi.tx));
         dit(!!ts && ts.logo && ts.txt.includes(SUIVI_MR), `T1 tél. : logo du transporteur et n° sur la rangée (« ${ts && ts.txt.slice(0, 90)} »)`, ts);
         await trouve(String(A.point.tx)); const tp = await ligneTel(String(A.point.tx));
