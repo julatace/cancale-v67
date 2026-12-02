@@ -11,6 +11,7 @@ import React from 'react';
 import { SUPABASE_URL, sbAuth } from './App.jsx';
 import { incidentsDeLaLigne, dateDonneesDu, LIGNE_FRAICHEUR } from './fraicheurIncidents.js';
 import { tr, date as dateLangue } from './i18n/index.js';
+import { jourParis } from './dateParis.js';   // le jour de PARIS (jamais la date UTC : audit-dates-paris)
 import { useLangue } from './i18n/react.js';
 import './styles-tout-va-bien.css';
 
@@ -42,7 +43,7 @@ export function DonneesDu({ flux }) {
   const l = useIncidentsFraicheur();
   const t = dateDonneesDu(l, flux);
   if (t == null) return null;
-  const jour = dateLangue(t, { day: 'numeric', month: 'short' });
-  return <p className="vrm-donnees-du" data-donnees-du={new Date(t).toISOString().slice(0, 10)} title={tr('fraich.donneesDu.pourquoi')}>{tr('fraich.donneesDu', { date: jour })}</p>;
+  const jour = dateLangue(t, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+  return <p className="vrm-donnees-du" data-donnees-du={jourParis(t)} title={tr('fraich.donneesDu.pourquoi')}>{tr('fraich.donneesDu', { date: jour })}</p>;
 }
 export default DonneesDu;

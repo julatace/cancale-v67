@@ -187,7 +187,7 @@ function textesPoint(pt) {
   if (pt.type === 'appareil') return { titre: pt.inconnu ? tr('tvb.p.appareilInconnu') : tr('tvb.p.appareil', { nav: pt.nom }), sous: tr('tvb.p.appareil.sous', { v: versionCourte(pt.version) || '?', attendue: versionCourte(EXT_ATTENDUE) }), geste: tr('tvb.g.installerV', { v: versionCourte(EXT_ATTENDUE) }) };
   if (pt.type === 'fraicheur') {
     const g = pt.incident || {};
-    const jour = dateLangue(g.depuis, { day: 'numeric', month: 'short' });
+    const jour = dateLangue(g.depuis, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
     if (g.type === 'extension') return { titre: tr('fraich.tvb.extension'), sous: tr('fraich.tvb.extension.sous', { date: jour }), geste: tr('tvb.g.voir') };
     if (g.cause === 'enligne') return { titre: tr('fraich.tvb.enligne'), sous: g.comptes ? tr('fraich.tvb.enligne.sous', { date: jour, n: g.comptes }) : tr('fraich.tvb.enligne.sousSans', { date: jour }), geste: tr('tvb.g.voir') };
     const noms = (g.flux || []).map((f) => tr('fraich.flux.' + f));
