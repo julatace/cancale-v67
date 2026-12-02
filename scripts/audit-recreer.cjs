@@ -265,16 +265,16 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
   { const { f, r } = await run({ modele: false, codes: { catalog_id: 77, brand_id: 9, brand: 'Nike', color_ids: [3], item_attributes: [{ code: 'size', ids: [60] }, { code: 'condition', ids: [2] }], package_size_id: 2 } });
     let it = {}; try { it = JSON.parse(creations(f.j)[0].corps).draft; } catch (_) {}
     dit(r.etape === 'fait' && it.catalog_id === 77 && it.package_size_id === 2 && it.description === 'Nickel, boîte d’origine', "sans modèle : la recette vient des codes de SA fiche, la description du coffre", JSON.stringify({ e: r.etape, c: it.catalog_id, d: it.description })); }
-  // J — (28 oct.) la description part MOT POUR MOT ; la lettre en option va
-  //     tout en bas, et la lettre d'une recréation précédente est retirée d'abord.
+  // J — (28 oct.) la description part MOT POUR MOT. (1er déc., décision de Julien) la « lettre au hasard » est RETIRÉE :
+  //     une lettre demandée par une app d'avant n'est pas posée, une lettre d'avant n'est pas retirée (jamais réécrite).
   { const longue = 'Paire portée 2 fois.\n\n- Boîte d’origine\n- Envoi rapide 📦  #nike';
     const { f, r } = await run({ descDetails: longue });
     let it = {}; try { it = JSON.parse(creations(f.j)[0].corps).draft; } catch (_) {}
     dit(r.etape === 'fait' && it.description === longue, "sans lettre : la description part EXACTEMENT telle quelle (lignes, tirets, emoji)", JSON.stringify(it.description)); }
   { const { f, r } = await run({ descDetails: 'Nickel.\n\nx', lettreCoffre: 'x', lettre: 'q' });
     let it = {}; try { it = JSON.parse(creations(f.j)[0].corps).draft; } catch (_) {}
-    dit(r.etape === 'fait' && it.description === 'Nickel.\n\nq', "avec la lettre : « q » tout en bas, l'ancienne lettre « x » retirée (pas d'empilement)", JSON.stringify(it.description));
-    dit(f.lignes['coffre_111_88001'] && f.lignes['coffre_111_88001'].lettreVRM === 'q', "la lettre posée est notée dans la sauvegarde de la nouvelle annonce", JSON.stringify(f.lignes['coffre_111_88001'] && f.lignes['coffre_111_88001'].lettreVRM)); }
+    dit(r.etape === 'fait' && it.description === 'Nickel.\n\nx', "lettre RETIRÉE : une « lettre » demandée n'est pas posée, l'ancienne « x » n'est pas retirée (mot pour mot)", JSON.stringify(it.description));
+    dit(f.lignes['coffre_111_88001'] && f.lignes['coffre_111_88001'].lettreVRM !== 'q', "aucune lettre notée dans la sauvegarde de la nouvelle annonce", JSON.stringify(f.lignes['coffre_111_88001'] && f.lignes['coffre_111_88001'].lettreVRM)); }
   { const { f } = await run({ descDetails: 'Taille x', lettre: 'abc' });
     let it = {}; try { it = JSON.parse(creations(f.j)[0].corps).draft; } catch (_) {}
     dit(it.description === 'Taille x', "une « lettre » invalide (plusieurs caractères) n'ajoute rien, et un texte qui finit par x sans lettre notée n'est pas touché", JSON.stringify(it.description)); }
@@ -572,7 +572,7 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     const g = await run({ coffre: false, extra: sansDesc, viaBrouillon: true, lettre: true, lecture: { status: 200, body: { item: { id: 9101, description: 'Très bon état, boîte d’origine', catalog_id: 88, brand_id: 9, color_ids: [1], item_attributes: [{ code: 'size', ids: [55] }, { code: 'condition', ids: [2] }], package_size_id: 2 } } } });   // 5.414 : l'état connu (le formulaire l'exige)
     let b = {}; try { b = JSON.parse(brouillonsP(g.f.j)[0].corps); } catch (_) {}
     const d = (b.draft && b.draft.description) || '';
-    dit(g.r.etape === 'fait' && /^Très bon état, boîte d’origine/.test(d) && !/^q\b/.test(d), "description vide : reprise sur l'annonce Vinted, le brouillon part avec elle (et la lettre en bas)", JSON.stringify({ e: g.r.etape, d, raison: g.r.raison || g.r.erreur })); }
+    dit(g.r.etape === 'fait' && /^Très bon état, boîte d’origine/.test(d) && !/^q\b/.test(d), "description vide : reprise sur l'annonce Vinted, le brouillon part avec elle (aucune lettre)", JSON.stringify({ e: g.r.etape, d, raison: g.r.raison || g.r.erreur })); }
   // D2 — « Refaire le brouillon » d'un passage enregistré avec la lettre seule
   //      comme description (les Air Max 1 et zoom fly du 28 oct.).
   { const corps = JSON.stringify({ draft: { id: null, title: 'Nike Air Max 1', price: '54', catalog_id: 88, brand_id: 9, color_ids: [1], description: '\n\nq', item_attributes: [{ code: 'size', ids: [55] }, { code: 'condition', ids: [2] }], package_size_id: 2, assigned_photos: [] }, parcel: null, upload_session_id: 'x' });
@@ -584,7 +584,7 @@ const zero = (j) => gestes(j).length === 0;   // 5.266 : lire la liste des coule
     let r2 = {}; if (typeof f2.ctx.refaireBrouillon === 'function') { try { r2 = await f2.ctx.refaireBrouillon({ cmd: 'refaireBrouillon', uid: '111', id: '9101', confirme: true }); } catch (e) { r2 = { erreur: e.message }; } }
     let b2 = {}; try { b2 = JSON.parse(de(f2.j, /\/item_upload\/drafts\/?$/)[0].corps); } catch (_) {}
     const d2 = (b2.draft && b2.draft.description) || '';
-    dit(r2.etape === 'fait' && d2 === 'Très bon état, boîte d’origine\n\nq', "Refaire, description vide : reprise sur la fiche de l'annonce, la lettre gardée en bas", JSON.stringify({ e: r2.etape, d: d2, raison: r2.raison || r2.erreur })); }
+    dit(r2.etape === 'fait' && d2 === 'Très bon état, boîte d’origine', "Refaire, description vide : reprise sur la fiche de l'annonce, mot pour mot (aucune lettre)", JSON.stringify({ e: r2.etape, d: d2, raison: r2.raison || r2.erreur })); }
   // P2 — (28 oct., « de brouillon à en ligne ça marche pas ») Republier et
   //      Refaire : la mise en ligne refusée pour les photos est réessayée.
   { const erreurPhotos = { code: 99, message: 'Erreurs trouvées', errors: [{ field: 'assigned_photos', value: 'Erreur lors du chargement de la photo' }] };

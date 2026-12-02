@@ -177,12 +177,15 @@ function DetailVente({ r, g, Icon, Logo, Photo, Generer }) {
           {d.portAcheteur ? <Fait libelle={tr('ebayLiv.port')} valeur={d.portAcheteur} detail={tr('ebayLiv.portInfo')}/> : null}
         </Faits>
       </Groupe>
-      {(r.notes || []).length ? <Groupe>{r.notes.map((n) => <Rangee key={n.cle} titre={n.texte} lignes={2} ton="ambre" attrs={{ 'data-vn-note': n.cle }}/>)}</Groupe> : null}
+      {(r.notes || []).length ? <Groupe>{r.notes.map((n) => <Rangee key={n.cle} titre={n.texte} lignes={2} ton="neutre" attrs={{ 'data-vn-note': n.cle }}/>)}</Groupe> : null}
       {/* (24 nov., lot suivi-ventes) Un colis vendu PARTI : la piste de l'envoi (dessinée par l'app, `g.parcours`) remplace les étapes. */}
       {r.envoi && g && g.parcours ? <Groupe nu attrs={{ 'data-vn-parcours': r.cle }}>{g.parcours(r)}</Groupe>
       : etapes.length ? <Groupe titre={tr('vv.route.etapes')} attrs={{ 'data-vn-etapes': r.cle }}>
-        {etapes.map((e) => <Rangee key={e.cle} titre={e.libelle} valeur={e.valeur || null} fin={e.fait ? 'coche' : null} sousTitre={!e.fait && e.geste ? tr('vn.aFaire') : ''} ton={e.geste ? 'ambre' : 'neutre'}
-          attrs={{ 'data-etape': e.cle, 'data-fait': e.fait ? '1' : '0' }}/>)}
+        {/* (1er déc., capture de Julien : « Bordereau … » coupé) Une valeur longue (« Mondial Relay · 15350486 ») passe SOUS le
+            libellé : le libellé n'est jamais coupé. */}
+        {etapes.map((e) => <Rangee key={e.cle} titre={e.libelle} valeur={e.valeur && String(e.valeur).length <= 14 ? e.valeur : null} lignes={2} fin={e.fait ? 'coche' : null}
+          sousTitre={joint(e.valeur && String(e.valeur).length > 14 ? e.valeur : '', !e.fait && e.geste ? tr('vn.aFaire') : '')} ton="neutre"
+          attrs={{ 'data-etape': e.cle, 'data-fait': e.fait ? '1' : '0', 'data-etape-valeur-dessous': e.valeur && String(e.valeur).length > 14 ? '1' : undefined }}/>)}
       </Groupe> : null}
       {/* (30 nov., lot facture-acheteur-pro-bouton — Julien : « J'ai toujours pas le bouton pour les comptes pro ») La facture
           d'une vente d'un compte Pro, ICI aussi (« À envoyer », « En route ») : la cellule de l'app (`g.facture`, rien sinon). */}

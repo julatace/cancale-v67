@@ -39,7 +39,7 @@ export const CLE_AGENT = 'vrm_agent_publier';
 export const TITRE_MAX = Object.freeze({ leboncoin: 50, vestiaire: 80, ebay: 80 });
 export const PHOTOS_MAX = 10;
 const NUM_OK = /^[A-Z]{0,3}\d{1,6}$/;
-const cleNumero = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNumero = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 // ── LA MÉMOIRE : SES RÉPONSES ──────────────────────────────────────────────
 // `vrm_agent_publier` (synchronisée, écrite sur SON toucher seulement) :

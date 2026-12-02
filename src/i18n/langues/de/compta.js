@@ -727,6 +727,8 @@ export default {
   // (15 nov., extension 5.390) La ligne discrète : l’extension récupère les dates de versement, aucun geste.
   "versement.ligne": { one: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig · etwa {h} Std. mit offenem vinted.fr).", other: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig · etwa {h} Std. mit offenem vinted.fr)." },
   "versement.ligneSans": { one: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig).", other: "Auszahlungsdaten: die Erweiterung holt sie (≈ {n} übrig)." },
+  "versement.progres": "Auszahlungsdaten: {faites} / {total} · etwa {h} Std. mit offenem vinted.fr.",
+  "versement.progresSans": "Auszahlungsdaten: {faites} / {total}.",
   "versement.court": "Daten werden gelesen",
   "versement.lbcReleve": "die Erweiterung liest ihr Verkaufsdatum nebenbei auf leboncoin.fr",
   "versement.lbcSans": { one: "{n} Leboncoin-Verkauf ohne Verkaufsdatum: vorerst in keinem Zeitraum (die Erweiterung liest es auf leboncoin.fr).", other: "{n} Leboncoin-Verkäufe ohne Verkaufsdatum: vorerst in keinem Zeitraum (die Erweiterung liest sie auf leboncoin.fr)." },
