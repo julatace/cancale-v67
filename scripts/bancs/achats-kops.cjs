@@ -5,7 +5,7 @@ require('./_porte-banc.cjs');
 //  de la date ». Base INVENTÉE (dépôt public) aux FORMES mesurées le 2 déc. (lecture seule) : `harvest_{uid}_suivi_{tx}.etapes`
 //  [{ at, code, t }] (52 lignes, jusqu'à 23 étapes), `transp_{transporteur}_{n°}.evenements` [{ at, code, libelle, lieu, cp }].
 //  Mesures RENDUES (data-* et nombres) — 1512 et 390, clair et sombre :
-//    O1 chaque onglet annonce N et, choisi, montre N lignes (`data-tt-nombre`) ; « Toutes » = la somme ;
+//    O1 chaque onglet annonce N et, choisi, montre N lignes (`data-tt-nombre`) ; « Toutes » = la somme sans « Annulées » ;
 //    O2 un statut que la règle ne reconnaît pas est dans « À vérifier », dans AUCUN autre onglet ;
 //    O3 « À retirer » : rangé par point (intertitres) ; le code de retrait sur chaque ligne (« — » quand il n'est pas lu),
 //       la colonne « Code de retrait » juste avant « Commandé le » ;
@@ -122,7 +122,9 @@ const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', '
       }
       const t0 = parOnglet.toutes;
       dit(!!t0 && ONGLETS.every((o) => !parOnglet[o] || parOnglet[o].nombre === t0.n[o]), 'O1 chaque onglet montre le nombre qu’il annonce', Object.fromEntries(ONGLETS.map((o) => [o, parOnglet[o] ? [t0 && t0.n[o], parOnglet[o].nombre] : null])));
-      dit(!!t0 && t0.n.toutes === ONGLETS.reduce((s, o) => s + (t0.n[o] || 0), 0) && t0.nombre === t0.n.toutes, `O1 « Toutes » (${t0 && t0.n.toutes}) = la somme des onglets = les lignes montrées`, t0 && t0.n);
+      // (2 déc., main-vert) « Toutes » = la somme des onglets SAUF « Annulées » (Julien, 17 nov. : « je veux pas voir les achats annulés
+      // sauf si je les sélectionne ») ; l'annulé est sous « Annulées » (compté), jamais sous « Toutes ».
+      dit(!!t0 && t0.n.toutes === ONGLETS.filter((o) => o !== 'annulees').reduce((s, o) => s + (t0.n[o] || 0), 0) && t0.nombre === t0.n.toutes && (t0.n.annulees || 0) >= 1, `O1 « Toutes » (${t0 && t0.n.toutes}) = la somme des onglets sans « Annulées » = les lignes montrées`, t0 && t0.n);
       const bien = ONGLETS.every((o) => parOnglet[o] && ATTENDU[o].every((k) => parOnglet[o].nos.includes(tx(k))) && parOnglet[o].nos.every((x) => ATTENDU[o].map(tx).includes(x)));
       dit(bien, 'O1 chaque achat inventé est dans SON onglet et dans aucun autre', Object.fromEntries(ONGLETS.map((o) => [o, parOnglet[o] && parOnglet[o].nos.map((x) => (A.find((a) => String(a.tx) === x) || {}).k)])));
       const ailleurs = ONGLETS.filter((o) => o !== 'averifier' && parOnglet[o] && parOnglet[o].nos.includes(tx('inconnu')));

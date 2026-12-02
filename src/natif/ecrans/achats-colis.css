@@ -108,7 +108,8 @@
   .n-tt-intertitre-tel { padding: 10px 0 2px; }
   .ak-carte-tel { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--n-bord); border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: var(--n-ombre-xs); cursor: pointer; min-width: 0; }
   .ak-carte-tel[data-tt-coche="1"] { box-shadow: inset 0 0 0 2px var(--n-encre); }
-  /* (2 déc., main-vert) Le titre est le bouton de la carte, étiré sur toute sa surface ; l'anneau de focus entoure la carte. */
+  /* (2 déc., main-vert) Le titre est le bouton de la carte, étiré sur toute sa surface ; l’anneau de focus entoure la carte.
+     Sa classe commence par « n- » : la règle de base des boutons de la coque (non rangée en couche) ne le repeint pas. */
   .ak-carte-tel .ak-ct-ouvrir { appearance: none; background: none; border: 0; padding: 0; margin: 0; display: block; width: 100%; cursor: pointer; text-align: start; min-width: 0; min-height: 0; box-shadow: none; }
   .ak-carte-tel .ak-ct-ouvrir:focus-visible { outline: none; }
   .ak-carte-tel .ak-ct-ouvrir::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }

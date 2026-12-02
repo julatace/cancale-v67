@@ -177,7 +177,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
       <span className="ak-ct-haut">
         <span className="ak-ct-photo">{x.vignette}</span>
         <span className="ak-ct-texte">
-          <button type="button" className="ak-ct-titre ak-ct-ouvrir" data-n-famille="lien" onClick={() => x.ouvrir(l)} aria-pressed={x.selection ? (x.coche ? 'true' : 'false') : undefined}>{l.titre || tr('tableau.sansTitre')}</button>
+          <button type="button" className="n-ct-ouvrir ak-ct-titre ak-ct-ouvrir" onClick={() => x.ouvrir(l)} aria-pressed={x.selection ? (x.coche ? 'true' : 'false') : undefined}>{l.titre || tr('tableau.sansTitre')}</button>
           <span className="ak-ct-sous">{l.sous}</span>
         </span>
         {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} onClick={(e) => { if (e) e.stopPropagation(); onSuivi(l); }} attrs={{ 'data-ak-geste': 'suivi' }}/>}

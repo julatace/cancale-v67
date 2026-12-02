@@ -22,7 +22,7 @@ import { projectionLienAide } from './lienAideProjection.js';
 import { lirePhoto, pointsDeRetrait } from './journeeHorsLigne.js';
 import { stockageCoffre, attendreCoffre } from './coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la photo chiffrée
 import { Plaque, Bouton, Pourquoi, Feuille } from './natif/index.js';
-import { grouperCode } from './natif/RetraitsPoints.jsx';
+import { grouperCode } from './natif/grouperCode.js';   // (2 déc., main-vert) le module léger, pas l'écran des retraits (budget de vitesse)
 import './styles-confort.css';
 import { accompagner } from './accompagnement.js';   // (14 nov.) l'échec d'un geste en mots simples
 // « 2026-11-15 » ⇒ « sam. 15 nov. » (la langue de l'appareil).

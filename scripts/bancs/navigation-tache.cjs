@@ -432,7 +432,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // (2 déc., main-vert) #1664 (achats « comme Kops », décision de Julien) : au téléphone COMME à l'ordinateur, la liste est
         // le tableau de travail à ONGLETS DE STATUT (src/achatsKops.js) — « À retirer » y est UN onglet (groupé par point), plus les
         // anciens onglets En route · Arrivés · Tous (`data-achats-onglet`) : ils ne doivent plus être montés à côté.
-        dit(await pg.evaluate(() => !!document.querySelector('[data-tt-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
+        dit(await pg.evaluate(() => !!document.querySelector('[data-achats-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
           `K. la liste d’Achats${tel ? '' : ' (ordinateur)'} : le tableau de travail, onglets Toutes · … · En livraison · À retirer · Terminées · Annulées, sans les anciens onglets`, a.onglets.join('|') + ' · anciens ' + a.anciens);
         dit(['vinted', 'leboncoin', 'ebay', 'vestiaire'].every((x) => a.morceaux.includes(x)), 'L. Achats : les achats de chaque site (Vinted · Leboncoin · eBay · Vestiaire) ont leur place', JSON.stringify(a.morceaux));
         dit(a.lbc > 0, 'L. Achats · Leboncoin rend les achats de ce site', JSON.stringify(a));
