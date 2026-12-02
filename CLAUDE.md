@@ -489,10 +489,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **2 déc. · main remis au vert** : rouges des fusions du jour corrigés (annulés hors « Toutes », carte Achats accessible, page de l'aide à la demande, budget journée/ventes relevé +23/+22 Ko). `2026-12-02-main-vert.md`. Geste : aucun.
 - **2 déc. · Favoris par la page (5.501.0)** : 0 parti depuis la 5.476 (4/4 « conversation pas ouverte ») ; piste `trouverConv`, à confirmer au 1er envoi. `2026-12-02-favoris-envoi.md`. Geste : installer 5.501.0.
 - **2 déc. · Frise sans doublon (PR)** : un moment dit par Vinted et le transporteur, une fois (822 → 592) ; « Pourquoi ? » dit la source. Sans frise : n° de suivi inconnu. `2026-12-02-frise-transporteur.md`.
-- **1er déc. · Parrainage mis en avant (`claude/parrainage-visible`) (#1598)** : carte « Invite un vendeur » (règle du serveur, lien en un toucher, invités · payants · gagné). `2026-12-01-parrainage-visible.md`.
-- **1er déc. · « Une question ? » (`claude/aide-question`) (#1590)** : réponse de l'aide en un toucher, « Écrire à VRM », Discord (`VRM_DISCORD_AIDE`, `DISCORD_WEBHOOK_AIDE`, case décochée). `2026-12-01-aide-question.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

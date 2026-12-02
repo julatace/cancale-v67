@@ -69,7 +69,7 @@ import { brancherExtensionCapte } from './capteNotif/regle.js';   // (14 nov., l
 import { QrOrdinateur, ticketDeLAdresse } from './ConnexionQr.jsx';   // (14 nov., lot 119) connexion par QR
 import { jetonAideDeLAdresse } from './lienAideFond.js';   // (14 nov., lot 120) la page de l'aide — (2 déc., main-vert) le jeton par le fond léger,
 // la page elle-même À LA DEMANDE (src/LienAide.jsx hors du morceau App : budget de vitesse), avec sa propre attente.
-const VueLienAideDiff = React.lazy(() => import('./LienAide.jsx').then((m) => ({ default: m.VueLienAide })));
+const VueLienAideDiff = lazySur(() => import('./LienAide.jsx').then((m) => ({ default: m.VueLienAide })));
 const VueLienAide = (p) => <Suspense fallback={null}><VueLienAideDiff {...p}/></Suspense>;
 // Lus UNE fois au chargement : le ticket du QR (retiré de la barre d'adresse) et le lien de l'aide.
 const QR_A_APPROUVER = typeof window !== 'undefined' ? ticketDeLAdresse() : '';
