@@ -3034,7 +3034,7 @@ function BarresVenduRecu({ jours, hauteur = 96 }) {
 }
 
 // Le prénom du bonjour. ⚠️ Un EMAIL n'est jamais un prénom (16 oct., vu sur sa
-// capture iPhone : « Bon après-midi shopcancale35@gmail.com »). Ce qui contient
+// capture iPhone : « Bon après-midi vendeur@exemple.test »). Ce qui contient
 // « @ » ne se dit pas — « Bon après-midi » tout court : mieux vaut un blanc
 // qu'un faux (§5). Le réglage n'est pas réécrit : on ne touche pas à SA donnée.
 function prenomLisible(v) {
@@ -10428,7 +10428,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // fois est accueillie par le prénom de QUELQU'UN D'AUTRE. C'est la première
   // ligne du premier écran. Le prénom est un réglage synchronisé ; tant qu'il
   // est vide on dit « Bonjour » tout court — mieux vaut un blanc qu'un faux
-  // (§5). On ne le devine PAS depuis l'email : « vinted35260 » n'est pas un
+  // (§5). On ne le devine PAS depuis l'email : « boite-d » n'est pas un
   // prénom, et un prénom inventé est un faux.
   const [prenom, setPrenom] = useState(() => prenomLisible(load('vrm_prenom', '')));
   useEffect(() => onCloudReady(() => {

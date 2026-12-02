@@ -217,8 +217,8 @@ function normaliserEntrant(body, prof = 0) {
 
 // ⚠️ « HIDE MY EMAIL » D'iCLOUD RÉÉCRIT L'EXPÉDITEUR — mesuré le 30 août :
 // 37 des 453 emails conservés arrivent sous la forme
-//   no-reply_at_vinted_fr_t9zxbbb6tn7gbf_bcrq1890@icloud.com
-//   shipping_at_relay_vinted_com_t9zx4089tn7g48_18rq1890@icloud.com
+//   no-reply_at_vinted_fr_a1b2c3d4e5f6g7_exem0001@icloud.com
+//   shipping_at_relay_vinted_com_h8i9j0k1l2m3n4_exem0002@icloud.com
 // au lieu de `no-reply@vinted.fr` / `shipping@relay.vinted.com`. Tout test sur
 // l'expéditeur (`/shipping@|relay\.vinted/`, `/chronopost/`, `/@team\.vinted/`)
 // échoue donc sur ces emails-là. Le cas mesuré était un VRAI email de
