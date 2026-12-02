@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., tout-compter-2) docs/passation/2026-12-01-tout-compter-2.md : achats eBay rangés, halo « vendue » sur chaque site.
+  { id: 'tout-compter-2', date: '2026-12-01', titre: 'Achats eBay comptés, ventes partout au Stock', phrase: 'Tes achats eBay entrent aux registres ; une vente prouvée s’allume au Stock.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
   { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
   // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.
