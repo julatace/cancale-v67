@@ -25,6 +25,7 @@ Chaque flux jugé à part, compte par compte. Une CASSURE, jamais un simple âge
 | Vinted ventes, achats, annonces, messages | extension, à chaque visite | 48 h | ses frères (annonces, messages, profil, notifications, porte-monnaie, ventes, achats) ont moins de 24 h, ou l'extension a VU le compte depuis 12 h ; et le flux a plus de 48 h ET 48 h de retard sur eux |
 | Vinted avis | extension | 7 j | idem |
 | idem, 404/410/forme inconnue | compteurs `diag` du jour et de la veille (≥ 3), ligne `harvest_{uid}_forme_inconnue` | 24 h | frères frais |
+| idem, `lecture_commandes_absentes_{sold\|purchased}` (ext. 5.485+ : le 404 de `my_orders`, au plus 1/jour/navigateur) | compteurs `diag` | 24 h | frères frais ; CERTAIN dès 1 ⇒ « Vinted a changé » (sold ⇒ ventes, purchased ⇒ achats) |
 | Vestiaire ventes, annonces, messages | extension (lus ensemble) | 48 h | un des trois en retard de 48 h sur les deux autres, frais |
 | eBay commandes | serveur, matin et soir | 48 h | un compte ACTIF du registre (jamais le principal sous-entendu) |
 | e-mails reçus | serveur | 72 h | après au moins 10 reçus en 21 j |
@@ -75,7 +76,5 @@ le cron de `main` ; `--prouve` : 18/18 mutations rouges.
 
 ## Ce qui reste
 
-- L'extension ne compte pas le 404 de `my_orders` (aucune clé `diag`) : la noter
-  (`lecture_orders_sold_404`) rendrait le message « Vinted a changé » sûr dès un
-  compte. Lot de l'agent du panneau.
+- (2 déc.) L'extension 5.485+ compte ce 404 (`lecture_commandes_absentes_*`) : pris en compte, certain dès 1.
 - La lecture des ventes elle-même (404 depuis le 23 nov.) n'est pas réparée ici.
