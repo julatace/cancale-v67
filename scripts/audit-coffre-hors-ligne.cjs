@@ -116,7 +116,7 @@ function sources() {
   let ko = 0; const out = [];
   const dit = (bon, quoi, d) => { if (!bon) ko++; out.push(`${bon ? 'OK  ' : 'KO  '}${quoi}${d ? ' — ' + d : ''}`); };
   const sans = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const fichiers = ['src/App.jsx', 'src/ecrans/Comptabilite.jsx', 'src/ecrans/HorsLigne.jsx', 'src/LienAide.jsx'];
+  const fichiers = ['src/App.jsx', 'src/ecrans/Comptabilite.jsx', 'src/ecrans/HorsLigne.jsx', 'src/LienAide.jsx', 'src/lienAideFond.js'];   // (2 déc., main-vert) + le fond léger du lien de l'aide
   const fautes = [];
   for (const f of fichiers) {
     const t = sans(fs.readFileSync(path.join(R, f), 'utf8'));

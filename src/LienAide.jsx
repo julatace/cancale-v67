@@ -19,27 +19,18 @@ import React from 'react';
 import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { projectionLienAide } from './lienAideProjection.js';
+import { ROUTE, PARAM_AIDE, CLE_ACTIFS, appel, lireActifs, ecrireActifs, useLienAideAJour, jetonAideDeLAdresse } from './lienAideFond.js';   // (2 déc., main-vert) le fond léger, dans le morceau App
+export { PARAM_AIDE, useLienAideAJour, jetonAideDeLAdresse };
 import { lirePhoto, pointsDeRetrait } from './journeeHorsLigne.js';
 import { stockageCoffre, attendreCoffre } from './coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la photo chiffrée
 import { Plaque, Bouton, Pourquoi, Feuille } from './natif/index.js';
 import { grouperCode } from './natif/grouperCode.js';   // (2 déc., main-vert) le module léger, pas l'écran des retraits (budget de vitesse)
 import './styles-confort.css';
+import './styles-lien-aide.css';   // (2 déc., main-vert) les règles de la page de l'aide, chargées avec elle
 import { accompagner } from './accompagnement.js';   // (14 nov.) l'échec d'un geste en mots simples
 // « 2026-11-15 » ⇒ « sam. 15 nov. » (la langue de l'appareil).
 export const jourCourt = (j) => { try { return /^\d{4}-\d{2}-\d{2}$/.test(j) ? new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(j + 'T12:00:00')) : ''; } catch (_) { return j; } };
 
-const ROUTE = '/api/compte?mode=lien-aide';
-export const PARAM_AIDE = 'aide';
-const CLE_ACTIFS = 'vrm_lien_aide_actifs';   // sur cet appareil : [{ id, exp }] — de quoi savoir s'il faut renvoyer la photo
-const appel = async (methode, corps, entetes = {}, q = '') => {
-  try {
-    const r = await fetch(ROUTE + q, { method: methode, headers: { ...(corps ? { 'Content-Type': 'application/json' } : {}), ...entetes }, ...(corps ? { body: JSON.stringify(corps) } : {}), cache: 'no-store' });
-    const j = await r.json().catch(() => ({}));
-    return { status: r.status, j: j || {} };
-  } catch (_) { return { status: 0, j: {} }; }
-};
-const lireActifs = () => { try { const l = JSON.parse(localStorage.getItem(CLE_ACTIFS) || '[]'); return Array.isArray(l) ? l.filter((x) => x && x.id && Number(x.exp) > Date.now()) : []; } catch (_) { return []; } };
-const ecrireActifs = (l) => { try { localStorage.setItem(CLE_ACTIFS, JSON.stringify(l)); } catch (_) {} };
 const quand = (ms) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
 // « mercredi 20:54 » : le jour en entier (le réglage du vendeur).
 const quandLong = (ms) => { try { return new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(ms)); } catch (_) { return ''; } };
@@ -63,30 +54,6 @@ const TRACES = {
   link: <><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></>,
 };
 const Ic = ({ n, t = 18 }) => <svg width={t} height={t} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{TRACES[n]}</svg>;
-
-export function useLienAideAJour(uid, entetes) {
-  React.useEffect(() => {
-    if (!uid) return undefined;
-    let dernier = '';
-    const envoyer = async () => {
-      const actifs = lireActifs();
-      if (!actifs.length) return;
-      await attendreCoffre(uid);
-      const photo = lirePhoto(uid, stockageCoffre(uid));
-      if (!photo) return;
-      const proj = projectionLienAide(photo);
-      const sig = JSON.stringify(proj);
-      if (sig === dernier) return;
-      dernier = sig;
-      for (const a of actifs) await appel('POST', { action: 'maj', id: a.id, projection: proj }, entetes());
-    };
-    const t = setInterval(envoyer, 5 * 60000);
-    const f = () => { setTimeout(envoyer, 1500); };
-    window.addEventListener('vrm:save', f);
-    envoyer();
-    return () => { clearInterval(t); window.removeEventListener('vrm:save', f); };
-  }, [uid, entetes]);
-}
 
 // Le QR du lien (pour que l'aide le scanne sur l'écran du vendeur) : fabriqué ICI, rien ne part.
 // (2 déc., main-vert) qrcode-generator est chargé À LA DEMANDE (audit-morceau-app : jamais en statique dans le morceau App).
@@ -194,10 +161,6 @@ export function ReglageLienAide({ uid, entetes, toast = () => {}, Photo = null }
       </Feuille>
     </div>
   );
-}
-
-export function jetonAideDeLAdresse() {
-  try { const v = new URL(window.location.href).searchParams.get(PARAM_AIDE); return v && /^[A-Za-z0-9_-]{22}\.\d{13}\.[A-Za-z0-9_-]{43}$/.test(v) ? v : ''; } catch (_) { return ''; }
 }
 
 // « Relais Pressing du Marché, 4 place …, 75011 Paris » ⇒ nom « Relais Pressing du Marché », adresse « 4 place …, 75011 Paris ».
