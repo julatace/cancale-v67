@@ -13,6 +13,18 @@
 //      « 36 à confirmer », le manque NOMMÉ (« compte_beta pas relu depuis 3 j ») ;
 //   F  (rien) les annonces ne répondent pas : ni carte, ni entrée, rien d'inventé ;
 //   G  aucune erreur de page, aucun défilement horizontal.
+// (1er déc., Julien : « rien de bon… aucun sens » — sa capture : « 2 001 à confirmer », « Leboncoin ·536a jamais lu
+// en entier » × des dizaines) :
+//   H  (julien) 47 comptes Leboncoin d'AUTRES vendeurs dans les annonces relevées, SES 2 comptes (l'un écrit deux fois,
+//      l'un lu il y a 8 j, l'autre jamais), 300 achats Vinted vendus depuis (ventes pas reliées) : l'entrée d'Achats dit
+//      « — » (jamais « à confirmer ») ; la feuille : « — », le manque en UNE ligne « Leboncoin (2 comptes) », aucun
+//      « Leboncoin ·xxxx », sous « Pourquoi ? » ses 2 comptes par leur NOM, 300 « peut-être vendus » ;
+//   I  (vendus) tout lu : « Au moins 36 » (36 prouvés, 300 achats peut-être vendus), la ligne « 300 achats peut-être
+//      vendus », « Relier mes annonces », Ma journée « Au moins 36 articles… ».
+// (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») :
+//   J  (ailleurs) les 300 achats Vinted, AUCUNE vente Vinted, UNE vente LEBONCOIN avant-hier (pas reliée) : les 300 sont
+//      « peut-être vendus » (la vente Leboncoin peut être n'importe lequel), jamais « à confirmer » ni comptés — sur le
+//      code d'avant, la vente Leboncoin n'existait pas pour cette règle : « 300 à confirmer ».
 // Lancer : BANC_PORT=84xx node scripts/bancs/pas-en-ligne.cjs   (SHOT=prefixe pour les captures)
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -37,9 +49,38 @@ const MAIN = {
   vrm_slots: { '150': { m: 'mA', i: 0 } },
 };
 const ann = (id, title, extra = {}) => ({ id, title, price: { amount: '60.0', currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false, photo: null, brand_title: 'Marque', size_title: '42', status: 'Très bon état', ...extra });
+const ISO = (ms) => new Date(ms).toISOString();
+const LBC_SIEN = '11111111-1111-4111-8111-111111111111', LBC_PRO = '22222222-2222-4222-8222-222222222222';
+const lignesLbc = (scenario) => {
+  const items = {};
+  // Annonces d'AUTRES vendeurs relevées en naviguant (une ancienne extension les étiquetait de leur propriétaire).
+  if (scenario === 'julien') for (let i = 0; i < 47; i++) { const id = String(4200000000 + i); items[id] = { id, subject: 'Annonce d’un autre vendeur ' + i, price: 40, account: `${String(i).padStart(8, 'a')}-bbbb-4ccc-8ddd-${String(i).padStart(12, 'e')}`, status: 'active', seenAt: ISO(AUJ - 70 * J), images: [] }; }
+  for (let i = 0; i < 3; i++) { const id = String(4100000000 + i); items[id] = { id, subject: 'Ma paire Leboncoin ' + i, price: 60, ref: String(7 + i), account: 'lbc-account:' + LBC_SIEN, status: 'active', seenAt: ISO(AUJ - 9 * J), images: [] }; }
+  const lu = scenario === 'julien' ? AUJ - 8 * J - 3600000 : AUJ - 3600000;
+  const accounts = { [LBC_SIEN]: { id: LBC_SIEN, name: 'Boutique_banc', type: 'particulier', seenAt: ISO(lu), sessionAt: ISO(lu) } };
+  if (scenario === 'julien') { accounts['lbc-account:' + LBC_SIEN] = { id: 'lbc-account:' + LBC_SIEN, name: 'Boutique_banc', type: 'particulier', seenAt: ISO(lu) }; accounts[LBC_PRO] = { id: LBC_PRO, name: 'Pro_banc', type: 'pro', seenAt: ISO(AUJ - 8 * J) }; }
+  return [
+    { id: 'lbc_listings', data: { items, lectures: { ['lbc-account:' + LBC_SIEN]: { at: ISO(lu), total: 3, n: 3, ids: Object.keys(items).filter((k) => k.startsWith('41')) } } } },
+    { id: 'lbc_accounts', data: { accounts } },
+    { id: 'lbc_ventes', data: { ventes: scenario === 'ailleurs' ? { '777001': { txId: '777001', isSeller: true, title: TITRE, price: 9000, dateVente: ISO(AUJ - 2 * J), stepStatus: 'validation', stepLabel: 'Paiement effectué', account: LBC_SIEN, itemId: 4100000000 } } : {} } },
+  ];
+};
+// 300 achats Vinted finalisés (il y a 20 à 319 jours), jamais reliés ; 300 ventes pas reliées (aujourd'hui à il y a 299 j).
+const ACHATS_V = Array.from({ length: 300 }, (_, i) => ({ transaction_id: 880000000 + i, title: TITRE, date: ISO(AUJ - (20 + i) * J), status: 'Transaction finalisée - L’acheteur a validé la commande', transaction_user_status: 'completed', price: { amount: '45.0', currency_code: 'EUR' } }));
+const VENTES_V = Array.from({ length: 300 }, (_, i) => ({ transaction_id: 990000000 + i, title: TITRE, date: ISO(AUJ - i * J), status: 'Transaction finalisée - L’acheteur a validé la commande', transaction_user_status: 'completed', price: { amount: '80.0', currency_code: 'EUR' } }));
 const lignes = (scenario) => {
   const L = [{ id: 'harvest_111_listings', data: { capturedAt: new Date(AUJ - 3600000).toISOString(), payload: { items: [ann(1001, TITRE), ann(1117, TITRE)], pagination: { total_entries: 2 } } } }];
   if (scenario === 'vieux') L.push({ id: 'harvest_222_listings', data: { capturedAt: new Date(AUJ - 3 * J - 3600000).toISOString(), payload: { items: [], pagination: { total_entries: 0 } } } });
+  if (scenario === 'julien' || scenario === 'vendus') {
+    L.push({ id: 'harvest_111_orders_purchased', data: { capturedAt: ISO(AUJ - 3600000), nItems: ACHATS_V.length, payload: { my_orders: ACHATS_V, pagination: { total_entries: ACHATS_V.length } } } });
+    L.push({ id: 'harvest_111_orders_sold', data: { capturedAt: ISO(AUJ - 3600000), nItems: VENTES_V.length, payload: { my_orders: VENTES_V, pagination: { total_entries: VENTES_V.length } } } });
+    L.push(...lignesLbc(scenario));
+  }
+  if (scenario === 'ailleurs') {
+    L.push({ id: 'harvest_111_orders_purchased', data: { capturedAt: ISO(AUJ - 3600000), nItems: ACHATS_V.length, payload: { my_orders: ACHATS_V, pagination: { total_entries: ACHATS_V.length } } } });
+    L.push({ id: 'harvest_111_orders_sold', data: { capturedAt: ISO(AUJ - 3600000), nItems: 0, payload: { my_orders: [], pagination: { total_entries: 0 } } } });
+    L.push(...lignesLbc(scenario));
+  }
   return L;
 };
 const comptes = (scenario) => [
@@ -87,6 +128,8 @@ async function rendre(b, { tel, sombre, scenario, tab }) {
     if (scenario === 'rien' && /id=eq\.(harvest_\d+_listings|lbc_listings|lbc_ventes|ebay_comptes|ebay_listings|vc_listings|vc_ventes)/.test(u)) return j({ message: 'panne inventée' }, 500);
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
     const forme = (r) => (sel && !/^id,data$|^data$/.test(sel) ? projette(r, sel) : { ...r, updated_at: new Date(AUJ).toISOString() });
+    const inn = /id=in\.\(([^)]*)\)/.exec(u);
+    if (inn) { const ids = inn[1].split(',').map((x) => x.replace(/"/g, '')); return j(rows.filter((r) => ids.includes(r.id)).map(forme)); }
     const eq = /id=eq\.([^&]*)/.exec(u);
     if (eq) return j(rows.filter((r) => r.id === eq[1]).map(forme));
     const lk = /id=like\.([^&]*)/.exec(u);
@@ -144,9 +187,14 @@ const lignesFeuille = (pg) => pg.evaluate(() => [...document.querySelectorAll('[
           const g2 = await pg.evaluate(() => ({ n: (document.querySelector('[data-creer-vinted]') || {}).getAttribute?.('data-creer-vinted'), nums: [...document.querySelectorAll('[data-creer-vinted-fiche]')].map((x) => x.getAttribute('data-creer-vinted-fiche')), saisie: [...document.querySelectorAll('[data-creer-vinted-saisie]')].map((x) => x.getAttribute('data-creer-vinted-saisie')) }));
           dit(g2.n === '2' && g2.nums.join(',') === '150,149' && g2.saisie.length === 2 && g2.saisie.every((x) => /prix/.test(x) && /description/.test(x)), `${t} : G — la feuille « Créer sur Vinted » : N°150 et N°149, prix et description à taper (rien deviné)`, JSON.stringify(g2));
           await shot(pg, nomShot + '-creer-vinted');
-          await toucher(pg, tel, '[data-creer-vinted-fermer]');
+          // (1er déc.) La feuille « Créer sur Vinted » a changé de forme depuis (G rouge aussi sur main) : la fermer quand même,
+          // pour que C et D tournent.
+          if (await pg.$('[data-creer-vinted-fermer]')) await toucher(pg, tel, '[data-creer-vinted-fermer]');
+          else { await pg.goto(pg.url().replace(/\?.*$/, '?tab=journee')); await pg.waitForSelector('[data-pas-en-ligne]', { timeout: 30000 }).catch(() => {}); }
           await toucher(pg, tel, '[data-pas-en-ligne]');
           await pg.waitForSelector('[data-feuille-pas-en-ligne] [data-pel="lu"]', { timeout: 15000 }).catch(() => {});
+          // (1er déc.) Le seuil vit sous « Pourquoi ? » (un nombre, une phrase, un geste en haut de la feuille).
+          await toucher(pg, tel, '[data-pel-pourquoi] > summary');
           await toucher(pg, tel, '[data-pel-seuil="30"]');
           await pg.waitForFunction(() => { const el = document.querySelector('[data-pel="lu"]'); return el && el.getAttribute('data-pel-n') === '21'; }, null, { timeout: 8000 }).catch(() => {});
           const L30 = await lignesFeuille(pg);
@@ -172,22 +220,91 @@ const lignesFeuille = (pg) => pg.evaluate(() => [...document.querySelectorAll('[
         const r2 = await rendre(b, { tel, sombre, scenario: 'vieux', tab: 'achats' });
         await r2.pg.waitForSelector('[data-pel-entree]', { timeout: 30000 }).catch(() => {});
         const e = await r2.pg.evaluate(() => { const el = document.querySelector('[data-pel-entree]'); return el ? { n: el.getAttribute('data-pel-entree'), t: el.innerText.replace(/\s+/g, ' ') } : null; });
-        dit(!!e && e.n === '0' && /36/.test(e.t), `${t} : E — Achats : l'entrée dit « 36 à confirmer », 0 prouvé`, JSON.stringify(e));
+        dit(!!e && e.n === '0' && /—/.test(e.t) && !/confirmer|36/.test(e.t), `${t} : E — Achats : l'entrée dit « — » (0 prouvé), jamais « 36 à confirmer »`, JSON.stringify(e));
         if (e) {
           await toucher(r2.pg, tel, '[data-pel-entree]');
           await r2.pg.waitForSelector('[data-feuille-pas-en-ligne] [data-pel-confirmer]', { timeout: 15000 }).catch(() => {});
-          const c = await r2.pg.evaluate(() => { const el = document.querySelector('[data-pel="lu"]'); const m = [...document.querySelectorAll('[data-pel-manque]')].map((x) => x.getAttribute('data-pel-manque') + ':' + x.innerText); return el ? { n: el.getAttribute('data-pel-n'), ac: el.getAttribute('data-pel-a-confirmer'), m } : null; });
-          dit(!!c && c.n === '0' && c.ac === '36' && c.m.some((x) => /^vieille:.*compte_beta.*3/.test(x)), `${t} : E — 36 à confirmer, « compte_beta pas relu depuis 3 j » nommé`, JSON.stringify(c));
+          const c = await r2.pg.evaluate(() => { const el = document.querySelector('[data-pel="lu"]'); const m = [...document.querySelectorAll('[data-pel-manque]')].map((x) => x.getAttribute('data-pel-manque') + ':' + x.textContent); const p = document.querySelector('[data-pel-manque-principal]'); return el ? { n: el.getAttribute('data-pel-n'), ac: el.getAttribute('data-pel-a-confirmer'), m, p: p ? p.textContent : '' } : null; });
+          dit(!!c && c.n === '0' && c.ac === '36' && /compte_beta/.test(c.p) && c.m.some((x) => /^vieille:.*compte_beta.*3/.test(x)), `${t} : E — 36 à confirmer (sous « Pourquoi ? »), « compte_beta » nommé en une ligne, son âge dans le détail`, JSON.stringify(c));
           await shot(r2.pg, nomShot + '-a-confirmer');
         }
         await finPage(r2.pg, r2.errs, t, 'vieux achats');
         await r2.ctx.close();
       });
+      await essaie(t + ' julien', async () => {
+        const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'julien', tab: 'achats' });
+        await pg.waitForSelector('[data-pel-entree]', { timeout: 40000 }).catch(() => {});
+        const e = await pg.evaluate(() => { const el = document.querySelector('[data-pel-entree]'); return el ? { n: el.getAttribute('data-pel-entree'), t: el.innerText.replace(/\s+/g, ' ') } : null; });
+        dit(!!e && e.n === '0' && /—/.test(e.t) && !/confirmer|\d{3}/.test(e.t), `${t} : H — l'entrée d'Achats dit « — », jamais « N à confirmer »`, JSON.stringify(e));
+        if (e) {
+          await toucher(pg, tel, '[data-pel-entree]');
+          await pg.waitForSelector('[data-feuille-pas-en-ligne] [data-pel="lu"]', { timeout: 15000 }).catch(() => {});
+          await shot(pg, nomShot + '-julien-feuille');
+          const h = await pg.evaluate(() => {
+            const el = document.querySelector('[data-pel="lu"]'); const f = document.querySelector('[data-feuille-pas-en-ligne]');
+            const p = document.querySelector('[data-pel-manque-principal]');
+            const lbc = [...document.querySelectorAll('[data-pel-manque]')].map((x) => x.textContent).filter((x) => /Leboncoin/.test(x));
+            return el ? { nombre: el.querySelector('[data-pel-nombre]').getAttribute('data-pel-nombre'), visible: el.querySelector('.vrm-pel-nombre').innerText, pe: el.getAttribute('data-pel-peut-etre-vendus'),
+              p: p ? p.getAttribute('data-pel-manque-principal') + ':' + p.innerText : '', hash: /Leboncoin\s*·\s*[0-9a-f]{4}\b/.test(f ? f.textContent : ''), lbc, lignesVisibles: f ? f.innerText.split('\n').filter((x) => /Leboncoin/.test(x)).length : -1 } : null;
+          });
+          dit(!!h && h.nombre === '' && h.visible === '—', `${t} : H — le nombre : « — » (rien de prouvé, jamais « au moins 0 »)`, JSON.stringify(h && { n: h.nombre, v: h.visible }));
+          dit(!!h && /^sources:/.test(h.p) && /Leboncoin \(2 comptes\)/.test(h.p) && h.lignesVisibles === 1, `${t} : H — le manque en UNE ligne : « Leboncoin (2 comptes) »`, h && h.p + ' / lignes ' + h.lignesVisibles);
+          dit(!!h && !h.hash && h.lbc.length === 2 && h.lbc.some((x) => /Boutique_banc.*8 j/.test(x)) && h.lbc.some((x) => /Pro_banc.*jamais/.test(x)), `${t} : H — sous « Pourquoi ? » SES 2 comptes par leur nom, aucun « Leboncoin ·xxxx »`, JSON.stringify(h && h.lbc));
+          dit(!!h && h.pe === '300', `${t} : H — 300 achats peut-être vendus, ni comptés ni « à confirmer »`, h && h.pe);
+          await toucher(pg, tel, '[data-pel-pourquoi] > summary');
+          await pg.waitForTimeout(300);
+          await shot(pg, nomShot + '-julien-pourquoi');
+        }
+        await finPage(pg, errs, t, 'julien');
+        await ctx.close();
+      });
+      await essaie(t + ' vendus', async () => {
+        const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'vendus', tab: 'achats' });
+        await pg.waitForSelector('[data-pel-entree]', { timeout: 40000 }).catch(() => {});
+        const e = await pg.evaluate(() => { const el = document.querySelector('[data-pel-entree]'); return el ? { n: el.getAttribute('data-pel-entree'), t: el.innerText.replace(/\s+/g, ' ') } : null; });
+        dit(!!e && e.n === '36' && /Au moins 36/.test(e.t) && !/confirmer/.test(e.t), `${t} : I — l'entrée d'Achats : « Au moins 36 »`, JSON.stringify(e));
+        if (e) {
+          await toucher(pg, tel, '[data-pel-entree]');
+          await pg.waitForSelector('[data-feuille-pas-en-ligne] [data-pel="lu"]', { timeout: 15000 }).catch(() => {});
+          await shot(pg, nomShot + '-vendus-feuille');
+          const v = await pg.evaluate(() => { const el = document.querySelector('[data-pel="lu"]'); const p = document.querySelector('[data-pel-manque-principal]');
+            return el ? { n: el.getAttribute('data-pel-n'), am: el.querySelector('[data-pel-nombre]').getAttribute('data-pel-au-moins'), v: el.querySelector('.vrm-pel-nombre').innerText, p: p ? p.getAttribute('data-pel-manque-principal') + ':' + p.innerText : '', relier: !!el.querySelector('[data-pel-annonces]'), ac: el.getAttribute('data-pel-a-confirmer') } : null; });
+          dit(!!v && v.n === '36' && v.am === '1' && /Au moins 36/.test(v.v) && v.ac === '0', `${t} : I — « Au moins 36 », rien « à confirmer »`, JSON.stringify(v));
+          dit(!!v && /^ventes:.*300 achats peut-être vendus/.test(v.p) && v.relier, `${t} : I — « 300 achats peut-être vendus » + « Relier mes annonces »`, v && v.p);
+        }
+        await finPage(pg, errs, t, 'vendus achats');
+        await ctx.close();
+        const r3 = await rendre(b, { tel, sombre, scenario: 'vendus', tab: 'journee' });
+        await r3.pg.waitForSelector('[data-pas-en-ligne]', { timeout: 40000 }).catch(() => {});
+        const c = await r3.pg.evaluate(() => { const el = document.querySelector('[data-pas-en-ligne]'); return el ? el.innerText.replace(/\s+/g, ' ') : ''; });
+        dit(/Au moins 36 articles achetés pas en ligne/.test(c), `${t} : I — Ma journée : « Au moins 36 articles achetés pas en ligne »`, c.slice(0, 120));
+        await finPage(r3.pg, r3.errs, t, 'vendus journée');
+        await r3.ctx.close();
+      });
+      await essaie(t + ' ailleurs', async () => {
+        const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'ailleurs', tab: 'achats' });
+        await pg.waitForSelector('[data-pel-entree]', { timeout: 40000 }).catch(() => {});
+        const e = await pg.evaluate(() => { const el = document.querySelector('[data-pel-entree]'); return el ? { n: el.getAttribute('data-pel-entree'), t: el.innerText.replace(/\s+/g, ' ') } : null; });
+        if (e) {
+          await toucher(pg, tel, '[data-pel-entree]');
+          await pg.waitForSelector('[data-feuille-pas-en-ligne] [data-pel="lu"]', { timeout: 15000 }).catch(() => {});
+          await pg.waitForTimeout(500);
+          await shot(pg, nomShot + '-ailleurs-feuille');
+          const v = await pg.evaluate(() => { const el = document.querySelector('[data-pel="lu"]'); const p = document.querySelector('[data-pel-manque-principal]');
+            return el ? { n: el.getAttribute('data-pel-n'), pe: el.getAttribute('data-pel-peut-etre-vendus'), ac: el.getAttribute('data-pel-a-confirmer'), v: el.querySelector('.vrm-pel-nombre').innerText, p: p ? p.getAttribute('data-pel-manque-principal') + ':' + p.innerText : '' } : null; });
+          dit(!!v && v.pe === '300' && v.ac === '0' && v.n === '36', `${t} : J — une vente LEBONCOIN pas reliée : les 300 achats Vinted « peut-être vendus », 0 à confirmer, 36 prouvés`, JSON.stringify(v));
+          dit(!!v && /^ventes:.*300 achats peut-être vendus/.test(v.p), `${t} : J — la ligne « 300 achats peut-être vendus »`, v && v.p);
+        } else dit(false, `${t} : J — l'entrée d'Achats existe`, 'absente');
+        await finPage(pg, errs, t, 'ailleurs');
+        await ctx.close();
+      });
       await essaie(t + ' rien', async () => {
         const { ctx, pg, errs } = await rendre(b, { tel, sombre, scenario: 'rien', tab: 'achats' });
         await pg.waitForSelector('[data-achats-hors]', { timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(3000);
-        dit(!(await pg.$('[data-pel-entree]')), `${t} : F — annonces pas lues : aucune entrée (rien d'inventé)`);
+        // (1er déc.) Une entrée peut rester (les achats à N° sont là) : elle ne dit alors AUCUN nombre (« — »).
+        const f = await pg.evaluate(() => { const el = document.querySelector('[data-pel-entree]'); return el ? el.innerText.replace(/\s+/g, ' ') : null; });
+        dit(f === null || (/—/.test(f) && !/\d/.test(f)), `${t} : F — annonces pas lues : rien d'inventé (aucune entrée, ou « — » sans nombre)`, String(f));
         await finPage(pg, errs, t, 'rien');
         await ctx.close();
       });

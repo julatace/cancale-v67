@@ -96,7 +96,10 @@ export const caAnnee = (ligne, annee) => {
   // Ventes (`nonComptees`), elles font du CA de l'année un MINIMUM, dit.
   const nc = ligne.nonComptees && Number(ligne.nonComptees.n);
   if (nc > 0) raisons.push(`${nc} vente${nc > 1 ? 's' : ''} dont l'argent ne se lit pas (${Object.keys(ligne.nonComptees.par || {}).map((k) => k.split('|')[0]).filter((x, i, a) => a.indexOf(x) === i).join(', ') || 'plateforme non dite'})`);
-  return { ca: r2(ca), mois, partiel: raisons.length > 0, raisons, aDaterSur: sur ? { n: sur.n, ca: r2(sur.ca) } : null };
+  // (1er déc., cloture-simple) Les MÊMES manques, en nombres (l'écran les dit dans la langue, à côté du chiffre) :
+  // aucun calcul neuf, ce sont les valeurs qui font les phrases ci-dessus.
+  const manques = { pasLus: pasSu, illisibles, sansDate: Math.max(0, nAdReste), nonComptees: nc > 0 ? nc : 0 };
+  return { ca: r2(ca), mois, partiel: raisons.length > 0, raisons, manques, aDaterSur: sur ? { n: sur.n, ca: r2(sur.ca) } : null };
 };
 
 // Un seuil : où on en est, et ce que ça veut dire. `ca` est un MINIMUM quand

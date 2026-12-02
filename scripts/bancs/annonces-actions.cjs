@@ -194,7 +194,10 @@ const segment = async (pg, tel, e) => { for (let k = 0; k < 2; k++) { await gest
 // Le mode « sélection » d'une action (téléphone) : « ⋯ » puis l'action ; ses cases se cochent au toucher de la rangée.
 const modeAction = async (pg, k) => {
   await pg.locator('[data-eg-actions]:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
-  await geste(pg, true, '[data-eg-actions]'); await geste(pg, true, `[data-eg-action="${k}"]`);
+  await geste(pg, true, '[data-eg-actions]');
+  // (1er déc., lot debutant-1) le menu rangé : un geste rare est sous « Avancé ».
+  if (!(await pg.locator(`[data-eg-action="${k}"]:visible`).count())) await geste(pg, true, '[data-eg-avance]');
+  await geste(pg, true, `[data-eg-action="${k}"]`);
   return pg.waitForFunction((k) => !!document.querySelector(`[data-eg-ecran][data-eg-selection="${k}"]`), k, { timeout: 5000 }).then(() => true).catch(() => false); };
 const cocher = async (pg, tel, id) => (tel ? geste(pg, true, `[data-eg-article="vinted#${id}"]`) : pg.evaluate((id) => { const l = [...document.querySelectorAll('[data-tt-ligne]')].find((x) => x.getAttribute('data-eg-article') === 'vinted#' + id && x.getClientRects().length); const c = l && l.querySelector('[data-tt-coche], input[type="checkbox"]'); if (c) c.click(); return !!c; }, id));
 const lancer = (pg, tel, k) => pg.evaluate(([tel, k]) => { const b = [...document.querySelectorAll(tel ? `[data-eg-lancer="${k}"]` : `[data-tt-action-directe="${k}"]`)].find((x) => x.getClientRects().length);

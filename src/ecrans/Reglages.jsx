@@ -763,7 +763,9 @@ function GroupeComptes({ plateforme, n, enfants, pasSu, onRelire, attrs }) {
   );
 }
 // Les groupes Vestiaire, Leboncoin et eBay (Vinted est rendu par l'écran, avec ses outils).
-function ComptesAutresSites({ lu, relire }) {
+function ComptesAutresSites({ lu: luTout, relire, seul = null }) {
+  // (1er déc., brancher-vrm) `seul` = { site, id } : la fiche d'UN compte dans « Mes comptes » (les mêmes cartes, les mêmes gestes).
+  const lu = seul ? Object.fromEntries(['vestiaire', 'leboncoin', 'ebay'].map((p) => [p, p !== seul.site ? undefined : Array.isArray(luTout && luTout[p]) ? luTout[p].filter((c) => String(p === 'ebay' ? c.ref : c.id) === String(seul.id)) : (luTout ? luTout[p] : undefined)])) : luTout;
   const [exclus, setExclus] = useComptesExclus();
   const maintenant = Date.now();
   const basculer = (plateforme, id) => { const n = basculerExclu(exclus, plateforme, id); setExclus(n); save(CLE_COMPTES_EXCLUS, n); };
@@ -834,7 +836,9 @@ function ComptesAutresSites({ lu, relire }) {
    Messages), tous rendus par <Comptabilite/>. On a donc retiré d'ici tout ce
    qui était en doublon (numérotation, sélecteur d'achat, vues, conversations,
    bordereaux) — un seul endroit par chose. */
-function VintedAccounts({ accounts, setAccounts, baseKO, onRetour }) {
+// (1er déc., brancher-vrm) « Comptes liés » est fondu dans « Mes comptes » : `mode` = 'fiche' (la carte d'UN compte, `uid`, dans sa
+// fiche) · 'global' (ce qui vaut pour tous : comptes masqués, déjà reliés ailleurs, l'accueil des comptes reliés) · 'complet' (l'écran d'avant).
+function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'complet', uid: uidSeul = null }) {
   const [loading, setLoading] = useState(false);
 
   const [labels, setLabels] = useStateCle('vinted_account_labels', () => load('vinted_account_labels', {}));
@@ -1212,7 +1216,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour }) {
     if (Array.isArray(list)) setAccounts(list);
     setLoading(false);
   };
-  useEffect(() => { refreshAccounts(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { if (mode !== 'fiche') refreshAccounts(); /* eslint-disable-next-line */ }, []);
 
 
   // ── TOUT REMETTRE : le seul écran qui décide de ce qui manque ──────────────
@@ -1315,32 +1319,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour }) {
     );
   };
 
-  return (
-    <div className="vrm-cl-ecran vrm-fu-ecran" data-comptes-lies="">
-      {onRetour && <Bouton variante="discret" className="vrm-settings-back" onClick={onRetour}>‹ {tr('menu.parametres')}</Bouton>}
-      <ScreenHead icon="link" title="Comptes liés"
-        right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(); relireAutres(); }}>{loading ? '…' : 'Actualiser'}</Bouton>}/>
-      <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
-      {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
-      {nbExclus > 0 && (
-        <div className="vrm-cl-alerte">
-          <span>{nbExclus} compte{nbExclus>1?'s':''} Vinted masqué{nbExclus>1?'s':''}</span>
-          <Bouton data-tout-reafficher onClick={toutAfficher} disabled={remise}>{remise ? '…' : 'Tout réafficher'}</Bouton>
-        </div>
-      )}
-      <GroupeComptes plateforme="vinted" n={accounts.length || null} attrs={{ 'data-comptes-actifs': nbActifs, 'data-comptes-bannis': nbBannis }}
-        enfants={accounts.length === 0
-          ? (baseKO
-            ? <LignePanne>Liste des comptes pas lue (pas vide) : rien n'est perdu.</LignePanne>
-            : <div className="vrm-cl-vide" data-comptes-vide="vinted"><a className="vrm-b vrm-b-discret vrm-cl-bouton" href={URL_SITE_COMPTE.vinted} target="_blank" rel="noreferrer">Ouvrir Vinted</a></div>)
-          : accounts.map(carteVinted)}/>
-      <ComptesAutresSites lu={autres} relire={relireAutres}/>
-      {/* (8 nov.) L'accueil d'un compte relié (src/CompteRelie.jsx), rattrapable ici : la feuille revient
-          avec les derniers comptes reliés, leur première lecture et leurs choix. */}
-      <div className="vrm-cl-revoir" style={{display:'flex',justifyContent:'center'}}>
-        <Bouton variante="discret" icone="link" data-comptes-relies-revoir="" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:comptes-relies-revoir')); }catch(_){} }}>Revoir l’accueil des comptes reliés</Bouton>
-      </div>
-
+  const modale = (<>
       {/* ── MODALE : SUPPRIMER LES DONNÉES D'UN COMPTE (ciblé, récupérable) ──── */}
       {delCible && (()=>{ const acc = delCible;
         const Case = ({ k, titre, sous }) => (
@@ -1358,7 +1337,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour }) {
           <FermeAuRetour fermer={()=>!delBusy&&setDelCible(null)}/>
           <div onClick={e=>e.stopPropagation()} style={{background:C.bg,width:'100%',maxWidth:520,maxHeight:'92vh',borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden',paddingBottom:'env(safe-area-inset-bottom)',}}>
             <div style={{padding:'14px 16px',borderBottom:`1px solid ${C.border}`,display:'flex',alignItems:'center',gap:10}}>
-              <span style={{flexShrink:0,width:34,height:34,borderRadius:12,background:`${C.danger}14`,color:C.danger,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon name="trash" size={17}/></span>
+              <span className="vrm-ic-tuile" style={{'--ic-tuile-taille':'34px'}}><Icon name="trash" size={17}/></span>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:15,fontWeight:700,color:C.text}}>Supprimer les données de « {accountName(acc)} »</div>
                 <div style={{fontSize:12,color:C.muted}}>Choisis ce que tu effaces. Rien ne part tant que tu n'as pas confirmé.</div>
@@ -1414,6 +1393,58 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour }) {
           </div>
         </ModaleAccessible>
       ); })()}
+  </>);
+  const alertes = (<>
+      <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
+      {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
+      {nbExclus > 0 && (
+        <div className="vrm-cl-alerte">
+          <span>{nbExclus} compte{nbExclus>1?'s':''} Vinted masqué{nbExclus>1?'s':''}</span>
+          <Bouton data-tout-reafficher onClick={toutAfficher} disabled={remise}>{remise ? '…' : 'Tout réafficher'}</Bouton>
+        </div>
+      )}
+  </>);
+  const revoir = (
+      <div className="vrm-cl-revoir" style={{display:'flex',justifyContent:'center'}}>
+        <Bouton variante="discret" icone="link" data-comptes-relies-revoir="" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:comptes-relies-revoir')); }catch(_){} }}>Revoir l’accueil des comptes reliés</Bouton>
+      </div>
+  );
+  if (mode === 'fiche') return (
+    <div className="vrm-cl-ecran vrm-cl-fiche" data-comptes-lies="fiche">
+      {accounts.filter((a) => String(a.vinted_user_id) === String(uidSeul)).map(carteVinted)}
+      {modale}
+    </div>
+  );
+  if (mode === 'global') return (
+    <div className="vrm-cl-global" data-comptes-lies="global">{alertes}{revoir}</div>
+  );
+  return (
+    <div className="vrm-cl-ecran vrm-fu-ecran" data-comptes-lies="">
+      {onRetour && <Bouton variante="discret" className="vrm-settings-back" onClick={onRetour}>‹ {tr('menu.parametres')}</Bouton>}
+      <ScreenHead icon="link" title="Comptes liés"
+        right={<Bouton icone="sync" className="vrm-b-petit" onClick={()=>{ refreshAccounts(); relireAutres(); }}>{loading ? '…' : 'Actualiser'}</Bouton>}/>
+      <AlerteDejaRelie lire={lireLitigesLus} comptes={accounts} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="comptes"/>
+      {vintedPris && !(litigesLus && litigesLus.litiges && litigesLus.litiges.some((l) => l.vid === String(vintedPris.uid))) && <div className="vrm-cl-alerte" data-vinted-pris={vintedPris.uid}>{vintedPris.login || 'Ce compte Vinted'} est déjà relié à un autre compte VRM — ouvre Vinted sur un autre compte.</div>}
+      {nbExclus > 0 && (
+        <div className="vrm-cl-alerte">
+          <span>{nbExclus} compte{nbExclus>1?'s':''} Vinted masqué{nbExclus>1?'s':''}</span>
+          <Bouton data-tout-reafficher onClick={toutAfficher} disabled={remise}>{remise ? '…' : 'Tout réafficher'}</Bouton>
+        </div>
+      )}
+      <GroupeComptes plateforme="vinted" n={accounts.length || null} attrs={{ 'data-comptes-actifs': nbActifs, 'data-comptes-bannis': nbBannis }}
+        enfants={accounts.length === 0
+          ? (baseKO
+            ? <LignePanne>Liste des comptes pas lue (pas vide) : rien n'est perdu.</LignePanne>
+            : <div className="vrm-cl-vide" data-comptes-vide="vinted"><a className="vrm-b vrm-b-discret vrm-cl-bouton" href={URL_SITE_COMPTE.vinted} target="_blank" rel="noreferrer">Ouvrir Vinted</a></div>)
+          : accounts.map(carteVinted)}/>
+      <ComptesAutresSites lu={autres} relire={relireAutres}/>
+      {/* (8 nov.) L'accueil d'un compte relié (src/CompteRelie.jsx), rattrapable ici : la feuille revient
+          avec les derniers comptes reliés, leur première lecture et leurs choix. */}
+      <div className="vrm-cl-revoir" style={{display:'flex',justifyContent:'center'}}>
+        <Bouton variante="discret" icone="link" data-comptes-relies-revoir="" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:comptes-relies-revoir')); }catch(_){} }}>Revoir l’accueil des comptes reliés</Bouton>
+      </div>
+
+      {modale}
     </div>
   );
 }
@@ -2234,7 +2265,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (24 nov.) « Connexions de l'extension » : chaque navigateur (version, vu quand, ce qu'il lit, son problème) et chaque compte (src/connexions/).
       { id:'connexionsext', type:'nav', ic:'relier', lib:tr('cnx.reglages.lib'), desc:tr('cnx.reglages.desc'), data:{ 'data-reglage-connexions-ext':'' }, onClick:()=>setTab('connexions') },
       { id:'adistance', type:'nav', ic:'ordi', lib:tr('nav.adistance'), desc:tr('adist.reglages.desc'), data:{ 'data-reglage-adistance':'' }, onClick:()=>setTab('adistance') },
-      { id:'liens', type:'nav', ic:'link', lib:L.comptesLies, desc:tr('reglages.liens.desc'), onClick:()=>setTab('vintedaccounts') },
+      { id:'liens', type:'nav', ic:'link', lib:tr('adist.titre'), desc:tr('reglages.liens.desc'), onClick:()=>setTab('vintedaccounts') },   // (1er déc., brancher-vrm) « Comptes liés » fondu dans « Mes comptes »
       { id:'connexions', type:'panneau', ic:'pulse', lib:tr('reglages.connexions.lib'), desc:tr('reglages.connexions.desc'), titreInterne:true, el:<ConnexionsSetting key={AUTH.user?.id||'sans-session'} comptes={comptes||[]} onComptes={()=>setTab('vintedaccounts')} onPlateforme={versPlateforme}/> },
       // (11 nov., lot import-depart) Tout l'historique Vinted (ventes, achats), lu par l'extension ; « Tout récupérer » pour le compte de l'onglet.
       { id:'historique', type:'panneau', ic:'box', lib:tr('reglages.historique.lib'), desc:tr('reglages.historique.desc'), data:{ 'data-reglage-historique':'' }, el:<><HistoriqueVinted comptes={comptes||[]} variante="reglages"/><HistoriqueSites/></> },
@@ -2740,7 +2771,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
                 {/* (20 nov., précision de Julien : « les automatisations … plutôt dans l'extension ») L'écran de l'app est retiré :
                     UNE rangée qui ouvre le panneau de l'extension (page automatisations), l'état lu à droite. */}
                 <div className="v2-pm-liste" data-auto-entree=""><RangeeTouchable className="v2-pm-rangee" onClick={allerAutomatisations} attrs={{ 'data-auto-ouvrir': '', 'data-vrm-panneau': 'automatisations', 'data-vrm-panneau-site': 'vinted', 'data-vrm-panneau-lien': lienPanneau({ site: 'vinted', page: 'automatisations' }) }}>
-                  <span className="v2-pm-ic" aria-hidden="true"><Icon name="spark" size={18}/></span><span className="v2-pm-lib">{tr('actionsExt.autoRangee')}</span>
+                  <span className="v2-pm-ic" aria-hidden="true" data-pm-cat="automatisations"><Icon name="spark" size={18}/></span><span className="v2-pm-lib">{tr('actionsExt.autoRangee')}</span>
                   <span className="v2-pm-val" data-auto-actives={String(automatisationsActives(load))}>{tr('actionsExt.autoActives', { n: automatisationsActives(load) })}</span><span className="v2-pm-chev" aria-hidden="true">{chevron}</span></RangeeTouchable></div>
               </div>
             </section>
@@ -2761,7 +2792,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               <div className="vrm-set-liste" data-categories-reglages="" data-onglets-reglages="">
                 {(designV2 ? catsV2 : categories).map((c) => ligneCategorie(c, { actif: designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { setCatActive(c.id); try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} } }))}
                 <button type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-auto-ouvrir="" onClick={allerAutomatisations}>
-                  <span className="vrm-pm-cat-ic" aria-hidden="true"><Icon name="spark" size={17}/></span><span className="vrm-set-lib"><b style={{color:C.text}}>{tr('auto.titre')}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr('auto.desc')}</small></span>{chevron}
+                  <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat="automatisations"><Icon name="spark" size={17}/></span><span className="vrm-set-lib"><b style={{color:C.text}}>{tr('auto.titre')}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr('auto.desc')}</small></span>{chevron}
                 </button>
               </div>
             </nav>
@@ -4056,7 +4087,7 @@ function DiscordCompte() {
   );
   return (
     <div data-discord-compte={lu.discord ? 'relie' : 'aucun'} style={{ fontSize: 13, color: C.text, padding:'10px 14px 10px 16px',minHeight:56,boxSizing:'border-box',borderTop:`1px solid ${C.border}`,display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap' }}>
-      <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}><span aria-hidden="true" style={{width:32,height:32,display:'grid',placeItems:'center',borderRadius:12,background:'#5865F218'}}><BrandMark id="discord"/></span><span>{lu.discord ? <>Discord relié : <b data-discord-compte-pseudo={lu.discord}>{lu.discord}</b></> : <><b>Profil Discord</b><span style={{display:'block',fontSize:11,color:C.muted,marginTop:2}}>Ton pseudo et ton avatar Discord dans VRM</span></>}</span></div>
+      <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}><span aria-hidden="true" className="vrm-ic-tuile"><BrandMark id="discord"/></span><span>{lu.discord ? <>Discord relié : <b data-discord-compte-pseudo={lu.discord}>{lu.discord}</b></> : <><b>Profil Discord</b><span style={{display:'block',fontSize:11,color:C.muted,marginTop:2}}>Ton pseudo et ton avatar Discord dans VRM</span></>}</span></div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {lu.connexion && <Bouton variante="secondaire" data-discord-compte-connecter="" disabled={occupe} onClick={connecter}>{occupe ? 'Un instant…' : lu.discord ? 'Changer de compte' : 'Connecter Discord'}</Bouton>}
         {lu.discord && <Bouton variante="discret" data-discord-compte-retirer="" disabled={occupe} onClick={retirer}>Retirer</Bouton>}
@@ -6185,4 +6216,4 @@ function RegimeSetting({ nu = false }) {
     </div>
   );
 }
-export { SettingsScreen, VintedAccounts, EmailsSetting };
+export { SettingsScreen, VintedAccounts, EmailsSetting, ComptesAutresSites };

@@ -8,6 +8,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from './AvantPublier.jsx';
 import { champsLien, ecritureMini } from './avantPublier.js';
+import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
 
@@ -34,10 +35,16 @@ export default function AvantPublierAnnonce({ itemId, prixC = null, app, cible =
     app.gesteVrm(tr('ap.achat.relie'), ops, {}, apres, '', 'achat.relier');
     return true;
   };
+  // (1er déc., lot relier-filtres) Délier (après SA confirmation) : le lien de CETTE fiche part (le prix posé par le lien aussi).
+  const onDelier = () => {
+    const p = patchDelier(f); if (!p) return false;
+    app.gesteVrm(tr('fd.delier.fait', { n: num || '—' }), [{ k: 'vinted_annonce_numeros', type: 'champs', id: String(itemId), apres: p, avant: { buyPrice: f.buyPrice, buyFromId: f.buyFromId, buyFrom: f.buyFrom } }], {}, apres);
+    return true;
+  };
   return (
     <>
       <BlocAvantPublier fiche={f} prixC={prixC} titre={titre} attrs={{ 'data-ap-annonce': String(itemId), ...(attrs || {}) }} reglages={reglagesOffres(app.load, app.bleamDe)}
-        confirmer={({ titre: t, desc, ok }) => app.askConfirm({ title: t, desc, ok })} onMini={onMini} onRelier={outils ? () => setRelier(true) : null}/>
+        confirmer={({ titre: t, desc, ok }) => app.askConfirm({ title: t, desc, ok })} onMini={onMini} onRelier={outils ? () => setRelier(true) : null} onDelier={onDelier}/>
       {relier && outils ? <RelierAchatFeuille outils={outils} cible={cible || { titre: f.title || '', taille: f.size || '', dateRef: f.numberedAt || new Date().toISOString() }} onFermer={() => setRelier(false)} onRelier={onLien}/> : null}
     </>
   );

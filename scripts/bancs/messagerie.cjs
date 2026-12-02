@@ -578,7 +578,8 @@ async function rendre(b, { version, tel = false, lignes = rows, offresKO = false
       const bt = await r.pg.locator('[data-conv-retirer]').boundingBox();
       dit(bt && bt.height >= 44 && bt.width >= 44, 'le bouton « Retirer » du fil fait au moins 44 px', JSON.stringify(bt));
       const ent = await r.pg.evaluate(() => { const hd = document.querySelector('[data-conv-retirer]'); const hs = hd ? hd.querySelector('span') : null; const b = hs ? hs.getBoundingClientRect() : null; return hd ? { txt: hd.innerText.trim(), w: b ? b.width : 0 } : null; });
-      dit(ent && ent.txt === 'Retirer' && ent.w > 10, 'le bouton de l’en-tête dit « Retirer » en toutes lettres, téléphone compris', JSON.stringify(ent));
+      // (1er déc., debutant-2) Le libellé dit ce que fait le geste : « Masquer » (sort de la liste de VRM, rien ne change sur Vinted).
+      dit(ent && ent.txt === 'Masquer' && ent.w > 10, 'le bouton de l’en-tête dit « Masquer » en toutes lettres, téléphone compris', JSON.stringify(ent));
       // (revue) Le nom du compte reste lisible dans l'en-tête du fil, à côté de
       // « Retirer » : on mesure le texte du compte lui-même (une Range), jamais
       // une classe — il doit tenir dans la boîte du sous-titre.

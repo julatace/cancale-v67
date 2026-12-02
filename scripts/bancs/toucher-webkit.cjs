@@ -24,6 +24,10 @@
 //      que si le toucher a VRAIMENT changé d'écran ;
 //    · un chargement coupé PAR UNE NAVIGATION DU BANC (pendant son `goto`) n'est pas une erreur de l'app ; le même
 //      message hors d'une navigation du banc (un vrai refus CORS) reste une faute W2.
+//  (1er déc.) « W2 journee : Context is stopped », au hasard en CI (#1565, #1571, #1547) : le rejet d'une lecture de l'ANCIEN
+//  document que le `goto` du banc a arrêté, parfois rendu par Playwright juste après la fin du `goto`. Accepté pendant la
+//  navigation du banc et dans les 3 s qui suivent, faute partout ailleurs (règle et contrôle : _erreur-coupee.cjs,
+//  scripts/tests/erreur-coupee-webkit.cjs).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 require('./_porte-banc.cjs');
@@ -38,8 +42,9 @@ const PORT = +(process.env.BANC_PORT || (21000 + Math.floor(Math.random() * 9000
 const ECRANS = String(process.env.ECRANS || 'journee,ventes,achats,compta,messages,annonces').split(',');
 const SHOTS = process.env.SHOTS || '';
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
-// Ce que WebKit écrit d'un chargement coupé (et que Playwright rend en `pageerror`, préfixe retiré).
-const RE_COUPE = /due to access control checks\.?$/;
+// Ce que WebKit écrit d'un chargement coupé par la navigation du banc (et que Playwright rend en `pageerror`, préfixe retiré) :
+// la règle est dans _erreur-coupee.cjs (1er déc. : « Context is stopped » aussi, dans les 3 s qui suivent un `goto` du banc).
+const { chargementCoupeParLeBanc } = require('./_erreur-coupee.cjs');
 
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const gz = new Map();
@@ -84,11 +89,11 @@ function sondes() {
     if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     for (const id of ECRANS) {
       const pg = await ctx.newPage();
-      const erreurs = []; let coupees = 0, navBanc = false;
+      const erreurs = []; let coupees = 0, navBanc = false, finNav = -Infinity;
       pg.on('pageerror', (e) => { const m = String(e.message || '');
-        if (navBanc && RE_COUPE.test(m)) { coupees++; return; }   // chargement coupé par le `goto` du banc lui-même
+        if (chargementCoupeParLeBanc(m, { navBanc, depuisFinNav: Date.now() - finNav })) { coupees++; return; }   // coupé par le `goto` du banc lui-même
         erreurs.push(m.slice(0, 160)); });
-      const aller = async (o) => { navBanc = true; try { await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded', ...o }); } finally { navBanc = false; } };
+      const aller = async (o) => { navBanc = true; try { await pg.goto(`http://localhost:${PORT}/?tab=${id}`, { waitUntil: 'domcontentloaded', ...o }); } finally { navBanc = false; finNav = Date.now(); } };
       const ecranOuvert = () => pg.evaluate(() => { const s = history.state; return (s && typeof s.vrmTab === 'string' ? s.vrmTab : '') + '|' + ((s && s.vrmSub) || ''); }).catch(() => '?');
       await aller({ timeout: 120000 });
       await pg.waitForSelector('[data-attente-ecran][data-attente="pret"], [data-attente-ecran][data-attente="plafond"]', { timeout: 60000 }).catch(() => {});
