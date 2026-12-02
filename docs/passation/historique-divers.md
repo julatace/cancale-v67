@@ -2857,3 +2857,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., compte-tout-supprimer, pour rester sous 60 Ko)
 - **1er déc. · Paramètres « pro »** : deux volets (droit défile seul), icônes de la barre, appareils avec logos, « Streaming · Oui/Non », prénom caché. `2026-12-01-parametres-pro.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., compte-tout-supprimer, pour rester sous 60 Ko)
+- **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
