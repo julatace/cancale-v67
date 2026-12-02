@@ -326,11 +326,14 @@ const ZONES_ARGENT = '.v2-argent, .v2-argent-nav, .vrm-screen-head:has(.v2-argen
         dit(segF === 'factures', `S ${T} : sur Factures, « Factures » allumé`, segF);
         const fa = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const p = document.querySelector('[data-v2-principal="facture"]');
           return { plein: vis(p) ? Math.round(p.getBoundingClientRect().top) : null, champs: [...document.querySelectorAll('.v2-fac-outils input')].filter(vis).length, chercher: [...document.querySelectorAll('.v2-fac button')].filter((b) => /^Chercher$/.test(b.textContent.trim())).length,
-            zones: document.querySelectorAll('[data-fac-zones] .v2-seg-btn').length, vide: vis(document.querySelector('.v2-fac-vide')), ancienne: !!document.querySelector('.v2-fac .vrm-screen-head, .v2-fac [data-fac-actions]') }; });
-        dit(fa.plein != null && fa.plein < 200 && fa.champs === 1 && fa.chercher === 0 && fa.zones === 2 && fa.vide && !fa.ancienne, `S ${T} : Factures — « Nouvelle facture » sur la ligne du titre, UNE recherche, UN segmenté En attente · Comptabilisées, un état vide dessiné`, fa);
+            zones: document.querySelectorAll('[data-fac-zones] .v2-seg-btn').length, vide: vis(document.querySelector('.v2-fac-vide')), ancienne: !!document.querySelector('.v2-fac .vrm-screen-head, .v2-fac [data-fac-actions]'),
+            pro: Number((document.querySelector('[data-fac-ventes-pro]') || { getAttribute: () => '' }).getAttribute('data-fac-ventes-pro')) || 0 }; });
+        // (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro ; sinon aucun plein, le geste
+        // est dans l'état vide (« Aucune facture à faire ») et dans « ⋯ ».
+        dit((fa.pro > 0 ? fa.plein != null && fa.plein < 200 : fa.plein == null) && fa.champs === 1 && fa.chercher === 0 && fa.zones === 2 && fa.vide && !fa.ancienne, `S ${T} : Factures — « Nouvelle facture » sur la ligne du titre s'il y a une vente Pro (sinon aucun plein), UNE recherche, UN segmenté En attente · Comptabilisées, un état vide dessiné`, fa);
         const mfa = await mesurer(pg, `Factures ${T}`, ZONES_ARGENT + ', .v2-fac > header, .v2-fac-outils, [data-fac-zones], .v2-fac-vide');
         const pf = await pg.evaluate(() => [...document.querySelectorAll('[data-v2b="principal"]')].map((e) => ({ t: e.textContent.trim(), r: e.getClientRects().length, h: !!e.closest('[hidden]'), v: getComputedStyle(e).visibility })));
-        dit(pf.filter((x) => x.r && !x.h).length === 1 && mfa.pleins.length <= 1, `P Factures ${T} : exactement UN plein (${pf.filter((x) => x.r && !x.h).map((x) => x.t).join(' | ')})`, { pf, m: mfa.pleins });
+        dit(pf.filter((x) => x.r && !x.h).length === (fa.pro > 0 ? 1 : 0) && mfa.pleins.length <= 1, `P Factures ${T} : ${fa.pro > 0 ? 'exactement UN plein' : 'aucun plein sans vente Pro'} (${pf.filter((x) => x.r && !x.h).map((x) => x.t).join(' | ')})`, { pf, m: mfa.pleins });
         await air(pg, `Factures ${T}`, '[data-argent-factures]');
         await capture(pg, `argent-factures-${W}-${th}`);
         // Statistiques

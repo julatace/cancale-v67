@@ -35,7 +35,7 @@ import { tailleNorm, tailleDuTitre } from './suggestionsAchat.js';
 
 const JOUR = 86400000;
 const MARGE_MS = JOUR;           // il peut remettre en ligne juste AVANT de supprimer l'ancienne
-const cleN = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleN = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const ms = (v) => {
   if (v == null || v === '') return NaN;
   if (typeof v === 'number') return v < 1e12 ? v * 1000 : v;

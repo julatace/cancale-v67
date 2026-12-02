@@ -16,8 +16,8 @@
 @layer vrm-styles {
 /* ── l'échelle (grille de 4) : texte 15 au doigt, contrôles DESSINÉS 40 dans une zone de 44, rangées 60, une courbe nette ── */
 [data-style]:not([data-style=""]) {
-  --n-t-corps: 400 15px/20px var(--n-police); --n-t-corps-fort: 600 15px/20px var(--n-police); --n-t-controle: 600 15px/20px var(--n-police);
-  --n-t-second: 400 13px/18px var(--n-police); --n-t-second-fort: 600 13px/18px var(--n-police); --n-t-legende-fort: 600 12px/16px var(--n-police);
+  /* (1er déc., typo-15) le corps, la légende, la méta viennent de l'échelle commune (jetons.css : 15/22 · 13/18 · 12/16) ; seul le libellé d'un bouton s'épaissit */
+  --n-t-controle: 600 15px/20px var(--n-police);
   --n-h-controle: 40px; --n-h-rangee: 60px; --n-marge: 16px;
   --g-courbe: cubic-bezier(.23, 1, .32, 1); --g-relache: 160ms; --g-enfonce: 80ms;
   --g-reflet: linear-gradient(180deg, rgb(255 255 255 / .10) 0%, rgb(255 255 255 / 0) 55%);
