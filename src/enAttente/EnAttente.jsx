@@ -19,8 +19,9 @@ import { lireAConfirmer, ecouterAConfirmer } from './store.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 // (30 nov., publier-achat-prixmini) Avant de publier : « Relier à un achat », « Prix minimum accepté » (src/publier/) ; et
 // « Autres sites » : Leboncoin / Vestiaire mis en FILE, publiés un à la fois par l'extension (src/enAttente/fileAussi.js).
-import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from '../publier/AvantPublier.jsx';
-import { champsLien, ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
+import { BlocAvantPublier, reglagesOffres } from '../publier/AvantPublier.jsx';
+import { demandeRelierFiche } from '../relierAttente.js';   // (2 déc., lot relier-attente) « Relier à un achat » ⇒ Relier, CET article, « Pas encore en ligne »
+import { ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
 import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
@@ -116,7 +117,14 @@ export function compterEnAttente(load) {
 export default function DossierEnAttente({ deps = null, seul = false, onFermerSeul = null }) {
   const [M, setM] = React.useState(deps);
   const [, maj] = React.useReducer((x) => x + 1, 0);
-  const [ouvert, setOuvert] = React.useState(!!seul);
+  const [ouvert, setOuvert] = React.useState(() => !!seul || (!seul && !!rouvrirFraiche()));
+  const [rouvrir, setRouvrir] = React.useState(() => (seul ? '' : rouvrirFraiche()));   // (2 déc.) la fiche à rouvrir au retour de Relier
+  React.useEffect(() => {
+    const fermer = () => { setOuvert(false); if (seul && onFermerSeul) onFermerSeul(); };
+    const rouvre = () => { if (seul) return; const id = rouvrirFraiche(); if (id) { setOuvert(true); setRouvrir(id); } };
+    window.addEventListener('vrm:ea-fermer', fermer); window.addEventListener('vrm:ea-rouvrir', rouvre);
+    return () => { window.removeEventListener('vrm:ea-fermer', fermer); window.removeEventListener('vrm:ea-rouvrir', rouvre); };
+  }, [seul]); // eslint-disable-line react-hooks/exhaustive-deps
   const [aConf, setAConf] = React.useState(lireAConfirmer());
   const cbTete = (deps && deps.useComptesBloques ? deps.useComptesBloques : useComptesBloques)();   // (en-attente-3) un compte bloqué se dit sur la rangée
   React.useEffect(() => { if (deps) return undefined; let vivant = true; app().then((m) => { if (vivant) setM(m); }); return () => { vivant = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -148,7 +156,7 @@ export default function DossierEnAttente({ deps = null, seul = false, onFermerSe
         <Rangee titre={tr('ea.titre')} sousTitre={sous} ton={enAttenteConf.length || nBloques ? 'ambre' : 'neutre'} valeur={total ? String(total) : null} fin="chevron"
           onClick={() => setOuvert(true)} attrs={{ 'data-ea-ouvrir': '' }}/>
       </Groupe>
-      <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj}/>
+      <Dossier M={M} ouvert={ouvert} onFermer={() => setOuvert(false)} d={d} conf={enAttenteConf} etat={etat} maj={maj} rouvrir={rouvrir} onRouvert={() => setRouvrir('')}/>
     </>
   );
 }
@@ -157,7 +165,7 @@ const PAR = { lien: 'ea.par.lien', reference: 'ea.par.reference', marque: 'ea.pa
 // (en-attente-design) Les mêmes, sans le N° (la plaque le porte déjà : un nombre ne s'écrit pas deux fois).
 const PAR_COURT = { lien: 'ea.parCourt.lien', reference: 'ea.parCourt.reference', marque: 'ea.parCourt.marque', toucher: 'ea.parCourt.toucher' };
 
-function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
+function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouvert = null }) {
   const [creer, setCreer] = React.useState(false);
   // (29 nov., en-attente-3) Les comptes Vinted BLOQUÉS prouvés (« Reprendre ses annonces ») et ceux relus « actifs » qui ont
   // des reprises (« Annonces en double »). Pas su ⇒ rien.
@@ -173,6 +181,9 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
   const repris = new Set(Object.values(etat.neuves).filter((f) => f && f.reprise && f.reprise.uid).map((f) => String(f.reprise.uid)));
   const actifs = Object.entries((cb && cb.etats) || {}).filter(([uid, e]) => e && e.etat === 'actif' && repris.has(String(uid))).map(([uid]) => uid).sort();
   const [fiche, setFiche] = React.useState(null);
+  // (2 déc., lot relier-attente) Parti vers Relier : la fiche se ferme ; revenu : elle se rouvre (par SON identifiant).
+  React.useEffect(() => { const f = () => setFiche(null); window.addEventListener('vrm:ea-fermer', f); return () => window.removeEventListener('vrm:ea-fermer', f); }, []);
+  React.useEffect(() => { if (!rouvrir) return; const x = etat.neuves && etat.neuves[rouvrir]; if (x) setFiche(x); try { window.__vrmEaRouvrir = null; } catch (_) {} if (onRouvert) onRouvert(); }, [rouvrir]); // eslint-disable-line react-hooks/exhaustive-deps
   const [vignettes, setVignettes] = React.useState({});
   const [dit, setDit] = React.useState(null);
   React.useEffect(() => { if (!dit) return undefined; const t = setTimeout(() => setDit(null), 5000); return () => clearTimeout(t); }, [dit]);
@@ -628,6 +639,21 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   );
 }
 
+// (2 déc., lot relier-attente — Julien : « Je veux que ça ouvre le panneau où on peut tout relier, et avec le filtre on
+// sélectionne les articles pas encore en ligne ») « Relier à un achat » ouvre « Relier achats et ventes » (Achats), CET article
+// choisi (sa fiche, par son identifiant), le filtre « Pas encore en ligne » posé ; le dossier se ferme (il ne reste pas sous
+// l'écran), fermer Relier ramène ici, la fiche rouverte. Relier reste SON toucher sur un achat puis « Oui » (src/relierAttente.js).
+export function ouvrirRelier(f) {
+  try {
+    window.__vrmRelierCible = demandeRelierFiche(f, { retour: 'annonces' });
+    window.dispatchEvent(new Event('vrm:ea-fermer'));
+    window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' }));
+    setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300);
+  } catch (_) {}
+}
+// La demande de réouverture (posée par Achats à la fermeture de Relier) : 10 s, prise une fois.
+function rouvrirFraiche() { try { const r = window.__vrmEaRouvrir; return r && r.id && Date.now() - r.at < 10000 ? String(r.id) : ''; } catch (_) { return ''; } }
+
 // ── L'ARTICLE ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const eur = (n) => `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')} €`;
@@ -644,8 +670,6 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const [ebayEnvoi, setEbayEnvoi] = React.useState(false);
   const [prix, setPrix] = React.useState('');
   const [tic, setTic] = React.useState(0);
-  const outils = useOutilsAchat();
-  const [relierA, setRelierA] = React.useState(false);
   const [aussi, setAussi] = React.useState(false);
   const FA = useFileAussi(M);
   React.useEffect(() => { setLienOuvert(false); setLien(''); setDit(''); setEbayConf(false); setPrix(f && f.prix != null ? String(f.prix).replace('.', ',') : '');
@@ -721,13 +745,6 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     modifier(ecritureMini(c)); dire(c == null ? tr('ap.mini.efface') : tr('ap.mini.fait', { prix: eurC(c) }));
     return true;
   };
-  const onLien = (lien) => {
-    const w = champsLien(fv, lien); if (!w) return false;
-    modifier(w);
-    if (w.buyPrice != null) { const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
-      if (!k0 || String(couts[k0] == null ? '' : couts[k0]).trim() === '') { M.save('vinted_buyprice_by_num', { ...couts, [String(f.numero)]: String(w.buyPrice) }); M.emettreClesRelues(['vinted_buyprice_by_num']); } }
-    dire(tr('ap.achat.relie')); return true;
-  };
   // (1er déc., lot relier-filtres) DÉLIER (après SA confirmation, `BlocAvantPublier`) : le lien part de SA fiche ; le prix posé PAR
   // le lien aussi (`patchDelier`), et le prix de SON N° quand c'est exactement celui du lien — un prix tapé par lui reste.
   const onDelier = () => {
@@ -754,7 +771,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       </Groupe>
       <BlocAvantPublier fiche={fv} prixC={prixFC} reglages={reglagesOffres(M.load, bleamDe)} attrs={{ 'data-ea-avant': f.numero }}
         confirmer={({ titre, desc, ok }) => (typeof M.askConfirm === 'function' ? M.askConfirm({ title: titre, desc, ok }) : Promise.resolve(false))}
-        onMini={onMini} onRelier={outils ? () => setRelierA(true) : null} onDelier={onDelier}/>
+        onMini={onMini} onRelier={() => ouvrirRelier(f)} onDelier={onDelier}/>
       {props.length ? <><Groupe titre={tr('ea.ailleurs.titreCourt')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
         {props.slice(0, 8).map((x) => <Rangee key={x.site + x.id} titre={(lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || tr('ea.ailleurs.annonce', { site: NOM_SITE[x.site], id: x.id })}
           sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"
@@ -770,8 +787,6 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
         ]}/>
         {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
       <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>
-      {relierA && outils ? <RelierAchatFeuille outils={outils} cible={{ titre: f.titre || '', marque: f.marque || '', dateRef: f.creeAt || new Date().toISOString() }}
-        onFermer={() => setRelierA(false)} onRelier={onLien}/> : null}
       {aussi ? <React.Suspense fallback={null}><PublierAussi brouillon={f} cleNum={M.cleNum} taches={FA.taches || {}}
         photosN={Array.isArray(f.photosOrigine) && f.photosOrigine.length ? f.photosOrigine.length : (f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0)}
         onMettre={async (d) => { const r = await FA.mettre(d); if (r && r.ok) dire(tr('fa.enFile', { n: String(d.length) })); return r; }} onFermer={() => setAussi(false)}/></React.Suspense> : null}

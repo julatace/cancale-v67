@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot relier-attente) docs/passation/2026-12-02-relier-attente.md : « Relier à un achat » d'un article en attente ouvre Relier, filtré ; côte à côte au téléphone ; Grille · Liste.
+  { id: 'relier-attente', date: '2026-12-02', titre: 'Relier : tout côte à côte, filtré', phrase: 'Un article en attente ouvre Relier sur lui ; liste ou grille.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot relier-filtres) docs/passation/2026-12-01-relier-filtres.md : Compte, Statut, Afficher, Filtres ; « Relié » en vert.
   { id: 'relier-filtres', date: '2026-12-01', titre: 'Relier : filtre par compte et statut', phrase: 'Annonces, ventes ou en attente ; « Relié » s’affiche en vert.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.

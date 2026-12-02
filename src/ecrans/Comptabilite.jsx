@@ -644,6 +644,7 @@ const PreparerFiche = aLaDemande(() => import('../depot/PreparerFiche.jsx'));   
 // l'écran publie SES outils d'achat (une règle, un propriétaire) ; l'héritage d'un article « En attente » par son annonce.
 import { poserOutilsAchat } from '../publier/outilsAchat.js';
 import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../publier/avantPublier.js';
+import { fichesPasEnLigne, cleCibleFiche } from '../relierAttente.js';   // (2 déc., lot relier-attente) la règle de l'étagère
 // (1er déc., lot relier-filtres) Les statuts de « Relier achats et ventes », TRADUITS des règles existantes (jamais réécrites).
 import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
 import { poserPrixMiniLigne } from '../App.jsx';
@@ -18134,9 +18135,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // un lot DEMANDE le prix de cet article), posée par l'identité de la ligne (src/relierGlisser.js `opsRelierGlisse`),
   // en un geste annulable 5 s. Rien n'est relié sans SON glisser PUIS son « Oui ».
   const ouvrirGlisser = (init = null) => { const c = pickerFor ? (pickerFor._saleTx ? cleArticleVente(pickerFor._saleTx) : (pickerFor.id != null && !String(pickerFor.id).startsWith('_') ? cleArticleAnnonce(pickerFor.id) : '')) : ''; setPickerFor(null);
-    setGlisserOuvert({ achat: init && init.achat ? String(init.achat) : '', cible: init && init.cible ? String(init.cible) : c, retour: init && init.retour ? String(init.retour) : '' }); if (accounts.length && !fillBuyAchats.items) chargerAchats(); };
+    setGlisserOuvert({ achat: init && init.achat ? String(init.achat) : '', cible: init && init.cible ? String(init.cible) : c, retour: init && init.retour ? String(init.retour) : '',
+      filtre: init && init.filtre ? String(init.filtre) : '', rouvrirFiche: init && init.rouvrirFiche ? String(init.rouvrirFiche) : '' }); if (accounts.length && !fillBuyAchats.items) chargerAchats(); };
   // (28 nov., relier-annonces-bug) Fermer la feuille ouverte depuis un autre écran (Annonces) y ramène : il n'est pas laissé sur Achats.
-  const fermerGlisser = () => { const r = glisserOuvert && glisserOuvert.retour; setGlisserOuvert(false);
+  // (2 déc., lot relier-attente) Ouverte depuis la fiche d'un article « En attente » : fermer y ramène, la fiche rouverte.
+  const fermerGlisser = () => { const r = glisserOuvert && glisserOuvert.retour; const rf = glisserOuvert && glisserOuvert.rouvrirFiche; setGlisserOuvert(false);
+    if (r && rf) { try { window.__vrmEaRouvrir = { id: rf, at: Date.now() }; setTimeout(() => { try { window.dispatchEvent(new Event('vrm:ea-rouvrir')); } catch (_) {} }, 350); } catch (_) {} }
     if (r) { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + r })); } catch (_) {} } };
   // (23 nov., style-clarte-3) « Relier » des actions rondes d'Aujourd'hui : il mène à Achats et DEMANDE la feuille « Relier achats et
   // ventes » (la même, `ouvrirGlisser`) ; Achats monté plus tard la prend à son arrivée (15 s). Rien n'est relié sans SON glisser puis son « Oui ».
@@ -18150,7 +18154,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const fraiche = () => (DEMANDE_GLISSER.at && Date.now() - DEMANDE_GLISSER.at < 15000) || (window.__vrmRelierCible && Date.now() - window.__vrmRelierCible.at < 15000);
     const f = () => { if (!fraiche()) return; DEMANDE_GLISSER.at = 0; const c = window.__vrmRelierCible; window.__vrmRelierCible = null;
       const ok = c && Date.now() - c.at < 15000;
-      ouvrirGlisser(ok && (c.cible || c.retour) ? { cible: c.cible || '', retour: c.retour || '' } : null); };
+      ouvrirGlisser(ok && (c.cible || c.retour || c.filtre) ? { cible: c.cible || '', retour: c.retour || '', filtre: c.filtre || '', rouvrirFiche: c.rouvrirFiche || '' } : null); };
     f();
     window.addEventListener('vrm:relier-ouvrir', f);
     return () => window.removeEventListener('vrm:relier-ouvrir', f);
@@ -18249,11 +18253,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     { const portes = new Set(); for (const e of Object.values(numeros || {})) if (e && e.numero) portes.add(cleNum(e.numero));
       for (const e of Object.values(saleOv || {})) if (e && e.numero) portes.add(cleNum(e.numero));
       const nomCompte = (uid) => { const acc = (accounts || []).find((x) => String(x.vinted_user_id) === String(uid)); return acc ? accNameOf(acc) : ''; };
-      for (const f of fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {})) {
-        if (!estEnAttenteEA(f) || portes.has(cleNum(f.numero)) || (f.buyFromId != null && String(f.buyFromId) !== '')) continue;
+      // (2 déc., lot relier-attente) « Pas encore en ligne » = la règle de l'étagère (`fichesAPoster` : « En attente » et
+      // « Rangé à l'arrivée »), sans achat relié — src/relierAttente.js, jamais une 2ᵉ règle.
+      for (const f of fichesPasEnLigne(load(CLE_FICHES_EA, {}) || {}, { portes, cle: cleNum })) {
         const site = f.site || '';
         const compte = f.compte ? { cle: (site || 'vinted') + ':' + String(f.compte), libelle: (site === 'vinted' || !site ? nomCompte(f.compte) : '') || String(f.compte) } : { cle: '_aucun', libelle: tr('rlf.compte.aucun') };
-        out.push({ key: 'ea:' + String(f.id), genre: 'attente', ficheId: String(f.id), titre: f.titre || '', photo: typeof f.photo === 'string' && /^https?:/.test(f.photo) ? f.photo : '', num: String(f.numero),
+        out.push({ key: cleCibleFiche(f.id), genre: 'attente', ficheId: String(f.id), titre: f.titre || '', photo: typeof f.photo === 'string' && /^https?:/.test(f.photo) ? f.photo : '', num: String(f.numero),
           taille: String(f.taille || ''), site: site || 'vinted', ts: Date.parse(f.creeAt || '') || null, marque: String(f.marque || extractBrand(f.titre || '') || ''),
           compte, statut: 'attente', prix: prixNb(f.prix), etat: String(f.etat || f.condition || ''),
           sous: [prixTxt(f.prix), tr('rlf.statut.attente')].filter(Boolean).join(' · ') });
@@ -31938,7 +31943,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           tresProbables={liaison && liaison.parAchat ? liaison.parAchat : null} cibles={ciblesGlisser} prixDe={prixPayeAchat} compteDe={(a)=>accNameOf(a && a._acc)||''}
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
           Photo={PhotoVinted} Icon={Icon} Retour={FermeAuRetour} details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors}
-          onRelier={relierGlisse} onFermer={fermerGlisser} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''}
+          onRelier={relierGlisse} onFermer={fermerGlisser} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
           ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined}/> : null}
       {/* (19 nov., lot completer-infos) L'atelier « Compléter » : plein écran, sous la feuille « Autre achat ». */}
       {enCompleter && completer && completer.sujet !== 'relier-serie' ? <Completer demande={completer} entrees={entreesCompleter} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))}

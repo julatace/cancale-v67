@@ -41,7 +41,7 @@ const MUTS = {
   'ecran-statut-reecrit': ['src/ecrans/Comptabilite.jsx', "statutAchatDe={(a)=>statutAchatRelier(chezMoiDe(a))}", "statutAchatDe={(a)=>(/livr/i.test(a.status||'') ? 'recu' : 'enroute')}"],
   'ecran-vente-sans-aexpedier': ['src/ecrans/Comptabilite.jsx', "statutVenteRelier(venteStage(x.o), aExpedier(x.o))", "statutVenteRelier(venteStage(x.o), true)"],
   'attente-sans-compte': ['src/ecrans/Comptabilite.jsx', "{ cle: '_aucun', libelle: tr('rlf.compte.aucun') }", "''"],
-  'attente-absente': ['src/ecrans/Comptabilite.jsx', "out.push({ key: 'ea:' + String(f.id), genre: 'attente'", "void ({ key: 'ea:' + String(f.id), genre: 'attente'"],
+  'attente-absente': ['src/ecrans/Comptabilite.jsx', "out.push({ key: cleCibleFiche(f.id), genre: 'attente'", "void ({ key: cleCibleFiche(f.id), genre: 'attente'"],
   'vente-sans-heritage': ['src/ecrans/Comptabilite.jsx', "const hv = heritageAvant(fEA, e); delete hv.min;", "const hv = {}; delete hv.min;"],
   'liens-ventes-ignorees': ['src/publier/avantPublier.js', "[...Object.values(numeros || {}), ...Object.values(ventes || {})]", "[...Object.values(numeros || {})]"],
   'relie-vert-pas-su': ['src/natif/ecrans/celluleAchat.jsx', "  if (a.relie === true) {", "  if (a.relie !== false) {"],
@@ -200,7 +200,8 @@ export { createElement } from 'react';
   dit((rg.match(/couleursDevinees\(/g) || []).length === 2 && !/onRelier\([^)]*couleur/.test(rg) && /couleur: \(x\) => couleursDevinees/.test(rg), 'D3 l’écran ne s’en sert que dans les deux lecteurs de FILTRE (achats, cibles)');
 
   // ═══ E · LES FICHES « EN ATTENTE » ═══
-  dit(/out\.push\(\{ key: 'ea:' \+ String\(f\.id\), genre: 'attente'/.test(ecr) && /estEnAttenteEA\(f\)/.test(ecr) && /portes\.has\(cleNum\(f\.numero\)\)/.test(ecr), 'E1 les fiches En attente ouvertes, pas encore portées par une annonce / vente (N°), sont des cibles');
+  // (2 déc., lot relier-attente) Porté sur la règle de l'étagère (src/relierAttente.js `fichesPasEnLigne`, exécutée par audit-relier-attente).
+  dit(/out\.push\(\{ key: cleCibleFiche\(f\.id\), genre: 'attente'/.test(ecr) && /fichesPasEnLigne\(load\(CLE_FICHES_EA, \{\}\) \|\| \{\}, \{ portes, cle: cleNum \}\)/.test(ecr), 'E1 les fiches En attente ouvertes, pas encore portées par une annonce / vente (N°), sont des cibles');
   dit(/\{ cle: '_aucun', libelle: tr\('rlf\.compte\.aucun'\) \}/.test(ecr) && /statut: 'attente'/.test(ecr), 'E2 leur compte prévu, sinon « aucun compte encore » ; leur statut « en attente »');
   dit(/if \(cible\.genre === 'attente'\) return relierGlisseAttente\(a, cible\)/.test(ecr) && /k: CLE_FICHES_EA, type: 'champs', id: String\(f\.id\)/.test(ecr) && /champsLien\(ficheAvecSaisie\(f, prixParNum, cleNum\), w\)/.test(ecr),
     'E3 relier une fiche En attente : le lien sur SA fiche (champsLien : une saisie n’est jamais écrasée), un geste annulable');

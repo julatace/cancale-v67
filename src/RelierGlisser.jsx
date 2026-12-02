@@ -25,6 +25,7 @@ import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà re
 import { lotDe } from './suggestionsAchat.js';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
 import { faitsAchat, sansTailleLue } from './faitsAchat.js';
+import { choixOuverture } from './relierAttente.js';   // (2 déc., lot relier-attente) le filtre « Pas encore en ligne » posé à l'ouverture
 import './styles-relier-glisser.css';
 
 const montant = (n) => { try { return monnaie(n); } catch (_) { return `${Number(n).toFixed(2).replace('.', ',')} €`; } };
@@ -126,7 +127,7 @@ function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, on
 const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
-  onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '',
+  onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '', filtreInitial = '',
   details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
   compteCleDe = null, statutAchatDe = null }) {
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
@@ -145,12 +146,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const [confirme, setConfirme] = useState(null);  // { a, cible }
   const [enCours, setEnCours] = useState(false);
   const [large, setLarge] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 900 : false));
-  // (17 nov., Julien sur iPhone : « Ici ça bug de ouf quand je swipe ») Au téléphone, UN SEUL défilement : l'écran montre
-  // UNE liste à la fois (onglets « Tes achats libres » / « Sans achat relié »), dans la feuille qui défile elle-même —
-  // plus deux petites boîtes qui défilent chacune dans la page (le doigt s'y coinçait, la page rebondissait, un grand vide
-  // restait en bas). Toucher un achat ⇒ la liste d'en face prend la place ; le glisser (appui long 400 ms) montre la liste
-  // d'en face sous le doigt. Les listes arrivent par tranches de 60 (2 000 achats ne figent plus l'écran).
-  const [ongletTel, setOngletTel] = useState('achats');
+  // (17 nov.) Au téléphone, une liste à la fois (onglets) — (2 déc., Julien : « je veux les deux colonnes côte à côte comme
+  // sur ordi ») remplacé : les DEUX listes côte à côte partout, chacune défile seule, par tranches de 60 (2 000 achats ne figent pas).
   // (19 nov., Julien) Les filtres : à gauche « Libres · Déjà reliés », à droite « Toutes · En ligne · Vendues ».
   const [filtreA, setFiltreA] = useState('libres');
   const [qA, setQA] = useState(''), [qC, setQC] = useState('');   // la recherche de chaque liste
@@ -160,6 +157,9 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const [choix, setChoix] = useState(() => {
     let g = lireChoixGardes();
     try { if (typeof localStorage !== 'undefined' && localStorage.getItem(CLE_FILTRES_RELIER) == null) { const v = lireFiltresGardes(); g = { achats: choixPropre(v.achats), cibles: choixPropre(v.cibles) }; } } catch (_) {}
+    // (2 déc., lot relier-attente) Ouvert depuis un article pas encore en ligne : à droite, ce filtre SEUL (son choix gardé
+    // n'est pas réécrit tant qu'il ne touche à rien ; le filtre se retire d'un toucher sur sa pastille « ✕ »).
+    const o = choixOuverture(filtreInitial); if (o) g = { ...g, cibles: choixPropre(o) };
     return g;
   });
   const [feuille, setFeuille] = useState('');   // 'achats' | 'cibles' : la feuille « Filtres » ouverte
@@ -209,7 +209,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
 
   // Le défilement automatique : tant que l'achat est levé, le doigt près d'un bord de la liste cible la fait défiler.
   const boucle = () => {
-    const l = large ? listeCibles.current : corpsRef.current;
+    const l = listeCibles.current;   // (2 déc.) côte à côte partout (téléphone compris) : la liste d'en face défile seule
     if (l && appui.current && appui.current.phase === 'leve') {
       const r = l.getBoundingClientRect();
       const v = vitesseBord(pos.current.y, r.top, r.bottom);
@@ -300,10 +300,9 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const toucherAchat = (x) => { if (leve || vientDeGlisser.current || !x) return; const c = cibleChoisie ? parCle.get(cibleChoisie) : null; if (c) { setConfirme({ a: x.a, cible: c }); return; } setChoisi((v) => (v === x.tx ? '' : x.tx)); };
   const changer = () => { setChoisi(''); setCibleChoisie(''); setConfirme(null); };
   const mode = choisi ? 'achat' : cibleChoisie ? 'cible' : '';
-  // La liste montrée au téléphone : celle d'en face du choix (ou de l'achat levé), sinon l'onglet touché.
-  const vueTel = leve || mode === 'achat' ? 'cibles' : mode === 'cible' ? 'achats' : ongletTel;
-  // Une autre liste à l'écran : elle commence en haut (au téléphone, la feuille entière défile).
-  useEffect(() => { if (!large && corpsRef.current) corpsRef.current.scrollTop = 0; }, [vueTel, large]);
+  // (2 déc., Julien sur iPhone : « je veux les deux colonnes côte à côte comme sur ordi ») Au téléphone aussi, les DEUX listes
+  // côte à côte (achats à gauche, ventes / annonces à droite), en lignes compactes ; plus d'onglets ni de liste cachée.
+  const cote = !large;
   // La tranche suivante arrive quand la fin de la liste approche (défilement de la feuille, ou de la liste à l'ordinateur).
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') return undefined;
@@ -364,7 +363,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   };
 
   return createPortal(
-    <div className="vrm-rg" data-relier-glisser="" data-glisser-mode={mode || undefined} data-glisser-vue={large ? undefined : vueTel} data-glisser-large={large ? '1' : '0'} data-glisser-leve={leve ? leve.tx : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
+    <div className="vrm-rg" data-relier-glisser="" data-glisser-mode={mode || undefined} data-glisser-large={large ? '1' : '0'} data-glisser-cote={cote ? '1' : undefined} data-glisser-leve={leve ? leve.tx : undefined} role="dialog" aria-modal="true" aria-label={tr('glisser.titre')}
       style={{ zIndex, '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}>
       {Retour ? <Retour fermer={onFermer}/> : null}
       <div className="vrm-rg-poignee" data-glisser-poignee="" aria-hidden="true" onPointerDown={tirerDebut} onPointerUp={tirerFin} onPointerCancel={() => { tirer.current = null; }}><span/></div>
@@ -385,13 +384,6 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           </span>
           {mode === 'achat' && xChoisi ? <span className="vrm-rg-prix">{lotDe(xChoisi.a).lot ? tr('glisser.lot') : prixDe(xChoisi.a) != null ? montant(prixDe(xChoisi.a)) : '—'}</span> : null}
           <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button>
-        </div>
-      ) : null}
-      {!large && !mode && !leve ? (
-        <div className="vrm-rg-onglets" role="tablist" data-glisser-onglets="">
-          {[['achats', tr('glisser.achatsTitre'), null], ['cibles', tr('glisser.cibles'), null]].map(([k, lib, n]) => (
-            <button key={k} type="button" role="tab" aria-selected={vueTel === k} className="vrm-rg-onglet" data-glisser-onglet={k} onClick={() => setOngletTel(k)}>
-              {lib}{n != null ? <span className="vrm-rg-n">{n}</span> : null}</button>))}
         </div>
       ) : null}
       <div className="vrm-rg-corps" ref={corpsRef} data-glisser-defile="">
@@ -446,8 +438,12 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
             <div className="vrm-rg-filtres" role="group" aria-label={tr('rlf.type')} data-glisser-filtre-cibles={typesC.join(',')} data-rf-types={typesC.join(',')}>
               {TYPES_CIBLE.map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
                 if (!on && !L.cibles.some((c) => c && c.genre === t)) return null;   // un type absent de la liste n'est pas proposé
-                return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0}
-                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span></button>; })}
+                // (2 déc., lot relier-attente) Un type SEUL choisi est un filtre posé : sa pastille porte « ✕ » et le retire d'un toucher.
+                const seul = on && typesC.length === 1;
+                return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0} data-rf-retirer={seul ? t : undefined}
+                  aria-label={seul ? tr('rlf.retirer', { nom: tr('rlf.type.' + t), n: String(f ? f.n : 0) }) : undefined}
+                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span>
+                  {seul ? <svg className="vrm-rf-x" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg> : null}</button>; })}
             </div>
           ) : null}
           </div>
