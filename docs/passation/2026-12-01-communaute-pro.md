@@ -13,7 +13,7 @@ de vraies analyses par marque, par modèle. Là ça fait encore trop vibe codé.
 - Aucun rôle (coach), aucune règle de groupe, aucune visibilité, aucun bénéfice, délai ni marque partagés.
 
 ## Ce qui est fait
-### Migration `supabase/migrations/051-communaute-groupes-pro.sql` — **PAS APPLIQUÉE** (geste de Julien)
+### Migration `supabase/migrations/051-communaute-groupes-pro.sql` — **APPLIQUÉE** en production (constaté le 2 déc. en lecture seule : anon et PUBLIC n'exécutent aucune `vrm_accomp_pro_*` ; les 16 entrées aux sessions, `vrm_accomp_pro_effacer` à la clé de service)
 Posée SUR la 025 sans la changer (ses 22 fonctions identiques avant/après, vérifié par l'audit). Aucune
 suppression dans le fichier. Quatre tables (RLS forcé, aucun droit) et 31 fonctions (dont 16 ouvertes aux sessions et 1 à la clé de service, SECURITY DEFINER) :
 - **Réglages** (`vrm_accomp_pro_groupes`) : visibilité `invitation` (chaque demande validée) ou `public` (le lien
@@ -80,7 +80,7 @@ identité ; rien d'un membre n'est montré aux autres sans SON interrupteur ; le
 - Captures avant/après : `docs/design/avant-apres/communaute-*`.
 
 ## Geste de Julien
-1. Appliquer la **051** (SQL Editor, coller d'un bloc). Vérifier : `select count(*) from pg_proc where proname like
+1. ~~Appliquer la **051**~~ — faite (2 déc.). Vérifier : `select count(*) from pg_proc where proname like
    'vrm\_accomp\_pro\_%'` ⇒ 31 ; 4 tables `vrm_accomp_pro_*` en RLS forcé.
 2. (Pour le logo du groupe) appliquer la 046.
 
@@ -90,3 +90,12 @@ identité ; rien d'un membre n'est montré aux autres sans SON interrupteur ; le
 - Le délai et les marques partent seulement d'un appareil qui a ouvert Statistiques (relevé local).
 - Pas de notification au propriétaire quand une demande arrive (inchangé).
 - Le classement PUBLIC de la carte (019, nombre de ventes) n'est pas touché.
+
+## 2 déc. — avant fusion
+- `rls-migrations.test.mjs` ne lit pas la boucle dynamique du §18 : les mêmes retraits sont écrits un par un
+  (`revoke execute … from public, anon` ; `effacer` aussi `authenticated`), juste après la boucle et avant les `grant`.
+  Sans effet sur la base (la boucle a déjà tout retiré ; la 051 est appliquée). Mutation : un retrait ôté ⇒ rouge 3 et 3b.
+- Démarrage (budget-vitesse) : `groupesPro.js` n'est plus importé en dur par `App.jsx` ni `StatsBranche.jsx` (`import()`) ;
+  les règles `.vrm-communaute` de `src/design/studio-reste.css` (chargé au démarrage) sont déplacées telles quelles dans
+  `src/communaute/communaute-studio.css`, importé par `Communaute.jsx`. Ma journée 2006 Ko (plafond 2008), Ventes 1966 (1966).
+  Captures du banc `groupes-pro` avant/après le déplacement : identiques au pixel près, hors QR (port) et défilement.
