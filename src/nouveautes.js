@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot typo-15) docs/passation/2026-12-01-typo-15.md : l'échelle typographique, corps 15.
+  { id: 'typo-15', date: '2026-12-01', titre: 'Un texte plus grand, plus net', phrase: 'Corps 15, titres et chiffres sur une échelle régulière.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., republier-main, ext. 5.483.0 `repubmain`) docs/passation/2026-12-01-republier-main.md : sans extension, d'un compte à l'autre, marque vérifiée.
   { id: 'republier-main-sans-extension', date: '2026-12-01', titre: 'Republier à la main, même sans extension', phrase: 'Photos réglées et marquées, puis suppression sur ton toucher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.478.0 `versementspage`) docs/passation/2026-12-01-versements-rattrapage.md : les dates de versement rattrapées par la page, les détails périmés relus d'abord.

@@ -491,8 +491,8 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **2 déc. · Ext. 5.493.0** : favoris écrits par l'IA du vendeur (sinon ses modèles), date de versement Vestiaire (`historique-vinted-extension.md`).
-- **2 déc. · « B007 » = « B7 » (#1655)** : `cleNum` partout (app, extension 5.492.0, serveur ; SQL écrit en 052, pas appliqué). Mesuré : 0 N° concerné, 0 doublon. `2026-12-02-clenum-lettres.md`. Geste : installer 5.492.0 ; 052 facultative.
-- **2 déc. · Chasse aux bugs n°2 · ext. 5.491.0 (#1646)** : `sbGetTout` de l’extension pagine dans un ordre stable et lit la fin « pile » (416). `2026-12-02-bug2-sbgettout.md`. Geste : installer 5.491.0.
+- **1er déc. · Typo 15 (#1633)** : échelle 12·13·15·17·22·26/28·34, corps 15/22, jetons `--n-t-*` lus partout. `2026-12-01-typo-15.md`. Geste : aucun.
+- **2 déc. · Messages : compte de l’onglet toujours en tête (#1656)** : extension en retard (« connectée, mais différente ») ⇒ place et libellé gardés (`statutExtension.onglet`) ; gestes = `peutAgir`, inchangé. `2026-12-02-messages-compte-onglet.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
