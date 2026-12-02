@@ -185,7 +185,7 @@ async function scenarioA(b, vp, sombre) {
       check(await pg.evaluate((sel) => { const q = document.querySelector('[data-compta-q="detail"]'), e = document.querySelector(sel); return !!(q && e && q.contains(e)); }, sel), `A ${nom} — ${lib} vit dans « Le détail »`);
     }
     // ── ce qui vivait dans « Documents et réglages » : rangé dans UN segment, caché tant qu'on n'y va pas
-    for (const [seg, sel, lib] of [['declarer', '[data-compta-resultat]', 'le résultat de l\'année'], ['declarer', '[data-recap-regle]', 'le récap mensuel'], ['declarer', '[data-profil-fiscal]', 'l\'entreprise'], ['factures', '[data-fe-etat]', 'la facturation électronique']]) {
+    for (const [seg, sel, lib] of [['declarer', '[data-compta-resultat]', 'le résultat de l\'année'], ['declarer', '[data-recap-regle]', 'le récap mensuel'], ['declarer', '[data-profil-fiscal]', 'l\'entreprise'], ['factures', '[data-fe-etat], [data-fe-entree]', 'la facturation électronique']]) {
       check(await dansSegment(pg, seg, sel), `A ${nom} — ${lib} vit dans « ${seg === 'declarer' ? 'Déclarer' : 'Factures'} » (rien n'est supprimé)`);
       check(!(await visible(pg, sel)), `A ${nom} — ${lib} n'est pas affiché au Résumé`);
     }
@@ -301,7 +301,15 @@ async function scenarioA(b, vp, sombre) {
     await allerSegment(pg, 'factures');
     await pg.waitForTimeout(500);
     check(await visible(pg, '[data-fe-etat], [data-fe-entree]'), `A ${nom} — la facturation électronique est là, dans « Factures »`);
-    const feTxt = (await texte(pg, '[data-argent-vue="factures"]')) || '';
+    // (2 déc., fusion #1637) La facturation électronique s'ouvre en feuille depuis sa rangée (lot argent-simple) : la RÈGLE
+    // (le geste nomme « Ton entreprise », jamais une carte introuvable) se lit dans l'écran ET dans la feuille ouverte.
+    let feTxt = (await texte(pg, '[data-argent-vue="factures"]')) || '';
+    if (await pg.locator('[data-argent-vue="factures"] [data-fe-ouvrir]').count()) {
+      await pg.locator('[data-argent-vue="factures"] [data-fe-ouvrir]').first().click();
+      await pg.locator('[data-fe-feuille]').first().waitFor({ timeout: 5000 }).catch(() => {});
+      feTxt += '\n' + ((await texte(pg, '[data-fe-feuille]')) || '');
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+    }
     check(!/Profil fiscal|Documents et réglages/.test(feTxt) && /« Ton entreprise »/.test(feTxt), `A ${nom} — « Factures » renvoie à « Ton entreprise » (jamais à un « Profil fiscal » ni à « Documents et réglages » introuvables)`);
     // ── un toucher sur « Déclarer » : le résultat de l'année
     await allerSegment(pg, 'declarer');
