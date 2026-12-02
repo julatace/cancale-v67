@@ -164,6 +164,7 @@ import ecran_offres_photos from './de/offresPhotos.js';   // (22 nov.) offres sa
 import ecran_actions_ext from './de/actionsExt.js';
 import ecran_ebay_series from './de/ebaySeries.js';   // (23 nov.) eBay en série   // (20 nov.) « … dans l’extension »
 import ecran_parrainage20 from './de/parrainage.js';   // (25 nov.) le parrainage à 20 %
+import ecran_avis_clients from './de/avisClients.js';   // (1er déc.) avis de vrais clients
 import ecran_formule_annuelle from './de/formuleAnnuelle.js';   // (1er déc.) formule annuelle « 2 mois offerts »
 import ecran_ameliorations27 from './de/ameliorations27.js';   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_alertesGroupees from './de/alertesGroupees.js';   // (30 nov.) les alertes d'Aujourd'hui en une ligne
@@ -2560,6 +2561,7 @@ export default {
   ...ecran_ebay_series,
   ...ecran_offres_photos,
   ...ecran_parrainage20,
+  ...ecran_avis_clients,
   ...ecran_formule_annuelle,
   ...ecran_ameliorations27,
   ...ecran_alertesGroupees,
