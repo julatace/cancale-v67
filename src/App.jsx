@@ -21382,6 +21382,9 @@ function grouperPrixMarche(sold, online) {
     if (!mo || !ta) continue;
     const k = mo + '|' + ta;
     (g[k] = g[k] || { modele: mo, taille: ta, prix: [], stock: 0 }).prix.push(montantCommande(o));
+    // (2 déc., lot argent-v2) la vignette du top 3 : la photo d'UNE vente de ce groupe, lue sur la commande elle-même (par identité,
+    // jamais devinée) ; aucune ⇒ une icône. N'entre dans aucun chiffre.
+    if (!g[k].photo) { const ph = photoArticle(o); if (ph) g[k].photo = ph; }
   }
   for (const it of (online || [])) {
     const mo = extractModel(it && it.title);
@@ -21393,7 +21396,7 @@ function grouperPrixMarche(sold, online) {
     .map(x => { const pr = x.prix.filter(p => p > 0).sort((a, b) => a - b); return { ...x, pr }; })
     .filter(x => x.pr.length >= 2)
     .map(x => ({ modele: x.modele, taille: x.taille, n: x.pr.length,
-      med: medianeNb(x.pr), min: x.pr[0], max: x.pr[x.pr.length - 1], stock: x.stock }))
+      med: medianeNb(x.pr), min: x.pr[0], max: x.pr[x.pr.length - 1], stock: x.stock, photo: x.photo || null }))
     .sort((a, b) => b.n - a.n || b.med - a.med);
 }
 // ── VALEUR DE TON STOCK EN LIGNE, AU PRIX OÙ ÇA PART VRAIMENT ─────────────────
