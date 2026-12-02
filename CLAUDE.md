@@ -490,8 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Achats par point relais exact, Filtres, « Relier » en série** (PR) ; commandes figées depuis le 23 nov. : `2026-12-01-achats-colis.md`.
 - **2 déc. · Ventes : « Relier un achat » (#1663)** : panneau sur CETTE vente, « Relié » vert ; plus de vente → annonce à la main (liens rangés plus lus) ; « Attente Vinted ». `2026-12-02-ventes-relier-achat.md`. Geste : aucun.
-- **1er déc. · Relier : Compte, Statut, Afficher, Filtres ; « Relié » vert (#1618)** : statuts traduits des règles (pas su à part), fiches En attente reliables (lien hérité par identité), couleur devinée jamais pour relier. `2026-12-01-relier-filtres.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
@@ -522,7 +522,6 @@ vérifier par `curl https://vrm.center/api/sante`.
 
 ### Décisions et chantiers (octobre–novembre 2026)
 Une ligne par chantier.
-- **Avant le 20 oct.** — `docs/passation/etat-detaille-2026-10-31-au-11-02.md` (fin) et `docs/journal-2026.md`.
 
 ---
 
