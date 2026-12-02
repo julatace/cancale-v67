@@ -36,6 +36,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot debutant-5) docs/passation/2026-12-01-debutant-5.md : un dessin, deux choix, le reste replié.
+  { id: 'numeros-debutant', date: '2026-12-01', titre: 'Les numéros de rangement en un dessin', phrase: 'Carton, annonce, bordereau : le même N°. Puis deux choix clairs.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot brancher-vrm) docs/passation/2026-12-01-brancher-vrm.md : un parcours, un état juste, « Mes comptes » réunis.
   { id: 'brancher-vrm', date: '2026-12-01', titre: 'Brancher VRM : un état, quatre étapes', phrase: 'Prêt ou à faire d’un coup d’œil, tes comptes réunis.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., lot debutant-1) docs/passation/2026-12-01-debutant-1.md : Aujourd'hui commence par le geste du jour ; Annonces → Actions rangé.
