@@ -73,8 +73,12 @@ Pas fait, et pourquoi :
 ## 5. Refait sur main (2 déc., `claude/ebay-parite-2`, remplace #1608)
 
 - Rebâti sur origin/main sans le lot d'intégration (#1580 retiré) : seuls les deux commits de ce chantier, repris.
-- Démarrage : `src/ebayPariteVentes.js` (heure, état et argent d'une vente) est la seule part chargée au démarrage ; le reste
-  arrive avec Annonces. `budget-vitesse` (Ma journée, Annonces, Ventes) : 42 verts, Ma journée 2007 Ko ≤ 2008.
+- Démarrage : aucune règle eBay neuve n'y entre. `src/ebayPariteVentes.js` (état et argent d'une vente) est chargé à la
+  demande par Ventes · Toutes (avant son arrivée : l'état d'`etatCommandeEbay` et « — », jamais le brut) ; terminées,
+  vendues et gestes d'Annonces vivent dans `src/ebayAnnonces.js`, chargé quand la liste se LIT (l'écran Annonces, préchargé
+  au calme, ne s'alourdit que de ~0,4 Ko). Mesuré ici : Ma journée 2007 Ko (main, même machine : 2009), Ventes 1965, Annonces 1940.
+- Banc achats-sourcing : il attendait 700 ms fixes après « Enregistrer » (rouge en CI à 1512) ; il attend maintenant
+  l'écriture elle-même (§6.5). Aucun lien avec ce chantier dans le produit (vert ici, 108/108, trois fois).
 - Annonces lit les terminées eBay UNE fois à l'ouverture (gardée 15 s, oubliée après un geste réussi) : plus de lecture en double.
 - Les deux gestes eBay passent par l'API eBay, pas par l'extension : la porte `peutAgir` (#1569, pas encore sur main) ne s'y
   applique pas ; règles de l'onglet eBay (SA confirmation, une à la fois).
