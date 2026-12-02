@@ -60,12 +60,16 @@ ou contraire aux règles) : l'achat de comptes, l'achat automatique, la quaranta
 | contrôle | résultat |
 |---|---|
 | `scripts/audit-ajout-compte.cjs` (NEUF ; vraie règle, vraie `ligneCas.js`, vraie `plan-regle.js`) | **58 verts** : A identité du lien (5 formes, pseudo, nombre, 3 sites, autre site, imitation, 4 secrets) ; B 50 comptes au même pseudo ⇒ aucun relié, « C'est lui » seul relie ; C compté une fois, compteurs exacts ; D pas su ⇒ « À vérifier » ; E hors offre ; F lecture KO (500, réseau) ⇒ ni POST ni PATCH, création à SON nom, PATCH gardé par `data->>rev` ; G écran, aucun mot de passe, aucune requête à Vinted, transform/opacity, < 1,2 s, mouvement réduit, 5 langues. `--prouve` : **11/11 mutations rouges**. Sur l'arbre d'`origin/claude/brancher-vrm` : **14 rouges** |
-| banc `scripts/bancs/ajout-compte.cjs` (NEUF ; vrai `dist/`, extension simulée, données inventées ; 390 tactile et 1512, clair et sombre, plus mouvement réduit et la vidéo) | voir § 4 |
+| banc `scripts/bancs/ajout-compte.cjs` (NEUF ; vrai `dist/`, extension simulée, données inventées ; 390 tactile et 1512, clair et sombre, plus mouvement réduit et la vidéo) | **75 verts, 0 rouge** sur le build du dernier commit (état vide ; ajout en 28 ms, « Pas encore connecté », Tous 3 / Pas encore 1, ligne à SON nom rev 1, `main` intacte ; « Le connecter » joue 8 animations ; extension voit le compte ⇒ « Connecté » + coche, toujours UNE rangée ; pseudo seul `atelier_b` jamais relié au compte `atelier_b`, proposé dans « C'est lequel ? » ; « Retirer de VRM » ; onglets ; 44 px ; aucun mot de passe ; aucune requête vers Vinted ; mouvement réduit : trois images fixes, zéro animation) |
 | audits voisins | traduction 45, quoi-de-neuf, icones, style-vintex, brancher-vrm 52, boutons, textes-courts : verts |
 
 ## 4. Captures et vidéo (données inventées)
 
-`docs/design/avant-apres/ajout-compte-*.png` et `docs/design/video/ajout-compte-390.webm`.
+`docs/design/avant-apres/ajout-compte-*.png` (13 captures, < 125 Ko) et `docs/design/video/ajout-compte-390.webm` (30 s, 390 px :
+l'ajout, « où copier le lien », la rangée « Pas encore connecté », « Le connecter », puis « Connecté » et la coche).
+Passe critique faite après la 1re série : la lueur verte sur la rangée retirée (elle cassait le filet de la rangée), « Pas encore
+connecté » en gris neutre (l'encre grasse criait), toasts courts (2,5 s ; 6 s avec « Annuler »), doigt de l'image fixe déplacé
+(il cachait « Copier le lien »), logos réduits dans les images fixes, onglets à 44 px pleins.
 
 ## 5. Ce qui est SUPPOSÉ (jamais vu chez lui)
 

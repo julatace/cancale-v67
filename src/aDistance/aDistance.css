@@ -69,7 +69,6 @@
   /* La rangée qui vient de se connecter : la coche se dessine à la place de l'étiquette, puis « Connecté » se pose (fondu) */
   [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq { animation: nAjEtiq 360ms 560ms cubic-bezier(0.23, 1, 0.32, 1) both; }
   @keyframes nAjEtiq { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
-  .n-aj-onglets [role="radio"] { min-height: 44px; }
 
   /* Les animations explicatives : une figure, la scène qui joue, et ses trois étapes en mots courts */
   .n-aj-anim { margin: 4px var(--n-marge) 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -122,10 +121,10 @@
     17% { opacity: 1; transform: translate(8.25em, 1.05em) scale(1); }
     20% { opacity: 1; transform: translate(8.25em, 1.05em) scale(.82); }
     23% { opacity: 1; transform: translate(8.25em, 1.05em) scale(1); }
-    38% { opacity: 1; transform: translate(2.6em, 12.4em) scale(1); }
-    44% { opacity: 1; transform: translate(2.6em, 12.4em) scale(.82); }
-    47% { opacity: 1; transform: translate(2.6em, 12.4em) scale(1); }
-    54%, 100% { opacity: 0; transform: translate(2.6em, 12.4em) scale(1); }
+    38% { opacity: 1; transform: translate(7.2em, 12.4em) scale(1); }
+    44% { opacity: 1; transform: translate(7.2em, 12.4em) scale(.82); }
+    47% { opacity: 1; transform: translate(7.2em, 12.4em) scale(1); }
+    54%, 100% { opacity: 0; transform: translate(7.2em, 12.4em) scale(1); }
   }
   @keyframes nAjAppuiPartager { 0%, 18% { opacity: 0; } 20% { opacity: 1; } 27%, 100% { opacity: 0; } }
   @keyframes nAjFeuille { 0%, 23% { transform: translateY(105%); } 30%, 57% { transform: translateY(0); } 63%, 100% { transform: translateY(105%); } }
@@ -137,7 +136,7 @@
   .n-aj-tel[data-aj-fixe="1"] .n-aj-tel-partager::before { opacity: 1; }
   .n-aj-tel[data-aj-fixe="2"] .n-aj-tel-feuille { transform: translateY(0); }
   .n-aj-tel[data-aj-fixe="2"] .n-aj-tel-ligne-copier::before { opacity: 1; }
-  .n-aj-tel[data-aj-fixe="2"] .n-aj-doigt { opacity: 1; transform: translate(2.6em, 12.4em); }
+  .n-aj-tel[data-aj-fixe="2"] .n-aj-doigt { opacity: 1; transform: translate(7.2em, 12.4em); }
   .n-aj-tel[data-aj-fixe="3"] .n-aj-tel-toast { opacity: 1; }
 
   /* — la scène « connecter » (24 em de large) : vinted.fr ouvert sur ce compte → l'extension VRM → la coche dans VRM — */
@@ -162,6 +161,7 @@
     background: var(--n-fond); box-shadow: 0 .3em 1.2em rgb(0 0 0 / .14), inset 0 0 0 1px var(--n-bord); }
   .n-aj-nav-vrm-logo { display: grid; place-items: center; flex: none; }
   .n-aj-nav-vrm-nom { flex: 1; height: .7em; border-radius: 1em; background: var(--n-carte-2); }
+  .n-aj-anim-fixes .n-logo-site { transform: scale(.65); }
   .n-aj-nav .n-aj-coche { --aj-t: 1.9em !important; width: 1.9em; height: 1.9em; }
 
   .n-aj-nav[data-aj-anime] .n-aj-nav-url-texte { animation: nAjNavUrl 6s ease-out infinite; }
@@ -191,3 +191,6 @@
     .n-aj-coche, .n-aj-coche > span, [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq, .n-aj-site { animation: none !important; transition: none !important; }
   }
 }
+
+/* (2 déc., lot ajout-compte) Les onglets d'état : 44 px pleins au doigt, quel que soit le style (hors couche : gagne sur les styles au choix). */
+.n-aj-onglets .n-segmente-choix { height: 44px; min-height: 44px; }
