@@ -2842,11 +2842,11 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., tout-compter, pour rester sous 60 Ko)
 - **1er déc. · Achetés, pas en ligne** : ses comptes Leboncoin seuls (pas ceux des annonces d'autrui), achats peut-être vendus hors compte, « au moins N », un manque en une ligne. `2026-12-01-achetes-pas-en-ligne.md`. Geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., tout-compter-2, pour rester sous 60 Ko)
+- **1er déc. · Tout compter** : ventes Leboncoin/eBay/Vestiaire/ailleurs dans « Achetés, pas en ligne », achats Leboncoin/Vestiaire aux registres. `2026-12-01-tout-compter.md`. Geste : Leboncoin → changer de compte → pro → « Mes annonces ».
+
 - **1er déc. · Fiabilité** : litige clos si argent versé/450 ; N° Leboncoin par identité, « N° en attente » partout ; compte Vestiaire par sa vente ; « à vérifier » nomme l'inconnu. « Mes ventes » en HTML depuis le 23 nov. `2026-12-01-fiabilite-julien.md`. Geste : aucun.
 - Extension servie (déplacé de CLAUDE.md le 1er déc.) : 5.470.0 mode ordinateur allumé, 5.469.0 marque des photos lue, 5.468.0 profils qui se relaient, 5.467.0 offres Vestiaire, 5.466.0 offres Leboncoin, 5.465.0.
-
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
-- **1er déc. · Tout compter** : ventes Leboncoin/eBay/Vestiaire/ailleurs dans « Achetés, pas en ligne », achats Leboncoin/Vestiaire aux registres. `2026-12-01-tout-compter.md`. Geste : Leboncoin → changer de compte → pro → « Mes annonces ».
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Fiabilité** : litige payé clos, 440 périmé « à confirmer », N° des ventes par identité. `2026-12-01-fiabilite-julien.md`.
@@ -2854,5 +2854,3 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion d’integration-stock dans rafale-plus, pour rester sous 60 Ko)
 - **1er déc. · Plusieurs articles dans une case (`claude/etagere-plusieurs`)** : la PLACE se partage (« la case tient N »), chacun garde SON N° ; pleine ⇒ demande. `2026-12-01-etagere-plusieurs.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
-- **1er déc. · Étagère « À poster » (`claude/etagere-a-poster`)** : dossiers rangés avant publication, étagère en photos ; publié ⇒ « En ligne » seul, même N°, même place. `2026-12-01-etagere-a-poster.md`. Geste : aucun.
