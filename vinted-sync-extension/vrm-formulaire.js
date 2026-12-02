@@ -25,7 +25,7 @@
 //  formulaire et la réponse attendue.
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
-  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.6) return;
+  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.7) return;
   const SEL = Object.freeze({
     vendre: 'a[data-testid="header-upload-item-button"]',
     photos: 'input[data-testid="add-photos-input"]',
@@ -934,6 +934,45 @@
     async favoriAccueil(d) { return ETAPES.favoriOuvrir(Object.assign({}, d || {}, { liste: false })); },
     // 5.440.2 : l'adresse native du favori ouverte par le fond ⇒ la conversation que la page ouvre elle-même.
     async favoriLien(d) { return ETAPES.favoriOuvrir(Object.assign({}, d || {}, { direct: true })); },
+    // 5.486 (`lirecloche`, un client le 1er déc. : « il ne voit pas tous ses favoris ») — LIRE LA LISTE DES NOTIFICATIONS PAR LA
+    //  PAGE (lecture seule : aucune ligne touchée, aucune requête de VRM). La page complète des notifications, ouverte par le fond
+    //  dans l'onglet de travail, chargée jusqu'à sa DERNIÈRE page (la pagination que la page a reçue le dit), ou jusqu'au bout
+    //  (trois tentatives sans rien de neuf), ou 2 min au plus. Chaque page que Vinted rend à la PAGE est rangée par la capture
+    //  passive (inject.js ⇒ l'historique des favoris) : ici, rien n'est envoyé ni rangé. Même défilement que `favoriListe`
+    //  (positions seulement, jamais un événement fabriqué ; « Afficher plus » s'il est seul).
+    async lireNotifs(d) {
+      if (captcha()) return vuCaptcha();
+      if (!/notif/i.test(location.pathname)) return { ok: false, code: 'identite', chemin: location.pathname };
+      const max = Math.min(Math.max(Number(d && d.maxMs) || 120000, 5000), 180000), tFin = Date.now() + max;
+      const derniere = () => notifsLuesPage().some((p) => p.tot != null && p.page >= p.tot);
+      let compte = lignesNotif(), hauteur = 0, sansRien = 0, fin = 'temps';
+      for (;;) {
+        if (captcha()) return vuCaptcha();
+        if (derniere()) { fin = 'fin'; break; }
+        if (sansRien >= 3) { fin = 'bout'; break; }
+        if (Date.now() > tFin) { fin = 'temps'; break; }
+        const b = blocDefilant();
+        try { const h = document.documentElement.scrollHeight; window.scrollTo(0, Math.max(0, h - window.innerHeight - 240)); window.scrollTo(0, h); } catch (_) {}
+        if (b) { try { b.scrollTop = Math.max(0, b.scrollHeight - b.clientHeight - 240); b.scrollTop = b.scrollHeight; } catch (_) {} }
+        await nap(250);
+        const p = boutonPlus(); if (p) { try { p.click(); } catch (_) {} }
+        const t0 = Date.now(); let neuf = false;
+        while (Date.now() - t0 < 4000) {
+          if (captcha()) return vuCaptcha();
+          if (derniere()) { neuf = true; break; }
+          const n = lignesNotif(), h2 = document.documentElement.scrollHeight + (b ? b.scrollHeight : 0);
+          if (n > compte || (hauteur && h2 > hauteur)) { neuf = true; compte = Math.max(compte, n); hauteur = h2; break; }
+          hauteur = hauteur || h2;
+          await nap(200);
+        }
+        sansRien = neuf ? 0 : sansRien + 1;
+      }
+      const pages = notifsLuesPage();
+      // Une page qui ne montre aucune notification et n'en a reçu aucune n'est pas la liste (adresse changée, page d'erreur).
+      if (!pages.length && !document.querySelector('a[href*="/want_it/"], a[href*="receiver_id="], a[href*="offering_id="], [data-testid*="notification" i]')) return manque('notifications-introuvables');
+      const tot = pages.reduce((m, x) => (x.tot != null && x.tot > m ? x.tot : m), 0), plusHaute = pages.reduce((m, x) => (x.page > m ? x.page : m), 0);
+      return { ok: true, chemin: location.pathname, fin, lignes: compte, lu: { pages: pages.length, plusHaute, totalPages: tot || null } };
+    },
     // 5.476 (`favorispage`) — LIRE UNE CONVERSATION PAR LA PAGE (lecture seule : aucun clic, aucune requête de VRM).
     //  La conversation MONTRÉE (identité : son n° dans l'adresse, ou son uuid dont la page a dit le n°), puis ce que la page a
     //  reçu de Vinted pour elle (ancienne messagerie `n{n°}`, nouvelle `{uuid}`), sa transaction et sa commande si la page les a
@@ -1281,7 +1320,7 @@
       return x ? { ok: true, rep: x } : { ok: false, code: 'sans-reponse' };
     },
   };
-  globalThis.__vrmFormulaireV = 7.6;   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
+  globalThis.__vrmFormulaireV = 7.7;   // 5.486 : 7.7 (`lirecloche` : la liste des notifications lue PAR LA PAGE jusqu'à sa dernière page)   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
   globalThis.__vrmFormulaireSel = SEL;
   globalThis.__vrmFormulaire = async (etape, d) => {
     if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(location.hostname)) return { ok: false, code: 'hors-vinted' };
