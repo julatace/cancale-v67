@@ -31,7 +31,7 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
-  { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et une chaussure côte à côte, chacun son numéro.' },
+  { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
   // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.
   { id: 'etagere-a-poster', date: '2026-12-01', titre: 'L’étagère en photos, avec « À poster »', phrase: 'Range tes dossiers avant de les publier : ils passent en ligne seuls.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (1er déc., tout-compter) docs/passation/2026-12-01-tout-compter.md : Leboncoin, eBay, Vestiaire comptés partout.
