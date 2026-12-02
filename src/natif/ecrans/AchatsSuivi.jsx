@@ -31,7 +31,7 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
   const ic = (n, t = 18) => (Icon ? <Icon name={n} size={t}/> : null);
   const copier = async () => { try { await navigator.clipboard.writeText(l.suivi.n); setCopie(true); setTimeout(() => setCopie(false), 1500); } catch (_) {} };
   return (
-    <Feuille ouverte onFermer={onFermer} titre={tr('ak.suivi.titre')} detente="pleine" attrs={{ 'data-ak-suivi': l.cle }}>
+    <Feuille ouverte onFermer={onFermer} titre={tr("ak.suivi.titre")} attrs={{ 'data-ak-suivi': l.cle }}>
       <div className="ak-suivi">
         <div className="ak-suivi-tete">
           <Vignette src={l.photo || ''} alt="" taille={56}/>
