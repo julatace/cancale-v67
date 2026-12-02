@@ -84,9 +84,11 @@ ouvrant SA commande (`parcel_collection_code`) — la forme seule était rangée
   « Dépassé », date lue jamais dépassée, ordre de la frise, événement sans date, doublon, liste ≠ compteur).
 - `scripts/audit-code-retrait-page.cjs` (vrai background.js + vrai bloc d'inject.js) : **14 verts** ; sur l'extension d'avant
   **4 rouges** ; `--prouve` **5/5** (canal, achat, forme, lieu gardé, capture).
-- Banc NOUVEAU `scripts/bancs/achats-kops.cjs` (données inventées aux formes mesurées ; 1512 et 390, clair et sombre) : **62 verts,
-  0 rouge** — onglets = listes, pas su à part, « Dépassé » sur la seule date lue passée, estimation « est. », code près de la date,
-  lien du transporteur, frise à deux sources triée, « — » sans frise, cartes et onglets défilants au téléphone.
+- Banc NOUVEAU `scripts/bancs/achats-kops.cjs` (données inventées aux formes mesurées ; 1512 et 390, clair et sombre) : **66 verts,
+  0 rouge** (sur le build d'avant : rouge dès O1) — onglets = listes, pas su à part, « Dépassé » sur la seule date lue passée, estimation « est. », code près de la date,
+  lien du transporteur, frise à deux sources triée, « — » sans frise, cartes et onglets défilants au téléphone, la fenêtre d'un colis à retirer porte son code et son délai.
+- Bancs voisins mis à la nouvelle organisation (« un banc ne meurt pas, il rapporte ») : `achats-colis` **36/0** (K2 : Transporteur, Statut, Code, Commandé le), `achats-suivi` **46/0** (n° dans la cellule du transporteur, prix sous le titre, cartes au téléphone), `relier-achats` **68/0** ; `audit-controle-prod-quotidien` 39/0.
+- Captures (données inventées) : `docs/design/avant-apres/achats-kops-{retirer-1512-sombre,retirer-1512-clair,terminees-1512-sombre,suivi-1512-sombre,suivi-retirer-1512-sombre,tel-390-sombre}.png`.
 - Audits verts : tdz, variables, style-vintex, couleurs-anciens-ecrans, boutons, boutons-natifs (l'onglet `role="tab"` en
   exception nommée), traduction, coherence, identite, achats-colis, colis-non-retire (T1 suit l'onglet « Litige »), icones,
   quoi-de-neuf, suivi-vinted, suivi-escrow-forme, relais-dest, suivi-multi-transporteurs, extension-zip, fonctions-api.
