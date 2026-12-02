@@ -2886,8 +2886,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (2 déc., debutant-1-ecrans, pour rester sous 60 Ko)
 - **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., debutant-1-ecrans, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., debutant-1, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., argent-simple, pour rester sous 60 Ko)
 - **1er déc. · Clôturer l'année simple** : anneau « N étapes sur 7 », groupes, étiquette + verbe, CA en barres, détail sous « Pourquoi ? » ; dates de versement mesurées (lentes, pas bloquées). `2026-12-01-cloture-simple.md`. Geste : aucun.
@@ -2971,9 +2971,14 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1639, pour rester sous 60 Ko)
 - **1er déc. · Débutant 1 (bugs) (#1625)** : Messages : plus de « est dans , » (nom lu, sinon « un autre navigateur ») ; h1 revenu à l’ordinateur (Ordinateur serveur, Extension, Mes comptes, Connexions). `2026-12-01-debutant-1.md`. Geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1665, pour rester sous 60 Ko)
+- **1er déc. · Débutant : Messages, Stock, Ranger (#1634)** : `2026-12-01-debutant-2.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1631, pour rester sous 60 Ko)
 - **2 déc. · Argent en images (#1637)** : Factures (coche « Rien à facturer », seuil TVA en anneau, Facturation électronique = 1 rangée + feuille pas à pas, 2 tuiles) et Prix qui marche (anneau, barres par modèle, top 3, reste replié par modèle) ; aucun chiffre changé. `2026-12-02-argent-visuel.md`. Geste : valider les captures.
-
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1631, pour rester sous 60 Ko)
 - **1er déc. · Débutant 1 (#1640)** : bugs Messages (« est dans , ») et h1 à l’ordinateur ; Aujourd’hui (geste du jour en tête, « date limite à lire », « Mettre à jour l’extension ») ; Actions d’Annonces en 6. `2026-12-01-debutant-1.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1665, pour rester sous 60 Ko)
+- **1er déc. · « Brancher VRM » (#1639)** : un état (`src/brancher/etatBrancher.js`), « Mes comptes » = « Comptes liés » — `2026-12-01-brancher-vrm.md`.
+- **1er déc. · Débutant : Messages, Stock, Ranger (#1634)** : `2026-12-01-debutant-2.md`. Geste : aucun.
 

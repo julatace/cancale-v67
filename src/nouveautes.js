@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot ajout-compte) docs/passation/2026-12-02-ajout-compte.md : un compte ajouté par son lien, avant même d'être connecté.
+  { id: 'ajout-compte', date: '2026-12-02', titre: 'Ajouter un compte par son lien', phrase: 'Colle le lien du profil : il apparaît tout de suite.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (2 déc., lot argent-v2) docs/passation/2026-12-02-argent-visuel.md : Factures et Prix qui marche en images (anneaux, graphique, top 3).
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
