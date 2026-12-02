@@ -4088,7 +4088,7 @@ async function commandeParcours(msg,sender){return parcoursSerie(async()=>{
 });}
 
 // --- Messages venant de content.js ----------------------------------------
-const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie']);
+const PAGE_SORTES_PREUVE = new Set(['label', 'receipt', 'suppression', 'vacances', 'writereq', 'fiche', 'publication', 'brouillon', 'brouillonPublie', 'photoImport']);
 function canalPageDouteux(msg) {
   if (msg && msg.canal === 'douteux') return true;
   let orion = false; try { orion = !!globalThis.__vrmOrionCompat; } catch (_) {}
@@ -4727,6 +4727,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // CE QUI RESTE SUR VINTED (vinted-capture.js, 5.130) : la date, la
     // description et les photos LUES sur la page d'une annonce. Le panneau
     // (bouton orange, 14 onglets) est retiré — tout se pilote dans l'app.
+    // 5.480 (`importerphotos`) : l'onglet « Importer des photos préparées » de la page « Vendre » (vrm-importer.js).
+    if (msg && msg.from === 'vrm-importer') {
+      (async () => { try { sendResponse(await importerMessage(msg, sender)); } catch (e) { sendResponse({ ok: false, code: 'erreur', raison: String((e && e.message) || e).slice(0, 120) }); } })();
+      return true;
+    }
     if (msg && msg.from === 'cancale-vcapture') {
       (async () => {
         try {
@@ -5441,6 +5446,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     storeSeenUrls(domain, msg.paths, msg.reponses, msg.conversation);
   } else if (msg.kind === 'suppression' && msg.itemId) {
     noterSuppression(domain, msg.itemId, msg.status, msg.at);
+  } else if (msg.kind === 'photoImport') {
+    // 5.480 : l'identifiant rendu par Vinted pour UN fichier importé par VRM (son nom `vrm-imp-…`), dans CET onglet.
+    noterPhotoImport(sender && sender.tab ? sender.tab.id : null, msg.nom, msg.photoId).catch(() => {});
   } else if (msg.kind === 'publication') {
     if (msg.itemId) noterPublication(sender && sender.tab ? sender.tab.id : null, msg.itemId, msg.status);
     else noterDiag('publication_forme_inconnue');
@@ -5460,6 +5468,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 10 nov. (5.338) : SON geste « vacances » sur vinted.fr (2xx) — VRM apprend la recette (`apprendreVacances`).
     apprendreVacances(msg, sender, domain);
   } else if (msg.kind === 'fiche') {
+    // 5.480 : les photos de l'annonce publiée (hors de la file : `noterPublication` les attend un instant).
+    if (msg.via === 'publication') noterPhotosPubliees(msg.itemId, msg.corps).catch(() => {});
     // 22 oct. : la description et les codes qu'il vient d'ENREGISTRER sur Vinted
     // (2xx, identifiant de l'adresse ou de la réponse) — voir `noterFicheVinted`.
     // 23 oct. : jugée sur l'ONGLET qui l'envoie, jamais sur ce que dit le message
@@ -6032,18 +6042,27 @@ async function reserverNumeroPourOnglet(tabId, domain) {
 async function noterPublication(tabId, itemId, status) {
   const id = String(itemId || ''), st = Number(status);
   if (tabId == null || !/^\d{4,15}$/.test(id) || !(st >= 200 && st < 300)) { noterDiag('publication_refusee_forme'); return; }
+  // 5.480 (`importerphotos`) : un dossier importé dans CET onglet — la décision AVANT la file (elle attend les photos du corps).
+  let dec = null;
+  try { dec = await deciderImportPublication(tabId, id); } catch (_) { dec = null; }
   return unResaALaFois(async () => {
     let loc = {};
     try { loc = (await chrome.storage.local.get(RESA_LOCAL))[RESA_LOCAL] || {}; } catch (_) { return; }
     const r = loc[tabId];
     if (!r || r.item) { noterDiag('publication_sans_resa'); return; }
-    loc[tabId] = { ...r, item: id };
+    if (r.par === 'import') {
+      // Rien de certain ⇒ RIEN n'est relié (l'app propose, SON toucher décide) : le N° du dossier quitte l'onglet.
+      if (!(dec && dec.lier)) { delete loc[tabId]; try { await chrome.storage.local.set({ [RESA_LOCAL]: loc }); } catch (_) {} noterDiag('import_publication_pas_reliee'); return; }
+      loc[tabId] = { ...r, numero: dec.numero, fiche: dec.fiche, item: id, par: 'import' };
+    } else loc[tabId] = { ...r, item: id };
     try { await chrome.storage.local.set({ [RESA_LOCAL]: loc }); } catch (_) {}
     // 23 oct. : la fiche de CETTE publication n'est acceptée que de CET onglet
     // (`ficheDeLaPage`) — la réservation, elle, est effacée dès qu'elle est rangée.
     await noterOngletFiche(PUBLIS_ONGLETS, tabId, id);
     noterDiag('publication_vue');
-    await lierPublicationsEnAttente();
+    const lies = await lierPublicationsEnAttente();
+    // 5.480 : reliée à SON dossier ⇒ LA question, une fois (« Publier aussi ailleurs ? »).
+    if (r.par === 'import' && lies && lies.has(id)) { try { await chrome.storage.local.set({ [IMPORT_QUESTION]: { fiche: String(dec.fiche), numero: String(dec.numero), itemId: id, uid: String(r.uid || ''), at: Date.now() } }); } catch (_) {} notifierApp({ type: 'maj', quoi: 'numeros' }); }
   });
 }
 // L'hôte Vinted de l'onglet qui parle (jamais celui que dit le message) ; '' sinon.
@@ -6076,24 +6095,29 @@ try { chrome.tabs.onRemoved.addListener((tabId) => { purgerResaOnglets(tabId).ca
 try { chrome.runtime.onStartup.addListener(() => { purgerResaOnglets(null).catch(() => {}); }); } catch (_) {}
 async function lierPublicationsEnAttente() {
   let loc = {};
-  try { loc = (await chrome.storage.local.get(RESA_LOCAL))[RESA_LOCAL] || {}; } catch (_) { return; }
+  try { loc = (await chrome.storage.local.get(RESA_LOCAL))[RESA_LOCAL] || {}; } catch (_) { return null; }
   const aLier = Object.entries(loc).filter(([, v]) => v && v.item);
-  if (!aLier.length) return;
+  if (!aLier.length) return new Set();
   // 5.356 : comparer-et-échanger (une autre réservation écrite entre-temps n'est jamais effacée).
+  let lies = new Set();
   const ecrit = await modifierLigneCas(RESA_LIGNE, (d) => {
     const r = resaPropre(d);
+    lies = new Set();
     for (const [, v] of aLier) {
-      if (!r.items[v.item]) r.items[v.item] = { numero: v.numero, at: new Date().toISOString(), uid: v.uid, ...(v.fiche ? { fiche: String(v.fiche) } : {}) };
+      // 5.480 : le N° d'un dossier importé déjà relié à une AUTRE annonce ⇒ rien (deux paires sous un N°, §5).
+      if (v.par === 'import' && Object.entries(r.items).some(([iid, e]) => iid !== String(v.item) && e && cleNum(e.numero) === cleNum(v.numero))) { noterDiag('import_numero_deja_lie'); continue; }
+      if (!r.items[v.item]) { r.items[v.item] = { numero: v.numero, at: new Date().toISOString(), uid: v.uid, ...(v.fiche ? { fiche: String(v.fiche) } : {}), ...(v.par === 'import' ? { par: 'import' } : {}) }; lies.add(String(v.item)); }
       delete r.attente[v.numero];
     }
     return corpsResa(r);
   });
-  if (ecrit !== true) { noterDiag('publication_ecriture_ratee'); return; }   // pas su : on n'écrase rien
+  if (ecrit !== true) { noterDiag('publication_ecriture_ratee'); return null; }   // pas su : on n'écrase rien
   for (const [tab] of aLier) delete loc[tab];
   try { await chrome.storage.local.set({ [RESA_LOCAL]: loc }); } catch (_) {}
   noterDiag('publication_liee');
   _numsAffichage = null;
   notifierApp({ type: 'maj', quoi: 'annonces' });
+  return lies;
 }
 // Une visite d'un autre profil ne doit afficher aucun numéro de rangement.
 // (2 nov., Julien : « quand je suis sur le compte Angèle et que je me promène sur
@@ -20673,6 +20697,356 @@ async function depotTick(maintenant = Date.now()) {
     await fin(rp && rp.etape === 'incertain' ? 'incertain' : 'brouillon-arret', { ...base, raison: `brouillon rangé sur Vinted, PAS publié : ${String((rp && rp.raison) || 'pas de réponse claire').slice(0, 200)}`, code: codeP }, DEPOT_ARRET_LOT.has(codeP) || (rp && rp.etape === 'incertain') ? { code: codeP, raison: String((rp && rp.raison) || '').slice(0, 200) } : null);
     return { etat: 'brouillon-arret', id };
   } finally { _depotEnVol = false; }
+}
+// ══ 5.480.0 (`importerphotos`) — « IMPORTER DES PHOTOS PRÉPARÉES » SUR LA PAGE « VENDRE » ══════════════════════════════
+// Julien (1er déc.) : « je veux être sûr que l'app reconnaisse l'annonce. Quand on est sur Vinted et qu'on publie, je veux
+// un onglet qui propose d'importer les photos qu'on avait préparées dans VRM. » Puis : « après, quand on publie, l'app
+// demande si on va mettre sur un autre site, sinon elle supprime ».
+//   · SUR SA PAGE « Vendre » (vinted.fr `/items/new`, Leboncoin « Déposer une annonce », Vestiaire « Vendre »), l'onglet
+//     « VRM » (vrm-importer.js) liste SES dossiers « En attente » (`vrm_fiches_neuves`, origine en-attente ou rangé à
+//     l'arrivée, pas retirés, un N°, des photos) — Vinted : ceux du COMPTE DE L'ONGLET (ou sans compte choisi), jamais
+//     ceux d'un autre compte ; Leboncoin / Vestiaire : ceux qu'il a gardés pour ce site (« Publier aussi sur… », ou le
+//     site choisi à la création).
+//   · Il en choisit un : TOUTES ses photos (ligne studio du N° et ses pages, dans SON ordre, couverture d'abord, jusqu'au
+//     maximum du site) sont posées dans le champ de photos de LA page (la page les envoie, comme s'il les avait choisies).
+//     Avec SON OK (« Remplir »), titre, description (Réf. VRM-N en dernière ligne quand il numérote lui-même, et toujours
+//     sur Leboncoin / Vestiaire : c'est l'identité là-bas) et prix ; la catégorie Vinted seulement si elle est CERTAINE
+//     (libellé exact du catalogue) ; le reste lui revient, nommé.
+//   · Rien n'est publié par VRM : « Publier » reste SON geste, jamais cliqué ici.
+//   · LA RECONNAISSANCE (Vinted) : l'import est noté sur l'ONGLET (`IMPORT_LOCAL`, dossier, N°, compte, heure, noms des
+//     fichiers) et le N° du dossier devient le N° de la page (la pastille à côté du bouton). La publication VUE dans CET
+//     onglet (l'identifiant que Vinted rend, `noterPublication`) est reliée au N° PAR IDENTITÉ : la même chaîne que la
+//     réservation de l'onglet (`panel_num_reserves.items[itemId] = { numero, fiche, par: 'import' }`). Les photos
+//     envoyées (identifiants rendus par Vinted pour NOS fichiers, `photoImport`) sont comparées à celles de l'annonce
+//     publiée (`assigned_photos` du corps) : aucune des nôtres ⇒ rien n'est relié ; photos de deux dossiers ⇒ rien.
+//     Rien relié ⇒ l'app PROPOSE (photo, marque, référence) et c'est SON toucher. Jamais un titre.
+//   · LA QUESTION (une fois, après une liaison) : « Publier aussi ailleurs ? Leboncoin · eBay · Vestiaire · Non ». Un site ⇒
+//     le dossier est gardé pour lui (ligne `vrm_import_suite`, jamais `main`) ; « Non » ⇒ après « Annuler » (quelques
+//     secondes, côté page), SEULES les photos du dossier (lignes studio du N°) sont effacées — la fiche, son N°, sa place,
+//     son achat et les liens d'annonces ne sont jamais touchés.
+// Plafonds, pauses, sécurité : inchangés (aucun geste compté : il n'y a pas d'action envoyée par VRM ; la pause de Vinted
+// et l'arrêt au captcha refusent l'import, comme toute écriture).
+const IMPORT_LOCAL = 'vrmImportsOnglets';           // { [tabId]: [{ fiche, numero, uid, site, at, noms: [], photoIds: { nom: id } }] }
+const IMPORT_QUESTION = 'vrmImportQuestion';        // { fiche, numero, itemId, uid, at }
+const IMPORT_PUBLI_PHOTOS = 'vrmImportPubliPhotos'; // { [itemId]: { ids: [], at } } — les photos d'une annonce publiée (son corps)
+const IMPORT_SUITE_LIGNE = 'vrm_import_suite';      // { fiches: { [ficheId]: { numero, itemId, uid, sites: [], non: at, at } }, rev }
+const IMPORT_VALIDE_MS = 3 * 3600e3;
+const IMPORT_QUESTION_MS = 24 * 3600e3;
+const IMPORT_MAX = Object.freeze({ vinted: 20, leboncoin: 10, vestiaire: 10 });
+const IMPORT_SITES_SUITE = Object.freeze(['leboncoin', 'ebay', 'vestiaire']);
+const IMPORT_ORIGINES = Object.freeze(['en-attente', 'arrivee']);
+const IMPORT_LISTE_MAX = 60;   // l'affichage seulement (la vérification d'un import regarde TOUS ses dossiers)
+const NOM_IMPORT = /^vrm-imp-([A-Z0-9]{1,10})-(\d{1,2})\.(?:jpe?g|png|webp)$/i;
+// La page « Vendre » de chaque site (son adresse) ; '' sinon.
+function pageVenteImport(url) {
+  let u; try { u = new URL(String(url || '')); } catch (_) { return ''; }
+  if (u.protocol !== 'https:') return '';
+  const s = plateformeDe(u.hostname);
+  if (s === 'vinted') return /^(?:www\.)?vinted\.(?:fr|com|it|de)$/.test(u.hostname) && /^\/items\/new\/?$/.test(u.pathname) ? 'vinted' : '';
+  if (s === 'leboncoin') return /(^|\.)leboncoin\.fr$/.test(u.hostname) && /\/deposer-une-annonce/i.test(u.pathname) && !/\/(confirmation|options)/i.test(u.pathname) ? 'leboncoin' : '';
+  if (s === 'vestiaire') return /(^|\.)vestiairecollective\.com$/.test(u.hostname) && /smart-listing|\/sell\b|\/vendre/i.test(u.pathname) ? 'vestiaire' : '';
+  return '';
+}
+// Pure : les dossiers qu'on peut importer sur CE site, pour CE compte. `porteVinted(N°)` : vrai si une annonce Vinted (ou
+// une réservation liée) porte déjà ce N° ; `suite` : la ligne `vrm_import_suite.fiches`. Jamais un dossier d'un AUTRE compte.
+function dossiersImportables({ fiches, site, uid, porteVinted = () => false, suite = {} } = {}) {
+  const out = [];
+  for (const f of Object.values(fiches && typeof fiches === 'object' ? fiches : {})) {
+    if (!f || typeof f !== 'object' || !/^[\w-]{1,40}$/.test(String(f.id || '')) || f.retireeAt || !String(f.numero || '').trim()) continue;
+    if (!IMPORT_ORIGINES.includes(f.origine)) continue;
+    const nPhotos = f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
+    if (!nPhotos) continue;
+    const s = suite && suite[String(f.id)];
+    if (s && s.non) continue;                                   // « Non » : ses photos sont parties, plus rien à importer
+    if (site === 'vinted') {
+      if (f.compte && String(f.compte) !== String(uid)) continue; // un autre compte : jamais montré
+      if (f.site && f.site !== 'vinted') continue;
+      if (porteVinted(f.numero)) continue;                       // déjà en ligne sur Vinted
+    } else {
+      const voulu = (s && Array.isArray(s.sites) && s.sites.includes(site)) || f.site === site;
+      if (!voulu) continue;
+      if (site === 'leboncoin' && f.lienLbc && String(f.lienLbc.adId || '')) continue;
+      if (site === 'vestiaire' && f.lienVc && String(f.lienVc.productId || '')) continue;
+    }
+    out.push({ id: String(f.id), numero: String(f.numero).trim().slice(0, 12), titre: String(f.titre || '').slice(0, 120), marque: String(f.marque || '').slice(0, 60),
+      nPhotos: Math.min(nPhotos, IMPORT_MAX[site] || 20), nTotal: nPhotos, prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, at: String(f.creeAt || '') });
+  }
+  return out.sort((a, b) => String(b.at).localeCompare(String(a.at)) || a.id.localeCompare(b.id));
+}
+// Pure : la description à poser (la RÉFÉRENCE « Réf. VRM-N » en DERNIÈRE ligne quand `avecRef`, la forme lue par l'app).
+function descriptionImport(description, numero, avecRef) {
+  const lignes = String(description == null ? '' : description).replace(/\r/g, '').replace(/\s+$/, '').split('\n');
+  if (!avecRef) return lignes.join('\n').trim();
+  const LIGNE_REF = /^\s*R[ée]f\.?\s*:?\s*VRM[-\s]?[A-Za-z]{0,3}\d{1,6}\s*$/i;
+  while (lignes.length && (LIGNE_REF.test(lignes[lignes.length - 1]) || !lignes[lignes.length - 1].trim())) lignes.pop();
+  const corps = lignes.join('\n').replace(/\s+$/, '');
+  return (corps ? corps + '\n\n' : '') + `Réf. VRM-${String(numero).trim()}`;
+}
+// Pure : la publication vue dans un onglet où des dossiers ont été importés — relier, ou rien (§5 : un blanc plutôt qu'un
+// faux). `imports` : ceux de l'onglet, du plus ancien au plus récent ; `assigned` : les identifiants des photos de
+// l'annonce publiée (null = pas lus) ; `uidOnglet` : le compte connecté dans l'onglet.
+function decisionImportPublication({ imports, assigned, uidOnglet, maintenant = Date.now() } = {}) {
+  const l = (Array.isArray(imports) ? imports : []).filter((x) => x && x.fiche && x.numero && maintenant - Number(x.at) >= 0 && maintenant - Number(x.at) < IMPORT_VALIDE_MS);
+  if (!l.length) return { lier: false, raison: 'aucun' };
+  if (!uidOnglet || l.some((x) => String(x.uid) !== String(uidOnglet))) return { lier: false, raison: 'compte' };
+  const fiches = [...new Set(l.map((x) => String(x.fiche)))];
+  const idsDe = (f) => l.filter((x) => String(x.fiche) === f).flatMap((x) => Object.values(x.photoIds || {}).map(String));
+  const dernier = l[l.length - 1];
+  const numeroDe = (f) => String(l.filter((x) => String(x.fiche) === f).pop().numero);
+  if (Array.isArray(assigned) && assigned.length) {
+    const a = new Set(assigned.map(String));
+    const touches = fiches.filter((f) => idsDe(f).some((id) => a.has(id)));
+    if (touches.length > 1) return { lier: false, raison: 'melange' };
+    if (touches.length === 1) return { lier: true, fiche: touches[0], numero: numeroDe(touches[0]), par: 'photos' };
+    if (fiches.some((f) => idsDe(f).length)) return { lier: false, raison: 'autres-photos' };
+  }
+  if (fiches.length > 1) return { lier: false, raison: 'plusieurs' };
+  return { lier: true, fiche: String(dernier.fiche), numero: String(dernier.numero), par: 'onglet' };
+}
+async function importsLus() { try { const v = (await chrome.storage.local.get(IMPORT_LOCAL))[IMPORT_LOCAL]; return v && typeof v === 'object' ? v : {}; } catch (_) { return null; } }
+async function suiteImportLue() {
+  let r; try { r = await sbGet(`app_data?id=eq.${IMPORT_SUITE_LIGNE}&select=f:data->fiches`); } catch (_) { r = null; }
+  if (!Array.isArray(r)) return null;
+  return r[0] && r[0].f && typeof r[0].f === 'object' ? r[0].f : {};
+}
+// Toutes les photos du dossier : la ligne studio du N° et ses pages (`_s2`, `_s3`…), dans l'ordre. null = pas su.
+async function photosDossierLues(numero) {
+  const c = cleNum(numero);
+  if (!/^[A-Z0-9]{1,10}$/.test(c)) return null;
+  let r; try { r = await sbGet(`app_data?id=like.${encodeURIComponent('studio_photos_' + c)}*&select=id,photos:data->photos`); } catch (_) { r = null; }
+  if (!Array.isArray(r)) return null;
+  const re = new RegExp(`^studio_photos_${c}(?:_s(\\d+))?$`);
+  return r.map((x) => { const m = re.exec(String((x && x.id) || '')); return m ? { k: m[1] ? Number(m[1]) : 1, id: String(x.id), photos: Array.isArray(x.photos) ? x.photos : [] } : null; })
+    .filter(Boolean).sort((a, b) => a.k - b.k);
+}
+// Une photo du dossier ⇒ ses octets en base64, TELS QUELS (la marque invisible doit survivre : aucune recompression ici).
+async function octetsPhotoImport(img) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(img || ''));
+  if (m) return { b64: m[2], type: m[1] };
+  if (!photoFicheOk(img)) return null;
+  try {
+    const r = await fetch(img, { signal: AbortSignal.timeout(30000), credentials: 'omit' });
+    if (!r.ok) return null;
+    const b = await r.blob(); const u8 = new Uint8Array(await b.arrayBuffer());
+    let s = ''; for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
+    return { b64: btoa(s), type: /^image\/(jpeg|png|webp)$/.test(b.type) ? b.type : 'image/jpeg' };
+  } catch (_) { return null; }
+}
+const extImport = (t) => (t === 'image/png' ? 'png' : t === 'image/webp' ? 'webp' : 'jpg');
+// Le compte de l'onglet (Vinted : le cookie de CET hôte) ; '' pour les autres sites (un compte par site).
+async function compteImport(sender, site) {
+  if (site !== 'vinted') return '';
+  const h = hoteVintedDeLOnglet(sender);
+  if (!h) return null;
+  const uid = await activeAccountId(h);
+  return /^\d{1,20}$/.test(String(uid || '')) ? String(uid) : null;
+}
+async function contexteImport(sender, site) {
+  const uid = await compteImport(sender, site);
+  if (uid === null) return { ok: false, code: 'compte', raison: 'compte' };
+  const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vrm_numero_ecrit']);
+  const resa = site === 'vinted' ? await lireResa() : { attente: {}, items: {} };
+  const suite = await suiteImportLue();
+  if (main === null || resa === null || suite === null) return { ok: false, code: 'lecture', raison: 'lecture' };
+  const dossiers = dossiersImportables({ fiches: main.vrm_fiches_neuves, site, uid, suite, porteVinted: (n) => numeroPorteAilleurs(main, resa, n) });
+  return { ok: true, uid, main, resa, suite, dossiers };
+}
+async function importerMessage(msg, sender) {
+  const tab = sender && sender.tab;
+  if (!tab || tab.id == null) return { ok: false, code: 'onglet', raison: 'onglet' };
+  const site = pageVenteImport(tab.url || sender.url);
+  const action = String((msg && msg.action) || '');
+  if (action === 'question') return importQuestionPour(sender);
+  if (action === 'suite') return importSuite(msg, sender);
+  if (!site) return { ok: false, code: 'page', raison: 'page' };
+  const cx = await contexteImport(sender, site);
+  if (!cx.ok) return cx;
+  if (action === 'dossiers') {
+    // La couverture de chaque dossier : UNE image par ligne (projection), jamais la ligne entière.
+    let vig = {};
+    const montres = cx.dossiers.slice(0, IMPORT_LISTE_MAX);
+    if (montres.length) {
+      const ids = montres.map((d) => 'studio_photos_' + cleNum(d.numero));
+      let r; try { r = await sbGet(`app_data?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,p:data->photos->0->>img`); } catch (_) { r = null; }
+      if (Array.isArray(r)) for (const x of r) if (x && typeof x.p === 'string' && /^(data:image\/|https:\/\/)/.test(x.p)) vig[String(x.id).replace(/^studio_photos_/, '')] = x.p;
+    }
+    return { ok: true, site, uid: cx.uid, max: IMPORT_MAX[site], total: cx.dossiers.length, dossiers: montres.map((d) => Object.assign({}, d, { vignette: vig[cleNum(d.numero)] || '' })) };
+  }
+  const d = cx.dossiers.find((x) => x.id === String((msg && msg.fiche) || ''));
+  if (!d) return { ok: false, code: 'dossier', raison: 'dossier' };
+  const fiche = cx.main.vrm_fiches_neuves[d.id];
+  if (action === 'champs') {
+    const avecRef = site !== 'vinted' || numeroEcritAllume(cx.main);
+    const out = { ok: true, numero: d.numero, titre: String(fiche.titre || '').replace(/\s+/g, ' ').trim().slice(0, 100), description: descriptionImport(fiche.description, d.numero, avecRef), prix: d.prix, ref: avecRef, aFinir: [] };
+    out.aFinir = ['categorie', 'marque', 'taille', 'etat', 'couleurs', 'colis'].filter((k) => k !== 'categorie' || site !== 'vinted');
+    if (site === 'vinted') {
+      const accts = await getStoredAccounts({ ouNull: true });
+      const acc = accts && accts.find((a) => String(a.vinted_user_id) === cx.uid);
+      const cat = acc && msg.categorie === true ? await categorieImport(cx.uid, acc, fiche.categorie) : null;
+      if (cat) {
+        const o = await etapeFormulaire(acc, tab.id, 'champ', { quoi: 'categorie', id: cat.id, nom: cat.nom, recherche: cat.nom }).catch(() => null);
+        out.categorie = o && o.ok ? cat.nom : '';
+      }
+      if (!out.categorie) out.aFinir.unshift('categorie');
+    }
+    return out;
+  }
+  if (action !== 'importer') return { ok: false, code: 'action', raison: 'action' };
+  // La pause de Vinted, la vérification anti-robot, « Tout arrêter » : rien n'est posé (comme toute écriture).
+  if (site === 'vinted') {
+    const accts = await getStoredAccounts({ ouNull: true });
+    const acc = accts && accts.find((a) => String(a.vinted_user_id) === cx.uid);
+    if (!acc) return { ok: false, code: 'compte', raison: 'compte' };
+    const stop0 = await gardeStricte(cx.uid, acc, { lecture: true });
+    if (stop0) return { ok: false, code: stop0.code || 'pause', raison: stop0.error || 'pause' };
+  }
+  const pages = await photosDossierLues(d.numero);
+  if (pages === null) return { ok: false, code: 'lecture', raison: 'lecture' };
+  const ph = GARDES_APP.photosDepot(fiche, pages.flatMap((p) => p.photos));
+  if (ph.erreur || !ph.photos.length) return { ok: false, code: 'photos', raison: ph.erreur || 'photos' };
+  const voulues = ph.photos.slice(0, IMPORT_MAX[site] || 20);
+  const c = cleNum(d.numero);
+  const photos = [];
+  for (let i = 0; i < voulues.length; i++) {
+    const o = await octetsPhotoImport(voulues[i].img);
+    if (!o) return { ok: false, code: 'photo', n: i + 1, raison: 'photo' };
+    photos.push({ b64: o.b64, type: o.type, nom: `vrm-imp-${c}-${i + 1}.${extImport(o.type)}` });
+  }
+  if (site === 'vinted') {
+    // L'import est noté sur l'ONGLET, et le N° du dossier devient celui de la page (jamais un N° neuf) — la même chaîne
+    // que la réservation de l'onglet : la publication de CET onglet sera reliée à CE N° (`noterPublication`).
+    const ok = await unResaALaFois(async () => {
+      const imp = await importsLus(); if (imp === null) return false;
+      const l = (Array.isArray(imp[tab.id]) ? imp[tab.id] : []).filter((x) => x && Date.now() - Number(x.at) < IMPORT_VALIDE_MS);
+      l.push({ fiche: d.id, numero: d.numero, uid: cx.uid, site, at: Date.now(), noms: photos.map((p) => p.nom), photoIds: {} });
+      imp[tab.id] = l.slice(-4);
+      let loc; try { loc = (await chrome.storage.local.get(RESA_LOCAL))[RESA_LOCAL] || {}; } catch (_) { return false; }
+      const deja = loc[tab.id];
+      if (deja && deja.item) loc['lie_' + tab.id + '_' + deja.at] = deja;   // une publication vue pas encore rangée : gardée
+      loc[tab.id] = { numero: d.numero, at: Date.now(), uid: cx.uid, fiche: d.id, par: 'import' };
+      try { await chrome.storage.local.set({ [IMPORT_LOCAL]: imp, [RESA_LOCAL]: loc }); } catch (_) { return false; }
+      return true;
+    });
+    if (!ok) return { ok: false, code: 'stockage', raison: 'stockage' };
+    noterDiag('import_pose');
+  }
+  return { ok: true, site, numero: d.numero, fiche: d.id, photos, n: photos.length, coupees: Math.max(0, ph.photos.length - photos.length) };
+}
+// La catégorie Vinted CERTAINE (libellé exact d'une feuille du catalogue) ; sinon rien (elle lui revient).
+async function categorieImport(uid, acc, texte) {
+  if (!String(texte || '').trim()) return null;
+  try {
+    const o = await valeursFiche(uid, acc, 'catalog_id', {}, {});
+    const id = o ? valeurExacteFiche(o, texte, 'catalog_id') : '';
+    if (!id) return null;
+    const n = await nomCategorieVinted(id);
+    return n ? { id: String(id), nom: n.nom } : null;
+  } catch (_) { return null; }
+}
+// L'identifiant qu'une page Vinted a reçu pour UN de nos fichiers (inject.js, réponse 2xx de `POST /api/v2/photos`).
+async function noterPhotoImport(tabId, nom, photoId) {
+  const n = String(nom || ''), id = String(photoId || '');
+  if (tabId == null || !NOM_IMPORT.test(n) || !/^\d{1,15}$/.test(id)) return;
+  return unResaALaFois(async () => {
+    const imp = await importsLus(); if (!imp) return;
+    const l = Array.isArray(imp[tabId]) ? imp[tabId] : [];
+    const x = [...l].reverse().find((y) => y && Array.isArray(y.noms) && y.noms.includes(n));
+    if (!x) return;
+    x.photoIds = Object.assign({}, x.photoIds || {}, { [n]: id });
+    try { await chrome.storage.local.set({ [IMPORT_LOCAL]: imp }); } catch (_) {}
+  });
+}
+// Les photos d'une annonce que la page vient de PUBLIER (son corps `item_upload/items`) — hors de la file des réservations :
+// `noterPublication` les attend un instant.
+async function noterPhotosPubliees(itemId, corps) {
+  const id = String(itemId || '');
+  if (!/^\d{4,15}$/.test(id) || typeof corps !== 'string') return;
+  let j = null; try { j = JSON.parse(corps); } catch (_) { return; }
+  const it = j && (j.item && typeof j.item === 'object' ? j.item : j);
+  const a = it && Array.isArray(it.assigned_photos) ? it.assigned_photos.map((p) => String(p && typeof p === 'object' ? p.id : p)).filter((x) => /^\d{1,15}$/.test(x)) : null;
+  if (!a) return;
+  try {
+    const m = (await chrome.storage.local.get(IMPORT_PUBLI_PHOTOS))[IMPORT_PUBLI_PHOTOS] || {};
+    m[id] = { ids: a.slice(0, 40), at: Date.now() };
+    const garde = Object.entries(m).sort((x, y) => Number(y[1].at) - Number(x[1].at)).slice(0, 20);
+    await chrome.storage.local.set({ [IMPORT_PUBLI_PHOTOS]: Object.fromEntries(garde) });
+  } catch (_) {}
+}
+async function photosPublieesDe(itemId, ms = 6000) {
+  const fin = Date.now() + ms;
+  for (;;) {
+    try { const m = (await chrome.storage.local.get(IMPORT_PUBLI_PHOTOS))[IMPORT_PUBLI_PHOTOS] || {}; if (m[itemId] && Array.isArray(m[itemId].ids)) return m[itemId].ids; } catch (_) { return null; }
+    if (Date.now() >= fin) return null;
+    await new Promise((ok) => setTimeout(ok, 300));
+  }
+}
+// La publication d'un onglet où un dossier a été importé : la décision (pure) AVANT la file des réservations.
+// Rend { lier, fiche, numero, par } — `lier: false` retire la réservation du dossier pour cet onglet (rien n'est relié).
+async function deciderImportPublication(tabId, itemId) {
+  const imp = await importsLus();
+  const l = imp && Array.isArray(imp[tabId]) ? imp[tabId] : [];
+  if (!l.length) return null;
+  let uid = null;
+  try { const t = await chrome.tabs.get(tabId); const h = hoteVintedDeLOnglet({ tab: t }); uid = h ? await activeAccountId(h) : null; } catch (_) { uid = null; }
+  const ids = l.some((x) => x && Object.keys(x.photoIds || {}).length) ? await photosPublieesDe(String(itemId)) : null;
+  const dec = decisionImportPublication({ imports: l, assigned: ids, uidOnglet: uid, maintenant: Date.now() });
+  try { delete imp[tabId]; await chrome.storage.local.set({ [IMPORT_LOCAL]: imp }); } catch (_) {}
+  noterDiag(dec.lier ? 'import_publication_' + dec.par : 'import_pas_relie_' + dec.raison);
+  return dec;
+}
+// LA QUESTION, une fois : pour l'onglet Vinted du MÊME compte, dans les 24 h.
+async function importQuestionPour(sender) {
+  let q = null; try { q = (await chrome.storage.local.get(IMPORT_QUESTION))[IMPORT_QUESTION] || null; } catch (_) { return { ok: true, question: null }; }
+  if (!q || Date.now() - Number(q.at || 0) > IMPORT_QUESTION_MS) return { ok: true, question: null };
+  const h = hoteVintedDeLOnglet(sender);
+  const uid = h ? await activeAccountId(h) : null;
+  if (!uid || String(uid) !== String(q.uid)) return { ok: true, question: null };
+  return { ok: true, question: { fiche: q.fiche, numero: q.numero, itemId: q.itemId } };
+}
+// SA réponse. Un site ⇒ le dossier gardé pour lui ; « Non » + `confirme` (le délai « Annuler » passé, côté page) ⇒ les
+// photos du dossier effacées (lignes studio du N° SEULEMENT). « Plus tard » ⇒ la question se tait.
+async function importSuite(msg, sender) {
+  const q0 = await importQuestionPour(sender);
+  const q = q0 && q0.question;
+  if (!q || String(q.fiche) !== String((msg && msg.fiche) || '')) return { ok: false, code: 'question', raison: 'question' };
+  const choix = String((msg && msg.choix) || '');
+  if (choix === 'plustard') { try { await chrome.storage.local.remove(IMPORT_QUESTION); } catch (_) {} return { ok: true, choix }; }
+  if (!IMPORT_SITES_SUITE.includes(choix) && choix !== 'non') return { ok: false, code: 'choix', raison: 'choix' };
+  if (choix === 'non' && msg.confirme !== true) return { ok: false, code: 'confirmation', raison: 'confirmation' };
+  const at = new Date().toISOString();
+  const ecrit = await modifierLigneCas(IMPORT_SUITE_LIGNE, (d) => {
+    const fiches = Object.assign({}, (d && d.fiches) || {});
+    const e = Object.assign({ numero: String(q.numero), itemId: String(q.itemId || ''), sites: [] }, fiches[q.fiche] || {});
+    if (choix === 'non') e.non = at; else e.sites = [...new Set([...(Array.isArray(e.sites) ? e.sites : []), choix])];
+    e.at = at;
+    fiches[q.fiche] = e;
+    const garde = Object.entries(fiches).sort((a, b) => String(b[1].at || '').localeCompare(String(a[1].at || ''))).slice(0, 500);
+    return { fiches: Object.fromEntries(garde), capturedAt: at, ver: EXT_VERSION };
+  });
+  if (ecrit !== true) return { ok: false, code: 'ecriture', raison: 'ecriture' };
+  let efface = null;
+  if (choix === 'non') efface = await effacerPhotosDossier(q.numero);
+  try { await chrome.storage.local.remove(IMPORT_QUESTION); } catch (_) {}
+  noterDiag('import_suite_' + choix);
+  notifierApp({ type: 'maj', quoi: 'annonces' });
+  return { ok: true, choix, ...(efface ? { efface } : {}) };
+}
+// « Non » : les lignes studio du N° (la ligne et ses pages) — RIEN d'autre (ni la fiche, ni le N°, ni la place, ni l'achat,
+// ni les liens d'annonces, qui vivent ailleurs). Une lecture ratée n'efface rien.
+async function effacerPhotosDossier(numero) {
+  const pages = await photosDossierLues(numero);
+  if (pages === null) return { ok: false, n: 0 };
+  const s = await authToken();
+  if (!(s && s.user_id && s.access_token)) return { ok: false, n: 0 };
+  let n = 0;
+  for (const p of pages) {
+    if (!/^studio_photos_[A-Z0-9]{1,10}(?:_s\d{1,3})?$/.test(p.id)) continue;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${encodeURIComponent(p.id)}&owner=eq.${encodeURIComponent(s.user_id)}`, { method: 'DELETE', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}` }, signal: signalDelai(15000) });
+      if (r && r.ok) n++;
+    } catch (_) {}
+  }
+  return { ok: n === pages.length, n };
 }
 // ══ 5.438 (choix 6, Julien 22 nov.) — LE LOT PROPOSÉ SEUL AUX FAVORIS ══════════════════════════════════════════════════
 // « Proposer seul » (`vinted_bleam.comptes[uid].lotFavoris.actif`, éteint par défaut, allumer = SA confirmation) : une
