@@ -143,13 +143,14 @@ async function partieCoque(nav, { W, theme }) {
     const occ = []; const w = document.createTreeWalker(rail, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.includes(nom) || !vis(n.parentElement)) continue; occ.push(n.parentElement.closest('[data-n-marque]') ? 'tete' : n.parentElement.closest('[data-n-carte-compte]') ? 'pied' : 'ailleurs'); }
     const siretVu = (rail.innerText || '').replace(/\s/g, '').includes(siret);
-    const teteTextes = tete ? (tete.innerText || '').trim() : '';
+    // Hors des BOUTONS (le « Nouveau » de la tête, 1er déc., rafale-plus) : aucun texte — ni nom, ni entreprise, ni SIRET.
+    const teteTextes = tete ? [...tete.childNodes].filter((n) => !(n.nodeType === 1 && n.closest && (n.matches('button') || n.querySelector('button')))).map((n) => n.textContent || '').join(' ').trim() : '';
     return { imgs, mot: !!mot, motTexte, tuile, occ, siretVu, teteTextes, cote: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
   }, [NOM, SIRET]).catch((e) => ({ err: String(e.message) }));
   dit(r && r.mot && r.motTexte === 'VRM' && r.imgs.length === 0 && !r.tuile, `${T} L1 la marque est un mot-symbole, sans image carrée ni tuile`, JSON.stringify(r));
   dit(r && r.occ && r.occ.length === 1 && r.occ[0] === 'pied', `${T} L2 le nom s'écrit une fois, en pied`, JSON.stringify(r && r.occ));
   dit(r && !r.siretVu, `${T} L2 le SIRET n'est pas dans la barre`);
-  dit(r && !/[a-z]{3,}/i.test((r.teteTextes || '').replace(/VRM/g, '')), `${T} L2 la tête ne porte que la marque`, r && r.teteTextes);
+  dit(r && !/[a-z]{3,}/i.test((r.teteTextes || '').replace(/VRM/g, '')), `${T} L2 la tête ne porte que la marque (et ses boutons)`, r && r.teteTextes);
   dit(!o.journal.erreurs.length, `${T} X aucune erreur de page`, o.journal.erreurs.join(' ¦ '));
   try { await o.ctx.close(); } catch (_) {}
 }
