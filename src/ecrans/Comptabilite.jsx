@@ -6621,6 +6621,15 @@ function placeAlertesHaut() {
   const h = Number(lireAlertesHaut()[String(largeurAlertes())]) || 0;
   return h > 0 ? <section className="sj-alertes" aria-hidden="true" data-sj-alertes-place={h} style={{ height: h }}/> : null;
 }
+// (1er déc., lot achats-suivi-complet) UNE ligne sous la rangée d'un achat : le logo et le nom de son transporteur, ou « Transporteur
+// pas encore dit » (pictogramme neutre, la raison en infobulle) — jamais une rangée muette, jamais un transporteur deviné.
+function LigneTransporteurAchat({ trA }) {
+  return (
+    <div className="vrm-buy-transp" data-achat-transporteur={trA.dit ? trA.cleStat : 'pas-dit'} data-achat-transporteur-raison={trA.dit ? undefined : trA.raison}
+      title={trA.dit ? undefined : tr('asc.raison.' + trA.raison)} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: C.muted }}>
+      {trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>}<span>{trA.dit ? trA.nom : tr('asc.pasDit')}</span></div>
+  );
+}
 // (1er déc., lot achats-suivi-complet) Achats → « Points relais » : repliée par défaut (un geste l'ouvre, gardé sur cet appareil),
 // la publication des achats lue ici (src/natif/ecrans/PointsRelais.jsx) — la même que Statistiques → Transporteurs.
 function PointsRelaisAchats() {
@@ -9666,6 +9675,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // la ligne lue chez le transporteur pour ce n°, ce qu'écrit la plateforme ou
   // l'e-mail du MÊME n°, sinon la forme du n° — jamais deviné ; rien ⇒ « pas lu ».
   // Une vente Vinted : par le n° de suivi de SON bordereau (e-mail du bordereau).
+  // (1er déc., lot achats-suivi-complet) Le transporteur d'un achat sur SA rangée (src/transporteurAchat.js, la règle du tableau) :
+  // toutes les sources reliées par identité ; rien de nommé ⇒ « Transporteur pas encore dit » et SA raison (`LigneTransporteurAchat`).
+  const trAchatRangee = (o, e, tk, st, su) => transporteurAchat({ declares: [e && e.transporteur, tk && tk.carrier, (relaisDe(o) || {}).transporteur], suivi: su || '', transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null, etape: st });
   const transporteurColis = (declare, suivi) => transporteurDuColis({ declare: declare || '', suivi: suivi || '', transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null });
   // (9 nov., Colis → Envoyés) La vente Vinted : par SON bordereau (même n° de transaction) —
   // la ligne de départ lue chez le transporteur pour son n°, le transporteur NOMMÉ dans l'e-mail
@@ -27838,17 +27850,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     « il y a … » ; la phrase exacte du transporteur (`LigneTransporteur`) en dépliant. Plus de puce grise
                     pleine largeur. L'incohérence prouvée (ambre) seulement en route (au relais ⇒ « À retirer »). */}
                 {!cancelled && (()=>{ const su = suivi || suivisAchat(o, indexSuivisAchats)[0]; const e = entreeSuiviAchat(o);
-                  // (29 nov., achats-suivi) Sans n° : le transporteur NOMMÉ par une source reliée par identité (jamais « autre », l'e-mail de Vinted).
-                  // (1er déc., achats-suivi-complet) LA règle d'un achat (src/transporteurAchat.js) ; rien de nommé ⇒ « Transporteur pas encore
-                  // dit » en UNE ligne (pictogramme neutre, la raison en infobulle) — jamais une rangée muette, jamais un transporteur deviné.
-                  const trA = transporteurAchat({ declares: [e && e.transporteur, tk && tk.carrier, (relaisDe(o) || {}).transporteur], suivi: su || '', transp: transpMap, suivisEmail: Array.isArray(tracking) ? tracking : null, etape: st });
-                  const ligneCourte = () => <div className="vrm-buy-transp" data-achat-transporteur={trA.dit ? trA.cleStat : 'pas-dit'} data-achat-transporteur-raison={trA.dit ? undefined : trA.raison}
-                    title={trA.dit ? undefined : tr('asc.raison.' + trA.raison)} style={{display:'flex',alignItems:'center',gap:6,fontSize:13,color:C.muted}}>
-                    {trA.cle ? <LogoTransporteur cle={trA.cle} taille={18}/> : <LogoInconnu taille={18}/>}<span>{trA.dit ? trA.nom : tr('asc.pasDit')}</span></div>;
-                  if (!su) return ligneCourte();
+                  const trA = trAchatRangee(o, e, tk, st, su);
+                  if (!su) { return <LigneTransporteurAchat trA={trA}/>; }
+                  // (1er déc., achats-suivi-complet) LA règle d'un achat (src/transporteurAchat.js) ; rien de nommé ⇒ une ligne « pas encore dit ».
                   const car = trA.cle || (tk && tk.carrier) || (e && e.transporteur) || transporteurDeForme(su) || '';
                   const enCours = !st.retour && st.step>=1 && st.step<4;
-                  const ls = ligneSuiviAchat(o, su, car, trA, enCours); if (!ls) return ligneCourte();
+                  const ls = ligneSuiviAchat(o, su, car, trA, enCours); if (!ls) return <LigneTransporteurAchat trA={trA}/>;
                   return <div className="vrm-buy-transp" data-achat-transporteur={cleStatTransporteur(trA)}>
                     <LigneSuivi C={C} cle={'a:' + o.transaction_id} suivi={ls.su} logo={ls.logo} nom={ls.nom} lien={ls.lien} court={ls.court} quand={ls.quand}
                       source={ls.source} etat={ls.etat} incoherences={ls.inc} toast={toast}
