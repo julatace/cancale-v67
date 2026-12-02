@@ -13857,6 +13857,13 @@ const rendrePremierePage = async (pdf, echelle = TAMPON.echelle) => {
 // `o.place` : une place rapide (`hg`, `hd`, `bg`, `bd`, `haut`, `bas`) — la zone blanche la plus proche de ce
 // coin ; 'auto' (ou rien) : la première zone blanche, comme toujours. Les zones `bloques` restent interdites.
 const varianteTampon = (v, k) => (k && k !== 1 ? { tn: v.tn * k, tt: v.tt * k, l: v.l * k } : v);
+// (2 déc., lot bordereau-format — Julien : un tampon N° « minuscule » sur l'étiquette) IMPRIMANTE CLASSIQUE (A4) : le N° du
+// tampon automatique fait AU MOINS 12 mm de haut une fois imprimé (`TAMPON_LISIBLE.mm`). Helvetica gras : un chiffre fait
+// 0,70 em ⇒ 50 pt ≈ 12,3 mm. Le réglage S/M/L peut l'agrandir, jamais le réduire sous ce plancher. La thermique garde ses
+// tailles (l'étiquette 10×15 est toute la page ; sans place, la fiche de préparation porte le N° en très grand).
+const TAMPON_LISIBLE = { mm: 12, tn: 50 };
+const CARTOUCHES_LISIBLES = [{ tn: 50, tt: 12, l: 340 }, { tn: 50, tt: 11, l: 520 }];
+const varianteLisible = (v, k) => (k && k > 1 ? varianteTampon(v, k) : v);
 // (1er déc., lot apercu-bordereaux) Julien : le tampon posé PAR-DESSUS les consignes du transporteur, illisible. Le
 // tampon automatique ne recouvre plus JAMAIS un texte imprimé. Les passes, dans cet ordre (la première qui trouve gagne) :
 //   ① SUR L'ÉTIQUETTE (`o.cadre`, la partie utile, celle que l'aperçu montre en grand), quand aucune place rapide n'est
@@ -13894,18 +13901,21 @@ const chercherPlaceTampon = async (pdf, bold, reg, numero, titre, rendu = null, 
   // Une page SANS texte lisible (un scan, une image) : l'encre stricte y verrait le grain du papier partout — la règle de
   // toujours seule (< 200).
   const strict = (rendu.boitesTexte || []).length ? TAMPON_STRICT : TAMPON.encre;
+  // (2 déc., lot bordereau-format) `o.lisible` : le N° à 12 mm au moins (imprimante classique) ; `o.versCadre` : hors de
+  // l'étiquette, le blanc le plus proche d'ELLE (la marge de la feuille A4 à côté de l'étiquette), pas le premier venu.
+  const VARS = o.lisible ? CARTOUCHES_LISIBLES : CARTOUCHES;
   const passes = [];
   if (e && !cible && !o.seulementCadre) passes.push({ zone: 'etiquette', encre: strict, hors: horsCadre });
   if (o.seulementCadre) passes.push({ zone: 'etiquette', encre: TAMPON.encre, hors: horsCadre });
   else passes.push({ zone: 'page', encre: strict, hors: [] }, { zone: 'page', encre: TAMPON.encre, hors: [] });
   for (const ps of passes) {
-    for (let v = 0; v < CARTOUCHES.length; v++) {
-      const c = cartoucheTampon(bold, reg, numero, titre, varianteTampon(CARTOUCHES[v], o.k), !!o.retour); if (!c) continue;
+    for (let v = 0; v < VARS.length; v++) {
+      const c = cartoucheTampon(bold, reg, numero, titre, o.lisible ? varianteLisible(VARS[v], o.k) : varianteTampon(VARS[v], o.k), !!o.retour); if (!c) continue;
       const bw = Math.ceil(c.w * s), bh = Math.ceil(c.h * s);
       // Sur l'étiquette : le blanc le plus proche de SON centre (dans son cadre, pas dans la marge de découpe).
-      const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : ps.zone === 'etiquette' && e ? { x: (e.x + e.w / 2) * s, y: (e.y + e.h / 2) * s } : null;
+      const vers = cible ? { x: cible[0] * rendu.w, y: cible[1] * rendu.h } : (ps.zone === 'etiquette' || o.versCadre) && e ? { x: (e.x + e.w / 2) * s, y: (e.y + e.h / 2) * s } : null;
       const p = trouverZoneBlanche(rendu.pixels, rendu.w, rendu.h, bw, bh, marge, { bloques: [...bl, ...ps.hors], vers, encre: ps.encre });
-      if (p) return { x: p.x / s, y: p.y / s, c, v, zone: ps.zone };
+      if (p) return { x: p.x / s, y: p.y / s, c, v, zone: ps.zone, lisible: !!o.lisible };
     }
   }
   return null;
@@ -14271,10 +14281,11 @@ const cartoucheLibre = (bold, reg, n, t, vi, retour = false) => {
   return cartoucheTampon(bold, reg, n, t, v, retour) || cartoucheTampon(bold, reg, n, t, { ...v, l: 600 }, retour);
 };
 // Rend { x, y, k, c } (points, page affichée), le cartouche borné à la page.
-const placeLibreTampon = (page, bold, reg, n, t, choix, retour = false) => {
+// (2 déc., lot bordereau-format) `lisible` (imprimante classique) : posé à la main aussi, le N° garde ses 12 mm au moins.
+const placeLibreTampon = (page, bold, reg, n, t, choix, retour = false, lisible = false) => {
   const { w: W, h: H } = tailleAffichee(page), vi = Math.max(0, Math.min(CARTOUCHES.length - 1, choix.v | 0));
   const c = cartoucheLibre(bold, reg, n, t, vi, retour); if (!c) return null;
-  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(echelleMiniTampon(CARTOUCHES[vi]), kMax);
+  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(Math.max(echelleMiniTampon(CARTOUCHES[vi]), lisible && n ? TAMPON_LISIBLE.tn / CARTOUCHES[vi].tn : 0), kMax);
   const k = Math.max(kMin, Math.min(kMax, (choix.vw * W) / c.w));
   const x = Math.max(0, Math.min(W - c.w * k, choix.vx * W)), y = Math.max(0, Math.min(H - c.h * k, choix.vy * H));
   return { x, y, k, c };
@@ -14471,7 +14482,7 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
   // ① Le cartouche posé À LA MAIN : à sa place (fond blanc dessous, même sur du texte — son choix), repoussé hors
   // des codes, des QR et de l'adresse ; la mention vient ensuite, à côté de lui.
   if ((n || t || retour) && choixTamponValide(choix)) {
-    const pl = placeLibreTampon(page, bold, reg, n, t, choix, retour);
+    const pl = placeLibreTampon(page, bold, reg, n, t, choix, retour, !!T.lisible && !thermique);
     if (pl) {
       const w = pl.c.w * pl.k, h = pl.c.h * pl.k, p = repousserHorsInterdits({ x: pl.x, y: pl.y, w, h }, interdits, W0, H0);
       if (p) {
@@ -14490,12 +14501,13 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
   try {
     if (!rendu) throw renduErr || Error('rendu');
     const bl = [...interdits, ...(mb ? [elargir(mb, 4 * MM_M)] : [])];
-    const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre });
+    const lis = !!T.lisible && !thermique;
+    const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, lisible: lis, versCadre: !!T.versCadre });
     if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
     // (1er déc.) Aucun blanc avec ses marges : la MARGE de l'étiquette (1,5 mm de blanc autour du cartouche au lieu de
     // 5 × 3,5 mm), toujours hors de tout texte, code-barres, QR et adresse — et l'aperçu le DIT (`mode: 'marge'`).
     if (cadre && !thermique) {
-      const pm = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, retour, cadre, seulementCadre: true, marge: 1.5 * MM_M });
+      const pm = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, retour, cadre, seulementCadre: true, marge: 1.5 * MM_M, lisible: lis });
       if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
     }
     raison = (bloques || []).length ? 'aucune place sûre (hors codes et adresses)' : 'aucun espace libre sur la page';
@@ -15104,6 +15116,36 @@ const typeBordereau = (PL, doc) => {
     return { type: t || 'autre', cle: `${t || 'autre'}·${sens}`, sens, W, H };
   } catch (_) { return { type: 'autre', cle: 'autre·?', sens: '?', W: 0, H: 0 }; }
 };
+// ── (2 déc., lot bordereau-format) UNE ÉTIQUETTE 10×15 SUR UNE FEUILLE A4 ──────────────────────────────────────────
+// Julien (capture de l'aperçu, réglage « Normale · A4 ») : « Pourquoi ici j'ai un bordereau d'imprimante thermique alors
+// que j'ai sélectionné classique ? ». Cause : un PDF que le transporteur livre DÉJÀ au format étiquette (Colissimo 10×15,
+// Mondial Relay 103×153…) partait tel quel, une page de 10×15 ; l'imprimante A4 l'agrandissait (ou le posait au hasard)
+// et l'aperçu montrait une étiquette nue. Désormais, en imprimante CLASSIQUE, une page au format étiquette est posée sur
+// une page A4 (595×842 pt) : l'étiquette à sa TAILLE RÉELLE (1:1, jamais réduite ni agrandie), en haut à gauche, son
+// pointillé de découpe autour (4 mm de blanc) et des ciseaux ; le N° va dans un blanc de l'étiquette s'il y tient, sinon
+// dans la marge de la feuille, À CÔTÉ d'elle. Une page suivante au format étiquette (2ᵉ étiquette, consignes) a SA
+// feuille A4, posée de la même façon ; une page plus grande part telle quelle. Rien n'est jamais rogné.
+const A4_POSE = { mx: 12 * MM_PT, my: 12 * MM_PT, coupe: 4 * MM_PT };
+// Une page au format étiquette : son petit côté entre 60 et 130 mm, son grand côté ≤ 185 mm (une A5 n'en est pas une).
+const estPageEtiquette = (page) => {
+  const { w, h } = tailleAffichee(page), a = Math.min(w, h) / MM_PT, b = Math.max(w, h) / MM_PT;
+  return a >= 60 && a <= 130 && b <= 185;
+};
+// Pose `page` (d'un autre document) sur une NOUVELLE page A4 de `dest` (ajoutée au bout). Rend le cadre de l'étiquette
+// sur la page A4 affichée (points, origine en haut à gauche).
+const poserEtiquetteSurA4 = async (PL, dest, page) => {
+  const b = page.getCropBox(), r = rotationPage(page), { w, h } = tailleAffichee(page);
+  const emb = await dest.embedPage(page, { left: b.x, bottom: b.y, right: b.x + b.width, top: b.y + b.height });
+  const neuve = dest.addPage([A4_PT.w, A4_PT.h]);
+  const x0 = A4_POSE.mx, y0 = A4_PT.h - A4_POSE.my - h;   // coin bas-gauche de l'étiquette (repère PDF)
+  // pdf-lib tourne autour du coin bas-gauche, dans le sens trigonométrique (comme `pageAvecBande`).
+  const pose = r === 90 ? { x: x0, y: y0 + b.width, a: -90 } : r === 180 ? { x: x0 + b.width, y: y0 + b.height, a: 180 } : r === 270 ? { x: x0 + b.height, y: y0, a: 90 } : { x: x0, y: y0, a: 0 };
+  neuve.drawPage(emb, { x: pose.x, y: pose.y, rotate: PL.degrees(pose.a) });
+  const c = A4_POSE.coupe, gris = PL.rgb(0.45, 0.45, 0.45);
+  neuve.drawRectangle({ x: x0 - c, y: y0 - c, width: w + 2 * c, height: h + 2 * c, borderColor: gris, borderWidth: 0.6, borderDashArray: [4, 3] });
+  try { const z = dest.__vrmZapf || (dest.__vrmZapf = await dest.embedFont(PL.StandardFonts.ZapfDingbats)); neuve.drawText('\u2702', { x: x0 + 6, y: y0 + h + c - 3.2, size: 9, font: z, color: gris }); } catch (_) {}
+  return { x: A4_POSE.mx, y: A4_POSE.my, w, h };
+};
 // LE réglage d'imprimante, lu au moment d'imprimer (§11 : un seul réglage
 // `vrm_imprimante`, que Colis et Réglages écrivent tous les deux).
 const imprimanteChoisie = () => imprMode(load('vrm_imprimante', 'normale'));
@@ -15149,16 +15191,36 @@ const poserBordereau = async (PL, out, src, { numero, title, pos, thermique, cho
     if (reste.length) (await out.copyPages(src, reste)).forEach((p) => out.addPage(p));
     return { isole: true, etiquettes: n, raison: '', tampons: modes, details, poses, famille: imp.famille };
   }
+  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
+  // (2 déc., lot bordereau-format) IMPRIMANTE CLASSIQUE + une page au format étiquette : l'étiquette sur une feuille A4,
+  // à sa taille réelle (`poserEtiquetteSurA4`), le N° lisible (12 mm) sur elle ou à côté d'elle.
+  if (!thermique && estPageEtiquette(first)) {
+    const a4 = await PL.PDFDocument.create();
+    const cadre = await poserEtiquetteSurA4(PL, a4, first);
+    let adresses = []; try { adresses = geoPageA4(PL, first).adresses.map((q) => ({ ...q, x: q.x + cadre.x, y: q.y + cadre.y })); } catch (_) { adresses = []; }
+    const page0 = a4.getPages()[0], td = tamponDePage(imp, page0, false);
+    const choix = imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(a4, { isole: false, k: 0 }) : td.libreN;
+    const t = await tamponnerBordereau(PL, a4, { numero: contenu.numero, titre: contenu.titre, thermique: false, choix, tampon: { ...td.tampon, adresses, cadre, lisible: true, versCadre: true }, retour: !!imp.retour });
+    const pose = { page: out.getPageCount(), cle: td.cle, W: A4_PT.w, H: A4_PT.h, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: cadre, zone: t.zone || '', format: 'a4', surA4: true };
+    (await out.copyPages(a4, a4.getPageIndices())).forEach((p) => out.addPage(p));
+    // Les pages suivantes : au format étiquette ⇒ leur feuille A4 (la même pose) ; plus grandes ⇒ telles quelles.
+    for (const i of src.getPageIndices().slice(1)) {
+      const p = src.getPages()[i];
+      if (estPageEtiquette(p)) { const d = await PL.PDFDocument.create(); await poserEtiquetteSurA4(PL, d, p); (await out.copyPages(d, [0])).forEach((q) => out.addPage(q)); }
+      else (await out.copyPages(src, [i])).forEach((q) => out.addPage(q));
+    }
+    return { isole: false, etiquettes: 0, raison: '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille, surA4: true };
+  }
   // Page entière (A4 normale, ou thermique sans étiquette repérée) : le même
   // tampon ; ce qu'il écrit est SON choix (`tamponA4`, ou `tamponTh` en thermique).
-  const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });
   const td = tamponDePage(imp, first, false), geo = geoPageA4(PL, first);
   const choix = pos || (imp.places && imp.places.n !== undefined ? td.libreN : choisir ? await choisir(src, { isole: false, k: 0 }) : td.libreN);
-  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre }, retour: !!imp.retour });
+  // (2 déc.) Imprimante classique : le N° à 12 mm au moins, et hors de l'étiquette le blanc le plus proche d'elle.
+  const t = await tamponnerBordereau(PL, src, { numero: contenu.numero, titre: contenu.titre, thermique, choix, tampon: { ...td.tampon, adresses: geo.adresses, cadre: geo.cadre, lisible: !thermique, versCadre: !thermique && !!geo.cadre }, retour: !!imp.retour });
   const { w: Wa, h: Ha } = tailleAffichee(src.getPages()[0]);
   // (1er déc., lot apercu-bordereaux) `etiquette` : la partie utile de la page (points, page affichée) — l'aperçu la montre
   // en grand, les consignes du transporteur restent derrière (« Page entière »). `zone` : où le tampon a trouvé sa place.
-  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '' };
+  const pose = { page: out.getPageCount(), cle: td.cle, W: Wa, H: Ha, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite || null, interdits: t.interdits || [], interditsMention: t.interditsMention || t.interdits || [], codes: t.codes || [], repousse: !!t.repousse, libre: !!choix, etiquette: t.etiquette || geo.cadre || null, zone: t.zone || '', format: thermique ? 'thermique' : 'a4' };
   (await out.copyPages(src, src.getPageIndices())).forEach((p) => out.addPage(p));
   return { isole: false, etiquettes: 0, raison: thermique ? (z.raison || 'mise en page inconnue') : '', tampons: [t.mode], details: [], poses: [pose], famille: imp.famille };
 };
