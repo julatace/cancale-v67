@@ -75,7 +75,7 @@ async function audit(src, bavard) {
   const MOTEUR = fs.readFileSync(path.join(R, 'src', 'dicteeNavigateur.js'), 'utf8');
   // (11 nov., saisie rapide) « vendues en octobre » passe d'abord par `ventesDuMois` (Ventes sur ce mois).
   dit(/const dicterRecherche = \(t\) => \{ (?:\{ const vm = ventesDuMois\(t\);[^\n]*\n\s*)?const r = requeteDeLaVoix\(t\);[\s\S]{0,700}?setGsQ\(r\.requete\)/.test(code),'la barre de recherche pose la requête lue par `requeteDeLaVoix`');
-  dit(/const micLoupe = <MicDictee nu canal="loupe"[^>]*onText=\{dicterRecherche\}/.test(code) && (code.match(/\{micLoupe\}/g) || []).length === 2, 'le micro est dans la barre, sur ordinateur ET au téléphone');
+  dit(/const micLoupe = <MicDictee nu canal="loupe"[^>]*onText=\{dicterRecherche\}/.test(code) && /\{ordi && gsOpen \? <div className="vrm-recherche vrm-recherche-volets"[^\n]*?data-barre-recherche=""><Icon name="search" size=\{18\}\/>\{champRecherche\(false\)\}\{micLoupe\}/.test(code) && /const champRechercheMobile = \([\s\S]{0,400}?\{micLoupe\}/.test(code) && /\{champRechercheMobile\}/.test(code), 'le micro est dans la barre RENDUE, sur ordinateur (le champ ouvert, ⌘K) ET au téléphone');
   dit(/if \(!DICTEE_OK \|\| refus\) return null;/.test(code) && /typeof \(window\.SpeechRecognition \|\| window\.webkitSpeechRecognition\) === 'function'/.test(code), 'sans l’API, ou micro refusé : pas de bouton');
   // (16 nov.) Depuis la traduction, la langue de l'app passe au moteur (« de-DE »…) ; le repli reste fr-FR.
   dit(/rec\.lang = 'fr-FR'/.test(MOTEUR) || /rec\.lang = \/\^\[a-z\]\{2\}-\[A-Z\]\{2\}\$\/\.test\(String\(lang \|\| ''\)\) \? lang : 'fr-FR';/.test(MOTEUR), 'reconnaissance en fr-FR (le moteur commun ; la langue de l’app sinon)');

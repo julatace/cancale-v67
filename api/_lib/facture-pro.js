@@ -532,7 +532,9 @@ export async function envoyer(owner, corps, res, env = process.env, opts = {}) {
   }
   const pieces = [{ nom: nomFichier(c), octets: pdf }];
   if (c.type !== 'avoir' && ligne.retourB64) pieces.push({ nom: ligne.retourNom || 'Formulaire-retour.pdf', octets: Buffer.from(ligne.retourB64, 'base64') });
-  const mail = emailFacture(cfg || {}, c, { via });
+  // (1er déc., lot mails-cycle) Le lien signé de CETTE pièce, s'il existe déjà et vit encore 1 jour ⇒ « Voir ma facture ».
+  const lienVivant = ligne.lien && /^[A-Za-z0-9_.-]{40,80}$/.test(String(ligne.lien.jeton || '')) && Number(ligne.lien.exp) - Date.now() > 86400000 ? `https://vrm.center/f/${ligne.lien.jeton}` : '';
+  const mail = emailFacture(cfg || {}, c, { via, lien: lienVivant });
   const v = await envoyerSmtp({ hote: transport.hote, port: transport.port, utilisateur: transport.utilisateur, motDePasse: transport.motDePasse,
     de: transport.de, nomDe: mail.nomExpediteur, a: c.acheteur.email, cc: transport.cc, replyTo: transport.replyTo, bcc: transport.bcc,
     sujet: mail.sujet, texte: mail.texte, html: mail.html, pieces });
