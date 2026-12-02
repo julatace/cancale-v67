@@ -490,8 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **2 déc. · Adresses réelles retirées (#1654)** : relais iCloud, boîtes de réception, adresse postale et SIRET remplacés par du fictif ; motif seul ; gardien `audit-donnees-reelles` (empreintes). Restent dans l’historique git. Geste : aucun.
 - **2 déc. · « B007 » = « B7 » (#1655)** : `cleNum` partout (app, extension 5.492.0, serveur ; SQL écrit en 052, pas appliqué). Mesuré : 0 N° concerné, 0 doublon. `2026-12-02-clenum-lettres.md`. Geste : installer 5.492.0 ; 052 facultative.
-- **2 déc. · Chasse aux bugs n°2 · ext. 5.491.0 (#1646)** : `sbGetTout` de l’extension pagine dans un ordre stable et lit la fin « pile » (416). `2026-12-02-bug2-sbgettout.md`. Geste : installer 5.491.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

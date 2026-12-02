@@ -2923,3 +2923,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1655, pour rester sous 60 Ko)
 - **1er déc. · Client à 2 comptes · ext. 5.490.0 (#1638)** : « Lire tous mes favoris » par la page ; Argent sans ventes : « En attente chez Vinted », « ventes pas encore lues ». `2026-12-01-client-complet.md`. Geste : installer 5.490.0.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1654, pour rester sous 60 Ko)
+- **2 déc. · Chasse aux bugs n°2 · ext. 5.491.0 (#1646)** : `sbGetTout` de l’extension pagine dans un ordre stable et lit la fin « pile » (416). `2026-12-02-bug2-sbgettout.md`. Geste : installer 5.491.0.
+

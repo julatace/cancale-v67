@@ -3,7 +3,7 @@
 ## Où on en est
 
 **L'écran de connexion est ACTIF** (`MULTI_USER = true`), et le compte vendeur
-existe : `shopcancale35@gmail.com`, **User UID `74eea6e7-f060-46b6-b9c7-d500cedf4738`**
+existe : `vendeur@exemple.test`, **User UID `74eea6e7-f060-46b6-b9c7-d500cedf4738`**
 (c'est cet identifiant qu'il faudra coller dans l'étape 2 de la migration).
 
 Il a été créé depuis **Authentication → Add user → Create new user**, avec
