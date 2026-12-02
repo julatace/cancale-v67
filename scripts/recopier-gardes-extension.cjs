@@ -27,7 +27,7 @@ export { problemesAnnonce } from './src/verifAnnonce.js';
 export { photosExigeesVc } from './src/photosVestiaire.js';
 export { confirmationSupprimerLbc } from './src/actionsExtensionGardes.js';
 export { programmesDe, decision, conditionsDepart, prendreDepart, marquerPasPartie, marquerFinie, pairesAuDepart, indexAttentes, LIGNE_PROGRAMME, GESTES_PAR_REPUB, ACTIONS_QUOTA } from './src/repubProgramme.js';
-export { apercuRepub, photoNeutre, tirerLettre } from './src/republierReglages.js';
+export { apercuRepub, photoNeutre } from './src/republierReglages.js';   // (1er déc.) la « lettre au hasard » est RETIRÉE
 export { validerReglagesFavoris } from './src/reglagesFavoris.js';
 export { validerAutoFavoris } from './src/favorisAuto.js';
 export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publier/agent.js';

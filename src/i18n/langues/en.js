@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_cloture_simple from './en/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './en/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
@@ -59,6 +60,7 @@ import ecran_ext5428 from './en/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './en/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './en/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './en/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
+import ecran_achats_colis from './en/achatsColis.js';   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_verre2 from './en/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './en/fiched.js';
 import ecran_vente_mail from './en/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -125,6 +127,8 @@ import ecran_republier_guide from './en/republierGuide.js';
 import ecran_republication from './en/republication.js';   // (17 nov.) republier étape par étape (extension 5.408)   // (15 nov.) republier / publier à la main, guidés
 import ecran_prix_sans_manuel from './en/prixSansManuel.js';   // (19 nov.) « Changer le prix » en UN geste : l'extension baisse, ou la baisse attend
 import ecran_memePhoto from './en/memePhoto.js';   // (15 nov., lot meme-photo)
+import ecran_relierFiltres from './en/relierFiltres.js';   // (1er déc.) Relier : filtres compte, statut, type
+import ecran_venteLiens from './en/venteLiens.js';   // (2 déc.) Ventes : « Relier un achat », annonce reliée seule
 import ecran_liaisonSites from './en/liaisonSites.js';   // (19 nov.) « Relier mes annonces »
 import ecran_fiabilite from './en/fiabilite.js';   // (15 nov., lot fiabilite-auto)
 import ecran_deuxComptes from './en/deuxComptes.js';   // (15 nov., lot deux-comptes)
@@ -2125,6 +2129,7 @@ export default {
   "pasEnLigne.titre": "Bought, not listed",
   "pasEnLigne.sousTitre": "On no site",
   "pasEnLigne.carte.titre": { one: "{n} item bought, not listed", other: "{n} items bought, not listed" },
+  "pasEnLigne.carte.titreAuMoins": { one: "At least {n} item bought, not listed", other: "At least {n} items bought, not listed" },
   "pasEnLigne.carte.detail": { one: "For over {n} day, on no site", other: "For over {n} days, on no site" },
   "pasEnLigne.seuil": "For over",
   "pasEnLigne.seuilJours": { one: "{n} d", other: "{n} d" },
@@ -2148,7 +2153,16 @@ export default {
   "pasEnLigne.manque.sansNumero": { one: "{n} listing without a No.", other: "{n} listings without a No." },
   "pasEnLigne.manque.pasRelies": { one: "{n} listing not linked to a purchase", other: "{n} listings not linked to a purchase" },
   "pasEnLigne.voirAnnonces": "Link my listings",
-  "pasEnLigne.pourquoi": "An item counts here only if a full read of each of your accounts, less than 24 h old, shows it nowhere — by its No. or linked purchase, never by its title.",
+  // (1er déc., achetés-pas-en-ligne) un nombre, une phrase, un manque en une ligne
+  "pasEnLigne.auMoins": "At least {n}",
+  "pasEnLigne.rienProuve": "Nothing proven yet",
+  "pasEnLigne.aucun": { one: "None for over {n} day", other: "None for over {n} days" },
+  "pasEnLigne.pourquoiTitre": "Why?",
+  "pasEnLigne.court.site": "{site} ({n} accounts)",
+  "pasEnLigne.court.sources": "To re-read in full: {sites}",
+  "pasEnLigne.court.ventes": { one: "{n} purchase maybe sold (sale not linked)", other: "{n} purchases maybe sold (sales not linked)" },
+  "pasEnLigne.court.ventesPasLues": { one: "{n} purchase not judged: sales not read", other: "{n} purchases not judged: sales not read" },
+  "pasEnLigne.pourquoi": "An item counts here only if a full read of each of your accounts, less than 24 h old, shows it nowhere — by its No. or linked purchase, never by its title. A purchase without a number that an unlinked sale could be is not counted: it may have been sold. Linking your sales and listings to their purchases makes it checkable.",
   // ── alertesEbay (11 nov., lot alertes-ebay)
   "alertesEbay.titre": "New listings for your searches",
   "alertesEbay.lectureRecherches": "Reading your searches…",
@@ -2451,6 +2465,8 @@ export default {
   ...ecran_retirer_partout,
   ...ecran_vcventes,
   ...ecran_memePhoto,
+  ...ecran_relierFiltres,
+  ...ecran_venteLiens,
   ...ecran_liaisonSites,
   ...ecran_fiabilite,
   ...ecran_deuxComptes,
@@ -2491,6 +2507,7 @@ export default {
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
+  ...ecran_cloture_simple,
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,
@@ -2544,6 +2561,7 @@ export default {
   ...ecran_sneakers,
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
+  ...ecran_achats_colis,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,

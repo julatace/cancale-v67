@@ -46,7 +46,7 @@ export const CHAMPS_FAITS = ['buyPrice', 'buyFromId', 'buyFrom', 'min', 'refuse'
 const arr = (a) => (Array.isArray(a) ? a : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const str = (v) => (v == null ? '' : String(v).trim());
-export const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+export const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // Un montant LU : un nombre > 0 ou null (jamais 0 pour « pas su »). `zero` : 0 admis (un don, un achat gratuit).
 export const montantLu = (v, { zero = false } = {}) => {
   if (v == null || v === '') return null;

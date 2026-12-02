@@ -21,7 +21,7 @@ const path = require('path'), fs = require('fs'), os = require('os'), cp = requi
 const { pathToFileURL } = require('url');
 const RACINE = process.env.RANGER_RACINE || path.join(__dirname, '..');
 const FICHIERS = ['rangementArrivee.js', 'stockSortie.js', 'stockRegles.js', 'stockEtageres.js', 'App.jsx'];
-const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 async function controles(racine, silencieux) {
   let ok = 0, ko = 0; const rouges = [];

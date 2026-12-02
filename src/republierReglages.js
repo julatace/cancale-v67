@@ -14,8 +14,7 @@
 //     arrondi à l'euro ; jamais sous le prix d'achat (`lotAppliquePrix`, plancher) ;
 //   · TITRE : ne pas changer · ajouter au début · à la fin · remplacer · supprimer
 //     (`lotAppliqueTitre`), jamais coupé (100 caractères : signalé, l'annonce ne part pas) ;
-//   · DESCRIPTION : reprise mot pour mot, option « une lettre au hasard tout en bas »
-//     (l'extension retire d'abord la lettre d'une recréation précédente, `lettreVRM`) ;
+//   · DESCRIPTION : reprise mot pour mot (l'option « une lettre au hasard » est RETIRÉE le 1er déc.) ;
 //   · (atelier seul, sans objet à la main) passage par un brouillon, temps entre deux
 //     annonces, ordre, confirmation.
 //   · Le N° DANS LE TEXTE (`vrm_num_vinted`, src/etiquetteNumero.js) n'est PAS appliqué
@@ -27,7 +26,7 @@
 // l'atelier repartait de zéro à chaque ouverture, « à la main » gardait les siens
 // sur l'appareil (`vrm_main_reglages`) avec d'AUTRES bornes (zoom 1,5, lumière 1,6 :
 // une photo téléchargée à la main pouvait ne pas être celle que l'extension envoie).
-// Désormais : UN objet synchronisé (`vrm_republier_reglages`, SYNC_KEYS : photo et lettre
+// Désormais : UN objet synchronisé (`vrm_republier_reglages`, SYNC_KEYS : la photo (la lettre est retirée le 1er déc.)
 // seulement, voir `reglagesGardes`), lu et écrit par les deux ; UNE règle par notion, ici, exécutée par l'atelier ET par « à la main »
 // (scripts/audit-republier-main.cjs exécute ce module et vérifie qu'aucun des deux n'en
 // garde une copie).
@@ -156,7 +155,10 @@ export function lotAppliqueTitre(base, op) {
 }
 
 // ── L'OBJET SYNCHRONISÉ ─────────────────────────────────────────────────────
-export const REGLAGES_DEFAUT = Object.freeze({ photo: PHOTO_NEUTRE, prix: PRIX_NEUTRE, titre: TITRE_NEUTRE, lettre: false });
+// (1er déc., décision de Julien) « Une lettre au hasard en bas de la description » est RETIRÉE : plus de réglage `lettre`,
+// plus de lettre tirée ni ajoutée, et la description reste MOT POUR MOT (une lettre d'avant n'est jamais retirée non plus :
+// une description enregistrée n'est jamais réécrite). Un `lettre` encore rangé dans la clé est ignoré.
+export const REGLAGES_DEFAUT = Object.freeze({ photo: PHOTO_NEUTRE, prix: PRIX_NEUTRE, titre: TITRE_NEUTRE });
 const BASES_PRIX = ['aucun', 'pct', 'fixe', 'commun'];
 const ARRONDIS = ['aucun', 'euro', '5', '10'];
 const FINS = ['aucune', '00', '50', '90', '99'];
@@ -177,24 +179,24 @@ export function lireReglagesRepub(brut, ancienPhoto = null) {
   };
   const titre = { mode: MODES_TITRE.some((m) => m.v === t.mode) ? t.mode : 'aucun', valeur: txt(t.valeur), chercher: txt(t.chercher), pos: '0' };
   const photo = bornerPhoto(o.photo && typeof o.photo === 'object' ? o.photo : (ancienPhoto && typeof ancienPhoto === 'object' ? ancienPhoto : PHOTO_NEUTRE));
-  return { photo, prix, titre, lettre: o.lettre === true };
+  return { photo, prix, titre };
 }
 // (6 nov., décision qui respecte la sienne du 29 oct. : « le prix ne change plus par défaut »)
-// GARDÉS d'une ouverture à l'autre (et synchronisés) : la PHOTO et la LETTRE seulement. La
+// GARDÉS d'une ouverture à l'autre (et synchronisés) : la PHOTO seulement (la lettre est retirée, 1er déc.). La
 // baisse de PRIX et le TITRE repartent de « Garder » / « Ne pas changer » à CHAQUE ouverture,
 // dans l'atelier comme à la main ; pendant une ouverture (plusieurs paires « à la main »),
 // ils valent pour toutes les paires.
 // Ce qui s'écrit dans la clé commune : jamais un prix, jamais un titre.
 export function reglagesGardes(reg) {
   const r = lireReglagesRepub(reg);
-  return { photo: r.photo, lettre: r.lettre };
+  return { photo: r.photo };
 }
-// Les réglages à l'OUVERTURE d'une feuille : photo et lettre relues, prix et titre neutres —
+// Les réglages à l'OUVERTURE d'une feuille : la photo relue, prix et titre neutres —
 // sauf `encours` (la même ouverture, paire suivante) qui garde ceux qu'il vient de choisir.
 export function reglagesAOuverture(brut, ancienPhoto = null, encours = null) {
   const g = lireReglagesRepub(brut, ancienPhoto);
   const e = encours && typeof encours === 'object' ? lireReglagesRepub(encours) : null;
-  return { photo: g.photo, lettre: g.lettre, prix: e ? e.prix : { ...PRIX_NEUTRE }, titre: e ? e.titre : { ...TITRE_NEUTRE } };
+  return { photo: g.photo, prix: e ? e.prix : { ...PRIX_NEUTRE }, titre: e ? e.titre : { ...TITRE_NEUTRE } };
 }
 export const prixChange = (reg) => { const p = (reg && reg.prix) || PRIX_NEUTRE; return p.base !== 'aucun' || p.arrondi !== 'aucun' || p.fin !== 'aucune'; };
 export const titreChange = (reg) => !!(reg && reg.titre && reg.titre.mode !== 'aucun');
@@ -212,41 +214,24 @@ export function apercuRepub(a, reg) {
   return { titre, prix, plancher: !!(np && np.sousPlancher), tropLong: !!(titre && titre.length > TITRE_VINTED_MAX), invalide: !!(changeT && !nt) };
 }
 
-// ── LA LETTRE EN BAS DE LA DESCRIPTION ──────────────────────────────────────
-// La même forme que l'extension (« \n\nk » en dernière ligne). Comme elle
-// (`sansLettre` de `recreerVinted`), une lettre seule en dernière ligne — celle
-// d'une recréation précédente — est TOUJOURS retirée d'abord : jamais deux.
-// (scripts/audit-republier-main.cjs exécute la fonction de l'extension et la compare.)
-export function sansLettre(t) {
-  const x = String(t || '').trim();
-  if (/^[a-z]$/i.test(x)) return '';
-  return /\n\n[a-z]$/i.test(x) ? x.slice(0, -3).trimEnd() : x;
-}
-export function tirerLettre(alea = Math.random) { return 'abcdefghijklmnopqrstuvwxyz'[Math.min(25, Math.floor(alea() * 26))]; }
-export function descriptionAvecLettre(desc, lettre) {
-  const base = sansLettre(desc);
-  const l = /^[a-z]$/i.test(String(lettre || '')) ? String(lettre) : '';
-  return l ? (base ? `${base}\n\n${l}` : l) : base;
-}
-
 // ── L'ANNONCE TELLE QU'ELLE PARTIRA, À LA MAIN ──────────────────────────────
-// Les MÊMES règles que l'atelier (`apercuRepub`, la lettre), puis le N° posé selon
+// Les MÊMES règles que l'atelier (`apercuRepub`), puis le N° posé selon
 // « Le N° sur tes annonces Vinted » (`poserEtiquette`, src/etiquetteNumero.js).
 //   a  = { titre, description, prix, floor, numero }
-//   reg = lireReglagesRepub(…) ; lettre : la lettre tirée pour CETTE annonce ;
+//   reg = lireReglagesRepub(…) ;
 //   etiquette : le réglage `vrm_num_vinted` (lu par l'app).
 // Rend { titre, description, prix, prixAvant, plancher, tropLong, invalide, etiquette }.
 // « Pas su » reste « pas su » : un prix pas lu reste null (jamais 0), une
 // description absente reste '' (dite par l'écran).
 // (15 nov., parcours guidé) `numeroEcrit` : « Je numérote moi-même » (`vrm_numero_ecrit`) allumé avec
-// « à la fin de la description » ⇒ le N° en dernière ligne (avant la lettre), sauf s'il y est déjà —
+// « à la fin de la description » ⇒ le N° en dernière ligne, sauf s'il y est déjà —
 // la règle de « Créer sur Vinted » (src/annonceVinted.js), pour que la relecture de VRM le retrouve.
-export function annonceRepubliee(a, reg, { lettre = '', etiquette = null, numeroEcrit = null } = {}) {
+export function annonceRepubliee(a, reg, { etiquette = null, numeroEcrit = null } = {}) {
   const r = reg || REGLAGES_DEFAUT;
   const prixAvant = a.prix != null && Number(a.prix) > 0 ? Number(a.prix) : null;
   const ap = apercuRepub({ titre: String(a.titre || ''), prix: prixAvant, floor: a.floor == null ? null : Number(a.floor) }, r);
   const titre0 = ap.titre != null ? ap.titre : String(a.titre || '');
-  const desc0 = descriptionAvecLettre(a.description, r.lettre ? lettre : '');
+  const desc0 = String(a.description == null ? '' : a.description).trim();   // mot pour mot (1er déc. : plus de lettre)
   const e = poserEtiquette({ titre: titre0, description: desc0 }, a.numero, lireReglageEtiquette(etiquette));
   const titre = e.pose ? e.titre : titre0;
   let description = e.pose ? e.description : desc0;
@@ -268,10 +253,10 @@ export function annonceRepubliee(a, reg, { lettre = '', etiquette = null, numero
 }
 
 // Ce que les réglages GARDÉS font, en mots courts (le bandeau « Mêmes réglages que Republier ») :
-// la photo et la lettre — le prix et le titre ne sont jamais « gardés ».
+// la photo — le prix et le titre ne sont jamais « gardés ».
 export function resumeGardes(reg) {
   const r = reg || REGLAGES_DEFAUT;
-  return [photoNeutre(r.photo) ? 'Photos d’origine' : 'Photos retouchées', ...(r.lettre ? ['Lettre en bas'] : [])];
+  return [photoNeutre(r.photo) ? 'Photos d’origine' : 'Photos retouchées'];
 }
 // Tout ce que font les réglages de CETTE ouverture.
 export function resumeReglages(reg) {
@@ -285,6 +270,5 @@ export function resumeReglages(reg) {
   else if (p.base === 'commun') out.push(`Prix ${p.commun || '?'}\u00a0€ pour toutes`);
   else out.push('Prix arrondi');
   if (titreChange(r)) out.push('Titre modifié');
-  if (r.lettre) out.push('Lettre en bas');
   return out;
 }

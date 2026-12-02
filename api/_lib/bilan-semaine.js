@@ -114,7 +114,12 @@ export function versementsDeLignes(rows, releveRows = null, conversations = null
   return porterVerifReleve(datesDeVersement(rows, releve, conversations, emails), releve);
 }
 
-const jourCourt = (t) => new Date(t).toLocaleDateString('fr-FR', { timeZone: PARIS, weekday: 'long' });
+// (1er déc., bug-bilan-lu) « lu samedi » se disait aussi d'une lecture vieille de HUIT jours (mesuré : le bilan du
+// 29 nov. disait « shop_cancale (lu samedi) » pour une lecture du samedi 21) : le jour de la semaine seul n'est juste
+// que dans les 6 derniers jours ; au-delà, la date (« lu le 21 nov. »).
+export const jourCourt = (t, maintenant = Date.now()) => (maintenant - t >= 0 && maintenant - t < 6 * JOUR
+  ? new Date(t).toLocaleDateString('fr-FR', { timeZone: PARIS, weekday: 'long' })
+  : 'le ' + new Date(t).toLocaleDateString('fr-FR', { timeZone: PARIS, day: 'numeric', month: 'short' }));
 const dansSemaine = (ts, debut, fin) => ts >= debut && ts < fin;
 
 // ── LE CALCUL ────────────────────────────────────────────────────────────────
@@ -159,7 +164,7 @@ export function calculerBilan(e) {
       if (!ligne) { manque.push(`${nom} (jamais lu)`); continue; }
       const cap = Date.parse(ligne.cap || '');
       if (!cap) manque.push(`${nom} (date de lecture inconnue)`);
-      else if (cap < seuilCapture) manque.push(`${nom} (lu ${jourCourt(cap)})`);
+      else if (cap < seuilCapture) manque.push(`${nom} (lu ${jourCourt(cap, maintenant)})`);
       for (const o of (Array.isArray(ligne.orders) ? ligne.orders : [])) {
         const id = String(o && (o.transaction_id != null ? o.transaction_id : o.id));
         if (vusTx.has(id)) continue; vusTx.add(id);
@@ -262,13 +267,15 @@ export function texteBilan(b, sem, mots = motsArticle('sneakers')) {
   if (v.etat === 'pas-su') l.push("Vendu : je n'ai pas pu lire tes ventes — ouvre l'app.");
   else {
     const qte = v.n ? `${v.n} vente${v.n > 1 ? 's' : ''} · ${euros(v.eur)}` : 'aucune vente';
+    // (1er déc., bug-bilan-lu) « Au moins aucune vente » ne se dit jamais (§5, comme « au moins 0 € ») : un total
+    // partiel NUL s'écrit « — », avec ce qui manque.
     l.push(v.etat === 'partiel'
-      ? `Vendu : au moins ${qte} — sans ${liste(v.manque)}.`
+      ? (v.n ? `Vendu : au moins ${qte} — sans ${liste(v.manque)}.` : `Vendu : — il manque ${liste(v.manque)}.`)
       : `Vendu : ${qte}.`);
   }
   const r = b.recu;
   if (r.etat === 'pas-su') l.push("Reçu : à voir dans l'app.");
-  else l.push(r.etat === 'partiel' ? `Reçu : au moins ${euros(r.eur)} (le détail dans l'app).` : `Reçu : ${euros(r.eur)}.`);
+  else l.push(r.etat === 'partiel' ? (Math.abs(Number(r.eur)) > 0 ? `Reçu : au moins ${euros(r.eur)} (le détail dans l'app).` : "Reçu : — (le détail dans l'app).") : `Reçu : ${euros(r.eur)}.`);
   if (b.colis.etat === 'su') l.push(b.colis.n ? `À expédier maintenant : ${b.colis.n} colis.` : 'Rien à expédier.');
   else if (b.colis.etat === 'partiel') l.push(`À expédier maintenant : au moins ${b.colis.n} colis (ventes ${(b.colis.manque || ['eBay']).join(' et ')} pas lues).`);
   else l.push("À expédier : à voir dans l'app.");

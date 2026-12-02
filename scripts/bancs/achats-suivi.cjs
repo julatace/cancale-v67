@@ -91,7 +91,8 @@ const releveTableau = () => {
     const col = (k) => r.querySelector(`[data-tt-col="${k}"]`);
     const txt = (k) => ((col(k) || {}).innerText || '').trim();
     return { tx: r.getAttribute('data-achat-tx'), transporteur: txt('transporteur'), logo: !!(col('transporteur') && col('transporteur').querySelector('svg, img')), suivi: txt('suivi'),
-      lienSuivi: !!(col('suivi') && col('suivi').querySelector('a[href]')), retrait: txt('retrait') || txt('code'), prix: txt('prix'),
+      // (1er déc., lot achats-colis) Sous l'intertitre de SON point, le point est écrit dans l'intertitre (une fois), la ligne garde le code.
+      lienSuivi: !!(col('suivi') && col('suivi').querySelector('a[href]')), retrait: [(() => { let p = r.previousElementSibling; while (p && !p.hasAttribute('data-tt-groupe')) p = p.previousElementSibling; const g = p && p.querySelector('[data-ac-point]'); return g ? g.textContent : ''; })(), txt('retrait') || txt('code')].filter(Boolean).join(' · '), prix: txt('prix'),
       manque: [...r.querySelectorAll('[data-achat-manque]')].map((e) => e.getAttribute('data-achat-manque')),
       photo: (() => { const i = r.querySelector('img'); return i ? i.getAttribute('src') || '' : ''; })() };
   });
@@ -142,6 +143,9 @@ async function monter(nav, W, th, b) {
       if (!tel) {
         // ── Le tableau
         const vu = await attendre(pg, (tx) => !!document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`), 30000, String(A.chrono.tx));
+        // (1er déc., lot achats-colis) Le tableau est RANGÉ (à retirer par point, en route, historique) : les achats du banc, retrouvés
+        // par la recherche, tiennent tous dans la première page.
+        await pg.fill('[data-achats-tableau] [data-tt-recherche] input', 'banc').catch(() => {});
         await pg.waitForTimeout(800);
         const T = await pg.evaluate(releveTableau);
         const L = (k) => (T && T.lignes.find((l) => l.tx === String(A[k].tx))) || {};
