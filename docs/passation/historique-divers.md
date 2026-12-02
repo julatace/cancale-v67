@@ -2860,3 +2860,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., ebay-envoi, pour rester sous 60 Ko)
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., ebay-envoi sur budget-demarrage, pour rester sous 60 Ko)
+- **1er déc. · eBay comme Vinted** : Annonces (en ligne, terminées, vendues ; Terminer / Remettre en vente), Ventes (« À envoyer », montant reçu). `2026-12-01-ebay-parite.md`.
