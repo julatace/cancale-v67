@@ -2848,3 +2848,12 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
 
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Ext. 5.478.0 : panneau refait** : gris de l’app, boutons 44 px, Paramètres sans texte, aucun nom de concurrent (`audit-sans-concurrents`), pause « au hasard », offre comme Vinted, tous les comptes. `2026-12-01-panneau-refait.md`.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Versements rattrapés (5.478.0)** : détails par la page, périmés et retours d'abord, « 400 / 1 825 ». `2026-12-01-versements-rattrapage.md`. Geste : installer 5.478.0.

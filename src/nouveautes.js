@@ -31,9 +31,9 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.478.0 `versementspage`) docs/passation/2026-12-01-versements-rattrapage.md : les dates de versement rattrapées par la page, les détails périmés relus d'abord.
-  { id: 'versements-rattrapage', date: '2026-12-01', titre: 'Dates de versement : la progression', phrase: 'Extension 5.478.0 : « 400 / 1 825 » et le temps restant.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  { id: 'versements-rattrapage', date: '2026-12-01', titre: 'Dates de versement : la progression', phrase: 'Extension 5.487.0 : « 400 / 1 825 » et le temps restant.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.478.0) docs/passation/2026-12-01-panneau-refait.md : le panneau refait (gris de l'app, boutons nets, Paramètres sans texte inutile, offre comme Vinted, tous les comptes).
-  { id: 'panneau-refait', date: '2026-12-01', titre: 'Le panneau de l’extension, refait', phrase: 'Extension 5.478.0 : plus simple, tous tes comptes, offre comme Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'panneau-refait', date: '2026-12-01', titre: 'Le panneau de l’extension, refait', phrase: 'Extension 5.487.0 : plus simple, tous tes comptes, offre comme Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
   { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
   // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.
@@ -69,7 +69,7 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.477.0 `ventesdetail`) docs/passation/2026-12-01-ventes-expediees.md : la liste des ventes Vinted répond 404, chaque vente à envoyer est relue une par une.
-  { id: 'ventes-expediees', date: '2026-12-01', titre: 'Vente expédiée : Vinted le dit', phrase: 'Extension 5.477.0 : chaque vente à envoyer est relue chez Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-expediees', date: '2026-12-01', titre: 'Vente expédiée : Vinted le dit', phrase: 'Extension 5.487.0 : chaque vente à envoyer est relue chez Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
   // (1er déc., rafale-plus) l'appareil de VRM en rafale (15 photos d'affilée, rangées au doigt) ; le « + » réunit tout.
   { id: 'rafale-plus', date: '2026-12-01', titre: 'Photos en rafale, un seul « + »', phrase: 'Plusieurs photos d’affilée, rangées au doigt. Tout dans le « + ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
