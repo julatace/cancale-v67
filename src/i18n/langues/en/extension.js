@@ -24,6 +24,7 @@ export default {
   "ext.nav.verif": "VRM is checking whether the extension is here…",
   "ext.nav.absente": "The extension isn’t in this browser. Install it so VRM can read and act for you.",
   "ext.nav.ailleurs": "The extension is in {ou}, not in this browser. Open VRM in {ou}, or install it here.",
+  "ext.nav.ailleursSansNom": "The extension is installed in another browser. Open VRM there, or install it here.",
   "ext.nav.muette": "The extension is installed but doesn’t answer on this page. Reload the page.",
   "ext.nav.plusieurs": "Two VRM extensions are installed in this browser: VRM sends nothing while there are two. Keep only {garder}.",
   "ext.nav.plusieursSans": "Two VRM extensions are installed in this browser: VRM sends nothing while there are two. Keep only the newest one.",
