@@ -130,12 +130,20 @@ window.B = (() => {
   const versB64 = async (blob) => b64(new Uint8Array(await blob.arrayBuffer()));
   const bitmap = (s, type) => createImageBitmap(new Blob([deB64(s)], { type: type || 'image/jpeg' }));
   let graine = 1; const rnd = () => { graine = (graine * 1103515245 + 12345) & 0x7fffffff; return graine / 0x7fffffff; };
-  // Bruit lisse : une petite grille aléatoire agrandie (lissage du navigateur), plusieurs octaves.
+  // Bruit SANS GRILLE (une grille aléatoire agrandie ferait une texture PÉRIODIQUE au pas de la grille — un décor qui
+  // n'existe pas, mesuré le 2 déc.) : grain fin = un tirage par pixel légèrement flouté ; gros grain = des taches rondes
+  // posées au hasard, floutées.
   const bruit = (g, w, h, cellule, alpha, teinte) => {
-    const cw = Math.max(2, Math.ceil(w / cellule)), ch = Math.max(2, Math.ceil(h / cellule));
-    const c = new OffscreenCanvas(cw, ch), x = c.getContext('2d'), d = x.createImageData(cw, ch);
-    for (let i = 0; i < cw * ch; i++) { const v = rnd() * 255; d.data[i * 4] = v * teinte[0]; d.data[i * 4 + 1] = v * teinte[1]; d.data[i * 4 + 2] = v * teinte[2]; d.data[i * 4 + 3] = 255; }
-    x.putImageData(d, 0, 0); g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h); g.restore();
+    if (cellule <= 3) {
+      const c = new OffscreenCanvas(w, h), x = c.getContext('2d'), d = x.createImageData(w, h);
+      for (let i = 0; i < w * h; i++) { const v = rnd() * 255; d.data[i * 4] = v * teinte[0]; d.data[i * 4 + 1] = v * teinte[1]; d.data[i * 4 + 2] = v * teinte[2]; d.data[i * 4 + 3] = 255; }
+      x.putImageData(d, 0, 0); g.save(); g.globalAlpha = alpha; g.filter = 'blur(' + (cellule / 3).toFixed(2) + 'px)'; g.drawImage(c, 0, 0); g.restore(); return;
+    }
+    const c = new OffscreenCanvas(w, h), x = c.getContext('2d');
+    x.fillStyle = 'rgb(' + (128 * teinte[0] | 0) + ',' + (128 * teinte[1] | 0) + ',' + (128 * teinte[2] | 0) + ')'; x.fillRect(0, 0, w, h);
+    const n = Math.round(2.5 * w * h / (cellule * cellule));
+    for (let i = 0; i < n; i++) { const v = rnd() * 255, r = cellule * (0.3 + rnd()); x.fillStyle = 'rgba(' + (v * teinte[0] | 0) + ',' + (v * teinte[1] | 0) + ',' + (v * teinte[2] | 0) + ',0.5)'; x.beginPath(); x.arc(rnd() * w, rnd() * h, r, 0, Math.PI * 2); x.fill(); }
+    g.save(); g.globalAlpha = alpha; g.filter = 'blur(' + (cellule / 4).toFixed(1) + 'px)'; g.drawImage(c, 0, 0); g.restore();
   };
   const TYPES = ['studio-blanc', 'studio-degrade', 'beton', 'parquet', 'sombre', 'surexpose', 'tissu', 'herbe', 'produit-ombre', 'beton-paysage', 'carre-beton', 'bruit-capteur'];
   function generer(k) {
@@ -239,7 +247,8 @@ window.B = (() => {
     }
     return out;
   }
-  return { marquer, chrome, lire, qualite, vue, nouvelId: (r) => window.R.nouvelId(new Set()) };
+  const png = async (k) => { const o = await original(k); const c = new OffscreenCanvas(o.w, o.h); c.getContext('2d').putImageData(o.d, 0, 0); return { s: await versB64(await c.convertToBlob({ type: 'image/png' })), type: o.type, objet: o.objet }; };
+  return { marquer, chrome, lire, qualite, vue, png, nouvelId: (r) => window.R.nouvelId(new Set()) };
 })();`;
 
 (async () => {
@@ -254,6 +263,7 @@ window.B = (() => {
     await p.addScriptTag({ content: PAGE_JS });
     pages.push(p);
   }
+  if (arg('originaux', '')) { const d = arg('originaux', ''); fs.mkdirSync(d, { recursive: true }); for (let k = 0; k < NB_IMAGES; k++) { const o = await pages[0].evaluate((k) => B.png(k), k); fs.writeFileSync(path.join(d, `${k}-${o.type}.png`), Buffer.from(o.s, 'base64')); fs.writeFileSync(path.join(d, `${k}-${o.type}.json`), JSON.stringify(o.objet)); } await nav.close(); pil.stdin.end(); process.exit(0); }
   const A = crypto.randomBytes(32).toString('hex'), Bk = crypto.randomBytes(32).toString('hex');
   const res = {};      // chaîne → { groupe, lus, total, faux, sansMarque, autreCle, nonMesure, ms: [] }
   const qual = [];

@@ -61,7 +61,7 @@ export function nouvelId(pris = new Set(), alea = null) {
 // (miroir), et sur les petites tailles servies. Sa somme de 20 bits laissait passer environ 1 lecture fausse sur 100 000
 // tentatives au hasard. La version 2 garde le PRINCIPE (tout le signal tiré de SA clé, contenu = identifiant opaque, aucun
 // octet ni métadonnée ajouté) et change la MÉTHODE :
-//   · LA TUILE : G × G cases (G = 16 à 19, case de 4 ou 5 px normés : tirés de la clé). Chaque case porte la SYNCHRO (±1
+//   · LA TUILE : G × G cases (G = 16 à 19, case de 6 ou 7 px normés : tirés de la clé). Chaque case porte la SYNCHRO (±1
 //     tiré de la clé) plus UN bit codé, brouillé (±1 tiré de la clé) et placé par une permutation tirée de la clé.
 //   · LE CONTENU : identifiant (20 bits) + somme À CLÉ de 40 bits = 60 bits, protégés par un code convolutif (longueur 7,
 //     rendement 1/3, générateurs 133/171/165) : 198 bits codés, répétés sur les cases restantes, décodés par Viterbi sur les
@@ -73,7 +73,7 @@ export function nouvelId(pris = new Set(), alea = null) {
 //     synchro donne le décalage et l'orientation (8 : miroir, quart de tour) ; puis Viterbi, puis la somme à clé.
 //   · FAUX POSITIFS : une lecture n'est rendue que si la somme de 40 bits (tirée de la clé) est juste ET la synchro au-dessus
 //     de son seuil. Au plus TENTATIVES_MAX_CLE décodages par image ⇒ probabilité d'une lecture fausse sur une image sans SA
-//     marque ≤ 24 × 2⁻⁴⁰ ≈ 2,2 × 10⁻¹¹ (calcul dans docs/passation/2026-12-02-marque-irreprochable.md).
+//     marque ≤ 32 × 2⁻⁴⁰ ≈ 2,9 × 10⁻¹¹ (calcul dans docs/passation/2026-12-02-marque-irreprochable.md).
 //   · LA VERSION 1 n'est relue que si l'appelant donne les identifiants de SES dossiers marqués en version 1 (`anciens`) et
 //     seulement pour eux (mesuré le 2 déc. : aucune clé ni aucun dossier marqué en base — la porte reste pour la sûreté).
 
@@ -81,11 +81,11 @@ export const VERSION_MARQUE_CLE = 2;
 export const BITS_MAC_CLE = 40;
 const K_CONV = 7, POLYS_CONV = [0o133, 0o171, 0o165];
 const N_INFO = BITS_ID + BITS_MAC_CLE, N_CODE = (N_INFO + K_CONV - 1) * POLYS_CONV.length;   // 198
-export const AMPLITUDE_CLE = 3.2;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
-export const MASQUE_MIN_CLE = 0.3, MASQUE_MAX_CLE = 1.7, SIGMA_REF_CLE = 7;
+export const AMPLITUDE_CLE = 3.6;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
+export const MASQUE_MIN_CLE = 0.5, MASQUE_MAX_CLE = 2.5, SIGMA_REF_CLE = 7;
 const ALPHA_SYNC = 0.55, BETA_DATA = 0.835;   // α² ≈ 0,3 de l'énergie pour la synchro
 export const SEUIL_SYNC_CLE = 0.2;           // corrélation de la synchro (en plus de la somme de 40 bits)
-export const TENTATIVES_MAX_CLE = 24;        // décodages au plus par image (borne des faux positifs)
+export const TENTATIVES_MAX_CLE = 32;        // décodages au plus par image (borne des faux positifs)
 const SB = 4;                                // sous-cases par case pour la recherche du décalage
 
 // LA FORME DU SIGNAL (version 2), tirée de la clé — mémorisée par clé.
@@ -94,7 +94,7 @@ export function formeDe(cle) {
   if (!cleValide(cle)) return null;
   if (_formes.has(cle)) return _formes.get(cle);
   const r = hasard(motsCle(cle, 'forme-v2'));
-  const cas = 4 + Math.floor(r() * 2);                  // 4 ou 5
+  const cas = 6 + Math.floor(r() * 2);                  // 6 ou 7 (mesuré : 4–5 tombait sous WebP 640 px)
   const grille = 16 + Math.floor(r() * 4);              // 16 à 19
   const D = grille * grille;
   const rs = hasard(motsCle(cle, 'synchro-v2')), rb = hasard(motsCle(cle, 'brouillage-v2')), rp = hasard(motsCle(cle, 'place-v2'));
@@ -258,7 +258,8 @@ function autocorrelation(hp, w, h) {
   fft2(re, im, N, true);
   const z = re[0] || 1;
   // Normalisée par le recouvrement (une région décalée de (dx, dy) ne recouvre que (rw−|dx|)(rh−|dy|) pixels).
-  const A = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); if (ax >= rw - 8 || ay >= rh - 8) return 0;
+  // Au-delà de 55 % de la région, le recouvrement est trop petit : la valeur (renormalisée) ne serait que du bruit.
+  const A = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); if (ax >= 0.55 * rw || ay >= 0.55 * rh) return 0;
     const v = re[(((dy % N) + N) % N) * N + (((dx % N) + N) % N)];
     return (v / z) * (rw * rh) / ((rw - ax) * (rh - ay)); };
   return { A, rw, rh };
@@ -274,7 +275,7 @@ function picPres(A, x, y) {
   return [bx + para(A(bx - 1, by), bv, A(bx + 1, by)), by + para(A(bx, by - 1), bv, A(bx, by + 1)), bv];
 }
 // Les grilles candidates : vecteur u (une période de tuile, px de travail) dont les multiples ET les perpendiculaires sont des pics.
-function grillesCandidates(A, Pattendu, rw, rh) {
+function grillesCandidates(A, Pattendu, rw, rh, combien = 10) {
   const rMin = 0.55 * Pattendu, rMax = Math.min(2.3 * Pattendu, Math.min(rw, rh) / 2.2);
   if (!(rMax > rMin)) return [];
   // Un vrai vecteur de base : u, u⊥, 2u, 2u⊥ sont des pics ; ses moitiés et le milieu (u ± u⊥)/2 n'en sont pas (sinon c'est
@@ -292,7 +293,7 @@ function grillesCandidates(A, Pattendu, rw, rh) {
   cand.sort((a, b) => b[0] - a[0]);
   const garde = [];
   for (const c of cand) {
-    if (garde.length >= 3) break;
+    if (garde.length >= combien) break;
     if (garde.some((g) => Math.hypot(g[1] - c[1], g[2] - c[2]) < 3)) continue;
     garde.push(c);
   }
@@ -354,12 +355,12 @@ function dft2(re, im, G, inv) {
     re[k * G + x] = a; im[k * G + x] = b; }
 }
 // Cherche (orientation, sous-décalage, décalage) : la corrélation circulaire de la synchro (par DFT). Rend les meilleures.
-function chercherSynchro(S, f, garder, seule = -1) {
+function chercherSynchro(S, f, garder, seule = -1, pas = 1) {
   const G = f.grille, D = f.D, sn = Math.sqrt(D);
   if (!f.syncF) { const r = Float64Array.from(f.sync), i = new Float64Array(D); dft2(r, i, G, false); f.syncF = [r, i]; }
   const [sr, si] = f.syncF;
   const top = [];
-  for (let oy = 0; oy < SB; oy++) for (let ox = 0; ox < SB; ox++) {
+  for (let oy = 0; oy < SB; oy += pas) for (let ox = 0; ox < SB; ox += pas) {
     const C0 = cases(S, G, ox, oy);
     for (let o = 0; o < 8; o++) {
       if (seule >= 0 && o !== seule) continue;
@@ -402,27 +403,47 @@ export function lireMarqueCle(rgba, w, h, cle, { anciens = null } = {}) {
   return lu;
 }
 function lireMarqueCleV2(rgba, w, h, f) {
-  const t = grisTravail(rgba, w, h);
-  if (Math.min(t.w, t.h) < 128) return { etat: 'rien', score: 0 };
+  const t0 = grisTravail(rgba, w, h);
+  if (Math.min(t0.w, t0.h) < 128) return { etat: 'rien', score: 0 };
+  const P0 = f.grille * f.cas * Math.min(t0.w, t0.h) / COTE_NORME_CLE;
+  const compte = { essais: 0, meilleur: 0 };
+  const r = lireZone(t0, P0, f, compte);
+  if (r) return r;
+  // LE CENTRE SEUL (60 % × 60 %) : quand le décor a été changé ou chargé hors de l'objet (fond refait, texte autour), la
+  // grille et la synchro se cherchent là où la photo d'origine reste.
+  const cw = Math.round(t0.w * 0.6), ch = Math.round(t0.h * 0.6), x0 = Math.round(t0.w * 0.2), y0 = Math.round(t0.h * 0.2);
+  if (Math.min(cw, ch) >= 128) {
+    const g = new Float32Array(cw * ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) g[y * cw + x] = t0.gris[(y + y0) * t0.w + x + x0];
+    const r2 = lireZone({ gris: g, w: cw, h: ch }, P0, f, compte);
+    if (r2) return { ...r2, zone: 'centre' };
+  }
+  return { etat: 'rien', score: Math.round(compte.meilleur * 1000) / 1000 };
+}
+// Une zone de travail : grilles candidates, tri par la clé, synchro, Viterbi, somme. Rend la lecture ou null.
+function lireZone(t, P0, f, compte) {
   const hp = passeHaut(t.gris, t.w, t.h);
-  const P0 = f.grille * f.cas * Math.min(t.w, t.h) / COTE_NORME_CLE;
   const ac = autocorrelation(hp, t.w, t.h);
   const grilles = grillesCandidates(ac.A, P0, ac.rw, ac.rh).map(([ux, uy]) => [ux, uy]);
   // Les grilles « attendues » en secours (photo à peine recadrée, aucune rotation) : 0, 5, 10, 15, 20 % de recadrage.
   for (const e of [1, 1 / 0.95, 1 / 0.9, 1 / 0.85, 1 / 0.8]) grilles.push([P0 * e, 0]);
-  let essais = 0, meilleur = 0;
+  // TRI PAR LA CLÉ : l'autocorrélation trouve AUSSI les périodes du décor (tissu, carrelage, blocs JPEG) ; chaque grille est
+  // repliée et jugée par SA synchro (sous-décalages d'une demi-case) — seules les 3 meilleures sont cherchées en entier.
+  const jugees = grilles.map(([ux, uy]) => { const S = replier(hp, t.w, t.h, ux, uy, f.grille); const q = chercherSynchro(S, f, 1, -1, 2)[0]; return { ux, uy, rho: q ? q.rho : -1 }; })
+    .sort((a, b) => b.rho - a.rho).slice(0, 3);
+  grilles.length = 0; for (const j of jugees) grilles.push([j.ux, j.uy]);
   const essayer = (S, p) => {
-    if (essais >= TENTATIVES_MAX_CLE) return null;
-    essais++;
-    if (p.rho > meilleur) meilleur = p.rho;
+    if (compte.essais >= TENTATIVES_MAX_CLE) return null;
+    compte.essais++;
+    if (p.rho > compte.meilleur) compte.meilleur = p.rho;
     if (!(p.rho >= SEUIL_SYNC_CLE)) return null;
     return decoder(S, f, p);
   };
   for (const [ux, uy] of grilles) {
-    if (essais >= TENTATIVES_MAX_CLE) break;
+    if (compte.essais >= TENTATIVES_MAX_CLE) break;
     const S = replier(hp, t.w, t.h, ux, uy, f.grille);
     const top = chercherSynchro(S, f, 2);
-    for (const p of top) { const id = essayer(S, p); if (id != null) return { etat: 'lu', id, score: Math.round(p.rho * 1000) / 1000, version: 2, essais }; }
+    for (const p of top) { const id = essayer(S, p); if (id != null) return { etat: 'lu', id, score: Math.round(p.rho * 1000) / 1000, version: 2, essais: compte.essais }; }
     // AFFINAGE : la période et l'angle à ±0,4 % et ±0,15° (une erreur de 0,4 % décale déjà d'une demi-case au bord).
     if (top.length && top[0].rho >= SEUIL_SYNC_CLE * 0.8) {
       let best = { rho: top[0].rho, S, p: top[0] };
@@ -433,10 +454,10 @@ function lireMarqueCleV2(rgba, w, h, f) {
         const q = chercherSynchro(S2, f, 1, top[0].o)[0];
         if (q && q.rho > best.rho) best = { rho: q.rho, S: S2, p: q };
       }
-      if (best.S !== S) { const id = essayer(best.S, best.p); if (id != null) return { etat: 'lu', id, score: Math.round(best.rho * 1000) / 1000, version: 2, essais, affine: true }; }
+      if (best.S !== S) { const id = essayer(best.S, best.p); if (id != null) return { etat: 'lu', id, score: Math.round(best.rho * 1000) / 1000, version: 2, essais: compte.essais, affine: true }; }
     }
   }
-  return { etat: 'rien', score: Math.round(meilleur * 1000) / 1000 };
+  return null;
 }
 
 // ══ VERSION 1 (1er déc.) — LECTURE SEULE, pour les dossiers déjà marqués ainsi ══
@@ -481,6 +502,46 @@ function lireIdV1(f, b) {
   id >>>= 0;
   return idValide(id) && sommeCleV1(f, id) === c ? id : null;
 }
+function bitsIdV1(f, id) {
+  const c = sommeCleV1(f, id), b = [];
+  for (let i = 0; i < BITS_ID; i++) b.push((id >>> i) & 1 ? 1 : -1);
+  for (let i = 0; i < BITS_SOMME_CLE; i++) b.push((c >>> i) & 1 ? 1 : -1);
+  return b;
+}
+function tuileCleV1(f, id) {
+  const b = bitsIdV1(f, id), t = new Float64Array(f.D);
+  for (let i = 0; i < f.D; i++) { let s = POIDS_SYNC_CLE * f.sync[i]; for (let k = 0; k < NB_BITS_CLE; k++) s += b[k] * f.bits[k][i]; t[i] = s; }
+  let e = 0; for (let i = 0; i < f.D; i++) e += t[i] * t[i]; e = Math.sqrt(e / f.D);
+  for (let i = 0; i < f.D; i++) t[i] /= e;
+  return t;
+}
+
+// La pose de la VERSION 1 — gardée pour les BANCS seulement (prouver que les photos déjà marquées se relisent) ; l'app ne la pose plus.
+export function poserMarqueCleV1(rgba, w, h, { cle, id, amplitude = 2.5 } = {}) {
+  const f = formeDeV1(cle);
+  if (!f || !idValide(id) || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
+  const t = tuileCleV1(f, id), G = f.grille;
+  const pasCase = f.cas * Math.min(w, h) / COTE_NORME_CLE;
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+  for (let y = 0; y < h; y++) {
+    const gy = y / pasCase - 0.5, y0 = Math.floor(gy), fy = gy - y0;
+    const r0 = ((y0 % G) + G) % G, r1 = (r0 + 1) % G;
+    for (let x = 0; x < w; x++) {
+      const gx = x / pasCase - 0.5, x0 = Math.floor(gx), fx = gx - x0;
+      const c0 = ((x0 % G) + G) % G, c1 = (c0 + 1) % G;
+      const v = (t[r0 * G + c0] * (1 - fx) + t[r0 * G + c1] * fx) * (1 - fy) + (t[r1 * G + c0] * (1 - fx) + t[r1 * G + c1] * fx) * fy;
+      const i = y * w + x; let s = 0, m = 0;
+      if (x > 0) { s += Math.abs(lum[i] - lum[i - 1]); m++; } if (x < w - 1) { s += Math.abs(lum[i] - lum[i + 1]); m++; }
+      if (y > 0) { s += Math.abs(lum[i] - lum[i - w]); m++; } if (y < h - 1) { s += Math.abs(lum[i] - lum[i + w]); m++; }
+      const mod = Math.max(0.6, Math.min(1.6, 0.6 + (m ? s / m : 0) / 6));
+      const d = amplitude * mod * v, o = i * 4;
+      for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
+    }
+  }
+  return true;
+}
+
 // ── LIRE (version 1, gardée pour relire) ──────────────────────────────────────────────────────────────────────
 // La luminance ramenée à « côté de référence = 512 » (moyenne de surface ; au plus proche si l'image est plus petite).
 function grisNormeCle(rgba, w, h, reference) {
