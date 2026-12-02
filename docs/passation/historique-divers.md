@@ -2842,8 +2842,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
-- **1er déc. · Ventes expédiées (5.477.0)** : `my_orders` en 404 ⇒ détail de chaque vente relu. `2026-12-01-ventes-expediees.md`. Geste : installer 5.477.0.
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
