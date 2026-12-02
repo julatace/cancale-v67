@@ -540,11 +540,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
       <Feuille ouverte={menuActions} onFermer={() => setMenuActions(false)} titre={tr('egalite.actions')} attrs={{ 'data-eg-menu-actions': '', 'data-eg-menu-n': String(menu.n) }}>
         {menu.publier.length || (onPublier && !ordinateur) ? <Groupe titre={tr('egm.g.publier')} attrs={{ 'data-eg-menu-groupe': 'publier' }}>
           {onPublier && !ordinateur ? <Rangee icone={icone('plus')} titre={tr('egm.nouvel')} fin="chevron" onClick={() => { setMenuActions(false); onPublier(); }} attrs={{ 'data-eg-publier': '' }}/> : null}
-          {menu.publier.map(rangeeAction)}
+          {menu.publier.map((x) => rangeeAction(x))}
         </Groupe> : null}
         {menu.prix.length || menu.republier.length ? <Groupe titre={tr('egm.g.vendre')} attrs={{ 'data-eg-menu-groupe': 'vendre' }}>
-          {menu.prix.map(rangeeAction)}
-          {menu.republier.map(rangeeAction)}
+          {menu.prix.map((x) => rangeeAction(x))}
+          {menu.republier.map((x) => rangeeAction(x))}
         </Groupe> : null}
         {menu.avance.length || autresAvance.length || !ordinateur ? <Groupe attrs={{ 'data-eg-menu-groupe': 'avance' }}>
           {menu.avance.length || autresAvance.length ? <Rangee icone={icone('more')} titre={tr('egm.avance')} valeur={String(menu.avance.length + autresAvance.length)} fin="chevron"
