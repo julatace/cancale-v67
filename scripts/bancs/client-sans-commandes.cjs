@@ -80,7 +80,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       await shot(o.pg, `csc-argent-${W}`);
       const ar = await o.pg.evaluate(() => {
         const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('[hidden]');
-        const fait = (id) => { const e = [...document.querySelectorAll(`[data-v2-argent-fait="${id}"]`)].find(vis); return e ? { v: e.getAttribute('data-v2-argent-valeur'), t: e.innerText.replace(/\s+/g, ' ') } : null; };
+        const fait = (id) => { const e = [...document.querySelectorAll(`[data-v2-argent-fait="${id}"]`)].find(vis); return e ? { v: e.getAttribute('data-v2-argent-valeur'), src: e.getAttribute('data-v2-argent-source') || '', t: e.innerText.replace(/\s+/g, ' ') } : null; };
         const aff = [...document.querySelectorAll('[data-v2-argent-recu]')].find(vis);
         const passu = [...document.querySelectorAll('[data-v2-argent-passu]')].find(vis);
         return { dispo: fait('dispo'), attente: fait('attente'), recu: aff ? aff.getAttribute('data-v2-argent-recu') : null, phrase: ((aff && aff.innerText) || '').replace(/\s+/g, ' '), passu: passu ? passu.getAttribute('data-v2-argent-passu') : '', texte: (document.querySelector('.vrm-main') || document.body).innerText };
@@ -90,7 +90,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       dit(!/ouvre Ventes/i.test(ar.phrase) && /ventes pas encore lues/i.test(ar.phrase), `${T} Argent : la raison est « ventes pas encore lues », pas « ouvre Ventes »`, ar.phrase);
       // Le porte-monnaie LU (billing) est montré même sans commandes : disponible ET en attente (les deux comptes).
       dit(ar.dispo && ar.dispo.v === '77063', `${T} Argent : disponible 770,63 € (porte-monnaie lu)`, JSON.stringify(ar.dispo));
-      dit(ar.attente && ar.attente.v === '445222', `${T} Argent : en attente 4 452,22 € (porte-monnaie lu, les deux comptes)`, JSON.stringify(ar.attente) + ' passu=' + ar.passu);
+      dit(ar.attente && ar.attente.v === '445222' && ar.attente.src === 'porte-monnaie' && !/à venir/i.test(ar.attente.t), `${T} Argent : en attente 4 452,22 € (porte-monnaie lu, les deux comptes)`, JSON.stringify(ar.attente) + ' passu=' + ar.passu);
       dit(!/(?:Vendu|Reçu)[^\n]{0,40}\n?\s*0(?:,00)?\s*€/.test(ar.texte), `${T} Argent : aucun « 0 € » présenté comme su pour vendu ou reçu`, (/(?:Vendu|Reçu)[^\n]{0,40}\n?\s*0(?:,00)?\s*€/.exec(ar.texte) || [''])[0]);
       const ri = await INSPECTE(o.pg, W < 600);
       dit(!ri.mauvais.length && !ri.regles.length, `${T} Argent : aucun NaN / undefined / null ni « au moins 0 € »`, [...ri.mauvais, ...ri.regles].join(' ¦ '));
@@ -102,7 +102,7 @@ const shot = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recu
       const an = await o.pg.evaluate(([a, b]) => {
         const t = (document.querySelector('.vrm-main') || document.body).innerText;
         const ids = [...document.querySelectorAll('[data-annonce-id], [data-item-id], [data-id]')].map((e) => e.getAttribute('data-annonce-id') || e.getAttribute('data-item-id') || e.getAttribute('data-id') || '');
-        return { a: ids.some((x) => /^71\d{3}$/.test(x)), b: ids.some((x) => /^72\d{3}$/.test(x)), enLigne: (/En ligne\s*\n\s*(\d+)/.exec(t) || [])[1] || '', texte: t.slice(0, 600) };
+        return { a: ids.some((x) => /^71\d{3}$/.test(x)), b: ids.some((x) => /^72\d{3}$/.test(x)), enLigne: (/En ligne\s*\n\s*(\d+)/.exec(t) || /\n(\d+) annonces\n/.exec(t) || [])[1] || '', texte: t.slice(0, 600) };
       }, [A, B]);
       dit((an.a && an.b) || an.enLigne === '19', `${T} Annonces : « Tous les comptes » montre les annonces des DEUX comptes (19 en ligne)`, JSON.stringify({ a: an.a, b: an.b, enLigne: an.enLigne, texte: an.texte.slice(0, 200) }));
 
