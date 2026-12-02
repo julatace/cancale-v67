@@ -55,6 +55,12 @@ le neuf). Ligne « Quoi de neuf » `argent-simple`.
   Sur le build d'avant (origin/claude/cloture-simple) : **27 rouges** sur 70 (chaque écran rougit) ; après : vert.
 - Bancs existants portés sur la RÈGLE : `journee-stats` (la période est un menu : `selectOption`), `compta-claire` et
   `compta-simple` (le groupe s'ouvre d'un toucher avant le rapport), `design-v2-argent` (plein seulement avec vente Pro).
+- Rejoués après le merge d'origin/main : `argent-simple` 148 verts, `stats-pilotage-place` et `compta-claire` verts.
+  `journee-stats` : 4 rouges S1 PÉRIMÉS sur main avant ce lot (bloc « retours » du 29 nov., 4 rubriques) — porté sur la
+  règle. **Rouges sans lien, à traiter ailleurs** (lus dans le code, pas rejoués sur le build d'avant : file `lourd.sh`
+  saturée plus d'une heure) : `compta-simple` C (la barre d'onglets « Plus » de l'ancienne navigation), D (la phrase
+  « dater dans « … » » n'existe plus nulle part dans `src/`) ; `design-v2-argent` (Paramètres : clic d'une section qui
+  n'aboutit pas au téléphone ; à 1512 `.v2-ar-fait-v` n'existe plus que dans l'ancien `src/designV2/ArgentMois.jsx`).
 - Audits verts : traduction, quoi-de-neuf, boutons, urssaf, icones, style-vintex, couleurs-anciens-ecrans, couleurs-app,
   argent*, cloture-annee, cloture-simple, compta-donnees, dac7-comptes, facture*, factures*, seuils-annee, stats-*,
   vendeur-generaliste.
