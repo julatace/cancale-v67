@@ -234,10 +234,10 @@ const mesurer = (pg, sel) => pg.evaluate((sel) => {
         const f = pg.locator('[data-fp-feuille-vente="7001"]');
         await f.waitFor({ timeout: 6000 });
         await f.locator('[data-fp-apercu]').waitFor({ timeout: 6000 });
-        const t = (await f.innerText()).replace(/\s+/g, ' ');
+        const t = (await f.evaluate((e) => e.textContent)).replace(/\s+/g, ' ');   // (1er déc.) l'e-mail est replié sous « Voir l'e-mail »
         dit(/Marie Banc/.test(t) && /marie\.banc@exemple\.test/.test(t) && !/Paul Autre|paul\.autre/.test(t), '2. destinataire : l’acheteur PROUVÉ (jamais celui de 7999, même pseudo, même titre)', t.slice(0, 160));
         dit(/Acheteur prouvé : le même n° de transaction \(7001\)/.test(t) && /arrivé 60 s après la vente/.test(t), '2. la feuille dit POURQUOI c’est le bon acheteur (n°, 60 s, montant)', (/Acheteur prouvé[^.]*\./.exec(t) || [''])[0]);
-        dit(await f.locator('[data-fp-objet]').innerText() === 'Facture FA-2026-0006 — Boutique Banc EI' && /Boutique Banc EI via VRM/.test(t) && /Bonjour Marie Banc/.test(t), '2. l’objet, l’expéditeur « … via VRM » et le message', await f.locator('[data-fp-objet]').innerText());
+        dit((await f.locator('[data-fp-objet]').textContent()).trim() === 'Facture FA-2026-0006 — Boutique Banc EI' && /Boutique Banc EI via VRM/.test(t) && /Bonjour Marie Banc/.test(t), '2. l’objet, l’expéditeur « … via VRM » et le message', (await f.locator('[data-fp-objet]').textContent()).trim());
         const ap = (await f.locator('[data-fp-apercu]').innerText()).replace(/\s+/g, ' ');
         dit(/TVA non applicable, art\. 293 B du CGI/.test(ap) && /Boutique Banc EI/.test(ap) && /65,00\s€/.test(ap) && /Marie Banc/.test(ap) && /12 rue Inventée/.test(ap), '2. l’aperçu exact : mention, « EI », prix, acheteur et son adresse', ap.slice(0, 120));
         const m = await mesurer(pg, '[data-fp-feuille-vente="7001"]');
