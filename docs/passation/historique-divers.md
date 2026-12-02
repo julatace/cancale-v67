@@ -2880,6 +2880,9 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., ventes-relier-achat, pour rester sous 60 Ko)
+- **1er déc. · Relier : Compte, Statut, Afficher, Filtres ; « Relié » vert** : statuts traduits des règles (pas su à part), fiches En attente reliables (lien hérité par identité), couleur devinée jamais pour relier. `2026-12-01-relier-filtres.md`.
+- **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., pour rester sous 60 Ko)
 - **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
@@ -2942,4 +2945,7 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1618, pour rester sous 60 Ko)
 - **1er déc. · Typo 15 (#1633)** : échelle 12·13·15·17·22·26/28·34, corps 15/22, jetons `--n-t-*` lus partout. `2026-12-01-typo-15.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1663, pour rester sous 60 Ko)
+- **1er déc. · Icônes** (Julien : « atroces ») : un seul style (Lucide ISC, trait 1,75, sans aplat), UNE tuile neutre partout, accent = actif seul, logos officiels ; `2026-12-01-icones.md`, garde `audit-icones-style`. Geste : valider les captures.
 

@@ -490,8 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **2 déc. · Ventes : « Relier un achat » (#1663)** : panneau sur CETTE vente, « Relié » vert ; plus de vente → annonce à la main (liens rangés plus lus) ; « Attente Vinted ». `2026-12-02-ventes-relier-achat.md`. Geste : aucun.
 - **1er déc. · Relier : Compte, Statut, Afficher, Filtres ; « Relié » vert (#1618)** : statuts traduits des règles (pas su à part), fiches En attente reliables (lien hérité par identité), couleur devinée jamais pour relier. `2026-12-01-relier-filtres.md`.
-- **1er déc. · Icônes** (Julien : « atroces ») : un seul style (Lucide ISC, trait 1,75, sans aplat), UNE tuile neutre partout, accent = actif seul, logos officiels ; `2026-12-01-icones.md`, garde `audit-icones-style`. Geste : valider les captures.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
