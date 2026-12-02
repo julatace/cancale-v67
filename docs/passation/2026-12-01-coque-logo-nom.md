@@ -9,8 +9,8 @@ Julien :
 ## 1. La marque (barre latérale de l'ordinateur)
 
 Avant : l'image carrée de l'icône d'application (`/vrm-logo-v5-*.png`, coins arrondis, ombre) en tête de la colonne.
-Après : `src/natif/MarqueVrm.jsx` — « VRM » TRACÉ en SVG (aucune police, `currentColor`, rendu identique partout) et une
-petite PERLE (couleur du bouton plein, `--n-plein`). Aucune tuile, aucun fond, aucun bord. L'icône carrée reste l'icône
+Après : `public/vrm-marque.svg` — « VRM » TRACÉ (aucune police, rendu identique partout) et une petite PERLE, à l'encre,
+inversé la nuit (`natif.css`) ; une image de 61 × 24, pas du JS (le JS de démarrage est au plafond, budget-vitesse). Aucune tuile, aucun fond, aucun bord. L'icône carrée reste l'icône
 d'application (écran d'accueil, onglet du navigateur) : rien n'a changé là.
 
 Trois dessins ont été montrés avant le choix (captures dans le rapport de la session, non versionnées) :
@@ -28,7 +28,7 @@ facture). Le banc le garde (L2 : nom une fois, en pied ; SIRET absent ; la tête
 
 Avant, à l'ordinateur : une fenêtre de 1 080 px posée au milieu (`NotificationsTableau`, cases à cocher, colonnes, filtres
 « Statut / Période / Colonnes ») — le « pop-up ». Après : LA feuille unique (`SheetShell`) en PANNEAU ancré au bord droit,
-`cote="droite"` (nouveau, `src/composants/SheetShell.jsx`) : 400 px, pleine hauteur, entre par la droite (260 ms, courbe des
+classe `vrm-fs-droite` (`src/centre-notifs-panneau.css` : SheetShell inchangé, la glissade verticale neutralisée, l'entrée par la droite en CSS) : 400 px, pleine hauteur, entre par la droite (260 ms, courbe des
 tiroirs d'iOS), se ferme à la croix ou au voile (sans animation de sortie : budget du JS de démarrage au plafond) ; voile léger sans flou ; focus gardé, Échap et
 le retour du navigateur ferment (comme toute feuille) ; mouvement réduit ⇒ rien ne glisse. Pas de poignée (on ne tire pas un
 panneau à la souris).
@@ -59,8 +59,8 @@ s'ouvre par la cloche et `vrm:centre-notifs`.
 - Banc `scripts/bancs/coque-logo-nom.cjs` (L1–L2, N1–N3, E1–E4, X ; 390 tactile et 1512, clair et sombre) : **20 rouges sur
   le build d'avant**, vert après (54 contrôles). Mutations : `MUTATION=carre` (tuile sous la marque) ⇒ L1 rouge,
   `MUTATION=nom` ⇒ L2, `MUTATION=popup` ⇒ N1, `MUTATION=volet` (volet de lecture caché) ⇒ E1.
-- `audit-coque-parametres` mis à jour : la cloche passe par `SheetShell` (titre par `tr()`, `cote="droite"` à l'ordinateur),
+- `audit-coque-parametres` mis à jour : la cloche passe par `SheetShell` (titre par `tr()`, classe `vrm-fs-droite` à l'ordinateur),
   jamais un calque fait main.
 - Textes : clés existantes (`tete.notifs`, `journee.toutes`, `emails.toutMarquerLu`), aucune nouvelle (budget de démarrage) ; Quoi de neuf : `coque-logo-nom`.
-- 2 déc. (retour du train) : natures en boutons à bascule (`aria-pressed`, `role=group`) — axe refusait `aria-pressed` sur un `role=tab` ; la marque dans une boîte de 24 px ; le CSS du panneau chargé avec le centre (`src/centre-notifs-panneau.css`).
+- 2 déc. (retour du train) : natures en boutons à bascule (`aria-pressed`, `role=group`) — axe refusait `aria-pressed` sur un `role=tab` ; la marque dans une boîte de 24 px ; tout le CSS de la feuille chargé avec le centre (`src/centre-notifs-panneau.css`) ; SheetShell rendu tel quel (aucun JS de démarrage en plus).
 - Options de la marque montrées (A trait · B gras, retenue · C diode ; rangée du haut nuit, du bas jour) : `docs/design/avant-apres/coque-marque-options.png` ; avant/après : `coque-marque-*`, `coque-notifications-ordinateur-*`, `coque-emails-telephone-*`.

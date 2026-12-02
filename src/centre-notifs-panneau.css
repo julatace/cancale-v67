@@ -1,16 +1,92 @@
 /* (1er déc., coque-logo-nom) Le centre de notifications : la feuille du téléphone allégée et le PANNEAU de droite de
-   l'ordinateur (`SheetShell cote="droite"`). Chargé AVEC le centre (src/CentreNotifs.jsx, à la demande) : rien au démarrage
+   l'ordinateur (`SheetShell` + classe `vrm-fs-droite`). Chargé AVEC le centre (src/CentreNotifs.jsx, à la demande) : rien au démarrage
    (budget-vitesse, JS+CSS de « Ma journée » au plafond). */
-/* (1er déc., coque-logo-nom) Le PANNEAU de droite (`cote="droite"`) : pleine hauteur, collé au bord droit, sans coins ni poignée ;
-   le voile plus léger et sans flou — la page reste lisible à gauche. */
-.vrm-fs-cadre[data-feuille-cote="droite"] { justify-content: flex-end; align-items: stretch; padding: 0; }
-.vrm-fs-cadre[data-feuille-cote="droite"] > .vrm-fs-voile { background: rgba(0,0,0,.18); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.vrm-fs.vrm-fs-droite { width: min(var(--vrm-fs-l, 400px), 100vw); height: 100%; max-height: none; border-radius: 0; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28); }
+
+/* ── La feuille du centre (déplacée telle quelle de src/centre-notifs.css le 2 déc.) ── */
+/* (5 nov., chantier H) La feuille est `SheetShell` (poignée, titre, croix, portail) :
+   ici seulement son CONTENU. `.vrm-cn-feuille` est posée sur `.vrm-fs`. */
+.vrm-fs.vrm-cn-feuille .vrm-fs-corps { padding: 0 16px calc(12px + env(safe-area-inset-bottom)); }
+.vrm-cn-feuille button { font-family: var(--vrm-police); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.vrm-cn-barre { display: flex; align-items: center; gap: 8px; margin: -4px 0 8px; min-height: 44px; }
+.vrm-cn-barre > .vrm-cn-filtres { flex: 1 1 auto; min-width: 0; }
+.vrm-cn-compte { flex: 1 1 auto; font: 400 13px/1.3 var(--vrm-police); color: var(--fu-gris2); }
+/* Un lien d'action : le texte bleu de l'app (accentTexte), cible 44 px, pas une boîte. */
+html body .vrm-cn-feuille button.vrm-cn-lien, html body button.vrm-cn-lien {
+  flex: none; min-height: 44px; padding: 0 4px; border: 0 !important; background: transparent !important; box-shadow: none !important; cursor: pointer;
+  color: var(--vrm-accent-texte, #16181D) !important; font: 600 15px/1 var(--vrm-police); white-space: nowrap;
+}
+html body button.vrm-cn-lien:active { opacity: .55; }
+.vrm-cn-bouton {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--fu-remplir); color: var(--fu-encre, #1d1d1f); font: 600 15px/1 var(--vrm-police);
+}
+.vrm-cn-filtres { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px; scrollbar-width: none; }
+.vrm-cn-filtres::-webkit-scrollbar { display: none; }
+.vrm-cn-filtre {
+  flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  background: var(--fu-carte, #fff); color: var(--fu-encre, #1d1d1f); font: 600 13px/1 var(--vrm-police); box-shadow: var(--o-carte);
+}
+.vrm-cn-filtre.is-actif { background: var(--fu-encre, #1d1d1f); color: var(--fu-carte, #fff); }
+.vrm-cn-liste { padding: 0 0 4px; }
+.vrm-cn-jour { margin-bottom: 12px; }
+.vrm-cn-jour-titre { margin: 8px 4px 6px; letter-spacing: -.005em; font: 600 13px/1.3 var(--vrm-police); color: var(--fu-gris2); }
+.vrm-cn-jour-titre::first-letter { text-transform: none; }
+.vrm-cn-jour ul { list-style: none; margin: 0; padding: 0; background: var(--fu-carte, #fff); border-radius: 12px; overflow: hidden; box-shadow: var(--o-carte); }
+.vrm-cn-jour li + li { border-top: 1px solid var(--fu-filet); }
+.vrm-cn-ligne {
+  width: 100%; min-height: 60px; display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 10px; box-sizing: border-box;
+  border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer;
+}
+button.vrm-cn-ligne:active { background: var(--fu-remplir); }
+@media (hover: hover) and (pointer: fine) { button.vrm-cn-ligne:hover { background: color-mix(in srgb, var(--fu-remplir) 60%, transparent); } }
+.vrm-cn-ligne:focus-visible { outline: 2px solid var(--fu-bleu); outline-offset: -2px; }
+.vrm-cn-point { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 999px; background: transparent; }
+.vrm-cn-ligne.is-non-lue .vrm-cn-point { background: var(--fu-bleu, #16181D); }
+/* (8 nov.) L'icône de la famille, neutre ; le point bleu du « non lu » posé dessus. */
+.vrm-cn-ic { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--fu-remplir); color: var(--fu-encre, #1d1d1f); }
+.vrm-cn-ic .vrm-cn-point { position: absolute; top: -3px; right: -3px; margin: 0; width: 10px; height: 10px; border: 2px solid var(--fu-carte, #fff); box-sizing: content-box; }
+.vrm-cn-ligne.is-retrait { padding-left: 54px; background: color-mix(in srgb, var(--fu-remplir) 35%, transparent); }
+.vrm-cn-ligne.is-retrait .vrm-cn-ic { display: none; }
+.vrm-cn-geste { margin-top: 2px; font: 600 13px/1.3 var(--vrm-police); color: var(--vrm-accent-texte, #16181D); }
+.vrm-cn-chevron.is-ouvert { transform: rotate(90deg); }
+.vrm-cn-corps { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-cn-meta { display: flex; align-items: center; gap: 6px; font: 400 12px/1.3 var(--vrm-police); color: var(--fu-gris2); }
+.vrm-cn-meta time { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vrm-cn-etat { padding: 1px 7px; border-radius: 999px; background: var(--fu-remplir); color: var(--fu-encre, #1d1d1f); font: 600 11px/1.4 var(--vrm-police); white-space: nowrap; }
+.vrm-cn-ti { font: 600 15px/1.3 var(--vrm-police); overflow-wrap: anywhere; }
+.vrm-cn-ligne.is-non-lue .vrm-cn-ti { font-weight: 600; }
+.vrm-cn-tx { font: 400 13px/1.35 var(--vrm-police); color: var(--fu-gris2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.vrm-cn-chevron { flex: none; align-self: center; display: inline-flex; color: var(--fu-gris2); opacity: .7; }
+.vrm-cn-vide { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 16px 28px; text-align: center; font: 400 15px/1.4 var(--vrm-police); color: var(--fu-gris2); text-wrap: balance; }
+.vrm-cn-vide-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: var(--fu-remplir); color: var(--fu-gris2); margin-bottom: 4px; }
+.vrm-cn-vide-titre { font: 600 17px/1.3 var(--vrm-police); color: var(--fu-encre, #1d1d1f); }
+.vrm-cn-attente { width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--fu-remplir); border-top-color: var(--fu-gris2); animation: vrmCnTourne .8s linear infinite; }
+@keyframes vrmCnTourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vrm-cn-attente { animation: none; } }
+/* « Où ranger » : la ligne n'est pas un bouton (deux gestes dedans). */
+.vrm-cn-ranger { cursor: default; }
+.vrm-cn-tx b { color: var(--fu-encre, #1d1d1f); font-weight: 600; }
+.vrm-cn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.vrm-cn-vide b { font: 700 22px/1 var(--vrm-police); color: var(--fu-encre); }
+.vrm-cn-pied { padding: 4px 0 0; display: flex; justify-content: center; }
+/* (29 nov., finitions-29) L'en-tête de la feuille : le nombre de la PASTILLE, puis ce qui est déjà compté ailleurs (une ligne). */
+.vrm-cn-resume { display: flex; flex-direction: column; gap: 2px; margin: 0 0 10px; padding: 0 2px; font: 400 13px/1.35 var(--vrm-police); color: var(--fu-gris2, var(--n-encre-2)); }
+.vrm-cn-resume > b { font: 600 15px/1.3 var(--vrm-police); color: var(--n-encre, inherit); }
+.vrm-cn-resume-reste { overflow-wrap: anywhere; }
+
+/* (1er déc., coque-logo-nom) Le PANNEAU de droite : la feuille unique (`SheetShell`, classe `vrm-fs-droite`) sortie du bas et
+   collée au bord droit, pleine hauteur, sans coins ni poignée. Son entrée glisse de la DROITE : la translation verticale que
+   SheetShell anime (`transform`) est neutralisée (`!important` passe avant une animation) et la glissade passe par `translate`.
+   Rien dans SheetShell, rien au démarrage. */
+.vrm-fs.vrm-fs-droite { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); height: 100%; max-height: none; border-radius: 0;
+  box-shadow: -24px 0 48px -12px rgba(0,0,0,.28); transform: none !important; animation: vrm-cn-entree 260ms cubic-bezier(.32,.72,0,1) both; }
+@keyframes vrm-cn-entree { from { translate: 100% 0; } to { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .vrm-fs.vrm-fs-droite { animation: none; } }
 .vrm-fs.vrm-fs-droite > .vrm-fs-poignee-zone { display: none; }
-.vrm-fs.vrm-fs-droite > .vrm-fs-tete { margin-top: 0; padding-top: 14px; touch-action: auto; }
+.vrm-fs.vrm-fs-droite > .vrm-fs-tete { margin-top: 0; padding-top: 14px; touch-action: auto; pointer-events: auto; }
 /* ══ (1er déc., coque-logo-nom) LE PANNEAU DE L'ORDINATEUR ══════════════════════════════════════════════
    Julien : « là ça fait un pop-up qui apparaît comme ça ». La feuille unique en PANNEAU ancré au bord droit (`SheetShell`
-   `cote="droite"`, styles-composants.css) — le centre de notifications de macOS. Ici seulement son contenu, aux jetons du natif. */
+   classe `vrm-fs-droite`) — le centre de notifications de macOS. Ici seulement son contenu, aux jetons du natif. */
 .vrm-fs.vrm-cn-panneau { background: var(--n-fond, var(--fu-fond)); color: var(--n-encre); border-left: .5px solid var(--n-trait, rgba(0,0,0,.12)); font-family: var(--n-police, var(--vrm-police)); }
 html body .vrm-cn-panneau .vrm-fs-titre { font: var(--n-t-grand, 700 22px/28px var(--vrm-police)); letter-spacing: -.01em; color: var(--n-encre); }
 .vrm-fs.vrm-cn-panneau .vrm-fs-corps { padding: 0 16px 20px; }
@@ -51,8 +127,7 @@ html body .vrm-cn-panneau .vrm-cn-pied button.vrm-cn-lien { color: var(--n-encre
 @layer vrm-vintex {
   :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite.vrm-cn-panneau { border-radius: 0 !important; border: 0 !important; border-left: .5px solid var(--n-trait) !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; background: var(--n-fond) !important; background-image: none !important; color: var(--n-encre) !important; }
   :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus, :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus-visible { outline: none !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; }
-  :root:root:root:root:root:root:root:root body .vrm-fs-cadre[data-feuille-cote="droite"] > .vrm-fs-voile { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(0,0,0,.18) !important; }
-}
+  }
 /* (1er déc.) Au téléphone aussi : moins de mots — le chevron dit « ça ouvre », la ligne « Voir la vente » ne se répète plus ;
    les filtres sont DESSINÉS à 32 dans une cible de 44 (plus de capsules grises de 44). */
 .vrm-cn-geste { display: none; }

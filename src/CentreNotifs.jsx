@@ -176,8 +176,8 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   );
   if (ordinateur) {
     return (
-      <SheetShell onClose={onFermer} titre={tr('tete.notifs')} cote="droite" maxWidth={400} z={z} FermeAuRetour={Fermer}
-        className="vrm-cn-feuille vrm-cn-panneau" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
+      <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={400} z={z} FermeAuRetour={Fermer}
+        className="vrm-cn-feuille vrm-cn-panneau vrm-fs-droite" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
         {outils}
         {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
         {reste.length ? resume : null}

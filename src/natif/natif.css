@@ -697,12 +697,9 @@
   .n-laterale-entree .n-pastille { flex: 0 0 auto; min-width: 22px; height: 20px; padding: 0 6px; box-sizing: border-box; font: var(--n-t-legende-fort); line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
   .n-laterale-point { flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
   .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; color: var(--n-encre); font: var(--n-t-second-fort); }
-  .n-coque-marque img { border-radius: 7px !important; box-shadow: var(--n-ombre-xs); }
-  /* (1er déc., coque-logo-nom — Julien : « le logo en carré, j'aime pas du tout ») La marque est un MOT-SYMBOLE tracé, à l'encre
-     de la page : aucune tuile, aucun fond, aucun bord. Le symbole carré reste l'icône d'application (écran d'accueil, onglet). */
-  .n-marque-vrm { display: inline-flex; align-items: center; flex: 0 0 auto; padding-inline-start: 8px; color: var(--n-encre); line-height: 0; }
-  .n-marque-vrm svg { display: block; overflow: visible; }
-  .n-marque-perle { fill: var(--n-plein, var(--n-encre-2)); }
+  /* (1er déc., coque-logo-nom) La marque : le mot-symbole tracé (public/vrm-marque.svg), sans tuile ; la nuit, à l'encre claire. */
+  .n-marque-vrm { flex: 0 0 auto; display: block; margin-inline-start: 8px; }
+  :root[data-theme="dark"] .n-marque-vrm { filter: invert(1); }
   .n-laterale-outils { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: var(--n-cible); margin: 0; }
   .n-laterale-outils:empty { display: none; }
   .n-coque-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 var(--n-marge); }
@@ -845,6 +842,7 @@
     .n-coque[data-n-reduite="1"] { --n-l-laterale: 72px; }
     .n-laterale[data-n-reduite="1"] { padding-inline: 8px; }
     .n-laterale[data-n-reduite="1"] .n-laterale-tete { justify-content: center; padding-inline: 0; }
+    .n-laterale[data-n-reduite="1"] .n-marque-vrm { width: 50px; height: auto; margin: 0; }
     .n-laterale[data-n-reduite="1"] .n-laterale-entree { justify-content: center; padding: 0; min-height: 44px; position: relative; }
     .n-laterale[data-n-reduite="1"] .n-laterale-libelle, .n-laterale[data-n-reduite="1"] .n-laterale-titre, .n-laterale[data-n-reduite="1"] .n-laterale-compte-textes,
     .n-laterale[data-n-reduite="1"] .n-laterale-outils { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

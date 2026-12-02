@@ -6,7 +6,7 @@
 //   « Les emails […] tu peux faire 10 fois mieux. »
 //  L'app RENDUE (dist/), le harnais de nouveau-vendeur (fausse base), données INVENTÉES. Il MESURE (data-*, boîtes,
 //  styles calculés — jamais un libellé exact) :
-//   L1  la tête de la barre latérale : la marque est un MOT-SYMBOLE (texte « VRM » vectoriel), aucune image carrée,
+//   L1  la tête de la barre latérale : la marque est un MOT-SYMBOLE (« VRM. » tracé, public/vrm-marque.svg), aucune image carrée,
 //       aucune tuile (fond, bord ou rayon autour de la marque) ;
 //   L2  le nom du vendeur s'écrit UNE fois dans la barre (la carte du compte, en pied) ; le SIRET n'y est nulle part ;
 //       rien d'autre que la marque (et le « + ») dans la tête ;
@@ -87,7 +87,7 @@ const reponseBoite = (q) => {
 };
 
 const CSS_MUT = {
-  carre: 'html body [data-n-marque] [data-marque-vrm] { background: #444 !important; border-radius: 8px !important; padding: 6px !important; }',
+  carre: 'html body [data-n-marque] [data-marque-vrm] { width: 28px !important; height: 28px !important; background: #444 !important; border-radius: 8px !important; }',
   popup: 'html body [data-centre-notifs] { left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: 1080px !important; max-width: 1080px !important; }',
   volet: 'html body [data-boite-lecture-col] { display: none !important; }',
 }[MUT] || '';
@@ -134,18 +134,19 @@ async function partieCoque(nav, { W, theme }) {
     const vis = (e) => !!(e && e.getClientRects().length && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden');
     const rail = document.querySelector('[data-rail-natif]'); if (!rail) return null;
     const tete = rail.querySelector('[data-n-marque]');
-    const imgs = tete ? [...tete.querySelectorAll('img')].filter(vis).map((i) => { const b = i.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); }) : [];
+    // Une image de la tête : jamais CARRÉE (l'icône d'application) — la marque est un mot-symbole, plus large que haut (≥ 2:1).
+    const imgs = tete ? [...tete.querySelectorAll('img')].filter(vis).map((i) => { const b = i.getBoundingClientRect(); return { l: Math.round(b.width), h: Math.round(b.height) }; }).filter((x) => x.l < x.h * 2) : [];
     const mot = tete && tete.querySelector('[data-marque-vrm]');
     let tuile = null;
     if (mot) { for (let n = mot; n; n = n.parentElement) { const s = getComputedStyle(n); const plein = !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor) || s.backgroundImage !== 'none'; if (plein || parseFloat(s.borderTopWidth) > 0) { tuile = (n.className || n.tagName) + ':' + s.backgroundColor; break; } if (n === tete) break; } }
-    const motTexte = mot ? (mot.querySelector('svg, text') ? 'svg' : (mot.textContent || '').trim()) : '';
+    const motTexte = mot ? (mot.getAttribute('alt') || mot.getAttribute('aria-label') || '') : '';
     const occ = []; const w = document.createTreeWalker(rail, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.includes(nom) || !vis(n.parentElement)) continue; occ.push(n.parentElement.closest('[data-n-marque]') ? 'tete' : n.parentElement.closest('[data-n-carte-compte]') ? 'pied' : 'ailleurs'); }
     const siretVu = (rail.innerText || '').replace(/\s/g, '').includes(siret);
     const teteTextes = tete ? (tete.innerText || '').trim() : '';
     return { imgs, mot: !!mot, motTexte, tuile, occ, siretVu, teteTextes, cote: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 };
   }, [NOM, SIRET]).catch((e) => ({ err: String(e.message) }));
-  dit(r && r.mot && r.imgs.length === 0 && !r.tuile, `${T} L1 la marque est un mot-symbole, sans image carrée ni tuile`, JSON.stringify(r));
+  dit(r && r.mot && r.motTexte === 'VRM' && r.imgs.length === 0 && !r.tuile, `${T} L1 la marque est un mot-symbole, sans image carrée ni tuile`, JSON.stringify(r));
   dit(r && r.occ && r.occ.length === 1 && r.occ[0] === 'pied', `${T} L2 le nom s'écrit une fois, en pied`, JSON.stringify(r && r.occ));
   dit(r && !r.siretVu, `${T} L2 le SIRET n'est pas dans la barre`);
   dit(r && !/[a-z]{3,}/i.test((r.teteTextes || '').replace(/VRM/g, '')), `${T} L2 la tête ne porte que la marque`, r && r.teteTextes);

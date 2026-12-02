@@ -53,13 +53,8 @@ const translationAffichee = (el) => {
 // Au-delà du bord haut, la feuille résiste de plus en plus (jamais un arrêt sec).
 const elastique = (depasse, dim, k = 0.55) => (depasse * dim * k) / (dim + k * Math.abs(depasse));
 
-// (1er déc., coque-logo-nom) `cote="droite"` : la même feuille, en PANNEAU ancré au bord droit, pleine hauteur (le centre de
-// notifications de l'ordinateur — Julien : « ça fait un pop-up qui apparaît comme ça »). Elle entre par la droite (même courbe) ;
-// la poignée est cachée (src/centre-notifs-panneau.css), la tête ne se tire pas ; le reste
-// (portail, fond opaque, focus gardé, FermeAuRetour, mouvement réduit) est celui de toutes les feuilles.
 export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre, sousTitre, croix, lumineuse = false,
-  FermeAuRetour, className = '', bloque = '', cote = '', ...rest }) {
-  const droite = cote === 'droite';
+  FermeAuRetour, className = '', bloque = '', ...rest }) {
   const refFeuille = React.useRef(null);
   const refVoile = React.useRef(null);
   const refAnim = React.useRef(null);
@@ -112,7 +107,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
   // L'entrée : la feuille monte du bas (le voile fond à part, en CSS).
   React.useLayoutEffect(() => {
     const el = refFeuille.current; if (!el || mouvementReduit() || !el.animate) return undefined;
-    const a = el.animate([{ transform: droite ? 'translate3d(100%,0,0)' : 'translate3d(0,100%,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: droite ? 260 : DUREE_ENTREE, easing: EASE_FEUILLE });
+    const a = el.animate([{ transform: 'translate3d(0,100%,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: DUREE_ENTREE, easing: EASE_FEUILLE });
     refAnim.current = a;
     a.onfinish = () => { if (refAnim.current === a) refAnim.current = null; };
     return () => arreterAnim();
@@ -219,9 +214,9 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
   };
   const poignee = { onPointerDown: debut, onPointerMove: bouge, onPointerUp: fin, onPointerCancel: annulerGeste, onLostPointerCapture: annulerGeste };
 
-  const cls = `vrm-fs${lumineuse ? ' vrm-fs-lumineuse' : ''}${droite ? ' vrm-fs-droite' : ''}${className ? ' ' + className : ''}`;
+  const cls = `vrm-fs${lumineuse ? ' vrm-fs-lumineuse' : ''}${className ? ' ' + className : ''}`;
   const contenu = (
-    <div className="vrm-fs-cadre" data-feuille-cadre="" data-feuille-cote={droite ? 'droite' : undefined} style={{ zIndex: z }}>
+    <div className="vrm-fs-cadre" data-feuille-cadre="" style={{ zIndex: z }}>
       <div ref={refVoile} className="vrm-fs-voile" data-feuille-voile="" onClick={() => { if (refBloque.current) return; const f = refFermer.current; if (f) f(); }} aria-hidden="true"/>
       {FermeAuRetour ? <FermeAuRetour fermer={onClose}/> : null}
       <div ref={refFeuille} className={cls} role="dialog" aria-modal="true" tabIndex={-1}
@@ -230,7 +225,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
         style={{ maxWidth }} onClick={(e) => e.stopPropagation()} {...rest}>
         <div className="vrm-fs-poignee-zone" data-feuille-poignee="" {...poignee}><span className="vrm-fs-poignee"/></div>
         {(titre != null || avecCroix) ? (
-          <div className="vrm-fs-tete" {...(droite ? {} : poignee)}>
+          <div className="vrm-fs-tete" {...poignee}>
             <div className="vrm-fs-tete-texte">
               {titre != null ? <h2 id={idTitre} className="vrm-fs-titre">{titre}</h2> : null}
               {sousTitre ? <p className="vrm-fs-sous-titre">{sousTitre}</p> : null}
