@@ -31,9 +31,9 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
-  { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.482.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.488.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.479.0 `travailtenu`) docs/passation/2026-12-01-onglet-travail-tenu.md : un envoi ne meurt plus à cause de l'onglet de travail.
-  { id: 'onglet-travail-tenu', date: '2026-12-01', titre: 'Les favoris ne s’arrêtent plus en route', phrase: 'Extension 5.479.0 : l’onglet de travail est rechargé ou rouvert seul.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'onglet-travail-tenu', date: '2026-12-01', titre: 'Les favoris ne s’arrêtent plus en route', phrase: 'Extension 5.488.0 : l’onglet de travail est rechargé ou rouvert seul.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.480.0 `importerphotos`) docs/passation/2026-12-01-importer-photos.md : l'onglet VRM de la page « Vendre ».
   { id: 'importer-photos', date: '2026-12-01', titre: 'Importer tes photos sur la page Vendre', phrase: 'Extension 5.487.0 : le dossier choisi, l’annonce reconnue.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.478.0 `versementspage`) docs/passation/2026-12-01-versements-rattrapage.md : les dates de versement rattrapées par la page, les détails périmés relus d'abord.

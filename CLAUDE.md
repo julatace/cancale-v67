@@ -488,22 +488,19 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **2 déc. · Ext. 5.488.0 = #1596 + #1601 + #1600 + #1622** (lot du train ; 5.479 à 5.484 jamais servies). Geste : installer 5.488.0.
 - **1er déc. · Ext. 5.484.0 : un 429/403 reçu par la PAGE pose la pause** (cloche, notifications, conversation, annonce ; avant : « bouton introuvable » sans pause) ; cloche et page complète rangées par taille. `historique-favoris-messages.md`. Geste : installer 5.484.0.
 - **1er déc. · Ext. 5.482.0 `marquecle`** : l'extension lit la marque À CLÉ (« k »+id, `<filigrane-cle-regle>`), pages studio. `2026-12-01-marque-cle-extension.md`. Geste : installer 5.482.0.
-- **1er déc. · Ext. 5.481.0** : favoris écrits par l'IA du vendeur (repli : ses modèles), date de versement Vestiaire, 404 des commandes comptés. `historique-vinted-extension.md` (1er déc.). Geste : installer 5.481.0.
-- **1er déc. · Ext. 5.479.0 : l'onglet de travail tenu** : rechargé, ramené ou rouvert une fois ; arrêt seulement s'il le ferme lui-même. `2026-12-01-onglet-travail-tenu.md`. Geste : installer 5.479.0.
-- **2 déc. · Ext. 5.487.0 = #1568 + #1573 + #1582 + #1599** (lot du train ; 5.477 à 5.480 jamais servies). Geste : installer 5.487.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.479.0** (1er déc., onglet de travail tenu ; avant 5.478.0 panneau refait, 5.476.0 favoris par la page, 5.475.0, 5.474.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
-**Extension servie : 5.487.0** (2 déc., ventes relues + panneau refait + versements rattrapés + « Importer » ; 5.477–5.480 jamais servies ; avant 5.476.0 favoris par la page, 5.475.0 pause en clair, 5.474.0 offres partout, 5.472.0, 5.470.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.488.0** (2 déc., onglet de travail tenu, favoris par l’IA du vendeur, marque à clé, pause 429/403 par la page ; 5.479–5.484 jamais servies ; avant 5.487.0 ventes relues + panneau refait + versements rattrapés + « Importer » ; avant 5.476.0 favoris par la page, 5.475.0 pause en clair, 5.474.0 offres partout, 5.472.0, 5.470.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.487.0** (ventes relues, panneau refait, versements, « Importer » ; 5.476.0 favoris par la page ; 5.475.0 pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted  : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.488.0** (onglet de travail, favoris IA, marque à clé, pause 429/403 ; 5.487.0 ventes relues, panneau refait, versements, « Importer » ; 5.476.0 favoris par la page ; 5.475.0 pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted  : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le

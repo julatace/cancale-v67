@@ -2866,3 +2866,12 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Ventes expédiées (5.477.0)** : `my_orders` en 404 ⇒ détail de chaque vente relu. `2026-12-01-ventes-expediees.md`. Geste : installer 5.477.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **2 déc. · Ext. 5.487.0 = #1568 + #1573 + #1582 + #1599** (lot du train ; 5.477 à 5.480 jamais servies). Geste : installer 5.487.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Ext. 5.479.0 : l'onglet de travail tenu** : rechargé, ramené ou rouvert une fois ; arrêt seulement s'il le ferme lui-même. `2026-12-01-onglet-travail-tenu.md`. Geste : installer 5.479.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Ext. 5.481.0** : favoris écrits par l'IA du vendeur (repli : ses modèles), date de versement Vestiaire, 404 des commandes comptés. `historique-vinted-extension.md` (1er déc.). Geste : installer 5.481.0.
