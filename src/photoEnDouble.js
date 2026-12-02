@@ -19,7 +19,7 @@
 export const CLE_PHOTO_DOUBLE_NON = 'vrm_photo_double_non';
 const arr = (a) => (Array.isArray(a) ? a : []);
 const str = (v) => (v == null ? '' : String(v).trim());
-const cleDefaut = (n) => { const s = str(n).toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
+const cleDefaut = (n) => { const s = str(n).toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); };
 
 // La clé d'un groupe : ses identifiants d'annonce, triés (« Ce n'est pas un doublon » se mémorise sous elle).
 export const cleGroupe = (ids) => [...new Set(arr(ids).map(String))].sort().join(',');

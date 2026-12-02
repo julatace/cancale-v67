@@ -31,7 +31,7 @@ export const NOTE_MAX = 200;
 // ni tiret, « 007 » = « 7 »). L'app passe la sienne ; celle-ci sert à l'audit.
 export const cleNumNote = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 

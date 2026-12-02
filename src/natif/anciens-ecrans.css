@@ -400,3 +400,30 @@ html body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-principal * { color: in
 html body .vrm-cx-boite > nav > a { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 44px !important; }
 html body .vrm-cx-boite .vrm-cx-qr > summary { color: var(--ap-bleu-teinte) !important; }
 }
+
+/* ══ LA TUILE D'ICÔNE — une seule pour toute l'app (1er déc., Julien : « regarde les icônes, elles sont atroces ») ══
+   Avant : un médaillon teinté par famille dans Paramètres (bleu-gris, sarcelle, vert, bleu…), une tuile sombre ailleurs,
+   l'accent à 14 % ici, la couleur du danger là, des rangées sans tuile à côté de rangées avec. Maintenant : UNE forme
+   (carré arrondi `--n-ic-rayon`), UNE couleur neutre (`--n-ic-tuile` : gris clair le jour, le graphite des cartes un
+   cran plus clair la nuit), l'icône à l'encre (`--n-ic-encre`, ≥ 9:1). L'accent n'y entre que pour un état ACTIF
+   (rangée `aria-current` / `aria-pressed` / `.is-actif`). Les logos tiers (Google, Discord, Apple) sont dans la même
+   tuile, en couleurs officielles. Règles : docs/design/NATIF-composants.md § Icônes ; garde : audit-icones-style.cjs.
+   Dans la couche nommée la PREMIÈRE (`vrm-vintex`) : ses `!important` passent devant le verre, le studio et la v2. */
+@layer vrm-vintex {
+:root body :is(.vrm-ic-tuile, [data-pm-cat], .vrm-set-ic, .vg-pm-tuile-ic, .v2-pm-ic, .vrm-pm-cat-ic) {
+  background: var(--n-ic-tuile) !important; background-image: none !important; color: var(--n-ic-encre) !important;
+  border: 0 !important; border-radius: var(--n-ic-rayon) !important; box-shadow: inset 0 0 0 .5px var(--n-ic-filet) !important;
+  place-items: center !important; align-items: center !important; justify-content: center !important; flex: none !important;
+}
+:root body :is(.vrm-ic-tuile, [data-pm-cat]) { display: grid !important; }
+:root body [data-pm-cat] { width: 32px !important; height: 32px !important; }
+:root body .vrm-ic-tuile { width: var(--ic-tuile-taille, 32px) !important; height: var(--ic-tuile-taille, 32px) !important; }
+:root body :is(.vrm-ic-tuile, [data-pm-cat], .vrm-set-ic, .vg-pm-tuile-ic, .v2-pm-ic, .vrm-pm-cat-ic) svg { color: inherit !important; stroke: currentColor; display: block; }
+/* À l'ordinateur, le titre d'une section n'a pas de tuile : la rangée active du sommaire la montre déjà (un seul point
+   focal ; le titre s'aligne sur les cartes). */
+:root body .vrm-pm[data-reglages-disposition="ordinateur"] .vrm-pm-cat-h [data-pm-cat] { display: none !important; }
+/* L'état actif : la seule place de l'accent dans une tuile. */
+:root body :is([aria-current="true"], [aria-current="page"], [aria-pressed="true"], .is-actif) > :is(.vrm-ic-tuile, [data-pm-cat], .vrm-set-ic, .vrm-pm-cat-ic) {
+  background: var(--n-accent) !important; color: var(--n-sur-plein) !important; box-shadow: none !important;
+}
+}

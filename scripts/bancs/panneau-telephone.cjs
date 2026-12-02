@@ -8,7 +8,7 @@
 //  Playwright aussi s'il est installé) et à 1512 px. On mesure (data-* et géométrie, jamais un libellé seul) :
 //   · aucun débordement horizontal (page, panneau, corps, chaque rangée : scrollWidth ≤ clientWidth) ;
 //   · chaque cible visible ≥ 44 px ; les champs ≥ 16 px (Safari / Orion ne zooment pas) ;
-//   · au téléphone : barre du bas = 5 onglets égaux (Accueil · Articles · Commandes · Messagerie · Plus), « Plus » ⇒
+//   · au téléphone : barre du bas = 5 onglets égaux (Accueil · Favoris · Commandes · Messagerie · Plus ; 5.478 : Favoris à la place de Notifications, Articles dans « Plus »), « Plus » ⇒
 //     feuille du bas avec les 4 autres ; « Mis à jour … » dit en clair ; rangées empilées (vignette 48, titre COMPLET,
 //     méta « prix · date · étiquette » sans libellés) ; le menu Statut est une feuille du bas ;
 //   · à l'ordinateur : la barre latérale de 232 px et ses dix entrées (5.420 : Santé ; 5.433 : File d’actions), les en-têtes de colonnes — rien ne régresse.
@@ -46,7 +46,7 @@ const TOUTES = ANN.map((x, i) => Object.assign({}, x, { statut: STATUTS[i] }));
 VEN[0].transporteur = 'Chronopost'; VEN[0].transporteurCle = 'chronopost'; VEN[2].transporteur = 'Mondial Relay'; VEN[2].transporteurCle = 'mondialrelay';
 VEN.forEach((x, i) => { x.statutVinted = ['Envoie le colis avant le 23 nov.', 'Bordereau en préparation', 'Colis en route vers l’acheteur', 'Commande finalisée', 'Commande annulée'][i]; });
 MSG.forEach((x, i) => { if (i % 2 === 0) x.avatar = img('p' + i); });
-const CADENCE = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 40, pauseMax: 90, poses: [] };
+const CADENCE = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, poses: [] };   // 5.478 : le défaut réel (5.419)
 // 5.410.4 : les réglages « comme Bleam » de CE compte, tels que le fond les rend (bleamDe : chaque section, éteinte sauf le bordereau).
 const BLEAM = { bordereau: { actif: true, colissimo: 'relais' }, msgVente: { actif: false, textes: ['Merci pour ton achat, je prépare ton colis !', 'Merci beaucoup, le colis part vite.'] }, msgFinalise: { actif: false, textes: [] }, msgRelais: { actif: false, textes: [], heures: 24 }, msgEvaluation: { actif: false, textes: [], heures: 24 }, eval5: { actif: false, textes: [] },
   stockAuto: { actif: false, stock: { 12: 3 } }, cycle: { actif: false, strategie: 'anti', etapes: [{ apres: 7, action: 'baisse', pct: 10 }, { apres: 10, action: 'republier' }], repeter: 7, plafondPct: 20, ensuite: 0, rythme: { repub: { min: 5, max: 10 }, prix: { min: 5, max: 10 }, jours: [1, 2, 3, 4, 5], heureDebut: 9, heureFin: 21 } },
@@ -180,11 +180,11 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
         await montrer(t.pg, o.mobile);
         const N = (k) => `${T.replace(/\s+/g, '-').toLowerCase()}-${k}`;
         for (const p of PAGES) {
-          if (o.mobile && ['favoris', 'automatisations', 'sante', 'parametres'].includes(p)) {
+          if (o.mobile && ['annonces', 'automatisations', 'sante', 'parametres'].includes(p)) {   // 5.478 : Favoris dans la barre, Articles dans « Plus »
             // Au téléphone : « Plus » ⇒ la feuille du bas ⇒ la page.
             await toucher(t.pg, '[data-vx-plus]');
             const f = await mesurer(t.pg);
-            if (p === 'favoris') { await cap(t.pg, N('plus')); dit(f.feuillePlus && f.feuillePlus.b <= 844 && f.feuillePlus.w >= 389 && f.barre.filter((b) => ['favoris', 'automatisations', 'parametres'].includes(b.k)).length === 3 && !f.barre.some((b) => b.k === 'notifications'), `${T} : « Plus » ouvre une feuille du bas pleine largeur avec Favoris · Automatisations · Paramètres (plus de Notifications)`, JSON.stringify(f.feuillePlus)); }
+            if (p === 'annonces') { await cap(t.pg, N('plus')); dit(f.feuillePlus && f.feuillePlus.b <= 844 && f.feuillePlus.w >= 389 && f.barre.filter((b) => ['annonces', 'automatisations', 'parametres'].includes(b.k)).length === 3 && !f.barre.some((b) => b.k === 'notifications'), `${T} : « Plus » ouvre une feuille du bas pleine largeur avec Articles · Automatisations · Paramètres (plus de Notifications)`, JSON.stringify(f.feuillePlus)); }
             await toucher(t.pg, `[data-vx-plus-feuille] [data-onglet-b="${p}"]`);
           } else await clic(t.pg, `.side6 [data-onglet-b="${p}"]`);
           await t.pg.waitForTimeout(250);
@@ -198,7 +198,7 @@ const PAGES = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automati
             dit(m.champs.every((x) => x >= 16), `${T} · ${p} : champs ≥ 16 px (pas de zoom à la saisie)`, JSON.stringify(m.champs));
             dit(m.feuillePlus === null, `${T} · ${p} : la feuille « Plus » se referme en arrivant`);
             const b5 = m.barre.map((b) => b.k);
-            dit(b5.join(',') === 'accueil,annonces,ventes,messages,plus' && m.barre.every((b) => b.x >= 0 && b.r <= 391 && b.h >= 44 && Math.abs(b.w - m.barre[0].w) <= 1) && m.side && m.side.b >= 843, `${T} · ${p} : barre du bas = cinq onglets ÉGAUX, tous dans l’écran`, JSON.stringify(m.barre.map((b) => b.k + ':' + b.x + '+' + b.w)));
+            dit(b5.join(',') === 'accueil,favoris,ventes,messages,plus' && m.barre.every((b) => b.x >= 0 && b.r <= 391 && b.h >= 44 && Math.abs(b.w - m.barre[0].w) <= 1) && m.side && m.side.b >= 843, `${T} · ${p} : barre du bas = cinq onglets ÉGAUX, tous dans l’écran`, JSON.stringify(m.barre.map((b) => b.k + ':' + b.x + '+' + b.w)));
             dit(/Mis à jour|Mettre à jour/.test(m.majTxt), `${T} · ${p} : « Mis à jour … » dit en clair sous le titre`, m.majTxt);
             if (p === 'annonces' || p === 'ventes') {
               dit(m.libelles === 0 && !m.enTete, `${T} · ${p} : rangées empilées, ligne méta sans libellés (prix · date · étiquette)`, `libellés visibles ${m.libelles}`);

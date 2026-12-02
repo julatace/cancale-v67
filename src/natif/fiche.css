@@ -50,7 +50,7 @@
 
   /* ── 2. L'en-tête produit ── */
   .nf-tete { padding: 0 var(--n-marge); }
-  .nf-titre { margin: 0; font: var(--n-t-section); letter-spacing: -.2px; color: var(--n-encre); overflow-wrap: anywhere; }   /* jamais coupé (Julien) : un titre long prend ses lignes */
+  .nf-titre { margin: 0; font: var(--n-t-section); letter-spacing: var(--n-ap-section); color: var(--n-encre); overflow-wrap: anywhere; }   /* jamais coupé (Julien) : un titre long prend ses lignes */
   .nf-etiquettes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
   .nf-etiquette, .nf-etiquettes > span:not([class]) {
     display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: var(--n-r-rond); box-sizing: border-box;
@@ -67,7 +67,7 @@
   .nf-prixbloc { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 0; padding: 10px var(--n-marge) 4px; }
   .nf-prix { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--n-encre); text-align: start; }
   button.nf-prix { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .nf-prix-valeur { font: var(--n-t-grand); letter-spacing: -.6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .nf-prix-valeur { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); font-variant-numeric: var(--n-chiffres); white-space: nowrap; }
   .nf-prix-manque { font: var(--n-t-corps); color: var(--n-encre-2); }
   .nf-pastilles { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
   .nf-pastille { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--n-encre); font: inherit; text-align: start; }
@@ -208,7 +208,7 @@
     .nf[data-nf-ordi] .nf-galerie { position: sticky; top: calc(var(--n-h-barre) + 16px); margin: 0; background: transparent; }
     .nf[data-nf-ordi] .nf-defile { border-radius: var(--n-r-carte); background: var(--n-carte); }
     .nf[data-nf-ordi] .nf-tete, .nf[data-nf-ordi] .nf-prixbloc { padding-left: 0; padding-right: 0; }
-    .nf[data-nf-ordi] .nf-titre { font: var(--n-t-grand); letter-spacing: -.5px; }
+    .nf[data-nf-ordi] .nf-titre { font: var(--n-t-grand); letter-spacing: var(--n-ap-grand); }
     .nf[data-nf-ordi] .nf-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-left: 0; padding-right: 0; }
     .nf[data-nf-ordi] .nf-actions[data-nf-un] { grid-template-columns: minmax(0, 1fr); max-width: 50%; }
     .nf[data-nf-ordi] .nf-choisir-long { display: inline; }
