@@ -1,5 +1,6 @@
 // it · eBay: etichetta prepagata aggiunta alla vendita, «Consegnata» letta su eBay (1 dic., ebay-envoi).
 export default {
+  "ebEnv.ajouter.sous": "Il PDF preso su eBay",
   "ebEnv.ajouter": "Aggiungi l’etichetta",
   "ebEnv.depot.pasLu": "Database non letto: niente salvato. Riprova.",
   "ebEnv.depot.echec": "Il database non ha salvato l’etichetta. Riprova.",

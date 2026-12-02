@@ -1,5 +1,6 @@
 // en · eBay: prepaid label added to the sale, “Delivered” read from eBay (1 Dec., ebay-envoi).
 export default {
+  "ebEnv.ajouter.sous": "The PDF from eBay",
   "ebEnv.ajouter": "Add the label",
   "ebEnv.depot.pasLu": "Database not read: nothing saved. Try again.",
   "ebEnv.depot.echec": "The database did not save the label. Try again.",

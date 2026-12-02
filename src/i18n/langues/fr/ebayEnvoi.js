@@ -1,5 +1,6 @@
 // fr · eBay : l’étiquette prépayée déposée sur la vente, « Livrée » lue chez eBay (1er déc., ebay-envoi) — api/_lib/ebay-livraison.js.
 export default {
+  "ebEnv.ajouter.sous": "Le PDF pris sur eBay",
   "ebEnv.ajouter": "Ajouter l’étiquette",
   "ebEnv.depot.pasLu": "Base pas relue : rien n’est rangé. Réessaie.",
   "ebEnv.depot.echec": "La base n’a pas rangé l’étiquette. Réessaie.",
