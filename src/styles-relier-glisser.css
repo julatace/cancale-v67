@@ -78,6 +78,9 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
   .vrm-rg[data-glisser-cote] .vrm-rg-filtres { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 0 6px; gap: 4px; }
   .vrm-rg[data-glisser-cote] .vrm-rg-filtres::-webkit-scrollbar { display: none; }
   .vrm-rg[data-glisser-cote] .vrm-rg-filtre { flex: none; padding: 0 10px; font-size: 13px; }
+  /* Le filtre posé (pastille enfoncée) en TÊTE de sa rangée : il se voit sans faire défiler la rangée. */
+  .vrm-rg[data-glisser-cote] .vrm-rg-filtre[aria-pressed="true"] { order: -1; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-achat .vrm-rg-sous { -webkit-line-clamp: 1; }
   .vrm-rg[data-glisser-cote] .vrm-rg-cherche { margin: 0 0 6px; padding: 0 8px; gap: 4px; }
   .vrm-rg[data-glisser-cote] .vrm-rg-facette { padding: 0 8px 0 10px; font-size: 13px; max-width: 40vw; }
   .vrm-rg[data-glisser-cote] .vrm-rg-carte { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 8px; row-gap: 2px; align-items: start;
