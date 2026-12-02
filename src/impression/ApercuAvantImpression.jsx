@@ -164,7 +164,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const mobile = largeurEcran < 640;
   const largeurDispo = Math.max(200, (largeurPiste || Math.min(680, largeurEcran - 48)) - 16);
   // (2 déc.) La feuille entière : une A4 est haute — à l'ordinateur on lui donne la hauteur de l'écran moins le titre et le pied.
-  const hauteurMax = Math.max(300, mobile ? Math.round(hauteurEcran * 0.5) : Math.min(820, hauteurEcran - 460));
+  const hauteurMax = Math.max(300, mobile ? Math.round(hauteurEcran * 0.46) : Math.min(820, hauteurEcran - 510));
   // La largeur de la piste, mesurée UNE fois puis au redimensionnement de la fenêtre seulement (arrondie à 8 px) : une
   // largeur qui bouge redessine chaque page, et un dessin plus ancien qui finit après un plus récent décalerait la page
   // sous ses tampons.

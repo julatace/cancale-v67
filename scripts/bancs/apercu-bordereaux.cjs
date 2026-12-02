@@ -221,6 +221,10 @@ async function scenarioA(b, vue) {
     const vis = await pg.evaluate(() => { const p = document.querySelector('.vrm-apx-piste'); const it = document.querySelectorAll('[data-impr-apercu-item]')[3]; if (!p || !it) return null; const a = p.getBoundingClientRect(), c = it.getBoundingClientRect(); return Math.abs(a.left - c.left); });
     dit(act && vis != null && vis < 4, `${nom} : A4 la 4ᵉ vignette touchée ⇒ son bordereau à l'écran`, String(vis));
     await shot(pg, `${vue}-quatrieme`);
+    await toucher(o, '[data-impr-apercu-vignette] >> nth=4');
+    await attendre(pg, () => { const p = document.querySelector('.vrm-apx-piste'); const it = document.querySelectorAll('[data-impr-apercu-item]')[4]; return p && it && Math.abs(p.getBoundingClientRect().left - it.getBoundingClientRect().left) < 4; }, null, 4000);
+    await pg.waitForTimeout(300);
+    await shot(pg, `${vue}-colissimo-a4`);   // la Colissimo 10×15 d'origine, sur sa feuille A4
     dit((await deborde(pg)) <= 1, `${nom} : rien ne déborde`);
     await toucher(o, '[data-impr-apercu-imprimer]');
     await attendre(pg, () => !!document.querySelector('[data-visionneuse-cadre]') || window.__ouvertures.length > 0, null, 40000);
@@ -279,6 +283,11 @@ async function scenarioC(b, vue) {
     const v1 = await pg.evaluate(() => ({ vignettes: [...document.querySelectorAll('[data-impr-apercu-vignette]')].map((e) => e.textContent.trim()), attente: [...document.querySelectorAll('[data-impr-apercu-attente-vinted]')].length }));
     dit(v1.vignettes.length === 5 && v1.vignettes[4] === 'Attente Vinted' && v1.attente === 1 && !v1.vignettes.includes('—'), `${nom} : C1 la vente sans identité d'annonce : sa vignette dit « Attente Vinted », jamais « — »`, v1.vignettes.join(','));
     await shot(pg, `${vue}-classique`);
+    // La Colissimo (une page 10×15 d'origine) : posée sur sa feuille A4, à taille réelle.
+    await toucher(o, '[data-impr-apercu-vignette] >> nth=4');
+    await attendre(pg, () => { const p = document.querySelector('.vrm-apx-piste'); const it = document.querySelectorAll('[data-impr-apercu-item]')[4]; return p && it && Math.abs(p.getBoundingClientRect().left - it.getBoundingClientRect().left) < 4; }, null, 4000);
+    await pg.waitForTimeout(300);
+    await shot(pg, `${vue}-classique-colissimo`);
     await toucher(o, '[data-impr-apercu-format]');
     const choix = await attendre(pg, () => !!document.querySelector('[data-impr-papier-choix="thermique"]'), null, 15000);
     dit(choix, `${nom} : C2 la pastille touchée ⇒ le choix du papier`);
