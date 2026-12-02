@@ -41,7 +41,92 @@ par image) laissait une lecture fausse possible d'environ 10⁻⁵ par image pas
   et le MÊME N° ; l'ancienne encore en ligne ⇒ conflit, rien n'est relié (et `repriseNumero` garde son chemin par identité).
 
 ## Le tableau (banc `marque-stress.cjs`, avant = règle de main, après = version 2)
-TABLEAU
+Mesuré le 2 déc. (vrai Chromium + Pillow, 12 photos inventées). Les lignes `app-*` et `*+remarque` viennent du passage d'avant le commit « marque reposée ALIGNÉE » (792008bf3) ; l'audit A1 (corrélation 0,91) mesure ce dernier point.
+
+| chaîne | groupe | avant (règle de main) | après (v2) | lectures fausses après (autre id / sans marque / autre vendeur) |
+|---|---|---|---|---|
+| `vinted-f800` | sites | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `vinted-f800-q70` | sites | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `vinted-468x624` | sites | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `leboncoin-1200` | sites | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `leboncoin-640-webp` | sites | 6/12 (50 %) | 11/12 (91.7 %) | 0 / 0 / 0 |
+| `vestiaire-w1024-webp` | sites | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `vestiaire-carre-cadre` | sites | 1/12 (8.3 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `ebay-s-l1600` | sites | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `ebay-s-l500-webp` | sites | 6/12 (50 %) | 7/12 (58.3 %) | 0 / 0 / 0 |
+| `cdn-avif-1000` | sites | 11/12 (91.7 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `jpeg50-1280` | compression | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `jpeg60-1280` | compression | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `jpeg90-444` | compression | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `webp50-1280` | compression | 9/12 (75 %) | 11/12 (91.7 %) | 0 / 0 / 0 |
+| `avif35-1000` | compression | 7/12 (58.3 %) | 10/12 (83.3 %) | 0 / 0 / 0 |
+| `navigateur-webp70` | compression | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `double-1280-800` | compression | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `triple-1280-1000w-800` | compression | 7/12 (58.3 %) | 11/12 (91.7 %) | 0 / 0 / 0 |
+| `rogne-4-asym` | retouche | 10/12 (83.3 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `rogne-10` | retouche | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `rogne-15` | retouche | 0/12 (0 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `rogne-20` | retouche | 0/12 (0 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `rogne-20-coin` | retouche | 0/12 (0 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `carre` | retouche | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `tourne+1` | retouche | 0/12 (0 %) | 11/12 (91.7 %) | 0 / 0 / 0 |
+| `tourne-2` | retouche | 0/12 (0 %) | 10/12 (83.3 %) | 0 / 0 / 0 |
+| `redresse+3` | retouche | 0/12 (0 %) | 10/12 (83.3 %) | 0 / 0 / 0 |
+| `tourne+5` | retouche | 0/12 (0 %) | 11/12 (91.7 %) | 0 / 0 / 0 |
+| `quart-de-tour` | retouche | 0/12 (0 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `miroir` | retouche | 0/12 (0 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `renverse` | retouche | 0/12 (0 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `miroir+rogne10+tourne2` | retouche | 0/12 (0 %) | 9/12 (75 %) | 0 / 0 / 0 |
+| `lumiere+20` | couleur | 9/12 (75 %) | 10/12 (83.3 %) | 0 / 0 / 0 |
+| `lumiere-20` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `contraste+25` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `contraste-20` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `noir-et-blanc` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `saturation+50` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `chaleur` | couleur | 11/12 (91.7 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `gamma-0.8` | couleur | 11/12 (91.7 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `gamma-1.25` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `filtre-vif` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `nettete` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `flou-0.8` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `debruitage` | couleur | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `texte-autocollant-5` | ajout | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `texte-autocollant-12` | ajout | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `fond-uni` | ajout | 0/12 (0 %) | 1/12 (8.3 %) | 0 / 0 / 0 |
+| `fond-texture` | ajout | 0/12 (0 %) | 0/12 (0 %) | 0 / 0 / 0 |
+| `iphone-heic-jpeg` | appareil | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `photos-reenregistre` | appareil | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `copie-ecran` | appareil | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `republier-neutre` | republier | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `republier-regle` | republier | 0/12 (0 %) | 8/12 (66.7 %) | 0 / 0 / 0 |
+| `republier-max` | republier | 0/12 (0 %) | 1/12 (8.3 %) | 0 / 0 / 0 |
+| `republier-regle+remarque` | republier | 10/12 (83.3 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `republier-max+remarque` | republier | 8/12 (66.7 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `app-ameliorer+remarque` | app | 3/12 (25 %) | 7/12 (58.3 %) | 0 / — / — |
+| `app-ameliorer-sans-remarque` | app | 1/12 (8.3 %) | 2/12 (16.7 %) | 0 / — / — |
+| `republier-deux-fois` | republier | 10/12 (83.3 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `court-480` | taille | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `court-400` | taille | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `vinted-310x430` | taille | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| `court-300` | taille | 12/12 (100 %) | 12/12 (100 %) | 0 / 0 / 0 |
+| **total** | | **516/768 (67.2 %)** | **694/768 (90.4 %)** | 0 / 0 / 0 sur 496 contrôles |
+
+| photo | PSNR avant | PSNR après | SSIM avant | SSIM après | grain aplats avant | après |
+|---|---|---|---|---|---|---|
+| studio-blanc | 47.6 | 47.0 | 0.9941 | 0.9962 | 1.05 | 1.02 |
+| studio-degrade | 46.5 | 47.2 | 0.9929 | 0.9962 | 1.20 | 0.99 |
+| beton | 39.8 | 38.1 | 0.9957 | 0.9959 | 1.10 | 1.10 |
+| parquet | 44.1 | 45.4 | 0.9937 | 0.9968 | 1.07 | 1.11 |
+| sombre | 46.6 | 51.5 | 0.9930 | 0.9982 | 1.16 | 0.58 |
+| surexpose | 47.8 | 47.6 | 0.9943 | 0.9963 | 1.05 | 1.19 |
+| tissu | 40.2 | 38.0 | 0.9946 | 0.9952 | 1.03 | 1.15 |
+| herbe | 39.8 | 37.9 | 0.9957 | 0.9961 | 1.07 | 1.21 |
+| produit-ombre | 48.9 | 48.0 | 0.9959 | 0.9972 | 1.08 | 1.13 |
+| beton-paysage | 40.0 | 38.1 | 0.9955 | 0.9958 | 1.04 | 1.18 |
+| carre-beton | 40.3 | 38.4 | 0.9965 | 0.9968 | 1.02 | 1.09 |
+| bruit-capteur | 39.8 | 41.1 | 0.9911 | 0.9957 | 1.09 | 1.21 |
+
+Studio (améliorée+marquée vs améliorée sans marque) : PSNR min 40.0 dB (avant 45.6 dB)
 
 ## Valeurs servies par les sites (pas de téléchargement possible depuis cette machine : hôtes d'images refusés par le
 ## réseau du conteneur ; mesuré en base : 1 139 photos Vinted en `.jpeg`, vignettes 310 × 430, 468 × 624…, f800)
