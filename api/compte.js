@@ -2370,15 +2370,17 @@ async function sante(req, res) {
   let statut = statut0;
   const relance = await relancerSondesSiVieilles({ statut: statut0 }).catch(() => null);
   if (relance && relance.ok) { oublierStatutPublic(); statut = await statutPourSante().catch(() => statut0); }
+  // (1er déc.) `captures` : les lectures de Vinted en panne pour TOUS (sonde des captures) — des types et des dates,
+  // `null` = pas su (jamais un feu vert) ; jugé par scripts/audit-sonde-captures.cjs (S11). Écrit en abrégé comme `statut`
+  // (scripts/verifier-production.mjs prend les `clé:` du corps pour des oui/non).
+  const captures = sonde ? capturesPubliques(sonde) : null;
   return repondre(res, 200, {
     ok: true,
     serviceKey: !!process.env.SUPABASE_SERVICE_KEY,
     owner: !!process.env.VRM_OWNER_UID,
     etat,
     statut,
-    // (1er déc.) Les lectures de Vinted en panne pour TOUS (sonde des captures) : des types et des dates,
-    // `null` = pas su (jamais un feu vert).
-    captures: sonde ? capturesPubliques(sonde) : null,
+    captures,
     config,
   });
 }
