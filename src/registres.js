@@ -150,7 +150,7 @@ export const achatAnnule = (o) => /annul|rembours|refus/i.test(String((o && o.st
 // montantHors(b), sourceHors(b) : les règles de l'écran Achats pour un achat saisi
 // gros         : `lireRegistre(vrm_fournisseurs)` ({ personnes, achats, hors }) ou null
 // cleNum(n)    : l'identité d'un N° (« 007 » = « 7 »)
-const cleNumDefaut = (n) => { const s = String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
+const cleNumDefaut = (n) => { const s = String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); };
 const lienGros = (e) => (e && e.buyGros && typeof e.buyGros === 'object' && String(e.buyGros.id || '').trim() ? String(e.buyGros.id).trim() : '');
 // autres       : (1er déc., tout-compter) les achats LEBONCOIN et VESTIAIRE, sous la forme de `achatsAutresPourRelier`
 //                (src/achatsAutresRelier.js : identité `lbc:{tx}` / `vc:{commande}`, annulés retirés, prix = le total payé

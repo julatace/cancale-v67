@@ -17,6 +17,7 @@ export default {
   "v2.ar.graphe": "Reçu, les six derniers mois",
   "v2.ar.dispo": "Disponible",
   "v2.ar.attente": "En attente",
+  "v2.ar.attenteVinted": "En attente chez Vinted",
   "v2.ar.benefice": "Bénéfice",
   "v2.ar.couts": "Coûts saisis",
   "v2.ar.coutsSur": "{k} sur {n}",

@@ -16,6 +16,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import BoutonRelie from '../natif/BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import './design-v2.css';
 import { Etiquette } from './Signature.jsx';
 
@@ -65,7 +66,9 @@ export default function LigneAnnonce({ variante = 'A', attrs = {}, cle, photo, P
   apresLogo = null,
   // (18 nov., Ventes — « plusieurs infos ») une ligne grise de plus, entre la 2e et la 3e : `qui` = { logo, textes }
   // (le logo de la plateforme quand plusieurs sont montrées, puis « pseudo · vendue il y a 6 j ») ; rien d'inconnu.
-  qui = null }) {
+  qui = null,
+  // (1er déc., lot relier-filtres) `relie` : SON lien d'achat existe (`buyFromId`) ⇒ « ✓ Relié » en vert ; `onVoirRelie()` le montre / délie.
+  relie = false, onVoirRelie = null }) {
   const plus = () => onPlus && onPlus();
   const actions = gestes || [
     aRelier ? { cle: 'relier', libelle: tr('v2.l.relier'), icone: <Icon name="link" size={20}/>, faire: () => onRelier && onRelier(), data: { 'data-v2l-glisse': 'relier' } } : null,
@@ -74,7 +77,7 @@ export default function LigneAnnonce({ variante = 'A', attrs = {}, cle, photo, P
   const aria = [num ? 'N° ' + num : '', titre, prix, ...(sous || []), apresLogo && typeof apresLogo === 'string' ? apresLogo : '', ...((qui && qui.textes) || []), ...((l3 || []).map((x) => [x.aria, x.texte].filter(Boolean).join(' '))), aRelier ? tr('v2.l.aRelier') : ''].filter(Boolean).join(' · ');
   // « à relier » : sur un vrai compte, la plupart des paires n'ont pas d'achat relié — l'ambre partout ne dirait plus rien.
   // Le mot ambre seulement dans la vue « Sans achat relié » (`relierMot`) ; ailleurs, une petite icône de lien, neutre.
-  const relier = !aRelier ? null : relierMot ? <span className="v2l-geste" data-v2l-relier="mot"><i className="v2-point" aria-hidden="true"/>{tr('v2.l.aRelier')}</span>
+  const relier = relie === true && !aRelier ? <BoutonRelie titre={titre || ''} onClick={onVoirRelie || null} attrs={{ 'data-v2l-relier': 'relie' }}/> : !aRelier ? null : relierMot ? <span className="v2l-geste" data-v2l-relier="mot"><i className="v2-point" aria-hidden="true"/>{tr('v2.l.aRelier')}</span>
     : <span className="v2l-lien" data-v2l-relier="icone" title={tr('v2.l.aRelier')}><Icon name="link" size={16}/></span>;
   // Les faits connus de l'annonce (favoris, vues, jours en ligne ; acheté et marge — la règle de marge de la fiche).
   const fav = favoris != null ? <Fait Icon={Icon} icone="heart" data="favoris">{favoris}</Fait> : null;
