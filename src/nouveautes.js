@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., nav-favoris) Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ». L'entrée « Notifications » du menu
+  // et de la barre latérale est remplacée par « Favoris » (le panneau de l'extension) ; les réglages restent dans Paramètres → Notifications.
+  { id: 'nav-favoris', date: '2026-12-01', titre: '« Favoris » remplace « Notifications » dans le menu', phrase: 'Un toucher ouvre tes favoris ; les réglages restent dans Paramètres.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (1er déc., tout-compter-2) docs/passation/2026-12-01-tout-compter-2.md : achats eBay rangés, halo « vendue » sur chaque site.
   { id: 'tout-compter-2', date: '2026-12-01', titre: 'Achats eBay comptés, ventes partout au Stock', phrase: 'Tes achats eBay entrent aux registres ; une vente prouvée s’allume au Stock.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., lot baisse-notif) docs/passation/2026-12-01-baisse-notif.md : « Personne n'a vu cette annonce depuis N jours → baisser à X € ? ».
