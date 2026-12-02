@@ -24,6 +24,7 @@
 // Ordinateur : un TABLEAU (Article · N° · Sites · Prix · Prix mini · Acheté · Bénéfice · En ligne depuis) ; une cellule
 // « — » se touche et ouvre SA saisie sur place. AUCUN bouton par rangée ; « à relier » est un état discret.
 import React from 'react';
+import { rangerActions } from '../menuActionsAnnonces.js';   // (1er déc., lot debutant-1) Actions en 6 entrées au plus
 import { PropositionLiaison } from './PropositionLiaison.jsx';   // (20 nov.) relier depuis la liste
 import { tr, nombre as nombreI18n } from '../../i18n/index.js';
 import { Page, PagePoussee, ChampRecherche } from '../Page.jsx';
@@ -235,6 +236,20 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (21 nov.) La vue du téléphone : GRILLE de cartes (le Dressing de Bleam) ou LISTE (les « Articles » de Vintex), mémorisée.
   const [vueTel, setVueTel] = React.useState(lireVueTel);
   const basculerVue = () => setVueTel((v) => { const n = v === 'grille' ? 'liste' : 'grille'; ecrireVueTel(n); return n; });
+  // (1er déc., lot debutant-1) Le menu « Actions » rangé (src/natif/menuActionsAnnonces.js) ; « Avancé » : sa propre feuille.
+  const [menuAvance, setMenuAvance] = React.useState(false);
+  const menu = rangerActions(actions);
+  const icone = (nom) => (Icon ? <Icon name={nom} size={22}/> : <Glyphe nom={nom} taille={22}/>);
+  const rangeeAction = (x, fermer = () => setMenuActions(false)) => <Rangee key={x.cle} icone={x.icone ? icone(x.icone) : null} titre={x.titreMenu || x.libelle} sousTitre={x.court || ''} fin="chevron"
+    onClick={() => { fermer(); setSel(new Set()); setAction(x.cle); }} attrs={{ 'data-eg-action': x.cle }}/>;
+  const autresAvance = [
+    // (21 nov., lot relier-code) « Relier mes achats en série » : annonce après annonce, la meilleure proposition en tête.
+    onCompleter && !A ? <Rangee key="serie" icone={icone('link')} titre={tr('la.serie.entreeAnnonces')} fin="chevron"
+      onClick={() => { setMenuAvance(false); onCompleter('relier-serie'); }} attrs={{ 'data-eg-serie-relier': '' }}/> : null,
+    // (20 nov., « téléphone bâclé ») Les outils propres d'un site.
+    onEcranSite && siteEcran ? <Rangee key="site" titre={tr('egalite.ecranSite', { site: nomSite(siteEcran) })} sousTitre={tr('egalite.ecranSite.sous')} fin="chevron"
+      onClick={() => { setMenuAvance(false); onEcranSite(siteEcran); }} attrs={{ 'data-eg-ecran-site': siteEcran }}/> : null,
+  ].filter(Boolean);
   const [gestesDe, setGestesDe] = React.useState('');
   const [reglerTel, setReglerTel] = React.useState(false);      // la clé de l'article dont la feuille des gestes est ouverte
   const majLe = travail ? travail.majLe : undefined;
@@ -518,22 +533,30 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           onClick={() => { onFiltre({ ...filtre, site: s }); setMenuSites(false); }} attrs={{ 'data-eg-site-choix': s }}/>)}</Groupe>
       </Feuille>
 
-      <Feuille ouverte={menuActions} onFermer={() => setMenuActions(false)} titre={tr('egalite.actions')} attrs={{ 'data-eg-menu-actions': '' }}>
-        {onPublier && !ordinateur ? <Groupe><Rangee icone={Icon ? <Icon name="plus" size={22}/> : <Glyphe nom="plus" taille={22}/>} titre={tr('egalite.publier')} fin="chevron"
-          onClick={() => { setMenuActions(false); onPublier(); }} attrs={{ 'data-eg-publier': '' }}/></Groupe> : null}
-        {/* (24 nov.) L'affichage vit ici (plus dans la barre du haut) : Liste par défaut, Détaillé (les tuiles). */}
-        {!ordinateur ? <Groupe titre={tr('inv.affichage')} attrs={{ 'data-ad-affichage': vueG ? 'grille' : 'liste' }}>
-          {['liste', 'grille'].map((v) => <Rangee key={v} icone={Icon ? <Icon name={v === 'liste' ? 'menu' : 'grid'} size={22}/> : null} titre={tr('inv.vue.' + v)} fin={vueTel === v ? 'coche' : null}
-            onClick={() => { setMenuActions(false); if (vueTel !== v) basculerVue(); }} attrs={{ 'data-ad-vue-choix': v }}/>)}
+      {/* ⚠️ (1er déc., lot debutant-1 — revue « compréhensible par un débutant en 3 s ») LE MENU « ACTIONS » EN 6 ENTRÉES AU PLUS,
+          rangées Publier · Prix · Republier · Avancé (src/natif/menuActionsAnnonces.js `rangerActions`). Aucune fonction retirée :
+          les gestes rares (brouillon, remise en ligne, à la main, l'assistant, le prix sur tous ses sites, la pause Leboncoin,
+          relier, l'écran du site…) vivent sous « Avancé », chacun avec SON chemin d'avant. */}
+      <Feuille ouverte={menuActions} onFermer={() => setMenuActions(false)} titre={tr('egalite.actions')} attrs={{ 'data-eg-menu-actions': '', 'data-eg-menu-n': String(menu.n) }}>
+        {menu.publier.length || (onPublier && !ordinateur) ? <Groupe titre={tr('egm.g.publier')} attrs={{ 'data-eg-menu-groupe': 'publier' }}>
+          {onPublier && !ordinateur ? <Rangee icone={icone('plus')} titre={tr('egm.nouvel')} fin="chevron" onClick={() => { setMenuActions(false); onPublier(); }} attrs={{ 'data-eg-publier': '' }}/> : null}
+          {menu.publier.map((x) => rangeeAction(x))}
         </Groupe> : null}
-        <Groupe>{actions.map((x) => <Rangee key={x.cle} icone={Icon && x.icone ? <Icon name={x.icone} size={22}/> : null} titre={x.libelle} sousTitre={x.court || ''} fin="chevron"
-          onClick={() => { setMenuActions(false); setSel(new Set()); setAction(x.cle); }} attrs={{ 'data-eg-action': x.cle }}/>)}</Groupe>
-        {/* (21 nov., lot relier-code) « Relier mes achats en série » : annonce après annonce, la meilleure proposition en tête. */}
-        {onCompleter && !A ? <Groupe><Rangee icone={Icon ? <Icon name="link" size={22}/> : <Glyphe nom="link" taille={22}/>} titre={tr('la.serie.entreeAnnonces')} fin="chevron"
-          onClick={() => { setMenuActions(false); onCompleter('relier-serie'); }} attrs={{ 'data-eg-serie-relier': '' }}/></Groupe> : null}
-        {/* (20 nov., « téléphone bâclé ») Les outils propres d'un site vivent ICI, plus en bas de la liste. */}
-        {onEcranSite && siteEcran ? <Groupe><Rangee titre={tr('egalite.ecranSite', { site: nomSite(siteEcran) })} sousTitre={tr('egalite.ecranSite.sous')} fin="chevron"
-          onClick={() => { setMenuActions(false); onEcranSite(siteEcran); }} attrs={{ 'data-eg-ecran-site': siteEcran }}/></Groupe> : null}
+        {menu.prix.length || menu.republier.length ? <Groupe titre={tr('egm.g.vendre')} attrs={{ 'data-eg-menu-groupe': 'vendre' }}>
+          {menu.prix.map((x) => rangeeAction(x))}
+          {menu.republier.map((x) => rangeeAction(x))}
+        </Groupe> : null}
+        {menu.avance.length || autresAvance.length || !ordinateur ? <Groupe attrs={{ 'data-eg-menu-groupe': 'avance' }}>
+          {menu.avance.length || autresAvance.length ? <Rangee icone={icone('more')} titre={tr('egm.avance')} valeur={String(menu.avance.length + autresAvance.length)} fin="chevron"
+            onClick={() => { setMenuActions(false); setMenuAvance(true); }} attrs={{ 'data-eg-avance': String(menu.avance.length + autresAvance.length) }}/> : null}
+          {/* (24 nov.) L'affichage vit ici : Liste par défaut, Détaillé (les tuiles) — UNE rangée qui bascule. */}
+          {!ordinateur ? <Rangee icone={icone(vueTel === 'liste' ? 'menu' : 'grid')} titre={tr('inv.affichage')} valeur={tr('inv.vue.' + vueTel)}
+            onClick={() => { setMenuActions(false); basculerVue(); }} attrs={{ 'data-ad-affichage': vueG ? 'grille' : 'liste', 'data-ad-vue-choix': vueTel === 'liste' ? 'grille' : 'liste' }}/> : null}
+        </Groupe> : null}
+      </Feuille>
+      <Feuille ouverte={menuAvance} onFermer={() => setMenuAvance(false)} titre={tr('egm.avance')} attrs={{ 'data-eg-menu-avance': '' }}>
+        {menu.avance.length ? <Groupe>{menu.avance.map((x) => rangeeAction(x, () => setMenuAvance(false)))}</Groupe> : null}
+        {autresAvance.length ? <Groupe>{autresAvance}</Groupe> : null}
       </Feuille>
 
       <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
