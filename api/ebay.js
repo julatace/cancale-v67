@@ -96,7 +96,7 @@ async function ebayJson(url, token, extra) {
 //   sorties : une seule des deux modifiée, et le lien ne se refait plus.
 const cleNum = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;

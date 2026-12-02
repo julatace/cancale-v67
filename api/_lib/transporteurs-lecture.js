@@ -277,7 +277,7 @@ export const urlTransporteur = (carrier, suivi, cp = '') => {
   if (!T.FORME_SUIVI[carrier] || !T.FORME_SUIVI[carrier].test(n)) return null;
   if (carrier === 'chronopost') return `https://ws.chronopost.fr/tracking-cxf/TrackingServiceWS/trackSkybillV2?language=fr_FR&skybillNumber=${n}`;
   if (carrier === 'vinted') return `https://carrier.vintedgo.com/public/v3/tracking_events/${n}`;
-  if (carrier === 'mondialrelay') return /^\d{5}$/.test(String(cp || '')) ? `https://www.mondialrelay.fr/_mvc/fr-FR/SuiviExpedition/RechercherJsonResponsive?NumeroExpedition=${n}&CodePostal=${cp}` : null;
+  if (carrier === 'mondialrelay') return D.RE_CP_MR.test(String(cp || '')) ? `https://www.mondialrelay.fr/_mvc/fr-FR/SuiviExpedition/RechercherJsonResponsive?NumeroExpedition=${n}&CodePostal=${cp}` : null;
   return null;
 };
 const ENTETES = {
@@ -640,7 +640,8 @@ export async function passageDeparts(b, { max = MAX_DEPARTS_APP, fin = Date.now(
     // Mondial Relay : le code postal à essayer (prouvé, sinon lu sur l'étiquette).
     let cp = '';
     if (it.carrier === 'mondialrelay') {
-      if (!(vu && vu.cp) && !(vu && vu.cpsLu)) {
+      // (1er déc.) Une étiquette lue par une règle plus ancienne (codes postaux hors de France ignorés) se relit UNE fois.
+      if (!(vu && vu.cp) && !D.cpsAJour(vu)) {
         const e = await lireCpsEtiquette(it.cle, _lirePdfBanc ? { lirePdf: _lirePdfBanc.lire || lirePdfLigne, texte: _lirePdfBanc.texte || null, idPdf: it.idPdf || null } : { idPdf: it.idPdf || null });
         if (!e.lu) continue;
         let apresPdf = null;
@@ -648,7 +649,7 @@ export async function passageDeparts(b, { max = MAX_DEPARTS_APP, fin = Date.now(
           if (signal && signal.aborted) return undefined;
           const o = d ? { ...d } : { v: 1, sens: 'sortant', suivi: normaliserSuivi(it.suivi), carrier: 'mondialrelay' };
           delete o.rev; delete o.enVol;
-          o.cpsPdf = D.listeCp(e.cps).join(','); o.cpsLu = new Date().toISOString();
+          o.cpsPdf = D.listeCp(e.cps).join(','); o.cpsLu = new Date().toISOString(); o.cpsV = D.CPS_REGLE_V;
           apresPdf = o; return o;
         });
         if (w !== true || !apresPdf) continue;
