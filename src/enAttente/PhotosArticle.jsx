@@ -87,7 +87,9 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
     setDit({ id: Date.now(), message: tr('eap.retiree'), annuler: true });
   };
   const annuler = () => { const x = refRetrait.current; if (!x) return; clearTimeout(x.minuteur); refRetrait.current = null; setRetrait(null); setDit(null); };
-  const couverture = (id) => { ecrireRetrait(); operer({ type: 'couverture', id }, (l) => { const i = l.findIndex((q) => idPhoto(q) === id); if (i <= 0) return l; const c = l.slice(); const [x] = c.splice(i, 1); c.unshift(x); return c; }); };
+  const bande = () => { const g = refFichier.current && refFichier.current.closest('[data-eap]'); return g && g.querySelector('[data-eap-bande]'); };
+  // La couverture choisie passe en 1re : la bande revient au début, il la voit.
+  const couverture = (id) => { ecrireRetrait(); const b = bande(); if (b) { try { b.scrollTo({ left: 0, behavior: 'smooth' }); } catch (_) { b.scrollLeft = 0; } } operer({ type: 'couverture', id }, (l) => { const i = l.findIndex((q) => idPhoto(q) === id); if (i <= 0) return l; const c = l.slice(); const [x] = c.splice(i, 1); c.unshift(x); return c; }); };
   const deplacer = (de, vers) => {
     const vue = visibles(); if (!vue[de] || !vue[vers] || vue[de].ajout || vue[vers].ajout) return;
     const enAttente = refRetrait.current ? refRetrait.current.id : '';
@@ -145,6 +147,10 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   };
   const reessayer = (k) => { if (refAjouts.current.some((x) => x.cle === k)) lancer(); };
   const oublierAjout = (k) => { const a = refAjouts.current.find((x) => x.cle === k); if (!a || (!/^erreur/.test(a.etat) && a.etat !== 'file')) return; try { URL.revokeObjectURL(a.apercu); } catch (_) {} setAjouts((o) => o.filter((x) => x.cle !== k)); };
+  // Des photos ajoutées : la bande défile jusqu'à elles (il voit leur état).
+  const nAjouts = ajouts.length; const refNAjouts = React.useRef(0);
+  React.useEffect(() => { if (nAjouts > refNAjouts.current) { const b = bande();
+    if (b) { try { b.scrollTo({ left: b.scrollWidth, behavior: 'smooth' }); } catch (_) { b.scrollLeft = b.scrollWidth; } } } refNAjouts.current = nAjouts; }, [nAjouts]);
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
   const rafale = () => { if (cameraPossible()) setCam(true); else if (refFichier.current) refFichier.current.click(); return ''; };
 
@@ -157,7 +163,7 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   const ph = ouverte && Array.isArray(photos) ? photos.find((p) => idPhoto(p) === ouverte) : null;
   const rang = ph ? vue.findIndex((x) => x.cle === ouverte) + 1 : 0;
   return (
-    <Groupe titre={photos === undefined || photos === null ? tr('eap.titre') : tr('eap.titreN', { n })} pied={n > 1 ? tr('eap.pied') : ''}
+    <Groupe titre={!n || !Array.isArray(photos) ? tr('eap.titre') : tr('eap.titreN', { n })} pied={n > 1 ? tr('eap.pied') : ''}
       attrs={{ 'data-eap': photos === undefined ? 'lecture' : photos === null ? 'pas-su' : String((photos || []).length), 'data-eap-ajouts': String(ajouts.length) }}>
       {photos === null ? <p className="ea-raison" role="status" data-eap-pas-su="">{tr('eap.pasLues')}</p> : null}
       {n ? <GrillePhotos bande photos={vue} onDeplacer={deplacer} onCouverture={(k) => { const x = vue.find((y) => y.cle === k); if (x && !x.ajout) couverture(k); }}

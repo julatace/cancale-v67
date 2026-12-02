@@ -160,6 +160,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
   const ref = React.useRef(null);
   const debut = React.useRef(null);                     // { i, x0, y0, id, souris, parti, minuteur, rects }
   const [glisse, setGlisse] = React.useState(null);     // { i, dx, dy, vers }
+  const refSouleve = React.useRef(0);                  // l'heure du dernier glisser / appui long (son « click » n'ouvre rien)
   const refGlisse = useDernier(glisse);
   const tuiles = () => (ref.current ? [...ref.current.querySelectorAll(':scope > .ea-tuile')] : []);
   const versDe = (d, dx, dy) => {
@@ -201,8 +202,10 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
     clearTimeout(d.minuteur); debut.current = null;
     const g = refGlisse.current; setGlisse(null);
     if (d.parti && g && g.vers !== g.i && onDeplacer && !(e && e.type === 'pointercancel')) onDeplacer(g.i, g.vers);
-    else if (!d.parti && onOuvrir && e && e.type === 'pointerup' && photos[d.i]) onOuvrir(photos[d.i].cle);
+    if (d.parti) refSouleve.current = Date.now();   // le « click » qui suit un glisser (ou un appui long) n'ouvre rien
   };
+  // Un toucher court ouvre la photo : sur le CLICK (jamais sur le relâcher : le clic qui suit tomberait sur la feuille ouverte).
+  const ouvrir = (k) => () => { if (!onOuvrir || !photos[k] || Date.now() - refSouleve.current < 500) return; onOuvrir(photos[k].cle); };
   const clavier = (i) => (e) => {
     if (onOuvrir && (e.key === 'Enter' || e.key === ' ') && photos[i]) { e.preventDefault(); onOuvrir(photos[i].cle); return; }
     if (verrou) return;
@@ -230,7 +233,8 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
         return (
           <div key={p.cle} className="ea-tuile" role="listitem" data-etat={etat} data-ea-tuile={p.cle} data-ea-rang={String(k + 1)}
             data-souleve={glisse && glisse.i === k ? '' : undefined} style={t ? { transform: t } : undefined}
-            onPointerDown={bas(k)} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} onContextMenu={(e) => e.preventDefault()}>
+            onPointerDown={bas(k)} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut} onContextMenu={(e) => e.preventDefault()}
+            onClick={onOuvrir ? (e) => { if (!(e.target && e.target.closest && e.target.closest('button'))) ouvrir(k)(); } : undefined}>
             <div className="ea-tuile-cadre" role="button" tabIndex={0} aria-label={libelle} aria-roledescription={tr('ea.grille.role')} onKeyDown={clavier(k)}>
               <img className="ea-tuile-avant" src={p.apercu || p.img} alt="" draggable="false" decoding="async"/>
               {p.img && p.apercu && p.img !== p.apercu ? <img className="ea-tuile-apres" src={p.img} alt="" draggable="false" decoding="async" data-ea-apres=""/> : null}
