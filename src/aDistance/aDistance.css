@@ -66,10 +66,10 @@
   @keyframes nAjCourt { from { transform: rotate(45deg) scaleX(0); } to { transform: rotate(45deg) scaleX(1); } }
   @keyframes nAjLong { from { transform: rotate(-45deg) scaleX(0); } to { transform: rotate(-45deg) scaleX(1); } }
 
-  /* La rangée qui vient de se connecter : une lueur verte qui passe (opacity), pendant que la coche se dessine */
-  [data-aj-fete="1"] { position: relative; }
-  [data-aj-fete="1"]::after { content: ''; position: absolute; inset: 0; background: var(--n-vert-fond); opacity: 0; pointer-events: none; animation: nAjLueur 1100ms ease-out; }
-  @keyframes nAjLueur { 0% { opacity: 0; } 25% { opacity: .55; } 100% { opacity: 0; } }
+  /* La rangée qui vient de se connecter : la coche se dessine à la place de l'étiquette, puis « Connecté » se pose (fondu) */
+  [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq { animation: nAjEtiq 360ms 560ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  @keyframes nAjEtiq { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+  .n-aj-onglets [role="radio"] { min-height: 44px; }
 
   /* Les animations explicatives : une figure, la scène qui joue, et ses trois étapes en mots courts */
   .n-aj-anim { margin: 4px var(--n-marge) 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -188,6 +188,6 @@
     .n-aj-anim-joue { display: none; }
     .n-aj-anim-fixes { display: grid; }
     .n-aj-anim .n-aj-etapes li { animation: none !important; opacity: 1 !important; }
-    .n-aj-coche, .n-aj-coche > span, [data-aj-fete="1"]::after, .n-aj-site { animation: none !important; transition: none !important; }
+    .n-aj-coche, .n-aj-coche > span, [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq, .n-aj-site { animation: none !important; transition: none !important; }
   }
 }

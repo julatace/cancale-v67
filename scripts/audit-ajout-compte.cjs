@@ -233,7 +233,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(blocs.length >= 15 && [...props].every((p) => p === 'transform' || p === 'opacity'), `G ${blocs.length} animations « nAj* » : transform et opacity seulement`, [...props].join(', '));
   const t = (re) => { const m = css.match(re); return m ? Number(m[1]) + Number(m[2] || 0) : Infinity; };
   const fin1 = t(/\.n-aj-coche-long \{ animation: nAjLong (\d+)ms (\d+)ms/);
-  dit(fin1 < 1200 && /nAjLueur 1100ms/.test(css), `G la coche se dessine en ${fin1} ms, la lueur en 1 100 ms (< 1,2 s)`);
+  const fin2 = t(/nAjEtiq (\d+)ms (\d+)ms/);
+  dit(fin1 < 1200 && fin2 < 1200, `G la coche se dessine en ${fin1} ms, « Connecté » posé à ${fin2} ms (< 1,2 s)`);
   dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^]*?\.n-aj-anim-joue \{ display: none; \}[^]*?\.n-aj-anim-fixes \{ display: grid; \}/.test(css) && /reduit\(\)/.test(forme), 'G mouvement réduit : l’animation est remplacée par les trois étapes en images fixes ; le glissement aussi est coupé');
   dit(/AnimLienProfil/.test(forme) && /AnimConnecter/.test(forme) && /data-aj-fixe/.test(forme), 'G les deux animations explicatives (où copier le lien · comment le connecter) et leurs images fixes');
   // les textes dans les cinq langues

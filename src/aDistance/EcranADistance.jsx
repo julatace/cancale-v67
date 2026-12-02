@@ -697,7 +697,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onAjouter={ajouterCompteIci}/>
       <FeuilleConnecter compte={aConnecter} propositions={propositionsCompte(aConnecter, toutes)} horsOffre={aConnecter ? horsOffreDe(aConnecter) : false}
         onFermer={() => setAConnecter(null)} onRetirer={retirerCompteIci} onConfirmer={confirmerCompteIci}/>
-      {toastAjout ? <Toast key={toastAjout.id} message={toastAjout.message} onAnnuler={toastAjout.annuler || undefined} onFin={() => setToastAjout(null)}/> : null}
+      {toastAjout ? <Toast key={toastAjout.id} message={toastAjout.message} duree={toastAjout.annuler ? 6000 : 2500} onAnnuler={toastAjout.annuler || undefined} onFin={() => setToastAjout(null)}/> : null}
       {toast ? <Toast key={toast.id} message={toast.message} onAnnuler={toast.annuler ? () => annuler(toast.annuler) : undefined} onFin={() => setToast(null)}/> : null}
     </Page>
   );

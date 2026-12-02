@@ -237,5 +237,5 @@ export function FeuilleConnecter({ compte, propositions = [], onFermer, onRetire
 // L'étiquette d'une rangée (un mot ; vert = connecté, le reste neutre ; « Hors offre » à côté, sans couleur).
 export function EtiquetteAjout({ statut, aConfirmer = false }) {
   const k = statut === 'attente' && aConfirmer ? 'aconfirmer' : statut;
-  return <span className="n-br-etiq" data-br-etiq={statut === 'connecte' ? 'fait' : statut === 'attente' ? 'afaire' : 'neutre'} data-aj-etiq={k}>{tr('aj.e.' + k)}</span>;
+  return <span className="n-br-etiq" data-br-etiq={statut === 'connecte' ? 'fait' : 'neutre'} data-aj-etiq={k}>{tr('aj.e.' + k)}</span>;
 }
