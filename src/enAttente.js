@@ -350,7 +350,11 @@ export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {},
       if (site === 'leboncoin' && f.lienLbc && str(f.lienLbc.adId)) continue;
       if (site === 'vestiaire' && f.lienVc && str(f.lienVc.productId)) continue;
       const k = cle(f.numero);
-      const ids = [...(parN[k] || []), ...(f.marqueId != null ? parN['k' + Number(f.marqueId)] || [] : [])];
+      // (1er déc., marque-cle-extension) L'identifiant de marque ne désigne CETTE fiche que s'il est le sien SEUL : deux fiches
+      // ouvertes au même identifiant (deux appareils, une copie) ⇒ le code « k… » ne relie aucune des deux.
+      const mid = f.marqueId != null ? Number(f.marqueId) : null;
+      const sienSeul = mid != null && fiches.filter((x) => x && x.marquees && !x.retireeAt && x.marqueId != null && Number(x.marqueId) === mid).length === 1;
+      const ids = [...(parN[k] || []), ...(sienSeul ? parN['k' + mid] || [] : [])];
       if (ids.length !== 1 || numsRelies.has(k)) continue;
       const deja = rel[ids[0]];
       if (deja != null && str(deja && typeof deja === 'object' ? deja.numero : deja)) continue;

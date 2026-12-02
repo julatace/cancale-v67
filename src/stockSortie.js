@@ -40,7 +40,8 @@ const cleDefaut = (n) => {
 //   · « Colis fait » coché, « expédié » à la main, « traité » au panneau ne suffisent PAS (décision du 27 oct. : un
 //     colis coché peut ne jamais être parti) — la case reste allumée, son toucher la sort ;
 //   · rien lu (raison absente, lecture ratée ⇒ `null`) ⇒ NON : une absence ne sort jamais une paire.
-export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur']);
+// (1er déc.) + 'vinted' : le détail de SA transaction, lu côté vendeur, dit le colis parti (le statut de la plateforme).
+export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur', 'vinted']);
 export function partieDuStock({ statutParti = false, annulee = false, raison = null } = {}) {
   if (annulee) return false;
   if (statutParti === true) return true;
