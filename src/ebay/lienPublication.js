@@ -14,7 +14,7 @@
 //      rien (« mieux vaut un blanc qu'un faux », §5 ; la liaison guidée la proposera).
 //  Jamais par le titre.
 // ════════════════════════════════════════════════════════════════════════════
-const cleDefaut = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
+const cleDefaut = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '').replace(/^0+(?=\d)/, '').replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
 const ID_EBAY = /^\d{9,15}$/;
 
 export function lienApresPublication({ itemId, pairId = null, numero = '', fiches = {}, cle = cleDefaut } = {}) {

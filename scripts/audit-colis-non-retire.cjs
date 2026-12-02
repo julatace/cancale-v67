@@ -126,7 +126,7 @@ async function main() {
   dit(l5 && l5.label === 'Arrivé', 'E5 retiré prouvé ⇒ « Arrivé » (inchangé)', JSON.stringify(l5));
 
   console.log('— T. Le tableau d’Achats');
-  const TAB = lire('src/natif/ecrans/AchatsTableau.jsx');
+  const TAB = lire('src/natif/ecrans/AchatsTableau.jsx') + lire('src/achatsColis.js');   // (1er déc.) les cases vivent dans src/achatsColis.js
   dit(/CATEGORIES_ACHAT = \[[^\]]*'retourne'/.test(TAB) && /nonRetire === 'retourne'\) return 'retourne'/.test(TAB) && /statutsDefaut=\{\[[^\]]*'retourne'/.test(TAB), 'T1 une case « Retourné », montrée par défaut (jamais rangée dans « Annulé » cachée)');
 
   console.log('— A. Autry : remboursé ⇒ plus rien à faire, sans relire Vinted');
