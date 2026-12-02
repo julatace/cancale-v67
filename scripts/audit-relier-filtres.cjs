@@ -224,7 +224,9 @@ export { createElement } from 'react';
   const bloc = (f) => rendre(h(APX.BlocAvantPublier, { fiche: f, onRelier: () => {}, onDelier: () => true }));
   dit(/data-relie="1"/.test(bloc({ numero: '1', buyFromId: '4242', buyFrom: { title: 'x' } })) && !/data-relie=/.test(bloc({ numero: '1' })), 'G3 fiche (annonce, En attente) : vert seulement avec SON `buyFromId`');
   const ui = { ce: sans(lire('src/natif/ecrans/celluleAchat.jsx')), ve: sans(lire('src/natif/ecrans/Ventes.jsx')), la: sans(lire('src/designV2/LigneAnnonce.jsx')), fi: sans(lire('src/natif/ecrans/Fiche.jsx')), ap: sans(lire('src/publier/AvantPublier.jsx')) };
-  dit(/r\.achat\.relie === true \? <BoutonRelie/.test(ui.ve) && /relie === true && !aRelier \? <BoutonRelie/.test(ui.la) && /achatRelie \? <div className="nf-liens"><BoutonRelie/.test(ui.fi) && /e\.relie === true && onDelier \? delier/.test(ui.ap),
+  // (2 déc., lot ventes-relier-achat) la fiche d'une vente rend « Achat » par `LiensVente` (src/natif/ecrans/liensVente.jsx), la même condition.
+  const lvV = sans(lire('src/natif/ecrans/liensVente.jsx'));
+  dit(/<LiensVente r=\{r\}/.test(ui.ve) && /if \(a && a\.relie === true\) finAchat = <BoutonRelie/.test(lvV) && /relie === true && !aRelier \? <BoutonRelie/.test(ui.la) && /achatRelie \? <div className="nf-liens"><BoutonRelie/.test(ui.fi) && /e\.relie === true && onDelier \? delier/.test(ui.ap),
     'G4 Ventes (fiche de vente), rangées Annonces, fiche article et Avant de publier : « Relié » sous la condition de SON lien ; toucher ⇒ voir / délier');
   dit(/const voirRelie = async/.test(ecr) && /askConfirm\(\{ title: tr\('fd\.delier\.titre'\)/.test(ecr) && /patchDelier\(l\.e\)/.test(ecr), 'G5 « Relié » touché ⇒ l’achat montré, « Délier » CONFIRMÉ puis annulable (la même écriture que la fiche)');
   const css = lire('src/natif/relie.css');
