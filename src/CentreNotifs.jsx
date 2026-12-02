@@ -16,6 +16,7 @@ import { EtatPanne } from './composants/EtatPanne.jsx';
 import { useOrdinateur } from './natif/Coque.jsx';
 import { Attente, Vide } from './natif/index.js';   // (21 nov., ux-reglages) les trois états natifs
 import { tr } from './i18n/index.js';
+import './centre-notifs-panneau.css';   // (1er déc.) le panneau de droite et la feuille allégée, chargés avec le centre
 
 const nomType = (f) => (TYPES_CENTRE.find((t) => t.id === f) || {}).titre || (f === 'test' ? 'Essai' : 'Autre');
 // (8 nov.) Une ligne de la cloche : l'icône de la famille, le fait, le texte, le
@@ -131,14 +132,14 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const outils = entrees && lu !== null && (nonLues > 0 || nonLuesToutes > 0) ? (
     <div className="vrm-cn-outils" data-centre-outils="">
       <span className="vrm-cn-outils-n" data-centre-panneau-n={nonLues}>{tr(nonLues === 1 ? 'cn.nonLue1' : 'cn.nonLuesN', { n: nonLues })}</span>
-      {nonLuesToutes > 0 ? <button type="button" className="vrm-cn-panneau-btn" data-centre-tout-lu="" onClick={toutMarquer}><Icon name="check" size={16}/><span>{tr('cn.p.toutLu')}</span></button> : null}
+      {nonLuesToutes > 0 ? <button type="button" className="vrm-cn-panneau-btn" data-centre-tout-lu="" onClick={toutMarquer}><Icon name="check" size={16}/><span>{tr('emails.toutMarquerLu')}</span></button> : null}
     </div>
   ) : null;
   const filtresEtTout = types.length > 1 ? (
     <div className="vrm-cn-barre">
       {types.length > 1 ? (
-        <div className="vrm-cn-filtres" role="tablist" aria-label={tr('cn.p.types')}>
-          <button type="button" role="tab" aria-selected={!filtre} className={'vrm-cn-filtre' + (!filtre ? ' is-actif' : '')} onClick={() => setFiltre('')}>{tr('cn.p.toutes')}</button>
+        <div className="vrm-cn-filtres" role="tablist" aria-label="Type de notification">
+          <button type="button" role="tab" aria-selected={!filtre} className={'vrm-cn-filtre' + (!filtre ? ' is-actif' : '')} onClick={() => setFiltre('')}>{tr('journee.toutes')}</button>
           {types.map((t) => <button key={t.id} type="button" role="tab" aria-selected={filtre === t.id} data-centre-filtre={t.id} className={'vrm-cn-filtre' + (filtre === t.id ? ' is-actif' : '')} onClick={() => setFiltre(filtre === t.id ? '' : t.id)}>{t.titre}</button>)}
         </div>
       ) : <span/>}
@@ -165,18 +166,18 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
             </ul>
           </div>
         ))}
-      {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>{tr('cn.p.aucuneType')}</span></div> : null}
+      {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>Aucune de ce type.</span></div> : null}
     </div>
   );
   const pied = (
     <div className="vrm-cn-pied">
-      <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>{tr('cn.p.reglages')}</button>
+      <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>Réglages des notifications</button>
     </div>
   );
   if (ordinateur) {
     return (
-      <SheetShell onClose={onFermer} titre={tr('cn.p.titre')} cote="droite" maxWidth={400} z={z} FermeAuRetour={Fermer}
-        className="vrm-cn-feuille vrm-cn-panneau" aria-label={tr('cn.p.titre')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
+      <SheetShell onClose={onFermer} titre={tr('tete.notifs')} cote="droite" maxWidth={400} z={z} FermeAuRetour={Fermer}
+        className="vrm-cn-feuille vrm-cn-panneau" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
         {outils}
         {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
         {reste.length ? resume : null}
@@ -187,8 +188,8 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
     );
   }
   return (
-    <SheetShell onClose={onFermer} titre={tr('cn.p.titre')} maxWidth={560} z={z} FermeAuRetour={Fermer}
-      className="vrm-cn-feuille" aria-label={tr('cn.p.titre')} data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
+    <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={560} z={z} FermeAuRetour={Fermer}
+      className="vrm-cn-feuille" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
       {outils}
       {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
       {reste.length ? resume : null}

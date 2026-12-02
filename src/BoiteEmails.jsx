@@ -641,7 +641,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
   const segActif = nonLus ? '' : segmentDesFiltres({ rubrique, aVerif });
   const MOT_SEG = { atraiter: tr('v2.mail.atraiter'), colis: tr('v2.mail.colis'), ventes: tr('v2.mail.ventes'), achats: tr('v2.mail.achats'), tout: tr('v2.mail.tout') };
   const choisirSeg = (v) => { const f = filtresDuSegment(v); setNonLus(false); setAVerif(f.aVerif); setRubrique(f.rubrique); setOuvert(''); };
-  const MOT_NATURE = { ...MOT_SEG, nonlus: tr('emails.nonLus'), codes: tr('mail.n.retraits'), offres: (RUBRIQUES_BOITE.find((x) => x.id === 'offres') || {}).mot };
+  const MOT_NATURE = { ...MOT_SEG, nonlus: tr('emails.nonLus'), codes: (RUBRIQUES_BOITE.find((x) => x.id === 'codes') || {}).mot, offres: (RUBRIQUES_BOITE.find((x) => x.id === 'offres') || {}).mot };
   const natureActive = nonLus ? 'nonlus' : aVerif && !rubrique ? 'atraiter' : aVerif ? '' : rubrique || 'tout';
   const choisirNature = (k) => {
     if (k === 'nonlus') { setNonLus(true); setAVerif(false); setRubrique(''); }

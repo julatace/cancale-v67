@@ -89,12 +89,6 @@ html body button.vrm-fs-croix:focus-visible { outline: 2px solid var(--vrm-accen
 @media (prefers-reduced-motion: reduce) {
   .vrm-fs { will-change: auto; }
 }
-/* (1er déc., coque-logo-nom) Le PANNEAU de droite (`cote="droite"`) : pleine hauteur, collé au bord droit, sans coins ni poignée ;
-   le voile plus léger et sans flou — la page reste lisible à gauche. */
-.vrm-fs-cadre[data-feuille-cote="droite"] { justify-content: flex-end; align-items: stretch; padding: 0; }
-.vrm-fs-cadre[data-feuille-cote="droite"] > .vrm-fs-voile { background: rgba(0,0,0,.18); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.vrm-fs.vrm-fs-droite { width: min(var(--vrm-fs-l, 400px), 100vw); height: 100%; max-height: none; border-radius: 0; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28); }
-.vrm-fs.vrm-fs-droite > .vrm-fs-tete { margin-top: 0; padding-top: 14px; touch-action: auto; }
 /* Transparence réduite : le voile sans flou. */
 @media (prefers-reduced-transparency: reduce) {
   .vrm-fs-voile { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.6); }

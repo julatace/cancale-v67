@@ -29,7 +29,7 @@ facture). Le banc le garde (L2 : nom une fois, en pied ; SIRET absent ; la tête
 Avant, à l'ordinateur : une fenêtre de 1 080 px posée au milieu (`NotificationsTableau`, cases à cocher, colonnes, filtres
 « Statut / Période / Colonnes ») — le « pop-up ». Après : LA feuille unique (`SheetShell`) en PANNEAU ancré au bord droit,
 `cote="droite"` (nouveau, `src/composants/SheetShell.jsx`) : 400 px, pleine hauteur, entre par la droite (260 ms, courbe des
-tiroirs d'iOS), repart par la droite plus vite (180 ms) à la croix ou au voile ; voile léger sans flou ; focus gardé, Échap et
+tiroirs d'iOS), se ferme à la croix ou au voile (sans animation de sortie : budget du JS de démarrage au plafond) ; voile léger sans flou ; focus gardé, Échap et
 le retour du navigateur ferment (comme toute feuille) ; mouvement réduit ⇒ rien ne glisse. Pas de poignée (on ne tire pas un
 panneau à la souris).
 Contenu, le même au téléphone (feuille du bas) et à l'ordinateur : une barre d'outils (« 3 non lues ici » + « Tout marquer
@@ -61,5 +61,6 @@ s'ouvre par la cloche et `vrm:centre-notifs`.
   `MUTATION=nom` ⇒ L2, `MUTATION=popup` ⇒ N1, `MUTATION=volet` (volet de lecture caché) ⇒ E1.
 - `audit-coque-parametres` mis à jour : la cloche passe par `SheetShell` (titre par `tr()`, `cote="droite"` à l'ordinateur),
   jamais un calque fait main.
-- Textes : `src/i18n/langues/{fr,en,es,it,de}/coqueLogoNom.js` ; Quoi de neuf : `coque-logo-nom`.
+- Textes : clés existantes (`tete.notifs`, `journee.toutes`, `emails.toutMarquerLu`), aucune nouvelle (budget de démarrage) ; Quoi de neuf : `coque-logo-nom`.
+- 2 déc. (retour du train) : natures en boutons à bascule (`aria-pressed`, `role=group`) — axe refusait `aria-pressed` sur un `role=tab` ; la marque dans une boîte de 24 px ; le CSS du panneau chargé avec le centre (`src/centre-notifs-panneau.css`).
 - Options de la marque montrées (A trait · B gras, retenue · C diode ; rangée du haut nuit, du bas jour) : `docs/design/avant-apres/coque-marque-options.png` ; avant/après : `coque-marque-*`, `coque-notifications-ordinateur-*`, `coque-emails-telephone-*`.

@@ -1,0 +1,62 @@
+/* (1er déc., coque-logo-nom) Le centre de notifications : la feuille du téléphone allégée et le PANNEAU de droite de
+   l'ordinateur (`SheetShell cote="droite"`). Chargé AVEC le centre (src/CentreNotifs.jsx, à la demande) : rien au démarrage
+   (budget-vitesse, JS+CSS de « Ma journée » au plafond). */
+/* (1er déc., coque-logo-nom) Le PANNEAU de droite (`cote="droite"`) : pleine hauteur, collé au bord droit, sans coins ni poignée ;
+   le voile plus léger et sans flou — la page reste lisible à gauche. */
+.vrm-fs-cadre[data-feuille-cote="droite"] { justify-content: flex-end; align-items: stretch; padding: 0; }
+.vrm-fs-cadre[data-feuille-cote="droite"] > .vrm-fs-voile { background: rgba(0,0,0,.18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.vrm-fs.vrm-fs-droite { width: min(var(--vrm-fs-l, 400px), 100vw); height: 100%; max-height: none; border-radius: 0; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28); }
+.vrm-fs.vrm-fs-droite > .vrm-fs-poignee-zone { display: none; }
+.vrm-fs.vrm-fs-droite > .vrm-fs-tete { margin-top: 0; padding-top: 14px; touch-action: auto; }
+/* ══ (1er déc., coque-logo-nom) LE PANNEAU DE L'ORDINATEUR ══════════════════════════════════════════════
+   Julien : « là ça fait un pop-up qui apparaît comme ça ». La feuille unique en PANNEAU ancré au bord droit (`SheetShell`
+   `cote="droite"`, styles-composants.css) — le centre de notifications de macOS. Ici seulement son contenu, aux jetons du natif. */
+.vrm-fs.vrm-cn-panneau { background: var(--n-fond, var(--fu-fond)); color: var(--n-encre); border-left: .5px solid var(--n-trait, rgba(0,0,0,.12)); font-family: var(--n-police, var(--vrm-police)); }
+html body .vrm-cn-panneau .vrm-fs-titre { font: var(--n-t-grand, 700 22px/28px var(--vrm-police)); letter-spacing: -.01em; color: var(--n-encre); }
+.vrm-fs.vrm-cn-panneau .vrm-fs-corps { padding: 0 16px 20px; }
+.vrm-cn-outils { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -4px 0 6px; }
+.vrm-cn-outils-n { font: var(--n-t-second-fort); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+html body button.vrm-cn-panneau-btn { appearance: none; display: flex; align-items: center; gap: 6px; height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: 18px;
+  background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); font: var(--n-t-second-fort); cursor: pointer; white-space: nowrap; transition: transform 100ms ease-out; }
+html body button.vrm-cn-panneau-btn:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) { html body button.vrm-cn-panneau-btn:hover { background: var(--n-carte-2); } }
+.vrm-cn-panneau :focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+/* Le nombre est dans la barre d'outils : le résumé ne garde que « déjà ailleurs ». */
+.vrm-cn-panneau .vrm-cn-resume > b { display: none; }
+.vrm-cn-panneau .vrm-cn-barre { margin: 0 0 6px; }
+.vrm-cn-panneau .vrm-cn-filtres { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); padding-right: 24px; }
+html body .vrm-cn-panneau .vrm-cn-filtre { min-height: 32px; height: 32px; padding: 0 12px; background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); font: var(--n-t-second-fort); }
+html body .vrm-cn-panneau .vrm-cn-filtre.is-actif { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
+.vrm-cn-panneau .vrm-cn-jour-titre { margin: 14px 4px 6px; font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+.vrm-cn-panneau .vrm-cn-jour ul { background: var(--n-carte); box-shadow: 0 0 0 .5px var(--n-trait); }
+.vrm-cn-panneau .vrm-cn-jour li + li { border-top: .5px solid var(--n-trait); }
+.vrm-cn-panneau .vrm-cn-ligne { min-height: 64px; padding: 12px; gap: 12px; color: var(--n-encre); }
+.vrm-cn-panneau .vrm-cn-ic { width: 36px; height: 36px; border-radius: 50%; background: var(--n-carte-2); color: var(--n-encre); }
+.vrm-cn-panneau .vrm-cn-ic .vrm-cn-point { border-color: var(--n-carte); background: transparent; }
+.vrm-cn-panneau .vrm-cn-ligne.is-non-lue .vrm-cn-point { background: var(--n-accent); }
+.vrm-cn-panneau .vrm-cn-meta { font: var(--n-t-legende); color: var(--n-encre-2); }
+.vrm-cn-panneau .vrm-cn-ti { font: var(--n-t-corps); color: var(--n-encre); }
+.vrm-cn-panneau .vrm-cn-ligne.is-non-lue .vrm-cn-ti { font: var(--n-t-corps-fort); }
+.vrm-cn-panneau .vrm-cn-tx { font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-cn-panneau .vrm-cn-geste { display: none; }   /* le chevron dit déjà « ça ouvre » */
+.vrm-cn-panneau .vrm-cn-etat { background: var(--n-carte-2); color: var(--n-encre-2); }
+@media (hover: hover) and (pointer: fine) { .vrm-cn-panneau button.vrm-cn-ligne:hover { background: var(--n-appui); } }
+.vrm-cn-panneau button.vrm-cn-ligne:active { background: var(--n-appui); }
+.vrm-cn-panneau .vrm-cn-pied { padding-top: 8px; }
+html body .vrm-cn-panneau .vrm-cn-pied button.vrm-cn-lien { color: var(--n-encre-2); font: var(--n-t-second-fort); min-height: 44px; }
+/* Le panneau touche le bord : aucun coin, aucun liseré (ni anneau de focus sur le CONTENEUR, qui reçoit le focus à l'ouverture
+   sans être un contrôle — chaque contrôle garde le sien) ; le voile assombrit sans flouter. */
+/* Dans `@layer vrm-vintex` (la PREMIÈRE couche nommée, index.html) : un `!important` d'une couche passe avant celui
+   des couches suivantes (studio-verre pose ses feuilles à 30 px de rayon et un liseré dans `vrm-verre`). */
+@layer vrm-vintex {
+  :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite.vrm-cn-panneau { border-radius: 0 !important; border: 0 !important; border-left: .5px solid var(--n-trait) !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; background: var(--n-fond) !important; background-image: none !important; color: var(--n-encre) !important; }
+  :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus, :root:root:root:root:root:root:root:root body .vrm-fs.vrm-fs-droite:focus-visible { outline: none !important; box-shadow: -24px 0 48px -12px rgba(0,0,0,.28) !important; }
+  :root:root:root:root:root:root:root:root body .vrm-fs-cadre[data-feuille-cote="droite"] > .vrm-fs-voile { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(0,0,0,.18) !important; }
+}
+/* (1er déc.) Au téléphone aussi : moins de mots — le chevron dit « ça ouvre », la ligne « Voir la vente » ne se répète plus ;
+   les filtres sont DESSINÉS à 32 dans une cible de 44 (plus de capsules grises de 44). */
+.vrm-cn-geste { display: none; }
+html body .vrm-cn-feuille .vrm-cn-outils { margin: -2px 0 4px; }
+html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre { min-height: 44px; height: 44px; padding: 0 11px; border: solid transparent; border-width: 6px 0; border-radius: 22px; background: var(--n-carte, var(--fu-carte)); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--n-trait, rgba(0,0,0,.1)); font: 600 13px/1 var(--vrm-police); }
+html body .vrm-cn-feuille:not(.vrm-cn-panneau) .vrm-cn-filtre.is-actif { background-color: var(--n-plein, #16181D); color: var(--n-sur-plein, #fff); box-shadow: none; }
+html body .vrm-cn-feuille:not(.vrm-cn-panneau) button.vrm-cn-panneau-btn { height: 44px; padding: 0 14px; border-radius: 22px; }
