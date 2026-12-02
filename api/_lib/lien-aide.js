@@ -53,10 +53,15 @@ export function lienValide(ligne, j, { cle, maintenant = Date.now() } = {}) {
   return true;
 }
 const NON_TROUVE = { status: 404, body: { erreur: 'introuvable' } };
-const resume = (row, maintenant) => {
+// (1er déc., lien-aide) `cle` donnée ⇒ un lien ACTIF porte son jeton (re-signé ici, pour SON vendeur seulement : la liste
+// ne lit que ses lignes) — le vendeur retrouve son lien après un rechargement ou sur un autre appareil. Coupé ou expiré : jamais.
+const resume = (row, maintenant, cle = '') => {
   const d = (row && row.data) || {};
   const journal = Array.isArray(d.journal) ? d.journal : [];
-  return { id: String(row.id).slice(PREFIXE_LIEN.length), cree: d.cree || 0, exp: d.exp || 0, revoque: !!d.revoque, actif: !d.revoque && maintenant < Number(d.exp), ouvertures: journal.filter((x) => x && x.quoi === 'ouvert').length, journal: journal.slice(-10) };
+  const id = String(row.id).slice(PREFIXE_LIEN.length);
+  const actif = !d.revoque && maintenant < Number(d.exp);
+  const jeton = cle && actif && ID_OK.test(id) && /^\d{13}$/.test(String(d.exp)) ? fabriquerJeton(cle, id, row.owner, Number(d.exp)) : undefined;
+  return { id, cree: d.cree || 0, exp: d.exp || 0, revoque: !!d.revoque, actif, ouvertures: journal.filter((x) => x && x.quoi === 'ouvert').length, journal: journal.slice(-10), ...(jeton ? { jeton } : {}) };
 };
 
 // ── LA ROUTE ────────────────────────────────────────────────────────────────
@@ -98,7 +103,7 @@ export async function routeLienAide({ methode = 'GET', query = {}, corps = {}, j
   if (!u) return { status: 401, body: { erreur: 'session' } };
   const liste = await depot.listerDe(u.id);
   if (liste === undefined) return { status: 503, body: { erreur: 'pas-su' } };
-  if (methode === 'GET') return { status: 200, body: { ok: true, liens: liste.map((r) => resume(r, maintenant)).sort((a, b) => b.cree - a.cree) } };
+  if (methode === 'GET') return { status: 200, body: { ok: true, liens: liste.filter((r) => r && r.owner === u.id).map((r) => resume(r, maintenant, cle)).sort((a, b) => b.cree - a.cree) } };
   const action = String((corps && corps.action) || '');
   if (action === 'creer') {
     if (liste.filter((r) => resume(r, maintenant).actif).length >= LIENS_ACTIFS_MAX) return { status: 409, body: { erreur: 'trop' } };
