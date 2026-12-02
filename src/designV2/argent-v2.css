@@ -374,7 +374,7 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 .ars-tuile-verbe { font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); }
 .ars-tuile-etat { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
 @media (prefers-reduced-motion: reduce) { .ars-tuile { transition: none; } .ars-tuile:active:not(:disabled) { transform: none; } }
-[data-argent-vue="factures"] [data-fe-entree] { margin-top: 16px; }
+[data-argent-vue="factures"] [data-fe-entree] { margin-top: 0; }
 .ars-fe-corps { display: flex; flex-direction: column; gap: 4px; }
 .ars-fe-corps [data-fe-carte] > div { padding-left: 0 !important; padding-right: 0 !important; }
 .ars-fe-titre { display: flex; align-items: center; gap: 10px; font: var(--n-t-section, 700 15px/20px system-ui); color: var(--n-encre, #000); }
@@ -383,3 +383,16 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 .ars-fe-savoir > summary { min-height: 44px; display: flex; align-items: center; font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); cursor: pointer; }
 .ars-fe-savoir > summary:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
 .ars-fe-savoir[open] { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.ars-fe-rangee { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 14px 12px 12px; border-radius: var(--n-r-carte, 12px); border: 1px solid var(--n-bord, #D6D6D6);
+  background: var(--n-carte, #F3F3F3); box-shadow: var(--n-ombre-carte, none); color: var(--n-encre, #000); text-align: left; cursor: pointer; font: inherit; transition: transform 90ms ease, background-color 120ms ease; -webkit-tap-highlight-color: transparent; }
+.ars-fe-rangee:active { transform: scale(.98); background: var(--n-appui, #E6E6E6); }
+.ars-fe-rangee:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.ars-fe-rangee .ars-tuile-ic { flex: 0 0 auto; }
+.ars-fe-rangee-titre { flex: 1 1 auto; min-width: 0; font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); }
+.ars-fe-rangee-etat { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); font: var(--n-t-legende-fort, 600 12px/16px system-ui); white-space: nowrap; }
+.ars-fe-rangee-etat.is-pret { background: var(--n-vert-fond, #DDF4E6); color: var(--n-vert, #17744A); }
+.ars-fe-rangee-chevron { flex: 0 0 auto; color: var(--n-encre-3, #8A8A8A); display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .ars-fe-rangee { transition: none; } .ars-fe-rangee:active { transform: none; } }
+.v2-fac .ars-fac-heros > details.vrm-pourquoi { align-self: center; }
+.vrm-stva .vrm-stva-pourquoi summary { min-height: 36px; }
+.vrm-stva { padding-bottom: 8px; }

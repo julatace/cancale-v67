@@ -15,6 +15,11 @@ require('./_porte-banc.cjs');
 //       (`email_sale_*`, `pro: true`) : le plein revient (UN seul) ;
 //    P  Prix qui marche : aucun « médian » visible ; le chiffre a UNE ligne de couverture (`[data-pm-couverture]`, « sur N »)
 //       et rien d'autre de visible sous lui hors « Pourquoi ? » ; aucune taille ni texte en vert ;
+//    J  (2 déc., lot argent-v2 — « je ne veux plus de texte ») Factures : aucun jargon visible au premier niveau (PDP, CAMT,
+//       Factur-X, e-reporting, EN 16931, CII, UBL) ; « Facturation électronique » est UNE rangée qui ouvre sa feuille pas à pas
+//       (la carte d'avant dedans, la réforme sous « En savoir plus », replié) ; le seuil de TVA est un anneau (role=meter) ;
+//    T  Prix : le TOP 3 est rendu en cartes (`[data-pm-top-carte]`, min(3, références)) ; aucune fourchette « de X à X »
+//       visible (ni texte « de 102 à 102 € », ni `[data-pm-plage]` à bornes égales) ; un graphique (`[data-pm-graphe]`) ;
 //    C  partout : ni orange, ni ambre, ni bleu vif, ni violet dans les textes et fonds visibles ; la page ne déborde pas ;
 //       aucune erreur JS.
 //  `SHOTS=dossier` garde les captures (regarde-les) ; `BANC_DIST=…` juge un autre build (le code d'avant doit rougir).
@@ -117,6 +122,15 @@ const MESURE = (ecran) => {
     const textes = [...part.querySelectorAll('*')].filter((e) => vu(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
     r.zero = textes.filter((e) => /\(\s*0\s*\)/.test(e.innerText)).map((e) => e.innerText.slice(0, 40)).slice(0, 4);
     r.chercher = [...part.querySelectorAll('button')].filter((b) => vu(b) && /^\s*chercher\s*$/i.test(b.innerText)).length;
+    // J : le jargon, au premier niveau (hors feuille, hors repli fermé)
+    const zone = [document.querySelector('[data-argent-factures]'), document.querySelector('[data-argent-vue="factures"]')].filter(Boolean);
+    const JARGON = /\b(PDP|CAMT|Factur-?X|e-?reporting|EN\s?16931|CII|UBL)\b/i;
+    r.jargon = [];
+    for (const z of zone) for (const e of z.querySelectorAll('*')) { if (!vu(e) || e.closest('[role="dialog"]')) continue; const t = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' '); if (JARGON.test(t)) r.jargon.push(t.trim().slice(0, 50)); }
+    r.jargon = [...new Set(r.jargon)].slice(0, 6);
+    r.feRangee = !!(vu(document.querySelector('[data-fe-ouvrir]')) && !vu(document.querySelector('[data-fe-carte]')));
+    const st = document.querySelector('[data-seuil-tva]');
+    r.tvaAnneau = st ? !!(vu(st.querySelector('[role="meter"] svg circle'))) : null;
   }
   if (ecran === 'prix') {
     const pm = document.querySelector('[data-prix-marche]');
@@ -128,9 +142,13 @@ const MESURE = (ecran) => {
     r.couvertureTexte = r.couverture ? pm.querySelector('[data-pm-couverture]').innerText : '';
     // sous le chiffre, hors « Pourquoi ? » : combien de lignes de texte visibles
     r.lignesSous = null;
-    if (carte) { let n = 0; for (const e of carte.querySelectorAll('p, div, span')) { if (!vu(e) || e === chiffre || chiffre.contains(e) || e.closest('summary') || e.closest('details:not([open])')) continue; if (![...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim())) continue;
+    if (carte) { let n = 0; for (const e of carte.querySelectorAll('p, div, span')) { if (!vu(e) || e === chiffre || chiffre.contains(e) || e.closest('summary') || e.closest('details:not([open])') || e.closest('figure, .n-anneau')) continue;   // (2 déc.) le graphique et l'anneau ne sont pas des phrases if (![...e.childNodes].some((x) => x.nodeType === 3 && x.textContent.trim())) continue;
       if (e.getBoundingClientRect().top <= chiffre.getBoundingClientRect().top) continue; const cs = getComputedStyle(e); const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3; n += Math.max(1, Math.round(e.getBoundingClientRect().height / lh)); } r.lignesSous = n; }
     r.lignes = pm ? pm.querySelectorAll('[data-pm-ligne]').length : 0;
+    // T : le top 3, la fourchette « de X à X », le graphique
+    r.top = pm ? [...pm.querySelectorAll('[data-pm-top-carte]')].filter(vu).length : 0;
+    r.fourchetteEgale = textes.filter((e) => { const t = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''); const m = /(\d[\d,.]*)\s*(?:€\s*)?(?:à|–|-)\s*(\d[\d,.]*)/.exec(t); return m && m[1] === m[2]; }).map((e) => e.innerText.slice(0, 40)).slice(0, 4);
+    r.graphe = !!(pm && vu(pm.querySelector('[data-pm-graphe]')));
     r.tailleVerte = pm ? [...pm.querySelectorAll('[data-pm-taille], span')].filter((e) => vu(e) && /^T\d/.test(e.innerText.trim()) && famille(rgb(getComputedStyle(e).color)) === 'vert').length : 0;
   }
   return r;
@@ -171,6 +189,19 @@ async function unTour(nav, taille, sombre, ecran, b, suffixe = '') {
       }
       dit(!m.zero.length, `F ${ou} : aucun « (0) »`, m.zero);
       dit(m.chercher === 0, `F ${ou} : la recherche est simple (aucun bouton « Chercher »)`);
+      dit(!m.jargon.length, `J ${ou} : aucun jargon visible au premier niveau`, m.jargon);
+      dit(m.feRangee, `J ${ou} : « Facturation électronique » est UNE rangée (la carte est dans sa feuille)`);
+      dit(m.tvaAnneau !== false, `J ${ou} : le seuil de TVA est un anneau (${m.tvaAnneau == null ? 'pas su ⇒ tu' : 'rendu'})`);
+      if (!suffixe && m.feRangee) {
+        await pg.click('[data-fe-ouvrir]');
+        await pg.waitForSelector('[data-fe-feuille] [data-fe-carte]', { timeout: 10000 }).catch(() => {});
+        await pg.waitForTimeout(700);
+        const f = await pg.evaluate(() => { const d = document.querySelector('[data-fe-feuille]'); const s = d && d.querySelector('[data-fe-savoir]');
+          return { carte: !!(d && d.querySelector('[data-fe-carte]')), savoirFerme: !!(s && !s.open), reforme: !!(s && s.querySelector('[data-reforme]')), etapes: d ? d.querySelectorAll('.ars-fe-etape').length : 0 }; });
+        dit(f.carte && f.etapes === 3, `J ${ou} : la feuille montre la carte en 3 étapes`, f);
+        dit(f.savoirFerme && f.reforme, `J ${ou} : la réforme est sous « En savoir plus », replié`, f);
+        await pg.screenshot({ path: path.join(SHOTS, `argent-simple-factures-feuille-${taille}-${sombre ? 'sombre' : 'clair'}.png`) });
+      }
     }
     if (ecran === 'prix') {
       dit(m.lignes > 0, `P ${ou} : la base d'exemple a des modèles et tailles (${m.lignes})`);
@@ -178,6 +209,9 @@ async function unTour(nav, taille, sombre, ecran, b, suffixe = '') {
       dit(m.couverture && /\d/.test(m.couvertureTexte), `P ${ou} : le chiffre a sa ligne de couverture (« ${m.couvertureTexte} »)`);
       dit(m.lignesSous != null && m.lignesSous <= 2, `P ${ou} : sous le chiffre, une ligne (et « Pourquoi ? ») — ${m.lignesSous} ligne(s) visibles`);
       dit(m.tailleVerte === 0, `P ${ou} : aucune taille en vert (${m.tailleVerte})`);
+      dit(m.top === Math.min(3, m.lignes), `T ${ou} : le top 3 est rendu en cartes (${m.top})`);
+      dit(!m.fourchetteEgale.length, `T ${ou} : aucune fourchette « de X à X »`, m.fourchetteEgale);
+      dit(m.graphe, `T ${ou} : un graphique des ventes par modèle`);
       dit(!m.verts.length, `P ${ou} : aucun texte vert (aucun écart positif ici)`, m.verts);
     }
     dit(!m.interdits.length, `C ${ou} : ni orange, ni ambre, ni bleu, ni violet`, m.interdits);

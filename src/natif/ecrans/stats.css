@@ -113,7 +113,9 @@
   .n-pm-pastilles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
   .n-pm-pastille { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-gris); font: var(--n-t-legende-fort); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .n-pm-pastille.is-stock { background: var(--n-carte-2); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord); }
-  .n-pm-reste .n-champ-recherche, .n-pm-reste [data-pm-recherche] { margin-bottom: 10px; }
+  .n-pm-recherche { margin-bottom: 10px; }
+  .n-pm > .n-groupe, .n-pm > .n-pourquoi { margin-left: 0; margin-right: 0; }
+  .n-pm > .n-groupe { margin-bottom: 0; }
   .n-pm-modeles { display: flex; flex-direction: column; border-radius: var(--n-r-carte); background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); overflow: hidden; }
   .n-pm-modele + .n-pm-modele { border-top: 1px solid var(--n-trait); }
   .n-pm-modele > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer; }
@@ -131,6 +133,11 @@
   .n-pm-ligne-prix b { font: var(--n-t-corps-fort); color: var(--n-encre); }
   .n-pm-rien { margin: 0; padding: 16px; font: var(--n-t-corps); color: var(--n-encre-2); text-align: center; }
   @media (max-width: 420px) { .n-pm-modele ul { padding-left: 16px; } .n-pm-top-carte { padding: 8px; } .n-pm-top-rang { top: 12px; left: 12px; } .n-pm-top-prix { font-size: 20px; line-height: 24px; } }
-  @media (min-width: 900px) { .n-pm-top-grille { gap: 16px; } .n-pm-top-carte { padding: 14px; } .n-pm-vignette { aspect-ratio: 4 / 3; } }
+  @media (min-width: 900px) { .n-pm-top-grille { gap: 16px; } .n-pm-top-carte { padding: 14px; } .n-pm-top-carte { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 16px; align-content: center; }
+    .n-pm-top-carte > .n-pm-vignette { grid-row: 1 / span 4; width: 112px; margin: 0; }
+    .n-pm-top-carte > :not(.n-pm-vignette):not(.n-pm-top-rang) { grid-column: 2; }
+    .n-pm-top-rang { top: 20px; left: 20px; }
+    .n-pm-tete { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); column-gap: 40px; row-gap: 12px; align-items: center; }
+    .n-pm-tete > .n-pourquoi, .n-pm-tete > details { grid-column: 1 / -1; } }
   @media (prefers-reduced-motion: reduce) { .n-pm-modele > summary::after { transition: none; } }
 }

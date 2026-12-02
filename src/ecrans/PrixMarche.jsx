@@ -9,7 +9,8 @@ import React from 'react';
 import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { C, Card, LignePanne, ScreenHead, Icon } from '../App.jsx';
 import { tr } from '../i18n/index.js';
-import { Groupe, Rangee, Carte, Pourquoi, Anneau, ChampRecherche } from '../natif/index.js';   // (28 nov., lot sneakers-cote) l'entrée de la feuille « Sneakers »
+import { Groupe, Rangee, Carte, Pourquoi, Anneau } from '../natif/index.js';
+import { ChampRecherche } from '../composants/ChampRecherche.jsx';   // (2 déc.) la recherche de Factures, la même forme   // (28 nov., lot sneakers-cote) l'entrée de la feuille « Sneakers »
 import '../natif/ecrans/stats.css';   // (1er déc., lot argent-simple) le chiffre et sa ligne (.n-pm-*)
 
 const eur2 = (n) => n.toFixed(n % 1 ? 2 : 0).replace('.', ',');
@@ -129,7 +130,7 @@ function PrixMarche({ data, baseKO, sousNav = null }) {
         {nReste > 0 ? (
           <section className="n-pm-reste" data-pm-reste={String(nReste)}>
             <h2 className="n-pm-section">{tr('ars.pm.parModele')}</h2>
-            {groups.length > 10 ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('ars.pm.chercher')} libelle={tr('ars.pm.chercher')} attrs={{ 'data-pm-recherche': '' }}/> : null}
+            {groups.length > 10 ? <div className="n-pm-recherche" data-pm-recherche=""><ChampRecherche valeur={q} onChange={setQ} placeholder={tr('ars.pm.chercher')} label={tr('ars.pm.chercher')}/></div> : null}
             <div className="n-pm-modeles">
               {reste.map((m) => (
                 <details key={m.modele} className="n-pm-modele" data-pm-modele={m.modele} open={q.trim() ? true : undefined}>

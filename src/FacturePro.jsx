@@ -1425,7 +1425,7 @@ export function ListeFacturesPro({ deps }) {
   // (2 déc., lot argent-v2 — « je ne veux plus de texte ») Aucune pièce, aucune vente Pro, aucun trou : le registre se tait
   // (il ne dirait que « aucune ») ; ses data-* restent pour les lecteurs. Une vente Pro ou une pièce ⇒ il revient.
   if (!tout.length && !manquants.length && !(couv && couv.m) && !msg && !envoyerTx) return (
-    <><AttenteVentesVinted etat={etatEnvoi}/><section hidden className="vrm-fp-section vrm-fp-registre" data-fp-liste={0} data-fp-registre-periode={p} data-fp-registre-n={0} data-fp-registre-tait=""/></>
+    <><AttenteVentesVinted etat={etatEnvoi}/><div hidden data-fp-liste={0} data-fp-registre-periode={p} data-fp-registre-n={0} data-fp-registre-tait=""/></>
   );
   return (
     <section className="vrm-fp-section vrm-fp-registre" data-fp-liste={tout.length} data-fp-registre-periode={p} data-fp-registre-n={lignes.length}>

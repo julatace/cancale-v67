@@ -69,7 +69,7 @@ import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';  
 import { useObjectifMois } from '../App.jsx';
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif } from '../design/carteChiffres.js';
-import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille, Groupe as NGroupe } from '../natif/index.js';
+import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille } from '../natif/index.js';
 import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
 import '../natif/ecrans/argent.css';   // (20 nov., lot argent-natif) Mois au style natif §2 bis
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : déclarer, ventes sans prix d'achat   // (17 nov., phase 2) Argent · Mois
@@ -1203,7 +1203,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           s'il n'y a aucune vente Pro — le plein reste au titre quand il y en a une). */}
       {list.length === 0 && !search.trim() && zone === 'attente'
         ? <SiVentePro deps={DEPS_FACTURE}
-            oui={<div className="v2-fac-vide ars-fac-heros" data-factures-vide={zone}><span className="ars-fac-heros-ic" aria-hidden="true"><Icon name="receipt" size={30}/></span><b className="ars-fac-heros-titre">{tr('compta.aucuneFactureAttente')}</b></div>}
+            oui={facAucune ? null : <div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span><b>{tr('compta.aucuneFactureAttente')}</b></div>}
             non={<div className="v2-fac-vide v2-fac-vide-beau ars-fac-heros" data-factures-vide={zone} data-fac-vide-beau="">
               {/* (2 déc., lot argent-v2 — « je ne veux plus de texte ») l'état principal : une grande icône, trois mots, UN geste ; la phrase sous « Pourquoi ? ». */}
               <span className="ars-fac-heros-ic is-fait" aria-hidden="true"><Icon name="check" size={32}/></span>
@@ -2840,10 +2840,12 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
   );
   return (
     <>
-      <NGroupe attrs={{ 'data-fe-entree': etat.etat }}>
-        <NRangee icone={<Icon name="shield" size={20}/>} titre={tr('ars.fe.titre')} valeur={etatCourt} fin="chevron" onClick={() => setFeOuverte(true)}
-          attrs={{ 'data-fe-ouvrir': '', 'aria-haspopup': 'dialog' }}/>
-      </NGroupe>
+      <button type="button" className="ars-fe-rangee" data-fe-entree={etat.etat} data-fe-ouvrir="" aria-haspopup="dialog" onClick={() => setFeOuverte(true)}>
+        <span className="ars-tuile-ic" aria-hidden="true"><Icon name="shield" size={22}/></span>
+        <span className="ars-fe-rangee-titre">{tr('ars.fe.titre')}</span>
+        {etatCourt ? <span className={'ars-fe-rangee-etat' + (etat.ok ? ' is-pret' : '')}>{etatCourt}</span> : null}
+        <span className="ars-fe-rangee-chevron" aria-hidden="true"><Icon name="chevron" size={16}/></span>
+      </button>
       {feOuverte ? <NFeuille ouverte onFermer={() => setFeOuverte(false)} titre={tr('ars.fe.titre')} detente="pleine" attrs={{ 'data-fe-feuille': '' }}>{corps}</NFeuille> : null}
     </>
   );
