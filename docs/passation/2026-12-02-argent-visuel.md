@@ -47,8 +47,9 @@ Textes : `ars.pm.*`, `ars.fe.*`, `ars.tu.*`, `ars.tva.*` en 5 langues (`src/i18n
   (`3232c7a1a`) : **18 rouges** sur les écrans Factures et Prix (chaque J et T rougit). Mutation (fourchette toujours
   écrite) ⇒ T rouge.
 - Bancs portés (la carte s'ouvre de sa rangée : `ouvrirFacturationElectronique` dans `scripts/bancs/_compta.cjs`) :
-  `facturx` vert, `banque-factures` vert, `compta-simple` (A), `finitions-12nov` H vert. **Rouges sans lien, identiques sur
-  le build d'avant** : `superpdp` 22 (« le bouton Envoyer existe » : aucune vente du mois dans sa base), `finitions-12nov`
+  `facturx` vert, `banque-factures` vert, `compta-simple` (A), `finitions-12nov` H vert. Après le merge d'origin/main (qui a refait la carte : phrase `fe.phrase`, formulaire Super PDP replié — tout gardé dans la
+  feuille, `fe.phrase` + `fe.pourquoi` sous « En savoir plus ») : `superpdp` vert. **Rouges sans lien, identiques sur le build
+  d'avant** : `finitions-12nov`
   12 (Catalogue, Ventes Leboncoin, À expédier), `facture-en-tva` s'arrête avant le seuil (Ventes : `.vrm-ledger-sale-toggle`).
 - Audits verts : traduction, quoi-de-neuf, boutons, icônes, style-vintex, couleurs-anciens-ecrans, couleurs-app, urssaf,
   argent*, banque, facture*, factures*, seuils-annee, cloture-simple, coherence, fonctions-api (facturx : « non vérifié »
