@@ -80,6 +80,20 @@ dernière écriture ou « plus lues depuis le … », et les adresses en 404 (`?
   (le banc le contrôle désormais). Sur un compte neuf, l'état vide de Ventes dessous dit encore « tes ventes n'ont pas
   pu être lues » (le repli du relais serveur, inchangé) : la ligne du haut donne la vraie raison et le geste.
 
+## Audits portés sur la règle (2 déc.)
+
+- `audit-memoire-locale` : `src/memoireLocale.js` reste le premier import d'App.jsx (la ligne d'état est chargée à la
+  demande, `aLaDemandeDiscret`, hors du démarrage).
+- `audit-signalement`, `audit-abonnement`, `audit-confiance`, `audit-sante-publique` : `/api/sante` lit AUSSI la ligne
+  bornée `sonde_captures` (neutre, `limit=1`, PROJETÉE : `at`, `actifs`, `types`, `adresses`) et rend `captures` (types et
+  dates, aucun secret). `captures` est écrit en abrégé (`captures,`) : `scripts/verifier-production.mjs` prend chaque
+  `clé:` du corps pour un oui/non — sans ça, le contrôle de la production aurait rougi après la fusion.
+- `audit-rappels-paire` : la sonde lit `harvest_*_orders_purchased` en scalaires (`cap:meta->>capturedAt`) ; elle est
+  jugée à part (jamais `select=data`, jamais le corps), la lecture des achats d'un vendeur reste la projection `my_orders`.
+- Budget de vitesse : Ma journée 2 007 ≤ 2 008 Ko (inchangé) ; Ventes appareil neuf relevé de 1 966 à 1 969 Ko
+  (commit « budget-vitesse : relever ventes », raison dans `releves`).
+- Rouges vus aussi sur `origin/main` (sans lien) : `audit-vc-accepter-offre` (intermittent), `audit-facturx`, `audit-safari`.
+
 ## Ce qui reste
 
 - Le lendemain de la réparation (#1623 puis l'adaptateur), la sonde dira « ok » seule ; rien à défaire.
