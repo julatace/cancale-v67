@@ -14276,16 +14276,18 @@ const choixTamponValide = (c) => !!c && [c.vx, c.vy, c.vw].every((x) => Number.i
 const echelleMiniTampon = (v) => Math.max(TAMPON_MIN.n / v.tn, TAMPON_MIN.t / v.tt);
 // Le cartouche de la variante `vi` (si le N° ne tient pas dans sa largeur, la
 // largeur est élargie : à la main, la taille se règle ensuite au doigt).
+// (2 déc., lot bordereau-format) `vi` ≥ 10 : une variante LISIBLE (`CARTOUCHES_LISIBLES[vi − 10]`, le N° à 12 mm) — un
+// tampon automatique déplacé au doigt garde ses proportions (et sa taille), il ne retombe pas au petit cartouche.
+const varianteLibre = (vi) => ((vi | 0) >= 10 ? CARTOUCHES_LISIBLES[Math.min(CARTOUCHES_LISIBLES.length - 1, (vi | 0) - 10)] : CARTOUCHES[Math.max(0, Math.min(CARTOUCHES.length - 1, vi | 0))]);
 const cartoucheLibre = (bold, reg, n, t, vi, retour = false) => {
-  const v = CARTOUCHES[Math.max(0, Math.min(CARTOUCHES.length - 1, vi | 0))];
+  const v = varianteLibre(vi);
   return cartoucheTampon(bold, reg, n, t, v, retour) || cartoucheTampon(bold, reg, n, t, { ...v, l: 600 }, retour);
 };
 // Rend { x, y, k, c } (points, page affichée), le cartouche borné à la page.
-// (2 déc., lot bordereau-format) `lisible` (imprimante classique) : posé à la main aussi, le N° garde ses 12 mm au moins.
-const placeLibreTampon = (page, bold, reg, n, t, choix, retour = false, lisible = false) => {
-  const { w: W, h: H } = tailleAffichee(page), vi = Math.max(0, Math.min(CARTOUCHES.length - 1, choix.v | 0));
+const placeLibreTampon = (page, bold, reg, n, t, choix, retour = false) => {
+  const { w: W, h: H } = tailleAffichee(page), vi = (choix.v | 0) >= 10 ? choix.v | 0 : Math.max(0, Math.min(CARTOUCHES.length - 1, choix.v | 0));
   const c = cartoucheLibre(bold, reg, n, t, vi, retour); if (!c) return null;
-  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(Math.max(echelleMiniTampon(CARTOUCHES[vi]), lisible && n ? TAMPON_LISIBLE.tn / CARTOUCHES[vi].tn : 0), kMax);
+  const kMax = Math.min(W / c.w, H / c.h), kMin = Math.min(echelleMiniTampon(varianteLibre(vi)), kMax);
   const k = Math.max(kMin, Math.min(kMax, (choix.vw * W) / c.w));
   const x = Math.max(0, Math.min(W - c.w * k, choix.vx * W)), y = Math.max(0, Math.min(H - c.h * k, choix.vy * H));
   return { x, y, k, c };
@@ -14482,11 +14484,11 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
   // ① Le cartouche posé À LA MAIN : à sa place (fond blanc dessous, même sur du texte — son choix), repoussé hors
   // des codes, des QR et de l'adresse ; la mention vient ensuite, à côté de lui.
   if ((n || t || retour) && choixTamponValide(choix)) {
-    const pl = placeLibreTampon(page, bold, reg, n, t, choix, retour, !!T.lisible && !thermique);
+    const pl = placeLibreTampon(page, bold, reg, n, t, choix, retour);
     if (pl) {
       const w = pl.c.w * pl.k, h = pl.c.h * pl.k, p = repousserHorsInterdits({ x: pl.x, y: pl.y, w, h }, interdits, W0, H0);
       if (p) {
-        const place = { x: p.x, y: p.y, w, h };
+        const place = { x: p.x, y: p.y, w, h, v: choix.v | 0 };
         ecrireCartouche(PL, page, pl.c, p.x, p.y, pl.k, true);
         const mb = veutMention ? poserMentionVrm(PL, pdf, reg, rendu, { ...mentionO, evite: place }) : null;
         return fin({ mode: 'libre', raison: '', place, repousse: p.repousse }, mb);
@@ -14503,12 +14505,18 @@ const tamponnerBordereau = async (PL, pdf, { numero, titre, thermique = false, c
     const bl = [...interdits, ...(mb ? [elargir(mb, 4 * MM_M)] : [])];
     const lis = !!T.lisible && !thermique;
     const place = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, lisible: lis, versCadre: !!T.versCadre });
-    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
+    if (place) { const boite = { x: place.x, y: place.y, w: place.c.w, h: place.c.h, v: place.lisible ? 10 + place.v : place.v }; ecrireCartouche(PL, page, place.c, place.x, place.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: place.zone }, mb); }
     // (1er déc.) Aucun blanc avec ses marges : la MARGE de l'étiquette (1,5 mm de blanc autour du cartouche au lieu de
     // 5 × 3,5 mm), toujours hors de tout texte, code-barres, QR et adresse — et l'aperçu le DIT (`mode: 'marge'`).
     if (cadre && !thermique) {
       const pm = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, retour, cadre, seulementCadre: true, marge: 1.5 * MM_M, lisible: lis });
-      if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
+      if (pm) { const boite = { x: pm.x, y: pm.y, w: pm.c.w, h: pm.c.h, v: pm.lisible ? 10 + pm.v : pm.v }; ecrireCartouche(PL, page, pm.c, pm.x, pm.y); return fin({ mode: 'marge', raison: 'marge de l’étiquette', place: boite, zone: 'etiquette' }, mb); }
+    }
+    // (2 déc., lot bordereau-format) Aucun blanc pour un N° de 12 mm (une A4 couverte, un scan) : le cartouche de toujours,
+    // plus petit, sur la MÊME feuille, plutôt qu'une page de plus (`petit: true`, l'aperçu le montre tel quel).
+    if (lis) {
+      const pp = await chercherPlaceTampon(pdf, bold, reg, n, t, rendu, bl, { k: T.k, place: T.place, retour, cadre, versCadre: !!T.versCadre });
+      if (pp) { const boite = { x: pp.x, y: pp.y, w: pp.c.w, h: pp.c.h, v: pp.v }; ecrireCartouche(PL, page, pp.c, pp.x, pp.y); return fin({ mode: 'blanc', raison: '', place: boite, zone: pp.zone, petit: true }, mb); }
     }
     raison = (bloques || []).length ? 'aucune place sûre (hors codes et adresses)' : 'aucun espace libre sur la page';
   } catch (e) {
@@ -15512,7 +15520,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
   if (numero && !(await confirmerNumerosAVerifier(Array.isArray(opts.numeros) ? opts.numeros : [numero]))) throw new Error(NUM_A_VERIFIER_ANNULE);
   const PL = await import('pdf-lib');
   const { PDFDocument } = PL;
-  const thermique = imprMode(opts.imprimante || imprimanteChoisie()) === 'thermique';
+  let thermique = imprMode(opts.imprimante || imprimanteChoisie()) === 'thermique';
   const src = await PDFDocument.load(pdfArrayBuffer);
   const pdf = await PDFDocument.create();
   // (16 nov., lot tampons-parametres — Julien : « je sélectionne […] ça m'ouvre une vignette […] le N° je peux le régler
@@ -15526,6 +15534,7 @@ const annotateAndDownloadBordereauBrut = async (numero, title, pdfArrayBuffer, p
     const rep = await demanderApercuUn({ octets: pdfArrayBuffer, numero, title, imprimante: thermique ? 'thermique' : 'normale', site: opts.site || '', extra: opts.extra || {} });
     if (rep === null) throw Object.assign(Error(TAMPON_ANNULE), { tamponAnnule: true });
     places = rep && rep.places ? rep.places : null;
+    if (rep && rep.imprimante) thermique = rep.imprimante === 'thermique';   // (2 déc.) le papier montré dans l'aperçu
   } else choisir = choisirTampon({ PL, src, numero, titre: title, apercu: apercuVoulu, thermique, site: opts.site || '' });
   const r0 = await poserBordereau(PL, pdf, src, { numero, title, pos, thermique, choisir, impression: { ...extrasImpression(numero, title, opts.extra || {}), site: opts.site || '', ...(places ? { places } : {}) } });
   const hasNum = numero != null && String(numero).trim() !== '';
@@ -29218,14 +29227,17 @@ function ApercuUnCoque() {
   return <ApercuUnFeuille q={q} fin={fin}/>;
 }
 function ApercuUnFeuille({ q, fin }) {
-  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true });
+  // (2 déc., lot bordereau-format) `format` : le papier de CET aperçu (la pastille le rappelle ; un toucher passe d'A4 à
+  // 10×15 et retour, écrit `vrm_imprimante` — LE réglage — et l'impression suit le papier montré).
+  const [etat, setEtat] = React.useState({ choisies: [{ cle: 'un' }], places: {}, tous: true, format: imprMode(q.imprimante) === 'thermique' ? 'thermique' : 'normale' });
   const [entree, setEntree] = React.useState({ etat: 'encours', res: null });
   const n0 = React.useRef(0);
-  const composer = React.useCallback(async (places) => {
+  const etatRef = React.useRef(etat); etatRef.current = etat;
+  const composer = React.useCallback(async (places, fmt) => {
     const k = ++n0.current; setEntree((e) => ({ ...e, etat: 'encours' }));
     try {
       const it = { numero: q.numero || '', title: q.title || '', pdfBuf: q.octets, cle: 'un', site: q.site || '', places: places && places.un ? places.un : null };
-      const r = await composerBordereaux([it], null, { imprimante: q.imprimante, apercu: false });
+      const r = await composerBordereaux([it], null, { imprimante: fmt || etatRef.current.format, apercu: false });
       if (k === n0.current) setEntree({ etat: 'pret', res: { ...r, items: [{ cle: 'un', numero: q.numero || '', title: q.title || '' }] } });
     } catch (e) { if (k === n0.current) setEntree({ etat: 'echec', res: null, err: e }); }
   }, [q]);
@@ -29235,7 +29247,7 @@ function ApercuUnFeuille({ q, fin }) {
     const place = quoi === 'n' ? { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W), v } : { vx: b.x / pose.W, vy: b.y / pose.H, vw: Math.min(1, b.w / pose.W) };
     if (etat.tous) {
       let r = reglageTamponsChoisi();
-      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: q.imprimante !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
+      if (quoi === 'm' && facteur !== 1) { const rs = resoudreTampon(r, { famille: 'autre', thermique: etat.format !== 'normale' }); const k = TAILLES_TAMPON[rs.texteMention] * facteur; r = avecChoix(r, 'tous', { texteMention: Object.keys(TAILLES_TAMPON).reduce((x, c) => (Math.abs(TAILLES_TAMPON[c] - k) < Math.abs(TAILLES_TAMPON[x] - k) ? c : x), 'M') }); }
       ecrireReglageTampons(avecPlace(r, pose.cle, quoi, place));
     }
     const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: place } };
@@ -29246,8 +29258,9 @@ function ApercuUnFeuille({ q, fin }) {
     const places = { ...etat.places, [cle]: { ...(etat.places[cle] || {}), [quoi]: null } };
     setEtat((x) => ({ ...x, places })); composer(places);
   };
-  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false}
-    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null })} onFermer={() => fin(null)}/>;
+  const changerPapier = () => { const f = etat.format === 'thermique' ? 'normale' : 'thermique'; try { save('vrm_imprimante', f); } catch (_) {} setEtat((x) => ({ ...x, format: f, places: {} })); composer({}, f); };
+  return <ApercuAvantImpression Feuille={SheetShell} Bouton={Bouton} etat={etat} entree={entree} dessiner={dessinerPdf} occupe={false} onPapier={changerPapier}
+    onPoser={poser} onOrigine={origine} onTous={(v) => setEtat((x) => ({ ...x, tous: v }))} onImprimer={() => fin({ places: etat.places.un ? { ...etat.places.un } : null, imprimante: etat.format })} onFermer={() => fin(null)}/>;
 }
 function PlaceurTampon() {
   const [q, setQ] = React.useState(null);

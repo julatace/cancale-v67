@@ -16,6 +16,12 @@
 //    refusées) ; « Appliquer à tous les bordereaux de ce type » (coché : la place est gardée pour la forme,
 //    `vrm_tampons`) ; « N° à sa place d'origine ».
 //  · RIEN ne s'imprime avant « Imprimer » : ce toucher ouvre le PDF fait avec EXACTEMENT ces placements.
+//  · (2 déc., lot bordereau-format — Julien : « Pourquoi ici j'ai un bordereau d'imprimante thermique alors que j'ai
+//    sélectionné classique ? ») L'aperçu montre EXACTEMENT la feuille qui sortira : la page A4 entière en imprimante
+//    classique (l'étiquette 10×15 à sa taille réelle, en haut, son pointillé, le N° à côté), une étiquette 10×15 par page
+//    en thermique — plus de cadrage sur l'étiquette seule, plus de bascule « Étiquette / Page entière ». Le papier est
+//    rappelé par UNE pastille (« Classique · A4 », le libellé de Colis), touchable pour le changer (`onPapier`).
+//    Un bordereau Vinted sans N° (la vente n'a pas encore son identité) dit « Attente Vinted », jamais « — ».
 //  Composant PUR d'affichage : l'état et les gestes viennent du moteur de Colis.
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
@@ -31,6 +37,12 @@ const MARGE_CADRE = 8;   // points de blanc autour de l'étiquette montrée
 const RAISONS = ['pasLu', 'sansPdf', 'illisible', 'retourSansPdf', 'retourIllisible'];
 const raisonDe = (r) => tr(`impr.raison.${RAISONS.includes(r) ? r : 'pasLu'}`);
 const qui = (l) => (l && l.num ? `N°${l.num}` : tr('tampons.apx.sansNum'));
+// Le papier retenu (`vrm_imprimante`) : normale (A4), thermique (10×15) ou planche4 (4 par A4).
+const PAPIERS = ['normale', 'thermique', 'planche4'];
+const papierDe = (f) => (PAPIERS.includes(String(f)) ? String(f) : 'normale');
+// Un bordereau Vinted sans N° : la vente n'a pas encore l'identité de son annonce (« Attente Vinted », le libellé de Ventes) ;
+// jamais deviné. Ailleurs (Leboncoin, eBay, un retour), « Sans N° ».
+const attenteVinted = (it) => !!it && it.site === 'vinted' && !it.retour && !String(it.numero || '').trim();
 
 // Le cadre montré d'une page : l'étiquette (et le tampon s'il en déborde), sinon la page entière.
 export const cadreMontre = (pose, vue) => {
@@ -108,8 +120,8 @@ function AttenteBordereaux({ lignes, progression, onReessayer }) {
 }
 
 // ── UNE DIAPOSITIVE : la page du bordereau, cadrée sur son étiquette ─────────
-function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, vue, dessiner, occupe, onPoser, onRefus, onVignette }) {
-  const cadre = cadreMontre(pose, vue);
+function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, dessiner, occupe, onPoser, onRefus, onVignette }) {
+  const cadre = cadreMontre(pose, 'page');
   const ppt = Math.max(0.2, Math.min(largeurDispo / cadre.w, hauteurMax / cadre.h, 1400 / pose.W));
   const largeur = Math.round(pose.W * ppt);
   return (
@@ -118,20 +130,20 @@ function Diapo({ pg, pose, perso, res, largeurDispo, hauteurMax, vue, dessiner, 
       <div className="vrm-apx-decale" style={{ transform: `translate(${-Math.round(cadre.x * ppt)}px, ${-Math.round(cadre.y * ppt)}px)` }}>
         <SceneTampons octets={res.unitBytes || res.bytes} pose={pose} largeur={largeur} dessiner={dessiner} occupe={occupe}
           libres={{ n: !!perso.n || (pose.libre && !('n' in perso)), m: !!perso.m }} libelles={{ n: tr('tampons.el.n'), m: tr('tampons.el.m'), mVerrou: tr('tampons.el.mVerrou') }}
-          onDessine={(cv) => onVignette(pg.cle, cv, pose, cadreMontre(pose, 'etiquette'))}
+          onDessine={(cv) => onVignette(pg.cle, cv, pose, cadreMontre(pose, 'page'))}
           onPoser={onPoser} onRefus={onRefus}/>
       </div>
     </div>
   );
 }
 
-export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, entree, dessiner, onPoser, onOrigine, onTous, onImprimer, onFermer, occupe = false, progression = null }) {
+export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, entree, dessiner, onPoser, onOrigine, onTous, onImprimer, onFermer, onPapier = null, occupe = false, progression = null }) {
   useLangue();
   React.useEffect(() => { if (onMonte) onMonte(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [vu, setVu] = React.useState(null);      // le dernier PDF prêt montré (pas d'éclair pendant qu'on refait)
   React.useEffect(() => { if (entree && entree.etat === 'pret' && entree.res) setVu(entree.res); }, [entree && entree.res, entree && entree.etat]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [refus, setRefus] = React.useState(null);
-  const [vue, setVue] = React.useState('etiquette');
+  const papier = papierDe(etat && etat.format);
   const [actif, setActif] = React.useState(0);
   const [vignettes, setVignettes] = React.useState({});
   const piste = React.useRef(null), pied = React.useRef(null);
@@ -151,7 +163,8 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
   const [hauteurEcran] = React.useState(() => (typeof window !== 'undefined' ? window.innerHeight : 800));
   const mobile = largeurEcran < 640;
   const largeurDispo = Math.max(200, (largeurPiste || Math.min(680, largeurEcran - 48)) - 16);
-  const hauteurMax = Math.max(240, mobile ? Math.round(hauteurEcran * 0.42) : Math.min(560, hauteurEcran - 540));
+  // (2 déc.) La feuille entière : une A4 est haute — à l'ordinateur on lui donne la hauteur de l'écran moins le titre et le pied.
+  const hauteurMax = Math.max(260, mobile ? Math.round(hauteurEcran * 0.5) : Math.min(820, hauteurEcran - 330));
   // La largeur de la piste, mesurée UNE fois puis au redimensionnement de la fenêtre seulement (arrondie à 8 px) : une
   // largeur qui bouge redessine chaque page, et un dessin plus ancien qui finit après un plus récent décalerait la page
   // sous ses tampons.
@@ -201,17 +214,16 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
         entree && entree.etat === 'echec' ? <p role="alert" className="vrm-impr-sous">{tr('tampons.apercu.ko')}</p>
           : <AttenteBordereaux lignes={lignesAttente} progression={progression} onReessayer={etat.reessayer || null}/>
       ) : (
-        <div className="vrm-apx-corps" data-impr-apercu-vue={vue} data-impr-apercu-actif={actif}>
+        <div className="vrm-apx-corps" data-impr-apercu-vue="page" data-impr-apercu-papier={papier} data-impr-apercu-actif={actif}>
           <div className="vrm-apx-tete">
             <div className="vrm-apx-tete-texte">
               <p className="vrm-apx-phrase">{tr('tampons.apx.phrase')}</p>
               <Pourquoi attrs={{ 'data-impr-apercu-pourquoi': '' }}>{tr('tampons.apx.pourquoi')}</Pourquoi>
             </div>
-            <div className="vrm-apx-vues" role="group" aria-label={tr('tampons.apx.vueAria')}>
-              {['etiquette', 'page'].map((v) => (
-                <button key={v} type="button" className="sb-touche vrm-apx-vue" aria-pressed={vue === v ? 'true' : 'false'} data-impr-apercu-vue-btn={v} onClick={() => setVue(v)}>{tr(`tampons.apx.${v}`)}</button>
-              ))}
-            </div>
+            <button type="button" className="vrm-apx-papier" data-impr-apercu-format={papier} disabled={!onPapier || occupe}
+              aria-label={tr('impr.formatAria', { format: tr(`impr.format.${papier}`) })} onClick={() => onPapier && onPapier()}>
+              <span className="vrm-apx-papier-pastille">{tr(`impr.format.${papier}`)}{onPapier ? <span className="vrm-apx-papier-fleche" aria-hidden="true">▾</span> : null}</span>
+            </button>
           </div>
           <Manquants liste={absents.map((a) => ({ ...a, cle: String(a.cle) }))} onReessayer={etat.reessayer || null}/>
           {refus ? <p role="alert" data-tampons-refus={refus} className="vrm-apx-note">{tr(`tampons.refus.${['qr', 'code', 'adresse'].includes(refus) ? refus : 'code'}`)}</p> : null}
@@ -225,7 +237,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                 return (
                   <div key={pg.cle} role="listitem" aria-label={`${qui({ num: it.numero })} · ${tr('tampons.apx.position', { i: i + 1, n: plages.length })}`} className="vrm-apx-diapo vrm-tampons-apercu-item" data-impr-apercu-item={pg.cle} data-cle-forme={pose ? pose.cle : ''} data-mode={pose ? pose.mode : ''} data-zone={pose ? pose.zone || '' : ''}
                     data-n={pose && pose.place ? `${pose.place.x.toFixed(1)},${pose.place.y.toFixed(1)}` : ''} data-m={pose && pose.mentionBoite ? `${pose.mentionBoite.x.toFixed(1)},${pose.mentionBoite.y.toFixed(1)}` : ''}>
-                    {pose ? <Diapo pg={pg} pose={pose} perso={perso} res={res} largeurDispo={largeurDispo} hauteurMax={hauteurMax} vue={vue} dessiner={dessiner} occupe={occupe || enCours}
+                    {pose ? <Diapo pg={pg} pose={pose} perso={perso} res={res} largeurDispo={largeurDispo} hauteurMax={hauteurMax} dessiner={dessiner} occupe={occupe || enCours}
                       onVignette={surVignette} onPoser={(quoi, b, f) => { setRefus(null); onPoser(pg.cle, quoi, b, pose, f); }} onRefus={(q) => setRefus(q)}/>
                       : <p className="vrm-impr-sous">{tr('tampons.apercu.sansPose')}</p>}
                   </div>
@@ -255,9 +267,10 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                 const pose = (pg.poses || [])[0] || null;
                 return (
                   <button key={pg.cle} type="button" role="tab" aria-selected={i === actif ? 'true' : 'false'} tabIndex={i === actif ? 0 : -1} className="vrm-apx-vignette" data-impr-apercu-vignette={pg.cle} data-signal={pose && (pose.mode === 'marge' || pose.mode === 'fiche') ? pose.mode : undefined}
-                    aria-label={tr('tampons.apx.vignette', { qui: qui({ num: it.numero }) })} onClick={() => allerA(i)}>
+                    aria-label={tr('tampons.apx.vignette', { qui: it.numero ? qui({ num: it.numero }) : attenteVinted(it) ? tr('vl.attenteVinted') : qui({}) })} onClick={() => allerA(i)}>
                     <span className="vrm-apx-vignette-img">{vignettes[pg.cle] ? <img src={vignettes[pg.cle]} alt="" decoding="async"/> : <i/>}</span>
-                    <span className="vrm-apx-vignette-num">{it.numero ? `N°${it.numero}` : '—'}</span>
+                    {it.numero ? <span className="vrm-apx-vignette-num">{`N°${it.numero}`}</span>
+                      : <span className="vrm-apx-vignette-num" data-impr-apercu-attente-vinted={attenteVinted(it) ? '' : undefined}>{attenteVinted(it) ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum')}</span>}
                   </button>
                 );
               })}

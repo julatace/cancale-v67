@@ -15,6 +15,12 @@
 //  A5 « Imprimer » ⇒ le PDF : 5 pages, chacune SON N° ;
 //  B1 le PDF de la 3ᵉ vente répond 503 ⇒ l'aperçu des 4 autres et « 1 bordereau manque : N°262 … la base n'a pas
 //     répondu » avec « Réessayer » ; Réessayer (la base répond) ⇒ 5 ;
+//  (2 déc., lot bordereau-format — Julien : « Pourquoi ici j'ai un bordereau d'imprimante thermique alors que j'ai
+//  sélectionné classique ? ») A3 la diapositive montre la FEUILLE ENTIÈRE (ce qui sort de l'imprimante), la pastille
+//  « Classique · A4 » rappelle le papier ; A5 chaque page du PDF est une A4 (595×842) — la Colissimo 10×15 comprise ;
+//  C1 une vente sans identité d'annonce (aucun N°) : sa vignette dit « Attente Vinted » (jamais « — ») ; C2 la pastille
+//     touchée ⇒ le choix du papier ; « Thermique » ⇒ l'aperçu refait, pastille « Thermique · 10×15 », et le PDF :
+//     chaque page 100×150 mm (283×425 pt).
 //  PARTOUT : aucune erreur d'app, rien ne déborde. SHOTS=dossier : captures ; VIDEO=dossier : vidéo de A (attente puis aperçu).
 'use strict';
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -48,7 +54,7 @@ async function lirePdf(b64) {
   const pdfjs = await import(pathToFileURL(path.join(PDFJS, 'legacy', 'build', 'pdf.mjs')).href);
   const doc = await pdfjs.getDocument({ data: new Uint8Array(Buffer.from(b64, 'base64')), verbosity: 0 }).promise;
   const out = [];
-  for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i); out.push((await p.getTextContent()).items.map((it) => it.str).join(' ')); }
+  for (let i = 1; i <= doc.numPages; i++) { const p = await doc.getPage(i); const v = p.getViewport({ scale: 1 }); const t = new String((await p.getTextContent()).items.map((it) => it.str).join(' ')); t.taille = [v.width, v.height]; out.push(t); }
   return out;
 }
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2', '.mjs': 'text/javascript' };
@@ -72,10 +78,12 @@ const projette = (row, sel) => {
   return out;
 };
 let PDFS = null;
-async function donnees() {
+// `sansNum` : les tx dont l'annonce n'a PAS de N° (la vente n'a pas encore son identité côté VRM).
+async function donnees({ sansNum = [] } = {}) {
   if (!PDFS) PDFS = await fabriquer();
+  const avecNum = V.filter((v) => !sansNum.includes(v.tx));
   return [
-    { id: 'main', data: { vinted_used_numeros: V.map((v) => +v.num), vinted_annonce_numeros: Object.fromEntries(V.map((v) => [`i${v.tx}`, { numero: v.num, title: v.titre, auto: false, numberedAt: ilYaH(200) }])) } },
+    { id: 'main', data: { vinted_used_numeros: avecNum.map((v) => +v.num), vinted_annonce_numeros: Object.fromEntries(avecNum.map((v) => [`i${v.tx}`, { numero: v.num, title: v.titre, auto: false, numberedAt: ilYaH(200) }])) } },
     { id: 'harvest_111_orders_sold', data: { capturedAt: ilYaH(0.2), payload: { my_orders: V.map((v, i) => ({ transaction_id: v.tx, title: v.titre, price: { amount: '80', currency_code: 'EUR' }, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: ilYaH(20 + i) })) } } },
     ...V.map((v) => ({ id: `harvest_111_txn_${v.tx}`, data: { capturedAt: ilYaH(1), payload: { transaction: { id: v.tx, item_id: `i${v.tx}` } } } })),
     ...V.map((v, i) => ({ id: 'email_bord_' + v.tx, data: { transaction: String(v.tx), uid: '111', filename: `bordereau-${v.tx}.pdf`, modele: v.titre, article: v.titre, receivedAt: ilYaH(2), pdfB64: Buffer.from(PDFS[FORMES[i]]).toString('base64'), suivi: '4' + v.tx } })),
@@ -83,20 +91,20 @@ async function donnees() {
 }
 let srvPret;
 // `regle` : { tenir: tx → Promise (la lecture du PDF de cette vente attend), panne: Set(tx) (répond 503) }
-async function ouvrir(b, { tactile, LIGNES, regle, video }) {
+async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale' }) {
   const vue = tactile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: IPHONE } : { viewport: { width: 1512, height: 950 } };
   const ctx = await b.newContext({ ...vue, locale: 'fr-FR', ...(video ? { recordVideo: { dir: video, size: tactile ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const mainData = LIGNES.find((r) => r.id === 'main').data;
-  await pg.addInitScript(({ m, sombre }) => {
+  await pg.addInitScript(({ m, sombre, papier }) => {
     try {
       localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', 'true'); localStorage.setItem('vrm_langue', JSON.stringify('fr'));
       localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
       if (!sessionStorage.getItem('banc_init')) {
         sessionStorage.setItem('banc_init', '1');
         localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros));
-        localStorage.setItem('vrm_imprimante', JSON.stringify('normale')); localStorage.removeItem('vrm_tampons');
+        localStorage.setItem('vrm_imprimante', JSON.stringify(papier)); localStorage.removeItem('vrm_tampons');
       }
     } catch (_) {}
     window.__ouvertures = [];
@@ -104,7 +112,7 @@ async function ouvrir(b, { tactile, LIGNES, regle, video }) {
     try { Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { window.__ouvertures.push({ voie: 'partage', blob: d && d.files && d.files[0] }); return Promise.resolve(); } }); } catch (_) {}
     window.open = (u) => { window.__ouvertures.push({ voie: 'onglet', url: String(u) }); return null; };
     window.print = () => {};
-  }, { m: mainData, sombre: SOMBRE });
+  }, { m: mainData, sombre: SOMBRE, papier });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -186,7 +194,9 @@ async function scenarioA(b, vue) {
     await pg.waitForTimeout(300);
     const e3 = await pg.evaluate(() => ({
       n: document.querySelectorAll('[data-impr-apercu-item]').length,
-      cadre: (document.querySelector('[data-impr-apercu-item] [data-impr-apercu-cadre]') || { getAttribute: () => null }).getAttribute('data-impr-apercu-cadre'),
+      cadres: [...document.querySelectorAll('[data-impr-apercu-item] [data-impr-apercu-cadre]')].map((e) => e.getAttribute('data-impr-apercu-cadre')),
+      papier: ((document.querySelector('[data-impr-apercu-format]') || {}).textContent || '').replace(/[▾\s]+$/, '').trim(),
+      bascule: !!document.querySelector('[data-impr-apercu-vue-btn]'),
       vignettes: [...document.querySelectorAll('[data-impr-apercu-vignette]')].map((e) => e.textContent.trim()),
       pleins: [...document.querySelectorAll('[data-impr-apercu] [data-impr-apercu-imprimer]')].map((e) => e.textContent.trim()),
       phrase: (document.querySelector('.vrm-apx-phrase') || {}).textContent || '',
@@ -195,7 +205,8 @@ async function scenarioA(b, vue) {
       ouv: window.__ouvertures.length,
     }));
     dit(vu && e3.n === 5, `${nom} : A3 relâché ⇒ l'aperçu des 5 bordereaux`, `${dt} ms après la réponse`);
-    dit(e3.cadre === 'etiquette', `${nom} : A3 la 1ʳᵉ diapositive est cadrée sur l'ÉTIQUETTE (les consignes derrière)`, String(e3.cadre));
+    dit(e3.cadres.length === 5 && e3.cadres.every((c) => c === 'page') && !e3.bascule, `${nom} : A3 chaque diapositive montre la FEUILLE ENTIÈRE (ce qui sort de l'imprimante), sans bascule « Étiquette »`, e3.cadres.join(','));
+    dit(e3.papier === 'Classique · A4', `${nom} : A3 la pastille rappelle le papier « Classique · A4 »`, e3.papier);
     dit(e3.vignettes.length === 5 && e3.vignettes.join(',') === V.map((v) => `N°${v.num}`).join(','), `${nom} : A3 le ruban : 5 vignettes avec leur N°`, e3.vignettes.join(','));
     dit(e3.pleins.length === 1 && e3.pleins[0] === 'Imprimer 5 bordereaux', `${nom} : A3 UN bouton plein « Imprimer 5 bordereaux »`, JSON.stringify(e3.pleins));
     dit(e3.phrase.split(/\s+/).filter(Boolean).length <= 8 && !e3.pourquoiOuvert && !e3.ancienne, `${nom} : A3 une phrase (≤ 8 mots), le reste sous « Pourquoi ? »`, e3.phrase);
@@ -207,13 +218,6 @@ async function scenarioA(b, vue) {
     const vis = await pg.evaluate(() => { const p = document.querySelector('.vrm-apx-piste'); const it = document.querySelectorAll('[data-impr-apercu-item]')[3]; if (!p || !it) return null; const a = p.getBoundingClientRect(), c = it.getBoundingClientRect(); return Math.abs(a.left - c.left); });
     dit(act && vis != null && vis < 4, `${nom} : A4 la 4ᵉ vignette touchée ⇒ son bordereau à l'écran`, String(vis));
     await shot(pg, `${vue}-quatrieme`);
-    await toucher(o, '[data-impr-apercu-vue-btn="page"]');
-    const page = await attendre(pg, () => document.querySelectorAll('[data-impr-apercu-cadre="page"]').length === 5, null, 8000);
-    await attendre(pg, toutPret, null, 30000);
-    dit(page, `${nom} : A4 « Page entière » ⇒ chaque page avec ses consignes`);
-    await shot(pg, `${vue}-page-entiere`);
-    await toucher(o, '[data-impr-apercu-vue-btn="etiquette"]');
-    await attendre(pg, toutPret, null, 30000);
     dit((await deborde(pg)) <= 1, `${nom} : rien ne déborde`);
     await toucher(o, '[data-impr-apercu-imprimer]');
     await attendre(pg, () => !!document.querySelector('[data-visionneuse-cadre]') || window.__ouvertures.length > 0, null, 40000);
@@ -221,6 +225,7 @@ async function scenarioA(b, vue) {
     const b64 = await pdfOuvert(pg);
     const pages = b64 ? await lirePdf(b64) : [];
     dit(pages.length === 5 && V.every((v, i) => pages[i].includes(`N° ${v.num}`)), `${nom} : A5 « Imprimer » ⇒ le PDF : 5 pages, chacune SON N°`, pages.map((p) => (/N° \d+/.exec(p) || ['—'])[0]).join(','));
+    dit(pages.length === 5 && pages.every((p) => { const [w, h] = p.taille; return (Math.abs(w - 595.28) < 1 && Math.abs(h - 841.89) < 1) || (Math.abs(w - 841.89) < 1 && Math.abs(h - 595.28) < 1); }), `${nom} : A5 papier classique ⇒ chaque page imprimée est une A4 (la Colissimo 10×15 comprise)`, pages.map((p) => p.taille.map(Math.round).join('×')).join(', '));
     dit(o.errs.length === 0, `${nom} : aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
   } catch (e) { dit(false, `${nom} : le scénario A s'exécute`, String(e.message).slice(0, 300)); await shot(pg, `${vue}-erreur-a`); }
   try { relacher(); } catch (_) {}
@@ -255,12 +260,48 @@ async function scenarioB(b, vue) {
   await o.ctx.close();
 }
 
+async function scenarioC(b, vue) {
+  const tactile = vue === '390', nom = `${vue}${SOMBRE ? ' sombre' : ''}`;
+  const LIGNES = await donnees({ sansNum: [9505] });
+  const o = await ouvrir(b, { tactile, LIGNES, regle: null });
+  const { pg } = o;
+  try {
+    await attendre(pg, () => { const e = document.querySelector('[data-impr-lot]'); return e && !e.disabled && e.getAttribute('data-impr-lot') === '5'; }, null, 60000);
+    await pg.waitForTimeout(400);
+    await toucher(o, '[data-impr-lot]');
+    await attendre(pg, toutPret, null, 60000);
+    await pg.waitForTimeout(300);
+    const v1 = await pg.evaluate(() => ({ vignettes: [...document.querySelectorAll('[data-impr-apercu-vignette]')].map((e) => e.textContent.trim()), attente: [...document.querySelectorAll('[data-impr-apercu-attente-vinted]')].length }));
+    dit(v1.vignettes.length === 5 && v1.vignettes[4] === 'Attente Vinted' && v1.attente === 1 && !v1.vignettes.includes('—'), `${nom} : C1 la vente sans identité d'annonce : sa vignette dit « Attente Vinted », jamais « — »`, v1.vignettes.join(','));
+    await shot(pg, `${vue}-classique`);
+    await toucher(o, '[data-impr-apercu-format]');
+    const choix = await attendre(pg, () => !!document.querySelector('[data-impr-papier-choix="thermique"]'), null, 15000);
+    dit(choix, `${nom} : C2 la pastille touchée ⇒ le choix du papier`);
+    await toucher(o, '[data-impr-papier-choix="thermique"]');
+    const th = await attendre(pg, () => { const f = document.querySelector('[data-impr-apercu-format]'); return !!f && f.getAttribute('data-impr-apercu-format') === 'thermique'; }, null, 20000);
+    await attendre(pg, toutPret, null, 60000);
+    await pg.waitForTimeout(400);
+    const p2 = await pg.evaluate(() => ((document.querySelector('[data-impr-apercu-format]') || {}).textContent || '').replace(/[▾\s]+$/, '').trim());
+    dit(th && p2 === 'Thermique · 10×15', `${nom} : C2 « Thermique » ⇒ l'aperçu refait, pastille « Thermique · 10×15 »`, p2);
+    await shot(pg, `${vue}-thermique`);
+    await toucher(o, '[data-impr-apercu-imprimer]');
+    await attendre(pg, () => !!document.querySelector('[data-visionneuse-cadre]') || window.__ouvertures.length > 0, null, 40000);
+    await pg.waitForTimeout(1200);
+    const b64 = await pdfOuvert(pg);
+    const pages = b64 ? await lirePdf(b64) : [];
+    dit(pages.length >= 5 && pages.every((p) => Math.abs(p.taille[0] - 283.46) < 1 && Math.abs(p.taille[1] - 425.2) < 1), `${nom} : C2 papier thermique ⇒ chaque page imprimée est une étiquette 100×150 mm`, pages.map((p) => p.taille.map(Math.round).join('×')).join(', '));
+    dit((await deborde(pg)) <= 1, `${nom} : C rien ne déborde`);
+    dit(o.errs.length === 0, `${nom} : C aucune erreur d'app`, o.errs.join(' | ').slice(0, 300));
+  } catch (e) { dit(false, `${nom} : le scénario C s'exécute`, String(e.message).slice(0, 300)); await shot(pg, `${vue}-erreur-c`); }
+  await o.ctx.close();
+}
+
 (async () => {
   let b;
   try {
     srvPret = new Promise((r) => srv.listen(PORT, r));
     b = await lancer(PW, { executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
-    for (const v of VUES) { if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('A')) await scenarioA(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('B')) await scenarioB(b, v); }
+    for (const v of VUES) { if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('A')) await scenarioA(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('B')) await scenarioB(b, v); if (!process.env.AB_SEUL || process.env.AB_SEUL.includes('C')) await scenarioC(b, v); }
   } catch (e) { dit(false, 'le banc tourne', String(e.stack || e).slice(0, 300)); }
   try { await b.close(); } catch (_) {}
   srv.close();
