@@ -86,7 +86,8 @@ import { BoutonExtension } from '../BoutonExtension.jsx';
 import { lienPanneau, ouvrirPanneau } from '../ouvrirPanneau.js';
 import { automatisationsActives } from '../automatisationsEtat.js';   // (20 nov., décision de Julien) le mode vacances : dans l'extension
 import SecuriteComptes from '../SecuriteComptes.jsx';   // (11 nov., lot securite-vinted) la sécurité des comptes Vinted et Vestiaire (ext. 5.366)
-import CopieAnnonces from '../CopieAnnonces.jsx';   // (12 nov., sécurité des comptes) un zip d'annonces par compte
+import CopieAnnonces from '../CopieAnnonces.jsx';
+import FavorisIaReglage from '../FavorisIaReglage.jsx';   // (1er déc.) « Écrire avec l’IA » : la clé d’IA DU VENDEUR (§2.9)   // (12 nov., sécurité des comptes) un zip d'annonces par compte
 // (21 nov., ux-reglages) plus rendue : la rangée « Double vérification » dit l’état — import CarteDoubleVerif from '../CarteDoubleVerif.jsx';
 import { ReglageCodeLocal } from '../VerrouCode.jsx';   // (14 nov., lot 127) code à 4 chiffres, sur cet appareil
 import { ReglageLienAide } from '../LienAide.jsx';      // (14 nov., lot 120) lien temporaire pour l'aide
@@ -2378,6 +2379,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       AUTH.user && { id:'lien-aide', type:'panneau', nu:true, ic:'users', lib:tr('confort.aide.lib'), desc:tr('confort.aide.desc'), data:{ 'data-reglage-lien-aide':'' }, el:<ReglageLienAide uid={AUTH.user.id} entetes={enTeteSession} toast={toast}/> },
       { id:'atelier', type:'action', ic:'image', lib:tr('confort.atelier.lib'), desc:tr('confort.atelier.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:atelier')); } catch (_) {} }, data:{ 'data-reglage-atelier':'' } },
       { id:'carte-merci', type:'panneau', nu:true, ic:'cadeau', lib:tr('confort.merci.lib'), desc:tr('confort.merci.desc'), data:{ 'data-reglage-carte-merci':'' }, el:<ReglageCarteMerci lire={()=>load(CLE_CARTE_MERCI, {})} ecrire={(v)=>save(CLE_CARTE_MERCI, v)} telecharger={telechargerFichier}/> },
+    ]},
+    // (1er déc., Julien : « un endroit où on peut connecter une clé API ») Messages aux favoris → « Écrire avec l’IA » : SA clé,
+    // rangée chiffrée sur le serveur, jamais relue ici (src/FavorisIaReglage.jsx, api/_lib/favoris-ia.js).
+    AUTH.user && {id:'favoris',titre:tr('favia.groupe'),items:[
+      { id:'favoris-ia', type:'panneau', nu:true, ic:'plume', lib:tr('favia.lib'), desc:tr('favia.desc'), data:{ 'data-reglage-favoris-ia':'' }, el:<FavorisIaReglage entetes={enTeteSession} Icon={Icon}/> },
     ]},
     {id:'aide',titre:tr('reglages.groupe.aide'),items:[
       // (20 nov.) « Bien démarrer » : le parcours de 5 minutes (src/parcoursNouveau/Demarrage.jsx), rouvert à son sommaire.

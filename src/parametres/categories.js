@@ -42,6 +42,7 @@ export const CATEGORIES = [
     { id: 'impression', titre: 'reglages.groupe.impression', items: ['imprimante'] },
     { id: 'colis', titre: 'parametres.g.colis', items: ['sms-colis', 'carte-merci'] },
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['modeles'] },
+    { id: 'favoris', titre: 'favia.groupe', items: ['favoris-ia'] },   // (1er déc.) « Écrire avec l’IA » (src/FavorisIaReglage.jsx)
   ] },
   { id: 'stock', ic: 'tag', groupes: [
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
@@ -131,7 +132,7 @@ export function rangerParCategorie(groupes) {
 // Chaque lien qui ouvrait un réglage avant le 15 nov. (`?tab=settings&reglage=X`, `&section=Y`,
 // `DEMANDE_REGLAGE_SOUS.id = Z`, les conseils `reglages:Z`) ⇒ la rangée qu'il ouvre. La catégorie
 // se déduit de la rangée (`categorieDe`). Relevée dans le code le 15 nov. (`grep -rn "reglage="`).
-export const SECTIONS_ANCIENNES = { notifications: 'push', supprimer: 'fermer', demandesaide: 'demandes-aide', rappels: 'rappels', appareils: 'appareils', importer: 'importer', toutvabien: 'toutvabien', sante: 'sante', santecomptes: 'santecomptes', discretion: 'discretion' };
+export const SECTIONS_ANCIENNES = { notifications: 'push', supprimer: 'fermer', demandesaide: 'demandes-aide', rappels: 'rappels', appareils: 'appareils', importer: 'importer', toutvabien: 'toutvabien', sante: 'sante', santecomptes: 'santecomptes', discretion: 'discretion', ia: 'favoris-ia' };
 export const LIENS_PROFONDS = [
   // `?tab=settings&reglage=…` (src/aideFiches.js `REGLAGES_AIDE`, et les liens écrits dans l'app)
   'push', 'agenda', 'vacances', 'etiquetage', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille',
@@ -139,6 +140,8 @@ export const LIENS_PROFONDS = [
   'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
   'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
+  // (1er déc.) « Écrire avec l’IA » : le lien que le panneau de l’extension ouvre (`?tab=settings&reglage=favoris-ia`).
+  'favoris-ia',
 ];
 // Deux noms pour la même rangée : l'ancienne ligne « Mon abonnement » (un renvoi vers l'onglet) et la section.
 export const ALIAS_LIENS = { 'abonnement-ouvrir': 'abonnement', notifications: 'push' };
