@@ -154,7 +154,9 @@ const EN_ERREUR = new Set(['erreur', 'erreur-marque', 'erreur-enreg']);
 const FAIT = new Set(['pret', 'marque', 'enregistre']);
 export const etatsPhotos = { EN_COURS, EN_ERREUR, FAIT };
 
-export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetirer, onCouverture, onReessayer, attrs = null }) {
+// (2 déc., attente-photos) `bande` : une bande horizontale (la feuille « Article en attente ») ; `onOuvrir(cle)` : un toucher court
+// (ou Entrée) ouvre la photo — l'appui long, lui, la soulève pour la ranger.
+export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetirer, onCouverture, onReessayer, onOuvrir = null, bande = false, attrs = null }) {
   const ref = React.useRef(null);
   const debut = React.useRef(null);                     // { i, x0, y0, id, souris, parti, minuteur, rects }
   const [glisse, setGlisse] = React.useState(null);     // { i, dx, dy, vers }
@@ -175,12 +177,13 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
     return () => el.removeEventListener('touchmove', bloque);
   }, []);
   const bas = (i) => (e) => {
-    if (verrou || photos.length < 2 || (e.button != null && e.button !== 0) || (e.target && e.target.closest && e.target.closest('button'))) return;
+    if ((verrou || photos.length < 2) && !onOuvrir) return;
+    if ((e.button != null && e.button !== 0) || (e.target && e.target.closest && e.target.closest('button'))) return;
     const souris = e.pointerType === 'mouse';
     const d = { i, x0: e.clientX, y0: e.clientY, id: e.pointerId, souris, parti: false, minuteur: 0, rects: null };
     debut.current = d;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
-    if (!souris) d.minuteur = setTimeout(() => { if (debut.current === d) partir(d); }, LONG_APPUI);
+    if (!souris && !verrou && photos.length > 1) d.minuteur = setTimeout(() => { if (debut.current === d) partir(d); }, LONG_APPUI);
   };
   const bouge = (e) => {
     const d = debut.current; if (!d || d.id !== e.pointerId) return;
@@ -188,6 +191,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
     if (!d.parti) {
       if (Math.hypot(dx, dy) < (d.souris ? 4 : 8)) return;
       if (!d.souris) { clearTimeout(d.minuteur); debut.current = null; return; }   // le doigt a bougé avant l'appui long : il fait défiler
+      if (verrou || photos.length < 2) { debut.current = null; return; }
       partir(d);
     }
     setGlisse({ i: d.i, dx, dy, vers: versDe(d, dx, dy) });
@@ -197,8 +201,10 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
     clearTimeout(d.minuteur); debut.current = null;
     const g = refGlisse.current; setGlisse(null);
     if (d.parti && g && g.vers !== g.i && onDeplacer && !(e && e.type === 'pointercancel')) onDeplacer(g.i, g.vers);
+    else if (!d.parti && onOuvrir && e && e.type === 'pointerup' && photos[d.i]) onOuvrir(photos[d.i].cle);
   };
   const clavier = (i) => (e) => {
+    if (onOuvrir && (e.key === 'Enter' || e.key === ' ') && photos[i]) { e.preventDefault(); onOuvrir(photos[i].cle); return; }
     if (verrou) return;
     const vers = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? i + 1 : null;
     if (vers == null || vers < 0 || vers >= photos.length) return;
@@ -216,7 +222,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
   };
   const n = photos.length;
   return (
-    <div ref={ref} className="ea-grille" role="list" data-ea-grille={String(n)} data-glisse={glisse ? '' : undefined} data-verrou={verrou ? '' : undefined} {...(attrs || {})}>
+    <div ref={ref} className={bande ? 'ea-grille is-bande' : 'ea-grille'} role="list" data-ea-grille={String(n)} data-glisse={glisse ? '' : undefined} data-verrou={verrou ? '' : undefined} {...(attrs || {})}>
       {photos.map((p, k) => {
         const t = decalage(k);
         const etat = p.etat || 'pret';

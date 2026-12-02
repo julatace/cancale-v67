@@ -209,3 +209,15 @@ label.nv-tuile:focus-within { outline: 2px solid var(--n-encre); outline-offset:
 .ea-tuile[data-etat="file"] .ea-tuile-avant { opacity: .55; }
 /* (rafale-plus) La place du N° ne change pas de hauteur quand la plaque arrive (aucun saut). */
 .ea-dossier-n { display: flex; align-items: center; height: 32px; }
+
+/* ── (2 déc., attente-photos) Les photos de la fiche « Article en attente » : la grille en BANDE horizontale (la couverture en
+   1re), un toucher ouvre la photo ; la photo ouverte, grande, au format de l'annonce. ── */
+.ea-grille.is-bande { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--n-marge, 16px); scrollbar-width: none; }
+.ea-grille.is-bande::-webkit-scrollbar { display: none; }
+.ea-grille.is-bande > .ea-tuile { flex: 0 0 92px; scroll-snap-align: start; }
+@media (min-width: 600px) { .ea-grille.is-bande { grid-template-columns: none; } .ea-grille.is-bande > .ea-tuile { flex-basis: 112px; } }
+.ea-grille.is-bande .ea-tuile-cadre { cursor: pointer; }
+.eap-dit { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; margin: 4px 16px 8px; }
+.eap-grande { margin: 4px var(--n-marge, 16px) 12px; border-radius: 14px; overflow: hidden; background: var(--n-carte-2); aspect-ratio: 3 / 4; max-height: 56vh; margin-inline: auto; width: min(calc(100% - 2 * var(--n-marge, 16px)), calc(56vh * 3 / 4)); }
+.eap-grande img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.eap-reglages { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px var(--n-marge, 16px) 4px; }

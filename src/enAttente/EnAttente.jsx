@@ -31,6 +31,8 @@ import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
+// (2 déc., attente-photos) Les photos du dossier, modifiables dans la fiche : chargées avec la fiche, jamais au démarrage.
+const PhotosArticle = lazySur(() => import('./PhotosArticle.jsx'));
 const COURT_FA = { attente: 'attente', 'en-cours': 'enCours', fait: 'fait', 'a-choisir': 'aChoisir', 'pas-su': 'pasSu', annule: 'annule' };
 const eurC = (c) => (Number.isSafeInteger(c) ? `${(c / 100).toFixed(c % 100 ? 2 : 0).replace('.', ',')} €` : '—');
 
@@ -183,6 +185,9 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj }) {
     lireVignettes(M, toutes.map((f) => f.numero)).then((v) => { if (vivant && v) setVignettes((o) => ({ ...o, ...v })); });
     return () => { vivant = false; };
   }, [ouvert, cleVig]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (2 déc., attente-photos) Une couverture changée dans la fiche (src/enAttente/PhotosArticle.jsx) : la vignette de la rangée suit.
+  React.useEffect(() => { const f = (e) => { const d = e && e.detail; if (d && d.cle) setVignettes((o) => ({ ...o, [d.cle]: d.img || '' })); };
+    window.addEventListener('vrm:ea-couverture', f); return () => window.removeEventListener('vrm:ea-couverture', f); }, []);
   const repondreA = (cible, choix, ficheId) => {
     M.save(CLE_REPONSES, repondre(M.load(CLE_REPONSES, {}) || {}, cible, choix, ficheId));
     M.emettreClesRelues([CLE_REPONSES]);
@@ -646,6 +651,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   const outils = useOutilsAchat();
   const [relierA, setRelierA] = React.useState(false);
   const [aussi, setAussi] = React.useState(false);
+  const [couv, setCouv] = React.useState(null);        // (attente-photos) la couverture relue dans le dossier (null : pas encore lue)
+  React.useEffect(() => { setCouv(null); }, [f && f.id]);
   const FA = useFileAussi(M);
   React.useEffect(() => { setLienOuvert(false); setLien(''); setDit(''); setEbayConf(false); setPrix(f && f.prix != null ? String(f.prix).replace('.', ',') : '');
     if (f && window.__vrmLienPartage) { setLien(window.__vrmLienPartage); setLienOuvert(true); window.__vrmLienPartage = null; } }, [f && f.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -734,8 +741,10 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
         ? <Bouton variante="plein" large icone={<Glyphe nom="link" taille={20}/>} onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
         : <Bouton variante="plein" large icone={<Glyphe nom="check" taille={20}/>} onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}</>}>
-      <EnteteArticle photo={vignette ? <img src={vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
+      <EnteteArticle photo={(couv != null ? couv : vignette) ? <img src={couv != null ? couv : vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
         etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
+      {Array.isArray(f.photosOrigine) && f.photosOrigine.length ? null
+        : <React.Suspense fallback={null}><PhotosArticle M={M} f={f} onPremiere={(img) => setCouv(img || '')}/></React.Suspense>}
       <Groupe titre={tr('ea.sites')} attrs={{ 'data-ea-sites': sites === undefined ? 'lecture' : '' }}>
         {SITES_EA.map((s) => { const j = etats[s] !== 'en-ligne' ? tacheDe(s) : null; const x = j ? { v: tr('fa.c.' + (COURT_FA[j.etat] || 'arrete')), fort: j.etat === 'fait' } : etatSite(s); return <Rangee key={s} titre={NOM_SITE[s]} icone={<LogoSite site={s} taille={22} nom={NOM_SITE[s]}/>}
           valeur={x.v || null} valeurForte={!!x.fort} pastille={x.p ? <Pastille ton="ambre">{x.p}</Pastille> : null}
