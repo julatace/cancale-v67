@@ -99,7 +99,7 @@ export function detailVenteReleve(r, plateforme) {
 // La référence de L'ACHAT d'une vente : la ligne du registre des achats dont les fiches reliées (`buyFromId`,
 // SON clic) portent le N° de CETTE vente — UNE seule ligne, sinon rien ; Vinted seulement (le n° de
 // transaction est l'identité du reçu). « reçu » : le montant de cet achat vient de SON reçu (par son n°).
-const cleN = (n) => { const s = String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
+const cleN = (n) => { const s = String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); };
 export function indexAchatsParNum(lignes) {
   if (!Array.isArray(lignes)) return null;
   const m = new Map();
@@ -184,7 +184,7 @@ export function donneesExportComptable({ periode, recettes = null, achats = null
   const beneficeVentes = avecBenef && avecBenef.length ? Math.round(avecBenef.reduce((t, v) => t + Math.round(v.benefice * 100), 0)) / 100 : null;
   const achatsL = achats ? achats.lignes.map((l) => ({
     id: l.id, date: l.date, plateforme: l.plateforme, fournisseur: l.compte || l.fournisseur || '', reference: l.reference, num: l.num, titre: l.titre,
-    saisi: l.saisi == null ? null : l.saisi, lu: l.source === 'saisi' ? null : l.montant, sourceLue: l.source === 'recu' ? 'reçu Vinted' : l.source === 'article' ? 'article seul (sans port ni frais)' : '', note: l.raison || '',
+    saisi: l.saisi == null ? null : l.saisi, lu: l.source === 'saisi' ? null : l.montant, sourceLue: l.source === 'recu' ? 'reçu Vinted' : l.source === 'article' ? 'article seul (sans port ni frais)' : l.source === 'site' ? 'total payé lu sur ' + (l.plateforme || 'le site') : '', note: l.raison || '',
     facture: mentionFacture(l, factures),
     // (11 nov.) La clé de SA facture jointe (le zip la range) ; '' = aucune.
     factureCle: factures && cleFactureLigne(l) && factures[cleFactureLigne(l)] ? cleFactureLigne(l) : '',

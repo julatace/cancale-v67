@@ -60,6 +60,7 @@ import ecran_ext5428 from './it/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './it/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './it/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './it/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
+import ecran_achats_colis from './it/achatsColis.js';   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_verre2 from './it/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './it/fiched.js';
 import ecran_vente_mail from './it/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -126,6 +127,8 @@ import ecran_republier_guide from './it/republierGuide.js';
 import ecran_republication from './it/republication.js';   // (17 nov.) republier étape par étape (extension 5.408)   // (15 nov.) republier / publier à la main, guidés
 import ecran_prix_sans_manuel from './it/prixSansManuel.js';   // (19 nov.) « Changer le prix » en UN geste : l'extension baisse, ou la baisse attend
 import ecran_memePhoto from './it/memePhoto.js';   // (15 nov., lot meme-photo)
+import ecran_relierFiltres from './it/relierFiltres.js';   // (1er déc.) Relier : filtres compte, statut, type
+import ecran_venteLiens from './it/venteLiens.js';   // (2 déc.) Ventes : « Relier un achat », annonce reliée seule
 import ecran_liaisonSites from './it/liaisonSites.js';   // (19 nov.) « Relier mes annonces »
 import ecran_fiabilite from './it/fiabilite.js';   // (15 nov., lot fiabilite-auto)
 import ecran_deuxComptes from './it/deuxComptes.js';   // (15 nov., lot deux-comptes)
@@ -167,6 +170,7 @@ import ecran_achats_hors_vinted from './it/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './it/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './it/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './it/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_baisse_prop from './it/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './it/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
@@ -2125,6 +2129,7 @@ export default {
   "pasEnLigne.titre": "Acquistati, non in vendita",
   "pasEnLigne.sousTitre": "Su nessun sito",
   "pasEnLigne.carte.titre": { one: "{n} articolo acquistato non in vendita", other: "{n} articoli acquistati non in vendita" },
+  "pasEnLigne.carte.titreAuMoins": { one: "Almeno {n} articolo acquistato non pubblicato", other: "Almeno {n} articoli acquistati non pubblicati" },
   "pasEnLigne.carte.detail": { one: "Da più di {n} giorno, su nessun sito", other: "Da più di {n} giorni, su nessun sito" },
   "pasEnLigne.seuil": "Da più di",
   "pasEnLigne.seuilJours": { one: "{n} g", other: "{n} g" },
@@ -2148,7 +2153,16 @@ export default {
   "pasEnLigne.manque.sansNumero": { one: "{n} annuncio senza N°", other: "{n} annunci senza N°" },
   "pasEnLigne.manque.pasRelies": { one: "{n} annuncio non collegato a un acquisto", other: "{n} annunci non collegati a un acquisto" },
   "pasEnLigne.voirAnnonces": "Collega i miei annunci",
-  "pasEnLigne.pourquoi": "Un articolo conta qui solo se la lettura completa di ciascun tuo account, di meno di 24 h, non lo mostra da nessuna parte — per il suo N° o l’acquisto collegato, mai per il titolo.",
+  // (1er déc., achetés-pas-en-ligne) un nombre, une phrase, un manque en une ligne
+  "pasEnLigne.auMoins": "Almeno {n}",
+  "pasEnLigne.rienProuve": "Niente di provato per ora",
+  "pasEnLigne.aucun": { one: "Nessuno da più di {n} giorno", other: "Nessuno da più di {n} giorni" },
+  "pasEnLigne.pourquoiTitre": "Perché?",
+  "pasEnLigne.court.site": "{site} ({n} account)",
+  "pasEnLigne.court.sources": "Da rileggere per intero: {sites}",
+  "pasEnLigne.court.ventes": { one: "{n} acquisto forse venduto (vendita non collegata)", other: "{n} acquisti forse venduti (vendite non collegate)" },
+  "pasEnLigne.court.ventesPasLues": { one: "{n} acquisto non valutato: vendite non lette", other: "{n} acquisti non valutati: vendite non lette" },
+  "pasEnLigne.pourquoi": "Un articolo conta qui solo se la lettura completa di ciascun tuo account, di meno di 24 h, non lo mostra da nessuna parte — per il suo N° o l’acquisto collegato, mai per il titolo. Un acquisto senza numero che una vendita non collegata potrebbe essere non viene contato: forse è stato venduto. Collegare vendite e annunci ai loro acquisti lo rende verificabile.",
   // ── alertesEbay (11 nov., lot alertes-ebay)
   "alertesEbay.titre": "Nuovi annunci per le tue ricerche",
   "alertesEbay.lectureRecherches": "Lettura delle tue ricerche…",
@@ -2451,6 +2465,8 @@ export default {
   ...ecran_retirer_partout,
   ...ecran_vcventes,
   ...ecran_memePhoto,
+  ...ecran_relierFiltres,
+  ...ecran_venteLiens,
   ...ecran_liaisonSites,
   ...ecran_fiabilite,
   ...ecran_deuxComptes,
@@ -2545,12 +2561,14 @@ export default {
   ...ecran_sneakers,
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
+  ...ecran_achats_colis,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,

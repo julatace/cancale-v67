@@ -353,7 +353,7 @@ plusieurs comptes Vestiaire : recharger la page après chaque changement de comp
 
 ### Même jour — « Envoyées à VRM… et rien n'apparaît dans VRM » (retour de Julien, 5.299.0)
 
-La carte de l'extension disait « hopcancale35@gmail.com · Compte Vestiaire
+La carte de l'extension disait « vendeur@exemple.test · Compte Vestiaire
 Collective · connecté · Ventes / Annonces / Messages : lues à l'instant · Envoyées
 à VRM à l'instant », et l'app ne montrait rien. Tracé de bout en bout (la base de
 Julien n'est PAS lisible d'ici : l'outil Supabase de cette session pointe un autre
@@ -375,7 +375,7 @@ projet — rien n'a été mesuré sur sa base). Ce qui pouvait empêcher l'affic
    « Envoyées à VRM » (vrmFlux.okAt) n'est posé que sur une réponse 2xx de la base
    (`supabaseUpsert` → `res.ok`) : vérifié, pas un mensonge.
 3. **Extension connectée à un autre compte VRM** : elle écrit sous le compte VRM
-   où ELLE est connectée (la carte affiche hopcancale35@gmail.com) ; si l'app est
+   où ELLE est connectée (la carte affiche vendeur@exemple.test) ; si l'app est
    ouverte sur un autre compte, rien n'arrive, et l'écran disait seulement « pas
    encore lu ». ⇒ chaque écran Vestiaire le dit en tête (`ExtVestiaireCompte`,
    texte de `raisonExtGlobale` : `autre-vrm`, `vrm`, `vrm-passu`).
@@ -393,7 +393,7 @@ autre compte muet), vert après. `bancs/badge.cjs` §6 bis : 4 rouges sur l'anci
 carte, vert après ; `audit-capture-vc-lbc` C1/C6 (carte : inconnu, non-lus à part).
 
 **Gestes de Julien** : vérifier que le compte VRM de l'app est bien
-hopcancale35@gmail.com (sinon l'écran Vestiaire le dit maintenant en orange) ;
+vendeur@exemple.test (sinon l'écran Vestiaire le dit maintenant en orange) ;
 installer la 5.299.0 ; la carte dira alors COMBIEN d'annonces elle a trouvées sur
 « Mes articles » — si elle dit « aucune » alors qu'il en a, ou « forme pas encore
 lue », c'est que la page « Mes articles » ne charge pas `users/me/product-listings`

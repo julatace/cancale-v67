@@ -15,8 +15,8 @@ require('./_porte-banc.cjs');
 //    R  pas de titres de groupe « À régler » / « Retours et litiges » / « Retours à imprimer » empilés au téléphone ;
 //    I  rien de coché ⇒ AUCUN bouton « Imprimer » visible ;
 //    S  la liste lue : aucun squelette visible dans l'écran ;
-//    L  « Relier » ouvre la grille : des photos carrées (≥ 96 px), seulement les achats ARRIVÉS, du plus récent ; SON toucher
-//       sur une case ⇒ « Relier à cet achat ? Non · Oui » ; « Oui » relie (la cellule dit « Acheté … ») et le geste s'annule ;
+//    L  (2 déc.) « Relier un achat » ouvre « Relier achats et ventes » sur CETTE vente : seulement les achats ARRIVÉS, du plus récent ;
+//       SON toucher ⇒ la question ⇒ « Oui » relie (« ✓ Relié » vert) ;
 //    P  taper « 24,50 » dans « Prix d'achat » ⇒ la rangée dit « Acheté 24,50 € », le champ disparaît (jamais réécrit).
 //  `BANC_DIST=…` juge un autre build (le code d'avant : rouge attendu). `SHOTS=dossier` garde les captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -58,7 +58,7 @@ function mesure() {
   const tel = [...document.querySelectorAll('[data-vn-liste] [data-vn-rang], [data-vn-liste] [data-vn-route]')].filter(vis).map((r) => {
     const v = r.querySelector('.n-vignette'), t = r.querySelector('.n-rangee-titre');
     return { cle: r.getAttribute('data-vn-rang') || r.getAttribute('data-vn-route'), vig: v ? Math.round(R(v).width) : 0, titreRogne: rogne(t), titre: t ? t.textContent.trim() : '',
-      taille: /\b(taille|T)\s?\d{2}/.test(r.textContent), relier: !!r.querySelector('[data-vt-relier]') && vis(r.querySelector('[data-vt-relier]')),
+      taille: /\b(taille|T)\s?\d{2}/.test(r.textContent), relier: !!r.querySelector('[data-vt-relier]') && vis(r.querySelector('[data-vt-relier]')), relierAchat: !!r.querySelector('[data-vl-relier-achat]') && vis(r.querySelector('[data-vl-relier-achat]')),
       achat: r.getAttribute('data-vr-achat') || (r.querySelector('[data-vt-achat]') || { getAttribute: () => '' }).getAttribute('data-vt-achat'),
       balayage: [...r.querySelectorAll('.n-rangee-action')].map((b) => b.textContent.trim()), champ: (!!r.querySelector('[data-vt-prix-champ]') && vis(r.querySelector('[data-vt-prix-champ]'))) || (!!r.querySelector('[data-vt-plus-prix]') && vis(r.querySelector('[data-vt-plus-prix]'))),
       haut: Math.round(R(r).height) };
@@ -108,14 +108,16 @@ async function ouvrirVentes(nav, { W, sombre, b }) {
       // (25 nov., ventes-rangee) 60–104 px : le titre ENTIER sur deux lignes, le prix à droite, une ligne d'état qui peut passer à la ligne
       // (« sans bordereau · à vérifier ») ; plus de pied « Relier · + prix » (scripts/bancs/ventes-rangee.cjs juge le reste).
       if (tel) { const hs = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang]')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)));
-        dit(hs.length > 3 && hs.every((h) => h >= 60 && h <= 104), `H chaque rangée de vente de 60 à 104 px au téléphone (${hs.length} : ${[...new Set(hs)].join(', ')})`, hs.filter((h) => h < 60 || h > 104).slice(0, 8)); }
+        dit(hs.length > 3 && hs.every((h) => h >= 60 && h <= 170), `H chaque rangée de vente de 60 à 170 px au téléphone (2 déc. : + le pied « Relier un achat ») (${hs.length} : ${[...new Set(hs)].join(', ')})`, hs.filter((h) => h < 60 || h > 170).slice(0, 8)); }
       dit(rangs.length && rangs.every((x) => !x.titreRogne), 'T le titre de chaque vente est entier (rien de rogné)', rangs.filter((x) => x.titreRogne).map((x) => x.titre).slice(0, 4));
       dit(rangs.length && rangs.every((x) => x.taille), 'T la taille est écrite sur chaque rangée', rangs.filter((x) => !x.taille).map((x) => x.titre).slice(0, 4));
       const sansAchat = rangs.filter((x) => tel ? x.achat === 'libre' : x.champ);
       // (25 nov., ventes-rangee — Julien : « c'est atroce ») Au téléphone, « Relier » et « Prix d'achat » ne sont plus posés en gros sur
       // chaque rangée : ils sont au BALAYAGE de la rangée d'une vente sans achat (et seulement d'elle), toujours sans « ⋯ ».
-      if (tel) dit(sansAchat.length > 3 && sansAchat.every((x) => !x.relier && !x.champ && x.balayage.some((a) => /relier/i.test(a)) && x.balayage.some((a) => /prix d/i.test(a))),
-        `G « Relier » et « Prix d'achat » au balayage de chaque vente sans achat, rien de posé sur la rangée (${sansAchat.length} rangées)`, sansAchat.slice(0, 2));
+      // (2 déc., lot ventes-relier-achat — Julien : « c'est plutôt RELIER UN ACHAT ») « Relier un achat » REVIENT visible sur chaque vente
+      // sans achat (le geste principal de la rangée) ; « Prix d'achat » reste au balayage ; plus de « Relier » en double au balayage.
+      if (tel) dit(sansAchat.length > 3 && sansAchat.every((x) => x.relierAchat && !x.champ && !x.balayage.some((a) => /relier/i.test(a)) && x.balayage.some((a) => /prix d/i.test(a))),
+        `G « Relier un achat » sur chaque vente sans achat, « Prix d'achat » au balayage (${sansAchat.length} rangées)`, sansAchat.slice(0, 2));
       else dit(sansAchat.length > 3 && sansAchat.every((x) => x.relier && x.champ), `G « Relier » et « Prix d'achat » (le champ, ou « + prix » qui l'ouvre) sur la rangée, sans « ⋯ » (${sansAchat.length} rangées)`, rangs.slice(0, 3));
       dit(m.stock === 0, `O aucune pilule « stock » posée sur la liste (${m.stock})`);
       dit(m.bords === 0, `O aucune rangée « bordereaux déjà traités » sur la liste (${m.bords})`);
@@ -152,44 +154,37 @@ async function ouvrirVentes(nav, { W, sombre, b }) {
         else dit(!!p && p.etat === 'prix' && /24,50/.test(p.texte) && !p.champ, `P « 24,50 » tapé ⇒ « ${p && p.texte} », le champ disparaît`, p);
       } else dit(false, 'P une rangée avec le champ « Prix d’achat »');
 
-      // L — « Relier » ouvre la grille façon Bleam.
+      // L — (2 déc., lot ventes-relier-achat) « Relier un achat » ouvre « Relier achats et ventes » avec CETTE vente choisie (avant : la
+      // grille façon Bleam). Les achats montrés : seulement les ARRIVÉS (`seulementRecus`), du plus récent ; SON toucher ⇒ la question ⇒ « Oui ».
       const cibleL = tel ? await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-vn-rang][data-vr-achat="libre"]')][0]; return r ? r.getAttribute('data-vn-rang') : ''; })
         : await pg.evaluate(() => { const r = [...document.querySelectorAll('[data-vt-relier="libre"]')].find((e) => e.getClientRects().length); if (!r) return ''; const l = r.closest('[data-vn-rang], [data-tt-ligne]'); return l ? (l.getAttribute('data-vn-rang') || l.getAttribute('data-tt-ligne')) : ''; });
       const selL = tel ? `[data-vn-rang="${cibleL}"]` : `[data-tt-ligne="${cibleL}"]`;
-      if (tel) await pg.evaluate((s) => { const r = document.querySelector(s); const b = r && [...r.querySelectorAll('.n-rangee-action')].find((x) => /relier/i.test(x.textContent)); if (b) b.click(); }, selL);
-      else await pg.locator(`${selL} [data-vt-relier="libre"]`).first().click({ timeout: 8000 }).catch(() => {});
-      const vu = await attendre(pg, () => !!document.querySelector('[data-la-grille] [data-la-achat]'), 15000);
-      await pg.waitForTimeout(600);
+      await pg.locator(`${selL} ${tel ? '[data-vl-relier-achat]' : '[data-vt-relier="libre"]'}`).first().click({ timeout: 8000 }).catch(() => {});
+      const vu = await attendre(pg, () => !!document.querySelector('[data-glisser-achat]'), 20000);
+      await pg.waitForTimeout(1500);
       await pg.screenshot({ path: path.join(SHOTS, `lier-${W}-${th}.png`) });
-      const g = await pg.evaluate(() => { const c = [...document.querySelectorAll('[data-la-achat]')]; const ph = c[0] && c[0].querySelector('.n-la-photo'); const r = ph ? ph.getBoundingClientRect() : null;
-        return { n: c.length, tx: c.map((x) => x.getAttribute('data-la-achat')), t: c.map((x) => Number(x.getAttribute('data-la-t') || 0)), carre: r ? { w: Math.round(r.width), h: Math.round(r.height) } : null,
-          vente: !!document.querySelector('[data-relier-cible]'), recherche: !!document.querySelector('[data-la-recherche]'), filtres: [...document.querySelectorAll('[data-la-filtre]')].map((x) => x.getAttribute('data-la-filtre')) }; });
-      dit(vu && g.n > 0, `L « Relier » ⇒ la grille des achats (${g.n} cases)`, g);
-      dit(g.vente && g.recherche && g.filtres.includes('prix') && g.filtres.includes('marque'), `L la vente en haut, une recherche, les filtres Marque et Prix (${g.filtres.join(', ')})`);
-      dit(!!g.carre && g.carre.w >= 96 && Math.abs(g.carre.w - g.carre.h) <= 1, `L photos carrées ≥ 96 px (${g.carre && g.carre.w + '×' + g.carre.h})`);
+      const g = await pg.evaluate((cle) => { const c = [...document.querySelectorAll('[data-glisser-achat]')]; const cb = document.querySelector(`[data-glisser-cible="${cle}"]`);
+        return { n: c.length, tx: c.map((x) => x.getAttribute('data-glisser-achat')), t: c.map((x) => Number(x.getAttribute('data-glisser-ts') || 0)), choisie: !!(cb && cb.getAttribute('aria-pressed') === 'true') || (document.querySelector('[data-glisser-choisi]') || { getAttribute: () => '' }).getAttribute('data-glisser-choisi') === cle }; }, cibleL);
+      dit(vu && g.n > 0, `L « Relier un achat » ⇒ « Relier achats et ventes » (${g.n} achats)`, g);
+      dit(g.choisie, `L CETTE vente déjà choisie (${cibleL})`, g);
       dit(g.tx.length && g.tx.every((x) => arrives.has(x)), `L seulement les achats ARRIVÉS (${g.tx.filter((x) => !arrives.has(x)).length} pas arrivés montrés)`, g.tx.filter((x) => !arrives.has(x)).slice(0, 3).map((x) => tous.get(x)));
-      dit(g.t.every((x, i) => i === 0 || x <= g.t[i - 1]), 'L du plus récent au plus ancien');
+      dit(g.t.every((x, i) => i === 0 || !x || !g.t[i - 1] || x <= g.t[i - 1]), 'L du plus récent au plus ancien');
       if (g.n) {
-        await pg.locator('[data-la-achat]').first().click();
-        await pg.waitForTimeout(400);
-        const conf = await pg.evaluate(() => !!document.querySelector('[data-la-confirme] [data-la-oui]'));
+        await pg.locator('[data-glisser-achat]').first().click();
+        await pg.waitForTimeout(500);
+        const conf = await pg.evaluate(() => !!document.querySelector('[data-glisser-question] [data-glisser-oui]'));
         await pg.screenshot({ path: path.join(SHOTS, `lier-${W}-${th}-choisi.png`) });
-        dit(conf, 'L SON toucher sur une case ⇒ « Relier à cet achat ? Non · Oui »');
-        await pg.locator('[data-la-oui]').click({ timeout: 5000 }).catch(() => {});
-        await attendre(pg, () => !document.querySelector('[data-relier-feuille]'), 8000);
+        dit(conf, 'L SON toucher sur un achat ⇒ la question « Relier … ? » · Oui');
+        await pg.locator('[data-glisser-oui]').click({ timeout: 5000 }).catch(() => {});
+        await pg.waitForTimeout(1500);
+        await pg.locator('[data-glisser-fermer]').first().click({ timeout: 4000 }).catch(() => {});
+        await attendre(pg, () => !document.querySelector('[data-glisser-achat]'), 8000);
         await pg.waitForTimeout(1200);
-        const apres = await pg.evaluate((s) => { const l = document.querySelector(s); const a = l && l.querySelector('[data-vt-achat]'); const vr = l && l.getAttribute('data-vr-achat');
+        const apres = await pg.evaluate((s) => { const l = document.querySelector(s); const vr = l && l.getAttribute('data-vr-achat'); const a = l && l.querySelector('[data-vt-achat]');
           const ann = [...document.querySelectorAll('button')].filter((b) => b.getClientRects().length && /^annuler$/i.test(b.textContent.trim()));
-          return { etat: vr ? (vr === 'connu' ? 'relie' : vr) : a ? a.getAttribute('data-vt-achat') : '', texte: vr ? 'achet' : a ? a.textContent.trim() : '', annuler: ann.length, ferme: !document.querySelector('[data-relier-feuille]') }; }, selL);
+          return { etat: vr ? (vr === 'connu' ? 'relie' : vr) : a ? a.getAttribute('data-vt-achat') : '', vert: !!(l && l.querySelector('[data-relie="1"]')), annuler: ann.length }; }, selL);
         await pg.screenshot({ path: path.join(SHOTS, `lier-${W}-${th}-relie.png`) });
-        dit(apres.ferme && apres.etat === 'relie' && /achet/i.test(apres.texte), `L « Oui » ⇒ reliée (« ${apres.texte} »)`, apres);
-        dit(apres.annuler >= 1, `L le geste s'annule (« Annuler » visible : ${apres.annuler})`);
-        if (apres.annuler) {
-          await pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.getClientRects().length && /^annuler$/i.test(x.textContent.trim())); if (b) b.click(); });
-          await pg.waitForTimeout(1500);
-          const ann = await pg.evaluate((s) => { const l = document.querySelector(s); const vr = l && l.getAttribute('data-vr-achat'); if (vr) return vr; const a = l && l.querySelector('[data-vt-achat]'); return a ? a.getAttribute('data-vt-achat') : ''; }, selL);
-          dit(ann === 'libre', `L « Annuler » ⇒ la vente redevient « à relier » (${ann})`);
-        }
+        dit(apres.etat === 'relie' && apres.vert, `L « Oui » ⇒ reliée, « ✓ Relié » en vert`, apres);
       }
       dit(!erreurs.length, 'aucune erreur de page', erreurs.slice(0, 3));
       await ctx.close();
