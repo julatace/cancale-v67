@@ -118,6 +118,7 @@ async function ouvrir(b, { mobile, sombre }) {
     await pg.evaluate(() => {
       const ecran = document.querySelector('[data-eg-ecran-site="vestiaire"]'); if (ecran) { (ecran.querySelector('button, [role="button"]') || ecran).click(); return; }
       const fp = document.querySelector('[data-fp-site="vestiaire"]'); if (fp && fp.getAttribute('aria-pressed') !== 'true') { fp.click(); return; }
+      const av = document.querySelector('[data-eg-avance]'); if (av) { (av.querySelector('button, [role="button"]') || av).click(); return; }   // (1er déc.) « Avancé »
       const ac = document.querySelector('[data-eg-actions]'); if (ac) ac.click();
     }).catch(() => {});
     await pg.waitForTimeout(700);

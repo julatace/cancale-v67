@@ -168,12 +168,15 @@ const TECHNIQUES = /\b(select=|ext_appareil|actions_compte|harvest_|undefined|nu
       await pg.goto('https://vrm.center/?tab=journee', { waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('[data-cnx-journee]', { state: 'attached', timeout: 60000 }).catch(() => {});
       await ouvrirAlertesJournee(pg);
-      const l = await pg.evaluate(() => { const x = document.querySelector('[data-cnx-journee]'); return x ? { code: x.getAttribute('data-cnx-journee'), texte: (x.innerText || '').replace(/\s+/g, ' ') } : null; }).catch(() => null);
+      // (1er déc., lot debutant-1) La ligne d'une extension ancienne est UN geste « Mettre à jour l'extension » (aucun numéro à
+      // l'œil, aucun point) ; les deux versions sont sous « Pourquoi ? » (jugé sur les data-*, jamais sur un libellé).
+      const l = await pg.evaluate(() => { const x = document.querySelector('[data-cnx-journee]'); if (!x) return null; const p = x.querySelector('[data-cnx-maj-pourquoi]');
+        const visible = [...x.childNodes].filter((n) => n !== p).map((n) => n.textContent || '').join(' ');
+        return { code: x.getAttribute('data-cnx-journee'), ver: x.getAttribute('data-cnx-ver'), installer: x.getAttribute('data-cnx-installer'), maj: !!x.querySelector('[data-cnx-maj]'),
+          point: !!x.querySelector('.cnx-journee-point'), pourquoi: p ? p.textContent || '' : '', visible }; }).catch(() => null);
       await photo(pg, `aujourdhui-${mobile ? '390' : '1512'}`);
-      dit(!!l && l.code === 'version' && l.texte.includes('5.418') && l.texte.includes(ATTENDUE), 'Aujourd’hui : « Extension ancienne 5.418 : installe la … »', JSON.stringify(l));
-      await pg.click('[data-cnx-journee] [data-n-action="voir"]').catch(() => {});
-      const e = await attendreEcran(pg, (x) => x.etat !== 'lecture', 20000);
-      dit(!!e, '« Voir » ouvre la page Connexions');
+      dit(!!l && l.code === 'version' && l.maj && !l.point && /5\.418/.test(l.ver || '') && l.installer === ATTENDUE, 'Aujourd’hui : « Mettre à jour l’extension », sans point', JSON.stringify(l));
+      dit(!!l && l.pourquoi.includes('5.418') && l.pourquoi.includes(ATTENDUE) && !/\d+\.\d+\.\d+/.test(l.visible), 'Aujourd’hui : les versions sous « Pourquoi ? », aucune à l’œil', JSON.stringify(l));
       await ctx.close();
     }
     // Paramètres : l'entrée.

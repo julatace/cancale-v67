@@ -49,12 +49,15 @@ const SANS_EXTENSION_MUET = new Set(['baisser']);
       // (`onAction` → `demanderActionAnnonces`) ; le banc y relève G seulement.
       if (!tel) { dit(!erreurs.length, `${fmt} aucune erreur de page`, erreurs.slice(0, 3)); await ctx.close(); continue; }
       await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action]', { timeout: 10000 });
-      const cles = (await pg.$$eval('[data-eg-action]', (L) => L.map((x) => x.getAttribute('data-eg-action')))).filter(PAR_ECRAN_HIER);
+      // (1er déc., lot debutant-1) le menu rangé : les gestes rares vivent sous « Avancé » (src/natif/menuActionsAnnonces.js).
+      let cles = await pg.$$eval('[data-eg-action]', (L) => L.map((x) => x.getAttribute('data-eg-action')));
+      if (await pg.$('[data-eg-avance]')) { await pg.click('[data-eg-avance]'); await attendre(700); cles = [...new Set([...cles, ...(await pg.$$eval('[data-eg-menu-avance] [data-eg-action]', (L) => L.map((x) => x.getAttribute('data-eg-action'))))])]; await pg.keyboard.press('Escape'); await attendre(500); }
+      cles = cles.filter(PAR_ECRAN_HIER);
       await pg.keyboard.press('Escape'); await attendre(500);
       if (!cles.length) dit(false, `${fmt} A au moins une action passe par l'écran d'hier`, cles);
       for (const k of cles) {
         await ouvrir();
-        await pg.click('[data-eg-actions]'); await pg.waitForSelector(`[data-eg-action="${k}"]`, { timeout: 10000 }); await pg.click(`[data-eg-action="${k}"]`); await attendre(500);
+        await pg.click('[data-eg-actions]'); await attendre(500); await (async () => { if (!(await pg.locator(`[data-eg-action="${k}"]`).filter({ visible: true }).count())) { const av = pg.locator('[data-eg-avance]').filter({ visible: true }).first(); if (await av.count()) { await av.click().catch(() => {}); await new Promise((r) => setTimeout(r, 700)); } } })(); await pg.waitForSelector(`[data-eg-action="${k}"]`, { timeout: 10000 }); await pg.click(`[data-eg-action="${k}"]`); await attendre(500);
         const tout = pg.locator('[data-eg-tout]').first(); if (await tout.count()) { await tout.click(); await attendre(300); }
         const lancer = pg.locator('[data-eg-lancer]').first();
         const dispo = await lancer.count() ? await lancer.evaluate((b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true') : false;
@@ -79,7 +82,7 @@ const SANS_EXTENSION_MUET = new Set(['baisser']);
         await onglet('ventes'); await attendre(3000); await onglet('annonces'); await pg.waitForSelector('[data-eg-ecran]', { timeout: 30000, state: 'visible' }); await attendre(1500);
         const revenu = await pg.evaluate(() => { const e = document.querySelector('[data-eg-ecran]'); return !!(e && e.__vrmBanc); });
         dit(marque && revenu, `${fmt} R Annonces revient TELLE QUELLE après Ventes (écran gardé)`, { marque, revenu });
-        await pg.click('[data-eg-actions]'); await pg.waitForSelector('[data-eg-action="main"]', { timeout: 10000 }); await pg.click('[data-eg-action="main"]'); await attendre(500);
+        await pg.click('[data-eg-actions]'); await attendre(500); await (async () => { if (!(await pg.locator('[data-eg-action="main"]').filter({ visible: true }).count())) { const av = pg.locator('[data-eg-avance]').filter({ visible: true }).first(); if (await av.count()) { await av.click().catch(() => {}); await new Promise((r) => setTimeout(r, 700)); } } })(); await pg.waitForSelector('[data-eg-action="main"]', { timeout: 10000 }); await pg.click('[data-eg-action="main"]'); await attendre(500);
         const tout = pg.locator('[data-eg-tout]').first(); if (await tout.count()) { await tout.click(); await attendre(300); }
         await pg.locator('[data-eg-lancer]').first().click();
         let rep = null; for (let i = 0; i < 30 && !rep; i++) { await attendre(200); rep = await pg.evaluate(() => { const d = [...document.querySelectorAll('[data-repub-main]')].filter((x) => x.getClientRects().length); return d.length ? 'atelier' : null; }); }
