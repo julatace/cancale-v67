@@ -1097,7 +1097,6 @@ import { demarrerPresentation, CLE_PRESENTATION, poserLibelleCompte } from "./mo
 import { masquerPourEnvoi, jetonsStream, demarrerStream, demarrerMontants, photoACacherSelon, poserReglesStream, normaliserRegles, compilerRegle, masquerTexteStream, textePourStream, regleCourante, regleApercu, ligneACacher, CATEGORIES as STREAM_CATEGORIES, LISTES as STREAM_LISTES, nettoyerMots, CLE_STREAM, CLE_STREAM_REGLES, REGLES_DEFAUT as STREAM_DEFAUT } from "./modeStream.js";
 // ⟦→ ecrans/Reglages.jsx #14⟧
 import { ecouterPartage } from "./communaute/accompagnement.js";
-import { ecouterPartagePro } from "./communaute/groupesPro.js";
 import { noterTicketDiscord, ecouterDiscord, suivreCodeDiscord, etatCodeDiscord, reprendreDiscord, oublierTicketDiscord } from "./communaute/discordAttente.js";
 import { DESCRIPTION_ORGANISATION } from "./operations/description.js";
 // ⟦→ ecrans/Comptabilite.jsx #69⟧
@@ -32295,7 +32294,10 @@ function AppCoeur() {
   // groupe, ses agrégats repartent quand ils changent (src/communaute/accompagnement.js).
   React.useEffect(()=>ecouterPartage(enTeteSession),[]);
   // (1er déc.) Groupes « pro » (051) : bénéfice, délai, marques — seulement ce que le membre partage.
-  React.useEffect(()=>ecouterPartagePro(enTeteSession),[]);
+  // Chargé à part (import()) : les règles des groupes pro ne pèsent pas sur le démarrage (budget-vitesse).
+  React.useEffect(()=>{ let fin=null, mort=false;
+    import("./communaute/groupesPro.js").then(m=>{ if(!mort) fin=m.ecouterPartagePro(enTeteSession); }).catch(()=>{});
+    return ()=>{ mort=true; if(typeof fin==="function") fin(); }; },[]);
   // ── LE JOURNAL DES PLANTAGES PART DANS SA BASE (src/plantages.js) ──────────
   // AppCoeur ne monte qu'avec une session : c'est ici seulement qu'on peut
   // écrire AU NOM du vendeur (RLS). Une écriture non confirmée reste en file et

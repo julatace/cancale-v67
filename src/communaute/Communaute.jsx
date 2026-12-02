@@ -38,6 +38,7 @@ import { cellules, resume, grouperParPixels, quandCourt, distanceKm, RAYON_PRES_
 import { BoutonCoucouCarte, CoucousCarte, FeuilleCoucouCarte, coucousCarteLus } from './CoucouCarte.jsx';
 import { tr } from '../i18n/index.js';
 import './communaute.css';
+import './communaute-studio.css';   // (2 déc.) les règles du Studio pour cet écran, hors du démarrage
 // (5 nov., chantier G, revue 1.10) Les pannes de la carte, du classement et d'un fil : `EtatPanne`.
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { chargerMaplibre, poserFond, webglDispo, mouvementReduit } from '../fondCarte.js';
