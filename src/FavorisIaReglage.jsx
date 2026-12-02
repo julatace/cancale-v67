@@ -5,9 +5,18 @@
 // le plafond du jour, « Essayer ». Une fois rangée, la clé n'est plus montrée : « •••• 4 derniers caractères ».
 // Le contrat de la route : api/_lib/favoris-ia.js ; la règle : scripts/audit-favoris-ia.cjs ; le rendu : banc favoris-ia.
 import React from 'react';
-import { tr } from './i18n/index.js';
+import { tr, ajouterTextes } from './i18n/index.js';
+// (2 déc.) Les textes de cet écran partent AVEC lui (comme /tarifs) : ni le démarrage ni le français différé
+// (fr-reste, lu par Ma journée) ne s'alourdissent. `audit-traduction` les lit comme les autres (dictionnaires à part).
+import fr from './i18n/langues/fr/favorisIa.js';
+import en from './i18n/langues/en/favorisIa.js';
+import es from './i18n/langues/es/favorisIa.js';
+import it from './i18n/langues/it/favorisIa.js';
+import de from './i18n/langues/de/favorisIa.js';
 import { Groupe, Rangee, Segmente, Bouton, Actions, Pourquoi } from './natif/index.js';
 import { FOURNISSEURS, TONS, EXEMPLE, nomFournisseur, lireFavorisIa, appelFavorisIa, cleRaison } from './favorisIa.js';
+
+ajouterTextes({ fr, en, es, it, de });
 
 const phraseDe = (j, defaut = 'favia.raison.pas-su') => {
   const code = (j && (j.detail || j.raison || j.erreur || j.essai || j.verif)) || '';

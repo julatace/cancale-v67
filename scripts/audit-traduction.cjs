@@ -30,6 +30,8 @@ let parser, traverse;
 try { parser = require(path.join(__dirname, '..', 'node_modules', '@babel', 'parser')); } catch (_) { parser = require('@babel/parser'); }
 const R = process.env.TRAD_RACINE || path.join(__dirname, '..');
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
+// Les dictionnaires chargés AVEC leur écran (`ajouterTextes`), hors de <l>.js : src/i18n/langues/<l>/<nom>.
+const A_PART = ['favorisIa.js'];
 
 // Les écrans migrés : [fichier, fonctions (ou constantes) dont le texte passe par tr()].
 // `*` = tout le fichier. Ajouter ici chaque écran migré (méthode : docs/passation/2026-11-11-traduction.md).
@@ -135,7 +137,11 @@ async function principal() {
       const a = await imp(`${l}-accueil.js`), b = await imp(`${l}.js`);
       const deuxFois = Object.keys(a).filter((k) => k in b);
       if (deuxFois.length) dit(false, `D0 ${l} : une clé vit dans un seul des deux fichiers`, deuxFois);
-      D[l] = { ...a, ...b };
+      // (2 déc.) Les dictionnaires « à part », chargés avec leur écran par `ajouterTextes` (pas dans <l>.js) :
+      // jugés comme les autres (mêmes clés partout, mêmes variables, pas vides) et comptés pour C1.
+      const aPart = {};
+      for (const n of A_PART) { const x = await imp(`${l}/${n}`); const dbl = Object.keys(x).filter((k) => k in b || k in a || k in aPart); if (dbl.length) dit(false, `D0 ${l} : une clé à part vit aussi ailleurs (${n})`, dbl); Object.assign(aPart, x); }
+      D[l] = { ...a, ...b, ...aPart };
     } catch (e) { D[l] = null; dit(false, `D1 ${l}.js et ${l}-accueil.js se chargent`, e.message); }
   }
   // Les clés publiques (lues par la page d'accueil AVANT l'app) sont dans la partie publique.
