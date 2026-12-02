@@ -1358,7 +1358,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour }) {
           <FermeAuRetour fermer={()=>!delBusy&&setDelCible(null)}/>
           <div onClick={e=>e.stopPropagation()} style={{background:C.bg,width:'100%',maxWidth:520,maxHeight:'92vh',borderRadius:'14px 14px 0 0',display:'flex',flexDirection:'column',overflow:'hidden',paddingBottom:'env(safe-area-inset-bottom)',}}>
             <div style={{padding:'14px 16px',borderBottom:`1px solid ${C.border}`,display:'flex',alignItems:'center',gap:10}}>
-              <span style={{flexShrink:0,width:34,height:34,borderRadius:12,background:`${C.danger}14`,color:C.danger,display:'flex',alignItems:'center',justifyContent:'center'}}><Icon name="trash" size={17}/></span>
+              <span className="vrm-ic-tuile" style={{'--ic-tuile-taille':'34px'}}><Icon name="trash" size={17}/></span>
               <div style={{flex:1,minWidth:0}}>
                 <div style={{fontSize:15,fontWeight:700,color:C.text}}>Supprimer les données de « {accountName(acc)} »</div>
                 <div style={{fontSize:12,color:C.muted}}>Choisis ce que tu effaces. Rien ne part tant que tu n'as pas confirmé.</div>
@@ -2740,7 +2740,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
                 {/* (20 nov., précision de Julien : « les automatisations … plutôt dans l'extension ») L'écran de l'app est retiré :
                     UNE rangée qui ouvre le panneau de l'extension (page automatisations), l'état lu à droite. */}
                 <div className="v2-pm-liste" data-auto-entree=""><RangeeTouchable className="v2-pm-rangee" onClick={allerAutomatisations} attrs={{ 'data-auto-ouvrir': '', 'data-vrm-panneau': 'automatisations', 'data-vrm-panneau-site': 'vinted', 'data-vrm-panneau-lien': lienPanneau({ site: 'vinted', page: 'automatisations' }) }}>
-                  <span className="v2-pm-ic" aria-hidden="true"><Icon name="spark" size={18}/></span><span className="v2-pm-lib">{tr('actionsExt.autoRangee')}</span>
+                  <span className="v2-pm-ic" aria-hidden="true" data-pm-cat="automatisations"><Icon name="spark" size={18}/></span><span className="v2-pm-lib">{tr('actionsExt.autoRangee')}</span>
                   <span className="v2-pm-val" data-auto-actives={String(automatisationsActives(load))}>{tr('actionsExt.autoActives', { n: automatisationsActives(load) })}</span><span className="v2-pm-chev" aria-hidden="true">{chevron}</span></RangeeTouchable></div>
               </div>
             </section>
@@ -2761,7 +2761,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
               <div className="vrm-set-liste" data-categories-reglages="" data-onglets-reglages="">
                 {(designV2 ? catsV2 : categories).map((c) => ligneCategorie(c, { actif: designV2 ? idV2(catActive || cat || 'compte') === c.id : catActive === c.id, surClic: () => { setCatActive(c.id); try { const el = document.getElementById(`parametres-${c.id}`); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} } }))}
                 <button type="button" className="vrm-set-ligne vrm-pm-cat-ligne" data-auto-ouvrir="" onClick={allerAutomatisations}>
-                  <span className="vrm-pm-cat-ic" aria-hidden="true"><Icon name="spark" size={17}/></span><span className="vrm-set-lib"><b style={{color:C.text}}>{tr('auto.titre')}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr('auto.desc')}</small></span>{chevron}
+                  <span className="vrm-pm-cat-ic" aria-hidden="true" data-pm-cat="automatisations"><Icon name="spark" size={17}/></span><span className="vrm-set-lib"><b style={{color:C.text}}>{tr('auto.titre')}</b><small className="vrm-set-desc" style={{color:C.muted}}>{tr('auto.desc')}</small></span>{chevron}
                 </button>
               </div>
             </nav>
@@ -4033,7 +4033,7 @@ function DiscordCompte() {
   );
   return (
     <div data-discord-compte={lu.discord ? 'relie' : 'aucun'} style={{ fontSize: 13, color: C.text, padding:'10px 14px 10px 16px',minHeight:56,boxSizing:'border-box',borderTop:`1px solid ${C.border}`,display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap' }}>
-      <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}><span aria-hidden="true" style={{width:32,height:32,display:'grid',placeItems:'center',borderRadius:12,background:'#5865F218'}}><BrandMark id="discord"/></span><span>{lu.discord ? <>Discord relié : <b data-discord-compte-pseudo={lu.discord}>{lu.discord}</b></> : <><b>Profil Discord</b><span style={{display:'block',fontSize:11,color:C.muted,marginTop:2}}>Ton pseudo et ton avatar Discord dans VRM</span></>}</span></div>
+      <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}><span aria-hidden="true" className="vrm-ic-tuile"><BrandMark id="discord"/></span><span>{lu.discord ? <>Discord relié : <b data-discord-compte-pseudo={lu.discord}>{lu.discord}</b></> : <><b>Profil Discord</b><span style={{display:'block',fontSize:11,color:C.muted,marginTop:2}}>Ton pseudo et ton avatar Discord dans VRM</span></>}</span></div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {lu.connexion && <Bouton variante="secondaire" data-discord-compte-connecter="" disabled={occupe} onClick={connecter}>{occupe ? 'Un instant…' : lu.discord ? 'Changer de compte' : 'Connecter Discord'}</Bouton>}
         {lu.discord && <Bouton variante="discret" data-discord-compte-retirer="" disabled={occupe} onClick={retirer}>Retirer</Bouton>}

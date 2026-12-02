@@ -23,7 +23,11 @@ export const COTE_NORME_CLE = 512;
 export const BITS_ID = 20;
 export const BITS_SOMME_CLE = 20;
 export const NB_BITS_CLE = BITS_ID + BITS_SOMME_CLE;
-export const AMPLITUDE_CLE = 2.5;
+// (1er déc., republier-main — décision de Julien : « renforce avant la mise en ligne ») 2,5 → 3,2 : mesuré par
+// scripts/bancs/republier-main-marque*.cjs — invisible (SSIM ≥ 0,99, PSNR ≥ 44 dB sur l'image ET sur les aplats), lue
+// bien mieux sur la forme servie par Vinted (f800 WebP). Une case plus grosse a été ESSAYÉE et lit MOINS bien (moins de
+// répétitions de la tuile à replier) : la forme tirée de la clé ne change pas.
+export const AMPLITUDE_CLE = 3.2;
 export const POIDS_SYNC_CLE = 2;
 export const SEUIL_SYNC_CLE = 0.45;
 // Les échelles essayées à la lecture : photo entière, puis recadrée de 3, 5, 7, 10 % (le petit côté a rétréci).
@@ -180,9 +184,12 @@ export function lireMarqueCleNorme(gris, w, h, cle) {
     }
   }
   const score = Math.round(meilleur.score * 1000) / 1000;
-  if (!(meilleur.score >= SEUIL_SYNC_CLE)) return { etat: 'rien', score };
+  // (1er déc., republier-main) Les coefficients du meilleur décalage, ramenés à l'énergie de la tuile : ils servent la
+  // lecture COMBINÉE de plusieurs photos de la même annonce (`accordMarques`), jamais une lecture seule.
+  const pr = meilleur.proj ? (() => { const n = Math.sqrt(meilleur.proj.reduce((a, b) => a + b * b, 0)) || 1; return Array.from(meilleur.proj, (v) => Math.round(v / n * 1e4) / 1e4); })() : null;
+  if (!(meilleur.score >= SEUIL_SYNC_CLE)) return { etat: 'rien', score, proj: pr };
   const id = lireId(f, Array.from(meilleur.proj).slice(1));
-  return id == null ? { etat: 'rien', score, somme: 'fausse' } : { etat: 'lu', id, score };
+  return id == null ? { etat: 'rien', score, somme: 'fausse', proj: pr } : { etat: 'lu', id, score, proj: pr };
 }
 // LIRE une image (octets `rgba`, `w` × `h`) avec SA clé : les deux orientations × les échelles de recadrage, dans cet ordre ;
 // la première lecture juste gagne. Chaque essai garde son seuil ET sa somme de contrôle (20 bits, tirée de la clé).
@@ -197,6 +204,34 @@ export function lireMarqueCle(rgba, w, h, cle) {
     if (r.score > dernier.score) dernier = r;
   }
   return dernier;
+}
+
+// ── L'ACCORD DE PLUSIEURS PHOTOS D'UNE MÊME ANNONCE (1er déc. 2026, republier-main — décision de Julien) ─────────────
+// Toutes les photos d'une annonce publiée par VRM portent la MÊME marque. L'extension en lit jusqu'à 3 ; l'annonce est
+// reconnue SEULE si :
+//   · deux lectures concordent (même identifiant, chacune avec sa somme juste) ;
+//   · ou UNE lecture intègre et AUCUNE contradiction (les autres ne lisent rien) ;
+//   · ou, aucune ne lisant seule, la lecture COMBINÉE (les coefficients des photos additionnés : le bruit se moyenne, la
+//     marque s'ajoute) passe le seuil ET la somme de contrôle — une lecture intègre de plus, jamais une ressemblance.
+// Deux identifiants différents lus ⇒ RIEN (contradiction : « pas su »). Rend { id, par } ou { id: null, raison }.
+// `lectures` : [{ etat, id, proj }] (sorties de `lireMarqueCle`, `proj` : coefficients normés du meilleur essai).
+export function accordMarques(lectures, cle) {
+  const l = (Array.isArray(lectures) ? lectures : []).filter((x) => x && typeof x === 'object');
+  const lus = l.filter((x) => x.etat === 'lu' && idValide(Number(x.id))).map((x) => Number(x.id));
+  const distincts = [...new Set(lus)];
+  if (distincts.length > 1) return { id: null, raison: 'contradiction' };
+  if (distincts.length === 1) return { id: distincts[0], par: lus.length >= 2 ? 'deux' : 'une' };
+  const f = formeDe(cle);
+  const projs = l.map((x) => x.proj).filter((p) => Array.isArray(p) && p.length === NB_BITS_CLE + 1 && p.every(Number.isFinite));
+  if (!f || projs.length < 2) return { id: null, raison: 'rien' };
+  const somme = new Array(NB_BITS_CLE + 1).fill(0);
+  for (const p of projs) for (let k = 0; k <= NB_BITS_CLE; k++) somme[k] += p[k];
+  // La synchronisation doit être de bon signe et dominer comme pour une photo seule (part de l'énergie expliquée).
+  const e = somme.reduce((a, b) => a + b * b, 0) || 1;
+  // (marquée : la synchro porte ≈ 0,30 de la norme ; on exige la moitié, et le bon signe)
+  if (!(somme[0] > 0) || !(somme[0] / Math.sqrt(e) >= 0.5 * POIDS_SYNC_CLE / Math.sqrt(POIDS_SYNC_CLE * POIDS_SYNC_CLE + NB_BITS_CLE))) return { id: null, raison: 'rien' };
+  const id = lireId(f, somme.slice(1));
+  return id == null ? { id: null, raison: 'rien' } : { id, par: 'combinee' };
 }
 // Le code rangé par la lecture (`photo_marque_*`) pour une marque À CLÉ : « k » + l'identifiant (jamais confondu avec un N°
 // lu par l'ancienne marque, qui reste un nombre seul).

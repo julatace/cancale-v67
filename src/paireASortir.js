@@ -20,7 +20,7 @@
 
 const estObjet = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 export const cleDefaut = (n) => {
-  const s = String(n == null ? '' : n).toUpperCase().replace(/\s+/g, '').replace(/^N[°O]?(?=\d)/, '');
+  const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, '');
   const m = /^([A-Z]*)0*(\d+)$/.exec(s);
   return m ? m[1] + m[2] : s;
 };
