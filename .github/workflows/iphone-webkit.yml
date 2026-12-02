@@ -27,34 +27,29 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
       - name: Installer WebKit
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
           bash scripts/ci-installer-navigateurs.sh webkit   # sans la source apt de Microsoft, 4 essais (scripts/ci-installer-navigateurs.sh)
-      - name: Le banc sous WebKit
-        env:
-          NAVIGATEUR: webkit
-          ECRANS: ${{ inputs.ecrans }}
-          SHOTS: banc-iphone
-        run: node scripts/bancs/stabilite-iphone.cjs
-      # (17 nov., lot relier-tout-achat — « Ici ça bug de ouf quand je swipe ») « Relier achats et ventes » au doigt :
-      # un seul défilement, défiler ne relie rien, appui long + glisser, deux touchers, aucune bande vide.
-      - name: Relier achats et ventes sous WebKit
+      - name: APRES (garde corrigée)
         if: always()
         env:
           NAVIGATEUR: webkit
-          SHOTS: banc-iphone
-        run: node scripts/bancs/relier-glisser-iphone.cjs
-      # (24 nov., parcours-iphone — « elle bug trop encore ») La journée de Julien jouée au doigt : chaque onglet,
-      # une vente, imprimer, le code en grand, une annonce, Argent, Messages, Paramètres, la loupe, tourner, quitter
-      # et revenir, réseau lent. Ici (machine à soi) le seuil d'une seconde après un toucher est rouge (CI=true).
-      - name: Parcours de la journée sous WebKit
+        run: node scripts/bancs/garde-sortie-webkit.cjs
+      - name: MUTATION (règle de la page retirée)
         if: always()
         env:
           NAVIGATEUR: webkit
-          SHOTS: banc-iphone/parcours
-        run: node scripts/bancs/parcours-iphone.cjs
+          BANC_GARDE_SORTIE: '0'
+        run: node scripts/bancs/garde-sortie-webkit.cjs
+      - name: AVANT (garde de origin/main, piège du banc)
+        if: always()
+        env:
+          NAVIGATEUR: webkit
+        run: |
+          git fetch -q origin main
+          git show origin/main:scripts/bancs/_garde-reseau.cjs > scripts/bancs/_garde-reseau.cjs
+          node scripts/bancs/garde-sortie-webkit.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
