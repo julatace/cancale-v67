@@ -111,6 +111,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
+  // (1er déc., lot mails-cycle) docs/passation/2026-12-01-mails-cycle.md : « Ta semaine » chaque lundi par e-mail (Réglages → Notifications) ; e-mails d'abonnement sobres, un bouton vers Stripe.
+  { id: 'mails-cycle', date: '2026-12-01', titre: '« Ta semaine » par e-mail, le lundi', phrase: 'Ventes, bénéfice et colis ; à couper dans Notifications.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.477.0 `ventesdetail`) docs/passation/2026-12-01-ventes-expediees.md : la liste des ventes Vinted répond 404, chaque vente à envoyer est relue une par une.
   { id: 'ventes-expediees', date: '2026-12-01', titre: 'Vente expédiée : Vinted le dit', phrase: 'Extension 5.487.0 : chaque vente à envoyer est relue chez Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous' },
