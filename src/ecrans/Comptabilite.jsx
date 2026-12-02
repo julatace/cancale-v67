@@ -562,7 +562,6 @@ import { ligneVente, ligneAchat, JOURS_PUB_TRANSP, clePubTransp, lignePubliee, l
 const ArgentARevenir = React.lazy(() => import('../natif/ecrans/ArgentARevenir.jsx'));
 const PointsRelaisPublies = React.lazy(() => import('../natif/ecrans/PointsRelais.jsx').then((m) => ({ default: m.PointsRelaisPublies })));
 import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
-import { suiviRetourAchat, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
 import { colisDuPoint } from "../retraitsVue.js";   // (20 nov.) rétention : comptés + « à vérifier » qui ont encore un code ou un QR
 import { prevoirRetraits } from "../relaisPrevision.js";   // (21 nov., ext. 5.411) « Demain : 3 colis chez Relais X »
 import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture, horairesDuJour } from "../../api/_lib/horaires-relais.js";
@@ -15202,9 +15201,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // CHAQUE achat reparti chez le vendeur (LA règle `etatColisNonRetire`, par identité : statut, SA transaction, la ligne du
   // transporteur de SON n°, la preuve de la règle des retraits) et son argent (payé lu, remboursement LU par e-mail sous SON n°).
   // `undefined` en lecture · `null` pas su (achats ou e-mails de remboursement pas lus : un « retourné » peut être remboursé).
+  // (2 déc., budget de démarrage) La règle est chargée À LA DEMANDE, seulement sur Achats (Ma journée monte aussi cet écran) :
+  // tant qu'elle n'est pas là, « en lecture » (undefined) — jamais « rien ».
+  const [regleRetour, setRegleRetour] = useState(null);
+  useEffect(() => {
+    if (regleRetour || !(only === 'achats' || curSub === 'achats')) return undefined;
+    let vivant = true;
+    import('../argentARevenir.js').then((m) => { if (vivant) setRegleRetour(m); }).catch(() => {});
+    return () => { vivant = false; };
+  }, [regleRetour, only, curSub]);
   const retoursArgent = useMemo(() => {
     if (buys.error || rembAchatsParTx === null) return null;
-    if (!Array.isArray(buys.items) || rembAchatsParTx === undefined) return undefined;
+    if (!regleRetour || !Array.isArray(buys.items) || rembAchatsParTx === undefined) return undefined;
+    const { suiviRetourAchat } = regleRetour;
     const L = [];
     for (const o of buysBase) {
       if (!o || o.transaction_id == null) continue;
@@ -15215,10 +15224,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (r) L.push({ ...r, o });
     }
     return L;
-  }, [buysBase, buys.items, buys.error, transpMap, rembAchatsParTx, pickupUnion, indexSuivisAchats]);
+  }, [regleRetour, buysBase, buys.items, buys.error, transpMap, rembAchatsParTx, pickupUnion, indexSuivisAchats]);
   // Le total publié pour Argent (sur cet appareil, de CE compte VRM) : nombres seulement, aucun titre ni n°.
   useEffect(() => {
-    if (!(only === 'achats' || curSub === 'achats') || retoursArgent === undefined) return;
+    if (!(only === 'achats' || curSub === 'achats') || retoursArgent === undefined || !regleRetour) return;
+    const { argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } = regleRetour;
     try {
       const owner = AUTH.user?.id; if (!owner) return;
       const T = retoursArgent ? argentARevenir(retoursArgent, { depuis: Date.now() - 30 * 86400000 }) : null;
@@ -15229,7 +15239,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       try { window.dispatchEvent(new Event(EVT_A_REVENIR)); } catch (_) {}
     } catch (_) { /* rien d'écrit : la publication d'avant reste */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [retoursArgent, only, curSub]);
+  }, [retoursArgent, only, curSub, regleRetour]);
   // (21 nov., lot relier-retires — Julien : « quand je veux relier, ça me propose des paires que je n'ai pas retirées ») UN ACHAT
   // CHEZ LUI, PAR SES PREUVES (src/achatChezMoi.js, la seule règle) : finalisé, SON toucher (« Je l'ai retiré », « Arrivé »),
   // le transporteur qui le dit retiré par SON n° (`pickupUnion.txFinis`), livré ; au point relais (statut, ou suivi « disponible »)
