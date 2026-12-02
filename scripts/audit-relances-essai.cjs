@@ -226,7 +226,7 @@ const decoder = (brut) => {
     const ed = (fin, envois = {}, annule = false) => RE.etapeDuJour({ fin, maintenant: t0, envois, annule });
     // (16 nov., lot abonnement-clair) Un essai qui sera PRÉLEVÉ a son rappel 3 jours avant (api/_lib/rappel-prelevement.js,
     // date et montant de Stripe) : plus de j6 pour lui, et pas de j3 le jour du rappel. Un essai RÉSILIÉ garde j6 la veille.
-    dit(ed('2026-11-11T15:00:00Z') === 'j1' && ed('2026-11-10T15:00:00Z') === 'j3' && ed('2026-11-08T15:00:00Z') === null && ed('2026-11-08T15:00:00Z', {}, true) === 'j3' && ed('2026-11-07T15:00:00Z') === null && ed('2026-11-06T15:00:00Z') === null && ed('2026-11-06T15:00:00Z', {}, true) === 'j6' && ed('2026-11-05T15:00:00Z') === null && ed('2026-11-09T15:00:00Z', { j3: { issue: 'incertain' } }) === null && ed('2026-11-09T15:00:00Z', { j3: { issue: 'refuse' } }) === 'j3', 'S3 jours 1-2 ⇒ j1 ; 3-4 ⇒ j3 (jour 5 aussi si résilié) ; la veille ⇒ j6 seulement si résilié (sinon le rappel de prélèvement 3 jours avant) ; le jour de la fin ⇒ rien ; « incertain » ne se refait pas, « refusé » si (jours de Paris)');
+    dit(ed('2026-11-11T15:00:00Z') === 'j1' && ed('2026-11-10T15:00:00Z') === 'j3' && ed('2026-11-08T15:00:00Z') === null && ed('2026-11-08T15:00:00Z', {}, true) === null && ed('2026-11-07T15:00:00Z') === null && ed('2026-11-06T15:00:00Z') === null && ed('2026-11-06T15:00:00Z', {}, true) === null && ed('2026-11-05T15:00:00Z') === null && ed('2026-11-09T15:00:00Z', { j3: { issue: 'incertain' } }) === null && ed('2026-11-09T15:00:00Z', { j3: { issue: 'refuse' } }) === 'j3', 'S3 jours 1-2 ⇒ j1 ; 3-4 ⇒ j3 ; à 3 jours de la fin ou moins ⇒ rien ici, résilié ou non (1er déc. : J-3 et J-1 viennent d’api/_lib/cycle-mails.js) ; le jour de la fin ⇒ rien ; « incertain » ne se refait pas, « refusé » si (jours de Paris)');
     // j3 réel, par la route : Vinted et notifications pas reliés, e-mails reliés.
     monde(); configurer(true);
     abonnements = [essai(A, 4.5 * JOUR)];
@@ -250,7 +250,9 @@ const decoder = (brut) => {
     abonnements = [essai(A, 0, { fin_periode: demainMidi, annule_fin_periode: true })];
     base.set(k(A, 'relances_essai'), { envois: { j1: { issue: 'envoye' }, j3: { issue: 'envoye' } } });
     await lancerCron();
-    dit(/arrêté l’abonnement/.test(decoder(recus[0] ? recus[0].brut : '').texte), 'S7 abonnement déjà arrêté : le j6 le dit (accès qui se ferme, données gardées)');
+    // (1er déc., lot mails-cycle) La veille de la fin d'un essai résilié : api/_lib/cycle-mails.js (`essai-j1-resilie`,
+    // chiffres réels, bouton vers Stripe) — plus ce passage : jamais deux e-mails « se termine demain ».
+    dit(recus.length === 0, 'S7 abonnement déjà arrêté : la veille, plus d’e-mail de CE passage (le cycle d’abonnement l’envoie, une fois)');
     Object.assign(process.env, env);
   });
 
