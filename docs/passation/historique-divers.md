@@ -2831,6 +2831,7 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., avis-recus, pour rester sous 60 Ko)
 - **1er déc. · Page publique `/nouveautes`** : refaite à chaque build depuis `src/nouveautes.js` (semaines, sans propriétaire ni cuisine ni n° de version), lien en pied d'accueil. `2026-12-01-nouveautes-publique.md`. Geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., relier-filtres, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., icones, pour rester sous 60 Ko)
 - **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., typo-15, pour rester sous 60 Ko)
@@ -2935,6 +2936,10 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **2 déc. · Adresses réelles retirées (#1654)** : relais iCloud, boîtes de réception, adresse postale et SIRET remplacés par du fictif ; motif seul ; gardien `audit-donnees-reelles` (empreintes). Restent dans l’historique git. Geste : aucun.
 - **2 déc. · « B007 » = « B7 » (#1655)** : `cleNum` partout (app, extension 5.492.0, serveur ; SQL écrit en 052, pas appliqué). Mesuré : 0 N° concerné, 0 doublon. `2026-12-02-clenum-lettres.md`. Geste : installer 5.492.0 ; 052 facultative.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1618, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1629, pour rester sous 60 Ko)
 - **2 déc. · Messages : compte de l’onglet toujours en tête (#1656)** : extension en retard (« connectée, mais différente ») ⇒ place et libellé gardés (`statutExtension.onglet`) ; gestes = `peutAgir`, inchangé. `2026-12-02-messages-compte-onglet.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1618, pour rester sous 60 Ko)
+- **1er déc. · Typo 15 (#1633)** : échelle 12·13·15·17·22·26/28·34, corps 15/22, jetons `--n-t-*` lus partout. `2026-12-01-typo-15.md`. Geste : aucun.
 

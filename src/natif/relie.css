@@ -1,0 +1,11 @@
+/* (1er déc., lot relier-filtres) « Relié » : le vert du jeton « fait » (clair #17744A sur #DDF4E6 ; sombre #7BE8BE sur vert à 14 %),
+   contraste AA dans les deux. Spécificité doublée : il passe devant les styles de la cellule « Achat » et des pastilles. */
+.vrm-relie.vrm-relie { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 10px 0 8px; margin: 0;
+  border-radius: 14px; border: 1px solid var(--n-vert-bord, #C3EAD2) !important; background: var(--n-vert-fond, #DDF4E6) !important; color: var(--n-vert, #17744A) !important;
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: none !important; position: relative; }
+span.vrm-relie.vrm-relie { cursor: default; }
+button.vrm-relie.vrm-relie::before { content: ''; position: absolute; inset: -8px -4px; }   /* 44 px au doigt */
+.vrm-relie .vrm-relie-coche { flex: none; }
+.vrm-relie .vrm-relie-detail { font-weight: 500; opacity: .9; }
+.vrm-relie .vrm-relie-detail::before { content: '·'; margin: 0 4px 0 2px; }
+.vrm-relie:focus-visible { outline: 2px solid var(--n-vert, #17744A); outline-offset: 2px; }

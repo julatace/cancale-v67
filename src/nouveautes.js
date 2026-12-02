@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot relier-filtres) docs/passation/2026-12-01-relier-filtres.md : Compte, Statut, Afficher, Filtres ; « Relié » en vert.
+  { id: 'relier-filtres', date: '2026-12-01', titre: 'Relier : filtre par compte et statut', phrase: 'Annonces, ventes ou en attente ; « Relié » s’affiche en vert.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot icônes) docs/passation/2026-12-01-icones.md : un seul style d'icône, une tuile neutre partout.
   { id: 'icones-neutres', date: '2026-12-01', titre: 'Des icônes nettes, d’un seul style', phrase: 'Une tuile grise pour chacune ; plus de couleurs dépareillées.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot typo-15) docs/passation/2026-12-01-typo-15.md : l'échelle typographique, corps 15.

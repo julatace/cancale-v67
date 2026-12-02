@@ -15,46 +15,120 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { tr, monnaie } from './i18n/index.js';
-import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, compterCibles, filtrerCibles, chercherAchats, chercherCibles, phraseConfirmation, vibrerSiPossible, DELAI_APPUI_MS, ATTENTE_BORD_MS,
-  plusRecentDabord, seulementRecus, facettesDe, filtrerFacettes, choixValides, lireFiltresGardes, garderFiltres, FACETTES } from './relierGlisser.js';
+import { appuiSuivant, vitesseBord, listesGlisser, marquerPour, achatsRelies, chercherAchats, chercherCibles, phraseConfirmation, vibrerSiPossible, DELAI_APPUI_MS, ATTENTE_BORD_MS,
+  plusRecentDabord, seulementRecus, lireFiltresGardes } from './relierGlisser.js';
+// (1er déc., lot relier-filtres) Compte · Statut · Type · Filtres — src/relierFiltres.js (les statuts TRADUITS des règles de l'app).
+import { filtrerRelier, compterRelier, couleursDevinees, nombreActifs, basculerType, typesChoisis, choixPropre, lireChoixGardes, garderChoix,
+  STATUTS_ACHAT, STATUTS_CIBLE, TYPES_CIBLE, DANS_FILTRES, PAS_SU, CLE_FILTRES_RELIER } from './relierFiltres.js';
+import { TEINTES } from './couleurPhoto.js';
+import BoutonRelie from './natif/BoutonRelie.jsx';   // (1er déc.) « Déjà reliés » : « ✓ Relié » en vert
 import { lotDe } from './suggestionsAchat.js';
 import { FaitsAchat, NoteTailleAchats } from './FaitsAchat.jsx';   // (17 nov., lot relier-taille)
 import { faitsAchat, sansTailleLue } from './faitsAchat.js';
 import './styles-relier-glisser.css';
 
 const montant = (n) => { try { return monnaie(n); } catch (_) { return `${Number(n).toFixed(2).replace('.', ',')} €`; } };
-// (20 nov.) Les FACETTES d'un côté (plateforme, marque, taille) : une pastille par facette, qui ouvre le sélecteur NATIF du
-// téléphone (un <select> posé sur la pastille) ; choisie = encre pleine. Une facette à une seule valeur n'est pas montrée
-// (un bouton qui ne change rien n'en est pas un) — sauf si elle est choisie (pour pouvoir la retirer).
 const NOM_SITE_RG = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
-function Facettes({ cote, facettes, choix, onChoix }) {
-  const montrees = FACETTES.filter((k) => (facettes[k] || []).length > 1 || choix[k]);
-  if (!montrees.length) return null;
-  const libelleDe = (k, f) => (k === 'site' ? NOM_SITE_RG[f.cle] || f.libelle : k === 'taille' ? String(f.libelle).replace('.', ',') : f.libelle);
+// (1er déc., lot relier-filtres) Le libellé d'une valeur de facette (les données lues restent telles quelles : marque, état, vendeur, compte).
+const libelleValeur = (k, f) => (k === 'site' ? NOM_SITE_RG[f.cle] || f.libelle
+  : k === 'taille' ? String(f.libelle).replace('.', ',')
+  : k === 'statut' ? tr('rlf.statut.' + f.cle)
+  : k === 'couleur' ? tr('rlf.couleur.' + f.cle)
+  : k === 'type' ? tr('rlf.type.' + f.cle) : f.libelle);
+const Chevron = () => <svg className="vrm-rg-facette-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+// « Compte » et « Statut » : la pastille ouvre le sélecteur NATIF (un <select> posé dessus) ; choisie = encre pleine. Le
+// compteur de chaque option vient de `compterRelier` (le même calcul que la liste).
+function MenuFacette({ cote, k, vals, v, onChoix }) {
+  const sel = vals.find((f) => f.cle === v);
+  const tous = tr('rlf.' + k + '.tous');
   return (
-    <div className="vrm-rg-facettes" role="group" aria-label={tr('glisser.filtrer')} data-glisser-facettes={cote}>
-      {montrees.map((k) => {
-        const vals = facettes[k] || []; const v = choix[k] || ''; const sel = vals.find((f) => f.cle === v);
-        const tous = tr('glisser.facette.' + k + '.tous');
-        return (
-          <label key={k} className="vrm-rg-facette" data-glisser-facette={k} data-glisser-facette-valeur={v || undefined} aria-pressed={v ? 'true' : 'false'}>
-            <span className="vrm-rg-facette-txt">{sel ? libelleDe(k, sel) : tous}</span>
-            <svg className="vrm-rg-facette-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            <select value={v} aria-label={tr('glisser.facette.' + k)} onChange={(e) => onChoix(k, e.target.value)}>
-              <option value="">{tous}</option>
-              {vals.map((f) => <option key={f.cle} value={f.cle}>{libelleDe(k, f)} ({f.n})</option>)}
-            </select>
-          </label>
-        );
-      })}
+    <label className="vrm-rg-facette" data-glisser-facette={k} data-rf-menu={k} data-glisser-facette-valeur={v || undefined} aria-pressed={v ? 'true' : 'false'}>
+      <span className="vrm-rg-facette-txt">{sel ? libelleValeur(k, sel) : tous}</span>
+      <Chevron/>
+      <select value={v || ''} aria-label={tr('rlf.' + k)} onChange={(e) => onChoix(k, e.target.value)} data-rf-select={cote + ':' + k}>
+        <option value="">{tous}</option>
+        {vals.map((f) => <option key={f.cle} value={f.cle} data-rf-n={f.n}>{libelleValeur(k, f)} ({f.n})</option>)}
+      </select>
+    </label>
+  );
+}
+// La rangée d'un côté : Compte · Statut · « Filtres » (badge du nombre actif) · « Effacer les filtres » s'il y en a.
+function RangeeFiltres({ cote, comptes, choix, onChoix, onFiltres, onEffacer, Icon }) {
+  const nFeuille = nombreActifs(choix, DANS_FILTRES);
+  const nTous = nombreActifs({ ...choix, type: undefined });
+  const montrer = (k) => (comptes[k] || []).length > 0 || choix[k];
+  const aFeuille = DANS_FILTRES.some((k) => (k === 'prix' ? comptes.bornes && comptes.bornes.prixMin != null : k === 'periode' ? comptes.bornes && comptes.bornes.du != null : (comptes[k] || []).length > 0 || choix[k]));
+  if (!montrer('compte') && !montrer('statut') && !aFeuille && !nTous) return null;
+  return (
+    <div className="vrm-rg-facettes" role="group" aria-label={tr('glisser.filtrer')} data-glisser-facettes={cote} data-rf-rangee={cote} data-rf-actifs={nTous}>
+      {montrer('compte') ? <MenuFacette cote={cote} k="compte" vals={comptes.compte || []} v={choix.compte} onChoix={onChoix}/> : null}
+      {montrer('statut') ? <MenuFacette cote={cote} k="statut" vals={comptes.statut || []} v={choix.statut} onChoix={onChoix}/> : null}
+      {aFeuille ? <button type="button" className="vrm-rg-facette vrm-rf-ouvrir" aria-pressed={nFeuille ? 'true' : 'false'} aria-haspopup="dialog" data-rf-filtres={cote} data-rf-badge={nFeuille} onClick={onFiltres}>
+        {Icon ? <Icon name="filter" size={14}/> : null}<span className="vrm-rg-facette-txt">{tr('rlf.filtres')}</span>{nFeuille ? <span className="vrm-rf-badge" aria-label={tr('rlf.actifs', { n: String(nFeuille) })}>{nFeuille}</span> : null}
+      </button> : null}
+      {nTous ? <button type="button" className="vrm-rf-effacer" data-rf-effacer={cote} onClick={onEffacer}>{tr('rlf.effacer')}</button> : null}
     </div>
   );
+}
+const isoJour = (t) => { if (t == null) return ''; const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const deJour = (s) => { if (!s) return undefined; const t = Date.parse(s + 'T00:00:00'); return Number.isFinite(t) ? t : undefined; };
+// LA FEUILLE « FILTRES » (portail, au-dessus de l'écran ; retour du téléphone = fermer) : Plateforme, Marque, Taille, Couleur,
+// État, Vendeur, Prix, Période — seulement les sections qui ont des valeurs lues. « Voir N » ferme (N = la liste montrée).
+function FeuilleFiltres({ cote, comptes, choix, onChoix, onBornes, onEffacer, onFermer, n, Retour, Icon, zIndex, style }) {
+  const sections = [];
+  const puces = (k) => (comptes[k] || []).length > 1 || choix[k] ? (
+    <div className="vrm-rf-puces" role="group" aria-label={tr('rlf.' + k)}>
+      {(comptes[k] || []).map((f) => { const on = choix[k] === f.cle; return (
+        <button key={f.cle} type="button" className="vrm-rg-filtre vrm-rf-puce" aria-pressed={on ? 'true' : 'false'} data-rf-valeur={k + ':' + f.cle} data-rf-n={f.n} onClick={() => onChoix(k, on ? '' : f.cle)}>
+          {k === 'couleur' ? <span className="vrm-rf-teinte" data-rf-teinte={f.cle} style={{ background: TEINTES[f.cle] || 'transparent' }} aria-hidden="true"/> : null}
+          {libelleValeur(k, f)}<span className="vrm-rg-n">{f.n}</span></button>); })}
+    </div>) : null;
+  const menu = (k) => (comptes[k] || []).length > 1 || choix[k] ? (
+    <label className="vrm-rf-select"><span className="vrm-rf-select-txt">{(() => { const f = (comptes[k] || []).find((x) => x.cle === choix[k]); return f ? libelleValeur(k, f) : tr('rlf.' + k + '.tous'); })()}</span><Chevron/>
+      <select value={choix[k] || ''} aria-label={tr('rlf.' + k)} data-rf-select={cote + ':' + k} onChange={(e) => onChoix(k, e.target.value)}>
+        <option value="">{tr('rlf.' + k + '.tous')}</option>
+        {(comptes[k] || []).map((f) => <option key={f.cle} value={f.cle}>{libelleValeur(k, f)} ({f.n})</option>)}
+      </select></label>) : null;
+  const ajouter = (k, corps, note = null) => { if (corps) sections.push(<section key={k} className="vrm-rf-section" data-rf-section={k}><h4 className="vrm-rf-h">{tr('rlf.' + k)}</h4>{corps}{note}</section>); };
+  ajouter('site', puces('site'));
+  ajouter('marque', menu('marque'));
+  ajouter('taille', (comptes.taille || []).length > 12 ? menu('taille') : puces('taille'));
+  ajouter('couleur', puces('couleur'), (comptes.couleur || []).length ? <p className="vrm-rf-note" data-rf-devinee="">{tr('rlf.couleur.devinee')}</p> : null);
+  ajouter('etat', puces('etat'));
+  ajouter('vendeur', menu('vendeur'));
+  const B = comptes.bornes || {};
+  if (B.prixMin != null || choix.prixMin != null || choix.prixMax != null) ajouter('prix', (
+    <div className="vrm-rf-bornes">
+      <label className="vrm-rf-borne"><span>{tr('rlf.de')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMin ?? ''} placeholder={B.prixMin != null ? String(Math.floor(B.prixMin)) : ''} data-rf-prix="min" onChange={(e) => onBornes({ prixMin: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.a')}</span><input type="number" inputMode="decimal" min="0" step="1" value={choix.prixMax ?? ''} placeholder={B.prixMax != null ? String(Math.ceil(B.prixMax)) : ''} data-rf-prix="max" onChange={(e) => onBornes({ prixMax: e.target.value === '' ? undefined : e.target.value })}/><span aria-hidden="true">€</span></label>
+    </div>), B.sansPrix ? <p className="vrm-rf-note" data-rf-sans-prix={B.sansPrix}>{tr('rlf.sansPrix', { n: String(B.sansPrix) })}</p> : null);
+  if (B.du != null || choix.du != null || choix.au != null) ajouter('periode', (
+    <div className="vrm-rf-bornes">
+      <label className="vrm-rf-borne"><span>{tr('rlf.du')}</span><input type="date" value={isoJour(choix.du)} min={isoJour(B.du)} max={isoJour(B.au)} data-rf-date="du" onChange={(e) => onBornes({ du: deJour(e.target.value) })}/></label>
+      <label className="vrm-rf-borne"><span>{tr('rlf.au')}</span><input type="date" value={isoJour(choix.au)} min={isoJour(B.du)} max={isoJour(B.au)} data-rf-date="au" onChange={(e) => onBornes({ au: deJour(e.target.value) })}/></label>
+    </div>), B.sansDate ? <p className="vrm-rf-note" data-rf-sans-date={B.sansDate}>{tr('rlf.sansDate', { n: String(B.sansDate) })}</p> : null);
+  return createPortal(
+    <div className="vrm-rf-voile" data-rf-feuille={cote} style={{ zIndex, ...style }} onClick={onFermer}>
+      {Retour ? <Retour fermer={onFermer}/> : null}
+      <div className="vrm-rf-feuille" role="dialog" aria-modal="true" aria-label={tr('rlf.titre.' + cote)} onClick={(e) => e.stopPropagation()}>
+        <header className="vrm-rf-tete">
+          <h3 className="vrm-rf-titre">{tr('rlf.titre.' + cote)}</h3>
+          <button type="button" className="vrm-rg-fermer" aria-label={tr('glisser.fermer')} data-rf-fermer="" onClick={onFermer}>{Icon ? <Icon name="close" size={20}/> : '×'}</button>
+        </header>
+        <div className="vrm-rf-corps">{sections.length ? sections : <p className="vrm-rf-note">{tr('rlf.rien')}</p>}</div>
+        <footer className="vrm-rf-pied">
+          <button type="button" className="vrm-rf-effacer" data-rf-feuille-effacer="" onClick={onEffacer} disabled={!nombreActifs(choix, DANS_FILTRES)}>{tr('rlf.effacer')}</button>
+          <button type="button" className="vrm-rg-oui vrm-rf-voir" data-rf-voir={n} onClick={onFermer}>{tr('rlf.voir', { n: String(n) })}</button>
+        </footer>
+      </div>
+    </div>, document.body);
 }
 const jourCourt = (d) => { const t = Date.parse(d || ''); if (!Number.isFinite(t)) return ''; try { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
 
 export default function RelierGlisser({ achats, liens, tresProbables = null, cibles = [], prixDe, compteDe = () => '', photoDe = () => '', tailleDe = () => '',
   onRelier, onListe = null, onFermer, Photo, Icon, Retour = null, zIndex = 1400, C = {}, achatInitial = '', cibleInitiale = '',
-  details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true }) {
+  details = undefined, marqueDe = null, couleursDe = null, recuDe = null, siteDe = () => 'vinted', ciblesPretes = true,
+  compteCleDe = null, statutAchatDe = null }) {
   // (20 nov., Julien) Seuls les achats REÇUS ou RETIRÉS (`recuDe`, l'étape « Arrivé » de l'app) ; les deux listes du plus
   // récent au plus ancien (achat : sa commande ; vente : sa date ; annonce : sa mise en ligne).
   const L = useMemo(() => { const l = listesGlisser({ achats, liens, tresProbables, cibles });
@@ -78,17 +152,36 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   // d'en face sous le doigt. Les listes arrivent par tranches de 60 (2 000 achats ne figent plus l'écran).
   const [ongletTel, setOngletTel] = useState('achats');
   // (19 nov., Julien) Les filtres : à gauche « Libres · Déjà reliés », à droite « Toutes · En ligne · Vendues ».
-  const [filtreA, setFiltreA] = useState('libres'), [filtreC, setFiltreC] = useState('toutes');
+  const [filtreA, setFiltreA] = useState('libres');
   const [qA, setQA] = useState(''), [qC, setQC] = useState('');   // la recherche de chaque liste
   const [nVusA, setNVusA] = useState(60), [nVusC, setNVusC] = useState(60);
-  // (20 nov.) Plateforme, marque, taille — des deux côtés, GARDÉES sur l'appareil (`vrm_relier_filtres`).
-  const [facChoix, setFacChoix] = useState(() => lireFiltresGardes());
-  const choisirFacette = (cote, k, v) => { setFacChoix((f) => { const n = { ...f, [cote]: { ...(f[cote] || {}), [k]: v || undefined } }; if (!v) delete n[cote][k]; garderFiltres(n); return n; }); if (cote === 'achats') setNVusA(60); else setNVusC(60); };
-  const lireA = useMemo(() => ({ site: (x) => { try { return siteDe(x.a) || 'vinted'; } catch (_) { return ''; } },
-    marque: (x) => (typeof marqueDe === 'function' ? marqueDe(String((x.a && x.a.title) || '')) || '' : ''), taille: (x) => tailleDe(x.a) || '' }),
+  // (1er déc., lot relier-filtres) Compte · Statut · (à droite) Type · « Filtres » : plateforme, marque, taille, couleur, état,
+  // vendeur, prix, période — des deux côtés, GARDÉS sur l'appareil (`vrm_relier_filtres_2` ; l'ancien `vrm_relier_filtres` repris une fois).
+  const [choix, setChoix] = useState(() => {
+    let g = lireChoixGardes();
+    try { if (typeof localStorage !== 'undefined' && localStorage.getItem(CLE_FILTRES_RELIER) == null) { const v = lireFiltresGardes(); g = { achats: choixPropre(v.achats), cibles: choixPropre(v.cibles) }; } } catch (_) {}
+    return g;
+  });
+  const [feuille, setFeuille] = useState('');   // 'achats' | 'cibles' : la feuille « Filtres » ouverte
+  const poserChoix = (cote, f) => { setChoix((c) => { const n = { ...c, [cote]: choixPropre(f(c[cote] || {})) }; garderChoix(n); return n; }); if (cote === 'achats') setNVusA(60); else setNVusC(60); };
+  const choisirFacette = (cote, k, v) => poserChoix(cote, (c) => ({ ...c, [k]: v || undefined }));
+  const titreA = (x) => String((x && x.a && x.a.title) || '');
+  const detailA = (x) => (details && x && x.a ? details[String(x.a.transaction_id || '')] || null : null);
+  const lireA = useMemo(() => ({
+    compte: (x) => { if (typeof compteCleDe !== 'function') return ''; const c = compteCleDe(x.a); return c && c.cle ? c : ''; },
+    statut: (x) => (typeof statutAchatDe === 'function' ? statutAchatDe(x.a) || PAS_SU : ''),
+    site: (x) => { try { return siteDe(x.a) || 'vinted'; } catch (_) { return ''; } },
+    marque: (x) => (typeof marqueDe === 'function' ? marqueDe(titreA(x)) || '' : ''), taille: (x) => tailleDe(x.a) || '',
+    couleur: (x) => couleursDevinees(titreA(x), couleursDe),   // ⚠️ DEVINÉE (mots du titre) : pour filtrer, jamais pour relier
+    etat: (x) => { const d = detailA(x); return d && Array.isArray(d.etats) ? d.etats : []; },   // lu chez Vinted (détail de l'achat)
+    vendeur: (x) => { const d = detailA(x); return (d && d.vendeur) || ''; },
+    prix: (x) => { const l = lotDe(x.a); return l && l.lot ? null : prixDe(x.a); }, date: (x) => (x.a && x.a.date) || null }),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [details]);
+  const lireC = useMemo(() => ({ type: (c) => c.genre || '', compte: (c) => c.compte || '', statut: (c) => c.statut || PAS_SU, site: (c) => c.site || 'vinted', marque: (c) => c.marque || '', taille: (c) => c.taille || '',
+    couleur: (c) => couleursDevinees(c.titre, couleursDe), etat: (c) => c.etat || '', prix: (c) => c.prix, date: (c) => c.ts }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   []);
-  const lireC = useMemo(() => ({ site: (c) => c.site || 'vinted', marque: (c) => c.marque || '', taille: (c) => c.taille || '' }), []);
   const corpsRef = useRef(null), finA = useRef(null), finC = useRef(null), tirer = useRef(null);
   const bordDepuis = useRef(0), vientDeGlisser = useRef(false), appui = useRef(null), minuteur = useRef(0), raf = useRef(0), pos = useRef({ x: 0, y: 0 }), listeCibles = useRef(null), carteSource = useRef(null), survolRef = useRef('');
   const parTx = useMemo(() => new Map((L.achats || []).map((x) => [x.tx, x])), [L.achats]);
@@ -237,16 +330,17 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
   const relies = useMemo(() => achatsRelies({ achats, liens }), [achats, liens]);
   const nRelies = Array.isArray(relies) ? relies.length : null;
   // « Très probable » : seulement pour la vente / l'annonce CHOISIE, et ces achats-là en tête.
-  const baseA = filtreA === 'relies' ? relies : L.achats;
-  const facA = useMemo(() => facettesDe(baseA, lireA), [baseA, lireA]);
-  const choixA = useMemo(() => choixValides(facChoix.achats, facA), [facChoix.achats, facA]);
-  const achatsVus = useMemo(() => chercherAchats(filtrerFacettes(filtreA === 'relies' ? relies : marquerPour(L.achats, tresProbables, cibleChoisie), choixA, lireA), qA, { compteDe, marqueDe, tailleDe }),
+  // (1er déc.) La recherche d'abord, puis le choix (Compte, Statut, Filtres) ; les compteurs : le même calcul que la liste.
+  const baseA = useMemo(() => chercherAchats(filtreA === 'relies' ? relies : marquerPour(L.achats, tresProbables, cibleChoisie), qA, { compteDe, marqueDe, tailleDe }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtreA, relies, L.achats, tresProbables, cibleChoisie, qA, choixA]);
-  const nCibles = useMemo(() => compterCibles(L.cibles), [L.cibles]);
-  const facC = useMemo(() => facettesDe(filtrerCibles(L.cibles, filtreC), lireC), [L.cibles, filtreC, lireC]);
-  const choixC = useMemo(() => choixValides(facChoix.cibles, facC), [facChoix.cibles, facC]);
-  const ciblesVues = useMemo(() => chercherCibles(filtrerFacettes(filtrerCibles(L.cibles, filtreC), choixC, lireC), qC), [L.cibles, filtreC, qC, choixC, lireC]);
+    [filtreA, relies, L.achats, tresProbables, cibleChoisie, qA]);
+  const choixA = choix.achats || {}, choixC = choix.cibles || {};
+  const comptesA = useMemo(() => compterRelier(Array.isArray(baseA) ? baseA : [], choixA, lireA, { ordreStatuts: STATUTS_ACHAT }), [baseA, choixA, lireA]);
+  const achatsVus = useMemo(() => filtrerRelier(baseA, choixA, lireA), [baseA, choixA, lireA]);
+  const baseC = useMemo(() => chercherCibles(L.cibles, qC), [L.cibles, qC]);
+  const comptesC = useMemo(() => compterRelier(baseC, choixC, lireC, { ordreStatuts: STATUTS_CIBLE }), [baseC, choixC, lireC]);
+  const ciblesVues = useMemo(() => filtrerRelier(baseC, choixC, lireC), [baseC, choixC, lireC]);
+  const typesC = typesChoisis(choixC);
   // Un choix fait (achat ou article) : la liste d'en face revient à « Libres » / garde son filtre.
   useEffect(() => { if (cibleChoisie && filtreA !== 'libres') setFiltreA('libres'); }, [cibleChoisie, filtreA]);
   const carteAchat = (x, flottante = false) => {
@@ -262,7 +356,7 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <span className="vrm-rg-titre">{a.title || '—'}</span>
           <span className="vrm-rg-sous">{sous}</span>
           {x.pour && !flottante ? <span className="vrm-rg-propose" data-glisser-propose={cibleChoisie}>{tr('liaison.niveau.tresProbable')}</span> : null}
-          {x.relie ? <span className="vrm-rg-propose" data-glisser-deja-relie="">{tr('glisser.dejaRelie')}</span> : null}
+          {x.relie ? <BoutonRelie titre={a.title || ''} attrs={{ 'data-glisser-deja-relie': '' }}/> : null}
         </span>
         <span className="vrm-rg-prix">{lot ? tr('glisser.lot') : px != null ? montant(px) : '—'}</span>
       </>
@@ -318,17 +412,19 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
               onChange={(e) => { setQA(e.target.value); setNVusA(60); }}/>
             {qA ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="achats" onClick={() => { setQA(''); setNVusA(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
-          <Facettes cote="achats" facettes={facA} choix={choixA} onChoix={(k, v) => choisirFacette('achats', k, v)}/>
+          <RangeeFiltres cote="achats" comptes={comptesA} choix={choixA} Icon={Icon} onChoix={(k, v) => choisirFacette('achats', k, v)} onFiltres={() => setFeuille('achats')}
+            onEffacer={() => poserChoix('achats', () => ({}))}/>
           <ul className="vrm-rg-liste" data-glisser-achats={nA == null ? '' : String(nA)} data-glisser-achats-vus={Array.isArray(achatsVus) ? String(achatsVus.length) : ''}>
             {achatsVus === undefined ? <li className="vrm-rg-vide">…</li>
               : achatsVus === null ? <li className="vrm-rg-vide">{tr('glisser.pasSu')}</li>
-              : !achatsVus.length ? <li className="vrm-rg-vide" data-glisser-vide="achats">{qA ? tr('glisser.aucuneFiltre') : filtreA === 'relies' ? tr('glisser.aucunRelie') : tr('glisser.aucunAchat')}</li>
+              : !achatsVus.length ? <li className="vrm-rg-vide" data-glisser-vide="achats">{qA || nombreActifs(choixA) ? tr('glisser.aucuneFiltre') : filtreA === 'relies' ? tr('glisser.aucunRelie') : tr('glisser.aucunAchat')}</li>
               : achatsVus.slice(0, nVusA).map((x) => (x.relie ? (
                 <li key={'r' + x.tx}>
-                  <div className="vrm-rg-carte vrm-rg-achat is-relie" data-glisser-relie={x.tx}>{carteAchat(x)}</div>
+                  <div className="vrm-rg-carte vrm-rg-achat is-relie" data-glisser-relie={x.tx} data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}>{carteAchat(x)}</div>
                 </li>) : (
                 <li key={x.tx}>
                   <button type="button" className="vrm-rg-carte vrm-rg-achat" data-glisser-achat={x.tx} data-glisser-ts={Date.parse((x.a && x.a.date) || '') || undefined} aria-pressed={choisi === x.tx}
+                    data-rf-statut={lireA.statut(x) || undefined} data-rf-compte={(lireA.compte(x) || {}).cle || undefined}
                     data-glisser-source={leve && leve.tx === x.tx ? '1' : undefined}
                     onPointerDown={(e) => debut(e, x)} onContextMenu={(e) => e.preventDefault()}
                     onClick={() => toucherAchat(x)}>
@@ -345,10 +441,13 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <div className="vrm-rg-entete">
           <h3 className="vrm-rg-h3">{tr('glisser.cibles')}</h3>
           {L.cibles.length ? (
-            <div className="vrm-rg-filtres" role="group" aria-label={tr('glisser.filtrer')} data-glisser-filtre-cibles={filtreC}>
-              {[['toutes', tr('glisser.filtre.toutes'), nCibles.toutes], ['annonce', tr('glisser.filtre.enLigne'), nCibles.annonce], ['vente', tr('glisser.filtre.vendues'), nCibles.vente]].map(([k, lib, n]) => (
-                <button key={k} type="button" className="vrm-rg-filtre" aria-pressed={filtreC === k} data-glisser-filtre={k} onClick={() => { setFiltreC(k); setNVusC(60); }}>
-                  {lib}<span className="vrm-rg-n">{n}</span></button>))}
+            // (1er déc., Julien) CHOISIR ce qu'on voit : Annonces · Ventes · En attente — plusieurs à la fois (remplace Toutes /
+            // En ligne / Vendues) ; le compteur de chacune vient du même calcul que la liste.
+            <div className="vrm-rg-filtres" role="group" aria-label={tr('rlf.type')} data-glisser-filtre-cibles={typesC.join(',')} data-rf-types={typesC.join(',')}>
+              {TYPES_CIBLE.map((t) => { const f = (comptesC.type || []).find((x) => x.cle === t); const on = typesC.includes(t) && typesC.length < TYPES_CIBLE.length;
+                if (!on && !L.cibles.some((c) => c && c.genre === t)) return null;   // un type absent de la liste n'est pas proposé
+                return <button key={t} type="button" className="vrm-rg-filtre" aria-pressed={on ? 'true' : 'false'} data-glisser-filtre={t} data-rf-type={t} data-rf-n={f ? f.n : 0}
+                  onClick={() => poserChoix('cibles', (c) => basculerType(c, t))}>{tr('rlf.type.' + t)}<span className="vrm-rg-n">{f ? f.n : 0}</span></button>; })}
             </div>
           ) : null}
           </div>
@@ -358,7 +457,8 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
               onChange={(e) => { setQC(e.target.value); setNVusC(60); }}/>
             {qC ? <button type="button" className="vrm-rg-cherche-x" aria-label={tr('glisser.effacer')} data-glisser-cherche-effacer="cibles" onClick={() => { setQC(''); setNVusC(60); }}><Icon name="close" size={16}/></button> : null}
           </label>
-          <Facettes cote="cibles" facettes={facC} choix={choixC} onChoix={(k, v) => choisirFacette('cibles', k, v)}/>
+          <RangeeFiltres cote="cibles" comptes={comptesC} choix={choixC} Icon={Icon} onChoix={(k, v) => choisirFacette('cibles', k, v)} onFiltres={() => setFeuille('cibles')}
+            onEffacer={() => poserChoix('cibles', (c) => (c.type ? { type: c.type } : {}))}/>
           <ul className="vrm-rg-liste" ref={listeCibles} data-glisser-cibles={String(L.cibles.length)} data-glisser-cibles-vues={String(ciblesVues.length)}>
             {!L.cibles.length ? <li className="vrm-rg-vide" data-glisser-vide="cibles">{tr('glisser.aucuneCible')}</li>
               : !ciblesVues.length ? <li className="vrm-rg-vide" data-glisser-vide="cibles-filtre">{tr('glisser.aucuneFiltre')}</li>
@@ -367,12 +467,12 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
               const propose = achatLeve && achatLeve.propose === String(c.key);
               return (
                 <li key={c.key}>
-                  <button type="button" className="vrm-rg-carte vrm-rg-cible" data-glisser-cible={c.key} data-glisser-ici={choisi ? c.key : undefined} aria-pressed={cibleChoisie === String(c.key)} data-glisser-genre={c.genre} data-glisser-site={c.site || 'vinted'} data-glisser-ts={c.ts || undefined} data-glisser-survol={actif ? '1' : undefined} data-glisser-attendue={propose ? '1' : undefined}
+                  <button type="button" className="vrm-rg-carte vrm-rg-cible" data-glisser-cible={c.key} data-glisser-ici={choisi ? c.key : undefined} aria-pressed={cibleChoisie === String(c.key)} data-glisser-genre={c.genre} data-rf-statut={c.statut || undefined} data-rf-compte={c.compte && c.compte.cle ? c.compte.cle : undefined} data-glisser-site={c.site || 'vinted'} data-glisser-ts={c.ts || undefined} data-glisser-survol={actif ? '1' : undefined} data-glisser-attendue={propose ? '1' : undefined}
                     onClick={() => toucherCible(c)}>
                     <span className="vrm-rg-photo" aria-hidden="true">{c.photo ? <Photo src={c.photo} alt="" loading="lazy" decoding="async" draggable={false}/> : <Icon name="image" size={20}/>}</span>
                     <span className="vrm-rg-texte">
                       <span className="vrm-rg-titre">{c.num ? <b className="vrm-rg-num">N°{c.num}</b> : null}{c.titre || '—'}</span>
-                      <span className="vrm-rg-sous">{[c.site && c.site !== 'vinted' ? NOM_SITE_RG[c.site] || c.site : '', c.genre === 'vente' ? tr('glisser.vendue') : tr('glisser.enVente'), c.taille ? tr('faits.taille', { taille: String(c.taille).replace('.', ',') }) : '', c.sous].filter(Boolean).join(' · ')}</span>
+                      <span className="vrm-rg-sous">{[c.site && c.site !== 'vinted' ? NOM_SITE_RG[c.site] || c.site : '', c.statut ? tr('rlf.statut.' + c.statut) : c.genre === 'vente' ? tr('glisser.vendue') : tr('glisser.enVente'), c.compte && c.compte.libelle ? c.compte.libelle : '', c.taille ? tr('faits.taille', { taille: String(c.taille).replace('.', ',') }) : '', c.sous].filter(Boolean).join(' · ')}</span>
                       {accordCible(c)}
                     </span>
                     {choisi ? <span className="vrm-rg-ici" aria-hidden="true">{tr('glisser.relierIci')}</span> : null}
@@ -390,6 +490,12 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <div className="vrm-rg-flotte-in vrm-rg-carte vrm-rg-achat">{carteAchat(achatLeve, true)}</div>
         </div>
       ) : null}
+      {feuille ? <FeuilleFiltres cote={feuille} comptes={feuille === 'achats' ? comptesA : comptesC} choix={feuille === 'achats' ? choixA : choixC}
+        n={feuille === 'achats' ? (Array.isArray(achatsVus) ? achatsVus.length : 0) : ciblesVues.length} Retour={Retour} Icon={Icon} zIndex={zIndex + 3}
+        style={{ '--rg-fond': C.bg, '--rg-carte': C.card, '--rg-encre': C.text, '--rg-gris': C.muted, '--rg-filet': C.border, '--rg-accent': C.accent, '--rg-sur-accent': C.onAccent }}
+        onChoix={(k, v) => choisirFacette(feuille, k, v)} onBornes={(b) => poserChoix(feuille, (c) => ({ ...c, ...b }))}
+        onEffacer={() => poserChoix(feuille, (c) => { const n = { ...c }; for (const k of ['site', 'marque', 'taille', 'couleur', 'etat', 'vendeur', 'prixMin', 'prixMax', 'du', 'au']) delete n[k]; return n; })}
+        onFermer={() => setFeuille('')}/> : null}
       {confirme ? (
         <div className="vrm-rg-question" role="alertdialog" aria-live="assertive" data-glisser-question={`${confirme.a.transaction_id}>${confirme.cible.key}`}>
           <p className="vrm-rg-question-texte">{phraseConfirmation({ cible: confirme.cible, prix: prixDe(confirme.a), lot: lotDe(confirme.a).lot }, tr, montant)}</p>

@@ -644,7 +644,9 @@ const PreparerFiche = aLaDemande(() => import('../depot/PreparerFiche.jsx'));   
 // (28 nov., publier-achat-prixmini) « Relier à un achat » / « Prix minimum accepté » avant chaque publication (src/publier/) :
 // l'écran publie SES outils d'achat (une règle, un propriétaire) ; l'héritage d'un article « En attente » par son annonce.
 import { poserOutilsAchat } from '../publier/outilsAchat.js';
-import { heritageAvant, liensAvecFiches } from '../publier/avantPublier.js';
+import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../publier/avantPublier.js';
+// (1er déc., lot relier-filtres) Les statuts de « Relier achats et ventes », TRADUITS des règles existantes (jamais réécrites).
+import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination } from '../republierMain.js';
@@ -14417,6 +14419,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     }
     poserAConfirmerEA('ventes', eaAttenteV); poserReconnuesEA(eaReconnuesV);
+    // (1er déc., lot relier-filtres) L'HÉRITAGE DES VENTES, comme pour l'annonce (`heritageAvant`) : une vente reconnue PAR IDENTITÉ
+    // comme un article « En attente » (`enAttente.fiche`, <en-attente-vente>) prend l'achat relié et le prix de SA fiche — rien
+    // d'écrasé (un lien ou un prix déjà posé sur la vente reste) ; jamais par ressemblance : sans `enAttente.fiche`, rien.
+    { const fichesEAV = load(CLE_FICHES_EA, {}) || {};
+      for (const [tid, e] of Object.entries(ovNext)) { const fid = e && e.enAttente && e.enAttente.fiche; const fEA = fid ? fichesEAV[fid] : null;
+        if (!fEA || cleNum(fEA.numero) !== cleNum(e.numero)) continue;
+        const hv = heritageAvant(fEA, e); delete hv.min; delete hv.minAt;
+        if (Object.keys(hv).length) { ovNext[tid] = { ...e, ...hv }; changed = true; } } }
     if (changed) {
       setSaleOv(ovNext); save('vinted_sale_overrides', ovNext);
     }
@@ -17767,7 +17777,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // et ceux des articles en attente (30 nov., `liensAvecFiches`) — et propose le prix du REÇU par la MÊME règle
   // (`propositionPrixAchat`) ; un lot n'est jamais divisé.
   const outilsAchatAvant = useMemo(() => ({ charger: chargerAchats,
-    get liens() { return liensAvecFiches(liensAchats, load('vrm_fiches_neuves', {}) || {}, numeros); },
+    get liens() { return liensAvecFiches(liensAchats, load('vrm_fiches_neuves', {}) || {}, numeros, saleOv); },
     marqueDe: extractBrand, couleursDe: extractColors, modeleDe: extractModel,
     proposition: (a) => propositionPrixAchat({ identite: { achat: a, par: 'choix' }, ventilationDe: ventilationDeTx, estLot: (x) => lotDe(x).lot || estLotApp(x) }),
     accNom: (a) => (a && a._acc ? accNameOf(a._acc) || '' : ''), photoDe: orderPhoto, estLot: (a) => lotDe(a).lot || estLotApp(a) }),
@@ -17892,6 +17902,38 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (cible._saleTx) setSaleOverride(cible._saleTx, patch); else updatePair(cible, patch);
     setPickerFor(null);
     toast('Achat délié');
+  };
+  // (1er déc., lot relier-filtres — Julien : « quand un article est déjà relié, le bouton Relier doit être VERT ») Le toucher sur
+  // « Relié » MONTRE l'achat relié (son instantané `buyFrom` : titre, prix, date, compte) et permet de DÉLIER, confirmé en une
+  // phrase puis annulable (`gesteVrm`) : le lien part (le prix posé PAR le lien aussi, `patchDelier` — un prix tapé reste) et le
+  // couple est rangé dans « Ce n'est pas lui » (la même proposition ne revient pas). La même écriture que « Délier » de la fiche.
+  // l = { k: clé de la carte, id, e: l'entrée LUE, num, keys: [clés d'article pour le refus] }.
+  const voirRelie = async (l) => {
+    if (!l || !l.e || l.e.buyFromId == null || String(l.e.buyFromId) === '') return;
+    const bf = l.e.buyFrom && typeof l.e.buyFrom === 'object' ? l.e.buyFrom : {};
+    const titre = String(bf.title || '').slice(0, 80) || '—';
+    const px = Number(bf.price); const d = Date.parse(bf.date || '');
+    const desc = [titre, Number.isFinite(px) && px > 0 ? prixCourt(px) : '', Number.isFinite(d) ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '', bf.account || ''].filter(Boolean).join(' · ');
+    const choix = await askChoix({ title: tr('relie.titre'), desc, options: [['delier', tr('relie.delier')]], cancel: VERBES.annuler });
+    if (choix !== 'delier') return;
+    const ok = await askConfirm({ title: tr('fd.delier.titre'), desc: tr(l.num ? 'fd.delier.phrase' : 'fd.delier.phrase.art', { titre: titre.slice(0, 60), n: l.num || '—' }), ok: tr('fd.delier.ok'), cancel: VERBES.annuler });
+    if (ok !== true) return;
+    const patch = patchDelier(l.e); if (!patch) return;
+    const ops = [{ k: l.k, type: 'champs', id: String(l.id), apres: patch, avant: { buyPrice: l.e.buyPrice, buyFromId: l.e.buyFromId, buyFrom: l.e.buyFrom } }];
+    const refus = load('vrm_liaison_refus', {}) || {};
+    for (const key of (l.keys || [])) { const id = cleRefusLiaison(key, String(l.e.buyFromId)); if (!refus[id]) ops.push({ k: 'vrm_liaison_refus', type: 'cle', id, apres: new Date().toISOString(), avant: undefined }); }
+    gesteVrm(tr('fd.delier.fait', { n: l.num || '—' }), ops, {}, () => { setTimeout(() => { try { emettreClesRelues([l.k, 'vrm_liaison_refus']); } catch (_) {} signalerAchatsVentes(); }, 700); });
+  };
+  // La vente Vinted reliée : le lien vit sur la VENTE (`vinted_sale_overrides`) ou sur la FICHE de son annonce (identité).
+  const lienDeVente = (o) => {
+    if (!o || o.transaction_id == null) return null;
+    const tx = String(o.transaction_id); const ov = load('vinted_sale_overrides', {}) || {}; const fiches = load('vinted_annonce_numeros', {}) || {};
+    const r = (e) => !!(e && e.buyFromId != null && String(e.buyFromId) !== '');
+    let idf = null; try { idf = identiteAnnonce(o); } catch (_) { idf = null; }
+    const keys = [cleArticleVente(tx), ...(idf ? [cleArticleAnnonce(idf)] : [])];
+    if (r(ov[tx])) return { k: 'vinted_sale_overrides', id: tx, e: ov[tx], num: String(ov[tx].numero || ''), keys };
+    if (idf && r(fiches[String(idf)])) return { k: 'vinted_annonce_numeros', id: String(idf), e: fiches[String(idf)], num: String(fiches[String(idf)].numero || ''), keys };
+    return null;
   };
   // (6 nov., vague 2 · point 4) « Relier » depuis la file « Sans achat relié » : SON tap, sur CETTE annonce.
   const relierAchatAnnonce = async (it, a) => {
@@ -18179,36 +18221,50 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [glisserOuvert, faitsSitesTic]);
+  // (1er déc.) Les fiches « En attente » relues après un geste (relier / annuler) ou une écriture d'un autre appareil.
+  const [eaGlisserTic, setEaGlisserTic] = useState(0);
+  useEffect(() => { if (!glisserOuvert) return undefined; const off = onCleRelue(CLE_FICHES_EA, () => setEaGlisserTic((t) => t + 1)); return () => { try { off && off(); } catch (_) {} }; }, [glisserOuvert]);
   // Les liens d'achat de l'écran : ceux des fiches et des ventes, ET ceux posés sur une annonce d'un autre site.
   const liensGlisser = useMemo(() => {
     if (!glisserOuvert) return liensAchats;
-    const m = new Map(liensAchats);
+    // (1er déc., lot relier-filtres) + les achats reliés à une fiche « En attente » pas encore héritée (`liensAvecFiches`, la
+    // même règle que « Relier un achat ») : un achat déjà relié à un article en attente n'est plus « libre ».
+    const m = new Map(liensAvecFiches(liensAchats, load(CLE_FICHES_EA, {}) || {}, numeros, saleOv));
     const faits = load('vrm_articles_sites', {}) || {};
     for (const e of Object.values(faits)) { if (!e || e.buyFromId == null || String(e.buyFromId) === '') continue; const k = String(e.buyFromId); m.set(k, (m.get(k) || 0) + 1); }
     for (const [c, tx] of reliesSitesIci) { if (faits[c] && faits[c].buyFromId != null && String(faits[c].buyFromId) !== '') continue; m.set(tx, (m.get(tx) || 0) + 1); }
     return m;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, liensAchats, faitsSitesTic, reliesSitesIci]);
+  }, [glisserOuvert, liensAchats, faitsSitesTic, reliesSitesIci, eaGlisserTic, numeros, saleOv]);
   const ciblesGlisser = useMemo(() => {
     if (!glisserOuvert) return [];
     const jour = (t) => { const d = typeof t === 'number' ? t : Date.parse(t || ''); return Number.isFinite(d) ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; };
     const prixTxt = (v) => { const n = Number(v && typeof v === 'object' ? v.amount : v); return Number.isFinite(n) && n > 0 ? `${n.toFixed(2).replace('.', ',')}\u00a0€` : ''; };
+    // (1er déc., lot relier-filtres) Le COMPTE (identifiant + nom) et le STATUT de chaque ligne, par les règles de l'app ;
+    // le prix (nombre) et l'état de l'article quand ils sont lus — rien de deviné.
+    const prixNb = (v) => { const n = Number(v && typeof v === 'object' ? v.amount : v); return Number.isFinite(n) && n > 0 ? n : null; };
+    const compteV = (acc) => (acc && acc.vinted_user_id != null ? { cle: 'vinted:' + String(acc.vinted_user_id), libelle: accNameOf(acc) || '' } : '');
+    const NOMS_S = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
+    const etatLu = (it) => { const v = it && (it.status || it.condition); return typeof v === 'string' ? v : ''; };
     const out = [];
     for (const x of (fileAchat || [])) { const f = x.fiche || numeros[x.id] || {};
       out.push({ key: cleArticleAnnonce(x.id), genre: 'annonce', id: String(x.id), titre: (x.item && x.item.title) || '', photo: (x.item && x.item.photo) || '', num: f.numero ? String(f.numero) : '',
         taille: String((x.item && (x.item.size || x.item.size_title)) || f.size || ''),   // (17 nov., lot relier-taille) « ✓ même taille »
         site: 'vinted', ts: x.ts || null, marque: String((x.item && (x.item.brand || x.item.brand_title)) || extractBrand(String((x.item && x.item.title) || '')) || ''),
+        compte: compteV(x.item && x.item._acc), statut: statutAnnonceVinted(etatAnnonceVinted(x.item || {})), prix: prixNb(x.item && x.item.price), etat: etatLu(x.item),
         sous: [prixTxt(x.item && x.item.price), x.ts ? tr('liaison.enLigneLe', { date: jour(x.ts) }) : ''].filter(Boolean).join(' · ') }); }
     const vues = new Set(out.map((c) => c.key));
     for (const x of (fileAchatHorsLigne || [])) { const k = cleArticleAnnonce(x.id); if (vues.has(k)) continue; vues.add(k); const f = x.fiche || numeros[x.id] || {};
       out.push({ key: k, genre: 'annonce', id: String(x.id), titre: (x.item && x.item.title) || '', photo: (x.item && x.item.photo) || '', num: f.numero ? String(f.numero) : '',
         taille: String((x.item && (x.item.size || x.item.size_title)) || f.size || ''), site: 'vinted', ts: x.ts || null,
         marque: String((x.item && (x.item.brand || x.item.brand_title)) || extractBrand(String((x.item && x.item.title) || '')) || ''),
+        compte: compteV(x.item && x.item._acc), statut: statutAnnonceVinted(etatAnnonceVinted(x.item || {}), { aConfirmer: true }), prix: prixNb(x.item && x.item.price), etat: etatLu(x.item),
         sous: [prixTxt(x.item && x.item.price), x.item && x.item._vrmMasquee ? tr('glisser.masquee') : tr('glisser.pasRevue')].filter(Boolean).join(' · ') }); }
     for (const x of (fileVendusTous || fileVendus || [])) {
       out.push({ key: x.key, genre: 'vente', tx: String(x.o.transaction_id), idf: x.idf || null, titre: x.o.title || '', photo: (x.cible && x.cible.photo) || '', num: x.fiche && x.fiche.numero ? String(x.fiche.numero) : '',
         taille: String((x.cible && x.cible.taille) || (typeof x.o.size_title === 'string' ? x.o.size_title : '') || ''),
         site: 'vinted', ts: x.ts || null, marque: String(extractBrand(String(x.o.title || '')) || ''),
+        compte: compteV(x.o._acc), statut: (() => { try { return statutVenteRelier(venteStage(x.o), aExpedier(x.o)); } catch (_) { return statutVenteRelier(null); } })(), prix: prixNb(x.o.price), etat: '',
         sous: [prixTxt(x.o.price), x.o.date ? tr('liaison.venduLe', { date: jour(x.o.date) }) : ''].filter(Boolean).join(' · ') }); }
     // Les autres sites : l'ARTICLE (son annonce porte le lien, `vrm_articles_sites`), par l'identifiant de son annonce.
     for (const a of (articlesSitesGlisser || [])) {
@@ -18217,19 +18273,51 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const vendue = a.etat === 'vendue';
       out.push({ key: 's:' + a.porteur.cle, genre: vendue ? 'vente' : 'annonce', site: a.porteur.site, article: a, titre: a.titre || '', photo: a.photo || '', num: a.numero || '',
         taille: a.taille || '', ts: an.depuis || a.depuis || null, marque: String(an.marque || extractBrand(a.titre || '') || ''),
+        compte: an.compte ? { cle: a.porteur.site + ':' + String(an.compte), libelle: `${an.pseudo || an.compte} · ${NOMS_S[a.porteur.site] || a.porteur.site}` } : '',
+        statut: statutArticleRelier(a.etat), prix: prixNb(a.prix), etat: etatLu(an),
         sous: [a.prix != null ? prixTxt(a.prix) : '', an.depuis ? tr(vendue ? 'liaison.venduLe' : 'liaison.enLigneLe', { date: jour(an.depuis) }) : ''].filter(Boolean).join(' · ') });
     }
+    // (1er déc., Julien) LES ARTICLES « EN ATTENTE DE MISE EN LIGNE » (src/enAttente.js) : la fiche ouverte, pas encore portée
+    // par une annonce ni une vente (son N°, par identité), sans achat relié. Le lien se pose sur SA fiche (`buyFromId`) ;
+    // l'annonce ou la vente reconnue PAR IDENTITÉ en hérite (`heritageAvant`, `enAttente.fiche`) — jamais par le titre.
+    { const portes = new Set(); for (const e of Object.values(numeros || {})) if (e && e.numero) portes.add(cleNum(e.numero));
+      for (const e of Object.values(saleOv || {})) if (e && e.numero) portes.add(cleNum(e.numero));
+      const nomCompte = (uid) => { const acc = (accounts || []).find((x) => String(x.vinted_user_id) === String(uid)); return acc ? accNameOf(acc) : ''; };
+      for (const f of fichesOuvertesEA(load(CLE_FICHES_EA, {}) || {})) {
+        if (!estEnAttenteEA(f) || portes.has(cleNum(f.numero)) || (f.buyFromId != null && String(f.buyFromId) !== '')) continue;
+        const site = f.site || '';
+        const compte = f.compte ? { cle: (site || 'vinted') + ':' + String(f.compte), libelle: (site === 'vinted' || !site ? nomCompte(f.compte) : '') || String(f.compte) } : { cle: '_aucun', libelle: tr('rlf.compte.aucun') };
+        out.push({ key: 'ea:' + String(f.id), genre: 'attente', ficheId: String(f.id), titre: f.titre || '', photo: typeof f.photo === 'string' && /^https?:/.test(f.photo) ? f.photo : '', num: String(f.numero),
+          taille: String(f.taille || ''), site: site || 'vinted', ts: Date.parse(f.creeAt || '') || null, marque: String(f.marque || extractBrand(f.titre || '') || ''),
+          compte, statut: 'attente', prix: prixNb(f.prix), etat: String(f.etat || f.condition || ''),
+          sous: [prixTxt(f.prix), tr('rlf.statut.attente')].filter(Boolean).join(' · ') });
+      } }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros]);
+  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic]);
   const relierGlisse = async (a, cible) => {
     if (!a || !cible) return false;
     if (cible.article) return relierGlisseSite(a, cible);
+    if (cible.genre === 'attente') return relierGlisseAttente(a, cible);
     const w = await ecritureRelierAchat(a); if (!w) return false;
     // (16 nov.) Le même geste que toute liaison : le bénéfice et « Reçu » dans la pilule, annulable 5 s.
     const o = cible.genre === 'vente' ? (sales.items || []).find((x) => String(x.transaction_id) === String(cible.tx)) || null : null;
     const it = cible.genre === 'annonce' ? (listings.items || []).find((x) => x && String(x.id) === String(cible.id)) || null : null;
     return confirmerLiaison(a, { ...cible, o, item: it }, w);
+  };
+  // (1er déc., lot relier-filtres) Un article « En attente » : le lien sur SA fiche (`vrm_fiches_neuves[id]`, l'écriture de la
+  // fiche En attente, `champsLien` : un prix déjà saisi — sur la fiche ou par son N° — n'est jamais écrasé), relue juste avant ;
+  // fiche absente, retirée ou déjà reliée ⇒ rien. Un geste annulable ; l'annonce qui la publiera en hérite par identité.
+  const relierGlisseAttente = async (a, cible) => {
+    const w = await ecritureRelierAchat(a); if (!w) return false;
+    const toutes = load(CLE_FICHES_EA, {}) || {}; const f = toutes[cible.ficheId];
+    if (!f || f.retireeAt || (f.buyFromId != null && String(f.buyFromId) !== '') || cleNum(f.numero) !== cleNum(cible.num)) { toast(tr('glisser.pasEcrit'), 'error'); return false; }
+    const prixParNum = load('vinted_buyprice_by_num', {}) || {};
+    const wc = champsLien(ficheAvecSaisie(f, prixParNum, cleNum), w); if (!wc) return false;
+    const ops = [{ k: CLE_FICHES_EA, type: 'champs', id: String(f.id), apres: wc, avant: { buyFromId: f.buyFromId, buyFrom: f.buyFrom, buyPrice: f.buyPrice, buyPriceSource: f.buyPriceSource, buyPriceRecuTx: f.buyPriceRecuTx } }];
+    if (wc.buyPrice != null && String(f.numero || '').trim()) ops.push({ k: 'vinted_buyprice_by_num', type: 'cleSiVide', id: String(f.numero).trim(), apres: String(wc.buyPrice) });
+    gesteVrm(tr('glisser.fait', { qui: `N°${f.numero}` }), ops, {}, () => { setTimeout(() => { try { emettreClesRelues([CLE_FICHES_EA, 'vinted_buyprice_by_num']); } catch (_) {} setEaGlisserTic((t) => t + 1); }, 300); }, '', 'achat.relier');
+    return true;
   };
   const relierGlisseSite = async (a, cible) => {
     const w = await ecritureRelierAchat(a); if (!w) return false;
@@ -21703,6 +21791,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return 'ok';
     } : null;
     return { relie, prix: p != null ? montant(p) : '', titre: (o && o.title) || '', saisir,
+      voir: relie ? () => voirRelie(lienDeVente(o)) : null,
       ouvrir: () => { let idf = null; try { idf = identiteAnnonce(o); } catch (_) { idf = null; } choisirAchatVente({ o, idf }, null, { triArrivee: true, bleam: true }); } };
   };
   // (21 nov.) L'ACHAT d'une vente des AUTRES sites, avec les règles de CHAQUE site :
@@ -21717,7 +21806,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const fait = faitSiteDe(site, annonce);
     const relie = !!(fait && fait.buyFromId != null && String(fait.buyFromId).trim());
     const ouvrir = annonce != null && annonce !== '' ? () => ouvrirGlisser({ cible: 's:' + cleSiteAchat(site, annonce) }) : null;
-    if (relie) { const pr = prixEntreeVente(fait); return { relie: true, prix: pr != null ? montant(pr) : '', titre, ouvrir, saisir: null }; }
+    if (relie) { const pr = prixEntreeVente(fait); return { relie: true, prix: pr != null ? montant(pr) : '', titre, ouvrir, saisir: null,
+      voir: () => voirRelie({ k: 'vrm_articles_sites', id: cleSiteAchat(site, annonce), e: fait, num: String(num || ''), keys: ['s:' + cleSiteAchat(site, annonce)] }) }; }
     if (site === 'ebay') {
       if (!ordre || ordre.orderId == null) return null;
       const cle = JSON.stringify([ordre._compte || 'principal', String(ordre.orderId)]);
@@ -28867,6 +28957,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             lignesV2.push(<LigneAnnonceV2 key={'v2:' + cleCarte} cle={'v2:' + cleCarte} variante={ligneV2} attrs={flAnn} photo={it.photo || null} Photo={PhotoVinted} Icon={Icon} Plaque={PlaqueJ}
               titre={it.title || it.brand || ''} num={num} taille={tfV2 ? tfV2.taille : (it.size || '')} jours={age} prix={prix(it.price, it.currency) || ''}
               favoris={Number.isFinite(it.favourites) ? it.favourites : null} vues={Number.isFinite(it.views) ? it.views : null} aRelier={aRelierV2}
+              relie={e.buyFromId != null && String(e.buyFromId) !== ''} onVoirRelie={() => voirRelie({ k: 'vinted_annonce_numeros', id: String(it.id), e: (load('vinted_annonce_numeros', {}) || {})[String(it.id)] || e, num: String(num || ''), keys: [cleArticleAnnonce(it.id)] })}
               etat={it.condition ? String(it.condition) : ''} achat={achatConnu ? prixCourt(achat) : ''} marge={achatConnu && marge != null ? (marge > 0 ? '+' : marge < 0 ? '−' : '') + prixCourt(Math.abs(marge)) : ''} relierMot={annSort === 'sansachat'}
               onRelier={() => openPicker(item)} LigneGlissable={LigneGlissable}
               onPlus={() => { try { const el = document.querySelector(`[data-v2l][data-fiche-ligne="${CSS.escape(flAnn['data-fiche-ligne'])}"]`); const l = el ? lireLigne(el) : null; if (l) ouvrirLigne(l); } catch (_) {} }}/>);
@@ -31880,7 +31971,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           achat » depuis la fiche d'une vente l'ouvrait DERRIÈRE la fiche — invisible, et la croix touchait la fiche. */}
       {/* (16 nov., lot relier-glisser) « Relier en glissant » : plein écran, au-dessus de la feuille. */}
       {glisserOuvert ? <RelierGlisser C={C} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))} liens={liensGlisser}
-          recuDe={(a)=>chezMoiDe(a).chez}
+          recuDe={(a)=>chezMoiDe(a).chez} statutAchatDe={(a)=>statutAchatRelier(chezMoiDe(a))}
+          compteCleDe={(a)=>(a && a._acc && a._acc.vinted_user_id != null ? { cle: 'vinted:' + String(a._acc.vinted_user_id), libelle: accNameOf(a._acc) || '' } : null)}
           tresProbables={liaison && liaison.parAchat ? liaison.parAchat : null} cibles={ciblesGlisser} prixDe={prixPayeAchat} compteDe={(a)=>accNameOf(a && a._acc)||''}
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
           Photo={PhotoVinted} Icon={Icon} Retour={FermeAuRetour} details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors}
