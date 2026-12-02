@@ -114,7 +114,7 @@ import { contactEmail } from '../src/contact.js';
 import { envoyerSignalement, listerSignalements, marquerTraite, repondreSignalement, suiviSignalements, notifReponse, proprietaireInstallation as proprioAlertes } from './_lib/signalement.js';
 import { routeParcoursComptes } from './_lib/parcours-comptes.js';   // (15 nov.) Réglages → Nouveaux comptes : où les inscrits s'arrêtent (anonyme)
 // (13 nov., lot 55) « Écrire au support » : la question, cinq faits techniques, rangée chez LUI (api/_lib/demande-aide.js).
-import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee } from './_lib/demande-aide.js';
+import { envoyerDemandeAide, listerDemandesAide, marquerDemandeTraitee, configAide } from './_lib/demande-aide.js';
 import { normaliserAvis, aDemander, debutPaye, lireAvis, ecrireAvis, lirePublies, ecrirePublies, tousLesAvis, avisPublics } from './_lib/avis-clients.js';   // (1er déc., lot avis-clients)
 import { recevoirRapportExt, listerRapportsExt } from './_lib/rapport-extension.js';   // (12 nov., ext. 5.371) « Envoyer un rapport »
 import { routeAlertes } from './_lib/alertes-production.js';
@@ -2425,6 +2425,8 @@ async function demandeAide(req, res) {
   const utilisateur = await vendeurExige(req, res);
   if (!utilisateur) return;
   res.setHeader('Cache-Control', 'no-store');
+  // (1er déc., lot aide-question) `vue=config` : le lien de la communauté Discord et « le relais existe » (oui/non).
+  if (req.method === 'GET' && req.query && req.query.vue === 'config') return repondre(res, 200, configAide());
   if (req.method === 'GET') { const r = await listerDemandesAide({ utilisateur }); return repondre(res, r.code, r.corps); }
   const corps = await lireCorpsJson(req);
   if (!corps || typeof corps !== 'object') return repondre(res, 400, { ok: false, raison: 'corps' });

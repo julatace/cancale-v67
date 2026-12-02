@@ -967,7 +967,8 @@ import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
 import { ID_SATISFACTION } from "./satisfaction.js";
 import { SignalerProbleme as SignalerProblemeBase, SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRecus } from "./composants/SignalerProbleme.jsx";
-import { EcrireSupport as EcrireSupportBase, EcrireSupportFeuille as EcrireSupportFeuilleBase } from "./composants/EcrireSupport.jsx";   // (13 nov., lot 55) « Écrire au support »
+import { EcrireSupport as EcrireSupportBase, EcrireSupportFeuille as EcrireSupportFeuilleBase } from "./composants/EcrireSupport.jsx";
+const UneQuestionLazy = aLaDemandeDiscret(() => import("./composants/UneQuestion.jsx").then((m) => ({ default: m.UneQuestion })));   // (1er déc., lot aide-question)   // (13 nov., lot 55) « Écrire au support »
 import * as photosVinted from "./photosVinted.js";
 import { lisibleParLaPage } from "./lisibleParLaPage.js";
 import { MINERAL, MINERAL_DARK, variablesTheme } from "./themeMineral.js";
@@ -4560,6 +4561,25 @@ function EcrireSupportFeuille({ ecran, ...props }) {
   return <EcrireSupportFeuilleBase Feuille={SheetShell} Bouton={Bouton} entetes={enTeteSession} masque={masquerPourEnvoi} contexte={() => contexteSupport(ecran)} {...props}/>;
 }
 GardeEcran.Support = EcrireSupport;
+// (1er déc., lot aide-question — Julien : « il ne doit pas y avoir de frictions ») « UNE QUESTION ? » : la feuille (chargée à la
+// demande, src/composants/UneQuestion.jsx) s'ouvre sur `vrm:question` { q, ecrire, ecran } — émis par SON toucher seulement
+// (Menu, barre latérale, le « ? » d'un écran). « Écrire à VRM » = la demande d'aide de toujours (le texte masqué, l'écran, la
+// version), avec la case Discord quand le serveur dit que le relais existe.
+const ouvrirQuestion = (detail = {}) => { try { window.dispatchEvent(new CustomEvent('vrm:question', { detail })); } catch (_) {} };
+function UneQuestionHote() {
+  const p = useProfilVendeur();
+  const [ouvert, setOuvert] = React.useState(null);   // null · { q, ecran } · { ecrire: true, ecran }
+  const [relais, setRelais] = React.useState(false);
+  React.useEffect(() => {
+    const f = (e) => { const d = (e && e.detail) || {}; setOuvert({ q: typeof d.q === 'string' ? d.q.slice(0, 80) : '', ecran: typeof d.ecran === 'string' ? d.ecran : '', ecrire: d.ecrire === true }); };
+    window.addEventListener('vrm:question', f); return () => window.removeEventListener('vrm:question', f);
+  }, []);
+  React.useEffect(() => { if (!ouvert) return; import('./composants/UneQuestion.jsx').then((m) => m.lireConfigAide(enTeteSession)).then((c) => setRelais(!!(c && c.relais))).catch(() => {}); }, [!!ouvert]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ouvert) return null;
+  if (ouvert.ecrire) return <EcrireSupportFeuille ecran={ouvert.ecran} depuis="question" titre={tr('question.ecrire')} relaisDiscord={relais} onClose={() => setOuvert(null)}/>;
+  return <UneQuestionLazy ouverte enTete={enTeteSession} Icon={Icon} vend={p.vend || vendActuel()} mode={p.mode} requete={ouvert.q}
+    onFermer={() => setOuvert(null)} onEcrire={() => setOuvert((o) => ({ ...(o || {}), ecrire: true }))}/>;
+}
 // (9 nov., lot AI — Julien : « tous les textes comme ça remplacés par des pop-ups ») UNE ligne
 // courte qui garde le signal, l'explication dans la feuille unique (src/composants/InfoPop.jsx).
 // Relais : la feuille de l'app (avec le vrai `FermeAuRetour`).
@@ -19078,6 +19098,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
       { cle: 'favoris-ext', libelle: tr('menu.favoris'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris' } },
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
     { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
+      // (1er déc., lot aide-question) « Une question ? » : la réponse de l'aide en un toucher, sinon « Écrire à VRM ».
+      // À l'ordinateur, la colonne a déjà son outil (pied de la barre latérale) : la tuile reste pour le Menu du téléphone.
+      ordi ? null : { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
       ordi ? null : notifs,
       tuile('extension'),
       tuile('adistance'),
@@ -37098,6 +37121,11 @@ function AppCoeur() {
             <Icon name="scan" size={21}/>
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
           </button>
+          {/* (1er déc., lot aide-question) « Une question ? » à l'ordinateur : un outil du pied de la colonne (la colonne ne s'allonge pas). */}
+          <button className="vrm-hbtn" type="button" data-question-ouvrir="" aria-label={tr('question.court') + ' — ' + tr('question.titre')} title={tr('question.titre')} onClick={() => ouvrirQuestion({ ecran: tab })}>
+            <Icon name="help" size={21}/>
+            <span className="n-laterale-outil-mot" aria-hidden="true">{tr('question.court')}</span>
+          </button>
         </>}/> : null}
       <PastillePresentation/>
       {/* (20 nov., Julien : « même les écrans de chargement sont atroces ») Plus de barre bleue de progression en haut : elle
@@ -37111,6 +37139,7 @@ function AppCoeur() {
       {AUTH.user && <GaleriePopsCoque/>}
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
+      <UneQuestionHote/>
       <PiluleAnnulerCoque/>
       {/* (19 nov.) « Relier mes annonces » : LE parcours, ouvert par chaque entrée (rangées des sites, Annonces → Outils, la fiche, « même photo »). */}
       {AUTH.user && <LiaisonCoque/>}

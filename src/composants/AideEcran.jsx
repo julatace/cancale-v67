@@ -11,6 +11,7 @@
 // Rien ne s'ouvre tout seul : pas de visite forcée, pas de bulle.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { tr } from '../i18n/index.js';
 import { SheetShell as SheetShellBase } from './SheetShell.jsx';
 import { BoutonBase } from './Bouton.jsx';
 import { AIDE_ECRANS, ARTICLES_AIDE } from '../aideEcrans.js';
@@ -134,6 +135,8 @@ export function AideEcranFeuille({ cle, onClose, onSignaler, Feuille = SheetShel
       <div className="vrm-aide-signaler">
         <p>Quelque chose ne marche pas comme prévu&nbsp;?</p>
         <Bouton variante="secondaire" plein onClick={onSignaler} data-aide-signaler="">Signaler un problème</Bouton>
+        {/* (1er déc., lot aide-question) « Une question ? » ⇒ « Écrire à VRM » (la feuille de la coque, src/composants/UneQuestion.jsx). */}
+        <Bouton variante="secondaire" plein onClick={() => { onClose && onClose(); try { window.dispatchEvent(new CustomEvent('vrm:question', { detail: { ecrire: true, ecran: cle } })); } catch (_) {} }} data-aide-ecrire="">{tr('question.ecrire')}</Bouton>
       </div>
     </Feuille>
   );
