@@ -39,7 +39,7 @@ function batir() {
   const mut = MUTATION === 'aide-montant' ? ".replace(SANS_MONTANT, '')" : '';
   fs.writeFileSync(plug, `const fs = require('fs'); module.exports = { name: 'mutation', setup(b) { ${mut ? `b.onLoad({ filter: /lienAideProjection\\.js$/ }, (a) => ({ contents: fs.readFileSync(a.path, 'utf8').replace(${JSON.stringify(mut)}, ''), loader: 'js' }));` : ''} } };`);
   const script = path.join(out, 'b.cjs');
-  fs.writeFileSync(script, `require(${JSON.stringify(path.join(NM, 'esbuild'))}).build({ entryPoints: [${JSON.stringify(path.join(RACINE, 'scripts/bancs/confort-securite/harnais.jsx'))}], bundle: true, outdir: ${JSON.stringify(out)}, entryNames: 'h', jsx: 'automatic', loader: { '.js': 'jsx', '.woff2': 'empty', '.woff': 'empty', '.svg': 'dataurl', '.png': 'dataurl' }, nodePaths: [${JSON.stringify(NM)}], define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false' }, plugins: [require(${JSON.stringify(plug)})], logLevel: 'error' }).catch((e) => { console.error(e); process.exit(1); });`);
+  fs.writeFileSync(script, `require(${JSON.stringify(path.join(NM, 'esbuild'))}).build({ entryPoints: [${JSON.stringify(path.join(RACINE, 'scripts/bancs/confort-securite/harnais.jsx'))}], bundle: true, outdir: ${JSON.stringify(out)}, entryNames: 'h', jsx: 'automatic', loader: { '.js': 'jsx', '.woff2': 'empty', '.woff': 'empty', '.svg': 'dataurl', '.png': 'dataurl' }, nodePaths: [${JSON.stringify(NM)}], define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false' }, plugins: [require(${JSON.stringify(plug)})], external: ['/brands/*', '/fonts/*'], logLevel: 'error' }).catch((e) => { console.error(e); process.exit(1); });`);
   execFileSync(process.execPath, [script], { stdio: 'inherit' });
   return out;
 }
@@ -120,10 +120,10 @@ const MESURE = (tel) => {
       // ── 120 la page de l'aide ──
       { const p = await ouvrir('aide');
         await p.waitForSelector('[data-vue-lien-aide="ok"]', { timeout: 5000 }).catch(() => {});
-        const v = await p.evaluate(() => ({ t: document.body.innerText, env: document.querySelectorAll('[data-aide-envoyer]').length, ret: document.querySelectorAll('[data-aide-retirer]').length, bord: [...document.querySelectorAll('[data-aide-bordereau]')].map((a) => a.getAttribute('href')), boutons: [...document.querySelectorAll('button')].length, champs: document.querySelectorAll('input, textarea, select').length }));
+        const v = await p.evaluate(() => ({ t: document.body.innerText, env: document.querySelectorAll('[data-aide-envoyer]').length, ret: document.querySelectorAll('[data-aide-retirer]').length, bord: [...document.querySelectorAll('[data-aide-bordereau]')].map((a) => a.getAttribute('data-aide-bordereau')), boutons: [...document.querySelectorAll('button')].filter((b) => !b.hasAttribute('data-aide-tout-imprimer')).length, champs: document.querySelectorAll('input, textarea, select').length }));
         dit(!/€|\beur\b|\beuros?\b/i.test(v.t) && !/boutique_au_nom|pseudo_acheteur|12 rue Inventée/.test(v.t), `${tag} 120 la page de l'aide : AUCUN montant, ni compte, ni acheteur`, v.t.slice(0, 300));
         dit(v.env === 7 && v.ret === 3 && /AB12CD/.test(v.t) && v.bord.length === 5 && v.bord.every((h) => /mode=lien-aide&t=.+&bord=email_bord_\d+$/.test(h)), `${tag} 120 colis à envoyer, à retirer avec leurs codes, 5 bordereaux par la route du lien`, { env: v.env, ret: v.ret, bord: v.bord.length });
-        dit(v.boutons === 0 && v.champs === 0 && /Lecture seule/.test(v.t), `${tag} 120 lecture seule : aucun bouton d'action, aucun champ`, v);
+        dit(v.boutons === 0 && v.champs === 0 && /Lecture seule/.test(v.t), `${tag} 120 lecture seule : aucun bouton d'action (seulement « Imprimer tous les bordereaux », qui LIT), aucun champ`, v);
         await capture(p, 'aide'); await forme(p, '120 aide'); await p.close(); }
       { const p = await ouvrir('aide-fin');
         await p.waitForSelector('[data-vue-lien-aide="fin"]', { timeout: 5000 }).catch(() => {});
@@ -131,10 +131,10 @@ const MESURE = (tel) => {
         await p.close(); }
       { const p = await ouvrir('aide-reglage');
         await p.waitForSelector('[data-lien-aide-ligne]', { timeout: 5000 }).catch(() => {});
-        const v = await p.evaluate(() => ({ lignes: [...document.querySelectorAll('[data-lien-aide-ligne]')].map((l) => l.getAttribute('data-lien-aide-ligne')), t: document.querySelector('[data-lien-aide]').innerText }));
-        dit(v.lignes.join() === 'actif,coupe' && /3 ouvertures/.test(v.t) && /Aucun montant/.test(v.t), `${tag} 120 le réglage : liens actifs / coupés, les ouvertures journalisées, ce que voit l'aide`, v);
-        await p.click('[data-lien-aide-creer]'); await p.waitForSelector('[data-lien-aide-neuf]', { timeout: 5000 }).catch(() => {});
-        const c = await p.evaluate(() => { const cr = window.__appels.find((x) => x.corps && x.corps.action === 'creer'); return { neuf: (document.querySelector('[data-lien-aide-neuf]') || {}).innerText || '', proj: cr ? JSON.stringify(cr.corps.projection) : '' }; });
+        const v = await p.evaluate(() => ({ lignes: [...document.querySelectorAll('[data-lien-aide-ligne]')].map((l) => l.getAttribute('data-lien-aide-ligne')), t: document.querySelector('[data-lien-aide]').innerText, ouv: (document.querySelector('[data-lien-aide-ouvertures]') || {}).getAttribute && document.querySelector('[data-lien-aide-ouvertures]').getAttribute('data-lien-aide-ouvertures'), pq: (document.querySelector('[data-lien-aide-pourquoi]') || {}).textContent || '' }));
+        dit(v.lignes.join() === 'actif,coupe' && v.ouv === '3' && /ouvert 3 fois/.test(v.t) && /Aucun montant/.test(v.pq), `${tag} 120 le réglage : liens actifs / coupés, les ouvertures journalisées, ce que voit l'aide`, v);
+        await p.click('[data-lien-aide-creer]'); await p.waitForSelector('[data-lien-aide-court]', { timeout: 5000 }).catch(() => {});
+        const c = await p.evaluate(() => { const cr = window.__appels.find((x) => x.corps && x.corps.action === 'creer'); return { neuf: (document.querySelector('[data-lien-aide-neuf]') || { getAttribute: () => '' }).getAttribute('data-lien-aide-neuf') || '', proj: cr ? JSON.stringify(cr.corps.projection) : '' }; });
         dit(/\?aide=C{22}\.\d{13}\.S{43}/.test(c.neuf) && c.proj && !/€|prix|pseudo_acheteur|boutique_au_nom/.test(c.proj), `${tag} 120 « Créer » : le lien prêt à partager ; ce qui part au serveur est déjà la projection sans montant`, c);
         await capture(p, 'aide-reglage'); await forme(p, '120 réglage'); await p.close(); }
       // ── 127 le verrou ──

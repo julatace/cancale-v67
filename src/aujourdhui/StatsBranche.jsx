@@ -125,7 +125,17 @@ export default function StatsBranche({ valeurSel, live, outils, montant, Icon, o
     } catch (_) { return null; /* pas su ⇒ « — » partout, la boîte reste */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f, L.journal, L.extras, L.releve, lignes, valeurSel, repFav]);
-  return <StatsPilotage retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
+  // (1er déc., lot argent-simple) LE chiffre du mois en tête : « Vendu en décembre », la MÊME lecture que l'objectif du mois
+  // (`valeurSel('vendu', 'mois')`, src/design/carteChiffres.js) — rien de recalculé ; pas su ⇒ « — » et sa raison.
+  const chiffreMois = React.useMemo(() => {
+    if (etats.ventes === 'encours') return { enCours: true, v: null, auMoins: false, raison: '' };
+    try {
+      const x = valeurSel('vendu', 'mois', SEL_TOUT) || {};
+      const v = x.valeur == null ? null : Number(x.valeur);
+      return { enCours: false, v: Number.isFinite(v) ? v : null, auMoins: !!x.partiel && Number.isFinite(v), raison: Number.isFinite(v) ? '' : raisonCourte(x) };
+    } catch (_) { return { enCours: false, v: null, auMoins: false, raison: '' }; }
+  }, [valeurSel, etats.ventes]);
+  return <StatsPilotage chiffreMois={chiffreMois} retours={RL} M={M} etats={etats} montant={montant} Icon={Icon} onNav={onNav} onDorment={onDorment} automatisations={automatisations} onAutomatisations={onAutomatisations}
     sources={sources} gains={gains} vraiBenefice={VB} transporteurs={T} etatsTransp={{ ventes: pubT.ventes ? 'lu' : 'passu', achats: pubT.achats ? 'lu' : 'passu', nonRetires: pubT.nonRetires ? 'lu' : 'passu', pasLus: { ventes: pubR.ventes.pasLus, achats: pubR.achats.pasLus },
       site: siteT, setSite: (x) => { setSiteT(x); garder('vrm_stats_transp_site', x); } }} nonRetires={NR}
     seg={seg} setSeg={(x) => { setSeg(x); garder('vrm_stats_seg', x); }} f={f} setF={(x) => { setF(x); garder('vrm_stats_fenetre', x); }}
