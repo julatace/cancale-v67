@@ -5847,7 +5847,7 @@ const save = (k,v,quand) => {
   // (1er déc.) La garde des liens d'achat (src/gardeLiens.js), posée sur `save` lui-même ; `quand.frais` : écrit sur la valeur courante.
   const G = save.garde || null, frais = !!(quand && quand.frais);
   // Une sauvegarde en attente remplacée : ses liens ne se perdent pas sous une carte périmée.
-  if (G && _saveTimers[k] && !frais && Object.prototype.hasOwnProperty.call(_saveEnAttente, k)) v = G.remplacer(k, _saveEnAttente[k], v);
+  if (G && _saveTimers[k] && !frais && Object.prototype.hasOwnProperty.call(_saveEnAttente, k)) v = G.avantRemplacement(k, _saveEnAttente[k], v);
   if (G) G.poser(k, frais, owner);
   if (_saveTimers[k]) clearTimeout(_saveTimers[k]);
   else if (SYNC_KEYS.includes(k)) { try { const t = (k in _avantCopieLocale) ? _avantCopieLocale[k] : localStorage.getItem(k); _saveAvant[k] = t == null ? undefined : t; } catch (_) { delete _saveAvant[k]; } }
@@ -5912,7 +5912,7 @@ const save = (k,v,quand) => {
 const saveFrais = (k, v, quand) => save(k, v, Object.assign((ok, raison) => { if (typeof quand === 'function') quand(ok, raison); }, { frais: true }));
 // La garde, branchée sur `save` (voir plus haut) : l'état des liens voulus, de la sauvegarde en attente et de son vendeur.
 save.garde = {
-  remplacer: (k, enAttente, v) => garderLiensSauvegarde(k, enAttente, v),
+  avantRemplacement: (k, enAttente, v) => garderLiensSauvegarde(k, enAttente, v),
   poser: (k, frais, owner) => { _saveFrais[k] = frais; _saveProprio[k] = owner; },
   ecrire: (k, v) => {
     let out = v;
@@ -5921,7 +5921,8 @@ save.garde = {
     return out;
   },
 };
-const modifierCle = fabriquerModifierCle({ lire: chargerPublie, save: (k, v) => saveFrais(k, v) });
+// (la file par clé part de la valeur en attente ; ses clés ne portent pas de lien d'achat — la garde n'y change rien)
+const modifierCle = fabriquerModifierCle({ lire: chargerPublie, save });
 // (11 nov., reprise-ecrans) La sauvegarde EN ATTENTE d'une clé, faite tout de suite (même
 // chemin : fusion, file d'envoi, nuage). Au passage en arrière-plan seulement : iOS peut
 // tuer l'app avant les 500 ms (l'écran et la recherche de la reprise se perdaient).

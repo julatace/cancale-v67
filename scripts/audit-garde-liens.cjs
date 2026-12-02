@@ -55,7 +55,7 @@ async function juger({ module: fichier, app, compta }, bavard) {
   const sans = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
   const A = sans(app), C = sans(compta);
   const save = (/const save = \(k,v,quand\) => \{[\s\S]*?\n\};/.exec(A) || [''])[0];
-  dit(/G\.remplacer\(k, _saveEnAttente\[k\], v\)/.test(save) && /remplacer: \(k, enAttente, v\) => garderLiensSauvegarde\(k, enAttente, v\)/.test(A), 'save : une carte d\'écran qui remplace une sauvegarde en attente en garde les liens');
+  dit(/G\.avantRemplacement\(k, _saveEnAttente\[k\], v\)/.test(save) && /avantRemplacement: \(k, enAttente, v\) => garderLiensSauvegarde\(k, enAttente, v\)/.test(A), 'save : une carte d\'écran qui remplace une sauvegarde en attente en garde les liens');
   dit(/if \(G\) r\.v = G\.ecrire\(k, r\.v\);/.test(save) && /!_saveFrais\[k\][^\n]*CLES_LIENS_ACHAT\.includes\(k\)[^\n]*localStorage\.getItem\(k\)[^\n]*garderLiensSauvegarde/.test(A), 'save : une carte d\'écran garde les liens du navigateur à l\'écriture');
   dit(/k === 'vinted_sale_overrides'[^\n]*_clesRelues\.get\(k\)/.test(save), 'save : les lignes des ventes réveillent les autres écrans');
   const ecrivain = (/const _ecrivainVrm = creerEcrivainLocal\(\{[\s\S]*?\n\}\);/.exec(A) || [''])[0];
@@ -82,11 +82,11 @@ async function juger({ module: fichier, app, compta }, bavard) {
     ['reprise ignorée', { ...vrai, module: mod('reprise', 'if (n === undefined && reprise(id)) continue;', '') }],
     ['autre achat accepté', { ...vrai, module: mod('autre', 'if (lienDe(n) === l) continue;', 'if (lienDe(n)) continue;') }],
     ['save sans garde à l\'écriture', { ...vrai, app: vrai.app.replace('if (G) r.v = G.ecrire(k, r.v);', '') }],
-    ['save sans garde de l\'attente', { ...vrai, app: vrai.app.replace('v = G.remplacer(k, _saveEnAttente[k], v)', 'v = v') }],
+    ['save sans garde de l\'attente', { ...vrai, app: vrai.app.replace('v = G.avantRemplacement(k, _saveEnAttente[k], v)', 'v = v') }],
     ['geste pas frais', { ...vrai, app: vrai.app.replace('sauver: (k, v, quand) => saveFrais(k, v, quand),', 'sauver: (k, v, quand) => save(k, v, quand),') }],
     ['attente d\'un autre vendeur relue', { ...vrai, app: vrai.app.replace(' && _saveProprio[k] && _saveProprio[k] === AUTH.user?.id)', ')') }],
     ['ventes sans réveil', { ...vrai, app: vrai.app.replace("(k === 'vinted_sale_overrides' || k === 'vinted_buyprice_by_num')", "(k === 'vinted_buyprice_by_num')") }],
-    ['fiche reliée effacée', { ...vrai, compta: vrai.compta.replace('emptyNum && emptyBuy && emptyLien &&', 'emptyNum && emptyBuy &&') }],
+    ['fiche reliée effacée', { ...vrai, compta: vrai.compta.replace('emptyMp && emptyLien &&', 'emptyMp &&') }],
     ['délier non déclaré', { ...vrai, compta: vrai.compta.replace("if (patch && ('buyFromId' in patch)) lienVoulu('vinted_sale_overrides', k);", '') }],
   ];
   let tenues = 0;
