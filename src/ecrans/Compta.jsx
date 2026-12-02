@@ -16,7 +16,8 @@ import { fusion3 } from '../fusionNuage.js';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { L, VERBES, PAS_SU } from '../libelles.js';
 import { dateVenteVc } from '../../api/_lib/vestiaire-regle.js';
-import { compteDeVente, exclusNormes } from '../../api/_lib/comptes-exclus.js';
+import { compteDeVente, exclusNormes, excluAutreDe, CLE_COMPTES_EXCLUS } from '../../api/_lib/comptes-exclus.js';
+import { achatsAutresPourRelier } from '../achatsAutresRelier.js';
 import { nomCompteLie } from '../comptesLies.js';
 import { avecVentesEmail } from '../venteEmailFraiche.js';
 import { indexRecusParTransaction } from '../../api/_lib/recu-achat.js';
@@ -2020,7 +2021,22 @@ const lireAchatsRegistre = async () => {
   ]);
   if (!Array.isArray(lignes)) return null;
   const login = new Map((Array.isArray(comptesV) ? comptesV : []).map((c) => [String(c.vinted_user_id), String(c.login || '')]));
-  return lignes.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String((r && r.id) || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, _uid: uid, compte: login.get(uid) || uid })); });
+  const out = lignes.flatMap((r) => { const k = /^harvest_(\d+)_orders_purchased$/.exec(String((r && r.id) || '')); const uid = k ? k[1] : ''; return (Array.isArray(r && r.orders) ? r.orders : []).map((o) => ({ ...o, _uid: uid, compte: login.get(uid) || uid })); });
+  // (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») Les achats LEBONCOIN (`lbc_ventes`,
+  // côté acheteur `isSeller === false`) et VESTIAIRE (`vc_achats`), projetés, sous LA forme de la feuille « Relier un achat »
+  // (`achatsAutresPourRelier`). Portés À CÔTÉ des achats Vinted (`_autres`) : `null` = pas lus (le registre le NOMME).
+  const [lbc, vc] = await Promise.all([
+    lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`).catch(() => null),
+    lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_achats&select=achats:data->achats`).catch(() => null),
+  ]);
+  const lbcAchats = Array.isArray(lbc) ? Object.values((lbc[0] && lbc[0].ventes) || {}) : null;
+  const vcAchats = Array.isArray(vc) ? ((vc[0] && vc[0].achats) || {}) : null;
+  const brutLbc = new Map((lbcAchats || []).filter((x) => x && x.txId != null).map((x) => ['lbc:' + String(x.txId).trim(), x]));
+  out._autres = {
+    achats: achatsAutresPourRelier({ lbcAchats, vcAchats, annulee: lbcAnnulee }).map((o) => ({ ...o, _brut: brutLbc.get(String(o.transaction_id)) || null })),
+    manque: [...(lbcAchats ? [] : ['Leboncoin']), ...(vcAchats ? [] : ['Vestiaire'])],
+  };
+  return out;
 };
 // Le registre des achats d'une période : UNE écriture pour la carte « Registres » et
 // « Exporter pour mon comptable » (9 nov.) — mêmes fiches, mêmes reçus, mêmes comptes écartés.
@@ -2036,6 +2052,10 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
     ventilationDe: (tx) => { const r = index.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
+    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Comptes liés) n'entre pas
+    // (son choix seul : l'offre Solo borne les comptes VENDEURS, jamais les achats).
+    autres: (achats && achats._autres && achats._autres.achats) || [], autresManque: achats && achats._autres ? achats._autres.manque : [],
+    excluAutre: excluAutreDe(load(CLE_COMPTES_EXCLUS, {}), null),
     manque: recus === null ? ['reçus d’achat'] : [] });
 };
 // Les recettes d'une période : la carte « Registres » et l'export comptable (même lecture).
