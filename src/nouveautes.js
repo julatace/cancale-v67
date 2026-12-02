@@ -30,6 +30,11 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., coque-logo-nom) docs/passation/2026-12-01-coque-logo-nom.md : la marque dessinée (plus de carré), le centre de notifications en panneau à droite, les e-mails triés par nature.
+  { id: 'coque-logo-nom', date: '2026-12-01', titre: 'E-mails triés par nature, notifications à droite', phrase: 'Ventes, colis, retraits, offres : un toucher filtre.', tab: 'emails', pour: 'tous', mode: 'tous' },
+  // (1er déc., nav-favoris) Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ». L'entrée « Notifications » du menu
+  // et de la barre latérale est remplacée par « Favoris » (le panneau de l'extension) ; les réglages restent dans Paramètres → Notifications.
+  { id: 'nav-favoris', date: '2026-12-01', titre: '« Favoris » remplace « Notifications » dans le menu', phrase: 'Un toucher ouvre tes favoris ; les réglages restent dans Paramètres.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
   { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
   // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.

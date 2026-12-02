@@ -489,6 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **1er déc. · Coque** : marque, notifications à droite, e-mails. `2026-12-01-coque-logo-nom.md`.
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
 - **1er déc. · Groupes pro (051 appliquée)** : rôles coach, membres paginés, podium, courbes, marques (≥ 3 vendeurs). `2026-12-01-communaute-pro.md`. Geste : aucun.
 
