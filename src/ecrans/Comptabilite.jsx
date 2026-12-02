@@ -141,6 +141,7 @@ import { CLE_ROLES_COMPTES, comptesPersonnels } from '../rolesComptes.js';
 import { venteHorsPlanUid, signaturePlan } from '../abonnement/planVentes.js';
 import { VentesHorsPlan } from '../abonnement/PlansSoloPro.jsx';
 import { lectureComplete, construirePhoto, ecrirePhoto, adresseQrLocale, CACHE_QR } from '../journeeHorsLigne.js';
+import { stockageCoffre, lireCoffre, ecrireCoffre, CLE_CODES } from '../coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la copie chiffrée
 import { jetonsStream } from '../modeStream.js';
 import { ID_SECTION_COLIS } from '../colisPlace.js';
 import PastilleTransporteur, { LogoTransporteur, LogoInconnu, BadgeTransporteur } from '../PastilleTransporteur.jsx';
@@ -9972,12 +9973,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (23 nov.) Le mode présentation (et le stream) reconnaissent ces codes et n° de suivi où qu'ils s'écrivent.
       try { jetonsStream('codes_retrait', codes.flatMap((c) => [c && c.code, c && c.suivi])); } catch (_) {}
       if (codes.length) {
-        const avantC = load('vrm_codes_hors_ligne', null);
         // (10 nov., lot AY) + `uid` : la copie ne se lit que pour CE compte VRM ; `vu` = la dernière lecture
         // complète qui l'a confirmée (« vue à hh:mm »), redatée au plus une fois par 5 min.
+        // (1er déc., lot retraits-hors-ligne) Gardée dans le COFFRE de CE compte (src/coffreHorsLigne.js) : chiffrée sur
+        // l'appareil, effacée à la déconnexion — jamais en clair.
         const uidC = (AUTH.user && AUTH.user.id) || '';
-        if (!avantC || JSON.stringify(avantC.codes) !== JSON.stringify(codes) || avantC.uid !== uidC) save('vrm_codes_hors_ligne', { at: Date.now(), vu: Date.now(), uid: uidC, codes });
-        else if (!(Date.now() - (Number(avantC.vu) || 0) < 300000)) save('vrm_codes_hors_ligne', { ...avantC, vu: Date.now() });
+        const avantC = uidC ? lireCoffre(uidC, CLE_CODES) : null;
+        if (uidC && (!avantC || JSON.stringify(avantC.codes) !== JSON.stringify(codes) || avantC.uid !== uidC)) ecrireCoffre(uidC, CLE_CODES, { at: Date.now(), vu: Date.now(), uid: uidC, codes });
+        else if (uidC && !(Date.now() - (Number(avantC.vu) || 0) < 300000)) ecrireCoffre(uidC, CLE_CODES, { ...avantC, vu: Date.now() });
       }
       // (19 nov., retraits parfaits — Julien : « je dois voir dans l'app quand un nouveau QR code ou colis à retirer a été
       // détecté ») CE QUI EST NOUVEAU dans la liste comptée, par identité (src/retraitsNouveaux.js) : un colis jamais vu
@@ -17264,7 +17267,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (10 nov., lot H) Les dates limites LUES, pour l'agenda du téléphone (src/agendaEcheances.js).
       try { const pubAg = publicationAgendaEnvoi(envoyer, load('vrm_agenda_envoi', null)); if (pubAg) save('vrm_agenda_envoi', pubAg); } catch (_) {}
       const photo = construirePhoto({ uid, at: Date.now(), envoyer, retirer, aVerifier, nAVerifier: pickupUnion.aVerifier.length, nePasPoster: colisEb.nePasPoster.length });
-      if (photo && ecrirePhoto(uid, photo, localStorage)) rechaufferQr(photo);
+      if (photo && ecrirePhoto(uid, photo, stockageCoffre(uid))) rechaufferQr(photo);   // (1er déc.) dans le coffre de CE compte, chiffrée
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseKO, accountsReady, cleComptes, sales, buys, tracking, emailBords, colisRelaisLu, colisEb, toShip, pickupUnion, labelsCaptes, colisRelais, transpMap, litRetraits]);
