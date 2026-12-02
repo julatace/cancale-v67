@@ -513,8 +513,8 @@ const projette = (row, sel) => {
         await pg.locator('[data-republier-paire="9102"]').click();
         await pg.locator('[data-republier-paire="9103"]').click();
         await pg.locator('[data-republier-suivant]').click();
-        await pg.locator('[data-republier-lettre]').check();
-        dit(await pg.locator('[data-republier-lettre-de]').count() === 2, 'option « lettre au hasard tout en bas » : la lettre de chaque annonce se voit dans l’aperçu');
+        // (1er déc., décision de Julien) la « lettre au hasard » est RETIRÉE : plus de case, plus de lettre dans l'aperçu.
+        dit(await pg.locator('[data-republier-lettre], [data-republier-lettre-de]').count() === 0, 'la « lettre au hasard » est retirée : ni case ni lettre dans l’aperçu');
         await pg.locator('[data-republier-suivant]').click();
         await pg.locator('[data-republier-esp-choix="aleatoire"]').click();
         await pg.locator('[data-republier-esp-min]').fill('1');
@@ -546,7 +546,7 @@ const projette = (row, sel) => {
         const memo = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_republier_esp') || 'null'); } catch (_) { return null; } });
         dit(memo && memo.mode === 'aleatoire', 'le choix est retenu pour la prochaine fois', JSON.stringify(memo));
         const env = await pg.evaluate(() => window.__repub || []);
-        dit(env.length === 2 && env.every((x) => /^[a-z]$/.test(x.lettre || '')), 'chaque annonce part avec SA lettre (une seule lettre)', JSON.stringify(env.map((x) => x.lettre)));
+        dit(env.length === 2 && env.every((x) => !x.lettre), 'aucune annonce ne part avec une lettre (retirée le 1er déc.)', JSON.stringify(env.map((x) => x.lettre)));
         dit(env.length === 2 && env.every((x) => x.viaBrouillon === true), 'par défaut, chaque annonce passe par un brouillon Vinted puis est mise en ligne', JSON.stringify(env.map((x) => x.viaBrouillon)));
       } catch (e) { dit(false, 'le scénario aléatoire a tourné', String(e.message).slice(0, Number(process.env.BANC_ERR || 400))); }
       await ctx.close(); }

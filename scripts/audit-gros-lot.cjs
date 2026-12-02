@@ -81,7 +81,7 @@ async function jouer(dir, { silencieux = false } = {}) {
 
   if (!silencieux) console.log('── 3. Les N°');
   {
-    const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+    const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
     // La règle de l'app (App.jsx `prochainLibre`), recopiée ICI pour le banc seulement : l'app passe la sienne.
     const prochainLibre = (prisInt, prisCles, pref) => { if (!pref) { let c = 1; for (const x of prisInt) { const n = Number(x); if (Number.isFinite(n) && n >= c) c = n + 1; } prisInt.add(c); return String(c); } let c = 1; for (const k of prisCles) { const m = String(k).match(/^([A-Z]{1,3})(\d+)$/); if (m && m[1] === pref && Number(m[2]) >= c) c = Number(m[2]) + 1; } prisCles.add(pref + c); return pref + c; };
     const pris = { int: new Set([1, 2, 3, 7, 44]), cles: new Set(['1', '2', '3', '7', '44', 'B230']) };   // un trou (4-6) qui ne se comble jamais

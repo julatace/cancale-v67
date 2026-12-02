@@ -59,7 +59,7 @@ export const CLE_NUMERO_ECRIT = 'vrm_numero_ecrit';
 // rendent la même chose.
 export const cleNumero = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
