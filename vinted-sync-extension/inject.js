@@ -1592,6 +1592,15 @@ function nettoyerRelaisSuivi(r) {
         if (typeof j.message_code === 'string' && typeof j.code === 'number' && j.code !== 0) return;   // un refus de Vinted n'est pas une forme
         if (typeof j.code === 'string' && j.code && Object.keys(j).every((k) => /^(code|message|message_code|errors|error|status|details)$/.test(k))) return;   // 5.246 : refus à code texte (« UNAUTHORIZED »)
         const msg = { kind: 'suivi', quoi, id, forme: formeSuivi(j) };
+        // 5.495 (2 déc., Julien : « l'extension doit capter tout ça ») LE CODE DE RETRAIT que la page reçoit quand il ouvre SA
+        // commande (`…/shipment/parcel_collection_code`, forme MESURÉE le 14 nov. : `parcel_collection_code.code` texte et
+        // `.image_url` texte). Le code (lettres et chiffres, 3 à 24) et le lien de l'image du QR fournie (https) seulement ;
+        // c'est le fond qui décide si la transaction est un ACHAT du compte de l'onglet (sinon rien n'est rangé).
+        if (quoi === 'code') { const pc = j.parcel_collection_code && typeof j.parcel_collection_code === 'object' && !Array.isArray(j.parcel_collection_code) ? j.parcel_collection_code : null;
+          const cv = pc && (typeof pc.code === 'string' || typeof pc.code === 'number') ? String(pc.code).trim() : '';
+          if (/^[A-Za-z0-9-]{3,24}$/.test(cv)) msg.codeRetrait = cv;
+          const qv = pc && typeof pc.image_url === 'string' ? pc.image_url.trim() : '';
+          if (msg.codeRetrait && /^https:\/\/[^\s"'<>]{8,600}$/.test(qv)) msg.qrRetrait = qv; }
         if (quoi !== 'code') { msg.allege = allegerSuivi(j); const tc = txDuCorps(j); if (tc) msg.txCorps = tc; const rl = relaisDestination(j); if (rl) msg.relais = rl;
           // (21 nov., 5.411) la période d'arrivée écrite par Vinted ; pour l'expédition d'une commande, le DESTINATAIRE (un
           // identifiant de membre : le fond exige que ce soit le compte de l'onglet) et le nom du transporteur.
