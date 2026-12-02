@@ -6,7 +6,6 @@ import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
-import { tsCapture, etatVenteEbayLigne, argentVenteEbayLigne } from './ebayPariteVentes.js';   // (1er déc., ebay-parite ; 2 déc. : la petite part, le reste à la demande) eBay comme Vinted : Ventes, fraîcheur
 // ⟦→ ecrans/Comptabilite.jsx #1⟧
 import ChoixPlateformes from './ChoixPlateformes.jsx';
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
@@ -29799,7 +29798,7 @@ async function lireEbayEnLigne() {
     // (11 nov., lot pas-en-ligne) La date de lecture de CHAQUE compte (`capturedAt` de sa ligne ;
     // ligne absente ⇒ jamais lu) : « pas en ligne » ne se prouve qu'avec des lectures fraîches. Le compte
     // « principal » IMPLICITE (aucun registre eBay) sans ligne n'est pas un compte : pas d'eBay chez lui.
-    const comptes = (lu.lignes || []).filter((x) => x && x.ligne !== undefined && !(x.ligne === null && x.compte && x.compte.implicite)).map(({ compte, ligne }) => ({ nom: nomCompteEbay(compte), lu: ligne && ligne.capturedAt && Number.isFinite(tsCapture(ligne.capturedAt)) ? tsCapture(ligne.capturedAt) : null }));   // (1er déc.) capturedAt en millisecondes : `tsCapture`
+    const comptes = (lu.lignes || []).filter((x) => x && x.ligne !== undefined && !(x.ligne === null && x.compte && x.compte.implicite)).map(({ compte, ligne }) => ({ nom: nomCompteEbay(compte), lu: ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt) || null) : null }));   // (1er déc.) capturedAt en millisecondes : `tsCapture`
     return { liste, nums, illisibles: (lu.illisibles || []).map((c) => nomCompteEbay(c)), comptes };
   } catch (_) { return null; }
 }
@@ -31650,7 +31649,19 @@ function LigneSansDate({ n }) {
   if (!n) return null;
   return <div role="presentation" data-sans-date={n} style={{ fontSize: 12, color: C.muted, padding: '12px 2px 4px', lineHeight: 1.4 }}>{PHRASE_SANS_DATE(n)}</div>;
 }
+// (2 déc., ebay-parite — budget de démarrage) Les règles eBay de Ventes · Toutes (src/ebayPariteVentes.js) arrivent À LA DEMANDE :
+// tant qu'elles ne sont pas là (quelques ms), une vente eBay dit l'état d'`etatCommandeEbay` et son montant « — » (pas su), jamais
+// le prix brut ; la liste se redessine à leur arrivée.
+const _epv = { m: null, p: null };
+function useEbayPariteVentes() {
+  const [m, setM] = React.useState(_epv.m);
+  React.useEffect(() => { if (m) return undefined; let vivant = true;
+    (_epv.p || (_epv.p = import('./ebayPariteVentes.js'))).then((x) => { _epv.m = x; if (vivant) setM(x); }, () => { _epv.p = null; });
+    return () => { vivant = false; }; }, [m]);
+  return m;
+}
 function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVentes, lbcLu, ebayTous, onOuvrir, onPro }) {
+  const EPV = useEbayPariteVentes();
   const [, majRelier] = React.useReducer((n) => n + 1, 0);
   React.useEffect(() => { window.addEventListener('vrm:relier-ventes', majRelier); return () => window.removeEventListener('vrm:relier-ventes', majRelier); }, []);
   // (19 nov., Ventes « comme avant ») La liste d'avant pour tout le monde (les rangées A du 17 nov. sont retirées).
@@ -31745,10 +31756,10 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
         // (1er déc., ebay-parite) Comme une vente Vinted : l'ÉTAT dit le geste (« À expédier » ⇒ « À envoyer », puis « Expédiée »)
         // — avant, toute commande engagée disait « Payée » — et le MONTANT est ce que la vente rapporte (`montantRecuEbay`, §5) ;
         // frais inconnus ou autre devise ⇒ « — » et la raison sur la rangée, jamais le prix brut présenté comme reçu.
-        const ag = argentVenteEbayLigne(c, { recu: montantRecuEbay });
+        const ag = EPV ? EPV.argentVenteEbayLigne(c, { recu: montantRecuEbay }) : { prix: null, devise: 'EUR', vendu: null, deviseVendu: 'EUR', raison: '' };
         out.push({ hp: horsPlanAutre('ebay', c) ? compteDeVente('ebay', c) : null, cle: 'ebay:' + c.orderId, site: 'ebay', id: String(c.orderId), compteRef: c._compte, titre: li.title || 'Commande eBay', t: ts(c.creationDate),
           prix: ag.prix, devise: ag.devise, vendu: ag.vendu, deviseVendu: ag.deviseVendu, ...(ag.raison && commandeEbayEngagee(c) ? { detail: tr('ebpar.raison.' + ag.raison, { devise: ag.autreDevise || '' }) } : {}),
-          etat: etatVenteEbayLigne(c, { etat: etatCommandeEbay, engagee: commandeEbayEngagee }), compte: compteVenteEbay(c, null) || '', compteCle: identiteCompteVente('ebay', c) ? 'ebay:' + identiteCompteVente('ebay', c) : '', num: numLigneEbay(c, li) || '', photo: photoArticle(li) || photoArticle(c) || null,
+          etat: EPV ? EPV.etatVenteEbayLigne(c, { etat: etatCommandeEbay, engagee: commandeEbayEngagee }) : (etatCommandeEbay(c).label || 'Annulée ou remboursée'), compte: compteVenteEbay(c, null) || '', compteCle: identiteCompteVente('ebay', c) ? 'ebay:' + identiteCompteVente('ebay', c) : '', num: numLigneEbay(c, li) || '', photo: photoArticle(li) || photoArticle(c) || null,
           // (21 nov.) L'achat d'une vente eBay (sa commande, l'annonce de sa ligne) : « Relier » et « Prix d'achat » sur la rangée.
           ordre: c, brut: c, annonce: li.legacyItemId != null ? String(li.legacyItemId) : null, marque: extractBrand(String(li.title || '')) || '' });
       }
@@ -31773,7 +31784,7 @@ function VentesToutes({ sites, ventesVinted, ventesKO, comptes, panelOff, lbcVen
     // (jamais datée au hasard). La règle unique (src/ordreRecent.js, lot AJ du 9 nov.).
     return ordreRecent(out, (l) => l.t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos]);
+  }, [sites, ventesVinted, panelOff, lbcVentes, lbcLu, ebayTous, vc, annLbc, vcLocDep.departsCle, bordTParTx, sigPlanT, versionPhotos, EPV]);
   // (22 nov., Julien : « les ventes annulées pour chaque plateforme doivent être comptabilisées ») LES ANNULÉES de cette
   // liste, par IDENTITÉ (`site:n°`), d'après la règle commune (src/ventesAnnulees.js — chaque plateforme par SA règle).
   // Chaque ligne annulée porte son motif (`annul`) ; au téléphone elles sont rangées dans UN groupe replié « Annulées ».

@@ -122,13 +122,13 @@ async function controles(racine, mut) {
   const lire = (f) => { try { let s = fs.readFileSync(path.join(racine, f), 'utf8'); if (mut && mut.fichier === f && s.includes(mut.de)) s = s.replace(mut.de, mut.vers); return s.replace(/\/\/.*$/gm, ''); } catch (_) { return ''; } };
   const ae = lire('src/ecrans/AnnoncesEgalite.jsx'), app = lire('src/App.jsx');
   ok(/lireEbayTous\('ebay_inactives'/.test(ae) && /borneLecture\(lireInactivesEbay\(\)\)/.test(ae), 'W1 Annonces lit ebay_inactives');
-  ok(/from '\.\/ebayPariteVentes\.js'/.test(app) && !/from '\.\/ebayParite\.js'/.test(app), 'W9 le démarrage (App.jsx) n’emporte que la petite part');
+  ok(/import\('\.\/ebayPariteVentes\.js'\)/.test(app) && !/from '\.\/ebayParite(Ventes)?\.js'/.test(app), 'W9 le démarrage (App.jsx) n’emporte AUCUNE règle eBay neuve : chargée à la demande');
   ok(/lireEbayTous\('ebay_orders'/.test(ae) && /venduesEnAnnonces\(/.test(ae), 'W2 Annonces lit les ventes eBay');
   ok(/tsCapture\(ligne && ligne\.capturedAt\)/.test(ae) && !/Date\.parse\(ligne\.capturedAt\)/.test(ae), 'W3 Annonces lit l’heure eBay par tsCapture (plus de Date.parse)');
   ok(/cle: 'terminerEbay'/.test(ae) && /cle: 'remettreEbay'/.test(ae) && /gesteEbay\(k, choisis\[0\]\)/.test(ae), 'W4 les gestes eBay sont dans Annonces');
-  ok(/etatVenteEbayLigne\(c,/.test(app) && /argentVenteEbayLigne\(c, \{ recu: montantRecuEbay \}\)/.test(app), 'W5 Ventes : état et argent eBay par les règles');
+  ok(/EPV\.etatVenteEbayLigne\(c,/.test(app) && /EPV\.argentVenteEbayLigne\(c, \{ recu: montantRecuEbay \}\)/.test(app) && /prix: null, devise: 'EUR', vendu: null/.test(app), 'W5 Ventes : état et argent eBay par les règles (avant leur arrivée : « — », jamais le brut)');
   ok(!/prix: st && st\.value != null \? euro\(st\.value\)/.test(app), 'W6 Ventes ne montre plus le prix brut eBay comme montant');
-  ok(!/lu: ligne && ligne\.capturedAt \? Date\.parse\(ligne\.capturedAt\)/.test(app), 'W7 fraîcheur eBay : plus de Date.parse');
+  ok(!/lu: ligne && ligne\.capturedAt \? Date\.parse\(ligne\.capturedAt\)/.test(app) && /Number\(ligne\.capturedAt\) \|\| Date\.parse/.test(app), 'W7 fraîcheur eBay : millisecondes lues d’abord');
   const pe = lire('src/ebayParite.js');
   ok(!/freeShipping|FREE_SHIPPING|acheterEtiquette|createShippingLabel|shipping_label/i.test(pe), 'W8 §2.8 : aucune étiquette, aucune livraison gratuite');
   return rouges;
