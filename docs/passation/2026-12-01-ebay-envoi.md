@@ -25,7 +25,7 @@ paie le port à eBay, eBay fournit l'étiquette prépayée, **VRM n'achète jama
 - Le réseau de ce conteneur n'atteint ni ebay.fr ni developer.ebay.com : la doc a été lue par recherche.
 
 ## Ce qui est fait
-1. **« Ajouter l'étiquette »** (Ventes › À expédier, sur la rangée — balayage — et dans le détail de la vente) pour une
+1. **« Ajouter l'étiquette »** (Ventes › À expédier, dans le détail de la vente) pour une
    commande eBay sans étiquette : il télécharge le PDF dans eBay (« Bordereau eBay »), puis le dépose. SON toucher sur
    CETTE commande relie (§5). Règle pure `verdictEtiquetteDeposee` (`api/_lib/ebay-livraison.js`) : pas un PDF / vide /
    > 3 Mo ⇒ refusé ; le texte du PDF (lecteur sans IA `texteDuPdf`) porte le n° d'une AUTRE commande ⇒ refusé ; porte
@@ -45,6 +45,12 @@ paie le port à eBay, eBay fournit l'étiquette prépayée, **VRM n'achète jama
    (`montantRecuEbay` : dû − frais, port retiré), comme « Toutes » et la compta — plus le prix brut des articles. Frais
    inconnus ou autre devise ⇒ « — », la raison en `title` / `data-vt-prix-raison`. Les dates `capturedAt` (ms, rendues en
    TEXTE par `data->>`) ne sont jamais relues ici par `Date.parse` : ce lot n'écrit que des ISO (`livreLe`, `livLusAt`).
+
+## Démarrage (2 déc., refait sur #1649 — `claude/ebay-envoi-2`)
+Le dépôt de l'étiquette et le registre des imprimées vivent dans `src/ebayEtiquetteDepot.js`, chargé au geste seulement
+(`depotEbay()`), la règle dans `api/_lib/ebay-etiquette-deposee.js` (sans import : aucun morceau partagé au démarrage).
+« Ajouter l'étiquette » est dans le détail de la vente (plus sur le balayage), sans sous-titre ; « Pourquoi ? » raccourci.
+Ce qui reste au démarrage : la lecture de `livreLe`, le prix reçu de la rangée, la ligne du détail (~0,5 Ko compressé).
 
 ## Pas fait, et pourquoi
 - **Extension** : aucune capture du PDF dans le Seller Hub — la page d'expédition n'a jamais été vue (0 commande) ;
