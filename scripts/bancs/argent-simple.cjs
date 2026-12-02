@@ -148,6 +148,8 @@ const MESURE = (ecran) => {
     // T : le top 3, la fourchette « de X à X », le graphique
     r.top = pm ? [...pm.querySelectorAll('[data-pm-top-carte]')].filter(vu).length : 0;
     r.fourchetteEgale = textes.filter((e) => { const t = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(''); const m = /(\d[\d,.]*)\s*(?:€\s*)?(?:à|–|-)\s*(\d[\d,.]*)/.exec(t); return m && m[1] === m[2]; }).map((e) => e.innerText.slice(0, 40)).slice(0, 4);
+    // …et dans les modèles repliés aussi (une fourchette cachée par un repli reste une fourchette écrite)
+    if (pm) for (const e of pm.querySelectorAll('[data-pm-plage]')) { const m = /(\d[\d,.]*)\D+(\d[\d,.]*)/.exec(e.textContent); if (m && m[1] === m[2]) r.fourchetteEgale.push('replié : ' + e.textContent); }
     r.graphe = !!(pm && vu(pm.querySelector('[data-pm-graphe]')));
     r.tailleVerte = pm ? [...pm.querySelectorAll('[data-pm-taille], span')].filter((e) => vu(e) && /^T\d/.test(e.innerText.trim()) && famille(rgb(getComputedStyle(e).color)) === 'vert').length : 0;
   }
