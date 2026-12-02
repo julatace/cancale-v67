@@ -70,7 +70,7 @@ chemin des requêtes) ; relevés `seen_urls` aussi en 5.455.2 et 5.454.1 sur deu
 ## Preuves
 
 - `scripts/audit-favoris-piste.cjs` (vrai background.js par `_fond-vm` + vrais inject.js et vrm-formulaire.js dans Chromium) :
-  **14 verts** ; sur `origin/main` (5.495.0) : **10 rouges** ; `--prouve` : 7 mutations, toutes rouges. La fausse page connaît la
+  **15 verts** ; sur `origin/main` (5.495.0) : **11 rouges** ; `--prouve` : 7 mutations, toutes rouges. La fausse page connaît la
   forme mesurée (`messagerie: 'serveur'`, `'uuidSeul'`).
 - Audits des favoris (`audit-*favori*`, cloche, interface, comme-bleam, onglet de travail, rythme), `audit-coherence`,
   `audit-extension-zip` : voir le corps de la PR.

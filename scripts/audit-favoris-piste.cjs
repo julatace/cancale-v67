@@ -130,6 +130,8 @@ async function partieA() {
   console.log('\nA2. La piste mène à une AUTRE personne');
   { const f = monter({ autrePersonne: true }); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'refuse' && ecrit(f, /\/offers$|\/replies$/).length === 0 && !(f.j.etapesPage || []).some((x) => /^(?:message|offre)$/.test(x.etape)), 'A2 autre personne ⇒ ni offre ni message, rien d’écrit', court(r)); }
+  { const f = monter({ autrePersonne: true }); await jouer(f);
+    dit(f.j.diags.includes('favori_piste_personne') && !(f.j.etapesPage || []).some((x) => /^(?:lireConversation|message|offre)$/.test(x.etape)), 'A2 la piste est écartée DÈS sa lecture (la personne lue n’est pas CE destinataire) : la conversation n’est pas prise', JSON.stringify({ d: f.j.diags.filter((x) => /piste/.test(x)), e: (f.j.etapesPage || []).map((x) => x.etape) })); }
 
   console.log('\nA3. Aucune piste ⇒ rien n’est ouvert, la sorte de page est dite');
   for (const cand of [null]) {
