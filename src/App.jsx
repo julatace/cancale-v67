@@ -967,7 +967,8 @@ import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
 import { ID_SATISFACTION } from "./satisfaction.js";
 import { SignalerProbleme as SignalerProblemeBase, SignalerProblemeFeuille as SignalerProblemeFeuilleBase, SignalementsRecus } from "./composants/SignalerProbleme.jsx";
-import { EcrireSupport as EcrireSupportBase, EcrireSupportFeuille as EcrireSupportFeuilleBase } from "./composants/EcrireSupport.jsx";   // (13 nov., lot 55) « Écrire au support »
+import { EcrireSupport as EcrireSupportBase, EcrireSupportFeuille as EcrireSupportFeuilleBase } from "./composants/EcrireSupport.jsx";
+const UneQuestionLazy = aLaDemandeDiscret(() => import("./composants/UneQuestion.jsx").then((m) => ({ default: m.UneQuestion })));   // (1er déc., lot aide-question)   // (13 nov., lot 55) « Écrire au support »
 import * as photosVinted from "./photosVinted.js";
 import { lisibleParLaPage } from "./lisibleParLaPage.js";
 import { MINERAL, MINERAL_DARK, variablesTheme } from "./themeMineral.js";
@@ -1623,6 +1624,7 @@ import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
 import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
+import CarteParrainage from './parrainage/CarteParrainage.jsx';   // (1er déc., lot parrainage-visible) « Invite un vendeur »
 import Accompagnement from './bienDemarrer/Accompagnement.jsx';   // (23 nov., lot demarrage-guide) l'accompagnement animé, étape par étape
 // (20 nov., iphone-rapide) LA LISTE « QUOI DE NEUF » HORS DU DÉMARRAGE (src/nouveautes.js, ~20 Ko compressés) : la carte
 // ne se montre qu'une fois le nuage lu (`pret`, plus bas) ; la liste et ses règles arrivent avec le premier rendu du
@@ -4030,6 +4032,7 @@ const SYNC_KEYS = [
   CLE_NOUVEAUTES_VUES,
   CLE_NOUVEAU_FEUILLE,   // (21 nov., ux-reglages) la feuille « Nouveau » déjà montrée
   CLE_BIEN_DEMARRER,   // (21 nov., ux-reglages) « Bien démarrer » masqué (son ×)
+  'vrm_parrainage_carte',   // (1er déc., lot parrainage-visible) la carte « Invite un vendeur » masquée sur Aujourd'hui (son ×)
   // (8 nov.) « Plus tard » sur une étape du parcours ou la question de la numérotation : { [cle]: iso }, 7 jours.
   'vrm_parcours_plus_tard',
   // (11 nov.) Le parcours d'arrivée (src/parcoursArrivee.js) : { v, etape, ouvert, fini, at } —
@@ -4560,6 +4563,25 @@ function EcrireSupportFeuille({ ecran, ...props }) {
   return <EcrireSupportFeuilleBase Feuille={SheetShell} Bouton={Bouton} entetes={enTeteSession} masque={masquerPourEnvoi} contexte={() => contexteSupport(ecran)} {...props}/>;
 }
 GardeEcran.Support = EcrireSupport;
+// (1er déc., lot aide-question — Julien : « il ne doit pas y avoir de frictions ») « UNE QUESTION ? » : la feuille (chargée à la
+// demande, src/composants/UneQuestion.jsx) s'ouvre sur `vrm:question` { q, ecrire, ecran } — émis par SON toucher seulement
+// (Menu, barre latérale, le « ? » d'un écran). « Écrire à VRM » = la demande d'aide de toujours (le texte masqué, l'écran, la
+// version), avec la case Discord quand le serveur dit que le relais existe.
+const ouvrirQuestion = (detail = {}) => { try { window.dispatchEvent(new CustomEvent('vrm:question', { detail })); } catch (_) {} };
+function UneQuestionHote() {
+  const p = useProfilVendeur();
+  const [ouvert, setOuvert] = React.useState(null);   // null · { q, ecran } · { ecrire: true, ecran }
+  const [relais, setRelais] = React.useState(false);
+  React.useEffect(() => {
+    const f = (e) => { const d = (e && e.detail) || {}; setOuvert({ q: typeof d.q === 'string' ? d.q.slice(0, 80) : '', ecran: typeof d.ecran === 'string' ? d.ecran : '', ecrire: d.ecrire === true }); };
+    window.addEventListener('vrm:question', f); return () => window.removeEventListener('vrm:question', f);
+  }, []);
+  React.useEffect(() => { if (!ouvert) return; import('./composants/UneQuestion.jsx').then((m) => m.lireConfigAide(enTeteSession)).then((c) => setRelais(!!(c && c.relais))).catch(() => {}); }, [!!ouvert]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!ouvert) return null;
+  if (ouvert.ecrire) return <EcrireSupportFeuille ecran={ouvert.ecran} depuis="question" titre={tr('question.ecrire')} relaisDiscord={relais} onClose={() => setOuvert(null)}/>;
+  return <UneQuestionLazy ouverte enTete={enTeteSession} Icon={Icon} vend={p.vend || vendActuel()} mode={p.mode} requete={ouvert.q}
+    onFermer={() => setOuvert(null)} onEcrire={() => setOuvert((o) => ({ ...(o || {}), ecrire: true }))}/>;
+}
 // (9 nov., lot AI — Julien : « tous les textes comme ça remplacés par des pop-ups ») UNE ligne
 // courte qui garde le signal, l'explication dans la feuille unique (src/composants/InfoPop.jsx).
 // Relais : la feuille de l'app (avec le vrai `FermeAuRetour`).
@@ -19078,6 +19100,9 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false }) 
       { cle: 'favoris-ext', libelle: tr('menu.favoris'), icone: <Icon name="heart" size={taille}/>, onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'favoris' }), attrs: { 'data-n-plus-entree': 'favoris-ext', 'data-n-panneau': 'favoris' } },
       { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: () => ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
     { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
+      // (1er déc., lot aide-question) « Une question ? » : la réponse de l'aide en un toucher, sinon « Écrire à VRM ».
+      // À l'ordinateur, la colonne a déjà son outil (pied de la barre latérale) : la tuile reste pour le Menu du téléphone.
+      ordi ? null : { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
       ordi ? null : notifs,
       tuile('extension'),
       tuile('adistance'),
@@ -21021,6 +21046,20 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
     {guide ? <Accompagnement ouverte Icon={Icon} etapes={etapes} cle={guide} setCle={setGuide} nav={boutiqueIci().nav} mobile={mobileIci()}
       onGeste={(cle) => { setGuide(null); allerA(cle); }} onFermer={() => setGuide(null)}/> : null}
   </>;
+}
+// (1er déc., lot parrainage-visible — Julien : « il ne doit pas y avoir de frictions ») LA CARTE « INVITE UN VENDEUR »
+// (src/parrainage/CarteParrainage.jsx) : Aujourd'hui (masquable, son « × » rangé dans `vrm_parrainage_carte`, SYNC_KEYS) et
+// Paramètres → Abonnement (toujours là, à la place de la simple rangée). La règle et les nombres viennent du serveur.
+const CLE_PARRAINAGE_CARTE = 'vrm_parrainage_carte';
+function CarteParrainageApp({ onNav, masquable = false }) {
+  useLangue();
+  const proprio = useEstProprietaire();
+  const [reglage, setReglage] = useStateCle(CLE_PARRAINAGE_CARTE, () => load(CLE_PARRAINAGE_CARTE, null));
+  if (exempleActif()) return null;
+  if (masquable && reglage && reglage.masque) return null;
+  return <CarteParrainage Icon={Icon} toast={toast} enTete={enTeteSession} proprio={masquable ? null : proprio}
+    onOuvrir={onNav ? () => onNav('parrainage') : null}
+    onMasquer={masquable ? () => { const v = { masque: true, at: new Date().toISOString() }; save(CLE_PARRAINAGE_CARTE, v); setReglage(v); } : null}/>;
 }
 // (1er déc., lot avis-clients) LA QUESTION « TU RECOMMANDERAIS VRM ? » sur Aujourd'hui : le serveur décide (30 jours
 // d'abonnement payé, une seule fois, jamais au propriétaire) ; ici seulement la session et le prénom connu (pré-rempli,
@@ -37098,6 +37137,11 @@ function AppCoeur() {
             <Icon name="scan" size={21}/>
             <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
           </button>
+          {/* (1er déc., lot aide-question) « Une question ? » à l'ordinateur : un outil du pied de la colonne (la colonne ne s'allonge pas). */}
+          <button className="vrm-hbtn" type="button" data-question-ouvrir="" aria-label={tr('question.court') + ' — ' + tr('question.titre')} title={tr('question.titre')} onClick={() => ouvrirQuestion({ ecran: tab })}>
+            <Icon name="help" size={21}/>
+            <span className="n-laterale-outil-mot" aria-hidden="true">{tr('question.court')}</span>
+          </button>
         </>}/> : null}
       <PastillePresentation/>
       {/* (20 nov., Julien : « même les écrans de chargement sont atroces ») Plus de barre bleue de progression en haut : elle
@@ -37111,6 +37155,7 @@ function AppCoeur() {
       {AUTH.user && <GaleriePopsCoque/>}
       {/* (11 nov., lot centre-aide) L'aide ouverte depuis la loupe. Rien ne s'ouvre seul. */}
       <CentreAide/>
+      <UneQuestionHote/>
       <PiluleAnnulerCoque/>
       {/* (19 nov.) « Relier mes annonces » : LE parcours, ouvert par chaque entrée (rangées des sites, Annonces → Outils, la fiche, « même photo »). */}
       {AUTH.user && <LiaisonCoque/>}
@@ -37766,7 +37811,7 @@ export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardé
 // // (16 nov., lot tampons-parametres)
 export { poserPresentation, usePresentation };
 export { annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, brouillonsParametres, caEbayPayees, casesCgvCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto };
-export { BienDemarrerApp, QuestionAvisApp, MonAvisApp, AvisProprioApp };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
+export { BienDemarrerApp, CarteParrainageApp, QuestionAvisApp, MonAvisApp, AvisProprioApp };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabilite.jsx (Aujourd'hui)
 export { NET_VENTES };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx

@@ -2998,6 +2998,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1639, pour rester sous 60 Ko)
 - **1er déc. · Débutant 1 (bugs) (#1625)** : Messages : plus de « est dans , » (nom lu, sinon « un autre navigateur ») ; h1 revenu à l’ordinateur (Ordinateur serveur, Extension, Mes comptes, Connexions). `2026-12-01-debutant-1.md`. Geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1598, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1590, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1589, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1588, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1605, pour rester sous 60 Ko)
@@ -3024,10 +3026,12 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1636, pour rester sous 60 Ko)
 - **1er déc. · « Brancher VRM » (#1665)** : un état (`src/brancher/etatBrancher.js`), « Mes comptes » = « Comptes liés » — `2026-12-01-brancher-vrm.md`.
 
-### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1589, pour rester sous 60 Ko)
-### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1588, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1598, pour rester sous 60 Ko)
 - **2 déc. · Ajouter un compte (#1665)** : par son lien (identité = n° du lien Vinted), « Pas encore connecté » puis « Connecté » seul — `2026-12-02-ajout-compte.md`. Geste : valider les captures.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1590, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1589, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1588, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1605, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1613, pour rester sous 60 Ko)
 - **2 déc. · Achats comme Kops · ext. 5.495.0 (#1664)** : onglets de statut à compteurs, code de retrait près de la date, délai (« Dépassé » sur date lue), fenêtre « Suivi du colis » (frise déjà rangée : 52 suivis Vinted, 163 lectures transporteur). `2026-12-02-achats-kops.md`. Geste : installer 5.495.0.
@@ -3042,13 +3046,19 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **1er déc. · Aperçu des bordereaux refait (#1632)** : attente qui suit chaque PDF lu et tamponné, étiquette en grand + ruban, tampon jamais sur un texte. `2026-12-01-apercu-bordereaux.md`. Geste : valider les captures (PR non fusionnée).
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1605, pour rester sous 60 Ko)
 - **1er déc. · Sonde des captures (#1636)** : une lecture Vinted muette ⇒ alerte au propriétaire ; écrans « en cours de lecture ». `2026-12-01-sonde-captures.md`.
-
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1589, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1588, pour rester sous 60 Ko)
 - **1er déc. · E-mails en direction C**, « inscrits » éteinte. `2026-12-01-mails-neuf.md`. Geste : `STRIPE_SECRET_KEY`, recoller Supabase.
-
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1589, pour rester sous 60 Ko)
 - **1er déc. · Recherche vocale parfaite (#1609)** : 5 langues, chiffre par chiffre, politesse ignorée, « d'hier », arrêt au silence, onde, erreur iPhone ; micro rendu à l'ordinateur et aux champs natifs. `2026-12-01-recherche-vocale.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1590, pour rester sous 60 Ko)
+- **1er déc. · Codes de retrait hors ligne, chiffrés (#1613)** : copie par compte (AES, clé non extractible), effacée à la déconnexion, « vus à hh:mm », QR gardés ; borne du service worker 400 → 800 ; `2026-12-01-retraits-hors-ligne.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1598, pour rester sous 60 Ko)
+- **1er déc. · « Où est-elle ? » (#1605)** : un toucher (pop-up de vente, ligne, fiche) ⇒ N° et place en très grand, par le N° ; `2026-12-01-ou-est-la-paire.md` (+ constats tailles-marques, frais-annexes, liste-achats). Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., lot frise-transporteur, pour rester sous 60 Ko)
 - **1er déc. · Codes de retrait hors ligne, chiffrés (#1613)** : copie par compte (AES, clé non extractible), effacée à la déconnexion, « vus à hh:mm », QR gardés ; borne du service worker 400 → 800 ; `2026-12-01-retraits-hors-ligne.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., lot frise-transporteur, pour rester sous 60 Ko)
+- **1er déc. · Formule annuelle (`claude/formule-annuelle`) (#1588)** : Solo 169,90 €, Pro 199,90 € / an, cachée sans les prix Stripe `vrm_solo_annuel`/`vrm_pro_annuel`. `2026-12-01-formule-annuelle.md`.
