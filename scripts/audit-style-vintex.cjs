@@ -42,7 +42,8 @@ const MARQUES_FICHIERS = new Set([
 const OBJETS_FICHIERS = new Set(['src/couleurPhoto.js', 'src/stockV2/meubles.css', 'src/visuelsReseaux.js', 'src/Room3D.jsx', 'src/natif/logo-site.css', 'src/transporteursVisuels.js']);
 const estOrange = (rgb) => { const { h, s, l } = hsl(rgb); return h >= 18 && h <= 50 && s >= 0.55 && l >= 0.2 && l <= 0.97; };
 // Les couleurs de MARQUE écrites hors de ces fichiers (un logo posé dans un écran) : Discord (#5865F2, « blurple »).
-const MARQUES_COULEURS = new Set(['#5865f2']);
+// (1er déc., icônes) + le bleu du « G » de Google (#4285F4) : un logo tiers garde ses couleurs officielles (NATIF-composants § Icônes).
+const MARQUES_COULEURS = new Set(['#5865f2', '#4285f4']);
 const hex6 = (h) => { h = h.replace('#', ''); if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split('').map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
 const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); if (mx === r) h = (g - b) / d + (g < b ? 6 : 0); else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; } return { h, s, l }; };
 const estBleuVif = (rgb) => { const { h, s, l } = hsl(rgb); return h >= 195 && h <= 250 && s >= 0.55 && l >= 0.3 && l <= 0.72; };

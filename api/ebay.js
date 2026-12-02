@@ -2,7 +2,8 @@ import './_lib/sans-bruit.js';
 import {creerLectureCommandesEbay} from './_lib/ebay-commandes-pages.js';
 import {creerHistoriqueEbay} from './_lib/ebay-historique.js';
 import {preparerAgentEbay,executerAvecJournal} from './_lib/ebay-agent.js';
-import {relireCommandesCompte,LIGNE_CONNEXION} from './_lib/ebay-relecture.js';
+import {relireCommandesCompte,LIGNE_CONNEXION,depsAchats} from './_lib/ebay-relecture.js';
+import {relireAchatsCompte} from './_lib/ebay-achats.js';   // (1er déc., tout-compter-2)
 import {resumeMessagesEbay,retirerMessageRepondu} from './_lib/ebay-messages-nonlus.js';
 // api/ebay.js — TOUTES les routes eBay en UNE seule fonction serverless.
 //
@@ -95,7 +96,7 @@ async function ebayJson(url, token, extra) {
 //   sorties : une seule des deux modifiée, et le lien ne se refait plus.
 const cleNum = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
@@ -2096,6 +2097,8 @@ const remisesEbay=creerRemisesEbay({accessToken:jetonDe,apiOrigin:EBAY_API,marke
 const apresVenteEbay=creerApresVenteEbay({accessToken:jetonDe,tradingCall,apiOrigin:EBAY_API,marketplace:()=>marcheCourant().marketplace,signe:()=>cleSignature(),
   lireAnnonces:async(ctx)=>{const d=await lireDonnee(ligneDe('ebay_listings',ctx),ctx.owner);if(d===undefined)return undefined;return Array.isArray(d?.items)?d.items.map(x=>({itemId:String(x.itemId||''),titre:String(x.title||''),prix:x.price??null})).filter(x=>x.itemId):[];},
   marquerCommandeAnnulee:async(orderId,ctx)=>{let vu=false;const r=await modifierDonnee(ligneDe('ebay_orders',ctx),ctx.owner,(d)=>{const n=annulerCommandeRangee(d,orderId);vu=!!n;return n;});return r===true?vu:(r===null?null:false);},
+  // (1er déc., tout-compter-2) ses achats lus à la demande sont rangés (`ebay_achats{suffixe}`, api/_lib/ebay-achats.js).
+  rangerAchats:(ctx,l)=>relireAchatsCompte({owner:ctx.owner,suffixe:ctx.compte.suffixe || '',force:true,deja:{achats:l,complet:false}},depsAchats()),
 });
 
 // (15 nov., eBay complet 2) Lecture seule : argent (Finances API, apiz + signature), trafic,

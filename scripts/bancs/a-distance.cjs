@@ -207,7 +207,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
     ordi: [...r.querySelectorAll('[data-adist-ordi]')].map((x) => ({ id: x.getAttribute('data-adist-ordi'), allume: x.getAttribute('data-adist-allume'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     trt: (r.querySelector('[data-adist-temps-reel]') || { getAttribute: () => null }).getAttribute('data-adist-temps-reel'),
     cmds: [...r.querySelectorAll('[data-adist-cmd]')].map((x) => ({ id: x.getAttribute('data-adist-cmd'), etat: x.getAttribute('data-adist-etat'), geste: x.getAttribute('data-adist-geste'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
-    comptes: [...r.querySelectorAll('[data-adist-compte]')].map((x) => ({ id: x.getAttribute('data-adist-compte'), vieux: x.getAttribute('data-adist-vieux'), ouvert: x.getAttribute('data-adist-ouvert'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
+    comptes: [...r.querySelectorAll('[data-adist-compte]')].map((x) => ({ id: x.getAttribute('data-adist-compte'), vieux: x.getAttribute('data-adist-vieux'), ouvert: x.getAttribute('data-adist-ouvert'), etat: x.getAttribute('data-adist-etat-compte'), note: x.getAttribute('data-adist-note-rangee'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44 || c.w < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
 }).catch(() => null);
 const attendreEcran = async (pg, bon, ms = 30000, pas = 50) => { const t0 = Date.now(); let e = null; while (Date.now() - t0 < ms) { e = await lireEcran(pg); if (e && bon(e)) return e; await attendre(pas); } return e; };
@@ -229,9 +229,10 @@ async function parcours(nav, { mobile, sombre, nom }) {
     dit(!!e && (SANS_RT ? e.trt === 'sondage' : e.trt === 'joint'), SANS_RT ? 'temps réel refusé : c’est DIT (« toutes les 2 s »)' : 'temps réel joint : « Instantané »', JSON.stringify(e && { rt: e.rt, trt: e.trt }));
     const ca = e && e.comptes.find((c) => c.id === 'vinted:' + A), cb = e && e.comptes.find((c) => c.id === 'vinted:' + B);
     dit(!!ca && ca.ouvert === '1' && ca.vieux === '0', 'boutique_a : ouvert sur l’ordinateur, relu récemment', JSON.stringify(ca));
-    dit(!!cb && cb.vieux === '1' && /Pas relu/.test(cb.texte), 'atelier_b : « Pas relu · il y a 3 jours » en ambre', JSON.stringify(cb));
+    // (1er déc., brancher-vrm) Une rangée = logo, nom, UNE étiquette (la règle de « Brancher VRM ») ; le détail est dans la fiche.
+    dit(!!cb && cb.vieux === '1' && cb.etat === 'aouvrir' && /À ouvrir/.test(cb.texte), 'atelier_b (relu il y a 3 jours) : l’étiquette « À ouvrir »', JSON.stringify(cb));
     // 5.438 : la note de santé sur la rangée (la plus fraîche publiée par l'extension) ; atelier_b n'en a pas ⇒ rien d'inventé.
-    dit(!!ca && /Santé 70\/100/.test(ca.texte) && /cadence 30\/h/.test(ca.texte) && !!cb && !/Santé \d/.test(cb.texte), '5.438 : « Santé 70/100 · cadence 30/h » sur boutique_a ; atelier_b sans note publiée : rien d’inventé', JSON.stringify({ a: ca && ca.texte, b: cb && cb.texte }));
+    dit(!!ca && ca.note === '70' && !!cb && cb.note === '', '5.438 : la note 70 portée par la rangée de boutique_a (affichée dans sa fiche) ; atelier_b sans note publiée : rien d’inventé', JSON.stringify({ a: ca && ca.note, b: cb && cb.note }));
     dit(!!e && e.deborde <= 0 && (!mobile || !e.petites.length), 'aucun débordement ; cibles ≥ 44 px', JSON.stringify(e && { d: e.deborde, p: e.petites.slice(0, 4) }));
     dit(!!e && !TECHNIQUES.test(e.texte), 'aucun mot technique ni « undefined » dans le texte rendu', e && (e.texte.match(TECHNIQUES) || [])[0]);
     // ── un compte → sa boîte → le fil → répondre (UN toucher pour envoyer)
