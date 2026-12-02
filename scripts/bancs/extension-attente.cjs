@@ -30,7 +30,7 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
         const conclu = await pg.waitForFunction(() => { const e = document.querySelector('[data-ecran-extension]'); return e && e.getAttribute('data-ext-nav') !== 'verif' ? Math.round(performance.now()) : false; }, null, { timeout: 30000, polling: 100 }).then((h) => h.jsonValue()).catch(() => null);
         const m = await pg.evaluate(() => {
           const e = document.querySelector('[data-ecran-extension]');
-          const etapes = [...document.querySelectorAll('[data-ext-etape]')].map((r) => { const t = r.querySelector('.n-rangee-titre'); return t ? { cle: r.getAttribute('data-ext-etape'), coupe: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1 } : null; }).filter(Boolean);
+          const etapes = [...document.querySelectorAll('[data-br-etape]')].map((r) => { const t = r.querySelector('.n-br-pas-libelle'); return t ? { cle: r.getAttribute('data-br-etape'), coupe: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1 } : null; }).filter(Boolean);
           return { nav: e && e.getAttribute('data-ext-nav'), plein: document.querySelector('[data-ext-plein]') ? document.querySelector('[data-ext-plein]').getAttribute('data-ext-plein') : null, etapes };
         });
         if (process.env.SHOTS) { fs.mkdirSync(process.env.SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(process.env.SHOTS, `extension-${W}.png`) }); }
