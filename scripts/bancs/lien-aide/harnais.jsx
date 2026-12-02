@@ -11,6 +11,9 @@ import '../../../src/styles-systeme.css';
 import { VueLienAide, ReglageLienAide } from '../../../src/LienAide.jsx';
 
 ajouterSourceApp(fr);
+// (2 déc., main-vert) L'app passe son PhotoVinted (App.jsx, trop lourd à monter ici) : le banc passe une image nue sans
+// référent, à la MÊME adresse — le banc juge l'adresse que la page DONNE à la photo (projection), pas le composant.
+const PhotoBanc = (p) => <img {...p} referrerPolicy="no-referrer"/>;
 const h = location.hash.slice(1);
 const scene = h.replace(/-sombre$/, '');
 const sombre = /-sombre$/.test(h);
@@ -56,8 +59,8 @@ const Page = ({ children, titre }) => <div style={{ maxWidth: 560, margin: '0 au
   const photo = await (await vraiFetch('/__photo')).json();
   localStorage.setItem('vrm_hl_photo_' + UID, JSON.stringify({ ...photo, uid: UID }));
   let el = null;
-  if (/^aide/.test(scene)) el = <VueLienAide jeton={JETON}/>;
-  else if (scene === 'reglage' || scene === 'reglage-actif') el = <Page titre="Lien pour ton aide"><ReglageLienAide uid={UID} entetes={entetes} toast={toast}/></Page>;
+  if (/^aide/.test(scene)) el = <VueLienAide jeton={JETON} Photo={PhotoBanc}/>;
+  else if (scene === 'reglage' || scene === 'reglage-actif') el = <Page titre="Lien pour ton aide"><ReglageLienAide uid={UID} entetes={entetes} toast={toast} Photo={PhotoBanc}/></Page>;
   const hote = document.createElement('div'); document.body.appendChild(hote);
   createRoot(hote).render(el);
   window.__pret = true;

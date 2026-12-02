@@ -16,7 +16,6 @@
 //     grand + son QR s'il est un VRAI QR hébergé (aucun QR fabriqué : Comptabilite.jsx, « ne pas le réintroduire »).
 //     AUCUN geste d'envoi (« Emballé », « Déposé ») : retirés (CLAUDE.md §3), le dépôt est constaté par le suivi.
 import React from 'react';
-import qrcode from 'qrcode-generator';
 import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { projectionLienAide } from './lienAideProjection.js';
@@ -90,9 +89,10 @@ export function useLienAideAJour(uid, entetes) {
 }
 
 // Le QR du lien (pour que l'aide le scanne sur l'écran du vendeur) : fabriqué ICI, rien ne part.
-const qrDuLien = (url) => { try { const q = qrcode(0, 'M'); q.addData(url, 'Byte'); q.make(); return q.createDataURL(6, 2); } catch (_) { return ''; } };
+// (2 déc., main-vert) qrcode-generator est chargé À LA DEMANDE (audit-morceau-app : jamais en statique dans le morceau App).
+const qrDuLien = (qrcode, url) => { try { const q = qrcode(0, 'M'); q.addData(url, 'Byte'); q.make(); return q.createDataURL(6, 2); } catch (_) { return ''; } };
 
-export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
+export function ReglageLienAide({ uid, entetes, toast = () => {}, Photo = null }) {
   useLangue();
   const [liens, setLiens] = React.useState(undefined);
   const [neuf, setNeuf] = React.useState(null);   // { id, jeton } du lien créé à l'instant
@@ -113,7 +113,13 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
   const principal = (neuf && (actifs.find((l) => l.id === neuf.id) || { id: neuf.id, exp: neuf.exp, actif: true, ouvertures: 0, journal: [] })) || actifs[0] || null;
   const jeton = principal ? ((neuf && neuf.id === principal.id && neuf.jeton) || principal.jeton || '') : '';
   const url = jeton ? lienDe(jeton) : '';
-  const qrSrc = React.useMemo(() => (voirQr && url ? qrDuLien(url) : ''), [voirQr, url]);
+  const [qrSrc, setQrSrc] = React.useState('');
+  React.useEffect(() => {
+    if (!(voirQr && url)) { setQrSrc(''); return undefined; }
+    let vivant = true;
+    import('qrcode-generator').then(({ default: qrcode }) => { if (vivant) setQrSrc(qrDuLien(qrcode, url)); }, () => {});
+    return () => { vivant = false; };
+  }, [voirQr, url]);
   const creer = async () => {
     if (!photo) return undefined;
     const r = await appel('POST', { action: 'creer', projection: projectionLienAide(photo) }, entetes());
@@ -184,7 +190,7 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
           </li>))}</ul>
       </details> : null}
       <Feuille ouverte={!!apercu} onFermer={() => setApercu(false)} titre={tr('confort.aide.r.apercuTitre')} detente="pleine" attrs={{ 'data-lien-aide-feuille': '' }}>
-        {projApercu ? <ContenuAide p={projApercu} exp={principal ? principal.exp : 0} apercu/> : null}
+        {projApercu ? <ContenuAide p={projApercu} exp={principal ? principal.exp : 0} apercu Photo={Photo}/> : null}
       </Feuille>
     </div>
   );
@@ -205,7 +211,9 @@ export function nomEtAdresse(carte) {
 const plusTot = (colis) => colis.map((c) => c.limite).filter(Boolean).sort()[0] || '';
 
 // La page de l'aide elle-même (aussi l'aperçu du vendeur : `apercu`, aucune impression).
-export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
+// `Photo` : le PhotoVinted de l'app (passé par l'appelant : ce fichier est dans le morceau App, il n'importe pas App.jsx) ;
+// absent ⇒ le pictogramme. La photo de l'article EST une photo Vinted/eBay (PHOTO_OK) : jamais un <img> nu (audit-photos-vinted).
+export function ContenuAide({ p, exp = 0, jeton = '', apercu = false, Photo = null }) {
   const envoyer = (p && p.envoyer) || [];
   const retirer = (p && p.retirer) || [];
   const points = React.useMemo(() => pointsDeRetrait(retirer), [retirer]);
@@ -268,7 +276,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
             return (
               <li key={'e' + i + e.numero} className="vrm-lav-colis" data-aide-envoyer={e.numero}>
                 <div className="vrm-lav-colis-haut">
-                  <span className="vrm-lav-photo">{e.photo ? <img src={e.photo} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" width="72" height="72"/> : <Ic n="box" t={26}/>}</span>
+                  <span className="vrm-lav-photo">{e.photo && Photo ? <Photo src={e.photo} alt="" loading="lazy" width="72" height="72"/> : <Ic n="box" t={26}/>}</span>
                   <div className="vrm-lav-colis-txt">
                     {e.numero ? <Plaque numero={e.numero} grand className="vrm-lav-plaque"/> : <span className="vrm-lav-sans-num">—</span>}
                     <b className="vrm-lav-titre">{e.titre || tr('confort.sansTitre')}</b>
@@ -321,7 +329,7 @@ export function ContenuAide({ p, exp = 0, jeton = '', apercu = false }) {
   );
 }
 
-export function VueLienAide({ jeton }) {
+export function VueLienAide({ jeton, Photo = null }) {
   useLangue();
   const [d, setD] = React.useState(undefined);
   const charger = React.useCallback(async () => {
@@ -345,7 +353,7 @@ export function VueLienAide({ jeton }) {
             <h2>{tr('confort.aide.v.fin')}</h2>
             <p>{tr('confort.aide.v.finSous')}</p>
           </div>
-          : <ContenuAide p={d.projection} exp={d.exp} jeton={jeton}/>}
+          : <ContenuAide p={d.projection} exp={d.exp} jeton={jeton} Photo={Photo}/>}
       </div>
     </div>
   );
