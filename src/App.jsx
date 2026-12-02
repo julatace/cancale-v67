@@ -17630,7 +17630,8 @@ async function creerArticleEnAttente(champs) {
       if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
   }
   // Marquée pour de vrai (toutes les photos) : la fiche le dit — seule une fiche marquée peut être reconnue par sa marque.
-  if (finales !== photos) { const t2 = load('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
+  // (2 déc., marque-irreprochable) `marqueV: 2` : la version de la marque posée (la version 1 n'est relue que pour les fiches sans).
+  if (finales !== photos) { const t2 = load('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; fiche.marqueV = 2; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true, marqueV: 2 } }); } }
   if (photos.length) {
     try { const { ajouterPhotosDossier } = await import('./studioPhoto.js');
       const r = await ajouterPhotosDossier(STUDIO_BASE, cleNum(numero), numero, finales.map((img, i) => ({ id: ids[i], img, at: fiche.creeAt })));

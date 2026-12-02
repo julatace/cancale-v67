@@ -61,4 +61,6 @@ export default {
   "ug.pourquoi": "Warum?",
   "ug.pourquoi.texte": "Alles passiert in diesem Browser, kostenlos: nichts wird gesendet, keine KI. Dieselbe Einstellung gilt für jedes Foto des Paars; das Original bleibt daneben. Der Hintergrund wird nur aufgehellt, wenn er einheitlich ist – kein Freistellen.",
   "ug.pourquoi.texte.art": "Alles passiert in diesem Browser, kostenlos: nichts wird gesendet, keine KI. Dieselbe Einstellung gilt für jedes Foto des Artikels; das Original bleibt daneben. Der Hintergrund wird nur aufgehellt, wenn er einheitlich ist – kein Freistellen.",
+  "marque.photoConflit": "Dieses Foto trägt die Markierung eines anderen Ordners.",
+  "marque.photoRatee": "Markierung nicht auf dieses Foto gesetzt.",
 };

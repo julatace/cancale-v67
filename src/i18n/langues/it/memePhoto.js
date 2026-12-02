@@ -61,4 +61,6 @@ export default {
   "ug.pourquoi": "Perché?",
   "ug.pourquoi.texte": "Tutto avviene in questo browser, gratis: niente viene inviato, nessuna IA. La stessa regolazione vale per ogni foto del paio; l’originale resta accanto. Lo sfondo si sbianca solo se è uniforme, e non è uno scontorno.",
   "ug.pourquoi.texte.art": "Tutto avviene in questo browser, gratis: niente viene inviato, nessuna IA. La stessa regolazione vale per ogni foto dell’articolo; l’originale resta accanto. Lo sfondo si sbianca solo se è uniforme, e non è uno scontorno.",
+  "marque.photoConflit": "Questa foto porta il segno di un’altra cartella.",
+  "marque.photoRatee": "Segno non aggiunto a questa foto.",
 };

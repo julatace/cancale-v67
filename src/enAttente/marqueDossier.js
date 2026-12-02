@@ -1,0 +1,45 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  UNE PHOTO AJOUTÉE OU REFAITE DANS UN DOSSIER MARQUÉ PORTE LA MÊME MARQUE (2 déc. 2026, lot marque-irreprochable)
+// ══════════════════════════════════════════════════════════════════════════════
+// Julien : « on va peut-être republier des articles et échanger les photos, donc le filigrane doit s'adapter ». Une photo
+// rangée dans le studio pour un N° dont le dossier est MARQUÉ (`vrm_fiches_neuves` : `marquees`, `marqueId`), ou refaite
+// (détourée, améliorée), reçoit la marque de CE dossier avant d'être rangée — jamais celle d'un autre, jamais une deuxième :
+//   · elle porte déjà l'identifiant du dossier ⇒ rien n'est changé ;
+//   · elle ne porte rien ⇒ la marque du dossier est posée (la clé du vendeur, `vrm_cle_marque`) ;
+//   · elle porte l'identifiant d'un AUTRE dossier ⇒ elle est rangée telle quelle et c'est DIT (« conflit ») : une annonce
+//     dont les photos portent deux dossiers est lue « pas su » (l'extension range « x »), rien n'est relié.
+// Le dossier est trouvé par SON N° (`cleNum`), une seule fiche ouverte : deux fiches ouvertes au même N° ⇒ rien n'est posé.
+// Pure : `fiches`, `cle` et les fonctions d'image sont passés (l'écran fournit les vrais : photos.js).
+
+const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+
+// Le dossier marqué d'un N° : { id: marqueId } · null (aucun, ou deux fiches ouvertes à ce N°).
+export function dossierMarqueDuNumero(fiches, numero, cle = cleDefaut) {
+  const k = cle(numero);
+  if (!k) return null;
+  const l = Object.values(fiches && typeof fiches === 'object' ? fiches : {}).filter((f) => f && !f.retireeAt && cle(f.numero) === k);
+  if (l.length !== 1) return null;
+  const f = l[0], id = Number(f.marqueId);
+  return f.marquees && Number.isInteger(id) && id > 0 ? { id, fiche: f.id } : null;
+}
+
+// Rend { img, etat } : 'sans' (pas de dossier marqué / pas de clé) · 'deja' · 'marquee' · 'conflit' (autre dossier) ·
+// 'rate' (lecture ou pose impossible : la photo est rangée telle quelle et c'est dit).
+export async function marquerPourDossier(img, { fiches, numero, cleVendeur, lire, marquer, cle = cleDefaut } = {}) {
+  const d = dossierMarqueDuNumero(fiches, numero, cle);
+  if (!d || !/^[0-9a-f]{64}$/.test(String(cleVendeur || '')) || !img) return { img, etat: 'sans' };
+  let lu = null; try { lu = await lire(img, cleVendeur); } catch (_) { lu = null; }
+  if (!lu) return { img, etat: 'rate' };
+  if (lu.etat === 'lu') return lu.id === d.id ? { img, etat: 'deja' } : { img, etat: 'conflit' };
+  let m = null; try { m = await marquer([img], { cle: cleVendeur, id: d.id }); } catch (_) { m = null; }
+  return Array.isArray(m) && m[0] ? { img: m[0], etat: 'marquee' } : { img, etat: 'rate' };
+}
+
+// Pour l'écran : les vraies fonctions (fiches et clé du vendeur lues dans SES données, images de photos.js).
+export async function marquerPhotoDuDossier(img, numero) {
+  try {
+    const [{ load, cleNum }, photos] = await Promise.all([import('../App.jsx'), import('./photos.js')]);
+    const cleV = (load('vrm_cle_marque', null) || {}).cle;
+    return await marquerPourDossier(img, { fiches: load('vrm_fiches_neuves', {}), numero, cleVendeur: cleV, lire: photos.lireMarqueCleImage, marquer: photos.marquerPhotosCle, cle: cleNum });
+  } catch (_) { return { img, etat: 'rate' }; }
+}

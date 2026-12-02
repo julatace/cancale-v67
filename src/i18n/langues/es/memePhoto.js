@@ -61,4 +61,6 @@ export default {
   "ug.pourquoi": "¿Por qué?",
   "ug.pourquoi.texte": "Todo ocurre en este navegador, gratis: no se envía nada, sin IA. El mismo ajuste se aplica a cada foto del par; el original queda al lado. El fondo solo se blanquea si es uniforme, y no es un recorte.",
   "ug.pourquoi.texte.art": "Todo ocurre en este navegador, gratis: no se envía nada, sin IA. El mismo ajuste se aplica a cada foto del artículo; el original queda al lado. El fondo solo se blanquea si es uniforme, y no es un recorte.",
+  "marque.photoConflit": "Esta foto lleva la marca de otra carpeta.",
+  "marque.photoRatee": "Marca no añadida a esta foto.",
 };

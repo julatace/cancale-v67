@@ -61,4 +61,6 @@ export default {
   "ug.pourquoi": "Pourquoi ?",
   "ug.pourquoi.texte": "Tout se fait dans ce navigateur, gratuitement : rien n’est envoyé, aucune IA. Le même réglage s’applique à chaque photo de la paire ; l’original reste à côté. Le fond n’est blanchi que s’il est uni, et ce n’est pas un détourage.",
   "ug.pourquoi.texte.art": "Tout se fait dans ce navigateur, gratuitement : rien n’est envoyé, aucune IA. Le même réglage s’applique à chaque photo de l’article ; l’original reste à côté. Le fond n’est blanchi que s’il est uni, et ce n’est pas un détourage.",
+  "marque.photoConflit": "Cette photo porte la marque d’un autre dossier.",
+  "marque.photoRatee": "Marque pas posée sur cette photo.",
 };

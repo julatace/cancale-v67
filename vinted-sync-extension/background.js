@@ -10106,6 +10106,15 @@ async function horizonMarques() {
   }
   return min == null ? null : min - MARQUES_MARGE_MS;
 }
+// 5.489.0 (`marqueforte`) : les identifiants de SES dossiers marqués en VERSION 1 (marqués, `marqueId`, sans `marqueV`) —
+// Set (peut être vide) · null (lecture ratée : pas su).
+async function anciensMarquesV1() {
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return null;
+  const out = new Set();
+  for (const f of Object.values((m && m.vrm_fiches_neuves) || {})) if (f && f.marquees && !f.retireeAt && Number.isInteger(Number(f.marqueId)) && Number(f.marqueV) !== 2) out.add(Number(f.marqueId));
+  return out;
+}
 // Le plan : les photos à lire, couvertures d'abord (les plus récentes d'abord), puis 2e et 3e. `null` = pas su.
 async function planMarques() {
   let st = {};
@@ -10184,7 +10193,7 @@ async function planMarques() {
 // l'image (la règle ramène elle-même le petit puis le grand côté à 512).
 // 5.482.0 (`marquecle`) : avec SA clé, la marque À CLÉ d'abord (les deux orientations × 5 échelles de recadrage, 10 essais au
 // plus, chacun avec son seuil et sa somme de contrôle tirée de la clé) ⇒ « k » + l'identifiant ; sinon l'ancienne marque (le N°).
-async function marqueDeBlob(blob, cle) {
+async function marqueDeBlob(blob, cle, anciens = null) {
   try {
     if (typeof createImageBitmap !== 'function' || typeof OffscreenCanvas !== 'function') return null;
     const bmp = await createImageBitmap(blob);
@@ -10196,7 +10205,7 @@ async function marqueDeBlob(blob, cle) {
     try { bmp.close && bmp.close(); } catch (_) {}
     const px = x.getImageData(0, 0, w, h).data;
     if (FILIGRANE_CLE.cleValide(cle)) {
-      const k = FILIGRANE_CLE.lireMarqueCle(px, w, h, cle);
+      const k = FILIGRANE_CLE.lireMarqueCle(px, w, h, cle, { anciens });
       const code = k && k.etat === 'lu' ? FILIGRANE_CLE.codeMarqueCle(k.id) : '';
       if (/^k\d{1,7}$/.test(code)) return code;
     }
@@ -10215,7 +10224,8 @@ async function rangerMarques() {
     const r = await sbGet(`app_data?id=eq.${ligne}&select=m:data->payload->marques`);
     if (r === null) { restent.push(...liste); noterDiag('marques_lecture_ratee'); continue; }
     const marques = Object.assign({}, (r[0] && r[0].m && typeof r[0].m === 'object') ? r[0].m : {});
-    for (const e of liste) marques[e.id] = String(e.n);
+    // 5.489.0 : deux codes DIFFÉRENTS lus sur les photos d'une même annonce ⇒ « x » (pas su) — jamais l'un des deux.
+    for (const e of liste) { const avant = marques[e.id] == null ? '' : String(marques[e.id]); marques[e.id] = !avant || avant === String(e.n) ? String(e.n) : 'x'; }
     const site = /^photo_marque_(lbc|vc)$/.exec(ligne);
     const data = { type: 'photo_marques', capturedAt: new Date().toISOString(), nItems: Object.keys(marques).length, payload: { version: 1, marques } };
     if (site) data.site = site[1]; else data.uid = ligne.slice('photo_marque_'.length);
@@ -10258,7 +10268,11 @@ async function marquesUnTour() {
   }
   const ouverts = new Map();
   const ouvert = async (site, compte) => { const c = `${site}:${compte}`; if (!ouverts.has(c)) ouverts.set(c, (await ongletImpSite(SITE_IMPORT[site], compte)) != null); return ouverts.get(c); };
-  const trouvees = new Set(Object.values(memo).filter((v) => Array.isArray(v) && v[2]).map((v) => v[2]));
+  // 5.489.0 : une annonce n'est plus lue dès qu'UNE photo porte une marque — DEUX photos lues (ou un désaccord) : deux
+  // dossiers différents sur les photos d'une même annonce ⇒ « x » (pas su, rien n'est relié).
+  const parAnnonce = {};
+  for (const v of Object.values(memo)) if (Array.isArray(v) && v[2]) (parAnnonce[v[2]] = parAnnonce[v[2]] || []).push(String(v[3] == null ? '' : v[3]));
+  const trouvees = new Set(Object.entries(parAnnonce).filter(([, l]) => l.length >= 2 || new Set(l).size > 1).map(([k]) => k));
   let cible = null;
   for (const p of plan.photos) {
     const m = memo[p.k];
@@ -10272,6 +10286,10 @@ async function marquesUnTour() {
   // 5.482.0 : SA clé de marque, relue AVANT de lire une image (rien n'est compté ni téléchargé si elle n'a pas pu être lue).
   const cleVendeur = await cleMarqueVendeurLue();
   if (cleVendeur === null) { noterDiag('marques_cle_pas_lue'); return 0; }
+  // 5.489.0 (`marqueforte`) : la marque à clé VERSION 2 d'abord ; la version 1 n'est relue que pour SES dossiers marqués
+  // ainsi (identifiant exact). Fiches pas lues ⇒ aucune image lue à ce tour (une photo en version 1 serait notée « rien »).
+  const anciens = await anciensMarquesV1();
+  if (anciens === null) { noterDiag('marques_fiches_pas_lues'); return 0; }
   let rep;
   if (cible.src === 'vinted') {
     const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(cible.uid));
@@ -10299,10 +10317,10 @@ async function marquesUnTour() {
     if (rep && [403, 429].includes(Number(rep.http))) { try { await chrome.storage.local.set({ [MARQUES_FREIN]: Object.assign({}, frein, { [cible.src]: Date.now() }) }); } catch (_) {} }
     return 0;
   }
-  const n = await marqueDeBlob(rep.blob, cleVendeur);
+  const n = await marqueDeBlob(rep.blob, cleVendeur, anciens);
   if (n == null) { noterDiag('marques_image_illisible'); return 0; }
   const cleAnnonce = `${ligneMarques(cible)}|${cible.id}`;
-  memo[cible.k] = n ? [Date.now(), 1, cleAnnonce] : [Date.now(), 0];
+  memo[cible.k] = n ? [Date.now(), 1, cleAnnonce, n] : [Date.now(), 0];
   // Le mémo reste borné (les plus anciennes adresses sortent ; une marque trouvée reste).
   const cles = Object.keys(memo);
   if (cles.length > MARQUES_MEMO_MAX) cles.sort((a, b) => Number(memo[a][0]) - Number(memo[b][0])).slice(0, cles.length - MARQUES_MEMO_MAX).forEach((c) => { if (!memo[c][2]) delete memo[c]; });
