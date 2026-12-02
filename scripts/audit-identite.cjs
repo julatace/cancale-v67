@@ -929,14 +929,18 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
     const l = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: ml }, presentes: { leboncoin: idsL } });
     r.lbc = l.filter((x) => ml[x.id] === 'k' + x.fiche.marqueId).length + '/' + l.length;
     r.lbcDouble = E.liaisonsParMarque({ fiches, marquesSites: { leboncoin: { '2960000001': 'k' + fiches[0].marqueId, '2960000002': 'k' + fiches[0].marqueId } }, presentes: { leboncoin: new Set(['2960000001', '2960000002']) } }).length;
+    // (marque-cle-extension) Deux fiches ouvertes au MÊME identifiant (deux appareils, une copie) ⇒ ni Vinted ni Leboncoin ne relient.
+    const jum = [{ ...fiches[0], id: 'j1', numero: '900' }, { ...fiches[0], id: 'j2', numero: '901' }];
+    r.jumVinted = !!(E.identiteEnAttente({ itemId: '5300009997', lecture: { etat: 'rien' }, codePhoto: 'k' + fiches[0].marqueId, ouvertes: jum }) || {}).fiche;
+    r.jumLbc = E.liaisonsParMarque({ fiches: jum, marquesSites: { leboncoin: { '2960000005': 'k' + fiches[0].marqueId } }, presentes: { leboncoin: new Set(['2960000005']) } }).length;
     r.sansRien = fiches.filter((f, n) => (E.identiteEnAttente({ itemId: String(5400000000 + n), lecture: { etat: 'rien' }, codePhoto: '', ouvertes: fiches }) || {}).fiche).length;
     r.aPoster = Object.keys(S.fichesAPoster(neuves, {})).length;
     r.numerosIntacts = fiches.every((f, i) => f.numero === String(700 + i));
     console.log(JSON.stringify(r));`;
   let r = null;
   try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message || e).slice(0, 300) }; }
-  r && r.vinted === '50/0' && r.lbc === '50/50' && !r.inconnu && !r.nombre && r.lbcDouble === 0
-    ? ok('marque à clé : 50 dossiers identiques, 50 annonces Vinted + 50 Leboncoin ⇒ chacune SON dossier par l\'identifiant ; code inconnu, nombre nu, code en double ⇒ rien')
+  r && r.vinted === '50/0' && r.lbc === '50/50' && !r.inconnu && !r.nombre && r.lbcDouble === 0 && !r.jumVinted && r.jumLbc === 0
+    ? ok('marque à clé : 50 dossiers identiques, 50 annonces Vinted + 50 Leboncoin ⇒ chacune SON dossier par l\'identifiant ; code inconnu, nombre nu, code en double, identifiant porté par deux fiches ⇒ rien')
     : nok('la marque à clé doit relier CETTE annonce à SON dossier, jamais un autre', JSON.stringify(r));
   r && r.sansRien === 0 && r.aPoster === 50 && r.numerosIntacts
     ? ok('sans marque ni référence : rien relié, les 50 restent « à poster », aucun N° touché')
