@@ -1,4 +1,5 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_cloture_simple from './en/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './en/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
@@ -2506,6 +2507,7 @@ export default {
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
+  ...ecran_cloture_simple,
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,

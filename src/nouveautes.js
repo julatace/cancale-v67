@@ -32,6 +32,8 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot cloture-simple) docs/passation/2026-12-01-cloture-simple.md : « Clôturer l'année » en étapes claires.
+  { id: 'cloture-simple', date: '2026-12-01', titre: 'Clôturer l’année, étape par étape', phrase: 'Un anneau, une étiquette par étape et le détail sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous' },
   // (1er déc., lien-aide) la page de l'aide guidée et le réglage propre (docs/passation/2026-12-01-lien-aide.md)
   { id: 'lien-aide-guide', date: '2026-12-01', titre: 'Le lien de ton aide, en clair', phrase: 'Photo, N°, bordereau, code au relais : ton aide sait quoi faire.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
