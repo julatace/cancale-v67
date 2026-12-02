@@ -2749,6 +2749,8 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion de main 5.474 dans favoris-pause-claire, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.472.0 = #1532 + #1533 + #1535** (5.471 déjà servie) : `aussifile`, favoris classés par ventes, contre-offres par la page. Détail : les passations du 30 nov. Geste : installer 5.472.0, UNE contre-offre à la main sur Leboncoin et Vestiaire.
 - **1er déc. · Offres partout (ext. 5.474.0)** : « Faire une offre » Vinted (app + panneau), offres Vestiaire et contre-offre Leboncoin au panneau. `historique-favoris-messages.md`. Geste : installer 5.474.0.
+
+- **1er déc. · Statistiques plus visuelles** : panorama (écarts en puce, jauge de couverture, évolution vendu/reçu/brut jour·semaine·mois, répartition site/compte), aucun chiffre neuf. `historique-interface-stock.md`. Geste : aucun.
 - **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
 - **1er déc. · Statistiques plus visuelles** : panorama (écarts en puce, jauge de couverture, évolution vendu/reçu/brut jour·semaine·mois, répartition site/compte), aucun chiffre neuf. `historique-interface-stock.md`. Geste : aucun.
 
@@ -2830,3 +2832,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., fusion d’integration-stock dans rafale-plus, pour rester sous 60 Ko)
 - **1er déc. · Plusieurs articles dans une case (`claude/etagere-plusieurs`)** : la PLACE se partage (« la case tient N »), chacun garde SON N° ; pleine ⇒ demande. `2026-12-01-etagere-plusieurs.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Tout compter** : ventes Leboncoin/eBay/Vestiaire/ailleurs dans « Achetés, pas en ligne », achats Leboncoin/Vestiaire aux registres. `2026-12-01-tout-compter.md`. Geste : Leboncoin → changer de compte → pro → « Mes annonces ».
