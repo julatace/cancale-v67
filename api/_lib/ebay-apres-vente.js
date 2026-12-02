@@ -123,6 +123,12 @@ export function achatsEbay(root){
     const ts=o.Transaction?[o.Transaction]:liste(o.Order?.TransactionArray?.Transaction);
     return liste(ts).flat().map(t=>({
       itemId:texte(t.Item?.ItemID),titre:texte(t.Item?.Title),vendeur:texte(t.Item?.Seller?.UserID),
+      // (1er déc., tout-compter-2) Les identités de la LIGNE achetée (src : documentation d'eBay, OrderTransactionType) :
+      // `TransactionID`, `OrderLineItemID` (« ItemID-TransactionID », STABLE), et le n° de commande quand eBay en a fait une
+      // (`Order.OrderID` — il peut changer quand eBay regroupe des achats d'un même vendeur : ce n'est donc pas l'identité).
+      transactionId:texte(t.TransactionID).trim(),ligne:texte(t.OrderLineItemID).trim(),
+      orderId:texte(o.Order?.OrderID || t.ContainingOrder?.OrderID || t.ExtendedOrderID).trim(),
+      quantite:texte(t.QuantityPurchased).trim(),annulation:texte(t.Status?.CancelStatus).trim(),
       prix:texte(t.TransactionPrice),devise:t.TransactionPrice?.['@_currencyID'] || null,date:texte(t.CreatedDate) || null,
       statut:texte(t.Status?.CompleteStatus || ''),
       // (19 oct.) Ce qu'il faut pour la même ligne que les achats Vinted.
@@ -162,7 +168,7 @@ export function annulerCommandeRangee(d,orderId,at=new Date().toISOString()){
   const orders=d.orders.map(o=>{if(o && (o.orderId===orderId || o.legacyOrderId===orderId)){vu=true;return {...o,cancelStatus:{...(o.cancelStatus || {}),cancelState:'CANCELED'},_annuleeParVrm:at};}return o;});
   return vu?{...d,orders}:undefined;
 }
-export function creerApresVenteEbay({accessToken,tradingCall,apiOrigin,fetcher=(...a)=>fetchAvecDelai(...a),marketplace:marche='EBAY_FR',lireAnnonces,marquerCommandeAnnulee,signe=()=>null}){
+export function creerApresVenteEbay({accessToken,tradingCall,apiOrigin,fetcher=(...a)=>fetchAvecDelai(...a),marketplace:marche='EBAY_FR',lireAnnonces,marquerCommandeAnnulee,signe=()=>null,rangerAchats=null}){
   // (26 oct.) Le marché peut être une FONCTION : celui du compte de la requête.
   const mk=()=>typeof marche==='function'?marche():marche;
   const jeton=async ctx=>{const r=await accessToken(ctx);return r.ok && r.token?r:echec(r.error || 'Compte eBay indisponible.',r.status || 502,r.reason);};
@@ -338,7 +344,11 @@ export function creerApresVenteEbay({accessToken,tradingCall,apiOrigin,fetcher=(
     if(!r.ok)return echec(r.err || 'eBay n’a pas rendu tes achats.',r.status>=400?r.status:502,'pas-su');
     const root=lireXmlEbay(r.xml,'GetMyeBayBuying');
     if(!root || !['Success','Warning'].includes(texte(root.Ack).trim()))return echec('Réponse eBay illisible pour tes achats.',502,'illisible');
-    return succes({achats:achatsEbay(root) || []});
+    const l=achatsEbay(root) || [];
+    // (1er déc., tout-compter-2) Ce qui vient d'être lu est RANGÉ aussi (`ebay_achats{suffixe}`) : le registre des achats,
+    // l'export et « Achetés, pas en ligne » les comptent. Un rangement raté ne change rien à la réponse.
+    if(typeof rangerAchats==='function'){try{await rangerAchats(ctx,l);}catch(_){}}
+    return succes({achats:l});
   }
   async function favoris(b,ctx){
     const a=await jeton(ctx);if(!a.token)return a;
