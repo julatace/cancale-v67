@@ -628,6 +628,20 @@ function lireMarqueCleV1(rgba, w, h, cle) {
   return dernier;
 }
 
+// ── L'ACCORD DES PHOTOS D'UNE MÊME ANNONCE (1er déc., republier-main ; version 2 le 2 déc.) ─────────────────────────
+// Toutes les photos d'une annonce publiée par VRM portent la MÊME marque. L'extension en lit jusqu'à 3 ; l'annonce est
+// reconnue si au moins une lecture est INTÈGRE (somme de 40 bits juste + synchro) et qu'AUCUNE n'en contredit une autre.
+// Deux identifiants différents ⇒ { id: null, raison: 'contradiction' } (l'extension range « x » : pas su, rien n'est relié).
+// La lecture COMBINÉE de la version 1 (coefficients additionnés) n'existe plus : la version 2 lit chaque photo seule avec
+// une somme de 40 bits ; une addition de coefficients n'ajouterait que des faux possibles.
+export function accordMarques(lectures) {
+  const l = (Array.isArray(lectures) ? lectures : []).filter((x) => x && typeof x === 'object');
+  const lus = l.filter((x) => x.etat === 'lu' && idValide(Number(x.id))).map((x) => Number(x.id));
+  const distincts = [...new Set(lus)];
+  if (distincts.length > 1) return { id: null, raison: 'contradiction' };
+  if (distincts.length === 1) return { id: distincts[0], par: lus.length >= 2 ? 'deux' : 'une' };
+  return { id: null, raison: 'rien' };
+}
 // Le code rangé par la lecture (`photo_marque_*`) pour une marque À CLÉ : « k » + l'identifiant (jamais confondu avec un N°
 // lu par l'ancienne marque, qui reste un nombre seul).
 export const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');

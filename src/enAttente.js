@@ -53,7 +53,7 @@ export const OUBLI_MAX_MS = 30 * 86400e3;
 export const RECONNUE_VISIBLE_MS = 14 * 86400e3;
 
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const ms = (v) => { const t = typeof v === 'number' ? v : Date.parse(v); return Number.isFinite(t) ? t : null; };
 
 // ── LA RÉFÉRENCE À COLLER ─────────────────────────────────────────────────────

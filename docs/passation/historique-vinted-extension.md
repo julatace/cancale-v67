@@ -1282,3 +1282,8 @@ Récit : `historique-interface-stock.md` (« LES QUATRE OUTILS DES ANNONCES »).
 | `publieraussi` | `publierAussiLancer` | **5.424.0** (21 nov.) | « Publier aussi sur… » LBC / Vestiaire depuis SON annonce Vinted : avant/après, rien ne part s'il reste « à choisir », dépôt par l'interface, relu avant « Publier » — `2026-11-21-ext-5424.md` |
 | `modifavantapres` | `preuveModif` | **5.423.0** (21 nov.) | avant / après de chaque modification (prix, republier, masquer) avant de lancer ; frise des étapes cochées sur leur preuve (écran plein, panneau) ; bilan, « Reprendre » — `2026-11-21-ext-5423.md` |
 | `pushcapte` `repubprogramme` | `pousserCapte` · `atelierProgrammer` | **5.422.0** (21 nov.) | vente/offre/message captés ⇒ push (identités relues, une fois, 2 min) ; atelier « Programmer à … » (alarme, un par compte, jamais répété) ; `2026-11-21-ext-5422.md` |
+
+
+## Ligne du §8 de CLAUDE.md déplacée telle quelle le 1er déc. 2026 (taille du fichier)
+
+| `relances` `triconversations` | `relancesAcheteursCarte` · `triConversationsCarte` | **5.425.0** (21 nov.) | Commandes → « À relancer » : livrée pas confirmée (≥ 2 j) / au point relais pas retirée (≥ 3 j, garde estimée par le transporteur LU), statuts PROUVÉS, litige jamais ; message poli prêt (ses versions, 5 langues, langue de la conversation), SON toucher ou lot confirmé ; une relance par commande et par motif (2ᵉ s'il l'autorise), registre `vrm_relances_{uid}` AVANT le geste, rappel relais de l'après-vente sans doublon ; automatique éteint ; Messagerie triée (lecture seule) — `2026-11-21-ext-5425.md` |

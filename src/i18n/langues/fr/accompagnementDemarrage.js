@@ -3,7 +3,7 @@ export default {
   "acc.rang": "Étape {n} sur {total}",
   "acc.continuer": "Reprendre où tu t’es arrêté",
   "acc.commencer": "Me guider pas à pas",
-  "acc.duree": "Cinq minutes, une étape à la fois",
+  "acc.duree": "Trois étapes, une à la fois",
   "acc.suivante": "Étape suivante",
   "acc.fermer": "C’est bon pour l’instant",
   "acc.passer": "Passer l’animation",

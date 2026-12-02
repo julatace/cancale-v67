@@ -727,6 +727,8 @@ export default {
   // (15 nov., extension 5.390) La ligne discrète : l’extension récupère les dates de versement, aucun geste.
   "versement.ligne": { one: "Dates de versement : l’extension les récupère (≈ {n} restante · environ {h} h avec vinted.fr ouvert).", other: "Dates de versement : l’extension les récupère (≈ {n} restantes · environ {h} h avec vinted.fr ouvert)." },
   "versement.ligneSans": { one: "Dates de versement : l’extension les récupère (≈ {n} restante).", other: "Dates de versement : l’extension les récupère (≈ {n} restantes)." },
+  "versement.progres": "Dates de versement : {faites} / {total} · environ {h} h avec vinted.fr ouvert.",
+  "versement.progresSans": "Dates de versement : {faites} / {total}.",
   "versement.court": "dates en lecture",
   "versement.lbcReleve": "l’extension relève leur date de vente au passage sur leboncoin.fr",
   "versement.lbcSans": { one: "{n} vente Leboncoin sans date de vente : dans aucune période pour l’instant (l’extension la relève sur leboncoin.fr).", other: "{n} ventes Leboncoin sans date de vente : dans aucune période pour l’instant (l’extension les relève sur leboncoin.fr)." },
