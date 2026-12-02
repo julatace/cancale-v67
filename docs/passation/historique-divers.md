@@ -3062,3 +3062,10 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., lot frise-transporteur, pour rester sous 60 Ko)
 - **1er déc. · Formule annuelle (`claude/formule-annuelle`) (#1588)** : Solo 169,90 €, Pro 199,90 € / an, cachée sans les prix Stripe `vrm_solo_annuel`/`vrm_pro_annuel`. `2026-12-01-formule-annuelle.md`.
+
+## Lignes de CLAUDE.md §9 déplacées le 2 déc. (taille)
+- **1er déc. · Sonde des captures (#1636)** : une lecture Vinted muette ⇒ alerte au propriétaire ; écrans « en cours de lecture ». `2026-12-01-sonde-captures.md`.
+- **1er déc. · Aperçu des bordereaux refait (#1632)** : attente qui suit chaque PDF lu et tamponné, étiquette en grand + ruban, tampon jamais sur un texte. `2026-12-01-apercu-bordereaux.md`. Geste : valider les captures (PR non fusionnée).
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., lot favoris-envoi, pour rester sous 60 Ko)
+- **1er déc. · Avis clients (`claude/avis-clients`) (#1589)** : question 0–10 après 30 j payés, accord du prénom, choix du propriétaire, `?mode=avis&vue=publics` pour l'accueil. `2026-12-01-avis-clients.md`.
