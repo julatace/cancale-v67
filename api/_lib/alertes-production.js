@@ -33,8 +33,10 @@ import { nettoyer } from '../../src/plantages.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 export const ID_ALERTES = 'alertes_production';
-export const TYPES = Object.freeze(['plantage', 'emails', 'colis', 'sante']);
-export const NOMS_TYPES = Object.freeze({ plantage: 'Un écran plante', emails: 'Réception des e-mails', colis: 'Vérification des colis', sante: 'Santé de VRM' });
+// (1er déc.) `captures` : la sonde des captures (api/_lib/sonde-captures.js) — un type de lecture Vinted muet
+// sur tous les comptes actifs, ou une adresse de Vinted qui répond 404/410 sur plusieurs comptes.
+export const TYPES = Object.freeze(['plantage', 'emails', 'colis', 'sante', 'captures']);
+export const NOMS_TYPES = Object.freeze({ plantage: 'Un écran plante', emails: 'Réception des e-mails', colis: 'Vérification des colis', sante: 'Santé de VRM', captures: 'Lectures de Vinted' });
 export const GROUPE_MS = 3600e3;
 export const GARDE_MS = 30 * 864e5;
 export const ALERTES_MAX = 80;
