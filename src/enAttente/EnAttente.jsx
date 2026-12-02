@@ -26,7 +26,7 @@ import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
 import './en-attente.css';
 // (1er déc., rafale-plus) l'appareil photo de VRM en rafale et la grille des photos (ordre, couverture, état de chaque photo).
-import { Appareil, GrillePhotos, cameraPossible } from './Rafale.jsx';
+import { Appareil, GrillePhotos, Preparation, cameraPossible } from './Rafale.jsx';
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
@@ -566,13 +566,6 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
   const appareilPhoto = <Appareil ouvert={cam && ouverte} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>;
   if (phase !== 'photos') {
     const e = etapes || {};
-    const ligne = (cle, titre, etat, valeur = '') => (
-      <li className="ea-etape" data-ea-etape={cle} data-etat={etat}>
-        <span className="ea-etape-signe" aria-hidden="true">{etat === 'fait' ? <Glyphe nom="check" taille={14}/> : null}</span>
-        <span className="ea-etape-titre">{titre}</span>
-        <span className="ea-etape-valeur">{valeur}</span>
-      </li>
-    );
     const mq = e.marque;
     const etatMarque = mq && typeof mq === 'object' ? (mq.fait === mq.total ? 'fait' : attendMarque ? 'erreur' : 'encours') : mq === 'sans' || mq === 'impossible' ? 'saute' : 'attente';
     const nPretsT = photos.filter((p) => p.etat === 'pret').length;
@@ -582,20 +575,11 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
       <Feuille ouverte={ouverte} onFermer={onFermer} titre={global ? tr('ea.prep.titre') : tr('ea.nouveau')} detente="pleine" attrs={{ 'data-ea-creer': '', 'data-ea-global': global ? '1' : undefined, 'data-ea-trt': phase }}
         pied={attendMarque ? <Bouton variante="teinte" large onClick={sansMarque} attrs={{ 'data-ea-sans-marque': '' }}>{tr('ea.trt.sansMarque')}</Bouton>
           : e.enreg === 'erreur' ? <Bouton variante="plein" large onClick={continuerSansPhotos} attrs={{ 'data-ea-continuer': '' }}>{tr('ea.trt.continuer')}</Bouton> : null}>
-        <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={e.numero || ''}>
-          <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
-          <span className="ea-dossier-textes">
-            <span className="ea-dossier-titre">{tr('ea.trt.dossier')}</span>
-            <span className="ea-dossier-n">{e.numero ? <Plaque numero={e.numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}</span>
-          </span>
-        </div>
-        <p className="ea-progres" role="status" aria-live="polite" data-ea-progres="">{resume}</p>
-        <ol className="ea-etapes" data-ea-etapes="">
-          {ligne('dossier', tr('ea.trt.etape.dossier'), e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', e.numero ? tr('ea.trt.numero', { n: e.numero }) : '')}
-          {ligne('marque', tr('ea.trt.etape.marque'), etatMarque, mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '')}
-          {ligne('enreg', tr('ea.trt.etape.enreg'), e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente')}
-        </ol>
-        <GrillePhotos photos={photos} verrou onReessayer={reessayer} attrs={{ 'data-ea-photos': String(total) }}/>
+        <Preparation refCarte={refCarte} numero={e.numero} photos={photos} resume={resume} onReessayer={reessayer} attrsGrille={{ 'data-ea-photos': String(total) }} etapes={[
+          { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: e.dossier === 'fait' ? 'fait' : e.dossier === 'attente' ? 'attente' : 'encours', valeur: e.numero ? tr('ea.trt.numero', { n: e.numero }) : '' },
+          { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: mq && typeof mq === 'object' ? `${mq.fait} / ${mq.total}` : mq === 'sans' ? tr('ea.trt.sansMarqueCourt') : mq === 'impossible' ? tr('ea.trt.marqueImpossible') : '' },
+          { cle: 'enreg', titre: tr('ea.trt.etape.enreg'), etat: e.enreg === 'fait' ? 'fait' : e.enreg === 'encours' ? 'encours' : e.enreg === 'erreur' ? 'erreur' : 'attente' },
+        ]}/>
       </Feuille>
       {null}
     </>);

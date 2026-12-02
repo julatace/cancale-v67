@@ -16,6 +16,7 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { portailNatif, mouvementReduit, focusables, useDernier } from '../natif/outils.js';
 import { Glyphe } from '../natif/icones.jsx';
+import { Plaque as PlaqueN } from '../natif/Plaque.jsx';
 
 const LONG_APPUI = 320;        // ms : l'appui long qui soulève une photo au doigt (iOS : ~300)
 const COTE_PRISE = 2000;       // la prise brute garde au plus 2000 px (la mise au format la ramène à 1200)
@@ -255,4 +256,31 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
       })}
     </div>
   );
+}
+
+// ── LA PRÉPARATION PAS À PAS (1er déc., rafale-plus ; partagée le 2 déc., attente-photos) ─────────────────────────────────
+// Le dossier (sa pile de photos, son N°), la phrase d'avancement, les étapes (chacune cochée quand elle est FAITE, jamais sur un
+// minuteur) et la grille verrouillée où chaque photo dit son état. Montée par « Préparer mes photos » (src/enAttente/EnAttente.jsx
+// `Creer`) ET par l'ajout de photos à un dossier (src/enAttente/PhotosArticle.jsx) : une seule animation.
+// etapes : [{ cle, titre, etat: 'attente' | 'encours' | 'fait' | 'erreur' | 'saute', valeur }]
+export function Preparation({ refCarte = null, numero = '', photos = [], resume = '', etapes = [], onReessayer, attrsGrille = null }) {
+  return (<>
+    <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={numero || ''}>
+      <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
+      <span className="ea-dossier-textes">
+        <span className="ea-dossier-titre">{tr('ea.trt.dossier')}</span>
+        <span className="ea-dossier-n">{numero ? <PlaqueN numero={numero}/> : <span className="ea-dossier-attente">{tr('ea.trt.numeroAttente')}</span>}</span>
+      </span>
+    </div>
+    <p className="ea-progres" role="status" aria-live="polite" data-ea-progres="">{resume}</p>
+    <ol className="ea-etapes" data-ea-etapes="">
+      {etapes.map((x) => (
+        <li key={x.cle} className="ea-etape" data-ea-etape={x.cle} data-etat={x.etat}>
+          <span className="ea-etape-signe" aria-hidden="true">{x.etat === 'fait' ? <Glyphe nom="check" taille={14}/> : null}</span>
+          <span className="ea-etape-titre">{x.titre}</span>
+          <span className="ea-etape-valeur">{x.valeur || ''}</span>
+        </li>))}
+    </ol>
+    <GrillePhotos photos={photos} verrou onReessayer={onReessayer} attrs={attrsGrille}/>
+  </>);
 }

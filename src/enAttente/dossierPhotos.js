@@ -2,10 +2,10 @@
 // Julien (2 déc., sur la feuille « Article en attente ») : « Ici je veux pouvoir modifier et ajouter des photos. »
 // Les RÈGLES, pures (exécutées par scripts/audit-attente-photos.cjs) ; l'écran est src/enAttente/PhotosArticle.jsx.
 //   · Un geste = UNE opération sur la liste RELUE du dossier (src/studioPhoto.js `reecrireDossier`) : ajouter, déplacer, couverture,
-//     retirer, retoucher, revenir à l'original. Une opération désigne une photo par SON identifiant, jamais par sa place à l'écran.
+//     retirer, revenir à l'original. Une opération désigne une photo par SON identifiant, jamais par sa place à l'écran.
 //   · `gardeOp` refuse toute liste où une autre photo que celle du geste aurait disparu, changé, ou serait en double : un geste
 //     ne peut JAMAIS faire perdre une photo qu'il ne vise pas. Refus ⇒ rien n'est écrit.
-//   · La MARQUE : une photo ajoutée (ou retouchée) à un dossier dont les photos sont marquées reçoit la même marque que les autres
+//   · La MARQUE : une photo ajoutée (et son original préparé) à un dossier dont les photos sont marquées reçoit la même marque que les autres
 //     (la marque à clé du vendeur et l'identifiant du dossier, src/enAttente/filigraneCle.js ; l'ancienne marque N° pour un dossier
 //     marqué avant elle). Pas de clé lisible, ou une marque qui rate ⇒ la photo n'entre PAS (dit) : jamais un dossier « marqué »
 //     avec une photo qui ne l'est pas.
@@ -29,15 +29,9 @@ export function appliquerOp(liste, op) {
   }
   if (type === 'couverture') { if (i === 0) return null; const [x] = l.splice(i, 1); l.unshift(x); return l; }
   if (type === 'retirer') { l.splice(i, 1); return l; }
-  if (type === 'retoucher') {
-    if (typeof op.img !== 'string' || !/^data:image\//.test(op.img)) return null;
-    const p = l[i];
-    l[i] = { ...p, img: op.img, original: p.original || p.img, retoucheAt: op.at || new Date().toISOString(), ...(op.reglages ? { retouche: op.reglages } : {}) };
-    return l;
-  }
   if (type === 'original') {
     const p = l[i]; if (!p.original) return null;
-    const { original, retouche, retoucheAt, ...reste } = p; // eslint-disable-line no-unused-vars
+    const { original, auto, ...reste } = p; // eslint-disable-line no-unused-vars
     l[i] = { ...reste, img: original }; return l;
   }
   return null;
@@ -53,8 +47,8 @@ export function gardeOp(avant, apres, op) {
   const vise = op && op.id != null ? String(op.id) : '';
   const ajouts = ids.filter((x) => !av.has(x));
   const retraits = [...av.keys()].filter((x) => x && !ap.has(x));
-  // Chaque photo gardée garde SON image, sauf celle qu'on retouche.
-  for (const [id, p] of ap) if (av.has(id) && !(['retoucher', 'original'].includes(op && op.type) && id === vise) && av.get(id).img !== p.img) return false;
+  // Chaque photo gardée garde SON image, sauf celle dont on remet l'original.
+  for (const [id, p] of ap) if (av.has(id) && !((op && op.type) === 'original' && id === vise) && av.get(id).img !== p.img) return false;
   const type = op && op.type;
   if (type === 'ajouter') {
     const voulus = (op.nouvelles || []).map(idPhoto);
@@ -64,7 +58,7 @@ export function gardeOp(avant, apres, op) {
   if (ajouts.length) return false;
   if (type === 'retirer') return retraits.length === 1 && retraits[0] === vise;
   if (retraits.length) return false;
-  if (type === 'retoucher' || type === 'original') return ids.every((x, k) => x === idPhoto(avant[k]));
+  if (type === 'original') return ids.every((x, k) => x === idPhoto(avant[k]));
   return type === 'deplacer' || type === 'couverture';
 }
 

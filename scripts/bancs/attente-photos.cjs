@@ -9,14 +9,16 @@
 //   C. ☆ sur la 4e ⇒ ENREGISTRÉE 1re (la ligne studio relue), la fiche dit l'ordre du dépôt et la couverture, la photo du haut suit ;
 //   K. ← → au clavier (ordinateur) / appui long + glisser au doigt (téléphone) ⇒ l'ordre ENREGISTRÉ suit ; chaque image intacte ;
 //   X. × ⇒ la photo disparaît, « Annuler » ⇒ revenue, RIEN écrit ; × puis 5 s ⇒ retirée en base, les autres intactes ;
-//   A. Photothèque (3 PNG) sur un dossier MARQUÉ (clé du vendeur, id 4242) : écriture TENUE ⇒ les 3 disent « enregistrement » ;
-//      relâchée ⇒ 9 photos en base, les 6 d'avant intactes et à leur place, chaque nouvelle porte la marque LUE (id 4242) ;
+//   A. Photothèque (3 PNG ternes) sur un dossier MARQUÉ (clé du vendeur, id 4242) : la préparation pas à pas de « Préparer mes
+//      photos » s'ouvre ; la mise au format TENUE ⇒ « Préparation automatique » suit EXACTEMENT les fins (0, 1, 2, 3 / 3), cochée à la
+//      fin seulement ; l'écriture TENUE ⇒ N° et marque 3 / 3 cochés, « Enregistrer » en cours ; relâchée ⇒ la préparation se range,
+//      8 photos, les 5 d'avant intactes, chaque nouvelle PRÉPARÉE (lumière) avec son original, les deux MARQUÉS (lus : 4242) ;
 //   L. lecture ratée ⇒ rien écrit, la bande revient à l'ordre enregistré, c'est dit ;
-//   E. toucher une photo l'ouvre ; « Appliquer » (réglages du studio) ⇒ l'image change en base, l'original gardé, la marque relue
-//      (4242) ; « Original » ⇒ l'image d'avant revient ;
+//   E. toucher une photo ajoutée l'ouvre : la préparée, « Préparée / Original », aucun réglage à la main ; « Garder l'original » ⇒
+//      l'original revient en base ;
 //   R. « Rafale » ouvre l'appareil de VRM (caméra simulée de Chromium, une mire inventée) ; 2 photos ⇒ ajoutées au dossier.
 //  `--prouve` : mutations (photos ajoutées sans marque ; retrait écrit tout de suite ; bande pas remise après une lecture ratée ;
-//  fiche pas mise à jour) ⇒ le banc DOIT rougir.
+//  fiche pas mise à jour ; avancement qui compte toutes les photos ; préparation automatique retirée) ⇒ le banc DOIT rougir.
 //  Captures : SHOTS (défaut : dossier temporaire), 390 tactile ×2 et 1512, clair et sombre — regardées.
 // ═══════════════════════════════════════════════════════════
 'use strict';
@@ -36,7 +38,7 @@ let rouges = 0, verts = 0;
 const dit = (ok, quoi, d) => { if (ok) { verts++; if (!PROUVE) console.log('  ✅ ' + quoi); } else { rouges++; if (!PROUVE) console.log('  ❌ ' + quoi + (d !== undefined ? '\n       ' + JSON.stringify(d).slice(0, 600) : '')); } };
 
 // Une image INVENTÉE (PNG) : un fond clair, un ovale « chaussure » teinté par `seed`, un peu de grain.
-function png(seed, w = 300, h = 400) {
+function png(seed, w = 300, h = 400, terne = false) {
   const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; };
   const bloc = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
   const raw = Buffer.alloc((w * 3 + 1) * h); let s = seed * 7919 + 1;
@@ -44,7 +46,7 @@ function png(seed, w = 300, h = 400) {
   for (let y = 0; y < h; y++) { raw[y * (w * 3 + 1)] = 0; for (let x = 0; x < w; x++) {
     s = (s * 1103515245 + 12345) & 0x7fffffff; const g = (s % 21) - 10;
     const dans = ((x - w / 2) / (w * 0.38)) ** 2 + ((y - h * 0.6) / (h * 0.16)) ** 2 < 1;
-    const i = y * (w * 3 + 1) + 1 + x * 3; for (let c = 0; c < 3; c++) raw[i + c] = Math.max(0, Math.min(255, (dans ? teinte[c] + 30 * Math.sin((x + seed * 9) / 11) : 214 - y / 12) + g)); } }
+    const i = y * (w * 3 + 1) + 1 + x * 3; for (let c = 0; c < 3; c++) { const v = (dans ? teinte[c] + 30 * Math.sin((x + seed * 9) / 11) : 214 - y / 12) + g; raw[i + c] = Math.max(0, Math.min(255, terne ? 128 + (v - 128) * 0.55 : v)); } } }
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(raw)), bloc('IEND', Buffer.alloc(0))]);
 }
@@ -63,6 +65,14 @@ function construire(mutation) {
     b.onResolve({ filter: /BoutonExtension\.jsx$/ }, () => ({ path: path.join(RACINE, 'outils', 'en-attente', 'bouton-extension-banc.jsx') }));
     // La page du banc en-attente, avec : la base studio qui ÉCRIT (withOwner), les textes du studio, le magasin exposé, les
     // lectures de marque exposées (les VRAIES fonctions de src/enAttente/photos.js).
+    // Le banc TIENT la mise au format (`window.__tenir`) : la préparation montrée doit suivre les VRAIES fins, jamais un minuteur.
+    b.onLoad({ filter: /src[\\/]enAttente[\\/]photos\.js$/ }, (a) => {
+      let s = fs.readFileSync(a.path, 'utf8');
+      s = s.replace('export async function preparerPhoto(', 'async function preparerPhoto0(')
+        + '\nexport async function preparerPhoto(f, o) { if (window.__tenir) await window.__tenir(); return preparerPhoto0(f, o); }\n';
+      if (mutation === 'faux-auto') s = s.replace('if (auto0) {', 'if (false) {');
+      return { contents: s, loader: 'js' };
+    });
     b.onLoad({ filter: /outils[\\/]en-attente[\\/]banc\.jsx$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8');
       s = s.replace("STUDIO_BASE: { url: location.origin, auth: () => ({}) },", "STUDIO_BASE: { url: location.origin, auth: (x) => ({ ...(x || {}) }), withOwner: (o) => ({ ...o, owner: 'banc' }) },");
@@ -71,10 +81,11 @@ function construire(mutation) {
       s = s.replace("window.__lireStore = (k) => store[k];", "window.__lireStore = (k) => store[k]; window.__store = store;");
       return { contents: s, loader: 'jsx' };
     });
-    if (!mutation) return;
+    if (!mutation || mutation === 'faux-auto') return;
     b.onLoad({ filter: /src[\\/]enAttente[\\/]PhotosArticle\.jsx$/ }, (a) => {
       let s = fs.readFileSync(a.path, 'utf8'); const avant = s;
-      if (mutation === 'sans-marque') s = s.replace("const marque = marqueAPoser(fiche(), (M.load('vrm_cle_marque', null) || {}).cle);\n    if (marque.type", "const marque = { type: 'aucune' };\n    if (marque.type");
+      if (mutation === 'sans-marque') s = s.replace("const marque = marqueAPoser(fiche(), (M.load('vrm_cle_marque', null) || {}).cle);\n      if (marque.type", "const marque = { type: 'aucune' };\n      if (marque.type");
+      if (mutation === 'faux-progres') s = s.replace("const prepares = ajouts.filter((a) => a.img && a.etat !== 'erreur').length;", 'const prepares = ajouts.length;');
       if (mutation === 'retrait-direct') s = s.replace('const DELAI_ANNULER = 5000;', 'const DELAI_ANNULER = 0;');
       if (mutation === 'pas-remise') s = s.replace("if (vivant.current) { setPhotos(avant); dire(", "if (vivant.current) { dire(");
       if (mutation === 'fiche-oubliee') s = s.replace('M.modifierArticleEnAttente(f.id, ficheApres(fiche(), r.photos, empreintes));', '');
@@ -220,20 +231,42 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   await attendre(page, async () => B.ids().length === 5, 9000);
   dit(B.ids().join() === 'e1banc-3,e1banc-1,e1banc-0,e1banc-4,e1banc-5', `${nom} X. × puis 5 s ⇒ retirée en base, les autres intactes et à leur place`, B.ids());
 
-  // A · ajouter (photothèque), écriture TENUE
+  // A · ajouter (photothèque) : la préparation pas à pas, TENUE (mise au format, puis écriture) — les étapes suivent les vraies fins.
+  const PREP = () => { const f = document.querySelector('[data-eap-prep]'); if (!f) return null; const et = {};
+    for (const li of f.querySelectorAll('[data-ea-etape]')) et[li.getAttribute('data-ea-etape')] = { etat: li.getAttribute('data-etat'), v: (li.querySelector('.ea-etape-valeur') || {}).textContent || '' };
+    const t = [...f.querySelectorAll('[data-eap-prep-photos] > .ea-tuile')];
+    return { enreg: f.getAttribute('data-eap-prep'), et, etats: t.map((x) => x.getAttribute('data-etat')), coches: f.querySelectorAll('[data-eap-prep-photos] [data-ea-coche]').length, revelees: f.querySelectorAll('[data-eap-prep-photos] [data-ea-apres]').length }; };
+  await page.evaluate(() => { window.__lacher = []; window.__tenir = () => new Promise((ok) => window.__lacher.push(ok)); });
   let lacher; B.tenir = new Promise((ok) => { lacher = ok; });
-  await page.setInputFiles('[data-eap-fichiers]', [7, 8, 6].map((i) => ({ name: `ajout-${i}.png`, mimeType: 'image/png', buffer: png(i) })));
-  const vuTenu = await attendre(page, async () => { const x = await page.evaluate(BANDE); return x.n === 8 && x.etats.slice(5).every((e) => e === 'enregistrement'); });
-  if (complet || !tactile) await shot('ajout-tenu');
+  await page.setInputFiles('[data-eap-fichiers]', [7, 8, 6].map((i) => ({ name: `ajout-${i}.png`, mimeType: 'image/png', buffer: png(i, 300, 400, true) })));
+  await page.waitForSelector('[data-eap-prep]', { timeout: 6000 });
+  await page.waitForTimeout(300);
+  const suite = [];
+  let pr = await page.evaluate(PREP);
+  suite.push(pr.et.auto.v + '|' + pr.coches + '|' + pr.et.auto.etat);
+  if (complet) await shot('prep-tenue');
+  for (let k = 1; k <= 3; k++) {
+    await page.evaluate(() => { const l = window.__lacher.shift(); if (l) l(); });
+    await attendre(page, async () => { const x = await page.evaluate(PREP); return x && x.et.auto.v.startsWith(k + ' /'); }, 8000);
+    pr = await page.evaluate(PREP); suite.push(pr.et.auto.v + '|' + pr.etats.filter((e) => e !== 'file' && e !== 'analyse').length + '|' + pr.et.auto.etat);
+    if (k === 1 && complet) await shot('prep-1');
+  }
+  await page.evaluate(() => { window.__tenir = null; });
+  dit(suite.join(' ') === '0 / 3|0|encours 1 / 3|1|encours 2 / 3|2|encours 3 / 3|3|fait', `${nom} A. « Préparation automatique » suit EXACTEMENT les fins réelles (0, 1, 2, 3 / 3), cochée à la fin seulement`, suite);
+  const vuTenu = await attendre(page, async () => { const x = await page.evaluate(PREP); return x && x.enreg === 'encours' && x.et.marque.etat === 'fait' && x.et.marque.v === '3 / 3' && x.etats.every((e) => e === 'enregistrement'); });
+  pr = await page.evaluate(PREP);
+  if (complet || !tactile) await shot('prep-enreg');
+  dit(vuTenu && pr.et.dossier.etat === 'fait' && /215/.test(pr.et.dossier.v) && pr.et.enreg.etat === 'encours' && pr.revelees === 3, `${nom} A. écriture tenue ⇒ N° 215 et marque 3 / 3 cochés, « Enregistrer » en cours, chaque photo préparée révélée`, pr);
   B.tenir = null; lacher();
   await attendre(page, async () => B.ids().length === 8);
+  const ferme = await attendre(page, async () => !(await page.evaluate(PREP)), 6000);
   await page.waitForTimeout(400);
   g = await page.evaluate(BANDE);
   const neuves = B.ids().slice(5);
-  const lus = await page.evaluate(async ([imgs, cle]) => Promise.all(imgs.map((s) => window.__PH.lireMarqueCleImage(s, cle))), [neuves.map((id) => B.img(id).img), CLE]);
-  dit(vuTenu, `${nom} A. écriture tenue ⇒ les 3 photos ajoutées disent « enregistrement »`);
-  dit(B.ids().slice(0, 5).join() === 'e1banc-3,e1banc-1,e1banc-0,e1banc-4,e1banc-5' && neuves.length === 3 && g.n === 8 && g.etats.every((e) => e === 'garde'), `${nom} A. relâchée ⇒ 8 en base, les 5 d'avant intactes et à leur place`, { base: B.ids(), g });
-  dit(lus.length === 3 && lus.every((l) => l && l.etat === 'lu' && Number(l.id) === 4242), `${nom} A. chaque photo ajoutée porte la marque du dossier, LUE (id 4242)`, lus);
+  const lus = await page.evaluate(async ([imgs, cle]) => Promise.all(imgs.map((s) => (s ? window.__PH.lireMarqueCleImage(s, cle) : null))), [[...neuves.map((id) => B.img(id).img), ...neuves.map((id) => B.img(id).original)], CLE]);
+  dit(ferme && B.ids().slice(0, 5).join() === 'e1banc-3,e1banc-1,e1banc-0,e1banc-4,e1banc-5' && neuves.length === 3 && g.n === 8 && g.etats.every((e) => e === 'garde'), `${nom} A. fini ⇒ la préparation se range, 8 dans la bande et en base, les 5 d'avant intactes et à leur place`, { base: B.ids(), g, ferme });
+  dit(neuves.every((id) => B.img(id).original && B.img(id).img !== B.img(id).original && B.img(id).auto && B.img(id).auto.raison === 'lumiere'), `${nom} A. chaque photo ajoutée est PRÉPARÉE par l'app (lumière), son original gardé`, neuves.map((id) => B.img(id).auto));
+  dit(lus.length === 6 && lus.every((l) => l && l.etat === 'lu' && Number(l.id) === 4242), `${nom} A. chaque photo ajoutée ET son original portent la marque du dossier, LUE (id 4242)`, lus);
 
   // L · lecture ratée
   e0 = B.ecritures; B.panneLecture = true;
@@ -245,29 +278,27 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   if (complet) await shot('lecture-ratee');
   dit(B.ecritures === e0 && B.ids().join() === avantL && g.cles.slice(0, 5).join() === avantL.split(',').slice(0, 5).join() && g.dit, `${nom} L. lecture ratée ⇒ rien écrit, la bande revient à l'ordre enregistré, c'est dit`, { ecr: B.ecritures - e0, g: g.cles });
 
-  // E · ouvrir, retoucher, original
+  // E · ouvrir une photo ajoutée : « Préparée / Original », « Garder l'original » ; aucun réglage à la main.
   await page.waitForTimeout(5200);
-  if (process.env.SONDE) { await page.evaluate(() => { window.__ev = []; for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'click']) document.addEventListener(t, (e) => window.__ev.push(t + ':' + (e.target.className || e.target.tagName)), true); }); }
-  await toucher('[data-eap-bande] > .ea-tuile:nth-child(2) .ea-tuile-cadre');
-  if (process.env.SONDE) { await page.waitForTimeout(500); console.log(await page.evaluate(() => window.__ev)); }
-  await page.waitForSelector('[data-eap-photo="e1banc-1"]', { timeout: 6000 });
+  const cible = neuves[0];
+  await page.evaluate(() => { const b = document.querySelector('[data-eap-bande]'); if (b) b.scrollLeft = b.scrollWidth; }); await page.waitForTimeout(400);
+  await toucher(`[data-eap-bande] > .ea-tuile[data-ea-tuile="${cible}"] .ea-tuile-cadre`);
+  await page.waitForSelector(`[data-eap-photo="${cible}"]`, { timeout: 6000 });
   await page.waitForTimeout(450);
   const mV = await page.evaluate(() => { const d = document.querySelector('[data-eap-photo]'); const dlg = d.closest('[role="dialog"]') || d; const c = [];
-    for (const el of dlg.querySelectorAll('button, [role="button"], summary')) { const b = el.getBoundingClientRect(); if (b.width && b.height && b.bottom > 0 && b.top < innerHeight && (b.width < 43.5 || b.height < 43.5)) c.push((el.textContent || '').trim().slice(0, 20) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
-    return { cibles: c, debord: document.scrollingElement.scrollWidth - innerWidth }; });
+    for (const el of dlg.querySelectorAll('button, [role="button"], [role="radio"], summary')) { const b = el.getBoundingClientRect(); if (b.width && b.height && b.bottom > 0 && b.top < innerHeight && (b.width < 43.5 || b.height < 43.5)) c.push((el.textContent || '').trim().slice(0, 20) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height)); }
+    return { cibles: c, debord: document.scrollingElement.scrollWidth - innerWidth, reglages: dlg.querySelectorAll('[data-eap-reglage], [data-eap-retoucher]').length, vue: !!dlg.querySelector('[data-eap-vue="orig"]'), src: dlg.querySelector('[data-eap-grande]').getAttribute('src') }; });
   await shot('photo');
-  dit((!tactile || !mV.cibles.length) && mV.debord <= 0, `${nom} E. la photo ouverte : ${tactile ? 'cibles ≥ 44 au doigt, ' : ''}aucun débordement`, mV);
-  const avantE = B.img('e1banc-1').img;
-  await toucher('[data-eap-retoucher]');
-  await attendre(page, async () => { const p = B.img('e1banc-1'); return p && p.original; }, 15000);
-  const pE = B.img('e1banc-1');
-  const luE = pE && pE.original ? await page.evaluate(([s, cle]) => window.__PH.lireMarqueCleImage(s, cle), [pE.img, CLE]) : null;
-  dit(pE && pE.original === avantE && pE.img !== avantE && luE && luE.etat === 'lu' && Number(luE.id) === 4242, `${nom} E. « Appliquer » ⇒ l'image change en base, l'original gardé, la marque relue (4242)`, { original: !!(pE && pE.original), lu: luE });
-  if (complet) await shot('retouchee');
-  await page.waitForSelector('[data-eap-original]', { timeout: 5000 }).catch(() => {});
+  dit((!tactile || !mV.cibles.length) && mV.debord <= 0 && mV.reglages === 0 && mV.vue && mV.src === B.img(cible).img, `${nom} E. la photo ouverte : la PRÉPARÉE, « Préparée / Original », aucun réglage à la main${tactile ? ', cibles ≥ 44' : ''}`, { ...mV, src: (mV.src || '').length });
+  await toucher('[data-eap-vue="orig"]');
+  await page.waitForTimeout(250);
+  const srcO = await page.evaluate(() => document.querySelector('[data-eap-grande]').getAttribute('src'));
+  if (complet || !tactile) await shot('photo-original');
+  dit(srcO === B.img(cible).original, `${nom} E. « Original » montre l'original gardé`);
+  const avantE = B.img(cible).original;
   await toucher('[data-eap-original]');
-  await attendre(page, async () => { const p = B.img('e1banc-1'); return p && !p.original; });
-  dit(B.img('e1banc-1').img === avantE && !B.img('e1banc-1').original, `${nom} E. « Original » ⇒ l'image d'avant revient`);
+  await attendre(page, async () => { const p = B.img(cible); return p && !p.original; });
+  dit(B.img(cible).img === avantE && !B.img(cible).original, `${nom} E. « Garder l'original » ⇒ l'original revient en base (marqué), la préparée est oubliée`);
   await page.evaluate(() => { const c = [...document.querySelectorAll('.n-feuille-croix')].filter((x) => x.getBoundingClientRect().height > 0).pop(); if (c) c.click(); });
   await page.waitForTimeout(500);
 
@@ -279,7 +310,8 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
     await page.waitForTimeout(300);
     if (complet) await shot('rafale');
     await page.click('[data-ea-raf-terminer]', { force: true }).catch(() => {});
-    await attendre(page, async () => B.ids().length === 10, 12000);
+    await attendre(page, async () => B.ids().length === 10, 20000);
+    await attendre(page, async () => !(await page.evaluate(PREP)), 8000);
     dit(pret && B.ids().length === 10 && B.ids().slice(0, 8).join() === 'e1banc-3,e1banc-1,e1banc-0,e1banc-4,e1banc-5,' + neuves.join(), `${nom} R. « Rafale » : l'appareil de VRM, 2 prises ⇒ ajoutées à la fin du dossier`, B.ids());
     await page.waitForTimeout(400);
     await shot('apres-rafale');
@@ -295,7 +327,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   try {
     if (PROUVE) {
       let tout = true;
-      for (const mut of ['sans-marque', 'retrait-direct', 'pas-remise', 'fiche-oubliee']) {
+      for (const mut of ['sans-marque', 'retrait-direct', 'pas-remise', 'fiche-oubliee', 'faux-progres', 'faux-auto']) {
         await construire(mut); rouges = 0; verts = 0;
         try { await passe(nav, passes[2]); } catch (e) { rouges++; }
         console.log(rouges ? `  ✅ mutation « ${mut} » : ${rouges} rouge(s)` : `  ❌ mutation « ${mut} » : rien n'a rougi`);

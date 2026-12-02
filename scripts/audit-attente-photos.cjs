@@ -15,23 +15,29 @@
 //   R7  la marque : une photo ajoutée à un dossier marqué reçoit SA marque (lue : l'identifiant du dossier) ; dossier marqué avant
 //       la clé ⇒ l'ancienne marque N° (lue) ; pas de clé ⇒ refus ; dossier pas marqué ⇒ rien posé ;
 //   R8  la fiche suit : ordre du dépôt = ordre du dossier, couverture = la 1re ; le N° jamais écrit ;
-//   R9  l'écran : PhotosArticle chargé à la demande (jamais au démarrage), passe par `reecrireDossier` + `changerPar`, marque les
-//       photos ajoutées ET retouchées par `marqueAPoser` / `marquerNouvelles`, relit la marque d'une retouche.
+//   R9  l'écran : PhotosArticle chargé à la demande (jamais au démarrage), passe par `reecrireDossier` + `changerPar`, prépare et marque
+//       les photos ajoutées (et leur original) par `marqueAPoser` / `marquerNouvelles`, relit la marque, aucun réglage à la main,
+//       la préparation pas à pas partagée avec « Préparer mes photos » ;
+//   R10 la préparation automatique PRUDENTE (src/enAttente/autoPhoto.js) mesurée sur des images inventées : SSIM des formes, PSNR,
+//       pixels écrasés, saturation, teinte, aucun recadrage ; `CROPS=dossier` écrit les recadrages à 100 % avant / après.
 // `--mutation=<nom>` affaiblit UNE règle dans une copie des sources ⇒ ce banc doit être rouge :
 //   secours (pas de pages de secours) · lecture (lecture ratée = dossier vide) · garde (garde qui laisse tout passer)
-//   · marque (aucune marque posée) · doublons (relecture sans dédoublonnage) · conflit (page écrite sans vérifier ce qu'elle contient).
+//   · marque (aucune marque posée) · doublons (relecture sans dédoublonnage) · conflit (page écrite sans vérifier ce qu'elle contient)
+//   · garde-auto (la préparation gardée sans ses mesures) · gain-fort (la pente du studio, ×2,2).
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const R = path.join(__dirname, '..');
 const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 
 // Les sources, copiées (mutation appliquée) dans un dossier temporaire : le banc importe la COPIE.
-const FICHIERS = ['src/studioPhoto.js', 'src/ligneCas.js', 'src/fusionNuage.js', 'src/enAttente/dossierPhotos.js', 'src/enAttente/filigraneCle.js', 'src/enAttente/filigrane.js'];
+const FICHIERS = ['src/studioPhoto.js', 'src/ligneCas.js', 'src/fusionNuage.js', 'src/enAttente/dossierPhotos.js', 'src/enAttente/filigraneCle.js', 'src/enAttente/filigrane.js', 'src/enAttente/autoPhoto.js', 'src/ameliorerPhoto.js'];
 const MUTATIONS = {
   secours: ['src/studioPhoto.js', 'const secours = bouge.length ? decouperPages(bouge) : [];', 'const secours = [];'],
   lecture: ['src/studioPhoto.js', "  const lu = await lireStudioTout(base, cle);\n  if (!lu) return { ok: false, raison: 'lecture' };\n  let apres", "  const lu = (await lireStudioTout(base, cle)) || { photos: [], parPage: [], kMax: 0 };\n  let apres"],
   garde: ['src/enAttente/dossierPhotos.js', 'export function gardeOp(avant, apres, op) {', 'export function gardeOp(avant, apres, op) { return true;'],
   marque: ['src/enAttente/dossierPhotos.js', "  if (!fiche || !fiche.marquees) return { type: 'aucune' };", "  return { type: 'aucune' };"],
   doublons: ['src/studioPhoto.js', 'if (id && vus.has(id)) continue;', ''],
+  'garde-auto': ['src/enAttente/autoPhoto.js', 'export const mesureSure = (m) => !!m &&', 'export const mesureSure = (m) => true || !!m &&'],
+  'gain-fort': ['src/enAttente/autoPhoto.js', 'export const GAIN_AUTO = 1.25;', 'export const GAIN_AUTO = 2.2;'],
   conflit: ['src/studioPhoto.js', 'if (!memes(l.map(idDe), attendu)) { conflit = true; return false; }', ''],
 };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-attente-photos-'));
@@ -135,7 +141,8 @@ const code = `
     double: D.gardeOp(av, [...av, av[3]], { type: 'deplacer', id: 'p3', vers: 1 }),
     ajouteEnDouble: D.gardeOp(av, [...av, ph(1, 'n'), ph(2, 'n')], { type: 'ajouter', nouvelles: [ph(1, 'n')] }),
     bon: D.gardeOp(av, D.appliquerOp(av, { type: 'couverture', id: 'p7' }), { type: 'couverture', id: 'p7' }),
-    retoucheAutre: D.gardeOp(av, av.map((p) => (p.id === 'p1' ? { ...p, img: 'data:image/jpeg;base64,r' } : p)), { type: 'retoucher', id: 'p2', img: 'data:image/jpeg;base64,r' }),
+    originalAutre: D.gardeOp(av, av.map((p) => (p.id === 'p1' ? { ...p, img: 'data:image/jpeg;base64,r' } : p)), { type: 'original', id: 'p2' }),
+    original: (() => { const l = av.map((p) => (p.id === 'p2' ? { ...p, img: 'data:image/jpeg;base64,prep', original: p.img } : p)); const o = { type: 'original', id: 'p2' }; const a = D.appliquerOp(l, o); return !!a && D.gardeOp(l, a, o) && a[2].img === av[2].img && !a[2].original; })(),
   };
 
   // R7 — la marque, sur des pixels inventés (un dégradé bruité, 360 × 480).
@@ -159,6 +166,42 @@ const code = `
   // R8 — la fiche.
   const fa = D.ficheApres({ id: 'e1', numero: '287', depot: { photos: ['p0', 'p1'], couverture: 'p0', modele: 'x' }, empreintes: [] }, [ph(5), ph(0), ph(1)], ['ab'.repeat(48)]);
   out.r8 = { ordre: fa.depot.photos.join(','), couv: fa.depot.couverture, garde: fa.depot.modele, numero: 'numero' in fa, emp: (fa.empreintes || []).length };
+  // R10 — la préparation automatique PRUDENTE, sur des images INVENTÉES (300 × 400) ; recadrages à 100 % écrits pour être regardés.
+  const AU = await import(${url('src/enAttente/autoPhoto.js')});
+  const W = 300, H = 400;
+  const fabriquer = (f) => { const d = new Uint8ClampedArray(W * H * 4); let s = 11; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { s = (s * 1103515245 + 12345) & 0x7fffffff; const g = (s % 13) - 6; const c = f(x, y); const i = (y * W + x) * 4; d[i] = c[0] + g; d[i + 1] = c[1] + g; d[i + 2] = c[2] + g; d[i + 3] = 255; } return { data: d, width: W, height: H }; };
+  const dans = (x, y) => ((x - W / 2) / (W * 0.38)) ** 2 + ((y - H * 0.6) / (H * 0.16)) ** 2 < 1;
+  const SC = {
+    terne: (x, y) => (dans(x, y) ? [70 + 20 * Math.sin(x / 9), 60, 55] : [150 - y / 20, 148 - y / 20, 145 - y / 20]),
+    bonne: (x, y) => (dans(x, y) ? [20 + 30 * Math.sin(x / 9), 20, 25] : [235 - y / 40, 235 - y / 40, 232 - y / 40]),
+    blanche: (x, y) => (dans(x, y) ? [238, 236, 232 + 5 * Math.sin(x / 7)] : [222 - y / 60, 222 - y / 60, 220 - y / 60]),
+    nuit: (x, y) => (dans(x, y) ? (x % 37 < 2 ? [245, 240, 230] : [40, 35, 45]) : [25 + y / 40, 25 + y / 40, 30 + y / 40]),
+    rouge: (x, y) => (dans(x, y) ? [150 + 20 * Math.sin(x / 9), 40, 35] : [140, 138, 135]),
+  };
+  out.r10 = {};
+  const crops = [];
+  for (const [k, f] of Object.entries(SC)) {
+    const im = fabriquer(f); const avant = new Uint8ClampedArray(im.data);
+    const r = AU.preparerAuto(im);
+    const m = AU.mesurer(im, r.image);   // la mesure du BANC, refaite sur le résultat rendu
+    out.r10[k] = { change: r.change, raison: r.raison, gain: r.gain || 1, taille: r.image.width + 'x' + r.image.height, intacte: im.data.every((v, i) => v === avant[i]),
+      ssim: +m.ssim.toFixed(4), psnr: m.psnr === Infinity ? 'inf' : +m.psnr.toFixed(1), clip: +m.clipNeuf.toFixed(4), decalage: +m.decalage.toFixed(1), sat: +m.sat.toFixed(3), teinte: +m.teinte.toFixed(2) };
+    crops.push([im, r.image]);
+  }
+  if (process.env.CROPS) {
+    const fs = await import('node:fs'), zlib = await import('node:zlib'), path = await import('node:path');
+    const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let q = 0; q < 8; q++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; };
+    const bloc = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+    const ecrire = (fichier, w, h, px) => { const raw = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) raw[y * (w * 3 + 1) + 1 + x * 3 + c] = px(x, y, c);
+      const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 2;
+      fs.writeFileSync(fichier, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ih), bloc('IDAT', zlib.deflateSync(raw)), bloc('IEND', Buffer.alloc(0))])); };
+    fs.mkdirSync(process.env.CROPS, { recursive: true });
+    // Chaque ligne : AVANT | APRÈS, un recadrage 140 × 140 à 100 % autour du bord de la « chaussure » (là où un défaut se verrait).
+    const C = 140, x0 = 20, y0 = 170;
+    ecrire(path.join(process.env.CROPS, 'auto-100pc.png'), C * 2 + 8, crops.length * (C + 8), (x, y, c) => { const li = Math.floor(y / (C + 8)), yy = y % (C + 8); if (yy >= C) return 255; const cote = x < C ? 0 : x >= C + 8 ? 1 : -1; if (cote < 0) return 255;
+      const im = crops[li][cote]; const xx = (cote ? x - C - 8 : x) + x0; return im.data[((yy + y0) * im.width + xx) * 4 + c]; });
+    out.r10crops = path.join(process.env.CROPS, 'auto-100pc.png');
+  }
   console.log(JSON.stringify(out));`;
 let r; try { r = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', cwd: tmp, maxBuffer: 1 << 26 }).trim().split('\n').pop()); } catch (e) { r = { erreur: String(e.message).slice(0, 600) }; }
 fs.rmSync(tmp, { recursive: true, force: true });
@@ -176,18 +219,26 @@ dit(r.r2ret && r.r2ret.ok && r.r2ret.ids === seq(d25.filter((i) => i !== 2)) && 
 dit(r.r3 && r.r3.ok === false && r.r3.raison === 'lecture/lecture' && r.r3.ecr === 0 && r.r3.ids === 12, 'R3 lecture ratée ⇒ rien écrit', r.r3);
 dit(Array.isArray(r.r4) && r.r4.length >= 6 && r.r4.every((x) => x.perdues === 0 && x.doublons === 0 && x.suite && x.propre), 'R4 coupée à chaque écriture : aucune photo perdue, aucune en double ; le geste suivant remet le dossier propre', r.r4);
 dit(r.r5 && r.r5.ok === false && r.r5.raison === 'conflit' && r.r5.autre && r.r5.n === 13, 'R5 page changée ailleurs entre lecture et écriture ⇒ conflit, la photo de l\'autre appareil reste', r.r5);
-dit(r.r6 && !r.r6.perd && !r.r6.change && !r.r6.double && !r.r6.ajouteEnDouble && r.r6.bon && !r.r6.retoucheAutre, 'R6 la garde refuse toute liste qui perd, change ou double une autre photo', r.r6);
+dit(r.r6 && !r.r6.perd && !r.r6.change && !r.r6.double && !r.r6.ajouteEnDouble && r.r6.bon && !r.r6.originalAutre && r.r6.original, 'R6 la garde refuse toute liste qui perd, change ou double une autre photo', r.r6);
 dit(r.r7 && r.r7.cle && r.r7.numero && r.r7.sansCle && r.r7.pasMarque && r.r7.temoin !== 'lu', 'R7 photo ajoutée à un dossier marqué : SA marque posée et LUE (clé du vendeur, id du dossier ; ancienne marque N°) ; sans clé ⇒ refus ; pas marqué ⇒ rien', r.r7);
 dit(r.r8 && r.r8.ordre === 'p5,p0,p1' && r.r8.couv === 'p5' && r.r8.garde === 'x' && r.r8.numero === false && r.r8.emp === 1, 'R8 la fiche suit l\'ordre du dossier, la couverture = la 1re ; le N° n\'est jamais écrit', r.r8);
 
 // R9 — l'écran (lu, commentaires retirés).
+const R10 = r.r10 || {}; const CHG = Object.values(R10).filter((x) => x.change);
+dit(R10.terne && R10.terne.change && R10.terne.gain <= 1.25 && R10.rouge && R10.rouge.change && R10.blanche && R10.blanche.change, 'R10 une photo terne (et une rouge, une blanche) est éclaircie automatiquement, pente ≤ ×1,25', R10);
+dit(Object.values(R10).length === 5 && Object.values(R10).every((x) => x.taille === '300x400' && x.intacte), 'R10 jamais de recadrage ; la photo d\'origine jamais modifiée (gardée pour « Original »)', R10);
+dit(CHG.length >= 3 && CHG.every((x) => x.clip <= 0.004 && x.ssim >= 0.985 && x.decalage <= 18 && x.sat <= 1.1 && x.sat >= 0.9 && x.teinte <= 4), 'R10 chaque photo préparée : ≤ 0,4 % de pixels nouvellement écrasés, formes gardées (SSIM ≥ 0,985), couleurs naturelles (saturation ×0,9–1,1, teinte < 4°)', CHG);
+dit(R10.bonne && !R10.bonne.change && R10.nuit && !R10.nuit.change, 'R10 une photo déjà juste, ou qui serait abîmée (noirs bouchés, reflets brûlés), n\'est PAS touchée', { bonne: R10.bonne, nuit: R10.nuit });
+if (r.r10crops) console.log('   recadrages à 100 % : ' + r.r10crops);
 const sans = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1'); } catch (_) { return ''; } };
 const pa = sans('src/enAttente/PhotosArticle.jsx'), ea = sans('src/enAttente/EnAttente.jsx'), app = sans('src/App.jsx'), main = sans('src/main.jsx');
 dit(/lazySur\(\(\) => import\('\.\/PhotosArticle\.jsx'\)\)/.test(ea) && !/import[^;(]*from\s*['"]\.\/PhotosArticle/.test(ea) && !/PhotosArticle/.test(app + main), 'R9 PhotosArticle chargé avec la fiche (lazySur), jamais au démarrage');
 dit(/reecrireDossier\([^)]*changerPar\(/.test(pa) && !/modifierStudio|ajouterPhotosDossier/.test(pa), 'R9 chaque geste passe par reecrireDossier + changerPar (jamais une écriture directe de page)');
 const ajout = (pa.match(/const traiter = async[\s\S]*?\n  };/) || [''])[0];
-dit(/marqueAPoser\(/.test(ajout) && /marquerNouvelles\(/.test(ajout) && /marquerPhotosCle/.test(ajout) && ajout.indexOf('marquerNouvelles(') < ajout.indexOf("type: 'ajouter'") && /if \(!m\.ok\)[^\n]*return;/.test(ajout),
-  'R9 une photo ajoutée est marquée AVANT d\'être écrite ; marque ratée ⇒ rien ajouté');
-const retouche = (pa.match(/const retoucher = async[\s\S]*?\n  };/) || [''])[0];
-dit(/marquerNouvelles\(/.test(retouche) && /lireMarqueCleImage|lireMarque\(/.test(retouche) && /ameliorerDataUrl\(/.test(retouche), 'R9 la retouche reprend le studio (ameliorerDataUrl), remarque la photo et RELIT la marque avant d\'écrire');
+dit(/marqueAPoser\(/.test(ajout) && /marquerNouvelles\(/.test(ajout) && /marquerPhotosCle/.test(ajout) && ajout.indexOf('marquerNouvelles(') < ajout.indexOf("type: 'ajouter'") && /a\.img, a\.original/.test(ajout),
+  'R9 une photo ajoutée ET son original sont marqués AVANT d\'être écrits');
+dit(/preparerPhoto\(a\.source, \{ auto: true \}\)/.test(ajout) && /lireMarqueCleImage\(/.test(ajout) && /if \(!bon\)/.test(ajout) && ajout.indexOf('lireMarqueCleImage(') < ajout.indexOf("type: 'ajouter'"),
+  'R9 la préparation automatique est faite par l\'app, la marque RELUE avant d\'écrire ; illisible ⇒ la photo n\'entre pas');
+dit(!/ameliorerDataUrl|ug\.r\.|data-eap-reglage|vrm_studio_un_geste/.test(pa) && /<Preparation\b/.test(pa) && /export function Preparation\(/.test(sans('src/enAttente/Rafale.jsx')) && /<Preparation\b/.test(ea),
+  'R9 aucun réglage à la main ; l\'ajout montre LA préparation pas à pas de « Préparer mes photos » (un seul composant)');
 console.log(ko ? `\n${ko} rouge(s)${MUT ? ' (mutation ' + MUT + ')' : ''}` : '\naudit-attente-photos : tout est vert'); process.exit(ko ? 1 : 0);

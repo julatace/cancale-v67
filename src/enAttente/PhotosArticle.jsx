@@ -4,21 +4,22 @@
 // (src/enAttente/Rafale.jsx `GrillePhotos`, en bande) : appui long et glisser pour ranger (← → au clavier), ☆ couverture,
 // × retirer (« Annuler » 5 s : rien n'est écrit avant), un toucher ouvre la photo. « Rafale » (l'appareil de VRM) et
 // « Photothèque » ajoutent à la fin du dossier, mises au format, MARQUÉES comme les autres si le dossier l'est.
-// Ouverte, une photo se RETOUCHE par les réglages du studio (src/ameliorerPhoto.js : lumière, recadrage, fond uniforme — les mêmes
-// trois, le même réglage retenu `vrm_studio_un_geste`), l'original gardé (« Original » le remet).
+// (2e passe, Julien : « c'est l'app qui doit faire, et ça ne doit pas gâcher la photo » ; « il doit VOIR le processus ») Les photos
+// ajoutées passent sous ses yeux par la préparation pas à pas de « Préparer mes photos » (`Preparation`) : préparation automatique
+// PRUDENTE (src/enAttente/autoPhoto.js), marque relue, enregistrement. Ouverte, une photo se compare « Préparée / Original » ;
+// « Garder l'original » remet l'original. Aucun réglage à la main.
 // Chaque geste = une opération sur le dossier RELU (src/studioPhoto.js `reecrireDossier`, gardée par src/enAttente/dossierPhotos.js) :
 // lecture ratée ⇒ rien écrit, et la bande revient à ce qui est enregistré. Le N° ne change jamais.
 // Chargé avec la fiche (lazySur dans src/enAttente/EnAttente.jsx), jamais au démarrage.
 import React from 'react';
-import { Feuille, Groupe, Bouton, Actions, Pourquoi, Glyphe } from '../natif/index.js';
+import { Feuille, Groupe, Bouton, Actions, Pourquoi, Glyphe, Segmente } from '../natif/index.js';
+import { mouvementReduit } from '../natif/outils.js';
 import { tr } from '../i18n/index.js';
-import { GrillePhotos, Appareil, cameraPossible } from './Rafale.jsx';
+import { GrillePhotos, Appareil, Preparation, cameraPossible } from './Rafale.jsx';
 import { CLE_FICHES } from '../enAttente.js';
 import { changerPar, marqueAPoser, marquerNouvelles, ficheApres, idPhoto } from './dossierPhotos.js';
 
-const CLE_REGLAGES = 'vrm_studio_un_geste';   // le réglage du studio (src/StudioPhoto.jsx), le même ici
 const DELAI_ANNULER = 5000;
-const lireReglages = (defaut) => { try { const v = JSON.parse(localStorage.getItem(CLE_REGLAGES) || 'null'); return v && typeof v === 'object' ? { ...defaut, ...v } : { ...defaut }; } catch (_) { return { ...defaut }; } };
 const RAISON = { lecture: 'eap.dit.lecture', conflit: 'eap.dit.conflit', refus: 'eap.dit.refus', ecriture: 'eap.dit.ecriture', devance: 'eap.dit.conflit' };
 
 export default function PhotosArticle({ M, f, onPremiere = null }) {
@@ -91,7 +92,7 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   // La couverture choisie passe en 1re : la bande revient au début, il la voit.
   const couverture = (id) => { ecrireRetrait(); const b = bande(); if (b) { try { b.scrollTo({ left: 0, behavior: 'smooth' }); } catch (_) { b.scrollLeft = 0; } } operer({ type: 'couverture', id }, (l) => { const i = l.findIndex((q) => idPhoto(q) === id); if (i <= 0) return l; const c = l.slice(); const [x] = c.splice(i, 1); c.unshift(x); return c; }); };
   const deplacer = (de, vers) => {
-    const vue = visibles(); if (!vue[de] || !vue[vers] || vue[de].ajout || vue[vers].ajout) return;
+    const vue = visibles(); if (!vue[de] || !vue[vers]) return;
     const enAttente = refRetrait.current ? refRetrait.current.id : '';
     ecrireRetrait();
     const id = vue[de].cle; const versId = vue[vers].cle;
@@ -101,36 +102,65 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
     operer({ type: 'deplacer', id, vers: k }, (x) => { const i = x.findIndex((q) => idPhoto(q) === id); if (i < 0) return x; const c = x.slice(); const [y] = c.splice(i, 1); c.splice(k, 0, y); return c; });
   };
 
-  // AJOUTER : mise au format (src/enAttente/photos.js `preparerPhoto`), la marque du dossier, puis UNE écriture à la fin du dossier.
-  const changer = (cles, champs) => setAjouts((o) => o.map((a) => (cles.has(a.cle) ? { ...a, ...champs } : a)));
+  // AJOUTER (2 déc., 2e passe — Julien : « c'est l'app qui doit faire, et ça ne doit pas gâcher la photo » ; « il doit VOIR le
+  // processus ») : chaque photo passe, sous ses yeux, par la MÊME préparation que « Préparer mes photos » (src/enAttente/Rafale.jsx
+  // `Preparation`) : mise au format + préparation automatique prudente (src/enAttente/autoPhoto.js), puis la marque du dossier
+  // (relue), puis UNE écriture à la fin du dossier. Chaque étape est cochée quand elle est FAITE (aucun minuteur).
+  const [prep, setPrep] = React.useState(null);            // { marque: 'sans' | null, enreg: 'attente' | 'encours' | 'fait' | 'erreur' }
+  const refTourne = React.useRef(false);
+  const changer = (cles, champs) => { refAjouts.current = refAjouts.current.map((a) => (cles.has(a.cle) ? { ...a, ...champs } : a)); setAjouts(refAjouts.current); };
+  const un = (a, champs) => changer(new Set([a.cle]), champs);
+  const lu = (k) => refAjouts.current.find((x) => x.cle === k) || null;
   const traiter = async () => {
-    const lot = refAjouts.current.filter((a) => a.etat === 'file' || /^erreur/.test(a.etat));
-    if (!lot.length) return;
-    const cles = new Set(lot.map((a) => a.cle));
-    const P = await import('./photos.js');
-    for (const a of lot) {
-      if (a.img) continue;
-      changer(new Set([a.cle]), { etat: 'analyse' });
-      let r = null; try { r = await P.preparerPhoto(a.source); } catch (_) { r = null; }
-      a.img = r ? r.img : null; a.empreinte = r ? r.empreinte : null;
-      changer(new Set([a.cle]), r ? { etat: 'pret', img: r.img, empreinte: r.empreinte } : { etat: 'erreur' });
-    }
-    const prets = lot.filter((a) => a.img);
-    if (!prets.length) return;
-    const marque = marqueAPoser(fiche(), (M.load('vrm_cle_marque', null) || {}).cle);
-    if (marque.type !== 'aucune') changer(cles, { etat: 'marquage' });
-    const m = await marquerNouvelles(prets.map((a) => a.img), marque, { cle: P.marquerPhotosCle, numero: P.marquerPhotos });
-    if (!m.ok) { changer(new Set(prets.map((a) => a.cle)), { etat: 'erreur-marque' }); dire(tr(m.raison === 'cle' ? 'eap.dit.marqueCle' : 'eap.dit.marque')); return; }
-    changer(new Set(prets.map((a) => a.cle)), { etat: 'enregistrement' });
-    const at = new Date().toISOString();
-    const nouvelles = prets.map((a, i) => ({ id: a.id, img: m.imgs[i], at }));
-    const ok = await operer({ type: 'ajouter', nouvelles }, null, prets.map((a) => a.empreinte).filter(Boolean));
-    if (!vivant.current) return;
-    if (!ok) { changer(new Set(prets.map((a) => a.cle)), { etat: 'erreur-enreg' }); return; }
-    const faits = new Set(prets.map((a) => a.cle));
-    for (const a of prets) { try { URL.revokeObjectURL(a.apercu); } catch (_) {} urls.current.delete(a.apercu); }
-    setAjouts((o) => o.filter((a) => !faits.has(a.cle)));
-    dire(tr('eap.ajoutees', { n: prets.length }));
+    refTourne.current = true;
+    try {
+      const P = await import('./photos.js');
+      setPrep((p) => ({ marque: null, ...(p || {}), enreg: 'attente' }));
+      // 1. La mise au format et la préparation automatique, photo par photo.
+      for (const k of refAjouts.current.map((x) => x.cle)) {
+        const a = lu(k); if (!a || a.img) continue;
+        un(a, { etat: 'analyse' });
+        let r = null; try { r = await P.preparerPhoto(a.source, { auto: true }); } catch (_) { r = null; }
+        un(a, r ? { etat: 'pret', img: r.img, original: r.original || null, empreinte: r.empreinte, auto: r.auto || null } : { etat: 'erreur' });
+      }
+      // 2. La marque du dossier, photo par photo, RELUE.
+      const marque = marqueAPoser(fiche(), (M.load('vrm_cle_marque', null) || {}).cle);
+      if (marque.type === 'aucune') setPrep((p) => ({ ...p, marque: 'sans' }));
+      for (const k of refAjouts.current.map((x) => x.cle)) {
+        const a = lu(k); if (!a || !a.img || a.marquees || marque.type === 'aucune') continue;
+        un(a, { etat: 'marquage' });
+        const m = await marquerNouvelles([a.img, a.original].filter(Boolean), marque, { cle: P.marquerPhotosCle, numero: P.marquerPhotos });
+        let bon = m.ok;
+        if (bon && m.marquees) {
+          const l = marque.type === 'cle' ? await P.lireMarqueCleImage(m.imgs[0], marque.cle) : await P.lireMarque(m.imgs[0]);
+          bon = !!(l && l.etat === 'lu' && (marque.type === 'cle' ? Number(l.id) === marque.id : M.cleNum(l.numero) === M.cleNum(marque.numero)));
+        }
+        if (!bon) { un(a, { etat: 'erreur-marque' }); dire(tr(m.raison === 'cle' ? 'eap.dit.marqueCle' : 'eap.dit.marque')); continue; }
+        un(a, { etat: 'marque', marquees: m.imgs });
+      }
+      // 3. L'enregistrement : les photos prêtes (et marquées si le dossier l'est), en UNE écriture.
+      const bons = refAjouts.current.filter((a) => a.img && (marque.type === 'aucune' || a.marquees) && a.etat !== 'enregistre');
+      if (!bons.length) return;
+      changer(new Set(bons.map((a) => a.cle)), { etat: 'enregistrement' }); setPrep((p) => ({ ...p, enreg: 'encours' }));
+      const at = new Date().toISOString();
+      const nouvelles = bons.map((a) => { const l = a.marquees || [a.img, a.original].filter(Boolean);
+        return { id: a.id, img: l[0], ...(a.original ? { original: l[1] } : {}), at, ...(a.auto ? { auto: a.auto } : {}) }; });
+      const ok = await operer({ type: 'ajouter', nouvelles }, null, bons.map((a) => a.empreinte).filter(Boolean));
+      if (!vivant.current) return;
+      if (!ok) { changer(new Set(bons.map((a) => a.cle)), { etat: 'erreur-enreg' }); setPrep((p) => ({ ...p, enreg: 'erreur' })); return; }
+      changer(new Set(bons.map((a) => a.cle)), { etat: 'enregistre' }); setPrep((p) => ({ ...p, enreg: 'fait' }));
+      dire(tr('eap.ajoutees', { n: bons.length }));
+      // Tout est FAIT (coché) : il le voit un instant, puis les photos rejoignent la bande.
+      if (refAjouts.current.every((a) => a.etat === 'enregistre')) {
+        await new Promise((ok2) => setTimeout(ok2, mouvementReduit() ? 250 : 900));
+        if (vivant.current && refAjouts.current.every((a) => a.etat === 'enregistre')) fermerPrep();
+      }
+    } finally { refTourne.current = false; }
+  };
+  const fermerPrep = () => {
+    if (refTourne.current) return;
+    for (const a of refAjouts.current) { try { URL.revokeObjectURL(a.apercu); } catch (_) {} urls.current.delete(a.apercu); }
+    refAjouts.current = []; setAjouts([]); setPrep(null);
   };
   const refTraite = React.useRef(Promise.resolve());
   const lancer = () => { refTraite.current = refTraite.current.then(traiter).catch(() => {}); };
@@ -140,24 +170,17 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
     ecrireRetrait();
     const neuves = fichiers.map((x, i) => { const u = URL.createObjectURL(x); urls.current.add(u);
       const n = Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + i;
-      return { cle: 'a' + n, id: `${f.id}-a${n}`, source: x, apercu: u, etat: 'file', ajout: true }; });
-    refAjouts.current = [...refAjouts.current, ...neuves];
-    setAjouts((o) => [...o, ...neuves]);
+      return { cle: 'a' + n, id: `${f.id}-a${n}`, source: x, apercu: u, etat: 'file' }; });
+    refAjouts.current = [...refAjouts.current.filter((a) => a.etat !== 'enregistre'), ...neuves]; setAjouts(refAjouts.current);
+    setPrep((p) => p || { marque: null, enreg: 'attente' });
     lancer();
   };
-  const reessayer = (k) => { if (refAjouts.current.some((x) => x.cle === k)) lancer(); };
-  const oublierAjout = (k) => { const a = refAjouts.current.find((x) => x.cle === k); if (!a || (!/^erreur/.test(a.etat) && a.etat !== 'file')) return; try { URL.revokeObjectURL(a.apercu); } catch (_) {} setAjouts((o) => o.filter((x) => x.cle !== k)); };
-  // Des photos ajoutées : la bande défile jusqu'à elles (il voit leur état).
-  const nAjouts = ajouts.length; const refNAjouts = React.useRef(0);
-  React.useEffect(() => { if (nAjouts > refNAjouts.current) { const b = bande();
-    if (b) { try { b.scrollTo({ left: b.scrollWidth, behavior: 'smooth' }); } catch (_) { b.scrollLeft = b.scrollWidth; } } } refNAjouts.current = nAjouts; }, [nAjouts]);
+  // « Réessayer » sur une photo : son étape ratée est refaite (illisible ⇒ remise au format ; marque ⇒ remarquée ; écriture ⇒ réécrite).
+  const reessayer = (k) => { const a = lu(k); if (!a) return; if (a.etat === 'erreur') un(a, { etat: 'file', img: null }); lancer(); };
   const choisir = (e) => { const l = [...((e.target && e.target.files) || [])]; e.target.value = ''; ajouter(l); };
   const rafale = () => { if (cameraPossible()) setCam(true); else if (refFichier.current) refFichier.current.click(); return ''; };
 
-  const visibles = () => [
-    ...(Array.isArray(photos) ? photos : []).filter((p) => !retrait || idPhoto(p) !== retrait.id).map((p) => ({ cle: idPhoto(p), img: p.img, etat: 'garde' })),
-    ...ajouts.map((a) => ({ cle: a.cle, apercu: a.apercu, img: a.img || undefined, etat: a.etat, ajout: true })),
-  ];
+  const visibles = () => (Array.isArray(photos) ? photos : []).filter((p) => !retrait || idPhoto(p) !== retrait.id).map((p) => ({ cle: idPhoto(p), img: p.img, etat: 'garde' }));
   const vue = visibles();
   const n = vue.length;
   const ph = ouverte && Array.isArray(photos) ? photos.find((p) => idPhoto(p) === ouverte) : null;
@@ -166,9 +189,9 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
     <Groupe titre={!n || !Array.isArray(photos) ? tr('eap.titre') : tr('eap.titreN', { n })} pied={n > 1 ? tr('eap.pied') : ''}
       attrs={{ 'data-eap': photos === undefined ? 'lecture' : photos === null ? 'pas-su' : String((photos || []).length), 'data-eap-ajouts': String(ajouts.length) }}>
       {photos === null ? <p className="ea-raison" role="status" data-eap-pas-su="">{tr('eap.pasLues')}</p> : null}
-      {n ? <GrillePhotos bande photos={vue} onDeplacer={deplacer} onCouverture={(k) => { const x = vue.find((y) => y.cle === k); if (x && !x.ajout) couverture(k); }}
-        onRetirer={(k) => { const x = vue.find((y) => y.cle === k); if (!x) return; if (x.ajout) oublierAjout(k); else retirer(k); }}
-        onReessayer={reessayer} onOuvrir={(k) => { const x = vue.find((y) => y.cle === k); if (x && !x.ajout) setOuverte(k); }} attrs={{ 'data-eap-bande': String(n) }}/> : null}
+      {n ? <GrillePhotos bande photos={vue} onDeplacer={deplacer} onCouverture={couverture}
+        onRetirer={retirer}
+        onOuvrir={setOuverte} attrs={{ 'data-eap-bande': String(n) }}/> : null}
       {photos !== undefined ? <Actions elements={[
         { cle: 'rafale', icone: <Glyphe nom="camera" taille={18}/>, libelle: tr('eap.rafale'), onClick: rafale, indisponible: photos === null, attrs: { 'data-eap-rafale': '' } },
         { cle: 'galerie', icone: <Glyphe nom="image" taille={18}/>, libelle: tr('eap.galerie'), onClick: () => { if (refFichier.current) refFichier.current.click(); return ''; }, indisponible: photos === null, attrs: { 'data-eap-galerie': '' } },
@@ -177,63 +200,59 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
       <input ref={refFichier} type="file" accept="image/*" multiple hidden onChange={choisir} data-eap-fichiers=""/>
       <Pourquoi>{[tr('eap.pq'), fiche().marquees ? tr('eap.pqMarque') : ''].filter(Boolean).join(' ')}</Pourquoi>
       <Appareil ouvert={cam} reste={Infinity} onFermer={() => setCam(false)} onTerminer={(l) => { setCam(false); ajouter(l); }}/>
-      {ph ? <Retouche M={M} ph={ph} rang={rang} premiere={rang === 1} onFermer={() => setOuverte('')}
-        onRetoucher={(img, reglages) => operer({ type: 'retoucher', id: ouverte, img, reglages, at: new Date().toISOString() })}
-        onOriginal={() => operer({ type: 'original', id: ouverte })} onCouverture={() => couverture(ouverte)} onRetirer={() => retirer(ouverte)} fiche={fiche}/> : null}
+      {ph ? <VuePhoto ph={ph} rang={rang} premiere={rang === 1} onFermer={() => setOuverte('')}
+        onOriginal={() => operer({ type: 'original', id: ouverte })} onCouverture={() => couverture(ouverte)} onRetirer={() => retirer(ouverte)}/> : null}
+      {prep ? <PrepAjout f={f} ajouts={ajouts} prep={prep} occupe={refTourne.current} onReessayer={reessayer} onFermer={fermerPrep}/> : null}
     </Groupe>
   );
 }
 
-// UNE PHOTO OUVERTE : grande, et les trois réglages du studio (src/ameliorerPhoto.js), appliqués à CETTE photo. Le résultat est
-// marqué comme les autres, la marque RELUE avant d'écrire (une retouche qui l'effacerait n'est pas gardée) ; l'original est gardé.
-function Retouche({ M, ph, rang, premiere, onFermer, onRetoucher, onOriginal, onCouverture, onRetirer, fiche }) {
-  const [R, setR] = React.useState(null);
-  const [occupe, setOccupe] = React.useState(false);
+// L'AJOUT, PAS À PAS : la MÊME préparation que « Préparer mes photos » (src/enAttente/Rafale.jsx `Preparation`). Les étapes se lisent
+// sur l'état RÉEL de chaque photo (préparée, marquée, enregistrée) ; l'écriture, sur sa réponse.
+function PrepAjout({ f, ajouts, prep, occupe, onReessayer, onFermer }) {
+  const total = ajouts.length;
+  const prepares = ajouts.filter((a) => a.img && a.etat !== 'erreur').length;
+  const marquees = ajouts.filter((a) => ['marque', 'enregistrement', 'enregistre'].includes(a.etat)).length;
+  const erreur = (e) => ajouts.some((a) => a.etat === e);
+  const etatAuto = erreur('erreur') ? 'erreur' : prepares === total ? 'fait' : 'encours';
+  const etatMarque = prep.marque === 'sans' ? 'saute' : erreur('erreur-marque') ? 'erreur' : marquees === total ? 'fait' : ajouts.some((a) => a.etat === 'marquage') || marquees ? 'encours' : 'attente';
+  const etatEnreg = prep.enreg === 'fait' ? 'fait' : prep.enreg === 'encours' ? 'encours' : prep.enreg === 'erreur' ? 'erreur' : 'attente';
+  const enErreur = ajouts.some((a) => /^erreur/.test(a.etat));
+  const resume = enErreur ? tr('ea.trt.reprendre') : etatAuto !== 'fait' ? tr('ea.trt.prets', { n: prepares, total })
+    : etatMarque === 'encours' || etatMarque === 'attente' ? tr('ea.trt.resumeMarque', { n: marquees, total }) : etatEnreg === 'fait' ? tr('ea.trt.resumeFini', { n: total }) : tr('ea.trt.resumeEnreg', { n: total });
+  return (
+    <Feuille ouverte onFermer={() => { if (!occupe) onFermer(); }} titre={tr('ea.prep.titre')} detente="pleine" attrs={{ 'data-eap-prep': etatEnreg }}
+      pied={enErreur && !occupe ? <Bouton variante="teinte" large onClick={onFermer} attrs={{ 'data-eap-laisser': '' }}>{tr('eap.prep.laisser')}</Bouton> : null}>
+      <Preparation numero={f.numero} photos={ajouts} resume={resume} onReessayer={onReessayer} attrsGrille={{ 'data-eap-prep-photos': String(total) }} etapes={[
+        { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: 'fait', valeur: tr('ea.trt.numero', { n: f.numero }) },
+        { cle: 'auto', titre: tr('eap.prep.auto'), etat: etatAuto, valeur: `${prepares} / ${total}` },
+        { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: prep.marque === 'sans' ? tr('ea.trt.sansMarqueCourt') : `${marquees} / ${total}` },
+        { cle: 'enreg', titre: tr('ea.trt.etape.enreg'), etat: etatEnreg },
+      ]}/>
+    </Feuille>
+  );
+}
+
+// UNE PHOTO OUVERTE : grande ; « Préparée / Original » pour comparer (une photo préparée automatiquement garde son original) ;
+// « Garder l'original », « Couverture », « Retirer ». Aucun réglage à la main (2 déc. : « c'est l'app qui doit faire »).
+function VuePhoto({ ph, rang, premiere, onFermer, onOriginal, onCouverture, onRetirer }) {
+  const [voir, setVoir] = React.useState('prep');
   const [msg, setMsg] = React.useState('');
-  React.useEffect(() => { let ok = true; import('../ameliorerPhoto.js').then((m) => { if (ok) setR(lireReglages(m.REGLAGES_DEFAUT)); }); return () => { ok = false; }; }, []);
-  const basculer = (k) => setR((r) => { const x = { ...r, [k]: !r[k] }; try { localStorage.setItem(CLE_REGLAGES, JSON.stringify(x)); } catch (_) {} return x; });
-  const retoucher = async () => {
-    if (!R || occupe) return '';
-    if (!R.lumiere && !R.recadrage && !R.fond) { setMsg(tr('ug.rienChoisi')); return ''; }
-    setOccupe(true); setMsg('');
-    try {
-      const A = await import('../ameliorerPhoto.js'); const P = await import('./photos.js');
-      const r = await A.ameliorerDataUrl(ph.original || ph.img, R, { largeur: P.COTE_MAX, qualite: P.QUALITE });
-      if (!r.ok) { setMsg(tr('ug.rate')); return ''; }
-      const marque = marqueAPoser(fiche(), (M.load('vrm_cle_marque', null) || {}).cle);
-      const m = await marquerNouvelles([r.img], marque, { cle: P.marquerPhotosCle, numero: P.marquerPhotos });
-      if (!m.ok) { setMsg(tr(m.raison === 'cle' ? 'eap.dit.marqueCle' : 'eap.dit.marque')); return ''; }
-      if (m.marquees) {   // relue : la marque doit se lire sur la photo retouchée, sinon l'original reste
-        const lu = marque.type === 'cle' ? await P.lireMarqueCleImage(m.imgs[0], marque.cle) : await P.lireMarque(m.imgs[0]);
-        const bon = lu && lu.etat === 'lu' && (marque.type === 'cle' ? Number(lu.id) === marque.id : M.cleNum(lu.numero) === M.cleNum(marque.numero));
-        if (!bon) { setMsg(tr('eap.dit.marque')); return ''; }
-      }
-      const ok = await onRetoucher(m.imgs[0], { lumiere: !!R.lumiere, recadrage: !!R.recadrage, fond: !!R.fond });
-      setMsg(ok ? [tr('eap.retouchee'), r.fait && r.fait.fond === 'pas-uni' ? tr('ug.pasUni', { n: 1 }) : ''].filter(Boolean).join(' ') : '');
-    } finally { setOccupe(false); }
-    return '';
-  };
+  const orig = !!ph.original;
+  const src = orig && voir === 'orig' ? ph.original : ph.img;
   return (
     <Feuille ouverte onFermer={onFermer} titre={tr(premiere ? 'ea.grille.couvertureN' : 'ea.photoN', { n: rang })} detente="pleine" attrs={{ 'data-eap-photo': idPhoto(ph) }}>
-      <div className="eap-grande"><img src={ph.img} alt={tr('ea.photoN', { n: rang })} data-eap-grande="" data-eap-retouchee={ph.original ? '1' : '0'}/></div>
-      <Groupe titre={tr('eap.retouche')}>
-        <div className="eap-reglages" role="group" aria-label={tr('eap.retouche')}>
-          {[['lumiere', 'sun'], ['recadrage', 'gabarit'], ['fond', 'image']].map(([k, ic]) => (
-            <Bouton key={k} variante={R && R[k] ? 'teinte' : 'texte'} icone={<Glyphe nom={R && R[k] ? 'check' : ic} taille={18}/>} indisponible={!R || occupe} onClick={() => basculer(k)}
-              attrs={{ 'aria-pressed': R && R[k] ? 'true' : 'false', 'data-eap-reglage': k }}>{tr('ug.r.' + k)}</Bouton>))}
-        </div>
-        <Actions elements={[
-          { cle: 'retoucher', icone: <Glyphe nom="spark" taille={18}/>, libelle: occupe ? tr('ug.bouton.encours') : tr('eap.retoucher'), onClick: retoucher, indisponible: !R || occupe, attrs: { 'data-eap-retoucher': '' } },
-          ph.original ? { cle: 'original', icone: <Glyphe nom="undo" taille={18}/>, libelle: tr('eap.original'), onClick: async () => { setMsg(''); if (await onOriginal()) setMsg(tr('eap.originalRemis')); return ''; }, indisponible: occupe, attrs: { 'data-eap-original': '' } } : null,
-        ]}/>
-        {msg ? <p className="ea-dit" role="status" data-eap-msg="">{msg}</p> : null}
-        <Pourquoi>{tr('eap.pqRetouche')}</Pourquoi>
-      </Groupe>
+      <div className="eap-grande"><img src={src} alt={tr('ea.photoN', { n: rang })} data-eap-grande={orig && voir === 'orig' ? 'original' : 'preparee'}/></div>
+      {orig ? <div className="eap-vue"><Segmente libelle={tr('eap.vue.libelle')} valeur={voir} onChange={setVoir}
+        options={[{ cle: 'prep', libelle: tr('eap.vue.preparee'), attrs: { 'data-eap-vue': 'prep' } }, { cle: 'orig', libelle: tr('eap.vue.original'), attrs: { 'data-eap-vue': 'orig' } }]}/></div> : null}
+      {msg ? <p className="ea-dit" role="status" data-eap-msg="">{msg}</p> : null}
       <Groupe>
         <Actions elements={[
-          premiere ? null : { cle: 'couv', icone: <Glyphe nom="star" taille={18}/>, libelle: tr('eap.couverture'), onClick: () => { onCouverture(); onFermer(); return ''; }, indisponible: occupe, attrs: { 'data-eap-couv': '' } },
-          { cle: 'retirer', icone: <Glyphe nom="close" taille={18}/>, libelle: tr('eap.retirer'), onClick: () => { onRetirer(); return ''; }, indisponible: occupe, attrs: { 'data-eap-retirer': '' } },
+          orig ? { cle: 'original', icone: <Glyphe nom="undo" taille={18}/>, libelle: tr('eap.garderOriginal'), onClick: async () => { if (await onOriginal()) { setVoir('prep'); setMsg(tr('eap.originalRemis')); } return ''; }, attrs: { 'data-eap-original': '' } } : null,
+          premiere ? null : { cle: 'couv', icone: <Glyphe nom="star" taille={18}/>, libelle: tr('eap.couverture'), onClick: () => { onCouverture(); onFermer(); return ''; }, attrs: { 'data-eap-couv': '' } },
+          { cle: 'retirer', icone: <Glyphe nom="close" taille={18}/>, libelle: tr('eap.retirer'), onClick: () => { onRetirer(); return ''; }, attrs: { 'data-eap-retirer': '' } },
         ]}/>
+        <Pourquoi>{tr('eap.pqAuto')}</Pourquoi>
       </Groupe>
     </Feuille>
   );
