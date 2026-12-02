@@ -294,7 +294,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
-  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, teteDroite = null, onPublier = null, onRelier = null, aEcrire = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
+  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, teteDroite = null, onRelier = null, aEcrire = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const [modifier, setModifier] = React.useState(false);
   const [defait, setDefait] = React.useState(null);   // le choix d'avant « Remettre par défaut » (annulable 10 s)
@@ -722,10 +722,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             // (1er déc., lot debutant-1) Le plein est LE geste du jour, en tête ; ce rond n'est plus plein et n'en reporte plus le repère.
             { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
             onScanner ? { cle: 'scanner', libelle: tr('pil.a.scanner'), icone: <Icon name="scan" size={22}/>, onClick: onScanner, attrs: { 'data-v2-scanner': '' } } : null,
-            // (23 nov., maquettes de Julien) Publier (le parcours existant : choisir l'article) et Relier (la feuille d'Achats) ;
-            // sans eux, Annonces et Statistiques comme avant.
-            onPublier ? { cle: 'publier', libelle: tr('pil.a.publier'), icone: <Icon name="plus" size={22}/>, onClick: onPublier, attrs: { 'data-v2-publier': '' } }
-              : onNav ? { cle: 'annonces', libelle: tr('pil.a.annonces'), icone: <Icon name="tag" size={22}/>, onClick: () => onNav('cat_annonces') } : null,
+            // (23 nov., maquettes de Julien) Relier (la feuille d'Achats) ; sans lui, Statistiques comme avant.
+            // ⚠️ (1er déc., rafale-plus — Julien : « Je n'aime pas trop le bouton + pour publier. Enlève-le de Ma journée. Fusionne
+            // tout avec le bouton + du milieu ») « Publier » (+) n'est plus ici : il est dans la feuille du « + » de la barre
+            // (src/enAttente/Nouveau.jsx), avec Photos, Préparer, Scanner, Relier. Ne pas le remettre (banc rafale-plus).
             onRelier ? { cle: 'relier', libelle: tr('pil.a.relier'), icone: <Icon name="link" size={22}/>, onClick: onRelier, attrs: { 'data-v2-relier': '' } } : null,
             onMessages ? { cle: 'messages', libelle: tr('pil.a.messages'), icone: <Icon name="chat" size={22}/>, onClick: onMessages } : null,
             !onRelier && onNav ? { cle: 'stats', libelle: tr('pil.a.stats'), icone: <Icon name="chart" size={22}/>, onClick: () => onNav('dashboard') } : null,

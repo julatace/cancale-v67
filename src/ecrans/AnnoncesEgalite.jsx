@@ -38,7 +38,7 @@ import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES } from '../articles/modele.js';
-import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues } from '../articles/sources.js';
+import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce } from '../articles/sources.js';
 import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
@@ -206,7 +206,9 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
       etatDe: etatDeVc({ capturedAt: L.capturedAt, ventesLues: vcv }),
       numeroDe: (id, it) => numVcAnnonce(id, it, { ...(L.liens || {}) }, auto),
       vintedDe: (id) => { const x = liensVc[String(id)]; return x && typeof x === 'object' && x.item ? String(x.item) : ''; },
-      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR) }));
+      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR),
+      // (1er déc.) Le compte d'une annonce lue sans compte : celui de SA vente (même article), sinon « Sans compte » dit.
+      compteDe: (id, it) => compteVcAnnonce(id, it, Array.isArray(vcv) && vcv[0] ? vcv[0].ventes : null) }));
   } else manque.push('vestiaire');
   // (22 nov.) Les ventes Vinted (second temps, après les preuves) : les comptes lus et leurs annonces fermées « vendue ».
   const vendusCtx = { comptes: Object.fromEntries(vinted.filter((c) => c.ok || c.bloque).map((c) => [c.uid, c.pseudo])), dressing: Object.fromEntries(vinted.map((c) => [c.uid, c.vendusDressing || []])) };

@@ -12,7 +12,8 @@ import frEA from '../../src/i18n/langues/fr/enAttente.js';
 import frClarte from '../../src/i18n/langues/fr/styleClarte.js';
 import { poserIcone, BarreOnglets } from '../../src/natif/index.js';
 import { Creer, relierParMarques } from '../../src/enAttente/EnAttente.jsx';
-import { ouvrirPreparerPhotos, EVT_PREPARER } from '../../src/enAttente/preparer.js';
+import { ouvrirPreparerPhotos, EVT_PREPARER, ouvrirNouveau, EVT_NOUVEAU } from '../../src/enAttente/preparer.js';
+import Nouveau from '../../src/enAttente/Nouveau.jsx';   // (1er déc., rafale-plus) le « + » ouvre la feuille d'actions
 
 ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte);
 const Icon = ({ name, size = 24 }) => { const d = ICON_PATHS[name]; if (!d) return null;
@@ -48,7 +49,11 @@ window.__lireMarque = async (n, i = 0) => { const { lireMarque } = await import(
 function Hote() {
   const [ouverte, setOuverte] = React.useState(false);
   React.useEffect(() => { const f = () => setOuverte(true); window.addEventListener(EVT_PREPARER, f); return () => window.removeEventListener(EVT_PREPARER, f); }, []);
-  return <Creer M={deps} ouverte={ouverte} onFermer={() => setOuverte(false)} global onCree={() => {}}/>;
+  const [nv, setNv] = React.useState(false);
+  React.useEffect(() => { const g = () => setNv(true); window.addEventListener(EVT_NOUVEAU, g); return () => window.removeEventListener(EVT_NOUVEAU, g); }, []);
+  const actions = [{ cle: 'photos', principal: true, libelle: 'Photos', icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirPreparerPhotos({ appareil: true }) },
+    { cle: 'preparer', libelle: 'Préparer une annonce', icone: <Icon name="image" size={24}/>, onChoisir: () => ouvrirPreparerPhotos() }];
+  return <><Nouveau ouverte={nv} onFermer={() => setNv(false)} actions={actions}/><Creer M={deps} ouverte={ouverte} onFermer={() => setOuverte(false)} global onCree={() => {}}/></>;
 }
 const ONGLETS = [['journee', "Aujourd’hui", 'home'], ['paires', 'Annonces', 'tag'], ['ventes', 'Ventes', 'truck'], ['achats', 'Achats', 'bag'], ['compta', 'Argent', 'euro']]
   .map(([cle, libelle, ic]) => ({ cle, libelle, icone: <Icon name={ic} size={24}/>, attrs: { 'data-nav-entree': cle } }));
@@ -57,7 +62,7 @@ function Page() {
   return (<div className="n-coque" data-n-coque="" style={{ minHeight: '100dvh' }}>
     <div style={{ padding: '12px 16px 120px' }}><h1 className="n-titre-page" style={{ font: '700 28px/1.2 system-ui', color: 'var(--n-encre)' }}>Aujourd’hui</h1>
       {Array.from({ length: 14 }, (_, i) => <p key={i} style={{ color: 'var(--n-encre-2)' }}>Ligne {i + 1}</p>)}</div>
-    <BarreOnglets onglets={ONGLETS} actif={actif} onChoisir={setActif} centre={{ libelle: 'Préparer mes photos', icone: <Icon name="plus" size={26}/>, onClick: ouvrirPreparerPhotos, attrs: { 'data-preparer-photos': '', 'data-nav-plus': '' } }}/>
+    <BarreOnglets onglets={ONGLETS} actif={actif} onChoisir={setActif} centre={{ libelle: 'Nouveau', icone: <Icon name="plus" size={26}/>, onClick: ouvrirNouveau, attrs: { 'data-nv-ouvrir': '', 'data-nav-plus': '' } }}/>
     <Hote/>
   </div>);
 }

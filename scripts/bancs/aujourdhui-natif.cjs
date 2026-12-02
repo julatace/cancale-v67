@@ -24,7 +24,7 @@ const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 process.env.BANC_PORT = process.env.BANC_PORT || '';
 const { DESSIN, contrastes, LIRE, ECRAN, BARRE, ONGLET } = require('./aujourdhui-propre.cjs');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
