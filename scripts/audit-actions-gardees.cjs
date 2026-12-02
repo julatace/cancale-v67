@@ -96,7 +96,9 @@ const EXCEPTIONS = {
 const source = fs.readFileSync(SRC, 'utf8');
 const F = faireFond({ src: SRC });
 const C = F.ctx;
-const noms = [...new Set([...source.matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map((m) => m[1]))];
+// (1er déc.) La règle de la marque à clé est ENFERMÉE dans `FILIGRANE_CLE` (5.482) : ses fonctions ne sont pas des globales du fond.
+const sourceGlobale = source.replace(/\/\/ <filigrane-cle-regle>[\s\S]*?\/\/ <\/filigrane-cle-regle>/, '');
+const noms = [...new Set([...sourceGlobale.matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map((m) => m[1]))];
 const corps = new Map();
 for (const n of noms) { const f = C[n]; if (typeof f === 'function') corps.set(n, String(f)); }
 dit(corps.size > 1000 && corps.size >= noms.length - 5, `les fonctions du vrai background.js sont chargées (${corps.size}/${noms.length})`);

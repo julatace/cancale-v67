@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2008,
+    "js": 2010,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -698,6 +698,14 @@
     "journee"
    ],
    "raison": "« VRM natif » (lot lisible-partout) : l'habillage « VRM » du 18 nov. (4 feuilles), le réglage « Style », le dégradé, le verre et l'encre claire de studio-verre.css retirés — 1 980 Ko mesuré sur main, 1 968 Ko ici (−12 Ko de JS+CSS compressés au démarrage) : budget 1 982 → 1 970"
+  },
+  {
+   "date": "2026-12-02",
+   "ecrans": [
+    "journee",
+    "ventes"
+   ],
+   "raison": "Argent sans ventes lues (client à 2 comptes, PR #1638) : « En attente chez Vinted », « ventes pas encore lues » dans la règle partagée des chiffres (src/design/carteChiffres.js) et 5 langues — le bundle de démarrage prend 1 Ko (CI : 2009 Ko sur 2008, 1967 sur 1966). Seul le JS « appareil neuf » de ces deux écrans relevé de 2 Ko, à la main : le relevé complet de la machine locale (saturée) réécrivait tous les écrans."
   },
   {
    "date": "2026-12-02",

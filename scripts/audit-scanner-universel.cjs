@@ -82,7 +82,7 @@ if (PROUVE) prouver();
   } catch (e) { dit(false, 'src/scanUniversel.js existe et se charge', String(e && e.message).slice(0, 160)); console.log(`\n❌ audit-scanner-universel : ${ko} rouge(s)`); process.exit(1); }
   const { reconnaitre, pairesDuScan, lireNumeroScan, estEanBoite } = R;
   // La clé d'un N° de l'app (src/App.jsx `cleNum`), recopiée : majuscules, sans espace ni tiret, « 007 » = « 7 ».
-  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   const TITRE = 'Nike Dunk Low panda';
   const cleS10 = (h) => { const p = [8, 6, 4, 2, 3, 5, 9, 7]; let t = 0; for (let i = 0; i < 8; i++) t += Number(h[i]) * p[i]; const c = 11 - (t % 11); return c === 10 ? 0 : c === 11 ? 5 : c; };
   const gs1 = (d) => { let s = 0; for (let i = d.length - 1, p = 3; i >= 0; i--, p = p === 3 ? 1 : 3) s += Number(d[i]) * p; return d + ((10 - (s % 10)) % 10); };

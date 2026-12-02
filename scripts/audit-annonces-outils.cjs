@@ -21,7 +21,7 @@ async function charger(racine) {
   const imp = async (rel) => { try { return await import(pathToFileURL(path.join(racine, rel)).href + '?t=' + Date.now() + Math.random()); } catch (e) { return { __erreur: String(e && e.message || e).slice(0, 160) }; } };
   return { P: await imp('src/prixPartout.js'), D: await imp('src/dupliquerFiche.js'), H: await imp('src/histoireArticle.js'), M: await imp('src/modelesDescription.js'), R: await imp('src/rechercheNumero.js') };
 }
-const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 async function controles(racine, silencieux) {
   let ok = 0, ko = 0; const rouges = [];

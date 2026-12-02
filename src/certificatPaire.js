@@ -32,7 +32,7 @@ export const MAX_OCTETS = 4 * 1024 * 1024;
 export const MAX_DATAURL = 3 * 1024 * 1024;
 export const COTE_IMAGE = 1800;
 
-const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // La clé d'une paire : { numero, itemId }. '' si aucune identité.
 export function cleCertificat(paire, cleNum = cleDefaut) {
   const p = paire || {};

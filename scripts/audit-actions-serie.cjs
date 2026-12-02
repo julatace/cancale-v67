@@ -111,7 +111,9 @@ async function verifier(textes) {
   const actA = tranche(app, 'const actionsSerieAchats', 4200);
   ok(/return st\.step === 3 \? true : 'pas au point relais'/.test(actA) && /markPickupDoneSerie\(ok\.map/.test(actA), 'B2 « Retiré » : seul un colis AU POINT RELAIS (les autres « pas faits »)');
   ok(/masquerAchats\(ok\.map/.test(actA) && /gesteVrm\(L\.length > 1 \? `\$\{L\.length\} achats masqués`[^;]*txs\.map\(tx => \(\{ k: ACHATS_MASQUES/.test(tranche(app, 'const masquerAchats', 900)), 'B3 « Masquer » : vinted_purchases_hidden, en UN geste');
-  ok(/demanderVue\('sansachat'\)/.test(actA) && !/ecritureRelierAchat|buyFromId/.test(actA), 'B4 « Relier » : jamais par ressemblance — la file « Sans achat relié », SON tap relie');
+  // (1er déc., lot achats-colis) « Relier » ouvre « Relier achats et ventes » sur les achats cochés, un par un (aucune écriture ici) :
+  // c'est toujours SON toucher sur la vente ou l'annonce qui relie.
+  ok((/demanderVue\('sansachat'\)/.test(actA) || /ouvrirGlisser\(\{ achat: file\[0\] \}\)/.test(actA)) && !/ecritureRelierAchat|buyFromId|relierGlisse\(/.test(actA), 'B4 « Relier » : jamais par ressemblance — la feuille de liaison s\'ouvre, SON tap relie');
   const actV = tranche(app, 'const actionsSerieVentes', 4600);
   // (20 nov., chasse-bugs-2) Décision « 4 oui » : « Je dépose » en série est RETIRÉ (scripts/audit-depose-retire.cjs) ; le dépôt est constaté par le suivi.
   ok(!/k: 'depose', libelle: 'Je dépose'/.test(actV) && !/colis déposés/.test(actV), 'B5 « Je dépose » en série n’existe plus (décision « 4 oui ») : le dépôt est constaté par le suivi du transporteur');
