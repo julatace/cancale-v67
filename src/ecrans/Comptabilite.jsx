@@ -245,7 +245,8 @@ import { grouperParCompte, entreesGroupees } from '../regroupeComptes.js';
 // ⟦→ ecrans/Reglages.jsx #3⟧
 import {etatColisDepuisTexte,normaliserSuivi} from '../../api/_lib/etat-colis-email.js';
 import { sorteRetrait } from "../retraitSorte.js";
-import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } from '../achatsColis.js';   // (1er déc.) Achats : point exact, transporteur, ordre
+import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } from '../achatsColis.js';
+import { ongletAchat } from '../achatsKops.js';   // (2 déc.) Achats comme Kops : onglets de statut   // (1er déc.) Achats : point exact, transporteur, ordre
 import { filtrerArticles, optionsFiltre, nombreChoisis, lireChoixFiltres, ecrireChoixFiltres, FILTRES_ARTICLES, TRANCHES_PRIX, VIDE as VIDE_FILTRE } from '../filtresArticles.js';   // (19 nov., retraits parfaits) consigne ou comptoir
 import { comparerRetraits, texteAnnonce, CLE_RETRAITS_VUS } from "../retraitsNouveaux.js";   // (19 nov.) « nouveau code de retrait » en direct
 // (25 nov.) Les colis « nouveau code de retrait » déjà annoncés pendant CETTE ouverture de l'app (clé|raison) : une annonce, une fois.
@@ -8385,6 +8386,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur, la liste d'Achats est le TABLEAU DE TRAVAIL (src/natif/ecrans/AchatsTableau.jsx).
   const ordiCompta = Natif.useOrdinateur();
   const ordiAchats = ordiCompta && only === 'achats';
+  // (2 déc., lot achats-kops — Julien : « fais pareil que Kops ») Au téléphone aussi : le même tableau, en cartes empilées, onglets défilants.
+  const tableauAchats = only === 'achats';
   const [filtreAchatsT, setFiltreAchatsT] = useState({ compte: '', periode: 'tout' });
   // (1er déc., lot achats-colis) Les filtres « Filtres » d'Achats (marque, taille, couleur, prix, vendeur, transporteur, point), gardés sur
   // CET appareil (src/filtresArticles.js) ; la feuille des codes de la sélection ; la file « Relier » des achats cochés.
@@ -21058,10 +21061,23 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [choixPapier, setChoixPapier] = useState(null); // { puis: null | [cles] } — la question du papier
   const imprAccRef = React.useRef(null);   // la pilule « pendant » de l'impression en cours (accompagner)
   const [imprBusy, setImprBusy] = useState(null);       // null | { fait, total } : le bouton plein reste enfoncé, « Préparation… »
-  React.useEffect(() => { const a = imprAccRef.current; if (a && imprBusy) a.pendant(imprBusy.fait || 0); }, [imprBusy]);   // la pilule suit la lecture des PDF
+  React.useEffect(() => { const a = imprAccRef.current; if (a && imprBusy && !apercuRef.current) a.pendant(imprBusy.fait || 0); }, [imprBusy]);   // (1er déc.) l'aperçu ouvert montre SA progression : pas de pilule en double   // la pilule suit la lecture des PDF
   const [tamponsPerso, setTamponsPerso] = useState({}); // cle → tampon choisi APRÈS, pour CE bordereau (cette séance)
   const [, setPrepVu] = useState(0);
   const prepsRef = React.useRef(new Map());              // signature → { etat: 'encours'|'pret'|'vide'|'echec', res, promesse }
+  // (1er déc., lot apercu-bordereaux) La progression RÉELLE de chaque préparation, par signature : { etats: { cle: 'lu'|'pose'|'ko' },
+  // raisons, fait } — l'attente animée de l'aperçu la montre (une préparation d'avance du téléphone comprise).
+  const progresRef = React.useRef(new Map());
+  const [, setProgresVu] = useState(0);
+  const suiviPour = (sig, total) => (ev) => {
+    const m = progresRef.current; const p = m.get(sig) || { etats: {}, raisons: {}, fait: 0, total };
+    const etats = { ...p.etats }, raisons = { ...p.raisons };
+    if (ev.type === 'lu') { etats[ev.cle] = ev.ok ? 'lu' : 'ko'; if (!ev.ok) raisons[ev.cle] = ev.raison || 'pasLu'; }
+    else if (ev.type === 'pose') { etats[ev.cle] = ev.ok ? 'pose' : 'ko'; if (!ev.ok) raisons[ev.cle] = ev.raison || 'illisible'; }
+    const fait = Object.keys(etats).length;
+    m.set(sig, { etats, raisons, fait, total }); if (m.size > 12) m.delete(m.keys().next().value);
+    if (apercuRef.current && apercuRef.current.sig === sig) { setProgresVu((x) => x + 1); setImprBusy((b) => (b ? { ...b, fait } : b)); }
+  };
   const imprEtatRef = React.useRef(null); imprEtatRef.current = imprEtat;
   // Les octets d'un bordereau, par la règle de chaque site (celle de « Tout imprimer » d'avant, recopiée d'un bloc) ;
   // gardés en mémoire pour la séance (`_octetsLot`, par clé ET empreinte : un N° changé ⇒ relu).
@@ -21104,19 +21120,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Composer UN lot : lire les octets, tamponner (jamais la feuille « Place du tampon » toute seule : la place
   // gardée, sinon la place automatique), mettre à la suite. Rien n'est ouvert ici.
   // (16 nov., lot tampons-parametres) `places` : { [cle]: { n, m } } posées dans l'aperçu avant impression.
-  const composerLot = async (lignes, format, tampons, { apercu = false, pas = null, places = null } = {}) => {
+  // (1er déc., lot apercu-bordereaux) `suivi(evt)` : chaque étape RÉELLE, pour l'attente animée de l'aperçu —
+  // { type: 'lu', cle, ok, raison } après la lecture de CHAQUE PDF, { type: 'pose', cle, ok, mode } après SON tampon.
+  const composerLot = async (lignes, format, tampons, { apercu = false, pas = null, places = null, suivi = null } = {}) => {
     const items = [], raisons = {};
+    const dire = (e) => { if (suivi) { try { suivi(e); } catch (_) {} } };
     // (22 nov., défaut « Argent bloqué ») Les étiquettes lues pendant la composition : UN signal à la fin (`avecRafaleEtiquettes`).
     // (24 nov., main-vert) La progression avance APRÈS la lecture de CHAQUE bordereau (dans la boucle de lecture) — depuis
     // le 22 nov. elle ne bougeait qu'une fois TOUT lu (0 sur 50, puis 50 d'un coup ; banc lot-preparation-reprise).
-    const lues = await avecRafaleEtiquettes(async () => { const L = []; for (const l of lignes) { L.push(await lireOctetsLigne(l)); if (pas) pas(L.length); } return L; });
+    const lues = await avecRafaleEtiquettes(async () => { const L = []; for (const l of lignes) { const o = await lireOctetsLigne(l); L.push(o); dire({ type: 'lu', cle: String(l.cle), ok: !!o.buf, raison: o.raison || '' }); if (pas) pas(L.length); } return L; });
     for (const [i, l] of lignes.entries()) {
       const o = lues[i];
       if (!o.buf) { raisons[l.cle] = o.raison; continue; }
       items.push({ numero: l.num || '', title: l.titre || '', pdfBuf: o.buf, invBytes: o.invBytes, cle: l.cle, site: l.site, ligne: l, retour: estRetour(l), tampon: !estRetour(l) && TAMPONS_IMPR.includes((tampons || {})[l.cle]) ? tampons[l.cle] : null, places: places && places[l.cle] ? places[l.cle] : null });
     }
     if (!items.length) return { vide: true, raisons, lignes };
-    const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu });
+    const r = await composerBordereaux(items, (w, h) => posForFormat(w, h, false), { imprimante: format, apercu, etape: (e) => dire({ type: 'pose', ...e }) });
     (r.rates || []).forEach((i) => { raisons[items[i].cle] = items[i].retour ? 'retourIllisible' : 'illisible'; });
     const reussies = (r.reussis || []).map((i) => items[i].cle);
     const url = URL.createObjectURL(new Blob([r.bytes], { type: 'application/pdf' }));
@@ -21164,7 +21183,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     plan.t = setTimeout(() => {
       plan.t = null;
       if (cache() || lotDefautRef.current.sig !== sig) { plan.sig = ''; setPrepVu((x) => x + 1); return; }
-      preparer(sig, () => composerLot(lignes, format, tampons));
+      preparer(sig, () => composerLot(lignes, format, tampons, { suivi: suiviPour(sig, lignes.length) }));
       if (lignes.some((l) => l.num) && !(_verNum.etat === 'ok' && Date.now() - _verNum.at < 50000)) verifierVersionNumerotation();
     }, 600);
   });
@@ -21222,12 +21241,15 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // La lecture des PDF se voit (« Préparation… 1/3 », `imprBusy`) ; une panne est DITE avec « Réessayer » (la même
     // sélection, l'aperçu rouvert) ; rien choisi n'est lisible : dit ; le compte change pendant la lecture : rien.
     const proprio = AUTH.user?.id || null, total = choisies.length;
-    const acc = accompagner('colis.imprimer', { total, arretable: false }).pendant(0);
+    const acc = accompagner('colis.imprimer', { total, arretable: false });   // (1er déc.) sans pilule « pendant » : la feuille d'aperçu, ouverte au toucher, montre la progression ; la pilule dit seulement un échec
     imprAccRef.current = acc;
-    setImprBusy({ fait: 0, total });
-    const e = preparer(sig, () => composerLot(choisies, format, tampons, { pas: (f) => setImprBusy({ fait: f, total }) }));
-    setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio });
-    const reessayer = () => lancerImpression(cles, format, tampons, { retours });
+    // (1er déc., lot apercu-bordereaux) La progression RÉELLE de chaque bordereau (lu, tamponné, ou pas su et pourquoi) :
+    // l'attente animée de l'aperçu la montre une pile à la fois, rien n'est simulé.
+    // (Une préparation d'avance du téléphone, déjà en route pour ce lot, a SA progression : `progresRef`, par signature.)
+    setImprBusy({ fait: (progresRef.current.get(sig) || { fait: 0 }).fait, total });
+    const e = preparer(sig, () => composerLot(choisies, format, tampons, { suivi: suiviPour(sig, total) }));
+    const reessayer = () => { if (prepsRef.current.get(sig) === e) prepsRef.current.delete(sig); setApercuImpr(null); lancerImpression(cles, format, tampons, { retours }); };
+    setApercuImpr({ choisies, format, tampons, places: {}, tous: true, sig, proprio, reessayer });
     Promise.resolve(e.promesse).then(() => {
       const ouvert = apercuRef.current && apercuRef.current.sig === sig;
       if ((AUTH.user?.id || null) !== proprio) { setApercuImpr(null); acc.echec({ message: tr('impr.change') }); return; }
@@ -26476,7 +26498,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       </>)}
 
 
-      {curSub==='achats' && rondsDansTete && !achatsVidePur ? createPortal(<>{!ordiAchats && achatsAffiches.length>1 && !serieAchats.actif && serieAchats.total ? <Natif.BoutonIcone libelle={tr('achats.selectionner')} icone={<Icon name="check" size={20}/>} className="vrm-achats-selection" onClick={()=>serieAchats.ouvrir()} attrs={{'data-serie-ouvrir':serieAchats.nom}}/> : null}{!baseKO && <Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/>}</>, slotTeteA) : null}
+      {curSub==='achats' && rondsDansTete && !achatsVidePur ? createPortal(<>{!tableauAchats && achatsAffiches.length>1 && !serieAchats.actif && serieAchats.total ? <Natif.BoutonIcone libelle={tr('achats.selectionner')} icone={<Icon name="check" size={20}/>} className="vrm-achats-selection" onClick={()=>serieAchats.ouvrir()} attrs={{'data-serie-ouvrir':serieAchats.nom}}/> : null}{!baseKO && <Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/>}</>, slotTeteA) : null}
       {curSub==='achats' && (<div className="vrm-achats" data-ecran-achats={modeRetraits?(retraitsOutils?'retraits-outils':'retraits'):'achats'}>
         {/* (26 oct.) Dans l'espace Vinted, l'onglet « Achats » sélectionné dit déjà le titre : pas deux fois (§7). */}
         {/* (9 nov., lot V) « Scanner » au point relais : la caméra lit le colis ⇒ l'achat qui porte CE n°
@@ -26567,7 +26589,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             après les cartes — alors qu'elle est en 1re sur Ventes. Deux écrans
             jumeaux organisés différemment, c'est ce qui rend la navigation
             hésitante : ce qu'on manipule tous les jours passe en premier. */}
-        {!modeRetraits && !ordiAchats && !achatsVidePur && <div className="vrm-achats-barre">
+        {!modeRetraits && !tableauAchats && !achatsVidePur && <div className="vrm-achats-barre">
         <div className="vrm-seg vrm-seg-plein" role="group" aria-label={tr('achats.etapesAchats')}>
           {/* ⚠️ LES ONGLETS SONT LES ÉTAPES DU COLIS, pas des états de commande.
               C'est ça, un outil de réception : où en est chaque article entre
@@ -26601,7 +26623,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         </div>}
         {/* (23 nov., achats-ordi-casse) À l'ordinateur la barre des étapes laisse la place au tableau (il a ses filtres) : « … »
             (Fournisseurs · Délai · Lots) n'était plus nulle part (banc achats-sourcing à 1512). Il garde sa place, seul, à droite. */}
-        {!modeRetraits && ordiAchats && !achatsVidePur && !baseKO && !rondsDansTete && <div className="vrm-achats-barre" data-achats-barre-ordi="" style={{display:'flex',justifyContent:'flex-end'}}><Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/></div>}
+        {!modeRetraits && tableauAchats && !achatsVidePur && !baseKO && !rondsDansTete && <div className="vrm-achats-barre" data-achats-barre-ordi="" style={{display:'flex',justifyContent:'flex-end'}}><Natif.BoutonIcone libelle={tr('achats.plusFournisseursDelai')} icone={<Icon name="more" size={20}/>} actif={achatsOutilsOuverts} className="vrm-achats-plus" onClick={()=>setAchatsOutilsOuverts(v=>!v)} attrs={{'data-achats-plus':achatsOutilsOuverts?'ouvert':'ferme','aria-expanded':achatsOutilsOuverts,'aria-controls':'vrm-achats-outils','aria-pressed':undefined}}/></div>}
         {/* (31 oct., soir) Achats ne montre plus les colis à retirer : une ligne mène
             à Colis (colonne « À retirer » et son détail). Le nombre est celui de la
             règle (`pickupUnion.total`), seulement quand les e-mails de suivi sont lus. */}
@@ -26676,8 +26698,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             son icône seule, le libellé reste lu au lecteur d'écran) : la liste remonte d'un cran. */}
         {/* (22 nov., bugs-totale) À l'ordinateur la barre ne portait plus que la calculette, en icône seule (« € ») sur une bande grise
             qui dépassait de sa colonne : la calculette va à côté de « Relier achats et ventes », avec son nom. */}
-        {buysBase.length>0 && aFilter!=='attente' && !ordiAchats && <div className="vrm-achats-filtres">
-        {buysBase.length>0 && aFilter!=='attente' && !ordiAchats && (
+        {buysBase.length>0 && aFilter!=='attente' && !tableauAchats && <div className="vrm-achats-filtres">
+        {buysBase.length>0 && aFilter!=='attente' && !tableauAchats && (
           <label className="vrm-msg-search vrm-achats-search" style={{color:C.muted}}><Icon name="search" size={16}/><InputDiffere lourd type="search" aria-label={tr('achats.rechercherAchat')} value={ordSearch} onValeur={setOrdSearch} placeholder={tr('achats.titreVendeur')}
             style={{color:C.text,background:'transparent',border:0,boxShadow:'none'}}/><MicDictee nu titre={tr('achats.chercherVoixNumero')} onDirect={setOrdSearch} onText={(t)=>setOrdSearch(requeteDeLaVoix(t).requete)}/></label>
         )}
@@ -27770,7 +27792,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (19 nov. soir) L'ordinateur : TOUS ses achats en tableau (les mêmes, la même étape, le même ordre), Statut à compteurs.
           // (21 nov., ux-reglages, audit design n° 47) Aucun compte, aucun achat (PROUVÉ) : pas de tableau en « Lecture en cours… »
           // éternel — le Vide (« Relier un compte ») et « Achats hors plateforme » parlent seuls.
-          if (ordiAchats && !modeRetraits && !achatsVidePur) {
+          if (tableauAchats && !modeRetraits && !achatsVidePur) {
             const cpts = [...new Set(buysBase.map((o) => (o._acc ? accNameOf(o._acc) : '')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
             const depuis = { tout: null, j7: 7, j30: 30 }[filtreAchatsT.periode];
             // (1er déc., lot achats-colis — Julien : « il y a 3 Super U, ça ne suffit pas », « le transporteur n'est même pas mis »,
@@ -27809,7 +27831,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 prix: m != null ? montant(m, { devise: o.price?.currency_code || 'EUR', centimes: 'toujours' }) : '', prixNombre: m,
                 t: quandCommandeVinted(o), num: buyNumByTxn[tx] || '', compte: o._acc ? accNameOf(o._acc) : '', etape: st, statut: categorieAchat(st),
                 transporteur: ls && ls.nom ? { cle: car, nom: ls.nom, logo: ls.logo } : trA && trA.cle && trA.nom ? { cle: trA.cle, nom: trA.nom, logo: <LogoTransporteur cle={trA.cle} taille={18}/> } : null,
-                code: st.step === 3 && tk ? codeRetrait(tk.code) : '', limite, manque,
+                // (2 déc., lot achats-kops) Le code de retrait : le colis relié (e-mail), sinon SA conversation lue (`panel_colis_relais`, même
+                // n° de transaction) ; le QR seulement s'il est FOURNI (lien lu, image vivante) — jamais fabriqué. L'onglet de statut, le délai.
+                code: st.step === 3 ? (codeRetrait(tk && tk.code) || codeRetrait(ra && ra.code) || '') : '', limite, manque,
+                qr: st.step === 3 ? ((tk && qrVivant(tk)) || (ra ? qrVivant(ra) : '') || '') : '',
+                onglet: ongletAchat({ statut: categorieAchat(st), etape: st, statutVinted: o.status, tus: o.transaction_user_status }),
+                arriveeMs: st.step === 3 && tk && tk.status === 'available' ? (Date.parse(tk.emailAt || tk.receivedAt || '') || null) : null,
+                uid: o._acc && o._acc.vinted_user_id ? String(o._acc.vinted_user_id) : '', transpId: trLigne && trLigne.id ? String(trLigne.id) : '',
+                conv: lienConv(o) || '', vendeur: (d && d.vendeur) || '',
                 suivi: ls && ls.su ? { n: ls.su, lien: ls.lien || null } : null,
                 _lieu: lieuL && (lieuL.lieuNom || lieuL.lieuAdresse) ? { nom: lieuL.lieuNom || '', adresse: lieuL.lieuAdresse || '', conflit: !!lieuL.lieuConflit, pointId: (trLigne && trLigne.pointId) || '', horaires: horairesL,
                   sorte: sorteRetrait({ lieu: lieuBrut, nom: lieuL.lieuNom, consigne: tk && tk.consigne, libelleTransp: (trLigne && trLigne.libelle) || '' }) } : null,
@@ -27909,9 +27938,25 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {joursStatuts >= 1 ? <p className="n-tt-note" data-achats-statuts-vieux={String(joursStatuts)} data-achats-statuts-compte={nomVieux ? '1' : '0'} data-ton="geste">{nomVieux ? tr('as.statutsVieuxCompte', { n: joursStatuts, compte: nomVieux }) : tr('as.statutsVieux', { n: joursStatuts })}</p> : null}
               {nSansSuivi > 0 ? <p className="n-tt-note" data-achats-manque-phrase="suivi-pas-lu" data-n={String(nSansSuivi)}>{tr('as.phrase.suivi', { n: nSansSuivi })}</p> : null}
             </div> : null;
+            // (2 déc., lot achats-kops) LA FRISE D'UN COLIS, lue à l'ouverture de « Suivi du colis » : deux lignes, projetées (§4) —
+            // le suivi Vinted de SA transaction (`harvest_{uid}_suivi_{tx}`, `etapes`) et la lecture du transporteur de SON n°
+            // (`transp_{transporteur}_{n°}`, `evenements`). Une lecture ratée rend `null` (« pas su »), jamais une frise vide.
+            const lireFriseA = async (l) => {
+              const uid = /^\d{1,20}$/.test(String(l.uid || '')) ? l.uid : '', tx = /^\d{4,20}$/.test(String(l.cle || '')) ? l.cle : '';
+              const tid = /^transp_[a-z]+_[A-Z0-9]+$/.test(String(l.transpId || '')) ? l.transpId : '';
+              const [v, t] = await Promise.all([
+                uid && tx ? lireTout(`id=eq.harvest_${uid}_suivi_${tx}&select=e:data->etapes,cap:data->>capturedAt`, { strict: true }).catch(() => null) : Promise.resolve([]),
+                tid ? lireTout(`id=eq.${tid}&select=ev:data->evenements,lu:data->>lu`, { strict: true }).catch(() => null) : Promise.resolve([]),
+              ]);
+              if (v == null && t == null) return null;
+              const rv = Array.isArray(v) && v[0] ? v[0] : null, rt = Array.isArray(t) && t[0] ? t[0] : null;
+              return { vinted: rv && Array.isArray(rv.e) ? rv.e : (v == null ? null : []), transporteur: rt && Array.isArray(rt.ev) ? rt.ev : (t == null ? null : []),
+                luVinted: rv ? (Date.parse(rv.cap || '') || null) : null, luTransporteur: rt ? (Date.parse(rt.lu || '') || null) : null };
+            };
+            const exporterA = (L) => agirA('exporter', L);
             return <AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
               onRafraichir={() => { try { window.dispatchEvent(new Event('vrm:relire-coque')); } catch (_) {} }} onOuvrir={ouvrirA} onCode={(l) => { if (l.tk) openQrView(l.tk); }} Icon={Icon}
-              peutRelier={peutRelierA}
+              peutRelier={peutRelierA} lireFrise={lireFriseA} onExporter={exporterA}
               onRelier={(l) => setRelierDepuis({ tx: String(l.o.transaction_id) })}
               lotDe={(l) => texteLotRangee(l.o)} libelleDiviser={(l) => libelleDiviser(l.o)} onDiviser={(l) => setDiviserTx(String(l.o.transaction_id))}/>;
           }
@@ -30500,7 +30545,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <button type="button" className="vrm-impr-lien" data-lot-ouvrir="1" data-impr-autres={resLot.autres} disabled={!!imprBusy || batchBusy} onClick={ouvrirLot}>{resLot.autres > 0 ? tr('impr.choisirAutres', { n: resLot.autres }) : tr('impr.choisir')}</button>
             </div> : null}
             {choixPapier ? <ChoixPapier Feuille={SheetShell} valeur={formatRetenu(load('vrm_imprimante', null)) ? formatLot : null} puisImprimer={!!choixPapier.puis} onChoisir={choisirPapier} onFermer={() => setChoixPapier(null)}/> : null}
-            {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy}
+            {apercuImpr ? <ApercuAvantImpression onMonte={libererBoutonsImprime} Feuille={SheetShell} Bouton={Bouton} etat={apercuImpr} entree={prepsRef.current.get(apercuImpr.sig) || null} dessiner={dessinerPdf} occupe={!!imprBusy} progression={progresRef.current.get(apercuImpr.sig) || null}
               onPoser={poserApercu} onOrigine={origineApercu} onTous={(v) => setApercuImpr((x) => (x ? { ...x, tous: v } : x))} onImprimer={imprimerApercu} onFermer={() => setApercuImpr(null)}/> : null}
             {imprEtat ? <FeuilleImpression Feuille={SheetShell} Bouton={Bouton} etat={imprEtat} dessiner={dessinerPdf} occupe={!!imprBusy}
               pretManque={!!(imprEtat.manque && imprEtat.manque.size && pretPour(sigManque(imprEtat, imprEtat.manque)))}
