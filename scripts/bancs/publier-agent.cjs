@@ -22,7 +22,7 @@ const NM = [path.join(RACINE, 'node_modules')].find((p) => fs.existsSync(path.jo
 if (!NM) { console.log('❌ esbuild introuvable (node_modules absent)'); process.exit(1); }
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const PORT = Number(process.env.BANC_PORT) || 8947;
 const PROUVE = process.argv.includes('--prouve');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-publier-agent');
@@ -142,18 +142,18 @@ async function juger(nav, mutant = '') {
     if (nomV === '1512') {
       const r = await pg.evaluate(MESURE);
       dit(etatDe(r, 'leboncoin#9001', 'leboncoin') === 'deja' && etatDe(r, 'leboncoin#9001', 'vestiaire') === 'pret' && etatDe(r, 'leboncoin#9001', 'vinted') === 'pret', `Q ${nomV} : après sa réponse, l'article Leboncoin part vers Vestiaire (déjà sur Leboncoin)`, r.cases.find((c) => c.cle === 'leboncoin#9001'));
-      const n = Number(r.publier);
-      await pg.click('[data-pa-publier]');
-      await pg.waitForFunction(() => !document.querySelector('[data-pa-arreter]'), null, { timeout: 20000 }).catch(() => {});
-      await pg.waitForTimeout(300);
-      const b = await pg.evaluate(() => ({ cmds: window.__banc.cmds, max: window.__banc.maxEnVol, brouillons: (window.__banc.brouillons || []).length }));
-      const pf = b.cmds.filter((c) => c.cmd === 'publierFiche'), cv = b.cmds.filter((c) => c.cmd === 'creerVintedFiche');
-      dit(n > 0 && pf.length > 0 && pf.every((c) => c.fiche && c.fiche.categorie && /VRM-\w+/.test(c.fiche.description)) && pf.length + cv.length === b.cmds.length, `P ${nomV} : « Publier ${n} » ⇒ ${pf.length} publierFiche avec SA catégorie et « VRM-n° »`, b.cmds.map((c) => c.cmd + ':' + c.fiche.numero));
-      dit(cv.length === 1 && cv[0].fiche.numero === '17' && cv[0].uid === '111' && cv[0].reponses.catalog_id === '1242' && cv[0].confirme === true, `P ${nomV} : l'article Leboncoin part aussi vers Vinted par « Créer sur Vinted » (compte de l'onglet, catalog_id de la table)`, cv);
-      dit(b.max === 1, `P ${nomV} : une seule commande en vol à la fois (${b.max})`, b.max);
-      dit(!b.cmds.some((c) => c.fiche.numero === '15' || (c.fiche.numero === '16' && c.site === 'vestiaire')), `P ${nomV} : rien n'est parti pour l'article sans catégorie ni pour le livre vers Vestiaire`, b.cmds.map((c) => c.site + ':' + c.fiche.numero));
-      const r2 = await pg.evaluate(MESURE);
-      dit(['parti'].includes(etatDe(r2, 'vinted#101', 'leboncoin')) && etatDe(r2, 'leboncoin#9001', 'vinted') === 'parti', `P ${nomV} : les cases disent « Envoyé »`, r2.cases.map((c) => c.etats.join('|')));
+      // (1er déc.) Depuis le 20 nov. (9160ff751 : « l'app ouvre le panneau de l'extension, le pont refuse les commandes
+      //    d'action ») et le 24 nov. (`peutAgir`), publier sur Vinted, Leboncoin ou Vestiaire part du PANNEAU de l'extension :
+      //    un bouton « Publier sur {site} » par site (BoutonExtension, `data-vrm-panneau="publier"`), avec les N° PRÊTS de ce
+      //    site dans son lien ; le plein « Publier N » de l'app ne reste que pour eBay (serveur). L'app n'envoie RIEN elle-même.
+      const ext = await pg.evaluate(() => [...document.querySelectorAll('button[data-vrm-panneau="publier"]')].map((b) => ({ site: b.getAttribute('data-vrm-panneau-site'), lien: b.getAttribute('data-vrm-panneau-lien') || '' })));
+      const idsDe = (site) => { const e = ext.find((x) => x.site === site); if (!e) return null; let u; try { u = new URL(e.lien, 'https://vrm.center'); } catch (_) { return []; } return String(u.searchParams.get('ids') || '').split(',').filter(Boolean); };
+      const vi = idsDe('vinted'), vc = idsDe('vestiaire'), lb = idsDe('leboncoin');
+      dit(Array.isArray(vi) && vi.join(',') === '17', `P ${nomV} : « Publier sur Vinted » (panneau) porte l'article Leboncoin N°17, seul prêt pour Vinted`, ext);
+      dit(Array.isArray(vc) && vc.length > 0 && !vc.includes('15') && !vc.includes('16'), `P ${nomV} : « Publier sur Vestiaire » porte les articles prêts, ni celui sans catégorie (15) ni le livre (16)`, ext);
+      dit(![vi, vc, lb].some((l) => Array.isArray(l) && l.includes('15')), `P ${nomV} : rien n'est proposé pour l'article sans catégorie (15)`, ext);
+      const b = await pg.evaluate(() => ({ cmds: window.__banc.cmds }));
+      dit(b.cmds.length === 0, `P ${nomV} : l'app n'envoie aucune commande d'action elle-même (le panneau le fait)`, b.cmds.map((c) => c.cmd));
       if (!PROUVE) await pg.screenshot({ path: path.join(SHOTS, `apres-publier-${nomV}.png`) });
     }
     dit(!erreurs.length, `R ${nomV} : aucune erreur pendant la question et l'envoi`, erreurs);

@@ -220,14 +220,36 @@ const RE_CLOS = /finalis|rembours|annul/i;
 const RE_RETOUR = /retour\s*initi|retour\s*en\s*cours|retour\s*demand/i;
 const RE_SUSPENDUE = /suspendu|litige|r[ée]clamation/i;
 const RE_PARTI = /exp[ée]di|achemin|livr|d[ée]pos/i;
-export function commandeClose(o) {
+// <litige-clos-regle> (1er déc., fiabilité — Julien : « un litige alors que l'argent a été reçu, inadmissible ») L'ÉTAT
+// PROUVÉ LE PLUS AVANCÉ GAGNE. Mesuré chez lui (lecture seule) : la liste « Mes ventes » lue le 23 nov. disait encore
+// « Retour initié », un e-mail « Action requise : problème » du 18 nov. ouvrait un litige — et l'e-mail « Transaction
+// finalisée » du 26 nov. (même n° de transaction) prouvait l'argent versé. La liste n'étant plus relue (lecture des ventes
+// en échec depuis le 23 nov.), la ligne restait « Litige » à vie. Une vente est CLOSE quand :
+//   · la liste le dit (finalisée, remboursée, annulée — la règle de toujours) ;
+//   · OU le détail de la transaction dit 450 « Commande finalisée » (`etat.s`) ;
+//   · OU l'argent est VERSÉ (`versee`, LA règle `datesDeVersement` de l'app : 450, relevé, conversation, e-mail finalisée).
+// Vinted ne verse l'argent qu'une fois le litige tranché : une vente payée n'a plus de litige ouvert.
+export function commandeClose(o, { etat = null, versee = false } = {}) {
   if (!o) return false;
+  if (versee === true) return true;
+  if (etat && Number(etat.s) === 450) return true;
   const tus = str(o.transaction_user_status).toLowerCase();
   return tus === 'completed' || tus === 'failed' || tus === 'canceled' || tus === 'cancelled' || RE_CLOS.test(str(o.status));
 }
+// </litige-clos-regle>
+// <litige-etat-perime> (1er déc., audit des données) UN 440/430 LU IL Y A LONGTEMPS N'EST PAS UN LITIGE SÛR. Mesuré chez
+// Julien : 9 détails de transaction (vendeur) figés à « Retour initié » (440) depuis août–octobre — tous finalisés ou
+// remboursés depuis, d'après la liste. Quand SEUL le détail de transaction dit le litige (la liste ne le dit pas) et
+// que ce détail a été lu il y a plus de LITIGE_ETAT_PERIME_J jours (ou à une date inconnue), la ligne est « à confirmer »
+// avec son âge — jamais « Litige » avec assurance. La relecture du détail (ou de la liste) tranche. </litige-etat-perime>
+export const LITIGE_ETAT_PERIME_J = 7;
+export function ageEtatJours(etat, maintenant = Date.now()) {
+  const t = etat ? Date.parse(str(etat.cap || etat.su || '')) : NaN;
+  return isFinite(t) ? Math.max(0, Math.floor((maintenant - t) / 86400000)) : null;
+}
 // Le genre de litige que la commande dit ELLE-MÊME (liste, puis transaction).
-export function genreDeCommande(o, etat) {
-  if (!o || commandeClose(o)) return null;
+export function genreDeCommande(o, etat, versee = false) {
+  if (!o || commandeClose(o, { etat, versee })) return null;
   const st = str(o.status);
   if (RE_RETOUR.test(st)) return 'retour';
   if (RE_SUSPENDUE.test(st)) return 'suspendue';
@@ -274,7 +296,8 @@ function parTransaction(tx, liste) {
 // `emails` : lignes d'e-mail (même convention). `etats(tx)` : l'état de la
 // transaction ({ s }) ou null. `numeroDe(o)` : le N° d'une vente par identité.
 // `ebay` : retours eBay lus `{ retour, compte, num }` (même convention).
-export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, maintenant } = {}) {
+// `versee(tx)` : vrai si l'argent de CETTE vente est versé (preuve datée) — une vente payée n'a plus de litige ouvert.
+export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, maintenant, versee = null } = {}) {
   const now = isFinite(maintenant) ? maintenant : Date.now();
   if (ventes === undefined && achats === undefined && emails === undefined) return { etat: 'encours', lignes: [], manques: [] };
   const manques = [];
@@ -299,7 +322,18 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
       num: sens === 'vente' && typeof numeroDe === 'function' ? (numeroDe(o) || null) : null, limite: null, source: 'commande', recuLe: str(o.date) || null, ...extra };
   };
   // 1. Ce que la commande dit d'elle-même.
-  for (const o of V) { const g = genreDeCommande(o, etats ? etats(str(o.transaction_id)) : null); if (g && o.transaction_id != null) poser(ligneCommande(o, 'vente', g)); }
+  const payee = (o) => typeof versee === 'function' && o && o.transaction_id != null && versee(str(o.transaction_id)) === true;
+  const etatDe = (o) => (etats && o && o.transaction_id != null ? etats(str(o.transaction_id)) : null);
+  for (const o of V) {
+    const e = etatDe(o), g = genreDeCommande(o, e, payee(o));
+    if (!g || o.transaction_id == null) continue;
+    // La liste elle-même dit le retour / la suspension : un fait de la liste (sa fraîcheur est dite ailleurs). Sinon, seul
+    // le détail de transaction le dit : périmé (ou non daté) ⇒ « à confirmer », avec son âge.
+    const parListe = RE_RETOUR.test(str(o.status)) || RE_SUSPENDUE.test(str(o.status));
+    const age = parListe ? null : ageEtatJours(e, now);
+    const aConfirmer = !parListe && (age == null || age > LITIGE_ETAT_PERIME_J);
+    poser(ligneCommande(o, 'vente', g, aConfirmer ? { aConfirmer: true, ageEtatJ: age } : {}));
+  }
   for (const o of A) { const g = genreDeCommande(o, null); if (g && o.transaction_id != null) poser(ligneCommande(o, 'achat', g)); }
   // 2. Les e-mails : reliés par leur conversation, sinon seuls.
   for (const row of (Array.isArray(emails) ? emails : [])) {
@@ -309,10 +343,11 @@ export function litigesEnCours({ ventes, achats, emails, etats, numeroDe, ebay, 
       || (e.conv ? (parConversation(e.conv, e.sens === 'vente' ? V : A) || parConversation(e.conv, e.sens === 'vente' ? A : V)) : null);
     if (o) {
       if (commandeClose(o)) continue;                                  // clos : la commande le PROUVE
+      if (V.includes(o) && commandeClose(o, { etat: etatDe(o), versee: payee(o) })) continue;   // (1er déc.) 450 lu ou argent versé
       // Une annulation demandée sur une vente déjà partie : la question est passée.
       if (e.genre === 'annulation' && RE_PARTI.test(str(o.status))) continue;
       const sens = V.includes(o) ? 'vente' : 'achat';
-      poser({ ...ligneCommande(o, sens, e.genre), source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article });
+      poser({ ...ligneCommande(o, sens, e.genre), aConfirmer: false, ageEtatJ: null, source: 'email', emailId: e.emailId, qui: e.qui, raison: e.raison, limite: e.limite, limiteJour: e.limiteJour || null, recuLe: e.recuLe || null, article: e.article });
       continue;
     }
     const cle = e.conv ? 'c:' + e.conv : 'e:' + e.emailId;
