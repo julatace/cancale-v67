@@ -69,3 +69,12 @@ Pas fait, et pourquoi :
   terminées ni vendues, pas de geste, « Payée 150 € »).
 - Audits voisins verts : traduction, quoi-de-neuf, icones, tdz, parite-plateformes, benefice, identite, coherence,
   fonctions-api, tous les `audit-ebay-*`, `audit-annonces-*`, `audit-ventes*`.
+
+## 5. Refait sur main (2 déc., `claude/ebay-parite-2`, remplace #1608)
+
+- Rebâti sur origin/main sans le lot d'intégration (#1580 retiré) : seuls les deux commits de ce chantier, repris.
+- Démarrage : `src/ebayPariteVentes.js` (heure, état et argent d'une vente) est la seule part chargée au démarrage ; le reste
+  arrive avec Annonces. `budget-vitesse` (Ma journée, Annonces, Ventes) : 42 verts, Ma journée 2007 Ko ≤ 2008.
+- Annonces lit les terminées eBay UNE fois à l'ouverture (gardée 15 s, oubliée après un geste réussi) : plus de lecture en double.
+- Les deux gestes eBay passent par l'API eBay, pas par l'extension : la porte `peutAgir` (#1569, pas encore sur main) ne s'y
+  applique pas ; règles de l'onglet eBay (SA confirmation, une à la fois).
