@@ -239,14 +239,15 @@ async function scenarioR(b, largeur, sombre) {
     const vu = await pg.waitForSelector('[data-qui-numerote]', { timeout: 8000 }).then(() => true).catch(() => false);
     dit(vu, `${tag} : « Qui numérote ? VRM · Moi » est dans le réglage des numéros`);
     if (vu) {
-      dit(await pg.getAttribute('[data-qui-numerote]', 'data-qui-numerote') === 'vrm' && /lu en entier/.test(await pg.locator('[data-qui-numerote-phrase]').innerText()), `${tag} : « VRM » choisi, et sa phrase`);
+      // (1er déc., debutant-5) la phrase longue du choix vit sous « Pourquoi ? », repliée : on lit son TEXTE (textContent), pas son rendu.
+      dit(await pg.getAttribute('[data-qui-numerote]', 'data-qui-numerote') === 'vrm' && /lu en entier/.test(await pg.locator('[data-qui-numerote-phrase]').textContent()), `${tag} : « VRM » choisi, et sa phrase`);
       const p = await petits(pg, '[data-qui-numerote-choix]');
       dit(p.length === 0, `${tag} : deux choix de 44 px`, p.join(' | '));
       await pg.locator('[data-qui-numerote]').scrollIntoViewIfNeeded().catch(() => {});
       await capture(pg, `R-${cap}-vrm`);
       await toucher(pg, '[data-qui-numerote-choix="moi"]', mobile);
       await pg.waitForTimeout(500);
-      dit(await pg.getAttribute('[data-qui-numerote]', 'data-qui-numerote') === 'moi' && /te demande un N°/.test(await pg.locator('[data-qui-numerote-phrase]').innerText()), `${tag} : « Moi » ⇒ la phrase change`);
+      dit(await pg.getAttribute('[data-qui-numerote]', 'data-qui-numerote') === 'moi' && /te demande un N°/.test(await pg.locator('[data-qui-numerote-phrase]').textContent()), `${tag} : « Moi » ⇒ la phrase change`);
       await attendre(() => !!(base.main && base.main.vrm_numero_ecrit && base.main.vrm_numero_ecrit.actif === true), 10000);
       dit(!!(base.main && base.main.vrm_numero_ecrit && base.main.vrm_numero_ecrit.actif === true), `${tag} : le choix part au nuage (synchronisé entre appareils)`);
       await capture(pg, `R-${cap}-moi`);

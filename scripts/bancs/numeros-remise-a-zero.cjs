@@ -296,6 +296,8 @@ const bloc = (pg) => pg.evaluate(() => { const b = document.querySelector('[data
       const sous = pg.locator('[data-sous-ouvrir="numeros"]');
       if (await sous.count()) { await sous.first().scrollIntoViewIfNeeded(); await sous.first().click(); await pg.waitForTimeout(800); }
       const R = pg.locator('[data-numeros-reglage]');
+      // (1er déc., debutant-5) le format vit sous « Autres réglages », replié : on le déplie d'un clic, comme lui.
+      { const s = pg.locator('details[data-numeros-plus]:not([open]) > summary').first(); if (await s.count()) { await s.scrollIntoViewIfNeeded().catch(() => {}); await s.click(); } }
       await R.scrollIntoViewIfNeeded();
       const t0 = await R.innerText();
       dit(!/B125/.test(t0), 'les exemples ne proposent pas « B125 » (la lettre des anciens, que l\'app refuse)', (t0.match(/[^\n]*à la main[^\n]*/) || [''])[0]);
