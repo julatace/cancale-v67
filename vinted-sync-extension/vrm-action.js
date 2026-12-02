@@ -444,12 +444,13 @@
     const pq = [];
     if (p.k === 'vinted') {
       const code = p.statut === 429 ? T('fp_code_429') : p.statut === 403 ? T('fp_code_403') : '';
-      pq.push(T(p.quoi === 'favori' ? 'fp_pq_envoi' : 'fp_pq_autre', { code: code || T('fp_code_inconnu') }));
+      pq.push(T(p.quoi === 'favoripage' ? 'fp_pq_page' : p.quoi === 'favori' ? 'fp_pq_envoi' : 'fp_pq_autre', { code: code || T('fp_code_inconnu') }));   // 5.476 : refusé à la PAGE pendant un favori
       if (p.req) pq.push(T('fp_pq_req', { r: p.req }));   // 5.475 : QUELLE demande Vinted a refusée (forme, jamais un identifiant)
       pq.push(T('fp_pq_palier', { m: p.minutes || 15 }));
       pq.push(T('fp_pq_pas_toi'));
     } else if (p.k === 'toi') pq.push(T('fp_pq_toi'));
     else pq.push(T('fp_pq_' + p.k));
+    pq.push(T('fp_pq_par_page'));   // 5.476 (`favorispage`) : VRM envoie PAR LA PAGE — jamais une requête à lui
     pq.push(T('fp_pq_rien_perdu'));
     return `<div class="fav-pause" role="status" data-fav-pause="${esc(p.k)}"${p.k === 'vinted' ? ` data-fav-pause-cause="${p.statut}" data-fav-pause-quoi="${esc(p.quoi)}"` : ''}${p.j ? ` data-fav-pause-jusqua="${p.j}"` : ''}>`
       + `<span class="fp-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg></span>`

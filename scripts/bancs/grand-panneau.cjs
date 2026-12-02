@@ -157,7 +157,7 @@ const lire = (pg) => pg.evaluate(() => {
     chips: Array.from(r.querySelectorAll('[data-ann-statut]')).map((b) => b.getAttribute('data-ann-statut') + ':' + (b.innerText.split('·')[1] || '').trim()),
     annVue: q('[data-vue]') ? q('[data-vue]').getAttribute('data-vue') : null,
     lignesAnn: r.querySelectorAll('.table6 [data-annonce]').length, cartesGrille: r.querySelectorAll('.grille5 [data-annonce]').length,
-    action: q('[data-ann-action]') ? { off: q('[data-ann-action]').disabled, options: Array.from(q('[data-ann-action]').options).map((o) => o.value) } : null,
+    action: q('[data-ann-action]') ? { off: q('[data-ann-action]').disabled, options: Array.from(q('[data-ann-action]').options).map((o) => o.value), eteintes: Array.from(q('[data-ann-action]').options).filter((o) => o.disabled).map((o) => o.value) } : null,
     cols: q('[data-cols]') ? q('[data-cols]').getAttribute('data-cols').split(' ') : [],
     coches: Array.from(r.querySelectorAll('[data-ann-sel]')).filter((c) => c.checked).length,
     ranges: window.__ranges || [],
@@ -226,7 +226,11 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(a.statutsMenu.join('|') === 'en_vente:5|brouillon:2|masque:1|reserve:1|vendu:1' && a.lignesAnn === 10 && a.nArticles === 10, `${T} : « Statut ▾ » à compteurs (En vente 5 · Brouillon 2 · Masqué 1 · Réservé 1 · Vendu 1), « 10 article(s) »`, JSON.stringify({ m: a.statutsMenu, n: a.lignesAnn }));
         if (!mobile) dit(a.entetes.join('|') === 'Article|Prix|En ligne|Vues|Favoris|Statut', `${T} : colonnes Article · Prix · En ligne (date) · Vues · Favoris · Statut`, JSON.stringify(a.entetes));
         dit(a.etiquettes.filter((x) => /^brouillon:ambre$/.test(x)).length === 2 && a.etiquettes.filter((x) => /^en_vente:$/.test(x)).length === 5, `${T} : statut en étiquette douce (brouillon en ambre, le reste neutre)`, JSON.stringify(a.etiquettes));
-        dit(a.action && a.action.off && !a.action.options.includes('supprimer'), `${T} : « Choisir une action ▾ » grisé sans sélection, aucune suppression en série`, JSON.stringify(a.action));
+        // (1er déc.) 5.470/5.471 (`supprimervinted`, docs/passation/2026-11-29-en-attente.md PR 5) : « Supprimer de Vinted » est dans
+        //    le menu pour UNE annonce cochée (SA confirmation « sans retour », jamais auto) ; jamais pour une série : l'option, si
+        //    elle est là, est ÉTEINTE tant que la sélection n'est pas d'exactement une annonce (jugé aussi à 2 cochées, plus bas).
+        const supprSerieEteinte = (x) => !!x && (!x.options.includes('supprimer') || x.eteintes.includes('supprimer'));
+        dit(a.action && a.action.off && supprSerieEteinte(a.action), `${T} : « Choisir une action ▾ » grisé sans sélection, aucune suppression en série`, JSON.stringify(a.action));
         await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const c = r.querySelector('[data-ann-statut="en_vente"]'); c.checked = false; c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
         a = await lire(t.pg);
@@ -272,6 +276,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         const action = async (k) => { await t.pg.evaluate((k) => { const s2 = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); s2.value = k; s2.dispatchEvent(new Event('change')); }, k); await t.pg.waitForTimeout(220); };
         const env = async (k) => (await t.pg.evaluate(() => window.__envoyes)).filter((m) => m.action === k);
         await coche(['7001', '7004']); await t.pg.waitForTimeout(150);
+        { const a2 = await lire(t.pg); dit(a2.action && !a2.action.off && supprSerieEteinte(a2.action), `${T} : 2 annonces cochées : le menu s'ouvre, « Supprimer » reste éteint (jamais en série)`, JSON.stringify(a2.action)); }
         await action('baisser');
         const lp = await t.pg.evaluate(() => Array.from(document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-prix-ligne]')).map((x) => x.getAttribute('data-prix-ligne') + ':' + x.innerText.replace(/\s+/g, ' ')));
         await clic(t.pg, '[data-prix-pct="10"]');
@@ -374,7 +379,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         await cap(t.pg, N('automatisations'));
         // 5.421 : l'Agent VRM en tête (éteint), Réponses rapides (pas lues dans ce banc ⇒ « pas su »), la relance (éteinte).
-        dit(a.autoListe.join('|') === 'agent:off|favoris:off*|reponses:pas-su|relance:off|offres:on|paliers:on|baisse:off|apresvente:on|stockauto:off|cycle:off|favfiltres:off|sauvegarde:off|dressing:off|retirer:pas-su'   /* (22 nov.) + 5.426 « Retirer partout » (réglage pas lu dans ce banc) */ , `${T} : Automatisations : la liste avec Activé / Désactivé, favoris choisi`, JSON.stringify(a.autoListe));
+        dit(a.autoListe.join('|') === 'agent:off|favoris:off*|reponses:pas-su|relance:off|lot:off|brouillons:off|offres:on|paliers:on|baisse:off|apresvente:on|stockauto:off|cycle:off|favfiltres:off|sauvegarde:off|dressing:off|retirer:pas-su'   /* (22 nov.) + 5.426 « Retirer partout » (réglage pas lu dans ce banc) ; (1er déc.) + 5.438 `lotauto` `brouillonsauto` (« le lot seul », « les brouillons seuls », ÉTEINTS par défaut — docs/passation/2026-11-22-ext-5438.md) */ , `${T} : Automatisations : la liste avec Activé / Désactivé, favoris choisi`, JSON.stringify(a.autoListe));
         if (mobile) {
           // 5.410.1 : au téléphone, la LISTE seule (aucun titre en double), puis le détail en page poussée avec « ‹ Retour ».
           const lv = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).display !== 'none'); const txt = r.querySelector('.carte').innerText; return { vue: r.querySelector('[data-auto-vue]').getAttribute('data-auto-vue'), detail: vis(r.querySelector('.au6-d')), fois: (txt.match(/Messages aux favoris/g) || []).length }; });
