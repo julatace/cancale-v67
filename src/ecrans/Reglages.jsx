@@ -178,6 +178,8 @@ import { accompagner } from '../accompagnement.js';   // (14 nov.) pendant, apr�
 import { useDesignV2 } from '../designV2/reglage.js';   // (17 nov.) les composants du design du 17 nov. (le SEUL depuis le 19 nov.)
 import { RangeeTouchable } from '../designV2/BoutonV2.jsx';   // (17 nov., phase 2) les rangées de Paramètres
 import { Bouton as BoutonNatif, BoutonIcone as BoutonIconeNatif } from '../natif/Bouton.jsx';
+import { Pourquoi as PourquoiNatif } from '../natif/Actions.jsx';   // (1er déc., lot debutant-5) les replis des Numéros de rangement
+import SchemaNumero from '../composants/SchemaNumero.jsx';   // (1er déc., lot debutant-5) carton → annonce → bordereau
 import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
 import { TuileRadio as TuileRadioNatif } from '../natif/Segmente.jsx';   // (24 nov., style-graphite) les tuiles de style
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';   // (21 nov., ux-reglages) Paramètres en liste groupée native
@@ -4351,7 +4353,7 @@ function VerifCoupeesSetting() {
   );
 }
 
-function NumeroEcritSetting({ onAnnonces }) {
+function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
   const exemples = useExemplesVendeur();
   const lire = () => lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null));
   const [r, setR] = React.useState(lire);
@@ -4468,17 +4470,25 @@ function NumeroEcritSetting({ onAnnonces }) {
     );
   };
   const zv = resumeApercu(vinted);
+  // (1er déc., lot debutant-5) Pour un débutant : le DESSIN (carton → annonce → bordereau, le même N°), puis « Qui
+  // numérote ? » en deux grosses options avec leur conséquence en une ligne. Tout le reste est REPLIÉ, jamais retiré :
+  // l'exemple et l'essai (« Voir un exemple »), les règles et « Ce que VRM lit » (« Pourquoi ? »), le format, le N° sur
+  // Vinted, les alertes coupées (« Autres réglages »). Mêmes réglages, mêmes clés, mêmes data-* ; aucun numéro touché.
   return (
-    <section data-numero-ecrit={r.actif ? 'actif' : 'eteint'} aria-label={tr('nn.reglage.titre')} style={{marginBottom:16,paddingBottom:14,borderBottom:`1px solid ${C.border}`}}>
-      {/* (15 nov.) « Qui numérote ? » en deux choix, et ce que fait celui qui est pris (une phrase). */}
+    <section data-numero-ecrit={r.actif ? 'actif' : 'eteint'} aria-label={tr('nn.reglage.titre')} style={{marginBottom:8}}>
+      <SchemaNumero/>
       <div style={{fontSize:15,fontWeight:700,color:C.text}} id="vrm-qui-numerote-t">{tr('nn.reglage.titre')}</div>
-      <div role="radiogroup" aria-labelledby="vrm-qui-numerote-t" data-qui-numerote={r.actif ? 'moi' : 'vrm'} data-numero-ecrit-bascule={r.actif ? 'on' : 'off'} style={{display:'flex',gap:8,marginTop:8}}>
+      <div role="radiogroup" aria-labelledby="vrm-qui-numerote-t" data-qui-numerote={r.actif ? 'moi' : 'vrm'} data-numero-ecrit-bascule={r.actif ? 'on' : 'off'} className="n-qn-options">
         {[['vrm', false], ['moi', true]].map(([cle, moi]) => (
-          <button key={cle} type="button" role="radio" aria-checked={!!r.actif === moi} className={'sb-touche' + (!!r.actif === moi ? ' is-actif' : '')} data-qui-numerote-choix={cle} onClick={() => choisir(moi)}
-            style={{flex:1,minHeight:44,fontWeight:700}}>{tr(`nn.reglage.${cle}`)}</button>
+          <button key={cle} type="button" role="radio" aria-checked={!!r.actif === moi} className="n-qn-option" data-qui-numerote-choix={cle} onClick={() => choisir(moi)}>
+            <span className="n-qn-rond" aria-hidden="true"/>
+            <span style={{minWidth:0}}>
+              <span className="n-qn-titre">{tr(`nd.choix.${cle}`)}</span>
+              <span className="n-qn-consequence" data-qui-numerote-consequence={cle}>{tr(`nd.choix.${cle}.consequence`)}</span>
+            </span>
+          </button>
         ))}
       </div>
-      <div data-qui-numerote-phrase={r.actif ? 'moi' : 'vrm'} style={{fontSize:13,color:C.muted,marginTop:8,lineHeight:1.5}}>{tr(r.actif ? 'nn.reglage.moi.phrase' : 'nn.reglage.vrm.phrase')}</div>
       {r.actif && <fieldset data-numero-ou={r.ou.join(',')} style={{border:'none',margin:'12px 0 0',padding:0}}>
         <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:4}}>Où est ton numéro ?</legend>
         {OU_NUMERO.map((k) => (
@@ -4491,32 +4501,43 @@ function NumeroEcritSetting({ onAnnonces }) {
           </label>
         ))}
       </fieldset>}
-      <div data-numero-ecrit-exemple="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>
-        <div style={{fontWeight:700}}>Termine ta description par :</div>
-        <div style={{fontFamily:'ui-monospace, SFMono-Regular, Menlo, monospace',fontSize:15,marginTop:6}}>N° 123</div>
-        <div style={{color:C.muted,marginTop:6}}>Ou une seule fois dans le titre. <Pourquoi label="Les formes acceptées">« N° 123 », « N°123 », « No 123 », « Réf 123 », « Ref. 123 », « #202024 », ou avec ta lettre : « N° B125 ». Un nombre seul (« 42 ») n’est jamais lu : c’est peut-être une taille. Deux numéros différents dans la même annonce : VRM ne choisit pas.</Pourquoi></div>
-      </div>
-      <div data-numero-essai={lectureEssai ? lectureEssai.etat : 'vide'} style={{marginTop:12}}>
-        <label htmlFor="vrm-numero-essai" style={{display:'block',fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>Essaie : colle une description</label>
-        <textarea id="vrm-numero-essai" value={essai} onChange={(e) => setEssai(e.target.value)} rows={3} placeholder={exemples.essaiNumero}
-          style={{width:'100%',boxSizing:'border-box',fontSize:15,lineHeight:1.4,padding:'8px 10px',borderRadius:10,border:`1px solid ${C.border}`,background:C.bg,color:C.text,resize:'vertical',fontFamily:'inherit'}}/>
-        {lectureEssai && <div role="status" data-numero-essai-cle={lectureEssai.etat === 'lu' ? lectureEssai.cle : ''} style={{fontSize:13,marginTop:6,lineHeight:1.5,color:lectureEssai.etat === 'lu' ? C.text : C.muted}}>
-          {lectureEssai.etat === 'lu' ? <>VRM lit <b>N°{lectureEssai.cle}</b> ({lectureEssai.ou}, « {lectureEssai.brut} »).</>
-            : lectureEssai.etat === 'ambigu' ? <>Deux numéros ({lectureEssai.cles.join(' et ')}) : VRM ne choisit pas. Garde-en un seul.</>
-            : lectureEssai.ailleurs ? <>Un N° est écrit, mais pas à la fin : mets « N° {lectureEssai.ailleurs} » sur la dernière ligne.</>
-            : <>Aucun numéro lu. Un nombre seul (« 42 ») n’est jamais pris : écris « N° 125 ».</>}
-        </div>}
-      </div>
-      <GuideReglage titre="Numéroter dans tes annonces" etapes={[
-        ['Écris le numéro là où tu ranges l’article', 'Sur le carton, l’étagère ou le bac, comme d’habitude.'],
-        ['Écris-le à la fin de la description', '« N° 123 » sur la dernière ligne (ou SKU eBay, référence Leboncoin pro).'],
-        ['Ouvre tes annonces dans VRM', `Il lit le numéro et le range avec ${motsVendeur().le}. Si un numéro ne colle pas, il te demande.`],
-      ]}/>
-      <div data-numero-ecrit-apercu="" style={{marginTop:12}}>
-        <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>Ce que VRM lit dans tes annonces</div>
-        <div style={{fontSize:12,color:C.muted,marginBottom:4}}>{r.actif ? 'Un numéro qui ne colle pas reste tel quel : tu choisis dans Annonces.' : 'Un aperçu, avant d’allumer. Rien n’est changé.'}</div>
-        {sites.map(ligneSite)}
-        {r.actif && zv && zv.contredits + zv.ambigus > 0 && onAnnonces && <div style={{marginTop:8}}><Bouton variante="secondaire" data-numero-ecrit-verifier="" onClick={onAnnonces}>Vérifier dans Annonces</Bouton></div>}
+      <div className="vrm-numeros-replis">
+        <PourquoiNatif libelle={tr('nd.demo')} attrs={{ 'data-numeros-demo': '' }}>
+          <div data-numero-ecrit-exemple="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>
+            <div style={{fontWeight:700}}>Termine ta description par :</div>
+            <div style={{fontFamily:'ui-monospace, SFMono-Regular, Menlo, monospace',fontSize:15,marginTop:6}}>N° 123</div>
+            <div style={{color:C.muted,marginTop:6}}>Ou une seule fois dans le titre. <Pourquoi label="Les formes acceptées">« N° 123 », « N°123 », « No 123 », « Réf 123 », « Ref. 123 », « #202024 », ou avec ta lettre : « N° B125 ». Un nombre seul (« 42 ») n’est jamais lu : c’est peut-être une taille. Deux numéros différents dans la même annonce : VRM ne choisit pas.</Pourquoi></div>
+          </div>
+          <div data-numero-essai={lectureEssai ? lectureEssai.etat : 'vide'} style={{marginTop:12}}>
+            <label htmlFor="vrm-numero-essai" style={{display:'block',fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>Essaie : colle une description</label>
+            <textarea id="vrm-numero-essai" value={essai} onChange={(e) => setEssai(e.target.value)} rows={3} placeholder={exemples.essaiNumero}
+              style={{width:'100%',boxSizing:'border-box',fontSize:15,lineHeight:1.4,padding:'8px 10px',borderRadius:10,border:`1px solid ${C.border}`,background:C.bg,color:C.text,resize:'vertical',fontFamily:'inherit'}}/>
+            {lectureEssai && <div role="status" data-numero-essai-cle={lectureEssai.etat === 'lu' ? lectureEssai.cle : ''} style={{fontSize:13,marginTop:6,lineHeight:1.5,color:lectureEssai.etat === 'lu' ? C.text : C.muted}}>
+              {lectureEssai.etat === 'lu' ? <>VRM lit <b>N°{lectureEssai.cle}</b> ({lectureEssai.ou}, « {lectureEssai.brut} »).</>
+                : lectureEssai.etat === 'ambigu' ? <>Deux numéros ({lectureEssai.cles.join(' et ')}) : VRM ne choisit pas. Garde-en un seul.</>
+                : lectureEssai.ailleurs ? <>Un N° est écrit, mais pas à la fin : mets « N° {lectureEssai.ailleurs} » sur la dernière ligne.</>
+                : <>Aucun numéro lu. Un nombre seul (« 42 ») n’est jamais pris : écris « N° 125 ».</>}
+            </div>}
+          </div>
+        </PourquoiNatif>
+        <PourquoiNatif libelle={tr('nd.pourquoi')} attrs={{ 'data-numeros-pourquoi': '' }}>
+          <div data-qui-numerote-phrase={r.actif ? 'moi' : 'vrm'} style={{fontSize:13,color:C.muted,marginTop:0,lineHeight:1.5}}>{tr(r.actif ? 'nn.reglage.moi.phrase' : 'nn.reglage.vrm.phrase')}</div>
+          <p data-numeros-regle="jamais" style={{margin:'8px 0 0',lineHeight:1.5}}>{tr('nd.regle.jamais')}</p>
+          <p data-numeros-regle="doublon" style={{margin:'6px 0 0',lineHeight:1.5}}>{tr('nd.regle.doublon')}</p>
+          <GuideReglage titre="Numéroter dans tes annonces" etapes={[
+            ['Écris le numéro là où tu ranges l’article', 'Sur le carton, l’étagère ou le bac, comme d’habitude.'],
+            ['Écris-le à la fin de la description', '« N° 123 » sur la dernière ligne (ou SKU eBay, référence Leboncoin pro).'],
+            ['Ouvre tes annonces dans VRM', `Il lit le numéro et le range avec ${motsVendeur().le}. Si un numéro ne colle pas, il te demande.`],
+          ]}/>
+          <div data-numero-ecrit-apercu="" style={{marginTop:12}}>
+            <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>Ce que VRM lit dans tes annonces</div>
+            <div style={{fontSize:12,color:C.muted,marginBottom:4}}>{r.actif ? 'Un numéro qui ne colle pas reste tel quel : tu choisis dans Annonces.' : 'Un aperçu, avant d’allumer. Rien n’est changé.'}</div>
+            {sites.map(ligneSite)}
+            {r.actif && zv && zv.contredits + zv.ambigus > 0 && onAnnonces && <div style={{marginTop:8}}><Bouton variante="secondaire" data-numero-ecrit-verifier="" onClick={onAnnonces}>Vérifier dans Annonces</Bouton></div>}
+          </div>
+          {pourquoi}
+        </PourquoiNatif>
+        {plus && <PourquoiNatif libelle={tr('nd.plus')} attrs={{ 'data-numeros-plus': '' }}>{plus}</PourquoiNatif>}
       </div>
     </section>
   );
@@ -4569,52 +4590,57 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
   // Les exemples ne citent JAMAIS la lettre des anciens numéros (l'app la refuse).
   const lettreEx = arch ? (arch === 'C' ? 'D' : 'C') : 'B';
   const lettreEx2 = ['C', 'D', 'E'].find((x) => x !== arch && x !== lettreEx);
+  // (1er déc., lot debutant-5) Le dessin et « Qui numérote ? » d'abord (NumeroEcritSetting) ; le format des prochains
+  // numéros (chiffres ou lettre, l'archive refusée), le N° sur Vinted et les alertes coupées sous « Autres réglages » ;
+  // les numéros tapés à la main et le chemin vers l'emplacement sous « Pourquoi ? ». Rien n'est retiré, rien ne change.
   return (
     <div data-numeros-reglage={mode} style={nu ? {} : {padding:'13px 16px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,marginBottom:8}}>
       {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>Tes numéros de rangement</div>}
-      <NumeroEcritSetting onAnnonces={onAnnonces}/>
-      <VerifCoupeesSetting/>
-      <div style={{fontSize:13,color:C.muted,marginTop:nu?0:3,lineHeight:1.5}}>
-        Le format des <b>prochains</b> numéros. Ceux déjà donnés ne changent pas.
-      </div>
-      {erreurLocal&&<p role="alert" style={{fontSize:12,color:C.warn}}>{erreurLocal}</p>}
-      <Segmente label="Format des prochains numéros" value={mode} onChange={choix} style={{marginTop:10}}
-        options={[{ v:'chiffres', l:'Chiffres · 1, 2, 3…' }, { v:'lettre', l:`Avec une lettre · ${ex}1, ${ex}2…` }]}/>
-      {/* (30 oct.) Le format ENREGISTRÉ, en une ligne (une carte à quatre cases
-          redisait le choix du dessus). Il peut différer du choix tant qu'aucune
-          lettre n'est tapée : c'est lui qui fait foi. */}
-      <div data-numeros-applique={enregistree || 'chiffres'} style={{fontSize:13,color:C.muted,marginTop:10}}>
-        Format enregistré : <b style={{color:C.text,fontVariantNumeric:'tabular-nums'}}>{enregistree?`${enregistree} + chiffres (ex. ${enregistree}125)`:'chiffres seuls (ex. 125)'}</b>
-      </div>
-      {mode === 'lettre' && (
-        <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10,fontSize:13,color:C.text}}>
-          Lettre(s) de ta série
-          <input value={p} onChange={(e) => poser(e.target.value)} placeholder={defaut} autoCapitalize="characters" aria-label="Lettres de la série"
-            style={{width:70,padding:'8px 10px',borderRadius:12,border:`1px solid ${C.border}`,background:C.bg,color:C.text,fontSize:15,fontFamily:'inherit',textTransform:'none'}}/>
-        </label>
-      )}
-      {mode === 'lettre' && !refusee && !enregistree && (
-        <div data-numeros-lettre-a-taper style={{fontSize:12,color:C.muted,marginTop:8,lineHeight:1.5}}>
-          Tape la lettre de ta série. Sans lettre : <b>chiffres</b> (1, 2, 3…).
-        </div>
-      )}
-      {mode === 'lettre' && arch && refusee && (
-        <div data-numeros-lettre-archive style={{fontSize:12,color:C.text,marginTop:8,lineHeight:1.5}}>
-          « {refusee} » est la lettre de tes <b>anciens</b> numéros : pas enregistrée. Choisis une autre lettre.{' '}
-          <Pourquoi>« {refusee} » est la lettre de tes anciens numéros ({arch}1, {arch}2…) : elle n'est pas enregistrée. Tes prochains numéros restent {enregistree ? <>en {enregistree} ({enregistree}1, {enregistree}2…)</> : <>en chiffres (1, 2, 3…)</>}.</Pourquoi>
-        </div>
-      )}
-      <div style={{fontSize:12,color:C.muted,marginTop:8,lineHeight:1.5}}>
-        Un numéro tapé à la main peut prendre n'importe quelle forme.{' '}
-        <Pourquoi label="Numéros tapés à la main">Exemples : 125, {lettreEx}125, {lettreEx2}40. « {lettreEx.toLowerCase()}125 » et « {lettreEx}125 » sont le même numéro.</Pourquoi>
-        {arch && <> Les anciens numéros (<b>{arch}…</b>) ne se redonnent pas.</>}
-      </div>
-      <GuideReglage titre="Du numéro à l’emplacement" etapes={[
-        ['Choisis un format', 'Chiffres seuls, ou lettres puis chiffres (exemples, pas le prochain).'],
-        ['Identifie ton article', 'Écris son N° VRM là où il est rangé.'],
-        ['Indique où il est rangé', 'Stock 3D : choisis son N°, puis sa place libre.']
-      ]}/>
-      <NumeroSurVinted/>
+      <NumeroEcritSetting onAnnonces={onAnnonces} pourquoi={<>
+          <div style={{fontSize:12,color:C.muted,marginTop:8,lineHeight:1.5}}>
+            Un numéro tapé à la main peut prendre n'importe quelle forme.{' '}
+            <Pourquoi label="Numéros tapés à la main">Exemples : 125, {lettreEx}125, {lettreEx2}40. « {lettreEx.toLowerCase()}125 » et « {lettreEx}125 » sont le même numéro.</Pourquoi>
+            {arch && <> Les anciens numéros (<b>{arch}…</b>) ne se redonnent pas.</>}
+          </div>
+          <GuideReglage titre="Du numéro à l’emplacement" etapes={[
+            ['Choisis un format', 'Chiffres seuls, ou lettres puis chiffres (exemples, pas le prochain).'],
+            ['Identifie ton article', 'Écris son N° VRM là où il est rangé.'],
+            ['Indique où il est rangé', 'Stock 3D : choisis son N°, puis sa place libre.']
+          ]}/>
+      </>} plus={<>
+          <div style={{fontSize:13,color:C.muted,marginTop:0,lineHeight:1.5}}>
+            Le format des <b>prochains</b> numéros. Ceux déjà donnés ne changent pas.
+          </div>
+          {erreurLocal&&<p role="alert" style={{fontSize:12,color:C.warn}}>{erreurLocal}</p>}
+          <Segmente label="Format des prochains numéros" value={mode} onChange={choix} style={{marginTop:10}}
+            options={[{ v:'chiffres', l:'Chiffres · 1, 2, 3…' }, { v:'lettre', l:`Avec une lettre · ${ex}1, ${ex}2…` }]}/>
+          {/* (30 oct.) Le format ENREGISTRÉ, en une ligne (une carte à quatre cases
+              redisait le choix du dessus). Il peut différer du choix tant qu'aucune
+              lettre n'est tapée : c'est lui qui fait foi. */}
+          <div data-numeros-applique={enregistree || 'chiffres'} style={{fontSize:13,color:C.muted,marginTop:10}}>
+            Format enregistré : <b style={{color:C.text,fontVariantNumeric:'tabular-nums'}}>{enregistree?`${enregistree} + chiffres (ex. ${enregistree}125)`:'chiffres seuls (ex. 125)'}</b>
+          </div>
+          {mode === 'lettre' && (
+            <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10,fontSize:13,color:C.text}}>
+              Lettre(s) de ta série
+              <input value={p} onChange={(e) => poser(e.target.value)} placeholder={defaut} autoCapitalize="characters" aria-label="Lettres de la série"
+                style={{width:70,padding:'8px 10px',borderRadius:12,border:`1px solid ${C.border}`,background:C.bg,color:C.text,fontSize:15,fontFamily:'inherit',textTransform:'none'}}/>
+            </label>
+          )}
+          {mode === 'lettre' && !refusee && !enregistree && (
+            <div data-numeros-lettre-a-taper style={{fontSize:12,color:C.muted,marginTop:8,lineHeight:1.5}}>
+              Tape la lettre de ta série. Sans lettre : <b>chiffres</b> (1, 2, 3…).
+            </div>
+          )}
+          {mode === 'lettre' && arch && refusee && (
+            <div data-numeros-lettre-archive style={{fontSize:12,color:C.text,marginTop:8,lineHeight:1.5}}>
+              « {refusee} » est la lettre de tes <b>anciens</b> numéros : pas enregistrée. Choisis une autre lettre.{' '}
+              <Pourquoi>« {refusee} » est la lettre de tes anciens numéros ({arch}1, {arch}2…) : elle n'est pas enregistrée. Tes prochains numéros restent {enregistree ? <>en {enregistree} ({enregistree}1, {enregistree}2…)</> : <>en chiffres (1, 2, 3…)</>}.</Pourquoi>
+            </div>
+          )}
+        <NumeroSurVinted/>
+        <VerifCoupeesSetting/>
+      </>}/>
       {onStock&&<div className="vrm-settings-next" style={{borderColor:C.border}}><b>Ensuite : indiquer l’emplacement</b><p style={{color:C.muted}}>Choisis la place de l’article dans le stock.</p><Bouton variante="secondaire" onClick={onStock}>Ouvrir mon stock</Bouton></div>}
     </div>
   );
