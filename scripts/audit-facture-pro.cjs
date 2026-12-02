@@ -515,8 +515,20 @@ const faireRes = () => { const r = { code: 0, corps: null }; r.status = (c) => {
   dit(tfr.code === 200 && ltfr.contenu && !('anglais' in ltfr.contenu), 'T2 sans l’option : la facture est exactement celle d’avant (aucune clé « anglais »)', Object.keys(ltfr.contenu || {}).join(','));
   const ten2 = await appel(A, vente('23000000901', { langue: 'fr' }));
   dit(ten2.corps.deja === true && (base.get(cle(A, 'email_invoice_tx23000000901')).contenu || {}).anglais, 'T3 une facture émise ne change plus de langue (même numéro, même instantané)', JSON.stringify(ten2.corps.deja));
-  const tbad = await appel(A, vente('23000000903', { langue: 'de' }));
-  dit(tbad.code === 200 && !('anglais' in (base.get(cle(A, 'email_invoice_tx23000000903')).contenu || {})), 'T4 une langue inconnue n’invente rien : facture en français', '');
+  const tbad = await appel(A, vente('23000000903', { langue: 'xx' }));
+  const ltbad = (base.get(cle(A, 'email_invoice_tx23000000903')) || {}).contenu || {};
+  dit(tbad.code === 200 && !('anglais' in ltbad) && !('traduction' in ltbad), 'T4 une langue inconnue n’invente rien : acheteur en France ⇒ facture en français', Object.keys(ltbad).join(','));
+  // (1er déc., lot factures-belles) Sans choix (envoi automatique) : la DESTINATION de l'acheteur décide.
+  const tit = await appel(A, vente('23000000904', { preuve: { mail: { adresse: 'Via Inventata, 3, Roma, 00100, IT, Italia' } } }));
+  const ltit = (base.get(cle(A, 'email_invoice_tx23000000904')) || {}).contenu || {};
+  dit(tit.code === 200 && ltit.traduction && ltit.traduction.langue === 'it' && /^IVA non applicabile/.test(ltit.traduction.mentions[0]) && ltit.mentions[0] === regle.MENTION_FRANCHISE,
+    'T5 sans choix, acheteur livré en Italie ⇒ facture « français + italiano », la mention française gardée', JSON.stringify(ltit.traduction || null).slice(0, 160));
+  const tde = await appel(A, vente('23000000905', { langue: 'de', preuve: { mail: { adresse: 'Via Inventata, 3, Roma, 00100, IT, Italia' } } }));
+  const ltde = (base.get(cle(A, 'email_invoice_tx23000000905')) || {}).contenu || {};
+  dit(tde.code === 200 && ltde.traduction && ltde.traduction.langue === 'de', 'T6 la langue CHANGÉE sur la puce gagne sur la destination', JSON.stringify(ltde.traduction && ltde.traduction.langue));
+  const tinc = await appel(A, vente('23000000906', { preuve: { mail: { adresse: 'adresse sans pays connu, 12, Ville, 1234, Atlantide' } } }));
+  const ltinc = (base.get(cle(A, 'email_invoice_tx23000000906')) || {}).contenu || {};
+  dit(tinc.code === 200 && !('traduction' in ltinc) && !('anglais' in ltinc), 'T7 pays pas reconnu ⇒ la langue du vendeur (français), jamais un pays deviné', Object.keys(ltinc).join(','));
 
   serveur.close(); fs.rmSync(dossier, { recursive: true, force: true });
   console.log(`\n${ok} ✅ · ${ko} ❌`);
