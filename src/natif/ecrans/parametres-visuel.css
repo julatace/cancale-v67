@@ -1,28 +1,10 @@
 /* ── src/natif/ecrans/parametres-visuel.css — Paramètres visuels (24 nov., lot visuel-argent) ─────────────────────────────
-   1. Chaque section a son MÉDAILLON (comme les Réglages d'iPhone, au langage de src/natif/jeu.css) : un dégradé teinté par
-      famille, l'icône en blanc, un reflet en haut. Aucune teinte orange ni violette (CLAUDE.md §3) : encre, ardoise,
-      sarcelle, acier, vert, bleu-ardoise.
+   1. (retiré le 1er déc. : une seule tuile d'icône neutre pour toute l'app, src/natif/anciens-ecrans.css.)
    2. Les interrupteurs CLAIRS : éteint = une piste bordée (≥ 3:1) avec un petit rond ; allumé = l'ardoise avec un trait
       blanc (les « étiquettes d'interrupteur » d'iOS). Rien d'autre ne change (mêmes boutons, mêmes data-*). */
-/* Dans la première couche déclarée (`vrm-vintex`) : la colonne de l'ordinateur pose son fond « verre » en `!important` (vrm-verre). */
-@layer vrm-vintex {
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat] {
-  --pm-m1: #5A6B7E; --pm-m2: #3D4B5B;
-  display: grid !important; place-items: center !important; flex: none !important; width: 32px !important; height: 32px !important; border-radius: 9px !important;
-  color: #FFFFFF !important; border: 0 !important;
-  background: radial-gradient(120% 90% at 30% 8%, rgb(255 255 255 / .30), transparent 55%), linear-gradient(150deg, var(--pm-m1), var(--pm-m2)) !important;
-  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16), inset 0 -4px 8px rgb(0 0 0 / .12), 0 1px 3px rgb(29 29 31 / .16) !important;
-}
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat] svg { color: #FFFFFF !important; stroke: currentColor; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="compte"], :root:root:root:root:root:root:root:root:root:root body [data-pm-cat="securite-donnees"], :root:root:root:root:root:root:root:root:root:root body [data-pm-cat="securite-comptes"], :root:root:root:root:root:root:root:root:root:root body [data-pm-cat="donnees"] { --pm-m1: #4A4D55; --pm-m2: #1D1D1F; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="plateformes"] { --pm-m1: #5A6B7E; --pm-m2: #3D4B5B; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="ventes"] { --pm-m1: #2C8A8B; --pm-m2: #0D6A6B; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="stock"] { --pm-m1: #6A7890; --pm-m2: #4C5A73; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="argent"] { --pm-m1: #2E9466; --pm-m2: #17744A; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="apparence"] { --pm-m1: #4F6D8F; --pm-m2: #33506F; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="notifications"] { --pm-m1: #5E6F86; --pm-m2: #44546A; }
-:root:root:root:root:root:root:root:root:root:root body [data-pm-cat="aide"] { --pm-m1: #707784; --pm-m2: #4E5563; }
-}
+/* (1er déc., icônes) Les médaillons teintés par famille (bleu-gris, sarcelle, vert, bleu-ardoise…) sont RETIRÉS : Julien
+   les trouvait « atroces ». Toutes les tuiles d'icône de l'app sont UNE tuile neutre (src/natif/anciens-ecrans.css,
+   « LA TUILE D'ICÔNE ») ; garde : scripts/audit-icones-style.cjs. */
 
 /* Les interrupteurs et le point d'alerte, dans Paramètres seulement. Dans la PREMIÈRE couche déclarée (`vrm-vintex`,
    index.html) : pour des `!important`, la première couche l'emporte sur les suivantes (la règle « verre » est dans vrm-verre). */

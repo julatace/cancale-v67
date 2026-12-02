@@ -104,7 +104,9 @@ export function CasesChiffres({ cases = [], className = '', attrs = null }) {
     <div className={cx('n-ccs', className)} {...(attrs || {})}>
       {/* (28 nov., boutons-donnees-2) Une case SANS geste n'est plus un bouton grisé (lu « indisponible » sans raison) : c'est
           un chiffre, posé dans un <div> ; la phrase dessous dit déjà ce qu'il manque. */}
-      {cases.map((c) => { const T = c.onClick ? 'button' : 'div'; return (
+      {/* (1er déc., lot debutant-1 — revue « tuile à 0 ») Une case `cache` (zéro LU, rien à faire) n'est pas montrée ; ses repères
+          (data-*) restent, cachés, pour qui les lit. L'autre case prend la largeur. */}
+      {cases.map((c) => { if (c.cache) return <div key={c.cle} hidden data-n-cc-cache="" {...(c.attrs || {})}/>; const T = c.onClick ? 'button' : 'div'; return (
         <T key={c.cle} {...(c.onClick ? { type: 'button', onClick: c.onClick } : { 'data-n-cc-seul': '' })} className="n-cc" {...(c.attrs || {})}>
           <span className="n-cc-tete">{c.icone ? <span className="n-cc-icone" aria-hidden="true">{c.icone}</span> : null}{c.libelle}</span>
           {c.visuel ? <span className="n-cc-visuel">{c.visuel}</span> : null}

@@ -1,4 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_cloture_simple from './en/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
+import ecran_argent_simple from './en/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './en/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
 import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
@@ -36,7 +38,8 @@ import ecran_sneakers from './en/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './en/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './en/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './en/aDistance.js';
-import ecran_serveur from './en/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
+import ecran_serveur from './en/serveur.js';
+import ecran_brancher from './en/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './en/agir.js';
 import ecran_contre_offre from './en/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './en/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -127,6 +130,8 @@ import ecran_republier_guide from './en/republierGuide.js';
 import ecran_republication from './en/republication.js';   // (17 nov.) republier étape par étape (extension 5.408)   // (15 nov.) republier / publier à la main, guidés
 import ecran_prix_sans_manuel from './en/prixSansManuel.js';   // (19 nov.) « Changer le prix » en UN geste : l'extension baisse, ou la baisse attend
 import ecran_memePhoto from './en/memePhoto.js';   // (15 nov., lot meme-photo)
+import ecran_relierFiltres from './en/relierFiltres.js';   // (1er déc.) Relier : filtres compte, statut, type
+import ecran_venteLiens from './en/venteLiens.js';   // (2 déc.) Ventes : « Relier un achat », annonce reliée seule
 import ecran_liaisonSites from './en/liaisonSites.js';   // (19 nov.) « Relier mes annonces »
 import ecran_fiabilite from './en/fiabilite.js';   // (15 nov., lot fiabilite-auto)
 import ecran_deuxComptes from './en/deuxComptes.js';   // (15 nov., lot deux-comptes)
@@ -161,6 +166,7 @@ import ecran_alertesGroupees from './en/alertesGroupees.js';   // (30 nov.) les 
 import ecran_sites_soignes from './en/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './en/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_messages_parfaits from './en/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
+import ecran_debutant2 from './en/debutant2.js';   // (1er déc., debutant-2) Messages et Stock pour un débutant
 import ecran_extension from './en/extension.js';   // (19 nov., demande H) la page « Extension »   // (19 nov.) « VRM natif » : les composants de src/natif/
 import ecran_accompagnement_demarrage from './en/accompagnementDemarrage.js';   // (23 nov.) Bien démarrer : l'accompagnement animé
 import ecran_litiges_tous from './en/litigesTous.js';   // (23 nov.) Litiges et retours, tous les sites
@@ -429,7 +435,7 @@ export default {
   "ecran.semaine": "My week",
   "ecran.settings": "Settings",
   "ecran.stockvinted": "Vinted stock",
-  "ecran.vintedaccounts": "Linked accounts",
+  "ecran.vintedaccounts": "My accounts",
   // ── profil
   "profil.appareils": "Signed-in devices",
   "profil.changerPhoto": "Change my photo",
@@ -2463,6 +2469,8 @@ export default {
   ...ecran_retirer_partout,
   ...ecran_vcventes,
   ...ecran_memePhoto,
+  ...ecran_relierFiltres,
+  ...ecran_venteLiens,
   ...ecran_liaisonSites,
   ...ecran_fiabilite,
   ...ecran_deuxComptes,
@@ -2503,9 +2511,12 @@ export default {
   ...ecran_visuelJeu,
   ...ecran_visuelAnnonces,
   ...ecran_argentVisuel,
+  ...ecran_cloture_simple,
+  ...ecran_argent_simple,
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,
+  ...ecran_brancher,
   ...ecran_connexions_ext,
   ...ecran_agir,
   ...ecran_messagesPro,
@@ -2549,6 +2560,7 @@ export default {
   ...ecran_sites_soignes,
   ...ecran_compta_finitions,
   ...ecran_messages_parfaits,
+  ...ecran_debutant2,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
   ...ecran_boutons_donnees,
