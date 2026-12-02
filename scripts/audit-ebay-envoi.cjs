@@ -145,7 +145,9 @@ async function sectionH() {
   // Câblage de l'app (le chemin, pas l'orthographe) : la ligne écrite est celle de la commande, jamais écrasée,
   // après une lecture réussie ; le geste existe sur la rangée et dans le détail.
   const src = fs.readFileSync(path.join(RACINE, 'src', 'ecrans', 'Comptabilite.jsx'), 'utf8');
-  const f = (src.match(/const deposerEtiquetteEbay = async[\s\S]*?\n  };/) || [''])[0];
+  // (2 déc.) Le dépôt vit dans src/ebayEtiquetteDepot.js, chargé au geste (budget de démarrage) ; l'app l'appelle.
+  const f = fs.readFileSync(path.join(RACINE, 'src', 'ebayEtiquetteDepot.js'), 'utf8');
+  dit(/import\('\.\.\/ebayEtiquetteDepot\.js'\)\.then\(\(m\) => m\.deposerEtiquette\(/.test(src), 'H10a l\'app charge le dépôt au geste (rien au démarrage)');
   dit(/verdictEtiquetteDeposee\(/.test(f) && /withOwner\(\{ id: idEtiquetteEbay\(id\)/.test(f) && /ignore-duplicates/.test(f) && /if \(!Array\.isArray\(deja\) \|\| !autres\)[^\n]*return;/.test(f),
     'H10 l\'app : verdict d\'abord, ligne `email_bordebay_{n° de commande}`, jamais écrasée, lecture ratée ⇒ rien écrit');
   const ve = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
