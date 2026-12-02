@@ -183,7 +183,8 @@ import { TuileRadio as TuileRadioNatif } from '../natif/Segmente.jsx';   // (24 
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';   // (21 nov., ux-reglages) Paramètres en liste groupée native
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et sa règle chargées À LA DEMANDE (rien de plus à l'ouverture).
-const ToutSupprimerCompte = React.lazy(() => import('../ToutSupprimerCompte.jsx').then((m) => ({ default: m.ToutSupprimerCompte })));
+import { lazySur } from '../chargementSur.js';
+const ToutSupprimerCompte = lazySur(() => import('../ToutSupprimerCompte.jsx'), { raison: 'fond' });
 const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { jourParis } from '../dateParis.js';
