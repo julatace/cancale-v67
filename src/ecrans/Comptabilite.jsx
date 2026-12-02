@@ -5053,7 +5053,8 @@ const lienCommandeEbay = (orderId, ref) => lienCommandeMarche(marcheEbayDeRef(re
 const lienEtiquetteEbay = (orderId, ref) => lienEtiquetteMarche(marcheEbayDeRef(ref), orderId);
 // (1er déc., ebay-envoi) Les étiquettes eBay IMPRIMÉES (par n° de commande, `vrm_ebay_imprimes`) : rangées par
 // src/ebayEtiquetteDepot.js, chargé à ce moment-là seulement (le démarrage n'emporte rien de plus).
-const marquerEbayImprimes = (ids) => { if (Array.isArray(ids) && ids.some(Boolean)) import('../ebayEtiquetteDepot.js').then((m) => m.marquerImprimes(ids, { load, save })).catch(() => {}); };
+const depotEbay = () => import('../ebayEtiquetteDepot.js');
+const marquerEbayImprimes = (ids) => ids.some(Boolean) && depotEbay().then((m) => m.marquerImprimes(ids, { load, save })).catch(() => {});
 // ⟦← App.jsx #223⟧
 // (9 nov., retraits frais) La dernière lecture RÉUSSIE chez un transporteur (ms) parmi les lignes `transp_`
 // lues, ou null (rien lu, ou pas su). Et l'âge en mots, une règle pour la ligne « Suivi vérifié … ».
@@ -21764,7 +21765,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (1er déc., ebay-envoi — revu avec #1608) Le prix d'une vente eBay sur sa rangée = L'ARGENT REÇU (`montantRecuEbay` : dû − frais,
   // port retiré, la règle de « Toutes » et de la compta) — plus le prix brut des articles. Frais inconnus, autre devise ⇒ « — »
   // (jamais un brut présenté comme reçu) ; la raison est dans `prixEbay(o).raison`.
-  const prixEbay = (o) => { let r = null; try { r = montantRecuEbay(o); } catch (_) { r = null; } const ok = !!r && Number.isFinite(r.eur); return { prix: ok ? montant(r.eur) : '—', raison: ok || !r ? '' : String(r.raison || '') }; };
+  const prixEbay = (o) => { const r = montantRecuEbay(o); return r.eur == null ? { prix: '—', prixRaison: r.raison } : { prix: montant(r.eur) }; };
   const prixVenteEbay = (o) => prixEbay(o).prix;
   const detailEbayNatif = (o) => { if (!o) return null; let port = null, recu = null; try { port = portAcheteurEbay(o); } catch (_) { port = null; } try { recu = montantRecuEbay(o); } catch (_) { recu = null; }
     const pv = port && port.devise === 'EUR' ? montant(port.montant) : ''; const rv = recu && Number.isFinite(recu.eur) ? montant(recu.eur) : '';
@@ -21784,7 +21785,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // jamais écrasée. Une lecture ratée de la base ⇒ rien n'est écrit. Rangée sous l'identité de l'e-mail
   // (`email_bordebay_{n° de commande}`) : « Imprimer N bordereaux » la prend comme celles reçues par e-mail.
   // (2 déc.) Chargé au geste seulement (src/ebayEtiquetteDepot.js) : le démarrage n'emporte rien de plus (budget-vitesse).
-  const deposerEtiquetteEbay = (orderId, fichier) => import('../ebayEtiquetteDepot.js').then((m) => m.deposerEtiquette(orderId, fichier, { idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY, lireBaseRelue, lireTout, SUPABASE_URL, SB_CONFLICT, sbAuth, withOwner, toast }))
+  const deposerEtiquetteEbay = (orderId, fichier) => depotEbay().then((m) => m.deposerEtiquette(orderId, fichier, { idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY, lireBaseRelue, lireTout, SUPABASE_URL, SB_CONFLICT, sbAuth, withOwner, toast }))
     .catch(() => toast(tr('ebEnv.depot.echec')));
   const rangsEnvoyerNatif = (Ltous, coches) => {
     const lotPar = new Map((Ltous || []).map((l) => [String(l.cle), l]));
@@ -21808,7 +21809,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           marque: extractBrand(String(titre || '')) || '', achat: achatAutreSiteDe({ site, ordre: e.__autre === 'eb' ? (x.ordre || null) : null, num, annonce: annonceA, titre }),
           t: [v.date, v.soldAt, v.dateVente, x.date, x.creationDate, x.ordre && x.ordre.creationDate, o.date, o.createdAt], compte: e.__autre === 'eb' ? (x.pseudo || x.compte || '') : '',
           echeance: e.lim ? echeanceCourteColis(e.lim) : null, limiteEstimee: !!(e.lim && e.lim.limite === 'estimee'), presse: avantDemainColis(e), attente: attenteColis(e),
-          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), ...(() => { const p = prixEbay(x.ordre); return { prix: p.prix, prixRaison: p.raison }; })() } : {}),
+          ...(e.__autre === 'eb' ? { pdf: !!e.etiquette, detail: detailEbayNatif(x.ordre), ...prixEbay(x.ordre) } : {}),
           ligneLot: lotPar.get(cle) || null, lotEnLecture, coches, place: num ? (() => { try { return emplacementVente(ouDansMeubles(num)); } catch (_) { return null; } })() : null,
           fiche: attrsFicheLigne({ contexte: 'colis', site, cle: 'c' + cle, nums: num ? [num] : [], photo: typeof photo === 'string' ? photo : '', titre }),
           gestes: {

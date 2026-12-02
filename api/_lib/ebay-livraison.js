@@ -134,8 +134,8 @@ export function etatEnvoiEbay(o, suivis, finSuivi = () => null) {
   // (1er déc., ebay-envoi) « Livrée » DITE PAR eBAY : la date de livraison que le transporteur a remontée à eBay
   // (`ActualDeliveryTime`, lue par `livraisonsDeGetOrders`, posée sur la commande en `_livreEbay`) — une preuve,
   // comme le statut Vinted. Jamais déduite d'une absence ni d'un délai.
-  const livreLe = o && typeof o._livreEbay === 'string' && Number.isFinite(Date.parse(o._livreEbay)) ? o._livreEbay : null;
-  if (livreLe) return { etat: 'livree', suivi: L[0] ? L[0].numero : '', livree: true, livreLe, parEbay: true, retour: false };
+  const livreLe = o && o._livreEbay;   // posée par l'app depuis `livreLe` (ISO lue chez eBay), jamais autrement
+  if (livreLe) return { etat: 'livree', suivi: L[0] ? L[0].numero : '', livree: true, livreLe, parEbay: true };
   if (!L.length) return { etat: 'expediee', suivi: '', livree: false };
   const fins = L.map((s) => { try { return finSuivi(s.numero); } catch (_) { return null; } });
   const livree = L.length > 0 && fins.every((f) => f === 'delivered' || f === 'retire');

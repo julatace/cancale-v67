@@ -69,7 +69,7 @@ const echeanceCourte = (e) => (!e ? '' : e.code !== 'date' ? e.texte : e.sorte =
 // l'achat se fait au balayage (seulement quand il manque), dans la fiche et dans le tableau de l'ordinateur.
 const tailleSeule = (r) => morceauxMarqueTaille({ titre: r.titre, taille: r.taille }, (t) => tr('vv.taille', { t }))[0] || '';
 const transporteurDe = (r) => (r && r.transporteurCle ? { cle: r.transporteurCle, nom: r.transporteur || '', logo: logoTr(r, 18) } : null);
-const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="" title={r.prixRaison || undefined} data-vt-prix-raison={r.prixRaison || undefined}>{r.prix}</span> : null);
+const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="" title={r.prixRaison || undefined}>{r.prix}</span> : null);
 
 // (28 nov., boutons-donnees — capture de Julien : « À confirmer : Vinted pas relu » sous CHAQUE ligne) LA NOTE UNE FOIS : les ventes
 // dont la liste Vinted de LEUR compte a plus de 24 h (règle `fraicheurVentesColis`, inchangée), regroupées par compte, l'âge de la
