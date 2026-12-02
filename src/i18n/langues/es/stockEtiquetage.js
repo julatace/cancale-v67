@@ -74,5 +74,14 @@ export default {
   "et.case.vendue": "Vendido",
   "et.libre": "Hueco libre — balda {r}, hueco {c}",
   "et.ou": "balda {r}, hueco {c}",
-  "et.etage": "Balda {r}"
+  "et.etage": "Balda {r}",
+  "cap.aCote": "Al lado · el hueco tiene {n} artículos",
+  "cap.aCoteDe": "Al lado de {nums}.",
+  "cap.pleine": "{ici} está lleno",
+  "cap.pleineDesc": "{nums} ya están. El n.º {num} va al lado: cada uno conserva su número.",
+  "cap.case": "Hueco estante {r}, sitio {c} · {n} artículos de {t}",
+  "cap.placeLibre": "Sitio libre en el hueco estante {r}, sitio {c}",
+  "cap.compte": "{n}/{t}",
+  "cap.plus": "+{n}",
+  "cap.etAutres": "con {nums}"
 };

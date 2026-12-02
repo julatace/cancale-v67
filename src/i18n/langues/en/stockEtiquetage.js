@@ -74,5 +74,14 @@ export default {
   "et.case.vendue": "Sold",
   "et.libre": "Empty spot — shelf {r}, spot {c}",
   "et.ou": "shelf {r}, spot {c}",
-  "et.etage": "Shelf {r}"
+  "et.etage": "Shelf {r}",
+  "cap.aCote": "Side by side · the spot holds {n} items",
+  "cap.aCoteDe": "Next to {nums}.",
+  "cap.pleine": "{ici} is full",
+  "cap.pleineDesc": "{nums} already there. No. {num} goes next to them: each keeps its own number.",
+  "cap.case": "Spot shelf {r}, place {c} · {n} items of {t}",
+  "cap.placeLibre": "Free room in spot shelf {r}, place {c}",
+  "cap.compte": "{n}/{t}",
+  "cap.plus": "+{n}",
+  "cap.etAutres": "with {nums}"
 };
