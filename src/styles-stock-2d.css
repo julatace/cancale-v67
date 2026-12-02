@@ -266,3 +266,4 @@ details[open] > .vrm-placer-plier svg { transform: rotate(-90deg); }
 .vrm-placer-plier:focus-visible { outline: 2px solid var(--n-encre, #1D1D1F); outline-offset: -2px; }
 .vrm-placer-vide { margin: 0; padding: 22px 0; text-align: center; color: var(--n-encre-2, #6E6E73); }
 @media (prefers-reduced-motion: reduce) { .vrm-placer-ligne { transition: none; } .vrm-placer-ligne:active { transform: none; } }
+:root:root:root:root body .vrm-placer-cherche input, :root:root:root:root body .vrm-placer-cherche input[type="search"] { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
