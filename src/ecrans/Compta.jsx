@@ -4157,7 +4157,12 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     sous: x && x.valeur == null ? (raisonCourte(x) || tr('v2.ar.pasSu')) : '' });
   const faits = [
     fait('dispo', tr('v2.ar.dispo'), v('dispo'), () => ouvrirRepliCompta('compta-porte-monnaie')),
-    fait('attente', tr('v2.ar.attente'), v('attente'), () => ouvrirArgentAVenir()),
+    // (1er déc., un client sans commandes lues) « En attente » se calcule sur les ventes en cours : pas sues ⇒ « — ». Le
+    // porte-monnaie LU chez Vinted (`pending_balance`, la ligne billing de chaque compte) dit pourtant ce qui attend : montré
+    // sous SON nom (« En attente chez Vinted »), jamais comme l'argent à venir des ventes, et seulement s'il a été lu.
+    (() => { const a = v('attente'), L = S.live; if (a && a.valeur == null && L && L.walletAttente != null && Number.isFinite(Number(L.walletAttente)))
+      return { ...fait('attente', tr('v2.ar.attenteVinted'), { valeur: Number(L.walletAttente), partiel: false }, () => ouvrirRepliCompta('compta-porte-monnaie')), source: 'porte-monnaie' };
+      return fait('attente', tr('v2.ar.attente'), a, () => ouvrirArgentAVenir()); })(),
     netConnu != null
       ? { id: 'benefice', l: tr('cr.beneficeConnu'), v: somme(netConnu), cents: String(Math.round(netConnu * 100)), connu: true, nCout: Bn.nCout, n: Bn.n, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
       : brut

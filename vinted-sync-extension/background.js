@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.489.0';
+const CODE_VERSION = '5.490.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -3874,6 +3874,27 @@ async function capterLectureFavori(uid,domain,id,payload,url,tabId,owner,method,
  }catch{}
 }
 
+// ══ 5.486 (`lirecloche`) — « LIRE MES FAVORIS » PAR LA PAGE (un client, 1er déc. : « il ne voit pas tous ses favoris ») ═════
+//  Mesuré chez lui : 5 notifications captées sur 1 475 (la cloche n'en montre que 5, `per_page=5`) sur un compte, AUCUNE sur
+//  l'autre (la cloche jamais ouverte sur ce compte). Depuis le 1er déc. (aucune requête directe à Vinted), plus rien ne lisait la
+//  suite : seule la cloche ouverte à la main la remplissait. Sur SON toucher dans le panneau : la page complète des notifications
+//  ouverte dans l'onglet de travail (compte de l'onglet, file Vinted, une chose à la fois) et chargée jusqu'à sa dernière page ;
+//  chaque page que Vinted rend à la PAGE est rangée par la capture passive (`storeHarvest` ⇒ `archiveNotifications`). Budget de
+//  LECTURE (un passage = une lecture), pause de Vinted, vérification anti-robot et compte de l'onglet : les gardes de toute lecture.
+async function lireClocheParPage(uid) {
+  const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(uid));
+  if (!acc) return { ok: false, code: 'compte', raison: 'Ce compte Vinted n’est pas encore relié à VRM.' };
+  const stop = await gardeLecture(String(uid), acc, 'enligne').catch(() => ({ error: 'La lecture n’a pas pu être autorisée.' }));
+  if (stop) return { ok: false, code: 'budget', raison: (stop.error || 'Lecture en pause.') + ' Rien n’est lu pour l’instant.' };
+  if (await gardeStricte(String(uid), acc, { lecture: true })) return { ok: false, code: 'compte', raison: 'Le compte Vinted de l’onglet a changé : rien n’est lu.' };
+  const page = pageNotificationsSure(await pageNotifsConnue());
+  const r = await lirePageVinted(acc, 'lireNotifs', { page, recharger: true });
+  noterDiag('lirecloche_' + (r && r.ok ? String(r.fin || 'ok') : r && r.pause ? 'pause' : 'rate'));
+  if (!r || !r.ok) return { ok: false, code: r && r.pause ? 'pause' : 'page', raison: (r && r.raison) || 'La page des notifications de Vinted ne s’est pas lue : réessaie dans un moment.' };
+  await wait(1500);   // la dernière page reçue finit d'être rangée (capture passive)
+  const lu = r.lu && typeof r.lu === 'object' ? r.lu : {};
+  return { ok: true, fin: String(r.fin || ''), pages: Number(lu.pages) || 0, plusHaute: Number(lu.plusHaute) || 0, totalPages: Number(lu.totalPages) || null };
+}
 async function lirePageFavoris(uid,acc,body){
   const cycle=body?.cycle;if(typeof cycle!=='string'||!/^[a-f0-9-]{36}$/i.test(cycle))return {ok:false,status:400,json:null};
   const lu=await archiveNotifications(uid,{lecture:true});if(!lu)return {ok:false,status:503,json:{message:'Archive indisponible. Aucune page effacée.'}};
@@ -19736,8 +19757,8 @@ async function etapeFormulaireBrute(acc, tabId, etape, d) {
 //     de Vinted (403/429) ni « Tout arrêter » (`arretFormulaire`) ;
 //   · au plus 2 nouveaux essais (au hasard 2 à 6 s avant chacun), dits dans la file et sur la frise ; après le 2e échec,
 //     l'élément manquant peut être APPRIS de son clic (choix n° 102), sinon arrêt avec la raison (« Reprendre »).
-const ETAPES_LECTURE_FORM = new Set(['formulairePret', 'grille', 'reponse', 'etat', 'lireConversation', 'lireArticle']);   // 5.476 : les lectures PAR LA PAGE
-const SORTE_ETAPE_FILE = { 'ouvrirVente': 'publier', 'photos': 'publier', 'champ': 'publier', 'brouillon': 'publier', 'supprimer': 'supprimer', 'publier': 'publier', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances', 'ouvrir': 'message' };
+const ETAPES_LECTURE_FORM = new Set(['formulairePret', 'grille', 'reponse', 'etat', 'lireConversation', 'lireArticle', 'lireNotifs']);   // 5.486 : + la liste des notifications   // 5.476 : les lectures PAR LA PAGE
+const SORTE_ETAPE_FILE = { 'ouvrirVente': 'publier', 'photos': 'publier', 'champ': 'publier', 'brouillon': 'publier', 'supprimer': 'supprimer', 'publier': 'publier', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'lireNotifs': 'favori', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances', 'ouvrir': 'message' };
 const REESSAIS_MAX = 2;
 const REESSAI_MS = [2000, 6000];
 // Les éléments qu'on peut apprendre de son clic : des boutons et des champs SANS identité (jamais une option de liste,
@@ -19825,7 +19846,7 @@ async function apprendreElement(acc, tabId, nom, site = 'vinted') {
 //  préférence) et repassée à l'étape suivante (`d.memoire`) : elle compte en premier à score égal. Rien trouvé ⇒ une entrée
 //  au journal (`vrmTrouverJournal`, 40 au plus : élément, chemin, stratégies essayées et leurs comptes, jamais un texte).
 //  Aucune question à Julien : c'est une mémoire, pas un apprentissage par son clic.
-const ETAPES_SANS_APPRENDRE = new Set(['favoriOuvrir', 'favoriLien', 'favoriListe', 'favoriAccueil']);
+const ETAPES_SANS_APPRENDRE = new Set(['favoriOuvrir', 'favoriLien', 'favoriListe', 'favoriAccueil', 'lireNotifs']);
 const TROUVE_CLE = 'vrmTrouve', TROUVE_JOURNAL = 'vrmTrouverJournal', TROUVE_JOURNAL_MAX = 40;
 async function memoireTrouver() {
   try { const m = (await chrome.storage.local.get(TROUVE_CLE))[TROUVE_CLE]; if (!m || typeof m !== 'object' || !m.el) return {}; const out = {}; for (const k of Object.keys(m.el).slice(0, 20)) { const e = m.el[k]; if (e && /^[a-z]{2,20}$/.test(String(e.s || '')) && (!m.ver || !e.ver || e.ver === m.ver)) out[k] = e.s; } return out; } catch (_) { return {}; }
@@ -20393,6 +20414,8 @@ const GESTES_INTERFACE = Object.freeze({
   favoriAccueil: { route: () => '/', re: () => /^\/?$/ },
   // 22 nov. : la page complète des notifications (le « Voir tout » de la cloche, son chemin lu sur la page et revérifié).
   favoriListe: { route: (d) => pageNotificationsSure(d.page), re: (d) => new RegExp(`^${pageNotificationsSure(d.page)}/?$`) },
+  // 5.486 (`lirecloche`) : la même page, LUE jusqu'à sa dernière page (aucune ligne touchée) ; la capture passive range chaque page.
+  lireNotifs: { route: (d) => pageNotificationsSure(d.page), re: (d) => new RegExp(`^${pageNotificationsSure(d.page)}/?$`) },
   // 5.440.2 (Julien, 24 nov. : « c'est à l'extension d'aller capter les favoris, pas à moi ») : l'adresse NATIVE du favori — le
   //    lien web de SA notification, lu dans la liste de Vinted (`/items/N/want_it/new?offering_id=U`), article et personne
   //    vérifiés — ouverte dans l'onglet de travail ; la page de Vinted ouvre la conversation, comme au clic de la ligne.
@@ -20429,7 +20452,7 @@ function resultatInterface(o, geste) {
 }
 // UN geste par l'interface, dans la file Vinted (un à la fois), depuis l'onglet de travail du compte de l'onglet.
 // 5.433 (`filevisible`) : chaque geste d'interface entre dans la file (une étape de l'action en cours, ou une action à lui).
-const SORTE_GESTE_FILE = { 'lireConversation': 'favori', 'lireArticle': 'favori', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'ouvrir': 'message', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'supprimer': 'supprimer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances' };
+const SORTE_GESTE_FILE = { 'lireConversation': 'favori', 'lireArticle': 'favori', 'lireNotifs': 'favori', 'message': 'message', 'offre': 'offre', 'favoriOuvrir': 'favori', 'favoriLien': 'favori', 'favoriListe': 'favori', 'favoriAccueil': 'favori', 'ouvrir': 'message', 'repondreOffre': 'reponse', 'masquer': 'masquer', 'supprimer': 'supprimer', 'prix': 'prix', 'bordereau': 'bordereau', 'evaluation': 'evaluation', 'vacances': 'vacances' };
 async function interfaceVinted(acc, geste, d, opts = {}) {
   const g = GESTES_INTERFACE[geste];
   const uid = String((acc && acc.vinted_user_id) || '');
@@ -25117,6 +25140,14 @@ async function favorisCarte(msg, sender) {
   if (String((msg && msg.uid) || '') !== o.uid) return { ok: false, code: 'compte', raison: 'L’onglet est connecté sur un autre compte Vinted : rien n’est parti.' };
   if (await sansSessionPourEcrire()) return { ok: false, code: 'session', raison: 'Connecte d’abord l’extension à VRM (« Me connecter »).' };
   const quoi = String((msg && msg.quoi) || '');
+  // 5.486 (`lirecloche`) : SON toucher « Lire mes favoris » — la liste complète lue par la page, puis l'aperçu relu chez VRM.
+  if (quoi === 'lireCloche') {
+    const ot = await travailDabord(o, sender);
+    const l = await lireClocheParPage(o.uid);
+    if (!l.ok) { if (ot && ot.tabId != null) await marquerOngletTravail(ot.tabId, l.raison); return { ok: false, code: l.code, raison: l.raison }; }
+    const f = await apercuCarteFrais(o.uid);
+    return f.ok ? { ok: true, uid: o.uid, lecture: l, apercu: f.apercu } : { ok: true, uid: o.uid, lecture: l };
+  }
   if (quoi === 'apercu') {
     const f = await apercuCarteFrais(o.uid);
     if (!f.ok) return { ok: false, code: 'serveur', raison: f.raison };

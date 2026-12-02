@@ -166,7 +166,8 @@ export default function ArgentMois({ poster, phrase, note = '', moisLong, barres
               : <BarreChiffre part={partDe(bV)} partiel={!!(B.auMoins || B.connu || B.brut)} ton="vert" neuf={neufL} rang={1} attrs={{ 'data-agv-barre': 'benefice' }}/>}
             attrs={{ 'data-v2-argent-fait': 'benefice', 'data-v2-argent-valeur': B.cents, 'data-v2-avant-depenses': B.avantDepenses ? '' : undefined, 'data-v2-pas-su': B.pasSu ? '' : undefined, 'data-benef-notion': B.connu ? 'connu' : B.brut ? 'brut' : 'benefice', 'data-arg-net-connu': B.connu ? `${B.nCout}/${B.n}` : undefined,
               'data-v2-argent-geste': geste ? String(geste.n) : undefined, 'data-v2-principal': geste ? geste.id : undefined }}/> : null}
-          {fait(F.attente, tr('arn.aVenir'))}
+          {/* (1er déc., client sans ventes lues) l'attente LUE chez Vinted garde SON nom : jamais « Argent à venir ». */}
+          {fait(F.attente, F.attente && F.attente.source === 'porte-monnaie' ? F.attente.l : tr('arn.aVenir'), F.attente && F.attente.source ? { attrs: { 'data-v2-argent-source': F.attente.source } } : {})}
           {fait(F.dispo)}
           {comptes ? <Ligne libelle={tr('arn.comptes')} valeur={comptes.texte} onClick={comptes.onClick} attrs={{ 'data-v2-argent-comptes': comptes.dedans == null ? '' : String(comptes.dedans), 'data-arg-comptes-ligne': '' }}/> : null}
         </Carte>
