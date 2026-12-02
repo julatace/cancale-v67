@@ -48,6 +48,7 @@ export default {
   "sj.aVerifier": "to check",
   "sj.ech.retard": "late",
   "sj.ech.aVerifier": "to check",
+  "sj.ech.limiteALire": "deadline to read",
   "sj.ech.auj": "today",
   "sj.ech.aujH": "today {h}",
   "sj.ech.demain": "tomorrow",

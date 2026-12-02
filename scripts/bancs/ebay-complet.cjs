@@ -149,7 +149,7 @@ const ouvrirVendre = async (pg) => {
   await pg.waitForSelector('[data-eg-ecran]', { timeout: 25000 });
   const tel = (pg.viewportSize() || { width: 1512 }).width < 700;
   const vu = (q) => pg.locator(q).filter({ visible: true }).first();
-  if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); }
+  if (tel) { await vu('[data-fp-site="ebay"]').click({ timeout: 15000 }); await vu('[data-eg-actions]').click({ timeout: 15000 }); await vu('[data-eg-avance]').click({ timeout: 5000 }).catch(() => {}); }
   else { await vu('[data-tt-filtre="site"]').click({ timeout: 15000 }); await vu('[data-tt-filtre-choix="site:ebay"]').click({ timeout: 15000 }); }
   await vu('[data-eg-ecran-site="ebay"]').click({ timeout: 15000 });
   await pg.waitForSelector('[data-poster="ebay"]', { timeout: 25000 });

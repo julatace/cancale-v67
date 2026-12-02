@@ -34,6 +34,9 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot debutant-1) docs/passation/2026-12-01-debutant-1.md : Aujourd'hui commence par le geste du jour ; Annonces → Actions rangé.
+  { id: 'debutant-aujourdhui', date: '2026-12-01', titre: 'Aujourd’hui : le geste du jour d’abord', phrase: 'Un seul bouton en tête, des alertes qui disent quoi faire.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'debutant-actions', date: '2026-12-01', titre: 'Annonces : un menu Actions plus simple', phrase: 'Publier, prix, republier ; le reste sous « Avancé ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot argent-simple) docs/passation/2026-12-01-argent-simple.md : Argent plus simple (chiffre du mois d'abord, un seul choix, prix habituel).
   { id: 'argent-simple', date: '2026-12-01', titre: 'Argent plus simple à lire', phrase: 'Le chiffre du mois d’abord, un seul choix, le détail sous « Pourquoi ? ».', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (1er déc., lot cloture-simple) docs/passation/2026-12-01-cloture-simple.md : « Clôturer l'année » en étapes claires.

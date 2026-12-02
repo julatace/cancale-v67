@@ -23312,7 +23312,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const courtL = presses.length===1 ? '1 colis' : `${presses.length} colis pressés`;
             const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
-              title: titreL, sub: subL, court: courtL, detail: quandC.charAt(0).toUpperCase() + quandC.slice(1), plein: `${titreL} — ${subL}`,
+              title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,
               tab:'cat_bord', prio:p.depasse?0.15:0.6, limiteHeure:p.heure||'',
               photos: presses.map(t => orderPhoto(t.o)) });
             // (1er nov., « très répétitif ») Pas en retard : la case « À envoyer » le porte
@@ -24911,7 +24911,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const echeanceJ = (t) => {
           if (!t || t.daysLeft == null) return { txt: '', ambre: false, date: false };
           const H = t.heure ? heureCourteJ(t.heure) : '';
-          if (t.depasse && !t.retard) return { txt: tr('sj.ech.aVerifier'), ambre: true, date: false };
+          /* (1er déc., debutant-1) la VRAIE action : la limite n'est qu'estimée (vente + 7 j), elle est à LIRE (e-mail du bordereau) */ if (t.depasse && !t.retard) return { txt: tr('sj.ech.limiteALire'), ambre: true, date: false };
           if (t.depasse) return { txt: tr('sj.ech.retard'), ambre: true, date: false };
           if (t.daysLeft === 0) return { txt: H ? tr('sj.ech.aujH', { h: H }) : tr('sj.ech.auj'), ambre: true, date: false };
           if (t.daysLeft === 1) return { txt: H ? tr('sj.ech.demainH', { h: H }) : tr('sj.ech.demain'), ambre: true, date: false };
@@ -25214,7 +25214,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               const echeance = (t) => {
                 if (!t || t.daysLeft == null) return { txt: '', ambre: false };
                 const H = t.heure ? heureCourteJ(t.heure) : '';
-                if (t.depasse && !t.retard) return { txt: tr('sj.ech.aVerifier'), ambre: true };
+                /* (1er déc., debutant-1) la VRAIE action : la limite n'est qu'estimée (vente + 7 j), elle est à LIRE (e-mail du bordereau) */ if (t.depasse && !t.retard) return { txt: tr('sj.ech.limiteALire'), ambre: true };
                 if (t.depasse) return { txt: tr('sj.ech.retard'), ambre: true };
                 if (t.daysLeft === 0) return { txt: H ? tr('sj.ech.aujH', { h: H }) : tr('sj.ech.auj'), ambre: true };
                 if (t.daysLeft === 1) return { txt: H ? tr('sj.ech.demainH', { h: H }) : tr('sj.ech.demain'), ambre: true };
