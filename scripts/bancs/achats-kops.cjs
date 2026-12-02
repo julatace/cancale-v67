@@ -141,8 +141,15 @@ const ATTENDU = { preparation: ['paye'], livraison: ['route'], retirer: ['p1', '
       dit(R.d2 === 'depasse' && R.toutDepasse.length === 1 && R.toutDepasse[0] === tx('p2'), `O4 « Dépassé » sur la seule date lue passée (${R.toutDepasse.length})`, R);
       dit(R.d1 === 'lue' && R.d3 === 'estimee', `O4 date lue ⇒ anneau (« ${R.d1} ») ; sans date lue ⇒ estimée (« ${R.d3} »), jamais « Dépassé »`, R);
       dit(/mondialrelay|mondial-relay/i.test(R.lien) && R.lien.includes('88530001') && R.copier, `O5 le n° mène au suivi du transporteur (${R.lien.slice(0, 80)}) ; « Copier » est là`, R);
-      if (ordi && th === 'sombre') await pg.screenshot({ path: path.join(SHOTS, `retirer-${W}-${th}.png`) });
-      else await pg.screenshot({ path: path.join(SHOTS, `retirer-${W}-${th}.png`) });
+      await pg.screenshot({ path: path.join(SHOTS, `retirer-${W}-${th}.png`) });
+      // O6 bis — la fenêtre d'un colis À RETIRER porte son code (gros, copiable) et son délai.
+      await pg.click(`[data-tt-ligne="${tx('p1')}"] [data-ak-geste="suivi"]`).catch(() => {});
+      const vuCode = await attendre(pg, () => !!document.querySelector('[data-ak-suivi] [data-ak-carte-code="1"] [data-ak-code="482913"]'), 10000);
+      const dl = await pg.evaluate(() => { const d = document.querySelector('[data-ak-suivi] [data-ak-carte-code] [data-ak-delai]'); return d ? d.getAttribute('data-ak-delai') : ''; });
+      dit(vuCode && dl === 'lue', `O6 la fenêtre d'un colis à retirer : le code et le délai lu (« ${dl} »)`);
+      await pg.waitForTimeout(400);
+      await pg.screenshot({ path: path.join(SHOTS, `suivi-retirer-${W}-${th}.png`) });
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
 
       // Terminées
       await pg.click('[data-ak-onglet="terminees"]'); await pg.waitForTimeout(400);
