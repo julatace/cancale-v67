@@ -82,7 +82,7 @@ export const BITS_MAC_CLE = 40;
 const K_CONV = 7, POLYS_CONV = [0o133, 0o171, 0o165];
 const N_INFO = BITS_ID + BITS_MAC_CLE, N_CODE = (N_INFO + K_CONV - 1) * POLYS_CONV.length;   // 198
 export const AMPLITUDE_CLE = 3.6;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
-export const MASQUE_MIN_CLE = 0.5, MASQUE_MAX_CLE = 2.5, SIGMA_REF_CLE = 7;
+export const MASQUE_MIN_CLE = 0.4, MASQUE_MAX_CLE = 2.5, SIGMA_REF_CLE = 7;
 const ALPHA_SYNC = 0.55, BETA_DATA = 0.835;   // α² ≈ 0,3 de l'énergie pour la synchro
 export const SEUIL_SYNC_CLE = 0.2;           // corrélation de la synchro (en plus de la somme de 40 bits)
 export const TENTATIVES_MAX_CLE = 32;        // décodages au plus par image (borne des faux positifs)
@@ -196,7 +196,10 @@ export function poserMarqueCle(rgba, w, h, { cle, id, amplitude = AMPLITUDE_CLE 
       const s = I[yb * W1 + xb] - I[ya * W1 + xb] - I[yb * W1 + xa] + I[ya * W1 + xa];
       const s2 = I2[yb * W1 + xb] - I2[ya * W1 + xb] - I2[yb * W1 + xa] + I2[ya * W1 + xa];
       const sig = Math.sqrt(Math.max(0, s2 / n - (s / n) * (s / n)));
-      const masque = Math.max(MASQUE_MIN_CLE, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
+      // Plancher des aplats proportionnel à la luminance (loi de Weber : un écart d'un niveau se voit sur un fond sombre,
+      // pas sur un fond studio clair) — mesuré : grain des aplats ≤ 0,5 % de leur luminance.
+      const plancher = MASQUE_MIN_CLE * Math.max(0.25, Math.min(1.2, (s / n) / 190));
+      const masque = Math.max(plancher, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
       const d = amplitude * masque * v, o = (y * w + x) * 4;
       for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
     }
