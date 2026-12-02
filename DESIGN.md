@@ -227,16 +227,17 @@ pas d'accent vert).
 
 ## 8. Les e-mails (`api/_lib/mail-verre.js`, `api/_lib/mail-gabarit.js`, `supabase/templates/`)
 
-**Règle visée** : les mêmes couleurs que l'app — fond `#22262B`, carte `#2E3339`, encre `#F1F4F2`, plein
-`#5BD68F` sous un mot `#13241A` ; en clair `#FFFFFF` / `#F3F3F3` / `#000000` / plein noir.
-**Contraintes HTML e-mail** : tableaux de mise en page (`role="presentation"`), styles EN LIGNE (le bloc
-`<style>` ne sert qu'au sombre et au téléphone), largeur 600 (table fantôme pour Outlook), aucune image
-obligatoire (le mot « VRM » remplace le logo bloqué), texte ≥ 14 px, un seul bouton (cellule colorée + lien
-en bloc, 48 px), liens https seulement, tout échappé. **Sombre par défaut** : les couleurs sombres écrites en
-ligne (un client qui ignore `prefers-color-scheme` reste sombre), `color-scheme: dark light`, et
-`prefers-color-scheme: light` / `[data-ogsc]` pour le clair.
-
-**État du code au 1er déc. (non conforme, à décider)** : `mail-verre.js` et les six modèles Supabase sont
-encore au « verre bleu » du 15 nov. — fond `#174C88` en dégradé `#1E5DA4` → `#0F2F57`, encre `#0C1D30`, lien
-`#0055B8`, nuit `#0C2848` / lien `#6CB4FF` — et clairs par défaut. Le bleu y est refusé par Julien ; la
-remise aux couleurs de l'app est un lot à part (gardes : `audit-emails-verre.cjs`, `scripts/modeles-email.cjs`).
+**Règle en vigueur (1er déc. soir, Julien choisit la direction C « App »)** : une « story produit », la même pour tous
+les e-mails. Le **haut graphite** `#22262B` (logo blanc monochrome, titre `#F1F4F2` 40/700, UNE phrase `#A8B1AC` de
+10 mots au plus, LE bouton vert de l'app `#5BD68F` sous un mot `#13241A`, 50 px, coins 12), puis **un visuel** : des
+écrans de l'app nets (`public/mails/v-*.jpg`, 600 × 300, fond graphite cuit dedans, hauteur réservée et texte
+alternatif) ou, quand l'e-mail porte de vrais chiffres ou un code, un **écran en HTML** (carte `#2E3339`). Le **bas
+blanc** : le reste en 16 px `#555`, puis au plus **deux chapitres** (titre de 3 mots, phrase de 6, écran
+`public/mails/ch-*.jpg` 520 × 260) — aucun dans un e-mail de code ou de sécurité. Le **pied** : 2 lignes au plus en
+13 px (raison · ne plus recevoir · gérer mes e-mails, puis « Envoyé par VRM · vrm.center »). La facture d'un vendeur :
+le nom de sa boutique, rien de VRM.
+**Contraintes HTML e-mail** : tableaux (`role="presentation"`), styles EN LIGNE (le bloc `<style>` ne sert qu'au
+sombre et au téléphone), largeur 600 (table fantôme d'Outlook), bouton VML sous Outlook, liens https seulement, tout
+échappé. Sombre : le bas passe en graphite (`prefers-color-scheme` et `[data-ogsc]`).
+Gardes : `audit-emails-verre`, `audit-emails-beaux` (B10 : longueurs), `audit-modeles-email`, `audit-mails-envoyes`.
+Images : `scripts/mails-neuf/rendre.cjs` ; aperçu de tous les e-mails et PDF : `scripts/mails-neuf/tous.cjs`.

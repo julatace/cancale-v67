@@ -100,3 +100,21 @@
   .vrm-pr[data-parrainage="ouvert"] > .n-vide { grid-column: 1 / -1; }
   .vrm-pr[data-parrainage="ferme"] { max-width: 640px; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   (1er déc., lot parrainage-visible) LA CARTE « INVITE UN VENDEUR » — src/parrainage/CarteParrainage.jsx
+   Aujourd'hui et Paramètres → Abonnement. La tête se touche (ouvre l'écran), trois nombres, UN bouton teinté.
+   ════════════════════════════════════════════════════════════════════════════ */
+.vrm-pc-tete { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--n-cible); padding: 14px 16px 10px; cursor: pointer; color: var(--n-encre); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.vrm-pc-tete:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; border-radius: var(--n-r-carte); }
+.vrm-pc-tete > .n-glyphe, .vrm-pc-tete > svg:last-child { flex: none; color: var(--n-encre-3, var(--n-encre-2)); }
+.vrm-pc-ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--n-carte-2); color: var(--n-encre); }
+.vrm-pc-textes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vrm-pc-titre { font: var(--n-t-corps-fort); }
+.vrm-pc-phrase { font: var(--n-t-second); color: var(--n-encre-2); }
+.vrm-pc-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 4px 16px 12px; }
+.vrm-pc-chiffres > div { min-width: 0; padding: 10px 8px; border-radius: 12px; background: var(--n-carte-2); text-align: center; }
+.vrm-pc-chiffres dt { font: var(--n-t-legende); color: var(--n-encre-2); }
+.vrm-pc-chiffres dd { margin: 2px 0 0; font: var(--n-t-section); color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-pc-pied { padding: 0 16px 16px; }
+.vrm-pc-pied .n-bouton { width: 100%; }
