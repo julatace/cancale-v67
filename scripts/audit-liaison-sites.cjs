@@ -139,7 +139,7 @@ const dit = (ok, nom, det) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : 
 const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' && !(v instanceof Set) ? Object.fromEntries(Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => [k, canon(v[k])])) : v);
 const egal = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 const tic = () => new Promise((ok) => setTimeout(ok, 15));
-const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const MARQUES = ['Nike', 'Adidas', 'New Balance', 'Asics', 'Salomon', 'Puma'];
 const marqueDe = (t) => { const x = String(t || '').toLowerCase(); return MARQUES.find((m) => x.includes(m.toLowerCase())) || null; };
 

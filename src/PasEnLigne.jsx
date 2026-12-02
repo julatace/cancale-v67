@@ -7,7 +7,7 @@
 // le geste ouvre l'achat (ou l'import) où il relie l'article à son annonce par SON N°.
 import React from 'react';
 import { tr, monnaie } from './i18n/index.js';
-import { SEUILS_PAS_EN_LIGNE } from './pasEnLigne.js';
+import { SEUILS_PAS_EN_LIGNE, nombrePasEnLigne, manquePrincipal } from './pasEnLigne.js';
 import './pas-en-ligne.css';
 
 // La phrase d'un manque, de la même source que le jugement (§5).
@@ -29,9 +29,30 @@ export function manquesDe(r) {
   if (ach && r.manques.pasRelies > 0) l.push({ sorte: 'pas-relie', n: r.manques.pasRelies });
   return l;
 }
+// (1er déc.) Le manque PRINCIPAL en UNE ligne (`manquePrincipal`) : plateformes et NOMBRE de comptes, jamais un
+// identifiant ; le détail compte par compte va sous « Pourquoi ? ».
+const NOM_PLATEFORME = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
+export function texteManquePrincipal(m) {
+  if (!m) return '';
+  if (m.sorte === 'sources') {
+    const sites = m.sites.map((x) => (x.n > 1 ? tr('pasEnLigne.court.site', { site: NOM_PLATEFORME[x.plateforme] || x.plateforme, n: x.n }) : (x.plateforme === 'vinted' && x.nom ? x.nom : (NOM_PLATEFORME[x.plateforme] || x.nom)))).join(', ');
+    return tr('pasEnLigne.court.sources', { sites });
+  }
+  if (m.sorte === 'ventes') return tr('pasEnLigne.court.ventes', { n: m.n });
+  if (m.sorte === 'ventes-pas-lues') return tr('pasEnLigne.court.ventesPasLues', { n: m.n });
+  if (m.sorte === 'pas-relie') return tr('pasEnLigne.manque.pasRelies', { n: m.n });
+  return tr('pasEnLigne.manque.sansNumero', { n: m.n });
+}
+// Le nombre écrit sur l'entrée d'Achats : le PROUVÉ, « au moins » s'il y a un doute ; rien de prouvé ⇒ « — ».
+export function texteNombrePasEnLigne(r) {
+  const nb = nombrePasEnLigne(r);
+  if (nb.n == null) return '—';
+  return nb.auMoins ? tr('pasEnLigne.auMoins', { n: nb.n }) : String(nb.n);
+}
 // La carte de Ma journée : { titre, detail }.
+// (1er déc.) « Au moins » dès qu'un doute existe : un total partiel ne se présente pas comme complet (§5).
 export const texteCartePasEnLigne = (r) => ({
-  titre: tr('pasEnLigne.carte.titre', { n: r.liste.length }),
+  titre: tr(nombrePasEnLigne(r).auMoins ? 'pasEnLigne.carte.titreAuMoins' : 'pasEnLigne.carte.titre', { n: r.liste.length }),
   detail: tr('pasEnLigne.carte.detail', { n: r.seuil }),
 });
 
@@ -69,7 +90,7 @@ function Ligne({ c, Photo, photosHors, onOuvrir, Bouton, coche = null }) {
 // (intégration 11nov-g2) `onCreerVinted(lignes)` : « Créer sur Vinted » EN SÉRIE pour les articles PROUVÉS
 // pas en ligne qui ont un N° (le N° est leur identité ; le brouillon rendu par Vinted le portera). Il coche,
 // puis lance ; rien n'est coché d'office. Sans N° : pas de case (rien ne relierait l'annonce à l'article).
-export function PasEnLigneDetail({ r, seuil, onSeuil, onOuvrir, onRelire, onAnnonces, Bouton, Segmente, Pourquoi, Photo, lirePhotos, onCreerVinted = null }) {
+export function PasEnLigneDetail({ r, seuil, onSeuil, onOuvrir, onRelire, onAnnonces, Bouton, Segmente, Photo, lirePhotos, onCreerVinted = null }) {
   const [photosHors, setPhotosHors] = React.useState(null);
   const [coches, setCoches] = React.useState(() => new Set());
   const [repli, setRepli] = React.useState(false);
@@ -84,25 +105,37 @@ export function PasEnLigneDetail({ r, seuil, onSeuil, onOuvrir, onRelire, onAnno
   }, [cleIds]);
   const seg = <Segmente label={tr('pasEnLigne.seuil')} value={String(seuil)} onChange={(v) => onSeuil(Number(v))}
     options={SEUILS_PAS_EN_LIGNE.map((j) => ({ v: String(j), l: tr('pasEnLigne.seuilJours', { n: j }), data: { 'data-pel-seuil': String(j) } }))} />;
-  if (r === undefined) return <div className="vrm-pel" data-pel="en-cours">{seg}<p className="vrm-pel-note" role="status">{tr('pasEnLigne.enCours')}</p></div>;
+  if (r === undefined) return <div className="vrm-pel" data-pel="en-cours"><p className="vrm-pel-note" role="status">{tr('pasEnLigne.enCours')}</p></div>;
   if (r === null || !r.su) return (
-    <div className="vrm-pel" data-pel="pas-su">{seg}
+    <div className="vrm-pel" data-pel="pas-su">
       <p className="vrm-pel-note" role="status"><b>—</b> {tr('pasEnLigne.pasSu')}</p>
       {onRelire ? <Bouton variante="secondaire" onClick={onRelire}>{tr('commun.reessayer')}</Bouton> : null}
     </div>
   );
+  // (1er déc., Julien : « rien de bon… aucun sens ») UN nombre (le prouvé ; « au moins » s'il y a un doute ; « — » si rien
+  // n'est prouvé), UNE phrase, le manque en UNE ligne, UN geste ; tout le détail (seuil, comptes un par un, articles à
+  // confirmer) sous « Pourquoi ? ».
+  const nb = nombrePasEnLigne(r);
+  const principal = manquePrincipal(r);
   const manques = manquesDe(r);
+  const relier = !!onAnnonces && ((r.peutEtreVendus || 0) > 0 || (r.manques.pasRelies > 0 && r.aConfirmer.some((c) => c.sorte === 'achat')) || (r.manques.sansNumero > 0 && r.aConfirmer.some((c) => c.sorte === 'num')));
+  const phrase = r.liste.length ? tr('pasEnLigne.carte.detail', { n: r.seuil }) : nb.n == null ? tr('pasEnLigne.rienProuve') : tr('pasEnLigne.aucun', { n: r.seuil });
   const creables = onCreerVinted ? r.liste.filter((c) => c.sorte === 'num' && c.numero) : [];
   const cochees = creables.filter((c) => coches.has(c.id));
   const cocheDe = (c) => (creables.includes(c) ? { oui: coches.has(c.id), basculer: () => setCoches((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; }) } : null);
   return (
-    <div className="vrm-pel" data-pel="lu" data-pel-n={String(r.liste.length)} data-pel-a-confirmer={String(r.aConfirmer.length)}>
-      {seg}
+    <div className="vrm-pel" data-pel="lu" data-pel-n={String(r.liste.length)} data-pel-a-confirmer={String(r.aConfirmer.length)} data-pel-peut-etre-vendus={String(r.peutEtreVendus || 0)}>
+      <div className="vrm-pel-tete" data-pel-nombre={nb.n == null ? '' : String(nb.n)} data-pel-au-moins={nb.auMoins ? '1' : '0'}>
+        <span className="vrm-pel-nombre">{texteNombrePasEnLigne(r)}</span>
+        <span className="vrm-pel-phrase">{phrase}</span>
+      </div>
+      {principal ? <p className="vrm-pel-manque" data-pel-manque-principal={principal.sorte}>{texteManquePrincipal(principal)}</p> : null}
+      {relier ? <Bouton variante="secondaire" data-pel-annonces="" onClick={onAnnonces}>{tr('pasEnLigne.voirAnnonces')}</Bouton> : null}
       {r.liste.length ? (
         <ul className="vrm-pel-liste" data-pel-liste="">
           {r.liste.map((c) => <Ligne key={c.id} c={c} Photo={Photo} photosHors={photosHors} onOuvrir={onOuvrir} Bouton={Bouton} coche={cocheDe(c)} />)}
         </ul>
-      ) : <p className="vrm-pel-note" data-pel-vide="">{tr(r.aConfirmer.length ? 'pasEnLigne.videProuve' : 'pasEnLigne.vide', { n: r.seuil })}</p>}
+      ) : null}
       {creables.length ? (
         <div className="vrm-pel-creer" data-pel-creer={String(cochees.length)}>
           <Bouton variante="secondaire" disabled={!cochees.length} data-pel-creer-vinted={String(cochees.length)} onClick={() => { onCreerVinted(cochees); setCoches(new Set()); }}>
@@ -110,19 +143,27 @@ export function PasEnLigneDetail({ r, seuil, onSeuil, onOuvrir, onRelire, onAnno
           </Bouton>
         </div>
       ) : null}
-      {r.aConfirmer.length ? (
-        <section className="vrm-pel-confirmer" data-pel-confirmer="">
-          <button type="button" className="vrm-pel-repli" aria-expanded={repli ? 'true' : 'false'} onClick={() => setRepli((x) => !x)}>
-            <span>{tr('pasEnLigne.aConfirmer', { n: r.aConfirmer.length })}</span><span aria-hidden="true">{repli ? '▴' : '▾'}</span>
-          </button>
-          <ul className="vrm-pel-manques" data-pel-manques="">
-            {manques.map((m, i) => <li key={i} className="is-ambre" data-pel-manque={m.sorte === 'source' ? m.etat : m.sorte}>{texteManque(m)}</li>)}
-          </ul>
-          {manques.some((m) => m.sorte === 'pas-relie' || m.sorte === 'sans-numero') && onAnnonces ? <Bouton variante="secondaire" className="vrm-b-petit" data-pel-annonces="" onClick={onAnnonces}>{tr('pasEnLigne.voirAnnonces')}</Bouton> : null}
-          {repli ? <ul className="vrm-pel-liste is-doute">{r.aConfirmer.map((c) => <Ligne key={c.id} c={c} Photo={Photo} photosHors={photosHors} onOuvrir={onOuvrir} Bouton={Bouton} />)}</ul> : null}
-        </section>
-      ) : null}
-      {Pourquoi ? <Pourquoi>{tr('pasEnLigne.pourquoi')}</Pourquoi> : null}
+      <details className="vrm-pel-pourquoi" data-pel-pourquoi="">
+        <summary>{tr('pasEnLigne.pourquoiTitre')}</summary>
+        <div className="vrm-pel-pourquoi-corps">
+          {seg}
+          {manques.length || (r.peutEtreVendus || 0) > 0 ? (
+            <ul className="vrm-pel-manques" data-pel-manques="">
+              {manques.map((m, i) => <li key={i} data-pel-manque={m.sorte === 'source' ? m.etat : m.sorte}>{texteManque(m)}</li>)}
+              {(r.peutEtreVendus || 0) > 0 ? <li data-pel-manque={r.manques.ventesSu === false ? 'ventes-pas-lues' : 'ventes'}>{tr(r.manques.ventesSu === false ? 'pasEnLigne.court.ventesPasLues' : 'pasEnLigne.court.ventes', { n: r.peutEtreVendus })}</li> : null}
+            </ul>
+          ) : null}
+          {r.aConfirmer.length ? (
+            <section className="vrm-pel-confirmer" data-pel-confirmer="">
+              <button type="button" className="vrm-pel-repli" aria-expanded={repli ? 'true' : 'false'} onClick={() => setRepli((x) => !x)}>
+                <span>{tr('pasEnLigne.aConfirmer', { n: r.aConfirmer.length })}</span><span aria-hidden="true">{repli ? '▴' : '▾'}</span>
+              </button>
+              {repli ? <ul className="vrm-pel-liste is-doute">{r.aConfirmer.map((c) => <Ligne key={c.id} c={c} Photo={Photo} photosHors={photosHors} onOuvrir={onOuvrir} Bouton={Bouton} />)}</ul> : null}
+            </section>
+          ) : null}
+          <p className="vrm-pel-note">{tr('pasEnLigne.pourquoi')}</p>
+        </div>
+      </details>
     </div>
   );
 }

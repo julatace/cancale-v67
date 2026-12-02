@@ -91,7 +91,7 @@ if (arg.includes('--prouve')) {
   }
   // La règle et ses deux voisines du Stock, copiées ensemble (mêmes imports relatifs).
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coque-h-'));
-  for (const n of ['stockSortie.js', 'stockRegles.js', 'stockEtageres.js']) fs.writeFileSync(path.join(dir, n), fs.readFileSync(path.join(RACINE, 'src', n), 'utf8'));
+  for (const n of ['stockSortie.js', 'stockRegles.js', 'stockEtageres.js', 'caseCapacite.js']) fs.writeFileSync(path.join(dir, n), fs.readFileSync(path.join(RACINE, 'src', n), 'utf8'));
   fs.writeFileSync(path.join(dir, 'ouRanger.js'), src.ranger);
   fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
   let R;
@@ -166,7 +166,10 @@ if (arg.includes('--prouve')) {
   const reg = bloc('const GROUPES_REGLAGES = [', 'const GROUPES_COMPTE');
   dit(!/id:'organisation',\s*type:/.test(reg) && /data-reglage-organisation="" onClick=\{\(\)=>setTab\('organisation'\)\}/.test(reg), '« Organisation » n’est plus une ligne de la liste ; son lien reste sous « Stock et rangement »');
   dit(!/Régime fiscal/.test(reg) && /lib:L\.statut/.test(reg), 'Paramètres dit « Statut » (jamais « Régime fiscal ») — le mot de `L`');
-  dit(/lib:L\.comptesLies/.test(reg), 'Paramètres dit « Comptes liés » — le mot de `L`');
+  // (1er déc., brancher-vrm) « Comptes liés » est fondu dans « Mes comptes » : la rangée porte le titre TRADUIT de l'écran réuni
+  // (`adist.titre`, le même que le Menu et l'en-tête), jamais un autre nom.
+  dit(/lib:(tr\('adist\.titre'\)|'Mes comptes')/.test(reg) && !/lib:'Comptes liés'/.test(reg),   // (la lecture texte résout tr() en français)
+    'Paramètres dit « Mes comptes » — le titre de l’écran réuni (adist.titre)');
   dit(/const d = capsMax > 0 \? \{ at: capsMax,/.test(A) && /data-etat-derniere-source=\{capsMax > 0 \? 'comptes' : 'diagnostic'\}/.test(A), 'la pastille : « Dernière capture » lit la même source que la liste des comptes');
   // La cloche.
   const C = sansCommentaires(src.centre);

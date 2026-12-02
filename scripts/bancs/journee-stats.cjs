@@ -23,7 +23,7 @@ const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number), THEMES = liste('THEMES', 'clair,sombre');
 const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-journee-stats'); fs.mkdirSync(SHOTS, { recursive: true });
@@ -125,11 +125,14 @@ async function stats(nav, port, W, sombre) {
     const w = await A.pg.evaluate(() => {
       const blocs = [...document.querySelectorAll('[data-ps-bloc]')].map((x) => x.getAttribute('data-ps-bloc'));
       const a = (k) => { const x = document.querySelector(`[data-ps-${k}]`); return x ? x.getAttribute(`data-ps-${k}`) : null; };
-      const segs = [...document.querySelectorAll('.n-ps-barre > *')].map((x) => x.querySelectorAll('button, [role="radio"]').length);
+      // (1er déc., lot argent-simple) La période est un menu compact sur la même ligne : ses options comptent comme ses choix.
+      const segs = [...document.querySelectorAll('.n-ps-barre > *')].map((x) => x.querySelectorAll('button, [role="radio"], option').length);
       return { blocs, segs, gestes: a('gestes'), auto: a('gestes-auto'), fav: a('fav-envoyes'), favV: a('fav-ventes'), autoN: a('auto'), autoSur: a('auto-sur'), barres: a('barres'), serieV: document.querySelector('[data-ps-serie="ventes"]').getAttribute('data-ps-serie-valeurs'),
         J: window.__JOURNAL, L: window.__LIGNES, T: window.__MAINTENANT };
     });
-    dit(w.blocs.join() === 'dernier,fait,favoris,activite,comptes' && w.segs.join() === '3,3', `S1 ${ou} : Pilotage — dernier geste, ce que VRM fait, messages aux favoris, activité quotidienne, comptes ; 3 segments et 3 périodes`, { blocs: w.blocs, segs: w.segs });
+    // (1er déc., lot argent-simple) Périmé sur main avant ce lot : « Retours et litiges » (29 nov.) s'ajoute aux blocs, et les
+    // rubriques sont quatre (Pilotage · Finances · Gains · Livreurs). On juge la règle : ces blocs dans cet ordre, 4 rubriques, 3 périodes.
+    dit(w.blocs.join() === 'dernier,fait,favoris,activite,comptes,retours' && w.segs.join() === '4,3', `S1 ${ou} : Pilotage — dernier geste, ce que VRM fait, messages aux favoris, activité quotidienne, comptes, retours ; 4 rubriques et 3 périodes`, { blocs: w.blocs, segs: w.segs });
     dit(w.autoN === '1' && w.autoSur === '3', `S1c ${ou} : « Automatisations actives · 1 sur 3 » (la valeur passée, dite telle quelle)`, [w.autoN, w.autoSur]);
     // S2 : recompté ICI depuis le journal et les ventes inventés (30 jours, aujourd'hui compris).
     const { deMs, finMs } = await A.pg.evaluate(() => { const fin = new Date(window.__MAINTENANT); fin.setHours(0, 0, 0, 0); fin.setDate(fin.getDate() + 1); const de = new Date(fin); de.setDate(de.getDate() - 30); return { deMs: de.getTime(), finMs: fin.getTime() }; });
@@ -159,14 +162,14 @@ async function stats(nav, port, W, sombre) {
       `S2c ${ou} : taux de réponse ${rel >= 3 ? Math.round(rep * 100 / rel) + ' %' : '—'} (${rep} sur ${rel} relus) et ${vend} ventes obtenues — recomptés depuis les réponses inventées`, { vue: rf.taux + ' ' + rf.rep + '/' + rf.rel + ' · ' + rf.obt, attendu: [rep, rel, vend] });
     // 7 j puis 90 j : N barres.
     for (const [lib, n] of [['7 j', 7], ['90 j', 90]]) {
-      await A.pg.locator('.n-ps-barre > *').nth(1).getByText(lib, { exact: true }).click();
+      await A.pg.locator('.n-ps-barre select').selectOption({ label: lib });
       await A.pg.waitForTimeout(250);
       const b = await A.pg.evaluate(() => document.querySelector('[data-ps-barres]').getAttribute('data-ps-barres'));
       dit(b === String(n), `S3b ${ou} : période ${lib} ⇒ ${n} barres`, b);
     }
     await A.pg.screenshot({ path: path.join(SHOTS, `stats-pilotage-90-${W}-${th}.png`) });
     await A.pg.locator('.n-ps-barre > *').nth(0).getByText('Finances', { exact: true }).click();
-    await A.pg.locator('.n-ps-barre > *').nth(1).getByText('30 j', { exact: true }).click();
+    await A.pg.locator('.n-ps-barre select').selectOption({ label: '30 j' });
     await A.pg.waitForTimeout(300);
     await A.pg.screenshot({ path: path.join(SHOTS, `stats-finances-${W}-${th}.png`), fullPage: true });
     const fz = await A.pg.evaluate(() => { const a = (k) => { const x = document.querySelector(`[data-ps-${k}]`); return x ? x.getAttribute(`data-ps-${k}`) : null; };

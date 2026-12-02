@@ -61,7 +61,13 @@ for(const a of accounts){
   rows.push({ id:`harvest_${uid}_listings`, data:{ capturedAt:iso(new Date(maintenant.getTime()-60000)), payload:{ items:[] } } });
 }
 for(const v of VENTES) if(v[5]) rows.push({ id:`harvest_${v[0]}_txn_${v[1]}`, data:{ capturedAt:iso(maintenant), payload:{ transaction:{ id:Number(v[1]), item_id:Number(v[1])+500000, status:450, status_title:'Commande finalisée', status_updated_at:iso(v[5]) } } } });
-rows.push({ id:'lbc_ventes', data:{ ventes:{} } });
+// (1er déc., tout-compter) Deux ACHATS LEBONCOIN inventés (côté acheteur, `isSeller: false`) : l'un ce mois-ci au total
+// payé lu (`prixListe` 56,90 €), l'autre ANNULÉ (jamais compté) ; et 50 achats Vinted au MÊME titre restent leurs lignes.
+const LBC_ACHAT_DATE=ceMois(1,14);
+rows.push({ id:'lbc_ventes', data:{ ventes:{
+  '555001':{ txId:'555001', isSeller:false, title:'Baskets inventées identiques', price:5000, prixListe:5690, dateVente:iso(LBC_ACHAT_DATE), stepStatus:'validation', stepLabel:'Terminé', account:'lbc-banc' },
+  '555002':{ txId:'555002', isSeller:false, title:'Baskets inventées identiques', price:4000, prixListe:4590, dateVente:iso(LBC_ACHAT_DATE), stepStatus:'cancelled', stepLabel:'Annulé', account:'lbc-banc' },
+} } });
 // Les achats INVENTÉS : [compte, tx, prix, statut, date]
 const ACHATS=[
   ['111','71001',40,'Transaction finalisée - L’acheteur a validé la commande',ceMois(1,9)],
@@ -74,6 +80,14 @@ for(const a of accounts){
   rows.push({ id:`harvest_${uid}_orders_purchased`, data:{ capturedAt:iso(maintenant), payload:{ my_orders:ACHATS.filter(x=>x[0]===uid).map(x=>({ transaction_id:Number(x[1]), title:'Achat inventé '+x[1], price:{amount:String(x[2]),currency_code:'EUR'}, status:x[3], date:iso(x[4]), conversation_id:null, transaction_user_status:'completed' })) } } });
 }
 rows.push({ id:'ebay_orders', data:{ orders:[] } });
+// (1er déc., tout-compter-2) Trois ACHATS eBAY inventés, rangés par le serveur (`ebay_achats`, forme de api/_lib/ebay-achats.js) :
+// l'un en euros (2 × 31,25 € = 62,50 €, « article seul »), l'un en DOLLARS (sa ligne, SANS montant : jamais converti), l'un ANNULÉ.
+const EBAY_ACHAT_DATE=ceMois(1,15);
+rows.push({ id:'ebay_achats', data:{ v:1, capturedAt:maintenant.getTime(), lusA:maintenant.getTime(), complet:true, achats:[
+  { id:'990001-0', orderId:'10-99999-00001', itemId:'990001', titre:'Baskets inventées identiques', centimes:6250, devise:'EUR', quantite:2, date:iso(EBAY_ACHAT_DATE), statut:'Complete', annulation:'' },
+  { id:'990002-0', orderId:'', itemId:'990002', titre:'Baskets inventées identiques', centimes:8000, devise:'USD', quantite:1, date:iso(EBAY_ACHAT_DATE), statut:'Complete', annulation:'' },
+  { id:'990003-0', orderId:'', itemId:'990003', titre:'Baskets inventées identiques', centimes:4000, devise:'EUR', quantite:1, date:iso(EBAY_ACHAT_DATE), statut:'Complete', annulation:'CancelComplete' },
+] } });
 const OV_PARTIEL={ '91002':{ buyPrice:'20', fees:'2' }, '91003':{ buyPrice:'15' } };
 const OV_COMPLET={ ...OV_PARTIEL, '91004':{ buyPrice:'30' } };
 const jourIso=(d)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -96,7 +110,7 @@ const FICHES_GROS={
 };
 const HORS=[{ id:'hb1', title:'Paire rattachée inventée', price:'120', date:`${GROS_DATE.getFullYear()}-${String(GROS_DATE.getMonth()+1).padStart(2,'0')}-${String(GROS_DATE.getDate()).padStart(2,'0')}`, source:'Fournisseur', numero:'30' }];
 // [montant, date] des lignes en gros et hors plateforme attendues.
-const AUTRES_ACHATS=[[325,GROS_DATE,'gros'],[50,GROS0_DATE,'gros'],[120,GROS_DATE,'hors']];
+const AUTRES_ACHATS=[[325,GROS_DATE,'gros'],[50,GROS0_DATE,'gros'],[120,GROS_DATE,'hors'],[56.9,LBC_ACHAT_DATE,'lbc'],[62.5,EBAY_ACHAT_DATE,'ebay'],[0,EBAY_ACHAT_DATE,'ebay-usd']];
 const COMPTA={ depenses:[{ id:'d1', date:jourIso(ceMois(1)), libelle:'Cartons inventés', cat:'Emballage', montant:12.5 }], packs:[], abonnements:[], fixes:[{ id:'f1', label:'Local inventé', montant:20 }] };
 
 function projette(row,select){
@@ -148,6 +162,10 @@ async function page(b, T, opts={}){
     const eq=/id=eq\.([^&]*)/.exec(u);
     if(eq&&eq[1]==='main') return j([projette({id:'main',data:opts.main||{}},S)]);
     if(eq) return j(rows.filter(r=>r.id===eq[1]).map(r=>projette(r,S)));
+    // (1er déc., tout-compter) Les lectures GROUPÉES de l'app (`id=in.(…)`, plusieurs lignes en une requête, chaque champ
+    // préfixé `d_`) : servies comme PostgREST — sans elles le banc rendait [] et `lbc_ventes` n'était jamais lue (§6.3).
+    const inn=/id=in\.\(([^)]*)\)/.exec(u);
+    if(inn){ const ids=inn[1].split(',').map(x=>x.replace(/"/g,'')); return j([{id:'main',data:opts.main||{}},...rows].filter(r=>ids.includes(r.id)).map(r=>projette(r,S))); }
     const lk=/id=like\.([^&]*)/.exec(u); if(lk){ const re=new RegExp('^'+lk[1].replace(/[.]/g,'\\.').replace(/[*%]/g,'.*')+'$'); return j(rows.filter(r=>re.test(r.id)).map(r=>projette(r,S))); }
     return j([]);
   });
@@ -247,6 +265,14 @@ const somme=(l,i)=>String(l.reduce((s,x)=>s+Math.round(x[i]*100),0));
                 const rat=corps.filter(r=>/Paire rattachée inventée/.test(r.join(' ')));
                 dit(rat.length===1&&rat[0][iFo]==='Grossiste inventé'&&rat[0][iMo]==='120,00',`achats : tableur — l’achat hors plateforme rattaché : UNE ligne, au nom du grossiste`,JSON.stringify(rat));
                 dit(/Grossiste invent/.test(t)&&/Dont frais/.test(t)&&/325,00/.test(t.replace(/[\u00a0\u202f]/g,' ')),`achats : le PDF dit le grossiste, « Dont frais » et 325,00`);
+                // (1er déc., tout-compter) L'achat Leboncoin : SA ligne, au total payé lu ; l'annulé jamais.
+                const lbcL=corps.filter(r=>r[iFo]==='Leboncoin');
+                dit(lbcL.length===1&&lbcL[0][iMo]==='56,90'&&lbcL[0][iS]==='Lu sur le site'&&lbcL[0].some(c=>/Transaction Leboncoin 555001/.test(c)),`achats : tableur — l’achat Leboncoin sur SA ligne, 56,90 lu sur le site, l’annulé absent`,JSON.stringify(lbcL));
+                // (1er déc., tout-compter-2) Les achats eBay : SA ligne en euros (62,50, « Article seul », « Commande eBay »),
+                // la ligne en dollars SANS montant et dite (« autre devise (USD) »), l'annulé absent.
+                const ebL=corps.filter(r=>r[iFo]==='eBay');
+                const ebEur=ebL.find(r=>r[iMo]==='62,50'), ebUsd=ebL.find(r=>/autre devise \(USD\)/.test(r.join(' ')));
+                dit(ebL.length===2&&!!ebEur&&ebEur[iS]==='Article seul'&&ebEur.some(c=>/Commande eBay 10-99999-00001/.test(c))&&!!ebUsd&&!ebUsd[iMo],`achats : tableur — eBay : 62,50 € sur SA ligne (commande), le dollar sans montant et dit, l’annulé absent`,JSON.stringify(ebL));
                 if(process.env.BANC_CAPTURE){ fs.writeFileSync(path.join(process.env.BANC_CAPTURE,`registre-achats-${T.nom.replace(' ','-')}.pdf`),pdf.octets); fs.writeFileSync(path.join(process.env.BANC_CAPTURE,`registre-achats-${T.nom.replace(' ','-')}.csv`),csv.octets); }
               }
             }

@@ -59,7 +59,7 @@ function Carte({ c, Photo, onDossier = null, onPasAPas = null }) {
   const tuile = <span className="vrm-lit-tuile" aria-hidden="true">{ICONES.photo}</span>;
   return (
     <article className="vrm-lit-carte" data-litige-carte={c.cle} data-litige-genre={c.genre} data-litige-plateforme={c.plateforme}
-      data-litige-num={c.num || ''} data-litige-limite={c.limite || ''} data-litige-limite-lue={c.limiteTexte ? '1' : '0'} data-litige-presse={c.presse ? '1' : '0'}>
+      data-litige-a-confirmer={c.aConfirmer ? '1' : undefined} data-litige-age={c.aConfirmer && c.ageEtatJ != null ? String(c.ageEtatJ) : undefined} data-litige-num={c.num || ''} data-litige-limite={c.limite || ''} data-litige-limite-lue={c.limiteTexte ? '1' : '0'} data-litige-presse={c.presse ? '1' : '0'}>
       <div className="vrm-lit-haut">
         {ph ? <P src={ph} alt="" loading="lazy" className="vrm-lit-photo" repli={tuile}/> : tuile}
         <div className="vrm-lit-textes">

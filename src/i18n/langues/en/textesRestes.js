@@ -50,7 +50,7 @@ export default {
   "porte.perime": "Offline, VRM only opens on a device checked less than 7 days ago.",
   "porte.dateHeure": "{date}, {heure}",
   "porte.deconnecter": "Sign out",
-  "reglages.liens.lib": "Linked accounts",
+  "reglages.liens.lib": "My accounts",
   "reglages.action.associer": "Link an address",
   "reglages.action.aConfirmer": {"one": "{n} address to confirm", "other": "{n} addresses to confirm"},
   "reglages.action.verifier": "Check",

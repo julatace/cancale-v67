@@ -122,7 +122,7 @@ export default {
   "emails.blocageSignaleProfil": "Bloqueo señalado por el perfil de Vinted",
   "emails.etatLu": " · estado leído el {date}",
   "emails.plusieursComptesSont": "Varias cuentas están asociadas a las direcciones de este email. No se elige ninguna arbitrariamente.",
-  "emails.associeAdresseBon": "Asocia esta dirección a la cuenta correcta en Cuentas vinculadas. El nombre no se adivina por el texto del email.",
+  "emails.associeAdresseBon": "Asocia esta dirección a la cuenta correcta en Mis cuentas. El nombre no se adivina por el texto del email.",
   "emails.expediteur": "Remitente",
   "emails.nonRenseigne": "No indicado",
   "emails.mailDate": "Email con fecha {date}",

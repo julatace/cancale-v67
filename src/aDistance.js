@@ -37,7 +37,7 @@ const ADIST_REPORTS = 40;                      // remise en attente au plus 40 f
 const ADIST_RE_ID = /^cmd_dist_[a-z0-9]{8,40}$/;
 const ADIST_RE_PRESENCE = /^presence_[a-f0-9]{16}$/;
 const ADIST_SITES = ['vinted', 'leboncoin', 'vestiaire'];
-// Les gestes permis, et sur quels sites. Rien d'autre ne part (jamais une suppression seule,
+// Les gestes permis, et sur quels sites. Rien d'autre ne part (jamais une suppression sans SA confirmation,
 // jamais une requête arbitraire, jamais un achat).
 const ADIST_GESTES = {
   repondre: ['vinted', 'leboncoin', 'vestiaire'],
@@ -52,7 +52,11 @@ const ADIST_GESTES = {
   // pause, suppression (confirmée, sans retour), publication ; Vestiaire réponse à une offre, offre aux « aimés » (recettes
   // APPRISES de son propre geste). Publier sur Vestiaire n'y est PAS : VRM n'y clique jamais « Publier » à sa place.
   favoris: ['vinted'], vacances: ['vinted'], creer: ['vinted'],
-  pause: ['leboncoin'], supprimer: ['leboncoin'], publier: ['leboncoin'],
+  pause: ['leboncoin'], supprimer: ['leboncoin', 'vinted'], publier: ['leboncoin'],
+  // 5.483 (1er déc., `repubmain` — Julien : « je supprime moi-même, ou VRM le fait la prochaine fois que j'ouvre ») : UNE
+  // annonce Vinted supprimée sur SON clic confirmé « sans retour » (`confirme`), depuis « Republier à la main », APRÈS ses
+  // photos enregistrées (src/republierMain.js). Exécutée par le chemin du clic du panneau (`supprimerVintedCoeur`, mêmes
+  // gardes : compte de l'onglet, dressing relu, vendue / fermée / brouillon refusées, 10 par heure, captcha, pause 403/429).
   offre: ['vestiaire'], aimes: ['vestiaire'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
@@ -198,7 +202,7 @@ function adistCommande(d) {
   }
   if (geste === 'supprimer') {
     const id = String(a.id == null ? '' : a.id);
-    if (!/^\d{6,12}$/.test(id)) return { refus: 'arguments' };
+    if (!(site === 'vinted' ? /^\d{4,15}$/ : /^\d{6,12}$/).test(id)) return { refus: 'arguments' };
     return out({ id, numero: String(a.numero || '').slice(0, 12), titre: String(a.titre || '').slice(0, 120) }, id);
   }
   if (geste === 'offre') {
