@@ -120,12 +120,12 @@ async function controles(racine, mut) {
   try { fs.rmSync(M.tmp, { recursive: true, force: true }); } catch (_) {}
   // ── W : le câblage ──
   const lire = (f) => { try { let s = fs.readFileSync(path.join(racine, f), 'utf8'); if (mut && mut.fichier === f && s.includes(mut.de)) s = s.replace(mut.de, mut.vers); return s.replace(/\/\/.*$/gm, ''); } catch (_) { return ''; } };
-  const ae = lire('src/ecrans/AnnoncesEgalite.jsx'), app = lire('src/App.jsx');
-  ok(/lireEbayTous\('ebay_inactives'/.test(ae) && /borneLecture\(lireInactivesEbay\(\)\)/.test(ae), 'W1 Annonces lit ebay_inactives');
+  const ae = lire('src/ecrans/AnnoncesEgalite.jsx') + '\n' + lire('src/ebayAnnonces.js'), app = lire('src/App.jsx');
+  ok(/lireEbayTous\('ebay_inactives'/.test(ae) && /m\.lireEbaySup\(/.test(ae) && /extrasEbay\(eb\.items, ebSup/.test(ae), 'W1 Annonces lit ebay_inactives');
   ok(/import\('\.\/ebayPariteVentes\.js'\)/.test(app) && !/from '\.\/ebayParite(Ventes)?\.js'/.test(app), 'W9 le démarrage (App.jsx) n’emporte AUCUNE règle eBay neuve : chargée à la demande');
-  ok(/lireEbayTous\('ebay_orders'/.test(ae) && /venduesEnAnnonces\(/.test(ae), 'W2 Annonces lit les ventes eBay');
-  ok(/tsCapture\(ligne && ligne\.capturedAt\)/.test(ae) && !/Date\.parse\(ligne\.capturedAt\)/.test(ae), 'W3 Annonces lit l’heure eBay par tsCapture (plus de Date.parse)');
-  ok(/cle: 'terminerEbay'/.test(ae) && /cle: 'remettreEbay'/.test(ae) && /gesteEbay\(k, choisis\[0\]\)/.test(ae), 'W4 les gestes eBay sont dans Annonces');
+  ok(/lireEbayTous\('ebay_orders'/.test(ae) && /venduesEnAnnonces\(cmd\.items/.test(ae), 'W2 Annonces lit les ventes eBay');
+  ok(/Number\(c\) \|\| Date\.parse\(String\(c\)\)/.test(ae) && !/Date\.parse\(ligne\.capturedAt\)/.test(ae), 'W3 Annonces lit l’heure eBay par tsCapture (plus de Date.parse)');
+  ok(/cle: 'terminerEbay'/.test(ae) && /cle: 'remettreEbay'/.test(ae) && /_EB\.actionsEbay\(/.test(ae) && /_EB\.gesteEbay\(k, choisis\[0\]/.test(ae), 'W4 les gestes eBay sont dans Annonces');
   ok(/EPV\.etatVenteEbayLigne\(c,/.test(app) && /EPV\.argentVenteEbayLigne\(c, \{ recu: montantRecuEbay \}\)/.test(app) && /prix: null, devise: 'EUR', vendu: null/.test(app), 'W5 Ventes : état et argent eBay par les règles (avant leur arrivée : « — », jamais le brut)');
   ok(!/prix: st && st\.value != null \? euro\(st\.value\)/.test(app), 'W6 Ventes ne montre plus le prix brut eBay comme montant');
   ok(!/lu: ligne && ligne\.capturedAt \? Date\.parse\(ligne\.capturedAt\)/.test(app) && /Number\(ligne\.capturedAt\) \|\| Date\.parse/.test(app), 'W7 fraîcheur eBay : millisecondes lues d’abord');
@@ -143,7 +143,7 @@ const MUTATIONS = [
   { nom: 'prix brut si frais inconnus', fichier: 'src/ebayPariteVentes.js', de: "return { prix: null, devise: 'EUR', vendu, deviseVendu, raison:", vers: "return { prix: vendu, devise: 'EUR', vendu, deviseVendu, raison:" },
   { nom: 'terminer sans confirmation', fichier: 'src/ebayParite.js', de: "  if (!oui) return { etat: 'annule' };\n  const r = await appel({ action: 'terminerannonce'", vers: "  const r = await appel({ action: 'terminerannonce'" },
   { nom: 'remettre vendue ailleurs', fichier: 'src/ebayParite.js', de: "const vendue = a.annonces.some((x) => x && x.etat === 'vendue');", vers: 'const vendue = false;' },
-  { nom: 'Annonces sans terminées', fichier: 'src/ecrans/AnnoncesEgalite.jsx', de: 'borneLecture(lireInactivesEbay()),', vers: 'borneLecture(Promise.resolve(null)),' },
+  { nom: 'Annonces sans terminées', fichier: 'src/ebayAnnonces.js', de: "lireEbayTous('ebay_inactives',", vers: "lireEbayTous('ebay_rien'," },
 ];
 
 (async () => {

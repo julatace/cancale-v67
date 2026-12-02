@@ -38,21 +38,10 @@ import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp)
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES } from '../articles/modele.js';
 import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce } from '../articles/sources.js';
-// (1er déc., ebay-parite) eBay comme Vinted dans Annonces : l'heure de capture lue juste, « Retirées », « Vendues », et ses gestes.
-import { tsCapture, inactivesEnAnnonces, venduesEnAnnonces, relanceDansAnnonces, annoncesEbayDe, terminerSurEbay, remettreSurEbay } from '../ebayParite.js';
-import { relanceProposable, numeroSorti } from '../ebayRelance.js';
-// La fraîcheur de la lecture des annonces eBay TERMINÉES, par compte#objet (une lecture ancienne ne propose pas « Remettre en vente »).
-const EBAY_INA_ANCIENNE = new Map();
-// (2 déc., budget-vitesse) Les terminées eBay : UNE lecture pour les deux passages de l'écran à l'ouverture (la liste, puis sa
-// relecture) — gardée 15 s ; une lecture ratée (null) n'est pas gardée.
-let _inaEb = null;
-const lireInactivesEbay = () => {
-  if (_inaEb && Date.now() - _inaEb.at < 15000) return _inaEb.p;
-  const p = lireEbayTous('ebay_inactives', 'items:data->items,capturedAt:data->>capturedAt', 'items');
-  _inaEb = { at: Date.now(), p };
-  Promise.resolve(p).then((v) => { if (v == null && _inaEb && _inaEb.p === p) _inaEb = null; }, () => { if (_inaEb && _inaEb.p === p) _inaEb = null; });
-  return p;
-};
+// (1er déc., ebay-parite ; 2 déc. : budget de démarrage) eBay comme Vinted : terminées, vendues et ses gestes vivent dans
+// src/ebayAnnonces.js, chargé quand la liste se LIT (cet écran est préchargé au calme, ce module non).
+let _EB = null;
+const chargerEB = () => import('../ebayAnnonces.js').then((m) => { _EB = m; return m; });
 import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
@@ -151,7 +140,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   const accs = (accounts || []).filter((a) => { if (!a || a.vinted_user_id == null) return false; const u = String(a.vinted_user_id);
     return !horsCompte({ accountId: u }) || (!!bloqueDe(u) && !supprimes.has(u)); });
   const manque = [];
-  const [vinted, ls, vr, eb, vc, annu, vcv, ebIna, ebCmd] = await Promise.all([
+  const [vinted, ls, vr, eb, vc, annu, vcv, ebSup] = await Promise.all([
     Promise.all(accs.map(async (acc) => {
       const uid = String(acc.vinted_user_id);
       let r; try { r = await borneLecture(fetchVintedListings(acc, 1, {})); } catch (_) { r = null; }
@@ -173,8 +162,7 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
     borneLecture(lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`)),
     // (1er déc., ebay-parite) eBay comme Vinted : ses annonces TERMINÉES sans vente (« Retirées ») et ses VENDUES (la commande
     // engagée prouve la vente ; une annonce vendue quitte la liste en ligne d'eBay). Projetées ; pas lues ⇒ rien n'en est tiré.
-    borneLecture(lireInactivesEbay()),
-    borneLecture(lireEbayTous('ebay_orders', SEL_EBAY_COMMANDES, 'orders')),
+    borneLecture(chargerEB().then((m) => m.lireEbaySup({ lireEbayTous, SEL_EBAY_COMMANDES }), () => null)),
   ]);
   const journal = load('vrm_liaison_sites', {}) || {};
   const out = [];
@@ -207,14 +195,10 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
   // eBay
   if (eb && Array.isArray(eb.items)) {
     // (1er déc., ebay-parite — bug mesuré) `capturedAt` est un NOMBRE de millisecondes (api/ebay.js), projeté en TEXTE :
-    // `Date.parse` rendait NaN ⇒ chaque annonce eBay « à confirmer », hors des totaux. `tsCapture` lit les deux formes.
-    const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, tsCapture(ligne && ligne.capturedAt)]));
-    const inaDe = new Map(((ebIna && ebIna.lignes) || []).map(({ compte, ligne }) => [compte && compte.ref, tsCapture(ligne && ligne.capturedAt)]));
-    const enLigneEb = eb.items;
-    const termineesEb = ebIna && Array.isArray(ebIna.items) ? inactivesEnAnnonces(ebIna.items, enLigneEb) : [];
-    const venduesEb = ebCmd && Array.isArray(ebCmd.items) ? venduesEnAnnonces(ebCmd.items, { engagee: commandeEbayEngagee, enLigne: enLigneEb }) : [];
-    for (const x of termineesEb) { const t = inaDe.get(x && x._compte); EBAY_INA_ANCIENNE.set(String(x._compte || '') + '#' + String(x.itemId), !(Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < JOUR)); }
-    out.push(...annoncesEbay([...eb.items, ...venduesEb, ...termineesEb].map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < JOUR }; }), {
+    // `Date.parse` rendait NaN ⇒ chaque annonce eBay « à confirmer », hors des totaux. les deux formes sont lues (millisecondes d'abord).
+    const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => { const c = ligne && ligne.capturedAt; return [compte && compte.ref, c == null || c === '' ? NaN : (Number(c) || Date.parse(String(c)))]; }));
+    const extrasEb = ebSup && _EB ? _EB.extrasEbay(eb.items, ebSup, { engagee: commandeEbayEngagee }) : [];
+    out.push(...annoncesEbay([...eb.items, ...extrasEb].map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < JOUR }; }), {
       numeroDe: (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis) || '',
       vintedDe: (x) => { const l = lienEbay(x && x.itemId); return l ? String(l.pairId) : ''; },
       propreDe: (x) => propreJournal(journal, 'eBay', x && x.itemId) }));
@@ -612,26 +596,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     { cle: 'pauseLbc', libelle: tr('actionsExt.pause'), icone: 'archive', phrase: tr('actionsExt.phrase', { site: 'Leboncoin' }),
       pour: (a) => lbcEnLigne(a).length > 0,
       juger: (sel) => (!sel.length ? { ok: false, raison: tr('egalite.selection.aucune') } : panneauEnRetard() ? { ok: false, raison: panneauEnRetard() } : { ok: true }) });
-  // (1er déc., ebay-parite — Julien : « tout comme Vinted pour eBay ») Les gestes qu'eBay PERMET, par les chemins de l'onglet eBay
-  // (src/ebayParite.js) : « Terminer sur eBay » (une annonce en ligne, SA confirmation, sans retour côté eBay) et « Remettre en
-  // vente » (une terminée sans vente : la règle `relanceProposable`, frais dits, SA confirmation). Une à la fois, jamais seul.
+  // (1er déc., ebay-parite — Julien : « tout comme Vinted pour eBay ») Les gestes qu'eBay PERMET, par les routes de l'onglet eBay
+  // (src/ebayAnnonces.js) : « Terminer sur eBay » et « Remettre en vente » (`relanceProposable`, frais dits). L'API eBay, pas
+  // l'extension : SA confirmation, une à la fois.
   const perduesEb = (() => { try { return load('vinted_pairs_lost', {}); } catch (_) { return null; } })();
-  const relanceDe = (a) => { const r0 = annoncesEbayDe(a, 'retiree').find((x) => x.inactive);
-    return relanceDansAnnonces(a, { relanceProposable, sortie: numeroSorti(a.numero || '', perduesEb), ancienne: r0 ? EBAY_INA_ANCIENNE.get(String(r0.compte || '') + '#' + String(r0.id)) !== false : true }); };
-  const unEbay = (sel) => (sel.length === 1 ? { ok: true } : { ok: false, raison: sel.length ? tr('egalite.action.unALaFois') : tr('egalite.selection.aucune') });
-  actions.push(
-    { cle: 'terminerEbay', libelle: tr('ebpar.action.terminer'), icone: 'trash', phrase: tr('ebpar.action.terminer.phrase'),
-      pour: (a) => annoncesEbayDe(a, 'enligne').length + annoncesEbayDe(a, 'aconfirmer').length === 1, juger: unEbay },
-    { cle: 'remettreEbay', libelle: tr('ebpar.action.remettre'), icone: 'restore', phrase: tr('ebpar.action.remettre.phrase'),
-      pour: (a) => relanceDe(a).propose, juger: unEbay });
-  const gesteEbay = (k, a) => { if (!a) return; (async () => {
-    const D = { appel: appelEbay, confirmer: askConfirm, corps: corpsCompteEbay, t: tr, euros: (n) => fmt(n) };
-    const x = k === 'terminerEbay' ? [...annoncesEbayDe(a, 'enligne'), ...annoncesEbayDe(a, 'aconfirmer')][0] : (relanceDe(a).annonce || null);
-    if (!x) return;
-    const r = k === 'terminerEbay' ? await terminerSurEbay(x, D) : await remettreSurEbay(x, a.numero, D);
-    if (r.texte) dire(r.texte);
-    if (r.etat === 'ok') { _inaEb = null; try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {} }
-  })(); };
+  if (_EB) actions.push(..._EB.actionsEbay({ tr, perdues: perduesEb }));
   // (28 nov., lot sneakers-cote) « Modifier en masse » : la sélection (tous sites) ouvre la feuille Sneakers · En masse, déjà cochée ;
   // là : −x % / prix / marque / pointure ⇒ récapitulatif (plancher prix mini / achat + 10 %) ⇒ SON « Appliquer » (src/sneakers/masse.js).
   // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
@@ -651,7 +620,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const onAction = (k, choisis) => {
     if (k === 'prixSites') { const a = choisis[0]; if (a && a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:prix-partout', { detail: String(a.numero) })); } catch (_) {} } return; }
     if (k === 'pauseLbc') { pauserLbc(choisis); return; }
-    if (k === 'terminerEbay' || k === 'remettreEbay') { gesteEbay(k, choisis[0]); return; }
+    if (_EB && _EB.GESTES_EBAY.includes(k)) { _EB.gesteEbay(k, choisis[0], { appel: appelEbay, confirmer: askConfirm, corps: corpsCompteEbay, t: tr, euros: (n) => fmt(n), perdues: perduesEb, dire,
+      relire: () => { try { window.dispatchEvent(new CustomEvent(EVT_RELIRE_ANNONCES)); } catch (_) {} } }); return; }
     if (k === 'masse') { poserPreselectionSneakers(choisis.flatMap((a) => a.annonces.filter((x) => x.etat === 'enligne').map((x) => x.site + ':' + x.id))); try { window.dispatchEvent(new CustomEvent('vrm:sneakers', { detail: 'masse' })); } catch (_) {} return; }
     if (k === 'agent') { setAgent(choisis); return; }
     if (k === 'partout') { const nums = choisis.map((a) => a.numero).filter(Boolean); if (nums.length) { try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} } return; }
