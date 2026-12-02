@@ -54,11 +54,12 @@ const DRESSING = () => ligne('listings', { nItems: 1, complete: true, payload: {
 const COMMANDES = (suffixe, at) => ligne(suffixe, { nItems: 1, payload: { my_orders: [{ transaction_id: suffixe === 'orders_sold' ? 990001 : 990002, title: 'Article essai vendu', price: { amount: '30.00', currency_code: 'EUR' }, status: 'Commande finalisée', status_title: 'Commande finalisée', date: iso(25) }] } }, at);
 const BOITE = () => ligne('inbox', { payload: { conversations: [] } });
 const BILLING = () => ligne('billing', { payload: {} });
+const CLOCHE = () => ligne('notifications', { payload: { notifications: [] } });
 const PANNES = { at: new Date().toISOString(), perime: false, pannes: [{ type: 'ventes', depuis: GEL }, { type: 'achats', depuis: GEL }] };
 const BASES = {
   N: () => ({ lignes: [MAIN(), PROFIL(), DRESSING()], captures: null }),
-  P: () => ({ lignes: [MAIN(), PROFIL(), DRESSING(), COMMANDES('orders_sold', GEL), COMMANDES('orders_purchased', GEL), BOITE(), BILLING()], captures: PANNES }),
-  O: () => ({ lignes: [MAIN(), PROFIL(), DRESSING(), COMMANDES('orders_sold'), COMMANDES('orders_purchased'), BOITE(), BILLING()], captures: { at: new Date().toISOString(), perime: false, pannes: [] } }),
+  P: () => ({ lignes: [MAIN(), PROFIL(), DRESSING(), COMMANDES('orders_sold', GEL), COMMANDES('orders_purchased', GEL), BOITE(), BILLING(), CLOCHE()], captures: PANNES }),
+  O: () => ({ lignes: [MAIN(), PROFIL(), DRESSING(), COMMANDES('orders_sold'), COMMANDES('orders_purchased'), BOITE(), BILLING(), CLOCHE()], captures: { at: new Date().toISOString(), perime: false, pannes: [] } }),
   X: () => ({ lignes: [MAIN(), PROFIL(), DRESSING()], captures: null, panneCommandes: true }),
 };
 
@@ -90,7 +91,7 @@ async function ouvrir(nav, { W, sombre, base, tab }) {
     if (/\/rest\/v1\/rpc\//.test(u)) return json(null);
     if (/\/rest\/v1\/vinted_accounts/.test(u)) return json(m === 'GET' ? COMPTE : []);
     if (!/\/rest\/v1\/app_data/.test(u)) return json([]);
-    if (base.panneCommandes && m === 'GET' && /orders_|inbox|billing/.test(u)) return json({ message: 'panne de lecture' }, 500);
+    if (base.panneCommandes && m === 'GET' && /orders_|inbox|billing|notifications/.test(u)) return json({ message: 'panne de lecture' }, 500);
     if (m === 'POST' || m === 'PATCH') return json(m === 'PATCH' ? [{ id: 'main' }] : [], m === 'POST' ? 201 : 200);
     if (m === 'DELETE') return json([]);
     const r = servir(base.lignes.map((l) => ({ updated_at: iso(0), ...l })), u, req.headers());
@@ -126,6 +127,9 @@ async function jouer(nav, etat, tab, W, theme) {
   const base = BASES[etat]();
   const T = `[${etat} ${tab} ${W}px ${theme}]`;
   const o = await ouvrir(nav, { W, sombre: theme === 'sombre', base, tab });
+  // L'écran de démarrage parti (la capture doit montrer l'écran, pas le logo).
+  await attendre(o.pg, () => o.pg.evaluate(() => { const d = document.getElementById('vrm-demarrage'); return !(d && !d.hasAttribute('data-sortie') && getComputedStyle(d).opacity !== '0'); }), 20000);
+  await o.pg.waitForTimeout(600);
   const attendu = { N: 'jamais', P: tab === 'messages' ? '' : 'panne', O: '', X: '' }[etat];
   if (attendu) {
     await attendre(o.pg, async () => (await lire(o.pg)).etat === attendu);
