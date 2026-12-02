@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.478.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -4543,6 +4543,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxCommander') {
       bordereauxCommanderCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // 5.478 (Julien, 1er déc. : « montre TOUS mes comptes ») : la liste de SES comptes, tous sites, en LECTURE seule.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'comptesPanneau') {
+      comptesPanneau().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteListes') {
@@ -30217,6 +30222,33 @@ async function bordereauxUnPdf(msg, sender) {
   try { noterDiag(charge ? 'bordereaux_un_pdf' : 'bordereaux_un_pdf_sans_lib'); } catch (_) {}
   return Object.assign({}, r, { assembler: charge });
 }
+// ══ 5.478 — TOUS SES COMPTES, POUR LE CHOIX DU PANNEAU (lecture seule, aucune requête vers un site) ══════════════════
+//  Vinted : ses lignes `vinted_accounts` (owner = sa session) ; Leboncoin : `lbc_accounts` (les comptes à lui, même règle
+//  que `comptesMiens`) ; Vestiaire : `vc_session.comptes` ; eBay : `ebay_comptes.comptes` (aucun jeton n'y est). Lectures
+//  PROJETÉES (jamais `select=data` entier). Rien n'agit d'ici : agir se fait sur le compte de l'onglet, comme toujours.
+async function comptesPanneau() {
+  const out = [];
+  const nomDe = (o, id) => String((o && (o.name || o.nom || o.login || o.pseudo || o.username || o.userName)) || id || '').slice(0, 60);
+  try {
+    const v = await avecDelai(getStoredAccounts({ ouNull: true }), 8000, null).catch(() => null);
+    if (Array.isArray(v)) for (const a of v) { const id = String((a && a.vinted_user_id) || ''); if (/^\d{1,20}$/.test(id)) out.push({ site: 'vinted', id, nom: nomDe({ login: a.login }, id) }); }
+  } catch (_) {}
+  let rows = null;
+  try { rows = await sbGet('app_data?id=in.(lbc_accounts,vc_session,ebay_comptes)&select=id,la:data->accounts,c:data->comptes'); } catch (_) { rows = null; }
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      if (!r) continue;
+      if (r.id === 'lbc_accounts' && r.la && typeof r.la === 'object') for (const [k, a] of Object.entries(r.la)) {
+        const src = a && a.source;
+        if ((a && a.sessionAt) || !src || (LBC_URL_MOI.test(String(src)) && !LBC_URL_AUTRUI.test(String(src)))) out.push({ site: 'leboncoin', id: String(k).slice(0, 80), nom: nomDe(a, String(k).replace(/^lbc-account:/, '')) });
+      }
+      if (r.id === 'vc_session' && r.c && typeof r.c === 'object') for (const [k, a] of Object.entries(r.c).slice(0, 20)) out.push({ site: 'vestiaire', id: String(k).slice(0, 80), nom: nomDe(a, k) });
+      if (r.id === 'ebay_comptes' && r.c) { const l = Array.isArray(r.c) ? r.c : Object.entries(r.c).map(([k, a]) => Object.assign({ id: k }, a || {})); for (const a of l.slice(0, 20)) { if (!a || a.actif === false || a.deconnecte === true) continue; const id = String(a.id || a.userId || a.username || ''); if (id) out.push({ site: 'ebay', id: id.slice(0, 80), nom: nomDe(a, id) }); } }
+    }
+  }
+  const vus = new Set();
+  return { ok: true, pasSu: !Array.isArray(rows), comptes: out.filter((c) => { const k = c.site + ':' + c.id; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 60) };
+}
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -30325,6 +30357,29 @@ async function carteListes(msg, sender) {
           for (const t of Array.isArray(ts) ? ts : []) { const c = String((t && t.carrier) || ''); const tx = parSuivi.get(String((t && t.suivi) || '')); if (tx && TRANSPORTEURS_CARTE[c] && !parTx.has(tx)) parTx.set(tx, c); }
           // 5.410 : la clé du transporteur aussi (la carte dessine SON logo, la copie de l'app).
           for (const x of lignes) if (parTx.has(x.tx)) { x.transporteurCle = parTx.get(x.tx); x.transporteur = TRANSPORTEURS_CARTE[x.transporteurCle]; }
+        }
+        // 5.478 (Julien, 1er déc. : « un colis déjà déposé sort de à imprimer, comme dans l'app ») : la règle de #1556
+        //    (`raisonDepartVente`, api/_lib/depart-vente.js) par le n° de SON bordereau — celui de l'e-mail, sinon celui lu
+        //    sur SON étiquette (`vrm_bord_transporteurs.pdf[tx].s`) — et la prise en charge LUE chez le transporteur (ligne
+        //    `depart_*` du serveur, `priseAt`) ou un e-mail du transporteur « en route / disponible / livré » sur CE n°.
+        //    Datée de plus d'un jour avant la vente ⇒ rien (l'identité est contredite). Un n° porté par deux ventes ⇒ rien.
+        const nSv = (v) => String(v || '').toUpperCase().replace(/[\s\u00a0-]+/g, '').trim();
+        const aEnv = lignes.filter((x) => x.etat === 'a_expedier');
+        if (aEnv.length) {
+          let eti = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; } catch (_) { eti = null; }
+          const svDe = new Map();
+          for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
+          const compte = new Map(); for (const k of svDe.values()) compte.set(k, (compte.get(k) || 0) + 1);
+          const ks = [...new Set(svDe.values())].filter((k) => compte.get(k) === 1);
+          if (ks.length) {
+            const [dps, ems] = await Promise.all([
+              sbGet(`app_data?id=like.depart_*&meta->>suivi=in.(${ks.join(',')})&meta->>priseAt=not.is.null&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>priseAt`).catch(() => null),
+              sbGet(`app_data?id=like.email_track_*&meta->>suivi=in.(${ks.join(',')})&meta->>status=in.(transit,available,delivered)&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>receivedAt`).catch(() => null)]);
+            const pris = new Map();
+            for (const d0 of [...(Array.isArray(dps) ? dps : []), ...(Array.isArray(ems) ? ems : [])]) { const k = nSv(d0 && d0.suivi), at = Date.parse((d0 && d0.at) || ''); if (k && Number.isFinite(at) && !pris.has(k)) pris.set(k, { at, carrier: String((d0 && d0.carrier) || '') }); }
+            for (const x of aEnv) { const k = svDe.get(x.tx), p0 = k && pris.get(k); if (!p0 || (x.date && p0.at < x.date - 24 * 3600000)) continue;
+              x.depose = { at: p0.at, carrier: TRANSPORTEURS_CARTE[p0.carrier] ? p0.carrier : '' }; }
+          }
         }
       }
     } catch (_) {}
