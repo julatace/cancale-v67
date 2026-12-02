@@ -54,6 +54,7 @@ import { gesteCorbeille, lireVentesImportees } from '../App.jsx';   // (10 nov.,
 import { LiveStatsCarte, REGLES_CARTE, useSourcesCarte, ArgentAVenirCarte, useNumAVenir } from '../App.jsx';
 // (11 nov., lot rapport-mois) « Rapport du mois » : le PDF (src/rapportMois.js), les lectures de catégories partagées.
 import { AUTH, lireExtrasRepartition } from '../App.jsx';
+import { lireEbayTous } from '../App.jsx';   // (1er déc., tout-compter-2) ses achats eBay rangés (`ebay_achats{suffixe}`)
 import { oublierReglageMontage } from '../App.jsx';   // (11 nov., intégration) l'écriture directe de la fiche oublie la lecture gardée
 import { moisRapportParDefaut, moisRapportChoix, donneesRapportMois, pdfRapportMois, nomFichierRapport, bornesMois, libelleMoisRapport } from '../rapportMois.js';
 import { margeParPlateforme } from '../margePlateforme.js';
@@ -2025,16 +2026,20 @@ const lireAchatsRegistre = async () => {
   // (1er déc., tout-compter — Julien : « comptabilise toutes les ventes, les achats ») Les achats LEBONCOIN (`lbc_ventes`,
   // côté acheteur `isSeller === false`) et VESTIAIRE (`vc_achats`), projetés, sous LA forme de la feuille « Relier un achat »
   // (`achatsAutresPourRelier`). Portés À CÔTÉ des achats Vinted (`_autres`) : `null` = pas lus (le registre le NOMME).
-  const [lbc, vc] = await Promise.all([
+  // (1er déc., tout-compter-2) + ses achats eBAY, rangés par le serveur (`ebay_achats{suffixe}`, chaque compte actif, PROJETÉS) :
+  // un compte illisible ⇒ « eBay » nommé dans ce qui manque (jamais compté vide).
+  const [lbc, vc, eb] = await Promise.all([
     lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`).catch(() => null),
     lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_achats&select=achats:data->achats`).catch(() => null),
+    lireEbayTous('ebay_achats', 'achats:data->achats', 'achats').catch(() => null),
   ]);
   const lbcAchats = Array.isArray(lbc) ? Object.values((lbc[0] && lbc[0].ventes) || {}) : null;
   const vcAchats = Array.isArray(vc) ? ((vc[0] && vc[0].achats) || {}) : null;
+  const ebayAchats = eb && !eb.illisibles.length ? eb.items : null;
   const brutLbc = new Map((lbcAchats || []).filter((x) => x && x.txId != null).map((x) => ['lbc:' + String(x.txId).trim(), x]));
   out._autres = {
-    achats: achatsAutresPourRelier({ lbcAchats, vcAchats, annulee: lbcAnnulee }).map((o) => ({ ...o, _brut: brutLbc.get(String(o.transaction_id)) || null })),
-    manque: [...(lbcAchats ? [] : ['Leboncoin']), ...(vcAchats ? [] : ['Vestiaire'])],
+    achats: achatsAutresPourRelier({ lbcAchats, vcAchats, ebayAchats, annulee: lbcAnnulee }).map((o) => ({ ...o, _brut: brutLbc.get(String(o.transaction_id)) || null })),
+    manque: [...(lbcAchats ? [] : ['Leboncoin']), ...(vcAchats ? [] : ['Vestiaire']), ...(ebayAchats ? [] : ['eBay'])],
   };
   return out;
 };

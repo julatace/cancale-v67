@@ -22,6 +22,11 @@ import { accessToken, modifierDonnee, lireDonnee, lireComptes, comptesActifs, ke
 import { fusionPageCommandesEbay } from './ebay-synchronisation.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { commandesASuivre, suivisDeFulfillments, fusionSuivis } from './ebay-livraison.js';   // (11 nov.) chaque appel sortant a un délai
+import { relireAchatsCompte } from './ebay-achats.js';   // (1er déc., tout-compter-2) ses ACHATS eBay rangés
+import { appelTrading } from './ebay-crm.js';
+import { lectureProjetee } from './ebay-alertes.js';
+import { portee } from './ebay.js';
+import { sbCle } from './cle.js';
 
 const EBAY_API = 'https://api.ebay.com';
 // ⚠️⚠️ (30 nov., lot ebay-complet-lecture) LA CAUSE DES VENTES eBAY INVISIBLES. La documentation de
@@ -137,9 +142,17 @@ async function relireCommandesCompteBrut({ owner, suffixe, token }) {
   // Un échec ici ne change rien à la relecture (les commandes sont rangées) : il est seulement dit (`suivis`).
   let suivis = null;
   if (r === true) { try { suivis = await relireSuivisCompte({ owner, suffixe, token: jeton, orders: toutes }); } catch (_) { suivis = { ok: false, reason: 'erreur' }; } }
+  // (1er déc., tout-compter-2 — Julien : « comptabilise toutes les ventes, les achats ») SES ACHATS eBAY, rangés
+  // (`ebay_achats{suffixe}`, api/_lib/ebay-achats.js) au plus toutes les 3 h par compte, sur LE MÊME jeton. Un échec ici
+  // ne change rien aux commandes rangées : il est seulement dit (`achats`).
+  let achats = null;
+  if (r === true) { try { achats = await relireAchatsCompte({ owner, suffixe, token: jeton }, depsAchats()); } catch (_) { achats = { ok: false, reason: 'erreur' }; } }
   return { ok: r === true, range: r === true, reason: r === true ? undefined : (r === null ? 'base' : 'ecriture'), status: r === true ? 200 : 503,
-    lues: toutes.length, pages: lu.pages.length, total: res && Number.isInteger(res.total) ? res.total : null, complet: !!(res && res.complet), capturedAt: at2, ...(suivis ? { suivis } : {}) };
+    lues: toutes.length, pages: lu.pages.length, total: res && Number.isInteger(res.total) ? res.total : null, complet: !!(res && res.complet), capturedAt: at2, ...(suivis ? { suivis } : {}), ...(achats ? { achats: { ok: achats.ok, range: achats.range, reason: achats.reason } } : {}) };
 }
+
+// Les dépendances de la relecture des achats (exportées pour la route `achats`, qui range ce qu'elle lit).
+export const depsAchats = () => ({ appel: appelTrading, modifierDonnee, lireProjection: lectureProjetee({ portee, cle: () => process.env.SUPABASE_SERVICE_KEY || '', sbCle }) });
 
 // ── (28 nov., ebay-livraison) LE SUIVI AUTOMATIQUE ─────────────────────────────
 // Julien : « n° de suivi lu chez eBay ⇒ En route puis Livrée, sans geste ». Pour les commandes PARTIES (au plus 6
