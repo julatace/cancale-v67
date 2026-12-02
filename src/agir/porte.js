@@ -70,6 +70,28 @@ export async function envoyerGeste({ site, compte, geste, distGeste, args, confi
   finally { enVol.delete(cle); }
 }
 
+// (1er déc., 5.483 `repubmain` — Julien : « je supprime moi-même, ou VRM le fait la prochaine fois que j'ouvre et que
+// l'extension est connectée ») LA SUPPRESSION DIFFÉRÉE de l'ancienne annonce d'une republication à la main. La porte dit
+// non (extension pas connectée à CE compte, ici ni sur un ordinateur allumé) : SA demande, confirmée « sans retour », est
+// déposée quand même dans la file — UNE commande, UN compte, UNE annonce, 24 h (`ADIST_MS`, la durée de la file : au-delà
+// elle se périme, rien ne part, l'écran le dit). L'extension l'exécutera quand CE compte sera ouvert dans un Chrome avec
+// l'extension, sous TOUTES ses gardes (compte de l'onglet, dressing relu, vendue / fermée refusée, plafond, captcha,
+// pause 403/429). SEUL ce geste passe ainsi : rien d'autre ne contourne la porte. Rend { ok, id } · { ok: false, raison }.
+export async function deposerSuppressionDifferee({ compte, id, numero = '', titre = '', confirme = false }) {
+  if (confirme !== true) return { ok: false, raison: 'confirmation' };
+  if (!/^\d{1,15}$/.test(String(compte || '')) || !/^\d{4,15}$/.test(String(id || ''))) return { ok: false, raison: 'arguments' };
+  if (!depsEnvoi || typeof depsEnvoi.deposer !== 'function') return { ok: false, raison: 'envoi-absent' };
+  const cle = ['vinted', String(compte), 'supprimer', String(id)].join('|');
+  if (enVol.has(cle)) return { ok: false, raison: 'deja' };
+  enVol.add(cle);
+  try {
+    const r = await depsEnvoi.deposer({ geste: 'supprimer', site: 'vinted', compte: String(compte), args: { id: String(id), numero: String(numero || ''), titre: String(titre || '') }, confirme: true, num: String(numero || '') });
+    if (r && r.deja) return { ok: true, id: r.deja, deja: true };
+    return r && r.id ? { ok: true, id: r.id } : { ok: false, raison: 'base' };
+  } catch (_) { return { ok: false, raison: 'base' }; }
+  finally { enVol.delete(cle); }
+}
+
 // (25 nov., 5.452 `envoisurs`) LE SUIVI : relit la commande déposée jusqu'à son issue RÉELLE (écrite par l'extension après
 // la réponse lue de Vinted) — src/agir/suivi.js dit la phrase. `surVue(vue)` : undefined → null (pas su) → la vue.
 // Rend une fonction d'arrêt. Sans lecteur posé par l'app : rien n'est relu (la vue reste « pas su »).
