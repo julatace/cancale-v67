@@ -124,6 +124,9 @@ import { modifierNeutre } from './_lib/neutre-cas.js';   // (11 nov., H14) le ba
 import { passageColisFrequent, MAX_LECTURES_VENDEUR, MAX_DEPARTS_VENDEUR, BUDGET_VENDEUR_MS, passageEtiquettes, MAX_PDF_VENDEUR_FREQUENT, BUDGET_ETIQUETTES_MS } from './_lib/colis-frequent.js';
 // (9 nov.) Les sondes de vrm.center/statut et leurs incidents automatiques (api/_lib/statut-sondes.js).
 import { passageSondes } from './_lib/statut-sondes.js';
+// (1er déc.) La sonde des captures : un type de lecture Vinted muet partout, une adresse morte (api/_lib/sonde-captures.js).
+import { passageSondeCaptures, requetesLignes, REQ_REPONSES, REQ_DIAGS, ID_SONDE, NEUTRE as NEUTRE_SONDE } from './_lib/sonde-captures.js';
+import { jourParis as jourParisSonde } from '../src/mesuresTerrain.js';
 import { groupeProduction, SIGNAUX as SIGNAUX_PROD, ECHECS_COLIS, refusEnSerie, purgerErreursAnciennes } from './_lib/alertes-production.js';
 import { pushConfigure } from './_lib/push.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
@@ -1786,6 +1789,62 @@ async function sondesStatut(maintenant = Date.now()) {
     alerter: (signaux) => alerterProduction(proprietaire, { signaux }),
   });
 }
+// ── (1er déc.) LA SONDE DES CAPTURES (api/_lib/sonde-captures.js) ────────────
+// Au matin et au soir : la dernière écriture de chaque type de capture sur tous les comptes
+// actifs, les adresses Vinted en 404/410 (`seen_urls`) et les compteurs des navigateurs
+// (`ext_appareil_*.diag`) — projections seules, toutes les pages. Un problème ⇒ le
+// PROPRIÉTAIRE prévenu (journal des alertes, type `captures`) et un e-mail si l'envoi est
+// configuré, une fois par jour et par problème. La ligne d'état est au propriétaire NEUTRE
+// (comparer-et-échanger sur `rev`). `_bancSondeCaptures` : le banc compte les envois et
+// les e-mails sans service (jamais posé en production).
+export const _bancSondeCaptures = { alerter: null, courriel: null };
+async function lireEtatSonde() {
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${NEUTRE_SONDE}&id=eq.${ID_SONDE}&select=data&limit=1`, { headers: HEADERS });
+    if (!r.ok) return undefined;
+    const j = await r.json().catch(() => undefined);
+    if (!Array.isArray(j)) return undefined;
+    return (j[0] && j[0].data) || null;
+  } catch (_) { return undefined; }
+}
+async function ecrireEtatSonde(precedent, etat) {
+  try {
+    const data = { ...etat, rev: (Number(precedent && precedent.rev) || 0) + 1 };
+    if (precedent) {
+      const filtre = precedent.rev != null && Number.isFinite(Number(precedent.rev)) ? `data->>rev=eq.${Number(precedent.rev)}` : 'data->>rev=is.null';
+      const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?owner=eq.${NEUTRE_SONDE}&id=eq.${ID_SONDE}&${filtre}&select=id`, {
+        method: 'PATCH', headers: { ...HEADERS, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify({ data, updated_at: new Date().toISOString() }) });
+      if (!r.ok) return false;
+      const j = await r.json().catch(() => null);
+      return Array.isArray(j) && j.length === 1;
+    }
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data`, {
+      method: 'POST', headers: { ...HEADERS, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify([{ owner: NEUTRE_SONDE, id: ID_SONDE, data, updated_at: new Date().toISOString() }]) });
+    return !!(r && r.ok);
+  } catch (_) { return false; }
+}
+async function sondeDesCaptures(maintenant = Date.now()) {
+  const proprietaire = (await proprietaireInstallation()) || '';
+  return passageSondeCaptures({
+    maintenant, jourDe: jourParisSonde,
+    lireLignes: async () => { const parts = await Promise.all(requetesLignes().map((q) => fetchPaginated(q))); return parts.some((p) => !Array.isArray(p)) ? null : parts.flat(); },
+    lireReponses: () => fetchPaginated(REQ_REPONSES),
+    lireDiags: () => fetchPaginated(REQ_DIAGS),
+    lireEtat: lireEtatSonde,
+    ecrireEtat: ecrireEtatSonde,
+    alerter: (signal) => (_bancSondeCaptures.alerter ? _bancSondeCaptures.alerter(signal, proprietaire) : alerterProduction(proprietaire, { signaux: [signal], vidange: false })),
+    courriel: async ({ sujet, texte }) => {
+      if (_bancSondeCaptures.courriel) return _bancSondeCaptures.courriel({ sujet, texte }, proprietaire);
+      const cfg = configurationRelances();
+      if (!cfg.pret || cfg.modeTest || !proprietaire) return null;   // pas configuré : rien (la notification suffit)
+      const adr = await adresseDuCompte(proprietaire);
+      if (!adr || adr.etat !== 'ok' || !adr.email) return null;
+      return envoyerSmtp({ hote: process.env.RELANCES_SMTP_HOTE, port: cfg.port, utilisateur: process.env.RELANCES_SMTP_UTILISATEUR, motDePasse: process.env.RELANCES_SMTP_MOT_DE_PASSE, de: process.env.RELANCES_EXPEDITEUR, nomDe: 'VRM', a: adr.email, sujet, texte });
+    },
+  });
+}
 // (11 nov.) Le journal des alertes de production (api/_lib/alertes-production.js),
 // au PROPRIÉTAIRE seul. `_bancSondes.envoyer` : le banc compte sans service de push.
 function alerterProduction(proprietaire, groupe) {
@@ -2047,6 +2106,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (9 nov.) Les sondes de /statut, aussi au matin et au soir (si GitHub ne passe pas).
     let sondes = null;
     if (!reveil && !horaire) { try { sondes = await sondesStatut(debutCron); } catch (e) { sondes = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (1er déc.) La sonde des captures, au matin et au soir (une alerte par jour et par problème au plus).
+    let sondeCaptures = null;
+    if (!reveil && !horaire) { try { sondeCaptures = await sondeDesCaptures(debutCron); } catch (e) { sondeCaptures = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (12 nov., agent2-fiabilite-prod) L'export du jour, au cron du SOIR seulement (le matin est chargé), borné à 90 s.
     let sauvegarde = null;
     if (soir && !horaire) { try { sauvegarde = await sauvegardeDuJour(90000); } catch (e) { sauvegarde = { fait: false, raison: String((e && e.message) || e).slice(0, 200) }; } }
@@ -2138,7 +2200,7 @@ async function passageDuCron(req, res, moment, bailEtat) {
     const { bilans, echecs } = lot;
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
-      bilans, ...(sondes ? { sondes } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
+      bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
   } catch (e) {
     // Une tâche planifiée qui répond 200 sur une panne n'apparaît nulle part :
     // le tableau de bord la compte réussie, et les rappels d'expédition
@@ -2149,4 +2211,4 @@ async function passageDuCron(req, res, moment, bailEtat) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures };   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

@@ -122,7 +122,7 @@ export default {
   "emails.blocageSignaleProfil": "Sperre vom Vinted-Profil gemeldet",
   "emails.etatLu": " · Status gelesen am {date}",
   "emails.plusieursComptesSont": "Mehrere Konten gehören zu den Adressen dieser E-Mail. Keines wird willkürlich gewählt.",
-  "emails.associeAdresseBon": "Ordne diese Adresse unter Verknüpfte Konten dem richtigen Konto zu. Der Name wird nicht aus dem E-Mail-Text geraten.",
+  "emails.associeAdresseBon": "Ordne diese Adresse unter Meine Konten dem richtigen Konto zu. Der Name wird nicht aus dem E-Mail-Text geraten.",
   "emails.expediteur": "Absender",
   "emails.nonRenseigne": "Nicht angegeben",
   "emails.mailDate": "E-Mail vom {date}",

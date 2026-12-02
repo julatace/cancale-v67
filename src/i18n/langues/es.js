@@ -1,5 +1,7 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
 import ecran_recherche_voix from './es/rechercheVoix.js';   // (1er déc.) la recherche à la voix
+import ecran_etat_lecture from './es/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
+import ecran_numeros_debutant from './es/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
 import ecran_cloture_simple from './es/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './es/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './es/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
@@ -39,7 +41,8 @@ import ecran_sneakers from './es/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './es/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './es/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './es/aDistance.js';
-import ecran_serveur from './es/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
+import ecran_serveur from './es/serveur.js';
+import ecran_brancher from './es/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './es/agir.js';
 import ecran_contre_offre from './es/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './es/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -62,7 +65,8 @@ import ecran_ext5428 from './es/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './es/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './es/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './es/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
-import ecran_achats_colis from './es/achatsColis.js';   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_achats_colis from './es/achatsColis.js';
+import ecran_achats_kops from './es/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_verre2 from './es/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './es/fiched.js';
 import ecran_vente_mail from './es/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -435,7 +439,7 @@ export default {
   "ecran.semaine": "Mi semana",
   "ecran.settings": "Ajustes",
   "ecran.stockvinted": "Stock Vinted",
-  "ecran.vintedaccounts": "Cuentas vinculadas",
+  "ecran.vintedaccounts": "Mis cuentas",
   // ── profil
   "profil.appareils": "Dispositivos conectados",
   "profil.changerPhoto": "Cambiar mi foto",
@@ -2516,6 +2520,7 @@ export default {
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,
+  ...ecran_brancher,
   ...ecran_connexions_ext,
   ...ecran_agir,
   ...ecran_messagesPro,
@@ -2568,6 +2573,7 @@ export default {
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
   ...ecran_achats_colis,
+  ...ecran_achats_kops,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
@@ -2579,4 +2585,6 @@ export default {
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_etat_lecture,
+  ...ecran_numeros_debutant,
 };
