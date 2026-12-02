@@ -58,12 +58,14 @@ async function passe(nav, W, sombre, b) {
   dit(pop, `${T} O1 la pop-up d'une vente porte « Où est-elle ? » (N°12)`);
   if (pop) {
     if (!sombre) await capture(o.pg, `ou-est-pop-${W}`);
+    await o.pg.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 3000 }).catch(() => {});   // (2 déc., fusion #1605) mesurer l'écran posé, pas une entrée en cours (échelle < 1)
     const hPop = await o.pg.evaluate(() => { const b = document.querySelector('[data-n-pop-ou-est="12"]'); const r = b.getBoundingClientRect(); const a = getComputedStyle(b, '::after'); return Math.round(r.height + 2 * Math.abs(parseFloat(a.top) || 0)); });
     dit(hPop >= 44, `${T} O1 « Où est-elle ? » de la pop-up : cible au doigt ≥ 44 px`, String(hPop));
     await o.pg.click('[data-n-pop-ou-est="12"]');
   }
   const ouvert = await attendre(o.pg, () => visible(o.pg, '[data-oe]'), 8000);
   if (ouvert) await o.pg.waitForTimeout(350);   // l'entrée (120 ms, légère mise à l'échelle) finie : on mesure la feuille posée
+  if (ouvert) await o.pg.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 3000 }).catch(() => {});   // (2 déc., fusion #1605) mesurer l'écran posé, pas une entrée en cours (échelle < 1)
   const r1 = ouvert ? await lire(o.pg) : null;
   dit(!!r1 && r1.num === '12' && r1.etat === 'range' && r1.rangee === '2' && r1.colonne === '3', `${T} O1 la feuille dit la case du N°12 : rangée 2, case 3`, JSON.stringify(r1));
   dit(!!r1 && r1.haut >= 60, `${T} O1 le N° en très grand (≥ 60 px)`, r1 && r1.haut);
