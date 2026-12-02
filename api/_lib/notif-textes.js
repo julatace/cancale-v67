@@ -84,6 +84,8 @@ export const FAMILLE_DE = {
   veille: 'rappels',
   // (28 nov.) « 3 annonces s'essoufflent » : une fois par jour au plus, ÉTEINT par défaut (`push_prefs.essouffle`, api/_lib/essoufflement-notif.js).
   essouffle: 'rappels',
+  // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : une par annonce et par période (api/_lib/baisse-notif.js).
+  baisse: 'rappels',
   // (11 nov.) « Me le rappeler » : un rappel que le vendeur a posé LUI-MÊME (api/_lib/rappels-perso.js).
   rappel: 'rappels',
   // (16 nov., lot abonnement-clair) Le rappel 3 jours avant un prélèvement de l'abonnement (api/_lib/rappel-prelevement.js).

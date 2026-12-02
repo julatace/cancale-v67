@@ -20,6 +20,10 @@
 //      fige, `prefers-reduced-motion` ⇒ aucun mouvement ;
 //   G7 la palette du jour : ni ambre, ni orange, ni rouge, ni capitales ;
 //   G8 le branchement (Aujourd'hui) et les textes en 5 langues, toutes les clés.
+//   G10 (1er déc., lot demarrage-visible) TROIS étapes (extension, compte, lecture) ;
+//      l'extension n'est cochée qu'INSTALLÉE ET CONNECTÉE à CE compte VRM (sa
+//      réponse `vrm.connecte` + le même `user_id`) ; une coche prouvée sous ses
+//      yeux entre en douceur (≤ 420 ms), jamais en mouvement réduit.
 // `--prouve` : chaque mutation doit rendre l'audit ROUGE.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -95,6 +99,21 @@ async function verifier(S) {
   dit(Object.keys(d).length > 20 && !longs.length, `G9 phrases et marches ≤ 8 mots (${longs.join(', ')})`);
   dit(Rg.ETAPES_BIEN_DEMARRER.every((c) => d[`acc.${c}.pourquoi`]) && /<PourquoiReplie label=\{tr\('acc\.pourquoi'\)\}/.test(J), 'G9b le détail de chaque étape sous « Pourquoi ? »');
   dit(/variante="plein" icone=\{Icon \? <Icon name=\{ICONES_GESTE\[cle\]/.test(J) && /icone=\{<Glyphe nom="chevron"/.test(J), 'G9c le geste et « Étape suivante » : icône + verbe');
+  // G10 (1er déc.) trois étapes, l'extension connectée à CE compte, la coche douce
+  dit(JSON.stringify(Rg.ETAPES_BIEN_DEMARRER) === '["extension","compte","lecture"]', `G10 trois étapes : extension, compte, premiers chiffres (${Rg.ETAPES_BIEN_DEMARRER})`);
+  const px = Rg.preuveExtensionConnectee;
+  dit(typeof px === 'function'
+    && px({ present: true, etat: { vrm: { connecte: true, user_id: 'u1' } }, uid: 'u1' }) === true
+    && px({ present: true, etat: { vrm: { connecte: true, user_id: 'u2' } }, uid: 'u1' }) === false
+    && px({ present: true, etat: { vrm: { connecte: false } }, uid: 'u1' }) === false
+    && px({ present: true, etat: null, uid: 'u1' }) === null
+    && px({ present: false, etat: { vrm: { connecte: true, user_id: 'u1' } }, uid: 'u1' }) === null, 'G10b extension cochée seulement installée ET connectée au même compte VRM (autre compte ⇒ non, muette ⇒ pas su)');
+  dit(etat({ extension: false }, 'extension') === 'afaire' && etat({ extension: null }, 'extension') === 'passu' && etat({ extension: false, comptes: true }, 'extension') === 'fait', 'G10c pas connectée ⇒ à faire ; un compte relié la prouve');
+  dit(/extension: extConnectee,/.test(App) && /preuveExtensionConnectee\(\{ present: ext\.present, etat: ext\.etat, uid: AUTH\.user && AUTH\.user\.id \}\)/.test(App) && !/extension: ext\.present \? true/.test(App), 'G10d Aujourd’hui passe la preuve « connectée », jamais « répond » seul');
+  const CB = sansCommentaires(C);
+  const mc = /\[data-ux-bd-neuf\] \.n-rangee-coche \{[^}]*animation: bd-coche (\d+)ms/.exec(CB);
+  dit(!!mc && +mc[1] <= 420 && /data-ux-bd-neuf/.test(BD), 'G10e la coche prouvée sous ses yeux entre en ≤ 420 ms');
+  dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\[data-ux-bd-neuf\] \.n-rangee-coche, \.bd-fini-coche \{ animation: none; \}/.test(CB), 'G10f mouvement réduit ⇒ coche posée, sans animation');
   return ko;
 }
 
@@ -115,6 +134,10 @@ async function verifier(S) {
     ['animation trop longue', 'css', 'animation: acc-entre 420ms', 'animation: acc-entre 1200ms'],
     ['ambre ajouté', 'css', '.acc-coche { color: var(--n-vert, #0F6B4C); }', '.acc-coche { color: var(--n-ambre); }'],
     ['geste sur une étape faite', 'jsx', '{!p.fait ? <Bouton variante="plein"', '{true ? <Bouton variante="plein"'],
+    ['cinq étapes', 'regle', "Object.freeze(['extension', 'compte', 'lecture'])", "Object.freeze(['extension', 'compte', 'lecture', 'numeros', 'fiscal'])"],
+    ['autre compte VRM accepté', 'regle', "String(v.user_id || '') === String(uid) ? true : false", 'true'],
+    ['extension qui répond suffit', 'app', 'extension: extConnectee,', 'extension: ext.present ? true : null,'],
+    ['coche animée en mouvement réduit', 'css', '[data-ux-bd-neuf] .n-rangee-coche, .bd-fini-coche { animation: none; }', '.bd-fini-coche { animation: none; }'],
   ];
   let rouges = 0;
   for (const [nom, ou, a, b] of MUT) {

@@ -338,7 +338,7 @@ export async function routeFavoris(req,res){
         decision=d=>verifierReservation(d,{owner,jeton:c.jeton,maintenant});
       }else if(c.action==='arreter')decision=d=>arreterFile(d,owner);
       else if(c.action==='clore')decision=d=>cloreIncertains(d,{owner,maintenant});
-      else if(c.action==='trancher')decision=d=>trancherIncertain(d,{owner,notificationId:c.notificationId,parti:c.parti,maintenant});   // 26 nov. : SON choix sur un envoi incertain
+      else if(c.action==='trancher')decision=d=>trancherIncertain(d,{owner,notificationId:c.notificationId,parti:c.parti,maintenant,preuve:c.preuve==='page'?'page':''});   // 26 nov. : SON choix sur un envoi incertain
       else throw new RefusFavoris('Commande inconnue.',400);
     }
     const r=await modifierNeutre(cle,decision);

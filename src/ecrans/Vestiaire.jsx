@@ -28,7 +28,8 @@ import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil
 import { VC_MODERATION, vcModerationGeste, compteursVc, VC_VENTE_ETAPES, VC_ANNONCE_ETATS, etapeMotVc, vcVenteAnnulee, numVcVente, numVcAnnonce, montantRecuVc, departsVc, etatAnnonceVcBrut, fraisVc, venteVcFraiche } from '../../api/_lib/vestiaire-regle.js';
 import { etatVenteVc, RANG_ETAT_VC } from '../etatVenteVc.js';   // (15 nov.) l'état d'une vente Vestiaire PAR SES ÉTAPES (jamais le code machine)
 import { texteEtatVc } from '../etatVenteVcTexte.js';
-import { resumeVentesVc } from '../resumeVentesVc.js';   // (1er déc.) annulées · en cours · finalisées, vendu, bénéfice, à venir
+import { resumeVentesVc } from '../resumeVentesVc.js';
+import { jourParis } from '../dateParis.js';   // (2 déc.) le jour de Paris, jamais la date UTC (audit-dates-paris)   // (1er déc.) annulées · en cours · finalisées, vendu, bénéfice, à venir
 import PastilleTransporteur from '../PastilleTransporteur.jsx';
 import { transporteurDuColis } from '../transporteursVisuels.js';
 import { texteBenefice, euros as eurosLigne } from '../beneficeLigne.js';
@@ -759,7 +760,7 @@ function ResumeVentesVc({ liste }) {
           <span style={lib}>{tr('vcventes.res.benefice')}</span><span style={val}>{r.benefice.eur == null ? PAS_SU.vide : eur(r.benefice.eur)}</span>
           {r.benefice.sur && r.benefice.n < r.benefice.sur ? <span style={pied}>{tr('vcventes.res.sur', { n: r.benefice.n, total: r.benefice.sur })}</span> : null}
         </div>
-        <div style={tuile} data-vc-res-avenir={Math.round(r.aVenir.eur * 100)} data-vc-res-avenir-prevu={r.aVenir.prevu ? new Date(r.aVenir.prevu).toISOString().slice(0, 10) : ''}>
+        <div style={tuile} data-vc-res-avenir={Math.round(r.aVenir.eur * 100)} data-vc-res-avenir-prevu={r.aVenir.prevu ? jourParis(r.aVenir.prevu) : ''}>
           <span style={lib}>{tr('vcventes.res.aVenir')}</span><span style={val}>{r.aVenir.n || !r.aVenir.manque ? eur(r.aVenir.eur) : PAS_SU.vide}</span>
           {r.aVenir.prevu ? <span style={pied}>{tr('vcventes.res.vers', { date: dateCourteVc(new Date(r.aVenir.prevu).toISOString()) })}</span> : r.aVenir.manque ? <span style={pied}>{tr('vcventes.res.auMoins')}</span> : null}
         </div>

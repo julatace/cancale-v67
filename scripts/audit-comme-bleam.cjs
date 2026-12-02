@@ -162,7 +162,7 @@ async function auditerRepub() {
 // ── LES FAVORIS ─────────────────────────────────────────────────────────────
 const JETON = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const ACC = { vinted_user_id: UID, domain: 'www.vinted.fr', access_token: 'jeton' };
-function monterFav({ offre = true, aimes = 1, fiche = { numero: '41', min: '40' }, achat = null, message = 'Bonjour {username} !', store, apresReponse, prixFil = false, cloche = ['n-banc', 'n-autre'] } = {}) {
+function monterFav({ offre = true, aimes = 1, fiche = { numero: '41', min: '40' }, achat = null, message = 'Bonjour {username} !', store, apresReponse, prixFil = false, cloche = ['n-banc', 'n-autre'], apresOffre } = {}) {
   // 5.410.5 : la VRAIE forme mesurée le 20 nov. — chaque photo porte `is_suspicious: false` (réponse normale, 200).
   const photosVraies = [{ id: 1, is_suspicious: false }, { id: 2, is_suspicious: false }];
   const conv = { id: 301, opposite_user: { id: 201, login: 'pseudo_banc' }, transaction: { id: 5001, item_id: 101, ...(prixFil ? { item: { id: 101, price: { amount: '50.0', currency_code: 'EUR' }, photos: photosVraies } } : {}) }, allow_reply: true, messages: [] };
@@ -174,7 +174,7 @@ function monterFav({ offre = true, aimes = 1, fiche = { numero: '41', min: '40' 
       if (e.methode === 'PUT' && /\/mark_as_read$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
       if (e.methode === 'GET' && /\/api\/v2\/conversations\/\d+$/.test(e.chemin)) return { status: 200, body: { conversation: conv } };
       if (e.methode === 'GET' && /\/api\/v2\/transactions\/\d+$/.test(e.chemin)) return { status: 200, body: { transaction: { id: 5001, item_id: 101, item: { id: 101, price: { amount: '50.0', currency_code: 'EUR' }, photos: photosVraies } } } };
-      if (e.methode === 'POST' && /\/offers$/.test(e.chemin)) return { status: 200, body: { code: 0 } };
+      if (e.methode === 'POST' && /\/offers$/.test(e.chemin)) { if (apresOffre) apresOffre(f); return { status: 200, body: { code: 0 } }; }
       if (e.methode === 'POST' && /\/replies$/.test(e.chemin)) { if (apresReponse) apresReponse(f); return { status: 200, body: { code: 0 } }; }
       return { status: 404, body: {} };
     } });
@@ -196,31 +196,33 @@ const corpsDe = (f, re) => f.j.vinted.filter((v) => re.test(v.chemin)).map((v) =
 async function auditerFavoris() {
   { const f = monterFav(); const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const c = corpsDe(f, /conversations$/)[0] || {};
-    const off = (f.ctx.__vrmPausesVues || []).filter((x) => x[0] === 'favori:offreBleam');
+    const off = (f.ctx.__vrmPausesVues || []).filter((x) => x[0] === 'favori:offre-message');   // 5.476 : l'offre d'abord, puis 8–20 s, puis le message
     const o = corpsDe(f, /offers$/)[0];
-    dit(r && r.json && r.json.resultat === 'envoye' && seqFav(f) === 'CMO' && c.initiator === 'seller_enters_notification', 'F1 — conversation (`seller_enters_notification`) → message → offre, dans cet ordre, sans `mark_as_read` (Bleam ne le fait pas pour un favori)', `${seqFav(f)} ${JSON.stringify(c)} ${JSON.stringify(r && r.json)}`);
-    dit(off.length === 1 && off[0][1] >= 11000 && off[0][1] <= 18000, 'F2 — l’offre part 11 à 18 s après le message (jamais plus tôt que chez Bleam, 11,0 s) (dans la même conversation)', JSON.stringify(off));
+    dit(r && r.json && r.json.resultat === 'envoye' && seqFav(f) === 'COM' && c.initiator === 'seller_enters_notification', 'F1 — conversation (`seller_enters_notification`) → offre → message (5.476 : l’offre d’abord, sa décision du 27–28 nov.), sans `mark_as_read`', `${seqFav(f)} ${JSON.stringify(c)} ${JSON.stringify(r && r.json)}`);
+    dit(off.length === 1 && off[0][1] >= 8000 && off[0][1] <= 20000, 'F2 — le message part 8 à 20 s après l’offre (dans la même conversation)', JSON.stringify(off));
     dit(o && o.offer && o.offer.price === '45', 'F3 — au prix de SA règle (−10 % de 50 € = 45 €), au-dessus du prix mini (40 €)', JSON.stringify(o));
     dit(((f.store.vrmActions || {})[UID] || []).length === 3, 'F4 — 3 écritures comptées (conversation, message, offre) ; la lecture marquée ne compte pas', JSON.stringify(f.store.vrmActions)); }
   { const f = monterFav({ aimes: 2 }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const m = (corpsDe(f, /replies$/)[0] || {}).reply || {};
     dit(/plusieurs de mes articles/.test(m.body || '') && /pseudo_banc/.test(m.body || ''), 'F5 — la personne aime 2 articles de ce compte ⇒ le message « lot » (son pseudo posé)', m.body);
-    const f2 = monterFav({ aimes: 2, store: JSON.parse(JSON.stringify(f.store)) }); await f2.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
+    const st2 = JSON.parse(JSON.stringify(f.store)); delete st2.vrmFavorisFaits;   /* 5.476 : un AUTRE favori de la même personne (le registre « jamais deux fois » est par article) */
+    const f2 = monterFav({ aimes: 2, store: st2 }); await f2.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const m2 = (corpsDe(f2, /replies$/)[0] || {}).reply || {};
     dit(m2.body && !/plusieurs de mes articles/.test(m2.body), 'F5b — une seule fois par personne : la fois suivante, le message choisi', m2.body); }
   { const f = monterFav({ fiche: { numero: '41' } }); const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const o6 = corpsDe(f, /offers$/)[0];
-    dit(r.json.resultat === 'envoye' && seqFav(f) === 'CMO' && o6 && o6.offer.price === '45', 'F6 — 5.410.8 (Julien : « comme Bleam ») : ni prix mini ni achat ⇒ l’offre part QUAND MÊME, au % réglé (45 €), après le message', `${seqFav(f)} ${JSON.stringify(o6)}`); }
+    dit(r.json.resultat === 'envoye' && seqFav(f) === 'COM' && o6 && Number(o6.offer.price) === 45, 'F6 — 5.410.8 (Julien : « comme Bleam ») : ni prix mini ni achat ⇒ l’offre part QUAND MÊME, au % réglé (45 €), avant le message', `${seqFav(f)} ${JSON.stringify(o6)}`); }
   { const f = monterFav({ fiche: { numero: '41', min: '48' } }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const o7 = corpsDe(f, /offers$/)[0];
-    dit(seqFav(f) === 'CMO' && o7 && o7.offer.price === '48', 'F7 — l’offre de sa règle (45 €) sous le prix mini (48 €) ⇒ REMONTÉE à 48 €, jamais dessous', `${seqFav(f)} ${JSON.stringify(o7)}`); }
+    dit(seqFav(f) === 'COM' && o7 && Number(o7.offer.price) === 48, 'F7 — l’offre de sa règle (45 €) sous le prix mini (48 €) ⇒ REMONTÉE à 48 €, jamais dessous', `${seqFav(f)} ${JSON.stringify(o7)}`); }
   { const f = monterFav({ fiche: { numero: '41', min: '50' } }); const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
-    dit(r.json.resultat === 'envoye' && seqFav(f) === 'CM', 'F17 — prix mini au prix de l’annonce (50 €) ⇒ aucune offre possible (le message, qui ne l’annonce pas, part)', seqFav(f)); }
+    // 5.476 : comme le chemin de sa décision du 27–28 nov. — l'offre demandée impossible (plancher au prix) ⇒ ni offre ni message, dit.
+    dit(r.json.resultat === 'ignore' && r.json.raison === 'offre_sous_plancher' && seqFav(f) === 'C', 'F17 — prix mini au prix de l’annonce (50 €) ⇒ aucune offre possible : rien d’écrit, « sous le plancher »', seqFav(f) + ' ' + JSON.stringify(r.json)); }
   { const f = monterFav({ message: 'Bonjour {username}, je te propose une offre dessus !' }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     dit(seqFav(f) === 'COM', 'F18 — un texte qui ANNONCE une offre ⇒ l’offre part AVANT lui (jamais une offre annoncée qui n’existe pas)', seqFav(f)); }
   { const f = monterFav({ fiche: { numero: '41', min: '50' }, message: 'Bonjour {username}, je te propose une offre dessus !' }); const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     dit(r.json.resultat === 'ignore' && !/[MO]/.test(seqFav(f)), 'F18b — texte qui annonce une offre, offre impossible (plancher au prix) ⇒ ni offre ni message', `${seqFav(f)} ${JSON.stringify(r.json)}`); }
-  { const f = monterFav({ cloche: ['n-autre'] }); const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
+  { const f = monterFav({ cloche: ['n-autre'] }); f.ctx.__vrmPage = { cloche: 'nulle-part', notifsLues: [{ page: 1, tot: 1, l: [{ id: 'n-autre', link: '' }] }] }; const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     dit(r.json.resultat === 'ignore' && r.json.raison === 'favori_trop_ancien' && seqFav(f) === '', 'F19 — le favori n’est plus dans la cloche de Vinted (trop ancien) ⇒ rien n’est écrit, sauté et dit', `${seqFav(f)} ${JSON.stringify(r.json)}`); }
   { const f = monterFav({ fiche: { numero: '41' }, achat: '30' }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const f2 = monterFav({ fiche: { numero: '41' }, achat: '42' }); await f2.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
@@ -228,8 +230,8 @@ async function auditerFavoris() {
     dit(o8 && o8.offer.price === '45' && o8b && o8b.offer.price === '46.20', 'F8 — sans prix mini, le plancher est l’achat + 10 % (30 € ⇒ 33 € : offre à 45 € ; 42 € ⇒ 46,20 € : offre remontée à 46,20 €)', `${JSON.stringify(o8)} / ${JSON.stringify(o8b)}`); }
   { const f = monterFav({ message: 'Je vous propose {prix} !' }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     dit(seqFav(f) === 'COM', 'F9 — un message qui annonce le prix de l’offre ({prix}) garde l’ordre d’avant : offre puis message (jamais un prix annoncé pour une offre pas faite)', seqFav(f)); }
-  { const f = monterFav({ apresReponse: (ff) => { ff.store.vrmToutArrete = { on: true, at: Date.now() }; } }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
-    dit(seqFav(f) === 'CM', 'F10 — « Tout arrêter » pendant l’attente de l’offre ⇒ l’offre ne part pas', seqFav(f)); }
+  { const f = monterFav({ apresOffre: (ff) => { ff.store.vrmToutArrete = { on: true, at: Date.now() }; } }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
+    dit(seqFav(f) === 'CO', 'F10 — « Tout arrêter » pendant l’attente du message (après l’offre) ⇒ le message ne part pas', seqFav(f)); }
   { const f = monterFav({ store: { vrmCommeBleam: { favoris: false } } }); await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const c = corpsDe(f, /conversations$/)[0] || {};
     // 5.414 : la conversation est ouverte PAR LA PAGE (la ligne du favori cliquée dans la cloche) — c'est Vinted qui écrit
@@ -240,7 +242,9 @@ async function auditerFavoris() {
   { const f = monterFav({ prixFil: true }); const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const seq = f.j.vinted.map((v) => `${v.methode} ${String(v.chemin).replace(/\d+/g, '#')}`).join(' | ');
     const pc = (f.ctx.__vrmPausesVues || []).find((x) => x[0] === 'favori:cloche');
-    dit(r.json.resultat === 'envoye' && seq === 'GET /inbox-notifications/v#/notifications | POST /api/v#/conversations | GET /api/v#/conversations/# | POST /api/v#/conversations/#/replies | POST /api/v#/transactions/#/offers' && pc && pc[1] >= 3800, 'F12 — exactement les 5 requêtes de Bleam, dans son ordre (la cloche, ≥ 3,8 s, la conversation, sa relecture, le message, l’offre)', seq + ' ' + JSON.stringify(pc)); }
+    // 5.476 (`favorispage`) : plus aucune lecture de la cloche par requête ; toutes celles-ci sont celles de la PAGE.
+    void pc;
+    dit(r.json.resultat === 'envoye' && seq === 'POST /api/v#/conversations | GET /api/v#/conversations/# | POST /api/v#/transactions/#/offers | POST /api/v#/conversations/#/replies' && f.j.vinted.every((v) => v.parPage), 'F12 — 4 requêtes, toutes de la PAGE : la conversation, sa relecture, l’offre, le message (la cloche lue à l’écran)', seq + ' ' + JSON.stringify(pc)); }
   // F15 — 5.410.5 : comme Bleam (« il ouvre un onglet tout petit, le sien, et c'est là qu'il fait ses actions ») : TOUTES les
   //        requêtes de la séquence partent de l'ONGLET DE TRAVAIL VRM, jamais de l'onglet où il navigue (7).
   { const f = monterFav({ prixFil: true });
@@ -249,7 +253,7 @@ async function auditerFavoris() {
     const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const cree = (f.j.ongletsCrees || [])[0];
     const tabs = f.j.vinted.map((v) => v.tab);
-    dit(r.json.resultat === 'envoye' && cree && cree.active === false && tabs.length === 5 && tabs.every((t) => t === cree.id) && /\/inbox$/.test(cree.url) && (f.store.vrmOngletTravail || {}).tabId === cree.id, 'F15 — les 5 requêtes (cloche comprise) partent de l’onglet de travail VRM (ouvert sur /inbox en arrière-plan, retenu), aucune de son onglet', JSON.stringify({ cree, tabs })); }
+    dit(r.json.resultat === 'envoye' && cree && cree.active === false && tabs.length === 4 && tabs.every((t) => t === cree.id) && /\/inbox$/.test(cree.url) && (f.store.vrmOngletTravail || {}).tabId === cree.id, 'F15 — les 4 requêtes de la page partent de l’onglet de travail VRM (ouvert sur /inbox en arrière-plan, retenu), aucune de son onglet', JSON.stringify({ cree, tabs })); }
   // F16 — l'onglet de travail FERMÉ pendant une série (vu par Chrome) ⇒ rien ne part, dit ; la fois suivante, un neuf s'ouvre.
   { const f = monterFav({ store: { __commeBleamDefaut: true, vrmOngletTravail: { tabId: 999, uid: UID, maj: Date.now() - 20000, fermeAt: Date.now() - 1000 } } });
     const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
