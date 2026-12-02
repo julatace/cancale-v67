@@ -5799,11 +5799,12 @@ const ecrireCopieLocale = (k, v) => {
 // Une sauvegarde ordinaire écrit la carte qu'un ÉCRAN tient (`setSaleOv(prev => …)`, la numérotation automatique) : si cet
 // écran est périmé (Achats, ses colis, « À retirer », Ventes gardée sont montés ensemble), elle ne retire ni ne change un lien
 // d'achat de la valeur courante, sauf sur les lignes qu'elle DÉCLARE (`lienVoulu` : « Délier », un prix tapé, un autre achat).
-// Une écriture calculée sur la valeur courante (un geste annulable, `modifierCle` : `{ frais: true }`) décide seule.
+// Une écriture calculée sur la valeur courante (un geste annulable, `modifierCle` : `saveFrais`, son `quand.frais`) décide seule.
+// ⚠️ `save` reste AUTONOME (des tests l'extraient en texte) : il ne lit que ses arguments et `save.garde`, posé plus bas ;
+//    sans `save.garde`, il sauvegarde comme avant.
 const _liensVoulus = {};   // clé ⇒ Set(id) des lignes dont le lien change EXPRÈS d'ici la prochaine écriture
 const _saveFrais = {};     // clé ⇒ la sauvegarde en attente a été calculée sur la valeur courante
 const _saveProprio = {};   // clé ⇒ le vendeur VRM de la sauvegarde en attente (jamais relue pour un autre)
-let _fraisDemande = null;  // la clé que `saveFrais` est en train d'écrire (une écriture calculée sur la valeur courante)
 const lienVoulu = (k, id) => { if (id == null || id === '') return; (_liensVoulus[k] || (_liensVoulus[k] = new Set())).add(String(id)); };
 const garderLiensSauvegarde = (k, courant, v) => {
   if (!CLES_LIENS_ACHAT.includes(k) || globalThis.__vrmSansGardeLiens) return v;
@@ -5815,10 +5816,11 @@ const save = (k,v,quand) => {
   if (SYNC_KEYS.includes(k)) { _settingsRevision++; try { window.dispatchEvent(new Event('vrm:reglage-attente')); } catch (_) {} }
   const owner = AUTH.user?.id;
   if (typeof quand === 'function') (_saveQuand[k] || (_saveQuand[k] = [])).push(quand);
-  const frais = _fraisDemande === k;
+  // (1er déc.) La garde des liens d'achat (src/gardeLiens.js), posée sur `save` lui-même ; `quand.frais` : écrit sur la valeur courante.
+  const G = save.garde || null, frais = !!(quand && quand.frais);
   // Une sauvegarde en attente remplacée : ses liens ne se perdent pas sous une carte périmée.
-  if (_saveTimers[k] && !frais && Object.prototype.hasOwnProperty.call(_saveEnAttente, k)) v = garderLiensSauvegarde(k, _saveEnAttente[k], v);
-  _saveFrais[k] = frais; _saveProprio[k] = owner;
+  if (G && _saveTimers[k] && !frais && Object.prototype.hasOwnProperty.call(_saveEnAttente, k)) v = G.remplacer(k, _saveEnAttente[k], v);
+  if (G) G.poser(k, frais, owner);
   if (_saveTimers[k]) clearTimeout(_saveTimers[k]);
   else if (SYNC_KEYS.includes(k)) { try { const t = (k in _avantCopieLocale) ? _avantCopieLocale[k] : localStorage.getItem(k); _saveAvant[k] = t == null ? undefined : t; } catch (_) { delete _saveAvant[k]; } }
   const executer = () => {
@@ -5830,8 +5832,7 @@ const save = (k,v,quand) => {
     delete _avantCopieLocale[k];
     const r = fusionALaSauvegarde(k, v);
     // Une carte d'écran (pas calculée sur la valeur courante) : les liens d'achat du navigateur restent (src/gardeLiens.js).
-    if (!_saveFrais[k] && CLES_LIENS_ACHAT.includes(k)) { let cour; try { cour = localStorage.getItem(k); } catch (_) { cour = null; } r.v = garderLiensSauvegarde(k, _lireJson(cour == null ? undefined : cour), r.v); }
-    delete _saveFrais[k]; delete _saveProprio[k]; delete _liensVoulus[k];
+    if (G) r.v = G.ecrire(k, r.v);
     const txt = JSON.stringify(r.v);
     try { localStorage.setItem(k,txt); _failedLocalSaves.delete(k); try { if(noterChangements(sessionStorage,owner,k,_lireJson(avantTxt),r.v))window.dispatchEvent(new Event('vrm:modification-notee')); } catch (_) {} }
     catch (_) {
@@ -5880,7 +5881,18 @@ const save = (k,v,quand) => {
 // (16 nov., lot compta-donnees) LA FILE PAR CLÉ (src/modifierCle.js) : un geste part de la valeur
 // EN ATTENTE de sa clé (500 ms), jamais de la carte d'avant le geste précédent.
 // Une écriture calculée sur la valeur COURANTE (le geste annulable, `modifierCle`) : `save`, sans la garde des liens.
-const saveFrais = (k, v, quand) => { const avant = _fraisDemande; _fraisDemande = k; try { save(k, v, quand); } finally { _fraisDemande = avant; } };
+const saveFrais = (k, v, quand) => save(k, v, Object.assign((ok, raison) => { if (typeof quand === 'function') quand(ok, raison); }, { frais: true }));
+// La garde, branchée sur `save` (voir plus haut) : l'état des liens voulus, de la sauvegarde en attente et de son vendeur.
+save.garde = {
+  remplacer: (k, enAttente, v) => garderLiensSauvegarde(k, enAttente, v),
+  poser: (k, frais, owner) => { _saveFrais[k] = frais; _saveProprio[k] = owner; },
+  ecrire: (k, v) => {
+    let out = v;
+    if (!_saveFrais[k] && CLES_LIENS_ACHAT.includes(k)) { let cour; try { cour = localStorage.getItem(k); } catch (_) { cour = null; } out = garderLiensSauvegarde(k, _lireJson(cour == null ? undefined : cour), v); }
+    delete _saveFrais[k]; delete _saveProprio[k]; delete _liensVoulus[k];
+    return out;
+  },
+};
 const modifierCle = fabriquerModifierCle({ lire: chargerPublie, save: (k, v) => saveFrais(k, v) });
 // (11 nov., reprise-ecrans) La sauvegarde EN ATTENTE d'une clé, faite tout de suite (même
 // chemin : fusion, file d'envoi, nuage). Au passage en arrière-plan seulement : iOS peut
