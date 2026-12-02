@@ -5,10 +5,12 @@
 // (api/_lib/favoris-ia.js). Ici : la forme des appels et les liens pour créer une clé. Module PUR (aucun React).
 
 export const ROUTE = '/api/compte?mode=favoris-ia';
+// Où créer la clé : dit en TEXTE (`favia.ouCle.<cle>`), jamais un lien ni un appel — la liste des hôtes que VRM
+// nomme dans son code est fermée (audit-politique-hotes).
 export const FOURNISSEURS = Object.freeze([
-  { cle: 'claude', nom: 'Claude', lienCle: 'https://console.anthropic.com/settings/keys' },
-  { cle: 'chatgpt', nom: 'ChatGPT', lienCle: 'https://platform.openai.com/api-keys' },
-  { cle: 'gemini', nom: 'Gemini', lienCle: 'https://aistudio.google.com/apikey' },
+  { cle: 'claude', nom: 'Claude' },
+  { cle: 'chatgpt', nom: 'ChatGPT' },
+  { cle: 'gemini', nom: 'Gemini' },
 ]);
 export const TONS = Object.freeze(['poli', 'court', 'decontracte']);
 export const nomFournisseur = (c) => (FOURNISSEURS.find((f) => f.cle === c) || { nom: '' }).nom;

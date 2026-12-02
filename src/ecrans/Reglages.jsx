@@ -1945,6 +1945,16 @@ function ActionsReglages({comptes,onOuvrir}) {
   </section>;
 }
 
+// (2 déc.) Les dessins qui ne servent QU'ICI vivent dans cet écran chargé à la demande, pas dans ICON_PATHS
+// (App.jsx, au démarrage : budget du démarrage au plafond). Même trait que `Icon`.
+const ICONES_REGLAGES_ICI = {
+  plume: <><path d="M5 19.5c3-1 5.8-3.6 8.2-6.9l3.3-4.6a2 2 0 0 0-2.8-2.8l-4.6 3.3C5.8 10.9 3.2 13.7 2.2 16.7"/><path d="M5 19.5 8.5 16"/><path d="M19 15v4M21 17h-4"/></>,   // « Écrire avec l’IA »
+};
+function IconeReglageIci({ name }) {
+  const d = ICONES_REGLAGES_ICI[name];
+  if (!d) return <IconeReglage name={name}/>;
+  return <span className="vrm-set-ic" aria-hidden="true" style={{background:`${C.text}0d`,color:C.text}}><svg width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{verticalAlign:'middle'}}>{d}</svg></span>;
+}
 function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dark, toggleDark, apparence = null, onApparence = null, notifEnabled, onToggleNotif, ebayCompte = null, ouvrir = null, onOuvert }) {
   // (1er nov., VRM vendu à d'autres) « Import des emails Vinted · Date de début »
   // n'agit que sur la boîte du PROPRIÉTAIRE de l'installation : la réception
@@ -2122,7 +2132,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     if (it.type === 'el') return <React.Fragment key={it.id}>{it.el}</React.Fragment>;
     const ouvre = it.type === 'panneau';
     const corps = (<>
-      {it.ic && <IconeReglage name={it.ic}/>}
+      {it.ic && <IconeReglageIci name={it.ic}/>}
       <span className="vrm-set-lib">
         <b style={{color: it.ton === 'danger' ? C.danger : C.text}}>{it.lib}</b>
         {/* (6 nov., onglets D) « Chaque réglage dit en une phrase ce qu'il fait » (demande du 6 nov.,
@@ -2145,7 +2155,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   };
   const contenuPanneau = (it, avecTete) => it.nu
     ? (<div className="vrm-set-carte" style={{background:C.card,border:`1px solid ${C.border}`}}>
-        {avecTete && <div className="vrm-set-carte-tete"><IconeReglage name={it.ic}/><b style={{color:C.text}}>{it.lib}</b></div>}
+        {avecTete && <div className="vrm-set-carte-tete"><IconeReglageIci name={it.ic}/><b style={{color:C.text}}>{it.lib}</b></div>}
         {it.el}
       </div>)
     : <div className="vrm-set-panneau">{it.el}</div>;

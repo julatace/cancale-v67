@@ -84,7 +84,7 @@ export default function FavorisIaReglage({ entetes = () => ({}), Icon = null }) 
           <input id="favia-cle" type="password" autoComplete="off" autoCapitalize="none" spellCheck={false} value={cle}
             onChange={(e) => { setCle(e.target.value); setMsg(null); }} placeholder={tr('favia.cle.placeholder')} data-favia-champ=""
             style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, fontSize: 16, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--n-filet, #ccc)', background: 'var(--n-carte, #fff)', color: 'inherit', fontFamily: 'ui-monospace, monospace' }}/>
-          <p style={{ margin: '6px 0 12px', fontSize: 14 }}><a href={f.lienCle} target="_blank" rel="noopener noreferrer" data-favia-lien={f.cle}>{tr('favia.creerCle', { nom: f.nom })}</a></p>
+          <p className="n-texte-second" style={{ margin: '6px 0 12px', fontSize: 14 }} data-favia-ou-cle={f.cle}>{tr(`favia.ouCle.${f.cle}`)}</p>
           <Actions elements={[
             { cle: 'enregistrer', icone: ic('check'), libelle: tr('favia.enregistrer'), plein: true, onClick: poser, indisponible: cle.trim().length < 20 || !etat.coffre, raison: !etat.coffre ? tr('favia.raison.coffre') : cle.trim() ? tr('favia.cle.courte') : '' },
             remplacer && { cle: 'annuler', icone: ic('close'), libelle: tr('favia.annuler'), onClick: () => { setRemplacer(false); setCle(''); setMsg(null); } },
@@ -128,7 +128,7 @@ export default function FavorisIaReglage({ entetes = () => ({}), Icon = null }) 
             <div data-favia-essai="" style={{ margin: '10px 0', padding: '0 16px' }}>
               <p className="n-texte-second" style={{ margin: '0 0 6px', fontSize: 14 }}>{tr('favia.essai.exemple')}</p>
               <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-                {[essai.message, ...(essai.variantes || [])].map((t, i) => <li key={i} data-favia-essai-message={i} style={{ padding: '12px 14px', margin: '0 0 8px', borderRadius: 14, background: 'var(--n-carte, transparent)', border: '1px solid var(--n-filet, rgba(128,128,128,.25))', fontSize: 16, lineHeight: 1.4 }}>{t}</li>)}
+                {[essai.message, ...(essai.variantes || [])].map((t, i) => <li key={t} data-favia-essai-message={i} style={{ padding: '12px 14px', margin: '0 0 8px', borderRadius: 14, background: 'var(--n-carte, transparent)', border: '1px solid var(--n-filet, rgba(128,128,128,.25))', fontSize: 16, lineHeight: 1.4 }}>{t}</li>)}
               </ol>
             </div>
           )}
