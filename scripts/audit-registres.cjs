@@ -327,7 +327,7 @@ let pdfTexte = '';
     ];
     const argsG = { achats: achatsG, hors: horsG, fiches: fichesG, periode: '2026-11', ventilationDe: (tx) => ventil[tx] || null, exclu: (o) => o._uid === '333',
       montantHors: (b) => { const p = parseFloat(String(b.price).replace(',', '.')); return isNaN(p) ? null : p; }, sourceHors: (s) => s, gros: regFo,
-      cleNum: (v) => { let x = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(x)) x = String(parseInt(x, 10)); return x; } };
+      cleNum: (v) => { let x = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(x)) x = String(parseInt(x, 10)); else x = x.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return x; } };
     const AG = M.registreDesAchats(argsG);
     const g = (id) => AG.lignes.find((l) => l.id === id);
     console.log('   novembre', JSON.stringify(AG.lignes.filter((l) => /^(gros|hors|vinted:7010)/.test(l.id) || /^fo:/.test(l.id)).map((l) => [l.date, l.id, l.fournisseur, l.paires, l.montant, l.frais, l.source, l.num])));

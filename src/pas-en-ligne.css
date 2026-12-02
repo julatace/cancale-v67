@@ -31,6 +31,18 @@
 .vrm-pel-manques li.is-ambre { color: var(--pel-ambre); }
 .vrm-pel-liste.is-doute { opacity: .78; }
 .vrm-pel-confirmer > .vrm-b { align-self: flex-start; }
+/* (1er déc.) UN nombre, UNE phrase, le manque en UNE ligne ; le détail sous « Pourquoi ? ». Aucune couleur : neutre (§7). */
+.vrm-pel-tete { display: flex; flex-direction: column; gap: 2px; }
+.vrm-pel-nombre { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.vrm-pel-phrase { font-size: 15px; line-height: 1.35; color: var(--pel-gris); }
+.vrm-pel-manque { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--pel-encre); overflow-wrap: anywhere; }
+.vrm-pel > .vrm-b { align-self: flex-start; min-height: 44px; }
+.vrm-pel-pourquoi { border-top: 1px solid var(--pel-trait); padding-top: 4px; }
+.vrm-pel-pourquoi > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--pel-gris); list-style: none; }
+.vrm-pel-pourquoi > summary::-webkit-details-marker { display: none; }
+.vrm-pel-pourquoi > summary::before { content: 'ⓘ'; margin-right: 8px; }
+.vrm-pel-pourquoi-corps { display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
+.vrm-pel-pourquoi .vrm-pel-manques li { color: var(--pel-gris); }
 }
 /* (intégration 11nov-g2) « Créer sur Vinted » en série : une case par article à N° prouvé pas en ligne. */
 .vrm-pel-coche { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; flex: 0 0 auto; margin-left: -10px; }

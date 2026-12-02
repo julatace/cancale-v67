@@ -64,7 +64,7 @@ export const CLE_REPUB_ATTENTE = 'vrm_republie_attente';      // { [nouvelId]: i
 const EMPREINTES_PAR_FICHE = 4;
 
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 // Les empreintes d'une annonce (une carte { clé: hex } ou une liste), valides seulement.
 export const empreintesDe = (x) => (Array.isArray(x) ? x : objet(x) ? Object.values(x) : []).filter(empreinteValide);

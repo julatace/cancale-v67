@@ -34,7 +34,30 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'achats-onglets-suivi', date: '2026-12-02', titre: 'Achats par statut, suivi en frise', phrase: 'Onglets à compteurs, code près de la date, étapes du colis.', titreArt: 'Achats par statut, suivi en frise', phraseArt: 'Onglets à compteurs, code près de la date, étapes du colis.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
   { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., republier-main, ext. 5.483.0 `repubmain`) docs/passation/2026-12-01-republier-main.md : sans extension, d'un compte à l'autre, marque vérifiée.
+  { id: 'republier-main-sans-extension', date: '2026-12-01', titre: 'Republier à la main, même sans extension', phrase: 'Photos réglées et marquées, puis suppression sur ton toucher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (1er déc., ext. 5.478.0 `versementspage`) docs/passation/2026-12-01-versements-rattrapage.md : les dates de versement rattrapées par la page, les détails périmés relus d'abord.
+  { id: 'versements-rattrapage', date: '2026-12-01', titre: 'Dates de versement : la progression', phrase: 'Extension 5.487.0 : « 400 / 1 825 » et le temps restant.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (1er déc., ext. 5.478.0) docs/passation/2026-12-01-panneau-refait.md : le panneau refait (gris de l'app, boutons nets, Paramètres sans texte inutile, offre comme Vinted, tous les comptes).
+  { id: 'panneau-refait', date: '2026-12-01', titre: 'Le panneau de l’extension, refait', phrase: 'Extension 5.487.0 : plus simple, tous tes comptes, offre comme Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
+  { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
+  // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.
+  { id: 'etagere-a-poster', date: '2026-12-01', titre: 'L’étagère en photos, avec « À poster »', phrase: 'Range tes dossiers avant de les publier : ils passent en ligne seuls.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (1er déc., tout-compter-2) docs/passation/2026-12-01-tout-compter-2.md : achats eBay rangés, halo « vendue » sur chaque site.
+  { id: 'tout-compter-2', date: '2026-12-01', titre: 'Achats eBay comptés, ventes partout au Stock', phrase: 'Tes achats eBay entrent aux registres ; une vente prouvée s’allume au Stock.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (1er déc., tout-compter) docs/passation/2026-12-01-tout-compter.md : Leboncoin, eBay, Vestiaire comptés partout.
+  { id: 'tout-compter', date: '2026-12-01', titre: 'Toutes tes ventes et achats comptés', phrase: 'Leboncoin, eBay, Vestiaire et hors plateforme entrent aux registres.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (1er déc., achetes-pas-en-ligne) docs/passation/2026-12-01-achetes-pas-en-ligne.md : un nombre vrai, un manque en une ligne.
+  { id: 'achetes-pas-en-ligne-vrai', date: '2026-12-01', titre: 'Achetés, pas en ligne : un nombre vrai', phrase: 'Les achats déjà vendus ne comptent plus ; un manque, une ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot factures-belles) docs/passation/2026-12-01-factures-belles.md : langue par la destination, facture plus belle.
+  { id: 'factures-belles', date: '2026-12-01', titre: 'Factures traduites selon l’acheteur', phrase: 'Langue choisie par la destination, facture plus belle.', tab: 'compta', pour: 'pro', mode: 'tous' },
+  // (1er déc., lot baisse-notif) docs/passation/2026-12-01-baisse-notif.md : « Personne n'a vu cette annonce depuis N jours → baisser à X € ? ».
+  { id: 'baisse-proposee', date: '2026-12-01', titre: 'Baisse proposée aux annonces jamais vues', phrase: 'Jamais sous ton plancher ; Baisser ou Ne plus proposer.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
+  // (1er déc., ext. 5.486.0 `lirecloche`) docs/passation/2026-12-01-client-complet.md : la liste des favoris lue par la page ; Argent sans ventes lues.
+  { id: 'lire-tous-favoris', date: '2026-12-01', titre: 'Tous tes favoris, lus par l’extension', phrase: 'Extension 5.490.0 : « Lire tous mes favoris ».', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'argent-attente-vinted', date: '2026-12-01', titre: 'Argent : l’attente lue chez Vinted', phrase: 'Même sans ventes lues, ton porte-monnaie s’affiche.', tab: 'argent', pour: 'tous', mode: 'tous' },
   { id: 'avis-recus', date: '2026-12-01', titre: 'Prévenu à chaque avis reçu', phrase: 'Note, date et la vente si Vinted la dit.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot nouveautes-publique) docs/passation/2026-12-01-nouveautes-publique.md : la page publique, refaite à chaque mise en ligne.
   { id: 'nouveautes-publique', date: '2026-12-01', titre: 'Les nouveautés, aussi sur vrm.center/nouveautes', phrase: 'Semaine par semaine, à montrer à qui hésite encore.', tab: 'journee', pour: 'tous', mode: 'tous' },
@@ -50,11 +73,19 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'demarrage-trois-etapes', date: '2026-12-01', titre: 'Bien démarrer en trois étapes', phrase: 'Extension connectée, compte relié, premiers chiffres : chacune se coche seule.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., bug-litige-email) Un litige ouvert par l'acheteur sonne (api/_lib/litige-email.js).
   { id: 'litige-notifie', date: '2026-12-01', titre: 'Litige ouvert : une notification tout de suite', phrase: 'Vinted suspend la vente : l’échéance et la conversation, au toucher.', tab: 'messages', pour: 'tous', mode: 'tous' },
+  // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
+  { id: 'marque-cle-extension', date: '2026-12-01', titre: 'Dossiers reconnus une fois publiés', phrase: 'Extension 5.489.0 : ta marque invisible relie l’annonce à son dossier.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (1er déc., ext. 5.477.0 `ventesdetail`) docs/passation/2026-12-01-ventes-expediees.md : la liste des ventes Vinted répond 404, chaque vente à envoyer est relue une par une.
+  { id: 'ventes-expediees', date: '2026-12-01', titre: 'Vente expédiée : Vinted le dit', phrase: 'Extension 5.487.0 : chaque vente à envoyer est relue chez Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
+  // (1er déc., rafale-plus) l'appareil de VRM en rafale (15 photos d'affilée, rangées au doigt) ; le « + » réunit tout.
+  { id: 'rafale-plus', date: '2026-12-01', titre: 'Photos en rafale, un seul « + »', phrase: 'Plusieurs photos d’affilée, rangées au doigt. Tout dans le « + ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot fiabilite-julien) docs/passation/2026-12-01-fiabilite-julien.md : litige payé, N° des ventes, compte Vestiaire.
+  { id: 'fiabilite-1dec', date: '2026-12-01', titre: 'Plus de litige sur une vente payée', phrase: 'Et chaque vente sans N° le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'offres-partout', date: '2026-12-01', titre: 'Faire une offre à l’acheteur', phrase: 'Dans VRM et le panneau : l’extension tape ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., Julien : « fais de meilleures stats, plus visuel ») docs/passation/historique-interface-stock.md (« Statistiques plus visuelles »).
   { id: 'stats-visuelles', date: '2026-12-01', titre: 'Statistiques : évolution, écarts et répartition', phrase: 'Vendu, reçu et bénéfice par jour, semaine ou mois.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
@@ -496,7 +527,7 @@ export const NOUVEAUTES = Object.freeze([
   // (20 nov. soir, capture de Julien 22:29) docs/passation/2026-11-20-captcha-visible.md — ext. 5.410.5
   // (21 nov., ext. 5.410.6) fausse alerte « vérification » : les cadres reCAPTCHA invisibles de vinted.fr ne comptent plus
   { id: 'verif-visible', date: '2026-11-21', titre: 'Plus de fausse alerte de vérification', phrase: 'VRM ne parle de vérification que si Vinted l’affiche.', tab: 'journee', pour: 'tous', mode: 'tous' },
-  { id: 'verification-visible', date: '2026-11-20', titre: 'Envois comme Bleam, vérification jamais cachée', phrase: 'Un onglet de travail VRM ; le panneau s’écarte devant une vérification.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'verification-visible', date: '2026-11-20', titre: 'Envois par la page, vérification jamais cachée', phrase: 'Un onglet de travail VRM ; le panneau s’écarte devant une vérification.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (20 nov., « tout comme Bleam », la suite) docs/passation/2026-11-20-bleam-suite.md — ext. 5.410.4
   { id: 'bleam-apres-vente', date: '2026-11-20', titre: 'Après-vente, cycle de vie et stock auto', phrase: 'Dans l’extension, onglet Automatisations ; tout est éteint au départ.', tab: 'extension', pour: 'tous', mode: 'tous' },
   { id: 'compte-personnel', date: '2026-11-20', titre: 'Un compte Vinted personnel, hors URSSAF', phrase: 'Comptes liés › Gérer : vente, achats ou personnel.', tab: 'settings', pour: 'tous', mode: 'tous' },

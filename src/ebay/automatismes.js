@@ -119,7 +119,7 @@ export function prixEbayAjuste(base, pct) {
 
 // ── LE PLANCHER ────────────────────────────────────────────────────────────
 // Ce que l'app publie : `{ v: 1, at, parNum: { [cleNum]: [miniC|null, achatC|null] }, presents: [cleNum…] | null }`.
-const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
 const centimes = (v) => { if (v == null || typeof v === 'object' || typeof v === 'boolean') return null; const t = String(v).replace(/\s|€/g, '').replace(',', '.'); if (!t) return null; const n = Number(t); return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null; };
 // LA PUBLICATION (côté app). `fiches` : `vinted_annonce_numeros` ; `achatParNum` : `vinted_buyprice_by_num` ;
