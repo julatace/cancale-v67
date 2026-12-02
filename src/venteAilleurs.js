@@ -31,7 +31,7 @@ export const PLATEFORME_AILLEURS = 'Ailleurs';
 export const PAIEMENTS = Object.freeze(['especes', 'virement', 'autre']);
 const DATE_OK = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (n) => { const s = str(n).toUpperCase().replace(/\s+/g, '').replace(/^N[°O]?(?=\d)/, ''); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; };
+const cleDefaut = (n) => { const s = str(n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, ''); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; };
 
 // Le jour d'aujourd'hui, en local : « AAAA-MM-JJ ».
 export function aujourdhui(ms = Date.now()) {

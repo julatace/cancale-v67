@@ -65,7 +65,7 @@ export function etatCouple(distance, mesure) {
 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
-const cleNumDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNumDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 // ── LA DISTANCE, EN MOTS DE 32 BITS ───────────────────────────────────────────
 // La MÊME distance que `distanceEmpreintes` (meilleur dHash + meilleur pHash / 2, sur

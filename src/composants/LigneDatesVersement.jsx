@@ -16,9 +16,9 @@ export function LigneDatesVersement({ ad, className = '', style, as: Balise = 'p
   const L = avecDelai ? L0 : { ...L0, heures: 0 };
   return (
     <Balise className={('vrm-dates-versement ' + className).trim()} role="note"
-      data-dates-versement-ligne={L.n} data-dates-versement-heures={L.heures || 0}
+      data-dates-versement-ligne={L.n} data-dates-versement-total={L.total || undefined} data-dates-versement-heures={L.heures || 0}
       style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: 'var(--vrm-muted, inherit)', ...(style || {}) }}>
-      {tr(L.heures ? 'versement.ligne' : 'versement.ligneSans', { n: L.n, h: L.heures })}
+      {L.total ? tr(L.heures ? 'versement.progres' : 'versement.progresSans', { faites: L.faites, total: L.total, h: L.heures }) : tr(L.heures ? 'versement.ligne' : 'versement.ligneSans', { n: L.n, h: L.heures })}
     </Balise>
   );
 }

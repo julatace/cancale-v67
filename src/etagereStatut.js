@@ -22,7 +22,7 @@ export const ORIGINES_A_POSTER = ['en-attente', 'arrivee'];
 export const STATUTS = ['tout', 'enligne', 'aposter', 'vendue'];
 
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const aSet = (x) => (x instanceof Set ? x : new Set(Array.isArray(x) ? x : []));
 
 // Les fiches préparées encore « à poster », par clé de N° : { [cleN]: fiche }. Une fiche retirée (SON toucher), sans N°,

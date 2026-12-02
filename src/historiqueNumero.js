@@ -35,7 +35,7 @@ const str = (v) => String(v == null ? '' : v).trim();
 const estObjet = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const cleDefaut = (n) => {
   const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '');
-  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
 };
 const isoOk = (v) => { const t = Date.parse(str(v)); return Number.isFinite(t) ? new Date(t).toISOString() : null; };
 const frais = (a, b) => !!str(a) && str(a) !== str(b);
