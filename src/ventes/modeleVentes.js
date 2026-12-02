@@ -80,6 +80,9 @@ export function statutRangee(r) {
   return ici && ici.cle === 'valide' ? 'terminee' : ici && ici.cle === 'livre' ? 'livree' : 'route';
 }
 
+// (2 déc., lot ventes-relier-achat) L'ÉTAT DE L'ANNONCE d'une vente, posé par l'écran (`identiteAnnonce`) : rien d'autre n'est admis.
+const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');
+
 // UNE RANGÉE « À ENVOYER ». `f` = les faits lus par l'écran (aucun n'est calculé ici).
 export function rangeeEnvoyer(f = {}) {
   const autreSite = !!f.autreSite;
@@ -88,6 +91,7 @@ export function rangeeEnvoyer(f = {}) {
     num: str(f.num), numDouble: !!f.numDouble, numAttendu: !str(f.num) && !autreSite,
     titre: str(f.titre), taille: str(f.taille), marque: str(f.marque), photo: typeof f.photo === 'string' && f.photo ? f.photo : null,
     prix: str(f.prix), transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t),
+    annonce: annonceDe(f.annonce),   // (2 déc.) 'reliee' (identité automatique) · 'attente' (Vinted pas encore lu) · '' (pas dit)
     achat: f.achat || null,   // (20 nov.) { relie, prix, ouvrir } : la colonne « Achat » (Relier), lue par l'écran ; null hors Vinted
     bordereau: etatBordereau({ pdf: !!f.pdf, imprime: !!f.imprime, autreSite }),
     coche: caseDeRangee(f.ligneLot || null, f.coches || null, !!f.lotEnLecture),
@@ -113,6 +117,7 @@ export function rangeeRoute(f = {}) {
     prix: str(f.prix), pourToi: !!f.pourToi && !!str(f.prix),
     etapes: etapesRoute(f.lues || {}),
     etat: { texte: str(f.etat), ambre: !!f.etatAmbre },
+    annonce: annonceDe(f.annonce),   // (2 déc.)
     transporteur: str(f.transporteur), transporteurCle: str(f.transporteurCle), t: tempsVente(f.t), achat: f.achat || null, suivi: str(f.suivi), lienSuivi: str(f.lienSuivi),
     fiche: f.fiche || null, detail: f.detail || null, gestes: f.gestes || {},
     // (24 nov., lot suivi-ventes) la piste de l'envoi (api/_lib/suivi-envoi.js), dessinée par le détail ; null sinon.

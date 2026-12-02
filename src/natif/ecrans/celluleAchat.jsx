@@ -80,9 +80,9 @@ export function GestesAchat({ a, Icon = null, court = false, replie = false, aut
   if (!a.ouvrir && !a.saisir) return null;
   return (
     <span className="n-vt-achat" data-vt-achat="libre">
-      {a.ouvrir ? <button type="button" className="n-vt-relier" data-n-famille="second" data-vt-relier="libre" aria-label={tr('vt.relierAria', { titre: a.titre || '' })} title={tr('vt.relier')}
+      {a.ouvrir ? <button type="button" className="n-vt-relier" data-n-famille="second" data-vt-relier="libre" aria-label={tr('vl.relierAria', { titre: a.titre || '' })} title={tr('vl.relierAchat')}
         onClick={(e) => { e.stopPropagation(); a.ouvrir(); }} onKeyDown={stop}>
-        <span className="n-vt-relier-rond" aria-hidden="true">{maillons(16)}</span><span className="n-vt-relier-mot">{tr('vt.relierCourt')}</span>
+        <span className="n-vt-relier-rond" aria-hidden="true">{maillons(16)}</span><span className="n-vt-relier-mot">{tr('vl.relierAchat')}</span>
       </button> : null}
       {a.saisir && (!replie || ouvert) ? <ChampPrix a={a} onPose={(x) => { setPose(x); setOuvert(false); }} court={court} auto={replie || auto}/> : null}
       {a.saisir && replie && !ouvert ? <button type="button" className="n-vt-plus-prix" data-n-famille="champ" data-vt-plus-prix="" aria-label={tr('vt.prixAchatAria', { titre: a.titre || '' })}

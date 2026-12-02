@@ -9,3 +9,16 @@ button.vrm-relie.vrm-relie::before { content: ''; position: absolute; inset: -8p
 .vrm-relie .vrm-relie-detail { font-weight: 500; opacity: .9; }
 .vrm-relie .vrm-relie-detail::before { content: '·'; margin: 0 4px 0 2px; }
 .vrm-relie:focus-visible { outline: 2px solid var(--n-vert, #17744A); outline-offset: 2px; }
+
+/* (2 déc., lot ventes-relier-achat) « Relier un achat » : la même forme que « Relié », au contour neutre (le geste à faire, sans
+   couleur : un seul plein par écran). Dessiné à 28, 44 px au doigt. L'état de l'annonce (« Reliée ✓ » vert · « En attente » gris). */
+.vrm-relier-achat { appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 11px 0 9px; margin: 0;
+  border-radius: 14px; border: 1px solid var(--n-bord-controle, #D4D4D8); background: var(--n-carte, #fff); color: var(--n-encre, #16181D);
+  font: inherit; font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; position: relative; }
+.vrm-relier-achat::before { content: ''; position: absolute; inset: -8px -4px; }
+.vrm-relier-achat:active { background: var(--n-appui, rgb(0 0 0 / .06)); }
+.vrm-relier-achat:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
+.vrm-vl-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px; }
+.vrm-vl-etat { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #52525B); white-space: nowrap; }
+.vrm-vl-etat.is-fait { color: var(--n-vert, #17744A); }
+.n-vr-attente { color: var(--n-encre-2, #52525B); }
