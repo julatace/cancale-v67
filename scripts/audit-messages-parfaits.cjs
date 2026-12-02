@@ -17,7 +17,12 @@ const SRC = path.join(__dirname, '..', 'src');
 
 const MUTATIONS = {
   'statut : une réponse vieille reste « ok »': ['messages/statutExtension.js', 'if (!datee || maintenant - datee > VIEUX_MS)', 'if (false)'],
-  'statut : version ancienne dite « ok »': ['messages/statutExtension.js', "if (ECART_NAV.has(nav.code)) return { ...base, etat: 'ecart', code: nav.code, cle: nav.cle, vars: nav.vars || {} };\n  if (nav.code !== 'ok')", "if (nav.code !== 'ok' && nav.code !== 'maj')"],
+  'statut : version ancienne dite « ok »': ['messages/statutExtension.js', "if (ECART_NAV.has(nav.code)) return { ...base, etat: 'ecart', code: nav.code, cle: nav.cle, vars: nav.vars || {}, ...(ECART_VERSION.has(nav.code) ? { onglet: ongletLie(faits, comptes) } : {}) };\n  if (nav.code !== 'ok')", "if (nav.code !== 'ok' && nav.code !== 'maj')"],
+  // (2 déc.) le compte de l'onglet garde sa place avec une extension en retard ; « pas su » n'est jamais affirmé.
+  'onglet : perdu quand l\'extension est en retard': ['messages/statutExtension.js', "...(ECART_VERSION.has(nav.code) ? { onglet: ongletLie(faits, comptes) } : {})", "...{}"],
+  'onglet : cookie pas lu affirmé': ['messages/statutExtension.js', "if (et.vintedPasSu) return '';\n", ''],
+  'onglet : compte non relié affirmé': ['messages/statutExtension.js', "return Object.prototype.hasOwnProperty.call(comptes || {}, uid) ? uid : '';", 'return uid;'],
+  'onglet : aussi pour un autre compte VRM': ['messages/statutExtension.js', "const ECART_VERSION = new Set(['maj', 'retard']);", "const ECART_VERSION = new Set(['maj', 'retard', 'autre-vrm']);"],
   'statut : compte non relié dit « ok »': ['messages/statutExtension.js', 'if (!Object.prototype.hasOwnProperty.call(comptes || {}, uid))', 'if (false)'],
   'ailleurs : nom lu seulement dans `nom`': ['extension/peutFaire.js', "  const pose = String(a.nom || '').trim();\n  if (pose) return pose;\n  return [NOMS_NAV[a.nav] || '', NOMS_SYS[a.sys] || ''].filter(Boolean).join(' · ');", "  return String(a.nom || '');"],
   'ailleurs : phrase à trou sans nom': ['extension/peutFaire.js', "cle: ail.nom ? 'ext.nav.ailleurs' : 'ext.nav.ailleursSansNom'", "cle: 'ext.nav.ailleurs'"],
@@ -88,15 +93,30 @@ function juger({ S, C, F }) {
   verif(r.etat !== 'ok', 'S11 « on vérifie » ne devient jamais « ok » sans réponse', r);
   r = S.statutExtension({ faits: null, maintenant: T, comptes });
   verif(r.etat === 'verif', 'S12 aucun fait posé ⇒ « on vérifie »', r);
+  // (2 déc., Julien — règle du 12 nov.) `onglet` : le compte de l'onglet, pour l'ORDRE et le LIBELLÉ de Messages seulement.
+  r = st(faits());
+  verif(r.onglet === '41000001', 'S13 à jour ⇒ onglet = boutique_a', r);
+  r = st(faits({ version: '5.455.6' }));
+  verif(r.etat === 'ecart' && r.code === 'maj' && r.onglet === '41000001', 'S14 version de retard (« connectée, mais différente ») ⇒ le compte de l\'onglet reste su (place et libellé), l\'état reste « différente »', r);
+  r = st(faits({ version: '5.455.6' }, { vintedPasSu: true }));
+  verif(!r.onglet, 'S15 version de retard + cookie pas lu ⇒ aucun onglet affirmé', r);
+  r = st(faits({ version: '5.455.6' }, { vinted: { uid: '99999999', login: 'inconnu' } }));
+  verif(!r.onglet, 'S16 version de retard + compte non relié ⇒ aucun onglet', r);
+  r = st(faits({}, { vrm: { connecte: true, user_id: 'u-autre', email: 'autre@exemple.test' } }));
+  verif(!r.onglet, 'S17 autre compte VRM ⇒ aucun onglet (pas su)', r);
+  r = st(faits({ version: '5.455.6' }), T - 120000);
+  verif(!r.onglet && r.etat === 'injoignable', 'S18 réponse trop vieille ⇒ aucun onglet', r);
+  r = st(faits({}, { vinted: { uid: '99999999', login: 'inconnu' } }));
+  verif(!r.onglet, 'S19 à jour mais compte non relié ⇒ aucun onglet', r);
   // (1er déc., lot debutant-1) « L'extension est dans , pas dans ce navigateur » : les faits de l'app portent les lignes
   // BRUTES `ext_appareil_*` (projection de requeteConnexions : id préfixé, nav, sys, atMs en texte, aucun `nom`).
   const sansIci = (apps) => ({ ...faits({ present: false, installeeIci: false, etat: undefined }), appareils: apps });
   r = st(sansIci([{ id: 'ext_appareil_ab12', ver: '5.455.7', atMs: String(T - 60000), nav: 'chrome', sys: 'mac' }]));
-  verif(r.etat === 'injoignable' && r.code === 'ailleurs' && r.cle === 'ext.nav.ailleurs' && r.vars.ou === 'Chrome · Mac', 'S13 ligne brute (nav chrome, sys mac) ⇒ « dans Chrome · Mac », jamais un nom vide', r);
+  verif(r.etat === 'injoignable' && r.code === 'ailleurs' && r.cle === 'ext.nav.ailleurs' && r.vars.ou === 'Chrome · Mac', 'S20 ligne brute (nav chrome, sys mac) ⇒ « dans Chrome · Mac », jamais un nom vide', r);
   r = st(sansIci([{ id: 'ext_appareil_cd34', ver: '5.455.7', atMs: String(T - 60000), nav: 'inconnu' }]));
-  verif(r.code === 'ailleurs' && r.cle === 'ext.nav.ailleursSansNom' && !String(r.vars.ou || ''), 'S14 navigateur inconnu ⇒ « installée dans un autre navigateur » (aucun trou)', r);
+  verif(r.code === 'ailleurs' && r.cle === 'ext.nav.ailleursSansNom' && !String(r.vars.ou || ''), 'S21 navigateur inconnu ⇒ « installée dans un autre navigateur » (aucun trou)', r);
   r = st(sansIci([{ id: 'ef56', ver: '5.455.7', atMs: T - 60000, nom: 'Edge · Windows' }]));
-  verif(r.cle === 'ext.nav.ailleurs' && r.vars.ou === 'Edge · Windows', 'S15 nom déjà posé (page Extension) ⇒ gardé tel quel', r);
+  verif(r.cle === 'ext.nav.ailleurs' && r.vars.ou === 'Edge · Windows', 'S22 nom déjà posé (page Extension) ⇒ gardé tel quel', r);
 
   // C — Autre prix
   const pl = { c: 5000, de: 'mini' };

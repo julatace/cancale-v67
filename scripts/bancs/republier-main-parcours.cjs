@@ -1,0 +1,327 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC — « REPUBLIER À LA MAIN » SANS EXTENSION, LE PARCOURS ENTIER (1er déc. 2026, republier-main)
+//  Julien : « même quand l'extension n'est pas connectée », « d'un compte à l'autre », « absolument parfait » ; puis
+//  « filigrane OBLIGATOIRE » et « une application belle et pratique ».
+//  La vraie app construite (dist/), données et photos INVENTÉES (dépôt public), AUCUNE extension (le pont est absent).
+//  390 tactile (partage de fichiers simulé, vidéo de la préparation) et 1512, clair et sombre. Captures du parcours :
+//  annonce → choix du compte → préparation (en cours, finie) → enregistrées → suppression (garde, confirmation, attente) →
+//  suivi → la nouvelle annonce reconnue par SA marque (« Republiée »).
+//    P1 la feuille s'ouvre depuis Annonces ; le compte de destination se choisit (le même par défaut) ;
+//    P2 la préparation en direct : chaque miniature passe par réglage → filigrane → vérification ; finie : « vérifiée »
+//       sur N/N, anneau plein, récapitulatif, durée ; la marque est RELUE (`relireMarque`), pas décorative ;
+//    P3 l'ORDRE : à l'étape Supprimer, tant que les photos ne sont pas enregistrées, AUCUN bouton de suppression ;
+//    P4 « Enregistrer les N photos » ouvre le partage avec N fichiers JPEG nommés ; le suivi retient photosAt, marqueId,
+//       marquees, dest ;
+//    P5 « Supprimer à la prochaine ouverture » (pas d'extension) ⇒ SA confirmation « sans retour » ; Oui ⇒ UNE commande
+//       `supprimer` Vinted, compte d'origine, `confirme` ; l'écran dit « en attente de l'extension » ;
+//    P6 la nouvelle annonce sur l'AUTRE compte porte la marque (lue par l'extension, `photo_marque_222`) ⇒ « Reconnue par
+//       sa marque invisible » ; une marque d'un AUTRE identifiant ⇒ rien ;
+//    P7 un seul plein visible par étape, rien ne déborde à 390, aucune erreur de page.
+//  §6.1 : sur le code d'avant, P1 (compte), P2, P3, P5, P6 sont rouges (aucun `data-rgm-*`).
+// ════════════════════════════════════════════════════════════════════════════
+require('../_source-app.cjs').brancher();
+const path = require('path'), fs = require('fs'), http = require('http'), os = require('os'), zlib = require('zlib');
+const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
+const { metaVersData } = require('./_meta.cjs');
+const DIST = path.join(__dirname, '..', '..', 'dist');
+const PORT = Number(process.env.BANC_PORT || process.env.PORT) || (9300 + Math.floor(Math.random() * 500));
+const SHOTS = process.env.SHOTS || os.tmpdir();
+const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
+const auj = new Date(); const s = Math.floor(auj / 1000);
+// Des photos INVENTÉES de taille réelle (600 × 750, texture et forme) : une marque se pose et se relit dessus.
+function pngInvente(k) {
+  const W = 600, H = 750;
+  const crc = (b) => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let q = 0; q < 8; q++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let x = 0xffffffff; for (const v of b) x = t[(x ^ v) & 255] ^ (x >>> 8); return (x ^ 0xffffffff) >>> 0; };
+  const bloc = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const brut = Buffer.alloc((W * 3 + 1) * H); let g = 1234 + k * 977;
+  const rnd = () => { g = (Math.imul(g, 1103515245) + 12345) >>> 0; return g / 4294967296; };
+  const cx = W * (0.4 + 0.05 * (k % 3)), cy = H * 0.55, r = 180 + 10 * (k % 4), teinte = [[40, 60, 160], [170, 40, 40], [30, 120, 70], [60, 60, 60]][k % 4];
+  for (let y = 0; y < H; y++) { brut[y * (W * 3 + 1)] = 0; for (let x = 0; x < W; x++) {
+    const o = y * (W * 3 + 1) + 1 + x * 3, dans = ((x - cx) ** 2) / (r * r * 2.2) + ((y - cy) ** 2) / (r * r * 0.45) < 1, semelle = dans && y > cy + r * 0.35;
+    const fond = 224 + 14 * Math.sin(x / 41 + k) * Math.cos(y / 33) + (rnd() - 0.5) * 10;
+    const c = semelle ? [240, 240, 236] : dans ? teinte.map((v) => v + 30 * Math.sin((x + y) / 7) + (rnd() - 0.5) * 24) : [fond, fond - 2, fond - 6];
+    for (let i = 0; i < 3; i++) brut[o + i] = Math.max(0, Math.min(255, Math.round(c[i])));
+  } }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(brut)), bloc('IEND', Buffer.alloc(0))]);
+}
+const IMAGES = Array.from({ length: 6 }, (_, k) => pngInvente(k));
+const ann = (id, o) => Object.assign({ id, price: { amount: '79.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, brand_title: 'Nike', size_title: '42', status: 'Très bon état', view_count: 10, favourite_count: 1, nPhotos: 6, descLen: 60, color1: 'Blanc', catalog_id: 1242, created_at_ts: s - 40 * 86400 }, o);
+const SIX = Array.from({ length: 6 }, (_, i) => `https://images1.vinted.net/t/r/f800/${i}.jpeg`);
+// (1er déc., Julien : « il peut y avoir plus de 6 photos ») 1, 6, 14 et 20 photos (le maximum de Vinted).
+const NOMBRES = [1, 6, 14, 20];
+const PHOTOS_N = (n, k) => Array.from({ length: n }, (_, i) => `https://images1.vinted.net/t/r/f800/${k * 100 + i}.jpeg`);
+const ANN_N = NOMBRES.map((n, k) => ann(9301 + k, { title: `Asics Gel ${n} photos taille 4${k}`, brand_title: 'Asics', photo: PHOTOS_N(n, k + 1)[0], photoCount: n, nPhotos: n }));
+const VIEILLE = ann(9210, { title: 'Nike Air Max 90 blanc taille 42', photo: SIX[0], photoCount: 6 });
+// La nouvelle annonce : de NOUVEAUX fichiers photo (Vinted renomme chaque envoi) — la même image, une autre adresse.
+const NOUVELLE = ann(9290, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/n/f800/0.jpeg', photoCount: 6, created_at_ts: s - 60 });
+const JUMELLE = ann(9291, { title: 'Nike Air Max 90 blanc taille 42', photo: 'https://images1.vinted.net/t/j/f800/0.jpeg', photoCount: 6, created_at_ts: s - 50 });
+const ACCS = [{ id: 1, vinted_user_id: '111', login: 'compte_principal', domain: 'www.vinted.fr', updated_at: auj.toISOString() }, { id: 2, vinted_user_id: '222', login: 'compte_deux', domain: 'www.vinted.fr', updated_at: auj.toISOString() }];
+const CLE = 'ab'.repeat(32);
+const etat = { phase: 1, ecrites: new Map(), marqueId: null, posts: [] };
+const MAIN = () => ({ vinted_annonce_numeros: { 9210: { numero: '127' }, 9301: { numero: '131' }, 9302: { numero: '132' }, 9303: { numero: '133' }, 9304: { numero: '134' } }, vinted_used_numeros: [127, 131, 132, 133, 134], vrm_num_vinted: { place: 'desc_fin', forme: 'numero' }, vrm_cle_marque: { v: 1, cle: CLE, at: auj.toISOString() } });
+const lignes = () => {
+  const l = [
+    { id: 'main', data: MAIN() },
+    { id: 'harvest_111_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 3 ? [VIEILLE, ...ANN_N] : [VIEILLE], pagination: { total_entries: etat.phase === 3 ? 5 : 1 } } } },
+    { id: 'harvest_222_listings', data: { capturedAt: new Date().toISOString(), payload: { items: etat.phase === 1 ? [] : [NOUVELLE, JUMELLE], pagination: { total_entries: etat.phase === 1 ? 0 : 2 } } } },
+    { id: 'vinted_item_details', data: { 9210: { description: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', photos: SIX }, ...Object.fromEntries(NOMBRES.map((n, k) => [9301 + k, { description: `Gel portées une fois, ${n} photos, boîte d’origine.`, photos: PHOTOS_N(n, k + 1) }])) } },
+    { id: 'coffre_111_9210', data: { title: 'Nike Air Max 90 blanc taille 42', desc: 'Air Max 90 portées trois fois, très propres, boîte d’origine.', brand: 'Nike', size: '42', etat: 'Très bon état', price: 79, photos: SIX } },
+  ];
+  // Phase 2 : l'extension a lu la marque sur la nouvelle annonce (compte 222) ; la jumelle porte un AUTRE identifiant.
+  if (etat.phase === 2 && etat.marqueId) l.push({ id: 'photo_marque_222', data: { type: 'photo_marques', payload: { version: 1, marques: { 9290: 'k' + etat.marqueId, 9291: 'k' + ((etat.marqueId % 1000000) + 7) } } } });
+  for (const [id, data] of etat.ecrites) l.push({ id, data });
+  return l;
+};
+let ko = 0;
+const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m + (d !== undefined && d !== '' ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)) : '')); };
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/json', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => {
+  let f = q.url.split('?')[0]; if (f === '/' || !path.extname(f)) f = '/index.html';
+  const p = path.join(DIST, f);
+  if (!fs.existsSync(p)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
+});
+srv.listen(PORT);
+const projette = (row, sel) => {
+  if (!sel || sel === '*') return row;
+  const out = {};
+  for (const part of sel.split(',')) {
+    const m = /^(?:([^:]+):)?(.+)$/.exec(part.trim()); if (!m) continue;
+    const src = m[2], alias = m[1] || src.split(/->>|->/).pop();
+    if (src === 'id') { out[alias] = row.id; continue; }
+    if (src === 'data') { out[alias] = row.data; continue; }
+    let v = row.data; for (const seg of src.replace(/^(data|meta)(->>|->)/, '').split(/->>|->/)) v = v == null ? null : v[seg.replace(/^"|"$/g, '')];
+    out[alias] = v == null ? null : (src.includes('->>') && typeof v === 'object' ? JSON.stringify(v) : v);
+  }
+  return out;
+};
+async function contexte(b, vp, sombre, video) {
+  const ctx = await b.newContext({ acceptDownloads: true, serviceWorkers: 'block', locale: 'fr-FR', viewport: vp, deviceScaleFactor: vp.width < 600 ? 2 : 1, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}), ...(video ? { recordVideo: { dir: video, size: { width: 390, height: 844 } } } : {}) });
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  if (process.env.DEBUG_RM) pg.on('console', (m) => { if (m.type() === 'error') console.log('    console : ' + m.text().slice(0, 300)); });
+  await pg.addInitScript((sb) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_dark', sb ? 'true' : 'false'); } catch (_) {} }, sombre);
+  await pg.addInitScript((tel) => {
+    window.__partages = [];
+    if (tel) {
+      navigator.canShare = (o) => !!(o && Array.isArray(o.files) && o.files.length);
+      navigator.share = async (o) => { window.__partages.push({ noms: (o.files || []).map((f) => f.name), types: (o.files || []).map((f) => f.type), tailles: (o.files || []).map((f) => f.size) }); };
+    } else { try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (_) {} }
+  }, vp.width < 600);
+  await ctx.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => {
+    const t = r.request().resourceType(), u = r.request().url();
+    const m = /images1\.vinted\.net\/t\/r\/f800\/(\d+)\.jpeg/.exec(u);
+    if (m) return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: IMAGES[Number(m[1]) % 6] });
+    if (t === 'document') return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>vinted (banc)</title>' });
+    if (/vinted\.net/.test(u)) return r.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: IMAGES[0] });
+    if (['image', 'media', 'font'].includes(t)) return r.abort();
+    return r.continue();
+  });
+  await pg.route('**/rest/v1/**', (route) => {
+    const req = route.request(); const u = decodeURIComponent(metaVersData(req.url()));
+    const j = (d) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
+    if (req.method() !== 'GET') {
+      let corps = null; try { corps = JSON.parse(req.postData() || 'null'); } catch (_) {}
+      for (const l of Array.isArray(corps) ? corps : corps ? [corps] : []) if (l && /^cmd_dist_/.test(String(l.id || ''))) { etat.ecrites.set(l.id, l.data); etat.posts.push(l.data); }
+      return j([]);
+    }
+    if (/select=owner/.test(u)) return route.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"m":1}' });
+    if (/\/rest\/v1\/vinted_accounts/.test(u)) return j(ACCS);
+    const rows = lignes();
+    if (process.env.DEBUG_RM && etat.phase === 2 && /photo_marque|harvest_222|harvest_%|harvest_\*/.test(u)) console.log('    GET ' + u.slice(u.indexOf('app_data'), u.indexOf('app_data') + 140));
+    const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || null;
+    const forme = (r) => (sel && !/^id,data|^data$|^data,/.test(sel)) ? projette(r, sel) : ({ ...r, updated_at: new Date().toISOString(), cap: r.data.capturedAt });
+    const eq = /[?&]id=eq\.([^&]*)/.exec(u);
+    if (eq) return j(rows.filter((r) => r.id === eq[1]).map(forme));
+    const lk = /[?&]id=like\.([^&]*)/.exec(u);
+    if (lk) { const re = new RegExp('^' + lk[1].replace(/[.]/g, '\\.').replace(/[*%]/g, '.*') + '$'); return j(rows.filter((r) => re.test(r.id)).map(forme)); }
+    return j([]);
+  });
+  // SANS extension, la page lit les photos Vinted par la route du serveur (`/api/compte?mode=photo`, api/compte.js) : servie ici.
+  await pg.route('**/api/**', (r) => {
+    if (/mode=photo/.test(r.request().url())) { let u = ''; try { u = JSON.parse(r.request().postData() || '{}').url || ''; } catch (_) {} const m = /\/f800\/(\d+)\.jpeg/.exec(u); etat.photosServeur = (etat.photosServeur || 0) + 1; return r.fulfill({ status: 200, contentType: 'image/png', body: IMAGES[m ? Number(m[1]) % 6 : 0] }); }
+    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' });
+  });
+  return { ctx, pg, errs };
+}
+const attendre = async (pg, f, ms = 8000, arg) => { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await pg.evaluate(f, arg).catch(() => null); if (v) return v; await pg.waitForTimeout(200); } return v; };
+const clic = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 5000 }).catch(async () => { await pg.$eval(sel, (x) => x.click()).catch(() => {}); }); };
+const ls = (pg, k) => pg.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }, k);
+const pleinsVus = (pg, F) => pg.$$eval(`${F} [data-n-variante="plein"], ${F} .vrm-b-primaire`, (l) => l.filter((x) => !x.closest('[hidden]') && !x.closest('details:not([open])') && x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 40)));
+const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+const ouvrir = async (pg, id) => {
+  await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+  const g = `[data-ad-gestes="vinted#${id}"]`;
+  await pg.waitForSelector(`${g}, [data-eg-actions], [data-tt-ouvre="action"], [data-tt-ligne^="vinted#${id}"]`, { timeout: 30000 });
+  await pg.waitForTimeout(500);
+  // La copie gardée de l'écran s'affiche d'abord (« Dernière copie de cet écran… ») : on attend la lecture fraîche.
+  await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
+  await pg.waitForTimeout(800);
+  const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
+  if (!(await pg.$(g)) && await pg.$(coche)) {
+    // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
+    await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
+    await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
+    if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
+    await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
+  } else if (await pg.$(g)) {
+    await clic(pg, g);
+    if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
+    const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
+    if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
+    await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(async () => { if (process.env.DEBUG_RM) console.log('    menu : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.map((x) => x.textContent.trim().slice(0, 40))))); });
+  } else if (await pg.$('[data-tt-ouvre="action"]')) {
+    await clic(pg, '[data-tt-ouvre="action"]');
+    await pg.waitForSelector('[data-tt-action="main"]', { timeout: 8000 }).catch(() => {});
+    await clic(pg, '[data-tt-action="main"]'); await pg.waitForTimeout(300);
+    await clic(pg, `[data-tt-ligne^="vinted#${id}|"] input.n-tt-coche, [data-tt-ligne="vinted#${id}"] input.n-tt-coche`);
+    await attendre(pg, () => (document.querySelector('[data-tt-lancer="main"][data-tt-lancer-n="1"]') ? 1 : null), 6000);
+    await clic(pg, '[data-tt-lancer="main"]');
+  } else {
+    await clic(pg, '[data-eg-actions]');
+    await pg.waitForSelector('[data-eg-action="main"]', { timeout: 8000 }).catch(() => {});
+    await clic(pg, '[data-eg-action="main"] button, [data-eg-action="main"]');
+    await pg.waitForSelector(`[data-eg-article="vinted#${id}"]`, { timeout: 8000 }).catch(() => {});
+    await clic(pg, `[data-eg-article="vinted#${id}"] button, [data-eg-article="vinted#${id}"]`);
+    await attendre(pg, () => (document.querySelector('[data-eg-lancer="main"][data-eg-n="1"]') ? 1 : null), 6000);
+    await clic(pg, '[data-eg-lancer="main"]');
+  }
+  const F = `[data-repub-main="${id}"]`;
+  const ok = await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 10000, F);
+  if (!ok && process.env.DEBUG_RM) { console.log('    toasts : ' + JSON.stringify(await pg.evaluate(() => window.__toasts || null))); }
+  if (!ok && process.env.DEBUG_RM) { await pg.screenshot({ path: path.join(SHOTS, `ouvrir-${id}.png`) }).catch(() => {}); console.log('    feuilles : ' + JSON.stringify(await pg.$$eval('[data-repub-main]', (l) => l.map((x) => x.getAttribute('data-repub-main'))))); }
+  return ok ? F : null;
+};
+
+(async () => {
+  const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  try {
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) for (const sombre of [false, true]) {
+      const T = `${vp.width} ${sombre ? 'sombre' : 'clair'}`;
+      if (process.env.VUES && !process.env.VUES.split(',').includes(T.replace(' ', '-'))) continue;
+      const tel = vp.width < 600, video = tel && !sombre ? path.join(SHOTS, 'video') : null;
+      const cap = (x) => path.join(SHOTS, `republier-main-${vp.width}-${sombre ? 'sombre' : 'clair'}-${x}.png`);
+      etat.phase = 1; etat.ecrites = new Map(); etat.marqueId = null; etat.posts = [];
+      console.log('── ' + T);
+      const { ctx, pg, errs } = await contexte(b, vp, sombre, video);
+      try {
+        const F = await ouvrir(pg, 9210);
+        dit(!!F, `P1 ${T} la feuille s’ouvre depuis Annonces`);
+        if (!F) throw new Error('feuille absente');
+        await pg.screenshot({ path: cap('1-annonce') });
+        // P1 le compte de destination : le même par défaut, puis l'autre.
+        const d0 = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-dest]`); return x ? { v: x.getAttribute('data-rgm-dest'), n: x.querySelectorAll('option').length } : null; }, F);
+        dit(d0 && d0.v === '111' && d0.n === 2, `P1 ${T} « Republier sur » : le même compte par défaut, ses 2 comptes proposés`, d0);
+        await pg.selectOption(`${F} [data-rgm-dest] select`, '222').catch(() => {});
+        await pg.waitForTimeout(250);
+        const d1 = await pg.evaluate((f) => (document.querySelector(`${f} [data-rgm-dest]`) || { getAttribute: () => null }).getAttribute('data-rgm-dest'), F);
+        dit(d1 === '222', `P1 ${T} il choisit son autre compte (compte_deux)`, d1);
+        // P2 la préparation en direct.
+        const enCours = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); if (!p) return null; const e = [...p.querySelectorAll('[data-rgm-tuile]')].map((t) => t.getAttribute('data-rgm-tuile')); return e.some((x) => ['reglage', 'filigrane', 'verification'].includes(x)) ? e : null; }, 20000, F);
+        dit(Array.isArray(enCours), `P2 ${T} les miniatures passent par réglage / filigrane / vérification`, enCours);
+        await pg.screenshot({ path: cap('2-compte-preparation') });
+        const fin = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), n: p.getAttribute('data-rgm-prep-n'), v: p.getAttribute('data-rgm-verifiees'), recap: (p.querySelector('[data-rgm-recap]') || {}).textContent || '', duree: (p.querySelector('[data-rgm-duree]') || { getAttribute: () => null }).getAttribute('data-rgm-duree'), tuiles: [...p.querySelectorAll('[data-rgm-tuile]')].map((t) => t.getAttribute('data-rgm-tuile')) } : null; }, 120000, F);
+        dit(fin && fin.etat === 'pret' && fin.v === '6/6' && fin.tuiles.every((x) => x === 'verifie') && /6 photos prêtes · filigrane vérifié sur 6\/6 · N°127/.test(fin.recap) && fin.duree != null, `P2 ${T} finie : 6/6 vérifiées (marque RELUE), récapitulatif « 6 photos prêtes · filigrane vérifié sur 6/6 · N°127 », durée réelle`, fin);
+        const pleinPret = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rg-pied] [data-main-telecharger]`); return x ? { dis: x.disabled || x.getAttribute('aria-disabled') === 'true', bloque: x.getAttribute('data-rgm-bloque') } : null; }, F);
+        dit(pleinPret && !pleinPret.dis && !pleinPret.bloque, `P2 ${T} vérifiées : « Enregistrer » est disponible (bloqué seulement sur un échec de relecture)`, pleinPret);
+        await pg.waitForTimeout(900);   // les fondus finis (capture nette)
+        await pg.screenshot({ path: cap('3-photos-pretes') });
+        // P3 l'ORDRE : à l'étape Supprimer avant d'enregistrer, aucun bouton de suppression.
+        await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
+        const g0 = await pg.evaluate((f) => ({ garde: !!document.querySelector(`${f} [data-rgm-photos-dabord]`), supp: !!document.querySelector(`${f} [data-rgm-supprimer]`), moi: !!document.querySelector(`${f} [data-rgm-moi]`) }), F);
+        dit(g0.garde && !g0.supp && !g0.moi, `P3 ${T} avant d’enregistrer les photos : AUCUN bouton de suppression, « Enregistrer les photos d’abord »`, g0);
+        await pg.screenshot({ path: cap('4-garde-ordre') });
+        await clic(pg, `${F} [data-rgm-photos-dabord]`); await pg.waitForTimeout(300);
+        // P4 enregistrer.
+        await clic(pg, `${F} [data-main-telecharger]`);
+        const enr = await attendre(pg, (f) => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']; return r && r.photosAt ? r : null; } catch (_) { return null; } }, 10000, F);
+        const parts = await pg.evaluate(() => window.__partages);
+        dit(enr && enr.marquees === true && Number(enr.marqueId) > 0 && enr.dest === '222' && (tel ? parts.length === 1 && parts[0].noms.length === 6 && parts[0].types.every((t) => t === 'image/jpeg') : true), `P4 ${T} « Enregistrer les 6 photos » : ${tel ? 'partage de 6 JPEG, ' : ''}le suivi retient photosAt, la marque, le compte de destination`, { enr, parts });
+        if (enr) etat.marqueId = Number(enr.marqueId);
+        await pg.waitForTimeout(400);
+        await pg.screenshot({ path: cap('5-enregistrees') });
+        // P5 la suppression différée, SON clic confirmé.
+        await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
+        const v = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-supprimer]`); return x ? x.getAttribute('data-rgm-supprimer') : null; }, F);
+        dit(v === 'differe', `P5 ${T} sans extension : « Supprimer à la prochaine ouverture »`, v);
+        dit((await pleinsVus(pg, F)).length === 1, `P7 ${T} un seul plein à l’étape Supprimer`, await pleinsVus(pg, F));
+        await pg.waitForTimeout(500);
+        await pg.screenshot({ path: cap('6-suppression') });
+        await clic(pg, `${F} [data-rgm-supprimer]`);
+        const conf = await attendre(pg, () => { const t = document.body.innerText; return /sans retour/i.test(t) && /Oui, supprimer de Vinted/.test(t) ? 1 : null; }, 6000);
+        dit(!!conf && etat.posts.length === 0, `P5 ${T} SA confirmation « sans retour » d’abord — rien n’est parti`, { conf, posts: etat.posts.length });
+        await pg.screenshot({ path: cap('7-confirmation') });
+        await pg.locator('button', { hasText: 'Oui, supprimer de Vinted' }).last().click({ timeout: 5000 }).catch(() => {});
+        await attendre(pg, () => (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).supp ? 1 : null, 8000);
+        const p0 = etat.posts[0] || null;
+        dit(etat.posts.length === 1 && p0 && p0.geste === 'supprimer' && p0.site === 'vinted' && p0.compte === '111' && p0.confirme === true && p0.args && p0.args.id === '9210', `P5 ${T} UNE commande : supprimer, Vinted, compte d’origine, l’annonce 9210, confirmée`, p0 && { geste: p0.geste, site: p0.site, compte: p0.compte, id: p0.args && p0.args.id, confirme: p0.confirme, n: etat.posts.length });
+        const att = await attendre(pg, (f) => { const x = document.querySelector(`${f} [data-rgm-supp-etat]`); return x && x.getAttribute('data-rgm-supp-etat') === 'attente' ? x.textContent : null; }, 8000, F);
+        dit(!!att, `P5 ${T} l’écran dit « en attente de l’extension »`, att);
+        await pg.screenshot({ path: cap('8-attente') });
+        // Suivi : l'étape « C'est republié », la nouvelle pas encore vue.
+        await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(300);
+        await pg.screenshot({ path: cap('9-suivi') });
+        // P6 phase 2 : la nouvelle annonce sur compte_deux porte la marque (lue par l'extension) ; la jumelle, un autre identifiant.
+        etat.phase = 2;
+        // L'ancienne est encore en ligne (la suppression attend l'extension) : la feuille se rouvre depuis Annonces.
+        // Une NOUVELLE visite (la mémoire de session des lectures est vidée, comme à la prochaine ouverture de l'app).
+        await pg.evaluate(() => { try { sessionStorage.clear(); } catch (_) {} });
+        const F2 = await ouvrir(pg, 9210);
+        const lien = F2 ? await attendre(pg, (f) => { const fin = document.querySelector(`${f} [data-main-aller="fini"]`); if (fin && document.querySelector(f).getAttribute('data-main-etape') !== 'fini') fin.click(); const x = document.querySelector(`${f} [data-rgm-par-marque]`); return x ? x.getAttribute('data-rgm-par-marque') : null; }, 20000, F2) : null;
+        const s2 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']);
+        if (process.env.DEBUG_RM) console.log('    DBG ' + JSON.stringify(await pg.evaluate(() => window.__rmDebug || null)).slice(0, 600));
+        dit(lien === '9290', `P6 ${T} la nouvelle annonce de compte_deux reconnue par SA marque (9290), jamais la jumelle (9291)`, { lien, s2: s2 && { marqueId: s2.marqueId, dest: s2.dest } });
+        const deuxSous127 = await pg.evaluate(() => { const t = document.querySelector('[data-rg-fin]'); return t ? t.getAttribute('data-rg-fin') : null; });
+        dit(deuxSous127 !== 'fait', `P6 ${T} l’ancienne encore en ligne : le N°127 attend (jamais deux annonces présentes sous un N°)`, deuxSous127);
+        if (lien) await pg.screenshot({ path: cap('10-reconnue') });
+        dit(!(await deborde(pg)), `P7 ${T} rien ne déborde`);
+        dit(!errs.length, `P7 ${T} aucune erreur de page`, errs.slice(0, 3));
+      } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }
+      finally { await ctx.close(); if (video) { const f = fs.readdirSync(video).filter((x) => x.endsWith('.webm')).map((x) => path.join(video, x)); if (f.length) console.log('    vidéo : ' + f[f.length - 1]); } }
+      // ── Q (1er déc., « il peut y avoir plus de 6 photos ») : 1, 6, 14 et 20 photos, un contexte NEUF (clair seulement) ──
+      if (!sombre) {
+        etat.phase = 3; etat.ecrites = new Map(); etat.posts = [];
+        const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
+        try {
+        // ── Q : 1, 6, 14 et 20 photos (le maximum de Vinted) — 390 clair et 1512 clair ──
+          for (const [k, n] of NOMBRES.entries()) {
+            const id = 9301 + k; await pg.evaluate(() => { window.__partages = []; });
+            const FQ = await ouvrir(pg, id);
+            if (!FQ) { dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
+            const finQ = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), v: p.getAttribute('data-rgm-verifiees'), compte: (p.querySelector('.rgm-prep-compte') || {}).textContent, tuiles: p.querySelectorAll('[data-rgm-tuile]').length } : null; }, 240000, FQ);
+            dit(finQ && finQ.etat === 'pret' && finQ.v === `${n}/${n}` && finQ.tuiles === n && finQ.compte === `${n}/${n} photo${n > 1 ? 's' : ''}`, `Q ${T} ${n} photo(s) : toutes réglées, marquées et VÉRIFIÉES (« ${n}/${n} photo${n > 1 ? 's' : ''} »)`, finQ);
+            const geom = await pg.evaluate((f) => { const g = document.querySelector(`${f} .rgm-prep-grille`); const fe = document.querySelector(f); const r = g && g.getBoundingClientRect(); const tu = [...g.querySelectorAll('.rgm-tuile')].map((t) => t.getBoundingClientRect()); return { dehors: tu.filter((t) => t.right > r.right + 0.5 || t.left < r.left - 0.5).length, larg: Math.round(Math.min(...tu.map((t) => t.width))), deb: document.documentElement.scrollWidth > innerWidth + 1, feuille: fe ? fe.scrollWidth > fe.clientWidth + 1 : null }; }, FQ);
+            dit(geom && !geom.dehors && !geom.deb && geom.larg >= 80, `Q ${T} ${n} photo(s) : la grille s’adapte, rien ne déborde (miniatures ≥ 80 px)`, geom);
+            await pg.waitForTimeout(700);
+            await pg.screenshot({ path: cap(`q-${n}-photos`), fullPage: false });
+            if (tel) {
+              await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
+              const s1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'));
+              if (n > 10) {
+                const lib = await pg.evaluate((f) => (document.querySelector(`${f} [data-main-telecharger]`) || {}).textContent || '', FQ);
+                dit(!(s1[String(id)] && s1[String(id)].photosAt) && /11 à /.test(lib), `Q ${T} ${n} photos : un 1er partage de 10, « enregistrées » pas encore (bouton « … 11 à ${n} »)`, { lib, photosAt: s1[String(id)] && s1[String(id)].photosAt });
+                await pg.screenshot({ path: cap(`q-${n}-photos-lot2`) });
+                await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
+              }
+              const parts = await pg.evaluate(() => window.__partages);
+              const noms = parts.flatMap((p) => p.noms);
+              const attendus = Array.from({ length: n }, (_, i) => `VRM-${131 + k}-${String(i + 1).padStart(2, '0')}.jpg`);
+              const s2 = await attendre(pg, (i) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')[i]; return r && r.photosAt ? r : null; }, 5000, String(id));
+              dit(JSON.stringify(noms) === JSON.stringify(attendus) && parts.every((p) => p.noms.length <= 10) && parts.length === Math.ceil(n / 10) && !!s2, `Q ${T} ${n} photo(s) : ${Math.ceil(n / 10)} partage(s) de 10 au plus, TOUTES dans l’ordre (couverture en 1re), puis « enregistrées »`, { parts: parts.map((p) => p.noms.length), premier: noms[0], dernier: noms[noms.length - 1], ok: !!s2 });
+            } else if (n === 20) {
+              const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), clic(pg, `${FQ} [data-main-telecharger]`)]);
+              const nom = dl ? dl.suggestedFilename() : '';
+              dit(/^VRM-134-photos\.zip$/.test(nom), `Q ${T} 20 photos à l’ordinateur : UN zip`, nom);
+            }
+            await clic(pg, `${FQ} button[aria-label="Fermer"]`); await pg.waitForTimeout(300);
+          }
+
+        } catch (e) { dit(false, `Q ${T} les photos se jouent`, e.message); }
+        finally { await ctx.close(); }
+      }
+    }
+  } finally { await b.close(); srv.close(); }
+  console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s)` : '\n✅ republier à la main sans extension : parcours vert');
+  process.exit(ko ? 1 : 0);
+})();

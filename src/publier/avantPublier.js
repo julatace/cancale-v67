@@ -183,9 +183,11 @@ export function heritageAvant(fiche, ficheAnnonce) {
 // LES LIENS D'ACHAT COMPTÉS (pour « Relier à un achat ») : ceux des annonces et des ventes (`liensParAchat`) + ceux des
 // articles en attente pas encore hérités par leur annonce — un achat déjà relié à un article en attente n'est pas reproposé
 // à un autre (un lot : jusqu'à son nombre). `numeros` : vinted_annonce_numeros (l'héritage y pose `enAttente.fiche`).
-export function liensAvecFiches(liens, fiches, numeros) {
+// (1er déc., lot relier-filtres) `ventes` : vinted_sale_overrides — une VENTE reconnue par identité comme l'article en attente
+// (`enAttente.fiche`, posé par la numérotation des ventes) en hérite aussi : son lien n'est plus compté sur la fiche.
+export function liensAvecFiches(liens, fiches, numeros, ventes = null) {
   const m = new Map(liens instanceof Map ? liens : []);
-  const herites = new Set(Object.values(numeros || {}).map((e) => e && e.enAttente && e.enAttente.fiche).filter(Boolean).map(String));
+  const herites = new Set([...Object.values(numeros || {}), ...Object.values(ventes || {})].map((e) => e && e.enAttente && e.enAttente.fiche).filter(Boolean).map(String));
   for (const f of Object.values(fiches || {})) {
     if (!f || f.retireeAt || herites.has(String(f.id))) continue;
     const tx = txDe(f.buyFromId); if (!tx) continue;

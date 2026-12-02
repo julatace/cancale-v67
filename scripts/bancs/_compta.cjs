@@ -65,4 +65,17 @@ async function ouvrirCarte(pg, sel, { attendre = 15000 } = {}) {
   }
   return true;
 }
-module.exports = { ouvrirAvanceCompta, ouvrirDetailCompta, allerSegment, ouvrirCarte };
+// (2 déc., lot argent-v2) « Facturation électronique » est UNE rangée qui ouvre sa feuille pas à pas : un banc qui lit
+// la carte (récap, Factur-X, Super PDP) va au segment « Factures » puis touche la rangée, comme Julien. Code d'avant
+// (pas de rangée) : ne fait rien, la carte est déjà à l'écran.
+async function ouvrirFacturationElectronique(pg, { attendre = 20000 } = {}) {
+  await allerSegment(pg, 'factures', { attendre });
+  try { await pg.waitForSelector('[data-fe-ouvrir], [data-fe-carte]', { state: 'attached', timeout: attendre }); } catch (_) { return false; }
+  const rangee = await pg.evaluate(() => !!document.querySelector('[data-fe-ouvrir]') && !document.querySelector('[data-fe-feuille]'));
+  if (rangee) {
+    await pg.click('[data-fe-ouvrir]', { timeout: 20000 });
+    await pg.waitForSelector('[data-fe-feuille] [data-fe-carte]', { timeout: 15000 }).catch(() => {});
+  }
+  return true;
+}
+module.exports = { ouvrirFacturationElectronique, ouvrirAvanceCompta, ouvrirDetailCompta, allerSegment, ouvrirCarte };

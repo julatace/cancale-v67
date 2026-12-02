@@ -99,7 +99,10 @@ async function app(nav, o) {
     await attendre(600);
     await capture(pg, o.nom + '-page');
     const par = (c) => (e ? e.lignes.find((l) => l.code === c) : null);
-    dit(!!e && e.h1.length === 1 && e.h1[0].length > 0, `${o.nom} · un seul titre principal (h1) visible, non vide`, JSON.stringify(e && e.h1));
+    // (2 déc., fusion #1625) Le titre se lit sur l'écran POSÉ (après l'attente et la capture) : à l'ordinateur, la coque
+    // pose son contexte (titreOrdi) après le premier rendu des lignes.
+    const eh = (await lire(pg)) || e;
+    dit(!!eh && eh.h1.length === 1 && eh.h1[0].length > 0, `${o.nom} · un seul titre principal (h1) visible, non vide`, JSON.stringify(eh && eh.h1));
     dit(!!e && e.lignes.length === 4, `${o.nom} · une ligne par profil (4)`, JSON.stringify(e && e.lignes.map((l) => l.code)));
     const pa = par('pret');
     dit(!!pa && /shop_a · prêt/.test(pa.texte) && /lu il y a 1 min \d\d? s/.test(pa.texte) && /prochaine lecture dans 3 min/.test(pa.texte) && /4\/50 actions cette heure/.test(pa.texte), `${o.nom} · « shop_a · prêt » · lu · prochaine lecture dans N · 4/50 actions`, pa && pa.texte);

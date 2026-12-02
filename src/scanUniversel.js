@@ -31,7 +31,7 @@ const arr = (a) => (Array.isArray(a) ? a : []);
 // « 007 » = « 7 »). L'app passe TOUJOURS la sienne (`regles.cleNum`) : celle-ci ne sert qu'au repli.
 export const cleNumDefaut = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
