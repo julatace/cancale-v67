@@ -108,7 +108,7 @@ async function lire(nav, ICI, vue) {
   const ok = await toucherDans(pg, T_A, '[data-vl-relier-achat], [data-vt-relier="libre"]');
   await pg.waitForSelector('[data-glisser-cible]', { timeout: 9000 }).catch(() => {});
   await pg.waitForTimeout(2500);
-  out.panneau = ok ? await pg.evaluate((k) => { const c = document.querySelector(`[data-glisser-cible="${k}"]`); return { ouvert: !!document.querySelector('[data-glisser-cible]'), cible: !!c, choisie: !!(c && c.getAttribute('aria-pressed') === 'true') }; }, 'v:' + TX_A).catch(() => null) : null;
+  out.panneau = ok ? await pg.evaluate((k) => { const c = document.querySelector(`[data-glisser-cible="${k}"]`); const an = document.querySelector('[data-glisser-choisi] [data-vl-annonce]'); return { ouvert: !!document.querySelector('[data-glisser-cible]'), cible: !!c, choisie: !!(c && c.getAttribute('aria-pressed') === 'true'), annonce: an ? an.getAttribute('data-vl-annonce') : null }; }, 'v:' + TX_A).catch(() => null) : null;
   await cap('2-panneau');
   await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
   await pg.evaluate(() => { const b = [...document.querySelectorAll('button[aria-label]')].find((x) => /Fermer/i.test(x.getAttribute('aria-label')) && x.closest('.vrm-rg, [data-glisser], [role="dialog"]')); if (b) b.click(); }).catch(() => {});
@@ -135,8 +135,8 @@ async function lire(nav, ICI, vue) {
   };
   out.ficheA = await fiche(T_A);
   await cap('4-fiche-A');
-  await pg.keyboard.press('Escape').catch(() => {}); await pg.evaluate(() => { try { history.back(); } catch (_) {} }).catch(() => {}); await pg.waitForTimeout(1200);
-  if (!(await pg.$('[data-vn-rang], tr'))) await B.aller(pg, 'ventes', 6000);
+  await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
+  await B.aller(pg, 'journee', 1500); await B.aller(pg, 'ventes', 6000);
   out.ficheB = await fiche(T_B);
   await cap('5-fiche-B');
   out.err = [...new Set(J.erreurs)].filter((x) => !/Service Worker registration blocked|language detection/.test(x));
@@ -144,6 +144,8 @@ async function lire(nav, ICI, vue) {
   return out;
 }
 
+// Le vert du jeton « fait » : le canal vert domine (clair #17744A, sombre #7BE8BE).
+const vert = (c) => { const m = /rgba?\((\d+), ?(\d+), ?(\d+)/.exec(String(c || '')); return !!m && +m[2] > +m[1] + 30 && +m[2] > +m[3]; };
 async function main() {
   const { srv, ICI } = await B.serveur();
   const nav = await B.navigateur();
@@ -156,9 +158,10 @@ async function main() {
       dit(vue, 'la vente libre porte « Relier un achat »', p.A && p.A.relierAchat, JSON.stringify(p.A));
       dit(vue, '« Relier un achat » : cible au doigt ≥ 44 px (zone) — dessinée ≥ 28 px', p.A && p.A.cible && p.A.cible.h >= 28, JSON.stringify(p.A && p.A.cible));
       dit(vue, 'son toucher ouvre « Relier achats et ventes » avec CETTE vente choisie', p.panneau && p.panneau.ouvert && p.panneau.choisie, JSON.stringify(p.panneau));
+      dit(vue, 'le panneau dit l’annonce de la vente choisie : « En attente » (aucun geste)', p.panneau && p.panneau.annonce === 'attente', JSON.stringify(p.panneau));
       dit(vue, 'sans identité : pas de N°, « Attente Vinted » (jamais deviné par le titre)', p.A && !p.A.num && p.A.attenteVinted, JSON.stringify(p.A));
       dit(vue, 'photo exacte : le N° de SON annonce (262), automatiquement', p.B && (p.B.num === '262' || /N° ?262/.test(p.B.texte)), JSON.stringify(p.B));
-      dit(vue, 'reliée à son achat : « ✓ Relié » en vert', p.C && p.C.relie && /rgb\((?:2[0-9]|1[0-9]|[0-9]?[0-9]), ?(1[0-9]{2}|2[0-9]{2}), ?/.test(p.C.relieVert), JSON.stringify(p.C));
+      dit(vue, 'reliée à son achat : « ✓ Relié » en vert', p.C && p.C.relie && vert(p.C.relieVert), JSON.stringify(p.C));
       dit(vue, 'aucun « Délier » isolé sous une rangée', p.A && p.C && !p.A.delier && !p.C.delier && !(p.B && p.B.delier), JSON.stringify([p.A && p.A.delier, p.B && p.B.delier, p.C && p.C.delier]));
       dit(vue, '« Relié » touché : l’achat montré et « Délier » proposé (confirmé)', p.relieToucher === true, String(p.relieToucher));
       dit(vue, 'fiche (sans identité) : « Annonce · En attente » + « Pourquoi ? » ; « Achat » à relier', p.ficheA && p.ficheA.annonce === 'attente' && p.ficheA.pourquoi && p.ficheA.achat === 'arelier', JSON.stringify(p.ficheA));

@@ -382,6 +382,9 @@ export default function RelierGlisser({ achats, liens, tresProbables = null, cib
           <span className="vrm-rg-texte">
             <span className="vrm-rg-sous">{mode === 'achat' ? tr('glisser.choisiAchat') : tr('glisser.choisiCible')}</span>
             <span className="vrm-rg-titre">{mode === 'achat' ? ((xChoisi && xChoisi.a.title) || '…') : <>{cChoisie && cChoisie.num ? <b className="vrm-rg-num">N°{cChoisie.num}</b> : null}{(cChoisie && cChoisie.titre) || '—'}</>}</span>
+            {/* (2 déc., lot ventes-relier-achat) La vente choisie dit son ANNONCE, reliée seule (identité) ou en attente de Vinted : aucun geste. */}
+            {mode === 'cible' && cChoisie && cChoisie.genre === 'vente' && cChoisie.annonce ? <span className={'vrm-vl-etat' + (cChoisie.annonce === 'reliee' ? ' is-fait' : '')} data-vl-annonce={cChoisie.annonce}>
+              {tr('vl.annonce')} · {tr(cChoisie.annonce === 'reliee' ? 'vl.reliee' : 'vl.attente')}{cChoisie.annonce === 'reliee' ? ' ✓' : ''}</span> : null}
           </span>
           {mode === 'achat' && xChoisi ? <span className="vrm-rg-prix">{lotDe(xChoisi.a).lot ? tr('glisser.lot') : prixDe(xChoisi.a) != null ? montant(prixDe(xChoisi.a)) : '—'}</span> : null}
           <button type="button" className="vrm-rg-changer" data-glisser-changer="" onClick={changer}>{tr('glisser.changer')}</button>

@@ -40,6 +40,7 @@ if (process.argv.includes('--prouve')) {
     '« N° en attente » remis': [[V, "<span key=\"attente-vinted\" className=\"n-vr-attente\" data-vl-attente-vinted=\"\">{tr('vl.attenteVinted')}</span>", "tr('vn.numAttente')"]],
     'le modèle admet n’importe quel état': [[M, "const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');", "const annonceDe = (v) => (v ? String(v) : '');"]],
     'la fiche sans « Pourquoi ? »': [[L, "{an && !reliee ? <Groupe nu attrs={{ 'data-vl-pourquoi': 'attente' }}><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></Groupe> : null}", ""]],
+    'le panneau devine l’annonce': [[C, "annonce: x.idf ? 'reliee' : 'attente',", "annonce: x.o.title ? 'reliee' : 'attente',"]],
     'un texte non traduit': [['src/i18n/langues/de/venteLiens.js', '"vl.attenteVinted": "Wartet auf Vinted",', '']],
   });
   return;
@@ -99,6 +100,8 @@ const tous = (dir, ext = /\.(jsx?|mjs)$/) => { const out = []; const pas = (d) =
   dit(/<LiensVente r=\{r\} Icon=\{Icon\}\/>/.test(ventes), 'R5 la fiche d’une vente montre « Annonce » et « Achat »');
   dit(/data-vl-annonce=\{an\}/.test(liens) && /tr\('vl\.pourquoi\.attente'\)/.test(liens) && /tr\('vl\.aRelier'\)/.test(liens), 'R5 « Reliée » / « En attente » + « Pourquoi ? » ; « À relier »');
   dit(/const annonceDe = \(v\) => \(v === 'reliee' \|\| v === 'attente' \? v : ''\);/.test(modele) && (modele.match(/annonce: annonceDe\(f\.annonce\)/g) || []).length === 2, 'R5 le modèle n’admet que « reliee » | « attente »');
+
+  dit(/annonce: x\.idf \? 'reliee' : 'attente'/.test(comp) && /cChoisie\.genre === 'vente' && cChoisie\.annonce/.test(lire('src/RelierGlisser.jsx')), 'R5 le panneau dit l’annonce de la vente choisie (par identité, `idf`)');
 
   // ── R6 : textes et Quoi de neuf ──
   const cles = ['vl.relierAchat', 'vl.relierAria', 'vl.annonce', 'vl.achat', 'vl.reliee', 'vl.attente', 'vl.aRelier', 'vl.attenteVinted', 'vl.pourquoi.attente', 'vl.pourquoi.reliee'];
