@@ -408,3 +408,8 @@
 /* (17 nov., chasse-bugs) « N colis : transporteur pas encore lu » dans la liste, sous ses colonnes (rien de nouveau : la même ligne discrète). */
 :root:root:root:root:root:root:root:root body .vv-pas-lus:empty { display: none !important; }
 :root:root:root:root:root:root:root:root body .vv-pas-lus > .vrm-colis-pas-lus { margin: 0 !important; padding: 6px 16px 2px !important; }
+/* (1er déc., lot ou-est-la-paire) La place se touche ⇒ « Où est-elle ? ». Un bouton sans habit (le texte reste le même) ;
+   sur la ligne, la cible au doigt fait 44 px (marges négatives : la ligne ne grandit pas). */
+:root:root:root:root:root:root:root:root body .vv-ou.is-bouton { appearance: none !important; border: 0 !important; background: transparent !important; padding: 0 8px 0 0 !important; margin: -12px 0 -10px !important; min-height: 44px !important; font-family: inherit !important; cursor: pointer !important; text-align: left !important; color: var(--sv-encre) !important; text-decoration: underline dotted rgb(0 0 0 / .25) !important; text-underline-offset: 3px !important; }
+:root:root:root:root:root:root:root:root body .vv-fiche-ou-t.is-bouton { appearance: none !important; border: 0 !important; background: transparent !important; padding: 0 !important; min-height: 44px !important; justify-content: center !important; font-family: inherit !important; text-align: left !important; cursor: pointer !important; color: inherit !important; border-radius: 10px !important; }
+:root:root:root:root:root:root:root:root body :is(.vv-ou, .vv-fiche-ou-t).is-bouton:focus-visible { outline: 2px solid var(--n-accent, #000) !important; outline-offset: 2px !important; }
