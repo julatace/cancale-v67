@@ -2758,22 +2758,18 @@ Geste d’avant (CLAUDE.md, tel quel) : - Installer l’extension **5.475.0** (p
 - **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
 - **1er déc. · Statistiques plus visuelles** : panorama (écarts en puce, jauge de couverture, évolution vendu/reçu/brut jour·semaine·mois, répartition site/compte), aucun chiffre neuf. `historique-interface-stock.md`. Geste : aucun.
 
+- **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
+
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., favoris-par-page 5.476.0, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.475.0 : la pause des favoris dite en clair** : « En pause (Vinted) » = la VRAIE pause 429/403 (`vrmPauseVinted`, inchangée), sa cause et l'heure suivie ; fenêtre redessinée ; panneau aux couleurs de l'app ; page Notifications retirée. `historique-favoris-messages.md` (1er déc.). Geste : installer 5.475.0.
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
 ## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
 - **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
-
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., nouveautes-publique, pour rester sous 60 Ko)
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., etagere-plusieurs, pour rester sous 60 Ko)
 - **1er déc. · Étagère « À poster » (`claude/etagere-a-poster`)** : dossiers rangés avant publication, étagère en photos ; publié ⇒ « En ligne » seul, même N°, même place. `2026-12-01-etagere-a-poster.md`. Geste : aucun.
 
 - **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
-
 ## 1er déc. 2026 — Les rouges de `main` (branche `claude/rouges-de-main`)
 
 Des contrôles étaient déjà rouges sur `main` et cachaient de vraies régressions. Chaque rouge : le produit ou le contrôle ?
@@ -2812,21 +2808,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
   d'extension ≥ 5.483, pas faite ici ; F8 vert seul, rouge en suite derrière F5 ; **F9** (le service worker ne redémarre pas
   après `chrome.runtime.reload()` au banc) puis tous les scénarios suivants « pas de service worker ».
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
-- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
-## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., place pour une ligne neuve)
-- **1er déc. · Ext. 5.476.0 : favoris PAR LA PAGE** (Julien : aucune requête directe à Vinted) : chemin des requêtes retiré, lectures par la page, « à vérifier » relu par la page. Inventaire du reste : `2026-12-01-lecture-par-page.md`. Geste : installer 5.476.0.
-
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., partenaires-2, pour rester sous 60 Ko)
-- **1er déc. · Bien démarrer en 3 étapes (`claude/demarrage-visible`)** : extension installée ET connectée à CE compte VRM, compte relié, premiers chiffres ; coche douce, « Tout est prêt » puis la carte part. `2026-12-01-demarrage-visible.md`. Geste : aucun.
-
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., tableau-entreprise, pour rester sous 60 Ko)
 - **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
-- **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
-
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., import-autre-outil-2, pour rester sous 60 Ko)
 - **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
 
@@ -2858,4 +2841,10 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · « À trancher » ne clignote plus** : attend « Compléter » (`attendSesCartes`), « sans numéro » aussi, corps = en-tête, lien `?tab=trancher` fiable ; banc `a-trancher-stable`. `historique-interface-stock.md`. Geste : aucun.
+
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
+
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
