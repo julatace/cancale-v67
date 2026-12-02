@@ -17,12 +17,14 @@ import StatsVendsMieux from './StatsVendsMieux.jsx';
 import StatsGains from './StatsGains.jsx';
 import StatsRetours from './StatsRetours.jsx';   // (29 nov., lot parcours-recherche) retours et litiges par compte   // (24 nov., lot gains-reels)
 import './stats.css';
+import { localeCourante } from '../../i18n/index.js';
+const moisLong = () => { try { return new Date().toLocaleDateString(localeCourante(), { month: 'long' }); } catch (_) { return ''; } };
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 
 // `M` : le modèle de `statsFenetre` (ou null tant que rien n'est calculé) ; `etats` : { ventes, journal, releve } ∈
 // 'encours' | 'passu' | 'lu' ; `montant(x)` : « 1 284 € » ; `seg`/`setSeg`, `f`/`setF` : le segment et la fenêtre.
-export default function StatsPilotage({ retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
+export default function StatsPilotage({ chiffreMois = undefined, retours = undefined, M = null, etats = {}, montant = (x) => String(x), seg = 'pilotage', setSeg, f = '30', setF, Icon, onNav = null, onJournal = null, onDorment = null, automatisations = null, onAutomatisations = null, transporteurs = null, etatsTransp = {}, nonRetires = null, sources = undefined, gains = undefined, vraiBenefice = undefined }) {
   const [jour, setJour] = React.useState(null);
   const lecture = (k) => (etats[k] || 'encours') === 'encours';
   // (22 nov., chasse P1-5) Le « pas su » dit CE qui n'est pas lu : « ventes pas encore lues » se lisait sur le journal de
@@ -171,9 +173,20 @@ export default function StatsPilotage({ retours = undefined, M = null, etats = {
     <section className="n-ps" data-ps="" data-ps-seg={seg} data-ps-fenetre={f} aria-label={tr('v2.ps.titre')}>
       <Colonnes>
         <Colonne pleine>
-          <div className="n-ps-barre">
+          {/* (1er déc., lot argent-simple — Julien : « simple mais beau ») LE chiffre du mois d'abord, puis UN seul niveau de choix :
+              les quatre rubriques en segments, la période en menu compact sur la MÊME ligne (plus deux rangées empilées). */}
+          {chiffreMois ? <div className="n-ps-mois" data-ps-mois={chiffreMois.v == null ? '' : String(Math.round(chiffreMois.v * 100))} data-ps-mois-partiel={chiffreMois.auMoins ? '1' : undefined}>
+            <p className="n-ps-mois-lib">{tr('ars.st.vendu', { mois: moisLong() })}</p>
+            <p className="n-ps-mois-v" data-chiffre-attente={chiffreMois.enCours ? 'valeur' : undefined}>{chiffreMois.auMoins ? <span className="n-ps-mois-moins">{tr('journee.moins')} </span> : null}{chiffreMois.v == null ? '—' : montant(chiffreMois.v)}</p>
+            {chiffreMois.raison ? <p className="n-ps-mois-raison">{chiffreMois.raison}</p> : null}
+          </div> : null}
+          <div className="n-ps-barre" data-ps-barre="">
             <Segmente libelle={tr('v2.ps.segments')} valeur={seg} onChange={setSeg} options={SEGMENTS_STATS.map((x) => ({ cle: x, libelle: tr('v2.ps.seg.' + x) }))}/>
-            <Segmente libelle={tr('v2.stats.periode')} valeur={f} onChange={(x) => { setJour(null); setF(x); }} options={FENETRES.map((x) => ({ cle: x, libelle: tr('v2.ps.court.' + x) }))}/>
+            <label className="n-ps-fenetre"><span className="n-ps-sr">{tr('v2.stats.periode')}</span>
+              <select value={f} onChange={(e) => { setJour(null); setF(e.target.value); }} data-ps-fenetre-choix={f} aria-label={tr('v2.stats.periode')}>
+                {FENETRES.map((x) => <option key={x} value={x}>{tr('v2.ps.court.' + x)}</option>)}
+              </select>
+              <span className="n-ps-fenetre-fleche" aria-hidden="true">⌄</span></label>
           </div>
         </Colonne>
         {seg === 'finances' ? finances : seg === 'gains' ? <StatsGains G={gains} VB={vraiBenefice} sur={sur} montant={montant} Icon={Icon}/> : seg === 'transporteurs' ? <StatsTransporteurs T={transporteurs} etats={etatsTransp} NR={nonRetires} f={f}/> : pilotage}
