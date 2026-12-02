@@ -120,6 +120,8 @@ import { recevoirMesures, listerMesures } from './_lib/mesures-terrain.js';
 import { etatPublic } from './_lib/etat-public.js';
 // (9 nov.) L'état rangé par les sondes automatiques (projection publique, api/_lib/statut-sondes.js).
 import { statutPourSante, relancerSondesSiVieilles, oublierStatutPublic } from './_lib/statut-sondes.js';
+// (1er déc.) La sonde des captures : ce que /api/sante en dit à tous (des types et des dates), le détail au propriétaire.
+import { lireSondeCaptures, capturesPubliques, capturesProprietaire } from './_lib/sonde-captures.js';
 import { sendPushToAll, pushConfigure } from './_lib/push.js';
 import { contexteVendeur } from './_lib/owner.js';
 import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
@@ -2364,18 +2366,23 @@ async function sante(req, res) {
   const config = await configPourProprietaire(req);
   res.setHeader('Cache-Control', config ? 'private, no-store' : 'public, max-age=0, s-maxage=30');
   if (config) res.setHeader('Vary', 'Authorization');
-  const [etat, statut0] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null)]);
+  const [etat, statut0, sonde] = await Promise.all([etatPublic({ pushPret: pushConfigure(), anon: ANON }), statutPourSante().catch(() => null), lireSondeCaptures().catch(() => null)]);
   // (14 nov., fiabilité prod) GitHub ne lance les sondes que 3 à 4 fois par jour : un état de plus
   // de 15 min est relancé ICI (api/_lib/statut-sondes.js `relancerSondesSiVieilles`), puis relu.
   let statut = statut0;
   const relance = await relancerSondesSiVieilles({ statut: statut0 }).catch(() => null);
   if (relance && relance.ok) { oublierStatutPublic(); statut = await statutPourSante().catch(() => statut0); }
+  // (1er déc.) `captures` : les lectures de Vinted en panne pour TOUS (sonde des captures) — des types et des dates,
+  // `null` = pas su (jamais un feu vert) ; jugé par scripts/audit-sonde-captures.cjs (S11). Écrit en abrégé comme `statut`
+  // (scripts/verifier-production.mjs prend les `clé:` du corps pour des oui/non).
+  const captures = sonde ? capturesPubliques(sonde) : null;
   return repondre(res, 200, {
     ok: true,
     serviceKey: !!process.env.SUPABASE_SERVICE_KEY,
     owner: !!process.env.VRM_OWNER_UID,
     etat,
     statut,
+    captures,
     config,
   });
 }
@@ -2487,6 +2494,8 @@ export default async function handler(req, res) {
     if (!utilisateur) return;
     const corps = m === 'POST' ? await lireCorpsJson(req) : null;
     const r = await routeAlertes({ methode: m, utilisateur, corps, proprio: await proprioAlertes() });
+    // (1er déc.) Au propriétaire seul (routeAlertes l'a vérifié : 200) : l'état de chaque type de lecture Vinted.
+    if (r.code === 200 && r.corps && r.corps.ok) { const sonde = await lireSondeCaptures().catch(() => null); r.corps.captures = sonde ? capturesProprietaire(sonde) : null; }
     return repondre(res, r.code, r.corps);
   }
   // (4 nov.) Paramètres → Mon compte : « Appareils connectés » et « Ce que VRM a fait ».
