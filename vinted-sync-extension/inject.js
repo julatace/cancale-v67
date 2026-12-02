@@ -1604,6 +1604,37 @@ function nettoyerRelaisSuivi(r) {
     } catch (_) {}
   };
 
+  // 5.485 (1er déc., panne des commandes) : Vinted répond 404 sur `/api/v2/my_orders` depuis le
+  // 23 nov. La nouvelle liste n'est PAS devinée : quand SA page charge une liste de commandes
+  // (la liste « séquestre » `escrow-orders/…/current-user/escrow-orders`, vue dans ses chemins, ou
+  // toute autre adresse de commandes qui n'est ni `my_orders` ni une commande seule), on garde sa
+  // FORME (noms de clés + types, `formeSuivi`, jamais une valeur) — AUCUNE requête de plus (§3).
+  // Le fond la range dans `panel_formes_suivi.listecmd` : c'est elle qui dira, au prochain lot,
+  // où lire les ventes et les achats (identité : n° de transaction, §5).
+  const RE_LISTE_CMD = /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$|^\/api\/v\d+\/(?:my[_-]?orders|orders|escrow[_-]orders)\/?$|^\/api\/v\d+\/(?:users\/\d{1,20}\/|current[_-]user\/)(?:orders|sales|purchases|transactions)\/?$/;
+  let formeCmdVue = '';
+  const noteFormeCommandes = (method, url, status, lireTexte) => {
+    try {
+      if (String(method || 'GET').toUpperCase() !== 'GET') return;
+      const st = Number(status);
+      if (!(st >= 200 && st < 300)) return;
+      let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
+      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !RE_LISTE_CMD.test(U.pathname)) return;
+      Promise.resolve().then(lireTexte).then((t) => {
+        if (typeof t !== 'string' || t.length < 2 || t.length > 3000000) return;
+        let j = null; try { j = JSON.parse(t); } catch (_) { return; }
+        if (!j || typeof j !== 'object') return;
+        if (typeof j.code === 'number' && j.code !== 0) return;                     // un refus n'est pas une forme
+        const forme = formeSuivi(j);
+        const sig = U.pathname + '|' + Object.keys(forme).sort().join(',');
+        if (sig === formeCmdVue) return;                                           // déjà envoyée par cette page
+        formeCmdVue = sig;
+        const chemin = U.pathname.replace(/\/\d{1,20}(?=\/|$)/g, '/{id}').slice(0, 120);
+        post({ kind: 'formeCommandes', chemin, forme });
+      }).catch(() => {});
+    } catch (_) {}
+  };
+
   // Convertit un ArrayBuffer en base64 (par morceaux pour eviter le débordement
   // de pile sur les gros PDF).
   const abToB64 = (buf) => {
@@ -1682,6 +1713,7 @@ function nettoyerRelaisSuivi(r) {
             noteCatalogueVinted(method, url, res.status, () => res.clone().text());
             noteCouleursVinted(method, url, res.status, () => res.clone().text());
             noteSuivi(method, url, res.status, () => res.clone().text());   // 5.214 : le suivi Vinted de ses achats
+            noteFormeCommandes(method, url, res.status, () => res.clone().text());   // 5.485 : la nouvelle liste des commandes (forme)
             noteSeen(url, method, res.status);          // le STATUT, pas seulement le chemin
             const ct = (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '';
             noteConvPage(method, url, res.status, ct, () => res.clone().text());   // 29 oct. : la route des messages
@@ -1734,6 +1766,7 @@ function nettoyerRelaisSuivi(r) {
             noteCatalogueVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
             noteCouleursVinted(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });
             noteSuivi(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.214
+            noteFormeCommandes(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.485
             noteSeen(url, this.__cancaleMethod, this.status);   // le STATUT aussi
             const ct = this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '';
             noteConvCore(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.440

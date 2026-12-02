@@ -146,7 +146,6 @@
     g6_saturation: { fr: "Saturation", en: "Saturation", es: "Saturación", it: "Saturazione", de: "Sättigung" },
     g6_zoom: { fr: "Zoom", en: "Zoom", es: "Zoom", it: "Zoom", de: "Zoom" },
     g6_rotation: { fr: "Rotation", en: "Rotation", es: "Rotación", it: "Rotazione", de: "Drehung" },
-    g6_lettre: { fr: "Une lettre au hasard en bas de la description", en: "A random letter at the end of the description", es: "Una letra al azar al final de la descripción", it: "Una lettera a caso in fondo alla descrizione", de: "Ein zufälliger Buchstabe am Ende der Beschreibung" },
     g6_lancer: { fr: "Lancer", en: "Start", es: "Lanzar", it: "Avvia", de: "Starten" },
     g6_atelier_suivi: { fr: "Republier en cours · {i}/{n}", en: "Relisting · {i}/{n}", es: "Republicando · {i}/{n}", it: "Ripubblicazione · {i}/{n}", de: "Neu einstellen · {i}/{n}" },
     g6_e_attente: { fr: "En attente", en: "Waiting", es: "En espera", it: "In attesa", de: "Wartet" },
@@ -1693,6 +1692,12 @@
     t_ok: { fr: 'C’est fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
     d_titre: { fr: 'VRM · avant de publier', en: 'VRM · before publishing', es: 'VRM · antes de publicar', it: 'VRM · prima di pubblicare', de: 'VRM · vor dem Veröffentlichen' },
     // ── 5.407 : la liste des favoris à cocher et son récapitulatif ──
+    // 5.486 (`lirecloche`) : « Lire mes favoris » par la page des notifications.
+    lc_bouton: { fr: 'Lire tous mes favoris', en: 'Read all my favourites', es: 'Leer todos mis favoritos', it: 'Leggi tutti i miei preferiti', de: 'Alle meine Favoriten lesen' },
+    lc_encours: { fr: 'Lecture de tes notifications Vinted…', en: 'Reading your Vinted notifications…', es: 'Leyendo tus notificaciones de Vinted…', it: 'Lettura delle tue notifiche Vinted…', de: 'Deine Vinted-Mitteilungen werden gelesen…' },
+    lc_fin: { fr: 'Toutes tes notifications sont lues.', en: 'All your notifications have been read.', es: 'Todas tus notificaciones se han leído.', it: 'Tutte le tue notifiche sono state lette.', de: 'Alle deine Mitteilungen wurden gelesen.' },
+    lc_partiel: { fr: '{k} pages lues sur {n} : touche encore pour la suite.', en: '{k} of {n} pages read: tap again for more.', es: '{k} de {n} páginas leídas: toca otra vez para seguir.', it: '{k} pagine lette su {n}: tocca ancora per il resto.', de: '{k} von {n} Seiten gelesen: erneut tippen für den Rest.' },
+    lc_aide: { fr: 'VRM ouvre tes notifications dans l’onglet de travail et les lit, sans rien envoyer.', en: 'VRM opens your notifications in the work tab and reads them, sending nothing.', es: 'VRM abre tus notificaciones en la pestaña de trabajo y las lee, sin enviar nada.', it: 'VRM apre le tue notifiche nella scheda di lavoro e le legge, senza inviare nulla.', de: 'VRM öffnet deine Mitteilungen im Arbeits-Tab und liest sie, ohne etwas zu senden.' },
     fl_lu: { fr: '{n} favoris · du plus récent au plus ancien', en: '{n} favourites · newest first', es: '{n} favoritos · del más reciente al más antiguo', it: '{n} preferiti · dal più recente al più vecchio', de: '{n} Favoriten · neueste zuerst' },
     f6_file_active: { fr: 'Une file d’envoi est restée ouverte chez VRM : {n} en attente', en: 'A send queue was left open in VRM: {n} waiting', es: 'Una cola de envío quedó abierta en VRM: {n} en espera', it: 'Una coda di invio è rimasta aperta in VRM: {n} in attesa', de: 'Eine Sendewarteschlange ist in VRM offen geblieben: {n} wartend' },
     f6_file_pause: { fr: 'Une file d’envoi est en pause : {n} en attente', en: 'A send queue is paused: {n} waiting', es: 'Una cola de envío está en pausa: {n} en espera', it: 'Una coda di invio è in pausa: {n} in attesa', de: 'Eine Sendewarteschlange ist pausiert: {n} wartend' },
