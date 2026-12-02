@@ -160,6 +160,7 @@ const lire = (pg) => pg.evaluate(() => {
     liens: Array.from(r.querySelectorAll('.carte a[href]')).filter(vis).map((a) => a.href),
     fav: q('[data-fav]') && q('[data-fav]').getAttribute('data-fav'), favRaison: q('[data-fav]') && q('[data-fav]').getAttribute('data-fav-raison'),
     favTexte: q('[data-fav]') ? q('[data-fav]').innerText.replace(/\s+/g, ' ').trim() : '',
+    favLireCloche: !!q('[data-fav-lirecloche]'),   // 5.486 (`lirecloche`) : « Lire tous mes favoris »
     favRangs: Array.from(r.querySelectorAll('[data-fav-qui]')).filter(vis).map((li) => ({ d: Date.parse(li.getAttribute('data-fav-date') || ''), h: li.offsetHeight })),
     ecrire: q('[data-fav-ecrire]') ? { href: q('[data-fav-ecrire]').href, target: q('[data-fav-ecrire]').target, t: q('[data-fav-ecrire]').innerText.trim() } : null,
     voir: !!q('[data-fav-voir]'),
@@ -263,7 +264,7 @@ const lire = (pg) => pg.evaluate(() => {
         await t.pg.waitForTimeout(250);
         const a = await lire(t.pg);
         await cap(t.pg, `favoris-pas-su-${largeur}-${scheme}`);
-        dit(a.favRangs.length === 0 && /cloche Vinted/.test(a.favTexte) && !!a.ecrire, `${T} : F favoris jamais lus ⇒ « Ouvre une fois ta cloche Vinted… » + le message à écrire (jamais une liste vide muette)`, a.favTexte);
+        dit(a.favRangs.length === 0 && (/cloche Vinted/.test(a.favTexte) || a.favLireCloche) && !!a.ecrire, `${T} : F favoris jamais lus ⇒ « Ouvre une fois ta cloche Vinted… » + le message à écrire (jamais une liste vide muette)`, a.favTexte);
         await t.ctx.close();
       });
     }
