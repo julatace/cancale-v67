@@ -11,7 +11,7 @@
 //       jamais `periodInMinutes` ; une seule programmation à la fois par compte ;
 //   P3. avant l'heure : rien ne part ;
 //   P4. à l'heure : la file posée est EXACTEMENT celle de « Lancer » (mêmes paires, même ordre, même
-//       espacement, même réglage photo, même lettre) et les commandes envoyées sont les MÊMES que
+//       espacement, même réglage photo) et les commandes envoyées sont les MÊMES que
 //       celles d'un « Lancer » (`recreerVinted`, une à la fois, dans son ordre) ;
 //   P5. jamais répétée : après le départ, ni le réveil ni le filet de 30 s ne relancent, même le
 //       lendemain ; aucun réveil reposé ;
@@ -106,7 +106,7 @@ async function derouler(m) {
   {
     const r = await prog(m, AT);
     const p = (lireStore(m.f, 'vrmAtelierProg') || { progs: {} }).progs[UID];
-    dit(r && r.ok && p && p.etat === 'attente' && p.at === AT && JSON.stringify(p.ids) === JSON.stringify(IDS) && p.espacement.mode === 'aleatoire' && p.espacement.min === 4 && p.espacement.max === 8 && p.lettre === true, 'ses paires dans SON ordre, son espacement 4–8 min, sa lettre : figés', JSON.stringify(p));
+    dit(r && r.ok && p && p.etat === 'attente' && p.at === AT && JSON.stringify(p.ids) === JSON.stringify(IDS) && p.espacement.mode === 'aleatoire' && p.espacement.min === 4 && p.espacement.max === 8 && !('lettre' in p), 'ses paires dans SON ordre, son espacement 4–8 min : figés — une « lettre » demandée n’est plus gardée (retirée le 1er déc.)', JSON.stringify(p));
     dit(m.reveils.length === 1 && m.reveils[0].n === 'vrm-atelier-prog:' + UID && m.reveils[0].o.when === AT && m.reveils[0].o.periodInMinutes === undefined && m.reveils[0].o.delayInMinutes === undefined, 'UN réveil `when` = son heure, sans `periodInMinutes`', JSON.stringify(m.reveils));
     const r2 = await prog(m, AT + 3600e3);
     dit(r2 && !r2.ok && r2.code === 'deja' && m.reveils.length === 1, 'une seconde programmation sur le même compte : refusée, dite', JSON.stringify(r2));
@@ -133,7 +133,7 @@ async function derouler(m) {
     await derouler(m);
     const net = (c) => c.map((x) => { const y = Object.assign({}, x); delete y.lettre; if (typeof y.serie === 'string') y.serie = y.serie.replace(/:\d+$/, ':…'); return y; });   // (intégration 5.429) la série porte l'heure de SON lancement (5.423) : la date diffère, la forme est la même
     dit(m.cmds.length === 3 && m.cmds.every((c) => c.cmd === 'recreerVinted' && c.confirme === true && c.uid === UID) && JSON.stringify(m.cmds.map((c) => c.id)) === JSON.stringify(IDS), 'trois `recreerVinted`, une à la fois, dans SON ordre (coffre → brouillon → suppression → mise en ligne : le chemin de « Lancer »)', JSON.stringify(m.cmds.map((c) => [c.cmd, c.id])));
-    dit(JSON.stringify(net(m.cmds)) === JSON.stringify(net(l.cmds)) && m.cmds.every((c) => /^[a-z]$/.test(c.lettre || '')), 'les MÊMES commandes qu’un « Lancer » (la lettre tirée au hasard dans les deux)', JSON.stringify(net(m.cmds).map((x, i) => { const y = net(l.cmds)[i] || {}; return Object.keys(Object.assign({}, x, y)).filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k])).map((k) => k + ':' + JSON.stringify(x[k]) + '≠' + JSON.stringify(y[k])); }).concat([m.cmds.length, l.cmds.length])));
+    dit(JSON.stringify(net(m.cmds)) === JSON.stringify(net(l.cmds)) && m.cmds.every((c) => !('lettre' in c)) && l.cmds.every((c) => !('lettre' in c)), 'les MÊMES commandes qu’un « Lancer » (aucune lettre, dans les deux : retirée le 1er déc.)', JSON.stringify(net(m.cmds).map((x, i) => { const y = net(l.cmds)[i] || {}; return Object.keys(Object.assign({}, x, y)).filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k])).map((k) => k + ':' + JSON.stringify(x[k]) + '≠' + JSON.stringify(y[k])); }).concat([m.cmds.length, l.cmds.length])));
     dit(m.retires.includes('vrm-atelier-prog:' + UID), 'le réveil est retiré au départ');
   }
 

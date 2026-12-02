@@ -288,7 +288,12 @@ const ligneDe = (n) => base.get(`${A}|transp_mondialrelay_${n}`) || null;
     if (typeof L._reglerPourBanc === 'function') L._reglerPourBanc({ ecartMs: 0 });
     route = (await importer('api/relais.js')).default;
     dit(typeof L.urlTransporteur === 'function' && /^https:\/\/www\.mondialrelay\.fr\/_mvc\/fr-FR\/SuiviExpedition\/RechercherJsonResponsive\?NumeroExpedition=30000004&CodePostal=35000$/.test(String(L.urlTransporteur('mondialrelay', N1, CP1) || '')), 'l’adresse lue : mondialrelay.fr `_mvc`, le n° et le code postal, rien d’autre', String(L.urlTransporteur('mondialrelay', N1, CP1)));
-    dit(L.urlTransporteur('mondialrelay', N1, '') === null && L.urlTransporteur('mondialrelay', N1, '3500') === null && L.urlTransporteur('mondialrelay', N1, '35000&x=1') === null, 'sans code postal à 5 chiffres, AUCUNE adresse');
+    // (1er déc., « ventes expédiées ») Un code postal hors de France (4 chiffres BE/LU/AT, 4 chiffres + 2 lettres NL, lu sur
+    // l'étiquette et prouvé par l'écho) a désormais SON adresse (`RE_CP_MR`, api/_lib/depart-colis.js) ; tout le reste n'en a aucune.
+    dit(L.urlTransporteur('mondialrelay', N1, '') === null && L.urlTransporteur('mondialrelay', N1, '350') === null && L.urlTransporteur('mondialrelay', N1, '0350') === null
+      && L.urlTransporteur('mondialrelay', N1, '35000&x=1') === null && L.urlTransporteur('mondialrelay', N1, '3500ab') === null && L.urlTransporteur('mondialrelay', N1, '3500 AB') === null
+      && /CodePostal=3500$/.test(String(L.urlTransporteur('mondialrelay', N1, '3500') || '')) && /CodePostal=5916AB$/.test(String(L.urlTransporteur('mondialrelay', N1, '5916AB') || '')),
+      'sans code postal de forme connue (5 chiffres ; 4 chiffres ; 4 chiffres + 2 lettres), AUCUNE adresse');
   });
   await essaie('passage : le serveur lit Mondial Relay', async () => {
     semer(); transporteur.length = 0; mvc = 'ok';
