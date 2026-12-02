@@ -2864,3 +2864,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Achats : chaque achat dit son transporteur, argent à revenir, points relais** : BRT/SEUR, « pas encore dit » + raison ; retour → remboursement ; stats par point (identité). `2026-12-01-achats-suivi-complet.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
+- **1er déc. · « Écrire avec l’IA »** : SEULE exception à §2.9 du 28 nov., SA clé chiffrée (`mode=favoris-ia`). `2026-12-01-ia-messages-favoris.md`.
