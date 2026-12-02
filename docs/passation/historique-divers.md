@@ -2843,9 +2843,9 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., avis-recus, pour rester sous 60 Ko)
 - **1er déc. · Page publique `/nouveautes`** : refaite à chaque build depuis `src/nouveautes.js` (semaines, sans propriétaire ni cuisine ni n° de version), lien en pied d'accueil. `2026-12-01-nouveautes-publique.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-5, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., achats-colis, pour rester sous 60 Ko)
 - **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
-
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-5, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-5, second merge, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-1, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-1-ecrans, pour rester sous 60 Ko)
@@ -2971,6 +2971,9 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1639, pour rester sous 60 Ko)
 - **1er déc. · Débutant 1 (bugs) (#1625)** : Messages : plus de « est dans , » (nom lu, sinon « un autre navigateur ») ; h1 revenu à l’ordinateur (Ordinateur serveur, Extension, Mes comptes, Connexions). `2026-12-01-debutant-1.md`. Geste : aucun.
 
+### Extension servie — texte d’avant la 5.495.0, déplacé tel quel de CLAUDE.md (2 déc.)
+**Extension servie : 5.492.0** (2 déc., « B007 » = « B7 » partout ; avant 5.491.0 pagination stable, 5.490.0 lire tous les favoris ; versions servies avant : `historique-divers.md`, « Extension servie », fin)
+- Installer l’extension **5.492.0** (« B007 » = « B7 » partout ; avant 5.491.0 pagination stable, 5.490.0 lire tous les favoris) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1665, pour rester sous 60 Ko)
 - **1er déc. · Débutant : Messages, Stock, Ranger (#1634)** : `2026-12-01-debutant-2.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1631, pour rester sous 60 Ko)
