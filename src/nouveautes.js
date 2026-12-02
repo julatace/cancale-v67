@@ -38,6 +38,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot parrainage-visible) docs/passation/2026-12-01-parrainage-visible.md : la carte « Invite un vendeur ».
+  { id: 'parrainage-carte', date: '2026-12-01', titre: 'Invite un vendeur en un toucher', phrase: 'Ton lien, tes invités, tes payants et tes gains, sur Aujourd’hui.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot aide-question) docs/passation/2026-12-01-aide-question.md : « Une question ? », la réponse en un toucher.
   { id: 'une-question', date: '2026-12-01', titre: 'Une question ? La réponse en un toucher', phrase: 'Menu → Une question ? ; sinon « Écrire à VRM ».', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot avis-clients) docs/passation/2026-12-01-avis-clients.md : la question 0–10 après 30 jours, l'écran du propriétaire.
