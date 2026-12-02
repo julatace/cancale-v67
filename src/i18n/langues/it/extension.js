@@ -24,6 +24,7 @@ export default {
   "ext.nav.verif": "VRM sta controllando se l’estensione c’è…",
   "ext.nav.absente": "L’estensione non è in questo browser. Installala perché VRM legga e agisca per te.",
   "ext.nav.ailleurs": "L’estensione è in {ou}, non in questo browser. Apri VRM in {ou} oppure installala qui.",
+  "ext.nav.ailleursSansNom": "L’estensione è installata in un altro browser. Apri VRM lì oppure installala qui.",
   "ext.nav.muette": "L’estensione è installata ma non risponde su questa pagina. Ricarica la pagina.",
   "ext.nav.plusieurs": "In questo browser sono installate due estensioni VRM: VRM non invia nulla finché sono due. Tieni solo la {garder}.",
   "ext.nav.plusieursSans": "In questo browser sono installate due estensioni VRM: VRM non invia nulla finché sono due. Tieni solo la più recente.",
