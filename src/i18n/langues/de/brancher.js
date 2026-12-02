@@ -116,6 +116,7 @@ export default {
   "br.ordi.aucunPourquoi": "Um von hier zu handeln, muss die VRM-Erweiterung (5.436 oder neuer) im Browser deines Computers laufen, mit deinem VRM-Konto verbunden, Browser offen.",
   "br.panneau.lus": {"one": "{n} Konto gelesen · Aktionen vom Computer", "other": "{n} Konten gelesen · Aktionen vom Computer"},
   "srv.cle.n": {"one": "{n} Konto verbunden", "other": "{n} Konten verbunden"},
+  "srv.cle.libelle": {"one": "Konto verbunden", "other": "Konten verbunden"},
   "srv.cle.sous": "auf dem Computer, der an bleibt",
   "srv.b.brancher": "Konto verbinden",
   "srv.feuille.titre": "Konto verbinden",

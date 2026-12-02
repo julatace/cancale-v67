@@ -116,6 +116,7 @@ export default {
   "br.ordi.aucunPourquoi": "Para actuar desde aquí, la extensión VRM (5.436 o más reciente) debe funcionar en el navegador de tu ordenador, conectada a tu cuenta VRM, con el navegador abierto.",
   "br.panneau.lus": {"one": "{n} cuenta leída · actuar desde el ordenador", "other": "{n} cuentas leídas · actuar desde el ordenador"},
   "srv.cle.n": {"one": "{n} cuenta conectada", "other": "{n} cuentas conectadas"},
+  "srv.cle.libelle": {"one": "cuenta conectada", "other": "cuentas conectadas"},
   "srv.cle.sous": "en el ordenador encendido",
   "srv.b.brancher": "Conectar una cuenta",
   "srv.feuille.titre": "Conectar una cuenta",

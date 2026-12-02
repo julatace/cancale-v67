@@ -116,6 +116,7 @@ export default {
   "br.ordi.aucunPourquoi": "To act from here, the VRM extension (5.436 or newer) must run in your computer’s browser, connected to your VRM account, with the browser open.",
   "br.panneau.lus": {"one": "{n} account read · act from the computer", "other": "{n} accounts read · act from the computer"},
   "srv.cle.n": {"one": "{n} account connected", "other": "{n} accounts connected"},
+  "srv.cle.libelle": {"one": "account connected", "other": "accounts connected"},
   "srv.cle.sous": "on the computer left on",
   "srv.b.brancher": "Connect an account",
   "srv.feuille.titre": "Connect an account",

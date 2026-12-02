@@ -126,6 +126,7 @@ export default {
   "br.panneau.lus": { "one": "{n} compte lu · agir depuis l’ordinateur", "other": "{n} comptes lus · agir depuis l’ordinateur" },
   // « Ordinateur serveur » : un chiffre clé, un bouton, une feuille pas à pas
   "srv.cle.n": { "one": "{n} compte branché", "other": "{n} comptes branchés" },
+  "srv.cle.libelle": {"one": "compte branché", "other": "comptes branchés"},
   "srv.cle.sous": "sur l’ordinateur allumé",
   "srv.b.brancher": "Brancher un compte",
   "srv.feuille.titre": "Brancher un compte",

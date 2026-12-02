@@ -116,6 +116,7 @@ export default {
   "br.ordi.aucunPourquoi": "Per agire da qui, l’estensione VRM (5.436 o più recente) deve girare nel browser del tuo computer, collegata al tuo account VRM, con il browser aperto.",
   "br.panneau.lus": {"one": "{n} account letto · agire dal computer", "other": "{n} account letti · agire dal computer"},
   "srv.cle.n": {"one": "{n} account collegato", "other": "{n} account collegati"},
+  "srv.cle.libelle": {"one": "account collegato", "other": "account collegati"},
   "srv.cle.sous": "sul computer acceso",
   "srv.b.brancher": "Collega un account",
   "srv.feuille.titre": "Collega un account",
