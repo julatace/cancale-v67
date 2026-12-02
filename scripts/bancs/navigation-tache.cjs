@@ -417,19 +417,23 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       await essaie(`${qui} : achats`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'achats');
         // La liste d'Achats se monte après ses lectures : on attend ses onglets (§6.5, jamais un délai fixe seul), 10 s au plus.
-        await pg.waitForFunction(() => document.querySelectorAll('[data-achats-onglet]').length > 0, null, { timeout: 10000 }).catch(() => {});
+        await pg.waitForFunction(() => document.querySelectorAll('[data-ak-onglet]').length > 0, null, { timeout: 10000 }).catch(() => {});
         await pg.waitForTimeout(800);
         await capture(pg, `achats-${tel ? 'tel' : 'ordi'}`);
         const a = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'),
           morceaux: [...document.querySelectorAll('[data-achats-morceau]')].map((x) => x.getAttribute('data-achats-morceau')),
           lbc: document.querySelectorAll('[data-achats-morceau="leboncoin"] [data-lbc-achat], [data-achats-morceau="leboncoin"] [data-lbc-achats-vide]').length,
           section: (document.querySelector('[data-colis-section]') || { getAttribute: () => '' }).getAttribute('data-colis-section'),
-          onglets: [...document.querySelectorAll('[data-achats-onglet]')].map((x) => x.getAttribute('data-achats-onglet')) }));
+          anciens: document.querySelectorAll('[data-achats-onglet]').length,
+          onglets: [...document.querySelectorAll('[data-ak-onglet]')].map((x) => x.getAttribute('data-ak-onglet')) }));
         dit(a.ecran === 'achats' && a.section === 'achats', 'K. ?tab=achats ouvre Achats, « À retirer » en tête', JSON.stringify(a));
         // Au téléphone la liste a ses onglets ; à l'ordinateur elle est le tableau de travail (src/natif/TableauTravail.jsx :
         // l'état de chaque achat est une colonne et un filtre « Statut », plus des onglets) — « À retirer » reste en tête (ci-dessus).
-        if (tel) dit(['route', 'recus', 'all'].every((x) => a.onglets.includes(x)) && !a.onglets.includes('retirer'), 'K. la liste d’Achats : En route · Reçus · Tous — pas d’« À retirer » (il est en tête)', a.onglets.join('|'));
-        else dit(await pg.evaluate(() => !!document.querySelector('[data-tt-tableau]')) && !a.onglets.includes('retirer'), 'K. la liste d’Achats (ordinateur) : le tableau de travail, sans onglet « À retirer » (il est en tête)', a.onglets.join('|'));
+        // (2 déc., main-vert) #1664 (achats « comme Kops », décision de Julien) : au téléphone COMME à l'ordinateur, la liste est
+        // le tableau de travail à ONGLETS DE STATUT (src/achatsKops.js) — « À retirer » y est UN onglet (groupé par point), plus les
+        // anciens onglets En route · Arrivés · Tous (`data-achats-onglet`) : ils ne doivent plus être montés à côté.
+        dit(await pg.evaluate(() => !!document.querySelector('[data-tt-tableau]')) && ['toutes', 'livraison', 'retirer', 'terminees', 'annulees'].every((x) => a.onglets.includes(x)) && a.onglets[0] === 'toutes' && a.anciens === 0,
+          `K. la liste d’Achats${tel ? '' : ' (ordinateur)'} : le tableau de travail, onglets Toutes · … · En livraison · À retirer · Terminées · Annulées, sans les anciens onglets`, a.onglets.join('|') + ' · anciens ' + a.anciens);
         dit(['vinted', 'leboncoin', 'ebay', 'vestiaire'].every((x) => a.morceaux.includes(x)), 'L. Achats : les achats de chaque site (Vinted · Leboncoin · eBay · Vestiaire) ont leur place', JSON.stringify(a.morceaux));
         dit(a.lbc > 0, 'L. Achats · Leboncoin rend les achats de ce site', JSON.stringify(a));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));

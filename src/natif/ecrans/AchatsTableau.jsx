@@ -171,12 +171,13 @@ function Gestes({ l, onSuivi, onOuvrir, Icon }) {
 function CarteTel({ l, x, onCode, onSuivi, Icon }) {
   const ic = (n) => (Icon ? <Icon name={n} size={18}/> : null);
   return (
-    <div className="ak-carte-tel" role="button" tabIndex={0} data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={x.coche ? '1' : undefined} data-achat-tx={l.cle} data-achat-onglet={l.onglet || 'averifier'}
-      onClick={() => x.ouvrir(l)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); x.ouvrir(l); } }}>
+    // (2 déc., main-vert) La carte n'est plus un role="button" qui CONTIENT d'autres boutons (axe nested-interactive : suivi,
+    // code, n° de suivi) : son titre est LE bouton, étiré sur toute la carte (::after) ; les gestes passent au-dessus.
+    <div className="ak-carte-tel" data-tt-ligne={l.cle} data-tt-statut-ligne={l.statut || ''} data-tt-coche={x.coche ? '1' : undefined} data-achat-tx={l.cle} data-achat-onglet={l.onglet || 'averifier'}>
       <span className="ak-ct-haut">
         <span className="ak-ct-photo">{x.vignette}</span>
         <span className="ak-ct-texte">
-          <span className="ak-ct-titre">{l.titre || tr('tableau.sansTitre')}</span>
+          <button type="button" className="ak-ct-titre ak-ct-ouvrir" data-n-famille="lien" onClick={() => x.ouvrir(l)} aria-pressed={x.selection ? (x.coche ? 'true' : 'false') : undefined}>{l.titre || tr('tableau.sansTitre')}</button>
           <span className="ak-ct-sous">{l.sous}</span>
         </span>
         {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} onClick={(e) => { if (e) e.stopPropagation(); onSuivi(l); }} attrs={{ 'data-ak-geste': 'suivi' }}/>}
@@ -188,7 +189,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
         {l.t != null ? <span className="ak-ct-date">{jourCourtMs(l.t)}</span> : null}
       </span>
       {l.statut === 'retirer' || l.suivi || (l.point && !(l.groupe && l.groupe.sorte === 'point' && l.groupe.point)) ? (
-        <span className="ak-ct-bas" onClick={(e) => e.stopPropagation()}>
+        <span className="ak-ct-bas">
           {l.statut === 'retirer' ? <CelluleCode l={l} onCode={onCode} Icon={Icon}/> : null}
           {l.suivi ? <NumeroSuivi suivi={l.suivi}/> : null}
           <CellulePoint l={l}/>

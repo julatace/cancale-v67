@@ -106,9 +106,14 @@
   /* Téléphone : une carte par achat. */
   .n-tt-cartes-tel { display: flex; flex-direction: column; gap: 8px; }
   .n-tt-intertitre-tel { padding: 10px 0 2px; }
-  .ak-carte-tel { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--n-bord); border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: var(--n-ombre-xs); cursor: pointer; min-width: 0; }
+  .ak-carte-tel { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--n-bord); border-radius: var(--n-r-carte); background: var(--n-carte); box-shadow: var(--n-ombre-xs); cursor: pointer; min-width: 0; }
   .ak-carte-tel[data-tt-coche="1"] { box-shadow: inset 0 0 0 2px var(--n-encre); }
-  .ak-carte-tel:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  /* (2 déc., main-vert) Le titre est le bouton de la carte, étiré sur toute sa surface ; l'anneau de focus entoure la carte. */
+  .ak-carte-tel .ak-ct-ouvrir { appearance: none; background: none; border: 0; padding: 0; margin: 0; display: block; width: 100%; cursor: pointer; text-align: start; min-width: 0; min-height: 0; box-shadow: none; }
+  .ak-carte-tel .ak-ct-ouvrir:focus-visible { outline: none; }
+  .ak-carte-tel .ak-ct-ouvrir::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .ak-carte-tel:has(.ak-ct-ouvrir:focus-visible) { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .ak-carte-tel [data-ak-geste], .ak-carte-tel .ak-ct-bas, .ak-carte-tel .n-tt-rond { position: relative; z-index: 1; }
   .ak-ct-haut { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .ak-ct-photo { flex: none; }
   .ak-ct-texte { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
@@ -116,7 +121,7 @@
   .ak-ct-sous { font: var(--n-t-legende); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ak-ct-puces { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .ak-ct-transp { display: inline-flex; align-items: center; gap: 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
-  .ak-ct-date { font: var(--n-t-legende); color: var(--n-encre-3); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .ak-ct-date { font: var(--n-t-legende); color: var(--n-encre-2); margin-left: auto; font-variant-numeric: tabular-nums; }
   .ak-ct-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 8px; border-top: 1px solid var(--n-bord); }
 
   /* La fenêtre « Suivi du colis ». */
@@ -163,7 +168,7 @@
 [data-ak-onglets] .ak-onglet:focus-visible { outline: 2px solid var(--n-accent); outline-offset: -2px; }
 .ak-onglet-n { font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-encre-2); }
 .ak-onglet[aria-selected="true"] .ak-onglet-n { background: var(--n-encre); color: var(--n-fond); }
-.ak-onglet[data-ak-zero="1"] .ak-onglet-n { opacity: .6; }
+.ak-onglet[data-ak-zero="1"] .ak-onglet-n { background: transparent; }   /* (2 déc., main-vert) plus d'opacité : « 0 » à 2,8:1 (banc accessibilite) */
 /* (2 déc.) Au téléphone : la marge de 16 px des cartes, des notes et du début des onglets (le cadre du tableau n'en a pas). */
 .n-tt-tel[data-achats-tableau] .ak-onglets { padding-inline: 16px; scroll-padding-inline: 16px; }
 .n-tt-tel[data-achats-tableau] .n-tt-cartes-tel, .n-tt-tel[data-achats-tableau] .n-tt-notes { margin-inline: 16px; }
