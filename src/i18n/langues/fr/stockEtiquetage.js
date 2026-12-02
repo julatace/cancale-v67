@@ -63,5 +63,25 @@ export default {
   "etq.format.a4-24": "Planche A4 · 24 étiquettes",
   "etq.format.titreArticle": "Ajouter le début du titre",
   "etq.imprimer": "Imprimer des étiquettes",
-  "etq.rate": "Pas enregistré sur cet appareil : réessaie. Aucun numéro n'a changé."
+  "etq.rate": "Pas enregistré sur cet appareil : réessaie. Aucun numéro n'a changé.",
+  // (1er déc., lot etagere-a-poster) l'étagère en photos et ses statuts
+  "et.vue.etagere": "Étagère",
+  "et.statuts.libelle": "Filtrer par statut",
+  "et.statut.tout": "Tout",
+  "et.statut.enligne": "En ligne",
+  "et.statut.aposter": "À poster",
+  "et.statut.vendue": "Vendu, à expédier",
+  "et.case.vendue": "Vendu",
+  "et.libre": "Place libre — étage {r}, place {c}",
+  "et.ou": "étage {r}, place {c}",
+  "et.etage": "Étage {r}",
+  "cap.aCote": "À côté · la case tient {n} articles",
+  "cap.aCoteDe": "À côté de {nums}.",
+  "cap.pleine": "{ici} est pleine",
+  "cap.pleineDesc": "{nums} y sont déjà. N°{num} se range à côté : chacun garde son numéro.",
+  "cap.case": "Case étage {r}, place {c} · {n} articles sur {t}",
+  "cap.placeLibre": "Place libre dans la case étage {r}, place {c}",
+  "cap.compte": "{n}/{t}",
+  "cap.plus": "+{n}",
+  "cap.etAutres": "avec {nums}"
 };

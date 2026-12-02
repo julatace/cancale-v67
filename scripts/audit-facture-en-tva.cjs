@@ -75,7 +75,7 @@ async function textePdf(octets) {
   const tFr = await textePdf(Buffer.from(await pdfFacture(fr)));
   dit(/FACTURE \/ INVOICE/.test(tEn) && /TVA non applicable, art\. 293 B du CGI/.test(tEn) && /VAT not applicable, article 293 B/.test(tEn) && /Invoice paid on 30\/10\/2026/.test(tEn),
     'F9 le PDF bilingue : « FACTURE / INVOICE », la mention française PUIS sa traduction, le paiement', tEn.split('\n').slice(0, 8).join(' | '));
-  const libs = ['VENDEUR / SELLER', 'FACTURÉ À / BILL TO', 'Date de la vente / Date of sale', 'Désignation', 'Description', 'Total HT', 'Total excl. VAT', 'Net à payer', 'Amount due', 'not applicable'];
+  const libs = ['VENDEUR / SELLER', 'FACTURÉ À / BILL TO', 'Date de la vente', 'Date of sale', 'Désignation', 'Description', 'Total HT', 'Total excl. VAT', 'Net à payer', 'Amount due', 'not applicable'];
   const absents = libs.filter((l) => !tEn.includes(l));
   dit(!absents.length, 'F10 chaque libellé du PDF a son français ET son anglais', absents.join(', '));
   dit(/129,50\s€/.test(tEn) && !/\$|£|USD|GBP/.test(tEn), 'F11 le PDF reste en euros (129,50 €, ni $ ni £)', (tEn.match(/\d+,\d{2}.?€/g) || []).join(' '));
@@ -141,9 +141,11 @@ async function textePdf(octets) {
   dit(/alerteSeuilTva\(/.test(comp) && /<FicheFacturation deps=\{deps\} focus="tva_regime"\/>/.test(comp) && /data-seuil-tva-porte="tva_regime"/.test(comp), 'B2 la porte ouvre « Ma facture » sur le régime de TVA', '');
   dit(!/jaugeSeuils|85000|93500|0\.8\b/.test(comp), 'B3 l’écran ne recalcule rien (ni seuil, ni pourcentage : la règle)', '');
   const fp = lire('src/FacturePro.jsx');
-  dit(/langue: anglais \? 'en' : 'fr'[^}]*\}\);/.test(fp.slice(fp.indexOf("action: 'emettre'") - 10, fp.indexOf("action: 'emettre'") + 200)) && /data-fp-anglais=/.test(fp), 'B4 la case « Facture en anglais » part à la route d’émission', '');
+  // (1er déc., lot factures-belles) La case « Facture en anglais » est RETIRÉE (Julien : « tu ne dois pas me demander ») :
+  // la langue suit la destination, la puce la montre ; le détail est jugé par scripts/audit-facture-langue.cjs.
+  dit(/action: 'emettre'[^}]*\blangue\b/.test(fp) && !/data-fp-anglais=/.test(fp) && /data-fp-langue-puce=/.test(fp), 'B4 plus de case « Facture en anglais » : la langue de la puce part à la route d’émission', '');
   const api = lire('api/_lib/facture-pro.js');
-  dit(/contenuFacture\(cfg, vente, \{ numero, emiseLe, langue: corps\.langue === 'en' \? 'en' : 'fr' \}\)/.test(api), 'B5 le serveur ne lit que « en » (tout le reste = français)', '');
+  dit(/const langue = langueFactureValide\(corps\.langue\) \|\| langueFacture\(\{ pays: preuve\.pays, paysVinted: preuve\.paysVinted/.test(api) && /contenuFacture\(cfg, vente, \{ numero, emiseLe, langue \}\)/.test(api), 'B5 le serveur : la langue choisie, sinon celle de la DESTINATION (règle partagée)', '');
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);
   process.exit(ko ? 1 : 0);
