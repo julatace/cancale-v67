@@ -127,7 +127,7 @@ async function main() {
 
   console.log('— T. Le tableau d’Achats');
   const TAB = lire('src/natif/ecrans/AchatsTableau.jsx') + lire('src/achatsColis.js');   // (1er déc.) les cases vivent dans src/achatsColis.js
-  dit(/CATEGORIES_ACHAT = \[[^\]]*'retourne'/.test(TAB) && /nonRetire === 'retourne'\) return 'retourne'/.test(TAB) && /statutsDefaut=\{\[[^\]]*'retourne'/.test(TAB), 'T1 une case « Retourné », montrée par défaut (jamais rangée dans « Annulé » cachée)');
+  dit(/CATEGORIES_ACHAT = \[[^\]]*'retourne'/.test(TAB) && /nonRetire === 'retourne'\) return 'retourne'/.test(TAB) && (/statutsDefaut=\{\[[^\]]*'retourne'/.test(TAB) || (/statutsDefaut=\{\[\]\}/.test(TAB) && /case 'renvoyer': case 'retourne': return 'litige';/.test(lire('src/achatsKops.js')))), 'T1 une case « Retourné », montrée par défaut (jamais rangée dans « Annulé » cachée ; 2 déc. : l’onglet « Litige », rien de caché)');
 
   console.log('— A. Autry : remboursé ⇒ plus rien à faire, sans relire Vinted');
   const TXA = '23900000011';
