@@ -80,7 +80,7 @@ async function chargerTsc() {
   const tmp = path.join(require('node:os').tmpdir(), `vrm-tsc-purge-${process.pid}.mjs`);
   fs.writeFileSync(tmp, fs.readFileSync(f, 'utf8'));
   const M = await import('file://' + tmp); fs.unlinkSync(tmp);
-  TSC = { comptaConservee: M.comptaConservee, estLigneCompta: M.estLigneCompta };
+  TSC = M;
 }
 async function juger(app, bavard) {
   let ko = 0;
@@ -92,14 +92,14 @@ async function juger(app, bavard) {
     app.includes('const echapperLike = ') ? extraire(app, 'const echapperLike = ', ';\n') : '',
     app.includes('async function lireLignesDuCompte(') ? extraireFn(app, 'async function lireLignesDuCompte(') : '',
     extraire(app, 'const deleteVintedAccount = async'),
-    extraire(app, 'const purgerComptesSupprimes = async'),
+    extraire(app, 'const purgerComptesSupprimes = async').split("import('./compteToutSupprimer.js')").join('Promise.resolve(__tsc)'),
     extraire(app, 'const familiesDeCompte = (uid, id, scopes) => {'),
     extraire(app, 'const supprimerDonneesCompte = async'),
     'globalThis.__f = { deleteVintedAccount, purgerComptesSupprimes, supprimerDonneesCompte };',
   ].join('\n');
   const lancer = async (quoi, panne) => {
     const b = base(fabriquer()); base.panne = panne || null;
-    const ctx = { console: { log() {}, warn() {}, error() {} }, SUPABASE_URL: 'https://x.test', AUTH: { user: { id: 'o' } }, sbAuth: (h) => ({ ...(h || {}) }), withOwner: (o) => o, sansComptesSupprimes: (r) => r.filter((x) => !String(x.id).startsWith('harvest_35_')), fetch: b.fetch, ...TSC, encodeURIComponent, Promise, Date, JSON, String, Number, Array, Object, Map, Set, RegExp, Error };
+    const ctx = { console: { log() {}, warn() {}, error() {} }, SUPABASE_URL: 'https://x.test', AUTH: { user: { id: 'o' } }, sbAuth: (h) => ({ ...(h || {}) }), withOwner: (o) => o, sansComptesSupprimes: (r) => r.filter((x) => !String(x.id).startsWith('harvest_35_')), fetch: b.fetch, __tsc: TSC, encodeURIComponent, Promise, Date, JSON, String, Number, Array, Object, Map, Set, RegExp, Error };
     ctx.globalThis = ctx; vm.createContext(ctx);
     vm.runInContext(code, ctx, { filename: 'App.jsx' });
     // La liste noire et les comptes réautorisés, lus par la purge du démarrage.

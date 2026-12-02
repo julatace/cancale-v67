@@ -182,8 +182,9 @@ import { Glyphe as GlypheNatif } from '../natif/icones.jsx';
 import { TuileRadio as TuileRadioNatif } from '../natif/Segmente.jsx';   // (24 nov., style-graphite) les tuiles de style
 import { Groupe as GroupeNatif } from '../natif/Groupe.jsx';   // (21 nov., ux-reglages) Paramètres en liste groupée native
 import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
-import { ToutSupprimerCompte } from '../ToutSupprimerCompte.jsx';   // (1er déc.) « Tout supprimer » un compte Vinted
-import { sansCompte, estUid } from '../compteToutSupprimer.js';
+// (1er déc.) « Tout supprimer » un compte Vinted : la feuille et sa règle chargées À LA DEMANDE (rien de plus à l'ouverture).
+const ToutSupprimerCompte = React.lazy(() => import('../ToutSupprimerCompte.jsx').then((m) => ({ default: m.ToutSupprimerCompte })));
+const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { jourParis } from '../dateParis.js';
 import { ListeAppareils } from '../connexions/Appareils.jsx';   // (1er déc., parametres-pro) les appareils, avec leur logo
@@ -376,6 +377,7 @@ const apiToutSupprimer = (() => {
       } catch (_) { return false; }
     },
     supprimerCompte: async (uid) => {
+      const { estUid } = await regleToutSupprimer();
       if (!moi() || !estUid(uid)) return false;
       try {
         const r = await fetch(`${SUPABASE_URL}/rest/v1/vinted_accounts?vinted_user_id=eq.${encodeURIComponent(uid)}&${parOwner()}`, { method: 'DELETE', headers: sbAuth({ Prefer: 'return=minimal' }) });
@@ -384,11 +386,11 @@ const apiToutSupprimer = (() => {
     },
     // Ses entrées dans les cartes de `main` : retirées sur CET appareil, envoyées au nuage par la file d'envoi
     // (fusion à trois : un retrait reste un retrait). Rend vrai quand l'appareil a gardé chaque carte.
-    nettoyerCartes: (uid, cles) => Promise.all(cles.map((k) => new Promise((ok) => {
+    nettoyerCartes: async (uid, cles) => { const { sansCompte } = await regleToutSupprimer(); return Promise.all(cles.map((k) => new Promise((ok) => {
       const { valeur, change } = sansCompte(load(k, null), uid);
       if (!change) { ok(true); return; }
       save(k, valeur, (bien) => ok(!!bien));
-    }))).then((l) => l.every(Boolean)),
+    }))).then((l) => l.every(Boolean)); },
     // `panel_accounts_off[uid] === false` : rallumé depuis le panneau, l'extension le reprendrait (ligne de l'extension, lue seulement).
     lireRallume: async (uid) => {
       try {
@@ -1437,14 +1439,14 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour }) {
       </div>
 
       {/* ── (1er déc.) « TOUT SUPPRIMER » UN COMPTE VINTED : deux temps, le nom tapé, sur SON toucher seul ── */}
-      {tscCible && <ToutSupprimerCompte ouverte={!!tscCible} uid={String(tscCible.vinted_user_id)} login={tscCible.login || ''} nom={accountName(tscCible)}
+      {tscCible && <React.Suspense fallback={null}><ToutSupprimerCompte ouverte={!!tscCible} uid={String(tscCible.vinted_user_id)} login={tscCible.login || ''} nom={accountName(tscCible)}
         api={apiToutSupprimer} copie={copieDuCompte(String(tscCible.vinted_user_id))} onFermer={() => setTscCible(null)}
         onFini={(r) => {
           const acc = tscCible;
           // Écarté (même si l'effacement n'a pas tout fini) : il quitte la liste ; la feuille dit le reste.
           if (r && r.exclu) setAccounts((prev) => prev.filter((a) => String(a.vinted_user_id) !== String(acc.vinted_user_id)));
           if (r && r.ok) toast(tr('tsc.toast', { nom: accountName(acc) }));
-        }}/>}
+        }}/></React.Suspense>}
       {/* ── MODALE : SUPPRIMER LES DONNÉES D'UN COMPTE (ciblé, récupérable) ──── */}
       {delCible && (()=>{ const acc = delCible;
         const Case = ({ k, titre, sous }) => (

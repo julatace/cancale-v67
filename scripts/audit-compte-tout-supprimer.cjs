@@ -164,7 +164,9 @@ async function charger(racine, mutations = {}) {
   const code = [
     'const PAGE_SB = 1000;',
     extraire(app, 'const lireTout = async (query, opts = {}) => {'),
-    extraire(app, 'const purgerComptesSupprimes = async'),
+    // Les imports à la demande (`import('…compteToutSupprimer.js')`) servent le VRAI module chargé ici (`__tsc`).
+    extraire(app, 'const purgerComptesSupprimes = async').split("import('./compteToutSupprimer.js')").join('Promise.resolve(__tsc)'),
+    'const regleToutSupprimer = () => Promise.resolve(__tsc);',
     extraire(reg, 'const apiToutSupprimer = (() => {', '\n})();'),
     'globalThis.__f = { lireTout, purgerComptesSupprimes, apiToutSupprimer };',
   ].join('\n');
@@ -181,8 +183,7 @@ function monter(charge, b) {
     CLE_SUPPRIMES: 'vrm_comptes_supprimes',
     load: (k, d) => (main.data[k] === undefined ? d : JSON.parse(JSON.stringify(main.data[k]))),
     save: (k, v, quand) => { main.data = { ...main.data, [k]: v }; if (typeof quand === 'function') quand(true); },
-    sansCompte: charge.M.sansCompte, estUid: charge.M.estUid,
-    estLigneCompta: charge.M.estLigneCompta, comptaConservee: charge.M.comptaConservee,
+    __tsc: charge.M,
     lireLignesDuCompte: null,
   };
   ctx.globalThis = ctx; vm.createContext(ctx);
@@ -305,7 +306,7 @@ async function juger(racine, mutations, bavard) {
       ['« ok » sans relecture', { mod: (s) => s.replace('res.ok = !lotRate && res.restantes === 0 && res.compte && res.cartes;', 'res.ok = true;') }],
       ['effacer avant d\'écarter', { mod: (s) => s.replace("if (noire == null) { res.etape = 'exclusion'; return res; }", "if (noire == null) { noire = {}; }") }],
       ['compta jamais gardée', { mod: (s) => s.replace('export const aEffacer = (l, uid, garderCompta) => !!l && ligneDuCompte(l.id, uid, l.u) && !(garderCompta && estLigneCompta(l.id, uid, l.u));', 'export const aEffacer = (l, uid, garderCompta) => !!l && ligneDuCompte(l.id, uid, l.u);') }],
-      ['purge qui ignore « conserver »', { app: (s) => s.replace("!(garde && estLigneCompta(x.id, uid))", 'true') }],
+      ['purge qui ignore « conserver »', { app: (s) => s.replace("!(tsc && tsc.estLigneCompta(x.id, uid))", 'true') }],
       ['cartes : tout le main vidé de ses clés', { mod: (s) => s.replace("const v = { ...valeur }; delete v[c];", "const v = {};") }],
       ['inventaire : une lecture ratée ignorée', { mod: (s) => s.replace('    if (!Array.isArray(rows)) return null;\n    for (const r of rows) {', '    if (!Array.isArray(rows)) continue;\n    for (const r of rows) {') }],
     ];

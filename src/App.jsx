@@ -1077,7 +1077,6 @@ import { lireSuivisSansQr, lireQrDeLigne } from "./suivisSansQr.js";
 import { rythme } from "./rythmeLectures.js";
 import { comptesARelire } from "./sondeVentes.js";
 import { installerFiltreSupprimes, sansComptesSupprimes, lireSupprimes, CLE_SUPPRIMES } from "./comptesSupprimes.js";
-import { estLigneCompta, comptaConservee } from "./compteToutSupprimer.js";   // (1er déc.) « Tout supprimer » : la compta gardée ne se purge pas
 import { etatAbonnement, rappelEssai, publierAbonnement, abonnementPublie, suivreAbonnement, installerGardeEcriture, CLE_PARRAIN, CODE_PARRAIN_RE, codeParrainDe, codeParrainDuChemin } from "./abonnement/etatAbonnement.js";
 // (13 nov., lot 54) Le parrainage clair et visible : « Offert par … » à l'inscription, la ligne du menu « Plus ».
 import { lireApercuParrain, lireParrainageOuvert, parrainageOuvertConnu, suivreParrainageOuvert } from "./parrainage/parrainage.js";
@@ -7174,8 +7173,10 @@ const purgerComptesSupprimes = async () => {
       if (!Array.isArray(rows)) continue;
       // (1er déc., « Tout supprimer ») Ses ventes, achats et versements GARDÉS pour sa compta
       // (`conserver[uid].compta`, src/compteToutSupprimer.js) ne se vident jamais ici.
-      const garde = comptaConservee(noirs, uid);
-      const cibles = rows.filter((x) => String(x.sup) !== 'true' && !(garde && estLigneCompta(x.id, uid)));
+      // La règle est chargée À LA DEMANDE (src/compteToutSupprimer.js, hors du démarrage) ; pas chargée ⇒ ce compte attend.
+      let tsc = null;
+      if (noirs.conserver && noirs.conserver[uid] && noirs.conserver[uid].compta) { tsc = await import('./compteToutSupprimer.js').catch(() => null); if (!tsc) continue; }
+      const cibles = rows.filter((x) => String(x.sup) !== 'true' && !(tsc && tsc.estLigneCompta(x.id, uid)));
       for (let i = 0; i < cibles.length; i += 500) {
         const lot = cibles.slice(i, i + 500);
         const w = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, {
