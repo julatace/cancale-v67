@@ -29,7 +29,7 @@ const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream } = require(requir
 const zlib = require('zlib');
 const { metaVersData } = require('./_meta.cjs');
 const { servir } = require('./_minipgrest.cjs');
-const { ouvrirAvanceCompta, allerSegment } = require('./_compta.cjs');
+const { ouvrirAvanceCompta, allerSegment, ouvrirFacturationElectronique } = require('./_compta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4931;
@@ -151,6 +151,7 @@ const telecharge = async (pg, clic, ms = 8000) => {
       // (29 oct.) ces cartes vivaient dans « Avancé », replié ; (10 nov., Argent) la facturation électronique vit
       // dans le segment « Factures » : le banc y va comme Julien (un toucher sur le segment).
       if (!(await allerSegment(pg, 'factures'))) await ouvrirAvanceCompta(pg);
+      await ouvrirFacturationElectronique(pg);   // (2 déc., lot argent-v2) la carte vit dans la feuille de sa rangée
       return { ctx, pg, errs };
     };
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {

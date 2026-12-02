@@ -93,7 +93,9 @@ export function etatNavigateur(f) {
       : { code: 'verif', ton: 'neutre', cle: 'ext.nav.verif', vars: {}, geste: null, pourquoi: null };
     if (!e.appelsFinis) return { code: 'verif', ton: 'neutre', cle: 'ext.nav.verif', vars: {}, geste: null, pourquoi: null };
     const ail = autresNavigateurs(f).find((x) => x.vivante);
-    if (ail) return { code: 'ailleurs', ton: 'geste', cle: 'ext.nav.ailleurs', vars: { ou: ail.nom }, geste: 'installer', pourquoi: 'ext.pourquoi.ailleurs' };
+    // (1er déc., lot debutant-1) Le nom du navigateur n'est dit que s'il est CONNU ; sinon une phrase sans trou
+    // (« L'extension est dans , pas dans ce navigateur » venait des lignes brutes `ext_appareil_*`, sans `nom`).
+    if (ail) return { code: 'ailleurs', ton: 'geste', cle: ail.nom ? 'ext.nav.ailleurs' : 'ext.nav.ailleursSansNom', vars: { ou: ail.nom }, geste: 'installer', pourquoi: 'ext.pourquoi.ailleurs' };
     return { code: 'absente', ton: 'geste', cle: 'ext.nav.absente', vars: {}, geste: 'installer', pourquoi: 'ext.pourquoi.absente' };
   }
   if (Array.isArray(e.plusieurs) && e.plusieurs.length) { const garder = e.plusieurs.filter(versionOk).sort(cmpVersion).pop() || ''; return { code: 'plusieurs', ton: 'geste', cle: garder ? 'ext.nav.plusieurs' : 'ext.nav.plusieursSans', vars: { garder }, geste: 'extensions', pourquoi: 'ext.pourquoi.plusieurs' }; }
@@ -119,12 +121,23 @@ const navigateurAgit = (n) => n.code === 'ok' || n.code === 'maj';
 
 // Les AUTRES navigateurs du compte (lignes `ext_appareil_*`), le plus récent d'abord. Celui-ci en est exclu
 // quand son identifiant est connu (`f.ext.appareil`, 5.409) — sinon on ne devine pas lequel c'est.
+// Le nom lisible d'un navigateur : `nom` déjà posé (page Extension), sinon tiré des champs bruts d'une ligne
+// `ext_appareil_*` projetée (`nav`, `sys` — src/connexions/connexions.js `requeteConnexions`) ; inconnu ⇒ ''.
+const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion', brave: 'Brave', arc: 'Arc', vivaldi: 'Vivaldi', safari: 'Safari' };
+const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+export function nomAppareil(a) {
+  if (!a || typeof a !== 'object') return '';
+  const pose = String(a.nom || '').trim();
+  if (pose) return pose;
+  return [NOMS_NAV[a.nav] || '', NOMS_SYS[a.sys] || ''].filter(Boolean).join(' · ');
+}
+const idAppareil = (id) => String(id || '').replace(/^ext_appareil_/, '');
 export function autresNavigateurs(f) {
   const ici = String((f.ext && f.ext.etat && f.ext.etat.ici && f.ext.etat.ici.appareil) || '');
   const now = f.maintenant;
   return (Array.isArray(f.appareils) ? f.appareils : [])
-    .filter((a) => a && Number(a.atMs) > 0 && (!ici || a.id !== ici))
-    .map((a) => ({ id: a.id, nom: a.nom || '', ver: versionOk(a.ver) ? a.ver : '', atMs: Number(a.atMs), vivante: now - Number(a.atMs) < AILLEURS_VIVANTE_MS,
+    .filter((a) => a && Number(a.atMs) > 0 && (!ici || idAppareil(a.id) !== idAppareil(ici)))
+    .map((a) => ({ id: a.id, nom: nomAppareil(a), ver: versionOk(a.ver) ? a.ver : '', atMs: Number(a.atMs), vivante: now - Number(a.atMs) < AILLEURS_VIVANTE_MS,
       aJour: versionOk(a.ver) && cmpVersion(a.ver, f.attendue || '0.0.0') >= 0 }))
     .sort((a, b) => b.atMs - a.atMs);
 }

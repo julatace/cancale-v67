@@ -30,10 +30,14 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot argent-v2) docs/passation/2026-12-02-argent-visuel.md : Factures et Prix qui marche en images (anneaux, graphique, top 3).
+  { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot sonde-captures) docs/passation/2026-12-01-sonde-captures.md : une lecture pas encore faite ou en panne se dit.
   { id: 'sonde-captures', date: '2026-12-01', titre: 'Une lecture en attente se dit', phrase: 'Ventes et achats : en cours de lecture ou en panne, c’est écrit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot argent-simple) docs/passation/2026-12-01-argent-simple.md : Argent plus simple (chiffre du mois d'abord, un seul choix, prix habituel).
+  { id: 'argent-simple', date: '2026-12-01', titre: 'Argent plus simple à lire', phrase: 'Le chiffre du mois d’abord, un seul choix, le détail sous « Pourquoi ? ».', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (1er déc., lot cloture-simple) docs/passation/2026-12-01-cloture-simple.md : « Clôturer l'année » en étapes claires.
   { id: 'cloture-simple', date: '2026-12-01', titre: 'Clôturer l’année, étape par étape', phrase: 'Un anneau, une étiquette par étape et le détail sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous' },
   // (1er déc., lien-aide) la page de l'aide guidée et le réglage propre (docs/passation/2026-12-01-lien-aide.md)

@@ -17,7 +17,7 @@ const fs = require('fs'), http = require('http'), os = require('os');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const { servir } = require('./_minipgrest.cjs');
-const { allerSegment } = require('./_compta.cjs');
+const { allerSegment, ouvrirFacturationElectronique } = require('./_compta.cjs');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4951;
 const CAPT = process.env.CAPTURES || os.tmpdir();
@@ -121,9 +121,14 @@ const attendre = async (pg, f, ms = 12000) => { const t0 = Date.now(); for (;;) 
       await brancher(pg, rows, ecrits);
       await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
       await allerSegment(pg, 'factures');
-      const r0 = await attendre(pg, (r) => r.banque && r.deposer && r.reforme, 25000);
+      const r0 = await attendre(pg, (r) => r.banque && r.deposer, 25000);
       dit(r0.banque && r0.deposer, 'A la carte « Relevé bancaire » et son dépôt sont là');
-      dit(r0.reforme, 'E le bloc « ce qui change » est là');
+      // (2 déc., lot argent-v2) « ce qui change » vit sous « En savoir plus » de la feuille Facturation électronique.
+      await ouvrirFacturationElectronique(pg);
+      const rRef = await attendre(pg, (r) => r.reforme, 10000);
+      dit(rRef.reforme, 'E le bloc « ce qui change » est là (feuille Facturation électronique)');
+      await pg.keyboard.press('Escape').catch(() => {});
+      await pg.waitForFunction(() => !document.querySelector('[data-fe-feuille]'), null, { timeout: 8000 }).catch(() => {});
       // A. dépôt du relevé
       await pg.setInputFiles('[data-banque-fichier]', { name: 'releve-test.csv', mimeType: 'text/csv', buffer: RELEVE });
       const r1 = await attendre(pg, (r) => r.apercu === 'ok' || r.apercu === 'refus');
