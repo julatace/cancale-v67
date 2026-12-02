@@ -76,7 +76,7 @@ export async function marquerPhotos(imgs, { numero }) {
 
 // (1er déc., etagere-a-poster) Pose la marque À CLÉ (src/enAttente/filigraneCle.js) : la clé du vendeur, l'identifiant opaque
 // du dossier. Rend les nouvelles photos (JPEG du même encodeur, même qualité que les photos non marquées) ou null.
-export async function marquerPhotosCle(imgs, { cle, id }) {
+export async function marquerPhotosCle(imgs, { cle, id, geometrie = null, amplitude = undefined }) {
   if (!cleValide(cle) || !idValide(Number(id))) return null;
   const out = [];
   for (const src of imgs) {
@@ -84,7 +84,7 @@ export async function marquerPhotosCle(imgs, { cle, id }) {
     const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
     const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, cv.width, cv.height);
-    if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id) })) return null;
+    if (!poserMarqueCle(d.data, cv.width, cv.height, { cle, id: Number(id), ...(geometrie ? { geometrie } : {}), ...(amplitude ? { amplitude } : {}) })) return null;
     g.putImageData(d, 0, 0);
     out.push(cv.toDataURL('image/jpeg', QUALITE));
   }

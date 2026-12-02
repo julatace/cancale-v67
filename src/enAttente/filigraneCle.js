@@ -82,6 +82,7 @@ export const BITS_MAC_CLE = 40;
 const K_CONV = 7, POLYS_CONV = [0o133, 0o171, 0o165];
 const N_INFO = BITS_ID + BITS_MAC_CLE, N_CODE = (N_INFO + K_CONV - 1) * POLYS_CONV.length;   // 198
 export const AMPLITUDE_CLE = 3.0;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
+export const RENFORT_CLE = 0.7;              // une marque reposée ALIGNÉE sur celle qui se lit encore : 70 % de l'amplitude
 export const MASQUE_MIN_CLE = 0.4, MASQUE_MAX_CLE = 1.7, SIGMA_REF_CLE = 7;
 const ALPHA_SYNC = 0.55, BETA_DATA = 0.835;   // α² ≈ 0,3 de l'énergie pour la synchro
 export const SEUIL_SYNC_CLE = 0.2;           // corrélation de la synchro (en plus de la somme de 40 bits)
@@ -176,7 +177,10 @@ export function tuileCle(f, id) {
 
 // ── POSER (version 2) ─────────────────────────────────────────────────────────
 // `rgba` modifié EN PLACE. Rend true si la marque est posée (clé et identifiant valides).
-export function poserMarqueCle(rgba, w, h, { cle, id, amplitude = AMPLITUDE_CLE } = {}) {
+// `geometrie` (rendue par une lecture juste de CETTE photo) : la marque est posée ALIGNÉE sur celle qui s'y lit encore (même
+// période, même angle, même décalage, même orientation) — elle la RENFORCE au lieu d'en croiser une seconde (mesuré le 2 déc. :
+// deux grilles du même identifiant décalées se brouillent l'une l'autre après la recompression du site).
+export function poserMarqueCle(rgba, w, h, { cle, id, geometrie = null, amplitude = geometrie ? AMPLITUDE_CLE * RENFORT_CLE : AMPLITUDE_CLE } = {}) {
   const f = formeDe(cle);
   if (!f || !idValide(id) || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
   const t = tuileCle(f, id), G = f.grille;
@@ -186,12 +190,23 @@ export function poserMarqueCle(rgba, w, h, { cle, id, amplitude = AMPLITUDE_CLE 
   for (let y = 0; y < h; y++) { let s = 0, s2 = 0; for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, l = 0.299 * rgba[o] + 0.587 * rgba[o + 1] + 0.114 * rgba[o + 2];
     s += l; s2 += l * l; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + s; I2[(y + 1) * W1 + x + 1] = I2[y * W1 + x + 1] + s2; } }
   const R = Math.max(2, Math.round(pasCase / 2));
+  const g = geometrie, M = G * SB, n2 = g ? g.ux * g.ux + g.uy * g.uy : 1;
+  // La case (continue) d'un pixel : grille ordinaire, ou l'inverse exact de la lecture (repli, sous-décalage, orientation, décalage).
+  const caseDe = (x, y) => {
+    if (!g) return [x / pasCase - 0.5, y / pasCase - 0.5];
+    const X = (x + 0.5) * g.k - 0.5 - g.zx, Y = (y + 0.5) * g.k - 0.5 - g.zy;
+    let a = (X * g.ux + Y * g.uy) / n2, b = (-X * g.uy + Y * g.ux) / n2; a -= Math.floor(a); b -= Math.floor(b);
+    const cx = (a * M - g.ox) / SB - 0.5, cy = (b * M - g.oy) / SB - 0.5;
+    let x1 = cx, y1 = cy; if (g.o & 4) { x1 = cy; y1 = cx; }
+    const i = g.o & 1 ? G - 1 - x1 : x1, j = g.o & 2 ? G - 1 - y1 : y1;
+    return [i - g.dx, j - g.dy];
+  };
   for (let y = 0; y < h; y++) {
-    const gy = y / pasCase - 0.5, y0 = Math.floor(gy), fy = gy - y0;
-    const r0 = ((y0 % G) + G) % G, r1 = (r0 + 1) % G;
     const ya = Math.max(0, y - R), yb = Math.min(h, y + R + 1);
     for (let x = 0; x < w; x++) {
-      const gx = x / pasCase - 0.5, x0 = Math.floor(gx), fx = gx - x0;
+      const [gx, gy] = caseDe(x, y);
+      const y0 = Math.floor(gy), fy = gy - y0, r0 = ((y0 % G) + G) % G, r1 = (r0 + 1) % G;
+      const x0 = Math.floor(gx), fx = gx - x0;
       const c0 = ((x0 % G) + G) % G, c1 = (c0 + 1) % G;
       const v = (t[r0 * G + c0] * (1 - fx) + t[r0 * G + c1] * fx) * (1 - fy) + (t[r1 * G + c0] * (1 - fx) + t[r1 * G + c1] * fx) * fy;
       const xa = Math.max(0, x - R), xb = Math.min(w, x + R + 1), n = (yb - ya) * (xb - xa);
@@ -420,13 +435,13 @@ function lireMarqueCleV2(rgba, w, h, f) {
   if (Math.min(cw, ch) >= 128) {
     const g = new Float32Array(cw * ch);
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) g[y * cw + x] = t0.gris[(y + y0) * t0.w + x + x0];
-    const r2 = lireZone({ gris: g, w: cw, h: ch }, P0, f, compte);
+    const r2 = lireZone({ gris: g, w: cw, h: ch }, P0, f, compte, { k: t0.echelle, zx: x0, zy: y0 });
     if (r2) return { ...r2, zone: 'centre' };
   }
   return { etat: 'rien', score: Math.round(compte.meilleur * 1000) / 1000 };
 }
 // Une zone de travail : grilles candidates, tri par la clé, synchro, Viterbi, somme. Rend la lecture ou null.
-function lireZone(t, P0, f, compte) {
+function lireZone(t, P0, f, compte, geo = { k: t.echelle, zx: 0, zy: 0 }) {
   const hp = passeHaut(t.gris, t.w, t.h);
   const ac = autocorrelation(hp, t.w, t.h);
   const grilles = grillesCandidates(ac.A, P0, ac.rw, ac.rh).map(([ux, uy]) => [ux, uy]);
@@ -448,18 +463,18 @@ function lireZone(t, P0, f, compte) {
     if (compte.essais >= TENTATIVES_MAX_CLE) break;
     const S = replier(hp, t.w, t.h, ux, uy, f.grille);
     const top = chercherSynchro(S, f, 2);
-    for (const p of top) { const id = essayer(S, p); if (id != null) return { etat: 'lu', id, score: Math.round(p.rho * 1000) / 1000, version: 2, essais: compte.essais }; }
+    for (const p of top) { const id = essayer(S, p); if (id != null) return { etat: 'lu', id, score: Math.round(p.rho * 1000) / 1000, version: 2, essais: compte.essais, geometrie: { ux, uy, ...geo, ox: p.ox, oy: p.oy, o: p.o, dx: p.dx, dy: p.dy } }; }
     // AFFINAGE : la période et l'angle à ±0,4 % et ±0,15° (une erreur de 0,4 % décale déjà d'une demi-case au bord).
     if (top.length && top[0].rho >= SEUIL_SYNC_CLE * 0.8) {
-      let best = { rho: top[0].rho, S, p: top[0] };
+      let best = { rho: top[0].rho, S, p: top[0], ux, uy };
       const L = Math.hypot(ux, uy), a0 = Math.atan2(uy, ux);
       for (const e of [-0.004, -0.002, 0, 0.002, 0.004]) for (const da of [-0.0026, 0, 0.0026]) {
         if (!e && !da) continue;
         const l = L * (1 + e), a = a0 + da, S2 = replier(hp, t.w, t.h, l * Math.cos(a), l * Math.sin(a), f.grille);
         const q = chercherSynchro(S2, f, 1, top[0].o)[0];
-        if (q && q.rho > best.rho) best = { rho: q.rho, S: S2, p: q };
+        if (q && q.rho > best.rho) best = { rho: q.rho, S: S2, p: q, ux: l * Math.cos(a), uy: l * Math.sin(a) };
       }
-      if (best.S !== S) { const id = essayer(best.S, best.p); if (id != null) return { etat: 'lu', id, score: Math.round(best.rho * 1000) / 1000, version: 2, essais: compte.essais, affine: true }; }
+      if (best.S !== S) { const id = essayer(best.S, best.p); if (id != null) return { etat: 'lu', id, score: Math.round(best.rho * 1000) / 1000, version: 2, essais: compte.essais, affine: true, geometrie: { ux: best.ux, uy: best.uy, ...geo, ox: best.p.ox, oy: best.p.oy, o: best.p.o, dx: best.p.dx, dy: best.p.dy } }; }
     }
   }
   return null;

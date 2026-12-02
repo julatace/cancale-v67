@@ -34,7 +34,9 @@ export async function marquerPourDossier(img, { fiches, numero, cleVendeur, lire
   if (!lu) return { img, etat: 'rate' };
   if (lu.etat === 'lu' && lu.id !== d.id) return { img, etat: 'conflit' };
   if (lu.etat === 'lu' && !toujours) return { img, etat: 'deja' };
-  let m = null; try { m = await marquer([img], { cle: cleVendeur, id: d.id }); } catch (_) { m = null; }
+  // Une marque qui se lit encore est RENFORCÉE, alignée sur elle (`geometrie`, 70 %) ; sinon une marque neuve.
+  const aligne = lu.etat === 'lu' && lu.geometrie ? { geometrie: lu.geometrie } : {};
+  let m = null; try { m = await marquer([img], { cle: cleVendeur, id: d.id, ...aligne }); } catch (_) { m = null; }
   return Array.isArray(m) && m[0] ? { img: m[0], etat: 'marquee' } : { img, etat: 'rate' };
 }
 

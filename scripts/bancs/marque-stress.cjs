@@ -209,7 +209,8 @@ window.B = (() => {
   async function remarquer(blob, cle, id, qualite) {
     const b = await pixels(blob); const lu = window.R.lireMarqueCle(b.d.data, b.w, b.h, cle);
     if (lu.etat === 'lu' && lu.id !== id) return blob;   // autre dossier : jamais une deuxième marque
-    window.R.poserMarqueCle(b.d.data, b.w, b.h, { cle, id }); b.x.putImageData(b.d, 0, 0);
+    // Comme l'app et l'extension : la marque qui se lit encore est renforcée ALIGNÉE (70 %) ; sinon une marque neuve.
+    window.R.poserMarqueCle(b.d.data, b.w, b.h, { cle, id, ...(lu.etat === 'lu' && lu.geometrie ? { geometrie: lu.geometrie } : {}) }); b.x.putImageData(b.d, 0, 0);
     return b.c.convertToBlob({ type: 'image/jpeg', quality: qualite });
   }
   async function chrome(s, type, op, cle, idm) {
