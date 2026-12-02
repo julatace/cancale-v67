@@ -52,7 +52,8 @@ const TOUTES = ANN.map((x, i) => Object.assign({}, x, { statut: STATUTS[i] }));
 VEN[0].transporteur = 'Chronopost'; VEN[0].transporteurCle = 'chronopost'; VEN[2].transporteur = 'Mondial Relay'; VEN[2].transporteurCle = 'mondialrelay';
 VEN.forEach((x, i) => { x.statutVinted = ['Envoie le colis avant le 23 nov.', 'Bordereau en préparation', 'Colis en route vers l’acheteur', 'Commande finalisée', 'Commande annulée'][i]; });
 MSG.forEach((x, i) => { if (i % 2 === 0) x.avatar = img('p' + i); });
-const CADENCE = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 40, pauseMax: 90, poses: [] };
+// 5.478 : le DÉFAUT réel de la pause entre deux messages aux favoris (5.419, `RA_CADENCE_DEFAUT` du fond : 20–60 s).
+const CADENCE = { favorisHeure: 15, actionsHeure: 50, parJour: null, pauseMin: 20, pauseMax: 60, poses: [] };
 // 5.410.4 : les réglages « comme Bleam » de CE compte, tels que le fond les rend (bleamDe : chaque section, éteinte sauf le bordereau).
 const BLEAM = { bordereau: { actif: true, colissimo: 'relais' }, msgVente: { actif: false, textes: ['Merci pour ton achat, je prépare ton colis !', 'Merci beaucoup, le colis part vite.'] }, msgFinalise: { actif: false, textes: [] }, msgRelais: { actif: false, textes: [], heures: 24 }, msgEvaluation: { actif: false, textes: [], heures: 24 }, eval5: { actif: false, textes: [] },
   stockAuto: { actif: false, stock: { 12: 3 } }, cycle: { actif: false, strategie: 'anti', etapes: [{ apres: 7, action: 'baisse', pct: 10 }, { apres: 10, action: 'republier' }], repeter: 7, plafondPct: 20, ensuite: 0, rythme: { repub: { min: 5, max: 10 }, prix: { min: 5, max: 10 }, jours: [1, 2, 3, 4, 5], heureDebut: 9, heureFin: 21 } },
@@ -70,7 +71,8 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQ
 
 async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, orion = false, L = LISTES, url = 'https://www.vinted.fr/catalog' } = {}) {
   // Orion (iPhone) : le moteur WebKit n'est pas installé ici ; on joue Chromium avec l'agent et l'écran d'Orion sur iPhone.
-  const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
+  const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, process.env.BANC_ECHELLE ? { deviceScaleFactor: Number(process.env.BANC_ECHELLE) } : {},   // BANC_ECHELLE=2 : captures à 2x (à montrer)
+    mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
@@ -92,7 +94,9 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           window.__envoyes.push(copie(msg));
           let rep = { ok: true };
           if (msg.action === 'etat') rep = copie(e);
-          else if (msg.action === 'carteListes') rep = copie(L);
+          else if (msg.action === 'carteListes') rep = Object.assign(copie(L), msg.tous ? { autres: [{ id: '222', nom: 'atelier_paires', lectureSeule: true, annonces: { n: 2, liste: [{ titre: 'Nike Dunk Low Panda 44', prix: 78 }, { titre: 'Asics Gel-Kayano 14 argent 43', prix: 104 }] }, ventes: { n: 1, liste: [{ titre: 'Adidas Samba OG noires 40', prix: 76, etat: 'en_route' }] } }] } : {});
+          // 5.478 : TOUS ses comptes (lecture), pour le choix du compte.
+          else if (msg.action === 'comptesPanneau') rep = { ok: true, comptes: [{ site: 'vinted', id: '111', nom: 'shop_sophie' }, { site: 'vinted', id: '222', nom: 'atelier_paires' }, { site: 'vestiaire', id: 'vc:9001', nom: 'sophie.vc' }, { site: 'leboncoin', id: 'lbc-account:77', nom: 'Sophie Pro' }, { site: 'ebay', id: 'sophie_ebay', nom: 'sophie_ebay' }] };
           else if (msg.action === 'capteLot') rep = { ok: true, lot: null };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'apercu') rep = { ok: true, uid: '111', apercu: copie(ap) };
           else if (msg.action === 'favorisCarte' && msg.quoi === 'lancer') rep = msg.confirme === true ? { ok: true } : { ok: false };
@@ -105,7 +109,9 @@ async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mo
           else if (msg.action === 'offreCarte') rep = msg.quoi === 'accept' && msg.avisVu !== true ? { ok: false, code: 'avis', avis: 'VRM n’a pas pu vérifier tes autres sites : vérifie qu’elle n’y est pas vendue.' } : { ok: true };
           else if (msg.action === 'publierCarte') rep = !msg.reponses ? { ok: false, code: 'questions', questions: [{ champ: 'categorie', choix: ['Baskets', 'Bottes'], saisie: '' }] } : msg.verifVu !== true ? { accepte: false, code: 'verification', problemes: [{ code: 'photos', texte: '1 photo seulement' }] } : { accepte: true };
           else if (msg.action === 'favorisAuto') rep = msg.actif && msg.confirme !== true ? { ok: false, code: 'confirmation' } : { ok: true, actif: msg.actif };
-          else if (msg.action === 'reglageAuto') rep = msg.cle === 'vinted_cadence' && msg.valeur.actionsHeure > 50 && msg.confirme !== true ? { ok: false, code: 'confirmation' } : { ok: true, relu: true };
+          else if (msg.action === 'reglageAuto') { rep = msg.cle === 'vinted_cadence' && msg.valeur.actionsHeure > 50 && msg.confirme !== true ? { ok: false, code: 'confirmation' } : { ok: true, relu: true };
+            // 5.478 : comme le fond, la cadence enregistrée est celle que la lecture suivante rend (une source pour l'envoi et l'écran).
+            if (rep.ok && msg.cle === 'vinted_cadence' && L.automatisations && L.automatisations.cadence) { const v = Object.assign({}, msg.valeur); delete v.uid; Object.assign(L.automatisations.cadence, v); } }
           else if (msg.action === 'commeBleamLire') rep = { ok: true, reglages: window.__cb || (window.__cb = { methode: 'formulaire', favoris: true, messageLot: 'Bonjour {username}, je peux vous faire un prix sur un lot !', offreMin: 8, offreMax: 15 }), onglet: { tabId: 9, chemin: '/items/…/edit', etape: 'champ', travaille: true, maj: Date.now() } };
           else if (msg.action === 'commeBleamPoser') { window.__cb = Object.assign({}, window.__cb, msg.valeur); rep = { ok: true, reglages: window.__cb }; }
           else if (msg.action === 'masquerCarte') rep = msg.confirme === true ? { ok: true, faits: (msg.ids || []).map((id) => ({ id, ok: true, relu: true })) } : { ok: false };
@@ -185,7 +191,9 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
   const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
   fs.mkdirSync(SORTIE, { recursive: true });
   const cap = async (pg, nom) => { try { await pg.screenshot({ path: path.join(SORTIE, nom + '.png') }); } catch (_) {} };
-  const NAV_ATTENDU = ['accueil', 'annonces', 'ventes', 'messages', 'favoris', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée (Julien, 1er déc.)   // 5.433 : la page « File d’actions »
+  // 5.478 (Julien : Favoris à la place de Notifications, maquette A) : Favoris en tête de la plateforme ; au téléphone, Favoris dans la barre du bas et Articles dans « Plus ».
+  const NAV_ATTENDU = ['accueil', 'favoris', 'annonces', 'ventes', 'messages', 'automatisations', 'file', 'sante', 'parametres'];
+  const NAV_TEL = ['accueil', 'favoris', 'ventes', 'messages'], NAV_TEL_PLUS = ['accueil', 'favoris', 'ventes', 'messages', 'annonces', 'automatisations', 'file', 'sante', 'parametres'];   // 5.473 : « Notifications » retirée (Julien, 1er déc.)   // 5.433 : la page « File d’actions »
   try {
     for (const [largeur, hauteur, mobile, orion] of [[1512, 900, false, false], [1280, 800, false, false], [390, 844, true, false], [390, 844, true, true]]) for (const scheme of (orion || largeur === 1280 ? ['light'] : ['light', 'dark'])) {
       const T = `${largeur}${orion ? ' Orion' : ''} ${scheme}`;
@@ -201,11 +209,11 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(large && a.carte.x >= 0 && a.carte.r <= largeur && !a.debord, `${T} : ${mobile ? 'plein écran' : '≥ 90 % de la largeur'}, dans l’écran, rien ne déborde`, JSON.stringify(a.carte));
         // 5.413 : au téléphone, cinq onglets égaux en bas (les quatre premiers + « Plus ») ; « Plus » montre les quatre autres.
         if (mobile) {
-          const vus4 = JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU.slice(0, 4));
+          const vus4 = JSON.stringify(a.onglets) === JSON.stringify(NAV_TEL);
           await clic(t.pg, '[data-vx-plus]');
           const b = await lire(t.pg);
-          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre du bas Accueil · Articles · Commandes · Messagerie · Plus, et « Plus » ⇒ Favoris · Notifications · Automatisations · File d’actions · Santé · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
-        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Articles · Commandes · Messagerie · Favoris · Notifications · Automatisations · File d’actions (5.433) · Santé (5.420) · Paramètres`, JSON.stringify(a.onglets));
+          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_TEL_PLUS), `${T} : barre du bas Accueil · Favoris · Commandes · Messagerie · Plus, et « Plus » ⇒ Articles · Automatisations · File d’actions · Santé · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
+        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Favoris · Articles · Commandes · Messagerie · Automatisations · File d’actions (5.433) · Santé (5.420) · Paramètres`, JSON.stringify(a.onglets));
         if (!mobile) dit(a.vx.side && a.vx.side.x === a.carte.x && a.vx.side.w >= 220 && a.vx.side.w <= 240 && a.vx.side.h >= a.carte.h - 2, `${T} : barre latérale fixe à gauche (232 px, toute la hauteur)`, JSON.stringify(a.vx.side));
         else dit(a.vx.side && a.vx.side.b >= hauteur - 2 && a.vx.side.w >= largeur - 1, `${T} : au téléphone, la barre devient une rangée en bas, pleine largeur`, JSON.stringify(a.vx.side));
         dit(a.vx.page === 'accueil' && a.vx.courant === 'accueil' && a.vx.titre === 'Accueil' && a.vx.compte.includes('shop_sophie') && /Mis à jour/.test(a.vx.maj || 'Mis à jour'), `${T} : en-tête « Accueil · shop_sophie » + « Mis à jour … ⟳ »`, JSON.stringify(a.vx));
@@ -388,7 +396,12 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
           await clic(t.pg, '[data-auto-choix="favoris"]');
           a = await lire(t.pg);
         }
-        dit(a.autoSections.join('|') === 'Messages|Ciblage|Délais' && a.autoMessages === 3 && a.autoDemarrer, `${T} : détail MESSAGES · CIBLAGE · DÉLAIS, ses 3 textes modifiables, « Démarrer »`, JSON.stringify({ s: a.autoSections, m: a.autoMessages }));
+        // 5.478 (Julien, 1er déc. : « beaucoup plus clair ») : UN interrupteur, les RÉGLAGES clés (rythme AU HASARD, par heure,
+        //    par jour, réduction), les versions du message repliées, « Pourquoi ? » pour le reste ; aucune option d'intervalle fixe.
+        const au7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, q = (s) => r.querySelector(s);
+          return { sw: !!q('.au6-d [data-rf-auto][role="switch"]'), ry: (q('[data-rf-hasard]') || {}).textContent || '', cles: ['[data-au7-heure]', '[data-au7-jour]', '[data-au7-reduction]'].every((s) => !!q(s)), mess: !!q('[data-au7-messages]'), pq: !!q('[data-au7-pourquoi]'),
+            fixe: [...r.querySelectorAll('.au6-d button, .au6-d option')].some((b) => /fixe|fixed/i.test(b.textContent)) }; });
+        dit(a.autoSections.join('|') === 'Réglages' && a.autoMessages === 3 && a.autoDemarrer && au7.sw && /entre \d+ s et \d+ s, au hasard/i.test(au7.ry) && au7.cles && au7.mess && au7.pq && !au7.fixe, `${T} : détail : un interrupteur, RÉGLAGES (rythme « entre … au hasard », par heure, par jour, réduction), 3 versions repliées, « Pourquoi ? », « Démarrer », aucun intervalle fixe`, JSON.stringify({ s: a.autoSections, m: a.autoMessages, au7 }));
         // 5.410 : les messages aux favoris se règlent ici : un texte changé, le rythme, « Enregistrer » ; le mode auto ⇒ « Oui, allumer ».
         await t.pg.evaluate(() => { const ta = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rf-texte="1"]'); ta.value = 'Coucou {pseudo}, prix doux !'; ta.dispatchEvent(new Event('input')); ta.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(150);
@@ -471,6 +484,20 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         // 5.473 (Julien, 1er déc. : « non enlève ») : la page Notifications n'existe plus — aucun bouton ne l'ouvre, aucune ligne.
         a = await lire(t.pg);
         dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-onglet-b="notifications"]'))) && !a.notifs.length, `${T} : plus de page « Notifications » (ni bouton, ni lignes)`, JSON.stringify(a.notifs));
+        // 5.478 (Julien, 1er déc. : « tous mes comptes ») : la puce du compte ouvre TOUS ses comptes ; un autre compte se VOIT en
+        //    « Lecture seule · ouvre ce compte pour agir », sans AUCUN bouton d'action ; « Revenir » rend la page.
+        await clic(t.pg, '[data-vx-comptes]'); await t.pg.waitForTimeout(300);
+        const m7 = await t.pg.evaluate(() => [...document.getElementById('vrm-badge').shadowRoot.querySelectorAll('[data-compte-voir]')].map((b) => b.getAttribute('data-compte-voir') + ':' + b.getAttribute('data-ici')));
+        await cap(t.pg, N('comptes'));
+        dit(m7.join(',') === 'vinted|111:oui,vinted|222:non,vestiaire|vc:9001:non,leboncoin|lbc-account:77:non,ebay|sophie_ebay:non', `${T} : la puce du compte ouvre TOUS ses comptes (Vinted ×2, Vestiaire, Leboncoin, eBay), celui de l'onglet « ici »`, JSON.stringify(m7));
+        await clic(t.pg, '[data-compte-voir="vinted|222"]'); await t.pg.waitForTimeout(700);
+        const l7 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot, c = r.querySelector('.corps6'); const ban = r.querySelector('[data-lecture-seule]');
+          const actions = [...c.querySelectorAll('button')].filter((b) => !b.closest('[data-lecture-seule]')).length;
+          return { ban: ban ? ban.innerText.replace(/\s+/g, ' ') : '', liste: (r.querySelector('[data-compte-vu-liste]') || {}).innerText || '', inert: !!r.querySelector('[data-compte-vu-liste][inert]'), actions, tete: (r.querySelector('[data-vx-comptes]') || {}).innerText || '' }; });
+        await cap(t.pg, N('compte-lecture-seule'));
+        dit(/Lecture seule · ouvre ce compte pour agir/.test(l7.ban) && /atelier_paires/.test(l7.ban) && /Nike Dunk Low Panda 44/.test(l7.liste) && l7.inert && l7.actions === 0 && /atelier_paires/.test(l7.tete), `${T} : un autre compte se voit en « Lecture seule · ouvre ce compte pour agir », ses annonces lues, aucun bouton d'action`, JSON.stringify(l7));
+        await clic(t.pg, '[data-compte-retour]');
+        dit(!(await t.pg.evaluate(() => !!document.getElementById('vrm-badge').shadowRoot.querySelector('[data-lecture-seule]'))), `${T} : « Revenir au compte d'ici » rend la page du compte de l'onglet`);
         // Paramètres.
         await clic(t.pg, '[data-onglet-b="parametres"]');
         a = await lire(t.pg);
@@ -479,21 +506,22 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         // 5.410.3 (`repubformulaire`) : la méthode de republication (le formulaire par défaut), l'onglet qui travaille nommé,
         // la séquence des favoris, le message « lot » et le délai de l'offre — chacun envoyé sur SON toucher.
         await t.pg.waitForTimeout(300);
-        const cb0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const m = r.querySelector('[data-cb-methode="formulaire"]'); return { section: !!r.querySelector('[data-comme-bleam="formulaire"]'), formulaire: !!(m && m.checked), onglet: r.querySelector('[data-onglet-travail]') ? r.querySelector('[data-onglet-travail]').getAttribute('data-onglet-travail') : null, voir: !!r.querySelector('[data-voir-onglet]'), lot: (r.querySelector('[data-cb-lot]') || {}).value || '', offre: (r.querySelector('[data-cb-offre-lib]') || {}).textContent || '' }; });
+        const cb0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const m = r.querySelector('[data-cb-methode="formulaire"]'); return { section: !!r.querySelector('[data-comme-bleam="formulaire"]'), formulaire: !m && !r.querySelector('[data-comme-bleam] input[type="radio"]'), onglet: r.querySelector('[data-onglet-travail]') ? r.querySelector('[data-onglet-travail]').getAttribute('data-onglet-travail') : null, voir: !!r.querySelector('[data-voir-onglet]'), lot: (r.querySelector('[data-cb-lot]') || {}).value || '', offre: (r.querySelector('[data-cb-offre-lib]') || {}).textContent || '' }; });
         if (cb0.section) { await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-comme-bleam]'); if (s) s.scrollIntoView({ block: 'start' }); }); await cap(t.pg, N('methode-republication')); }
-        dit(cb0.section && cb0.formulaire && cb0.onglet === 'actif' && cb0.voir && /lot/.test(cb0.lot) && /8.*15/.test(cb0.offre), `${T} : Paramètres · Méthode de republication : « Par le formulaire de Vinted » coché, l’onglet qui travaille nommé (Voir l’onglet), le message « lot », l’offre 8–15 s`, JSON.stringify(cb0));
+        dit(cb0.section && cb0.formulaire && cb0.onglet === 'actif' && cb0.voir && /lot/.test(cb0.lot) && /8 s.*15 s, au hasard/.test(cb0.offre), `${T} : Paramètres · Republication : le formulaire est LA méthode (aucun choix, aucun bouton radio), l’onglet qui travaille nommé (Voir l’onglet), le message « lot », l’offre « entre 8 s et 15 s, au hasard »`, JSON.stringify(cb0));
         await clic(t.pg, '[data-voir-onglet]');
         // 5.414 (`toutinterface`) : « Directe » est RETIRÉE — plus de choix de méthode ; la phrase « c'est la seule méthode » est dite.
-        const cbSeule = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { directe: !!r.querySelector('[data-cb-methode="directe"]'), seule: !!r.querySelector('[data-cb-seule]') }; });
-        dit(!cbSeule.directe && cbSeule.seule, `${T} : Paramètres · plus de « Directe » (retirée), « c’est la seule méthode » dit`, JSON.stringify(cbSeule));
+        const cbSeule = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const pq = r.querySelector('[data-cb-pourquoi]'); return { directe: !!r.querySelector('[data-cb-methode="directe"]'), seule: !!(pq && /seule méthode/.test(pq.textContent)), ligne: (r.querySelector('[data-cb-ligne]') || {}).textContent || '', ia: (r.querySelector('[data-favoris-ia]') || {}).href || '' }; });
+        // 5.478 : plus de texte posé en clair — UNE ligne, « c'est la seule méthode » sous « Pourquoi ? » ; l'entrée « Messages écrits par l'IA » ouvre VRM (aucune clé ici).
+        dit(!cbSeule.directe && cbSeule.seule && /page de Vinted/.test(cbSeule.ligne) && /^https:\/\/vrm\.center\/\?tab=settings/.test(cbSeule.ia), `${T} : Paramètres · plus de « Directe », une ligne, « c’est la seule méthode » sous « Pourquoi ? », l’entrée IA ouvre VRM`, JSON.stringify(cbSeule));
         await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const l = r.querySelector('[data-cb-lot]'); if (l) { l.value = 'Bonjour {username}, un lot ?'; l.dispatchEvent(new Event('input')); } const a = r.querySelector('[data-cb-offre="offreMin"]'), b = r.querySelector('[data-cb-offre="offreMax"]'); if (a && b) { a.value = '10'; a.dispatchEvent(new Event('input')); b.value = '20'; b.dispatchEvent(new Event('input')); } });
         await clic(t.pg, '[data-cb-enregistrer]');
         a = await lire(t.pg);
         const cbE = a.envoyes.filter((m) => m.action === 'commeBleamPoser'), voirE = a.envoyes.filter((m) => m.action === 'voirOngletTravail');
         dit(voirE.length === 1 && cbE.length >= 1 && cbE.every((m) => m.valeur.methode === undefined || m.valeur.methode === 'formulaire') && cbE[cbE.length - 1].valeur.messageLot === 'Bonjour {username}, un lot ?' && cbE[cbE.length - 1].valeur.offreMin === 11 && cbE[cbE.length - 1].valeur.offreMax === 20 && cbE[cbE.length - 1].valeur.favoris === true, `${T} : « Voir l’onglet », le message « lot » et l’offre 11–20 s (10 ramené au plancher de 11 s) enregistrés sur SON toucher (jamais « directe »)`, JSON.stringify({ voirE: voirE.length, cbE }));
         // 5.410 : la cadence, SON réglage par compte (curseurs), plus vite ⇒ « Oui, aller plus vite ».
-        const cad0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { n: r.querySelectorAll('[data-cad]').length, risque: !!r.querySelector('[data-cad-risque]'), vals: Array.from(r.querySelectorAll('[data-cad]')).map((c) => c.getAttribute('data-cad') + ':' + c.value) }; });
-        dit(cad0.n === 5 && cad0.risque && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|pauseMin:40|pauseMax:90', `${T} : Paramètres · Cadence : 5 curseurs aux valeurs par défaut, la phrase du risque`, JSON.stringify(cad0));
+        const cad0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { pause: (r.querySelector('[data-cad-pause]') || {}).textContent || '', n: r.querySelectorAll('[data-cad]').length, risque: !!r.querySelector('[data-cad-risque]'), vals: Array.from(r.querySelectorAll('[data-cad]')).map((c) => c.getAttribute('data-cad') + ':' + c.value) }; });
+        dit(cad0.n === 5 && cad0.risque && /entre 20 s et 60 s, au hasard/.test(cad0.pause) && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|pauseMin:20|pauseMax:60', `${T} : Paramètres · Cadence : 5 curseurs aux valeurs par défaut, la pause dite « entre 20 s et 60 s, au hasard » (son réglage, défaut 20–60 s), la phrase du risque`, JSON.stringify(cad0));
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="actionsHeure"]'); c.value = '70'; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
         await clic(t.pg, '[data-cad-enregistrer]');
@@ -504,6 +532,19 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         a = await lire(t.pg);
         const cadE = a.envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence');
         dit(cadC && cadE.length === 2 && cadE[0].confirme === false && cadE[1].confirme === true && cadE[1].valeur.actionsHeure === 70 && cadE[1].valeur.uid === '111', `${T} : 70 actions/h : « Oui, aller plus vite » demandé, puis envoyé confirmé pour CE compte`, JSON.stringify({ cadC, cadE }));
+        // 5.478 : la fourchette DITE suit SON réglage — curseur « au plus tôt » à 30 s ⇒ la phrase change aussitôt ; enregistré ⇒
+        //    Automatisations · Messages aux favoris dit « Entre 30 s et 60 s, au hasard » (la même cadence que l'envoi tire).
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="pauseMin"]'); c.value = '30'; c.dispatchEvent(new Event('input')); });
+        const pz = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad-pause]') || {}).textContent || '');
+        await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="pauseMin"]'); c.dispatchEvent(new Event('change')); });
+        await t.pg.waitForTimeout(150);
+        await clic(t.pg, '[data-cad-enregistrer]'); await t.pg.waitForTimeout(300);
+        await clic(t.pg, '[data-cad-oui]'); await t.pg.waitForTimeout(400);   // 70 actions/h (posé plus haut) redemande « Oui, aller plus vite »
+        const cadP = (await lire(t.pg)).envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence').pop();
+        await clic(t.pg, '[data-onglet-b="automatisations"]'); await clic(t.pg, '[data-auto-choix="favoris"]'); await t.pg.waitForTimeout(300);
+        const ryA = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rf-hasard]') || {}).textContent || '');
+        dit(/entre 30 s et 60 s, au hasard/.test(pz) && cadP && cadP.valeur.pauseMin === 30 && cadP.valeur.pauseMax === 60 && /Entre 30 s et 60 s, au hasard/.test(ryA), `${T} : la pause dite suit SON réglage (30 s ⇒ « entre 30 s et 60 s, au hasard » dans Paramètres et Automatisations)`, JSON.stringify({ pz, p: cadP && cadP.valeur, ryA }));
+        await clic(t.pg, '[data-onglet-b="parametres"]');
         if (!mobile) {
           await clic(t.pg, '[data-vx-reduire]');
           a = await lire(t.pg);
