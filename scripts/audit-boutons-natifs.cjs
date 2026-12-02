@@ -34,6 +34,8 @@ const PROPRES = [
   'src/PrixPartout.jsx', 'src/ecrans/PublierAgent.jsx', 'src/extension/EcranExtension.jsx',
 ];
 const EXCEPTIONS = [
+  // (2 déc., lot achats-kops) Un ONGLET de statut (role="tab", aria-selected, flèches) : une rangée d'onglets, pas un bouton d'action.
+  ['src/natif/ecrans/AchatsTableau.jsx', /role="tab" className="ak-onglet"/, 'un ONGLET de statut (role=tab) : la rangée d’onglets se touche comme une barre d’onglets, ce n’est pas un geste'],
   ['src/natif/ecrans/AchatsTableau.jsx', /className="n-eg-cellule n-tt-code"/, 'une CELLULE du tableau (le code de retrait) : la cellule entière se touche, comme une rangée'],
   // (24 nov., main-vert) Le n° de suivi d'un achat, VALEUR d'une cellule du tableau : le toucher le copie (comme la cellule du code).
   ['src/natif/ecrans/AchatsTableau.jsx', /className="n-tt-suivi-n" data-suivi-copier=/, 'la VALEUR d\'une cellule du tableau (le n° de suivi) : la toucher la copie, comme la cellule du code de retrait'],

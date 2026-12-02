@@ -23,7 +23,7 @@ import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., branc
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout } from '../App.jsx';
+import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout } from '../App.jsx';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
 import { nomCompteLie } from '../comptesLies.js';
@@ -32,6 +32,12 @@ import {
   groupesFile, etatOrdinateurs, ordinateurPour, selectBoite, conversationsDe, SELECT_FIL, filDe, vueCommandeDistance, signalFrais,
 } from '../aDistance.js';
 import './aDistance.css';
+// (2 déc., lot ajout-compte) « Ajouter un compte » : la règle (src/comptesAjoutes.js) et sa forme (./AjoutCompte.jsx).
+import { listeComptes, compteurs as compteursComptes, propositions as propositionsCompte, horsOffre as horsOffreCompte } from '../comptesAjoutes.js';
+import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coche, useGlisse, IllustrationVide } from './AjoutCompte.jsx';
+import { reglePlanCourante } from '../abonnement/planVentes.js';
+import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
+import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
@@ -500,6 +506,71 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     ...(Array.isArray(autres && autres.ebay) ? autres.ebay : []).map((c) => ({ site: 'ebay', id: String(c.ref), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
   ];
 
+  // ── (2 déc., lot ajout-compte) LES COMPTES AJOUTÉS À LA MAIN, fondus dans la liste (src/comptesAjoutes.js) ──
+  // Les comptes VUS par l'extension, par site : `undefined` on lit · `null` pas su · [{ id, nom, etat }]. Pour Vinted, en
+  // plus de la table : le compte de l'onglet de CETTE extension, seulement si elle est connectée à CE compte VRM.
+  const [ajoutes, gestesAjout] = useComptesAjoutes(() => ({ url: SUPABASE_URL, entetes: () => sbAuth(), avecOwner: (r) => withOwner(r), owner: (AUTH.user && AUTH.user.id) || '', cloisonne: CLOISONNE }));
+  const etatExt = br.faits && br.faits.ext ? br.faits.ext.etat : null;
+  const extMoi = !!(etatExt && etatExt.vrm && etatExt.vrm.connecte === true && AUTH.user && String(etatExt.vrm.user_id || '') === String(AUTH.user.id));
+  const masques = new Set((Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && ecarte(String(a.vinted_user_id))).map((a) => 'vinted:' + String(a.vinted_user_id)));
+  const vusDe = (site) => comptes.filter((c) => c.site === site).map((c) => ({ id: c.id, nom: c.nom, etat: etatDe(c.site, c.id) }));
+  const vusVinted = (() => {
+    if (comptesVinted === undefined) return undefined;
+    if (!Array.isArray(comptesVinted)) return null;
+    const l = vusDe('vinted');
+    const onglets = extMoi ? [...new Set([etatExt.vinted && etatExt.vinted.uid, ...((etatExt.ici && Array.isArray(etatExt.ici.comptesOnglets)) ? etatExt.ici.comptesOnglets : [])].filter((u) => u != null && /^\d{1,20}$/.test(String(u))).map(String))] : [];
+    for (const u of onglets) if (!l.some((c) => c.id === u)) l.push({ id: u, nom: etatExt.vinted && String(etatExt.vinted.uid) === u ? String(etatExt.vinted.login || '') : '', etat: 'branche' });
+    return l;
+  })();
+  const listeDe = (cle) => (autres === undefined || autres == null ? undefined : (autres[cle] === undefined ? undefined : Array.isArray(autres[cle]) ? vusDe(cle) : null));
+  const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: Array.isArray(ajoutes) ? ajoutes : [], masques });
+  const nComptes = compteursComptes(toutes);
+  const roles = load(CLE_ROLES_COMPTES, null);
+  const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
+  const [segComptes, setSegComptes] = React.useState('tous');
+  const [ajoutOuvert, setAjoutOuvert] = React.useState(false);
+  const [aConnecter, setAConnecter] = React.useState(null);
+  // La réussite : un compte vu « Pas encore connecté » (ici, ou à une visite d'avant : mémoire de CET appareil, une
+  // commodité, `vrm_aj_en_attente`) qui passe « Connecté » ⇒ la coche se dessine, la rangée glisse vers « Connectés ».
+  const [fetes, setFetes] = React.useState(() => new Set());
+  const signature = toutes.map((r) => r.cle + '=' + r.statut).join('|');
+  React.useEffect(() => {
+    if (comptesVinted === undefined) return undefined;
+    let mem = []; try { mem = JSON.parse(localStorage.getItem('vrm_aj_en_attente') || '[]'); } catch (_) { mem = []; }
+    if (!Array.isArray(mem)) mem = [];
+    const nouvelles = toutes.filter((r) => r.statut === 'connecte' && r.ajoute && mem.includes(r.cle)).map((r) => r.cle);
+    const garde = [...new Set([...mem.filter((k) => toutes.some((r) => r.cle === k && r.statut !== 'connecte')), ...toutes.filter((r) => r.statut === 'attente').map((r) => r.cle)])].slice(0, 200);
+    try { localStorage.setItem('vrm_aj_en_attente', JSON.stringify(garde)); } catch (_) {}
+    if (!nouvelles.length) return undefined;
+    setFetes((f) => new Set([...f, ...nouvelles]));
+    const t = setTimeout(() => setFetes((f) => { const n = new Set(f); for (const k of nouvelles) n.delete(k); return n; }), 1600);
+    return () => clearTimeout(t);
+  }, [signature]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const ORDRE_STATUT = { connecte: 0, attente: 1, averifier: 2 };
+  const visibles = toutes
+    .filter((r) => segComptes === 'tous' || r.statut === segComptes || (segComptes === 'attente' && fetes.has(r.cle)))
+    .map((r, i) => ({ r, i })).sort((a, b) => (ORDRE_STATUT[a.r.statut] - ORDRE_STATUT[b.r.statut]) || (a.i - b.i)).map((x) => x.r);
+  useGlisse('[data-adist-groupe="comptes"]', visibles.map((r) => r.cle).join('|'));
+  const [toastAjout, setToastAjout] = React.useState(null);
+  const ajouterCompteIci = async (saisie) => {
+    const r = await gestesAjout.ajouter(saisie);
+    setToastAjout({ id: Date.now(), message: tr(r === 'ok' ? 'aj.ajoute' : r === 'rien' ? 'aj.deja' : 'aj.base') });
+    if (r === 'ok') setSegComptes('tous');
+    return r;
+  };
+  const retirerCompteIci = async (c) => {
+    setAConnecter(null);
+    const ent = (Array.isArray(ajoutes) ? ajoutes : []).find((e) => (e.id != null ? `${e.site}:id:${e.id}` : `${e.site}:p:${String(e.pseudo).toLowerCase()}`) === c.cle);
+    const r = await gestesAjout.retirer(c.cle);
+    setToastAjout({ id: Date.now(), message: tr(r === 'base' ? 'aj.base' : 'aj.retire'),
+      annuler: r === 'ok' && ent ? () => gestesAjout.ajouter({ ok: true, site: ent.site, id: ent.id, pseudo: ent.pseudo, lien: ent.lien }) : null });
+  };
+  const confirmerCompteIci = async (c, p) => {
+    setAConnecter(null);
+    const r = await gestesAjout.confirmer(c.cle, p.site, p.id);
+    setToastAjout({ id: Date.now(), message: tr(r === 'ok' ? 'aj.co.relie' : r === 'rien' ? 'aj.deja' : 'aj.base') });
+  };
+
   // UN geste ⇒ une commande, déposée et montrée tout de suite. true = partie vers la base.
   const envoyer = async ({ geste, site, compte, args, confirme = false, avant = null, num = '' }) => {
     const owner = AUTH.user && AUTH.user.id;
@@ -533,21 +604,49 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const liste = g[seg] || [];
   const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return (x && x.nom) || c.compte; };
   return (
-    <Page titre={tr('adist.titre')} attrs={{ 'data-ecran-adistance': '', 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
+    <Page titre={tr('adist.titre')} plein={<Bouton variante="plein" icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Bouton>}
+      attrs={{ 'data-ecran-adistance': '', 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
       {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
           la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
-      <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes' }}>
-        {comptesVinted === undefined ? <Attente forme="rangees" n={3}/> : !comptes.length ? <Rangee titre={tr('br.comptes.aucun')} attrs={{ 'data-adist-comptes-vide': '' }}/> : comptes.map((c) => {
-          const p = ordinateurPour(ordis.allumes, c.site, c.id);
-          const vieux = c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS);   // pas su ⇒ ni « vieux » ni « jamais relu »
-          const nt = c.site === 'vinted' && notes ? notes[c.id] : null;
-          const e = etatDe(c.site, c.id);
-          return <Rangee key={`${c.site}:${c.id}`} icone={<LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site] || 'eBay'}/>} titre={c.nom || c.id}
-            valeur={<Etiquette etat={e}/>} fin="chevron" onClick={() => setOuvert(c)}
-            actions={vieux && ['vinted', 'leboncoin'].includes(c.site) ? [{ cle: 'relire', libelle: tr('adist.relire'), onClick: () => envoyer({ geste: 'relire', site: c.site, compte: c.id, args: {} }) }] : null}
-            attrs={{ 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
-        })}
-        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p></Pourquoi>
+      {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée
+          par compte : vu par l'extension (son étiquette de « Brancher VRM ») ou ajouté à la main (« Pas encore connecté »). */}
+      <div className="n-adist-segment n-aj-onglets" data-aj-onglets="">
+        <Segmente libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}
+          options={['tous', 'connecte', 'attente', 'averifier'].map((k) => ({ cle: k, libelle: tr('aj.seg.' + k), n: comptesVinted === undefined ? undefined : nComptes[k], attrs: { 'data-aj-seg': k, 'data-aj-n': String(nComptes[k]) } }))}/>
+      </div>
+      <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes', 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) }}>
+        {comptesVinted === undefined ? <Attente forme="rangees" n={3}/>
+          : !toutes.length && ajoutes !== null ? (
+            <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
+              <IllustrationVide/>
+              <p className="n-aj-vide-titre">{tr('aj.vide.titre')}</p>
+            </div>)
+          : !visibles.length ? <Rangee titre={tr('aj.vide.onglet')} attrs={{ 'data-aj-vide-onglet': segComptes }}/>
+          : visibles.map((r) => {
+            const fete = fetes.has(r.cle);
+            const hors = horsOffreDe(r);
+            const etiq = <span className="n-aj-etiqs">
+              {fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null}
+              {r.statut === 'connecte' && r.etat && !fete ? <Etiquette etat={r.etat}/> : <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/>}
+              {hors ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="horsoffre">{tr('aj.e.horsoffre')}</span> : null}
+            </span>;
+            const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
+            const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
+            if (!c) {
+              return <Rangee key={r.cle} icone={<LogoSite site={r.site} taille={22} nom={NOMS_SITES[r.site] || 'eBay'}/>} titre={r.nom || r.id || '—'} valeur={etiq} fin="chevron"
+                onClick={() => (r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r))} attrs={aj}/>;
+            }
+            const p = ordinateurPour(ordis.allumes, c.site, c.id);
+            const vieux = c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS);   // pas su ⇒ ni « vieux » ni « jamais relu »
+            const nt = c.site === 'vinted' && notes ? notes[c.id] : null;
+            const e = etatDe(c.site, c.id);
+            return <Rangee key={r.cle} icone={<LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site] || 'eBay'}/>} titre={c.nom || c.id}
+              valeur={etiq} fin="chevron" onClick={() => setOuvert(c)}
+              actions={vieux && ['vinted', 'leboncoin'].includes(c.site) ? [{ cle: 'relire', libelle: tr('adist.relire'), onClick: () => envoyer({ geste: 'relire', site: c.site, compte: c.id, args: {} }) }] : null}
+              attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
+          })}
+        {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
+        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p></Pourquoi>
       </Groupe>
 
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
@@ -595,6 +694,10 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         pied={<Bouton variante="plein" onClick={() => { const a = aAnnuler; setAAnnuler(null); annuler(a.id); }} attrs={{ 'data-adist-annuler': '' }}>{tr('adist.annulerGeste')}</Bouton>}>
         {aAnnuler ? <Groupe><Rangee titre={phraseEtat(aAnnuler, ordis, maintenant).texte} lignes={2}/></Groupe> : null}
       </Feuille>
+      <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onAjouter={ajouterCompteIci}/>
+      <FeuilleConnecter compte={aConnecter} propositions={propositionsCompte(aConnecter, toutes)} horsOffre={aConnecter ? horsOffreDe(aConnecter) : false}
+        onFermer={() => setAConnecter(null)} onRetirer={retirerCompteIci} onConfirmer={confirmerCompteIci}/>
+      {toastAjout ? <Toast key={toastAjout.id} message={toastAjout.message} duree={toastAjout.annuler ? 6000 : 2500} onAnnuler={toastAjout.annuler || undefined} onFin={() => setToastAjout(null)}/> : null}
       {toast ? <Toast key={toast.id} message={toast.message} onAnnuler={toast.annuler ? () => annuler(toast.annuler) : undefined} onFin={() => setToast(null)}/> : null}
     </Page>
   );
