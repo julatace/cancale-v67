@@ -1,4 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
+import ecran_tableau_entreprise from './en/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
+import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.) importer ses annonces d'un autre outil
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './en/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './en/rangement.js';
@@ -165,6 +167,8 @@ import ecran_achats_hors_vinted from './en/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './en/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './en/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './en/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_baisse_prop from './en/baisseProp.js';   // (1er déc., lot baisse-notif)
+import ecran_avis_recus from './en/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
@@ -2122,6 +2126,7 @@ export default {
   "pasEnLigne.titre": "Bought, not listed",
   "pasEnLigne.sousTitre": "On no site",
   "pasEnLigne.carte.titre": { one: "{n} item bought, not listed", other: "{n} items bought, not listed" },
+  "pasEnLigne.carte.titreAuMoins": { one: "At least {n} item bought, not listed", other: "At least {n} items bought, not listed" },
   "pasEnLigne.carte.detail": { one: "For over {n} day, on no site", other: "For over {n} days, on no site" },
   "pasEnLigne.seuil": "For over",
   "pasEnLigne.seuilJours": { one: "{n} d", other: "{n} d" },
@@ -2145,7 +2150,16 @@ export default {
   "pasEnLigne.manque.sansNumero": { one: "{n} listing without a No.", other: "{n} listings without a No." },
   "pasEnLigne.manque.pasRelies": { one: "{n} listing not linked to a purchase", other: "{n} listings not linked to a purchase" },
   "pasEnLigne.voirAnnonces": "Link my listings",
-  "pasEnLigne.pourquoi": "An item counts here only if a full read of each of your accounts, less than 24 h old, shows it nowhere — by its No. or linked purchase, never by its title.",
+  // (1er déc., achetés-pas-en-ligne) un nombre, une phrase, un manque en une ligne
+  "pasEnLigne.auMoins": "At least {n}",
+  "pasEnLigne.rienProuve": "Nothing proven yet",
+  "pasEnLigne.aucun": { one: "None for over {n} day", other: "None for over {n} days" },
+  "pasEnLigne.pourquoiTitre": "Why?",
+  "pasEnLigne.court.site": "{site} ({n} accounts)",
+  "pasEnLigne.court.sources": "To re-read in full: {sites}",
+  "pasEnLigne.court.ventes": { one: "{n} purchase maybe sold (sale not linked)", other: "{n} purchases maybe sold (sales not linked)" },
+  "pasEnLigne.court.ventesPasLues": { one: "{n} purchase not judged: sales not read", other: "{n} purchases not judged: sales not read" },
+  "pasEnLigne.pourquoi": "An item counts here only if a full read of each of your accounts, less than 24 h old, shows it nowhere — by its No. or linked purchase, never by its title. A purchase without a number that an unlinked sale could be is not counted: it may have been sold. Linking your sales and listings to their purchases makes it checkable.",
   // ── alertesEbay (11 nov., lot alertes-ebay)
   "alertesEbay.titre": "New listings for your searches",
   "alertesEbay.lectureRecherches": "Reading your searches…",
@@ -2548,5 +2562,9 @@ export default {
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
   ...ecran_garde_fraicheur,
+  ...ecran_baisse_prop,
+  ...ecran_avis_recus,
+  ...ecran_tableau_entreprise,
+  ...ecran_import_autre_outil,
   ...ecran_installer,
 };

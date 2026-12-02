@@ -96,6 +96,7 @@ export default {
   "annonces.refaireDisparus": { one: "{n} brouillon n'est plus sur Vinted : il sort de la liste (VRM garde sa copie).", other: "{n} brouillons ne sont plus sur Vinted : ils sortent de la liste (VRM garde leur copie)." },
   "annonces.refairePasSu": { one: "{n} brouillon : VRM ne sait pas s'il est encore sur Vinted (son dressing n'a pas été relu en entier). Ouvre vinted.fr sur ce compte.", other: "{n} brouillons : VRM ne sait pas s'ils sont encore sur Vinted (leur dressing n'a pas été relu en entier). Ouvre vinted.fr sur ces comptes." },
   "egalite.groupe.sansCompte": "Sans compte",
+  "egalite.groupe.sansCompteRaison": "Compte pas lu : ouvre le site sur ce compte.",
   "egalite.groupe.n": {"one": "{n} annonce", "other": "{n} annonces"},
   "egalite.groupe.achats": {"one": "{n} prix d’achat à compléter", "other": "{n} prix d’achat à compléter"},
   "egalite.groupe.aRelier": {"one": "{n} annonce à relier", "other": "{n} annonces à relier"},

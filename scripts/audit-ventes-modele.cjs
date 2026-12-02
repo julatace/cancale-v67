@@ -66,7 +66,8 @@ async function juger(dir, muet) {
   // La rangée entière
   const r = M.rangeeEnvoyer({ cle: 'v:9', num: ' 124 ', titre: 'Nike Cortez', taille: '38', prix: '60 €', pdf: true, ligneLot: lot[0], coches: off, echeance: { code: 'date', texte: '22 nov.', ecart: 3 }, limiteEstimee: true, place: null, attente: 2 });
   dit(r.num === '124' && r.bordereau === 'pret' && r.coche.on && r.echeance.sorte === 'estimee' && r.place === null && r.vendueIlYa === 2 && r.numAttendu === false, 'La rangée : N°, bordereau, case, limite estimée, pas de place', r);
-  dit(M.rangeeEnvoyer({ cle: 'v:1' }).numAttendu === true && M.rangeeEnvoyer({ cle: 'e:1', autreSite: true }).numAttendu === false, 'La rangée : « N° en attente » pour Vinted seulement');
+  // (1er déc., fiabilité) « N° en attente » sur TOUS les sites (une vente Leboncoin sans N° ne se tait plus) ; un N° posé ⇒ rien.
+  dit(M.rangeeEnvoyer({ cle: 'v:1' }).numAttendu === true && M.rangeeEnvoyer({ cle: 'e:1', autreSite: true }).numAttendu === true && M.rangeeEnvoyer({ cle: 'e:2', autreSite: true, num: '12' }).numAttendu === false, 'La rangée : « N° en attente » sur tous les sites, rien quand le N° est là');
 
   // G — l'écart
   const rangs = [M.rangeeEnvoyer({ cle: 'a', pdf: true }), M.rangeeEnvoyer({ cle: 'b' }), M.rangeeEnvoyer({ cle: 'c' }), M.rangeeEnvoyer({ cle: 'd', pdf: true, imprime: true }), M.rangeeEnvoyer({ cle: 'e', autreSite: true })];
