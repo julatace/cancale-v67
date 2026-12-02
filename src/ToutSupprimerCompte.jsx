@@ -148,7 +148,7 @@ export function ToutSupprimerCompte({ uid, login = '', nom, ouverte, onFermer, a
   }
 
   return (
-    <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('tsc.titre')} pied={pied} detente="pleine" className="tsc-feuille" attrs={{ 'data-tout-supprimer': uid }}>
+    <Feuille ouverte={ouverte} onFermer={fermer} titre={tr('tsc.titre')} pied={pied} className="tsc-feuille" attrs={{ 'data-tout-supprimer': uid }}>
       <p className="tsc-sous" data-tsc-compte="">{tr('tsc.sous', { nom })}</p>
       {corps}
     </Feuille>

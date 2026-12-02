@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Paramètres « pro »** : deux volets (droit défile seul), icônes de la barre, appareils avec logos, « Streaming · Oui/Non », prénom caché. `2026-12-01-parametres-pro.md`. Geste : aucun.
+- **1er déc. · « Tout supprimer » un compte Vinted** (Comptes liés → Gérer) : écarté d'abord, nom tapé, copie avant ; N°, déclarations, factures et (par défaut) sa compta gardés. `2026-12-01-compte-tout-supprimer.md`. Geste : aucun (après #1592).
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
