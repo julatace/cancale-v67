@@ -120,7 +120,8 @@ const lireEcran = (pg) => pg.evaluate(() => {
   const de = document.documentElement;
   const cibles = [...r.querySelectorAll('button, a[href]')].filter((x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; }).map((x) => { const b = x.getBoundingClientRect(); return { h: Math.round(b.height), w: Math.round(b.width), t: (x.innerText || x.getAttribute('aria-label') || '').trim().slice(0, 30) }; });
   return { nav: r.getAttribute('data-ext-nav'), pastille: r.getAttribute('data-ext-pastille'), comptes, avert: [...r.querySelectorAll('[data-ext-avert]')].map((x) => x.getAttribute('data-ext-avert')),
-    etapes: [...r.querySelectorAll('[data-ext-etape]')].map((x) => [x.getAttribute('data-ext-etape'), x.getAttribute('data-ext-fait')]), appareils: r.querySelectorAll('[data-ext-appareil]').length,
+    // (1er déc., brancher-vrm) le pas-à-pas est la checklist « Brancher VRM » (toujours montrée) : `data-br-etape`, `data-br-etat` ; le verdict `data-br-global`.
+    etapes: [...r.querySelectorAll('[data-br-etape]')].map((x) => [x.getAttribute('data-br-etape'), x.getAttribute('data-br-etat')]), global: r.getAttribute('data-br-global'), appareils: r.querySelectorAll('[data-ext-appareil]').length,
     plein: (r.querySelector('[data-ext-plein]') || { getAttribute: () => null }).getAttribute('data-ext-plein'),
     coupes: [...r.querySelectorAll('.n-rangee-titre, .n-rangee-sous-texte')].filter((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map((x) => (x.innerText || '').slice(0, 40)),
     deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44 || c.w < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
@@ -155,7 +156,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       dit(!!e && e.nav === 'ok', 'la page est là, extension « à jour et branchée »', JSON.stringify(e && { nav: e.nav }));
       dit(!!ca && ca.ouverture === 'ici' && ca.gestes.length === 9 && ca.gestes.every((g) => g.oui) && ca.jauge === '12/50', 'boutique_a : « ouvert dans ce navigateur », 9 gestes sur 9, 12/50 cette heure', JSON.stringify(ca));
       dit(!!cb && cb.ouverture === 'autre-ici' && cb.gestes.length === 9 && cb.gestes.every((g) => !g.oui && g.raison === 'autre-ouvert'), 'atelier_b : chaque geste « non, c’est boutique_a qui est ouvert »', JSON.stringify(cb));
-      dit(!!e && e.etapes.length === 0, 'tout branché : le pas-à-pas n’est plus montré', JSON.stringify(e && e.etapes));
+      dit(!!e && e.global === 'pret' && e.etapes.slice(0, 3).every((x) => x[1] === 'fait'), 'tout branché : « Prêt », les trois étapes requises cochées', JSON.stringify(e && [e.global, e.etapes]));
       dit(!!e && e.appareils === 1 && !e.plein, 'l’autre navigateur est listé ; aucun bouton plein (rien à faire)', JSON.stringify(e && { app: e.appareils, plein: e.plein }));
       dit(!!e && e.deborde <= 0, 'aucun débordement horizontal', e && e.deborde);
       dit(!!e && !e.coupes.length, 'aucune phrase coupée en « … »', JSON.stringify(e && e.coupes.slice(0, 4)));
@@ -171,7 +172,7 @@ const photo = async (pg, nom) => { if (!CAPT) return; try { fs.mkdirSync(CAPT, {
       await attendre(600); await photo(pg, 'aucune-1512-clair');
       dit(!!e && (e.nav === 'absente' || e.nav === 'ailleurs') && e.plein === 'installer', 'aucune extension : la phrase et UN bouton « Installer l’extension »', JSON.stringify(e && { nav: e.nav, plein: e.plein }));
       dit(!!e && e.comptes.length === 2 && e.comptes.every((c) => c.gestes.every((g) => !g.oui)), 'aucune extension : aucun geste « oui »', JSON.stringify(e && e.comptes.map((c) => c.gestes.filter((g) => g.oui))));
-      dit(!!e && e.etapes.length === 4 && e.etapes[0][1] === '0', 'aucune extension : le pas-à-pas, étape 1 « pas encore »', JSON.stringify(e && e.etapes));
+      dit(!!e && e.etapes.length === 4 && e.etapes[0][1] === 'afaire' && e.global === 'afaire', 'aucune extension : le pas-à-pas, étape 1 « à faire », verdict « à faire »', JSON.stringify(e && [e.global, e.etapes]));
       dit(!!e && e.deborde <= 0, 'aucune extension : aucun débordement', JSON.stringify(e && { d: e.deborde, p: e.petites }));
       await ctx.close(); }
     // ── freins : compte B ouvert, deux comptes dans les onglets, A à 45/50, B en prudence
