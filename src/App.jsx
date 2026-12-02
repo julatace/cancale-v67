@@ -10805,7 +10805,8 @@ function etapeAchat(o, tk, { fini = false, retour = false, reparti = '' } = {}) 
   if (/\blivr[ée]|remis\b|r[ée]ceptionn/i.test(s) || phaseAchat(s) === 'completed') return { label: 'Arrivé', step: 4, color: C.muted };
   if (/exp[eé]di|transit|achemin|en route|envoy/i.test(s)) return { label: 'En route', step: 2, color: C.blue || C.accent };
   if (/pay|valid|pr[ée]par|attente|confirm/i.test(s)) return { label: 'Payé', step: 1, color: C.muted };
-  return { label: s ? (s.length > 26 ? s.slice(0, 26) + '…' : s) : 'En cours', step: 1, color: C.muted };
+  // (2 déc., lot achats-kops) Un statut qu'aucune règle ne reconnaît : `inconnu` — l'onglet « À vérifier » (src/achatsKops.js), jamais un autre.
+  return { label: s ? (s.length > 26 ? s.slice(0, 26) + '…' : s) : 'En cours', step: 1, color: C.muted, inconnu: true };
 }
 // ⟦→ ecrans/Comptabilite.jsx #164⟧
 
