@@ -163,7 +163,9 @@ const ouvrir = async (b, vp, sombre) => {
   return { ctx, pg, errs, etat };
 };
 
-const lire = (pg, k) => pg.evaluate((cle) => { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch (_) { return 'illisible'; } }, k);
+// (1er déc., lot retraits-hors-ligne) Codes et photo hors ligne sont CHIFFRÉS sur l'appareil : relus comme l'app (_coffre.cjs).
+const { lireCoffrePage } = require('./_coffre.cjs');
+const lire = (pg, k) => (/^vrm_hl_photo_|^vrm_codes_hors_ligne$/.test(k) ? lireCoffrePage(pg, null, k) : pg.evaluate((cle) => { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch (_) { return 'illisible'; } }, k));
 const cles = (o) => Object.keys(o || {}).sort();
 const cliquer = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, sel);
 const etape = (pg) => pg.evaluate(() => {

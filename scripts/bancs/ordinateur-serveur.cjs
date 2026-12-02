@@ -82,7 +82,9 @@ const lire = (pg) => pg.evaluate(() => {
   return { lignes: [...r.querySelectorAll('[data-srv-ligne]')].map((x) => ({ id: x.getAttribute('data-srv-ligne'), code: x.getAttribute('data-srv-code'), prochain: x.getAttribute('data-srv-prochain'), actions: x.getAttribute('data-srv-actions'), cap: x.getAttribute('data-srv-cap'), texte: (x.innerText || '').replace(/\s+/g, ' ') })),
     gestes: [...r.querySelectorAll('[data-srv-geste]')].map((x) => x.getAttribute('data-srv-geste')),
     etapes: r.querySelectorAll('[data-srv-etape]').length, latence: (r.querySelector('[data-srv-latence]') || { getAttribute: () => '' }).getAttribute('data-srv-latence'),
-    deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44), texte: (r.innerText || '').replace(/\s+/g, ' ') };
+    deborde: de.scrollWidth - de.clientWidth, petites: cibles.filter((c) => c.h < 44), texte: (r.innerText || '').replace(/\s+/g, ' '),
+    // (1er déc., lot debutant-1) le titre principal : les h1 VISIBLES de la zone de l'écran (rect non vide, pas aria-hidden).
+    h1: [...document.querySelectorAll('.vrm-main h1, main h1')].filter((x, i, a) => a.indexOf(x) === i && vis(x) && !x.closest('[aria-hidden="true"]') && getComputedStyle(x).visibility !== 'hidden' && Number(getComputedStyle(x).opacity) > 0).map((x) => (x.innerText || '').trim()) };
 }).catch(() => null);
 const TECH = /\b(presence_|serveur:|undefined|NaN|null|uid|cmd_dist)\b/;
 const capture = async (pg, nom) => { try { fs.mkdirSync(CAPT, { recursive: true }); await pg.screenshot({ path: path.join(CAPT, nom + '.png'), fullPage: true }); } catch (_) {} };
@@ -97,6 +99,10 @@ async function app(nav, o) {
     await attendre(600);
     await capture(pg, o.nom + '-page');
     const par = (c) => (e ? e.lignes.find((l) => l.code === c) : null);
+    // (2 déc., fusion #1625) Le titre se lit sur l'écran POSÉ (après l'attente et la capture) : à l'ordinateur, la coque
+    // pose son contexte (titreOrdi) après le premier rendu des lignes.
+    const eh = (await lire(pg)) || e;
+    dit(!!eh && eh.h1.length === 1 && eh.h1[0].length > 0, `${o.nom} · un seul titre principal (h1) visible, non vide`, JSON.stringify(eh && eh.h1));
     dit(!!e && e.lignes.length === 4, `${o.nom} · une ligne par profil (4)`, JSON.stringify(e && e.lignes.map((l) => l.code)));
     const pa = par('pret');
     dit(!!pa && /shop_a · prêt/.test(pa.texte) && /lu il y a 1 min \d\d? s/.test(pa.texte) && /prochaine lecture dans 3 min/.test(pa.texte) && /4\/50 actions cette heure/.test(pa.texte), `${o.nom} · « shop_a · prêt » · lu · prochaine lecture dans N · 4/50 actions`, pa && pa.texte);
@@ -106,6 +112,14 @@ async function app(nav, o) {
     dit(!!par('captcha') && /shop_c · vérification/.test(par('captcha').texte), `${o.nom} · « shop_c · vérification Vinted »`, JSON.stringify(par('captcha')));
     dit(!!par('eteint') && /shop_d · ne répond plus/.test(par('eteint').texte) && /Edge · Mac/.test(par('eteint').texte), `${o.nom} · le profil muet depuis 2 h : « ne répond plus », son navigateur`, JSON.stringify(par('eteint')));
     dit(!!e && ['deconnecte', 'captcha', 'eteint'].every((c) => e.gestes.includes(c)) && !e.gestes.includes('pret'), `${o.nom} · chaque arrêt a SON geste (« Que faire ? »), rien sur le prêt`, JSON.stringify(e && e.gestes));
+    // (1er déc., brancher-vrm) La vitesse est sous « Pourquoi ? » et les six étapes dans la feuille « Brancher un compte » : on les ouvre, comme le vendeur.
+    await pg.evaluate(() => { const d = document.querySelector('[data-srv-pourquoi="vitesse"]'); if (d) d.open = true; });
+    await pg.click('[data-srv-brancher]').catch(() => {});
+    await pg.waitForSelector('[data-srv-feuille]', { timeout: 10000 }).catch(() => {});
+    const nFeuille = await pg.evaluate(() => document.querySelectorAll('[data-srv-feuille] [data-srv-etape]').length).catch(() => 0);
+    const tVitesse = await pg.evaluate(() => (document.querySelector('[data-srv-pourquoi="vitesse"]') || {}).innerText || '').catch(() => '');
+    await pg.keyboard.press('Escape').catch(() => {});
+    e = Object.assign({}, e, { etapes: nFeuille, texte: (e ? e.texte : '') + ' ' + tVitesse.replace(/\s+/g, ' ') });
     dit(!!e && e.etapes === 6 && e.latence === '68' && /Veille rapide : 1 min 8 s en moyenne/.test(e.texte) && /Veille normale : 2 min 45 s en moyenne/.test(e.texte), `${o.nom} · l’installation guidée (6 étapes) et la vitesse mesurée par mode (rapide 1 min 8 s, normale 2 min 45 s en moyenne)`, JSON.stringify(e && [e.etapes, e.latence]));
     dit(!!e && e.deborde <= 0 && (!o.mobile || !e.petites.length), `${o.nom} · aucun débordement ; cibles ≥ 44 px`, JSON.stringify(e && [e.deborde, e.petites.slice(0, 4)]));
     dit(!!e && !TECH.test(e.texte), `${o.nom} · aucun mot technique dans le texte`, e && (e.texte.match(TECH) || [])[0]);

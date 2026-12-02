@@ -16,7 +16,7 @@ const jourFr = (j) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(j || ''
 const ACCEPT = '.csv,.txt,.ofx,.qif,.xml,.sta,text/csv,application/xml,text/xml';
 
 // `deps` : { base, entetes, estampille, lireTout } · `versementsAutres`, `achats` : 3 états.
-export default function BanqueCarte({ deps, versementsAutres, achats }) {
+export default function BanqueCarte({ deps, versementsAutres, achats, icone = null }) {
   useLangue();
   const [releve, setReleve] = React.useState(undefined);         // la ligne `vrm_banque_releve`
   const [vinted, setVinted] = React.useState(undefined);         // retraits du porte-monnaie
@@ -78,8 +78,27 @@ export default function BanqueCarte({ deps, versementsAutres, achats }) {
   const releves = (releve && Array.isArray(releve.releves)) ? releve.releves : [];
   const input = <input ref={entree} type="file" accept={ACCEPT} hidden onChange={fichierChoisi} data-banque-fichier=""/>;
 
+  // (2 déc., lot argent-v2 — « je ne veux plus de texte ») Rien de rangé : UNE tuile icône + verbe (« Importer un relevé »),
+  // le même geste (`choisir`) ; en lecture : la tuile attend ; pas lu : « — » et la tuile relit. Un relevé rangé ⇒ la liste.
+  const tuile = !message && (releve === undefined || releve === null || !releves.length);
+  if (tuile) return (
+    <div data-banque="" data-banque-releves={releve ? '0' : ''} className="ars-tuile-place">
+      {input}
+      <button type="button" className="ars-tuile" data-banque-deposer={releve ? '' : undefined} data-banque-paslu={releve === null ? '' : undefined}
+        aria-busy={releve === undefined ? 'true' : undefined} disabled={releve === undefined} onClick={releve === null ? lire : choisir}>
+        <span className="ars-tuile-ic" aria-hidden="true">{icone}</span>
+        <span className="ars-tuile-verbe">{tr('ars.tu.releve')}</span>
+        {releve === null ? <span className="ars-tuile-etat">—</span> : null}
+      </button>
+      <Feuille ouverte={!!apercu} onFermer={() => setApercu(null)} titre={apercu && apercu.ok ? tr('banque.apercu') : tr('banque.illisible')} attrs={{ 'data-banque-apercu': apercu ? (apercu.ok ? 'ok' : 'refus') : '' }}
+        pied={apercu && apercu.ok ? <Bouton variante="plein" onClick={ranger} attrs={{ 'data-banque-ranger': '' }}>{tr('banque.ranger', { n: apercu.lignes.length })}</Bouton> : null}>
+        {apercu && !apercu.ok ? <Vide phrase={apercu.raison}/> : null}
+        {apercu && apercu.ok ? <Apercu a={apercu}/> : null}
+      </Feuille>
+    </div>
+  );
   return (
-    <div data-banque="" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div data-banque="" className="ars-plein" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {input}
       <Groupe titre={tr('banque.titre')} pied={message || ''} attrs={{ 'data-banque-releves': String(releves.length) }}>
         {releve === undefined ? <Rangee titre={tr('banque.lecture')} indisponible/> : null}

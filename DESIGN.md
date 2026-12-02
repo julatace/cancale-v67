@@ -54,13 +54,17 @@ colors:
   sombre-gris: "#D0D0D7"
   sombre-gris-fond: "#383E45"
 typography:
-  affiche: { jeton: "--n-t-affiche", fontSize: "30px", fontWeight: 700, lineHeight: "36px" }
-  grand: { jeton: "--n-t-grand", fontSize: "22px", fontWeight: 700, lineHeight: "28px" }
-  section: { jeton: "--n-t-section", fontSize: "15px", fontWeight: 700, lineHeight: "20px" }
-  barre: { jeton: "--n-t-barre", fontSize: "15px", fontWeight: 600, lineHeight: "20px" }
-  corps: { jeton: "--n-t-corps", fontSize: "14px", fontWeight: 400, lineHeight: "20px" }
-  controle: { jeton: "--n-t-controle", fontSize: "14px", fontWeight: 500, lineHeight: "20px" }
+  affiche: { jeton: "--n-t-affiche", fontSize: "34px", fontWeight: 700, lineHeight: "40px", letterSpacing: "-0.02em" }
+  grand: { jeton: "--n-t-grand", fontSize: "28px", fontWeight: 700, lineHeight: "34px", letterSpacing: "-0.02em" }
+  grand-ordi: { jeton: "--n-t-grand", media: "(min-width: 1024px)", fontSize: "26px", fontWeight: 700, lineHeight: "32px" }
+  chiffre: { jeton: "--n-t-chiffre", fontSize: "22px", fontWeight: 600, lineHeight: "28px" }
+  section: { jeton: "--n-t-section", fontSize: "17px", fontWeight: 600, lineHeight: "24px", letterSpacing: "-0.01em" }
+  barre: { jeton: "--n-t-barre", fontSize: "17px", fontWeight: 600, lineHeight: "22px" }
+  corps: { jeton: "--n-t-corps", fontSize: "15px", fontWeight: 400, lineHeight: "22px" }
+  corps-fort: { jeton: "--n-t-corps-fort", fontSize: "15px", fontWeight: 600, lineHeight: "22px" }
+  controle: { jeton: "--n-t-controle", fontSize: "15px", fontWeight: 500, lineHeight: "20px" }
   second: { jeton: "--n-t-second", fontSize: "13px", fontWeight: 400, lineHeight: "18px" }
+  groupe: { jeton: "--n-t-groupe", fontSize: "13px", fontWeight: 600, lineHeight: "18px" }
   legende: { jeton: "--n-t-legende", fontSize: "12px", fontWeight: 400, lineHeight: "16px" }
   onglet: { jeton: "--n-t-onglet", fontSize: "10.5px", fontWeight: 500, lineHeight: "12px" }
 rounded:
@@ -90,7 +94,8 @@ components:
 **La seule source de vérité est `src/natif/jetons.css`** (jetons `--n-*`). Ce fichier la résume ; s'ils
 divergent, c'est jetons.css qui a raison et `node scripts/audit-design-md.cjs` devient rouge.
 Contrat détaillé : `docs/design/NATIF.md` ; mode d'emploi des composants : `docs/design/NATIF-composants.md`.
-Décision en vigueur : **26 nov. 2026** (Julien : « 14 en sombre, 15 en clair »).
+Décision en vigueur : **26 nov. 2026** pour les couleurs (Julien : « 14 en sombre, 15 en clair »), **1er déc. 2026** pour la
+typographie (Julien : « Passe à 15 px »).
 
 Trois surfaces partagent ces couleurs : l'app (§1–6), la page publique (§7), les e-mails (§8).
 
@@ -121,7 +126,7 @@ Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEF
 | bouton indisponible | `--n-inactif` / `--n-sur-inactif` | `#EDEDED` / `#555555` | `#383E45` / `#B8B8C0` |
 | **doublon de N°** — et rien d'autre | `--n-doublon` | `#BF2A21` | `#FF7A6E` |
 
-Étiquettes (pilule, 12/600, fond pastel + texte + filet de la même teinte) : **vert** = fait, prêt, en ligne
+Étiquettes (pilule, 12/600 `--n-t-legende-fort`, fond pastel + texte + filet de la même teinte) : **vert** = fait, prêt, en ligne
 (`--n-vert` `#17744A` sur `#DDF4E6` ; sombre `#7BE8BE`) · **teal** = en route (`#0D6A6B` sur `#DAF0F0` ; sombre
 `#6ED6D6`) · **gris** = en attente (`#4A4A4A` sur `#F0F0F0` ; sombre `#D0D0D7` sur `#383E45`). Graphiques : barres
 `--n-graphe-barre`, le bénéfice en `--n-vert` (la seule couleur des données). Logos des sites et des transporteurs
@@ -133,23 +138,40 @@ violet-bleu, le verre dépoli partout. Le rouge est réservé à deux paires sou
 
 ## 2. Typographie
 
+Décision en vigueur : **1er déc. 2026** (Julien : « Passe à 15 px, fais quelque chose de mieux et de plus pro ») — elle
+remplace l'échelle compacte du 21 nov. (corps 14, titre 22, chiffre 30). Récit : `docs/passation/2026-12-01-typo-15.md`.
+
 Police du système, rien de téléchargé : `-apple-system, "SF Pro Text", "Inter", system-ui, sans-serif`
-(`--n-police`). Chiffres alignés (`tabular-nums`) partout où ils se comparent. Aucun titre en capitales
-(seule la plaque du N° l'est).
+(`--n-police`). Aucun titre en capitales (seule la plaque du N° l'est).
 
-| jeton | taille / interligne | graisse | usage |
-|---|---|---|---|
-| `--n-t-affiche` | 30 / 36 | 700 | LE chiffre d'un écran |
-| `--n-t-grand` | 22 / 28 | 700 | titre d'écran |
-| `--n-t-section` | 15 / 20 | 700 | titre de section, hors de la carte |
-| `--n-t-barre` | 15 / 20 | 600 | titre de la barre du haut |
-| `--n-t-corps` (`-fort` 600) | 14 / 20 | 400 | texte, rangée |
-| `--n-t-controle` | 14 / 20 | 500 | libellé d'un bouton |
-| `--n-t-second` (`-fort` 600) | 13 / 18 | 400 | ligne grise sous un titre |
-| `--n-t-legende` (`-fort` 600) | 12 / 16 | 400 | légende, étiquette |
-| `--n-t-onglet` | 10,5 / 12 | 500 | barre d'onglets seulement |
+**Une échelle de 7 tailles** au rapport moyen ≈ 1,2 — **12 · 13 · 15 · 17 · 22 · 26/28 · 34** — plus le 10,5 de la barre
+d'onglets, hors échelle. Interlignes au pas de 2 (16 · 18 · 20 · 22 · 24 · 28 · 32 · 34 · 40) : le texte tombe sur la grille de
+4 par paires de lignes, les hauteurs de bloc (rangées, contrôles, barres) restent au pas de 4. Approche **négative** sur ce
+qui est grand (`--n-ap-grand`, `--n-ap-affiche` : -0,02 em ; `--n-ap-section` : -0,01 em), **nulle** sur le corps.
+Chiffres tabulaires (`--n-chiffres` = `tabular-nums`) pour les montants, les N° et les compteurs.
 
-Le corps à 14 px (et non 16) est le choix « comme Vintex » du 21 nov. : écran de travail dense.
+| jeton | taille / interligne | graisse | usage | pourquoi cette taille |
+|---|---|---|---|---|
+| `--n-t-affiche` | 34 / 40 | 700 | LE chiffre d'un écran | un cran au-dessus du titre (×1,2) : le chiffre domine sans crier ; -0,02 em |
+| `--n-t-grand` | 28 / 34 | 700 | titre d'écran, téléphone | le grand titre d'iOS ramené à l'échelle (15 × 1,2³ ≈ 26–28) ; -0,02 em |
+| `--n-t-grand` (≥ 1024 px) | 26 / 32 | 700 | titre d'écran, ordinateur | dans une colonne de liste, un cran plus bas : il ne vole pas la vedette au tableau |
+| `--n-t-chiffre` | 22 / 28 | 600 | chiffre d'une case, d'une tuile | 17 × 1,29 : un chiffre lisible de loin qui tient à 2–3 cases par rangée à 390 |
+| `--n-t-section` | 17 / 24 | 600 | sous-titre, titre de section hors de la carte | 15 × 1,13 : la plus petite marche qui se voit au-dessus du corps (règle de Butterick) ; -0,01 em |
+| `--n-t-barre` | 17 / 22 | 600 | titre de la barre du haut, d'une feuille | le titre de barre d'iOS (17 semi-gras), serré pour tenir dans 52 |
+| `--n-t-corps` (`-fort` 600) | 15 / 22 | 400 | texte, rangée, valeur | LE corps (Julien) : 15 se lit au doigt sans loupe, 22 (×1,47) aère une ligne courte |
+| `--n-t-controle` | 15 / 20 | 500 | libellé d'un bouton | le corps, interligne serré pour un contrôle dessiné à 36 |
+| `--n-t-second` (`-fort` 600) | 13 / 18 | 400 | légende : la ligne grise sous un titre | 15 ÷ 1,15 : sous le corps sans le concurrencer |
+| `--n-t-groupe` | 13 / 18 | 600 | en-tête d'un groupe (gris, minuscules) | la légende, en semi-gras : un repère, pas un titre |
+| `--n-t-legende` (`-fort` 600) | 12 / 16 | 400 | méta : date, compteur, étiquette | le plus petit texte de l'app ; gris `--n-encre-2` ≥ 5,8:1, donc 12 suffit (13 inutile) |
+| `--n-t-onglet` | 10,5 / 12 | 500 | barre d'onglets seulement | hors échelle : cinq libellés sous leurs icônes, comme iOS (10) |
+
+**Une exception, nommée** : la rangée compacte d'une vente au téléphone (`.n-vr`, `src/natif/ventes-lisibles.css`) garde son
+titre 14/19 semi-gras — à 390 sa colonne (case, photo 56, prix) ne tient pas un titre courant en 15 et la rangée passait de
+84 à 106 px (banc `natif-ventes`). À revoir avec l'écran Ventes (prix sur la ligne du bas), pas en grossissant la rangée.
+
+Les composants natifs (`Page`, `Groupe`, `Rangee`, `Bouton`, `Pastille`, `Faits`, `Affiche`, `Feuille`, la fiche) lisent ces
+jetons ; les écrans d'avant les lisent par `src/natif/echelle-dense.css`. Une taille ne s'écrit plus en dur dans
+`src/natif/` quand un jeton la dit. Garde : `node scripts/audit-design-md.cjs` (D4–D6) et le banc `scripts/bancs/typo-15.cjs`.
 
 ## 3. Espacement et mesures
 
@@ -205,16 +227,17 @@ pas d'accent vert).
 
 ## 8. Les e-mails (`api/_lib/mail-verre.js`, `api/_lib/mail-gabarit.js`, `supabase/templates/`)
 
-**Règle visée** : les mêmes couleurs que l'app — fond `#22262B`, carte `#2E3339`, encre `#F1F4F2`, plein
-`#5BD68F` sous un mot `#13241A` ; en clair `#FFFFFF` / `#F3F3F3` / `#000000` / plein noir.
-**Contraintes HTML e-mail** : tableaux de mise en page (`role="presentation"`), styles EN LIGNE (le bloc
-`<style>` ne sert qu'au sombre et au téléphone), largeur 600 (table fantôme pour Outlook), aucune image
-obligatoire (le mot « VRM » remplace le logo bloqué), texte ≥ 14 px, un seul bouton (cellule colorée + lien
-en bloc, 48 px), liens https seulement, tout échappé. **Sombre par défaut** : les couleurs sombres écrites en
-ligne (un client qui ignore `prefers-color-scheme` reste sombre), `color-scheme: dark light`, et
-`prefers-color-scheme: light` / `[data-ogsc]` pour le clair.
-
-**État du code au 1er déc. (non conforme, à décider)** : `mail-verre.js` et les six modèles Supabase sont
-encore au « verre bleu » du 15 nov. — fond `#174C88` en dégradé `#1E5DA4` → `#0F2F57`, encre `#0C1D30`, lien
-`#0055B8`, nuit `#0C2848` / lien `#6CB4FF` — et clairs par défaut. Le bleu y est refusé par Julien ; la
-remise aux couleurs de l'app est un lot à part (gardes : `audit-emails-verre.cjs`, `scripts/modeles-email.cjs`).
+**Règle en vigueur (1er déc. soir, Julien choisit la direction C « App »)** : une « story produit », la même pour tous
+les e-mails. Le **haut graphite** `#22262B` (logo blanc monochrome, titre `#F1F4F2` 40/700, UNE phrase `#A8B1AC` de
+10 mots au plus, LE bouton vert de l'app `#5BD68F` sous un mot `#13241A`, 50 px, coins 12), puis **un visuel** : des
+écrans de l'app nets (`public/mails/v-*.jpg`, 600 × 300, fond graphite cuit dedans, hauteur réservée et texte
+alternatif) ou, quand l'e-mail porte de vrais chiffres ou un code, un **écran en HTML** (carte `#2E3339`). Le **bas
+blanc** : le reste en 16 px `#555`, puis au plus **deux chapitres** (titre de 3 mots, phrase de 6, écran
+`public/mails/ch-*.jpg` 520 × 260) — aucun dans un e-mail de code ou de sécurité. Le **pied** : 2 lignes au plus en
+13 px (raison · ne plus recevoir · gérer mes e-mails, puis « Envoyé par VRM · vrm.center »). La facture d'un vendeur :
+le nom de sa boutique, rien de VRM.
+**Contraintes HTML e-mail** : tableaux (`role="presentation"`), styles EN LIGNE (le bloc `<style>` ne sert qu'au
+sombre et au téléphone), largeur 600 (table fantôme d'Outlook), bouton VML sous Outlook, liens https seulement, tout
+échappé. Sombre : le bas passe en graphite (`prefers-color-scheme` et `[data-ogsc]`).
+Gardes : `audit-emails-verre`, `audit-emails-beaux` (B10 : longueurs), `audit-modeles-email`, `audit-mails-envoyes`.
+Images : `scripts/mails-neuf/rendre.cjs` ; aperçu de tous les e-mails et PDF : `scripts/mails-neuf/tous.cjs`.

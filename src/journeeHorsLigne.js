@@ -111,6 +111,9 @@ export function construirePhoto({ uid, at, envoyer = [], retirer = [], aVerifier
       // (revue du 22 oct.) Une date ESTIMÉE (vente + 7 j, pas d'email) : jamais
       // « en retard » une fois passée, « à vérifier sur Vinted ».
       ...(e.estimee === true ? { estimee: true } : {}),
+      // (1er déc., lien-aide) La photo PUBLIQUE de l'annonce (https seulement) : la page de l'aide la montre pour trouver la
+      // paire ; la liste blanche du lien (src/lienAideProjection.js `PHOTO_OK`) ne garde que les serveurs d'images des sites.
+      ...(/^https:\/\/[^\s<>"']{4,600}$/i.test(String(e.photo || '')) ? { photo: String(e.photo) } : {}),
     })),
     nEnvoyer: envoyer.length,
     retirer: retirer.slice(0, MAX_LIGNES).map(ligneRetrait),
