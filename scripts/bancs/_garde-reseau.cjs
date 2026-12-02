@@ -167,7 +167,7 @@ const sansServiceWorker = (o) => Object.assign({}, o || {}, { serviceWorkers: 'b
 // résolution (la base ne se résout plus) ; WebKit n'en a pas : une requête qui échappe aux routes de Playwright (lancée
 // pendant que la page se ferme — ~100 PATCH par jour, 401, mesurés par la chasse n°1 dans les journaux de la base)
 // joignait la VRAIE base. Un navigateur WebKit/Firefox de banc sort donc par un « proxy » local qui ne transmet RIEN :
-// il note l'hôte demandé, ne transmet rien (un tunnel reste muet jusqu'à la fermeture de la page, le reste est coupé). Les routes du banc servent avant lui ; localhost passe à côté. Un banc
+// il note l'hôte demandé, ne transmet rien (un tunnel vers la production reste muet jusqu'à la fermeture de la page, le reste est coupé). Les routes du banc servent avant lui ; localhost passe à côté. Un banc
 // qui pose son propre `proxy` le garde. Aucun interrupteur.
 const net = require('net');
 const trouNoir = { port: null, pret: null, tentatives: [] };
@@ -183,10 +183,12 @@ function demarrerTrouNoir() {
         const tunnel = l.match(/^CONNECT\s+\[?([^\s\]]+?)\]?(?::\d+)?\s/i);
         const m = tunnel || l.match(/^\w+\s+\w+:\/\/\[?([^/\s:\]]+)/i);
         if (trouNoir.tentatives.length < 500) trouNoir.tentatives.push(m ? m[1].toLowerCase() : '?');
-        // Un tunnel (https) reste OUVERT et MUET : rien n'est transmis, la requête attend jusqu'à la fermeture de la page.
-        // Le couper faisait écrire à WebKit « Failed to preconnect to https://…supabase.co » (le `<link rel=preconnect>`
-        // de index.html) dans la console — rouge du banc nouveau-vendeur (CI de la PR #1653). Le reste est coupé.
-        if (!tunnel) c.destroy();
+        // Un tunnel vers la PRODUCTION reste OUVERT et MUET : rien n'est transmis, il attend la fermeture de la page. Le
+        // couper faisait écrire à WebKit « Failed to preconnect to https://…supabase.co » (le `<link rel=preconnect>` de
+        // index.html) dans la console — rouge du banc nouveau-vendeur (CI de la PR #1653). Une requête de banc vers la
+        // production est toujours servie par ses routes ou refusée par la garde : seuls l'avant-connexion et une fuite
+        // arrivent ici. Tout autre hôte est coupé tout de suite (une requête qui attendrait bloquerait le banc).
+        if (!(tunnel && PROD.test(tunnel[1]))) c.destroy();
       });
     });
     srv.on('error', () => ok(null));
