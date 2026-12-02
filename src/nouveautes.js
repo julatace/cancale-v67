@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
+  { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot relier-filtres) docs/passation/2026-12-01-relier-filtres.md : Compte, Statut, Afficher, Filtres ; « Relié » en vert.
   { id: 'relier-filtres', date: '2026-12-01', titre: 'Relier : filtre par compte et statut', phrase: 'Annonces, ventes ou en attente ; « Relié » s’affiche en vert.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
@@ -320,7 +322,7 @@ export const NOUVEAUTES = Object.freeze([
   // (24 nov., ext. 5.440.3 — Julien : « capte absolument tout ce que fait Bleam ») docs/passation/2026-11-24-observation-vinted.md
   { id: 'observer-vinted', date: '2026-11-24', titre: 'Observer Vinted pendant un envoi', phrase: 'Le chemin de la page Vinted noté 10 min, sans tes données.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (24 nov., vente-mail-annonce — Julien : « la vente a été détectée par les mails […] l'annonce n'a pas encore été supprimée ») docs/passation/2026-11-24-vente-mail-annonce.md
-  { id: 'vente-mail-annonce', date: '2026-11-24', titre: 'Vendue par e-mail : l’annonce quitte « en ligne »', phrase: 'La vente prend son N°, sinon « Relier à l’annonce ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'vente-mail-annonce', date: '2026-11-24', titre: 'Vendue par e-mail : l’annonce quitte « en ligne »', phrase: 'La vente prend le N° de son annonce, par la photo exacte.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (24 nov., ext. 5.440.2 — Julien : « Sauté · Favori trop ancien » pour des favoris de la veille) docs/passation/2026-11-24-favoris-ancien.md
   { id: 'favoris-ancien', date: '2026-11-24', titre: 'Favoris : plus de « trop ancien » à tort', phrase: 'Les notifications sont lues jusqu’au bout avant de sauter un favori.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (24 nov., style-graphite — Julien : « un peu plus foncé en gris […] améliore tous les boutons […] change de style pour l'iPhone ») docs/passation/2026-11-24-style-graphite.md

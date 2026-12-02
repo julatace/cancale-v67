@@ -112,27 +112,12 @@ export function venduesParMail({ ventes, annonces, liens = {}, fiches = {} } = {
 // La vente → son annonce (l'inverse de `venduesParMail`).
 export const annonceDeVente = (vendues) => { const m = new Map(); for (const [id, x] of (vendues || new Map())) m.set(x.cle, id); return m; };
 
-// LES PROPOSITIONS pour « Relier à l'annonce » : les annonces en ligne du MÊME compte (l'adresse de réception décide), lues
-// avant l'e-mail, pas déjà vendues par e-mail — TOUTES (60 au plus) : avec 50 paires identiques, c'est la photo qu'il compare. La ressemblance (mots du titre, taille, prix) ne sert qu'à les ORDONNER —
-// elle ne relie jamais (§5) : c'est son toucher. `annonces` : [{ id, uid, titre, taille, prix (nombre), photo, lu }].
-const mots = (t) => new Set(str(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter((m) => m.length > 1));
-export function candidatsRelier(vente, annonces, { titre = '', prix = null, dejaPrises = new Set(), max = 60 } = {}) {
-  const n = venteMailNormale(vente); if (!n || !Array.isArray(annonces)) return [];
-  const mv = mots(titre);
-  const tailleV = (/(?:taille|t\.?)\s*(\d{2}(?:[.,]5)?)/i.exec(str(titre)) || [])[1] || '';
-  const out = [];
-  for (const a of annonces) {
-    const id = str(a && a.id); if (!id || str(a.uid) !== n.uid || dejaPrises.has(id)) continue;
-    const lu = msLu(a.lu); if (!Number.isFinite(lu) || !(lu < n.t)) continue;
-    const ma = mots(a.titre); let communs = 0; for (const m of mv) if (ma.has(m)) communs++;
-    const tA = str(a.taille).replace(',', '.'); const memeTaille = !!(tailleV && tA && tA === tailleV.replace(',', '.'));
-    const ecart = Number.isFinite(Number(prix)) && Number.isFinite(Number(a.prix)) ? Math.abs(Number(a.prix) - Number(prix)) : null;
-    const score = communs * 10 + (memeTaille ? 15 : 0) + (ecart != null ? Math.max(0, 10 - ecart / 2) : 0);
-    out.push({ ...a, id, _score: score });
-  }
-  return out.sort((x, y) => y._score - x._score || (Number(y.lu) || 0) - (Number(x.lu) || 0)).slice(0, max);
-}
+// (2 déc., lot ventes-relier-achat) `candidatsRelier` (les propositions de « Relier à l'annonce ») est RETIRÉ avec le geste :
+// Julien — « On ne relie jamais une vente à une annonce, puisque l'application le fait automatiquement ». Plus aucune proposition
+// par ressemblance vente → annonce n'existe ; le lien est l'identité (l'image exacte ci-dessus, l'identifiant de Vinted).
 
-// Les écritures (sur SON clic seulement). Rendent un nouvel objet.
+// La FORME d'un lien posé à la main AVANT le 2 déc. (`vrm_vente_mail_liens`) : toujours LUE par `venduesParMail` (son clic d'alors,
+// une identité §5) ; aucun écran ne l'écrit plus (scripts/audit-ventes-relier-achat.cjs le vérifie).
+// Les écritures (les bancs et les audits les posent pour servir la forme). Rendent un nouvel objet.
 export const relierVenteMail = (liens, cle, item, at = Date.now()) => ({ ...(liens || {}), [str(cle)]: { item: str(item), at } });
 export const delierVenteMail = (liens, cle, at = Date.now()) => ({ ...(liens || {}), [str(cle)]: { aucun: true, at } });
