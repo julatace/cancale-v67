@@ -23,7 +23,10 @@ const SESSION = { access_token: JETON, refresh_token: 'r', expires_at: Date.now(
 const UID = '900000001';
 const COMPTE = { vinted_user_id: UID, login: 'compte-de-banc', access_token: 'x', refresh_token: 'x', csrf_token: 'x', updated_at: new Date().toISOString() };
 const item = (id, t) => ({ id, title: t || ('Paire ' + id), price: { amount: '40.0', currency_code: 'EUR' }, is_closed: false, photos: [], brand: 'Nike', size: '42' });
-const LISTINGS = (ids) => ({ id: `harvest_${UID}_listings`, data: { capturedAt: new Date().toISOString(), payload: { items: ids.map((i) => item(i.id, i.t)) } } });
+// (1er déc.) La lecture du dressing porte son total, comme les vraies (`pagination.total_entries`, mesuré le 29 oct. sur ses
+// 12 dressings) : depuis le 15 nov. (src/numerosNouvelles.js, `numeroNeufPermis`) un N° NEUF n'est donné que sur une lecture
+// COMPLÈTE du compte. Sans total, l'« autre neuve » de B ne recevait plus rien et C était vert sans rien prouver.
+const LISTINGS = (ids) => ({ id: `harvest_${UID}_listings`, data: { capturedAt: new Date().toISOString(), payload: { items: ids.map((i) => item(i.id, i.t)), pagination: { current_page: 1, total_pages: 1, total_entries: ids.length, per_page: 96 } } } });
 
 let ko = 0;
 const dit = (bon, quoi, detail) => { if (!bon) ko++; console.log(`  ${bon ? '✅' : '❌'} ${quoi}${detail ? ' — ' + detail : ''}`); };
