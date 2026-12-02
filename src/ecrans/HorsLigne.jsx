@@ -5,6 +5,7 @@ import { GARDE_MAX_J } from '../../api/_lib/retrait-colis.js';
 import { texteLimiteEnvoi } from '../../api/_lib/limite-envoi.js';
 import { lirePhoto, listeDuSoir, joursAvantJour, heurePhoto, adresseQrLocale, quandEtat, ageEtatH, etatVieux, ETAT_VIEUX_H, pointsDeRetrait, colisRetireApres, colisRetireAnnule, marqueApres, marqueAnnulee } from '../journeeHorsLigne.js';
 import ModeRelais from '../ModeRelais.jsx';
+import { stockageCoffre, coffrePret, attendreCoffre, EVT_COFFRE } from '../coffreHorsLigne.js';   // (1er déc.) la copie chiffrée par compte
 import { lirePdfGarde } from '../bordereauxHorsLigne.js';
 import { tr } from '../i18n/index.js';
 import { trj } from '../i18n/react.js';
@@ -195,7 +196,11 @@ function usePdfsHorsLigne(uid, lignes) {
 function JourneeHorsLigne({ uid, tab }) {
   const [, tic] = React.useReducer((x) => x + 1, 0);
   React.useEffect(() => { const t = setInterval(tic, 60000); return () => clearInterval(t); }, []);
-  const photo = React.useMemo(() => { try { return lirePhoto(uid, localStorage); } catch (_) { return null; } }, [uid]);
+  // (1er déc., lot retraits-hors-ligne) La photo vit dans le COFFRE de CE compte (chiffrée sur l'appareil, src/coffreHorsLigne.js) :
+  // déchiffrée en quelques ms, l'écran se redessine (`vrm:coffre`) ; d'ici là, rien n'est affirmé (ni « aucune copie »).
+  const [pret, setPret] = React.useState(() => coffrePret(uid));
+  React.useEffect(() => { const f = () => setPret(coffrePret(uid)); f(); attendreCoffre(uid).then(f, f); window.addEventListener(EVT_COFFRE, f); return () => window.removeEventListener(EVT_COFFRE, f); }, [uid]);
+  const photo = React.useMemo(() => { try { return lirePhoto(uid, stockageCoffre(uid)); } catch (_) { return null; } }, [uid, pret]);
   const gestes = useGestesHorsLigne();
   const [enGrand, setEnGrand] = React.useState(null);
   // (10 nov., lots AU/AY) Le mode « dépôt » et le mode relais SANS réseau : la photo gardée sur CET appareil
@@ -214,6 +219,7 @@ function JourneeHorsLigne({ uid, tab }) {
   // L'en-tête dit déjà « Ma journée » quand c'est l'écran demandé ; sur un autre
   // onglet, le titre dit ce qu'on voit à la place (§7 : un titre par écran).
   const titre = tab === 'journee' ? null : <h2 data-hl-titre="" style={{fontSize:20,fontWeight:700,color:C.text,margin:'4px 2px 12px',letterSpacing:-0.3}}>{colis ? (tab === 'ventes' ? tr('historiqueSites.type.ventes') : tab === 'achats' ? tr('historiqueSites.type.achats') : 'Colis') : tr('reglages.ma-journee.lib')}</h2>;
+  if (!photo && !pret) return <div data-hors-ligne="coffre" aria-busy="true" style={{padding:'16px 14px 40px'}}/>;
   if (!photo) return (
     <div data-hors-ligne="sans-photo" style={{padding:'16px 14px 40px'}}>
       {titre}

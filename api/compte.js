@@ -12,6 +12,8 @@ import {verifierConfidentialite} from './_lib/confidentialite.js';
 //   /api/compte?mode=abonnement   (GET, session)  statut de MON abonnement
 //   /api/compte?mode=checkout     (POST, session) ouvre le paiement Stripe
 //   /api/compte?mode=portail      (POST, session) changer de carte (page Stripe)
+//   /api/compte?mode=stripe-lien&j= (GET, SANS session, lien SIGNÉ d'un e-mail) → 302 vers le portail Stripe DE CE
+//                                 client, la page de SA facture ouverte, ou la page Abonnement (api/_lib/cycle-mails.js)
 //   /api/compte?mode=factures     (GET, session)  MES factures et MA carte
 //   /api/compte?mode=resilier     (POST, session) résilier à la fin de la période
 //   /api/compte?mode=reprendre    (POST, session) annuler la résiliation
@@ -128,7 +130,10 @@ import { contexteVendeur } from './_lib/owner.js';
 import { freinFork } from './_lib/frein-fork.js';   // (12 nov., M54)
 import { lireJetonBilan, lireChoixBilan, ecrireChoixBilan, lireEnvoisBilan, choixEffectif } from './_lib/bilan-mois.js';
 import { envoyerMailEssai } from './_lib/mail-essai.js';
-import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance } from './_lib/relances-essai.js';
+import { configurationRelances, lireJeton as lireJetonRelance, ecrireChoix as ecrireChoixRelance, lireChoix as lireChoixRelance, lireEnvois as lireEnvoisRelance, envoyerBienvenue } from './_lib/relances-essai.js';
+// (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (webhook) et les liens signés vers Stripe.
+import { mailDuWebhook, routeStripeLien } from './_lib/cycle-mails.js';
+import { routeBilanSemaineMail } from './_lib/bilan-semaine-mail.js';
 import { corsExtension } from './_lib/cors-extension.js';
 import { codeDe, suiviDe, parrainageOuvert, rattacher, factureFilleulPayee, apercuCode, poserNom, nomDe, filleulsDe, filleulDetail } from './_lib/parrainage.js';
 // (15 nov.) LE PROGRAMME PARTENAIRE : 3 € par mois et par client payant (api/_lib/partenaires.js, migration 043).
@@ -197,6 +202,19 @@ async function ligneDe(req) {
     const j = await r.json();
     if (!Array.isArray(j)) return undefined;
     return j[0] || null;
+  } catch (_) { return undefined; }
+}
+
+// (1er déc., lot mails-cycle) La ligne d'abonnement d'UN vendeur, par la clé de service (le lien signé d'un e-mail
+// n'a pas de session) : son client Stripe seulement. `undefined` = pas su, `null` = aucune.
+async function ligneAbonnementDe(owner) {
+  const SERVICE = process.env.SUPABASE_SERVICE_KEY || '';
+  if (!SERVICE || !/^[0-9a-f-]{36}$/i.test(String(owner || ''))) return undefined;
+  try {
+    const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/abonnements?owner=eq.${encodeURIComponent(owner)}&select=client_stripe&limit=1`, { headers: sbCle(SERVICE), signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return undefined;
+    const j = await r.json();
+    return Array.isArray(j) ? (j[0] || null) : undefined;
   } catch (_) { return undefined; }
 }
 
@@ -640,6 +658,13 @@ const ligneDeLAbonnement = (sub, livemode) => ({
   mode_test: !livemode,
 });
 
+
+// (1er déc., lot mails-cycle) Les e-mails du cycle d'abonnement partent APRÈS que le webhook a rangé ce qu'il doit
+// ranger, bornés à 20 s, et ne changent JAMAIS la réponse à Stripe (un e-mail raté ne fait pas rejouer ; un rejeu ne
+// double rien : chaque e-mail a sa clé dans le registre `cycle_mails`).
+async function mailCycleBorne(f) {
+  try { return await Promise.race([f(), new Promise((ok) => setTimeout(() => ok(null), 20000))]); } catch (_) { return null; }
+}
 // (15 nov.) Les événements qui annulent une commission partenaire (à cocher chez Stripe).
 export const EVENEMENTS_ANNULATION = ['charge.refunded', 'refund.created', 'charge.refund.updated', 'charge.dispute.created', 'credit_note.created'];
 async function webhook(req, res) {
@@ -682,6 +707,17 @@ async function webhook(req, res) {
     if (!g.ok) return repondre(res, 503, { erreur: 'gain de parrainage non rangé', reessayer: true });
     // Ce qui est dû (à ce vendeur comme parrain, et à son parrain) part sur un solde Stripe : jamais bloquant.
     try { await reglerGains(owner); const pp = await parrainDe(owner); if (pp) await reglerGains(pp); } catch (_) {}
+    // (1er déc.) « C'est réglé » (payée après un échec) ou le reçu — UNE clé par facture : jamais les deux.
+    await mailCycleBorne(() => mailDuWebhook({ type, obj, owner, livemode: !!ev.livemode }));
+    return repondre(res, 200, { recu: true });
+  } else if (type === 'invoice.payment_failed') {
+    // (1er déc., lot mails-cycle) LE PAIEMENT A ÉCHOUÉ : l'e-mail du jour J (1er essai raté seulement ; Stripe réessaie
+    // ensuite, les rappels J+3 / J+7 partent du cron). Le statut, lui, arrive par customer.subscription.updated.
+    const client = typeof obj.customer === 'string' ? obj.customer : (obj.customer && obj.customer.id) || '';
+    const owner = await proprietaireDe(null, client);
+    if (owner === undefined) return repondre(res, 503, { erreur: 'propriétaire pas su', reessayer: true });
+    if (!owner) return repondre(res, 200, { recu: true, ignore: 'sans-proprietaire' });
+    await mailCycleBorne(() => mailDuWebhook({ type, obj, owner, livemode: !!ev.livemode }));
     return repondre(res, 200, { recu: true });
   } else if (type === 'invoice.created') {
     // (25 nov.) Une heure avant la facture d'un abonné : ses gains de parrain DUS (mode crédit) partent
@@ -722,6 +758,16 @@ async function webhook(req, res) {
     // déjà rangé, se réécrit à l'identique) — sinon le même e-mail reprenait 7 jours.
     const essaiNote = await enregistrerEssai(owner, sub.metadata.essai_email, String(sub.metadata.essai_vinted || '').split(',').filter(Boolean), sub.id);
     if (!essaiNote) return repondre(res, 503, { erreur: 'essai non enregistré', reessayer: true });
+  }
+  // (1er déc., lot mails-cycle) Les e-mails qui suivent un changement d'abonnement : la BIENVENUE au début d'un essai
+  // (même clé que le passage du matin), la résiliation confirmée, l'essai terminé, l'accès en aperçu après impayé.
+  if (!ecrit.ignore) {
+    if (sub.status === 'trialing' && (type === 'customer.subscription.created' || type === 'checkout.session.completed')) {
+      await mailCycleBorne(() => envoyerBienvenue({ owner, fin: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null, livemode: !!ev.livemode }));
+    }
+    if (type === 'customer.subscription.updated' || type === 'customer.subscription.deleted') {
+      await mailCycleBorne(() => mailDuWebhook({ type, obj: sub, prev: (ev.data && ev.data.previous_attributes) || null, owner, livemode: !!ev.livemode }));
+    }
   }
   return repondre(res, 200, { recu: true });
 }
@@ -2582,5 +2628,20 @@ export default async function handler(req, res) {
   // (8 nov.) Le bilan du mois par e-mail : état, choix, lien « ne plus recevoir ».
   if (mode === 'bilan-mois') return (m === 'GET' || m === 'POST') ? bilanMois(req, res) : repondre(res, 405, { erreur: 'GET ou POST' });
   if (mode === 'mail-essai') return m === 'POST' ? mailEssaiRoute(req, res) : repondre(res, 405, { erreur: 'POST seulement' });
+  // (1er déc., lot mails-cycle) Le bouton d'un e-mail du cycle : lien SIGNÉ ⇒ 302 vers Stripe (portail de CE client,
+  // page de SA facture ouverte) ou la page Abonnement. Aucune session exigée : le lien ne fait qu'ouvrir une page Stripe.
+  if (mode === 'stripe-lien') {
+    if (m !== 'GET') return repondre(res, 405, { erreur: 'GET seulement' });
+    res.setHeader('Cache-Control', 'no-store');
+    const r = await routeStripeLien({ jeton: req.query && req.query.j, lireLigne: ligneAbonnementDe });
+    res.statusCode = 302; res.setHeader('Location', r.location); return res.end();
+  }
+  // (1er déc.) « Ta semaine » par e-mail : état, choix (session), lien « ne plus recevoir » (signé).
+  if (mode === 'bilan-semaine-mail') {
+    if (m !== 'GET' && m !== 'POST') return repondre(res, 405, { erreur: 'GET ou POST' });
+    const r = await routeBilanSemaineMail({ req, methode: m, utilisateurDe, lireCorpsJson, configure: configurationRelances().pret });
+    if (r.page) return pageRelance(res, r.code, r.page.titre, r.page.texte, r.page.action);
+    return repondre(res, r.code, r.corps);
+  }
   return repondre(res, 404, { erreur: 'mode inconnu' });
 }

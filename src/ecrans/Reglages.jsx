@@ -1601,6 +1601,47 @@ function BilanMoisSetting() {
   );
 }
 
+// (1er déc., lot mails-cycle) « TA SEMAINE » PAR E-MAIL (api/_lib/bilan-semaine-mail.js) : le lundi matin, ventes,
+// vendu, bénéfice (avec sa couverture), colis à envoyer et à retirer. La même forme et les mêmes trois états que le
+// résumé du mois : allumé · éteint · « — » ; le défaut est dit par le serveur (`choixEffectif`), jamais deviné ici.
+function SemaineMailSetting() {
+  const [r, setR] = useState(undefined);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let mort = false;
+    (async () => {
+      try {
+        const x = await fetch('/api/compte?mode=bilan-semaine-mail', { headers: enTeteSession(), cache: 'no-store' });
+        const j = x.ok ? await x.json() : null;
+        if (!mort) setR(j && j.ok ? j : null);
+      } catch (_) { if (!mort) setR(null); }
+    })();
+    return () => { mort = true; };
+  }, []);
+  if (r === undefined) return null;
+  const basculer = async () => {
+    if (busy || !r || r.actif === null) return; setBusy(true);
+    try {
+      const x = await fetch('/api/compte?mode=bilan-semaine-mail', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: JSON.stringify({ actif: !r.actif }) });
+      const j = x.ok ? await x.json() : null;
+      if (j && j.ok) setR({ ...r, actif: j.actif, defaut: false }); else toast(tr('reglages.bilanMois.rate'));
+    } catch (_) { toast(tr('reglages.bilanMois.rate')); }
+    setBusy(false);
+  };
+  const etat = !r || r.actif === null ? 'passu' : r.actif ? 'on' : 'off';
+  const dernier = r && r.envois ? Object.entries(r.envois).filter(([, e]) => e && e.issue === 'envoye').map(([k]) => k).sort().pop() : null;
+  return (
+    <div data-semaine-mail={etat} data-semaine-mail-configure={r ? (r.configure ? 'oui' : 'non') : 'passu'} style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
+      <div className="vrm-np-ligne">
+        <span className="vrm-np-lib">{tr('reglages.bilanSemaine.titre')}<small>{!r ? tr('reglages.bilanSemaine.pasSu')
+          : !r.configure ? tr('reglages.bilanSemaine.nonConfigure')
+          : [tr('reglages.bilanSemaine.sous'), dernier ? tr('reglages.bilanSemaine.dernier', { semaine: dernier }) : ''].filter(Boolean).join(' ')}</small></span>
+        {etat === 'passu' ? <span className="vrm-np-relance">—</span>
+          : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanSemaine.on' : 'reglages.bilanSemaine.off')}/>}
+      </div>
+    </div>
+  );
+}
+
 // (8 nov.) « M'envoyer un e-mail d'essai » : pour voir un VRAI e-mail de VRM dans sa
 // boîte. Sur SON clic, à l'adresse de SON compte (le serveur la lit, jamais l'écran),
 // 3 par heure (api/_lib/mail-essai.js). L'issue est dite telle quelle : envoyé ·
@@ -2303,7 +2344,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'notifications', titre:tr('reglages.groupe.notifications'), items:[
       { id:'push', type:'panneau', ic:'bell2', lib:tr('reglages.push.lib'), titreInterne:true,
         desc: nMuetsPush > 0 ? <span style={{color:C.warn,fontWeight:600}}>{tr('reglages.push.muets', { n: nMuetsPush })}</span> : tr('reglages.push.desc'),
-        el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/><BilanMoisSetting/><RelancesEssaiSetting/><MailEssaiSetting/></> },
+        el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/><BilanMoisSetting/><SemaineMailSetting/><RelancesEssaiSetting/><MailEssaiSetting/></> },
       // (11 nov.) « Me le rappeler » : les rappels qu'il a posés sur un article, une vente, un achat (api/_lib/rappels-perso.js).
       { id:'rappels', type:'panneau', ic:'clock', lib:tr('reglages.rappels.lib'), desc:tr('reglages.rappels.desc'), data:{ 'data-reglage-rappels':'' }, el:<RappelsSetting/> },
       // Alertes locales (l'ancien bouton 🔔 du haut) : bandeau + notification

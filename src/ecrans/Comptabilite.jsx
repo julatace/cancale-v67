@@ -141,6 +141,7 @@ import { CLE_ROLES_COMPTES, comptesPersonnels } from '../rolesComptes.js';
 import { venteHorsPlanUid, signaturePlan } from '../abonnement/planVentes.js';
 import { VentesHorsPlan } from '../abonnement/PlansSoloPro.jsx';
 import { lectureComplete, construirePhoto, ecrirePhoto, adresseQrLocale, CACHE_QR } from '../journeeHorsLigne.js';
+import { stockageCoffre, lireCoffre, ecrireCoffre, CLE_CODES } from '../coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la copie chiffrée
 import { jetonsStream } from '../modeStream.js';
 import { ID_SECTION_COLIS } from '../colisPlace.js';
 import PastilleTransporteur, { LogoTransporteur, LogoInconnu, BadgeTransporteur } from '../PastilleTransporteur.jsx';
@@ -392,6 +393,7 @@ import { cochesEffectives, basculerCoche, memeQueDefaut, emplacementDe as emplac
 // (19 nov., « VRM natif ») Le fond de l'écran Ventes : les rangées en objets (src/ventes/modeleVentes.js), remplies ici.
 import { rangeeEnvoyer, rangeeRoute, ecartNomme, pleinImprimer } from "../ventes/modeleVentes.js";
 import { ARegarder } from "../ventes/ARegarder.jsx";   // (16 nov., lot ventes-clair) « N choses à regarder » : les cartes d'information de Ventes dans UN repli
+import { demanderOuEst } from '../ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
 import { SegmentVentes, HeroVentes, CaseCoche, Emplacement, PleinLarge, EtapesRoute, EtapesVente, DuoMontants, RangeeEntree, IconeV, texteEmplacement, FicheVenteBloc, VoletVente, useGrandEcran } from "../ventes/VentesVerre.jsx";
 import { etatVinted, NIVEAU_ETAT_MAX } from "../carteAnnonce.js";
 // ⟦← App.jsx #67⟧
@@ -9972,12 +9974,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (23 nov.) Le mode présentation (et le stream) reconnaissent ces codes et n° de suivi où qu'ils s'écrivent.
       try { jetonsStream('codes_retrait', codes.flatMap((c) => [c && c.code, c && c.suivi])); } catch (_) {}
       if (codes.length) {
-        const avantC = load('vrm_codes_hors_ligne', null);
         // (10 nov., lot AY) + `uid` : la copie ne se lit que pour CE compte VRM ; `vu` = la dernière lecture
         // complète qui l'a confirmée (« vue à hh:mm »), redatée au plus une fois par 5 min.
+        // (1er déc., lot retraits-hors-ligne) Gardée dans le COFFRE de CE compte (src/coffreHorsLigne.js) : chiffrée sur
+        // l'appareil, effacée à la déconnexion — jamais en clair.
         const uidC = (AUTH.user && AUTH.user.id) || '';
-        if (!avantC || JSON.stringify(avantC.codes) !== JSON.stringify(codes) || avantC.uid !== uidC) save('vrm_codes_hors_ligne', { at: Date.now(), vu: Date.now(), uid: uidC, codes });
-        else if (!(Date.now() - (Number(avantC.vu) || 0) < 300000)) save('vrm_codes_hors_ligne', { ...avantC, vu: Date.now() });
+        const avantC = uidC ? lireCoffre(uidC, CLE_CODES) : null;
+        if (uidC && (!avantC || JSON.stringify(avantC.codes) !== JSON.stringify(codes) || avantC.uid !== uidC)) ecrireCoffre(uidC, CLE_CODES, { at: Date.now(), vu: Date.now(), uid: uidC, codes });
+        else if (uidC && !(Date.now() - (Number(avantC.vu) || 0) < 300000)) ecrireCoffre(uidC, CLE_CODES, { ...avantC, vu: Date.now() });
       }
       // (19 nov., retraits parfaits — Julien : « je dois voir dans l'app quand un nouveau QR code ou colis à retirer a été
       // détecté ») CE QUI EST NOUVEAU dans la liste comptée, par identité (src/retraitsNouveaux.js) : un colis jamais vu
@@ -17264,7 +17268,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // (10 nov., lot H) Les dates limites LUES, pour l'agenda du téléphone (src/agendaEcheances.js).
       try { const pubAg = publicationAgendaEnvoi(envoyer, load('vrm_agenda_envoi', null)); if (pubAg) save('vrm_agenda_envoi', pubAg); } catch (_) {}
       const photo = construirePhoto({ uid, at: Date.now(), envoyer, retirer, aVerifier, nAVerifier: pickupUnion.aVerifier.length, nePasPoster: colisEb.nePasPoster.length });
-      if (photo && ecrirePhoto(uid, photo, localStorage)) rechaufferQr(photo);
+      if (photo && ecrirePhoto(uid, photo, stockageCoffre(uid))) rechaufferQr(photo);   // (1er déc.) dans le coffre de CE compte, chiffrée
     } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseKO, accountsReady, cleComptes, sales, buys, tracking, emailBords, colisRelaisLu, colisEb, toShip, pickupUnion, labelsCaptes, colisRelais, transpMap, litRetraits]);
@@ -31601,7 +31605,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   const sortie = !!(num && !ouE);
                   return <FicheVenteBloc site={<MarquePlateforme p="vinted" taille={12}/>} compte={acc ? accNameOf(acc) : ''} acheteur={pseudoC} vendu={prix} pourToi={prix} frais={prix ? tr('vv.fiche.sansFrais') : null}
                     etapes={et} details={{ vendue: quand, bordereau: [trV && trV.nom, b && b.suivi].filter(Boolean).join(' · '), adeposer: ec ? (ec.code === 'date' ? tr(limiteEstimeeC ? 'v2v.versLe' : 'vv.ech.avantLe', { date: ec.texte }) : ec.texte) : '', versement: tr('vv.fiche.versementVinted') }}
-                    emplacement={ouE} sortie={sortie} onSortir={num && ouE ? () => sortirPartisDuStock([{ cle: cleNum(num), num: String(num), titre }]) : null}/>; };
+                    emplacement={ouE} sortie={sortie} onSortir={num && ouE ? () => sortirPartisDuStock([{ cle: cleNum(num), num: String(num), titre }]) : null}
+                    onOuEst={num ? () => demanderOuEst(num, { titre: typeof titre === 'string' ? titre : '', photo: typeof ph === 'string' ? ph : '' }) : null}/>; };
                 if (identC === cleVolet) voletSel = { ident: identC, site: 'vinted', titre, num, double: !!(num && conflitsNum.some((x) => String(x.numero) === String(num))), photo: typeof ph === 'string' ? ph : null,
                   sous: [tailleC ? tr('vv.taille', { t: tailleC }) : '', compteC].filter(Boolean).join(' · '), bloc: blocVente(),
                   gestes: [pdf ? { cle: 'imprimer', icone: 'printer', libelle: tr('vv.volet.imprimer'), onClick: () => { try { const bt = document.querySelector(`[data-vv-rang="${CSS.escape(identC)}"] button[data-imprime="1"]`); if (bt) bt.click(); } catch (_) {} } } : null,
@@ -31666,7 +31671,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                           {posted && <span style={{flexShrink:0,color:C.text,fontWeight:600}}>· déposé</span>}
                         </div>
                         {/* (15 nov.) Où est le carton : « Étagère A · r1 c3 » (maquette), lu du Stock par le N°. Pas rangée ⇒ rien. */}
-                        <Emplacement e={ouE}/>
+                        <Emplacement e={ouE} onOuvrir={num ? () => demanderOuEst(num, { titre: typeof titre === 'string' ? titre : '', photo: typeof ph === 'string' ? ph : '' }) : null}/>
                         {/* Le numéro de l'email vient d'un rapprochement par titre,
                             celui de la transaction est une identité : quand les deux
                             se contredisent on dit lequel on garde (§5.17). */}
