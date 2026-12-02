@@ -30,10 +30,10 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
-  // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
-  { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
+  { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot relier-filtres) docs/passation/2026-12-01-relier-filtres.md : Compte, Statut, Afficher, Filtres ; « Relié » en vert.
   { id: 'relier-filtres', date: '2026-12-01', titre: 'Relier : filtre par compte et statut', phrase: 'Annonces, ventes ou en attente ; « Relié » s’affiche en vert.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot icônes) docs/passation/2026-12-01-icones.md : un seul style d'icône, une tuile neutre partout.
