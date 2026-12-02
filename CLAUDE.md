@@ -490,9 +490,9 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **1er déc. · « Où est-elle ? » (#1605)** : un toucher (pop-up de vente, ligne, fiche) ⇒ N° et place en très grand, par le N° ; `2026-12-01-ou-est-la-paire.md` (+ constats tailles-marques, frais-annexes, liste-achats). Geste : aucun.
-- **1er déc. · Sonde des captures (#1636)** : une lecture Vinted muette ⇒ alerte au propriétaire ; écrans « en cours de lecture ». `2026-12-01-sonde-captures.md`.
-- **1er déc. · Aperçu des bordereaux refait (#1632)** : attente qui suit chaque PDF lu et tamponné, étiquette en grand + ruban, tampon jamais sur un texte. `2026-12-01-apercu-bordereaux.md`. Geste : valider les captures (PR non fusionnée).
-- **2 déc. · Achats comme Kops · ext. 5.495.0 (#1664)** : onglets de statut à compteurs, code de retrait près de la date, délai (« Dépassé » sur date lue), fenêtre « Suivi du colis » (frise déjà rangée : 52 suivis Vinted, 163 lectures transporteur). `2026-12-02-achats-kops.md`. Geste : installer 5.495.0.
+- **1er déc. · Codes de retrait hors ligne, chiffrés (#1613)** : copie par compte (AES, clé non extractible), effacée à la déconnexion, « vus à hh:mm », QR gardés ; borne du service worker 400 → 800 ; `2026-12-01-retraits-hors-ligne.md`. Geste : aucun.
+- **1er déc. · Recherche vocale parfaite (#1609)** : 5 langues, chiffre par chiffre, politesse ignorée, « d'hier », arrêt au silence, onde, erreur iPhone ; micro rendu à l'ordinateur et aux champs natifs. `2026-12-01-recherche-vocale.md`. Geste : aucun.
+- **1er déc. · E-mails en direction C**, « inscrits » éteinte. `2026-12-01-mails-neuf.md`. Geste : `STRIPE_SECRET_KEY`, recoller Supabase.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

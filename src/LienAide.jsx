@@ -21,6 +21,7 @@ import { tr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import { projectionLienAide } from './lienAideProjection.js';
 import { lirePhoto, pointsDeRetrait } from './journeeHorsLigne.js';
+import { stockageCoffre, attendreCoffre } from './coffreHorsLigne.js';   // (1er déc., lot retraits-hors-ligne) la photo chiffrée
 import { Plaque, Bouton, Pourquoi, Feuille } from './natif/index.js';
 import { grouperCode } from './natif/RetraitsPoints.jsx';
 import './styles-confort.css';
@@ -71,7 +72,8 @@ export function useLienAideAJour(uid, entetes) {
     const envoyer = async () => {
       const actifs = lireActifs();
       if (!actifs.length) return;
-      const photo = lirePhoto(uid, localStorage);
+      await attendreCoffre(uid);
+      const photo = lirePhoto(uid, stockageCoffre(uid));
       if (!photo) return;
       const proj = projectionLienAide(photo);
       const sig = JSON.stringify(proj);
@@ -101,7 +103,9 @@ export function ReglageLienAide({ uid, entetes, toast = () => {} }) {
     setLiens(r.status === 200 && Array.isArray(r.j.liens) ? r.j.liens : null);
   }, [entetes]);
   React.useEffect(() => { charger(); }, [charger]);
-  const photo = React.useMemo(() => { try { return lirePhoto(uid, localStorage); } catch (_) { return null; } }, [uid, liens]);
+  const [coffre, setCoffre] = React.useState(0);
+  React.useEffect(() => { let vivant = true; attendreCoffre(uid).then(() => { if (vivant) setCoffre((x) => x + 1); }, () => {}); return () => { vivant = false; }; }, [uid]);
+  const photo = React.useMemo(() => { try { return lirePhoto(uid, stockageCoffre(uid)); } catch (_) { return null; } }, [uid, liens, coffre]);
   const actifs = Array.isArray(liens) ? liens.filter((l) => l.actif) : [];
   const anciens = Array.isArray(liens) ? liens.filter((l) => !l.actif && !(neuf && l.id === neuf.id)) : [];
   // Le lien montré : celui créé à l'instant, sinon l'actif le plus récent (le serveur rend son jeton à SON vendeur).

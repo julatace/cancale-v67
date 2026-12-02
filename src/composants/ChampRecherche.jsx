@@ -13,14 +13,16 @@
 //     jamais un bouton mort ; ce qui est reconnu passe par `requeteDeLaVoix`
 //     (« numéro 124 » ⇒ « 124 », « bé 125 » ⇒ « B125 ») sauf `voix="brut"` ;
 //   · « Effacer » vide le champ et y rend le focus.
+//   · (1er déc.) pendant l'écoute, l'ONDE remplace la loupe (`OndeVoix`) ; l'erreur est dite
+//     dans la langue de l'app (`phraseVoix`, tr()) ; la reconnaissance écoute dans cette langue.
 // API (docs/passation/2026-11-05-chantier-b.md) :
 //   <ChampRecherche valeur onChange placeholder? label? micro? voix? onValider? autoFocus? inputRef? className? {...data-*}>
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { IconeComposant } from './icones.jsx';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
-import { voixDisponible, VOIX, ecouter, ecouteEnCours, annulerVoix, effacerErreurVoix, PHRASES_VOIX } from '../dicteeNavigateur.js';
-import { useEtatVoix } from './voix.jsx';
+import { voixDisponible, VOIX, ecouter, ecouteEnCours, annulerVoix, effacerErreurVoix } from '../dicteeNavigateur.js';
+import { useEtatVoix, phraseVoix, OndeVoix, alignerLangueVoix } from './voix.jsx';
 import { tr } from '../i18n/index.js';
 import { useSaisieDifferee } from './saisieDifferee.jsx';
 
@@ -50,6 +52,7 @@ export function ChampRecherche({ valeur: valeurEcran = '', onChange, placeholder
   React.useEffect(() => () => { annulerVoix(canal); }, [canal]);
 
   const dicter = () => {
+    alignerLangueVoix();
     ecouter({ canal,
       onDirect: (t, fini) => { if (!fini) envoyerSaisie(t); },
       onFinal: (t) => { const texte = voix === 'brut' ? String(t).trim() : requeteDeLaVoix(t).requete; envoyerSaisie(texte); },
@@ -63,7 +66,7 @@ export function ChampRecherche({ valeur: valeurEcran = '', onChange, placeholder
   const nom = label || placeholder;
   return (
     <div className={`vrm-champ-recherche${className ? ' ' + className : ''}`} data-champ-recherche="" data-champ-recherche-plein={valeur ? '1' : '0'} data-voix-ecoute={ecoute ? '1' : '0'} {...rest}>
-      <span className="vrm-champ-recherche-loupe"><IconeComposant nom="search" taille={17}/></span>
+      <span className="vrm-champ-recherche-loupe">{ecoute ? <OndeVoix parle={ev.parle || !!valeur}/> : <IconeComposant nom="search" taille={17}/>}</span>
       <input ref={ref} type="search" className="vrm-champ-recherche-saisie" value={valeur}
         onChange={(e) => { interrompre();effacerErreurVoix(canal);envoyerSaisie(e.target.value); }}
         onCompositionStart={()=>{composition.current=true;interrompre();}} onCompositionEnd={()=>{composition.current=false;}}
@@ -85,7 +88,7 @@ export function ChampRecherche({ valeur: valeurEcran = '', onChange, placeholder
       {fin}
       {phrase ? <span className="vrm-champ-recherche-voix" data-voix-erreur={phrase} role="status"
         style={{position:'absolute',left:0,top:'calc(100% + 4px)',width:'max(100%, 260px)',maxWidth:'calc(100vw - 32px)',boxSizing:'border-box',zIndex:5,fontSize:12,lineHeight:1.4,padding:'6px 10px',borderRadius:10,background:'var(--vrm-surface, #fff)',color:'var(--vrm-ink, #1D1D1F)',border:'1px solid var(--vrm-line, rgba(0,0,0,.1))',boxShadow:'0 2px 10px rgba(0,0,0,.12)'}}
-        onClick={()=>effacerErreurVoix(canal)}>{PHRASES_VOIX[phrase] || PHRASES_VOIX.autre}</span> : null}
+        onClick={()=>effacerErreurVoix(canal)}>{phraseVoix(phrase)}</span> : null}
     </div>
   );
 }

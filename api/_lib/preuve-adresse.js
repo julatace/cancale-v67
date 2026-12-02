@@ -202,6 +202,7 @@ export function emailConfirmation(adresse, lien, langue = 'fr') {
   // (8 nov.) Le sujet garde « confirme ton adresse » : email-inbound.js le reconnaît (un renvoi n'est pas une vente).
   const sujet = T('preuve.sujet');
   const { texte, html } = gabaritEmail({
+    visuel: 'securite',   // (1er déc. soir, direction C) l'écran de l'app qui parle de ce sujet
     titre: T('preuve.titre'),
     preentete: T('preuve.apercu'),
     paras: [T('preuve.p1', { adresse }), T('preuve.p2')],
