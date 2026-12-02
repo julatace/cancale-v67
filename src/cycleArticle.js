@@ -59,7 +59,7 @@ export const LIBELLE_CHOIX = Object.freeze({
 export const ORDRE_CHOIX = Object.freeze(['chez-moi', 'remise', 'vendu-main', 'separe']);
 
 const cleDefaut = (n) => {
-  const s = String(n == null ? '' : n).toUpperCase().replace(/\s+/g, '').replace(/^N[°O]?(?=\d)/, '');
+  const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, '');
   const m = /^([A-Z]*)0*(\d+)$/.exec(s);
   return m ? m[1] + m[2] : s;
 };

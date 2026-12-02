@@ -10,10 +10,10 @@
 const SETTINGS = {
   companyName: 'Shop Cancale35',
   companyType: 'Entrepreneur individuel',
-  companyAddress: '80 rue de la vieille rivière 35260',
-  siret: '94135104100012',
+  companyAddress: 'À REMPLIR (adresse de l’entreprise)',
+  siret: 'À REMPLIR',
   footer: 'Merci pour votre achat !',
-  ccEmail: 'shopcancale35@gmail.com',
+  ccEmail: 'vendeur@exemple.test',
   driveFolderName: 'Factures Cancale',
   testMode: false
 };
