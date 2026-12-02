@@ -180,7 +180,7 @@ export default {
   "aj.co.cestlui": "C’est lui",
   "aj.co.relie": "Compte relié",
   "aj.pourquoi.ajout": "Colle le lien de ton profil : VRM y lit l’identifiant du compte, c’est lui qui le relie. Un pseudo seul reste « à confirmer » : VRM ne le relie que lorsque tu le choisis parmi les comptes vus par l’extension, jamais parce que deux pseudos se ressemblent. VRM ne demande jamais de mot de passe et ne se connecte à aucun compte à ta place.",
-  "aj.pourquoi.connecter": "Sur ton ordinateur, ouvre ce compte dans Chrome, là où l’extension VRM est installée. Dès qu’elle le voit (même identifiant), il passe « Connecté » ici, tout seul.",
+  "aj.pourquoi.connecter": "Sur ton ordinateur, ouvre ce compte dans le navigateur où l’extension VRM est installée. Dès qu’elle le voit (même identifiant), il passe « Connecté » ici, tout seul.",
   "aj.pourquoi.aconfirmer": "Ce compte n’a qu’un pseudo : quand l’extension verra tes comptes, choisis-le dans « C’est lequel ? ». VRM ne relie jamais un compte par ressemblance du pseudo.",
   "aj.pourquoi.horsoffre": "Solo : un compte vendeur par plateforme (comptes d’achat illimités). Ce compte reste dans VRM, rien n’est supprimé ; ses ventes sont hors offre.",
   "aj.pourquoi.retirer": "« Retirer de VRM » enlève seulement ce compte de cette liste : rien n’est supprimé sur le site ni dans ce que VRM a déjà lu.",

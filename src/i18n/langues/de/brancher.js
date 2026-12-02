@@ -169,7 +169,7 @@ export default {
   "aj.co.cestlui": "Das ist es",
   "aj.co.relie": "Konto verknüpft",
   "aj.pourquoi.ajout": "Füge den Link deines Profils ein: VRM liest daraus die Kontokennung, und diese verknüpft das Konto. Ein Nutzername allein bleibt „zu bestätigen“: VRM verknüpft ihn erst, wenn du ihn unter den von der Erweiterung gesehenen Konten auswählst, nie weil sich zwei Namen ähneln. VRM fragt nie nach einem Passwort und meldet sich nie für dich bei einem Konto an.",
-  "aj.pourquoi.connecter": "Öffne dieses Konto auf deinem Computer in Chrome, wo die VRM-Erweiterung installiert ist. Sobald sie es sieht (gleiche Kennung), wird es hier von selbst „Verbunden“.",
+  "aj.pourquoi.connecter": "Öffne dieses Konto auf deinem Computer in dem Browser, in dem die VRM-Erweiterung installiert ist. Sobald sie es sieht (gleiche Kennung), wird es hier von selbst „Verbunden“.",
   "aj.pourquoi.aconfirmer": "Dieses Konto hat nur einen Nutzernamen: Sobald die Erweiterung deine Konten sieht, wähle es unter „Welches ist es?“. VRM verknüpft nie ein Konto wegen eines ähnlichen Namens.",
   "aj.pourquoi.horsoffre": "Solo: ein Verkäuferkonto pro Plattform (Einkaufskonten unbegrenzt). Dieses Konto bleibt in VRM, nichts wird gelöscht; seine Verkäufe liegen außerhalb des Tarifs.",
   "aj.pourquoi.retirer": "„Aus VRM entfernen“ nimmt nur dieses Konto aus der Liste: Auf der Seite und in dem, was VRM schon gelesen hat, wird nichts gelöscht.",
