@@ -217,6 +217,9 @@ async function scenario(b, scen, largeur, sombre) {
   const vu = await pg.waitForSelector('[data-tout-va-bien]', { state: 'visible', timeout: 25000 }).then(() => true).catch(() => false);
   if (!vu) { await pg.locator('[data-sous-ouvrir="toutvabien"], [data-reglage-toutvabien]').first().click({ timeout: 15000 }).catch(() => {}); }
   // Toutes les sondes ont répondu (aucune rangée en lecture).
+  // (1er déc., brancher-vrm) Ce qui va bien est replié dans UNE ligne : on la déplie (son toucher) pour juger chaque rangée.
+  await pg.waitForFunction(() => !!document.querySelector('[data-tvb-sondes]') && ![...document.querySelectorAll('[data-tvb-sonde]')].some((x) => x.getAttribute('data-tvb-sonde-etat') === 'lecture'), null, { timeout: 30000 }).catch(() => {});
+  await pg.evaluate(() => { const b = document.querySelector('[data-tvb-ok-repli="ferme"] .n-rangee-corps') || document.querySelector('[data-tvb-ok-repli="ferme"]'); if (b) b.click(); }).catch(() => {});
   const fini = await pg.waitForFunction(() => { const l = [...document.querySelectorAll('[data-tvb-sonde]')]; return l.length >= 5 && l.every((x) => x.getAttribute('data-tvb-sonde-etat') !== 'lecture'); }, null, { timeout: 30000 }).then(() => true).catch(() => false);
   dit(fini, `${nom} : chaque sonde a répondu (aucune rangée « Je regarde… »)`);
   const sondes = await pg.$$eval('[data-tvb-sonde]', (l) => l.map((x) => ({ cle: x.getAttribute('data-tvb-sonde'), etat: x.getAttribute('data-tvb-sonde-etat'), geste: x.getAttribute('data-tvb-sonde-geste'),
