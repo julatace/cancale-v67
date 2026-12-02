@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot achats-suivi-complet) docs/passation/2026-12-01-achats-suivi-complet.md : tous les transporteurs, l'argent à revenir, les points relais.
+  { id: 'achats-points-relais', date: '2026-12-01', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., coque-logo-nom) docs/passation/2026-12-01-coque-logo-nom.md : la marque dessinée (plus de carré), le centre de notifications en panneau à droite, les e-mails triés par nature.
   { id: 'coque-logo-nom', date: '2026-12-01', titre: 'E-mails triés par nature, notifications à droite', phrase: 'Ventes, colis, retraits, offres : un toucher filtre.', tab: 'emails', pour: 'tous', mode: 'tous' },
   // (1er déc., nav-favoris) Julien : « enlève les notifications, ça sert à rien, ça doit être favoris ». L'entrée « Notifications » du menu

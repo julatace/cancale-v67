@@ -72,8 +72,11 @@ export default function AchatsTableau({ lignes, filtres = [], compte = '', majLe
     { cle: 'date', libelle: tr('tableau.col.date'), num: true, tri: (l) => l.t, rendu: (l) => (l.t != null ? dateCourte(l.t) : null) },
     // (29 nov., lot achats-suivi) Une colonne vide sur TOUTES les lignes ne prend pas de place (`replieVide`) ; une case vide dit
     // pourquoi (`Manque`). Le transporteur est écrit dès qu'une source reliée par identité le nomme, même sans n° de suivi.
-    { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, vide: (l) => !(l.transporteur && l.transporteur.nom), tri: (l) => (l.transporteur && l.transporteur.nom) || null,
-      rendu: (l) => (l.transporteur && l.transporteur.nom ? <span className="n-tt-transporteur" data-achat-transporteur="">{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : <Manque l={l}/>) },
+    // (1er déc., achats-suivi-complet) CHAQUE achat dit son transporteur : son logo et son nom, ou « Pas encore dit » (pictogramme neutre)
+    // avec SA raison en infobulle (`data-achat-transporteur-raison`) — jamais une case vide, jamais un transporteur deviné.
+    { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, vide: (l) => !(l.transporteur && l.transporteur.nom), tri: (l) => (l.transporteur && !l.transporteur.raison && l.transporteur.nom) || null,
+      rendu: (l) => (l.transporteur && l.transporteur.nom ? <span className={'n-tt-transporteur' + (l.transporteur.raison ? ' is-pas-dit' : '')} data-achat-transporteur={l.transporteur.cle || ''}
+        data-achat-transporteur-raison={l.transporteur.raison || undefined} title={l.transporteur.raison ? tr('asc.raison.' + l.transporteur.raison) : undefined}>{l.transporteur.logo}<span>{l.transporteur.nom}</span></span> : <Manque l={l}/>) },
     // (20 nov.) Le N° de suivi : toucher = le copier (« Copié ✓ »), ↗ = le suivre chez SON transporteur (lien lu, jamais deviné).
     { cle: 'suivi', libelle: tr('tableau.col.suivi'), replieVide: true, vide: (l) => !l.suivi, tri: (l) => (l.suivi && l.suivi.n) || null, rendu: (l) => (l.suivi ? <NumeroSuivi suivi={l.suivi}/> : <Manque l={l}/>) },
     // (29 nov.) Le POINT (lu dans l'e-mail relié par SA transaction, SA conversation ou SON n°), le CODE et la date limite LUE.
