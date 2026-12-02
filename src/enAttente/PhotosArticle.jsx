@@ -205,7 +205,7 @@ function Retouche({ M, ph, rang, premiere, onFermer, onRetoucher, onOriginal, on
       if (!m.ok) { setMsg(tr(m.raison === 'cle' ? 'eap.dit.marqueCle' : 'eap.dit.marque')); return ''; }
       if (m.marquees) {   // relue : la marque doit se lire sur la photo retouchée, sinon l'original reste
         const lu = marque.type === 'cle' ? await P.lireMarqueCleImage(m.imgs[0], marque.cle) : await P.lireMarque(m.imgs[0]);
-        const bon = lu && lu.etat === 'lu' && (marque.type === 'cle' ? Number(lu.id) === marque.id : String(lu.numero) === String(marque.numero));
+        const bon = lu && lu.etat === 'lu' && (marque.type === 'cle' ? Number(lu.id) === marque.id : M.cleNum(lu.numero) === M.cleNum(marque.numero));
         if (!bon) { setMsg(tr('eap.dit.marque')); return ''; }
       }
       const ok = await onRetoucher(m.imgs[0], { lumiere: !!R.lumiere, recadrage: !!R.recadrage, fond: !!R.fond });
