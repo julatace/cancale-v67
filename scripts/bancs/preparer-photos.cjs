@@ -119,9 +119,13 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   dit(b.uneLigne && b.n === 5 && Math.max(...b.larg) - Math.min(...b.larg) <= 2 && b.place === 2, `${nom} B. une seule rangée : 5 onglets égaux (${b.larg.join(' · ')}), le « + » entre le 2e et le 3e`, b);
   dit(b.plus && b.plus.w >= 44 && b.plus.h >= 44 && b.plus.cw >= 44 && b.dans && b.touche && b.courant === null, `${nom} B. le « + » : ≥ 44 × 44, dans la barre, toucher juste, jamais « onglet actif »`, b.plus);
   dit(b.coupes === 0 && b.police >= 9 && b.debord <= 0, `${nom} B. libellés entiers (≥ 9 px), rien ne déborde`, { coupes: b.coupes, police: b.police, debord: b.debord });
-  dit(!teinteInterdite(b.fond) && !/^rgb\(9\d, 2\d\d, 1\d\d\)$/.test(b.fond), `${nom} B. le « + » à l'encre, ni orange, ni violet, ni vert (${b.fond})`, b.fond);
+  dit(!teinteInterdite(b.fond) && !/^rgb\(9\d, 2\d\d, 1\d\d\)$/.test(b.fond), `${nom} B. le « + » perle / encre, ni orange, ni violet, ni vert (${b.fond})`, b.fond);
   // F · le « + » ouvre la feuille
+  // (1er déc., rafale-plus) le « + » ouvre la feuille d'actions ; « Préparer une annonce » ouvre la feuille.
   if (tactile) await page.tap('[data-nav-plus]'); else await page.click('[data-nav-plus]');
+  await page.waitForSelector('[data-nv-action="preparer"]', { timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(350);
+  if (tactile) await page.tap('[data-nv-action="preparer"]'); else await page.click('[data-nv-action="preparer"]');
   await page.waitForSelector('[data-ea-creer][data-ea-global="1"]', { timeout: 6000 }).catch(() => {});
   await page.waitForTimeout(450);
   const f = await page.evaluate(() => {

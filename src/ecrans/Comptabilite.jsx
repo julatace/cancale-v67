@@ -24951,9 +24951,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   ouvrir: () => { demanderVue('offressansreponse'); try { window.dispatchEvent(new CustomEvent('vrm:vue', { detail: 'offressansreponse' })); } catch (_) {} if (onNav) onNav('cat_msg'); } } : null,
                 verifications: verifCeMatin === undefined ? undefined : verifCeMatin === null ? null : { n: verifCeMatin, ouvrir: () => { if (onNav) onNav('extension'); } },
               }}
-              // (23 nov., style-clarte-3) « Publier » : le parcours existant (choisir l'article dans la feuille, `vrm:publier-ailleurs`) ;
-              // « Relier » : Achats et sa feuille « Relier achats et ventes » (la même que son bouton).
-              onPublier={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}
+              // « Relier » : Achats et sa feuille « Relier achats et ventes » (la même que son bouton). (1er déc., rafale-plus) « Publier »
+              // est dans la feuille du « + » de la barre (src/enAttente/Nouveau.jsx), plus sur Ma journée.
               onRelier={() => demanderRelier(onNav)}
               aEcrire={<CarteNumerosAEcrire/>}
               onColis={() => { if (onNav && xE) onNav(xE.tab); }}
