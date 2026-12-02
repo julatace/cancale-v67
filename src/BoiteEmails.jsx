@@ -663,7 +663,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
             un client de messagerie : Tout · À traiter · Non lus · Ventes · Colis · Retraits · Offres · Achats. Un toucher filtre
             (la même requête qu'avant : `boite`, `etat`, `nonlus`) ; les trois d'hier gardent leur nom de banc
             (`data-boite-rubrique-v2`, leurs nombres lus de la route) ; la feuille « ⋯ » ne les répète plus. */}
-        <div className="n-mail-seg n-mail-natures" role="tablist" aria-label={tr('emails.trierEMails')} data-mail-natures="">
+        <div className="n-mail-seg n-mail-natures" role="group" aria-label={tr('emails.trierEMails')} data-mail-natures="">
           {/* Au téléphone, le COMPTE est la première pastille (un menu) : filtrer par compte d'un toucher, sans passer par « ⋯ ». */}
           {!large && choixCompte ? <label className={'n-mail-nature n-mail-nature-compte' + (adresse ? ' is-actif' : '')} data-mail-filtre-compte="">
             <span className="n-mail-sr">{tr('ventes.compte4')}</span>
@@ -680,7 +680,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
             const on = natureActive === k;
             const n = k === 'nonlus' ? nNonLus : N[k];
             const montre = n != null && n > 0 && (k !== 'tout' || !N.plus);
-            return <button key={k} type="button" role="tab" aria-selected={on} className={'n-mail-nature' + (on ? ' is-actif' : '')} onClick={() => choisirNature(k)}
+            return <button key={k} type="button" className={'n-mail-nature' + (on ? ' is-actif' : '')} onClick={() => choisirNature(k)}
               data-mail-filtre-nature={k} data-boite-rubrique-v2={SEGMENTS_EMAILS.includes(k) ? k : undefined} data-boite-n={SEGMENTS_EMAILS.includes(k) && N[k] != null ? String(N[k]) : undefined}
               data-v2-mail-choix={SEGMENTS_EMAILS.includes(k) ? undefined : k} aria-pressed={on ? 'true' : 'false'}>
               {k === 'nonlus' ? <span className="n-mail-nature-point" aria-hidden="true"/> : null}

@@ -15,9 +15,12 @@ const DESSIN = { l: 66, chemins: ['M2 2 8 18 14 2', 'M21.6 18V2h6.3a4.75 4.75 0 
 export default function MarqueVrm({ hauteur = 18, titre = 'VRM', className = '', attrs = null }) {
   const v = DESSIN;
   const largeur = Math.round((v.l / 20) * hauteur);
+  // La boîte du dessin a 3 unités d'air en haut et en bas (26 pour 20 de lettres) : rien ne touche le bord, et la marque
+  // tient une cible de lecture de 24 px de haut (banc iphone-reprise O : « le mot VRM entier »).
+  const haut = Math.round((26 / 20) * hauteur);
   return (
     <span className={'n-marque-vrm' + (className ? ' ' + className : '')} data-marque-vrm="" role="img" aria-label={titre} {...(attrs || {})}>
-      <svg viewBox={`0 0 ${v.l} 20`} width={largeur} height={hauteur} aria-hidden="true" focusable="false"
+      <svg viewBox={`0 -3 ${v.l} 26`} width={largeur} height={haut} aria-hidden="true" focusable="false"
         fill="none" stroke="currentColor" strokeWidth={v.epaisseur} strokeLinecap="butt" strokeLinejoin="miter">
         {v.chemins.map((d) => <path key={d} d={d}/>)}
         <circle className="n-marque-perle" cx="62.6" cy="16.2" r="2.3" stroke="none"/>
