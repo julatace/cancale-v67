@@ -242,7 +242,7 @@ aucun mot de modèle commun écarte la suggestion).
 - **Deux paires présentes sous le même numéro** est le seul risque irréversible :
   c'est le seul endroit où le **rouge** est justifié.
 - **Numéros à lettres** (B125…) : une identité `cleNum` (majuscules, sans espace,
-  « 007 » = « 7 »), la même dans l'app et l'extension. « B » est l'archive (013) :
+  « 007 » = « 7 », « B007 » = « B7 » — 2 déc.), la même dans l'app et l'extension. « B » est l'archive (013) :
   jamais une série de nouveaux numéros.
 - ⚠️⚠️ **Remise à zéro du 11 octobre (migration 013, appliquée)** : tout ce qui a été
   mis en ligne avant le 9 oct. est passé en « B + l'ancien », les nouvelles annonces
@@ -491,17 +491,17 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **2 déc. · Budget de démarrage** : −65 Ko Ma journée, −63 Ventes, budget inchangé (code à la demande). `2026-12-02-budget-demarrage.md`. Geste : aucun.
-- **1er déc. · Client à 2 comptes · ext. 5.490.0 (#1638)** : « Lire tous mes favoris » par la page ; Argent sans ventes : « En attente chez Vinted », « ventes pas encore lues ». `2026-12-01-client-complet.md`. Geste : installer 5.490.0.
+- **2 déc. · Messages : compte de l’onglet toujours en tête (#1656)** : extension en retard (« connectée, mais différente ») ⇒ place et libellé gardés (`statutExtension.onglet`) ; gestes = `peutAgir`, inchangé. `2026-12-02-messages-compte-onglet.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.490.0** (2 déc., client à 2 comptes : lire tous les favoris par la page ; avant 5.489.0 republier à la main, 5.488.0 panne des commandes ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.492.0** (2 déc., « B007 » = « B7 » partout ; avant 5.491.0 pagination stable, 5.490.0 lire tous les favoris ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.490.0** (client à 2 comptes : lire tous les favoris par la page ; avant 5.489.0 republier à la main, 5.488.0 panne des commandes) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.492.0** (« B007 » = « B7 » partout ; avant 5.491.0 pagination stable, 5.490.0 lire tous les favoris) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le

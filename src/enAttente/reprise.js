@@ -20,7 +20,7 @@
 // Module PUR : l'écran (src/enAttente/EnAttente.jsx) et scripts/audit-identite.cjs l'EXÉCUTENT.
 
 const str = (v) => String(v == null ? '' : v).trim();
-const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = str(v).toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const urlPhoto = (p) => { const u = typeof p === 'string' ? p : p && (p.url || p.full_size_url); return /^https:\/\//.test(str(u)) ? str(u) : ''; };
 const prixDe = (p) => { const n = Number(p && typeof p === 'object' ? p.amount : p); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null; };
 

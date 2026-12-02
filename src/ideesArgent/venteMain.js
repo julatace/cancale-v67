@@ -38,7 +38,7 @@ import { vcVenteAnnulee } from '../../api/_lib/vestiaire-regle.js';
 export { PAIEMENTS, aujourdhui, dateValide };
 const str = (v) => String(v == null ? '' : v).trim();
 // La même identité qu'`cleNum` d'App.jsx (majuscules, sans espace, zéros de tête retirés).
-export const cleNumDefaut = (n) => { const s = str(n).toUpperCase().replace(/\s+/g, '').replace(/^N[°O]?(?=\d)/, ''); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; };
+export const cleNumDefaut = (n) => { const s = str(n).toUpperCase().replace(/[\s\-_.]/g, '').replace(/^N[°O]?(?=\d)/, ''); const m = /^([A-Z]*)0*(\d+)$/.exec(s); return m ? m[1] + m[2] : s; };
 // Ce que l'on tape est-il un N° ? (« 124 », « N°124 », « B125 », « b 125 »)
 export const estUnNumero = (q) => /^(?:n[°o]?\s*)?[a-z]{0,3}\s*\d{1,6}$/i.test(str(q));
 const PRESENTE = new Set(['en-ligne', 'a-confirmer', 'masquee']);

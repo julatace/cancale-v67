@@ -55,7 +55,7 @@ if (mut) {
 }
 let ok = 0, ko = 0;
 const dit = (c, txt, d) => { if (c) { ok++; console.log('✅ ' + txt); } else { ko++; console.log('❌ ' + txt + (d ? ' — ' + String(d).slice(0, 400) : '')); } };
-const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 
 (async () => {
   // 1. Le bloc recopié

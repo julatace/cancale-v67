@@ -10,7 +10,7 @@
 // C'est **l'adresse de réception** qui décide, jamais le contenu.
 //
 // Pourquoi : l'expéditeur, le sujet et le corps sont écrits par n'importe qui —
-// il suffirait d'envoyer un email mentionnant « shopcancale35 » pour déposer des
+// il suffirait d'envoyer un email mentionnant « le nom de sa boîte » pour déposer des
 // données dans le compte de quelqu'un d'autre. L'adresse à laquelle le message a
 // été **livré**, elle, est décidée par le routage : le vendeur a créé lui-même
 // cette adresse dans l'app, et il est le seul à l'avoir donnée à son

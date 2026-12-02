@@ -125,7 +125,7 @@
   function refVRMTexte(txt) {
     const m = /VRM[-\s]?((?:[A-Z]{1,3})?\d{1,6})(?!\d)/i.exec(String(txt || ''));
     if (!m) return '';
-    let s = m[1].toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    let s = m[1].toUpperCase(); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
     return s;
   }
   function captureLbcListings() {

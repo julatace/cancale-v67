@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.490.0';
+const CODE_VERSION = '5.492.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -8049,7 +8049,7 @@ const VRM_NUMERO_ECRIT = (() => {
 // rendent la même chose.
 const cleNumero = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
@@ -38766,7 +38766,7 @@ function bleamSection(nom, v) {
   if (nom === 'eval5') return { actif, textes: bleamTextes(o.textes) };
   if (nom === 'stockAuto') {
     const st = {}; const s0 = o.stock && typeof o.stock === 'object' ? o.stock : {};
-    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); /* = cleNum (app et extension) */ if (n != null && /^[A-Z]{0,3}\d{1,6}$/.test(c)) st[c] = n; }
+    for (const k of Object.keys(s0).slice(0, 500)) { const n = bleamEnt(s0[k], 2, 99, null); let c = String(k).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(c)) c = String(parseInt(c, 10)); else c = c.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); /* = cleNum (app et extension) */ if (n != null && /^[A-Z]{0,3}\d{1,6}$/.test(c)) st[c] = n; }
     return { actif, stock: st };
   }
   if (nom === 'cycle') {
@@ -39121,6 +39121,7 @@ var __gardesApp = (() => {
   var cleNumero = (v2) => {
     let s = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
     return s;
   };
   var NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
@@ -40823,6 +40824,7 @@ ${lettre[1]}`;
   var cleNumero2 = (v2) => {
     let s = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
     return s;
   };
   var CHAMPS_VINTED = Object.freeze(["size", "condition", "color", "brand"]);
@@ -41350,6 +41352,7 @@ ${lettre[1]}`;
   var cleNumero3 = (v2) => {
     let s = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
     if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
     return s;
   };
   var SITES_AUSSI = Object.freeze(["leboncoin", "vestiaire"]);
@@ -42214,10 +42217,21 @@ async function sbGetLbc(query) {
   }
   return null;
 }
+// ⚠️ 5.487 (chasse aux bugs n°2, 2 déc.) UN ORDRE STABLE ET LA FIN « PILE » D'UNE LISTE — la règle de l'app
+//    (`lireTout`) et du serveur (api/_lib/ordre-stable.js), qui manquait ICI :
+//    · sans `order=`, Postgres rend les lignes dans l'ordre qui l'arrange : d'une page `Range` à l'autre une
+//      ligne peut SAUTER (jamais lue) ou revenir (une mise à jour la déplace pendant la lecture). Mesuré le
+//      2 déc. : 1 454 lignes `harvest_*_txn_*` chez un vendeur, deux pages — une vente sautée n'est pas
+//      « prouvée » (`lireVentesProuvees`). Tri TOTAL sur la clé primaire (owner, id) quand la requête n'en a pas ;
+//    · une liste qui tombe PILE sur 1 000, 2 000 lignes : la base peut répondre 416 à la page suivante avec son
+//      total (`Content-Range: */2000`) — ce total, égal à ce qu'on a lu, dit « fini » ; un 416 sans lui = pas su.
+//    Tenu par scripts/audit-pagination-ext-ordre.cjs (le vrai `sbGetTout` exécuté contre un faux PostgREST qui
+//    mélange les lignes quand on ne lui demande pas d'ordre).
 async function sbGetTout(query) {
   const session=await authToken();
   if(!session?.user_id||!session.access_token)return null;
-  const filtre=`${query.includes('?')?'&':'?'}owner=eq.${encodeURIComponent(session.user_id)}`;
+  const ordre=/[?&]order=/.test(String(query))?'':'&order=owner.asc,id.asc';
+  const filtre=`${query.includes('?')?'&':'?'}owner=eq.${encodeURIComponent(session.user_id)}${ordre}`;
   const out = [];
   for (let de = 0; ; de += SB_PAGE) {
     let page = null;
@@ -42226,6 +42240,11 @@ async function sbGetTout(query) {
         headers: { apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`, Range: `${de}-${de + SB_PAGE - 1}`, 'Range-Unit': 'items' },
         signal: signalDelai(SB_DELAI_LECTURE_MS),
       });
+      if (res.status === 416 && de > 0) {
+        const fin = /^\*\/(\d+)$/.exec(String((res.headers && res.headers.get && res.headers.get('content-range')) || '').trim());
+        if (fin && Number(fin[1]) === de && (await loadSession())?.user_id === session.user_id) return out;
+        return null;
+      }
       if (!res.ok) return null;
       page = await res.json();
     } catch (_) { return null; }
@@ -42708,7 +42727,7 @@ function buildLbcAd(raw, det, num, account) {
 // vaut « 7 ». Sans ça, « VRM-B125 » se lisait « 125 » — une AUTRE paire.
 function cleNum(v) {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 }
 // Le numéro porté par « VRM-B125 » / « VRM-125 » ; sans « VRM- », l'ancienne
