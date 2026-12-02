@@ -260,7 +260,10 @@ export function partagerParEtat(articles) {
 // `vrm_fiches_neuves` origine 'arrivee') ⇒ 'arrivee' — chez lui, pas encore en ligne : ni « plus en ligne », ni « pas su ».
 // (13 nov., point 29) `retours` : les N° revenus d'un retour PROUVÉ (`vinted_nums_physiques.retours`) ⇒
 // 'retour' — chez lui, à vérifier et remettre en ligne : ni « plus en ligne », ni « pas su ».
-export function classerRangees({ slots, actuelles, vendus, garder, jugeable, arrivees = null, retours = null, cle = cleDefaut } = {}) {
+// (1er déc., lot etagere-a-poster) `aPoster` : les N° d'une fiche préparée OUVERTE « En attente » (src/etagereStatut.js
+// `fichesAPoster`) ⇒ 'aposter' — rangée AVANT d'être publiée : ni « plus en ligne », ni « pas su ». Publiée (son N° devient
+// actuel par identité) ⇒ 'actuelle', la même case.
+export function classerRangees({ slots, actuelles, vendus, garder, jugeable, arrivees = null, retours = null, aPoster = null, cle = cleDefaut } = {}) {
   const out = {};
   for (const k0 of Object.keys(slots || {})) {
     if (!slots[k0]) continue;
@@ -269,6 +272,7 @@ export function classerRangees({ slots, actuelles, vendus, garder, jugeable, arr
     else if (actuelles && actuelles.has(k)) out[k] = 'actuelle';
     else if (retours && retours.has(k)) out[k] = 'retour';
     else if (arrivees && arrivees.has(k)) out[k] = 'arrivee';
+    else if (aPoster && aPoster.has(k)) out[k] = 'aposter';
     else if (garder && garder[k]) out[k] = 'gardee';
     else if (actuelles && jugeable && jugeable(k)) out[k] = 'plusenligne';
     else out[k] = 'passu';
