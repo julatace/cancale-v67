@@ -23,13 +23,15 @@
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
-const { ouvrirAvanceCompta, ouvrirFacturationElectronique } = require('./_compta.cjs');
+const { ouvrirAvanceCompta, ouvrirCarte, ouvrirFacturationElectronique } = require('./_compta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4941;
 const CAPT = process.env.CAPTURES || os.tmpdir();
 
-const auj = new Date();
+// (1er déc.) Une date FIXE au milieu d'un mois, et l'horloge de la page posée dessus : le 1er du mois, « jj − 2 »
+// tombait le lendemain (versement dans le futur) et le récap du mois était vide — le banc dépendait du calendrier.
+const auj = new Date(2026, 10, 18, 15, 0, 0);
 const jj = Math.max(4, Math.min(auj.getDate(), 28));
 const jour = (d, decal = 0) => new Date(auj.getFullYear(), auj.getMonth() + decal, Math.min(d, jj), 12).toISOString();
 const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
@@ -79,6 +81,17 @@ const brancher = async (pg, rows) => {
     const sel = (/[?&]select=([^&]*)/.exec(u) || [])[1] || '';
     const forme = (r) => {
       if (/^[a-z]+:data->[a-z]+$/i.test(sel)) { const [al, src] = sel.split(':'); return { [al]: (r.data || {})[src.split('->')[1]] }; }
+      // (1er déc.) La lecture des transactions est une projection MIXTE (`id,updated_at,cap:meta->>capturedAt,…,s:meta->>status`,
+      // `lireFamilleCopiee`) : servie champ par champ comme PostgREST, sinon l'app ne voyait aucune date de versement (§6.3).
+      if (/(^|,)[a-z_]+:data->/i.test(sel) && /(^|,)(id|updated_at)(,|$)/.test(sel)) {
+        const o = {};
+        for (const champ of sel.split(',')) {
+          if (champ === 'id') { o.id = r.id; continue; }
+          if (champ === 'updated_at') { o.updated_at = auj.toISOString(); continue; }
+          const m = /^([a-z_]+):(data->.+)$/i.exec(champ); if (m) o[m[1]] = getPath(r, m[2]);
+        }
+        return o;
+      }
       if (/^[a-z]+:data->/i.test(sel)) {
         const o = {};
         // (6 nov.) chemin JSON lu comme PostgREST (getPath : `->>` = texte, absent ⇒ null) ; `alias:data->>x` était lu comme la clé « >x », toujours absente (§6.3).
@@ -153,13 +166,16 @@ const attendre = async (pg, f, ms = 9000) => { const t0 = Date.now(); for (;;) {
       const ctx = await b.newContext({ viewport: vp, acceptDownloads: true, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
       const pg = await ctx.newPage();
       pg.setDefaultTimeout(5000);
+      await pg.clock.install({ time: auj });
       const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vinted_regime', JSON.stringify('micro')); } catch (_) {} });
       await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
       await brancher(pg, lignes({ profil: PROFIL_OK }));
       await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
       await ouvrirAvanceCompta(pg); // (29 oct.) ces cartes vivent dans « Avancé », replié
-      await ouvrirFacturationElectronique(pg);   // (2 déc., lot argent-v2) la carte vit dans la feuille de sa rangée (segment Factures)
+      // (1er déc.) la carte vit dans le segment qui la porte (Factures) ; (2 déc., lot argent-v2) et dans la feuille de sa rangée
+      await ouvrirFacturationElectronique(pg);
+      if (!(await pg.$('[data-fe-carte]'))) await ouvrirCarte(pg, '[data-fe-carte]');
       return { ctx, pg, errs };
     };
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
@@ -167,7 +183,11 @@ const attendre = async (pg, f, ms = 9000) => { const t0 = Date.now(); for (;;) {
       console.log(`── ${vp.width} px · A : connexion`);
       const { ctx, pg, errs } = await ouvrir(vp);
       const r0 = await attendre(pg, (r) => r.etat === 'deconnecte' && r.l1);
-      dit(r0.etat === 'deconnecte' && r0.form, 'pas connecté ⇒ le formulaire de connexion', r0.etat);
+      // (1er déc., lot factures-belles) Pas connecté : une ligne et « Connecter Super PDP » ; le formulaire s'ouvre sur SON toucher.
+      dit(r0.etat === 'deconnecte' && !r0.form && await pg.locator('[data-spdp-ouvrir]').count() === 1, 'pas connecté ⇒ une ligne calme et « Connecter Super PDP » (formulaire replié)', r0.etat);
+      await pg.locator('[data-spdp-ouvrir]').first().evaluate((b) => b.click()).catch((e) => console.log('ouvrir : ' + String(e.message).slice(0, 120)));
+      await pg.waitForTimeout(300);
+      dit(await pg.locator('[data-spdp-secret]').count() === 1, '« Connecter Super PDP » ⇒ le formulaire de connexion');
       dit(r0.nEnvoyer === 0, 'pas connecté ⇒ aucun bouton « Envoyer à Super PDP »', String(r0.nEnvoyer));
       try {
         await pg.click('[data-spdp-choix="sandbox"]');

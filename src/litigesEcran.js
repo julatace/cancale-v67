@@ -115,7 +115,10 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
     const etape = tx && typeof retourDe === 'function' ? retourDe(tx) : null;
     const lim = texteLimite(l);
     const c = {
-      cle: l.cle, plateforme: l.plateforme || 'vinted', genre: l.genre, libelle: LIBELLE_GENRE[l.genre] || 'Litige',
+      // (1er déc., <litige-etat-perime>) seul un vieux détail de transaction le dit ⇒ « À confirmer · lu il y a N j », jamais « Litige ».
+      cle: l.cle, plateforme: l.plateforme || 'vinted', genre: l.genre,
+      libelle: l.aConfirmer ? (l.ageEtatJ == null ? 'À confirmer · état pas daté' : `À confirmer · lu il y a ${l.ageEtatJ} j`) : (LIBELLE_GENRE[l.genre] || 'Litige'),
+      aConfirmer: !!l.aConfirmer, ageEtatJ: l.ageEtatJ == null ? null : l.ageEtatJ,
       tx, num: l.num ? str(l.num) : '', titre: str(l.titre || l.article), compte: l.compte || null,
       limite: l.limite || null, limiteTexte: lim, presse: !!l.presse, depassee: !!l.depassee,
       // L'étape du retour (src/retoursStock.js), seulement quand elle AJOUTE quelque chose (« Retour initié » redirait « Retour »).

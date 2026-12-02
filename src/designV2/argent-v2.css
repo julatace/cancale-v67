@@ -396,3 +396,4 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 .v2-fac .ars-fac-heros > details.vrm-pourquoi { align-self: center; }
 .vrm-stva .vrm-stva-pourquoi summary { min-height: 36px; }
 .vrm-stva { padding-bottom: 8px; }
+.ars-fe-savoir-p { margin: 0; font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
