@@ -644,7 +644,6 @@ const PreparerFiche = aLaDemande(() => import('../depot/PreparerFiche.jsx'));   
 // l'écran publie SES outils d'achat (une règle, un propriétaire) ; l'héritage d'un article « En attente » par son annonce.
 import { poserOutilsAchat } from '../publier/outilsAchat.js';
 import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../publier/avantPublier.js';
-import { fichesPasEnLigne, cleCibleFiche } from '../relierAttente.js';   // (2 déc., lot relier-attente) la règle de l'étagère
 // (1er déc., lot relier-filtres) Les statuts de « Relier achats et ventes », TRADUITS des règles existantes (jamais réécrites).
 import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
 import { poserPrixMiniLigne } from '../App.jsx';
@@ -18174,6 +18173,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   [glisserOuvert, masqueesSurEtagere, listings.aConfirmer, numeros, buyByNum]);
   // Les articles des AUTRES sites sans achat (porteur = son annonce, `vrm_articles_sites`) : undefined en lecture, [] sinon.
   const [articlesSitesGlisser, setArticlesSitesGlisser] = useState(undefined);
+  // (2 déc., lot relier-attente) La règle « pas encore en ligne » (src/relierAttente.js → src/etagereStatut.js), chargée avec
+  // l'écran Relier, jamais au démarrage : undefined en lecture, null si le morceau n'a pas pu se charger (aucune ligne alors).
+  const [regleEA, setRegleEA] = useState(undefined);
+  useEffect(() => { if (!glisserOuvert || regleEA) return undefined; let vivant = true;
+    import('../relierAttente.js').then((m) => { if (vivant) setRegleEA(m); }, () => { if (vivant) setRegleEA(null); });
+    return () => { vivant = false; }; }, [glisserOuvert]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [faitsSitesTic, setFaitsSitesTic] = useState(0);
   // Les annonces reliées dans CET écran (la vue du geste, avant que l'écriture ne soit relue) : `apres` la pose, « Annuler » la retire.
   const [reliesSitesIci, setReliesSitesIci] = useState(() => new Map());   // cle de l'annonce → n° de l'achat
@@ -18250,7 +18255,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (1er déc., Julien) LES ARTICLES « EN ATTENTE DE MISE EN LIGNE » (src/enAttente.js) : la fiche ouverte, pas encore portée
     // par une annonce ni une vente (son N°, par identité), sans achat relié. Le lien se pose sur SA fiche (`buyFromId`) ;
     // l'annonce ou la vente reconnue PAR IDENTITÉ en hérite (`heritageAvant`, `enAttente.fiche`) — jamais par le titre.
-    { const portes = new Set(); for (const e of Object.values(numeros || {})) if (e && e.numero) portes.add(cleNum(e.numero));
+    if (regleEA) { const { fichesPasEnLigne, cleCibleFiche } = regleEA;
+      const portes = new Set(); for (const e of Object.values(numeros || {})) if (e && e.numero) portes.add(cleNum(e.numero));
       for (const e of Object.values(saleOv || {})) if (e && e.numero) portes.add(cleNum(e.numero));
       const nomCompte = (uid) => { const acc = (accounts || []).find((x) => String(x.vinted_user_id) === String(uid)); return acc ? accNameOf(acc) : ''; };
       // (2 déc., lot relier-attente) « Pas encore en ligne » = la règle de l'étagère (`fichesAPoster` : « En attente » et
@@ -18265,7 +18271,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       } }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic]);
+  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA]);
   const relierGlisse = async (a, cible) => {
     if (!a || !cible) return false;
     if (cible.article) return relierGlisseSite(a, cible);
@@ -31944,7 +31950,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
           Photo={PhotoVinted} Icon={Icon} Retour={FermeAuRetour} details={detailsAchats} marqueDe={extractBrand} couleursDe={extractColors}
           onRelier={relierGlisse} onFermer={fermerGlisser} zIndex={18500} achatInitial={glisserOuvert.achat || ''} cibleInitiale={glisserOuvert.cible || ''} filtreInitial={glisserOuvert.filtre || ''}
-          ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined}/> : null}
+          ciblesPretes={(Array.isArray(listings.items) || !!listings.error) && articlesSitesGlisser !== undefined && regleEA !== undefined}/> : null}
       {/* (19 nov., lot completer-infos) L'atelier « Compléter » : plein écran, sous la feuille « Autre achat ». */}
       {enCompleter && completer && completer.sujet !== 'relier-serie' ? <Completer demande={completer} entrees={entreesCompleter} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))}
           liens={liensAchats} liaison={liaison} identiteDe={identiteCompleter} prixDe={prixPayeAchat} photoDe={(a)=>orderPhoto(a)||''} compteDe={(a)=>accounts.length>1 && a && a._acc ? (accNameOf(a._acc)||'') : ''}
