@@ -33,7 +33,7 @@ function prouver(script, MUT, R) {
   for (const [nom, fichier, de, vers] of MUT) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-mut-'));
     try {
-      for (const d of ['api', 'src', 'scripts', 'vinted-sync-extension']) fs.cpSync(path.join(R, d), path.join(tmp, d), { recursive: true, filter: (x) => !/node_modules|\/fx\/|\.zip$/.test(x) });
+      for (const d of ['api', 'src', 'scripts', 'vinted-sync-extension', 'supabase']) fs.cpSync(path.join(R, d), path.join(tmp, d), { recursive: true, filter: (x) => !/node_modules|\/fx\/|\.zip$/.test(x) });
       try { fs.symlinkSync(path.join(R, 'node_modules'), path.join(tmp, 'node_modules')); } catch (_) {}
       fs.writeFileSync(path.join(tmp, 'package.json'), fs.readFileSync(path.join(R, 'package.json')));
       const f = path.join(tmp, fichier);
@@ -63,9 +63,10 @@ if (process.argv.includes('--prouve')) {
     ['copie des recherches (0* gourmand → aucun)', 'src/recherchePhrase.js', "const m = /^([A-Z]+)0*(\\d+)$/.exec(s); if (m) s = m[1] + m[2];", "const m = null;"],
     ['extension (fond) : cleNum B007 ≠ B7', 'vinted-sync-extension/background.js', "function cleNum(v) {\n  let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\\s\\-_.]/g, '');\n  if (/^\\d+$/.test(s)) s = String(parseInt(s, 10));" + NOUVEAU, "function cleNum(v) {\n  let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\\s\\-_.]/g, '');\n  if (/^\\d+$/.test(s)) s = String(parseInt(s, 10));"],
     ['extension (Leboncoin) : VRM-B007 ≠ B7', 'vinted-sync-extension/lbc.js', "let s = m[1].toUpperCase(); if (/^\\d+$/.test(s)) s = String(parseInt(s, 10));" + NOUVEAU, "let s = m[1].toUpperCase(); if (/^\\d+$/.test(s)) s = String(parseInt(s, 10));"],
+    ['base (052) : B007 ≠ B7', 'supabase/migrations/052-cle-num-lettres.sql', "                      when s ~ '^[A-Z]+0+[0-9]+$' then regexp_replace(s, '^([A-Z]+)0+([0-9])', '\\1\\2')\n", ''],
     ['serveur eBay : B007 ≠ B7', 'api/ebay.js', "  if (/^\\d+$/.test(s)) s = String(parseInt(s, 10));" + NOUVEAU, "  if (/^\\d+$/.test(s)) s = String(parseInt(s, 10));"],
-    ['photo partagée : N° comparés en texte brut', 'src/App.jsx', "if (m[pk]) { if (cleNum(numeros[m[pk]].numero) !== cleNum(numeros[k].numero)) dup.add(pk); }", "if (m[pk]) { if (String(numeros[m[pk]].numero) !== String(numeros[k].numero)) dup.add(pk); }"],
-    ['garage : N° en minuscules', 'src/App.jsx', "    const si = arr.findIndex(v => v != null && cleNum(v) === target);", "    const si = arr.findIndex(v => v != null && String(v).trim().toLowerCase() === String(target).toLowerCase() && String(v).trim().toLowerCase() === String(v).trim().toLowerCase());"],
+    ['photo partagée : N° comparés en texte brut', 'src/ecrans/Comptabilite.jsx', "if (m[pk]) { if (cleNum(numeros[m[pk]].numero) !== cleNum(numeros[k].numero)) dup.add(pk); }", "if (m[pk]) { if (String(numeros[m[pk]].numero) !== String(numeros[k].numero)) dup.add(pk); }"],
+    ['garage : N° en minuscules', 'src/ecrans/Comptabilite.jsx', "    const si = arr.findIndex(v => v != null && cleNum(v) === target);", "    const si = arr.findIndex(v => v != null && String(v).trim().toLowerCase() === String(target).toLowerCase() && String(v).trim().toLowerCase() === String(v).trim().toLowerCase());"],
     ['fil unique : N° comparés en texte brut', 'src/filUnique.js', "else if (A.num && cleNum(A.num) === cleNum(B.num) && ", "else if (A.num && A.num === B.num && "],
     ['annulée chez toi : clé par défaut sans cleNum', 'src/annuleesChezToi.js', "const k = typeof cle === 'function' ? cle : cleNum;", "const k = typeof cle === 'function' ? cle : (n) => String(n == null ? '' : n).trim().toUpperCase();"],
   ];
@@ -162,6 +163,18 @@ const ECHANTILLON = ['007', '7', 'B 12', 'b12', 'B-12', 'AB_125', 'ab.125', ' 42
       dit(r && JSON.stringify(r) === JSON.stringify(attenduB), `extension (vrai background.js exécuté) : ${n} rend la batterie`, r ? JSON.stringify(r) : 'absente');
     }
   } catch (e) { dit(false, 'le vrai background.js se charge dans le vm', e.message); }
+  // La copie SQL (052, écrite, à appliquer par Julien) : ses motifs, rejoués tels quels (PostgreSQL ~ et regexp_replace).
+  {
+    const sql = (() => { try { return fs.readFileSync(path.join(R, 'supabase', 'migrations', '052-cle-num-lettres.sql'), 'utf8'); } catch (_) { return ''; } })();
+    const m1 = /when s ~ '(\^\[0-9\]\+\$)' then coalesce\(nullif\(ltrim\(s, '0'\), ''\), '0'\)\s*when s ~ '([^']+)' then regexp_replace\(s, '([^']+)', '\\1\\2'\)/.exec(sql);
+    let r = null;
+    if (m1) {
+      const enChiffres = new RegExp(m1[1]), aLettres = new RegExp(m1[2]), rempl = new RegExp(m1[3]);
+      const pg = (x) => { const s2 = String(x).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return enChiffres.test(s2) ? (s2.replace(/^0+/, '') || '0') : aLettres.test(s2) ? s2.replace(rempl, '$1$2') : s2; };
+      r = sortieB(pg);
+    }
+    dit(r && JSON.stringify(r) === JSON.stringify(attenduB), 'base (052, vrm_cle_num) : la même batterie', r ? JSON.stringify(r) : 'motifs introuvables');
+  }
   // lbc.js : « VRM-B007 » dans une annonce Leboncoin = le N° B7 (refVRMTexte, exécutée).
   {
     const src = fs.readFileSync(path.join(R, 'vinted-sync-extension', 'lbc.js'), 'utf8');

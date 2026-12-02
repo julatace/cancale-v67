@@ -242,7 +242,7 @@ aucun mot de modèle commun écarte la suggestion).
 - **Deux paires présentes sous le même numéro** est le seul risque irréversible :
   c'est le seul endroit où le **rouge** est justifié.
 - **Numéros à lettres** (B125…) : une identité `cleNum` (majuscules, sans espace,
-  « 007 » = « 7 »), la même dans l'app et l'extension. « B » est l'archive (013) :
+  « 007 » = « 7 », « B007 » = « B7 » — 2 déc.), la même dans l'app et l'extension. « B » est l'archive (013) :
   jamais une série de nouveaux numéros.
 - ⚠️⚠️ **Remise à zéro du 11 octobre (migration 013, appliquée)** : tout ce qui a été
   mis en ligne avant le 9 oct. est passé en « B + l'ancien », les nouvelles annonces
@@ -489,8 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **2 déc. · « B007 » = « B7 »** : `cleNum` partout (app, extension 5.489.0, serveur ; SQL écrit en 052, pas appliqué). Mesuré : 0 N° concerné, 0 doublon. `2026-12-02-clenum-lettres.md`. Geste : installer 5.489.0 ; 052 facultative.
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
-- **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
