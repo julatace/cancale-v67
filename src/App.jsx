@@ -5836,9 +5836,7 @@ const _saveProprio = {};   // clé ⇒ le vendeur VRM de la sauvegarde en attent
 const lienVoulu = (k, id) => { if (id == null || id === '') return; (_liensVoulus[k] || (_liensVoulus[k] = new Set())).add(String(id)); };
 const garderLiensSauvegarde = (k, courant, v) => {
   if (!CLES_LIENS_ACHAT.includes(k) || globalThis.__vrmSansGardeLiens) return v;
-  const r = garderLiens(courant, v, _liensVoulus[k]);
-  if (r.gardes.length) { try { window.dispatchEvent(new CustomEvent('vrm:liens-gardes', { detail: { k, ids: r.gardes } })); } catch (_) {} }
-  return r.v;
+  return garderLiens(courant, v, _liensVoulus[k]).v;
 };
 const save = (k,v,quand) => {
   if (SYNC_KEYS.includes(k)) { _settingsRevision++; try { window.dispatchEvent(new Event('vrm:reglage-attente')); } catch (_) {} }
