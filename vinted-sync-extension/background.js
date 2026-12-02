@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.487.0';
+const CODE_VERSION = '5.488.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2878,6 +2878,49 @@ const COMMANDES_LOT = 200;
 const COMMANDES_TOURS_MAX = 12;
 const COMMANDES_DIRECT_MAX = 150;
 const RE_TX_LEGER = /^[0-9A-Za-z_-]{1,40}$/;
+// ══ 5.485 (1er déc., panne des commandes) : VINTED RÉPOND 404 SUR `/api/v2/my_orders` ══
+// Récit : `docs/passation/2026-12-01-commandes-panne.md`. MESURÉ en base (lecture seule) :
+// aucune liste de ventes ni d'achats réécrite depuis le 23 nov. 07:13 sur les 18 comptes, alors
+// que profil, dressing et boîte l'étaient ; `harvest_*_seen_urls.reponses["GET /api/v2/my_orders"]`
+// = 404 sur TOUS les comptes lus depuis (200 avant). La route vrm.center n'était plus appelée :
+// la lecture dans la page rendait `null` sur le 404, `plein()` le jetait EN SILENCE, rien ne
+// s'écrivait et rien ne le disait (« Mis à jour il y a 20 jours »).
+// ⇒ Un 404 sur la 1re page de `my_orders` est NOTÉ (`lecture_commandes_absentes_{sold|purchased}`,
+//   daté par jour dans `ext_appareil_{id}.diag` : visible en base) et la lecture de ce type est
+//   MISE EN PAUSE 24 h (un essai par jour : si Vinted la rend, tout repart seul) — plus aucune
+//   requête vers une adresse que Vinted a retirée (§3 : aucune requête sans raison). Rien n'est
+//   écrit dans les lignes de commandes : « rien lu » ne vaut pas « rien » (§5). La nouvelle
+//   liste de Vinted n'est PAS devinée : sa FORME est apprise quand SA page la charge
+//   (`inject.js` → `formeCommandes` → `panel_formes_suivi.listecmd`).
+const CMD_ABSENTE_STORE = 'vrmCmdAbsente';
+const CMD_ABSENTE_PAUSE_MS = 24 * 3600000;
+const TYPES_CMD_ABSENTE = ['sold', 'purchased'];
+async function commandesEnPause(type) {
+  try {
+    const s = (await chrome.storage.local.get(CMD_ABSENTE_STORE))[CMD_ABSENTE_STORE] || {};
+    const at = Number(s[type] && s[type].at) || 0;
+    const age = Date.now() - at;
+    return at > 0 && age >= 0 && age < CMD_ABSENTE_PAUSE_MS;
+  } catch (_) { return false; }                                  // pas su ⇒ on lit, comme avant
+}
+async function noterCommandesAbsentes(type, statut) {
+  if (!TYPES_CMD_ABSENTE.includes(type)) return;
+  try {
+    const s = (await chrome.storage.local.get(CMD_ABSENTE_STORE))[CMD_ABSENTE_STORE] || {};
+    s[type] = { at: Date.now(), st: Number(statut) || 0 };
+    await chrome.storage.local.set({ [CMD_ABSENTE_STORE]: s });
+  } catch (_) {}
+  try { noterDiag(`lecture_commandes_absentes_${type}`); } catch (_) {}
+}
+async function effacerCommandesAbsentes(type) {
+  try {
+    const s = (await chrome.storage.local.get(CMD_ABSENTE_STORE))[CMD_ABSENTE_STORE] || {};
+    if (!s[type]) return;
+    delete s[type];
+    await chrome.storage.local.set({ [CMD_ABSENTE_STORE]: s });
+    noterDiag(`lecture_commandes_revenues_${type}`);
+  } catch (_) {}
+}
 // Un envoi vers la route. Rend { j, octets } (réponse `ok`), 'absent' (route
 // inconnue de ce `vrm.center`), ou `null` (refus, coupure, session : rien rangé,
 // et le refus est noté comme ceux de `supabaseUpsert`, pour la carte).
@@ -5553,6 +5596,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // vient de recevoir — sa FORME, et pour le suivi le contenu allégé (voir
     // `noterSuiviPage`). Le compte est celui du cookie, jamais celui du message.
     noterSuiviPage(domain, msg);
+  } else if (msg.kind === 'formeCommandes') {
+    // 5.485 : la forme de la nouvelle liste des commandes (Vinted répond 404 sur `my_orders` depuis le 23 nov.).
+    noterFormeCommandes(domain, msg);
   } else if (msg.kind === 'vintedFrein' && freinVinted(Number(msg.statut))) {
     // 5.162 : la moisson faite DANS la page (`inject.js`) a reçu un 429/403 sur
     // SA propre requête. Même pause que pour les requêtes du fond. (Un message
@@ -12031,7 +12077,7 @@ function unionNumerosSuivi(avant, neufs) {
   return out.slice(0, 8);
 }
 
-const SUIVI_QUOI =['journey', 'escrow', 'code', 'transaction'];   // 5.372 : le détail de la transaction (n° de suivi)
+const SUIVI_QUOI =['journey', 'escrow', 'code', 'transaction', 'listecmd', 'listecmd2'];   // 5.372 : le détail de la transaction (n° de suivi) ; 5.485 : la nouvelle liste des commandes (forme seule)
 const FORMES_SUIVI = 'panel_formes_suivi';
 const FORMES_SUIVI_MEMO = 'vrmFormesSuivi';
 const FORMES_SUIVI_MAX = 300;
@@ -12334,6 +12380,22 @@ async function commandeDeTx(uid, tx) {
 // La voie PASSIVE : ce que la page a reçu (forme + contenu allégé), relayé par
 // content.js. Le compte est celui du COOKIE de l'onglet (`garde`), jamais celui
 // que dirait le message. Le contenu n'est rangé que pour un ACHAT de ce compte.
+// 5.485 (panne des commandes, `docs/passation/2026-12-01-commandes-panne.md`) : la FORME d'une liste de
+// commandes que SA page Vinted vient de charger (`inject.js:noteFormeCommandes`) — noms de clés et types,
+// jamais une valeur. `listecmd` : la liste « séquestre » de l'utilisateur ; `listecmd2` : toute autre adresse
+// de commandes. Le compte est celui du cookie ; un domaine qui n'est pas Vinted n'est pas écouté.
+async function noterFormeCommandes(domain, msg) {
+  try {
+    if (!/(^|\.)vinted\.[a-z.]+$/i.test(String(domain || ''))) return false;
+    const chemin = String((msg && msg.chemin) || '');
+    if (!/^\/[A-Za-z0-9_\/{}.-]{1,120}$/.test(chemin)) return false;
+    const uid = await activeAccountId(domain);
+    if (!uid || await compteNonCapte(uid)) return false;
+    noterDiag('lecture_commandes_forme_vue');
+    const quoi = /\/current-user\/escrow-orders\/?$/.test(chemin) ? 'listecmd' : 'listecmd2';
+    return await rangerFormeSuivi(quoi, nettoyerFormeSuivi(msg.forme), 'forme');
+  } catch (_) { return null; }
+}
 async function noterSuiviPage(domain, msg) {
   try {
     const quoi = String((msg && msg.quoi) || '');
@@ -12937,9 +12999,14 @@ async function fetchAllOrders(acc, type, maxPages = 8, suivi, inc = null) {
   let all = []; let pagination = null;
   if (suivi) { suivi.pagesLues = 0; suivi.finNaturelle = false; suivi.assezLu = false; }
   const vus = new Set();
+  // 5.485 : Vinted a répondu 404 il y a moins de 24 h ⇒ aucune requête (lecture ratée, dite).
+  if (await commandesEnPause(type)) { if (suivi) { suivi.statut = 404; suivi.absente = true; } return { my_orders: all, pagination }; }
   for (let page = 1; page <= maxPages; page++) {
     const r = await vintedGet(acc, `/api/v2/my_orders?type=${type}&page=${page}&per_page=40`);
-    if (!r.ok || !r.json || !Array.isArray(r.json.my_orders)) { if (suivi) { suivi.statut = r && r.status; if (r && r.pause) suivi.pause = true; } break; }
+    if (!r.ok || !r.json || !Array.isArray(r.json.my_orders)) { if (suivi) { suivi.statut = r && r.status; if (r && r.pause) suivi.pause = true; }
+      if (page === 1 && r && Number(r.status) === 404) { await noterCommandesAbsentes(type, 404); if (suivi) suivi.absente = true; }
+      break; }
+    if (page === 1) await effacerCommandesAbsentes(type);
     if (suivi) suivi.pagesLues++;
     all = all.concat(r.json.my_orders);
     pagination = r.json.pagination || pagination;
@@ -13044,9 +13111,11 @@ async function vintedGetCookie(domain, endpoint) {
 }
 async function fetchAllOrdersCookie(domain, type, maxPages = 8) {
   let all = []; let pagination = null;
+  if (await commandesEnPause(type)) return { my_orders: all, pagination };   // 5.485 : 404 récent, rien ne part
   for (let page = 1; page <= maxPages; page++) {
     const r = await vintedGetCookie(domain, `/api/v2/my_orders?type=${type}&page=${page}&per_page=40`);
-    if (!r.ok || !r.json || !Array.isArray(r.json.my_orders)) break;
+    if (!r.ok || !r.json || !Array.isArray(r.json.my_orders)) { if (page === 1 && r && Number(r.status) === 404) await noterCommandesAbsentes(type, 404); break; }
+    if (page === 1) await effacerCommandesAbsentes(type);
     all = all.concat(r.json.my_orders);
     pagination = r.json.pagination || pagination;
     if (dernierePageCommandes(r.json, page, 40)) break;   // 5.362 (moyenne 46)
@@ -13076,7 +13145,9 @@ async function pageActiveFetch() {
   let knownPid = null;
   try { knownPid = await lastProfileId(activeUid0); } catch (_) {}
   // 5.370 : ce que CE Chrome sait déjà des ventes et des achats de ce compte (null = tout relire).
-  const incPage = { sold: await incCommandes(String(activeUid0), 'orders_sold'), purchased: await incCommandes(String(activeUid0), 'orders_purchased') };
+  const incPage = { sold: await incCommandes(String(activeUid0), 'orders_sold'), purchased: await incCommandes(String(activeUid0), 'orders_purchased'),
+    // 5.485 : un type dont Vinted a répondu 404 il y a moins de 24 h n'est pas redemandé.
+    saute: { sold: await commandesEnPause('sold'), purchased: await commandesEnPause('purchased') } };
   // ⚠️ 5.162 : toute la série faite dans la page occupe UNE place de la file
   // Vinted (aucune autre requête de l'extension ne part pendant ce temps), et
   // un 429/403 reçu dans la page ARRÊTE la série sur place (`frein`) — avant,
@@ -13088,12 +13159,15 @@ async function pageActiveFetch() {
         // Hors de Chrome (sans monde MAIN), ses requêtes partent par la page.
         const fetch = __relais ? __relais.fetch : globalThis.fetch;
         let frein = 0;                        // Vinted a dit « ralentis » : plus rien ne part
+        let dernierStatut = 0;                // 5.485 : le statut de la dernière réponse (404 = adresse retirée)
         const get = async (p) => {
+          dernierStatut = 0;
           if (frein) return null;
           try {
             const h = { accept: 'application/json' };
             if (csrfTok) h['x-csrf-token'] = csrfTok;
             const r = await fetch(p, { credentials: 'include', headers: h });
+            dernierStatut = (r && Number(r.status)) || 0;
             if (r && (r.status === 429 || r.status === 403)) { frein = r.status; return null; }
             if (!r || !r.ok) return null;
             return await r.json();
@@ -13134,6 +13208,7 @@ async function pageActiveFetch() {
         const fin = {};
         const toutesCommandes = async (type, inc) => {
           const MAX = 10; let out = null;
+          if (incArg && incArg.saute && incArg.saute[type]) { fin[type] = 'saute'; return null; }   // 5.485
           const vus = new Set();
           const etat = (o) => String((o && o.transaction_user_status) || '') + '|' + String((o && o.status) || '');
           const assez = (lot) => {
@@ -13147,7 +13222,7 @@ async function pageActiveFetch() {
           for (let pg = 1; pg <= MAX; pg++) {
             const r = await get('/api/v2/my_orders?type=' + type + '&page=' + pg + '&per_page=100');
             const lot = r && Array.isArray(r.my_orders) ? r.my_orders : null;
-            if (!lot) break;
+            if (!lot) { if (pg === 1 && dernierStatut === 404) fin[type] = 'absente'; break; }   // 5.485 : adresse retirée par Vinted
             if (!out) out = r; else out.my_orders = out.my_orders.concat(lot);
             // 5.362 (revue, moyenne 46) : `total_pages` d'abord (règle recopiée de
             // `dernierePageCommandes` : cette fonction tourne DANS la page).
@@ -13227,6 +13302,12 @@ async function pageActiveFetch() {
     if (r === 'ecrit' || r === 'inchange' || r === 'hors-sujet') stored = true; else if (r !== 'erreur-vinted' && r !== 'plus-pauvre' && r !== 'forme-inconnue') ratees++;
     if (r === 'ecrit' || r === 'inchange') await noterCommandesConnues(String(uid), type, o.my_orders, !!(out.fin && out.fin[cle] === 'fin'));
   };
+  // 5.485 : la 1re page a répondu 404 ⇒ noté et mis en pause 24 h ; une page lue ⇒ la pause tombe.
+  for (const [cle, lu] of [['sold', out.sold], ['purchased', out.bought]]) {
+    const f = out.fin && out.fin[cle];
+    if (f === 'absente') await noterCommandesAbsentes(cle, 404);
+    else if (f !== 'saute' && lu && Array.isArray(lu.my_orders)) await effacerCommandesAbsentes(cle);
+  }
   if (plein(out.sold, 'my_orders')) await rangeCmd('orders_sold', out.sold, 'sold');
   if (plein(out.bought, 'my_orders')) await rangeCmd('orders_purchased', out.bought, 'purchased');
   if (plein(out.inbox, 'conversations')) await range('inbox', out.inbox);
@@ -14407,6 +14488,8 @@ async function rafraichirVentes(uid) {
       const d = await relireVentesParDetail(uid, acc);
       if (d.ecrits) return { ok: true, ecrit: true, raison: 'detail' };
     }
+    // 5.485 : Vinted a retiré l'adresse (404) et le détail n'a rien écrit — ni « aucune vente » ni un échec à réessayer vite.
+    if (suivi.absente) return { ok: false, ecrit: false, raison: 'vinted-absente', garder: true };
     return { ok: false, ecrit: false, raison: freine ? 'vinted-freine' : 'lecture', garder: freine };
   }
   if (!sold.my_orders.length) return { ok: true, ecrit: false, raison: 'aucune' };
@@ -35648,6 +35731,7 @@ async function importerHistoriqueUn(uid, opts) {
     const lot = rep && rep.ok && rep.json && Array.isArray(rep.json.my_orders) ? rep.json.my_orders : null;
     if (!lot) {
       noterDiag(`import_refuse_${(rep && rep.status) || 0}`);
+      if (p === 1 && rep && Number(rep.status) === 404) await noterCommandesAbsentes(k, 404);   // 5.485
       if (rep && (rep.pause || freinVinted(Number(rep.status) || 0))) { const pv = await pauseVinted(); st.pause = { jusqua: pv ? Date.now() + pv.resteMs : Date.now() + 15 * 60000, cause: 'vinted' }; }
       else st.souci = { cause: 'echec', at: Date.now() };
       break;
