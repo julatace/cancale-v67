@@ -32,6 +32,18 @@ export const PHRASE_MOTS_MAX = 12;
 export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot brancher-vrm) docs/passation/2026-12-01-brancher-vrm.md : un parcours, un état juste, « Mes comptes » réunis.
   { id: 'brancher-vrm', date: '2026-12-01', titre: 'Brancher VRM : un état, quatre étapes', phrase: 'Prêt ou à faire d’un coup d’œil, tes comptes réunis.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
+  { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
+  // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.
+  { id: 'etagere-a-poster', date: '2026-12-01', titre: 'L’étagère en photos, avec « À poster »', phrase: 'Range tes dossiers avant de les publier : ils passent en ligne seuls.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (1er déc., tout-compter-2) docs/passation/2026-12-01-tout-compter-2.md : achats eBay rangés, halo « vendue » sur chaque site.
+  { id: 'tout-compter-2', date: '2026-12-01', titre: 'Achats eBay comptés, ventes partout au Stock', phrase: 'Tes achats eBay entrent aux registres ; une vente prouvée s’allume au Stock.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (1er déc., tout-compter) docs/passation/2026-12-01-tout-compter.md : Leboncoin, eBay, Vestiaire comptés partout.
+  { id: 'tout-compter', date: '2026-12-01', titre: 'Toutes tes ventes et achats comptés', phrase: 'Leboncoin, eBay, Vestiaire et hors plateforme entrent aux registres.', tab: 'compta', pour: 'tous', mode: 'tous' },
+  // (1er déc., achetes-pas-en-ligne) docs/passation/2026-12-01-achetes-pas-en-ligne.md : un nombre vrai, un manque en une ligne.
+  { id: 'achetes-pas-en-ligne-vrai', date: '2026-12-01', titre: 'Achetés, pas en ligne : un nombre vrai', phrase: 'Les achats déjà vendus ne comptent plus ; un manque, une ligne.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot factures-belles) docs/passation/2026-12-01-factures-belles.md : langue par la destination, facture plus belle.
+  { id: 'factures-belles', date: '2026-12-01', titre: 'Factures traduites selon l’acheteur', phrase: 'Langue choisie par la destination, facture plus belle.', tab: 'compta', pour: 'pro', mode: 'tous' },
   // (1er déc., lot baisse-notif) docs/passation/2026-12-01-baisse-notif.md : « Personne n'a vu cette annonce depuis N jours → baisser à X € ? ».
   { id: 'baisse-proposee', date: '2026-12-01', titre: 'Baisse proposée aux annonces jamais vues', phrase: 'Jamais sous ton plancher ; Baisser ou Ne plus proposer.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot avis-recus) docs/passation/2026-12-01-avis-recus.md : une notification à chaque avis reçu sur Vinted (Paramètres → Notifications).
@@ -55,6 +67,10 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.474.0 `offreacheteur` · `offrespanneau`) docs/passation/historique-favoris-messages.md (« Offres partout ») : « Faire une offre » à l'acheteur (Vinted) dans VRM et le panneau ; offres Vestiaire et contre-offre Leboncoin dans le panneau.
+  // (1er déc., rafale-plus) l'appareil de VRM en rafale (15 photos d'affilée, rangées au doigt) ; le « + » réunit tout.
+  { id: 'rafale-plus', date: '2026-12-01', titre: 'Photos en rafale, un seul « + »', phrase: 'Plusieurs photos d’affilée, rangées au doigt. Tout dans le « + ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot fiabilite-julien) docs/passation/2026-12-01-fiabilite-julien.md : litige payé, N° des ventes, compte Vestiaire.
+  { id: 'fiabilite-1dec', date: '2026-12-01', titre: 'Plus de litige sur une vente payée', phrase: 'Et chaque vente sans N° le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'offres-partout', date: '2026-12-01', titre: 'Faire une offre à l’acheteur', phrase: 'Dans VRM et le panneau : l’extension tape ton prix.', tab: 'messages', pour: 'tous', mode: 'tous' },
   // (1er déc., Julien : « fais de meilleures stats, plus visuel ») docs/passation/historique-interface-stock.md (« Statistiques plus visuelles »).
   { id: 'stats-visuelles', date: '2026-12-01', titre: 'Statistiques : évolution, écarts et répartition', phrase: 'Vendu, reçu et bénéfice par jour, semaine ou mois.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
