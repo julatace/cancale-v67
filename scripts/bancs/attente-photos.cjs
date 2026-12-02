@@ -311,10 +311,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
     if (pret) { for (let i = 1; i <= 2; i++) { for (let essai = 0; essai < 4 && (await prises()) < i; essai++) { await page.click('[data-ea-raf-declencheur]', { force: true }); await attendre(page, async () => (await prises()) >= i, 4000); } } }
     await page.waitForTimeout(300);
     if (complet) await shot('rafale');
+    const nPrises = await prises();   // les prises RÉELLES (un toucher refait sur une machine chargée peut en faire une de plus)
     await page.click('[data-ea-raf-terminer]', { force: true }).catch(() => {});
-    await attendre(page, async () => B.ids().length === 10, 20000);
+    await attendre(page, async () => B.ids().length === 8 + nPrises, 20000);
     await attendre(page, async () => !(await page.evaluate(PREP)), 8000);
-    dit(pret && B.ids().length === 10 && B.ids().slice(0, 8).join() === 'e1banc-3,e1banc-1,e1banc-0,e1banc-4,e1banc-5,' + neuves.join(), `${nom} R. « Rafale » : l'appareil de VRM, 2 prises ⇒ ajoutées à la fin du dossier`, B.ids());
+    dit(pret && nPrises >= 2 && B.ids().length === 8 + nPrises && B.ids().slice(0, 8).join() === 'e1banc-3,e1banc-1,e1banc-0,e1banc-4,e1banc-5,' + neuves.join(), `${nom} R. « Rafale » : l'appareil de VRM, chaque prise (2 au moins) ajoutée à la fin du dossier`, { nPrises, ids: B.ids() });
     await page.waitForTimeout(400);
     await shot('apres-rafale');
   }
