@@ -73,7 +73,9 @@ export function Invitation({ g, onToast }) {
   const [dit, setDit] = useState('');
   const copie = async (t, ok) => setDit((await copier(t)) ? ok : t);
   const partager = async () => {
-    try { await navigator.share({ title: g.nom, text: tr('gp.inv.texte', { nom: g.nom }), url: lien }); }
+    // Safari ancien, ordinateur sans feuille de partage : le lien est copié à la place (audit-safari D).
+    if (!partagePossible()) { copie(lien, tr('gp.inv.lienCopie')); return; }
+    try { if (typeof navigator.share === 'function') await navigator.share({ title: g.nom, text: tr('gp.inv.texte', { nom: g.nom }), url: lien }); }
     catch (e) { if (!(e && e.name === 'AbortError')) copie(lien, tr('gp.inv.lienCopie')); }
   };
   useEffect(() => { if (dit && onToast) onToast(dit); }, [dit]);

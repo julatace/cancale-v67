@@ -145,17 +145,17 @@
    Une seule couleur d'accent (le plein, un par écran) ; AUCUN orange, ambre, violet ;
    le rouge n'apparaît pas (« à valider » = gras + l'accent). Les DEUX couleurs de
    données (validées par le script de la skill dataviz, clair et sombre) :
-   --gp-serie-1 bleu ardoise, --gp-serie-2 sarcelle ; la médiane = texte secondaire.
+   --gp-serie-1 ardoise (aucun bleu vif : audit-style-vintex S1), --gp-serie-2 sarcelle ; la médiane = texte secondaire.
    ════════════════════════════════════════════════════════════════════════════ */
 .vrm-communaute {
-  --gp-serie-1: #3366B8; --gp-serie-2: #00897B;
+  --gp-serie-1: #3D4B5B; --gp-serie-2: #00897B;
   --gp-fond: var(--n-fond, var(--cm-fond)); --gp-carte: var(--n-carte, var(--cm-carte)); --gp-carte-2: var(--n-carte-2, var(--cm-fond));
   --gp-encre: var(--n-encre, var(--cm-encre)); --gp-encre-2: var(--n-encre-2, var(--cm-doux)); --gp-encre-3: var(--n-encre-3, var(--cm-doux));
   --gp-bord: var(--n-bord, var(--cm-bord)); --gp-bord-ctl: var(--n-bord-controle, #8A8A8A);
   --gp-plein: var(--n-plein, var(--cm-accent)); --gp-sur-plein: var(--n-sur-plein, #fff); --gp-teinte: var(--n-teinte, var(--cm-accent-fond));
   --gp-ease: cubic-bezier(.23, 1, .32, 1);
 }
-:root[data-theme="dark"] .vrm-communaute, .vrm-communaute[data-dark="true"] { --gp-serie-1: #5E92E3; --gp-serie-2: #23A892; }
+:root[data-theme="dark"] .vrm-communaute, .vrm-communaute[data-dark="true"] { --gp-serie-1: #C3CCD7; --gp-serie-2: #23A892; }
 .gp { line-height: 1.4; color: var(--gp-encre); }
 .gp-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .gp-num { font-variant-numeric: tabular-nums; }
