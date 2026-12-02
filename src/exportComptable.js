@@ -184,7 +184,7 @@ export function donneesExportComptable({ periode, recettes = null, achats = null
   const beneficeVentes = avecBenef && avecBenef.length ? Math.round(avecBenef.reduce((t, v) => t + Math.round(v.benefice * 100), 0)) / 100 : null;
   const achatsL = achats ? achats.lignes.map((l) => ({
     id: l.id, date: l.date, plateforme: l.plateforme, fournisseur: l.compte || l.fournisseur || '', reference: l.reference, num: l.num, titre: l.titre,
-    saisi: l.saisi == null ? null : l.saisi, lu: l.source === 'saisi' ? null : l.montant, sourceLue: l.source === 'recu' ? 'reçu Vinted' : l.source === 'article' ? 'article seul (sans port ni frais)' : '', note: l.raison || '',
+    saisi: l.saisi == null ? null : l.saisi, lu: l.source === 'saisi' ? null : l.montant, sourceLue: l.source === 'recu' ? 'reçu Vinted' : l.source === 'article' ? 'article seul (sans port ni frais)' : l.source === 'site' ? 'total payé lu sur ' + (l.plateforme || 'le site') : '', note: l.raison || '',
     facture: mentionFacture(l, factures),
     // (11 nov.) La clé de SA facture jointe (le zip la range) ; '' = aucune.
     factureCle: factures && cleFactureLigne(l) && factures[cleFactureLigne(l)] ? cleFactureLigne(l) : '',

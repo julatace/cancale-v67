@@ -32,6 +32,7 @@
 import { placeCase } from './stockSortie.js';
 import { planchesCases } from './stockRegles.js';
 import { colonneEnPile } from './stockEtageres.js';   // (15 nov.) une colonne peut être en pile sans tout le meuble
+import { prisesDe } from './caseCapacite.js';   // (1er déc., etagere-plusieurs) plusieurs articles dans une case
 
 const estListe = Array.isArray;
 const estObjet = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -52,14 +53,9 @@ export const prixEnTexte = (n) => (n == null ? '' : String(n).replace('.', ','))
 
 // ── Les cases ───────────────────────────────────────────────────────────────
 // Les cases occupées : toute case notée dans `vrm_slots`, quel que soit le N°.
-function casesPrises(slots) {
-  const prises = new Set();
-  for (const k of Object.keys(slots || {})) {
-    const s = slots[k];
-    if (s && s.m != null && Number.isInteger(Number(s.i))) prises.add(String(s.m) + ':' + Number(s.i));
-  }
-  return prises;
-}
+// (1er déc., lot etagere-plusieurs) AVEC le nombre d'articles de chaque case (src/caseCapacite.js) : une case qui
+// tient plusieurs articles reçoit encore un article tant qu'elle a de la place.
+function casesPrises(slots) { return prisesDe(slots || {}); }
 const dims = (m) => ({ cols: Math.max(1, Number(m && m.cols) || 1), rows: Math.max(1, Number(m && m.rows) || 1) });
 
 // Une case peut-elle recevoir un article ? (existe, libre, et — meuble empilé —
@@ -69,7 +65,7 @@ export function caseProposable(m, i, prises) {
   const { cols, rows } = dims(m);
   if (!Number.isInteger(i) || i < 0 || i >= cols * rows) return false;
   const prise = (j) => prises.has(String(m.id) + ':' + j);
-  if (prise(i)) return false;
+  if (prises.pleine ? prises.pleine(m, i) : prise(i)) return false;
   if (m.gravite || colonneEnPile(m, (i % cols) + 1)) {
     const planches = planchesCases(m.planches, cols, rows);
     const r = Math.floor(i / cols), c = i % cols;
@@ -233,7 +229,7 @@ export function opsRanger({ lignes, achat, fiches, slots, couts, meubles, pris, 
     if (l.case && l.case.meubleId != null) {
       const m = (meubles || []).find((x) => x && String(x.id) === String(l.case.meubleId));
       const i = Number(l.case.i), cc = String(l.case.meubleId) + ':' + i;
-      if (!m || vusC.has(cc) || !caseProposable(m, i, prises)) return { ok: false, raison: 'case', ligne: k };
+      if (!m || !caseProposable(m, i, prises)) return { ok: false, raison: 'case', ligne: k };   // (1er déc.) une case pleine refuse ; une case qui tient plusieurs articles en reçoit tant qu'elle a de la place
       vusC.add(cc); prises.add(cc); place = { m: String(m.id), i };
     }
     const id = String((ids && ids[k]) || ('a' + k));
