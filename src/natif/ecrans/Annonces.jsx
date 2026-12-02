@@ -545,7 +545,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           {menu.republier.map(rangeeAction)}
         </Groupe> : null}
         {menu.avance.length || autresAvance.length || !ordinateur ? <Groupe attrs={{ 'data-eg-menu-groupe': 'avance' }}>
-          {menu.avance.length || autresAvance.length ? <Rangee icone={icone('more')} titre={tr('egm.avance')} sousTitre={tr('egm.avanceSous', { n: menu.avance.length + autresAvance.length })} fin="chevron"
+          {menu.avance.length || autresAvance.length ? <Rangee icone={icone('more')} titre={tr('egm.avance')} valeur={String(menu.avance.length + autresAvance.length)} fin="chevron"
             onClick={() => { setMenuActions(false); setMenuAvance(true); }} attrs={{ 'data-eg-avance': String(menu.avance.length + autresAvance.length) }}/> : null}
           {/* (24 nov.) L'affichage vit ici : Liste par défaut, Détaillé (les tuiles) — UNE rangée qui bascule. */}
           {!ordinateur ? <Rangee icone={icone(vueTel === 'liste' ? 'menu' : 'grid')} titre={tr('inv.affichage')} valeur={tr('inv.vue.' + vueTel)}

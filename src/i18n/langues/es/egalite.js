@@ -120,12 +120,12 @@ export default {
   "egalite.d.aReglerN": {"one": "{n} por resolver", "other": "{n} por resolver"},
   // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
   "egm.g.publier": "Publicar",
-  "egm.g.vendre": "Precio y republicación",
+  "egm.g.vendre": "Vender",
   "egm.nouvel": "Nuevo artículo",
-  "egm.partout": "Publicar en otro sitio",
-  "egm.agent": "Publicar sitio por sitio con el asistente",
-  "egm.prixSites": "Cambiar el precio en todas partes",
-  "egm.relierSurs": "Vincular el mismo artículo entre sitios",
+  "egm.partout": "Otro sitio",
+  "egm.agent": "Asistente de publicación",
+  "egm.prixSites": "Precio en todas partes",
+  "egm.relierSurs": "Vincular entre sitios",
   "egm.avance": "Avanzado",
   "egm.avanceSous": {"one": "{n} acción más", "other": "{n} acciones más"}
 };
