@@ -45,8 +45,17 @@ import { installerExtensionIci } from './navigateurExtension.js';
 import { SondesToutVaBien, useLecturesSondes, calculerSondes, gesteSonde } from './SondesToutVaBien.jsx';
 import { bilanSondes } from './toutVaBienSondes.js';
 // (1er déc., lot garde-fraicheur) Un FLUX cassé (ventes, achats… — le 404 du 23 nov.), dit par le serveur (`vrm_fraicheur`).
-import { useIncidentsFraicheur } from './DonneesDu.jsx';
-import { groupesIncidents } from './fraicheurIncidents.js';
+// Chargé À LA DEMANDE (src/DonneesDu.jsx) : ce fichier part avec la ligne de fraîcheur, le démarrage ne grossit pas.
+function useGroupesFraicheur(actif = true) {
+  const [g, setG] = React.useState([]);
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    let fin = null, vivant = true;
+    import('./DonneesDu.jsx').then((m) => { if (vivant) fin = m.abonnerIncidents((l) => setG(m.groupesIncidents(l || []))); }).catch(() => {});
+    return () => { vivant = false; if (fin) fin(); };
+  }, [actif]);
+  return g;
+}
 import { date as dateLangue } from './i18n/index.js';
 
 // La dernière version qui a écrit, n'importe où (les extensions d'avant la 5.327
@@ -211,7 +220,7 @@ export function ToutVaBien({ onComptes }) {
   const sante = useSanteDonnees({ capture: etat });
   const [details, setDetails] = React.useState(false);
   const lectures = useLecturesSondes(etat && etat.comptesPrets ? etat : null);
-  const incidents = useIncidentsFraicheur();
+  const groupesFraicheur = useGroupesFraicheur();
   if (etat === undefined || !etat.comptesPrets) return <div className="vrm-tvb" data-tout-va-bien="lecture"><Groupe><Rangee titre={tr('tvb.verif')} attrs={{ 'data-tvb-resume': '' }}/></Groupe></div>;
   const { appareils, pannes, lignes, passu, maintenant } = etat;
   const av = aVoirCapture(etat, { etatVersion, attendue: EXT_ATTENDUE });
@@ -221,7 +230,7 @@ export function ToutVaBien({ onComptes }) {
     nav, pannes: (pannes || []).map((x) => ({ ...x, nom: noms.get(`${x.plateforme}:${x.id}`) || '' })), lignes, appareils: appareils || [], versionDe: (a) => etatVersion(a, EXT_ATTENDUE),
     ancienInconnu: !!av.ancienInconnu, controle: (fiab && fiab.points ? fiab.points : []).filter((x) => x.source === 'controle'),
     donnees: sante && Number.isFinite(sante.nAFaire) ? sante.nAFaire : null, passu, formes: formes ? formes.length : 0,
-    fraicheur: groupesIncidents(incidents || []),
+    fraicheur: groupesFraicheur,
   });
   const inst = installerExtensionIci();
   const faire = (g) => {

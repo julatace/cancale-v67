@@ -454,7 +454,7 @@ function scene23nov() {
     const vn = fs.readFileSync(path.join(R, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
     dit((vn.match(/<DonneesDu flux=\{\['ventes', 'commandes'\]\}/g) || []).length === 3 && /<DonneesDu flux=\{\['ventes', 'commandes'\]\}/.test(compta) && /<DonneesDu flux=\{\['achats'\]\}/.test(compta), 'A6 Ventes (téléphone, ordinateur, chaque onglet) et Achats portent « données du … »');
     const tvb = fs.readFileSync(path.join(R, 'src', 'ToutVaBien.jsx'), 'utf8');
-    dit(/useIncidentsFraicheur\(/.test(tvb) && /type === 'fraicheur'/.test(tvb), 'A7 « Tout va bien ? » dit l’incident');
+    dit(/import\('\.\/DonneesDu\.jsx'\)/.test(tvb) && !/^import [^;]*DonneesDu/m.test(tvb) && /type === 'fraicheur'/.test(tvb), 'A7 « Tout va bien ? » dit l’incident (module chargé à la demande : le démarrage ne grossit pas)');
   });
 
   console.log(`\n${ok} ✅ · ${ko} ❌`);

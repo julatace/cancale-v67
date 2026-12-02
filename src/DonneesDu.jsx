@@ -31,6 +31,15 @@ function relire(force = false) {
   if (memoire.vol || (!force && memoire.val !== undefined && Date.now() - memoire.at < RELIRE_MS)) return;
   memoire.vol = lireLigne().then((val) => { memoire = { at: Date.now(), val, vol: null }; abonnes.forEach((f) => f(val)); });
 }
+// Pour un écran qui charge ce module À LA DEMANDE (« Tout va bien ? » : le démarrage ne grossit pas) :
+// `fn(liste)` à chaque lecture ; rend de quoi se désabonner.
+export function abonnerIncidents(fn) {
+  abonnes.add(fn);
+  if (memoire.val !== undefined) fn(memoire.val);
+  relire();
+  return () => { abonnes.delete(fn); };
+}
+export { groupesIncidents } from './fraicheurIncidents.js';
 // Trois états : undefined (on lit) · null (pas su) · la liste des incidents en cours.
 export function useIncidentsFraicheur() {
   const [val, setVal] = React.useState(memoire.val);
