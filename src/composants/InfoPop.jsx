@@ -56,7 +56,7 @@ export function InfoPop({ resume, puces, phrase, titre, sousTitre, ton = 'neutre
         <div className="vrm-pop-chips" role="group" aria-label={titre || ''}>
           {liste.map((x, i) => (
             <button key={i} type="button" className={`vrm-pop-chip${x.ton === 'ambre' ? ' is-ambre' : ''}`} data-popup-ouvrir={i === 0 ? nom : undefined} data-popup-chip={nom}
-              aria-haspopup="dialog" aria-expanded={ouvert} title={phrase || undefined} onClick={ouvrir}>{x.texte}</button>
+              aria-haspopup="dialog" aria-expanded={ouvert} title={phrase || undefined} onClick={ouvrir} {...(x.attrs || {})}>{x.texte}</button>
           ))}
         </div>
       ) : (

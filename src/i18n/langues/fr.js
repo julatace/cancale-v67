@@ -4,6 +4,7 @@
 // absente d'une langue, une variable `{x}` qui n'est pas la même partout, ou un pluriel
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
+import ecran_numeros_debutant from './fr/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
 import ecran_cloture_simple from './fr/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
 import ecran_argent_simple from './fr/argentSimple.js';   // (1er déc.) Argent simple   // (1er déc.) « Clôturer l'année » simple
 import ecran_tableau_entreprise from './fr/tableauEntreprise.js';   // (1er déc.) « Ton entreprise » (propriétaire)
@@ -43,7 +44,8 @@ import ecran_sneakers from './fr/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './fr/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './fr/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './fr/aDistance.js';
-import ecran_serveur from './fr/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
+import ecran_serveur from './fr/serveur.js';
+import ecran_brancher from './fr/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './fr/agir.js';
 import ecran_contre_offre from './fr/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './fr/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -66,7 +68,8 @@ import ecran_ext5428 from './fr/ext5428.js';   // (21 nov.) ext. 5.428   // (21 
 import ecran_relier_retires from './fr/relierRetires.js';   // (21 nov.) relier ce qui est chez moi, colis non retirés, remboursés hors dépenses
 import ecran_colis_non_retire from './fr/colisNonRetire.js';   // (30 nov.) colis pas retiré : retourné, remboursé
 import ecran_achats_suivi from './fr/achatsSuivi.js';   // (29 nov.) Achats : transporteur, suivi, point et code de chaque achat
-import ecran_achats_colis from './fr/achatsColis.js';   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
+import ecran_achats_colis from './fr/achatsColis.js';
+import ecran_achats_kops from './fr/achatsKops.js';   // (2 déc.) Achats comme Kops   // (1er déc.) Achats : point exact, transporteur, filtres, actions de la sélection
 import ecran_verre2 from './fr/verre2.js';   // (15 nov.) écrans en verre, 2   // (15 nov.) « Argent à venir »
 import ecran_fiched from './fr/fiched.js';
 import ecran_vente_mail from './fr/venteMail.js';   // (24 nov.) la vente vue par e-mail et son annonce
@@ -169,6 +172,7 @@ import ecran_alertesGroupees from './fr/alertesGroupees.js';   // (30 nov.) les 
 import ecran_sites_soignes from './fr/sitesSoignes.js';   // (28 nov.) les pages des sites soignées
 import ecran_compta_finitions from './fr/comptaFinitions.js';   // (28 nov.) finitions de la compta   // (27 nov.) prix manquants, lecture ancienne, ordinateur éteint
 import ecran_messages_parfaits from './fr/messagesParfaits.js';   // (28 nov.) Messages : photo de profil, statut de l'extension, contre-offre
+import ecran_debutant2 from './fr/debutant2.js';   // (1er déc., debutant-2) Messages et Stock pour un débutant
 import ecran_extension from './fr/extension.js';   // (19 nov., demande H) la page « Extension »   // (19 nov.) « VRM natif » : les composants de src/natif/
 import ecran_accompagnement_demarrage from './fr/accompagnementDemarrage.js';   // (23 nov.) Bien démarrer : l'accompagnement animé
 import ecran_litiges_tous from './fr/litigesTous.js';   // (23 nov.) Litiges et retours, tous les sites
@@ -437,7 +441,7 @@ export default {
   "ecran.semaine": "Ma semaine",
   "ecran.settings": "Paramètres",
   "ecran.stockvinted": "Stock Vinted",
-  "ecran.vintedaccounts": "Comptes liés",
+  "ecran.vintedaccounts": "Mes comptes",
   // ── profil
   "profil.appareils": "Appareils connectés",
   "profil.changerPhoto": "Changer ma photo",
@@ -2518,6 +2522,7 @@ export default {
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,
+  ...ecran_brancher,
   ...ecran_connexions_ext,
   ...ecran_agir,
   ...ecran_messagesPro,
@@ -2561,6 +2566,7 @@ export default {
   ...ecran_sites_soignes,
   ...ecran_compta_finitions,
   ...ecran_messages_parfaits,
+  ...ecran_debutant2,
   ...ecran_export_compta,
   ...ecran_paires_dorment,
   ...ecran_boutons_donnees,
@@ -2569,6 +2575,7 @@ export default {
   ...ecran_banque_factures,
   ...ecran_achats_suivi,
   ...ecran_achats_colis,
+  ...ecran_achats_kops,
   ...ecran_colis_non_retire,
   ...ecran_parcours_recherche,
   ...ecran_vc_accepter_offre,
@@ -2580,4 +2587,5 @@ export default {
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,
   ...ecran_installer,
+  ...ecran_numeros_debutant,
 };

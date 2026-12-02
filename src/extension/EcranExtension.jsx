@@ -15,22 +15,17 @@
 import React from 'react';
 import { tr, heure as heureLoc, dateRelative } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Bouton, Attente, poserIcone, iconePosee } from '../natif/index.js';
-import { pageExtension } from './peutFaire.js';
-import { useLignesActions } from '../JaugeActions.jsx';
-import { jaugeDuCompte, toutArreteDe } from '../jaugeActions.js';
-import { useReglageDiscretion } from '../Discretion.jsx';
-import { avecReprise, avecToutArrete, CLE_DISCRETION } from '../discretion.js';
+import { avecReprise, avecToutArrete } from '../discretion.js';
+import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) les lectures, partagées avec « Mes comptes »
+import { TeteBrancher, ChecklistBrancher, FeuilleOrdinateur, detailsBrancher, URLS_SITES } from '../brancher/Brancher.jsx';
 import { installerExtensionIci, pageExtensionsIci } from '../navigateurExtension.js';
-import { Icon, SUPABASE_URL, sbAuth, load, save, vmrCmd, lireCapturesDetail, useComptesAutresSites, faitsExtensionApp, useExtVivante, useSansSouris, brancherExtensionApp } from '../App.jsx';
-import { nomCompteLie } from '../comptesLies.js';
+import { Icon, load, save, vmrCmd, brancherExtensionApp, EXT_ATTENDUE } from '../App.jsx';
 import { useComptesBloques, choixComptesBloquesChange } from '../compteBloqueEtat.js';
 import { CLE_COMPTES_BLOQUES, cbPhase, choixPose } from '../compteBloque.js';
 import EnDirect from './EnDirect.jsx';   // (21 nov., ext. 5.428) « En direct »
 import ObservationVinted from './ObservationVinted.jsx';   // (24 nov., ext. 5.440.3) « Observer Vinted (10 min) »
 import './extension.css';
 
-const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
-const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
 
 // « il y a 3 min » dans la langue (Intl), jamais une date inventée.
@@ -46,33 +41,7 @@ export function ilYa(ms, maintenant = Date.now()) {
 const avecHeures = (vars) => { const o = { ...(vars || {}) }; if (typeof o.heure === 'number') o.heure = heureLoc(o.heure); return o; };
 const dire = (cle, vars) => tr(cle, avecHeures(vars));
 
-// ── Lectures ────────────────────────────────────────────────────────────────
-// Les navigateurs du compte : `undefined` on lit · `null` pas su · liste.
-function useAppareils(actif) {
-  const [v, setV] = React.useState(undefined);
-  React.useEffect(() => {
-    if (!actif) return undefined;
-    let mort = false;
-    const lire = () => fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.ext_appareil_*&select=id,ver:data->>ver,atMs:data->>atMs,nav:data->appareil->>nav,sys:data->appareil->>systeme,vus:data->vus&order=meta->>atMs.desc.nullslast,id.asc&limit=30`, { headers: sbAuth(), cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      .then((rows) => { if (mort) return; setV(Array.isArray(rows) ? rows.map((x) => ({ id: String(x.id || '').replace(/^ext_appareil_/, ''), ver: String(x.ver || ''), atMs: Number(x.atMs) || 0,
-        nom: [NOMS_NAV[x.nav] || '', NOMS_SYS[x.sys] || ''].filter(Boolean).join(' · '), vus: x.vus && typeof x.vus === 'object' ? x.vus : {} })).filter((x) => x.atMs > 0) : null); });
-    lire();
-    const m = setInterval(lire, 120000);
-    return () => { mort = true; clearInterval(m); };
-  }, [actif]);
-  return v;
-}
-function useLectures(actif) {
-  const [v, setV] = React.useState(undefined);
-  React.useEffect(() => { if (!actif) return undefined; let mort = false; lireCapturesDetail().then((d) => { if (!mort) setV(d ? d.by : null); }).catch(() => { if (!mort) setV(null); }); return () => { mort = true; }; }, [actif]);
-  return v;
-}
-function useMaintenant(ms = 20000) {
-  const [t, setT] = React.useState(() => Date.now());
-  React.useEffect(() => { const m = setInterval(() => setT(Date.now()), ms); return () => clearInterval(m); }, [ms]);
-  return t;
-}
+// ── Lectures : src/brancher/useBrancher.js (1er déc. : la même pour « Brancher VRM » et « Mes comptes »). ──
 
 // ── Morceaux ────────────────────────────────────────────────────────────────
 // « Pourquoi ? » : une ligne repliée par état (rien d'affiché tant qu'on ne la touche pas).
@@ -175,17 +144,12 @@ function FileEnDirect({ file, toutArreter = null }) {
   );
 }
 
-export default function EcranExtension({ comptesVinted, ecarte = () => false, faits: faitsForces = null }) {
+export default function EcranExtension({ comptesVinted, ecarte = () => false, faits: faitsForces = null, onNav = null }) {
   if (!iconePosee()) poserIcone(Icon);
-  useExtVivante();
-  const sansSouris = useSansSouris();
-  const maintenant = useMaintenant();
-  const appareils = useAppareils(true);
-  const lus = useLectures(true);
-  const [rows] = useLignesActions('', true);
-  const [autresSites] = useComptesAutresSites(true);
-  const [reg, ecrire] = useReglageDiscretion();
+  // (1er déc., brancher-vrm) Les lectures et l'état du branchement : src/brancher/useBrancher.js (la règle : etatBrancher.js).
+  const { faits, vm, etat, ecrire, brut, maintenant } = useBrancher({ comptesVinted, ecarte, faitsForces });
   const [ouverts, setOuverts] = React.useState({});
+  const [feuilleOrdi, setFeuilleOrdi] = React.useState(false);
   const cb = useComptesBloques();
   // SON toucher : la même écriture que la question de la coque (src/CompteBloque.jsx `ecrire`), relue juste avant.
   const choisirBloque = (uid, quoi) => {
@@ -198,70 +162,58 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
     choixComptesBloquesChange();
   };
   const bloque = cb.etats && typeof cb.etats === 'object' ? { etats: cb.etats, choix: cb.choix || {}, choisir: choisirBloque } : null;
-
-  const liste = Array.isArray(comptesVinted) ? comptesVinted.filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id))) : [];
-  const vinted = liste.map((a) => ({ id: String(a.vinted_user_id), nom: String(a.login || '') }));
-  const lbc = Array.isArray(autresSites && autresSites.leboncoin) ? autresSites.leboncoin.map((c) => ({ id: c.id, nom: nomCompteLie(c), ouvert: !!c.ouvert, lu: c.lu })) : [];
-  const vc = Array.isArray(autresSites && autresSites.vestiaire) ? autresSites.vestiaire.map((c) => ({ id: c.id, nom: nomCompteLie(c), ouvert: !!c.ouvert, lu: c.lu, nonIdentifie: !!c.nonIdentifie })) : [];
-  const jauges = {};
-  for (const c of vinted) jauges[c.id] = rows === undefined ? undefined : jaugeDuCompte(rows, c.id, maintenant);
-  const brut = load(CLE_DISCRETION, null);
-  const faits = faitsForces || {
-    ...faitsExtensionApp(sansSouris),
-    maintenant,
-    appareils: Array.isArray(appareils) ? appareils : [],
-    comptes: { vinted, leboncoin: lbc, vestiaire: vc },
-    lus: { vinted: lus || {} },
-    jauges,
-    reprises: reg.reprises || {},
-    toutArrete: toutArreteDe(Array.isArray(rows) ? rows : [], brut && brut.tout),
-  };
-  const vm = pageExtension(faits);
   const nav = vm.navigateur;
 
   const reprendre = (uid) => ecrire(avecReprise(brut && typeof brut === 'object' ? brut : {}, uid));
   const reprendreTout = () => { ecrire(avecToutArrete(brut && typeof brut === 'object' ? brut : {}, false, Date.now())); try { vmrCmd({ cmd: 'toutArreter', on: false }); } catch (_) {} };
   const inst = installerExtensionIci();
-  const plein = nav.geste === 'installer' || nav.geste === 'mettre-a-jour'
-    ? <Bouton variante="plein" onClick={() => { try { window.open(inst.lien, inst.boutique ? '_blank' : '_self', 'noopener'); } catch (_) {} }} attrs={{ 'data-ext-plein': nav.geste }}>{tr('ext.geste.' + nav.geste)}</Bouton>
-    : nav.geste === 'recharger' ? <Bouton variante="plein" onClick={() => { try { window.location.reload(); } catch (_) {} }} attrs={{ 'data-ext-plein': 'recharger' }}>{tr('ext.geste.recharger')}</Bouton>
-    : nav.geste === 'brancher' ? <Bouton variante="plein" onClick={() => { try { brancherExtensionApp(); } catch (_) {} }} attrs={{ 'data-ext-plein': 'brancher' }}>{tr('ext.geste.brancher')}</Bouton>
-    : null;
-  const consigne = nav.geste === 'extensions' ? tr(nav.code === 'plusieurs' ? 'ext.geste.extensionsDeux' : 'ext.geste.extensions', { page: pageExtensionsIci() })
-    : nav.geste === 'ordinateur' ? tr('ext.geste.ordinateur') : '';
-  const etapesFaites = vm.etapes.every((e) => e.fait === true);
+  // LE geste d'un bouton (verdict ou étape) : chacun mène là où l'ancienne page menait — rien de neuf n'est écrit.
+  const ouvrir = (u) => { try { window.open(u, '_blank', 'noopener'); } catch (_) {} };
+  const geste = (g, x) => {
+    if (g === 'installer' || g === 'mettre-a-jour') { try { window.open(inst.lien, inst.boutique ? '_blank' : '_self', 'noopener'); } catch (_) {} return; }
+    if (g === 'recharger' || g === 'revoir') { try { window.location.reload(); } catch (_) {} return; }
+    if (g === 'brancher') { try { brancherExtensionApp(); } catch (_) {} return; }
+    if (g === 'ordinateur' || g === 'maj-ordinateur') { setFeuilleOrdi(true); return; }
+    if (g === 'ouvrir-vinted') { ouvrir(URLS_SITES.vinted); return; }
+    if (g === 'ouvrir-leboncoin') { ouvrir(URLS_SITES.leboncoin); return; }
+    if (g === 'ouvrir-vestiaire') { ouvrir(URLS_SITES.vestiaire); return; }
+    if (g === 'reprendre') { const c = x && (x.compte || (x.vars && x.vars.compte && etat.comptes.find((k) => k.etat === 'verif'))); if (c && c.id) reprendre(c.id); return; }
+    if (g === 'reprendre-tout') { reprendreTout(); return; }
+    if (g === 'relier-ebay') { if (onNav) onNav('adistance'); return; }
+    if (g === 'serveur') { if (onNav) onNav('serveur'); }
+  };
+  const consigne = nav.geste === 'extensions' ? tr(nav.code === 'plusieurs' ? 'ext.geste.extensionsDeux' : 'ext.geste.extensions', { page: pageExtensionsIci() }) : '';
   // Le compte ouvert ICI est déplié d'office ; les autres sur son toucher.
   const deplie = (c) => (ouverts[`${c.site}:${c.id}`] != null ? ouverts[`${c.site}:${c.id}`] : c.ouverture === 'ici' || c.ouverture === 'relais' || c.etat.ton === 'geste');
   const chargement = comptesVinted === undefined;
+  const g0 = etat.global.geste;
+  // Les bancs d'avant lisent `data-ext-plein` sur LE bouton plein (installer, mettre à jour, recharger, brancher).
+  const attrsPlein = ['installer', 'mettre-a-jour', 'recharger', 'brancher'].includes(g0) && etat.global.etape !== 'comptes' ? { 'data-ext-plein': g0 } : null;
+  const details = detailsBrancher({ etat, vm, faits, attendue: EXT_ATTENDUE, maintenant });
+  if (consigne) details.installer.push(consigne);
 
   return (
-    <Page titre={tr('ext.titre')} plein={plein} attrs={{ 'data-ecran-extension': '', 'data-ext-nav': nav.code, 'data-ext-pastille': vm.pastille.code }}>
-      <Groupe titre={tr('ext.groupe.navigateur')} attrs={{ 'data-ext-groupe': 'navigateur' }}>
-        <Rangee titre={dire(nav.cle, nav.vars)} lignes={2} ton={nav.ton === 'geste' ? 'ambre' : 'neutre'} sousTitre={consigne} attrs={{ 'data-ext-nav-phrase': nav.code }}/>
-        {vm.avertissements.map((a) => <Rangee key={a.code} titre={dire(a.cle, a.vars)} lignes={2} ton="ambre" fin={a.geste ? 'chevron' : null} onClick={a.geste === 'reprendre-tout' ? reprendreTout : null} attrs={{ 'data-ext-avert': a.code }}/>)}
-        <Pourquoi cle={nav.pourquoi || (vm.avertissements[0] && vm.avertissements[0].pourquoi)} id={'nav-' + nav.code}/>
-      </Groupe>
+    <Page titre={tr('br.titre')} attrs={{ 'data-ecran-extension': '', 'data-ext-nav': nav.code, 'data-ext-pastille': vm.pastille.code, 'data-br-global': etat.global.code }}>
+      {/* (1er déc., brancher-vrm) UN état en tête, puis les quatre étapes cochées sur les vrais états. */}
+      <TeteBrancher etat={etat} onGeste={geste} Icon={Icon} attrsBouton={attrsPlein}/>
+      <ChecklistBrancher etat={etat} onGeste={geste} Icon={Icon} details={details} onEtape={onNav ? (cle) => onNav(cle === 'serveur' ? 'serveur' : 'adistance') : null}/>
+      <FeuilleOrdinateur ouverte={feuilleOrdi} onFermer={() => setFeuilleOrdi(false)}/>
 
-      {/* (21 nov., ext. 5.428 `endirect`) Ce que fait l'extension en ce moment, et « Tout arrêter ». */}
-      {!chargement && faits.ext && faits.ext.present ? <EnDirect lieu="extension" etatForce={faitsForces ? (faits.ext.etat === undefined ? undefined : faits.ext.etat) : undefined}/> : null}
-      {/* (21 nov., ext. 5.433 `filevisible` · `pauseapres`) EN DIRECT : la file d'actions de l'extension de CE navigateur — ce qui
-          passe, combien attendent, la pause. « Pause après celle-ci » : l'action en cours finit jusqu'à sa dernière preuve, puis
-          rien d'autre ne part avant « Reprendre » ; « Tout arrêter » garde son comportement. Rien n'est recalculé ici. */}
-      {!chargement && faits.ext && faits.ext.present ? <FileEnDirect file={faits.ext.etat && faits.ext.etat.file}/> : null}
-
-      {/* (19 nov. soir, référence « Profils vendeur ») UNE carte « Comptes détectés et liés » : une rangée par compte (initiale,
-          pseudo, « vu ici » quand l'extension de CE navigateur le voit, navigateur · version de l'extension, « Lié »). Les mêmes
-          comptes et la même ouverture que les groupes dessous (`pageExtension`) ; délier reste dans Paramètres → Comptes. */}
-      {!chargement && vm.sites.some((s) => s.comptes.length) ? (
-        <Groupe titre={tr('ext.groupe.lies')} pied={tr('ext.lies.pied')} attrs={{ 'data-ext-groupe': 'lies' }}>
-          {vm.sites.flatMap((s) => s.comptes).map((c) => {
-            const ici = c.ouverture === 'ici' || c.ouverture === 'relais';
-            return <Rangee key={`lie:${c.site}:${c.id}`} icone={<span className="n-ext-initiale" aria-hidden="true">{String(c.nom || '?').trim().charAt(0).toUpperCase() || '?'}</span>}
-              titre={c.nom || '—'} sousTitre={[NOMS_SITES[c.site], ici ? tr('ext.lies.ici') : '', faits.ext && faits.ext.version ? tr('ext.lies.version', { v: faits.ext.version }) : ''].filter(Boolean).join(' · ')}
-              valeur={tr('ext.lies.lie')} attrs={{ 'data-ext-lie': `${c.site}:${c.id}`, 'data-ext-lie-ici': ici ? '1' : '0' }}/>;
-          })}
+      {vm.avertissements.length ? (
+        <Groupe attrs={{ 'data-ext-groupe': 'avertissements' }}>
+          {vm.avertissements.map((a) => <Rangee key={a.code} titre={dire(a.cle, a.vars)} lignes={2} fin={a.geste ? 'chevron' : null} onClick={a.geste === 'reprendre-tout' ? reprendreTout : null} attrs={{ 'data-ext-avert': a.code }}/>)}
+          <Pourquoi cle={vm.avertissements[0] && vm.avertissements[0].pourquoi} id={'avert-' + vm.avertissements[0].code}/>
         </Groupe>
       ) : null}
+
+      {/* (2 déc., Julien : « je ne veux plus de texte ») Tout le reste (en direct, santé, ce que VRM peut faire compte par compte,
+          les autres navigateurs, « Observer Vinted ») est replié sous « Détails » : présent, à un toucher, jamais au premier niveau. */}
+      <details className="n-pourquoi n-br-plus" data-ext-details="">
+        <summary>{tr('br.details')}</summary>
+      {/* (21 nov., ext. 5.428 `endirect`) Ce que fait l'extension en ce moment, et « Tout arrêter ». */}
+      {!chargement && faits.ext && faits.ext.present ? <EnDirect lieu="extension" etatForce={faitsForces ? (faits.ext.etat === undefined ? undefined : faits.ext.etat) : undefined}/> : null}
+      {/* (21 nov., ext. 5.433 `filevisible` · `pauseapres`) EN DIRECT : la file d'actions de l'extension de CE navigateur. */}
+      {!chargement && faits.ext && faits.ext.present ? <FileEnDirect file={faits.ext.etat && faits.ext.etat.file}/> : null}
 
       {/* (21 nov., ext. 5.420 `santecomptes`) LA SANTÉ DE CHAQUE COMPTE : l'état calculé par l'extension de CE navigateur
           (Bon · Attention · Pause, la raison et quoi faire) — rien n'est recalculé ici ; pas dit ⇒ « — » et la raison. */}
@@ -271,20 +223,14 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
             const v = c.sante || { etat: 'passu', raison: 'passu' };
             const h = Number(v.jusqua) > 0 ? heureLoc(Number(v.jusqua)) : '';
             const n = (x) => (x == null ? '—' : String(x));
-            return <Rangee key={'sante:' + c.uid} titre={c.nom || c.uid} lignes={2} ton={v.etat === 'pause' || v.etat === 'attention' ? 'ambre' : 'neutre'}
+            return <Rangee key={'sante:' + c.uid} titre={c.nom || c.uid} lignes={2}
               sousTitre={tr('ext.sante.r.' + v.raison, { h }) + ' · ' + tr('ext.sante.chiffres', { h: c.h == null ? '—' : (c.maxH == null ? n(c.h) : n(c.h) + '/' + n(c.maxH)), j: c.j == null ? '—' : (c.maxJ == null ? n(c.j) : n(c.j) + '/' + n(c.maxJ)), f: n(c.favJour) })}
               valeur={tr('ext.sante.e.' + v.etat)} valeurForte attrs={{ 'data-ext-sante': c.uid, 'data-ext-sante-etat': v.etat, 'data-ext-sante-raison': v.raison }}/>;
           }) : <Rangee titre="—" sousTitre={tr('ext.sante.pasSu')} attrs={{ 'data-ext-sante': 'pas-su' }}/>}
         </Groupe>
       ) : null}
 
-      {!etapesFaites ? (
-        <Groupe titre={tr('ext.groupe.premier')} attrs={{ 'data-ext-groupe': 'premier' }}>
-          {vm.etapes.map((e) => <Rangee key={e.cle} titre={tr('ext.etape.' + e.cle)} lignes={2} valeur={e.fait === true ? tr('ext.etape.vu') : e.fait === null ? tr('ext.etape.encours') : tr('ext.etape.attente')} valeurForte={e.fait === true}
-            fin={e.fait === true ? 'coche' : null} attrs={{ 'data-ext-etape': e.cle, 'data-ext-fait': e.fait === true ? '1' : e.fait === null ? '?' : '0' }}/>)}
-        </Groupe>
-      ) : null}
-
+      {/* Ce que VRM peut faire, compte par compte (repliés, sauf celui ouvert ici) — la règle `pageExtension`. */}
       {chargement ? <Attente forme="rangees" n={4}/> : vm.sites.map((s) => s.comptes.map((c) => (
         <CompteGroupe key={`${s.site}:${c.id}`} c={c} maintenant={maintenant} ouvert={deplie(c) || !!(bloque && c.site === 'vinted' && cb.bloques.has(String(c.id)))} onReprendre={reprendre} bloque={bloque}
           onBascule={() => setOuverts((o) => ({ ...o, [`${c.site}:${c.id}`]: !deplie(c) }))}/>
@@ -297,9 +243,9 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
         </Groupe>
       ) : null}
 
-      {/* (24 nov., ext. 5.440.3 `observation`) « Observer Vinted (10 min) » : le chemin de la page Vinted pendant un envoi à un
-          favori (à la main ou avec un autre outil), formes seulement ; la frise en lecture seule. */}
+      {/* (24 nov., ext. 5.440.3 `observation`) « Observer Vinted (10 min) ». */}
       {!chargement ? <ObservationVinted/> : null}
+      </details>
     </Page>
   );
 }
