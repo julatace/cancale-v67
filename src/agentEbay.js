@@ -47,7 +47,7 @@ export const REGLES_AGENT_DEFAUT = Object.freeze({
 // sert qu'au banc. `audit-agent-ebay.cjs` compare leurs sorties.
 export const cleNumAgent = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 export const normTexte = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();

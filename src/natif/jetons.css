@@ -76,20 +76,31 @@
     --n-graphe-barre-fort: #555555;
     --n-graphe-ligne: var(--n-vert);  /* le bénéfice : la seule couleur des données */
 
-    /* ── typographie (échelle réduite de Vintex : 22 · 15 · 14 · 13 · 12 · 10,5 ; chiffre 30) ── */
+    /* ── typographie (1er déc. 2026, Julien : « Passe à 15 px, fais quelque chose de mieux et de plus pro ») ──
+       UNE échelle de 8 tailles au rapport ≈ 1,2 : 12 · 13 · 15 · 17 · 20 · 26/28 · 34 (+ 10,5 de la barre d'onglets, hors
+       échelle). Corps 15/22. Interlignes au pas de 2 (16 · 18 · 20 · 22 · 24 · 28 · 32 · 34 · 40), hauteurs de bloc au pas de 4.
+       Approche négative sur ce qui est grand (-0,02 em), rien sur le corps. Justification ligne à ligne : DESIGN.md §2.
+       Avant (21 nov., « comme Vintex ») : 22 · 15 · 14 · 13 · 12 · 10,5 ; chiffre 30. */
     --n-police: -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
-    --n-t-affiche: 700 30px/36px var(--n-police);
-    --n-t-grand: 700 22px/28px var(--n-police);
-    --n-t-section: 700 15px/20px var(--n-police);
-    --n-t-barre: 600 15px/20px var(--n-police);
-    --n-t-corps: 400 14px/20px var(--n-police);
-    --n-t-corps-fort: 600 14px/20px var(--n-police);
-    --n-t-controle: 500 14px/20px var(--n-police);   /* le libellé d'un bouton */
-    --n-t-second: 400 13px/18px var(--n-police);
+    --n-t-affiche: 700 34px/40px var(--n-police);    /* LE chiffre d'un écran */
+    --n-t-grand: 700 28px/34px var(--n-police);      /* titre d'écran au téléphone (26/32 à l'ordinateur, plus bas) */
+    --n-t-chiffre: 600 22px/28px var(--n-police);    /* le chiffre d'une case, d'une tuile (Reçu, Bénéfice…) */
+    --n-t-section: 600 17px/24px var(--n-police);    /* sous-titre : titre de section, hors de la carte */
+    --n-t-barre: 600 17px/22px var(--n-police);      /* titre de la barre du haut, d'une feuille */
+    --n-t-corps: 400 15px/22px var(--n-police);      /* LE corps : texte, rangée */
+    --n-t-corps-fort: 600 15px/22px var(--n-police); /* un prix, un nom qui compte */
+    --n-t-controle: 500 15px/20px var(--n-police);   /* le libellé d'un bouton (dans 36 dessinés) */
+    --n-t-second: 400 13px/18px var(--n-police);     /* légende : la ligne grise sous un titre */
     --n-t-second-fort: 600 13px/18px var(--n-police);
-    --n-t-legende: 400 12px/16px var(--n-police);
+    --n-t-groupe: 600 13px/18px var(--n-police);     /* l'en-tête d'un groupe (gris, en minuscules — jamais de capitales) */
+    --n-t-legende: 400 12px/16px var(--n-police);    /* méta : date, compteur, étiquette */
     --n-t-legende-fort: 600 12px/16px var(--n-police);
     --n-t-onglet: 500 10.5px/12px var(--n-police);   /* le libellé de la barre d'onglets, nulle part ailleurs */
+    /* l'approche (letter-spacing) va avec la taille : serrée en grand, nulle au corps */
+    --n-ap-affiche: -0.02em;
+    --n-ap-grand: -0.02em;
+    --n-ap-section: -0.01em;
+    --n-chiffres: tabular-nums;                      /* montants, N°, compteurs : des chiffres qui s'alignent */
 
     /* ── mesures (grille de 4) ── */
     --n-marge: 16px;
@@ -179,6 +190,11 @@
     --n-graphe-barre: #4A5058;
     --n-heros: #2E3339; --n-heros-2: #2E3339; --n-sur-heros: #F1F4F2; /* (24 nov., #1320) le chiffre du héros en blanc la nuit (il héritait de l'encre du clair) */ --n-heros-trait: rgb(255 255 255 / .14); --n-sur-heros-2: rgb(244 244 242 / .82);   /* sur l'ardoise la plus claire : ≥ 4,5:1 */   /* le héros : l'ardoise bleutée du bouton de vrm.center, il se détache du fond gris */
     --n-graphe-barre-fort: #8A8A94;
+  }
+
+  /* À l'ordinateur, le titre d'écran descend d'un cran (26/32) : il vit dans une colonne, pas sur tout l'écran. */
+  @media (min-width: 1024px) {
+    :root { --n-t-grand: 700 26px/32px var(--n-police); }
   }
 
   @media (prefers-reduced-motion: reduce) {

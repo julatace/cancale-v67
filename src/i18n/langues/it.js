@@ -166,6 +166,7 @@ import ecran_achats_hors_vinted from './it/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './it/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './it/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './it/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_baisse_prop from './it/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './it/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
@@ -2124,6 +2125,7 @@ export default {
   "pasEnLigne.titre": "Acquistati, non in vendita",
   "pasEnLigne.sousTitre": "Su nessun sito",
   "pasEnLigne.carte.titre": { one: "{n} articolo acquistato non in vendita", other: "{n} articoli acquistati non in vendita" },
+  "pasEnLigne.carte.titreAuMoins": { one: "Almeno {n} articolo acquistato non pubblicato", other: "Almeno {n} articoli acquistati non pubblicati" },
   "pasEnLigne.carte.detail": { one: "Da più di {n} giorno, su nessun sito", other: "Da più di {n} giorni, su nessun sito" },
   "pasEnLigne.seuil": "Da più di",
   "pasEnLigne.seuilJours": { one: "{n} g", other: "{n} g" },
@@ -2147,7 +2149,16 @@ export default {
   "pasEnLigne.manque.sansNumero": { one: "{n} annuncio senza N°", other: "{n} annunci senza N°" },
   "pasEnLigne.manque.pasRelies": { one: "{n} annuncio non collegato a un acquisto", other: "{n} annunci non collegati a un acquisto" },
   "pasEnLigne.voirAnnonces": "Collega i miei annunci",
-  "pasEnLigne.pourquoi": "Un articolo conta qui solo se la lettura completa di ciascun tuo account, di meno di 24 h, non lo mostra da nessuna parte — per il suo N° o l’acquisto collegato, mai per il titolo.",
+  // (1er déc., achetés-pas-en-ligne) un nombre, une phrase, un manque en une ligne
+  "pasEnLigne.auMoins": "Almeno {n}",
+  "pasEnLigne.rienProuve": "Niente di provato per ora",
+  "pasEnLigne.aucun": { one: "Nessuno da più di {n} giorno", other: "Nessuno da più di {n} giorni" },
+  "pasEnLigne.pourquoiTitre": "Perché?",
+  "pasEnLigne.court.site": "{site} ({n} account)",
+  "pasEnLigne.court.sources": "Da rileggere per intero: {sites}",
+  "pasEnLigne.court.ventes": { one: "{n} acquisto forse venduto (vendita non collegata)", other: "{n} acquisti forse venduti (vendite non collegate)" },
+  "pasEnLigne.court.ventesPasLues": { one: "{n} acquisto non valutato: vendite non lette", other: "{n} acquisti non valutati: vendite non lette" },
+  "pasEnLigne.pourquoi": "Un articolo conta qui solo se la lettura completa di ciascun tuo account, di meno di 24 h, non lo mostra da nessuna parte — per il suo N° o l’acquisto collegato, mai per il titolo. Un acquisto senza numero che una vendita non collegata potrebbe essere non viene contato: forse è stato venduto. Collegare vendite e annunci ai loro acquisti lo rende verificabile.",
   // ── alertesEbay (11 nov., lot alertes-ebay)
   "alertesEbay.titre": "Nuovi annunci per le tue ricerche",
   "alertesEbay.lectureRecherches": "Lettura delle tue ricerche…",
@@ -2549,6 +2560,7 @@ export default {
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,

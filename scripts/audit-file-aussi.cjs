@@ -22,7 +22,7 @@ async function controles(src, bavard) {
   const dit = (c, m, d) => { if (c) { ok++; if (bavard) console.log('✅ ' + m); } else { ko++; rouges.push(m); if (bavard) console.log('❌ ' + m + (d ? `\n   ${String(d).slice(0, 300)}` : '')); } };
   const FA = await import('file://' + path.join(R, 'src/enAttente/fileAussi.js')).catch(() => null);
   if (!FA) { dit(false, 'src/enAttente/fileAussi.js existe (la règle de la file)'); return { ok, ko, rouges }; }   // un banc ne meurt pas, il rapporte
-  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   const bg = fs.readFileSync(src, 'utf8');
   const lirB = (t) => { const i = t.indexOf('// <file-aussi-regle>'), j = t.indexOf('// </file-aussi-regle>'); return i >= 0 && j > i ? t.slice(i, j) : ''; };
   const appT = fs.readFileSync(path.join(R, 'src/enAttente/fileAussi.js'), 'utf8');
