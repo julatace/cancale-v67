@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., lot icônes) docs/passation/2026-12-01-icones.md : un seul style d'icône, une tuile neutre partout.
+  { id: 'icones-neutres', date: '2026-12-01', titre: 'Des icônes nettes, d’un seul style', phrase: 'Une tuile grise pour chacune ; plus de couleurs dépareillées.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot typo-15) docs/passation/2026-12-01-typo-15.md : l'échelle typographique, corps 15.
   { id: 'typo-15', date: '2026-12-01', titre: 'Un texte plus grand, plus net', phrase: 'Corps 15, titres et chiffres sur une échelle régulière.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., republier-main, ext. 5.483.0 `repubmain`) docs/passation/2026-12-01-republier-main.md : sans extension, d'un compte à l'autre, marque vérifiée.
