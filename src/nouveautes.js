@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., ext. 5.478.0 `versementspage`) docs/passation/2026-12-01-versements-rattrapage.md : les dates de versement rattrapées par la page, les détails périmés relus d'abord.
+  { id: 'versements-rattrapage', date: '2026-12-01', titre: 'Dates de versement : la progression', phrase: 'Extension 5.478.0 : « 400 / 1 825 » et le temps restant.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.478.0) docs/passation/2026-12-01-panneau-refait.md : le panneau refait (gris de l'app, boutons nets, Paramètres sans texte inutile, offre comme Vinted, tous les comptes).
   { id: 'panneau-refait', date: '2026-12-01', titre: 'Le panneau de l’extension, refait', phrase: 'Extension 5.478.0 : plus simple, tous tes comptes, offre comme Vinted.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.

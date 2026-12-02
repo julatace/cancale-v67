@@ -1697,7 +1697,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
     ];
     const attente = lbcCoqueLu === undefined || ebayCommandes === undefined || ventesVc === undefined;
     // (1er nov., audits A2/A10) Les ventes dont l'argent ne se lit pas : dites, jamais 0 €.
-    return { etat: 'lu', vendu: vf.lignes, finalise, recu, aDater, venduSansDate: vf.sansDate, venduEbayEcartees: vf.ecartees || 0, finSansDate, manque, attente, venduNonComptees: vf.nonComptees || [], recuNonComptees: (decl.ecartees || []).filter((x) => x && x.manque) };
+    return { etat: 'lu', vendu: vf.lignes, finalise, recu, aDater, nDatees: versements ? decl.lignes.length : 0, venduSansDate: vf.sansDate, venduEbayEcartees: vf.ecartees || 0, finSansDate, manque, attente, venduNonComptees: vf.nonComptees || [], recuNonComptees: (decl.ecartees || []).filter((x) => x && x.manque) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ventes, ventesVendu, ko, lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, versements, accounts, tick, datesLbc, ventesVc, excluAutre, decAilleurs]);
   const lignes = calc.etat === 'lu' ? caParPeriodes({ vendu: calc.vendu, finalise: calc.finalise, recu: calc.recu }, periode, 6) : null;
@@ -1780,7 +1780,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
               {!calc.manque.length && calc.attente && <div>{tr('compta.leboncoinEbayLit')}</div>}
               {versements === null && <div>{tr('compta.datesVersementVinted')}</div>}
               {/* (15 nov., 5.390) Plus « N ventes finalisées sans date de versement » : la ligne discrète, sans geste. */}
-              {calc.aDater.length > 0 && <LigneDatesVersement avecDelai={extSait('versementsauto') === 'ok'} as="div" ad={{ n: calc.aDater.length, raisons: [{ cle: 'vinted-detail', n: calc.aDater.filter((l) => l && l.plateforme === 'Vinted').length }] }} style={{ fontSize: 'inherit' }}/>}
+              {calc.aDater.length > 0 && <LigneDatesVersement avecDelai={extSait('versementsauto') === 'ok'} as="div" ad={{ n: calc.aDater.length, total: calc.aDater.length + (Number(calc.nDatees) || 0), raisons: [{ cle: 'vinted-detail', n: calc.aDater.filter((l) => l && l.plateforme === 'Vinted').length }] }} style={{ fontSize: 'inherit' }}/>}
               {calc.venduSansDate > 0 && <div>{tr('versement.lbcSans', { n: calc.venduSansDate })}</div>}
               {/* (2 nov., audit des données G1) La commande eBay au montant pas lu est dans « non comptées » ci-dessous (une phrase, §7). */}
               {/* (1er nov., audits A2/A10) Des ventes faites dont l'argent ne se lit pas : dans AUCUNE colonne, dites (jamais 0 €). */}
