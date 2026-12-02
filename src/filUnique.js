@@ -1,6 +1,6 @@
 // (11 nov., famille « N° par cleNum ») l'identité d'un N° : la règle `cleNum` (api/_lib/numerotation.js),
 // recopiée ici car des audits chargent ce module SEUL ; scripts/audit-numeros-clenum.cjs vérifie qu'elle rend la même chose.
-const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // ── UN SEUL FIL PAR ACHETEUR ET PAR PAIRE, TOUTES PLATEFORMES (10 nov., lot AB) ──
 // Julien a validé (propositions du 9 nov., n° 42) : « Messages des quatre
 // plateformes dans un seul fil par acheteur et par paire, avec la plateforme
@@ -36,7 +36,7 @@ const txt = (v) => (v == null ? '' : String(v).trim());
 // tiret, « 007 » = « 7 ») — recopiée ici, le banc `fil-unique` compare les deux.
 export const cleNumFil = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 // Une date en millisecondes, ou `null` (jamais 0 sur un « pas su »).

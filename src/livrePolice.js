@@ -175,6 +175,8 @@ const provenanceDe = (l) => {
   if (!l) return '';
   if (l.plateforme === 'Vinted') return `Vinted${l.compte ? ` (compte ${propreTxt(l.compte)})` : ''}`;
   if (l.plateforme === 'Achat en gros') return 'Achat en gros';
+  // (1er déc., tout-compter-2) Un achat lu sur Leboncoin, Vestiaire ou eBay porte SON site (il était dit « Hors plateforme »).
+  if (l.plateforme === 'Leboncoin' || l.plateforme === 'Vestiaire' || l.plateforme === 'eBay') return `${l.plateforme}${l.compte ? ` (compte ${propreTxt(l.compte)})` : ''}`;
   return propreTxt(l.fournisseur) ? `Hors plateforme · ${propreTxt(l.fournisseur)}` : 'Hors plateforme';
 };
 // Le vendeur CONNU : Vinted = le pseudo lu (pseudos : Map tx → pseudo ; null = pas lu) ;

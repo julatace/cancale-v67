@@ -52,7 +52,7 @@ export function useAchatRange(a, titre, Icon) {
   const libre = !!(a && !a.relie && !a.prix);
   const actions = [];
   if (libre && a.saisir) actions.push({ cle: 'prix', libelle: tr('vt.prixAchatChamp'), ton: 'neutre', icone: Icon ? <Icon name="tag" size={20}/> : null, onClick: () => setChamp(true) });
-  if (libre && a.ouvrir) actions.push({ cle: 'relier', libelle: tr('vt.relierCourt'), ton: 'encre', icone: Icon ? <Icon name="relier" size={20}/> : null, onClick: () => a.ouvrir() });
+  // (2 déc., lot ventes-relier-achat) « Relier un achat » est VISIBLE sur la rangée (`AchatRangee`) : plus de doublon au balayage.
   const pied = champ && a && a.saisir ? <GestesAchat a={{ ...a, ouvrir: null, titre: a.titre || titre }} Icon={Icon} court auto/> : null;
   return { actions, pied, libre };
 }

@@ -96,6 +96,7 @@ export default {
   "annonces.refaireDisparus": { one: "{n} Entwurf ist nicht mehr auf Vinted: er verlässt die Liste (VRM behält seine Kopie).", other: "{n} Entwürfe sind nicht mehr auf Vinted: sie verlassen die Liste (VRM behält ihre Kopie)." },
   "annonces.refairePasSu": { one: "{n} Entwurf: VRM weiß nicht, ob er noch auf Vinted ist (sein Kleiderschrank wurde nicht ganz neu gelesen). Öffne vinted.fr auf diesem Konto.", other: "{n} Entwürfe: VRM weiß nicht, ob sie noch auf Vinted sind (ihre Kleiderschränke wurden nicht ganz neu gelesen). Öffne vinted.fr auf diesen Konten." },
   "egalite.groupe.sansCompte": "Ohne Konto",
+  "egalite.groupe.sansCompteRaison": "Konto nicht gelesen: öffne die Seite damit.",
   "egalite.groupe.n": {"one": "{n} Anzeige", "other": "{n} Anzeigen"},
   "egalite.groupe.achats": {"one": "{n} Einkaufspreis zu ergänzen", "other": "{n} Einkaufspreise zu ergänzen"},
   "egalite.groupe.aRelier": {"one": "{n} Anzeige zu verknüpfen", "other": "{n} Anzeigen zu verknüpfen"},
@@ -117,5 +118,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Gesperrtes Konto: Hier wird nichts gemacht. Du kannst das Blatt öffnen.",
   "egalite.d.regler.relier": "{n} zu verknüpfen",
   "egalite.d.regler.achat": "{n} Einkaufspreise",
-  "egalite.d.aReglerN": {"one": "{n} zu erledigen", "other": "{n} zu erledigen"}
+  "egalite.d.aReglerN": {"one": "{n} zu erledigen", "other": "{n} zu erledigen"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Veröffentlichen",
+  "egm.g.vendre": "Verkaufen",
+  "egm.nouvel": "Neuer Artikel",
+  "egm.partout": "Andere Seite",
+  "egm.agent": "Veröffentlichungs-Assistent",
+  "egm.prixSites": "Preis überall",
+  "egm.relierSurs": "Seitenübergreifend verknüpfen",
+  "egm.avance": "Erweitert",
+  "egm.avanceSous": {"one": "{n} weitere Aktion", "other": "{n} weitere Aktionen"}
 };

@@ -17,8 +17,12 @@
 //     `prixListe` ≥ `price` sur les 7). Absent ou illisible ⇒ aucun prix (il le tape, §2.5) ;
 //   · Vestiaire : aucun achat Vestiaire n'a encore été relevé en base (forme jamais vue) ⇒
 //     AUCUN prix n'est proposé, seulement le titre, la photo et la date.
-// Une transaction annulée n'est pas proposée. eBay : ses achats se lisent à la demande
-// chez eBay (route `achats`, sur SON jeton) — ils ne sont pas rangés ici ⇒ pas dans la feuille.
+// Une transaction annulée n'est pas proposée.
+// (1er déc., tout-compter-2) eBay : ses achats sont RANGÉS par le serveur (`ebay_achats{suffixe}`,
+// api/_lib/ebay-achats.js) ; identité `ebay:{ligne achetée}` (OrderLineItemID, jamais le n° de commande
+// qu'eBay change en regroupant). Prix = l'article × la quantité, en EUROS seulement : une autre devise
+// n'a AUCUN prix (`_autreDevise` la nomme ; jamais convertie). Annulée (CancelComplete,
+// CancelClosedWithRefund) ⇒ pas proposée. `_compte` (la réf. du compte eBay) suit pour les comptes écartés.
 // Module PUR : App.jsx et scripts/audit-plateformes-restes.cjs l'EXÉCUTENT.
 
 const txt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -26,13 +30,14 @@ const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const dateOk = (d) => { const s = txt(d); return s && !isNaN(Date.parse(s)) ? s : ''; };
 const photoOk = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
-export const SITE_ACHAT = { lbc: 'leboncoin', vc: 'vestiaire' };
+export const SITE_ACHAT = { lbc: 'leboncoin', vc: 'vestiaire', ebay: 'ebay' };
 export const siteDeAchat = (a) => {
-  const m = /^(lbc|vc):/.exec(String((a && a.transaction_id) || ''));
+  const m = /^(lbc|vc|ebay):/.exec(String((a && a.transaction_id) || ''));
   return m ? SITE_ACHAT[m[1]] : 'vinted';
 };
 
-export function achatsAutresPourRelier({ lbcAchats = null, vcAchats = null, annulee = null } = {}) {
+export const EBAY_ANNULE = /^(CancelComplete|CancelClosedWithRefund)$/;
+export function achatsAutresPourRelier({ lbcAchats = null, vcAchats = null, ebayAchats = null, annulee = null } = {}) {
   const out = [];
   for (const o of (Array.isArray(lbcAchats) ? lbcAchats : [])) {
     if (!o || o.isSeller !== false || !ID.test(txt(o.txId))) continue;
@@ -50,6 +55,19 @@ export function achatsAutresPourRelier({ lbcAchats = null, vcAchats = null, annu
     if (!a || typeof a !== 'object' || !ID.test(txt(id))) continue;
     if (/annul/i.test(txt(a.etat))) continue;
     out.push({ transaction_id: 'vc:' + txt(id), _site: 'vestiaire', title: txt(a.nom), date: dateOk(a.date), photo: photoOk(a.photo) || null, status: txt(a.etat), compteSite: '' });
+  }
+  for (const a of (Array.isArray(ebayAchats) ? ebayAchats : [])) {
+    if (!a || typeof a !== 'object' || !ID.test(txt(a.id))) continue;
+    if (EBAY_ANNULE.test(txt(a.annulation))) continue;
+    const c = Number(a.centimes), dev = txt(a.devise).toUpperCase();
+    const prix = Number.isInteger(c) && c > 0 && dev === 'EUR' ? c / 100 : null;
+    out.push({
+      transaction_id: 'ebay:' + txt(a.id), _site: 'ebay', title: txt(a.titre), date: dateOk(a.date),
+      ...(prix != null ? { price: { amount: String(prix), currency_code: 'EUR' }, _sourcePrix: 'article' } : {}),
+      ...(Number.isInteger(c) && c > 0 && dev && dev !== 'EUR' ? { _autreDevise: dev } : {}),
+      photo: photoOk(a.photo) || null, status: txt(a.statut), compteSite: txt(a._pseudo || ''), _compte: a._compte == null ? '' : String(a._compte),
+      ...(txt(a.orderId) ? { _commandeEbay: txt(a.orderId) } : {}),
+    });
   }
   return out;
 }

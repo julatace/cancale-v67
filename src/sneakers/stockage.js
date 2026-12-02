@@ -13,7 +13,7 @@ import { normaliserRef, normaliserPointure } from './reference.js';
 import { etatTags } from './tags.js';
 
 export const CLE_SNEAKERS = 'vrm_sneakers';
-const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 export { cleNum as cleNumSneakers };
 const marquePropre = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 30);
 

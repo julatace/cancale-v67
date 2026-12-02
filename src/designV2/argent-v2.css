@@ -335,3 +335,65 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 :root[data-theme="dark"] .v2-fac .v2-fac-vide b { color: var(--v2-muet); }
 .v2-fac .v2-fac-vide-ic { width: 28px; height: 28px; border-radius: 8px; }
 .v2-fac .v2-fac-vide-ic svg { width: 16px; height: 16px; }
+/* (1er déc., lot argent-simple — Julien : « simple mais beau ») « Aucune facture à faire » : une carte basse, l'icône en
+   médaillon neutre, UNE phrase et sa ligne, le geste à droite (secondaire : le plein n'existe que s'il y a une vente Pro). */
+.v2-fac .v2-fac-vide.v2-fac-vide-beau { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--v2-carte); box-shadow: var(--v2-carte-ombre); }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-ic { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: var(--n-appui, var(--v2-teinte-fond)); color: var(--n-encre-2, var(--v2-muet)); }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-ic svg { width: 20px; height: 20px; }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-texte { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-texte b { font: var(--n-t-corps-fort); color: var(--n-encre, var(--sv-encre)); }
+:root[data-theme="dark"] .v2-fac .v2-fac-vide-beau .v2-fac-vide-texte b { color: var(--n-encre, #F6F7F9); }
+.v2-fac .v2-fac-vide-beau .v2-fac-vide-texte span { font: var(--n-t-second); color: var(--n-encre-2, var(--v2-muet)); }
+@media (max-width: 420px) { .v2-fac .v2-fac-vide-beau [data-fac-vide-geste] { flex: 1 1 100%; } }
+.v2-fac-outils [data-fac-principal] { flex: 0 0 auto; white-space: nowrap; }   /* (1er déc.) « Fact / ure » coupé en deux au téléphone */
+/* ── (2 déc., lot argent-v2 — Julien : « moche », « trop de texte », « je ne veux plus de texte ») Factures : un état principal
+   (grande icône, trois mots, UN geste), les tuiles « Importer un relevé » et « Ajouter une facture reçue », la rangée
+   « Facturation électronique » et sa feuille pas à pas. Jetons --n-* (graphite et vert rare la nuit), quatre formes de bouton. */
+.v2-fac .v2-fac-vide.ars-fac-heros { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; min-height: 0; padding: 28px 20px 20px;
+  border-radius: var(--n-r-carte, 12px); background: var(--n-carte, var(--v2-carte)); border: 1px solid var(--n-bord, transparent); box-shadow: var(--n-ombre-carte, none); }
+.v2-fac .ars-fac-heros .ars-fac-heros-ic { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 999px; background: var(--n-carte-2, var(--v2-teinte-fond)); color: var(--n-encre-2, var(--v2-muet)); }
+.v2-fac .ars-fac-heros .ars-fac-heros-ic.is-fait { background: var(--n-vert-fond, var(--v2-teinte-fond)); color: var(--n-vert, var(--n-encre)); }
+.v2-fac .ars-fac-heros .ars-fac-heros-ic svg { width: 32px; height: 32px; }
+.v2-fac .ars-fac-heros .ars-fac-heros-titre { font: var(--n-t-grand, 700 22px/28px system-ui); color: var(--n-encre, var(--sv-encre)); }
+:root[data-theme="dark"] .v2-fac .ars-fac-heros .ars-fac-heros-titre { color: var(--n-encre, #F6F7F9); }
+.v2-fac .ars-fac-heros [data-fac-vide-geste] { flex: 0 0 auto; min-width: 200px; }
+@media (max-width: 420px) { .v2-fac .ars-fac-heros [data-fac-vide-geste] { flex: 0 0 auto; width: 100%; } }
+.v2-fac .ars-fac-heros details { align-self: stretch; text-align: left; }
+.v2-fac-outils[data-fac-aucune] { justify-content: flex-end; }
+.ars-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.ars-tuiles > .ars-plein { grid-column: 1 / -1; }
+.ars-tuiles > :empty { display: none; }
+.ars-tuile-place { min-width: 0; display: flex; }
+.ars-tuile { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; min-height: 120px; padding: 16px; border-radius: var(--n-r-carte, 12px);
+  border: 1px solid var(--n-bord, #D6D6D6); background: var(--n-carte, #F3F3F3); box-shadow: var(--n-ombre-carte, none); color: var(--n-encre, #000); text-align: left; font: var(--n-t-corps-fort, 600 14px/20px system-ui); cursor: pointer;
+  transition: transform 90ms ease, background-color 120ms ease; -webkit-tap-highlight-color: transparent; }
+.ars-tuile:active:not(:disabled) { transform: scale(.97); background: var(--n-appui, #E6E6E6); }
+.ars-tuile:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.ars-tuile:disabled { cursor: default; opacity: .7; }
+.ars-tuile-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); }
+.ars-tuile-verbe { font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); }
+.ars-tuile-etat { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
+@media (prefers-reduced-motion: reduce) { .ars-tuile { transition: none; } .ars-tuile:active:not(:disabled) { transform: none; } }
+[data-argent-vue="factures"] [data-fe-entree] { margin-top: 0; }
+.ars-fe-corps { display: flex; flex-direction: column; gap: 4px; padding: 0 var(--n-marge, 16px) 16px; }
+.ars-fe-corps [data-fe-carte] > div { padding-left: 0 !important; padding-right: 0 !important; }
+.ars-fe-titre { display: flex; align-items: center; gap: 10px; font: var(--n-t-section, 700 15px/20px system-ui); color: var(--n-encre, #000); }
+.ars-fe-etape { display: grid; place-items: center; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 999px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); font: var(--n-t-legende-fort, 600 12px/16px system-ui); font-variant-numeric: tabular-nums; }
+.ars-fe-savoir { margin-top: 12px; border-top: 1px solid var(--n-trait, #E2E2E2); }
+.ars-fe-savoir > summary { min-height: 44px; display: flex; align-items: center; font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); cursor: pointer; }
+.ars-fe-savoir > summary:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.ars-fe-savoir[open] { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.ars-fe-rangee { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 14px 12px 12px; border-radius: var(--n-r-carte, 12px); border: 1px solid var(--n-bord, #D6D6D6);
+  background: var(--n-carte, #F3F3F3); box-shadow: var(--n-ombre-carte, none); color: var(--n-encre, #000); text-align: left; cursor: pointer; font: inherit; transition: transform 90ms ease, background-color 120ms ease; -webkit-tap-highlight-color: transparent; }
+.ars-fe-rangee:active { transform: scale(.98); background: var(--n-appui, #E6E6E6); }
+.ars-fe-rangee:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; }
+.ars-fe-rangee .ars-tuile-ic { flex: 0 0 auto; }
+.ars-fe-rangee-titre { flex: 1 1 auto; min-width: 0; font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); }
+.ars-fe-rangee-etat { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); font: var(--n-t-legende-fort, 600 12px/16px system-ui); white-space: nowrap; }
+.ars-fe-rangee-etat.is-pret { background: var(--n-vert-fond, #DDF4E6); color: var(--n-vert, #17744A); }
+.ars-fe-rangee-chevron { flex: 0 0 auto; color: var(--n-encre-3, #8A8A8A); display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .ars-fe-rangee { transition: none; } .ars-fe-rangee:active { transform: none; } }
+.v2-fac .ars-fac-heros > details.vrm-pourquoi { align-self: center; }
+.vrm-stva .vrm-stva-pourquoi summary { min-height: 36px; }
+.vrm-stva { padding-bottom: 8px; }
+.ars-fe-savoir-p { margin: 0; font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }

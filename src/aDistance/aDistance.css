@@ -14,3 +14,13 @@
   .n-adist-envoyer { display: flex; justify-content: flex-end; padding: 0 var(--n-marge); }
   .n-adist-destructif { padding: 12px 16px; }
 }
+
+/* (1er déc., brancher-vrm) « Réglages du compte » : la carte de l'ancien « Comptes liés » posée DANS un groupe de la fiche —
+   ni seconde carte, ni seconde marge ; l'interrupteur « dans les totaux » garde son dessin (sa case reste invisible). */
+[data-adist-reglages] .vrm-cl-ecran { max-width: none; margin: 0; padding: 0; }
+[data-adist-reglages] .vrm-cl-carte { background: transparent; border-radius: 0; padding: 12px 16px; gap: 8px; }
+[data-adist-reglages] .vrm-cl-inclus input { opacity: 0 !important; appearance: none; -webkit-appearance: none; }
+[data-adist-reglages] .vrm-cl-actions, [data-adist-reglages] .vrm-cl-gerer, [data-adist-reglages] .vrm-cl-emails, [data-adist-reglages] .vrm-cl-pro { padding-left: 0; }
+[data-adist-reglages] .vrm-cl-actions > * { flex: 0 0 auto; }
+[data-adist-reglages] .vrm-cl-groupe { margin: 0; gap: 0; }
+[data-adist-reglages] .vrm-cl-groupe .vrm-fu-titre-section { display: none; }
