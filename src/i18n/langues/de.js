@@ -38,7 +38,8 @@ import ecran_sneakers from './de/sneakers.js';   // (28 nov.) « Sneakers » : r
 import ecran_transp_depenses from './de/transpDepenses.js';   // (21 nov.) Transporteurs sur tous les sites, + Dépense
 import ecran_file_actions from './de/fileActions.js';   // (21 nov., ext. 5.433) la file d’actions en direct   // (21 nov.) Ma journée courte, Statistiques Pilotage · Finances
 import ecran_a_distance from './de/aDistance.js';
-import ecran_serveur from './de/serveur.js';   // (28 nov., ext. 5.469) « Ordinateur serveur »
+import ecran_serveur from './de/serveur.js';
+import ecran_brancher from './de/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './de/agir.js';
 import ecran_contre_offre from './de/contreOffre.js';   // (30 nov., ext. 5.472) contre-offres par la page, trois sites
 import ecran_offres_partout from './de/offresPartout.js';   // (1er déc., ext. 5.474) « Faire une offre » à l’acheteur, contre-offre eBay gardée
@@ -433,7 +434,7 @@ export default {
   "ecran.semaine": "Meine Woche",
   "ecran.settings": "Einstellungen",
   "ecran.stockvinted": "Vinted-Lager",
-  "ecran.vintedaccounts": "Verknüpfte Konten",
+  "ecran.vintedaccounts": "Meine Konten",
   // ── profil
   "profil.appareils": "Verbundene Geräte",
   "profil.changerPhoto": "Foto ändern",
@@ -2514,6 +2515,7 @@ export default {
   ...ecran_observation,
   ...ecran_a_distance,
   ...ecran_serveur,
+  ...ecran_brancher,
   ...ecran_connexions_ext,
   ...ecran_agir,
   ...ecran_messagesPro,
