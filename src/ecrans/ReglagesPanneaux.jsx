@@ -13,6 +13,7 @@ import { lireEnVol } from '../lectureEnVol.js';
 import { CLE_CORBEILLE, joursRestants, nomType } from '../corbeille.js';
 import { combiner as combinerIssues } from '../gesteAnnulable.js';
 import { idPoint, instantaneValide, lirePoints, pointSuivant, apercu as apercuRestauration, texteResume, morceauxChoisis, morceauxAnnulation, ecrireRestauration, instantaneFichier, CATEGORIES as CATEGORIES_RESTAURATION, RAISONS as RAISONS_POINT, MAX_POINTS as MAX_POINTS_RESTAURATION } from '../restauration.js';
+import { useReceptionEmails } from '../App.jsx';   // (2 déc.) resté dans App.jsx (son banc scripts/tests/guide-reception-isolation.cjs le lit là)
 import { AUTH, Bouton, CLES_ECRITURE_NUMEROS, Icon, NUM_OK, SUPABASE_URL, Segmente, _acctCache, _pointsAbonnes, _saveTimers, aLaDemande, archiveNumeros, askConfirm, cleNum, ecrireCleCorbeille, ecrirePointServeur, emettreClesRelues, emettrePoints, entreePool, extEnRetard, extractBrand, fetchVintedAccounts, filtreProprio, isCloudReady, lienInstallerIci, lireBaseRelue, lireCapturesDetail, lireCleRestauration, lireListeCle, lireListeCorbeille, lireStockImporte, lireVentesImportees, listerPointsServeur, load, noterJournalNumeros, numeroExterne, numerosReserves, numerotationPermise, onCloudReady, ouvrirEmailsRelier, poserPoint, purgerCorbeille, restaurerCorbeille, save, sbAuth, sonderPonts, toast, triPool, useEtapePont, useProfilVendeur, useSansSouris, useStateCle, vcCarte, versionNumerotation, vmrExtVersion } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -401,30 +402,6 @@ const outilsImport = {
 };
 function ImporterSetting() {
   return <ImportStockReglage outils={outilsImport} Bouton={Bouton} Segmente={Segmente}/>;
-}
-// ⟦← App.jsx #7⟧
-function useReceptionEmails(actif, version = 0) {
-  // (6 nov.) La dernière réponse LUE (src/memoireEcrans.js) : revenir sur Ma journée ne fait plus
-  // disparaître puis réapparaître le guide ; la lecture repart et remplace en place.
-  const [l, setL] = React.useState(() => souvenir('guide:emails', AUTH.user?.id));
-  React.useEffect(() => {
-    if (!actif) return undefined;
-    const proprietaire=AUTH.user?.id;
-    if(!proprietaire)return undefined;
-    let stop = false;
-    if(version>0)setL(undefined);
-    (async () => {
-      try {
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.email_reception_*&select=id&limit=1`, { headers: sbAuth(), cache: 'no-store' });
-        const j = r.ok ? await r.json() : null;
-        if(stop||AUTH.user?.id!==proprietaire)return;
-        if (Array.isArray(j)) retenir('guide:emails', proprietaire, j);
-        if (!stop) setL(Array.isArray(j) ? j : null);
-      } catch (_) { if (!stop&&AUTH.user?.id===proprietaire) setL(null); }
-    })();
-    return () => { stop = true; };
-  }, [actif, version]);
-  return l;
 }
 // ⟦← App.jsx #8⟧
 // ⟦→ ecrans/Feuilles.jsx #14⟧
