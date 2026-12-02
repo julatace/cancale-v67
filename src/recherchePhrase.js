@@ -268,7 +268,9 @@ export function analyserPhrase(q, { maintenant = Date.now(), marques = [] } = {}
   // 5. Les jours (« demain », « lundi », « avant demain »).
   const auj = jourParis(maintenant);
   const reAvant = `(?:(${alt(AVANT_JOUR)})\\s+)?`;
-  for (const [cle, d, al] of JOURS_REL) chaque(mot(`${reAvant}(${alt(al)})${B1}`), (m, de, a) => {
+  // (1er déc., recherche vocale) « vente Nike d'hier », « les ventes d'aujourd'hui » : l'élision « d' » colle au jour
+  // (la dictée l'écrit toujours ainsi) — elle fait partie de la capsule « hier », jamais un mot cherché.
+  for (const [cle, d, al] of JOURS_REL) chaque(mot(`(?:d')?${reAvant}(${alt(al)})${B1}`), (m, de, a) => {
     const j = decalerJour(auj, d); poser({ k: 'jour', rel: cle, de_: m[1] ? null : j, jusqua: j, avant: !!m[1] }, de, a);
   });
   SEMAINE.forEach((al, i) => chaque(mot(`${reAvant}(${alt(al)})${B1}`), (m, de, a) => {

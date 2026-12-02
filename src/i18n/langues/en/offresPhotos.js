@@ -50,6 +50,13 @@ export default {
   "reglages.bilanMois.on": "Monthly summary by email: on",
   "reglages.bilanMois.off": "Monthly summary by email: off",
   "reglages.bilanMois.rate": "Choice not saved — try again in a moment.",
+  "reglages.bilanSemaine.titre": "Your week by email",
+  "reglages.bilanSemaine.pasSu": "Not known yet — try again later.",
+  "reglages.bilanSemaine.nonConfigure": "Email sending isn’t set up on this server: nothing is sent.",
+  "reglages.bilanSemaine.sous": "Monday morning: sales, sold, profit, parcels to send and collect.",
+  "reglages.bilanSemaine.dernier": "Last sent: week of {semaine}.",
+  "reglages.bilanSemaine.on": "Your week by email: on",
+  "reglages.bilanSemaine.off": "Your week by email: off",
   "photoDouble.journee1": "Same photo on two listings",
   "photoDouble.journeeN": "{n} photos on several listings",
   "photoDouble.segment": "Duplicates"

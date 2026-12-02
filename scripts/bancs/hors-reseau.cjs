@@ -133,7 +133,9 @@ async function ouvrirEnLigne(pg, tab) {
   if (!(await pg.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)))) await pg.reload({ waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(1500);
 }
-const photoDe = (pg) => pg.evaluate((u) => { try { return JSON.parse(localStorage.getItem('vrm_hl_photo_' + u) || 'null'); } catch (_) { return null; } }, UID_A);
+// (1er déc., lot retraits-hors-ligne) La photo est CHIFFRÉE sur l'appareil : relue (et vieillie) comme l'app (scripts/bancs/_coffre.cjs).
+const { lireCoffrePage, ecrireCoffrePage } = require('./_coffre.cjs');
+const photoDe = (pg) => lireCoffrePage(pg, UID_A, 'vrm_hl_photo_' + UID_A);
 async function attendrePhotoEtQr(pg) {
   let photo = null;
   for (let i = 0; i < 40 && !(photo = await photoDe(pg)); i++) await pg.waitForTimeout(500);
@@ -249,7 +251,7 @@ async function main() {
         await attendrePhotoEtQr(c.pg);
         await couperEtRouvrir(c, 'cat_bord');
         const vieux = Date.now() - 30 * 3600e3;
-        await c.pg.evaluate(([u, at]) => { const p = JSON.parse(localStorage.getItem('vrm_hl_photo_' + u)); p.at = at; localStorage.setItem('vrm_hl_photo_' + u, JSON.stringify(p)); }, [UID_A, vieux]);
+        { const p = await photoDe(c.pg); if (p) { p.at = vieux; await ecrireCoffrePage(c.pg, UID_A, 'vrm_hl_photo_' + UID_A, p); } }
         await c.pg.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
         await c.pg.waitForSelector('[data-hors-ligne]', { timeout: 15000 }).catch(() => {});
         await c.pg.waitForTimeout(800);

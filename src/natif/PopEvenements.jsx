@@ -14,6 +14,7 @@ import { LogoSite } from './LogoSite.jsx';
 import { TuilePaire, Confettis, numeroPropre, mouvementReduit } from './Jeu.jsx';
 import { tr } from '../i18n/index.js';
 import { ICONE_FAMILLE } from '../../api/_lib/notif-belle.js';
+import { demanderOuEst } from '../ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
 import './pop-evenements.css';
 
 const DUREE = 7000, MAX = 3;
@@ -111,8 +112,14 @@ function Carte({ e, Icon, onFermer, tenue, photoDe, i }) {
       <div className="n-pop-corps">
         <div className="n-pop-titre">{e.titre}</div>
         <div className="n-pop-detail">{e.site ? <LogoSite site={e.site} taille={14} nom={NOM_SITE[e.site]}/> : null}<span>{e.detail}</span></div>
+        <div className="n-pop-gestes">
         {geste ? <button type="button" className="n-pop-geste" data-n-pop-geste="" onClick={() => { aller(geste.url); fermer('haut'); }}>
           {Icon ? <Icon name={e.icone === 'cash' || e.icone === 'wallet' ? 'eye' : e.icone} size={14}/> : null}<span>{geste.titre}</span></button> : null}
+        {/* (1er déc., lot ou-est-la-paire) Une VENTE avec son N° (posé par l'émetteur, par identité) : « Où est-elle ? » en très grand. */}
+        {e.genre === 'vente' && e.numero ? <button type="button" className="n-pop-geste is-second" data-n-pop-ou-est={e.numero} data-oe-ouvrir="pop"
+          onClick={() => { demanderOuEst(e.numero, { titre: e.titre, photo: photo || '' }); fermer('haut'); }}>
+          {Icon ? <Icon name="pin" size={14}/> : null}<span>{tr('oe.bouton')}</span></button> : null}
+        </div>
       </div>
       <button type="button" className="n-pop-fermer" aria-label={tr('pop.fermer')} title={tr('pop.fermer')} onClick={() => fermer('haut')}>
         {Icon ? <Icon name="close" size={14}/> : '×'}
