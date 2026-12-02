@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.487.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -41475,10 +41475,21 @@ async function sbGetLbc(query) {
   }
   return null;
 }
+// ⚠️ 5.487 (chasse aux bugs n°2, 2 déc.) UN ORDRE STABLE ET LA FIN « PILE » D'UNE LISTE — la règle de l'app
+//    (`lireTout`) et du serveur (api/_lib/ordre-stable.js), qui manquait ICI :
+//    · sans `order=`, Postgres rend les lignes dans l'ordre qui l'arrange : d'une page `Range` à l'autre une
+//      ligne peut SAUTER (jamais lue) ou revenir (une mise à jour la déplace pendant la lecture). Mesuré le
+//      2 déc. : 1 454 lignes `harvest_*_txn_*` chez un vendeur, deux pages — une vente sautée n'est pas
+//      « prouvée » (`lireVentesProuvees`). Tri TOTAL sur la clé primaire (owner, id) quand la requête n'en a pas ;
+//    · une liste qui tombe PILE sur 1 000, 2 000 lignes : la base peut répondre 416 à la page suivante avec son
+//      total (`Content-Range: */2000`) — ce total, égal à ce qu'on a lu, dit « fini » ; un 416 sans lui = pas su.
+//    Tenu par scripts/audit-pagination-ext-ordre.cjs (le vrai `sbGetTout` exécuté contre un faux PostgREST qui
+//    mélange les lignes quand on ne lui demande pas d'ordre).
 async function sbGetTout(query) {
   const session=await authToken();
   if(!session?.user_id||!session.access_token)return null;
-  const filtre=`${query.includes('?')?'&':'?'}owner=eq.${encodeURIComponent(session.user_id)}`;
+  const ordre=/[?&]order=/.test(String(query))?'':'&order=owner.asc,id.asc';
+  const filtre=`${query.includes('?')?'&':'?'}owner=eq.${encodeURIComponent(session.user_id)}${ordre}`;
   const out = [];
   for (let de = 0; ; de += SB_PAGE) {
     let page = null;
@@ -41487,6 +41498,11 @@ async function sbGetTout(query) {
         headers: { apikey:SUPABASE_KEY,Authorization:`Bearer ${session.access_token}`, Range: `${de}-${de + SB_PAGE - 1}`, 'Range-Unit': 'items' },
         signal: signalDelai(SB_DELAI_LECTURE_MS),
       });
+      if (res.status === 416 && de > 0) {
+        const fin = /^\*\/(\d+)$/.exec(String((res.headers && res.headers.get && res.headers.get('content-range')) || '').trim());
+        if (fin && Number(fin[1]) === de && (await loadSession())?.user_id === session.user_id) return out;
+        return null;
+      }
       if (!res.ok) return null;
       page = await res.json();
     } catch (_) { return null; }
