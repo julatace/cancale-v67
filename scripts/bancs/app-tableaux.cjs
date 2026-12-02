@@ -19,7 +19,7 @@ const RACINE = path.join(__dirname, '..', '..');
 const NM = path.join(RACINE, 'node_modules');
 try { require(path.join(__dirname, '_porte-banc.cjs')); } catch (_) {}
 const { chromium } = require(path.join(NM, 'playwright'));
-const esbuild = require(path.join(NM, 'esbuild'));
+const esbuild = require('./_esbuild-app.cjs')(path.join(NM, 'esbuild'));   // les adresses de public/ (/brands/*) restent externes, la même règle pour tous les bancs
 const { contrastes } = require('./aujourdhui-propre.cjs');
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const VUES = liste('VUES', 'annonces,ventes,achats,notifs'), BASES = liste('BASES', 'volume,vide,lbc,vestiaire');
@@ -126,8 +126,11 @@ async function comportements(pg, ctx, port, vue, ou, tel) {
   await pg.locator('[data-tt-statuts-tous]').first().click({ timeout: 1500 }).catch(() => {});
   if (tel) {
     const r = await pg.evaluate(() => [...document.querySelectorAll('[data-tt-liste] [data-tt-ligne]')].slice(0, 5).map((x) => Math.round(x.getBoundingClientRect().height)));
-    const haut = vue === 'notifs' ? 56 : 72;   // une rangée à icône (notification) : 56 au moins ; une rangée à vignette : 72
-    dit(r.length > 0 && r.every((h) => h >= haut), `T3 ${ou} : la liste du téléphone en rangées de ${haut} au moins (${r.join(' · ')})`, r);
+    // Une rangée à vignette : 72 au moins. (1er déc.) Une rangée à icône (notification) : 44 à 56, la règle de Julien du 20 nov.
+    //    (docs/design/NATIF.md §1 bis : « rangées 44–56 : icône grise fine ») — la cible au doigt (44) en bas, 56 en haut.
+    //    Le banc du 19 nov. exigeait « 56 au moins », d'avant cette règle (mesuré : 52).
+    const [bas, haut] = vue === 'notifs' ? [44, 56] : [72, Infinity];
+    dit(r.length > 0 && r.every((h) => h >= bas && h <= haut), `T3 ${ou} : la liste du téléphone en rangées de ${bas}${isFinite(haut) ? '–' + haut : ' au moins'} (${r.join(' · ')})`, r);
     return;
   }
   // T8 le tri trie : Prix ↓ puis ↑.
@@ -153,20 +156,33 @@ async function comportements(pg, ctx, port, vue, ou, tel) {
   if (vue !== 'achats') {
     const boites = pg.locator('[data-tt-tableau] tbody input[type="checkbox"]:not([disabled])');
     const action = vue === 'ventes' ? 'imprimer' : vue === 'notifs' ? 'lues' : 'baisser';
-    await pg.locator('[data-tt-ouvre="action"]').click(); await pg.waitForTimeout(150); await pg.locator(`[data-tt-action="${action}"]`).click(); await pg.waitForTimeout(150);
-    const nb = await boites.count();
-    for (let i = 0; i < Math.min(2, nb); i++) { await boites.nth(i).click(); await pg.waitForTimeout(80); }
+    // (1er déc.) Depuis le 23 nov. (448202e6a, « Revue UX (1) : barre de sélection à actions directes ») on COCHE d'abord, puis
+    //    l'action part de la barre de sélection : ses actions courantes en boutons (`data-tt-action-directe`), les autres sous
+    //    « ⋯ » (`data-tt-ouvre="action-bas"`). Le menu « Action » d'avant la sélection n'existe plus à l'ordinateur.
+    //    Le bouton dit combien de lignes cochées l'action PEUT prendre (« Baisser le prix · 1 » : `jugerPour`, les autres sont
+    //    écartées et dites, le bouton éteint à 0). Le banc coche donc 2 lignes que l'action prend (une ligne qui n'augmente pas
+    //    le compte est décochée), puis juge : « 2 sélectionnés », le bouton dit 2, le geste reçoit ces 2 lignes.
+    const directe = pg.locator(`[data-tt-barre-sel] button[data-tt-action-directe="${action}"]`);
+    const annonceN = async () => (await directe.count()) ? Number(await directe.first().getAttribute('data-tt-lancer-n')) : -1;
+    const nb = await boites.count(); let pris = 0;
+    for (let i = 0; i < Math.min(nb, 40) && pris < 2; i++) {
+      await boites.nth(i).click(); await pg.waitForTimeout(80);
+      const a = await annonceN();
+      if (a > pris) pris = a; else { await boites.nth(i).click(); await pg.waitForTimeout(80); }
+    }
     const s = await pg.evaluate(() => { const b = document.querySelector('[data-tt-barre-sel]'); return b ? { n: b.getAttribute('data-tt-barre-sel'), texte: b.innerText } : null; });
     await pg.screenshot({ path: path.join(SHOTS, `${vue}-selection-1512.png`) });
-    if (vue !== 'notifs') { await pg.locator('[data-tt-lancer]').click(); await pg.waitForTimeout(150); }
+    const annonce = await annonceN();
+    if (annonce > 0) await directe.first().click();
+    await pg.waitForTimeout(150);
     const fait = await pg.evaluate(() => document.documentElement.getAttribute('data-banc-action'));
-    dit(!!s && s.n === '2' && /2 sélectionnés/.test(s.texte) && (vue === 'notifs' || fait === action + ':2'), `T10 ${ou} : 2 cochées + « ${action} » ⇒ « 2 sélectionnés » et le geste reçoit 2 lignes (${fait || '—'})`, { s, fait });
+    dit(!!s && s.n === '2' && /2 sélectionnés/.test(s.texte) && annonce === 2 && (vue === 'notifs' || fait === action + ':2'), `T10 ${ou} : 2 lignes que « ${action} » prend, cochées ⇒ « 2 sélectionnés », « ${action} · 2 », le geste reçoit 2 lignes (${fait || '—'})`, { s, fait, annonce });
   }
 }
 
 (async () => {
   try { construire(); } catch (e) { dit(false, 'le banc se construit (esbuild)', String(e.message || e).slice(0, 600)); process.exit(1); }
-  const src = ['src/natif/TableauTravail.jsx', 'src/natif/ecrans/AnnoncesTableau.jsx', 'src/natif/ecrans/VentesTableau.jsx', 'src/natif/ecrans/AchatsTableau.jsx', 'src/natif/ecrans/NotificationsTableau.jsx', 'src/natif/ecrans/Automatisations.jsx']
+  const src = ['src/natif/TableauTravail.jsx', 'src/natif/ecrans/AnnoncesTableau.jsx', 'src/natif/ecrans/VentesTableau.jsx', 'src/natif/ecrans/AchatsTableau.jsx', 'src/natif/ecrans/NotificationsTableau.jsx']   // (1er déc.) Automatisations.jsx retiré le 20 nov. (95ce6ea4d : elles vivent dans l'extension)
     .map((f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')).join('\n');
   dit(!/style=\{|!important/.test(src), 'N la source des vues : ni `style={`, ni `!important`');
   const css = ['src/natif/tableau.css']   // (20 nov.) l'écran Automatisations de l'app est retiré (elles vivent dans l'extension).map((f) => fs.readFileSync(path.join(RACINE, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n');
