@@ -31,7 +31,7 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (2 déc., lot attente-photos) docs/passation/2026-12-02-attente-photos.md : les photos d'un article en attente, modifiables dans sa fiche.
-  { id: 'attente-photos', date: '2026-12-02', titre: 'Modifie les photos d’un article en attente', phrase: 'Ajoute, range, choisis la couverture, retouche : le N° reste.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'attente-photos', date: '2026-12-02', titre: 'Ajoute et range les photos en attente', phrase: 'VRM les prépare et les marque sous tes yeux ; le N° reste.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot etagere-plusieurs) docs/passation/2026-12-01-etagere-plusieurs.md : plusieurs articles côte à côte dans une case, chacun SON N°.
   { id: 'etagere-plusieurs', date: '2026-12-01', titre: 'Plusieurs articles dans une même case', phrase: 'Trois pulls et une paire côte à côte, chacun son numéro.', tab: 'garage', pour: 'tous', mode: 'tous', titreArt: 'Plusieurs articles dans une même case', phraseArt: 'Trois pulls et un autre article côte à côte, chacun son numéro.' },
   // (1er déc., lot etagere-a-poster) docs/passation/2026-12-01-etagere-a-poster.md : l'étagère en photos, « À poster » rangé avant publication.

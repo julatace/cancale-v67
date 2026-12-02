@@ -157,7 +157,7 @@ export const etatsPhotos = { EN_COURS, EN_ERREUR, FAIT };
 
 // (2 déc., attente-photos) `bande` : une bande horizontale (la feuille « Article en attente ») ; `onOuvrir(cle)` : un toucher court
 // (ou Entrée) ouvre la photo — l'appui long, lui, la soulève pour la ranger.
-export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetirer, onCouverture, onReessayer, onOuvrir = null, bande = false, attrs = null }) {
+export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetirer, onCouverture, onReessayer, onOuvrir = null, bande = false, couverture = true, attrs = null }) {
   const ref = React.useRef(null);
   const debut = React.useRef(null);                     // { i, x0, y0, id, souris, parti, minuteur, rects }
   const [glisse, setGlisse] = React.useState(null);     // { i, dx, dy, vers }
@@ -230,7 +230,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
       {photos.map((p, k) => {
         const t = decalage(k);
         const etat = p.etat || 'pret';
-        const libelle = tr(k === 0 ? 'ea.grille.couvertureN' : 'ea.photoN', { n: k + 1 }) + ' — ' + tr('ea.grille.etat.' + etat) + (verrou ? '' : '. ' + tr('ea.grille.aide'));
+        const libelle = tr(k === 0 && couverture ? 'ea.grille.couvertureN' : 'ea.photoN', { n: k + 1 }) + ' — ' + tr('ea.grille.etat.' + etat) + (verrou ? '' : '. ' + tr('ea.grille.aide'));
         return (
           <div key={p.cle} className="ea-tuile" role="listitem" data-etat={etat} data-ea-tuile={p.cle} data-ea-rang={String(k + 1)}
             data-souleve={glisse && glisse.i === k ? '' : undefined} style={t ? { transform: t } : undefined}
@@ -241,7 +241,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
               {p.img && p.apercu && p.img !== p.apercu ? <img className="ea-tuile-apres" src={p.img} alt="" draggable="false" decoding="async" data-ea-apres=""/> : null}
               {EN_COURS.has(etat) ? <span className="ea-tuile-balayage" aria-hidden="true"/> : null}
               {FAIT.has(etat) ? <span className="ea-tuile-coche" aria-hidden="true" data-ea-coche={etat}><Glyphe nom="check" taille={14}/></span> : null}
-              {k === 0 ? <span className="ea-tuile-couverture" data-ea-couverture="">{tr('ea.grille.couverture')}</span> : null}
+              {k === 0 && couverture ? <span className="ea-tuile-couverture" data-ea-couverture="">{tr('ea.grille.couverture')}</span> : null}
             </div>
             {EN_ERREUR.has(etat) ? (
               <div className="ea-tuile-erreur" data-ea-erreur={etat}>
@@ -263,7 +263,7 @@ export function GrillePhotos({ photos = [], verrou = false, onDeplacer, onRetire
 // minuteur) et la grille verrouillée où chaque photo dit son état. Montée par « Préparer mes photos » (src/enAttente/EnAttente.jsx
 // `Creer`) ET par l'ajout de photos à un dossier (src/enAttente/PhotosArticle.jsx) : une seule animation.
 // etapes : [{ cle, titre, etat: 'attente' | 'encours' | 'fait' | 'erreur' | 'saute', valeur }]
-export function Preparation({ refCarte = null, numero = '', photos = [], resume = '', etapes = [], onReessayer, attrsGrille = null }) {
+export function Preparation({ refCarte = null, numero = '', photos = [], resume = '', etapes = [], onReessayer, attrsGrille = null, couverture = true }) {
   return (<>
     <div ref={refCarte} className="ea-dossier" data-ea-dossier-carte={numero || ''}>
       <span className="ea-dossier-pile" aria-hidden="true">{photos.slice(0, 3).map((p, i) => <img key={p.cle} src={p.img || p.apercu} alt="" style={{ '--i': i }}/>)}</span>
@@ -281,6 +281,6 @@ export function Preparation({ refCarte = null, numero = '', photos = [], resume 
           <span className="ea-etape-valeur">{x.valeur || ''}</span>
         </li>))}
     </ol>
-    <GrillePhotos photos={photos} verrou onReessayer={onReessayer} attrs={attrsGrille}/>
+    <GrillePhotos photos={photos} verrou couverture={couverture} onReessayer={onReessayer} attrs={attrsGrille}/>
   </>);
 }

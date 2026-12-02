@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **2 déc. · Photos d’un article en attente** : bande dans sa fiche (Rafale, Photothèque, ranger, ☆, × + Annuler, retouche du studio), marquées comme le dossier ; `reecrireDossier`. `2026-12-02-attente-photos.md`. Geste : aucun.
+- **2 déc. · Photos d’un article en attente** : bande dans sa fiche (Rafale, Photothèque, ranger, ☆, × + Annuler) ; ajout préparé par l’app (lumière prudente, `autoPhoto.js`) et marqué, montré pas à pas ; `reecrireDossier`. `2026-12-02-attente-photos.md`. Geste : aucun.
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

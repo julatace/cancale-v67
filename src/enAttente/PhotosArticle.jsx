@@ -153,12 +153,12 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
       // Tout est FAIT (coché) : il le voit un instant, puis les photos rejoignent la bande.
       if (refAjouts.current.every((a) => a.etat === 'enregistre')) {
         await new Promise((ok2) => setTimeout(ok2, mouvementReduit() ? 250 : 900));
-        if (vivant.current && refAjouts.current.every((a) => a.etat === 'enregistre')) fermerPrep();
+        if (vivant.current && refAjouts.current.every((a) => a.etat === 'enregistre')) fermerPrep(true);
       }
     } finally { refTourne.current = false; }
   };
-  const fermerPrep = () => {
-    if (refTourne.current) return;
+  const fermerPrep = (fin = false) => {
+    if (refTourne.current && fin !== true) return;
     for (const a of refAjouts.current) { try { URL.revokeObjectURL(a.apercu); } catch (_) {} urls.current.delete(a.apercu); }
     refAjouts.current = []; setAjouts([]); setPrep(null);
   };
@@ -223,7 +223,7 @@ function PrepAjout({ f, ajouts, prep, occupe, onReessayer, onFermer }) {
   return (
     <Feuille ouverte onFermer={() => { if (!occupe) onFermer(); }} titre={tr('ea.prep.titre')} detente="pleine" attrs={{ 'data-eap-prep': etatEnreg }}
       pied={enErreur && !occupe ? <Bouton variante="teinte" large onClick={onFermer} attrs={{ 'data-eap-laisser': '' }}>{tr('eap.prep.laisser')}</Bouton> : null}>
-      <Preparation numero={f.numero} photos={ajouts} resume={resume} onReessayer={onReessayer} attrsGrille={{ 'data-eap-prep-photos': String(total) }} etapes={[
+      <Preparation numero={f.numero} photos={ajouts} couverture={false} resume={resume} onReessayer={onReessayer} attrsGrille={{ 'data-eap-prep-photos': String(total) }} etapes={[
         { cle: 'dossier', titre: tr('ea.trt.etape.dossier'), etat: 'fait', valeur: tr('ea.trt.numero', { n: f.numero }) },
         { cle: 'auto', titre: tr('eap.prep.auto'), etat: etatAuto, valeur: `${prepares} / ${total}` },
         { cle: 'marque', titre: tr('ea.trt.etape.marque'), etat: etatMarque, valeur: prep.marque === 'sans' ? tr('ea.trt.sansMarqueCourt') : `${marquees} / ${total}` },
@@ -247,8 +247,8 @@ function VuePhoto({ ph, rang, premiere, onFermer, onOriginal, onCouverture, onRe
         options={[{ cle: 'prep', libelle: tr('eap.vue.preparee'), attrs: { 'data-eap-vue': 'prep' } }, { cle: 'orig', libelle: tr('eap.vue.original'), attrs: { 'data-eap-vue': 'orig' } }]}/></div> : null}
       {msg ? <p className="ea-dit" role="status" data-eap-msg="">{msg}</p> : null}
       <Groupe>
+        {orig ? <Actions elements={[{ cle: 'original', icone: <Glyphe nom="undo" taille={18}/>, libelle: tr('eap.garderOriginal'), onClick: async () => { if (await onOriginal()) { setVoir('prep'); setMsg(tr('eap.originalRemis')); } return ''; }, attrs: { 'data-eap-original': '' } }]}/> : null}
         <Actions elements={[
-          orig ? { cle: 'original', icone: <Glyphe nom="undo" taille={18}/>, libelle: tr('eap.garderOriginal'), onClick: async () => { if (await onOriginal()) { setVoir('prep'); setMsg(tr('eap.originalRemis')); } return ''; }, attrs: { 'data-eap-original': '' } } : null,
           premiere ? null : { cle: 'couv', icone: <Glyphe nom="star" taille={18}/>, libelle: tr('eap.couverture'), onClick: () => { onCouverture(); onFermer(); return ''; }, attrs: { 'data-eap-couv': '' } },
           { cle: 'retirer', icone: <Glyphe nom="close" taille={18}/>, libelle: tr('eap.retirer'), onClick: () => { onRetirer(); return ''; }, attrs: { 'data-eap-retirer': '' } },
         ]}/>

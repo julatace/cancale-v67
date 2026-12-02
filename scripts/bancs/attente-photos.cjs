@@ -306,7 +306,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme, complet }) {
   if (complet || !tactile) {
     await toucher('[data-eap-rafale]');
     const pret = await attendre(page, async () => page.evaluate(() => { const r = document.querySelector('[data-ea-rafale]'); return r && r.getAttribute('data-etat') === 'pret'; }), 10000);
-    if (pret) { for (let i = 0; i < 2; i++) { await page.click('[data-ea-raf-declencheur]', { force: true }); await attendre(page, async () => page.evaluate((n) => Number((document.querySelector('[data-ea-rafale]') || { getAttribute: () => 0 }).getAttribute('data-ea-prises')) >= n, i + 1), 6000); } }
+    const prises = () => page.evaluate(() => Number((document.querySelector('[data-ea-rafale]') || { getAttribute: () => 0 }).getAttribute('data-ea-prises')));
+    // Une prise à la fois, chacune attendue (la machine du banc est partagée : un toucher pendant l'encodage de la précédente est refait).
+    if (pret) { for (let i = 1; i <= 2; i++) { for (let essai = 0; essai < 4 && (await prises()) < i; essai++) { await page.click('[data-ea-raf-declencheur]', { force: true }); await attendre(page, async () => (await prises()) >= i, 4000); } } }
     await page.waitForTimeout(300);
     if (complet) await shot('rafale');
     await page.click('[data-ea-raf-terminer]', { force: true }).catch(() => {});
