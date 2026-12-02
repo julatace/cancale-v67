@@ -9,8 +9,9 @@ Julien :
 ## 1. La marque (barre latérale de l'ordinateur)
 
 Avant : l'image carrée de l'icône d'application (`/vrm-logo-v5-*.png`, coins arrondis, ombre) en tête de la colonne.
-Après : `public/vrm-marque.svg` — « VRM » TRACÉ (aucune police, rendu identique partout) et une petite PERLE, à l'encre,
-inversé la nuit (`natif.css`) ; une image de 61 × 24, pas du JS (le JS de démarrage est au plafond, budget-vitesse). Aucune tuile, aucun fond, aucun bord. L'icône carrée reste l'icône
+Après : le symbole de `public/vrm-marque.svg` — « VRM » TRACÉ (aucune police) et une petite PERLE, en `currentColor` (l'encre
+du thème), posé par `<svg><use href>` de 61 × 24 : ni JS de dessin (démarrage au plafond, budget-vitesse), ni `<img>`
+(audit-photos-vinted, liste fermée). Aucune tuile, aucun fond, aucun bord. L'icône carrée reste l'icône
 d'application (écran d'accueil, onglet du navigateur) : rien n'a changé là.
 
 Trois dessins ont été montrés avant le choix (captures dans le rapport de la session, non versionnées) :

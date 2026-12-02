@@ -18885,9 +18885,10 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   return (
     <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
       tete={<div className="n-coque-marque" data-n-marque="">{/* (1er déc., coque-logo-nom — Julien : « le logo VRM est en carré, j'aime pas du tout ») La marque est le MOT-SYMBOLE
-        « VRM. » (public/vrm-marque.svg, tracé, à l'encre ; inversé la nuit, natif.css) : plus l'icône carrée (elle reste l'icône d'application).
+        « VRM. » (le symbole de public/vrm-marque.svg, tracé en currentColor : l'encre du thème) : plus l'icône carrée (elle reste l'icône d'application).
+        Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
         Un fichier, pas du JS : le démarrage n'a pas grossi (budget-vitesse). Options montrées : docs/design/avant-apres/coque-marque-options.png. */}
-        <img className="n-marque-vrm" src="/vrm-marque.svg" alt="VRM" width="61" height="24" data-marque-vrm=""/>
+        <svg className="n-marque-vrm" role="img" aria-label="VRM" width="61" height="24" data-marque-vrm=""><use href="/vrm-marque.svg#v"/></svg>
         {/* (30 nov., marque-lue — Julien : « un plus […] même sur téléphone ») À l'ordinateur, le « + » de « Préparer mes photos » : un rond dans la tête de la colonne. */}
         {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier). */}
         <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}

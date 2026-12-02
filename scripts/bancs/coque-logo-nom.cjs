@@ -6,7 +6,7 @@
 //   « Les emails […] tu peux faire 10 fois mieux. »
 //  L'app RENDUE (dist/), le harnais de nouveau-vendeur (fausse base), données INVENTÉES. Il MESURE (data-*, boîtes,
 //  styles calculés — jamais un libellé exact) :
-//   L1  la tête de la barre latérale : la marque est un MOT-SYMBOLE (« VRM. » tracé, public/vrm-marque.svg), aucune image carrée,
+//   L1  la tête de la barre latérale : la marque est un MOT-SYMBOLE (« VRM. » tracé, <svg><use> de public/vrm-marque.svg), aucune image carrée,
 //       aucune tuile (fond, bord ou rayon autour de la marque) ;
 //   L2  le nom du vendeur s'écrit UNE fois dans la barre (la carte du compte, en pied) ; le SIRET n'y est nulle part ;
 //       rien d'autre que la marque (et le « + ») dans la tête ;

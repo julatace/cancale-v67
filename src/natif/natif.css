@@ -698,8 +698,7 @@
   .n-laterale-point { flex: 0 0 auto; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: var(--n-r-rond); background: var(--n-ambre); }
   .n-coque-marque { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; color: var(--n-encre); font: var(--n-t-second-fort); }
   /* (1er déc., coque-logo-nom) La marque : le mot-symbole tracé (public/vrm-marque.svg), sans tuile ; la nuit, à l'encre claire. */
-  .n-marque-vrm { flex: 0 0 auto; display: block; margin-inline-start: 8px; }
-  :root[data-theme="dark"] .n-marque-vrm { filter: invert(1); }
+  .n-marque-vrm { flex: 0 0 auto; display: block; margin-inline-start: 8px; color: var(--n-encre); }
   .n-laterale-outils { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-height: var(--n-cible); margin: 0; }
   .n-laterale-outils:empty { display: none; }
   .n-coque-etats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 var(--n-marge); }
