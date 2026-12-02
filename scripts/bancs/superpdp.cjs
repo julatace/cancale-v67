@@ -23,7 +23,7 @@
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
-const { ouvrirAvanceCompta } = require('./_compta.cjs');
+const { ouvrirAvanceCompta, ouvrirFacturationElectronique } = require('./_compta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4941;
@@ -159,6 +159,7 @@ const attendre = async (pg, f, ms = 9000) => { const t0 = Date.now(); for (;;) {
       await brancher(pg, lignes({ profil: PROFIL_OK }));
       await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
       await ouvrirAvanceCompta(pg); // (29 oct.) ces cartes vivent dans « Avancé », replié
+      await ouvrirFacturationElectronique(pg);   // (2 déc., lot argent-v2) la carte vit dans la feuille de sa rangée (segment Factures)
       return { ctx, pg, errs };
     };
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {

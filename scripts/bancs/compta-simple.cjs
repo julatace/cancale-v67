@@ -300,7 +300,7 @@ async function scenarioA(b, vp, sombre) {
     // ── (10 nov., lot AO) un toucher sur « Factures » : la facturation électronique ; son geste nomme une carte qui existe
     await allerSegment(pg, 'factures');
     await pg.waitForTimeout(500);
-    check(await visible(pg, '[data-fe-etat]'), `A ${nom} — la facturation électronique est là, dans « Factures »`);
+    check(await visible(pg, '[data-fe-etat], [data-fe-entree]'), `A ${nom} — la facturation électronique est là, dans « Factures »`);
     const feTxt = (await texte(pg, '[data-argent-vue="factures"]')) || '';
     check(!/Profil fiscal|Documents et réglages/.test(feTxt) && /« Ton entreprise »/.test(feTxt), `A ${nom} — « Factures » renvoie à « Ton entreprise » (jamais à un « Profil fiscal » ni à « Documents et réglages » introuvables)`);
     // ── un toucher sur « Déclarer » : le résultat de l'année

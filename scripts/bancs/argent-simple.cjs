@@ -212,6 +212,10 @@ async function unTour(nav, taille, sombre, ecran, b, suffixe = '') {
       dit(m.top === Math.min(3, m.lignes), `T ${ou} : le top 3 est rendu en cartes (${m.top})`);
       dit(!m.fourchetteEgale.length, `T ${ou} : aucune fourchette « de X à X »`, m.fourchetteEgale);
       dit(m.graphe, `T ${ou} : un graphique des ventes par modèle`);
+      // un modèle déplié : ses tailles en rangées compactes (capture regardée)
+      await pg.evaluate(() => { const d = document.querySelector('.n-pm-modele'); if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); } });
+      await pg.waitForTimeout(300);
+      await pg.screenshot({ path: path.join(SHOTS, `argent-simple-prix-ouvert-${taille}-${sombre ? 'sombre' : 'clair'}.png`) });
       dit(!m.verts.length, `P ${ou} : aucun texte vert (aucun écart positif ici)`, m.verts);
     }
     dit(!m.interdits.length, `C ${ou} : ni orange, ni ambre, ni bleu, ni violet`, m.interdits);

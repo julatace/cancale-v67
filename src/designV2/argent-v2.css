@@ -375,7 +375,7 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 .ars-tuile-etat { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
 @media (prefers-reduced-motion: reduce) { .ars-tuile { transition: none; } .ars-tuile:active:not(:disabled) { transform: none; } }
 [data-argent-vue="factures"] [data-fe-entree] { margin-top: 0; }
-.ars-fe-corps { display: flex; flex-direction: column; gap: 4px; }
+.ars-fe-corps { display: flex; flex-direction: column; gap: 4px; padding: 0 var(--n-marge, 16px) 16px; }
 .ars-fe-corps [data-fe-carte] > div { padding-left: 0 !important; padding-right: 0 !important; }
 .ars-fe-titre { display: flex; align-items: center; gap: 10px; font: var(--n-t-section, 700 15px/20px system-ui); color: var(--n-encre, #000); }
 .ars-fe-etape { display: grid; place-items: center; flex: 0 0 auto; width: 26px; height: 26px; border-radius: 999px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); font: var(--n-t-legende-fort, 600 12px/16px system-ui); font-variant-numeric: tabular-nums; }
