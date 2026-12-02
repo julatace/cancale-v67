@@ -65,7 +65,7 @@ import { ANNONCES_RETIREES, AUTH, AUTH_REDIRECT, RECHERCHE_OUVERTURE, Avancement
 // dans le texte de l'app (`_source-app.cjs`), l'import les déclarait deux fois.
 import { installerExtensionIci, boutiqueOrion } from '../navigateurExtension.js';
 // (9 nov.) Solo et Pro : les deux offres côte à côte, le compte qui vend.
-import { OffresSoloPro, ouvrirQuelCompte, choixDe, ouvrirCompteSup, supDe, texteSup, changerCompteSup } from '../abonnement/PlansSoloPro.jsx';
+import { OffresSoloPro, ChoixFormule, annuelDe, ouvrirQuelCompte, choixDe, ouvrirCompteSup, supDe, texteSup, changerCompteSup } from '../abonnement/PlansSoloPro.jsx';
 import { PLATEFORMES_SOLO, NOMS_PLATEFORMES_SOLO } from '../../api/_lib/plan-regle.js';
 import { PRIX_PRO_MOIS } from '../accueil-reglages.js';
 import { publierAbonnement, suivreAbonnement } from '../abonnement/etatAbonnement.js';
@@ -3668,6 +3668,8 @@ function Tete({ etat, titre, phrase, children, jauge }) {
 }
 function MonAbonnement() {
   const [cases, setCases] = React.useState({ cgv: false, acces: false });
+  // (1er déc., lot formule-annuelle) Mensuel / Annuel avant de payer (l'annuel n'existe que si le serveur l'a ouvert).
+  const [formule, setFormule] = React.useState('mensuel');
   const cgv = casesCgvCochees(cases);
   const [e, setE] = React.useState(undefined);
   const [fx, setFx] = React.useState(undefined);
@@ -3692,7 +3694,10 @@ function MonAbonnement() {
   const agir = async (mode) => {
     if (mode === 'checkout' && !cgv) { setMsg("Coche les deux cases (conditions de vente et accès immédiat) avant de payer."); return; }
     setOccupe(mode); setMsg('');
-    const m = await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true } : null);
+    // (1er déc.) « formule » : la page de gestion de Stripe ouverte sur le changement d'offre (Mensuel ⇄ Annuel).
+    const annuel = mode === 'checkout' && formule === 'annuel' && !!annuelDe(e, 'solo');
+    const m = mode === 'formule' ? await ouvrirStripe('portail', { flux: 'formule' })
+      : await ouvrirStripe(mode, mode === 'checkout' ? { cgv: true, accesImmediat: true, ...(annuel ? { intervalle: 'annuel' } : {}) } : null);
     if (m) { setMsg(m); setOccupe(''); }
   };
   const enEssai = !!(e && e.statut === 'trialing');
@@ -3876,6 +3881,16 @@ function MonAbonnement() {
   // Julien, 8 nov. : sans abonnement, un extrait net, le reste flouté — rien supprimé.
   const apresFin = e.lecture === true ? 'Ensuite, sans abonnement : un aperçu de tes données, le reste masqué ; rien n’est supprimé.' : 'Tes données restent intactes : rien n’est supprimé.';
   // Les rangées « paiement » : la carte (portail) et la page de gestion Stripe.
+  // (1er déc., lot formule-annuelle) LA FORMULE d'un abonné : au mois avec l'annuel ouvert pour SON plan ⇒ « Passer à
+  // l'année · 169,90 € / an · 2 mois offerts » ; à l'année ⇒ « Formule annuelle · Changer de formule ». Les deux ouvrent la page
+  // de gestion de Stripe sur le changement d'offre (prorata calculé par Stripe). Rien d'autre : pas su ⇒ rien.
+  const intervalleAbo = e && e.prixAbonnement && e.prixAbonnement.intervalle;
+  const anPlan = e && (e.plan === 'solo' || e.plan === 'pro') ? annuelDe(e, e.plan) : null;
+  const groupeFormule = intervalleAbo === 'year'
+    ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.annuelleActuelle')} detail={tr('formule.changerDetail')} valeur={tr('formule.changer')} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="annuel"/></GroupeIos>
+    : intervalleAbo === 'month' && anPlan
+      ? <GroupeIos titre={tr('formule.titre')}><RangeeIos titre={tr('formule.passerAnnuel')} detail={tr('formule.passerAnnuelDetail', { prix: anPlan.texte, n: anPlan.moisOfferts })} onClick={occupe ? undefined : () => agir('formule')} data-rangee-formule="mensuel"/></GroupeIos>
+      : null;
   const groupePaiement = (
     <GroupeIos titre="Paiement">
       <RangeeIos titre="Changer de carte" detail={texteCarte ? <span data-carte="">{texteCarte}</span> : undefined} onClick={occupe ? undefined : () => agir('portail')} data-rangee-carte=""/>
@@ -3909,6 +3924,7 @@ function MonAbonnement() {
             <Bouton variante="primaire" plein disabled={!!occupe} onClick={() => resilierOuReprendre(true)}  style={{ marginTop: 12 }}>{occupe === 'reprendre' ? 'Un instant…' : 'Reprendre mon abonnement'}</Bouton>
           </div>
         )}
+        {!annule ? groupeFormule : null}
         {groupePaiement}
         {!annule && (
           <GroupeIos titre="Résiliation" pied={enEssai
@@ -3952,6 +3968,7 @@ function MonAbonnement() {
             : portePaiementFerme
               ? <div className="vrm-abo-phrase" data-paiement-ferme="">Le paiement n'est pas encore ouvert : rien n'a été prélevé. Réessaie un peu plus tard.</div>
               : <>
+                  <FormuleEtRemise x={e} valeur={formule} onChange={setFormule} sansCarte/>
                   <CaseCgv cases={cases} onChange={setCases}/>
                   <div className="vrm-abo-actions"><Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : (et.ancien ? "Reprendre l'abonnement" : "S'abonner")}</Bouton></div>
                 </>}
@@ -3981,8 +3998,9 @@ function MonAbonnement() {
         </span>}>
         {RETOUR_ABONNEMENT === 'merci' && <div className="vrm-abo-phrase">Paiement reçu : ton abonnement arrive ici dans quelques secondes.</div>}
         <OffresSoloPro x={e} prixSolo={prixLisible(e.prix)} prixProAffiche={`${PRIX_PRO_MOIS} € / mois`}/>
-        {/* (25 nov.) Le filleul voit SA remise avant de payer (−10 % sur le 1er mois, posée par le serveur au paiement). */}
-        <RemiseFilleul/>
+        {/* (25 nov.) Le filleul voit SA remise avant de payer (−10 % sur le 1er mois, posée par le serveur au paiement).
+            (1er déc.) Avec le choix Mensuel / Annuel : la remise ne vaut que pour le mensuel (dit sous « Annuel »). */}
+        <FormuleEtRemise x={e} valeur={formule} onChange={setFormule}/>
         <CaseCgv cases={cases} onChange={setCases}/>
         <div className="vrm-abo-actions">
           <Bouton variante="primaire" plein disabled={!!occupe || !cgv} data-sabonner="" data-essai={e.essaiDispo ? '' : undefined} onClick={() => agir('checkout')}  title={cgv ? undefined : 'Coche d’abord les conditions de vente'}>{occupe ? 'Ouverture…' : e.essaiDispo ? `Commencer l'essai gratuit de ${e.essaiJours || 7} jours` : "S'abonner"}</Bouton>
@@ -4033,9 +4051,14 @@ function EntreeParrainage({ onOuvrir }) {
     <RangeeNatif icone={<Icon name="cadeau" size={22}/>} titre={tr('parrain.titre')} sousTitre={tr('parrain.entree.desc')} fin="chevron" onClick={onOuvrir}/>
   </GroupeNatif>;
 }
-function RemiseFilleul() {
+// (1er déc., lot formule-annuelle) Le choix Mensuel / Annuel et la remise du filleul, lus UNE fois (monté seulement là où
+// l'on paie : pas d'abonnement, ou abonnement terminé).
+function FormuleEtRemise({ x, valeur, onChange, sansCarte = false }) {
   const f = useFilleulParraine();
-  return f ? <div data-parrainage-remise=""><CarteFilleul filleul={f.filleul} regle={f.regle} compacte/></div> : null;
+  return <>
+    <ChoixFormule x={x} plan="solo" valeur={valeur} onChange={onChange} remiseMensuel={!!f}/>
+    {f && !sansCarte ? <div data-parrainage-remise=""><CarteFilleul filleul={f.filleul} regle={f.regle} compacte/></div> : null}
+  </>;
 }
 // ⟦← App.jsx #41⟧
 
