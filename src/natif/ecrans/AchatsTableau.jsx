@@ -19,7 +19,9 @@
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { TableauTravail } from '../TableauTravail.jsx';
+import { useOrdinateur } from '../Coque.jsx';
 import { Plaque } from '../Plaque.jsx';
+import { Bouton, BoutonIcone } from '../Bouton.jsx';
 import { CATEGORIES_ACHAT, categorieAchat } from '../../achatsColis.js';
 import { valeurTriArticle } from '../../filtresArticles.js';
 import { ONGLETS_ACHAT, compterOnglets, lignesDeLOnglet, delaiRetrait } from '../../achatsKops.js';
@@ -147,7 +149,7 @@ function CelluleCode({ l, onCode, Icon }) {
   return (
     <span className="ak-code-cellule" data-achat-retrait={l.cle} data-achat-code-etat={l.code ? 'lu' : 'passu'}>
       {l.code ? <CopierCode code={l.code} attrs={{ 'data-achat-code': l.cle }}/> : <span className="n-tt-vide-cellule" data-achat-code-vide="" title={tr('ak.codePasLu')} aria-label={tr('ak.codePasLu')}>—</span>}
-      {l.qr && onCode ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone ak-qr" data-achat-qr={l.cle} aria-label={tr('ak.voirQr')} title={tr('ak.voirQr')} onClick={(e) => { e.stopPropagation(); onCode(l); }}>{Icon ? <Icon name="qr" size={18}/> : 'QR'}</button> : null}
+      {l.qr && onCode ? <BoutonIcone libelle={tr('ak.voirQr')} icone={Icon ? <Icon name="qr" size={18}/> : null} taille="compact" className="ak-qr" onClick={(e) => { if (e) e.stopPropagation(); onCode(l); }} attrs={{ 'data-achat-qr': l.cle }}/> : null}
     </span>
   );
 }
@@ -156,10 +158,10 @@ function Gestes({ l, onSuivi, onOuvrir, Icon }) {
   const ic = (n) => (Icon ? <Icon name={n} size={18}/> : null);
   return (
     <span className="ak-gestes" onClick={(e) => e.stopPropagation()}>
-      <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-ak-geste="suivi" aria-label={tr('ak.suivi.titre')} title={tr('ak.suivi.titre')} onClick={() => onSuivi(l)}>{ic('truck')}</button>
-      {l.conv ? <a data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-ak-geste="message" href={l.conv} target="_blank" rel="noreferrer noopener" aria-label={tr('ak.messageVendeur')} title={tr('ak.messageVendeur')}>{ic('chat')}</a>
-        : <span className="n-tt-bouton n-tt-bouton-icone" data-ak-geste="message" aria-disabled="true" title={tr('ak.pasDeConv')}>{ic('chat')}</span>}
-      {onOuvrir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-ak-geste="detail" aria-label={tr('tableau.ouvrir')} title={tr('tableau.ouvrir')} onClick={() => onOuvrir(l)}>{ic('box')}</button> : null}
+      <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} taille="compact" onClick={() => onSuivi(l)} attrs={{ 'data-ak-geste': 'suivi' }}/>
+      {l.conv ? <a className="n-bouton-icone-seule" data-n-taille="compact" data-ak-geste="message" href={l.conv} target="_blank" rel="noreferrer noopener" aria-label={tr('ak.messageVendeur')} title={tr('ak.messageVendeur')}>{ic('chat')}</a>
+        : <BoutonIcone libelle={tr('ak.messageVendeur')} icone={ic('chat')} taille="compact" indisponible raison={tr('ak.pasDeConv')} attrs={{ 'data-ak-geste': 'message' }}/>}
+      {onOuvrir ? <BoutonIcone libelle={tr('tableau.ouvrir')} icone={ic('box')} taille="compact" onClick={() => onOuvrir(l)} attrs={{ 'data-ak-geste': 'detail' }}/> : null}
     </span>
   );
 }
@@ -177,7 +179,7 @@ function CarteTel({ l, x, onCode, onSuivi, Icon }) {
           <span className="ak-ct-titre">{l.titre || tr('tableau.sansTitre')}</span>
           <span className="ak-ct-sous">{l.sous}</span>
         </span>
-        {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-ak-geste="suivi" aria-label={tr('ak.suivi.titre')} onClick={(e) => { e.stopPropagation(); onSuivi(l); }}>{ic('truck')}</button>}
+        {x.selection ? <span className="n-tt-rond" data-coche={x.coche ? '1' : undefined} aria-hidden="true"/> : <BoutonIcone libelle={tr('ak.suivi.titre')} icone={ic('truck')} onClick={(e) => { if (e) e.stopPropagation(); onSuivi(l); }} attrs={{ 'data-ak-geste': 'suivi' }}/>}
       </span>
       <span className="ak-ct-puces">
         <span className="n-tt-etiquette" data-tt-ton={l.statut === 'retirer' ? 'accent' : l.statut === 'arrive' ? 'vert' : l.statut === 'route' ? 'teal' : 'neutre'} title={l.statutTitre || undefined}>{l.statutLibelle}</span>
@@ -199,6 +201,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
   const [onglet, setOngletBrut] = React.useState(lireOnglet);
   const setOnglet = (o) => { setOngletBrut(o); try { localStorage.setItem(MEMO_ONGLET, o); } catch (_) {} };
   const [suiviDe, setSuiviDe] = React.useState(null);
+  const ordinateur = useOrdinateur();   // au téléphone, « Exporter » vit dans les actions de la sélection (la liste d'abord)
   const [maintenant] = React.useState(() => Date.now());
   const rangees = React.useMemo(() => (Array.isArray(lignes) ? lignes.map((l) => {
     const statut = l.statut || categorieAchat(l.etape);
@@ -239,7 +242,7 @@ export default function AchatsTableau({ lignes, filtres = [], menusPlus = [], ac
     <>
     <TableauTravail id="achats" titre={tr('tableau.achats.titre')} compte={compte} majLe={majLe} onRafraichir={onRafraichir} lignes={dansOnglet} statuts={statuts} statutsDefaut={[]} menuStatut={false}
       apresOutils={Array.isArray(rangees) ? <OngletsStatut comptes={comptes} onglet={onglet} onChoisir={setOnglet}/> : null}
-      outilsPlus={onExporter && Array.isArray(dansOnglet) ? <button type="button" data-n-famille="second" className="n-tt-bouton" data-ak-exporter={String(dansOnglet.length)} disabled={!dansOnglet.length} onClick={() => onExporter(dansOnglet)}>{Icon ? <Icon name="doc" size={16}/> : null}<span className="n-tt-bouton-libelle">{tr('ac.act.exporter')}</span></button> : null}
+      outilsPlus={ordinateur && onExporter && Array.isArray(dansOnglet) ? <Bouton variante="teinte" taille="compact" icone={Icon ? <Icon name="doc" size={16}/> : null} indisponible={!dansOnglet.length} raison={tr('ak.videOnglet')} onClick={() => onExporter(dansOnglet)} attrs={{ 'data-ak-exporter': String(dansOnglet.length) }}>{tr('ac.act.exporter')}</Bouton> : null}
       carteTel={(l, x) => <CarteTel l={l} x={x} onCode={onCode} onSuivi={setSuiviDe} Icon={Icon}/>}
       filtres={filtres} menusPlus={menusPlus} colonnes={colonnes} groupe={onglet === 'toutes' || onglet === 'retirer' ? groupe : null} videVisibles menuTri
       actions={actions} onAction={onAction} directesMax={4} directesPossibles

@@ -163,5 +163,6 @@
 .ak-onglet-n { font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-encre-2); }
 .ak-onglet[aria-selected="true"] .ak-onglet-n { background: var(--n-encre); color: var(--n-fond); }
 .ak-onglet[data-ak-zero="1"] .ak-onglet-n { opacity: .6; }
-
-
+/* (2 déc.) Au téléphone : la marge de 16 px des cartes, des notes et du début des onglets (le cadre du tableau n'en a pas). */
+.n-tt-tel[data-achats-tableau] .ak-onglets { padding-inline: 16px; scroll-padding-inline: 16px; }
+.n-tt-tel[data-achats-tableau] .n-tt-cartes-tel, .n-tt-tel[data-achats-tableau] .n-tt-notes { margin-inline: 16px; }
