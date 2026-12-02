@@ -32704,7 +32704,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         </ModaleAccessible>
       )}
 
-      {curSub!=='messages' && rendreConversation()}
+      {/* (2 déc., budget-demarrage) `openConv &&` : la même valeur rendue (rendreConversation rend `openConv` quand il est vide) ;
+          la conversation ouverte hors de Messages devient une section chargée quand elle s'ouvre (scripts/_sections-differees.cjs). */}
+      {curSub!=='messages' && openConv && rendreConversation()}
 
       {/* ── Relier un bordereau à une paire numérotée (à la main) ── */}
       {linkPickFor && (()=>{

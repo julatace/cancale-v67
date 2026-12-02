@@ -53,6 +53,25 @@ const SECTIONS = [
   { nom: 'Choix', cond: 'pickerFor', feuille: true },
   { nom: 'Lot', cond: 'lotOpen', feuille: true },
   { nom: 'Audit', cond: 'auditOpen', feuille: true },
+  // (2 déc., budget-demarrage) les autres fenêtres ouvertes d'un geste : ni Aujourd'hui ni Ventes ne les montrent à l'ouverture
+  { nom: 'Resultat', cond: 'bordResult', feuille: true },
+  { nom: 'Lister', cond: 'showLister', feuille: true },
+  { nom: 'VueLot', cond: 'lotView', feuille: true },
+  { nom: 'LienChoix', cond: 'linkPickFor', feuille: true },
+  { nom: 'Tournee', cond: 'tourneeOpen', feuille: true },
+  { nom: 'Litiges', cond: 'showDisputes', feuille: true },
+  { nom: 'Renum', cond: 'renumOpen', feuille: true },
+  { nom: 'Inventaire', cond: 'inventOpen', feuille: true },
+  { nom: 'RepubMain', cond: 'repubMainOuvert', feuille: true },
+  { nom: 'RelierColis', cond: 'relierColis', feuille: true },
+  { nom: 'RelierDepuis', cond: 'relierDepuis', feuille: true },
+  { nom: 'Passeport', cond: 'passportFor', feuille: true },
+  { nom: 'Courbes', cond: 'showBrandCurves', feuille: true },
+  { nom: 'Note', cond: 'noteEdit', feuille: true },
+  // la conversation ouverte d'une vente, d'une offre, d'un colis (hors de Messages) et le fil de tous les sites : `rendreConversation`
+  // (et ce que seule elle lit) part avec elles
+  { nom: 'Conversation', cond: "curSub!=='messages'&&openConv", feuille: true },
+  { nom: 'FilsTous', cond: "curSub==='messages'&&filTous" },
 ];
 const FONCTION = 'Comptabilite';
 const DOSSIER = '__sections__';   // le dossier (virtuel) des morceaux, à côté de Comptabilite.jsx
