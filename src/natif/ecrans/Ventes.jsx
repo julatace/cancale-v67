@@ -105,7 +105,6 @@ function RangeeColis({ r, g, Icon, Photo, choisie, onOuvrir }) {
     ...achat.actions,
     r.gestes.depose ? { cle: 'depose', libelle: tr('vn.b.depose'), ton: 'neutre', icone: <Icon name="check" size={20}/>, onClick: r.gestes.depose } : null,
     r.gestes.imprimer ? { cle: 'imprimer', libelle: tr('vn.b.imprimer'), icone: <Icon name="printer" size={20}/>, onClick: () => r.gestes.imprimer(), franc: true } : null,
-    r.gestes.deposerEtiquette ? { cle: 'etiquette', libelle: tr('ebEnv.ajouter'), icone: <Icon name="doc" size={20}/>, onClick: () => choisirPdf(r.gestes.deposerEtiquette), franc: true } : null,
   ].filter(Boolean);
   // « À expédier » est l'onglet lui-même : la rangée ne le répète pas ; elle dit ce qui RESTE à savoir (N° à poser, sans bordereau,
   // la date limite) — chaque morceau entier.

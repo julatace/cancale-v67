@@ -13,7 +13,7 @@ export default {
   "ebpub.liv.gereeSansColis": "L'acheteur paie le port à eBay, d'après le colis réglé chez eBay.",
   "ebpub.liv.pasGeree": "Ce compte n'est pas en livraison gérée par eBay.",
   "ebpub.liv.pourquoi": "L'acheteur paie le port à eBay ; eBay te donne le bordereau prépayé ; VRM te l'imprime. eBay calcule le port d'après le poids et la taille du colis : VRM ne fixe aucun montant, ne pose jamais « livraison gratuite » et ne paie jamais d'étiquette. Le port payé s'affiche ensuite dans la vente, pour info.",
-  "ebpub.bordereau.pourquoi": "L'acheteur paie le port à eBay ; eBay te donne le bordereau prépayé ; VRM te l'imprime. S'il arrive par e-mail, il est dans « Imprimer les bordereaux ». Sinon, « Bordereau eBay » ouvre sa page sur eBay : télécharge le PDF, sans rien payer, puis « Ajouter l’étiquette » : il part avec les autres, tamponné de son N°. « Livrée » vient d’eBay, jamais d’un délai.",
+  "ebpub.bordereau.pourquoi": "L'acheteur paie le port à eBay ; eBay te donne le bordereau prépayé ; VRM te l'imprime. S'il arrive par e-mail, il est dans « Imprimer les bordereaux ». Sinon, « Bordereau eBay » ouvre sa page sur eBay : télécharge le PDF, sans rien payer, puis « Ajouter l’étiquette » .",
 
   "ebay.err.doublon": "eBay voit une annonce identique déjà en ligne.",
   "ebay.err.doublon.geste": "Un article, une annonce : regarde tes annonces eBay.",

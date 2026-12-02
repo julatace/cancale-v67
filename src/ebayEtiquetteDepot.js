@@ -34,3 +34,12 @@ export async function deposerEtiquette(orderId, fichier, { idEtiquetteEbay, PREF
   toast(tr(v.verifiee ? 'ebEnv.depot.okVerifiee' : 'ebEnv.depot.ok'));
   try { window.dispatchEvent(new Event('vrm:ebay-maj')); } catch (_) {}
 }
+
+// Les étiquettes eBay IMPRIMÉES (par n° de commande, sur cet appareil comme les retours) : la case d'« Imprimer N
+// bordereaux » ne les recoche plus d'office ; elles restent choisissables pour réimprimer. 400 au plus, les plus récentes.
+export function marquerImprimes(ids, { load, save }) {
+  const L = (Array.isArray(ids) ? ids : []).map((x) => String(x || '').trim()).filter(Boolean);
+  if (!L.length) return;
+  try { const u = { ...(load('vrm_ebay_imprimes', {}) || {}) }; const at = new Date().toISOString(); L.forEach((k) => { u[k] = at; });
+    const cles = Object.keys(u).sort((a, b) => (Date.parse(u[b]) || 0) - (Date.parse(u[a]) || 0)).slice(0, 400); save('vrm_ebay_imprimes', Object.fromEntries(cles.map((k) => [k, u[k]]))); } catch (_) {}
+}

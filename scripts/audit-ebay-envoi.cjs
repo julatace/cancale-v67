@@ -153,7 +153,7 @@ async function sectionH() {
   dit(/verdictEtiquetteDeposee\(/.test(f) && /withOwner\(\{ id: idEtiquetteEbay\(id\)/.test(f) && /ignore-duplicates/.test(f) && /if \(!Array\.isArray\(deja\) \|\| !autres\)[^\n]*return;/.test(f),
     'H10 l\'app : verdict d\'abord, ligne `email_bordebay_{n° de commande}`, jamais écrasée, lecture ratée ⇒ rien écrit');
   const ve = fs.readFileSync(path.join(RACINE, 'src', 'natif', 'ecrans', 'Ventes.jsx'), 'utf8');
-  dit(/r\.gestes\.deposerEtiquette \?/.test(ve) && /G\.deposerEtiquette \?/.test(ve), 'H11 « Ajouter l\'étiquette » sur la rangée À expédier et dans le détail de la vente');
+  dit(/G\.deposerEtiquette \?/.test(ve), 'H11 « Ajouter l\'étiquette » dans le détail de la vente');
 }
 
 // ── MUTATIONS ──────────────────────────────────────────────────────────────
