@@ -256,8 +256,8 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   const panneau = (/const verdictExt = \(\(\) => \{[\s\S]*?\}\)\(\);/.exec(app) || [''])[0];
   dit(!!panneau && !/ru\.ext\.toutAJour/.test(panneau) && /br\.panneau\.lus/.test(panneau), 'D3 le panneau d’état ne dit plus « Tout est à jour » à côté de « Pour agir, ouvre VRM sur ton ordinateur »');
   const adist = srcSans(lire('src/aDistance/EcranADistance.jsx') || '');
-  dit(/useBrancher\(/.test(adist) && /<Etiquette\b/.test(adist) && /br\.comptes\.entete/.test(adist) && /mode="fiche"/.test(adist) && /mode="global"/.test(adist),
-    'D4 « Mes comptes » = « Comptes liés » : l’état de chaque compte vient de la MÊME règle, la phrase commune une fois, les réglages dans la fiche');
+  dit(/useBrancher\(/.test(adist) && /<Etiquette\b/.test(adist) && /data-adist-legende[\s\S]{0,120}br\.comptes\.entete/.test(adist) && !/className="n-br-entete"/.test(adist) && /mode="fiche"/.test(adist) && /mode="global"/.test(adist),
+    'D4 « Mes comptes » = « Comptes liés » : l’état de chaque compte vient de la MÊME règle, la phrase commune sous « Pourquoi ? » (aucune phrase au premier niveau), les réglages dans la fiche');
   dit(!/adist\.ordi\.aucunSous/.test(adist), 'D5 « Aucun ordinateur n’a donné signe de vie… 5.436 » n’est plus une phrase visible (le détail est sous « Pourquoi ? »)');
   const srv = srcSans(lire('src/serveur/EcranServeur.jsx') || '');
   dit(/data-srv-brancher/.test(srv) && /<Feuille\b/.test(srv) && /srv\.cle\.n/.test(srv) && !/srv\.g\.installer/.test(srv), 'D6 « Ordinateur serveur » : un chiffre clé, « Brancher un compte », les six étapes dans une feuille pas à pas');

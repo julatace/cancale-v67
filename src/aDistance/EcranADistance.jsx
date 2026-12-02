@@ -534,8 +534,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return (x && x.nom) || c.compte; };
   return (
     <Page titre={tr('adist.titre')} attrs={{ 'data-ecran-adistance': '', 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
-      {/* (1er déc., brancher-vrm) LA phrase commune, une fois ; puis une rangée par compte : logo, nom, une étiquette. */}
-      <p className="n-br-entete" data-adist-entete="">{tr('br.comptes.entete')}</p>
+      {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
+          la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
       <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes' }}>
         {comptesVinted === undefined ? <Attente forme="rangees" n={3}/> : !comptes.length ? <Rangee titre={tr('br.comptes.aucun')} attrs={{ 'data-adist-comptes-vide': '' }}/> : comptes.map((c) => {
           const p = ordinateurPour(ordis.allumes, c.site, c.id);
@@ -547,7 +547,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
             actions={vieux && ['vinted', 'leboncoin'].includes(c.site) ? [{ cle: 'relire', libelle: tr('adist.relire'), onClick: () => envoyer({ geste: 'relire', site: c.site, compte: c.id, args: {} }) }] : null}
             attrs={{ 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
         })}
-        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.legende')}</p></Pourquoi>
+        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p></Pourquoi>
       </Groupe>
 
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>

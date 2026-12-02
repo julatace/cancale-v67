@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, dateRelative } from '../i18n/index.js';
-import { Groupe, Rangee, Bouton, Feuille } from '../natif/index.js';
+import { Groupe, Rangee, Bouton, Feuille, LogoSite } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { texteVerdict, BOUTONS } from './etatBrancher.js';
 import '../extension/extension.css';
@@ -34,73 +34,81 @@ export function Etiquette({ etat, attrs = null }) {
 // L'icône du verdict, dessinée par l'icône de l'app (passée par l'écran : `Icon`).
 const ICONE = { pret: 'check', afaire: 'alert', passu: 'help', lecture: 'sync' };
 
-// Les variables d'une phrase : le nom du site, « Sur un autre navigateur » quand le nom n'est pas connu.
-function sousEtape(e) {
-  if (e.etat === 'lecture') return tr('br.s.lecture');
-  const v = e.vars || {};
-  if (e.cle === 'comptes') {
-    if (e.etat === 'fait') return tr('br.s.comptes.fait', { n: e.n || 0 });
-    const jamais = e.raison === 'aouvrir' && e.compte && !e.compte.lu;   // jamais lu ≠ « pas lu depuis 24 h »
-    return tr('br.s.comptes.' + (jamais ? 'jamais' : e.raison || 'aucun'), { compte: v.compte || '' });
-  }
-  if (e.cle === 'serveur') return tr('br.s.serveur.' + (e.etat === 'fait' ? 'fait' : e.etat === 'afaire' ? 'arret' : e.etat === 'passu' ? 'presences' : 'facultatif'), { n: e.n || 0 });
-  const r = (e.raison === 'ailleurs' && !v.ou) ? 'ailleursSans' : e.raison;
-  return tr('br.s.' + e.cle + '.' + r, v);
-}
-
-// LE VERDICT. `onGeste(geste, verdict)` joue le bouton ; `attrsBouton` : des attributs de banc d'avant (data-ext-plein).
+// LE VERDICT (2 déc., Julien : « trop de texte, pas assez de graphisme ») : une grande icône d'état, une étiquette (Prêt ·
+// À faire · Pas su), un titre de trois mots, UN bouton verbe. `attrsBouton` : des attributs de banc d'avant (data-ext-plein).
+const MOT_VERDICT = { pret: 'fait', afaire: 'afaire', passu: 'passu', lecture: 'lecture' };
 export function TeteBrancher({ etat, onGeste, Icon, attrsBouton = null }) {
   const g = etat && etat.global;
   if (!g) return null;
   const t = texteVerdict(g);
-  const vars = { ...(g.vars || {}) };
-  const titre = tr(t.titre, vars);
+  const titre = tr(t.titre, { ...(g.vars || {}) });
   const bouton = t.bouton && g.geste !== 'extensions' ? t.bouton : null;
   return (
     <div className="n-br-tete" data-br-global={g.code} data-br-verdict-etape={g.etape || ''} data-br-geste={g.geste || ''} role="status" aria-live="polite">
-      <span className="n-br-tete-icone" data-br-ton={g.code} aria-hidden="true">{Icon ? <Icon name={ICONE[g.code] || 'help'} size={22}/> : null}</span>
-      <p className="n-br-tete-titre">{titre}</p>
+      <span className="n-br-tete-icone" data-br-ton={g.code} aria-hidden="true">{Icon ? <Icon name={ICONE[g.code] || 'help'} size={28}/> : null}</span>
+      <div className="n-br-tete-texte">
+        <Etiquette etat={g.code === 'pret' ? 'pret' : MOT_VERDICT[g.code]}/>
+        <p className="n-br-tete-titre">{titre}</p>
+      </div>
       {bouton ? <Bouton variante="plein" onClick={() => onGeste && onGeste(g.geste, g)} attrs={{ 'data-br-bouton': g.geste || '', ...(attrsBouton || {}) }}>{tr(bouton)}</Bouton> : null}
     </div>
   );
 }
 
-// LA CHECKLIST. `details` : { installer, connecter, comptes, serveur } — les lignes techniques sous « Pourquoi ? ».
-export function ChecklistBrancher({ etat, onGeste, Icon, details = {}, plus = {} }) {
+// LA PROGRESSION : quatre étapes illustrées (une icône chacune), reliées par un trait qui se remplit ; une grosse coche
+// verte sur ce qui est fait, l'anneau d'encre sur l'étape en cours, gris pour la suite, pointillé pour la facultative.
+// Sous l'étape « comptes » : le logo de chaque compte et sa coche. Tout le détail (versions, navigateurs, lectures) est
+// sous UN « Pourquoi ? ». `onEtape(cle)` : toucher une étape (comptes ⇒ Mes comptes, ordinateur ⇒ Ordinateur serveur).
+const ICONE_ETAPE = { installer: 'box', connecter: 'relier', comptes: 'users', serveur: 'ordi' };
+export function ChecklistBrancher({ etat, onGeste, onEtape = null, Icon, details = {} }) {
   if (!etat) return null;
   const premier = etat.global && etat.global.etape;
+  const lignes = [];
+  for (const e of etat.etapes) for (const l of details[e.cle] || []) lignes.push([e.cle, l]);
   return (
-    <Groupe titre={tr('br.groupe.etapes')} attrs={{ 'data-br-etapes': String(etat.etapes.length) }}>
-      {etat.etapes.map((e, i) => {
-        const fait = e.etat === 'fait';
-        // Une étape qui attend la précédente dit « Ensuite » (gris), sans bouton ni « Pourquoi ? » : un seul geste à la fois.
-        const etiquette = e.attend && e.etat === 'afaire' ? 'attente' : e.cle === 'serveur' && !fait && e.etat !== 'afaire' && e.etat !== 'passu' ? 'facultatif' : e.etat;
-        const k = BOUTONS[e.geste];
-        // Un bouton par étape à régler (jamais sur une étape qui attend la précédente) ; l'étape 4 a toujours le sien.
-        // Le bouton de l'étape que le verdict nomme est DÉJÀ en tête (le plein) : jamais deux fois le même geste à l'écran.
-        const bouton = k && !e.attend && e.cle !== premier && e.geste !== 'extensions' && (e.etat === 'afaire' || e.etat === 'passu' || e.cle === 'serveur') ? (
-          <Bouton variante="teinte" onClick={() => onGeste && onGeste(e.geste, e)} attrs={{ 'data-br-etape-bouton': e.cle }}>{tr(k)}</Bouton>
-        ) : null;
-        // « Pourquoi ? » seulement là où il y a quelque chose à comprendre (une étape pas faite, ou la facultative) ; le détail
-        // des étapes faites est rangé UNE fois, en bas du groupe (jamais quatre « Pourquoi ? » empilés).
-        const lignes = (!fait && !e.attend) || e.cle === 'serveur' ? details[e.cle] || [] : [];
-        const extra = e.attend ? null : plus[e.cle] || null;
-        const pied = (bouton || lignes.length || extra) ? (
-          <div className="n-br-pied">
-            {bouton || extra ? <div className="n-br-gestes">{bouton}{extra}</div> : null}
-            {lignes.length ? <Pourquoi attrs={{ 'data-br-pourquoi': e.cle }}>{lignes.map((l) => <p key={l}>{l}</p>)}</Pourquoi> : null}
-          </div>
-        ) : null;
-        return (
-          <Rangee key={e.cle} titre={tr('br.etape.' + e.cle)} sousTitre={sousEtape(e)} sousLignes={2}
-            icone={<span className="n-br-num" data-br-fait={fait ? '1' : '0'} aria-hidden="true">{fait && Icon ? <Icon name="check" size={16}/> : i + 1}</span>}
-            valeur={<Etiquette etat={etiquette}/>} pied={pied}
-            attrs={{ 'data-br-etape': e.cle, 'data-br-etat': e.etat, 'data-br-raison': e.raison || '' }}/>
-        );
-      })}
-      {(() => { const faits = etat.etapes.filter((e) => e.etat === 'fait' && e.cle !== 'serveur').flatMap((e) => details[e.cle] || []);
-        return faits.length ? <div className="n-br-details"><Pourquoi libelle={tr('br.details')} attrs={{ 'data-br-pourquoi': 'faites' }}>{faits.map((l) => <p key={l}>{l}</p>)}</Pourquoi></div> : null; })()}
-    </Groupe>
+    <section className="n-br-progression" aria-label={tr('br.groupe.etapes')} data-br-etapes={String(etat.etapes.length)}>
+      <ol className="n-br-pas">
+        {etat.etapes.map((e) => {
+          const fait = e.etat === 'fait';
+          const ici = e.cle === premier;
+          const vue = fait ? 'fait' : ici ? 'ici' : e.cle === 'serveur' && e.etat !== 'afaire' ? 'facultatif' : e.etat === 'passu' ? 'passu' : 'attente';
+          const toucher = onEtape && (e.cle === 'comptes' || e.cle === 'serveur') ? () => onEtape(e.cle) : null;
+          const contenu = (
+            <>
+              <span className="n-br-pas-rond" data-br-vue={vue} aria-hidden="true">
+                {Icon ? <Icon name={fait ? 'check' : ICONE_ETAPE[e.cle]} size={fait ? 26 : 22}/> : null}
+              </span>
+              <span className="n-br-pas-libelle">{tr('br.pas.' + e.cle)}</span>
+              <span className="n-br-pas-etat">{tr('br.e.' + (vue === 'ici' ? e.etat : vue === 'attente' ? 'attente' : vue))}</span>
+            </>
+          );
+          return (
+            <li key={e.cle} className="n-br-pas-item" data-br-etape={e.cle} data-br-etat={e.etat} data-br-raison={e.raison || ''} data-br-vue={vue}>
+              {toucher ? <button type="button" className="n-br-pas-bouton" onClick={toucher} aria-label={`${tr('br.etape.' + e.cle)} — ${tr('br.e.' + (vue === 'ici' ? e.etat : vue === 'attente' ? 'attente' : vue))}`}>{contenu}</button>
+                : <div className="n-br-pas-bouton" aria-label={`${tr('br.etape.' + e.cle)} — ${tr('br.e.' + (vue === 'ici' ? e.etat : vue === 'attente' ? 'attente' : vue))}`}>{contenu}</div>}
+            </li>
+          );
+        })}
+      </ol>
+      {etat.comptes.length ? (
+        <ul className="n-br-logos" aria-label={tr('br.pas.comptes')} data-br-logos={String(etat.comptes.length)}>
+          {etat.comptes.slice(0, 8).map((c) => (
+            <li key={c.site + ':' + c.id} className="n-br-logo" data-br-compte={c.site + ':' + c.id} data-br-compte-etat={c.etat} title={`${c.nom} — ${tr('br.e.' + c.etat)}`}>
+              <LogoSite site={c.site} taille={22} nom={NOMS_SITES[c.site]}/>
+              <span className="n-br-logo-nom">{c.nom || c.id}</span>
+              <span className="n-br-logo-coche" data-br-ok={c.etat === 'branche' ? '1' : '0'} aria-label={tr('br.e.' + c.etat)}>{c.etat === 'branche' && Icon ? <Icon name="check" size={12}/> : null}</span>
+            </li>
+          ))}
+          {etat.comptes.length > 8 ? <li className="n-br-logo n-br-logo-plus">+{etat.comptes.length - 8}</li> : null}
+        </ul>
+      ) : null}
+      {etat.etapes.some((e) => e.cle === 'serveur' && e.etat !== 'fait') && onGeste ? (
+        <div className="n-br-gestes"><Bouton variante="texte" onClick={() => onGeste('serveur')} attrs={{ 'data-br-etape-bouton': 'serveur' }}>{tr('br.b.brancherCompte')}</Bouton></div>
+      ) : null}
+      {lignes.length ? <div className="n-br-details"><Pourquoi attrs={{ 'data-br-pourquoi': 'tout' }}>
+        {etat.etapes.map((e) => (details[e.cle] || []).length ? <div key={e.cle} className="n-br-pq-bloc"><p className="n-br-pq-titre">{tr('br.etape.' + e.cle)} · {tr('br.e.' + e.etat)}</p>{(details[e.cle] || []).map((l) => <p key={l}>{l}</p>)}</div> : null)}
+      </Pourquoi></div> : null}
+    </section>
   );
 }
 

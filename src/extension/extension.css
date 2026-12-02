@@ -55,3 +55,48 @@
   .n-srv-points li { flex: 1; height: 4px; border-radius: 2px; background: var(--n-gris-bord); }
   .n-srv-points li[data-srv-etape-fait="1"], .n-srv-points li[data-srv-etape-fait="ici"] { background: var(--n-encre); }
 }
+
+/* (2 déc., Julien : « trop de texte, pas assez de graphisme », « je ne veux plus de texte ») LA PROGRESSION : quatre ronds
+   illustrés reliés par un trait, une grosse coche verte sur ce qui est fait ; sous « comptes », les logos et leur coche.
+   Le verdict : une grande icône, une étiquette, un titre de trois mots. Jetons --n-* seulement ; aucune teinte d'accent. */
+@layer vrm-natif {
+  .n-br-tete { grid-template-columns: 64px 1fr; gap: 14px; padding: 20px 16px; }
+  .n-br-tete-icone { width: 64px; height: 64px; }
+  .n-br-tete-texte { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+  .n-br-tete-titre { font-size: 22px; line-height: 28px; letter-spacing: -0.01em; }
+  .n-br-etiq[data-br-etiq="pret"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
+  .n-br-progression { margin: 0 var(--n-marge, 16px) 24px; padding: 20px 8px 12px; background: var(--n-carte); border: 1px solid var(--n-bord);
+    border-radius: var(--n-r-carte, 14px); box-shadow: var(--n-ombre-carte); }
+  .n-br-pas { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; margin: 0; padding: 0; position: relative; }
+  .n-br-pas-item { position: relative; display: flex; justify-content: center; min-width: 0; }
+  /* le trait entre deux ronds : vert jusqu'à la dernière étape faite */
+  .n-br-pas-item + .n-br-pas-item::before { content: ''; position: absolute; top: 27px; left: calc(-50% + 32px); width: calc(100% - 64px); height: 3px;
+    background: var(--n-gris-bord); border-radius: 2px; z-index: 0; }
+  .n-br-pas-item[data-br-vue="fait"] + .n-br-pas-item::before { background: var(--n-vert); }
+  .n-br-pas-bouton { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 44px; min-height: 44px;
+    padding: 0 2px; background: none; border: 0; font: inherit; color: inherit; text-align: center; cursor: default; -webkit-tap-highlight-color: transparent; }
+  button.n-br-pas-bouton { cursor: pointer; border-radius: 12px; }
+  button.n-br-pas-bouton:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-br-pas-rond { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 999px;
+    background: var(--n-gris-fond); color: var(--n-encre-2); box-shadow: inset 0 0 0 2px var(--n-gris-bord); transition: background-color 160ms ease-out; }
+  .n-br-pas-rond[data-br-vue="fait"] { background: var(--n-vert); color: var(--n-carte); box-shadow: none; }
+  .n-br-pas-rond[data-br-vue="ici"] { background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 3px var(--n-encre); }
+  .n-br-pas-rond[data-br-vue="passu"] { background: var(--n-carte); color: var(--n-encre-2); box-shadow: inset 0 0 0 2px var(--n-bord-controle); }
+  .n-br-pas-rond[data-br-vue="facultatif"] { background: transparent; box-shadow: none; border: 2px dashed var(--n-bord-controle); }
+  .n-br-pas-libelle { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--n-encre); overflow-wrap: anywhere; }
+  .n-br-pas-etat { font-size: 12px; line-height: 14px; color: var(--n-encre-2); }
+  .n-br-pas-item[data-br-vue="ici"] .n-br-pas-etat { color: var(--n-encre); font-weight: 700; }
+  .n-br-logos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; list-style: none; margin: 16px 0 0; padding: 12px 8px 0; border-top: 1px solid var(--n-trait); }
+  .n-br-logo { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 8px; border-radius: 999px;
+    background: var(--n-gris-fond); box-shadow: inset 0 0 0 1px var(--n-gris-bord); font-size: 13px; font-weight: 600; color: var(--n-encre); max-width: 100%; }
+  .n-br-logo-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+  .n-br-logo[data-br-compte-etat="branche"] { background: var(--n-vert-fond); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
+  .n-br-logo-coche { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 999px;
+    border: 2px solid var(--n-bord-controle); box-sizing: border-box; }
+  .n-br-logo-coche[data-br-ok="1"] { background: var(--n-vert); border-color: var(--n-vert); color: var(--n-carte); }
+  .n-br-progression .n-br-gestes { justify-content: center; padding-top: 8px; }
+  .n-br-progression .n-br-details { padding: 4px 8px 0; }
+  .n-br-pq-bloc + .n-br-pq-bloc { margin-top: 8px; }
+  .n-br-pq-titre { font-weight: 700; color: var(--n-encre); }
+  @media (min-width: 700px) { .n-br-tete { grid-template-columns: 64px 1fr auto; } }
+}

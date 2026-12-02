@@ -196,8 +196,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
     <Page titre={tr('br.titre')} attrs={{ 'data-ecran-extension': '', 'data-ext-nav': nav.code, 'data-ext-pastille': vm.pastille.code, 'data-br-global': etat.global.code }}>
       {/* (1er déc., brancher-vrm) UN état en tête, puis les quatre étapes cochées sur les vrais états. */}
       <TeteBrancher etat={etat} onGeste={geste} Icon={Icon} attrsBouton={attrsPlein}/>
-      <ChecklistBrancher etat={etat} onGeste={geste} Icon={Icon} details={details}
-        plus={{ comptes: onNav && etat.comptes.length ? <Bouton variante="texte" onClick={() => onNav('adistance')} attrs={{ 'data-br-voir-comptes': '' }}>{tr('br.b.voirComptes')}</Bouton> : null }}/>
+      <ChecklistBrancher etat={etat} onGeste={geste} Icon={Icon} details={details} onEtape={onNav ? (cle) => onNav(cle === 'serveur' ? 'serveur' : 'adistance') : null}/>
       <FeuilleOrdinateur ouverte={feuilleOrdi} onFermer={() => setFeuilleOrdi(false)}/>
 
       {vm.avertissements.length ? (

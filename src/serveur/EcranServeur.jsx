@@ -92,7 +92,6 @@ export default function EcranServeur({ onNav = null, base = `${SUPABASE_URL}/res
         <span className="n-br-tete-icone" data-br-ton={prets ? 'pret' : 'afaire'} aria-hidden="true"><Icon name="ordi" size={22}/></span>
         <div className="n-br-cle">
           <span className="n-br-cle-n">{Array.isArray(servis) ? tr('srv.cle.n', { n: prets }) : '—'}</span>
-          <span className="n-br-cle-sous">{tr('srv.cle.sous')}</span>
         </div>
         <Bouton variante="plein" onClick={() => setFeuille(true)} attrs={{ 'data-srv-brancher': '' }}>{tr('srv.b.brancher')}</Bouton>
       </div>
