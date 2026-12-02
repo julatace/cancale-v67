@@ -2875,6 +2875,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
 
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., chasse aux bugs n°2, pour rester sous 60 Ko)
+- **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
 
@@ -2904,3 +2906,11 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Extension servie — texte d’avant la 5.490.0, déplacé tel quel de CLAUDE.md (2 déc.)
 **Extension servie : 5.489.0** (2 déc., republier à la main, marque à clé ; 5.482–5.484 jamais servies ; avant 5.488.0 panne des commandes, 5.487.0 ventes relues ; versions servies avant : `historique-divers.md`, « Extension servie », fin)
 - Installer l’extension **5.489.0** (republier à la main, marque à clé ; 5.482–5.484 jamais servies ; avant 5.488.0 panne des commandes, 5.487.0 ventes relues) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
+
+### Extension servie — texte d’avant la 5.491.0, déplacé tel quel de CLAUDE.md (2 déc.)
+**Extension servie : 5.490.0** (2 déc., client à 2 comptes : lire tous les favoris par la page ; avant 5.489.0 republier à la main, 5.488.0 panne des commandes ; versions servies avant : `historique-divers.md`, « Extension servie », fin)
+- Installer l’extension **5.490.0** (client à 2 comptes : lire tous les favoris par la page ; avant 5.489.0 republier à la main, 5.488.0 panne des commandes) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1646, pour rester sous 60 Ko)
+- **2 déc. · Ext. 5.489.0 : republier à la main (#1619)** : sans extension, 1-20 photos, marque relue. `2026-12-01-republier-main.md`.
+
