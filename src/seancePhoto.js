@@ -25,7 +25,7 @@ export const N_DEFAUT = 3;
 export const N_CHOIX = [1, 2, 3, 4, 5];
 export const MAX_SEANCE = 400;
 
-const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 // L'ordre des N° : les nombres d'abord (croissants), puis les numéros à lettres.
 export const triNumSeance = (a, b) => {
   const x = /^\d+$/.test(a) ? parseInt(a, 10) : NaN, y = /^\d+$/.test(b) ? parseInt(b, 10) : NaN;
