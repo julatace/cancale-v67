@@ -136,7 +136,7 @@ async function jouer(nav, etat, tab, W, theme) {
     const s = await lire(o.pg);
     dit(s.etat === attendu && s.visible, `${T} l’écran dit l’état de la lecture (${attendu})`, JSON.stringify(s));
     if (attendu === 'jamais') dit(/ouvre Vinted/.test(s.texte) && /compte_essai/.test(s.texte) && /en cours de lecture/.test(s.texte), `${T} la vraie raison et le geste, le compte nommé`, s.texte);
-    if (attendu === 'panne') dit(/indisponible depuis le 23 nov/.test(s.texte) && /On s’en occupe/.test(s.texte), `${T} « indisponible depuis le 23 nov. On s’en occupe. »`, s.texte);
+    if (attendu === 'panne') dit(/indisponible depuis le 23 nov/.test(s.texte) && /On s’en occupe/.test(s.texte) && !/\.\./.test(s.texte), `${T} « indisponible depuis le 23 nov. On s’en occupe. »`, s.texte);
     dit(!s.deborde && s.largeurPage <= s.fenetre + 1, `${T} la ligne tient dans l’écran`, JSON.stringify(s));
   } else {
     await o.pg.waitForTimeout(4000);

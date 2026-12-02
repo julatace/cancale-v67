@@ -43,7 +43,7 @@ function lireCaptures(fetcher) {
 
 export function phraseEtat(e) {
   if (!e) return '';
-  if (e.cle === 'panne') return tr(`lecture.panne.${e.type}`, { date: e.depuis ? dateI18n(e.depuis, { day: 'numeric', month: 'short' }) : '—' });
+  if (e.cle === 'panne') return tr(`lecture.panne.${e.type}`, { date: e.depuis ? dateI18n(e.depuis, { day: 'numeric', month: 'short' }).replace(/\.$/, '') : '—' });
   const comptes = e.comptes.length > 2 ? tr('lecture.comptesN', { n: e.comptes.length }) : e.comptes.join(', ');
   return tr(`lecture.jamais.${e.type}`, { comptes });
 }
