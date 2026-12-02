@@ -10,7 +10,9 @@
 //       terminees · renvoyer / retourne ⇒ litige · annule ⇒ annulees. Un statut que `etapeAchat` n'a pas reconnu
 //       (`etape.inconnu`) va dans « À vérifier » : « pas su » n'est jamais rangé dans un autre onglet.
 //   · `compterOnglets` / `lignesDeLOnglet` — LE MÊME `ongletAchat` compte et montre : le compteur d'un onglet est la
-//     longueur de la liste qu'il ouvre (« Toutes » = la somme).
+//     longueur de la liste qu'il ouvre (« Toutes » = la somme des onglets SAUF « Annulées »). (2 déc., main-vert) Julien,
+//     17 nov. : « Je veux pas voir les achats annulés sauf si je les sélectionne » — un annulé n'est montré que sous
+//     « Annulées », dont le compteur est toujours écrit (rien de caché en silence ; banc achats-annules).
 //   · `delaiRetrait` — la date limite LUE (e-mail du transporteur, api/_lib/retrait-colis.js) dit les jours restants et
 //     « Dépassé » quand elle est passée ; sans elle, la garde de SON transporteur depuis l'arrivée LUE (`limiteEstimee`),
 //     marquée « estimée », qui ne dit JAMAIS « Dépassé » (§5 : une estimation n'est qu'un plancher) ; sinon rien.
@@ -40,15 +42,17 @@ export function ongletAchat({ statut = '', etape = null, statutVinted = '', tus 
 }
 
 // lignes : [{ onglet }] (déjà posé par `ongletAchat`). Rend { toutes, preparation, … } — chaque nombre = `lignesDeLOnglet(…).length`.
+const HORS_TOUTES = new Set(['annulees']);
 export function compterOnglets(lignes) {
   const c = {}; for (const o of ONGLETS_ACHAT) c[o] = 0;
-  for (const l of Array.isArray(lignes) ? lignes : []) { const o = l && ONGLETS_ACHAT.includes(l.onglet) ? l.onglet : 'averifier'; c[o] += 1; c.toutes += 1; }
+  for (const l of Array.isArray(lignes) ? lignes : []) { const o = l && ONGLETS_ACHAT.includes(l.onglet) ? l.onglet : 'averifier'; c[o] += 1; if (!HORS_TOUTES.has(o)) c.toutes += 1; }
   return c;
 }
 export function lignesDeLOnglet(lignes, onglet) {
   const L = Array.isArray(lignes) ? lignes : [];
-  if (!onglet || onglet === 'toutes') return L;
-  return L.filter((l) => (l && ONGLETS_ACHAT.includes(l.onglet) ? l.onglet : 'averifier') === onglet);
+  const de = (l) => (l && ONGLETS_ACHAT.includes(l.onglet) ? l.onglet : 'averifier');
+  if (!onglet || onglet === 'toutes') return L.filter((l) => !HORS_TOUTES.has(de(l)));
+  return L.filter((l) => de(l) === onglet);
 }
 
 // Le délai de retrait d'un colis À RETIRER.

@@ -169,7 +169,7 @@ export default {
   "aj.co.cestlui": "È lui",
   "aj.co.relie": "Account collegato",
   "aj.pourquoi.ajout": "Incolla il link del profilo: VRM vi legge l’identificativo dell’account, ed è quello a collegarlo. Un nome utente da solo resta «da confermare»: VRM lo collega solo quando lo scegli tra gli account visti dall’estensione, mai perché due nomi si somigliano. VRM non chiede mai una password e non accede a nessun account al posto tuo.",
-  "aj.pourquoi.connecter": "Sul computer, apri questo account in Chrome, dove è installata l’estensione VRM. Appena lo vede (stesso identificativo), qui diventa «Connesso», da solo.",
+  "aj.pourquoi.connecter": "Sul computer, apri questo account nel browser dove è installata l’estensione VRM. Appena lo vede (stesso identificativo), qui diventa «Connesso», da solo.",
   "aj.pourquoi.aconfirmer": "Questo account ha solo un nome utente: quando l’estensione vedrà i tuoi account, sceglilo in «Qual è?». VRM non collega mai un account per somiglianza del nome.",
   "aj.pourquoi.horsoffre": "Solo: un account venditore per piattaforma (account d’acquisto illimitati). Questo account resta in VRM, nulla viene eliminato; le sue vendite sono fuori piano.",
   "aj.pourquoi.retirer": "«Rimuovi da VRM» toglie solo questo account dalla lista: nulla viene eliminato sul sito né in ciò che VRM ha già letto.",

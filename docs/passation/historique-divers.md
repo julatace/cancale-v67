@@ -3073,3 +3073,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Ligne déplacée de CLAUDE.md §9 (2 déc., lot bordereau-format, pour rester sous 60 Ko)
 - **1er déc. · « Une question ? » (`claude/aide-question`) (#1590)** : réponse de l'aide en un toucher, « Écrire à VRM », Discord (`VRM_DISCORD_AIDE`, `DISCORD_WEBHOOK_AIDE`, case décochée). `2026-12-01-aide-question.md`.
 - **1er déc. · Parrainage mis en avant (`claude/parrainage-visible`) (#1598)** : carte « Invite un vendeur » (règle du serveur, lien en un toucher, invités · payants · gagné). `2026-12-01-parrainage-visible.md`.
+
+### Ligne déplacée de CLAUDE.md §9 (2 déc., lot main-vert, pour rester sous 60 Ko)
+- **2 déc. · Frise sans doublon (PR)** : un moment dit par Vinted et le transporteur, une fois (822 → 592) ; « Pourquoi ? » dit la source. Sans frise : n° de suivi inconnu. `2026-12-02-frise-transporteur.md`.

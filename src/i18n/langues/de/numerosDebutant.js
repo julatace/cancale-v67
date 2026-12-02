@@ -1,7 +1,7 @@
 // de · Lagernummern für Einsteiger (1. Dez.) — Quelle: fr/numerosDebutant.js.
 export default {
-  "nd.schema.aria": "Dieselbe Nummer, 123, auf dem Karton, in der Anzeige und auf dem Versandetikett.",
-  "nd.schema.phrase": "Eine Nummer pro Artikel, auf seinen Karton geschrieben.",
+  "nd.schema.aria": "Dieselbe Nummer, 123, am Lagerplatz, in der Anzeige und auf dem Versandetikett.",
+  "nd.schema.phrase": "Eine Nummer pro Artikel, an seinem Lagerplatz notiert.",
   "nd.schema.carton": "Karton",
   "nd.schema.annonce": "Anzeige",
   "nd.schema.bordereau": "Etikett",
@@ -13,6 +13,6 @@ export default {
   "nd.demo": "Beispiel ansehen",
   "nd.pourquoi": "Warum?",
   "nd.plus": "Weitere Einstellungen",
-  "nd.regle.jamais": "Eine Nummer wird nie an einen anderen Artikel vergeben: Sie steht auf einem Karton.",
+  "nd.regle.jamais": "Eine Nummer wird nie an einen anderen Artikel vergeben: Sie steht schon am Lagerplatz eines Artikels.",
   "nd.regle.doublon": "Zwei Artikel mit derselben Nummer: VRM sagt es dir in Rot, der einzige rote Hinweis.",
 };

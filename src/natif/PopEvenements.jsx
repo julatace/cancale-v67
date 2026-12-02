@@ -14,7 +14,7 @@ import { LogoSite } from './LogoSite.jsx';
 import { TuilePaire, Confettis, numeroPropre, mouvementReduit } from './Jeu.jsx';
 import { tr } from '../i18n/index.js';
 import { ICONE_FAMILLE } from '../../api/_lib/notif-belle.js';
-import { demanderOuEst } from '../ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
+import { demanderOuEst } from '../ouEstDemande.js';   // (1er déc., lot ou-est-la-paire)
 import './pop-evenements.css';
 
 const DUREE = 7000, MAX = 3;
