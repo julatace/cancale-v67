@@ -183,7 +183,7 @@ const COUPE = `(e) => { let a = e.parentElement; while (a) { const o = getComput
     });
     // H
     await essai('/?tab=invoices', async (pg) => {
-      const r = await attendre(pg, () => { const b = document.querySelector('[data-fe-recap-json]'); if (!b) return null; const c = b.closest('.vrm-surface') || b.closest('section') || b.parentElement.parentElement.parentElement; return { texte: c.innerText.slice(0, 3000) }; }, null, 20000);
+      const r = await attendre(pg, () => { const o = document.querySelector('[data-fe-ouvrir]'); if (o && !document.querySelector('[data-fe-feuille]')) o.click(); /* (2 déc.) la carte vit dans la feuille de sa rangée */ const b = document.querySelector('[data-fe-recap-json]'); if (!b) return null; const c = b.closest('.vrm-surface') || b.closest('section') || b.parentElement.parentElement.parentElement; return { texte: c.innerText.slice(0, 3000) }; }, null, 20000);
       const mots = r ? (r.texte.match(/e-reporting|JSON|Factur-X/gi) || []) : null;
       dit(mots && !mots.length, `H ${T} Facturation électronique en mots du quotidien (ni « e-reporting », ni « JSON », ni « Factur-X »)`, r ? mots.join(',') : 'carte absente');
     });

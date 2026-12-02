@@ -2823,6 +2823,9 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., installer-iphone, pour rester sous 60 Ko)
 - **1er déc. · Partenaires : récompense réglable, clics** : montant posé par Julien (vide = fermé), clics par jour, « lien partenaire » ; 043 retouchée (pas appliquée). `2026-12-01-partenaires.md`. Geste : 043 + poser la récompense.
 
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-1, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., cloture-simple, pour rester sous 60 Ko)
+- **1er déc. · Installer VRM puis notifications** : aide iPhone/Android en 5 langues avec geste dessiné qui bouge ; VRM installée ⇒ « Activer les notifications » en un toucher, une fois. `2026-12-01-installer-iphone.md`. Geste : aucun.
 
 ## Ligne déplacée telle quelle de CLAUDE.md §9 (1er déc., lot achats-colis, pour rester sous 60 000 octets)
 
@@ -2843,6 +2846,8 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-5, second merge, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-1, pour rester sous 60 Ko)
+- **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
 - **1er déc. · Tous les avis reçus notifiés** : `avisTous`, aucune lecture neuve. `2026-12-01-avis-recus.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., cloture-simple, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., lien-aide, pour rester sous 60 Ko)
@@ -2876,6 +2881,14 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., train, pour rester sous 60 Ko)
 - **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., debutant-1, pour rester sous 60 Ko)
+- **1er déc. · Tout compter 2** : achats eBay rangés (`ebay_achats`) et comptés partout ; halo « vendue » du Stock sur Leboncoin/eBay/Vestiaire par identité. `2026-12-01-tout-compter-2.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., argent-simple, pour rester sous 60 Ko)
+- **1er déc. · Clôturer l'année simple** : anneau « N étapes sur 7 », groupes, étiquette + verbe, CA en barres, détail sous « Pourquoi ? » ; dates de versement mesurées (lentes, pas bloquées). `2026-12-01-cloture-simple.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., argent-visuel, pour rester sous 60 Ko)
+- **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
+- **1er déc. · Argent simple** : Mois, Statistiques, Factures, Prix qui marche comme « Clôturer » (chiffre du mois d'abord, un rang de choix, rapports en 3, plein Facture si vente Pro, « prix habituel »). `2026-12-01-argent-simple.md`. Geste : valider les captures.
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., ventes-relier-achat, pour rester sous 60 Ko)
 - **1er déc. · Relier : Compte, Statut, Afficher, Filtres ; « Relié » vert** : statuts traduits des règles (pas su à part), fiches En attente reliables (lien hérité par identité), couleur devinée jamais pour relier. `2026-12-01-relier-filtres.md`.
 - **1er déc. · Rafale + un seul « + »** : appareil dans VRM, préparation visible, pages de 20 (`PHOTOS_MAX_PAR_PAIRE`) ; Publier quitte Ma journée. Banc `rafale-plus`. Geste : aucun.
@@ -2936,4 +2949,12 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1631, pour rester sous 60 Ko)
 - **1er déc. · Lien pour ton aide, guidé (#1624)** : « Bonjour ! », 2 missions, photo + N° + bordereau, un point = une carte (code, vrai QR) ; réglage : lien court, Copier/Partager/QR, aperçu, Couper sans confirmation. `2026-12-01-lien-aide.md`. Geste : valider les captures.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1625, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1637, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1625, pour rester sous 60 Ko)
+- **1er déc. · Clôturer l'année simple (#1626)** : anneau « N étapes sur 7 », groupes, étiquette + verbe, CA en barres, détail sous « Pourquoi ? » ; dates de versement mesurées (lentes, pas bloquées). `2026-12-01-cloture-simple.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1631, pour rester sous 60 Ko)
+- **2 déc. · Argent en images (#1637)** : Factures (coche « Rien à facturer », seuil TVA en anneau, Facturation électronique = 1 rangée + feuille pas à pas, 2 tuiles) et Prix qui marche (anneau, barres par modèle, top 3, reste replié par modèle) ; aucun chiffre changé. `2026-12-02-argent-visuel.md`. Geste : valider les captures.
 
