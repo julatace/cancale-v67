@@ -58,7 +58,7 @@ const DOMAINES = {
 // « mdp », « password », un « : » entre deux mots, des espaces dans un pseudo.
 export function motDePasseProbable(texte) {
   const s = String(texte == null ? '' : texte);
-  return /mot\s*de\s*passe|\bmdp\b|pass(?:word)?\b|passwort|contrase|\bpwd\b/i.test(s) || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(s) || /^[^\s/:]+:[^\s/]+$/.test(s.trim());
+  return /mot\s*de\s*passe|\bmdp\b|passw(?:or)?[dt]|contrase|\bpwd\b/i.test(s) || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(s) || /^[^\s/:]+:[^\s/]+$/.test(s.trim());
 }
 
 function urlDe(texte) {
