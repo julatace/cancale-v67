@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (1er déc., compte-tout-supprimer) docs/passation/2026-12-01-compte-tout-supprimer.md : un compte Vinted effacé en entier, N° et compta gardés.
+  { id: 'compte-tout-supprimer', date: '2026-12-01', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
   // (1er déc., parametres-pro) docs/passation/2026-12-01-parametres-pro.md : Paramètres comme le Mac, appareils avec logos, streaming oui/non.
   { id: 'parametres-pro', date: '2026-12-01', titre: 'Des Paramètres plus clairs', phrase: 'Deux volets, tes appareils avec leur logo, le streaming au choix.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.

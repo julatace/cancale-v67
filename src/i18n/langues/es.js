@@ -41,6 +41,7 @@ import ecran_vc_accepter_offre from './es/vcAccepterOffre.js';   // (30 nov., ex
 import ecran_stats_panorama from './es/statsPanorama.js';   // (1er déc.) Statistiques plus visuelles
 import ecran_messagesPro from './es/messagesPro.js';   // (24 nov.) la conversation refaite
 import ecran_connexions_ext from './es/connexions.js';   // (24 nov.) « Connexions de l'extension »   // (22 nov., ext. 5.436) « Mes comptes » à distance
+import tout_supprimer from './es/toutSupprimer.js';   // (1er déc.) « Tout supprimer » un compte Vinted
 import parametres_pro from './es/parametresPro.js';   // (1er déc.) Paramètres pro : streaming, comptes, appareils
 import ecran_apresFinale from './es/apresFinale.js';   // (22 nov.) après la finale : Statistiques neuves, reprise, plus vue
 import ecran_styleClarte from './es/styleClarte.js';
@@ -2492,6 +2493,7 @@ export default {
   ...ecran_serveur,
   ...ecran_connexions_ext,
   ...parametres_pro,
+  ...tout_supprimer,
   ...ecran_agir,
   ...ecran_messagesPro,
   ...ecran_apresFinale,

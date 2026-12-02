@@ -141,7 +141,10 @@ function lisezmoi(lu, quand) {
 // `surEtape(etape, n, total)` : l'avancement (facultatif).
 const LOT = 40;
 const inListe = (ids) => `id=in.(${ids.map((x) => `"${String(x).replace(/"/g, '')}"`).map(encodeURIComponent).join(',')})`;
-export async function lireSauvegarde({ lireTout, lirePdf, owner, surEtape = () => {}, parallele = 3 }) {
+// (1er déc., compte-tout-supprimer) `seulement(id)` : la copie d'UN compte (« Télécharger une copie d'abord »,
+// src/compteToutSupprimer.js) — les mêmes lectures, gardées aux seules lignes de ce compte.
+export async function lireSauvegarde({ lireTout, lirePdf, owner, surEtape = () => {}, parallele = 3, seulement = null }) {
+  const garde = typeof seulement === 'function' ? (id) => { try { return !!seulement(String(id)); } catch (_) { return false; } } : () => true;
   const o = owner ? `owner=eq.${encodeURIComponent(owner)}&` : '';
   const out = { legeres: [], lourdes: [], pdfs: [], pdfAbsents: 0, pdfRates: 0, secrets: 0, manques: [] };
   surEtape('liste', 0, 0);
@@ -149,6 +152,7 @@ export async function lireSauvegarde({ lireTout, lirePdf, owner, surEtape = () =
   if (!Array.isArray(ids)) { out.manques.push('la liste de tes lignes'); out.legeres = null; return out; }
   const legeres = [], bords = [];
   for (const r of ids) {
+    if (!garde(r.id)) continue;
     const n = natureLigne(r.id);
     if (n === 'secret') out.secrets += 1;
     else if (n === 'legere') legeres.push(r.id);
@@ -166,7 +170,7 @@ export async function lireSauvegarde({ lireTout, lirePdf, owner, surEtape = () =
     surEtape('resumes', LOURDS.indexOf(m), LOURDS.length);
     const l = await lireTout(`${o}id=like.${encodeURIComponent(m)}&select=id,updated_at,meta`, { maxPages: 200 });
     if (!Array.isArray(l)) { out.manques.push(`les résumés ${m.replace(/\*/g, '…')}`); continue; }
-    out.lourdes.push(...l);
+    out.lourdes.push(...l.filter((x) => x && garde(x.id)));
   }
   // Les PDF de bordereaux : une ligne à la fois (jamais `select=data`), `parallele` en même temps.
   let k = 0;
