@@ -9939,8 +9939,8 @@ const VERSION_MARQUE_CLE = 2;
 const BITS_MAC_CLE = 40;
 const K_CONV = 7, POLYS_CONV = [0o133, 0o171, 0o165];
 const N_INFO = BITS_ID + BITS_MAC_CLE, N_CODE = (N_INFO + K_CONV - 1) * POLYS_CONV.length;   // 198
-const AMPLITUDE_CLE = 3.6;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
-const MASQUE_MIN_CLE = 0.4, MASQUE_MAX_CLE = 2.5, SIGMA_REF_CLE = 7;
+const AMPLITUDE_CLE = 3.0;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
+const MASQUE_MIN_CLE = 0.4, MASQUE_MAX_CLE = 1.7, SIGMA_REF_CLE = 7;
 const ALPHA_SYNC = 0.55, BETA_DATA = 0.835;   // α² ≈ 0,3 de l'énergie pour la synchro
 const SEUIL_SYNC_CLE = 0.2;           // corrélation de la synchro (en plus de la somme de 40 bits)
 const TENTATIVES_MAX_CLE = 32;        // décodages au plus par image (borne des faux positifs)
@@ -10041,7 +10041,7 @@ function poserMarqueCle(rgba, w, h, { cle, id, amplitude = AMPLITUDE_CLE } = {})
   const W1 = w + 1, I = new Float64Array(W1 * (h + 1)), I2 = new Float64Array(W1 * (h + 1));
   for (let y = 0; y < h; y++) { let s = 0, s2 = 0; for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, l = 0.299 * rgba[o] + 0.587 * rgba[o + 1] + 0.114 * rgba[o + 2];
     s += l; s2 += l * l; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + s; I2[(y + 1) * W1 + x + 1] = I2[y * W1 + x + 1] + s2; } }
-  const R = Math.max(2, Math.round(pasCase));
+  const R = Math.max(2, Math.round(pasCase / 2));
   for (let y = 0; y < h; y++) {
     const gy = y / pasCase - 0.5, y0 = Math.floor(gy), fy = gy - y0;
     const r0 = ((y0 % G) + G) % G, r1 = (r0 + 1) % G;
@@ -10474,7 +10474,7 @@ function lireMarqueCleV1(rgba, w, h, cle) {
 const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');
 function idDuCode(code) { const m = /^k(\d{1,7})$/.exec(String(code == null ? '' : code).trim()); const id = m ? Number(m[1]) : null; return idValide(id) ? id : null; }
 // </filigrane-cle-regle>
-return { lireMarqueCle, codeMarqueCle, cleValide };
+return { lireMarqueCle, codeMarqueCle, cleValide, poserMarqueCle };
 })();
 // SA clé : la chaîne (64 hexadécimaux) · '' (aucune clé posée : l'ancienne marque seule) · null (lecture ratée : pas su).
 async function cleMarqueVendeurLue() {
@@ -20086,13 +20086,47 @@ function ecartsBrouillonFormulaire(attendu, corps) {
   if (attendu.titre && v.titre !== attendu.titre) e.push('le titre');
   return e;
 }
+// 5.490.0 (`marqueforte`, lot marque-irreprochable) — Julien : « c'est l'app qui doit faire » ; « on sélectionne les
+// modifications que quand on republie ». La photo RÉGLÉE garde la marque de SON dossier : l'identifiant lu sur la photo
+// d'ORIGINE (SA clé) ; la photo réglée le porte encore ⇒ telle quelle ; sinon la marque est reposée sur les pixels réglés
+// (JPEG 0,92) et RELUE ; relue fausse ⇒ rien ne part (dit). Pas de clé, ou origine sans marque ⇒ rien n'est posé (une
+// annonce sans marque suit la numérotation classique). Une clé pas lue ⇒ rien ne part (sinon la paire perdrait son dossier).
+async function pixelsDeBlob(blob) {
+  const bmp = await createImageBitmap(blob); const w = bmp.width, h = bmp.height;
+  const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); try { bmp.close && bmp.close(); } catch (_) {}
+  return { c, x, w, h, px: x.getImageData(0, 0, w, h) };
+}
+async function marqueApresReglage(origine, reglee) {
+  const cle = await cleMarqueVendeurLue();
+  if (cle === null) return { erreur: 'la clé de marque n’a pas pu être lue : rien n’est parti (réessaie)' };
+  if (!cle || typeof OffscreenCanvas !== 'function' || typeof createImageBitmap !== 'function') return { blob: reglee };
+  let a; try { a = await pixelsDeBlob(origine); } catch (_) { return { blob: reglee }; }
+  const lu = FILIGRANE_CLE.lireMarqueCle(a.px.data, a.w, a.h, cle);
+  if (!lu || lu.etat !== 'lu') return { blob: reglee };
+  let b; try { b = await pixelsDeBlob(reglee); } catch (_) { return { erreur: 'la photo réglée n’a pas pu être relue' }; }
+  const lu2 = FILIGRANE_CLE.lireMarqueCle(b.px.data, b.w, b.h, cle);
+  if (lu2 && lu2.etat === 'lu' && lu2.id === lu.id) { noterDiag('repub_marque_gardee'); return { blob: reglee }; }
+  if (lu2 && lu2.etat === 'lu') return { erreur: 'la photo réglée porte la marque d’un autre dossier : rien n’est parti' };
+  if (!FILIGRANE_CLE.poserMarqueCle(b.px.data, b.w, b.h, { cle, id: lu.id })) return { erreur: 'la marque n’a pas pu être reposée' };
+  b.x.putImageData(b.px, 0, 0);
+  const out = await b.c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+  let c3; try { c3 = await pixelsDeBlob(out); } catch (_) { return { erreur: 'la photo marquée n’a pas pu être relue' }; }
+  const lu3 = FILIGRANE_CLE.lireMarqueCle(c3.px.data, c3.w, c3.h, cle);
+  if (!(lu3 && lu3.etat === 'lu' && lu3.id === lu.id)) return { erreur: 'la marque reposée ne se relit pas : rien n’est parti' };
+  noterDiag('repub_marque_reposee');
+  return { blob: out };
+}
 async function photosPourFormulaire(urls, second, reglages, origine) {
   const out = [], empreintes = [];
   for (let i = 0; i < Math.min(urls.length, 20); i++) {
     let blob = null, err = null;
     for (const u of [urls[i], (second || [])[i]].filter((u, k, t) => u && t.indexOf(u) === k)) { try { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error('http ' + r.status); blob = await r.blob(); break; } catch (e) { err = e; blob = null; } }
     if (!blob) return { erreur: `la photo ${i + 1} n'a pas pu être lue (${String(err && err.message || err || 'photo absente').slice(0, 40)})` };
+    const avantReglage = blob;
     try { blob = await photoReglee(blob, reglages); } catch (e) { return { erreur: String(e && e.message || e).slice(0, 80) }; }
+    // 5.490.0 (`marqueforte`) : le réglage photo de Republier (rotation, zoom, lumière…) passe AVANT la marque : la marque du
+    // dossier lue sur la photo d'origine est RELUE après le réglage ; perdue ⇒ reposée (même identifiant), puis relue.
+    if (blob !== avantReglage) { const m = await marqueApresReglage(avantReglage, blob); if (m.erreur) return { erreur: m.erreur }; blob = m.blob; }
     // 5.392 (`photovrm`) / 5.414 : l'empreinte du fichier PRODUIT, comme le faisait l'envoi par requête.
     if (origine) { try { const h = await empreinteDeBlob(blob); if (h) empreintes.push(h); } catch (_) {} }
     let b64 = '';

@@ -103,6 +103,13 @@ const CHAINES = [
   ['republier-neutre', 'republier', [...F800, ['reglee', REGLEE_NEUTRE], ...F800]],
   ['republier-regle', 'republier', [...F800, ['reglee', { rot: 3, bright: 1.1, contrast: 1.1, sat: 1.2, zoom: 1.1 }], ...F800]],
   ['republier-max', 'republier', [...F800, ['reglee', { rot: 15, bright: 1.3, contrast: 1.3, sat: 1.6, zoom: 1.5 }], ...F800]],
+  // Republier AVEC la marque reposée après le réglage (5.490.0 : `marqueApresReglage` de l'extension, refait ici)
+  ['republier-regle+remarque', 'republier', [...F800, ['reglee_marque', { rot: 3, bright: 1.1, contrast: 1.1, sat: 1.2, zoom: 1.1 }], ...F800]],
+  ['republier-max+remarque', 'republier', [...F800, ['reglee_marque', { rot: 15, bright: 1.3, contrast: 1.3, sat: 1.6, zoom: 1.5 }], ...F800]],
+  // Le studio de l'app : « Améliorer en un geste » (lumière, fond uniforme, recadrage — ameliorerPixels), puis la marque du
+  // dossier RELUE et reposée si besoin (src/enAttente/marqueDossier.js), JPEG 0,86 à 900 px, puis le site
+  ['app-ameliorer+remarque', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true }], ...F800]],
+  ['app-ameliorer-sans-remarque', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true, sansRemarque: true }], ...F800]],
   ['republier-deux-fois', 'republier', [...F800, ['reglee', { rot: -2, bright: 0.95, contrast: 1, sat: 1, zoom: 1.05 }], ...F800, ['reglee', { rot: 2, bright: 1.05, contrast: 1.05, sat: 1, zoom: 1.05 }], ...F800]],
   // Petites tailles (la promesse minimale se décide sur ces lignes)
   ['court-480', 'taille', [['court', 480], ['jpeg', 80]]],
@@ -197,9 +204,27 @@ window.B = (() => {
     ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
     return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
   }
-  async function chrome(s, type, op) {
+  const pixels = async (blob) => { const bmp = await createImageBitmap(blob); const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); return { c, x, w: bmp.width, h: bmp.height, d: x.getImageData(0, 0, bmp.width, bmp.height) }; };
+  // La marque du dossier relue après un traitement, reposée si perdue (comme marqueApresReglage / marquerPourDossier).
+  async function remarquer(blob, cle, id, qualite) {
+    const b = await pixels(blob); const lu = window.R.lireMarqueCle(b.d.data, b.w, b.h, cle);
+    if (lu.etat === 'lu' && lu.id === id) return blob;
+    window.R.poserMarqueCle(b.d.data, b.w, b.h, { cle, id }); b.x.putImageData(b.d, 0, 0);
+    return b.c.convertToBlob({ type: 'image/jpeg', quality: qualite });
+  }
+  async function chrome(s, type, op, cle, idm) {
     const blob = new Blob([deB64(s)], { type });
     if (op[0] === 'reglee') { const b = await photoReglee(blob, op[1]); return { s: await versB64(b), type: b.type }; }
+    if (op[0] === 'reglee_marque') { let b = await photoReglee(blob, op[1]); b = await remarquer(b, cle, idm, 0.92); return { s: await versB64(b), type: b.type }; }
+    if (op[0] === 'app_ameliore') {
+      const bmp = await createImageBitmap(blob); const k = Math.min(1, 900 / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+      const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
+      const r = window.AM(x.getImageData(0, 0, w, h), op[1]);
+      const o = new OffscreenCanvas(r.image.width, r.image.height); o.getContext('2d').putImageData(new ImageData(r.image.data, r.image.width, r.image.height), 0, 0);
+      let b = await o.convertToBlob({ type: 'image/jpeg', quality: 0.86 });
+      if (!op[1].sansRemarque) b = await remarquer(b, cle, idm, 0.86);
+      return { s: await versB64(b), type: b.type };
+    }
     const bmp = await createImageBitmap(blob); const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0);
     if (op[0] === 'c_webp') { const b = await c.convertToBlob({ type: 'image/webp', quality: op[1] }); return { s: await versB64(b), type: b.type }; }
     if (op[0] === 'c_jpeg') { const b = await c.convertToBlob({ type: 'image/jpeg', quality: op[1] }); return { s: await versB64(b), type: b.type }; }
@@ -227,7 +252,14 @@ window.B = (() => {
       ss += ((2 * ma * mb + C1) * (2 * cv / 63 + C2)) / ((ma * ma + mb * mb + C1) * (va / 63 + vb / 63 + C2)); ns++;
       if (va / 63 < 1 && ma > 8 && ma < 247) { gs += vd / 64; gn++; }   // un aplat (écart-type < 1 niveau), hors noir et blanc purs
     }
-    return { psnr, ssim: ss / ns, grain: gn ? Math.sqrt(gs / gn) : null, aplats: gn / ns };
+    // Le studio de l'app : améliorée (lumière, fond, recadrage) PUIS marquée, comparée à la même photo améliorée SANS marque.
+    const c0 = new OffscreenCanvas(W, H); c0.getContext('2d').putImageData(o.d, 0, 0);
+    const k9 = Math.min(1, 900 / W), w9 = Math.round(W * k9), h9 = Math.round(H * k9), c9 = new OffscreenCanvas(w9, h9), x9 = c9.getContext('2d', { willReadFrequently: true }); x9.drawImage(c0, 0, 0, w9, h9);
+    const am = window.AM(x9.getImageData(0, 0, w9, h9), { lumiere: true, recadrage: true, fond: true }).image;
+    const amM = new Uint8ClampedArray(am.data); window.R.poserMarqueCle(amM, am.width, am.height, { cle, id });
+    let sa = 0, sb2 = 0, na2 = 0; for (let i = 0; i < am.width * am.height; i++) { const p = 0.299 * am.data[i * 4] + 0.587 * am.data[i * 4 + 1] + 0.114 * am.data[i * 4 + 2], q = 0.299 * amM[i * 4] + 0.587 * amM[i * 4 + 1] + 0.114 * amM[i * 4 + 2]; sa += (p - q) ** 2; }
+    const psnrApp = 10 * Math.log10(255 * 255 / (sa / (am.width * am.height) || 1e-9));
+    return { psnr, ssim: ss / ns, grain: gn ? Math.sqrt(gs / gn) : null, aplats: gn / ns, psnrApp };
   }
   // La vue côte à côte : original | marqué (cette règle), un détail à 100 % et 200 %, et la différence ×12.
   async function vue(k, cle, id, x0, y0, taille) {
@@ -260,6 +292,7 @@ window.B = (() => {
     const p = await nav.newPage();
     await p.setContent('<!doctype html><meta charset="utf-8"><body></body>');
     await p.addScriptTag({ content: regle + '\nwindow.R = { poserMarqueCle, lireMarqueCle, nouvelId };' });
+    await p.addScriptTag({ content: 'window.AM = (() => {\n' + fs.readFileSync(path.join(RACINE, 'src/ameliorerPhoto.js'), 'utf8').replace(/^export /gm, '') + '\nreturn ameliorerPixels;\n})();' });
     await p.addScriptTag({ content: PAGE_JS });
     pages.push(p);
   }
@@ -284,8 +317,8 @@ window.B = (() => {
         const passer = async (src) => {
           let s = src, type = 'image/jpeg';
           for (let i = 0; i < ops.length;) {
-            if (/^(c_|reglee)/.test(ops[i][0])) { const r = await page.evaluate(([s, t, op]) => B.chrome(s, t, op), [s, type, ops[i]]); s = r.s; type = r.type; i++; continue; }
-            const lot = []; while (i < ops.length && !/^(c_|reglee)/.test(ops[i][0])) lot.push(ops[i++]);
+            if (/^(c_|reglee|app_)/.test(ops[i][0])) { const r = await page.evaluate(([s, t, op, cle, idm]) => B.chrome(s, t, op, cle, idm), [s, type, ops[i], A, id]); s = r.s; type = r.type; i++; continue; }
+            const lot = []; while (i < ops.length && !/^(c_|reglee|app_)/.test(ops[i][0])) lot.push(ops[i++]);
             const fin = path.join(TMP, `${process.pid}-${k}-${Math.random().toString(36).slice(2)}`);
             fs.writeFileSync(fin + '.in', Buffer.from(s, 'base64'));
             const r = await pilFaire({ in: fin + '.in', out: fin + '.out', ops: lot, meta: { objet: mA.objet } });
@@ -332,10 +365,11 @@ window.B = (() => {
   const sum = (f) => tableau.reduce((a, t) => a + t[f], 0);
   const min = (l) => Math.min(...l.filter((x) => x != null)), max = (l) => Math.max(...l.filter((x) => x != null));
   const bilan = { regle: path.relative(RACINE, REGLE), images: NB_IMAGES, lectures: sum('total') + sum('lecturesFaux'), lecturesFaux: sum('lecturesFaux'), lus: sum('lus'), total: sum('total'), faux: sum('faux'), sansMarque: sum('sansMarque'), autreCle: sum('autreCle'),
-    psnrMin: min(qual.map((q) => q.psnr)), ssimMin: min(qual.map((q) => q.ssim)), grainMax: max(qual.map((q) => q.grain)), qualite: qual, tableau };
+    psnrMin: min(qual.map((q) => q.psnr)), psnrAppMin: min(qual.map((q) => q.psnrApp)), ssimMin: min(qual.map((q) => q.ssim)), grainMax: max(qual.map((q) => q.grain)), qualite: qual, tableau };
   console.log('chaîne                         groupe       lus/total    %     faux sans autre  ms');
   for (const t of tableau) console.log(t.chaine.padEnd(30), t.groupe.padEnd(12), String(t.lus + '/' + t.total).padStart(7), String(t.pct).padStart(6), String(t.faux).padStart(5), String(t.sansMarque).padStart(4), String(t.autreCle).padStart(5), String(t.msMed).padStart(6), t.nonMesure ? ' NON MESURÉ ' + t.nonMesure : '');
   console.log(`TOTAL ${bilan.lus}/${bilan.total} = ${pct(bilan.lus, bilan.total)} % · lectures fausses ${bilan.faux} · sur photo sans marque ${bilan.sansMarque} · avec la clé d'un autre vendeur ${bilan.autreCle} (sur ${bilan.lecturesFaux} lectures de contrôle)`);
+  console.log(`PSNR studio (améliorée+marquée vs améliorée) min ${min(qual.map((q) => q.psnrApp)).toFixed(1)} dB`);
   console.log(`PSNR min ${bilan.psnrMin.toFixed(1)} dB · SSIM min ${bilan.ssimMin.toFixed(4)} · grain des aplats max ${bilan.grainMax == null ? '—' : bilan.grainMax.toFixed(2)} niveau(x)`);
   if (SORTIE) fs.writeFileSync(SORTIE, JSON.stringify(bilan, null, 1));
   process.exit(0);

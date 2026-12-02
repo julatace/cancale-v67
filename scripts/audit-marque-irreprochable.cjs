@@ -6,7 +6,7 @@
 //  Ce que l'audit EXÉCUTE (la vraie règle src/enAttente/filigraneCle.js, en Node, sur des photos INVENTÉES) :
 //    G1  la GRILLE est retrouvée : recadrage 13 % décentré, rotation 3°, zoom 1,4 ⇒ l'identifiant juste ;
 //    O1  le MIROIR et le QUART DE TOUR ⇒ l'identifiant juste ;
-//    E1  la CORRECTION D'ERREURS : sous un bruit fort (écart-type 14) et un flou, l'identifiant juste ;
+//    E1  la CORRECTION D'ERREURS : sous un bruit fort et un flou, l'identifiant juste ; près du seuil ≥ 5/6 (répétition seule : 3/6) ;
 //    F1  AUCUNE LECTURE FAUSSE : photos sans marque lues avec des clés tirées au hasard, photos marquées par un AUTRE vendeur
 //        ⇒ « rien » à chaque fois ; F2 la borne calculée (TENTATIVES_MAX × 2⁻⁴⁰) < 10⁻⁹ ;
 //    I1  20 photos IDENTIQUES marquées de 20 identifiants ⇒ chacune LE SIEN (et recadrée de 10 %) ;
@@ -110,6 +110,10 @@ async function audit(mut) {
     const p1 = bruit(mk, 14, 3), p2 = flou(bruit(mk, 10, 4));
     dit(juste(p1, id0), 'E1 · bruit fort (écart-type 14) ⇒ l’identifiant juste (correction d’erreurs)', JSON.stringify(lit(p1)));
     dit(juste(p2, id0), 'E1 · bruit 10 + flou ⇒ l’identifiant juste', JSON.stringify(lit(p2)));
+    // Près du seuil (moitié centrale de la photo, bruit 22 + flou, 6 tirages) : le code convolutif (Viterbi) en lit au moins 5 ;
+    // une simple répétition des bits (mesuré le 2 déc.) n'en lit que 3.
+    let n = 0; for (const seed of [3, 4, 5, 6, 7, 8]) if (juste(flou(bruit(rogne(mk, 0.25, 0.25, 0.25, 0.25), 22, seed)), id0)) n++;
+    dit(n >= 5, `E1 · près du seuil (moitié de la photo, bruit 22 + flou) : ${n}/6 lues justes (≥ 5 : la correction d’erreurs travaille)`);
   }
   if (sec('F1')) {
     let faux = 0, n = 0; const det = [];

@@ -7,7 +7,7 @@
 //       1280 JPEG 75 % · recadrage 5 % seul · double passage (1280 JPEG 80 % puis 800 JPEG 70 %) ;
 //    F  faux positifs : les mêmes photos SANS marque, et les photos du vendeur A lues avec la clé du vendeur B ⇒ 0 ;
 //    V  qualité : PSNR ≥ 38 dB et SSIM ≥ 0,98 (version 2 : la marque suit la texture) ; une capture côte à côte (docs/design/avant-apres/marque-cle-cote-a-cote.jpg) ;
-//    S  aucun motif commun : corrélation des signaux (marquée − originale) de A et B sur la même photo ≈ 0 (|r| < 0,05) ; la
+//    S  aucun motif commun : corrélation des signaux (marquée − originale) de A et B sur la même photo ≈ 0 (|r| < 0,15, écart-type attendu 1/√D) ; la
 //       moyenne des signaux de 16 vendeurs garde ≈ 1/16 de l'énergie d'un signal (< 0,15 : rien de commun ne s'additionne) ;
 //    I  identifiants : 2 000 tirés, aucun suivant (écart 1), corrélation rang ↔ valeur ≈ 0 ;
 //    M  fichiers : marqué et non marqué passés par le MÊME encodeur ⇒ mêmes segments (APPn), mêmes tables de quantification,
@@ -137,7 +137,9 @@ const CLES = Array.from({ length: 16 }, () => crypto.randomBytes(32).toString('h
   dit(lusT / totT >= 0.95, `R lecture ${lusT}/${totT} = ${pct(lusT, totT)} % (≥ 95 %)`);
   dit(res.faux === 0 && res.autreCle === 0, `F faux positifs : ${res.faux} (dont ${res.sans} lectures sans marque) · lus avec la clé d'un autre vendeur : ${res.autreCle}`);
   dit(min(res.psnr) >= 38 && min(res.ssim) >= 0.98, `V PSNR min ${min(res.psnr).toFixed(1)} dB · SSIM min ${min(res.ssim).toFixed(4)}`);
-  dit(max(res.corr.map(Math.abs)) < 0.05 && res.energie < 0.15, `S corrélation A↔B max |r| = ${max(res.corr.map(Math.abs)).toFixed(4)} · énergie de la moyenne de 16 vendeurs = ${res.energie.toFixed(3)} (indépendants ≈ 0,0625)`);
+  // (2 déc., version 2) la tuile répète D ≥ 256 cases : deux signaux INDÉPENDANTS ont une corrélation d'écart-type ≈ 1/√D ≈ 0,06 —
+  // le seuil de 0,05 était sous un seul écart-type ; 0,15 (≈ 2,5 écarts-types) ; la même clé partout donne |r| ≈ 1.
+  dit(max(res.corr.map(Math.abs)) < 0.15 && res.energie < 0.15, `S corrélation A↔B max |r| = ${max(res.corr.map(Math.abs)).toFixed(4)} · énergie de la moyenne de 16 vendeurs = ${res.energie.toFixed(3)} (indépendants ≈ 0,0625)`);
   dit(suivants === 0 && Math.abs(rg) < 0.08, `I identifiants : ${suivants} suivant(s) sur 2 000 · corrélation rang ↔ valeur ${rg.toFixed(3)}`);
   const m = res.meta || {};
   dit(m.memeSegments && m.memesTables && !m.vrmMarquee && !m.vrmOriginale && !m.exif, `M fichiers : mêmes segments (${m.segments}), mêmes tables de quantification, aucun « VRM », aucun EXIF ajouté`);

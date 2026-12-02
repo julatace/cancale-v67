@@ -81,8 +81,8 @@ export const VERSION_MARQUE_CLE = 2;
 export const BITS_MAC_CLE = 40;
 const K_CONV = 7, POLYS_CONV = [0o133, 0o171, 0o165];
 const N_INFO = BITS_ID + BITS_MAC_CLE, N_CODE = (N_INFO + K_CONV - 1) * POLYS_CONV.length;   // 198
-export const AMPLITUDE_CLE = 3.6;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
-export const MASQUE_MIN_CLE = 0.4, MASQUE_MAX_CLE = 2.5, SIGMA_REF_CLE = 7;
+export const AMPLITUDE_CLE = 3.0;            // niveaux de gris (RMS de la tuile = 1) × masque de texture
+export const MASQUE_MIN_CLE = 0.4, MASQUE_MAX_CLE = 1.7, SIGMA_REF_CLE = 7;
 const ALPHA_SYNC = 0.55, BETA_DATA = 0.835;   // α² ≈ 0,3 de l'énergie pour la synchro
 export const SEUIL_SYNC_CLE = 0.2;           // corrélation de la synchro (en plus de la somme de 40 bits)
 export const TENTATIVES_MAX_CLE = 32;        // décodages au plus par image (borne des faux positifs)
@@ -183,7 +183,7 @@ export function poserMarqueCle(rgba, w, h, { cle, id, amplitude = AMPLITUDE_CLE 
   const W1 = w + 1, I = new Float64Array(W1 * (h + 1)), I2 = new Float64Array(W1 * (h + 1));
   for (let y = 0; y < h; y++) { let s = 0, s2 = 0; for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, l = 0.299 * rgba[o] + 0.587 * rgba[o + 1] + 0.114 * rgba[o + 2];
     s += l; s2 += l * l; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + s; I2[(y + 1) * W1 + x + 1] = I2[y * W1 + x + 1] + s2; } }
-  const R = Math.max(2, Math.round(pasCase));
+  const R = Math.max(2, Math.round(pasCase / 2));
   for (let y = 0; y < h; y++) {
     const gy = y / pasCase - 0.5, y0 = Math.floor(gy), fy = gy - y0;
     const r0 = ((y0 % G) + G) % G, r1 = (r0 + 1) % G;
