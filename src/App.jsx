@@ -35587,7 +35587,9 @@ function AppCoeur() {
   };
   // ── LA RECHERCHE EN PLACE (31 oct.) : les résultats, un panneau sous le champ ──
   // (6 nov., filet 2) Le panneau se calcule SOUS son garde-fou (`Differe`) : une erreur ici ne fait plus tomber la coque.
-  const panneauRecherche = !gsOpen ? null : <PanneauRecherche gsOpen={gsOpen} fermerRecherche={fermerRecherche} vintedAccounts={vintedAccounts} gsData={gsData} numData={numData} invoices={invoices} garageGrid={garageGrid} setGsRecents={setGsRecents} setGsOpen={setGsOpen} setFicheNum={setFicheNum} setGarageLocate={setGarageLocate} setTab={setTab} subVoulue={subVoulue} collerOuvrir={collerOuvrir} ficheDeLoupe={ficheDeLoupe} lancerActionRecherche={lancerActionRecherche} setGsQ={setGsQ} ordi={ordi} hautRecherche={hautRecherche} clavierPanneau={clavierPanneau} streamOn={streamOn} gsRecents={gsRecents} gsChampRef={gsChampRef}/>;
+  // (2 déc., budget-demarrage) Le morceau de la loupe arrive à l'ouverture : un garde-fou AUTOUR de lui aussi (un morceau qui ne
+  // se charge pas tombe dans la feuille, qu'on ferme, jamais dans la coque) ; le sien reste dedans (src/ecrans/PanneauRecherche.jsx).
+  const panneauRecherche = !gsOpen ? null : <GardeEcran nom="recherche" feuille onFermer={fermerRecherche}><PanneauRecherche gsOpen={gsOpen} fermerRecherche={fermerRecherche} vintedAccounts={vintedAccounts} gsData={gsData} numData={numData} invoices={invoices} garageGrid={garageGrid} setGsRecents={setGsRecents} setGsOpen={setGsOpen} setFicheNum={setFicheNum} setGarageLocate={setGarageLocate} setTab={setTab} subVoulue={subVoulue} collerOuvrir={collerOuvrir} ficheDeLoupe={ficheDeLoupe} lancerActionRecherche={lancerActionRecherche} setGsQ={setGsQ} ordi={ordi} hautRecherche={hautRecherche} clavierPanneau={clavierPanneau} streamOn={streamOn} gsRecents={gsRecents} gsChampRef={gsChampRef}/></GardeEcran>;
   // Le champ lui-même : sur ordinateur dans la barre du haut (toujours là, on
   // tape dedans), sur téléphone dans l'en-tête (la loupe l'ouvre, le clavier
   // monte sans changer d'écran). Échap ou un toucher dehors referme ; la page
