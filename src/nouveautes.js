@@ -30,20 +30,33 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.
+  { id: 'achats-onglets-suivi', date: '2026-12-02', titre: 'Achats par statut, suivi en frise', phrase: 'Onglets à compteurs, code près de la date, étapes du colis.', titreArt: 'Achats par statut, suivi en frise', phraseArt: 'Onglets à compteurs, code près de la date, étapes du colis.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (2 déc., lot ajout-compte) docs/passation/2026-12-02-ajout-compte.md : un compte ajouté par son lien, avant même d'être connecté.
+  { id: 'ajout-compte', date: '2026-12-02', titre: 'Ajouter un compte par son lien', phrase: 'Colle le lien du profil : il apparaît tout de suite.', tab: 'adistance', pour: 'tous', mode: 'tous' },
   // (2 déc., lot argent-v2) docs/passation/2026-12-02-argent-visuel.md : Factures et Prix qui marche en images (anneaux, graphique, top 3).
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot sonde-captures) docs/passation/2026-12-01-sonde-captures.md : une lecture pas encore faite ou en panne se dit.
   { id: 'sonde-captures', date: '2026-12-01', titre: 'Une lecture en attente se dit', phrase: 'Ventes et achats : en cours de lecture ou en panne, c’est écrit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot apercu-bordereaux) docs/passation/2026-12-01-apercu-bordereaux.md : l'attente suit chaque PDF, l'étiquette en grand.
+  { id: 'apercu-bordereaux-etiquette', date: '2026-12-01', titre: 'Aperçu des bordereaux : l’étiquette en grand', phrase: 'La préparation se voit bordereau par bordereau ; le N° évite le texte.', tab: 'cat_bord', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
+  { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot debutant-5) docs/passation/2026-12-01-debutant-5.md : un dessin, deux choix, le reste replié.
+  { id: 'numeros-debutant', date: '2026-12-01', titre: 'Les numéros de rangement en un dessin', phrase: 'Carton, annonce, bordereau : le même N°. Puis deux choix clairs.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot brancher-vrm) docs/passation/2026-12-01-brancher-vrm.md : un parcours, un état juste, « Mes comptes » réunis.
+  { id: 'brancher-vrm', date: '2026-12-01', titre: 'Brancher VRM : un état, quatre étapes', phrase: 'Prêt ou à faire d’un coup d’œil, tes comptes réunis.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot debutant-1) docs/passation/2026-12-01-debutant-1.md : Aujourd'hui commence par le geste du jour ; Annonces → Actions rangé.
+  { id: 'debutant-aujourdhui', date: '2026-12-01', titre: 'Aujourd’hui : le geste du jour d’abord', phrase: 'Un seul bouton en tête, des alertes qui disent quoi faire.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'debutant-actions', date: '2026-12-01', titre: 'Annonces : un menu Actions plus simple', phrase: 'Publier, prix, republier ; le reste sous « Avancé ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (1er déc., lot argent-simple) docs/passation/2026-12-01-argent-simple.md : Argent plus simple (chiffre du mois d'abord, un seul choix, prix habituel).
   { id: 'argent-simple', date: '2026-12-01', titre: 'Argent plus simple à lire', phrase: 'Le chiffre du mois d’abord, un seul choix, le détail sous « Pourquoi ? ».', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (1er déc., lot cloture-simple) docs/passation/2026-12-01-cloture-simple.md : « Clôturer l'année » en étapes claires.
   { id: 'cloture-simple', date: '2026-12-01', titre: 'Clôturer l’année, étape par étape', phrase: 'Un anneau, une étiquette par étape et le détail sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'pro', mode: 'tous' },
   // (1er déc., lien-aide) la page de l'aide guidée et le réglage propre (docs/passation/2026-12-01-lien-aide.md)
   { id: 'lien-aide-guide', date: '2026-12-01', titre: 'Le lien de ton aide, en clair', phrase: 'Photo, N°, bordereau, code au relais : ton aide sait quoi faire.', tab: 'settings', pour: 'tous', mode: 'tous' },
-  // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
-  { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot relier-filtres) docs/passation/2026-12-01-relier-filtres.md : Compte, Statut, Afficher, Filtres ; « Relié » en vert.
   { id: 'relier-filtres', date: '2026-12-01', titre: 'Relier : filtre par compte et statut', phrase: 'Annonces, ventes ou en attente ; « Relié » s’affiche en vert.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (1er déc., lot icônes) docs/passation/2026-12-01-icones.md : un seul style d'icône, une tuile neutre partout.
@@ -82,6 +95,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., lot import-autre-outil-2) docs/passation/2026-12-01-import-autre-outil.md : ses annonces d'un autre outil, par identité.
   { id: 'import-autre-outil-2', date: '2026-12-01', titre: 'Importer ses annonces d’un autre outil', phrase: 'Marque, taille, lien : jamais deux fois la même annonce.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot installer-iphone) docs/passation/2026-12-01-installer-iphone.md : le geste dessiné, puis les notifications en un toucher.
+  // (1er déc., lot debutant-2) docs/passation/2026-12-01-debutant-2.md : une ligne d'état, « À faire » replié, trois chiffres.
+  { id: 'debutant-messages-stock', date: '2026-12-01', titre: 'Messages et Stock, plus simples', phrase: 'Une ligne d’état discrète ; les N° à écrire rangés dans « À faire ».', tab: 'garage', pour: 'tous', mode: 'tous' },
   { id: 'installer-iphone', date: '2026-12-01', titre: 'VRM sur l’écran d’accueil, puis les notifications', phrase: 'Le geste montré en dessin ; ensuite, un toucher active les notifications.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot partenaires-2) docs/passation/2026-12-01-partenaires.md : récompense réglable (vide = fermé), clics suivis.
   { id: 'partenaires-recompense-clics', date: '2026-12-01', titre: 'Partenaires : ta récompense, leurs clics', phrase: 'Pose le montant (vide = fermé) ; chaque lien compte ses clics.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
