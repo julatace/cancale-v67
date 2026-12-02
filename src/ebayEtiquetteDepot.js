@@ -8,9 +8,9 @@
 //  (`email_bordebay_{n° de commande}`) : « Imprimer N bordereaux » la prend comme celles reçues par e-mail.
 // ══════════════════════════════════════════════════════════════════════════
 import { tr } from './i18n/index.js';
-import { idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY, verdictEtiquetteDeposee } from '../api/_lib/ebay-livraison.js';
+import { verdictEtiquetteDeposee } from '../api/_lib/ebay-etiquette-deposee.js';
 
-export async function deposerEtiquette(orderId, fichier, { lireBaseRelue, lireTout, SUPABASE_URL, SB_CONFLICT, sbAuth, withOwner, toast }) {
+export async function deposerEtiquette(orderId, fichier, { idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY, lireBaseRelue, lireTout, SUPABASE_URL, SB_CONFLICT, sbAuth, withOwner, toast }) {
   const id = String(orderId || '').trim();
   if (!id || !fichier) return;
   let octets = null; try { octets = new Uint8Array(await fichier.arrayBuffer()); } catch (_) { octets = null; }

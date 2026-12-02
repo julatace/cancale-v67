@@ -113,7 +113,9 @@ async function sectionG() {
 // ── H. L'ÉTIQUETTE DÉPOSÉE SUR LA VENTE ─────────────────────────────────────
 async function sectionH() {
   const lv = await imp('api/_lib/ebay-livraison.js');
-  const V = (o) => lv.verdictEtiquetteDeposee({ orderId: '12-34567-89012', octets: PDF('1 0 obj<<>>endobj'), texte: '', autres: [], ...o });
+  const dep = await imp('api/_lib/ebay-etiquette-deposee.js');
+  dit(String(dep.NUMERO_COMMANDE_DEPOSEE) === String(lv.NUMERO_COMMANDE_EBAY), 'H0 la forme du n° de commande est la même que celle de l\'e-mail (une règle)');
+  const V = (o) => dep.verdictEtiquetteDeposee({ orderId: '12-34567-89012', octets: PDF('1 0 obj<<>>endobj'), texte: '', autres: [], ...o });
   dit(V({ octets: octets('<html>pas un pdf</html>') }).raison === 'pasPdf' && V({ octets: new Uint8Array(0) }).raison === 'vide' && V({ octets: new Uint8Array(3_000_001).fill(37) }).raison === 'tropLourd',
     'H1 pas un PDF, vide, trop lourd ⇒ refusé (rien n\'est rangé)');
   const autre = V({ texte: 'Mondial Relay — Commande 12-34567-89099 — 87654321' });
@@ -166,7 +168,7 @@ const remplace = (d, rel, avant, apres) => { const f = path.join(d, rel); const 
 const MUTATIONS = {
   delai: (d) => remplace(d, 'api/_lib/ebay-livraison.js', "if (!L.length) return { etat: 'expediee', suivi: '', livree: false };",
     "if (Date.now() - Date.parse((L[0] && L[0].expedieLe) || o.creationDate || '') > 7 * 86400000) return { etat: 'livree', suivi: L[0] ? L[0].numero : '', livree: true };\n  if (!L.length) return { etat: 'expediee', suivi: '', livree: false };"),
-  autre: (d) => remplace(d, 'api/_lib/ebay-livraison.js', "if (ns.length && !ns.includes(id)) return { ok: false, raison: 'autreCommande', lu: ns[0] };", ''),
+  autre: (d) => remplace(d, 'api/_lib/ebay-etiquette-deposee.js', "if (ns.length && !ns.includes(id)) return { ok: false, raison: 'autreCommande', lu: ns[0] };", ''),
   efface: (d) => remplace(d, 'api/_lib/ebay-livraison.js', "    if (x.livreLe) continue;\n    p[k] = { ...x, ...(lus[k].livreLe ? { livreLe: lus[k].livreLe } : {}), livLusAt", "    p[k] = { ...x, livreLe: lus[k].livreLe, livLusAt"),
   recoche: (d) => remplace(d, 'src/lotSelection.js', 'imprime: pdf ? imp : null,', 'imprime: null,'),
 };

@@ -21789,7 +21789,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // jamais écrasée. Une lecture ratée de la base ⇒ rien n'est écrit. Rangée sous l'identité de l'e-mail
   // (`email_bordebay_{n° de commande}`) : « Imprimer N bordereaux » la prend comme celles reçues par e-mail.
   // (2 déc.) Chargé au geste seulement (src/ebayEtiquetteDepot.js) : le démarrage n'emporte rien de plus (budget-vitesse).
-  const deposerEtiquetteEbay = (orderId, fichier) => import('../ebayEtiquetteDepot.js').then((m) => m.deposerEtiquette(orderId, fichier, { lireBaseRelue, lireTout, SUPABASE_URL, SB_CONFLICT, sbAuth, withOwner, toast }))
+  const deposerEtiquetteEbay = (orderId, fichier) => import('../ebayEtiquetteDepot.js').then((m) => m.deposerEtiquette(orderId, fichier, { idEtiquetteEbay, PREFIXE_ETIQUETTE_EBAY, lireBaseRelue, lireTout, SUPABASE_URL, SB_CONFLICT, sbAuth, withOwner, toast }))
     .catch(() => toast(tr('ebEnv.depot.echec')));
   const rangsEnvoyerNatif = (Ltous, coches) => {
     const lotPar = new Map((Ltous || []).map((l) => [String(l.cle), l]));

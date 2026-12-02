@@ -256,35 +256,8 @@ export function lireEtiquetteEbay({ subject = '', text = '', attachments = [] } 
 export const PREFIXE_ETIQUETTE_EBAY = 'email_bordebay_';
 export const idEtiquetteEbay = (orderId) => PREFIXE_ETIQUETTE_EBAY + String(orderId || '').replace(/[^0-9-]/g, '');
 
-// ── 8. (1er déc., ebay-envoi) L'ÉTIQUETTE PRISE DANS eBAY, DÉPOSÉE DANS VRM ─────────────
-// Julien (1er déc.) : « les étiquettes doivent arriver dans Imprimer, dans les ventes ». Aucune API publique d'eBay
-// ne rend l'étiquette PRÉPAYÉE d'une commande (l'API Logistics ACHÈTE, et ne sert que ce qu'elle a acheté —
-// refusée, §2.8) ; l'e-mail n'est pas garanti. Il la télécharge dans eBay (« Étiquette sur eBay »), puis la dépose
-// sur CETTE vente (son toucher RELIE, §5). La règle refuse ce qui la ferait aller sur la mauvaise paire :
-//   · pas un PDF (en-tête `%PDF-`), vide, ou plus lourd que `ETIQUETTE_MAX_OCTETS` ⇒ refusé ;
-//   · le texte du PDF (lu sans IA, `texteDuPdf`) porte un n° de commande eBay qui n'est PAS celui de cette vente
-//     ⇒ refusé (« l'étiquette d'une autre commande ») ; il porte le sien ⇒ `verifiee` ;
-//   · le n° de suivi lu sur le PDF est celui de l'étiquette d'une AUTRE commande déjà rangée ⇒ refusé ;
-//   · une étiquette déjà rangée pour CETTE commande n'est jamais écrasée (`deja`).
-// Le texte illisible ne refuse rien (son toucher relie) : `verifiee: false`. Rend { ok, raison?, verifiee }.
-export const ETIQUETTE_MAX_OCTETS = 3_000_000;
-const normSuivi = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-export function verdictEtiquetteDeposee({ octets = null, texte = null, orderId = '', suiviPdf = '', autres = [], deja = false } = {}) {
-  const id = String(orderId || '').trim();
-  if (!id) return { ok: false, raison: 'sansCommande' };
-  if (deja) return { ok: false, raison: 'deja' };
-  const u = octets instanceof Uint8Array ? octets : null;
-  if (!u || !u.length) return { ok: false, raison: 'vide' };
-  if (u.length > ETIQUETTE_MAX_OCTETS) return { ok: false, raison: 'tropLourd' };
-  let tete = ''; for (let i = 0; i < Math.min(1024, u.length); i++) tete += String.fromCharCode(u[i]);
-  if (!/%PDF-\d/.test(tete)) return { ok: false, raison: 'pasPdf' };
-  const t = typeof texte === 'string' ? texte : '';
-  const ns = [...new Set([...t.matchAll(NUMERO_COMMANDE_EBAY)].map((m) => m[1]))];
-  if (ns.length && !ns.includes(id)) return { ok: false, raison: 'autreCommande', lu: ns[0] };
-  const su = normSuivi(suiviPdf);
-  if (su && (Array.isArray(autres) ? autres : []).some((a) => a && String(a.orderId || '') !== id && normSuivi(a.suivi) === su)) return { ok: false, raison: 'suiviAilleurs' };
-  return { ok: true, verifiee: ns.includes(id) };
-}
+// ── 8. (1er déc., ebay-envoi) L'ÉTIQUETTE PRISE DANS eBAY, DÉPOSÉE DANS VRM : la règle vit dans
+// api/_lib/ebay-etiquette-deposee.js (seule, sans import : le geste la charge à la demande, le démarrage ne l'emporte pas).
 
 // ── 9. CE QUE L'ANNONCE DIT DE LA LIVRAISON, À LA PUBLICATION (30 nov., `ebay-publication-complete`) ──
 // Julien : « on doit mettre un montant de livraison et après la personne paye et c'est à nous de commander le
