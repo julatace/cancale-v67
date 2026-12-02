@@ -185,6 +185,7 @@ export function Page({ titre = '', actions = null, recherche = null, plein = nul
   if (interieure) {
     return (
       <div className={cx('n-page-contenu', className)} onKeyDown={fleches} data-n-avec-plein={plein ? '' : undefined} {...(attrs || {})}>
+        {coque.titreOrdi && titre ? <h1 className="n-grand-titre" data-n-titre-ordi="">{titre}</h1> : null}
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
         {children}
         {plein ? <div className="n-page-plein" data-n-plein="">{plein}</div> : null}

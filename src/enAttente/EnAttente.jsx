@@ -21,6 +21,7 @@ import { BoutonExtension } from '../BoutonExtension.jsx';
 // « Autres sites » : Leboncoin / Vestiaire mis en FILE, publiés un à la fois par l'extension (src/enAttente/fileAussi.js).
 import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from '../publier/AvantPublier.jsx';
 import { champsLien, ecritureMini, ficheAvecSaisie } from '../publier/avantPublier.js';
+import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié » ⇒ délier (confirmé)
 import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
@@ -48,8 +49,8 @@ function lireEtat(load) {
   const neuves = load(CLE_FICHES, {}) || {};
   const portes = new Set(), reconnues = {}, portesVinted = new Set();
   // (29 nov., en-attente-3) L'annonce d'ORIGINE d'une reprise (restée sur le compte bloqué) ne « reconnaît » pas sa fiche.
-  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; });
-  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const origines = originesReprise(fichesOuvertes(neuves), (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; });
+  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   for (const [id, e] of Object.entries(load('vinted_annonce_numeros', {}) || {})) if (e && e.numero && origines[id] !== cle(e.numero)) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'annonce' }; }
   for (const e of Object.values(load('vinted_sale_overrides', {}) || {})) if (e && e.numero) { portes.add(cle(e.numero)); portesVinted.add(cle(e.numero)); if (e.enAttente && !reconnues[cle(e.numero)]) reconnues[cle(e.numero)] = { ...e.enAttente, ou: 'vente' }; }
   for (const n of Object.values(load('vrm_lbc_liens', {}) || {})) if (n) portes.add(cle(n));
@@ -727,6 +728,16 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       if (!k0 || String(couts[k0] == null ? '' : couts[k0]).trim() === '') { M.save('vinted_buyprice_by_num', { ...couts, [String(f.numero)]: String(w.buyPrice) }); M.emettreClesRelues(['vinted_buyprice_by_num']); } }
     dire(tr('ap.achat.relie')); return true;
   };
+  // (1er déc., lot relier-filtres) DÉLIER (après SA confirmation, `BlocAvantPublier`) : le lien part de SA fiche ; le prix posé PAR
+  // le lien aussi (`patchDelier`), et le prix de SON N° quand c'est exactement celui du lien — un prix tapé par lui reste.
+  const onDelier = () => {
+    const p = patchDelier(f); if (!p) return false;
+    const pose = Number(f.buyFrom && f.buyFrom.price);
+    modifier(p);
+    const couts = M.load('vinted_buyprice_by_num', {}) || {}; const k0 = Object.keys(couts).find((n) => etat.cle(n) === k);
+    if (k0 && Number.isFinite(pose) && Math.abs(Number(String(couts[k0]).replace(',', '.')) - pose) < 0.005) { const n = { ...couts }; delete n[k0]; M.save('vinted_buyprice_by_num', n); M.emettreClesRelues(['vinted_buyprice_by_num']); }
+    dire(tr('fd.delier.fait', { n: String(f.numero) })); return true;
+  };
   // La file « Autres sites » : l'état de chaque tâche, lu (pas su ⇒ rien dit).
   const tacheDe = (s) => (FA.taches && FA_SITES.includes(s) ? FA.taches[faCle(s, f.numero, etat.cle)] || null : null);
   return (
@@ -743,7 +754,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       </Groupe>
       <BlocAvantPublier fiche={fv} prixC={prixFC} reglages={reglagesOffres(M.load, bleamDe)} attrs={{ 'data-ea-avant': f.numero }}
         confirmer={({ titre, desc, ok }) => (typeof M.askConfirm === 'function' ? M.askConfirm({ title: titre, desc, ok }) : Promise.resolve(false))}
-        onMini={onMini} onRelier={outils ? () => setRelierA(true) : null}/>
+        onMini={onMini} onRelier={outils ? () => setRelierA(true) : null} onDelier={onDelier}/>
       {props.length ? <><Groupe titre={tr('ea.ailleurs.titreCourt')} attrs={{ 'data-ea-ailleurs': String(props.length) }}>
         {props.slice(0, 8).map((x) => <Rangee key={x.site + x.id} titre={(lu[x.site] && lu[x.site].titres && lu[x.site].titres[x.id]) || tr('ea.ailleurs.annonce', { site: NOM_SITE[x.site], id: x.id })}
           sousTitre={x.distance <= 13 ? tr('ea.ailleurs.memePhoto') : tr('ea.ailleurs.ressembleRelier')} icone={<LogoSite site={x.site} taille={22} nom={NOM_SITE[x.site]}/>} ton="ambre" fin="chevron"

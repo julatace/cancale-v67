@@ -49,3 +49,23 @@
 .vrm-tvm-porte { justify-self: start; min-height: 44px; }
 .vrm-tvm-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .vrm-tvm-actions .vrm-b { min-height: 44px; }
+
+/* ── (2 déc., lot argent-v2 — « pas assez de graphisme ») Le seuil en ANNEAU : la part du seuil au centre, le chiffre en
+   grand à côté, ce qui reste en dessous. Jetons --n-* (graphite et vert la nuit), une teinte de donnée, l'encre pour la
+   part ; l'alerte garde sa forme. */
+.vrm-stva { gap: 12px; padding: 16px; border-radius: var(--n-r-carte, 12px); background: var(--n-carte, var(--vrm-surface)); border: 1px solid var(--n-bord, var(--vrm-line)); box-shadow: var(--n-ombre-carte, none); color: var(--n-encre, var(--vrm-ink)); }
+.vrm-stva-corps { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.vrm-stva-anneau { position: relative; flex: 0 0 auto; width: 76px; height: 76px; display: grid; place-items: center; }
+.vrm-stva-anneau svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.vrm-stva-anneau circle { fill: none; stroke-width: 7; }
+.vrm-stva-anneau-fond { stroke: var(--n-carte-2, rgba(118,118,128,.16)); }
+.vrm-stva-anneau-plein { stroke: var(--n-graphe-barre-fort, var(--n-encre)); stroke-linecap: round; }
+.vrm-stva.is-alerte .vrm-stva-anneau-plein { stroke: var(--n-encre, var(--vrm-ink)); }
+.vrm-stva-anneau b { position: relative; font: var(--n-t-second-fort, 600 13px/18px system-ui); color: var(--n-encre, var(--vrm-ink)); font-variant-numeric: tabular-nums; }
+.vrm-stva-chiffres { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-stva-corps .vrm-stva-titre { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, var(--vrm-muted)); letter-spacing: 0; }
+.vrm-stva-corps .vrm-stva-chiffre { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, var(--vrm-muted)); }
+.vrm-stva-corps .vrm-stva-chiffre b { font: var(--n-t-affiche, 700 30px/36px system-ui); letter-spacing: -0.02em; color: var(--n-encre, var(--vrm-ink)); font-variant-numeric: tabular-nums; }
+.vrm-stva-corps .vrm-stva-calme { font: var(--n-t-second-fort, 600 13px/18px system-ui); color: var(--n-encre-2, var(--vrm-muted)); font-variant-numeric: tabular-nums; }
+.vrm-stva-pourquoi summary { color: var(--n-encre-2, var(--vrm-muted)); }
+.vrm-stva-pourquoi p { color: var(--n-encre-2, var(--vrm-muted)); }

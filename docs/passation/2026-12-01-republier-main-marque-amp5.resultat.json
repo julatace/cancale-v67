@@ -1,0 +1,71 @@
+{
+ "images": 30,
+ "chaines": {
+  "f800-webp80": {
+   "lus": 22,
+   "total": 30,
+   "faux": 0
+  },
+  "f800-webp70": {
+   "lus": 21,
+   "total": 30,
+   "faux": 0
+  },
+  "grand800-jpeg70": {
+   "lus": 29,
+   "total": 30,
+   "faux": 0
+  },
+  "grand1024-jpeg70": {
+   "lus": 29,
+   "total": 30,
+   "faux": 0
+  },
+  "grand1600-jpeg70": {
+   "lus": 29,
+   "total": 30,
+   "faux": 0
+  },
+  "grand800-jpeg85": {
+   "lus": 29,
+   "total": 30,
+   "faux": 0
+  },
+  "grand1024-jpeg85": {
+   "lus": 29,
+   "total": 30,
+   "faux": 0
+  },
+  "grand1600-jpeg85": {
+   "lus": 29,
+   "total": 30,
+   "faux": 0
+  },
+  "rogne2-1024-jpeg75": {
+   "lus": 23,
+   "total": 30,
+   "faux": 0
+  },
+  "rogne5-800-jpeg75": {
+   "lus": 26,
+   "total": 30,
+   "faux": 0
+  },
+  "double-1600j85-800j70": {
+   "lus": 27,
+   "total": 30,
+   "faux": 0
+  }
+ },
+ "lecture": 88.8,
+ "vignette": {
+  "lus": 27,
+  "total": 30,
+  "faux": 0
+ },
+ "faux": 0,
+ "sans": 60,
+ "psnrMin": 40.4331210269643,
+ "ssimMin": 0.9838453244173624,
+ "msMoy": 151
+}

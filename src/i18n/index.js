@@ -199,7 +199,16 @@ const formateur = (Ctor, loc, opts) => {
   if (!f) { f = new Ctor(loc, opts); if (_formateurs.size > 400) _formateurs.clear(); _formateurs.set(k, f); }
   return f;
 };
-export const nombre = (n, opts) => { try { return formateur(Intl.NumberFormat, localeCourante(), opts).format(n); } catch (_) { return String(n); } };
+// (2 déc., chasse aux bugs n°2) §4.12 : un « −0 » ne s'écrit jamais. Intl écrit « -0,00 € » pour −0 et pour un reste de
+// calcul (45,3 − 40,1 − 5,2 = −4,4·10⁻¹⁵ ; une somme avec un remboursement) : si le texte n'a aucun chiffre non nul, c'est
+// zéro — écrit sans signe, comme `montant()` (src/format.js). Tenu par scripts/audit-monnaie-zero.cjs.
+export const nombre = (n, opts) => {
+  try {
+    const f = formateur(Intl.NumberFormat, localeCourante(), opts);
+    const s = f.format(n);
+    return (n < 0 || Object.is(n, -0)) && !/[1-9]/.test(s) ? f.format(0) : s;
+  } catch (_) { return String(n); }
+};
 // L'euro par défaut ; `null`/`undefined` ⇒ « — » (pas su ne vaut pas 0, §5).
 export const monnaie = (n, devise = 'EUR', opts) => (n == null || Number.isNaN(Number(n)) ? '—'
   : nombre(Number(n), { style: 'currency', currency: devise, ...opts }));

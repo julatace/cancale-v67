@@ -59,7 +59,7 @@ Légende : **vérifié** = constaté dans le code, la prod ou un rendu ; **à v�
 
 ### D7 — Le message « base injoignable » demande au vendeur de redémarrer le projet Supabase de Julien · **GÊNANT** · vérifié (code)
 - **Scénario** : une panne de base de plus d'une heure. Chaque vendeur lit « c'est ton hébergeur de données qui a un problème… clique Restore… Settings → General → Restart project », avec des liens vers `supabase.com/dashboard/project/<ref>` (`App.jsx:16005-16025`).
-- **Même famille** : le push sans clé dit « Vercel → projet cancale-v67 → … VAPID_PRIVATE_KEY » (`App.jsx:10997`), avec un lien direct vers `vercel.com/shopcancale35-7638s-projects/…` (`App.jsx:58997`). eBay non configuré dit « Ajoute tes clés eBay dans Vercel… docs/ebay-api.md » (`App.jsx:21574-21578`). L'IA sans clé dit « pose AI_API_KEY sur Vercel » (`App.jsx:52577`).
+- **Même famille** : le push sans clé dit « Vercel → projet cancale-v67 → … VAPID_PRIVATE_KEY » (`App.jsx:10997`), avec un lien direct vers `vercel.com/<équipe-vercel>/…` (`App.jsx:58997`). eBay non configuré dit « Ajoute tes clés eBay dans Vercel… docs/ebay-api.md » (`App.jsx:21574-21578`). L'IA sans clé dit « pose AI_API_KEY sur Vercel » (`App.jsx:52577`).
 - **Correction** : réserver ces instructions au propriétaire (`acces.proprietaire`) et dire aux autres « VRM a un souci de son côté, rien n'est perdu, on s'en occupe ».
 
 ### D8 — La rétrospective dit « Quelle année, Julien ! » à tous les vendeurs · **GÊNANT** · vérifié (code)

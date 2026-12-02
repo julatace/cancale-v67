@@ -45,7 +45,7 @@ import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStock.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
-import { enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { useNumerosAEcrire, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -244,6 +244,66 @@ function PhotoStockHl({ src, style, initiale }) {
   if (!a || ko) return <span className="vrm-s2d-sansphoto" aria-hidden="true" data-photo-hl="absente" data-sans-photo=""><Icon name="box" size={18} /></span>;
   return <img src={a} alt="" decoding="async" style={style} data-photo-hl="gardee" onError={() => setKo(true)} />;
 }
+// (1er déc., debutant-2 — Julien, capture à l'ordinateur : la feuille « Ranger dans … » est « trop serrée, pas ouf ») LA FEUILLE
+// « RANGER EN RANGÉE R, COLONNE C » : en-tête clair + un mini-plan du meuble (la case visée allumée), une recherche (N° ou
+// modèle), « À ranger » d'abord (les articles présents sans case — la même liste `aRanger`), puis « Déjà rangés » REPLIÉS
+// (les poser ici les DÉPLACE, par le même `poser`, avec ses questions sur l'occupant). Rangées de 64 px : vignette 48 aux coins
+// arrondis SANS pastille « N° » superposée, titre sur une ligne, la taille dessous, le N° sur sa plaque à droite. Aucune règle de
+// rangement ni de numéro ne change : le toucher appelle `onChoisir(cle)` (= `poser(cle, meuble, case)`), comme avant.
+function MiniPlan({ cols, rows, rangee, colonne }) {
+  const C2 = Math.max(1, Math.min(14, Number(cols) || 1)), R2 = Math.max(1, Math.min(14, Number(rows) || 1));
+  const t = Math.floor(Math.min(64 / C2, 64 / R2)); const w = C2 * t, h = R2 * t;
+  const cases = [];
+  for (let r = 0; r < R2; r++) for (let c = 0; c < C2; c++) {
+    const vise = r === rangee - 1 && c === colonne - 1;
+    cases.push(<rect key={r + ':' + c} x={c * t + 1} y={r * t + 1} width={t - 2} height={t - 2} rx={Math.min(3, t / 4)} className={vise ? 'is-vise' : undefined}/>);
+  }
+  return <svg className="vrm-placer-plan" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" data-placer-plan={`${rangee}:${colonne}`}>{cases}</svg>;
+}
+export function FeuillePlacer({ meuble, place, aRanger, rangesAilleurs, rendrePhoto, taille, onChoisir }) {
+  const [q, setQ] = React.useState('');
+  const [autres, setAutres] = React.useState(false);
+  const mots = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const qNum = /^[a-z]{0,3}\d+$/i.test(q.trim()) ? cleNum(q.trim()) : '';
+  const garde = (f) => !mots.length || (qNum ? String(cleNum(f.numero)).startsWith(qNum) : mots.every((m) => String(f.title || '').toLowerCase().includes(m)));
+  const a = aRanger.filter(garde), b = rangesAilleurs.filter(garde);
+  const ligne = (f, k) => {
+    const t = taille(f);
+    return (
+      <button type="button" key={f.id} className="vrm-placer-ligne" data-placer-article={k} data-placer-num={String(f.numero)} onClick={() => onChoisir(k)}>
+        <span className="vrm-placer-vig">{rendrePhoto(f)}</span>
+        <span className="vrm-placer-txt"><span className="vrm-placer-titre">{f.title || '—'}</span>{t ? <span className="vrm-placer-sous">{tr('deb2.placer.taille', { t })}</span> : null}</span>
+        <span className="n-plaque" aria-label={'N° ' + f.numero}>{f.numero}</span>
+      </button>
+    );
+  };
+  return (
+    <div className="vrm-placer" data-placer="">
+      <div className="vrm-placer-tete">
+        {meuble ? <MiniPlan cols={meuble.cols} rows={meuble.rows} rangee={place.rangee} colonne={place.colonne}/> : null}
+        <div className="vrm-placer-tete-t">
+          <h3 data-placer-case={place ? `${place.rangee}:${place.colonne}` : ''}>{place ? tr('deb2.placer.titre', { r: place.rangee, c: place.colonne }) : tr('stock.case')}</h3>
+          <span className="vrm-placer-meuble">{meuble ? meuble.name : ''}</span>
+        </div>
+      </div>
+      {aRanger.length + rangesAilleurs.length > 6 ? <label className="vrm-placer-cherche">
+        <Icon name="search" size={18}/>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('deb2.placer.cherche')} aria-label={tr('deb2.placer.cherche')} autoComplete="off" enterKeyHint="search" data-placer-cherche=""/>
+      </label> : null}
+      <div className="vrm-placer-liste">
+        {aRanger.length ? <section data-placer-groupe="aranger"><h4>{tr('deb2.placer.aRanger', { n: a.length })}</h4>{a.map((f) => ligne(f, f.cle))}</section>
+          : <p className="vrm-placer-vide">{tr('stock.tousArticlesSont')}</p>}
+        {rangesAilleurs.length ? <details data-placer-groupe="ranges" data-placer-ouvert={autres || mots.length ? '1' : '0'} open={!!(autres || mots.length)}
+          onToggle={(e) => { const o = e.currentTarget.open; if (!mots.length && o !== autres) setAutres(o); }}>
+          <summary className="vrm-placer-plier"><span>{tr('deb2.placer.ranges', { n: b.length })}</span><Icon name="chevron" size={16}/></summary>
+          {autres || mots.length ? b.map((f) => ligne(f, f.cle)) : null}
+        </details> : null}
+        {mots.length && !a.length && !b.length ? <p className="vrm-placer-vide" data-placer-rien="">{tr('deb2.placer.rien')}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 function StockMeubles({ locate = null, placeNum = null, onPlaced = null, accounts = null, comptesLus = false, aEcrire = null } = {}) {
   const motsStock = useMotsArticle();
   const designV2 = useDesignV2();   // (17 nov., lot stock-rangement) éteint : l'écran d'avant, à l'identique   // (11 nov., lot DJ2) « paire » seulement pour Sneakers
@@ -449,7 +509,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const setFiltrePlat = (v) => { setFiltrePlatEtat(v); try { localStorage.setItem('vrm_stock_filtre_plat', v); } catch (_) {} };
   const setFiltreCompte = (v) => { setFiltreCompteEtat(v); try { localStorage.setItem('vrm_stock_filtre_compte', v); } catch (_) {} };
   const [maxListe, setMaxListe] = React.useState(60);
-  const [aFaireOuvert, setAFaireOuvert] = React.useState(false);   // (14 nov., refonte) la feuille « À faire »        // la liste des annonces actuelles, 60 par 60
+  const [aFaireOuvert, setAFaireOuvert] = React.useState(false);
+  // (1er déc., debutant-2) Les N° à écrire sur les cartons (la règle et la liste d'App.jsx, `useNumerosAEcrire`) : comptés dans la
+  // bande et dans « À faire », montrés dans la feuille — repliés par défaut (plus 36 rangées en tête du Stock).
+  const numerosAEcrire = useNumerosAEcrire();
+  const nAEcrire = numerosAEcrire.lignes.length;   // (14 nov., refonte) la feuille « À faire »        // la liste des annonces actuelles, 60 par 60
   const [, setTic] = React.useState(0);                      // relire après « Elle est encore là »
   const garder = { ...(load('vrm_stock_garde_hors_ligne', {}) || {}), ...(load('vrm_stock_garder', {}) || {}) };
   // Vestiaire : ses annonces jugées par la règle de Vestiaire, avec les N° du
@@ -1043,19 +1107,13 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       } : null} />;
     } else if (modal.type === 'placer') {
       const m = meubles.find((x) => x.id === modal.m);
-      corps = (<>
-        <h3 style={{ margin: '0 0 2px', fontSize: 17, color: C.text }}>{trj('stock.rangerDans', { x: m ? m.name : '' })}</h3>
-        <div data-placer-case={m ? `${placeDansMeubles(modal.i, m).rangee}:${placeDansMeubles(modal.i, m).colonne}` : ''} style={{ color: C.muted, fontSize: 13, marginBottom: 12 }}>{m ? <>{tr('stock.rangee2')} {placeDansMeubles(modal.i, m).rangee}{tr('stock.colonne')} {placeDansMeubles(modal.i, m).colonne}</> : tr('stock.case')} {tr('stock.choisisArticlePoser')}</div>
-        {aRanger.length ? <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: '52vh', overflowY: 'auto' }}>
-          {aRanger.map((f) => (
-            <button type="button" key={f.id} onClick={() => { poser(cleDeFiche(f), modal.m, modal.i); fermerModal(); }} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 8px', borderRadius: 12, border: 'none', background: 'transparent', color: C.text, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
-              <span style={{ position: 'relative', width: 46, height: 46, borderRadius: 12, overflow: 'hidden', flex: 'none', background: C.card2 }}>{Vignette({ f: f, sold: estVendu(f) })}</span>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.title || '—'}</span>
-              <span style={{ fontWeight: 700, color: estVendu(f) ? C.accent : C.muted }}>N°{f.numero}</span>
-            </button>
-          ))}
-        </div> : <div style={{ color: C.muted, padding: '22px 0', textAlign: 'center' }}>{tr('stock.tousArticlesSont')}</div>}
-      </>);
+      const pl = m ? placeDansMeubles(modal.i, m) : null;
+      const ailleurs = Object.keys(slots).filter((k) => slots[k] && !(slots[k].m === modal.m && slots[k].i === modal.i)).map((k) => ficheParCle[k]).filter((f) => f && !estVendu(f)).sort((x, y) => triNum(x.numero, y.numero));
+      corps = <FeuillePlacer meuble={m} place={pl} aRanger={aRanger.map((f) => ({ ...f, cle: cleDeFiche(f) }))} rangesAilleurs={ailleurs.map((f) => ({ ...f, cle: cleDeFiche(f) }))}
+        taille={(f) => (motsStock.nom === 'paire' ? extractSize(f.title || '') : null)}
+        rendrePhoto={(f) => (f.photo && etatHl ? <PhotoStockHl src={f.photo} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} initiale={String(f.title || '').trim().slice(0, 1).toUpperCase() || '·'}/>
+          : f.photo ? <PhotoVinted src={f.photo} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}/> : <span className="vrm-s2d-sansphoto" aria-hidden="true"><Icon name="box" size={18}/></span>)}
+        onChoisir={(cle) => { fermerModal(); poser(cle, modal.m, modal.i); }}/>;
     } else if (modal.type === 'fiche') {
       const f = ficheParCle[modal.cle]; if (!f) { fermerModal(); return null; }
       const sold = estVendu(f); const s = slots[modal.cle]; const m = s && meubles.find((x) => x.id === s.m);
@@ -1094,7 +1152,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     }
     if (modal.type === 'fiche') return <DansFiche cle={cleFicheStock} place="contexte" seulementFiche><div className="vrm-stock-dans-fiche" data-stock-fiche={modal.cle}>{corps}</div></DansFiche>;
     return (
-      <ModaleAccessible onFermer={fermerModal} data-stock-modale="" onClick={fermerModal} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9400, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <ModaleAccessible onFermer={fermerModal} data-stock-modale="" data-stock-modale-type={modal.type} onClick={fermerModal} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 9400, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
         {/* (23 nov., robot chaque-bouton) Une vraie feuille : rôle de dialogue (lu comme tel, le reste en dessous ne se touche plus),
             fermée par le geste retour et Échap (FermeAuRetour), × de 44 px au doigt. */}
         <FermeAuRetour fermer={fermerModal}/>
@@ -1169,6 +1227,17 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // posée sur le fond, les puces d'état sur une ligne, puis les filtres (petites capsules, le compte en
   // UN menu). Les mêmes nombres, les mêmes attributs ; l'explication entière reste dans sa pop-up.
   const nARanger = nAffiche - nRangees - nSansNum;
+  // (1er déc., debutant-2 — « Pas tout lu » ne disait ni quoi ni quand) DEUX faits vrais, de la MÊME lecture (`lecture`, `aa.manque`) :
+  // « Dernière lecture : il y a 2 h » (la plus ANCIENNE des lectures Vinted réussies : vraie pour toutes) et, s'il manque une lecture,
+  // ce qui n'est pas lu, NOMMÉ (« Pas encore lu : eBay, Leboncoin ») — la couverture du « 1 024+ », juste sous lui.
+  const lusMs = lecture && Array.isArray(lecture.vinted) ? lecture.vinted.filter((c) => c && c.ok && Number.isFinite(c.lu)).map((c) => c.lu) : [];
+  const luPlusVieux = lusMs.length ? Math.min(...lusMs) : null;
+  const puceLu = luPlusVieux != null ? (() => { const h = (Date.now() - luPlusVieux) / 3600000;
+    const t = h < 1 ? tr('deb2.stock.luRecent') : h < 48 ? tr('deb2.stock.luH', { n: Math.round(h) }) : tr('deb2.stock.luJ', { n: Math.round(h / 24) });
+    return { texte: <span className="vrm-ms-lu"><Icon name="clock" size={15}/><span>{t}</span></span>, attrs: { 'data-stock-lu': String(luPlusVieux), 'aria-label': tr('deb2.stock.luAria', { t }) } }; })() : null;
+  const NOM_MANQUE = { ebay: 'eBay', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
+  const nomsManque = aa ? [...new Set(aa.manque.map((x) => (x.plateforme === 'vinted' ? String(x.nom || '') : (x.plateforme === 'ebay' && x.nom && x.nom !== 'eBay' ? x.nom : NOM_MANQUE[x.plateforme] || x.plateforme))).filter(Boolean))] : [];
+  const pucePasLu = nomsManque.length ? { texte: tr('deb2.stock.pasLu', { liste: nomsManque.slice(0, 2).join(', ') + (nomsManque.length > 2 ? ' +' + (nomsManque.length - 2) : '') }), ton: 'ambre', attrs: { 'data-stock-pas-lu': nomsManque.join(',') } } : null;
   const blocResume = (
     <div className="vrm-ms-stock-resume">
       <div className="vrm-s2d-resume" data-stock-actuelles={lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu')} data-stock-au-moins={aa && aa.auMoins ? '1' : '0'} data-stock-a-confirmer={aa && aa.su ? nAConf : undefined} data-stock-masquees={aa && aa.su ? nMasq : undefined} data-stock-rangees={aa && aa.su ? nRangees : undefined}>
@@ -1176,11 +1245,16 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
         {/* (14 nov., refonte) La bande : le nombre en ligne (« au moins » À CÔTÉ du chiffre quand une lecture manque),
             puis rangées et à ranger — les mêmes nombres que la ligne d'avant, une seule fois chacun (§7). */}
         <BandeChiffres className="vrm-ms-bande" items={[
-          { cle: 'enligne', garderVide: true, attrs: { className: 'vrm-ui-bande-item vrm-s2d-resume-n' },
-            n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? <>{aa.auMoins ? <small className="vrm-ms-au-moins">{tr('journee.moins')} </small> : null}{nombre(nAffiche)}</> : null),
-            l: <>{nAffiche === 1 && aa && aa.su ? `${motsVendeur().nom} en ligne` : `${motsVendeur().noms} en ligne`}{filtreActif ? tr('stock.filtrees') : ''}</> },
-          aa && aa.su && nAffiche > 0 ? { cle: 'rangees', n: nombre(nRangees), l: `rangé${motsStock.e}${nRangees > 1 ? 's' : ''}` } : null,
+          { cle: 'enligne', garderVide: true, attrs: { className: 'vrm-ui-bande-item vrm-s2d-resume-n', 'data-stock-plus': aa && aa.auMoins ? '1' : undefined, title: aa && aa.auMoins ? tr('journee.moins') + ' ' + nombre(nAffiche) : undefined },
+            // (1er déc., debutant-2) « au moins 1 024 » devient « 1 024+ » (la même convention que les autres écrans, `ru.stock.auMoins`) :
+            // le « + » reste collé au chiffre, la lecture qui manque est NOMMÉE juste dessous (la ligne de fraîcheur).
+            n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? tr('ru.stock.auMoins', { n: nombre(nAffiche) }) : nombre(nAffiche)) : null),
+            l: <>{tr('deb2.stock.enLigne')}{filtreActif ? tr('stock.filtrees') : ''}</> },
           aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger') } : null,
+          // (1er déc., debutant-2) Le 3e chiffre clé : les N° à écrire (la liste vit dans « À faire », un toucher l'ouvre). Le nombre de
+          // rangées reste dit dans « Comment c'est compté » (le même nombre, une fois).
+          { cle: 'aecrire', n: numerosAEcrire.pret || nAEcrire ? nombre(nAEcrire) : null, l: tr('deb2.stock.aEcrire'),
+            onClick: nAEcrire ? () => setAFaireOuvert(true) : undefined, attrs: { 'data-stock-a-ecrire': String(nAEcrire), className: 'vrm-ui-bande-item' } },
         ]}/>
         {/* (6 nov.) La lecture garde la place des lignes qui suivront (trois lignes) : le Stock ne saute plus quand elles arrivent. */}
         {lecture === undefined && <div className="vrm-s2d-resume-l" data-stock-resume-attente="" style={{ minHeight: 'calc(3 * 1.45em)' }}>{tr('stock.jeLisAnnonces')}</div>}
@@ -1195,10 +1269,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           ton={nAConf > 0 || aa.manque.length > 0 || aa.vcVieille ? 'ambre' : 'neutre'}
           attrs={{ 'data-stock-resume-court': '' }}
           puces={nAffiche > 0
-            ? [nAConf > 0 ? { texte: tr('stock.confirmer', { nAConf: String(nAConf) }), ton: 'ambre' } : null, aa.manque.length > 0 ? { texte: tr('stock.toutLu'), ton: 'ambre' } : null,
+            ? [pucePasLu, puceLu, nAConf > 0 ? { texte: tr('stock.confirmer', { nAConf: String(nAConf) }), ton: 'ambre' } : null,
                nSansNum + sansNumAutres + vcSansNum.length > 0 ? { texte: tr('stock.sans', { x: String(nSansNum + sansNumAutres + vcSansNum.length) }) } : null,
-               { texte: tr('ms.stock.commentCompte') }].filter(Boolean)
-            : [{ texte: tr('stock.aucuneAnnonceLue') }, aa.manque.length > 0 ? { texte: tr('stock.toutLu'), ton: 'ambre' } : null].filter(Boolean)}
+               { texte: tr('natif.pourquoi') }].filter(Boolean).slice(0, 3)
+            : [{ texte: tr('stock.aucuneAnnonceLue') }, pucePasLu, puceLu].filter(Boolean).slice(0, 3)}
           phrase={aa.manque.length > 0 ? 'Une lecture manque : ouvre ce site avec l’extension.' : nAConf > 0 ? 'À confirmer : repasse sur ce compte pour le relire.' : nAffiche - nRangees - nSansNum > 0 ? `Range ${motsStock.chaque.toLowerCase()} : touche « Ranger » dans la liste.` : 'Tout ce qui est en ligne est rangé.'}>
         <div data-stock-resume-detail="">
           {nAffiche > 0 ? <><b>{nRangees}</b> {tr('stock.rangee3')}{nRangees > 1 ? 's' : ''} · <b>{nAffiche - nRangees - nSansNum}</b> {tr('stock.encoreRangee')}{nAffiche - nRangees - nSansNum > 1 ? 's' : ''}</> : tr('stock.aucuneAnnonceLigne')}
@@ -1772,10 +1846,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       </div>
     )}
 
-    <LigneAFaire n={aFaire.length} ouvert={aFaireOuvert} onOuvert={setAFaireOuvert} data-stock-afaire={aFaire.length}>
-      <ul className="vrm-ui-choix vrm-ms-afaire-liste">
+    {/* (1er déc., debutant-2) Les N° à écrire passent DANS cette ligne : chaque N° est une chose à faire (un carton), chaque autre
+        rubrique une chose ; la feuille montre la liste des N° (avec « C'est fait », « Tout est fait », « Pourquoi ? ») puis les rubriques.
+        Repliée par défaut : le premier écran garde la bande, la recherche et la liste. */}
+    <LigneAFaire n={aFaire.length + nAEcrire} ouvert={aFaireOuvert} onOuvert={setAFaireOuvert} data-stock-afaire={aFaire.length} data-stock-afaire-ecrire={nAEcrire}>
+      {nAEcrire && aEcrire ? <div className="vrm-ms-afaire-ecrire" data-stock-afaire-numeros="">{aEcrire}</div> : null}
+      {aFaire.length ? <ul className="vrm-ui-choix vrm-ms-afaire-liste">
         {aFaire.map((x) => <li key={x.k}><button type="button" data-stock-afaire-aller={x.k} data-vendues-chercher={x.k === 'vendues' ? vendSortir.length : undefined} onClick={() => { if (x.avant) x.avant(); allerA(x.cible); }}><span>{x.mot}</span><span className="vrm-ms-chevron" aria-hidden="true">›</span></button></li>)}
-      </ul>
+      </ul> : null}
     </LigneAFaire>
     {blocListe}
     {blocImportees}
@@ -2218,8 +2296,8 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
           <BoutonIcone label={tr('stock.trouverPhoto')} data-stock-recherche-photo="" onClick={ouvrirRecherchePhoto} title={`Photographie ${motsStock.le} : VRM montre les annonces qui lui ressemblent`}><Icon name="camera" size={22}/></BoutonIcone>
           <BoutonIcone label={tr('stock.faireInventaire')} data-stock-inventaire-ouvrir="" title={`Compter ${motsStock.tes.replace(/^tes /, 'les ')} présent${motsStock.es}, case par case`} onClick={() => { try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} }}><Icon name="scan" size={22}/></BoutonIcone>
         </div>}/>
-      {aEcrire}
-      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus}/>
+      {/* (1er déc., debutant-2) « N° à écrire » n'est plus posé ici en grand : replié dans la ligne « À faire » du Stock. */}
+      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus} aEcrire={aEcrire}/>
 
       {/* (30 oct.) L'ancienne grille de zones (cases bloquées, couleurs, colonnes) n'était plus
           joignable depuis le 17 oct. (aucune vue « grid ») : ses ~20 boutons sont retirés. */}
