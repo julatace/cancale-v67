@@ -111,7 +111,7 @@ function sansCommentaires(t) {
   let ko = 0, n = 0;
   const dit = (c, msg, det) => { n++; if (c) console.log('✅ ' + msg); else { ko++; console.log('❌ ' + msg + (det !== undefined ? ' — ' + JSON.stringify(det).slice(0, 300) : '')); } };
   const essaie = (nom, fn) => { try { fn(); } catch (e) { ko++; n++; console.log('❌ ' + nom + ' a levé : ' + (e && e.stack || e).toString().split('\n').slice(0, 2).join(' ')); } };
-  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   const kNum = (q) => N.lireNumeroCherche(q, { cleNum }, ['', 'B']);
 
   // ── 1. LA RECONNAISSANCE ─────────────────────────────────────────────────

@@ -99,7 +99,7 @@ export function detailVenteReleve(r, plateforme) {
 // La référence de L'ACHAT d'une vente : la ligne du registre des achats dont les fiches reliées (`buyFromId`,
 // SON clic) portent le N° de CETTE vente — UNE seule ligne, sinon rien ; Vinted seulement (le n° de
 // transaction est l'identité du reçu). « reçu » : le montant de cet achat vient de SON reçu (par son n°).
-const cleN = (n) => { const s = String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s; };
+const cleN = (n) => { const s = String(n == null ? '' : n).trim().toUpperCase().replace(/[\s\-_.]/g, ''); return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); };
 export function indexAchatsParNum(lignes) {
   if (!Array.isArray(lignes)) return null;
   const m = new Map();

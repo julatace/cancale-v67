@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  EXTENSION 5.491.0 (1er déc.) — deux petits changements, jugés sur le VRAI code
+//  EXTENSION 5.493.0 (1er déc.) — deux petits changements, jugés sur le VRAI code
 //
 //  A. `favorisia` — le message aux favoris écrit par l'IA du vendeur (PR #1570, `POST /api/compte?mode=favoris-ia`) :
 //   A1  200 `{ok:true,message}` ⇒ CE texte part (offre puis message, comme avant), et rien d'autre de la séquence ne change ;
@@ -66,7 +66,7 @@ if (process.argv.includes('--prouve')) {
 }
 if (argMut) {
   const M = MUTATIONS[argMut]; if (!M) { console.log('mutation inconnue : ' + argMut); process.exit(2); }
-  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ext5491-mut-'));
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'ext5493-mut-'));
   fs.cpSync(path.join(RACINE, EXT), path.join(dest, EXT), { recursive: true });
   const f = path.join(dest, M[0]); let s = fs.readFileSync(f, 'utf8');
   if (!s.includes(M[1])) { console.log('mutation introuvable : ' + argMut); process.exit(2); }
@@ -235,7 +235,7 @@ async function partieB() {
 }
 
 (async () => {
-  console.log(`Extension 5.491.0 — ${RACINE === ICI ? 'cet arbre' : RACINE}`);
+  console.log(`Extension 5.493.0 — ${RACINE === ICI ? 'cet arbre' : RACINE}`);
   // `AbortSignal.timeout` tient une minuterie qui ne garde pas Node en vie : le banc s'en charge pendant qu'il joue.
   const vivant = setInterval(() => {}, 1000);
   for (const p of [partieA, partieB]) { try { await p(); } catch (e) { dit(false, `${p.name} a levé`, e && e.stack); } }

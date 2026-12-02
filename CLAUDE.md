@@ -242,7 +242,7 @@ aucun mot de modèle commun écarte la suggestion).
 - **Deux paires présentes sous le même numéro** est le seul risque irréversible :
   c'est le seul endroit où le **rouge** est justifié.
 - **Numéros à lettres** (B125…) : une identité `cleNum` (majuscules, sans espace,
-  « 007 » = « 7 »), la même dans l'app et l'extension. « B » est l'archive (013) :
+  « 007 » = « 7 », « B007 » = « B7 » — 2 déc.), la même dans l'app et l'extension. « B » est l'archive (013) :
   jamais une série de nouveaux numéros.
 - ⚠️⚠️ **Remise à zéro du 11 octobre (migration 013, appliquée)** : tout ce qui a été
   mis en ligne avant le 9 oct. est passé en « B + l'ancien », les nouvelles annonces
@@ -470,7 +470,7 @@ sans la fonction.
 | `fichevc` `supprimervinted` | `publierFicheCarte` · `supprimerVintedCarte` | **5.471.0** (30 nov.) | panneau : fiche « En attente » publiée sur Vestiaire (agent, ses questions, photos du studio) ; UNE annonce Vinted supprimée, SA confirmation « sans retour », jamais auto — `2026-11-29-en-attente.md` (PR 5) |
 | `marquelue` | `marquesUnTour` | **5.469.0** (30 nov.) | marque invisible LUE (pixels dans le worker, `<filigrane-regle>`) sur les photos 1–3 du dressing (vendues comprises), Leboncoin, Vestiaire ⇒ `photo_marque_*` ; budget de LECTURE, jamais relue — `2026-11-29-en-attente.md` (PR 4) |
 | `connexionpanneau` | `ouvrirPanneauConnexion` | **5.460.0** (29 nov.) | pas connecté : grand panneau flouté, connexion dedans ; mot de passe et code avec le jeton anti-robot de vrm.center |
-| `favorisia` | `messageFavoriIa` | **5.491.0** (2 déc.) | favoris écrits par SA clé d'IA (`mode=favoris-ia`, #1570 : article seul) ; tout refus ⇒ ses modèles ; aussi `verseLe` Vestiaire |
+| `favorisia` | `messageFavoriIa` | **5.493.0** (2 déc.) | favoris écrits par SA clé d'IA (#1570, article seul), sinon ses modèles ; `verseLe` Vestiaire |
 | `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
 | `favorislienapp` `favoriscommande` | `lienFavoriProfond` · `identiteParCommande` | **5.440.1** (23 nov. nuit) | favoris : la notification au lien d'application (`vintedfr://messaging?item_id=&user_id=`) reconnue par ses DEUX identités ; conversation sans article ⇒ identité par SA commande (uuid, n°, acheteur, côté vendeur, article), forme inconnue notée (clés/types), sinon rien ne part |
 | `reperage` `clocheauto` `messagerieuuid` `fenetrefavoris` | `vrm-trouver.js:trouver` · `pageNotifsConnue` · `retenirRouteConv` · `lignesFavoris` | **5.440.0** (23 nov.) | favoris sans geste, messagerie uuid, fenêtre ligne par ligne |
@@ -490,19 +490,19 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **2 déc. · Ext. 5.491.0** : favoris écrits par l'IA du vendeur (repli : ses modèles), date de versement Vestiaire. `historique-vinted-extension.md`.
-- **1er déc. · Client à 2 comptes · ext. 5.490.0 (#1638)** : « Lire tous mes favoris » par la page ; Argent sans ventes : « En attente chez Vinted », « ventes pas encore lues ». `2026-12-01-client-complet.md`. Geste : installer 5.490.0.
-- **2 déc. · Ext. 5.489.0 : republier à la main (#1619)** : sans extension, 1-20 photos, marque relue. `2026-12-01-republier-main.md`.
+- **2 déc. · Ext. 5.493.0** : favoris écrits par l'IA du vendeur (sinon ses modèles), date de versement Vestiaire (`historique-vinted-extension.md`).
+- **2 déc. · « B007 » = « B7 » (#1655)** : `cleNum` partout (app, extension 5.492.0, serveur ; SQL écrit en 052, pas appliqué). Mesuré : 0 N° concerné, 0 doublon. `2026-12-02-clenum-lettres.md`. Geste : installer 5.492.0 ; 052 facultative.
+- **2 déc. · Chasse aux bugs n°2 · ext. 5.491.0 (#1646)** : `sbGetTout` de l’extension pagine dans un ordre stable et lit la fin « pile » (416). `2026-12-02-bug2-sbgettout.md`. Geste : installer 5.491.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.490.0** (2 déc., client à 2 comptes : lire tous les favoris par la page ; avant 5.489.0 republier à la main, 5.488.0 panne des commandes ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.492.0** (2 déc., « B007 » = « B7 » partout ; avant 5.491.0 pagination stable, 5.490.0 lire tous les favoris ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension **5.490.0** (client à 2 comptes : lire tous les favoris par la page ; avant 5.489.0 republier à la main, 5.488.0 panne des commandes) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
+- Installer l’extension **5.492.0** (« B007 » = « B7 » partout ; avant 5.491.0 pagination stable, 5.490.0 lire tous les favoris) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le

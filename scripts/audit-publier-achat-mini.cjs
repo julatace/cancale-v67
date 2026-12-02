@@ -115,7 +115,7 @@ async function controles(racine, bavard) {
   const onMiniEA = (() => { const i = ea.indexOf('const onMini = async (c) => {'); return i >= 0 ? ea.slice(i, ea.indexOf('\n  };', i)) : ''; })();
   dit(/M\.poserPrixMiniLigne\(\{ num: String\(f\.numero\)/.test(onMiniEA) && /if \(!ok\) return false;\s*modifier\(ecritureMini\(c\)\)/.test(onMiniEA), '« En attente » : le prix mini part d’abord PAR N° sur la ligne que lit l’extension ; une écriture ratée ne pose rien', onMiniEA.slice(0, 200));
   // ── 7. « En attente » (30 nov.) ──
-  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
   if (typeof AP.ficheAvecSaisie === 'function' && typeof AP.heritageAvant === 'function' && typeof AP.liensAvecFiches === 'function') {
     const fe = { id: 'e1', numero: '217' };
     const fv = AP.ficheAvecSaisie(fe, { '0217': '30' }, cle);
