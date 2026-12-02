@@ -2843,14 +2843,17 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., avis-recus, pour rester sous 60 Ko)
 - **1er déc. · Page publique `/nouveautes`** : refaite à chaque build depuis `src/nouveautes.js` (semaines, sans propriétaire ni cuisine ni n° de version), lien en pied d'accueil. `2026-12-01-nouveautes-publique.md`. Geste : aucun.
 
-### Déplacé tel quel de CLAUDE.md §9 (1er déc., apercu-bordereaux, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., mails-neuf, pour rester sous 60 000 octets)
+- **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
+
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., mails-neuf, pour rester sous 60 000 octets)
 - **1er déc. · Tous les avis reçus notifiés** : `avisTous`, aucune lecture neuve. `2026-12-01-avis-recus.md`. Geste : aucun.
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-1-ecrans, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (1er déc., apercu-bordereaux, pour rester sous 60 Ko)
 - **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-1, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., cloture-simple, pour rester sous 60 Ko)
-- **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., lien-aide, pour rester sous 60 Ko)
-- **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., achats-colis, pour rester sous 60 Ko)
 - **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., debutant-5, pour rester sous 60 Ko)
@@ -2874,7 +2877,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., republier-main 5.484.0, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., commandes-panne, pour rester sous 60 Ko)
 - Installer l’extension **5.475.0** (pause des favoris en clair, couleurs de l’app ; 5.474.0 offres partout ; 5.472.0 publier, favoris, contre-offres ; 5.471.0 Vestiaire, supprimer sur Vinted ; 5.470.0 mode ordinateur allumé ; 5.469.0 marque des photos lue ; 5.468.0 profils qui se relaient ; 5.467.0 offres Vestiaire ; 5.466.0 offres Leboncoin : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`). Versions d’avant : `historique-divers.md`.
-- **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., commandes-panne, pour rester sous 60 Ko)
 - **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
 - **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
@@ -2895,6 +2897,7 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **1er déc. · Factures traduites selon l’acheteur** : langue par la destination, puce changeable, français gardé. `2026-12-01-factures-belles.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., accueil-public, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., debutant-1-ecrans, pour rester sous 60 Ko)
 ### Déplacé tel quel de CLAUDE.md §9 (1er déc., sonde-captures, pour rester sous 60 Ko)
 - **1er déc. · Tous les avis reçus notifiés** : `push_prefs.avisTous` allumé par défaut, même détection, aucune lecture neuve, note · date lue · vente par n° de transaction, aucune carte, aucun texte. `docs/passation/2026-12-01-avis-recus.md`. Geste : aucun.
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., sonde-captures, pour rester sous 60 Ko)
@@ -3019,5 +3022,10 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 - **1er déc. · Débutant 1 (bugs) (#1625)** : Messages : plus de « est dans , » (nom lu, sinon « un autre navigateur ») ; h1 revenu à l’ordinateur (Ordinateur serveur, Extension, Mes comptes, Connexions). `2026-12-01-debutant-1.md`. Geste : aucun.
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1593, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1594, pour rester sous 60 Ko)
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1594, pour rester sous 60 Ko)
 - **2 déc. · Ajouter un compte (#1665)** : par son lien (identité = n° du lien Vinted), « Pas encore connecté » puis « Connecté » seul — `2026-12-02-ajout-compte.md`. Geste : valider les captures.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1593, pour rester sous 60 Ko)
+- **2 déc. · Achats comme Kops · ext. 5.495.0 (#1664)** : onglets de statut à compteurs, code de retrait près de la date, délai (« Dépassé » sur date lue), fenêtre « Suivi du colis » (frise déjà rangée : 52 suivis Vinted, 163 lectures transporteur). `2026-12-02-achats-kops.md`. Geste : installer 5.495.0.
 
