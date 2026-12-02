@@ -489,7 +489,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Relier un achat : le lien reste** (une carte d'écran périmée n'efface plus un lien : `src/gardeLiens.js`, `lienVoulu`). `2026-12-01-relier-achats-enregistre.md`. Geste : aucun.
+- **1er déc. · Relier un achat : le lien reste** (`src/gardeLiens.js`). `2026-12-01-relier-achats-enregistre.md`. Geste : aucun.
+- **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
