@@ -20,7 +20,7 @@
 import { cleStatTransporteur, nomDuTransporteur, transporteurDuColis } from './transporteursVisuels.js';
 import { normaliserSuivi } from '../api/_lib/etat-colis-email.js';
 import { etatCommandeEbay } from '../api/_lib/ebay-etat-commande.js';
-import { identitePoint } from './statsPointsRelais.js';
+import { identitePoint } from './pointIdentite.js';
 
 const JOUR = 86400000;
 export const MIN_COLIS = 3;

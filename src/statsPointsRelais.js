@@ -30,15 +30,8 @@ const sansAccents = (s) => str(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 const norm = (s) => sansAccents(s).replace(/[^a-z0-9]+/g, '');
 const RUE_NUM = /^\s*\d{1,4}\s*(?:bis|ter)?\b/i;
 
-// L'identité d'un point lu. carrier : la clé du transporteur ; pointId : l'identifiant chez lui ; rue, cp, ville : l'adresse lue.
-// Rend { pid, padr } (chacun '' quand rien de sûr n'est lu).
-export function identitePoint({ carrier = '', pointId = '', rue = '', cp = '', ville = '' } = {}) {
-  const id = str(pointId);
-  const pid = /^[A-Za-z0-9-]{3,20}$/.test(id) ? `id:${norm(carrier) || 'x'}:${id.toUpperCase()}` : '';
-  const r = str(rue), c = /^\d{5}$/.test(str(cp)) ? str(cp) : '', v = norm(ville);
-  const padr = r && RUE_NUM.test(r) && norm(r).length >= 5 ? (c ? `adr:${norm(r)}|${c}` : v ? `adr:${norm(r)}|~${v}` : '') : '';
-  return { pid, padr };
-}
+// L'identité d'un point lu : src/pointIdentite.js (petit module à part — lu par la publication d'Achats sans charger ces statistiques).
+export { identitePoint } from './pointIdentite.js';
 
 // Le lien qui OUVRE le point sur une carte (Plans sur un appareil Apple, Google Maps ailleurs) : son nom et son adresse lus.
 export function lienCartePoint(p, { apple = false } = {}) {

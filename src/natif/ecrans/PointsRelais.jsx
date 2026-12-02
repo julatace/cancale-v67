@@ -152,3 +152,9 @@ export default function PointsRelais({ lignes, depuisStats = false, enTete = tru
     </Carte>
   );
 }
+
+// (2 déc.) La section lue depuis la publication de CE compte VRM (Achats → Points relais, chargée à la demande).
+export function PointsRelaisPublies({ owner = null, enTete = true }) {
+  const L = usePubAchats(owner);
+  return <PointsRelais lignes={L} enTete={enTete}/>;
+}

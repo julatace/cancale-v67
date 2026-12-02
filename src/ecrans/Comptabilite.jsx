@@ -557,8 +557,10 @@ import MarqueSite from "../plateformes/Marque.jsx";
 // ⟦← App.jsx #110⟧
 import { etapesTrajet } from "../retraitTrajet.js";   // (20 nov.) la barre du trajet d'un colis à retirer, étapes LUES seulement
 import { ligneVente, ligneAchat, JOURS_PUB_TRANSP, clePubTransp, lignePubliee, ligneVenteLbc, ligneVenteVc, ligneVenteEbay, ligneAchatVc, ligneAchatLbc, listeSite, suivisPartages, memoTrajet, trajetDeMemo, memoArrivee, ligneNonRetire, CLE_PUB_NON_RETIRES } from "../statsTransporteurs.js";   // (21 nov., lot journee-stats) les colis par transporteur, publiés pour Statistiques
-import ArgentARevenir from '../natif/ecrans/ArgentARevenir.jsx';
-import PointsRelais, { usePubAchats } from '../natif/ecrans/PointsRelais.jsx';
+// (2 déc., budget de démarrage) Chargés À LA DEMANDE : Ma journée monte cet écran ; « Argent à revenir » et « Points relais »
+// (et leurs styles) ne partent que quand ils ont quelque chose à montrer / quand la section est ouverte.
+const ArgentARevenir = React.lazy(() => import('../natif/ecrans/ArgentARevenir.jsx'));
+const PointsRelaisPublies = React.lazy(() => import('../natif/ecrans/PointsRelais.jsx').then((m) => ({ default: m.PointsRelaisPublies })));
 import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
 import { suiviRetourAchat, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
 import { colisDuPoint } from "../retraitsVue.js";   // (20 nov.) rétention : comptés + « à vérifier » qui ont encore un code ou un QR
@@ -6634,14 +6636,13 @@ function LigneTransporteurAchat({ trA }) {
 // la publication des achats lue ici (src/natif/ecrans/PointsRelais.jsx) — la même que Statistiques → Transporteurs.
 function PointsRelaisAchats() {
   const [ouvert, setOuvert] = useState(() => { try { return localStorage.getItem('vrm_pr_ouvert') === '1'; } catch (_) { return false; } });
-  const L = usePubAchats(AUTH.user?.id || null);
   const basculer = () => setOuvert((v) => { const n = !v; try { localStorage.setItem('vrm_pr_ouvert', n ? '1' : '0'); } catch (_) {} return n; });
   return (
     <div className="vrm-achats-pr" data-achats-pr={ouvert ? 'ouvert' : 'ferme'} id="vrm-points-relais">
       <button type="button" className="vrm-achats-pr-bouton" aria-expanded={ouvert} onClick={basculer} data-achats-pr-bouton="">
         <Icon name="pin" size={18}/><span>{tr('pr.titre')}</span><Icon name="chevron" size={16} style={{ transform: ouvert ? 'rotate(90deg)' : 'none' }}/>
       </button>
-      {ouvert ? <PointsRelais lignes={L} enTete={false}/> : null}
+      {ouvert ? <Suspense fallback={null}><PointsRelaisPublies owner={AUTH.user?.id || null} enTete={false}/></Suspense> : null}
     </div>
   );
 }
@@ -26586,7 +26587,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (15 nov., refonte-journee) Les retours sans nouvelles (date limite passée de plus de 7 jours, aucun fait) : « À vérifier ». */}
         {!modeRetraits && <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>}
         {/* (1er déc., achats-suivi-complet) Le retour d'un colis pas retiré, puis l'argent qui revient : chaque étape sur sa preuve. */}
-        {!modeRetraits && !baseKO ? <div className="vrm-achats-rv" data-achats-rv=""><ArgentARevenir suivis={retoursArgent} lienDe={lienConv}/></div> : null}
+        {!modeRetraits && !baseKO ? <div className="vrm-achats-rv" data-achats-rv="">{Array.isArray(retoursArgent) && retoursArgent.length ? <Suspense fallback={null}><ArgentARevenir suivis={retoursArgent} lienDe={lienConv}/></Suspense> : null}</div> : null}
         {/* (1er déc., achats-suivi-complet) Achats → Points relais : par point (identité), %, délais, pas retirés. Replié, à un geste. */}
         {!modeRetraits && !baseKO && !achatsVidePur ? <PointsRelaisAchats/> : null}
         {/* ⚠️ SUR « À RETIRER », CES TROIS COMMANDES N'AGISSENT SUR RIEN.
