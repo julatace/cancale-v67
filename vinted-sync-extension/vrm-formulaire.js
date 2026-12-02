@@ -564,6 +564,10 @@
   const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const uuidIci = () => { const m = /^\/inbox\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/.exec(location.pathname); return m ? m[1] : ''; };
   const coeurDe = (uuid) => { try { const x = globalThis.__vrmConvCore && globalThis.__vrmConvCore[uuid]; return x && /^[1-9]\d{0,19}$/.test(String(x.core)) ? String(x.core) : ''; } catch (_) { return ''; } };
+  // 5.501 : les uuid de conversation (distincts) que les adresses appelées par la PAGE ont portés depuis `t0` (inject.js, `uuids`).
+  const uuidsVusDepuis = (t0) => { try { const L = globalThis.__vrmLuPage; const l = L && Array.isArray(L.uuids) ? L.uuids : []; return [...new Set(l.filter((x) => x && RE_UUID.test(String(x.u)) && Number(x.at) >= Number(t0 || 0)).map((x) => String(x.u)))]; } catch (_) { return []; } };
+  // 5.501 : la SORTE de page atteinte quand la conversation d'un favori n'est pas trouvée (un nom de code, jamais une valeur).
+  const classeCheminFavori = () => { const p = location.pathname; if (/\/want_it(?:\/|$)/.test(p)) return /^\/inbox\//.test(p) ? 'inbox-want-it' : 'item-want-it'; if (/^\/inbox\/?$/.test(p)) return 'inbox'; if (/^\/inbox\//.test(p)) return 'inbox-autre'; if (/notif/i.test(p)) return 'notifs'; if (/^\/items\//.test(p)) return 'item'; return 'autre'; };
   function surConv(conv, d) {
     if (!/^[1-9]\d{0,19}$/.test(String(conv || ''))) return false;
     if (new RegExp(`^/inbox/${conv}/?$`).test(location.pathname)) return true;
@@ -891,6 +895,9 @@
       let rep = null, repVue = false;
       reponseDe('POST', /(?:\/api\/v2\/conversations|\/messaging\/main\/inquiries)\/?$/, 25000, d && d.cle).then((x) => { rep = x; repVue = true; });
       const _cheminAvantClic = direct ? '' : location.pathname;
+      // 5.501 : depuis quand compter les uuid de conversation vus dans les adresses de la page (`uuidsVusDepuis`) — l'adresse du
+      //    favori ouverte par le fond : tout ce que CE document a vu (il vient d'être chargé pour lui) ; sinon : après le toucher.
+      const _depuisUuid = direct ? 0 : Date.now();
       if (!direct) { if (H(d)) await toucher(l.el, 'ligne'); else clic(l.el); }
       // ⚠️ 24 nov. (simulation de bout en bout, vraie extension) : `conv` et `route` sont relus de l'adresse ACTUELLE à chaque
       //    tour, jamais gardés d'un tour d'avant. Avant : à partir du 2ᵉ favori, l'onglet de travail montrait la conversation
@@ -925,7 +932,16 @@
       let offreOuverte = false;
       if (conv || rep || route) { const f2 = Date.now() + 2500; while (Date.now() < f2) { if (dialogueOffre()) { offreOuverte = true; break; } await nap(200); } }
       const plusO = offreOuverte ? { offreOuverte: true } : {};
-      if (!conv) return rep || route ? { ok: true, rep, conv: '', route, envoye: !!rep, nonProuvee: true, ...plusO } : manque('conversation-pas-ouverte');
+      if (!conv && (rep || route)) return { ok: true, rep, conv: '', route, envoye: !!rep, nonProuvee: true, ...plusO };
+      // ⚠️ 5.501 (Julien, 2 déc. : « l'envoi aux favoris ne marche pas » ; MESURÉ : 4 favoris sur 4 finis ici, sur 5.487/5.489) :
+      //    la page montre la conversation du favori SANS `POST …/inquiries` vu ni `/inbox/{uuid}` dans l'adresse. Avant : « rien
+      //    n'est parti », et rien ne disait où la page était. Désormais : (1) le NOM dit la forme de la page atteinte (jamais une
+      //    valeur : la sorte de chemin), il arrive tel quel sur la ligne du favori (`cause`) ; (2) UN seul uuid de conversation vu
+      //    dans les adresses que la PAGE a appelées (inject.js, `uuids`) est rendu comme PISTE (`candidat`) : le fond ouvre
+      //    `/inbox/{uuid}` et ne prend la conversation que si la réponse de Vinted à la page dit CET article et CETTE personne.
+      //    Zéro ou plusieurs uuid ⇒ aucune piste (jamais un choix).
+      const cand = uuidsVusDepuis(_depuisUuid);
+      return Object.assign(manque('conversation-pas-ouverte-' + classeCheminFavori()), cand.length === 1 ? { candidat: cand[0] } : {}, { uuidsVus: cand.length });
       return { ok: true, rep, conv, route, tx: txN, envoye: !!rep, chemin: location.pathname, ...plusO };
     },
     // La même étape sur la PAGE complète des notifications (« Voir tout ») : la cloche n'y est pas touchée.
@@ -999,6 +1015,23 @@
       while (((txId && !tx) || (cmdId && !cmd)) && Date.now() < fin2) { await nap(250); if (txId && !tx) tx = prendre('tx', txId); if (cmdId && !cmd) cmd = prendre('cmd', cmdId); }
       const cherche = String((d && d.cherche) || '');
       return { ok: true, chemin: location.pathname, conv, route: u, lu: { ancien: ancien || null, nouveau: nouveau || null, tx: tx || null, cmd: cmd || null, ...(cherche.trim() ? { texteVu: occurrences(cherche) > 0 } : {}) } };
+    },
+    // 5.501 — LA CONVERSATION D'UNE PISTE (`candidat` de `favoriOuvrir`, ou l'uuid montré sans son ancien n°), LUE PAR LA PAGE :
+    //  le fond a ouvert `/inbox/{uuid}` dans l'onglet de travail ; la page relit d'elle-même la conversation, inject.js garde
+    //  uuid → ancien n°, personnes, articles (`__vrmConvCore`, la réponse de Vinted à la page). Rendu tel quel au fond, qui décide
+    //  (CET article et CETTE personne, chacun seul). Aucune requête, aucun clic. Autre adresse ⇒ `identite` ; rien reçu ⇒ `lu:null`.
+    async trouverConv(d) {
+      const route = String((d && d.route) || '');
+      if (!RE_UUID.test(route)) return { ok: false, code: 'etape' };
+      if (captcha()) return vuCaptcha();
+      if (uuidIci() !== route) return { ok: false, code: 'identite', chemin: location.pathname };
+      const fin = Date.now() + Math.min(Math.max(Number(d && d.attendreMs) || 12000, 1000), 20000);
+      const lire = () => { try { const x = globalThis.__vrmConvCore && globalThis.__vrmConvCore[route]; return x && /^[1-9]\d{0,19}$/.test(String(x.core)) ? { core: String(x.core), opp: Array.isArray(x.opp) ? x.opp.slice(0, 10) : [], items: Array.isArray(x.items) ? x.items.slice(0, 10) : [] } : null; } catch (_) { return null; } };
+      let t = lire();
+      while (!t && Date.now() < fin) { if (captcha()) return vuCaptcha(); await nap(250); t = lire(); }
+      const L = luPage(); const refus = L && Array.isArray(L.refus) ? L.refus.filter((x) => x && (x.st === 429 || x.st === 403) && Date.now() - Number(x.at) < 60000).pop() : null;
+      if (refus && !t) return { ok: false, code: 'refus', status: refus.st, chemin: location.pathname };
+      return { ok: true, chemin: location.pathname, conv: t ? t.core : '', route, lu: t ? { core: t.core, opp: t.opp, items: t.items } : { core: null } };
     },
     // 5.476 (`favorispage`) — LE PRIX D'UNE ANNONCE LU SUR SA PAGE (ouverte par le fond dans l'onglet de travail, comme une personne).
     async lireArticle(d) {
