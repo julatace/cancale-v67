@@ -91,6 +91,10 @@ export const FLUX_VESTIAIRE = Object.freeze([
 const FAM_DE_DIAG = [['orders_sold', 'ventes'], ['orders_purchased', 'achats'], ['listings', 'annonces'], ['inbox', 'messages'], ['conversation', 'messages'], ['feedbacks', 'avis']];
 // Les compteurs qui disent « la page ne se lit plus » (jamais un refus de VRM lui-même).
 export const RE_DIAG_CASSE = /(?:^|_)(?:404|410)$|^forme_(?:inconnue|bloquee)_|^ignore_commandes_sans_identite_/;
+// (2 déc., extension 5.485+) Le 404 de `my_orders` est compté `lecture_commandes_absentes_{sold|purchased}` et la
+// liste est mise en pause 24 h : au plus 1 par jour et par navigateur. Une seule occurrence est CERTAINE (la page
+// des ventes ou des achats n'existe plus) : elle vaut INDICE_MIN à elle seule.
+export const RE_COMMANDES_ABSENTES = /^lecture_commandes_absentes_(sold|purchased)$/;
 
 // ── LES REQUÊTES (projections seules, jamais `select=data`, §4.4) ────────────
 export const REQ = Object.freeze({
@@ -129,7 +133,7 @@ export function lireAppareilsFraicheur(rows) {
     for (const [id, t] of Object.entries(objet(objet(r.vus).vinted))) { const x = ms(t); if (x && /^\d{1,20}$/.test(id)) vus[id] = x; }
     const diag = {};
     for (const jour of ['auj', 'hier']) for (const [k, n] of Object.entries(objet(objet(objet(r.diag)[jour]).n))) {
-      if (RE_DIAG_CASSE.test(k) && Number(n) > 0) diag[k] = Math.max(diag[k] || 0, Number(n));
+      if ((RE_DIAG_CASSE.test(k) || RE_COMMANDES_ABSENTES.test(k)) && Number(n) > 0) diag[k] = Math.max(diag[k] || 0, Number(n));
     }
     out.push({ at, vus, diag });
   }
@@ -139,7 +143,11 @@ export function lireAppareilsFraicheur(rows) {
 export function indicesCasse(appareils, formes) {
   const out = {};
   const noter = (cle, n) => { for (const [fam, flux] of FAM_DE_DIAG) if (cle.includes(fam)) out[flux] = Math.max(out[flux] || 0, n); };
-  for (const a of appareils || []) for (const [k, n] of Object.entries(a.diag)) noter(k, n);
+  for (const a of appareils || []) for (const [k, n] of Object.entries(a.diag)) {
+    const abs = RE_COMMANDES_ABSENTES.exec(k);
+    if (abs) { const flux = abs[1] === 'sold' ? 'ventes' : 'achats'; out[flux] = Math.max(out[flux] || 0, INDICE_MIN); continue; }
+    noter(k, n);
+  }
   for (const f of formes || []) for (const type of Object.keys(objet(f && f.f))) noter(type, INDICE_MIN);
   return out;
 }

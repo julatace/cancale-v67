@@ -46,6 +46,10 @@ if (process.argv.includes('--prouve')) {
     ['un incident fini reste', LIB, 'const incidents = {}, neufs = [];', 'const incidents = { ...avant }, neufs = [];'],
     ['extension muette jamais dite', LIB, 'if (extensionMuette && actifs.length) {', 'if (false) {'],
     ['un compte seul pris pour Vinted', LIB, 'const site = l.length >= 2 || l.some((x) => x.indice);', 'const site = true;'],
+    ['commandes absentes ignorées', LIB, "if (abs) { const flux = abs[1] === 'sold' ? 'ventes' : 'achats'; out[flux] = Math.max(out[flux] || 0, INDICE_MIN); continue; }", "if (abs) continue;"],
+    ['commandes absentes : il en faut 3', LIB, "out[flux] = Math.max(out[flux] || 0, INDICE_MIN); continue; }", "out[flux] = Math.max(out[flux] || 0, n); continue; }"],
+    ['commandes absentes : sold et purchased confondus', LIB, "const flux = abs[1] === 'sold' ? 'ventes' : 'achats';", "const flux = 'ventes';"],
+    ['commandes absentes jamais lues', LIB, "if ((RE_DIAG_CASSE.test(k) || RE_COMMANDES_ABSENTES.test(k)) && Number(n) > 0)", "if (RE_DIAG_CASSE.test(k) && Number(n) > 0)"],
     ['404 de l’extension ignorés', LIB, 'const site = l.length >= 2 || l.some((x) => x.indice);', 'const site = l.length >= 2;'],
     ['compte masqué compté', LIB, 'const actifs = comptes.filter((c) => !c.ecarte);', 'const actifs = comptes;'],
     ['envoi sans ligne écrite', LIB, "if (!(await ecrireMemo(d.ligne))) return { fait: false, raison: 'ligne non écrite — rien envoyé', n: liste.length };", 'await ecrireMemo(d.ligne);'],
@@ -295,6 +299,21 @@ function scene23nov() {
     await lancer();
     const q = pushes[0] || {};
     dit(pushes.length === 1 && q.title === 'Ventes en retard' && /Vinted a changé sa page des ventes/.test(q.body || ''), 'S6b un compte + 404 comptés par l’extension ⇒ « Vinted a changé sa page des ventes »', `${q.title} / ${q.body}`);
+    // (2 déc., extension 5.485+) `lecture_commandes_absentes_{sold|purchased}` : 1 fois par jour au plus (la liste se met en
+    // pause 24 h) — UNE occurrence suffit, et elle dit quel flux.
+    prepare();
+    compteFrais(UID_A); compteFrais(UID_B); moisson(UID_A, 'orders_sold', LE_23); moisson(UID_A, 'orders_purchased', LE_23);
+    appareil(AP1, T - H, { diag: { lecture_commandes_absentes_sold: 1, lecture_commandes_absentes_purchased: 1 } });
+    await lancer();
+    const r6 = pushes[0] || {};
+    dit(pushes.length === 1 && r6.title === 'Ventes et Achats en retard' && /^Vinted a changé ses pages/.test(r6.body || '') && cles() === 'casse:vinted:achats,casse:vinted:ventes',
+      'S6c `lecture_commandes_absentes_sold/purchased` ×1 sur un compte ⇒ « Vinted a changé » pour Ventes ET Achats (certain dès 1)', `${r6.title} / ${r6.body} / ${cles()}`);
+    prepare();
+    compteFrais(UID_A); compteFrais(UID_B); moisson(UID_A, 'orders_purchased', LE_23);
+    appareil(AP1, T - H, { diag: { lecture_commandes_absentes_sold: 1 } });
+    await lancer();
+    const r7 = pushes[0] || {};
+    dit(pushes.length === 1 && r7.title === 'Achats de boutique_a en retard', 'S6d le compteur des VENTES ne fait pas dire « Vinted a changé » aux achats (le flux est celui du compteur)', `${r7.title} / ${r7.body}`);
   });
 
   await essaie('S7', async () => {
