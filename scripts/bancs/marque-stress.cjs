@@ -109,6 +109,8 @@ const CHAINES = [
   // Le studio de l'app : « Améliorer en un geste » (lumière, fond uniforme, recadrage — ameliorerPixels), puis la marque du
   // dossier RELUE et reposée si besoin (src/enAttente/marqueDossier.js), JPEG 0,86 à 900 px, puis le site
   ['app-ameliorer+remarque', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true }], ...F800]],
+  ['app-ameliorer+neuve', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true, neuve: true }], ...F800]],
+  ['app-ameliorer+remarque-900', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true }]]],
   ['app-ameliorer-sans-remarque', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true, sansRemarque: true }], ...F800]],
   ['republier-deux-fois', 'republier', [...F800, ['reglee', { rot: -2, bright: 0.95, contrast: 1, sat: 1, zoom: 1.05 }], ...F800, ['reglee', { rot: 2, bright: 1.05, contrast: 1.05, sat: 1, zoom: 1.05 }], ...F800]],
   // Petites tailles (la promesse minimale se décide sur ces lignes)
@@ -206,8 +208,8 @@ window.B = (() => {
   }
   const pixels = async (blob) => { const bmp = await createImageBitmap(blob); const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); return { c, x, w: bmp.width, h: bmp.height, d: x.getImageData(0, 0, bmp.width, bmp.height) }; };
   // La marque du dossier relue après un traitement, reposée si perdue (comme marqueApresReglage / marquerPourDossier).
-  async function remarquer(blob, cle, id, qualite) {
-    const b = await pixels(blob); const lu = window.R.lireMarqueCle(b.d.data, b.w, b.h, cle);
+  async function remarquer(blob, cle, id, qualite, neuve = false) {
+    const b = await pixels(blob); const lu = neuve ? { etat: 'rien' } : window.R.lireMarqueCle(b.d.data, b.w, b.h, cle);
     if (lu.etat === 'lu' && lu.id !== id) return blob;   // autre dossier : jamais une deuxième marque
     // Comme l'app et l'extension : la marque qui se lit encore est renforcée ALIGNÉE (70 %) ; sinon une marque neuve.
     window.R.poserMarqueCle(b.d.data, b.w, b.h, { cle, id, ...(lu.etat === 'lu' && lu.geometrie ? { geometrie: lu.geometrie } : {}) }); b.x.putImageData(b.d, 0, 0);
@@ -224,7 +226,7 @@ window.B = (() => {
       const r = window.AM(x.getImageData(0, 0, w, h), op[1]);
       const o = new OffscreenCanvas(r.image.width, r.image.height); o.getContext('2d').putImageData(new ImageData(r.image.data, r.image.width, r.image.height), 0, 0);
       let b = await o.convertToBlob({ type: 'image/jpeg', quality: 0.86 });
-      if (!op[1].sansRemarque) b = await remarquer(b, cle, idm, 0.86);
+      if (!op[1].sansRemarque) b = await remarquer(b, cle, idm, 0.86, !!op[1].neuve);
       return { s: await versB64(b), type: b.type };
     }
     const bmp = await createImageBitmap(blob); const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0);
