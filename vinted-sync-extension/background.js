@@ -3204,6 +3204,81 @@ function verifFormeObjet(type, parsed, id) {
   } catch (_) { /* une sentinelle ne casse jamais la capture */ }
 }
 
+// ══ 5.477 (1er déc.) — LA NOUVELLE LISTE DES COMMANDES DE LA PAGE, CAPTÉE EN PASSANT ═════════════════════════════
+// `my_orders` répond 404 depuis le 23 nov. ; la page « Mes ventes » / « Mes achats » charge
+// `GET /escrow-orders/api/v2/current-user/escrow-orders` (relevé des chemins vus : 200), dont la forme n'a jamais été
+// captée. Quand SA page la charge (aucune requête de plus) :
+//   · sa FORME est rangée dans `harvest_{uid}_forme_escrow_orders` : chemins des clés, types, longueur des listes, noms
+//     des paramètres de l'adresse — JAMAIS une valeur (une clé faite de chiffres ou d'un « @ » devient « # ») ;
+//   · elle n'est rangée comme commandes (`storeHarvestRow` ⇒ la fusion par n° de transaction, `fusionnerCommandes`)
+//     que si CHAQUE élément porte, avec certitude, les champs que lisent les règles : `transaction_id` (identifiant),
+//     `status` (TEXTE, comme `my_orders`), `item_id`, et un CÔTÉ connu (paramètre `type=sold|purchased` de l'adresse,
+//     sinon `current_user_side` / `user_side` = seller|buyer de l'élément). Sinon : la forme seule.
+const ESCROW_FORME_MAX = 80;
+function formeSansValeur(v) {
+  const out = [];
+  const nom = (k) => { const t = String(k); return /\d{3,}|@/.test(t) ? '#' : t.slice(0, 40); };
+  const walk = (x, pre, prof) => {
+    if (out.length >= ESCROW_FORME_MAX) return;
+    if (Array.isArray(x)) { out.push(`${pre || '(racine)'}:liste[${Math.min(x.length, 9999)}]`); const o = x.find((e) => e != null); if (o !== undefined && prof < 5) walk(o, `${pre}[]`, prof + 1); return; }
+    if (x && typeof x === 'object') { const ks = Object.keys(x); out.push(`${pre || '(racine)'}:objet`); if (prof < 5) for (const k of ks.slice(0, 40)) walk(x[k], pre ? `${pre}.${nom(k)}` : nom(k), prof + 1); return; }
+    out.push(`${pre || '(racine)'}:${x === null ? 'null' : typeof x}`);
+  };
+  try { walk(v, '', 0); } catch (_) {}
+  return [...new Set(out)].slice(0, ESCROW_FORME_MAX);
+}
+// Les noms des paramètres de l'adresse ; une valeur n'est gardée que si elle est un mot connu ou un petit nombre.
+function parametresSansValeur(url) {
+  try {
+    const u = new URL(String(url || ''), 'https://www.vinted.fr/');
+    return [...u.searchParams.entries()].slice(0, 12).map(([k, v]) => `${String(k).slice(0, 30)}=${/^(?:sold|purchased|seller|buyer|all|active|completed|\d{1,3})$/i.test(v) ? v.toLowerCase() : '…'}`);
+  } catch (_) { return []; }
+}
+// La liste d'éléments de la réponse : la racine si c'est un tableau, sinon la PREMIÈRE clé de tête qui porte un tableau d'objets.
+function listeEscrow(p) {
+  if (Array.isArray(p)) return { cle: '(racine)', l: p };
+  if (!p || typeof p !== 'object') return null;
+  for (const k of Object.keys(p)) if (Array.isArray(p[k]) && p[k].every((x) => x && typeof x === 'object' && !Array.isArray(x))) return { cle: k, l: p[k] };
+  return null;
+}
+const RE_ID_ESCROW = /^[1-9]\d{0,19}$/;
+function coteEscrow(url, el) {
+  try { const t = (new URL(String(url || ''), 'https://www.vinted.fr/').searchParams.get('type') || '').toLowerCase(); if (t === 'sold') return 'orders_sold'; if (t === 'purchased') return 'orders_purchased'; } catch (_) {}
+  const s = String((el && (el.current_user_side || el.user_side)) || '').toLowerCase();
+  return s === 'seller' ? 'orders_sold' : s === 'buyer' ? 'orders_purchased' : null;
+}
+// Rend { sold: [...], purchased: [...] } si CHAQUE élément est certain, sinon null.
+function commandesEscrowCertaines(url, p) {
+  const L = listeEscrow(p);
+  if (!L || !L.l.length) return null;
+  const out = { orders_sold: [], orders_purchased: [] };
+  for (const el of L.l) {
+    const ok = RE_ID_ESCROW.test(String(el.transaction_id == null ? '' : el.transaction_id)) && typeof el.status === 'string' && el.status.trim() !== ''
+      && RE_ID_ESCROW.test(String(el.item_id == null ? '' : el.item_id));
+    const cote = ok ? coteEscrow(url, el) : null;
+    if (!cote) return null;
+    out[cote].push(el);
+  }
+  return out;
+}
+async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
+  try {
+    const L = listeEscrow(parsed);
+    const c = commandesEscrowCertaines(sourceUrl, parsed);
+    const data = { type: 'forme_escrow_orders', uid: String(uid), capturedAt: new Date().toISOString(), version: CODE_VERSION,
+      parametres: parametresSansValeur(sourceUrl), liste: L ? String(L.cle).slice(0, 40) : null, n: L ? L.l.length : 0,
+      forme: formeSansValeur(parsed), rangee: !!c };
+    await supabaseUpsert('app_data', [{ id: `harvest_${uid}_forme_escrow_orders`, data }], 'id');
+    noterDiag(c ? 'escrow_orders_rangees' : 'escrow_orders_forme_seule');
+    if (!c) return;
+    // SANS pagination : cette liste ne couvre peut-être que les commandes EN COURS — jamais « complète », elle se
+    // FUSIONNE par n° de transaction (loi 2 : une lecture partielle n'efface rien de la liste rangée).
+    for (const type of ['orders_sold', 'orders_purchased']) {
+      if (!c[type].length) continue;
+      await storeHarvestRow(uid, type, { my_orders: c[type] }, domain || 'www.vinted.fr');
+    }
+  } catch (_) { noterDiag('escrow_orders_erreur'); }
+}
 // ══ 5.357 (11 nov., validé par Julien) — LA FORME DES RÉPONSES DE VINTED ══════
 // « Alerte si Vinted change sa façon de répondre. » Les sentinelles ci-dessus
 // NOTENT une dérive, puis la capture est rangée quand même : un prix devenu un
@@ -3797,6 +3872,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     return;
   }
   if (estErreurVinted(parsed)) { noterDiag(`ignore_erreur_vinted_${type || 'inconnu'}`); return; }
+  // 5.477 : la nouvelle liste des commandes de la page (forme gardée, rangée seulement si certaine).
+  if (type === 'escrow_orders') { await rangerEscrowOrders(uid, domain, parsed, sourceUrl); return; }
   // (5.366) Sa page Vinted a rendu ses données : la vérification anti-robot est passée.
   secuLectureNormale('vinted', String(uid)).catch(() => {});
   // 5.357 : une forme inattendue sur un champ dont dépend une règle ⇒ rien n'est rangé (dit à l'app).
@@ -14245,11 +14322,95 @@ let visiteTimer = null;
 //                 plus-pauvre · inchange · forme-inconnue · ecriture.
 // ⚠️ 5.323 : ses 8 pages × 40 (320 ventes) étaient refusées devant les 2 000
 //    rangées (« plus pauvre ») — elles se FUSIONNENT désormais (`commandesARanger`).
+// ══ 5.477 (1er déc., « ventes expédiées ») — LA LISTE DES VENTES NE RÉPOND PLUS : LE DÉTAIL DE CHAQUE VENTE À ENVOYER ══
+// Julien : « j'ai expédié les P-6000 et les Autry » — VRM les disait encore « à expédier », « Vinted pas relu depuis
+// 9 jours ». MESURÉ (lecture seule, sa base, `harvest_*_seen_urls.reponses`) : `GET /api/v2/my_orders` répond 404 sur
+// TOUS ses comptes depuis le 23 nov. (dernier 200 le 19 nov.) ; aucune liste de ventes ni d'achats n'a été rangée
+// depuis. `GET /api/v2/transactions/{n°}` répond 200 (relevé le 1er déc.). Sa décision du 1er déc. : « ça peut envoyer
+// des requêtes, mais pas pour les favoris, parce que c'est simplement de la lecture ».
+// ⇒ Quand la liste ne répond pas (404, ou rien lu sans que Vinted freine), l'extension relit le DÉTAIL de chaque vente
+//   de CE compte au bordereau récent (`email_bord_*` du compte, 21 jours), une à une, PAR LA PAGE vinted.fr de CE
+//   compte (`vintedPage` GET : cookies, csrf, anon-id de la page — la forme de la page), dans le budget de LECTURE
+//   (`gardeLecture`, classe 'suivi' : 20/h, réserve de l'argent et des colis, prudence, pause 429/403), au plus
+//   `VENTES_DETAIL_MAX` par passage, chaque détail au plus toutes les 2 h, jamais une vente déjà partie ou finie.
+//   Le détail est rangé tel que les autres lecteurs le rangent (`harvest_{uid}_txn_{n°}`, `alleger`) ; l'app y lit
+//   `shipment.status` (src/expedieesVinted.js). Une transaction rendue sous un autre n° n'est pas rangée (identité).
+// ⇒ Une liste en 404 n'est plus redemandée pendant 6 h (aucune requête pour rien) : le détail prend le relais.
+const VENTES_DETAIL_MAX = 4;
+const VENTES_DETAIL_RELU_MS = 2 * 3600000;
+const VENTES_DETAIL_FENETRE_J = 21;
+const VENTES_LISTE_404 = 'vrmVentesListe404';
+const VENTES_LISTE_404_MS = 6 * 3600000;
+// Recopie de api/_lib/depart-vente.js `ETATS_ENVOI_PARTI` (`audit-ventes-expediees` compare les deux).
+const ETATS_ENVOI_PARTI_EXT = ['300', '310', '350', '400', '600'];
+async function listeVentes404Recente(uid) {
+  try { const m = (await chrome.storage.local.get(VENTES_LISTE_404))[VENTES_LISTE_404] || {}; return Date.now() - Number(m[String(uid)] || 0) < VENTES_LISTE_404_MS; } catch (_) { return false; }
+}
+async function noterListeVentes404(uid, oui) {
+  try {
+    const m = (await chrome.storage.local.get(VENTES_LISTE_404))[VENTES_LISTE_404] || {};
+    if (oui) m[String(uid)] = Date.now(); else delete m[String(uid)];
+    await chrome.storage.local.set({ [VENTES_LISTE_404]: bornerRegistre(m, VENTES_LISTE_404_MS, 50) });
+  } catch (_) {}
+}
+// Les n° à relire, le moins récemment relu d'abord. `null` = notre base n'a pas répondu (pas su : rien ne part).
+async function ventesARelireParDetail(uid) {
+  const u = String(uid);
+  if (!/^\d{1,20}$/.test(u)) return [];
+  const lim = new Date(Date.now() - VENTES_DETAIL_FENETRE_J * 86400000).toISOString();
+  const bords = await sbGetTout(`app_data?id=like.email_bord_*&meta->>uid=eq.${u}&meta->>receivedAt=gte.${encodeURIComponent(lim)}&select=tx:meta->>transaction`);
+  if (bords === null || !Array.isArray(bords)) return null;
+  const txs = [...new Set(bords.map((r) => String((r && r.tx) || '')).filter((t) => /^\d{6,20}$/.test(t)))];
+  if (!txs.length) return [];
+  const lus = await sbGet(`app_data?id=in.(${txs.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,cap:data->>capturedAt,ss:data->payload->transaction->shipment->>status,s:data->payload->transaction->>status`);
+  if (lus === null || !Array.isArray(lus)) return null;
+  const par = new Map(lus.map((r) => [String((r && r.id) || '').split('_txn_')[1], r]));
+  const out = [];
+  for (const tx of txs) {
+    const r = par.get(tx);
+    let cap = 0;
+    if (r) {
+      // Partie (Vinted l'a vue partir) ou finie (finalisée, annulée) : plus rien à relire.
+      if (ETATS_ENVOI_PARTI_EXT.includes(String(r.ss == null ? '' : r.ss)) || /^(450|5\d\d)$/.test(String(r.s == null ? '' : r.s))) continue;
+      cap = Date.parse(String(r.cap || '')) || 0;
+      if (Date.now() - cap < VENTES_DETAIL_RELU_MS) continue;
+    }
+    out.push({ tx, cap });
+  }
+  return out.sort((a, b) => a.cap - b.cap).map((x) => x.tx);
+}
+async function relireVentesParDetail(uid, acc) {
+  const txs = await ventesARelireParDetail(uid);
+  if (txs === null) { noterDiag('ventes_detail_base_muette'); return { lus: 0, ecrits: 0 }; }
+  let lus = 0, ecrits = 0;
+  for (const tx of txs.slice(0, VENTES_DETAIL_MAX)) {
+    const refus = await gardeLecture(uid, acc, 'suivi');
+    if (refus) { noterDiag('ventes_detail_' + String(refus.code || 'refus').replace(/[^a-z-]/g, '').slice(0, 20)); break; }
+    const rep = await vintedPage(acc, 'GET', `/api/v2/transactions/${tx}`, null, { timeoutMs: 12000 });
+    lus++;
+    if (rep && rep.sansPage) { noterDiag('ventes_detail_sans_page'); break; }
+    const t = rep && rep.ok && rep.json && rep.json.transaction && typeof rep.json.transaction === 'object' ? rep.json.transaction : null;
+    if (!t) { noterDiag(`ventes_detail_refuse_${(rep && rep.status) || 0}`); if (rep && (rep.status === 429 || rep.status === 403)) break; continue; }
+    if (String(t.id) !== String(tx)) { noterDiag('ventes_detail_autre_tx'); continue; }   // l'identité prime
+    const data = { type: 'transaction', uid: String(uid), domain: (acc && acc.domain) || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
+    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id');
+    if (ok === false) { noterDiag('ventes_detail_ecriture_ratee'); break; }
+    ecrits++; noterDiag('ventes_detail_ecrit');
+  }
+  if (ecrits) notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
+  return { lus, ecrits };
+}
 async function rafraichirVentes(uid) {
   const accts = await getStoredAccounts();
   const acc = accts.find(a => String(a.vinted_user_id) === String(uid));
   if (!acc) return { ok: false, ecrit: false, raison: 'compte' };
   const suivi = { pagesLues: 0 };
+  // 5.477 : la liste a répondu 404 il y a moins de 6 h ⇒ elle n'est pas redemandée ; le détail de chaque vente prend le relais.
+  if (await listeVentes404Recente(uid)) {
+    noterDiag('ventes_liste_404_sautee');
+    const d = await relireVentesParDetail(uid, acc);
+    return d.ecrits ? { ok: true, ecrit: true, raison: 'detail' } : { ok: true, ecrit: false, raison: 'liste-404', garder: true };
+  }
   // 5.370 : le compte déjà capté en entier ⇒ seulement le nouveau (`incCommandes`).
   const inc = await incCommandes(String(uid), 'orders_sold');
   const sold = await fetchAllOrders(acc, 'sold', undefined, suivi, inc);
@@ -14263,6 +14424,13 @@ async function rafraichirVentes(uid) {
     // échec à réessayer vite — la garde entière reste (§3, la limite de volume).
     // Pendant une pause déjà ouverte non plus : aucune requête n'est partie.
     const freine = suivi.pause || suivi.statut === 429 || suivi.statut === 403;
+    // 5.477 : la liste ne répond pas (404 depuis le 23 nov., ou rien lu sans que Vinted freine) ⇒ le DÉTAIL de chaque
+    //    vente à envoyer, par la page, dans le budget de lecture.
+    if (!freine) {
+      if (suivi.statut === 404) { noterDiag('ventes_liste_404'); await noterListeVentes404(uid, true); }
+      const d = await relireVentesParDetail(uid, acc);
+      if (d.ecrits) return { ok: true, ecrit: true, raison: 'detail' };
+    }
     return { ok: false, ecrit: false, raison: freine ? 'vinted-freine' : 'lecture', garder: freine };
   }
   if (!sold.my_orders.length) return { ok: true, ecrit: false, raison: 'aucune' };
