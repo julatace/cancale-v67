@@ -260,7 +260,7 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
     'D4 « Mes comptes » = « Comptes liés » : l’état de chaque compte vient de la MÊME règle, la phrase commune sous « Pourquoi ? » (aucune phrase au premier niveau), les réglages dans la fiche');
   dit(!/adist\.ordi\.aucunSous/.test(adist), 'D5 « Aucun ordinateur n’a donné signe de vie… 5.436 » n’est plus une phrase visible (le détail est sous « Pourquoi ? »)');
   const srv = srcSans(lire('src/serveur/EcranServeur.jsx') || '');
-  dit(/data-srv-brancher/.test(srv) && /<Feuille\b/.test(srv) && /srv\.cle\.n/.test(srv) && !/srv\.g\.installer/.test(srv), 'D6 « Ordinateur serveur » : un chiffre clé, « Brancher un compte », les six étapes dans une feuille pas à pas');
+  dit(/data-srv-brancher/.test(srv) && /<Feuille\b/.test(srv) && /srv\.cle\.(n|libelle)/.test(srv) && !/srv\.g\.installer/.test(srv), 'D6 « Ordinateur serveur » : un chiffre clé, « Brancher un compte », les six étapes dans une feuille pas à pas');
   const sondes = srcSans(lire('src/SondesToutVaBien.jsx') || '');
   dit(/data-tvb-ok-repli/.test(sondes) && /tvb\.s\.okRepli/.test(sondes), 'D7 « Tout va bien ? » : une ligne par souci, ce qui va bien est replié');
   const reg = lire('src/ecrans/Reglages.jsx') || '';
