@@ -793,7 +793,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
             les numéros POSÉS AU GARAGE (le garage est vide), ce que seule la
             légende disait. Un chiffre qu'on doit corriger avec sa légende est un
             chiffre faux : le titre dit maintenant ce qu'il compte. */}
-        <StatCard icon="📦" label={tr('stats.articlesStock')} value={liveStats&&liveStats.pairesStock!=null?liveStats.pairesStock:stockCount} color={C.text} sub="cases réellement remplies"/>
+        <StatCard icon="📦" label={tr('stats.articlesStock')} value={liveStats&&typeof liveStats.pairesStock==='number'?liveStats.pairesStock:(stockCount>0?stockCount:'—')} color={C.text} sub="cases réellement remplies"/>
         {/* ⚠️ « 0,00 € » N'EST PAS UN ZÉRO, C'EST UNE ABSENCE. Cette carte somme
             les PRIX D'ACHAT des annonces en ligne — or aucun n'est saisi, donc
             elle affichait un gros 0,00 € à côté d'un « 1581 € de valeur » sur

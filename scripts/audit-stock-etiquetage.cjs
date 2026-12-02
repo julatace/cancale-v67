@@ -78,7 +78,19 @@ async function juger(racine) {
   // ── S · les écrans n'écrivent aucun numéro ─────────────────────────────────
   const sv = sansCommentaires(lire('src/stockV2/StockV2.jsx')), md = sansCommentaires(lire('src/stockV2/MeubleDessin.jsx')), er = sansCommentaires(lire('src/etiquetage/EtiquetageReglage.jsx'));
   const ecritsLs = [...(sv + md + er).matchAll(/localStorage\.setItem\(\s*['"]([^'"]+)['"]/g)].map((x) => x[1]);
-  dit(!/\bsave\s*\(/.test(sv + md + er) && ecritsLs.every((k) => k === 'vrm_stock_v2_vue' || k === 'vrm_stock_taille') && !INTERDITES.test(sv + md + er), 'S1 · le Stock, le meuble dessiné et le réglage n’écrivent rien eux-mêmes (sauf la vue et la taille choisies de l’appareil — commodités d’affichage)', ecritsLs);
+  // (1er déc., décision de Julien « voir ce qui reste à poster quand je regarde l'étagère », lot etagere-a-poster) le FILTRE de
+  // statut (`vrm_stock_statut`) est une commodité d'affichage de l'appareil, comme la vue et la taille — mais SEULEMENT écrit
+  // par `setStatut`, et `setStatut` SEULEMENT appelé d'un toucher (onClick), jamais au montage ni dans un effet.
+  const statutSurToucher = (t) => {
+    const ecr = [...t.matchAll(/localStorage\.setItem\(\s*['"]vrm_stock_statut['"]/g)].length;
+    const dansSet = /const setStatut = \(v\) => \{ setStatutEtat\(v\); try \{ localStorage\.setItem\('vrm_stock_statut', v\); \} catch \(_\) \{\} \};/.test(t);
+    const appels = [...t.matchAll(/setStatut\(/g)].length, surClic = [...t.matchAll(/onClick=\{\(\) => setStatut\(/g)].length;
+    const effets = [...t.matchAll(/React\.useEffect\(\(\) => \{[^]*?\}, \[[^\]]*\]\)/g)].some((m) => /setStatut\(/.test(m[0]));
+    return ecr <= 1 && (ecr === 0 || dansSet) && appels === surClic && !effets;
+  };
+  dit(!/\bsave\s*\(/.test(sv + md + er) && ecritsLs.every((k) => k === 'vrm_stock_v2_vue' || k === 'vrm_stock_taille' || k === 'vrm_stock_statut') && statutSurToucher(sv) && !INTERDITES.test(sv + md + er), 'S1 · le Stock, le meuble dessiné et le réglage n’écrivent rien eux-mêmes (sauf la vue, la taille et le filtre de statut choisis de l’appareil — commodités d’affichage, le filtre sur SON toucher seulement)', ecritsLs);
+  // Mutation embarquée : le filtre réécrit au montage par un effet ⇒ S1 doit le refuser.
+  dit(!statutSurToucher(sv + "\nReact.useEffect(() => { setStatut('aposter'); }, [])"), 'S1m · (mutation) un filtre de statut posé par un effet au montage est refusé');
   dit(/await s\.poser\(cle, mid, i, \{ muet: true \}\)/.test(sv) && !/s\.setSlots|ecrireSlots/.test(sv), 'S2 · une pose passe par `s.poser` (le chemin existant : lire-fusionner-réécrire, case prise ⇒ il demande)');
   const rg = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
   const m = /const ecrireMethode = \(ecritures\) => Promise\.all\(\(ecritures \|\| \[\]\)\.filter\(\(w\) => CLES_METHODE\.includes\(w\.cle\)\)/.exec(rg);
@@ -87,8 +99,17 @@ async function juger(racine) {
   dit(/ecrituresMethode\(\{ prefixe: lus\.prefixe, etiquetage: lus\.etiquetage \}/.test(cfg) && !/qui:/.test((/const m = ecrituresMethode\(([\s\S]*?)\}, \{ archive/.exec(cfg) || [])[1] || 'qui:'), 'C1 · Ma configuration écrit la série et l’étiquette par la MÊME règle (qui numérote reste `vrm_numero_ecrit`, inchangé)');
   // ── A · un article, jamais un achat ─────────────────────────────────────────
   const st = sansCommentaires(lire('src/ecrans/Stock.jsx'));
-  dit(/const aRanger = unParArticle\(fiches\.filter\(\(f\) => \(\(f\.actuelle && f\.etatAnnonce === 'enligne'\) \|\| f\.remise\)/.test(st) && /peutRanger: \(k\) => aRanger\.some\(/.test(st),
-    'A1 · « à ranger » = les annonces actuelles (et les paires remises) ; `peutRanger` = appartenir à cette liste');
+  // (1er déc., décision de Julien : « je peux les ranger dans l'étagère même si je ne les ai pas encore publiées », lot
+  // etagere-a-poster) « à ranger » = les annonces actuelles, les paires remises ET les dossiers préparés « À poster » — ces
+  // derniers SEULEMENT par la règle d'identité `fichesAPoster` (fiche ouverte, son N° réservé, aucune annonce actuelle ni vente
+  // ne le porte), jamais une fiche quelconque ni un achat.
+  const regleA1 = (t) => /const aRanger = unParArticle\(fiches\.filter\(\(f\) => \(\(f\.actuelle && f\.etatAnnonce === 'enligne'\) \|\| f\.remise \|\| \(f\.aPoster && !filtreActif\)\)/.test(t)
+    && /peutRanger: \(k\) => aRanger\.some\(/.test(t)
+    && /const aPosterFiches = aa && aa\.su \? fichesAPoster\(load\('vrm_fiches_neuves', \{\}\) \|\| \{\}, \{ actuelles: actuellesCles \|\| new Set\(\), vendus, cle: cleNum \}\) : \{\};/.test(t)
+    && /aPoster: aPosterCles\.has\(k\)/.test(t) && (t.match(/aPoster: true/g) || []).length === 1;
+  dit(regleA1(st), 'A1 · « à ranger » = les annonces actuelles, les paires remises et les dossiers « À poster » (par `fichesAPoster` seulement) ; `peutRanger` = appartenir à cette liste');
+  dit(!regleA1(st.replace("|| (f.aPoster && !filtreActif)", "|| (f.aPoster && !filtreActif) || !f.actuelle")) && !regleA1(st.replace("aa && aa.su ? fichesAPoster(", "fichesAPoster(")),
+    'A1m · (mutation) « à ranger » élargi à toute fiche, ou « à poster » dit avant la lecture des annonces ⇒ refusé');
   dit(/const peut = s\.peutRanger\(l\.cle\);/.test(sv) && /onClick=\{\(\) => \(peut \? rangerA\(l\.cle\) : ouvrirFiche\(l\)\)\}/.test(sv) && /!ou && !vendue && s\.peutRanger\(k\) \?/.test(sv),
     'A2 · « Ranger » d’une rangée et « Ranger maintenant » sont gardés par `peutRanger` (un achat n’y est jamais)');
   dit(/const aRangerCles = s\.aRanger\.map\(s\.cleDe\)/.test(sv) && /s\.caseProposee\(cle, meubleChoisi \|\| derniere\)/.test(sv) && !/casesProposees|premiereCaseLibre|caseLibreDans/.test(sv + md),
