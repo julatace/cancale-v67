@@ -38,6 +38,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot achats-colis) Achats : le point exact, le transporteur, par point ; filtres ; actions de la sélection.
   { id: 'achats-colis-points', date: '2026-12-01', titre: 'Achats rangés par point relais exact', phrase: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', titreArt: 'Achats rangés par point relais exact', phraseArt: 'Adresse, transporteur et date limite ; filtres ; « Relier » sur la sélection.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., lot debutant-5) docs/passation/2026-12-01-debutant-5.md : un dessin, deux choix, le reste replié.
+  { id: 'numeros-debutant', date: '2026-12-01', titre: 'Les numéros de rangement en un dessin', phrase: 'Carton, annonce, bordereau : le même N°. Puis deux choix clairs.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (1er déc., lot brancher-vrm) docs/passation/2026-12-01-brancher-vrm.md : un parcours, un état juste, « Mes comptes » réunis.
   { id: 'brancher-vrm', date: '2026-12-01', titre: 'Brancher VRM : un état, quatre étapes', phrase: 'Prêt ou à faire d’un coup d’œil, tes comptes réunis.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., lot debutant-1) docs/passation/2026-12-01-debutant-1.md : Aujourd'hui commence par le geste du jour ; Annonces → Actions rangé.
