@@ -184,6 +184,32 @@ changement d'onglet restylerait tout — banc `natif-coque` K8).
 
 ## Icônes
 
+> 1er déc. 2026 (Julien, sur Paramètres à l'ordinateur : « regarde les icônes, elles sont atroces ») — UN système pour
+> toute l'app. Garde : `node scripts/audit-icones-style.cjs --mutation` (et `audit-icones` : aucun nom absent).
+
+**Dessin.** Une seule famille : `Icon` / `ICON_PATHS` (`src/App.jsx`). Grille 24, zone sûre 20 (le tracé tient entre 2 et
+22), **trait 1,75** (jamais sous 1,75 ni au-dessus de 2), bouts et coins **ronds**, **aucun aplat** (`fill`) : un point se
+dessine en petit cercle au trait. Les icônes courantes sont celles de **Lucide** (licence ISC, `NOTICE.md`) ; une icône
+qui manque se prend chez Lucide d'abord, sinon se dessine dans la même grammaire. Un composant hors d'App.jsx recopie le
+tracé (`src/composants/icones.jsx`) au même trait. Jamais un emoji ni un SVG dessiné dans l'écran.
+
+**Tailles.** 17–18 dans une tuile de 30–32 (rangée de liste), 20 dans une tuile de 36 (grille du téléphone), 20–22 seule
+(barre, bouton icône), 40 pour un état vide. Le nom d'icône dit la CHOSE (« compte », « palette », « donnees »), une
+icône par rangée sur un même écran.
+
+**La tuile** (`src/natif/anciens-ecrans.css`, « LA TUILE D'ICÔNE » ; classe `.vrm-ic-tuile`, et `[data-pm-cat]`,
+`.vrm-set-ic`, `.vg-pm-tuile-ic`, `.v2-pm-ic`, `.vrm-pm-cat-ic`) : UNE forme (carré arrondi `--n-ic-rayon` 9 px), UNE
+couleur neutre `--n-ic-tuile` (clair #E8E8EA, sombre #3B4148 : le graphite des cartes un cran plus clair), l'icône à
+l'encre `--n-ic-encre` (15,4:1 / 9,3:1 ; WCAG 1.4.11 exige ≥ 3:1). Taille par `--ic-tuile-taille` (32 par défaut).
+- **Jamais** une teinte par famille (plus de bleu-gris, sarcelle, vert…), jamais l'accent, le danger ou l'ambre à 14 %
+  derrière une icône.
+- **L'accent seulement pour un état actif** : la rangée `aria-current` / `aria-pressed="true"` / `.is-actif` inverse sa
+  tuile (fond `--n-accent`, icône `--n-sur-plein`).
+- **Une liste : une tuile à chaque rangée, ou à aucune.** Une rangée ajoutée à une liste à tuiles porte la sienne
+  (« Automatisations » : `data-pm-cat="automatisations"`).
+- **Logos tiers** (Google, Discord, Apple, sites, transporteurs) : le logo OFFICIEL, dans la même tuile neutre — le « G »
+  de Google dans ses quatre couleurs, Discord et Apple en monochrome à l'encre courante.
+
 `poserIcone(Icon)` est appelé une fois par l'app : les glyphes internes (chevron, coche, loupe, croix, « ⋯ », scanner,
 image) sont les tracés de `ICON_PATHS`. Un composant monté seul (un banc) appelle lui-même `poserIcone` avec le même
 dessin (voir `outils/natif-galerie/galerie.jsx`), sinon les glyphes sont vides — sans erreur (CLAUDE.md §4.11 : le banc

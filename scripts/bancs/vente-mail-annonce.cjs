@@ -7,8 +7,8 @@
 //  porte une date limite et un N° écrit par le serveur AU TITRE (pas une identité) ; le dressing a été lu AVANT l'e-mail, la
 //  liste des ventes la veille. Ici 50 annonces « Autry reelwind low noir taille 36 » IDENTIQUES (titre, taille, prix, compte).
 //   1. photo : Ventes donne le N° de SON annonce (262), Annonces ne la compte plus « en ligne » (« par e-mail »), la fiche le dit ;
-//   2. sans photo (aucune identité) : rien n'est relié tout seul ; « Relier à l'annonce » ⇒ la feuille ⇒ son toucher relie (262) ;
-//      « Délier » défait ;
+//   2. sans photo (aucune identité) : rien n'est relié tout seul ; (2 déc.) plus de « Relier à l'annonce » : « Relier un achat »,
+//      « Attente Vinted » ;
 //   3. la fiche d'une paire « pas su » : la raison UNE fois (plus « pas lu » répété), « Pourquoi ? ».
 //  BANC_DIST : le build jugé ; ETIQUETTE=avant|apres (noms des captures). VUES=tel (défaut) ,ordi.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -80,29 +80,10 @@ async function lire(nav, ICI, vue, opts) {
   const v = await rangVente(pg);
   await cap('1-ventes');
   const out = { v, err: [] };
-  if (!opts.photo) {
-    // Son toucher : « Relier à l'annonce » ⇒ la feuille ⇒ l'annonce N° 262.
-    const b = pg.locator('[data-vn-rang]').filter({ hasText: TITRE }).locator('xpath=ancestor::*[.//*[@data-vm-relier]][1]').locator('[data-vm-relier]').first();
-    let ouverte = false;
-    try { await b.click({ timeout: 4000 }); await pg.waitForSelector('[data-vm-feuille] [data-vm-candidat]', { timeout: 5000 }); ouverte = true; } catch (_) {}
-    out.feuille = ouverte ? await pg.evaluate(() => ({ n: document.querySelectorAll('[data-vm-feuille] [data-vm-candidat]').length, ids: [...document.querySelectorAll('[data-vm-feuille] [data-vm-candidat]')].map((e) => e.getAttribute('data-vm-candidat')) })) : null;
-    await pg.waitForTimeout(500); await cap('2-feuille');
-    if (ouverte) {
-      await pg.locator(`[data-vm-feuille] [data-vm-candidat="${idAnnonce(ICI_I)}"]`).scrollIntoViewIfNeeded().catch(() => {});
-      await pg.locator(`[data-vm-feuille] [data-vm-candidat="${idAnnonce(ICI_I)}"]`).click({ timeout: 4000 }).catch(() => {});
-      await pg.waitForTimeout(2500);
-      out.apresRelier = await rangVente(pg);
-      await cap('3-reliee');
-      await pg.locator('[data-vm-delier]').first().click({ timeout: 4000 }).catch(() => {});
-      await pg.waitForTimeout(2500);
-      out.apresDelier = await rangVente(pg);
-      await cap('4-deliee');
-      // Re-relier, pour juger Annonces et la fiche dans l'état relié.
-      await pg.locator('[data-vm-relier]').first().click({ timeout: 4000 }).catch(() => {});
-      await pg.locator(`[data-vm-feuille] [data-vm-candidat="${idAnnonce(ICI_I)}"]`).click({ timeout: 4000 }).catch(() => {});
-      await pg.waitForTimeout(2000);
-    }
-  }
+  // (2 déc., lot ventes-relier-achat) Sans identité : plus de « Relier à l'annonce » (Julien : « l'application le fait
+  // automatiquement ») ; la rangée porte « Relier un achat » et dit « Attente Vinted ». Rien n'est relié tout seul.
+  if (!opts.photo) out.sansIdentite = await pg.evaluate((T) => { const r = [...document.querySelectorAll('[data-vn-rang]')].find((e) => (e.innerText || '').includes(T)); const box = r && (r.closest('li, .n-rangee, [role="listitem"]') || r.parentElement);
+    return box ? { relierAchat: !!box.querySelector('[data-vl-relier-achat]'), attente: !!box.querySelector('[data-vl-attente-vinted]') } : null; }, TITRE).catch(() => null);
   await B.aller(pg, 'annonces', 9000);
   // Le haut d'Annonces (le groupe « Vendue · par e-mail » s'il y est), puis la recherche « Autry » : combien EN LIGNE.
   await pg.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
@@ -152,11 +133,9 @@ async function main() {
       const s = await lire(nav, ICI, vue, { photo: false });
       console.log(JSON.stringify(s));
       dit(vue, 'sans identité : rien n’est relié tout seul (aucun N°)', s.v && !s.v.num, JSON.stringify(s.v));
-      dit(vue, 'sans identité : UN geste « Relier à l’annonce »', s.v && s.v.relier, JSON.stringify(s.v));
-      dit(vue, 'la feuille propose les annonces en ligne du compte (60 au plus : 62 ici), dont la bonne', s.feuille && s.feuille.n >= 50 && s.feuille.n <= 60 && s.feuille.ids.includes(String(idAnnonce(ICI_I))), JSON.stringify(s.feuille));
-      dit(vue, 'son toucher relie : N° 262', s.apresRelier && s.apresRelier.num === '262' && s.apresRelier.delier, JSON.stringify(s.apresRelier));
-      dit(vue, '« Délier » défait : plus de N°, « Relier » revient', s.apresDelier && !s.apresDelier.num && s.apresDelier.relier, JSON.stringify(s.apresDelier));
-      dit(vue, 'reliée par son clic : Annonces · En ligne ne la montre plus', s.annonces && s.annonces.enLigne262 === 0, JSON.stringify(s.annonces));
+      dit(vue, 'sans identité : plus de « Relier à l’annonce » (lien automatique seulement)', s.v && !s.v.relier && !s.v.delier, JSON.stringify(s.v));
+      dit(vue, 'sans identité : « Relier un achat » et « Attente Vinted »', s.sansIdentite && s.sansIdentite.relierAchat && s.sansIdentite.attente, JSON.stringify(s.sansIdentite));
+      dit(vue, 'sans identité : Annonces la garde « en ligne » (rien n’est deviné)', s.annonces && s.annonces.enLigne262 >= 1, JSON.stringify(s.annonces));
       for (const [k, x] of [['photo', p], ['sans photo', s]]) dit(vue, `aucune erreur (${k})`, !x.err.length, x.err.slice(0, 3).join(' ¦ '));
     }
   } finally { await nav.close(); srv.close(); }

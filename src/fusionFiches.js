@@ -38,7 +38,7 @@ export const DEFAIRE_MS = 30 * 24 * 3600 * 1000;
 export const CHAMPS_FUSION = Object.freeze(['buyPrice', 'fees', 'buyFrom', 'buyFromId', 'size']);
 const INTERDITS = new Set(['numero', 'auto', 'numberedAt', 'manuelAt', 'reattribue', 'repriseDe', 'recreeDe']);
 
-const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+const cleDefaut = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
 const vide = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
 const egal = (a, b) => String(a).trim().replace(',', '.') === String(b).trim().replace(',', '.');
 export const idFusion = (a, b) => 'f_' + [String(a), String(b)].sort().join('_');

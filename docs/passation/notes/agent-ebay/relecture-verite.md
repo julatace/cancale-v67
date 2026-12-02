@@ -608,7 +608,7 @@ avait une partie ; ce qui est **en gras** manquait.
   - colonnes de `vrm_reglages` (`cle`, `valeur`) et d'`abonnements` ;
   - `main.vrm_numerotation` : version, coupure, `appliqueLe`, renumérotations
     `553` et `559`, table des annonces eBay.
-- Vercel : équipe `team_bhqBIM90w8Awkmhb2KFgOJ6Y`, projet `cancale-v67`
+- Vercel : équipe `team_<id-équipe>`, projet `cancale-v67`
   (domaines, protection, aucun `resourceConfig` rendu).
 - Code `wf_30feaf2f-334-8` : `api/ebay.js` l. 146 (niveau 1149) et l. 629-636
   (livraison gérée par eBay) ; `api/_lib/ebay.js` l. 22-26 (droits demandés).

@@ -12,7 +12,7 @@ re-deviner : tout est mesuré dans le dossier (CLAUDE.md) ou dans le code cité.
 
 **Le « comment » est résolu, et de la seule façon sûre.** Un email qui arrive ne
 dit pas à qui il est — on le décide par **l'adresse de RÉCEPTION**, jamais par
-l'expéditeur, le sujet ou le corps (n'importe qui écrirait « shopcancale35 » pour
+l'expéditeur, le sujet ou le corps (n'importe qui écrirait « le nom de sa boîte » pour
 voler des données). Chaîne complète, déjà en place :
 
 - `api/_lib/proprietaire-email.js` → `resoudreProprietaire(adresses, registre, defaut)` :
