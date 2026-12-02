@@ -46,7 +46,6 @@ import { motTaille } from '../vocabulaireVendeur.js';
 import { CONVERSATIONS_RETIREES, cleConversation, conversationRetiree, retirerConversation, remettreConversations, majAuGeste, phraseRetour } from '../conversationsRetirees.js';
 import { conversationNonLue, conversationNonLueAncienne } from '../messagesNonLus.js';
 import FiabiliteVentes from '../FiabiliteVentes.jsx';
-import { DonneesDu } from '../DonneesDu.jsx';   // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé
 import { noterGesteFait } from '../suiviTravail.js';
 import { useJournalRepub } from '../HistoriqueRepub.jsx';
 import { etatEnLigneLbc, lectureCompleteLbc, idCompteLbcPur } from '../enLigneLbc.js';
@@ -647,6 +646,8 @@ import { poserOutilsAchat } from '../publier/outilsAchat.js';
 import { heritageAvant, liensAvecFiches } from '../publier/avantPublier.js';
 import { poserPrixMiniLigne } from '../App.jsx';
 import { bleamDe as bleamDeAuto } from '../reglagesAutoLigne.js';
+// (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
+const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
 // (11 nov., lot DJ8) Messages → Favoris & offres → « Offres auto » (src/OffresAuto.jsx).
 const OffresAuto = aLaDemande(() => import('../OffresAuto.jsx'));

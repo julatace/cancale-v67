@@ -13,9 +13,10 @@ import { incidentsDeLaLigne, dateDonneesDu, LIGNE_FRAICHEUR } from './fraicheurI
 import { tr, date as dateLangue } from './i18n/index.js';
 import { jourParis } from './dateParis.js';   // le jour de PARIS (jamais la date UTC : audit-dates-paris)
 import { useLangue } from './i18n/react.js';
-import './styles-tout-va-bien.css';
 
 const RELIRE_MS = 5 * 60e3;
+// Neutre : le gris des phrases secondaires (aucune couleur d'accent), en ligne pour ne charger aucune feuille de style.
+const STYLE = { margin: '2px 16px 10px', fontSize: 'var(--d-t-13)', lineHeight: 'var(--d-il-ligne)', color: 'var(--d-gris)', fontVariantNumeric: 'tabular-nums' };
 let memoire = { at: 0, val: undefined, vol: null };
 const abonnes = new Set();
 async function lireLigne() {
@@ -53,6 +54,6 @@ export function DonneesDu({ flux }) {
   const t = dateDonneesDu(l, flux);
   if (t == null) return null;
   const jour = dateLangue(t, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
-  return <p className="vrm-donnees-du" data-donnees-du={jourParis(t)} title={tr('fraich.donneesDu.pourquoi')}>{tr('fraich.donneesDu', { date: jour })}</p>;
+  return <p className="vrm-donnees-du" style={STYLE} data-donnees-du={jourParis(t)} title={tr('fraich.donneesDu.pourquoi')}>{tr('fraich.donneesDu', { date: jour })}</p>;
 }
 export default DonneesDu;
