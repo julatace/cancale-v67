@@ -85,19 +85,20 @@ async function donnees({ sansNum = [] } = {}) {
   return [
     { id: 'main', data: { vinted_used_numeros: avecNum.map((v) => +v.num), vinted_annonce_numeros: Object.fromEntries(avecNum.map((v) => [`i${v.tx}`, { numero: v.num, title: v.titre, auto: false, numberedAt: ilYaH(200) }])) } },
     { id: 'harvest_111_orders_sold', data: { capturedAt: ilYaH(0.2), payload: { my_orders: V.map((v, i) => ({ transaction_id: v.tx, title: v.titre, price: { amount: '80', currency_code: 'EUR' }, status: 'Le paiement a été validé', transaction_user_status: 'needs_action', date: ilYaH(20 + i) })) } } },
-    ...V.map((v) => ({ id: `harvest_111_txn_${v.tx}`, data: { capturedAt: ilYaH(1), payload: { transaction: { id: v.tx, item_id: `i${v.tx}` } } } })),
+    // Sans identité : aucun détail de transaction (l'identifiant d'annonce manque) ⇒ aucun N° ne peut être relié.
+    ...V.filter((v) => !sansNum.includes(v.tx)).map((v) => ({ id: `harvest_111_txn_${v.tx}`, data: { capturedAt: ilYaH(1), payload: { transaction: { id: v.tx, item_id: `i${v.tx}` } } } })),
     ...V.map((v, i) => ({ id: 'email_bord_' + v.tx, data: { transaction: String(v.tx), uid: '111', filename: `bordereau-${v.tx}.pdf`, modele: v.titre, article: v.titre, receivedAt: ilYaH(2), pdfB64: Buffer.from(PDFS[FORMES[i]]).toString('base64'), suivi: '4' + v.tx } })),
   ];
 }
 let srvPret;
 // `regle` : { tenir: tx → Promise (la lecture du PDF de cette vente attend), panne: Set(tx) (répond 503) }
-async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale' }) {
+async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale', numeroEcrit = false }) {
   const vue = tactile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: IPHONE } : { viewport: { width: 1512, height: 950 } };
   const ctx = await b.newContext({ ...vue, locale: 'fr-FR', ...(video ? { recordVideo: { dir: video, size: tactile ? { width: 390, height: 844 } : { width: 1512, height: 950 } } } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   const mainData = LIGNES.find((r) => r.id === 'main').data;
-  await pg.addInitScript(({ m, sombre, papier }) => {
+  await pg.addInitScript(({ m, sombre, papier, numeroEcrit }) => {
     try {
       localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_visite_vue', 'true'); localStorage.setItem('vrm_langue', JSON.stringify('fr'));
       localStorage.setItem('vrm_apparence', JSON.stringify(sombre ? 'sombre' : 'clair')); localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
@@ -105,6 +106,8 @@ async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale' }) 
         sessionStorage.setItem('banc_init', '1');
         localStorage.setItem('vinted_annonce_numeros', JSON.stringify(m.vinted_annonce_numeros)); localStorage.setItem('vinted_used_numeros', JSON.stringify(m.vinted_used_numeros));
         localStorage.setItem('vrm_imprimante', JSON.stringify(papier)); localStorage.removeItem('vrm_tampons');
+        // « Il numérote lui-même » : VRM ne donne aucun N° neuf à une vente — sans identité d'annonce, elle reste sans N°.
+        if (numeroEcrit) localStorage.setItem('vrm_numero_ecrit', JSON.stringify({ actif: true }));
       }
     } catch (_) {}
     window.__ouvertures = [];
@@ -112,7 +115,7 @@ async function ouvrir(b, { tactile, LIGNES, regle, video, papier = 'normale' }) 
     try { Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { window.__ouvertures.push({ voie: 'partage', blob: d && d.files && d.files[0] }); return Promise.resolve(); } }); } catch (_) {}
     window.open = (u) => { window.__ouvertures.push({ voie: 'onglet', url: String(u) }); return null; };
     window.print = () => {};
-  }, { m: mainData, sombre: SOMBRE, papier });
+  }, { m: mainData, sombre: SOMBRE, papier, numeroEcrit });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()));
   await pg.route('**://cdn.jsdelivr.net/npm/pdfjs-dist@*/**', (r) => {
     const n = path.basename(new URL(r.request().url()).pathname);
@@ -262,8 +265,10 @@ async function scenarioB(b, vue) {
 
 async function scenarioC(b, vue) {
   const tactile = vue === '390', nom = `${vue}${SOMBRE ? ' sombre' : ''}`;
+  // La 5ᵉ vente : aucune identité d'annonce (pas de détail de transaction) et aucun N° neuf (il numérote lui-même) — le
+  // cas des « — » de Julien.
   const LIGNES = await donnees({ sansNum: [9505] });
-  const o = await ouvrir(b, { tactile, LIGNES, regle: null });
+  const o = await ouvrir(b, { tactile, LIGNES, regle: null, numeroEcrit: true });
   const { pg } = o;
   try {
     await attendre(pg, () => { const e = document.querySelector('[data-impr-lot]'); return e && !e.disabled && e.getAttribute('data-impr-lot') === '5'; }, null, 60000);
@@ -278,7 +283,7 @@ async function scenarioC(b, vue) {
     const choix = await attendre(pg, () => !!document.querySelector('[data-impr-papier-choix="thermique"]'), null, 15000);
     dit(choix, `${nom} : C2 la pastille touchée ⇒ le choix du papier`);
     await toucher(o, '[data-impr-papier-choix="thermique"]');
-    const th = await attendre(pg, () => { const f = document.querySelector('[data-impr-apercu-format]'); return !!f && f.getAttribute('data-impr-apercu-format') === 'thermique'; }, null, 20000);
+    const th = await attendre(pg, () => { const f = document.querySelector('[data-impr-apercu-format]'); return !!f && f.getAttribute('data-impr-apercu-format') === 'thermique'; }, null, 60000);
     await attendre(pg, toutPret, null, 60000);
     await pg.waitForTimeout(400);
     const p2 = await pg.evaluate(() => ((document.querySelector('[data-impr-apercu-format]') || {}).textContent || '').replace(/[▾\s]+$/, '').trim());
