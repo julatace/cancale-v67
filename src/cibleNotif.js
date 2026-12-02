@@ -59,7 +59,7 @@ const q = (s) => String(s).replace(/["\\]/g, '\\$&');
 // « 007 » = « 7 », « b125 » = « B125 ». `audit-flux-divers.cjs` les compare.
 export const cleNumCible = (v) => {
   let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, '');
-  if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
+  if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
   return s;
 };
 
