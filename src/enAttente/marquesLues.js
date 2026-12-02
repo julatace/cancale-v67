@@ -6,6 +6,8 @@
 //   (petit côté ramené à 512 : `grisNorme`), jamais deviné ; une annonce sans marque n'y est pas.
 // Rend { [idAnnonce]: code } (peut être vide) ou null (lecture ratée : « pas su », rien n'est relié par marque).
 import { numeroDeMarque } from '../enAttente.js';
+// (1er déc., etagere-a-poster) Un code de marque À CLÉ (« k601572 », src/enAttente/filigraneCle.js) passe tel quel ; sinon le N°.
+const codeLu = (c) => { const s = String(c == null ? '' : c).trim(); return /^k\d{1,7}$/.test(s) ? 'k' + Number(s.slice(1)) : numeroDeMarque(s); };
 export async function lireMarquesLues() {
   const { lireTout, AUTH } = await import('../App.jsx');
   const o = AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
@@ -17,7 +19,7 @@ export async function lireMarquesLues() {
     // des identifiants d'AUTRES sites (numériques eux aussi) — jamais pris pour une annonce Vinted.
     if (!/^photo_marque_\d+$/.test(String(r && r.id || ''))) continue;
     const m = r && r.m && typeof r.m === 'object' ? r.m : {};
-    for (const [id, code] of Object.entries(m)) if (/^\d{3,14}$/.test(id) && numeroDeMarque(code)) out[id] = numeroDeMarque(code);
+    for (const [id, code] of Object.entries(m)) if (/^\d{3,14}$/.test(id) && codeLu(code)) out[id] = codeLu(code);
   }
   return out;
 }
@@ -31,7 +33,7 @@ export function marquesSitesDe(rows) {
     const r = rows.find((x) => x && x.id === ligne);
     const m = r && r.m && typeof r.m === 'object' ? r.m : {};
     const out = {};
-    for (const [id, code] of Object.entries(m)) if (re.test(id) && numeroDeMarque(code)) out[id] = numeroDeMarque(code);
+    for (const [id, code] of Object.entries(m)) if (re.test(id) && codeLu(code)) out[id] = codeLu(code);
     return out;
   };
   return { leboncoin: de('photo_marque_lbc', /^\d{5,15}$/), vestiaire: de('photo_marque_vc', /^[\w-]{1,40}$/) };

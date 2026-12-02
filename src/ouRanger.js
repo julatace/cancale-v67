@@ -24,26 +24,23 @@
 
 import { placeCase } from './stockSortie.js';
 import { planchesCases } from './stockRegles.js';
-import { aDesPiles, colonneEnPile } from './stockEtageres.js';   // (15 nov.) une colonne peut être en pile sans tout le meuble
+import { aDesPiles, colonneEnPile } from './stockEtageres.js';
+import { prisesDe } from './caseCapacite.js';   // (1er déc., etagere-plusieurs) plusieurs articles dans une case   // (15 nov.) une colonne peut être en pile sans tout le meuble
 
 const estListe = Array.isArray;
 const estObjet = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 
-const casesPrises = (slots) => {
-  const prises = new Set();
-  for (const k of Object.keys(slots)) {
-    const s = slots[k];
-    if (s && s.m != null && Number.isInteger(Number(s.i))) prises.add(String(s.m) + ':' + Number(s.i));
-  }
-  return prises;
-};
+// (1er déc., lot etagere-plusieurs) Les cases prises AVEC leur nombre d'articles (src/caseCapacite.js) : une case qui
+// tient plusieurs articles reste proposable tant qu'elle a de la place ; une pile pose sur toute case occupée.
+const casesPrises = (slots) => prisesDe(slots);
 // La première case libre d'UN meuble, en ordre de lecture (rangée du haut d'abord, de gauche à droite).
 function libreDans(m, prises) {
   const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
   const prise = (i) => prises.has(String(m.id) + ':' + i);
+  const pleine = (i) => (prises.pleine ? prises.pleine(m, i) : prise(i));
   const planches = (m.gravite || aDesPiles(m)) ? planchesCases(m.planches, cols, rows) : null;
   for (let i = 0; i < cols * rows; i++) {
-    if (prise(i)) continue;
+    if (pleine(i)) continue;
     if (planches && colonneEnPile(m, (i % cols) + 1)) {
       // Empilé : la case doit être le fond de son segment, ou poser sur une case prise.
       const r = Math.floor(i / cols), c = i % cols;
