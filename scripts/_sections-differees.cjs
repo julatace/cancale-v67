@@ -137,6 +137,13 @@ function grapheDemarrage(R, cache) {
   }
   return vus;
 }
+// (2 déc., budget-demarrage) Des modules LUS ligne à ligne et sans effet, que la règle ci-dessus (prudente : un appel
+// de fonction locale est un effet) ne sait pas juger. Seulement un module SANS import (rien d'autre à évaluer) ; chacun
+// avec la raison. Un module ajouté ici doit l'être après lecture de TOUTES ses instructions de tête.
+const SANS_EFFET = new Map([
+  // des fonctions, des tableaux de motifs, `UNE(re)` qui ne fait que rendre une fonction, un `new Map` des motifs
+  ['src/antiArnaque.js', 'règles pures (motifs d’arnaque) : aucune écriture, aucun appel hors construction'],
+]);
 function examinerModule(R, fichier, vus, cache, dejaEvalues = new Set()) {
   // rend { pur, css: [chemins absolus] } pour le sous-graphe du module (hors ce qui est déjà vu)
   const { parser } = babel(R);
@@ -146,6 +153,7 @@ function examinerModule(R, fichier, vus, cache, dejaEvalues = new Set()) {
     if (/\.css$/.test(f)) { css.push(f); return true; }
     if (dejaEvalues.has(f) || /[\\/]src[\\/]App\.jsx$/.test(f)) return true;   // déjà évalué au démarrage (ses feuilles aussi)
     if (!/\.(m?js|jsx)$/.test(f)) return false;
+    if (SANS_EFFET.has(path.relative(R, f).split(path.sep).join('/')) && !/^\s*import\s/m.test(fs.readFileSync(f, 'utf8'))) return true;
     let ast = cache.get(f);
     if (!ast) { try { ast = parser.parse(fs.readFileSync(f, 'utf8'), { sourceType: 'module', plugins: ['jsx'] }); } catch (_) { return false; } cache.set(f, ast); }
     let pur = true;
@@ -505,4 +513,4 @@ function francaisDesMorceaux(R, r, fr, base) {
   return out;
 }
 
-module.exports = { decouper, decouperUneFois, francaisDesMorceaux, SECTIONS, DOSSIER, FONCTION, examinerModule };
+module.exports = { decouper, decouperUneFois, francaisDesMorceaux, SECTIONS, DOSSIER, FONCTION, examinerModule, SANS_EFFET };
