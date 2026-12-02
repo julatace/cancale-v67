@@ -333,7 +333,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     // Vestiaire ne donne pas de nom de compte : « Autre compte Vestiaire », « compte pas encore su ».
     const nomVc = (g) => (!g.compte ? `${NOM_SITE.vestiaire} · ${tr('vcMsg.sansCompte')}` : vcOuvert && g.compte === String(vcOuvert) ? NOM_SITE.vestiaire : tr('vcMsg.autreCompte'));
     const L = [...m.values()].map((g) => ({ ...g, ...(g.plateforme === 'vestiaire' ? { nom: nomVc(g) } : {}),
-      onglet: (g.plateforme === 'vinted' && statutExt.etat === 'ok' && !!statutExt.compte && g.compte === String(statutExt.compte)) || (g.plateforme === 'vestiaire' && !!vcOuvert && g.compte === String(vcOuvert)),
+      // (2 déc.) `statutExt.onglet` : le compte de l'onglet garde sa place et son libellé même avec une extension en retard
+      // (« connectée, mais différente ») ; seuls les GESTES suivent la porte `peutAgir` (inchangée).
+      onglet: (g.plateforme === 'vinted' && !!statutExt.onglet && g.compte === String(statutExt.onglet)) || (g.plateforme === 'vestiaire' && !!vcOuvert && g.compte === String(vcOuvert)),
       // (27 nov., Julien) Les questions eBay sans réponse d'abord, la plus ancienne en tête (src/filUnique.js `ordreARepondre`) ;
       // le reste, du plus récent au plus ancien (règle du 12 nov.).
       fils: ordreARepondre(g.fils.slice().sort((a, b) => t(b) - t(a))) }));

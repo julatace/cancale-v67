@@ -433,7 +433,7 @@ découvre l'app.
 
 - **Le prénom est un réglage synchronisé** (`vrm_prenom`, champ dans Réglages →
   Ton compte), **vide par défaut** : l'accueil dit alors « Bonjour » tout court.
-  ⚠️ **On ne le déduit PAS de l'email** — « vinted35260 » n'est pas un prénom, et
+  ⚠️ **On ne le déduit PAS de l'email** — « boite-d » n'est pas un prénom, et
   un prénom inventé est un faux : *mieux vaut un blanc qu'un faux* (§5). Lu au
   montage, donc rattrapé par `onCloudReady`, et seulement s'il est resté VIDE
   (§5.49). ⚠️ **Julien devra taper le sien une fois** — jusque-là son accueil dit
