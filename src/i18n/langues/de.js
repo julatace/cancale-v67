@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_recherche_voix from './de/rechercheVoix.js';   // (1er déc.) la recherche à la voix
 import ecran_etat_lecture from './de/etatLecture.js';   // (1er déc., lot sonde-captures) l’état d’une lecture
 import ecran_numeros_debutant from './de/numerosDebutant.js';   // (1er déc., lot debutant-5) Numéros de rangement : schéma, deux choix
 import ecran_cloture_simple from './de/clotureSimple.js';   // (1er déc.) « Clôturer l'année » simple
@@ -184,6 +185,7 @@ export default {
   ...ecran_rangement,
   ...ecran_ebay_crm,
   ...ecran_factures_acheteur,
+  ...ecran_recherche_voix,
   ...ecran_accessibilite,
   ...ecran_groupes,
   ...ecran_perso,

@@ -454,8 +454,8 @@ import { ventesSansPrix, corpsDemande, txsDuLien, estNuitParis, FENETRE_MS as FE
 import { VenduAilleurs, FeuillePrixAchat, poserDemandesPrix, abonnerDemandesPrix, lireDemandesPrix } from "./SaisieRapide.jsx";
 import { raisonsProposition, propositionsPourAchat, etatLot } from "./relierPropositions.js";
 import { ouvrirCompleter, EVT_COMPLETER, poserCompteurs as poserCompteursCpl, abonnerCompteurs as abonnerCompteursCpl, lireCompteurs as lireCompteursCpl } from "./completer/porte.js";
-import { VOIX, PHRASES_VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
-import { useEtatVoix, LigneVoix } from "./composants/voix.jsx";
+import { VOIX, ecouter, annulerVoix, arreterVoix, ecouteEnCours } from "./dicteeNavigateur.js";
+import { useEtatVoix, LigneVoix, phraseVoix, alignerLangueVoix } from "./composants/voix.jsx";   // (1er déc.) phrases traduites, langue de l'app
 import { lireDemandeAchat, lireRechercheLien, poserDemandeAchat } from "./raccourcisSiri.js";
 import RaccourcisClavier from "./RaccourcisClavier.jsx";
 import { MQ_ORDINATEUR, MQ_TABLETTE_LARGE, MQ_TABLETTE_ETROITE, dispositionTablette } from "./coque.js";
@@ -16889,8 +16889,9 @@ function MicDictee({ onText, onDirect, onErreur, titre = 'Dicter', nu = false, c
   React.useEffect(() => () => { if (!canalVoulu) annulerVoix(canal); }, [canal, canalVoulu]);
   if (!DICTEE_OK || refus) return null;
   const lancer = () => {
+    alignerLangueVoix();
     ecouter({ canal, onDirect: (t, fini) => { if (!fini && onDirect) onDirect(t); }, onFinal: (t) => onText(String(t).trim()),
-      onErreur: (code) => { if (onErreur) onErreur(code); else toast(PHRASES_VOIX[code] || PHRASES_VOIX.autre); if (code === 'refus') majRefus(); } });
+      onErreur: (code) => { if (onErreur) onErreur(code); else toast(phraseVoix(code)); if (code === 'refus' || code === 'service') majRefus(); } });
   };
   return (
     <Natif.BoutonIcone libelle={ecoute ? tr('commun.arreterDictee') : titre} icone={<Icon name="mic" size={20}/>} actif={ecoute} className={nu ? 'vrm-micro' : 'vrm-mic-dictee'} onClick={lancer}
@@ -36666,7 +36667,7 @@ function AppCoeur() {
   // Au téléphone, un APPUI LONG sur la loupe ouvre la recherche et écoute (le même canal
   // « loupe » que le micro : re-toucher arrête). Sans reconnaissance : l'appui long ne fait rien de plus.
   const erreurVoixLoupe = () => { setGsOpen(true); };
-  const dicterLoupe = () => ecouter({ canal: 'loupe', onDirect: (t, fini) => { if (!fini) directRecherche(t); }, onFinal: dicterRecherche, onErreur: erreurVoixLoupe });
+  const dicterLoupe = () => alignerLangueVoix() || ecouter({ canal: 'loupe', onDirect: (t, fini) => { if (!fini) directRecherche(t); }, onFinal: dicterRecherche, onErreur: erreurVoixLoupe });
   const micLoupe = <MicDictee nu canal="loupe" titre="Chercher à la voix" onDirect={directRecherche} onText={dicterRecherche} onErreur={erreurVoixLoupe}/>;
   const champRecherche = (mobile) => <RechercheVivante rendre={(fil)=>(
     <input ref={gsChampRef} type="search" className="vrm-recherche-champ" data-recherche-champ="" enterKeyHint="search" autoComplete="off" spellCheck={false}
@@ -37167,9 +37168,11 @@ function AppCoeur() {
         {/* (19 nov.) Un écran natif porte sa recherche dans sa liste : pas de barre du haut d'avant au-dessus de lui. */}
         {/* (20 nov.) Ventes en tableau : sa recherche est dans sa barre d'outils (une seule recherche) ; ⌘K garde le panneau ci-dessous. */}
         {ordi && !troisVolets && tab !== 'ventes' && tab !== 'journee' && <BarreHaut champ={null} ronds={<RondsBarreHaut onChercher={ouvrirRecherche} sansLoupe={ECRANS_AVEC_RECHERCHE.has(tab)}/>} poserSlot={setSlotBarre}/>}
+        {/* (1er déc., recherche vocale) Le micro ({micLoupe}) est dans CE champ : c'est la seule recherche montée à l'ordinateur
+            (`champRechercheOrdi` n'est rendu nulle part) — sans lui, Chrome ordinateur n'avait plus de recherche à la voix. */}
         {/* (19 nov., intégration) Trois volets (Ventes, Annonces natifs) : pas de barre du haut, mais la recherche (⌘K, « / »,
             « Tout sur le N° ») s'ouvre quand même — son panneau, gardé comme une feuille (banc garde-ecrans P5 à 1512). */}
-        {ordi && gsOpen ? <div className="vrm-recherche vrm-recherche-volets" data-recherche-zone="" data-recherche-ouverte="1" style={{ position: 'fixed', top: 12, left: 'calc(var(--n-l-laterale, 240px) + 24px)', right: 24, zIndex: 18500 }}><label className="vrm-barre-recherche" data-barre-recherche=""><Icon name="search" size={18}/>{champRecherche(false)}<BoutonScanRecherche/></label>{panneauRecherche}</div> : null}
+        {ordi && gsOpen ? <div className="vrm-recherche vrm-recherche-volets" data-recherche-zone="" data-recherche-ouverte="1" style={{ position: 'fixed', top: 12, left: 'calc(var(--n-l-laterale, 240px) + 24px)', right: 24, zIndex: 18500 }}><label className="vrm-barre-recherche" data-barre-recherche=""><Icon name="search" size={18}/>{champRecherche(false)}{micLoupe}<BoutonScanRecherche/></label>{panneauRecherche}</div> : null}
         <RepriseRetenue tab={tab} compteChoisi={!!compteSel&&compteSel!=='*'} effacerCompte={()=>setCompteSel('')}/>
         <BarreHautSlot.Provider value={ordi ? slotBarre : null}>
         <CibleNotif tab={tab} sub={platSub}/>

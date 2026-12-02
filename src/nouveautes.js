@@ -38,6 +38,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'argent-visuel', date: '2026-12-02', titre: 'Factures et prix en images', phrase: 'Anneaux, graphique et top 3 : moins de texte.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot ventes-relier-achat) docs/passation/2026-12-02-ventes-relier-achat.md : « Relier un achat » sur chaque vente ; l'annonce se relie seule.
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  // (1er déc., recherche vocale parfaite) docs/passation/2026-12-01-recherche-vocale.md : 5 langues, onde, arrêt au silence.
+  { id: 'recherche-vocale-parfaite', date: '2026-12-01', titre: 'Chercher à la voix, sans friction', phrase: 'Dis « numéro 124 » ou « vente Nike d’hier » : c’est trouvé.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot sonde-captures) docs/passation/2026-12-01-sonde-captures.md : une lecture pas encore faite ou en panne se dit.
   { id: 'sonde-captures', date: '2026-12-01', titre: 'Une lecture en attente se dit', phrase: 'Ventes et achats : en cours de lecture ou en panne, c’est écrit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot apercu-bordereaux) docs/passation/2026-12-01-apercu-bordereaux.md : l'attente suit chaque PDF, l'étiquette en grand.
