@@ -60,7 +60,8 @@ const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQ
 
 async function ouvrir(nav, { scheme = 'light', largeur = 1512, hauteur = 900, mobile = false, orion = false, L = LISTES, url = 'https://www.vinted.fr/catalog', E = null, mocks = null } = {}) {
   // Orion (iPhone) : le moteur WebKit n'est pas installé ici ; on joue Chromium avec l'agent et l'écran d'Orion sur iPhone.
-  const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
+  const ctx = await nav.newContext(Object.assign({ colorScheme: scheme, viewport: { width: largeur, height: hauteur } }, process.env.BANC_ECHELLE ? { deviceScaleFactor: Number(process.env.BANC_ECHELLE) } : {},   // BANC_ECHELLE=2 : captures à 2x (à montrer)
+    mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}, orion ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1 Orion/1.0' } : {}));
   const pg = await ctx.newPage();
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 200)));
@@ -215,12 +216,13 @@ const VC_OFF = { ok: true, compte: '777000111', liste: [{ nego: '170000001', pro
         await cap(t.pg, N('vinted-faire-offre'));
         await remplir(t.pg, '[data-offre-ach-prix="60001"]', '42');
         await clic(t.pg, '[data-offre-ach-proposer="60001"]');
-        let a = await lire(t.pg);
-        const conf = await sr(t.pg, 'const c = r.querySelector("[data-offre-ach-confirme]"); return c ? { v: c.getAttribute("data-offre-ach-confirme"), t: c.innerText } : null;');
-        dit(conf && conf.v === '4200' && /Proposer 42/.test(conf.t) && !a.envoyes.some((m) => m.action === 'offreAcheteurCarte'), `${T} Vinted : 42 € ⇒ SA confirmation « Proposer 42 € à l’acheteur ? », rien n’est parti`, JSON.stringify(conf));
-        await cap(t.pg, N('vinted-faire-offre-confirmer'));
-        await clic(t.pg, '[data-offre-ach-oui="60001"]');
         await t.pg.waitForTimeout(250);
+        let a = await lire(t.pg);
+        // 5.478 (Julien, 1er déc. : « comme l'offre de Vinted ; Envoyer part tout de suite ») : « Proposer » PART aussitôt
+        //    (aucune confirmation ajoutée) ; seule la garde du prix (sous le plancher) redemande le chiffre exact.
+        const parti = a.envoyes.filter((m) => m.action === 'offreAcheteurCarte');
+        const feuille = await sr(t.pg, 'const f = r.querySelector("[data-offre-acheteur=\\"60001\\"]"); return f ? { titre: (f.querySelector(".ov7-t b") || {}).textContent || "", euro: !!f.querySelector(".ov7-p i") } : null;');
+        dit(parti.length === 1 && parti[0].confirme === true && parti[0].prix === '42.00' && parti[0].gardeConfirmeC == null && feuille && feuille.titre === 'Faire une offre' && feuille.euro, `${T} Vinted : la feuille « Faire une offre » (prix en €) ; 42 € ⇒ « Proposer » part AUSSITÔT, sans confirmation ajoutée`, JSON.stringify({ parti, feuille }));
         const garde = await sr(t.pg, 'const c = r.querySelector("[data-offre-ach-confirme]"); return c ? { g: c.getAttribute("data-offre-garde"), t: c.innerText } : null;');
         dit(garde && garde.g === '4200' && /Oui, proposer 42/.test(garde.t) && /45/.test(garde.t) && /proposer quand même/.test(garde.t) && !/accepter/i.test(garde.t), `${T} Vinted : sous le plancher (45 €) ⇒ la garde DIT le chiffre (« proposer », jamais « accepter »), « Oui, proposer 42 € »`, JSON.stringify(garde));
         await cap(t.pg, N('vinted-faire-offre-garde'));

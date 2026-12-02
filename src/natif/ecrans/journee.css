@@ -6,3 +6,14 @@
   /* Un bénéfice pas su est LA PORTE qui le complète : le mot en accent, à la place du chiffre (jamais « — pas calculé »). */
   .n-tuile[data-v2-porte] .n-tuile-valeur { color: var(--n-accent); }
 }
+
+/* (1er déc., lot debutant-1) LE GESTE DU JOUR en tête : pleine largeur au téléphone, à sa mesure à l'ordinateur ;
+   sa place tenue pendant la lecture (la zone d'un contrôle, 44). */
+.n-geste-jour-place { height: var(--n-cible, 44px); margin: 4px var(--n-marge, 16px) 16px; }
+/* La colonne est `display: contents` au téléphone : la marge se pose sur le bloc du bouton (les 16 px des groupes). */
+[data-tb="geste"] .n-bouton-bloc { display: flex; width: auto; margin: 4px var(--n-marge, 16px) 16px; }
+[data-tb="geste"] .n-bouton { width: 100%; }
+@media (min-width: 900px) {
+  [data-tb="geste"] .n-bouton-bloc { display: inline-flex; align-self: flex-start; }
+  [data-tb="geste"] .n-bouton { width: auto; min-width: 280px; padding-inline: 24px; }
+}

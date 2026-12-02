@@ -18,6 +18,7 @@ import { Rangee, Vignette } from '../Rangee.jsx';
 import { Pastille } from '../Pastille.jsx';
 import '../ventes-lisibles.css';
 import { morceauxMarqueTaille } from '../../ventes/marqueTaille.js';
+import { AchatRangee } from './liensVente.jsx';   // (2 déc.) « Relier un achat » / « Relié »
 import { MetaVente, useAchatRange } from './rangeeVente.jsx';   // (25 nov., ventes-rangee) la rangée compacte, la même partout
 import { texteNet } from '../../coutReel.js';
 import { ParPaquets } from '../../composants/ParPaquets.jsx';   // (22 nov., latence) la liste des ventes au téléphone posée par paquets
@@ -95,6 +96,12 @@ export function VentesListeTel({ lignes, avant = null, prix = (l) => (l.prix == 
 // (25 nov., lot ventes-rangee — Julien : « c'est atroce ») La rangée COMPACTE de « Terminées », la même que « À envoyer » et
 // « En route » (src/natif/ecrans/rangeeVente.jsx) : photo de 56, titre (deux lignes au plus) et prix à droite, puis UNE ligne
 // « site · N° · taille · état · compte · date · transporteur ». L'achat (Relier, prix d'achat) au balayage, quand il manque.
+// (2 déc., lot ventes-relier-achat) Le pied : « Relier un achat » ou « ✓ Relié » (src/natif/ecrans/liensVente.jsx), puis la facture.
+const piedTerminee = (a, l, achat, factureDe, Icon) => {
+  const g = (a && (a.relie === true || a.ouvrir)) || achat.pied ? <AchatRangee a={a} titre={l.titre} Icon={Icon} pied={achat.pied}/> : null;
+  const f = factureDe ? factureDe(l) : null;
+  return g && f ? <>{g}{f}</> : (g || f || null);
+};
 function LigneTermineeTel({ l, prix, motEtat, jour, nomSite, logoTransporteur, PlaqueN, Photo, onOuvrir, attrsDe, achatDe, factureDe = null, Icon }) {
   const mot = l.etat ? motEtat(l.etat) : '';
   const cat = categorieVente(mot);
@@ -110,7 +117,7 @@ function LigneTermineeTel({ l, prix, motEtat, jour, nomSite, logoTransporteur, P
       plaque={<MetaVente site={l.site} nomSite={l.site ? nomSite(l.site) : ''} num={l.num} taille={taille} etat={mot ? { cle: cat, mot, etiquette: <Pastille ton="neutre">{mot}</Pastille> } : null}
         morceaux={[l.compte, l.detail, jour(l.t)]} transporteur={l.tr && l.tr.cle ? { cle: l.tr.cle, nom: l.tr.nom || '', logo: logoTransporteur(l.tr) } : null}/>}
       // (29 nov., lot factures-acheteur) « Envoyer la facture » SOUS la rangée, à côté de la vente (compte Pro seulement).
-      pied={achat.pied || (factureDe ? factureDe(l) : null)} actions={achat.actions.length ? achat.actions : null}
+      pied={piedTerminee(a, l, achat, factureDe, Icon)} actions={achat.actions.length ? achat.actions : null}
       onClick={onOuvrir ? () => onOuvrir(l) : null} fin={null} className="n-vr"
       // L'IDENTITÉ de SA vente (`attrsDe` = `ficheToutes` : attrsFicheLigne, n° de transaction) posée sur la rangée (§5).
       attrs={{ 'data-toutes-vente': l.site, 'data-toutes-id': l.id, 'data-toutes-compte': l.compte || '', 'data-ordre-t': l.t != null ? String(l.t) : '', 'data-vt-statut': cat, 'data-vr-achat': a ? (achat.libre ? 'libre' : 'connu') : '', ...attrsDe(l) }}/>

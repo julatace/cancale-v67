@@ -627,7 +627,7 @@ titre du README.
   shop_cancale **hors capture** — la retirer le ferait « revenir tout le temps »
   (l'inverse de ce qu'il veut). Les commentaires d'historique restent (ils
   encodent le POURQUOI de règles de sécurité ; les retirer inviterait la
-  régression). Le lien Vercel `shopcancale35-7638s-projects` est son **vrai**
+  régression). Le lien Vercel `<équipe-vercel>` est son **vrai**
   projet de déploiement (le toucher casserait le lien Réglages→env) ; le
   `.gs` Firebase est un script mort non livré. Les deux sont signalés, pas
   modifiés en douce.

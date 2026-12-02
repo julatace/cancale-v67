@@ -46,6 +46,7 @@ import { configurationRelances } from './relances-essai.js';
 // (11 nov., lot ventes-lot) Une vente de plusieurs articles : la règle de l'app (src/venteLot.js),
 // COPIE refabriquée par `node scripts/audit-ventes-lot.cjs --recopie` — jamais modifiée à la main.
 import { resumeVenteLot, lignesFactureLot } from './vente-lot-regle.js';
+import { langueFacture, langueFactureValide } from '../../src/facturePro/langues.js';   // (1er déc.) la langue par la destination
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -355,6 +356,8 @@ export async function emettre(owner, corps, res) {
     ...(lot ? { lignes: lot.lignes } : {}),
     acheteur: { nom: preuve.acheteur.nom.slice(0, 200), adresse: preuve.acheteur.adresse.slice(0, 600), email: preuve.acheteur.email.slice(0, 200) },
     designation: (String(corps.designation || '').trim() || preuve.designation).slice(0, 400),
+    // (1er déc.) Le détail de l'article, vu et corrigé par le vendeur dans la feuille (chaînes courtes, ./langues.js).
+    ...(corps.details && typeof corps.details === 'object' ? { details: corps.details } : {}),
     centimes: preuve.centimes,
     venteLe: preuve.venteLe,
     reference: tx, plateforme: 'Vinted',
@@ -373,7 +376,10 @@ export async function emettre(owner, corps, res) {
   }
   const emiseLe = Date.now();
   // (10 nov., lot T) « Facture en anglais » : choisie à l'émission, figée dans l'instantané.
-  const contenu = contenuFacture(cfg, vente, { numero, emiseLe, langue: corps.langue === 'en' ? 'en' : 'fr' });
+  // (1er déc.) La langue : celle que le vendeur a gardée ou changée sur la puce de la feuille ; sans choix
+  // (envoi automatique), la DESTINATION de l'acheteur (src/facturePro/langues.js), sinon sa langue à lui.
+  const langue = langueFactureValide(corps.langue) || langueFacture({ pays: preuve.pays, paysVinted: preuve.paysVinted, langueVendeur: corps.langueVendeur }).langue;
+  const contenu = contenuFacture(cfg, vente, { numero, emiseLe, langue });
   const data = {
     ...(ligne || {}), type: 'facture_pro', number: numero, status: 'emise', contenu,
     emiseLe: contenu.emiseLe, transaction: tx, account: String(corps.compte || (ligne && ligne.account) || '').slice(0, 80),
@@ -575,7 +581,7 @@ export async function routeFacturePro(req, res, { vendeur, corps, acces, cloison
   if (acces === false) return repondre(res, 402, { erreur: 'abonnement', message: 'Ton abonnement VRM est coupé : la facturation est en pause.' });
   if (action === 'boite-poser') return boitePoser(owner, corps, res);
   if (action === 'boite-essai') return boiteEssai(owner, res, vendeur.langue);
-  if (action === 'emettre') return emettre(owner, corps, res);
+  if (action === 'emettre') return emettre(owner, { ...corps, langueVendeur: vendeur.langue }, res);
   if (action === 'envoyer') return envoyer(owner, corps, res);
   if (action === 'avoir') return avoir(owner, corps, res);
   // (29 nov., lot factures-acheteur) Le LIEN signé de la facture pour l'acheteur (api/_lib/facture-lien.js).

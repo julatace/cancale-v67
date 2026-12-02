@@ -10,6 +10,8 @@ entre les onglets ». Le 18 nov. : l'app qu'il trouve belle sur iPhone, c'est Ap
 titres, listes groupées, barre d'onglets standard, feuilles, gestes de balayage, trois volets à l'ordinateur. Un seul
 style, pas de réglage « Style », pas d'« Ancien design ». Moins de CSS = onglets plus rapides.
 
+## 0 quater. (1er déc. 2026, Julien : « Passe à 15 px ») L'ÉCHELLE TYPOGRAPHIQUE : corps 15/22, titre d'écran 28 (26 à l'ordinateur), affiche 34 — §1 « Typo » ci-dessous, `DESIGN.md` §2. Récit : `docs/passation/2026-12-01-typo-15.md`.
+
 ## 0 ter. ⚠️⚠️ (25 nov. 2026, décision de Julien : « fais entre les deux, la couleur », puis « gris moyen c'est d'accord ») LE CLAIR PAR DÉFAUT EST LE GRIS MOYEN — page `--n-fond` **#878B92** (latérale #999DA3, un cran plus claire), cartes `--n-carte` #F1F2F4 / `--n-carte-2` #E3E5E9, contour #B9BDC3, encre #0E0F12 (5,60:1 sur la page), corps #16181C, secondaire `--n-encre-2` #1F2226 (posé aussi sur la page : 4,67:1 ; 14,3:1 sur la carte), accent = plein = « à faire » #19222C (4,70:1 sur la page, 16:1 sous le blanc du plein). Sur un gris moyen, ni l'encre ni le blanc n'ont de marge : tout texte posé sur la page est à l'encre, jamais un gris clair ni du blanc (3,9:1). Le mode sombre (#1C1C20) ne change pas. Récit : `docs/passation/2026-11-25-gris-moyen.md`. Les valeurs claires du tableau §1 ci-dessous sont celles d'avant (la vérité est `src/natif/jetons.css`).
 
 ## 0 bis. ⚠️⚠️ (22 nov. 2026, décision de Julien : « un mélange de 2 et 1 », « j'aime bien en noir ») L'ACCENT EST L'ENCRE NOIRE (`--n-accent` #16181D, nuit #F4F4F5) — fond #F4F4F2, carte héros à l'encre sur Aujourd'hui (`Heros`, `ActionsRondes`, `GrapheJours`, `Etincelle`, `Repartition`), vert seulement pour un écart positif ou « fait » ; récit `docs/passation/2026-11-22-style-clarte.md`. Le reste de §0 (mesures, étiquettes) tient ; « vert sapin » y est remplacé par l'encre.
@@ -50,11 +52,18 @@ onglet actif, capitales, violet et rouge hors doublon — mutations comprises).
 Pas de violet. Plus aucun bleu vif (#0068D6, #0071E3, #0A84FF, #409CFF… et leurs dérivés) : un logo de MARQUE seulement
 (fichiers nommés par l'audit). Pas de dégradé (sauf la jauge et la carte du mois). Flou : barre de titre et barre d'onglets.
 
-**Typo** : `-apple-system, "SF Pro Text", "Inter", system-ui, sans-serif`, chiffres tabulaires.
-Titre d'écran 22/28 700 · titre de section 15/20 700 (en minuscules, encre) · titre de barre 15/20 600 · corps 14/20 400
-(500 pour un contrôle, 600 pour un prix) · secondaire 13/18 · méta 12/16 (en-tête de groupe 12/16 500, gris, EN MINUSCULES) ·
-libellé d'onglet 10,5/12 500 (600 actif) · chiffre d'affiche 30/36 700. **Jamais de capitales** (`text-transform: uppercase`
-seulement sur la plaque du N° et le champ où l'on tape un N°).
+**Typo** (⚠️ 1er déc. 2026, Julien : « Passe à 15 px, fais quelque chose de mieux et de plus pro » — remplace l'échelle
+réduite du 21 nov. ; la vérité est `src/natif/jetons.css`, la justification taille par taille `DESIGN.md` §2) :
+`-apple-system, "SF Pro Text", "Inter", system-ui, sans-serif`, chiffres tabulaires (`--n-chiffres`) pour les montants, les N°
+et les compteurs. Sept tailles au rapport ≈ 1,2 — **12 · 13 · 15 · 17 · 22 · 26/28 · 34** :
+chiffre d'affiche 34/40 700 (`--n-t-affiche`, approche -0,02 em) · titre d'écran **28/34 700 au téléphone, 26/32 à
+l'ordinateur** (`--n-t-grand`, -0,02 em) · chiffre de case 22/28 600 (`--n-t-chiffre`) · titre de section 17/24 600
+(`--n-t-section`, en minuscules, encre, -0,01 em) · titre de barre 17/22 600 (`--n-t-barre`) · **corps 15/22 400**
+(`--n-t-corps` ; 600 pour un prix, `-fort`) · contrôle 15/20 500 (`--n-t-controle`) · légende 13/18 (`--n-t-second`) ·
+en-tête de groupe 13/18 600 gris EN MINUSCULES (`--n-t-groupe`) · méta 12/16 (`--n-t-legende`) · libellé d'onglet 10,5/12 500
+(hors échelle). Interlignes au pas de 2, hauteurs de bloc au pas de 4. **Jamais de capitales** (`text-transform: uppercase`
+seulement sur la plaque du N° et le champ où l'on tape un N°). Gardes : `scripts/audit-design-md.cjs` (D5 l'échelle),
+banc `scripts/bancs/typo-15.cjs`.
 
 **Mesures** : grille de 4 ; marges de page 16 ; contrôles DESSINÉS à 36 (rayon 8, contour 1 px `--n-bord`) dans une ZONE
 tactile de 44 (bordure transparente de 4 px en haut et en bas, `background-clip: padding-box`) ; rangées ~56 (vignette 48
@@ -80,8 +89,8 @@ dessiné. UNE recherche, en tête de la liste. Clavier : ↑ ↓ Entrée Échap,
 
 Référence : la feuille « Plus » / Paramètres (listes groupées iOS). Partout :
 - fond à peine teinté, GROUPES blancs arrondis (rayon 12, contour fin, ombre très douce — §0), rangées 44–56 : icône grise fine
-  20 à gauche (facultative), libellé 14, valeur ou pastille alignée à droite, chevron gris ; séparateurs de 1 px en retrait ;
-- en-tête de groupe en minuscules grises (12/500), pied de groupe en gris (12) seulement s'il est indispensable ;
+  20 à gauche (facultative), libellé 15, valeur ou pastille alignée à droite, chevron gris ; séparateurs de 1 px en retrait ;
+- en-tête de groupe en minuscules grises (13/600), pied de groupe en gris (12) seulement s'il est indispensable ;
 - un écran = un grand titre + des groupes ; le détail est derrière le toucher de la rangée (page poussée ou feuille) ;
 - AUCUNE carte décorée, aucune ombre forte, aucun texte d'explication permanent (un « ? » discret si besoin), aucun lien souligné,
   aucun bouton gris pleine largeur ; un seul plein (à l'encre) par écran, sinon des boutons à contour, des actions en texte ou des rangées ;
