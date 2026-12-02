@@ -7,7 +7,7 @@ export default {
   "ars.gr.fraisSous": "Spese, abbonamenti, pacchetti",
   "ars.gr.rapports": "Report da condividere",
   "ars.gr.rapportsSous": "Bilancio e report del mese, in PDF",
-  "ars.fac.vide": "Nessuna fattura da fare",
+  "ars.fac.vide": "Niente da fatturare",
   "ars.fac.videDetail": "Una vendita a un professionista ne creerà una qui.",
   "ars.fac.creer": "Crea una fattura",
   "ars.pm.sur": {
@@ -30,5 +30,28 @@ export default {
   },
   "ars.pm.fourchette": "da {min} a {max} €",
   "ars.pm.regleListe": "Il prezzo abituale è il prezzo di mezzo delle tue vendite concluse: metà venduta a più, metà a meno. Almeno 2 vendite per modello e taglia, i più venduti prima.",
-  "ars.pm.parReference": "Valore per riferimento"
+  "ars.pm.parReference": "Valore per riferimento",
+  "ars.pm.plage": "{min}–{max} €",
+  "ars.pm.valeur": "Valore dello stock",
+  "ars.pm.couverture": {
+    "one": "{n} annuncio su {total}",
+    "other": "{n} annunci su {total}"
+  },
+  "ars.pm.grapheTitre": "Vendite per modello",
+  "ars.pm.top": "Più venduti",
+  "ars.pm.parModele": "Per modello",
+  "ars.pm.chercher": "Modello o taglia",
+  "ars.pm.stock": "{n} in stock",
+  "ars.fe.titre": "Fatturazione elettronica",
+  "ars.fe.pret": "Pronto per il 2027",
+  "ars.fe.aPreparer": "Da preparare",
+  "ars.fe.savoir": "Scopri di più",
+  "ars.tu.releve": "Importa un estratto",
+  "ars.tu.facture": "Aggiungi una fattura ricevuta",
+  "ars.tva.titre": "Soglia IVA {annee}",
+  "ars.tva.pct": "{p} %",
+  "ars.tva.auMoins": "almeno",
+  "ars.tva.reste": "Restano {v}",
+  "ars.tva.resteAuPlus": "Restano al massimo {v}",
+  "ars.tva.deja": "Fatturi già l’IVA"
 };

@@ -7,7 +7,7 @@ export default {
   "ars.gr.fraisSous": "Ausgaben, Abos, Pakete",
   "ars.gr.rapports": "Berichte zum Teilen",
   "ars.gr.rapportsSous": "Monatsbilanz und -bericht, als PDF",
-  "ars.fac.vide": "Keine Rechnung zu erstellen",
+  "ars.fac.vide": "Nichts zu berechnen",
   "ars.fac.videDetail": "Ein Verkauf an ein Unternehmen erstellt hier eine.",
   "ars.fac.creer": "Rechnung erstellen",
   "ars.pm.sur": {
@@ -30,5 +30,28 @@ export default {
   },
   "ars.pm.fourchette": "von {min} bis {max} €",
   "ars.pm.regleListe": "Der übliche Preis ist der mittlere Preis deiner abgeschlossenen Verkäufe: die Hälfte ging teurer weg, die andere günstiger. Mindestens 2 Verkäufe pro Modell und Größe, Bestseller zuerst.",
-  "ars.pm.parReference": "Wert nach Referenz"
+  "ars.pm.parReference": "Wert nach Referenz",
+  "ars.pm.plage": "{min}–{max} €",
+  "ars.pm.valeur": "Bestandswert",
+  "ars.pm.couverture": {
+    "one": "{n} von {total} Anzeigen",
+    "other": "{n} von {total} Anzeigen"
+  },
+  "ars.pm.grapheTitre": "Verkäufe nach Modell",
+  "ars.pm.top": "Bestseller",
+  "ars.pm.parModele": "Nach Modell",
+  "ars.pm.chercher": "Modell oder Größe",
+  "ars.pm.stock": "{n} auf Lager",
+  "ars.fe.titre": "E-Rechnung",
+  "ars.fe.pret": "Bereit für 2027",
+  "ars.fe.aPreparer": "Einzurichten",
+  "ars.fe.savoir": "Mehr erfahren",
+  "ars.tu.releve": "Kontoauszug importieren",
+  "ars.tu.facture": "Erhaltene Rechnung hinzufügen",
+  "ars.tva.titre": "USt-Schwelle {annee}",
+  "ars.tva.pct": "{p} %",
+  "ars.tva.auMoins": "mindestens",
+  "ars.tva.reste": "Noch {v}",
+  "ars.tva.resteAuPlus": "Noch höchstens {v}",
+  "ars.tva.deja": "Du berechnest schon USt"
 };

@@ -69,7 +69,8 @@ import { JaugesSeuils, AVenirCartes } from '../natif/ecrans/ArgentVisuel.jsx';  
 import { useObjectifMois } from '../App.jsx';
 import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif } from '../design/carteChiffres.js';
-import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton } from '../natif/index.js';
+import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille, Groupe as NGroupe } from '../natif/index.js';
+import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
 import '../natif/ecrans/argent.css';   // (20 nov., lot argent-natif) Mois au style natif §2 bis
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : déclarer, ventes sans prix d'achat   // (17 nov., phase 2) Argent · Mois
 import { BoutonV2, BoutonIconeV2, SegmentV2 } from '../designV2/BoutonV2.jsx';
@@ -1166,6 +1167,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
   // En attente · Comptabilisées, la liste (le même tableau) ou un état vide dessiné ; les cartes d'hier dessous.
   // (20 nov., lot argent-natif) Au téléphone, « Argent » est le grand titre de la coque : l'écran ne le redit pas.
   const pleinFacture = <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} titre={tr('compta.nouvelleFacture')} attrs={{ 'data-v2-principal': 'facture', 'data-fac-principal': '' }} onClick={()=>setShowForm(true)}>{tr('v2.fac.nouvelle')}</BoutonV2>;
+  const facAucune = !search.trim() && !(counters.attente > 0) && !(counters.comptabilisees > 0);
   if (designV2 && argentNav) return (
     <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
       <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
@@ -1175,8 +1177,9 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/></div> : null}
         {argentNav}
       </header>
-      <div className="v2-fac-outils" data-v2-fac-outils="">
-        <div className="v2-fac-champ"><ChampRecherche valeur={searchInput} onChange={(v)=>{ setSearchInput(v); setSearch(v); setPage(null); }} placeholder={tr('v2.fac.chercher')} label={tr('v2.fac.chercher')} data-v2-fac-recherche=""/></div>
+      {/* (2 déc., lot argent-v2) Aucune facture du tout : ni recherche ni onglets (rien à chercher, « 0 · 0 ») ; « ⋯ » reste. */}
+      <div className="v2-fac-outils" data-v2-fac-outils="" data-fac-aucune={facAucune ? '1' : undefined}>
+        <div className="v2-fac-champ" hidden={facAucune}><ChampRecherche valeur={searchInput} onChange={(v)=>{ setSearchInput(v); setSearch(v); setPage(null); }} placeholder={tr('v2.fac.chercher')} label={tr('v2.fac.chercher')} data-v2-fac-recherche=""/></div>
         {ordiFac ? null : <SiVentePro deps={DEPS_FACTURE} oui={pleinFacture}/>}
         <BoutonIconeV2 icone={<Icon name="more" size={22}/>} label={tr('compta.autresActionsFactures')} onClick={()=>setMenuFac(true)} attrs={{ 'data-fac-plus': '', 'aria-haspopup': 'dialog', 'aria-expanded': menuFac }}/>
       </div>
@@ -1193,18 +1196,20 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
           geste d'abord : « À envoyer » (les factures Pro) en tête, avant la liste des reçus et son état vide (une ligne). */}
       {showPro && <FicheFacturation deps={DEPS_FACTURE}/>}
       <FacturesAEnvoyer deps={DEPS_FACTURE}/>
-      <SegmentV2 label={tr('compta.factures')} value={zone} onChange={(z)=>{ setZone(z); setPage(null); }} attrs={{ 'data-fac-zones': '' }}
-        options={[{ v: 'attente', l: tr('compta.attente'), n: counters.attente }, { v: 'comptabilisees', l: tr('compta.comptabilisees'), n: counters.comptabilisees }]}/>
+      {facAucune ? null : <SegmentV2 label={tr('compta.factures')} value={zone} onChange={(z)=>{ setZone(z); setPage(null); }} attrs={{ 'data-fac-zones': '' }}
+        options={[{ v: 'attente', l: tr('compta.attente'), n: counters.attente }, { v: 'comptabilisees', l: tr('compta.comptabilisees'), n: counters.comptabilisees }]}/>}
       {search.trim() ? <p className="v2-ar-reste" style={{margin:0}}>{trj('compta.resultatsDansToutes', { n: fullList.length, search: search })}</p> : null}
       {/* (1er déc., lot argent-simple) « En attente » vide, sans recherche : un état vide beau, UNE phrase, UN geste (secondaire
           s'il n'y a aucune vente Pro — le plein reste au titre quand il y en a une). */}
       {list.length === 0 && !search.trim() && zone === 'attente'
         ? <SiVentePro deps={DEPS_FACTURE}
-            oui={<div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span><b>{tr('compta.aucuneFactureAttente')}</b></div>}
-            non={<div className="v2-fac-vide v2-fac-vide-beau" data-factures-vide={zone} data-fac-vide-beau="">
-              <span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={28}/></span>
-              <span className="v2-fac-vide-texte"><b>{tr('ars.fac.vide')}</b><span>{tr('ars.fac.videDetail')}</span></span>
-              <Bouton variante="secondaire" icone="plus" onClick={()=>setShowForm(true)} data-fac-vide-geste="">{tr('ars.fac.creer')}</Bouton></div>}/>
+            oui={<div className="v2-fac-vide ars-fac-heros" data-factures-vide={zone}><span className="ars-fac-heros-ic" aria-hidden="true"><Icon name="receipt" size={30}/></span><b className="ars-fac-heros-titre">{tr('compta.aucuneFactureAttente')}</b></div>}
+            non={<div className="v2-fac-vide v2-fac-vide-beau ars-fac-heros" data-factures-vide={zone} data-fac-vide-beau="">
+              {/* (2 déc., lot argent-v2 — « je ne veux plus de texte ») l'état principal : une grande icône, trois mots, UN geste ; la phrase sous « Pourquoi ? ». */}
+              <span className="ars-fac-heros-ic is-fait" aria-hidden="true"><Icon name="check" size={32}/></span>
+              <b className="ars-fac-heros-titre">{tr('ars.fac.vide')}</b>
+              <Bouton variante="secondaire" icone="plus" onClick={()=>setShowForm(true)} data-fac-vide-geste="">{tr('ars.fac.creer')}</Bouton>
+              <Pourquoi>{tr('ars.fac.videDetail')}</Pourquoi></div>}/>
       : list.length === 0
         ? <div className="v2-fac-vide" data-factures-vide={zone}><span className="v2-fac-vide-ic" aria-hidden="true"><Icon name="receipt" size={24}/></span>
             <b>{search.trim() ? <>{tr('compta.aucuneFactureTrouvee')} {search} ».</> : zone === 'attente' ? tr('compta.aucuneFactureAttente') : tr('compta.aucuneFactureComptabilisee')}</b>
@@ -2010,10 +2015,11 @@ function BanqueEtFacturesRecues({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff
     return M.achatsConnusDe({ lignes });
   }, [M, achatsLus, recus, panelOff]);
   return (
-    <>
-      <BanqueCarteL deps={DEPS_BANQUE} versementsAutres={versementsAutres} achats={achats} />
-      <FacturesRecuesCarteL deps={DEPS_BANQUE} achats={achats} />
-    </>
+    // (2 déc., lot argent-v2) Deux tuiles côte à côte (icône + verbe) tant que rien n'est rangé ; une liste prend toute la largeur.
+    <div className="ars-tuiles" data-ars-tuiles="">
+      <BanqueCarteL deps={DEPS_BANQUE} versementsAutres={versementsAutres} achats={achats} icone={<Icon name="wallet" size={26}/>} />
+      <FacturesRecuesCarteL deps={DEPS_BANQUE} achats={achats} icone={<Icon name="doc" size={26}/>} />
+    </div>
   );
 }
 // ── (3 nov.) LES REGISTRES : LIVRE DES RECETTES ET REGISTRE DES ACHATS ──────
@@ -2596,6 +2602,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
   // ── SUPER PDP : SA connexion (le navigateur ne relit jamais ses identifiants)
   // Trois états : `undefined` en cours · `null` pas su · l'objet du serveur.
   const [spdp, setSpdp] = React.useState(undefined);
+  const [feOuverte, setFeOuverte] = React.useState(false);   // (2 déc., lot argent-v2) la feuille pas à pas
   const relireSpdp = React.useCallback(() => lireSuperPdp(enTeteSession()).then((j) => setSpdp(j)), []);
   React.useEffect(() => { let mort = false; lireSuperPdp(enTeteSession()).then((j) => { if (!mort) setSpdp(j); }); return () => { mort = true; }; }, []);
   const [spEnv, setSpEnv] = React.useState('sandbox');
@@ -2693,39 +2700,31 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
   const peutFacturer = etat.ok && nuage;
   const raisonGrise = !etat.ok ? etat.raison : !nuage ? "Je relis d'abord les numéros de facture déjà donnés." : '';
   const parPlat = recap ? Object.entries(recap.parPlateforme) : [];
-  return (
-    <Card style={{ padding: 0, overflow: 'hidden' }}>
+  // (2 déc., lot argent-v2 — Julien : « moche », « je ne veux plus de texte ») Au premier niveau, UNE rangée : l'icône, le nom,
+  // l'état (prêt / à préparer / « — » pas su). Tout le reste — plateforme, récap du mois, factures, ce que dit la réforme —
+  // vit dans une feuille pas à pas (mêmes données, mêmes gestes, mêmes data-*), le jargon dedans seulement.
+  const etatCourt = etat.etat === 'encours' ? '' : etat.ok ? tr('ars.fe.pret') : etat.etat === 'passu' ? '—' : tr('ars.fe.aPreparer');
+  const numEtape = (n) => <span className="ars-fe-etape" aria-hidden="true">{n}</span>;
+  const corps = (
+    <div className="ars-fe-corps">
       <div data-fe-carte data-fe-etat={etat.etat} data-fe-nuage={nuage ? '1' : '0'}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '13px 16px', borderBottom: `1px solid ${C.border}`, flexWrap: 'wrap' }}>
-          {chip('doc')}
-          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: C.text }}>{tr('compta.facturationElectronique')}</div>
-            <div className="vrm-aide" style={{ fontSize: 11, color: C.muted, marginTop: 1 }}>{tr('compta.connecteSuperPdp')}</div>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '0 0 13px', borderBottom: `1px solid ${C.border}`, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 200px', minWidth: 0, fontSize: 13, color: C.muted, fontWeight: 600 }}>{tr('achats.mois')}</div>
           <select value={ym} onChange={(e) => { setYm(e.target.value); setMsg(''); }} aria-label={tr('achats.mois')} data-fe-mois
             style={{ border: `1px solid ${C.border}`, background: C.bg, color: C.text, borderRadius: 12, padding: '8px 10px', fontSize: 13, fontFamily: 'inherit', fontWeight: 600 }}>
             {mois.map((m) => <option key={m} value={m}>{libelleYm(m)}</option>)}
           </select>
         </div>
 
-        <div className="vrm-fe-trois" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', borderBottom: `1px solid ${C.border}` }}>
-          {[
-            ['Ce que VRM prépare', 'Une facture électronique par vente, et le récap du mois de tes ventes aux particuliers.'],
-            ["Où l'envoyer", "Super PDP : connecte TON compte ci-dessous. Ailleurs : dépose-les toi-même."],
-            ['À partir de quand', 'Septembre 2027 pour les micro-entreprises — à vérifier sur impots.gouv.fr.'],
-          ].map(([t, d], i) => (
-            <div key={t} data-fe-explique={i} style={{ padding: '12px 16px', borderTop: `1px solid ${C.border}`, marginTop: -1 }}>
-              <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{t}</div>
-              <div style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginTop: 4 }}>{d}</div>
-            </div>
-          ))}
-        </div>
-
         {/* ── SUPER PDP : SON compte ── */}
         <div data-spdp data-spdp-etat={spdp === undefined ? 'encours' : spdp === null ? 'passu' : spdp.connecte ? 'connecte' : spdp.illisible ? 'illisible' : 'deconnecte'} style={{ padding: '14px 16px', borderBottom: `1px solid ${C.border}` }}>
-          <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{tr('compta.plateformeAgreeeSuper')}</div>
+          <div className="ars-fe-titre">{numEtape(1)}{tr('compta.plateformeAgreeeSuper')}</div>
           {spdp === undefined && <div style={{ fontSize: 13, color: C.muted, marginTop: 8 }}>{tr('compta.jeLisConnexion')}</div>}
-          {spdp === null && <div style={{ fontSize: 13, color: C.muted, marginTop: 8, lineHeight: 1.55 }}>{tr('compta.connexionSuperPdp')} <button type="button" onClick={() => { setSpdp(undefined); relireSpdp(); }} className="sb-touche" style={{ ...btn2(true), padding: '4px 10px', marginLeft: 4 }}>{tr('ranger.reessayer')}</button></div>}
+          {/* (2 déc., lot argent-v2) pas lu : un état discret, « — » et « Réessayer » en lien ; la phrase sous « Pourquoi ? ». */}
+          {spdp === null && <div className="ars-fe-passu" data-spdp-passu="" style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}>
+            <span style={{ fontSize: 20, fontWeight: 700, color: C.text }}>—</span>
+            <button type="button" onClick={() => { setSpdp(undefined); relireSpdp(); }} className="sb-lien" data-spdp-reessayer="">{tr('ranger.reessayer')}</button>
+            <Pourquoi>{tr('compta.connexionSuperPdp')}</Pourquoi></div>}
           {spdp && spdp.connecte && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
             <div style={{ flex: '1 1 220px', fontSize: 13, color: C.text, lineHeight: 1.5 }} data-spdp-env={spdp.env}>
               <strong>{tr('compta.connecteSuperPdp2')}</strong> · {ENV_LIBELLE[spdp.env] || spdp.env}{spdp.env === 'sandbox' ? tr('compta.rienPartReellement') : ''}
@@ -2756,7 +2755,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
 
         {/* ── RÉCAP E-REPORTING ── */}
         <div style={{ padding: '14px 16px', borderBottom: `1px solid ${C.border}` }}>
-          <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{trj('compta.declarationVentesAdministration', { libelleYm: libelleYm(ym) })}</div>
+          <div className="ars-fe-titre">{numEtape(2)}{trj('compta.declarationVentesAdministration', { libelleYm: libelleYm(ym) })}</div>
           {!recap ? (
             <div style={{ fontSize: 13, color: C.muted, marginTop: 8, lineHeight: 1.55 }} data-fe-recap-etat={calc.etat}>
               {calc.etat === 'encours' ? tr('stats.jeLisVentes') : tr('compta.jeAiPu2')}
@@ -2783,7 +2782,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
 
         {/* ── FACTURES FACTUR-X ── */}
         <div style={{ padding: '14px 16px' }}>
-          <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{trj('compta.facturesElectroniquesVentes', { libelleYm: libelleYm(ym) })}</div>
+          <div className="ars-fe-titre">{numEtape(3)}{trj('compta.facturesElectroniquesVentes', { libelleYm: libelleYm(ym) })}</div>
           {raisonGrise && <div data-fe-raison style={{ marginTop: 8, fontSize: 13, color: C.text, lineHeight: 1.55, border: `1px solid ${C.border}`, background: C.bg, borderRadius: 12, padding: '10px 12px' }}>
             {raisonGrise}{!etat.ok && etat.geste ? <span style={{ color: C.muted }}> {etat.geste}</span> : null}
           </div>}
@@ -2819,7 +2818,34 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
           <div className="vrm-aide" style={{ fontSize: 11, color: C.muted, marginTop: 10, lineHeight: 1.5 }}>{tr('compta.numerosFxAaaa')} <Pourquoi label={tr('compta.fichierConforme')}>{tr('compta.conformiteFichierEte')}</Pourquoi></div>
         </div>
       </div>
-    </Card>
+      {/* Ce que dit la réforme, et les trois repères d'avant : sous « En savoir plus », jamais au premier niveau. */}
+      <details className="ars-fe-savoir" data-fe-savoir="">
+        <summary>{tr('ars.fe.savoir')}</summary>
+          <div className="vrm-fe-trois" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', borderBottom: `1px solid ${C.border}` }}>
+          {[
+            ['Ce que VRM prépare', 'Une facture électronique par vente, et le récap du mois de tes ventes aux particuliers.'],
+            ["Où l'envoyer", "Super PDP : connecte TON compte ci-dessous. Ailleurs : dépose-les toi-même."],
+            ['À partir de quand', 'Septembre 2027 pour les micro-entreprises — à vérifier sur impots.gouv.fr.'],
+          ].map(([t, d], i) => (
+            <div key={t} data-fe-explique={i} style={{ padding: '12px 16px', borderTop: `1px solid ${C.border}`, marginTop: -1 }}>
+              <div style={{ fontSize: 13, color: C.muted, fontWeight: 600 }}>{t}</div>
+              <div style={{ fontSize: 13, color: C.text, lineHeight: 1.5, marginTop: 4 }}>{d}</div>
+            </div>
+          ))}
+        </div>
+
+          <Reforme/>
+      </details>
+    </div>
+  );
+  return (
+    <>
+      <NGroupe attrs={{ 'data-fe-entree': etat.etat }}>
+        <NRangee icone={<Icon name="shield" size={20}/>} titre={tr('ars.fe.titre')} valeur={etatCourt} fin="chevron" onClick={() => setFeOuverte(true)}
+          attrs={{ 'data-fe-ouvrir': '', 'aria-haspopup': 'dialog' }}/>
+      </NGroupe>
+      {feOuverte ? <NFeuille ouverte onFermer={() => setFeOuverte(false)} titre={tr('ars.fe.titre')} detente="pleine" attrs={{ 'data-fe-feuille': '' }}>{corps}</NFeuille> : null}
+    </>
   );
 }
 // ⟦← App.jsx #30⟧
