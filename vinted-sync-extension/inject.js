@@ -60,6 +60,10 @@
     // (et complété activement, voir plus bas) → l'app a TOUT pour la republier.
     { re: /\/api\/v\d+\/items\/(\d+)(?:\?|$)/,   type: 'item'     },
     { re: /\/api\/v\d+\/my_orders/,             type: 'orders'   },
+    // (1er déc., 5.477) La page « Mes ventes » / « Mes achats » de Vinted charge désormais cette liste (`my_orders` répond
+    // 404 depuis le 23 nov.) : captée en passant (aucune requête de plus) ; le fond en garde la FORME, et ne la range comme
+    // commandes que si elle porte, avec certitude, les champs connus (`rangerEscrowOrders`).
+    { re: /\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders(?:\?|$)/, type: 'escrow_orders' },
     { re: /\/api\/v\d+\/(?:inbox|conversations)(?:\?|$)/, type: 'inbox' },
     // (29 octobre) Une conversation a aussi un identifiant UUID : celui que
     // portent les commandes (`conversation_id`, 36 caractères, mesuré en base) ;
@@ -889,6 +893,7 @@ function clocheFavorisNative(activer=false,origine){
     const h = matchHarvest(url);
     if (!h) return;
     if (h.type === 'notifications' && (String(method).toUpperCase() !== 'GET' || (status != null && (status < 200 || status >= 300)))) return;
+    if (h.type === 'escrow_orders' && (String(method).toUpperCase() !== 'GET' || (status != null && (status < 200 || status >= 300)))) return;
     // On limite la taille pour ne pas saturer (les reponses Vinted sont petites).
     if (text && text.length < 800000) post({ kind: 'harvest', type: h.type, id: h.id, url, body: text,method:String(method).toUpperCase(),httpStatus:status });
   };

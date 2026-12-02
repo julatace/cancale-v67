@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.476.0';
+const CODE_VERSION = '5.487.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -2547,7 +2547,7 @@ let _diagRecents = Promise.resolve();
 // place, import) sont aussi comptées dans CE navigateur, par jour (aujourd'hui + hier), et publiées dans SA ligne
 // `ext_appareil_{id}` (`diag`). Des compteurs seulement : aucun n°, aucun texte.
 const DIAG_NAV = 'vrmDiagNav';
-const RE_DIAG_NAV = /^(?:suivi_|lecture_|versement_laisse|versement_plafond|import_|lectures_)/;
+const RE_DIAG_NAV = /^(?:suivi_|lecture_|versement_|import_|lectures_)/;   // 5.478 : tous les `versement_*` (refus, sans page, priorités)
 function diagNavAjoute(etat, cle, jour) {
   const e = etat && typeof etat === 'object' ? etat : {};
   let auj = e.auj && e.auj.jour === jour ? e.auj : null, hier = e.hier || null;
@@ -3204,6 +3204,81 @@ function verifFormeObjet(type, parsed, id) {
   } catch (_) { /* une sentinelle ne casse jamais la capture */ }
 }
 
+// ══ 5.477 (1er déc.) — LA NOUVELLE LISTE DES COMMANDES DE LA PAGE, CAPTÉE EN PASSANT ═════════════════════════════
+// `my_orders` répond 404 depuis le 23 nov. ; la page « Mes ventes » / « Mes achats » charge
+// `GET /escrow-orders/api/v2/current-user/escrow-orders` (relevé des chemins vus : 200), dont la forme n'a jamais été
+// captée. Quand SA page la charge (aucune requête de plus) :
+//   · sa FORME est rangée dans `harvest_{uid}_forme_escrow_orders` : chemins des clés, types, longueur des listes, noms
+//     des paramètres de l'adresse — JAMAIS une valeur (une clé faite de chiffres ou d'un « @ » devient « # ») ;
+//   · elle n'est rangée comme commandes (`storeHarvestRow` ⇒ la fusion par n° de transaction, `fusionnerCommandes`)
+//     que si CHAQUE élément porte, avec certitude, les champs que lisent les règles : `transaction_id` (identifiant),
+//     `status` (TEXTE, comme `my_orders`), `item_id`, et un CÔTÉ connu (paramètre `type=sold|purchased` de l'adresse,
+//     sinon `current_user_side` / `user_side` = seller|buyer de l'élément). Sinon : la forme seule.
+const ESCROW_FORME_MAX = 80;
+function formeSansValeur(v) {
+  const out = [];
+  const nom = (k) => { const t = String(k); return /\d{3,}|@/.test(t) ? '#' : t.slice(0, 40); };
+  const walk = (x, pre, prof) => {
+    if (out.length >= ESCROW_FORME_MAX) return;
+    if (Array.isArray(x)) { out.push(`${pre || '(racine)'}:liste[${Math.min(x.length, 9999)}]`); const o = x.find((e) => e != null); if (o !== undefined && prof < 5) walk(o, `${pre}[]`, prof + 1); return; }
+    if (x && typeof x === 'object') { const ks = Object.keys(x); out.push(`${pre || '(racine)'}:objet`); if (prof < 5) for (const k of ks.slice(0, 40)) walk(x[k], pre ? `${pre}.${nom(k)}` : nom(k), prof + 1); return; }
+    out.push(`${pre || '(racine)'}:${x === null ? 'null' : typeof x}`);
+  };
+  try { walk(v, '', 0); } catch (_) {}
+  return [...new Set(out)].slice(0, ESCROW_FORME_MAX);
+}
+// Les noms des paramètres de l'adresse ; une valeur n'est gardée que si elle est un mot connu ou un petit nombre.
+function parametresSansValeur(url) {
+  try {
+    const u = new URL(String(url || ''), 'https://www.vinted.fr/');
+    return [...u.searchParams.entries()].slice(0, 12).map(([k, v]) => `${String(k).slice(0, 30)}=${/^(?:sold|purchased|seller|buyer|all|active|completed|\d{1,3})$/i.test(v) ? v.toLowerCase() : '…'}`);
+  } catch (_) { return []; }
+}
+// La liste d'éléments de la réponse : la racine si c'est un tableau, sinon la PREMIÈRE clé de tête qui porte un tableau d'objets.
+function listeEscrow(p) {
+  if (Array.isArray(p)) return { cle: '(racine)', l: p };
+  if (!p || typeof p !== 'object') return null;
+  for (const k of Object.keys(p)) if (Array.isArray(p[k]) && p[k].every((x) => x && typeof x === 'object' && !Array.isArray(x))) return { cle: k, l: p[k] };
+  return null;
+}
+const RE_ID_ESCROW = /^[1-9]\d{0,19}$/;
+function coteEscrow(url, el) {
+  try { const t = (new URL(String(url || ''), 'https://www.vinted.fr/').searchParams.get('type') || '').toLowerCase(); if (t === 'sold') return 'orders_sold'; if (t === 'purchased') return 'orders_purchased'; } catch (_) {}
+  const s = String((el && (el.current_user_side || el.user_side)) || '').toLowerCase();
+  return s === 'seller' ? 'orders_sold' : s === 'buyer' ? 'orders_purchased' : null;
+}
+// Rend { sold: [...], purchased: [...] } si CHAQUE élément est certain, sinon null.
+function commandesEscrowCertaines(url, p) {
+  const L = listeEscrow(p);
+  if (!L || !L.l.length) return null;
+  const out = { orders_sold: [], orders_purchased: [] };
+  for (const el of L.l) {
+    const ok = RE_ID_ESCROW.test(String(el.transaction_id == null ? '' : el.transaction_id)) && typeof el.status === 'string' && el.status.trim() !== ''
+      && RE_ID_ESCROW.test(String(el.item_id == null ? '' : el.item_id));
+    const cote = ok ? coteEscrow(url, el) : null;
+    if (!cote) return null;
+    out[cote].push(el);
+  }
+  return out;
+}
+async function rangerEscrowOrders(uid, domain, parsed, sourceUrl) {
+  try {
+    const L = listeEscrow(parsed);
+    const c = commandesEscrowCertaines(sourceUrl, parsed);
+    const data = { type: 'forme_escrow_orders', uid: String(uid), capturedAt: new Date().toISOString(), version: CODE_VERSION,
+      parametres: parametresSansValeur(sourceUrl), liste: L ? String(L.cle).slice(0, 40) : null, n: L ? L.l.length : 0,
+      forme: formeSansValeur(parsed), rangee: !!c };
+    await supabaseUpsert('app_data', [{ id: `harvest_${uid}_forme_escrow_orders`, data }], 'id');
+    noterDiag(c ? 'escrow_orders_rangees' : 'escrow_orders_forme_seule');
+    if (!c) return;
+    // SANS pagination : cette liste ne couvre peut-être que les commandes EN COURS — jamais « complète », elle se
+    // FUSIONNE par n° de transaction (loi 2 : une lecture partielle n'efface rien de la liste rangée).
+    for (const type of ['orders_sold', 'orders_purchased']) {
+      if (!c[type].length) continue;
+      await storeHarvestRow(uid, type, { my_orders: c[type] }, domain || 'www.vinted.fr');
+    }
+  } catch (_) { noterDiag('escrow_orders_erreur'); }
+}
 // ══ 5.357 (11 nov., validé par Julien) — LA FORME DES RÉPONSES DE VINTED ══════
 // « Alerte si Vinted change sa façon de répondre. » Les sentinelles ci-dessus
 // NOTENT une dérive, puis la capture est rangée quand même : un prix devenu un
@@ -3797,6 +3872,8 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     return;
   }
   if (estErreurVinted(parsed)) { noterDiag(`ignore_erreur_vinted_${type || 'inconnu'}`); return; }
+  // 5.477 : la nouvelle liste des commandes de la page (forme gardée, rangée seulement si certaine).
+  if (type === 'escrow_orders') { await rangerEscrowOrders(uid, domain, parsed, sourceUrl); return; }
   // (5.366) Sa page Vinted a rendu ses données : la vérification anti-robot est passée.
   secuLectureNormale('vinted', String(uid)).catch(() => {});
   // 5.357 : une forme inattendue sur un champ dont dépend une règle ⇒ rien n'est rangé (dit à l'app).
@@ -4543,6 +4620,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'bordereauxCommander') {
       bordereauxCommanderCarte(msg, sender).then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    // 5.478 (Julien, 1er déc. : « montre TOUS mes comptes ») : la liste de SES comptes, tous sites, en LECTURE seule.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'comptesPanneau') {
+      comptesPanneau().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && (msg.from === 'vrm-badge' || msg.from === 'cancale-popup') && msg.action === 'carteListes') {
@@ -14216,11 +14298,95 @@ let visiteTimer = null;
 //                 plus-pauvre · inchange · forme-inconnue · ecriture.
 // ⚠️ 5.323 : ses 8 pages × 40 (320 ventes) étaient refusées devant les 2 000
 //    rangées (« plus pauvre ») — elles se FUSIONNENT désormais (`commandesARanger`).
+// ══ 5.477 (1er déc., « ventes expédiées ») — LA LISTE DES VENTES NE RÉPOND PLUS : LE DÉTAIL DE CHAQUE VENTE À ENVOYER ══
+// Julien : « j'ai expédié les P-6000 et les Autry » — VRM les disait encore « à expédier », « Vinted pas relu depuis
+// 9 jours ». MESURÉ (lecture seule, sa base, `harvest_*_seen_urls.reponses`) : `GET /api/v2/my_orders` répond 404 sur
+// TOUS ses comptes depuis le 23 nov. (dernier 200 le 19 nov.) ; aucune liste de ventes ni d'achats n'a été rangée
+// depuis. `GET /api/v2/transactions/{n°}` répond 200 (relevé le 1er déc.). Sa décision du 1er déc. : « ça peut envoyer
+// des requêtes, mais pas pour les favoris, parce que c'est simplement de la lecture ».
+// ⇒ Quand la liste ne répond pas (404, ou rien lu sans que Vinted freine), l'extension relit le DÉTAIL de chaque vente
+//   de CE compte au bordereau récent (`email_bord_*` du compte, 21 jours), une à une, PAR LA PAGE vinted.fr de CE
+//   compte (`vintedPage` GET : cookies, csrf, anon-id de la page — la forme de la page), dans le budget de LECTURE
+//   (`gardeLecture`, classe 'suivi' : 20/h, réserve de l'argent et des colis, prudence, pause 429/403), au plus
+//   `VENTES_DETAIL_MAX` par passage, chaque détail au plus toutes les 2 h, jamais une vente déjà partie ou finie.
+//   Le détail est rangé tel que les autres lecteurs le rangent (`harvest_{uid}_txn_{n°}`, `alleger`) ; l'app y lit
+//   `shipment.status` (src/expedieesVinted.js). Une transaction rendue sous un autre n° n'est pas rangée (identité).
+// ⇒ Une liste en 404 n'est plus redemandée pendant 6 h (aucune requête pour rien) : le détail prend le relais.
+const VENTES_DETAIL_MAX = 4;
+const VENTES_DETAIL_RELU_MS = 2 * 3600000;
+const VENTES_DETAIL_FENETRE_J = 21;
+const VENTES_LISTE_404 = 'vrmVentesListe404';
+const VENTES_LISTE_404_MS = 6 * 3600000;
+// Recopie de api/_lib/depart-vente.js `ETATS_ENVOI_PARTI` (`audit-ventes-expediees` compare les deux).
+const ETATS_ENVOI_PARTI_EXT = ['300', '310', '350', '400', '600'];
+async function listeVentes404Recente(uid) {
+  try { const m = (await chrome.storage.local.get(VENTES_LISTE_404))[VENTES_LISTE_404] || {}; return Date.now() - Number(m[String(uid)] || 0) < VENTES_LISTE_404_MS; } catch (_) { return false; }
+}
+async function noterListeVentes404(uid, oui) {
+  try {
+    const m = (await chrome.storage.local.get(VENTES_LISTE_404))[VENTES_LISTE_404] || {};
+    if (oui) m[String(uid)] = Date.now(); else delete m[String(uid)];
+    await chrome.storage.local.set({ [VENTES_LISTE_404]: bornerRegistre(m, VENTES_LISTE_404_MS, 50) });
+  } catch (_) {}
+}
+// Les n° à relire, le moins récemment relu d'abord. `null` = notre base n'a pas répondu (pas su : rien ne part).
+async function ventesARelireParDetail(uid) {
+  const u = String(uid);
+  if (!/^\d{1,20}$/.test(u)) return [];
+  const lim = new Date(Date.now() - VENTES_DETAIL_FENETRE_J * 86400000).toISOString();
+  const bords = await sbGetTout(`app_data?id=like.email_bord_*&meta->>uid=eq.${u}&meta->>receivedAt=gte.${encodeURIComponent(lim)}&select=tx:meta->>transaction`);
+  if (bords === null || !Array.isArray(bords)) return null;
+  const txs = [...new Set(bords.map((r) => String((r && r.tx) || '')).filter((t) => /^\d{6,20}$/.test(t)))];
+  if (!txs.length) return [];
+  const lus = await sbGet(`app_data?id=in.(${txs.map((t) => `harvest_${u}_txn_${t}`).join(',')})&select=id,cap:data->>capturedAt,ss:data->payload->transaction->shipment->>status,s:data->payload->transaction->>status`);
+  if (lus === null || !Array.isArray(lus)) return null;
+  const par = new Map(lus.map((r) => [String((r && r.id) || '').split('_txn_')[1], r]));
+  const out = [];
+  for (const tx of txs) {
+    const r = par.get(tx);
+    let cap = 0;
+    if (r) {
+      // Partie (Vinted l'a vue partir) ou finie (finalisée, annulée) : plus rien à relire.
+      if (ETATS_ENVOI_PARTI_EXT.includes(String(r.ss == null ? '' : r.ss)) || /^(450|5\d\d)$/.test(String(r.s == null ? '' : r.s))) continue;
+      cap = Date.parse(String(r.cap || '')) || 0;
+      if (Date.now() - cap < VENTES_DETAIL_RELU_MS) continue;
+    }
+    out.push({ tx, cap });
+  }
+  return out.sort((a, b) => a.cap - b.cap).map((x) => x.tx);
+}
+async function relireVentesParDetail(uid, acc) {
+  const txs = await ventesARelireParDetail(uid);
+  if (txs === null) { noterDiag('ventes_detail_base_muette'); return { lus: 0, ecrits: 0 }; }
+  let lus = 0, ecrits = 0;
+  for (const tx of txs.slice(0, VENTES_DETAIL_MAX)) {
+    const refus = await gardeLecture(uid, acc, 'suivi');
+    if (refus) { noterDiag('ventes_detail_' + String(refus.code || 'refus').replace(/[^a-z-]/g, '').slice(0, 20)); break; }
+    const rep = await vintedPage(acc, 'GET', `/api/v2/transactions/${tx}`, null, { timeoutMs: 12000 });
+    lus++;
+    if (rep && rep.sansPage) { noterDiag('ventes_detail_sans_page'); break; }
+    const t = rep && rep.ok && rep.json && rep.json.transaction && typeof rep.json.transaction === 'object' ? rep.json.transaction : null;
+    if (!t) { noterDiag(`ventes_detail_refuse_${(rep && rep.status) || 0}`); if (rep && (rep.status === 429 || rep.status === 403)) break; continue; }
+    if (String(t.id) !== String(tx)) { noterDiag('ventes_detail_autre_tx'); continue; }   // l'identité prime
+    const data = { type: 'transaction', uid: String(uid), domain: (acc && acc.domain) || 'www.vinted.fr', capturedAt: new Date().toISOString(), payload: alleger('transaction', rep.json) };
+    const ok = await supabaseUpsert('app_data', [{ id: `harvest_${uid}_txn_${tx}`, data }], 'id');
+    if (ok === false) { noterDiag('ventes_detail_ecriture_ratee'); break; }
+    ecrits++; noterDiag('ventes_detail_ecrit');
+  }
+  if (ecrits) notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
+  return { lus, ecrits };
+}
 async function rafraichirVentes(uid) {
   const accts = await getStoredAccounts();
   const acc = accts.find(a => String(a.vinted_user_id) === String(uid));
   if (!acc) return { ok: false, ecrit: false, raison: 'compte' };
   const suivi = { pagesLues: 0 };
+  // 5.477 : la liste a répondu 404 il y a moins de 6 h ⇒ elle n'est pas redemandée ; le détail de chaque vente prend le relais.
+  if (await listeVentes404Recente(uid)) {
+    noterDiag('ventes_liste_404_sautee');
+    const d = await relireVentesParDetail(uid, acc);
+    return d.ecrits ? { ok: true, ecrit: true, raison: 'detail' } : { ok: true, ecrit: false, raison: 'liste-404', garder: true };
+  }
   // 5.370 : le compte déjà capté en entier ⇒ seulement le nouveau (`incCommandes`).
   const inc = await incCommandes(String(uid), 'orders_sold');
   const sold = await fetchAllOrders(acc, 'sold', undefined, suivi, inc);
@@ -14234,6 +14400,13 @@ async function rafraichirVentes(uid) {
     // échec à réessayer vite — la garde entière reste (§3, la limite de volume).
     // Pendant une pause déjà ouverte non plus : aucune requête n'est partie.
     const freine = suivi.pause || suivi.statut === 429 || suivi.statut === 403;
+    // 5.477 : la liste ne répond pas (404 depuis le 23 nov., ou rien lu sans que Vinted freine) ⇒ le DÉTAIL de chaque
+    //    vente à envoyer, par la page, dans le budget de lecture.
+    if (!freine) {
+      if (suivi.statut === 404) { noterDiag('ventes_liste_404'); await noterListeVentes404(uid, true); }
+      const d = await relireVentesParDetail(uid, acc);
+      if (d.ecrits) return { ok: true, ecrit: true, raison: 'detail' };
+    }
     return { ok: false, ecrit: false, raison: freine ? 'vinted-freine' : 'lecture', garder: freine };
   }
   if (!sold.my_orders.length) return { ok: true, ecrit: false, raison: 'aucune' };
@@ -30217,6 +30390,33 @@ async function bordereauxUnPdf(msg, sender) {
   try { noterDiag(charge ? 'bordereaux_un_pdf' : 'bordereaux_un_pdf_sans_lib'); } catch (_) {}
   return Object.assign({}, r, { assembler: charge });
 }
+// ══ 5.478 — TOUS SES COMPTES, POUR LE CHOIX DU PANNEAU (lecture seule, aucune requête vers un site) ══════════════════
+//  Vinted : ses lignes `vinted_accounts` (owner = sa session) ; Leboncoin : `lbc_accounts` (les comptes à lui, même règle
+//  que `comptesMiens`) ; Vestiaire : `vc_session.comptes` ; eBay : `ebay_comptes.comptes` (aucun jeton n'y est). Lectures
+//  PROJETÉES (jamais `select=data` entier). Rien n'agit d'ici : agir se fait sur le compte de l'onglet, comme toujours.
+async function comptesPanneau() {
+  const out = [];
+  const nomDe = (o, id) => String((o && (o.name || o.nom || o.login || o.pseudo || o.username || o.userName)) || id || '').slice(0, 60);
+  try {
+    const v = await avecDelai(getStoredAccounts({ ouNull: true }), 8000, null).catch(() => null);
+    if (Array.isArray(v)) for (const a of v) { const id = String((a && a.vinted_user_id) || ''); if (/^\d{1,20}$/.test(id)) out.push({ site: 'vinted', id, nom: nomDe({ login: a.login }, id) }); }
+  } catch (_) {}
+  let rows = null;
+  try { rows = await sbGet('app_data?id=in.(lbc_accounts,vc_session,ebay_comptes)&select=id,la:data->accounts,c:data->comptes'); } catch (_) { rows = null; }
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      if (!r) continue;
+      if (r.id === 'lbc_accounts' && r.la && typeof r.la === 'object') for (const [k, a] of Object.entries(r.la)) {
+        const src = a && a.source;
+        if ((a && a.sessionAt) || !src || (LBC_URL_MOI.test(String(src)) && !LBC_URL_AUTRUI.test(String(src)))) out.push({ site: 'leboncoin', id: String(k).slice(0, 80), nom: nomDe(a, String(k).replace(/^lbc-account:/, '')) });
+      }
+      if (r.id === 'vc_session' && r.c && typeof r.c === 'object') for (const [k, a] of Object.entries(r.c).slice(0, 20)) out.push({ site: 'vestiaire', id: String(k).slice(0, 80), nom: nomDe(a, k) });
+      if (r.id === 'ebay_comptes' && r.c) { const l = Array.isArray(r.c) ? r.c : Object.entries(r.c).map(([k, a]) => Object.assign({ id: k }, a || {})); for (const a of l.slice(0, 20)) { if (!a || a.actif === false || a.deconnecte === true) continue; const id = String(a.id || a.userId || a.username || ''); if (id) out.push({ site: 'ebay', id: id.slice(0, 80), nom: nomDe(a, id) }); } }
+    }
+  }
+  const vus = new Set();
+  return { ok: true, pasSu: !Array.isArray(rows), comptes: out.filter((c) => { const k = c.site + ':' + c.id; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, 60) };
+}
 async function carteListes(msg, sender) {
   const o = ongletCarte(sender);
   if (!o) return { ok: false, code: 'origine' };
@@ -30325,6 +30525,29 @@ async function carteListes(msg, sender) {
           for (const t of Array.isArray(ts) ? ts : []) { const c = String((t && t.carrier) || ''); const tx = parSuivi.get(String((t && t.suivi) || '')); if (tx && TRANSPORTEURS_CARTE[c] && !parTx.has(tx)) parTx.set(tx, c); }
           // 5.410 : la clé du transporteur aussi (la carte dessine SON logo, la copie de l'app).
           for (const x of lignes) if (parTx.has(x.tx)) { x.transporteurCle = parTx.get(x.tx); x.transporteur = TRANSPORTEURS_CARTE[x.transporteurCle]; }
+        }
+        // 5.478 (Julien, 1er déc. : « un colis déjà déposé sort de à imprimer, comme dans l'app ») : la règle de #1556
+        //    (`raisonDepartVente`, api/_lib/depart-vente.js) par le n° de SON bordereau — celui de l'e-mail, sinon celui lu
+        //    sur SON étiquette (`vrm_bord_transporteurs.pdf[tx].s`) — et la prise en charge LUE chez le transporteur (ligne
+        //    `depart_*` du serveur, `priseAt`) ou un e-mail du transporteur « en route / disponible / livré » sur CE n°.
+        //    Datée de plus d'un jour avant la vente ⇒ rien (l'identité est contredite). Un n° porté par deux ventes ⇒ rien.
+        const nSv = (v) => String(v || '').toUpperCase().replace(/[\s\u00a0-]+/g, '').trim();
+        const aEnv = lignes.filter((x) => x.etat === 'a_expedier');
+        if (aEnv.length) {
+          let eti = null; try { const er = await sbGet('app_data?id=eq.vrm_bord_transporteurs&select=pdf:data->pdf'); eti = er && er[0] && er[0].pdf && typeof er[0].pdf === 'object' ? er[0].pdf : null; } catch (_) { eti = null; }
+          const svDe = new Map();
+          for (const x of aEnv) { const k = nSv(x.suivi) || nSv(eti && eti[x.tx] && eti[x.tx].s); if (k && /^[A-Z0-9]{6,40}$/.test(k)) svDe.set(x.tx, k); }
+          const compte = new Map(); for (const k of svDe.values()) compte.set(k, (compte.get(k) || 0) + 1);
+          const ks = [...new Set(svDe.values())].filter((k) => compte.get(k) === 1);
+          if (ks.length) {
+            const [dps, ems] = await Promise.all([
+              sbGet(`app_data?id=like.depart_*&meta->>suivi=in.(${ks.join(',')})&meta->>priseAt=not.is.null&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>priseAt`).catch(() => null),
+              sbGet(`app_data?id=like.email_track_*&meta->>suivi=in.(${ks.join(',')})&meta->>status=in.(transit,available,delivered)&select=suivi:meta->>suivi,carrier:meta->>carrier,at:meta->>receivedAt`).catch(() => null)]);
+            const pris = new Map();
+            for (const d0 of [...(Array.isArray(dps) ? dps : []), ...(Array.isArray(ems) ? ems : [])]) { const k = nSv(d0 && d0.suivi), at = Date.parse((d0 && d0.at) || ''); if (k && Number.isFinite(at) && !pris.has(k)) pris.set(k, { at, carrier: String((d0 && d0.carrier) || '') }); }
+            for (const x of aEnv) { const k = svDe.get(x.tx), p0 = k && pris.get(k); if (!p0 || (x.date && p0.at < x.date - 24 * 3600000)) continue;
+              x.depose = { at: p0.at, carrier: TRANSPORTEURS_CARTE[p0.carrier] ? p0.carrier : '' }; }
+          }
         }
       }
     } catch (_) {}
@@ -34846,6 +35069,62 @@ async function rangerVersementConversation(uid, v, domain) {
 let _versementEnCours = null;
 // `opts.fond` : le passage de fond — aucune part ordinaire, tout est rattrapage
 // (sous la réserve des autres lecteurs).
+// ══ 5.478 (1er déc., « versements rattrapage ») — PAR LA PAGE, ET LES DÉTAILS QUI MENTENT D'ABORD ═══════════════
+// MESURÉ (lecture seule, sa base, 1er déc.) :
+//  · 1 825 ventes « finalisées » dans la liste sans détail 450 (aucune date de versement : « à dater », URSSAF et « Reçu »
+//    par mois faussés), dont 1 731 sur son grand compte ; ce compte n'a reçu qu'UN détail depuis le 21 nov. alors que son
+//    onglet est ouvert chaque jour. Les détails partaient par `vintedGet` (jeton, sans cookie) : `ventes_lecture_ratee_401`
+//    ×770 sur la même famille de requêtes ; un refus marque la vente pour 24 h et ARRÊTE le passage ;
+//  · le relevé du porte-monnaie (`wallet/invoices/current`) de ce compte porte `invoice_lines: []` et `history: []` : AUCUNE
+//    source en lot (la ligne `forme_releve` vue chez lui est celle d'un autre chemin, `payments/public/api/payouts/new`) ;
+//  · des détails PÉRIMÉS : finalisée dans la liste, détail encore 230/440 ; remboursée avec un détail 230 ; livrée ou
+//    expédiée avec un détail 230 ; des détails 230 jamais relus depuis plus de 14 jours ;
+//  · des bons de RETOUR (achats) dont la date limite est passée sans dépôt lu.
+// ⇒ Les détails partent de la PAGE vinted.fr du compte (`vintedPage` GET : cookies, csrf, anon-id — la forme de la page) ;
+//   sans onglet de CE compte, l'ancien chemin (jeton) seulement. Et l'ORDRE : d'abord les détails que la liste (plus
+//   fraîche) contredit, puis les retours d'achats en cours, puis les détails 230 de plus de 14 jours, puis les dates de
+//   versement (la plus récente d'abord, la règle du 15 nov.). Mêmes budgets : 20/h, une à la fois, pause 429/403, prudence,
+//   compte de l'onglet. L'état le plus frais gagne (§5) : le détail relu remplace l'ancien.
+const DETAIL_PERIME_MS = 14 * 86400000;
+const RETOUR_FENETRE_MS = 30 * 86400000;
+async function lireParPage(acc, chemin) {
+  const p = await vintedPage(acc, 'GET', chemin, null, { timeoutMs: 15000, travail: false });
+  if (p && !p.sansPage && !p.horsVinted) return { status: p.status, ok: !!p.ok, json: p.json, parPage: true };
+  noterDiag('versement_sans_page');
+  return vintedGet(acc, chemin);
+}
+// L'étape que dit le TEXTE de la liste (`my_orders[].status`) et celle que dit le CODE du détail (+ le titre de l'envoi).
+const etapeListe = (t) => { const s = String(t || ''); return /rembours|annul|refus/i.test(s) ? 'annule' : /finalis/i.test(s) ? 'fin' : /livr/i.test(s) ? 'livre' : /exp[ée]di|achemin|d[ée]pos/i.test(s) ? 'route' : null; };
+const etapeDetail = (code, titreEnvoi) => { const c = String(code == null ? '' : code); if (c === '450') return 'fin'; if (/^5\d\d$/.test(c)) return 'annule'; if (c === '440') return 'retour';
+  if (/^2\d\d$/.test(c)) return /livr/i.test(String(titreEnvoi || '')) ? 'livre' : /achemin|d[ée]pos/i.test(String(titreEnvoi || '')) ? 'route' : 'paye'; return null; };
+// Les détails à relire EN PRIORITÉ. `ventes` : la liste ; `det` : Map tx → { s, ss, cap } ; `listeCap` : l'heure de la liste ;
+// `retours` : [{ tx, at }] (bons de retour de ses achats). Rend [{ tx, raison }] dans l'ordre.
+function detailsPrioritaires(ventes, det, listeCap, retours, maintenant = Date.now()) {
+  const out = [], vus = new Set();
+  const pousse = (tx, raison) => { const t = String(tx); if (!/^\d{6,20}$/.test(t) || vus.has(t)) return; vus.add(t); out.push({ tx: t, raison }); };
+  for (const o of ventes || []) {
+    if (!o || o.transaction_id == null) continue;
+    const d = det.get(String(o.transaction_id));
+    if (!d) continue;
+    const el = etapeListe(o.status), ed = etapeDetail(d.s, d.ss);
+    if (!el || !ed || el === ed) continue;
+    if (Number.isFinite(listeCap) && Number.isFinite(d.cap) && d.cap >= listeCap) continue;   // le détail est déjà le plus frais
+    if (ed === 'fin' || (ed === 'annule' && el !== 'fin')) continue;                          // un état final du détail ne recule pas
+    pousse(o.transaction_id, 'desaccord');
+  }
+  for (const r of retours || []) {
+    if (!(maintenant - Number(r.at || 0) < RETOUR_FENETRE_MS)) continue;
+    const d = det.get(String(r.tx));
+    if (d && (/^5\d\d$/.test(String(d.s)) || String(d.s) === '450')) continue;
+    if (d && Number.isFinite(d.cap) && maintenant - d.cap < 6 * 3600000) continue;
+    pousse(r.tx, 'retour');
+  }
+  for (const [tx, d] of det) {
+    if (String(d.s) !== '230' || !Number.isFinite(d.cap) || maintenant - d.cap < DETAIL_PERIME_MS) continue;
+    pousse(tx, 'perime');
+  }
+  return out;
+}
 async function capterDatesVersement(uid) {
   const opts = arguments[1] || {};
   if (_versementEnCours) { try { noterDiag('versement_deja_en_cours'); } catch (_) {} return 0; }
@@ -34858,14 +35137,20 @@ async function capterDatesVersementUn(uid, opts) {
     const accts = await getStoredAccounts();
     const acc = accts.find(a => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
-    const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=v:data->payload->my_orders`);
+    const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=v:data->payload->my_orders,cap:data->>capturedAt`);
     if (!Array.isArray(rows)) return 0;                                   // pas su
     const ventes = (rows[0] && Array.isArray(rows[0].v)) ? rows[0].v : [];
     const finalisees = ordrePlusRecentes(ventes.filter(o => o && o.transaction_id != null
       && /finalis/i.test(String(o.status || '')) && !/annul|cancel|refus|rembours|retour|suspend/i.test(String(o.status || ''))));
-    if (!finalisees.length) { await noterLecturesDues(uid, 'versement', 0, { nonDatees: 0 }); return 0; }
-    const det = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at`);
+    const det = await sbGetTout(`app_data?id=like.harvest_${uid}_txn_*&select=id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>ship_status_title,cap:meta->>capturedAt`);
     if (det === null) return 0;                                           // pas su
+    // 5.478 : les détails que la liste contredit, les retours en cours, les 230 périmés — relus d'abord.
+    const detParTx = new Map();
+    for (const r of det) { const t = (/_txn_(\d+)$/.exec(String((r && r.id) || '')) || [])[1]; if (t) detParTx.set(t, { s: r.s, ss: r.ss, cap: Date.parse(String(r.cap || '')) }); }
+    let retours = [];
+    try { const rr = await sbGetTout(`app_data?id=like.email_bordretour_*&meta->>uid=eq.${encodeURIComponent(String(uid))}&select=tx:meta->>transaction,at:meta->>receivedAt`); if (Array.isArray(rr)) retours = rr.map((r) => ({ tx: String((r && r.tx) || ''), at: Date.parse(String((r && r.at) || '')) })).filter((r) => /^\d{6,20}$/.test(r.tx)); } catch (_) {}
+    const prio = detailsPrioritaires(ventes, detParTx, Date.parse(String((rows[0] && rows[0].cap) || '')), retours);
+    if (!finalisees.length && !prio.length) { await noterLecturesDues(uid, 'versement', 0, { nonDatees: 0 }); return 0; }
     const datees = new Set();
     for (const r of det) {
       const tx = (/_txn_(\d+)$/.exec(String((r && r.id) || '')) || [])[1];
@@ -34880,12 +35165,15 @@ async function capterDatesVersementUn(uid, opts) {
     // dans les 24 dernières heures).
     const aLire = (o) => {
       const tx = String(o.transaction_id);
-      if (!/^\d+$/.test(tx) || datees.has(tx)) return false;
+      if (!/^\d+$/.test(tx) || (datees.has(tx) && !o._prio)) return false;
       return !(memo[tx] && Date.now() - Number(memo[tx]) < VERSEMENT_RETRY_MS);
     };
     const part = opts.fond ? 0 : VERSEMENT_PART_VISITE;
     let n = 0, ecrites = 0;
-    for (const o of finalisees) {
+    const parTxListe = new Map(ventes.filter((o) => o && o.transaction_id != null).map((o) => [String(o.transaction_id), o]));
+    const enPrio = new Set(prio.map((p) => p.tx));
+    const aParcourir = [...prio.map((p) => ({ ...(parTxListe.get(p.tx) || {}), transaction_id: p.tx, _prio: p.raison })), ...finalisees.filter((o) => !enPrio.has(String(o.transaction_id)))];
+    for (const o of aParcourir) {
       if (n >= VERSEMENT_MAX_PAR_VISITE) break;
       if (!aLire(o)) continue;
       const tx = String(o.transaction_id);
@@ -34908,7 +35196,8 @@ async function capterDatesVersementUn(uid, opts) {
       await noterVersementLu(uid);
       memo[tx] = Date.now();
       n++;
-      const rep = await vintedGet(acc, `/api/v2/transactions/${encodeURIComponent(tx)}`);
+      if (o._prio) noterDiag(`versement_prio_${o._prio}`);
+      const rep = await lireParPage(acc, `/api/v2/transactions/${encodeURIComponent(tx)}`);
       // 5.376 : le détail ne répond pas (404, 410, sans transaction) ⇒ la conversation de
       // CETTE vente, dans les mêmes budgets (une lecture de plus, comptée).
       const parLaConversation = async () => {
@@ -34921,7 +35210,7 @@ async function capterDatesVersementUn(uid, opts) {
         const refus2 = await gardeLecture(uid, acc, 'argent', plafond2);
         if (refus2) return 'stop';
         await noterVersementLu(uid);
-        const rc = await vintedGet(acc, `/api/v2/conversations/${encodeURIComponent(cid)}`);
+        const rc = await lireParPage(acc, `/api/v2/conversations/${encodeURIComponent(cid)}`);
         if (!rc.ok || !rc.json) { noterDiag(`versement_conv_refuse_${rc.status}`); return memoApresEchec(memo, tx, rc, VERSEMENT_RETRY_MS) ? 'stop' : 'rien'; }
         const v = versementDeConversation(rc.json);
         if (!v) { noterDiag('versement_conv_sans_date'); return 'rien'; }
