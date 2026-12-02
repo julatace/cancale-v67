@@ -74,5 +74,14 @@ export default {
   "et.case.vendue": "Vendu",
   "et.libre": "Place libre — étage {r}, place {c}",
   "et.ou": "étage {r}, place {c}",
-  "et.etage": "Étage {r}"
+  "et.etage": "Étage {r}",
+  "cap.aCote": "À côté · la case tient {n} articles",
+  "cap.aCoteDe": "À côté de {nums}.",
+  "cap.pleine": "{ici} est pleine",
+  "cap.pleineDesc": "{nums} y sont déjà. N°{num} se range à côté : chacun garde son numéro.",
+  "cap.case": "Case étage {r}, place {c} · {n} articles sur {t}",
+  "cap.placeLibre": "Place libre dans la case étage {r}, place {c}",
+  "cap.compte": "{n}/{t}",
+  "cap.plus": "+{n}",
+  "cap.etAutres": "avec {nums}"
 };

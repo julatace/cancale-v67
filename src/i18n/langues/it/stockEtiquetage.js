@@ -74,5 +74,14 @@ export default {
   "et.case.vendue": "Venduto",
   "et.libre": "Posto libero — ripiano {r}, posto {c}",
   "et.ou": "ripiano {r}, posto {c}",
-  "et.etage": "Ripiano {r}"
+  "et.etage": "Ripiano {r}",
+  "cap.aCote": "Accanto · il vano tiene {n} articoli",
+  "cap.aCoteDe": "Accanto a {nums}.",
+  "cap.pleine": "{ici} è pieno",
+  "cap.pleineDesc": "{nums} ci sono già. Il n. {num} va accanto: ognuno tiene il suo numero.",
+  "cap.case": "Vano ripiano {r}, posto {c} · {n} articoli su {t}",
+  "cap.placeLibre": "Posto libero nel vano ripiano {r}, posto {c}",
+  "cap.compte": "{n}/{t}",
+  "cap.plus": "+{n}",
+  "cap.etAutres": "con {nums}"
 };

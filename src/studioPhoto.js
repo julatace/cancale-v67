@@ -35,11 +35,11 @@ export const ORT_SCRIPT = `${ORT_BASE}ort.wasm.min.js`;
 export const MODELE_URL = '/modeles/u2netp.onnx';
 export const MODELE_TAILLE = 320;           // u2netp attend 1 × 3 × 320 × 320
 export const RATIO_CADRE = 3 / 4;           // largeur / hauteur — le format portrait des annonces
-export const PHOTOS_MAX_PAR_PAIRE = 12;     // une ligne par paire : bornée (§4.4)
+export const PHOTOS_MAX_PAR_PAIRE = 20;     // LE plafond, le seul : les photos d'UNE ligne studio (§4.4 : une ligne bornée) = la taille d'une page d'un dossier (20 = le plafond de Vinted, 1er déc., rafale-plus) ; le dossier, lui, garde toutes ses photos en pages
 export const ID_STUDIO = (cle) => `studio_photos_${cle}`;
 // (1er déc., etagere-a-poster — Julien : « un dossier doit garder TOUTES mes photos ») LES PAGES D'UN DOSSIER : la ligne
-// `studio_photos_{N°}` garde ses 12 premières photos (tous ses lecteurs d'hier inchangés, la ligne reste bornée, §4.4) ; la
-// suite va dans `studio_photos_{N°}_s2`, `_s3`… (12 par ligne). Aucune photo n'est jetée ; l'ordre est celui du dossier.
+// `studio_photos_{N°}` garde ses PHOTOS_MAX_PAR_PAIRE premières photos (tous ses lecteurs d'hier inchangés, la ligne reste bornée, §4.4) ; la
+// suite va dans `studio_photos_{N°}_s2`, `_s3`… (PHOTOS_MAX_PAR_PAIRE par ligne). Aucune photo n'est jetée ; l'ordre est celui du dossier.
 export const ID_PAGE_STUDIO = (cle, k) => (k <= 1 ? ID_STUDIO(cle) : `studio_photos_${cle}_s${k}`);
 export const decouperPages = (photos, par = PHOTOS_MAX_PAR_PAIRE) => { const l = Array.isArray(photos) ? photos : []; const out = []; for (let i = 0; i < l.length; i += par) out.push(l.slice(i, i + par)); return out.length ? out : [[]]; };
 // TOUTES les photos du dossier (la ligne, puis ses pages dans l'ordre) : { photos, pages } · null (une lecture ratée : pas su).
@@ -61,6 +61,11 @@ export const ajouterPhotosDossier = async (base, cle, numero, nouvelles) => {
   const pages = decouperPages([...lu.photos, ...(Array.isArray(nouvelles) ? nouvelles : [])]);
   for (let k = 1; k <= pages.length; k++) {
     const r = await modifierStudio(base, k <= 1 ? cle : `${cle}_s${k}`, numero, () => pages[k - 1]);
+    if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture', page: k };
+  }
+  // (rafale-plus) Une page lue en trop après le redécoupage (pages plus grandes qu'avant) est VIDÉE : jamais une photo en double.
+  for (let k = pages.length + 1; k <= (lu.pages || 0); k++) {
+    const r = await modifierStudio(base, `${cle}_s${k}`, numero, () => []);
     if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture', page: k };
   }
   return { ok: true, n: pages.reduce((a, p) => a + p.length, 0), pages: pages.length };

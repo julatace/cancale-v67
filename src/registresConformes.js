@@ -181,6 +181,7 @@ export function completerAchats(A, { pseudos = null, recuDe = () => false, factu
   if (!A || A.type !== 'achats') return null;
   const une = (l) => {
     const vinted = l.plateforme === 'Vinted';
+    const site = l.source === 'site' || l.plateforme === 'Leboncoin' || l.plateforme === 'Vestiaire' || l.plateforme === 'eBay';   // payé par le site (1er déc.)
     const ps = vinted && pseudos ? pseudos.get(String(l.reference)) : null;
     const fournisseur = vinted ? (ps && ps.fournisseur ? ps.fournisseur : 'Particulier (Vinted)') : String(l.fournisseur || '').trim();
     const fournisseurSource = vinted ? (ps && ps.fournisseur ? 'pseudo' : 'defaut') : (fournisseur ? 'saisi' : '');
@@ -194,12 +195,16 @@ export function completerAchats(A, { pseudos = null, recuDe = () => false, factu
     if (fj) { pieceType = fj.type === 'image' ? 'ticket' : 'facture'; piece = `${fj.type === 'image' ? 'Photo du ticket' : 'Facture jointe'}${fj.nom ? ` (${fj.nom})` : ''}`; }
     else if (vinted && l.reference && recuDe(String(l.reference))) { pieceType = 'recu'; piece = `Reçu Vinted · transaction ${l.reference}`; }
     else if (vinted && l.reference) { pieceType = 'reference'; piece = `Transaction Vinted ${l.reference}`; }
+    // (1er déc., tout-compter) Un achat Leboncoin ou Vestiaire : SA transaction sur le site (lue, jamais devinée).
+    // (1er déc., tout-compter-2) eBay : SA commande quand eBay en a fait une, sinon SA ligne d'achat (« ItemID-TransactionID »).
+    else if (site && l.plateforme === 'eBay' && (l.commande || l.reference)) { pieceType = 'reference'; piece = l.commande ? `Commande eBay ${l.commande}` : `Achat eBay ${l.reference}`; }
+    else if (site && l.reference) { pieceType = 'reference'; piece = `Transaction ${l.plateforme} ${l.reference}`; }
     const manques = [];
     if (l.montant == null) manques.push('montant');
     if (!fournisseur) manques.push('fournisseur');
     if (!reglement) manques.push('reglement');
     if (!piece) manques.push('piece');
-    return { ...l, fournisseur, fournisseurSource, nature, reglement, especes: vinted ? 'Non' : especesDe(l.paiement), piece, pieceType, manques };
+    return { ...l, fournisseur, fournisseurSource, nature, reglement, especes: vinted || site ? 'Non' : especesDe(l.paiement), piece, pieceType, manques };
   };
   const lignes = A.lignes.map(une);
   const horsPeriode = A.horsPeriode.map((l) => ({ ...une(l), manques: [...new Set(['date', ...une(l).manques])] }));
@@ -284,7 +289,7 @@ export const COLONNES_CONFORMES = Object.freeze({
   // (intégration g1) l'en-tête suit le vocabulaire du vendeur (« Paires » pour Sneakers, sinon « Articles »).
   get achats() { return [['date', 'Date', 52], ['fournisseur', 'Fournisseur', 96], ['nature', 'Nature', 0], ['paires', motsVendeur().Noms, 34, 1], ['montant', 'Montant', 62, 1], ['frais', 'Dont frais', 50, 1], ['source', 'Montant lu', 58], ['reglement', 'Règlement', 88], ['especes', 'Espèces', 40], ['piece', 'Pièce justificative', 128], ['num', 'N°', 40]]; },
 });
-const SOURCE_MONTANT = { recu: 'Reçu', saisi: 'Saisi', article: 'Article seul' };
+const SOURCE_MONTANT = { recu: 'Reçu', saisi: 'Saisi', article: 'Article seul', site: 'Lu sur le site' };
 const MANQUE_TXT = { montant: 'montant', reglement: 'mode de règlement', piece: 'pièce', fournisseur: 'fournisseur', date: 'date', article: 'article' };
 export const noteLigne = (l) => {
   const m = (l.manques || []).filter((x) => x !== 'article' && x !== 'date').map((x) => MANQUE_TXT[x]);

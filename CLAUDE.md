@@ -460,7 +460,7 @@ sans la fonction.
 
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
-| `repubmain` | `supprimerVintedCoeur` | **5.483.0** (1er déc.) | suppression d'une republication à la main par la file, compte ouvert seulement |
+| `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
 | `contreoffrepage` `lbccontreoffre` `vccontreoffre` | `contreOffreVintedMain` · `lbc-ecrire.js:contrer` · `vc-offre-ui.js:contrer` | **5.472.0** (1er déc.) | contre-offre d'un toucher par la page (Leboncoin, Vestiaire : geste APPRIS de SA contre-offre, sinon éteint) — `2026-11-30-contre-offres-page.md` |
 | `aussifile` | `aussiFileTick` | **5.472.0** (1er déc. ; 5.469 et 5.471 jamais servies pour elle) | « Autres sites » d’un article En attente : une tâche par site et N° (`vrm_aussi_file`), publiée à l’ouverture du site, jamais deux |
 | `serveur` | `serveurTick` | **5.470.0** (30 nov. ; 5.457, 5.468 et 5.469 jamais servies pour elle) | « Mode ordinateur allumé » : un profil Chrome par compte, veille de la boîte 1 min 30–3 min au hasard (« veille rapide », lecture 40/h pour CE compte ; normale 4–7 min, 20/h), notification avec le TEXTE et le compte, l'e-mail d'après se tait, tour d'écriture entre profils (champ `ecriture` de `discretion_partagee`, la ligne de `verroupartage`), page « Ordinateur serveur » — `2026-11-28-ordinateur-serveur.md` |
@@ -490,19 +490,17 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Republier à la main sans extension (5.484.0)** : autre compte, 1-20 photos, marque relue, accord de 3 photos (98,9 %, 0 fausse), suppression à SON clic. `2026-12-01-republier-main.md`.
-- **1er déc. · Baisse proposée** : X = règle de baisse, plancher, garde. `2026-12-01-baisse-notif.md`. Geste : aucun.
-- **1er déc. · Tous les avis reçus notifiés** : `avisTous`, aucune lecture neuve. `2026-12-01-avis-recus.md`. Geste : aucun.
+- **2 déc. · Ext. 5.489.0 : republier à la main sans extension (#1619, codée en 5.484.0)** : autre compte, 1-20 photos, marque relue, accord de 3 photos (98,9 %, 0 fausse), suppression à SON clic. `2026-12-01-republier-main.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
 
-**Extension servie : 5.476.0** (1er déc., favoris par la page ; avant 5.475.0 pause en clair, 5.474.0 offres partout, 5.472.0, 5.470.0 mode ordinateur allumé, 5.469.0, 5.468.0, 5.467.0, 5.466.0, 5.465.0 ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
+**Extension servie : 5.489.0** (2 déc., republier à la main, marque à clé ; 5.482–5.484 jamais servies ; avant 5.488.0 panne des commandes, 5.487.0 ventes relues ; versions servies avant : `historique-divers.md`, « Extension servie », fin). **À lire en premier : `docs/passation/2026-11-23-passation-generale.md`** (23 nov. soir), puis `docs/passation/2026-11-22-passation-generale.md` (22 nov.), puis `2026-11-20-passation-generale.md`, puis `docs/passation/2026-11-16-passation-generale.md` (la plus complète : en ligne, prêt, en pause, en file, refusé, gestes), puis les plus anciennes (`historique-divers.md`, fin). **Production** : https://vrm.center,
 vérifier par `curl https://vrm.center/api/sante`.
 
 ### Gestes encore attendus de Julien
 - Facture Pro : compléter « Ma facture » (Argent → Factures : SIRET, forme, régime de TVA, son e-mail) ; poser `RELANCES_SMTP_*` + `RELANCES_EXPEDITEUR` (SPF/DKIM, Brevo 300/j) — VRM envoie par défaut.
-- Installer l’extension la plus récente (liste des versions et gestes : `historique-divers.md`, fin).
+- Installer l’extension **5.489.0** (republier à la main, marque à clé ; 5.482–5.484 jamais servies ; avant 5.488.0 panne des commandes, 5.487.0 ventes relues) : remplacer le dossier, puis ⟳ dans CHAQUE Chrome ; Orion : `VRM-Orion-dossier.zip`. Versions d’avant : `historique-divers.md`.
 - Sur leboncoin.fr, ouvrir « Mes annonces » sur CHACUN de ses comptes Leboncoin.
 - Supabase → Email Templates → **Confirm signup** : recoller `supabase/templates/confirmation.html` (code `{{ .Token }}`).
 - Recoller `scripts/gmail-forwarder.gs` (avec sa clé) dans la boîte qui fait tourner le

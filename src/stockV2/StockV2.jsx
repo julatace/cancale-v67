@@ -449,35 +449,62 @@ function Etagere({ s, statut }) {
         const cols = Math.max(1, Number(m.cols) || 1), rows = Math.max(1, Number(m.rows) || 1);
         const c = s.compteMeuble(m);
         const etages = [];
+        let unitesMax = cols;
+        // Un ARTICLE sur sa place : sa photo, son mot, sa plaque N° (le même dessin pour une case seule ou partagée).
+        const article = (o, attrs, label, onClick) => {
+          const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
+          const estompe = statut && statut !== 'tout' && (o.statut || '') !== statut;
+          const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
+          return (
+            <button type="button" className="et-place is-prise" {...attrs} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
+              aria-label={[tr('natif.plaque.numero', { numero: String(o.num) }), o.titre, mot, label].filter(Boolean).join(' · ')} onClick={onClick}>
+              <span className="et-photo" aria-hidden="true">{o.photo ? <img src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
+              {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
+              <span className="et-plaque" aria-hidden="true"><Plaque numero={o.num} doublon={!!o.double}/></span>
+            </button>);
+        };
         for (let r = 0; r < rows; r++) {
           const places = [];
+          let unites = 0;
           for (let k = 0; k < cols; k++) {
             const i = r * cols + k;
             const o = s.caseInfo(m.id, i);
             const id = String(m.id) + ':' + i;
+            const ou = tr('et.ou', { r: r + 1, c: k + 1 });
+            const arts = o && Array.isArray(o.articles) ? o.articles : (o ? [o] : []);
+            const tient = Math.max(1, (o && Number(o.places)) || 1);
+            // (1er déc., lot etagere-plusieurs) UNE CASE QUI TIENT PLUSIEURS ARTICLES : ils sont posés CÔTE À CÔTE sur la planche
+            // (chacun sa photo et SA plaque N° — jamais un N° pour deux), la place qui reste en creux, « 2/4 » dans le coin.
+            // La case s'élargit de ce qu'elle tient : 3 pulls et une paire occupent la largeur de quatre places.
+            if (o && (arts.length > 1 || tient > 1)) {
+              const w = Math.max(tient, arts.length); unites += w;
+              const reste = [];
+              for (let j = arts.length; j < tient; j++) reste.push(<button key={'r' + j} type="button" className="et-place is-reste" data-et-reste={id} aria-label={tr('cap.placeLibre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherPlaceLibre(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>);
+              places.push(
+                <div key={id} className="et-case" data-et-place={id} data-et-multi={arts.length} data-et-places={tient} style={{ gridColumn: 'span ' + w, '--et-w': w }} role="group"
+                  aria-label={tr('cap.case', { r: r + 1, c: k + 1, n: arts.length, t: tient })}>
+                  {arts.map((a, j) => <React.Fragment key={a.cle || j}>{article(a, { 'data-et-article': a.cle }, ou, () => s.toucherArticle(m.id, i, a.cle))}</React.Fragment>)}
+                  {reste}
+                  <span className="et-cap" aria-hidden="true" data-et-cap={arts.length + '/' + tient}>{tr('cap.compte', { n: nombre(arts.length), t: nombre(tient) })}</span>
+                </div>);
+              continue;
+            }
+            unites += 1;
             if (!o) { places.push(<button key={id} type="button" className="et-place is-libre" data-et-place={id} aria-label={tr('et.libre', { r: r + 1, c: k + 1 })} onClick={() => s.toucherCase(m.id, i)}><span className="et-creux" aria-hidden="true"/></button>); continue; }
-            const st = o.double ? 'doublon' : (o.etat === 'vendue' ? 'vendue' : o.statut || (o.etat === 'aposter' ? 'aposter' : ''));
-            const filtre = statut && statut !== 'tout';
-            const estompe = filtre && (o.statut || '') !== statut;
-            const mot = st === 'aposter' ? tr('et.statut.aposter') : st === 'vendue' ? tr('et.case.vendue') : '';
-            places.push(
-              <button key={id} type="button" className="et-place is-prise" data-et-place={id} data-case-num={o.cle || undefined} data-et-statut={st || 'aucun'} data-et-estompe={estompe ? '' : undefined}
-                aria-label={[tr('natif.plaque.numero', { numero: String(o.num) }), o.titre, mot, tr('et.ou', { r: r + 1, c: k + 1 })].filter(Boolean).join(' · ')}
-                onClick={() => s.toucherCase(m.id, i)}>
-                <span className="et-photo" aria-hidden="true">{o.photo ? <img src={o.photo} alt="" loading="lazy" decoding="async" draggable="false"/> : <span className="et-sans">{Icon ? <Icon name="box" size={22}/> : null}</span>}</span>
-                {mot ? <span className="et-mot" aria-hidden="true" data-et-mot={st}>{mot}</span> : null}
-                <span className="et-plaque" aria-hidden="true"><Plaque numero={o.num} doublon={!!o.double}/></span>
-              </button>);
+            places.push(<React.Fragment key={id}>{article(o, { 'data-et-place': id }, ou, () => s.toucherCase(m.id, i))}</React.Fragment>);
           }
-          etages.push(<div key={r} className="et-etage" data-et-etage={r + 1} style={{ '--et-cols': cols }} role="group" aria-label={tr('et.etage', { r: r + 1 })}>{places}</div>);
+          unitesMax = Math.max(unitesMax, unites);
+          etages.push(places);
         }
+        // Toutes les planches à la MÊME mesure (la plus large) : une place a la même taille d'un étage à l'autre.
+        const planches = etages.map((places, r) => <div key={r} className="et-etage" data-et-etage={r + 1} style={{ '--et-cols': unitesMax }} role="group" aria-label={tr('et.etage', { r: r + 1 })}>{places}</div>);
         return (
-          <article key={m.id} className="et-meuble" data-et-meuble={m.id}>
+          <article key={m.id} className="et-meuble" data-et-meuble={m.id} data-et-large={unitesMax > 6 ? '' : undefined}>
             <header className="et-tete">
               <h2 className="et-nom">{m.name}</h2>
               <span className="et-n">{tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) })}</span>
             </header>
-            <div className="et-defile" data-et-large={cols > 6 ? '' : undefined}><div className="et-planches">{etages}</div></div>
+            <div className="et-defile" data-et-large={unitesMax > 6 ? '' : undefined}><div className="et-planches">{planches}</div></div>
           </article>);
       })}
     </section>
