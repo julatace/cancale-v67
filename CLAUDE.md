@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **2 déc. · Marque v2 (ext. 5.490.0 `marqueforte`)** : grille retrouvée (recadrage, rotation, miroir), code correcteur + somme 40 bits (< 10⁻⁹ faux), marque reposée après Republier et le studio. `2026-12-02-marque-irreprochable.md`. Geste : installer 5.490.0.
+- **2 déc. · Vente e-mail ⇒ N° par la marque de sa photo** (`api/_lib/vente-marque-email.js`, vignette 150×200 lue sans extension, sûre, taux selon le JPEG de Vinted ; import marqué : non fait). `2026-12-02-vente-email-marque.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

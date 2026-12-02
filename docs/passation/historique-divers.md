@@ -2763,3 +2763,6 @@ Versions servies avant 5.460.0 : 5.459.3, 5.459.2, 5.459.1, 5.459.0, 5.455.7, 5.
 
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., marque-irreprochable 5.490.0, pour rester sous 60 Ko)
 - **1er déc. · Ext. 5.482.0 `marquecle`** : l'extension lit la marque À CLÉ (« k »+id, `<filigrane-cle-regle>`), pages studio. `2026-12-01-marque-cle-extension.md`. Geste : installer 5.482.0.
+
+### Déplacé tel quel de CLAUDE.md §9 (2 déc., vente-email-marque, pour rester sous 60 Ko)
+- **2 déc. · Marque v2 (ext. 5.490.0 `marqueforte`)** : grille retrouvée (recadrage, rotation, miroir), code correcteur + somme 40 bits (< 10⁻⁹ faux), marque reposée après Republier et le studio. `2026-12-02-marque-irreprochable.md`. Geste : installer 5.490.0.

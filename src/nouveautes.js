@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (2 déc., vente-email-marque) docs/passation/2026-12-02-vente-email-marque.md : la marque de la photo de l'e-mail relie la vente à son N°.
+  { id: 'vente-email-marque', date: '2026-12-02', titre: 'Vente par e-mail : le N° retrouvé', phrase: 'La photo marquée de l’e-mail relie la vente à son dossier.', tab: 'cat_ventes', pour: 'tous', mode: 'tous' },
   // (2 déc., ext. 5.490.0 `marqueforte`) docs/passation/2026-12-02-marque-irreprochable.md : la marque des photos survit à ses retouches.
   { id: 'marque-irreprochable', date: '2026-12-02', titre: 'Marque des photos plus solide', phrase: 'Recadrée, tournée, en miroir ou republiée : la photo reste reconnue.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.482.0 `marquecle`) docs/passation/2026-12-01-marque-cle-extension.md : l'extension lit la marque À CLÉ des photos d'un dossier.
