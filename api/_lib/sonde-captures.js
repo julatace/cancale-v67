@@ -287,6 +287,8 @@ export const REQ_DIAGS = 'app_data?id=like.ext_appareil_*&select=id,owner,diag:d
 import { sbCle as sbCleSonde } from './cle.js';
 import { fetchAvecDelai as fetchSonde } from './fetch-delai.js';
 let memoSonde = null;
+// Projetée : ce que les deux projections lisent, jamais `data` entière (§4.4 ; les dits et débuts restent au serveur).
+export const SELECT_ROUTE = 'at:data->at,actifs:data->actifs,types:data->types,adresses:data->adresses';
 export async function lireSondeCaptures({ env = process.env, fetcher = fetchSonde, maintenant = Date.now() } = {}) {
   if (memoSonde && maintenant - memoSonde.t < 30e3) return memoSonde.v;
   const service = env.SUPABASE_SERVICE_KEY || '';
@@ -294,8 +296,8 @@ export async function lireSondeCaptures({ env = process.env, fetcher = fetchSond
   if (service) {
     try {
       const url = env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
-      const r = await fetcher(`${url}/rest/v1/app_data?owner=eq.${NEUTRE}&id=eq.${ID_SONDE}&select=data&limit=1`, { headers: sbCleSonde(service) });
-      if (r && r.ok) { const j = await r.json().catch(() => null); v = Array.isArray(j) && j[0] && j[0].data && typeof j[0].data === 'object' ? j[0].data : null; }
+      const r = await fetcher(`${url}/rest/v1/app_data?owner=eq.${NEUTRE}&id=eq.${ID_SONDE}&select=${SELECT_ROUTE}&limit=1`, { headers: sbCleSonde(service) });
+      if (r && r.ok) { const j = await r.json().catch(() => null); v = Array.isArray(j) && j[0] && j[0].at ? j[0] : null; }
     } catch (_) { v = null; }
   }
   memoSonde = { t: maintenant, v };

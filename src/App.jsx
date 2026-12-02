@@ -1,8 +1,8 @@
 // (8 nov., démarrage léger) Les feuilles de style de l'app EN PREMIER (déplacées de src/main.jsx,
 // même ordre) : elles viennent avec ce morceau au lieu de bloquer index.html.
 // (30 nov., S5) EN PREMIER : l'enveloppe des écritures du stockage est posée avant tout module qui écrit.
-import { EtatLecture } from './EtatLecture.jsx';   // (1er déc., lot sonde-captures)
 import { lireValeur } from './memoireLocale.js';
+import { EtatLecture } from './EtatLecture.jsx';   // (1er déc., lot sonde-captures)
 import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
