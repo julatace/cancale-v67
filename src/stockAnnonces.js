@@ -35,7 +35,7 @@ import { pointureLue } from './idees29/tailles.js';   // (29 nov., idees-29) la 
 const arr = (a) => (Array.isArray(a) ? a : []);
 const cleDefaut = (n) => {
   const s = String(n == null ? '' : n).toUpperCase().replace(/[\s\-_.]/g, '');
-  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+  return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1');
 };
 const RANG_ETAT = { enligne: 0, masquee: 1, aconfirmer: 2 };
 // (15 nov., Julien : « avec les numéros, mets les plateformes sur lesquelles la paire est et le compte ») Ce que

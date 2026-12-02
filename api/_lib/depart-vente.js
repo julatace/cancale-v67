@@ -134,6 +134,31 @@ export function finaliseesParTx(src) {
   return m;
 }
 
+// ── (1er déc., « ventes expédiées ») VINTED A VU PARTIR LE COLIS — le détail de SA transaction ───────────
+// Mesuré (lecture seule, 1er déc.) : `GET /api/v2/my_orders` répond 404 sur TOUS ses comptes depuis le 23 nov. (la
+// liste des ventes n'est plus relue) ; `GET /api/v2/transactions/{n°}` répond 200. Le détail d'une transaction
+// porte `transaction.user_side` et `transaction.shipment.status` ; formes relevées dans sa base (côté vendeur) :
+// 200/230 « Bordereau d'envoi commandé / envoyé au vendeur » (rien n'est parti), 300 « Commande expédiée et en cours
+// d'acheminement », 310 « colis déposé en bureau de Poste ou point relais », 400 « Commande livrée », 600 « Commande
+// non réclamée - Retournée à l'expéditeur » (parti, revenu) ; 500 accompagne une annulation (rien n'est parti) ;
+// 350 vu côté acheteur seulement (en route). Le colis est parti si CETTE transaction, lue côté VENDEUR, porte l'un de
+// ces états — par son n° (l'identité de la vente), jamais par un titre. Lu côté acheteur, ou état inconnu ⇒ rien.
+export const ETATS_ENVOI_PARTI = Object.freeze(['300', '310', '350', '400', '600']);
+// `lignes` : [{ tx, side, ss, su, cap }] (le détail projeté : côté, `shipment.status`, `shipment.status_updated_at`,
+// `capturedAt`) — `null` = pas su. Rend Map tx → { at, ss, lu } (`lu` : l'heure de la lecture) ou null.
+export function expedieesParVinted(lignes) {
+  if (!Array.isArray(lignes)) return null;
+  const m = new Map();
+  for (const l of lignes) {
+    const tx = String((l && l.tx) == null ? '' : l.tx).trim();
+    if (!/^\d{6,20}$/.test(tx) || String(l.side || '') !== 'seller') continue;
+    const ss = String(l.ss == null ? '' : l.ss).trim();
+    if (!ETATS_ENVOI_PARTI.includes(ss)) continue;
+    m.set(tx, { at: msDe(l.su), ss, lu: msDe(l.cap) });
+  }
+  return m;
+}
+
 // n° → la PREMIÈRE preuve (la plus ancienne) : le jour où le colis a été vu
 // partir. `lignes` null ⇒ null (pas su).
 export function preuvesEmailParSuivi(lignes) {
@@ -163,6 +188,7 @@ export function phraseRaison(r) {
   // (28 nov.) Par le n° de transaction de l'e-mail, et la vente finalisée.
   if (r.type === 'email-tx') return `E-mail Vinted « ${MOT_ETAT[r.status] || 'en route'} »${du}`;
   if (r.type === 'finalisee') return `Vente finalisée${le}`;
+  if (r.type === 'vinted') return `Expédiée d’après Vinted${le}`;
   if (r.type === 'email') {
     const nom = NOM_EMAIL[String(r.carrier || '').toLowerCase()] || '';
     if (r.depot) return `E-mail de dépôt${nom ? ' ' + nom : ''}${du}`;
@@ -207,6 +233,9 @@ export function raisonDepartVente(tx, bord, ctx = {}) {
     if (px && !avantVente(px.at)) return out({ type: 'email-tx', at: px.at, carrier: px.carrier, status: px.status });
     const fz = ctx.finalisees instanceof Map ? ctx.finalisees.get(t) : null;
     if (fz && !avantVente(fz.at)) return out({ type: 'finalisee', at: fz.at });
+    // (1er déc.) Le détail de CETTE transaction, lu côté vendeur, dit le colis parti (`expedieesParVinted`).
+    const vx = ctx.expediees instanceof Map ? ctx.expediees.get(t) : null;
+    if (vx && !avantVente(vx.at)) return out({ type: 'vinted', at: vx.at, ss: vx.ss });
   }
   return null;
 }
@@ -235,7 +264,7 @@ export function bordsAvecEtiquettes(bordsParTx, etiquettes) {
   }
   return out || bp;
 }
-export function ventesPartiesParPreuve({ txs = null, bordsParTx = {}, shipDone = {}, bordsShipped = {}, panelBordsDone = {}, lignesEmail = null, departs = null, ventesMs = null, entrants = null, etiquettes = null, finalisees = null } = {}) {
+export function ventesPartiesParPreuve({ txs = null, bordsParTx = {}, shipDone = {}, bordsShipped = {}, panelBordsDone = {}, lignesEmail = null, departs = null, ventesMs = null, entrants = null, etiquettes = null, finalisees = null, expediees = null } = {}) {
   const bp = bordsAvecEtiquettes(bordsParTx, etiquettes);
   // (11 nov., lot DJ3) Le n° de SON bordereau : celui de l'e-mail, sinon celui lu sur SON étiquette (PDF).
   const liste = Object.entries(bp).map(([tx, b]) => ({ cle: tx, suivi: suiviDuBord(b) }));
@@ -243,7 +272,7 @@ export function ventesPartiesParPreuve({ txs = null, bordsParTx = {}, shipDone =
   const preuvesEmail = preuvesEmailParSuivi(lignesEmail);
   const preuvesEmailTx = preuvesEmailParTx(lignesEmail);
   const fin = finaliseesParTx(finalisees);
-  const ctx = { shipDone, bordsShipped, panelBordsDone, preuvesEmail, departs, ambigus, preuvesEmailTx, finalisees: fin };
+  const ctx = { shipDone, bordsShipped, panelBordsDone, preuvesEmail, departs, ambigus, preuvesEmailTx, finalisees: fin, expediees: expediees instanceof Map ? expediees : null };
   // (28 nov.) `txs` absent : les transactions qui ont un bordereau, une marque, ou une date de vente connue —
   // un n° de transaction lu dans un e-mail ne fabrique jamais une vente (il ne sert qu'à celle qu'on a déjà).
   const tous = txs == null ? new Set([...Object.keys(objet(shipDone)), ...Object.keys(objet(bordsShipped)), ...Object.keys(objet(panelBordsDone)), ...Object.keys(bp), ...Object.keys(objet(ventesMs))]) : new Set([...txs].map(String));
