@@ -127,7 +127,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
 
   // (2 déc., marque-irreprochable) Une photo AJOUTÉE ou REFAITE (détourée, améliorée) d'un dossier marqué reçoit la marque de
   // CE dossier avant d'être rangée (src/enAttente/marqueDossier.js) ; l'identifiant d'un autre dossier est DIT, jamais recouvert.
-  const marqueDossier = async (num, img) => { const r = await marquerPhotoDuDossier(img, num); return { img: r.img, mot: r.etat === 'conflit' ? tr('marque.photoConflit') : r.etat === 'rate' ? tr('marque.photoRatee') : '' }; };
+  const marqueDossier = async (num, img, toujours = false) => { const r = await marquerPhotoDuDossier(img, num, { toujours }); return { img: r.img, mot: r.etat === 'conflit' ? tr('marque.photoConflit') : r.etat === 'rate' ? tr('marque.photoRatee') : '' }; };
   const ranger = async (img0) => {
     if (!img0) { setMsg('La photo n’a pas pu être lue — rien n’a été rangé. Réessaie.'); return; }
     const p = sel;
@@ -160,7 +160,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     setOccupe('detour:' + ph.id); setMsg('Détourage dans ce navigateur… (la première fois, il charge environ 16 Mo)');
     const r = await detourerLocal(ph.img);
     if (!r.ok) { setOccupe(''); appliquer(p, null, `Le détourage n’a pas pu se faire dans ce navigateur (${r.raison}). Ta photo d’origine est gardée.`); return; }
-    { const m = await marqueDossier(p.num, r.img); r.img = m.img; }
+    { const m = await marqueDossier(p.num, r.img, true); r.img = m.img; }
     const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString() } : x)));
     setOccupe('');
     if (!w.ok) { appliquer(p, null, 'Détourée, mais la base n’a pas répondu : rien n’a été enregistré. Réessaie.'); return; }
@@ -181,7 +181,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
           : `La photo n’est pas partie chez Photoroom : ${r.raison}. Ta photo d’origine est gardée.`);
       return;
     }
-    { const m = await marqueDossier(p.num, r.img); r.img = m.img; }
+    { const m = await marqueDossier(p.num, r.img, true); r.img = m.img; }
     const w = await modifierStudio(base, p.cle, p.num, (l) => l.map((x) => (x.id === ph.id ? { ...x, detoure: r.img, detoureAt: new Date().toISOString(), detourePar: 'photoroom' } : x)));
     setOccupe('');
     if (!w.ok) { appliquer(p, null, 'Détourée par Photoroom, mais la base n’a pas répondu : rien n’a été enregistré. Réessaie.'); return; }
@@ -200,7 +200,7 @@ export default function StudioPhoto({ C, paires, base, onClose, initiale = null,
     for (let i = 0; i < liste.length; i++) {
       setMsg(tr('ug.encours', { k: i + 1, n: liste.length }));
       const r = await ameliorerDataUrl(liste[i].img, R);
-      if (r.ok) { const m = await marqueDossier(p.num, r.img); faits.set(liste[i].id, { ...r, img: m.img }); } else rates++;
+      if (r.ok) { const m = await marqueDossier(p.num, r.img, true); faits.set(liste[i].id, { ...r, img: m.img }); } else rates++;
     }
     if (!faits.size) { setOccupe(''); appliquer(p, null, tr('ug.rate')); return; }
     const at = new Date().toISOString();

@@ -164,6 +164,8 @@ function idDuMot(f, b) {
   for (let i = 0; i < 8; i++) if (b[BITS_ID + 32 + i] !== ((h2 >>> i) & 1)) return null;
   return id;
 }
+// Pour les audits : le code convolutif seul (encodeur, Viterbi), éprouvé sans image.
+export const CODEC_CLE = { coder: (bits) => coder(bits), viterbi: (souple) => viterbi(souple), N_INFO, N_CODE };
 export function tuileCle(f, id) {
   const code = coder(motInfo(f, id)), t = new Float64Array(f.D);
   for (let i = 0; i < f.D; i++) t[i] = ALPHA_SYNC * f.sync[i] + BETA_DATA * f.brouille[i] * (code[f.place[i]] ? 1 : -1);
@@ -198,7 +200,7 @@ export function poserMarqueCle(rgba, w, h, { cle, id, amplitude = AMPLITUDE_CLE 
       const sig = Math.sqrt(Math.max(0, s2 / n - (s / n) * (s / n)));
       // Plancher des aplats proportionnel à la luminance (loi de Weber : un écart d'un niveau se voit sur un fond sombre,
       // pas sur un fond studio clair) — mesuré : grain des aplats ≤ 0,5 % de leur luminance.
-      const plancher = MASQUE_MIN_CLE * Math.max(0.25, Math.min(1.2, (s / n) / 190));
+      const plancher = MASQUE_MIN_CLE * Math.max(0.5, Math.min(1.2, (s / n) / 190));
       const masque = Math.max(plancher, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
       const d = amplitude * masque * v, o = (y * w + x) * 4;
       for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }

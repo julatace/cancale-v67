@@ -4,7 +4,7 @@
 // Julien : « on va peut-être republier des articles et échanger les photos, donc le filigrane doit s'adapter ». Une photo
 // rangée dans le studio pour un N° dont le dossier est MARQUÉ (`vrm_fiches_neuves` : `marquees`, `marqueId`), ou refaite
 // (détourée, améliorée), reçoit la marque de CE dossier avant d'être rangée — jamais celle d'un autre, jamais une deuxième :
-//   · elle porte déjà l'identifiant du dossier ⇒ rien n'est changé ;
+//   · elle porte déjà l'identifiant du dossier ⇒ rien n'est changé (une photo REFAITE par l'app : la marque est reposée en dernier) ;
 //   · elle ne porte rien ⇒ la marque du dossier est posée (la clé du vendeur, `vrm_cle_marque`) ;
 //   · elle porte l'identifiant d'un AUTRE dossier ⇒ elle est rangée telle quelle et c'est DIT (« conflit ») : une annonce
 //     dont les photos portent deux dossiers est lue « pas su » (l'extension range « x »), rien n'est relié.
@@ -25,21 +25,24 @@ export function dossierMarqueDuNumero(fiches, numero, cle = cleDefaut) {
 
 // Rend { img, etat } : 'sans' (pas de dossier marqué / pas de clé) · 'deja' · 'marquee' · 'conflit' (autre dossier) ·
 // 'rate' (lecture ou pose impossible : la photo est rangée telle quelle et c'est dit).
-export async function marquerPourDossier(img, { fiches, numero, cleVendeur, lire, marquer, cle = cleDefaut } = {}) {
+// `toujours` : une photo REFAITE par l'app (améliorée, détourée) reçoit la marque en DERNIER même si un reste de l'ancienne se lit
+// encore (mesuré : un reste se lit à 900 px puis tombe après la recompression du site) — sauf celle d'un autre dossier.
+export async function marquerPourDossier(img, { fiches, numero, cleVendeur, lire, marquer, cle = cleDefaut, toujours = false } = {}) {
   const d = dossierMarqueDuNumero(fiches, numero, cle);
   if (!d || !/^[0-9a-f]{64}$/.test(String(cleVendeur || '')) || !img) return { img, etat: 'sans' };
   let lu = null; try { lu = await lire(img, cleVendeur); } catch (_) { lu = null; }
   if (!lu) return { img, etat: 'rate' };
-  if (lu.etat === 'lu') return lu.id === d.id ? { img, etat: 'deja' } : { img, etat: 'conflit' };
+  if (lu.etat === 'lu' && lu.id !== d.id) return { img, etat: 'conflit' };
+  if (lu.etat === 'lu' && !toujours) return { img, etat: 'deja' };
   let m = null; try { m = await marquer([img], { cle: cleVendeur, id: d.id }); } catch (_) { m = null; }
   return Array.isArray(m) && m[0] ? { img: m[0], etat: 'marquee' } : { img, etat: 'rate' };
 }
 
 // Pour l'écran : les vraies fonctions (fiches et clé du vendeur lues dans SES données, images de photos.js).
-export async function marquerPhotoDuDossier(img, numero) {
+export async function marquerPhotoDuDossier(img, numero, { toujours = false } = {}) {
   try {
     const [{ load, cleNum }, photos] = await Promise.all([import('../App.jsx'), import('./photos.js')]);
     const cleV = (load('vrm_cle_marque', null) || {}).cle;
-    return await marquerPourDossier(img, { fiches: load('vrm_fiches_neuves', {}), numero, cleVendeur: cleV, lire: photos.lireMarqueCleImage, marquer: photos.marquerPhotosCle, cle: cleNum });
+    return await marquerPourDossier(img, { fiches: load('vrm_fiches_neuves', {}), numero, cleVendeur: cleV, lire: photos.lireMarqueCleImage, marquer: photos.marquerPhotosCle, cle: cleNum, toujours });
   } catch (_) { return { img, etat: 'rate' }; }
 }

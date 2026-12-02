@@ -6,13 +6,14 @@
 //  Ce que l'audit EXÉCUTE (la vraie règle src/enAttente/filigraneCle.js, en Node, sur des photos INVENTÉES) :
 //    G1  la GRILLE est retrouvée : recadrage 13 % décentré, rotation 3°, zoom 1,4 ⇒ l'identifiant juste ;
 //    O1  le MIROIR et le QUART DE TOUR ⇒ l'identifiant juste ;
-//    E1  la CORRECTION D'ERREURS : sous un bruit fort et un flou, l'identifiant juste ; près du seuil ≥ 5/6 (répétition seule : 3/6) ;
+//    E1  la CORRECTION D'ERREURS : sous un bruit fort et un flou, l'identifiant juste ; le code seul sous bruit σ = 1 : ≥ 90 % de mots justes (répétition seule : ≈ 7 %) ;
 //    F1  AUCUNE LECTURE FAUSSE : photos sans marque lues avec des clés tirées au hasard, photos marquées par un AUTRE vendeur
 //        ⇒ « rien » à chaque fois ; F2 la borne calculée (TENTATIVES_MAX × 2⁻⁴⁰) < 10⁻⁹ ;
 //    I1  20 photos IDENTIQUES marquées de 20 identifiants ⇒ chacune LE SIEN (et recadrée de 10 %) ;
 //    V1  la VERSION 1 (photos déjà marquées) se relit — seulement si l'identifiant est l'un de SES dossiers v1 ;
 //    C1  la copie de la règle dans l'extension (<filigrane-cle-regle>) est IDENTIQUE à l'app ;
-//    S1  une photo AJOUTÉE à un dossier marqué reçoit SA marque ; déjà marquée du dossier ⇒ inchangée ; marquée d'un AUTRE
+//    S1  une photo AJOUTÉE à un dossier marqué reçoit SA marque ; déjà marquée du dossier ⇒ inchangée ; REFAITE par l'app ⇒ reposée
+//        en dernier ; marquée d'un AUTRE
 //        dossier ⇒ inchangée et dite (« conflit ») ; deux fiches ouvertes au même N° ⇒ rien n'est posé ;
 //    R1  REPUBLIÉE (nouvelle annonce, même photo) ⇒ le MÊME dossier et le MÊME N° ; l'ancienne encore en ligne ⇒ conflit ;
 //    R2  deux identifiants sur les photos d'une annonce (« x ») ⇒ pas su ; une annonce SANS marque ⇒ rien (numérotation
@@ -35,7 +36,7 @@ const MUTATIONS = {
   ecc: { f: 'regle', sections: ['E1'], av: 'function coder(info) {', ap: 'function coder(info) { return info.concat(new Array(K_CONV - 1).fill(0)).flatMap((b) => [b, b, b]);',
     av2: 'function viterbi(souple) {', ap2: 'function viterbi(souple) { { const out = []; for (let t = 0; t < N_INFO; t++) out.push(souple[3 * t] + souple[3 * t + 1] + souple[3 * t + 2] > 0 ? 1 : 0); return out; }' },
   somme: { f: 'regle', sections: ['F1'], av: '  if (!idValide(id)) return null;\n  const [h1, h2] = macCle(f, id);', ap: '  if (!idValide(id)) return null;\n  return id;\n  const [h1, h2] = macCle(f, id);' },
-  dossier: { f: 'dossier', sections: ['S1'], av: "  if (lu.etat === 'lu') return lu.id === d.id ? { img, etat: 'deja' } : { img, etat: 'conflit' };", ap: "  if (lu.etat === 'lu' && lu.id === d.id) return { img, etat: 'deja' };" },
+  dossier: { f: 'dossier', sections: ['S1'], av: "  if (lu.etat === 'lu' && lu.id !== d.id) return { img, etat: 'conflit' };\n", ap: '' },
   copie: { f: 'bg', sections: ['C1'], av: 'export const BITS_MAC_CLE = 40;', ap: 'export const BITS_MAC_CLE = 40;' },
 };
 
@@ -110,10 +111,12 @@ async function audit(mut) {
     const p1 = bruit(mk, 14, 3), p2 = flou(bruit(mk, 10, 4));
     dit(juste(p1, id0), 'E1 · bruit fort (écart-type 14) ⇒ l’identifiant juste (correction d’erreurs)', JSON.stringify(lit(p1)));
     dit(juste(p2, id0), 'E1 · bruit 10 + flou ⇒ l’identifiant juste', JSON.stringify(lit(p2)));
-    // Près du seuil (moitié centrale de la photo, bruit 22 + flou, 6 tirages) : le code convolutif (Viterbi) en lit au moins 5 ;
-    // une simple répétition des bits (mesuré le 2 déc.) n'en lit que 3.
-    let n = 0; for (const seed of [3, 4, 5, 6, 7, 8]) if (juste(flou(bruit(rogne(mk, 0.25, 0.25, 0.25, 0.25), 22, seed)), id0)) n++;
-    dit(n >= 5, `E1 · près du seuil (moitié de la photo, bruit 22 + flou) : ${n}/6 lues justes (≥ 5 : la correction d’erreurs travaille)`);
+    // LE CODE SEUL (sans image) : 300 mots de 60 bits, bruit gaussien d'écart-type 1 sur chaque symbole ±1 (mesuré le 2 déc. :
+    // code convolutif + Viterbi ≈ 98 % de mots justes ; une simple répétition des bits ≈ 7 %).
+    { const { coder, viterbi, N_INFO } = K.CODEC_CLE; let s = 9; const r = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+      const g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r()); let n = 0;
+      for (let t = 0; t < 300; t++) { const info = Array.from({ length: N_INFO }, () => (r() < 0.5 ? 1 : 0)); const d = viterbi(coder(info).map((x) => (x ? 1 : -1) + g())); if (d.every((x, i) => x === info[i])) n++; }
+      dit(n >= 270, `E1 · correction d’erreurs : ${n}/300 mots justes sous un bruit d’écart-type 1 (≥ 270)`); }
   }
   if (sec('F1')) {
     let faux = 0, n = 0; const det = [];
@@ -154,6 +157,10 @@ async function audit(mut) {
     dit(r1.etat === 'marquee' && juste(r1.img, 4242), 'S1 · photo AJOUTÉE sans marque ⇒ la marque de SON dossier (4242)', r1.etat);
     const deja = marque(nue, 4242), r2 = await D.marquerPourDossier(deja, { fiches, numero: '12', cleVendeur: CLE, lire, marquer });
     dit(r2.etat === 'deja' && r2.img === deja, 'S1 · déjà marquée du dossier ⇒ inchangée', r2.etat);
+    const r2b = await D.marquerPourDossier(deja, { fiches, numero: '12', cleVendeur: CLE, lire, marquer, toujours: true });
+    dit(r2b.etat === 'marquee' && juste(r2b.img, 4242), 'S1 · photo REFAITE par l’app (améliorée, détourée) ⇒ la marque du dossier reposée EN DERNIER', r2b.etat);
+    const r3b = await D.marquerPourDossier(marque(nue, 5151), { fiches, numero: '12', cleVendeur: CLE, lire, marquer, toujours: true });
+    dit(r3b.etat === 'conflit', 'S1 · refaite mais marquée d’un AUTRE dossier ⇒ jamais une deuxième marque (conflit)', r3b.etat);
     const autre = marque(nue, 5151), r3 = await D.marquerPourDossier(autre, { fiches, numero: '12', cleVendeur: CLE, lire, marquer });
     dit(r3.etat === 'conflit' && r3.img === autre, 'S1 · marquée d’un AUTRE dossier ⇒ inchangée et dite (conflit), jamais une deuxième marque', r3.etat);
     const r4 = await D.marquerPourDossier(nue, { fiches: { ...fiches, c: { id: 'c', numero: '012', marquees: true, marqueId: 9 } }, numero: '12', cleVendeur: CLE, lire, marquer });

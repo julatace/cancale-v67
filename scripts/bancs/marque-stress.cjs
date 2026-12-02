@@ -208,14 +208,15 @@ window.B = (() => {
   // La marque du dossier relue après un traitement, reposée si perdue (comme marqueApresReglage / marquerPourDossier).
   async function remarquer(blob, cle, id, qualite) {
     const b = await pixels(blob); const lu = window.R.lireMarqueCle(b.d.data, b.w, b.h, cle);
-    if (lu.etat === 'lu' && lu.id === id) return blob;
+    if (lu.etat === 'lu' && lu.id !== id) return blob;   // autre dossier : jamais une deuxième marque
     window.R.poserMarqueCle(b.d.data, b.w, b.h, { cle, id }); b.x.putImageData(b.d, 0, 0);
     return b.c.convertToBlob({ type: 'image/jpeg', quality: qualite });
   }
   async function chrome(s, type, op, cle, idm) {
     const blob = new Blob([deB64(s)], { type });
     if (op[0] === 'reglee') { const b = await photoReglee(blob, op[1]); return { s: await versB64(b), type: b.type }; }
-    if (op[0] === 'reglee_marque') { let b = await photoReglee(blob, op[1]); b = await remarquer(b, cle, idm, 0.92); return { s: await versB64(b), type: b.type }; }
+    // Comme marqueApresReglage : l'identifiant LU sur la photo d'origine ; aucun (photo sans SA marque) ⇒ rien n'est posé.
+    if (op[0] === 'reglee_marque') { const o = await pixels(blob), lu = window.R.lireMarqueCle(o.d.data, o.w, o.h, cle); let b = await photoReglee(blob, op[1]); if (lu.etat === 'lu') b = await remarquer(b, cle, lu.id, 0.92); return { s: await versB64(b), type: b.type }; }
     if (op[0] === 'app_ameliore') {
       const bmp = await createImageBitmap(blob); const k = Math.min(1, 900 / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
       const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
@@ -328,7 +329,8 @@ window.B = (() => {
           }
           return { s, type };
         };
-        const faux = k % FAUX_TOUS === 0;
+        // Les chaînes du studio marquent PAR CONSTRUCTION toute photo du dossier : pas de contrôle « sans marque » pour elles.
+        const faux = k % FAUX_TOUS === 0 && !ops.some((o) => /^app_/.test(o[0]));
         const pa = await passer(mA.jpeg), p0 = faux ? await passer(m0.jpeg) : true, pb = faux ? await passer(mB.jpeg) : true;
         if (!pa || !p0 || !pb) { e.nonMesure++; continue; }
         const la = await page.evaluate(([s, t, c]) => B.lire(s, t, c), [pa.s, pa.type, [A]]);

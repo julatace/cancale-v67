@@ -489,7 +489,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **1er déc. · Ext. 5.482.0 `marquecle`** : l'extension lit la marque À CLÉ (« k »+id, `<filigrane-cle-regle>`), pages studio. `2026-12-01-marque-cle-extension.md`. Geste : installer 5.482.0.
+- **2 déc. · Marque v2 (ext. 5.490.0 `marqueforte`)** : grille retrouvée (recadrage, rotation, miroir), code correcteur + somme 40 bits (< 10⁻⁹ faux), marque reposée après Republier et le studio. `2026-12-02-marque-irreprochable.md`. Geste : installer 5.490.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

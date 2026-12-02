@@ -10022,6 +10022,8 @@ function idDuMot(f, b) {
   for (let i = 0; i < 8; i++) if (b[BITS_ID + 32 + i] !== ((h2 >>> i) & 1)) return null;
   return id;
 }
+// Pour les audits : le code convolutif seul (encodeur, Viterbi), éprouvé sans image.
+const CODEC_CLE = { coder: (bits) => coder(bits), viterbi: (souple) => viterbi(souple), N_INFO, N_CODE };
 function tuileCle(f, id) {
   const code = coder(motInfo(f, id)), t = new Float64Array(f.D);
   for (let i = 0; i < f.D; i++) t[i] = ALPHA_SYNC * f.sync[i] + BETA_DATA * f.brouille[i] * (code[f.place[i]] ? 1 : -1);
@@ -10056,7 +10058,7 @@ function poserMarqueCle(rgba, w, h, { cle, id, amplitude = AMPLITUDE_CLE } = {})
       const sig = Math.sqrt(Math.max(0, s2 / n - (s / n) * (s / n)));
       // Plancher des aplats proportionnel à la luminance (loi de Weber : un écart d'un niveau se voit sur un fond sombre,
       // pas sur un fond studio clair) — mesuré : grain des aplats ≤ 0,5 % de leur luminance.
-      const plancher = MASQUE_MIN_CLE * Math.max(0.25, Math.min(1.2, (s / n) / 190));
+      const plancher = MASQUE_MIN_CLE * Math.max(0.5, Math.min(1.2, (s / n) / 190));
       const masque = Math.max(plancher, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
       const d = amplitude * masque * v, o = (y * w + x) * 4;
       for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
@@ -20088,8 +20090,7 @@ function ecartsBrouillonFormulaire(attendu, corps) {
 }
 // 5.490.0 (`marqueforte`, lot marque-irreprochable) — Julien : « c'est l'app qui doit faire » ; « on sélectionne les
 // modifications que quand on republie ». La photo RÉGLÉE garde la marque de SON dossier : l'identifiant lu sur la photo
-// d'ORIGINE (SA clé) ; la photo réglée le porte encore ⇒ telle quelle ; sinon la marque est reposée sur les pixels réglés
-// (JPEG 0,92) et RELUE ; relue fausse ⇒ rien ne part (dit). Pas de clé, ou origine sans marque ⇒ rien n'est posé (une
+// d'ORIGINE (SA clé) ; la marque est reposée EN DERNIER sur les pixels réglés (JPEG 0,92) et RELUE ; relue fausse ⇒ rien ne part (dit). Pas de clé, ou origine sans marque ⇒ rien n'est posé (une
 // annonce sans marque suit la numérotation classique). Une clé pas lue ⇒ rien ne part (sinon la paire perdrait son dossier).
 async function pixelsDeBlob(blob) {
   const bmp = await createImageBitmap(blob); const w = bmp.width, h = bmp.height;
@@ -20104,9 +20105,10 @@ async function marqueApresReglage(origine, reglee) {
   const lu = FILIGRANE_CLE.lireMarqueCle(a.px.data, a.w, a.h, cle);
   if (!lu || lu.etat !== 'lu') return { blob: reglee };
   let b; try { b = await pixelsDeBlob(reglee); } catch (_) { return { erreur: 'la photo réglée n’a pas pu être relue' }; }
+  // Reposée TOUJOURS en dernier (mesuré : un reste de la marque tournée/zoomée se lit encore ici puis tombe après la
+  // recompression de Vinted).
   const lu2 = FILIGRANE_CLE.lireMarqueCle(b.px.data, b.w, b.h, cle);
-  if (lu2 && lu2.etat === 'lu' && lu2.id === lu.id) { noterDiag('repub_marque_gardee'); return { blob: reglee }; }
-  if (lu2 && lu2.etat === 'lu') return { erreur: 'la photo réglée porte la marque d’un autre dossier : rien n’est parti' };
+  if (lu2 && lu2.etat === 'lu' && lu2.id !== lu.id) return { erreur: 'la photo réglée porte la marque d’un autre dossier : rien n’est parti' };
   if (!FILIGRANE_CLE.poserMarqueCle(b.px.data, b.w, b.h, { cle, id: lu.id })) return { erreur: 'la marque n’a pas pu être reposée' };
   b.x.putImageData(b.px, 0, 0);
   const out = await b.c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
