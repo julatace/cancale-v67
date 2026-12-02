@@ -18845,6 +18845,10 @@ const ECRANS_NATIFS = new Set(['annonces', 'ventes', 'automatisations']);
 // (le tableau ne tient pas dans une colonne de 520) ; sa fiche s'ouvre en panneau à droite (`.n-tt-fiche`).
 const ECRANS_TABLEAU = new Set(['annonces', 'automatisations', 'ventes']);   // (20 nov.) Ventes : tableau, détail posé par l'écran au toucher
 const CONTEXTE_COQUE_NATIVE = Object.freeze({ titreRendu: true, voletDetail: null });
+const CONTEXTE_COQUE_TITRE_ORDI = Object.freeze({ titreRendu: true, voletDetail: null, titreOrdi: true });
+// (1er déc., lot debutant-1) Les écrans en `<Page titre=…>` dont la coque dessine le grand titre au téléphone : à l'ordinateur
+// (pas de tête native), leur Page pose le h1 elle-même.
+const ECRANS_TITRE_PAGE_ORDI = new Set(['extension', 'adistance', 'serveur', 'connexions']);
 // (21 nov., onglets-menu — audit du 20 nov. §1.3 « deux recherches sur le même écran ») Les écrans qui portent LEUR recherche :
 // la coque n'y pose pas sa loupe (une seule recherche à l'écran).
 const ECRANS_AVEC_RECHERCHE = new Set(['annonces', 'messages', 'achats', 'emails', 'settings', 'garage']);
@@ -21387,6 +21391,9 @@ function grouperPrixMarche(sold, online) {
     if (!mo || !ta) continue;
     const k = mo + '|' + ta;
     (g[k] = g[k] || { modele: mo, taille: ta, prix: [], stock: 0 }).prix.push(montantCommande(o));
+    // (2 déc., lot argent-v2) la vignette du top 3 : la photo d'UNE vente de ce groupe, lue sur la commande elle-même (par identité,
+    // jamais devinée) ; aucune ⇒ une icône. N'entre dans aucun chiffre.
+    if (!g[k].photo) { const ph = photoArticle(o); if (ph) g[k].photo = ph; }
   }
   for (const it of (online || [])) {
     const mo = extractModel(it && it.title);
@@ -21398,7 +21405,7 @@ function grouperPrixMarche(sold, online) {
     .map(x => { const pr = x.prix.filter(p => p > 0).sort((a, b) => a - b); return { ...x, pr }; })
     .filter(x => x.pr.length >= 2)
     .map(x => ({ modele: x.modele, taille: x.taille, n: x.pr.length,
-      med: medianeNb(x.pr), min: x.pr[0], max: x.pr[x.pr.length - 1], stock: x.stock }))
+      med: medianeNb(x.pr), min: x.pr[0], max: x.pr[x.pr.length - 1], stock: x.stock, photo: x.photo || null }))
     .sort((a, b) => b.n - a.n || b.med - a.med);
 }
 // ── VALEUR DE TON STOCK EN LIGNE, AU PRIX OÙ ÇA PART VRAIMENT ─────────────────
@@ -33312,7 +33319,11 @@ function AppCoeur() {
   const poserLateraleReduite = (v) => { setLateraleReduite(!!v); try { localStorage.setItem('vrm_laterale_reduite', v ? '1' : '0'); } catch (_) {} };
   // Ventes · Terminées garde la liste d'avant (sa fiche s'ouvre ailleurs) : deux volets, pas de détail vide à droite.
   const troisVolets = !!(ordi && ECRANS_NATIFS.has(tab) && !ECRANS_TABLEAU.has(tab) && !(tab === 'ventes' && ongletColis === 'toutes'));
-  const contexteCoque = React.useMemo(() => (troisVolets ? { titreRendu: true, voletDetail: fenteDetail, ordinateur: true } : CONTEXTE_COQUE_NATIVE), [troisVolets, fenteDetail]);
+  // (1er déc., lot debutant-1) À l'ordinateur, la coque ne pose pas de tête native hors ECRANS_NATIFS : un écran dont la coque
+  // dessine le grand titre au téléphone (Extension, Mes comptes, Ordinateur serveur, Connexions) écrivait ALORS un écran sans
+  // aucun h1. Sa `<Page>` pose son titre elle-même (`titreOrdi`, src/natif/Page.jsx ; banc ordinateur-serveur).
+  const titreOrdiPage = !!(ordi && !ECRANS_NATIFS.has(tab) && ECRANS_TITRE_PAGE_ORDI.has(tab));
+  const contexteCoque = React.useMemo(() => (troisVolets ? { titreRendu: true, voletDetail: fenteDetail, ordinateur: true } : titreOrdiPage ? CONTEXTE_COQUE_TITRE_ORDI : CONTEXTE_COQUE_NATIVE), [troisVolets, fenteDetail, titreOrdiPage]);
   // « / » ouvre la recherche (hors d'un champ de saisie), comme la maquette.
   React.useEffect(() => {
     const k = (e) => {

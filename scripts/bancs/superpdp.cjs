@@ -23,7 +23,7 @@
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const { getPath } = require('./_minipgrest.cjs');
-const { ouvrirAvanceCompta, ouvrirCarte } = require('./_compta.cjs');
+const { ouvrirAvanceCompta, ouvrirCarte, ouvrirFacturationElectronique } = require('./_compta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path'), os = require('os');
 const DIST = path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT) || 4941;
@@ -173,7 +173,9 @@ const attendre = async (pg, f, ms = 9000) => { const t0 = Date.now(); for (;;) {
       await brancher(pg, lignes({ profil: PROFIL_OK }));
       await pg.goto(`http://localhost:${PORT}/?tab=compta`, { waitUntil: 'domcontentloaded' });
       await ouvrirAvanceCompta(pg); // (29 oct.) ces cartes vivent dans « Avancé », replié
-      await ouvrirCarte(pg, '[data-fe-carte]'); // (1er déc.) la carte vit dans le segment qui la porte (Factures) : y aller comme Julien
+      // (1er déc.) la carte vit dans le segment qui la porte (Factures) ; (2 déc., lot argent-v2) et dans la feuille de sa rangée
+      await ouvrirFacturationElectronique(pg);
+      if (!(await pg.$('[data-fe-carte]'))) await ouvrirCarte(pg, '[data-fe-carte]');
       return { ctx, pg, errs };
     };
     for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
