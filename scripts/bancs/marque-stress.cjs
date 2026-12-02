@@ -113,6 +113,20 @@ const CHAINES = [
   ['app-ameliorer+remarque-900', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true }]]],
   ['app-ameliorer-sans-remarque', 'app', [['app_ameliore', { lumiere: true, recadrage: true, fond: true, sansRemarque: true }], ...F800]],
   ['republier-deux-fois', 'republier', [...F800, ['reglee', { rot: -2, bright: 0.95, contrast: 1, sat: 1, zoom: 1.05 }], ...F800, ['reglee', { rot: 2, bright: 1.05, contrast: 1.05, sat: 1, zoom: 1.05 }], ...F800]],
+  // ── LA VRAIE CHAÎNE (2 déc., Julien : l'APP fait les retouches, la marque se pose EN DERNIER et se RELIT ; après elle, seulement
+  // le site). Photo du téléphone SANS marque → traitement de l'app → `marquerVerifie` (simulateur du navigateur de l'app :
+  // export, 800/0,8, 640/0,75 ; renforcée si besoin) → export de l'app → forme servie par le site. Contrôles sur CHAQUE image.
+  ...[['prepa', { traitement: 'aucun', q: 0.84 }], ['ameliorer', { traitement: 'ameliorer', q: 0.86 }], ['republier-regle', { traitement: 'reglee', q: 0.92, r: { rot: 3, bright: 1.1, contrast: 1.1, sat: 1.2, zoom: 1.1 } }], ['republier-max', { traitement: 'reglee', q: 0.92, r: { rot: 15, bright: 1.3, contrast: 1.3, sat: 1.6, zoom: 1.5 } }]]
+    .flatMap(([nom, o]) => [
+      ['v:' + nom + '·vinted-f800-q80', 'verifiee', [['app_verifie', o], ['long', 800], ['jpeg', 80]]],
+      ['v:' + nom + '·vinted-f800-q70', 'verifiee', [['app_verifie', o], ['long', 800], ['jpeg', 70]]],
+      ['v:' + nom + '·lbc-640-q75', 'verifiee', [['app_verifie', o], ['long', 640], ['jpeg', 75]]],
+      ['v:' + nom + '·vc-w1024-webp75', 'verifiee', [['app_verifie', o], ['court', 1024], ['webp', 75]]],
+      ['v:' + nom + '·vign-310x430', 'vignette', [['app_verifie', o], ['long', 800], ['jpeg', 80], ['boite', 310, 430], ['jpeg', 80]]],
+      ['v:' + nom + '·mail-150x210-q90', 'vignette', [['app_verifie', o], ['long', 800], ['jpeg', 80], ['boite', 150, 210], ['jpeg', 90]]],
+      ['v:' + nom + '·mail-150x210-q80', 'vignette', [['app_verifie', o], ['long', 800], ['jpeg', 80], ['boite', 150, 210], ['jpeg', 80]]],
+      ['v:' + nom + '·mail-150x210-q70', 'vignette', [['app_verifie', o], ['long', 800], ['jpeg', 70], ['boite', 150, 210], ['jpeg', 70]]],
+    ]),
   // Petites tailles (la promesse minimale se décide sur ces lignes)
   ['court-480', 'taille', [['court', 480], ['jpeg', 80]]],
   ['court-400', 'taille', [['court', 400], ['jpeg', 80]]],
@@ -220,6 +234,21 @@ window.B = (() => {
     if (op[0] === 'reglee') { const b = await photoReglee(blob, op[1]); return { s: await versB64(b), type: b.type }; }
     // Comme marqueApresReglage : l'identifiant LU sur la photo d'origine ; aucun (photo sans SA marque) ⇒ rien n'est posé.
     if (op[0] === 'reglee_marque') { const o = await pixels(blob), lu = window.R.lireMarqueCle(o.d.data, o.w, o.h, cle); let b = await photoReglee(blob, op[1]); if (lu.etat === 'lu') b = await remarquer(b, cle, lu.id, 0.92); return { s: await versB64(b), type: b.type }; }
+    if (op[0] === 'app_verifie') {
+      // La photo du téléphone (sans marque de ce passage) → le traitement de l'app → la marque EN DERNIER, vérifiée → l'export.
+      const o = op[1]; let b = blob;
+      if (o.traitement === 'reglee') b = await photoReglee(b, o.r);
+      const bmp = await createImageBitmap(b); const k = o.traitement === 'ameliorer' ? Math.min(1, 900 / bmp.width) : 1, w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+      const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
+      let d = x.getImageData(0, 0, w, h);
+      if (o.traitement === 'ameliorer') { const r = window.AM(d, { lumiere: true, recadrage: true, fond: true }); d = new ImageData(r.image.data, r.image.width, r.image.height); }
+      const W = d.width, H = d.height, px = d.data;
+      let v = { ok: true, pas: -1 };
+      if (cle) v = await window.R.marquerVerifie(px, W, H, { cle, id: idm, simuler: window.R.simulateurSites(o.q) });
+      const oc = new OffscreenCanvas(W, H); oc.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0);
+      const e = await oc.convertToBlob({ type: 'image/jpeg', quality: o.q });
+      return { s: await versB64(e), type: e.type, verif: cle ? (v.ok ? v.pas : -9) : null };
+    }
     if (op[0] === 'app_ameliore') {
       const bmp = await createImageBitmap(blob); const k = Math.min(1, 900 / bmp.width), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
       const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
@@ -287,6 +316,8 @@ window.B = (() => {
   return { marquer, chrome, lire, qualite, vue, png, nouvelId: (r) => window.R.nouvelId(new Set()) };
 })();`;
 
+// (2 déc.) Le simulateur du navigateur de l'app (src/enAttente/marqueVerifiee.js), chargé tel quel à côté de la règle.
+const VERIFIEE = fs.readFileSync(path.join(RACINE, 'src/enAttente/marqueVerifiee.js'), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '');
 (async () => {
   const regle = fs.readFileSync(REGLE, 'utf8').replace(/^export /gm, '');
   demarrerPil();
@@ -295,7 +326,7 @@ window.B = (() => {
   for (let i = 0; i < PAGES; i++) {
     const p = await nav.newPage();
     await p.setContent('<!doctype html><meta charset="utf-8"><body></body>');
-    await p.addScriptTag({ content: regle + '\nwindow.R = { poserMarqueCle, lireMarqueCle, nouvelId };' });
+    await p.addScriptTag({ content: regle + '\n' + VERIFIEE + '\nwindow.R = { poserMarqueCle, lireMarqueCle, nouvelId, marquerVerifie, simulateurSites };' });
     await p.addScriptTag({ content: 'window.AM = (() => {\n' + fs.readFileSync(path.join(RACINE, 'src/ameliorerPhoto.js'), 'utf8').replace(/^export /gm, '') + '\nreturn ameliorerPixels;\n})();' });
     await p.addScriptTag({ content: PAGE_JS });
     pages.push(p);
@@ -318,10 +349,10 @@ window.B = (() => {
       qual.push({ k, type: mA.type, ...(await page.evaluate(([k, c, i]) => B.qualite(k, c, i), [k, A, id])) });
       for (const [nom, groupe, ops] of CHAINES) {
         const e = res[nom] || (res[nom] = { groupe, lus: 0, total: 0, faux: 0, sansMarque: 0, autreCle: 0, nonMesure: 0, ms: [], tailles: new Set() });
-        const passer = async (src) => {
+        const passer = async (src, cleP = A, idP = id) => {
           let s = src, type = 'image/jpeg';
           for (let i = 0; i < ops.length;) {
-            if (/^(c_|reglee|app_)/.test(ops[i][0])) { const r = await page.evaluate(([s, t, op, cle, idm]) => B.chrome(s, t, op, cle, idm), [s, type, ops[i], A, id]); s = r.s; type = r.type; i++; continue; }
+            if (/^(c_|reglee|app_)/.test(ops[i][0])) { const r = await page.evaluate(([s, t, op, cle, idm]) => B.chrome(s, t, op, cle, idm), [s, type, ops[i], cleP, idP]); s = r.s; type = r.type; if (r.verif != null && cleP === A) { e.verif = e.verif || {}; e.verif[r.verif] = (e.verif[r.verif] || 0) + 1; } i++; continue; }
             const lot = []; while (i < ops.length && !/^(c_|reglee|app_)/.test(ops[i][0])) lot.push(ops[i++]);
             const fin = path.join(TMP, `${process.pid}-${k}-${Math.random().toString(36).slice(2)}`);
             fs.writeFileSync(fin + '.in', Buffer.from(s, 'base64'));
@@ -333,8 +364,12 @@ window.B = (() => {
           return { s, type };
         };
         // Les chaînes du studio marquent PAR CONSTRUCTION toute photo du dossier : pas de contrôle « sans marque » pour elles.
-        const faux = k % FAUX_TOUS === 0 && !ops.some((o) => /^app_/.test(o[0]));
-        const pa = await passer(mA.jpeg), p0 = faux ? await passer(m0.jpeg) : true, pb = faux ? await passer(mB.jpeg) : true;
+        const verifiee = ops[0][0] === 'app_verifie';
+        // La vraie chaîne : la photo SANS marque entre dans l'app ; contrôles (sans marque, marque d'un autre vendeur) sur CHAQUE image.
+        const faux = verifiee || (k % FAUX_TOUS === 0 && !ops.some((o) => /^app_/.test(o[0])));
+        const pa = verifiee ? await passer(m0.jpeg) : await passer(mA.jpeg);
+        const p0 = !faux ? true : verifiee ? await passer(m0.jpeg, null, 0) : await passer(m0.jpeg);
+        const pb = !faux ? true : verifiee ? await passer(m0.jpeg, Bk, idB) : await passer(mB.jpeg);
         if (!pa || !p0 || !pb) { e.nonMesure++; continue; }
         const la = await page.evaluate(([s, t, c]) => B.lire(s, t, c), [pa.s, pa.type, [A]]);
         e.total++; e.tailles.add(`${la.w}×${la.h}`);
@@ -366,13 +401,13 @@ window.B = (() => {
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (_) {}
   const pct = (a, b) => (b ? Math.round(1000 * a / b) / 10 : null);
   const med = (l) => { const s = [...l].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
-  const tableau = Object.entries(res).map(([nom, e]) => ({ chaine: nom, groupe: e.groupe, lus: e.lus, total: e.total, pct: pct(e.lus, e.total), faux: e.faux, sansMarque: e.sansMarque, autreCle: e.autreCle, lecturesFaux: e.lecturesFaux || 0, nonMesure: e.nonMesure, msMed: med(e.ms), tailles: [...e.tailles].slice(0, 3) }));
+  const tableau = Object.entries(res).map(([nom, e]) => ({ chaine: nom, groupe: e.groupe, verif: e.verif || null, lus: e.lus, total: e.total, pct: pct(e.lus, e.total), faux: e.faux, sansMarque: e.sansMarque, autreCle: e.autreCle, lecturesFaux: e.lecturesFaux || 0, nonMesure: e.nonMesure, msMed: med(e.ms), tailles: [...e.tailles].slice(0, 3) }));
   const sum = (f) => tableau.reduce((a, t) => a + t[f], 0);
   const min = (l) => Math.min(...l.filter((x) => x != null)), max = (l) => Math.max(...l.filter((x) => x != null));
   const bilan = { regle: path.relative(RACINE, REGLE), images: NB_IMAGES, lectures: sum('total') + sum('lecturesFaux'), lecturesFaux: sum('lecturesFaux'), lus: sum('lus'), total: sum('total'), faux: sum('faux'), sansMarque: sum('sansMarque'), autreCle: sum('autreCle'),
     psnrMin: min(qual.map((q) => q.psnr)), psnrAppMin: min(qual.map((q) => q.psnrApp)), ssimMin: min(qual.map((q) => q.ssim)), grainMax: max(qual.map((q) => q.grain)), qualite: qual, tableau };
   console.log('chaîne                         groupe       lus/total    %     faux sans autre  ms');
-  for (const t of tableau) console.log(t.chaine.padEnd(30), t.groupe.padEnd(12), String(t.lus + '/' + t.total).padStart(7), String(t.pct).padStart(6), String(t.faux).padStart(5), String(t.sansMarque).padStart(4), String(t.autreCle).padStart(5), String(t.msMed).padStart(6), t.nonMesure ? ' NON MESURÉ ' + t.nonMesure : '');
+  for (const t of tableau) console.log(t.chaine.padEnd(30), t.groupe.padEnd(12), String(t.lus + '/' + t.total).padStart(7), String(t.pct).padStart(6), String(t.faux).padStart(5), String(t.sansMarque).padStart(4), String(t.autreCle).padStart(5), String(t.msMed).padStart(6), t.nonMesure ? ' NON MESURÉ ' + t.nonMesure : '', t.verif ? ' vérif ' + JSON.stringify(t.verif) : '');
   console.log(`TOTAL ${bilan.lus}/${bilan.total} = ${pct(bilan.lus, bilan.total)} % · lectures fausses ${bilan.faux} · sur photo sans marque ${bilan.sansMarque} · avec la clé d'un autre vendeur ${bilan.autreCle} (sur ${bilan.lecturesFaux} lectures de contrôle)`);
   console.log(`PSNR studio (améliorée+marquée vs améliorée) min ${min(qual.map((q) => q.psnrApp)).toFixed(1)} dB`);
   console.log(`PSNR min ${bilan.psnrMin.toFixed(1)} dB · SSIM min ${bilan.ssimMin.toFixed(4)} · grain des aplats max ${bilan.grainMax == null ? '—' : bilan.grainMax.toFixed(2)} niveau(x)`);

@@ -10187,7 +10187,7 @@ function tuileCle(f, id) {
 // `geometrie` (rendue par une lecture juste de CETTE photo) : la marque est posée ALIGNÉE sur celle qui s'y lit encore (même
 // période, même angle, même décalage, même orientation) — elle la RENFORCE au lieu d'en croiser une seconde (mesuré le 2 déc. :
 // deux grilles du même identifiant décalées se brouillent l'une l'autre après la recompression du site).
-function poserMarqueCle(rgba, w, h, { cle, id, geometrie = null, amplitude = geometrie ? AMPLITUDE_CLE * RENFORT_CLE : AMPLITUDE_CLE } = {}) {
+function poserMarqueCle(rgba, w, h, { cle, id, geometrie = null, amplitude = geometrie ? AMPLITUDE_CLE * RENFORT_CLE : AMPLITUDE_CLE, plancher = 1, marge = 0 } = {}) {
   const f = formeDe(cle);
   if (!f || !idValide(id) || !(w > 0) || !(h > 0) || !rgba || rgba.length < w * h * 4) return false;
   const t = tuileCle(f, id), G = f.grille;
@@ -10222,13 +10222,48 @@ function poserMarqueCle(rgba, w, h, { cle, id, geometrie = null, amplitude = geo
       const sig = Math.sqrt(Math.max(0, s2 / n - (s / n) * (s / n)));
       // Plancher des aplats proportionnel à la luminance (loi de Weber : un écart d'un niveau se voit sur un fond sombre,
       // pas sur un fond studio clair) — mesuré : grain des aplats ≤ 0,5 % de leur luminance.
-      const plancher = MASQUE_MIN_CLE * Math.max(0.5, Math.min(1.2, (s / n) / 190));
-      const masque = Math.max(plancher, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
+      const pl = plancher * MASQUE_MIN_CLE * Math.max(0.5, Math.min(1.2, (s / n) / 190)) * AMPLITUDE_CLE / amplitude;
+      const masque = Math.max(pl, Math.min(MASQUE_MAX_CLE, sig / SIGMA_REF_CLE));
       const d = amplitude * masque * v, o = (y * w + x) * 4;
-      for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
+      // MARGE AUX EXTRÊMES (2 déc.) : un blanc pur (fond blanchi par « Améliorer », studio surexposé) ou un noir pur rognait la
+      // moitié du signal (255 + d reste 255). Le pixel est d'abord ramené à `marge` du bord (≈ l'amplitude locale : 1 à 3
+      // niveaux, invisible), la marque s'y pose alors entière. Seulement quand la relecture l'exige (`marge` > 0, `ESCALADE_CLE`).
+      const mg = marge > 0 ? Math.min(24, Math.ceil(amplitude * masque * marge)) : 0;
+      for (let c = 0; c < 3; c++) { let b = rgba[o + c]; if (b > 255 - mg) b = 255 - mg; else if (b < mg) b = mg; const z = b + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
     }
   }
   return true;
+}
+
+// ── POSER EN DERNIER, PUIS RELIRE (2 déc., décision de Julien : « l'app fait les retouches, la marque se pose en dernier,
+// juste avant l'envoi, puis se relit ») ─────────────────────────────────────────────────────────────────────────────────
+// `rgba` : les pixels FINIS (toutes les retouches de l'app faites), SANS la marque de ce passage. `simuler(px, w, h)` rend les
+// formes que le site servira de cette photo (l'export de l'app puis la recompression du site : JPEG, côté 800…) —
+// [{ rgba, w, h }]. La marque est posée, chaque forme relue avec SA clé ; une forme qui ne rend pas CET identifiant ⇒ la marque
+// est reposée plus forte (d'abord dans la texture, où elle ne se voit pas, puis sur les aplats), au plus `ESCALADE_CLE`.
+// Rend { ok: true, pas, amplitude } (rgba = la photo marquée et VÉRIFIÉE) · { ok: false, raison } (rgba inchangé : la photo
+// ne part pas marquée sans preuve — l'appelant le dit). `geometrie` : renforcer une marque qui se lit encore (alignée).
+// [× amplitude dans la texture, × plancher des aplats, marge aux extrêmes] — mesuré le 2 déc. (scripts/bancs/marque-stress.cjs,
+// chaînes « verifiee ») : la plupart des photos passent au pas 0 (la marque d'avant, inchangée) ; un fond blanchi par « Améliorer »
+// demande la marge ; les pas suivants ne servent qu'aux photos presque entièrement unies.
+const ESCALADE_CLE = Object.freeze([[1, 1, 0], [1, 1, 0.6], [1.2, 1.3, 1], [1.5, 1.6, 1.3], [2, 2.2, 1.6]]);
+async function marquerVerifie(rgba, w, h, { cle, id, simuler, geometrie = null } = {}) {
+  if (!formeDe(cle) || !idValide(id) || typeof simuler !== 'function') return { ok: false, raison: 'parametres' };
+  const base = new Uint8ClampedArray(rgba);
+  const a0 = geometrie ? AMPLITUDE_CLE * RENFORT_CLE : AMPLITUDE_CLE;
+  let dernier = null;
+  for (let pas = 0; pas < ESCALADE_CLE.length; pas++) {
+    const [ka, kp, km] = ESCALADE_CLE[pas], px = new Uint8ClampedArray(base);
+    if (!poserMarqueCle(px, w, h, { cle, id, geometrie, amplitude: a0 * ka, plancher: kp, marge: km })) return { ok: false, raison: 'pose' };
+    let formes = null; try { formes = await simuler(px, w, h); } catch (_) { formes = null; }
+    if (!Array.isArray(formes) || !formes.length) return { ok: false, raison: 'simulation' };
+    const lus = formes.map((v) => (v && v.rgba ? lireMarqueCle(v.rgba, v.w, v.h, cle) : { etat: 'rien' }));
+    // Un AUTRE identifiant lu (jamais attendu) ⇒ on s'arrête : rien n'est posé, c'est dit.
+    if (lus.some((l) => l.etat === 'lu' && l.id !== id)) return { ok: false, raison: 'autre' };
+    dernier = lus;
+    if (lus.every((l) => l.etat === 'lu' && l.id === id)) { rgba.set(px); return { ok: true, pas, amplitude: a0 * ka, plancher: kp, marge: km }; }
+  }
+  return { ok: false, raison: 'illisible', scores: (dernier || []).map((l) => l.score) };
 }
 
 // ── LIRE (version 2) ──────────────────────────────────────────────────────────
@@ -10654,7 +10689,7 @@ function accordMarques(lectures) {
 const codeMarqueCle = (id) => (idValide(id) ? 'k' + id : '');
 function idDuCode(code) { const m = /^k(\d{1,7})$/.exec(String(code == null ? '' : code).trim()); const id = m ? Number(m[1]) : null; return idValide(id) ? id : null; }
 // </filigrane-cle-regle>
-return { lireMarqueCle, codeMarqueCle, cleValide, poserMarqueCle, accordMarques };
+return { lireMarqueCle, codeMarqueCle, cleValide, poserMarqueCle, marquerVerifie, accordMarques };
 })();
 // SA clé : la chaîne (64 hexadécimaux) · '' (aucune clé posée : l'ancienne marque seule) · null (lecture ratée : pas su).
 async function cleMarqueVendeurLue() {
@@ -20426,6 +20461,24 @@ async function pixelsDeBlob(blob) {
   const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); try { bmp.close && bmp.close(); } catch (_) {}
   return { c, x, w, h, px: x.getImageData(0, 0, w, h) };
 }
+// 5.496.0 (`marqueforte`) : ce que les sites serviront d'une photo, simulé dans le fond (même formes que
+// src/enAttente/marqueVerifiee.js `FORMES_SITES_MARQUE` : l'envoi à `qExport`, puis 800 / JPEG 0,8, 640 / 0,75, WebP court 1024 / 0,75).
+function simulerSitesMarque(qExport) {
+  return async (px, w, h) => {
+    const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), w, h), 0, 0);
+    const exp = await pixelsDeBlob(await c.convertToBlob({ type: 'image/jpeg', quality: qExport }));
+    const out = [];
+    for (const f of [{ long: 800, q: 0.8 }, { long: 640, q: 0.75 }, { court: 1024, q: 0.75, type: 'image/webp' }]) {
+      const k = Math.min(1, f.court ? f.court / Math.min(exp.w, exp.h) : f.long / Math.max(exp.w, exp.h)), W = Math.max(1, Math.round(exp.w * k)), H = Math.max(1, Math.round(exp.h * k));
+      const s = new OffscreenCanvas(W, H), g = s.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(exp.c, 0, 0, W, H);
+      const bl = await s.convertToBlob({ type: f.type || 'image/jpeg', quality: f.q });
+      if (f.type && bl.type !== f.type) continue;
+      const v = await pixelsDeBlob(bl);
+      out.push({ rgba: v.px.data, w: v.w, h: v.h });
+    }
+    return out;
+  };
+}
 async function marqueApresReglage(origine, reglee) {
   const cle = await cleMarqueVendeurLue();
   if (cle === null) return { erreur: 'la clé de marque n’a pas pu être lue : rien n’est parti (réessaie)' };
@@ -20438,9 +20491,12 @@ async function marqueApresReglage(origine, reglee) {
   // recompression de Vinted).
   const lu2 = FILIGRANE_CLE.lireMarqueCle(b.px.data, b.w, b.h, cle);
   if (lu2 && lu2.etat === 'lu' && lu2.id !== lu.id) return { erreur: 'la photo réglée porte la marque d’un autre dossier : rien n’est parti' };
-  // Une marque qui se lit encore est RENFORCÉE, alignée sur elle (70 %) ; sinon une marque neuve.
-  const aligne = lu2 && lu2.etat === 'lu' && lu2.geometrie ? { geometrie: lu2.geometrie } : {};
-  if (!FILIGRANE_CLE.poserMarqueCle(b.px.data, b.w, b.h, { cle, id: lu.id, ...aligne })) return { erreur: 'la marque n’a pas pu être reposée' };
+  // Une marque qui se lit encore est RENFORCÉE, alignée sur elle ; sinon une marque neuve. 5.496.0 : posée puis RELUE sur l'envoi
+  // (JPEG 0,92) ET sur ce que Vinted servira (grand côté 800, JPEG 0,8 ; 640, 0,75) — renforcée si besoin (`marquerVerifie`,
+  // la règle) ; jamais relue ⇒ rien ne part (dit).
+  const aligne = lu2 && lu2.etat === 'lu' && lu2.geometrie ? lu2.geometrie : null;
+  const v = await FILIGRANE_CLE.marquerVerifie(b.px.data, b.w, b.h, { cle, id: lu.id, geometrie: aligne, simuler: simulerSitesMarque(0.92) });
+  if (!v || !v.ok) return { erreur: v && v.raison === 'autre' ? 'la photo réglée porte la marque d’un autre dossier : rien n’est parti' : 'la marque reposée ne se relit pas sur la photo que Vinted servira : rien n’est parti' };
   b.x.putImageData(b.px, 0, 0);
   const out = await b.c.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
   let c3; try { c3 = await pixelsDeBlob(out); } catch (_) { return { erreur: 'la photo marquée n’a pas pu être relue' }; }
