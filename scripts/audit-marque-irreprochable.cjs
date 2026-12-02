@@ -9,6 +9,7 @@
 //    E1  la CORRECTION D'ERREURS : sous un bruit fort et un flou, l'identifiant juste ; le code seul sous bruit σ = 1 : ≥ 90 % de mots justes (répétition seule : ≈ 7 %) ;
 //    F1  AUCUNE LECTURE FAUSSE : photos sans marque lues avec des clés tirées au hasard, photos marquées par un AUTRE vendeur
 //        ⇒ « rien » à chaque fois ; F2 la borne calculée (TENTATIVES_MAX × 2⁻⁴⁰) < 10⁻⁹ ;
+//    A1  une marque reposée sur une photo refaite s'ALIGNE sur celle qui se lit encore (corrélation ≥ 0,4) ;
 //    I1  20 photos IDENTIQUES marquées de 20 identifiants ⇒ chacune LE SIEN (et recadrée de 10 %) ;
 //    V1  la VERSION 1 (photos déjà marquées) se relit — seulement si l'identifiant est l'un de SES dossiers v1 ;
 //    C1  la copie de la règle dans l'extension (<filigrane-cle-regle>) est IDENTIQUE à l'app ;
@@ -19,8 +20,8 @@
 //    R2  deux identifiants sur les photos d'une annonce (« x ») ⇒ pas su ; une annonce SANS marque ⇒ rien (numérotation
 //        classique : « une annonce sans numéro en reçoit un ») ;
 //    Q1  l'invisibilité : PSNR ≥ 40 dB, grain d'un fond uni ≤ 0,6 % de sa luminance (loi de Weber).
-//  `--mutation` : six mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
-//  une simple répétition, somme de 40 bits retirée, photo d'un autre dossier remarquée, copie de l'extension modifiée — chacune
+//  `--mutation` : sept mutations (dans des COPIES de la règle) — grille retirée, miroir retiré, correction d'erreurs remplacée par
+//  une simple répétition, somme de 40 bits retirée, alignement ignoré, photo d'un autre dossier remarquée, copie de l'extension modifiée — chacune
 //  doit ROUGIR l'audit ; rend 0 seulement si toutes rougissent.
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), url = require('url');
@@ -37,6 +38,7 @@ const MUTATIONS = {
     av2: 'function viterbi(souple) {', ap2: 'function viterbi(souple) { { const out = []; for (let t = 0; t < N_INFO; t++) out.push(souple[3 * t] + souple[3 * t + 1] + souple[3 * t + 2] > 0 ? 1 : 0); return out; }' },
   somme: { f: 'regle', sections: ['F1'], av: '  if (!idValide(id)) return null;\n  const [h1, h2] = macCle(f, id);', ap: '  if (!idValide(id)) return null;\n  return id;\n  const [h1, h2] = macCle(f, id);' },
   dossier: { f: 'dossier', sections: ['S1'], av: "  if (lu.etat === 'lu' && lu.id !== d.id) return { img, etat: 'conflit' };\n", ap: '' },
+  alignement: { f: 'regle', sections: ['A1'], av: '  const g = geometrie, M = G * SB', ap: '  const g = null, M = G * SB' },
   copie: { f: 'bg', sections: ['C1'], av: 'export const BITS_MAC_CLE = 40;', ap: 'export const BITS_MAC_CLE = 40;' },
 };
 
@@ -117,6 +119,16 @@ async function audit(mut) {
       const g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r()); let n = 0;
       for (let t = 0; t < 300; t++) { const info = Array.from({ length: N_INFO }, () => (r() < 0.5 ? 1 : 0)); const d = viterbi(coder(info).map((x) => (x ? 1 : -1) + g())); if (d.every((x, i) => x === info[i])) n++; }
       dit(n >= 270, `E1 · correction d’erreurs : ${n}/300 mots justes sous un bruit d’écart-type 1 (≥ 270)`); }
+  }
+  if (sec('A1')) {
+    // Une photo REFAITE (recadrée, réduite) dont la marque se lit encore : la marque reposée s'ALIGNE sur elle (corrélation
+    // des deux signaux ≥ 0,4) au lieu d'en croiser une seconde (≈ 0).
+    const ref = (p) => transformer(p, 440, 600, (X, Y) => [X / 0.8 + 50, Y / 0.8 + 40]);
+    const e = ref(mk), f0 = ref(base), lu = lit(e);
+    const g1 = copie(f0); K.poserMarqueCle(g1.data, g1.w, g1.h, { cle: CLE, id: id0, geometrie: lu.geometrie });
+    let sa = 0, sb = 0, ab = 0; for (let i = 0; i < f0.data.length; i += 4) { const a = e.data[i] - f0.data[i], b = g1.data[i] - f0.data[i]; sa += a * a; sb += b * b; ab += a * b; }
+    const r = ab / Math.sqrt(sa * sb || 1);
+    dit(lu.etat === 'lu' && r >= 0.4, `A1 · marque reposée sur une photo refaite : ALIGNÉE sur celle qui se lit encore (corrélation ${r.toFixed(2)} ≥ 0,4)`, JSON.stringify({ etat: lu.etat }));
   }
   if (sec('F1')) {
     let faux = 0, n = 0; const det = [];
