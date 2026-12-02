@@ -100,3 +100,6 @@
   .n-br-pq-titre { font-weight: 700; color: var(--n-encre); }
   @media (min-width: 700px) { .n-br-tete { grid-template-columns: 64px 1fr auto; } }
 }
+
+/* (2 déc.) « Détails » de la page Brancher VRM : un repli sous la progression, aligné sur les groupes. */
+@layer vrm-natif { .n-br-plus { margin: 0 var(--n-marge, 16px) 24px; padding: 0 4px; } .n-br-plus[open] { margin-inline: 0; padding: 0; } .n-br-plus[open] > summary { margin: 0 var(--n-marge, 16px) 8px; padding: 0 4px; } }

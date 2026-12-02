@@ -565,7 +565,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         </Pourquoi>
       </Groupe>
 
-      <Groupe titre={tr('adist.groupe.file')} pied={tr('adist.file.pied')} attrs={{ 'data-adist-groupe': 'file' }}>
+      <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-groupe': 'file' }}>
         <div className="n-adist-segment">
           <Segmente libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
         </div>
@@ -578,6 +578,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               actions={c.etat === 'attente' ? [{ cle: 'annuler', libelle: tr('adist.annuler'), ton: 'neutre', onClick: () => annuler(c.id) }] : null}
               attrs={{ 'data-adist-cmd': c.id, 'data-adist-etat': c.etat, 'data-adist-geste': c.geste }}/>;
           })}
+        {/* (2 déc., « je ne veux plus de texte ») la règle des 24 h : sous « Pourquoi ? », plus en phrase sous le groupe. */}
+        <Pourquoi attrs={{ 'data-adist-file-pourquoi': '' }}><p>{tr('adist.file.pied')}</p></Pourquoi>
       </Groupe>
 
 

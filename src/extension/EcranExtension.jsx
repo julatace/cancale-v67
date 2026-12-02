@@ -206,6 +206,10 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
         </Groupe>
       ) : null}
 
+      {/* (2 déc., Julien : « je ne veux plus de texte ») Tout le reste (en direct, santé, ce que VRM peut faire compte par compte,
+          les autres navigateurs, « Observer Vinted ») est replié sous « Détails » : présent, à un toucher, jamais au premier niveau. */}
+      <details className="n-pourquoi n-br-plus" data-ext-details="">
+        <summary>{tr('br.details')}</summary>
       {/* (21 nov., ext. 5.428 `endirect`) Ce que fait l'extension en ce moment, et « Tout arrêter ». */}
       {!chargement && faits.ext && faits.ext.present ? <EnDirect lieu="extension" etatForce={faitsForces ? (faits.ext.etat === undefined ? undefined : faits.ext.etat) : undefined}/> : null}
       {/* (21 nov., ext. 5.433 `filevisible` · `pauseapres`) EN DIRECT : la file d'actions de l'extension de CE navigateur. */}
@@ -241,6 +245,7 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
 
       {/* (24 nov., ext. 5.440.3 `observation`) « Observer Vinted (10 min) ». */}
       {!chargement ? <ObservationVinted/> : null}
+      </details>
     </Page>
   );
 }
