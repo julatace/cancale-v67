@@ -27,6 +27,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run build
       - name: Installer WebKit
         run: |
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-vrm-retries >/dev/null
@@ -42,14 +43,12 @@ jobs:
           NAVIGATEUR: webkit
           BANC_GARDE_SORTIE: '0'
         run: node scripts/bancs/garde-sortie-webkit.cjs
-      - name: AVANT (garde de origin/main, piège du banc)
+      - name: nouveau-vendeur sous WebKit (garde corrigée)
         if: always()
         env:
           NAVIGATEUR: webkit
-        run: |
-          git fetch -q origin main
-          git show origin/main:scripts/bancs/_garde-reseau.cjs > scripts/bancs/_garde-reseau.cjs
-          node scripts/bancs/garde-sortie-webkit.cjs
+          LARGEURS: '390'
+        run: node scripts/lancer-bancs.cjs nouveau-vendeur connexion-claire
       - uses: actions/upload-artifact@v4
         if: always()
         with:
