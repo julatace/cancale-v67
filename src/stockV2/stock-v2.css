@@ -337,3 +337,76 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
 .sr-ligne[data-sr-actif="1"] { background: rgb(22 24 29 / .08); box-shadow: inset 3px 0 0 #16181D; }
 :root[data-theme="dark"] .sr-ligne[data-sr-actif="1"] { background: rgb(244 244 245 / .12); box-shadow: inset 3px 0 0 #F4F4F5; }/* « ⋯ » à côté de la recherche collée : un disque de la même porcelaine que le champ (lisible sur la coque comme sur une carte). */
 
+
+/* ════════════════════════════════════════════════════════════════════════════
+   L'ÉTAGÈRE EN PHOTOS ET LES STATUTS (1er déc., lot etagere-a-poster) — src/stockV2/StockV2.jsx `Etagere`, `Statuts`.
+   Neutre partout : aucune couleur d'accent ajoutée ; « À poster » = pointillé + son mot ; « À expédier » = le mot à l'encre ;
+   une place libre = un creux pâle. La plaque N° : un métal brossé (clair le jour comme la nuit), encre presque noire (≥ 7:1).
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-natif {
+  :root { --et-metal-1: #FAFBFC; --et-metal-2: #C7CCD3; --et-metal-encre: #15171A; --et-metal-bord: rgb(17 17 20 / .28); --et-planche: #C9CDD3; }
+  :root[data-theme="dark"] { --et-metal-1: #D5DAE0; --et-metal-2: #9098A2; --et-metal-encre: #111316; --et-metal-bord: rgb(0 0 0 / .5); --et-planche: #4A525B; }
+
+  /* Les nombres par statut, en tête : quatre tuiles égales, un toucher filtre. */
+  .et-statuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+  .et-statut { appearance: none; border: 0; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 60px; padding: 8px 10px; box-sizing: border-box;
+    border-radius: 14px; background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); font: inherit; text-align: left;
+    transition: box-shadow 150ms var(--n-courbe, ease), transform 120ms var(--n-courbe, ease); }
+  .et-statut:active { transform: scale(.97); }
+  .et-statut:focus-visible { outline: 3px solid var(--n-accent); outline-offset: 2px; }
+  .et-statut[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--n-encre); }
+  .et-statut-n { font: 700 22px/1.1 var(--n-police); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .et-statut-l { font: 500 12.5px/1.2 var(--n-police); color: var(--n-encre-2); }
+  .et-statut[aria-pressed="true"] .et-statut-l { color: var(--n-encre); font-weight: 600; }
+  .et-statut-l[data-ton="aposter"] { text-decoration: underline dashed; text-underline-offset: 3px; }
+
+  /* Un meuble : une carte, son nom, puis ses étages ; chaque étage repose sur sa planche. */
+  .et-etagere { display: grid; gap: 14px; margin-top: 4px; }
+  @media (min-width: 1100px) { .et-etagere { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); align-items: start; } }
+  .et-meuble { background: var(--n-carte); border-radius: 18px; padding: 12px 12px 14px; box-shadow: inset 0 0 0 1px var(--n-trait); min-width: 0; }
+  .et-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 2px 10px; }
+  .et-nom { margin: 0; font: 650 17px/1.25 var(--n-police); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .et-n { font: 500 13px/1.2 var(--n-police); color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .et-defile { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -4px; padding: 0 4px; }
+  .et-planches { display: grid; gap: 12px; min-width: min-content; }
+  .et-etage { display: grid; grid-template-columns: repeat(var(--et-cols, 1), minmax(64px, 1fr)); gap: 8px; padding-bottom: 8px; border-bottom: 5px solid var(--et-planche); border-radius: 0 0 3px 3px; }
+  .et-defile[data-et-large] .et-etage { grid-template-columns: repeat(var(--et-cols, 1), 76px); }
+
+  /* Une place : la photo carrée, la plaque en bas à gauche, le mot du statut en haut à gauche. */
+  .et-place { position: relative; display: block; aspect-ratio: 1 / 1; min-width: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit;
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity 150ms ease, transform 120ms var(--n-courbe, ease); }
+  .et-place:active { transform: scale(.97); }
+  .et-place:focus-visible { outline: 3px solid var(--n-accent); outline-offset: 2px; }
+  .et-photo { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-trait); }
+  .et-photo > img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; user-select: none; }
+  .et-sans { display: grid; place-items: center; width: 100%; height: 100%; color: var(--n-encre-2); }
+  .et-creux { position: absolute; inset: 6px; border-radius: 9px; border: 1px dashed var(--n-bord); opacity: .7; }
+  .et-place.is-libre:hover .et-creux { opacity: 1; }
+  .et-plaque { position: absolute; left: 5px; bottom: 5px; max-width: calc(100% - 10px); }
+  .et-plaque .n-plaque { background: linear-gradient(180deg, var(--et-metal-1), var(--et-metal-2)); color: var(--et-metal-encre);
+    box-shadow: inset 0 0 0 1px var(--et-metal-bord), inset 0 1px 0 rgb(255 255 255 / .7), 0 1px 2px rgb(0 0 0 / .25); }
+  .et-plaque .n-plaque[data-n-doublon] { background: var(--n-doublon); color: var(--n-sur-doublon); }
+  .et-mot { position: absolute; left: 5px; top: 5px; max-width: calc(100% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 2px 7px; border-radius: 999px; font: 650 11.5px/16px var(--n-police); background: var(--n-fond); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .2); }
+  /* À POSTER : un pointillé autour de la photo, le mot sur papier pointillé — se voit d'un coup d'œil, sans couleur. */
+  .et-place[data-et-statut="aposter"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px dashed var(--n-encre); pointer-events: none; }
+  .et-place[data-et-statut="aposter"] .et-photo > img { filter: saturate(.55) brightness(1.04); }
+  .et-mot[data-et-mot="aposter"] { box-shadow: inset 0 0 0 1px var(--n-encre); border: 0; }
+  .et-mot[data-et-mot="vendue"] { background: var(--n-encre); color: var(--n-fond); }
+  .et-place[data-et-statut="doublon"] .et-photo { box-shadow: inset 0 0 0 3px var(--n-doublon); }
+  .et-place[data-et-estompe] { opacity: .28; }
+  .et-place[data-et-estompe] .et-photo > img { filter: grayscale(1); }
+  /* (1er déc., lot etagere-plusieurs) UNE CASE, PLUSIEURS ARTICLES CÔTE À CÔTE : la case est un plateau (un trait autour, la
+     même planche), chaque article garde sa photo carrée et SA plaque ; la place qui reste en creux ; « 2/4 » dans le coin. */
+  .et-case { position: relative; display: grid; grid-template-columns: repeat(var(--et-w, 2), minmax(0, 1fr)); gap: 4px; padding: 4px; margin: -4px;
+    border-radius: 15px; box-shadow: inset 0 0 0 1px var(--n-trait); background: var(--n-carte-2); }
+  .et-case > .et-place { min-width: 0; }
+  .et-place.is-reste { background: var(--n-carte); border-radius: 12px; }
+  .et-place.is-reste .et-creux { inset: 5px; opacity: 1; }
+  /* Un meuble élargi par ses cases partagées prend toute la largeur à l'ordinateur (il ne cache pas ses dernières places). */
+  @media (min-width: 1100px) { .et-meuble[data-et-large] { grid-column: 1 / -1; } }
+  .et-cap { position: absolute; right: 8px; top: 8px; padding: 1px 6px; border-radius: 999px; font: 650 11px/16px var(--n-police); font-variant-numeric: tabular-nums;
+    background: var(--n-fond); color: var(--n-encre); box-shadow: 0 1px 2px rgb(0 0 0 / .2); pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .et-place, .et-statut { transition: none; } .et-place:active, .et-statut:active { transform: none; } }
+}

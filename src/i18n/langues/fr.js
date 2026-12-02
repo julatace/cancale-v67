@@ -131,6 +131,8 @@ import ecran_republier_guide from './fr/republierGuide.js';
 import ecran_republication from './fr/republication.js';   // (17 nov.) republier étape par étape (extension 5.408)   // (15 nov.) republier / publier à la main, guidés
 import ecran_prix_sans_manuel from './fr/prixSansManuel.js';   // (19 nov.) « Changer le prix » en UN geste : l'extension baisse, ou la baisse attend
 import ecran_memePhoto from './fr/memePhoto.js';   // (15 nov., lot meme-photo)
+import ecran_relierFiltres from './fr/relierFiltres.js';   // (1er déc.) Relier : filtres compte, statut, type
+import ecran_venteLiens from './fr/venteLiens.js';   // (2 déc.) Ventes : « Relier un achat », annonce reliée seule
 import ecran_liaisonSites from './fr/liaisonSites.js';   // (19 nov.) « Relier mes annonces »
 import ecran_fiabilite from './fr/fiabilite.js';   // (15 nov., lot fiabilite-auto)
 import ecran_deuxComptes from './fr/deuxComptes.js';   // (15 nov., lot deux-comptes)
@@ -172,6 +174,7 @@ import ecran_achats_hors_vinted from './fr/achatsHorsVinted.js';   // (23 nov.) 
 import ecran_loupe_num from './fr/loupeNum.js';   // (26 nov.) « Tout sur le N° » refait
 import ecran_banque_factures from './fr/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './fr/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
+import ecran_baisse_prop from './fr/baisseProp.js';   // (1er déc., lot baisse-notif)
 import ecran_avis_recus from './fr/avisRecus.js';   // (1er déc., lot avis-recus)
 export default {
   ...ecran_textes_restes,
@@ -2130,6 +2133,7 @@ export default {
   "pasEnLigne.titre": "Achetés, pas en ligne",
   "pasEnLigne.sousTitre": "Sur aucun site",
   "pasEnLigne.carte.titre": { one: "{n} article acheté pas en ligne", other: "{n} articles achetés pas en ligne" },
+  "pasEnLigne.carte.titreAuMoins": { one: "Au moins {n} article acheté pas en ligne", other: "Au moins {n} articles achetés pas en ligne" },
   "pasEnLigne.carte.detail": { one: "Depuis plus de {n} jour, sur aucun site", other: "Depuis plus de {n} jours, sur aucun site" },
   "pasEnLigne.seuil": "Depuis plus de",
   "pasEnLigne.seuilJours": { one: "{n} j", other: "{n} j" },
@@ -2153,7 +2157,16 @@ export default {
   "pasEnLigne.manque.sansNumero": { one: "{n} annonce en ligne sans N°", other: "{n} annonces en ligne sans N°" },
   "pasEnLigne.manque.pasRelies": { one: "{n} annonce en ligne pas reliée à un achat", other: "{n} annonces en ligne pas reliées à un achat" },
   "pasEnLigne.voirAnnonces": "Relier mes annonces",
-  "pasEnLigne.pourquoi": "Un article compte ici seulement si la lecture complète de chacun de tes comptes, de moins de 24 h, ne le montre nulle part — par son N° ou par l’achat relié, jamais par le titre.",
+  // (1er déc., achetés-pas-en-ligne) un nombre, une phrase, un manque en une ligne
+  "pasEnLigne.auMoins": "Au moins {n}",
+  "pasEnLigne.rienProuve": "Rien de prouvé pour l’instant",
+  "pasEnLigne.aucun": { one: "Aucun depuis plus de {n} jour", other: "Aucun depuis plus de {n} jours" },
+  "pasEnLigne.pourquoiTitre": "Pourquoi ?",
+  "pasEnLigne.court.site": "{site} ({n} comptes)",
+  "pasEnLigne.court.sources": "À relire en entier : {sites}",
+  "pasEnLigne.court.ventes": { one: "{n} achat peut-être vendu (vente pas reliée)", other: "{n} achats peut-être vendus (ventes pas reliées)" },
+  "pasEnLigne.court.ventesPasLues": { one: "{n} achat pas jugé : ventes pas lues", other: "{n} achats pas jugés : ventes pas lues" },
+  "pasEnLigne.pourquoi": "Un article compte ici seulement si la lecture complète de chacun de tes comptes, de moins de 24 h, ne le montre nulle part — par son N° ou par l’achat relié, jamais par le titre. Un achat sans N° qu’une vente pas reliée peut être n’est pas compté : il est peut-être vendu. Relier tes ventes et annonces à leurs achats le rend jugeable.",
   // ── alertesEbay (11 nov., lot alertes-ebay)
   "alertesEbay.titre": "Nouvelles annonces pour tes recherches",
   "alertesEbay.lectureRecherches": "Lecture de tes recherches…",
@@ -2456,6 +2469,8 @@ export default {
   ...ecran_retirer_partout,
   ...ecran_vcventes,
   ...ecran_memePhoto,
+  ...ecran_relierFiltres,
+  ...ecran_venteLiens,
   ...ecran_liaisonSites,
   ...ecran_fiabilite,
   ...ecran_deuxComptes,
@@ -2556,6 +2571,7 @@ export default {
   ...ecran_contre_offre,
   ...ecran_offres_partout,
   ...ecran_stats_panorama,
+  ...ecran_baisse_prop,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_import_autre_outil,
