@@ -2327,3 +2327,128 @@ confirmation, et sous le plancher (prix mini, sinon achat + 10 %) l'avertissemen
 composant vit dans `src/agir/ContreOffre.jsx` (chargé à la demande). Preuves : `audit-offres-partout` A5/A5b (46 verts ; mutations
 « champ pré-rempli » app et panneau, « conseil quand ça va », « champ ouvert d'office » ⇒ rouges), bancs `offres-partout` (72 verts)
 et `offres-panneau` (64 verts ; un prix pré-rempli ⇒ rouge). Captures refaites : `livraison/offres-partout/`.
+
+## 1er déc. · « C'est quoi la pause » — la pause des favoris dite en clair (ext. 5.475.0 — numérotée 5.473.0 jusqu'à la fusion de main 5.474.0 ; branche `claude/favoris-pause-claire`)
+
+Julien, capture de 10:01 (fenêtre « Messages aux favoris » sur vinted.fr/inbox) : « Message pour l'article · adidas
+handball spezial noir taille 42,5 · ● En pause (Vinted) jusqu'à 10:15 », « 3 envoyés · 0 pas envoyés · 3 en attente »,
+trois « nike shox r4 » identiques en vert « Envoyé », un gros bouton blanc « Pause », « Tout arrêter », et en bas
+« Vinted est en pause pendant l'envoi ». Ses mots : « c'est quoi la pause corrige stp et améliore encore le design ».
+Puis (Notifications 10:05, Favoris 10:04) : « c'est pareil ici […] c'est quoi notif », et enfin « non enlève c'est de la
+merde et fait la même couleur que l'app ».
+
+### Ce que la pause EST (mesuré dans background.js)
+- « En pause (Vinted) jusqu'à HH:MM » ne s'affiche QUE quand `vrmPauseVinted` (chrome.storage.local) est en cours ;
+  `tickFavorisCarte` pose alors `attente: 'pause'`. Une seule fonction l'écrit : `poserPauseVinted`, appelée par
+  (1) `requeteVinted` sur toute réponse **429 ou 403 de Vinted**, toute requête de l'extension, tout compte (lecture ou
+  écriture : `api`, `page`, `cookie`, `public`, et depuis 5.473 `favori` pour un envoi de message) ; (2)
+  `constaterFormulaire` (étapes par l'interface de la page) ; (3) le message `vintedFrein` d'une page (plus aucun script ne
+  l'envoie). Paliers 15 → 30 → 60 → 120 → 240 min si Vinted recommence dans les 6 h ; la pause vaut pour TOUT Vinted
+  (« c'est le lecteur qui est en cause »). Le même refus pose aussi la prudence de 24 h (20 actions/h).
+- Ce qui ne l'écrit PAS : un captcha (état `verification`, « Reprendre » après la vérification), les plafonds (15/h des
+  favoris, actions de l'heure, jour : une attente `quoi` = `sorte` / `heure` / `jour`, jamais dite « Vinted »), son bouton
+  « Pause » (la file VRM, `vrmFile.pause`), les images du CDN (déjà rendues `status: 0`, leur propre frein).
+- **Son cas de 10:00 → 10:15** : exactement le premier palier (15 min) ⇒ une vraie réponse 429/403 de Vinted vers 10:00. Les
+  deux « Vinted a freiné » de 10:00 dans Notifications sont CE même refus : le carnet note `pause` et `prudence`, chacun
+  journalisé (`CAPTE_REFUS`). Quelle requête ? Les captures ne le disent pas (les deux adidas « En attente » collent aussi
+  bien à un envoi refusé `pause_vinted` remis en file par le serveur — `ATTENTES_FILE`, 3 fois au plus — qu'à une lecture).
+  Depuis 5.473 la fenêtre le dit : « l'envoi d'un message » (`favori`) ou « une autre demande de VRM … pas un message ».
+- Sa confusion venait de l'écran : le gros « Pause » (son bouton « Pause après celui-ci ») semblait l'avoir causée, et le
+  pied « Vinted est en pause pendant l'envoi » voulait dire « la page Vinted est bloquée ».
+
+### Les chemins de FAUSSE pause cherchés
+- **Pause reposée pendant l'attente (corrigé)** : si la pause montait d'un palier (ou une autre requête refusée la reposait)
+  pendant que la file attendait déjà, `attendre('pause')` ne réécrivait rien (même code) ⇒ l'ANCIENNE heure restait, puis
+  « En pause (Vinted) » sans heure : une pause qui semblait ne jamais finir. Désormais l'état est réécrit dès que `jusqua`
+  change (`st.pauseJ`). Prouvé sur le vrai fond : `scripts/audit-favoris-pause-claire.cjs` (8 vérifs, 3 rouges sur le code
+  d'avant `--src`). La pause 429/403 elle-même est INCHANGÉE (P1 : 15 min au premier palier, rien ne part).
+- **403 d'un profil PUBLIC d'un autre membre** : pose toujours la pause globale (la prudence et le carnet, non). Gardé tel
+  quel : décision du 12 nov. « garder la pause sur TOUT 403 de Vinted » — à lui de dire s'il veut l'exception.
+- Plafonds de l'heure / du jour mal étiquetés « Vinted » : non (code relu) ; maintenant dits « Plafond de l'heure atteint ».
+
+### Ce qui a changé à l'écran
+- Fenêtre (vrm-action.js) : un bloc de pause — UNE phrase (« Vinted demande de ralentir », « Plafond de l'heure atteint
+  (15/h) », « En pause par toi »), « Rien n'est perdu · reprise seule à 10:15 · dans 13 min » (compte à rebours vivant,
+  « reprise… » à l'heure), « Pourquoi ? » (code 429/403, la demande refusée, le palier, « ce n'est pas ton bouton Pause »).
+  Pendant une pause qu'il n'a pas posée, AUCUN bouton « Pause » ; sa pause ⇒ « Reprendre » seul plein. « 3 sur 6 envoyés »
+  une fois, jamais « 0 … » ; trois messages du même article = une rangée « ×3 · 3 personnes · avec offre » ; pastilles
+  ✓ Envoyé (neutre) · En cours (encre) · En attente (contour) · En pause (pointillé) · Pas envoyé (gras). Pied : « La page
+  Vinted est bloquée pendant l'envoi ».
+- Panneau, fin d'un envoi : « ✓ Envoyé à 3 personnes » (vrai pluriel), la vraie cause (« Arrêté pendant la pause de
+  Vinted » si « Tout arrêter » a été touché pendant une pause — `fin.pendantPause` —, sinon « Arrêté par « Tout
+  arrêter » » ; plus jamais « comme tu l'as demandé »), « Relancer les 3 » (coche les favoris pas partis et ouvre le
+  récapitulatif ; rien ne part avant SA confirmation). « Ventes ailleurs pas revérifiées récemment » + « Pourquoi ? ».
+- Page **Notifications retirée** du panneau (menu, « Plus », onglet, filtres, page) ; un onglet rangé, un état gardé ou un
+  lien `page=notifications` retombe sur Accueil. Le journal capté et les notifications du téléphone restent ; l'Accueil
+  fusionne les deux freins de la même minute et les dit (« Vinted a demandé une pause · VRM a attendu, puis repris seul »).
+- **Couleurs de l'app** : `vrm-ui.js` porte APP_CLAIR / APP_SOMBRE, copie de `src/natif/jetons.css` (sombre #22262B,
+  cartes #2E3339, encre #F1F4F2 ; clair blanc / #F3F3F3 / noir), posée EN DERNIER dans chaque racine (`couleursApp`, appelée
+  par `monter`). Exceptions voulues : aucun vert ni orange (l'accent sombre de l'app est vert #5BD68F : NON repris, sur la
+  consigne « pas de vert ») ; rouge = doublon de N°. `scripts/audit-couleurs-app.cjs` compare les jetons à jetons.css
+  (10 rouges sur l'arbre d'avant). Sombre par défaut ; « Clair » quand l'app est en Clair (`data-theme` recopié), sinon le
+  système.
+- Preuves : `audit-favoris-pause-claire`, `audit-couleurs-app`, banc `favoris-pause-claire` (124 vérifs, 1280 et 390,
+  sombre et clair : W1–W4, P1, cibles 44 px, contraste), `audit-couleur-panneau` (C3 mis à jour : l'accent = l'encre),
+  bancs `grand-panneau`, `grand-panneau-sites`, `panneau-telephone`, `panneau-tout-toucher` : ils exigent maintenant que la
+  page Notifications soit ABSENTE.
+- Reprise de la PR #1561 (rouge du train, banc `panneau-favoris-tableau` scénario Z, 8 rouges) : le lot n'avait rien
+  retiré qu'il voulait — la phrase finit toujours par « Reprendre », les nombres (« 3 pas envoyés · 2 en attente ») sont
+  maintenant sur SA ligne (le banc lisait toute la ligne) et le bilan est sous « Pourquoi ? » (le banc lisait un détail
+  fermé). Le banc lit la phrase sans les nombres et ouvre « Pourquoi ? ». Vrai défaut trouvé au passage : une fin
+  « interrompu » dont la file reste en pause montrait « Relancer les N » (plein) À CÔTÉ du « Reprendre » de la file ⇒ deux
+  façons de reprendre. Corrigé (`vrm-badge.js`, `tenus`) : les favoris encore tenus par la file se reprennent par
+  « Reprendre » seul, « Relancer » ne propose que ceux qu'elle ne tient plus. Banc : `UNE seule façon de reprendre`
+  (mutations : sans `tenus`, sans bilan, sans nombres ⇒ rouge).
+- Geste de Julien : installer 5.475.0.
+
+## 1er déc. · Favoris PAR LA PAGE — aucune requête directe à Vinted (ext. 5.476.0, `favorispage` ; branche `claude/favoris-par-page`, sur #1561)
+
+### La demande
+Julien, après qu'on lui a dit que la file des favoris envoyait encore des `fetch` depuis la page vinted.fr (« comme Vintex »,
+5.455) et que chaque 403 met tout en pause : VRM ne fait plus AUCUNE requête directe à Vinted. Messages aux favoris par la
+PAGE (clics, frappe) ; lectures par la page (ce qu'elle montre, ce qu'elle a reçu, capture passive) ; ce qui n'est pas à
+l'écran : la page ouverte dans l'onglet de travail, comme une personne.
+
+### Ce qui est fait
+- Retiré : le chemin des requêtes de la 5.455 (`vintedPageFavori`, `ECRITURES_FAVORI`, `cheminFavoris`, `vrmFavorisChemin`),
+  la lecture de la cloche par `fetch` (`listeClocheJusqua`, `adresseClocheVinted`), les relectures par `vintedPage` du fil
+  (`GET /api/v2/conversations/{n°}`, `…/messaging/main/conversations/{uuid}`, `…/escrow-orders/{n°}`), de la transaction et
+  de l'article (`GET /api/v2/items/{id}`, page publique), `telephoneAVerifierVinted`. Le chemin par l'interface (5.414,
+  `sequenceFavoriBleam`) est le seul.
+- inject.js garde DANS LA PAGE ce qu'elle a reçu (`__vrmLuPage` : conversation ancienne/nouvelle, transaction, commande,
+  pages des notifications, refus 429/403), borné, sans rien envoyer. vrm-formulaire.js (7.6) : `lireConversation`,
+  `lireArticle` (prix montré), `favoriListe` rend `notifsLues` ; `message` n'est plus « vu » par la réponse de Vinted.
+- background.js : `lireConversationPage` / `lireArticlePage` (`interfaceVinted`, lectures dans la file, page rouverte une
+  fois si rien n'a été reçu) ; `clocheDesPagesLues` (« trop ancien » seulement sur toutes les pages de 1 à la dernière
+  reçues par la page) ; la nouvelle messagerie jugée par `messagesEcritsMessagerie` (système seul ⇒ on continue) ;
+  transaction de la conversation prise seulement PROUVÉE (cet article, cette personne) ; conversation rouverte sur un autre
+  article ⇒ message seul, jamais d'offre sur l'autre ; offre TOUJOURS avant le message, texte jugé avant l'offre ; registre
+  « jamais deux fois » lu avant, écrit au geste (offre, message AVANT « Envoyer », effacé si rien n'est parti) ; bail
+  revérifié AU MOMENT où le geste part (dans la file) ; un refus reçu par la page pendant un favori ⇒ pause `favoripage`.
+- « À vérifier » relu par la page : `verifierFavorisAVerifier` (réveil de 30 s) — conversation de CE favori rouverte et
+  lue ; texte montré ⇒ `trancher` parti (preuve `page`, raison `vu_page`), conversation entière sans message de lui ⇒ pas
+  parti (`pas_vu_page`, registre effacé), sinon rien. Serveur : `trancherIncertain(..., preuve)`.
+- Fenêtre : « Pourquoi ? » dit « VRM envoie par la page de Vinted (clics et frappe), jamais par ses propres requêtes » ;
+  un refus reçu par la page pendant un favori se dit comme tel (`fp_pq_page`).
+- Capacités : `favorispage` 5.476.0 (`lireConversationPage`) ; `favorisrequetes` et `favorislisteentiere` retirées (fonctions
+  disparues, l'app ne les citait pas).
+
+### Preuves
+- `audit-favoris-par-page.cjs` : 33 verts ; A (vrai fond) zéro requête de VRM (ancienne et nouvelle messagerie, agent
+  compris), envoyé seulement vu, captcha ⇒ arrêt, plafonds, identité, une chose à la fois, « à vérifier » relu par la page,
+  plus de chemin des requêtes ; B (vrais inject.js et vrm-formulaire.js dans Chromium) lecture de ce que la page a reçu sans
+  requête de plus, `vu:false` quand la réponse porte le texte mais l'écran ne le montre pas, prix montré, liste reçue.
+  21 rouges sur la 5.475 (`--racine`), 11 mutations rouges (`--prouve`).
+- Audits des favoris mis à la page (fausse page : `parPage`, nouvelle messagerie, `lireConversation`/`lireArticle`,
+  `pageMaxEnVol`) ; `audit-favoris-requetes-vintex.cjs` retiré (il jugeait le chemin retiré ; ses règles vivent dans
+  `audit-favoris-revue`, `-reprise`, `-identite`, `-par-page`). `scripts/tests/favoris-extension.cjs` porté sur la page.
+- Bancs : `favoris-envoi-direct` (le vrai panneau ; aucune requête de VRM entre « Lancer » et la fin), `favoris-pause-claire`
+  (W5, rouge 16 fois sur la 5.475).
+
+### Ce qui reste (phase 2)
+L'inventaire des autres requêtes directes (moisson, transactions, formulaire de republication, profils, relevés,
+bordereaux, adresses, import, « compléter la liste des favoris », photos du CDN) et leur remplacement par la page, avec le
+coût : `docs/passation/2026-12-01-lecture-par-page.md`. Rien n'y est changé.
+
+### Geste de Julien
+Installer 5.476.0 ; un petit envoi (2–3 favoris) en regardant l'onglet de travail.

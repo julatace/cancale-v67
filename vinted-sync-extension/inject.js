@@ -479,6 +479,41 @@ function clocheFavorisNative(activer=false,origine){
       }).catch(() => {});
     } catch (_) {}
   };
+  // ══ 5.476 (`favorispage`, Julien, 1er déc. : « VRM ne fait plus aucune requête directe à Vinted ») ═══════════════════════
+  //  CE QUE LA PAGE A REÇU, gardé DANS LA PAGE : les réponses que Vinted rend à la page elle-même (jamais une requête de VRM)
+  //  pour une conversation (ancienne `/api/v2/conversations/{n°}` ou nouvelle `…/messaging/main/conversations/{uuid}`), sa
+  //  transaction, sa commande et la liste des notifications. En mémoire de la page seulement (aucun envoi, aucun stockage),
+  //  bornées (20 par sorte, 40 pages de notifications) ; vrm-formulaire.js les lit pour vérifier un favori par ses identités.
+  //  Un refus (429/403) reçu par la page est noté aussi (sa sorte et son statut), pour que le fond pose la même pause.
+  const RE_LU_CONV_ANC = /^\/api\/v2\/conversations\/([1-9]\d{0,19})\/?$/;
+  const RE_LU_TX = /^\/api\/v2\/transactions\/([1-9]\d{0,19})\/?$/;
+  const RE_LU_CMD = /^\/escrow-orders\/api\/v2\/escrow-orders\/([1-9]\d{0,19})\/?$/;
+  const RE_LU_NOTIFS = /^\/(?:inbox-notifications\/v\d+\/notifications|api\/v2\/notifications)\/?$/;
+  const noteLuePage = (method, url, status, lireTexte) => {
+    try {
+      if (String(method || 'GET').toUpperCase() !== 'GET' || typeof lireTexte !== 'function') return;
+      let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+      if (!hoteVinted(u.hostname)) return;
+      const p = u.pathname; let sorte = '', cle = '', m;
+      if ((m = RE_CONV_NOUVELLE.exec(p))) { sorte = 'conv'; cle = m[1]; }
+      else if ((m = RE_LU_CONV_ANC.exec(p))) { sorte = 'conv'; cle = 'n' + m[1]; }
+      else if ((m = RE_LU_TX.exec(p))) { sorte = 'tx'; cle = m[1]; }
+      else if ((m = RE_LU_CMD.exec(p))) { sorte = 'cmd'; cle = m[1]; }
+      else if (RE_LU_NOTIFS.test(p)) { sorte = 'notifs'; const pg = Number(u.searchParams.get('page') || '1'); cle = String(Number.isInteger(pg) && pg > 0 && pg < 1000 ? pg : 1); }
+      else return;
+      const lus = globalThis.__vrmLuPage = globalThis.__vrmLuPage || { conv: {}, tx: {}, cmd: {}, notifs: {}, refus: [] };
+      const st = Number(status) || 0;
+      if (!(st >= 200 && st < 300)) { lus.refus.push({ sorte, st, at: Date.now() }); if (lus.refus.length > 10) lus.refus.shift(); return; }
+      Promise.resolve(lireTexte()).then((t) => {
+        try {
+          if (typeof t !== 'string' || !t || t.length > 2000000) return;
+          const j = JSON.parse(t); if (!j || typeof j !== 'object') return;
+          const b = lus[sorte]; delete b[cle]; b[cle] = { j, at: Date.now(), page: sorte === 'notifs' ? Number(cle) : undefined };
+          const k = Object.keys(b); if (k.length > (sorte === 'notifs' ? 40 : 20)) delete b[k[0]];
+        } catch (_) {}
+      }).catch(() => {});
+    } catch (_) {}
+  };
   const noteConvPage = (method, url, status, ct, lireTexte) => {
     try {
       if (!surPageConv()) return;
@@ -1651,6 +1686,7 @@ function nettoyerRelaisSuivi(r) {
             const ct = (res.headers && res.headers.get) ? (res.headers.get('content-type') || '') : '';
             noteConvPage(method, url, res.status, ct, () => res.clone().text());   // 29 oct. : la route des messages
             noteConvCore(method, url, res.status, () => res.clone().text());   // 5.440 : uuid → ancien n°
+            noteLuePage(method, url, res.status, () => res.clone().text());   // 5.476 : ce que la page a reçu, gardé dans la page
             if (/application\/pdf/i.test(ct)) {
               maybeCaptureLabel(ct, url, () => res.clone().arrayBuffer());
             } else if (url && matchHarvest(url)) {
@@ -1701,6 +1737,7 @@ function nettoyerRelaisSuivi(r) {
             noteSeen(url, this.__cancaleMethod, this.status);   // le STATUT aussi
             const ct = this.getResponseHeader ? (this.getResponseHeader('content-type') || '') : '';
             noteConvCore(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.440
+            noteLuePage(this.__cancaleMethod, url, this.status, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 5.476
             noteConvPage(this.__cancaleMethod, url, this.status, ct, () => { try { if (this.responseType === 'json') return JSON.stringify(this.response); return typeof this.responseText === 'string' ? this.responseText : ''; } catch (_) { return ''; } });   // 29 oct.
             // Bordereau PDF via XHR (si Vinted le charge en binaire).
             if (/application\/pdf/i.test(ct) && this.response && this.response.byteLength) {
