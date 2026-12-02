@@ -90,3 +90,22 @@ pas su, feuille pas à pas). Passe de finition faite après la 1re série (marge
   sont désormais dans la fiche du compte (toucher la rangée). À porter (ouvrir la fiche avant de lire) — aucun n'est en CI.
 - `VintedAccounts mode="complet"` (l'écran d'avant) n'est plus rendu nulle part : gardé une session, à retirer ensuite.
 - Gestes de Julien : regarder les captures, dire « fusionne » (ou ce qui ne va pas).
+
+## 6. 2 déc. — « Trop de texte, pas assez de graphisme », « je ne veux plus de texte » (Julien, via la coordination)
+
+- **Le verdict** : une grande icône d'état (64 px), une étiquette (Prêt · À faire · Pas su), un titre de 1 à 3 mots
+  (« 2 comptes branchés », « Installe l'extension », « Ouvre boutique_a »), UN bouton verbe.
+- **La progression** remplace la liste : quatre ronds illustrés (paquet · lien · personnes · ordinateur) reliés par un trait
+  qui se remplit, une GROSSE coche verte sur ce qui est fait, l'anneau d'encre sur l'étape en cours, gris « Ensuite » pour la
+  suite, pointillé pour la facultative ; sous « Comptes », le logo de chaque compte et sa coche. Les phrases (versions,
+  navigateurs, lectures) sont sous UN « Pourquoi ? » ; tout le reste de la page (en direct, santé, ce que VRM peut faire
+  compte par compte, autres navigateurs, « Observer Vinted ») est replié sous « Détails ». Les rangées portent toujours
+  `data-br-etape` / `data-br-etat` (les bancs jugent la règle, pas le dessin) ; le verdict porte `data-br-verdict-etape`.
+- **Mes comptes** : plus de phrase au premier niveau (la phrase commune et la légende sous « Pourquoi ? » ; la règle des 24 h
+  des gestes à distance aussi). **Ordinateur serveur** : le chiffre en grand (40 px), son libellé dessous.
+- Preuves après ce passage, sur le build du dernier merge d'`origin/main` : `audit-brancher-vrm` 52 verts (D4 porté : aucune
+  phrase au premier niveau) ; banc `brancher-vrm` **156 verts, 0 rouge** ; `tout-va-bien-sondes` 128 verts ; `extension-attente`
+  3 verts ; `extension-claire` 51 verts, 1 rouge **déjà rouge sur origin/main** (« toucher la pastille ouvre la page ») ;
+  `ordinateur-serveur` 68 verts, 4 rouges (1512-clair, texte des rangées vide) — **origin/main en a 10** sur le même banc ;
+  `a-distance` : les contrôles de Leboncoin passent seuls (`UN=miroir`) mais rougissent après les parcours qui précèdent (état
+  du banc), « Aujourd'hui : Ton ordinateur… » rouge aussi sur origin/main. `libelles.js` remis tel quel (`audit-composants`).
