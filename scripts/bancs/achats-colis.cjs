@@ -94,8 +94,9 @@ async function monter(nav, W, th, b) {
         dit(superU.every((p) => /99001/.test(p.txt)) && superU.some((p) => /Essais/i.test(p.txt)) && superU.some((p) => /Banc/i.test(p.txt)) && superU.some((p) => /Fictive/i.test(p.txt)), 'K1 chaque intertitre écrit SA rue et son code postal', superU.map((p) => p.txt.slice(0, 90)));
         const c1 = T.cells[tx('u1')] || {};
         dit(/111222/.test(c1.txt) && !c1.adresse, `K2 la colonne « Code » porte le code de retrait (« ${c1.txt} »), le point reste dans l'intertitre`, T.cells);
+        // (2 déc., lot achats-kops, comme Kops) Article (prix et vendeur dessous) · Transporteur (n° dessous) · Statut · Code de retrait · Commandé le.
         const ordreCols = T.ths.filter((k) => ['prix', 'date', 'transporteur', 'suivi', 'code', 'statut', 'retrait'].includes(k)).join(',');
-        dit(ordreCols === 'prix,date,transporteur,suivi,code,statut', `K2 colonnes : Article, ${ordreCols}`, T.ths);
+        dit(ordreCols === 'transporteur,statut,code,date', `K2 colonnes : Article, ${ordreCols}`, T.ths);
         const iRoute = T.ordre.indexOf('route'), iHisto = T.ordre.indexOf('histo'), iDernierPoint = Math.max(...T.ordre.map((g, i) => (g.startsWith('p:') ? i : -1)));
         dit(iDernierPoint >= 0 && iRoute > iDernierPoint && (iHisto === -1 || iHisto > iRoute) && T.ordre.indexOf('p:__inconnu') === iDernierPoint, `K3 points (${T.ordre.filter((g) => g.startsWith('p:')).length}), puis En route, puis Historique (${T.ordre.join(' › ').slice(0, 160)})`, T.ordre);
         const u1u4 = T.pts.find((p) => /Essais/i.test(p.txt));

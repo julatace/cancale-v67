@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.492.0';
+const CODE_VERSION = '5.495.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11822,6 +11822,8 @@ async function noterRetrait(r, uid) {
     if (rows === null) return null;
     const cur = (rows[0] && rows[0].data) || {};
     const avant = cur[r.tx];
+    // 5.495 : un code lu par la PAGE (sans lieu, sans titre) garde tout ce que la conversation avait rangé pour CET achat.
+    if (r.depuisPage) { const { depuisPage, ...reste } = r; r = avant ? { ...avant, ...reste } : reste; }
     // Un message plus récent qui ne NOMME pas le transporteur ne l'efface pas.
     if (!r.transporteur && avant && avant.transporteur) r = { ...r, transporteur: avant.transporteur };
     // (5.297, audit des codes de retrait) Une relecture qui ne voit PAS le code
@@ -12723,6 +12725,26 @@ async function noterFormeCommandes(domain, msg) {
     return await rangerFormeSuivi(quoi, nettoyerFormeSuivi(msg.forme), 'forme');
   } catch (_) { return null; }
 }
+// 5.495 (2 déc., lot achats-kops) La forme MESURÉE de `…/shipment/parcel_collection_code` (panel_formes_suivi.code, 14 nov.) :
+// `parcel_collection_code.code` (texte) et `parcel_collection_code.image_url` (texte). Une autre forme ⇒ rien n'est lu.
+function formeCodeMesuree(forme) {
+  const f = forme && typeof forme === 'object' ? forme : {};
+  return /(^|\|)string(\||$)/.test(String(f['parcel_collection_code.code'] || '')) && /(^|\|)string(\||$)/.test(String(f['parcel_collection_code.image_url'] || ''));
+}
+async function noterCodeRetraitPage(uid, id, msg, forme) {
+  try {
+    const code = typeof msg.codeRetrait === 'string' && /^[A-Za-z0-9-]{3,24}$/.test(msg.codeRetrait) ? msg.codeRetrait : '';
+    if (!code || !formeCodeMesuree(forme)) { noterDiag('code_page_sans_code'); return false; }
+    if (msg.canal !== 'sur') { noterDiag('code_page_canal_douteux'); return false; }
+    const achats = await achatsDuCompte(uid);
+    if (achats === null) { noterDiag('code_page_achats_pas_lus'); return false; }
+    if (!achats.has(String(id))) { noterDiag('code_page_pas_un_achat'); return false; }
+    const qr = typeof msg.qrRetrait === 'string' && /^https:\/\/[^\s"'<>]{8,600}$/.test(msg.qrRetrait) ? msg.qrRetrait : '';
+    const r = await noterRetrait({ tx: String(id), code, ...(qr ? { qr } : {}), source: 'page', depuisPage: true, at: new Date().toISOString() }, uid);
+    noterDiag(r ? 'code_page_range' : r === false ? 'code_page_deja' : 'code_page_ecriture_ratee');
+    return r;
+  } catch (_) { return false; }
+}
 async function noterSuiviPage(domain, msg) {
   try {
     const quoi = String((msg && msg.quoi) || '');
@@ -12733,7 +12755,13 @@ async function noterSuiviPage(domain, msg) {
     if (!uid) { noterDiag('suivi_sans_compte'); return false; }
     if (await compteNonCapte(uid)) return false;
     const forme = nettoyerFormeSuivi(msg.forme);
-    if (quoi === 'code') { await rangerFormeSuivi('code', forme, 'forme'); return false; }   // le code de retrait : sa FORME seulement
+    // 5.495 (2 déc.) LE CODE DE RETRAIT reçu par la page (forme mesurée, `formeCodeMesuree`) : rangé comme celui lu dans la
+    //    conversation (`panel_colis_relais`, par SON n° de transaction, `noterRetrait`) — seulement pour un ACHAT du compte de
+    //    l'onglet, d'un canal SÛR (inject.js posé avant la page) ; le QR seulement s'il est fourni. Sinon : sa forme seulement.
+    if (quoi === 'code') {
+      await rangerFormeSuivi('code', forme, formeCodeMesuree(forme) ? 'reconnue' : 'forme');
+      return await noterCodeRetraitPage(uid, id, msg, forme);
+    }
     let contrat = contratSuivi(allegerSuivi(msg.allege));
     // (21 nov., 5.411) L'EXPÉDITION D'UNE COMMANDE n'a pas d'étape (mesuré : 740 réponses sur 744 jetées « forme
     //    inattendue ») mais elle porte le point de retrait (`pickup_point_name`/`pickup_point_address`) : un contrat

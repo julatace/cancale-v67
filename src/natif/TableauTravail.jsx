@@ -139,7 +139,10 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
   actions = [], onAction = null, menuLigne = null, onOuvrir = null, ligneTel = null,
   unite = (n) => tr('tableau.articles', { n }), uniteSur = null, placeholder = '', plein = null, haut = null, pied = '',
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
-  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false }) {
+  menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true }) {
+  // (2 déc., lot achats-kops) `apresOutils` : un nœud posé sous la barre d'outils, dans la tête collante (les onglets de statut d'Achats) ;
+  // `carteTel(l, { coche, selection, ouvrir, vignette })` : au téléphone, l'écran dessine SA carte à la place de la rangée ;
+  // `menuStatut={false}` : les statuts servent aux étiquettes, sans menu « Statut » (l'écran a ses onglets).
   // `menuTri` (1er déc.) : un menu « Trier » dans la barre d'outils — les colonnes marquées `trierMenu` (même cachées), dans les deux
   // sens, plus « Ordre de l'écran » (aucun tri : l'ordre reçu et ses intertitres). Le choix est gardé avec le reste (`vrm_tableau_{id}`).
   // (1er déc., lot achats-colis) `menusPlus` : [{ cle, libelle, corps, actif?, icone?, attrs? }] — des menus de l'écran posés dans la barre
@@ -378,7 +381,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
     <div className="n-tt-outils" data-tt-outils="">
       {actions.length && !(ordinateur && cases && !pilote) ? outil('action', A ? A.libelle : tr('tableau.choisirAction'), corpsActions, { actif: !!A, attrs: { 'data-tt-action-choisie': A ? A.cle : '' } }) : null}
       <div className="n-tt-recherche" data-tt-recherche="" ref={refChamp}>{recherche}</div>
-      {statuts.length ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
+      {statuts.length && menuStatut ? outil('statut', nStatuts ? tr('tableau.statutN', { n: nStatuts }) : tr('tableau.statut'), corpsStatut, { icone: ic('filter', 16), actif: nStatuts > 0 }) : null}
       {filtres.map((f) => outil('filtre:' + f.cle, libFiltre(f), corpsFiltre(f), { icone: (f.options.find((x) => x.cle === f.valeur) || {}).icone || null, actif: f.options[0] && f.valeur !== f.options[0].cle, attrs: { 'data-tt-filtre': f.cle, 'data-tt-filtre-valeur': f.valeur } }))}
       {menuTri && colsTri.length ? outil('tri', colTri ? tr('tableau.trierPar', { col: colTri.libelle }) : tr('tableau.trier'), corpsTri, { icone: ic('trier', 16), actif: !!colTri, attrs: { 'data-tt-trier-menu': colTri ? colTri.cle + ':' + tri.sens : '' } }) : null}
       {(menusPlus || []).filter(Boolean).map((m) => <React.Fragment key={m.cle}>{outil('plus:' + m.cle, m.libelle, m.corps, { icone: m.icone || null, actif: !!m.actif, large: true, droite: !!m.droite, attrs: { 'data-tt-menu-plus': m.cle, ...(m.attrs || {}) } })}</React.Fragment>)}
@@ -490,7 +493,13 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
     </div>
   );
   // ── la liste du téléphone (rangées de 72, §4 NATIF) ──────────────────────────────────────────────────────────────
-  const listeTel = (
+  const listeTel = carteTel ? (
+    <div className="n-tt-cartes-tel" data-tt-liste="" data-tt-cartes="">
+      {visibles.map((l, i) => { const g = groupe && !colTri ? groupe(l) : null; const gAvant = g && i > 0 ? groupe(visibles[i - 1]) : null;
+        return <React.Fragment key={l.cle}>{g && (!gAvant || gAvant.cle !== g.cle) ? <div className="n-tt-intertitre-tel" data-tt-groupe={g.cle}>{titreGroupe(g)}</div> : null}
+          {carteTel(l, { coche: sel.has(l.cle), selection: !!A, ouvrir, vignette: l.icone ? l.icone : <Vignette src={l.photo || ''} alt="" taille={48} image={l.image || null}/> })}</React.Fragment>; })}
+    </div>
+  ) : (
     <Groupe attrs={{ 'data-tt-liste': '' }}>
       {visibles.map((l) => { const t = ligneTel ? ligneTel(l) : {}; const st = statutDe(l); const coche = sel.has(l.cle);
         return <Rangee key={l.cle} vignette={l.icone ? null : <Vignette src={l.photo || ''} alt="" image={l.image || null}/>} icone={l.icone || null} titre={l.titre || tr('tableau.sansTitre')} lignes={2}
@@ -556,6 +565,7 @@ export function TableauTravail({ id, titre = '', compte = '', majLe = undefined,
           {tete}
           {avantOutils}
           {outils}
+          {apresOutils}
           {/* (21 nov.) À l'ordinateur, « N articles » · liste ⇄ grille · « Colonnes » font partie de la tête collante : rien ne passe dessous. */}
           {ordinateur && (Array.isArray(lignes) || (lignes === undefined && vue === 'grille' && carteGrille && carteCorps)) ? nombre : null}
         </div>

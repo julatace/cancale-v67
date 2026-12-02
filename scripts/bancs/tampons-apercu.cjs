@@ -200,7 +200,9 @@ async function apercu(b, vue) {
     const avant = [];
     for (const c of items) avant.push(await boiteEl(pg, `[data-impr-apercu-item="${c}"] [data-tampon-el="n"]`));
     const ppt = await pg.evaluate((c) => +document.querySelector(`[data-impr-apercu-item="${c}"] [data-tampons-scene]`).getAttribute('data-ppt'), items[1]);
-    const dxp = Math.round(40 * ppt), dyp = Math.round(220 * ppt);   // ≈ 40 pt à droite, 220 pt plus bas : le blanc entre la notice et l'étiquette
+    // (1er déc., lot apercu-bordereaux) le N° par défaut est désormais SUR l'étiquette : on le glisse VERS le blanc entre la
+    // notice et l'étiquette (y ≈ 300 pt de la page affichée), où qu'il soit parti — la règle jugée reste « glissé ⇒ redessiné ».
+    const dxp = Math.round(40 * ppt), dyp = Math.round((300 - avant[1].y) * ppt);
     await glisser(o, s2, dxp, dyp);
     await apercuStable(pg);
     const apres2 = await boiteEl(pg, s2);
@@ -248,7 +250,8 @@ async function apercu(b, vue) {
     await attendre(pg, () => document.querySelectorAll('[data-impr-apercu-item] [data-tampons-scene][data-pret="1"] [data-tampon-el="n"]').length === 3, null, 60000);
     const items = await pg.evaluate(() => [...document.querySelectorAll('[data-impr-apercu-item]')].map((e) => e.getAttribute('data-impr-apercu-item')));
     const ppt = await pg.evaluate((c) => +document.querySelector(`[data-impr-apercu-item="${c}"] [data-tampons-scene]`).getAttribute('data-ppt'), items[0]);
-    await glisser(o2, `[data-impr-apercu-item="${items[0]}"] [data-tampon-el="n"]`, Math.round(40 * ppt), Math.round(220 * ppt));
+    const av0 = await boiteEl(pg, `[data-impr-apercu-item="${items[0]}"] [data-tampon-el="n"]`);
+    await glisser(o2, `[data-impr-apercu-item="${items[0]}"] [data-tampon-el="n"]`, Math.round(40 * ppt), Math.round((300 - (av0 ? av0.y : 80)) * ppt));
     const garde = await attendre(pg, () => { try { const t = JSON.parse(localStorage.getItem('vrm_tampons') || 'null'); return t && Object.keys(t.formes || {}).length === 1; } catch (_) { return false; } }, null, 10000);
     await apercuStable(pg);
     const bx = await boiteEl(pg, `[data-impr-apercu-item="${items[0]}"] [data-tampon-el="n"]`);
