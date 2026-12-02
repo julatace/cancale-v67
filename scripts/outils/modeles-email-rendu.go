@@ -25,6 +25,10 @@ func donnees(cas string) map[string]interface{} {
 		"Email":           "client@exemple.test",
 		"NewEmail":        "nouvelle@exemple.test",
 		"RedirectTo":      "https://vrm.center",
+		// (1er déc., lot mails-cycle) les variables des notifications de sécurité de Supabase
+		"OldEmail":   "ancienne@exemple.test",
+		"Provider":   "discord",
+		"FactorType": "totp",
 	}
 	switch cas {
 	case "fr":

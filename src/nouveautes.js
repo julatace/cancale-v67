@@ -40,6 +40,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ventes-relier-achat', date: '2026-12-02', titre: 'Ventes : relier un achat', phrase: 'L’annonce se relie seule ; « Attente Vinted » sinon.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot retraits-hors-ligne) docs/passation/2026-12-01-retraits-hors-ligne.md : codes et QR hors ligne, chiffrés par compte.
   { id: 'retraits-hors-ligne', date: '2026-12-01', titre: 'Codes de retrait sans réseau, chiffrés', phrase: 'Au relais en mode avion : codes, QR, « vus à hh:mm ».', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (1er déc., recherche vocale parfaite) docs/passation/2026-12-01-recherche-vocale.md : 5 langues, onde, arrêt au silence.
+  { id: 'recherche-vocale-parfaite', date: '2026-12-01', titre: 'Chercher à la voix, sans friction', phrase: 'Dis « numéro 124 » ou « vente Nike d’hier » : c’est trouvé.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (1er déc., lot sonde-captures) docs/passation/2026-12-01-sonde-captures.md : une lecture pas encore faite ou en panne se dit.
   { id: 'sonde-captures', date: '2026-12-01', titre: 'Une lecture en attente se dit', phrase: 'Ventes et achats : en cours de lecture ou en panne, c’est écrit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (1er déc., lot apercu-bordereaux) docs/passation/2026-12-01-apercu-bordereaux.md : l'attente suit chaque PDF, l'étiquette en grand.
@@ -111,6 +113,8 @@ export const NOUVEAUTES = Object.freeze([
   // (1er déc., ext. 5.476.0 `favorispage`) docs/passation/historique-favoris-messages.md (« Favoris par la page ») : aucune requête directe à Vinted.
   { id: 'favoris-par-page', date: '2026-12-01', titre: 'Favoris envoyés par la page Vinted', phrase: 'Extension 5.476.0 : clics et frappe, aucune requête directe.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.475.0) docs/passation/historique-favoris-messages.md (« 1er déc. ») : la pause des favoris en clair, le panneau aux couleurs de l'app.
+  // (1er déc., lot mails-cycle) docs/passation/2026-12-01-mails-cycle.md : « Ta semaine » chaque lundi par e-mail (Réglages → Notifications) ; e-mails d'abonnement sobres, un bouton vers Stripe.
+  { id: 'mails-cycle', date: '2026-12-01', titre: '« Ta semaine » par e-mail, le lundi', phrase: 'Ventes, bénéfice et colis ; à couper dans Notifications.', tab: 'settings', pour: 'tous', mode: 'tous' },
   { id: 'favoris-pause-claire', date: '2026-12-01', titre: 'La pause des favoris, dite en clair', phrase: 'Extension 5.475.0 : cause, heure de reprise ; panneau aux couleurs de VRM.', tab: 'extension', pour: 'tous', mode: 'tous' },
   // (1er déc., ext. 5.477.0 `ventesdetail`) docs/passation/2026-12-01-ventes-expediees.md : la liste des ventes Vinted répond 404, chaque vente à envoyer est relue une par une.
   { id: 'ventes-expediees', date: '2026-12-01', titre: 'Vente expédiée : Vinted le dit', phrase: 'Extension 5.487.0 : chaque vente à envoyer est relue chez Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous' },
