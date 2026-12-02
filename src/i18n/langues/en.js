@@ -4,6 +4,7 @@ import ecran_import_autre_outil from './en/importAutreOutil.js';   // (1er déc.
 import ecran_installer from './en/installer.js';   // (1er déc.) installer VRM, puis les notifications en un toucher
 import ecran_textes_restes from './en/textesRestes.js';   // (24 nov.) textes restés en dur : appareils connectés, porte, comptes liés
 import ecran_rangement from './en/rangement.js';
+import ecran_favoris_ia from './en/favorisIa.js';   // (1er déc.) « Écrire avec l’IA »
 import ecran_factures_acheteur from './en/facturesAcheteur.js';   // (29 nov.) « Envoyer la facture à l'acheteur »
 import ecran_ebay_crm from './en/ebayCrm.js';   // (28 nov.) le CRM eBay   // (28 nov.) l'assistant de rangement
 import ecran_accessibilite from './en/accessibilite.js';   // (17 nov.) audit d'accessibilité
@@ -173,6 +174,7 @@ export default {
   ...ecran_textes_restes,
   ...ecran_loupe_num,
   ...ecran_rangement,
+  ...ecran_favoris_ia,
   ...ecran_ebay_crm,
   ...ecran_factures_acheteur,
   ...ecran_accessibilite,
