@@ -5,12 +5,16 @@
 // lu à l'ouverture par `lireFrise(l)` (deux lignes projetées) — jamais un événement inventé. Rien de lu ⇒ « — » et, sous
 // « Pourquoi ? », le geste qui complète (ouvrir la commande sur Vinted : l'extension range ce que la page reçoit).
 // Le lien « Suivre » est l'adresse PUBLIQUE de suivi du transporteur, ouverte seulement par SON toucher.
+// (2 déc., lot frise-transporteur) Le même moment dit par Vinted et par le transporteur n'est montré qu'UNE fois
+// (`friseSuivi`), et « Pourquoi ? » dit d'où viennent les étapes (`sourcesDeFrise`) : Vinted (« Suivre le colis ») et/ou
+// le transporteur, lu par VRM sur son suivi public par le n° de suivi, avec la date de chaque lecture. Sans n° connu, il
+// le dit : c'est le n° (lu chez Vinted) qui permet de lire le transporteur — jamais un titre.
 import React from 'react';
 import { tr, localeCourante } from '../../i18n/index.js';
 import { Feuille } from '../Feuille.jsx';
 import { Vignette } from '../Rangee.jsx';
 import { Pourquoi } from '../Actions.jsx';
-import { friseSuivi } from '../../achatsKops.js';
+import { friseSuivi, sourcesDeFrise } from '../../achatsKops.js';
 import { AnneauDelai, CopierCode } from './AchatsPieces.jsx';
 
 const quand = (ms) => { try { return new Date(ms).toLocaleString(localeCourante(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
@@ -28,6 +32,16 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
   }, [l && l.cle, lireFrise, tour]);
   if (!l) return null;
   const evs = lu ? friseSuivi(lu) : [];
+  const src = sourcesDeFrise(evs);
+  const nomT = (l.transporteur && l.transporteur.nom) || tr('ak.frise.leTransporteur');
+  const dit = (ms) => (Number.isFinite(ms) ? quand(ms) : '—');
+  const pourquoiSources = !evs.length ? '' : [
+    src.vinted && src.transporteur ? tr('ak.frise.sources.les2', { transporteur: nomT, v: dit(lu.luVinted), t: dit(lu.luTransporteur) })
+      : src.transporteur ? tr('ak.frise.sources.transporteur', { transporteur: nomT, t: dit(lu.luTransporteur) })
+      : tr('ak.frise.sources.vinted', { v: dit(lu.luVinted) }),
+    src.communs ? tr('ak.frise.sources.communs', { n: String(src.communs) }) : '',
+    !src.transporteur ? tr(l.suivi ? 'ak.frise.sources.transpPasLu' : 'ak.frise.sansNumero') : '',
+  ].filter(Boolean).join(' ');
   const ic = (n, t = 18) => (Icon ? <Icon name={n} size={t}/> : null);
   const copier = async () => { try { await navigator.clipboard.writeText(l.suivi.n); setCopie(true); setTimeout(() => setCopie(false), 1500); } catch (_) {} };
   return (
@@ -75,12 +89,13 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
               <ol className="ak-frise">
                 {['ak.etape.expedie', 'ak.etape.transit', 'ak.etape.point'].map((k) => <li key={k} className="ak-ev" data-ak-ev-connu="0"><span className="ak-ev-point" aria-hidden="true"/><span className="ak-ev-texte"><span className="ak-ev-libelle">{tr(k)}</span><span className="ak-ev-quand">—</span></span></li>)}
               </ol>
-              <Pourquoi attrs={{ 'data-ak-pourquoi': '' }}>{tr(lu === null ? 'ak.frise.passu' : 'ak.frise.completer')}</Pourquoi>
+              <Pourquoi attrs={{ 'data-ak-pourquoi': '', 'data-ak-sources': lu === null ? 'passu' : l.suivi ? 'aucune' : 'sans-numero' }}>{lu === null ? tr('ak.frise.passu') : [tr('ak.frise.completer'), l.suivi ? '' : tr('ak.frise.sansNumero')].filter(Boolean).join(' ')}</Pourquoi>
             </div>
           ) : (
+            <>
             <ol className="ak-frise" data-ak-frise="lu" data-ak-frise-n={String(evs.length)}>
               {evs.map((e, i) => (
-                <li key={e.cle} className="ak-ev" data-ak-ev={e.source} data-ak-ev-premier={i === 0 ? '1' : undefined} data-ak-ev-ms={String(e.ms)}>
+                <li key={e.cle} className="ak-ev" data-ak-ev={e.source} data-ak-ev-sources={(e.sources || [e.source]).join(' ')} data-ak-ev-premier={i === 0 ? '1' : undefined} data-ak-ev-ms={String(e.ms)}>
                   <span className="ak-ev-point" aria-hidden="true"/>
                   <span className="ak-ev-texte">
                     <span className="ak-ev-libelle">{e.libelle || e.code}</span>
@@ -89,6 +104,8 @@ export function FenetreSuivi({ ligne: l, lireFrise = null, onFermer, onCode = nu
                 </li>
               ))}
             </ol>
+            <Pourquoi attrs={{ 'data-ak-pourquoi': 'sources', 'data-ak-sources': src.vinted && src.transporteur ? 'les2' : src.transporteur ? 'transporteur' : 'vinted', 'data-ak-communs': String(src.communs) }}>{pourquoiSources}</Pourquoi>
+            </>
           )}
       </div>
     </Feuille>

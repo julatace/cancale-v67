@@ -35,4 +35,11 @@ export default {
   "ak.etape.point": "At the pickup point",
   "ak.frise.completer": "Dated steps arrive when you open the order on Vinted (“Track parcel”): the extension stores what the page receives. Nothing is made up.",
   "ak.frise.passu": "The database did not answer: refresh in a moment.",
+  "ak.frise.leTransporteur": "the carrier",
+  "ak.frise.sources.les2": "Two sources: Vinted (“Track parcel”, read on {v}) and {transporteur} (its public tracking, read by VRM with the tracking number on {t}).",
+  "ak.frise.sources.transporteur": "These steps come from {transporteur}: its public tracking, read by VRM with the tracking number on {t}.",
+  "ak.frise.sources.vinted": "These steps come from Vinted (“Track parcel”, read on {v}).",
+  "ak.frise.sources.communs": "{n} moment(s) reported by both are shown only once.",
+  "ak.frise.sources.transpPasLu": "The carrier’s tracking is not read for this number (a carrier VRM does not read, or not read yet).",
+  "ak.frise.sansNumero": "VRM does not know the tracking number yet: it comes from Vinted (“Track parcel”). The carrier is then read on its own, with that number.",
 };
