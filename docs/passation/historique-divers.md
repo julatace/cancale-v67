@@ -3031,3 +3031,6 @@ Aucun contrôle désactivé ni affaibli ; chaque mise à jour garde une mutation
 ### Déplacé tel quel de CLAUDE.md §9 (2 déc., fusion #1609, pour rester sous 60 Ko)
 - **2 déc. · Achats comme Kops · ext. 5.495.0 (#1664)** : onglets de statut à compteurs, code de retrait près de la date, délai (« Dépassé » sur date lue), fenêtre « Suivi du colis » (frise déjà rangée : 52 suivis Vinted, 163 lectures transporteur). `2026-12-02-achats-kops.md`. Geste : installer 5.495.0.
 
+## Lignes de CLAUDE.md §9 déplacées le 2 déc. (taille)
+- **1er déc. · Sonde des captures (#1636)** : une lecture Vinted muette ⇒ alerte au propriétaire ; écrans « en cours de lecture ». `2026-12-01-sonde-captures.md`.
+- **1er déc. · Aperçu des bordereaux refait (#1632)** : attente qui suit chaque PDF lu et tamponné, étiquette en grand + ruban, tampon jamais sur un texte. `2026-12-01-apercu-bordereaux.md`. Geste : valider les captures (PR non fusionnée).
