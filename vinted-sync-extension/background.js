@@ -32684,7 +32684,12 @@ async function distPeutPartir(c, ouverts) {
     if (!ici.length) return { attend: 'absent' };
     if (ici[0].id !== c.compte) return { attend: 'autre-compte' };
     // L'onglet de travail : ouvert ou réutilisé par l'extension elle-même (épinglé, sans prendre la main) — jamais un autre compte.
-    if (!(await ongletVinted())) { const ot = await travailDabord({ uid: c.compte, dom: 'www.vinted.fr' }, null); if (!ot || ot.refus) return { attend: 'onglet' }; }
+    // ⚠️ 5.513 (3 déc., Julien : « sans avoir besoin d'être sur mon Vinted, quand l'extension est connectée, le message ne s'envoie
+    //    pas ») : avant, `travailDabord` exigeait déjà UN onglet vinted.fr ouvert (`pageVintedPour`) pour en ouvrir un — sans
+    //    onglet (fermé, ou déchargé par Chrome sur un vieil ordinateur), la commande restait « en attente » pour toujours, sans
+    //    un mot. Désormais l'extension ROUVRE elle-même vinted.fr (onglet épinglé en arrière-plan, ou recharge l'onglet déchargé)
+    //    quand le cookie de CE Chrome dit CE compte ; tout part toujours DE la page, compte revérifié au geste (§3).
+    if (!(await ongletVinted())) { const ot = await ouvrirVintedPourDistance(c.compte); if (!ot || ot.refus) return { attend: 'onglet' }; }
     return {};
   }
   if (c.site === 'leboncoin' ? (c.geste === 'prix' ? await pauseLbcPrix() : await pauseLbcMsg()) : await pauseVc()) return { attend: 'pause' };
@@ -32693,6 +32698,38 @@ async function distPeutPartir(c, ouverts) {
   if (ici[0].id !== c.compte) return { attend: 'autre-compte' };
   return {};
 }
+// 5.513 — L'ONGLET VINTED D'UNE COMMANDE À DISTANCE, ROUVERT PAR L'EXTENSION. Seulement quand le cookie vinted.fr de CE
+//    Chrome dit CE compte (jamais un autre) : un onglet du domaine déchargé par Chrome est rechargé ; sinon un onglet épinglé,
+//    en arrière-plan, sur la messagerie, devient l'onglet de travail (un seul onglet, pas deux). Rend { tabId } ou { refus }.
+async function ouvrirVintedPourDistance(uid) {
+  const acc = ((await getStoredAccounts().catch(() => [])) || []).find((a) => String(a.vinted_user_id) === String(uid));
+  const dom = (acc && acc.domain) || 'www.vinted.fr';
+  const actif = await avecDelai(compteConnecte(dom), 1500, null).catch(() => null);
+  if (!actif || String(actif) !== String(uid)) return { refus: 'compte' };
+  let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { tabs = []; }
+  const duDomaine = (t) => { try { return t && t.id != null && hoteSansWww(new URL(String(t.url || '')).hostname) === hoteSansWww(dom); } catch (_) { return false; } };   // un onglet déchargé (`discarded`) compte : il est rechargé
+  let t = (tabs || []).find((x) => x && duDomaine(x)) || null;
+  if (t && (t.status !== 'complete' || t.discarded)) {
+    try { if (chrome.tabs.reload) await chrome.tabs.reload(t.id); } catch (_) {}
+    noterDiag('distance_onglet_recharge');
+  } else if (!t) {
+    try { t = await chrome.tabs.create({ url: `https://${dom}/inbox`, pinned: true, active: false }); } catch (_) { t = null; }
+    if (!t || t.id == null) { noterDiag('distance_onglet_impossible'); return { refus: 'onglet' }; }
+    await poserOngletTravail({ tabId: t.id, fenetre: null, uid: String(uid), depuis: Date.now(), maj: Date.now() });
+    noterDiag('distance_onglet_ouvert');
+  }
+  if (!(await attendreOnglet(t.id, null, 30000))) return { refus: 'onglet' };
+  return { tabId: t.id };
+}
+// 5.513 — CE QUI RETIENT une commande À DISTANCE dans le Chrome qui A ce compte, DIT dans sa ligne (jamais l'état : elle reste
+//    « en attente », rien n'est parti) : avant, seule la présence le portait et l'app disait « en file » sans fin. Écrit une
+//    fois par raison (la même raison n'est pas réécrite), et jamais par un Chrome qui n'a pas ce compte (un autre profil).
+const DIST_RAISONS_RETENUE = {
+  onglet: "l'ordinateur n'a pas pu ouvrir vinted.fr sur ce compte — ouvre Vinted dans Chrome sur l'ordinateur ; rien n'est parti",
+  verification: "Vinted demande une vérification sur l'ordinateur — fais-la sur vinted.fr ; rien n'est parti",
+  pause: "Vinted a demandé de ralentir — ton message partira tout seul après la pause ; rien n'est parti",
+};
+function distRaisonRetenue(code) { return Object.prototype.hasOwnProperty.call(DIST_RAISONS_RETENUE, code) ? DIST_RAISONS_RETENUE[code] : ''; }
 // Une réponse d'un chemin existant ⇒ { etat: fait|refuse|incertain|attendre, code, raison, ... }.
 // 5.467 : une réponse Vestiaire « incertaine » ou « refusée après envoi » n'est JAMAIS « fait » (avant : `accepte: true` suffisait).
 function sensOffreVc(r) {
@@ -32898,7 +32935,14 @@ async function distanceTickUn(source) {
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { retenues.push({ id: x.id, code: String(x.d.attend || 'pas-avant') }); continue; }
     const p = await distPeutPartir(x.c, ouverts);
-    if (p.attend) { retenues.push({ id: x.id, code: p.attend }); continue; }
+    if (p.attend) {
+      retenues.push({ id: x.id, code: p.attend });
+      // 5.513 : la raison DITE à l'app, par le Chrome qui a CE compte seulement (une fois par raison).
+      const leMien = ouverts.some((o) => o && o.site === x.c.site && String(o.id) === String(x.c.compte));
+      const phrase = distRaisonRetenue(p.attend);
+      if (leMien && phrase && String(x.d.attend || '') !== p.attend) { await finirDist(x.id, moi, x.d, 'attente', { attend: p.attend, raison: phrase }, 'attente'); issues.push('dit:' + p.attend); }
+      continue;
+    }
     if (partie || (t < suivant && suivant - t < 10 * 60000)) { retenues.push({ id: x.id, code: 'en-cours' }); continue; }
     partie = x;
   }
