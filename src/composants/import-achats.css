@@ -58,3 +58,6 @@
 .vrm-aic-libelle { font-size: 13px; color: var(--n-gris); }
 .vrm-aic-liste { margin: 0; padding: 12px 16px; font-size: 15px; line-height: 1.45; color: var(--n-encre); }
 .vrm-aic-note { margin: 0; font-size: 13px; color: var(--n-gris); }
+/* Le corps de la feuille n'a pas de marge : nos blocs prennent celle des groupes (16 px), rien ne touche le bord. */
+.vrm-aic > .vrm-aic-depot, .vrm-aic > .vrm-aic-nom, .vrm-aic > .vrm-aic-erreur, .vrm-aic > .vrm-aic-tuiles, .vrm-aic > .vrm-aic-fait, .vrm-aic > .vrm-aic-note,
+.vrm-aic > * > .vrm-aic-nom, .vrm-aic > * > .vrm-aic-erreur, .vrm-aic > * > .vrm-aic-tuiles, .vrm-aic > * > .vrm-aic-note { margin-inline: 16px; }
