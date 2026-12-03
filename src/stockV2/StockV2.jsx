@@ -447,9 +447,9 @@ function Meubles({ s, zoom, setZoom, vise, ouvrirAssistant }) {
 // le meuble est montré en TRANCHES qui tiennent chacune à l'écran, l'une sous l'autre (« Places 1 à 4 », « Places 5 à 8 ») —
 // chaque étage garde son ordre, rien ne défile de côté, chaque place reste touchable. La largeur est MESURÉE (ResizeObserver),
 // le premier rendu part d'une estimation de la fenêtre (aucun saut au téléphone). Aucune donnée, aucune règle ici.
-const PLACE_MIN = 50;   // px : 44 px de cible + l'air autour d'une photo
-const ECART = 6;
-const largeurEstimee = () => { try { const w = window.innerWidth; return w >= 1100 ? 460 : Math.max(200, w - 56); } catch (_) { return 334; } };
+const PLACE_MIN = 47;   // px : 44 px de cible + l’air ; 6 places tiennent dans un iPhone (390 px)
+const ECART = 8;
+const largeurEstimee = () => { try { const w = window.innerWidth; return w >= 1100 ? 460 : Math.max(200, w - 64); } catch (_) { return 334; } };
 function useLargeur() {
   const ref = React.useRef(null);
   const [w, setW] = React.useState(largeurEstimee);

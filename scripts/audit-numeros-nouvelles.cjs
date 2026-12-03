@@ -236,7 +236,9 @@ function constante(app, nom) {
     dit(/'vrm_numero_ecrit'/.test(sk) || /CLE_NUMERO_ECRIT/.test(sk), 'le choix « qui numérote » est synchronisé (SYNC_KEYS)');
     dit(/if \(nouveauxNum\.length\) direNouveauxNumeros\(nouveauxNum\);/.test(APP) && /function direNouveauxNumeros\([^)]*\)\s*\{[\s\S]{0,1100}(?:toast|accompagner|poserToastNumeros)\([\s\S]{0,900}alerteLocale\(/.test(APP), 'les N° neufs sont DITS : bandeau + notification (app en arrière-plan)');
     dit(/versExtension\(ext, \{ type: 'numerotes'/.test(APP), '… et envoyés à la carte de l’extension');
-    dit(/id: 'numeros-nouveaux'[\s\S]{0,400}avant: ouvrirAEcrire/.test(APP) && /if \(modeNum === 'vrm' && nouveauxAEcrire\.length\)/.test(APP), 'Ma journée : « N nouveaux articles numérotés · N°… » ouvre « à écrire sur tes cartons »');
+    // (3 déc., décision de Julien : « dans les numéros à écrire, ça ne veut rien dire ») la carte « N° à écrire » est RETIRÉE
+    // d'Aujourd'hui et du Stock : plus de geste « numeros-nouveaux » ni de liste à ouvrir (les N° neufs restent DITS une fois, ci-dessus).
+    dit(!/id: 'numeros-nouveaux'/.test(APP) && !/ouvrirAEcrire|nouveauxAEcrire/.test(APP), 'Ma journée : plus de carte « N° à écrire sur tes cartons » (retirée le 3 déc.)');
     // (19 nov., décision de Julien : « pratique, pas chiant » — l'app ne harcèle plus) « N articles sans numéro » n'est plus une carte ni une boucle de feuilles : la question « Son N° ? » de l'atelier « Compléter ».
     dit(!/id: 'numeros-a-donner'/.test(APP) && /sansNumero: modeNum === 'moi' \? numerosADemander\.map\(\(it\) => String\(it\.id\)\) : \[\]/.test(APP), 'Ma journée : plus de carte « N articles sans numéro » — l’atelier « Compléter » les demande (19 nov.), seulement en « je numérote moi-même »');
     dit(!/demanderNumerosManquants/.test(APP) && /const numeroCompleter = async \(art, v\) => \{[^\n]*await poserNumero\(it, v, ''\);/.test(APP), 'la question « Son N° ? » écrit par `poserNumero` (doublon, ancien N°, N° servi : les gardes de la carte)');
