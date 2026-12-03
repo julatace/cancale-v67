@@ -542,7 +542,7 @@ export default {
   "sites.a.ancien": "{site}: non letto da {age}. Tocca per aprirlo e rileggerlo.",
   "sites.a.ancienSans": "{site}: da rileggere. Tocca per aprirlo e rileggerlo.",
   "sites.a.pasConnecte": "{site}: non connesso. Tocca per accedere.",
-  "sites.a.brancher": "{site}: nessun account. Tocca per collegare VRM.",
+  "sites.a.brancher": "{site}: non connesso, nessun account. Tocca per collegare VRM.",
   "sites.a.encours": "{site}: lettura in corso",
   "sites.a.passu": "{site}: impossibile verificare"
 };

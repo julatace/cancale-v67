@@ -14,6 +14,8 @@ import { fraicheurPubliee, suivreFraicheur } from '../fraicheur.js';
 import { PAGE_RELIRE } from '../EtatComptes.jsx';
 import { etatsSites } from './sitesEtat.js';
 
+// (3 déc.) Le monogramme est dessiné par la CSS (`::before`, attr(data-mono)) : ce n'est pas un texte du bouton, et le nom lu
+// (aria-label) contient le mot visible — axe label-content-name-mismatch ; aucun « Vinted » dans le texte de la page.
 const MONO = { vinted: 'V', leboncoin: 'Lb', vestiaire: 'Vc', ebay: 'eB' };
 
 const libelleAge = (a) => (!a ? '' : a.u === 'instant' ? tr('sites.instant') : tr('sites.' + a.u, { n: String(a.n) }));
@@ -44,13 +46,12 @@ export default function BarreSites({ onNav = null }) {
           : tr('sites.a.frais', { site: s.nom, age });
         const geste = s.etat === 'ancien' || s.etat === 'pas-connecte';
         return (
-          <button key={s.site} type="button" className="n-site" onClick={() => aller(s)} title={aria}
+          <button key={s.site} type="button" className="n-site" onClick={() => aller(s)} aria-label={aria} title={aria}
             data-site={s.site} data-site-etat={s.etat} data-site-lu={s.lu != null ? String(s.lu) : undefined} data-site-n={String(s.n)}
             data-site-geste={geste ? '1' : '0'} data-site-age={s.age ? `${s.age.n}${s.age.u}` : undefined} data-site-aucun={s.aucunCompte ? '1' : undefined}>
-            <span className="n-site-mono" aria-hidden="true">{MONO[s.site]}</span>
+            <span className="n-site-mono" data-mono={MONO[s.site]} aria-hidden="true"/>
             <span className="n-site-point" data-ton={s.etat} aria-hidden="true"/>
             <span className="n-site-mot" aria-hidden="true">{mot}</span>
-            <span className="vrm-sr">{aria}</span>{/* (3 déc.) le nom lu = cette phrase, sans aria-label : axe label-content-name-mismatch */}
           </button>
         );
       })}

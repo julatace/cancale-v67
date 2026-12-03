@@ -542,7 +542,7 @@ export default {
   "sites.a.ancien": "{site}: not read for {age}. Tap to open it and read it again.",
   "sites.a.ancienSans": "{site}: needs a new read. Tap to open it and read it again.",
   "sites.a.pasConnecte": "{site}: not connected. Tap to sign in.",
-  "sites.a.brancher": "{site}: no account. Tap to connect VRM.",
+  "sites.a.brancher": "{site}: not connected, no account. Tap to connect VRM.",
   "sites.a.encours": "{site}: reading",
   "sites.a.passu": "{site}: could not check"
 };

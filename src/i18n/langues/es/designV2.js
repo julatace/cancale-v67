@@ -542,7 +542,7 @@ export default {
   "sites.a.ancien": "{site}: sin leer desde hace {age}. Toca para abrirlo y releerlo.",
   "sites.a.ancienSans": "{site}: hay que releerlo. Toca para abrirlo y releerlo.",
   "sites.a.pasConnecte": "{site}: sin conectar. Toca para iniciar sesión.",
-  "sites.a.brancher": "{site}: ninguna cuenta. Toca para conectar VRM.",
+  "sites.a.brancher": "{site}: sin conectar, ninguna cuenta. Toca para conectar VRM.",
   "sites.a.encours": "{site}: leyendo",
   "sites.a.passu": "{site}: no se pudo comprobar"
 };

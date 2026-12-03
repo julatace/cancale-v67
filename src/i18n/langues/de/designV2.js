@@ -542,7 +542,7 @@ export default {
   "sites.a.ancien": "{site}: seit {age} nicht gelesen. Tippen, um es zu öffnen und neu zu lesen.",
   "sites.a.ancienSans": "{site}: neu lesen. Tippen, um es zu öffnen und neu zu lesen.",
   "sites.a.pasConnecte": "{site}: nicht verbunden. Tippen, um dich anzumelden.",
-  "sites.a.brancher": "{site}: kein Konto. Tippen, um VRM zu verbinden.",
+  "sites.a.brancher": "{site}: nicht verbunden, kein Konto. Tippen, um VRM zu verbinden.",
   "sites.a.encours": "{site}: wird gelesen",
   "sites.a.passu": "{site}: konnte nicht prüfen"
 };
