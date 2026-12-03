@@ -11,6 +11,8 @@
 //  ⚠️ iOS choisit l'image claire ou sombre selon le thème du SYSTÈME (pas le choix
 //  `vinted_dark` de l'app) : c'est la limite connue (2026-11-11-app-installable.md).
 //
+//  (3 déc., « Flux ») Le fond SEUL, sans la marque : l'écran de démarrage commence par des grains qui écrivent la marque
+//  (public/demarrage-flux.js) — une marque posée sur l'image de lancement disparaîtrait puis se réécrirait.
 //    node scripts/demarrage-images.cjs        (réécrit public/demarrage/*.jpg)
 //    node scripts/demarrage-images.cjs --verifier   (compare, n'écrit rien)
 // ════════════════════════════════════════════════════════════════════════════
@@ -31,7 +33,7 @@ const IPHONES = [[440, 956, 3], [430, 932, 3], [402, 874, 3], [393, 852, 3], [42
 const page = (theme) => `<!doctype html><html lang="fr" data-theme="${theme}" data-vrm-boot><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}${styles}
 #vrm-demarrage .vrm-boot-rail,#vrm-demarrage .vrm-boot-mot,#vrm-demarrage .vrm-boot-lent{display:none!important}
-#vrm-demarrage .vrm-boot-logo{animation:none!important}</style></head><body>${div}</body></html>`;
+#vrm-demarrage .vrm-boot-cadre{visibility:hidden!important}</style></head><body>${div}</body></html>`;
 
 (async () => {
   const verifier = process.argv.includes('--verifier');

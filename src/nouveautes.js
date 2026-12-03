@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot chargement-flux) docs/passation/2026-12-03-chargement-flux.md : l'écran d'ouverture écrit le logo en grains.
+  { id: 'chargement-flux', date: '2026-12-03', titre: 'Un nouvel écran d’ouverture', phrase: 'Le logo VRM s’écrit en grains, puis s’envole.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot capte-en-direct) docs/passation/2026-12-03-capte-en-direct.md : ce que l'extension capte arrive et se dit en direct.
   { id: 'capte-en-direct', date: '2026-12-03', titre: 'Ce que l’extension capte, en direct', phrase: 'VRM ouvert : la nouveauté s’affiche, sans recharger.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
