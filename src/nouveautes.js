@@ -30,6 +30,8 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc., lot argent-clair) docs/passation/2026-12-03-argent-clair.md : le chiffre à déclarer du mois et douze mois reçu / vendu.
+  { id: 'argent-clair', date: '2026-12-03', titre: 'Ce que tu déclares, en tête d’Argent', phrase: 'L’argent reçu du mois, puis douze mois reçu et vendu.', tab: 'argent', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
   { id: 'frise-deux-temoins', date: '2026-12-02', titre: 'Suivi du colis : chaque étape une fois', phrase: 'Vinted et le transporteur réunis ; « Pourquoi ? » dit la source.', tab: 'achats', pour: 'tous', mode: 'tous' },
   // (2 déc., lot achats-kops) docs/passation/2026-12-02-achats-kops.md : onglets de statut, code de retrait, frise du colis.
