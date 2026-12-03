@@ -26,7 +26,11 @@ import { Pastille } from './Pastille.jsx';
 export function BarreOnglets({ onglets = [], actif = '', onChoisir, libelle = '', className = '', attrs = null, centre = null }) {
   const k = centre ? Math.floor(onglets.length / 2) : -1;
   const style = { '--n-onglets-n': onglets.length || 1 };
-  if (centre) style.gridTemplateColumns = `repeat(${k}, minmax(0, 1fr)) var(--n-l-plus, 56px) repeat(${onglets.length - k}, minmax(0, 1fr))`;
+  // (3 déc., photos-parcours — Julien : « il est même pas centré ») Le « + » au MILIEU, au pixel : les deux moitiés de la barre
+  // ont la même largeur, quel que soit le nombre d'onglets de chaque côté (2 à gauche, 3 à droite ⇒ 3fr à gauche, 2fr à droite).
+  // Avant : cinq colonnes égales autour du « + » ⇒ ~ −28 px du milieu à 390 px (banc barre-plus-centre).
+  const kd = onglets.length - k;
+  if (centre) style.gridTemplateColumns = `repeat(${k}, minmax(0, ${kd || 1}fr)) var(--n-l-plus, 56px) repeat(${kd}, minmax(0, ${k || 1}fr))`;
   const plus = centre ? (
     <button key="__plus" type="button" className="n-onglet-plus sb-rond" aria-label={centre.libelle} title={centre.libelle} aria-haspopup="dialog"
       onClick={(e) => { if (centre.onClick) centre.onClick(e); }} {...(centre.attrs || {})}>
