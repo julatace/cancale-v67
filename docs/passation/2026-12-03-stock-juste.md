@@ -96,6 +96,17 @@ Direction « minimaliste » (Julien, 3 déc.) : la carte d'un meuble n'a plus de
 seul), marges sur 8 px (16 dans la carte, 24 entre tranches), photos à 4 px l'une de l'autre, plancher de
 50 px par place (au-dessous, les plaques N° sont coupées : mesuré à 47 px).
 
+Zoom au téléphone (« la colonne de droite passe sous le cadre vert ») : une case basse (1/.8, rayonnage
+1/.62) qui doit faire 44 px de haut s'élargissait à 55 px (71 en rayonnage) sans que le cadre suive.
+Correction (`src/stockV2/meubles.css`) : le cadre zoomé prend `width: max-content; min-width: 100%`, et
+sous 600 px une case zoomée est carrée (7 places de 44 px tiennent, entières). Contrôle Z2 du banc
+`stock-meuble` : le bord droit de la dernière case de chaque étage reste dans le bord intérieur du bâti
+(7 places, puis rayonnage de 8), rouge sur le code d'avant, vert après.
+
+Le haut de l'écran Stock (compteurs, rangées « À ranger », choix de vue) a été refait puis **retiré le
+jour même** : Julien a choisi le style « Île » pour toute l'app, et la mise en page du Stock appartient au
+lot `claude/style-ile`. Ce lot ne garde que les vendues, la carte retirée, le meuble et le zoom.
+
 Rouges trouvés pendant la vérification et **antérieurs** à ce lot (rien n'a été changé pour eux) :
 `etagere-plusieurs` E3 cherche le texte « N°33 » dans la feuille « Ranger », qui n'écrit plus que « 33 »
 depuis le lot debutant-2 ; `stock-rangement` touche les tuiles de la vue « Meubles » alors que la vue par

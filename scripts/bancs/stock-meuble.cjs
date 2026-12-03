@@ -13,8 +13,6 @@
 //   E4  rien ne saute : décalage de mise en page cumulé ≤ 0,02 après l'arrivée des meubles ; aucune erreur de page ;
 //   Z1  « Meubles » : le meuble zoomé de 7 places ou moins tient sans défiler de côté, ses cases ≥ 44 px ;
 //   Z2  zoomé (7 places, rayonnage de 8) : chaque colonne ENTIÈRE dans le bord intérieur du cadre, cases ≥ 44 px ;
-//   H1  le haut du Stock : statuts en filtre fin (aucun zéro, chaque nombre une fois), « à ranger » compté une fois, titres
-//       sur une ligne sans « Ranger » répété, « Voir les N autres » en rangée du groupe ;
 //   V1  « À ranger » ne propose AUCUNE paire prouvée vendue (N° 91, 92, 93), et propose toutes les autres ;
 //   Q   la page ne défile pas de côté.
 // `BANC_DIST=<dist>` : l'arbre jugé ; `SHOT=prefixe` : les captures (jamais commitées). Lancer :
@@ -145,34 +143,12 @@ async function etagere(b, port, { tel, sombre, nom }) {
   dit(g.sw <= g.iw, `${nom} : Q — la page ne défile pas de côté`, `${g.sw}/${g.iw}`);
   const cls = await pg.evaluate(() => window.__cls); const clsSrc = await pg.evaluate(() => (window.__src || []).slice(0, 4).join(' | '));
   dit(cls <= 0.02, `${nom} : E4 — rien ne saute (décalage cumulé ≤ 0,02)`, String(Math.round(cls * 1000) / 1000) + (clsSrc ? ' ' + clsSrc : ''));
-  // H1 (3 déc., Julien : « Moche ») LE HAUT DU STOCK : les statuts en filtre fin (≤ 48 px de haut, aucun zéro montré, un seul « 93 »),
-  // le nombre « à ranger » écrit UNE fois, chaque titre « À ranger » sur UNE ligne, aucun mot répété au bout des rangées,
-  // « Voir les N autres » est une rangée du groupe (≥ 44 px).
-  const h = await pg.evaluate(() => {
-    const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
-    const st = [...document.querySelectorAll('[data-et-statut-filtre]')].filter(vis);
-    const barre = document.querySelector('[data-et-statuts]');
-    const nums = st.map((e) => (e.querySelector('.et-statut-n') || {}).textContent || '');
-    const zeros = st.filter((e) => e.getAttribute('data-et-n') === '0').length;
-    const nRanger = String((document.querySelector('[data-sm-a-ranger]') || { getAttribute: () => '' }).getAttribute('data-sm-a-ranger'));
-    const lancer = document.querySelector('[data-sr-lancer]');
-    const titres = [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger] .n-rangee-titre')].filter(vis).map((t) => Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || '22')));
-    const fins = [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger]')].map((e) => [...e.querySelectorAll('span')].filter((x) => !x.children.length && /^Ranger$/.test(x.textContent.trim())).length).reduce((a, b) => a + b, 0);
-    const tous = document.querySelector('[data-sm-a-ranger-tous]');
-    return { hBarre: barre ? Math.round(barre.getBoundingClientRect().height) : null, nums, zeros, nRanger, lancerTexte: lancer ? lancer.textContent.trim() : null,
-      titres, fins, tous: tous ? { dansGroupe: !!tous.closest('[data-sr-groupe="aranger"]'), h: Math.round(tous.getBoundingClientRect().height) } : null };
-  });
-  const doubles = h.nums.filter((x, i) => x && h.nums.indexOf(x) !== i);
-  dit(h.hBarre != null && h.hBarre <= 48 && !h.zeros && !doubles.length, `${nom} : H1 — statuts en filtre fin, aucun zéro, chaque nombre une fois`, JSON.stringify({ h: h.hBarre, nums: h.nums, zeros: h.zeros }));
-  dit(!!h.lancerTexte && !h.lancerTexte.includes(h.nRanger), `${nom} : H1 — le nombre « à ranger » écrit une fois (le geste du titre dit « Ranger »)`, JSON.stringify({ lancer: h.lancerTexte, n: h.nRanger }));
-  dit(h.titres.length >= 5 && h.titres.every((x) => x <= 1) && h.fins === 0, `${nom} : H1 — « À ranger » : titres sur une ligne, aucun « Ranger » répété`, JSON.stringify({ titres: h.titres, fins: h.fins }));
-  dit(!!h.tous && h.tous.dansGroupe && h.tous.h >= 44, `${nom} : H1 — « Voir les N autres » est une rangée du groupe (≥ 44 px)`, JSON.stringify(h.tous));
   // V1 — « À ranger » : jamais une paire prouvée vendue.
   const aRanger = await pg.evaluate(() => [...document.querySelectorAll('[data-sm-ranger]')].map((e) => e.getAttribute('data-sm-ranger')));
   const vendues = Object.values(VENDUES_PAGE);
   dit(aRanger.length > 0 && !aRanger.some((k) => vendues.includes(k)), `${nom} : V1 — « À ranger » ne propose aucune paire prouvée vendue (N° ${vendues.join(', ')})`, aRanger.join(','));
   const attendues = []; for (let n = 81; n <= 96; n++) if (!vendues.includes(String(n))) attendues.push(String(n));
-  const tous = await pg.evaluate(() => { const b = document.querySelector('[data-sm-a-ranger-tous]'); const bb = b && (b.matches('button') ? b : b.querySelector('button')); if (bb) bb.click(); return new Promise((ok) => setTimeout(() => ok([...document.querySelectorAll('[data-sm-ranger]')].map((e) => e.getAttribute('data-sm-ranger'))), 400)); });
+  const tous = await pg.evaluate(() => { const b = document.querySelector('[data-sm-a-ranger-tous]'); if (b) b.click(); return new Promise((ok) => setTimeout(() => ok([...document.querySelectorAll('[data-sm-ranger]')].map((e) => e.getAttribute('data-sm-ranger'))), 400)); });
   dit(attendues.every((k) => tous.includes(k)), `${nom} : V1 — aucune présente ne manque (les 13 autres à ranger)`, attendues.filter((k) => !tous.includes(k)).join(','));
   // E3 — toucher une place prise ouvre SA paire.
   await pg.evaluate(() => window.scrollTo(0, 0));

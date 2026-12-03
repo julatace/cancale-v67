@@ -347,30 +347,19 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   :root { --et-metal-1: #FAFBFC; --et-metal-2: #C7CCD3; --et-metal-encre: #15171A; --et-metal-bord: rgb(17 17 20 / .28); --et-planche: #C9CDD3; }
   :root[data-theme="dark"] { --et-metal-1: #D5DAE0; --et-metal-2: #9098A2; --et-metal-encre: #111316; --et-metal-bord: rgb(0 0 0 / .5); --et-planche: #4A525B; }
 
-  /* (3 déc., Julien : « Moche ») Les nombres par statut : UN FILTRE FIN, chaque nombre une fois (plus quatre grandes tuiles).
-     Un statut vide est caché (`hidden`) ; le choisi porte le ton de la surface, les autres rien — ni trait ni soulignement. */
-  .et-statuts { display: flex; gap: 4px; margin: 8px -4px 8px; padding: 0 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
-  .et-statuts::-webkit-scrollbar { display: none; }
+  /* Les nombres par statut, en tête : quatre tuiles égales, un toucher filtre. */
+  .et-statuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
   .et-statut { appearance: none; border: 0; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-    display: flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 14px; box-sizing: border-box; white-space: nowrap;
-    border-radius: 22px; background: transparent; color: var(--n-encre-2); box-shadow: none; font: inherit; text-align: left;
-    transition: background-color 150ms var(--n-courbe, ease), transform 120ms var(--n-courbe, ease); }
-  .et-statut[hidden] { display: none; }
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 60px; padding: 8px 10px; box-sizing: border-box;
+    border-radius: 14px; background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); font: inherit; text-align: left;
+    transition: box-shadow 150ms var(--n-courbe, ease), transform 120ms var(--n-courbe, ease); }
   .et-statut:active { transform: scale(.97); }
   .et-statut:focus-visible { outline: 3px solid var(--n-accent); outline-offset: 2px; }
-  .et-statut[aria-pressed="true"] { background: var(--n-carte); color: var(--n-encre); }
-  .et-statut-l { font: 500 15px/20px var(--n-police); color: inherit; }
-  .et-statut-n { font: 600 15px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
-  .et-statut[aria-pressed="true"] .et-statut-n { color: var(--n-encre); }
-  /* Un seul statut à montrer (« Tout 93 ») : une ligne de résumé discrète, pas une pastille seule. */
-  .et-statuts[data-et-seul] { margin-block: 4px 0; }
-  .et-statuts[data-et-seul] .et-statut { background: transparent; padding-inline: 4px; color: var(--n-encre-2); cursor: default; }
-  .et-statuts[data-et-seul] .et-statut-n { color: var(--n-encre-2); }
-  .sm-ecran .sm-bloc[data-sr-segment] { margin-top: 16px; }
-  /* Le choix de la vue (Étagère · Meubles · Paires) : plus léger — ni piste grise ni trait, le choisi sur le ton de la carte. */
-  .sm-ecran .sm-bloc[data-sr-segment] .n-segmente { background: transparent; box-shadow: none; padding-inline: 0; }
-  /* « Voir les N autres » : la dernière rangée du groupe, au ton du texte secondaire. */
-  .sm-voir-autres .n-rangee-titre { color: var(--n-encre-2); }
+  .et-statut[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--n-encre); }
+  .et-statut-n { font: 700 22px/1.1 var(--n-police); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .et-statut-l { font: 500 12.5px/1.2 var(--n-police); color: var(--n-encre-2); }
+  .et-statut[aria-pressed="true"] .et-statut-l { color: var(--n-encre); font-weight: 600; }
+  .et-statut-l[data-ton="aposter"] { text-decoration: underline dashed; text-underline-offset: 3px; }
 
   /* Un meuble : une carte, son nom, puis ses étages ; chaque étage repose sur sa planche. */
   .et-etagere { display: grid; gap: 16px; margin-top: 8px; }

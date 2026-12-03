@@ -555,16 +555,12 @@ function Etagere({ s, statut }) {
 }
 
 // La rangée de statuts : un nombre par statut (les mêmes lignes que la liste), un toucher filtre l'étagère et la liste.
-// (3 déc., Julien : « Moche ») UN FILTRE FIN, CHAQUE NOMBRE UNE FOIS : plus quatre grandes tuiles (« 93 Tout » et « 93 En ligne »,
-// des zéros en grand, « Vendu, à expédier » sur deux lignes). Un statut vide, ou « En ligne » quand il vaut « Tout », est caché
-// (`hidden` : il reste dans le DOM avec son nombre, `data-et-n`) — sauf s'il est le filtre choisi.
 function Statuts({ n, statut, setStatut }) {
-  const utile = (k) => k === 'tout' || statut === k || (Number(n[k]) > 0 && !(k === 'enligne' && Number(n[k]) === Number(n.tout)));
   return (
-    <div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut} data-et-seul={STATUTS.filter(utile).length === 1 ? '' : undefined}>
+    <div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
       {STATUTS.map((k) => (
-        <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]), hidden: utile(k) ? undefined : true }}>
-          <span className="et-statut-l" data-ton={k}>{k === 'vendue' ? tr('et.filtre.vendue') : tr('et.statut.' + k)}</span><span className="et-statut-n">{nombre(n[k])}</span>
+        <Puce key={k} className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
+          <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
         </Puce>))}
     </div>
   );
@@ -637,10 +633,8 @@ export default function StockV2({ s }) {
   // « À RANGER » : la rangée entière range CET article (Julien : plus de « toucher l'article, puis à droite »).
   const ligneARanger = (l) => {
     const peut = s.peutRanger(l.cle);
-    // (3 déc., Julien : « Moche ») Le titre sur UNE ligne, puis « N° 81 · T38 » en discret ; plus le mot vert « Ranger » répété sur
-    // chaque ligne : un chevron, la rangée entière range (son nom le dit au lecteur d'écran). Un doublon garde SA plaque rouge.
-    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={1} plaque={l.double ? <Plaque numero={l.numero} doublon/> : null}
-      sousTitre={[l.double ? '' : tr('natif.plaque.prefixe') + '\u00a0' + l.numero, motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin="chevron"
+    return <Rangee key={l.key} vignette={<Vignette src={l.photo || ''} alt=""/>} titre={l.titre || '—'} lignes={2} plaque={<Plaque numero={l.numero} doublon={!!l.double}/>}
+      sousTitre={[motStatut(l), l.taille ? tr('v2.l.taille', { t: l.taille }) : ''].filter(Boolean).join(' · ')} fin={peut ? <span className="sm-ranger-fin">{tr('sm.ranger')}</span> : 'chevron'}
       onClick={() => (peut ? rangerA(l.cle) : ouvrirFiche(l))}
       actions={[{ cle: 'fiche', libelle: tr('sm.fiche'), ton: 'neutre', onClick: () => ouvrirFiche(l) }]}
       attrs={{ 'data-sr-ligne': l.cle, 'data-sr-ligne-place': 'non-range', 'data-et-ligne-statut': l.statut || 'aucun', 'data-sm-ranger': peut ? l.cle : undefined, 'aria-label': [tr('sm.rangerNum', { num: String(l.numero) }), l.titre].filter(Boolean).join(' · ') }}/>;
@@ -682,7 +676,7 @@ export default function StockV2({ s }) {
         {/* LE geste de l'écran, compact sur la ligne du titre (comme Annonces) : visible au premier écran, même à 375 px
             en « Très grand », sans repousser la liste ; il reste posé pendant la séance (rien ne bouge sous la feuille). */}
         {nPlein ? <Bouton variante="teinte" icone={<Icon name="box" size={18}/>} attrs={{ 'data-sr-lancer': nPlein, 'aria-label': tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) }}
-          onClick={() => lancer(aRangerCles)}>{tr('sm.ranger')}</Bouton> : null}
+          onClick={() => lancer(aRangerCles)}>{tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
         <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
         </span>
       </div>
@@ -736,17 +730,15 @@ export default function StockV2({ s }) {
           <Groupe titre={tr('sm.aRanger', { n: nombre(nonRangees.length) })} action={imprimer} attrs={{ 'data-sr-groupe': 'aranger', 'data-sm-a-ranger': nonRangees.length }}>
             {aRangerVus.map(ligneARanger)}
             {aRangerVus.map(dansFiche)}
-            {/* (3 déc.) « Voir les N autres » : la dernière rangée du groupe (plus un texte posé dessous). */}
-            {nonRangees.length > aRangerVus.length ? <Rangee titre={tr('sm.voirAutres', { n: nombre(Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length)) })} fin="chevron"
-              className="sm-voir-autres" onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }} attrs={{ 'data-sm-a-ranger-tous': '' }}/> : null}
           </Groupe>) : null}
+        {nonRangees.length > aRangerVus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-sm-a-ranger-tous': '' }} onClick={() => { if (tousARanger) setMax((x) => x + PAR_PAGE); else setTousARanger(true); }}>{tr('sm.voirAutres', { n: nombre(Math.min(tousARanger ? PAR_PAGE : 9999, nonRangees.length - aRangerVus.length)) })}</Bouton></div> : null}
 
         {/* Meubles · Articles : les deux façons de regarder le stock. (23 nov., revue UX P2) Un nombre partiel s'écrit « 36+ » (au moins 36),
             plus « ≥ 36 » que personne ne lisait. */}
         <div className="sm-bloc" data-sr-segment={vue}>
           <Segmente libelle={tr('sr.seg.label')} valeur={vueVue} onChange={(v) => { setVue(v); setZoom(null); }}
-            options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles') },
-              { cle: 'articles', libelle: mots.Noms }]}/>
+            options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
+              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>
         {vueVue === 'etagere' ? <Etagere s={s} statut={statut}/> : vueVue === 'meubles' ? <Meubles s={s} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
           {pucesPointure}
