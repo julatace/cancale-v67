@@ -171,6 +171,8 @@ const lignesTxn = (j) => j.ecrits.flat().filter((r) => r && /_txn_/.test(r.id));
     // (5.162 : le test vit dans `aLire`, qui rend `false` au lieu de `continue`.)
     let faible = SRC.replace("if (!/^\\d+$/.test(tx) || datees.has(tx)) continue;", "if (!/^\\d+$/.test(tx)) continue;");
     if (faible === SRC) faible = SRC.replace("if (!/^\\d+$/.test(tx) || datees.has(tx)) return false;", "if (!/^\\d+$/.test(tx)) return false;");
+    // (1er déc., 5.478) le test garde une exception : un détail à relire EN PRIORITÉ (`_prio`).
+    if (faible === SRC) faible = SRC.replace("if (!/^\\d+$/.test(tx) || (datees.has(tx) && !o._prio)) return false;", "if (!/^\\d+$/.test(tx)) return false;");
     if (faible === SRC) { dit(false, 'la ligne « déjà datée » est introuvable — l\'audit ne prouve rien'); return; }
     const ctx = faireCtx({ srcOverride: faible });
     await ctx.capterDatesVersement(UID);

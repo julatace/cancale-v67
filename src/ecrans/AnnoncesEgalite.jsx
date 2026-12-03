@@ -31,6 +31,7 @@ import { tr } from '../i18n/index.js';
 import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/stockage.js';   // (28 nov., lot sneakers-cote)
 import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
+import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
 const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
 // (27 nov., choix de Julien) « Paires qui dorment » : LE plan (src/pairesDorment.js) et sa vue.
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
@@ -40,7 +41,7 @@ import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES } from '../articles/modele.js';
-import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues } from '../articles/sources.js';
+import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce } from '../articles/sources.js';
 import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
@@ -208,7 +209,9 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
       etatDe: etatDeVc({ capturedAt: L.capturedAt, ventesLues: vcv }),
       numeroDe: (id, it) => numVcAnnonce(id, it, { ...(L.liens || {}) }, auto),
       vintedDe: (id) => { const x = liensVc[String(id)]; return x && typeof x === 'object' && x.item ? String(x.item) : ''; },
-      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR) }));
+      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR),
+      // (1er déc.) Le compte d'une annonce lue sans compte : celui de SA vente (même article), sinon « Sans compte » dit.
+      compteDe: (id, it) => compteVcAnnonce(id, it, Array.isArray(vcv) && vcv[0] ? vcv[0].ventes : null) }));
   } else manque.push('vestiaire');
   // (22 nov.) Les ventes Vinted (second temps, après les preuves) : les comptes lus et leurs annonces fermées « vendue ».
   const vendusCtx = { comptes: Object.fromEntries(vinted.filter((c) => c.ok || c.bloque).map((c) => [c.uid, c.pseudo])), dressing: Object.fromEntries(vinted.map((c) => [c.uid, c.vendusDressing || []])) };
@@ -742,7 +745,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
           const stop = (e) => { e.preventDefault(); e.stopPropagation(); }; for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) d.addEventListener(t, stop, true);
           document.body.appendChild(d); setTimeout(() => { try { d.remove(); } catch (_) {} }, 500); } catch (_) {}
         try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
-      onPublier={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}
+      // (1er déc., lot debutant-1) « Publier un article » ouvre une NOUVELLE annonce (« Préparer mes photos », le « + » de la coque,
+      // src/enAttente/preparer.js) ; publier un article EXISTANT ailleurs reste « Publier sur un autre site » (action `partout`).
+      onPublier={ouvrirPreparerPhotos}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
       enAttente={<>{carteBaisses}<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense></>}

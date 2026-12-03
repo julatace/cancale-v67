@@ -60,7 +60,7 @@ export function PleinRepublier({ lignes, coches, onRepublier, porte = null }) {
   );
 }
 // « Republier » d'UNE annonce (son compte) : allumé ou éteint par la porte.
-function BoutonRepublierUne({ compte, porte, onClick, attrs }) {
+function RepublierCetteAnnonce({ compte, porte, onClick, attrs }) {
   const refus = porte ? porte(compte) : null;
   return <Bouton variante="texte" indisponible={!!refus} raison={refus ? refus.raison : ''} onClick={refus ? undefined : onClick} attrs={{ ...attrs, ...attrsRefus(refus) }}>{tr('actionsExt.republier')}</Bouton>;
 }
@@ -108,7 +108,7 @@ export default function RepublierPriorite({ res, lignes, coches, onBasculer, onT
                   const es = !!l.essouffle;
                   // (28 nov.) Une essoufflée : SA phrase, le gain dessous, « Republier » (l'atelier, CETTE annonce : rien ne part sans SON « Oui »).
                   const piedEss = es ? (<div className="n-rp-ess" data-ess-pied="">
-                    <Actions elements={[onRepublierUne ? (() => { const r = porte ? porte(l.annonce.compte) : null; return { cle: 'republier', icone: Icon ? <Icon name="sync" size={18}/> : null, libelle: tr('ess.republier'), onClick: r ? undefined : () => onRepublierUne(l), indisponible: !!r, raison: r ? r.raison : '', attrs: { 'data-ess-republier': l.annonce.id, ...attrsRefus(r) } }; })() : null]}/>
+                    <Actions elements={[onRepublierUne ? (() => { const r = porte ? porte(l.annonce.compte) : null; return { cle: 'republier', icone: Icon ? <Icon name="sync" size={18}/> : null, libelle: tr('ess.republier'), onClick: () => onRepublierUne(l), indisponible: !!r,   /* éteint par la porte : `Bouton` indisponible n'agit pas */ raison: r ? r.raison : '', attrs: { 'data-ess-republier': l.annonce.id, ...attrsRefus(r) } }; })() : null]}/>
                     <Pourquoi attrs={{ 'data-ess-pourquoi': '' }}>{tr('ess.pourquoi', { n: l.essouffle.jours })}</Pourquoi>
                   </div>) : null;
                   return (
@@ -116,7 +116,7 @@ export default function RepublierPriorite({ res, lignes, coches, onBasculer, onT
                       plaque={a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : null} sousTitre={es ? texteEssouffle(l) : texteRaisonPrio(l) + (pv != null ? ' · ' + tr('af.pv.raison', { n: pv }) : '')} sousLignes={2} valeur={a.prix != null ? euros(a.prix) : null}
                       note={es ? texteGain(l.gain) : undefined}
                       selection={{ cochee: coches.has(l.cle), onChange: () => onBasculer(l), libelle: a.titre || tr('egalite.sansTitre') }}
-                      pied={es ? piedEss : pv != null && plusVue.republier ? <BoutonRepublierUne compte={l.annonce.compte} porte={porte} onClick={() => plusVue.republier(l.annonce)} attrs={{ 'data-pv-republier': l.annonce.id }}/> : null}
+                      pied={es ? piedEss : pv != null && plusVue.republier ? <RepublierCetteAnnonce compte={l.annonce.compte} porte={porte} onClick={() => plusVue.republier(l.annonce)} attrs={{ 'data-pv-republier': l.annonce.id }}/> : null}
                       attrs={{ 'data-prio-ligne': l.cle, 'data-prio-rang': String(l.rang), 'data-prio-annonce': l.annonce.id, 'data-prio-jours': String(l.jours), 'data-prio-vues': l.vues == null ? '' : String(l.vues),
                         'data-prio-favoris': l.favoris == null ? '' : String(l.favoris), 'data-prio-baisse': l.baisse === true ? '1' : l.baisse === false ? '0' : '', 'data-prio-coche': coches.has(l.cle) ? '1' : '0', 'data-prio-score': String(l.score), 'data-prio-plusvue': pv != null ? String(pv) : undefined,
                         'data-ess-jours': es ? String(l.essouffle.jours) : undefined, 'data-ess-gain': es ? (l.gain && l.gain.moyenne != null ? String(l.gain.moyenne) : '') : undefined, 'data-ess-gain-n': es ? String((l.gain && l.gain.n) || 0) : undefined }}/>
@@ -134,7 +134,7 @@ export default function RepublierPriorite({ res, lignes, coches, onBasculer, onT
             {plusVue.autres.map((x) => { const a = x.article; return (
               <Rangee key={x.cle} vignette={<Vignette src={a.photo || ''} alt="" image={Photo && a.photo ? Photo(a.photo) : null}/>} titre={a.titre || tr('egalite.sansTitre')} lignes={2}
                 plaque={a.numero ? <Plaque numero={a.numero} doublon={a.doublon}/> : null} sousTitre={[x.annonce.pseudo || '', tr('af.pv.raison', { n: x.jours })].filter(Boolean).join(' · ')} valeur={a.prix != null ? euros(a.prix) : null}
-                pied={plusVue.republier ? <BoutonRepublierUne compte={x.annonce.compte} porte={porte} onClick={() => plusVue.republier(x.annonce)} attrs={{ 'data-pv-republier': x.annonce.id }}/> : null}
+                pied={plusVue.republier ? <RepublierCetteAnnonce compte={x.annonce.compte} porte={porte} onClick={() => plusVue.republier(x.annonce)} attrs={{ 'data-pv-republier': x.annonce.id }}/> : null}
                 attrs={{ 'data-pv-ligne': x.annonce.id, 'data-prio-plusvue': String(x.jours) }}/>); })}
           </div>
         </section>) : null}

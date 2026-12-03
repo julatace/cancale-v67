@@ -31,6 +31,7 @@
 // Un seul manque ⇒ PAS de facture, et la raison en mots (« acheteur pas
 // prouvé : … »). Mieux vaut un blanc qu'un faux : une facture à la mauvaise
 // personne envoie le nom, l'adresse et l'achat d'un client à un autre.
+import { paysAdresse } from './langues.js';   // (1er déc.) le pays de l'adresse, pour la langue de la facture
 
 export const FENETRE_AVANT_S = 2 * 60;
 export const FENETRE_APRES_S = 15 * 60;
@@ -145,7 +146,17 @@ export function preuveAcheteur({ tx, mails = [], commandes = [], transactions = 
     venteLe: new Date(tVente).toISOString(),
     designation: txt(mail.designation) || txt(cmd.title),
     acheteur: { nom, adresse, email: txt(mail.email) },
+    ...destination(mail.adresse, transactions, t),
   };
+}
+
+// (1er déc.) Le PAYS de l'acheteur, pour la langue de la facture (./langues.js) : celui de l'ADRESSE de
+// livraison de l'e-mail Pro (`pays`), et celui que Vinted donne dans la transaction de CE n° (`paysVinted`).
+// Ce n'est pas une preuve : un indice affiché, que la puce de la feuille d'envoi laisse changer.
+function destination(adresseBrute, transactions, t) {
+  const pays = paysAdresse(adresseBrute);
+  const vus = [...new Set((Array.isArray(transactions) ? transactions : []).filter((x) => x && txt(x.transaction_id) === t && /^[A-Z]{2}$/.test(txt(x.pays))).map((x) => txt(x.pays)))];
+  return { pays, paysVinted: vus.length === 1 ? vus[0] : '' };
 }
 
 // Le 2e chemin (voir plus haut) : la vente Vinted lue par SA transaction ou SA conversation. Chaque refus dit
@@ -198,6 +209,7 @@ function preuveParTransaction({ t, mails, transactions, brouillon, adresseLisibl
     prouve: true, tx: t, uid, ecartS: null, par: lues.some((x) => x.source === 'transaction') ? 'transaction' : 'conversation', pseudo: txt(mail.pseudo),
     centimes: cMail, venteLe: new Date(tMail).toISOString(), designation: txt(mail.designation),
     acheteur: { nom, adresse, email: txt(mail.email) },
+    ...destination(mail.adresse, lues, t),
   };
 }
 
@@ -208,7 +220,7 @@ export function transactionsLues(lignesTxn = [], lignesConv = []) {
   const out = [];
   for (const r of Array.isArray(lignesTxn) ? lignesTxn : []) {
     const m = /^harvest_(\d+)_txn_(\d+)$/.exec(String((r && r.id) || ''));
-    if (m) out.push({ transaction_id: m[2], uid: m[1], source: 'transaction', item: txt(r.item), cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: r.prix != null && r.prix !== '' ? r.prix : null, devise: txt(r.devise) });
+    if (m) out.push({ transaction_id: m[2], uid: m[1], source: 'transaction', item: txt(r.item), cote: txt(r.cote), acheteur: txt(r.acheteur), statut: r.statut != null && r.statut !== '' ? Number(r.statut) : null, prix: r.prix != null && r.prix !== '' ? r.prix : null, devise: txt(r.devise), pays: txt(r.pays).toUpperCase(), taille: txt(r.taille), etat: txt(r.etat), nArticles: r.nArticles != null && r.nArticles !== '' ? Number(r.nArticles) : null });
   }
   for (const r of Array.isArray(lignesConv) ? lignesConv : []) {
     const m = /^harvest_(\d+)_conv_(\d+)$/.exec(String((r && r.id) || ''));
@@ -217,5 +229,5 @@ export function transactionsLues(lignesTxn = [], lignesConv = []) {
   return out;
 }
 // Les projections (le serveur filtre par UN n° ; l'app par une liste). Jamais `select=data` (§4.4).
-export const SELECT_TXN_PREUVE = 'select=id,item:meta->>item_id,cote:data->payload->transaction->>user_side,acheteur:data->payload->transaction->buyer->>login,statut:meta->>status,prix:data->payload->transaction->offer->price->>amount,devise:data->payload->transaction->offer->price->>currency_code';
+export const SELECT_TXN_PREUVE = 'select=id,item:meta->>item_id,cote:data->payload->transaction->>user_side,acheteur:data->payload->transaction->buyer->>login,statut:meta->>status,prix:data->payload->transaction->offer->price->>amount,devise:data->payload->transaction->offer->price->>currency_code,pays:data->payload->transaction->buyer->>country_code,taille:data->payload->transaction->order->items->0->>size_title,etat:data->payload->transaction->order->items->0->>status,nArticles:data->payload->transaction->order->>item_count';
 export const SELECT_CONV_PREUVE = 'select=id,item:data->payload->conversation->transaction->>item_id,photo:data->payload->conversation->transaction->item_photo->>url,tx:data->payload->conversation->transaction->>id,cote:data->payload->conversation->transaction->>current_user_side,acheteur:data->payload->conversation->opposite_user->>login,statut:data->payload->conversation->transaction->>status';

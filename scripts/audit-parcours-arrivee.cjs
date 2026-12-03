@@ -26,6 +26,7 @@
 const path = require('path'), fs = require('fs'), os = require('os');
 const { pathToFileURL } = require('url');
 const { spawnSync } = require('child_process');
+require('./_source-app.cjs').brancher(); // (2 déc., budget-demarrage) App.jsx découpé : sa lecture texte rend aussi src/ecrans/*.jsx (« Vérifier l’installation » vit dans ReglagesPanneaux.jsx)
 const RACINE = path.join(__dirname, '..');
 const MODULE = process.env.AUDIT_PA_MODULE || path.join(RACINE, 'src', 'parcoursArrivee.js');
 const APP = process.env.AUDIT_PA_APP || path.join(RACINE, 'src', 'App.jsx');

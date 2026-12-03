@@ -10,7 +10,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
 import { useFaitsAgir, agirMaintenant, envoyerSerie } from './porte.js';
-import { texteRaison, texteCourt } from './Agir.jsx';
+import { texteRaison } from './Agir.jsx';
 import { gardePrixRegle } from '../gardePrix.js';
 
 const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(undefined, { style: 'currency', currency: 'EUR', minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2 }));
@@ -56,7 +56,7 @@ export default function BaisseSerie({ annonces = [], onFermer, autres = null }) 
       {issue ? <p className="vrm-agir-feuille-p" role="status" data-agir-baisse-issue={issue.n}>{issue.n ? tr('agir.baisse.parti', { n: issue.n }) : texteRaison(issue.verdict) || tr('agir.envoi.base')}</p> : null}
       <Groupe>
         {l.slice(0, 60).map(({ a, v, vers }) => (
-          <Rangee key={String(a.uid) + ':' + a.id} titre={a.titre || a.title || '—'} sousTitre={v.ok ? (a.compte || '') : texteCourt(v)} sousLignes={2}
+          <Rangee key={String(a.uid) + ':' + a.id} titre={a.titre || a.title || '—'} sousTitre={v.ok ? (a.compte || '') : texteRaison(v)} sousLignes={2}
             valeur={vers != null ? `${eur(a.prix)} → ${eur(vers)}` : eur(a.prix)} attrs={{ 'data-agir-baisse-ligne': a.id, 'data-agir': v.ok ? 'ok' : 'lecture' }}/>
         ))}
       </Groupe>

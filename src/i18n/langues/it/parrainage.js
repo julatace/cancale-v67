@@ -1,6 +1,13 @@
 // it · Referral al 20 % (25 nov.) : src/parrainage/EcranParrainage.jsx.
 export default {
   "parrain.titre": "Invita amici",
+  "parrain.carte.titre": "Invita un venditore, guadagna il {pct} % ogni mese",
+  "parrain.carte.phrase": "Ha il −{remise} % sul 1° mese.",
+  "parrain.carte.invites": "Invitati",
+  "parrain.carte.payants": "Paganti",
+  "parrain.carte.gagne": "Guadagnato",
+  "parrain.carte.partager": "Condividi il mio link",
+  "parrain.carte.masquer": "Nascondi il referral",
   "parrain.entree.desc": "−10 % per il tuo invitato, 20 % per te",
   "parrain.heros.titre": "Guadagnato in totale",
   "parrain.heros.mois": "Questo mese: {m}",

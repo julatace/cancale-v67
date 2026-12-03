@@ -354,7 +354,10 @@ const lignesSignalements = () => rows.filter((r) => /^signalement_/.test(r.id));
     // La règle reste : le collecteur en UNE lecture courte, scalaire, chez le neutre ; rien d'autre n'est lu.
     const lu0 = journal.filter((j) => /\/rest\/v1\//.test(j.url));
     const sondes = lu0.filter((j) => /[?&]id=eq\.statut_sondes(&|$)/.test(j.url));
-    const lu = lu0.filter((j) => !sondes.includes(j));
+    // (1er déc., lot sonde-captures) et la ligne bornée de la sonde des captures (`sonde_captures`, neutre, limit=1, PROJETÉE).
+    const captures = lu0.filter((j) => /[?&]id=eq\.sonde_captures(&|$)/.test(j.url));
+    dit(captures.length <= 1 && captures.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url) && !/select=data(&|$)/.test(decodeURIComponent(j.url))), 'la ligne de la sonde des captures : une fois au plus, chez le neutre, une ligne, projetée', captures.map((x) => x.url));
+    const lu = lu0.filter((j) => !sondes.includes(j) && !captures.includes(j));
     dit(sondes.length <= 1 && sondes.every((j) => j.url.includes(`owner=eq.${NEUTRE}`) && /[?&]limit=1(&|$)/.test(j.url)), 'la ligne des sondes : une fois au plus, chez le neutre, une ligne', sondes.map((x) => x.url));
     dit(lu.length === 1 && lu[0].url.includes(`owner=eq.${NEUTRE}`) && /select=id,at:data->>at,etat:data->>etat/.test(lu[0].url) && !/select=data(&|$)/.test(lu[0].url), 'UNE lecture courte : deux scalaires du collecteur, chez le neutre (jamais `select=data`)', lu.map((x) => x.url));
     const fuite = Object.entries(SECRETS).filter(([, v]) => JSON.stringify(c).includes(v));

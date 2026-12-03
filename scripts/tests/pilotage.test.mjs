@@ -176,7 +176,8 @@ test('propriétaire avec Stripe : revenus mensuels, plans, autre devise écarté
   assert.equal(v.abonnements, 2);
   assert.equal(v.ecartes, 1);
   assert.equal(v.modeTest, true);
-  assert.deepEqual(r.body.abonnes.parPlan, [{ plan: 'Mensuel', n: 1 }, { plan: 'vrm_pro_annuel', n: 1 }]);
+  // (1er déc., lot formule-annuelle) la clé `vrm_pro_annuel` est désormais la formule annuelle de Pro : nommée « Pro annuel ».
+  assert.deepEqual(r.body.abonnes.parPlan, [{ plan: 'Mensuel', n: 1 }, { plan: 'Pro annuel', n: 1 }]);
   assert.deepEqual(r.body.desabonnements, { n: 1, source: 'stripe' });
 });
 

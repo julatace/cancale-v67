@@ -122,7 +122,7 @@ export default {
   "emails.blocageSignaleProfil": "Block reported by the Vinted profile",
   "emails.etatLu": " · status read on {date}",
   "emails.plusieursComptesSont": "Several accounts are linked to this email’s addresses. None is chosen arbitrarily.",
-  "emails.associeAdresseBon": "Link this address to the right account in Linked accounts. The name isn’t guessed from the email text.",
+  "emails.associeAdresseBon": "Link this address to the right account in My accounts. The name isn’t guessed from the email text.",
   "emails.expediteur": "Sender",
   "emails.nonRenseigne": "Not given",
   "emails.mailDate": "Email dated {date}",

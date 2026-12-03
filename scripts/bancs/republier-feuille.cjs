@@ -168,6 +168,7 @@ const ouvrir = async (pg, id) => {
   } else {
     // Ordinateur sans tableau : « Actions » → « Republier à la main » → cocher l'annonce → lancer.
     await clic(pg, '[data-eg-actions]');
+    await pg.waitForTimeout(600); await (async () => { if (!(await pg.locator('[data-eg-action="main"]').filter({ visible: true }).count())) { const av = pg.locator('[data-eg-avance]').filter({ visible: true }).first(); if (await av.count()) { await av.click().catch(() => {}); await new Promise((r) => setTimeout(r, 700)); } } })();   // (1er déc.) « Avancé »
     await pg.waitForSelector('[data-eg-action="main"]', { timeout: 8000 }).catch(() => {});
     await clic(pg, '[data-eg-action="main"] button, [data-eg-action="main"]');
     await pg.waitForSelector(`[data-eg-article="vinted#${id}"]`, { timeout: 8000 }).catch(() => {});

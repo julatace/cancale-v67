@@ -96,6 +96,7 @@ export default {
   "annonces.refaireDisparus": { one: "{n} bozza non è più su Vinted: esce dalla lista (VRM ne tiene la copia).", other: "{n} bozze non sono più su Vinted: escono dalla lista (VRM ne tiene la copia)." },
   "annonces.refairePasSu": { one: "{n} bozza: VRM non sa se è ancora su Vinted (il suo guardaroba non è stato riletto per intero). Apri vinted.fr su questo account.", other: "{n} bozze: VRM non sa se sono ancora su Vinted (i loro guardaroba non sono stati riletti per intero). Apri vinted.fr su questi account." },
   "egalite.groupe.sansCompte": "Senza account",
+  "egalite.groupe.sansCompteRaison": "Account non letto: apri il sito con esso.",
   "egalite.groupe.n": {"one": "{n} annuncio", "other": "{n} annunci"},
   "egalite.groupe.achats": {"one": "{n} prezzo d’acquisto da completare", "other": "{n} prezzi d’acquisto da completare"},
   "egalite.groupe.aRelier": {"one": "{n} annuncio da collegare", "other": "{n} annunci da collegare"},
@@ -117,5 +118,15 @@ export default {
   "egalite.d.bloque.aucunGeste": "Account bloccato: non si fa nulla su questo account. Puoi aprire la scheda.",
   "egalite.d.regler.relier": "{n} da collegare",
   "egalite.d.regler.achat": "{n} prezzi d’acquisto",
-  "egalite.d.aReglerN": {"one": "{n} da sistemare", "other": "{n} da sistemare"}
+  "egalite.d.aReglerN": {"one": "{n} da sistemare", "other": "{n} da sistemare"},
+  // (1er déc., lot debutant-1) le menu « Actions » rangé (src/natif/menuActionsAnnonces.js)
+  "egm.g.publier": "Pubblica",
+  "egm.g.vendre": "Vendere",
+  "egm.nouvel": "Nuovo articolo",
+  "egm.partout": "Altro sito",
+  "egm.agent": "Assistente di pubblicazione",
+  "egm.prixSites": "Prezzo ovunque",
+  "egm.relierSurs": "Collega tra siti",
+  "egm.avance": "Avanzate",
+  "egm.avanceSous": {"one": "{n} altra azione", "other": "{n} altre azioni"}
 };

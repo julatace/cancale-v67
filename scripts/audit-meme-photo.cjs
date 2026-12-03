@@ -141,7 +141,7 @@ function pixels(nom, w = 64, h = w) {
     const R = await import(path.join(RACINE, 'src', 'photoEmpreinte.js'));
     const M = await import(path.join(RACINE, 'src', 'memePhoto.js'));
     const H = (nom) => R.empreinteDepuisPixels(pixels(nom), 64, 64);
-    const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+    const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
     const uV = (n) => `https://images1.vinted.net/t/${n}/f800/1.jpeg`;
     const uL = (n) => `https://img.leboncoin.fr/api/v1/lbcpb1/images/${n}.jpg`;
 
