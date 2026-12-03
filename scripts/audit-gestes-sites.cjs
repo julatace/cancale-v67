@@ -35,6 +35,10 @@ const MUTATIONS = {
   achatsSansPasLu: ['src/achats/FiltreAchats.jsx', "optionsPlateformes(nombres, { pasLus })", "optionsPlateformes(nombres)"],
   favorisToutLeCompte: ['src/gestesSites.js', "ecrire: g({ porte: 'favoris', par: 'panneau', ext: 'favorisCarte'", "ecrire: g({ porte: 'favoris', par: 'file', dist: 'favoris', ext: 'distFavoris'"],
   favorisSansFiltre: ['src/GestesPartout.jsx', "ids: [String(a.id)]", "ids: []"],
+  raisonMuette: ['src/GestesPartout.jsx', "indisponible raison={courtDe(c, a.site)}", "indisponible"],
+  bandeauSansSeuil: ['src/gestesSites.js', "if (meilleur && meilleur.n >= 2) out.push(meilleur);", "if (meilleur) out.push(meilleur);"],
+  bandeauSansPourquoi: ['src/GestesPartout.jsx', "<div className=\"gp-bandeau-pq\"><Pourquoi attrs={{ 'data-gp-bandeau-pourquoi': b.site }}><p>{b.long}</p></Pourquoi></div>", ""],
+  boutonEbaySeul: ['src/PrixPartout.jsx', "sitesCoches.length > 1 ? tr('prixPartout.appliquerN', { n: sitesCoches.length })", "sitesCoches.length > 1 ? tr('prixPartout.appliquerEbay')"],
 };
 
 function arbre(mut) {
@@ -161,12 +165,27 @@ async function lancer(R) {
   dit(c('vinted', 'prix', a('vinted', 'en-ligne', null), ok) === 'eteint', 'C prix pas lu ⇒ éteint (jamais un prix deviné)');
   dit(JSON.stringify(GS.porteDe('leboncoin', 'ecrire')) === '{"geste":"favoris","par":"panneau"}' && GS.porteDe('vestiaire', 'retirer') === null, 'C la porte jugée est celle du chemin (panneau / file)');
 
+  // Les bandeaux : ≥ 2 cases éteintes par la porte pour la MÊME raison sur un site ⇒ un bandeau ; une seule ⇒ aucun.
+  {
+    const an = [{ site: 'vinted', id: '1' }, { site: 'ebay', id: '2' }];
+    const e = (raison) => ({ sorte: 'eteint', porte: true, raison, geste: 'brancher', long: 'x' });
+    const k = { 'prix|vinted|1': e('pas-connecte'), 'retirer|vinted|1': e('pas-connecte'), 'prix|ebay|2': e('ebay-jeton'), 'ecrire|ebay|2': { sorte: 'eteint', porte: false, raison: 'etat' } };
+    const b = GS.bandeauxPartout(an, k);
+    dit(b.length === 1 && b[0].site === 'vinted' && b[0].raison === 'pas-connecte' && b[0].n === 2, 'C bandeau : deux cases Vinted même raison ⇒ UN bandeau ; eBay (une seule porte) ⇒ aucun', b);
+  }
+
   // ── B : le branchement ──
   const fiche = sansCommentaires(lire(R, 'src/natif/ecrans/Fiche.jsx'));
   const fp = sansCommentaires(lire(R, 'src/FichePaire.jsx'));
   dit(/blocs\.partout \? blocs\.partout/.test(fiche) && /<GestesPartout\b/.test(fp) && /partout=\{partoutFiche\}/.test(app), 'B la fiche rend la section « Partout » (App → FichePaire → Fiche)');
   const comp = sansCommentaires(lire(R, 'src/GestesPartout.jsx'));
-  dit(!/<button\b[^>]*disabled/.test(comp) && /indisponible raison=\{raison\}/.test(comp), 'B une case éteinte porte SA raison (aucun bouton désactivé muet)');
+  dit(!/<button\b[^>]*disabled/.test(comp) && /indisponible raison=\{courtDe\(c, a\.site\)\}/.test(comp) && /'data-gp-raison': c\.sorte === 'eteint' \? c\.raison/.test(comp)
+    && /data-gp-raison=\{e === 'eteint' && c \? c\.raison/.test(comp) && /longs\.length \? <div className="gp-pourquoi"><Pourquoi/.test(comp),
+    'B une case éteinte porte SA raison : courte sur la rangée, entière sous « Pourquoi ? », gardée sur la puce (aucun bouton muet)');
+  dit(/bandeauxPartout\(/.test(comp) && /<Pourquoi attrs=\{\{ 'data-gp-bandeau-pourquoi'/.test(comp) && /<GesteBandeau b=\{b\}\/>/.test(comp), 'B un bandeau par site éteint pour une même raison : phrase courte, UN geste, la phrase entière sous « Pourquoi ? »');
+  const pp = sansCommentaires(lire(R, 'src/PrixPartout.jsx'));
+  dit(/sitesCoches\.length > 1 \? tr\('prixPartout\.appliquerN'/.test(pp) && /parExt\.length \? <p className="pp-sous-bouton"/.test(pp) && !/tr\('prixPartout\.appliquerEbay'\)/.test(pp),
+    'B prix : le bouton nomme ce qui partira (« sur N sites ») et dit la part de l’extension');
   dit(/ouvrirPanneau\(\{ site, page: 'favoris', action: 'envoyer', compte: a\.compte, ids: \[String\(a\.id\)\] \}\)/.test(comp), 'B « écrire » ouvre le panneau sur l’identifiant de CETTE annonce');
   dit(/askConfirm\(/.test(comp.split("geste === 'retirer'")[1] || '') && /confirme: true/.test(comp), 'B eBay : chaque envoi passe par une confirmation');
   const filt = sansCommentaires(lire(R, 'src/natif/FiltrePlateformes.jsx'));
