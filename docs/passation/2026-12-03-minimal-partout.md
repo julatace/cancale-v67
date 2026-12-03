@@ -75,6 +75,14 @@ Leur style est écrit en dur contre le système (non touchés ici, ils ont leur 
 - **Annonces (ordinateur)** : la ligne « Tous les comptes » + « Mis à jour » au-dessus de la barre d'outils (deux lignes
   pour un seul sélecteur).
 
+## En attente d'une décision (3 déc., soir)
+
+Une autre direction pour toute l'app (« Île dynamique » : surfaces noires en pilule, grands rayons, ressort, vignettes
+rondes, vert seulement pour l'argent gagné) est maquettée pour que Julien la valide. Tant qu'il n'a pas tranché, cette PR
+n'ajoute plus rien aux surfaces, aux cartes ni à la barre d'onglets. Ce qui en touche déjà (cartes au ton, barre d'onglets
+et barre latérale calmées) reste à décider avec la maquette. Ce qui ne dépend pas du style (aucun dessin de chaussure,
+bande vide du haut retirée à l'ordinateur) peut être pris seul : le retrait des chaussures tient dans un seul commit.
+
 ## Geste de Julien
 
 Aucun.
