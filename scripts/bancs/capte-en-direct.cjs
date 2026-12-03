@@ -49,7 +49,7 @@ window.__vus = [];
 // L'île réutilise son nœud d'une île à l'autre : on note par CLÉ (data-capte-toast), la dernière forme d'une clé gagne
 // (un lot qui grandit se rafraîchit sur place).
 new MutationObserver(() => { for (const e of document.querySelectorAll('[data-capte-toast]')) { const k = e.getAttribute('data-capte-toast');
-  const v = { k, texte: e.innerText.replace(/\s+/g, ' '), ventes: e.getAttribute('data-capte-ventes'), messages: e.getAttribute('data-capte-messages'), offres: e.getAttribute('data-capte-offres') };
+  const v = { k, texte: e.innerText.replace(/\\s+/g, ' '), ventes: e.getAttribute('data-capte-ventes'), messages: e.getAttribute('data-capte-messages'), offres: e.getAttribute('data-capte-offres') };
   const i = window.__vus.findIndex((x) => x.k === k); if (i < 0) window.__vus.push(v); else if (v.texte.trim()) window.__vus[i] = v; } })
   .observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
 import { brancherExtensionCapte } from ${JSON.stringify(path.join(RACINE, 'src', 'capteNotif', 'regle.js'))};
