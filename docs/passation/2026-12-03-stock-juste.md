@@ -31,6 +31,9 @@ mal agencé, et « bug » surtout au téléphone.
 Une vente Vinted d'après le 23 nov. **sans e-mail de vente relié** n'est prouvée que quand le dressing est
 relu (l'annonce y revient fermée, « sold ») ou quand `my_orders` se relit de nouveau. Rien n'est deviné en
 attendant : elle reste « à confirmer » au-delà de 24 h (hors totaux), jamais présente « en ligne ».
+Depuis (fusion du 3 déc.), `main` relit les commandes par la nouvelle liste de Vinted (ext. 5.510.0,
+`commandesnouvelle`) : une fois cette extension installée, la vente lue redevient la preuve par identité et
+le Stock la suit sans autre geste.
 
 ### Mesurer la vraie base (LECTURE SEULE, à lancer par le coordinateur)
 D'abord la forme des deux registres (un tableau d'identifiants attendu) :
