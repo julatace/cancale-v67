@@ -25,7 +25,7 @@
 //  formulaire et la réponse attendue.
 // ════════════════════════════════════════════════════════════════════════════
 (() => {
-  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.7) return;
+  if (globalThis.__vrmFormulaire && globalThis.__vrmFormulaireV === 7.8) return;
   const SEL = Object.freeze({
     vendre: 'a[data-testid="header-upload-item-button"]',
     photos: 'input[data-testid="add-photos-input"]',
@@ -596,6 +596,27 @@
   //  Ce que la page de Vinted a REÇU elle-même (jamais une requête de VRM) : inject.js le garde en mémoire de la page
   //  (`__vrmLuPage` : conversation, transaction, commande, liste des notifications), borné, sans rien envoyer ni stocker.
   const luPage = () => { const L = globalThis.__vrmLuPage; return L && typeof L === 'object' ? L : null; };
+  // ══ 5.483 — UN REFUS DE VINTED REÇU PAR LA PAGE ARRÊTE TOUT, AVANT LE GESTE (§3 : la pause sur TOUT 403/429) ══════════════
+  //  Avant : seule `lireConversation` lisait `__vrmLuPage.refus` ; un 429 sur la liste de la cloche laissait `favoriOuvrir`
+  //  chercher la ligne jusqu'au bout et finir « bouton introuvable », sans pause. Désormais, toute étape (sauf la relecture d'une
+  //  réponse déjà rangée) : un 429/403 que la page a reçu (cloche, page des notifications, conversation, transaction, commande —
+  //  inject.js) ou le DOCUMENT de la page lui-même rendu en 429/403 (l'annonce ouverte : `responseStatus` de sa navigation),
+  //  les 60 dernières secondes ⇒ arrêt AVANT tout clic (`code: 'refus'`), le fond pose la même pause (`constaterFormulaire`).
+  //  Un refus vu APRÈS le geste d'une étape est rendu avec elle (`refusPage`) : la pause est posée, rien n'est rejoué.
+  const freinPage = (st) => st === 429 || st === 403;
+  function refusPageVu() {
+    try {
+      const L = luPage(); const l = L && Array.isArray(L.refus) ? L.refus.filter((x) => x && freinPage(Number(x.st)) && Date.now() - Number(x.at) < 60000) : [];
+      if (l.length) return l[l.length - 1];
+    } catch (_) {}
+    try {
+      const n = performance.getEntriesByType('navigation')[0]; const st = n ? Number(n.responseStatus) || 0 : 0;
+      const at = performance.timeOrigin + (n ? Number(n.responseEnd) || 0 : 0);
+      if (freinPage(st) && Date.now() - at < 60000) return { sorte: 'document', st, at, c: location.origin + location.pathname };
+    } catch (_) {}
+    return null;
+  }
+  const arretRefus = (x) => ({ ok: false, code: 'refus', status: Number(x.st), sorte: String(x.sorte || '').slice(0, 20), refusChemin: String(x.c || '').slice(0, 200), chemin: location.pathname });
   // La liste des notifications telle que la page l'a reçue, page par page : { page, tot, l:[{id, link}] } (identifiants seulement).
   function notifsLuesPage() {
     try {
@@ -606,7 +627,10 @@
         const pg = j.pagination && typeof j.pagination === 'object' ? j.pagination : {};
         const page = Number(pg.current_page) || Number(e.page) || 0, tot = Number(pg.total_pages);
         if (!Number.isInteger(page) || page < 1 || page > 1000) continue;
-        out.push({ page, tot: Number.isInteger(tot) && tot >= 0 && tot <= 1000 ? tot : null, l: l.slice(0, 200).map((x) => ({ id: String((x && x.id) || '').slice(0, 40), link: typeof (x && x.link) === 'string' ? x.link.slice(0, 400) : '' })) });
+        // 5.483 : la TAILLE de la page (`per_page` de la demande, sinon celle que Vinted rend) : la cloche et la page complète
+        //    paginent différemment, leurs « page 1 » ne sont pas la même page.
+        const tq = Number(e.taille), tr = Number(pg.per_page), taille = Number.isInteger(tq) && tq > 0 && tq <= 1000 ? tq : Number.isInteger(tr) && tr > 0 && tr <= 1000 ? tr : 0;
+        out.push({ page, taille, tot: Number.isInteger(tot) && tot >= 0 && tot <= 1000 ? tot : null, l: l.slice(0, 200).map((x) => ({ id: String((x && x.id) || '').slice(0, 40), link: typeof (x && x.link) === 'string' ? x.link.slice(0, 400) : '' })) });
       }
       return out;
     } catch (_) { return []; }
@@ -805,6 +829,7 @@
         const fin = Date.now() + ms;
         for (;;) {
           if (captcha()) return { captcha: true };
+          { const rf = refusPageVu(); if (rf) return { refus: rf }; }
           const x = lienFavoriVisible(lien, itemId, receiverId);
           if (x.ambigu) return { ambigu: true };
           if (x.el) return { el: x.el };
@@ -828,6 +853,7 @@
         const t = await (async () => {
           for (;;) {
             if (captcha()) return { captcha: true };
+            { const rf = refusPageVu(); if (rf) return { refus: rf }; }
             const x = lienFavoriVisible(lien, itemId, receiverId);
             if (x.ambigu) return { ambigu: true };
             if (x.el) return { el: x.el };
@@ -847,6 +873,7 @@
             const t0 = Date.now(); let neuf = false;
             while (Date.now() - t0 < 4000) {
               if (captcha()) return { captcha: true };
+              if (refusPageVu()) break;
               const y = lienFavoriVisible(lien, itemId, receiverId); if (y.el || y.ambigu) break;
               const n = lignesNotif(), h2 = document.documentElement.scrollHeight + (b ? b.scrollHeight : 0);
               if (n > compte || (hauteur && h2 > hauteur)) { neuf = true; compte = Math.max(compte, n); hauteur = h2; break; }
@@ -856,7 +883,7 @@
             sansRien = neuf ? 0 : sansRien + 1;
           }
         })();
-        if (t.captcha) return vuCaptcha(); if (t.ambigu) return manque('favori-notification-ambigue');
+        if (t.captcha) return vuCaptcha(); if (t.refus) return arretRefus(t.refus); if (t.ambigu) return manque('favori-notification-ambigue');
         // 5.440 : « absent » ne se dit que sur une VRAIE liste de notifications (au moins une ligne de favori ou de notification
         //    native) ; une page qui n'en montre aucune n'est pas la liste (adresse changée, page d'erreur) ⇒ nommé, rien sauté.
         if (t.absent && !document.querySelector('a[href*="/want_it/"], a[href*="receiver_id="], a[href*="offering_id="], [data-testid*="notification" i]')) return manque('notifications-introuvables');
@@ -872,8 +899,8 @@
           //    passe par la page complète des notifications, puis s'arrête avec le journal des stratégies essayées.
           const t = T();
           let c;
-          if (t) { const r = await t.attendre('cloche', { prefere: MEMOIRE.cloche || '' }, 12000, captcha); if (r.captcha) return vuCaptcha(); noterTrouve('cloche', r); c = { el: r.el || null, ambigu: !!r.ambigu }; }
-          else c = clocheVisible();
+          if (t) { const r = await t.attendre('cloche', { prefere: MEMOIRE.cloche || '' }, 12000, () => captcha() || !!refusPageVu()); { const rf = refusPageVu(); if (rf) return arretRefus(rf); } if (r.captcha) return vuCaptcha(); noterTrouve('cloche', r); c = { el: r.el || null, ambigu: !!r.ambigu }; }
+          else { const rf = refusPageVu(); if (rf) return arretRefus(rf); c = clocheVisible(); }
           if (c.ambigu) return manque('cloche-ambigue'); if (!c.el) return manque('cloche');
           // Un LIEN vers la page des notifications : la même liste, complète — le fond l'ouvre (`favoriListe`).
           if (c.el.tagName === 'A') { const ch = cheminNotif(c.el); if (ch) return absent({ cloche: true, voirTout: ch, lienCloche: true }); }
@@ -882,7 +909,7 @@
         // La ligne attendue 8 s au plus ; dès que la liste est ouverte (« Voir tout » montré) depuis 2,5 s sans elle, c'est su.
         let ouverteDepuis = p ? Date.now() : 0;
         const t = await trouver(8000, async () => { p = panneauCloche(); if (p && !ouverteDepuis) ouverteDepuis = Date.now(); return p && Date.now() - ouverteDepuis > 2500 ? 'fini' : ''; });
-        if (t.captcha) return vuCaptcha(); if (t.ambigu) return manque('favori-notification-ambigue');
+        if (t.captcha) return vuCaptcha(); if (t.refus) return arretRefus(t.refus); if (t.ambigu) return manque('favori-notification-ambigue');
         // 5.440.2 : combien de lignes la cloche montre (lignes de favori ou de notification visibles) — le fond s'en sert pour
         //    aller DIRECTEMENT à la page complète quand la ligne d'un favori est plus bas dans la liste de Vinted.
         if (t.absent) { const vues = [...document.querySelectorAll('a[href*="/want_it"], a[href*="receiver_id="], a[href*="offering_id="], a[href*="/items/"]')].filter((x) => visible(x) && !x.closest('header, footer, [role="banner"]')).length; return absent({ cloche: !!p, voirTout: (p && p.voirTout) || '', lignes: vues, notifsLues: notifsLuesPage() }); }
@@ -892,6 +919,8 @@
       // 5.440 : l'ancienne création (`POST /api/v2/conversations`) OU la nouvelle (`POST …/messaging/main/inquiries`, mesurée
       //    le 23 nov.) ; la conversation montrée sur `/inbox/{n°}` ou `/inbox/{uuid}` — l'uuid n'est reconnu que par l'ancien
       //    n° que la page a lu de Vinted (`__vrmConvCore`), jamais deviné.
+      // 5.483 : un refus reçu par la page pendant la recherche ⇒ rien n'est touché (la pause d'abord).
+      { const rf = refusPageVu(); if (rf) return arretRefus(rf); }
       let rep = null, repVue = false;
       reponseDe('POST', /(?:\/api\/v2\/conversations|\/messaging\/main\/inquiries)\/?$/, 25000, d && d.cle).then((x) => { rep = x; repVue = true; });
       const _cheminAvantClic = direct ? '' : location.pathname;
@@ -1002,17 +1031,18 @@
       const prendre = (sorte, cle) => { const L = luPage(); const e = L && L[sorte] && cle ? L[sorte][cle] : null; return e && e.j && typeof e.j === 'object' ? e.j : null; };
       const fin = Date.now() + Math.min(Math.max(Number(d && d.attendreMs) || 10000, 1000), 20000);
       let ancien = prendre('conv', 'n' + conv), nouveau = u ? prendre('conv', u) : null;
-      while (!ancien && !nouveau && Date.now() < fin) { if (captcha()) return vuCaptcha(); await nap(250); ancien = prendre('conv', 'n' + conv); nouveau = u ? prendre('conv', u) : null; }
+      while (!ancien && !nouveau && Date.now() < fin) { if (captcha()) return vuCaptcha(); if (refusPageVu()) break; await nap(250); ancien = prendre('conv', 'n' + conv); nouveau = u ? prendre('conv', u) : null; }
       // Un refus de Vinted à la page (429/403) pendant la lecture : dit au fond (la même pause que pour toute page).
-      const L = luPage(); const refus = L && Array.isArray(L.refus) ? L.refus.filter((x) => x && (x.st === 429 || x.st === 403) && Date.now() - Number(x.at) < 60000).pop() : null;
-      if (refus && !ancien && !nouveau) return { ok: false, code: 'refus', status: refus.st, chemin: location.pathname };
+      // 5.483 : même si une partie a été lue (la pause sur TOUT 403/429, §3) — la règle partagée `refusPageVu`.
+      { const rf = refusPageVu(); if (rf) return arretRefus(rf); }
       const c0 = ancien && ancien.conversation && typeof ancien.conversation === 'object' ? ancien.conversation : null;
       const n0 = nouveau ? (nouveau.conversation && typeof nouveau.conversation === 'object' ? nouveau.conversation : nouveau) : null;
       const txId = String((d && d.tx) || (c0 && c0.transaction && c0.transaction.id) || (n0 && (n0.transaction_id || (n0.data && n0.data.transaction_id) || (n0.transaction && n0.transaction.id))) || '');
       const cmdId = String((n0 && n0.data && n0.data.escrow_order_id) || '');
       let tx = /^[1-9]\d{0,19}$/.test(txId) ? prendre('tx', txId) : null, cmd = /^[1-9]\d{0,19}$/.test(cmdId) ? prendre('cmd', cmdId) : null;
       const fin2 = Date.now() + 3000;
-      while (((txId && !tx) || (cmdId && !cmd)) && Date.now() < fin2) { await nap(250); if (txId && !tx) tx = prendre('tx', txId); if (cmdId && !cmd) cmd = prendre('cmd', cmdId); }
+      while (((txId && !tx) || (cmdId && !cmd)) && Date.now() < fin2) { if (refusPageVu()) break; await nap(250); if (txId && !tx) tx = prendre('tx', txId); if (cmdId && !cmd) cmd = prendre('cmd', cmdId); }
+      { const rf = refusPageVu(); if (rf) return arretRefus(rf); }
       const cherche = String((d && d.cherche) || '');
       return { ok: true, chemin: location.pathname, conv, route: u, lu: { ancien: ancien || null, nouveau: nouveau || null, tx: tx || null, cmd: cmd || null, ...(cherche.trim() ? { texteVu: occurrences(cherche) > 0 } : {}) } };
     },
@@ -1041,6 +1071,7 @@
       const fin = Date.now() + 15000;
       for (;;) {
         if (captcha()) return vuCaptcha();
+        { const rf = refusPageVu(); if (rf) return arretRefus(rf); }   // 5.483 : l'annonce rendue en 429/403 n'est pas « sans prix »
         const px = prixVuArticle();
         if (px) return { ok: true, chemin: location.pathname, lu: { prix: px.montant, devise: px.devise } };
         if (Date.now() > fin) return { ok: true, chemin: location.pathname, lu: { prix: null } };
@@ -1353,7 +1384,7 @@
       return x ? { ok: true, rep: x } : { ok: false, code: 'sans-reponse' };
     },
   };
-  globalThis.__vrmFormulaireV = 7.7;   // 5.486 : 7.7 (`lirecloche` : la liste des notifications lue PAR LA PAGE jusqu'à sa dernière page)   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
+  globalThis.__vrmFormulaireV = 7.8;   // 5.502 (#1622) : 7.8 (un 429/403 reçu par la page arrête l'étape avant le geste, `refusPageVu`)   // 5.486 : 7.7 (`lirecloche` : la liste des notifications lue PAR LA PAGE jusqu'à sa dernière page)   // 5.476 : 7.6 (`favorispage` : lire la conversation et l'article PAR LA PAGE, la liste des notifications que la page a reçue)   // 5.453.2 : 7.5 (frappe par la commande d'édition, fenêtre d'offre du favori, « pas parti » certain)   // 5.453 : 7.4 (gestes d'un favori comme une personne : regarder, hésiter, taper, puis « Envoyer »)   // 5.440.2 : 7.3 (ligne du favori par ses deux identités, page complète lue jusqu'au bout)   // 5.440.1 : 7.2 (conversation ouverte relue de l'adresse à chaque tour) ; 7.1 (ligne du favori par `user_id`)   // 5.440 : 7 (couche de repérage, nouvelle messagerie)   // 5.438 : 6 (cloche robuste, `favoriListe`)   // 5.437 : 5 (rythme de frappe, description collée ou tapée par rafales)   // 5.433 : 4 (éléments appris)   // 5.414 : la version des étapes (une page qui porte l’ancienne la remplace) ; 5.420 : 3 (`vacances`)
   globalThis.__vrmFormulaireSel = SEL;
   globalThis.__vrmFormulaire = async (etape, d) => {
     if (!/(^|\.)vinted\.(fr|com|it|de|es|be|nl|lu|at|pt|pl|cz|lt|co\.uk)$/i.test(location.hostname)) return { ok: false, code: 'hors-vinted' };
@@ -1365,6 +1396,11 @@
     MEMOIRE = {}; try { const m = d && d.memoire && typeof d.memoire === 'object' ? d.memoire : {}; for (const k of Object.keys(m).slice(0, 20)) if (/^[a-zA-Z]{2,30}$/.test(k) && /^[a-z]{2,20}$/.test(String(m[k] || ''))) MEMOIRE[k] = String(m[k]); } catch (_) {}
     TROUVES.length = 0;
     const avecTrouves = (o) => { try { if (o && typeof o === 'object' && TROUVES.length) { o.trouves = TROUVES.slice(); o.verPage = T() ? T().versionPage() : ''; } } catch (_) {} return o; };
-    try { return avecTrouves(await f(d || {})); } catch (e) { if (e && e.vrmCaptcha) return vuCaptcha(); if (e && e.vrmAConfirmer) return { ok: false, code: 'appris-a-confirmer', manque: String(e.vrmAConfirmer), chemin: location.pathname }; return { ok: false, code: 'erreur', raison: String((e && e.message) || e).slice(0, 120) }; }
+    // 5.483 : un refus (429/403) déjà reçu par la page ⇒ aucune étape ne commence (sauf relire une réponse déjà rangée, ou
+    //    l'état) ; un refus arrivé PENDANT l'étape est rendu avec elle (`refusPage`), le fond pose la pause.
+    const sansGarde = etape === 'reponse' || etape === 'etat';
+    if (!sansGarde) { const rf = refusPageVu(); if (rf) return arretRefus(rf); }
+    const avecRefus = (o) => { try { if (o && typeof o === 'object' && o.code !== 'refus') { const rf = refusPageVu(); if (rf) o.refusPage = { st: Number(rf.st), sorte: String(rf.sorte || '').slice(0, 20), c: String(rf.c || '').slice(0, 200) }; } } catch (_) {} return o; };
+    try { return avecTrouves(avecRefus(await f(d || {}))); } catch (e) { if (e && e.vrmCaptcha) return vuCaptcha(); if (e && e.vrmAConfirmer) return { ok: false, code: 'appris-a-confirmer', manque: String(e.vrmAConfirmer), chemin: location.pathname }; return { ok: false, code: 'erreur', raison: String((e && e.message) || e).slice(0, 120) }; }
   };
 })();

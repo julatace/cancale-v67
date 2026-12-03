@@ -2492,11 +2492,13 @@ function vrmVerifVisible(sel) {
       const cleFin = String(st.fin.at || 0);
       if (!finVuA[cleFin]) finVuA[cleFin] = Date.now();
       const reste = FIN7_MS - (Date.now() - finVuA[cleFin]);
-      if (reste <= 0) return '';
-      if (reste > 0 && !finMinuteur) finMinuteur = setTimeout(() => { finMinuteur = null; try { rafraichir(); } catch (_) {} }, reste + 50);
+      // 5.479 (`travailtenu`) : l'onglet de travail fermé PAR LUI ⇒ la ligne reste tant que « Reprendre » a quelque chose à reprendre.
+      const garder = r === 'travail_ferme' && relancer.length > 0;
+      if (reste <= 0 && !garder) return '';
+      if (reste > 0 && !garder && !finMinuteur) finMinuteur = setTimeout(() => { finMinuteur = null; try { rafraichir(); } catch (_) {} }, reste + 50);
       const pq = st.fin.bilan || inc ? `<details class="pq7 p-pq" data-fav-fin-pq><summary>${esc(TU('f6_pourquoi'))}</summary><div class="pq7-c">${st.fin.bilan ? `<p data-fav-bilan>${esc(st.fin.bilan)}</p>` : ''}${inc ? `<p data-fav-verifier="${inc}">${esc(TU('f_verifier', { n: inc }))}</p>` : ''}${env > 0 && r !== 'robot' ? `<p data-fav-ensuite>${esc(TU('f_ensuite'))}</p>` : ''}</div></details>` : '';
       return `<div class="fav fin7" data-fav="fini" data-fav-fin="${esc(r)}" data-fav-envoyes="${env}"${st.fin.pendantPause ? ' data-fav-fin-pause' : ''} role="status">
-        <span class="fin7-t"><b>${env > 0 ? '✓ ' : ''}${esc(titre)}</b> · <span data-fav-raison-fin>${esc(quoi)}${pas ? ` <span class="p-dans" data-fav-comptes="${cf.pas}:${cf.sautes}:${cf.attente}:${cf.annules}">· ${esc(motsComptesFav(cf, true))}</span>` : ''}</span></span>${relancer.length ? `<button type="button" class="vu-lien fin7-l" data-fav-relancer="${esc(relancer.join(','))}">${esc(pl(relancer.length, 'f_relancer_1', 'f_relancer_n'))}</button>` : ''}${pq}
+        <span class="fin7-t"><b>${env > 0 ? '✓ ' : ''}${esc(titre)}</b> · <span data-fav-raison-fin>${esc(quoi)}${pas ? ` <span class="p-dans" data-fav-comptes="${cf.pas}:${cf.sautes}:${cf.attente}:${cf.annules}">· ${esc(motsComptesFav(cf, true))}</span>` : ''}</span></span>${relancer.length ? `<button type="button" class="vu-lien fin7-l" data-fav-relancer="${esc(relancer.join(','))}">${esc(r === 'travail_ferme' ? TU('c_reprendre') : pl(relancer.length, 'f_relancer_1', 'f_relancer_n'))}</button>` : ''}${pq}
       </div>`;
     }
     return '';
@@ -6164,6 +6166,28 @@ function vrmVerifVisible(sel) {
       </details>
     </section>`;
   }
+  // 5.486 (`formetiers`) : « Achats d'un autre outil » — éteint par défaut ; Allumer ouvre la page de l'extension qui
+  //    demande le droit (seule à pouvoir le faire) ; Éteindre rend le droit. L'état vient du fond (`tiersCarte`).
+  let ttVue = null, ttEnVol = false, ttLu = 0;
+  function lireTiers(forcer) {
+    if (ttEnVol || (!forcer && Date.now() - ttLu < 5000)) return;
+    ttEnVol = true; ttLu = Date.now();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'etat' }, (r) => { void chrome.runtime.lastError; ttEnVol = false; if (r && r.ok) { ttVue = r; rendre(); } }); } catch (_) { ttEnVol = false; }
+  }
+  function tiersHtml() {
+    lireTiers(false);
+    const v = ttVue, on = !!(v && v.on);
+    const etat = !v ? '' : v.sait === false ? `<p class="note5" data-tt-etat="sait-pas">${esc(TU('tt_sait_pas'))}</p>`
+      : `<div class="rg6" data-tt-etat="${on ? 'on' : 'off'}" data-tt-pages="${on ? Number(v.pages) || 0 : ''}"><span><b>${esc(on ? (v.pages ? TU('tt_on_n', { n: v.pages }) : TU('tt_on_rien')) : TU('tt_off'))}</b>${on ? `<small data-tt-import="${esc(v.import || 'pas-su')}">${esc(TU('tt_import'))}</small>` : ''}</span>${v.sait === false ? '' : `<button type="button" class="vu-btn ra6" data-tt-basculer="${on ? 'eteindre' : 'allumer'}" aria-pressed="${on}"${ttEnVol ? ' disabled' : ''}>${esc(TU(on ? 'tt_eteindre' : 'tt_allumer'))}</button>`}</div>`;
+    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3><p class="note5">${esc(TU('tt_note'))}</p>${etat}</section>`;
+  }
+  function brancherTiers(R) {
+    R.querySelectorAll('[data-tt-basculer]').forEach((b) => b.addEventListener('click', () => {
+      const quoi = b.getAttribute('data-tt-basculer') === 'eteindre' ? 'eteindre' : 'allumer';
+      ttEnVol = true; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi }, (r) => { void chrome.runtime.lastError; ttEnVol = false; if (r && r.ok) ttVue = r; ttLu = Date.now(); rendre(); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
+  }
   function brancherServeur(R) {
     R.querySelectorAll('[data-os-basculer]').forEach((b) => b.addEventListener('click', () => {
       const quoi = b.getAttribute('data-os-basculer');
@@ -6786,6 +6810,7 @@ function vrmVerifVisible(sel) {
     const cadE = racine.querySelector('[data-cad-enregistrer]'); if (cadE) cadE.addEventListener('click', () => cadEnvoyer(false));
     brancherSauvegarde(racine);
     brancherServeur(racine);
+    brancherTiers(racine);
     // 5.432 : le seuil de la garde du prix (desserrer au-delà de 40 % ⇒ SA confirmation).
     { const gs = racine.querySelector('[data-gp-seuil]'); if (gs) { gs.addEventListener('input', () => { gpBrouillon = Number(gs.value); gpConfirme = false; gpEtat = null; const o = racine.querySelector('[data-gp-v]'); if (o) o.textContent = gs.value + ' %'; const e = racine.querySelector('[data-gp-enregistrer]'); if (e) e.disabled = false; }); gs.addEventListener('change', () => rendre()); } }
     const gpEnvoyer = (confirme) => {
@@ -7295,6 +7320,7 @@ function vrmVerifVisible(sel) {
       ${gardePrixHtml()}
       ${sauvegardeHtml()}
       ${serveurHtml()}
+      ${tiersHtml()}
       <section class="grp5"><h3>${esc(TU('r_logo'))}</h3><p class="note5">${esc(TU('r_logo_note'))}</p><div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
       <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
       <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section>

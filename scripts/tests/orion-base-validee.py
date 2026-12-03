@@ -57,6 +57,9 @@ nommément (un autre ajout reste refusé) :
   · 5.459.0 (28 nov., Vestiaire · J'aime) : `vc-favoris-panneau.js`, À LA FIN du bloc Vestiaire (après vrm-depot-aussi.js).
   · 5.467.0 (30 nov., vc-accepter-offre) : `vrm-appris.js` (déjà membre) puis `vc-offre-ui.js` (accepter / refuser une
     offre par la page) dans le bloc Vestiaire, APRÈS vc-ecrire.js et AVANT vrm-depot-aussi.js — rien d'autre.
+  · 5.502.0 (3 déc., achats d'un autre outil, #1635) : `tiers.html`, `tiers.js`, `tiers-forme.js`, `tiers-relais.js` —
+    fichiers SEULEMENT (aucun script de contenu ni droit dans le manifeste Orion : `optional_host_permissions` retiré par
+    `manifesteOrion`, le panneau dit « Ce navigateur ne sait pas le faire ») — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -70,7 +73,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']

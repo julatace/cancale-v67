@@ -27,6 +27,23 @@
   const LISERE_TRANSP = "<rect x=\".5\" y=\".5\" width=\"31\" height=\"31\" rx=\"7.6\" fill=\"none\" stroke=\"#7F7F7F\" stroke-opacity=\".3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/>";
   // </logos-transporteurs>
   const MOTS = {
+    // 5.486 — « Achats d'un autre outil Vinted » (phase 1 : la forme ; jamais le nom d'un outil dans un texte visible)
+    tt_titre: { fr: "Achats d’un autre outil", en: "Purchases from another tool", es: "Compras de otra herramienta", it: "Acquisti da un altro strumento", de: "Käufe aus einem anderen Tool" },
+    tt_note: { fr: "VRM apprend la forme de ses pages, jamais leur contenu.", en: "VRM learns the shape of its pages, never their content.", es: "VRM aprende la forma de sus páginas, nunca su contenido.", it: "VRM impara la forma delle sue pagine, mai il loro contenuto.", de: "VRM lernt den Aufbau der Seiten, nie ihren Inhalt." },
+    tt_off: { fr: "Éteint", en: "Off", es: "Apagado", it: "Spento", de: "Aus" },
+    tt_on_rien: { fr: "Allumé · ouvre ses pages Achats", en: "On · open its Purchases pages", es: "Activado · abre sus páginas de compras", it: "Attivo · apri le sue pagine Acquisti", de: "An · öffne dort die Käufe" },
+    tt_on_n: { fr: "Allumé · {n} page(s) apprise(s)", en: "On · {n} page(s) learned", es: "Activado · {n} página(s) aprendida(s)", it: "Attivo · {n} pagina/e appresa/e", de: "An · {n} Seite(n) gelernt" },
+    tt_import: { fr: "Import des achats : pas encore", en: "Purchase import: not yet", es: "Importación de compras: aún no", it: "Importazione acquisti: non ancora", de: "Import der Käufe: noch nicht" },
+    tt_allumer: { fr: "Allumer", en: "Turn on", es: "Activar", it: "Attiva", de: "Einschalten" },
+    tt_eteindre: { fr: "Éteindre", en: "Turn off", es: "Apagar", it: "Spegni", de: "Ausschalten" },
+    tt_sait_pas: { fr: "Ce navigateur ne sait pas le faire.", en: "This browser cannot do it.", es: "Este navegador no puede hacerlo.", it: "Questo browser non può farlo.", de: "Dieser Browser kann das nicht." },
+    tt_p_titre: { fr: "Lire un autre outil Vinted", en: "Read another Vinted tool", es: "Leer otra herramienta de Vinted", it: "Leggere un altro strumento Vinted", de: "Ein anderes Vinted-Tool lesen" },
+    tt_p_texte: { fr: "VRM relèvera la forme des pages Achats et Suivi, quand tu les ouvres.", en: "VRM will note the shape of the Purchases and Tracking pages when you open them.", es: "VRM anotará la forma de las páginas de compras y seguimiento cuando las abras.", it: "VRM annoterà la forma delle pagine Acquisti e Tracciamento quando le apri.", de: "VRM merkt sich den Aufbau der Seiten Käufe und Sendungsverfolgung, wenn du sie öffnest." },
+    tt_p_pied: { fr: "Jamais une valeur, aucune requête envoyée, rien écrit sur l’outil.", en: "Never a value, no request sent, nothing written to the tool.", es: "Nunca un valor, ninguna solicitud enviada, nada escrito en la herramienta.", it: "Mai un valore, nessuna richiesta inviata, niente scritto sullo strumento.", de: "Nie ein Wert, keine Anfrage gesendet, nichts ins Tool geschrieben." },
+    tt_p_autoriser: { fr: "Autoriser", en: "Allow", es: "Permitir", it: "Consenti", de: "Erlauben" },
+    tt_p_fermer: { fr: "Fermer", en: "Close", es: "Cerrar", it: "Chiudi", de: "Schließen" },
+    tt_p_ok: { fr: "C’est allumé. Ouvre ses pages Achats.", en: "It is on. Open its Purchases pages.", es: "Está activado. Abre sus páginas de compras.", it: "È attivo. Apri le sue pagine Acquisti.", de: "Es ist an. Öffne dort die Käufe." },
+    tt_p_refus: { fr: "Pas autorisé : rien n’est lu.", en: "Not allowed: nothing is read.", es: "No permitido: no se lee nada.", it: "Non consentito: non viene letto nulla.", de: "Nicht erlaubt: Es wird nichts gelesen." },
     // 5.424 — « Publier aussi sur… » (la feuille avant / après, la frise)
     ac_aussi: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
     pa_titre: { fr: "Publier aussi sur…", en: "Also list on…", es: "Publicar también en…", it: "Pubblica anche su…", de: "Auch einstellen auf…" },
@@ -1670,7 +1687,7 @@
     fa_verif_n: { fr: '{n} à vérifier', en: '{n} to check', es: '{n} por comprobar', it: '{n} da verificare', de: '{n} zu prüfen' },
     fa_nonenv_1: { fr: '1 non envoyé', en: '1 not sent', es: '1 no enviado', it: '1 non inviato', de: '1 nicht gesendet' },
     fa_nonenv_n: { fr: '{n} non envoyés', en: '{n} not sent', es: '{n} no enviados', it: '{n} non inviati', de: '{n} nicht gesendet' },
-    fa_fin_onglet: { fr: 'Envoi arrêté : l’onglet de travail de VRM a été fermé', en: 'Sending stopped: the VRM work tab was closed', es: 'Envío detenido: se cerró la pestaña de trabajo de VRM', it: 'Invio fermato: la scheda di lavoro di VRM è stata chiusa', de: 'Versand gestoppt: der VRM-Arbeitstab wurde geschlossen' },
+    fa_fin_onglet: { fr: 'Envoi en pause : tu as fermé l’onglet de travail', en: 'Sending paused: you closed the work tab', es: 'Envío en pausa: cerraste la pestaña de trabajo', it: 'Invio in pausa: hai chiuso la scheda di lavoro', de: 'Versand pausiert: du hast den Arbeitstab geschlossen' },
     fa_fin_interrompu: { fr: 'Envoi interrompu — le détail est dans le panneau VRM', en: 'Sending interrupted — details are in the VRM panel', es: 'Envío interrumpido — el detalle está en el panel de VRM', it: 'Invio interrotto — i dettagli sono nel pannello VRM', de: 'Versand unterbrochen — Details im VRM-Panel' },
     fa_r_historique_non_verifie: { fr: 'Conversation déjà commencée — rien n’est parti', en: 'Conversation already started — nothing was sent', es: 'Conversación ya empezada — no se envió nada', it: 'Conversazione già iniziata — non è partito nulla', de: 'Unterhaltung schon begonnen — nichts gesendet' },
     fa_fin_arret: { fr: 'Envoi arrêté', en: 'Sending stopped', es: 'Envío detenido', it: 'Invio fermato', de: 'Versand gestoppt' },
@@ -1886,7 +1903,7 @@
     f6_fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     f6_reglages_charge: { fr: 'Je lis tes réglages…', en: 'Reading your settings…', es: 'Leyendo tus ajustes…', it: 'Leggo le tue impostazioni…', de: 'Deine Einstellungen werden gelesen…' },
     f6_vide: { fr: 'Aucun favori dans ce filtre.', en: 'No favourite in this filter.', es: 'Ningún favorito en este filtro.', it: 'Nessun preferito in questo filtro.', de: 'Kein Favorit in diesem Filter.' },
-    f6_fin_travail: { fr: 'L’onglet de travail VRM a été fermé : l’envoi s’est arrêté, rien de plus n’est parti.', en: 'The VRM work tab was closed: sending stopped, nothing more was sent.', es: 'La pestaña de trabajo de VRM se cerró: el envío se detuvo, no se envió nada más.', it: 'La scheda di lavoro VRM è stata chiusa: l’invio si è fermato, nient’altro è partito.', de: 'Der VRM-Arbeitstab wurde geschlossen: das Senden wurde gestoppt, nichts weiter gesendet.' },
+    f6_fin_travail: { fr: 'Tu as fermé l’onglet de travail : rien de plus n’est parti.', en: 'You closed the work tab: nothing more was sent.', es: 'Cerraste la pestaña de trabajo: no se envió nada más.', it: 'Hai chiuso la scheda di lavoro: nient’altro è partito.', de: 'Du hast den Arbeitstab geschlossen: nichts weiter wurde gesendet.' },
     f6_rythme_note: { fr: 'Le temps entre deux messages est tiré au hasard à chaque fois.', en: 'The time between two messages is random every time.', es: 'El tiempo entre dos mensajes es aleatorio cada vez.', it: 'Il tempo tra due messaggi è casuale ogni volta.', de: 'Die Zeit zwischen zwei Nachrichten ist jedes Mal zufällig.' },
     fl_coches: { fr: '{n} cochés', en: '{n} selected', es: '{n} marcados', it: '{n} selezionati', de: '{n} ausgewählt' },
     fl_coche1: { fr: '1 coché', en: '1 selected', es: '1 marcado', it: '1 selezionato', de: '1 ausgewählt' },

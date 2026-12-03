@@ -261,6 +261,28 @@ const vif = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return 
         dit(!erreurs.length, 'G · aucune erreur de page', erreurs.join(' | '));
         await ctx.close();
       }
+      // ── 5.479 (`travailtenu`) : la fin d'un envoi arrêté parce qu'IL a fermé l'onglet de travail (le cas de Julien, 1er déc. :
+      //    0 sur 1, 1 annulé) — une ligne calme, UN « Reprendre », et la ligne RESTE tant qu'il y a à reprendre (au-delà de FIN7_MS).
+      {
+        const { ctx, pg, erreurs } = await page(nav, { nuit, largeur, hauteur, mobile });
+        await pg.evaluate(OUVRIR_OMBRES);
+        const e = baseVinted({ maj: null });
+        e.site.favoris.file = { uid: '424242', actif: false, items: [], jobs: [['n1', 'annule']], file: { total: 1, envoyes: 0, annules: 1, attente: 0 }, fin: { at: Date.now() - MIN, raison: 'travail_ferme' } };
+        await monter(pg, { etat: e, apercu: null });
+        await ouvrirCarte(pg, mobile); await pg.waitForTimeout(500);
+        const lire = () => pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const s = r.querySelector('[data-fav="fini"]'); if (!s) return null; s.scrollIntoView({ block: 'center' });
+          return { t: s.textContent.replace(/\s+/g, ' ').trim(), rel: [...s.querySelectorAll('[data-fav-relancer]')].map((b) => b.textContent.trim()) }; });
+        const f = await lire();
+        await cap(pg, `panneau-fin-onglet-${tag}`);
+        console.log(`\nPanneau · fin « onglet fermé » · ${tag}`);
+        dit(!!f && /Tu as fermé l’onglet de travail/.test(f.t) && !/a été fermé/.test(f.t), 'P2 · une ligne calme : « Tu as fermé l’onglet de travail »', f && f.t);
+        dit(!!f && f.rel.length === 1 && f.rel[0] === 'Reprendre', 'P2 · un seul bouton « Reprendre »', f && JSON.stringify(f.rel));
+        await pg.waitForTimeout(16500);
+        const f2 = await lire();
+        dit(!!f2 && f2.rel.length === 1, 'P2 · la ligne reste tant qu’il y a à reprendre (au-delà des 15 s)', JSON.stringify(f2));
+        dit(!erreurs.length, 'G · aucune erreur de page', erreurs.join(' | '));
+        await ctx.close();
+      }
     }
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s) · captures : ${SORTIE}`);
