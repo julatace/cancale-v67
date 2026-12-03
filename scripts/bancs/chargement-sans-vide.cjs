@@ -120,7 +120,7 @@ function sondes() {
       if (t < M.depuis) continue;
       const k = txt.slice(0, 50);
       const deja = M.nues.find((x) => x.txt === k); if (deja) { deja.fin = t; continue; }
-      M.nues.push({ t, fin: t, txt: k, el: nom(el).slice(0, 70) });
+      M.nues.push({ t, fin: t, txt: k, el: nom(el).slice(0, 70) + ' ' + [...el.attributes].map((a) => a.name).filter((n) => n.startsWith('data-') || n === 'role' || n === 'aria-busy').join(',') + ' < ' + [el.parentElement, el.parentElement && el.parentElement.parentElement].filter(Boolean).map((c) => c.localName + (typeof c.className === 'string' && c.className.trim() ? '.' + c.className.trim().split(/\s+/)[0] : '') + [...c.attributes].filter((a) => a.name.startsWith('data-')).slice(0, 2).map((a) => '[' + a.name + ']').join('')).join(' < ') });
     }
     const contenu = blocs >= 3 || copieVisible;
     if (contenu && M.premierContenu == null && t >= M.depuis) M.premierContenu = t;

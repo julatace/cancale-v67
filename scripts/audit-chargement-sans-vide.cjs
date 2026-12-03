@@ -72,7 +72,9 @@ dit(/:not\(\[data-apercu\]\)\s*>\s*\.vrm-boot-sq\{display:block\}/.test(css) && 
   dit(pageEnAttente(racine([{ attrs: { 'data-demarrage-vrm': '' } }])) === true && pageEnAttente(racine([{ attrs: { 'data-confidentialite': 'verification' } }])) === true, 'S3 un morceau en route, la vérification de confidentialité le retiennent');
 
   // ── C : l'heure d'une copie ──
-  const { heureCopie } = await import(path.join(R, 'src', 'copieEcran.js'));
+  // (absente sur le code d'avant : rapportée en rouge, pas un plantage)
+  const { heureCopie: hc } = await import(path.join(R, 'src', 'copieEcran.js'));
+  const heureCopie = typeof hc === 'function' ? hc : () => null;
   const t = new Date(2026, 11, 1, 9, 5).getTime();
   dit(heureCopie(t) === '09:05', 'C1 « Vu à 09:05 » : l’heure locale de la copie', heureCopie(t));
   dit(heureCopie(0) === '' && heureCopie(undefined) === '' && heureCopie('x') === '', 'C2 instant pas su ⇒ « » (la mention garde l’âge), jamais une heure inventée');
