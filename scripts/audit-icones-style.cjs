@@ -133,6 +133,12 @@ function verifier(S) {
   // I7 — le mot VRM en vecteur, les marques des sites monochromes
   const logo = /function VrmLogo\([^)]*\) \{[\s\S]*?\n\}/.exec(S.app);
   dit(logo && /<MotVrm\b/.test(logo[0]) && !/\.png/.test(logo[0]) && /const VRM_MOT = \{/.test(S.app), 'I7', '`VrmLogo` dessine le mot VRM en vecteur (aucune image)');
+  // Mesuré au banc (3 déc.) : posé d'abord sous la classe `vrm-mot`, déjà prise par le glossaire (padding 12 px haut et bas,
+  // boîte de contenu à 0 de haut) — le mot ne se dessinait pas, sans aucune erreur.
+  const motFn = /function MotVrm\([^)]*\) \{[\s\S]*?\n\}/.exec(S.app);
+  const classeMot = motFn && (/className=\{'([\w-]+)'/.exec(motFn[0]) || [])[1];
+  const prise = classeMot && Object.entries(S.css).some(([, t]) => new RegExp('\\.' + classeMot + '(?![\\w-])').test(sansCommentairesCss(t)));
+  dit(classeMot && !prise, 'I7', `le mot VRM porte une classe qu'aucune feuille ne vise (${classeMot})`);
   const ls = sansCommentairesCss(S.css['src/natif/logo-site.css'] || '');
   const couleursLs = couleursDe(ls).filter(vive);
   dit(ls && !couleursLs.length && !/gradient/.test(ls), 'I7', 'les marques des sites sont monochromes (logo-site.css)', couleursLs.map((c) => c.join(',')).join(' '));
@@ -154,6 +160,7 @@ if (process.argv.includes('--mutation')) {
     ['I6', 'une entrée à son propre trait', (s) => { s.app = s.app.replace(/(\n  menu: <>)<line /, '$1<line strokeWidth="2" '); }],
     ['I6', 'la feuille du trait retirée', (s) => { s.css['src/natif/icones.css'] = ''; }],
     ['I7', 'le logo redevenu une image', (s) => { s.app = s.app.replace(/(function VrmLogo\([^)]*\) \{\n  return )<MotVrm/, '$1<img src="/vrm-logo-v5-192.png"/>||<Mot'); }],
+    ['I7', 'la classe du glossaire', (s) => { s.app = s.app.replace("className={'vrm-mot-vrm'", "className={'vrm-mot'"); }],
     ['I7', 'Leboncoin en orange', (s) => { s.css['src/natif/logo-site.css'] += '\n.n-logo-site[data-site="leboncoin"] { background: #EC5A13; }'; }],
     ['I1', 'une icône pleine', (s) => { s.app = s.app.replace(/(\n  contraste: <>)/, '$1<circle cx="12" cy="12" r="3" fill="currentColor"/>'); }],
     ['I2', 'un médaillon sarcelle (CSS)', (s) => { s.css['src/natif/ecrans/parametres-visuel.css'] += '\nbody [data-pm-cat="ventes"] { --pm-m1: #2C8A8B; }'; }],

@@ -16402,7 +16402,7 @@ let _logoSeq = 0;
 // Même dessin que l'image d'avant : V, R à jambe oblique, M — traits pleins d'épaisseur 4 sur une hauteur 20.
 const VRM_MOT = { vb: '0 0 59 20', l: 59, h: 20, d: 'M0 0h4.6L9 12.6 13.4 0H18l-6.8 20H6.8ZM20 0h10.5a6 6 0 0 1 1.9 11.7L36.6 20H32l-3.8-8H24v8h-4Zm4 4v4h6.3a2 2 0 0 0 0-4ZM39 20V0h4.2L49 9.2 54.8 0H59v20h-4V7.4l-4.4 6.8h-3.2L43 7.4V20Z' };
 function MotVrm({ hauteur, couleur, style, className = '' }) {
-  return <svg className={'vrm-mot' + (className ? ' ' + className : '')} data-vrm-mot="" viewBox={VRM_MOT.vb} width={Math.round(hauteur * VRM_MOT.l / VRM_MOT.h)} height={hauteur}
+  return <svg className={'vrm-mot-vrm' + (className ? ' ' + className : '')} data-vrm-mot="" viewBox={VRM_MOT.vb} width={Math.round(hauteur * VRM_MOT.l / VRM_MOT.h)} height={hauteur}
     role="img" aria-label="VRM" focusable="false" style={{ display: 'block', flexShrink: 0, color: couleur || 'currentColor', ...(style || {}) }}><path d={VRM_MOT.d} fill="currentColor" fillRule="evenodd"/></svg>;
 }
 // `size` garde son sens d'avant (le côté du carré) : le mot y prend la moitié en hauteur.
