@@ -196,9 +196,9 @@ const lire = (pg) => pg.evaluate(() => {
       dit(!!c1 && c1.photo === 'ok' && c1.avatar === 'absente' && /elle taille grand/.test(c1.second) && /cible=conv&conv=7001/.test(c1.lien) && /compte=111/.test(c1.lien),
         `${T} A : message connu ⇒ pseudo, photo de l’article PROPRE (rien posé dessus), extrait, et SA conversation`, JSON.stringify(c1));
       dit(!!c2 && !/Merci/.test(c2.second) && c2.second === 'Nouveau message' && c2.photo === 'absente' && c2.avatar === 'absente', `${T} A : conversation LUE ⇒ pseudo et « Nouveau message », aucun extrait (le dernier mot peut être le sien), aucune photo inventée`, JSON.stringify(c2));
-      dit(!!co && /Offre\s*:\s*45/.test(co.second) && co.photo === 'ok', `${T} A : offre non lue ⇒ « Offre : 45 € » et la photo de l’article`, JSON.stringify(co));
+      dit(!!co && /Offre\s*·\s*45/.test(co.second) && co.photo === 'ok', `${T} A : offre non lue ⇒ « Offre · 45 € » et la photo de l’article`, JSON.stringify(co));
       const cv = a.cartes.find((c) => c.ligne === 'ventes');
-      dit(!!cv && cv.carte && /Nike Air Max 90 blanche 42/.test(cv.titre) && /Nouvelle vente/.test(cv.second) && /80/.test(cv.second) && cv.photo === 'ok' && /tx=91001/.test(cv.lien),
+      dit(!!cv && cv.carte && /Nike Air Max 90 blanche 42/.test(cv.titre) && /Vendu/.test(cv.second) && /80/.test(cv.second) && cv.photo === 'ok' && /tx=91001/.test(cv.lien),
         `${T} A : vente ⇒ la photo, le titre et le prix de CETTE commande (n° de transaction)`, JSON.stringify(cv));
       const ca = a.cartes.find((c) => c.ligne === 'achats');
       dit(!!ca && !ca.carte && ca.titre === 'Nouvel achat' && ca.photo === 'absente', `${T} A : achat inconnu des copies ⇒ ligne nue, rien d’inventé`, JSON.stringify(ca));

@@ -101,17 +101,54 @@ export function issueTexte(r) {
 // Vinted) — « Envoyé : Vinted l'a confirmé », « Pas encore parti : plafond… reprise vers 14 h 10 », « Pas envoyé : … »,
 // « Pas sûr : regarde avant de refaire ». Jamais « envoyé » sur un simple dépôt.
 // (30 nov., 5.466 `lbcaccepteroffre`) `cles` : les phrases propres à un geste (« Offre acceptée : vue sur Leboncoin »), par état.
-export function LigneSuivi({ id, onVue = null, cles = null }) {
+export function LigneSuivi({ id, onVue = null, cles = null, beau = null }) {
   const vue = useSuiviCommande(id);
   React.useEffect(() => { if (onVue) { try { onVue(vue); } catch (_) {} } }, [vue, onVue]);
   if (!id) return null;
+  if (beau) return <EtatEnvoi vue={vue} cles={cles} {...beau}/>;
   const p = phraseSuivi(vue);
   const cle = cles && cles[p.cle] ? cles[p.cle] : p.cle;
   return <p className="vrm-agir-issue" role="status" aria-live="polite" data-agir-issue={p.etat === 'fait' ? 'ok' : p.etat} data-agir-suivi={p.etat}>{tr(cle, p.vars)}</p>;
 }
 // Le premier retour (avant le suivi) : déposé ⇒ le suivi prend la suite ; sinon la raison.
-export const IssueOuSuivi = ({ issue, onVue, cles = null }) => (!issue ? null : issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={onVue} cles={cles}/>
+// `beau` (3 déc., messages-beaux) : l'état court et horodaté (`EtatEnvoi`) au lieu de la phrase — { vars, forme, apres }.
+export const IssueOuSuivi = ({ issue, onVue, cles = null, beau = null }) => (!issue ? null : issue.ok && issue.id ? <LigneSuivi id={issue.id} onVue={onVue} cles={cles} beau={beau}/>
+  : beau ? <p className="vrm-agir-issue vrm-mb-etat" role="status" data-agir-issue={issue.raison || 'non'} data-mb-ton="echec" data-mb-forme={beau.forme || undefined}>
+      <Glyphe nom="close" taille={14}/><span data-mb-mot="">{tr('beau.echec')}</span>{beau.apres || null}<span className="vrm-mb-etat-raison" data-mb-raison="">{issueTexte(issue)}</span></p>
   : <p className="vrm-agir-issue" role="status" data-agir-issue={issue.raison || 'non'}>{issueTexte(issue)}</p>);
+
+// ═══ (3 déc., messages-beaux — Julien : « ce n'est pas clair quand un message est envoyé, quand on refuse ou accepte une
+// offre ») L'ÉTAT D'UN ENVOI OU D'UN GESTE, en un mot : en file → envoi… → envoyé ✓ · 14:02 ; échec + la raison (celle que
+// l'extension a écrite : quoi faire) + « Réessayer ». Même source que la phrase longue (`phraseSuivi`) : jamais « envoyé » sur
+// un simple dépôt. `cles` : les mots propres à un geste (« Offre acceptée · {prix} »), `vars` : leurs valeurs ; l'heure est
+// celle de la fin LUE (`finiLe`), sinon du dépôt. Vert seulement pour ce qui est fait.
+const TON_ETAT = { attente: 'file', pris: 'file', fait: 'ok', incertain: 'doute', passu: 'doute', refuse: 'echec', perimee: 'echec', annulee: 'echec' };
+const ICONE_TON = { file: 'clock', ok: 'check', doute: 'alert', echec: 'close' };
+export const MOTS_BEAUX = { 'agir.suivi.attente': 'beau.file', 'agir.suivi.attend': 'beau.attend', 'agir.suivi.pris': 'beau.pris', 'agir.suivi.fait': 'beau.envoye',
+  'agir.suivi.refuse': 'beau.echec', 'agir.suivi.refuseSans': 'beau.echec', 'agir.suivi.incertain': 'beau.doute', 'agir.suivi.perimee': 'beau.perime',
+  'agir.suivi.annulee': 'beau.annule', 'agir.suivi.passu': 'beau.passu' };
+const heureCourte = (ms) => { const d = Number(ms) > 0 ? new Date(Number(ms)) : null; return d && Number.isFinite(d.getTime()) ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
+export function etatCourt(vue, cles = null) {
+  const p = phraseSuivi(vue);
+  const ton = TON_ETAT[p.etat] || 'doute';
+  const cle = cles && cles[p.cle] ? cles[p.cle] : (MOTS_BEAUX[p.cle] || p.cle);
+  const v = vue && typeof vue === 'object' ? vue : {};
+  const quand = ton === 'file' ? v.demandeLe : (v.finiLe || v.demandeLe);
+  return { etat: p.etat, ton, cle, vars: p.vars || {}, raison: p.vars && p.vars.raison ? String(p.vars.raison) : '', quand: Number(quand) || 0 };
+}
+export function EtatEnvoi({ vue, cles = null, vars = null, forme = '', apres = null, neutre = false }) {
+  const e = etatCourt(vue, cles);
+  const h = heureCourte(e.quand);
+  return (
+    <p className="vrm-agir-issue vrm-mb-etat" role="status" aria-live="polite" data-agir-issue={e.etat === 'fait' ? 'ok' : e.etat} data-agir-suivi={e.etat} data-mb-ton={e.ton} data-mb-forme={forme || undefined} data-mb-neutre={neutre ? '' : undefined}>
+      <Glyphe nom={ICONE_TON[e.ton]} taille={14}/>
+      <span data-mb-mot="">{tr(e.cle, { ...e.vars, ...(vars || {}) })}</span>
+      {h ? <time dateTime={new Date(e.quand).toISOString()} data-mb-heure="">{h}</time> : null}
+      {e.ton === 'echec' && apres ? apres : null}
+      {e.raison && e.ton !== 'ok' ? <span className="vrm-mb-etat-raison" data-mb-raison="">{e.raison}</span> : null}
+    </p>
+  );
+}
 
 // (24 nov., lot messages-pro) Le champ « Répondre » d'une messagerie de 2026 : une pilule qui grandit avec le texte (jusqu'à
 // 5 lignes), le bouton d'envoi rond (une icône, nommé pour le lecteur d'écran), la zone sûre de l'iPhone respectée.
@@ -129,12 +166,29 @@ export function phraseCourteRo(v, site) {
   if (cle === 'deb2.ro.ouvrir') return compte ? tr('deb2.ro.ouvrir', { site: nom, compte }) : tr('deb2.ro.ouvrirSans', { site: nom });
   return tr(cle || 'deb2.ro.autre');
 }
-export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '' }) {
+// (3 déc., messages-beaux) UN envoi de cette visite : SA bulle à droite, l'état dessous (`EtatEnvoi`). Rien n'est dit
+// « envoyé » avant que l'extension ait écrit l'issue LUE de Vinted. Un échec dit la raison et propose « Réessayer » : SON
+// toucher dépose une nouvelle commande avec le MÊME texte (jamais rejouée seule).
+function BulleEnvoi({ e, onVue, onReessayer, desactive }) {
+  const apres = <button type="button" className="vrm-mb-reessayer" data-mb-reessayer="" disabled={desactive} onClick={() => onReessayer(e)}>{tr('beau.reessayer')}</button>;
+  const [ton, setTon] = React.useState('file');
+  const surVue = React.useCallback((v) => { if (v === undefined) return; setTon(etatCourt(v).ton); onVue(e, v); }, [e, onVue]);
+  const t = e.issue && !e.issue.ok ? 'echec' : ton;
+  return (
+    <div className="vrm-mb-envoi" data-mb-envoi={e.issue && e.issue.id ? String(e.issue.id) : 'non'} data-mb-ton={t}>
+      <div className="vrm-mb-envoi-b vrm-sensible">{e.texte}</div>
+      <IssueOuSuivi issue={e.issue} onVue={surVue} beau={{ apres }}/>
+    </div>
+  );
+}
+export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = null, puces = null, decrit = '', lien = '', dejaDansFil = null }) {
   const [texte, setTexte] = React.useState('');
-  const [issue, setIssue] = React.useState(null);
+  const [envois, setEnvois] = React.useState([]);   // (3 déc.) [{ k, texte, issue }] : SES envois de cette visite, chacun son état
   const [enCours, setEnCours] = React.useState(false);   // déposé, issue pas encore écrite : pas de second envoi
   const [pourquoi, setPourquoi] = React.useState(false);   // (1er déc., debutant-2) la raison entière, sous « ? »
-  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; if (v.etat === 'fait') setTexte(''); setEnCours(!suiviTermine(v)); }, []);
+  // Échec, pas sûr, périmé : le texte reste dans SA bulle, avec « Réessayer » (rien n'est perdu ; rien ne repart seul).
+  const surVue = React.useCallback((e, v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
+  React.useEffect(() => { setEnvois([]); setEnCours(false); }, [site, compte, conv]);
   const champ = React.useRef(null);
   const v = usePeutAgir(site, compte, 'repondre', 'file');
   // (28 nov., messages-parfaits) La file refuse, mais l'extension de CE navigateur a CE compte dans son onglet (une extension
@@ -148,14 +202,22 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   }, [site, conv, max]);
   // La pilule suit le texte (1 à 5 lignes), sans saut : la hauteur se mesure après le rendu.
   React.useLayoutEffect(() => { const t = champ.current; if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 132) + 'px'; }, [texte, v.ok]);
-  const envoyer = async () => {
-    const t = texte.trim(); if (!t || enCours) return;
+  const deposer = async (t) => {
+    if (!t || enCours) return;
     setEnCours(true);
     const r = await envoyerGeste({ site, compte, geste: 'repondre', distGeste: 'repondre', args: { conv: String(conv), texte: t } });
-    setIssue(r);
+    // (3 déc., messages-beaux) Le texte passe du champ à SA bulle « En file » : la bulle dit l'état réel (pas « envoyé » au
+    // dépôt) ; un refus de la porte laisse le texte dans le champ.
+    setEnvois((l) => [...l.slice(-4), { k: Date.now() + ':' + l.length, texte: t, issue: r }]);
     if (!r.ok) setEnCours(false);
-    else if (onEnvoye) { try { onEnvoye(r); } catch (_) {} }   // le champ se vide quand Vinted a CONFIRMÉ (`surVue`), pas au dépôt
+    else { setTexte((x) => (x.trim() === t ? '' : x)); if (onEnvoye) { try { onEnvoye(r); } catch (_) {} } }
   };
+  const envoyer = () => deposer(texte.trim());
+  const reessayer = (e) => { setEnvois((l) => l.filter((x) => x !== e)); setTexte((x) => (x.trim() === e.texte ? '' : x)); deposer(e.texte); };
+  // Une bulle faite dont le texte est arrivé dans le fil relu n'est plus montrée deux fois.
+  // Les deux derniers seulement : le pied ne mange pas le fil.
+  const visibles = envois.filter((e) => !(dejaDansFil && e.fait && dejaDansFil(e.texte))).slice(-2);
+  const surVueBulle = React.useCallback((e, v) => { if (v && v.etat === 'fait') e.fait = true; surVue(e, v); }, [surVue]);
   const nom = NOMS_SITES_AGIR[site] || '';
   const attrs = { 'data-agir-composer': site, 'data-agir-compte': String(compte == null ? '' : compte), 'data-agir': v.ok ? 'ok' : 'lecture' };
   const allerA = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
@@ -178,6 +240,9 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
   );
   return (
     <div className="vrm-agir-composer vrm-mp-compose" {...attrs}>
+      {visibles.length ? <div className="vrm-mb-envois" data-mb-envois={visibles.length}>
+        {visibles.map((e) => <BulleEnvoi key={e.k} e={e} onVue={surVueBulle} onReessayer={reessayer} desactive={enCours}/>)}
+      </div> : null}
       {puces}
       <div className="vrm-mp-compose-l">
         <textarea ref={champ} value={texte} onChange={(e) => setTexte(e.target.value.slice(0, max))} rows={1} maxLength={max} className="vrm-mp-champ"
@@ -185,7 +250,6 @@ export function ComposerReponse({ site, compte, conv, max = 2000, onEnvoye = nul
         <BoutonAgir site={site} compte={compte} geste="repondre" par="file" variante="plein" className="vrm-mp-envoyer" icone={<Glyphe nom="send" taille={18}/>}
           onClick={texte.trim() ? envoyer : undefined} attrs={{ 'data-agir-envoyer': site, 'aria-label': tr('agir.repondre.envoyer'), 'data-mp-vide': texte.trim() ? undefined : '1', ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}><span className="vrm-sr">{tr('agir.repondre.envoyer')}</span></BoutonAgir>
       </div>
-      <IssueOuSuivi issue={issue} onVue={surVue}/>
     </div>
   );
 }
@@ -221,6 +285,29 @@ export function BoutonPanneauConv({ site, compte, conv, action, libelle }) {
 // rien d'autre à faire sur Vinted. Sous son plancher (ou une chute suspecte, `gardePrixRegle` à la main) la feuille le DIT avec le
 // chiffre et part avec SA confirmation du prix exact (`confirmeC`). `avisNote` : l'avertissement sur la note de l'acheteur.
 // Le geste a sa capacité (`accepteroffre`) : une extension plus ancienne ne le promet pas (bouton éteint, la raison dite).
+// (3 déc., messages-beaux) Les mots d'un geste d'offre, par état (le reste : `MOTS_BEAUX`).
+export const CLES_GESTE_OFFRE = {
+  accepter: { 'agir.suivi.pris': 'beau.offre.acceptation', 'agir.suivi.fait': 'beau.offre.acceptee' },
+  refuser: { 'agir.suivi.pris': 'beau.offre.refus', 'agir.suivi.fait': 'beau.offre.refusee' },
+};
+// (3 déc., messages-beaux 2) Une offre TRANCHÉE ici (la ligne de la commande lue « fait » : jamais sur un simple dépôt, jamais
+// sur un échec) : son identité (`oid` = offer_request_id) et le geste. La ligne de cette offre dans le fil prend le même état
+// sans attendre la relecture de Vinted (plus de « En attente » sous « Offre acceptée »). Mémoire de la page seulement.
+const TRANCHEES = new Map();
+const ABONNES_TRANCHEES = new Set();
+export function poserOffreTranchee(oid, geste) {
+  const k = oid != null ? String(oid) : '';
+  if (!k || !['accepter', 'refuser'].includes(geste) || (TRANCHEES.get(k) || {}).geste === geste) return;
+  TRANCHEES.set(k, { geste, at: Date.now() });
+  for (const f of ABONNES_TRANCHEES) { try { f(); } catch (_) {} }
+}
+export function useOffreTranchee(oid) {
+  const [, maj] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { ABONNES_TRANCHEES.add(maj); return () => { ABONNES_TRANCHEES.delete(maj); }; }, []);
+  return oid != null ? TRANCHEES.get(String(oid)) || null : null;
+}
+// Rendu conditionnel dans une boucle (le fil) : `children(t)` reçoit l'offre tranchée ici, sinon null.
+export function OffreTrancheeIci({ oid, children }) { const t = useOffreTranchee(oid); return children(t); }
 export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, decrit = '', plancher = null, affiche = null, item = null, avisNote = null }) {
   const [issue, setIssue] = React.useState(null);
   const [confirmer, setConfirmer] = React.useState(false);
@@ -231,25 +318,30 @@ export function GestesOffreVinted({ compte, tx, oid, conv, prix, contre = null, 
   const prixC0 = Math.round(Number(prix) * 100);
   const base = { site: 'vinted', compte, geste: 'offre', decrit };
   const [enCours, setEnCours] = React.useState(false);   // un geste déposé, pas encore d'issue : aucun second geste sur CETTE offre
-  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
-  const partir = async (distGeste, args, confirme = false) => { if (enCours) return; setEnCours(true); const r = await envoyerGeste({ site: 'vinted', compte, geste: distGeste === 'accepter' ? 'accepter' : 'offre', distGeste, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
+  // (3 déc., messages-beaux) Le geste parti (`dernier`) et son issue LUE : « Offre acceptée · 70 € · 14:02 » ou « Refusée · 14:02 »
+  // REMPLACE les boutons (plus rien à trancher) ; tant que ce n'est pas fait, les boutons restent, éteints pendant l'envoi.
+  const [dernier, setDernier] = React.useState('');
+  const [fini, setFini] = React.useState(false);
+  const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); if (v.etat === 'fait') setFini(true); }, []);
+  React.useEffect(() => { if (fini) poserOffreTranchee(oid, dernier); }, [fini, oid, dernier]);
+  const partir = async (distGeste, args, confirme = false) => { if (enCours) return; setEnCours(true); setDernier(distGeste); const r = await envoyerGeste({ site: 'vinted', compte, geste: distGeste === 'accepter' ? 'accepter' : 'offre', distGeste, args, confirme }); setIssue(r); if (!r.ok) setEnCours(false); };
   const prixC = Math.round(Number(prix) * 100);
   const gardeA = gardePrixRegle({ prixC, actuelC: Number(affiche) > 0 ? Math.round(Number(affiche) * 100) : null, plancher: plancher && Number.isInteger(plancher.c) ? plancher : null, mode: 'main' });
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const ecartPct = Number(affiche) > 0 && Number(prix) > 0 && Number(prix) < Number(affiche) ? Math.round((1 - Number(prix) / Number(affiche)) * 100) : null;
   const ids = { tx: String(tx), oid: String(oid), ...(conv != null ? { conv: String(conv) } : {}) };
   return (
-    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre={String(oid)}>
-      <div className="vrm-mp-gestes-l">
+    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre={String(oid)} data-mb-tranchee={fini ? dernier : undefined} data-mp-contre={!fini && (vContre.ok || vOffre.ok) ? '' : undefined}>
+      {fini ? null : <div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} par="file" variante="teinte" className="vrm-mp-refuser" onClick={() => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '' }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" decrit={vOffre.ok ? '' : decrit} par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(ecartPct != null ? { 'data-agir-ecart': String(ecartPct) } : {}), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
-      </div>
+      </div>}
       {/* (30 nov., 5.472 `contreoffrepage`) La contre-offre : CETTE offre (`oid`), son prix VU (`vuC`), l'article, SA confirmation du
           chiffre sous la garde — l'extension relit le fil, tape SON prix, touche « Proposer », la VOIT partie. */}
-      {vContre.ok || vOffre.ok ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} decrit={decrit}
+      {!fini && (vContre.ok || vOffre.ok) ? <GesteContreOffre site="vinted" compte={compte} offre={prix} affiche={affiche} plancher={plancher} decrit={decrit}
         envoyer={(prixC, confirmeC) => envoyerGeste({ site: 'vinted', compte, geste: 'contre', distGeste: 'contreOffre', args: { tx: String(tx), oid: String(oid), prix: prixC / 100, vuC: prixC0, ...(conv != null ? { conv: String(conv) } : {}), ...(item != null && /^\d{4,15}$/.test(String(item)) ? { itemId: String(item) } : {}), ...(confirmeC ? { confirmeC } : {}) } })}/> : null}
       {!vOffre.ok && vPanneau.ok && conv != null ? <BoutonPanneauConv site="vinted" compte={compte} conv={conv} action="offre" libelle={tr('mparf.panneau.offre')}/> : null}
-      <IssueOuSuivi issue={issue} onVue={surVue}/>
+      <IssueOuSuivi issue={issue} onVue={surVue} cles={CLES_GESTE_OFFRE[dernier] || null} beau={{ forme: 'geste', vars: { prix: eur(prix) }, neutre: dernier === 'refuser' }}/>
       {confirmer && vAccepter.ok ? <Feuille ouverte titre={tr('agir.offre.accepter', { prix: eur(prix) })} onFermer={() => setConfirmer(false)}
         pied={<Bouton variante="plein" onClick={() => { setConfirmer(false); partir('accepter', { ...ids, prix, ...(item != null && /^\d{4,15}$/.test(String(item)) ? { item: String(item) } : {}), ...(aConfirmer ? { confirmeC: prixC } : {}) }, true); }}
           attrs={{ 'data-agir-accepter-confirmer': '', ...(aConfirmer ? { 'data-agir-garde': String(prixC) } : {}) }}>{aConfirmer ? tr('agir.offre.ouiA', { prix: eur(prix) }) : tr('agir.offre.confirmerOui')}</Bouton>}>
@@ -322,7 +414,7 @@ export function GestesOffreLbc({ compte, conv, offre, prix, plancher = null, aff
   const aConfirmer = !gardeA.ok && gardeA.aConfirmer === true;
   const base = { site: 'leboncoin', compte, decrit };
   return (
-    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre-lbc={String(offre)}>
+    <div className="vrm-agir-offre vrm-mp-gestes" data-agir-offre-lbc={String(offre)} data-mp-contre="">
       <div className="vrm-mp-gestes-l">
         <BoutonAgir {...base} geste="offre" par="file" variante="teinte" className="vrm-mp-refuser" onClick={enCours ? undefined : () => partir('refuser', ids)} attrs={{ 'data-agir-refuser': '', ...(enCours ? { 'aria-busy': 'true' } : {}) }}>{tr('agir.offre.refuser')}</BoutonAgir>
         <BoutonAgir {...base} geste="accepter" par="file" variante="plein" className="vrm-mp-accepter" icone={<Glyphe nom="check" taille={17}/>} onClick={enCours ? undefined : () => setConfirmer(true)} attrs={{ 'data-agir-accepter': String(prix), ...(enCours ? { 'aria-busy': 'true', 'data-agir-en-cours': '' } : {}) }}>{tr('agir.offre.accepter', { prix: eur(prix) })}</BoutonAgir>
