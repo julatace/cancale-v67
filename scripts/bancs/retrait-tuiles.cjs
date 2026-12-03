@@ -15,6 +15,7 @@ require('./_porte-banc.cjs');
 //    T7 plus de longues lignes d'horaires ni d'adresse sur la tuile ; toucher la tuile ouvre le DÉTAIL (la carte du point, ses
 //       colis avec leurs codes) ;
 //    T8 aucun orange ni ambre calculé dans les tuiles ; aucune erreur de page.
+//  (3 déc. soir) Les bandes (proposition B) sont le défaut : ce banc pose la variante « tuiles » (gardée pour comparer).
 //  Rouge sur main : aucune tuile (`data-rp-tuile`) n'y existe. « Un banc ne meurt pas, il rapporte. »
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -89,7 +90,7 @@ const releve = () => {
     for (const W of LARG) for (const th of THEMES) {
       console.log(`\n── À retirer en tuiles · ${W} · ${th}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2 });
-      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante'); } catch (_) {} });
+      await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.setItem('vrm_banc_retrait_variante', 'tuiles'); } catch (_) {} });
       await pg.reload({ waitUntil: 'domcontentloaded' });
       await pg.waitForSelector('.vrm-main', { timeout: 30000 }).catch(() => {});
       const vu = await attendre(pg, () => document.querySelectorAll('[data-rp-tuile]').length >= 5);

@@ -141,3 +141,42 @@ export function barrePoint(p, maintenant = Date.now()) {
   }
   return best || { etat: 'inconnue' };
 }
+
+// ── LES BANDES (3 déc. soir, Julien choisit la proposition B : « tri par transporteur et point relais ») ────────────────
+// L'échéance d'UN colis, en jours depuis aujourd'hui : la limite LUE d'abord (`jours` posé par l'écran), sinon le jour de la
+// limite (lue, ou ESTIMÉE par la garde du transporteur — dite « ≈ » par l'écran, jamais présentée comme lue). Rend
+// { jours, source: 'lue' | 'estimee' | 'inconnue' } ; rien ⇒ { jours: null, source: 'inconnue' }.
+export function echeanceColis(x, maintenant = Date.now()) {
+  if (!x || typeof x !== 'object') return { jours: null, source: 'inconnue' };
+  const lim = x.limite && typeof x.limite === 'object' ? x.limite : null;
+  const source = lim && lim.source ? lim.source : (Number.isFinite(x.jours) ? 'lue' : 'inconnue');
+  if (source === 'lue' && Number.isFinite(x.jours)) return { jours: x.jours, source };
+  const m = Date.parse(String((lim && lim.jour) || '') + 'T12:00:00');
+  if (!Number.isFinite(m) || source === 'inconnue') return { jours: null, source: 'inconnue' };
+  const auj = new Date(maintenant); auj.setHours(12, 0, 0, 0);
+  return { jours: Math.round((m - auj.getTime()) / 86400000), source };
+}
+// La clé de tri d'un colis : ses jours restants (le dépassé d'abord), une échéance inconnue en dernier.
+export const INCONNUE = 1e6;
+export const cleUrgence = (x, maintenant = Date.now()) => { const e = echeanceColis(x, maintenant); return e.jours == null ? INCONNUE : e.jours; };
+// Le transporteur NOMMÉ d'un point (« autre » = l'e-mail de Vinted, qui ne le nomme pas) ; '' = pas su.
+export const transporteurDuPoint = (p) => ((p && p.transporteurs) || []).find((k) => k && k !== 'autre') || '';
+// Les GROUPES : par transporteur, puis par point dans chaque transporteur. Un groupe se range par le colis le plus pressé
+// qu'il contient ; dans un point, les colis par échéance ; à clé égale, l'ordre d'arrivée (tri stable) puis le nom.
+// Rend [{ transp, cle, points: [{ p, cle, colis: [x…] }] }]. Les colis sont ceux que montre la carte (comptés + retenus).
+export function grouperBandes(points, maintenant = Date.now()) {
+  const nom = (p) => String((p && p.nom) || '');
+  const groupes = new Map();
+  for (const p of points || []) {
+    const d = colisDuPoint(p);
+    const colis = [...d.comptes, ...d.verif].map((x, i) => ({ x, i, k: cleUrgence(x, maintenant) })).sort((a, b) => a.k - b.k || a.i - b.i).map((o) => o.x);
+    if (!colis.length) continue;
+    const t = transporteurDuPoint(p);
+    if (!groupes.has(t)) groupes.set(t, []);
+    groupes.get(t).push({ p, cle: cleUrgence(colis[0], maintenant), colis });
+  }
+  const parCle = (a, b) => a.cle - b.cle || nom(a.p).localeCompare(nom(b.p), 'fr');
+  return [...groupes.entries()].map(([transp, pts]) => { pts.sort(parCle); return { transp, cle: pts[0].cle, points: pts }; })
+    // un transporteur pas su passe après les nommés à clé égale
+    .sort((a, b) => a.cle - b.cle || (a.transp ? 0 : 1) - (b.transp ? 0 : 1) || String(a.transp).localeCompare(String(b.transp)));
+}

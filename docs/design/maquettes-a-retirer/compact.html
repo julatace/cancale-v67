@@ -70,6 +70,32 @@ h1{font:700 34px/40px "Inter Display",Inter;letter-spacing:-.028em;padding:0 16p
 .tuile .pt{margin:2px 4px 0;font-size:12px}
 .tuile .trajet1{margin:auto 4px 0}
 .tuile .photo.vide span{display:none}
+/* ─ B2 : bandes groupées par transporteur puis point, QR au milieu ─ */
+.groupes{margin:12px 16px 0;display:flex;flex-direction:column;gap:14px}
+.tr-tete .logo{display:grid;width:28px;height:28px;border-radius:8px;overflow:hidden;box-shadow:var(--filet)}
+.tr-tete{display:flex;align-items:center;gap:8px;height:28px;padding:0 4px;font:600 13px/16px Inter;color:var(--g1)}
+.tr-tete .mono{width:24px;height:24px;border-radius:50%;background:#000;box-shadow:var(--filet);display:grid;place-items:center;font:600 9px/1 Inter;color:var(--blanc);letter-spacing:.03em}
+.pt-tete{display:flex;align-items:center;gap:6px;min-height:44px;margin:-6px 0 -4px;padding:0 4px;background:none;border:0;color:inherit;cursor:pointer;width:100%;text-align:left;font:inherit}
+.pt-tete b{font:600 15px/20px Inter;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pt-tete .chev{width:14px;height:14px;color:var(--g2);transition:transform .45s var(--res);flex:none}
+.pt-bloc.ouvert .pt-tete .chev{transform:rotate(90deg)}
+.pt-plus{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .45s var(--res),opacity .3s ease}
+.pt-bloc.ouvert .pt-plus{grid-template-rows:1fr;opacity:1}
+.pt-plus>div{overflow:hidden;min-height:0}
+.pt-ile{display:flex;align-items:center;gap:10px;margin:2px 0 8px;padding:8px 6px 8px 14px;border-radius:22px;background:#000;box-shadow:var(--filet)}
+.pt-ile .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font:400 13px/17px Inter;color:var(--g1)}
+.pt-ile .txt span+span{color:var(--g2);font-size:12px;line-height:16px}
+.pt-ile .rond{width:44px;height:44px;border-radius:50%;background:var(--blanc);color:#000;display:grid;place-items:center;flex:none}
+.pt-bloc+.pt-bloc{margin-top:6px}
+.b2{position:relative;display:flex;align-items:center;gap:9px;height:72px;padding:0 14px 0 10px;border-radius:24px;background:var(--carte);box-shadow:var(--filet),var(--reflet)}
+.b2+.b2{margin-top:6px}
+.b2 .photo{width:48px;height:48px;border-radius:14px}.b2 .photo.vide span{display:none}
+.b2 .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.b2 .code{font-size:22px;line-height:26px}
+.b2 .titre{font:400 11.5px/14px Inter;color:var(--g2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b2 .qr{flex:none;width:42px;height:42px;border-radius:10px;background:#fff;padding:4px;box-shadow:0 0 0 .5px rgb(255 255 255/.2)}.b2 .qr svg{width:100%;height:100%;display:block}
+.b2 .qr-vide{flex:none;width:44px}
+.b2 .droite{flex:none;width:92px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}.b2 .droite .trajet1{width:92px}.b2 .mots{font-size:12px;line-height:15px}
 /* ─ la feuille ─ */
 .voile{position:absolute;inset:0;z-index:70;background:rgb(0 0 0/.55)}
 .feuille{position:absolute;left:0;right:0;bottom:0;z-index:71;background:var(--carte);border-radius:44px 44px 0 0;box-shadow:var(--filet),var(--reflet),0 -24px 60px rgb(0 0 0/.6);padding:8px 16px 28px}
@@ -100,30 +126,32 @@ h1{font:700 34px/40px "Inter Display",Inter;letter-spacing:-.028em;padding:0 16p
 // code de retrait) — sinon tuile neutre « pas relié » ; photos CC0 (mode exemple).
 const PH = (f) => `../../../public/exemple/${f}-400.webp`;
 const COLIS = [
-  { point: 'Bar du Dernier Jour', mono: 'MR', transporteur: 'Mondial Relay', adresse: '12 rue des Halles, 56000 Vannes', horaires: 'Aujourd’hui 9 h – 19 h',
+  { point: 'Bar du Dernier Jour', mono: 'MR', cle: 'mondialrelay', transporteur: 'Mondial Relay', adresse: '12 rue des Halles, 56000 Vannes', horaires: 'Aujourd’hui 9 h – 19 h',
     code: ['31', '41'], suivi: '4830 1977 52', qr: 1, etapes: ['25 nov. 18:40', '26 nov. 07:02', '28 nov. 14:12', null],
-    arrive: '28 nov.', limite: '3 déc.', limSrc: 'lue', reste: .06, mots: 'Dernier jour', urgent: 1, il: '4 min', src: 'suivi transporteur', par: 'n° de suivi',
+    arrive: '28 nov.', limiteJ: 0, limite: '3 déc.', limSrc: 'lue', reste: .06, mots: 'Dernier jour', urgent: 1, il: '4 min', src: 'suivi transporteur', par: 'n° de suivi',
     achat: { titre: 'Adidas Samba OG', taille: '42', prix: '62,00 €', photo: PH('adidas-samba-og-blanche') } },
-  { point: 'Relais du Marché', mono: 'CP', transporteur: 'Chronopost', adresse: '3 place du Marché, 56000 Vannes', horaires: null,
+  { point: 'Relais du Marché', mono: 'CP', cle: 'chronopost', transporteur: 'Chronopost', adresse: '3 place du Marché, 56000 Vannes', horaires: null,
     code: ['978', '216'], suivi: 'XW 1928 3746 5TS', qr: 1, etapes: [null, '29 nov. 09:15', '1 déc. 10:30', null],
-    arrive: '1 déc.', limite: '5 déc.', limSrc: 'estimee', reste: .5, mots: '≈ 2 jours', il: '12 min', src: 'e-mail', par: 'code de retrait',
+    arrive: '1 déc.', limiteJ: 2, limite: '5 déc.', limSrc: 'estimee', reste: .5, mots: '≈ 2 jours', il: '12 min', src: 'e-mail', par: 'code de retrait',
     achat: { titre: 'New Balance 550', taille: '43', prix: '89,00 €', photo: PH('new-balance-550-blanche-bordeaux') } },
-  { point: 'Relais du Marché', mono: 'CP', transporteur: 'Chronopost', adresse: '3 place du Marché, 56000 Vannes', horaires: null,
+  { point: 'Relais du Marché', mono: 'CP', cle: 'chronopost', transporteur: 'Chronopost', adresse: '3 place du Marché, 56000 Vannes', horaires: null,
     code: ['AB12', 'CD34', 'EF'], suivi: 'XW 1928 3746 7TS', qr: 0, etapes: [null, '29 nov. 09:15', '1 déc. 10:30', null],
-    arrive: '1 déc.', limite: '5 déc.', limSrc: 'estimee', reste: .5, mots: '≈ 2 jours', il: '12 min', src: 'e-mail', par: null, compte: 'vendeur_2', achat: null },
-  { point: 'Épicerie du Canal', mono: 'VG', transporteur: 'Vinted Go', adresse: '40 quai du Canal, 56000 Vannes', horaires: null,
+    arrive: '1 déc.', limiteJ: 2, limite: '5 déc.', limSrc: 'estimee', reste: .5, mots: '≈ 2 jours', il: '12 min', src: 'e-mail', par: null, compte: 'vendeur_2', achat: null },
+  { point: 'Épicerie du Canal', mono: 'VG', cle: 'vinted', transporteur: 'Vinted Go', adresse: '40 quai du Canal, 56000 Vannes', horaires: null,
     code: ['27', '18'], suivi: null, qr: 1, etapes: ['30 nov. 11:20', '1 déc. 06:48', '2 déc. 16:05', null],
-    arrive: '2 déc.', limite: null, limSrc: null, reste: null, mots: 'Délai pas connu', il: '1 h', src: 'Vinted', par: 'n° de sa commande',
+    arrive: '2 déc.', limiteJ: null, limite: null, limSrc: null, reste: null, mots: 'Délai pas connu', il: '1 h', src: 'Vinted', par: 'n° de sa commande',
     achat: { titre: 'Adidas Forum Low', taille: '41', prix: '55,00 €', photo: PH('adidas-forum-low-blanche') } },
-  { point: 'Librairie du Port', mono: 'MR', transporteur: 'Mondial Relay', adresse: '7 rue du Port, 56100 Lorient', horaires: 'Fermé · ouvre à 9 h',
+  { point: 'Librairie du Port', mono: 'MR', cle: 'mondialrelay', transporteur: 'Mondial Relay', adresse: '7 rue du Port, 56100 Lorient', horaires: 'Fermé · ouvre à 9 h',
     code: ['77', '88'], suivi: '0042 7781 93', qr: 1, etapes: ['22 nov. 15:02', '23 nov. 08:30', '26 nov. 12:44', null],
-    arrive: '26 nov.', limite: '1 déc.', limSrc: 'lue', reste: 0, mots: 'Délai dépassé', depasse: 1, il: '25 min', src: 'suivi transporteur', par: 'n° de suivi',
+    arrive: '26 nov.', limiteJ: -2, limite: '1 déc.', limSrc: 'lue', reste: 0, mots: 'Délai dépassé', depasse: 1, il: '25 min', src: 'suivi transporteur', par: 'n° de suivi',
     verif: 'Délai passé de 2 jours : le colis est peut-être reparti. Regarde le suivi du transporteur.',
     achat: { titre: 'Adidas SL 72 OG', taille: '44', prix: '70,00 €', photo: PH('adidas-sl-72-og-rouge') } },
 ];
 const q = new URLSearchParams(location.search); const V = q.get('v') || 'A', E = q.get('e') || '';
 const qr = (g) => { let s = '<svg viewBox="0 0 21 21" shape-rendering="crispEdges">', x = g; const oeil = (i, j) => { for (const [a, b] of [[0, 0], [14, 0], [0, 14]]) { const u = i - a, w = j - b; if (u >= 0 && u < 7 && w >= 0 && w < 7) return (u === 0 || u === 6 || w === 0 || w === 6 || (u > 1 && u < 5 && w > 1 && w < 5)) ? 1 : 0; } return -1; };
   for (let i = 0; i < 21; i++) for (let j = 0; j < 21; j++) { x = (x * 1103515245 + 12345) & 0x7fffffff; const o = oeil(i, j); if (o === 1 || (o === -1 && (x >> 9) % 2)) s += `<rect x="${i}" y="${j}" width="1" height="1"/>`; } return s + '</svg>'; };
+// Les logos des transporteurs : les MÊMES tuiles que l'app (src/transporteursVisuels.js `svgMarque`, 28 px).
+const LOGOS = {"mondialrelay": "<svg viewBox=\"0 0 32 32\" width=\"28\" height=\"28\" aria-hidden=\"true\" focusable=\"false\" data-marque=\"mondialrelay\" style=\"display:block;border-radius:7px;flex:none;overflow:hidden\"><rect width=\"32\" height=\"32\" rx=\"8\" fill=\"#C8105F\"/><circle cx=\"15.2\" cy=\"7.7\" r=\"2.5\" fill=\"#FFFFFF\"/><path d=\"M10 28.8V19.6A7 7 0 0 1 17 12.6H19.6V17.2H17.4A2.6 2.6 0 0 0 14.8 19.8V26.6Z\" fill=\"#FFFFFF\"/><rect x=\"19.6\" y=\"12.6\" width=\"4.8\" height=\"4.6\" fill=\"#F4B9CC\"/><rect x=\".5\" y=\".5\" width=\"31\" height=\"31\" rx=\"7.6\" fill=\"none\" stroke=\"#7F7F7F\" stroke-opacity=\".3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg>", "chronopost": "<svg viewBox=\"0 0 32 32\" width=\"28\" height=\"28\" aria-hidden=\"true\" focusable=\"false\" data-marque=\"chronopost\" style=\"display:block;border-radius:7px;flex:none;overflow:hidden\"><rect width=\"32\" height=\"32\" rx=\"8\" fill=\"#FFFFFF\"/><g transform=\"translate(5 4.4) scale(.55)\"><path fill=\"#009BDE\" d=\"M20 0L40 11V30.5L20 42L0 30.5V11Z\"/><path fill=\"#006FB1\" d=\"M0 11.2L20 21.8V42L0 30.5Z\"/><path d=\"M0 11.2L20 21.8V42M20 21.8L31.6 15.4\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.8\"/></g><rect x=\".5\" y=\".5\" width=\"31\" height=\"31\" rx=\"7.6\" fill=\"none\" stroke=\"#7F7F7F\" stroke-opacity=\".3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg>", "vinted": "<svg viewBox=\"0 0 32 32\" width=\"28\" height=\"28\" aria-hidden=\"true\" focusable=\"false\" data-marque=\"vinted\" style=\"display:block;border-radius:7px;flex:none;overflow:hidden\"><rect width=\"32\" height=\"32\" rx=\"8\" fill=\"#007782\"/><g transform=\"translate(5 5) scale(.92)\"><path fill=\"#FFFFFF\" d=\"M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.99 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.63 0 19.317 0z\"/></g><rect x=\".5\" y=\".5\" width=\"31\" height=\"31\" rx=\"7.6\" fill=\"none\" stroke=\"#7F7F7F\" stroke-opacity=\".3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg>", "relaiscolis": "<svg viewBox=\"0 0 32 32\" width=\"28\" height=\"28\" aria-hidden=\"true\" focusable=\"false\" data-marque=\"relaiscolis\" style=\"display:block;border-radius:7px;flex:none;overflow:hidden\"><rect width=\"32\" height=\"32\" rx=\"8\" fill=\"#FFFFFF\"/><text x=\"16\" y=\"14.6\" text-anchor=\"middle\" fill=\"#1D1D1F\" font-family=\"-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif\" font-weight=\"800\" font-size=\"8.8\" letter-spacing=\"-0.3\" textLength=\"22\" lengthAdjust=\"spacingAndGlyphs\">Relais</text><text x=\"16\" y=\"24.4\" text-anchor=\"middle\" fill=\"#1D1D1F\" font-family=\"-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif\" font-weight=\"800\" font-size=\"8.8\" letter-spacing=\"-0.3\" textLength=\"20\" lengthAdjust=\"spacingAndGlyphs\">Colis</text><rect x=\".5\" y=\".5\" width=\"31\" height=\"31\" rx=\"7.6\" fill=\"none\" stroke=\"#7F7F7F\" stroke-opacity=\".3\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/></svg>"};
 const I = {
   boite: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg>',
   carte: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2.5 5.2 7.3 3l5.4 2.2L17.5 3v11.8l-4.8 2.2-5.4-2.2-4.8 2.2z"/><path d="M7.3 3v11.8M12.7 5.2V17" opacity=".7"/></svg>',
@@ -167,9 +195,19 @@ if (V === 'C') {
   const tuile = (c) => `<div class="tuile"><div class="haut-t">${photo(c)}<div style="min-width:0">${mots(c)}<div class="cap">vérifié ${c.il}</div></div></div>${code(c)}<span class="pt">${c.point}</span>${trajet1(c)}</div>`;
   h = `<div class="ecran">${enTete}<div class="grille">${COLIS.map(tuile).join('')}</div>${onglets}${E === 'feuille' ? feuille(COLIS[1], 1) : ''}</div>`;
 }
+if (V === 'B2') {
+  // tri : groupes de transporteur rangés par leur limite la plus urgente, points de même, colis par limite ; limite inconnue en dernier
+  const cle = (c) => c.limiteJ ?? 99;
+  const parTr = {}; COLIS.forEach((c, i) => { c.i = i; (parTr[c.transporteur] ||= {}); (parTr[c.transporteur][c.point] ||= []).push(c); });
+  const trs = Object.entries(parTr).map(([t, pts]) => { const P = Object.entries(pts).map(([p, cs]) => ({ p, cs: cs.sort((a, b) => cle(a) - cle(b)) })).sort((a, b) => cle(a.cs[0]) - cle(b.cs[0])); return { t, P, k: cle(P[0].cs[0]) }; }).sort((a, b) => a.k - b.k);
+  const bande = (c) => `<div class="b2" data-k="${cle(c)}">${photo(c)}<div class="col">${code(c)}<span class="titre">${c.achat ? c.achat.titre + ' · ' + c.achat.taille : 'Achat pas relié'}</span></div>${c.qr ? `<span class="qr">${qr(c.i * 31 + 7)}</span>` : ''}<div class="droite">${mots(c)}${trajet1(c)}<span class="cap">vérifié ${c.il}</span></div></div>`;
+  h = `<div class="ecran">${enTete}<div class="groupes">${trs.map(({ t, P }) => `<section><div class="tr-tete">${LOGOS[P[0].cs[0].cle] ? `<span class="logo">${LOGOS[P[0].cs[0].cle]}</span>` : `<span class="mono">${P[0].cs[0].mono}</span>`}${t}</div>
+    ${P.map(({ p, cs }, j) => `<div class="pt-bloc${E === 'ouvert' && t === trs[0].t && j === 0 ? ' ouvert' : ''}"><button type="button" class="pt-tete" aria-expanded="${E === 'ouvert' && t === trs[0].t && j === 0}"><b>${p}</b><svg class="chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l4 4-4 4"/></svg></button><div class="pt-plus"><div><div class="pt-ile"><div class="txt">${cs[0].adresse ? `<span>${cs[0].adresse}</span>` : ''}${cs[0].horaires ? `<span>${cs[0].horaires}</span>` : ''}</div><span class="rond" aria-label="Itinéraire">${I.carte}</span></div></div></div>${cs.map(bande).join('')}</div>`).join('')}</section>`).join('')}</div>${onglets}${E === 'feuille' ? feuille(COLIS[0], 0) : ''}</div>`;
+}
 document.getElementById('app').innerHTML = h;
 const ajuster = () => document.querySelectorAll('.code').forEach((el) => { el.classList.remove('casse'); el.style.fontSize = ''; el.style.lineHeight = '';
   let t = parseFloat(getComputedStyle(el).fontSize); while (el.scrollWidth > el.clientWidth + .5 && t > 16) { t -= 1; el.style.fontSize = t + 'px'; el.style.lineHeight = Math.round(t * 1.18) + 'px'; }
   if (el.scrollWidth > el.clientWidth + .5) el.classList.add('casse'); });
 if (q.get('mut') !== 'sans-ajuste') ajuster();
+document.querySelectorAll('.pt-tete').forEach((b) => b.addEventListener('click', () => { const o = b.parentElement.classList.toggle('ouvert'); b.setAttribute('aria-expanded', String(o)); }));
 </script></body></html>

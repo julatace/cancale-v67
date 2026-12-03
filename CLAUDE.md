@@ -490,7 +490,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **3 déc. · Style des pop-up partout ; À retirer : maquettes compactes en attente de SON choix** (A/B/C). `2026-12-03-style-ile.md` §8-9. Geste : choisir.
+- **3 déc. · Style des pop-up partout ; À retirer en BANDES (son choix B)** : par transporteur (logo) puis point (adresse au toucher), QR au milieu, photo par identité. `2026-12-03-style-ile.md` §8-10.
 - **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
