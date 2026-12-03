@@ -71,6 +71,7 @@ export default {
   "et.statut.enligne": "Online",
   "et.statut.aposter": "Da pubblicare",
   "et.statut.vendue": "Venduto, da spedire",
+  "et.filtre.vendue": "Da spedire",
   "et.case.vendue": "Venduto",
   "et.libre": "Posto libero — ripiano {r}, posto {c}",
   "et.ou": "ripiano {r}, posto {c}",

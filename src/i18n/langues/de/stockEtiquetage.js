@@ -71,6 +71,7 @@ export default {
   "et.statut.enligne": "Online",
   "et.statut.aposter": "Zu posten",
   "et.statut.vendue": "Verkauft, zu versenden",
+  "et.filtre.vendue": "Zu versenden",
   "et.case.vendue": "Verkauft",
   "et.libre": "Freier Platz — Fach {r}, Platz {c}",
   "et.ou": "Fach {r}, Platz {c}",

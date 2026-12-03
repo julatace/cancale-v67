@@ -71,6 +71,7 @@ export default {
   "et.statut.enligne": "Listed",
   "et.statut.aposter": "To post",
   "et.statut.vendue": "Sold, to ship",
+  "et.filtre.vendue": "To ship",
   "et.case.vendue": "Sold",
   "et.libre": "Empty spot — shelf {r}, spot {c}",
   "et.ou": "shelf {r}, spot {c}",

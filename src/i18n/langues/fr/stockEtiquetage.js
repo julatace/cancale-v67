@@ -71,6 +71,7 @@ export default {
   "et.statut.enligne": "En ligne",
   "et.statut.aposter": "À poster",
   "et.statut.vendue": "Vendu, à expédier",
+  "et.filtre.vendue": "À expédier",
   "et.case.vendue": "Vendu",
   "et.libre": "Place libre — étage {r}, place {c}",
   "et.ou": "étage {r}, place {c}",

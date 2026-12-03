@@ -152,8 +152,10 @@ async function stock(b, port, { tel, sombre, nom, reduit = false }) {
   dit(!g.contr.length, `${t} : Q — textes de l'écran ≥ 4,5:1`, JSON.stringify(g.contr));
   const rien = await pg.evaluate(() => ({ seance: !!document.querySelector('[data-sr-seance] [data-sr-courant]'), propose: !!document.querySelector('[data-sr-propose]') }));
   dit(!rien.seance && !rien.propose, `${t} : R1 — « Ranger » n'apparaît pas tant qu'on ne le demande pas`, JSON.stringify(rien));
-  const rangees = await pg.evaluate(() => [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger]')].map((e) => ({ k: e.getAttribute('data-sm-ranger'), fin: (e.querySelector('.sm-ranger-fin') || {}).textContent || '' })));
-  dit(rangees.length >= 5 && rangees.every((x) => x.fin === 'Ranger'), `${t} : R2 — « À ranger » : une rangée par article, « Ranger » au bout`, rangees.map((x) => x.k).join(','));
+  // (3 déc., Julien : « Moche ») Plus le mot vert « Ranger » répété au bout de chaque rangée : un chevron ; la rangée ENTIÈRE range
+  // et son nom le dit (« Ranger N°… »). Seule cette attente change.
+  const rangees = await pg.evaluate(() => [...document.querySelectorAll('[data-sr-groupe="aranger"] [data-sm-ranger]')].map((e) => ({ k: e.getAttribute('data-sm-ranger'), nom: e.getAttribute('aria-label') || '', mot: !!e.querySelector('.sm-ranger-fin') })));
+  dit(rangees.length >= 5 && rangees.every((x) => /^Ranger N°/.test(x.nom) && !x.mot), `${t} : R2 — « À ranger » : une rangée par article, qui se nomme « Ranger N°… » (plus le mot répété)`, rangees.map((x) => x.k).join(','));
   dit(g.sw <= g.iw && g.pleins <= 1 && !g.petits.length, `${t} : Q — pas de défilement de côté, un plein au plus, cibles ≥ 44`, JSON.stringify({ sw: g.sw, iw: g.iw, pleins: g.pleins, petits: g.petits.slice(0, 4) }));
   // R2 suite : le toucher de la rangée N°83 ouvre la séance sur N°83 (pas sur le premier de la liste).
   await toucher(pg, tel, '[data-sm-ranger="83"]');
