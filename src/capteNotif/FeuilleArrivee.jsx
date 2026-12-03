@@ -50,6 +50,7 @@ import { mouvementReduit } from '../natif/Jeu.jsx';
 import { SELECT_JOURNAL_CAPTE, CLE_VU_NUAGE, CLE_VU_ICI, PAR_GROUPE, fusionner, marqueur, depuis, groupes, lienDe, lienGroupe, vuJusqua, cleEntree } from './arrivee.js';
 import { detailPropre, detailsDepuis, regrouper } from './details.js';
 import { capteCoupe, SORTES_CAPTE } from './regle.js';
+import { ContenuCarte, origineDe } from './CarteCapte.jsx';
 import './capte.css';
 
 const RETOUR_MIN_MS = 2 * 60000;
@@ -82,28 +83,9 @@ const lireIci = () => { try { const v = Number(localStorage.getItem(CLE_VU_ICI))
 const ecrireIci = (t) => { try { localStorage.setItem(CLE_VU_ICI, String(Math.round(t))); } catch (_) {} };
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: String(q).replace(/^\//, '') })); } catch (_) {} };
 
-function ilYa(t, maintenant) {
-  const m = Math.max(0, Math.round((maintenant - t) / 60000));
-  if (m < 1) return tr('capte.arrivee.aLinstant');
-  if (m < 60) return tr('capte.arrivee.minutes', { n: m });
-  const h = Math.round(m / 60);
-  if (h < 24) return tr('capte.arrivee.heures', { n: h });
-  return tr('capte.arrivee.jours', { n: Math.round(h / 24) });
-}
-const SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
-// (25 nov.) L'icône de chaque sorte (noms d'ICON_PATHS) : le médaillon de la carte quand aucune photo n'est connue.
-const ICONE = { refus: 'alert', ventes: 'cash', codes: 'pin', bordereaux: 'box', achats: 'bag', offres: 'tag', messages: 'chat', versements: 'wallet', numerotes: 'tag', annonces: 'tag' };
 const DETAILS_MAX_MS = 1500;   // ce qui n'est pas lu à temps reste nu (jamais plus d'attente devant la feuille)
 const ECLAT_MS = 380;          // « Tout vu » : l'éclat, puis la feuille se ferme
 const vibrer = () => { try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10); } catch (_) {} };
-const euros = (v) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'EUR', maximumFractionDigits: v % 1 ? 2 : 0 }).format(v); } catch (_) { return v + ' €'; } };
-
-// Une image (photo d'article, photo de profil) ; une adresse qui ne charge pas ⇒ rien (l'icône de la sorte reste dessous).
-function Image({ src, className, attrs = null }) {
-  const [rate, setRate] = React.useState(false);
-  if (!src || rate) return null;
-  return <img className={className} src={src} alt="" referrerPolicy="no-referrer" decoding="async" draggable="false" onError={() => setRate(true)} {...(attrs || {})}/>;
-}
 
 // Props (toutes données par App.jsx — ce module n'importe pas App.jsx) :
 //   lire(query) → Promise<rows|null> · load(k, d) · save(k, v) · onCloudReady(f) → off
@@ -184,8 +166,11 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
       if (!neuves.length) return;
       // Un refus de Vinted (pause, vérification…) ou un numéro posé : le toast ne sait pas le dire ⇒ la feuille, tout de suite.
       if (!neuves.every((e) => SORTES_CAPTE.includes(e.s))) { feuille = true; return; }
-      const lots = lotsDirect(neuves, ref.current.nomCompte || (() => ''));
-      try { window.dispatchEvent(new CustomEvent('vrm:capte-direct', { detail: { lots } })); } catch (_) {}
+      const nc = ref.current.nomCompte || (() => '');
+      const lots = lotsDirect(neuves, nc);
+      // (3 déc., popups-beaux) Les entrées elles-mêmes (identités) : le toast en fait une carte chacune (photo, titre, prix).
+      const entrees = neuves.slice().sort((a, b) => b.t - a.t).slice(0, 20).map((e) => Object.assign({}, e, { nom: nc(e.p, e.c) || '' }));
+      try { window.dispatchEvent(new CustomEvent('vrm:capte-direct', { detail: { lots, entrees } })); } catch (_) {}
       poserVu(vuJusqua(neuves, 0));
     } finally { enCours.current = false; if (feuille) verifier(); }
   }, [pret, vuLu, poserVu, verifier]);
@@ -241,60 +226,38 @@ export default function FeuilleArrivee({ pret = false, lire, load, save, onCloud
   // (Notre propre feuille entre dans la pile des feuilles ouvertes : une fois montrée, on ne se cache plus.)
   if (!montre) return null;
   const n = montre.entrees.length;
-  const meta = (e) => [nomCompte(e.p, e.c) || '', SITE[e.p], ilYa(e.t, montre.at)].filter(Boolean).join(' · ');
+  // (3 déc., popups-beaux) Chaque nouveauté est la carte du toast (./CarteCapte.jsx) : miniature, titre de la paire,
+  // « Vendu · 80 € » en gros, compte · site · heure en petit. La cascade : 15 ms d'une carte à l'autre, 4 au plus (src/CLAUDE.md).
+  const origine = (e) => origineDe(e.p, nomCompte(e.p, e.c) || '');
   const libelle = (g, e) => tr(g.s === 'refus' ? `capte.arrivee.refus.${e.q || 'pause'}` : `capte.arrivee.un.${g.s}`);
-  let rang = 0;   // la cascade : 40 ms d'une carte à l'autre, 120 ms au plus (src/CLAUDE.md)
-  const cascade = () => ({ '--vrm-arr-i': Math.min(3, rang++) });
-  const vignette = (s, enfants = null) => (
-    <span className="vrm-arr-vignette" data-sorte={s}>
-      <span className="vrm-arr-vignette-icone" aria-hidden="true"><Glyphe nom={ICONE[s] || 'bell2'} taille={22}/></span>
-      {enfants}
-    </span>
-  );
-  const fin = <span className="vrm-arr-chevron" aria-hidden="true"><Glyphe nom="chevron" taille={16}/></span>;
-  const carte = (g, e, d) => {
-    const nature = libelle(g, e);
-    const titre = d.nom || d.titre || nature;
-    // La 2e ligne : l'extrait (un message), l'offre, sinon ce que c'est (« Nouvelle vente · 45 € ») ; jamais deux fois le titre.
-    const second = d.extrait ? d.extrait
-      : d.offre ? tr('capte.arrivee.offre', { montant: euros(d.offre) })
-      : [titre !== nature ? nature : '', d.prix ? euros(d.prix) : ''].filter(Boolean).join(' · ');
-    return (
-      <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte" style={cascade()} onClick={() => ouvrir(lienDe(e))}
-        data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-carte="" data-capte-pseudo={d.nom || undefined}
-        data-capte-photo={d.photo ? '1' : '0'} data-capte-extrait={d.extrait ? '1' : '0'}>
-        {vignette(g.s, <Image src={d.photo} className="vrm-arr-photo" attrs={{ 'data-capte-photo-img': '' }}/>)}
-        <span className="vrm-arr-corps">
-          <span className="vrm-arr-titre">{titre}</span>
-          {second ? <span className="vrm-arr-extrait" data-capte-second="" data-capte-offre={d.offre && !d.extrait ? '1' : undefined}>{second}</span> : null}
-          <span className="vrm-arr-meta">{meta(e)}</span>
-        </span>
-        {fin}
-      </button>
-    );
-  };
-  const ligne = (g, e) => (
-    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte" data-nue="" style={cascade()} onClick={() => ouvrir(lienDe(e))}
-      data-capte-ligne={g.s} data-capte-lien={lienDe(e)}>
-      {vignette(g.s)}
-      <span className="vrm-arr-corps"><span className="vrm-arr-titre">{libelle(g, e)}</span><span className="vrm-arr-meta">{meta(e)}</span></span>
-      {fin}
+  let rang = 0;
+  const cascade = () => ({ '--vrm-arr-i': Math.min(4, rang++) });
+  const carte = (g, e, d) => (
+    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-cc" style={cascade()} onClick={() => ouvrir(lienDe(e))}
+      data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-carte="" data-capte-pseudo={d.nom || undefined}
+      data-capte-photo={d.photo ? '1' : '0'} data-capte-extrait={d.extrait ? '1' : '0'}>
+      <ContenuCarte s={g.s} d={d} tr={tr} origine={origine(e)} t={e.t} maintenant={montre.at} nature={libelle(g, e)}/>
     </button>
   );
-  // Plusieurs nouveautés dont VRM ne sait rien de plus, même site, même compte : UNE ligne (« 3 messages »), jamais N lignes identiques.
+  const ligne = (g, e) => (
+    <button key={e.p + e.c + e.id} type="button" className="vrm-arr-carte vrm-cc" data-nue="" style={cascade()} onClick={() => ouvrir(lienDe(e))}
+      data-capte-ligne={g.s} data-capte-lien={lienDe(e)} data-capte-photo="0">
+      <ContenuCarte s={g.s} tr={tr} origine={origine(e)} t={e.t} maintenant={montre.at} nature={libelle(g, e)}/>
+    </button>
+  );
+  // Plusieurs nouveautés dont VRM ne sait rien de plus, même site, même compte : UNE carte (« 3 messages »), jamais N cartes identiques.
   const lot = (g, x) => {
     const q = lienGroupe({ s: g.s, entrees: x.entrees });
     return (
-      <button key={'lot' + x.p + x.c} type="button" className="vrm-arr-carte" data-nue="" style={cascade()} onClick={() => ouvrir(q)}
-        data-capte-lot={g.s} data-n={String(x.entrees.length)} data-capte-lien={q}>
-        {vignette(g.s, <span className="vrm-arr-pile" aria-hidden="true">{x.entrees.length}</span>)}
-        <span className="vrm-arr-corps"><span className="vrm-arr-titre">{tr(`capte.arrivee.g.${g.s}`, { n: x.entrees.length })}</span><span className="vrm-arr-meta">{meta(x.entrees[0])}</span></span>
-        {fin}
+      <button key={'lot' + x.p + x.c} type="button" className="vrm-arr-carte vrm-cc" data-nue="" style={cascade()} onClick={() => ouvrir(q)}
+        data-capte-lot={g.s} data-n={String(x.entrees.length)} data-capte-lien={q} data-capte-photo="0">
+        <ContenuCarte s={g.s} tr={tr} origine={origine(x.entrees[0])} t={x.entrees[0].t} maintenant={montre.at} pile={x.entrees.length}
+          titre={tr(`capte.arrivee.g.${g.s}`, { n: x.entrees.length })} fort={null}/>
       </button>
     );
   };
   return (
-    <Feuille ouverte onFermer={fermer} titre={tr('capte.arrivee.titre')} detentes={['moitie', 'pleine']} detente="moitie" className="vrm-arr-feuille"
+    <Feuille ouverte onFermer={fermer} titre={tr('capte.arrivee.titre')} detentes={['moitie', 'pleine']} detente={n > 3 ? 'pleine' : 'moitie'} className="vrm-arr-feuille"
       attrs={{ 'data-capte-arrivee': String(n) }}
       pied={<span className="vrm-arr-pied" data-eclat={eclat ? '1' : undefined}>
         <Bouton variante="teinte" large onClick={toutVu} icone={eclat ? <span className="vrm-arr-coche"><Glyphe nom="check" taille={20}/></span> : null} attrs={{ 'data-capte-arrivee-vu': '' }}>{tr('capte.arrivee.toutVu')}</Bouton>

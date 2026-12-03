@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.517.0';
+const CODE_VERSION = '5.519.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -30155,6 +30155,7 @@ const CAPTE_PLATEFORMES = ['vinted', 'leboncoin', 'vestiaire'];
 const RE_ID_CAPTE = /^[\w:.@+-]{1,120}$/;
 let _chaineCapte = Promise.resolve();
 // `items` : des identités (chaîne) ou { id, t } (t = date de naissance, ms).
+const CAPTE_IDS_LOT = 5;   // 5.519 : les identités portées par un lot (par sorte)
 function annoncerCapte(plateforme, compte, sorte, items) {
   const run = _chaineCapte.then(() => annoncerCapteUn(plateforme, compte, sorte, items), () => annoncerCapteUn(plateforme, compte, sorte, items));
   _chaineCapte = run.then(() => {}, () => {});
@@ -30228,9 +30229,13 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
       if (l && !l.vu && now - Number(l.maj || 0) < CAPTE_LOT_MS) {
         l.n = Object.assign({}, l.n, { [sorte]: (Number((l.n || {})[sorte]) || 0) + n });
         l.relie = !!l.relie || relie; l.maj = now; lot = l;
+        if (!relie && nouveaux.length) { const ids = l.ids && typeof l.ids === 'object' ? l.ids : {}; ids[sorte] = [...(Array.isArray(ids[sorte]) ? ids[sorte] : []), ...nouveaux].slice(-CAPTE_IDS_LOT); l.ids = ids; }   // 5.518
       } else {
         // (Ce qui arrive pendant que le popup est affiché, la carte l'AJOUTE à ce qu'elle montre.)
         lot = { lot: now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), p: plateforme, compte: c, relie, n: { [sorte]: n }, at: now, maj: now, vu: false };
+        // 5.519 (3 déc., popups-beaux) : les IDENTITÉS nouvelles (5 par sorte au plus), pour que l'app fasse une carte par
+        // nouveauté (photo, titre, prix de CETTE commande) ; jamais à la connexion (« 14 annonces lues » n'est pas du neuf).
+        if (!relie && nouveaux.length) lot.ids = { [sorte]: nouveaux.slice(-CAPTE_IDS_LOT) };
       }
       lots[cle] = lot;
     }
@@ -30411,7 +30416,10 @@ const CAPTE_REFUS = { pause: 'pause', captcha: 'captcha', prudence: 'prudence', 
 async function lotCaptePublic(l) {
   const n = {};
   for (const s of CAPTE_SORTES) { const v = Number((l.n || {})[s]) || 0; if (v > 0) n[s] = v; }
-  return { lot: String(l.lot), p: l.p, compte: String(l.compte), nom: await nomCompteCapte(l.p, l.compte), relie: !!l.relie, n, at: Number(l.at) || 0, maj: Number(l.maj) || 0 };
+  // 5.519 : les identités (forme stricte, 5 par sorte, seulement des sortes dites).
+  const ids = {};
+  for (const s of Object.keys(n)) { const v = l.ids && Array.isArray(l.ids[s]) ? l.ids[s].map(String).filter((id) => RE_ID_CAPTE.test(id)).slice(-CAPTE_IDS_LOT) : []; if (v.length) ids[s] = v; }
+  return Object.assign({ lot: String(l.lot), p: l.p, compte: String(l.compte), nom: await nomCompteCapte(l.p, l.compte), relie: !!l.relie, n, at: Number(l.at) || 0, maj: Number(l.maj) || 0 }, Object.keys(ids).length ? { ids } : {});
 }
 async function nomCompteCapte(p, compte) {
   try {
@@ -32822,7 +32830,12 @@ async function distPeutPartir(c, ouverts) {
     if (!ici.length) return { attend: 'absent' };
     if (ici[0].id !== c.compte) return { attend: 'autre-compte' };
     // L'onglet de travail : ouvert ou réutilisé par l'extension elle-même (épinglé, sans prendre la main) — jamais un autre compte.
-    if (!(await ongletVinted())) { const ot = await travailDabord({ uid: c.compte, dom: 'www.vinted.fr' }, null); if (!ot || ot.refus) return { attend: 'onglet' }; }
+    // ⚠️ 5.513 (3 déc., Julien : « sans avoir besoin d'être sur mon Vinted, quand l'extension est connectée, le message ne s'envoie
+    //    pas ») : avant, `travailDabord` exigeait déjà UN onglet vinted.fr ouvert (`pageVintedPour`) pour en ouvrir un — sans
+    //    onglet (fermé, ou déchargé par Chrome sur un vieil ordinateur), la commande restait « en attente » pour toujours, sans
+    //    un mot. Désormais l'extension ROUVRE elle-même vinted.fr (onglet épinglé en arrière-plan, ou recharge l'onglet déchargé)
+    //    quand le cookie de CE Chrome dit CE compte ; tout part toujours DE la page, compte revérifié au geste (§3).
+    if (!(await ongletVinted())) { const ot = await ouvrirVintedPourDistance(c.compte); if (!ot || ot.refus) return { attend: 'onglet' }; }
     return {};
   }
   if (c.site === 'leboncoin' ? (c.geste === 'prix' ? await pauseLbcPrix() : await pauseLbcMsg()) : await pauseVc()) return { attend: 'pause' };
@@ -32831,6 +32844,38 @@ async function distPeutPartir(c, ouverts) {
   if (ici[0].id !== c.compte) return { attend: 'autre-compte' };
   return {};
 }
+// 5.513 — L'ONGLET VINTED D'UNE COMMANDE À DISTANCE, ROUVERT PAR L'EXTENSION. Seulement quand le cookie vinted.fr de CE
+//    Chrome dit CE compte (jamais un autre) : un onglet du domaine déchargé par Chrome est rechargé ; sinon un onglet épinglé,
+//    en arrière-plan, sur la messagerie, devient l'onglet de travail (un seul onglet, pas deux). Rend { tabId } ou { refus }.
+async function ouvrirVintedPourDistance(uid) {
+  const acc = ((await getStoredAccounts().catch(() => [])) || []).find((a) => String(a.vinted_user_id) === String(uid));
+  const dom = (acc && acc.domain) || 'www.vinted.fr';
+  const actif = await avecDelai(compteConnecte(dom), 1500, null).catch(() => null);
+  if (!actif || String(actif) !== String(uid)) return { refus: 'compte' };
+  let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://*.vinted.com/*', 'https://*.vinted.it/*', 'https://*.vinted.de/*'] }); } catch (_) { tabs = []; }
+  const duDomaine = (t) => { try { return t && t.id != null && hoteSansWww(new URL(String(t.url || '')).hostname) === hoteSansWww(dom); } catch (_) { return false; } };   // un onglet déchargé (`discarded`) compte : il est rechargé
+  let t = (tabs || []).find((x) => x && duDomaine(x)) || null;
+  if (t && (t.status !== 'complete' || t.discarded)) {
+    try { if (chrome.tabs.reload) await chrome.tabs.reload(t.id); } catch (_) {}
+    noterDiag('distance_onglet_recharge');
+  } else if (!t) {
+    try { t = await chrome.tabs.create({ url: `https://${dom}/inbox`, pinned: true, active: false }); } catch (_) { t = null; }
+    if (!t || t.id == null) { noterDiag('distance_onglet_impossible'); return { refus: 'onglet' }; }
+    await poserOngletTravail({ tabId: t.id, fenetre: null, uid: String(uid), depuis: Date.now(), maj: Date.now() });
+    noterDiag('distance_onglet_ouvert');
+  }
+  if (!(await attendreOnglet(t.id, null, 30000))) return { refus: 'onglet' };
+  return { tabId: t.id };
+}
+// 5.513 — CE QUI RETIENT une commande À DISTANCE dans le Chrome qui A ce compte, DIT dans sa ligne (jamais l'état : elle reste
+//    « en attente », rien n'est parti) : avant, seule la présence le portait et l'app disait « en file » sans fin. Écrit une
+//    fois par raison (la même raison n'est pas réécrite), et jamais par un Chrome qui n'a pas ce compte (un autre profil).
+const DIST_RAISONS_RETENUE = {
+  onglet: "l'ordinateur n'a pas pu ouvrir vinted.fr sur ce compte — ouvre Vinted dans Chrome sur l'ordinateur ; rien n'est parti",
+  verification: "Vinted demande une vérification sur l'ordinateur — fais-la sur vinted.fr ; rien n'est parti",
+  pause: "Vinted a demandé de ralentir — ton message partira tout seul après la pause ; rien n'est parti",
+};
+function distRaisonRetenue(code) { return Object.prototype.hasOwnProperty.call(DIST_RAISONS_RETENUE, code) ? DIST_RAISONS_RETENUE[code] : ''; }
 // Une réponse d'un chemin existant ⇒ { etat: fait|refuse|incertain|attendre, code, raison, ... }.
 // 5.467 : une réponse Vestiaire « incertaine » ou « refusée après envoi » n'est JAMAIS « fait » (avant : `accepte: true` suffisait).
 function sensOffreVc(r) {
@@ -33036,7 +33081,14 @@ async function distanceTickUn(source) {
   for (const x of file) {
     if (Number(x.d.pasAvant) > t) { retenues.push({ id: x.id, code: String(x.d.attend || 'pas-avant') }); continue; }
     const p = await distPeutPartir(x.c, ouverts);
-    if (p.attend) { retenues.push({ id: x.id, code: p.attend }); continue; }
+    if (p.attend) {
+      retenues.push({ id: x.id, code: p.attend });
+      // 5.513 : la raison DITE à l'app, par le Chrome qui a CE compte seulement (une fois par raison).
+      const leMien = ouverts.some((o) => o && o.site === x.c.site && String(o.id) === String(x.c.compte));
+      const phrase = distRaisonRetenue(p.attend);
+      if (leMien && phrase && String(x.d.attend || '') !== p.attend) { await finirDist(x.id, moi, x.d, 'attente', { attend: p.attend, raison: phrase }, 'attente'); issues.push('dit:' + p.attend); }
+      continue;
+    }
     if (partie || (t < suivant && suivant - t < 10 * 60000)) { retenues.push({ id: x.id, code: 'en-cours' }); continue; }
     partie = x;
   }

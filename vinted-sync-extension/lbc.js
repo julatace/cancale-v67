@@ -249,6 +249,8 @@
   // Un message bref sur la page de dépôt (ce qui vient d'être rempli). Plus de
   // panneau : il vit seul, en bas, et disparaît. VRM Noir (§7).
   function toast(t) {
+    // 5.519 (3 déc., popups-beaux) : l'île dynamique de l'extension (vrm-ui.js `ile`), comme dans l'app.
+    if (globalThis.VRM_UI && globalThis.VRM_UI.ile) { globalThis.VRM_UI.ile(t); return; }
     try {
       const el = document.createElement('div');
       el.setAttribute('data-vrm', 'toast');

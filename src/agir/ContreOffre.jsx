@@ -33,6 +33,7 @@ export default function GesteContreOffre({ site, compte, offre, affiche = null, 
   const [force, setForce] = React.useState(false);
   const [feuille, setFeuille] = React.useState(null);   // { prixC, garde, sans }
   const [issue, setIssue] = React.useState(null);
+  const [envoyeC, setEnvoyeC] = React.useState(null);   // (3 déc., messages-beaux) le prix parti : « Contre-offre envoyée · 50 € »
   const [enCours, setEnCours] = React.useState(false);
   const surVue = React.useCallback((v) => { if (v === undefined || v === null) return; setEnCours(!suiviTermine(v)); }, []);
   const v = usePeutAgir(site, compte, gst, 'file');
@@ -42,7 +43,7 @@ export default function GesteContreOffre({ site, compte, offre, affiche = null, 
   const partir = async (prixC, confirmeC) => {
     if (enCours) return;
     setFeuille(null); setOuvert(false); setSaisi(''); setForce(false); setEnCours(true);
-    const r = await envoyer(prixC, confirmeC);
+    setEnvoyeC(prixC); const r = await envoyer(prixC, confirmeC);
     setIssue(r); if (!r || !r.ok) setEnCours(false);
   };
   // Un prix prêt : la garde dit s'il faut SA confirmation du chiffre (feuille), sinon il part d'un toucher.
@@ -79,7 +80,10 @@ export default function GesteContreOffre({ site, compte, offre, affiche = null, 
               attrs={{ 'data-agir-contre-envoyer': j.ok ? String(j.prix) : '', 'data-contre-envoyer': j.ok ? String(Math.round(j.prix * 100)) : '', 'aria-disabled': bloque ? 'true' : undefined }}>{j.ok ? tr('contre.envoyer', { prix: eur(j.prix) }) : tr('mparf.contre.proposer')}</BoutonAgir>
           </span>
         </div>) : null}
-      <IssueOuSuivi issue={issue} onVue={surVue} cles={cles || (offrir ? CLES_SUIVI_OFFRE : ATTENTE_CONTRE[site] ? { ...CLES_SUIVI_CONTRE, 'agir.suivi.attente': ATTENTE_CONTRE[site] } : CLES_SUIVI_CONTRE)}/>
+      {/* (3 déc., messages-beaux) Fait ⇒ « Contre-offre envoyée · 50 € · 14:02 » (« Offre envoyée » pour SON offre), horodaté ;
+          les autres états gardent leurs mots (le bon site nommé). Des `cles` propres à l'appelant : la phrase d'avant. */}
+      <IssueOuSuivi issue={issue} onVue={surVue} cles={cles || { ...(offrir ? CLES_SUIVI_OFFRE : ATTENTE_CONTRE[site] ? { ...CLES_SUIVI_CONTRE, 'agir.suivi.attente': ATTENTE_CONTRE[site] } : CLES_SUIVI_CONTRE), 'agir.suivi.fait': offrir ? 'beau.offre.envoyee' : 'beau.contre.envoyee' }}
+        beau={cles ? null : { forme: 'geste', vars: { prix: envoyeC != null ? eur(envoyeC / 100) : '—' } }}/>
       {feuille ? <Feuille ouverte titre={tr('contre.feuilleTitre', { prix: eurC(feuille.prixC) })} onFermer={() => setFeuille(null)}
         pied={<Bouton variante="plein" onClick={() => partir(feuille.prixC, !feuille.garde.ok && feuille.garde.aConfirmer ? feuille.prixC : null)} attrs={{ 'data-contre-confirmer': String(feuille.prixC), 'data-agir-contre-confirmer': String(feuille.prixC / 100), ...(!feuille.garde.ok ? { 'data-contre-garde': String(feuille.prixC) } : {}) }}>{tr('contre.feuilleOui', { prix: eurC(feuille.prixC) })}</Bouton>}>
         <p className="vrm-agir-feuille-p" data-contre-prix={String(feuille.prixC)}>{tr(offrir ? 'offre.acheteurPeut' : 'contre.acheteurPeut')}</p>
