@@ -112,7 +112,7 @@ function reglesApp() {
   let A = null; try { A = reglesApp(); } catch (e) { dit(false, 'les règles d’App.jsx s’exécutent', e.message); }
   const nomsOk = A && ['ventesDeclarables', 'caDeclarableParMois', 'montantPeriodeUrssaf', 'moisDeclare', 'bilanLignes', 'recuDuMois'].every((n) => typeof A[n] === 'function');
   dit(!!nomsOk, 'ventesDeclarables, caDeclarableParMois, montantPeriodeUrssaf, moisDeclare, bilanLignes, recuDuMois se lisent');
-  if (!D || !K || !nomsOk) { console.log(`\n❌ audit-argent-declaration : ${ko} rouge(s)`); process.exit(1); }
+  if (!D || typeof D.chiffreADeclarer !== 'function' || typeof D.serieDouzeMois !== 'function' || !K || !nomsOk) { console.log(`\n❌ audit-argent-declaration : ${ko} rouge(s)`); process.exit(1); }
 
   // Regardé le 3 décembre 2026 (Paris) : novembre est le dernier mois fini.
   const MAINT = new Date(2026, 11, 3, 15).getTime();
