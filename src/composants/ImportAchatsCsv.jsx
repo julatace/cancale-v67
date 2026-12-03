@@ -61,7 +61,7 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, captes 
       : null;
 
   return (
-    <Feuille ouverte onFermer={onFermer} titre={tr('aic.titre')} pied={pied} attrs={{ 'data-aic': fait ? 'fait' : fichier ? 'apercu' : 'choisir' }}>
+    <Feuille ouverte onFermer={onFermer} titre={tr('aic.titre')} pied={pied} attrs={{ 'data-aic': fait ? 'fait' : fichier ? 'apercu' : 'choisir', 'data-aic-captes': Array.isArray(captes) ? String(captes.length) : 'passu' }}>
       <div className="vrm-aic">
         {!fichier && !fait ? (
           <label className="vrm-aic-depot" data-aic-depot={survol ? 'survol' : ''}

@@ -49,7 +49,7 @@ if (process.argv.includes('--prouve')) {
     ['un capté remplacé / doublé', M, '    if (i != null) {\n      const su', '    if (false) {\n      const su'],
     ['un capté dont le suivi est écrasé', M, 'if (su && !out[i]._suiviImporte)', 'if (su)'],
     ['le prix sans le total du reçu', M, "const c = Number.isSafeInteger(o._totalImporteC) ? o._totalImporteC : centimesCsv(o.price && o.price.amount);", 'const c = centimesCsv(o.price && o.price.amount);'],
-    ['« Rôle » anglais pas reconnu', M, "en: ['role', 'side', 'user role', 'user side'] },", "en: [] },"],
+    ['clé anglaise « vinted_wording » pas reconnue', M, "en: ['vinted wording', 'vinted status text', 'status title', 'vinted message'] },", "en: ['status title'] },"],
     ['une saisie de prix écrasée', 'src/prixAchatRecu.js', "if (!vide(e.buyPrice)) continue;", ''],
     ['Achats sans le suivi importé', 'src/ecrans/Comptabilite.jsx', "|| o._suiviImporte || null", '|| null'],
     ['Achats sans les achats importés', 'src/ecrans/Comptabilite.jsx', "const f = fusionAchatsImportes(out, imp, { exclus: new Set([...soldTxns, ...masquesA]) });", 'const f = out;'],
