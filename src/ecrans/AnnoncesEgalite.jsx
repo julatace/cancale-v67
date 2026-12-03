@@ -18,7 +18,7 @@
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
 import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
-import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir } from '../agir/porte.js';   // (24 nov., lot agir-tout)
+import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, agirOuPanneau } from '../agir/porte.js';   // (24 nov., lot agir-tout)
 import { texteRaison } from '../agir/Agir.jsx';
 import { useComptesBloques } from '../compteBloqueEtat.js';
 import { etatLienLu, propositionLu, relierDepuisListe, queSurCeSite, ouvrirLiaison, abonnerLiaison, demanderLiaison } from '../liaisonEtat.js';   // (20 nov.) relier depuis la liste
@@ -28,6 +28,7 @@ import { tr } from '../i18n/index.js';
 import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/stockage.js';   // (28 nov., lot sneakers-cote)
 import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
+import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
 const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
 // (27 nov., choix de Julien) « Paires qui dorment » : LE plan (src/pairesDorment.js) et sa vue.
 import { planPairesDorment, selectCourbesPlan } from '../pairesDorment.js';
@@ -37,7 +38,7 @@ import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
 import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES } from '../articles/modele.js';
-import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues } from '../articles/sources.js';
+import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce } from '../articles/sources.js';
 import { venduesParMail, LIENS_VENTE_MAIL } from '../venteMailAnnonce.js';   // (24 nov.) l'annonce vendue par e-mail
 import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
@@ -61,6 +62,9 @@ import { enLitigeConnus, abonnerLitiges } from '../litigesEnCours.js';
 import { ACTIONS_EXTENSION, PANNEAU_DE_SELECTION } from '../actionsExtension.js';
 import { plusVue, joursPlusVue, CLE_PLUS_VUE_JOURS } from '../plusVue.js';   // (22 nov., choix 27) « Plus vue depuis N j »
 import { lireRelevesEnLigne } from '../plusVueLecture.js';
+import { propositionsBaisse, noterProposees, avecJamais, CLE_BAISSE_JAMAIS, CLE_BAISSE_PROPOSEES } from '../baisseProposee.js';   // (1er déc., lot baisse-notif)
+import { REGLE_CLE as CLE_REGLE_BAISSE } from '../reglesAuto.js';
+import { BaissesProposees } from '../natif/ecrans/BaissesProposees.jsx';
 import { courbesParCompte, jourParis } from '../essoufflement.js';   // (28 nov.) « S'essouffle » : LA règle (courbes plates, gain estimé)
 import { lireCourbesEssoufflement } from '../essoufflementLecture.js';
 import { useFiltrePlateforme, optionTableau } from '../natif/FiltrePlateformes.jsx';   // (25 nov.) le filtre par plateforme de l'onglet
@@ -202,7 +206,9 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
       etatDe: etatDeVc({ capturedAt: L.capturedAt, ventesLues: vcv }),
       numeroDe: (id, it) => numVcAnnonce(id, it, { ...(L.liens || {}) }, auto),
       vintedDe: (id) => { const x = liensVc[String(id)]; return x && typeof x === 'object' && x.item ? String(x.item) : ''; },
-      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR) }));
+      vieille: !(Number.isFinite(t) && Date.now() - t < JOUR),
+      // (1er déc.) Le compte d'une annonce lue sans compte : celui de SA vente (même article), sinon « Sans compte » dit.
+      compteDe: (id, it) => compteVcAnnonce(id, it, Array.isArray(vcv) && vcv[0] ? vcv[0].ventes : null) }));
   } else manque.push('vestiaire');
   // (22 nov.) Les ventes Vinted (second temps, après les preuves) : les comptes lus et leurs annonces fermées « vendue ».
   const vendusCtx = { comptes: Object.fromEntries(vinted.filter((c) => c.ok || c.bloque).map((c) => [c.uid, c.pseudo])), dressing: Object.fromEntries(vinted.map((c) => [c.uid, c.vendusDressing || []])) };
@@ -466,6 +472,34 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     return out.sort((p, q) => q.jours - p.jours);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modele, releves, prio, joursPV]);
+  // ── (1er déc., lot baisse-notif) « PERSONNE N'A VU CETTE ANNONCE DEPUIS N JOURS → BAISSER À X € ? » ── LA règle :
+  // src/baisseProposee.js (plus vue depuis N j, la règle de baisse du compte, son plancher, la garde du prix ; la règle
+  // ALLUMÉE sur un compte ⇒ rien ici, l'extension baisse déjà). Les NEUVES ouvrent leur période (`vrm_baisse_proposees`,
+  // tous ses appareils) et sont données au serveur qui sonne une fois (api/_lib/baisse-notif.js). « Baisser » : SA confirmation
+  // avant | après puis LA porte (l'extension, ses plafonds, le prix relu) — sinon le panneau ; « Ne plus proposer » : par identité.
+  const baisses = React.useMemo(() => {
+    if (!modele || !releves) return [];
+    const roles = load(CLE_ROLES_COMPTES, {}) || {};
+    return propositionsBaisse(modele.articles, { joursDe: plusVueAnnonce, regles: load(CLE_REGLE_BAISSE, null), jamais: load(CLE_BAISSE_JAMAIS, {}) || {},
+      proposees: load(CLE_BAISSE_PROPOSEES, {}) || {}, comptesExclus: new Set(Object.keys(roles).filter((u) => roles[u] === 'achats')) });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modele, releves, joursPV, tic]);
+  React.useEffect(() => {
+    const neuves = baisses.filter((p) => !p.deja);
+    if (!neuves.length || !lectureUtile(lu) || !AUTH.user?.id) return;
+    const r = noterProposees(load(CLE_BAISSE_PROPOSEES, {}) || {}, neuves);
+    save(CLE_BAISSE_PROPOSEES, r.proposees);   // la période s'ouvre AVANT l'appel : rejoué, rien ne repart (le serveur garde aussi la sienne)
+    const corps = { action: 'baisse', propositions: neuves.map((p) => ({ cle: p.cle, prixC: p.prixC, vouluC: p.vouluC, jours: p.jours, num: p.num, periode: p.periode })) };
+    try { fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(AUTH.session && AUTH.session.access_token ? { Authorization: `Bearer ${AUTH.session.access_token}` } : {}) }, body: JSON.stringify(corps) }).catch(() => {}); } catch (_) {}
+    setTic((t) => t + 1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baisses]);
+  const baisserPropose = (p) => agirOuPanneau({ site: 'vinted', compte: p.compte, distGeste: 'prix', geste: 'baisser', args: { id: p.id, prix: p.vouluC / 100, prixAvant: p.prixC / 100 }, num: p.num || '', avant: p.prixC / 100,
+    confirmer: () => askConfirm({ title: tr('baisseProp.confirmerTitre', { m: fmt(p.vouluC / 100) }), desc: tr('baisseProp.confirmer', { avant: fmt(p.prixC / 100), apres: fmt(p.vouluC / 100), plancher: p.plancher ? fmt(p.plancher.c / 100) : '—' }), ok: tr('baisseProp.oui') }),
+    panneau: () => ouvrirPanneau({ site: 'vinted', compte: p.compte, page: 'prix', ids: [p.id], action: 'baisser' }),
+    textes: { issue: (r) => issueTexteAgir(r) } });
+  const jamaisPropose = (p) => { save(CLE_BAISSE_JAMAIS, avecJamais(load(CLE_BAISSE_JAMAIS, {}) || {}, p.cle)); setTic((t) => t + 1); dire(tr('baisseProp.jamaisFait')); };
+  const carteBaisses = baisses.length ? <BaissesProposees propositions={baisses} euros={(n) => fmt(n)} onBaisser={baisserPropose} onJamais={jamaisPropose}/> : null;
   // La recherche tapée s'affiche tout de suite (`q`) ; les listes suivent en arrière-plan (`qListe`, interruptible).
   const qListe = React.useDeferredValue(q);
   const qPrio = String(qListe || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -698,10 +732,12 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
           const stop = (e) => { e.preventDefault(); e.stopPropagation(); }; for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend']) d.addEventListener(t, stop, true);
           document.body.appendChild(d); setTimeout(() => { try { d.remove(); } catch (_) {} }, 500); } catch (_) {}
         try { window.__vrmRelierCible = { cible, retour: 'annonces', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} }}
-      onPublier={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}
+      // (1er déc., lot debutant-1) « Publier un article » ouvre une NOUVELLE annonce (« Préparer mes photos », le « + » de la coque,
+      // src/enAttente/preparer.js) ; publier un article EXISTANT ailleurs reste « Publier sur un autre site » (action `partout`).
+      onPublier={ouvrirPreparerPhotos}
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={(a) => { if (a.numero) { try { window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: String(a.numero) })); } catch (_) {} } }}
-      enAttente={<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense>}
+      enAttente={<>{carteBaisses}<React.Suspense fallback={null}><DossierEnAttente/></React.Suspense></>}
       onEcranSite={onEcranSite} limites={limites} manque={manque}
       euros={(n) => fmt(n)} depuisTexte={(ms) => tr('egalite.jours', { n: Math.max(0, Math.floor((Date.now() - ms) / JOUR)) })} nomSite={nomSite} Icon={Icon}/>
     <FeuillePairesDorment ouverte={planOuvert} onFermer={() => setPlanOuvert(false)} plan={plan} juger={jugerPlan} euros={(n) => fmt(n)} texteRaison={texteRaison}

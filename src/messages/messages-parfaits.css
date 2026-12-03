@@ -18,18 +18,27 @@
 :root:root:root:root:root:root body .vrm-chat-head-av .vrm-av-ini { font-size: 15px; }
 
 /* Le statut de l'extension : une ligne calme ; le point dit l'état (accent rare = à jour ; ambre = un geste à faire). */
-:root:root:root:root:root:root body .n-msg-statut { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 6px 8px 12px; border-radius: 12px;
-  background: var(--n-carte, #FFFFFF); color: var(--n-encre, #1D1D1F); font: 400 13px/1.4 var(--n-police, system-ui); min-height: 44px; box-sizing: border-box; }
-:root:root:root:root:root:root body .n-msg-statut-point { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--n-encre-3, #8E8E93); }
+/* (1er déc., debutant-2) UNE ligne d'état discrète, sans carte : point · titre court (toucher = « Pourquoi ? ») · geste · ↻.
+   La phrase entière se déplie dessous, sur demande. */
+:root:root:root:root:root:root body .n-msg-statut { margin: 0 0 6px; color: var(--n-encre-2, #3C3C43); font: 400 13px/1.4 var(--n-police, system-ui); }
+:root:root:root:root:root:root body .n-msg-statut-l { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; }
+:root:root:root:root:root:root body .n-msg-statut-point { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--n-encre-3, #8E8E93); }
 :root:root:root:root:root:root body .n-msg-statut[data-msg-statut="ok"] .n-msg-statut-point { background: var(--n-accent, currentColor); }
 /* (le jeton ambre est l'ardoise depuis le 23 nov. : la FORME du point dit l'état, la phrase en gras le nomme) */
 :root:root:root:root:root:root body .n-msg-statut[data-msg-statut="ecart"] .n-msg-statut-point { background: transparent; box-shadow: inset 0 0 0 2px var(--n-ambre, currentColor); }
 :root:root:root:root:root:root body .n-msg-statut[data-msg-statut="injoignable"] .n-msg-statut-point { background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre-2, #3C3C43); }
-:root:root:root:root:root:root body .n-msg-statut-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 1px; align-items: baseline; }
-:root:root:root:root:root:root body .n-msg-statut-t b { font-weight: 600; }
-:root:root:root:root:root:root body .n-msg-statut-phrase { color: var(--n-encre-2, #3C3C43); }
-:root:root:root:root:root:root body .n-msg-statut-quand { color: var(--n-encre-2, #3C3C43); font-size: 12px; font-variant-numeric: tabular-nums; }
-:root:root:root:root:root:root body .n-msg-statut .n-bouton { flex: none; min-height: 44px; }
+:root:root:root:root:root:root body .n-msg-statut-t { flex: 1 1 auto; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 0; padding: 0; margin: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+:root:root:root:root:root:root body .n-msg-statut-t > b { font-weight: 600; color: var(--n-encre, #1D1D1F); overflow: hidden; text-overflow: ellipsis; }
+:root:root:root:root:root:root body .n-msg-statut-compte { overflow: hidden; text-overflow: ellipsis; }
+:root:root:root:root:root:root body .n-msg-statut-quand { color: var(--n-encre-2, #3C3C43); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root:root:root:root:root:root body .n-msg-statut-aide { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--n-separateur, #D4D4D8); font-size: 11px; font-weight: 600; color: var(--n-encre-2, #3C3C43); }
+:root:root:root:root:root:root body .n-msg-statut-t:focus-visible, :root:root:root:root:root:root body .n-msg-statut-geste:focus-visible { outline: 2px solid var(--n-encre, #1D1D1F); outline-offset: 2px; border-radius: 8px; }
+:root:root:root:root:root:root body .n-msg-statut-geste { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre, #1D1D1F);
+  font: 600 13px/1 var(--n-police, system-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+:root:root:root:root:root:root body .n-msg-statut .n-bouton-icone-seule { flex: none; }
+:root:root:root:root:root:root body .n-msg-statut-phrase { margin: 0 0 4px 16px; color: var(--n-encre-2, #3C3C43); }
 
 /* Le filtre Site + Compte : la rangée de puces des autres onglets, le bouton « Compte » et « Relire eBay » dessous. */
 :root:root:root:root:root:root body .n-msg-filtres { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; min-width: 0; }
@@ -59,3 +68,9 @@
 :root:root:root:root:root:root body .vrm-mp-contre-forcer input { width: 20px; height: 20px; flex: none; }
 :root:root:root:root:root:root body .vrm-mp-contre-l { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 :root:root:root:root:root:root body .vrm-mp-panneau { display: inline-flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+
+/* (1er déc., debutant-2) L'état vide du volet de droite, à l'ordinateur : une illustration légère au trait, la phrase, la promesse. */
+:root:root:root:root:root:root body .vrm-chat-empty.n-msg-vide { gap: 10px; padding: 24px; text-align: center; border: 0; background: transparent; }
+:root:root:root:root:root:root body .n-msg-vide-ill { color: var(--n-encre-3, #A1A1AA); margin-bottom: 6px; }
+:root:root:root:root:root:root body .n-msg-vide-t { font: 600 17px/1.3 var(--n-police, system-ui); color: var(--n-encre, #1D1D1F); }
+:root:root:root:root:root:root body .n-msg-vide-s { font-size: 14px; color: var(--n-encre-2, #3C3C43); max-width: 32ch; }

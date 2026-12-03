@@ -435,7 +435,7 @@ function mondeLbc({ offres = [LOFFRE()], pageOffres = null, compteOnglet = LMON,
       && /\{offrir \? tr\('offre\.bouton'\) : tr\('contre\.bouton'\)\}/.test(g) && /j\.code === 'ok' \|\| j\.code === 'vide' \? null :/.test(g),
       'A5 l’app : UN bouton (« Proposer une offre » / « Contre-offre »), le champ s’ouvre VIDE, aucun « Proposer N € » suggéré, aucune phrase de conseil quand le montant va');
     const badge = fs.readFileSync(process.env.BADGE_SRC || path.join(RACINE, 'vinted-sync-extension', 'vrm-badge.js'), 'utf8');
-    const ctx = { esc: (x) => String(x), euroTxt: (x) => x + ' €', TU: (k, v) => k + (v ? JSON.stringify(v) : ''), listes: { plateforme: 'vinted', offres: [] } };
+    const ctx = { esc: (x) => String(x), euroTxt: (x) => x + ' €', TU: (k, v) => k + (v ? JSON.stringify(v) : ''), listes: { plateforme: 'vinted', offres: [] }, geste6EnVol: false };   // 5.478 : la feuille d'offre lit « un geste en vol »
     const a0 = badge.indexOf('  const offreAch = {};'), a1 = badge.indexOf('  function brancherOffreAch(R)');
     let html0 = '', html1 = '';
     try { vm.createContext(ctx); vm.runInContext(badge.slice(a0, a1).replace('const offreAch', 'var offreAch') + '\nthis.f = offreAcheteurHtml; this.o = offreAch;', ctx);

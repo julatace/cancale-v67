@@ -39,7 +39,8 @@ async function journee(nav, b, W, sombre) {
       const sonde = document.createElement('span'); sonde.style.color = 'var(--n-accent)'; document.body.appendChild(sonde); const accRendu = getComputedStyle(sonde).color; sonde.remove();
       const direct = [...document.querySelectorAll('[data-direct-lieu="journee"]')];
       const enDirectTitre = direct.some((g) => /En direct/.test((g.querySelector('.n-groupe-titre') || { textContent: '' }).textContent));
-      const imprimer = document.querySelector('.n-action-ronde[data-v2-principal]');
+      // (1er déc., lot debutant-1) LE plein est le geste du jour en tête ; le disque « Imprimer » reste, sans être plein.
+      const imprimer = document.querySelector('.n-action-ronde[data-v2-imprimer-rond], .n-action-ronde[data-v2-imprimer-rien]');
       const disques = [...document.querySelectorAll('.n-action-ronde')].map((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
       return { heros: !!(h && h.matches('.n-heros')), barres: h ? h.querySelectorAll('[data-n-jour]').length : 0, trio: h ? h.querySelectorAll('.n-heros-trio-case').length : 0,
         tuiles, cartes, accRendu, acc, direct: direct.length, enDirectTitre, court: direct.some((g) => g.hasAttribute('data-direct-court')), imprimer: !!imprimer, disques,
@@ -59,7 +60,7 @@ async function journee(nav, b, W, sombre) {
         return { code, vis, carte: x.matches('.n-groupe, .n-carte') || !!x.querySelector('.n-groupe-liste, .n-carte-corps'), w: Math.round(re.width), h: Math.round(re.height), lc: Math.round(lc) }; }); });
     // (23 nov., Julien : « on n'a jamais d'extension sur iPhone ») Au téléphone, « En direct » n'est plus rendu sur Aujourd'hui : rien = conforme.
     dit((W < 600 ? dx.length === 0 : dx.length >= 1) && dx.every((d) => ['action', 'verification', 'arret', 'pause', 'muette'].includes(d.code) || !d.vis || (!d.carte && d.w <= d.lc * 0.8 && d.h <= 48)), `C5 bis ${t} : « En direct » rien ou une puce (pas de carte pleine largeur)`, dx);
-    dit(m.imprimer && m.disques.length >= 3 && m.disques.every(([w, h]) => w >= 44 && h >= 44), `C7 ${t} : Imprimer = le plein des disques ; chaque disque ≥ 44`, m.disques);
+    dit(m.imprimer && m.disques.length >= 3 && m.disques.every(([w, h]) => w >= 44 && h >= 44), `C7 ${t} : le disque Imprimer est là ; chaque disque ≥ 44`, m.disques);
     dit(m.deborde <= 1, `C8 ${t} : rien ne déborde`, m.deborde);
     await pg.screenshot({ path: path.join(SHOTS, `journee-${W}-${sombre ? 'sombre' : 'clair'}.png`) });
     // C13 (23 nov.) les actions rondes : Publier et Relier (les parcours existants), aucun libellé qui en touche un autre, cibles ≥ 44.
@@ -67,19 +68,21 @@ async function journee(nav, b, W, sombre) {
       const txt = L.map((x) => { const l = x.querySelector('.n-action-ronde-libelle'); const r = document.createRange(); r.selectNodeContents(l); const q = r.getBoundingClientRect(); const o = l.getBoundingClientRect();
         return { l: Math.max(q.left, o.left), r: Math.min(q.right, o.right), coupe: l.scrollWidth > l.clientWidth + 1 }; });
       let touche = 0; for (let i = 1; i < txt.length; i++) if (txt[i].l - txt[i - 1].r < 4) touche++;
-      return { cles: L.map((x) => x.hasAttribute('data-v2-publier') ? 'publier' : x.hasAttribute('data-v2-relier') ? 'relier' : x.hasAttribute('data-v2-principal') || x.hasAttribute('data-v2-imprimer-rien') ? 'imprimer' : x.hasAttribute('data-v2-scanner') ? 'scanner' : 'autre'), touche, coupes: txt.filter((x) => x.coupe).length,
+      return { cles: L.map((x) => x.hasAttribute('data-v2-publier') ? 'publier' : x.hasAttribute('data-v2-relier') ? 'relier' : x.hasAttribute('data-v2-principal') || x.hasAttribute('data-v2-imprimer-rond') || x.hasAttribute('data-v2-imprimer-rien') ? 'imprimer' : x.hasAttribute('data-v2-scanner') ? 'scanner' : 'autre'), touche, coupes: txt.filter((x) => x.coupe).length,
         cibles: L.map((x) => { const r = x.getBoundingClientRect(); return Math.min(Math.round(r.width), Math.round(r.height)); }) }; });
-    dit(ar.cles.includes('publier') && ar.cles.includes('relier') && ar.touche === 0 && ar.coupes === 0 && ar.cibles.every((c) => c >= 44), `C13 ${t} : Publier et Relier, libellés séparés et entiers, cibles ≥ 44`, ar);
+    // (1er déc., rafale-plus — Julien : « Enlève-le de Ma journée ») Publier (+) n'est plus un disque de Ma journée : il est dans le « + » de la barre.
+    dit(!ar.cles.includes('publier') && ar.cles.includes('relier') && ar.touche === 0 && ar.coupes === 0 && ar.cibles.every((c) => c >= 44), `C13 ${t} : Relier (Publier est dans le « + »), libellés séparés et entiers, cibles ≥ 44`, ar);
     // C15 (23 nov.) Publier ouvre LE parcours existant (choisir l'article), Relier ouvre la feuille « Relier achats et ventes » d'Achats.
     if (W >= 1024 && !sombre) {
-      await pg.locator('[data-v2-publier]').first().click({ timeout: 5000 }).catch(() => {});
+      await pg.locator('[data-nv-ouvrir]').first().click({ timeout: 5000 }).catch(() => {});
+      await pg.locator('[data-nv-action="publier"]').first().click({ timeout: 8000 }).catch(() => {});
       const pub = await pg.waitForSelector('[data-publier-ailleurs]', { timeout: 8000 }).then(() => true).catch(() => false);
       await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
       await pg.evaluate(() => { const v = document.querySelector('.vrm-ao-voile'); if (v) v.click(); });
       await pg.waitForTimeout(400);
       await pg.locator('[data-v2-relier]').first().click({ timeout: 5000 }).catch(() => {});
       const rel = await pg.waitForSelector('[data-relier-glisser]', { timeout: 20000 }).then(() => true).catch(() => false);
-      dit(pub && rel, `C15 ${t} : Publier ouvre le parcours de publication, Relier la feuille « Relier achats et ventes »`, { pub, rel });
+      dit(pub && rel, `C15 ${t} : Publier (le « Nouveau » de la barre latérale) ouvre le parcours de publication, Relier la feuille « Relier achats et ventes »`, { pub, rel });
       await pg.screenshot({ path: path.join(SHOTS, `relier-${W}.png`) });
       await pg.goto(pg.url().replace(/\?.*$/, '') + '?tab=journee').catch(() => {}); await pret(pg);
     }

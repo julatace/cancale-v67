@@ -60,24 +60,39 @@ export function gesteSonde(s, { gestePoint, inst, liensSite }) {
   return null;
 }
 
-export function SondesToutVaBien({ sondes, faire, gesteDe }) {
-  if (!Array.isArray(sondes) || !sondes.length) return null;
+// (1er déc., brancher-vrm — Julien : « compréhensible par un débutant en 3 secondes ») UNE ligne par souci : ce qui demande
+// un geste en premier (son bouton), puis ce qui n'est pas su (« — » et sa raison sous « Pourquoi ? ») ; ce qui va bien est
+// REPLIÉ dans une seule ligne (« 4 points vont bien »), qui se déplie d'un toucher. Plus de point gris muet : seul le vert
+// (ça va) et l'encre (à faire) se dessinent.
+function RangeeSonde({ s, faire, gesteDe }) {
+  const g = gesteDe(s);
+  const ext = s.cle === 'extension' && s.etat === 'geste';
+  const valeur = s.valeur === '—' ? '—' : s.valeur ? T(s.valeur) : s.etat === 'ok' ? tr('tvb.s.ok') : '';
   return (
-    <Groupe titre={tr('tvb.s.groupe')} attrs={{ 'data-tvb-sondes': sondes.length }}>
-      {sondes.map((s) => {
-        const g = gesteDe(s);
-        const ext = s.cle === 'extension' && s.etat === 'geste';
-        // Une rangée verte n'a pas de « Pourquoi ? » (rien à expliquer), sauf l'extension : version attendue et dernier contact.
-        const valeur = s.valeur === '—' ? '—' : s.valeur ? T(s.valeur) : s.etat === 'ok' ? tr('tvb.s.ok') : '';
-        return (
-          <Rangee key={s.cle} titre={T(s.titre)} sousTitre={T(s.sous)} valeur={valeur} ton={s.etat === 'geste' ? 'ambre' : 'neutre'}
-            icone={<span className="vrm-tvb-sonde-point" data-ton={s.etat}/>}
-            onClick={g ? () => faire(g) : null} className="vrm-tvb-sonde"
-            pied={s.pourquoi && s.pourquoi.length && (s.etat !== 'ok' || s.cle === 'extension') ? <Pourquoi attrs={{ 'data-tvb-sonde-pourquoi': s.cle }}>{s.pourquoi.map((p) => <p key={p.k + JSON.stringify(p.v || {})} className="vrm-tvb-sonde-raison">{T(p)}</p>)}</Pourquoi> : null}
-            attrs={{ 'data-tvb-sonde': s.cle, 'data-tvb-sonde-etat': s.etat, 'data-tvb-sonde-geste': g ? g.code : undefined,
-              ...(ext ? { 'data-tvb-point': 'extension:ici', 'data-tvb-type': 'extension', 'data-tvb-geste-code': g ? g.code : '' } : {}) }}/>
-        );
-      })}
+    <Rangee titre={T(s.titre)} sousTitre={T(s.sous)} valeur={valeur} valeurForte={s.etat === 'geste'}
+      icone={<span className="vrm-tvb-sonde-point" data-ton={s.etat}/>}
+      onClick={g ? () => faire(g) : null} fin={g ? 'chevron' : null} className="vrm-tvb-sonde"
+      pied={s.pourquoi && s.pourquoi.length && (s.etat !== 'ok' || s.cle === 'extension') ? <Pourquoi attrs={{ 'data-tvb-sonde-pourquoi': s.cle }}>{s.pourquoi.map((p) => <p key={p.k + JSON.stringify(p.v || {})} className="vrm-tvb-sonde-raison">{T(p)}</p>)}</Pourquoi> : null}
+      attrs={{ 'data-tvb-sonde': s.cle, 'data-tvb-sonde-etat': s.etat, 'data-tvb-sonde-geste': g ? g.code : undefined,
+        ...(ext ? { 'data-tvb-point': 'extension:ici', 'data-tvb-type': 'extension', 'data-tvb-geste-code': g ? g.code : '' } : {}) }}/>
+  );
+}
+const VA_BIEN = new Set(['ok', 'neutre']);
+export function SondesToutVaBien({ sondes, faire, gesteDe }) {
+  const [deplie, setDeplie] = React.useState(false);
+  if (!Array.isArray(sondes) || !sondes.length) return null;
+  const rang = { geste: 0, passu: 1, lecture: 2 };
+  const soucis = sondes.filter((s) => !VA_BIEN.has(s.etat)).sort((a, b) => (rang[a.etat] ?? 3) - (rang[b.etat] ?? 3));
+  const bien = sondes.filter((s) => VA_BIEN.has(s.etat));
+  return (
+    <Groupe titre={tr('tvb.s.groupe')} attrs={{ 'data-tvb-sondes': sondes.length, 'data-tvb-soucis': soucis.length }}>
+      {soucis.map((s) => <RangeeSonde key={s.cle} s={s} faire={faire} gesteDe={gesteDe}/>)}
+      {bien.length ? (
+        <Rangee titre={tr('tvb.s.okRepli', { n: bien.length })} icone={<span className="vrm-tvb-sonde-point" data-ton="ok"/>} fin={deplie ? null : 'chevron'}
+          onClick={() => setDeplie((d) => !d)} className="vrm-tvb-sonde"
+          attrs={{ 'data-tvb-ok-repli': deplie ? 'ouvert' : 'ferme', 'aria-expanded': deplie ? 'true' : 'false' }}/>
+      ) : null}
+      {deplie ? bien.map((s) => <RangeeSonde key={s.cle} s={s} faire={faire} gesteDe={gesteDe}/>) : null}
     </Groupe>
   );
 }

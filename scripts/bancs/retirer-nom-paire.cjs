@@ -186,9 +186,10 @@ const shotDe = (pg, nom) => async (k) => { if (!SHOTS) return; fs.mkdirSync(SHOT
           } else dit(false, `${nom} : B le bouton « Mode relais » est là`);
           // C. Ce qui est publié (widget), gardé hors ligne (codes, Ma journée).
           await pg.waitForTimeout(600);
-          const pub = await pg.evaluate(() => { const lit = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } };
-            const k = Object.keys(localStorage).find((x) => x.startsWith('vrm_hl_photo_'));
-            return { colis: (lit('vrm_colis_retirer') || {}).colis || null, codes: (lit('vrm_codes_hors_ligne') || {}).codes || null, hl: k ? ((lit(k) || {}).retirer || null) : null }; });
+          // (1er déc., lot retraits-hors-ligne) Codes et photo hors ligne sont CHIFFRÉS sur l'appareil : relus comme l'app (_coffre.cjs).
+          const { lireCoffrePage } = require('./_coffre.cjs');
+          const pub = { colis: ((await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_colis_retirer') || 'null'); } catch (_) { return null; } })) || {}).colis || null,
+            codes: ((await lireCoffrePage(pg, null, 'vrm_codes_hors_ligne')) || {}).codes || null, hl: ((await lireCoffrePage(pg, null, 'photo')) || {}).retirer || null };
           const nomPub = (id) => ((pub.colis || []).find((c) => Array.isArray(c) && c[3] === id) || [])[7];
           dit(nomPub('e:40000001') === N_MR && nomPub('e:1VGO00000001') === N_VGO && !(pub.colis || []).some((c) => c[7] === N_CONV) && nomPub('e:06000000000001') === '', `${nom} : C1 la liste publiée pour le widget porte le nom [7] (vide pour le Chronopost)`, JSON.stringify(pub.colis));
           const titreCode = (L2, code) => ((L2 || []).find((c) => c.code === code) || {}).titre;

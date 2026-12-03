@@ -7,6 +7,27 @@
   /* (reprise) La barre s'aligne sur les cartes (même marge), au téléphone comme à l'ordinateur. */
   .n-ps-barre { margin: 0 var(--n-marge) 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
   .n-ps-barre > * { flex: 1 1 220px; min-width: 0; max-width: 420px; }
+  /* (1er déc., lot argent-simple) UN niveau de choix : les rubriques s'étirent, la période est un menu compact sur la même
+     ligne (jamais une 2e rangée de segments). Le chiffre du mois passe devant, en grand, sans carte. */
+  .n-ps-barre { flex-wrap: nowrap; }
+  .n-ps-barre > .n-ps-fenetre { flex: 0 0 auto; max-width: none; }
+  .n-ps-fenetre { position: relative; display: inline-flex; align-items: center; min-height: 44px; border: 1px solid var(--n-trait); border-radius: 8px; background: var(--n-carte); color: var(--n-encre); }
+  .n-ps-fenetre select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: var(--n-t-controle); padding: 0 28px 0 12px; min-height: 42px; cursor: pointer; border-radius: 8px; }
+  .n-ps-fenetre select:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .n-ps-fenetre-fleche { position: absolute; right: 10px; top: 50%; transform: translateY(-60%); font: var(--n-t-second); color: var(--n-encre-2); pointer-events: none; }
+  @media (max-width: 420px) { .n-ps-fenetre select { padding: 0 24px 0 10px; } .n-ps-barre { gap: 8px; } }
+  .n-ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .n-ps-mois { margin: 0 var(--n-marge) 16px; display: flex; flex-direction: column; gap: 2px; }
+  .n-ps-mois-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-ps-mois-v { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .n-ps-mois-moins { font: var(--n-t-corps-fort); color: var(--n-encre-2); letter-spacing: 0; }
+  /* Argent → Prix qui marche : le chiffre, sa ligne « sur N annonces », « Pourquoi ? » replié ; la taille à l'encre. */
+  .n-pm-tete { display: flex; flex-direction: column; gap: 2px; padding: 16px; }
+  .n-pm-lib { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-pm-v { margin: 0; font: var(--n-t-affiche); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .n-pm-sur { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-pm-taille { color: var(--n-encre-2); font-weight: 600; }
+  .n-ps-mois-raison { margin: 0; font: var(--n-t-legende); color: var(--n-encre-2); }
   .n-ps-serie { padding: 4px 0 0; }
   .n-ps-serie + .n-ps-serie { border-top: 1px solid var(--n-trait); }
   .n-ps-serie-tete { display: flex; justify-content: space-between; gap: 12px; margin: 8px 16px 0; font: var(--n-t-legende); color: var(--n-encre-2); }
@@ -118,4 +139,63 @@
     .n-pr-barre { grid-column: 2 / 3; grid-row: 2; }
     .n-pr-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 16px; }
   }
+
+  /* (2 déc., lot argent-v2 — « trop de texte, pas assez de graphisme ») Prix qui marche : le chiffre et son anneau de
+     couverture, un graphique en barres des modèles, le TOP 3 en cartes (photo ou icône, prix en grand), le reste par modèle
+     replié. Jetons seulement ; une teinte de données (graphe-barre), la plus haute à l'encre. */
+  .n-pm-tete { gap: 16px; }
+  .n-pm-tete-ligne { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .n-pm-tete-chiffre { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .n-pm-tete .n-pm-v { font-size: 34px; line-height: 40px; }
+  .n-pm-tete .n-pm-sur { margin: 0; }
+  .n-pm-anneau .n-anneau-centre { font: var(--n-t-second-fort); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-pm-graphe { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .n-pm-graphe-titre { font: var(--n-t-legende-fort); color: var(--n-encre-2); }
+  .n-pm-graphe ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .n-pm-graphe li { display: grid; grid-template-columns: minmax(64px, 30%) 1fr 32px; align-items: center; gap: 10px; }
+  .n-pm-graphe-nom { font: var(--n-t-second); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pm-graphe-piste { height: 12px; border-radius: 6px; background: var(--n-carte-2); overflow: hidden; }
+  .n-pm-graphe-plein { display: block; height: 100%; border-radius: 6px; background: var(--n-graphe-barre); }
+  .n-pm-graphe-plein.is-fort { background: var(--n-graphe-barre-fort); }
+  .n-pm-graphe-n { font: var(--n-t-second-fort); color: var(--n-encre); text-align: right; font-variant-numeric: tabular-nums; }
+  .n-pm-section { margin: 0 0 10px; font: var(--n-t-section); color: var(--n-encre); }
+  .n-pm-top-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .n-pm-top-carte { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px; border-radius: var(--n-r-carte); background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); }
+  .n-pm-vignette { display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1; margin-bottom: 8px; border-radius: var(--n-r-vignette); background: var(--n-carte-2); color: var(--n-encre-2); overflow: hidden; }
+  .n-pm-vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .n-pm-vignette.is-petite { width: 36px; height: 36px; margin: 0; flex: 0 0 auto; border-radius: 8px; }
+  .n-pm-top-rang { position: absolute; top: 16px; left: 16px; min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: 999px; background: var(--n-carte); color: var(--n-encre); font: var(--n-t-legende-fort); box-shadow: var(--n-ombre-xs); }
+  .n-pm-top-nom { font: var(--n-t-second-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pm-top-taille { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pm-top-prix { margin-top: 4px; font: var(--n-t-grand); color: var(--n-encre); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; white-space: nowrap; }
+  .n-pm-pastilles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .n-pm-pastille { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-gris); font: var(--n-t-legende-fort); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .n-pm-pastille.is-stock { background: var(--n-carte-2); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord); }
+  .n-pm-recherche { margin-bottom: 10px; }
+  .n-pm > .n-groupe, .n-pm > .n-pourquoi { margin-left: 0; margin-right: 0; }
+  .n-pm > .n-groupe { margin-bottom: 0; }
+  .n-pm-modeles { display: flex; flex-direction: column; border-radius: var(--n-r-carte); background: var(--n-carte); border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); overflow: hidden; }
+  .n-pm-modele + .n-pm-modele { border-top: 1px solid var(--n-trait); }
+  .n-pm-modele > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer; }
+  .n-pm-modele > summary::-webkit-details-marker { display: none; }
+  .n-pm-modele > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--n-encre-3); border-bottom: 2px solid var(--n-encre-3); transform: rotate(-45deg); transition: transform 180ms ease; margin-left: 4px; }
+  .n-pm-modele[open] > summary::after { transform: rotate(45deg); }
+  .n-pm-modele > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+  .n-pm-modele-nom { flex: 1 1 auto; min-width: 0; font: var(--n-t-corps-fort); color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-pm-modele-n { min-width: 26px; height: 22px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-gris); font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; }
+  .n-pm-modele ul { list-style: none; margin: 0; padding: 0 16px 8px 64px; }
+  .n-pm-ligne { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--n-trait); }
+  .n-pm-ligne .n-pm-taille { min-width: 40px; font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .n-pm-ligne-prix { margin-left: auto; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .n-pm-ligne-prix small { font: var(--n-t-legende); color: var(--n-encre-2); }
+  .n-pm-ligne-prix b { font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .n-pm-rien { margin: 0; padding: 16px; font: var(--n-t-corps); color: var(--n-encre-2); text-align: center; }
+  @media (max-width: 420px) { .n-pm-modele ul { padding-left: 16px; } .n-pm-top-carte { padding: 8px; } .n-pm-top-rang { top: 12px; left: 12px; } .n-pm-top-prix { font-size: 20px; line-height: 24px; } }
+  @media (min-width: 900px) { .n-pm-top-grille { gap: 16px; } .n-pm-top-carte { padding: 14px; } .n-pm-top-carte { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 16px; align-content: center; }
+    .n-pm-top-carte > .n-pm-vignette { grid-row: 1 / span 4; width: 112px; margin: 0; }
+    .n-pm-top-carte > :not(.n-pm-vignette):not(.n-pm-top-rang) { grid-column: 2; }
+    .n-pm-top-rang { top: 20px; left: 20px; }
+    .n-pm-tete { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); column-gap: 40px; row-gap: 12px; align-items: center; }
+    .n-pm-tete > .n-pourquoi, .n-pm-tete > details { grid-column: 1 / -1; } }
+  @media (prefers-reduced-motion: reduce) { .n-pm-modele > summary::after { transition: none; } }
 }

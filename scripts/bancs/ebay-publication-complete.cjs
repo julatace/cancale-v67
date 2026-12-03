@@ -96,7 +96,7 @@ async function page(b, largeur, sombre) {
     else if (puce) await puce.click();
     else { const f = await pg.$('[data-eg-filtre]'); if (f) { await f.click(); await pg.waitForTimeout(400); await pg.getByText('eBay', { exact: true }).last().click().catch(() => {}); } }
     await pg.waitForTimeout(600);
-    const act = await pg.$('[data-eg-actions]'); if (act && !(await pg.$('[data-eg-ecran-site="ebay"]'))) await act.click();
+    const act = await pg.$('[data-eg-actions]'); if (act && !(await pg.$('[data-eg-ecran-site="ebay"]'))) { await act.click(); await pg.waitForTimeout(600); const av = await pg.$('[data-eg-avance]'); if (av) { await av.click(); await pg.waitForTimeout(600); } }
     const ecran = await pg.waitForSelector('[data-eg-ecran-site="ebay"]', { timeout: 8000 }).catch(() => null);
     if (ecran) await ecran.click();
     await pg.waitForSelector('[data-poster="ebay"]', { timeout: 30000 }).catch(() => {});

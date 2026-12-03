@@ -48,6 +48,7 @@ export default {
   "sj.aVerifier": "prüfen",
   "sj.ech.retard": "verspätet",
   "sj.ech.aVerifier": "prüfen",
+  "sj.ech.limiteALire": "Frist noch zu lesen",
   "sj.ech.auj": "heute",
   "sj.ech.aujH": "heute {h}",
   "sj.ech.demain": "morgen",
