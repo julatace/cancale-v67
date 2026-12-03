@@ -28,7 +28,7 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
 import { motifDeLApercu } from '../antiArnaque.js';
 import { FilLeboncoin } from './MessagesLeboncoin.jsx';
-import { BadgeLectureSeule } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
+import { BadgeLectureSeule, BoutonAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
 import { FilVestiaire, ficheDuNumero } from './Vestiaire.jsx';
 import { CLE_FILS_RELIES, convVinted, convLeboncoin, convVestiaire, convEbay, regrouperFils, suggestionsFils, relierFils, refuserFils, delierFil, messagesDuFil, conversationDeReponse, ordreARepondre, attenteARepondre } from '../filUnique.js';
 import { trj } from '../i18n/react.js';
@@ -40,9 +40,10 @@ import { BarreOutils, LigneAFaire } from '../ui/index.js';
 // (28 nov., messages-parfaits) La photo de profil de la personne ; le filtre Site + Compte des autres onglets ; le statut de
 // l'extension, vrai et daté (src/messages/).
 import { AvatarPersonne } from '../messages/AvatarPersonne.jsx';
-import { FiltrePlateformes, useFiltrePlateforme, useFiltreCompte } from '../natif/FiltrePlateformes.jsx';
-import { FiltreSeul } from '../natif/TableauTravail.jsx';
-import { optionsPlateformes, choixEffectif as choixSiteEffectif } from '../filtrePlateforme.js';
+import { FiltrePlateformes, FiltreComptes, useFiltrePlateforme, useFiltreCompte } from '../natif/FiltrePlateformes.jsx';
+import { IDS_PLATEFORMES } from '../plateformes.js';
+import { useFaitsAgir } from '../agir/porte.js';   // (1er déc.) le pseudo eBay d'un compte (le nom posé par la porte)
+import { choixEffectif as choixSiteEffectif } from '../filtrePlateforme.js';
 import { StatutExtensionMessages, useStatutExtension } from '../messages/StatutExtension.jsx';
 import '../messages/messages-parfaits.css';   // (14 nov., refonte) les briques communes des écrans de liste
 
@@ -231,7 +232,9 @@ function FilEbay({ x, onFerme, onEnvoye }) {
         {risquesMessage(t, 'ebay').length > 0 && <p role="status" data-message-risque={risquesMessage(t, 'ebay').map((r) => r.code).join(' ')} style={{ margin: 0, fontSize: 13, fontWeight: 600, color: C.warn }}>{risquesMessage(t, 'ebay')[0].texte} · {phraseRisqueMessage('ebay')}</p>}
         <ModelesReponse headers={enTeteSession} compte={x.compte || 'principal'} vars={{ acheteur: m.sender || '', article: m.titre || '', suivi: null }} onChoisir={(v) => setT(String(v).slice(0, 2000))}/>
         <textarea data-fil-ebay-saisie value={t} onChange={(e) => setT(e.target.value.slice(0, 2000))} rows={3} aria-label={tr('ebay.fil.repondre')} placeholder={tr('ebay.fil.repondre')} style={{ width: '100%', boxSizing: 'border-box', border: `1px solid ${C.border}`, borderRadius: 12, padding: 10, fontSize: 17, fontFamily: 'inherit', background: C.card, color: C.text }}/>
-        <div><Bouton variante="primaire" occupe={occupe} disabled={!t.trim()} data-fil-ebay-envoyer="" onClick={envoyer}>{tr('ebay.fil.envoyer')}</Bouton></div>
+        {/* (1er déc., agir-connecte-partout) « Envoyer » passe la porte d'eBay (SON jeton pour CE compte) : sinon éteint, la ligne courte. */}
+        <div><BoutonAgir site="ebay" compte={x.compte || 'principal'} geste="repondre" variante="plein" onClick={t.trim() && !occupe ? envoyer : undefined}
+          attrs={{ 'data-fil-ebay-envoyer': '', ...(occupe ? { 'aria-busy': 'true' } : {}), ...(t.trim() ? {} : { 'data-mp-vide': '1' }) }}>{tr('ebay.fil.envoyer')}</BoutonAgir></div>
       </>) : <p data-fil-ebay-sans-reponse style={{ fontSize: 13, color: C.muted }}>{tr('ebay.fil.surEbay')}{/^\d{1,19}$/.test(String(m.itemId || '')) ? <>{' '}<a data-pied-ouvrir="" href={`https://www.ebay.fr/itm/${m.itemId}`} target="_blank" rel="noreferrer" style={{ color: C.text, fontWeight: 600, display: 'inline-block', minHeight: 44, lineHeight: '44px' }}>{tr('alertesEbay.voir')}</a></> : null}</p>}
       {msg && <p role="status" style={{ fontSize: 13, color: C.text }}>{msg}</p>}
     </div>
@@ -278,8 +281,17 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   // règle src/filtrePlateforme.js, choix retenu sur cet appareil) et le bouton « Compte » (`FiltreSeul`, retenu PAR VENDEUR).
   // Un fil est d'un site s'il porte une conversation de ce site ; un fil est du compte de son DERNIER message (la règle des groupes).
   const [choixSite, choisirSite] = useFiltrePlateforme('messages');
+  // (1er déc., messages-comptes — Julien : « ajoute eBay comme plateforme, même avec 0 message ») UNE puce par plateforme, TOUJOURS
+  // (Vinted, Leboncoin, eBay, Vestiaire), même à 0. Le nombre = les CONVERSATIONS (fils) de la liste ci-dessous, la même source
+  // (`fils`, avant la recherche) — pas les non lues. Un site pas lu ⇒ « — » (jamais 0) ; en cours de lecture ⇒ pas de nombre.
+  const etatSource = { vinted: vinted === undefined ? 'charge' : vinted === null ? 'passu' : 'lu', leboncoin: autres.lbc === undefined ? 'charge' : autres.lbc === null ? 'passu' : 'lu',
+    vestiaire: autres.vc === undefined ? 'charge' : autres.vc === null ? 'passu' : 'lu', ebay: ebayTous === undefined ? 'charge' : ebayTous === null ? 'passu' : 'lu' };
+  const sigSources = IDS_PLATEFORMES.map((p) => etatSource[p]).join(',');
   const nombresSites = React.useMemo(() => { const n = { toutes: fils.length }; for (const f of fils) for (const p of f.plateformes) n[p] = (n[p] || 0) + 1; return n; }, [fils]);
-  const optionsSites = React.useMemo(() => optionsPlateformes(nombresSites), [nombresSites]);
+  const optionsSites = React.useMemo(() => [{ cle: 'toutes', n: nombresSites.toutes }, ...IDS_PLATEFORMES.map((p) => (etatSource[p] === 'lu' ? { cle: p, n: nombresSites[p] || 0 } : { cle: p, n: null, passu: etatSource[p] === 'passu' }))],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [nombresSites, sigSources]);
+  const uniteConv = (n) => tr('msgf.conversations', { n });
   const siteF = (() => { const c = choixSiteEffectif(choixSite, optionsSites); return c === 'toutes' ? 'tous' : c; })();
   const [choixCompte, choisirCompte] = useFiltreCompte('messages', (AUTH.user && AUTH.user.id) || '');
   const offreDe = (f) => { const o = f.convs.filter((c) => c.offre).map((c) => c.offre); return o.length ? o[o.length - 1] : null; };
@@ -296,11 +308,27 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   const sitesFils = [...new Set(fils.flatMap((f) => f.plateformes))];
   // Le compte d'un fil = celui de son DERNIER message (la clé des groupes plus bas : `plateforme:compte`), par IDENTITÉ.
   const cleCompteFil = (f) => { const d = f.dernier || f.convs[f.convs.length - 1] || {}; return `${d.plateforme || ''}:${d.compte == null ? '' : d.compte}`; };
+  // (1er déc., messages-comptes) Le NOM d'un compte, jamais le nom d'un site pris pour un compte : avant, un compte sans nom lu
+  // s'appelait « Vestiaire » (ou « eBay ») et son nombre de conversations semblait faire partie de son nom. Vinted et Leboncoin :
+  // le nom lu ; eBay : SON pseudo (posé par la porte), sinon « compte principal » ; Vestiaire (qui ne donne aucun nom) : « compte
+  // de l'onglet », « autre compte », « compte pas encore su ». Le site est dit par le LOGO de la puce. Deux comptes au même
+  // libellé gardent deux puces (l'identité), la fin de leur identifiant les sépare.
+  const faitsA = useFaitsAgir();
+  const vcOuvertN = useCompteVcOuvert();
+  const nomCompteDe = (x) => {
+    if (x.nom) return x.nom;
+    const id = x.cle.slice(x.cle.indexOf(':') + 1);
+    if (x.site === 'ebay') { const ps = faitsA && faitsA.noms && faitsA.noms.ebay ? faitsA.noms.ebay[id] : ''; return ps || (id === 'principal' ? tr('msgf.ebayPrincipal') : tr('avenir.compteSans')); }
+    if (x.site === 'vestiaire') return !id ? tr('vcMsg.sansCompte') : vcOuvertN && id === String(vcOuvertN) ? tr('msgf.vcOnglet') : tr('msgf.autreCompte');
+    return tr('avenir.compteSans');
+  };
   const comptesFils = (() => {
     const m = new Map();
     for (const f of filsSite) { const k = cleCompteFil(f); const d = f.dernier || f.convs[f.convs.length - 1] || {};
       const x = m.get(k) || { cle: k, site: d.plateforme || '', nom: '', n: 0 }; x.n++; if (!x.nom && d.compteNom) x.nom = d.compteNom; m.set(k, x); }
-    const L = [...m.values()].map((x) => ({ ...x, libelle: (x.nom || NOM_SITE[x.site] || tr('avenir.compteSans')) + (x.site && x.site !== 'vinted' ? ' · ' + (NOM_SITE[x.site] || x.site) : '') }));
+    const L = [...m.values()].map((x) => ({ ...x, libelle: nomCompteDe(x) }));
+    const bas = (t) => t.toLocaleLowerCase('fr'); const vus = new Map(); for (const x of L) vus.set(bas(x.libelle), (vus.get(bas(x.libelle)) || 0) + 1);
+    for (const x of L) { const id = x.cle.slice(x.cle.indexOf(':') + 1); if (vus.get(bas(x.libelle)) > 1 && id) x.libelle += ' · …' + id.slice(-4); }
     return L.sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr') || a.cle.localeCompare(b.cle));
   })();
   const compteF = comptesFils.length > 1 && comptesFils.some((x) => x.cle === choixCompte) ? choixCompte : '';
@@ -416,9 +444,9 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               le segmenté sous la recherche. */}
           <StatutExtensionMessages/>
           {fils.length ? <div className="n-msg-filtres" data-msg-filtres="" data-msg-site={siteF} data-msg-compte={compteF || 'tous'}>
-            <FiltrePlateformes ecran="messages" options={optionsSites} valeur={siteF === 'tous' ? 'toutes' : siteF} onChange={choisirSite} className="n-fp-nu"/>
-            {filtreCompte || sitesFils.includes('ebay') ? <div className="n-msg-filtres-l">
-              {filtreCompte ? <FiltreSeul filtre={filtreCompte} attrs={{ 'data-msg-filtre-compte': compteF || 'tous' }}/> : null}
+            <FiltrePlateformes ecran="messages" options={optionsSites} valeur={siteF === 'tous' ? 'toutes' : siteF} onChange={choisirSite} className="n-fp-nu" unite={uniteConv}/>
+            {filtreCompte ? <FiltreComptes ecran="messages" options={comptesFils} valeur={compteF} onChange={(v) => choisirCompte(v || '')} tous={tr('tableau.tousComptes')} unite={uniteConv} className="n-fp-nu"/> : null}
+            {sitesFils.includes('ebay') ? <div className="n-msg-filtres-l">
               {sitesFils.includes('ebay') ? <BoutonNatif variante="texte" icone={<Icon name="sync" size={16}/>} onClick={() => relireEbay()} attrs={{ 'data-msg-relire-ebay': '' }}>{tr('tableau.msg.relireEbay')}</BoutonNatif> : null}
             </div> : null}
           </div> : null}

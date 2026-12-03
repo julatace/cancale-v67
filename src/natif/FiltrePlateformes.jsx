@@ -43,8 +43,18 @@ export function useFiltreCompte(ecran, vendeur) {
 
 const nom = (cle) => (cle === TOUTES ? tr('fp.toutes') : nomPlateforme(cle));
 
+// (1er déc., messages-comptes — Julien : « Vestiaire Collective 24 », le nombre lu comme une partie du nom) Le NOMBRE d'une puce
+// est un BADGE à part (une pastille, `n-ad-puce-n`), jamais collé au nom ; `unite(n)` dit ce qu'il compte (« 24 conversations »,
+// lecteur d'écran et infobulle). `o.n` : un nombre lu · null avec `o.passu` = pas su ⇒ « — » (jamais 0) · absent = en cours.
+const Badge = ({ n, passu, unite }) => {
+  if (n == null && !passu) return null;
+  const t = n == null ? '—' : String(n);
+  return <>{' '}<span className="n-ad-puce-n" data-puce-badge="" title={n != null && unite ? unite(n) : undefined} aria-hidden="true">{t}</span></>;
+};
+const nomAria = (libelle, n, passu, unite) => (n != null ? libelle + ' · ' + (unite ? unite(n) : n) : passu ? libelle + ' · —' : libelle);
+
 // La rangée du téléphone. `options` : optionsPlateformes(…) ; vide ⇒ rien (moins de deux sites : rien à filtrer).
-export function FiltrePlateformes({ ecran, options, valeur, onChange, className = '' }) {
+export function FiltrePlateformes({ ecran, options, valeur, onChange, className = '', unite = null }) {
   if (!Array.isArray(options) || options.length < 3) return null;
   return (
     <div className={'n-ad-puces n-fp' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fp.libelle')} data-fp={ecran} data-fp-choix={valeur}>
@@ -53,13 +63,40 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
         const n = Number.isFinite(o.n) ? o.n : null;
         return (
           <Puce key={o.cle} className="n-ad-puce" presse={choisi} onClick={() => { if (!choisi) onChange(o.cle); }}
-            attrs={{ 'data-fp-site': o.cle, 'data-fp-n': n != null ? String(n) : undefined, 'aria-label': n != null ? nom(o.cle) + ' · ' + n : nom(o.cle) }}>
+            attrs={{ 'data-fp-site': o.cle, 'data-fp-n': n != null ? String(n) : o.passu ? 'passu' : undefined, 'aria-label': nomAria(nom(o.cle), n, o.passu, unite) }}>
             <span className="n-ad-puce-pilule">
               {o.cle === TOUTES ? null : <LogoSite site={o.cle} taille={16}/>}
-              {o.cle === 'ebay' ? null : nom(o.cle)}
+              {o.cle === 'ebay' ? null : <span className="n-ad-puce-nom">{nom(o.cle)}</span>}
               {/* (26 nov.) Un espace entre le nom et le compte : le texte VU se lit « Toutes 5 », comme le nom « Toutes · 5 »
                   (axe label-content-name-mismatch : « Toutes5 » collé n'était pas dans le nom ; banc accessibilite, 390 px). */}
-              {n != null ? <>{' '}<span className="n-ad-puce-n">{n}</span></> : null}
+              <Badge n={n} passu={o.passu} unite={unite}/>
+            </span>
+          </Puce>
+        );
+      })}
+    </div>
+  );
+}
+
+// (1er déc., messages-comptes — Julien : « les mêmes puces horizontales pour chaque COMPTE ») La rangée des COMPTES, sous celle des
+// plateformes : « Tous les comptes » puis une puce par compte (le logo de SON site, SON nom, le badge de SON nombre). Un compte
+// est une IDENTITÉ (`cle`), jamais un nom (deux comptes « Julien » restent deux puces). `options` : [{ cle, libelle, site, n }].
+export function FiltreComptes({ ecran, options, valeur, onChange, tous, unite = null, className = '' }) {
+  if (!Array.isArray(options) || options.length < 2) return null;
+  const L = [{ cle: '', libelle: tous, site: '', n: options.reduce((t, o) => t + (Number.isFinite(o.n) ? o.n : 0), 0) }, ...options];
+  return (
+    <div className={'n-ad-puces n-fp n-fc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('tableau.filtre.compte')} data-fc={ecran} data-fc-choix={valeur || 'tous'}>
+      {L.map((o) => {
+        const choisi = (o.cle || '') === (valeur || '');
+        const n = Number.isFinite(o.n) ? o.n : null;
+        return (
+          <Puce key={o.cle || 'tous'} className="n-ad-puce" presse={choisi} onClick={() => { if (!choisi) onChange(o.cle); }}
+            attrs={{ 'data-fc-compte': o.cle || 'tous', 'data-fc-site': o.site || undefined, 'data-fc-n': n != null ? String(n) : undefined,
+              'aria-label': nomAria(o.site ? o.libelle + ' · ' + nomPlateforme(o.site) : o.libelle, n, false, unite) }}>
+            <span className="n-ad-puce-pilule">
+              {o.site ? <LogoSite site={o.site} taille={16}/> : null}
+              <span className="n-ad-puce-nom">{o.libelle}</span>
+              <Badge n={n} unite={unite}/>
             </span>
           </Puce>
         );

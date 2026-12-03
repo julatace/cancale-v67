@@ -12,12 +12,13 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Bouton, Feuille, Glyphe } from '../natif/index.js';
 import { phraseSuivi, suiviTermine } from './suivi.js';
-import { usePeutAgir, useCompteAgir, envoyerGeste, useSuiviCommande, agirOuPanneau, useFaitsAgir as useFaitsAgirA, envoyerSerie as envoyerSerieA, agirMaintenant as agirMaintenantA, faitsAgir as faitsAgirA } from './porte.js';
+import { usePeutAgir, useCompteAgir, envoyerGeste, useSuiviCommande, agirOuPanneau, useFaitsAgir as useFaitsAgirA, envoyerSerie as envoyerSerieA, agirMaintenant as agirMaintenantA, faitsAgir as faitsAgirA, useJugerCibles as useJugerCiblesA } from './porte.js';
 import { NOMS_SITES_AGIR } from './peutAgir.js';
 import { motsNavigateur } from '../navigateurExtension.js';
 import { ouvrirPanneau } from '../ouvrirPanneau.js';   // (28 nov., messages-parfaits) l'extension ne sait pas recevoir le geste d'ici ⇒ son panneau, sur CETTE conversation
 import { gardePrixRegle } from '../gardePrix.js';   // (29 nov., 5.463 `accepteroffre`) la garde du prix, à la main, AVANT d'accepter
 import { lazySur } from '../chargementSur.js';
+import { cleCourte, familleCourte } from './court.js';
 import './agir.css';
 import '../messages/messages-parfaits.css';   // (30 nov., 5.472) la saisie de la contre-offre (`GesteContreOffre`), où qu'elle soit montrée
 
@@ -32,13 +33,42 @@ export function texteRaison(v) {
   return tr(v.cle || 'agir.raison.passu', vars);
 }
 
+// (1er déc., lot agir-connecte-partout — Julien : « un petit message à côté : l'extension n'est pas connectée, tu ne peux pas
+// agir ») LA LIGNE COURTE, la même sous chaque bouton éteint par la porte : un cadenas et « Extension pas connectée sur ce
+// compte » (ou « à mettre à jour », « en pause »… : src/agir/court.js, jamais un mensonge). La phrase longue de la porte
+// (la raison ET le geste) reste dans l'infobulle et pour le lecteur d'écran (`title`, texte masqué), jamais un paragraphe.
+export const texteCourt = (v) => { const c = cleCourte(v); return c ? tr(c) : ''; };
+export function PasConnectee({ verdict, id = undefined, attrs = null }) {
+  const v = verdict;
+  if (!v || v.ok) return null;
+  const long = texteRaison(v);
+  return (
+    <span className="vrm-agir-pc" id={id} title={long} data-agir-pc={familleCourte(v)} data-agir-raison={v.raison || ''} {...(attrs || {})}>
+      <span className="vrm-agir-pc-ic" aria-hidden="true"><Glyphe nom="lock" taille={12}/></span>
+      <span className="vrm-agir-pc-t">{texteCourt(v)}</span>
+      {long && long !== texteCourt(v) ? <span className="vrm-sr">{' · ' + long}</span> : null}
+    </span>
+  );
+}
+
+// Les attributs d'un bouton tenu par la porte (un bouton d'un écran ancien, une rangée) : `data-agir` jugé par le banc, et,
+// refusé, `aria-disabled` + la phrase longue en infobulle. Le bouton ne doit RIEN faire au toucher quand `v.ok` est faux.
+export const attrsPorte = (v, site, geste) => (v && v.ok ? { 'data-agir': 'ok', 'data-agir-site': site, 'data-agir-geste': geste }
+  : { 'data-agir': 'lecture', 'data-agir-site': site, 'data-agir-geste': geste, 'data-agir-raison': (v && v.raison) || 'passu', 'aria-disabled': 'true', title: texteRaison(v) });
+// UN geste sur PLUSIEURS annonces (une sélection, une rangée qui porte plusieurs comptes) : allumé si une cible passe la porte.
+export function BoutonCibles({ cibles, site = 'vinted', geste, pars = undefined, onClick, children, variante = 'teinte', icone = null, large = false, taille = 'normal', attrs = null, className = '' }) {
+  const j = useJugerCiblesA(cibles, geste, pars);
+  return <Bouton variante={variante} icone={icone} large={large} taille={taille} className={className} indisponible={!j.ok} raison={j.ok ? '' : <PasConnectee verdict={j.verdict}/>}
+    onClick={j.ok ? onClick : undefined} attrs={{ ...attrsPorte(j.verdict, site, geste), ...(attrs || {}) }}>{children}</Bouton>;
+}
+
 // (24 nov., lot messages-pro) `decrit` : l'id d'un bandeau qui dit DÉJÀ la raison (une fois par écran, CLAUDE.md §7) ⇒ le
 // bouton éteint ne la répète pas dessous ; le lecteur d'écran la lit quand même (aria-describedby vers le bandeau).
 export function BoutonAgir({ site, compte, geste, par = '', onClick, children, variante = 'teinte', icone = null, large = false, taille = 'normal', attrs = null, className = '', decrit = '' }) {
   const v = usePeutAgir(site, compte, geste, par);
   const a = { 'data-agir': v.ok ? 'ok' : 'lecture', 'data-agir-site': site, 'data-agir-geste': geste, 'data-agir-raison': v.ok ? undefined : v.raison, 'data-agir-voie': v.ok ? v.voie : undefined,
     ...(!v.ok && decrit ? { 'aria-describedby': decrit } : {}), ...(attrs || {}) };
-  return <Bouton variante={variante} icone={icone} large={large} taille={taille} className={className} indisponible={!v.ok} raison={v.ok || decrit ? '' : texteRaison(v)}
+  return <Bouton variante={variante} icone={icone} large={large} taille={taille} className={className} indisponible={!v.ok} raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}
     onClick={v.ok ? onClick : undefined} attrs={a}>{children}</Bouton>;
 }
 
@@ -60,7 +90,7 @@ export function BandeauLectureSeule({ site, compte, conv, lien = '', gestes = ['
   return (
     <div className="vrm-mp-bandeau" role="status" id={idBandeau(site, conv)} data-mp-bandeau={site} data-agir-raison={v.raison} data-agir-compte={String(compte == null ? '' : compte)}>
       <span className="vrm-mp-bandeau-ic" aria-hidden="true"><Glyphe nom="lock" taille={16}/></span>
-      <span className="vrm-mp-bandeau-t"><b>{tr('agir.badge')}</b><span data-mp-raison="">{texteRaison(v)}</span></span>
+      <span className="vrm-mp-bandeau-t"><b>{tr('agir.badge')}</b><span data-mp-raison=""><PasConnectee verdict={v}/></span></span>
       {lien && v.geste === 'ouvrir-site' ? <a className="vrm-mp-bandeau-a" href={lien} target="_blank" rel="noreferrer" data-mp-ouvrir={site} data-n-famille="second">{tr('mpro.ouvrir', { site: nom })}</a> : null}
     </div>
   );
@@ -423,6 +453,15 @@ export function compteLbcOuvertAgir(faits) {
   for (const id of ids) if (agirMaintenantA('leboncoin', id, 'publier', 'file').ok) return id;
   return '';
 }
+// (1er déc., agir-connecte-partout) Le bouton « Publier sur Leboncoin » : allumé si un compte Leboncoin passe la porte (la file)
+// ou si l'extension de CE navigateur a Leboncoin ouvert (le panneau) — sinon éteint d'avance, la ligne courte à côté.
+// `onClick` : le geste de l'écran (publierLbcDepuisVrm sur CETTE fiche) — appelé seulement quand la porte dit oui.
+export function BoutonPublierLbc({ className = '', onClick, attrs = null, children }) {
+  const f = useFaitsAgirA();
+  const v = compteLbcOuvertAgir(f) ? { ok: true } : agirMaintenantA('leboncoin', '*', 'publier', 'panneau');
+  return <><button type="button" className={className} {...attrsPorte(v, 'leboncoin', 'publier')} {...(attrs || {})}
+    onClick={v.ok ? onClick : undefined}>{children}</button>{v.ok ? null : <PasConnectee verdict={v}/>}</>;
+}
 export function publierLbcDepuisVrm(id, { panneau, numero = '' } = {}) {
   const compte = compteLbcOuvertAgir(faitsAgirA());
   if (!compte) { if (typeof panneau === 'function') panneau(); return Promise.resolve({ panneau: true }); }
@@ -438,7 +477,7 @@ export function EbayLectureSeule({ compte = 'principal', onReconnecter = null })
   return (
     <div className="vrm-agir-ebay" role="status" data-agir-ebay={v.raison} data-agir-compte={String(compte)} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '8px 0', padding: '10px 12px', borderRadius: 12, background: 'var(--n-inactif, rgba(118,118,128,0.12))', color: 'var(--n-encre-2, #6e6e73)' }}>
       <span className="vrm-agir-badge"><span aria-hidden="true" className="vrm-agir-badge-point"/>{tr('agir.badge')}</span>
-      <span style={{ flex: 1, minWidth: 160 }}>{texteRaison(v)}</span>
+      <span style={{ flex: 1, minWidth: 160 }}><PasConnectee verdict={v}/></span>
       {onReconnecter ? <Bouton variante="teinte" taille="compact" onClick={onReconnecter} attrs={{ 'data-agir-ebay-reconnecter': '' }}>{tr('agir.ebay.reconnecter')}</Bouton> : null}
     </div>
   );
