@@ -56,7 +56,7 @@ function juger() {
 }
 (async () => {
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
-  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
   const fautes = []; let juges = 0;
   for (const W of LARGEURS) for (const [nom, url] of ECRANS) {
     let o;

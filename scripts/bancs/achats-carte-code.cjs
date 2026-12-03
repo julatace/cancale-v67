@@ -17,7 +17,7 @@ require('./_porte-banc.cjs');
 const P = require('./design-passe.cjs');
 (async () => {
   await new Promise((ok) => P.srv.listen(P.PORT, ok));
-  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', '--disable-dev-shm-usage'] });
   const fautes = []; let cartes = 0, cellules = 0;
   for (const W of [390, 1512]) {
     let o;
