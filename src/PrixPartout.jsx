@@ -227,9 +227,15 @@ export default function PrixPartout({ num, sites = [], manques = [], lecture = f
   });
   const raison = p == null ? tr('prixPartout.raisonPrix') : !nCoches ? tr('prixPartout.raisonSite') : '';
   const aEbay = sites.some((s) => s.site === 'ebay' || enFile(s));   // (24 nov.) le champ et « Appliquer » : eBay OU une rangée en file
+  // (3 déc., coordinateur) Le bouton dit ce qui partira : le site coché, ou « N sites » ; une ligne sous le bouton quand une
+  // part passe par l'extension (commande à distance, un site à la fois, la porte relue au geste — rien de plus à confirmer).
+  const sitesCoches = [...new Set(sites.filter((s) => coches.has(s.cle)).map((s) => s.site))];
+  const parExt = sitesCoches.filter((x) => x !== 'ebay');
+  const libelleAppliquer = sitesCoches.length > 1 ? tr('prixPartout.appliquerN', { n: sitesCoches.length }) : sitesCoches.length === 1 ? tr('prixPartout.appliquerSur', { site: NOM_SITE[sitesCoches[0]] || sitesCoches[0] }) : tr('prixPartout.appliquer');
   return (
     <Feuille ouverte onFermer={fermer} titre={tr('prixPartout.aria', { num })} className="pp-feuille n-feuille-ile" attrs={{ 'data-prix-partout': num }}
-      pied={aEbay && !(gardeConf && gardeConf.length) ? <Bouton variante="plein" className="pp-plein" chargement={enCours} indisponible={!enCours && !!raison} raison={raison} onClick={appliquer} attrs={{ 'data-prix-appliquer': '' }}>{tr('prixPartout.appliquerEbay')}</Bouton> : null}>
+      pied={aEbay && !(gardeConf && gardeConf.length) ? <><Bouton variante="plein" className="pp-plein" chargement={enCours} indisponible={!enCours && !!raison} raison={raison} onClick={appliquer} attrs={{ 'data-prix-appliquer': String(sitesCoches.length) }}>{libelleAppliquer}</Bouton>
+        {parExt.length ? <p className="pp-sous-bouton" data-prix-par-ext={parExt.join(',')}>{tr('prixPartout.parExt', { sites: parExt.map((x) => NOM_SITE[x] || x).join(', ') })}</p> : null}</> : null}>
       {aEbay ? <label className="pp-champ">
         <span>{tr('prixPartout.nouveau')}</span>
         <span className="pp-champ-saisie">

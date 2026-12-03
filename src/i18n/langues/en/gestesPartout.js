@@ -78,5 +78,8 @@ export default {
   "gp.masquer.fait": "Hiding requested from the extension",
   "gp.republier.titre": "Relist No.{num}?",
   "gp.republier.fait": "Relisting requested from the extension",
-  "fp.pasLu": "— not read"
+  "fp.pasLu": "— not read",
+  "prixPartout.appliquerN": "Apply on {n} sites",
+  "prixPartout.appliquerSur": "Apply on {site}",
+  "prixPartout.parExt": "{sites}: through the extension, one site at a time",
 };

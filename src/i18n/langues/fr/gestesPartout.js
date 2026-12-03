@@ -78,5 +78,8 @@ export default {
   "gp.masquer.fait": "Masquage demandé à l’extension",
   "gp.republier.titre": "Republier N°{num} ?",
   "gp.republier.fait": "Republication demandée à l’extension",
-  "fp.pasLu": "— pas lu"
+  "fp.pasLu": "— pas lu",
+  "prixPartout.appliquerN": "Appliquer sur {n} sites",
+  "prixPartout.appliquerSur": "Appliquer sur {site}",
+  "prixPartout.parExt": "{sites} : par l’extension, un site à la fois",
 };

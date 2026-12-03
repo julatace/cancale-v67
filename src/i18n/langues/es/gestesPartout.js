@@ -78,5 +78,8 @@ export default {
   "gp.masquer.fait": "Ocultación pedida a la extensión",
   "gp.republier.titre": "¿Republicar N.º{num}?",
   "gp.republier.fait": "Republicación pedida a la extensión",
-  "fp.pasLu": "— sin leer"
+  "fp.pasLu": "— sin leer",
+  "prixPartout.appliquerN": "Aplicar en {n} sitios",
+  "prixPartout.appliquerSur": "Aplicar en {site}",
+  "prixPartout.parExt": "{sites}: por la extensión, un sitio a la vez",
 };

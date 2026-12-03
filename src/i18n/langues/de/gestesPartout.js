@@ -78,5 +78,8 @@ export default {
   "gp.masquer.fait": "Ausblenden bei der Erweiterung angefragt",
   "gp.republier.titre": "Nr. {num} neu einstellen?",
   "gp.republier.fait": "Neu einstellen bei der Erweiterung angefragt",
-  "fp.pasLu": "— nicht gelesen"
+  "fp.pasLu": "— nicht gelesen",
+  "prixPartout.appliquerN": "Auf {n} Seiten anwenden",
+  "prixPartout.appliquerSur": "Auf {site} anwenden",
+  "prixPartout.parExt": "{sites}: über die Erweiterung, eine Seite nach der anderen",
 };

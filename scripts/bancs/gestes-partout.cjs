@@ -154,11 +154,16 @@ async function partieG(nav, W, th, connecte) {
     const pf = await o.pg.evaluate(() => { const f = document.querySelector('[data-prix-partout="3201"]'); if (!f) return null;
       const verts = [...f.querySelectorAll('.n-rangee-coche')].map((x) => getComputedStyle(x).color).filter((c) => { const m = c.match(/\d+/g) || []; return m.length >= 3 && +m[1] > +m[0] + 40 && +m[1] > +m[2] + 40; });
       return { sites: [...f.querySelectorAll('[data-prix-site]')].map((x) => x.getAttribute('data-prix-site') + ':' + (x.getAttribute('data-prix-mode') || '')), cibles: [...f.querySelectorAll('[data-prix-cible]')].length,
+        bouton: (() => { const b = f.querySelector('[data-prix-appliquer]'); return b ? { n: b.getAttribute('data-prix-appliquer'), t: b.innerText.trim(), fond: getComputedStyle(b).backgroundColor } : null; })(), parExt: (f.querySelector('[data-prix-par-ext]') || {}).innerText || '',
         courts: [...f.querySelectorAll('[data-prix-site] .pp-etat')].map((x) => x.innerText.trim().split(/\s+/).length), verts: verts.length, fond: getComputedStyle(f).backgroundColor }; });
     await o.pg.screenshot({ path: path.join(SHOTS, `partout-prix-${suf}.png`) });
     dit(ouverte && !!pf && pf.sites.length === 3, `G7 ${suf} : « Prix » ouvre la feuille du N°3201, site par site`, pf);
     dit(!!pf && pf.verts === 0 && /rgb\(0, 0, 0\)/.test(pf.fond), `G7 ${suf} : île noire, aucune coche verte`, pf);
     dit(!!pf && pf.courts.every((n) => n <= 8), `G7 ${suf} : une ligne courte par site (≤ 8 mots)`, pf && pf.courts);
+    const vertB = (c) => { const m = String(c || '').match(/\d+/g) || []; return m.length >= 3 && +m[1] > +m[0] + 40 && +m[1] > +m[2] + 40; };
+    dit(!!pf && (!pf.bouton || !vertB(pf.bouton.fond)), `G7 ${suf} : le bouton « Appliquer » n’est pas vert`, pf && pf.bouton);
+    if (connecte) dit(!!pf && pf.bouton && pf.bouton.n === '3' && /3/.test(pf.bouton.t) && !/eBay/.test(pf.bouton.t) && /Vinted/.test(pf.parExt) && /Leboncoin/.test(pf.parExt),
+      `C2 ${suf} : trois sites cochés ⇒ « Appliquer sur 3 sites » + une ligne « par l’extension »`, pf && { b: pf.bouton, e: pf.parExt });
     if (connecte) dit(!!pf && pf.cibles === 3 && pf.sites.every((x) => !/extension$/.test(x)), `C2 ${suf} : connecté ⇒ VRM change le prix d’ici sur les 3 sites (avant → après)`, pf);
     dit(!envoye, `G7 ${suf} : ouvrir les feuilles n’envoie rien`);
     dit(!o.erreurs.length, `G ${suf} : aucune erreur de page`, o.erreurs.slice(0, 3));
