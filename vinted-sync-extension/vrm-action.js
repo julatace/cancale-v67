@@ -704,7 +704,7 @@
     try { const btn = racine.querySelector('[data-modif-fermer]'); if (btn && !racine.contains(ombre.activeElement)) btn.focus({ preventScroll: true }); } catch (_) {}
   }
   // La vérification est-elle FAITE ? Plus de captcha dans la page, et une réponse normale de Vinted
-  // rangée par l'extension APRÈS l'arrêt (`vrmFlux.vinted.okAt`). Lu toutes les 1,5 s ; rien ne repart seul.
+  // rangée par l'extension APRÈS l'arrêt (`vrmFlux.vinted.okAt`). Lu toutes les 1,5 s ; 5.520 : faite ⇒ la reprise part seule.
   let verifFaite = false, suiviVerif = null, repriseErreur = '';
   function suivreVerif() {
     if (suiviVerif) return;

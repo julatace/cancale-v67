@@ -54,12 +54,14 @@ if (process.argv.includes('--prouve')) {
     ['doublonDevine', 'src', "    if (f === null) return { c: null, doublon: true };            // deux fiches sous ce N° : rien n'est deviné\n", ''],
     ['depuisMaintenant', 'src', "      const due = baisseDue({ prixC, depuis: Math.max(dep.t, derniere), regle, plancher: pl, maintenant: t });", "      const due = baisseDue({ prixC, depuis: Math.max(dep.t - 60 * 864e5, derniere), regle, plancher: pl, maintenant: t });"],
     ['appAuMoinsExact', 'date', "  return d.exacte ? tr('vcDate.depuis', { jour }) : tr('vcDate.auMoins', { jour });", "  return tr('vcDate.depuis', { jour });"],
-    ['partenaireSort', 'lbcinject', "      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce });", "      post({ kind: 'lbcfil', conv, messages, lus: arr.length, forme, moi, page: cheminPage(), annonce, qui: ctxConv && ctxConv.partnerName });"],
-    ['annonceIgnoree', 'lbcinject', "page: cheminPage(), annonce });", "page: cheminPage(), annonce: '' });"],
+    // (3 déc.) textes recalés sur le lbc-inject.js d'aujourd'hui (le fil porte aussi `offres`, `partenaire`) : « texte introuvable » sur main.
+    ['partenaireSort', 'lbcinject', "page: cheminPage(), annonce, offres,", "page: cheminPage(), annonce, qui: ctxConv && ctxConv.partnerName, offres,"],
+    ['annonceIgnoree', 'lbcinject', "page: cheminPage(), annonce, offres,", "page: cheminPage(), annonce: '', offres,"],
     ['interesseSansEcrire', 'src', "    if (!(Number.isInteger(n) && n >= 1)) continue;                              // la personne n'a jamais écrit : pas un intéressé\n", ''],
     ['autreCompteListe', 'src', "    if (compte && String(f.compte || '') !== String(compte)) continue;           // jamais un autre compte\n", ''],
     ['horsListeEnvoye', 'src', "  if (horsListe.length) return { accepte: false, code: 'pas-interesse',", "  if (false) return { accepte: false, code: 'pas-interesse',"],
-    ['sansConfirmation', 'src', "  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation',", "  if (!msg) return { accepte: false, code: 'confirmation',"],
+    // (3 déc.) le texte visait la 1re confirmation du fichier (une suppression), pas « Leur écrire » : la mutation passait inaperçue sur main.
+    ['sansConfirmation', 'src', "  if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: 'confirme le récapitulatif d’abord", "  if (!msg) return { accepte: false, code: 'confirmation', raison: 'confirme le récapitulatif d’abord"],
     ['deuxFois', 'src', "  const aEcrire = voulues.filter((c) => !faits[annonce + '|' + c]);", '  const aEcrire = voulues;'],
     ['delaiFixe', 'src', "      const s = await tirerSansRepeter(LBC_INTERESSES_ECART_DERNIER, INTERESSES_ECART_S[0], INTERESSES_ECART_S[1]);", '      const s = 60;'],
     ['sansAttente', 'src', "      const att = await tenirAttenteLbc(compte, f.prochain);", '      const att = { ok: true };'],
@@ -71,7 +73,7 @@ if (process.argv.includes('--prouve')) {
     // 5.520 : son « Envoyer » ne lève plus « Tout arrêter » (le piège d'avant : « touche Reprendre » sans bouton qui marche)
     ['toutArreteRetient', 'src', "    const lev = await leverToutArretePourEnvoi(null);\n    if (!lev.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };\n    const l2 = await leverArretsNouvelEnvoi(false); if (!l2.ok) return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE };\n    leveLbc = lev.vu;", "    const lev = { ok: true, vu: false };"],
     // 5.520 : une attente pendant la série arrête de nouveau la série (« la suite attend » faux)
-    ['attenteArrete', 'src', "      if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.raison", "      if (false) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.raison"],
+    ['attenteArrete', 'src', "f.suivi.raison = String(p.error || '').slice(0, 300); await poserFileInteressesLbc(f); continue; }", "await finir('arret', p.error); break; }"],
     // 5.520 : au lancement, une attente redevient un refus
     ['attenteRefus', 'src', "    if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { attenteLbc = Number(p.attendreMs);", "    if (false) { attenteLbc = Number(p.attendreMs);"],
     ['regleAppDiffere', 'regle', "    if (!(Number.isInteger(n) && n >= 1)) continue;", "    if (!(Number.isInteger(n) && n >= 0)) continue;"],
