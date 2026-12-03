@@ -177,6 +177,11 @@ html .n-heros { border-radius: var(--n-r-heros); background-color: var(--n-heros
   @media (max-width: 1023.98px) {
     html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > :is(.vrm-achats-serie, .vrm-achats-apres-liste, .vrm-achats-sources, .vrm-pour-acheter-bloc, .vrm-achats-recus-bas, .n-bouton-bloc) { margin-left: 16px !important; margin-right: 16px !important; width: auto !important; max-width: none !important; box-sizing: border-box !important; }
     html:root:root:root:root:root:root:root body .vrm-main .vrm-achats > .n-bouton-bloc > .n-bouton { margin-left: 16px !important; }
+    /* Le « ⋯ » d'Achats était seul sur sa rangée : il se pose au bout de la pilule « N achats arrivés sans vente » (même geste). */
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats:has(> .vrm-achats-serie) > .vrm-achats-barre { height: 0 !important; min-height: 0 !important; margin: 0 !important; overflow: visible !important;
+      position: relative !important; z-index: 2 !important; justify-content: flex-end !important; align-items: flex-start !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats:has(> .vrm-achats-serie) > .vrm-achats-barre > .vrm-achats-plus { transform: translateY(var(--n-achats-plus-y, 4px)) !important; }
+    html:root:root:root:root:root:root:root body .vrm-main .vrm-achats:has(> .vrm-achats-barre .vrm-achats-plus) > .vrm-achats-serie { margin-right: 68px !important; }
     /* Messages : la colonne des conversations prend la gouttière (les pilules, le statut, les vues étaient à x = 0). */
     html:root:root:root:root:root:root:root body .vrm-main .vrm-inbox-column { padding-left: 16px !important; padding-right: 16px !important; box-sizing: border-box !important; }
     html:root:root:root:root:root:root:root body .vrm-main .vrm-inbox-column > .vrm-ms-msg-outils { padding-left: 0 !important; padding-right: 0 !important; }
@@ -286,30 +291,40 @@ html .vrm-main .vrm-vide-coche { display: flex; align-items: center; justify-con
   html body .vrm-main .n-heros[data-pil-heros]:not([data-pil-vendu=""]):not([data-pil-vendu="0"]) .n-heros-titre::before { animation: sj-pouls 2.2s ease-in-out infinite; }
 }
 
-/* ── (3 déc. soir) LA FAMILLE DU POP-UP (Julien : « je t'ai demandé dans le style des pop-up » — l'île dynamique, src/natif/ile.css) ──
-   La nuit : plus aucun aplat gris. Les contrôles segmentés deviennent des puces-pilules séparées (noires, filet 0,5 px ; la choisie
-   perle, texte noir), les champs et cases grises deviennent des pilules noires, les feuilles une île noire qui monte sur un ressort. */
+/* ── (3 déc. soir) LA FAMILLE DU POP-UP (Julien : « je t'ai demandé dans le style des pop-up » ; validé : « le style pop-up est bien ») ──
+   Le modèle : l'île dynamique (src/natif/ile.css) — surfaces pleines (noires la nuit, la pilule claire le jour), grands rayons
+   (pilule 28, île 44), filet de 0,5 px, ressort, texte compact. Les contrôles segmentés deviennent des puces-pilules séparées
+   (la choisie au plein : perle la nuit, encre le jour), les champs et cases grises des pilules, les boutons pleins des pilules,
+   les feuilles une île qui monte sur le ressort. Le vert ne dit que l'argent. Les deux thèmes, par les jetons. */
 @layer vrm-vintex {
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente, .vrm-seg, .vg-ms-vues, .et-statuts) {
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.n-segmente, .vrm-seg, .vg-ms-vues, .et-statuts) {
     background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; gap: 6px !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) .n-segmente-curseur { display: none !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix, .vrm-seg-btn, .et-statut) {
-    background: #000 !important; color: #F5F6F7 !important; border: 0 !important; border-radius: 999px !important; min-height: 44px !important;
-    box-shadow: 0 0 0 .5px rgb(255 255 255 / .1) !important; font-weight: 600 !important; transition: background-color .3s var(--n-doux), color .3s, transform .45s var(--n-ressort) !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix, .vrm-seg-btn, .et-statut):active { transform: scale(.95) !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn:is([aria-pressed="true"], .is-actif), .et-statut[aria-pressed="true"]) {
-    background: #F5F6F7 !important; color: #000 !important; box-shadow: none !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn[aria-pressed="true"], .et-statut[aria-pressed="true"]) * { color: inherit !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn[aria-pressed="true"]) .n-segmente-n,
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) .vrm-seg-btn[aria-pressed="true"] .vrm-seg-n { background: transparent !important; }
-  /* champs et cases grises ⇒ pilules noires */
-  html:root:root:root:root:root:root:root[data-theme="dark"] body :is(.vrm-main, .n-feuille) :is(.sb-champ, .n-champ-recherche, .vrm-pm-case, .n-tt-etiquette) {
-    background: #000 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1) !important; border-color: transparent !important; }
-  html:root:root:root:root:root:root:root[data-theme="dark"] body .vrm-main .n-action-ronde { background: #000 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .12) !important; }
-  /* les feuilles : l'île noire, grands rayons, filet, qui monte sur le ressort de l'île */
-  html:root:root:root:root:root:root:root[data-theme="dark"] body .n-feuille { background: #000 !important; border-radius: 44px 44px 0 0 !important;
-    box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 -20px 50px -10px rgb(0 0 0 / .8) !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) .n-segmente-curseur { display: none !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix, .vrm-seg-btn, .et-statut, .ak-onglet) {
+    background: var(--n-ile-fond) !important; color: var(--n-encre) !important; border: 0 !important; border-radius: 999px !important; min-height: 44px !important;
+    box-shadow: var(--n-ile-filet) !important; font-weight: 600 !important; text-decoration: none !important;
+    transition: background-color .3s var(--n-doux), color .3s, transform .45s var(--n-ressort) !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix, .vrm-seg-btn, .et-statut, .ak-onglet)::after { display: none !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix, .vrm-seg-btn, .et-statut, .ak-onglet):active { transform: scale(.95) !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn:is([aria-pressed="true"], .is-actif), .et-statut[aria-pressed="true"], .ak-onglet:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], .is-actif)) {
+    background: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.n-segmente-choix[aria-checked="true"], .vrm-seg-btn[aria-pressed="true"], .et-statut[aria-pressed="true"], .ak-onglet:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], .is-actif)) * { color: inherit !important; }
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) .ak-onglet:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], .is-actif) .ak-onglet-n { background: transparent !important; }
+  /* Messages : le rond de l'acheteur se voit (il avait la couleur de la pilule : la lettre semblait coupée) — le rond de l'île. */
+  html:root:root:root:root:root:root:root body .vrm-main .vg-fil .vrm-av { background: color-mix(in srgb, var(--n-encre) 13%, var(--n-ile-fond)) !important; color: var(--n-encre) !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .vg-fil .vg-fil-paire-coin { box-shadow: 0 0 0 2px var(--n-ile-fond) !important; }
+  /* champs et cases grises ⇒ pilules */
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille) :is(.sb-champ, .vrm-pm-case, .n-tt-etiquette) {
+    background: var(--n-ile-fond) !important; box-shadow: var(--n-ile-filet) !important; border-color: transparent !important; }
+  html:root:root:root:root:root:root:root body .vrm-main .n-action-ronde { background: var(--n-ile-fond) !important; box-shadow: var(--n-ile-filet) !important; }
+  /* les listes déroulantes, Trier, Filtres, Compte… : des pilules */
+  html:root:root:root:root:root:root:root body .vrm-main :is(.n-tt-bouton, .n-tt-tri, .n-tt-rond, .n-tt-compte) { border-radius: 999px !important; }
+  /* les boutons PLEINS : une pilule (la finition des actions de l'île), même place, même geste */
+  html:root:root:root:root:root:root:root body :is(.vrm-main, .n-feuille, .n-feuille-couche) :is(.n-bouton[data-n-variante="plein"], .sb-btn-plein) { border-radius: 999px !important; }
+  /* les feuilles : une île (rayon 44, filet) qui monte sur le ressort de l'île */
+  html:root:root:root:root:root:root:root body .n-feuille { border-radius: 44px 44px 0 0 !important; box-shadow: var(--n-ile-filet), 0 -20px 50px -10px rgb(0 0 0 / .45) !important; }
+  html:root:root:root:root:root:root:root[data-theme="dark"] body .n-feuille { background: #000 !important; box-shadow: 0 0 0 .5px rgb(255 255 255 / .08), 0 -20px 50px -10px rgb(0 0 0 / .8) !important; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-theme="dark"] body .n-feuille-couche[data-n-etat="ouverte"] .n-feuille { transition: transform .62s cubic-bezier(.2, 1.15, .35, 1), height .45s cubic-bezier(.22, 1, .36, 1); }
+  html body .n-feuille-couche[data-n-etat="ouverte"] .n-feuille { transition: transform .62s cubic-bezier(.2, 1.15, .35, 1), height .45s cubic-bezier(.22, 1, .36, 1); }
 }
