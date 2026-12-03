@@ -30,6 +30,9 @@ export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
+  // (3 déc. soir, lot style-ile) docs/passation/2026-12-03-style-ile.md : Julien, « dans le style des pop-up » — la nuit en pilules
+  // noires cerclées, boutons pleins perle, puces-pilules, feuilles en île sur ressort ; le vert ne dit plus que l'argent gagné.
+  { id: 'style-ile-nuit', date: '2026-12-03', titre: 'Tout VRM dans le style des pop-up', phrase: 'Pilules noires, boutons perle ; le vert ne dit que l’argent.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (3 déc., lot popups-beaux) docs/passation/2026-12-03-popups-beaux.md : chaque pop-up de l'app et de l'extension devient l'île
   // dynamique choisie par Julien (style 2 de la galerie) — une pilule noire en haut, une à la fois.
   { id: 'popups-ile', date: '2026-12-03', titre: 'Les pop-up en île dynamique', phrase: 'Une pilule noire en haut : photo, « Vendu », 80 €.', tab: 'journee', pour: 'tous', mode: 'tous' },

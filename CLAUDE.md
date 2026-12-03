@@ -427,7 +427,7 @@ déploient pas (`vercel.json`) ; ne jamais « promouvoir » une prévisualisatio
 > **pas d'orange** (23 nov.) : un geste à faire = gras + l'accent ardoise ; **rouge** seulement pour deux paires sous un N°.
 
 - **VRM natif** (19 nov., remplace « Verre dépoli ») : `src/natif/` (jetons `--n-*`, couche `@layer vrm-natif`, composants `Page`, `Groupe`, `Rangee`, `BarreOnglets`…), contrat `docs/design/NATIF.md`, mode d'emploi `docs/design/NATIF-composants.md` ; apparence par défaut = le gris de vrm.center (23 nov., `src/apparence.js`), « Clair » au choix. Une règle sur la racine (html, body, `.vrm-app-shell`, `.vrm-main`) ne s'écrit plus en `:has(...)` : un drapeau `data-vrm-dN` posé par `src/drapeauxRacine.js` (`node scripts/alleger-has.cjs`, banc `drapeaux-justes`).
-- ⚠️ **3 déc. (« le F ») : chaque rangée est SA pilule noire** (`--n-ile-*`), vert = argent gagné, boutons INCHANGÉS (`style-ile`).
+- ⚠️ **3 déc. soir (« dans le style des pop-up ») : pilules noires, accent et plein PERLE, aucun bouton vert ; vert = argent gagné** (`style-ile` §8).
 - **Quatre formes de bouton, aucune autre** : `.sb-btn-plein` (rond d'encre, **UN par écran** au plus),
   `.sb-touche`, `.sb-rond`, `.sb-lien` ; une rangée ou une tuile entière se touche. Aucun bouton inutile
   (navigation seule, doublon, explication, état) ; actif = enfoncé + diode. Matières : porcelaine
@@ -490,7 +490,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **3 déc. · Style « pilules » (F), « À retirer » en tuiles + barre de garde** (dates LUES). `2026-12-03-style-ile.md`. Geste : aucun.
+- **3 déc. · Style des pop-up partout ; À retirer : maquettes compactes en attente de SON choix** (A/B/C). `2026-12-03-style-ile.md` §8-9. Geste : choisir.
 - **3 déc. · Tous les pop-up en île dynamique, ext. 5.519.0** (Julien : « applique à tout ») : une file, une pilule noire en haut (`src/natif/Ile.jsx`, `ile.js`) ; extension `VRM_UI.ile`. `2026-12-03-popups-beaux.md` §Île. Geste : installer 5.519.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier

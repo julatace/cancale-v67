@@ -40,7 +40,7 @@ const mesurer = () => {
   const surface = (e) => { const cs = getComputedStyle(e); if (cs.display === 'contents') return false; const r = e.getBoundingClientRect(); if (r.width < 60 || r.height < 28) return false;
     if (parseFloat(cs.borderTopLeftRadius) < 12 && parseFloat(cs.borderBottomRightRadius) < 12) return false;
     return alpha(cs.backgroundColor) >= 0.5 || /gradient/.test(cs.backgroundImage); };
-  const rogne = (e) => { const cs = getComputedStyle(e); return /(hidden|clip|auto|scroll)/.test(cs.overflowX + cs.overflowY); };
+  const rogne = (e) => { const cs = getComputedStyle(e); return cs.display !== 'contents' && /(hidden|clip|auto|scroll)/.test(cs.overflowX + cs.overflowY); };   // (3 déc. soir) display: contents n'a pas de boîte : il ne rogne rien
   const coupe = (a, b) => ({ l: Math.max(a.l, b.left), t: Math.max(a.t, b.top), r: Math.min(a.r, b.right), b: Math.min(a.b, b.bottom) });
   const racine = document.querySelector('.vrm-app-shell') || document.body;
   const b1 = [], b2 = [];
@@ -121,7 +121,12 @@ const mesurerBas2 = () => {
   const B = barre.getBoundingClientRect();
   // Le bas VISIBLE : le haut de la pilule (4 px d'air au-dessus de la barre) ou le bas de la zone qui défile, le plus haut des deux.
   const M = main.getBoundingClientRect(); const fin = Math.min(B.top + 4, M.bottom, innerHeight);
-  const rogne = (e) => { const cs = getComputedStyle(e); return /(hidden|clip|auto|scroll)/.test(cs.overflowX + cs.overflowY); };
+  // (3 déc. soir) Un ancêtre en `display: contents` n'a PAS de boîte : il ne rogne rien. Avant, `.vrm-ecran-vivant` et
+  // `.vrm-ecrans-gardes` (contents, overflow-x: clip, rectangle 0 × 0) « rognaient » tout l'écran à rien et B4 ne pouvait
+  // jamais rougir (prouvé : la barre remontée de 220 px sur le contenu restait verte). Et on rogne AXE PAR AXE.
+  const RG = /(hidden|clip|auto|scroll)/;
+  const boite = (e) => getComputedStyle(e).display !== 'contents';
+  const rogneX = (e) => boite(e) && RG.test(getComputedStyle(e).overflowX), rogneY = (e) => boite(e) && RG.test(getComputedStyle(e).overflowY);
   let pire = null;
   for (const e of main.querySelectorAll('*')) {
     if (e.children.length) continue;   // les feuilles du DOM : texte, image, icône
@@ -129,7 +134,8 @@ const mesurerBas2 = () => {
     let fixe = false; for (let a = e; a && a !== main; a = a.parentElement) { const p = getComputedStyle(a).position; if (p === 'fixed' || p === 'sticky') { fixe = true; break; } } if (fixe) continue;
     if (e.closest('details:not([open])') && !e.closest('summary')) continue;
     const r0 = e.getBoundingClientRect(); let t = r0.top, b = r0.bottom, l = r0.left, rr = r0.right;
-    for (let a = e.parentElement; a && a !== main; a = a.parentElement) if (rogne(a)) { const z = a.getBoundingClientRect(); t = Math.max(t, z.top); b = Math.min(b, z.bottom); l = Math.max(l, z.left); rr = Math.min(rr, z.right); }
+    for (let a = e.parentElement; a && a !== main; a = a.parentElement) { const x = rogneX(a), y = rogneY(a); if (!x && !y) continue; const z = a.getBoundingClientRect();
+      if (y) { t = Math.max(t, z.top); b = Math.min(b, z.bottom); } if (x) { l = Math.max(l, z.left); rr = Math.min(rr, z.right); } }
     if (b - t < 2 || rr - l < 2) continue;   // tout est rogné (lecteur d'écran seul, points de suspension)
     if (b > fin + 1 && (!pire || b > pire.bas)) pire = { bas: Math.round(b), fin: Math.round(fin), texte: (e.textContent || e.tagName).trim().slice(0, 30), classe: (typeof e.className === 'string' ? e.className : '').slice(0, 50) };
   }
