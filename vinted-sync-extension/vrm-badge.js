@@ -2462,11 +2462,10 @@ function vrmVerifVisible(sel) {
         <div class="p-t fav-l" role="status"><span class="p-nom">${esc(TU('f_titre'))}</span><b class="p-n">${esc(TU('f_sur', { n: faits, total }))}</b></div>
         ${U.barre(total ? 100 * faits / total : 0, ' aria-label="' + esc(TU('f_titre')) + '"')}
         <div class="p-l2">${etat.replace('· ', '')}${pas ? `<span class="p-dans" data-fav-comptes="${cf.pas}:${cf.sautes}:${cf.verifier}"> · ${esc(motsComptesFav(cf, false))}</span>` : ''}</div>
-        ${st.robot ? `<div class="p-pour ambre" data-fav-robot>${esc(TU(verifAffichee() ? 'a_verif_page' : 'a_refus_robot'))}</div><div class="p-pour">${esc(TU('a_doucement'))}</div>${favErreur ? `<div class="p-pour ambre" role="alert">${esc(favErreur)}</div>` : ''}<button class="vu-btn vu-plein" data-fav-reprendre>${esc(TU('a_reprendre'))}</button><button class="vu-btn vu-sec" data-fav-arreter>${esc(TU('c_tout_arreter'))}</button>`
-          : st.attente === 'tout_arrete' && !st.enCours
-            // ⚠️ 5.517 (Julien, 3 déc. : « touche Reprendre » sans bouton) : « Envoi arrêté. » et, À CÔTÉ, « Reprendre l’envoi »
-            //    (SON toucher lève « Tout arrêter », la file repart) ; jamais un second « Tout arrêter ».
-            ? `<div class="p-pour ambre" data-fav-attente-texte>${esc(att)}</div>${favErreur ? `<div class="p-pour ambre" role="alert">${esc(favErreur)}</div>` : ''}<button class="vu-btn vu-plein" data-fav-tout-reprendre>${esc(TU('fa_reprendre_envoi'))}</button>`
+        ${st.robot ? `<div class="p-pour ambre" data-fav-robot>${esc(TU(verifAffichee() ? 'a_verif_page' : 'a_refus_robot'))}</div><div class="p-pour">${esc(TU('a_doucement'))}</div><button class="vu-btn vu-sec" data-fav-arreter>${esc(TU('c_tout_arreter'))}</button>`
+          // ⚠️ 5.520 (Julien, 3 déc. : « pas de bouton redémarrer ») : ni « Reprendre » après une vérification (la file reprend
+          //    seule dès que Vinted répond normalement), ni « Reprendre l’envoi » (un « Tout arrêter » FINIT l'envoi ; son
+          //    « Envoyer » suivant part toujours).
           : `${att ? `<div class="p-pour ambre" data-fav-attente-texte>${esc(att)}</div>` : `<div class="p-pour" data-fav-pour>${esc(pour || TU('f_garde'))}</div>`}
         <button class="vu-btn vu-plein" data-fav-arreter>${esc(TU('c_tout_arreter'))}</button>`}
       </section>`;

@@ -502,8 +502,6 @@
     const x = (l || []).find((y) => y.etat === 'cours' && (y.titre || vinted(y.photo))) || (l || []).find((y) => (y.etat === 'attente' || !y.etat) && (y.titre || vinted(y.photo)));
     return x ? { id: String(x.id || ''), titre: String(x.titre || ''), photo: vinted(x.photo) ? x.photo : '' } : { id: String(it.id || '') };
   }
-  // 5.517 : la file retenue par « Tout arrêter » (le drapeau de CE Chrome, d'un autre Chrome du compte ou de l'app).
-  const favToutArrete = (a) => !!a && String(a.attente || '') === 'tout_arrete' && !a.enCours;
   // La fin, dite selon SA cause (jamais « terminé » pour un arrêt).
   const finTitreFav = (a) => { const r = String((a.fin && a.fin.raison) || 'fini'); return r === 'fini' ? 'fa_fin' : r === 'arret' || r === 'tout_arrete' ? 'fa_fin_arret' : r === 'travail_ferme' ? 'fa_fin_onglet' : 'fa_fin_interrompu'; };
   function favHtml(a, fin) {
@@ -526,17 +524,8 @@
     // 5.473 : UN plein au plus — « Reprendre » quand C'EST SA pause ; sinon « Mettre en pause » et « Tout arrêter », secondaires.
     //    Pendant une pause qu'il n'a pas posée (Vinted, plafond), pas de « Pause » : seulement « Tout arrêter ».
     const p0 = pauseDe(a), parAutre = !!p0 && p0.k !== 'toi';
-    // ⚠️ 5.517 (Julien, 3 déc. : « 0 sur 2 envoyés », « touche Reprendre » sans aucun bouton Reprendre, la page bloquée derrière) :
-    //    « Tout arrêter » posé ⇒ UN bouton, « Reprendre l’envoi » (le même chemin que `data-fav6-reprendre` du panneau : SON
-    //    toucher lève le drapeau, puis la file repart) ; ni « Mettre en pause » ni un second « Tout arrêter ».
-    const arreteTout = favToutArrete(a);
-    if (arreteTout) {
-      return `<div class="voile fav" data-action-plein data-action-fav data-fav-tout-arrete data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
-        + favCoursHtml(a, it)
-        + `<div class="fav-prog">${chiffres}${total ? U.barre(pc) : ''}</div>${liste}`
-        + (repriseKo ? `<div class="dit" role="alert" data-fav-reprise-ko>${esc(T('fa_reprendre_ko'))}</div>` : '')
-        + `<div class="gestes seul"><button class="vu-btn vu-plein" data-fav-tout-reprendre${repriseEnVol ? ' disabled' : ''}>${esc(T('fa_reprendre_envoi'))}</button></div></div></div>`;
-    }
+    // ⚠️ 5.520 (Julien, 3 déc. : « pas de bouton redémarrer ») : plus jamais d'attente « Tout arrêter » — le fond FINIT l'envoi,
+    //    et son « Envoyer » suivant part toujours. Plus de « Reprendre l’envoi » (5.517).
     const gestes = filePause === 'oui' ? `<button class="vu-btn vu-plein" data-fav-reprendre>${esc(T('a_reprendre'))}</button>`
       : parAutre ? '' : `<button class="vu-btn vu-sec" data-pause-apres${pauseEnVol || filePause === 'apres' ? ' disabled' : ''}><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2"/></svg>${esc(filePause === 'apres' ? T('fa_pause_apres') : T('fp_mettre_pause'))}</button>`;
     return `<div class="voile fav" data-action-plein data-action-fav data-lot="${esc(lotDe(a))}" role="dialog" aria-modal="true" aria-label="${esc(T('f_titre'))}"><div class="boite vu-coque vu-sur-coque fav">${tete}`
@@ -551,7 +540,6 @@
     const n = numDe(it), ph = vinted(it.photo) || n;
     return `<div class="fav-cours${ph ? '' : ' sans-photo'}" data-action-item="${esc(it.id || '')}">${ph ? `<div class="photo">${photoHtml(it, n)}</div>` : ''}<div style="min-width:0">${it.titre ? `<div class="fav-qui">${esc(T('fa_qui'))}</div><div class="fav-ti" data-action-ti>${esc(it.titre)}</div>` : ''}${favEtapeHtml(a)}</div></div>`;
   }
-  let repriseEnVol = false, repriseKo = false;
   let favFerme = ''; try { favFerme = String(sessionStorage.getItem('vrm_fav_ferme') || ''); } catch (_) {}
   function rendreFav(a, fin) {
     const lot = lotDe(a);
@@ -562,31 +550,16 @@
     const v = fin ? 'favfin' : 'plein';
     if (vue === v && racine.getAttribute('data-hf') === h) { minuter(); return; }
     // Ce qui avait le focus (un bouton de la fenêtre) le garde après la mise à jour.
-    let focus = ''; try { const f = ombre.activeElement; focus = f ? ['data-pause-apres', 'data-arreter', 'data-reduire', 'data-fav-reprendre', 'data-fav-tout-reprendre', 'data-fav-fermer'].find((k) => f.hasAttribute(k)) || '' : ''; } catch (_) {}
+    let focus = ''; try { const f = ombre.activeElement; focus = f ? ['data-pause-apres', 'data-arreter', 'data-reduire', 'data-fav-reprendre', 'data-fav-fermer'].find((k) => f.hasAttribute(k)) || '' : ''; } catch (_) {}
     const entree = neuf && lot !== lotAvant && !fin;
     racine.classList.toggle('anim', entree);
     if (entree) setTimeout(() => racine.classList.remove('anim'), 450);
     lotVu = lot; vue = v; poser(h); racine.setAttribute('data-hf', h);
-    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-fav-tout-reprendre], [data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
+    try { const b = racine.querySelector(focus ? `[${focus}]` : (fin ? '[data-fav-fermer]' : '[data-pause-apres], [data-fav-reprendre], [data-arreter]')); if (b && (focus || !racine.contains(ombre.activeElement))) b.focus({ preventScroll: true }); } catch (_) {}
     minuter();
     brancher();
     const fe = racine.querySelector('[data-fav-fermer]');
     if (fe) fe.addEventListener('click', () => { favFerme = lot; try { sessionStorage.setItem('vrm_fav_ferme', lot); } catch (_) {} action = null; finA = 0; reduit = false; rendre(); });
-    // 5.517 : « Reprendre l’envoi » — SON toucher lève « Tout arrêter » par la porte du panneau (`toutArreter`, on:false) ;
-    //    le fond relance la file aussitôt. Rien d'autre n'est levé ici (pause de Vinted, plafonds, vérification restent).
-    const tr = racine.querySelector('[data-fav-tout-reprendre]');
-    if (tr) tr.addEventListener('click', () => {
-      if (repriseEnVol) return;
-      repriseEnVol = true; repriseKo = false; tr.disabled = true;
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'toutArreter', on: false }, (r) => {
-          void chrome.runtime.lastError;
-          repriseEnVol = false; repriseKo = !(r && r.ok);
-          if (!repriseKo && action && action.attente === 'tout_arrete') action = Object.assign({}, action, { attente: '' });
-          racine.removeAttribute('data-hf'); rendre(); setTimeout(lire, 1200);
-        });
-      } catch (_) { repriseEnVol = false; repriseKo = true; racine.removeAttribute('data-hf'); rendre(); }
-    });
     const rp = racine.querySelector('[data-fav-reprendre]');
     if (rp) rp.addEventListener('click', () => { rp.disabled = true; try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'fileGeste', quoi: 'reprendre' }, () => { void chrome.runtime.lastError; lireFilePause(); racine.removeAttribute('data-hf'); rendre(); }); } catch (_) { rp.disabled = false; } });
   }
@@ -617,7 +590,9 @@
         const phraseV = sorteV === 'page' ? T('a_verif_page') : sorteV === 'faite' ? (faite ? T('a_verif_faite_q') : T('a_verif_faite')) : T('a_refus_robot');
         html = `<div class="cote carte-verif vu-coque" role="status" data-action-cote="verification" data-action-robot="${faite ? 'faite' : 'attente'}" data-action-verif="${sorteV}"><div class="cv-t"><span class="vu-point" data-k="geste"></span><span class="t">${esc(phraseV)}</span></div>`
           + `<div class="cv-n">${esc(T('a_verif_compte', { n: fait, total, reste }))}</div>`
-          + (faite ? `<div class="cv-n">${esc(T('a_doucement'))}</div><button class="vu-btn vu-plein" data-action-reprendre>${esc(T('a_reprendre'))}</button>${repriseErreur ? `<div class="cv-n">${esc(repriseErreur)}</div>` : ''}` : '') + '</div>';
+          // ⚠️ 5.520 (Julien, 3 déc. : « pas de bouton redémarrer ») : plus de « Reprendre » à toucher — la vérification faite, le
+          //    fond reprend la MÊME file seul (`repriseVerifSeule`) ; la fenêtre le lui demande aussitôt (`reprendreSeul`).
+          + (faite ? `<div class="cv-n" data-action-reprise-seule>${esc(T('a_doucement'))}</div>` : '') + '</div>';
       } else {
         const phrase = quoi === 'alerte' ? T('a_vinted_dit') : vintedParle === 'verification' ? T('a_verif_page') : T('a_verif');
         html = `<div class="cote vu-coque" role="status" data-action-cote="${esc(quoi)}"><span class="vu-point" data-k="geste"></span><span class="t">${esc(phrase)}</span></div>`;
@@ -741,26 +716,24 @@
           void chrome.runtime.lastError;
           const ok = Number(g && g.vrmFlux && g.vrmFlux.vinted && g.vrmFlux.vinted.okAt) || 0;
           const f = !capte && ok > Number(action && action.robotAt || 0);
-          if (f !== verifFaite) { verifFaite = f; rendre(); }
+          if (f !== verifFaite) { verifFaite = f; rendre(); if (f) reprendreSeul(); }
         });
       } catch (_) {}
     }, 1500);
   }
-  function brancherReprise() {
-    const b = racine.querySelector('[data-action-reprendre]');
-    if (!b) return;
-    b.addEventListener('click', () => {
-      b.disabled = true; repriseErreur = '';
-      let capte = false; try { capte = !!vrmVerifVisible(SEL_VERIF); } catch (_) {}
-      try {
-        chrome.runtime.sendMessage({ from: 'vrm-action', action: 'reprendre', captcha: capte }, (r) => {
-          void chrome.runtime.lastError;
-          if (r && r.ok) { verifFaite = false; lire(); return; }
-          repriseErreur = (r && r.raison) || ''; b.disabled = false; rendre();
-        });
-      } catch (_) { b.disabled = false; }
-    });
+  // 5.520 : la vérification faite (plus de captcha dans la page, Vinted a répondu normalement depuis) ⇒ la reprise est demandée
+  //    au fond TOUT SEUL, une fois par vérification ; un refus (Vinted pas encore relu) n'affiche rien : le fond réessaie à chaque
+  //    tour, sur sa propre preuve. Aucun bouton.
+  let repriseSeuleA = 0;
+  function reprendreSeul() {
+    const at = Number(action && action.robotAt) || 0;
+    if (!at || repriseSeuleA === at) return;
+    repriseSeuleA = at;
+    let capte = false; try { capte = !!vrmVerifVisible(SEL_VERIF); } catch (_) {}
+    if (capte) { repriseSeuleA = 0; return; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-action', action: 'reprendre', captcha: false }, (r) => { void chrome.runtime.lastError; if (r && r.ok) { verifFaite = false; lire(); } else repriseSeuleA = 0; }); } catch (_) { repriseSeuleA = 0; }
   }
+  function brancherReprise() {}
   function brancher() {
     racine.querySelectorAll('[data-arreter]').forEach((b) => b.addEventListener('click', () => {
       if (arretDemande) return;

@@ -4010,6 +4010,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   if (type === 'escrow_orders') { await rangerEscrowOrders(uid, domain, parsed, sourceUrl); return; }
   // (5.366) Sa page Vinted a rendu ses données : la vérification anti-robot est passée.
   secuLectureNormale('vinted', String(uid)).catch(() => {});
+  noterLuNormal(String(uid)).catch(() => {});   // 5.520 : l'heure de cette réponse normale, PAR COMPTE (la vérification passée lève l'arrêt seule)
   // 5.357 : une forme inattendue sur un champ dont dépend une règle ⇒ rien n'est rangé (dit à l'app).
   if (await formeBloque(uid, type, parsed)) return;
   if(type==='conversation'&&scopeNotif?.user_id)await capterLectureFavori(uid,domain,id,parsed,sourceUrl,tabId,scopeNotif.user_id,sourceMethod,httpStatus);
@@ -7746,10 +7747,15 @@ async function lirePauseVinted() {
 }
 // La pause EN COURS, ou `null`. (« Pas lu » le stockage local ⇒ pas de pause :
 // le stockage local ne tombe pas en panne comme une base distante.)
+const PAUSE_VINTED_MAX_MS = 24 * 3600000;
 async function pauseVinted() {
   const p = await lirePauseVinted();
-  const reste = Number(p.jusqua || 0) - Date.now();
-  return reste > 0 ? Object.assign({}, p, { resteMs: reste }) : null;
+  // 5.520 : une pause ne dure JAMAIS plus que son plus long palier possible (24 h : le Retry-After borné) — une heure de fin
+  //    aberrante (horloge de l'ordinateur reculée, valeur abîmée) ne retient plus l'envoi pour des jours.
+  const t = Date.now(), dep = Number(p.depuis) > 0 && Number(p.depuis) <= t + 60000 ? Number(p.depuis) : t;
+  const fin = Math.min(Number(p.jusqua || 0), dep + PAUSE_VINTED_MAX_MS);
+  const reste = fin - t;
+  return reste > 0 ? Object.assign({}, p, { jusqua: fin, resteMs: reste }) : null;
 }
 // 5.452 (`envoisurs`) : l'heure de reprise dite en clair (« 14 h 10 »), heure de CET ordinateur.
 function heureReprise(ms) { const d = new Date(Date.now() + Math.max(0, Number(ms) || 0)); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; }
@@ -23029,7 +23035,7 @@ function poserArret(qui, quoi, statut) {
     m[uid] = { depuis: Date.now(), statut: Number(statut) || 0, quoi };
     try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {}
     noterDiag('arret_' + quoi);
-    logActivity(quoi === 'captcha' ? '🛑 Vinted demande une vérification : VRM arrête tous les gestes automatiques de ce compte. Fais-la sur vinted.fr, puis touche « Reprendre » dans VRM.'
+    logActivity(quoi === 'captcha' ? '🛑 Vinted demande une vérification : VRM arrête tous les gestes automatiques de ce compte. Fais-la sur vinted.fr : VRM reprend seul dès que Vinted répond normalement.'
       : quoi === 'moderation' ? '🛑 Vinted a modéré ce compte : VRM arrête tous les gestes automatiques. Regarde Ma journée, puis touche « Reprendre » dans VRM.'
         : '🛑 Ce compte n’est plus connecté sur vinted.fr : VRM arrête ses gestes automatiques. Reconnecte-toi sur vinted.fr.');
     Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
@@ -23096,12 +23102,16 @@ async function toutArreteDepuis(autres) {
   const d = cands.sort((a, b) => b.at - a.at)[0];
   return d.on ? d.at : 0;
 }
-async function poserToutArrete(on) {
-  const t = Date.now();
+async function poserToutArrete(on, apres = 0, dire = true) {
+  // 5.520 : une levée (SON « Envoyer ») est datée APRÈS tout drapeau vu, même d'une horloge en avance (autre ordinateur, +60 s) :
+  //    la plus récente gagne, la sienne doit gagner.
+  const t = on === true ? Date.now() : Math.max(Date.now(), (Number(apres) || 0) + 1);
   try { await chrome.storage.local.set({ vrmToutArrete: { on: on === true, at: t } }); } catch (_) { return { ok: false }; }
   try { await chrome.storage.local.remove('vrmDiscretionReglages'); } catch (_) {}
-  noterDiag(on ? 'tout_arrete' : 'tout_repris');
-  logActivity(on ? '⏹ Tout est arrêté : aucun geste automatique, sur aucun compte, jusqu’à « Reprendre ».' : '▶️ Les gestes automatiques reprennent.');
+  if (dire) {
+    noterDiag(on ? 'tout_arrete' : 'tout_repris');
+    logActivity(on ? '⏹ Tout est arrêté : aucun geste automatique, sur aucun compte, jusqu’à « Reprendre ».' : '▶️ Les gestes automatiques reprennent.');
+  }
   try { const uid = await compteConnecte('www.vinted.fr'); if (uid) await publierJaugeMaintenant(String(uid)); } catch (_) {}
   try { notifierApp({ type: 'maj', quoi: 'discretion', tout: on === true }); } catch (_) {}
   return { ok: true, on: on === true, at: t };
@@ -23122,12 +23132,44 @@ async function signalerVerification(uid) {
     return !!(r && r.ok);
   } catch (_) { return false; }
 }
-// La vérification EN COURS de ce compte (ce Chrome ou un autre), levée seulement par SA
-// reprise plus récente. `autres` : la lecture des autres Chrome (null = pas lue).
+// ══ 5.520 (Julien, 3 déc. : « les messages aux favoris ont intérêt à marcher […] pas de bouton redémarrer ») ══════════
+// LA VÉRIFICATION PASSÉE SE CONSTATE SEULE. Avant, l'arrêt « captcha » (`vrmCaptcha`, et le `captcha` publié par un autre
+// Chrome du compte) ne tombait QUE sur SON « Reprendre » — un bouton qu'il ne trouvait pas, ou celui d'un vieux profil
+// jamais rouvert : la file attendait pour toujours. Désormais : la page Vinted de CE compte rend à nouveau ses données (une
+// capture rangée par `storeHarvest`, la même preuve que `secuLectureNormale`) plus de `LU_NORMAL_MARGE_MS` après la
+// vérification ⇒ la vérification est passée, l'arrêt tombe, la prudence de 24 h reste (posée par `secuLectureNormale`).
+// Rien n'est levé sur une réponse arrivée juste après (une requête déjà en vol) ; la modération et la déconnexion gardent
+// leurs règles. L'arrêt AU captcha, l'alerte et la prudence ne changent pas.
+const LU_NORMAL = 'vrmLuNormal';
+const LU_NORMAL_MARGE_MS = 15000;
+async function noterLuNormal(uid) {
+  if (!/^\d{1,20}$/.test(String(uid || ''))) return;
+  try {
+    const m = await lireLocal(LU_NORMAL), t = Date.now();
+    if (Number(m[uid]) > t - 5000) return;          // au plus une écriture toutes les 5 s
+    m[uid] = t;
+    await chrome.storage.local.set({ [LU_NORMAL]: bornerRegistre(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Number(v) || 0])), 7 * 864e5, 100) });
+  } catch (_) {}
+}
+async function luNormalDepuis(uid, depuis) {
+  const t = Number((await lireLocal(LU_NORMAL))[String(uid)]) || 0;
+  return t > Number(depuis || 0) + LU_NORMAL_MARGE_MS && t <= Date.now() + 60000;
+}
+// La vérification EN COURS de ce compte (ce Chrome ou un autre), levée par SA reprise plus récente, ou (5.520) par une
+// réponse normale de la page Vinted de ce compte venue après elle. `autres` : la lecture des autres Chrome (null = pas lue).
 async function captchaEnCours(uid, autres) {
   const m = await lireLocal('vrmCaptcha');
-  const local = m[uid] && Number(m[uid].depuis) > 0 ? Number(m[uid].depuis) : 0;
-  const ailleurs = autres && Number(autres.captcha) > 0 ? Number(autres.captcha) : 0;
+  let local = m[uid] && Number(m[uid].depuis) > 0 ? Number(m[uid].depuis) : 0;
+  let ailleurs = autres && Number(autres.captcha) > 0 ? Number(autres.captcha) : 0;
+  // 5.520 : une vérification passée (la page de ce compte répond normalement depuis) ne retient plus rien.
+  if (local && (!m[uid].quoi || m[uid].quoi === 'captcha') && await luNormalDepuis(uid, local)) {
+    await surDiscretion(async () => { const m2 = await lireLocal('vrmCaptcha'); if (m2[uid] && Number(m2[uid].depuis) === local) { delete m2[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m2 }); } catch (_) {} } });
+    noterDiag('captcha_leve_lecture_normale'); noterCarnet(uid, 'reprise');
+    logActivity('✅ Vinted répond normalement sur ce compte : la vérification est passée, VRM reprend doucement (prudence 24 h).');
+    Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
+    local = 0;
+  }
+  if (ailleurs && await luNormalDepuis(uid, ailleurs)) ailleurs = 0;
   const depuis = Math.max(local, ailleurs);
   if (!depuis) return 0;
   const reg = await reglagesDiscretion();
@@ -23139,7 +23181,7 @@ async function captchaEnCours(uid, autres) {
   }
   return depuis;
 }
-const PHRASE_CAPTCHA = 'Vinted demande une vérification : fais-la sur vinted.fr, puis touche « Reprendre » dans VRM. Rien n’est parti.';
+const PHRASE_CAPTCHA = 'Vinted demande une vérification : fais-la sur vinted.fr, VRM reprend seul dès que Vinted répond normalement. Rien n’est parti.';   // 5.520 : levée seule (captchaEnCours)
 // Le refus du compteur dû à la discrétion (jour, vérification, compte neuf), ou `null`.
 function phraseRefusDiscretion(c) {
   if (!c || c.ok) return null;
@@ -25440,8 +25482,21 @@ async function favorisCarte(msg, sender) {
     //    se lit comme la porte de la file le lit (`porteDiscretion` : ce Chrome, l'app ET les autres Chrome/profils du compte,
     //    `ta` de `discretion_partagee`). Avant, seul ce Chrome était regardé : un « Tout arrêter » touché dans un autre profil
     //    (mode ordinateur allumé) n'était pas levé par l'envoi et retenait la file sans un mot de reprise.
+    // ⚠️⚠️ 5.520 (Julien, 3 déc. : « ont intérêt à marcher », « pas de bouton redémarrer ») : la levée est désormais
+    //    INCONDITIONNELLE et datée après tout drapeau vu. Avant, elle n'avait lieu que si le drapeau était VU au moment du
+    //    clic : la lecture des autres Chrome ratée (base lente, `null`) ⇒ rien n'était levé, puis la porte de la file, qui
+    //    relisait la ligne une seconde plus tard, voyait le « Tout arrêter » d'un autre profil et retenait la file.
     let autresTa = null; try { autresTa = await actionsAutresNavigateurs(o.uid); } catch (_) { autresTa = null; }
-    try { if ((await toutArreteDepuis(autresTa)) > 0) { const lev = await poserToutArrete(false); if (!(lev && lev.ok)) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».'); } } catch (_) { return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); }
+    try {
+      let vuAt = 0, vuOn = false;
+      { const l = await lireLocal('vrmToutArrete'); if (Number(l.at) > 0) { vuAt = Math.max(vuAt, Number(l.at)); vuOn = vuOn || l.on === true; } }
+      if (autresTa && autresTa.ta && Number(autresTa.ta.at) > 0) { vuAt = Math.max(vuAt, Number(autresTa.ta.at)); vuOn = vuOn || autresTa.ta.on === true; }
+      try { const reg = await reglagesDiscretion(); if (reg.tout && Number(reg.tout.at) > 0) { vuAt = Math.max(vuAt, Number(reg.tout.at)); vuOn = vuOn || reg.tout.on === true; } } catch (_) {}
+      const lev = await poserToutArrete(false, vuAt, vuOn);
+      if (!(lev && lev.ok)) return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.');
+      if (vuOn) logActivity('▶️ Messages aux favoris : ton « Envoyer » lève « Tout arrêter ».');
+      msg.__leveAt = lev.at;
+    } catch (_) { return refuse('stockage', 'L’extension n’a pas pu reprendre : réessaie. Rien n’est parti.'); }
     // 5.459.1 : une file déjà en route sur CE compte ne refuse plus : la nouvelle sélection s'y AJOUTE (le serveur garde ce qui est
     //    en vol, jamais deux fois la même personne pour le même article) ; une file d'un AUTRE compte garde son tour.
     const avant = await lireEtatFavorisCarte();
@@ -25541,7 +25596,7 @@ function quoiAttente(r) {
 // `{ ms, quoi }` (attendre ms) ou `{ stop: code }` (rien ne repart seul : vérification,
 // « Tout arrêter », prudence…). Rien n'est pris, rien n'est écrit, aucune requête Vinted.
 async function attenteAvantFavori(uid, nA = 3, opts = {}) {
-  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true });
+  const p = await porteDiscretion(uid, 'favori', { manuel: !!(opts && opts.manuel), sansPrendre: true, ...(opts && opts.autres ? { autres: opts.autres } : {}) });
   if (p) { const ms = attenteDeRefus(p); return ms > 0 ? { ms, quoi: quoiAttente(p) } : { stop: p.code }; }
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES, nA, true);
   if (c && c.ok) return null;
@@ -25658,6 +25713,47 @@ async function reprendreApresVerification(sender, captchaVu) {
   logActivity('▶️ Messages aux favoris (carte) repris après la vérification (plus doucement pendant 24 h).');
   planifierFavorisCarte(0);
   return { ok: true };
+}
+// ⚠️ 5.520 (Julien, 3 déc. : « tu ne me parles pas de bouton redémarrer ») — LA FILE REPREND SEULE APRÈS LA VÉRIFICATION.
+//  Condition (une PREUVE, jamais un délai) : la page Vinted de CE compte a rendu ses données plus de 15 s après l'arrêt
+//  (`luNormalDepuis`, la capture rangée par `storeHarvest`), ou Vinted a répondu normalement depuis (`vrmFlux.vinted.okAt`)
+//  avec CE compte dans l'onglet ; et plus aucune vérification en cours pour ce compte (ici ou dans un autre Chrome :
+//  `captchaEnCours`, qui lève l'arrêt sur la même preuve), ni la couche anti-robot (`robotDeLaRequete`). Alors la MÊME file
+//  repart (chez VRM : `reprendre` si elle s'était arrêtée), au rythme de la prudence de 24 h — inchangée. Rend vrai si la file
+//  repart (ou si elle est finie : rien à reprendre), faux si elle attend encore.
+async function repriseVerifSeule(st, autres) {
+  if (!st || !st.robot) return true;
+  const uid = String(st.uid);
+  const cap = (await lireLocal('vrmCaptcha'))[uid];
+  const depuis = Math.max(Number(st.robot.at) || 0, cap && Number(cap.depuis) > 0 ? Number(cap.depuis) : 0);
+  let prouve = await luNormalDepuis(uid, depuis);
+  if (!prouve) {
+    const flux = (await lireLocal('vrmFlux')).vinted || {};
+    if (Number(flux.okAt) > depuis + LU_NORMAL_MARGE_MS) { try { prouve = String(await compteConnecte(st.dom || 'www.vinted.fr')) === uid; } catch (_) { prouve = false; } }
+  }
+  if (!prouve) return false;
+  // La preuve vaut aussi pour l'arrêt « captcha » de ce compte (local) : levé ici, comme dans la porte.
+  if (cap && Number(cap.depuis) > 0 && (!cap.quoi || cap.quoi === 'captcha')) await surDiscretion(async () => { const m = await lireLocal('vrmCaptcha'); if (m[uid] && (!m[uid].quoi || m[uid].quoi === 'captcha')) { delete m[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {} } });
+  if (await captchaEnCours(uid, autres)) return false;
+  if (await robotDeLaRequete(uid)) return false;
+  const g = await apiFavorisCarte(uid, null);
+  if (!g.ok || !g.json || !g.json.vue) return false;                       // VRM muet : on réessaie au tour suivant
+  if (!g.json.vue.active) {
+    const r = await apiFavorisCarte(uid, 'reprendre');
+    if (!r.ok) {
+      // Rien à reprendre chez VRM (tout est traité) : l'envoi est fini, c'est dit — jamais une attente sans fin.
+      if (r.status === 409) { const s2 = (await lireEtatFavorisCarte()) || st; s2.robot = null; s2.attente = null; s2.actif = false; s2.fin = { at: Date.now(), raison: 'fini' }; await poserEtatFavorisCarte(s2); }
+      return r.status === 409;
+    }
+  }
+  try { noterCarnet(uid, 'reprise'); } catch (_) {}
+  Promise.resolve().then(() => publierJaugeMaintenant(uid)).catch(() => {});
+  const s2 = (await lireEtatFavorisCarte()) || st;
+  s2.robot = null; s2.attente = null; s2.prochain = null;
+  await poserEtatFavorisCarte(s2);
+  noterDiag('favoris_reprise_seule_verif');
+  logActivity('▶️ Messages aux favoris : Vinted répond normalement, l’envoi reprend seul (plus doucement pendant 24 h).');
+  return true;
 }
 async function battreActionEnCours(uid) {
   const a = await lireActionEnCours();
@@ -28119,11 +28215,19 @@ async function tickFavorisCarte() {
       if (!st || !st.actif) return;
       if (tour === 0) await battreActionEnCours(st.uid);
       const attendre = async (code) => { if (st.attente !== code) { st.attente = code; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); } };
-      // En pause après une vérification de Vinted : rien ne se demande à VRM ni à Vinted tant qu'il n'a pas repris.
-      if (st.robot) return attendre('verification');
+      // 5.520 : les autres Chrome / profils du compte, lus UNE fois par tour (le drapeau et la vérification s'y lisent comme
+      //    dans la porte — jamais une règle ici et une autre là).
+      let autres = null; try { autres = await actionsAutresNavigateurs(st.uid); } catch (_) { autres = null; }
+      // En pause après une vérification de Vinted : rien ne part. ⚠️ 5.520 : plus de « Reprendre » à toucher — dès que la page
+      //    Vinted de ce compte répond normalement (vérification faite), la MÊME file reprend seule (`repriseVerifSeule`).
+      if (st.robot) { if (!(await repriseVerifSeule(st, autres))) return attendre('verification'); continue; }
       // 5.459.3 : « Tout arrêter » pendant l'envoi ⇒ la file S'ARRÊTE (plus d'attente avec un « Reprendre ») : l'écran montre ce qui
       //    est parti ; chez VRM la file est arrêtée, les favoris pas encore écrits redeviennent « Pas encore contacté ».
-      if ((await toutArreteDepuis(null)) > 0) {
+      // ⚠️ 5.520 : lu à ses TROIS sources (ce Chrome, l'app, les autres Chrome du compte), comme la porte. Avant, ce test ne
+      //    lisait que ce Chrome et l'app, la porte lisait aussi les autres : un « Tout arrêter » venu d'un autre profil ne
+      //    finissait pas l'envoi, il le RETENAIT (`attente: 'tout_arrete'`) derrière un bouton « Reprendre l'envoi ». Son
+      //    « Envoyer » lève tout drapeau d'avant (daté après) : un drapeau encore posé ici a été touché APRÈS, c'est un arrêt.
+      if ((await toutArreteDepuis(autres)) > 0) {
         let r = null; try { r = await apiFavorisCarte(st.uid, 'arreter'); } catch (_) { r = null; }
         st.actif = false; st.attente = null; st.prochain = null; st.enCours = null; st.fin = { at: Date.now(), raison: 'arret', ...((await pauseVinted().catch(() => null)) ? { pendantPause: true } : {}) };   // 5.473 : touché pendant une pause de Vinted, c'est dit
         if (r && r.json && r.json.carte) st.file = r.json.carte;
@@ -28182,8 +28286,12 @@ async function tickFavorisCarte() {
       }
       // (5.406) Les gardes d'abord, en lecture : rien n'est réservé chez VRM si une garde ferait attendre.
       // 5.419 : un envoi de la carte est SON toucher (`manuel`) : l'attente après l'ouverture de Vinted ne le retient pas.
-      const av = await attenteAvantFavori(st.uid, 3, { manuel: true });
-      if (av && av.stop) return attendre(av.stop === 'tout-arrete' ? 'tout_arrete' : av.stop === 'verification' ? 'verification' : 'garde');
+      const av = await attenteAvantFavori(st.uid, 3, { manuel: true, autres });
+      // 5.520 : « Tout arrêter » vu par la porte (une course avec le test plus haut) ⇒ le tour suivant FINIT l'envoi, jamais une
+      //    attente « tout_arrete » ; une vérification ⇒ la pause « vérification » qui reprend seule (`st.robot`).
+      if (av && av.stop === 'tout-arrete') continue;
+      if (av && av.stop === 'verification') { st.robot = { at: Date.now() }; st.attente = 'verification'; st.attenteAt = Date.now(); await poserEtatFavorisCarte(st); return; }
+      if (av && av.stop) return attendre('garde');
       if (av && av.ms > 0) {
         st.attente = null; st.prochain = Date.now() + av.ms; st.quoi = av.quoi;
         await poserEtatFavorisCarte(st);
