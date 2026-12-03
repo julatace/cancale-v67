@@ -3,7 +3,7 @@
 //  BANC « MESSAGES BEAUX ET CLAIRS » (3 déc. 2026)
 //  Julien : « les graphismes dans les messages sont moches et ce n'est pas clair quand un message est envoyé, quand on
 //  refuse ou accepte une offre ». La vraie app (dist/), un monde INVENTÉ (offre de 70 € sur une paire affichée 85 €),
-//  l'extension 5.513.0 avec boutique_a dans l'onglet ; l'extension n'est jouée que par la LIGNE `cmd_dist_*` que le banc
+//  l'extension 5.518.0 avec boutique_a dans l'onglet ; l'extension n'est jouée que par la LIGNE `cmd_dist_*` que le banc
 //  fait avancer (comme le ferait l'ordinateur : pris → fait, ou refusé avec SA raison).
 //    E1 répondre ⇒ SA bulle à droite tout de suite, état « En file » (jamais « envoyé » au dépôt)
 //    E2 la ligne passe à « fait » ⇒ « Envoyé » + l'heure, en vert
