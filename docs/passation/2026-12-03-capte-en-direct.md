@@ -46,7 +46,8 @@ les données s'actualisent quand on est sur Vinted ». Côté APP seulement : au
   scalaires de premier niveau, message Realtime = charge de la 040, requête évaluée comme PostgREST) : **6/6** ; sur
   `origin/main` **5 rouges**. Mutations : sans `force` Realtime 2 rouges, requête sans `updatedAt`/`at` 2 rouges, sans la
   marge (double signal) 1 rouge, version à 7 champs pour tous (double signal d'une vente) 1 rouge.
-- `scripts/bancs/capte-en-direct.cjs` (390 clair/sombre, 1512 ; vrais composants) : **42 verts** ; `BANC_MUTANT=direct|retour|depuis`.
+- `scripts/bancs/capte-en-direct.cjs` (390 clair/sombre, 1512 ; vrais composants) : **42 verts** ; sur `origin/main` (archive,
+  banc copié dedans) rouge dès D1 (aucun toast, marqueur immobile) ; mutations `direct` 18 rouges, `retour` 6, `depuis` 3.
   Captures : `scripts/bancs/captures/capte-en-direct/`.
 - `scripts/tests/temps-reel.test.mjs` 11/11, `feuille-arrivee` 41 verts, `audit-veille`, `audit-arrivee-capte`,
   `audit-popup-capte`, `audit-traduction`, `audit-quoi-de-neuf`, `audit-tdz`, `audit-variables` verts ; `npm run build` OK.
