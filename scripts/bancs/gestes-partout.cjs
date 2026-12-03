@@ -3,14 +3,15 @@ require('./_porte-banc.cjs');
 //  BANC « PARTOUT » (fiche) ET « — PAS LU » (filtre par site) — 3 déc. 2026, lot gestes-partout
 //  docs/passation/2026-12-03-gestes-partout.md — base INVENTÉE, aucune donnée réelle.
 //
-//  G  La fiche du N°3201 (inventé) : Vinted en ligne, Leboncoin (lien posé à la main), eBay (SKU VRM-3201), Vestiaire PAS LU
-//     (sa lecture rend 500). La section « Partout » : les trois sites lus, Vestiaire dit « pas lu » (aucune annonce inventée) ;
+//  G  La fiche du N°3201 (inventé) : Vinted en ligne, Leboncoin (lien posé à la main), eBay (SKU VRM-3201), Vestiaire lu sans
+//     annonce de ce N°. La section « Partout » : les trois sites de CETTE paire, chacun son prix ;
 //     quatre groupes (prix, écrire, retirer, republier) ; chaque case est le geste OU éteinte AVEC sa raison (jamais un bouton
 //     muet) ; « Republier » dit « pas sur Leboncoin » ; « Changer le prix partout » ouvre la feuille existante du N°3201
 //     (avant → après site par site, rien ne part) ; cibles, contrastes, rien ne déborde.
+//  R  La même fiche quand les lectures Leboncoin et Vestiaire RATENT (500) : « pas lu » dit, jamais 0, aucune case inventée.
 //  L  Annonces : la lecture Leboncoin rend 500 ⇒ sa puce « — pas lu », jamais « 0 », elle ne se choisit pas ; le choix
 //     « Vinted » est retenu après un rechargement (cet appareil).
-//  390 × 844 tactile et 1512, clair et sombre. `VUES=390` `THEMES=clair` `PARTIES=G,L` `SHOTS=<dossier>`.
+//  390 × 844 tactile et 1512, clair et sombre. `VUES=390` `THEMES=clair` `PARTIES=G,R,L` `SHOTS=<dossier>`.
 //  Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -24,7 +25,7 @@ const DSF = process.env.SHOTS ? 2 : 1;
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARG = liste('VUES', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const PARTIES = liste('PARTIES', 'G,L');
+const PARTIES = liste('PARTIES', 'G,R,L');
 const J = 86400000;
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 700) : '')); } return c; };
@@ -44,7 +45,8 @@ function baseGestes() {
   const id = 7699993201;
   lst.data.payload.items.push({ id, title: 'Nike Air Max 1 rouge taille 42', brand_title: 'Nike', size_title: '42', status: 'Très bon état', price: { amount: '85.0', currency_code: 'EUR' },
     is_closed: false, is_hidden: false, is_draft: false, favourite_count: 7, view_count: 112, created_at_ts: iso(12), photo: { url: photo(id), high_resolution: { timestamp: Math.floor((Date.now() - 12 * J) / 1000) } } });
-  num[id] = { numero: '3201', num: '3201', accountId: String(uid), numberedAt: iso(12), title: 'Nike Air Max 1 rouge taille 42', photo: photo(id), buyPrice: '40' };
+  // La fiche porte le prix de SON annonce (`price`, CHAMPS_NUMERO_FICHE) : c'est lui que lit la règle de « Prix partout ».
+  num[id] = { numero: '3201', num: '3201', accountId: String(uid), numberedAt: iso(12), title: 'Nike Air Max 1 rouge taille 42', photo: photo(id), price: { amount: '85.0', currency_code: 'EUR' }, buyPrice: '40' };
   if (enl) { enl.data.ids.push(id); enl.data.items.push({ id, title: 'Nike Air Max 1 rouge taille 42' }); enl.data.n = enl.data.ids.length; }
   m.vinted_used_nums.push(3201);
   lst.data.nItems = lst.data.payload.items.length; lst.data.payload.pagination = { total_entries: lst.data.payload.items.length };
@@ -81,7 +83,7 @@ async function partieG(nav, W, th) {
   const sombre = th === 'sombre', tel = W < 600, suf = `${W}-${th}`;
   const o = await P.ouvrir(nav, { W: tel ? 390 : 1512, sombre, b: baseGestes(), url: '/?tab=journee', api: B.apiVolume, dsf: DSF });
   try {
-    await o.pg.route(/\/rest\/v1\/app_data\?id=eq\.vc_listings/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"banc : lecture refusée"}' }));
+    // Sans annonce Vestiaire de ce N° (lue) : Vestiaire n'est pas un site de CETTE paire. Le cas « pas lu » : la partie R.
     await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
     await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(1500); await sansToasts(o.pg);
     await ouvrirFiche(o.pg, '3201');
@@ -92,7 +94,9 @@ async function partieG(nav, W, th) {
     await o.pg.screenshot({ path: path.join(SHOTS, `partout-entiere-${suf}.png`), fullPage: true }).catch(() => {});
     if (!dit(!!m, `G ${suf} : la section « Partout » est rendue sur la fiche`, m)) return;
     dit(m.sites === 'vinted,leboncoin,ebay' && m.n === 3, `G1 ${suf} : les sites de CE N° par identité (annonce, lien, SKU), dans l’ordre (${m.sites})`, m);
-    dit(m.pasLus === 'vestiaire' && /vestiaire/i.test(m.pasLuTexte) && !/\b0\b/.test(m.pasLuTexte), `G1 ${suf} : Vestiaire pas lu ⇒ dit « pas lu », aucune annonce inventée, jamais 0`, { pasLus: m.pasLus, t: m.pasLuTexte });
+    dit(!m.pasLus, `G1 ${suf} : tout est lu ⇒ aucun « pas lu »`, m.pasLus);
+    const vPrix = m.cellules.find((c) => c.site === 'vinted' && c.geste === 'prix');
+    dit(!!vPrix && /85/.test(vPrix.texte), `G1 ${suf} : le prix de chaque site (Vinted 85 €)`, vPrix);
     dit(m.groupes.map((g) => g.geste).join(',') === 'prix,ecrire,retirer,republier', `G2 ${suf} : quatre gestes (prix, écrire, retirer, republier)`, m.groupes.map((g) => g.geste));
     const rep = m.groupes.find((g) => g.geste === 'republier') || {};
     dit(rep.pasSur === 'leboncoin' && /leboncoin/i.test(rep.texte) && !m.cellules.some((c) => c.geste === 'republier' && c.site === 'leboncoin'), `G2 ${suf} : « Republier » ⇒ « pas sur Leboncoin » en petit, aucun bouton`, rep);
@@ -124,6 +128,28 @@ async function partieG(nav, W, th) {
   finally { await o.ctx.close().catch(() => {}); }
 }
 
+// ── R : la fiche quand les lectures des autres sites RATENT (lectures groupées : Leboncoin, Vestiaire, eBay ensemble). ──
+async function partieR(nav, W, th) {
+  const sombre = th === 'sombre', tel = W < 600, suf = `${W}-${th}`;
+  const o = await P.ouvrir(nav, { W: tel ? 390 : 1512, sombre, b: baseGestes(), url: '/?tab=journee', api: B.apiVolume, dsf: DSF });
+  try {
+    await o.pg.route(/vc_listings|lbc_listings/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"banc : lecture refusée"}' }));
+    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(1500); await sansToasts(o.pg);
+    await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '3201' })));
+    await attendre(o.pg, () => { const s = document.querySelector('[data-fiche-paire] section[data-gp]'); return !!s && !!s.getAttribute('data-gp-pas-lus'); }, 20000);
+    await o.pg.evaluate(() => { const s = document.querySelector('[data-fiche-paire] section[data-gp]'); if (s) s.scrollIntoView({ block: 'end' }); });
+    await o.pg.waitForTimeout(600);
+    const m = await o.pg.evaluate(mesureGestes);
+    await o.pg.screenshot({ path: path.join(SHOTS, `partout-pas-lu-${suf}.png`) });
+    if (!dit(!!m, `R ${suf} : la section « Partout » est rendue`, m)) return;
+    const pl = m.pasLus.split(',').filter(Boolean);
+    dit(pl.includes('vestiaire') && pl.includes('leboncoin') && /pas lu/i.test(m.pasLuTexte) && !/\b0\b/.test(m.pasLuTexte), `R1 ${suf} : Leboncoin et Vestiaire pas lus ⇒ « pas lu » dit, jamais 0`, { pl, t: m.pasLuTexte });
+    dit(!m.cellules.some((c) => pl.includes(c.site)), `R1 ${suf} : aucune case inventée pour un site pas lu`, m.cellules.filter((c) => pl.includes(c.site)));
+    dit(!o.erreurs.length, `R ${suf} : aucune erreur de page`, o.erreurs.slice(0, 3));
+  } catch (err) { dit(false, `R ${suf} : le banc a rencontré une erreur`, String(err && err.stack || err)); }
+  finally { await o.ctx.close().catch(() => {}); }
+}
+
 const mesurePuces = () => {
   const r = [...document.querySelectorAll('[data-fp="annonces"]')].find((e) => e.getClientRects().length);
   if (!r) return null;
@@ -136,7 +162,8 @@ async function partieL(nav, W, th) {
   if (W >= 600) { console.log(`  · L ${suf} : à l’ordinateur le filtre est le menu du tableau (une entrée « pas lu » n’y est pas un choix) — jugé au téléphone`); return; }
   const o = await P.ouvrir(nav, { W: 390, sombre, b: baseGestes(), url: '/?tab=annonces', api: B.apiVolume, dsf: DSF });
   try {
-    await o.pg.route(/\/rest\/v1\/app_data\?id=eq\.lbc_listings/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"banc : lecture refusée"}' }));
+    // Les lectures sont GROUPÉES (src/magasin/servir.js) : toute lecture qui porte la ligne Leboncoin rate.
+    await o.pg.route(/lbc_listings/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"banc : lecture refusée"}' }));
     await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
     await attendre(o.pg, () => !!document.querySelector('[data-fp="annonces"] [data-fp-paslu="1"]'), 30000);
     await o.pg.waitForTimeout(800); await sansToasts(o.pg);
@@ -151,10 +178,15 @@ async function partieL(nav, W, th) {
     dit(ordre.every((s, i) => i === 0 || ORD.indexOf(ordre[i - 1]) < ORD.indexOf(s)), `L1 ${suf} : l’ordre Tous · Vinted · Leboncoin · Vestiaire · eBay`, ordre);
     await o.pg.locator('[data-fp="annonces"] [data-fp-site="vinted"]').first().click({ timeout: 4000 }).catch(() => {});
     await o.pg.waitForTimeout(600);
-    await o.pg.reload({ waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+    const c1 = await o.pg.evaluate(mesurePuces);
+    // Rouvrir Annonces (l'app réécrit l'adresse en route : on y revient par l'onglet, comme lui).
+    await o.pg.goto(new URL('/?tab=annonces', o.pg.url()).href, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
     await attendre(o.pg, () => !!document.querySelector('[data-fp="annonces"]'), 30000);
     await o.pg.waitForTimeout(800);
+    await attendre(o.pg, () => !!document.querySelector('[data-fp="annonces"] [data-fp-paslu="1"]'), 30000);
     const m2 = await o.pg.evaluate(mesurePuces);
+    await o.pg.screenshot({ path: path.join(SHOTS, `filtre-annonces-retenu-${suf}.png`) });
+    dit(!!c1 && c1.choix === 'vinted', `L2 ${suf} : toucher « Vinted » le choisit`, c1 && c1.choix);
     dit(!!m2 && m2.choix === 'vinted', `L2 ${suf} : le choix « Vinted » est retenu sur cet appareil après rechargement`, m2 && m2.choix);
     dit(!m.deborde, `L ${suf} : rien ne déborde`, m.deborde);
     dit(!o.erreurs.length, `L ${suf} : aucune erreur de page`, o.erreurs.slice(0, 3));
@@ -169,6 +201,7 @@ async function partieL(nav, W, th) {
     for (const W of LARG) for (const th of THEMES) {
       console.log(`\n── Partout / filtre par site · ${W} · ${th}`);
       if (PARTIES.includes('G')) await partieG(nav, W, th);
+      if (PARTIES.includes('R')) await partieR(nav, W, th);
       if (PARTIES.includes('L')) await partieL(nav, W, th);
     }
   } catch (e) { dit(false, 'le banc a rencontré une erreur', String(e && e.stack || e)); }
