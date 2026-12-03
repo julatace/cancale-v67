@@ -660,7 +660,7 @@ function vrmVerifVisible(sel) {
   .capte { background: var(--vu-plaque); color: var(--vu-encre); background-image: none; border: 0; box-shadow: var(--vu-ombre); }
   .capte-t { color: var(--vu-muet); }
   .capte-voir { color: var(--vu-lien); }
-  /* ══ 5.518 (3 déc., popups-beaux — Julien : « les pop-up … c'est vraiment dégueulasse, c'est atroce ») ══════════════
+  /* ══ 5.519 (3 déc., popups-beaux — Julien : « les pop-up … c'est vraiment dégueulasse, c'est atroce ») ══════════════
      La bulle « VRM a capté » prend le langage de la carte de l'app : une surface douce sans bordure (graphite #2E3339 la
      nuit, blanche le jour), deux lignes (le compte en petit, UNE ligne forte), « Voir » à l'encre (ni bleu, ni orange).
      Le placement ne change pas (près du logo, jamais sur un bouton du site, mesuré) ; elle part seule après ~6 s. */
@@ -8610,7 +8610,7 @@ function vrmVerifVisible(sel) {
     let voir = '';
     try { const u = new URL(String(l.voir || '')); if (u.protocol === 'https:' && u.origin === ORIGINE_ICI) voir = u.href; } catch (_) {}
     const nom = l.nom ? ` · <span class="capte-nom">${esc(l.nom)}</span>` : '';
-    // 5.518 (3 déc., popups-beaux — Julien : « c'est vraiment dégueulasse, c'est atroce », puis « simple, minimaliste,
+    // 5.519 (3 déc., popups-beaux — Julien : « c'est vraiment dégueulasse, c'est atroce », puis « simple, minimaliste,
     // beau ») : la carte de l'app, DEUX lignes (le compte en petit, la ligne forte), « Voir » discret ; × de 44 px.
     poserHtml(capteEl, `<div class="capte-corps"><div class="capte-t">${esc(ph.titre)}${nom}</div><div class="capte-r"><div class="capte-l" data-capte-ligne>${ph.parts.map((p) => `<span class="seg">${esc(p.t)}</span>`).join(' · ')}</div>${voir ? `<a class="capte-voir" data-capte-voir href="${esc(voir)}" target="_top">Voir<i aria-hidden="true"></i></a>` : ''}</div></div><button class="capte-x" type="button" data-capte-fermer aria-label="Fermer"><span class="capte-x-rond" aria-hidden="true">×</span></button>`);
     capteEl.setAttribute('data-capte-lot', String(l.lot || ''));

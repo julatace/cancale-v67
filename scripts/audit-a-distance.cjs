@@ -296,8 +296,14 @@ async function controles({ bg, appTexte, notif = path.join(RACINE, 'api', '_lib'
       await tick(f);
       const pres = Object.values(f.presences)[0];
       const ret = pres && pres.data && Array.isArray(pres.data.retenues) ? pres.data.retenues : [];
-      dit(f.gestes.length === 0 && f.table[l.id].data.etat === 'attente' && !f.reseau.patch.length && ret.some((x) => x.id === l.id && x.code === code),
-        `G ${nom} ⇒ la ligne n’est PAS touchée, aucun geste, la présence dit « ${code} »`, { gestes: f.gestes.length, etat: f.table[l.id].data.etat, ret });
+      // (3 déc., ext. 5.513 — Julien : « le message ne s'envoie pas » sans un mot) : dans le Chrome qui A ce compte, une pause ou
+      // une vérification est DITE dans la ligne (toujours « en attente », rien n'est parti, une seule écriture) ; un autre
+      // compte ou aucun compte (un autre profil) ne touche jamais la ligne.
+      const dite = code === 'pause' || code === 'verification';
+      const d = f.table[l.id].data;
+      const ligneOk = dite ? (f.reseau.patch.length === 1 && f.reseau.patch[0].etat === 'attente' && d.attend === code && !!d.raison) : !f.reseau.patch.length;
+      dit(f.gestes.length === 0 && d.etat === 'attente' && ligneOk && ret.some((x) => x.id === l.id && x.code === code),
+        `G ${nom} ⇒ aucun geste, toujours en attente, ${dite ? 'la raison DITE dans la ligne' : 'la ligne n’est PAS touchée'}, la présence dit « ${code} »`, { gestes: f.gestes.length, etat: d.etat, attend: d.attend, patch: f.reseau.patch, ret });
       if (nom === 'autre compte') { f.etat.connecte = UID; sansEspace(f); await tick(f); dit(f.gestes.length === 1 && f.table[l.id].data.etat === 'fait', 'G5 … partie au retour du bon compte, une fois', f.gestes.length); }
     }
   });

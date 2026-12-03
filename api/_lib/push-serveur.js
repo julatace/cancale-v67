@@ -18,6 +18,7 @@
 //    /inbox/{id}) dans les 45 min ne sonne pas (`serveurDejaSonne`, api/email-inbound.js).
 // ⚠️ UNE LECTURE RATÉE N'ENVOIE RIEN ET NE RÉSERVE RIEN (503) : l'extension garde ses événements et rappelle.
 
+import { texteOffreSimple, texteMessageSimple } from './notif-simple.js';
 import { sendPushToAll, prefsDuVendeur, langueDuVendeur } from './push.js';
 import { modifierCas } from './suivi-vinted.js';
 import { proprietaireCourant } from './owner.js';
@@ -25,7 +26,7 @@ import { sbCle } from './cle.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { DESTINATIONS, lienNotif } from './lien-notif.js';
 import { decisionNotif } from './notif-textes.js';
-import { montantClair, CORPS_MAX } from './notif-redaction.js';
+import { CORPS_MAX } from './notif-redaction.js';
 import { srvTexte, srvMs, SRV_EMAIL_FENETRE_MS } from '../../src/ordinateurServeur.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -110,17 +111,14 @@ const lng = (l) => (L[l] ? l : 'fr');
 export function texteServeur(e, d = {}, langue = 'fr', plusieurs = true) {
   const t = L[lng(langue)];
   const compte = plusieurs && d.nom ? `${t.compte} ${d.nom}` : '';
-  const pseudo = d.pseudo ? '@' + d.pseudo : '';
   if (e.s === 'deconnecte') return { title: t.deco(d.nom || e.c), body: t.decoSous(e.ordi) };
-  if (e.s === 'offre') {
-    const prix = montantClair(d.prix, lng(langue));
-    return { title: [`${t.offre} ${prix}`, d.titre ? `${t.sur} ${d.titre}` : ''].filter(Boolean).join(' '), body: [compte, pseudo, t.repondre].filter(Boolean).join(' · ') };
-  }
+  // (3 déc., Julien : « tu as reçu une offre, machin… comme Vinted, des choses simples ») La règle de api/_lib/notif-simple.js.
+  if (e.s === 'offre') return texteOffreSimple({ prix: d.prix, pseudo: d.pseudo, titre: d.titre, nom: d.nom }, langue, plusieurs);
   // Le corps d'une notification tient en CORPS_MAX (90) caractères (api/_lib/notif-belle.js) : le compte et l'article
   // d'abord comptés, le TEXTE coupé proprement dans ce qui reste (jamais le compte ni l'article coupés).
   const suite = [compte, d.titre ? propre(d.titre, 34) : '', e.n > 1 ? t.autres(e.n - 1) : ''].filter(Boolean).join(' · ');
   const place = Math.max(24, CORPS_MAX - (suite ? Array.from(suite).length + 3 : 0));
-  return { title: pseudo ? `${t.msg} ${pseudo}` : t.nouveau, body: [srvTexte(d.texte || '', place), suite].filter(Boolean).join(' · ') };
+  return { title: texteMessageSimple({ pseudo: d.pseudo }, langue).title, body: [srvTexte(d.texte || '', place), suite].filter(Boolean).join(' · ') };
 }
 export function urlServeur(e) {
   if (e.s === 'offre') return DESTINATIONS.offre({ conv: e.conv, compte: e.c });

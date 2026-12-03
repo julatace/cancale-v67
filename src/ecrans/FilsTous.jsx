@@ -507,11 +507,14 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
                             <span className="vg-fil-mid">
                               <span className="vg-fil-1">
                                 <b className={sensible ? 'vrm-sensible' : undefined} data-stream-type={sensible ? 'acheteur' : undefined}>{nomF}</b>
+                                {f.num ? <span className="sb-plaque vg-fil-plaque"><small>N°</small>{f.num}</span> : null}
                                 <span className="vg-fil-quand">{f.nonLu === true ? <i className="vg-fil-nl" aria-label={tr('messages.nonLu')}/> : null}{f.at ? heureListe(f.at) : ''}</span>
                               </span>
                               <span className="vg-fil-2">
-                                {f.num ? <span className="sb-plaque vg-fil-plaque"><small>N°</small>{f.num}</span> : null}
-                                <span className={'vg-fil-extrait' + (offre ? ' is-offre' : '')}>{offre ? <span className="vg-fil-puce-offre" data-fil-offre-puce=""><Icon name="tag" size={13}/><span>{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span></span> : <>{d && d.apercu && d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d ? d.apercu : ''}</>}</span>
+                                {/* (3 déc., messages-beaux 2) L'APERÇU du dernier message toujours (une ligne), l'offre en badge calme à droite (texte,
+                                    sans puce) ; le N° est passé sur la ligne du nom. */}
+                                <span className="vg-fil-extrait vg-fil-apercu">{d && d.apercu ? <>{d.deMoi === true ? <span className="vg-fil-toi">{tr('messages.toi')} </span> : null}{d.apercu}</> : offre ? tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) }) : ''}</span>
+                                {offre ? <span className="vg-fil-badge-offre" data-fil-badge-offre="" data-fil-offre-puce="">{tr('verre2.msg.offreDe', { m: montantCourt(offre.prix) })}</span> : null}
                                 {attenteARepondre(f) != null ? <span className="vg-fil-etat vg-fil-a-repondre" data-fil-a-repondre="">{tr('verre2.msg.aRepondre')}</span> : null}
                                 {f.convs.length > 1 ? <span className="vrm-msg-etat vg-fil-etat" data-fil-relie="">{trj('messages.conv', { x: f.convs.length })}</span> : null}
                                 <PastilleArnaque motif={motif}/>
