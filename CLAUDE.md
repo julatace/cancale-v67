@@ -427,6 +427,7 @@ déploient pas (`vercel.json`) ; ne jamais « promouvoir » une prévisualisatio
 > **pas d'orange** (23 nov.) : un geste à faire = gras + l'accent ardoise ; **rouge** seulement pour deux paires sous un N°.
 
 - **VRM natif** (19 nov., remplace « Verre dépoli ») : `src/natif/` (jetons `--n-*`, couche `@layer vrm-natif`, composants `Page`, `Groupe`, `Rangee`, `BarreOnglets`…), contrat `docs/design/NATIF.md`, mode d'emploi `docs/design/NATIF-composants.md` ; apparence par défaut = le gris de vrm.center (23 nov., `src/apparence.js`), « Clair » au choix. Une règle sur la racine (html, body, `.vrm-app-shell`, `.vrm-main`) ne s'écrit plus en `:has(...)` : un drapeau `data-vrm-dN` posé par `src/drapeauxRacine.js` (`node scripts/alleger-has.cjs`, banc `drapeaux-justes`).
+- ⚠️ **3 déc. (Julien : « le F ») : style « pilules compactes »** — chaque rangée est SA pilule noire (`--n-ile-*`, rayon 28), héros rayon 44 ; vert = argent gagné seulement ; boutons INCHANGÉS (banc `style-ile`).
 - **Quatre formes de bouton, aucune autre** : `.sb-btn-plein` (rond d'encre, **UN par écran** au plus),
   `.sb-touche`, `.sb-rond`, `.sb-lien` ; une rangée ou une tuile entière se touche. Aucun bouton inutile
   (navigation seule, doublon, explication, état) ; actif = enfoncé + diode. Matières : porcelaine
@@ -489,8 +490,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **3 déc. · Style « pilules compactes » (variante F) et « À retirer » en tuiles** : une pilule noire par rangée, île de l'argent qui respire, boutons inchangés ; codes de retrait en tuiles carrées + barre de garde (dates LUES). `2026-12-03-style-ile.md`. Geste : aucun.
 - **3 déc. · Favoris : « Reprendre l’envoi » dans la fenêtre, ext. 5.517.0** : « Tout arrêter » posé ⇒ un seul bouton qui le lève (avant : « touche Reprendre » sans bouton, page bloquée) ; « Envoyer » lit aussi le drapeau des autres Chrome. `2026-12-03-favoris-reprendre.md`. Geste : installer 5.517.0.
-- **3 déc. · Capte en direct** : la veille revoit les lignes sans `capturedAt` (Leboncoin, journal capté, codes de retrait) ; capté VRM ouvert ⇒ toast, au retour ⇒ « Depuis ta dernière visite ». `2026-12-03-capte-en-direct.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

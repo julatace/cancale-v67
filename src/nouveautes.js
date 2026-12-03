@@ -31,6 +31,7 @@ export const PHRASE_MOTS_MAX = 12;
 
 export const NOUVEAUTES = Object.freeze([
   // (3 déc., lot capte-en-direct) docs/passation/2026-12-03-capte-en-direct.md : ce que l'extension capte arrive et se dit en direct.
+  { id: 'retraits-tuiles', date: '2026-12-03', titre: 'Codes de retrait : tuiles et barre', phrase: 'Une tuile par point ; la barre dit le temps qui reste.', tab: 'achats', pour: 'tous', mode: 'tous' },
   { id: 'style-pilules', date: '2026-12-03', titre: 'Un nouveau style : des pilules noires', phrase: 'Chaque ligne a sa pilule ; l’argent du jour respire en haut.', tab: 'journee', pour: 'tous', mode: 'tous' },
   { id: 'capte-en-direct', date: '2026-12-03', titre: 'Ce que l’extension capte, en direct', phrase: 'VRM ouvert : la nouveauté s’affiche, sans recharger.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (2 déc., lot frise-transporteur) docs/passation/2026-12-02-frise-transporteur.md : le même moment dit par Vinted et le transporteur une fois.
